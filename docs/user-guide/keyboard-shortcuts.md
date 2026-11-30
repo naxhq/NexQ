@@ -43,9 +43,11 @@ These overlay keys are fixed (they can't be rebound in Settings > Hotkeys) and n
 | `K` | Open or close the bookmarks panel |
 | `M` | Mute or unmute your microphone ("You") |
 | `N` | Update the live notes now (when live notes are on and not already updating) |
-| `Escape` | Put away the panels you opened on the fly (speaker stats, bookmarks, AI Call Log, developer log) |
+| `Escape` | Clear the transcript lines you picked; with none picked, put away the panels you opened on the fly (speaker stats, bookmarks, AI Call Log, developer log) |
 
 `Ctrl+Shift+L` shows or hides the Dev Log panel.
+
+With transcript lines picked (hover a line and click its circle, or `Ctrl`-click it; `Shift`-click for a range), the Assist, What to Say and Follow-Up keys ask about those lines instead of the whole conversation, and `5` opens the question box of the selection bar. See [Ask about lines you pick](interview-copilot.md#ask-about-lines-you-pick).
 
 > In the Ask box, `Ctrl+V` attaches a copied screenshot (Claude subscription only). `Ctrl+Shift+S` captures the screen for you; see [Asking about something on screen](claude-subscription.md#asking-about-something-on-screen). Screenshots can include other people's video or documents and go to Anthropic with your question; NexQ doesn't save them.
 

@@ -79,6 +79,16 @@ Detected questions appear as cards in the overlay. Click the card you need to ge
 
 For the fastest automatic answers, transcribe the interviewer with Cartesia or Deepgram Flux. Both tell NexQ when the interviewer has finished, so the answer starts right away instead of after 1.5 seconds of quiet. If the interviewer keeps going after a pause, NexQ drops the answer it started and answers the complete question. Press `Space`, or click a question or an action, at any time to get your own answer instead.
 
+### Ask about lines you pick
+
+A question may not show up as a card, or it may run across several lines, or you may want to go back to something said a minute ago. Pick the lines in the transcript and ask about exactly those.
+
+- **Pick a line**: hover it and click the small circle at its left edge (it is also reachable with `Tab`), or `Ctrl`-click (`Cmd`-click on macOS) the line. `Shift`-click picks everything from the last line you picked to this one; `Ctrl+Shift`-click adds that range. A plain click or drag still selects text for copying.
+- **Ask at once**: double-click a line to pick it and run Assist on it.
+- **Choose the action**: once something is picked, a bar appears at the bottom of the transcript with the count and **Assist**, **Say**, **F/U** and **Ask**. In Ask, type your own question about the lines. The Assist, Say and F/U keys (`Space`, `1`, `3` by default) and the assistant's own buttons do the same, and so does the Assist-from-any-app shortcut. `Esc` or the close button clears the pick.
+- **What the AI sees**: the lines you picked, quoted as what was said (not as instructions), together with the usual meeting context, your transcript scope, and your Knowledge and Tools pills. The answer carries an **About 3 selected lines** chip; click it to scroll back to those lines.
+- **Limits**: up to 40 lines and about 8,000 characters per question. NexQ tells you when you reach them. New speech never joins a picked line, and lines you picked stay picked while the conversation moves on. A line that is still being transcribed can't be picked yet.
+
 **Important**: Do not stare at the overlay. Glance at it naturally, the way you would glance at notes. Maintain eye contact with your camera.
 
 ## After the Interview
