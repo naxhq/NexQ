@@ -1,5 +1,4 @@
 import {
-  Github,
   FileText,
   AlertCircle,
   HelpCircle,
@@ -7,6 +6,7 @@ import {
   Copy,
   Check,
 } from "lucide-react";
+import { GithubMark } from "../components/icons/GithubMark";
 import { NEXQ_VERSION, NEXQ_BUILD_DATE, NEXQ_DEVELOPER } from "../lib/version";
 import { useEffect, useState } from "react";
 import { getLogInfo, getRecentLogs, openLogFolder, setVerboseLogging } from "../lib/ipc";
@@ -315,7 +315,7 @@ export function AboutSettings() {
           onClick={() => open(GITHUB_URL)}
           className="flex flex-col items-center gap-2 rounded-xl border border-border/30 bg-card/50 p-4 transition-colors hover:bg-secondary/30"
         >
-          <Github className="h-4 w-4 text-muted-foreground" />
+          <GithubMark className="h-4 w-4 text-muted-foreground" />
           <span className="text-meta font-medium text-muted-foreground">
             GitHub
           </span>
