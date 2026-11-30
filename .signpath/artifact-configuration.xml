@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copy of the artifact configuration set in SignPath (project NexQ). The release workflow
+     uploads the NSIS installer as a GitHub artifact, which arrives as a ZIP holding one file. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="NexQ_*_x64-setup.exe">
+      <authenticode-sign/>
+    </pe-file>
+  </zip-file>
+</artifact-configuration>
