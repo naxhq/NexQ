@@ -4,6 +4,7 @@
 // Rendered by ServiceStatusBar in both windows.
 
 import { useEffect, useId, useState, type ReactNode } from "react";
+import { AnchoredBox } from "../ui/Popover";
 import { ChevronUp } from "lucide-react";
 import { ProviderLogo } from "./icons/ProviderLogos";
 import { useAgentStore } from "../stores/agentStore";
@@ -19,7 +20,10 @@ import {
   formatDuration,
   formatTokenUsage,
   isApiBilled,
+  isOutdated,
   isRateLimited,
+  outdatedLine,
+  outdatedNote,
 } from "../lib/agentUsage";
 import { cliAgentInfo, cliTierLabel } from "../lib/cliAgents";
 import type {
@@ -74,6 +78,7 @@ function providerState(
 ): { state: AgentChipState; label: string } {
   if (!status) return { state: "idle", label: statusError ? "" : "Checking…" };
   if (!status.installed) return { state: "attention", label: status.npm_only ? "Needs native install" : "Not installed" };
+  if (isOutdated(status)) return { state: "attention", label: "Needs update" };
   if (!status.auth) return { state: "idle", label: "" };
   if (!status.auth.logged_in) return { state: "attention", label: "Not logged in" };
   // Usable, but never green: it doesn't use the subscription.
@@ -84,6 +89,7 @@ function providerState(
 function providerNote(kind: CliAgentKind, status: ClaudeCliStatus | undefined): string {
   const product = kind === "claude_cli" ? "Claude Code" : cliAgentInfo(kind).name;
   if (status && !status.installed) return status.npm_only ? NPM_ONLY_NOTE : `${product} is not installed on this PC`;
+  if (isOutdated(status)) return `${outdatedLine(status)}. ${outdatedNote(status)}`;
   if (status?.auth && !status.auth.logged_in) return "Not logged in — sign in from Settings";
   return "";
 }
@@ -160,17 +166,18 @@ function HoverCard({
 
   const inSession = sessions.length > 0;
   const login = loginLine(status);
-  const detail = sessions.find((s) => s.state === "error" && s.detail)?.detail;
+  // A Claude that is too old fails every session the same way: the update note says more.
+  const detail = isOutdated(status) ? undefined : sessions.find((s) => s.state === "error" && s.detail)?.detail;
   const avg = avgLatencyMs(usage);
   const avgFirst = avgFirstTokenMs(usage);
   const agent = cliAgentInfo(kind);
 
   return (
-    <div
+    <AnchoredBox
       id={id}
       role="tooltip"
       data-testid="agent-hover-card"
-      className="absolute bottom-full left-0 z-50 mb-2 w-72 rounded-xl border border-border/40 bg-popover p-3 text-meta shadow-lg animate-in fade-in-0 slide-in-from-bottom-1 duration-150"
+      className="w-72 rounded-xl border border-border/40 bg-popover p-3 text-meta shadow-lg"
     >
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-xs font-semibold text-foreground">
@@ -217,7 +224,7 @@ function HoverCard({
           {detail ?? note}
         </p>
       )}
-    </div>
+    </AnchoredBox>
   );
 }
 
@@ -254,13 +261,15 @@ export function AgentStatusChip({
   // Closed sessions are dropped from the store, so any session here is open.
   const inSession = sessions.length > 0;
   const apiBilled = isApiBilled(status);
-  const chip = inSession ? sessionState(sessions) : providerState(status, statusError);
+  // Too old to start: its failed sessions only repeat it, so the update need leads.
+  const chip = inSession && !isOutdated(status) ? sessionState(sessions) : providerState(status, statusError);
   // An API-billed login is never shown green, in a session or not.
   const state: AgentChipState = apiBilled && chip.state === "ready" ? "attention" : chip.state;
   const label = chip.label;
   const style = STATE_STYLE[state];
   // The picker replaces the card while it is open.
   const cardOpen = (hovered || focused) && !dismissed && !pickerOpen;
+  const Chip = onClick ? "button" : "div";
 
   return (
     <div
@@ -271,14 +280,13 @@ export function AgentStatusChip({
         setDismissed(false);
       }}
     >
-      <div
+      <Chip
+        {...(onClick ? { type: "button" as const, "aria-haspopup": "dialog" as const } : { tabIndex: 0 })}
         data-testid="agent-status-chip"
-        role={onClick ? "button" : undefined}
-        tabIndex={0}
         aria-label={`AI provider: ${agent.name}${label ? `, ${label}` : ""}`}
         aria-describedby={cardOpen ? cardId : undefined}
         aria-expanded={onClick ? pickerOpen : undefined}
-        className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-primary/40 ${style.pill} ${
+        className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-left transition-colors duration-200 ui-focus ${style.pill} ${
           onClick ? "cursor-pointer hover:brightness-110" : ""
         }`}
         onClick={onClick}
@@ -289,10 +297,6 @@ export function AgentStatusChip({
         }}
         onKeyDown={(e) => {
           if (e.key === "Escape") setDismissed(true);
-          else if (onClick && (e.key === "Enter" || e.key === " ")) {
-            e.preventDefault();
-            onClick();
-          }
         }}
       >
         <span className="relative flex h-2 w-2 shrink-0">
@@ -306,14 +310,14 @@ export function AgentStatusChip({
           />
         </span>
         <ProviderLogo id={agent.logo} className={`h-3.5 w-3.5 shrink-0 ${state === "idle" ? "opacity-50" : ""}`} />
-        <div className="flex min-w-0 items-center gap-1">
+        <span className="flex min-w-0 items-center gap-1">
           {!compact && <span className="text-xs font-medium text-foreground/90">{agent.name}</span>}
           {label && (
             <span className={`truncate ${compact ? "text-xs font-medium text-foreground/90" : "text-meta text-foreground/60"}`}>
               {label}
             </span>
           )}
-        </div>
+        </span>
         {onClick && (
           <ChevronUp
             className={`h-2.5 w-2.5 shrink-0 transition-all duration-200 ${
@@ -321,7 +325,7 @@ export function AgentStatusChip({
             }`}
           />
         )}
-      </div>
+      </Chip>
       {cardOpen && (
         <HoverCard
           id={cardId}
@@ -330,7 +334,7 @@ export function AgentStatusChip({
           usage={usage}
           cfg={cfg}
           status={status}
-          note={inSession ? "" : providerNote(kind, status)}
+          note={inSession && !isOutdated(status) ? "" : providerNote(kind, status)}
           apiBilled={apiBilled}
           models={agentModels}
         />

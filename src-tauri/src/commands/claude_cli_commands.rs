@@ -63,6 +63,16 @@ pub async fn open_claude_login_terminal() -> Result<(), String> {
     open_cli_login_terminal(CliAgentKind::Claude).await
 }
 
+/// The user's click on a workspace chat's tool question (`workspace_chat_approval`):
+/// allow or refuse that one call. An unknown, repeated or late id does nothing;
+/// returns whether the question was still open. This command is the only way
+/// to approve: nothing a model or a tool says reaches the broker.
+#[command]
+pub fn answer_workspace_approval(approval_id: String, allow: bool) -> bool {
+    let args = crate::llm::cli_agent::approval::AnswerApprovalArgs { approval_id, allow };
+    crate::llm::cli_agent::approval::WorkspaceApprovals::global().answer(&args.approval_id, args.allow)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -83,6 +93,7 @@ mod tests {
                 login: ClaudeLogin::Subscription,
             }),
             npm_only: false,
+            required_version: None,
         };
         let json = serde_json::to_value(&status).unwrap();
         assert_eq!(json["kind"], "claude_cli");
@@ -91,5 +102,8 @@ mod tests {
         assert_eq!(json["auth"]["subscription_type"], "max");
         assert_eq!(json["auth"]["login"], "subscription");
         assert_eq!(json["npm_only"], false);
+        assert!(json["required_version"].is_null());
+        let outdated = ClaudeCliStatus { required_version: Some("2.1.259".into()), ..status };
+        assert_eq!(serde_json::to_value(&outdated).unwrap()["required_version"], "2.1.259");
     }
 }

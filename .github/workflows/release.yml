@@ -4,15 +4,33 @@ on:
   push:
     tags:
       - "v*"
+  # A test run: builds the Windows installer, signs it with SignPath's test certificate
+  # and keeps it as a workflow artifact. It publishes nothing and skips the Mac job.
+  workflow_dispatch:
 
-permissions:
-  contents: write
+# Each job asks for what it needs.
+permissions: {}
+
+# Two tags waiting for a SignPath approval must not publish out of order.
+concurrency:
+  group: release-${{ github.event_name }}
+  cancel-in-progress: false
+
+# Recovery: if a job fails, use "Re-run failed jobs", not "Re-run all jobs". The build
+# job then keeps its signed installer, and SignPath isn't asked again.
 
 jobs:
-  windows:
+  # Builds, code signs (SignPath Foundation) and signs the update. Read-only: build
+  # scripts never see a token that can write to the repo.
+  windows-build:
+    permissions:
+      contents: read
+      actions: read # SignPath reads the unsigned installer's workflow artifact
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v7
@@ -51,37 +69,184 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+
+      # Built here, not by tauri-action, so nothing is published before the installer is
+      # signed. No updater artifacts in the build, so the updater key never reaches build
+      # scripts: the update signature is made after code signing, which changes the file.
       - name: Build Tauri app
-        uses: tauri-apps/tauri-action@v1.0
+        shell: pwsh
+        run: |
+          $config = Join-Path $env:RUNNER_TEMP 'no-updater-artifacts.json'
+          '{"bundle":{"createUpdaterArtifacts":false}}' | Set-Content $config -Encoding utf8NoBOM
+          npx tauri build --config $config
+
+      - name: Find the installer
+        id: installer
+        shell: pwsh
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $files = @(Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe)
+          if ($files.Count -ne 1) { throw "Expected one installer, found $($files.Count)" }
+          $name = $files[0].Name
+          if ($env:EVENT -eq 'push' -and $name -ne "NexQ_$($env:TAG.TrimStart('v'))_x64-setup.exe") {
+            throw "The installer $name doesn't match the tag $($env:TAG)"
+          }
+          "path=$($files[0].FullName)" >> $env:GITHUB_OUTPUT
+          "name=$name" >> $env:GITHUB_OUTPUT
+
+      # Test runs sign with the test certificate. Releases sign with the real one once the
+      # repository variable SIGNPATH_RELEASE_SIGNING is 'true'; until then they ship
+      # unsigned, as before. A release is never test-signed.
+      - name: Choose the signing
+        id: signing
+        shell: pwsh
+        env:
+          EVENT: ${{ github.event_name }}
+          RELEASE_SIGNING: ${{ vars.SIGNPATH_RELEASE_SIGNING }}
+        run: |
+          if ($env:EVENT -eq 'workflow_dispatch') { "sign=true" >> $env:GITHUB_OUTPUT; "policy=test-signing" >> $env:GITHUB_OUTPUT }
+          elseif ($env:RELEASE_SIGNING -eq 'true') { "sign=true" >> $env:GITHUB_OUTPUT; "policy=release-signing" >> $env:GITHUB_OUTPUT }
+          else { "sign=false" >> $env:GITHUB_OUTPUT; Write-Output 'Release signing is off: the installer ships unsigned.' }
+
+      # SignPath takes the file from GitHub's own artifact storage, which proves it was
+      # built by this workflow.
+      - name: Upload the unsigned installer
+        id: unsigned
+        if: ${{ steps.signing.outputs.sign == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-installer
+          path: ${{ steps.installer.outputs.path }}
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 3
+
+      # release-signing waits for an approver in SignPath, hence the long timeout.
+      - name: Code sign the installer (SignPath)
+        if: ${{ steps.signing.outputs.sign == 'true' }}
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'NexQ' }}
+          signing-policy-slug: ${{ steps.signing.outputs.policy }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 7200
+          output-artifact-directory: signed
+
+      - name: Check the code signature
+        if: ${{ steps.signing.outputs.sign == 'true' }}
+        shell: pwsh
+        env:
+          EVENT: ${{ github.event_name }}
+          EXE: ${{ steps.installer.outputs.path }}
+          NAME: ${{ steps.installer.outputs.name }}
+        run: |
+          $signed = Join-Path signed $env:NAME
+          if (-not (Test-Path $signed)) { throw "SignPath returned no $signed" }
+          $sig = Get-AuthenticodeSignature $signed
+          Write-Output "Authenticode status: $($sig.Status). Signer: $($sig.SignerCertificate.Subject). Timestamp: $($sig.TimeStamperCertificate.Subject)"
+          if (-not $sig.SignerCertificate -or $sig.Status -in 'NotSigned', 'HashMismatch', 'NotSupportedFileFormat') {
+            throw "The installer is not properly signed ($($sig.Status))"
+          }
+          # The test certificate isn't trusted, so only a release must be fully valid.
+          if ($env:EVENT -eq 'push' -and ($sig.Status -ne 'Valid' -or -not $sig.TimeStamperCertificate)) {
+            throw "A release needs a valid, timestamped signature (status $($sig.Status))"
+          }
+          Copy-Item $signed $env:EXE -Force
+
+      - name: Sign the update
+        shell: pwsh
+        env:
+          EXE: ${{ steps.installer.outputs.path }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        with:
-          tagName: ${{ github.ref_name }}
-          releaseName: "NexQ ${{ github.ref_name }}"
-          releaseBody: "See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) for details."
-          releaseDraft: false
-          prerelease: false
-          uploadUpdaterJson: true
+        run: |
+          Remove-Item "$($env:EXE).sig" -ErrorAction SilentlyContinue
+          npx tauri signer sign $env:EXE
+          if (-not (Test-Path "$($env:EXE).sig")) { throw 'No update signature was written' }
 
-      - name: Verify updater JSON exists
+      - name: Keep the installer and its update signature
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-installer
+          path: |
+            ${{ steps.installer.outputs.path }}
+            ${{ steps.installer.outputs.path }}.sig
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  # Creates the release with the same assets and latest.json tauri-action made; the Mac
+  # job adds its part. Never use --clobber here: it would drop the Mac entries.
+  windows-publish:
+    needs: windows-build
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: windows-installer
+          path: dist
+
+      - name: Publish the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $version = $env:TAG.TrimStart('v')
+          $name = "NexQ_${version}_x64-setup.exe"
+          $exe = Join-Path dist $name
+          if (-not (Test-Path $exe) -or -not (Test-Path "$exe.sig")) { throw "Missing $name or its .sig" }
+          $notes = "See [CHANGELOG.md](https://github.com/$($env:REPO)/blob/main/CHANGELOG.md) for details."
+          $url = "https://github.com/$($env:REPO)/releases/download/$($env:TAG)/$name"
+          $signature = (Get-Content "$exe.sig" -Raw).Trim()
+          $entry = [ordered]@{ signature = $signature; url = $url }
+          $latest = [ordered]@{
+            version   = $version
+            notes     = $notes
+            pub_date  = (Get-Date).ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", [Globalization.CultureInfo]::InvariantCulture)
+            platforms = [ordered]@{ 'windows-x86_64' = $entry; 'windows-x86_64-nsis' = $entry }
+          }
+          $latest | ConvertTo-Json -Depth 5 | Set-Content latest.json -Encoding utf8NoBOM
+
+          # Check what installed copies will read before anything is public.
+          $check = Get-Content latest.json -Raw | ConvertFrom-Json
+          foreach ($key in 'windows-x86_64', 'windows-x86_64-nsis') {
+            $p = $check.platforms.$key
+            if (-not $p -or $p.url -ne $url -or $p.signature -ne $signature -or -not $signature) { throw "latest.json is wrong for $key" }
+          }
+          if ($check.version -ne $version) { throw 'latest.json has the wrong version' }
+
+          gh release create $env:TAG --repo $env:REPO --verify-tag --title "NexQ $($env:TAG)" --notes $notes $exe "$exe.sig" latest.json
+
+      - name: Show latest.json
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          echo "Checking release assets for latest.json..."
-          gh release view ${{ github.ref_name }} --json assets --jq '.assets[].name'
-          gh release download ${{ github.ref_name }} --pattern "latest.json" --dir _verify --clobber
-          echo "latest.json contents:"
+          gh release view "${{ github.ref_name }}" --repo "${{ github.repository }}" --json assets --jq '.assets[].name'
+          gh release download "${{ github.ref_name }}" --repo "${{ github.repository }}" --pattern latest.json --dir _verify --clobber
           cat _verify/latest.json
 
   macos:
-    # After Windows: both jobs merge into the release's latest.json, so they
-    # must not upload at the same time.
-    needs: windows
+    # After Windows: it adds its part to the release's latest.json.
+    needs: windows-publish
+    if: ${{ github.event_name == 'push' }}
+    permissions:
+      contents: write
     runs-on: macos-15 # Apple Silicon
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v7

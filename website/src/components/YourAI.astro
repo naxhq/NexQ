@@ -27,7 +27,7 @@ const tr = (w: string[]): Row[] => TRANSLATION_PROVIDERS.filter((p) => w.include
 // Short notes shown next to a name (the long ones in site.ts are for tooltips and the FAQ).
 const SHORT: Record<string, string> = {
   'Whisper.cpp': 'recordings only',
-  'Windows Speech': 'Windows, your mic only',
+  'Windows Speech': 'no key, but online, Windows, your mic only',
   'Web Speech': 'no key, but cloud, your mic only',
   'Whisper API': 'OpenAI or your own server',
   'Azure MAI Streaming': 'public preview',
@@ -35,7 +35,6 @@ const SHORT: Record<string, string> = {
   'OPUS-MT': 'offline models, downloaded once',
   'Your AI provider': 'whichever you set up',
   'Claude subscription': 'Pro or Max, no API key',
-  'Antigravity subscription': 'Google AI plan, no API key',
   'Codex subscription': 'ChatGPT plan, no API key',
 };
 const short = (rows: Row[]) => rows.map((r) => ({ name: r.name, note: SHORT[r.name] }));
@@ -81,9 +80,9 @@ const POSITIONS = [
     id: 'plan',
     label: 'Your AI plan',
     tag: 'No API key',
-    verdict: 'Text goes to Anthropic, Google or OpenAI through their own tool, under your account.',
+    verdict: 'Text goes to Anthropic or OpenAI through their own tool, under your account.',
     detail:
-      'Claude, Google AI or ChatGPT. You still pick any speech engine, so keep it on-device if the audio should stay home. NexQ never sees your sign-in.',
+      'Claude or ChatGPT. You still pick any speech engine, so keep it on-device if the audio should stay home. You sign in inside each provider’s own tool.',
     nodes: [
       { title: 'Speech engine', sub: 'your pick, here or cloud', where: 'mix' },
       { title: 'Your plan', sub: 'leaves: the provider, via its own CLI', where: 'out' },

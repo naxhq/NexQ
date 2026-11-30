@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { AgentSessionStatus, CliAgentKind, CliAgentStatus } from "../lib/types";
 import { cliAgentModels, cliAgentStatus, getAgentSessions } from "../lib/ipc";
 import { CLI_AGENTS } from "../lib/cliAgents";
+import { isOutdated } from "../lib/agentUsage";
 import { onAgentSessionStatus } from "../lib/events";
 import { useConfigStore } from "./configStore";
 
@@ -35,7 +36,7 @@ interface AgentState {
   /** Open agent sessions by `agentSessionKey`. Closed sessions are dropped. */
   sessions: Record<string, AgentSessionStatus>;
   /** Re-detect the CLI and its login. Concurrent calls for one agent share one check. */
-  refreshStatus: (kind: CliAgentKind) => Promise<void>;
+  refreshStatus: (kind: CliAgentKind, opts?: { refresh?: boolean }) => Promise<void>;
   /**
    * Ask the CLI for its model catalog and keep it in the config store
    * (persisted, so every window and the next start have it). Concurrent
@@ -86,11 +87,11 @@ export const useAgentStore = create<AgentState>((set) => ({
   modelsRefreshing: {},
   sessions: {},
 
-  refreshStatus: (kind) => {
+  refreshStatus: (kind, opts) => {
     const running = inFlight.get(kind);
     if (running) return running;
     set((s) => ({ checking: withAgent(s.checking, kind, true) }));
-    const run = cliAgentStatus(kind)
+    const run = cliAgentStatus(kind, opts?.refresh === true)
       .then((status) =>
         set((s) => ({
           statuses: withAgent(s.statuses, kind, status),
@@ -172,7 +173,8 @@ export function refreshCliModelsOnStart(): void {
   for (const { id } of CLI_AGENTS) {
     void store.refreshStatus(id).then(() => {
       const status = useAgentStore.getState().statuses[id];
-      if (status?.installed && status.auth?.logged_in) return useAgentStore.getState().refreshModels(id);
+      // A Claude that is too old can't list models (it isn't started).
+      if (status?.installed && status.auth?.logged_in && !isOutdated(status)) return useAgentStore.getState().refreshModels(id);
     });
   }
 }

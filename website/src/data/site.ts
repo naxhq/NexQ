@@ -16,15 +16,16 @@ export const DOCS = `${REPO}/tree/main/docs/user-guide`;
 /** Link to a user-guide page, e.g. doc('keyboard-shortcuts'). */
 export const doc = (name: string) => `${REPO}/blob/main/docs/user-guide/${name}.md`;
 
-export const SITE_TITLE = 'NexQ: Open-Source AI Meeting Assistant & Interview Copilot';
+export const SITE_TITLE = 'NexQ: Open-Source AI Meeting Assistant for Windows and Mac';
 // Keep at or under 160 characters (checked at build time in Layout.astro).
 export const SITE_DESCRIPTION =
-  'Free, open-source desktop copilot for calls and interviews. Live transcripts of both sides, answers from your own AI, no bot joins. Windows and Mac.';
+  'Free, open-source meeting assistant with a workspace for every client or class. Hears both sides of a call and answers from your notes. No bot joins.';
 
 /** Section ids, in page order. Components use these for `id=` and nav links. */
 export const SECTION = {
   hero: 'hero',
   call: 'call',
+  workspaces: 'workspaces',
   ai: 'ai',
   after: 'after',
   demo: 'demo',
@@ -39,10 +40,10 @@ export const SECTION = {
 /** Navbar anchors (max 5). Download is the button, GitHub is a text link. */
 export const NAV: { label: string; href: string }[] = [
   { label: 'The call', href: `#${SECTION.call}` },
+  { label: 'Workspaces', href: `#${SECTION.workspaces}` },
   { label: 'Your AI', href: `#${SECTION.ai}` },
   { label: 'After the call', href: `#${SECTION.after}` },
   { label: 'Privacy', href: `#${SECTION.privacy}` },
-  { label: 'Releases', href: `#${SECTION.releases}` },
 ];
 
 /** Where something runs. */
@@ -62,7 +63,7 @@ export const STT_PROVIDERS: SttProvider[] = [
   { name: 'Sherpa-ONNX', where: 'device' },
   { name: 'ORT Streaming', where: 'device' },
   { name: 'Whisper.cpp', where: 'device', note: 'Transcribes recordings only, not live calls.' },
-  { name: 'Windows Speech', where: 'device', note: 'Windows only, and only your side (the microphone).' },
+  { name: 'Windows Speech', where: 'cloud-nokey', note: 'No key, but the audio goes to Microsoft’s online speech service. Windows only, and only your side (the microphone).' },
   { name: 'Web Speech', where: 'cloud-nokey', note: 'No key, but the audio goes to a cloud service. Your side (the microphone) only.' },
   { name: 'Deepgram', where: 'cloud' },
   { name: 'Groq Whisper', where: 'cloud' },
@@ -74,7 +75,7 @@ export const STT_PROVIDERS: SttProvider[] = [
 
 interface LlmProvider {
   name: string;
-  /** local: on your PC. cloud: your own API key. plan: your Claude, Google AI or ChatGPT subscription, no key. */
+  /** local: on your PC. cloud: your own API key. plan: your Claude or ChatGPT subscription, no key. */
   where: LlmWhere;
   note?: string;
 }
@@ -90,7 +91,7 @@ export const LLM_PROVIDERS: LlmProvider[] = [
   { name: 'Custom endpoint', where: 'cloud', note: 'Any OpenAI-compatible server.' },
   { name: 'Claude subscription', where: 'plan', note: 'Your Claude Pro or Max plan, no API key.' },
   // docs/user-guide/ai-providers.md L115-116, L129; CHANGELOG.md 2.44.0
-  { name: 'Antigravity subscription', where: 'plan', note: 'Gemini and other models through your Google AI plan, no API key.' },
+  // Antigravity (Google AI plan) is in the app but left out here: antigravity.google/terms and /docs/faq don't allow other apps (read 24 Nov 2026).
   { name: 'Codex subscription', where: 'plan', note: 'OpenAI models through your ChatGPT plan, no API key.' },
 ];
 
@@ -103,7 +104,7 @@ export const TRANSLATION_PROVIDERS: { name: string; where: 'cloud' | 'device' | 
   { name: 'OPUS-MT', where: 'device', note: 'Offline models you download once.' },
 ];
 
-/** The headline numbers, counted from the lists above so they cannot drift (README's compare table says 12 and 11). */
+/** The headline numbers, counted from the lists above so they cannot drift (the README says 12 and 10). */
 export const COUNTS = {
   stt: STT_PROVIDERS.length,
   llm: LLM_PROVIDERS.length,
@@ -179,7 +180,9 @@ export const SCENARIOS = [
  * and true to that release's CHANGELOG entry.
  */
 export const RELEASE_ONELINERS: Record<string, string> = {
-  '2.44.0': 'Your Google AI or ChatGPT plan, through Antigravity and Codex.',
+  '3.0.0': 'Workspaces, chat across your meetings, talking points, live notes and memory.',
+  '2.45.0': 'Clear help when Claude Code is too old, and safer CLI lookup.',
+  '2.44.0': 'Your ChatGPT plan, through Codex.',
   '2.43.0': 'Point Whisper API at your own speech server.',
   '2.42.0': 'Azure MAI Streaming joins the speech engines.',
   '2.41.0': 'Notes and tools for your Claude answers.',
@@ -214,8 +217,20 @@ export const FAQ: { q: string; a: string }[] = [
     a: 'No. NexQ runs on your computer and listens to your microphone and your system audio, so it works with Zoom, Teams, Google Meet or any other app without adding a participant. Follow the recording and consent rules that apply to you.',
   },
   {
+    q: 'What is a workspace?',
+    a: 'A named place for the meetings, chats and files of one client, class or project. Each workspace has its own Library of documents, notes, folders and tools, plus its own instructions, talking points and memory. A meeting or a chat reads only its own workspace, and General or another workspace only if you choose. Keep separate cuts a workspace off in both directions. You start with one workspace, called General.',
+  },
+  {
     q: 'Does my audio leave my computer?',
-    a: 'Only if you choose a cloud provider. With an on-device speech engine such as Parakeet and a local model through Ollama or LM Studio, audio, transcripts and answers stay on your machine. A cloud provider receives what you send it, and Web Speech sends your microphone audio to a cloud service even though it needs no key. Meetings are stored in a local database on your computer, and API keys sit in the system credential store (Windows Credential Manager, or Keychain on a Mac).',
+    a: 'With the settings a new install starts with, yes: Web Speech (your microphone) is an online service, and so is Deepgram (the other side), which starts once you add a key. You can change both. With an on-device speech engine such as Parakeet and a local model through Ollama or LM Studio, audio, transcripts and answers stay on your machine. A cloud provider receives what you send it, and Web Speech and Windows Speech send your microphone audio online even though they need no key. Live notes, the brief and memory suggestions send the transcript to the model you pick for them. Searching your files and meetings for the workspace chat happens on your computer. Meetings are stored in a local database on your computer, and API keys sit in the system credential store (Windows Credential Manager, or Keychain on a Mac).',
+  },
+  {
+    q: 'Can I ask questions across all my meetings?',
+    a: 'Yes, inside one workspace. Workspace chat searches that workspace’s meetings, documents and folders on your computer, sends the best matches to the model you chose, and cites each source. Click a source to open the meeting at that moment. It never reads another workspace’s meetings.',
+  },
+  {
+    q: 'Do live notes and the brief cost anything?',
+    a: 'Both are off until you turn them on. Each runs on a model of its own, with a limit per meeting (120k tokens by default). With an API provider that costs what your provider charges, with a Claude or ChatGPT plan it uses your plan, and with Ollama or LM Studio it runs on your computer.',
   },
   {
     q: 'Can other people see NexQ when I share my screen?',
@@ -227,11 +242,11 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'Do I need an API key?',
-    a: 'No. Web Speech and the on-device engines need no key, and Ollama or LM Studio can write the answers locally. If you already pay for Claude, Google AI or ChatGPT, NexQ can use that plan through the provider’s own command-line tool (Claude Code, Antigravity or Codex), also without an API key.',
+    a: 'No. Web Speech and the on-device engines need no key, and Ollama or LM Studio can write the answers locally. If you already pay for Claude or ChatGPT, NexQ can use that plan through the provider’s own command-line tool (Claude Code or Codex), also without an API key.',
   },
   {
-    q: 'Can I use my ChatGPT or Google AI plan?',
-    a: 'Yes, in beta. Install Codex or Antigravity, sign in once from Settings, then pick Fast and Deep models there. NexQ reads each tool’s current model list every time it starts. They run without commands, file writes or web search, and can reach only the notes folders and tools you add, so the same Personal sources work with all three plans. Screenshots and pasted images still need Claude.',
+    q: 'Can I use my ChatGPT plan?',
+    a: 'Yes, in beta. Install Codex, sign in once from Settings, then pick Fast and Deep models there. NexQ reads its current model list every time it starts. It runs without commands, file writes or web search, and can reach only the notes folders and tools you add, so the same Personal sources work with your Claude and ChatGPT plans. For Gemini, add a Google AI Studio API key. Screenshots and pasted images still need Claude.',
   },
   {
     q: 'How does the Claude subscription option work?',
@@ -244,6 +259,10 @@ export const FAQ: { q: string; a: string }[] = [
   {
     q: 'Why does my Mac say NexQ can’t be opened?',
     a: 'The macOS beta is not notarized, so Gatekeeper blocks the first launch. After you drag NexQ into Applications, run xattr -cr /Applications/NexQ.app once, then open it.',
+  },
+  {
+    q: 'What happens to my meetings when I update to 3.0?',
+    a: 'NexQ upgrades its database the first time it starts and keeps a copy of the old one for 14 days. Your meetings, documents, folders and tools all go into General, and nothing is deleted. If the upgrade can’t finish, nothing is changed, NexQ keeps working with everything in General, and it tries again the next time it starts.',
   },
   {
     q: 'How do updates work?',

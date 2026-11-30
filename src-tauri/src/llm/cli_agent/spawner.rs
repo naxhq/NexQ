@@ -19,7 +19,7 @@
 use super::acp::{antigravity_args, find_agy, session::default_timeouts as acp_timeouts, AcpLaunch, AcpSession};
 use super::codex::{find_codex, CodexLaunch, CodexSession};
 use super::command::{sandbox_dir, SessionConfig};
-use super::detect::find_claude_binary;
+use super::detect::{find_current_claude, ClaudeBinaryError};
 use super::manager::{SessionHandle, SessionSpawner, SOURCES_INIT_TIMEOUT};
 use super::session::{AgentError, ClaudeSession, SessionTimeouts};
 use super::sources_convert::{acp_sources, adapt_system_prompt, codex_sources};
@@ -42,17 +42,25 @@ impl SessionSpawner for CliSpawner {
 }
 
 async fn spawn_claude(cfg: SessionConfig) -> Result<Arc<dyn SessionHandle>, AgentError> {
-    let bin = tokio::task::spawn_blocking(find_claude_binary)
-        .await
-        .ok()
-        .flatten()
-        .ok_or_else(|| AgentError::Spawn("Claude CLI not installed: claude.exe not found".into()))?;
+    let bin = claude_binary_for_spawn(tokio::task::spawn_blocking(find_current_claude).await.ok())?;
     let timeouts = if cfg.sources.is_some() {
         SessionTimeouts { init: SOURCES_INIT_TIMEOUT, ..SessionTimeouts::default() }
     } else {
         SessionTimeouts::default()
     };
     Ok(Arc::new(ClaudeSession::spawn_with_timeouts(bin, cfg, timeouts).await?))
+}
+
+/// The binary of a Claude session, or why none is started: missing, or too old
+/// (no process is launched for it, see `detect::MIN_CLAUDE_VERSION`).
+fn claude_binary_for_spawn(found: Option<Result<std::path::PathBuf, ClaudeBinaryError>>) -> Result<std::path::PathBuf, AgentError> {
+    match found {
+        Some(Ok(bin)) => Ok(bin),
+        Some(Err(ClaudeBinaryError::TooOld(message))) => Err(AgentError::Spawn(message)),
+        Some(Err(ClaudeBinaryError::NotFound)) | None => {
+            Err(AgentError::Spawn("Claude CLI not installed: claude.exe not found".into()))
+        }
+    }
 }
 
 /// A new empty working folder for one Antigravity session, `acp-<id>` in the
@@ -77,8 +85,9 @@ pub fn remove_stale_session_dirs() {
 
 /// The launch of an Antigravity session (everything but the binary).
 pub fn antigravity_launch(program: std::path::PathBuf, cfg: &SessionConfig) -> AcpLaunch {
-    let sources = acp_sources(cfg.sources.as_ref());
-    let has_notes = cfg.sources.as_ref().is_some_and(|s| !s.add_dirs.is_empty());
+    let effective = super::approval::launch_sources(cfg.kind, cfg.sources.as_ref(), cfg.approvals.as_ref());
+    let sources = acp_sources(effective.as_ref());
+    let has_notes = effective.as_ref().is_some_and(|s| !s.add_dirs.is_empty());
     let mut launch = AcpLaunch::new(program, antigravity_args(), session_dir());
     launch.remove_cwd_on_close = true;
     launch.model = cfg.model.clone();
@@ -113,7 +122,8 @@ async fn spawn_antigravity(cfg: SessionConfig) -> Result<Arc<dyn SessionHandle>,
 
 /// The launch of a Codex session (everything but the binary).
 pub fn codex_launch(program: std::path::PathBuf, prefix_args: Vec<String>, cfg: &SessionConfig) -> CodexLaunch {
-    let sources = codex_sources(cfg.sources.as_ref());
+    let effective = super::approval::launch_sources(cfg.kind, cfg.sources.as_ref(), cfg.approvals.as_ref());
+    let sources = codex_sources(effective.as_ref());
     let mut launch = CodexLaunch::new(program, prefix_args, sandbox_dir(), cfg.model.clone());
     launch.effort = cfg.effort.clone();
     launch.system_prompt = adapt_system_prompt(&cfg.system_prompt, sources.has_notes);
@@ -147,6 +157,7 @@ mod tests {
             system_prompt: "sp".into(),
             thinking: true,
             sources,
+            approvals: None,
         }
     }
 
@@ -205,6 +216,21 @@ mod tests {
         assert!(!plain.has_notes && plain.mcp_servers.is_empty());
         let args = crate::llm::cli_agent::codex::launch::build_args(&plain, &[]);
         assert!(args.windows(2).any(|w| w[0] == "--disable" && w[1] == "shell_tool"));
+    }
+
+    #[test]
+    fn a_claude_that_is_too_old_is_refused_with_its_versions_and_reads_as_outdated() {
+        use crate::llm::cli_agent::detect::outdated_message;
+        use crate::llm::cli_agent::protocol::AgentErrorKind;
+        let refusal = outdated_message((2, 1, 206));
+        let err = claude_binary_for_spawn(Some(Err(ClaudeBinaryError::TooOld(refusal.clone())))).unwrap_err();
+        assert_eq!(err.kind(), AgentErrorKind::Outdated);
+        assert!(err.to_string().contains("Claude Code 2.1.206 is too old for NexQ. Update it to 2.1.259 or newer."), "{err}");
+        // Missing stays not installed; a usable binary passes.
+        let missing = claude_binary_for_spawn(Some(Err(ClaudeBinaryError::NotFound))).unwrap_err();
+        assert_eq!(missing.kind(), AgentErrorKind::NotInstalled);
+        assert_eq!(claude_binary_for_spawn(None).unwrap_err().kind(), AgentErrorKind::NotInstalled);
+        assert_eq!(claude_binary_for_spawn(Some(Ok(PathBuf::from("claude.exe")))), Ok(PathBuf::from("claude.exe")));
     }
 
     #[test]
