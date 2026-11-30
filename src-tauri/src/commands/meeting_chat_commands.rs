@@ -218,6 +218,7 @@ pub async fn ask_meeting(
             epoch,
             mode: MEETING_ASK_MODE,
             custom_question: Some(&question),
+            rag_question: None,
             detected_question: None,
             transcript_segments: None,
             scope: None,
