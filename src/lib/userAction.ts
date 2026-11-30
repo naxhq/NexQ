@@ -7,7 +7,7 @@
 import { generateAssist } from "./ipc";
 import { resolveScope, DEFAULT_CONTEXT_SCOPE } from "./contextScope";
 import { getModeLabel } from "./utils";
-import type { ImageAttachment, IntelligenceMode, SourceToggles } from "./types";
+import type { ImageAttachment, IntelligenceMode, SelectionAbout, SourceToggles } from "./types";
 import { useConfigStore } from "../stores/configStore";
 import { useStreamStore } from "../stores/streamStore";
 import { useAIActionsStore } from "../stores/aiActionsStore";
@@ -35,6 +35,8 @@ export async function runUserAction(
      * for passes this; an automatic answer (Auto-Answer) never does.
      */
     sources?: SourceToggles;
+    /** Transcript lines the user picked for this request (the question is then what they typed about them). */
+    about?: SelectionAbout;
   } = {},
 ): Promise<void> {
   const config = useConfigStore.getState();
@@ -45,7 +47,7 @@ export async function runUserAction(
   // Another action is already on its way: the backend will refuse this one.
   const busy = stream.isStreaming || stream.phase === "sending";
 
-  stream.setPending(mode, requestId, opts.sources);
+  stream.setPending(mode, requestId, opts.sources, opts.about);
   // A one-off scope is used up by this action (not by a click the running
   // stream will refuse).
   if (!config.contextScopeSticky && setting.kind !== "default" && !busy) {
@@ -58,6 +60,7 @@ export async function runUserAction(
       scope,
       images: opts.images,
       ...(opts.sources ? { sources: opts.sources } : {}),
+      ...(opts.about ? { selectedSegmentIds: opts.about.segmentIds } : {}),
     });
   } catch (err) {
     const store = useStreamStore.getState();

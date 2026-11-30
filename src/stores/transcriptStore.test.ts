@@ -40,6 +40,20 @@ describe("transcript selection", () => {
     expect(useTranscriptStore.getState().selectedSegmentIds).toEqual(["b"]);
   });
 
+  it("keeps the selection while new lines arrive and drops a line that leaves the transcript", () => {
+    const store = useTranscriptStore.getState();
+    store.appendSegment(seg("First", true, "a"));
+    store.appendSegment(seg("Second", true, "b"));
+    store.setSelectedSegmentIds(["a", "b"]);
+    store.appendSegment(seg("Third", true, "c"));
+    store.updateInterimSegment(seg("Fourth, still going", false, "d"));
+    expect(useTranscriptStore.getState().selectedSegmentIds).toEqual(["a", "b"]);
+    useTranscriptStore.setState((st) => ({ segments: st.segments.filter((x) => x.id !== "a") }));
+    expect(useTranscriptStore.getState().selectedSegmentIds).toEqual(["b"]);
+    store.clearInterimSegment("d");
+    expect(useTranscriptStore.getState().selectedSegmentIds).toEqual(["b"]);
+  });
+
   it("also deselects new words committed by finalizeAllInterim", () => {
     const store = useTranscriptStore.getState();
     store.appendSegment(seg("Confirmed", true, "a"));

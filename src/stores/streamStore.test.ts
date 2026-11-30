@@ -13,6 +13,32 @@ function answer(mode: string, text: string, requestId = crypto.randomUUID()) {
   s().endStream(10);
 }
 
+describe("streamStore: answers about picked transcript lines", () => {
+  beforeEach(() => s().resetForMeeting());
+
+  it("keeps what the request was about on its answer, and not on the next one", () => {
+    const about = { segmentIds: ["a", "b"], count: 2 };
+    s().setPending("Assist", "r1", undefined, about);
+    s().startStream("Assist", "m", "p", { requestId: "r1" });
+    s().appendToken("Answer");
+    s().endStream(10);
+    expect(s().responseHistory[0].about).toEqual(about);
+    expect(s().requestAbout).toBeNull();
+
+    s().setPending("Assist", "r2");
+    s().startStream("Assist", "m", "p", { requestId: "r2" });
+    s().appendToken("Plain");
+    s().endStream(10);
+    expect(s().responseHistory[0].about).toBeUndefined();
+  });
+
+  it("a failed request forgets it", () => {
+    s().setPending("Assist", "r1", undefined, { segmentIds: ["a"], count: 1 });
+    s().clearPending("r1");
+    expect(s().requestAbout).toBeNull();
+  });
+});
+
 describe("streamStore", () => {
   beforeEach(() => {
     vi.useFakeTimers();

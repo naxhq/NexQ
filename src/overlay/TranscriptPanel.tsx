@@ -9,7 +9,11 @@ import { useConfigStore } from "../stores/configStore";
 import { TranscriptLine } from "./TranscriptLine";
 import { SpeakerNamingBanner } from "./SpeakerNamingBanner";
 import { NoTranscriptBanner } from "./NoTranscriptBanner";
-import { mergeConsecutiveSegments } from "../lib/mergeSegments";
+import { SelectionBar } from "./SelectionBar";
+import {
+  announceRefused, askAboutSelection, bubbleIds, isPickable, pickBubble, selectedBubbleCount, transcriptBubbles,
+  type PickKind,
+} from "../lib/transcriptSelection";
 import { Mic, MicOff, Volume2, VolumeX, Search, X, Radio } from "lucide-react";
 import { ColorPickerButton } from "../components/ColorPickerButton";
 import type { TranscriptSegment } from "../lib/types";
@@ -25,12 +29,13 @@ export function TranscriptPanel({ onOpenDevLog, short = false }: { onOpenDevLog?
   const clearSelection = useTranscriptStore((s) => s.clearSelection);
   const meetingId = useMeetingStore((s) => s.activeMeeting?.id);
   const anchorId = useRef<string | null>(null);
-  const assistKey = useConfigStore((s) => s.hotkeys.mode_assist);
 
+  // A new meeting starts with nothing picked; so does a transcript that is no longer shown.
   useEffect(() => {
     clearSelection();
     anchorId.current = null;
   }, [meetingId, clearSelection]);
+  useEffect(() => clearSelection, [clearSelection]);
 
   useEffect(() => {
     if (selectedIds.length === 0) anchorId.current = null;
@@ -134,21 +139,11 @@ export function TranscriptPanel({ onOpenDevLog, short = false }: { onOpenDevLog?
     }
   }, [autoScroll, setAutoScroll]);
 
-  // Merge consecutive same-speaker finals, keep interims separate at the end
-  const mergedSegments = useMemo(() => {
-    const finals = segments.filter((s) => s.is_final);
-    const interims = segments.filter((s) => !s.is_final);
-    // Keep selected/unselected originals apart so incoming speech cannot
-    // silently become part of a highlighted bubble.
-    const selected = new Set(selectedIds);
-    const runs: TranscriptSegment[][] = [];
-    for (const segment of finals) {
-      const last = runs[runs.length - 1];
-      if (last && selected.has(last[0].id) === selected.has(segment.id)) last.push(segment);
-      else runs.push([segment]);
-    }
-    return [...runs.flatMap(mergeConsecutiveSegments), ...interims];
-  }, [segments, selectedIds]);
+  // Merge consecutive same-speaker finals (never across the edge of the picked lines),
+  // keep interims separate at the end
+  const mergedSegments = useMemo(() => transcriptBubbles(segments, selectedIds), [segments, selectedIds]);
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const selectedCount = useMemo(() => selectedBubbleCount(segments, selectedIds), [segments, selectedIds]);
 
   // Filter merged segments by search query
   const filteredSegments = searchQuery.trim()
@@ -162,25 +157,30 @@ export function TranscriptPanel({ onOpenDevLog, short = false }: { onOpenDevLog?
     ? filteredSegments.length
     : 0;
 
-  const selectBubble = (segment: TranscriptSegment, event: React.MouseEvent | React.KeyboardEvent) => {
-    const idsOf = (s: TranscriptSegment): string[] =>
-      "originalIds" in s ? (s as TranscriptSegment & { originalIds: string[] }).originalIds : [s.id];
-    const additive = event.ctrlKey || event.metaKey;
-    let ids = idsOf(segment);
-    if (event.shiftKey && anchorId.current) {
-      const from = filteredSegments.findIndex((s) => idsOf(s).includes(anchorId.current!));
-      const to = filteredSegments.findIndex((s) => s.id === segment.id);
-      if (from >= 0 && to >= 0) {
-        ids = filteredSegments.slice(Math.min(from, to), Math.max(from, to) + 1).flatMap(idsOf);
-      }
-    } else {
-      anchorId.current = ids[0];
+  // The select circle, Ctrl/Cmd-click and Shift-click on a bubble.
+  const pick = (segment: TranscriptSegment, kind: PickKind) => {
+    const result = pickBubble({
+      segments, bubbles: filteredSegments, target: segment, selected: selectedIds, anchor: anchorId.current, kind,
+    });
+    if (result.refused) {
+      announceRefused(result.refused);
+      return;
     }
-    const remove = !event.shiftKey && ids.every((id) => selectedIds.includes(id));
-    setSelectedIds(additive
-      ? remove ? selectedIds.filter((id) => !ids.includes(id)) : [...selectedIds, ...ids]
-      : remove && selectedIds.length === ids.length ? [] : ids);
-    setAutoScroll(false);
+    anchorId.current = result.anchor;
+    setSelectedIds(result.ids);
+    // Reading older lines: the transcript stays where it is while you pick.
+    if (result.ids.length > 0) setAutoScroll(false);
+  };
+
+  // Double-click: this line alone, asked about at once.
+  const quickAsk = (segment: TranscriptSegment) => {
+    const result = pickBubble({ segments, bubbles: filteredSegments, target: segment, selected: [], anchor: null, kind: "toggle" });
+    if (result.refused) {
+      announceRefused(result.refused);
+      return;
+    }
+    setSelectedIds(result.ids);
+    askAboutSelection("Assist");
   };
 
   // Empty state
@@ -293,27 +293,24 @@ export function TranscriptPanel({ onOpenDevLog, short = false }: { onOpenDevLog?
         onWheel={cancelScrollAnimation}
         onTouchMove={cancelScrollAnimation}
         data-scroll-container
-        className="absolute inset-0 overflow-y-auto overflow-x-hidden px-1 pt-1 pb-8"
+        className={`absolute inset-0 overflow-y-auto overflow-x-hidden px-1 pt-1 ${selectedIds.length > 0 ? "pb-20" : "pb-8"}`}
       >
         {filteredSegments.map((seg) => (
           <TranscriptLine
             key={seg.id}
             segment={seg}
             searchQuery={searchQuery}
-            selected={selectedIds.includes(seg.id)}
-            onSelect={seg.is_final ? (event) => selectBubble(seg, event) : undefined}
+            selection={isPickable(seg) ? {
+              selected: bubbleIds(seg).every((id) => selectedSet.has(id)),
+              active: selectedIds.length > 0,
+              onPick: (kind) => pick(seg, kind),
+              onQuickAsk: () => quickAsk(seg),
+            } : undefined}
           />
         ))}
         <div ref={bottomRef} />
       </div>
-      {selectedIds.length > 0 && (
-        <div className="absolute bottom-1 right-2 z-10 flex max-w-[calc(100%-1rem)] items-center gap-2 rounded-lg border border-border/25 bg-muted/60 px-2 py-1 text-[11px] text-muted-foreground backdrop-blur-sm" role="status">
-          <span className="truncate">{selectedIds.length} selected · {assistKey} to Assist · Esc to clear</span>
-          <button aria-label="Clear transcript selection" onClick={clearSelection} className="shrink-0 rounded p-1 hover:bg-accent/40 ui-focus">
-            <X className="h-3 w-3" aria-hidden="true" />
-          </button>
-        </div>
-      )}
+      {selectedIds.length > 0 && <SelectionBar count={selectedCount} />}
       </div>
 
       {/* Typeset controls */}

@@ -8,6 +8,7 @@ vi.mock("@tauri-apps/plugin-store", () => ({
 import { AIResponsePanel } from "./AIResponsePanel";
 import { useStreamStore } from "../stores/streamStore";
 import { useMeetingStore } from "../stores/meetingStore";
+import * as selection from "../lib/transcriptSelection";
 
 const openSourceFile = vi.hoisted(() => vi.fn());
 vi.mock("../lib/ipc", async (importOriginal) => ({
@@ -36,6 +37,35 @@ describe("AIResponsePanel", () => {
     useMeetingStore.setState({ meetingStartTime: T0 });
   });
   afterEach(() => vi.useRealTimers());
+
+  it("says what an answer was about, and the chip takes you back to those lines", () => {
+    const reveal = vi.spyOn(selection, "revealSelection").mockReturnValue(true);
+    render(<AIResponsePanel />);
+    act(() => {
+      s().setPending("Assist", "r1", undefined, { segmentIds: ["a", "b", "c"], count: 3 });
+      s().startStream("Assist", "haiku", "Claude CLI", { requestId: "r1" });
+      s().appendToken("About those");
+      s().endStream(5);
+    });
+    const chip = screen.getByRole("button", { name: "About 3 selected lines" });
+    fireEvent.click(chip);
+    expect(reveal).toHaveBeenCalledWith(["a", "b", "c"]);
+    // an ordinary answer has no chip
+    answer("Assist", "plain");
+    expect(screen.queryByRole("button", { name: /^About / })).toBeNull();
+    reveal.mockRestore();
+  });
+
+  it("the chip says 'line' for one", () => {
+    render(<AIResponsePanel />);
+    act(() => {
+      s().setPending("Assist", "r1", undefined, { segmentIds: ["a"], count: 1 });
+      s().startStream("Assist", "haiku", "Claude CLI", { requestId: "r1" });
+      s().appendToken("x");
+      s().endStream(5);
+    });
+    expect(screen.getByRole("button", { name: "About 1 selected line" })).toBeTruthy();
+  });
 
   it("an answer never loads a remote image", () => {
     const { container } = render(<AIResponsePanel />);

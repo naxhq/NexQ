@@ -22,6 +22,9 @@ import { ResponseProgress } from "./ResponseProgress";
 import { ResponseHistoryList } from "./ResponseHistoryList";
 import { formatDuration } from "./responseFormat";
 import { SourceChips } from "../sources/SourceChips";
+import { CHIP_BASE, CHIP_OFF } from "./chipStyles";
+import { Tooltip } from "../ui/Tooltip";
+import { revealSelection, selectedLinesLabel } from "../lib/transcriptSelection";
 import { SourceActivityLines, SourceNotices } from "../sources/SourceActivityLines";
 
 /** "current", "resp-<id>" (a history answer) or "pinned-<id>". */
@@ -392,6 +395,18 @@ function AnswerHeader({
         <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-0.5 text-meta font-medium text-primary/80">
           {getModeLabel(mode)}
         </span>
+        {response?.about && (
+          // What the answer was about: the lines picked in the transcript. Press to see them again.
+          <Tooltip content="Show these lines in the transcript">
+            <button
+              type="button"
+              onClick={() => revealSelection(response.about!.segmentIds)}
+              className={`${CHIP_BASE} ${CHIP_OFF} shrink-0`}
+            >
+              About {selectedLinesLabel(response.about.count)}
+            </button>
+          </Tooltip>
+        )}
         {(timing || response?.scope_label) && (
           <span className="min-w-0 truncate text-meta tabular-nums text-muted-foreground/45">
             {[response?.scope_label, timing].filter(Boolean).join(" · ")}

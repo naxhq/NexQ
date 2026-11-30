@@ -138,3 +138,13 @@ export const useTranscriptStore = create<TranscriptState>((set) => ({
       ),
     })),
 }));
+
+// A picked line that leaves the transcript (cleared, dropped) leaves the selection too,
+// whichever action removed it. Lines that merely arrive change nothing: ids are stable.
+useTranscriptStore.subscribe((state, previous) => {
+  if (state.segments === previous.segments || state.selectedSegmentIds.length === 0) return;
+  const present = new Set<string>();
+  for (const s of state.segments) if (s.is_final) present.add(s.id);
+  const kept = state.selectedSegmentIds.filter((id) => present.has(id));
+  if (kept.length !== state.selectedSegmentIds.length) useTranscriptStore.setState({ selectedSegmentIds: kept });
+});

@@ -15,6 +15,8 @@ import { ContextScopePicker } from "./ContextScopePicker";
 import { SourcePills } from "../sources/SourcePills";
 import type { IntelligenceMode } from "../lib/types";
 import { modeHotkey } from "../lib/hotkeys";
+import { askAboutSelection, SELECTION_MODES } from "../lib/transcriptSelection";
+import { useTranscriptStore } from "../stores/transcriptStore";
 import {
   Loader2,
   Sparkles,
@@ -29,7 +31,7 @@ import {
 } from "lucide-react";
 
 // Icon mapping for built-in modes
-const MODE_ICONS: Record<string, typeof Sparkles> = {
+export const MODE_ICONS: Record<string, typeof Sparkles> = {
   Assist: Sparkles,
   WhatToSay: MessageSquare,
   Shorten: Scissors,
@@ -58,7 +60,11 @@ export function ModeButtons() {
 
   // The Ask hotkey (Settings > Hotkeys) fires this event to toggle the ask input
   useEffect(() => {
-    const handler = () => setAskInputVisible((v) => !v);
+    // With transcript lines picked, the Ask key opens the box of the selection bar instead.
+    const handler = () => {
+      if (useTranscriptStore.getState().selectedSegmentIds.length > 0) return;
+      setAskInputVisible((v) => !v);
+    };
     window.addEventListener("nexq:toggle-ask-input", handler);
     return () => window.removeEventListener("nexq:toggle-ask-input", handler);
   }, []);
@@ -111,6 +117,8 @@ export function ModeButtons() {
         setAskInputVisible((v) => !v);
         return;
       }
+      // Picked transcript lines are the subject, like when the action's key is pressed.
+      if ((SELECTION_MODES as readonly string[]).includes(mode) && askAboutSelection(mode)) return;
       runYourAction(mode).catch((err) => showToast(err instanceof Error ? err.message : "Couldn't generate AI response", "error"));
     },
     [isStreaming, locked, streaming, currentMode]

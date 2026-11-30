@@ -7,8 +7,9 @@ import { Tooltip } from "../ui/Tooltip";
 import { readableOn, readingTextColor, useIsLight } from "../lib/themeText";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { Bookmark as BookmarkIcon } from "lucide-react";
+import { Bookmark as BookmarkIcon, Check } from "lucide-react";
 import type { TranscriptSegment } from "../lib/types";
+import { bubbleIds, type PickKind } from "../lib/transcriptSelection";
 import { useMeetingStore } from "../stores/meetingStore";
 import { useSpeakerStore } from "../stores/speakerStore";
 import { useConfigStore } from "../stores/configStore";
@@ -26,8 +27,26 @@ interface TranscriptLineProps {
   segment: TranscriptSegment;
   /** Optional search query to highlight matches */
   searchQuery?: string;
-  selected?: boolean;
-  onSelect?: (event: React.MouseEvent | React.KeyboardEvent) => void;
+  /** Present on a line you can pick (a final one): its select circle and the gestures. */
+  selection?: LineSelection;
+}
+
+export interface LineSelection {
+  selected: boolean;
+  /** Something is picked: every select circle shows, so more lines can be added. */
+  active: boolean;
+  /** The select circle, Ctrl/Cmd-click or Shift-click. */
+  onPick: (kind: PickKind) => void;
+  /** Double-click: ask about this line alone. */
+  onQuickAsk: () => void;
+}
+
+/** What a click on these controls is for, not for picking the line. */
+const OWN_CONTROLS = "button, input, a, [contenteditable], [data-no-transcript-select]";
+
+function pickKind(e: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }): PickKind {
+  if (!e.shiftKey) return "toggle";
+  return e.ctrlKey || e.metaKey ? "add-range" : "range";
 }
 
 /**
@@ -38,7 +57,8 @@ interface TranscriptLineProps {
  * - Confidence underline when confidenceHighlightEnabled and below threshold
  * - Hover state showing full timestamp with milliseconds
  */
-export function TranscriptLine({ segment, searchQuery, selected = false, onSelect }: TranscriptLineProps) {
+export function TranscriptLine({ segment, searchQuery, selection }: TranscriptLineProps) {
+  const ids = bubbleIds(segment);
   const [isHovered, setIsHovered] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editName, setEditName] = useState("");
@@ -252,29 +272,28 @@ export function TranscriptLine({ segment, searchQuery, selected = false, onSelec
     <div
       ref={lineRef}
       data-segment-id={segment.id}
-      data-selected={selected}
-      role={onSelect ? "group" : undefined}
-      aria-label={onSelect ? `Transcript by ${speakerLabel} at ${shortTimestamp}` : undefined}
-      tabIndex={onSelect ? 0 : undefined}
-      onMouseDown={onSelect ? (e) => {
+      data-segment-ids={selection ? ids.join(" ") : undefined}
+      data-selected={selection ? selection.selected : undefined}
+      // A plain click and a plain drag are left to the text (select, copy). Ctrl/Cmd or
+      // Shift pick the line, so the browser must not also extend a text range.
+      onMouseDown={selection ? (e) => {
         if (e.button !== 0 || !(e.shiftKey || e.ctrlKey || e.metaKey)) return;
-        if ((e.target as Element).closest("button, input, a, [contenteditable], [data-no-transcript-select]")) return;
-        // Shift-click selects bubbles, not a native text range. A plain drag
-        // still selects text normally for copying.
+        if ((e.target as Element).closest(OWN_CONTROLS)) return;
         e.preventDefault();
       } : undefined}
-      onClick={onSelect ? (e) => {
-        if ((e.target as Element).closest("button, input, a, [contenteditable], [data-no-transcript-select]")) return;
-        if (!(e.shiftKey || e.ctrlKey || e.metaKey) && window.getSelection()?.toString()) return;
-        onSelect(e);
-        e.currentTarget.focus();
+      onClick={selection ? (e) => {
+        if (!(e.shiftKey || e.ctrlKey || e.metaKey)) return;
+        if ((e.target as Element).closest(OWN_CONTROLS)) return;
+        selection.onPick(pickKind(e));
       } : undefined}
-      onKeyDown={onSelect ? (e) => {
-        if (e.target !== e.currentTarget || e.key !== "Enter") return;
-        e.preventDefault();
-        onSelect(e);
+      onDoubleClick={selection ? (e) => {
+        if (e.shiftKey || e.ctrlKey || e.metaKey) return;
+        if ((e.target as Element).closest(OWN_CONTROLS)) return;
+        // The double-click's own word highlight is not wanted next to the answer.
+        window.getSelection()?.removeAllRanges();
+        selection.onQuickAsk();
       } : undefined}
-      className={`group relative flex items-start gap-2.5 rounded-lg px-2 py-[7px] transition-colors duration-100 border-l-[3px] transcript-line-enter ui-focus ${selected ? "bg-primary/10 ring-1 ring-inset ring-primary/40" : "hover:bg-accent/25"}`}
+      className={`group relative flex items-start gap-2.5 rounded-lg ${selection ? "pl-6" : "pl-2"} pr-2 py-[7px] transition-colors duration-100 border-l-[3px] transcript-line-enter ${selection?.selected ? "bg-primary/10 ring-1 ring-inset ring-primary/40" : "hover:bg-accent/25"}`}
       style={{ borderLeftColor: isBookmarked ? 'hsl(var(--primary))' : isPending ? "transparent" : `${speakerHex}66` }}
       onMouseEnter={(e) => {
         // Dismiss any other line's tooltip first (singleton)
@@ -289,6 +308,32 @@ export function TranscriptLine({ segment, searchQuery, selected = false, onSelec
       onMouseLeave={dismissTooltip}
       onContextMenu={handleContextMenu}
     >
+      {selection && (
+        // The select circle: shown on hover or focus, and on every line once something is picked.
+        // A mouse press does not take focus, so the Assist key keeps working after a click.
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={selection.selected}
+          aria-label={`Select line by ${speakerLabel} at ${shortTimestamp}`}
+          data-no-transcript-select
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={(e) => selection.onPick(pickKind(e))}
+          className="ui-focus ui-focus-sm absolute inset-y-0 left-0 z-[1] flex w-6 cursor-pointer items-start justify-center rounded-l-lg pt-[10px]"
+        >
+          <span
+            aria-hidden="true"
+            className={`flex h-3.5 w-3.5 items-center justify-center rounded-full ring-1 ring-inset transition-[opacity,background-color] duration-100 ${
+              selection.selected
+                ? "bg-primary text-primary-foreground ring-primary opacity-100"
+                : `bg-background/60 ring-muted-foreground/60 group-hover:opacity-100 group-focus-within:opacity-100 ${selection.active ? "opacity-70" : "opacity-0"}`
+            }`}
+          >
+            {selection.selected && <Check className="h-2.5 w-2.5" strokeWidth={3.5} />}
+          </span>
+        </button>
+      )}
+
       {/* Timestamp */}
       <Tooltip content={fullTimestamp}>
         <span className="mt-[3px] shrink-0 text-[0.6875rem] tabular-nums text-muted-foreground/45 font-medium tracking-tight">

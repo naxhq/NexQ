@@ -1,6 +1,6 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { LLMProviderType, Meeting } from "../lib/types";
+import type { LLMProviderType, Meeting, TranscriptSegment } from "../lib/types";
 
 const shortcuts = vi.hoisted(() => new Map<string, (event: { state: string }) => void>());
 const captureFailure = vi.hoisted(() => ({ message: "" }));
@@ -391,34 +391,47 @@ describe("meeting shortcut (Ctrl+M) and demos", () => {
 describe("Ctrl+B and the in-meeting keys leave editors and buttons alone", () => {
   afterEach(() => { document.body.innerHTML = ""; });
 
-  it("sends selected final text in conversation order with Assist, respecting remapped keys", async () => {
+  it("asks Assist, Say and F/U about the picked lines by id, respecting remapped keys", async () => {
     const meeting = await mountWindow("overlay");
     const { useTranscriptStore } = await import("../stores/transcriptStore");
     const { useConfigStore } = await import("../stores/configStore");
     const actions = await import("../lib/autoAnswer");
     const run = vi.spyOn(actions, "runYourAction").mockResolvedValue();
     meeting.setState({ activeMeeting: { id: "m" } as Meeting });
-    useTranscriptStore.setState({
-      segments: [
-        { id: "a", text: "Earlier question?", speaker: "Them", timestamp_ms: 1000, is_final: true, confidence: 1 },
-        { id: "b", text: "My clarification", speaker: "User", timestamp_ms: 2000, is_final: true, confidence: 1 },
-        { id: "c", text: "Unrelated latest question?", speaker: "Them", timestamp_ms: 3000, is_final: true, confidence: 1 },
-      ],
-      selectedSegmentIds: ["b", "a"],
-    });
+    const lines: TranscriptSegment[] = [
+      { id: "a", text: "Earlier question?", speaker: "Them", timestamp_ms: 1000, is_final: true, confidence: 1 },
+      { id: "b", text: "My clarification", speaker: "User", timestamp_ms: 20_000, is_final: true, confidence: 1 },
+      { id: "c", text: "Unrelated latest question?", speaker: "Them", timestamp_ms: 40_000, is_final: true, confidence: 1 },
+    ];
+    useTranscriptStore.setState({ segments: lines, selectedSegmentIds: ["b", "a"] });
     useConfigStore.setState({ hotkeys: { ...useConfigStore.getState().hotkeys, mode_assist: "q" } });
-    document.body.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyQ", key: "q", bubbles: true, cancelable: true }));
+    const press = (code: string, key: string) =>
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { code, key, bubbles: true, cancelable: true }));
+
+    press("KeyQ", "q");
     expect(run).toHaveBeenCalledOnce();
-    expect(run.mock.calls[0][0]).toBe("Assist");
-    const target = run.mock.calls[0][1]!;
-    expect(target).toContain("Earlier question?");
-    expect(target).toContain("My clarification");
-    expect(target.indexOf("Earlier question?")).toBeLessThan(target.indexOf("My clarification"));
-    expect(target).not.toContain("Unrelated latest question?");
+    // ids and a count: never the text of the lines (the backend fences it)
+    expect(run).toHaveBeenLastCalledWith("Assist", undefined, undefined, { segmentIds: ["b", "a"], count: 2 });
+    expect(JSON.stringify(run.mock.calls)).not.toContain("Earlier question?");
     expect(useTranscriptStore.getState().selectedSegmentIds).toEqual([]);
 
-    document.body.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyQ", key: "q", bubbles: true, cancelable: true }));
-    expect(run).toHaveBeenLastCalledWith("Assist", undefined);
+    // nothing picked: the key works as before
+    press("KeyQ", "q");
+    expect(run).toHaveBeenLastCalledWith("Assist");
+
+    // the other answer actions take the lines too; the ones that work on the meeting do not
+    const hk = useConfigStore.getState().hotkeys;
+    useConfigStore.setState({ hotkeys: { ...hk, mode_say: "w", mode_followup: "f", mode_recap: "r" } });
+    useTranscriptStore.setState({ selectedSegmentIds: ["c"] });
+    press("KeyW", "w");
+    expect(run).toHaveBeenLastCalledWith("WhatToSay", undefined, undefined, { segmentIds: ["c"], count: 1 });
+    useTranscriptStore.setState({ selectedSegmentIds: ["c"] });
+    press("KeyF", "f");
+    expect(run).toHaveBeenLastCalledWith("FollowUp", undefined, undefined, { segmentIds: ["c"], count: 1 });
+    useTranscriptStore.setState({ selectedSegmentIds: ["c"] });
+    press("KeyR", "r");
+    expect(run).toHaveBeenLastCalledWith("Recap");
+    expect(useTranscriptStore.getState().selectedSegmentIds).toEqual(["c"]);
     run.mockRestore();
   });
 
