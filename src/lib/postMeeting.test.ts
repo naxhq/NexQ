@@ -286,4 +286,30 @@ describe("a restart in the middle", () => {
     expect(deps.exportMeeting).not.toHaveBeenCalled();
     expect(deps.clearPending).toHaveBeenCalledWith("m1");
   });
+
+  it("a late report of a finished meeting clears the marker it wrote and does not run again", async () => {
+    const { deps } = setup();
+    await runPostMeeting("m1", deps);
+    expect(deps.generateSummary).toHaveBeenCalledTimes(1);
+    vi.mocked(deps.clearPending).mockClear();
+    // the second window reported after the wait ran out: the marker is back, and the run is refused
+    await runPostMeeting("m1", deps);
+    expect(deps.generateSummary).toHaveBeenCalledTimes(1);
+    expect(deps.markPending).toHaveBeenCalledTimes(1);
+    expect(deps.clearPending).toHaveBeenCalledWith("m1");
+  });
+
+  it("a second call while the first still runs leaves the marker alone", async () => {
+    const { deps } = setup();
+    let release: () => void = () => {};
+    vi.mocked(deps.generateSummary).mockImplementation(() => new Promise((r) => { release = () => r("A summary"); }));
+    const first = runPostMeeting("m1", deps);
+    await vi.waitFor(() => expect(deps.generateSummary).toHaveBeenCalled());
+    vi.mocked(deps.clearPending).mockClear();
+    await runPostMeeting("m1", deps);
+    expect(deps.clearPending).not.toHaveBeenCalled();
+    release();
+    await first;
+    expect(deps.clearPending).toHaveBeenCalledWith("m1");
+  });
 });

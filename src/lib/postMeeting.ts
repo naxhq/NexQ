@@ -84,10 +84,13 @@ export function summaryFailedNotice(meetingId: string): PostMeetingNotice {
 }
 
 const started = new Set<string>();
+/** The meetings whose run has ended (their marker is cleared). */
+const finished = new Set<string>();
 
 /** Forget which meetings were handled (tests). */
 export function resetPostMeeting(): void {
   started.clear();
+  finished.clear();
 }
 
 async function quietly<T>(what: string, run: () => Promise<T>): Promise<T | null> {
@@ -152,13 +155,20 @@ export interface RunOptions {
 
 /** Runs the after-meeting steps once per meeting (a second call for the same meeting does nothing). */
 export async function runPostMeeting(meetingId: string, deps: PostMeetingDeps, opts: RunOptions = {}): Promise<void> {
-  if (!meetingId || started.has(meetingId)) return;
+  if (!meetingId) return;
+  if (started.has(meetingId)) {
+    // A late report of a meeting that is done may have written its marker again:
+    // without this the next launch would repeat the title and the export.
+    if (finished.has(meetingId)) await deps.clearPending(meetingId).catch(() => {});
+    return;
+  }
   started.add(meetingId);
   try {
     await deps.markPending(meetingId);
     await runSteps(meetingId, deps, opts);
   } finally {
     await deps.clearPending(meetingId).catch(() => {});
+    finished.add(meetingId);
   }
 }
 

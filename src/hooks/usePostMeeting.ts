@@ -28,7 +28,11 @@ export function usePostMeeting(enabled: boolean) {
     let unlisten: (() => void) | undefined;
     let cancelled = false;
 
+    // Meetings handed to the after-meeting work already. A report that comes later (the second window
+    // after the wait ran out) must not write a pending marker nobody would clear.
+    const dispatched = new Set<string>();
     const gate = createEndedGate((id) => {
+      dispatched.add(id);
       realPostMeetingDeps()
         .then((deps) => runPostMeeting(id, deps))
         .catch((err) => console.warn("[postMeeting] failed:", err));
@@ -36,8 +40,8 @@ export function usePostMeeting(enabled: boolean) {
 
     onWindowMeetingEnded((event) => {
       if (!event.meetingId) return gate.handle(event); // a demo has nothing to save
-      void markPostMeetingPending(event.meetingId);
-      gate.handle(event);
+      if (!dispatched.has(event.meetingId)) void markPostMeetingPending(event.meetingId);
+      gate.handle(event); // both reports still reach the gate
     })
       .then((fn) => {
         if (cancelled) fn();

@@ -50,6 +50,20 @@ describe("usePostMeeting", () => {
     expect(post.runPostMeeting).toHaveBeenCalledWith("m1", { fake: true });
   });
 
+  it("a late report from the second window does not write the marker again once the run was handed over", async () => {
+    renderHook(() => usePostMeeting(true));
+    await flush();
+    handlers.ended!({ window: "launcher", meetingId: "m1", everyWindow: true });
+    await flush();
+    // the wait for the overlay runs out
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(post.runPostMeeting).toHaveBeenCalledTimes(1);
+    markPostMeetingPending.mockClear();
+    handlers.ended!({ window: "overlay", meetingId: "m1", everyWindow: true });
+    await flush();
+    expect(markPostMeetingPending).not.toHaveBeenCalled();
+  });
+
   it("starts right away for a meeting ended in one window, and never for a demo", async () => {
     renderHook(() => usePostMeeting(true));
     await flush();
