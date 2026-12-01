@@ -130,10 +130,14 @@ fn live_latency_both_sides_local() {
     println!("CONFIG engines={engines} affinity=0x{mask:x} threads={:?}", std::env::var("NEXQ_ORT_THREADS").ok());
 
     let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
-    let mut sides: Vec<Side> = Vec::new();
+    // Both providers exist before either starts, as in the app, so the thread decision sees two local sessions.
+    let mut made = Vec::new();
     for (i, (name, source, pcm)) in [("You", AudioSource::Mic, you_pcm), ("Them", AudioSource::System, them_pcm)].into_iter().enumerate() {
+        made.push((name, source, pcm, make_provider(eng[i])));
+    }
+    let mut sides: Vec<Side> = Vec::new();
+    for (name, source, pcm, mut provider) in made {
         std::env::set_var("NEXQ_LAT_TAG", name);
-        let mut provider = make_provider(eng[i]);
         let (tx, mut rx) = tokio::sync::mpsc::channel::<TranscriptResult>(256);
         rt.block_on(provider.start_stream(tx)).expect("start_stream");
         let events = Arc::new(std::sync::Mutex::new(Vec::new()));
