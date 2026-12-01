@@ -2208,6 +2208,7 @@ export interface VocabularyUsage {
   whisper: number;
   /** Terms in the AI's spelling reference. */
   ai: number;
+}
 
 // == MCP: other AI apps reading the meetings (mirrors commands/mcp_commands.rs and mcp_install) ==
 
