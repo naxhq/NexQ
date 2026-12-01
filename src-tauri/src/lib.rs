@@ -21,6 +21,7 @@ pub mod prompt_data;
 pub mod llm;
 pub mod meeting_detect;
 pub mod meeting_title;
+pub mod retention;
 pub mod export_file;
 pub mod net;
 pub mod nav_guard;
@@ -77,6 +78,8 @@ use commands::gemini_cache_commands;
 use commands::rag_commands;
 // == MODULE COMMANDS: recording ==
 use commands::recording_commands;
+// == MODULE COMMANDS: retention ==
+use commands::retention_commands;
 // == MODULE COMMANDS: translation ==
 use commands::translation_commands;
 // == MODULE COMMANDS: translation models ==
@@ -497,6 +500,11 @@ pub fn run() {
                 );
             }
 
+            // Recordings and transcripts kept as long as the user chose (nothing is removed by default).
+            if app.state::<AppState>().database.is_some() {
+                retention::scheduler::spawn(app.handle().clone());
+            }
+
             // -- Auto-detect first Ollama model in background --
             let auto_detect_app = app.handle().clone();
             tauri::async_runtime::spawn(async move {
@@ -808,6 +816,8 @@ pub fn run() {
             meeting_commands::list_meetings,
             meeting_commands::get_meeting,
             meeting_commands::delete_meeting,
+            retention_commands::preview_retention,
+            retention_commands::set_meeting_keep,
             meeting_commands::search_meetings,
             meeting_commands::append_transcript_segment,
             meeting_commands::save_meeting_ai_interactions,

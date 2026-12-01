@@ -22,6 +22,7 @@ import type {
   ContextScopeSetting,
   ThinkingSetting,
   AutoExportConfig,
+  RetentionConfig,
 } from "../lib/types";
 import {
   normalizeExtraJsonMap,
@@ -33,6 +34,7 @@ import { CLI_AGENTS, cliAgentInfo, cliAgentName, isCliAgent } from "../lib/cliAg
 import { clampMinutes, DEFAULT_CONTEXT_SCOPE, SCOPE_KINDS } from "../lib/contextScope";
 import { DEFAULT_OVERLAY_OPACITY } from "../overlay/backing";
 import { DEFAULT_AUTO_EXPORT, normalizeAutoExport, savedAutoExport } from "../lib/autoExportConfig";
+import { DEFAULT_RETENTION, normalizeRetention } from "../lib/retentionConfig";
 
 const DEFAULT_DEEPGRAM_CONFIG: DeepgramConfig = {
   model: "nova-3",
@@ -346,6 +348,8 @@ interface ConfigState {
   autoExport: AutoExportConfig;
   /** An older build saved an export folder in config.json: it is not trusted, the user picks it again. */
   exportFolderNeedsRepick: boolean;
+  /** How long recordings and transcripts are kept (default: forever, also for configs saved before this existed). */
+  retention: RetentionConfig;
   contextWindowSeconds: number;
 
   // System
@@ -489,6 +493,8 @@ interface ConfigState {
   setAutoTrigger: (enabled: boolean) => void;
   setAutoSummary: (enabled: boolean) => void;
   setAiTitles: (enabled: boolean) => void;
+  /** Saves how long recordings and transcripts are kept. Callers confirm a shorter period first. */
+  setRetention: (config: RetentionConfig) => void;
   /** Saves `enabled` / `formats` in config.json. The folder is kept by the backend (see pickExportFolder). */
   setAutoExport: (config: Partial<Omit<AutoExportConfig, "folder">>) => void;
   /** Reads the backend-held export folder into `autoExport.folder`. */
@@ -597,6 +603,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
   aiTitles: true,
   autoExport: DEFAULT_AUTO_EXPORT,
   exportFolderNeedsRepick: false,
+  retention: DEFAULT_RETENTION,
   contextWindowSeconds: 120,
   startOnLogin: false,
   dataDirectory: "",
@@ -952,6 +959,11 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
     set({ aiTitles: enabled });
     persistValue("aiTitles", enabled);
   },
+  setRetention: (config) => {
+    const next = normalizeRetention(config);
+    set({ retention: next });
+    persistValue("retention", next);
+  },
   setAutoExport: (config) => {
     const current = useConfigStore.getState().autoExport;
     const next = { ...normalizeAutoExport({ ...current, ...config }), folder: current.folder };
@@ -1227,6 +1239,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       const autoSummary = await store.get<boolean>("autoSummary");
       const aiTitles = await store.get<boolean>("aiTitles");
       const autoExport = await store.get<unknown>("autoExport");
+      const retention = await store.get<unknown>("retention");
       const contextWindowSeconds = await store.get<number>("contextWindowSeconds");
       const startOnLogin = await store.get<boolean>("startOnLogin");
       const dataDirectory = await store.get<string>("dataDirectory");
@@ -1449,6 +1462,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         ...(autoSummary != null && { autoSummary }),
         ...(aiTitles != null && { aiTitles }),
         ...(autoExport != null && { autoExport: { ...normalizeAutoExport(autoExport), folder: state.autoExport.folder } }),
+        ...(retention != null && { retention: normalizeRetention(retention) }),
         ...(contextWindowSeconds != null && { contextWindowSeconds }),
         ...(startOnLogin != null && { startOnLogin }),
         ...(dataDirectory != null && { dataDirectory }),
@@ -1583,6 +1597,9 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       });
       store.onKeyChange<boolean>("aiTitles", (val) => {
         if (val != null) set({ aiTitles: val });
+      });
+      store.onKeyChange<unknown>("retention", (val) => {
+        if (val != null) set({ retention: normalizeRetention(val) });
       });
       store.onKeyChange<unknown>("autoExport", (val) => {
         if (val != null) set((s) => ({ autoExport: { ...normalizeAutoExport(val), folder: s.autoExport.folder } }));

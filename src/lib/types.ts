@@ -99,6 +99,38 @@ export interface Meeting {
   noise_preset?: string;
   /** How the recording keeps You and Them. Only present when the meeting has a recording. */
   recording_layout?: RecordingLayout;
+  /** Pinned with "Keep": retention never removes or trims it. Sent only when true. */
+  keep_forever?: boolean;
+  /** Set when retention deleted the transcript ("Transcript removed after 1 month"). */
+  transcript_removed_note?: string;
+  /** Set when retention moved the recording to the trash ("Recording removed after 1 week"). */
+  recording_removed_note?: string;
+}
+
+// == RETENTION ==
+
+/** How long something is kept. Mirrors `Period` in src-tauri/src/retention/mod.rs. */
+export type RetentionPeriod = "forever" | "1y" | "3m" | "1m" | "1w" | "1d";
+
+/** `retention` in config.json (and the argument of `preview_retention`). Mirrors `RetentionSettings`. */
+export interface RetentionConfig {
+  audio: RetentionPeriod;
+  transcripts: RetentionPeriod;
+  /** When a transcript expires, delete the whole meeting instead. */
+  deleteMeeting: boolean;
+}
+
+/** What a run removes, or would remove now. Mirrors `Totals` in src-tauri/src/retention/mod.rs. */
+export interface RetentionTotals {
+  audio_meetings: number;
+  audio_files: number;
+  audio_bytes: number;
+  transcript_meetings: number;
+  transcript_segments: number;
+  transcript_bytes: number;
+  deleted_meetings: number;
+  deleted_bytes: number;
+  failed: number;
 }
 
 /**
@@ -145,6 +177,8 @@ export interface MeetingSummary {
   speaker_count?: number;
   /** An AI-written recap exists (workspace meeting lists only). */
   has_recap?: boolean;
+  /** Pinned with "Keep" (sent only when true). */
+  keep_forever?: boolean;
 }
 
 // == SPEAKER TYPES ==

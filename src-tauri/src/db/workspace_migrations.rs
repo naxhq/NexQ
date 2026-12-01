@@ -36,6 +36,7 @@ pub const STEPS: &[Step] = &[
     Step { version: 17, name: "recap_state", run: crate::workspace_search::migrate::migrate_recap_state },
     Step { version: 18, name: "title_source", run: crate::meeting_title::migrate },
     Step { version: 19, name: "recording_layout", run: v19_recording_layout },
+    Step { version: 21, name: "retention", run: crate::retention::migrate },
 ];
 
 const BACKUP_NAME: &str = "nexq-before-workspaces.db";
@@ -499,8 +500,10 @@ mod tests {
         (conn, path)
     }
 
-    /// The version after every step has run.
-    const LAST_VERSION: i64 = 19;
+    /// The newest step, whichever branch added it: tests must not name a number.
+    fn last_version() -> i64 {
+        STEPS.iter().map(|s| s.version).max().unwrap()
+    }
 
     fn count(conn: &Connection, sql: &str) -> i64 {
         conn.query_row(sql, [], |row| row.get(0)).unwrap()
@@ -520,7 +523,7 @@ mod tests {
         assert!(!table_exists(&conn, "meeting_recap_failed") && !table_exists(&conn, "meeting_recap_off"));
         conn.execute("INSERT INTO meeting_cards (meeting_id, recap, origin) VALUES ('m1', 'An AI recap', 'ai')", []).unwrap();
         run_steps(&conn, Some(&path), STEPS).unwrap();
-        assert_eq!(count(&conn, "PRAGMA user_version"), LAST_VERSION);
+        assert_eq!(count(&conn, "PRAGMA user_version"), last_version());
         for table in ["meeting_recap_failed", "meeting_recap_off"] {
             assert!(table_exists(&conn, table), "{table} missing");
         }
@@ -530,6 +533,34 @@ mod tests {
         assert!(crate::workspace_search::cards::recap_failed(&conn, "m1", "h"));
         crate::workspace_search::cards::decline_recap(&conn, "m1").unwrap();
         assert!(crate::workspace_search::cards::recap_declined(&conn, "m1"));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn retention_columns_start_unpinned_and_dated_from_the_start_time_and_the_step_is_idempotent() {
+        let dir = temp_dir("retention");
+        let (conn, path) = v8_database(&dir);
+        let before: Vec<Step> = STEPS.iter().filter(|s| s.version < 21).map(|s| Step { version: s.version, name: s.name, run: s.run }).collect();
+        run_steps(&conn, Some(&path), &before).unwrap();
+        assert!(!column_exists(&conn, "meetings", "keep_forever").unwrap());
+
+        run_steps(&conn, Some(&path), STEPS).unwrap();
+        for column in ["keep_forever", "added_at", "transcript_removed_note", "recording_removed_note"] {
+            assert!(column_exists(&conn, "meetings", column).unwrap(), "{column} missing");
+        }
+        let row = |id: &str| -> (i64, Option<String>, Option<String>) {
+            conn.query_row("SELECT keep_forever, added_at, transcript_removed_note FROM meetings WHERE id = ?1", params![id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).unwrap()
+        };
+        assert_eq!(row("m1"), (0, Some("2026-01-01T10:00:00Z".to_string()), None), "an existing meeting is unpinned and as old as its start");
+
+        // a pin and a date survive running the step again (a build that crashed midway)
+        conn.execute("UPDATE meetings SET keep_forever = 1, added_at = '2026-06-01T00:00:00Z' WHERE id = 'm1'", []).unwrap();
+        crate::retention::migrate(&conn).unwrap();
+        run_steps(&conn, Some(&path), STEPS).unwrap();
+        assert_eq!(row("m1"), (1, Some("2026-06-01T00:00:00Z".to_string()), None));
+        // and a meeting added later without a date reads as added at its start
+        conn.execute("INSERT INTO meetings (id, title, start_time) VALUES ('m2', 'New', '2026-02-01T10:00:00Z')", []).unwrap();
+        assert_eq!(row("m2").0, 0);
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -569,7 +600,7 @@ mod tests {
         for table in ["workspaces", "workspace_items", "meeting_borrowed", "talking_points", "meeting_briefs", "workspace_memory", "meeting_notes"] {
             assert!(table_exists(&conn, table), "{table} missing");
         }
-        assert_eq!(count(&conn, "PRAGMA user_version"), LAST_VERSION);
+        assert_eq!(count(&conn, "PRAGMA user_version"), last_version());
         for table in ["meeting_recap_off", "meeting_recap_failed"] {
             assert!(table_exists(&conn, table), "{table} missing");
         }
@@ -795,10 +826,11 @@ mod tests {
             conn.execute_batch("CREATE TABLE IF NOT EXISTS later_thing (id TEXT)")
         }
         let mut with_v10: Vec<Step> = STEPS.iter().map(|s| Step { version: s.version, name: s.name, run: s.run }).collect();
-        with_v10.push(Step { version: 20, name: "later", run: v10 });
+        let later = last_version() + 1;
+        with_v10.push(Step { version: later, name: "later", run: v10 });
         run_steps(&conn, Some(&path), &with_v10).unwrap();
         assert!(table_exists(&conn, "later_thing"));
-        assert_eq!(count(&conn, "PRAGMA user_version"), 20);
+        assert_eq!(count(&conn, "PRAGMA user_version"), later);
         let _ = std::fs::remove_dir_all(dir);
     }
 }

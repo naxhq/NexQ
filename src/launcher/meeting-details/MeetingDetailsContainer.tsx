@@ -26,6 +26,7 @@ import { RecapBlock } from "./RecapBlock";
 import { rawIndexAtMs } from "./momentIndex";
 import { MeetingTabBar, type MeetingTab } from "./MeetingTabBar";
 import { TranscriptView } from "./TranscriptView";
+import { RetentionNote } from "./RetentionNote";
 import { SummaryView } from "./SummaryView";
 import { AIInteractionLog } from "./AIInteractionLog";
 import { SpeakersTab } from "./SpeakersTab";
@@ -464,6 +465,8 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
         showAsk={showAsk}
         aiLogCount={meeting.ai_interactions.length + chatExchanges.length}
       />
+
+      <RetentionNote meeting={meeting} />
 
       <div className={`flex-1 min-h-0 ${activeTab === "transcript" || activeTab === "ask" ? "overflow-hidden flex flex-col" : "overflow-y-auto"}`} role="tabpanel">
         {/* Transcript stays mounted (hidden) so switching back is instant */}

@@ -481,6 +481,28 @@ describe("configStore: AI titles and automatic export", () => {
     expect(store.getState().autoTrigger).toBe(false);
   });
 
+  it("an old saved config keeps everything forever: no retention key reads as Forever for both", async () => {
+    saved.set("autoTrigger", false); // a config from before retention existed
+    const store = await freshStore();
+    expect(store.getState().retention).toEqual({ audio: "forever", transcripts: "forever", deleteMeeting: false });
+    await store.getState().loadConfig();
+    expect(store.getState().retention).toEqual({ audio: "forever", transcripts: "forever", deleteMeeting: false });
+    // a damaged value does not remove anything either
+    saved.set("retention", { audio: "2 years", transcripts: 3, deleteMeeting: "yes" });
+    const again = await freshStore();
+    await again.getState().loadConfig();
+    expect(again.getState().retention).toEqual({ audio: "forever", transcripts: "forever", deleteMeeting: false });
+  });
+
+  it("restores and saves the retention setting in config.json for the backend to read", async () => {
+    saved.set("retention", { audio: "1m", transcripts: "1y", deleteMeeting: true });
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().retention).toEqual({ audio: "1m", transcripts: "1y", deleteMeeting: true });
+    store.getState().setRetention({ audio: "1w", transcripts: "forever", deleteMeeting: false });
+    await vi.waitFor(() => expect(saved.get("retention")).toEqual({ audio: "1w", transcripts: "forever", deleteMeeting: false }));
+  });
+
   it("restores saved values and a damaged export value still gives a complete setting", async () => {
     saved.set("aiTitles", false);
     saved.set("autoSummary", false);

@@ -217,10 +217,12 @@ pub fn list_workspace_meetings(
                 ai_scenario: row.get::<_, String>(8).unwrap_or_else(|_| "team_meeting".to_string()),
                 workspace_id: row.get(9)?,
                 has_recap: row.get::<_, i32>(10)? != 0,
+                keep_forever: false,
             })
         })
         .map_err(|e| err("Couldn't list the meetings", e))?;
-    let meetings = rows.collect::<Result<Vec<_>, _>>().map_err(|e| err("Couldn't list the meetings", e))?;
+    let mut meetings = rows.collect::<Result<Vec<_>, _>>().map_err(|e| err("Couldn't list the meetings", e))?;
+    crate::db::meetings::fill_keep_flags(conn, &mut meetings);
     Ok(WorkspaceMeetingPage { meetings, total })
 }
 

@@ -1,7 +1,7 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import type { Meeting } from "../../lib/types";
 import type { MeetingStats } from "../../hooks/useMeetingStats";
-import { renameMeeting } from "../../lib/ipc";
+import { renameMeeting, setMeetingKeep } from "../../lib/ipc";
 import { useMeetingStore } from "../../stores/meetingStore";
 import { formatRelativeTime, formatDurationLong } from "../../lib/utils";
 import { MoveMeetingMenu } from "../../workspace/MoveMeetingMenu";
@@ -18,6 +18,7 @@ import {
   Volume2,
   Brain,
   Timer,
+  Pin,
 } from "lucide-react";
 
 interface MeetingHeaderProps {
@@ -38,6 +39,8 @@ export function MeetingHeader({
   const [isSaving, setIsSaving] = useState(false);
   const [home, setHome] = useState(meeting.workspace_id ?? "general");
   useEffect(() => setHome(meeting.workspace_id ?? "general"), [meeting.workspace_id, meeting.id]);
+  const [kept, setKept] = useState(meeting.keep_forever === true);
+  useEffect(() => setKept(meeting.keep_forever === true), [meeting.keep_forever, meeting.id]);
   const inputRef = useRef<HTMLInputElement>(null);
   const activeMeetingId = useMeetingStore((s) => s.activeMeeting?.id);
   const loadRecentMeetings = useMeetingStore((s) => s.loadRecentMeetings);
@@ -75,6 +78,18 @@ export function MeetingHeader({
       setIsEditing(false);
     }
   }, [editTitle, meeting.id, meeting.title, activeMeetingId, onTitleChanged, loadRecentMeetings, isSaving]);
+
+  const toggleKeep = useCallback(async () => {
+    const next = !kept;
+    setKept(next);
+    try {
+      await setMeetingKeep(meeting.id, next);
+      await loadRecentMeetings();
+    } catch (err) {
+      console.error("[MeetingHeader] Couldn't change the pin:", err);
+      setKept(!next);
+    }
+  }, [kept, meeting.id, loadRecentMeetings]);
 
   const handleCancelEdit = useCallback(() => {
     setEditTitle(meeting.title);
@@ -144,6 +159,17 @@ export function MeetingHeader({
         {/* Where it is filed, and what to remember from it */}
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
           <SuggestFromMeeting meetingId={meeting.id} workspaceId={home} />
+          <button
+            type="button"
+            onClick={() => void toggleKeep()}
+            aria-pressed={kept}
+            className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors ui-focus cursor-pointer ${
+              kept ? "bg-primary/10 text-primary hover:bg-primary/15" : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+            }`}
+          >
+            <Pin className="h-3.5 w-3.5" fill={kept ? "currentColor" : "none"} aria-hidden="true" />
+            {kept ? "Kept" : "Keep"}
+          </button>
           <MoveMeetingMenu meetingId={meeting.id} currentWorkspaceId={home} variant="button" onMoved={setHome} />
         </div>
       </div>

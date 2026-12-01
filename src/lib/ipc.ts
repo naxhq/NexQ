@@ -8,7 +8,7 @@ import type {
   AutomaticModel, BriefSettings, BriefSheet, BriefState, NotetakerState, ChatCapabilities, DbIntegrityFinding, DbProblem, RetryOpenResult, ItemPref, ChatItemPrefValue, ChatMeetingPref, DeleteWorkspaceMode, ContextReport, ContextBudget, ContextDepth, IndexStatus, MeetingRecap, LibraryItem, MeetingScope, NoteText,
   MemoryItem, MemorySettings, NoteDoc, NoteEdit, NotetakerSettings, PointProgress, PointSaid,
   TalkingPoint, TalkingPointPatch, WorkspaceChat, WorkspaceChatPatch, WorkspaceDetail, WorkspaceInput, WorkspaceItemKind,
-  WorkspaceMeetingPage, WorkspaceMessage, WorkspacePatch, WorkspaceSummary, ExportFolderInfo,
+  WorkspaceMeetingPage, WorkspaceMessage, WorkspacePatch, WorkspaceSummary, ExportFolderInfo, RetentionConfig, RetentionTotals,
 } from "./types";
 import type {
   StoreRecovery,
@@ -411,6 +411,16 @@ export async function getMeeting(meetingId: string): Promise<Meeting> {
 
 export async function deleteMeeting(meetingId: string): Promise<void> {
   return invoke("delete_meeting", { meetingId });
+}
+
+/** What a run with these settings would remove right now (a dry run, changes nothing). */
+export async function previewRetention(settings: RetentionConfig): Promise<RetentionTotals> {
+  return invoke<RetentionTotals>("preview_retention", { settings });
+}
+
+/** Pins a meeting ("Keep"): the retention settings never remove or trim it. */
+export async function setMeetingKeep(meetingId: string, keep: boolean): Promise<void> {
+  return invoke("set_meeting_keep", { meetingId, keep });
 }
 
 export async function searchMeetings(query: string): Promise<MeetingSummary[]> {

@@ -222,6 +222,7 @@ fn result_workspace_meeting_rows_say_whether_they_have_a_recap() {
         ai_scenario: "team_meeting".into(),
         workspace_id: "w1".into(),
         has_recap: true,
+        keep_forever: false,
     };
     assert_contract!("list_workspace_meetings_result", crate::workspace::types::WorkspaceMeetingPage { meetings: vec![row], total: 1 });
 }
