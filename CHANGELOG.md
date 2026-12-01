@@ -1,3 +1,57 @@
+# [3.2.0](https://github.com/naxhq/NexQ/compare/v3.1.0...v3.2.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* **db:** a failed new step doesn't hide workspaces ([c72b4fd](https://github.com/naxhq/NexQ/commit/c72b4fddffe2985436a4bb54da09c2b5c2091a5a))
+* **launcher:** a blocked Start is one message, and a start error clears when the setup changes ([a518881](https://github.com/naxhq/NexQ/commit/a5188815d148fe4e682da49a3ffef80899117bb5))
+* **mcp:** Claude Desktop from the Microsoft Store is copy-config only ([5cec275](https://github.com/naxhq/NexQ/commit/5cec2751328a586e470643d36c277d660c804e6c))
+* **meetings:** auto-summary never blocks your questions ([35a47c0](https://github.com/naxhq/NexQ/commit/35a47c0e6dd9b1dbf96bb0bdc5e8b50f41736672))
+* **meetings:** live AI titles during the meeting ([e266ac6](https://github.com/naxhq/NexQ/commit/e266ac6e44414ff491c0fdbbdec3bafb9a73138c))
+* **meetings:** post-meeting marker can't come back ([4663c78](https://github.com/naxhq/NexQ/commit/4663c78d77e6dd43db093c118feef5e2d83a8bb3))
+* **meetings:** post-meeting waits for both windows ([fbdc36e](https://github.com/naxhq/NexQ/commit/fbdc36e282e836a505653a52a9689a85ff764dab))
+* **meetings:** upgrade notice says what actually runs ([1dd0d27](https://github.com/naxhq/NexQ/commit/1dd0d27809b67bd8368f7d1d6ecc502c30fa0016))
+* **meetings:** views update after cleanup and auto-summary ([e09630b](https://github.com/naxhq/NexQ/commit/e09630b9388378fc948698ef33257113a921a452))
+* **network:** CLI agents don't inherit a proxy you turned off ([0f0af84](https://github.com/naxhq/NexQ/commit/0f0af843c04ee0a1039e4ee2c11c80dde66712d9))
+* **network:** proxy password survives a mode switch ([ffae26c](https://github.com/naxhq/NexQ/commit/ffae26c6afb085c733ac20798d8923664fed39ae))
+* **notices:** upgrade notice says during and after each meeting, and names a custom AI server ([eba3c06](https://github.com/naxhq/NexQ/commit/eba3c06b8537928f65dcebe03877cad1dae81ed9))
+* **player:** right volume when switching meetings ([da23e52](https://github.com/naxhq/NexQ/commit/da23e5214e962f49c983ff1024df03400d113cab))
+* **post-meeting:** a resumed run does not export a second time ([c5b4cd2](https://github.com/naxhq/NexQ/commit/c5b4cd2d8a49ff4481cb5c25ce3702c24258cfc0))
+* **privacy:** never switch a side to a cloud provider on load ([eaad97f](https://github.com/naxhq/NexQ/commit/eaad97f5c16131b1afc8b9dfdccccb536da07eda))
+* **security:** backend-only credential keys checked after normalization ([6fc5c4d](https://github.com/naxhq/NexQ/commit/6fc5c4d03b8f1f80033eda7a7e3b19b93ab7ee03))
+* **security:** credential names must be plain ASCII ([b4a6421](https://github.com/naxhq/NexQ/commit/b4a64214eb647c37e23a109f11f469f251feb1cc))
+* **security:** export folder chosen and kept by the backend ([bc803ac](https://github.com/naxhq/NexQ/commit/bc803acd58525e1f704b56d2ad3e055ddbcd2d78))
+* **security:** export folder kept in the credential store ([011b13a](https://github.com/naxhq/NexQ/commit/011b13ab9d0baa6010e524fa0e9d54fbb689ab89))
+* **security:** reserved credential names match every case folding ([8aff869](https://github.com/naxhq/NexQ/commit/8aff86912ee88fd1f4eb8539472dc3a055264b05))
+* **security:** safe title cleanup and locked-down export writes ([7854f0f](https://github.com/naxhq/NexQ/commit/7854f0fb7855bb6311cd5040789033b03621fd7b))
+* **security:** webview file access can't reach the export folder file ([2cf75fe](https://github.com/naxhq/NexQ/commit/2cf75fe02f0c05a844d1fe74a140cf98a1228a02))
+* **settings:** calm Store-build Claude Desktop row with an inline Copy config ([a9b1f3c](https://github.com/naxhq/NexQ/commit/a9b1f3cc662c65517a89285de239917cff4c79b5))
+* **settings:** clearer AI apps access and proxy help ([3b85ec0](https://github.com/naxhq/NexQ/commit/3b85ec0a4ddffbb311f25677dd66e1c171dcc713))
+* **stt:** Deepgram keyterms stay within limits ([52b4bee](https://github.com/naxhq/NexQ/commit/52b4beef40cef8219eb52bd0014976e3f519bec1))
+* **stt:** first live words come sooner ([6bd7cd0](https://github.com/naxhq/NexQ/commit/6bd7cd04aae1f6a578de592f79698cd772059bd9))
+* **stt:** honest whisper.cpp live labels ([796a051](https://github.com/naxhq/NexQ/commit/796a051e0182590a7ae612bd3baf513ad468717a))
+* **stt:** honest whisper.cpp live labels, and the live note where the engine is chosen ([0b93b17](https://github.com/naxhq/NexQ/commit/0b93b17e756b20a6e3f58f7a37486c250814948b))
+* **stt:** live text no longer waits for 20 s segments ([82ac42a](https://github.com/naxhq/NexQ/commit/82ac42aadcb693ffb9774abb72b4d4a8c0364270))
+* **stt:** two local sides share the CPU ([7e30087](https://github.com/naxhq/NexQ/commit/7e300871703768c0cb90fe59dccd052c99f90b54))
+* **stt:** whisper.cpp uses the VAD for silence and line ends ([ea81d9a](https://github.com/naxhq/NexQ/commit/ea81d9ac1370524195857cac61c25344685cda32))
+* **toast:** an action runs once ([9678788](https://github.com/naxhq/NexQ/commit/96787886cdf8cb891320aedfb2e05303b7fa3f1b))
+* **types:** close the vocabulary type after merge ([20cedc3](https://github.com/naxhq/NexQ/commit/20cedc318a21d795948caadd4445a0dcab6a21d7))
+* **ui:** app tooltips instead of native titles for Keep, the kept pin and the last workspace chip ([ca4ff65](https://github.com/naxhq/NexQ/commit/ca4ff65ee53a5dfeaaa4cebced4f307dd416f85f))
+
+
+### Features
+
+* **about:** open source licenses link ([a48a37a](https://github.com/naxhq/NexQ/commit/a48a37ae845f2a304fff5602323eb93c0f80fe7e))
+* **llm:** OpenCode as a CLI agent ([f6a47d7](https://github.com/naxhq/NexQ/commit/f6a47d7f06e49c31bb382c600a838a06c41b9679))
+* **mcp:** let other AI apps read your meetings ([4b253f8](https://github.com/naxhq/NexQ/commit/4b253f87706b77df3f5b54110b3f6c7f49084882))
+* **meetings:** AI titles, auto-summary that runs, WebVTT and auto-export ([e5ce350](https://github.com/naxhq/NexQ/commit/e5ce350d4cdd93713fe5b679cf0bf466f7c41b7b))
+* **meetings:** choose how long recordings and transcripts are kept ([f924ad4](https://github.com/naxhq/NexQ/commit/f924ad47fe1cd4b2a374985435b44e3081a9c369))
+* **meetings:** tell upgraders that Auto-Summary now runs ([bd5ea25](https://github.com/naxhq/NexQ/commit/bd5ea25422cf9d37476ef6cebe70145e33610bb7))
+* **network:** proxy support for all outgoing connections ([68f7376](https://github.com/naxhq/NexQ/commit/68f73768840e3ef1fadda3316c8904c7e063b720))
+* **recording:** keep You and Them on separate tracks ([8bd0974](https://github.com/naxhq/NexQ/commit/8bd09747056c4396ba3f7ab6650790299a6fe067))
+* **stt:** custom vocabulary for better names and terms ([389aa45](https://github.com/naxhq/NexQ/commit/389aa450bb7618567e846a9fbc48f1f341ea6699))
+* **stt:** Silero VAD for local engines ([73ae009](https://github.com/naxhq/NexQ/commit/73ae0094b4bcab746cfd7d431c8d8a4099950f75))
+* **stt:** tell the person once per meeting when Deepgram refused their vocabulary ([c27c75e](https://github.com/naxhq/NexQ/commit/c27c75eda8630e3b18d129aaf977ee95fc1bd219))
 # [3.1.0](https://github.com/naxhq/NexQ/compare/v3.0.0...v3.1.0) (2026-12-01)
 
 
