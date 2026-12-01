@@ -230,7 +230,7 @@ pub const OPENCODE_ENV_REMOVE: [&str; 13] = [
 /// `OPENCODE_CONFIG_CONTENT`; `password` guards its loopback HTTP server).
 pub fn opencode_env(isolation: &Isolation, config: &str, password: &str) -> Vec<(String, String)> {
     let set = |k: &str, v: &str| (k.to_string(), v.to_string());
-    vec![
+    let mut env = vec![
         set("OPENCODE_CONFIG_CONTENT", config),
         set("OPENCODE_DISABLE_PROJECT_CONFIG", "1"),
         set("OPENCODE_DISABLE_AUTOUPDATE", "1"),
@@ -242,7 +242,21 @@ pub fn opencode_env(isolation: &Isolation, config: &str, password: &str) -> Vec<
         set("OPENCODE_DB", &isolation.database.to_string_lossy()),
         set("OPENCODE_TEST_HOME", &isolation.home.to_string_lossy()),
         set("XDG_CONFIG_HOME", &isolation.config_home.to_string_lossy()),
-    ]
+    ];
+    env.extend(google_key_alias(|k| std::env::var(k).ok()));
+    env
+}
+
+/// OpenCode lists its Google models when `GEMINI_API_KEY` is set, but its Google
+/// connection only reads `GOOGLE_GENERATIVE_AI_API_KEY`, so a Google model it
+/// offers then fails with "authentication required" (OpenCode 1.19.6). Pass the
+/// Gemini key under the name it reads, unless that one is set already.
+pub fn google_key_alias(get: impl Fn(&str) -> Option<String>) -> Option<(String, String)> {
+    let present = |k: &str| get(k).filter(|v| !v.trim().is_empty());
+    if present("GOOGLE_GENERATIVE_AI_API_KEY").is_some() {
+        return None;
+    }
+    present("GEMINI_API_KEY").map(|v| ("GOOGLE_GENERATIVE_AI_API_KEY".to_string(), v))
 }
 
 // ---- the config ---------------------------------------------------------
@@ -594,6 +608,18 @@ pub fn catalog_models(models: &[(String, String)], signed_in: &[String]) -> Vec<
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn a_gemini_key_is_passed_under_the_name_opencodes_google_connection_reads() {
+        let env = |pairs: &'static [(&'static str, &'static str)]| move |k: &str| pairs.iter().find(|(n, _)| *n == k).map(|(_, v)| v.to_string());
+        assert_eq!(
+            google_key_alias(env(&[("GEMINI_API_KEY", "g")])),
+            Some(("GOOGLE_GENERATIVE_AI_API_KEY".to_string(), "g".to_string()))
+        );
+        assert_eq!(google_key_alias(env(&[("GEMINI_API_KEY", "g"), ("GOOGLE_GENERATIVE_AI_API_KEY", "own")])), None);
+        assert_eq!(google_key_alias(env(&[("GEMINI_API_KEY", "  ")])), None);
+        assert_eq!(google_key_alias(env(&[])), None);
+    }
     use super::*;
     use crate::llm::cli_agent::acp::permission::McpToolRule;
     use serde_json::json;
