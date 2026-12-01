@@ -1,3 +1,9 @@
+# [3.1.0](https://github.com/naxhq/NexQ/compare/v3.0.0...v3.1.0) (2026-12-01)
+
+
+### Features
+
+* **overlay:** pick transcript lines to ask about ([#183](https://github.com/naxhq/NexQ/issues/183)) ([31fab37](https://github.com/naxhq/NexQ/commit/31fab377f607adfb251dd070f5f846b980d62f3c)), closes [#182](https://github.com/naxhq/NexQ/issues/182)
 # [3.0.0](https://github.com/naxhq/NexQ/compare/v2.45.0...v3.0.0) (2026-11-26)
 
 
