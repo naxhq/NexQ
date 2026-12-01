@@ -18,10 +18,11 @@ export function usePostMeetingNotice(enabled = true) {
   const aiTitles = useConfigStore((s) => s.aiTitles);
   const llmProvider = useConfigStore((s) => s.llmProvider);
   const llmModel = useConfigStore((s) => s.llmModel);
+  const customLlmBaseUrl = useConfigStore((s) => s.customLlmBaseUrl);
 
   useEffect(() => {
     if (!enabled || !loaded) return;
-    const notice = postMeetingNotice({ pending, autoSummary, aiTitles, llmProvider, llmModel });
+    const notice = postMeetingNotice({ pending, autoSummary, aiTitles, llmProvider, llmModel, customLlmBaseUrl });
     if (notice.show) {
       useToastStore.getState().setStickyToast(NOTICE_KEY, notice.message, "info", {
         label: "Settings",
@@ -31,5 +32,5 @@ export function usePostMeetingNotice(enabled = true) {
     } else if (notice.markShown) {
       useConfigStore.getState().markPostMeetingNoticeShown();
     }
-  }, [enabled, loaded, pending, autoSummary, aiTitles, llmProvider, llmModel]);
+  }, [enabled, loaded, pending, autoSummary, aiTitles, llmProvider, llmModel, customLlmBaseUrl]);
 }

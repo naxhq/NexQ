@@ -2,6 +2,7 @@
 // but never ran; now they call the person's AI provider after each meeting.
 import { hasConfiguredLlm } from "./autoSummary";
 import { LLM_LABELS } from "./llmLabels";
+import { isLocalLlm } from "./meetingTitles";
 
 export interface PostMeetingNoticeInput {
   pending: boolean;
@@ -9,6 +10,7 @@ export interface PostMeetingNoticeInput {
   aiTitles: boolean;
   llmProvider: string | null | undefined;
   llmModel: string | null | undefined;
+  customLlmBaseUrl?: string | null;
 }
 
 export type PostMeetingNotice =
@@ -25,5 +27,7 @@ export function postMeetingNotice(i: PostMeetingNoticeInput): PostMeetingNotice 
   if (!hasConfiguredLlm(i)) return { show: false, markShown: false };
   const provider = i.llmProvider === "custom" ? "your custom AI server" : (LLM_LABELS[i.llmProvider ?? ""] ?? i.llmProvider ?? "your AI provider");
   const what = i.autoSummary && i.aiTitles ? "Auto-Summary and AI titles now run" : i.autoSummary ? "Auto-Summary now runs" : "AI titles now run";
-  return { show: true, message: `${what} during and after each meeting with ${provider}.` };
+  // Titles also run during the meeting, but only with a cloud or subscription AI.
+  const live = i.aiTitles && !isLocalLlm(i.llmProvider, i.customLlmBaseUrl);
+  return { show: true, message: `${what} ${live ? "during and after" : "after"} each meeting with ${provider}.` };
 }
