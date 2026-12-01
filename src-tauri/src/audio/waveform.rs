@@ -8,54 +8,60 @@ pub struct WaveformData {
     pub peaks: Vec<[f32; 2]>, // [min, max] normalized to -1.0..1.0
 }
 
-/// Extract waveform peaks from a WAV file.
+/// Extract waveform peaks from a recording WAV.
 /// Resolution: ~50 peaks per second (3000 per minute).
 /// Uses RMS-weighted peaks for better visual representation of loudness.
+///
+/// The WAV has 1 channel (recordings from before the split) or 2 (You, Them).
+/// The waveform is of the two added together, which is what the single track
+/// of the old recordings held and what the player plays. Streams the file.
 pub fn extract_peaks(wav_path: &Path) -> Result<WaveformData, String> {
-    let reader = hound::WavReader::open(wav_path)
+    let mut reader = hound::WavReader::open(wav_path)
         .map_err(|e| format!("Failed to open WAV: {}", e))?;
 
     let spec = reader.spec();
     let sample_rate = spec.sample_rate;
-    let total_samples: Vec<i16> = reader
-        .into_samples::<i16>()
-        .filter_map(|s| s.ok())
-        .collect();
-
-    if total_samples.is_empty() {
-        return Ok(WaveformData {
-            sample_rate: 3000,
-            duration_ms: 0,
-            peaks: vec![],
-        });
-    }
-
-    let duration_ms = (total_samples.len() as u64 * 1000) / sample_rate as u64;
+    let channels = spec.channels.max(1) as usize;
+    let mut samples = reader.samples::<i16>();
+    // The next frame, both channels added. None at the end (a torn last
+    // frame is dropped); a read error ends the waveform too, like the file.
+    let mut next = || -> Option<i32> {
+        let mut sum = 0i32;
+        for _ in 0..channels {
+            sum += samples.next()?.ok()? as i32;
+        }
+        Some(sum.clamp(-32768, 32767))
+    };
 
     // ~50 peaks per second = 3000 per minute
     let peaks_per_second: f64 = 50.0;
-    let samples_per_peak = (sample_rate as f64 / peaks_per_second) as usize;
-    let samples_per_peak = samples_per_peak.max(1);
+    let samples_per_peak = ((sample_rate as f64 / peaks_per_second) as usize).max(1);
 
-    let mut peaks = Vec::new();
-    for chunk in total_samples.chunks(samples_per_peak) {
+    let mut peaks: Vec<[f32; 2]> = Vec::new();
+    let mut frames: u64 = 0;
+    let mut done = false;
+    while !done {
         // Compute RMS for this chunk (represents perceived loudness)
         let mut sum_sq: f64 = 0.0;
-        let mut min_val: f32 = 0.0;
-        let mut max_val: f32 = 0.0;
-
-        for &sample in chunk {
-            let normalized = sample as f32 / i16::MAX as f32;
-            sum_sq += (normalized as f64) * (normalized as f64);
-            if normalized < min_val {
-                min_val = normalized;
-            }
-            if normalized > max_val {
-                max_val = normalized;
+        let mut count = 0usize;
+        while count < samples_per_peak {
+            match next() {
+                Some(v) => {
+                    let normalized = v as f32 / i16::MAX as f32;
+                    sum_sq += (normalized as f64) * (normalized as f64);
+                    count += 1;
+                }
+                None => {
+                    done = true;
+                    break;
+                }
             }
         }
-
-        let rms = (sum_sq / chunk.len() as f64).sqrt() as f32;
+        if count == 0 {
+            break;
+        }
+        frames += count as u64;
+        let rms = (sum_sq / count as f64).sqrt() as f32;
 
         // Use RMS as the peak magnitude — gives a smoother, more accurate
         // representation of loudness than raw min/max which clips with gain.
@@ -65,9 +71,17 @@ pub fn extract_peaks(wav_path: &Path) -> Result<WaveformData, String> {
         peaks.push([-rms_scaled, rms_scaled]);
     }
 
+    if frames == 0 {
+        return Ok(WaveformData {
+            sample_rate: 3000,
+            duration_ms: 0,
+            peaks: vec![],
+        });
+    }
+
     Ok(WaveformData {
         sample_rate: 3000,
-        duration_ms,
+        duration_ms: frames * 1000 / sample_rate as u64,
         peaks,
     })
 }
@@ -148,5 +162,49 @@ mod tests {
         let out = downsample_waveform(data, 2);
         assert_eq!(out.duration_ms, 60_000);
         assert_eq!(out.peaks, vec![[-0.9, 0.9], [-0.3, 0.3]]);
+    }
+
+    fn write_wav(path: &Path, channels: u16, samples: &[i16]) {
+        let spec = hound::WavSpec {
+            channels,
+            sample_rate: 16_000,
+            bits_per_sample: 16,
+            sample_format: hound::SampleFormat::Int,
+        };
+        let mut w = hound::WavWriter::create(path, spec).unwrap();
+        for &s in samples {
+            w.write_sample(s).unwrap();
+        }
+        w.finalize().unwrap();
+    }
+
+    #[test]
+    fn a_two_channel_wav_gives_the_waveform_of_both_sides_added() {
+        let dir = std::env::temp_dir().join(format!("nexq-wave-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        // One second: You at 1000, Them at 2000, interleaved; the old single
+        // track held the sum, 3000.
+        let stereo: Vec<i16> = (0..16_000).flat_map(|_| [1000i16, 2000]).collect();
+        let mono: Vec<i16> = vec![3000; 16_000];
+        let (two, one) = (dir.join("two.wav"), dir.join("one.wav"));
+        write_wav(&two, 2, &stereo);
+        write_wav(&one, 1, &mono);
+        let (a, b) = (extract_peaks(&two).unwrap(), extract_peaks(&one).unwrap());
+        assert_eq!(a.duration_ms, 1000, "duration counts frames, not samples");
+        assert_eq!(a.duration_ms, b.duration_ms);
+        assert_eq!(a.peaks, b.peaks);
+        assert_eq!(a.peaks.len(), 50);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_empty_wav_has_no_peaks() {
+        let dir = std::env::temp_dir().join(format!("nexq-wave-empty-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let wav = dir.join("e.wav");
+        write_wav(&wav, 2, &[]);
+        let data = extract_peaks(&wav).unwrap();
+        assert_eq!((data.duration_ms, data.peaks.len()), (0, 0));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

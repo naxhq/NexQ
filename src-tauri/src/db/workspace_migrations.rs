@@ -35,6 +35,7 @@ pub const STEPS: &[Step] = &[
     Step { version: 16, name: "chat_provenance", run: crate::workspace_chat::migrate::migrate_provenance },
     Step { version: 17, name: "recap_state", run: crate::workspace_search::migrate::migrate_recap_state },
     Step { version: 18, name: "title_source", run: crate::meeting_title::migrate },
+    Step { version: 19, name: "recording_layout", run: v19_recording_layout },
 ];
 
 const BACKUP_NAME: &str = "nexq-before-workspaces.db";
@@ -445,6 +446,13 @@ fn v15_memory(conn: &Connection) -> rusqlite::Result<()> {
     add_column_if_missing(conn, "workspace_memory", "unsupported", "INTEGER NOT NULL DEFAULT 0")
 }
 
+/// v19: how a meeting's recording keeps the two sides: `mixed` (one mono track,
+/// every recording made before the split) or `split` (You and Them on separate
+/// channels). Existing rows are `mixed`.
+fn v19_recording_layout(conn: &Connection) -> rusqlite::Result<()> {
+    add_column_if_missing(conn, "meetings", "recording_layout", "TEXT NOT NULL DEFAULT 'mixed'")
+}
+
 /// Adds a column to a table made by an earlier build of an unreleased step.
 pub(crate) fn add_column_if_missing(conn: &Connection, table: &str, column: &str, ddl: &str) -> rusqlite::Result<()> {
     let has: bool = conn
@@ -491,6 +499,9 @@ mod tests {
         (conn, path)
     }
 
+    /// The version after every step has run.
+    const LAST_VERSION: i64 = 19;
+
     fn count(conn: &Connection, sql: &str) -> i64 {
         conn.query_row(sql, [], |row| row.get(0)).unwrap()
     }
@@ -509,7 +520,7 @@ mod tests {
         assert!(!table_exists(&conn, "meeting_recap_failed") && !table_exists(&conn, "meeting_recap_off"));
         conn.execute("INSERT INTO meeting_cards (meeting_id, recap, origin) VALUES ('m1', 'An AI recap', 'ai')", []).unwrap();
         run_steps(&conn, Some(&path), STEPS).unwrap();
-        assert_eq!(count(&conn, "PRAGMA user_version"), 18);
+        assert_eq!(count(&conn, "PRAGMA user_version"), LAST_VERSION);
         for table in ["meeting_recap_failed", "meeting_recap_off"] {
             assert!(table_exists(&conn, table), "{table} missing");
         }
@@ -523,6 +534,33 @@ mod tests {
     }
 
     #[test]
+    fn recording_layout_defaults_old_meetings_to_mixed_and_is_idempotent() {
+        let dir = temp_dir("layout");
+        let (conn, path) = v8_database(&dir);
+        let upto18: Vec<Step> = STEPS.iter().filter(|s| s.version <= 18).map(|s| Step { version: s.version, name: s.name, run: s.run }).collect();
+        run_steps(&conn, Some(&path), &upto18).unwrap();
+        assert!(!column_exists(&conn, "meetings", "recording_layout").unwrap());
+        conn.execute("UPDATE meetings SET recording_path = 'old.ogg' WHERE id = 'm1'", []).unwrap();
+
+        run_steps(&conn, Some(&path), STEPS).unwrap();
+        assert!(column_exists(&conn, "meetings", "recording_layout").unwrap());
+        let layout = |id: &str| -> String {
+            conn.query_row("SELECT recording_layout FROM meetings WHERE id = ?1", params![id], |r| r.get(0)).unwrap()
+        };
+        assert_eq!(layout("m1"), "mixed", "a recording from before the split");
+        conn.execute("INSERT INTO meetings (id, title, start_time) VALUES ('m2', 'New', '2026-02-01T10:00:00Z')", []).unwrap();
+        assert_eq!(layout("m2"), "mixed", "new rows start mixed until the recording says otherwise");
+        crate::db::meetings::set_recording_layout(&conn, "m2", crate::audio::recording_format::RecordingLayout::Split);
+        assert_eq!(layout("m2"), "split");
+
+        // Running the step again (as a build that crashed midway would) keeps the data.
+        v19_recording_layout(&conn).unwrap();
+        run_steps(&conn, Some(&path), STEPS).unwrap();
+        assert_eq!((layout("m1").as_str(), layout("m2").as_str()), ("mixed", "split"));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
     fn upgrades_a_v8_database_and_keeps_everything() {
         let dir = temp_dir("up");
         let (conn, path) = v8_database(&dir);
@@ -531,7 +569,7 @@ mod tests {
         for table in ["workspaces", "workspace_items", "meeting_borrowed", "talking_points", "meeting_briefs", "workspace_memory", "meeting_notes"] {
             assert!(table_exists(&conn, table), "{table} missing");
         }
-        assert_eq!(count(&conn, "PRAGMA user_version"), 18);
+        assert_eq!(count(&conn, "PRAGMA user_version"), LAST_VERSION);
         for table in ["meeting_recap_off", "meeting_recap_failed"] {
             assert!(table_exists(&conn, table), "{table} missing");
         }

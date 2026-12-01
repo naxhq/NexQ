@@ -9,7 +9,8 @@ import { convertFileSrc } from "@tauri-apps/api/core";
 import { save } from "@tauri-apps/plugin-dialog";
 import { useAudioPlayerStore } from "@/stores/audioPlayerStore";
 import { WaveformCanvas } from "@/components/WaveformCanvas";
-import type { WaveformData, MeetingBookmark, TopicSection } from "@/lib/types";
+import { connectPlaybackGraph } from "@/lib/playbackGraph";
+import type { WaveformData, MeetingBookmark, TopicSection, RecordingLayout } from "@/lib/types";
 
 // ---------------------------------------------------------------------------
 // Utility helpers
@@ -49,6 +50,8 @@ interface AudioPlayerProps {
   recordingOffsetMs: number;
   durationMs: number;
   waveformData: WaveformData | null;
+  /** How the file keeps You and Them; the player downmixes either way. */
+  layout?: RecordingLayout;
   bookmarks?: MeetingBookmark[];
   topicSections?: TopicSection[];
 }
@@ -124,6 +127,7 @@ function AudioPlayerImpl({
   recordingOffsetMs,
   durationMs,
   waveformData,
+  layout,
   bookmarks = NO_BOOKMARKS,
   topicSections = NO_TOPIC_SECTIONS,
 }: AudioPlayerProps) {
@@ -165,10 +169,9 @@ function AudioPlayerImpl({
       const source = ctx.createMediaElementSource(audio);
       sourceNodeRef.current = source;
 
-      const gain = ctx.createGain();
-      gain.gain.value = useAudioPlayerStore.getState().volume;
-      source.connect(gain);
-      gain.connect(ctx.destination);
+      // source -> mono downmix -> volume -> speakers. A split recording has
+      // You and Them on separate channels; the downmix plays both.
+      const gain = connectPlaybackGraph(ctx, source, useAudioPlayerStore.getState().volume, layout);
       setGainNode(gain);
 
       // Keep audio.volume at 1.0 — GainNode handles all volume control
@@ -176,7 +179,7 @@ function AudioPlayerImpl({
     } catch (err) {
       console.warn("Web Audio API setup failed, falling back to audio.volume:", err);
     }
-  }, [setGainNode]);
+  }, [setGainNode, layout]);
 
   useEffect(() => {
     const audio = audioRef.current;

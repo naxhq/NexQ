@@ -13,6 +13,7 @@ import type {
 } from "./types";
 import type {
   AIScenario,
+  RecordingLayout,
   MeetingPromptInfo,
   AgentSessionStatus,
   AgentFallbackEvent,
@@ -264,6 +265,7 @@ export interface RecordingReadyEvent {
   recording_path: string;
   recording_size: number;
   waveform_path: string;
+  recording_layout?: RecordingLayout;
 }
 
 export function onRecordingReady(
