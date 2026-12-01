@@ -49,9 +49,10 @@ pub struct CliAgentStatus {
     /// Claude only: not installed, but an npm install (`claude.cmd`) was found:
     /// NexQ needs the native installer's `claude.exe`.
     pub npm_only: bool,
-    /// Claude only: `Some("2.1.259")` (the oldest Claude Code NexQ can launch)
-    /// when it is installed, its version is known and older than that. `None`
-    /// otherwise, and always for Codex and Antigravity.
+    /// Claude: `Some("2.1.259")` (the oldest Claude Code NexQ can launch) when it
+    /// is installed, its version is known and older than that. OpenCode:
+    /// `Some("1.19.x")`, the release line NexQ is tested with, when another one is
+    /// installed. `None` otherwise, and always for Codex and Antigravity.
     pub required_version: Option<String>,
 }
 
@@ -200,11 +201,10 @@ where
 
 /// Open an OpenCode session under NexQ's lock-down just to list the models it
 /// offers (nothing is sent to a model). Like a session, it needs the release
-/// line NexQ is tested with: the lock-down's config keys and permission rules
-/// are not the same in another one.
-pub(super) async fn opencode_probe(program: PathBuf) -> Result<Vec<(String, String)>, AgentError> {
-    let version = version_of(&program, &[]).await;
-    probe_if_tested(version.as_deref(), || async move {
+/// line NexQ is tested with: `version` is the `--version` output, read once by
+/// the caller.
+pub(super) async fn opencode_probe_for(program: PathBuf, version: Option<&str>) -> Result<Vec<(String, String)>, AgentError> {
+    probe_if_tested(version, || async move {
         let launch = super::spawner::opencode_probe_launch(program);
         let cwd = launch.cwd.clone();
         tokio::task::spawn_blocking(move || super::spawner::prepare_opencode_dirs(&cwd))
@@ -214,6 +214,12 @@ pub(super) async fn opencode_probe(program: PathBuf) -> Result<Vec<(String, Stri
         probe_models_with(launch).await
     })
     .await
+}
+
+/// [`opencode_probe_for`], reading `--version` itself.
+pub(super) async fn opencode_probe(program: PathBuf) -> Result<Vec<(String, String)>, AgentError> {
+    let version = version_of(&program, &[]).await;
+    opencode_probe_for(program, version.as_deref()).await
 }
 
 /// `--version` of a binary.
@@ -334,7 +340,9 @@ pub async fn cli_agent_status(kind: CliAgentKind) -> (CliAgentStatus, Option<Vec
         }
         CliAgentKind::OpenCode => {
             let signed_in = tokio::task::spawn_blocking(signed_in_providers).await.unwrap_or_default();
-            let (version, probe) = tokio::join!(version_of(&program, &prefix_args), opencode_probe(program.clone()));
+            // `--version` once: the release gate and the status read the same answer.
+            let version = version_of(&program, &prefix_args).await;
+            let probe = opencode_probe_for(program.clone(), version.as_deref()).await;
             let auth = opencode_auth(&probe, &signed_in);
             if auth.is_none() {
                 if let Err(e) = &probe {
@@ -404,11 +412,28 @@ pub async fn fetch_models(kind: CliAgentKind) -> Result<Vec<ClaudeModelInfo>, St
             .await
             .map(|m| acp_models(&m))
             .map_err(|e| e.to_string()),
+        // The models come with the status call (one probe per check, not one per question).
         CliAgentKind::OpenCode => {
-            let signed_in = tokio::task::spawn_blocking(signed_in_providers).await.unwrap_or_default();
-            opencode_probe(program).await.map(|m| opencode_catalog(&m, &signed_in)).map_err(|e| e.to_string())
+            let (status, models) = cli_agent_status_cached(kind, false).await;
+            if let Some(line) = status.required_version {
+                return Err(format!(
+                    "OpenCode {} is not a release NexQ is tested with. Install {line}: npm i -g opencode-ai@1.19",
+                    status.version.unwrap_or_default()
+                ));
+            }
+            models.ok_or_else(|| "OpenCode did not list its models".to_string())
         }
     }
+}
+
+/// [`probe_kind`], and for OpenCode also "has every tier a model picked for it":
+/// without one its sessions are refused, so it is not available yet.
+pub async fn probe_kind_for(kind: CliAgentKind, settings: &super::settings::CliSettings) -> Result<(), AgentErrorKind> {
+    probe_kind(kind).await?;
+    if kind == CliAgentKind::OpenCode && super::settings::opencode_model_missing(&settings.config(kind), &settings.catalog(kind)) {
+        return Err(AgentErrorKind::NoModel);
+    }
+    Ok(())
 }
 
 /// No-cost check that the CLI is installed and logged in to a subscription
@@ -457,19 +482,17 @@ pub async fn probe_kind(kind: CliAgentKind) -> Result<(), AgentErrorKind> {
                 _ => AgentErrorKind::Other,
             }),
         },
-        // Signed in when a provider of the user is connected: the free cloud
-        // models alone are not an account (and are never used on their own).
+        // Signed in when a provider of the user is connected, on the release NexQ is
+        // tested with. Read from the status call (one probe per check).
         CliAgentKind::OpenCode => {
-            let signed_in = tokio::task::spawn_blocking(signed_in_providers).await.unwrap_or_default();
-            match opencode_probe(program).await {
-                Ok(models) if login_from(&models, &signed_in) == OpenCodeLogin::SignedIn => Ok(()),
-                Ok(_) => Err(AgentErrorKind::NotLoggedIn),
-                Err(e) => Err(match e.kind() {
-                    AgentErrorKind::NotLoggedIn => AgentErrorKind::NotLoggedIn,
-                    AgentErrorKind::NotInstalled => AgentErrorKind::NotInstalled,
-                    AgentErrorKind::Outdated => AgentErrorKind::Outdated,
-                    _ => AgentErrorKind::Other,
-                }),
+            let (status, _) = cli_agent_status_cached(kind, false).await;
+            if status.required_version.is_some() {
+                return Err(AgentErrorKind::Outdated);
+            }
+            match status.auth {
+                Some(auth) if auth.logged_in => Ok(()),
+                Some(_) => Err(AgentErrorKind::NotLoggedIn),
+                None => Err(AgentErrorKind::Other),
             }
         }
     }

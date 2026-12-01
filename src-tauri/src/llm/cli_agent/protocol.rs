@@ -433,6 +433,9 @@ pub enum AgentErrorKind {
     /// The conversation no longer fits the model's context window.
     ContextOverflow,
     Crashed,
+    /// OpenCode with no model picked for NexQ (or one NexQ does not run): the
+    /// user has to choose in Settings, there is nothing to sign in to.
+    NoModel,
     Other,
 }
 
@@ -446,6 +449,7 @@ impl AgentErrorKind {
             AgentErrorKind::RateLimited => "rate_limited",
             AgentErrorKind::ContextOverflow => "context_overflow",
             AgentErrorKind::Crashed => "crashed",
+            AgentErrorKind::NoModel => "no_model",
             AgentErrorKind::Other => "other",
         }
     }

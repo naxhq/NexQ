@@ -143,6 +143,16 @@ fn usable_opencode_model(saved: &str, catalog: &ModelCatalog) -> String {
     }
 }
 
+/// Does an OpenCode tier lack a model it can run: nothing picked, or a pick the
+/// catalog (once known) no longer lists? NexQ refuses such a session, so OpenCode
+/// is not ready until the user picks one.
+pub fn opencode_model_missing(cfg: &ClaudeCliConfig, catalog: &ModelCatalog) -> bool {
+    let missing = |model: &str| {
+        model.is_empty() || (catalog.get().is_some_and(|l| !l.is_empty()) && catalog.find(model).is_none())
+    };
+    missing(&cfg.fast_model) || missing(&cfg.deep_model)
+}
+
 /// `saved` when the catalog lists it, else the first listed model; with no
 /// catalog yet, `saved` as it is (empty stays empty: the CLI's own default).
 fn usable_model(saved: &str, catalog: &ModelCatalog) -> String {
@@ -216,6 +226,21 @@ mod tests {
         assert_eq!(resolve_model(CliAgentKind::OpenCode, "opencode/big-pickle", "low", &catalog).model, "");
         // OpenCode's effort levels differ per model: none is sent.
         assert_eq!(resolve_model(CliAgentKind::OpenCode, "openai/gpt-x", "xhigh", &catalog).effort, None);
+    }
+
+    #[test]
+    fn opencode_is_not_ready_while_a_tier_has_no_model_it_can_run() {
+        let catalog = ModelCatalog::default();
+        let mut cfg = ClaudeCliConfig::default_for(CliAgentKind::OpenCode);
+        assert!(opencode_model_missing(&cfg, &catalog), "nothing picked");
+        cfg.fast_model = "anthropic/claude-x".into();
+        assert!(opencode_model_missing(&cfg, &catalog), "one tier still has none");
+        cfg.deep_model = "anthropic/claude-x".into();
+        assert!(!opencode_model_missing(&cfg, &catalog), "no catalog yet: the picks stand");
+        catalog.set(vec![info("anthropic/claude-x", &[])]);
+        assert!(!opencode_model_missing(&cfg, &catalog));
+        cfg.deep_model = "gone/model".into();
+        assert!(opencode_model_missing(&cfg, &catalog), "a pick the catalog no longer lists");
     }
 
     #[test]

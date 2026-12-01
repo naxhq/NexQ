@@ -70,6 +70,9 @@ const CLOSE_GRACE: Duration = Duration::from_secs(2);
 /// (OpenCode retries a call that failed for a passing reason) before the turn
 /// ends with that error.
 const STREAM_ERROR_GRACE: Duration = Duration::from_secs(25);
+/// However often OpenCode retries, a turn that has been failing for this long since
+/// its first failed model call ends with that error.
+const STREAM_ERROR_MAX: Duration = Duration::from_secs(60);
 const STDERR_TAIL_LINES: usize = 20;
 
 /// Env vars removed from the child on top of the Claude ones
@@ -737,6 +740,8 @@ async fn drive_turn(
     // The latest failed model call the agent logged and when it gives up waiting for a
     // retry: the turn ends with it unless the agent goes on.
     let mut failed_call: Option<(tokio::time::Instant, String)> = None;
+    // When this run of failures began (cleared when the agent gets going again).
+    let mut first_failure: Option<tokio::time::Instant> = None;
     let mut watching = true;
     let outcome = loop {
         let mut wait = match drain_deadline {
@@ -753,6 +758,7 @@ async fn drive_turn(
                 Ok(Some(Event::Update(update))) => match acp::parse_update(&update) {
                     Update::MessageChunk(chunk) => {
                         failed_call = None;
+                        first_failure = None;
                         errors.borrow_and_update();
                         // Model text can't carry the activity marker: a tool line
                         // or a source chip only ever comes from a real tool call.
@@ -764,11 +770,13 @@ async fn drive_turn(
                     }
                     Update::ThoughtChunk => {
                         failed_call = None;
+                        first_failure = None;
                         errors.borrow_and_update();
                         let _ = tx.send(TurnMsg::Thinking);
                     }
                     Update::ToolCall(info) | Update::ToolCallUpdate(info) => {
                         failed_call = None;
+                        first_failure = None;
                         errors.borrow_and_update();
                         // Later updates may carry no name: keep the first one.
                         if !info.name.is_empty() {
@@ -846,9 +854,11 @@ async fn drive_turn(
                         // A spent allowance or quota: waiting does not help.
                         break Err(end_on_failed_call(&shared, &error));
                     }
-                    // A passing failure: OpenCode retries and logs each failure again, so
-                    // the agent gets a fresh grace from the latest one.
-                    failed_call = Some((tokio::time::Instant::now() + STREAM_ERROR_GRACE, error));
+                    // A passing failure: OpenCode retries and logs each failure again, so the
+                    // agent gets a fresh grace from the latest one, but not past the overall cap.
+                    let now = tokio::time::Instant::now();
+                    let began = *first_failure.get_or_insert(now);
+                    failed_call = Some(((now + STREAM_ERROR_GRACE).min(began + STREAM_ERROR_MAX), error));
                 }
             }
             _ = tx.closed(), if drain_deadline.is_none() => {
@@ -955,6 +965,11 @@ async fn handshake(
 ) -> Result<Opened, AgentError> {
     let init = rpc(shared, events, next_id, "initialize", acp::initialize_params()).await?;
     let agent = acp::parse_initialize(&init);
+    // NexQ's lock-down is written for one release line: the agent itself says which it is.
+    if h.profile == AcpProfile::OpenCode {
+        super::opencode::check_tested_version(Some(&agent.version))
+            .map_err(|message| AgentError::Cli(AgentErrorKind::Outdated, message))?;
+    }
     let in_meta = !h.prompt_in_config && agent.system_prompt_append && !h.system_prompt.trim().is_empty();
     let params = acp::session_new_params(h.cwd, h.mcp_servers, in_meta.then_some(h.system_prompt));
     let new = rpc(shared, events, next_id, "session/new", params).await?;
@@ -981,9 +996,9 @@ async fn handshake(
         select_model(shared, events, next_id, &mut session, h).await?;
     } else if h.model.is_empty() && h.require_model {
         return Err(AgentError::Cli(
-            AgentErrorKind::NotLoggedIn,
+            AgentErrorKind::NoModel,
             format!(
-                "{} has no model picked for NexQ. Pick a model in Settings, or sign in with `opencode auth login` first.",
+                "{} has no model picked for NexQ. Pick a model in Settings (sign in first with `opencode auth login` if none is listed).",
                 h.profile.display()
             ),
         ));
@@ -1735,11 +1750,38 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn an_opencode_release_other_than_the_tested_line_is_refused_in_the_handshake() {
+        let replies = |version: &'static str| {
+            move |method: &str, _: &Value| -> (Vec<Value>, Result<Value, RpcError>) {
+                match method {
+                    "initialize" => {
+                        let mut v = fixture_result("opencode_initialize.json");
+                        v["agentInfo"]["version"] = json!(version);
+                        (Vec::new(), Ok(v))
+                    }
+                    _ => (Vec::new(), Ok(fixture_result("opencode_session_new.json"))),
+                }
+            }
+        };
+        for bad in ["1.20.0", "v1.20.2", "2.0.0", "1.18.9"] {
+            let (shared, mut events, log) = fake_agent(AcpProfile::OpenCode, None, replies(bad));
+            let hello = opencode_hello(Path::new("C:\\w"), "anthropic/claude-sonnet-4-5", "", true);
+            let err = handshake(&shared, &mut events, &AtomicU64::new(1), &hello).await.err().expect("refused");
+            assert_eq!(err.kind(), AgentErrorKind::Outdated, "{bad}: {err}");
+            assert!(err.to_string().contains("1.19.x"), "{err}");
+            assert_eq!(methods(&log), ["initialize"], "{bad}: nothing else was sent");
+        }
+        let (shared, mut events, _) = fake_agent(AcpProfile::OpenCode, None, replies("v1.19.3"));
+        let hello = opencode_hello(Path::new("C:\\w"), "", "", false);
+        assert!(handshake(&shared, &mut events, &AtomicU64::new(1), &hello).await.is_ok());
+    }
+
+    #[tokio::test]
     async fn a_session_with_no_model_picked_is_refused_and_a_probe_is_not() {
         let (shared, mut events, log) = fake_agent(AcpProfile::OpenCode, None, opencode_replies("opencode_session_new.json"));
         let hello = opencode_hello(Path::new("C:\\w"), "", "", true);
         let err = handshake(&shared, &mut events, &AtomicU64::new(1), &hello).await.err().expect("refused");
-        assert_eq!(err.kind(), AgentErrorKind::NotLoggedIn);
+        assert_eq!(err.kind(), AgentErrorKind::NoModel);
         assert!(err.to_string().contains("no model picked for NexQ") && err.to_string().contains("opencode auth login"), "{err}");
         assert!(!methods(&log).iter().any(|m| m == "session/set_config_option"));
         // A probe lists the models (no model needed), and a picked model is used.
@@ -1960,6 +2002,26 @@ mod tests {
         // Multi-byte text is cut on a character, not in the middle of one.
         let wide = "é".repeat(400);
         assert_eq!(cap_line(&wide).chars().count(), STDERR_LINE_CHARS + 3);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_turn_that_keeps_failing_ends_a_minute_after_its_first_failure() {
+        let mut turn = drive(|_| {});
+        let start = tokio::time::Instant::now();
+        // A failed retry every 20 s: each gives a fresh grace, but not forever.
+        let handle = {
+            let shared = turn.shared.clone();
+            tokio::spawn(async move {
+                for _ in 0..10 {
+                    pause(20).await;
+                    log_failed_call(&shared, "Upstream request failed");
+                }
+            })
+        };
+        let err = turn.result().await.unwrap_err();
+        handle.abort();
+        assert!(err.to_string().contains("Upstream request failed"), "{err}");
+        assert_eq!(start.elapsed(), Duration::from_secs(20 + 60), "60 s after the first failure (at 20 s)");
     }
 
     #[tokio::test(start_paused = true)]

@@ -72,6 +72,17 @@ pub fn opencode_home_dir() -> PathBuf {
     crate::app_paths::local_root().join("agent-opencode")
 }
 
+/// `OPENCODE_DB` value for a database that lives in memory only.
+pub const IN_MEMORY_DATABASE: &str = ":memory:";
+
+/// Delete the database files an earlier build kept in `root` (`opencode.db` and its
+/// `-wal` / `-shm` files).
+pub fn remove_legacy_database(root: &Path) {
+    for name in ["opencode.db", "opencode.db-wal", "opencode.db-shm"] {
+        let _ = std::fs::remove_file(root.join(name));
+    }
+}
+
 /// The folders and files OpenCode is pointed at instead of the user's own.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Isolation {
@@ -80,13 +91,15 @@ pub struct Isolation {
     pub config_home: PathBuf,
     /// `OPENCODE_TEST_HOME`: stays empty, so `~/.opencode` and `~/.claude` are not found.
     pub home: PathBuf,
-    /// `OPENCODE_DB`: NexQ's sessions are kept here, not in the user's history.
+    /// `OPENCODE_DB`: `:memory:`. OpenCode keeps its sessions (the whole conversation,
+    /// meeting text included) in a database; in memory nothing of it is ever written
+    /// to disk, not in the user's history and not in NexQ's folder.
     pub database: PathBuf,
 }
 
 impl Isolation {
     pub fn in_dir(root: &Path) -> Self {
-        Self { config_home: root.join("config"), home: root.join("home"), database: root.join("opencode.db") }
+        Self { config_home: root.join("config"), home: root.join("home"), database: PathBuf::from(IN_MEMORY_DATABASE) }
     }
 
     /// The empty folders have to exist.
@@ -156,11 +169,12 @@ pub fn stream_error(line: &str) -> Option<String> {
     (!text.is_empty()).then(|| text.to_string())
 }
 
-/// Is this model error a usage cap (a spent allowance, quota or credits)? Waiting
-/// does not help, unlike a passing upstream failure that OpenCode retries.
+/// Is this model error a usage cap (a spent allowance, quota, credits or billing)?
+/// Waiting does not help, unlike a rate limit or a passing upstream failure that
+/// OpenCode retries ("Rate limit reached for gpt-4o ... try again in 2s").
 pub fn is_usage_cap(error: &str) -> bool {
     let t = error.to_lowercase();
-    ["usage limit", "quota", "credits", "insufficient", "billing", "payment required", "limit reached"].iter().any(|p| t.contains(p))
+    ["usage limit", "quota", "credit", "billing", "payment"].iter().any(|p| t.contains(p))
 }
 
 /// Variables removed from the child: they would point OpenCode at config or
@@ -406,9 +420,10 @@ pub fn check_tested_version(version_output: Option<&str>) -> Result<(), String> 
     let found = text
         .split_whitespace()
         .rev()
+        .map(|w| w.trim_start_matches(['v', 'V']))
         .find(|w| w.chars().next().is_some_and(|c| c.is_ascii_digit()))
         .and_then(|w| {
-            let mut parts = w.trim_start_matches('v').split(|c: char| !c.is_ascii_digit());
+            let mut parts = w.split(|c: char| !c.is_ascii_digit());
             Some((parts.next()?.parse::<u64>().ok()?, parts.next()?.parse::<u64>().ok()?))
         });
     match found {
@@ -479,6 +494,11 @@ pub fn provider_of(model: &str) -> &str {
     model.split('/').next().unwrap_or(model)
 }
 
+/// Is `model` served by OpenCode itself (its free cloud models, or OpenCode Zen)?
+pub fn is_opencode_hosted(model: &str) -> bool {
+    provider_of(model) == FREE_PROVIDER
+}
+
 /// Is `model` one of OpenCode's free cloud models: its own hosted provider
 /// without a key for it?
 pub fn is_free_cloud_model(model: &str, signed_in: &[String]) -> bool {
@@ -497,15 +517,15 @@ pub fn login_from(models: &[(String, String)], signed_in: &[String]) -> OpenCode
     }
 }
 
-/// The catalog the picker shows: one entry per `provider/model`. OpenCode's free
-/// cloud models are left out: they are for OpenCode itself, so NexQ does not offer
-/// them (an OpenCode Zen key makes its models the user's own, and they stay).
+/// The catalog the picker shows: one entry per `provider/model`. OpenCode's own
+/// hosted models (the free cloud ones, and the OpenCode Zen ones, whose free tier
+/// cannot be told from the paid one) are left out: NexQ never runs them.
 /// A model of a provider with no entry in `auth.json` is there because of a key
 /// in the environment, and says it bills per use. Nothing is picked for the user.
 pub fn catalog_models(models: &[(String, String)], signed_in: &[String]) -> Vec<ClaudeModelInfo> {
     models
         .iter()
-        .filter(|(id, _)| !is_free_cloud_model(id, signed_in))
+        .filter(|(id, _)| !is_opencode_hosted(id))
         .map(|(id, name)| {
             let from_environment = !signed_in.iter().any(|p| p == provider_of(id));
             ClaudeModelInfo {
@@ -529,11 +549,11 @@ mod tests {
 
     #[test]
     fn only_the_tested_release_line_passes_the_version_check() {
-        for ok in ["1.19.6", "1.19.0
+        for ok in ["1.19.6", "v1.19.3", "1.19.0
 ", "opencode 1.19.12", "v1.19.3"] {
             assert!(check_tested_version(Some(ok)).is_ok(), "{ok}");
         }
-        for (bad, shown) in [("1.20.1", "1.20"), ("1.18.9", "1.18"), ("2.0.0", "2.0"), ("0.9.1", "0.9")] {
+        for (bad, shown) in [("1.20.1", "1.20"), ("1.18.9", "1.18"), ("2.0.0", "2.0"), ("0.9.1", "0.9"), ("v1.20.0", "1.20"), ("opencode v2.1.0", "2.1")] {
             let message = check_tested_version(Some(bad)).unwrap_err();
             assert!(message.contains(&format!("OpenCode {shown}")), "{message}");
             assert!(message.contains("1.19.x") && message.contains("npm i -g opencode-ai@1.19"), "{message}");
@@ -685,7 +705,8 @@ mod tests {
         // Config and home point at NexQ's empty folders; the data folder (auth.json) is not touched.
         assert_eq!(get("XDG_CONFIG_HOME"), Some(at("config").as_str()));
         assert_eq!(get("OPENCODE_TEST_HOME"), Some(at("home").as_str()));
-        assert_eq!(get("OPENCODE_DB"), Some(at("opencode.db").as_str()));
+        // The conversation (meeting text included) is kept in memory only: no database file anywhere.
+        assert_eq!(get("OPENCODE_DB"), Some(":memory:"));
         assert!(get("XDG_DATA_HOME").is_none() && get("XDG_STATE_HOME").is_none() && get("XDG_CACHE_HOME").is_none());
         assert_eq!(get("OPENCODE_SERVER_PASSWORD"), Some("pw-1"));
         // The default plugins are the sign-in plugins of some providers: not switched off.
@@ -694,6 +715,19 @@ mod tests {
             assert!(OPENCODE_ENV_REMOVE.contains(&key), "{key}");
             assert!(get(key).is_none(), "{key} is removed, not set");
         }
+    }
+
+    #[test]
+    fn a_database_an_earlier_build_left_is_removed() {
+        let root = std::env::temp_dir().join(format!("nexq-oc-legacy-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        for name in ["opencode.db", "opencode.db-wal", "opencode.db-shm"] {
+            std::fs::write(root.join(name), "x").unwrap();
+        }
+        std::fs::write(root.join("keep.txt"), "x").unwrap();
+        remove_legacy_database(&root);
+        assert_eq!(std::fs::read_dir(&root).unwrap().count(), 1);
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -881,9 +915,9 @@ mod tests {
         assert!(catalog.iter().all(|m| !m.supports_effort && m.effort_levels.is_empty()));
         // Only free ones listed and nothing signed in: an empty catalog.
         assert!(catalog_models(&models(&["opencode/big-pickle"]), &[]).is_empty());
-        // With a key for OpenCode Zen its models are the user's own and stay.
-        let zen = catalog_models(&models(&["opencode/big-pickle"]), &["opencode".into()]);
-        assert_eq!((zen.len(), zen[0].display_name.as_str(), zen[0].description.as_str()), (1, "N opencode/big-pickle", ""));
+        // Not even with a key for OpenCode Zen: its free tier cannot be told from the paid one.
+        assert!(catalog_models(&models(&["opencode/big-pickle"]), &["opencode".into()]).is_empty());
+        assert!(is_opencode_hosted("opencode/big-pickle") && !is_opencode_hosted("openai/opencode"));
         assert!(is_free_cloud_model("opencode/x", &[]) && !is_free_cloud_model("opencode/x", &["opencode".into()]));
         assert!(!is_free_cloud_model("openai/opencode", &[]), "only the provider part counts");
     }
@@ -903,13 +937,21 @@ mod tests {
     fn a_usage_cap_is_told_from_a_passing_failure() {
         for cap in [
             "Free usage limit reached. Free models work in OpenCode.",
-            "You exceeded your current quota",
-            "Your credit balance is too low; credits are depleted",
-            "Insufficient funds",
+            "You exceeded your current quota, please check your plan and billing details.",
+            "Your credit balance is too low to access the Anthropic API.",
+            "Payment required",
         ] {
             assert!(is_usage_cap(cap), "{cap}");
         }
-        for passing in ["Upstream request failed: Model is unavailable.", "Service Unavailable", "overloaded"] {
+        // What the providers really say for a rate limit or an overload: retried, so waited for.
+        for passing in [
+            "Rate limit reached for gpt-4o in organization org-x on tokens per min (TPM): Limit 30000, Used 29000, Requested 2000. Please try again in 2s.",
+            "rate_limit_error: This request would exceed the rate limit for your organization (x) of 40,000 input tokens per minute.",
+            "overloaded_error: Overloaded",
+            "Upstream request failed: Model is unavailable.",
+            "Insufficient capacity, try again later",
+            "Service Unavailable",
+        ] {
             assert!(!is_usage_cap(passing), "{passing}");
         }
     }

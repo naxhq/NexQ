@@ -21,7 +21,7 @@
 //! `acp/launch.rs`, `codex/launch.rs` and `command.rs`.
 
 use super::acp::opencode::{
-    config_content, opencode_args, opencode_env, opencode_home_dir,
+    config_content, opencode_args, opencode_env, opencode_home_dir, remove_legacy_database,
     Isolation, MAX_CONFIG_ENV_CHARS, OPENCODE_ENV_REMOVE,
 };
 use super::acp::{
@@ -212,8 +212,22 @@ pub fn opencode_probe_launch(program: std::path::PathBuf) -> AcpLaunch {
 /// folders and the session's working folder.
 pub fn prepare_opencode_dirs(cwd: &std::path::Path) -> std::io::Result<()> {
     remove_stale_session_dirs();
+    // A database an earlier build kept: sessions live in memory now.
+    remove_legacy_database(&opencode_home_dir());
     Isolation::in_dir(&opencode_home_dir()).ensure();
     std::fs::create_dir_all(cwd)
+}
+
+/// OpenCode's own hosted models (the free cloud ones, OpenCode Zen) are never run,
+/// whatever was saved before the model list was known.
+fn refuse_hosted_model(model: &str) -> Result<(), AgentError> {
+    if super::acp::opencode::is_opencode_hosted(model) {
+        return Err(AgentError::Cli(
+            super::protocol::AgentErrorKind::NoModel,
+            format!("NexQ doesn't run OpenCode's own hosted models ({model}). Pick a model of a provider you signed in to."),
+        ));
+    }
+    Ok(())
 }
 
 async fn spawn_opencode(cfg: SessionConfig) -> Result<Arc<dyn SessionHandle>, AgentError> {
@@ -228,6 +242,7 @@ pub(super) async fn start_opencode(cfg: SessionConfig) -> Result<AcpSession, Age
         .ok()
         .flatten()
         .ok_or_else(|| AgentError::Spawn("OpenCode CLI not installed: opencode not found".into()))?;
+    refuse_hosted_model(&cfg.model)?;
     // NexQ's lock-down is written for one release line: refuse another with a clear message.
     let version = super::status::version_of(&program, &[]).await;
     super::acp::opencode::check_tested_version(version.as_deref())
@@ -346,7 +361,7 @@ mod tests {
         let ends_in = |key: &str, tail: &str| std::path::Path::new(env_of(&launch, key).unwrap()).ends_with(std::path::Path::new("agent-opencode").join(tail));
         assert!(ends_in("XDG_CONFIG_HOME", "config"));
         assert!(ends_in("OPENCODE_TEST_HOME", "home"));
-        assert!(ends_in("OPENCODE_DB", "opencode.db"));
+        assert_eq!(env_of(&launch, "OPENCODE_DB"), Some(":memory:"), "no database file: nothing of the meeting is kept");
         assert!(env_of(&launch, "XDG_DATA_HOME").is_none(), "auth.json stays where the user signed in");
         assert!(launch.env_remove.contains(&"OPENCODE_CONFIG".to_string()) && launch.env_remove.contains(&"OPENCODE_PERMISSION".to_string()));
         // An empty folder of its own, deleted with the session, and `--cwd` says the same.
@@ -373,6 +388,17 @@ mod tests {
         // Every session gets its own folder and its own server password.
         assert_ne!(plain.cwd, launch.cwd);
         assert_ne!(env_of(&plain, "OPENCODE_SERVER_PASSWORD"), env_of(&launch, "OPENCODE_SERVER_PASSWORD"));
+    }
+
+    #[test]
+    fn a_saved_free_or_zen_model_is_refused_before_anything_starts() {
+        for hosted in ["opencode/big-pickle", "opencode/gpt-5-nano"] {
+            let err = refuse_hosted_model(hosted).unwrap_err();
+            assert_eq!(err.kind(), crate::llm::cli_agent::protocol::AgentErrorKind::NoModel, "{hosted}");
+            assert!(err.to_string().contains("doesn't run OpenCode's own hosted models"), "{err}");
+        }
+        assert!(refuse_hosted_model("anthropic/claude-x").is_ok());
+        assert!(refuse_hosted_model("").is_ok(), "no model is the handshake's refusal, not this one");
     }
 
     #[test]

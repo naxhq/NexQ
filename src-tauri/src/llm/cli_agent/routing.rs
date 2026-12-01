@@ -20,7 +20,7 @@ use super::context::{
     build_delta_prompt, build_document_preload, pack_messages, transcript_lines, DeltaCursor, Seg,
     SentLine,
 };
-use super::status::probe_kind;
+use super::status::probe_kind_for;
 use super::CliAgentKind;
 use super::manager::{
     tier_for, AgentSessionManager, ClaudeCliConfig, OnDelta, SessionInit, SessionKey,
@@ -771,6 +771,7 @@ pub fn reason_label(kind: AgentErrorKind) -> &'static str {
         AgentErrorKind::RateLimited => "usage limit reached",
         AgentErrorKind::ContextOverflow => "conversation too long",
         AgentErrorKind::Crashed => "session crashed",
+        AgentErrorKind::NoModel => "no model picked",
         AgentErrorKind::Other => "unavailable",
     }
 }
@@ -1219,7 +1220,7 @@ pub async fn run_health_probe(app: tauri::AppHandle) {
             continue;
         }
         let Some(kind) = active_cli_kind(&state) else { continue };
-        if probe_kind(kind).await.is_ok() && state.claude_health.mark_healthy() {
+        if probe_kind_for(kind, &state.cli_settings).await.is_ok() && state.claude_health.mark_healthy() {
             log::info!("{} CLI looks available again; requests try it again", kind.short_name());
         }
     }
