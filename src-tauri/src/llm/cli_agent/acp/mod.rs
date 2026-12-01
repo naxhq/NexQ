@@ -9,10 +9,15 @@
 //! - [`session`]: [`AcpSession`], a `SessionHandle` over a long-lived agent process.
 //!
 //! Antigravity verified against `agy acp` 1.5.14 (live probes, lines saved in
-//! `testdata/`); OpenCode against the source of 1.19.6 and fixtures built
-//! from it (no live session was run on the user's accounts).
+//! `testdata/`); OpenCode against the source of 1.19.6, fixtures built from it
+//! and live sessions of 1.19.6 (`live_opencode`, `live_scripted`: ignored tests,
+//! run by hand, none of them on an account of the user's).
 
 pub mod launch;
+#[cfg(test)]
+mod live_opencode;
+#[cfg(test)]
+mod live_scripted;
 pub mod opencode;
 pub mod permission;
 pub mod profile;
