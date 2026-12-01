@@ -281,12 +281,10 @@ impl LiveDb {
     pub fn meeting_lines(&self, meeting_id: &str) -> (Vec<MemLine>, u64) {
         let start = self.meeting_start_ms(meeting_id);
         self.read(|c| {
-            let mut stmt = match c.prepare("SELECT speaker, text, timestamp_ms FROM transcript_segments WHERE meeting_id = ?1 AND is_final = 1 ORDER BY timestamp_ms, rowid") {
-                Ok(s) => s,
+            let raw: Vec<(String, String, i64)> = match crate::db::transcript::final_lines(c, meeting_id) {
+                Ok(lines) => lines.into_iter().map(|l| (l.speaker, l.text, l.timestamp_ms)).collect(),
                 Err(_) => return (Vec::new(), 0),
             };
-            let rows = stmt.query_map(params![meeting_id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?)));
-            let raw: Vec<(String, String, i64)> = rows.map(|r| r.filter_map(|x| x.ok()).collect()).unwrap_or_default();
             let base = crate::live_common::base_ms(start, raw.iter().map(|x| x.2));
             let mut lines: Vec<MemLine> = raw.into_iter().map(|(speaker, text, ts)| MemLine { speaker, text, ms: crate::live_common::rel_ms(ts, base) }).collect();
             lines.sort_by_key(|l| l.ms);

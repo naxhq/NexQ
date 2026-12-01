@@ -8,6 +8,12 @@ import { showToast } from "../stores/toastStore";
 import { scenarioLabel, useScenarioStore } from "../stores/scenarioStore";
 import { defaultRemoteSpeakerName, remoteKeyOf } from "./speakerLabels";
 import { meetingBase, relMs } from "./time";
+import { effectiveSegments, effectiveText } from "./transcriptText";
+
+/** The saved lines an export carries, read through the one transcript accessor. */
+function transcriptOf(meeting: Pick<Meeting, "transcript">): TranscriptSegment[] {
+  return effectiveSegments(meeting.transcript);
+}
 
 /** Strip LLM thinking tags from text (Qwen3, DeepSeek, etc.) */
 function stripThinkTags(text: string): string {
@@ -75,7 +81,7 @@ export function exportToMarkdown(meeting: Meeting): string {
   if (meeting.ai_scenario) {
     md += `**Scenario:** ${scenarioLabel(meeting.ai_scenario, useScenarioStore.getState().customScenarios)}\n`;
   }
-  md += `**Segments:** ${meeting.transcript.length}\n\n`;
+  md += `**Segments:** ${transcriptOf(meeting).length}\n\n`;
 
   if (meeting.summary) {
     md += `## Summary\n\n${stripThinkTags(meeting.summary)}\n\n`;
@@ -99,10 +105,10 @@ export function exportToMarkdown(meeting: Meeting): string {
     md += "\n";
   }
 
-  if (meeting.transcript.length > 0) {
+  if (transcriptOf(meeting).length > 0) {
     md += `## Transcript\n\n`;
-    for (const seg of meeting.transcript) {
-      md += `**[${segmentTime(seg, startMs)}] ${resolveSpeaker(seg, speakerMap)}:** ${seg.text}\n\n`;
+    for (const seg of transcriptOf(meeting)) {
+      md += `**[${segmentTime(seg, startMs)}] ${resolveSpeaker(seg, speakerMap)}:** ${effectiveText(seg)}\n\n`;
     }
   }
 
@@ -156,7 +162,7 @@ function cuesOf(segments: TranscriptSegment[], startMs: number, speakers?: Speak
     const start = relMs(seg.timestamp_ms, meetingBase(startMs, [seg.timestamp_ms]));
     const next = segments[i + 1];
     const end = next ? relMs(next.timestamp_ms, meetingBase(startMs, [next.timestamp_ms])) : start + 3000;
-    return { start, end, speaker: resolveSpeaker(seg, speakerMap), text: seg.text };
+    return { start, end, speaker: resolveSpeaker(seg, speakerMap), text: effectiveText(seg) };
   });
 }
 
@@ -209,7 +215,7 @@ export function exportToJSON(meeting: Meeting): string {
     audio_mode: meeting.audio_mode,
     ai_scenario: meeting.ai_scenario,
     summary: meeting.summary ? stripThinkTags(meeting.summary) : meeting.summary,
-    transcript: meeting.transcript,
+    transcript: transcriptOf(meeting),
     ai_interactions: meeting.ai_interactions,
     speakers: meeting.speakers,
     action_items: meeting.action_items,
@@ -241,18 +247,18 @@ export function exportStudyNotes(meeting: Meeting): string {
       md += `*Starts at ${formatTimestamp(topic.start_ms)}*\n\n`;
       // Segments within this topic
       const topicEnd = topic.end_ms ?? Infinity;
-      const topicSegs = meeting.transcript.filter(
+      const topicSegs = transcriptOf(meeting).filter(
         (s) => s.timestamp_ms >= topic.start_ms && s.timestamp_ms < topicEnd
       );
       for (const seg of topicSegs) {
-        md += `- **[${segmentTime(seg, startMs)}]** ${seg.text}\n`;
+        md += `- **[${segmentTime(seg, startMs)}]** ${effectiveText(seg)}\n`;
       }
       md += "\n";
     }
-  } else if (meeting.transcript.length > 0) {
+  } else if (transcriptOf(meeting).length > 0) {
     md += `## Notes\n\n`;
-    for (const seg of meeting.transcript) {
-      md += `- **[${segmentTime(seg, startMs)}]** ${seg.text}\n`;
+    for (const seg of transcriptOf(meeting)) {
+      md += `- **[${segmentTime(seg, startMs)}]** ${effectiveText(seg)}\n`;
     }
     md += "\n";
   }
@@ -292,17 +298,17 @@ export function exportMeetingMinutes(meeting: Meeting): string {
     for (const topic of meeting.topic_sections) {
       md += `### ${topic.title}\n\n`;
       const topicEnd = topic.end_ms ?? Infinity;
-      const topicSegs = meeting.transcript.filter(
+      const topicSegs = transcriptOf(meeting).filter(
         (s) => s.timestamp_ms >= topic.start_ms && s.timestamp_ms < topicEnd
       );
       for (const seg of topicSegs) {
-        md += `**${resolveSpeaker(seg, speakerMap)}** *(${segmentTime(seg, startMs)})*: ${seg.text}\n\n`;
+        md += `**${resolveSpeaker(seg, speakerMap)}** *(${segmentTime(seg, startMs)})*: ${effectiveText(seg)}\n\n`;
       }
     }
-  } else if (meeting.transcript.length > 0) {
+  } else if (transcriptOf(meeting).length > 0) {
     md += `## Discussion\n\n`;
-    for (const seg of meeting.transcript) {
-      md += `**${resolveSpeaker(seg, speakerMap)}** *(${segmentTime(seg, startMs)})*: ${seg.text}\n\n`;
+    for (const seg of transcriptOf(meeting)) {
+      md += `**${resolveSpeaker(seg, speakerMap)}** *(${segmentTime(seg, startMs)})*: ${effectiveText(seg)}\n\n`;
     }
   }
 
@@ -384,7 +390,7 @@ export async function exportMeetingAsSRT(meeting: Meeting): Promise<boolean> {
     defaultName: meeting.title,
     extension: "srt",
     filterLabel: "SRT Subtitles",
-    content: exportToSRT(meeting.transcript, startMs, meeting.speakers),
+    content: exportToSRT(transcriptOf(meeting), startMs, meeting.speakers),
   });
 }
 
@@ -393,7 +399,7 @@ export async function exportMeetingAsVTT(meeting: Meeting): Promise<boolean> {
     defaultName: meeting.title,
     extension: "vtt",
     filterLabel: "WebVTT Subtitles",
-    content: exportToVTT(meeting.transcript, meetingStartMs(meeting), meeting.speakers),
+    content: exportToVTT(transcriptOf(meeting), meetingStartMs(meeting), meeting.speakers),
   });
 }
 

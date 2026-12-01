@@ -5,6 +5,7 @@ pub mod meeting_chat;
 pub mod meetings;
 pub mod migrations;
 pub mod rag;
+pub mod transcript;
 pub mod readers;
 #[cfg(test)]
 mod load_tests;
