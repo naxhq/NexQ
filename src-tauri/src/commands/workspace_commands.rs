@@ -1526,7 +1526,7 @@ mod tests {
         ("meeting_commands", "search_meetings", Read),
         ("meeting_commands", "rename_meeting", Exempt("the meeting's own title")),
         ("meeting_commands", "suggest_meeting_title", Exempt("the meeting's own title, only while it is not the user's")),
-        ("meeting_commands", "write_export_file", Exempt("writes a file the user chose a folder for")),
+        ("meeting_commands", "write_export_file", Exempt("writes only into the folder saved in the auto-export setting")),
         ("meeting_commands", "update_meeting_summary", Exempt("the meeting's own text, read when a request is built")),
         ("meeting_commands", "append_transcript_segment", Exempt("the live transcript itself")),
         ("meeting_commands", "save_meeting_speakers", Exempt("the meeting's own content")),

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const writeExportFile = vi.hoisted(() => vi.fn(async (_f: string, stem: string, ext: string, _c?: string) => `/out/${stem}.${ext}`));
+const writeExportFile = vi.hoisted(() => vi.fn(async (stem: string, ext: string, _c?: string) => `/out/${stem}.${ext}`));
 vi.mock("./ipc", () => ({ writeExportFile }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ save: vi.fn() }));
 vi.mock("@tauri-apps/plugin-fs", () => ({ writeTextFile: vi.fn() }));
@@ -103,11 +103,11 @@ describe("automatic export", () => {
 
   it("writes one file per chosen format into the folder", async () => {
     const written = await autoExportMeeting(meeting("Budget review"), { enabled: true, folder: "C:\\Exports", formats: ["markdown", "srt", "vtt", "json"] });
-    expect(writeExportFile.mock.calls.map((c) => c[2])).toEqual(["md", "srt", "vtt", "json"]);
-    expect(writeExportFile.mock.calls.every((c) => c[0] === "C:\\Exports" && c[1] === "2026-11-30 1405 Budget review")).toBe(true);
+    expect(writeExportFile.mock.calls.map((c) => c[1])).toEqual(["md", "srt", "vtt", "json"]);
+    expect(writeExportFile.mock.calls.every((c) => c[0] === "2026-11-30 1405 Budget review")).toBe(true);
     expect(written).toHaveLength(4);
-    expect(writeExportFile.mock.calls[2][3]).toMatch(/^WEBVTT/);
-    expect(writeExportFile.mock.calls[0][3]).toContain("# Budget review");
+    expect(writeExportFile.mock.calls[2][2]).toMatch(/^WEBVTT/);
+    expect(writeExportFile.mock.calls[0][2]).toContain("# Budget review");
   });
 
   it("does nothing when off or without a folder, and one failing format does not stop the rest", async () => {

@@ -79,9 +79,9 @@ pub fn clean_title(raw: &str) -> Option<String> {
     // markdown and list marks at the start
     text = text.trim_start_matches(|c: char| matches!(c, '#' | '*' | '_' | '`' | '>' | '-' | '•') || c.is_whitespace()).to_string();
     // a label the model adds
-    let lower = text.to_lowercase();
     for label in ["title:", "title -", "meeting title:", "name:"] {
-        if lower.starts_with(label) {
+        // ASCII case-insensitive on the original bytes, so the offset is valid for `text`
+        if text.len() >= label.len() && text.as_bytes()[..label.len()].eq_ignore_ascii_case(label.as_bytes()) {
             text = text[label.len()..].trim_start().to_string();
             break;
         }
@@ -128,21 +128,30 @@ fn trim_quotes_and_punct(s: &str) -> String {
     }
 }
 
-/// `<think>...</think>` out, also an unclosed one (everything after it).
+/// Byte offset of the first ASCII-case-insensitive `needle` (ASCII) in `hay`.
+/// The offset refers to `hay` itself (never to a lowercased copy, whose byte
+/// lengths can differ), and an ASCII match always starts on a char boundary.
+fn find_ascii_ci(hay: &str, needle: &str) -> Option<usize> {
+    hay.as_bytes().windows(needle.len()).position(|w| w.eq_ignore_ascii_case(needle.as_bytes()))
+}
+
+/// `<think>...</think>` out (any letter case), also an unclosed one (everything after it).
 fn strip_think(text: &str) -> String {
+    const OPEN: &str = "<think>";
+    const CLOSE: &str = "</think>";
     let mut out = String::new();
     let mut rest = text;
     loop {
-        let lower = rest.to_lowercase();
-        match lower.find("<think>") {
+        match find_ascii_ci(rest, OPEN) {
             None => {
                 out.push_str(rest);
                 break;
             }
             Some(start) => {
                 out.push_str(&rest[..start]);
-                match lower[start..].find("</think>") {
-                    Some(end) => rest = &rest[start + end + "</think>".len()..],
+                let after = &rest[start + OPEN.len()..];
+                match find_ascii_ci(after, CLOSE) {
+                    Some(end) => rest = &after[end + CLOSE.len()..],
                     None => break,
                 }
             }
@@ -292,6 +301,35 @@ mod tests {
         migrations::run(&conn).unwrap();
         migrate(&conn).unwrap();
         conn
+    }
+
+    #[test]
+    fn think_tags_are_stripped_in_any_case_and_next_to_unicode() {
+        // 'İ' lowercases to two chars (3 bytes instead of 2): offsets from a lowercased copy would be wrong
+        assert_eq!(strip_think("İİİ <think>x</think> plan"), "İİİ  plan");
+        assert_eq!(strip_think("İİİ<THINK>İİ</Think>İ Roadmap"), "İİİİ Roadmap");
+        assert_eq!(strip_think("😀 <ThInK>😀😀</tHiNk>😀 ok"), "😀 😀 ok");
+        assert_eq!(strip_think("a<think>one</think>b<THINK>two</THINK>c"), "abc");
+        // unterminated: everything after the opening tag goes, the text before stays
+        assert_eq!(strip_think("İ title <think>İ never closed"), "İ title ");
+        assert_eq!(strip_think("😀<THINK>"), "😀");
+        assert_eq!(strip_think("no tags İ at all"), "no tags İ at all");
+        // a closing tag without an opening one is plain text
+        assert_eq!(strip_think("İ</think>"), "İ</think>");
+        // a lone '<' or a truncated tag at the end of a multibyte text must not panic
+        assert_eq!(strip_think("İ<thin"), "İ<thin");
+        assert_eq!(strip_think("😀<"), "😀<");
+    }
+
+    #[test]
+    fn clean_title_survives_unicode_and_odd_case() {
+        assert_eq!(clean_title("<THINK>İİİ</THINK>\nİstanbul roadmap").as_deref(), Some("İstanbul roadmap"));
+        assert_eq!(clean_title("<THINK>İİİ never closed").as_deref(), None);
+        assert_eq!(clean_title("TITLE: İstanbul plan").as_deref(), Some("İstanbul plan"));
+        assert_eq!(clean_title("Title: 😀 launch").as_deref(), Some("😀 launch"));
+        assert_eq!(clean_title("İ").as_deref(), Some("İ"));
+        assert_eq!(clean_title("tİtle: x").as_deref(), Some("tİtle: x"));
+        assert_eq!(clean_title("\u{212a}elvin sync").as_deref(), Some("\u{212a}elvin sync"));
     }
 
     fn add(conn: &Connection, id: &str, title: &str) {

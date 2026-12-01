@@ -448,9 +448,12 @@ export async function suggestMeetingTitle(
   return invoke("suggest_meeting_title", { meetingId, kind, text, currentTitle });
 }
 
-/** Writes an automatic export into `folder`; a taken name gets " (2)". Returns the path. */
-export async function writeExportFile(folder: string, stem: string, extension: string, content: string): Promise<string> {
-  return invoke("write_export_file", { folder, stem, extension, content });
+/**
+ * Writes an automatic export into the folder saved in the autoExport setting (Rust reads it
+ * itself and refuses otherwise); a taken name gets " (2)". Returns the path.
+ */
+export async function writeExportFile(stem: string, extension: string, content: string): Promise<string> {
+  return invoke("write_export_file", { stem, extension, content });
 }
 
 export async function updateMeetingSummary(meetingId: string, summary: string): Promise<void> {

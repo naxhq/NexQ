@@ -1149,16 +1149,34 @@ pub async fn suggest_meeting_title(
     crate::meeting_title::suggest(&app, &state, &meeting_id, &kind, &text, current_title.as_deref().unwrap_or("")).await
 }
 
-/// Writes an automatic export into the chosen folder. The name is made safe and a
-/// file that exists is never overwritten (" (2)", " (3)"). Returns the path.
+/// Writes an automatic export into the folder saved in the `autoExport` setting
+/// (`config.json`), never into one the caller names. Refuses when automatic export is
+/// off, a system or NexQ data folder, an extension other than md/srt/vtt/json and a
+/// content over 20 MB. The name is made safe and a file that exists is never
+/// overwritten (" (2)", " (3)"). Returns the path.
 #[command]
 pub async fn write_export_file(
-    folder: String,
     stem: String,
     extension: String,
     content: String,
+    app: AppHandle,
 ) -> Result<String, String> {
-    crate::export_file::write_unique(std::path::Path::new(&folder), &stem, &extension, &content)
+    use tauri_plugin_store::StoreExt;
+    let setting = app
+        .store("config.json")
+        .map_err(|e| format!("Failed to open config store: {}", e))?
+        .get("autoExport");
+    let folder = crate::export_file::configured_folder(setting.as_ref())?;
+    let app_dirs: Vec<std::path::PathBuf> = [
+        app.path().app_data_dir(),
+        app.path().app_config_dir(),
+        app.path().app_local_data_dir(),
+    ]
+    .into_iter()
+    .filter_map(Result::ok)
+    .collect();
+    let protected = crate::export_file::protected_folders(&app_dirs);
+    crate::export_file::write_export(&folder, &protected, &stem, &extension, &content)
         .map(|p| p.to_string_lossy().to_string())
 }
 

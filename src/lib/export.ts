@@ -448,7 +448,7 @@ export function chosenAutoFormats(formats: readonly string[] | undefined): AutoE
 }
 
 /**
- * Writes the meeting in each chosen format into the folder (the Rust side never
+ * Writes the meeting in each chosen format into the saved folder (the Rust side reads the folder itself and never
  * overwrites: a taken name gets " (2)"). One failing format does not stop the others.
  * Returns the paths written.
  */
@@ -461,7 +461,7 @@ export async function autoExportMeeting(meeting: Meeting, config: AutoExportConf
   for (const format of chosenAutoFormats(config.formats)) {
     const { extension, render } = AUTO_FORMATS[format];
     try {
-      written.push(await writeExportFile(folder, stem, extension, render(meeting)));
+      written.push(await writeExportFile(stem, extension, render(meeting)));
     } catch (err) {
       console.warn(`[autoExport] ${format} failed:`, err);
     }
