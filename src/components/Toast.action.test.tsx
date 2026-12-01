@@ -23,4 +23,40 @@ describe("a toast with a button", () => {
     expect(screen.queryByText("Needs setup")).toBeNull();
     vi.useRealTimers();
   });
+
+  it("runs the action once, however often the button is pressed while the toast leaves", () => {
+    vi.useFakeTimers();
+    const onClick = vi.fn();
+    render(<ToastContainer />);
+    act(() => {
+      useToastStore.getState().setStickyToast("k", "Summary couldn't be written", "warning", { label: "Try again", onClick });
+    });
+    const button = screen.getByRole("button", { name: "Try again" });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    act(() => {
+      vi.advanceTimersByTime(100); // still playing its exit animation
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  it("does not run the action of a toast that was replaced and is leaving", () => {
+    vi.useFakeTimers();
+    const first = vi.fn();
+    const second = vi.fn();
+    render(<ToastContainer />);
+    act(() => {
+      useToastStore.getState().setStickyToast("k", "Failed once", "warning", { label: "Try again", onClick: first });
+    });
+    act(() => {
+      useToastStore.getState().setStickyToast("k", "Failed twice", "warning", { label: "Try again", onClick: second });
+    });
+    const buttons = screen.getAllByRole("button", { name: "Try again" });
+    for (const b of buttons) fireEvent.click(b);
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
 });
