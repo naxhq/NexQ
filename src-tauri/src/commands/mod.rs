@@ -17,6 +17,7 @@ pub mod model_commands;
 pub mod screen_capture_commands;
 pub mod settings_commands;
 pub mod sources_commands;
+pub mod stats_commands;
 pub mod stealth_commands;
 pub mod stt_commands;
 pub mod rag_commands;

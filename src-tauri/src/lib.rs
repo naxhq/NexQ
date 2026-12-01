@@ -31,6 +31,7 @@ pub mod meetings_mcp;
 pub mod notes_mcp;
 pub mod ort_runtime;
 pub mod state;
+pub mod stats;
 pub mod text_kit;
 pub mod stt;
 pub mod translation;
@@ -86,6 +87,8 @@ use commands::rag_commands;
 use commands::recording_commands;
 // == MODULE COMMANDS: retention ==
 use commands::retention_commands;
+// == MODULE COMMANDS: stats ==
+use commands::stats_commands;
 // == MODULE COMMANDS: translation ==
 use commands::translation_commands;
 // == MODULE COMMANDS: translation models ==
@@ -827,6 +830,8 @@ pub fn run() {
             meeting_commands::delete_meeting,
             retention_commands::preview_retention,
             retention_commands::set_meeting_keep,
+            stats_commands::get_meeting_stats,
+            stats_commands::get_stats_line,
             meeting_commands::search_meetings,
             meeting_commands::append_transcript_segment,
             meeting_commands::save_meeting_ai_interactions,

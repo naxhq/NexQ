@@ -7,6 +7,7 @@ import { defaultWorkspaceOf, shouldShowGeneralNote, useWorkspaceStore, workspace
 import { lazyNamed } from "../lib/lazyNamed";
 
 const AllWorkspaces = lazyNamed(() => import("./AllWorkspaces"), "AllWorkspaces");
+const StatsView = lazyNamed(() => import("../stats/StatsView"), "StatsView");
 import { addFilesToWorkspace } from "./addMaterial";
 import {
   LIBRARY_DEFAULT,
@@ -143,6 +144,10 @@ export function WorkspaceHome({
         <main id="region-main" data-region tabIndex={-1} aria-label="Chat and meeting" className="min-h-0 min-w-0 flex-1 overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60">
           {view === "unfiled" ? (
             <UnfiledMeetings onOpenMeeting={onOpenMeeting} />
+          ) : view === "stats" ? (
+            <Suspense fallback={null}>
+              <StatsView workspace={open} />
+            </Suspense>
           ) : view === "all" ? (
             <Suspense fallback={null}>
               <AllWorkspaces onOpenMeeting={openMeetingFromAll} />

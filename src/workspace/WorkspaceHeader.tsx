@@ -11,6 +11,7 @@ import { HEADER_ROW } from "./headerCollapse";
 import type { HeaderMode } from "./headerCollapse";
 import type { HeaderParts } from "./useHeaderCollapse";
 import { SWITCHER_SHORTCUT } from "./WorkspaceSwitcher";
+import { StatsLine } from "../stats/StatsLine";
 
 /** Column widths (of this pane, not the window) where the header gives something up. */
 export const HEADER_ICONS_BELOW = 700;
@@ -243,11 +244,14 @@ export function WorkspaceHeader(p: WorkspaceHeaderProps) {
           {p.wave.length > 0 ? (
             <>
               <MeetingWave meetings={p.wave} hue={workspace.color} onOpen={open} height={30} />
-              <Tooltip content="Each bar is one meeting, as long as it ran.">
-                <span tabIndex={0} className="ui-meta mt-1 inline-block rounded text-muted-foreground outline-none ui-focus ui-focus-sm">
-                  {p.total} {p.total === 1 ? "meeting" : "meetings"}
-                </span>
-              </Tooltip>
+              <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
+                <Tooltip content="Each bar is one meeting, as long as it ran.">
+                  <span tabIndex={0} className="ui-meta inline-block rounded text-muted-foreground outline-none ui-focus ui-focus-sm">
+                    {p.total} {p.total === 1 ? "meeting" : "meetings"}
+                  </span>
+                </Tooltip>
+                <StatsLine workspaceId={workspace.id} />
+              </div>
             </>
           ) : (
             <p className="ui-meta text-muted-foreground">No meetings yet. Each one you hold here becomes a bar.</p>
