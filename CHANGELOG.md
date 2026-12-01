@@ -1,3 +1,9 @@
+## [3.2.2](https://github.com/naxhq/NexQ/compare/v3.2.1...v3.2.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* **llm:** OpenCode's Google models work with a GEMINI_API_KEY, and a refused key asks to sign in again ([#197](https://github.com/naxhq/NexQ/issues/197)) ([08a0bc2](https://github.com/naxhq/NexQ/commit/08a0bc239d00a91bb27b7598c543cdab06013a1b))
 ## [3.2.1](https://github.com/naxhq/NexQ/compare/v3.2.0...v3.2.1) (2026-12-01)
 
 
