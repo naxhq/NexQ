@@ -817,7 +817,7 @@ fn start_process(launch: &CodexLaunch, args: &[String], approvals: Arc<Approvals
     let mut cmd = Command::new(&launch.program);
     cmd.args(args);
     configure_command(&mut cmd, launch);
-    cmd.envs(crate::net::child_env());
+    crate::net::apply_child_proxy_env(&mut cmd);
     cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut child = cmd.spawn().map_err(|e| {
         if e.kind() == std::io::ErrorKind::NotFound {

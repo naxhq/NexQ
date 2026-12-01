@@ -6,7 +6,7 @@
 //!   client that was built earlier.
 //! - WebSockets: [`ws::connect`] opens an HTTP CONNECT (or SOCKS5) tunnel first
 //!   when a proxy applies.
-//! - Child processes (CLI agents): [`child_env`].
+//! - Child processes (CLI agents): [`apply_child_proxy_env`].
 //! - The updater: [`updater_choice`].
 //!
 //! Modes: `system` (environment variables, then the OS proxy setting),
@@ -288,9 +288,40 @@ impl Default for SharedClient {
 // Child processes
 // ---------------------------------------------------------------------------
 
-/// Environment variables for a child process that makes its own connections
-/// (the CLI agents). Only in manual mode: otherwise the child sees the same
-/// environment NexQ does.
+/// Every proxy variable a child could inherit, in both cases (Windows ignores
+/// the case, Linux and macOS programs do not).
+pub const PROXY_ENV_VARS: [&str; 8] =
+    ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "all_proxy", "no_proxy"];
+
+/// What a child process (the CLI agents) gets for its own connections.
+/// `System` leaves the environment as it is. `None` and `Manual` first remove
+/// every inherited proxy variable, so a stale `HTTPS_PROXY` cannot override the
+/// choice, then `Manual` sets the typed address.
+#[derive(Debug, PartialEq, Eq)]
+pub struct ChildProxyEnv {
+    pub remove: Vec<&'static str>,
+    pub set: Vec<(String, String)>,
+}
+
+pub fn child_proxy_env() -> ChildProxyEnv {
+    let active = active();
+    if active.config.mode == ProxyMode::System {
+        return ChildProxyEnv { remove: Vec::new(), set: Vec::new() };
+    }
+    ChildProxyEnv { remove: PROXY_ENV_VARS.to_vec(), set: child_env() }
+}
+
+/// Apply [`child_proxy_env`] to a command about to be spawned (removals first).
+pub fn apply_child_proxy_env(cmd: &mut std::process::Command) {
+    let plan = child_proxy_env();
+    for key in &plan.remove {
+        cmd.env_remove(key);
+    }
+    cmd.envs(plan.set);
+}
+
+/// The proxy variables NexQ's own manual setting puts in a child's environment
+/// (empty in any other mode).
 pub fn child_env() -> Vec<(String, String)> {
     let active = active();
     let Some(manual) = active.manual.as_ref().filter(|_| active.config.mode == ProxyMode::Manual) else {
@@ -514,8 +545,34 @@ mod tests {
         assert_eq!(env["ALL_PROXY"], "socks5h://s.corp:1080");
         apply(ProxyConfig::default()).unwrap();
         assert!(child_env().is_empty());
+        // System leaves the inherited environment alone.
+        assert_eq!(child_proxy_env(), ChildProxyEnv { remove: Vec::new(), set: Vec::new() });
         apply(ProxyConfig { mode: ProxyMode::None, ..ProxyConfig::default() }).unwrap();
         assert!(child_env().is_empty());
+        // None clears every inherited variable (both cases) and sets none.
+        let plan = child_proxy_env();
+        assert!(plan.set.is_empty());
+        for name in ["HTTP_PROXY", "https_proxy", "ALL_PROXY", "all_proxy", "NO_PROXY", "no_proxy"] {
+            assert!(plan.remove.contains(&name), "{name}");
+        }
+        // On a real command: the inherited values are gone, and a manual SOCKS
+        // proxy leaves no HTTP(S) variable behind.
+        let mut cmd = std::process::Command::new("x");
+        cmd.env("HTTPS_PROXY", "http://old:1").env("https_proxy", "http://old:1");
+        apply_child_proxy_env(&mut cmd);
+        assert!(cmd.get_envs().all(|(k, v)| !k.to_string_lossy().to_ascii_lowercase().ends_with("_proxy") || v.is_none()));
+        apply(ProxyConfig { mode: ProxyMode::Manual, url: "socks5://s.corp".into(), ..ProxyConfig::default() }).unwrap();
+        let mut cmd = std::process::Command::new("x");
+        cmd.env("HTTPS_PROXY", "http://old:1").env("http_proxy", "http://old:1");
+        apply_child_proxy_env(&mut cmd);
+        let envs: std::collections::HashMap<String, Option<String>> = cmd
+            .get_envs()
+            .map(|(k, v)| (k.to_string_lossy().into_owned(), v.map(|v| v.to_string_lossy().into_owned())))
+            .collect();
+        assert_eq!(envs["HTTPS_PROXY"], None);
+        assert_eq!(envs["http_proxy"], None);
+        assert_eq!(envs["ALL_PROXY"].as_deref(), Some("socks5h://s.corp:1080"));
+        apply(ProxyConfig { mode: ProxyMode::None, ..ProxyConfig::default() }).unwrap();
         // an invalid change is refused and the old setting stays
         assert!(apply(ProxyConfig { mode: ProxyMode::Manual, url: "ftp://x".into(), ..ProxyConfig::default() }).is_err());
         assert_eq!(active().mode(), ProxyMode::None);

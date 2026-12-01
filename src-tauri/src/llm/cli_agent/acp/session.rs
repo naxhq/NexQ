@@ -1125,7 +1125,7 @@ fn start_process(spec: StartSpec) -> Result<Started, AgentError> {
     configure_command_with(&mut cmd, cwd, !keep_provider_env);
     apply_env(&mut cmd, keep_provider_env, &env_remove, &env_set);
     // The proxy (manual mode) reaches the agent and its own network calls.
-    cmd.envs(crate::net::child_env());
+    crate::net::apply_child_proxy_env(&mut cmd);
     cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut child = cmd.spawn().map_err(|e| {
         if e.kind() == std::io::ErrorKind::NotFound {
