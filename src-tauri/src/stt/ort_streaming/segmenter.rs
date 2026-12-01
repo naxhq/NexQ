@@ -45,6 +45,9 @@ pub(super) struct SegmenterConfig {
     pub tail_keep_ms: usize,
     /// Shortest gap between two partial decodes of a segment.
     pub partial_min_interval_ms: u64,
+    /// Wait before trying again after a partial decode came back empty: the
+    /// first words are usually a moment away, so this is shorter.
+    pub empty_partial_retry_ms: u64,
     /// Speech a segment needs before its first partial.
     pub first_partial_speech_ms: usize,
     /// No partial once the speaker has been quiet this long: the final is near.
@@ -63,6 +66,7 @@ impl Default for SegmenterConfig {
             preroll_ms: 300,
             tail_keep_ms: 200,
             partial_min_interval_ms: 700,
+            empty_partial_retry_ms: 250,
             first_partial_speech_ms: 400,
             partial_max_silence_ms: 200,
         }
@@ -125,6 +129,8 @@ struct Segmenter<'a, R: FnMut(&[f32]) -> Result<String, String>> {
     segment_start_ms: u64,
     /// Audio time of the last partial decode of this segment.
     last_partial_at: Option<u64>,
+    /// The last partial decode returned no text (retried sooner).
+    last_partial_empty: bool,
     /// Wall time the last decode took.
     last_decode_ms: u64,
     /// Speech heard since the last decode of this segment.
@@ -151,6 +157,7 @@ impl<'a, R: FnMut(&[f32]) -> Result<String, String>> Segmenter<'a, R> {
             fed_samples: 0,
             segment_start_ms: 0,
             last_partial_at: None,
+            last_partial_empty: false,
             last_decode_ms: 0,
             speech_since_decode: false,
             last_decode_text: None,
@@ -226,6 +233,7 @@ impl<'a, R: FnMut(&[f32]) -> Result<String, String>> Segmenter<'a, R> {
         self.speech_samples = 0;
         self.silence_run = 0;
         self.last_partial_at = None;
+        self.last_partial_empty = false;
         self.speech_since_decode = false;
         self.last_decode_text = None;
         self.shown_partial = None;
@@ -249,7 +257,11 @@ impl<'a, R: FnMut(&[f32]) -> Result<String, String>> Segmenter<'a, R> {
         }
         match self.last_partial_at {
             None => self.speech_samples >= ms(self.cfg.first_partial_speech_ms.max(self.cfg.min_speech_ms)),
-            Some(at) => self.fed_ms().saturating_sub(at) >= self.cfg.partial_min_interval_ms.max(2 * self.last_decode_ms),
+            Some(at) => {
+                // An empty decode is not a partial: retry soon, still never faster than twice the decode.
+                let wait = if self.last_partial_empty { self.cfg.empty_partial_retry_ms } else { self.cfg.partial_min_interval_ms };
+                self.fed_ms().saturating_sub(at) >= wait.max(2 * self.last_decode_ms)
+            }
         }
     }
 
@@ -268,6 +280,7 @@ impl<'a, R: FnMut(&[f32]) -> Result<String, String>> Segmenter<'a, R> {
         // A failed partial is skipped; the final decode reports a real failure.
         let Ok(text) = self.decode(self.buf.len()) else { return Ok(()); };
         self.last_decode_text = Some(text.clone());
+        self.last_partial_empty = text.is_empty();
         if !text.is_empty() && self.shown_partial.as_deref() != Some(text.as_str()) {
             self.shown_partial = Some(text.clone());
             let duration = self.buf.len() as u64 * 1000 / SAMPLE_RATE as u64;
@@ -518,6 +531,31 @@ mod tests {
         assert!(lengths.len() >= 2);
         assert!(lengths.windows(2).all(|w| w[1] - w[0] >= ms(2400)), "{lengths:?}");
         assert!(lengths.len() <= 4, "{} decodes", lengths.len());
+    }
+
+    #[test]
+    fn an_empty_first_decode_is_retried_after_250_ms_not_700() {
+        let decodes = Rc::new(RefCell::new(Vec::<usize>::new()));
+        let for_recognize = Rc::clone(&decodes);
+        let (tx, mut rx) = mpsc::channel(64);
+        let mut s = Segmenter::new(
+            Box::new(AmplitudeVad), SegmenterConfig::default(),
+            move |samples: &[f32]| {
+                let mut seen = for_recognize.borrow_mut();
+                seen.push(samples.len());
+                Ok(if seen.len() == 1 { String::new() } else { "hello".to_owned() })
+            },
+            &tx, "en", 0, Box::new(|| 0),
+        );
+        feed_all(&mut s, &speech(1500));
+        let lengths = decodes.borrow().clone();
+        assert!(lengths.len() >= 2, "{lengths:?}");
+        let gap = lengths[1] - lengths[0];
+        assert!(gap >= ms(250) && gap < ms(500), "retry gap {} ms", gap / 16);
+        let partials = drain(&mut rx);
+        assert!(!partials.is_empty() && partials[0].text == "hello");
+        // Real text brings back the normal spacing.
+        assert!(lengths.len() < 4 || lengths[3] - lengths[2] >= ms(700), "{lengths:?}");
     }
 
     #[test]
