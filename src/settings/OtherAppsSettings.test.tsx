@@ -10,7 +10,7 @@ const ipc = vi.hoisted(() => ({
 }));
 vi.mock("../lib/ipc", () => ipc);
 
-import { OtherAppsSettings, changeMessage } from "./OtherAppsSettings";
+import { DATA_FLOW_NOTE, OtherAppsSettings, changeMessage } from "./OtherAppsSettings";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 
 function status(over: Partial<McpStatus> = {}): McpStatus {
@@ -46,11 +46,48 @@ describe("Use NexQ in other AI apps", () => {
     expect(sw).toHaveAttribute("aria-checked", "true");
   });
 
-  it("limits to the picked workspaces", async () => {
+  it("offers All workspaces or Only these, and says where the text goes", async () => {
     ipc.getMcpStatus.mockResolvedValue(status({ enabled: true }));
     render(<OtherAppsSettings />);
-    fireEvent.click(await screen.findByRole("button", { name: "Sales" }));
+    expect(await screen.findByRole("radio", { name: "All workspaces" })).toBeChecked();
+    expect(screen.getByText(DATA_FLOW_NOTE)).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Workspaces other apps can read" })).toBeNull();
+  });
+
+  it("Only these starts with a workspace picked, never with none", async () => {
+    ipc.getMcpStatus.mockResolvedValue(status({ enabled: true }));
+    render(<OtherAppsSettings />);
+    fireEvent.click(await screen.findByRole("radio", { name: "Only these" }));
     await waitFor(() => expect(ipc.setMcpAccess).toHaveBeenCalledWith(true, ["w1"]));
+    expect(await screen.findByRole("button", { name: "Sales" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("the last picked workspace cannot be unpicked, so access never widens by accident", async () => {
+    ipc.getMcpStatus.mockResolvedValue(status({ enabled: true, workspace_ids: ["w1"] }));
+    render(<OtherAppsSettings />);
+    const chip = await screen.findByRole("button", { name: "Sales" });
+    fireEvent.click(chip);
+    expect(ipc.setMcpAccess).not.toHaveBeenCalled();
+    expect(chip).toHaveAttribute("aria-pressed", "true");
+    expect(chip).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("with two picked, one can be unpicked; All workspaces is the way back to everything", async () => {
+    useWorkspaceStore.setState({
+      workspaces: [{ id: "w1", name: "Sales", archived: false } as never, { id: "w2", name: "Ops", archived: false } as never],
+    });
+    ipc.getMcpStatus.mockResolvedValue(status({ enabled: true, workspace_ids: ["w1", "w2"] }));
+    render(<OtherAppsSettings />);
+    fireEvent.click(await screen.findByRole("button", { name: "Ops" }));
+    await waitFor(() => expect(ipc.setMcpAccess).toHaveBeenCalledWith(true, ["w1"]));
+    fireEvent.click(screen.getByRole("radio", { name: "All workspaces" }));
+    await waitFor(() => expect(ipc.setMcpAccess).toHaveBeenLastCalledWith(true, []));
+  });
+
+  it("does not repeat the page heading", async () => {
+    render(<OtherAppsSettings />);
+    await screen.findByRole("switch", { name: /Let other AI apps read your meetings/ });
+    expect(screen.queryByRole("heading", { name: "Use NexQ in other AI apps" })).toBeNull();
   });
 
   it("shows the file first and changes nothing until Add NexQ is pressed", async () => {

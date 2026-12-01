@@ -56,6 +56,13 @@ afterEach(() => {
 });
 
 describe("VocabularySettings", () => {
+  it("does not repeat the page heading", async () => {
+    backend();
+    render(<VocabularySettings />);
+    await screen.findByText(/No terms yet/);
+    expect(screen.queryByRole("heading", { name: "Vocabulary" })).toBeNull();
+  });
+
   it("opens empty for an install that never had a vocabulary", async () => {
     backend();
     render(<VocabularySettings />);
