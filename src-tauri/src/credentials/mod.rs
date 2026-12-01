@@ -34,27 +34,46 @@ impl CredentialManager {
 
     /// Store an API key for the given provider.
     pub fn store_key(&self, provider: &str, key: &str) -> Result<(), String> {
-        let provider = Self::normalize_provider(provider);
+        let provider = Self::checked_name(provider)?;
         backend::credential_write(&provider, key)
     }
 
     /// Retrieve an API key for the given provider. Returns None if not stored.
     pub fn get_key(&self, provider: &str) -> Result<Option<String>, String> {
-        let provider = Self::normalize_provider(provider);
+        let provider = Self::checked_name(provider)?;
         backend::credential_read(&provider)
     }
 
     /// Delete the API key for the given provider.
     pub fn delete_key(&self, provider: &str) -> Result<(), String> {
-        let provider = Self::normalize_provider(provider);
+        let provider = Self::checked_name(provider)?;
         backend::credential_delete(&provider)
     }
 
     /// Check whether an API key exists for the given provider.
     pub fn has_key(&self, provider: &str) -> Result<bool, String> {
-        let provider = Self::normalize_provider(provider);
+        let provider = Self::checked_name(provider)?;
         let key = backend::credential_read(&provider)?;
         Ok(key.is_some())
+    }
+
+    /// The normalized credential name, or an error when it holds anything but
+    /// ASCII letters, digits, `_`, `-`, `.` or `:`. Every name the app uses fits;
+    /// refusing the rest means no NUL, control or look-alike character can make
+    /// the stored target differ from the name the guards checked.
+    fn checked_name(provider: &str) -> Result<String, String> {
+        // Check the raw name before lower-casing: lower-casing maps some
+        // non-ASCII letters onto ASCII ones.
+        let raw = provider.trim();
+        let name = raw.to_ascii_lowercase();
+        let ok = !name.is_empty()
+            && name.len() <= 128
+            && name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.' | b':'));
+        if ok {
+            Ok(name)
+        } else {
+            Err("Invalid credential name".to_string())
+        }
     }
 
     /// True when `provider` names a key only the backend may read (after the
@@ -113,6 +132,19 @@ mod backend_only_tests {
             &crate::stt::azure_mai_streaming::ID.replace('s', "\u{17F}")
         ));
         assert!(!CredentialManager::is_backend_only("deepgram"));
+    }
+
+    #[test]
+    fn credential_names_must_be_plain_ascii() {
+        assert_eq!(CredentialManager::checked_name(" DeepGram ").unwrap(), "deepgram");
+        assert!(CredentialManager::checked_name("azure_speech_region").is_ok());
+        assert!(CredentialManager::checked_name("network_proxy\0xx").is_err());
+        assert!(CredentialManager::checked_name("networ\u{212A}_proxy").is_err());
+        assert!(CredentialManager::checked_name("a b").is_err());
+        assert!(CredentialManager::checked_name("").is_err());
+        let m = CredentialManager::new();
+        assert!(m.get_key("network_proxy\0xx").is_err());
+        assert!(m.has_key("bad\nname").is_err());
         assert!(!CredentialManager::is_proxy_password("openai"));
     }
 }
