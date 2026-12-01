@@ -1,3 +1,9 @@
+## [3.2.1](https://github.com/naxhq/NexQ/compare/v3.2.0...v3.2.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **llm:** OpenCode is on (Windows, Beta), with your own provider accounts and the models you pick ([#195](https://github.com/naxhq/NexQ/issues/195)) ([8e96d60](https://github.com/naxhq/NexQ/commit/8e96d60a3fc9a35afadb0262b2dbfeb9e44ac79c))
 # [3.2.0](https://github.com/naxhq/NexQ/compare/v3.1.0...v3.2.0) (2026-12-01)
 
 
