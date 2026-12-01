@@ -4,6 +4,7 @@ use tauri::{command, AppHandle, Emitter, State};
 
 use crate::intelligence::action_config::{AllActionConfigs, InstructionPresets};
 use crate::intelligence::context_scope::{self, ResolvedScope, TranscriptWindow};
+use crate::intelligence::selection;
 use crate::intelligence::IntelligenceEngine;
 use crate::llm::cli_agent::context::Seg;
 use crate::llm::cli_agent::manager::{OnDelta, SessionKey, SessionScope};
@@ -607,6 +608,8 @@ pub(crate) struct SessionAssist<'a> {
     pub epoch: u64,
     pub mode: &'a str,
     pub custom_question: Option<&'a str>,
+    /// What the document search looks up instead of `custom_question` (the picked transcript lines as plain text).
+    pub rag_question: Option<&'a str>,
     pub detected_question: Option<String>,
     pub transcript_segments: Option<&'a str>,
     /// The transcript scope the user picked (`None` = the action's default).
@@ -738,7 +741,8 @@ pub(crate) async fn session_assist(state: &AppState, app: &AppHandle, req: Sessi
     let mut rag = RagRetrieval::default();
     if record.rag_mode && !key.no_library && (req.include_rag || is_answer_mode(mode)) {
         let question_text = req
-            .custom_question
+            .rag_question
+            .or(req.custom_question)
             .filter(|q| !q.is_empty())
             .map(str::to_string)
             .or_else(|| req.detected_question.clone());
@@ -1077,11 +1081,24 @@ pub async fn generate_assist(
     scope: Option<ResolvedScope>,
     images: Option<Vec<ImageAttachment>>,
     sources: Option<SourceToggles>,
+    selected_segment_ids: Option<Vec<String>>,
     app_handle: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
     // The user's transcript scope (`scope` names the session scope below).
     let user_scope = scope;
+    // Transcript lines the user picked: looked up in the snapshot by id and put in
+    // the question as one fenced data block (see `intelligence::selection`).
+    let (custom_question, rag_question) = match selected_segment_ids.as_deref().filter(|ids| !ids.is_empty()) {
+        Some(ids) => {
+            let lines = selection::resolve_lines(transcript_segments.as_deref().unwrap_or("[]"), ids);
+            let composed = selection::compose(&lines, custom_question.as_deref(), &crate::prompt_data::new_nonce())
+                .ok_or_else(|| "The selected transcript lines are no longer there.".to_string())?;
+            (Some(composed.question), Some(composed.search_text))
+        }
+        None => (custom_question, None),
+    };
+    let has_selection = rag_question.is_some();
     let images = images.unwrap_or_default();
     // The frontend checks these too; the backend doesn't rely on it.
     crate::llm::cli_agent::protocol::validate_images(&images)?;
@@ -1132,7 +1149,10 @@ pub async fn generate_assist(
     // Construct effective question for the Detected Question prompt section.
     // custom_question (user-typed or user-clicked) is ALWAYS used if provided — it's explicit input.
     // Auto-detected questions are only used when include_detected_question is true.
-    let effective_question = if let Some(ref cq) = custom_question {
+    // Picked transcript lines are the explicit target: no detected question next to them.
+    let effective_question = if has_selection {
+        None
+    } else if let Some(ref cq) = custom_question {
         // User explicitly provided a question (Ask mode typed text, or clicked a specific question)
         Some(crate::intelligence::question_detector::DetectedQuestion {
             text: cq.clone(),
@@ -1209,6 +1229,7 @@ pub async fn generate_assist(
             epoch,
             mode: &mode,
             custom_question: custom_question.as_deref(),
+            rag_question: rag_question.as_deref(),
             detected_question: if custom_question.is_none() {
                 effective_question.as_ref().map(|q| q.text.clone())
             } else {
@@ -1422,7 +1443,7 @@ pub async fn generate_assist(
     // RAG query sources (priority: custom_question > effective_question > transcript)
     // custom_question is what the user typed (Ask mode) or the clicked question (Assist mode)
     // effective_question is the auto-detected question from the meeting
-    let question_text = custom_question.as_deref()
+    let question_text = rag_question.as_deref().or(custom_question.as_deref())
         .filter(|q| !q.is_empty())
         .map(|q| q.to_string())
         .or_else(|| effective_question.as_ref().map(|q| q.text.clone()));

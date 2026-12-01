@@ -18,6 +18,7 @@ import { formatShortcut, normalizeAccelerator, reservedShortcutAction, screenCap
 import { providerReadsImages } from "../lib/imageAttachments";
 import { forwardChordToEditor, keyBelongsToFocusedControl, modeForKeyEvent } from "../lib/hotkeys";
 import { captureScreenIntoAsk } from "../lib/screenCapture";
+import { askAboutSelection, SELECTION_MODES } from "../lib/transcriptSelection";
 
 /**
  * Ctrl+M: end the running meeting (in every window that holds it) or start one.
@@ -121,7 +122,7 @@ export function useGlobalShortcut() {
         await register(key, (event) => {
           if (event.state !== "Pressed") return;
           const visible = useAIActionsStore.getState().configs.actions["Assist"]?.visible !== false;
-          if (visible) runYourAction("Assist").catch(() => {});
+          if (visible && !askAboutSelection("Assist")) runYourAction("Assist").catch(() => {});
         });
         registered = true;
         // The meeting ended (or the key changed) while registering.
@@ -303,6 +304,9 @@ export function useGlobalShortcut() {
         // Open/focus the Ask input instead of triggering generation directly
         window.dispatchEvent(new Event("nexq:toggle-ask-input"));
       } else {
+        // Transcript lines picked in the overlay are the subject of Assist, Say and F/U
+        // (like a clicked question card): they go by id, and the request takes them over.
+        if ((SELECTION_MODES as readonly string[]).includes(mode) && askAboutSelection(mode)) return;
         runYourAction(mode).catch(() => {});
       }
     }

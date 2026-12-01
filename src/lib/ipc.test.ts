@@ -45,6 +45,17 @@ describe("generateAssist", () => {
     expect(invoke.mock.calls[1][1].sources).toEqual({ library: true, tools: false });
   });
 
+  it("names the picked transcript lines by id and sends no text of them in the question", async () => {
+    useTranscriptStore.setState({ segments: [{ id: "a", text: "hello", speaker: "Them", timestamp_ms: 1, is_final: true }] } as never);
+    await generateAssist("Assist", undefined, { selectedSegmentIds: ["a"] });
+    expect(invoke.mock.calls[0][1].selectedSegmentIds).toEqual(["a"]);
+    expect(invoke.mock.calls[0][1].customQuestion).toBeUndefined();
+    await generateAssist("Assist");
+    await generateAssist("Assist", undefined, { selectedSegmentIds: [] });
+    expect("selectedSegmentIds" in invoke.mock.calls[1][1]).toBe(false);
+    expect("selectedSegmentIds" in invoke.mock.calls[2][1]).toBe(false);
+  });
+
   it("sends the latest interim extension without changing stored finals", async () => {
     const segment = { id: "a", text: "hello", pending_text: "hello world", speaker: "User", timestamp_ms: 1, is_final: true };
     useTranscriptStore.setState({ segments: [segment] } as never);

@@ -9,9 +9,14 @@ import { useConfigStore } from "../stores/configStore";
 import { TranscriptLine } from "./TranscriptLine";
 import { SpeakerNamingBanner } from "./SpeakerNamingBanner";
 import { NoTranscriptBanner } from "./NoTranscriptBanner";
-import { mergeConsecutiveSegments } from "../lib/mergeSegments";
+import { SelectionBar } from "./SelectionBar";
+import {
+  announceRefused, askAboutSelection, bubbleIds, isPickable, pickBubble, selectedBubbleCount, transcriptBubbles,
+  type PickKind,
+} from "../lib/transcriptSelection";
 import { Mic, MicOff, Volume2, VolumeX, Search, X, Radio } from "lucide-react";
 import { ColorPickerButton } from "../components/ColorPickerButton";
+import type { TranscriptSegment } from "../lib/types";
 
 export function TranscriptPanel({ onOpenDevLog, short = false }: { onOpenDevLog?: () => void; short?: boolean } = {}) {
   const segments = useTranscriptStore((s) => s.segments);
@@ -19,6 +24,22 @@ export function TranscriptPanel({ onOpenDevLog, short = false }: { onOpenDevLog?
   const autoScroll = useTranscriptStore((s) => s.autoScroll);
   const setSearchQuery = useTranscriptStore((s) => s.setSearchQuery);
   const setAutoScroll = useTranscriptStore((s) => s.setAutoScroll);
+  const selectedIds = useTranscriptStore((s) => s.selectedSegmentIds);
+  const setSelectedIds = useTranscriptStore((s) => s.setSelectedSegmentIds);
+  const clearSelection = useTranscriptStore((s) => s.clearSelection);
+  const meetingId = useMeetingStore((s) => s.activeMeeting?.id);
+  const anchorId = useRef<string | null>(null);
+
+  // A new meeting starts with nothing picked; so does a transcript that is no longer shown.
+  useEffect(() => {
+    clearSelection();
+    anchorId.current = null;
+  }, [meetingId, clearSelection]);
+  useEffect(() => clearSelection, [clearSelection]);
+
+  useEffect(() => {
+    if (selectedIds.length === 0) anchorId.current = null;
+  }, [selectedIds]);
   const isRecording = useMeetingStore((s) => s.isRecording);
   const audioMode = useMeetingStore((s) => s.audioMode);
   const { micLevel, systemLevel } = useAudioLevel();
@@ -118,12 +139,11 @@ export function TranscriptPanel({ onOpenDevLog, short = false }: { onOpenDevLog?
     }
   }, [autoScroll, setAutoScroll]);
 
-  // Merge consecutive same-speaker finals, keep interims separate at the end
-  const mergedSegments = useMemo(() => {
-    const finals = segments.filter((s) => s.is_final);
-    const interims = segments.filter((s) => !s.is_final);
-    return [...mergeConsecutiveSegments(finals), ...interims];
-  }, [segments]);
+  // Merge consecutive same-speaker finals (never across the edge of the picked lines),
+  // keep interims separate at the end
+  const mergedSegments = useMemo(() => transcriptBubbles(segments, selectedIds), [segments, selectedIds]);
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const selectedCount = useMemo(() => selectedBubbleCount(segments, selectedIds), [segments, selectedIds]);
 
   // Filter merged segments by search query
   const filteredSegments = searchQuery.trim()
@@ -136,6 +156,32 @@ export function TranscriptPanel({ onOpenDevLog, short = false }: { onOpenDevLog?
   const matchCount = searchQuery.trim()
     ? filteredSegments.length
     : 0;
+
+  // The select circle, Ctrl/Cmd-click and Shift-click on a bubble.
+  const pick = (segment: TranscriptSegment, kind: PickKind) => {
+    const result = pickBubble({
+      segments, bubbles: filteredSegments, target: segment, selected: selectedIds, anchor: anchorId.current, kind,
+    });
+    if (result.refused) {
+      announceRefused(result.refused);
+      return;
+    }
+    anchorId.current = result.anchor;
+    setSelectedIds(result.ids);
+    // Reading older lines: the transcript stays where it is while you pick.
+    if (result.ids.length > 0) setAutoScroll(false);
+  };
+
+  // Double-click: this line alone, asked about at once.
+  const quickAsk = (segment: TranscriptSegment) => {
+    const result = pickBubble({ segments, bubbles: filteredSegments, target: segment, selected: [], anchor: null, kind: "toggle" });
+    if (result.refused) {
+      announceRefused(result.refused);
+      return;
+    }
+    setSelectedIds(result.ids);
+    askAboutSelection("Assist");
+  };
 
   // Empty state
   if (segments.length === 0) {
@@ -247,17 +293,24 @@ export function TranscriptPanel({ onOpenDevLog, short = false }: { onOpenDevLog?
         onWheel={cancelScrollAnimation}
         onTouchMove={cancelScrollAnimation}
         data-scroll-container
-        className="absolute inset-0 overflow-y-auto overflow-x-hidden px-1 pt-1 pb-8"
+        className={`absolute inset-0 overflow-y-auto overflow-x-hidden px-1 pt-1 ${selectedIds.length > 0 ? "pb-20" : "pb-8"}`}
       >
         {filteredSegments.map((seg) => (
           <TranscriptLine
             key={seg.id}
             segment={seg}
             searchQuery={searchQuery}
+            selection={isPickable(seg) ? {
+              selected: bubbleIds(seg).every((id) => selectedSet.has(id)),
+              active: selectedIds.length > 0,
+              onPick: (kind) => pick(seg, kind),
+              onQuickAsk: () => quickAsk(seg),
+            } : undefined}
           />
         ))}
         <div ref={bottomRef} />
       </div>
+      {selectedIds.length > 0 && <SelectionBar count={selectedCount} />}
       </div>
 
       {/* Typeset controls */}

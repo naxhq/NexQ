@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { AIResponse, IntelligenceMode, SourceActivity, SourceChip, SourceToggles, StreamSource } from "../lib/types";
+import type { AIResponse, IntelligenceMode, SelectionAbout, SourceActivity, SourceChip, SourceToggles, StreamSource } from "../lib/types";
 import { dedupeChips } from "../lib/sourceChips";
 import { stripThinkTags } from "../lib/utils";
 import { NO_USER_REQUESTS, type LastUserRequests } from "../lib/contextScope";
@@ -65,6 +65,8 @@ interface StreamState {
   streamRequestId: string | null;
   /** The pills the user asked this request with (null for an answer that may not use sources). */
   requestSources: SourceToggles | null;
+  /** The transcript lines the user picked for this request (null when none). */
+  requestAbout: SelectionAbout | null;
 
   /** Id of the history entry shown as "Current" (null while streaming / none). */
   currentId: string | null;
@@ -79,7 +81,7 @@ interface StreamState {
   setStreaming: (streaming: boolean) => void;
   appendToken: (token: string) => void;
   /** A user action was invoked: show "Sending…" until its start event. No-op while streaming. */
-  setPending: (mode: IntelligenceMode | string, requestId: string, sources?: SourceToggles) => void;
+  setPending: (mode: IntelligenceMode | string, requestId: string, sources?: SourceToggles, about?: SelectionAbout) => void;
   /** The pending action failed before starting (only clears that request). */
   clearPending: (requestId: string) => void;
   /** Whether `requestId` is the request being sent or streamed now. */
@@ -112,6 +114,7 @@ const IDLE_PROGRESS = {
   pendingRequestId: null,
   streamRequestId: null,
   requestSources: null,
+  requestAbout: null,
 };
 
 /** Requests to drop when they end (automatic answers NexQ stopped). */
@@ -173,7 +176,7 @@ export const useStreamStore = create<StreamState>((set, get) => ({
       return { _rawContent: raw, currentContent: content, ...progress };
     }),
 
-  setPending: (mode, requestId, sources) => {
+  setPending: (mode, requestId, sources, about) => {
     // A second press while one is running or still sending is refused by the
     // backend; it must not take over the first request's progress.
     if (get().isStreaming || get().phase === "sending") return;
@@ -181,6 +184,7 @@ export const useStreamStore = create<StreamState>((set, get) => ({
       phase: "sending",
       pendingRequestId: requestId,
       requestSources: sources ?? null,
+      requestAbout: about ?? null,
       requestStartedAt: Date.now(),
       firstTokenAt: null,
       streamMeta: null,
@@ -289,6 +293,7 @@ export const useStreamStore = create<StreamState>((set, get) => ({
       total_ms: started !== null ? now - started : latencyMs,
       first_token_ms: started !== null && state.firstTokenAt !== null ? state.firstTokenAt - started : undefined,
       scope_label: state.streamMeta?.scopeLabel ?? null,
+      ...(state.requestAbout ? { about: state.requestAbout } : {}),
     };
     // A stream stopped before any words is nothing to keep, nor is one NexQ
     // stopped and asked to drop.

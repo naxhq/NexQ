@@ -291,6 +291,7 @@ export async function generateAssist(
     // No scope (or `default`): the backend keeps the action's own window.
     ...(opts.scope && opts.scope.kind !== "default" ? { scope: opts.scope } : {}),
     ...(opts.images && opts.images.length > 0 ? { images: opts.images } : {}),
+    ...(opts.selectedSegmentIds && opts.selectedSegmentIds.length > 0 ? { selectedSegmentIds: opts.selectedSegmentIds } : {}),
   });
 }
 

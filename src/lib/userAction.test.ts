@@ -101,6 +101,15 @@ describe("runUserAction", () => {
     await expect(runUserAction("Assist")).rejects.toThrow("already in progress");
     expect(useStreamStore.getState().phase).toBe("idle");
   });
+  it("sends the picked lines by id and remembers what the answer is about", async () => {
+    const about = { segmentIds: ["a", "b"], count: 2 };
+    await runUserAction("Assist", undefined, { about });
+    expect((generateAssist.mock.calls[0][2] as { selectedSegmentIds: unknown }).selectedSegmentIds).toEqual(["a", "b"]);
+    expect(useStreamStore.getState().requestAbout).toEqual(about);
+    await runUserAction("Assist");
+    expect("selectedSegmentIds" in (generateAssist.mock.calls[1][2] as object)).toBe(false);
+  });
+
   it("sends the pills that were on and keeps them for the progress line", async () => {
     await runUserAction("Assist", "q", { sources: { library: true, tools: false } });
     expect((generateAssist.mock.calls[0][2] as { sources: unknown }).sources).toEqual({ library: true, tools: false });

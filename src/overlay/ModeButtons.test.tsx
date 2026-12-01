@@ -302,3 +302,37 @@ describe("ModeButtons hints follow the hotkey bindings", () => {
     expect(button(/^Assist/).getAttribute("aria-label")!).not.toContain("Space");
   });
 });
+
+describe("ModeButtons with transcript lines picked", () => {
+  beforeEach(async () => {
+    const { useTranscriptStore } = await import("../stores/transcriptStore");
+    useTranscriptStore.getState().clearSegments();
+    useTranscriptStore.setState({
+      segments: [{ id: "a", text: "A question?", speaker: "Them", speaker_id: "them", timestamp_ms: 1000, is_final: true, confidence: 1 }],
+      selectedSegmentIds: ["a"],
+    });
+  });
+  afterEach(async () => {
+    const { useTranscriptStore } = await import("../stores/transcriptStore");
+    useTranscriptStore.getState().clearSegments();
+  });
+
+  it("an Assist click is about those lines, like the Assist key", () => {
+    render(<ModeButtons />);
+    fireEvent.click(button(/^Assist/));
+    expect(vi.mocked(runUserAction).mock.calls[0][2]).toMatchObject({ about: { segmentIds: ["a"], count: 1 } });
+    expect(vi.mocked(runUserAction).mock.calls[0][1]).toBeUndefined();
+  });
+
+  it("Recap stays about the meeting", () => {
+    render(<ModeButtons />);
+    fireEvent.click(button(/^Recap/));
+    expect(vi.mocked(runUserAction).mock.calls[0][2]?.about).toBeUndefined();
+  });
+
+  it("the Ask key leaves the Ask box closed: the selection bar has its own", () => {
+    render(<ModeButtons />);
+    act(() => { window.dispatchEvent(new Event("nexq:toggle-ask-input")); });
+    expect(screen.queryByLabelText("Ask a question")).toBeNull();
+  });
+});

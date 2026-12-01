@@ -261,6 +261,8 @@ export interface AIResponse {
   first_token_ms?: number;
   /** The transcript scope the answer was asked with, when not the default. */
   scope_label?: string | null;
+  /** The transcript lines the answer was asked about, when the user picked some. */
+  about?: SelectionAbout;
   /** Notes and tools the answer used, shown as chips at its end (see `SourceChip`). */
   source_chips?: SourceChip[];
   /** Why sources were not used, or only partly, shown with the answer. */
@@ -847,6 +849,20 @@ export interface GenerateAssistOptions {
    * suggestions): those never use sources.
    */
   sources?: SourceToggles;
+  /**
+   * Transcript lines the user picked ("ask about these"), by segment id. The
+   * backend looks them up in the transcript snapshot and sends them fenced as
+   * quoted data; `customQuestion` is then only what the user typed about them.
+   */
+  selectedSegmentIds?: string[];
+}
+
+/** What a request was about, when the user picked transcript lines for it. */
+export interface SelectionAbout {
+  /** The picked lines (segment ids). */
+  segmentIds: string[];
+  /** How many bubbles that is in the transcript, as the user counted them. */
+  count: number;
 }
 
 /** One image sent with a question. Mirrors Rust `cli_agent::protocol::ImageAttachment`. */
