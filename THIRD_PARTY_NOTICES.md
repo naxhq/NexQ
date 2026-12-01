@@ -19,12 +19,13 @@ NexQ is MIT licensed ([LICENSE](LICENSE)). It includes or links the software bel
 | `toml_edit` | Adds NexQ to Codex's settings file without changing the rest of the file | MIT or Apache-2.0 | [toml-rs/toml](https://github.com/toml-rs/toml) |
 | `hyper-util` | Reads the system proxy setting and decides which requests use it | MIT | [hyperium/hyper-util](https://github.com/hyperium/hyper-util) |
 | `tokio-socks` | Connects through SOCKS5 proxies | MIT | [sticnarf/tokio-socks](https://github.com/sticnarf/tokio-socks) |
+| `base64` | Encodes proxy sign-in details and other small pieces of data | MIT or Apache-2.0 | [marshallpierce/rust-base64](https://github.com/marshallpierce/rust-base64) |
 
 ## License texts
 
 The texts below are copied word for word from each project's own license file, with its copyright line. The version in each heading is the one NexQ builds with. The app links to this file under **Settings > About > Open source licenses**.
 
-toml_edit is offered under MIT or Apache-2.0. NexQ uses it under the MIT license, given here. The Apache-2.0 text is at <https://www.apache.org/licenses/LICENSE-2.0>.
+toml_edit and base64 are offered under MIT or Apache-2.0. NexQ uses them under the MIT license, given here. The Apache-2.0 text is at <https://www.apache.org/licenses/LICENSE-2.0>.
 
 ### Silero VAD 5.1.2 (MIT)
 
@@ -283,4 +284,32 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+```
+
+### base64 0.22.1 (MIT)
+
+Source: <https://github.com/marshallpierce/rust-base64>, file `LICENSE-MIT`.
+
+```text
+The MIT License (MIT)
+
+Copyright (c) 2015 Alice Maz
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
 ```

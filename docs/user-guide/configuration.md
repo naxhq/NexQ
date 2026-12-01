@@ -56,7 +56,7 @@ The summary is stored with the meeting, so it also goes into the copy saved to a
 
 #### After you upgrade to 3.2.0
 
-In earlier versions **Auto-Summary** and **AI titles** showed as on but did not run. In 3.2.0 they do. If you upgraded and have an AI provider set up, NexQ tells you once, in a short notice (for example "Auto-Summary and AI titles now run after each meeting with Claude."), that they now run after each meeting with that provider. The notice does not appear on a new install, when both switches are off, or when no AI provider is set up. A meeting also gets a live title while it runs (about 3 and 10 minutes in, with a cloud or subscription AI; see [AI titles](#ai-titles)). Switch either one off in **Settings > General** if you would rather not.
+In earlier versions **Auto-Summary** and **AI titles** showed as on but did not run. In 3.2.0 they do. If you upgraded and have an AI provider set up, NexQ tells you once, in a short notice (for example "Auto-Summary and AI titles now run during and after each meeting with Claude."), that they now run with that provider. With a local AI (Ollama, LM Studio or a custom server on your own machine) the notice says "after each meeting" only, because live titles need a cloud or subscription AI. The notice does not appear on a new install, when both switches are off, or when no AI provider is set up. A meeting also gets a live title while it runs (about 3 and 10 minutes in, with a cloud or subscription AI; see [AI titles](#ai-titles)). Switch either one off in **Settings > General** if you would rather not.
 
 ### AI titles
 

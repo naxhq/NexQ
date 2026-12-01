@@ -45,14 +45,14 @@ The page lists the supported apps with their state: **Not added**, **Added**, or
 | Codex | `.codex\config.toml` in your user folder |
 | OpenCode | `opencode.jsonc` or `opencode.json` in `.config\opencode` in your user folder (under `XDG_CONFIG_HOME` instead, if you set it) |
 
-OpenCode is listed here as an app to connect. That is separate from OpenCode as a chat provider for NexQ's own answers. NexQ has no command to call for OpenCode, so it edits the file itself. It keeps the comments in an `opencode.jsonc` file and adds the entry in the layout the file already uses.
+NexQ has no command to call for OpenCode, so it edits the file itself. It keeps the comments in an `opencode.jsonc` file and adds the entry in the layout the file already uses.
 
 How it edits:
 
 - **Your other entries stay as they are.** NexQ adds one entry called `nexq` and leaves everything else alone
 - **A backup first.** A dated copy of the file is saved next to it before it changes. The message afterwards names the copy
 - **Adding twice does nothing.** If NexQ is already there, it says so
-- **A file it can't read is left alone.** If the file is damaged, NexQ refuses to edit it and tells you why. Use **Copy config** and fix the file yourself
+- **A file it can't read is left alone.** If the file is damaged, NexQ refuses to edit it and tells you why. Use the **Copy config** button on that row and fix the file yourself
 
 To undo, click **Remove**. It takes out only the NexQ entry. Your other entries stay.
 

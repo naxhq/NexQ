@@ -41,6 +41,8 @@ The **Where it is used** section on the page shows what each provider takes, and
 
 Deepgram only takes keyterms on Nova-3 and Flux. If your Deepgram model is another one, the page says so. Choose Nova-3 or Flux in **STT Providers** to use the list.
 
+If Deepgram refuses the list during a meeting, NexQ shows a notice once: "Deepgram didn't accept your vocabulary; this meeting runs without it". The meeting keeps transcribing, just without your terms.
+
 ### Not supported
 
 These can't use a list, so adding terms changes nothing for them. The page lists them too, so you don't wonder:
