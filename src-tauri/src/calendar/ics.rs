@@ -146,19 +146,25 @@ pub fn parse_events(text: &str, from: DateTime<Utc>, to: DateTime<Utc>) -> Resul
 }
 
 /// Refuses a file too large, with too many events, or nested too deep to be a calendar.
-fn check_shape(normalized: &str) -> Result<(), String> {
+fn check_shape(unfolded: &str) -> Result<(), String> {
+    // Runs on the same unfolded text the parser reads, so a
+    // folded BEGIN line can't slip past. The property name is matched the
+    // way a lenient parser might: up to `:` or `;`, trimmed, any case.
     let (mut depth, mut components, mut events) = (0usize, 0usize, 0usize);
-    for line in normalized.lines() {
-        if line.len() >= 6 && line.as_bytes()[..6].eq_ignore_ascii_case(b"BEGIN:") {
+    for line in unfolded.lines() {
+        let Some(cut) = line.find([':', ';']) else { continue };
+        let name = line[..cut].trim();
+        let value = line[cut + 1..].trim();
+        if name.eq_ignore_ascii_case("BEGIN") {
             depth += 1;
             components += 1;
-            if line.len() >= 12 && line.as_bytes()[6..12].eq_ignore_ascii_case(b"VEVENT") {
+            if value.len() >= 6 && value.as_bytes()[..6].eq_ignore_ascii_case(b"VEVENT") {
                 events += 1;
             }
             if depth > MAX_NESTING || components > MAX_COMPONENTS || events > MAX_EVENTS {
                 return Err("That calendar is too large".to_string());
             }
-        } else if line.len() >= 4 && line.as_bytes()[..4].eq_ignore_ascii_case(b"END:") {
+        } else if name.eq_ignore_ascii_case("END") {
             depth = depth.saturating_sub(1);
         }
     }
@@ -173,8 +179,8 @@ fn parse_events_inner(text: &str, from: DateTime<Utc>, to: DateTime<Utc>, mut bu
     if !normalized.to_ascii_uppercase().contains("BEGIN:VCALENDAR") {
         return Err("That link doesn't lead to a calendar".to_string());
     }
-    check_shape(&normalized)?;
     let unfolded = parser::unfold(&normalized);
+    check_shape(&unfolded)?;
     let calendar = parser::read_calendar(&unfolded).map_err(|_| "That calendar couldn't be read".to_string())?;
 
     let mut zones = Zones::default();
@@ -1063,6 +1069,15 @@ BEGIN:VEVENT\r\nUID:u\r\nRECURRENCE-ID:20261203T150000Z\r\nDTSTART:20261203T1500
     fn components_nested_without_end_do_not_overflow_the_stack() {
         let ics = format!("BEGIN:VCALENDAR\r\n{}", "BEGIN:X\r\n".repeat(50_000));
         assert!(quick(|| parse_events(&ics, utc("2026-12-01T00:00:00Z"), utc("2026-12-02T00:00:00Z"))).is_err());
+    }
+
+    #[test]
+    fn folded_or_spaced_begin_lines_still_count_toward_the_nesting_limit() {
+        // Line folding splits "BEGIN:" so a check on the raw text would miss it.
+        let folded = format!("BEGIN:VCALENDAR\r\n{}", "BEG\r\n IN:X\r\n".repeat(50_000));
+        assert!(quick(|| parse_events(&folded, utc("2026-12-01T00:00:00Z"), utc("2026-12-02T00:00:00Z"))).is_err());
+        let spaced = format!("BEGIN:VCALENDAR\r\n{}", "begin ;X=1:X\r\n".repeat(50_000));
+        assert!(quick(|| parse_events(&spaced, utc("2026-12-01T00:00:00Z"), utc("2026-12-02T00:00:00Z"))).is_err());
     }
 
     #[test]
