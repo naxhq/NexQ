@@ -34,7 +34,134 @@ pub struct ModelInfo {
     pub live: bool,
     /// Languages it transcribes (two-letter codes); empty means English only.
     pub languages: &'static [&'static str],
+    /// Where `ram_mb` comes from, for the tooltip next to it.
+    pub ram_source: &'static str,
+    /// Accuracy numbers its makers (or a public leaderboard) published. Only what a source
+    /// states; empty means nothing was published for this exact model.
+    pub benchmarks: &'static [PublishedWer],
 }
+
+/// One published error rate: what was measured, on which dataset, and where it is written.
+#[derive(Debug, Clone, Serialize)]
+pub struct PublishedWer {
+    /// "WER" or "CER" (Chinese is scored per character).
+    pub metric: &'static str,
+    /// The dataset and split, as the source names them.
+    pub dataset: &'static str,
+    pub percent: f32,
+    /// Decoding or chunk detail the number depends on ("greedy decoding"); may be empty.
+    pub note: &'static str,
+    /// Name of the page or paper that states the number.
+    pub source: &'static str,
+    pub source_url: &'static str,
+}
+
+
+const RAM_MEASURED: &str = "Peak working set measured on the CPU";
+const RAM_WHISPER_CPP: &str = "Published in the whisper.cpp README";
+const RAM_ESTIMATED: &str = "Estimated from the model files (about 1.3 times their size), not measured";
+
+const LIC_MIT: (&str, &str) = ("MIT", "https://opensource.org/license/mit");
+const LIC_APACHE: (&str, &str) = ("Apache-2.0", "https://www.apache.org/licenses/LICENSE-2.0");
+const LIC_CC_BY: (&str, &str) = ("CC-BY-4.0", "https://creativecommons.org/licenses/by/4.0/");
+
+const WHISPER_PAPER: &str = "Whisper paper, Table 8";
+const WHISPER_PAPER_URL: &str = "https://arxiv.org/abs/2212.04356";
+const OPEN_ASR: &str = "Open ASR Leaderboard";
+const OPEN_ASR_URL: &str = "https://huggingface.co/datasets/hf-audio/open-asr-leaderboard";
+const ICEFALL_RESULTS_URL: &str = "https://github.com/k2-fsa/icefall/blob/master/egs/librispeech/ASR/RESULTS.md";
+const SENSE_VOICE_PAPER: &str = "SenseVoice paper, Table 6";
+const SENSE_VOICE_PAPER_URL: &str = "https://arxiv.org/abs/2407.04051";
+const COMPACT_CARD_URL: &str = "https://huggingface.co/desh2608/icefall-asr-librispeech-pruned-transducer-stateless7-streaming-small";
+const PARAKEET_V3_URL: &str = "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3";
+const PARAKEET_110M_URL: &str = "https://huggingface.co/nvidia/parakeet-tdt_ctc-110m";
+const NEMOTRON_EN_URL: &str = "https://huggingface.co/nvidia/nemotron-speech-streaming-en-0.6b";
+const NEMOTRON_ML_URL: &str = "https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b";
+
+/// The 99 languages of Whisper as ISO 639 codes.
+pub const WHISPER_LANGUAGES: &[&str] = &[
+    "en", "zh", "de", "es", "ru", "ko", "fr", "ja", "pt", "tr", "pl", "ca", "nl", "ar", "sv", "it",
+    "id", "hi", "fi", "vi", "he", "uk", "el", "ms", "cs", "ro", "da", "hu", "ta", "no", "th", "ur",
+    "hr", "bg", "lt", "la", "mi", "ml", "cy", "sk", "te", "fa", "lv", "bn", "sr", "az", "sl", "kn",
+    "et", "mk", "br", "eu", "is", "hy", "ne", "mn", "bs", "kk", "sq", "sw", "gl", "mr", "pa", "si",
+    "km", "sn", "yo", "so", "af", "oc", "ka", "be", "tg", "sd", "gu", "am", "yi", "lo", "uz", "fo",
+    "ht", "ps", "tk", "nn", "mt", "sa", "lb", "my", "bo", "tl", "mg", "as", "tt", "haw", "ln", "ha",
+    "ba", "jv", "su",
+];
+
+/// The 99 languages of Whisper plus Cantonese, which large-v3 and its turbo variant added.
+pub const WHISPER_V3_LANGUAGES: &[&str] = &[
+    "en", "zh", "de", "es", "ru", "ko", "fr", "ja", "pt", "tr", "pl", "ca", "nl", "ar", "sv", "it",
+    "id", "hi", "fi", "vi", "he", "uk", "el", "ms", "cs", "ro", "da", "hu", "ta", "no", "th", "ur",
+    "hr", "bg", "lt", "la", "mi", "ml", "cy", "sk", "te", "fa", "lv", "bn", "sr", "az", "sl", "kn",
+    "et", "mk", "br", "eu", "is", "hy", "ne", "mn", "bs", "kk", "sq", "sw", "gl", "mr", "pa", "si",
+    "km", "sn", "yo", "so", "af", "oc", "ka", "be", "tg", "sd", "gu", "am", "yi", "lo", "uz", "fo",
+    "ht", "ps", "tk", "nn", "mt", "sa", "lb", "my", "bo", "tl", "mg", "as", "tt", "haw", "ln", "ha",
+    "ba", "jv", "su", "yue",
+];
+
+/// The 25 European languages of Parakeet TDT 0.6B v3.
+pub const PARAKEET_V3_LANGUAGES: &[&str] = &[
+    "bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt",
+    "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk",
+];
+
+const fn wer(dataset: &'static str, percent: f32, note: &'static str, source: &'static str, source_url: &'static str) -> PublishedWer {
+    PublishedWer { metric: "WER", dataset, percent, note, source, source_url }
+}
+
+static WHISPER_TINY_WER: &[PublishedWer] = &[
+    wer("LibriSpeech test-clean", 7.6, "greedy decoding", WHISPER_PAPER, WHISPER_PAPER_URL),
+    wer("LibriSpeech test-other", 16.9, "greedy decoding", WHISPER_PAPER, WHISPER_PAPER_URL),
+];
+static WHISPER_BASE_WER: &[PublishedWer] = &[
+    wer("LibriSpeech test-clean", 5.0, "greedy decoding", WHISPER_PAPER, WHISPER_PAPER_URL),
+    wer("LibriSpeech test-other", 12.4, "greedy decoding", WHISPER_PAPER, WHISPER_PAPER_URL),
+];
+static WHISPER_SMALL_WER: &[PublishedWer] = &[
+    wer("LibriSpeech test-clean", 3.4, "greedy decoding", WHISPER_PAPER, WHISPER_PAPER_URL),
+    wer("LibriSpeech test-other", 7.6, "greedy decoding", WHISPER_PAPER, WHISPER_PAPER_URL),
+];
+static WHISPER_MEDIUM_WER: &[PublishedWer] = &[
+    wer("LibriSpeech test-clean", 2.9, "greedy decoding", WHISPER_PAPER, WHISPER_PAPER_URL),
+    wer("LibriSpeech test-other", 5.9, "greedy decoding", WHISPER_PAPER, WHISPER_PAPER_URL),
+];
+static WHISPER_DISTIL_WER: &[PublishedWer] = &[
+    wer("LibriSpeech test-clean", 2.54, "", OPEN_ASR, OPEN_ASR_URL),
+    wer("LibriSpeech test-other", 5.19, "", OPEN_ASR, OPEN_ASR_URL),
+];
+static WHISPER_TURBO_WER: &[PublishedWer] = &[
+    wer("LibriSpeech test-clean", 2.10, "", OPEN_ASR, OPEN_ASR_URL),
+    wer("LibriSpeech test-other", 4.24, "", OPEN_ASR, OPEN_ASR_URL),
+];
+static ZIPFORMER_EN_WER: &[PublishedWer] = &[
+    wer("LibriSpeech test-clean", 3.06, "greedy search, 320 ms chunks", "icefall RESULTS", ICEFALL_RESULTS_URL),
+    wer("LibriSpeech test-other", 7.79, "greedy search, 320 ms chunks", "icefall RESULTS", ICEFALL_RESULTS_URL),
+];
+static ZIPFORMER_COMPACT_WER: &[PublishedWer] = &[
+    wer("LibriSpeech test-clean", 3.94, "greedy search", "Model card", COMPACT_CARD_URL),
+    wer("LibriSpeech test-other", 9.79, "greedy search", "Model card", COMPACT_CARD_URL),
+];
+static SENSE_VOICE_WER: &[PublishedWer] = &[
+    PublishedWer { metric: "CER", dataset: "AISHELL-1 test", percent: 2.96, note: "", source: SENSE_VOICE_PAPER, source_url: SENSE_VOICE_PAPER_URL },
+    wer("LibriSpeech test-clean", 3.15, "", SENSE_VOICE_PAPER, SENSE_VOICE_PAPER_URL),
+];
+static PARAKEET_V3_WER: &[PublishedWer] = &[
+    wer("LibriSpeech test-clean", 1.93, "", "Model card", PARAKEET_V3_URL),
+    wer("LibriSpeech test-other", 3.59, "", "Model card", PARAKEET_V3_URL),
+];
+static PARAKEET_110M_WER: &[PublishedWer] = &[
+    wer("LibriSpeech test-clean", 2.4, "transducer decoder, greedy", "Model card", PARAKEET_110M_URL),
+    wer("LibriSpeech test-other", 5.2, "transducer decoder, greedy", "Model card", PARAKEET_110M_URL),
+];
+static NEMOTRON_EN_WER: &[PublishedWer] = &[
+    wer("LibriSpeech test-clean", 2.46, "560 ms chunks", "Model card", NEMOTRON_EN_URL),
+    wer("LibriSpeech test-other", 5.07, "560 ms chunks", "Model card", NEMOTRON_EN_URL),
+];
+static NEMOTRON_ML_WER: &[PublishedWer] = &[
+    wer("FLEURS English (en-US)", 7.99, "560 ms chunks, language given", "Model card", NEMOTRON_ML_URL),
+    wer("FLEURS, average of 19 languages", 9.12, "560 ms chunks, language given", "Model card", NEMOTRON_ML_URL),
+];
 
 /// Whisper.cpp GGML models hosted on HuggingFace.
 static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
@@ -50,7 +177,15 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
         is_streaming: false,
         filename: "ggml-tiny.bin",
         is_archive: false,
-        info: None,
+        info: Some(ModelInfo {
+            license: LIC_MIT.0,
+            license_url: LIC_MIT.1,
+            ram_mb: 273,
+            live: true,
+            languages: WHISPER_LANGUAGES,
+            ram_source: RAM_WHISPER_CPP,
+            benchmarks: WHISPER_TINY_WER,
+        }),
     },
     ModelDefinition {
         engine: "whisper_cpp",
@@ -64,7 +199,15 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
         is_streaming: false,
         filename: "ggml-base.bin",
         is_archive: false,
-        info: None,
+        info: Some(ModelInfo {
+            license: LIC_MIT.0,
+            license_url: LIC_MIT.1,
+            ram_mb: 388,
+            live: true,
+            languages: WHISPER_LANGUAGES,
+            ram_source: RAM_WHISPER_CPP,
+            benchmarks: WHISPER_BASE_WER,
+        }),
     },
     ModelDefinition {
         engine: "whisper_cpp",
@@ -78,7 +221,15 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
         is_streaming: false,
         filename: "ggml-small.bin",
         is_archive: false,
-        info: None,
+        info: Some(ModelInfo {
+            license: LIC_MIT.0,
+            license_url: LIC_MIT.1,
+            ram_mb: 852,
+            live: true,
+            languages: WHISPER_LANGUAGES,
+            ram_source: RAM_WHISPER_CPP,
+            benchmarks: WHISPER_SMALL_WER,
+        }),
     },
     ModelDefinition {
         engine: "whisper_cpp",
@@ -92,7 +243,15 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
         is_streaming: false,
         filename: "ggml-medium.bin",
         is_archive: false,
-        info: None,
+        info: Some(ModelInfo {
+            license: LIC_MIT.0,
+            license_url: LIC_MIT.1,
+            ram_mb: 2100,
+            live: true,
+            languages: WHISPER_LANGUAGES,
+            ram_source: RAM_WHISPER_CPP,
+            benchmarks: WHISPER_MEDIUM_WER,
+        }),
     },
     ModelDefinition {
         engine: "whisper_cpp",
@@ -106,7 +265,15 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
         is_streaming: false,
         filename: "ggml-distil-large-v3.bin",
         is_archive: false,
-        info: None,
+        info: Some(ModelInfo {
+            license: LIC_MIT.0,
+            license_url: LIC_MIT.1,
+            ram_mb: 2000,
+            live: true,
+            languages: &[],
+            ram_source: RAM_ESTIMATED,
+            benchmarks: WHISPER_DISTIL_WER,
+        }),
     },
     ModelDefinition {
         engine: "whisper_cpp",
@@ -120,7 +287,15 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
         is_streaming: false,
         filename: "ggml-large-v3-turbo.bin",
         is_archive: false,
-        info: None,
+        info: Some(ModelInfo {
+            license: LIC_MIT.0,
+            license_url: LIC_MIT.1,
+            ram_mb: 2100,
+            live: true,
+            languages: WHISPER_V3_LANGUAGES,
+            ram_source: RAM_ESTIMATED,
+            benchmarks: WHISPER_TURBO_WER,
+        }),
     },
 ];
 
@@ -141,7 +316,15 @@ static SHERPA_ONNX_MODELS: &[ModelDefinition] = &[
         is_streaming: true,
         filename: "sherpa-onnx-streaming-zipformer-en-2023-06-26",
         is_archive: true,
-        info: None,
+        info: Some(ModelInfo {
+            license: LIC_APACHE.0,
+            license_url: LIC_APACHE.1,
+            ram_mb: 350,
+            live: true,
+            languages: &[],
+            ram_source: RAM_ESTIMATED,
+            benchmarks: ZIPFORMER_EN_WER,
+        }),
     },
     ModelDefinition {
         engine: "sherpa_onnx",
@@ -155,7 +338,15 @@ static SHERPA_ONNX_MODELS: &[ModelDefinition] = &[
         is_streaming: true,
         filename: "sherpa-onnx-streaming-zipformer-en-20M-2023-02-17",
         is_archive: true,
-        info: None,
+        info: Some(ModelInfo {
+            license: LIC_APACHE.0,
+            license_url: LIC_APACHE.1,
+            ram_mb: 170,
+            live: true,
+            languages: &[],
+            ram_source: RAM_ESTIMATED,
+            benchmarks: ZIPFORMER_COMPACT_WER,
+        }),
     },
     ModelDefinition {
         engine: "sherpa_onnx",
@@ -169,7 +360,15 @@ static SHERPA_ONNX_MODELS: &[ModelDefinition] = &[
         is_streaming: true,
         filename: "sherpa-onnx-streaming-zipformer-multi-zh-hans-2023-12-12",
         is_archive: true,
-        info: None,
+        info: Some(ModelInfo {
+            license: LIC_APACHE.0,
+            license_url: LIC_APACHE.1,
+            ram_mb: 350,
+            live: true,
+            languages: &["zh"],
+            ram_source: RAM_ESTIMATED,
+            benchmarks: &[],
+        }),
     },
     ModelDefinition {
         engine: "sherpa_onnx",
@@ -183,7 +382,15 @@ static SHERPA_ONNX_MODELS: &[ModelDefinition] = &[
         is_streaming: false,
         filename: "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17",
         is_archive: true,
-        info: None,
+        info: Some(ModelInfo {
+            license: "FunASR Model License",
+            license_url: "https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE",
+            ram_mb: 400,
+            live: true,
+            languages: &["zh", "en", "ja", "ko", "yue"],
+            ram_source: RAM_ESTIMATED,
+            benchmarks: SENSE_VOICE_WER,
+        }),
     },
 ];
 
@@ -202,7 +409,15 @@ static ORT_STREAMING_MODELS: &[ModelDefinition] = &[
         is_streaming: true,
         filename: "sherpa-onnx-streaming-zipformer-en-2023-06-26",
         is_archive: true,
-        info: None,
+        info: Some(ModelInfo {
+            license: LIC_APACHE.0,
+            license_url: LIC_APACHE.1,
+            ram_mb: 350,
+            live: true,
+            languages: &[],
+            ram_source: RAM_ESTIMATED,
+            benchmarks: ZIPFORMER_EN_WER,
+        }),
     },
     ModelDefinition {
         engine: "ort_streaming",
@@ -216,7 +431,15 @@ static ORT_STREAMING_MODELS: &[ModelDefinition] = &[
         is_streaming: true,
         filename: "sherpa-onnx-streaming-zipformer-en-20M-2023-02-17",
         is_archive: true,
-        info: None,
+        info: Some(ModelInfo {
+            license: LIC_APACHE.0,
+            license_url: LIC_APACHE.1,
+            ram_mb: 170,
+            live: true,
+            languages: &[],
+            ram_source: RAM_ESTIMATED,
+            benchmarks: ZIPFORMER_COMPACT_WER,
+        }),
     },    // Nemotron streaming (NVIDIA): cache-aware FastConformer RNN-T run by our own ONNX Runtime
     // code (stt/ort_streaming/nemotron.rs), with partial text every 560 ms chunk. The archives
     // are the sherpa-onnx int8 exports (k2-fsa/sherpa-onnx, release tag `asr-models`).
@@ -238,6 +461,8 @@ static ORT_STREAMING_MODELS: &[ModelDefinition] = &[
             ram_mb: NEMOTRON_EN_RAM_MB,
             live: true,
             languages: &[],
+            ram_source: RAM_MEASURED,
+            benchmarks: NEMOTRON_EN_WER,
         }),
     },
     ModelDefinition {
@@ -258,6 +483,8 @@ static ORT_STREAMING_MODELS: &[ModelDefinition] = &[
             ram_mb: NEMOTRON_ML_RAM_MB,
             live: true,
             languages: NEMOTRON_ML_LANGUAGES,
+            ram_source: RAM_MEASURED,
+            benchmarks: NEMOTRON_ML_WER,
         }),
     },
 
@@ -289,7 +516,15 @@ static PARAKEET_TDT_MODELS: &[ModelDefinition] = &[
         is_streaming: false,
         filename: "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8",
         is_archive: true,
-        info: None,
+        info: Some(ModelInfo {
+            license: LIC_CC_BY.0,
+            license_url: LIC_CC_BY.1,
+            ram_mb: 750,
+            live: true,
+            languages: PARAKEET_V3_LANGUAGES,
+            ram_source: RAM_ESTIMATED,
+            benchmarks: PARAKEET_V3_WER,
+        }),
     },
     ModelDefinition {
         engine: "parakeet_tdt",
@@ -303,7 +538,15 @@ static PARAKEET_TDT_MODELS: &[ModelDefinition] = &[
         is_streaming: false,
         filename: "sherpa-onnx-nemo-parakeet_tdt_ctc_110m-en-36000-int8",
         is_archive: true,
-        info: None,
+        info: Some(ModelInfo {
+            license: LIC_CC_BY.0,
+            license_url: LIC_CC_BY.1,
+            ram_mb: 250,
+            live: true,
+            languages: &[],
+            ram_source: RAM_ESTIMATED,
+            benchmarks: PARAKEET_110M_WER,
+        }),
     },
 ];
 
@@ -408,5 +651,67 @@ mod tests {
                 assert!(models[i + 1..].iter().all(|b| b.model_id != a.model_id), "{engine}/{}", a.model_id);
             }
         }
+    }
+
+    fn every_model() -> Vec<&'static ModelDefinition> {
+        ["whisper_cpp", "sherpa_onnx", "ort_streaming", "parakeet_tdt"]
+            .iter()
+            .flat_map(|engine| get_models_for_engine(engine).iter())
+            .collect()
+    }
+
+    #[test]
+    fn every_model_says_its_licence_memory_and_whether_it_is_live() {
+        for model in every_model() {
+            let info = model.info.as_ref().unwrap_or_else(|| panic!("{} has no details", model.model_id));
+            assert!(!info.license.is_empty() && info.license_url.starts_with("https://"), "{}", model.model_id);
+            assert!(info.ram_mb >= 100, "{} RAM {}", model.model_id, info.ram_mb);
+            assert!(!info.ram_source.is_empty(), "{}", model.model_id);
+            assert!(info.live, "{}: the models that ship today all run in a live meeting", model.model_id);
+        }
+    }
+
+    #[test]
+    fn published_numbers_name_their_dataset_and_link_their_source() {
+        let mut with_numbers = 0;
+        for model in every_model() {
+            let info = model.info.as_ref().unwrap();
+            if !info.benchmarks.is_empty() {
+                with_numbers += 1;
+            }
+            for wer in info.benchmarks {
+                assert!(wer.metric == "WER" || wer.metric == "CER", "{}", model.model_id);
+                assert!(!wer.dataset.is_empty() && !wer.source.is_empty(), "{}", model.model_id);
+                assert!(wer.source_url.starts_with("https://"), "{}: {}", model.model_id, wer.source_url);
+                assert!(wer.percent > 0.0 && wer.percent < 60.0, "{}: {}", model.model_id, wer.percent);
+            }
+        }
+        assert!(with_numbers >= 12, "{with_numbers} models have published numbers");
+        // Where nothing was found the list stays empty: the page says "not published".
+        let multi_zh = get_model("sherpa_onnx", "streaming-zipformer-multi").unwrap();
+        assert!(multi_zh.info.as_ref().unwrap().benchmarks.is_empty());
+    }
+
+    #[test]
+    fn the_numbers_are_the_ones_the_sources_state() {
+        let wer = |engine, id, dataset: &str| -> f32 {
+            get_model(engine, id).unwrap().info.as_ref().unwrap().benchmarks.iter().find(|b| b.dataset == dataset).unwrap().percent
+        };
+        assert_eq!(wer("parakeet_tdt", "parakeet-tdt-0.6b-v3-int8", "LibriSpeech test-clean"), 1.93);
+        assert_eq!(wer("ort_streaming", "nemotron-speech-streaming-en-0.6b-560ms", "LibriSpeech test-clean"), 2.46);
+        assert_eq!(wer("whisper_cpp", "small", "LibriSpeech test-clean"), 3.4);
+        assert_eq!(wer("whisper_cpp", "large-v3-turbo", "LibriSpeech test-other"), 4.24);
+        assert_eq!(wer("ort_streaming", "zipformer-en-compact", "LibriSpeech test-clean"), 3.94);
+    }
+
+    #[test]
+    fn languages_are_listed_for_the_multilingual_models_only() {
+        let langs = |engine, id| get_model(engine, id).unwrap().info.as_ref().unwrap().languages;
+        assert!(langs("whisper_cpp", "base").len() >= 98 && !langs("whisper_cpp", "base").contains(&"yue"));
+        assert!(langs("whisper_cpp", "large-v3-turbo").contains(&"yue"));
+        assert!(langs("whisper_cpp", "distil-large-v3").is_empty(), "distil-large-v3 is English only");
+        assert_eq!(langs("parakeet_tdt", "parakeet-tdt-0.6b-v3-int8").len(), 25);
+        assert!(langs("parakeet_tdt", "parakeet-tdt-ctc-110m-int8").is_empty());
+        assert_eq!(langs("sherpa_onnx", "sense-voice-small"), &["zh", "en", "ja", "ko", "yue"]);
     }
 }

@@ -2314,7 +2314,7 @@ fn find_any_downloaded_model(
         if eng.engine == engine {
             for m in &eng.models {
                 if m.is_downloaded {
-                    if let Some(path) = mgr.get_model_path(engine, m.definition.model_id) {
+                    if let Some(path) = mgr.get_model_path(engine, &m.definition.model_id) {
                         log::info!(
                             "WhisperCpp: using fallback model '{}' (requested model unavailable)",
                             m.definition.model_id
@@ -2586,7 +2586,7 @@ fn start_warnings(sides: &[(&str, Option<String>)]) -> Option<String> {
 }
 
 fn resolve_parakeet_model_id(model: &str) -> String {
-    if model.contains("parakeet") || model.contains("nemo") {
+    if model.contains("parakeet") || model.contains("nemo") || crate::stt::local_engines::custom_models::is_custom_id(model) {
         model.to_string()
     } else {
         "parakeet-tdt-0.6b-v3-int8".to_string()
@@ -2594,7 +2594,8 @@ fn resolve_parakeet_model_id(model: &str) -> String {
 }
 
 fn is_multilingual_whisper_model(model: &str) -> bool {
-    matches!(
+    crate::stt::local_engines::custom_models::is_custom_multilingual_whisper(model)
+        || matches!(
         model,
         "tiny" | "base" | "small" | "medium" | "large-v3-turbo"
             | "ggml-tiny.bin" | "ggml-base.bin" | "ggml-small.bin" | "ggml-medium.bin"

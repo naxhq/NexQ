@@ -58,6 +58,67 @@ const BLANK_THRESHOLD: usize = 75;
 /// The blank token ID used by most transducer vocabularies (token 0).
 const BLANK_ID: i64 = 0;
 
+/// What the inference thread reports about its model: whether the sessions are in memory,
+/// when they finished loading, and the first error. The model lives only inside the thread
+/// (it loads when a meeting starts and is dropped when the thread ends), so `is_resident`
+/// is true exactly while the model is in memory.
+#[derive(Default)]
+pub struct ModelProbe {
+    resident: AtomicBool,
+    loaded_at: std::sync::Mutex<Option<std::time::Instant>>,
+    error: std::sync::Mutex<Option<String>>,
+}
+
+impl ModelProbe {
+    /// The model's sessions are in memory right now.
+    pub fn is_resident(&self) -> bool {
+        self.resident.load(AtomicOrdering::SeqCst)
+    }
+
+    /// When the sessions finished loading (the last run), if they did.
+    pub fn loaded_at(&self) -> Option<std::time::Instant> {
+        self.loaded_at.lock().ok().and_then(|t| *t)
+    }
+
+    /// The first error the thread logged, if any.
+    pub fn error(&self) -> Option<String> {
+        self.error.lock().ok().and_then(|e| e.clone())
+    }
+
+    fn reset(&self) {
+        self.resident.store(false, AtomicOrdering::SeqCst);
+        if let Ok(mut at) = self.loaded_at.lock() {
+            *at = None;
+        }
+        if let Ok(mut error) = self.error.lock() {
+            *error = None;
+        }
+    }
+
+    fn fail(&self, message: &str) {
+        if let Ok(mut error) = self.error.lock() {
+            error.get_or_insert_with(|| message.to_string());
+        }
+    }
+
+    /// The sessions are loaded; the guard marks them gone when it drops (the thread ends).
+    fn mark_loaded(self: &Arc<Self>) -> ResidentGuard {
+        if let Ok(mut at) = self.loaded_at.lock() {
+            *at = Some(std::time::Instant::now());
+        }
+        self.resident.store(true, AtomicOrdering::SeqCst);
+        ResidentGuard(Arc::clone(self))
+    }
+}
+
+struct ResidentGuard(Arc<ModelProbe>);
+
+impl Drop for ResidentGuard {
+    fn drop(&mut self) {
+        self.0.resident.store(false, AtomicOrdering::SeqCst);
+    }
+}
+
 /// Messages from feed_audio to the inference thread.
 enum AudioMessage {
     Samples(Vec<i16>),
@@ -77,6 +138,7 @@ pub struct OrtStreamingSTT {
     inference_thread: Option<std::thread::JoinHandle<()>>,
     segment_counter: u64,
     app_handle: Option<AppHandle>,
+    probe: Arc<ModelProbe>,
 }
 
 impl OrtStreamingSTT {
@@ -92,7 +154,13 @@ impl OrtStreamingSTT {
             inference_thread: None,
             segment_counter: 0,
             app_handle: None,
+            probe: Arc::new(ModelProbe::default()),
         }
+    }
+
+    /// Whether the model is in memory, and what went wrong if it could not load.
+    pub fn probe(&self) -> Arc<ModelProbe> {
+        Arc::clone(&self.probe)
     }
 
     pub fn set_app_handle(&mut self, handle: AppHandle) {
@@ -153,6 +221,8 @@ impl STTProvider for OrtStreamingSTT {
         let stop_flag = Arc::clone(&self.stop_flag);
         let seg_start = self.segment_counter;
         let app_handle = self.app_handle.clone();
+        self.probe.reset();
+        let probe = Arc::clone(&self.probe);
 
         let thread = std::thread::Builder::new()
             .name("ort-stt-inference".to_string())
@@ -166,6 +236,7 @@ impl STTProvider for OrtStreamingSTT {
                     result_tx,
                     seg_start,
                     app_handle,
+                    probe,
                 );
             })?;
 
@@ -240,6 +311,82 @@ impl STTProvider for OrtStreamingSTT {
         self.prompt_language = language.to_string();
         log::info!("OrtStreamingSTT: Language set to {}", self.language);
     }
+}
+
+/// Runs a whole clip through the model in one go, the way a meeting would feed it but as
+/// fast as the model can take it, and measures how long loading and decoding took. Used to
+/// check a model on import and to time it on this PC. Blocks until the clip is done.
+pub fn transcribe_clip(
+    model_dir: &std::path::Path,
+    language: &str,
+    samples: &[i16],
+) -> Result<super::local_engines::validate::ClipRun, String> {
+    let discovered = discover(model_dir)
+        .map_err(|e| format!("Model discovery failed in {}: {}", model_dir.display(), e))?;
+
+    // Everything is queued first, with Stop last: the thread works through all of it
+    // (the stop flag, which drops queued audio, stays unset).
+    let (audio_tx, audio_rx) = std::sync::mpsc::channel::<AudioMessage>();
+    for chunk in samples.chunks(1_600) {
+        audio_tx.send(AudioMessage::Samples(chunk.to_vec())).map_err(|e| e.to_string())?;
+    }
+    audio_tx.send(AudioMessage::Stop).map_err(|e| e.to_string())?;
+    let (result_tx, mut result_rx) = mpsc::channel::<TranscriptResult>(8_192);
+
+    let probe = Arc::new(ModelProbe::default());
+    let thread_probe = Arc::clone(&probe);
+    let language = language.to_string();
+    let started = std::time::Instant::now();
+    let thread = std::thread::Builder::new()
+        .name("ort-clip-check".to_string())
+        .spawn(move || {
+            inference_thread_main(
+                discovered,
+                language.clone(),
+                language,
+                Arc::new(AtomicBool::new(false)),
+                audio_rx,
+                result_tx,
+                0,
+                None,
+                thread_probe,
+            );
+        })
+        .map_err(|e| format!("Could not start the check: {e}"))?;
+    thread.join().map_err(|_| "The model crashed while it was being checked".to_string())?;
+    let finished = std::time::Instant::now();
+
+    let loaded_at = probe.loaded_at().ok_or_else(|| {
+        probe.error().unwrap_or_else(|| "The model could not be loaded".to_string())
+    })?;
+    if let Some(error) = probe.error() {
+        return Err(error);
+    }
+
+    let mut finals: Vec<String> = Vec::new();
+    let mut last_interim = String::new();
+    while let Ok(result) = result_rx.try_recv() {
+        if result.is_interim_clear() {
+            last_interim.clear();
+        } else if result.is_final {
+            if !result.text.trim().is_empty() {
+                finals.push(result.text.trim().to_string());
+            }
+            last_interim.clear();
+        } else if !result.text.trim().is_empty() {
+            last_interim = result.text.trim().to_string();
+        }
+    }
+    if !last_interim.is_empty() {
+        finals.push(last_interim);
+    }
+
+    Ok(super::local_engines::validate::ClipRun {
+        text: finals.join(" "),
+        load_secs: loaded_at.duration_since(started).as_secs_f64(),
+        decode_secs: finished.duration_since(loaded_at).as_secs_f64(),
+        audio_secs: samples.len() as f64 / SAMPLE_RATE as f64,
+    })
 }
 
 /// Load tokens from tokens.txt. Format: one token per line, either
@@ -622,9 +769,13 @@ fn inference_thread_main(
     result_tx: mpsc::Sender<TranscriptResult>,
     segment_counter_start: u64,
     app_handle: Option<AppHandle>,
+    probe: Arc<ModelProbe>,
 ) {
     // Helper to emit both to Rust log and frontend dev log
     let debug = |level: &str, msg: &str| {
+        if level == "error" {
+            probe.fail(msg);
+        }
         match level {
             "error" => log::error!("[ort_streaming] {}", msg),
             "warn" => log::warn!("[ort_streaming] {}", msg),
@@ -669,6 +820,7 @@ fn inference_thread_main(
     let files = match model {
         DiscoveredModel::Transducer(files) => files,
         DiscoveredModel::Ctc(_) => {
+            let _resident = probe.mark_loaded();
             if let Err(error) = ctc::run(
                 &mut encoder, &tokens, &language,
                 &stop_flag, &audio_rx, &result_tx, segment_counter_start, &debug,
@@ -693,6 +845,9 @@ fn inference_thread_main(
             return;
         }
     };
+
+    // Every session is loaded; the guard marks the model gone when this thread ends.
+    let _resident = probe.mark_loaded();
 
     // A cache-aware streaming NeMo export (Nemotron): true streaming, partials every chunk.
     if encoder.inputs().iter().any(|input| input.name() == "cache_last_channel") {
@@ -1519,5 +1674,112 @@ mod live_tests {
         });
         println!("{} results: {:#?}", texts.len(), texts);
         assert!(texts.iter().any(|t| !t.trim().is_empty()), "no transcript");
+    }
+}
+
+#[cfg(test)]
+mod residency_tests {
+    use super::*;
+    use crate::stt::local_engines::custom_models::test_support::*;
+
+    /// The text of `struct <name> { ... }` in a source file.
+    fn struct_body<'a>(source: &'a str, header: &str) -> &'a str {
+        let start = source.find(header).unwrap_or_else(|| panic!("no {header}"));
+        let end = source[start..].find("\n}").unwrap() + start;
+        &source[start..end]
+    }
+
+    #[test]
+    fn the_probe_says_resident_only_while_the_model_is_loaded() {
+        let probe = Arc::new(ModelProbe::default());
+        assert!(!probe.is_resident() && probe.loaded_at().is_none());
+        let guard = probe.mark_loaded();
+        assert!(probe.is_resident() && probe.loaded_at().is_some());
+        drop(guard);
+        assert!(!probe.is_resident(), "dropping the thread's guard frees the model's mark");
+        probe.fail("first");
+        probe.fail("second");
+        assert_eq!(probe.error().as_deref(), Some("first"));
+        probe.reset();
+        assert!(probe.error().is_none() && probe.loaded_at().is_none());
+    }
+
+    /// The live models load when a meeting's stream starts and free when it stops because the
+    /// providers do not own them: the sessions are created inside the inference thread, which
+    /// ends (and drops them) when the stream stops. This pins that shape so nobody caches a
+    /// model in the provider without noticing it would then stay loaded between meetings.
+    #[test]
+    fn live_providers_hold_no_model_between_meetings() {
+        let ort = include_str!("ort_streaming.rs");
+        let provider = struct_body(ort, "pub struct OrtStreamingSTT {");
+        for forbidden in ["Session", "Tensor", "EncoderStateManager"] {
+            assert!(!provider.contains(forbidden), "OrtStreamingSTT holds {forbidden}");
+        }
+        let whisper = include_str!("whisper_cpp.rs");
+        let provider = struct_body(whisper, "pub struct WhisperCppSTT {");
+        for forbidden in ["WhisperContext", "WhisperState"] {
+            assert!(!provider.contains(forbidden), "WhisperCppSTT holds {forbidden}");
+        }
+        // The voice detector is dropped with the stream, not kept by the provider.
+        assert!(whisper.contains("self.tracker = None;"));
+        // The thread is joined before stop_stream returns, so the model is gone by then.
+        assert!(ort.contains("let _ = thread.join();"));
+    }
+
+    #[test]
+    fn a_model_that_cannot_run_fails_with_a_message_and_leaves_nothing_loaded() {
+        let root = temp_dir("clip-fail");
+        single_dir(&root.join("m"), &["audio_signal", "length"]);
+        let error = transcribe_clip(&root.join("m"), "en", &vec![0i16; 16_000]).unwrap_err();
+        assert!(!error.trim().is_empty(), "{error}");
+        let empty = root.join("empty");
+        std::fs::create_dir_all(&empty).unwrap();
+        assert!(transcribe_clip(&empty, "en", &[0i16; 160]).unwrap_err().contains("discovery failed"));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// With a real model: it is in memory while the stream runs and gone when it stops.
+    /// `NEXQ_NEMOTRON_DIR=<extracted archive> cargo test --lib residency_tests -- --ignored --nocapture`
+    #[tokio::test]
+    #[ignore = "needs a downloaded model and the ONNX Runtime DLL"]
+    async fn a_real_model_loads_per_stream_and_is_freed_when_the_stream_stops() {
+        let dir = PathBuf::from(std::env::var("NEXQ_NEMOTRON_DIR").expect("set NEXQ_NEMOTRON_DIR"));
+        let mut stt = OrtStreamingSTT::new(dir);
+        let probe = stt.probe();
+        assert!(!probe.is_resident(), "nothing is loaded before the meeting");
+        let (tx, _rx) = mpsc::channel(64);
+        stt.start_stream(tx).await.unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(120);
+        while !probe.is_resident() {
+            assert!(std::time::Instant::now() < deadline, "the model did not load: {:?}", probe.error());
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        }
+        stt.stop_stream().await.unwrap();
+        assert!(!probe.is_resident(), "stop_stream returns only after the model is freed");
+        // The next meeting loads it again.
+        let (tx, _rx) = mpsc::channel(64);
+        stt.start_stream(tx).await.unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(120);
+        while !probe.is_resident() {
+            assert!(std::time::Instant::now() < deadline, "the model did not reload");
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        }
+        stt.stop_stream().await.unwrap();
+        assert!(!probe.is_resident());
+    }
+
+    /// With a real model: the import check decodes the bundled clip, and the speed check times it.
+    #[test]
+    #[ignore = "needs a downloaded model and the ONNX Runtime DLL"]
+    fn a_real_model_passes_the_import_check_and_gets_a_speed() {
+        use crate::stt::local_engines::validate;
+        let dir = PathBuf::from(std::env::var("NEXQ_NEMOTRON_DIR").expect("set NEXQ_NEMOTRON_DIR"));
+        let run = validate::check_decodes(&dir).expect("decodes the validation clip");
+        println!("import check text: {}", run.text);
+        assert!(run.text.to_lowercase().contains("lamps"), "{}", run.text);
+        let timed = validate::run_clip(&dir, &validate::speed_clip()).unwrap();
+        let check = validate::SpeedCheck::from_run("ort_streaming", "nemotron", true, &timed).unwrap();
+        println!("speed text: {}\nrtf {:.3} load {:.1}s decode {:.1}s -> {:?}", timed.text, check.rtf, check.load_secs, check.decode_secs, check.verdict);
+        assert!(timed.text.to_lowercase().contains("hester") || timed.text.to_lowercase().contains("consequence"), "{}", timed.text);
     }
 }
