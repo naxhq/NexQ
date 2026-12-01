@@ -603,3 +603,59 @@ describe("configStore: proxy", () => {
     }
   });
 });
+
+describe("configStore: model list settings", () => {
+  beforeEach(() => {
+    saved.clear();
+    invoke.mockClear();
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const pushedIdle = () => invoke.mock.calls.filter(([cmd]) => cmd === "set_model_idle_minutes").map(([, args]) => (args as { minutes: number }).minutes);
+
+  it("a config saved before these settings existed frees idle models after 10 minutes and sorts as Recommended, and tells the backend", async () => {
+    saved.set("theme", "dark");
+    saved.set("llmProvider", "openai");
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().modelIdleMinutes).toBe(10);
+    expect(store.getState().modelPickerPrefs).toEqual({ sort: "recommended", language: "any", availability: "all", downloadedOnly: false });
+    await vi.waitFor(() => expect(pushedIdle()).toContain(10));
+    expect(saved.has("modelIdleMinutes")).toBe(false);
+    expect(saved.has("modelPickerPrefs")).toBe(false);
+  });
+
+  it("keeps saved choices and repairs ones it does not know", async () => {
+    saved.set("modelIdleMinutes", 30);
+    saved.set("modelPickerPrefs", { sort: "speed", language: "es", availability: "live", downloadedOnly: true });
+    let store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().modelIdleMinutes).toBe(30);
+    expect(store.getState().modelPickerPrefs).toEqual({ sort: "speed", language: "es", availability: "live", downloadedOnly: true });
+    await vi.waitFor(() => expect(pushedIdle()).toContain(30));
+
+    saved.set("modelIdleMinutes", 7);
+    saved.set("modelPickerPrefs", { sort: "weirdest", downloadedOnly: "yes" });
+    store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().modelIdleMinutes).toBe(10);
+    expect(store.getState().modelPickerPrefs.sort).toBe("recommended");
+    expect(store.getState().modelPickerPrefs.downloadedOnly).toBe(false);
+  });
+
+  it("persists a change and applies the idle choice in the backend, including Never", async () => {
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    store.getState().setModelIdleMinutes(0);
+    await vi.waitFor(() => expect(saved.get("modelIdleMinutes")).toBe(0));
+    await vi.waitFor(() => expect(pushedIdle()).toContain(0));
+    store.getState().setModelPickerPrefs({ sort: "size" });
+    store.getState().setModelPickerPrefs({ availability: "files" });
+    await vi.waitFor(() => expect(saved.get("modelPickerPrefs")).toEqual({ sort: "size", language: "any", availability: "files", downloadedOnly: false }));
+  });
+});
