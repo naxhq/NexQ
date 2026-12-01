@@ -680,10 +680,12 @@ mod tests {
         std::fs::write(bin.join("opencode.exe"), "echo \"opencode-ai's postinstall script was not run.\"").unwrap();
         assert_eq!(resolve_program(&npm.join("opencode.cmd")), None);
         // ... but the platform package next to it is.
-        let platform = npm.join("node_modules").join("opencode-ai").join("node_modules").join("opencode-windows-x64").join("bin");
-        std::fs::create_dir_all(&platform).unwrap();
-        std::fs::write(platform.join("opencode.exe"), b"MZ native").unwrap();
-        assert_eq!(resolve_program(&npm.join("opencode.cmd")), Some(platform.join("opencode.exe")));
+        // (the package name carries the CPU: x64 or arm64, so take it from the code's own list)
+        let package_modules = npm.join("node_modules").join("opencode-ai").join("node_modules");
+        let platform_exe = platform_packages(&package_modules).remove(0);
+        std::fs::create_dir_all(platform_exe.parent().unwrap()).unwrap();
+        std::fs::write(&platform_exe, b"MZ native").unwrap();
+        assert_eq!(resolve_program(&npm.join("opencode.cmd")), Some(platform_exe));
         // npm never makes a program of the cmd file, and a missing shim is nothing.
         assert_eq!(resolve_program(&npm.join("missing.cmd")), None);
         assert_eq!(resolve_program(&npm.join("opencode")), None);

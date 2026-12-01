@@ -339,9 +339,10 @@ mod tests {
         for flag in ["OPENCODE_DISABLE_PROJECT_CONFIG", "OPENCODE_DISABLE_AUTOUPDATE", "OPENCODE_DISABLE_CLAUDE_CODE", "OPENCODE_PURE"] {
             assert_eq!(env_of(&launch, flag), Some("1"), "{flag}");
         }
-        assert!(env_of(&launch, "XDG_CONFIG_HOME").unwrap().ends_with("agent-opencode\\config"));
-        assert!(env_of(&launch, "OPENCODE_TEST_HOME").unwrap().ends_with("agent-opencode\\home"));
-        assert!(env_of(&launch, "OPENCODE_DB").unwrap().ends_with("agent-opencode\\opencode.db"));
+        let ends_in = |key: &str, tail: &str| std::path::Path::new(env_of(&launch, key).unwrap()).ends_with(std::path::Path::new("agent-opencode").join(tail));
+        assert!(ends_in("XDG_CONFIG_HOME", "config"));
+        assert!(ends_in("OPENCODE_TEST_HOME", "home"));
+        assert!(ends_in("OPENCODE_DB", "opencode.db"));
         assert!(env_of(&launch, "XDG_DATA_HOME").is_none(), "auth.json stays where the user signed in");
         assert!(launch.env_remove.contains(&"OPENCODE_CONFIG".to_string()) && launch.env_remove.contains(&"OPENCODE_PERMISSION".to_string()));
         // An empty folder of its own, deleted with the session, and `--cwd` says the same.
