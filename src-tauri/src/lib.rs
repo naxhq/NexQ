@@ -22,6 +22,7 @@ pub mod llm;
 pub mod meeting_detect;
 pub mod meeting_title;
 pub mod export_file;
+pub mod idle_unload;
 pub mod net;
 pub mod nav_guard;
 pub mod mcp_install;
@@ -468,6 +469,8 @@ pub fn run() {
             if let Some(rt) = live_runtime::app::build(app.handle(), &app_state) {
                 live_runtime::init(rt);
             }
+            // Models that stay loaded between meetings are freed when idle.
+            commands::model_commands::init_idle_unload(app.handle(), &app_state);
             app.manage(app_state);
             // Commands that arrived while the state was being built run now.
             STATE_READY.store(true, std::sync::atomic::Ordering::SeqCst);
@@ -855,6 +858,9 @@ pub fn run() {
             model_commands::download_local_stt_model,
             model_commands::cancel_model_download,
             model_commands::delete_local_stt_model,
+            model_commands::import_custom_stt_model,
+            model_commands::check_local_model_speed,
+            model_commands::set_model_idle_minutes,
             // == COMMANDS: screen capture ==
             screen_capture_commands::capture_screen_under_cursor,
             // == COMMANDS: stealth ==
