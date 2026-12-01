@@ -25,7 +25,7 @@ describe("usePostMeetingNotice", () => {
     useConfigStore.setState(upgrader);
     const { rerender } = renderHook(() => usePostMeetingNotice(true));
     expect(notices()).toHaveLength(1);
-    expect(notices()[0].message).toBe("Auto-Summary and AI titles now run after each meeting with OpenAI.");
+    expect(notices()[0].message).toBe("Auto-Summary and AI titles now run during and after each meeting with OpenAI.");
     expect(useConfigStore.getState().postMeetingNoticePending).toBe(false);
 
     rerender();
