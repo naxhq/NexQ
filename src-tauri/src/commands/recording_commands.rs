@@ -16,6 +16,9 @@ pub struct RecordingInfo {
     pub waveform_path: String,
     pub offset_ms: i64,
     pub waveform_data: Option<WaveformData>,
+    /// How the file keeps the two sides: "mixed" (one mono track) or "split"
+    /// (You on channel 0, Them on channel 1). The player downmixes either way.
+    pub layout: String,
 }
 
 /// Query recording metadata for a meeting.
@@ -66,6 +69,7 @@ pub async fn get_recording_info(
             let duration_ms = waveform_data.duration_ms;
             // Cap what crosses IPC: the canvas never needs more than this.
             let waveform_data = downsample_waveform(waveform_data, MAX_WAVEFORM_PEAKS);
+            let layout = crate::db::meetings::recording_layout(conn, &meeting_id).as_str().to_string();
 
             Ok(Some(RecordingInfo {
                 path,
@@ -74,6 +78,7 @@ pub async fn get_recording_info(
                 waveform_path,
                 offset_ms,
                 waveform_data: Some(waveform_data),
+                layout,
             }))
         }
         Ok(_) => {

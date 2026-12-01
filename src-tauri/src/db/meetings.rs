@@ -44,6 +44,11 @@ pub struct Meeting {
     /// The workspace the meeting is filed in.
     #[serde(default = "general_workspace")]
     pub workspace_id: String,
+    /// How the recording keeps the two sides: "mixed" or "split". Only sent
+    /// for meetings that have a recording.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default)]
+    pub recording_layout: Option<String>,
 }
 
 fn general_workspace() -> String {
@@ -207,6 +212,7 @@ pub fn create_meeting(conn: &Connection, title: &str) -> Result<Meeting, Databas
         waveform_path: None,
         recording_offset_ms: None,
         workspace_id: general_workspace(),
+        recording_layout: None,
     })
 }
 
@@ -246,6 +252,7 @@ pub fn get_meeting(conn: &Connection, id: &str) -> Result<Meeting, DatabaseError
                 waveform_path: row.get(11)?,
                 recording_offset_ms: row.get(12)?,
                 workspace_id: general_workspace(),
+                recording_layout: None,
             })
         })
         .map_err(|e| match e {
@@ -262,6 +269,9 @@ pub fn get_meeting(conn: &Connection, id: &str) -> Result<Meeting, DatabaseError
         if let Ok(home) = conn.query_row("SELECT workspace_id FROM meetings WHERE id = ?1", params![id], |row| row.get(0)) {
             meeting.workspace_id = home;
         }
+    }
+    if meeting.recording_path.is_some() {
+        meeting.recording_layout = Some(recording_layout(conn, id).as_str().to_string());
     }
     if !segments.is_empty() {
         meeting.transcript = serde_json::to_value(&segments).unwrap_or(serde_json::json!([]));
@@ -413,6 +423,26 @@ pub fn update_meeting(
     }
 
     Ok(())
+}
+
+/// Records how a meeting's recording keeps the two sides. Best effort: without
+/// the column (the upgrade did not run) nothing is stored and the recording
+/// reads as `mixed`, which is what every recording was before the split.
+pub fn set_recording_layout(conn: &Connection, id: &str, layout: crate::audio::recording_format::RecordingLayout) {
+    if let Err(e) = conn.execute(
+        "UPDATE meetings SET recording_layout = ?1 WHERE id = ?2",
+        params![layout.as_str(), id],
+    ) {
+        log::warn!("recording_layout not stored for {id}: {e}");
+    }
+}
+
+/// How a meeting's recording keeps the two sides. `mixed` for old meetings,
+/// unknown ones and when the column is missing.
+pub fn recording_layout(conn: &Connection, id: &str) -> crate::audio::recording_format::RecordingLayout {
+    conn.query_row("SELECT recording_layout FROM meetings WHERE id = ?1", params![id], |r| r.get::<_, String>(0))
+        .map(|v| crate::audio::recording_format::RecordingLayout::from_db(&v))
+        .unwrap_or(crate::audio::recording_format::RecordingLayout::Mixed)
 }
 
 /// Update recording-related fields on a meeting after post-processing completes.
@@ -962,6 +992,32 @@ mod tests {
         let conn = Connection::open_in_memory().unwrap();
         migrations::run(&conn).unwrap();
         conn
+    }
+
+    #[test]
+    fn a_meeting_without_the_layout_column_reads_as_mixed() {
+        // The v1-v8 schema: no recording_layout column (the upgrade did not run,
+        // or an old database). Every recording then is what it always was.
+        let conn = db();
+        conn.execute("INSERT INTO meetings (id, title, start_time) VALUES ('m', 'Old', '2026-01-01T10:00:00Z')", []).unwrap();
+        update_meeting_recording(&conn, "m", "old.ogg", 10, "old.waveform.json", 0).unwrap();
+        assert_eq!(recording_layout(&conn, "m"), crate::audio::recording_format::RecordingLayout::Mixed);
+        set_recording_layout(&conn, "m", crate::audio::recording_format::RecordingLayout::Split); // no column: no panic
+        let meeting = get_meeting(&conn, "m").unwrap();
+        assert_eq!(meeting.recording_layout.as_deref(), Some("mixed"));
+        conn.execute("INSERT INTO meetings (id, title, start_time) VALUES ('n', 'No audio', '2026-01-02T10:00:00Z')", []).unwrap();
+        assert_eq!(get_meeting(&conn, "n").unwrap().recording_layout, None, "no recording, no layout");
+    }
+
+    #[test]
+    fn the_layout_of_a_new_split_recording_is_kept_and_served() {
+        let conn = db();
+        crate::db::workspace_migrations::run_steps(&conn, None, crate::db::workspace_migrations::STEPS).unwrap();
+        conn.execute("INSERT INTO meetings (id, title, start_time) VALUES ('m', 'New', '2026-01-01T10:00:00Z')", []).unwrap();
+        update_meeting_recording(&conn, "m", "new.ogg", 10, "new.waveform.json", 0).unwrap();
+        assert_eq!(get_meeting(&conn, "m").unwrap().recording_layout.as_deref(), Some("mixed"));
+        set_recording_layout(&conn, "m", crate::audio::recording_format::RecordingLayout::Split);
+        assert_eq!(get_meeting(&conn, "m").unwrap().recording_layout.as_deref(), Some("split"));
     }
 
     fn segment(meeting_id: &str, id: &str, text: &str, tag: Option<&str>, ts: i64) -> TranscriptSegment {

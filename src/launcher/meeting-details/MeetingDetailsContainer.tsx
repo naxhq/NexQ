@@ -587,6 +587,7 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
           recordingOffsetMs={recordingInfo.offset_ms}
           durationMs={recordingInfo.duration_ms}
           waveformData={recordingInfo.waveform_data ?? null}
+          layout={recordingInfo.layout}
           bookmarks={meeting.bookmarks}
           topicSections={meeting.topic_sections}
         />

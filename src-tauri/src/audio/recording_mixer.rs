@@ -1,4 +1,8 @@
-//! Mixes the mic and system streams into the single recording track.
+//! Places the mic and system streams on the recording's two channels.
+//!
+//! The recording keeps the sides apart: the sink receives interleaved frames,
+//! channel 0 "You" (mic) and channel 1 "Them" (system), never a sum. A later
+//! feature can then work on one side at a time, and the player mixes down.
 //!
 //! Pairing samples by count only keeps the two sides aligned while both
 //! deliver continuously. When one side stalls (device reconnecting, Windows
@@ -18,10 +22,11 @@
 
 use std::collections::VecDeque;
 
-/// Recording format: 16 kHz mono.
+/// Recording format: 16 kHz, one sample per side per frame.
 const SAMPLES_PER_MS: u64 = 16;
 
-/// Largest block handed to the sink: 1 s.
+/// Largest block handed to the sink: 1 s (frames; the sink gets two samples
+/// per frame).
 pub const BLOCK_SAMPLES: usize = 16_000;
 
 /// A chunk that ends more than this behind the clock is preceded by silence
@@ -38,7 +43,8 @@ const STALL_MS: u64 = 250;
 const STALL_KEEP_MS: u64 = 60;
 /// Hard cap on how far one side may run ahead of the other.
 const MAX_LEAD_MS: u64 = 2000;
-/// Gain applied to the sum of both sides (kept from the original mixer).
+/// Gain applied to each side (the original mixer applied it to the sum, so the
+/// player adds the two channels back to the same loudness).
 const MIX_GAIN: i32 = 4;
 
 /// Milliseconds since the Unix epoch: the clock the capture threads stamp
@@ -140,7 +146,8 @@ impl RecordingMixer {
     }
 
     /// Add a chunk from `side` that was captured up to `end_ms` (the time its
-    /// last sample was recorded). Whatever is now ready goes to `sink`.
+    /// last sample was recorded). Whatever is now ready goes to `sink` as
+    /// interleaved frames (You, Them, You, Them, ...).
     pub fn push(
         &mut self,
         side: MixSide,
@@ -215,22 +222,27 @@ impl RecordingMixer {
         }
     }
 
-    /// Mixes what both sides have, in blocks of at most `BLOCK_SAMPLES`.
+    /// Hands what both sides have to `sink`, in blocks of at most
+    /// `BLOCK_SAMPLES` frames.
     fn take_ready(&mut self, sink: &mut dyn FnMut(&[i16])) {
         let mut n = self.mic.queued.min(self.sys.queued);
-        let mut acc = Vec::new();
+        let mut mic = Vec::new();
+        let mut sys = Vec::new();
         let mut out = Vec::new();
+        let gain = |v: i32| (v * MIX_GAIN).clamp(-32768, 32767) as i16;
         while n > 0 {
             let block = (n as usize).min(BLOCK_SAMPLES);
-            acc.clear();
-            acc.resize(block, 0i32);
-            self.mic.mix_into(&mut acc);
-            self.sys.mix_into(&mut acc);
+            mic.clear();
+            mic.resize(block, 0i32);
+            sys.clear();
+            sys.resize(block, 0i32);
+            self.mic.mix_into(&mut mic);
+            self.sys.mix_into(&mut sys);
             out.clear();
-            out.extend(
-                acc.iter()
-                    .map(|&v| (v * MIX_GAIN).clamp(-32768, 32767) as i16),
-            );
+            for (&m, &s) in mic.iter().zip(&sys) {
+                out.push(gain(m));
+                out.push(gain(s));
+            }
             sink(&out);
             n -= block as u64;
         }
@@ -297,17 +309,27 @@ mod tests {
     const AEC_FRAME: usize = 160;
 
     /// Collects the mixer's output and the largest block it was handed.
+    /// `mic` and `sys` are the two channels; `out` is what the old single
+    /// track held (both sides added), which the alignment checks read.
     #[derive(Default)]
     struct Collect {
         out: Vec<i16>,
+        mic: Vec<i16>,
+        sys: Vec<i16>,
+        /// Largest block, in frames.
         max_block: usize,
     }
 
     impl Collect {
         fn sink(&mut self) -> impl FnMut(&[i16]) + '_ {
             |block: &[i16]| {
-                self.max_block = self.max_block.max(block.len());
-                self.out.extend_from_slice(block);
+                assert_eq!(block.len() % 2, 0, "interleaved frames");
+                self.max_block = self.max_block.max(block.len() / 2);
+                for frame in block.chunks_exact(2) {
+                    self.mic.push(frame[0]);
+                    self.sys.push(frame[1]);
+                    self.out.push((frame[0] as i32 + frame[1] as i32).clamp(-32768, 32767) as i16);
+                }
             }
         }
     }
@@ -681,5 +703,46 @@ mod tests {
         mixer.finish(&mut got.sink());
         assert_aligned(&got.out, marker);
         assert!((got.out.len() as i64 - sample_at_ms(2000) as i64).abs() <= TOL);
+    }
+
+    #[test]
+    fn the_sides_stay_on_their_own_channels() {
+        // Different content on each side: nothing may cross over or be summed.
+        let mut mixer = RecordingMixer::new();
+        let mut got = Collect::default();
+        for i in 0..100u64 {
+            let now = (i + 1) * CHUNK_MS;
+            mixer.push(MixSide::Mic, &vec![100; CHUNK], now, &mut got.sink());
+            mixer.push(MixSide::System, &vec![-300; CHUNK], now, &mut got.sink());
+        }
+        mixer.finish(&mut got.sink());
+        assert_eq!(got.mic.len(), 100 * CHUNK);
+        assert_eq!(got.sys.len(), got.mic.len());
+        assert!(got.mic.iter().all(|&v| v == 100 * MIX_GAIN as i16), "mic channel is only the mic");
+        assert!(got.sys.iter().all(|&v| v == -300 * MIX_GAIN as i16), "system channel is only the system");
+    }
+
+    #[test]
+    fn a_stalled_side_is_silent_on_its_channel_and_the_other_is_untouched() {
+        // System delivers nothing for 3 s: its channel is zeros there while
+        // the mic channel keeps its audio, and both keep the same length.
+        let (got, _) = simulate(
+            6000,
+            &[sample_at_ms(500), sample_at_ms(2000)],
+            &[sample_at_ms(500), sample_at_ms(5000)],
+            false,
+            |s, t| s == MixSide::System && (1000..4000).contains(&t),
+        );
+        assert_eq!(got.mic.len(), got.sys.len());
+        let mic_mark = (MIC_MARK as i32 * MIX_GAIN) as i16;
+        let sys_mark = (SYS_MARK as i32 * MIX_GAIN) as i16;
+        assert_eq!(got.mic[sample_at_ms(2000)], mic_mark, "mic audio during the system gap");
+        assert_eq!(got.sys[sample_at_ms(2000)], 0, "system is silent in its gap");
+        assert_eq!(got.sys[sample_at_ms(5000)], sys_mark, "system audio after the gap, on time");
+        assert_eq!(got.mic[sample_at_ms(5000)], 0, "and the mic channel has nothing there");
+        assert!(
+            got.mic.iter().all(|&v| v == 0 || v == mic_mark) && got.sys.iter().all(|&v| v == 0 || v == sys_mark),
+            "no sample is a sum of both sides"
+        );
     }
 }

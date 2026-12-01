@@ -6,6 +6,8 @@ pub mod echo_cancel;
 pub mod encoder;
 pub mod mic_capture;
 pub mod recorder;
+pub mod recording_decode;
+pub mod recording_format;
 pub mod recording_mixer;
 pub mod resampler;
 pub mod session_monitor;
@@ -23,6 +25,7 @@ use crate::audio::capture_supervisor::{
     CaptureCounters, CaptureKind, SideHandle, SideSpec, StatusSink, SystemClock, START_TIMEOUT,
 };
 use crate::audio::recorder::SharedRecorder;
+use crate::audio::recording_format::RecordingLayout;
 use crate::audio::vad::VoiceActivityDetector;
 
 // ── Two-Party Model Types ──
@@ -597,11 +600,11 @@ impl Drop for AudioCaptureManager {
     }
 }
 
-/// Silence for the time capture was paused by a device change (16 kHz mono),
-/// at most a minute.
+/// Silence for the time capture was paused by a device change (16 kHz, both
+/// channels of the recording), at most a minute.
 fn gap_silence(gap: std::time::Duration) -> Vec<i16> {
     let ms = gap.as_millis().min(60_000) as usize;
-    vec![0; ms * 16]
+    vec![0; ms * 16 * 2]
 }
 
 /// The output contract consumed by STT (Sub-PRD 4).
@@ -645,12 +648,17 @@ pub struct AudioLevel {
 /// Post-meeting recording pipeline.
 ///
 /// Steps:
-/// 1. Extract waveform peaks from WAV (CPU-bound, runs in spawn_blocking)
-/// 2. Encode WAV → OGG/Opus (CPU-bound, runs in spawn_blocking)
+/// 1. Extract waveform peaks from the WAV (CPU-bound, runs in spawn_blocking).
+///    The WAV has 2 channels (You, Them) or, for older recordings, 1; the
+///    waveform is of both sides together either way.
+/// 2. Encode WAV → OGG/Opus (CPU-bound, runs in spawn_blocking): one file with
+///    the two sides on separate channels (`split`), or a plain mono file
+///    (`mixed`) for a 1-channel WAV or one where the second side never made
+///    a sound (in-person meetings).
 /// 3. If Opus succeeds: delete WAV, use .ogg as recording_path
 ///    If Opus fails: keep WAV, use .wav as recording_path (graceful fallback)
 /// 4. Write waveform JSON to <recordings_dir>/<meeting_id>.waveform.json
-/// 5. Update DB with recording_path, recording_size, waveform_path, recording_offset_ms
+/// 5. Update DB with recording_path, recording_size, waveform_path, recording_offset_ms, recording_layout
 /// 6. Emit "recording_ready" to frontend
 ///
 /// Called via tokio::spawn from end_meeting — does NOT block the IPC response.
@@ -719,14 +727,24 @@ pub async fn process_recording(
     })
     .await;
 
-    let (recording_path, recording_size) = match encode_result {
-        Ok(Ok(size)) => {
+    // The kept WAV is `split` when it has two channels (the same file the
+    // player downmixes), `mixed` when it is an old mono one.
+    let wav_layout = || match crate::audio::encoder::wav_channels(&wav_path_clone) {
+        Ok(2) => RecordingLayout::Split,
+        _ => RecordingLayout::Mixed,
+    };
+    let (recording_path, recording_size, recording_layout) = match encode_result {
+        Ok(Ok(done)) => {
             // Opus encoding succeeded — delete the WAV to save space
             if let Err(e) = std::fs::remove_file(&wav_path_clone) {
                 log::warn!("Failed to delete WAV after Opus encoding: {}", e);
             }
-            log::info!("Opus encoding succeeded ({} bytes), WAV deleted", size);
-            (opus_path, size as i64)
+            log::info!(
+                "Opus encoding succeeded ({} bytes, {}), WAV deleted",
+                done.size,
+                done.layout.as_str()
+            );
+            (opus_path, done.size as i64, done.layout)
         }
         Ok(Err(e)) => {
             // Encoding failed — fall back to WAV
@@ -734,14 +752,14 @@ pub async fn process_recording(
             let wav_size = std::fs::metadata(&wav_path_clone)
                 .map(|m| m.len() as i64)
                 .unwrap_or(0);
-            (wav_path_clone.clone(), wav_size)
+            (wav_path_clone.clone(), wav_size, wav_layout())
         }
         Err(e) => {
             log::error!("Opus encoding task panicked: {:?}", e);
             let wav_size = std::fs::metadata(&wav_path_clone)
                 .map(|m| m.len() as i64)
                 .unwrap_or(0);
-            (wav_path_clone.clone(), wav_size)
+            (wav_path_clone.clone(), wav_size, wav_layout())
         }
     };
 
@@ -765,6 +783,13 @@ pub async fn process_recording(
                     recording_offset_ms,
                 )
                 .map_err(|e| e.to_string())
+                .map(|()| {
+                    crate::db::meetings::set_recording_layout(
+                        guard.connection(),
+                        &meeting_id_clone,
+                        recording_layout,
+                    )
+                })
             }
             Err(e) => Err(format!("DB lock poisoned: {}", e)),
         }
@@ -789,6 +814,7 @@ pub async fn process_recording(
         "recording_size": recording_size,
         "waveform_path": waveform_path_str,
         "recording_offset_ms": recording_offset_ms,
+        "recording_layout": recording_layout.as_str(),
     });
 
     if let Err(e) = app.emit("recording_ready", &payload) {
@@ -817,21 +843,44 @@ mod tests {
         mgr.recording_enabled = true;
         let rec = SharedRecorder::new(recorder::start_recording_at(path.clone()).unwrap());
         let started = rec.start_time_ms;
-        rec.write_samples(&[100; 16_000]); // 1 s before the change
+        rec.write_samples(&[100; 32_000]); // 1 s (both channels) before the change
         mgr.recorder = Some(rec);
 
         assert_eq!(mgr.stop_capture(true), None, "nothing to process yet");
         std::thread::sleep(std::time::Duration::from_millis(200));
         mgr.resume_or_start_recording();
-        mgr.recorder.as_ref().unwrap().write_samples(&[100; 16_000]); // 1 s after
+        mgr.recorder.as_ref().unwrap().write_samples(&[100; 32_000]); // 1 s after
 
         let (saved, start_time_ms) = mgr.stop_capture(false).expect("recording info at End");
         assert_eq!((saved.as_path(), start_time_ms), (path.as_path(), started));
         let reader = hound::WavReader::open(&path).unwrap();
+        assert_eq!(reader.spec().channels, 2, "You and Them");
         let samples: Vec<i16> = reader.into_samples::<i16>().map(Result::unwrap).collect();
-        assert!(samples.len() >= 32_000 + 3_200, "both parts and the gap: {}", samples.len());
+        assert!(samples.len() >= 64_000 + 6_400, "both parts and the gap: {}", samples.len());
         assert_eq!(samples[0], 100, "audio from before the change is still there");
-        assert_eq!(samples[16_000], 0, "the gap is silence");
+        assert_eq!(samples[32_000], 0, "the gap is silence on both channels");
+        assert_eq!(samples[32_001], 0);
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    /// In-person meetings have one side: the room is on channel 0 and channel 1
+    /// stays silent, so the file is stored as a plain mono recording.
+    #[test]
+    fn room_audio_goes_on_channel_zero_and_is_stored_mixed() {
+        let path = temp_wav("room");
+        let rec = SharedRecorder::new(recorder::start_recording_at(path.clone()).unwrap());
+        rec.write_mono_left(&[500; 16_000]);
+        rec.stop().unwrap();
+        let reader = hound::WavReader::open(&path).unwrap();
+        assert_eq!(reader.spec().channels, 2);
+        let samples: Vec<i16> = reader.into_samples::<i16>().map(Result::unwrap).collect();
+        assert_eq!(samples.len(), 32_000);
+        assert!(samples.chunks(2).all(|f| f == [500, 0]), "room on 0, nothing on 1");
+
+        let ogg = path.with_extension("ogg");
+        let made = encoder::encode_wav_to_opus(&path, &ogg).unwrap();
+        assert_eq!(made.layout, RecordingLayout::Mixed);
+        assert_eq!(recording_decode::decode_recording(&ogg).unwrap().len(), 16_000);
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 
@@ -901,19 +950,19 @@ mod tests {
         let rig = Rig::new(&["Mic"]);
         let errors = fake_side(&mut mgr, &rig, CaptureKind::Mic, "Mic");
 
-        rec.write_samples(&[100; 16_000]);
+        rec.write_samples(&[100; 32_000]);
         errors.send(invalidated(CaptureSide::You)).unwrap();
         wait_until(|| rig.attempts(CaptureSide::You) == 2);
         assert_eq!(rig.attempts(CaptureSide::You), 2, "the mic was reopened");
         assert_eq!(rig.live(CaptureSide::You), 1);
         assert!(mgr.recording_paused_at.is_none());
-        rec.write_samples(&[100; 16_000]);
+        rec.write_samples(&[100; 32_000]);
 
         let (saved, _) = mgr.stop_capture(false).expect("one recording at End");
         assert_eq!(saved, path);
         let reader = hound::WavReader::open(&path).unwrap();
         let samples: Vec<i16> = reader.into_samples::<i16>().map(Result::unwrap).collect();
-        assert_eq!(samples.len(), 32_000, "before and after the rebuild, in one file");
+        assert_eq!(samples.len(), 64_000, "before and after the rebuild, in one file");
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 
@@ -1068,8 +1117,9 @@ mod tests {
 
     #[test]
     fn gap_silence_is_capped_at_a_minute() {
-        assert_eq!(gap_silence(std::time::Duration::from_millis(250)).len(), 4_000);
-        assert_eq!(gap_silence(std::time::Duration::from_secs(600)).len(), 60 * 16_000);
+        // Two samples (You, Them) per frame.
+        assert_eq!(gap_silence(std::time::Duration::from_millis(250)).len(), 8_000);
+        assert_eq!(gap_silence(std::time::Duration::from_secs(600)).len(), 2 * 60 * 16_000);
     }
 
     #[test]

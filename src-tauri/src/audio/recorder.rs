@@ -1,6 +1,11 @@
 // Sub-PRD 3: Audio recording to WAV file
 // Writes PCM data to file in a background thread
 // Saves to %APPDATA%/com.nexq.app/recordings/{meeting_id}.wav
+//
+// The WAV is 16 kHz, 16-bit, 2 channels: channel 0 "You" (mic after echo
+// cancellation), channel 1 "Them" (system audio). Samples are written as
+// interleaved frames (You, Them, You, Them, ...). Recordings made before the
+// split are 1-channel WAVs; everything that reads one handles both.
 
 use hound::{SampleFormat, WavSpec, WavWriter};
 use std::fs;
@@ -13,8 +18,8 @@ use std::sync::{Arc, Mutex};
 const RECORDING_SAMPLE_RATE: u32 = 16000;
 /// Number of bits per sample
 const BITS_PER_SAMPLE: u16 = 16;
-/// Number of channels (mono)
-const NUM_CHANNELS: u16 = 1;
+/// Number of channels: 0 = You, 1 = Them
+const NUM_CHANNELS: u16 = 2;
 
 /// Handle to an active recording session.
 /// Dropping the handle will stop the recording.
@@ -37,8 +42,8 @@ enum RecorderMessage {
 }
 
 impl RecorderHandle {
-    /// Write PCM samples to the recording.
-    /// Samples should be 16kHz mono 16-bit PCM.
+    /// Write PCM to the recording: 16 kHz 16-bit, interleaved frames
+    /// (You, Them, You, Them, ...), so an even number of samples.
     pub fn write_samples(&self, samples: &[i16]) {
         if samples.is_empty() {
             return;
@@ -198,10 +203,11 @@ fn recorder_thread_fn(
 
     match writer.finalize() {
         Ok(()) => {
-            let duration_secs = total_samples as f64 / RECORDING_SAMPLE_RATE as f64;
+            let frames = total_samples / NUM_CHANNELS as u64;
+            let duration_secs = frames as f64 / RECORDING_SAMPLE_RATE as f64;
             log::info!(
-                "Recording finalized: {} samples ({:.1}s) at {}",
-                total_samples,
+                "Recording finalized: {} frames ({:.1}s) at {}",
+                frames,
                 duration_secs,
                 path.display()
             );
@@ -212,6 +218,16 @@ fn recorder_thread_fn(
             Some(path)
         }
     }
+}
+
+/// Mono samples as frames with channel 1 silent.
+pub fn interleave_left(mono: &[i16]) -> Vec<i16> {
+    let mut frames = Vec::with_capacity(mono.len() * 2);
+    for &s in mono {
+        frames.push(s);
+        frames.push(0);
+    }
+    frames
 }
 
 /// A thread-safe wrapper for RecorderHandle that allows concurrent writes.
@@ -230,13 +246,22 @@ impl SharedRecorder {
         }
     }
 
-    /// Write samples to the recording (thread-safe).
+    /// Write interleaved frames (You, Them, ...) to the recording (thread-safe).
     pub fn write_samples(&self, samples: &[i16]) {
         if let Ok(guard) = self.inner.lock() {
             if let Some(ref handle) = *guard {
                 handle.write_samples(samples);
             }
         }
+    }
+
+    /// Write mono audio on channel 0 with channel 1 silent: the room of an
+    /// in-person meeting, which has no second side.
+    pub fn write_mono_left(&self, mono: &[i16]) {
+        if mono.is_empty() {
+            return;
+        }
+        self.write_samples(&interleave_left(mono));
     }
 
     /// Stop the recording and return the file path.

@@ -516,7 +516,7 @@ pub async fn start_capture(
                         chunk.timestamp_ms,
                         sink,
                     ),
-                    AudioSource::Room => rec.write_samples(&chunk.pcm_data),
+                    AudioSource::Room => rec.write_mono_left(&chunk.pcm_data),
                 }
             }
 
@@ -1837,7 +1837,7 @@ pub async fn start_capture_per_party(
                         chunk.timestamp_ms,
                         sink,
                     ),
-                    AudioSource::Room => rec.write_samples(&chunk.pcm_data),
+                    AudioSource::Room => rec.write_mono_left(&chunk.pcm_data),
                 }
             }
 

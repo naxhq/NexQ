@@ -97,7 +97,15 @@ export interface Meeting {
   topic_sections?: TopicSection[];
   action_items?: ActionItem[];
   noise_preset?: string;
+  /** How the recording keeps You and Them. Only present when the meeting has a recording. */
+  recording_layout?: RecordingLayout;
 }
+
+/**
+ * How a recording keeps the two sides. `mixed`: one mono track (every meeting
+ * recorded before the split). `split`: You on channel 0, Them on channel 1.
+ */
+export type RecordingLayout = "mixed" | "split";
 
 export interface RecordingInfo {
   path: string;
@@ -106,6 +114,7 @@ export interface RecordingInfo {
   waveform_path: string;
   offset_ms: number;
   waveform_data?: WaveformData | null;
+  layout: RecordingLayout;
 }
 
 export interface WaveformData {
