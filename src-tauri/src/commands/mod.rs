@@ -24,6 +24,7 @@ pub mod recording_commands;
 pub mod retention_commands;
 pub mod translation_commands;
 pub mod translation_model_commands;
+pub mod them_source_commands;
 pub mod tray_commands;
 pub mod updater_commands;
 pub mod vocabulary_commands;

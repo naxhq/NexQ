@@ -74,6 +74,8 @@ cpal = "0.18"
 
 # Windows-specific
 [target.'cfg(windows)'.dependencies]
+# Per-application loopback capture (Them = only the call app), Windows 11 / build 20348+.
+wasapi = "0.28"
 windows = { version = "0.62", features = [
     "Win32_Security_Credentials",
     "Win32_Foundation",
@@ -110,6 +112,10 @@ windows = { version = "0.62", features = [
     "Win32_Security",
     # open without following links, final path of a handle (workspace_search::safe_open)
     "Win32_Storage_FileSystem",
+    # Per-app audio: process list (pid, parent, exe), Windows build number, app icons
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_SystemInformation",
+    "Wdk_System_SystemServices",
 ] }
 
 # macOS-specific

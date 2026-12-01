@@ -233,6 +233,7 @@ pub async fn start_capture(
             .lock()
             .map_err(|_| "Audio state lock poisoned".to_string())?;
         let mgr = guard.get_or_insert_with(AudioCaptureManager::new);
+        crate::commands::them_source_commands::prepare_capture_all(&app, mgr);
         mgr.start_capture(&mic_device_id, &system_device_id, false, tx, capture_status_sink(&app))?;
         for warning in mgr.take_warnings() {
             let _ = app.emit("capture_warning", warning);
@@ -474,6 +475,9 @@ pub async fn start_capture(
                     continue;
                 }
             };
+            if chunk.source == AudioSource::SystemReference {
+                continue; // only the per-party loop uses the echo reference
+            }
             let vad_result = vad.process_chunk(&chunk.pcm_data);
             chunk.is_speech = vad_result.is_speech;
 
@@ -483,7 +487,7 @@ pub async fn start_capture(
                     mic_emit_counter += 1;
                     mic_emit_counter % 3 == 0
                 }
-                AudioSource::System => {
+                AudioSource::System | AudioSource::SystemReference => {
                     system_emit_counter += 1;
                     system_emit_counter % 3 == 0
                 }
@@ -510,7 +514,7 @@ pub async fn start_capture(
                         chunk.timestamp_ms,
                         sink,
                     ),
-                    AudioSource::System => recording_mixer.push(
+                    AudioSource::System | AudioSource::SystemReference => recording_mixer.push(
                         MixSide::System,
                         &chunk.pcm_data,
                         chunk.timestamp_ms,
@@ -584,6 +588,7 @@ pub async fn stop_capture(app: AppHandle, keep_recording: Option<bool>) -> Resul
                     if let Ok(mut refusals) = state.auto_refusals.lock() {
                         *refusals = [None, None];
                     }
+                    crate::commands::them_source_commands::forget_meeting(&state);
                 }
                 info
             }
@@ -1324,6 +1329,7 @@ pub async fn start_capture_per_party(
             "AudioCaptureManager::start_capture mic='{}', system='{}'",
             mic_device, system_device
         );
+        crate::commands::them_source_commands::prepare_capture(&app, mgr);
         mgr.start_capture(&mic_device, &system_device, system_is_input, tx, capture_status_sink(&app))?;
         for warning in mgr.take_warnings() {
             let _ = app.emit("capture_warning", warning);
@@ -1725,6 +1731,12 @@ pub async fn start_capture_per_party(
             // get the cleaned mic.
             let cancel_echo = echo_reference && echo_flag.load(Ordering::Relaxed);
             match chunk.source {
+                // The full loopback while "Them" is one app's audio: the echo
+                // canceller's reference and nothing else (see audio::per_app).
+                AudioSource::SystemReference => {
+                    echo.reference(cancel_echo, &chunk.pcm_data);
+                    continue;
+                }
                 AudioSource::System => echo.reference(cancel_echo, &chunk.pcm_data),
                 AudioSource::Mic => {
                     mic_times.input(chunk.pcm_data.len(), chunk.timestamp_ms);
@@ -1740,7 +1752,7 @@ pub async fn start_capture_per_party(
             // Apply VAD from the correct per-source instance
             let vad_result = match chunk.source {
                 AudioSource::Mic | AudioSource::Room => mic_vad.process_chunk(&chunk.pcm_data),
-                AudioSource::System => sys_vad.process_chunk(&chunk.pcm_data),
+                AudioSource::System | AudioSource::SystemReference => sys_vad.process_chunk(&chunk.pcm_data),
             };
             chunk.is_speech = vad_result.is_speech;
 
@@ -1772,7 +1784,7 @@ pub async fn start_capture_per_party(
                         last_mic_stats = std::time::Instant::now();
                     }
                 }
-                AudioSource::System => {
+                AudioSource::System | AudioSource::SystemReference => {
                     system_chunk_count += 1;
                     if system_chunk_count == 1 {
                         log::info!("First system audio chunk received — 'Them' capture is active");
@@ -1798,7 +1810,7 @@ pub async fn start_capture_per_party(
                     mic_emit_ctr += 1;
                     mic_emit_ctr % 3 == 0
                 }
-                AudioSource::System => {
+                AudioSource::System | AudioSource::SystemReference => {
                     sys_emit_ctr += 1;
                     sys_emit_ctr % 3 == 0
                 }
@@ -1831,7 +1843,7 @@ pub async fn start_capture_per_party(
                             off += n;
                         }
                     }
-                    AudioSource::System => recording_mixer.push(
+                    AudioSource::System | AudioSource::SystemReference => recording_mixer.push(
                         MixSide::System,
                         &chunk.pcm_data,
                         chunk.timestamp_ms,
@@ -1858,7 +1870,7 @@ pub async fn start_capture_per_party(
                         }
                     }
                 }
-                AudioSource::System => {
+                AudioSource::System | AudioSource::SystemReference => {
                     if !them_muted_flag.load(Ordering::Relaxed) {
                         if let Some(ref mut provider) = them_stt_provider {
                             if let Err(e) = provider.feed_audio(chunk).await {

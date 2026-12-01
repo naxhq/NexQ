@@ -5,7 +5,7 @@
 
 // == AUDIO TYPES ==
 
-export type AudioSource = "Mic" | "System" | "Room";
+export type AudioSource = "Mic" | "System" | "SystemReference" | "Room";
 
 // == MEETING MODE TYPES ==
 
@@ -684,6 +684,47 @@ export interface AudioCaptureStatus {
   state: CaptureState;
   device: string;
   message: string;
+}
+
+/**
+ * Which audio "Them" listens to (Rust `ThemAudioSource`). `app` is one app by
+ * executable name (never a process id); `name` is only what the picker showed.
+ * A config saved before this setting is `{ mode: "all" }`.
+ */
+export type ThemAudioSource =
+  | { mode: "all" }
+  | { mode: "call_app_auto" }
+  | { mode: "app"; exe: string; name?: string | null };
+
+/** Whether this PC can capture one app (Rust `PerAppSupport`). `reason` explains when it can't. */
+export interface PerAppSupport {
+  supported: boolean;
+  reason: string | null;
+}
+
+/** A row of the app picker (Rust `AudioApp`): a running call app or an app playing audio. */
+export interface AudioApp {
+  exe: string;
+  name: string;
+  call_app: boolean;
+  playing: boolean;
+  /** PNG data URI of the app's icon, when Windows gave one. */
+  icon: string | null;
+}
+
+/**
+ * How "Them"'s source is doing (Rust `ThemSourceStatus`, event `them_source_status`).
+ * `all`: everything is captured (`note` says why when a per-app mode fell back).
+ * `capturing`: the app is. `no_audio`: it runs but is silent. `closed`: it isn't running.
+ */
+export interface ThemSourceStatus {
+  mode: "all" | "call_app_auto" | "app";
+  state: "all" | "capturing" | "no_audio" | "closed";
+  app_name: string | null;
+  exe: string | null;
+  note: string | null;
+  /** The source was chosen for this meeting only (the quick switcher). */
+  meeting_only: boolean;
 }
 
 export interface AudioSessionInfo {

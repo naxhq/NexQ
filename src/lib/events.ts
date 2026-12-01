@@ -42,6 +42,7 @@ import type {
   WindowMeetingEndedEvent,
   MeetingTitleChangedEvent,
   OverlayMeetingReadyEvent,
+  ThemSourceStatus,
 } from "./types";
 
 // == TRANSCRIPT EVENTS ==
@@ -380,6 +381,11 @@ export function onAgentFallback(
 /** Audio capture started with the mic only: the other party couldn't be captured. */
 export function onCaptureWarning(handler: (message: string) => void): Promise<UnlistenFn> {
   return listen<string>("capture_warning", (e) => handler(e.payload));
+}
+
+/** The app "Them" listens to is quiet or closed, or everything is captured again. */
+export function onThemSourceStatus(handler: (status: ThemSourceStatus) => void): Promise<UnlistenFn> {
+  return listen<ThemSourceStatus>("them_source_status", (e) => handler(e.payload));
 }
 
 /** A capture side is reconnecting its device, got it back, or gave up. */

@@ -92,6 +92,8 @@ pub struct AppState {
     /// Remove the other side's voice that the mic picks up from the speakers
     /// (audio::echo_cancel). Read per chunk, so it applies mid-meeting.
     pub echo_cancellation: Arc<AtomicBool>,
+    /// Which audio "Them" listens to: all system audio or one app (audio::per_app).
+    pub them_source: Arc<Mutex<crate::audio::per_app::ThemSourceState>>,
     /// Original default capture endpoint ID saved before IPolicyConfig override.
     /// Set when Web Speech / Windows Speech uses a non-default device; restored on stop.
     pub original_default_device: Arc<Mutex<Option<String>>>,
@@ -219,6 +221,7 @@ impl AppState {
             you_muted: Arc::new(AtomicBool::new(false)),
             them_muted: Arc::new(AtomicBool::new(false)),
             echo_cancellation: Arc::new(AtomicBool::new(true)),
+            them_source: Arc::new(Mutex::new(Default::default())),
             original_default_device: Arc::new(Mutex::new(None)),
             ipolicy_target_endpoint: Arc::new(Mutex::new(None)),
             active_scenario: Arc::new(RwLock::new(ActiveScenario::default())),

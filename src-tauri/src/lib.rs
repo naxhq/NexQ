@@ -52,6 +52,7 @@ use tauri::{
 use commands::audio_commands;
 // == MODULE COMMANDS: stt ==
 use commands::stt_commands;
+use commands::them_source_commands;
 use commands::vocabulary_commands;
 // == MODULE COMMANDS: llm ==
 use commands::llm_commands;
@@ -770,6 +771,11 @@ pub fn run() {
             audio_commands::set_source_muted,
             audio_commands::get_mute_status,
             audio_commands::set_echo_cancellation,
+            them_source_commands::get_per_app_support,
+            them_source_commands::list_audio_apps,
+            them_source_commands::set_them_audio_source,
+            them_source_commands::sync_them_audio_source,
+            them_source_commands::get_them_source_status,
             audio_commands::ensure_ipolicy_override,
             // == COMMANDS: stt ==
             stt_commands::set_stt_provider,

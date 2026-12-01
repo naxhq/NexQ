@@ -1586,6 +1586,11 @@ mod tests {
         ("vocabulary_commands", "get_vocabulary", Read),
         ("vocabulary_commands", "set_vocabulary", Exempt("a spelling list, not access to anything; read when a meeting starts")),
         ("vocabulary_commands", "get_vocabulary_usage", Read),
+        ("them_source_commands", "get_per_app_support", Read),
+        ("them_source_commands", "list_audio_apps", Read),
+        ("them_source_commands", "set_them_audio_source", Exempt("which audio Them listens to, not what a scope may use")),
+        ("them_source_commands", "sync_them_audio_source", Exempt("pushes the saved audio source at load, not what a scope may use")),
+        ("them_source_commands", "get_them_source_status", Read),
     ];
 
     fn other_sources() -> Vec<(&'static str, String)> {
@@ -1598,6 +1603,7 @@ mod tests {
             ("sources_commands", code(include_str!("sources_commands.rs"))),
             ("workspace_chat_commands", code(include_str!("workspace_chat_commands.rs"))),
             ("vocabulary_commands", code(include_str!("vocabulary_commands.rs"))),
+            ("them_source_commands", code(include_str!("them_source_commands.rs"))),
             ("retention_commands", code(include_str!("retention_commands.rs"))),
         ]
     }
