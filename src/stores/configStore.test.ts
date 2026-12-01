@@ -556,6 +556,51 @@ describe("configStore: a saved STT config loads exactly as saved", () => {
   });
 });
 
+describe("configStore: the upgrade notice about Auto-Summary and AI titles", () => {
+  beforeEach(() => {
+    saved.clear();
+    invoke.mockReset();
+    invoke.mockImplementation(async () => null);
+    vi.spyOn(console, "log").mockImplementation(() => {});
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it("is pending for a config saved by an older version, which has no marker", async () => {
+    saved.set("firstRunCompleted", true);
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().postMeetingNoticePending).toBe(true);
+    expect(saved.has("autoSummaryNoticeShown")).toBe(false);
+  });
+
+  it("is pending when only a saved audio config or AI provider marks the config as older", async () => {
+    saved.set("llmProvider", "openai");
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().postMeetingNoticePending).toBe(true);
+  });
+
+  it("is never pending on a fresh install, which is marked as told", async () => {
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().postMeetingNoticePending).toBe(false);
+    expect(saved.get("autoSummaryNoticeShown")).toBe(true);
+  });
+
+  it("is not pending again once shown, and the marker is saved", async () => {
+    saved.set("firstRunCompleted", true);
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    store.getState().markPostMeetingNoticeShown();
+    expect(store.getState().postMeetingNoticePending).toBe(false);
+    await vi.waitFor(() => expect(saved.get("autoSummaryNoticeShown")).toBe(true));
+
+    const next = await freshStore();
+    await next.getState().loadConfig();
+    expect(next.getState().postMeetingNoticePending).toBe(false);
+  });
+});
+
 describe("configStore: AI titles and automatic export", () => {
   beforeEach(() => {
     saved.clear();
