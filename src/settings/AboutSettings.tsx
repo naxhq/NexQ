@@ -355,6 +355,13 @@ export function AboutSettings() {
           NexQ is an open desktop application. All processing can run locally
           with Ollama or LM Studio, or optionally connect to cloud AI providers.
         </p>
+        <button
+          type="button"
+          onClick={() => open(`${GITHUB_URL}/blob/main/THIRD_PARTY_NOTICES.md`)}
+          className="mt-2 text-xs text-muted-foreground underline underline-offset-2 transition-colors hover:text-foreground"
+        >
+          Open source licenses
+        </button>
       </div>
     </div>
   );
