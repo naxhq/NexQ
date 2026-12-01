@@ -71,7 +71,7 @@ export async function generateSummaryText(meeting: Meeting, timeoutMs = SUMMARY_
         finish(null);
       }));
       const segments = assistSegments(meeting.transcript.filter((s) => s.is_final), false, meeting.speakers);
-      await generateAssist("MeetingSummary", undefined, { requestId, transcriptSegments: segments, pastMeetingId: meeting.id });
+      await generateAssist("MeetingSummary", undefined, { requestId, transcriptSegments: segments, pastMeetingId: meeting.id, background: true });
     })().catch((err) => {
       console.warn("[autoSummary] could not start:", err);
       finish(null);

@@ -45,6 +45,14 @@ describe("generateAssist", () => {
     expect(invoke.mock.calls[1][1].sources).toEqual({ library: true, tools: false });
   });
 
+  it("marks an automatic summary as background, and leaves every other request without the flag", async () => {
+    useTranscriptStore.setState({ segments: [] } as never);
+    await generateAssist("MeetingSummary", undefined, { pastMeetingId: "m1", background: true });
+    await generateAssist("MeetingSummary", undefined, { pastMeetingId: "m1" });
+    expect(invoke.mock.calls[0][1].background).toBe(true);
+    expect("background" in invoke.mock.calls[1][1]).toBe(false);
+  });
+
   it("names the picked transcript lines by id and sends no text of them in the question", async () => {
     useTranscriptStore.setState({ segments: [{ id: "a", text: "hello", speaker: "Them", timestamp_ms: 1, is_final: true }] } as never);
     await generateAssist("Assist", undefined, { selectedSegmentIds: ["a"] });

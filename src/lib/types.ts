@@ -900,6 +900,12 @@ export interface GenerateAssistOptions {
    * quoted data; `customQuestion` is then only what the user typed about them.
    */
   selectedSegmentIds?: string[];
+  /**
+   * An automatic summary of a finished meeting: runs beside the user's own
+   * questions instead of taking the one answer slot (a question asked meanwhile is
+   * not refused). Honoured only for `MeetingSummary` with `pastMeetingId`.
+   */
+  background?: boolean;
 }
 
 /** What a request was about, when the user picked transcript lines for it. */

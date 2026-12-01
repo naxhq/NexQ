@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { hasConfiguredLlm, shouldAutoSummarize, spokenSegmentCount } from "./autoSummary";
+import type { Meeting } from "./types";
 import type { TranscriptSegment } from "./types";
 
 const on = { autoSummary: true, hasLlm: true, spokenSegments: 3, hasSummary: false };
@@ -33,5 +34,27 @@ describe("hasConfiguredLlm", () => {
     expect(hasConfiguredLlm({ llmProvider: "openai", llmModel: "gpt-4o" })).toBe(true);
     expect(hasConfiguredLlm({ llmProvider: "openai", llmModel: "" })).toBe(false);
     expect(hasConfiguredLlm({ llmProvider: "claude_cli", llmModel: "" })).toBe(true);
+  });
+});
+
+describe("the automatic summary request", () => {
+  it("runs in the background, so a question asked meanwhile is not refused", async () => {
+    const generateAssist = vi.fn().mockRejectedValue(new Error("stop here"));
+    vi.resetModules();
+    vi.doMock("./ipc", () => ({ generateAssist, cancelGeneration: vi.fn() }));
+    vi.doMock("./events", () => ({
+      onStreamToken: async () => () => {},
+      onStreamEnd: async () => () => {},
+      onStreamError: async () => () => {},
+    }));
+    const { generateSummaryText: run } = await import("./autoSummary");
+    const meeting = { id: "m1", transcript: [], speakers: [] } as unknown as Meeting;
+    expect(await run(meeting, 1000)).toBeNull();
+    expect(generateAssist).toHaveBeenCalledTimes(1);
+    const [mode, , opts] = generateAssist.mock.calls[0];
+    expect(mode).toBe("MeetingSummary");
+    expect(opts).toMatchObject({ pastMeetingId: "m1", background: true });
+    vi.doUnmock("./ipc");
+    vi.doUnmock("./events");
   });
 });

@@ -295,6 +295,7 @@ export async function generateAssist(
     ...(opts.scope && opts.scope.kind !== "default" ? { scope: opts.scope } : {}),
     ...(opts.images && opts.images.length > 0 ? { images: opts.images } : {}),
     ...(opts.selectedSegmentIds && opts.selectedSegmentIds.length > 0 ? { selectedSegmentIds: opts.selectedSegmentIds } : {}),
+    ...(opts.background ? { background: true } : {}),
   });
 }
 

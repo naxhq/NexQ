@@ -1082,9 +1082,13 @@ pub async fn generate_assist(
     images: Option<Vec<ImageAttachment>>,
     sources: Option<SourceToggles>,
     selected_segment_ids: Option<Vec<String>>,
+    background: Option<bool>,
     app_handle: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
+    // An automatic summary of a finished meeting runs beside the user's own
+    // questions: it does not take the foreground slot, so none of them is refused.
+    let background = background.unwrap_or(false) && mode == "MeetingSummary" && past_meeting_id.is_some();
     // The user's transcript scope (`scope` names the session scope below).
     let user_scope = scope;
     // Transcript lines the user picked: looked up in the snapshot by id and put in
@@ -1118,9 +1122,13 @@ pub async fn generate_assist(
         // The guard releases the engine on every exit path (early returns included),
         // and only once this function, and so `stream_completion`, has finished.
         // It covers the Claude session path and the fallback alike.
-        let guard = engine
-            .begin_generation(&request_id)
-            .ok_or_else(|| "Generation already in progress".to_string())?;
+        let guard = if background {
+            crate::intelligence::Claim::Background(engine.begin_background_generation(&request_id))
+        } else {
+            crate::intelligence::Claim::Foreground(
+                engine.begin_generation(&request_id).ok_or_else(|| "Generation already in progress".to_string())?,
+            )
+        };
 
         // Look up per-action config
         let action_cfg = engine.get_action_config(&mode).cloned();
