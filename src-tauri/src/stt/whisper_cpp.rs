@@ -235,6 +235,8 @@ pub struct WhisperCppSTT {
 
     // Feedback channel
     feedback_rx: Option<std::sync::Mutex<std::sync::mpsc::Receiver<FastPassFeedback>>>,
+    /// Counts this provider as a live local session (decides the thread count).
+    _local_session: crate::stt::local_threads::LocalSession,
 }
 
 impl WhisperCppSTT {
@@ -262,6 +264,7 @@ impl WhisperCppSTT {
             inference_tx: None,
             inference_thread: None,
             feedback_rx: None,
+            _local_session: crate::stt::local_threads::LocalSession::register(),
         }
     }
 
@@ -355,6 +358,8 @@ impl STTProvider for WhisperCppSTT {
         let stop_flag = Arc::clone(&self.stop_flag);
         let tx = result_tx.clone();
         let outstanding = Arc::clone(&self.passes_outstanding);
+        let threads = crate::stt::local_threads::session_threads() as i32;
+        log::info!("WhisperCppSTT: {threads} threads");
 
         let thread = std::thread::spawn(move || {
             use whisper_rs::{
@@ -405,7 +410,7 @@ impl STTProvider for WhisperCppSTT {
                 params.set_print_progress(false);
                 params.set_print_realtime(false);
                 params.set_print_timestamps(false);
-                params.set_n_threads(4);
+                params.set_n_threads(threads);
                 params.set_no_context(true);
                 // Suppress blank/silence hallucinations
                 params.set_suppress_blank(true);

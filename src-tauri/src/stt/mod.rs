@@ -2,6 +2,7 @@ pub mod deepgram;
 pub mod deepgram_flux;
 pub mod fbank;
 pub mod local_engines;
+pub mod local_threads;
 pub mod provider;
 pub mod whisper_cpp;
 pub mod windows_native;

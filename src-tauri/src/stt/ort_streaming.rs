@@ -74,6 +74,8 @@ pub struct OrtStreamingSTT {
     inference_thread: Option<std::thread::JoinHandle<()>>,
     segment_counter: u64,
     app_handle: Option<AppHandle>,
+    /// Counts this provider as a live local session (decides the thread count).
+    _local_session: crate::stt::local_threads::LocalSession,
 }
 
 impl OrtStreamingSTT {
@@ -88,6 +90,7 @@ impl OrtStreamingSTT {
             inference_thread: None,
             segment_counter: 0,
             app_handle: None,
+            _local_session: crate::stt::local_threads::LocalSession::register(),
         }
     }
 
@@ -148,6 +151,8 @@ impl STTProvider for OrtStreamingSTT {
         let stop_flag = Arc::clone(&self.stop_flag);
         let seg_start = self.segment_counter;
         let app_handle = self.app_handle.clone();
+        let threads = crate::stt::local_threads::session_threads();
+        log::info!("OrtStreamingSTT: {threads} threads");
 
         let thread = std::thread::Builder::new()
             .name("ort-stt-inference".to_string())
@@ -160,6 +165,7 @@ impl STTProvider for OrtStreamingSTT {
                     result_tx,
                     seg_start,
                     app_handle,
+                    threads,
                 );
             })?;
 
@@ -614,6 +620,7 @@ fn inference_thread_main(
     result_tx: mpsc::Sender<TranscriptResult>,
     segment_counter_start: u64,
     app_handle: Option<AppHandle>,
+    threads: usize,
 ) {
     // Helper to emit both to Rust log and frontend dev log
     let debug = |level: &str, msg: &str| {
@@ -647,7 +654,7 @@ fn inference_thread_main(
     };
 
     // Load ORT sessions (mut required for session.run())
-    let mut encoder = match load_ort_session(encoder_path) {
+    let mut encoder = match load_ort_session(encoder_path, threads) {
         Ok(s) => s,
         Err(e) => {
             debug("error", &format!("Encoder load failed: {}", e));
@@ -670,14 +677,14 @@ fn inference_thread_main(
         }
     };
 
-    let mut decoder = match load_ort_session(&files.decoder) {
+    let mut decoder = match load_ort_session(&files.decoder, threads) {
         Ok(s) => s,
         Err(e) => {
             debug("error", &format!("Decoder load failed: {}", e));
             return;
         }
     };
-    let mut joiner = match load_ort_session(&files.joiner) {
+    let mut joiner = match load_ort_session(&files.joiner, threads) {
         Ok(s) => s,
         Err(e) => {
             debug("error", &format!("Joiner load failed: {}", e));
@@ -973,13 +980,13 @@ fn inference_thread_main(
 }
 
 /// Load an ORT session from a file.
-fn load_ort_session(path: &std::path::Path) -> Result<ort::session::Session, String> {
+fn load_ort_session(path: &std::path::Path, threads: usize) -> Result<ort::session::Session, String> {
     let filename = path.file_name().unwrap_or_default().to_string_lossy();
 
     crate::ort_runtime::ensure_loaded()?;
     let session = ort::session::Session::builder()
         .map_err(|e| format!("Session builder error: {}", e))?
-        .with_intra_threads(4)
+        .with_intra_threads(threads)
         .map_err(|e| format!("Thread config error: {}", e))?
         .commit_from_file(path)
         .map_err(|e| format!("Failed to load {}: {}", filename, e))?;
