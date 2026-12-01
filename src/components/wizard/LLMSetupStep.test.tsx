@@ -66,6 +66,47 @@ describe("LLMSetupStep (first-run wizard)", () => {
     await waitFor(() => expect(activate).toHaveBeenCalledWith("codex_cli"));
   });
 
+  const NOT_INSTALLED: ClaudeCliStatus = { installed: false, binary_path: null, version: null, auth: null, npm_only: false, required_version: null };
+  const OPENCODE_SIGNED_IN: ClaudeCliStatus = {
+    installed: true,
+    binary_path: "C:\\opencode.exe",
+    version: "1.19.6",
+    auth: { logged_in: true, auth_method: "opencode", subscription_type: null, email: null, login: "subscription" },
+    npm_only: false,
+    required_version: null,
+  };
+  const onlyOpenCode = (status: ClaudeCliStatus) =>
+    ipc.cliAgentStatus.mockImplementation(async (kind: string) => (kind === "opencode_cli" ? status : NOT_INSTALLED));
+
+  it("OpenCode signed in with no model picked is not reported as ready: it points to the pickers", async () => {
+    onlyOpenCode(OPENCODE_SIGNED_IN);
+    render(<LLMSetupStep ollamaRunning={false} ollamaModels={[]} lmStudioRunning={false} lmStudioModels={[]} />);
+    // It is not a subscription, and the wizard says whose accounts it uses.
+    expect(await screen.findByText("Your own provider accounts")).toBeInTheDocument();
+    expect(screen.queryByText("Subscription")).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: /^OpenCode/ }));
+    expect(await screen.findByTestId("agent-pick-model")).toHaveTextContent(/pick a Fast and a Deep model for OpenCode in Settings/);
+    expect(screen.queryByRole("button", { name: "Use OpenCode" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/is your AI provider/)).not.toBeInTheDocument();
+    // With a model picked for each tier it can be used.
+    useConfigStore.setState({
+      cliAgentModels: { opencode_cli: [{ value: "anthropic/x", resolved_model: "anthropic/x", display_name: "Anthropic/X", description: "", supports_effort: false, effort_levels: [] }] },
+      cliAgentConfigs: {
+        ...useConfigStore.getState().cliAgentConfigs,
+        opencode_cli: { ...useConfigStore.getState().cliAgentConfigs.opencode_cli, fast_model: "anthropic/x", deep_model: "anthropic/x" },
+      },
+    });
+    expect(await screen.findByRole("button", { name: "Use OpenCode" })).toBeInTheDocument();
+  });
+
+  it("an OpenCode release NexQ is not tested with says to install 1.19, not to update", async () => {
+    onlyOpenCode({ ...OPENCODE_SIGNED_IN, version: "1.20.1", required_version: "1.19.x" });
+    render(<LLMSetupStep ollamaRunning={false} ollamaModels={[]} lmStudioRunning={false} lmStudioModels={[]} />);
+    expect(await screen.findByText("Needs OpenCode 1.19.x: install 1.19 to use it")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^OpenCode/ }));
+    expect(await screen.findByText(/NexQ is tested with OpenCode 1\.19\.x\. Install it with `npm i -g opencode-ai@1\.19`/)).toBeInTheDocument();
+  });
+
   it("a Claude Code that is too old is not offered as ready, even when logged in", async () => {
     ipc.cliAgentStatus.mockImplementation(async (kind: string) =>
       kind === "claude_cli"

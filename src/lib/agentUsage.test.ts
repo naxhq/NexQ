@@ -154,6 +154,11 @@ describe("outdated Claude Code", () => {
     expect(isOutdated(opencode)).toBe(true);
     expect(needsReleaseLine(opencode)).toBe(true);
     expect(needsReleaseLine(base)).toBe(false);
+    // By the CLI when the caller knows it: Claude's minimum version is never a line, and OpenCode's always is.
+    expect(needsReleaseLine(opencode, "opencode_cli")).toBe(true);
+    expect(needsReleaseLine({ ...opencode, required_version: "1.19.0" }, "opencode_cli")).toBe(true);
+    expect(needsReleaseLine(opencode, "claude_cli")).toBe(false);
+    expect(outdatedLine({ ...opencode, required_version: "1.19.0" }, "opencode_cli")).toBe("Needs OpenCode 1.19.0");
     expect(outdatedLine(opencode)).toBe("Needs OpenCode 1.19.x");
     expect(outdatedNote(opencode)).toBe(
       "NexQ is tested with OpenCode 1.19.x. Install it with `npm i -g opencode-ai@1.19`, then check the connection.",

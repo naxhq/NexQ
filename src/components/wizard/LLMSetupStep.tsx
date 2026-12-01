@@ -14,10 +14,11 @@ import {
   isApiBilled,
   isApiKeyLogin,
   isOutdated,
+  needsReleaseLine,
   outdatedLine,
   outdatedNote,
 } from "../../lib/agentUsage";
-import { CLI_AGENTS, cliAgentInfo, isCliAgent } from "../../lib/cliAgents";
+import { CLI_AGENTS, agentNeedsModel, cliAgentInfo, isCliAgent } from "../../lib/cliAgents";
 import { ProviderLogo } from "../icons/ProviderLogos";
 import type { LLMProviderType, ModelInfo } from "../../lib/types";
 import {
@@ -133,6 +134,11 @@ export function LLMSetupStep({
   // A Claude that is too old can't start, whatever its login says.
   const agentOutdated = isOutdated(agentStatus);
   const agentLoggedIn = !!agentStatus?.auth?.logged_in && !agentOutdated;
+  // OpenCode runs only a model the user picked: signed in is not ready until each tier has one.
+  const agentConfigs = useConfigStore((s) => s.cliAgentConfigs);
+  const agentCatalogs = useConfigStore((s) => s.cliAgentModels);
+  const agentNeedsPick =
+    isCliAgent(selectedProvider) && agentNeedsModel(selectedProvider, agentConfigs[selectedProvider], agentCatalogs[selectedProvider]);
   const agentChecked = isCliAgent(selectedProvider) && !!agentChecking[selectedProvider];
 
   // A CLI agent has no model to pick (Fast / Deep come from its settings); the
@@ -290,7 +296,8 @@ export function LLMSetupStep({
         {installedAgents.length > 0 && (
           <div className="space-y-2">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Subscription <span className="ml-1 normal-case tracking-normal text-warning">Beta</span>
+              {installedAgents.every((a) => a.id === "opencode_cli") ? "Your own provider accounts" : "Subscription"}{" "}
+              <span className="ml-1 normal-case tracking-normal text-warning">Beta</span>
             </p>
             {installedAgents.map((a) => {
               const st = agentStatuses[a.id];
@@ -300,9 +307,13 @@ export function LLMSetupStep({
                   label={a.name}
                   description={
                     isOutdated(st)
-                      ? `${outdatedLine(st)}: update it to use it`
+                      ? needsReleaseLine(st, a.id)
+                        ? `${outdatedLine(st, a.id)}: install 1.19 to use it`
+                        : `${outdatedLine(st, a.id)}: update it to use it`
                       : st?.auth?.logged_in
-                        ? `Your ${a.name} login${st.auth.email ? ` (${st.auth.email})` : ""}`
+                        ? a.id === "opencode_cli"
+                          ? "The providers you signed in to in OpenCode"
+                          : `Your ${a.name} login${st.auth.email ? ` (${st.auth.email})` : ""}`
                         : `${a.id === "claude_cli" ? "Claude Code" : a.name} found — log in to use it`
                   }
                   icon={<ProviderLogo id={a.logo} className="h-5 w-5" />}
@@ -317,11 +328,13 @@ export function LLMSetupStep({
         {agent && (
           <div className="space-y-3 rounded-xl border border-border/30 bg-secondary/20 px-5 py-4">
             <p className="text-xs text-muted-foreground">
-              Uses your own {agent.name} login on this PC. NexQ never sees your credentials.
+              {agent.id === "opencode_cli"
+                ? "Uses the provider accounts or keys you gave OpenCode on this PC. NexQ never sees your credentials."
+                : `Uses your own ${agent.name} login on this PC. NexQ never sees your credentials.`}
             </p>
             {agentOutdated && (
               <p className="text-xs font-medium text-warning">
-                {outdatedLine(agentStatus)}. {outdatedNote(agentStatus)}
+                {outdatedLine(agentStatus, agent.id)}. {outdatedNote(agentStatus, agent.id)}
               </p>
             )}
             {isApiBilled(agentStatus) && !agentOutdated && (
@@ -330,7 +343,22 @@ export function LLMSetupStep({
             {isApiKeyLogin(agentStatus) && (
               <p className="text-xs font-medium text-warning">{CODEX_API_KEY_NOTE}</p>
             )}
-            {agentLoggedIn ? (
+            {agentLoggedIn && agentNeedsPick ? (
+              <div className="space-y-2" data-testid="agent-pick-model">
+                <p className="text-xs font-medium text-warning">
+                  Signed in, but not ready: pick a Fast and a Deep model for {agent.name} in Settings &gt; LLM Providers
+                  &gt; {agent.name}. NexQ never picks one for you.
+                </p>
+                <button
+                  onClick={() => refreshAgentStatus(agent.id, { refresh: true })}
+                  disabled={agentChecked}
+                  className="inline-flex items-center gap-2 rounded-xl border border-border/40 bg-background px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {agentChecked ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
+                  Check again
+                </button>
+              </div>
+            ) : agentLoggedIn ? (
               <div className="flex flex-wrap items-center gap-3">
                 <button
                   onClick={handleUseAgent}

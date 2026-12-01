@@ -31,6 +31,8 @@ import {
   cliEffortLabel,
   effortRanks,
   resolveListedModel,
+  agentNeedsModel,
+  opencodeModelName,
   opencodeProviderGroups,
   type CliAgentInfo,
 } from "../lib/cliAgents";
@@ -64,6 +66,7 @@ type ConnectionState =
   | "not_installed"
   | "npm_only"
   | "outdated"
+  | "pick_model"
   | "unknown"
   | "limited"
   | "error";
@@ -111,6 +114,7 @@ const STATE_TONE: Record<ConnectionState, StatusTone> = {
   not_installed: "neutral",
   npm_only: "warn",
   outdated: "warn",
+  pick_model: "warn",
   limited: "warn",
   error: "warn",
 };
@@ -131,6 +135,7 @@ const ROW_LABEL: Record<ConnectionState, string> = {
   not_installed: "Not installed",
   npm_only: "Needs native install",
   outdated: "Needs update",
+  pick_model: "Pick a model",
   limited: "Usage limit",
   error: "Session error",
 };
@@ -152,7 +157,9 @@ function statusLine(
     case "npm_only":
       return NPM_ONLY_NOTE;
     case "outdated":
-      return outdatedLine(status);
+      return outdatedLine(status, kind);
+    case "pick_model":
+      return "Signed in. Pick a model for each tier below.";
     case "unknown":
       return "Installed — login state unavailable";
     case "logged_out":
@@ -197,6 +204,8 @@ function checkResult(state: ConnectionState, error: string | undefined): { text:
       return { text: "npm install found — needs the native installer", className: "text-warning" };
     case "outdated":
       return { text: "Update needed", className: "text-warning" };
+    case "pick_model":
+      return { text: "Pick a model", className: "text-warning" };
     case "not_installed":
       return { text: "Not installed", className: "text-muted-foreground" };
     case "failed":
@@ -232,7 +241,11 @@ function useAgentConnection(kind: CliAgentKind, active: boolean) {
   const sessions = useAgentStore((s) => s.sessions);
   // Sessions belong to the agent in use.
   const issue = active ? sessionIssueOf(Object.values(sessions)) : null;
-  const state = connectionState(status, statusFailed && !checking, issue);
+  const config = useConfigStore((s) => s.cliAgentConfigs[kind]);
+  const models = useConfigStore((s) => s.cliAgentModels[kind]);
+  const base = connectionState(status, statusFailed && !checking, issue);
+  // OpenCode runs only a model the user picked: signed in is not ready while a tier has none.
+  const state = base === "connected" && agentNeedsModel(kind, config, models) ? "pick_model" : base;
   return { status, checking, state, issue };
 }
 
@@ -283,10 +296,10 @@ export function CliAgentSettings({ selectedProvider, activeProvider, inUseLabel,
         </span>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        Uses your own Claude, Antigravity or Codex login on this PC. NexQ never sees your credentials.
+        Uses your own Claude, Antigravity, Codex or OpenCode sign-in on this PC. NexQ never sees your credentials.
       </p>
 
-      <div className="mt-4 grid grid-cols-3 gap-2.5">
+      <div className={`mt-4 grid gap-2.5 ${CLI_AGENTS.length > 3 ? "grid-cols-2" : "grid-cols-3"}`}>
         {CLI_AGENTS.map((agent) => (
           <AgentTile
             key={agent.id}
@@ -321,12 +334,13 @@ function AgentTile({
   viewing: boolean;
   onSelect: () => void;
 }) {
-  const { state } = useAgentConnection(agent.id, active);
+  const { state, status } = useAgentConnection(agent.id, active);
+  const label = state === "outdated" && needsReleaseLine(status, agent.id) ? outdatedLine(status) : ROW_LABEL[state];
   return (
     <ProviderCard
       name={agent.name}
       icon={<ProviderLogo id={agent.logo} className="h-3.5 w-3.5 shrink-0" />}
-      status={{ label: ROW_LABEL[state], tone: STATE_TONE[state] }}
+      status={{ label, tone: STATE_TONE[state] }}
       inUse={active}
       viewing={viewing}
       onClick={onSelect}
@@ -503,17 +517,17 @@ function AgentDetails({
 
         {state === "outdated" && status && (
           <div className="mt-3 rounded-lg border border-warning/20 bg-warning/5 px-4 py-3">
-            <p className="text-xs text-muted-foreground">{outdatedNote(status)}</p>
-            {(needsReleaseLine(status) || status.binary_path) && (
+            <p className="text-xs text-muted-foreground">{outdatedNote(status, kind)}</p>
+            {(needsReleaseLine(status, kind) || status.binary_path) && (
               <>
                 <p className="mt-2 text-meta text-muted-foreground">
-                  {`In ${needsReleaseLine(status) ? "a terminal" : updateShell(status.binary_path ?? "")}:`}
+                  {`In ${needsReleaseLine(status, kind) ? "a terminal" : updateShell(status.binary_path ?? "")}:`}
                 </p>
                 <code
                   data-testid="update-command"
                   className="mt-1 block select-all break-all rounded-md border border-border/30 bg-background px-2.5 py-1.5 font-mono text-meta text-foreground"
                 >
-                  {needsReleaseLine(status) ? OPENCODE_INSTALL_COMMAND : updateCommand(status.binary_path ?? "")}
+                  {needsReleaseLine(status, kind) ? OPENCODE_INSTALL_COMMAND : updateCommand(status.binary_path ?? "")}
                 </code>
               </>
             )}
@@ -705,7 +719,7 @@ function ModelSettings({ agent, active }: { agent: CliAgentInfo; active: boolean
                         <optgroup key={g.id} label={g.perUse ? `${g.label} (pay per use)` : g.label}>
                           {g.models.map((m) => (
                             <option key={m.value} value={m.value}>
-                              {m.display_name || m.value}
+                              {opencodeModelName(m)}
                             </option>
                           ))}
                         </optgroup>

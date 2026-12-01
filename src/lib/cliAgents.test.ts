@@ -9,6 +9,9 @@ import {
   isCliAgent,
   OPENCODE_ENABLED,
   opencodeOffered,
+  agentNeedsModel,
+  opencodeModelName,
+  opencodeProviderGroups,
   resolveListedModel,
   visibleCliAgents,
 } from "./cliAgents";
@@ -33,6 +36,31 @@ describe("OpenCode switch", () => {
     expect(OPENCODE_ENABLED).toBe(true);
     expect(visibleCliAgents(CLI_AGENTS, false).map((a) => a.id)).toEqual(["claude_cli", "antigravity_cli", "codex_cli"]);
     expect(visibleCliAgents(CLI_AGENTS, true).map((a) => a.id)).toContain("opencode_cli");
+  });
+});
+
+describe("OpenCode needs a model picked", () => {
+  const config = (fast: string, deep: string) => ({ ...cliAgentInfo("opencode_cli").defaultConfig, fast_model: fast, deep_model: deep });
+  const model = (value: string, display: string) => ({
+    value, resolved_model: value, display_name: display, description: "", supports_effort: false, effort_levels: [],
+  });
+  const listed = [model("anthropic/claude-x", "Anthropic/Claude X"), model("github-copilot/gpt-5", "GitHub Copilot/GPT-5")];
+
+  it("is not ready while a tier has none, or one the list no longer offers", () => {
+    expect(agentNeedsModel("opencode_cli", config("", ""), listed)).toBe(true);
+    expect(agentNeedsModel("opencode_cli", config("anthropic/claude-x", ""), listed)).toBe(true);
+    expect(agentNeedsModel("opencode_cli", config("anthropic/claude-x", "gone/model"), listed)).toBe(true);
+    expect(agentNeedsModel("opencode_cli", config("anthropic/claude-x", "github-copilot/gpt-5"), listed)).toBe(false);
+    // No list yet: the picks stand. Other agents pick on their own.
+    expect(agentNeedsModel("opencode_cli", config("a/b", "a/b"), undefined)).toBe(false);
+    expect(agentNeedsModel("codex_cli", config("", ""), listed)).toBe(false);
+  });
+
+  it("names provider groups as OpenCode does, and options without the provider", () => {
+    const groups = opencodeProviderGroups(listed);
+    expect(groups.map((g) => g.label)).toEqual(["Anthropic", "GitHub Copilot"]);
+    expect(opencodeModelName(listed[1])).toBe("GPT-5");
+    expect(opencodeModelName(model("x/y", ""))).toBe("x/y");
   });
 });
 

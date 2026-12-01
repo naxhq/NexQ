@@ -303,3 +303,58 @@ async fn live_opencode_scripted_cancel_stops_the_answer_and_the_session_stays_us
     assert_eq!(next.expect("usable after cancel").text.trim(), "one two three four five");
     session.close().await;
 }
+
+/// Every file under `dir` (to a few levels) that holds `needle`.
+fn files_holding(dir: &std::path::Path, needle: &str, found: &mut Vec<std::path::PathBuf>) {
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            files_holding(&path, needle, found);
+        } else if entry.metadata().map(|m| m.len() < 8_000_000).unwrap_or(false) {
+            if std::fs::read(&path).map(|bytes| bytes.windows(needle.len()).any(|w| w == needle.as_bytes())).unwrap_or(false) {
+                found.push(path);
+            }
+        }
+    }
+}
+
+/// The names in `dir` (not the files' contents), but not OpenCode's log, which it appends to on every run.
+fn names_in(dir: &std::path::Path) -> Vec<String> {
+    let mut names: Vec<String> = std::fs::read_dir(dir)
+        .map(|rd| rd.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n != "log").collect())
+        .unwrap_or_default();
+    names.sort();
+    names
+}
+
+#[tokio::test]
+#[ignore = "needs opencode on PATH"]
+async fn live_opencode_scripted_leaves_nothing_of_the_meeting_behind() {
+    let secret = "ZEBRA-QUARTZ-7731";
+    let mock = start_mock().await;
+    let user_data = std::path::PathBuf::from(std::env::var_os("USERPROFILE").unwrap()).join(".local").join("share").join("opencode");
+    let user_before = names_in(&user_data);
+    let launch = launch_with_mock(&mock, "mock/m", "mock/m");
+    let cwd = launch.cwd.clone();
+    spawner::prepare_opencode_dirs(&cwd).expect("dirs");
+    let session = AcpSession::spawn_with_timeouts(launch, super::session::default_timeouts()).await.expect("start");
+    let (result, _) = ask(&session, &format!("count please, the meeting says {secret}")).await;
+    assert!(result.is_ok());
+    // The text did reach the model (so the check below is not vacuous) ...
+    assert!(mock.requests.lock().unwrap()[0].to_string().contains(secret));
+    session.close().await;
+    // ... and nothing of it is left: no database, no session folder, nothing in NexQ's OpenCode folder
+    // or the sandbox, and nothing new in the user's own OpenCode data folder.
+    assert!(!cwd.exists(), "the session folder is deleted with the session");
+    let root = super::opencode::opencode_home_dir();
+    for name in ["opencode.db", "opencode.db-wal", "opencode.db-shm"] {
+        assert!(!root.join(name).exists(), "{name} must not exist");
+    }
+    let mut found = Vec::new();
+    files_holding(&root, secret, &mut found);
+    files_holding(&super::super::command::sandbox_dir(), secret, &mut found);
+    files_holding(&user_data.join("log"), secret, &mut found);
+    assert!(found.is_empty(), "meeting text left in {found:?}");
+    assert_eq!(names_in(&user_data), user_before, "something new in the user's OpenCode data folder");
+}

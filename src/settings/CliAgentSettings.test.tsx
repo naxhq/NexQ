@@ -361,7 +361,7 @@ describe("CliAgentSettings", () => {
     renderSettings();
     expect(screen.getByText("Beta")).toBeInTheDocument();
     expect(
-      screen.getByText("Uses your own Claude, Antigravity or Codex login on this PC. NexQ never sees your credentials."),
+      screen.getByText("Uses your own Claude, Antigravity, Codex or OpenCode sign-in on this PC. NexQ never sees your credentials."),
     ).toBeInTheDocument();
     await screen.findByText(/me@example\.com/);
   });
@@ -836,17 +836,14 @@ describe("CliAgentSettings: Antigravity and Codex", () => {
     statusOf.opencode_cli = OC_SIGNED_IN;
     useConfigStore.setState({ cliAgentModels: { opencode_cli: OC_CATALOG } });
     renderSettings({ selectedProvider: "opencode_cli" });
-    await screen.findByText("Signed in to a provider");
+    await screen.findByText("Signed in. Pick a model for each tier below.");
     const tile = screen.getByRole("button", { name: /^OpenCode\b/ });
     expect(tile.querySelector("svg path")?.getAttribute("d")).toBe("M22 24H2V0h20zM17 4.8H7v14.4h10z");
-    expect(screen.getByTestId("opencode-status-dot")).toHaveAttribute("data-state", "connected");
+    // Signed in is not ready while a tier has no model: amber, and it says so.
+    expect(screen.getByTestId("opencode-status-dot")).toHaveAttribute("data-state", "pick_model");
+    expect(within(tile).getByText("Pick a model")).toBeInTheDocument();
     // Nothing saved: no model is shown as chosen, and the first listed one is not used for them.
-    expect(optionTexts("Fast model")).toEqual([
-      "Pick a model",
-      "Anthropic/Claude Sonnet 4.5",
-      "Anthropic/Claude Opus 4",
-      "Google/Gemini 3 Flash",
-    ]);
+    expect(optionTexts("Fast model")).toEqual(["Pick a model", "Claude Sonnet 4.5", "Claude Opus 4", "Gemini 3 Flash"]);
     expect(screen.getByLabelText("Fast model")).toHaveValue("");
     expect(screen.getByLabelText("Deep model")).toHaveValue("");
     // Grouped by provider; the provider that is there because of a key in the environment says so.
@@ -875,7 +872,7 @@ describe("CliAgentSettings: Antigravity and Codex", () => {
       },
     });
     renderSettings({ selectedProvider: "opencode_cli" });
-    await screen.findByText("Signed in to a provider");
+    await screen.findByText("Signed in. Pick a model for each tier below.");
     expect(screen.getByLabelText("Fast model")).toHaveValue("google/gemini-3-flash");
     expect(screen.getByTestId("fast_model-note")).toHaveTextContent("bills you per use");
     // A saved model that is no longer offered (a free one is never offered) is not swapped for another.
@@ -902,12 +899,29 @@ describe("CliAgentSettings: Antigravity and Codex", () => {
     expect(screen.queryByText(/ChatGPT subscription|Claude subscription|Google subscription/i)).not.toBeInTheDocument();
   });
 
+  it("OpenCode: with a model picked for both tiers it is connected and ready", async () => {
+    statusOf.opencode_cli = OC_SIGNED_IN;
+    useConfigStore.setState({
+      cliAgentModels: { opencode_cli: OC_CATALOG },
+      cliAgentConfigs: {
+        ...DEFAULT_CLI_AGENT_CONFIGS,
+        opencode_cli: { ...DEFAULT_CLI_AGENT_CONFIGS.opencode_cli, fast_model: "anthropic/claude-sonnet-4-5", deep_model: "anthropic/claude-opus-4" },
+      },
+    });
+    renderSettings({ selectedProvider: "opencode_cli" });
+    await screen.findByText("Signed in to a provider");
+    expect(screen.getByTestId("opencode-status-dot")).toHaveAttribute("data-state", "connected");
+    expect(screen.getByLabelText("Fast model")).toHaveValue("anthropic/claude-sonnet-4-5");
+  });
+
   it("OpenCode: a release NexQ is not tested with says what to install, with the command", async () => {
     statusOf.opencode_cli = { ...OC_SIGNED_IN, version: "1.20.1", required_version: "1.19.x" };
     renderSettings({ selectedProvider: "opencode_cli" });
     expect(await screen.findByText(/NexQ is tested with OpenCode 1\.19\.x/)).toBeInTheDocument();
     expect(screen.getByTestId("update-command")).toHaveTextContent("npm i -g opencode-ai@1.19");
-    expect(screen.getByText("Needs OpenCode 1.19.x")).toBeInTheDocument();
+    expect(screen.getAllByText("Needs OpenCode 1.19.x").length).toBeGreaterThan(0);
+    // The tile says it too, and a status that names a minimum version (Claude's) is not read as a release line.
+    expect(within(screen.getByRole("button", { name: /^OpenCode\b/ })).getByText("Needs OpenCode 1.19.x")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Use OpenCode" })).toBeDisabled();
   });
 

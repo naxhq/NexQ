@@ -224,11 +224,23 @@ export const OPENCODE_ENV_KEY_NOTE = "Uses a key from this PC's environment. Thi
 export interface OpenCodeProviderGroup {
   /** The provider part of `provider/model`. */
   id: string;
-  /** "Anthropic", "Google"... */
+  /** As OpenCode names it: "Anthropic", "OpenAI", "GitHub Copilot". */
   label: string;
   /** Its models are on offer because of a key in the environment: the provider bills per use. */
   perUse: boolean;
   models: ClaudeModelInfo[];
+}
+
+/** The provider part of an OpenCode display name ("OpenAI/GPT-5" gives "OpenAI"), if it has one. */
+function displayProvider(m: ClaudeModelInfo): string | null {
+  const at = (m.display_name ?? "").indexOf("/");
+  return at > 0 ? m.display_name.slice(0, at) : null;
+}
+
+/** An OpenCode model's name without its provider ("OpenAI/GPT-5" gives "GPT-5"): the group says it. */
+export function opencodeModelName(m: ClaudeModelInfo): string {
+  const at = (m.display_name ?? "").indexOf("/");
+  return (at > 0 ? m.display_name.slice(at + 1) : m.display_name) || m.value;
 }
 
 /** OpenCode's models grouped by provider, in the order the providers first appear. */
@@ -238,11 +250,27 @@ export function opencodeProviderGroups(models: readonly ClaudeModelInfo[]): Open
     const id = m.value.split("/")[0] || m.value;
     let group = groups.find((g) => g.id === id);
     if (!group) {
-      group = { id, label: id.charAt(0).toUpperCase() + id.slice(1), perUse: false, models: [] };
+      // OpenCode's own name for the provider, else its id.
+      group = { id, label: displayProvider(m) ?? id, perUse: false, models: [] };
       groups.push(group);
     }
     group.models.push(m);
     if (m.description === OPENCODE_ENV_KEY_NOTE) group.perUse = true;
   }
   return groups;
+}
+
+/**
+ * OpenCode runs a tier only with a model the user picked, so it is not ready while a
+ * tier has none (or has one the list no longer offers). Mirrors Rust `opencode_model_missing`.
+ */
+export function agentNeedsModel(
+  kind: CliAgentKind,
+  config: ClaudeCliConfig | undefined,
+  models: readonly ClaudeModelInfo[] | undefined | null,
+): boolean {
+  if (kind !== "opencode_cli") return false;
+  const missing = (model: string | undefined) =>
+    !model || (!!models && models.length > 0 && !models.some((m) => m.value === model));
+  return missing(config?.fast_model) || missing(config?.deep_model);
 }

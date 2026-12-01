@@ -427,9 +427,10 @@ export interface ClaudeCliStatus {
   /** Not installed, but an npm install (`claude.cmd`) was found: NexQ needs the native installer. */
   npm_only: boolean;
   /**
-   * Claude only: the oldest Claude Code NexQ can launch ("2.1.259"), set only
-   * when it is installed, its version is known and older than that. null
-   * otherwise, and always for Codex and Antigravity.
+   * Claude: the oldest Claude Code NexQ can launch ("2.1.259"), set only when it
+   * is installed, its version is known and older than that. OpenCode: the release
+   * line NexQ is tested with ("1.19.x"), set when another release is installed.
+   * null otherwise, and always for Codex and Antigravity.
    */
   required_version: string | null;
 }
