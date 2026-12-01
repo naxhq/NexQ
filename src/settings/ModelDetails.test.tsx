@@ -57,6 +57,45 @@ describe("ModelDetails", () => {
   });
 });
 
+describe("benchmarks, Files only and unknown languages", () => {
+  beforeEach(() => shell.open.mockReset().mockResolvedValue(undefined));
+  afterEach(cleanup);
+
+  it("names the dataset of a published number and opens its source in the browser", async () => {
+    const info: LocalSTTModelDetails = {
+      ...english,
+      benchmarks: [
+        { metric: "WER", dataset: "LibriSpeech test-clean", percent: 2.46, note: "560 ms chunks", source: "Model card", source_url: "https://huggingface.co/nvidia/x" },
+        { metric: "CER", dataset: "AISHELL-1 test", percent: 2.96, note: "", source: "SenseVoice paper, Table 6", source_url: "https://arxiv.org/abs/2407.04051" },
+      ],
+    };
+    render(<ModelDetails info={info} />);
+    const list = screen.getByTestId("model-accuracy");
+    expect(list).toHaveTextContent("WER 2.46% on LibriSpeech test-clean (560 ms chunks), Model card");
+    expect(list).toHaveTextContent("CER 2.96% on AISHELL-1 test, SenseVoice paper, Table 6");
+    await userEvent.click(screen.getByRole("link", { name: "Model card" }));
+    expect(shell.open).toHaveBeenCalledWith("https://huggingface.co/nvidia/x");
+  });
+
+  it("says not published instead of inventing a number", () => {
+    render(<ModelDetails info={{ ...english, benchmarks: [] }} />);
+    expect(screen.getByTestId("model-accuracy")).toHaveTextContent("Published accuracy: not published");
+    cleanup();
+    render(<ModelDetails info={english} />);
+    expect(screen.getByTestId("model-accuracy")).toHaveTextContent("not published");
+  });
+
+  it("marks a Files-only model and an estimated memory figure, and shows unknown languages", () => {
+    render(<ModelDetails info={{ ...english, live: false, ram_mb: 180, ram_source: "Estimated from the model files (about 1.3 times their size), not measured", languages_known: false, license: "Unknown", license_url: "" }} />);
+    expect(screen.getByText("Files only")).toBeTruthy();
+    expect(screen.queryByText("Live")).toBeNull();
+    expect(screen.getByText("~180 MB memory per side")).toBeTruthy();
+    expect(screen.getByText("Languages: Unknown")).toBeTruthy();
+    expect(screen.getByText("Unknown")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Unknown" })).toBeNull();
+  });
+});
+
 describe("helpers", () => {
   it("formats memory", () => {
     expect(formatRam(750)).toBe("750 MB");

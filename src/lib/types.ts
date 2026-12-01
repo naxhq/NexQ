@@ -576,6 +576,24 @@ export interface LocalSTTModelInfo {
   is_downloaded: boolean;
   /** Licence, memory and languages; absent for models that predate the picker details. */
   info?: LocalSTTModelDetails;
+  /** Added by the user from their own file: can be removed, nothing published about it. */
+  custom?: boolean;
+  /** "Check speed on this PC" can run it (false for SenseVoice, which runs in a separate program). */
+  can_check_speed?: boolean;
+}
+
+/** One published error rate. Mirrors `PublishedWer` in model_registry.rs. */
+export interface PublishedWer {
+  /** "WER" or "CER". */
+  metric: string;
+  /** Dataset and split as the source names them. */
+  dataset: string;
+  percent: number;
+  /** Decoding detail the number depends on; may be empty. */
+  note: string;
+  /** Name of the page or paper that states it. */
+  source: string;
+  source_url: string;
 }
 
 /** Mirrors `ModelInfo` in src-tauri/src/stt/local_engines/model_registry.rs. */
@@ -586,9 +604,52 @@ export interface LocalSTTModelDetails {
   ram_mb: number;
   /** Streams text while the person talks: usable in a live meeting. */
   live: boolean;
-  /** Two-letter language codes it transcribes; empty means English only. */
+  /** Two-letter language codes it transcribes; empty means English only (unless `languages_known` is false). */
   languages: string[];
+  /** Where `ram_mb` comes from (measured, published, or estimated). */
+  ram_source?: string;
+  /** False for a model the user added: its languages are not known ("Unknown"). Absent means known. */
+  languages_known?: boolean;
+  /** Published error rates; empty when nothing was published for this model. */
+  benchmarks?: PublishedWer[];
 }
+
+/** What "Check speed on this PC" found. Mirrors `SpeedCheck` in stt/local_engines/validate.rs. */
+export interface SpeedCheckResult {
+  engine: string;
+  model_id: string;
+  /** Decoding time over audio time (below 1 is faster than real time). */
+  rtf: number;
+  audio_secs: number;
+  decode_secs: number;
+  load_secs: number;
+  live_capable: boolean;
+  verdict: "keeps_up_live" | "too_slow_for_live" | "files_only";
+}
+
+/** A model the user added. Mirrors `ImportedModel` in commands/model_commands.rs. */
+export interface ImportedModel {
+  engine: string;
+  model_id: string;
+  name: string;
+  live: boolean;
+  kind: string;
+}
+
+export type ModelSortKey = "recommended" | "accuracy" | "speed" | "size" | "name";
+export type ModelAvailability = "all" | "live" | "files";
+
+/** How the local model list is sorted and filtered; remembered between visits. */
+export interface ModelPickerPrefs {
+  sort: ModelSortKey;
+  /** "any", "multilingual", or a language code such as "es". */
+  language: string;
+  availability: ModelAvailability;
+  downloadedOnly: boolean;
+}
+
+/** Minutes of idleness after which unused models are freed; 0 means never. */
+export type ModelIdleMinutes = 0 | 5 | 10 | 30;
 
 export interface LocalSTTEngineInfo {
   engine: string;
