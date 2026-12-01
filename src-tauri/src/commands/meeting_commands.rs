@@ -1181,18 +1181,17 @@ pub struct ExportFolderInfo {
 #[command]
 pub async fn get_export_folder(app: AppHandle) -> Result<ExportFolderInfo, String> {
     use tauri_plugin_store::StoreExt;
-    let (config_dir, _) = export_dirs(&app)?;
-    let folder = crate::export_file::load_folder(&config_dir).ok().map(|p| p.to_string_lossy().to_string());
+    let folder = crate::export_file::load_folder(&crate::export_file::CredentialFolderStore).ok().map(|p| p.to_string_lossy().to_string());
     let needs_repick = if folder.is_some() {
         false
     } else {
         let setting = app.store("config.json").ok().and_then(|s| s.get("autoExport"));
-        crate::export_file::legacy_folder_pending(setting.as_ref(), &config_dir)
+        crate::export_file::legacy_folder_pending(setting.as_ref(), &crate::export_file::CredentialFolderStore)
     };
     Ok(ExportFolderInfo { folder, needs_repick })
 }
 
-/// Opens the native folder picker and keeps the chosen folder in a backend-only file. The
+/// Opens the native folder picker and keeps the chosen folder in the credential store. The
 /// webview can't name a folder itself. Refuses system and NexQ data folders, hidden
 /// (dot) folders and network or device paths. Returns the folder, or null when cancelled.
 #[command]
@@ -1208,7 +1207,8 @@ pub async fn pick_export_folder(app: AppHandle) -> Result<Option<String>, String
     let Some(picked) = picked else { return Ok(None) };
     let picked = picked.into_path().map_err(|e| format!("Can't use that folder: {e}"))?;
     let folder = crate::export_file::choose_folder(&picked, &protected)?;
-    crate::export_file::save_folder(&config_dir, &folder)?;
+    crate::export_file::save_folder(&crate::export_file::CredentialFolderStore, &folder)?;
+    crate::export_file::remove_legacy_file(&config_dir);
     Ok(Some(folder.to_string_lossy().to_string()))
 }
 
@@ -1216,7 +1216,8 @@ pub async fn pick_export_folder(app: AppHandle) -> Result<Option<String>, String
 #[command]
 pub async fn clear_export_folder(app: AppHandle) -> Result<(), String> {
     let (config_dir, _) = export_dirs(&app)?;
-    crate::export_file::clear_folder(&config_dir)
+    crate::export_file::remove_legacy_file(&config_dir);
+    crate::export_file::clear_folder(&crate::export_file::CredentialFolderStore)
 }
 
 /// Writes an automatic export into the folder the backend keeps (`pick_export_folder`),
@@ -1232,8 +1233,8 @@ pub async fn write_export_file(
     content: String,
     app: AppHandle,
 ) -> Result<String, String> {
-    let (config_dir, protected) = export_dirs(&app)?;
-    let folder = crate::export_file::load_folder(&config_dir)?;
+    let (_, protected) = export_dirs(&app)?;
+    let folder = crate::export_file::load_folder(&crate::export_file::CredentialFolderStore)?;
     crate::export_file::write_export(&folder, &protected, &stem, &extension, &content)
         .map(|p| p.to_string_lossy().to_string())
 }

@@ -8,8 +8,8 @@ pub async fn store_api_key(
     key: String,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
-    if crate::credentials::CredentialManager::is_proxy_password(&provider) {
-        return Err("The proxy password is set in Settings > General > Network".to_string());
+    if crate::credentials::CredentialManager::is_write_protected(&provider) {
+        return Err("That entry is managed by NexQ and can't be changed here".to_string());
     }
     let cred_mgr = state
         .credentials
@@ -51,8 +51,8 @@ pub async fn delete_api_key(
     provider: String,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
-    if crate::credentials::CredentialManager::is_proxy_password(&provider) {
-        return Err("The proxy password is set in Settings > General > Network".to_string());
+    if crate::credentials::CredentialManager::is_write_protected(&provider) {
+        return Err("That entry is managed by NexQ and can't be changed here".to_string());
     }
     let cred_mgr = state
         .credentials

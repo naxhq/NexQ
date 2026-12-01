@@ -1,6 +1,6 @@
 //! Writes an exported meeting into the folder chosen for automatic export. The folder is
-//! picked with a native dialog by the backend and kept in a backend-only file (never read from
-//! `config.json`, which the webview can write).
+//! picked with a native dialog by the backend and kept in the OS credential store (never read
+//! from `config.json`, which the webview can write).
 //!
 //! The name is `<stem>.<ext>`: the stem is made safe for Windows and macOS
 //! (no reserved characters or device names, no trailing dots or spaces, a
@@ -96,50 +96,71 @@ pub fn write_unique(folder: &Path, stem: &str, ext: &str, content: &str) -> Resu
     Err("Couldn't find a free file name".to_string())
 }
 
-/// Name of the backend-only file that holds the export folder (in the app config
-/// directory). It is not a plugin-store file and no generic setting command reaches
-/// it, so script in the webview can't point exports somewhere else.
-pub const FOLDER_FILE: &str = "export-folder.json";
+/// Credential name the export folder is kept under. It is in the backend-only list of
+/// `CredentialManager`, so no IPC command reads, writes or deletes it. The folder is not
+/// kept in a file because every file in the app data directories can be written by the
+/// webview through the store plugin.
+pub const FOLDER_KEY: &str = "export_folder";
 
-#[derive(serde::Serialize, serde::Deserialize)]
-struct StoredFolder {
-    folder: String,
+/// An older build kept the folder in this file in the app config directory. It is never
+/// read; it is deleted when a folder is saved or cleared.
+const LEGACY_FOLDER_FILE: &str = "export-folder.json";
+
+/// Where the export folder is kept (the credential store in the app; a fake in tests).
+pub trait FolderStore {
+    fn get(&self) -> Result<Option<String>, String>;
+    fn set(&self, value: &str) -> Result<(), String>;
+    fn delete(&self) -> Result<(), String>;
 }
 
-/// The saved export folder. Err when none has been chosen (or the file is damaged).
-pub fn load_folder(dir: &Path) -> Result<PathBuf, String> {
+/// The OS credential store.
+pub struct CredentialFolderStore;
+
+impl FolderStore for CredentialFolderStore {
+    fn get(&self) -> Result<Option<String>, String> {
+        crate::credentials::CredentialManager::new().get_key(FOLDER_KEY)
+    }
+    fn set(&self, value: &str) -> Result<(), String> {
+        crate::credentials::CredentialManager::new().store_key(FOLDER_KEY, value)
+    }
+    fn delete(&self) -> Result<(), String> {
+        crate::credentials::CredentialManager::new().delete_key(FOLDER_KEY)
+    }
+}
+
+/// Deletes the file an older build kept the folder in. Best effort.
+pub fn remove_legacy_file(dir: &Path) {
+    let _ = std::fs::remove_file(dir.join(LEGACY_FOLDER_FILE));
+}
+
+/// The saved export folder. Err when none has been chosen.
+pub fn load_folder(store: &dyn FolderStore) -> Result<PathBuf, String> {
     let none = || "No export folder is chosen".to_string();
-    let text = std::fs::read_to_string(dir.join(FOLDER_FILE)).map_err(|_| none())?;
-    let stored: StoredFolder = serde_json::from_str(&text).map_err(|_| none())?;
-    let folder = stored.folder.trim();
+    let stored = store.get()?.ok_or_else(none)?;
+    let folder = stored.trim();
     if folder.is_empty() {
         return Err(none());
     }
     Ok(PathBuf::from(folder))
 }
 
-/// Saves `folder` (already checked by [`choose_folder`]) in the backend-only file.
-pub fn save_folder(dir: &Path, folder: &Path) -> Result<(), String> {
-    std::fs::create_dir_all(dir).map_err(|e| format!("Couldn't save the export folder: {e}"))?;
-    let text = serde_json::to_string(&StoredFolder { folder: folder.to_string_lossy().to_string() })
-        .map_err(|e| format!("Couldn't save the export folder: {e}"))?;
-    std::fs::write(dir.join(FOLDER_FILE), text).map_err(|e| format!("Couldn't save the export folder: {e}"))
+/// Saves `folder` (already checked by [`choose_folder`]) in the store.
+pub fn save_folder(store: &dyn FolderStore, folder: &Path) -> Result<(), String> {
+    store
+        .set(&folder.to_string_lossy())
+        .map_err(|e| format!("Couldn't save the export folder: {e}"))
 }
 
 /// Forgets the export folder. Nothing to forget is fine.
-pub fn clear_folder(dir: &Path) -> Result<(), String> {
-    match std::fs::remove_file(dir.join(FOLDER_FILE)) {
-        Ok(()) => Ok(()),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(e) => Err(format!("Couldn't clear the export folder: {e}")),
-    }
+pub fn clear_folder(store: &dyn FolderStore) -> Result<(), String> {
+    store.delete().map_err(|e| format!("Couldn't clear the export folder: {e}"))
 }
 
 /// True when an older build saved a folder in the `autoExport` setting of `config.json`
 /// and no backend folder has been chosen since. That folder is never trusted: the
 /// user picks it again.
-pub fn legacy_folder_pending(setting: Option<&serde_json::Value>, dir: &Path) -> bool {
-    if load_folder(dir).is_ok() {
+pub fn legacy_folder_pending(setting: Option<&serde_json::Value>, store: &dyn FolderStore) -> bool {
+    if load_folder(store).is_ok() {
         return false;
     }
     setting
@@ -327,40 +348,79 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
+    /// In-memory stand-in for the credential store.
+    #[derive(Default)]
+    struct FakeStore(std::cell::RefCell<Option<String>>);
+
+    impl FolderStore for FakeStore {
+        fn get(&self) -> Result<Option<String>, String> {
+            Ok(self.0.borrow().clone())
+        }
+        fn set(&self, value: &str) -> Result<(), String> {
+            *self.0.borrow_mut() = Some(value.to_string());
+            Ok(())
+        }
+        fn delete(&self) -> Result<(), String> {
+            *self.0.borrow_mut() = None;
+            Ok(())
+        }
+    }
+
     #[test]
-    fn the_folder_round_trips_through_the_backend_file() {
-        let dir = temp_dir("cfg");
+    fn the_folder_round_trips_through_the_store_and_writes_no_file() {
+        let cfg = temp_dir("cfg");
         let out = temp_dir("out");
+        let store = FakeStore::default();
         // nothing chosen: nothing to write into
-        assert!(load_folder(&dir).is_err());
-        save_folder(&dir, &out).unwrap();
-        assert_eq!(load_folder(&dir).unwrap(), out);
-        assert!(dir.join(FOLDER_FILE).exists());
-        clear_folder(&dir).unwrap();
-        assert!(load_folder(&dir).is_err());
-        clear_folder(&dir).unwrap(); // nothing to clear is fine
-        std::fs::write(dir.join(FOLDER_FILE), "not json").unwrap();
-        assert!(load_folder(&dir).is_err());
-        std::fs::write(dir.join(FOLDER_FILE), r#"{"folder":"  "}"#).unwrap();
-        assert!(load_folder(&dir).is_err());
-        let _ = std::fs::remove_dir_all(dir);
+        assert!(load_folder(&store).is_err());
+        save_folder(&store, &out).unwrap();
+        assert_eq!(load_folder(&store).unwrap(), out);
+        clear_folder(&store).unwrap();
+        assert!(load_folder(&store).is_err());
+        clear_folder(&store).unwrap(); // nothing to clear is fine
+        store.set("  ").unwrap();
+        assert!(load_folder(&store).is_err());
+        // no file was created anywhere in the config directory
+        assert_eq!(std::fs::read_dir(&cfg).unwrap().count(), 0);
+        let _ = std::fs::remove_dir_all(cfg);
         let _ = std::fs::remove_dir_all(out);
+    }
+
+    #[test]
+    fn an_old_export_folder_file_is_ignored_and_removed() {
+        let cfg = temp_dir("oldfile");
+        let old = cfg.join(LEGACY_FOLDER_FILE);
+        std::fs::write(&old, r#"{"folder":"C:/Elsewhere"}"#).unwrap();
+        let store = FakeStore::default();
+        assert!(load_folder(&store).is_err());
+        remove_legacy_file(&cfg);
+        assert!(!old.exists());
+        remove_legacy_file(&cfg); // already gone is fine
+        let _ = std::fs::remove_dir_all(cfg);
+    }
+
+    #[test]
+    fn the_folder_key_is_backend_only() {
+        use crate::credentials::CredentialManager;
+        assert!(CredentialManager::is_backend_only(FOLDER_KEY));
+        assert!(CredentialManager::is_write_protected(FOLDER_KEY));
     }
 
     #[test]
     fn an_old_config_folder_is_never_trusted() {
         use serde_json::json;
         let dir = temp_dir("legacy");
+        let store = FakeStore::default();
         let old = json!({ "enabled": true, "folder": "C:/Old", "formats": ["markdown"] });
         // the old key is not read as a folder, only noticed
-        assert!(load_folder(&dir).is_err());
-        assert!(legacy_folder_pending(Some(&old), &dir));
-        assert!(!legacy_folder_pending(Some(&json!({ "enabled": true, "folder": " " })), &dir));
-        assert!(!legacy_folder_pending(Some(&json!({ "enabled": true })), &dir));
-        assert!(!legacy_folder_pending(None, &dir));
+        assert!(load_folder(&store).is_err());
+        assert!(legacy_folder_pending(Some(&old), &store));
+        assert!(!legacy_folder_pending(Some(&json!({ "enabled": true, "folder": " " })), &store));
+        assert!(!legacy_folder_pending(Some(&json!({ "enabled": true })), &store));
+        assert!(!legacy_folder_pending(None, &store));
         // once a folder is chosen again, nothing is pending
-        save_folder(&dir, &dir).unwrap();
-        assert!(!legacy_folder_pending(Some(&old), &dir));
+        save_folder(&store, &dir).unwrap();
+        assert!(!legacy_folder_pending(Some(&old), &store));
         let _ = std::fs::remove_dir_all(dir);
     }
 
