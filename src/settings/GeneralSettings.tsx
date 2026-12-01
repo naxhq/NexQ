@@ -52,7 +52,6 @@ export function GeneralSettings() {
   const overlayOpacity = useConfigStore((s) => s.overlayOpacity);
   const setOverlayOpacity = useConfigStore((s) => s.setOverlayOpacity);
 
-  const exportFolderNeedsRepick = useConfigStore((s) => s.exportFolderNeedsRepick);
   const pickExportFolder = useConfigStore((s) => s.pickExportFolder);
 
   // the folder is kept by the backend: ask it what it holds whenever this page opens
@@ -261,11 +260,7 @@ export function GeneralSettings() {
               </div>
               {(!autoExport.folder || autoExport.formats.length === 0) && (
                 <p className="mt-2 text-xs text-warning/80">
-                  {!autoExport.folder
-                    ? exportFolderNeedsRepick
-                      ? "Pick the folder again to keep saving copies."
-                      : "Choose a folder to start saving."
-                    : "Pick at least one format."}
+                  {!autoExport.folder ? "Choose a folder to start saving." : "Pick at least one format."}
                 </p>
               )}
             </div>

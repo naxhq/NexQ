@@ -346,8 +346,6 @@ interface ConfigState {
   aiTitles: boolean;
   /** Write each finished meeting to a folder (default off). */
   autoExport: AutoExportConfig;
-  /** An older build saved an export folder in config.json: it is not trusted, the user picks it again. */
-  exportFolderNeedsRepick: boolean;
   /** How long recordings and transcripts are kept (default: forever, also for configs saved before this existed). */
   retention: RetentionConfig;
   contextWindowSeconds: number;
@@ -602,7 +600,6 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
   autoSummary: true,
   aiTitles: true,
   autoExport: DEFAULT_AUTO_EXPORT,
-  exportFolderNeedsRepick: false,
   retention: DEFAULT_RETENTION,
   contextWindowSeconds: 120,
   startOnLogin: false,
@@ -974,7 +971,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
     try {
       const { getExportFolder } = await import("../lib/ipc");
       const info = await getExportFolder();
-      set((s) => ({ autoExport: { ...s.autoExport, folder: info.folder ?? "" }, exportFolderNeedsRepick: info.needsRepick }));
+      set((s) => ({ autoExport: { ...s.autoExport, folder: info.folder ?? "" } }));
     } catch (err) {
       console.warn("[configStore] Failed to read the export folder:", err);
     }
@@ -984,9 +981,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       const { pickExportFolder } = await import("../lib/ipc");
       const folder = await pickExportFolder();
       if (folder) {
-        set((s) => ({ autoExport: { ...s.autoExport, folder }, exportFolderNeedsRepick: false }));
-        // also drops a folder an older build left in config.json
-        persistValue("autoExport", savedAutoExport(useConfigStore.getState().autoExport));
+        set((s) => ({ autoExport: { ...s.autoExport, folder } }));
       }
     } catch (err) {
       console.error("Failed to choose the export folder:", err);
