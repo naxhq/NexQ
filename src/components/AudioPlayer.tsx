@@ -9,7 +9,7 @@ import { convertFileSrc } from "@tauri-apps/api/core";
 import { save } from "@tauri-apps/plugin-dialog";
 import { useAudioPlayerStore } from "@/stores/audioPlayerStore";
 import { WaveformCanvas } from "@/components/WaveformCanvas";
-import { connectPlaybackGraph } from "@/lib/playbackGraph";
+import { connectPlaybackGraph, downmixGain, type PlaybackGraph } from "@/lib/playbackGraph";
 import type { WaveformData, MeetingBookmark, TopicSection, RecordingLayout } from "@/lib/types";
 
 // ---------------------------------------------------------------------------
@@ -134,6 +134,7 @@ function AudioPlayerImpl({
   const audioRef = useRef<HTMLAudioElement>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const sourceNodeRef = useRef<MediaElementAudioSourceNode | null>(null);
+  const graphRef = useRef<PlaybackGraph | null>(null);
 
   const isPlaying = useAudioPlayerStore((s) => s.isPlaying);
   const currentTimeMs = useAudioPlayerStore((s) => s.currentTimeMs);
@@ -160,7 +161,15 @@ function AudioPlayerImpl({
 
   // Set up Web Audio API GainNode (once per audio element lifetime)
   const ensureGainNode = useCallback((audio: HTMLAudioElement) => {
-    if (sourceNodeRef.current) return; // already connected
+    if (sourceNodeRef.current && graphRef.current) {
+      // Already connected (the same element now plays another recording):
+      // keep the graph, bring the downmix gain and the volume node up to date.
+      graphRef.current.downmix.gain.value = downmixGain(layout);
+      graphRef.current.volume.gain.value = useAudioPlayerStore.getState().volume;
+      setGainNode(graphRef.current.volume);
+      return;
+    }
+    if (sourceNodeRef.current) return; // connected but without a graph (setup failed)
 
     try {
       const ctx = audioCtxRef.current ?? new AudioContext();
@@ -171,8 +180,9 @@ function AudioPlayerImpl({
 
       // source -> mono downmix -> volume -> speakers. A split recording has
       // You and Them on separate channels; the downmix plays both.
-      const gain = connectPlaybackGraph(ctx, source, useAudioPlayerStore.getState().volume, layout);
-      setGainNode(gain);
+      const graph = connectPlaybackGraph(ctx, source, useAudioPlayerStore.getState().volume, layout);
+      graphRef.current = graph;
+      setGainNode(graph.volume);
 
       // Keep audio.volume at 1.0 — GainNode handles all volume control
       audio.volume = 1.0;
@@ -180,6 +190,11 @@ function AudioPlayerImpl({
       console.warn("Web Audio API setup failed, falling back to audio.volume:", err);
     }
   }, [setGainNode, layout]);
+
+  // A recording with another layout (split <-> mixed) needs another downmix gain.
+  useEffect(() => {
+    if (graphRef.current) graphRef.current.downmix.gain.value = downmixGain(layout);
+  }, [layout]);
 
   useEffect(() => {
     const audio = audioRef.current;
