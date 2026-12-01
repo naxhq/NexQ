@@ -192,7 +192,7 @@ pub(super) fn run(
     debug("info", "NeMo TDT: offline channel-major encoder, per-feature normalized 128-bin Slaney mel, recurrent decoder, five durations");
     let features = Features::new(128);
     segment_loop(stop, audio_rx, result_tx, segment, language, |samples| {
-        recognize(encoder, decoder, joiner, &features, samples, vocab, blank)
+        crate::stt::lat_probe::timed(|| recognize(encoder, decoder, joiner, &features, samples, vocab, blank))
     })
 }
 

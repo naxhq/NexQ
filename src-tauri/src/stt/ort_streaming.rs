@@ -155,7 +155,7 @@ impl STTProvider for OrtStreamingSTT {
         log::info!("OrtStreamingSTT: {threads} threads");
 
         let thread = std::thread::Builder::new()
-            .name("ort-stt-inference".to_string())
+            .name(format!("ort-stt-inference-{}", crate::stt::lat_probe::tag()))
             .spawn(move || {
                 inference_thread_main(
                     discovered,

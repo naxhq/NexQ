@@ -361,7 +361,7 @@ impl STTProvider for WhisperCppSTT {
         let threads = crate::stt::local_threads::session_threads() as i32;
         log::info!("WhisperCppSTT: {threads} threads");
 
-        let thread = std::thread::spawn(move || {
+        let thread = std::thread::Builder::new().name(format!("whisper-inf-{}", crate::stt::lat_probe::tag())).spawn(move || {
             use whisper_rs::{
                 FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters,
             };
@@ -422,7 +422,7 @@ impl STTProvider for WhisperCppSTT {
                     params.set_initial_prompt(&initial_prompt);
                 }
 
-                match state.full(params, samples) {
+                match crate::stt::lat_probe::timed(|| state.full(params, samples)) {
                     Ok(()) => {
                         let n = state.full_n_segments();
                         let mut text = String::new();
@@ -611,7 +611,7 @@ impl STTProvider for WhisperCppSTT {
             }
 
             log::info!("WhisperCppSTT: Inference thread exiting");
-        });
+        })?;
 
         self.result_tx = Some(result_tx);
         self.inference_tx = Some(inf_tx);
