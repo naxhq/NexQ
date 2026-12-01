@@ -39,11 +39,13 @@ pub(super) fn config(model: &str) -> SessionConfig {
     }
 }
 
-/// The free cloud models OpenCode offers this PC, as NexQ lists them.
+/// The free cloud models OpenCode itself lists on this PC (NexQ does not offer them,
+/// so they are read from the raw probe).
 async fn free_models() -> Vec<String> {
-    let catalog = fetch_models(CliAgentKind::OpenCode).await.expect("fetch_models");
+    let program = super::find_opencode().expect("opencode is installed");
+    let listed = super::super::status::opencode_probe(program).await.expect("probe");
     let signed_in = signed_in_providers();
-    catalog.into_iter().map(|m| m.value).filter(|m| is_free_cloud_model(m, &signed_in)).collect()
+    listed.into_iter().map(|(id, _)| id).filter(|m| is_free_cloud_model(m, &signed_in)).collect()
 }
 
 /// Start a session on the `index`th free model. OpenCode's free list changes from
@@ -140,14 +142,10 @@ async fn live_opencode_detect_version_models_and_signed_out() {
     let auth = status.auth.clone().expect("an auth status (the probe must work under NexQ's isolation)");
     assert!(!auth.logged_in, "signed out expected: {auth:?}");
     assert_eq!(probe_kind(CliAgentKind::OpenCode).await, Err(AgentErrorKind::NotLoggedIn));
-    // (b) the models: free ones, labelled.
+    // (b) the models: OpenCode lists free cloud ones, and NexQ offers none of them.
     let models = models.expect("a catalog");
-    assert!(!models.is_empty());
-    for m in &models {
-        eprintln!("model {} | {} | {}", m.value, m.display_name, m.description);
-        assert!(m.display_name.ends_with("(free cloud model)"), "{m:?}");
-        assert!(m.value.starts_with("opencode/"), "{m:?}");
-    }
+    assert!(models.is_empty(), "free cloud models must not be offered: {models:?}");
+    assert!(fetch_models(CliAgentKind::OpenCode).await.expect("fetch_models").is_empty());
     assert!(!free_models().await.is_empty());
     assert_eq!(before, user_files(), "the user's own OpenCode files changed");
 }
@@ -311,7 +309,7 @@ async fn live_opencode_cancel_mid_answer_leaves_a_usable_session() {
 /// `opencode debug <args>` under exactly the environment of a NexQ session.
 fn debug_output(args: &[&str]) -> serde_json::Value {
     let program = super::find_opencode().expect("opencode is installed");
-    let launch = spawner::opencode_launch(program.clone(), &config("opencode/big-pickle"), &[]);
+    let launch = spawner::opencode_launch(program.clone(), &config("opencode/big-pickle"));
     spawner::prepare_opencode_dirs(&launch.cwd).expect("dirs");
     let mut cmd = std::process::Command::new(program);
     cmd.arg("debug").args(args).current_dir(&launch.cwd);

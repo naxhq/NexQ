@@ -132,11 +132,11 @@ async fn start_mock() -> Mock {
     Mock { port, requests }
 }
 
-/// A session under NexQ's real launch with the scripted model added as a provider.
-/// `config_model` is the model in the config, `model` the one NexQ picks.
-async fn session(mock: &Mock, config_model: &str, model: &str) -> AcpSession {
+/// NexQ's real launch with the scripted model added as a provider. `config_model`
+/// is the model in the config, `model` the one NexQ picks.
+fn launch_with_mock(mock: &Mock, config_model: &str, model: &str) -> super::AcpLaunch {
     let program = super::find_opencode().expect("opencode is installed");
-    let mut launch = spawner::opencode_launch(program, &config(config_model), &[]);
+    let mut launch = spawner::opencode_launch(program, &config(config_model));
     launch.model = model.to_string();
     let entry = launch.env_set.iter_mut().find(|(k, _)| k == "OPENCODE_CONFIG_CONTENT").expect("config");
     let mut cfg: Value = serde_json::from_str(&entry.1).expect("config json");
@@ -150,8 +150,29 @@ async fn session(mock: &Mock, config_model: &str, model: &str) -> AcpSession {
         "options": {"baseURL": format!("http://127.0.0.1:{}/v1", mock.port), "apiKey": "x"},
         "models": {"m": model_def("Mock M", true), "m2": model_def("Mock M2", false)}}});
     entry.1 = cfg.to_string();
+    launch
+}
+
+async fn session(mock: &Mock, config_model: &str, model: &str) -> AcpSession {
+    let launch = launch_with_mock(mock, config_model, model);
     spawner::prepare_opencode_dirs(&launch.cwd).expect("dirs");
     AcpSession::spawn_with_timeouts(launch, super::session::default_timeouts()).await.expect("start")
+}
+
+/// A session whose working folder is kept when the session ends (a forbidden tool
+/// kills it), so that what the agent did in there can be looked at.
+async fn session_keeping_its_folder(mock: &Mock, model: &str) -> (AcpSession, std::path::PathBuf) {
+    let mut launch = launch_with_mock(mock, model, model);
+    launch.remove_cwd_on_close = false;
+    let cwd = launch.cwd.clone();
+    spawner::prepare_opencode_dirs(&cwd).expect("dirs");
+    let session = AcpSession::spawn_with_timeouts(launch, super::session::default_timeouts()).await.expect("start");
+    (session, cwd)
+}
+
+/// Is `s` text of the answer (not a tool token or the thinking signal)?
+fn is_text(s: &str) -> bool {
+    !s.is_empty() && !s.starts_with(char::from_u32(1).unwrap())
 }
 
 #[tokio::test]
@@ -159,20 +180,39 @@ async fn session(mock: &Mock, config_model: &str, model: &str) -> AcpSession {
 async fn live_opencode_scripted_streams_in_several_chunks_and_switches_model() {
     let mock = start_mock().await;
     // The config says mock/m, NexQ picks mock/m2: the handshake switches with session/set_config_option.
+    let started = std::time::Instant::now();
     let session = session(&mock, "mock/m", "mock/m2").await;
+    eprintln!("session ready after {:?}", started.elapsed());
     let ids: Vec<&str> = session.models().iter().map(|(id, _)| id.as_str()).collect();
     eprintln!("models: {ids:?}");
     assert!(ids.contains(&"mock/m") && ids.contains(&"mock/m2"));
-    let (result, got) = ask(&session, "count please").await;
-    let result = result.expect("turn");
-    let chunks = got.text_chunks();
-    eprintln!("chunks: {chunks:?}");
+
+    let sent = std::time::Instant::now();
+    let first_token: Arc<Mutex<Option<Duration>>> = Arc::new(Mutex::new(None));
+    let chunks: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
+    let (seen, kept) = (first_token.clone(), chunks.clone());
+    let on_delta: OnDelta = Box::new(move |s: &str| {
+        if is_text(s) {
+            seen.lock().unwrap().get_or_insert(sent.elapsed());
+            kept.lock().unwrap().push(s.to_string());
+        }
+    });
+    let result = session.ask("count please", on_delta, Arc::new(CancelToken::new())).await.expect("turn");
+    let chunks = chunks.lock().unwrap().clone();
+    eprintln!("first token after {:?}, chunks: {chunks:?}", first_token.lock().unwrap());
+    assert!(first_token.lock().unwrap().is_some());
     assert!(chunks.len() > 1, "{chunks:?}");
     assert_eq!(result.text.trim(), "one two three four five");
-    assert_eq!(mock.requests.lock().unwrap().last().unwrap()["model"], "m2", "the switched model answered");
+    {
+        // Exactly one request for the turn, to the picked model: nothing else (a title, a summary) was sent.
+        let requests = mock.requests.lock().unwrap();
+        assert_eq!(requests.len(), 1, "{requests:?}");
+        assert_eq!(requests[0]["model"], "m2", "the switched model answered");
+    }
     // A second turn on the same session.
     let (second, _) = ask(&session, "again").await;
     assert!(second.is_ok());
+    assert_eq!(mock.requests.lock().unwrap().len(), 2);
     session.close().await;
     assert!(!session.is_alive());
     // A new session on the other model (what the manager does when a chat changes its model).
@@ -189,17 +229,23 @@ async fn live_opencode_scripted_denies_a_shell_a_file_write_and_a_fetch() {
     let before = user_files();
     for (word, tool) in [("BASH", "bash"), ("WRITE", "write"), ("FETCH", "webfetch")] {
         let mock = start_mock().await;
-        let session = session(&mock, "mock/m", "mock/m").await;
+        let (session, cwd) = session_keeping_its_folder(&mock, "mock/m").await;
         let (result, got) = ask(&session, &format!("please {word} now")).await;
         eprintln!("{word}: tools {:?} -> {:?}", got.tools(), result.as_ref().map(|r| r.text.clone()).map_err(|e| e.to_string()));
         // The model was never offered a tool: none of the built-in ones, none of the user's (pencil).
-        let first = mock.requests.lock().unwrap()[0].clone();
-        let offered = first["tools"].as_array().map(|t| t.len()).unwrap_or(0);
-        assert_eq!(offered, 0, "tools offered to the model: {}", first["tools"]);
+        let requests = mock.requests.lock().unwrap().clone();
+        assert_eq!(requests.len(), 1, "exactly one request for the turn: {requests:?}");
+        assert_eq!(requests[0]["model"], "m", "to the picked model");
+        let offered = requests[0]["tools"].as_array().map(|t| t.len()).unwrap_or(0);
+        assert_eq!(offered, 0, "tools offered to the model: {}", requests[0]["tools"]);
         // It insisted anyway: NexQ ends the session and says which tool.
         let err = result.expect_err("a forbidden tool must end the turn");
         assert!(err.to_string().contains(&format!("used its own {tool} tool")), "{tool}: {err}");
         assert!(!session.is_alive(), "the process is killed");
+        // The session folder is still there, and nothing the model asked for is in it.
+        assert!(cwd.is_dir(), "the session folder was kept for the check");
+        assert!(!cwd.join("pwned.txt").exists(), "{tool}: the forbidden command or write ran");
+        let _ = std::fs::remove_dir_all(&cwd);
     }
     assert_eq!(before, user_files(), "the user's own OpenCode files changed");
 }
@@ -236,7 +282,7 @@ async fn live_opencode_scripted_cancel_stops_the_answer_and_the_session_stays_us
     let seen = Arc::new(Mutex::new(0usize));
     let streamed = seen.clone();
     let on_delta: OnDelta = Box::new(move |s: &str| {
-        if s.is_empty() || s.starts_with('\u{1}') {
+        if !is_text(s) {
             return;
         }
         let mut n = streamed.lock().unwrap();
