@@ -1,0 +1,141 @@
+import { renderHook, act } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const h = vi.hoisted(() => ({
+  handlers: {} as Record<string, (arg?: never) => void>,
+  active: null as { id: string } | null,
+  calls: [] as string[],
+  startFlow: undefined as unknown as ReturnType<typeof vi.fn>,
+}));
+
+vi.mock("../lib/events", () => {
+  const on = (name: string) => (handler: (arg?: never) => void) => {
+    h.handlers[name] = handler;
+    return Promise.resolve(() => {});
+  };
+  return {
+    onStartDetectedMeeting: on("start"),
+    onMeetingAutostart: on("autostart"),
+    onUndoDetectedMeeting: on("undo"),
+    onOpenDetectedMeeting: on("open"),
+  };
+});
+vi.mock("../lib/ipc", () => ({
+  deleteMeeting: (id: string) => {
+    h.calls.push(`delete:${id}`);
+    return Promise.resolve();
+  },
+  detectedMeetingStarted: (id: string, detected: { app: string }) => {
+    h.calls.push(`started:${id}:${detected.app}`);
+    return Promise.resolve();
+  },
+  dismissMeetingPrompt: () => {
+    h.calls.push("dismiss");
+    return Promise.resolve();
+  },
+}));
+vi.mock("./useUpdater", () => ({
+  endMeetingFromThisWindow: () => {
+    h.calls.push("end");
+    h.active = null;
+    return Promise.resolve(true);
+  },
+}));
+vi.mock("../lib/windows", async () => {
+  const actual = await vi.importActual<typeof import("../lib/windows")>("../lib/windows");
+  return { ...actual, showMeetingOverlay: () => (h.calls.push("overlay"), Promise.resolve()) };
+});
+vi.mock("../stores/meetingStore", () => ({
+  useMeetingStore: {
+    getState: () => ({
+      get activeMeeting() {
+        return h.active;
+      },
+      startMeetingFlow: h.startFlow,
+      loadRecentMeetings: () => Promise.resolve(),
+    }),
+  },
+}));
+
+import { useDetectedMeetings } from "./useDetectedMeetings";
+import { consumeQuietStart } from "../lib/windows";
+import { resetPostMeeting, runPostMeeting } from "../lib/postMeeting";
+
+const zoom = { app: "zoom", app_name: "Zoom", title: "Standup" };
+
+async function mount() {
+  const view = renderHook(() => useDetectedMeetings(true));
+  await act(async () => {});
+  return view;
+}
+
+beforeEach(() => {
+  h.handlers = {};
+  h.active = null;
+  h.calls = [];
+  h.startFlow = vi.fn(async () => {
+    h.active = { id: "m1" };
+  });
+  consumeQuietStart();
+  resetPostMeeting();
+});
+afterEach(() => vi.restoreAllMocks());
+
+describe("useDetectedMeetings", () => {
+  it("Start on the card starts the meeting, then tells the detector which call it follows", async () => {
+    await mount();
+    await act(async () => h.handlers.start({ title: "Standup — Meeting", scenario: "interview", workspace_id: "w1", detected: zoom } as never));
+    expect(h.startFlow).toHaveBeenCalledWith("Standup — Meeting", "online", "interview", { workspaceId: "w1" });
+    expect(h.calls).toEqual(["started:m1:zoom"]);
+    // The overlay comes up as it always did.
+    expect(consumeQuietStart()).toBe(false);
+  });
+
+  it("an automatic start does not bring the overlay up over the call", async () => {
+    await mount();
+    await act(async () =>
+      h.handlers.autostart({ meeting: zoom, auto_dismiss_secs: 60, default_scenario: "interview" } as never),
+    );
+    expect(h.startFlow).toHaveBeenCalledTimes(1);
+    expect(h.startFlow.mock.calls[0][0]).toMatch(/^Standup — Meeting \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
+    expect(h.startFlow.mock.calls[0][2]).toBe("interview");
+    expect(h.calls).toEqual(["started:m1:zoom"]);
+    expect(consumeQuietStart()).toBe(true);
+  });
+
+  it("closes the window when the meeting could not start, and the next start is not quiet", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    h.startFlow = vi.fn(async () => {
+      throw new Error("no microphone");
+    });
+    await mount();
+    await act(async () =>
+      h.handlers.autostart({ meeting: zoom, auto_dismiss_secs: 60, default_scenario: "interview" } as never),
+    );
+    expect(h.calls).toEqual(["dismiss"]);
+    expect(consumeQuietStart()).toBe(false);
+  });
+
+  it("Undo ends the meeting through every window, deletes it, and keeps its summary from being written", async () => {
+    await mount();
+    h.active = { id: "m1" };
+    await act(async () => h.handlers.undo({ meetingId: "m1" } as never));
+    expect(h.calls).toEqual(["end", "delete:m1"]);
+    const getMeeting = vi.fn();
+    await runPostMeeting("m1", { getMeeting, sleep: () => Promise.resolve() } as never);
+    expect(getMeeting).not.toHaveBeenCalled();
+  });
+
+  it("Undo leaves a newer meeting alone", async () => {
+    await mount();
+    h.active = { id: "m2" };
+    await act(async () => h.handlers.undo({ meetingId: "m1" } as never));
+    expect(h.calls).toEqual([]);
+  });
+
+  it("Open brings the meeting window forward", async () => {
+    await mount();
+    await act(async () => h.handlers.open());
+    expect(h.calls).toEqual(["overlay"]);
+  });
+});

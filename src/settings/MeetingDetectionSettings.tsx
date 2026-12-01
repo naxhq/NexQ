@@ -2,19 +2,15 @@ import { Radar } from "lucide-react";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingScenarios, useScenarioStore } from "../stores/scenarioStore";
 import { isMacPlatform } from "../lib/shortcutLabel";
-import { Select } from "../ui";
+import { Segmented, Select, Switch, type SegmentedOption } from "../ui";
+import { MEETING_APPS } from "../lib/meetingApps";
 import { defaultWorkspaceOf, useWorkspaceStore } from "../stores/workspaceStore";
-import type { AIScenario, MeetingDetectionConfig } from "../lib/types";
+import type { AIScenario, AppPolicy, MeetingDetectionConfig } from "../lib/types";
 
-type AppKey = "zoom" | "teams" | "google_meet" | "webex" | "slack" | "discord";
-
-const APPS: Array<{ key: AppKey; label: string }> = [
-  { key: "zoom", label: "Zoom" },
-  { key: "teams", label: "Microsoft Teams" },
-  { key: "google_meet", label: "Google Meet" },
-  { key: "webex", label: "Webex" },
-  { key: "slack", label: "Slack huddles" },
-  { key: "discord", label: "Discord" },
+const POLICY_OPTIONS: SegmentedOption<AppPolicy>[] = [
+  { value: "ask", label: "Ask", ariaLabel: "Ask" },
+  { value: "auto", label: "Auto-start", ariaLabel: "Start automatically" },
+  { value: "off", label: "Don't ask", ariaLabel: "Don't ask" },
 ];
 
 const DISMISS_OPTIONS: Array<{ value: number; label: string }> = [
@@ -86,31 +82,33 @@ export function MeetingDetectionSettings() {
           <>
             <div className="h-px bg-border/20" />
             <div>
-              <span className="text-xs font-medium text-foreground/80">Apps</span>
-              <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Apps to detect">
-                {APPS.map(({ key, label }) => {
-                  const on = config[key];
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => update({ [key]: !on } as Partial<MeetingDetectionConfig>)}
-                      className={`rounded-full border px-3 py-1 text-xs transition-colors duration-150 cursor-pointer ${
-                        on
-                          ? "border-primary/30 bg-primary/10 text-primary"
-                          : "border-border/40 bg-secondary/20 text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
+              <span className="text-xs font-medium text-foreground/80">When a call starts in</span>
+              <div className="mt-1.5 grid grid-cols-1 gap-x-6 gap-y-1 lg:grid-cols-2" role="group" aria-label="What to do for each app">
+                {MEETING_APPS.map(({ id, label }) => (
+                  <div key={id} className="flex items-center justify-between gap-3">
+                    <span className="truncate text-xs text-foreground/85">{label}</span>
+                    <Segmented
+                      label={label}
+                      value={config.app_policies[id] ?? "off"}
+                      onChange={(policy) => update({ app_policies: { ...config.app_policies, [id]: policy } })}
+                      options={POLICY_OPTIONS}
+                    />
+                  </div>
+                ))}
               </div>
               <p className="mt-1.5 text-meta text-muted-foreground/60">
-                Google Meet, and Teams or Zoom in a browser, are recognized from the active tab.
+                Ask shows the prompt. Auto-start begins a meeting without asking, and Don't ask leaves the app alone.
+                Chat apps default to Don't ask, since a call there is a side feature. Browser calls are recognized
+                from the active tab.
               </p>
             </div>
+
+            <Switch
+              checked={config.end_when_call_ends}
+              onChange={(on) => update({ end_when_call_ends: on })}
+              label="End the meeting when the call ends"
+              description="Only for a meeting started from a detected call, never a manual or in-person one. A notice counts down 30 seconds first, and Keep going cancels it."
+            />
 
             <div className="grid grid-cols-3 gap-3">
               <div>

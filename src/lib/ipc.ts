@@ -13,6 +13,8 @@ import type {
 import type {
   McpAppId, McpChange, McpStatus,
   StoreRecovery,
+  DetectedMeeting,
+  IslandPill,
   MeetingDetectionConfig,
   ProxyConfig,
   ProxyTestResult,
@@ -843,9 +845,34 @@ export async function getDetectedMeeting(): Promise<MeetingPromptInfo | null> {
   return invoke<MeetingPromptInfo | null>("get_detected_meeting");
 }
 
-/** Close the meeting prompt (dismissed, timed out or started). */
+/** Close the meeting prompt (dismissed, timed out, or the pill's time is up). */
 export async function dismissMeetingPrompt(): Promise<void> {
   return invoke("dismiss_meeting_prompt");
+}
+
+/** The pill the meeting-prompt window should show ("Meeting started", "Call ended"), if it is one. */
+export async function getMeetingIsland(): Promise<IslandPill | null> {
+  return invoke<IslandPill | null>("get_meeting_island");
+}
+
+/** Start was pressed on the offer: the window stays as a pill while the meeting starts. */
+export async function meetingPromptAccepted(): Promise<void> {
+  return invoke("meeting_prompt_accepted");
+}
+
+/** A meeting started from a detected call: follow the call (to end with it) and show the pill. */
+export async function detectedMeetingStarted(meetingId: string, detected: DetectedMeeting): Promise<void> {
+  return invoke("detected_meeting_started", { meetingId, detected });
+}
+
+/** "Keep going": do not end this meeting when its call ends. */
+export async function keepMeetingGoing(): Promise<void> {
+  return invoke("keep_meeting_going");
+}
+
+/** "End now" on the "Call ended" countdown: ends the meeting through every window. */
+export async function endDetectedMeetingNow(): Promise<void> {
+  return invoke("end_detected_meeting_now");
 }
 
 /**

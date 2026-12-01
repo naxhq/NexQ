@@ -869,6 +869,11 @@ pub fn run() {
             meeting_detect::set_meeting_detection_config,
             meeting_detect::get_detected_meeting,
             meeting_detect::dismiss_meeting_prompt,
+            meeting_detect::get_meeting_island,
+            meeting_detect::meeting_prompt_accepted,
+            meeting_detect::detected_meeting_started,
+            meeting_detect::keep_meeting_going,
+            meeting_detect::end_detected_meeting_now,
             // == COMMANDS: tray ==
             tray_commands::set_tray_state,
             tray_commands::set_tray_tooltip,

@@ -38,6 +38,11 @@ export interface PostMeetingDeps {
 
 const started = new Set<string>();
 
+/** Never run the after-meeting steps for this meeting (it is being deleted: Undo on "Meeting started"). */
+export function discardPostMeeting(meetingId: string): void {
+  started.add(meetingId);
+}
+
 /** Forget which meetings were handled (tests). */
 export function resetPostMeeting(): void {
   started.clear();

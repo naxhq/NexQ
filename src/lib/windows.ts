@@ -79,6 +79,24 @@ export async function showMeetingOverlay(): Promise<void> {
   await emit(SHOW_MEETING_OVERLAY_EVENT, payload);
 }
 
+let quietStart = false;
+
+/**
+ * The meeting about to start does not bring the overlay up: a meeting that
+ * starts by itself ("Start automatically") must not take the screen and the
+ * keyboard from the call. The "Meeting started" pill's Open brings it up.
+ */
+export function startNextMeetingQuietly(): void {
+  quietStart = true;
+}
+
+/** Whether the meeting that just started is a quiet one (read once). */
+export function consumeQuietStart(): boolean {
+  const quiet = quietStart;
+  quietStart = false;
+  return quiet;
+}
+
 /** How long the overlay waits for a meeting the launcher says is starting. */
 export const MEETING_START_WAIT_MS = 3000;
 

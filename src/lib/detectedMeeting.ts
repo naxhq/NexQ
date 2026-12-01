@@ -1,0 +1,46 @@
+// Meetings that start from a detected call without the offer card ("Start
+// automatically"), and Undo for one that has just started.
+import { composeMeetingTitle } from "./meetingTitle";
+import { pickScenario } from "../workspace/scenarioOrder";
+import type { AIScenario, DetectedMeeting, MeetingPromptInfo, WorkspaceSummary } from "./types";
+
+/** What an automatic start opens the meeting with: the card's own defaults, nothing asked. */
+export function autoStartRequest(
+  info: MeetingPromptInfo,
+  defaultWorkspace: Pick<WorkspaceSummary, "default_scenario">,
+  now = new Date(),
+): { title: string; scenario: AIScenario; detected: DetectedMeeting } {
+  return {
+    title: composeMeetingTitle(info.meeting.title?.trim() || info.meeting.app_name, now),
+    // The workspace's scenario beats "Start as", as on the card.
+    scenario: pickScenario({ workspaceDefault: defaultWorkspace.default_scenario, startAs: info.default_scenario }),
+    detected: info.meeting,
+  };
+}
+
+export interface UndoDeps {
+  /** The meeting running in this window, if any. */
+  activeMeetingId: () => string | null;
+  /** The after-meeting steps (summary, title, export) must skip it. */
+  discard: (meetingId: string) => void;
+  /** End it through every window; false when it did not end cleanly. */
+  endMeeting: () => Promise<boolean>;
+  deleteMeeting: (meetingId: string) => Promise<void>;
+  /** The meeting list shows what is left. */
+  refresh: () => void;
+}
+
+/**
+ * Undo "Meeting started": end the meeting and delete it. Only the meeting the
+ * pill is about, and only once it has ended cleanly (a meeting that is still
+ * recording is never deleted). Whether it was deleted.
+ */
+export async function undoDetectedMeeting(meetingId: string, deps: UndoDeps): Promise<boolean> {
+  if (deps.activeMeetingId() !== meetingId) return false;
+  deps.discard(meetingId);
+  const ended = await deps.endMeeting();
+  if (!ended) return false;
+  await deps.deleteMeeting(meetingId);
+  deps.refresh();
+  return true;
+}

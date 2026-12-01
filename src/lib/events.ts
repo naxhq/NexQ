@@ -14,6 +14,8 @@ import type {
 import type {
   AIScenario,
   RecordingLayout,
+  DetectedMeeting,
+  IslandPill,
   MeetingPromptInfo,
   AgentSessionStatus,
   AgentFallbackEvent,
@@ -401,12 +403,53 @@ export function onDetectedMeetingEnded(handler: () => void): Promise<UnlistenFn>
   return listen("detected_meeting_ended", () => handler());
 }
 
+/** An app set to "Start automatically" started a call: the launcher starts the meeting. */
+export function onMeetingAutostart(handler: (info: MeetingPromptInfo) => void): Promise<UnlistenFn> {
+  return listen<MeetingPromptInfo>("meeting_autostart", (e) => handler(e.payload));
+}
+
+/** The pill of the meeting-prompt window changed ("Meeting started", "Call ended" with its countdown). */
+export function onMeetingIsland(handler: (pill: IslandPill) => void): Promise<UnlistenFn> {
+  return listen<IslandPill | null>("meeting_island", (e) => {
+    if (e.payload) handler(e.payload);
+  });
+}
+
+/** The pill is over (the call came back, Keep going, End now): the window closes. */
+export function onMeetingIslandClosed(handler: () => void): Promise<UnlistenFn> {
+  return listen("meeting_island_closed", () => handler());
+}
+
 /** Prompt -> launcher: start a NexQ meeting for the detected call. */
 export interface StartDetectedMeetingEvent {
   title: string;
   scenario: AIScenario;
   /** The workspace to file it in; omitted = the default workspace. */
   workspace_id?: string;
+  /** The call it starts from: the meeting then ends with it (when the setting is on). */
+  detected?: DetectedMeeting;
+}
+
+/** Pill -> launcher: Undo, end the meeting just started and delete it. */
+export interface UndoDetectedMeetingEvent {
+  meetingId: string;
+}
+
+export function emitUndoDetectedMeeting(payload: UndoDetectedMeetingEvent): Promise<void> {
+  return emit("nexq:undo_detected_meeting", payload);
+}
+
+export function onUndoDetectedMeeting(handler: (e: UndoDetectedMeetingEvent) => void): Promise<UnlistenFn> {
+  return listen<UndoDetectedMeetingEvent>("nexq:undo_detected_meeting", (e) => handler(e.payload));
+}
+
+/** Pill -> launcher: Open, bring the meeting window forward. */
+export function emitOpenDetectedMeeting(): Promise<void> {
+  return emit("nexq:open_detected_meeting");
+}
+
+export function onOpenDetectedMeeting(handler: () => void): Promise<UnlistenFn> {
+  return listen("nexq:open_detected_meeting", () => handler());
 }
 
 export function emitStartDetectedMeeting(payload: StartDetectedMeetingEvent): Promise<void> {

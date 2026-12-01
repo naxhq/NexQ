@@ -1169,15 +1169,20 @@ export interface OpusMtModelStatus {
 
 export type TrayState = "idle" | "recording" | "muted" | "stealth" | "ai_processing" | "indexing";
 
-/** Meeting detection settings (mirrors `MeetingDetectionConfig` in meeting_detect/rules.rs). */
+/** What NexQ does when an app starts a call (mirrors `AppPolicy` in meeting_detect/rules.rs). */
+export type AppPolicy = "ask" | "auto" | "off";
+
+/**
+ * Meeting detection settings (mirrors `MeetingDetectionConfig` in meeting_detect/rules.rs).
+ * Settings saved by v3.1.0 had one boolean per app (`zoom: true`); `normalizeMeetingDetection`
+ * turns them into `app_policies` (true = ask, false = off).
+ */
 export interface MeetingDetectionConfig {
   enabled: boolean;
-  zoom: boolean;
-  teams: boolean;
-  google_meet: boolean;
-  webex: boolean;
-  slack: boolean;
-  discord: boolean;
+  /** App id (`MEETING_APPS`) -> what to do. */
+  app_policies: Record<string, AppPolicy>;
+  /** End a meeting started from a detected call when the call ends. */
+  end_when_call_ends: boolean;
   /** Seconds before an unanswered prompt goes away (0 = until the call ends). */
   auto_dismiss_secs: number;
   /** AI scenario for meetings started from the prompt. */
@@ -1215,7 +1220,7 @@ export interface ProxyTestResult {
 
 /** A call in progress in another app (mirrors `DetectedMeeting`). */
 export interface DetectedMeeting {
-  /** "zoom" | "teams" | "google_meet" | "webex" | "slack" | "discord" */
+  /** An app id of `MEETING_APPS`: "zoom", "teams", "google_meet", "goto"... */
   app: string;
   app_name: string;
   title: string | null;
@@ -1226,6 +1231,18 @@ export interface MeetingPromptInfo {
   meeting: DetectedMeeting;
   auto_dismiss_secs: number;
   default_scenario: AIScenario;
+}
+
+/** The pill the meeting-prompt window turns into (mirrors `IslandPill` in meeting_detect/mod.rs). */
+export interface IslandPill {
+  /** `started`: "Meeting started"; `ending`: "Call ended", with a countdown. */
+  phase: "started" | "ending";
+  meeting_id: string;
+  app: string;
+  app_name: string;
+  title: string | null;
+  /** Milliseconds left of the countdown (`ending` only). */
+  ends_in_ms: number | null;
 }
 
 /** Mirrors `LogInfo` in log_commands.rs. */
