@@ -2146,3 +2146,40 @@ export interface MeetingRecap {
   model: string | null;
   created_at: number;
 }
+
+// == MCP: other AI apps reading the meetings (mirrors commands/mcp_commands.rs and mcp_install) ==
+
+export type McpAppId = "claude_desktop" | "claude_code" | "cursor" | "codex" | "opencode";
+
+/** "different": an entry named nexq is there but starts another nexq.exe. */
+export type McpEntryState = "not_installed" | "installed" | "different";
+
+export interface McpAppStatus {
+  id: McpAppId;
+  name: string;
+  /** The file that would change. */
+  path: string;
+  file_exists: boolean;
+  state: McpEntryState;
+  /** "cli": the app's own command is used; "file": the file is edited. */
+  method: "cli" | "file";
+  /** Why the file can't be changed (not valid JSON or TOML), if so. */
+  problem: string | null;
+}
+
+export interface McpStatus {
+  enabled: boolean;
+  /** Workspaces other apps may read; empty means all. */
+  workspace_ids: string[];
+  exe_path: string;
+  /** The JSON to copy into an app that is not listed. */
+  config_json: string;
+  apps: McpAppStatus[];
+}
+
+export interface McpChange {
+  changed: boolean;
+  path: string;
+  backup: string | null;
+  method: "cli" | "file";
+}

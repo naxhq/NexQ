@@ -11,6 +11,7 @@ import type {
   WorkspaceMeetingPage, WorkspaceMessage, WorkspacePatch, WorkspaceSummary,
 } from "./types";
 import type {
+  McpAppId, McpChange, McpStatus,
   StoreRecovery,
   MeetingDetectionConfig,
   MeetingPromptInfo,
@@ -1540,4 +1541,23 @@ export async function saveMeetingPointEdit(
 /** Settings files that were unreadable at start. Returned once. */
 export function takeStoreRecovery(): Promise<StoreRecovery[]> {
   return invoke<StoreRecovery[]>("take_store_recovery");
+}
+
+// == IPC: Use NexQ in other AI apps ==
+
+/** The switch, the workspace limit and what each app has now. */
+export function getMcpStatus(): Promise<McpStatus> {
+  return invoke<McpStatus>("get_mcp_status");
+}
+/** Let other AI apps read the meetings (`workspaceIds` empty: all workspaces). */
+export function setMcpAccess(enabled: boolean, workspaceIds: string[]): Promise<void> {
+  return invoke("set_mcp_access", { enabled, workspaceIds });
+}
+/** Add NexQ's meetings server to one app's configuration (merged, backed up first). */
+export function installMcpApp(app: McpAppId): Promise<McpChange> {
+  return invoke<McpChange>("install_mcp_app", { app });
+}
+/** Take NexQ's meetings server out of one app's configuration. */
+export function removeMcpApp(app: McpAppId): Promise<McpChange> {
+  return invoke<McpChange>("remove_mcp_app", { app });
 }

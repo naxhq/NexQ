@@ -23,6 +23,9 @@ pub mod meeting_detect;
 pub mod meeting_title;
 pub mod export_file;
 pub mod nav_guard;
+pub mod mcp_install;
+pub mod mcp_rpc;
+pub mod meetings_mcp;
 pub mod notes_mcp;
 pub mod ort_runtime;
 pub mod state;
@@ -49,6 +52,7 @@ use commands::stt_commands;
 // == MODULE COMMANDS: llm ==
 use commands::llm_commands;
 use commands::log_commands;
+use commands::mcp_commands;
 // == MODULE COMMANDS: intelligence ==
 use commands::intelligence_commands;
 // == MODULE COMMANDS: context ==
@@ -1019,6 +1023,10 @@ pub fn run() {
             sources_commands::repair_personal_sources,
             claude_cli_commands::open_claude_login_terminal,
             settings_commands::take_store_recovery,
+            mcp_commands::get_mcp_status,
+            mcp_commands::set_mcp_access,
+            mcp_commands::install_mcp_app,
+            mcp_commands::remove_mcp_app,
         ]))
         .build(context)
         .expect("error while building NexQ")

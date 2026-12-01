@@ -129,7 +129,7 @@ fn trim_quotes_and_punct(s: &str) -> String {
 }
 
 /// `<think>...</think>` out, also an unclosed one (everything after it).
-fn strip_think(text: &str) -> String {
+pub(crate) fn strip_think(text: &str) -> String {
     let mut out = String::new();
     let mut rest = text;
     loop {
