@@ -18,6 +18,8 @@ pub mod sherpa_offline;
 pub mod ort_streaming;
 // Pause-based segment merging for all STT providers
 pub mod segment_accumulator;
+// Voice activity detection (Silero, adaptive energy fallback) for the local segmenters
+pub mod vad;
 
 use provider::{STTProvider, STTProviderType, TranscriptResult};
 use serde::Serialize;
