@@ -1,7 +1,7 @@
-//! CLI agent providers (Claude, Antigravity, Codex): detection, model lists,
+//! CLI agent providers (Claude, Antigravity, Codex, OpenCode): detection, model lists,
 //! model settings and the login terminal, one set of commands for all of them.
 //! `kind` is the provider id string (`claude_cli`, `antigravity_cli`,
-//! `codex_cli`). The old `claude_cli_*` commands are thin wrappers over these.
+//! `codex_cli`, `opencode_cli`). The old `claude_cli_*` commands are thin wrappers over these.
 
 use std::path::{Path, PathBuf};
 use tauri::{command, State};

@@ -8,6 +8,10 @@ import {
   cliTierLabel,
   isCliAgent,
   OPENCODE_ENABLED,
+  opencodeOffered,
+  agentNeedsModel,
+  opencodeModelName,
+  opencodeProviderGroups,
   resolveListedModel,
   visibleCliAgents,
 } from "./cliAgents";
@@ -27,11 +31,44 @@ function model(value: string, display: string, levels: string[], def?: string): 
   };
 }
 
-describe("OpenCode hold", () => {
-  it("is held for this release: off in the shipped build, listed only when switched on", () => {
-    expect(OPENCODE_ENABLED).toBe(false);
+describe("OpenCode switch", () => {
+  it("is on in the shipped build and listed; the switch still hides it when off", () => {
+    expect(OPENCODE_ENABLED).toBe(true);
     expect(visibleCliAgents(CLI_AGENTS, false).map((a) => a.id)).toEqual(["claude_cli", "antigravity_cli", "codex_cli"]);
     expect(visibleCliAgents(CLI_AGENTS, true).map((a) => a.id)).toContain("opencode_cli");
+  });
+});
+
+describe("OpenCode needs a model picked", () => {
+  const config = (fast: string, deep: string) => ({ ...cliAgentInfo("opencode_cli").defaultConfig, fast_model: fast, deep_model: deep });
+  const model = (value: string, display: string) => ({
+    value, resolved_model: value, display_name: display, description: "", supports_effort: false, effort_levels: [],
+  });
+  const listed = [model("anthropic/claude-x", "Anthropic/Claude X"), model("github-copilot/gpt-5", "GitHub Copilot/GPT-5")];
+
+  it("is not ready while a tier has none, or one the list no longer offers", () => {
+    expect(agentNeedsModel("opencode_cli", config("", ""), listed)).toBe(true);
+    expect(agentNeedsModel("opencode_cli", config("anthropic/claude-x", ""), listed)).toBe(true);
+    expect(agentNeedsModel("opencode_cli", config("anthropic/claude-x", "gone/model"), listed)).toBe(true);
+    expect(agentNeedsModel("opencode_cli", config("anthropic/claude-x", "github-copilot/gpt-5"), listed)).toBe(false);
+    // No list yet: the picks stand. Other agents pick on their own.
+    expect(agentNeedsModel("opencode_cli", config("a/b", "a/b"), undefined)).toBe(false);
+    expect(agentNeedsModel("codex_cli", config("", ""), listed)).toBe(false);
+  });
+
+  it("names provider groups as OpenCode does, and options without the provider", () => {
+    const groups = opencodeProviderGroups(listed);
+    expect(groups.map((g) => g.label)).toEqual(["Anthropic", "GitHub Copilot"]);
+    expect(opencodeModelName(listed[1])).toBe("GPT-5");
+    expect(opencodeModelName(model("x/y", ""))).toBe("x/y");
+  });
+});
+
+describe("OpenCode is Windows only", () => {
+  it("is offered on Windows, not on macOS, and always in tests", () => {
+    expect(opencodeOffered(false, false)).toBe(true);
+    expect(opencodeOffered(true, false)).toBe(false);
+    expect(opencodeOffered(true, true)).toBe(true);
   });
 });
 
@@ -52,7 +89,9 @@ describe("CLI_AGENTS", () => {
     // OpenCode: the sign-in command is named, and no copy claims another vendor's subscription.
     const opencode = cliAgentInfo("opencode_cli");
     expect(opencode.loginHint).toContain("opencode auth login");
-    expect(opencode.installHint).toContain("npm i -g opencode-ai");
+    // The release to install is not written here: the backend's status names it (`opencodeInstallHint`).
+    expect(opencode.installHint).toContain("Install the release NexQ is tested with");
+    expect(opencode.installHint).not.toMatch(/1\.19/);
     expect(opencode.installUrl).toBe("https://opencode.ai");
     expect(`${opencode.loginHint} ${opencode.installHint} ${opencode.effortNote}`).not.toMatch(/subscription|ChatGPT|Claude|Google|Gemini/i);
     expect(opencode.logo).toBe("opencode_cli");
@@ -79,7 +118,7 @@ describe("CLI_AGENTS", () => {
       deep_model: "gemini-4-neon-medium",
     });
     expect(cliAgentInfo("codex_cli").defaultConfig).toMatchObject({ fast_model: "", deep_model: "", fast_effort: "low", deep_effort: "medium" });
-    // OpenCode saves no model: the first one that is not a free cloud model runs.
+    // OpenCode saves no model, and none is picked for the user.
     expect(cliAgentInfo("opencode_cli").defaultConfig).toMatchObject({ fast_model: "", deep_model: "", fast_effort: "low", deep_effort: "medium", deep_thinking: false });
   });
 

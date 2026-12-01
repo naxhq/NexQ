@@ -241,7 +241,15 @@ NexQ watches the folders in the Library and reads a changed file a couple of sec
 
 ### Workspace Chat Says a Tool Is Off
 
-Codex and Antigravity can't ask before a tool that changes something yet, so those tools are off in chat. With Claude, update the Claude command-line tool to version 2.1.328 or newer. API and local models can't use tools at all. See [Workspace chat](workspace-chat.md#tool-approval).
+Codex, Antigravity and OpenCode can't ask before a tool that changes something yet, so those tools are off in chat. With Claude, update the Claude command-line tool to version 2.1.328 or newer. API and local models can't use tools at all. See [Workspace chat](workspace-chat.md#tool-approval).
+
+### OpenCode Says "Pick a model"
+
+OpenCode is signed in but a tier has no model yet, so NexQ is not using it. NexQ never picks a model for you, because the first one on OpenCode's list could be a key from your environment that bills you. Open **Settings > LLM Providers > OpenCode** and pick a model for **Fast** and for **Deep**. The models are grouped by provider, and a provider that is there only because of a key on this PC is marked **pay per use**. If the list is empty, run `opencode auth login` in a terminal, then click **Check connection**. A model that OpenCode no longer offers is not replaced for you either: pick another one.
+
+### OpenCode Says "Needs OpenCode 1.19.x"
+
+NexQ only works with OpenCode 1.19.x, because its lock-down (the settings that stop OpenCode from running commands or reading your files) is written for that release line, and a different one might not honor it. NexQ doesn't start OpenCode at all on another release, newer or older. In a terminal, run `npm i -g opencode-ai@1.19`; this also takes you back from a newer release. Then click **Check connection**. OpenCode may update itself past 1.19 on its own; to stay on 1.19, set `"autoupdate": false` in your own OpenCode config (`opencode.json`). When a newer line has been tested, a NexQ update will say so.
 
 ### "Something this answer used was moved out of this workspace"
 

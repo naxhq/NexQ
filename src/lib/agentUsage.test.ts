@@ -15,6 +15,9 @@ import {
   isApiKeyLogin,
   isOutdated,
   outdatedLine,
+  needsReleaseLine,
+  opencodeInstallCommand,
+  opencodeInstallHint,
   outdatedNote,
   updateCommand,
   updateShell,
@@ -146,6 +149,27 @@ describe("outdated Claude Code", () => {
     expect(versionNumber(null)).toBeNull();
     expect(outdatedLine(base)).toBe("Claude Code 2.1.206 is too old");
     expect(outdatedLine({ ...base, version: null })).toBe("Claude Code is too old");
+  });
+
+  it("an OpenCode release NexQ is not tested with needs the 1.19.x line and says how to install it", () => {
+    const opencode = { ...base, version: "1.20.1", required_version: "1.19.x" };
+    expect(isOutdated(opencode)).toBe(true);
+    expect(needsReleaseLine(opencode)).toBe(true);
+    expect(needsReleaseLine(base)).toBe(false);
+    // By the CLI when the caller knows it: Claude's minimum version is never a line, and OpenCode's always is.
+    expect(needsReleaseLine(opencode, "opencode_cli")).toBe(true);
+    expect(needsReleaseLine({ ...opencode, required_version: "1.19.0" }, "opencode_cli")).toBe(true);
+    expect(needsReleaseLine(opencode, "claude_cli")).toBe(false);
+    expect(outdatedLine({ ...opencode, required_version: "1.19.0" }, "opencode_cli")).toBe("Needs OpenCode 1.19.0");
+    expect(outdatedLine(opencode)).toBe("Needs OpenCode 1.19.x");
+    // The command is derived from what the backend says, so Rust holds the only pin.
+    expect(opencodeInstallCommand(opencode)).toBe("npm i -g opencode-ai@1.19");
+    expect(opencodeInstallCommand({ ...opencode, required_version: "1.21.x" })).toBe("npm i -g opencode-ai@1.21");
+    expect(opencodeInstallCommand({ ...base, installed: false, required_version: null, tested_release: "1.22.x" })).toBe("npm i -g opencode-ai@1.22");
+    expect(opencodeInstallHint({ ...base, installed: false, required_version: null, tested_release: "1.19.x" })).toContain("`npm i -g opencode-ai@1.19`");
+    expect(outdatedNote(opencode)).toBe(
+      "NexQ is tested with OpenCode 1.19.x. Install it with `npm i -g opencode-ai@1.19`, then check the connection.",
+    );
   });
 
   it("says what to do, with the required version", () => {

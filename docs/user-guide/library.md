@@ -6,7 +6,7 @@ The Library is the list of what the AI may use in a workspace: documents and not
 
 - NexQ installed and running ([Getting Started](getting-started.md))
 - A [workspace](workspaces.md). You already have **General**
-- For tools: a Claude, Codex or Antigravity subscription ([Claude subscription](claude-subscription.md))
+- For tools: a Claude, Codex or Antigravity subscription, or OpenCode (Beta, Windows only) ([Claude subscription](claude-subscription.md))
 
 ## The Library panel
 
@@ -47,7 +47,7 @@ To stop using a folder, remove it from the Library.
 2. Paste the `mcpServers` JSON from the server's README, or follow the form.
 3. NexQ checks the server and lists its tools. Each tool has its own switch in **Settings > Personal Sources**, and tools whose names suggest they change something (add, send, edit, delete) start off. Use **Manage in Settings** on a row to get there.
 
-Tools work with a Claude, Codex or Antigravity subscription. Secret values such as keys and tokens are kept in the system credential store, not in NexQ's settings file.
+Tools work with a Claude, Codex or Antigravity subscription, or with OpenCode (Beta). Secret values such as keys and tokens are kept in the system credential store, not in NexQ's settings file.
 
 ## Use something in another workspace
 
@@ -65,7 +65,7 @@ Everything exists once in the library, and workspaces point to it. To use a file
 
 In the meeting assistant, next to the action buttons, two pills show what your next answer may use of the meeting's workspace.
 
-- **Knowledge** is the workspace's documents, notes and folders. It works with every provider. With a subscription (Claude, Codex or Antigravity) the answer can read the files in your folders itself. With an API or a local provider, NexQ searches the folders and sends the best matching passages with your question.
+- **Knowledge** is the workspace's documents, notes and folders. It works with every provider. With a subscription (Claude, Codex or Antigravity) or OpenCode (Beta) the answer can read the files in your folders itself. With an API or a local provider, NexQ searches the folders and sends the best matching passages with your question.
 - **Tools** are the workspace's tool servers. They need a subscription. With another provider the pill is shown but locked, and its hover card says so.
 
 A pill is **on** or **off**. **Knowledge** starts on in every meeting. **Tools** start off until you turn them on. A pill that is off keeps everything of its kind out of the answer. Hover a pill to see what it covers, for example "3 documents, 1 note, 1 folder (Acme notes)". A pill only shows when the workspace holds something of its kind. If the session that reads sources fails, the pill shows an error with **Retry**.

@@ -301,6 +301,7 @@ fn map_agent_error(e: AgentError, size: Size) -> AiRunError {
         AgentErrorKind::NotInstalled
         | AgentErrorKind::Outdated
         | AgentErrorKind::NotLoggedIn
+        | AgentErrorKind::NoModel
         | AgentErrorKind::Crashed => AiRunError::Unavailable { message },
         AgentErrorKind::Other => match e {
             AgentError::Timeout | AgentError::Spawn(_) => AiRunError::Unavailable { message },
@@ -639,7 +640,7 @@ impl AiRuns {
     pub async fn model_window(&self, selection: &ModelSelection) -> Option<u64> {
         let ptype = ProviderType::from_str(&selection.provider).ok()?;
         if ptype.is_cli_agent() {
-            return Some(windows::cli_window(&selection.model));
+            return Some(windows::cli_window_of(&selection.provider, &selection.model));
         }
         if let Some(hit) = self.windows.cached(&selection.provider, &selection.model) {
             return hit;
@@ -828,7 +829,7 @@ impl AiRuns {
         sink: Option<TokenSink>,
     ) -> Result<AiRunResult, AiRunError> {
         self.admit(&req, None).await?;
-        let window = windows::cli_window(&req.selection.model);
+        let window = windows::cli_window_of(&req.selection.provider, &req.selection.model);
         let last = req
             .messages
             .last()

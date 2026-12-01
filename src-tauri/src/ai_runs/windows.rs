@@ -3,7 +3,7 @@
 //! - Providers that list it (Anthropic's `max_input_tokens`, OpenRouter, Gemini,
 //!   ...): from the model listing, which is fetched once per provider and kept.
 //! - Ollama: `POST /api/show`, whose `model_info` holds `<architecture>.context_length`.
-//! - CLI agents: 200k, or 1M for a Claude model asked for with `[1m]`.
+//! - CLI agents: 200k, or 1M for a Claude model asked for with `[1m]`; OpenCode 128k.
 //! - Anything that does not say: `None` (callers then do not block on size).
 //!
 //! Misses are cached for a few minutes so a provider that does not answer is
@@ -21,6 +21,20 @@ pub const CLI_LONG_WINDOW: u64 = 1_000_000;
 const HIT_TTL: Duration = Duration::from_secs(6 * 60 * 60);
 /// A miss is kept this long.
 const MISS_TTL: Duration = Duration::from_secs(5 * 60);
+
+/// What an OpenCode session is assumed to hold: its models run from 128k up
+/// to 1M, and the real figure is only in OpenCode's own models cache, so the
+/// common smallest one is used (a prompt that fits is safe for every model).
+pub const OPENCODE_WINDOW: u64 = 128_000;
+
+/// The window of the CLI agent `provider`'s `model`.
+pub fn cli_window_of(provider: &str, model: &str) -> u64 {
+    if provider == "opencode_cli" {
+        OPENCODE_WINDOW
+    } else {
+        cli_window(model)
+    }
+}
 
 /// The window of a CLI agent's `model`.
 pub fn cli_window(model: &str) -> u64 {
@@ -129,6 +143,10 @@ mod tests {
         assert_eq!(cli_window("sonnet"), CLI_DEFAULT_WINDOW);
         assert_eq!(cli_window("opus[1m]"), CLI_LONG_WINDOW);
         assert_eq!(cli_window(""), CLI_DEFAULT_WINDOW);
+        // OpenCode's models run from 128k up: the smallest common one is assumed.
+        assert_eq!(cli_window_of("opencode_cli", "anthropic/claude-x"), OPENCODE_WINDOW);
+        assert_eq!(cli_window_of("claude_cli", "opus[1m]"), CLI_LONG_WINDOW);
+        assert_eq!(cli_window_of("codex_cli", "gpt-x"), CLI_DEFAULT_WINDOW);
     }
 
     #[test]

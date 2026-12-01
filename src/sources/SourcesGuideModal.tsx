@@ -21,7 +21,7 @@ const NOTES_TOPICS: Topic[] = [
   },
   {
     title: "Subscription providers only",
-    body: "Your folders are saved either way, but only the Claude, Antigravity and Codex subscriptions can use them. Other providers ignore them.",
+    body: "Your folders are saved either way, but only the Claude, Antigravity and Codex subscriptions and OpenCode can use them. Other providers ignore them.",
   },
   {
     title: "It can add a few seconds",
@@ -44,7 +44,7 @@ const TOOLS_TOPICS: Topic[] = [
   },
   {
     title: "Subscription providers only",
-    body: "Your servers are saved either way, but only the Claude, Antigravity and Codex subscriptions can use them. Other providers ignore them.",
+    body: "Your servers are saved either way, but only the Claude, Antigravity and Codex subscriptions and OpenCode can use them. Other providers ignore them.",
   },
   {
     title: "It can add a few seconds",

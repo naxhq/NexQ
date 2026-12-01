@@ -20,7 +20,7 @@ use super::context::{
     build_delta_prompt, build_document_preload, pack_messages, transcript_lines, DeltaCursor, Seg,
     SentLine,
 };
-use super::status::probe_kind;
+use super::status::probe_kind_for;
 use super::CliAgentKind;
 use super::manager::{
     tier_for, AgentSessionManager, ClaudeCliConfig, OnDelta, SessionInit, SessionKey,
@@ -51,6 +51,18 @@ pub const HEALTH_PROBE_INTERVAL: Duration = Duration::from_secs(60);
 /// A rate-limited Claude is not re-probed before this (the login probe
 /// succeeds while the usage limit still holds).
 pub const RATE_LIMIT_BACKOFF: Duration = Duration::from_secs(15 * 60);
+/// The same for OpenCode, whose limits are a provider's per-minute and per-day
+/// allowances rather than a plan's usage window: it is tried again sooner.
+pub const OPENCODE_RATE_LIMIT_BACKOFF: Duration = Duration::from_secs(2 * 60);
+
+/// How long a rate-limited `kind` is left alone before it is probed again.
+pub fn rate_limit_backoff(kind: CliAgentKind) -> Duration {
+    if kind == CliAgentKind::OpenCode {
+        OPENCODE_RATE_LIMIT_BACKOFF
+    } else {
+        RATE_LIMIT_BACKOFF
+    }
+}
 /// Tauri event carrying [`AgentFallbackPayload`].
 pub const FALLBACK_EVENT: &str = "agent_fallback";
 
@@ -315,6 +327,9 @@ struct HealthState {
     health: ClaudeHealth,
     /// When it became unavailable.
     since: Instant,
+    /// How long a rate limit is left alone, when it is not the agent's usual
+    /// ([`rate_limit_backoff`]): an OpenCode usage cap waits the long one.
+    backoff: Option<Duration>,
     /// The outage was announced with `agent_fallback`; cleared only by a
     /// successful Claude turn, so a flapping outage toasts once.
     announced: bool,
@@ -331,6 +346,7 @@ impl Default for HealthTracker {
             state: Mutex::new(HealthState {
                 health: ClaudeHealth::Healthy,
                 since: Instant::now(),
+                backoff: None,
                 announced: false,
             }),
         }
@@ -350,16 +366,33 @@ impl HealthTracker {
         let mut state = self.state.lock().unwrap();
         state.health = ClaudeHealth::Unavailable(kind);
         state.since = now;
+        state.backoff = None;
+    }
+
+    /// Unavailable on a usage cap (a spent allowance or quota): left alone for the full
+    /// [`RATE_LIMIT_BACKOFF`], whatever the agent's usual wait for a rate limit.
+    pub fn mark_capped(&self) {
+        self.mark_capped_at(Instant::now());
+    }
+
+    fn mark_capped_at(&self, now: Instant) {
+        self.mark_unavailable_at(AgentErrorKind::RateLimited, now);
+        self.state.lock().unwrap().backoff = Some(RATE_LIMIT_BACKOFF);
     }
 
     /// Whether the background probe should check Claude now: only while it
-    /// is unavailable, and for a rate limit only after [`RATE_LIMIT_BACKOFF`].
+    /// is unavailable, and for a rate limit only after [`rate_limit_backoff`].
     pub fn probe_due(&self, now: Instant) -> bool {
+        self.probe_due_for(now, CliAgentKind::Claude)
+    }
+
+    /// [`probe_due`](Self::probe_due) for the agent that is unavailable.
+    pub fn probe_due_for(&self, now: Instant, kind: CliAgentKind) -> bool {
         let state = self.state.lock().unwrap();
         match state.health {
             ClaudeHealth::Healthy => false,
             ClaudeHealth::Unavailable(AgentErrorKind::RateLimited) => {
-                now.saturating_duration_since(state.since) >= RATE_LIMIT_BACKOFF
+                now.saturating_duration_since(state.since) >= state.backoff.unwrap_or_else(|| rate_limit_backoff(kind))
             }
             ClaudeHealth::Unavailable(_) => true,
         }
@@ -736,8 +769,14 @@ pub enum AskFailure {
     Error(AgentError),
 }
 
-/// Errors worth one session restart (the context is replayed).
+/// Errors worth one session restart (the context is replayed). Not an OpenCode turn
+/// that ended on a spent allowance: a new session would meet the same cap.
 pub fn is_restartable(err: &AgentError) -> bool {
+    if let AgentError::Cli(AgentErrorKind::RateLimited, text) = err {
+        if super::acp::opencode::is_cap_turn_error(text) {
+            return false;
+        }
+    }
     matches!(
         err,
         AgentError::Crashed(_)
@@ -762,6 +801,15 @@ pub fn unavailable_kind(err: &AgentError) -> Option<AgentErrorKind> {
     }
 }
 
+/// [`reason_label`] for the agent that is unavailable: an OpenCode release NexQ is not
+/// tested with is not "too old" (a newer one is refused too), it needs the tested line.
+pub fn reason_label_for(kind: AgentErrorKind, agent: CliAgentKind) -> String {
+    if kind == AgentErrorKind::Outdated && agent == CliAgentKind::OpenCode {
+        return format!("needs OpenCode {}", super::acp::opencode::tested_line());
+    }
+    reason_label(kind).to_string()
+}
+
 /// Short readable reason for the fallback toast.
 pub fn reason_label(kind: AgentErrorKind) -> &'static str {
     match kind {
@@ -771,6 +819,7 @@ pub fn reason_label(kind: AgentErrorKind) -> &'static str {
         AgentErrorKind::RateLimited => "usage limit reached",
         AgentErrorKind::ContextOverflow => "conversation too long",
         AgentErrorKind::Crashed => "session crashed",
+        AgentErrorKind::NoModel => "no model picked",
         AgentErrorKind::Other => "unavailable",
     }
 }
@@ -1204,8 +1253,9 @@ pub fn segments_from_json(json: &str, start_ms: i64) -> Vec<Seg> {
 
 /// While a CLI agent is the active provider and unavailable, re-probe it every
 /// [`HEALTH_PROBE_INTERVAL`] (no model call; a rate limit waits
-/// [`RATE_LIMIT_BACKOFF`] first) and mark it healthy again once it is
-/// installed and logged in, so requests switch back to it.
+/// [`rate_limit_backoff`] first, a usage cap the full [`RATE_LIMIT_BACKOFF`]) and
+/// mark it healthy again once it is installed and logged in (OpenCode: and has a
+/// model picked for each tier), so requests switch back to it.
 pub async fn run_health_probe(app: tauri::AppHandle) {
     use tauri::Manager;
     let mut tick = tokio::time::interval(HEALTH_PROBE_INTERVAL);
@@ -1215,11 +1265,11 @@ pub async fn run_health_probe(app: tauri::AppHandle) {
         let Some(state) = app.try_state::<crate::state::AppState>() else {
             continue;
         };
-        if !state.claude_health.probe_due(Instant::now()) {
+        let Some(kind) = active_cli_kind(&state) else { continue };
+        if !state.claude_health.probe_due_for(Instant::now(), kind) {
             continue;
         }
-        let Some(kind) = active_cli_kind(&state) else { continue };
-        if probe_kind(kind).await.is_ok() && state.claude_health.mark_healthy() {
+        if probe_kind_for(kind, &state.cli_settings).await.is_ok() && state.claude_health.mark_healthy() {
             log::info!("{} CLI looks available again; requests try it again", kind.short_name());
         }
     }
@@ -1234,7 +1284,7 @@ pub fn active_cli_kind(state: &crate::state::AppState) -> Option<CliAgentKind> {
         .and_then(|router| router.active_provider_type().and_then(ProviderType::cli_agent_kind))
 }
 
-/// True when the active LLM provider is a CLI agent (Claude, Antigravity or Codex).
+/// True when the active LLM provider is a CLI agent (Claude, Antigravity, Codex or OpenCode).
 pub fn cli_agent_is_active(state: &crate::state::AppState) -> bool {
     active_cli_kind(state).is_some()
 }
@@ -1402,6 +1452,19 @@ mod tests {
         assert!(!health.probe_due(t0 + Duration::from_secs(60)));
         assert!(!health.probe_due(t0 + Duration::from_secs(14 * 60)));
         assert!(health.probe_due(t0 + RATE_LIMIT_BACKOFF));
+        // OpenCode's limits are per-minute and per-day allowances: it is probed again after 2 minutes.
+        assert!(!health.probe_due_for(t0 + Duration::from_secs(119), CliAgentKind::OpenCode));
+        assert!(health.probe_due_for(t0 + OPENCODE_RATE_LIMIT_BACKOFF, CliAgentKind::OpenCode));
+        assert!(!health.probe_due_for(t0 + OPENCODE_RATE_LIMIT_BACKOFF, CliAgentKind::Codex), "the others keep 15 minutes");
+        assert_eq!(rate_limit_backoff(CliAgentKind::Antigravity), RATE_LIMIT_BACKOFF);
+        // A usage cap (a spent allowance) waits the long one, even for OpenCode ...
+        health.mark_capped_at(t0);
+        assert!(!health.probe_due_for(t0 + OPENCODE_RATE_LIMIT_BACKOFF, CliAgentKind::OpenCode));
+        assert!(!health.probe_due_for(t0 + RATE_LIMIT_BACKOFF - Duration::from_secs(1), CliAgentKind::OpenCode));
+        assert!(health.probe_due_for(t0 + RATE_LIMIT_BACKOFF, CliAgentKind::OpenCode));
+        // ... and a plain rate limit that follows it goes back to 2 minutes.
+        health.mark_unavailable_at(AgentErrorKind::RateLimited, t0);
+        assert!(health.probe_due_for(t0 + OPENCODE_RATE_LIMIT_BACKOFF, CliAgentKind::OpenCode));
     }
 
     #[test]
@@ -1410,6 +1473,12 @@ mod tests {
         assert!(is_restartable(&AgentError::Timeout));
         assert!(is_restartable(&AgentError::Cli(AgentErrorKind::NotLoggedIn, "x".into())));
         assert!(is_restartable(&AgentError::Cli(AgentErrorKind::RateLimited, "x".into())));
+        // OpenCode ended a turn on a spent allowance: a new session meets the same cap.
+        let cap = "OpenCode could not get an answer from the model: Free usage limit reached.";
+        assert!(!is_restartable(&AgentError::Cli(AgentErrorKind::RateLimited, cap.into())));
+        // A rate limit that outlasted the grace is retried like any other (and waits 2 minutes).
+        let slow = "OpenCode could not get an answer from the model: Rate limit reached ... try again in 20s";
+        assert!(is_restartable(&AgentError::Cli(AgentErrorKind::RateLimited, slow.into())));
         assert!(!is_restartable(&AgentError::Cli(AgentErrorKind::Other, "refused".into())));
         assert!(!is_restartable(&AgentError::Cli(AgentErrorKind::ContextOverflow, "x".into())));
         assert!(!is_restartable(&AgentError::Spawn("not installed".into())));
@@ -1435,6 +1504,10 @@ mod tests {
             Some(AgentErrorKind::Outdated)
         );
         assert_eq!(reason_label(AgentErrorKind::Outdated), "too old");
+        // A newer OpenCode is not "too old": it needs the release line NexQ is tested with.
+        assert_eq!(reason_label_for(AgentErrorKind::Outdated, CliAgentKind::OpenCode), "needs OpenCode 1.19.x");
+        assert_eq!(reason_label_for(AgentErrorKind::Outdated, CliAgentKind::Claude), "too old");
+        assert_eq!(reason_label_for(AgentErrorKind::RateLimited, CliAgentKind::OpenCode), "usage limit reached");
         assert_eq!(unavailable_kind(&AgentError::Timeout), Some(AgentErrorKind::Crashed));
         assert_eq!(
             unavailable_kind(&AgentError::Crashed("exit code 1".into())),

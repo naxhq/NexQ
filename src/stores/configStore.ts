@@ -87,7 +87,9 @@ function isFallbackCandidate(provider: string): boolean {
  * is "" (Codex: "first listed"), the first model of its catalog. Still "" while
  * no catalog is known; the backend then lets the CLI provider pick its own.
  */
-export function cliSlotModel(config: ClaudeCliConfig, catalog?: ClaudeModelInfo[]): string {
+export function cliSlotModel(config: ClaudeCliConfig, catalog?: ClaudeModelInfo[], kind?: CliAgentKind): string {
+  // OpenCode: never the first listed model (it may be a key from the environment that bills the user).
+  if (kind === "opencode_cli") return config.fast_model;
   return config.fast_model || catalog?.[0]?.value || "";
 }
 
@@ -719,7 +721,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
     // backend needs one: its Fast model fills the slot.
     const state = useConfigStore.getState();
     const model = isCliAgent(provider)
-      ? cliSlotModel(state.cliAgentConfigs[provider], state.cliAgentModels[provider])
+      ? cliSlotModel(state.cliAgentConfigs[provider], state.cliAgentModels[provider], provider)
       : options.model || before.lastModelByProvider[provider] || "";
     // Without a model, an agent's Fast model must not carry over to the new provider,
     // and an agent with no model yet must not inherit the previous provider's.
@@ -772,7 +774,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
     pushCliAgentConfig(kind, config);
     // While this agent is active the generic model slot mirrors its Fast model:
     // the provider ignores it, but the backend needs one and the footer shows it.
-    const slot = cliSlotModel(config, cliAgentModels[kind]);
+    const slot = cliSlotModel(config, cliAgentModels[kind], kind);
     if (llmProvider === kind && llmModel !== slot) {
       set({ llmModel: slot });
       persistValue("llmModel", slot);
@@ -1728,7 +1730,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       // A CLI agent ignores the model; its slot carries its Fast model.
       const loadedLLMProvider = llmProvider ?? "ollama";
       const loadedLLMModel = isCliAgent(loadedLLMProvider)
-        ? cliSlotModel(cliAgentConfigs[loadedLLMProvider], cliAgentModels[loadedLLMProvider])
+        ? cliSlotModel(cliAgentConfigs[loadedLLMProvider], cliAgentModels[loadedLLMProvider], loadedLLMProvider)
         : (llmModel ?? "");
       if (loadedLLMProvider) {
         import("../lib/ipc").then(async ({ setLLMProvider: ipcSetLLM, setActiveModel: ipcSetModel }) => {

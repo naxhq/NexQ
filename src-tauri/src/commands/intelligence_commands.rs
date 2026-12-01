@@ -515,7 +515,7 @@ pub(crate) fn sources_failure_notice(reason: &str) -> SourceActivity {
 /// meeting open to hold a Claude session. It names no cause because this path
 /// can't tell which one it was.
 pub(crate) fn sources_unavailable_notice() -> SourceActivity {
-    notice("Your sources weren't used for this answer. They only work in a meeting with a subscription provider (Claude, Antigravity or Codex).")
+    notice("Your sources weren't used for this answer. They only work in a meeting with a subscription provider (Claude, Antigravity or Codex) or OpenCode.")
 }
 
 /// Does `err`, from a with-sources session, mean its sources could not start
@@ -980,9 +980,16 @@ pub(crate) fn route_after_outage(
     reason: &str,
     params: &GenerationParams,
 ) -> Result<Route, String> {
-    let agent = state.cli_settings.active().display_name().trim_end_matches(" (subscription)");
+    let active = state.cli_settings.active();
+    let agent = active.display_name().trim_end_matches(" (subscription)");
     log::warn!("{agent} unavailable ({reason}); falling back");
-    state.claude_health.mark_unavailable(kind);
+    // An OpenCode turn that ended on a spent allowance waits the long backoff; a rate limit that
+    // outlasted its grace keeps OpenCode's short one.
+    if active == crate::llm::cli_agent::CliAgentKind::OpenCode && kind == AgentErrorKind::RateLimited && crate::llm::cli_agent::acp::opencode::is_usage_cap(reason) {
+        state.claude_health.mark_capped();
+    } else {
+        state.claude_health.mark_unavailable(kind);
+    }
     match request_route(state, mode, scope, false) {
         fallback @ Route::Fallback(_) => Ok(fallback),
         _ => {
@@ -992,12 +999,12 @@ pub(crate) fn route_after_outage(
                 let _ = app.emit(
                     routing::FALLBACK_EVENT,
                     AgentFallbackPayload {
-                        reason: routing::reason_label(kind).to_string(),
+                        reason: routing::reason_label_for(kind, active),
                         provider: String::new(),
                     },
                 );
             }
-            let message = format!("{agent} unavailable ({}): {}", routing::reason_label(kind), reason);
+            let message = format!("{agent} unavailable ({}): {}", routing::reason_label_for(kind, active), reason);
             emit_error(app, params, &message);
             Err(message)
         }
@@ -1024,8 +1031,8 @@ pub(crate) async fn stateless_provider(
             Ok((provider, model, name)) => {
                 if state.claude_health.take_fallback_notice() {
                     let reason = match state.claude_health.get() {
-                        ClaudeHealth::Unavailable(kind) => routing::reason_label(kind),
-                        ClaudeHealth::Healthy => "unavailable",
+                        ClaudeHealth::Unavailable(kind) => routing::reason_label_for(kind, state.cli_settings.active()),
+                        ClaudeHealth::Healthy => "unavailable".to_string(),
                     };
                     let _ = app.emit(
                         routing::FALLBACK_EVENT,

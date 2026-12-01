@@ -22,10 +22,11 @@ import {
   isApiBilled,
   isOutdated,
   isRateLimited,
+  needsReleaseLine,
   outdatedLine,
   outdatedNote,
 } from "../lib/agentUsage";
-import { cliAgentInfo, cliTierLabel } from "../lib/cliAgents";
+import { agentNeedsModel, cliAgentInfo, cliTierLabel } from "../lib/cliAgents";
 import type {
   AgentSessionStatus,
   ClaudeCliConfig,
@@ -75,22 +76,27 @@ function sessionState(sessions: AgentSessionStatus[]): { state: AgentChipState; 
 function providerState(
   status: ClaudeCliStatus | undefined,
   statusError: string | undefined,
+  kind: CliAgentKind,
+  needsModel: boolean,
 ): { state: AgentChipState; label: string } {
   if (!status) return { state: "idle", label: statusError ? "" : "Checking…" };
   if (!status.installed) return { state: "attention", label: status.npm_only ? "Needs native install" : "Not installed" };
-  if (isOutdated(status)) return { state: "attention", label: "Needs update" };
+  if (isOutdated(status)) return { state: "attention", label: needsReleaseLine(status, kind) ? outdatedLine(status, kind) : "Needs update" };
   if (!status.auth) return { state: "idle", label: "" };
   if (!status.auth.logged_in) return { state: "attention", label: "Not logged in" };
   // Usable, but never green: it doesn't use the subscription.
   if (isApiBilled(status)) return { state: "attention", label: "API account" };
+  // OpenCode runs only a model the user picked.
+  if (needsModel) return { state: "attention", label: "Pick a model" };
   return { state: "ready", label: "Ready" };
 }
 
-function providerNote(kind: CliAgentKind, status: ClaudeCliStatus | undefined): string {
+function providerNote(kind: CliAgentKind, status: ClaudeCliStatus | undefined, needsModel: boolean): string {
   const product = kind === "claude_cli" ? "Claude Code" : cliAgentInfo(kind).name;
   if (status && !status.installed) return status.npm_only ? NPM_ONLY_NOTE : `${product} is not installed on this PC`;
-  if (isOutdated(status)) return `${outdatedLine(status)}. ${outdatedNote(status)}`;
+  if (isOutdated(status)) return `${outdatedLine(status, kind)}. ${outdatedNote(status, kind)}`;
   if (status?.auth && !status.auth.logged_in) return "Not logged in — sign in from Settings";
+  if (needsModel) return "Pick a model for each tier in Settings > LLM Providers";
   return "";
 }
 
@@ -262,7 +268,8 @@ export function AgentStatusChip({
   const inSession = sessions.length > 0;
   const apiBilled = isApiBilled(status);
   // Too old to start: its failed sessions only repeat it, so the update need leads.
-  const chip = inSession && !isOutdated(status) ? sessionState(sessions) : providerState(status, statusError);
+  const needsModel = agentNeedsModel(kind, cfg, agentModels);
+  const chip = inSession && !isOutdated(status) ? sessionState(sessions) : providerState(status, statusError, kind, needsModel);
   // An API-billed login is never shown green, in a session or not.
   const state: AgentChipState = apiBilled && chip.state === "ready" ? "attention" : chip.state;
   const label = chip.label;
@@ -334,7 +341,7 @@ export function AgentStatusChip({
           usage={usage}
           cfg={cfg}
           status={status}
-          note={inSession && !isOutdated(status) ? "" : providerNote(kind, status)}
+          note={inSession && !isOutdated(status) ? "" : providerNote(kind, status, needsModel)}
           apiBilled={apiBilled}
           models={agentModels}
         />

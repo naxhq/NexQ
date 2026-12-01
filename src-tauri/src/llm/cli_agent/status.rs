@@ -49,22 +49,46 @@ pub struct CliAgentStatus {
     /// Claude only: not installed, but an npm install (`claude.cmd`) was found:
     /// NexQ needs the native installer's `claude.exe`.
     pub npm_only: bool,
-    /// Claude only: `Some("2.1.259")` (the oldest Claude Code NexQ can launch)
-    /// when it is installed, its version is known and older than that. `None`
-    /// otherwise, and always for Codex and Antigravity.
+    /// Claude: `Some("2.1.259")` (the oldest Claude Code NexQ can launch) when it
+    /// is installed, its version is known and older than that. OpenCode:
+    /// `Some("1.19.x")`, the release line NexQ is tested with, when another one is
+    /// installed. `None` otherwise, and always for Codex and Antigravity.
     pub required_version: Option<String>,
+    /// OpenCode: `Some("1.19.x")`, the release line NexQ is tested with, always (also when
+    /// nothing is installed or the installed one fits), so the screens that say what to
+    /// install read it from here and the pin lives in one place. `None` for the others.
+    #[serde(default)]
+    pub tested_release: Option<String>,
 }
 
 impl CliAgentStatus {
     fn not_installed(kind: CliAgentKind, npm_only: bool) -> Self {
-        Self { kind, installed: false, binary_path: None, version: None, auth: None, npm_only, required_version: None }
+        Self {
+            kind,
+            installed: false,
+            binary_path: None,
+            version: None,
+            auth: None,
+            npm_only,
+            required_version: None,
+            tested_release: tested_release_for(kind),
+        }
     }
+}
+
+/// The release line NexQ is tested with, for the agents that have one (OpenCode).
+pub fn tested_release_for(kind: CliAgentKind) -> Option<String> {
+    (kind == CliAgentKind::OpenCode).then(super::acp::opencode::tested_line)
 }
 
 /// The minimum Claude Code version as the status reports it, when `version`
 /// (the `--version` output) names an older one. Unknown or unreadable
 /// versions, and the other CLIs, report nothing.
 pub fn required_version_for(kind: CliAgentKind, version: Option<&str>) -> Option<String> {
+    // OpenCode: the release line its lock-down is written for (`1.19.x`).
+    if kind == CliAgentKind::OpenCode {
+        return super::acp::opencode::required_release(version);
+    }
     if kind != CliAgentKind::Claude {
         return None;
     }
@@ -88,7 +112,8 @@ pub fn find_binary(kind: CliAgentKind) -> Option<(PathBuf, Vec<String>)> {
 }
 
 /// The version number in `--version` output: the last whitespace-separated word
-/// that starts with a digit (`codex-cli 0.171.0` -> `0.171.0`, `1.5.14`).
+/// that starts with a digit, after a leading `v` (`codex-cli 0.171.0` -> `0.171.0`,
+/// `1.5.14`, `v1.20.0` -> `1.20.0`).
 pub fn parse_version(output: &str) -> Option<String> {
     output
         .lines()
@@ -96,6 +121,7 @@ pub fn parse_version(output: &str) -> Option<String> {
         .find(|l| !l.is_empty())?
         .split_whitespace()
         .rev()
+        .map(|w| w.trim_start_matches(['v', 'V']))
         .find(|w| w.chars().next().is_some_and(|c| c.is_ascii_digit()))
         .map(str::to_string)
 }
@@ -182,16 +208,40 @@ pub fn opencode_auth(probe: &Result<Vec<(String, String)>, AgentError>, signed_i
     })
 }
 
+/// Run `probe` only for an OpenCode release line NexQ's lock-down is written
+/// for (`version` is the `--version` output): another line is refused with the
+/// same message a session gets, and nothing is launched.
+async fn probe_if_tested<F, Fut>(version: Option<&str>, probe: F) -> Result<Vec<(String, String)>, AgentError>
+where
+    F: FnOnce() -> Fut,
+    Fut: std::future::Future<Output = Result<Vec<(String, String)>, AgentError>>,
+{
+    super::acp::opencode::check_tested_version(version).map_err(|m| AgentError::Cli(AgentErrorKind::Outdated, m))?;
+    probe().await
+}
+
 /// Open an OpenCode session under NexQ's lock-down just to list the models it
-/// offers (nothing is sent to a model).
-async fn opencode_probe(program: PathBuf) -> Result<Vec<(String, String)>, AgentError> {
-    let launch = super::spawner::opencode_probe_launch(program);
-    let cwd = launch.cwd.clone();
-    tokio::task::spawn_blocking(move || super::spawner::prepare_opencode_dirs(&cwd))
-        .await
-        .map_err(|e| AgentError::Spawn(format!("spawn task failed: {e}")))?
-        .map_err(|e| AgentError::Spawn(format!("cannot create the session folder: {e}")))?;
-    probe_models_with(launch).await
+/// offers (nothing is sent to a model). Like a session, it needs the release
+/// line NexQ is tested with: `version` is the `--version` output, read once by
+/// the caller.
+pub(super) async fn opencode_probe_for(program: PathBuf, version: Option<&str>) -> Result<Vec<(String, String)>, AgentError> {
+    probe_if_tested(version, || async move {
+        let launch = super::spawner::opencode_probe_launch(program);
+        let cwd = launch.cwd.clone();
+        tokio::task::spawn_blocking(move || super::spawner::prepare_opencode_dirs(&cwd))
+            .await
+            .map_err(|e| AgentError::Spawn(format!("spawn task failed: {e}")))?
+            .map_err(|e| AgentError::Spawn(format!("cannot create the session folder: {e}")))?;
+        probe_models_with(launch).await
+    })
+    .await
+}
+
+/// [`opencode_probe_for`], reading `--version` itself (the live tests).
+#[cfg(test)]
+pub(super) async fn opencode_probe(program: PathBuf) -> Result<Vec<(String, String)>, AgentError> {
+    let version = version_of(&program, &[]).await;
+    opencode_probe_for(program, version.as_deref()).await
 }
 
 /// `--version` of a binary.
@@ -312,7 +362,9 @@ pub async fn cli_agent_status(kind: CliAgentKind) -> (CliAgentStatus, Option<Vec
         }
         CliAgentKind::OpenCode => {
             let signed_in = tokio::task::spawn_blocking(signed_in_providers).await.unwrap_or_default();
-            let (version, probe) = tokio::join!(version_of(&program, &prefix_args), opencode_probe(program.clone()));
+            // `--version` once: the release gate and the status read the same answer.
+            let version = version_of(&program, &prefix_args).await;
+            let probe = opencode_probe_for(program.clone(), version.as_deref()).await;
             let auth = opencode_auth(&probe, &signed_in);
             if auth.is_none() {
                 if let Err(e) = &probe {
@@ -323,7 +375,8 @@ pub async fn cli_agent_status(kind: CliAgentKind) -> (CliAgentStatus, Option<Vec
         }
     };
     let required_version = required_version_for(kind, version.as_deref());
-    (CliAgentStatus { kind, installed: true, binary_path, version, auth, npm_only: false, required_version }, models)
+    let tested_release = tested_release_for(kind);
+    (CliAgentStatus { kind, installed: true, binary_path, version, auth, npm_only: false, required_version, tested_release }, models)
 }
 
 /// `agy`'s `(id, name)` models as catalog entries: one entry per model id, no
@@ -382,11 +435,29 @@ pub async fn fetch_models(kind: CliAgentKind) -> Result<Vec<ClaudeModelInfo>, St
             .await
             .map(|m| acp_models(&m))
             .map_err(|e| e.to_string()),
+        // The models come with the status call (one probe per check, not one per question).
         CliAgentKind::OpenCode => {
-            let signed_in = tokio::task::spawn_blocking(signed_in_providers).await.unwrap_or_default();
-            opencode_probe(program).await.map(|m| opencode_catalog(&m, &signed_in)).map_err(|e| e.to_string())
+            let (status, models) = cli_agent_status_cached(kind, false).await;
+            if let Some(line) = status.required_version {
+                return Err(format!(
+                    "OpenCode {} is not a release NexQ is tested with. Install {line}: {}",
+                    status.version.unwrap_or_default(),
+                    super::acp::opencode::install_command()
+                ));
+            }
+            models.ok_or_else(|| "OpenCode did not list its models".to_string())
         }
     }
+}
+
+/// [`probe_kind`], and for OpenCode also "has every tier a model picked for it":
+/// without one its sessions are refused, so it is not available yet.
+pub async fn probe_kind_for(kind: CliAgentKind, settings: &super::settings::CliSettings) -> Result<(), AgentErrorKind> {
+    // The configured models are looked at first: no probe (no process) for what cannot run anyway.
+    if kind == CliAgentKind::OpenCode && super::settings::opencode_model_missing(&settings.config(kind), &settings.catalog(kind)) {
+        return Err(AgentErrorKind::NoModel);
+    }
+    probe_kind(kind).await
 }
 
 /// No-cost check that the CLI is installed and logged in to a subscription
@@ -435,18 +506,17 @@ pub async fn probe_kind(kind: CliAgentKind) -> Result<(), AgentErrorKind> {
                 _ => AgentErrorKind::Other,
             }),
         },
-        // Signed in when a provider of the user is connected: the free cloud
-        // models alone are not an account (and are never used on their own).
+        // Signed in when a provider of the user is connected, on the release NexQ is
+        // tested with. Read from the status call (one probe per check).
         CliAgentKind::OpenCode => {
-            let signed_in = tokio::task::spawn_blocking(signed_in_providers).await.unwrap_or_default();
-            match opencode_probe(program).await {
-                Ok(models) if login_from(&models, &signed_in) == OpenCodeLogin::SignedIn => Ok(()),
-                Ok(_) => Err(AgentErrorKind::NotLoggedIn),
-                Err(e) => Err(match e.kind() {
-                    AgentErrorKind::NotLoggedIn => AgentErrorKind::NotLoggedIn,
-                    AgentErrorKind::NotInstalled => AgentErrorKind::NotInstalled,
-                    _ => AgentErrorKind::Other,
-                }),
+            let (status, _) = cli_agent_status_cached(kind, false).await;
+            if status.required_version.is_some() {
+                return Err(AgentErrorKind::Outdated);
+            }
+            match status.auth {
+                Some(auth) if auth.logged_in => Ok(()),
+                Some(_) => Err(AgentErrorKind::NotLoggedIn),
+                None => Err(AgentErrorKind::Other),
             }
         }
     }
@@ -478,6 +548,11 @@ mod tests {
         assert_eq!(parse_version("codex-cli 0.171.0\n").as_deref(), Some("0.171.0"));
         assert_eq!(parse_version("1.5.14\r\n").as_deref(), Some("1.5.14"));
         assert_eq!(parse_version("\n  \nclaude 2.1.0 (Claude Code)\n").as_deref(), Some("2.1.0"));
+        assert_eq!(parse_version("v1.20.0\n").as_deref(), Some("1.20.0"));
+        assert_eq!(parse_version("opencode v1.19.6").as_deref(), Some("1.19.6"));
+        // ... so a v-prefixed newer release is still reported as needing the tested line.
+        let shown = parse_version("v1.20.0");
+        assert_eq!(required_version_for(CliAgentKind::OpenCode, shown.as_deref()).as_deref(), Some("1.19.x"));
         assert_eq!(parse_version("no number here"), None);
         assert_eq!(parse_version(""), None);
     }
@@ -533,6 +608,44 @@ mod tests {
         // A timeout says nothing about the login.
         let slow: Result<Vec<()>, AgentError> = Err(AgentError::Timeout);
         assert!(antigravity_auth(&slow).is_none());
+    }
+
+    #[test]
+    fn only_opencode_names_the_release_line_it_is_tested_with() {
+        assert_eq!(tested_release_for(CliAgentKind::OpenCode).as_deref(), Some("1.19.x"));
+        assert_eq!(tested_release_for(CliAgentKind::Claude), None);
+        // Also when it is not installed: the screens that say what to install read it from here.
+        assert_eq!(CliAgentStatus::not_installed(CliAgentKind::OpenCode, false).tested_release.as_deref(), Some("1.19.x"));
+        assert_eq!(CliAgentStatus::not_installed(CliAgentKind::Codex, false).tested_release, None);
+    }
+
+    #[test]
+    fn a_newer_opencode_is_reported_as_needing_the_tested_release_line() {
+        assert_eq!(required_version_for(CliAgentKind::OpenCode, Some("1.20.1")).as_deref(), Some("1.19.x"));
+        assert_eq!(required_version_for(CliAgentKind::OpenCode, Some("1.19.6")), None);
+        assert_eq!(required_version_for(CliAgentKind::OpenCode, None), None);
+        // Only OpenCode has such a line; Codex and Antigravity report nothing.
+        assert_eq!(required_version_for(CliAgentKind::Codex, Some("9.9.9")), None);
+    }
+
+    #[tokio::test]
+    async fn the_opencode_probe_only_launches_for_the_tested_release_line() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let launches = AtomicUsize::new(0);
+        let probe = || async {
+            launches.fetch_add(1, Ordering::SeqCst);
+            Ok(vec![("opencode/big-pickle".to_string(), "Big Pickle".to_string())])
+        };
+        for newer in ["1.20.1", "1.18.9", "2.0.0"] {
+            let err = probe_if_tested(Some(newer), probe).await.unwrap_err();
+            assert!(err.to_string().contains("hasn't been tested") && err.to_string().contains("1.19.x"), "{newer}: {err}");
+            assert_eq!(err.kind(), AgentErrorKind::Outdated, "an untested version is neither a login nor an install problem");
+        }
+        assert_eq!(launches.load(Ordering::SeqCst), 0, "nothing was launched");
+        // The tested line, and a version that can't be read (the handshake then decides), do launch.
+        assert!(probe_if_tested(Some("1.19.6"), probe).await.is_ok());
+        assert!(probe_if_tested(None, probe).await.is_ok());
+        assert_eq!(launches.load(Ordering::SeqCst), 2);
     }
 
     #[test]

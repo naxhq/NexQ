@@ -23,14 +23,50 @@ export function versionNumber(version: string | null | undefined): string | null
   return version?.match(/\d+\.\d+\.\d+/)?.[0] ?? null;
 }
 
-/** "Claude Code 2.1.206 is too old" (the version is left out when unknown). */
-export function outdatedLine(status: ClaudeCliStatus | undefined | null): string {
+/** The release line NexQ needs of OpenCode ("1.19.x"): what the backend says, nothing is written here. */
+export function releaseLineOf(status: ClaudeCliStatus | undefined | null): string | null {
+  return status?.tested_release ?? status?.required_version ?? null;
+}
+
+/** "1.19" of "1.19.x" (what npm takes after the `@`). */
+function releaseSpec(status: ClaudeCliStatus | undefined | null): string | null {
+  return releaseLineOf(status)?.replace(/\.x$/, "") ?? null;
+}
+
+/** The command that installs the OpenCode release line NexQ is tested with. */
+export function opencodeInstallCommand(status: ClaudeCliStatus | undefined | null): string {
+  const spec = releaseSpec(status);
+  return spec ? `npm i -g opencode-ai@${spec}` : "npm i -g opencode-ai";
+}
+
+/** What the not-installed screens say about OpenCode: the tested release, then sign in. */
+export function opencodeInstallHint(status: ClaudeCliStatus | undefined | null): string {
+  return `OpenCode isn't installed on this PC. Install the release NexQ is tested with (\`${opencodeInstallCommand(status)}\`), run \`opencode auth login\` once, then check the connection.`;
+}
+
+/**
+ * Claude Code reports the oldest version it needs (`2.1.328`); OpenCode the release
+ * line it is tested with (`1.19.x`), because a newer one is refused too. The status
+ * does not name its CLI, so a caller that knows it passes `kind`; without one the
+ * shape of the requirement tells (a minimum version is never a line).
+ */
+export function needsReleaseLine(status: ClaudeCliStatus | undefined | null, kind?: string): boolean {
+  if (!status?.required_version) return false;
+  return kind ? kind === "opencode_cli" : status.required_version.endsWith(".x");
+}
+
+/** "Claude Code 2.1.206 is too old" (the version is left out when unknown); "Needs OpenCode 1.19.x". */
+export function outdatedLine(status: ClaudeCliStatus | undefined | null, kind?: string): string {
+  if (needsReleaseLine(status, kind)) return `Needs OpenCode ${releaseLineOf(status)}`;
   const version = versionNumber(status?.version);
   return `Claude Code${version ? ` ${version}` : ""} is too old`;
 }
 
-/** What to do about an outdated Claude Code. */
-export function outdatedNote(status: ClaudeCliStatus | undefined | null): string {
+/** What to do about an outdated Claude Code, or an OpenCode release NexQ is not tested with. */
+export function outdatedNote(status: ClaudeCliStatus | undefined | null, kind?: string): string {
+  if (needsReleaseLine(status, kind)) {
+    return `NexQ is tested with OpenCode ${releaseLineOf(status)}. Install it with \`${opencodeInstallCommand(status)}\`, then check the connection.`;
+  }
   return `NexQ needs Claude Code ${status?.required_version ?? "a newer version"} or newer. Update it, then check the connection.`;
 }
 

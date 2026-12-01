@@ -28,14 +28,14 @@ Under the box you can change:
 
 | Control | What it does |
 |---------|--------------|
-| **Model** | Which provider and model answers. Each chat has its own. A new chat uses the model you set in Settings. With a subscription (Claude, Codex or Antigravity) it starts on your **Deep** model |
+| **Model** | Which provider and model answers. Each chat has its own. A new chat uses the model you set in Settings. With a subscription (Claude, Codex or Antigravity) or OpenCode (Beta) it starts on your **Deep** model |
 | **Effort** | How hard the model thinks, for models that have it |
 | **Depth** | **Lean**: quick and cheap, about 8k tokens of your material. **Balanced**: for most questions, up to 24k tokens, and it stops when nothing more is relevant. **Deep**: searches widely, up to 80k tokens, slower and costs more. Those are the sizes with an API provider. With a subscription or a local model, which cost nothing per token, the room grows with the model: Lean 16k, Balanced up to 64k, Deep up to 150k |
 | **All meetings** | Which past meetings the chat may use. Turn **Use past meetings** off, or untick single meetings. **Use all again** brings them back |
 
 In a chat that already has messages, depth, effort and meetings sit behind one button that shows what is set, for example **Balanced, All meetings**.
 
-These limits come from the model: an answer never uses more than 60 percent of the model's window. If NexQ can't tell a model's window, it assumes 128k tokens (200k for Claude, Codex and Antigravity). A model with a window under 8k tokens gets a notice that answers will see less.
+These limits come from the model: an answer never uses more than 60 percent of the model's window. If NexQ can't tell a model's window, it assumes 128k tokens (200k for Claude, Codex and Antigravity, 128k for OpenCode). A model with a window under 8k tokens gets a notice that answers will see less.
 
 ## How it finds things
 
@@ -116,7 +116,7 @@ Chat can use any provider you have set up. It doesn't use the one that answers l
 |----------|-------|-------|
 | Ollama, LM Studio, a custom server, OpenAI, Anthropic, Gemini, Groq, OpenRouter | Passages NexQ found | None. If the workspace has tools (MCP servers), the box says the model can't use them |
 | Claude (subscription) | Passages, plus it can open files in the workspace's folders and meeting files | Read-only tools run. Tools that could change something ask you first (see below) |
-| Codex and Antigravity (subscriptions) | Passages, plus the same folders and meeting files, read through NexQ's own read-only notes tool | Tools that could change something are off, and the box says so. Read-only tools still run |
+| Codex, Antigravity (subscriptions) and OpenCode (Beta) | Passages, plus the same folders and meeting files, read through NexQ's own read-only notes tool | Tools that could change something are off, and the box says so. Read-only tools still run |
 
 With a subscription, a chat can open files in the folders of the workspace through Personal Sources. It can also read the meetings you included, which NexQ writes as plain text files into a private folder for that chat. Only that chat can read the folder. It is deleted when the chat session closes and when NexQ starts. Claude's file tools are limited to those folders, and shell, file-editing and web tools never run in a chat.
 

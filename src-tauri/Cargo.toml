@@ -148,3 +148,6 @@ opt-level = 3
 opt-level = 3
 [profile.dev.package.crc32fast]
 opt-level = 3
+
+[dev-dependencies]
+tokio = { version = "1", features = ["test-util"] }

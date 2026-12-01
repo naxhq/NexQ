@@ -28,17 +28,17 @@ pub mod spawner;
 pub mod status;
 pub mod transcripts;
 
-/// OpenCode is held for the next release: while this is false it is not
-/// offered (provider list) and cannot be routed to (`create_provider`). The code
-/// and its tests stay; tests run with it on (see [`opencode_enabled`]). The
-/// frontend has the twin flag, `OPENCODE_ENABLED` in `src/lib/cliAgents.ts`:
-/// flip both together.
-pub const OPENCODE_ENABLED: bool = false;
+/// OpenCode switch: while this is false it is not offered (provider list) and
+/// cannot be routed to (`create_provider`). On since it was run for real against
+/// OpenCode 1.19. The frontend has the twin flag, `OPENCODE_ENABLED` in
+/// `src/lib/cliAgents.ts`: flip both together.
+pub const OPENCODE_ENABLED: bool = true;
 
 /// Whether OpenCode is switched on in this build (always in tests, which cover
 /// its code).
 pub fn opencode_enabled() -> bool {
-    OPENCODE_ENABLED || cfg!(test)
+    // Windows only: its program is found and run the Windows way (`acp/opencode.rs`).
+    (OPENCODE_ENABLED && cfg!(windows)) || cfg!(test)
 }
 
 /// Which CLI agent a session talks to. Serialised as the provider id

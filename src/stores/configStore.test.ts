@@ -85,7 +85,7 @@ describe("configStore: CLI agent config", () => {
       fast_effort: "low",
       deep_effort: "medium",
     });
-    // OpenCode saves no model either: the backend picks the first one that is not a free cloud model.
+    // OpenCode saves no model either, and none is picked for the user.
     expect(store.getState().cliAgentConfigs.opencode_cli).toMatchObject({
       fast_model: "",
       deep_model: "",

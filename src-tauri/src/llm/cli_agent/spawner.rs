@@ -21,8 +21,8 @@
 //! `acp/launch.rs`, `codex/launch.rs` and `command.rs`.
 
 use super::acp::opencode::{
-    config_content, opencode_args, opencode_env, opencode_home_dir, signed_in_providers,
-    Isolation, MAX_CONFIG_ENV_CHARS, FREE_PROVIDER, OPENCODE_ENV_REMOVE,
+    config_content, opencode_args, opencode_env, opencode_home_dir, remove_legacy_database,
+    Isolation, MAX_CONFIG_ENV_CHARS, OPENCODE_ENV_REMOVE,
 };
 use super::acp::{
     antigravity_args, find_agy, find_opencode, session::default_timeouts as acp_timeouts, AcpLaunch, AcpProfile, AcpSession,
@@ -148,14 +148,13 @@ fn keep_config_home(servers: &mut [serde_json::Value]) {
     }
 }
 
-/// The launch of an OpenCode session (everything but the binary). `signed_in`
-/// are the providers in the user's `auth.json`.
+/// The launch of an OpenCode session (everything but the binary).
 ///
 /// The config, environment and arguments are what `acp/opencode.rs` describes;
 /// the policy is the same one the other ACP sessions use (the notes server and
 /// the MCP tools the user allowed), written out as OpenCode's own permission
 /// rules too.
-pub fn opencode_launch(program: std::path::PathBuf, cfg: &SessionConfig, signed_in: &[String]) -> AcpLaunch {
+pub fn opencode_launch(program: std::path::PathBuf, cfg: &SessionConfig) -> AcpLaunch {
     let effective = super::approval::launch_sources(cfg.kind, cfg.sources.as_ref(), cfg.approvals.as_ref());
     let sources = acp_sources(effective.as_ref());
     let has_notes = effective.as_ref().is_some_and(|s| !s.add_dirs.is_empty());
@@ -184,17 +183,16 @@ pub fn opencode_launch(program: std::path::PathBuf, cfg: &SessionConfig, signed_
     launch.keep_provider_env = true;
     launch.env_remove = OPENCODE_ENV_REMOVE.iter().map(|k| k.to_string()).collect();
     launch.env_set = opencode_env(&isolation, &config, &uuid::Uuid::new_v4().to_string());
-    // Its own default is a free cloud model: never fall back to it without a Zen key.
-    if !signed_in.iter().any(|p| p == FREE_PROVIDER) {
-        launch.no_default_prefixes = vec![format!("{FREE_PROVIDER}/")];
-    }
+    // Its own default is whatever its first provider offers (a free cloud model, or a
+    // key from the environment that bills the user): a session runs the model NexQ picked.
+    launch.require_model = true;
     launch
 }
 
 /// A launch that opens a session only to read its models and the sign-in
 /// (no model, no servers, nothing allowed), under the same lock-down.
 pub fn opencode_probe_launch(program: std::path::PathBuf) -> AcpLaunch {
-    let mut cfg = SessionConfig {
+    let cfg = SessionConfig {
         kind: CliAgentKind::OpenCode,
         model: String::new(),
         effort: None,
@@ -203,10 +201,9 @@ pub fn opencode_probe_launch(program: std::path::PathBuf) -> AcpLaunch {
         sources: None,
         approvals: None,
     };
-    cfg.system_prompt.clear();
-    // The probe may land on the free default (it only lists): the guard is for sessions.
-    let mut launch = opencode_launch(program, &cfg, &[FREE_PROVIDER.to_string()]);
-    launch.no_default_prefixes.clear();
+    // A probe only lists models: it needs no model of its own.
+    let mut launch = opencode_launch(program, &cfg);
+    launch.require_model = false;
     launch
 }
 
@@ -214,11 +211,40 @@ pub fn opencode_probe_launch(program: std::path::PathBuf) -> AcpLaunch {
 /// folders and the session's working folder.
 pub fn prepare_opencode_dirs(cwd: &std::path::Path) -> std::io::Result<()> {
     remove_stale_session_dirs();
+    // A database an earlier build kept: sessions live in memory now.
+    remove_legacy_database(&opencode_home_dir());
     Isolation::in_dir(&opencode_home_dir()).ensure();
     std::fs::create_dir_all(cwd)
 }
 
+/// A model NexQ runs OpenCode with: one that is picked, and not one OpenCode serves
+/// itself (the free cloud ones, OpenCode Zen), whatever was saved before the model
+/// list was known. Checked before anything starts: no process, no MCP server.
+fn refuse_model(model: &str) -> Result<(), AgentError> {
+    use super::protocol::AgentErrorKind::NoModel;
+    if model.is_empty() {
+        return Err(AgentError::Cli(
+            NoModel,
+            "OpenCode has no model picked for NexQ. Pick a model in Settings (sign in first with `opencode auth login` if none is listed).".into(),
+        ));
+    }
+    if super::acp::opencode::is_opencode_hosted(model) {
+        return Err(AgentError::Cli(
+            NoModel,
+            format!("NexQ doesn't run OpenCode's own hosted models ({model}). Pick a model of a provider you signed in to."),
+        ));
+    }
+    Ok(())
+}
+
 async fn spawn_opencode(cfg: SessionConfig) -> Result<Arc<dyn SessionHandle>, AgentError> {
+    Ok(Arc::new(start_opencode(cfg).await?))
+}
+
+/// Find OpenCode, check its release line, launch it under NexQ's lock-down and
+/// open the session (what the live tests drive, too).
+pub(super) async fn start_opencode(cfg: SessionConfig) -> Result<AcpSession, AgentError> {
+    refuse_model(&cfg.model)?;
     let program = tokio::task::spawn_blocking(find_opencode)
         .await
         .ok()
@@ -226,9 +252,9 @@ async fn spawn_opencode(cfg: SessionConfig) -> Result<Arc<dyn SessionHandle>, Ag
         .ok_or_else(|| AgentError::Spawn("OpenCode CLI not installed: opencode not found".into()))?;
     // NexQ's lock-down is written for one release line: refuse another with a clear message.
     let version = super::status::version_of(&program, &[]).await;
-    super::acp::opencode::check_tested_version(version.as_deref()).map_err(AgentError::Spawn)?;
-    let signed_in = tokio::task::spawn_blocking(signed_in_providers).await.unwrap_or_default();
-    let launch = opencode_launch(program, &cfg, &signed_in);
+    super::acp::opencode::check_tested_version(version.as_deref())
+        .map_err(|message| AgentError::Cli(super::protocol::AgentErrorKind::Outdated, message))?;
+    let launch = opencode_launch(program, &cfg);
     let cwd = launch.cwd.clone();
     tokio::task::spawn_blocking(move || prepare_opencode_dirs(&cwd))
         .await
@@ -237,7 +263,7 @@ async fn spawn_opencode(cfg: SessionConfig) -> Result<Arc<dyn SessionHandle>, Ag
     // A first start loads OpenCode's model list and may start MCP servers: give it a little longer.
     let mut timeouts = acp_timeouts();
     timeouts.init = if cfg.sources.is_some() { SOURCES_INIT_TIMEOUT } else { std::time::Duration::from_secs(45) };
-    Ok(Arc::new(AcpSession::spawn_with_timeouts(launch, timeouts).await?))
+    AcpSession::spawn_with_timeouts(launch, timeouts).await
 }
 
 /// The launch of a Codex session (everything but the binary).
@@ -321,7 +347,7 @@ mod tests {
 
     #[test]
     fn an_opencode_session_is_locked_down_to_the_allowed_mcp_tools() {
-        let launch = opencode_launch(PathBuf::from("C:\\oc\\opencode.exe"), &cfg(CliAgentKind::OpenCode, Some(sources())), &["anthropic".into()]);
+        let launch = opencode_launch(PathBuf::from("C:\\oc\\opencode.exe"), &cfg(CliAgentKind::OpenCode, Some(sources())));
         // The agent NexQ defines, deny-all permissions, then exactly the allowed tools as OpenCode names them.
         let config: serde_json::Value = serde_json::from_str(env_of(&launch, "OPENCODE_CONFIG_CONTENT").unwrap()).unwrap();
         assert_eq!(config["default_agent"], "nexq");
@@ -342,13 +368,14 @@ mod tests {
         let ends_in = |key: &str, tail: &str| std::path::Path::new(env_of(&launch, key).unwrap()).ends_with(std::path::Path::new("agent-opencode").join(tail));
         assert!(ends_in("XDG_CONFIG_HOME", "config"));
         assert!(ends_in("OPENCODE_TEST_HOME", "home"));
-        assert!(ends_in("OPENCODE_DB", "opencode.db"));
+        assert_eq!(env_of(&launch, "OPENCODE_DB"), Some(":memory:"), "no database file: nothing of the meeting is kept");
         assert!(env_of(&launch, "XDG_DATA_HOME").is_none(), "auth.json stays where the user signed in");
         assert!(launch.env_remove.contains(&"OPENCODE_CONFIG".to_string()) && launch.env_remove.contains(&"OPENCODE_PERMISSION".to_string()));
         // An empty folder of its own, deleted with the session, and `--cwd` says the same.
         assert!(launch.cwd.starts_with(sandbox_dir()) && launch.cwd.file_name().unwrap().to_string_lossy().starts_with("acp-"));
         assert!(launch.remove_cwd_on_close);
-        assert_eq!(launch.args[..3], ["acp".to_string(), "--cwd".to_string(), launch.cwd.to_string_lossy().into_owned()]);
+        assert_eq!(launch.args, opencode_args(&launch.cwd));
+        assert!(launch.args.windows(2).any(|w| w == ["--cwd", launch.cwd.to_string_lossy().as_ref()]));
         // MCP servers travel in session/new (with their secrets), never in the config text or the arguments.
         let names: Vec<&str> = launch.mcp_servers.iter().map(|s| s["name"].as_str().unwrap()).collect();
         assert_eq!(names, ["mira", "nexq_notes"]);
@@ -361,7 +388,7 @@ mod tests {
         assert_eq!(launch.profile, AcpProfile::OpenCode);
         assert!(launch.policy.allows_opencode_call("mira_kb_search") && !launch.policy.allows_opencode_call("bash"));
         // A plain session allows no tool at all.
-        let plain = opencode_launch(PathBuf::from("opencode.exe"), &cfg(CliAgentKind::OpenCode, None), &["anthropic".into()]);
+        let plain = opencode_launch(PathBuf::from("opencode.exe"), &cfg(CliAgentKind::OpenCode, None));
         let config: serde_json::Value = serde_json::from_str(env_of(&plain, "OPENCODE_CONFIG_CONTENT").unwrap()).unwrap();
         assert_eq!(config["permission"], json!({ "*": "deny" }));
         assert!(plain.mcp_servers.is_empty());
@@ -371,23 +398,41 @@ mod tests {
     }
 
     #[test]
-    fn opencodes_free_default_is_refused_unless_the_user_has_a_zen_key() {
+    fn a_saved_free_zen_or_empty_model_is_refused_before_anything_starts() {
+        for hosted in ["opencode/big-pickle", "opencode/gpt-5-nano"] {
+            let err = refuse_model(hosted).unwrap_err();
+            assert_eq!(err.kind(), crate::llm::cli_agent::protocol::AgentErrorKind::NoModel, "{hosted}");
+            assert!(err.to_string().contains("doesn't run OpenCode's own hosted models"), "{err}");
+        }
+        assert!(refuse_model("anthropic/claude-x").is_ok());
+        // No model picked: refused here too, so no session/new is sent and no MCP server starts.
+        let err = refuse_model("").unwrap_err();
+        assert_eq!(err.kind(), crate::llm::cli_agent::protocol::AgentErrorKind::NoModel);
+        assert!(err.to_string().contains("no model picked for NexQ"), "{err}");
+    }
+
+    #[test]
+    fn a_session_must_have_a_model_picked_but_a_probe_need_not() {
         let mut no_model = cfg(CliAgentKind::OpenCode, None);
         no_model.model = String::new();
-        let none = opencode_launch(PathBuf::from("opencode.exe"), &no_model, &["anthropic".into()]);
-        assert_eq!(none.no_default_prefixes, vec!["opencode/"]);
-        assert!(!env_of(&none, "OPENCODE_CONFIG_CONTENT").unwrap().contains("\"model\""), "no model in the config unless one was picked");
-        let zen = opencode_launch(PathBuf::from("opencode.exe"), &no_model, &["opencode".into()]);
-        assert!(zen.no_default_prefixes.is_empty());
-        // A probe only lists models: it may land on the default.
-        assert!(opencode_probe_launch(PathBuf::from("opencode.exe")).no_default_prefixes.is_empty());
+        let none = opencode_launch(PathBuf::from("opencode.exe"), &no_model);
+        assert!(none.require_model);
+        let config = env_of(&none, "OPENCODE_CONFIG_CONTENT").unwrap();
+        assert!(!config.contains("\"model\"") && !config.contains("small_model"), "no model in the config unless one was picked");
+        // The picked model is the small model too: background calls never reach another one.
+        let mut picked = cfg(CliAgentKind::OpenCode, None);
+        picked.model = "anthropic/claude-x".into();
+        let launch = opencode_launch(PathBuf::from("opencode.exe"), &picked);
+        let v: serde_json::Value = serde_json::from_str(env_of(&launch, "OPENCODE_CONFIG_CONTENT").unwrap()).unwrap();
+        assert_eq!((v["model"].as_str(), v["small_model"].as_str()), (Some("anthropic/claude-x"), Some("anthropic/claude-x")));
+        assert!(!opencode_probe_launch(PathBuf::from("opencode.exe")).require_model);
     }
 
     #[test]
     fn a_prompt_too_big_for_an_environment_variable_goes_in_front_of_the_first_message_instead() {
         let mut big = cfg(CliAgentKind::OpenCode, None);
         big.system_prompt = "x".repeat(40_000);
-        let launch = opencode_launch(PathBuf::from("opencode.exe"), &big, &[]);
+        let launch = opencode_launch(PathBuf::from("opencode.exe"), &big);
         assert!(!launch.prompt_in_config);
         let text = env_of(&launch, "OPENCODE_CONFIG_CONTENT").unwrap();
         assert!(text.chars().count() < 2_000 && !text.contains("xxxx"));

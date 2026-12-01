@@ -160,7 +160,7 @@ NexQ watches every folder in the Library: a file you add, edit, rename or delete
 
 While the index is being built, the Library says **Still indexing 312 of 540**, and the chat box and the context estimate say that results may leave out files that aren't indexed yet.
 
-With a subscription (Claude, Codex or Antigravity), a chat or a meeting can also read the files in the folders of the workspace itself (see [Personal sources](claude-subscription.md#personal-sources)).
+With a subscription (Claude, Codex or Antigravity) or OpenCode (Beta), a chat or a meeting can also read the files in the folders of the workspace itself (see [Personal sources](claude-subscription.md#personal-sources)).
 
 ### Recaps with AI
 
