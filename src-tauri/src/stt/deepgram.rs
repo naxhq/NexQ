@@ -429,7 +429,7 @@ impl DeepgramSTT {
             )
             .body(())?;
 
-        let (ws_stream, _response) = tokio_tungstenite::connect_async(request).await?;
+        let (ws_stream, _response) = crate::net::ws::connect(request).await?;
         Ok(ws_stream)
     }
 
@@ -950,7 +950,7 @@ impl STTProvider for DeepgramSTT {
         log::info!("DeepgramSTT: Testing connection...");
 
         // Test by making a simple HTTP request to the Deepgram API
-        let client = reqwest::Client::new();
+        let client = crate::net::client();
         let response = client
             .get("https://api.deepgram.com/v1/projects")
             .header("Authorization", format!("Token {}", self.api_key))

@@ -292,7 +292,7 @@ pub async fn azure_mai_token(
     key.set_sensitive(true);
     // Microsoft's documented browser SDK flow: exchange the regional Speech
     // resource key for a short-lived token. This is not a transcription REST call.
-    let response = reqwest::Client::builder()
+    let response = crate::net::builder()
         .redirect(reqwest::redirect::Policy::none())
         .timeout(Duration::from_secs(8))
         .build()

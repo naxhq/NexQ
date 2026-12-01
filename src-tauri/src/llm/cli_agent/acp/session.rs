@@ -851,6 +851,7 @@ fn start_process(
     for key in env_remove {
         cmd.env_remove(key);
     }
+    cmd.envs(crate::net::child_env());
     cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut child = cmd.spawn().map_err(|e| {
         if e.kind() == std::io::ErrorKind::NotFound {

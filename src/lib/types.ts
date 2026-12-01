@@ -1177,6 +1177,33 @@ export interface MeetingDetectionConfig {
   check_interval_secs: number;
 }
 
+/** How NexQ reaches the network (mirrors `ProxyMode` in net/config.rs). */
+export type ProxyMode = "system" | "none" | "manual";
+
+/**
+ * Proxy setting for every outgoing connection (mirrors `ProxyConfig` in
+ * net/config.rs). The password is not here: it is kept in the OS credential
+ * store by `setProxyPassword`.
+ */
+export interface ProxyConfig {
+  mode: ProxyMode;
+  /** `http://host:port`, `https://...`, `socks5://...` or `host:port`. */
+  url: string;
+  username: string;
+  /** Hosts that skip the proxy, separated by commas or spaces. */
+  bypass: string;
+}
+
+/** What "Test connection" found (mirrors `ProxyTestResult`). */
+export interface ProxyTestResult {
+  ok: boolean;
+  /** `direct`, or the proxy as `host:port`. */
+  via: string;
+  status: number | null;
+  latency_ms: number;
+  error: string | null;
+}
+
 /** A call in progress in another app (mirrors `DetectedMeeting`). */
 export interface DetectedMeeting {
   /** "zoom" | "teams" | "google_meet" | "webex" | "slack" | "discord" */

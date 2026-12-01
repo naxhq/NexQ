@@ -662,7 +662,7 @@ mod tests {
         if with_thinking {
             body["reasoning_effort"] = json!("none");
         }
-        Ok(reqwest::Client::new().post(url).json(&body).send().await?)
+        Ok(crate::net::client().post(url).json(&body).send().await?)
     }
 
     #[tokio::test]

@@ -53,7 +53,7 @@ pub async fn download_file(
     };
 
     // Start the HTTP request
-    let client = reqwest::Client::new();
+    let client = crate::net::client();
     let response = client
         .get(url)
         .send()

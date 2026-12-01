@@ -52,7 +52,7 @@ struct UsageMetadata {
 impl GeminiCacheClient {
     pub fn new(api_key: &str, base_url: Option<&str>) -> Self {
         Self {
-            client: Client::new(),
+            client: crate::net::client(),
             api_key: api_key.to_string(),
             base_url: base_url
                 .unwrap_or("https://generativelanguage.googleapis.com")

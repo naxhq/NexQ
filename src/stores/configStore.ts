@@ -6,6 +6,7 @@ import type {
   LLMProviderType,
   CustomLlmAuthType,
   MeetingDetectionConfig,
+  ProxyConfig,
   STTProviderType,
   HotkeyConfig,
   MeetingAudioConfig,
@@ -213,12 +214,42 @@ export const DEFAULT_MEETING_DETECTION: MeetingDetectionConfig = {
   check_interval_secs: 3,
 };
 
+/** A saved proxy setting with every field present; anything missing or unknown is "system". */
+export function normalizeProxy(saved: Partial<ProxyConfig> | null | undefined): ProxyConfig {
+  const mode = saved?.mode;
+  return {
+    mode: mode === "none" || mode === "manual" || mode === "system" ? mode : DEFAULT_PROXY.mode,
+    url: typeof saved?.url === "string" ? saved.url : "",
+    username: typeof saved?.username === "string" ? saved.username : "",
+    bypass: typeof saved?.bypass === "string" ? saved.bypass : "",
+  };
+}
+
 function pushMeetingDetection(config: MeetingDetectionConfig): void {
   import("../lib/ipc").then(({ setMeetingDetectionConfig }) =>
     setMeetingDetectionConfig(config).catch((e) =>
       console.warn("[configStore] Failed to apply meeting detection settings:", e),
     ),
   );
+}
+
+/** Network default: follow the system (and environment) proxy. */
+export const DEFAULT_PROXY: ProxyConfig = { mode: "system", url: "", username: "", bypass: "" };
+
+/**
+ * Applies the proxy setting in the backend. Resolves to an error message when
+ * the backend refused it (a manual address that is not valid), else null.
+ */
+async function pushProxy(config: ProxyConfig): Promise<string | null> {
+  try {
+    const { setProxyConfig } = await import("../lib/ipc");
+    await setProxyConfig(config);
+    return null;
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    console.warn("[configStore] Failed to apply the proxy setting:", message);
+    return message;
+  }
 }
 
 /** Default global shortcut for stealth mode (Cmd on macOS, Ctrl elsewhere). */
@@ -383,6 +414,10 @@ interface ConfigState {
   captureShortcut: string;
   /** Offer to start NexQ when Zoom, Teams, Meet… start a call. */
   meetingDetection: MeetingDetectionConfig;
+  /** Proxy for every outgoing connection (password is in the OS credential store). */
+  proxy: ProxyConfig;
+  /** Why the backend refused the proxy setting, or null. */
+  proxyError: string | null;
 
   // Loading state
   _loaded: boolean;
@@ -494,6 +529,8 @@ interface ConfigState {
   setCaptureShortcut: (shortcut: string) => void;
   /** Replace the meeting detection settings (persisted + pushed to the backend). */
   setMeetingDetection: (config: MeetingDetectionConfig) => void;
+  /** Replace the proxy setting (persisted + applied to new connections). */
+  setProxy: (config: ProxyConfig) => void;
   loadConfig: () => Promise<void>;
 }
 
@@ -513,7 +550,7 @@ function followFallback(provider: string): void {
   }
 }
 
-export const useConfigStore = create<ConfigState>((set) => ({
+export const useConfigStore = create<ConfigState>((set, get) => ({
   theme: "dark",
   sttProvider: "windows_native",
   sttLanguage: "en-US",
@@ -584,6 +621,8 @@ export const useConfigStore = create<ConfigState>((set) => ({
   assistShortcut: DEFAULT_ASSIST_SHORTCUT,
   captureShortcut: DEFAULT_CAPTURE_SHORTCUT,
   meetingDetection: DEFAULT_MEETING_DETECTION,
+  proxy: DEFAULT_PROXY,
+  proxyError: null,
   _loaded: false,
   mutedYou: false,
   mutedThem: false,
@@ -1090,6 +1129,14 @@ export const useConfigStore = create<ConfigState>((set) => ({
     persistValue("meetingDetection", config);
     pushMeetingDetection(config);
   },
+  setProxy: (config) => {
+    set({ proxy: config, proxyError: null });
+    persistValue("proxy", config);
+    void pushProxy(config).then((error) => {
+      // Ignore the answer to an edit that was replaced meanwhile.
+      if (get().proxy === config) set({ proxyError: error });
+    });
+  },
 
   /**
    * Load all persisted config values from the Tauri plugin-store on app start.
@@ -1173,6 +1220,9 @@ export const useConfigStore = create<ConfigState>((set) => ({
       const stealthMode = await store.get<boolean>("stealthMode");
       const savedMeetingDetection = await store.get<Partial<MeetingDetectionConfig>>("meetingDetection");
       const meetingDetection = { ...DEFAULT_MEETING_DETECTION, ...(savedMeetingDetection ?? {}) };
+      // A config saved before the proxy setting has no key: that means "system".
+      const savedProxy = await store.get<Partial<ProxyConfig>>("proxy");
+      const proxy = normalizeProxy(savedProxy);
       const storedLastModels = await store.get<Record<string, string>>("lastModelByProvider");
       // Per-agent keys; configs saved before them hold Claude's under the old keys.
       const storedAgentConfigs = await store.get<Partial<Record<string, Partial<ClaudeCliConfig>>>>("cliAgentConfigs");
@@ -1387,6 +1437,7 @@ export const useConfigStore = create<ConfigState>((set) => ({
         ...(captureShortcut != null && { captureShortcut }),
         ...(stealthMode != null && { stealthMode }),
         meetingDetection,
+        proxy,
       }));
 
       // Post-load: ensure local providers have a local_model_id so footer/backend use the right model
@@ -1513,9 +1564,16 @@ export const useConfigStore = create<ConfigState>((set) => ({
       store.onKeyChange<MeetingDetectionConfig>("meetingDetection", (val) => {
         if (val != null) set({ meetingDetection: { ...DEFAULT_MEETING_DETECTION, ...val } });
       });
+      store.onKeyChange<ProxyConfig>("proxy", (val) => {
+        if (val != null) set({ proxy: normalizeProxy(val) });
+      });
 
       // The backend detector stays idle until it has the saved settings.
       pushMeetingDetection(meetingDetection);
+      // Every window pushes it too, so a late-opening window never leaves the backend on an older one.
+      void pushProxy(proxy).then((error) => {
+        if (error) set({ proxyError: error });
+      });
 
       // The backend already restored it natively at startup; this re-applies it
       // and, if the windows can't be hidden, shows the setting as off.

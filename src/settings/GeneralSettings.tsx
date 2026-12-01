@@ -5,6 +5,7 @@ import type { ThemeMode } from "../lib/types";
 import { Eye } from "lucide-react";
 import { StealthSettings } from "./StealthSettings";
 import { MeetingDetectionSettings } from "./MeetingDetectionSettings";
+import { NetworkSettings } from "./NetworkSettings";
 import { resetWindowPositions } from "../lib/windowReset";
 
 export function GeneralSettings() {
@@ -75,6 +76,9 @@ export function GeneralSettings() {
 
       {/* Meeting detection */}
       <MeetingDetectionSettings />
+
+      {/* Network / proxy */}
+      <NetworkSettings />
 
       {/* Toggle Options */}
       <div className="rounded-xl border border-border/30 bg-card/50 p-5 space-y-5">

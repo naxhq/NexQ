@@ -13,6 +13,8 @@ import type {
 import type {
   StoreRecovery,
   MeetingDetectionConfig,
+  ProxyConfig,
+  ProxyTestResult,
   MeetingPromptInfo,
   StealthSupport,
   LogInfo,
@@ -759,6 +761,26 @@ export async function setStealthMode(enabled: boolean): Promise<void> {
 /** Meeting detection: apply the user's settings in the backend detector. */
 export async function setMeetingDetectionConfig(config: MeetingDetectionConfig): Promise<void> {
   return invoke("set_meeting_detection_config", { config });
+}
+
+/** Network: put the proxy setting in force for the next connection. Rejects a manual address that is not valid. */
+export async function setProxyConfig(config: ProxyConfig): Promise<void> {
+  return invoke("set_proxy_config", { config });
+}
+
+/** Network: save the proxy password in the OS credential store (empty removes it). */
+export async function setProxyPassword(password: string): Promise<void> {
+  return invoke("set_proxy_password", { password });
+}
+
+/** Network: whether a proxy password is saved. The password itself is never returned. */
+export async function hasProxyPassword(): Promise<boolean> {
+  return invoke<boolean>("has_proxy_password");
+}
+
+/** Network: one request to a well-known HTTPS host through the setting in force. */
+export async function testProxyConnection(): Promise<ProxyTestResult> {
+  return invoke<ProxyTestResult>("test_proxy_connection");
 }
 
 /** The call the meeting prompt is about, if one is in progress. */

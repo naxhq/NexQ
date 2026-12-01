@@ -30,6 +30,10 @@ pub async fn get_api_key(
     if provider == crate::stt::azure_mai_streaming::ID {
         return Ok(None);
     }
+    // Same for the proxy password: only the backend reads it.
+    if provider.trim().eq_ignore_ascii_case(crate::net::PASSWORD_KEY) {
+        return Ok(None);
+    }
     let cred_mgr = state
         .credentials
         .as_ref()

@@ -1,0 +1,58 @@
+//! Settings → General → Network: the proxy setting for every outgoing
+//! connection (see `crate::net`).
+
+use tauri::{command, AppHandle};
+use tauri_plugin_store::StoreExt;
+
+use crate::credentials::CredentialManager;
+use crate::net::{self, ProxyConfig, ProxyMode};
+
+const STORE_FILE: &str = "config.json";
+const STORE_KEY: &str = "proxy";
+
+/// Reads the saved setting and the password. Called once at start, before any
+/// connection is made. A missing or unreadable value means `system`.
+pub fn init(app: &AppHandle) {
+    let saved = app.store(STORE_FILE).ok().and_then(|store| store.get(STORE_KEY));
+    let config = ProxyConfig::from_saved(saved.as_ref());
+    let password = if config.mode == ProxyMode::Manual && !config.username.trim().is_empty() {
+        CredentialManager::new().get_key(net::PASSWORD_KEY).ok().flatten()
+    } else {
+        None
+    };
+    net::init(saved.as_ref(), password);
+}
+
+/// Puts the setting in force for the next connection. A manual address that is
+/// not valid is refused with a message for the user and the old setting stays.
+#[command]
+pub fn set_proxy_config(config: ProxyConfig) -> Result<(), String> {
+    net::apply(config)
+}
+
+/// Saves the proxy password in the OS credential store (never in config.json).
+/// An empty password removes it.
+#[command]
+pub fn set_proxy_password(password: String) -> Result<(), String> {
+    let creds = CredentialManager::new();
+    if password.is_empty() {
+        creds.delete_key(net::PASSWORD_KEY)?;
+        net::set_password(None);
+    } else {
+        creds.store_key(net::PASSWORD_KEY, &password)?;
+        net::set_password(Some(password));
+    }
+    Ok(())
+}
+
+/// Whether a proxy password is saved. The password itself never leaves the backend.
+#[command]
+pub fn has_proxy_password() -> Result<bool, String> {
+    CredentialManager::new().has_key(net::PASSWORD_KEY)
+}
+
+/// One request to a well-known HTTPS host through the setting in force.
+#[command]
+pub async fn test_proxy_connection() -> net::ProxyTestResult {
+    net::test_connection().await
+}

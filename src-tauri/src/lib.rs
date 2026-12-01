@@ -20,6 +20,7 @@ pub mod live_runtime;
 pub mod prompt_data;
 pub mod llm;
 pub mod meeting_detect;
+pub mod net;
 pub mod nav_guard;
 pub mod notes_mcp;
 pub mod ort_runtime;
@@ -58,6 +59,8 @@ use commands::meeting_commands;
 use commands::meeting_chat_commands;
 // == MODULE COMMANDS: settings ==
 use commands::settings_commands;
+// == MODULE COMMANDS: network ==
+use commands::network_commands;
 // == MODULE COMMANDS: personal sources ==
 use commands::sources_commands;
 // == MODULE COMMANDS: models ==
@@ -253,6 +256,8 @@ pub fn run() {
         .setup(move |app| {
             let setup_started = std::time::Instant::now();
             log_commands::start(app.handle());
+            // The proxy setting, before any connection is made.
+            network_commands::init(app.handle());
             // Private mcp-config files a crashed run left behind hold secrets.
             let stale = sources::private_files::cleanup_leftovers(&sources::private_files::private_dir());
             if stale > 0 {
@@ -824,6 +829,11 @@ pub fn run() {
             // == COMMANDS: settings ==
             settings_commands::get_config,
             settings_commands::set_config,
+            // == COMMANDS: network ==
+            network_commands::set_proxy_config,
+            network_commands::set_proxy_password,
+            network_commands::has_proxy_password,
+            network_commands::test_proxy_connection,
             // == COMMANDS: models ==
             model_commands::list_local_stt_engines,
             model_commands::download_local_stt_model,
