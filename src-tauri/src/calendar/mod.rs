@@ -24,7 +24,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
 use self::fetch::{FetchError, Fetched, Validators};
-pub use self::ics::{Attendee, CalendarEvent};
+pub use self::ics::{Attendee, CalendarEvent, EventShared};
 
 /// How many calendars can be added.
 pub const MAX_FEEDS: usize = 5;
@@ -205,7 +205,7 @@ impl Service {
     /// The https link that joins the event `id`, if it has one. Only links read
     /// from the user's calendars are ever opened.
     pub fn join_url(&self, id: &str) -> Option<String> {
-        self.events().into_iter().find(|e| e.key() == id).and_then(|e| e.join).map(|j| j.url)
+        self.events().into_iter().find(|e| e.key() == id).and_then(|e| e.join.as_ref().map(|j| j.url.clone()))
     }
 
     /// Adds a calendar: the link is read first, so one that is wrong is refused

@@ -43,6 +43,7 @@ pub fn next_event(events: &[CalendarEvent], now: DateTime<Utc>) -> Option<&Calen
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::calendar::ics::EventShared;
     use crate::calendar::links::JoinLink;
 
     fn at(s: &str) -> DateTime<Utc> {
@@ -51,16 +52,10 @@ mod tests {
 
     fn event(title: &str, start: &str, end: &str) -> CalendarEvent {
         CalendarEvent {
-            uid: title.to_string(),
-            title: title.to_string(),
             start: at(start),
             end: at(end),
             all_day: false,
-            location: None,
-            description: None,
-            url: None,
-            attendees: vec![],
-            join: None,
+            shared: std::sync::Arc::new(EventShared { uid: title.to_string(), title: title.to_string(), location: None, description: None, url: None, attendees: vec![], join: None }),
         }
     }
 
@@ -88,7 +83,7 @@ mod tests {
     #[test]
     fn the_closest_start_wins_and_a_join_link_breaks_a_tie() {
         let mut with_link = event("B", "2026-12-01T14:05:00Z", "2026-12-01T15:00:00Z");
-        with_link.join = Some(JoinLink { url: "https://meet.google.com/abc-defg-hij".into(), app: Some("google_meet".into()) });
+        std::sync::Arc::make_mut(&mut with_link.shared).join = Some(JoinLink { url: "https://meet.google.com/abc-defg-hij".into(), app: Some("google_meet".into()) });
         let events = vec![
             event("Long block", "2026-12-01T09:00:00Z", "2026-12-01T17:00:00Z"),
             event("A", "2026-12-01T14:05:00Z", "2026-12-01T15:00:00Z"),

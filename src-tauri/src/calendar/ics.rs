@@ -6,7 +6,9 @@
 //! are read in the zone the file names (see [`super::tz`]) and kept in UTC.
 
 use std::collections::{HashMap, HashSet};
+use std::ops::Deref;
 use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::sync::Arc;
 use std::time::{Duration as StdDuration, Instant};
 
 use chrono::{DateTime, Datelike, Duration, NaiveDate, NaiveDateTime, NaiveTime, TimeZone, Utc};
@@ -19,8 +21,23 @@ use super::tz::{parse_naive, VTimeZone, Zone, Zones};
 
 /// Most occurrences one repeating event may contribute to a window.
 const MAX_OCCURRENCES: u16 = 2000;
-/// Longest description kept.
+/// Longest text kept of each field of an event, in characters. A feed is
+/// remote text: without these one event could hold megabytes in every field.
+const MAX_UID: usize = 500;
+const MAX_TITLE: usize = 500;
+const MAX_LOCATION: usize = 1000;
 const MAX_DESCRIPTION: usize = 2000;
+/// A link (the `URL` field or a join link); a join link cut short would not work, so a longer one is left out.
+const MAX_LINK: usize = 2000;
+/// Join links looked at in the fields that name one outright.
+const MAX_EXPLICIT_LINKS: usize = 5;
+/// A person's name, and an email address.
+const MAX_ATTENDEE_FIELD: usize = 320;
+/// Size, as counted by [`CalendarEvent::approx_bytes`], all the occurrences one
+/// read of a feed may hand out. Each occurrence is charged the size of the
+/// event, though occurrences of one event share their text in memory, because
+/// that is what a copy of the list (to the screen, to the database) costs.
+const MAX_OUTPUT_BYTES: usize = 32 * 1024 * 1024;
 /// A feed is remote, untrusted text: these keep a hostile one from hanging or
 /// crashing the app. Real calendars stay far below all of them.
 const MAX_FEED_BYTES: usize = 10 * 1024 * 1024;
@@ -52,14 +69,13 @@ pub struct Attendee {
     pub organizer: bool,
 }
 
+/// What every occurrence of one event has in common. A repeating event shares
+/// one of these between all its occurrences, so a long text is held once.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct CalendarEvent {
+pub struct EventShared {
     pub uid: String,
     /// Empty when the event has no title.
     pub title: String,
-    pub start: DateTime<Utc>,
-    pub end: DateTime<Utc>,
-    pub all_day: bool,
     pub location: Option<String>,
     pub description: Option<String>,
     pub url: Option<String>,
@@ -67,7 +83,41 @@ pub struct CalendarEvent {
     pub join: Option<JoinLink>,
 }
 
+impl EventShared {
+    /// Bytes of text this holds.
+    fn text_bytes(&self) -> usize {
+        let opt = |s: &Option<String>| s.as_ref().map_or(0, String::len);
+        let people: usize = self.attendees.iter().map(|a| a.name.as_ref().map_or(0, String::len) + a.email.as_ref().map_or(0, String::len) + std::mem::size_of::<Attendee>()).sum();
+        let join = self.join.as_ref().map_or(0, |j| j.url.len() + j.app.as_ref().map_or(0, String::len));
+        self.uid.len() + self.title.len() + opt(&self.location) + opt(&self.description) + opt(&self.url) + people + join
+    }
+}
+
+/// One occurrence of an event. The text fields (`title`, `attendees`...) read
+/// through to the [`EventShared`] it shares with the other occurrences.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CalendarEvent {
+    pub start: DateTime<Utc>,
+    pub end: DateTime<Utc>,
+    pub all_day: bool,
+    #[serde(flatten)]
+    pub shared: Arc<EventShared>,
+}
+
+impl Deref for CalendarEvent {
+    type Target = EventShared;
+
+    fn deref(&self) -> &EventShared {
+        &self.shared
+    }
+}
+
 impl CalendarEvent {
+    /// What a copy of this event holds, in bytes (an estimate, never zero).
+    pub fn approx_bytes(&self) -> usize {
+        std::mem::size_of::<Self>() + std::mem::size_of::<EventShared>() + self.shared.text_bytes()
+    }
+
     /// Names this occurrence (a repeating event has one uid for all of them).
     pub fn key(&self) -> String {
         format!("{}@{}", self.uid, self.start.timestamp())
@@ -100,12 +150,7 @@ struct Raw {
     rdates: Vec<When>,
     recurrence_id: Option<When>,
     cancelled: bool,
-    title: String,
-    location: Option<String>,
-    description: Option<String>,
-    url: Option<String>,
-    attendees: Vec<Attendee>,
-    join: Option<JoinLink>,
+    shared: Arc<EventShared>,
 }
 
 #[derive(Clone, Copy)]
@@ -123,16 +168,23 @@ impl Raw {
 /// What one read of a feed may still spend on repeating events.
 struct Budget {
     occurrences: usize,
+    /// What the occurrences handed out may still add up to ([`CalendarEvent::approx_bytes`]).
+    bytes: usize,
     deadline: Instant,
 }
 
 impl Budget {
     fn new() -> Self {
-        Budget { occurrences: MAX_OCCURRENCES_PER_READ, deadline: Instant::now() + READ_TIME_BUDGET }
+        Budget { occurrences: MAX_OCCURRENCES_PER_READ, bytes: MAX_OUTPUT_BYTES, deadline: Instant::now() + READ_TIME_BUDGET }
     }
 
     fn spent(&self) -> bool {
-        self.occurrences == 0 || Instant::now() >= self.deadline
+        self.occurrences == 0 || self.bytes == 0 || Instant::now() >= self.deadline
+    }
+
+    /// Charges one occurrence handed out.
+    fn charge(&mut self, event: &CalendarEvent) {
+        self.bytes = self.bytes.saturating_sub(event.approx_bytes());
     }
 }
 
@@ -208,8 +260,12 @@ fn parse_events_inner(text: &str, from: DateTime<Utc>, to: DateTime<Utc>, mut bu
 
     let mut events: Vec<CalendarEvent> = Vec::new();
     let mut emitted: HashSet<(String, DateTime<Utc>)> = HashSet::new();
-    fn push(events: &mut Vec<CalendarEvent>, emitted: &mut HashSet<(String, DateTime<Utc>)>, e: Option<CalendarEvent>) {
+    fn push(events: &mut Vec<CalendarEvent>, emitted: &mut HashSet<(String, DateTime<Utc>)>, budget: &mut Budget, e: Option<CalendarEvent>) {
         if let Some(e) = e {
+            if budget.bytes == 0 {
+                return;
+            }
+            budget.charge(&e);
             emitted.insert((e.uid.clone(), e.start));
             events.push(e);
         }
@@ -225,16 +281,20 @@ fn parse_events_inner(text: &str, from: DateTime<Utc>, to: DateTime<Utc>, mut bu
         let by_original: HashMap<DateTime<Utc>, &Raw> =
             own_overrides.map(|list| list.iter().filter_map(|o| o.recurrence_id.as_ref().map(|r| (r.instant(), o))).collect()).unwrap_or_default();
         for start in occurrences(master, from, to, &mut budget) {
+            if budget.bytes == 0 {
+                log::warn!("A calendar has more events than can be read; the rest are left out");
+                break;
+            }
             match by_original.get(&start) {
                 Some(over) => {
                     taken.insert(start);
                     if !over.cancelled {
-                        push(&mut events, &mut emitted, to_event(over, over.start.instant()));
+                        push(&mut events, &mut emitted, &mut budget, to_event(over, over.start.instant()));
                     }
                 }
                 None => {
                     if !master.cancelled {
-                        push(&mut events, &mut emitted, to_event(master, start));
+                        push(&mut events, &mut emitted, &mut budget, to_event(master, start));
                     }
                 }
             }
@@ -248,7 +308,7 @@ fn parse_events_inner(text: &str, from: DateTime<Utc>, to: DateTime<Utc>, mut bu
                     continue;
                 }
                 if !emitted.contains(&(over.uid.clone(), over.start.instant())) {
-                    push(&mut events, &mut emitted, to_event(over, over.start.instant()));
+                    push(&mut events, &mut emitted, &mut budget, to_event(over, over.start.instant()));
                 }
             }
         }
@@ -260,7 +320,7 @@ fn parse_events_inner(text: &str, from: DateTime<Utc>, to: DateTime<Utc>, mut bu
             continue;
         }
         for over in list.iter().filter(|o| !o.cancelled) {
-            push(&mut events, &mut emitted, to_event(over, over.start.instant()));
+            push(&mut events, &mut emitted, &mut budget, to_event(over, over.start.instant()));
         }
     }
 
@@ -323,6 +383,15 @@ fn text_of(c: &Component<'_>, name: &str) -> Option<String> {
 
 fn single_line(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// `text` cut to `max` characters, on a character boundary. Reads at most
+/// `max + 1` characters, however long the text is.
+fn cap_chars(mut text: String, max: usize) -> String {
+    if let Some((cut, _)) = text.char_indices().nth(max) {
+        text.truncate(cut);
+    }
+    text
 }
 
 fn read_when(p: &Property<'_>, zones: &Zones) -> Option<When> {
@@ -427,8 +496,8 @@ fn read_attendee(p: &Property<'_>, organizer: bool) -> Option<Attendee> {
         }
     }
     let value = p.val.as_str().trim();
-    let email = value.get(..7).filter(|s| s.eq_ignore_ascii_case("mailto:")).map(|_| value[7..].trim().to_string()).filter(|e| !e.is_empty());
-    let name = param(p, "CN").map(|n| single_line(&n)).filter(|n| !n.is_empty());
+    let email = value.get(..7).filter(|s| s.eq_ignore_ascii_case("mailto:")).map(|_| cap_chars(value[7..].trim().to_string(), MAX_ATTENDEE_FIELD)).filter(|e| !e.is_empty());
+    let name = param(p, "CN").map(|n| cap_chars(single_line(&n), MAX_ATTENDEE_FIELD)).filter(|n| !n.is_empty());
     if email.is_none() && name.is_none() {
         return None;
     }
@@ -464,7 +533,7 @@ fn read_event(c: &Component<'_>, zones: &Zones) -> Option<Raw> {
     if too_long {
         return None;
     }
-    let uid = text_of(c, "UID").unwrap_or_else(|| format!("event-{}", start.instant().timestamp()));
+    let uid = text_of(c, "UID").map(|u| cap_chars(u, MAX_UID)).unwrap_or_else(|| format!("event-{}", start.instant().timestamp()));
     let cancelled = text_of(c, "STATUS").is_some_and(|s| s.eq_ignore_ascii_case("CANCELLED"));
 
     let mut attendees: Vec<Attendee> = Vec::new();
@@ -488,24 +557,26 @@ fn read_event(c: &Component<'_>, zones: &Zones) -> Option<Raw> {
     let mut explicit_links = Vec::new();
     for name in ["X-GOOGLE-CONFERENCE", "X-MICROSOFT-SKYPETEAMSMEETINGURL", "X-MICROSOFT-ONLINEMEETINGEXTERNALLINK", "CONFERENCE"] {
         for p in all(c, name) {
-            explicit_links.push(p.val.as_str().trim().to_string());
+            let link = p.val.as_str().trim();
+            if explicit_links.len() < MAX_EXPLICIT_LINKS && link.chars().count() <= MAX_LINK {
+                explicit_links.push(link.to_string());
+            }
         }
     }
 
-    let mut description = text_of(c, "DESCRIPTION");
+    let description = text_of(c, "DESCRIPTION");
     let location = text_of(c, "LOCATION").map(|l| single_line(&l));
     let url = text_of(c, "URL");
-    // the link is looked for in the whole description, whatever is kept of it
-    let join = links::find_join_link(&explicit_links, location.as_deref(), url.as_deref(), description.as_deref());
-    if let Some(d) = description.as_mut() {
-        if d.chars().count() > MAX_DESCRIPTION {
-            *d = d.chars().take(MAX_DESCRIPTION).collect();
-        }
-    }
+    // the link is looked for in the whole text, whatever is kept of it; one too
+    // long to keep whole is left out (cut short it would not open the call)
+    let join = links::find_join_link(&explicit_links, location.as_deref(), url.as_deref(), description.as_deref()).filter(|j| j.url.chars().count() <= MAX_LINK);
+    let description = description.map(|d| cap_chars(d, MAX_DESCRIPTION));
+    let location = location.map(|l| cap_chars(l, MAX_LOCATION));
+    let url = url.map(|u| cap_chars(u, MAX_LINK));
 
     let rrule = find(c, "RRULE").map(|p| p.val.as_str().trim().to_string()).filter(|r| !r.is_empty());
     Some(Raw {
-        uid,
+        uid: uid.clone(),
         start,
         length,
         rrule,
@@ -513,12 +584,15 @@ fn read_event(c: &Component<'_>, zones: &Zones) -> Option<Raw> {
         rdates: read_when_list(c, "RDATE", zones),
         recurrence_id: find(c, "RECURRENCE-ID").and_then(|p| read_when(p, zones)),
         cancelled,
-        title: text_of(c, "SUMMARY").map(|t| single_line(&t)).unwrap_or_default(),
-        location,
-        description,
-        url,
-        attendees,
-        join,
+        shared: Arc::new(EventShared {
+            uid,
+            title: cap_chars(text_of(c, "SUMMARY").map(|t| single_line(&t)).unwrap_or_default(), MAX_TITLE),
+            location,
+            description,
+            url,
+            attendees,
+            join,
+        }),
     })
 }
 
@@ -531,18 +605,7 @@ fn to_event(raw: &Raw, start: DateTime<Utc>) -> Option<CalendarEvent> {
         }
         Length::Time(d) => start.checked_add_signed(d)?,
     };
-    Some(CalendarEvent {
-        uid: raw.uid.clone(),
-        title: raw.title.clone(),
-        start,
-        end,
-        all_day: raw.all_day(),
-        location: raw.location.clone(),
-        description: raw.description.clone(),
-        url: raw.url.clone(),
-        attendees: raw.attendees.clone(),
-        join: raw.join.clone(),
-    })
+    Some(CalendarEvent { start, end, all_day: raw.all_day(), shared: Arc::clone(&raw.shared) })
 }
 
 // ---------------------------------------------------------------- repeating events
@@ -1098,5 +1161,91 @@ BEGIN:VEVENT\r\nUID:u\r\nRECURRENCE-ID:20261203T150000Z\r\nDTSTART:20261203T1500
         let events = quick(|| parse(&wrap(&format!("{master}{overrides}")), "2026-11-01T00:00:00Z", "2027-01-01T00:00:00Z"));
         assert!(!events.is_empty());
         assert!(events.iter().all(|e| e.attendees.len() <= MAX_ATTENDEES));
+    }
+
+    #[test]
+    fn long_fields_are_cut_and_repeats_share_them_within_the_output_budget() {
+        let big = "x".repeat(1024 * 1024);
+        // a series with a megabyte in every text field (a ~6 MB feed), repeating daily for years
+        let body: String = (0..1)
+            .map(|i| {
+                format!(
+                    "BEGIN:VEVENT\r\nUID:big{i}\r\nDTSTART:20200101T100000Z\r\nDTEND:20200101T110000Z\r\nRRULE:FREQ=DAILY\r\nSUMMARY:{big}\r\nLOCATION:{big}\r\nDESCRIPTION:{big}\r\nURL:https://example.com/{big}\r\nATTENDEE;CN={big}:mailto:{big}@example.com\r\nEND:VEVENT\r\n"
+                )
+            })
+            .collect();
+        let feed = wrap(&body);
+        assert!(feed.len() < MAX_FEED_BYTES, "the feed itself is within the size limit");
+        let started = Instant::now();
+        let events = parse(&feed, "2020-01-01T00:00:00Z", "2030-01-01T00:00:00Z");
+        assert!(started.elapsed() < StdDuration::from_secs(10), "took {:?}", started.elapsed());
+        assert!(!events.is_empty());
+        let total: usize = events.iter().map(CalendarEvent::approx_bytes).sum();
+        let largest = events.iter().map(CalendarEvent::approx_bytes).max().unwrap();
+        assert!(total <= MAX_OUTPUT_BYTES + largest, "{total} bytes handed out");
+
+        let e = &events[0];
+        assert_eq!(e.title.chars().count(), MAX_TITLE);
+        assert_eq!(e.location.as_deref().unwrap().chars().count(), MAX_LOCATION);
+        assert_eq!(e.description.as_deref().unwrap().chars().count(), MAX_DESCRIPTION);
+        assert_eq!(e.url.as_deref().unwrap().chars().count(), MAX_LINK);
+        let a = &e.attendees[0];
+        assert_eq!(a.name.as_deref().unwrap().chars().count(), MAX_ATTENDEE_FIELD);
+        assert_eq!(a.email.as_deref().unwrap().chars().count(), MAX_ATTENDEE_FIELD);
+        // occurrences of one series hold one copy of the text
+        let same: Vec<_> = events.iter().filter(|x| x.uid == e.uid).collect();
+        assert!(same.len() > 1);
+        assert!(same.iter().all(|x| Arc::ptr_eq(&x.shared, &same[0].shared)));
+    }
+
+    #[test]
+    fn the_output_budget_stops_the_expansion() {
+        // every occurrence is charged what a copy of it holds, so a heavy event stops early
+        let desc = "d".repeat(MAX_DESCRIPTION);
+        let people: String = (0..MAX_ATTENDEES).map(|i| format!("ATTENDEE;CN=Person Number {i}:mailto:person{i}@example.com\r\n")).collect();
+        let body: String = (0..40)
+            .map(|i| format!("BEGIN:VEVENT\r\nUID:h{i}\r\nDTSTART:20200101T100000Z\r\nDTEND:20200101T110000Z\r\nRRULE:FREQ=DAILY\r\nSUMMARY:Heavy {i}\r\nDESCRIPTION:{desc}\r\n{people}END:VEVENT\r\n"))
+            .collect();
+        let events = quick(|| parse(&wrap(&body), "2020-01-01T00:00:00Z", "2030-01-01T00:00:00Z"));
+        let total: usize = events.iter().map(CalendarEvent::approx_bytes).sum();
+        let largest = events.iter().map(CalendarEvent::approx_bytes).max().unwrap();
+        assert!(total <= MAX_OUTPUT_BYTES + largest, "{total} bytes handed out");
+        assert!(events.len() < 40 * MAX_OCCURRENCES as usize, "got {}", events.len());
+    }
+
+    #[test]
+    fn fields_are_cut_on_a_character_boundary() {
+        for unit in ["\u{1F600}", "\u{4F60}", "e\u{301}"] {
+            let text = unit.repeat(5000);
+            let cut = cap_chars(text.clone(), 7);
+            assert_eq!(cut.chars().count(), 7);
+            assert!(text.starts_with(&cut));
+        }
+        assert_eq!(cap_chars("short".to_string(), 7), "short");
+        assert_eq!(cap_chars("exactly".to_string(), 7), "exactly");
+
+        // and through a feed: emoji and CJK in every capped field
+        let emoji = "\u{1F600}".repeat(5000);
+        let cjk = "\u{4F60}\u{597D}".repeat(5000);
+        let body = event(&format!(
+            "DTSTART:20261201T100000Z\r\nDTEND:20261201T110000Z\r\nSUMMARY:{emoji}\r\nLOCATION:{cjk}\r\nDESCRIPTION:{emoji}\r\nURL:https://example.com/{cjk}\r\nATTENDEE;CN={cjk}:mailto:{emoji}\r\n"
+        ));
+        let events = parse(&wrap(&body), "2026-12-01T00:00:00Z", "2026-12-02T00:00:00Z");
+        let e = &events[0];
+        assert_eq!(e.title.chars().count(), MAX_TITLE);
+        assert_eq!(e.location.as_deref().unwrap().chars().count(), MAX_LOCATION);
+        assert_eq!(e.description.as_deref().unwrap().chars().count(), MAX_DESCRIPTION);
+        assert_eq!(e.url.as_deref().unwrap().chars().count(), MAX_LINK);
+    }
+
+    #[test]
+    fn an_event_keeps_its_json_shape() {
+        let events = parse(GOOGLE, "2026-12-02T00:00:00Z", "2026-12-09T00:00:00Z");
+        let json = serde_json::to_value(&events[0]).unwrap();
+        assert_eq!(json["title"], "Roadmap review");
+        assert_eq!(json["uid"], "single-1@google.com");
+        assert!(json.get("shared").is_none(), "the sharing is not visible outside");
+        let back: CalendarEvent = serde_json::from_value(json).unwrap();
+        assert_eq!(back, events[0]);
     }
 }

@@ -463,7 +463,7 @@ pub fn get_meeting(conn: &Connection, access: &Access, args: &Value) -> Result<V
         json!({
             "event": e.title,
             "attendees": e.attendees.iter().map(|a| json!({ "name": a.name, "email": a.email, "organizer": a.organizer })).collect::<Vec<_>>(),
-            "call_app": e.join.and_then(|j| j.app),
+            "call_app": e.join.as_ref().and_then(|j| j.app.clone()),
         })
     });
 

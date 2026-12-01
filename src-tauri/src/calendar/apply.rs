@@ -77,7 +77,7 @@ pub fn hint_for_detected_call(events: &[CalendarEvent], app_id: &str, at: DateTi
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::calendar::ics::Attendee;
+    use crate::calendar::ics::{Attendee, EventShared};
     use crate::calendar::links::JoinLink;
     use crate::meeting_title::{apply_auto_title, is_auto, mark_title_source, AUTO, USER};
 
@@ -87,19 +87,21 @@ mod tests {
 
     fn event(title: &str) -> CalendarEvent {
         CalendarEvent {
-            uid: "e1".into(),
-            title: title.into(),
             start: at("2026-12-01T14:00:00Z"),
             end: at("2026-12-01T14:30:00Z"),
             all_day: false,
-            location: None,
-            description: None,
-            url: None,
-            attendees: vec![
-                Attendee { name: Some("Jane Doe".into()), email: Some("jane@example.com".into()), organizer: true },
-                Attendee { name: None, email: Some("sam@example.com".into()), organizer: false },
-            ],
-            join: Some(JoinLink { url: "https://us02web.zoom.us/j/81234567890".into(), app: Some("zoom".into()) }),
+            shared: std::sync::Arc::new(EventShared {
+                uid: "e1".into(),
+                title: title.into(),
+                location: None,
+                description: None,
+                url: None,
+                attendees: vec![
+                    Attendee { name: Some("Jane Doe".into()), email: Some("jane@example.com".into()), organizer: true },
+                    Attendee { name: None, email: Some("sam@example.com".into()), organizer: false },
+                ],
+                join: Some(JoinLink { url: "https://us02web.zoom.us/j/81234567890".into(), app: Some("zoom".into()) }),
+            }),
         }
     }
 
@@ -132,7 +134,7 @@ mod tests {
         let stored = read_event(&conn, "m1").unwrap();
         assert_eq!(stored.attendees.len(), 2);
         assert_eq!(stored.attendees[0].name.as_deref(), Some("Jane Doe"));
-        assert_eq!(stored.join.unwrap().app.as_deref(), Some("zoom"));
+        assert_eq!(stored.join.as_ref().unwrap().app.as_deref(), Some("zoom"));
     }
 
     #[test]
@@ -205,7 +207,7 @@ mod tests {
         assert_eq!(hint_for_detected_call(&events, "zoom", now).as_deref(), Some("Weekly sync"));
         assert_eq!(hint_for_detected_call(&events, "teams", now), None, "a Zoom event is not the Teams call that was detected");
         let mut no_link = event("Quick chat");
-        no_link.join = None;
+        std::sync::Arc::make_mut(&mut no_link.shared).join = None;
         assert_eq!(hint_for_detected_call(&[no_link], "teams", now).as_deref(), Some("Quick chat"));
     }
 }
