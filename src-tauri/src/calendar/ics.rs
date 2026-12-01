@@ -6,8 +6,10 @@
 //! are read in the zone the file names (see [`super::tz`]) and kept in UTC.
 
 use std::collections::{HashMap, HashSet};
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::time::{Duration as StdDuration, Instant};
 
-use chrono::{DateTime, Duration, NaiveDate, NaiveDateTime, NaiveTime, TimeZone, Utc};
+use chrono::{DateTime, Datelike, Duration, NaiveDate, NaiveDateTime, NaiveTime, TimeZone, Utc};
 use icalendar::parser::{self, Component, Property};
 use rrule::{RRuleSet, Tz as RTz};
 use serde::{Deserialize, Serialize};
@@ -19,6 +21,28 @@ use super::tz::{parse_naive, VTimeZone, Zone, Zones};
 const MAX_OCCURRENCES: u16 = 2000;
 /// Longest description kept.
 const MAX_DESCRIPTION: usize = 2000;
+/// A feed is remote, untrusted text: these keep a hostile one from hanging or
+/// crashing the app. Real calendars stay far below all of them.
+const MAX_FEED_BYTES: usize = 10 * 1024 * 1024;
+const MAX_EVENTS: usize = 20_000;
+/// Components of any kind (events, alarms, zones) in one feed.
+const MAX_COMPONENTS: usize = 100_000;
+const MAX_NESTING: usize = 8;
+/// Longest an event may last; a longer one is skipped.
+const MAX_EVENT_DAYS: i64 = 366;
+/// Occurrences all repeating events of one feed may contribute in one read.
+const MAX_OCCURRENCES_PER_READ: usize = 50_000;
+/// Time one feed may take to expand its repeating events.
+const READ_TIME_BUDGET: StdDuration = StdDuration::from_millis(1500);
+const MAX_ATTENDEES: usize = 200;
+/// `EXDATE` and `RDATE` values kept per event.
+const MAX_DATE_LIST: usize = 5000;
+/// Repeat rule parts with lists (`BYDAY=...`) may hold this many entries.
+const MAX_RULE_LIST: usize = 100;
+const MAX_INTERVAL: u32 = 1000;
+const MAX_COUNT: u32 = 100_000;
+/// Times of day one repeat rule may give a day (`BYHOUR` x `BYMINUTE` x `BYSECOND`).
+const MAX_TIMES_PER_DAY: usize = 4;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Attendee {
@@ -96,12 +120,60 @@ impl Raw {
     }
 }
 
+/// What one read of a feed may still spend on repeating events.
+struct Budget {
+    occurrences: usize,
+    deadline: Instant,
+}
+
+impl Budget {
+    fn new() -> Self {
+        Budget { occurrences: MAX_OCCURRENCES_PER_READ, deadline: Instant::now() + READ_TIME_BUDGET }
+    }
+
+    fn spent(&self) -> bool {
+        self.occurrences == 0 || Instant::now() >= self.deadline
+    }
+}
+
 /// The events of a calendar file that overlap `from..to`, in time order.
+///
+/// The file comes from the internet: its size, shape and numbers are limited,
+/// and a panic in here is caught so one bad feed can't stop the others.
 pub fn parse_events(text: &str, from: DateTime<Utc>, to: DateTime<Utc>) -> Result<Vec<CalendarEvent>, String> {
+    catch_unwind(AssertUnwindSafe(|| parse_events_inner(text, from, to, Budget::new())))
+        .unwrap_or_else(|_| Err("That calendar couldn't be read".to_string()))
+}
+
+/// Refuses a file too large, with too many events, or nested too deep to be a calendar.
+fn check_shape(normalized: &str) -> Result<(), String> {
+    let (mut depth, mut components, mut events) = (0usize, 0usize, 0usize);
+    for line in normalized.lines() {
+        if line.len() >= 6 && line.as_bytes()[..6].eq_ignore_ascii_case(b"BEGIN:") {
+            depth += 1;
+            components += 1;
+            if line.len() >= 12 && line.as_bytes()[6..12].eq_ignore_ascii_case(b"VEVENT") {
+                events += 1;
+            }
+            if depth > MAX_NESTING || components > MAX_COMPONENTS || events > MAX_EVENTS {
+                return Err("That calendar is too large".to_string());
+            }
+        } else if line.len() >= 4 && line.as_bytes()[..4].eq_ignore_ascii_case(b"END:") {
+            depth = depth.saturating_sub(1);
+        }
+    }
+    Ok(())
+}
+
+fn parse_events_inner(text: &str, from: DateTime<Utc>, to: DateTime<Utc>, mut budget: Budget) -> Result<Vec<CalendarEvent>, String> {
+    if text.len() > MAX_FEED_BYTES {
+        return Err("That calendar is too large".to_string());
+    }
     let normalized = normalize(text);
     if !normalized.to_ascii_uppercase().contains("BEGIN:VCALENDAR") {
         return Err("That link doesn't lead to a calendar".to_string());
     }
+    check_shape(&normalized)?;
     let unfolded = parser::unfold(&normalized);
     let calendar = parser::read_calendar(&unfolded).map_err(|_| "That calendar couldn't be read".to_string())?;
 
@@ -129,21 +201,34 @@ pub fn parse_events(text: &str, from: DateTime<Utc>, to: DateTime<Utc>) -> Resul
     }
 
     let mut events: Vec<CalendarEvent> = Vec::new();
+    let mut emitted: HashSet<(String, DateTime<Utc>)> = HashSet::new();
+    fn push(events: &mut Vec<CalendarEvent>, emitted: &mut HashSet<(String, DateTime<Utc>)>, e: Option<CalendarEvent>) {
+        if let Some(e) = e {
+            emitted.insert((e.uid.clone(), e.start));
+            events.push(e);
+        }
+    }
     for master in &masters {
-        let mut taken: Vec<DateTime<Utc>> = Vec::new();
+        if budget.spent() {
+            log::warn!("A calendar has more repeating events than can be read; the rest are left out");
+            break;
+        }
+        let mut taken: HashSet<DateTime<Utc>> = HashSet::new();
         let own_overrides = overrides.get(&master.uid);
-        for start in occurrences(master, from, to) {
-            let moved = own_overrides.and_then(|list| list.iter().find(|o| o.recurrence_id.as_ref().is_some_and(|r| same_occurrence(r, start))));
-            match moved {
+        // the original time of each moved or cancelled occurrence
+        let by_original: HashMap<DateTime<Utc>, &Raw> =
+            own_overrides.map(|list| list.iter().filter_map(|o| o.recurrence_id.as_ref().map(|r| (r.instant(), o))).collect()).unwrap_or_default();
+        for start in occurrences(master, from, to, &mut budget) {
+            match by_original.get(&start) {
                 Some(over) => {
-                    taken.push(start);
+                    taken.insert(start);
                     if !over.cancelled {
-                        events.push(to_event(over, over.start.instant()));
+                        push(&mut events, &mut emitted, to_event(over, over.start.instant()));
                     }
                 }
                 None => {
                     if !master.cancelled {
-                        events.push(to_event(master, start));
+                        push(&mut events, &mut emitted, to_event(master, start));
                     }
                 }
             }
@@ -156,8 +241,8 @@ pub fn parse_events(text: &str, from: DateTime<Utc>, to: DateTime<Utc>) -> Resul
                 if original.is_some_and(|o| taken.contains(&o)) || over.cancelled {
                     continue;
                 }
-                if !events.iter().any(|e| e.uid == over.uid && e.start == over.start.instant()) {
-                    events.push(to_event(over, over.start.instant()));
+                if !emitted.contains(&(over.uid.clone(), over.start.instant())) {
+                    push(&mut events, &mut emitted, to_event(over, over.start.instant()));
                 }
             }
         }
@@ -169,7 +254,7 @@ pub fn parse_events(text: &str, from: DateTime<Utc>, to: DateTime<Utc>) -> Resul
             continue;
         }
         for over in list.iter().filter(|o| !o.cancelled) {
-            events.push(to_event(over, over.start.instant()));
+            push(&mut events, &mut emitted, to_event(over, over.start.instant()));
         }
     }
 
@@ -177,11 +262,6 @@ pub fn parse_events(text: &str, from: DateTime<Utc>, to: DateTime<Utc>) -> Resul
     events.sort_by(|a, b| a.start.cmp(&b.start).then_with(|| a.title.cmp(&b.title)));
     events.dedup_by(|a, b| a.uid == b.uid && a.start == b.start);
     Ok(events)
-}
-
-/// Same occurrence: the same instant, or (all-day) the same day.
-fn same_occurrence(recurrence_id: &When, start: DateTime<Utc>) -> bool {
-    recurrence_id.instant() == start
 }
 
 fn normalize(text: &str) -> String {
@@ -260,6 +340,9 @@ fn read_when_list(c: &Component<'_>, name: &str, zones: &Zones) -> Vec<When> {
     let mut out = Vec::new();
     for p in all(c, name) {
         for part in p.val.as_str().split(',') {
+            if out.len() >= MAX_DATE_LIST {
+                return out;
+            }
             if part.contains('/') {
                 continue; // an RDATE period
             }
@@ -272,7 +355,8 @@ fn read_when_list(c: &Component<'_>, name: &str, zones: &Zones) -> Vec<When> {
     out
 }
 
-/// `P1DT2H30M`, `PT45M`, `P1W` and `-PT15M` as a length of time.
+/// `P1DT2H30M`, `PT45M`, `P1W` and `-PT15M` as a length of time. A length of
+/// more than a year (or one too big to calculate with) is `None`.
 fn parse_duration(value: &str) -> Option<Duration> {
     let v = value.trim();
     let (negative, v) = match v.strip_prefix('-') {
@@ -280,24 +364,31 @@ fn parse_duration(value: &str) -> Option<Duration> {
         None => (false, v.strip_prefix('+').unwrap_or(v)),
     };
     let v = v.strip_prefix('P')?;
+    let longest = Duration::try_days(MAX_EVENT_DAYS)?;
     let mut total = Duration::zero();
     let mut number = String::new();
     let mut in_time = false;
     for ch in v.chars() {
         match ch {
             'T' => in_time = true,
-            '0'..='9' => number.push(ch),
+            '0'..='9' => {
+                number.push(ch);
+                if number.len() > 18 {
+                    return None;
+                }
+            }
             unit => {
                 let n: i64 = number.parse().ok()?;
                 number.clear();
-                total += match (unit, in_time) {
-                    ('W', false) => Duration::weeks(n),
-                    ('D', false) => Duration::days(n),
-                    ('H', true) => Duration::hours(n),
-                    ('M', true) => Duration::minutes(n),
-                    ('S', true) => Duration::seconds(n),
+                let part = match (unit, in_time) {
+                    ('W', false) => Duration::try_weeks(n)?,
+                    ('D', false) => Duration::try_days(n)?,
+                    ('H', true) => Duration::try_hours(n)?,
+                    ('M', true) => Duration::try_minutes(n)?,
+                    ('S', true) => Duration::try_seconds(n)?,
                     _ => return None,
                 };
+                total = total.checked_add(&part).filter(|t| *t <= longest)?;
             }
         }
     }
@@ -340,21 +431,33 @@ fn read_attendee(p: &Property<'_>, organizer: bool) -> Option<Attendee> {
 
 fn read_event(c: &Component<'_>, zones: &Zones) -> Option<Raw> {
     let start = read_when(find(c, "DTSTART")?, zones)?;
-    let length = match (find(c, "DTEND").and_then(|p| read_when(p, zones)), find(c, "DURATION").and_then(|p| parse_duration(p.val.as_str()))) {
+    let longest = Duration::try_days(MAX_EVENT_DAYS)?;
+    let length = match (find(c, "DTEND").and_then(|p| read_when(p, zones)), find(c, "DURATION")) {
         (Some(end), _) => match (&start, &end) {
-            (When::Day(a), When::Day(b)) => Length::Days((*b - *a).num_days().max(1)),
+            (When::Day(a), When::Day(b)) => Length::Days(b.signed_duration_since(*a).num_days().max(1)),
             (When::Day(_), _) => Length::Days(1),
-            _ => Length::Time((end.instant() - start.instant()).max(Duration::zero())),
+            _ => Length::Time(end.instant().signed_duration_since(start.instant()).max(Duration::zero())),
         },
-        (None, Some(d)) => match start {
-            When::Day(_) => Length::Days(d.num_days().max(1)),
-            _ => Length::Time(d.max(Duration::zero())),
-        },
+        // a DURATION that can't be read, or is too long, drops the event
+        (None, Some(p)) => {
+            let d = parse_duration(p.val.as_str())?;
+            match start {
+                When::Day(_) => Length::Days(d.num_days().max(1)),
+                _ => Length::Time(d.max(Duration::zero())),
+            }
+        }
         (None, None) => match start {
             When::Day(_) => Length::Days(1),
             _ => Length::Time(Duration::zero()),
         },
     };
+    let too_long = match length {
+        Length::Days(n) => n > MAX_EVENT_DAYS,
+        Length::Time(d) => d > longest,
+    };
+    if too_long {
+        return None;
+    }
     let uid = text_of(c, "UID").unwrap_or_else(|| format!("event-{}", start.instant().timestamp()));
     let cancelled = text_of(c, "STATUS").is_some_and(|s| s.eq_ignore_ascii_case("CANCELLED"));
 
@@ -363,6 +466,9 @@ fn read_event(c: &Component<'_>, zones: &Zones) -> Option<Raw> {
         attendees.push(a);
     }
     for p in all(c, "ATTENDEE") {
+        if attendees.len() >= MAX_ATTENDEES {
+            break;
+        }
         let Some(a) = read_attendee(p, false) else { continue };
         let duplicate = attendees.iter().any(|x| match (&x.email, &a.email) {
             (Some(e1), Some(e2)) => e1.eq_ignore_ascii_case(e2),
@@ -410,15 +516,16 @@ fn read_event(c: &Component<'_>, zones: &Zones) -> Option<Raw> {
     })
 }
 
-fn to_event(raw: &Raw, start: DateTime<Utc>) -> CalendarEvent {
+/// The event for one start, or `None` when its end can't be calculated.
+fn to_event(raw: &Raw, start: DateTime<Utc>) -> Option<CalendarEvent> {
     let end = match raw.length {
         Length::Days(n) => {
-            let local = start.with_timezone(&chrono::Local).date_naive() + Duration::days(n);
+            let local = start.with_timezone(&chrono::Local).date_naive().checked_add_signed(Duration::try_days(n)?)?;
             Zone::Local.to_utc(local.and_time(NaiveTime::MIN))
         }
-        Length::Time(d) => start + d,
+        Length::Time(d) => start.checked_add_signed(d)?,
     };
-    CalendarEvent {
+    Some(CalendarEvent {
         uid: raw.uid.clone(),
         title: raw.title.clone(),
         start,
@@ -429,24 +536,32 @@ fn to_event(raw: &Raw, start: DateTime<Utc>) -> CalendarEvent {
         url: raw.url.clone(),
         attendees: raw.attendees.clone(),
         join: raw.join.clone(),
-    }
+    })
 }
 
 // ---------------------------------------------------------------- repeating events
 
+/// `t` moved by `d`, or `t` itself when that can't be calculated.
+fn shifted(t: DateTime<Utc>, d: Duration) -> DateTime<Utc> {
+    t.checked_add_signed(d).unwrap_or(t)
+}
+
 /// Start instants of the occurrences of `raw` that can overlap `from..to`.
-fn occurrences(raw: &Raw, from: DateTime<Utc>, to: DateTime<Utc>) -> Vec<DateTime<Utc>> {
+fn occurrences(raw: &Raw, from: DateTime<Utc>, to: DateTime<Utc>, budget: &mut Budget) -> Vec<DateTime<Utc>> {
     let first = raw.start.instant();
     let extent = match raw.length {
-        Length::Days(n) => Duration::days(n),
-        Length::Time(d) => d,
+        Length::Days(n) => Duration::try_days(n),
+        Length::Time(d) => Some(d),
     };
-    let near = |s: DateTime<Utc>| s + extent > from - Duration::days(1) && s < to + Duration::days(1);
+    let Some(extent) = extent else { return Vec::new() };
+    let day = Duration::days(1);
+    let (near_from, near_to) = (shifted(from, -day), shifted(to, day));
+    let near = |s: DateTime<Utc>| s.checked_add_signed(extent).is_some_and(|end| end > near_from) && s < near_to;
 
     let mut starts: Vec<DateTime<Utc>> = Vec::new();
     match &raw.rrule {
         None => starts.push(first),
-        Some(rule) => match expand_rule(raw, rule, from - extent - Duration::days(2), to + Duration::days(2)) {
+        Some(rule) => match expand_rule(raw, rule, shifted(from, -(extent + Duration::days(2))), shifted(to, Duration::days(2))) {
             Ok(list) => starts.extend(list),
             Err(e) => {
                 log::debug!("A repeating event could not be expanded: {e}");
@@ -457,6 +572,7 @@ fn occurrences(raw: &Raw, from: DateTime<Utc>, to: DateTime<Utc>) -> Vec<DateTim
     for extra in &raw.rdates {
         starts.push(extra.instant());
     }
+    budget.occurrences = budget.occurrences.saturating_sub(starts.len());
 
     let excluded: HashSet<DateTime<Utc>> = raw.exdates.iter().map(When::instant).collect();
     let excluded_days: HashSet<NaiveDate> = raw.exdates.iter().filter_map(|w| if let When::Day(d) = w { Some(*d) } else { None }).collect();
@@ -489,28 +605,113 @@ fn expand_rule(raw: &Raw, rule: &str, from: DateTime<Utc>, to: DateTime<Utc>) ->
         When::Time(t, z) => (z.clone(), *t),
     };
     let rule = rewrite_rule(rule, &zone)?;
-    let text = format!("DTSTART:{}Z\nRRULE:{}", wall_start.format("%Y%m%dT%H%M%S"), rule);
+    let (wall_from, wall_to) = (zone.from_utc(from), zone.from_utc(to));
+    let wall_start = if rule.counted { wall_start } else { start_near(wall_start, wall_from, &rule) };
+    let text = format!("DTSTART:{}Z\nRRULE:{}", wall_start.format("%Y%m%dT%H%M%S"), rule.text);
     let set: RRuleSet = text.parse().map_err(|e| format!("{e}"))?;
     let utc = |t: NaiveDateTime| RTz::UTC.from_utc_datetime(&t);
-    let set = set.after(utc(zone.from_utc(from))).before(utc(zone.from_utc(to)));
+    let set = set.after(utc(wall_from)).before(utc(wall_to));
     let result = set.all(MAX_OCCURRENCES);
     Ok(result.dates.iter().map(|d| zone.to_utc(d.naive_utc())).collect())
 }
 
-/// The rule with `UNTIL` as a wall-clock time written like the crate wants
-/// (with a `Z`), and an error for repeats too frequent to be meetings.
-fn rewrite_rule(rule: &str, zone: &Zone) -> Result<String, String> {
+/// A start for a rule with no `COUNT` that gives the same occurrences from
+/// `from` on as the real start does, but is close to `from` (a series that began
+/// in the year 1 would otherwise be walked day by day). It moves by whole
+/// repeat periods (`INTERVAL` days, weeks or years) so the pattern keeps its
+/// phase, and stays more than a period short of `from` so every period near
+/// the window is complete.
+fn start_near(start: NaiveDateTime, from: NaiveDateTime, rule: &ParsedRule) -> NaiveDateTime {
+    let interval = i64::from(rule.interval);
+    let moved = match rule.freq {
+        Freq::Daily | Freq::Weekly => {
+            let period = if rule.freq == Freq::Daily { interval } else { 7 * interval };
+            let behind = from.date().signed_duration_since(start.date()).num_days() - 2 * period - 2;
+            if behind < period {
+                return start;
+            }
+            let days = behind / period * period;
+            Duration::try_days(days).and_then(|d| start.checked_add_signed(d))
+        }
+        // months and years: whole years of `INTERVAL`, so the month count stays a multiple of it
+        Freq::Monthly | Freq::Yearly => {
+            let behind = i64::from(from.year()) - i64::from(start.year()) - 2;
+            if behind < interval {
+                return start;
+            }
+            let year = i64::from(start.year()) + behind / interval * interval;
+            i32::try_from(year).ok().and_then(|y| start.date().with_year(y)).map(|d| d.and_time(start.time()))
+        }
+    };
+    moved.unwrap_or(start)
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Freq {
+    Daily,
+    Weekly,
+    Monthly,
+    Yearly,
+}
+
+/// A repeat rule rebuilt from the parts we accept.
+struct ParsedRule {
+    text: String,
+    freq: Freq,
+    interval: u32,
+    counted: bool,
+}
+
+/// Number of entries of a rule part such as `BYDAY=MO,WE`.
+fn list_len(value: &str) -> usize {
+    value.split(',').filter(|v| !v.trim().is_empty()).count()
+}
+
+/// The rule written again from the parts we accept, with `UNTIL` as a
+/// wall-clock time written like the crate wants (with a `Z`). It is an error
+/// for repeats too frequent to be meetings (more than a few times a day) or
+/// out of bounds. Any other part (`BYYEARDAY`, `BYWEEKNO`...) is left out.
+fn rewrite_rule(rule: &str, zone: &Zone) -> Result<ParsedRule, String> {
     let mut parts: Vec<String> = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
+    let (mut freq, mut interval, mut counted) = (None, 1u32, false);
+    let mut times_per_day = 1usize;
+    if rule.len() > 1000 {
+        return Err("rule too long".to_string());
+    }
     for part in rule.split(';').map(str::trim).filter(|p| !p.is_empty()) {
         let Some((key, value)) = part.split_once('=') else { return Err("bad rule".to_string()) };
-        let key = key.to_ascii_uppercase();
+        let key = key.trim().to_ascii_uppercase();
+        let value = value.trim();
+        if !seen.insert(key.clone()) {
+            continue;
+        }
         match key.as_str() {
             "FREQ" => {
-                let freq = value.to_ascii_uppercase();
-                if !["DAILY", "WEEKLY", "MONTHLY", "YEARLY"].contains(&freq.as_str()) {
-                    return Err(format!("repeat every {freq} is not a meeting"));
+                let name = value.to_ascii_uppercase();
+                freq = Some(match name.as_str() {
+                    "DAILY" => Freq::Daily,
+                    "WEEKLY" => Freq::Weekly,
+                    "MONTHLY" => Freq::Monthly,
+                    "YEARLY" => Freq::Yearly,
+                    _ => return Err(format!("repeat every {name} is not a meeting")),
+                });
+                parts.push(format!("FREQ={name}"));
+            }
+            "INTERVAL" => {
+                interval = value.parse().map_err(|_| "bad interval".to_string())?;
+                if interval == 0 || interval > MAX_INTERVAL {
+                    return Err("interval out of bounds".to_string());
                 }
-                parts.push(format!("FREQ={freq}"));
+                parts.push(format!("INTERVAL={interval}"));
+            }
+            "COUNT" => {
+                let count: u32 = value.parse().map_err(|_| "bad count".to_string())?;
+                if count > MAX_COUNT {
+                    return Err("count out of bounds".to_string());
+                }
+                counted = true;
+                parts.push(format!("COUNT={count}"));
             }
             "UNTIL" => {
                 let wall = if value.len() == 8 {
@@ -523,10 +724,27 @@ fn rewrite_rule(rule: &str, zone: &Zone) -> Result<String, String> {
                 };
                 parts.push(format!("UNTIL={}Z", wall.format("%Y%m%dT%H%M%S")));
             }
-            _ => parts.push(format!("{key}={value}")),
+            "BYDAY" | "BYMONTHDAY" | "BYMONTH" | "BYSETPOS" | "WKST" => {
+                if list_len(value) > MAX_RULE_LIST || !value.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b',' | b'-' | b'+')) {
+                    return Err(format!("{key} out of bounds"));
+                }
+                parts.push(format!("{key}={value}"));
+            }
+            "BYHOUR" | "BYMINUTE" | "BYSECOND" => {
+                if !value.bytes().all(|b| b.is_ascii_digit() || b == b',') || value.len() > 400 {
+                    return Err(format!("{key} out of bounds"));
+                }
+                times_per_day = times_per_day.saturating_mul(list_len(value).max(1));
+                if times_per_day > MAX_TIMES_PER_DAY {
+                    return Err("repeats too often to be a meeting".to_string());
+                }
+                parts.push(format!("{key}={value}"));
+            }
+            _ => {}
         }
     }
-    Ok(parts.join(";"))
+    let freq = freq.ok_or("a rule needs FREQ")?;
+    Ok(ParsedRule { text: parts.join(";"), freq, interval, counted })
 }
 
 #[cfg(test)]
@@ -708,5 +926,162 @@ BEGIN:VEVENT\r\nUID:u\r\nRECURRENCE-ID:20261203T150000Z\r\nDTSTART:20261203T1500
         assert_eq!(parse_duration("-PT15M"), Some(Duration::minutes(-15)));
         assert_eq!(parse_duration("1H"), None);
         assert_eq!(parse_duration("PT5"), None);
+    }
+
+    // ---- hostile feeds: they come from the internet and must neither hang nor crash
+
+    fn quick<T>(f: impl FnOnce() -> T) -> T {
+        let t = Instant::now();
+        let out = f();
+        assert!(t.elapsed() < StdDuration::from_secs(2), "took {:?}", t.elapsed());
+        out
+    }
+
+    fn event(body: &str) -> String {
+        format!("BEGIN:VEVENT\r\nUID:e{}\r\n{body}END:VEVENT\r\n", body.len())
+    }
+
+    #[test]
+    fn huge_durations_are_read_as_nothing_instead_of_overflowing() {
+        for d in ["P99999999W", "P9999999999999999999D", "PT99999999999999999H", "P367D", "P100000000DT100000000H", "PT9223372036854775807S"] {
+            assert_eq!(parse_duration(d), None, "{d}");
+        }
+        assert_eq!(parse_duration("P365D"), Some(Duration::days(365)));
+        let body: String = ["P99999999W", "P9999999999999999999D", "PT99999999999999999H"]
+            .iter()
+            .map(|d| event(&format!("DTSTART:20261201T100000Z\r\nDURATION:{d}\r\nSUMMARY:Huge\r\n")))
+            .chain([event("DTSTART:20261201T100000Z\r\nDURATION:PT1H\r\nSUMMARY:Fine\r\n")])
+            .collect();
+        let events = quick(|| parse(&wrap(&body), "2026-12-01T00:00:00Z", "2026-12-02T00:00:00Z"));
+        assert_eq!(events.iter().map(|e| e.title.as_str()).collect::<Vec<_>>(), vec!["Fine"], "an event longer than a year is skipped");
+    }
+
+    #[test]
+    fn an_event_ending_beyond_a_year_is_skipped() {
+        let ics = wrap(&event("DTSTART;VALUE=DATE:20260101\r\nDTEND;VALUE=DATE:99991231\r\nSUMMARY:Forever\r\n"));
+        assert!(quick(|| parse(&ics, "2026-12-01T00:00:00Z", "2026-12-02T00:00:00Z")).is_empty());
+    }
+
+    #[test]
+    fn dates_at_the_ends_of_the_calendar_do_not_overflow() {
+        let body = [
+            event("DTSTART:99991231T235959Z\r\nDURATION:P366D\r\nRRULE:FREQ=DAILY\r\nEXDATE:99991231T235959Z\r\nSUMMARY:Last day\r\n"),
+            event("DTSTART:00010101T000000Z\r\nDTEND:99991231T235959Z\r\nSUMMARY:All of time\r\n"),
+            event("DTSTART;VALUE=DATE:99991231\r\nDURATION:P366D\r\nRRULE:FREQ=YEARLY\r\nSUMMARY:Last year\r\n"),
+            event("DTSTART:00010101T000000Z\r\nRRULE:FREQ=YEARLY;UNTIL=99991231T000000Z\r\nSUMMARY:First year\r\n"),
+            event("DTSTART;VALUE=DATE:00010101\r\nDURATION:P1D\r\nRRULE:FREQ=WEEKLY;INTERVAL=1000\r\nRDATE:99991231T235959Z\r\nSUMMARY:Edge\r\n"),
+        ]
+        .concat();
+        for (from, to) in [("2026-12-01T00:00:00Z", "2026-12-02T00:00:00Z"), ("9999-12-01T00:00:00Z", "9999-12-31T00:00:00Z"), ("0001-01-01T00:00:00Z", "0001-02-01T00:00:00Z")] {
+            quick(|| parse_events(&wrap(&body), utc(from), utc(to)).unwrap());
+        }
+    }
+
+    #[test]
+    fn a_rule_with_a_time_of_day_for_every_second_is_not_expanded() {
+        let list = (0..60).map(|n| n.to_string()).collect::<Vec<_>>().join(",");
+        let ics = wrap(&event(&format!("DTSTART:19000101T000000Z\r\nDTEND:19000101T000100Z\r\nRRULE:FREQ=DAILY;BYSECOND={list};BYMINUTE={list}\r\nSUMMARY:Spam\r\n")));
+        let events = quick(|| parse(&ics, "2026-12-01T00:00:00Z", "2026-12-08T00:00:00Z"));
+        assert!(events.is_empty(), "it falls back to its first date, long gone");
+    }
+
+    #[test]
+    fn a_few_times_a_day_is_still_a_meeting_and_unknown_rule_parts_are_dropped() {
+        let ics = wrap(&event("DTSTART:20261201T090000Z\r\nDTEND:20261201T093000Z\r\nRRULE:FREQ=DAILY;BYHOUR=9,15;BYMINUTE=0;BYYEARDAY=1,2,3;X-JUNK=1\r\nSUMMARY:Twice\r\n"));
+        let events = quick(|| parse(&ics, "2026-12-01T00:00:00Z", "2026-12-03T00:00:00Z"));
+        let starts: Vec<String> = events.iter().map(|e| e.start.format("%d %H:%M").to_string()).collect();
+        assert_eq!(starts, vec!["01 09:00", "01 15:00", "02 09:00", "02 15:00"]);
+    }
+
+    #[test]
+    fn a_series_from_the_year_one_is_read_without_walking_every_day() {
+        let rules = ["DAILY", "DAILY;INTERVAL=3", "WEEKLY;BYDAY=MO,WE", "WEEKLY;INTERVAL=2", "MONTHLY;BYMONTHDAY=1,15", "MONTHLY;INTERVAL=5", "YEARLY;BYMONTH=12;BYMONTHDAY=2", "YEARLY;BYDAY=MO,TU,WE,TH,FR,SA,SU"];
+        let body: String = rules.iter().map(|r| event(&format!("DTSTART:00010102T100000Z\r\nDTEND:00010102T110000Z\r\nRRULE:FREQ={r}\r\nSUMMARY:{r}\r\n"))).collect();
+        let events = quick(|| parse(&wrap(&body), "2026-12-01T00:00:00Z", "2026-12-31T00:00:00Z"));
+        for rule in ["DAILY", "WEEKLY;BYDAY=MO,WE", "MONTHLY;BYMONTHDAY=1,15", "YEARLY;BYMONTH=12;BYMONTHDAY=2"] {
+            assert!(events.iter().any(|e| e.title == rule), "{rule} reaches December 2026");
+        }
+        // the phase of a series is kept: every third day counted from 2 January of year 1
+        let every_third: Vec<u32> = events.iter().filter(|e| e.title == "DAILY;INTERVAL=3").map(|e| e.start.format("%d").to_string().parse().unwrap()).collect();
+        let first = NaiveDate::from_ymd_opt(1, 1, 2).unwrap();
+        let expected: Vec<u32> = (1..=30u32).filter(|d| (NaiveDate::from_ymd_opt(2026, 12, *d).unwrap() - first).num_days() % 3 == 0).collect();
+        assert_eq!(every_third, expected);
+    }
+
+    #[test]
+    fn a_start_moved_close_to_the_window_gives_what_the_real_start_gives() {
+        let series = |r: &str| event(&format!("DTSTART:20000103T100000Z\r\nDTEND:20000103T110000Z\r\nRRULE:{r}\r\nSUMMARY:S\r\n"));
+        for r in ["FREQ=DAILY;INTERVAL=4", "FREQ=WEEKLY;INTERVAL=3;BYDAY=MO,TU,SA", "FREQ=MONTHLY;INTERVAL=7;BYMONTHDAY=3,31", "FREQ=YEARLY;INTERVAL=3;BYMONTH=12;BYMONTHDAY=5"] {
+            let moved = parse(&wrap(&series(r)), "2026-01-01T00:00:00Z", "2030-01-01T00:00:00Z");
+            // a COUNT can't skip ahead, so this one walks every period from the real start
+            let walked = parse(&wrap(&series(&format!("{r};COUNT=100000"))), "2026-01-01T00:00:00Z", "2030-01-01T00:00:00Z");
+            assert!(!moved.is_empty(), "{r}");
+            assert_eq!(moved.iter().map(|e| e.start).collect::<Vec<_>>(), walked.iter().map(|e| e.start).collect::<Vec<_>>(), "{r}");
+        }
+    }
+
+    #[test]
+    fn a_huge_count_or_interval_or_list_is_refused() {
+        let long_list = format!("FREQ=WEEKLY;BYDAY={}", "MO,".repeat(500));
+        let many_parts = format!("FREQ=DAILY;{}", "BYMONTH=1;".repeat(1000));
+        for r in ["FREQ=DAILY;COUNT=99999999", "FREQ=DAILY;INTERVAL=0", "FREQ=DAILY;INTERVAL=4000000000", long_list.as_str(), many_parts.as_str()] {
+            let ics = wrap(&event(&format!("DTSTART:20261201T100000Z\r\nDTEND:20261201T110000Z\r\nRRULE:{r}\r\nSUMMARY:S\r\n")));
+            let events = quick(|| parse(&ics, "2026-12-01T00:00:00Z", "2027-12-01T00:00:00Z"));
+            assert_eq!(events.len(), 1, "{}: a refused rule leaves the first date", &r[..r.len().min(40)]);
+        }
+    }
+
+    #[test]
+    fn a_count_from_the_year_one_is_bounded() {
+        let ics = wrap(&event("DTSTART:00010101T100000Z\r\nDTEND:00010101T110000Z\r\nRRULE:FREQ=DAILY;COUNT=100000\r\nSUMMARY:S\r\n"));
+        quick(|| parse(&ics, "2026-12-01T00:00:00Z", "2026-12-31T00:00:00Z"));
+    }
+
+    #[test]
+    fn a_feed_of_a_hundred_thousand_events_is_refused() {
+        let one = "BEGIN:VEVENT\r\nUID:x\r\nDTSTART:20261201T100000Z\r\nEND:VEVENT\r\n";
+        let ics = wrap(&one.repeat(100_000));
+        assert!(quick(|| parse_events(&ics, utc("2026-12-01T00:00:00Z"), utc("2026-12-02T00:00:00Z"))).is_err());
+    }
+
+    #[test]
+    fn a_big_but_plausible_feed_is_read_quickly() {
+        let body: String = (0..MAX_EVENTS)
+            .map(|i| format!("BEGIN:VEVENT\r\nUID:e{i}\r\nDTSTART:2026120{d}T100000Z\r\nDTEND:2026120{d}T110000Z\r\nSUMMARY:E{i}\r\nEND:VEVENT\r\n", d = i % 9 + 1))
+            .collect();
+        let events = quick(|| parse(&wrap(&body), "2026-12-01T00:00:00Z", "2026-12-10T00:00:00Z"));
+        assert_eq!(events.len(), MAX_EVENTS);
+    }
+
+    #[test]
+    fn a_feed_over_the_size_limit_is_refused() {
+        let ics = wrap(&format!("BEGIN:VEVENT\r\nUID:big\r\nDTSTART:20261201T100000Z\r\nDESCRIPTION:{}\r\nEND:VEVENT\r\n", "a".repeat(MAX_FEED_BYTES)));
+        assert!(quick(|| parse_events(&ics, utc("2026-12-01T00:00:00Z"), utc("2026-12-02T00:00:00Z"))).is_err());
+    }
+
+    #[test]
+    fn components_nested_without_end_do_not_overflow_the_stack() {
+        let ics = format!("BEGIN:VCALENDAR\r\n{}", "BEGIN:X\r\n".repeat(50_000));
+        assert!(quick(|| parse_events(&ics, utc("2026-12-01T00:00:00Z"), utc("2026-12-02T00:00:00Z"))).is_err());
+    }
+
+    #[test]
+    fn many_repeating_events_stop_at_the_budget() {
+        let body: String = (0..5000).map(|i| event(&format!("DTSTART:20200101T100000Z\r\nDTEND:20200101T110000Z\r\nRRULE:FREQ=DAILY;BYHOUR=10,11,12,13\r\nSUMMARY:E{i}\r\n"))).collect();
+        let events = quick(|| parse(&wrap(&body), "2020-01-01T00:00:00Z", "2026-12-31T00:00:00Z"));
+        // 2000 per event at most, and the read gives up after 50,000 in all
+        assert!(events.len() <= MAX_OCCURRENCES_PER_READ + MAX_OCCURRENCES as usize, "got {}", events.len());
+    }
+
+    #[test]
+    fn thousands_of_overrides_and_attendees_are_cheap() {
+        let overrides: String = (0..5000)
+            .map(|i| format!("BEGIN:VEVENT\r\nUID:s\r\nRECURRENCE-ID:20261201T100000Z\r\nDTSTART:2026120{d}T120000Z\r\nDTEND:2026120{d}T130000Z\r\nSUMMARY:O{i}\r\nEND:VEVENT\r\n", d = i % 9 + 1))
+            .collect();
+        let attendees: String = (0..20_000).map(|i| format!("ATTENDEE;CN=P{i}:mailto:p{i}@example.com\r\n")).collect();
+        let master = format!("BEGIN:VEVENT\r\nUID:s\r\nDTSTART:20261101T100000Z\r\nDTEND:20261101T110000Z\r\nRRULE:FREQ=DAILY\r\n{attendees}SUMMARY:M\r\nEND:VEVENT\r\n");
+        let events = quick(|| parse(&wrap(&format!("{master}{overrides}")), "2026-11-01T00:00:00Z", "2027-01-01T00:00:00Z"));
+        assert!(!events.is_empty());
+        assert!(events.iter().all(|e| e.attendees.len() <= MAX_ATTENDEES));
     }
 }
