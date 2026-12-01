@@ -1,5 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { resetPostMeeting, runPostMeeting, type PostMeetingDeps, type PostMeetingSettings } from "./postMeeting";
+import {
+  exportFailedNotice,
+  failureReason,
+  resetPostMeeting,
+  resumePendingPostMeetings,
+  retrySummary,
+  runPostMeeting,
+  type PostMeetingDeps,
+  type PostMeetingSettings,
+} from "./postMeeting";
 import type { Meeting, TranscriptSegment } from "./types";
 
 const line = (text: string): TranscriptSegment => ({ id: text, text, speaker: "User", timestamp_ms: 0, is_final: true, confidence: 1 });
@@ -51,6 +60,11 @@ function setup(settings: Partial<PostMeetingSettings> = {}, stored: Meeting = me
     startPastSession: vi.fn(),
     endPastSession: vi.fn(),
     sleep: vi.fn(async () => {}),
+    notify: vi.fn(),
+    markPending: vi.fn(async () => {}),
+    clearPending: vi.fn(async () => {}),
+    pendingIds: vi.fn(async () => []),
+    isMeetingActive: vi.fn(() => false),
   };
   return { deps, order, state };
 }
@@ -113,7 +127,7 @@ describe("after a meeting ends", () => {
     expect(noFolder.deps.exportMeeting).not.toHaveBeenCalled();
   });
 
-  it("a failed summary or title never stops the export, and nothing is shown to the user", async () => {
+  it("a failed summary or title never stops the export; only the summary is said, once", async () => {
     const { deps } = setup();
     vi.mocked(deps.generateSummary).mockRejectedValue(new Error("rate limited"));
     vi.mocked(deps.suggestTitle).mockRejectedValue(new Error("no key"));
@@ -121,13 +135,16 @@ describe("after a meeting ends", () => {
     expect(deps.saveSummary).not.toHaveBeenCalled();
     expect(deps.exportMeeting).toHaveBeenCalledTimes(1);
     expect(deps.endPastSession).toHaveBeenCalled();
+    expect(deps.notify).toHaveBeenCalledTimes(1);
+    expect(deps.notify).toHaveBeenCalledWith({ message: "Summary couldn't be written", actionLabel: "Try again", action: "retry_summary", meetingId: "m1" });
   });
 
-  it("a summary that came back empty is not saved", async () => {
+  it("a summary that came back empty is not saved, and is said once", async () => {
     const { deps } = setup();
     vi.mocked(deps.generateSummary).mockResolvedValue(null);
     await runPostMeeting("m1", deps);
     expect(deps.saveSummary).not.toHaveBeenCalled();
+    expect(deps.notify).toHaveBeenCalledTimes(1);
     expect(deps.suggestTitle).toHaveBeenCalledWith("m1", "transcript", expect.any(String), expect.any(String));
   });
 
@@ -158,5 +175,92 @@ describe("after a meeting ends", () => {
     await runPostMeeting("m1", deps);
     expect(deps.generateSummary).not.toHaveBeenCalled();
     expect(deps.exportMeeting).not.toHaveBeenCalled();
+  });
+});
+
+describe("failure notices", () => {
+  it("says once when the export fails, with the folder and the reason", async () => {
+    const { deps } = setup({ autoExport: { enabled: true, folder: " C:/Meetings ", formats: ["markdown"] } });
+    vi.mocked(deps.exportMeeting).mockRejectedValue(new Error("Access is denied. (os error 5)\nmore detail"));
+    await runPostMeeting("m1", deps);
+    expect(deps.notify).toHaveBeenCalledTimes(1);
+    expect(deps.notify).toHaveBeenCalledWith(
+      exportFailedNotice("Launch moved to March", "C:/Meetings", "Access is denied. (os error 5)"),
+    );
+    const notice = exportFailedNotice("A", "C:/M", "full");
+    expect(notice.message).toBe("Couldn't save 'A' to C:/M: full");
+    expect(notice.actionLabel).toBe("Choose folder");
+  });
+
+  it("says nothing when everything worked", async () => {
+    const { deps } = setup();
+    await runPostMeeting("m1", deps);
+    expect(deps.notify).not.toHaveBeenCalled();
+  });
+
+  it("Try again writes just the summary", async () => {
+    const { deps, order } = setup();
+    await retrySummary("m1", deps);
+    expect(order).toEqual(["summary"]);
+    expect(deps.saveSummary).toHaveBeenCalledWith("m1", "Overview: launch moved");
+    expect(deps.exportMeeting).not.toHaveBeenCalled();
+    expect(deps.notify).not.toHaveBeenCalled();
+  });
+
+  it("Try again that fails again says so again", async () => {
+    const { deps } = setup();
+    vi.mocked(deps.generateSummary).mockResolvedValue(null);
+    await retrySummary("m1", deps);
+    expect(deps.notify).toHaveBeenCalledTimes(1);
+  });
+
+  it("failureReason keeps one short line", () => {
+    expect(failureReason("disk full")).toBe("disk full");
+    expect(failureReason(new Error("x".repeat(300))).length).toBeLessThanOrEqual(140);
+    expect(failureReason(undefined)).toBe("unknown error");
+  });
+});
+
+describe("a restart in the middle", () => {
+  it("marks the meeting pending while it works and clears it when done", async () => {
+    const { deps } = setup();
+    await runPostMeeting("m1", deps);
+    expect(deps.markPending).toHaveBeenCalledWith("m1");
+    expect(deps.clearPending).toHaveBeenCalledWith("m1");
+  });
+
+  it("still clears the marker after a failed step", async () => {
+    const { deps } = setup();
+    vi.mocked(deps.exportMeeting).mockRejectedValue(new Error("nope"));
+    await runPostMeeting("m1", deps);
+    expect(deps.clearPending).toHaveBeenCalledWith("m1");
+  });
+
+  it("resumes an ended meeting that did not finish, without waiting", async () => {
+    const { deps } = setup();
+    vi.mocked(deps.pendingIds).mockResolvedValue(["m1"]);
+    await resumePendingPostMeetings(deps);
+    expect(deps.sleep).not.toHaveBeenCalled();
+    expect(deps.generateSummary).toHaveBeenCalledTimes(1);
+    expect(deps.exportMeeting).toHaveBeenCalledTimes(1);
+    expect(deps.clearPending).toHaveBeenCalledWith("m1");
+  });
+
+  it("leaves a meeting that is still running alone", async () => {
+    const { deps } = setup();
+    vi.mocked(deps.pendingIds).mockResolvedValue(["m1"]);
+    vi.mocked(deps.isMeetingActive).mockReturnValue(true);
+    await resumePendingPostMeetings(deps);
+    expect(deps.getMeeting).not.toHaveBeenCalled();
+    expect(deps.clearPending).not.toHaveBeenCalled();
+  });
+
+  it("drops a marker for a meeting that never ended", async () => {
+    const { deps } = setup({}, meeting({ end_time: null }));
+    vi.mocked(deps.pendingIds).mockResolvedValue(["m1"]);
+    await resumePendingPostMeetings(deps);
+    expect(deps.generateSummary).not.toHaveBeenCalled();
+    expect(deps.exportMeeting).not.toHaveBeenCalled();
+    expect(deps.clearPending).toHaveBeenCalledWith("m1");
   });
 });

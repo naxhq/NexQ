@@ -3,6 +3,8 @@ import type { Meeting } from "../../lib/types";
 import type { MeetingStats } from "../../hooks/useMeetingStats";
 import { renameMeeting, setMeetingKeep } from "../../lib/ipc";
 import { useMeetingStore } from "../../stores/meetingStore";
+import { showToast } from "../../stores/toastStore";
+import { KEEP_TOOLTIP } from "../../lib/retentionConfig";
 import { formatRelativeTime, formatDurationLong } from "../../lib/utils";
 import { MoveMeetingMenu } from "../../workspace/MoveMeetingMenu";
 import { SuggestFromMeeting } from "../../memory/SuggestFromMeeting";
@@ -88,6 +90,7 @@ export function MeetingHeader({
     } catch (err) {
       console.error("[MeetingHeader] Couldn't change the pin:", err);
       setKept(!next);
+      showToast(next ? "Couldn't keep this meeting. Try again." : "Couldn't unpin this meeting. Try again.", "error");
     }
   }, [kept, meeting.id, loadRecentMeetings]);
 
@@ -163,6 +166,7 @@ export function MeetingHeader({
             type="button"
             onClick={() => void toggleKeep()}
             aria-pressed={kept}
+            title={KEEP_TOOLTIP}
             className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors ui-focus cursor-pointer ${
               kept ? "bg-primary/10 text-primary hover:bg-primary/15" : "text-muted-foreground hover:bg-secondary hover:text-foreground"
             }`}

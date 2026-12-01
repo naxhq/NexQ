@@ -6,6 +6,7 @@ import { scenarioLabel, useScenarioStore } from "../stores/scenarioStore";
 import { MoveMeetingMenu } from "../workspace/MoveMeetingMenu";
 import { VoiceprintMark } from "../voiceprint";
 import { Trash2, Pencil, Check, X, Star, Pin } from "lucide-react";
+import { KEEP_TOOLTIP } from "../lib/retentionConfig";
 
 interface MeetingCardProps {
   meeting: MeetingSummary;
@@ -205,7 +206,7 @@ export function MeetingCard({
       <p className="ui-meta mt-0.5 flex flex-wrap items-center gap-x-2 text-muted-foreground">
         {isLive && <span className="font-semibold text-success">Live</span>}
         {meeting.keep_forever && (
-          <span className="inline-flex items-center text-foreground/70" role="img" aria-label="Kept: never removed by the retention settings">
+          <span className="inline-flex items-center text-foreground/70" role="img" title={KEEP_TOOLTIP} aria-label={`Kept. ${KEEP_TOOLTIP}`}>
             <Pin className="h-3 w-3" fill="currentColor" aria-hidden="true" />
           </span>
         )}

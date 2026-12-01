@@ -412,7 +412,7 @@ function App() {
     }).then((unlisten) => unlisteners.push(unlisten));
 
     listen("tray_stop_meeting", () => {
-      useMeetingStore.getState().endMeetingFlow().catch((err) => {
+      useMeetingStore.getState().endMeetingFlow({ everyWindow: true }).catch((err) => {
         console.error("[App] Tray stop meeting failed:", err);
         // The meeting stays open (e.g. transcript lines not saved yet): say why.
         showToast(err instanceof Error ? err.message : "Couldn't end meeting", "error");

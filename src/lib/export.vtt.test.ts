@@ -119,4 +119,13 @@ describe("automatic export", () => {
     const written = await autoExportMeeting(meeting("A"), { enabled: true, folder: "C:\\x", formats: ["markdown", "vtt"] });
     expect(written).toHaveLength(1);
   });
+
+  it("tells which format failed and why", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const err = new Error("disk full");
+    writeExportFile.mockRejectedValueOnce(err);
+    const failures: [string, unknown][] = [];
+    await autoExportMeeting(meeting("A"), { enabled: true, folder: "C:/x", formats: ["markdown", "vtt"] }, (format, e) => failures.push([format, e]));
+    expect(failures).toEqual([["markdown", err]]);
+  });
 });

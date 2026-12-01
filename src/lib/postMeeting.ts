@@ -1,15 +1,17 @@
 // What the launcher does by itself once a meeting has ended, in order:
 // the summary ("Auto-Summary"), the final AI title ("AI titles"), then the
 // automatic export. It lives outside any view, so it keeps going while the user
-// moves around, and each step that is off, has nothing to work on or fails is
-// skipped quietly (a warning in the log, never a toast).
+// moves around. A step that is off or has nothing to work on is skipped quietly,
+// and so is a failed title. A summary or an export that fails says so once, in a
+// quiet notice, because the user expects the result. The meeting is remembered
+// as pending until all of it has run, so a restart carries on (postMeetingPending).
 import type { AutoExportConfig, Meeting } from "./types";
 import { autoExportReady } from "./autoExportConfig";
 import { hasConfiguredLlm, shouldAutoSummarize, spokenSegmentCount, generateSummaryText } from "./autoSummary";
 import { finalTitleInput } from "./meetingTitles";
 
-/** Wait before reading the meeting: the other window may still be saving its part. */
-export const SETTLE_MS = 1500;
+/** A short wait after the windows report, so the last writes are on disk. */
+export const SETTLE_MS = 300;
 /** The final title is not worth waiting longer for than this. */
 export const TITLE_TIMEOUT_MS = 60_000;
 
@@ -21,12 +23,24 @@ export interface PostMeetingSettings {
   llmModel: string;
 }
 
+/** What a notice offers to do. */
+export type NoticeAction = "choose_folder" | "retry_summary";
+
+export interface PostMeetingNotice {
+  message: string;
+  actionLabel?: string;
+  action?: NoticeAction;
+  /** The meeting the notice is about (the summary to retry). */
+  meetingId?: string;
+}
+
 export interface PostMeetingDeps {
   settings: () => PostMeetingSettings;
   getMeeting: (id: string) => Promise<Meeting>;
   generateSummary: (meeting: Meeting) => Promise<string | null>;
   saveSummary: (id: string, summary: string) => Promise<void>;
   suggestTitle: (id: string, kind: "summary" | "transcript", text: string, currentTitle: string) => Promise<string | null>;
+  /** Writes the files; throws when a format could not be written. */
   exportMeeting: (meeting: Meeting, config: AutoExportConfig) => Promise<string[]>;
   /** The meeting list and open views show what was saved. */
   refresh: () => void;
@@ -34,6 +48,35 @@ export interface PostMeetingDeps {
   /** Close the meeting's Claude session unless the user has it open. */
   endPastSession: (id: string) => void;
   sleep: (ms: number) => Promise<void>;
+  /** A quiet notice (a toast) about a step that failed. */
+  notify: (notice: PostMeetingNotice) => void;
+  /** Remember that the meeting's after-meeting work is not finished (survives a restart). */
+  markPending: (id: string) => Promise<void>;
+  clearPending: (id: string) => Promise<void>;
+  /** Meetings that ended but did not finish, from an earlier run. */
+  pendingIds: () => Promise<string[]>;
+  /** The meeting is still running (it must not be treated as ended). */
+  isMeetingActive: (id: string) => boolean;
+}
+
+/** One short line from whatever a failed step threw. */
+export function failureReason(err: unknown): string {
+  const raw = err instanceof Error ? err.message : typeof err === "string" ? err : "";
+  const line = raw.split(/\r?\n/).map((l) => l.trim()).find(Boolean) ?? "";
+  if (!line) return "unknown error";
+  return line.length > 140 ? `${line.slice(0, 137)}...` : line;
+}
+
+export function exportFailedNotice(title: string, folder: string, reason: string): PostMeetingNotice {
+  return {
+    message: `Couldn't save '${title}' to ${folder}: ${reason}`,
+    actionLabel: "Choose folder",
+    action: "choose_folder",
+  };
+}
+
+export function summaryFailedNotice(meetingId: string): PostMeetingNotice {
+  return { message: "Summary couldn't be written", actionLabel: "Try again", action: "retry_summary", meetingId };
 }
 
 const started = new Set<string>();
@@ -62,14 +105,62 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
   });
 }
 
+/**
+ * Writes the summary of a meeting and saves it. Null when it did not work
+ * (the notice has been shown).
+ */
+async function writeSummary(meeting: Meeting, deps: PostMeetingDeps): Promise<string | null> {
+  deps.startPastSession(meeting.id);
+  let summary: string | null = null;
+  let saved = false;
+  try {
+    summary = await deps.generateSummary(meeting);
+    if (summary) {
+      await deps.saveSummary(meeting.id, summary);
+      saved = true;
+    }
+  } catch (err) {
+    console.warn("[postMeeting] summary failed:", err);
+  } finally {
+    deps.endPastSession(meeting.id);
+  }
+  if (!saved || !summary) {
+    deps.notify(summaryFailedNotice(meeting.id));
+    return null;
+  }
+  deps.refresh();
+  return summary;
+}
+
+/** "Try again" on the failed-summary notice: the summary step alone. */
+export async function retrySummary(meetingId: string, deps: PostMeetingDeps): Promise<void> {
+  const meeting = await quietly("loading the meeting", () => deps.getMeeting(meetingId));
+  if (!meeting) return;
+  await writeSummary(meeting, deps);
+}
+
+export interface RunOptions {
+  /** Started again after a restart: only for a meeting that did end, and no wait. */
+  resumed?: boolean;
+}
+
 /** Runs the after-meeting steps once per meeting (a second call for the same meeting does nothing). */
-export async function runPostMeeting(meetingId: string, deps: PostMeetingDeps): Promise<void> {
+export async function runPostMeeting(meetingId: string, deps: PostMeetingDeps, opts: RunOptions = {}): Promise<void> {
   if (!meetingId || started.has(meetingId)) return;
   started.add(meetingId);
+  try {
+    await deps.markPending(meetingId);
+    await runSteps(meetingId, deps, opts);
+  } finally {
+    await deps.clearPending(meetingId).catch(() => {});
+  }
+}
 
-  await deps.sleep(SETTLE_MS);
+async function runSteps(meetingId: string, deps: PostMeetingDeps, opts: RunOptions): Promise<void> {
+  if (!opts.resumed) await deps.sleep(SETTLE_MS);
   let meeting = await quietly("loading the meeting", () => deps.getMeeting(meetingId));
   if (!meeting) return;
+  if (opts.resumed && !meeting.end_time) return; // never ended: nothing to finish
   const settings = deps.settings();
   const hasLlm = hasConfiguredLlm(settings);
 
@@ -80,20 +171,8 @@ export async function runPostMeeting(meetingId: string, deps: PostMeetingDeps): 
     spokenSegments: spokenSegmentCount(meeting),
     hasSummary: !!meeting.summary?.trim(),
   })) {
-    const current = meeting;
-    deps.startPastSession(meetingId);
-    const summary = await quietly("summary", () => deps.generateSummary(current));
-    if (summary) {
-      const saved = await quietly("saving the summary", async () => {
-        await deps.saveSummary(meetingId, summary);
-        return true;
-      });
-      if (saved) {
-        meeting = { ...meeting, summary };
-        deps.refresh();
-      }
-    }
-    deps.endPastSession(meetingId);
+    const summary = await writeSummary(meeting, deps);
+    if (summary) meeting = { ...meeting, summary };
   }
 
   // 2. final title: from the summary when there is one, else from the transcript
@@ -113,19 +192,35 @@ export async function runPostMeeting(meetingId: string, deps: PostMeetingDeps): 
   if (autoExportReady(settings.autoExport)) {
     const fallback = meeting;
     const fresh = (await quietly("reloading the meeting", () => deps.getMeeting(meetingId))) ?? fallback;
-    await quietly("export", () => deps.exportMeeting(fresh, settings.autoExport));
+    try {
+      await deps.exportMeeting(fresh, settings.autoExport);
+    } catch (err) {
+      console.warn("[postMeeting] export failed:", err);
+      deps.notify(exportFailedNotice(fresh.title, settings.autoExport.folder.trim(), failureReason(err)));
+    }
+  }
+}
+
+/** After a restart: finish the meetings that ended but did not get all their steps. */
+export async function resumePendingPostMeetings(deps: PostMeetingDeps): Promise<void> {
+  const ids = await deps.pendingIds();
+  for (const id of ids) {
+    if (deps.isMeetingActive(id)) continue;
+    await runPostMeeting(id, deps, { resumed: true });
   }
 }
 
 /** The real dependencies (stores, commands, the clock). */
 export async function realPostMeetingDeps(): Promise<PostMeetingDeps> {
-  const [{ useConfigStore }, { useMeetingStore }, ipc, { autoExportMeeting }] = await Promise.all([
+  const [{ useConfigStore }, { useMeetingStore }, ipc, { autoExportMeeting }, { showToast }, pending] = await Promise.all([
     import("../stores/configStore"),
     import("../stores/meetingStore"),
     import("./ipc"),
     import("./export"),
+    import("../stores/toastStore"),
+    import("./postMeetingPending"),
   ]);
-  return {
+  const deps: PostMeetingDeps = {
     settings: () => {
       const c = useConfigStore.getState();
       return { autoSummary: c.autoSummary, aiTitles: c.aiTitles, autoExport: c.autoExport, llmProvider: c.llmProvider, llmModel: c.llmModel };
@@ -134,12 +229,33 @@ export async function realPostMeetingDeps(): Promise<PostMeetingDeps> {
     generateSummary: (m) => generateSummaryText(m),
     saveSummary: (id, summary) => ipc.updateMeetingSummary(id, summary),
     suggestTitle: (id, kind, text, currentTitle) => ipc.suggestMeetingTitle(id, kind, text, currentTitle),
-    exportMeeting: autoExportMeeting,
+    exportMeeting: async (meeting, config) => {
+      const failures: unknown[] = [];
+      const written = await autoExportMeeting(meeting, config, (_format, err) => failures.push(err));
+      // One notice for the whole export, with the first reason.
+      if (failures.length > 0) throw failures[0];
+      return written;
+    },
     refresh: () => { void useMeetingStore.getState().loadRecentMeetings(); },
     startPastSession: (id) => { ipc.startPastMeetingSession(id).catch(() => {}); },
     endPastSession: (id) => {
       if (useMeetingStore.getState().selectedMeetingId !== id) ipc.closePastMeetingSession(id).catch(() => {});
     },
     sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+    notify: (n) => {
+      const meetingId = n.meetingId;
+      const action =
+        n.action === "choose_folder"
+          ? { label: n.actionLabel ?? "Choose folder", onClick: () => useMeetingStore.getState().openSettings("general") }
+          : n.action === "retry_summary" && meetingId
+            ? { label: n.actionLabel ?? "Try again", onClick: () => { void retrySummary(meetingId, deps); } }
+            : undefined;
+      showToast(n.message, "warning", action);
+    },
+    markPending: pending.markPostMeetingPending,
+    clearPending: pending.clearPostMeetingPending,
+    pendingIds: pending.pendingPostMeetingIds,
+    isMeetingActive: (id) => useMeetingStore.getState().activeMeeting?.id === id,
   };
+  return deps;
 }

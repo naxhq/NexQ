@@ -98,7 +98,8 @@ interface MeetingState {
 
   // Async flows
   startMeetingFlow: (title?: string, audioMode?: AudioMode, scenario?: AIScenario, options?: StartMeetingOptions) => Promise<void>;
-  endMeetingFlow: () => Promise<void>;
+  /** `everyWindow`: every window runs it (tray Stop); each says so when it reports. */
+  endMeetingFlow: (opts?: { everyWindow?: boolean }) => Promise<void>;
   loadRecentMeetings: () => Promise<void>;
   /** A meeting got a new title (the AI's; a rename saves its own): show it where it is listed. */
   applyMeetingTitle: (id: string, title: string) => void;
@@ -353,7 +354,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
     }
   },
 
-  endMeetingFlow: async () => {
+  endMeetingFlow: async (opts) => {
     // A demo's meeting is fake: never stop capture or save it. Ending it just leaves the demo.
     try {
       const { useDemoStore } = await import("../demo/demoStore");
@@ -602,7 +603,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
     // Notify the other window that this window finished ending the meeting
     // (the updater waits for both windows before restarting)
     import("@tauri-apps/api/event").then(({ emit }) => {
-      const payload: WindowMeetingEndedEvent = { window: windowLabel, meetingId: meeting?.id };
+      const payload: WindowMeetingEndedEvent = { window: windowLabel, meetingId: meeting?.id, ...(opts?.everyWindow ? { everyWindow: true } : {}) };
       emit("nexq:meeting_ended", payload).catch(() => {});
     }).catch(() => {});
   },
