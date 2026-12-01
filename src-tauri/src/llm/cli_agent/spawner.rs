@@ -218,12 +218,20 @@ pub fn prepare_opencode_dirs(cwd: &std::path::Path) -> std::io::Result<()> {
     std::fs::create_dir_all(cwd)
 }
 
-/// OpenCode's own hosted models (the free cloud ones, OpenCode Zen) are never run,
-/// whatever was saved before the model list was known.
-fn refuse_hosted_model(model: &str) -> Result<(), AgentError> {
+/// A model NexQ runs OpenCode with: one that is picked, and not one OpenCode serves
+/// itself (the free cloud ones, OpenCode Zen), whatever was saved before the model
+/// list was known. Checked before anything starts: no process, no MCP server.
+fn refuse_model(model: &str) -> Result<(), AgentError> {
+    use super::protocol::AgentErrorKind::NoModel;
+    if model.is_empty() {
+        return Err(AgentError::Cli(
+            NoModel,
+            "OpenCode has no model picked for NexQ. Pick a model in Settings (sign in first with `opencode auth login` if none is listed).".into(),
+        ));
+    }
     if super::acp::opencode::is_opencode_hosted(model) {
         return Err(AgentError::Cli(
-            super::protocol::AgentErrorKind::NoModel,
+            NoModel,
             format!("NexQ doesn't run OpenCode's own hosted models ({model}). Pick a model of a provider you signed in to."),
         ));
     }
@@ -237,12 +245,12 @@ async fn spawn_opencode(cfg: SessionConfig) -> Result<Arc<dyn SessionHandle>, Ag
 /// Find OpenCode, check its release line, launch it under NexQ's lock-down and
 /// open the session (what the live tests drive, too).
 pub(super) async fn start_opencode(cfg: SessionConfig) -> Result<AcpSession, AgentError> {
+    refuse_model(&cfg.model)?;
     let program = tokio::task::spawn_blocking(find_opencode)
         .await
         .ok()
         .flatten()
         .ok_or_else(|| AgentError::Spawn("OpenCode CLI not installed: opencode not found".into()))?;
-    refuse_hosted_model(&cfg.model)?;
     // NexQ's lock-down is written for one release line: refuse another with a clear message.
     let version = super::status::version_of(&program, &[]).await;
     super::acp::opencode::check_tested_version(version.as_deref())
@@ -391,14 +399,17 @@ mod tests {
     }
 
     #[test]
-    fn a_saved_free_or_zen_model_is_refused_before_anything_starts() {
+    fn a_saved_free_zen_or_empty_model_is_refused_before_anything_starts() {
         for hosted in ["opencode/big-pickle", "opencode/gpt-5-nano"] {
-            let err = refuse_hosted_model(hosted).unwrap_err();
+            let err = refuse_model(hosted).unwrap_err();
             assert_eq!(err.kind(), crate::llm::cli_agent::protocol::AgentErrorKind::NoModel, "{hosted}");
             assert!(err.to_string().contains("doesn't run OpenCode's own hosted models"), "{err}");
         }
-        assert!(refuse_hosted_model("anthropic/claude-x").is_ok());
-        assert!(refuse_hosted_model("").is_ok(), "no model is the handshake's refusal, not this one");
+        assert!(refuse_model("anthropic/claude-x").is_ok());
+        // No model picked: refused here too, so no session/new is sent and no MCP server starts.
+        let err = refuse_model("").unwrap_err();
+        assert_eq!(err.kind(), crate::llm::cli_agent::protocol::AgentErrorKind::NoModel);
+        assert!(err.to_string().contains("no model picked for NexQ"), "{err}");
     }
 
     #[test]

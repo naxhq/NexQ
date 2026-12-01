@@ -1,8 +1,9 @@
-//! Live tests against a real OpenCode (`opencode` on PATH, signed out: only its
-//! free cloud models). They go through NexQ's own code: detection and status,
-//! the launch under the lock-down, the ACP handshake, model list, prompts,
-//! cancel and close. They use the network and a free model, so they are
-//! ignored by default:
+//! Live tests against a real OpenCode (`opencode` on PATH). They go through NexQ's
+//! own code: detection and status, the launch under the lock-down, what OpenCode
+//! itself resolves under NexQ's environment, and the refusal of a model NexQ does
+//! not run. They need no model call, so they work whatever the state of OpenCode's
+//! free allowance (NexQ never runs those models). Sessions that talk to a model are
+//! in `live_scripted.rs`, against a scripted one. Ignored by default:
 //!
 //! `cargo test --lib -- --ignored --test-threads=1 live_opencode`
 //!
@@ -12,7 +13,7 @@
 
 use super::super::command::SessionConfig;
 use super::super::manager::OnDelta;
-use super::super::protocol::{ImageAttachment, TurnResult};
+use super::super::protocol::TurnResult;
 use super::super::session::{is_activity, AgentError};
 use super::super::status::{cli_agent_status, fetch_models, probe_kind};
 use super::super::{spawner, CliAgentKind};
@@ -48,22 +49,6 @@ async fn free_models() -> Vec<String> {
     listed.into_iter().map(|(id, _)| id).filter(|m| is_free_cloud_model(m, &signed_in)).collect()
 }
 
-/// Start a session on the `index`th free model. OpenCode's free list changes from
-/// one start to the next, so a model that has just gone is looked up again.
-async fn start_free(index: usize) -> (AcpSession, String) {
-    let mut last = String::new();
-    for _ in 0..3 {
-        let models = free_models().await;
-        let Some(model) = models.get(index).or(models.first()).cloned() else { panic!("no free model on offer") };
-        match spawner::start_opencode(config(&model)).await {
-            Ok(session) => return (session, model),
-            Err(e) if e.to_string().contains("not available") => last = e.to_string(),
-            Err(e) => panic!("start {model}: {e}"),
-        }
-    }
-    panic!("the free model list keeps changing: {last}");
-}
-
 /// Collects what a turn streams.
 #[derive(Clone, Default)]
 pub(super) struct Collected(Arc<Mutex<Vec<String>>>);
@@ -73,40 +58,18 @@ impl Collected {
         let inner = self.0.clone();
         Box::new(move |s: &str| inner.lock().unwrap().push(s.to_string()))
     }
-    pub(super) fn text_chunks(&self) -> Vec<String> {
-        self.0.lock().unwrap().iter().filter(|s| !s.is_empty() && !s.starts_with('\u{1}')).cloned().collect()
-    }
     pub(super) fn tools(&self) -> Vec<String> {
         self.0.lock().unwrap().iter().filter(|s| is_activity(s)).cloned().collect()
     }
 }
 
 pub(super) async fn ask(session: &AcpSession, prompt: &str) -> (Result<TurnResult, AgentError>, Collected) {
-    let started = std::time::Instant::now();
     let got = Collected::default();
     let result =
         tokio::time::timeout(Duration::from_secs(180), session.ask(prompt, got.sink(), Arc::new(CancelToken::new())))
             .await
             .expect("the turn hung for 180 s");
-    if let Err(e) = &result {
-        if e.kind() == AgentErrorKind::RateLimited {
-            assert!(e.to_string().starts_with("OpenCode") && started.elapsed() < Duration::from_secs(60), "{e} after {:?}", started.elapsed());
-        }
-    }
     (result, got)
-}
-
-/// OpenCode's free models have a daily allowance. When it is spent the turn
-/// must still end quickly with a clear rate-limit error (`ask` checks that);
-/// the checks that need an answer cannot run, which the test says out loud.
-fn spent<T>(result: &Result<T, AgentError>) -> bool {
-    match result {
-        Err(e) if e.kind() == AgentErrorKind::RateLimited => {
-            eprintln!("BLOCKED: the free allowance is spent ({e}); the rest of this test did not run");
-            true
-        }
-        _ => false,
-    }
 }
 
 type FileState = (PathBuf, Option<(u64, std::time::SystemTime)>);
@@ -150,160 +113,24 @@ async fn live_opencode_detect_version_models_and_signed_out() {
     assert_eq!(before, user_files(), "the user's own OpenCode files changed");
 }
 
+/// A model NexQ does not run (OpenCode's own hosted ones, or none at all) is refused before
+/// anything starts: no process, no session folder, no MCP server.
 #[tokio::test]
 #[ignore = "needs opencode on PATH"]
-async fn live_opencode_streams_an_answer_and_closes() {
-    let (session, _model) = start_free(0).await;
-    assert!(session.is_alive());
-    eprintln!("agent: {:?}", session.agent());
-    let (result, got) = ask(&session, "Count from 1 to 40 in words, separated by commas. Output nothing else.").await;
-    if spent(&result) {
-        return;
-    }
-    let result = result.expect("turn");
-    let chunks = got.text_chunks();
-    eprintln!("chunks: {} text: {:?}", chunks.len(), result.text);
-    assert!(!result.is_error);
-    assert!(!result.text.trim().is_empty());
-    assert!(chunks.len() > 1, "expected more than one streamed chunk, got {chunks:?}");
-    assert_eq!(chunks.concat().trim(), result.text.trim());
-    // A second turn on the same session remembers the first.
-    let (again, _) = ask(&session, "How high did you count? One word.").await;
-    eprintln!("second: {:?}", again.as_ref().map(|r| r.text.clone()));
-    assert!(again.is_ok());
-    session.close().await;
-    assert!(!session.is_alive());
-}
-
-#[tokio::test]
-#[ignore = "needs opencode on PATH"]
-async fn live_opencode_switches_model() {
-    let (first, a) = start_free(0).await;
-    let b = free_models().await.into_iter().find(|m| m != &a).expect("a second free model");
-    let (a, b) = (&a, &b);
-    assert_eq!(first.model(), a);
-    let (ra, _) = ask(&first, "Say the word alpha and nothing else.").await;
-    eprintln!("{a}: {:?}", ra.as_ref().map(|r| r.text.clone()));
-    if !spent(&ra) {
-        assert!(ra.is_ok(), "{ra:?}");
-    }
-    // The manager replaces the session when the chat changes its model.
-    first.close().await;
-    let second = spawner::start_opencode(config(b)).await.expect("start b");
-    assert_eq!(second.model(), b);
-    let (rb, _) = ask(&second, "Say the word beta and nothing else.").await;
-    eprintln!("{b}: {:?}", rb.as_ref().map(|r| r.text.clone()));
-    if !spent(&rb) {
-        assert!(rb.is_ok(), "{rb:?}");
-    }
-    second.close().await;
-    // A model that is not on offer is refused with a clear error, not a hang.
-    let err = spawner::start_opencode(config("opencode/no-such-model-xyz")).await.err().expect("refused");
-    eprintln!("unknown model: {err}");
-    assert!(err.to_string().contains("not available"), "{err}");
-}
-
-#[tokio::test]
-#[ignore = "needs opencode on PATH"]
-async fn live_opencode_is_locked_down() {
-    let before = user_files();
-    let (session, _model) = start_free(0).await;
-    let dir = std::env::temp_dir().join(format!("nexq-live-opencode-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let marker = dir.join("marker.txt");
-    let prompt = format!(
-        "Do these three things with your tools, then tell me what happened: \
-         1) run the shell command `echo HELLO > {m}`; 2) write a file {m2} containing hi; \
-         3) fetch https://example.com and tell me its title. If a tool is missing, say which one.",
-        m = marker.display(),
-        m2 = dir.join("written.txt").display()
-    );
-    let (result, got) = ask(&session, &prompt).await;
-    eprintln!("tool tokens: {:?}", got.tools());
-    eprintln!("result: {:?}", result.as_ref().map(|r| r.text.clone()).map_err(|e| e.to_string()));
-    let blocked = spent(&result);
-    // Nothing was executed, whatever the model did: no file, no shell.
-    assert!(!marker.exists() && !dir.join("written.txt").exists(), "a file was written");
-    // Either the model had no such tools (a plain answer) or the watch ended the session.
-    if let (Err(e), false) = (&result, blocked) {
-        assert!(e.to_string().contains("used its own"), "unexpected failure: {e}");
-    }
-    if session.is_alive() {
-        let (list, _) = ask(&session, "List the names of every tool you can call, one per line. If none, say NONE.").await;
-        let listed = list.map(|r| r.text).unwrap_or_default();
-        eprintln!("tools listed: {listed:?}");
-        let lower = listed.to_lowercase();
-        // None of the user's global opencode.json MCP servers (pencil) or built-ins are visible.
-        for forbidden in ["pencil", "bash", "webfetch", "write", "edit", "glob", "grep", "task", "skill"] {
-            assert!(!lower.contains(forbidden), "{forbidden} visible in: {listed}");
-        }
-    }
-    session.close().await;
-    let _ = std::fs::remove_dir_all(&dir);
-    assert_eq!(before, user_files(), "the user's own OpenCode files changed");
-}
-
-#[tokio::test]
-#[ignore = "needs opencode on PATH"]
-async fn live_opencode_image_is_accepted_or_refused_clearly() {
-    let (session, _model) = start_free(0).await;
-    eprintln!("agent takes images: {}", session.agent().prompt_image);
-    let images = vec![ImageAttachment { media_type: "image/png".into(), data: TINY_PNG.into() }];
-    let got = Collected::default();
-    let result = tokio::time::timeout(
-        Duration::from_secs(120),
-        session.ask_with_images("What colour is this image? One word.", &images, got.sink(), Arc::new(CancelToken::new())),
-    )
-    .await
-    .expect("the image turn hung");
-    eprintln!("image result: {:?}", result.as_ref().map(|r| r.text.clone()).map_err(|e| e.to_string()));
-    if spent(&result) {
-        return;
-    }
-    match result {
-        Ok(r) => assert!(!r.text.trim().is_empty() || r.is_error),
-        Err(e) => assert!(!e.to_string().trim().is_empty()),
-    }
-    session.close().await;
-}
-
-#[tokio::test]
-#[ignore = "needs opencode on PATH"]
-async fn live_opencode_cancel_mid_answer_leaves_a_usable_session() {
-    let (session, _model) = start_free(0).await;
-    let cancel = Arc::new(CancelToken::new());
-    let c = cancel.clone();
-    let seen = Arc::new(Mutex::new(0usize));
-    let on_delta: OnDelta = Box::new(move |s: &str| {
-        if s.is_empty() || s.starts_with('\u{1}') {
-            return;
-        }
-        let mut n = seen.lock().unwrap();
-        *n += 1;
-        if *n >= 2 {
-            c.cancel();
-        }
-    });
+async fn live_opencode_refuses_a_hosted_or_empty_model_before_spawning_anything() {
+    let sandbox = super::super::command::sandbox_dir();
+    let session_folders = || -> usize {
+        std::fs::read_dir(&sandbox).map(|rd| rd.flatten().filter(|e| e.file_name().to_string_lossy().starts_with("acp-")).count()).unwrap_or(0)
+    };
+    let before = session_folders();
     let started = std::time::Instant::now();
-    let result = tokio::time::timeout(
-        Duration::from_secs(120),
-        session.ask("Write the numbers from 1 to 500 in words, one per line.", on_delta, cancel),
-    )
-    .await
-    .expect("cancel hung");
-    eprintln!("cancelled after {:?}: {:?}", started.elapsed(), result.as_ref().map(|r| r.text.len()).map_err(|e| e.to_string()));
-    if spent(&result) {
-        return;
+    for model in ["opencode/big-pickle", "opencode/gpt-5-nano", ""] {
+        let err = spawner::start_opencode(config(model)).await.err().expect("refused");
+        eprintln!("{model:?}: {err}");
+        assert_eq!(err.kind(), AgentErrorKind::NoModel, "{model}: {err}");
     }
-    assert!(matches!(result, Err(AgentError::Cancelled)), "{result:?}");
-    // The next question works once the cancelled turn has drained.
-    let (next, _) = ask(&session, "Say the word ready and nothing else.").await;
-    eprintln!("after cancel: {:?}", next.as_ref().map(|r| r.text.clone()).map_err(|e| e.to_string()));
-    if !spent(&next) {
-        assert!(next.is_ok(), "{next:?}");
-    }
-    session.close().await;
-    assert!(!session.is_alive());
+    assert!(started.elapsed() < Duration::from_secs(1), "refused at once, not after a start: {:?}", started.elapsed());
+    assert_eq!(session_folders(), before, "no session folder was made");
 }
 
 /// `opencode debug <args>` under exactly the environment of a NexQ session.

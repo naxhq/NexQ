@@ -51,6 +51,18 @@ pub const HEALTH_PROBE_INTERVAL: Duration = Duration::from_secs(60);
 /// A rate-limited Claude is not re-probed before this (the login probe
 /// succeeds while the usage limit still holds).
 pub const RATE_LIMIT_BACKOFF: Duration = Duration::from_secs(15 * 60);
+/// The same for OpenCode, whose limits are a provider's per-minute and per-day
+/// allowances rather than a plan's usage window: it is tried again sooner.
+pub const OPENCODE_RATE_LIMIT_BACKOFF: Duration = Duration::from_secs(2 * 60);
+
+/// How long a rate-limited `kind` is left alone before it is probed again.
+pub fn rate_limit_backoff(kind: CliAgentKind) -> Duration {
+    if kind == CliAgentKind::OpenCode {
+        OPENCODE_RATE_LIMIT_BACKOFF
+    } else {
+        RATE_LIMIT_BACKOFF
+    }
+}
 /// Tauri event carrying [`AgentFallbackPayload`].
 pub const FALLBACK_EVENT: &str = "agent_fallback";
 
@@ -353,13 +365,18 @@ impl HealthTracker {
     }
 
     /// Whether the background probe should check Claude now: only while it
-    /// is unavailable, and for a rate limit only after [`RATE_LIMIT_BACKOFF`].
+    /// is unavailable, and for a rate limit only after [`rate_limit_backoff`].
     pub fn probe_due(&self, now: Instant) -> bool {
+        self.probe_due_for(now, CliAgentKind::Claude)
+    }
+
+    /// [`probe_due`](Self::probe_due) for the agent that is unavailable.
+    pub fn probe_due_for(&self, now: Instant, kind: CliAgentKind) -> bool {
         let state = self.state.lock().unwrap();
         match state.health {
             ClaudeHealth::Healthy => false,
             ClaudeHealth::Unavailable(AgentErrorKind::RateLimited) => {
-                now.saturating_duration_since(state.since) >= RATE_LIMIT_BACKOFF
+                now.saturating_duration_since(state.since) >= rate_limit_backoff(kind)
             }
             ClaudeHealth::Unavailable(_) => true,
         }
@@ -1216,10 +1233,10 @@ pub async fn run_health_probe(app: tauri::AppHandle) {
         let Some(state) = app.try_state::<crate::state::AppState>() else {
             continue;
         };
-        if !state.claude_health.probe_due(Instant::now()) {
+        let Some(kind) = active_cli_kind(&state) else { continue };
+        if !state.claude_health.probe_due_for(Instant::now(), kind) {
             continue;
         }
-        let Some(kind) = active_cli_kind(&state) else { continue };
         if probe_kind_for(kind, &state.cli_settings).await.is_ok() && state.claude_health.mark_healthy() {
             log::info!("{} CLI looks available again; requests try it again", kind.short_name());
         }
@@ -1403,6 +1420,11 @@ mod tests {
         assert!(!health.probe_due(t0 + Duration::from_secs(60)));
         assert!(!health.probe_due(t0 + Duration::from_secs(14 * 60)));
         assert!(health.probe_due(t0 + RATE_LIMIT_BACKOFF));
+        // OpenCode's limits are per-minute and per-day allowances: it is probed again after 2 minutes.
+        assert!(!health.probe_due_for(t0 + Duration::from_secs(119), CliAgentKind::OpenCode));
+        assert!(health.probe_due_for(t0 + OPENCODE_RATE_LIMIT_BACKOFF, CliAgentKind::OpenCode));
+        assert!(!health.probe_due_for(t0 + OPENCODE_RATE_LIMIT_BACKOFF, CliAgentKind::Codex), "the others keep 15 minutes");
+        assert_eq!(rate_limit_backoff(CliAgentKind::Antigravity), RATE_LIMIT_BACKOFF);
     }
 
     #[test]

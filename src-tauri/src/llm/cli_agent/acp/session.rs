@@ -873,10 +873,13 @@ async fn drive_turn(
 /// End the process and the turn with the agent's own reason for a failed model call.
 fn end_on_failed_call(shared: &Shared, error: &str) -> AgentError {
     shared.terminate(&format!("the model call failed: {error}"));
-    AgentError::Cli(
-        acp::classify_acp_error(None, error),
-        format!("{} could not get an answer from the model: {error}", shared.profile.display()),
-    )
+    // A usage cap reads as one whatever words it uses; the rest go by their text.
+    let kind = if super::opencode::is_usage_cap(error) {
+        AgentErrorKind::RateLimited
+    } else {
+        acp::classify_acp_error(None, error)
+    };
+    AgentError::Cli(kind, format!("{} could not get an answer from the model: {error}", shared.profile.display()))
 }
 
 /// The `session/prompt` response as the turn's outcome.
@@ -922,8 +925,8 @@ struct Handshake<'a> {
     profile: AcpProfile,
     /// The system prompt is in the agent's own config.
     prompt_in_config: bool,
-    /// A session that has to fall back to a model of one of these `provider/`
-    /// prefixes (no model was asked for) is refused. Empty for a probe.
+    /// No model was picked for the session: it is refused (the agent would use one of
+    /// its own choosing). False for a probe, which only lists models.
     require_model: bool,
 }
 
@@ -1979,6 +1982,15 @@ mod tests {
         assert!(err.to_string().contains("Model is unavailable") && err.to_string().starts_with("OpenCode"), "{err}");
         // 25 s after the error, not the 90 s inactivity limit.
         assert_eq!(start.elapsed(), Duration::from_secs(1) + STREAM_ERROR_GRACE);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_usage_cap_without_the_usual_words_is_still_a_rate_limit_error() {
+        let mut turn = drive(|_| {});
+        pause(1).await;
+        turn.log_failed_call("Your credit balance is too low to access the Anthropic API.");
+        let err = turn.result().await.unwrap_err();
+        assert_eq!(err.kind(), AgentErrorKind::RateLimited, "{err}");
     }
 
     #[tokio::test(start_paused = true)]

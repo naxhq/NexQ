@@ -304,14 +304,14 @@ async fn live_opencode_scripted_cancel_stops_the_answer_and_the_session_stays_us
     session.close().await;
 }
 
-/// Every file under `dir` (to a few levels) that holds `needle`.
+/// Every file under `dir` that holds `needle` (read only, whatever its size up to 400 MB).
 fn files_holding(dir: &std::path::Path, needle: &str, found: &mut Vec<std::path::PathBuf>) {
     let Ok(entries) = std::fs::read_dir(dir) else { return };
     for entry in entries.flatten() {
         let path = entry.path();
         if path.is_dir() {
             files_holding(&path, needle, found);
-        } else if entry.metadata().map(|m| m.len() < 8_000_000).unwrap_or(false) {
+        } else if entry.metadata().map(|m| m.len() < 400_000_000).unwrap_or(false) {
             if std::fs::read(&path).map(|bytes| bytes.windows(needle.len()).any(|w| w == needle.as_bytes())).unwrap_or(false) {
                 found.push(path);
             }
@@ -333,8 +333,12 @@ fn names_in(dir: &std::path::Path) -> Vec<String> {
 async fn live_opencode_scripted_leaves_nothing_of_the_meeting_behind() {
     let secret = "ZEBRA-QUARTZ-7731";
     let mock = start_mock().await;
-    let user_data = std::path::PathBuf::from(std::env::var_os("USERPROFILE").unwrap()).join(".local").join("share").join("opencode");
+    let home = std::path::PathBuf::from(std::env::var_os("USERPROFILE").unwrap());
+    let user_data = home.join(".local").join("share").join("opencode");
+    let user_state = home.join(".local").join("state").join("opencode");
+    let user_cache = home.join(".cache").join("opencode");
     let user_before = names_in(&user_data);
+    let files_before = user_files();
     let launch = launch_with_mock(&mock, "mock/m", "mock/m");
     let cwd = launch.cwd.clone();
     spawner::prepare_opencode_dirs(&cwd).expect("dirs");
@@ -354,7 +358,12 @@ async fn live_opencode_scripted_leaves_nothing_of_the_meeting_behind() {
     let mut found = Vec::new();
     files_holding(&root, secret, &mut found);
     files_holding(&super::super::command::sandbox_dir(), secret, &mut found);
-    files_holding(&user_data.join("log"), secret, &mut found);
+    // Everything OpenCode keeps of the user's, all of it read: its data (the database, the log,
+    // snapshots, tool output), its state and its cache.
+    for dir in [&user_data, &user_state, &user_cache] {
+        files_holding(dir, secret, &mut found);
+    }
     assert!(found.is_empty(), "meeting text left in {found:?}");
+    assert_eq!(user_files(), files_before, "the user's own OpenCode database or config changed");
     assert_eq!(names_in(&user_data), user_before, "something new in the user's OpenCode data folder");
 }

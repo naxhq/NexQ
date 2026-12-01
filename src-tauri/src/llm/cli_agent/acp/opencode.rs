@@ -2,7 +2,7 @@
 //! doing. Checked against OpenCode 1.19.6's source (`packages/opencode/src/acp/`,
 //! `config/`, `permission/`, `mcp/`, `packages/core/src/global.ts`) and run for
 //! real with the ignored tests in `live_opencode.rs` / `live_scripted.rs` (no
-//! account of the user's is used: free cloud models and a scripted local model).
+//! account of the user's is used: OpenCode itself, and a scripted local model).
 //!
 //! # Lock-down
 //!
@@ -30,8 +30,10 @@
 //!    prompts. `OPENCODE_CONFIG`, `OPENCODE_CONFIG_DIR`, `OPENCODE_PERMISSION`
 //!    and the experimental switches are removed from the child's environment.
 //! 3. **Sign-in survives.** Credentials are in `$XDG_DATA_HOME/opencode/auth.json`
-//!    (not in the config folder), which NexQ does not touch. Sessions go to
-//!    NexQ's own database (`OPENCODE_DB`), not into the user's OpenCode history.
+//!    (not in the config folder), which NexQ does not touch. Nothing of a meeting
+//!    is kept: `OPENCODE_DB` is `:memory:`, so OpenCode's database (its sessions,
+//!    the whole conversation) never reaches a disk, neither in the user's OpenCode
+//!    history nor in NexQ's folder.
 //! 4. **Nothing else changes the setup**: `OPENCODE_DISABLE_AUTOUPDATE`, no
 //!    sharing, no snapshots, no LSP or formatters, no title generation (the
 //!    `title` agent is disabled: it would send the first message to a second
@@ -54,8 +56,8 @@ use super::profile::OPENCODE_AGENT;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
-/// The provider id OpenCode gives its own hosted models (OpenCode Zen). With no
-/// key for it, only free cloud models are offered under it.
+/// The provider id OpenCode gives its own hosted models (OpenCode Zen, and its free
+/// cloud models when there is no key for it). NexQ never runs them.
 pub const FREE_PROVIDER: &str = "opencode";
 
 /// Said under a model whose provider has no sign-in in `auth.json`: it is on
@@ -169,11 +171,40 @@ pub fn stream_error(line: &str) -> Option<String> {
     (!text.is_empty()).then(|| text.to_string())
 }
 
+/// Seconds a model error says to wait ("try again in 3s", "Please retry in 41.3s",
+/// "retry in 250ms", "try again in 1m30s": the first number counts), if it says.
+fn retry_after_seconds(error: &str) -> Option<f64> {
+    let t = error.to_lowercase();
+    let at = ["try again in", "retry in"].iter().filter_map(|p| t.find(p).map(|i| i + p.len())).min()?;
+    let rest = t[at..].trim_start();
+    let digits: String = rest.chars().take_while(|c| c.is_ascii_digit() || *c == '.').collect();
+    let n: f64 = digits.parse().ok()?;
+    let unit = rest[digits.len()..].trim_start();
+    Some(if unit.starts_with("ms") {
+        n / 1000.0
+    } else if unit.starts_with('m') {
+        n * 60.0
+    } else if unit.starts_with('h') {
+        n * 3600.0
+    } else {
+        n
+    })
+}
+
 /// Is this model error a usage cap (a spent allowance, quota, credits or billing)?
 /// Waiting does not help, unlike a rate limit or a passing upstream failure that
-/// OpenCode retries ("Rate limit reached for gpt-4o ... try again in 2s").
+/// OpenCode retries. An error that names a short retry (a minute or less) or says
+/// "per minute" (TPM, RPM) is a rate limit even when it also mentions billing, a
+/// payment method or a quota: providers add those to every limit message.
+/// The one classifier for a turn's grace and for the error it ends with.
 pub fn is_usage_cap(error: &str) -> bool {
+    if retry_after_seconds(error).is_some_and(|s| s <= 60.0) {
+        return false;
+    }
     let t = error.to_lowercase();
+    if ["per minute", "per min", "tpm", "rpm"].iter().any(|p| t.contains(p)) {
+        return false;
+    }
     ["usage limit", "quota", "credit", "billing", "payment"].iter().any(|p| t.contains(p))
 }
 
@@ -232,7 +263,8 @@ fn permission_json(policy: &PermissionPolicy) -> String {
 /// The text of `OPENCODE_CONFIG_CONTENT` for one session.
 ///
 /// `model` (`provider/model`, empty for none) is the config's default model,
-/// so OpenCode never falls back to its own default (a free cloud model).
+/// so OpenCode never falls back to a default of its own (a free cloud model, or
+/// whatever a key in the environment offers).
 /// `prompt` is the agent's system prompt; `None` leaves it out.
 pub fn config_content(model: &str, prompt: Option<&str>, policy: &PermissionPolicy) -> String {
     let permission = permission_json(policy);
@@ -439,7 +471,12 @@ pub fn check_tested_version(version_output: Option<&str>) -> Result<(), String> 
 /// `1.19.x` when `version_output` names a release NexQ is not tested with (what
 /// the status shows as the version it needs), else `None`.
 pub fn required_release(version_output: Option<&str>) -> Option<String> {
-    check_tested_version(version_output).err().map(|_| format!("{}.{}.x", TESTED_VERSION.0, TESTED_VERSION.1))
+    check_tested_version(version_output).err().map(|_| tested_line())
+}
+
+/// `1.19.x`: the release line NexQ is tested with, as screens name it.
+pub fn tested_line() -> String {
+    format!("{}.{}.x", TESTED_VERSION.0, TESTED_VERSION.1)
 }
 
 // ---- who is signed in ---------------------------------------------------
@@ -482,10 +519,9 @@ pub fn signed_in_providers() -> Vec<String> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OpenCodeLogin {
     /// A provider other than OpenCode's own hosted one is connected (an
-    /// account, an API key in `auth.json`, or a key in the environment), or
-    /// OpenCode Zen has its key.
+    /// account, an API key in `auth.json`, or a key in the environment).
     SignedIn,
-    /// Only the free cloud models are on offer.
+    /// Nothing NexQ can use: OpenCode's own hosted models (free cloud, Zen) are not.
     SignedOut,
 }
 
@@ -505,11 +541,12 @@ pub fn is_free_cloud_model(model: &str, signed_in: &[String]) -> bool {
     provider_of(model) == FREE_PROVIDER && !signed_in.iter().any(|p| p == FREE_PROVIDER)
 }
 
-/// The login the probe shows: connected when any model comes from another
-/// provider or Zen has a key.
+/// The login the probe shows: connected when any model comes from a provider other
+/// than OpenCode's own, or auth.json holds a credential for one. A key for OpenCode
+/// itself (Zen) is not a login NexQ can use: it never runs those models.
 pub fn login_from(models: &[(String, String)], signed_in: &[String]) -> OpenCodeLogin {
     let other_provider = models.iter().any(|(id, _)| provider_of(id) != FREE_PROVIDER);
-    let any_credential = signed_in.iter().any(|p| !p.is_empty());
+    let any_credential = signed_in.iter().any(|p| !p.is_empty() && p != FREE_PROVIDER);
     if other_provider || any_credential {
         OpenCodeLogin::SignedIn
     } else {
@@ -549,9 +586,8 @@ mod tests {
 
     #[test]
     fn only_the_tested_release_line_passes_the_version_check() {
-        for ok in ["1.19.6", "v1.19.3", "1.19.0
-", "opencode 1.19.12", "v1.19.3"] {
-            assert!(check_tested_version(Some(ok)).is_ok(), "{ok}");
+        for ok in ["1.19.6", "v1.19.3", "1.19.0", "opencode 1.19.12", "1.19.6\r\n"] {
+            assert!(check_tested_version(Some(ok)).is_ok(), "{ok:?}");
         }
         for (bad, shown) in [("1.20.1", "1.20"), ("1.18.9", "1.18"), ("2.0.0", "2.0"), ("0.9.1", "0.9"), ("v1.20.0", "1.20"), ("opencode v2.1.0", "2.1")] {
             let message = check_tested_version(Some(bad)).unwrap_err();
@@ -900,6 +936,9 @@ mod tests {
         assert_eq!(login_from(&only_free, &["anthropic".into()]), OpenCodeLogin::SignedIn);
         assert_eq!(login_from(&models(&["opencode/big-pickle", "openai/gpt-x"]), &[]), OpenCodeLogin::SignedIn);
         assert_eq!(login_from(&[], &[]), OpenCodeLogin::SignedOut);
+        // A key for OpenCode Zen is not a login NexQ can use (it never runs those models).
+        assert_eq!(login_from(&only_free, &["opencode".into()]), OpenCodeLogin::SignedOut);
+        assert_eq!(login_from(&only_free, &["opencode".into(), "anthropic".into()]), OpenCodeLogin::SignedIn);
     }
 
     #[test]
@@ -938,14 +977,18 @@ mod tests {
         for cap in [
             "Free usage limit reached. Free models work in OpenCode.",
             "You exceeded your current quota, please check your plan and billing details.",
-            "Your credit balance is too low to access the Anthropic API.",
+            "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.",
             "Payment required",
+            "Insufficient quota: you have run out of credits",
         ] {
             assert!(is_usage_cap(cap), "{cap}");
         }
-        // What the providers really say for a rate limit or an overload: retried, so waited for.
+        // What the providers really say for a rate limit or an overload: retried, so waited for,
+        // even when the same message mentions billing, a payment method or a quota.
         for passing in [
-            "Rate limit reached for gpt-4o in organization org-x on tokens per min (TPM): Limit 30000, Used 29000, Requested 2000. Please try again in 2s.",
+            "Rate limit reached for model `llama-3.3-70b` in organization `org_x` service tier `on_demand` on tokens per minute (TPM): Limit 12000, Used 11000, Requested 3000. Please try again in 3s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing",
+            "Rate limit reached for gpt-4o in organization org-x on requests per min (RPM): Limit 3, Used 3, Requested 1. Please try again in 20s. You can increase your rate limit by adding a payment method to your account at https://platform.openai.com/account/billing.",
+            "You exceeded your current quota, please check your plan and billing details. * Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 15 Please retry in 41.5s.",
             "rate_limit_error: This request would exceed the rate limit for your organization (x) of 40,000 input tokens per minute.",
             "overloaded_error: Overloaded",
             "Upstream request failed: Model is unavailable.",
@@ -954,6 +997,12 @@ mod tests {
         ] {
             assert!(!is_usage_cap(passing), "{passing}");
         }
+        // A long wait is not short: a quota that resets in an hour is a cap.
+        assert!(is_usage_cap("You exceeded your current quota. Please retry in 2h"));
+        assert!(is_usage_cap("Quota exhausted, try again in 5m"));
+        assert_eq!(retry_after_seconds("Please retry in 41.5s."), Some(41.5));
+        assert_eq!(retry_after_seconds("try again in 250ms"), Some(0.25));
+        assert_eq!(retry_after_seconds("no hint here"), None);
     }
 
     #[test]

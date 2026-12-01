@@ -54,12 +54,31 @@ pub struct CliAgentStatus {
     /// `Some("1.19.x")`, the release line NexQ is tested with, when another one is
     /// installed. `None` otherwise, and always for Codex and Antigravity.
     pub required_version: Option<String>,
+    /// OpenCode: `Some("1.19.x")`, the release line NexQ is tested with, always (also when
+    /// nothing is installed or the installed one fits), so the screens that say what to
+    /// install read it from here and the pin lives in one place. `None` for the others.
+    #[serde(default)]
+    pub tested_release: Option<String>,
 }
 
 impl CliAgentStatus {
     fn not_installed(kind: CliAgentKind, npm_only: bool) -> Self {
-        Self { kind, installed: false, binary_path: None, version: None, auth: None, npm_only, required_version: None }
+        Self {
+            kind,
+            installed: false,
+            binary_path: None,
+            version: None,
+            auth: None,
+            npm_only,
+            required_version: None,
+            tested_release: tested_release_for(kind),
+        }
     }
+}
+
+/// The release line NexQ is tested with, for the agents that have one (OpenCode).
+pub fn tested_release_for(kind: CliAgentKind) -> Option<String> {
+    (kind == CliAgentKind::OpenCode).then(super::acp::opencode::tested_line)
 }
 
 /// The minimum Claude Code version as the status reports it, when `version`
@@ -93,7 +112,8 @@ pub fn find_binary(kind: CliAgentKind) -> Option<(PathBuf, Vec<String>)> {
 }
 
 /// The version number in `--version` output: the last whitespace-separated word
-/// that starts with a digit (`codex-cli 0.171.0` -> `0.171.0`, `1.5.14`).
+/// that starts with a digit, after a leading `v` (`codex-cli 0.171.0` -> `0.171.0`,
+/// `1.5.14`, `v1.20.0` -> `1.20.0`).
 pub fn parse_version(output: &str) -> Option<String> {
     output
         .lines()
@@ -101,6 +121,7 @@ pub fn parse_version(output: &str) -> Option<String> {
         .find(|l| !l.is_empty())?
         .split_whitespace()
         .rev()
+        .map(|w| w.trim_start_matches(['v', 'V']))
         .find(|w| w.chars().next().is_some_and(|c| c.is_ascii_digit()))
         .map(str::to_string)
 }
@@ -216,7 +237,8 @@ pub(super) async fn opencode_probe_for(program: PathBuf, version: Option<&str>) 
     .await
 }
 
-/// [`opencode_probe_for`], reading `--version` itself.
+/// [`opencode_probe_for`], reading `--version` itself (the live tests).
+#[cfg(test)]
 pub(super) async fn opencode_probe(program: PathBuf) -> Result<Vec<(String, String)>, AgentError> {
     let version = version_of(&program, &[]).await;
     opencode_probe_for(program, version.as_deref()).await
@@ -353,7 +375,8 @@ pub async fn cli_agent_status(kind: CliAgentKind) -> (CliAgentStatus, Option<Vec
         }
     };
     let required_version = required_version_for(kind, version.as_deref());
-    (CliAgentStatus { kind, installed: true, binary_path, version, auth, npm_only: false, required_version }, models)
+    let tested_release = tested_release_for(kind);
+    (CliAgentStatus { kind, installed: true, binary_path, version, auth, npm_only: false, required_version, tested_release }, models)
 }
 
 /// `agy`'s `(id, name)` models as catalog entries: one entry per model id, no
@@ -429,11 +452,11 @@ pub async fn fetch_models(kind: CliAgentKind) -> Result<Vec<ClaudeModelInfo>, St
 /// [`probe_kind`], and for OpenCode also "has every tier a model picked for it":
 /// without one its sessions are refused, so it is not available yet.
 pub async fn probe_kind_for(kind: CliAgentKind, settings: &super::settings::CliSettings) -> Result<(), AgentErrorKind> {
-    probe_kind(kind).await?;
+    // The configured models are looked at first: no probe (no process) for what cannot run anyway.
     if kind == CliAgentKind::OpenCode && super::settings::opencode_model_missing(&settings.config(kind), &settings.catalog(kind)) {
         return Err(AgentErrorKind::NoModel);
     }
-    Ok(())
+    probe_kind(kind).await
 }
 
 /// No-cost check that the CLI is installed and logged in to a subscription
@@ -524,6 +547,11 @@ mod tests {
         assert_eq!(parse_version("codex-cli 0.171.0\n").as_deref(), Some("0.171.0"));
         assert_eq!(parse_version("1.5.14\r\n").as_deref(), Some("1.5.14"));
         assert_eq!(parse_version("\n  \nclaude 2.1.0 (Claude Code)\n").as_deref(), Some("2.1.0"));
+        assert_eq!(parse_version("v1.20.0\n").as_deref(), Some("1.20.0"));
+        assert_eq!(parse_version("opencode v1.19.6").as_deref(), Some("1.19.6"));
+        // ... so a v-prefixed newer release is still reported as needing the tested line.
+        let shown = parse_version("v1.20.0");
+        assert_eq!(required_version_for(CliAgentKind::OpenCode, shown.as_deref()).as_deref(), Some("1.19.x"));
         assert_eq!(parse_version("no number here"), None);
         assert_eq!(parse_version(""), None);
     }
@@ -579,6 +607,15 @@ mod tests {
         // A timeout says nothing about the login.
         let slow: Result<Vec<()>, AgentError> = Err(AgentError::Timeout);
         assert!(antigravity_auth(&slow).is_none());
+    }
+
+    #[test]
+    fn only_opencode_names_the_release_line_it_is_tested_with() {
+        assert_eq!(tested_release_for(CliAgentKind::OpenCode).as_deref(), Some("1.19.x"));
+        assert_eq!(tested_release_for(CliAgentKind::Claude), None);
+        // Also when it is not installed: the screens that say what to install read it from here.
+        assert_eq!(CliAgentStatus::not_installed(CliAgentKind::OpenCode, false).tested_release.as_deref(), Some("1.19.x"));
+        assert_eq!(CliAgentStatus::not_installed(CliAgentKind::Codex, false).tested_release, None);
     }
 
     #[test]
