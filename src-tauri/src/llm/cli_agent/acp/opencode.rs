@@ -58,10 +58,9 @@ use std::path::{Path, PathBuf};
 /// key for it, only free cloud models are offered under it.
 pub const FREE_PROVIDER: &str = "opencode";
 
-/// Said under every free cloud model in the picker. Per OpenCode's own terms
-/// (https://opencode.ai/docs/console/models) some free models keep prompts and
-/// use them to improve the model during the free period.
-pub const FREE_MODEL_NOTE: &str = "Free cloud model hosted by OpenCode. Your prompts go to its servers, and some free models may keep what you send and use it to improve the model (see opencode.ai/docs/console/models for which). Free models can go away at any time. For confidential meetings, sign in to your own provider with `opencode auth login`.";
+/// Said under a model whose provider has no sign-in in `auth.json`: it is on
+/// offer because of a key in this PC's environment.
+pub const ENV_KEY_NOTE: &str = "Uses a key from this PC's environment. This provider bills you per use.";
 
 /// A config text longer than this goes without the system prompt (which then
 /// travels as an `## Instructions` block in front of the first prompt): an
@@ -127,6 +126,10 @@ pub fn stream_error(line: &str) -> Option<String> {
     if !line.contains("level=ERROR") || !line.contains("message=\"stream error\"") {
         return None;
     }
+    // A background call (title, summary) failing is not the user's turn.
+    if line.contains(" small=true") {
+        return None;
+    }
     const KEY: &str = "error.error=\"";
     let rest = &line[line.find(KEY)? + KEY.len()..];
     // The value runs to its closing quote (a `\"` inside it is part of it).
@@ -151,6 +154,13 @@ pub fn stream_error(line: &str) -> Option<String> {
     };
     let text = text.trim();
     (!text.is_empty()).then(|| text.to_string())
+}
+
+/// Is this model error a usage cap (a spent allowance, quota or credits)? Waiting
+/// does not help, unlike a passing upstream failure that OpenCode retries.
+pub fn is_usage_cap(error: &str) -> bool {
+    let t = error.to_lowercase();
+    ["usage limit", "quota", "credits", "insufficient", "billing", "payment required", "limit reached"].iter().any(|p| t.contains(p))
 }
 
 /// Variables removed from the child: they would point OpenCode at config or
@@ -224,7 +234,8 @@ pub fn config_content(model: &str, prompt: Option<&str>, policy: &PermissionPoli
     config.push_str(",\"plugin\":[],\"mcp\":{},\"instructions\":[]");
     config.push_str(&format!(",\"default_agent\":{}", json_string(OPENCODE_AGENT)));
     if !model.is_empty() {
-        config.push_str(&format!(",\"model\":{}", json_string(model)));
+        // The same model for background calls (OpenCode picks a small one of its own otherwise).
+        config.push_str(&format!(",\"model\":{},\"small_model\":{}", json_string(model), json_string(model)));
     }
     config.push_str(&format!(",\"permission\":{permission}"));
     config.push_str(&format!(
@@ -410,6 +421,12 @@ pub fn check_tested_version(version_output: Option<&str>) -> Result<(), String> 
     }
 }
 
+/// `1.19.x` when `version_output` names a release NexQ is not tested with (what
+/// the status shows as the version it needs), else `None`.
+pub fn required_release(version_output: Option<&str>) -> Option<String> {
+    check_tested_version(version_output).err().map(|_| format!("{}.{}.x", TESTED_VERSION.0, TESTED_VERSION.1))
+}
+
 // ---- who is signed in ---------------------------------------------------
 
 /// `%USERPROFILE%\.local\share\opencode` (or `$XDG_DATA_HOME/opencode`): where
@@ -480,33 +497,28 @@ pub fn login_from(models: &[(String, String)], signed_in: &[String]) -> OpenCode
     }
 }
 
-/// The catalog the picker shows: one entry per `provider/model`. The free
-/// cloud models come last and say so; nothing is picked for the user.
+/// The catalog the picker shows: one entry per `provider/model`. OpenCode's free
+/// cloud models are left out: they are for OpenCode itself, so NexQ does not offer
+/// them (an OpenCode Zen key makes its models the user's own, and they stay).
+/// A model of a provider with no entry in `auth.json` is there because of a key
+/// in the environment, and says it bills per use. Nothing is picked for the user.
 pub fn catalog_models(models: &[(String, String)], signed_in: &[String]) -> Vec<ClaudeModelInfo> {
-    let entry = |(id, name): &(String, String)| {
-        let free = is_free_cloud_model(id, signed_in);
-        ClaudeModelInfo {
-            value: id.clone(),
-            resolved_model: id.clone(),
-            display_name: if free { format!("{name} (free cloud model)") } else { name.clone() },
-            description: if free {
-                FREE_MODEL_NOTE.to_string()
-            } else {
-                String::new()
-            },
-            supports_effort: false,
-            effort_levels: Vec::new(),
-            default_effort: None,
-        }
-    };
-    let (free, own): (Vec<_>, Vec<_>) = models.iter().partition(|(id, _)| is_free_cloud_model(id, signed_in));
-    own.into_iter().chain(free).map(entry).collect()
-}
-
-/// The model a session starts on when the saved one is empty or gone: the first
-/// listed model that is not a free cloud one. Never a free one on its own.
-pub fn default_model(catalog: &[ClaudeModelInfo], signed_in: &[String]) -> Option<String> {
-    catalog.iter().find(|m| !is_free_cloud_model(&m.value, signed_in)).map(|m| m.value.clone())
+    models
+        .iter()
+        .filter(|(id, _)| !is_free_cloud_model(id, signed_in))
+        .map(|(id, name)| {
+            let from_environment = !signed_in.iter().any(|p| p == provider_of(id));
+            ClaudeModelInfo {
+                value: id.clone(),
+                resolved_model: id.clone(),
+                display_name: name.clone(),
+                description: if from_environment { ENV_KEY_NOTE.to_string() } else { String::new() },
+                supports_effort: false,
+                effort_levels: Vec::new(),
+                default_effort: None,
+            }
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -530,6 +542,14 @@ mod tests {
         assert!(check_tested_version(None).is_ok());
         assert!(check_tested_version(Some("")).is_ok());
         assert!(check_tested_version(Some("dev build")).is_ok());
+    }
+
+    #[test]
+    fn an_untested_release_is_named_as_the_line_that_is_needed() {
+        assert_eq!(required_release(Some("1.20.1")).as_deref(), Some("1.19.x"));
+        assert_eq!(required_release(Some("1.18.0")).as_deref(), Some("1.19.x"));
+        assert_eq!(required_release(Some("1.19.6")), None);
+        assert_eq!(required_release(None), None);
     }
 
     fn policy() -> PermissionPolicy {
@@ -849,30 +869,55 @@ mod tests {
     }
 
     #[test]
-    fn free_models_come_last_are_labelled_and_never_the_default() {
+    fn free_cloud_models_are_not_offered_and_an_environment_key_says_it_bills() {
         let list = models(&["opencode/big-pickle", "anthropic/claude-x", "openai/gpt-x"]);
         let catalog = catalog_models(&list, &["anthropic".into()]);
         let values: Vec<&str> = catalog.iter().map(|m| m.value.as_str()).collect();
-        assert_eq!(values, ["anthropic/claude-x", "openai/gpt-x", "opencode/big-pickle"]);
-        let free = &catalog[2];
-        assert_eq!(free.display_name, "N opencode/big-pickle (free cloud model)");
-        assert!(free.description.contains("Free cloud model"));
-        // Said plainly: some free models keep prompts, where to look, that they can go away, what to do instead.
-        for part in ["may keep what you send", "improve the model", "opencode.ai/docs/console/models", "go away", "confidential meetings", "opencode auth login"] {
-            assert!(free.description.contains(part), "{part} in {}", free.description);
-        }
-        assert!(!free.description.contains('\u{2014}'), "no em dash");
-        assert_eq!(catalog[0].display_name, "N anthropic/claude-x");
+        assert_eq!(values, ["anthropic/claude-x", "openai/gpt-x"], "no free model, whatever else is listed");
+        // anthropic is signed in (auth.json); openai is there because of a key in the environment.
+        assert_eq!(catalog[0].description, "");
+        assert_eq!(catalog[1].description, ENV_KEY_NOTE);
+        assert!(ENV_KEY_NOTE.contains("per use") && !ENV_KEY_NOTE.contains(char::from_u32(0x2014).unwrap()));
         assert!(catalog.iter().all(|m| !m.supports_effort && m.effort_levels.is_empty()));
-        assert_eq!(default_model(&catalog, &["anthropic".into()]).as_deref(), Some("anthropic/claude-x"));
-        // Only free ones: no default at all (the caller refuses to start rather than pick one).
-        let only_free = catalog_models(&models(&["opencode/big-pickle"]), &[]);
-        assert_eq!(default_model(&only_free, &[]), None);
-        // With a key for OpenCode Zen its models are the user's own: no label, a valid default.
+        // Only free ones listed and nothing signed in: an empty catalog.
+        assert!(catalog_models(&models(&["opencode/big-pickle"]), &[]).is_empty());
+        // With a key for OpenCode Zen its models are the user's own and stay.
         let zen = catalog_models(&models(&["opencode/big-pickle"]), &["opencode".into()]);
-        assert_eq!(zen[0].display_name, "N opencode/big-pickle");
-        assert_eq!(default_model(&zen, &["opencode".into()]).as_deref(), Some("opencode/big-pickle"));
+        assert_eq!((zen.len(), zen[0].display_name.as_str(), zen[0].description.as_str()), (1, "N opencode/big-pickle", ""));
         assert!(is_free_cloud_model("opencode/x", &[]) && !is_free_cloud_model("opencode/x", &["opencode".into()]));
         assert!(!is_free_cloud_model("openai/opencode", &[]), "only the provider part counts");
+    }
+
+    #[test]
+    fn the_picked_model_is_also_the_small_model_so_background_calls_stay_on_it() {
+        let with = config_content("anthropic/claude-sonnet-4", None, &policy());
+        let v: Value = serde_json::from_str(&with).unwrap();
+        assert_eq!(v["model"], "anthropic/claude-sonnet-4");
+        assert_eq!(v["small_model"], "anthropic/claude-sonnet-4");
+        // No model picked: neither is set (the session is refused before anything is sent).
+        let without: Value = serde_json::from_str(&config_content("", None, &policy())).unwrap();
+        assert!(without.get("model").is_none() && without.get("small_model").is_none());
+    }
+
+    #[test]
+    fn a_usage_cap_is_told_from_a_passing_failure() {
+        for cap in [
+            "Free usage limit reached. Free models work in OpenCode.",
+            "You exceeded your current quota",
+            "Your credit balance is too low; credits are depleted",
+            "Insufficient funds",
+        ] {
+            assert!(is_usage_cap(cap), "{cap}");
+        }
+        for passing in ["Upstream request failed: Model is unavailable.", "Service Unavailable", "overloaded"] {
+            assert!(!is_usage_cap(passing), "{passing}");
+        }
+    }
+
+    #[test]
+    fn a_background_call_that_failed_is_not_the_turns_error() {
+        let big = r#"level=ERROR message="stream error" providerID=opencode modelID=m session.id=ses_1 small=true agent=title error.error="AI_APICallError: Free usage limit reached.""#;
+        assert_eq!(stream_error(big), None);
+        assert!(stream_error(&big.replace("small=true", "small=false")).is_some());
     }
 }

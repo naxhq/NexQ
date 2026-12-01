@@ -290,6 +290,10 @@ impl LLMProvider for CliAgentProvider {
                 Err(AgentErrorKind::NotInstalled) => {
                     Err(LLMError::NotConfigured(format!("{} CLI is not installed", kind.short_name())))
                 }
+                Err(AgentErrorKind::Outdated) => Err(LLMError::NotConfigured(format!(
+                    "{} is not a release NexQ is tested with. Install the supported one (npm i -g opencode-ai@1.19), then check again.",
+                    kind.short_name()
+                ))),
                 Err(AgentErrorKind::NotLoggedIn) if kind == CliAgentKind::Codex => {
                     // An API-key login reads the same here; the status card tells them apart.
                     Err(LLMError::AuthError(format!("{} {CODEX_API_KEY_NOTE}", login_hint(kind))))

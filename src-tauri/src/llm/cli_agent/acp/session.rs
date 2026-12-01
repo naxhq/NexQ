@@ -54,6 +54,17 @@ use std::sync::{mpsc as std_mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 use tokio::sync::{mpsc, Mutex as AsyncMutex, OwnedMutexGuard};
 
+/// Longest stderr line kept for a crash message (OpenCode prints whole objects).
+const STDERR_LINE_CHARS: usize = 300;
+
+/// `line` cut to [`STDERR_LINE_CHARS`] characters, with an ellipsis when it was longer.
+fn cap_line(line: &str) -> String {
+    match line.char_indices().nth(STDERR_LINE_CHARS) {
+        Some((end, _)) => format!("{}...", &line[..end]),
+        None => line.to_string(),
+    }
+}
+
 const CLOSE_GRACE: Duration = Duration::from_secs(2);
 /// After the agent logs a failed model call, how long it may take to go on
 /// (OpenCode retries a call that failed for a passing reason) before the turn
@@ -111,10 +122,11 @@ pub struct AcpLaunch {
     /// Effort level (`low`, `high`, ...) to select after the model, when the
     /// agent offers an `effort` option that has it. `None`: the agent's own.
     pub effort: Option<String>,
-    /// `provider/` prefixes the agent may fall back to when no `model` is
-    /// given. A session that ends up on one is refused: OpenCode's own
-    /// default is a free cloud model, which NexQ never picks for the user.
-    pub no_default_prefixes: Vec<String>,
+    /// A session needs a model picked for it: with none, the agent would use
+    /// a default of its own (OpenCode: whatever its first provider offers, a
+    /// free cloud model or a key from the environment that bills the user).
+    /// NexQ never lets it choose, so the session is refused. A probe has none.
+    pub require_model: bool,
 }
 
 impl std::fmt::Debug for AcpLaunch {
@@ -151,7 +163,7 @@ impl AcpLaunch {
             profile: AcpProfile::Generic,
             prompt_in_config: false,
             effort: None,
-            no_default_prefixes: Vec::new(),
+            require_model: false,
         }
     }
 
@@ -199,12 +211,11 @@ struct Shared {
     /// For a profile whose agent enforces the allow-list itself: the policy,
     /// to tell an allowed MCP call (which it never asks about) from the rest.
     config_policy: Option<Arc<PermissionPolicy>>,
-    /// The latest failed model call the agent logged on stderr (OpenCode's
-    /// `stream error` line). OpenCode then retries or waits silently, and
-    /// the ACP connection says nothing about it.
-    stream_error: Mutex<Option<String>>,
-    stream_error_notify: tokio::sync::Notify,
-    stream_error_grace: Duration,
+    /// Failed model calls the agent logged on stderr (OpenCode's `stream
+    /// error` line), newest last. OpenCode then retries or waits silently, and
+    /// the ACP connection says nothing about it. A turn subscribes before its
+    /// prompt is sent, so an error that comes at once is not lost.
+    stream_errors: tokio::sync::watch::Sender<Option<String>>,
 }
 
 impl Shared {
@@ -218,6 +229,13 @@ impl Shared {
         self.profile.inert_tools().contains(&name)
             || (self.profile.config_enforced()
                 && self.config_policy.as_ref().is_some_and(|p| p.allows_opencode_call(name)))
+    }
+
+    /// Start watching failed model calls for a new turn: what was logged before
+    /// it is forgotten, and everything logged from here on reaches the receiver.
+    fn watch_stream_errors(&self) -> tokio::sync::watch::Receiver<Option<String>> {
+        self.stream_errors.send_modify(|latest| *latest = None);
+        self.stream_errors.subscribe()
     }
 
     fn send_line(&self, line: String) -> bool {
@@ -428,7 +446,7 @@ impl AcpSession {
             effort: launch.effort.as_deref().unwrap_or(""),
             profile: launch.profile,
             prompt_in_config: launch.prompt_in_config,
-            no_default_prefixes: &launch.no_default_prefixes,
+            require_model: launch.require_model,
         };
         let opened = tokio::time::timeout(timeouts.init, handshake(&shared, &mut events, &next_id, &hello))
             .await
@@ -626,6 +644,8 @@ impl AcpSession {
         let text = self.compose_prompt(prompt);
         // Tool call ids belong to one turn: last turn's answers do not carry over.
         self.shared.clear_decisions();
+        // Under the turn lock and before the prompt is sent: an error logged right after it is seen.
+        let errors = self.shared.watch_stream_errors();
         let id = self.next_id.fetch_add(1, Ordering::SeqCst);
         let params = acp::prompt_params_with_images(&self.session_id, &text, images);
         if !self.shared.send_line(acp::request(id, "session/prompt", params)) {
@@ -640,6 +660,7 @@ impl AcpSession {
             id,
             self.timeouts,
             self.servers.clone(),
+            errors,
         ));
         Ok(rx)
     }
@@ -705,6 +726,7 @@ async fn drive_turn(
     prompt_id: u64,
     timeouts: SessionTimeouts,
     servers: Arc<Vec<String>>,
+    mut errors: tokio::sync::watch::Receiver<Option<String>>,
 ) {
     let started = Instant::now();
     let mut text = String::new();
@@ -712,9 +734,10 @@ async fn drive_turn(
     let mut tool_names: HashMap<String, String> = HashMap::new();
     let mut finished: HashSet<String> = HashSet::new();
     let mut drain_deadline: Option<tokio::time::Instant> = None;
-    // A failed model call the agent logged: the turn ends with it unless the agent goes on.
+    // The latest failed model call the agent logged and when it gives up waiting for a
+    // retry: the turn ends with it unless the agent goes on.
     let mut failed_call: Option<(tokio::time::Instant, String)> = None;
-    shared.stream_error.lock().unwrap().take();
+    let mut watching = true;
     let outcome = loop {
         let mut wait = match drain_deadline {
             Some(deadline) => timeouts
@@ -730,6 +753,7 @@ async fn drive_turn(
                 Ok(Some(Event::Update(update))) => match acp::parse_update(&update) {
                     Update::MessageChunk(chunk) => {
                         failed_call = None;
+                        errors.borrow_and_update();
                         // Model text can't carry the activity marker: a tool line
                         // or a source chip only ever comes from a real tool call.
                         let chunk = strip_marker(chunk);
@@ -740,9 +764,12 @@ async fn drive_turn(
                     }
                     Update::ThoughtChunk => {
                         failed_call = None;
+                        errors.borrow_and_update();
                         let _ = tx.send(TurnMsg::Thinking);
                     }
                     Update::ToolCall(info) | Update::ToolCallUpdate(info) => {
+                        failed_call = None;
+                        errors.borrow_and_update();
                         // Later updates may carry no name: keep the first one.
                         if !info.name.is_empty() {
                             tool_names.entry(info.id.clone()).or_insert_with(|| info.name.clone());
@@ -799,16 +826,9 @@ async fn drive_turn(
                 Err(_) => {
                     let drained_out = drain_deadline
                         .is_some_and(|deadline| tokio::time::Instant::now() >= deadline);
-                    if let Some((deadline, error)) = failed_call.take().filter(|_| !drained_out) {
-                        if tokio::time::Instant::now() >= deadline {
-                            shared.terminate(&format!("the model call failed: {error}"));
-                            break Err(AgentError::Cli(
-                                acp::classify_acp_error(None, &error),
-                                format!("{} could not get an answer from the model: {error}", shared.profile.display()),
-                            ));
-                        }
-                        failed_call = Some((deadline, error));
-                        continue;
+                    // The agent logged a failed model call and went quiet: say why.
+                    if let Some((_, error)) = failed_call.take().filter(|_| !drained_out) {
+                        break Err(end_on_failed_call(&shared, &error));
                     }
                     shared.terminate(&if drained_out {
                         format!("cancelled turn did not finish within {} s", timeouts.drain.as_secs())
@@ -818,10 +838,17 @@ async fn drive_turn(
                     break Err(AgentError::Timeout);
                 }
             },
-            _ = shared.stream_error_notify.notified(), if drain_deadline.is_none() && failed_call.is_none() => {
-                let error = shared.stream_error.lock().unwrap().take();
-                if let Some(error) = error {
-                    failed_call = Some((tokio::time::Instant::now() + shared.stream_error_grace, error));
+            changed = errors.changed(), if watching && drain_deadline.is_none() => {
+                if changed.is_err() {
+                    watching = false;
+                } else if let Some(error) = errors.borrow_and_update().clone() {
+                    if super::opencode::is_usage_cap(&error) {
+                        // A spent allowance or quota: waiting does not help.
+                        break Err(end_on_failed_call(&shared, &error));
+                    }
+                    // A passing failure: OpenCode retries and logs each failure again, so
+                    // the agent gets a fresh grace from the latest one.
+                    failed_call = Some((tokio::time::Instant::now() + STREAM_ERROR_GRACE, error));
                 }
             }
             _ = tx.closed(), if drain_deadline.is_none() => {
@@ -831,6 +858,15 @@ async fn drive_turn(
         }
     };
     let _ = tx.send(TurnMsg::Done(outcome));
+}
+
+/// End the process and the turn with the agent's own reason for a failed model call.
+fn end_on_failed_call(shared: &Shared, error: &str) -> AgentError {
+    shared.terminate(&format!("the model call failed: {error}"));
+    AgentError::Cli(
+        acp::classify_acp_error(None, error),
+        format!("{} could not get an answer from the model: {error}", shared.profile.display()),
+    )
 }
 
 /// The `session/prompt` response as the turn's outcome.
@@ -878,7 +914,7 @@ struct Handshake<'a> {
     prompt_in_config: bool,
     /// A session that has to fall back to a model of one of these `provider/`
     /// prefixes (no model was asked for) is refused. Empty for a probe.
-    no_default_prefixes: &'a [String],
+    require_model: bool,
 }
 
 struct Opened {
@@ -943,20 +979,14 @@ async fn handshake(
     }
     if !h.model.is_empty() && session.current_model.as_deref() != Some(h.model) {
         select_model(shared, events, next_id, &mut session, h).await?;
-    } else if h.model.is_empty() {
-        let fell_back = session
-            .current_model
-            .as_deref()
-            .filter(|m| h.no_default_prefixes.iter().any(|p| m.starts_with(p.as_str())));
-        if let Some(model) = fell_back {
-            return Err(AgentError::Cli(
-                AgentErrorKind::NotLoggedIn,
-                format!(
-                    "{} has no model picked for NexQ and would use {model}, a free cloud model. Pick a model in Settings, or sign in with `opencode auth login`.",
-                    h.profile.display()
-                ),
-            ));
-        }
+    } else if h.model.is_empty() && h.require_model {
+        return Err(AgentError::Cli(
+            AgentErrorKind::NotLoggedIn,
+            format!(
+                "{} has no model picked for NexQ. Pick a model in Settings, or sign in with `opencode auth login` first.",
+                h.profile.display()
+            ),
+        ));
     }
     if !h.effort.is_empty() {
         select_effort(shared, events, next_id, &session, h.effort).await;
@@ -1087,7 +1117,7 @@ pub async fn probe_models_with(launch: AcpLaunch) -> Result<Vec<(String, String)
         effort: "",
         profile: launch.profile,
         prompt_in_config: launch.prompt_in_config,
-        no_default_prefixes: &[],
+        require_model: false,
     };
     let opened = tokio::time::timeout(
         default_timeouts().init,
@@ -1190,9 +1220,7 @@ fn start_process(spec: StartSpec) -> Result<Started, AgentError> {
         owned_dir,
         profile,
         config_policy: profile.config_enforced().then(|| policy.clone()),
-        stream_error: Mutex::new(None),
-        stream_error_notify: tokio::sync::Notify::new(),
-        stream_error_grace: STREAM_ERROR_GRACE,
+        stream_errors: tokio::sync::watch::channel(None).0,
     });
 
     // A pipe thread that fails to start must not leave the child running.
@@ -1235,15 +1263,14 @@ fn start_process(spec: StartSpec) -> Result<Started, AgentError> {
                 log::debug!("{} stderr: {line}", err_shared.label);
                 if err_shared.profile == AcpProfile::OpenCode {
                     if let Some(error) = super::opencode::stream_error(line) {
-                        *err_shared.stream_error.lock().unwrap() = Some(error);
-                        err_shared.stream_error_notify.notify_one();
+                        err_shared.stream_errors.send_modify(|latest| *latest = Some(error));
                     }
                 }
                 let mut tail = err_shared.stderr_tail.lock().unwrap();
                 if tail.len() == STDERR_TAIL_LINES {
                     tail.pop_front();
                 }
-                tail.push_back(line.to_string());
+                tail.push_back(cap_line(line));
             });
             err_shared.stderr_done.store(true, Ordering::SeqCst);
         }),
@@ -1493,9 +1520,7 @@ mod tests {
             owned_dir: None,
             profile: AcpProfile::Generic,
             config_policy: None,
-            stream_error: Mutex::new(None),
-            stream_error_notify: tokio::sync::Notify::new(),
-            stream_error_grace: Duration::from_millis(150),
+            stream_errors: tokio::sync::watch::channel(None).0,
         }
     }
 
@@ -1636,7 +1661,7 @@ mod tests {
         }
     }
 
-    fn opencode_hello<'a>(cwd: &'a Path, model: &'a str, effort: &'a str, no_default: &'a [String]) -> Handshake<'a> {
+    fn opencode_hello<'a>(cwd: &'a Path, model: &'a str, effort: &'a str, require_model: bool) -> Handshake<'a> {
         Handshake {
             cwd,
             mcp_servers: &[],
@@ -1645,7 +1670,7 @@ mod tests {
             effort,
             profile: AcpProfile::OpenCode,
             prompt_in_config: true,
-            no_default_prefixes: no_default,
+            require_model,
         }
     }
 
@@ -1653,7 +1678,7 @@ mod tests {
     async fn an_opencode_session_picks_its_model_and_effort_with_config_options() {
         let (shared, mut events, log) = fake_agent(AcpProfile::OpenCode, None, opencode_replies("opencode_session_new.json"));
         let next_id = AtomicU64::new(1);
-        let hello = opencode_hello(Path::new("C:\\w"), "anthropic/claude-sonnet-4-5", "high", &[]);
+        let hello = opencode_hello(Path::new("C:\\w"), "anthropic/claude-sonnet-4-5", "high", false);
         let opened = handshake(&shared, &mut events, &next_id, &hello).await.unwrap();
         assert_eq!(
             methods(&log),
@@ -1679,7 +1704,7 @@ mod tests {
     async fn an_opencode_session_outside_the_nexq_agent_is_refused() {
         // `build` and `plan` only: NexQ's config did not load, so nothing locks the session down.
         let (shared, mut events, log) = fake_agent(AcpProfile::OpenCode, None, opencode_replies("opencode_session_new_not_nexq.json"));
-        let hello = opencode_hello(Path::new("C:\\w"), "anthropic/claude-sonnet-4-5", "", &[]);
+        let hello = opencode_hello(Path::new("C:\\w"), "anthropic/claude-sonnet-4-5", "", false);
         let err = handshake(&shared, &mut events, &AtomicU64::new(1), &hello).await.err().expect("refused");
         assert!(err.to_string().contains("did not load NexQ's settings"), "{err}");
         assert!(!methods(&log).iter().any(|m| m == "session/set_config_option"), "nothing was changed");
@@ -1701,7 +1726,7 @@ mod tests {
             (Vec::new(), result)
         };
         let (shared, mut events, log) = fake_agent(AcpProfile::OpenCode, None, replies);
-        let hello = opencode_hello(Path::new("C:\\w"), "", "", &[]);
+        let hello = opencode_hello(Path::new("C:\\w"), "", "", false);
         handshake(&shared, &mut events, &AtomicU64::new(1), &hello).await.unwrap();
         assert_eq!(
             params_of(&log, "session/set_config_option", 0),
@@ -1710,20 +1735,18 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn opencodes_own_free_default_is_never_used_when_no_model_was_picked() {
-        let guard = vec!["opencode/".to_string()];
+    async fn a_session_with_no_model_picked_is_refused_and_a_probe_is_not() {
         let (shared, mut events, log) = fake_agent(AcpProfile::OpenCode, None, opencode_replies("opencode_session_new.json"));
-        let hello = opencode_hello(Path::new("C:\\w"), "", "", &guard);
+        let hello = opencode_hello(Path::new("C:\\w"), "", "", true);
         let err = handshake(&shared, &mut events, &AtomicU64::new(1), &hello).await.err().expect("refused");
         assert_eq!(err.kind(), AgentErrorKind::NotLoggedIn);
-        assert!(err.to_string().contains("opencode/big-pickle") && err.to_string().contains("free cloud model"), "{err}");
-        assert!(err.to_string().contains("opencode auth login"));
+        assert!(err.to_string().contains("no model picked for NexQ") && err.to_string().contains("opencode auth login"), "{err}");
         assert!(!methods(&log).iter().any(|m| m == "session/set_config_option"));
-        // A probe lists the models (no guard), and a user who picked a free model gets it.
+        // A probe lists the models (no model needed), and a picked model is used.
         let (shared, mut events, _) = fake_agent(AcpProfile::OpenCode, None, opencode_replies("opencode_session_new.json"));
-        assert!(handshake(&shared, &mut events, &AtomicU64::new(1), &opencode_hello(Path::new("C:\\w"), "", "", &[])).await.is_ok());
+        assert!(handshake(&shared, &mut events, &AtomicU64::new(1), &opencode_hello(Path::new("C:\\w"), "", "", false)).await.is_ok());
         let (shared, mut events, log) = fake_agent(AcpProfile::OpenCode, None, opencode_replies("opencode_session_new.json"));
-        let picked = opencode_hello(Path::new("C:\\w"), "opencode/big-pickle", "", &guard);
+        let picked = opencode_hello(Path::new("C:\\w"), "opencode/big-pickle", "", true);
         assert!(handshake(&shared, &mut events, &AtomicU64::new(1), &picked).await.is_ok());
         assert!(!methods(&log).iter().any(|m| m == "session/set_config_option"), "already on it: nothing to set");
     }
@@ -1731,7 +1754,7 @@ mod tests {
     #[tokio::test]
     async fn a_model_the_agent_does_not_offer_is_refused_before_anything_is_set() {
         let (shared, mut events, log) = fake_agent(AcpProfile::OpenCode, None, opencode_replies("opencode_session_new.json"));
-        let hello = opencode_hello(Path::new("C:\\w"), "google/gemini-x", "", &[]);
+        let hello = opencode_hello(Path::new("C:\\w"), "google/gemini-x", "", false);
         let err = handshake(&shared, &mut events, &AtomicU64::new(1), &hello).await.err().expect("refused");
         assert!(err.to_string().contains("model google/gemini-x not available"), "{err}");
         assert!(!methods(&log).iter().any(|m| m == "session/set_config_option"));
@@ -1756,7 +1779,7 @@ mod tests {
             effort: "",
             profile: AcpProfile::Generic,
             prompt_in_config: false,
-            no_default_prefixes: &[],
+            require_model: false,
         };
         let opened = handshake(&shared, &mut events, &AtomicU64::new(1), &hello).await.unwrap();
         assert_eq!(methods(&log), ["initialize", "session/new", "session/set_model"]);
@@ -1854,79 +1877,151 @@ mod tests {
         assert!(session.ask("q", no_delta(), Arc::new(CancelToken::new())).await.is_err());
     }
 
-    /// `drive_turn` over a channel the test feeds; returns what the turn ended with.
-    async fn drive_with(
-        feed: impl FnOnce(Arc<Shared>, mpsc::UnboundedSender<Event>) + Send + 'static,
-    ) -> (Result<TurnResult, AgentError>, Duration) {
-        let (event_tx, events) = mpsc::unbounded_channel::<Event>();
+    /// A `drive_turn` the test feeds by hand (tests run on paused time, so every wait
+    /// is exact and nothing races a clock). The turn watches errors from the start, as `start_turn` does.
+    struct Driven {
+        shared: Arc<Shared>,
+        events: mpsc::UnboundedSender<Event>,
+        done: mpsc::UnboundedReceiver<TurnMsg>,
+    }
+
+    fn drive(before_start: impl FnOnce(&Shared)) -> Driven {
+        let (events_tx, events) = mpsc::unbounded_channel::<Event>();
         let mut shared = shared_for_tests();
         shared.profile = AcpProfile::OpenCode;
         let shared = Arc::new(shared);
-        let guard = Arc::new(AsyncMutex::new(events)).lock_owned().await;
-        let (tx, mut rx) = mpsc::unbounded_channel();
-        let started = Instant::now();
-        feed(shared.clone(), event_tx.clone());
-        tokio::spawn(drive_turn(guard, tx, shared, "ses_1".into(), 5, SessionTimeouts::default(), Arc::new(Vec::new())));
-        loop {
-            match rx.recv().await {
-                Some(TurnMsg::Done(result)) => return (result, started.elapsed()),
-                Some(_) => {}
-                None => panic!("the turn ended without a result"),
+        // As `start_turn` does under the turn lock: forget old errors, subscribe, then send the prompt ...
+        let errors = shared.watch_stream_errors();
+        // ... so whatever happens before the driver runs is not lost.
+        before_start(&shared);
+        let guard = Arc::new(AsyncMutex::new(events)).try_lock_owned().expect("free");
+        let (tx, done) = mpsc::unbounded_channel();
+        tokio::spawn(drive_turn(guard, tx, shared.clone(), "ses_1".into(), 5, SessionTimeouts::default(), Arc::new(Vec::new()), errors));
+        Driven { shared, events: events_tx, done }
+    }
+
+    impl Driven {
+        async fn result(&mut self) -> Result<TurnResult, AgentError> {
+            loop {
+                match self.done.recv().await {
+                    Some(TurnMsg::Done(result)) => return result,
+                    Some(_) => {}
+                    None => panic!("the turn ended without a result"),
+                }
             }
+        }
+        fn log_failed_call(&self, reason: &str) {
+            log_failed_call(&self.shared, reason);
+        }
+        fn answer(&self) {
+            let _ = self.events.send(Event::Response { id: 5, result: Ok(json!({ "stopReason": "end_turn" })) });
         }
     }
 
     fn log_failed_call(shared: &Shared, reason: &str) {
-        *shared.stream_error.lock().unwrap() = Some(reason.to_string());
-        shared.stream_error_notify.notify_one();
+        shared.stream_errors.send_modify(|latest| *latest = Some(reason.to_string()));
     }
 
-    #[tokio::test]
+    async fn pause(seconds: u64) {
+        tokio::time::sleep(Duration::from_secs(seconds)).await;
+    }
+
+    #[tokio::test(start_paused = true)]
     async fn a_model_call_that_failed_and_is_never_answered_ends_the_turn_with_its_reason() {
-        // A spent free allowance: OpenCode logs the error and then says nothing on the connection.
-        let (result, took) = drive_with(|shared, _keep_open| {
-            std::thread::spawn(move || {
-                std::thread::sleep(Duration::from_millis(50));
-                log_failed_call(&shared, "Free usage limit reached. Free models work in OpenCode.");
-                std::thread::sleep(Duration::from_secs(3));
-                drop(_keep_open);
-            });
-        })
-        .await;
-        let err = result.unwrap_err();
+        // A failure OpenCode would retry, then silence: the turn ends with the reason once the grace is over.
+        let mut turn = drive(|_| {});
+        let start = tokio::time::Instant::now();
+        pause(1).await;
+        turn.log_failed_call("Upstream request failed: Model is unavailable.");
+        let err = turn.result().await.unwrap_err();
+        assert!(err.to_string().contains("Model is unavailable") && err.to_string().starts_with("OpenCode"), "{err}");
+        // 25 s after the error, not the 90 s inactivity limit.
+        assert_eq!(start.elapsed(), Duration::from_secs(1) + STREAM_ERROR_GRACE);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_usage_cap_ends_the_turn_at_once_not_after_the_grace() {
+        let mut turn = drive(|_| {});
+        let start = tokio::time::Instant::now();
+        pause(2).await;
+        turn.log_failed_call("Free usage limit reached. Free models work in OpenCode.");
+        let err = turn.result().await.unwrap_err();
         assert_eq!(err.kind(), AgentErrorKind::RateLimited, "{err}");
-        assert!(err.to_string().contains("Free usage limit reached") && err.to_string().starts_with("OpenCode"), "{err}");
-        assert!(took < Duration::from_secs(2), "ended after the grace, not the 90 s inactivity limit: {took:?}");
+        assert_eq!(start.elapsed(), Duration::from_secs(2), "no wait for a retry that will not come");
     }
 
-    #[tokio::test]
-    async fn a_failed_model_call_the_agent_retries_successfully_does_not_end_the_turn() {
-        let (result, _) = drive_with(|shared, events| {
-            std::thread::spawn(move || {
-                std::thread::sleep(Duration::from_millis(30));
-                log_failed_call(&shared, "Upstream request failed");
-                std::thread::sleep(Duration::from_millis(60));
-                // The retry works: text arrives inside the grace, and the answer comes after it.
-                let _ = events.send(Event::Update(text_chunk("hello")));
-                std::thread::sleep(Duration::from_millis(400));
-                let _ = events.send(Event::Response { id: 5, result: Ok(json!({ "stopReason": "end_turn" })) });
-            });
-        })
-        .await;
-        assert_eq!(result.unwrap().text, "hello");
+    #[test]
+    fn a_long_stderr_line_is_cut_for_the_crash_text() {
+        assert_eq!(cap_line("short"), "short");
+        let long = "x".repeat(1000);
+        let cut = cap_line(&long);
+        assert_eq!(cut.chars().count(), STDERR_LINE_CHARS + 3);
+        assert!(cut.ends_with("..."));
+        // Multi-byte text is cut on a character, not in the middle of one.
+        let wide = "é".repeat(400);
+        assert_eq!(cap_line(&wide).chars().count(), STDERR_LINE_CHARS + 3);
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
+    async fn an_error_logged_before_the_driver_starts_still_ends_the_turn() {
+        // The agent can fail before `drive_turn` has run its first line.
+        let mut turn = drive(|shared| log_failed_call(shared, "Free usage limit reached."));
+        let err = turn.result().await.unwrap_err();
+        assert_eq!(err.kind(), AgentErrorKind::RateLimited, "{err}");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_error_left_over_from_an_earlier_turn_does_not_end_this_one() {
+        let shared = shared_for_tests();
+        log_failed_call(&shared, "from the last turn");
+        let shared = Arc::new(shared);
+        let errors = shared.watch_stream_errors();
+        assert_eq!(*errors.borrow(), None, "a new turn starts with nothing logged");
+        // And the whole turn: nothing logged, a quiet minute, an answer.
+        let mut turn = drive(|_| {});
+        pause(60).await;
+        turn.answer();
+        assert!(turn.result().await.is_ok());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn failed_retries_then_a_recovery_and_a_long_pause_do_not_end_the_turn() {
+        let mut turn = drive(|_| {});
+        // OpenCode retries with growing pauses, each failure logged ...
+        for seconds in [1, 2, 4] {
+            pause(seconds).await;
+            turn.log_failed_call("Upstream request failed");
+        }
+        pause(3).await;
+        // ... a retry works: its text arrives, and an error logged just before it is moot.
+        turn.log_failed_call("Upstream request failed");
+        let _ = turn.events.send(Event::Update(text_chunk("hello")));
+        // The model then thinks for longer than the grace, which is not a failure.
+        pause(60).await;
+        turn.answer();
+        assert_eq!(turn.result().await.unwrap().text, "hello");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn each_failed_retry_gives_the_agent_a_fresh_grace() {
+        let mut turn = drive(|_| {});
+        for _ in 0..3 {
+            pause(20).await; // less than the grace each time, 60 s in all
+            turn.log_failed_call("Upstream request failed");
+        }
+        pause(2).await;
+        turn.answer();
+        assert!(turn.result().await.is_ok(), "still waiting for the retry");
+    }
+
+    #[tokio::test(start_paused = true)]
     async fn the_agents_own_error_after_a_failed_call_wins() {
-        let (result, _) = drive_with(|shared, events| {
-            std::thread::spawn(move || {
-                log_failed_call(&shared, "Upstream request failed");
-                let rpc = RpcError { code: -32603, message: "Internal error: Upstream request failed: Model is unavailable.".into(), data: None };
-                let _ = events.send(Event::Response { id: 5, result: Err(rpc) });
-            });
-        })
-        .await;
-        assert!(result.unwrap_err().to_string().contains("Model is unavailable"));
+        let mut turn = drive(|_| {});
+        turn.log_failed_call("Upstream request failed");
+        pause(1).await;
+        let rpc = RpcError { code: -32603, message: "Internal error: Upstream request failed: Model is unavailable.".into(), data: None };
+        let _ = turn.events.send(Event::Response { id: 5, result: Err(rpc) });
+        assert!(turn.result().await.unwrap_err().to_string().contains("Model is unavailable"));
     }
 
     #[tokio::test]

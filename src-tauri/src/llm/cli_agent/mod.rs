@@ -37,7 +37,8 @@ pub const OPENCODE_ENABLED: bool = true;
 /// Whether OpenCode is switched on in this build (always in tests, which cover
 /// its code).
 pub fn opencode_enabled() -> bool {
-    OPENCODE_ENABLED || cfg!(test)
+    // Windows only: its program is found and run the Windows way (`acp/opencode.rs`).
+    (OPENCODE_ENABLED && cfg!(windows)) || cfg!(test)
 }
 
 /// Which CLI agent a session talks to. Serialised as the provider id

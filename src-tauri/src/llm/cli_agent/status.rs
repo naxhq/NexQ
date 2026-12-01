@@ -65,6 +65,10 @@ impl CliAgentStatus {
 /// (the `--version` output) names an older one. Unknown or unreadable
 /// versions, and the other CLIs, report nothing.
 pub fn required_version_for(kind: CliAgentKind, version: Option<&str>) -> Option<String> {
+    // OpenCode: the release line its lock-down is written for (`1.19.x`).
+    if kind == CliAgentKind::OpenCode {
+        return super::acp::opencode::required_release(version);
+    }
     if kind != CliAgentKind::Claude {
         return None;
     }
@@ -182,16 +186,34 @@ pub fn opencode_auth(probe: &Result<Vec<(String, String)>, AgentError>, signed_i
     })
 }
 
+/// Run `probe` only for an OpenCode release line NexQ's lock-down is written
+/// for (`version` is the `--version` output): another line is refused with the
+/// same message a session gets, and nothing is launched.
+async fn probe_if_tested<F, Fut>(version: Option<&str>, probe: F) -> Result<Vec<(String, String)>, AgentError>
+where
+    F: FnOnce() -> Fut,
+    Fut: std::future::Future<Output = Result<Vec<(String, String)>, AgentError>>,
+{
+    super::acp::opencode::check_tested_version(version).map_err(|m| AgentError::Cli(AgentErrorKind::Outdated, m))?;
+    probe().await
+}
+
 /// Open an OpenCode session under NexQ's lock-down just to list the models it
-/// offers (nothing is sent to a model).
+/// offers (nothing is sent to a model). Like a session, it needs the release
+/// line NexQ is tested with: the lock-down's config keys and permission rules
+/// are not the same in another one.
 pub(super) async fn opencode_probe(program: PathBuf) -> Result<Vec<(String, String)>, AgentError> {
-    let launch = super::spawner::opencode_probe_launch(program);
-    let cwd = launch.cwd.clone();
-    tokio::task::spawn_blocking(move || super::spawner::prepare_opencode_dirs(&cwd))
-        .await
-        .map_err(|e| AgentError::Spawn(format!("spawn task failed: {e}")))?
-        .map_err(|e| AgentError::Spawn(format!("cannot create the session folder: {e}")))?;
-    probe_models_with(launch).await
+    let version = version_of(&program, &[]).await;
+    probe_if_tested(version.as_deref(), || async move {
+        let launch = super::spawner::opencode_probe_launch(program);
+        let cwd = launch.cwd.clone();
+        tokio::task::spawn_blocking(move || super::spawner::prepare_opencode_dirs(&cwd))
+            .await
+            .map_err(|e| AgentError::Spawn(format!("spawn task failed: {e}")))?
+            .map_err(|e| AgentError::Spawn(format!("cannot create the session folder: {e}")))?;
+        probe_models_with(launch).await
+    })
+    .await
 }
 
 /// `--version` of a binary.
@@ -445,6 +467,7 @@ pub async fn probe_kind(kind: CliAgentKind) -> Result<(), AgentErrorKind> {
                 Err(e) => Err(match e.kind() {
                     AgentErrorKind::NotLoggedIn => AgentErrorKind::NotLoggedIn,
                     AgentErrorKind::NotInstalled => AgentErrorKind::NotInstalled,
+                    AgentErrorKind::Outdated => AgentErrorKind::Outdated,
                     _ => AgentErrorKind::Other,
                 }),
             }
@@ -533,6 +556,35 @@ mod tests {
         // A timeout says nothing about the login.
         let slow: Result<Vec<()>, AgentError> = Err(AgentError::Timeout);
         assert!(antigravity_auth(&slow).is_none());
+    }
+
+    #[test]
+    fn a_newer_opencode_is_reported_as_needing_the_tested_release_line() {
+        assert_eq!(required_version_for(CliAgentKind::OpenCode, Some("1.20.1")).as_deref(), Some("1.19.x"));
+        assert_eq!(required_version_for(CliAgentKind::OpenCode, Some("1.19.6")), None);
+        assert_eq!(required_version_for(CliAgentKind::OpenCode, None), None);
+        // Only OpenCode has such a line; Codex and Antigravity report nothing.
+        assert_eq!(required_version_for(CliAgentKind::Codex, Some("9.9.9")), None);
+    }
+
+    #[tokio::test]
+    async fn the_opencode_probe_only_launches_for_the_tested_release_line() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let launches = AtomicUsize::new(0);
+        let probe = || async {
+            launches.fetch_add(1, Ordering::SeqCst);
+            Ok(vec![("opencode/big-pickle".to_string(), "Big Pickle".to_string())])
+        };
+        for newer in ["1.20.1", "1.18.9", "2.0.0"] {
+            let err = probe_if_tested(Some(newer), probe).await.unwrap_err();
+            assert!(err.to_string().contains("hasn't been tested") && err.to_string().contains("1.19.x"), "{newer}: {err}");
+            assert_eq!(err.kind(), AgentErrorKind::Outdated, "an untested version is neither a login nor an install problem");
+        }
+        assert_eq!(launches.load(Ordering::SeqCst), 0, "nothing was launched");
+        // The tested line, and a version that can't be read (the handshake then decides), do launch.
+        assert!(probe_if_tested(Some("1.19.6"), probe).await.is_ok());
+        assert!(probe_if_tested(None, probe).await.is_ok());
+        assert_eq!(launches.load(Ordering::SeqCst), 2);
     }
 
     #[test]
