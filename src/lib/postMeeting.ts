@@ -55,6 +55,10 @@ export interface PostMeetingDeps {
   clearPending: (id: string) => Promise<void>;
   /** Meetings that ended but did not finish, from an earlier run. */
   pendingIds: () => Promise<string[]>;
+  /** Remember that the meeting's automatic export is written (survives a restart). */
+  markExported: (id: string) => Promise<void>;
+  /** Pending meetings whose export is already written. */
+  exportedIds: () => Promise<string[]>;
   /** The meeting is still running (it must not be treated as ended). */
   isMeetingActive: (id: string) => boolean;
 }
@@ -142,6 +146,8 @@ export async function retrySummary(meetingId: string, deps: PostMeetingDeps): Pr
 export interface RunOptions {
   /** Started again after a restart: only for a meeting that did end, and no wait. */
   resumed?: boolean;
+  /** The export was written before the restart: do not write it again. */
+  exported?: boolean;
 }
 
 /** Runs the after-meeting steps once per meeting (a second call for the same meeting does nothing). */
@@ -189,11 +195,12 @@ async function runSteps(meetingId: string, deps: PostMeetingDeps, opts: RunOptio
   }
 
   // 3. export, with what is stored now (title, summary and speaker names)
-  if (autoExportReady(settings.autoExport)) {
+  if (!opts.exported && autoExportReady(settings.autoExport)) {
     const fallback = meeting;
     const fresh = (await quietly("reloading the meeting", () => deps.getMeeting(meetingId))) ?? fallback;
     try {
       await deps.exportMeeting(fresh, settings.autoExport);
+      await deps.markExported(meetingId).catch(() => {});
     } catch (err) {
       console.warn("[postMeeting] export failed:", err);
       deps.notify(exportFailedNotice(fresh.title, settings.autoExport.folder.trim(), failureReason(err)));
@@ -204,9 +211,10 @@ async function runSteps(meetingId: string, deps: PostMeetingDeps, opts: RunOptio
 /** After a restart: finish the meetings that ended but did not get all their steps. */
 export async function resumePendingPostMeetings(deps: PostMeetingDeps): Promise<void> {
   const ids = await deps.pendingIds();
+  const exported = new Set(await deps.exportedIds().catch(() => []));
   for (const id of ids) {
     if (deps.isMeetingActive(id)) continue;
-    await runPostMeeting(id, deps, { resumed: true });
+    await runPostMeeting(id, deps, { resumed: true, exported: exported.has(id) });
   }
 }
 
@@ -255,6 +263,8 @@ export async function realPostMeetingDeps(): Promise<PostMeetingDeps> {
     markPending: pending.markPostMeetingPending,
     clearPending: pending.clearPostMeetingPending,
     pendingIds: pending.pendingPostMeetingIds,
+    markExported: pending.markPostMeetingExported,
+    exportedIds: pending.exportedPostMeetingIds,
     isMeetingActive: (id) => useMeetingStore.getState().activeMeeting?.id === id,
   };
   return deps;

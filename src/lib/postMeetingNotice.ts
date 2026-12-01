@@ -23,7 +23,7 @@ export function postMeetingNotice(i: PostMeetingNoticeInput): PostMeetingNotice 
   if (!i.pending) return { show: false, markShown: false };
   if (!i.autoSummary && !i.aiTitles) return { show: false, markShown: true };
   if (!hasConfiguredLlm(i)) return { show: false, markShown: false };
-  const provider = LLM_LABELS[i.llmProvider ?? ""] ?? i.llmProvider ?? "your AI provider";
+  const provider = i.llmProvider === "custom" ? "your custom AI server" : (LLM_LABELS[i.llmProvider ?? ""] ?? i.llmProvider ?? "your AI provider");
   const what = i.autoSummary && i.aiTitles ? "Auto-Summary and AI titles now run" : i.autoSummary ? "Auto-Summary now runs" : "AI titles now run";
-  return { show: true, message: `${what} after each meeting with ${provider}.` };
+  return { show: true, message: `${what} during and after each meeting with ${provider}.` };
 }

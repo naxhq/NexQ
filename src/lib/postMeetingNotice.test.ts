@@ -5,16 +5,23 @@ const base = { pending: true, autoSummary: true, aiTitles: true, llmProvider: "o
 
 describe("postMeetingNotice", () => {
   it("says what now runs and with which provider", () => {
-    expect(postMeetingNotice(base)).toEqual({ show: true, message: "Auto-Summary and AI titles now run after each meeting with OpenAI." });
+    expect(postMeetingNotice(base)).toEqual({ show: true, message: "Auto-Summary and AI titles now run during and after each meeting with OpenAI." });
   });
 
   it("names only what is on", () => {
-    expect(postMeetingNotice({ ...base, aiTitles: false })).toMatchObject({ show: true, message: "Auto-Summary now runs after each meeting with OpenAI." });
-    expect(postMeetingNotice({ ...base, autoSummary: false })).toMatchObject({ show: true, message: "AI titles now run after each meeting with OpenAI." });
+    expect(postMeetingNotice({ ...base, aiTitles: false })).toMatchObject({ show: true, message: "Auto-Summary now runs during and after each meeting with OpenAI." });
+    expect(postMeetingNotice({ ...base, autoSummary: false })).toMatchObject({ show: true, message: "AI titles now run during and after each meeting with OpenAI." });
   });
 
   it("names a subscription agent without a model", () => {
     expect(postMeetingNotice({ ...base, llmProvider: "claude_cli", llmModel: "" })).toMatchObject({ show: true, message: expect.stringContaining("with Claude.") });
+  });
+
+  it("calls a custom endpoint your custom AI server, not Custom", () => {
+    expect(postMeetingNotice({ ...base, llmProvider: "custom" })).toEqual({
+      show: true,
+      message: "Auto-Summary and AI titles now run during and after each meeting with your custom AI server.",
+    });
   });
 
   it("says nothing when nothing is pending (new install, or already shown)", () => {

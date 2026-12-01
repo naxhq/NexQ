@@ -5,6 +5,7 @@ import { renameMeeting, setMeetingKeep } from "../../lib/ipc";
 import { useMeetingStore } from "../../stores/meetingStore";
 import { showToast } from "../../stores/toastStore";
 import { KEEP_TOOLTIP } from "../../lib/retentionConfig";
+import { Tooltip } from "../../ui";
 import { formatRelativeTime, formatDurationLong } from "../../lib/utils";
 import { MoveMeetingMenu } from "../../workspace/MoveMeetingMenu";
 import { SuggestFromMeeting } from "../../memory/SuggestFromMeeting";
@@ -162,18 +163,19 @@ export function MeetingHeader({
         {/* Where it is filed, and what to remember from it */}
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
           <SuggestFromMeeting meetingId={meeting.id} workspaceId={home} />
-          <button
-            type="button"
-            onClick={() => void toggleKeep()}
-            aria-pressed={kept}
-            title={KEEP_TOOLTIP}
-            className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors ui-focus cursor-pointer ${
-              kept ? "bg-primary/10 text-primary hover:bg-primary/15" : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-            }`}
-          >
-            <Pin className="h-3.5 w-3.5" fill={kept ? "currentColor" : "none"} aria-hidden="true" />
-            {kept ? "Kept" : "Keep"}
-          </button>
+          <Tooltip content={KEEP_TOOLTIP}>
+            <button
+              type="button"
+              onClick={() => void toggleKeep()}
+              aria-pressed={kept}
+              className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors ui-focus cursor-pointer ${
+                kept ? "bg-primary/10 text-primary hover:bg-primary/15" : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+              }`}
+            >
+              <Pin className="h-3.5 w-3.5" fill={kept ? "currentColor" : "none"} aria-hidden="true" />
+              {kept ? "Kept" : "Keep"}
+            </button>
+          </Tooltip>
           <MoveMeetingMenu meetingId={meeting.id} currentWorkspaceId={home} variant="button" onMoved={setHome} />
         </div>
       </div>

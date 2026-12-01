@@ -9,8 +9,8 @@ const TOO_SLOW = ["small", "medium", "large-v3-turbo", "distil-large-v3"];
 
 /** A short live-use label for a whisper.cpp model id ("tiny", "small", ...), or null when none applies. */
 export function whisperLiveLabel(modelId: string): string | null {
-  if (modelId === "tiny") return "Live on fast PCs";
-  if (modelId === "base") return "May lag on most PCs";
+  if (modelId === "tiny") return "May keep up on fast PCs";
+  if (modelId === "base") return "Too slow for live on most PCs";
   if (TOO_SLOW.includes(modelId)) return "Too slow for live on most PCs";
   return null;
 }

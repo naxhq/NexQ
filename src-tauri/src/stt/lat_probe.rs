@@ -7,7 +7,9 @@ use std::sync::Mutex;
 use std::time::Instant;
 
 static ENABLED: AtomicBool = AtomicBool::new(false);
-static STATS: Mutex<Option<HashMap<String, (u64, u64, u64)>>> = Mutex::new(None);
+/// Per thread name: total decode ns, decode count, longest decode ns.
+type ThreadStats = HashMap<String, (u64, u64, u64)>;
+static STATS: Mutex<Option<ThreadStats>> = Mutex::new(None);
 
 pub fn enable() {
     ENABLED.store(true, Ordering::SeqCst);

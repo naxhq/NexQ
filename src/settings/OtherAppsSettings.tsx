@@ -5,7 +5,7 @@ import type { McpAppId, McpAppStatus, McpChange, McpStatus } from "../lib/types"
 import { plainError } from "../lib/plainError";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { showToast } from "../stores/toastStore";
-import { Button, Segmented, Switch } from "../ui";
+import { Button, Segmented, Switch, Tooltip } from "../ui";
 
 type Pending = { app: McpAppId; action: "add" | "remove" } | null;
 
@@ -23,6 +23,9 @@ export function changeMessage(app: string, action: "add" | "remove", change: Mcp
   const done = action === "add" ? `Added NexQ to ${app}.` : `Removed NexQ from ${app}.`;
   return change.backup ? `${done} The file as it was is saved next to it as ${change.backup}.` : done;
 }
+
+/** The problem text NexQ gives for the Microsoft Store build of Claude Desktop (see mcp_install). */
+const STORE_BUILD = /Microsoft Store/;
 
 /** Where the text goes once another app has read it. */
 export const DATA_FLOW_NOTE = "Apps you connect send what they read to their own AI service.";
@@ -151,21 +154,21 @@ export function OtherAppsSettings() {
                     const on = status.workspace_ids.includes(w.id);
                     const last = on && status.workspace_ids.length === 1;
                     return (
-                      <button
-                        key={w.id}
-                        type="button"
-                        aria-pressed={on}
-                        aria-disabled={last || undefined}
-                        title={last ? "Pick another first, or choose All workspaces" : undefined}
-                        onClick={() => toggleWorkspace(w.id)}
-                        className={`rounded-full border px-3 py-1 text-xs transition-colors duration-150 ${last ? "cursor-default" : "cursor-pointer"} ${
-                          on
-                            ? "border-primary/30 bg-primary/10 text-primary"
-                            : "border-border/40 bg-secondary/20 text-muted-foreground hover:text-foreground"
-                        }`}
-                      >
-                        {w.name}
-                      </button>
+                      <Tooltip key={w.id} content="Pick another first, or choose All workspaces" disabled={!last}>
+                        <button
+                          type="button"
+                          aria-pressed={on}
+                          aria-disabled={last || undefined}
+                          onClick={() => toggleWorkspace(w.id)}
+                          className={`rounded-full border px-3 py-1 text-xs transition-colors duration-150 ${last ? "cursor-default" : "cursor-pointer"} ${
+                            on
+                              ? "border-primary/30 bg-primary/10 text-primary"
+                              : "border-border/40 bg-secondary/20 text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          {w.name}
+                        </button>
+                      </Tooltip>
                     );
                   })}
                 </div>
@@ -230,9 +233,19 @@ export function OtherAppsSettings() {
                 </div>
                 <p className="text-meta text-muted-foreground/70 break-all">{app.path}</p>
                 {app.problem && (
-                  <p className="text-meta text-destructive" role="alert">
-                    {app.problem}
-                  </p>
+                  <div className="flex items-start justify-between gap-3">
+                    {/* The Store build of Claude Desktop is not an error: NexQ leaves its file alone on purpose. */}
+                    <p
+                      className={`text-meta ${STORE_BUILD.test(app.problem) ? "text-muted-foreground" : "text-destructive"}`}
+                      role={STORE_BUILD.test(app.problem) ? "status" : "alert"}
+                    >
+                      {app.problem}
+                    </p>
+                    <Button size="sm" variant="quiet" className="shrink-0" aria-label={`Copy config for ${app.name}`} onClick={() => void copy(status.config_json, "Config")}>
+                      <Plug className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                      Copy config
+                    </Button>
+                  </div>
                 )}
                 {asking && (
                   <div className="rounded-lg border border-border/40 bg-secondary/20 p-3 flex flex-col gap-2" role="group" aria-label={`Confirm for ${app.name}`}>

@@ -38,6 +38,7 @@ import type {
 import { STT_GROUPS, sttGroup, type SttGroupId } from "../lib/sttGroups";
 import { useSttSetupIssues } from "../hooks/useSttSetupIssues";
 import { STT_SETUP_BLOCK_MESSAGE, STT_SETUP_SHORT, type SttSetupIssue } from "../lib/sttSetup";
+import { WHISPER_LIVE_NOTE } from "../lib/whisperLive";
 import {
   Mic,
   Volume2,
@@ -922,6 +923,12 @@ function PartyPanel({
             onChange={handleProviderChange}
           />
         </div>
+
+        {party.stt_provider === "whisper_cpp" && (
+          <p data-testid={`whisper-live-note-${role}`} className="text-meta leading-relaxed text-muted-foreground/70">
+            {WHISPER_LIVE_NOTE}
+          </p>
+        )}
 
         {setupIssue && (
           <div role="alert" className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2">

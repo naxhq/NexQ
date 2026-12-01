@@ -3,7 +3,7 @@ import { WHISPER_LIVE_NOTE, whisperLiveLabel } from "./whisperLive";
 
 describe("whisperLiveLabel", () => {
   it("keeps tiny as live on fast PCs", () => {
-    expect(whisperLiveLabel("tiny")).toBe("Live on fast PCs");
+    expect(whisperLiveLabel("tiny")).toBe("May keep up on fast PCs");
   });
 
   it("marks the big models as too slow for live", () => {
@@ -13,7 +13,7 @@ describe("whisperLiveLabel", () => {
   });
 
   it("warns about base and says nothing for unknown ids", () => {
-    expect(whisperLiveLabel("base")).toBe("May lag on most PCs");
+    expect(whisperLiveLabel("base")).toBe("Too slow for live on most PCs");
     expect(whisperLiveLabel("something-else")).toBeNull();
   });
 
