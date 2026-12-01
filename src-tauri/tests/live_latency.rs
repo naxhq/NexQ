@@ -10,6 +10,8 @@
 //!      NEXQ_LAT_AFFINITY = hex mask (default 55 = 4 physical cores)   NEXQ_ORT_THREADS = per session (default: the app's own choice)
 //!      NEXQ_LAT_YOU / NEXQ_LAT_THEM / NEXQ_LAT_WARM = 16 kHz mono s16 WAV paths (any speech recordings)
 
+#![cfg(windows)]
+
 use nexq_lib::audio::{AudioChunk, AudioSource};
 use nexq_lib::stt::provider::{DualPassConfig, STTProvider, TranscriptResult};
 use std::sync::{Arc, RwLock};
