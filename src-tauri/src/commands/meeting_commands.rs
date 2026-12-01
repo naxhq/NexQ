@@ -941,6 +941,9 @@ pub async fn end_meeting(
         (meeting.start_time, end_time, duration_seconds)
     };
 
+    // Local speaker detection: a second look at who is who, in the background.
+    crate::diarize::session::after_meeting(&app, &meeting_id);
+
     // ── Post-meeting recording pipeline ───────────────────────────────────────
     // Take the pending recording info stored by stop_capture (if any).
     // This is populated when recording_enabled was true for this meeting.

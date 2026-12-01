@@ -1,0 +1,20 @@
+//! Local speaker diarization ("Tell speakers apart on this PC").
+//!
+//! A speaker embedding model (3D-Speaker CAM++, ONNX, run on our own ONNX
+//! Runtime) turns each utterance of the remote side into a voiceprint;
+//! clustering groups the voiceprints into people. Live, an incremental
+//! clusterer names speakers as they talk; after the meeting, the whole
+//! recording is clustered again with hindsight. Deepgram's own speaker
+//! numbers, when it diarizes too, are mapped onto the local people.
+
+pub mod cluster;
+pub mod embedder;
+#[cfg(test)]
+mod eval;
+pub mod fbank;
+pub mod fusion;
+pub mod live;
+pub mod pipeline;
+pub mod post;
+pub mod session;
+pub mod timeline;

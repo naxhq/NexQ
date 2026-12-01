@@ -92,6 +92,13 @@ pub struct AppState {
     /// Remove the other side's voice that the mic picks up from the speakers
     /// (audio::echo_cancel). Read per chunk, so it applies mid-meeting.
     pub echo_cancellation: Arc<AtomicBool>,
+    /// "Tell speakers apart on this PC" (off until the user turns it on).
+    /// Read when capture starts: a meeting keeps the choice it began with.
+    pub local_diarization: Arc<AtomicBool>,
+    /// The running meeting's speaker worker (with the meeting's id), until
+    /// `end_meeting` takes it for the pass after the meeting. A hot-swap of
+    /// the capture keeps it, so speaker numbers hold for the whole meeting.
+    pub live_diarizer: Arc<Mutex<Option<crate::diarize::session::MeetingDiarizer>>>,
     /// Original default capture endpoint ID saved before IPolicyConfig override.
     /// Set when Web Speech / Windows Speech uses a non-default device; restored on stop.
     pub original_default_device: Arc<Mutex<Option<String>>>,
@@ -219,6 +226,8 @@ impl AppState {
             you_muted: Arc::new(AtomicBool::new(false)),
             them_muted: Arc::new(AtomicBool::new(false)),
             echo_cancellation: Arc::new(AtomicBool::new(true)),
+            local_diarization: Arc::new(AtomicBool::new(false)),
+            live_diarizer: Arc::new(Mutex::new(None)),
             original_default_device: Arc::new(Mutex::new(None)),
             ipolicy_target_endpoint: Arc::new(Mutex::new(None)),
             active_scenario: Arc::new(RwLock::new(ActiveScenario::default())),
@@ -262,3 +271,15 @@ impl AppState {
 // Safety: AppState is only accessed through Tauri's managed state with proper synchronization
 unsafe impl Send for AppState {}
 unsafe impl Sync for AppState {}
+
+#[cfg(test)]
+mod diarization_state_tests {
+    use super::*;
+
+    #[test]
+    fn local_speaker_detection_starts_off_with_no_worker() {
+        let state = AppState::new();
+        assert!(!state.local_diarization.load(std::sync::atomic::Ordering::Relaxed));
+        assert!(state.live_diarizer.lock().unwrap().is_none());
+    }
+}

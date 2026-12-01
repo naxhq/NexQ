@@ -1514,6 +1514,13 @@ pub async fn start_capture_per_party(
         }
     }
 
+    // "Tell speakers apart on this PC": a worker beside the meeting that names
+    // who is talking on the remote side (or the room, in person).
+    let local_diarizer = if them_stt_provider.is_some() { crate::diarize::session::start_for_meeting(&app) } else { None };
+    let line_labeler = local_diarizer
+        .clone()
+        .map(|d| Arc::new(crate::diarize::live::LineLabeler::new(d, skip_you_stt)));
+
     // Emit transcript events from "Them" STT (speaker = "Them")
     // Uses SegmentAccumulator to merge consecutive same-speaker segments
     // within the configurable pause threshold, producing longer lines.
@@ -1524,17 +1531,19 @@ pub async fn start_capture_per_party(
         let pause_threshold = app.state::<AppState>().pause_threshold_ms.clone();
         let mut tally = TranscriptTally::new("Them", &them.stt_provider);
         let them_signal_for_task = them_signal.clone();
+        let line_labeler_for_task = line_labeler.clone();
         let transcript_task = tokio::spawn(async move {
             use std::sync::atomic::Ordering;
             let threshold = pause_threshold.load(Ordering::Relaxed);
             let mut accumulator =
                 crate::stt::segment_accumulator::SegmentAccumulator::new(threshold);
 
-            side_swap::pump_accumulated(
+            side_swap::pump_accumulated_labelled(
                 &mut them_stt_rx,
                 &them_signal_for_task,
                 &mut accumulator,
                 &pause_threshold,
+                line_labeler_for_task.as_deref(),
                 |result| {
                     if !result.is_interim_clear() {
                         tally.record(result.is_final);
@@ -1645,6 +1654,7 @@ pub async fn start_capture_per_party(
 
     // Audio processing task: levels + recording + STT feed per party
     let app_handle = app.clone();
+    let loop_diarizer = local_diarizer.clone();
     tokio::spawn(async move {
         // Separate VAD instances per audio source — sharing one VAD across
         // interleaved mic + system chunks corrupts smoothed_energy state.
@@ -1860,6 +1870,9 @@ pub async fn start_capture_per_party(
                 }
                 AudioSource::System => {
                     if !them_muted_flag.load(Ordering::Relaxed) {
+                        if let Some(ref diarizer) = loop_diarizer {
+                            diarizer.feed(&chunk.pcm_data, chunk.timestamp_ms);
+                        }
                         if let Some(ref mut provider) = them_stt_provider {
                             if let Err(e) = provider.feed_audio(chunk).await {
                                 if !them_feed_error_emitted {
@@ -1875,6 +1888,9 @@ pub async fn start_capture_per_party(
                     // In-person mode: room audio routes to the "Them" provider
                     // (which handles diarization). Use the same mute gate.
                     if !them_muted_flag.load(Ordering::Relaxed) {
+                        if let Some(ref diarizer) = loop_diarizer {
+                            diarizer.feed(&chunk.pcm_data, chunk.timestamp_ms);
+                        }
                         if let Some(ref mut provider) = them_stt_provider {
                             if let Err(e) = provider.feed_audio(chunk).await {
                                 if !them_feed_error_emitted {
@@ -1892,6 +1908,11 @@ pub async fn start_capture_per_party(
         // Flush remaining mix buffers
         if let Some(ref rec) = recorder {
             recording_mixer.finish(&mut |b| rec.write_samples(b));
+        }
+
+        // Whatever the speaker worker is in the middle of is labelled now.
+        if let Some(ref diarizer) = loop_diarizer {
+            diarizer.pause();
         }
 
         // Clean shutdown, both parties at once: a cloud provider waits for its

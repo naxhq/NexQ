@@ -763,3 +763,59 @@ describe("configStore: proxy", () => {
     }
   });
 });
+
+describe("configStore: Tell speakers apart on this PC", () => {
+  beforeEach(() => {
+    saved.clear();
+    invoke.mockClear();
+    vi.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const pushedSwitch = () =>
+    invoke.mock.calls.filter(([cmd]) => cmd === "set_local_diarization").map(([, args]) => (args as { enabled: boolean }).enabled);
+
+  it("is off by default, and an old saved config without the key keeps it off in the backend too", async () => {
+    saved.set("autoTrigger", false); // a config from before this setting
+    const store = await freshStore();
+    expect(store.getState().localDiarization).toBe(false);
+    await store.getState().loadConfig();
+    expect(store.getState().localDiarization).toBe(false);
+    await vi.waitFor(() => expect(pushedSwitch()).toEqual([false]));
+  });
+
+  it("restores a saved choice and tells the backend", async () => {
+    saved.set("localDiarization", true);
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().localDiarization).toBe(true);
+    await vi.waitFor(() => expect(pushedSwitch()).toEqual([true]));
+  });
+
+  it("saves a change and applies it for the next meeting", async () => {
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    await vi.waitFor(() => expect(pushedSwitch()).toEqual([false])); // the load's own sync
+    invoke.mockClear();
+    store.getState().setLocalDiarization(true);
+    await vi.waitFor(() => expect(saved.get("localDiarization")).toBe(true));
+    await vi.waitFor(() => expect(pushedSwitch()).toEqual([true]));
+  });
+
+  it("knows whether the speaker model is on this PC from the backend, not from the saved config", async () => {
+    invoke.mockImplementation(async (cmd: string) =>
+      cmd === "get_speaker_model_status" ? { engine: "diarization", model_id: "m", display_name: "m", size_bytes: 1, downloaded: true } : null,
+    );
+    try {
+      const store = await freshStore();
+      expect(store.getState().speakerModelReady).toBe(false);
+      await store.getState().loadConfig();
+      await vi.waitFor(() => expect(store.getState().speakerModelReady).toBe(true));
+    } finally {
+      invoke.mockImplementation(async () => null);
+    }
+  });
+});
