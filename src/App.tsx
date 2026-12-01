@@ -48,7 +48,8 @@ import { SHOW_MEETING_OVERLAY_EVENT, showLauncherWindow, showMeetingOverlay, sho
 import type { ShowMeetingOverlayPayload } from "./lib/windows";
 import { logToFile } from "./lib/logger";
 import { shouldToastMaterial } from "./workspace/materialNotice";
-import { emitOverlayMeetingReady, onWorkspaceMaterialUnavailable, onAudioCaptureStatus, onAudioCaptureStopped, onCaptureWarning, onOverlayMeetingReady, onStartDetectedMeeting, onStealthModeChanged, onMeetingTitleChanged } from "./lib/events";
+import { noteVocabularyDropped } from "./lib/vocabularyNotice";
+import { emitOverlayMeetingReady, onWorkspaceMaterialUnavailable, onAudioCaptureStatus, onAudioCaptureStopped, onCaptureWarning, onSTTVocabularyDropped, onOverlayMeetingReady, onStartDetectedMeeting, onStealthModeChanged, onMeetingTitleChanged } from "./lib/events";
 import { usePostMeeting } from "./hooks/usePostMeeting";
 import { useLiveMeetingTitle } from "./hooks/useLiveMeetingTitle";
 import { usePostMeetingNotice } from "./hooks/usePostMeetingNotice";
@@ -450,6 +451,8 @@ function App() {
     onCaptureWarning((message) => {
       showToast(message, "warning");
     }).then((unlisten) => unlisteners.push(unlisten));
+
+    onSTTVocabularyDropped(() => noteVocabularyDropped()).then((unlisten) => unlisteners.push(unlisten));
 
     const captureStatus = createCaptureStatusHandler();
     onAudioCaptureStatus(captureStatus.handle).then((unlisten) => unlisteners.push(unlisten));

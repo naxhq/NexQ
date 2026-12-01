@@ -227,6 +227,11 @@ export function onSTTConnectionStatus(
   );
 }
 
+/** A stream started without the person's vocabulary because Deepgram refused it. */
+export function onSTTVocabularyDropped(handler: (e: { provider: string; party: string }) => void): Promise<UnlistenFn> {
+  return listen<{ provider: string; party: string }>("stt_vocabulary_dropped", (e) => handler(e.payload));
+}
+
 export function onSTTDebug(
   handler: (event: STTDebugEvent) => void
 ): Promise<UnlistenFn> {
