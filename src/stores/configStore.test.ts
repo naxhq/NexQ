@@ -502,3 +502,72 @@ describe("configStore: AI titles and automatic export", () => {
     expect(saved.get("aiTitles")).toBe(false);
   });
 });
+
+describe("configStore: proxy", () => {
+  beforeEach(() => {
+    saved.clear();
+    invoke.mockClear();
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const pushedProxies = () =>
+    invoke.mock.calls.filter(([cmd]) => cmd === "set_proxy_config").map(([, args]) => (args as { config: unknown }).config);
+
+  it("a config saved before the setting existed means the system proxy, and is pushed to the backend", async () => {
+    saved.set("theme", "dark");
+    saved.set("llmProvider", "openai");
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().proxy).toEqual({ mode: "system", url: "", username: "", bypass: "" });
+    expect(store.getState().proxyError).toBeNull();
+    await vi.waitFor(() => expect(pushedProxies()).toContainEqual({ mode: "system", url: "", username: "", bypass: "" }));
+    // loading must not write the key: an old config stays as it was until the user changes it
+    expect(saved.has("proxy")).toBe(false);
+  });
+
+  it("a saved config with a missing field or an unknown mode loads safely", async () => {
+    saved.set("proxy", { mode: "manual", url: "proxy.corp:8080" });
+    let store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().proxy).toEqual({ mode: "manual", url: "proxy.corp:8080", username: "", bypass: "" });
+
+    saved.set("proxy", { mode: "pac", url: 42 });
+    store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().proxy).toEqual({ mode: "system", url: "", username: "", bypass: "" });
+  });
+
+  it("a change is saved without the password and applied right away", async () => {
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    await vi.waitFor(() => expect(pushedProxies()).toHaveLength(1));
+    invoke.mockClear();
+    const next = { mode: "manual" as const, url: "http://p:8080", username: "alice", bypass: "a.com" };
+    store.getState().setProxy(next);
+    await vi.waitFor(() => expect(saved.get("proxy")).toEqual(next));
+    expect(pushedProxies()).toEqual([next]);
+    expect(Object.keys(saved.get("proxy") as object)).not.toContain("password");
+  });
+
+  it("shows why the backend refused a setting", async () => {
+    invoke.mockImplementation(async (cmd: string) => {
+      if (cmd === "set_proxy_config") throw new Error("Enter the proxy address");
+      return null;
+    });
+    try {
+      const store = await freshStore();
+      await store.getState().loadConfig();
+      store.getState().setProxy({ mode: "manual", url: "", username: "", bypass: "" });
+      await vi.waitFor(() => expect(store.getState().proxyError).toBe("Enter the proxy address"));
+      store.getState().setProxy({ mode: "none", url: "", username: "", bypass: "" });
+      expect(store.getState().proxyError).toBeNull();
+    } finally {
+      invoke.mockImplementation(async () => null);
+    }
+  });
+});

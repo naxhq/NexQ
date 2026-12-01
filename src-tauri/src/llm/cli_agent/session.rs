@@ -883,6 +883,7 @@ fn start_process(
     let mut cmd = Command::new(bin);
     cmd.args(args);
     configure_session_command(&mut cmd, &sandbox_dir(), thinking);
+    cmd.envs(crate::net::child_env());
     if let Some(startup_timeout_ms) = with_sources {
         configure_sources_env(&mut cmd, startup_timeout_ms);
     }

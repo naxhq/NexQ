@@ -12,7 +12,7 @@ pub struct GoogleTranslator {
 impl GoogleTranslator {
     pub fn new(api_key: String) -> Self {
         Self {
-            client: reqwest::Client::new(),
+            client: crate::net::client(),
             api_key,
         }
     }

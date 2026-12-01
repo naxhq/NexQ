@@ -19,7 +19,7 @@ impl DeepLTranslator {
         Self {
             api_key,
             base_url,
-            client: reqwest::Client::new(),
+            client: crate::net::client(),
         }
     }
 

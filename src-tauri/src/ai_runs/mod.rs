@@ -437,7 +437,7 @@ impl ApiBackend for LiveBackend {
     }
 
     async fn ollama_window(&self, base_url: &str, model: &str) -> Option<u64> {
-        let client = reqwest::Client::builder().timeout(Duration::from_secs(5)).build().ok()?;
+        let client = crate::net::builder().timeout(Duration::from_secs(5)).build().ok()?;
         let body = client
             .post(format!("{}/api/show", base_url.trim_end_matches('/')))
             .json(&serde_json::json!({ "model": model }))

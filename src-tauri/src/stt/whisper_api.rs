@@ -106,15 +106,11 @@ fn with_auth(req: reqwest::RequestBuilder, api_key: &str) -> reqwest::RequestBui
     }
 }
 
-/// One shared HTTP client (connection reuse, bounded request time) for all segments.
-fn http_client() -> &'static reqwest::Client {
-    static CLIENT: std::sync::OnceLock<reqwest::Client> = std::sync::OnceLock::new();
-    CLIENT.get_or_init(|| {
-        reqwest::Client::builder()
-            .timeout(std::time::Duration::from_secs(SEGMENT_TIMEOUT_SECS))
-            .build()
-            .unwrap_or_else(|_| reqwest::Client::new())
-    })
+/// One shared HTTP client (connection reuse, bounded request time) for all
+/// segments; rebuilt when the proxy setting changes.
+fn http_client() -> reqwest::Client {
+    static CLIENT: crate::net::SharedClient = crate::net::SharedClient::new();
+    CLIENT.get(|b| b.timeout(std::time::Duration::from_secs(SEGMENT_TIMEOUT_SECS)))
 }
 
 /// Server body trimmed to at most 200 characters, for error messages.
@@ -627,7 +623,7 @@ impl STTProvider for WhisperApiSTT {
             custom
         );
 
-        let client = reqwest::Client::builder()
+        let client = crate::net::builder()
             .timeout(std::time::Duration::from_secs(20))
             .build()?;
 

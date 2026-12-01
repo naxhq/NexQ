@@ -116,7 +116,7 @@ impl OllamaEmbedder {
     /// Create a new embedder pointing at the given Ollama base URL.
     pub fn new(base_url: &str) -> Self {
         Self {
-            client: Client::new(),
+            client: crate::net::client(),
             base_url: base_url.trim_end_matches('/').to_string(),
         }
     }
@@ -226,7 +226,7 @@ impl OllamaEmbedder {
     /// Test connectivity to an Ollama server and list available models.
     pub async fn test_connection(base_url: &str) -> Result<OllamaStatus, String> {
         let url = format!("{}/api/tags", base_url.trim_end_matches('/'));
-        let client = Client::new();
+        let client = crate::net::client();
 
         let response = client
             .get(&url)
@@ -265,7 +265,7 @@ impl OllamaEmbedder {
         app_handle: AppHandle,
     ) -> Result<(), String> {
         let url = format!("{}/api/pull", base_url.trim_end_matches('/'));
-        let client = Client::new();
+        let client = crate::net::client();
 
         let request_body = PullRequest {
             name: model.to_string(),

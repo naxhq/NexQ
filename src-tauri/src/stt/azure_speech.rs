@@ -141,7 +141,7 @@ impl AzureSpeechSTT {
     ) {
         let wav_data = Self::encode_wav(&samples);
 
-        let client = reqwest::Client::new();
+        let client = crate::net::client();
         let response = client
             .post(endpoint_url)
             .header("Ocp-Apim-Subscription-Key", subscription_key)
@@ -393,7 +393,7 @@ impl STTProvider for AzureSpeechSTT {
             self.region
         );
 
-        let client = reqwest::Client::new();
+        let client = crate::net::client();
         let response = client
             .post(&token_url)
             .header("Ocp-Apim-Subscription-Key", &self.subscription_key)

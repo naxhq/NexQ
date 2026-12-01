@@ -79,7 +79,7 @@ pub(crate) fn build_chat_body(
 
 impl OpenAICompatClient {
     pub fn new(config: OpenAICompatConfig) -> Self {
-        let client = reqwest::Client::new();
+        let client = crate::net::client();
         Self { config, client, options: RequestOptions::default() }
     }
 

@@ -400,7 +400,7 @@ impl CartesiaSTT {
             .map_err(|_| ConnectError::Auth("The Cartesia API key contains invalid characters".to_string()))?;
         request.headers_mut().insert("X-API-Key", key);
 
-        match tokio::time::timeout(CONNECT_TIMEOUT, tokio_tungstenite::connect_async(request)).await {
+        match tokio::time::timeout(CONNECT_TIMEOUT, crate::net::ws::connect(request)).await {
             Err(_) => Err(ConnectError::Other("Cartesia didn't answer within 10 s".to_string())),
             Ok(Ok((socket, _response))) => Ok(socket),
             Ok(Err(tokio_tungstenite::tungstenite::Error::Http(response))) => {

@@ -69,13 +69,30 @@ pub struct PendingUpdate {
     pub info: UpdateInfo,
 }
 
+/// The updater with the app's proxy setting (Settings → General → Network):
+/// `system` leaves its own default (environment and OS), `none` is direct, and
+/// `manual` goes through the typed proxy unless the update host is bypassed.
+fn build_updater(app: &AppHandle, installer_arg: Option<&str>) -> tauri_plugin_updater::Result<tauri_plugin_updater::Updater> {
+    let mut builder = app.updater_builder();
+    if let Some(arg) = installer_arg {
+        builder = builder.installer_arg(arg);
+    }
+    let host = url::Url::parse("https://github.com/").expect("update host");
+    builder = match crate::net::updater_choice(&host) {
+        crate::net::UpdaterRoute::Default => builder,
+        crate::net::UpdaterRoute::Direct => builder.no_proxy(),
+        crate::net::UpdaterRoute::Proxy(proxy) => builder.proxy(proxy),
+    };
+    builder.build()
+}
+
 /// Check for an available update.
 ///
 /// Returns `Some(UpdateInfo)` if a newer version is available, or `None` if the
 /// app is already up-to-date.
 #[command]
 pub async fn check_for_update(app: AppHandle) -> Result<Option<UpdateInfo>, String> {
-    let updater = app.updater().map_err(|e| format!("Failed to get updater: {}", e))?;
+    let updater = build_updater(&app, None).map_err(|e| format!("Failed to get updater: {}", e))?;
 
     let update = updater
         .check()
@@ -111,7 +128,7 @@ pub async fn download_update(
 }
 
 async fn download_into_pending(app: &AppHandle, state: &AppState) -> Result<UpdateInfo, String> {
-    let updater = app.updater().map_err(|e| format!("Failed to get updater: {}", e))?;
+    let updater = build_updater(app, None).map_err(|e| format!("Failed to get updater: {}", e))?;
     let update = updater
         .check()
         .await
@@ -165,11 +182,7 @@ async fn download_into_pending(app: &AppHandle, state: &AppState) -> Result<Upda
 /// `version` as an [`Update`] whose installer gets [`POST_UPDATE_QUIT_ARG`]
 /// (installer arguments are fixed when the updater is built).
 async fn quit_variant(app: &AppHandle, version: &str) -> Option<Update> {
-    let checked = match app
-        .updater_builder()
-        .installer_arg(POST_UPDATE_QUIT_ARG)
-        .build()
-    {
+    let checked = match build_updater(app, Some(POST_UPDATE_QUIT_ARG)) {
         Ok(updater) => updater.check().await.map_err(|e| e.to_string()),
         Err(e) => Err(e.to_string()),
     };
