@@ -616,7 +616,14 @@ pub fn classify_acp_error(code: Option<i64>, text: &str) -> AgentErrorKind {
         || t.contains("sign in")
         || t.contains("login required")
         || t.contains("set an auth method")
-        || t.contains("auth method");
+        || t.contains("auth method")
+        // A provider refusing the key itself (seen live through OpenCode):
+        // Anthropic, OpenAI and Google word it differently.
+        || t.contains("invalid x-api-key")
+        || t.contains("invalid api key")
+        || t.contains("incorrect api key")
+        || t.contains("api key not valid")
+        || t.contains("authentication_error");
     if auth {
         return AgentErrorKind::NotLoggedIn;
     }
@@ -626,6 +633,18 @@ pub fn classify_acp_error(code: Option<i64>, text: &str) -> AgentErrorKind {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_provider_refusing_the_key_asks_to_sign_in_again() {
+        for text in [
+            "Internal error: invalid x-api-key",
+            "Incorrect API key provided: sk-...",
+            "API key not valid. Please pass a valid API key.",
+            "{\"type\":\"error\",\"error\":{\"type\":\"authentication_error\"}}",
+        ] {
+            assert_eq!(classify_acp_error(Some(-32603), text), AgentErrorKind::NotLoggedIn, "{text}");
+        }
+    }
 
     fn fixture(name: &str) -> Value {
         let path = Path::new(env!("CARGO_MANIFEST_DIR"))
