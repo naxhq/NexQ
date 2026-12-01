@@ -205,7 +205,7 @@ pub fn is_usage_cap(error: &str) -> bool {
     if ["per minute", "per min", "tpm", "rpm"].iter().any(|p| t.contains(p)) {
         return false;
     }
-    ["usage limit", "quota", "credit", "billing", "payment"].iter().any(|p| t.contains(p))
+    ["usage limit", "quota", "credit", "billing", "payment", "allowance", "spend limit"].iter().any(|p| t.contains(p))
 }
 
 /// Variables removed from the child: they would point OpenCode at config or
@@ -444,6 +444,12 @@ pub fn find_opencode() -> Option<PathBuf> {
 /// message rather than run without its guards.
 pub const TESTED_VERSION: (u64, u64) = (1, 19);
 
+/// The command that installs the release line NexQ is tested with
+/// (`npm i -g opencode-ai@1.19`): the one place the pin is written into a command.
+pub fn install_command() -> String {
+    format!("npm i -g opencode-ai@{}.{}", TESTED_VERSION.0, TESTED_VERSION.1)
+}
+
 /// Whether the output of `opencode --version` names a release NexQ is tested
 /// with. A version that can't be read is let through (the session's own
 /// handshake then tells if something is wrong); a newer or older line is not.
@@ -461,8 +467,10 @@ pub fn check_tested_version(version_output: Option<&str>) -> Result<(), String> 
     match found {
         Some(v) if v == TESTED_VERSION => Ok(()),
         Some((major, minor)) => Err(format!(
-            "OpenCode {major}.{minor} hasn't been tested with NexQ, which works with OpenCode {}.{}.x. Install that version (for example `npm i -g opencode-ai@{}.{}`), then check the connection.",
-            TESTED_VERSION.0, TESTED_VERSION.1, TESTED_VERSION.0, TESTED_VERSION.1
+            "OpenCode {major}.{minor} hasn't been tested with NexQ, which works with OpenCode {}.{}.x. Install that version (for example `{}`), then check the connection.",
+            TESTED_VERSION.0,
+            TESTED_VERSION.1,
+            install_command()
         )),
         None => Ok(()),
     }
@@ -472,6 +480,12 @@ pub fn check_tested_version(version_output: Option<&str>) -> Result<(), String> 
 /// the status shows as the version it needs), else `None`.
 pub fn required_release(version_output: Option<&str>) -> Option<String> {
     check_tested_version(version_output).err().map(|_| tested_line())
+}
+
+/// Is this the error of an OpenCode turn that ended on a spent allowance (a usage cap, not a
+/// rate limit that outlasted the grace)? Said by `AcpSession` in `end_on_failed_call`.
+pub fn is_cap_turn_error(error: &str) -> bool {
+    error.starts_with("OpenCode could not get an answer from the model") && is_usage_cap(error)
 }
 
 /// `1.19.x`: the release line NexQ is tested with, as screens name it.
@@ -598,6 +612,25 @@ mod tests {
         assert!(check_tested_version(None).is_ok());
         assert!(check_tested_version(Some("")).is_ok());
         assert!(check_tested_version(Some("dev build")).is_ok());
+    }
+
+    #[test]
+    fn the_install_command_derives_from_the_tested_version() {
+        assert_eq!(install_command(), format!("npm i -g opencode-ai@{}.{}", TESTED_VERSION.0, TESTED_VERSION.1));
+        assert_eq!(install_command(), "npm i -g opencode-ai@1.19");
+        // The refusal for another release says the same command.
+        assert!(check_tested_version(Some("1.20.0")).unwrap_err().contains(&install_command()));
+        assert!(tested_line().starts_with(&format!("{}.{}", TESTED_VERSION.0, TESTED_VERSION.1)));
+    }
+
+    #[test]
+    fn a_spent_allowance_or_spend_limit_is_a_cap() {
+        for cap in ["You have reached your monthly spend limit.", "Your daily allowance is used up."] {
+            assert!(is_usage_cap(cap), "{cap}");
+        }
+        assert!(is_cap_turn_error("OpenCode could not get an answer from the model: Free usage limit reached."));
+        assert!(!is_cap_turn_error("OpenCode could not get an answer from the model: Upstream request failed: Model is unavailable."));
+        assert!(!is_cap_turn_error("Claude usage limit reached"));
     }
 
     #[test]

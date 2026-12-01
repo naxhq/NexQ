@@ -149,7 +149,7 @@ pub struct AppState {
     /// Post-meeting recording pipelines still running (WAV → Opus + DB update).
     pub recording_jobs: Arc<AtomicUsize>,
     /// CLI agent sessions (live / past meeting / utility) of the active
-    /// provider (Claude, Antigravity or Codex). `setup` replaces this with one
+    /// provider (Claude, Antigravity, Codex or OpenCode). `setup` replaces this with one
     /// that emits `agent_session_status` to the app.
     pub agent_sessions: Arc<AgentSessionManager>,
     /// Workspace chat: request guard, session fingerprints, search indexer.

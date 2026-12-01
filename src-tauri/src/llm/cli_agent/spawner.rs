@@ -192,7 +192,7 @@ pub fn opencode_launch(program: std::path::PathBuf, cfg: &SessionConfig) -> AcpL
 /// A launch that opens a session only to read its models and the sign-in
 /// (no model, no servers, nothing allowed), under the same lock-down.
 pub fn opencode_probe_launch(program: std::path::PathBuf) -> AcpLaunch {
-    let mut cfg = SessionConfig {
+    let cfg = SessionConfig {
         kind: CliAgentKind::OpenCode,
         model: String::new(),
         effort: None,
@@ -201,7 +201,6 @@ pub fn opencode_probe_launch(program: std::path::PathBuf) -> AcpLaunch {
         sources: None,
         approvals: None,
     };
-    cfg.system_prompt.clear();
     // A probe only lists models: it needs no model of its own.
     let mut launch = opencode_launch(program, &cfg);
     launch.require_model = false;

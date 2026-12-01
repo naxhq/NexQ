@@ -440,8 +440,9 @@ pub async fn fetch_models(kind: CliAgentKind) -> Result<Vec<ClaudeModelInfo>, St
             let (status, models) = cli_agent_status_cached(kind, false).await;
             if let Some(line) = status.required_version {
                 return Err(format!(
-                    "OpenCode {} is not a release NexQ is tested with. Install {line}: npm i -g opencode-ai@1.19",
-                    status.version.unwrap_or_default()
+                    "OpenCode {} is not a release NexQ is tested with. Install {line}: {}",
+                    status.version.unwrap_or_default(),
+                    super::acp::opencode::install_command()
                 ));
             }
             models.ok_or_else(|| "OpenCode did not list its models".to_string())
