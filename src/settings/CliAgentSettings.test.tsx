@@ -825,17 +825,14 @@ describe("CliAgentSettings: Antigravity and Codex", () => {
     npm_only: false,
     required_version: null,
   };
+  const ENV_NOTE = "Uses a key from this PC's environment. This provider bills you per use.";
   const OC_CATALOG: ClaudeModelInfo[] = [
     codexModel("anthropic/claude-sonnet-4-5", "Anthropic/Claude Sonnet 4.5", []),
-    codexModel("openai/gpt-5", "OpenAI/GPT-5", []),
-    {
-      ...codexModel("opencode/big-pickle", "OpenCode Zen/Big Pickle (free cloud model)", []),
-      description:
-        "Free cloud model hosted by OpenCode. Your prompts go to its servers, and some free models may keep what you send and use it to improve the model (see opencode.ai/docs/console/models for which). Free models can go away at any time. For confidential meetings, sign in to your own provider with `opencode auth login`.",
-    },
+    codexModel("anthropic/claude-opus-4", "Anthropic/Claude Opus 4", []),
+    { ...codexModel("google/gemini-3-flash", "Google/Gemini 3 Flash", []), description: ENV_NOTE },
   ];
 
-  it("OpenCode: a fourth tile with its mark, listed models with the free one last and labelled, no effort", async () => {
+  it("OpenCode: a fourth tile with its mark; models grouped by provider, none chosen until picked, no effort", async () => {
     statusOf.opencode_cli = OC_SIGNED_IN;
     useConfigStore.setState({ cliAgentModels: { opencode_cli: OC_CATALOG } });
     renderSettings({ selectedProvider: "opencode_cli" });
@@ -843,50 +840,50 @@ describe("CliAgentSettings: Antigravity and Codex", () => {
     const tile = screen.getByRole("button", { name: /^OpenCode\b/ });
     expect(tile.querySelector("svg path")?.getAttribute("d")).toBe("M22 24H2V0h20zM17 4.8H7v14.4h10z");
     expect(screen.getByTestId("opencode-status-dot")).toHaveAttribute("data-state", "connected");
+    // Nothing saved: no model is shown as chosen, and the first listed one is not used for them.
     expect(optionTexts("Fast model")).toEqual([
+      "Pick a model",
       "Anthropic/Claude Sonnet 4.5",
-      "OpenAI/GPT-5",
-      "OpenCode Zen/Big Pickle (free cloud model)",
+      "Anthropic/Claude Opus 4",
+      "Google/Gemini 3 Flash",
     ]);
-    // Nothing saved: the first model that is not a free cloud one, never the free one.
-    expect(screen.getByLabelText("Fast model")).toHaveValue("anthropic/claude-sonnet-4-5");
-    expect(screen.getByLabelText("Deep model")).toHaveValue("anthropic/claude-sonnet-4-5");
+    expect(screen.getByLabelText("Fast model")).toHaveValue("");
+    expect(screen.getByLabelText("Deep model")).toHaveValue("");
+    // Grouped by provider; the provider that is there because of a key in the environment says so.
+    const groups = Array.from(screen.getByLabelText("Fast model").querySelectorAll("optgroup")).map((g) => g.label);
+    expect(groups).toEqual(["Anthropic", "Google (pay per use)"]);
+    expect(screen.getByTestId("opencode-providers")).toHaveTextContent(
+      "Connected: Anthropic, Google (key from this PC, pay per use).",
+    );
     expect(screen.queryByLabelText("Fast effort")).not.toBeInTheDocument();
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
     expect(screen.getByText(/runs each model at its own effort level/)).toBeInTheDocument();
     // A pick is saved as the provider/model id.
-    fireEvent.change(screen.getByLabelText("Deep model"), { target: { value: "openai/gpt-5" } });
+    fireEvent.change(screen.getByLabelText("Deep model"), { target: { value: "anthropic/claude-opus-4" } });
     await waitFor(() =>
-      expect(ipc.setCliAgentConfig).toHaveBeenCalledWith("opencode_cli", expect.objectContaining({ deep_model: "openai/gpt-5" })),
+      expect(ipc.setCliAgentConfig).toHaveBeenCalledWith("opencode_cli", expect.objectContaining({ deep_model: "anthropic/claude-opus-4" })),
     );
   });
 
-  it("OpenCode: a free model the user picked is kept, and only free models listed means nothing is chosen for them", async () => {
+  it("OpenCode: a picked model is shown, a key from the environment says it bills, and a gone one is not replaced", async () => {
     statusOf.opencode_cli = OC_SIGNED_IN;
     useConfigStore.setState({
       cliAgentModels: { opencode_cli: OC_CATALOG },
       cliAgentConfigs: {
         ...DEFAULT_CLI_AGENT_CONFIGS,
-        opencode_cli: { ...DEFAULT_CLI_AGENT_CONFIGS.opencode_cli, fast_model: "opencode/big-pickle" },
+        opencode_cli: { ...DEFAULT_CLI_AGENT_CONFIGS.opencode_cli, fast_model: "google/gemini-3-flash", deep_model: "opencode/big-pickle" },
       },
     });
     renderSettings({ selectedProvider: "opencode_cli" });
     await screen.findByText("Signed in to a provider");
-    expect(screen.getByLabelText("Fast model")).toHaveValue("opencode/big-pickle");
-    // The warning is on screen, not only in a tooltip, and the model that is not free has none.
-    expect(screen.getByTestId("fast_model-note")).toHaveTextContent(/may keep what you send.*confidential meetings/);
-    expect(screen.queryByTestId("deep_model-note")).not.toBeInTheDocument();
-    expect(cliTierLabel("opencode_cli", "opencode/big-pickle", "low", OC_CATALOG)).toBe("OpenCode Zen/Big Pickle (free cloud model)");
-    // Signed out, so only the free model is listed: no tier shows it as the one that runs.
-    expect(cliTierLabel("opencode_cli", "", "low", [OC_CATALOG[2]])).toBe("Default");
-    expect(cliTierLabel("opencode_cli", "", "low", OC_CATALOG)).toBe("Anthropic/Claude Sonnet 4.5");
-  });
-
-  it("OpenCode: not installed names the npm package, signed out names opencode auth login and opens its terminal", async () => {
-    renderSettings({ selectedProvider: "opencode_cli" });
-    expect(await screen.findByText(/npm i -g opencode-ai/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /get opencode/i })).toHaveAttribute("href", "https://opencode.ai");
-    expect(screen.getByRole("button", { name: "Use OpenCode" })).toBeDisabled();
+    expect(screen.getByLabelText("Fast model")).toHaveValue("google/gemini-3-flash");
+    expect(screen.getByTestId("fast_model-note")).toHaveTextContent("bills you per use");
+    // A saved model that is no longer offered (a free one is never offered) is not swapped for another.
+    expect(screen.getByLabelText("Deep model")).toHaveValue("");
+    expect(screen.getByText("No longer offered. Pick another model.")).toBeInTheDocument();
+    expect(cliTierLabel("opencode_cli", "google/gemini-3-flash", "low", OC_CATALOG)).toBe("Google/Gemini 3 Flash");
+    expect(cliTierLabel("opencode_cli", "", "low", OC_CATALOG)).toBe("No model picked");
+    expect(cliTierLabel("opencode_cli", "", "low", [])).toBe("No model picked");
   });
 
   it("OpenCode: signed out shows the sign-in command, never as connected", async () => {
@@ -897,11 +894,28 @@ describe("CliAgentSettings: Antigravity and Codex", () => {
     renderSettings({ selectedProvider: "opencode_cli" });
     fireEvent.click(await screen.findByRole("button", { name: /open terminal to log in/i }));
     await waitFor(() => expect(ipc.openCliLoginTerminal).toHaveBeenCalledWith("opencode_cli"));
-    expect(screen.getByText(/opencode auth login/)).toBeInTheDocument();
+    expect(screen.getAllByText(/opencode auth login/).length).toBeGreaterThan(0);
     expect(screen.getByTestId("opencode-status-dot")).toHaveAttribute("data-state", "logged_out");
     expect(screen.getByRole("button", { name: "OpenCode, logged out, not in use" })).toBeInTheDocument();
-    // No other vendor's subscription is claimed anywhere on the page.
+    // No free cloud model is offered or mentioned, and no other vendor's subscription is claimed.
+    expect(screen.queryByText(/free cloud model/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/ChatGPT subscription|Claude subscription|Google subscription/i)).not.toBeInTheDocument();
+  });
+
+  it("OpenCode: a release NexQ is not tested with says what to install, with the command", async () => {
+    statusOf.opencode_cli = { ...OC_SIGNED_IN, version: "1.20.1", required_version: "1.19.x" };
+    renderSettings({ selectedProvider: "opencode_cli" });
+    expect(await screen.findByText(/NexQ is tested with OpenCode 1\.19\.x/)).toBeInTheDocument();
+    expect(screen.getByTestId("update-command")).toHaveTextContent("npm i -g opencode-ai@1.19");
+    expect(screen.getByText("Needs OpenCode 1.19.x")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Use OpenCode" })).toBeDisabled();
+  });
+
+  it("OpenCode: not installed names the npm package, signed out names opencode auth login and opens its terminal", async () => {
+    renderSettings({ selectedProvider: "opencode_cli" });
+    expect(await screen.findByText(/npm i -g opencode-ai/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /get opencode/i })).toHaveAttribute("href", "https://opencode.ai");
+    expect(screen.getByRole("button", { name: "Use OpenCode" })).toBeDisabled();
   });
 
   it("labels tiers per agent: effort for Codex, none for Antigravity, first listed when empty", () => {

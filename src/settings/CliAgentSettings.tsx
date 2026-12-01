@@ -12,6 +12,8 @@ import {
   outdatedNote,
   updateCommand,
   updateShell,
+  needsReleaseLine,
+  OPENCODE_INSTALL_COMMAND,
 } from "../lib/agentUsage";
 import { getApiKey, listModels, openCliLoginTerminal } from "../lib/ipc";
 import { ProviderLogo } from "../components/icons/ProviderLogos";
@@ -29,6 +31,7 @@ import {
   cliEffortLabel,
   effortRanks,
   resolveListedModel,
+  opencodeProviderGroups,
   type CliAgentInfo,
 } from "../lib/cliAgents";
 import type { AgentSessionStatus, ClaudeCliConfig, ClaudeModelInfo, CliAgentKind, CliAgentStatus } from "../lib/types";
@@ -501,16 +504,16 @@ function AgentDetails({
         {state === "outdated" && status && (
           <div className="mt-3 rounded-lg border border-warning/20 bg-warning/5 px-4 py-3">
             <p className="text-xs text-muted-foreground">{outdatedNote(status)}</p>
-            {status.binary_path && (
+            {(needsReleaseLine(status) || status.binary_path) && (
               <>
                 <p className="mt-2 text-meta text-muted-foreground">
-                  {`In ${updateShell(status.binary_path)}:`}
+                  {`In ${needsReleaseLine(status) ? "a terminal" : updateShell(status.binary_path ?? "")}:`}
                 </p>
                 <code
                   data-testid="update-command"
                   className="mt-1 block select-all break-all rounded-md border border-border/30 bg-background px-2.5 py-1.5 font-mono text-meta text-foreground"
                 >
-                  {updateCommand(status.binary_path)}
+                  {needsReleaseLine(status) ? OPENCODE_INSTALL_COMMAND : updateCommand(status.binary_path ?? "")}
                 </code>
               </>
             )}
@@ -609,6 +612,9 @@ function ModelSettings({ agent, active }: { agent: CliAgentInfo; active: boolean
     update(patch);
   };
 
+  const isOpenCode = kind === "opencode_cli";
+  const openCodeGroups = isOpenCode ? opencodeProviderGroups(models) : [];
+
   return (
     <div>
       <div className="flex items-baseline justify-between">
@@ -627,6 +633,13 @@ function ModelSettings({ agent, active }: { agent: CliAgentInfo; active: boolean
           )
         )}
       </div>
+      {isOpenCode && (
+        <p className="mt-1 text-meta text-muted-foreground" data-testid="opencode-providers">
+          {openCodeGroups.length === 0
+            ? "No provider connected yet. Run `opencode auth login`, then check the connection."
+            : `Connected: ${openCodeGroups.map((g) => (g.perUse ? `${g.label} (key from this PC, pay per use)` : g.label)).join(", ")}. Pick a model for each tier; NexQ never picks one for you.`}
+        </p>
+      )}
       <div className="mt-2 space-y-2">
         {rows.map((row) => {
           const saved = config[row.model];
@@ -645,7 +658,7 @@ function ModelSettings({ agent, active }: { agent: CliAgentInfo; active: boolean
               : [...effortRanks(kind)];
           // Shown as the session will run it; the saved effort is kept as chosen.
           const effort = cliEffectiveEffort(kind, info, config[row.effort]) ?? "";
-          const selectValue = isClaude ? saved : (info?.value ?? saved);
+          const selectValue = isClaude ? saved : isOpenCode ? (info?.value ?? "") : (info?.value ?? saved);
           return (
             <div key={row.tier} className="flex items-start gap-3">
               <div className="w-40 shrink-0 pt-0.5">
@@ -680,6 +693,24 @@ function ModelSettings({ agent, active }: { agent: CliAgentInfo; active: boolean
                         </optgroup>
                       )}
                     </>
+                  ) : isOpenCode ? (
+                    <>
+                      {/* Nothing is chosen until the user picks: the first listed model never runs on its own. */}
+                      {!info && (
+                        <option value="" disabled>
+                          {models.length === 0 ? "No model available" : "Pick a model"}
+                        </option>
+                      )}
+                      {openCodeGroups.map((g) => (
+                        <optgroup key={g.id} label={g.perUse ? `${g.label} (pay per use)` : g.label}>
+                          {g.models.map((m) => (
+                            <option key={m.value} value={m.value}>
+                              {m.display_name || m.value}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </>
                   ) : models.length === 0 ? (
                     <option value={saved}>{saved || "Default model"}</option>
                   ) : (
@@ -697,7 +728,11 @@ function ModelSettings({ agent, active }: { agent: CliAgentInfo; active: boolean
                 )}
                 {unavailable && (
                   <p className="mt-1 text-meta text-warning">
-                    {isClaude ? "No longer available" : `No longer offered — using ${info?.display_name || info?.value}`}
+                    {isClaude
+                      ? "No longer available"
+                      : isOpenCode
+                        ? "No longer offered. Pick another model."
+                        : `No longer offered — using ${info?.display_name || info?.value}`}
                   </p>
                 )}
                 {agent.supportsThinking && (

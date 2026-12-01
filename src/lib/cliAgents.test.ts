@@ -8,6 +8,7 @@ import {
   cliTierLabel,
   isCliAgent,
   OPENCODE_ENABLED,
+  opencodeOffered,
   resolveListedModel,
   visibleCliAgents,
 } from "./cliAgents";
@@ -32,6 +33,14 @@ describe("OpenCode switch", () => {
     expect(OPENCODE_ENABLED).toBe(true);
     expect(visibleCliAgents(CLI_AGENTS, false).map((a) => a.id)).toEqual(["claude_cli", "antigravity_cli", "codex_cli"]);
     expect(visibleCliAgents(CLI_AGENTS, true).map((a) => a.id)).toContain("opencode_cli");
+  });
+});
+
+describe("OpenCode is Windows only", () => {
+  it("is offered on Windows, not on macOS, and always in tests", () => {
+    expect(opencodeOffered(false, false)).toBe(true);
+    expect(opencodeOffered(true, false)).toBe(false);
+    expect(opencodeOffered(true, true)).toBe(true);
   });
 });
 
@@ -79,7 +88,7 @@ describe("CLI_AGENTS", () => {
       deep_model: "gemini-4-neon-medium",
     });
     expect(cliAgentInfo("codex_cli").defaultConfig).toMatchObject({ fast_model: "", deep_model: "", fast_effort: "low", deep_effort: "medium" });
-    // OpenCode saves no model: the first one that is not a free cloud model runs.
+    // OpenCode saves no model, and none is picked for the user.
     expect(cliAgentInfo("opencode_cli").defaultConfig).toMatchObject({ fast_model: "", deep_model: "", fast_effort: "low", deep_effort: "medium", deep_thinking: false });
   });
 

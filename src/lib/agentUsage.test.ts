@@ -15,6 +15,7 @@ import {
   isApiKeyLogin,
   isOutdated,
   outdatedLine,
+  needsReleaseLine,
   outdatedNote,
   updateCommand,
   updateShell,
@@ -146,6 +147,17 @@ describe("outdated Claude Code", () => {
     expect(versionNumber(null)).toBeNull();
     expect(outdatedLine(base)).toBe("Claude Code 2.1.206 is too old");
     expect(outdatedLine({ ...base, version: null })).toBe("Claude Code is too old");
+  });
+
+  it("an OpenCode release NexQ is not tested with needs the 1.19.x line and says how to install it", () => {
+    const opencode = { ...base, version: "1.20.1", required_version: "1.19.x" };
+    expect(isOutdated(opencode)).toBe(true);
+    expect(needsReleaseLine(opencode)).toBe(true);
+    expect(needsReleaseLine(base)).toBe(false);
+    expect(outdatedLine(opencode)).toBe("Needs OpenCode 1.19.x");
+    expect(outdatedNote(opencode)).toBe(
+      "NexQ is tested with OpenCode 1.19.x. Install it with `npm i -g opencode-ai@1.19`, then check the connection.",
+    );
   });
 
   it("says what to do, with the required version", () => {

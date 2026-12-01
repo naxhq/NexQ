@@ -241,7 +241,7 @@ NexQ watches the folders in the Library and reads a changed file a couple of sec
 
 ### Workspace Chat Says a Tool Is Off
 
-Codex and Antigravity can't ask before a tool that changes something yet, so those tools are off in chat. With Claude, update the Claude command-line tool to version 2.1.328 or newer. API and local models can't use tools at all. See [Workspace chat](workspace-chat.md#tool-approval).
+Codex, Antigravity and OpenCode can't ask before a tool that changes something yet, so those tools are off in chat. With Claude, update the Claude command-line tool to version 2.1.328 or newer. API and local models can't use tools at all. See [Workspace chat](workspace-chat.md#tool-approval).
 
 ### "Something this answer used was moved out of this workspace"
 

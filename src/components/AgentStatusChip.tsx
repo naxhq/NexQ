@@ -22,6 +22,7 @@ import {
   isApiBilled,
   isOutdated,
   isRateLimited,
+  needsReleaseLine,
   outdatedLine,
   outdatedNote,
 } from "../lib/agentUsage";
@@ -78,7 +79,7 @@ function providerState(
 ): { state: AgentChipState; label: string } {
   if (!status) return { state: "idle", label: statusError ? "" : "Checking…" };
   if (!status.installed) return { state: "attention", label: status.npm_only ? "Needs native install" : "Not installed" };
-  if (isOutdated(status)) return { state: "attention", label: "Needs update" };
+  if (isOutdated(status)) return { state: "attention", label: needsReleaseLine(status) ? outdatedLine(status) : "Needs update" };
   if (!status.auth) return { state: "idle", label: "" };
   if (!status.auth.logged_in) return { state: "attention", label: "Not logged in" };
   // Usable, but never green: it doesn't use the subscription.
