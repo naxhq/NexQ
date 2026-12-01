@@ -44,7 +44,20 @@ export const CLAUDE_INSTALL_URL = "https://code.claude.com/docs/en/setup";
 export const ANTIGRAVITY_INSTALL_URL = "https://antigravity.google";
 export const OPENCODE_INSTALL_URL = "https://opencode.ai";
 
-export const CLI_AGENTS: CliAgentInfo[] = [
+/**
+ * OpenCode is held for the next release: while this is false it is not offered
+ * anywhere (settings, footer, setup, model picker). The code and tests stay;
+ * tests run with it on. Mirrors Rust `OPENCODE_ENABLED`
+ * (`llm/cli_agent/mod.rs`): flip both together.
+ */
+export const OPENCODE_ENABLED = false;
+
+/** The agents shown, given whether OpenCode is switched on. */
+export function visibleCliAgents(all: readonly CliAgentInfo[], opencodeOn: boolean): CliAgentInfo[] {
+  return all.filter((a) => a.id !== "opencode_cli" || opencodeOn);
+}
+
+const ALL_CLI_AGENTS: CliAgentInfo[] = [
   {
     id: "claude_cli",
     name: "Claude",
@@ -106,6 +119,9 @@ export const CLI_AGENTS: CliAgentInfo[] = [
     defaultConfig: { ...BASE_CONFIG, fast_model: "", deep_model: "", deep_thinking: false },
   },
 ];
+
+/** The agents the UI offers (OpenCode only once `OPENCODE_ENABLED`; always in tests). */
+export const CLI_AGENTS: CliAgentInfo[] = visibleCliAgents(ALL_CLI_AGENTS, OPENCODE_ENABLED || import.meta.env.MODE === "test");
 
 const BY_ID = new Map<string, CliAgentInfo>(CLI_AGENTS.map((a) => [a.id, a]));
 

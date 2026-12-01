@@ -224,6 +224,9 @@ async fn spawn_opencode(cfg: SessionConfig) -> Result<Arc<dyn SessionHandle>, Ag
         .ok()
         .flatten()
         .ok_or_else(|| AgentError::Spawn("OpenCode CLI not installed: opencode not found".into()))?;
+    // NexQ's lock-down is written for one release line: refuse another with a clear message.
+    let version = super::status::version_of(&program, &[]).await;
+    super::acp::opencode::check_tested_version(version.as_deref()).map_err(AgentError::Spawn)?;
     let signed_in = tokio::task::spawn_blocking(signed_in_providers).await.unwrap_or_default();
     let launch = opencode_launch(program, &cfg, &signed_in);
     let cwd = launch.cwd.clone();

@@ -28,6 +28,19 @@ pub mod spawner;
 pub mod status;
 pub mod transcripts;
 
+/// OpenCode is held for the next release: while this is false it is not
+/// offered (provider list) and cannot be routed to (`create_provider`). The code
+/// and its tests stay; tests run with it on (see [`opencode_enabled`]). The
+/// frontend has the twin flag, `OPENCODE_ENABLED` in `src/lib/cliAgents.ts`:
+/// flip both together.
+pub const OPENCODE_ENABLED: bool = false;
+
+/// Whether OpenCode is switched on in this build (always in tests, which cover
+/// its code).
+pub fn opencode_enabled() -> bool {
+    OPENCODE_ENABLED || cfg!(test)
+}
+
 /// Which CLI agent a session talks to. Serialised as the provider id
 /// (`claude_cli`, `antigravity_cli`, `codex_cli`, `opencode_cli`), the string
 /// the frontend uses.
@@ -95,6 +108,16 @@ impl CliAgentKind {
         }
     }
 
+    /// Whether this agent is offered and routable in this build.
+    pub fn is_available(self) -> bool {
+        self.is_available_with(opencode_enabled())
+    }
+
+    /// [`Self::is_available`] for a given state of the OpenCode flag.
+    pub fn is_available_with(self, opencode_on: bool) -> bool {
+        self != CliAgentKind::OpenCode || opencode_on
+    }
+
     pub fn provider_type(self) -> crate::llm::ProviderType {
         match self {
             CliAgentKind::Claude => crate::llm::ProviderType::ClaudeCli,
@@ -153,6 +176,17 @@ mod tests {
         }
         assert!(!CliAgentKind::Antigravity.has_effort_param() && !CliAgentKind::OpenCode.has_effort_param());
         assert!(CliAgentKind::Codex.has_effort_param() && CliAgentKind::Claude.has_effort_param());
+    }
+
+    #[test]
+    fn opencode_is_hidden_while_the_flag_is_off() {
+        for kind in [CliAgentKind::Claude, CliAgentKind::Antigravity, CliAgentKind::Codex] {
+            assert!(kind.is_available_with(false) && kind.is_available_with(true));
+        }
+        assert!(!CliAgentKind::OpenCode.is_available_with(false));
+        assert!(CliAgentKind::OpenCode.is_available_with(true));
+        // tests run with it on, so the OpenCode code stays covered
+        assert!(opencode_enabled() && CliAgentKind::OpenCode.is_available());
     }
 
     #[test]
