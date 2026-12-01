@@ -194,6 +194,7 @@ pub fn delete_workspace_rows(conn: &Connection, workspace_id: &str) -> Result<()
     run_if_table(conn, "workspace_items", "DELETE FROM workspace_items WHERE workspace_id = ?1", &[w])?;
     run_if_table(conn, "workspace_memory", "DELETE FROM workspace_memory WHERE workspace_id = ?1", &[w])?;
     run_if_table(conn, "meeting_borrowed", "DELETE FROM meeting_borrowed WHERE workspace_id = ?1", &[w])?;
+    run_if_table(conn, "vocabulary_terms", "DELETE FROM vocabulary_terms WHERE scope = ?1", &[w])?;
     run_if_table(conn, "workspaces", "DELETE FROM workspaces WHERE id = ?1", &[w])
 }
 

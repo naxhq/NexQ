@@ -1578,6 +1578,9 @@ mod tests {
         ("workspace_chat_commands", "cancel_workspace_request", Exempt("stops a request")),
         ("workspace_chat_commands", "save_answer_to_library", Must),
         ("workspace_chat_commands", "add_answer_to_instructions", Must),
+        ("vocabulary_commands", "get_vocabulary", Read),
+        ("vocabulary_commands", "set_vocabulary", Exempt("a spelling list, not access to anything; read when a meeting starts")),
+        ("vocabulary_commands", "get_vocabulary_usage", Read),
     ];
 
     fn other_sources() -> Vec<(&'static str, String)> {
@@ -1589,6 +1592,7 @@ mod tests {
             ("context_commands", code(include_str!("context_commands.rs"))),
             ("sources_commands", code(include_str!("sources_commands.rs"))),
             ("workspace_chat_commands", code(include_str!("workspace_chat_commands.rs"))),
+            ("vocabulary_commands", code(include_str!("vocabulary_commands.rs"))),
         ]
     }
 

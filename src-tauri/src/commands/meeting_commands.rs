@@ -152,11 +152,15 @@ pub(crate) fn live_session_record_flags(
         sent = finals.iter().map(|s| (s.id.clone(), SentLine::held(&s.text))).collect();
     }
     let record = SessionRecord {
-        system_prompt: routing::live_system_prompt(
-            &scenario_prompt,
-            &speaker_context,
-            &runtime::instructions_with_workspace(&custom_instructions(state), &scoped.scope),
-            &document_rules,
+        // The spelling reference (custom vocabulary) closes the prompt and stays the same for the whole session.
+        system_prompt: crate::vocabulary::with_spelling_reference(
+            routing::live_system_prompt(
+                &scenario_prompt,
+                &speaker_context,
+                &runtime::instructions_with_workspace(&custom_instructions(state), &scoped.scope),
+                &document_rules,
+            ),
+            &crate::vocabulary::for_meeting(state, live_id.as_deref()),
         ),
         preload,
         sent,
@@ -260,10 +264,10 @@ pub(crate) fn past_session_record_flags(
     // The past meeting's own scope, not whatever is running now.
     let scoped = runtime::for_meeting(state, meeting_id);
     let record = SessionRecord {
-        system_prompt: routing::past_system_prompt(&runtime::instructions_with_workspace(
-            &custom_instructions(state),
-            &scoped.scope,
-        )),
+        system_prompt: crate::vocabulary::with_spelling_reference(
+            routing::past_system_prompt(&runtime::instructions_with_workspace(&custom_instructions(state), &scoped.scope)),
+            &crate::vocabulary::for_meeting(state, Some(meeting_id)),
+        ),
         preload,
         generation: stamp.0,
         sources_epoch: stamp.1,

@@ -136,6 +136,8 @@ pub struct GroqWhisperSTT {
     /// A language set on this provider (one side of a meeting) beats the
     /// shared config's, which every side reads.
     language_override: Option<String>,
+    /// Custom vocabulary (workspace terms first): added to the prompt of every call.
+    vocabulary: Vec<String>,
     is_streaming: bool,
     result_tx: Option<mpsc::Sender<TranscriptResult>>,
     stop_flag: Arc<AtomicBool>,
@@ -164,6 +166,7 @@ impl GroqWhisperSTT {
             config: GroqConfig::default(),
             shared_config: None,
             language_override: None,
+            vocabulary: Vec::new(),
             is_streaming: false,
             result_tx: None,
             stop_flag: Arc::new(AtomicBool::new(false)),
@@ -223,6 +226,11 @@ impl GroqWhisperSTT {
         self.config.language = language.to_string();
     }
 
+    /// The custom vocabulary for this provider's meeting (see `crate::vocabulary`).
+    pub fn set_vocabulary(&mut self, terms: Vec<String>) {
+        self.vocabulary = terms;
+    }
+
     /// Apply a GroqConfig directly (used in legacy single-provider path).
     pub fn set_config(&mut self, config: GroqConfig) {
         self.config = config;
@@ -240,6 +248,8 @@ impl GroqWhisperSTT {
         if let Some(language) = &self.language_override {
             config.language = language.clone();
         }
+        // The person's own prompt stays; the vocabulary goes after it, within the 224 tokens.
+        config.prompt = crate::vocabulary::whisper_prompt(&config.prompt, &self.vocabulary);
         config
     }
 
@@ -897,5 +907,20 @@ mod tests {
         auto.pin_language("auto");
         auto.set_shared_config(shared.clone());
         assert_eq!(auto.current_config().language, "auto");
+    }
+
+    #[test]
+    fn the_vocabulary_follows_the_persons_prompt_and_is_read_live() {
+        let shared = Arc::new(RwLock::new(GroqConfig { prompt: "Weekly sync.".to_string(), ..GroqConfig::default() }));
+        let mut p = GroqWhisperSTT::new();
+        p.set_shared_config(shared.clone());
+        assert_eq!(p.current_config().prompt, "Weekly sync.", "no vocabulary: the prompt is untouched");
+        p.set_vocabulary(vec!["NexQ".into(), "Acme".into()]);
+        assert_eq!(p.current_config().prompt, "Weekly sync. NexQ, Acme");
+        // their prompt can still be edited while the meeting runs
+        shared.write().unwrap().prompt = String::new();
+        assert_eq!(p.current_config().prompt, "NexQ, Acme");
+        // the shared config itself is never changed by the vocabulary
+        assert_eq!(shared.read().unwrap().prompt, "");
     }
 }

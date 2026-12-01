@@ -8,7 +8,7 @@ import type {
   AutomaticModel, BriefSettings, BriefSheet, BriefState, NotetakerState, ChatCapabilities, DbIntegrityFinding, DbProblem, RetryOpenResult, ItemPref, ChatItemPrefValue, ChatMeetingPref, DeleteWorkspaceMode, ContextReport, ContextBudget, ContextDepth, IndexStatus, MeetingRecap, LibraryItem, MeetingScope, NoteText,
   MemoryItem, MemorySettings, NoteDoc, NoteEdit, NotetakerSettings, PointProgress, PointSaid,
   TalkingPoint, TalkingPointPatch, WorkspaceChat, WorkspaceChatPatch, WorkspaceDetail, WorkspaceInput, WorkspaceItemKind,
-  WorkspaceMeetingPage, WorkspaceMessage, WorkspacePatch, WorkspaceSummary,
+  WorkspaceMeetingPage, WorkspaceMessage, WorkspacePatch, WorkspaceSummary, VocabularyUsage,
 } from "./types";
 import type {
   StoreRecovery,
@@ -585,6 +585,23 @@ export async function updateDeepgramConfig(config: DeepgramConfig): Promise<void
 
 export async function updateGroqConfig(config: GroqConfig): Promise<void> {
   return invoke("update_groq_config", { configJson: JSON.stringify(config) });
+}
+
+// == IPC: Vocabulary (names and terms speech recognition and the AI should get right) ==
+
+/** A list in order: the global one (no workspace id) or one workspace's. */
+export async function getVocabulary(workspaceId?: string | null): Promise<string[]> {
+  return invoke<string[]>("get_vocabulary", { workspaceId: workspaceId ?? null });
+}
+
+/** Saves a list; the backend cleans it again and returns what it stored. Applies to the next meeting. */
+export async function setVocabulary(terms: string[], workspaceId?: string | null): Promise<string[]> {
+  return invoke<string[]>("set_vocabulary", { workspaceId: workspaceId ?? null, terms });
+}
+
+/** What each provider takes of the terms a meeting in this workspace (none = the default one) would use. */
+export async function getVocabularyUsage(workspaceId?: string | null): Promise<VocabularyUsage> {
+  return invoke<VocabularyUsage>("get_vocabulary_usage", { workspaceId: workspaceId ?? null });
 }
 
 // == IPC: Pause Threshold ==
