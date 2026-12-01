@@ -18,6 +18,7 @@ import { listLocalSTTEngines, deleteLocalSTTModel } from "../lib/ipc";
 import type { LocalSTTEngineInfo, LocalSTTModelInfo } from "../lib/types";
 import { showToast } from "../stores/toastStore";
 import { useSttSetupStore } from "../stores/sttSetupStore";
+import { whisperLiveLabel } from "../lib/whisperLive";
 
 interface LocalModelManagerProps {
   compact?: boolean;
@@ -249,6 +250,7 @@ function ModelRow({
   onSetActive: () => void;
 }) {
   const sizeLabel = formatSize(model.size_bytes);
+  const liveLabel = model.engine === "whisper_cpp" ? whisperLiveLabel(model.id) : null;
 
   return (
     <div
@@ -278,6 +280,9 @@ function ModelRow({
               </span>
               <RatingBadge label="Accuracy" value={model.accuracy_rating} max={5} />
               <RatingBadge label="Speed" value={model.speed_rating} max={5} />
+              {liveLabel && (
+                <span className="text-meta text-muted-foreground">{liveLabel}</span>
+              )}
             </div>
           )}
         </div>

@@ -61,6 +61,7 @@ import {
 } from "lucide-react";
 import { LocalModelManager } from "./LocalModelManager";
 import { open } from "@tauri-apps/plugin-shell";
+import { WHISPER_LIVE_NOTE } from "../lib/whisperLive";
 
 const GROUP_ICONS: Record<SttGroupId, typeof HardDrive> = { device: HardDrive, builtin: Globe, cloud: Cloud };
 
@@ -128,7 +129,7 @@ const PROVIDER_OPTIONS: ProviderOption[] = [
   {
     value: "whisper_cpp",
     label: "Whisper.cpp",
-    description: "Live on this computer, offline, free",
+    description: WHISPER_LIVE_NOTE,
     requiresApiKey: false,
     credentialKey: "",
     requiresModels: "whisper_cpp",
