@@ -16,6 +16,17 @@
  *   fallback provider .......... L65
  *   thinking per provider ...... CHANGELOG.md 2.40.0 (L29), src/settings/ThinkingSettings.tsx,
  *                                src/lib/llmRequestOptions.ts:4-9 (Auto, Off, Low, High; Claude has its own)
+ *
+ * "Other AI apps" block (3.2.0): docs/user-guide/other-ai-apps.md
+ *   which apps ................. intro and the "Add NexQ to an app" table; src-tauri/src/mcp_install/mod.rs:43 (ALL_APPS)
+ *   MCP server that comes with NexQ  intro ("nexq.exe --mcp")
+ *   off by default, read-only, works with NexQ closed ... "What to know first"
+ *   turning it off cuts access .. "Switch it on" (last paragraph)
+ *   workspaces ................. "Choose which workspaces they can read"
+ *   goes to the app's own AI ... "What to know first" (fourth point)
+ *   adds itself, backup first .. "Add NexQ to an app" ("How it edits")
+ *   OpenCode as a CLI agent is NOT listed in LLM_PROVIDERS: src/lib/cliAgents.ts:53 and
+ *   src-tauri/src/llm/cli_agent/mod.rs:36 hold it back (OPENCODE_ENABLED = false) in 3.2.0.
  */
 import { SECTION, STT_PROVIDERS, LLM_PROVIDERS, TRANSLATION_PROVIDERS, COUNTS, doc } from '../data/site';
 
@@ -36,6 +47,7 @@ const SHORT: Record<string, string> = {
   'Your AI provider': 'whichever you set up',
   'Claude subscription': 'Pro or Max, no API key',
   'Codex subscription': 'ChatGPT plan, no API key',
+  OpenCode: 'your OpenCode accounts, Windows, beta',
 };
 const short = (rows: Row[]) => rows.map((r) => ({ name: r.name, note: SHORT[r.name] }));
 
@@ -79,10 +91,10 @@ const POSITIONS = [
   {
     id: 'plan',
     label: 'Your AI plan',
-    tag: 'No API key',
-    verdict: 'Text goes to Anthropic or OpenAI through their own tool, under your account.',
+    tag: 'No key in NexQ',
+    verdict: 'Text goes to your provider through its own tool, under your account.',
     detail:
-      'Claude or ChatGPT. You still pick any speech engine, so keep it on-device if the audio should stay home. You sign in inside each provider’s own tool.',
+      'Claude, ChatGPT, or the providers you use in OpenCode. You still pick any speech engine, so keep it on-device if the audio should stay home. You sign in inside each provider’s own tool.',
     nodes: [
       { title: 'Speech engine', sub: 'your pick, here or cloud', where: 'mix' },
       { title: 'Your plan', sub: 'leaves: the provider, via its own CLI', where: 'out' },
@@ -218,6 +230,32 @@ const TIERS = {
           <div><dt>Numbers</dt><dd>Real tokens, cost and time for each request, as Claude reports them. An estimate, since your plan covers the cost.</dd></div>
           <div><dt>Reach</dt><dd>Tools off, in an empty private folder. The exceptions are the notes folders and tools you add.</dd></div>
           <div><dt>Fallback</dt><dd>If Claude is unavailable, NexQ answers with the provider you chose, and switches back when Claude recovers.</dd></div>
+        </dl>
+      </div>
+    </div>
+
+    <!-- Other AI apps: the MCP server that comes with NexQ, same layout as the Claude spotlight above. -->
+    <div class="ai-claude ai-claude--apps" data-reveal>
+      <div class="ai-claude__intro">
+        <p class="ai-label">Other AI apps</p>
+        <h3 class="h3 mt-3">Ask Claude Desktop about your meetings.</h3>
+        <p class="mt-4 max-w-[34ch] text-muted-foreground">
+          Claude Desktop, Claude Code, Cursor, Codex and OpenCode can search your meetings and read summaries and transcripts,
+          through a small MCP server that comes with NexQ. “What did we decide about pricing last week?”
+        </p>
+        <p class="mt-6 text-sm">
+          <a class="link" href={doc('other-ai-apps')}>Use NexQ in other AI apps</a>
+        </p>
+      </div>
+
+      <div class="ai-claude__spec">
+        <dl class="ai-spec">
+          <div><dt>Off</dt><dd>Until you switch it on in Settings. Switching it off cuts access at once.</dd></div>
+          <div><dt>Read-only</dt><dd>The other app can list, search and read your meetings. It can’t change, add or delete anything.</dd></div>
+          <div><dt>Closed</dt><dd>It reads your saved meetings, so NexQ doesn’t have to be running.</dd></div>
+          <div><dt>Workspaces</dt><dd>All of them, or only the ones you pick. The others don’t show up, not even in search.</dd></div>
+          <div><dt>Setup</dt><dd>NexQ adds itself to the app’s settings after you confirm, and saves a dated copy of the file first.</dd></div>
+          <div><dt>Reach</dt><dd>What the app reads becomes part of your chat with it, and goes to that app’s own AI service. NexQ sends nothing itself.</dd></div>
         </dl>
       </div>
     </div>
@@ -699,6 +737,9 @@ const TIERS = {
   .ai-spec {
     margin-top: 2rem;
     border-top: 1px solid hsl(var(--border));
+  }
+  .ai-claude--apps .ai-spec {
+    margin-top: 0;
   }
   .ai-spec > div {
     display: grid;
