@@ -34,7 +34,11 @@
     "fs:allow-mkdir",
     {
       "identifier": "fs:scope",
-      "allow": [{ "path": "$APPDATA/**" }]
+      "allow": [{ "path": "$APPDATA/**" }],
+      "deny": [
+        { "path": "$APPDATA/export-folder.json" },
+        { "path": "$APPCONFIG/export-folder.json" }
+      ]
     },
     "dialog:allow-save",
     "global-shortcut:default",
