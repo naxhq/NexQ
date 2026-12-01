@@ -1,10 +1,14 @@
 //! Migrations for workspaces and everything built on them (v9 and later).
 //!
-//! All pending steps run in ONE transaction after v8: a failure rolls them all
-//! back, records the error (shown to the user) and the app keeps running as it
-//! did before, with workspaces unavailable. Every step is idempotent and the
-//! applied ones are listed in `schema_steps`, so a kill midway leaves nothing
-//! half done and a step added later still runs.
+//! The workspace steps (v9 to [`LAST_WORKSPACE_STEP`]) run in ONE transaction
+//! after v8: a failure rolls them all back, records the error (shown to the
+//! user) and the app keeps running as it did before, with workspaces
+//! unavailable. The steps after them (title source, recording layout,
+//! vocabulary, retention) don't need workspaces and workspaces don't need them:
+//! each runs in a transaction of its own, and one that fails is named in the
+//! error and logged but leaves workspaces available. Every step is idempotent
+//! and the applied ones are listed in `schema_steps`, so a kill midway leaves
+//! nothing half done and a step added later still runs.
 //!
 //! To add a step (v10 search, v11 chat, v12 notes), write its function in its
 //! own file and add one line to [`STEPS`].
@@ -40,6 +44,11 @@ pub const STEPS: &[Step] = &[
     Step { version: 21, name: "retention", run: crate::retention::migrate },
 ];
 
+/// The last step that belongs to the workspace group (one transaction, and
+/// workspaces are unavailable if it fails). Later steps stand alone.
+pub const LAST_WORKSPACE_STEP: i64 = 17;
+
+const STEP_ERROR_KEY: &str = "schema_step_error";
 const BACKUP_NAME: &str = "nexq-before-workspaces.db";
 const BACKUP_KEEP: Duration = Duration::from_secs(14 * 24 * 3600);
 const ERROR_KEY: &str = "workspace_migration_error";
@@ -115,31 +124,73 @@ pub fn last_error() -> Option<String> {
 /// Runs the pending steps of [`STEPS`] and records whether workspaces are
 /// available in this run. `db_path` is where the pre-upgrade copy goes.
 pub fn run(conn: &Connection, db_path: Option<&Path>) -> Result<(), String> {
-    let result = run_steps(conn, db_path, STEPS);
-    AVAILABLE.store(result.is_ok(), Ordering::SeqCst);
+    let outcome = run_steps_detailed(conn, db_path, STEPS);
+    AVAILABLE.store(outcome.workspaces_ok(), Ordering::SeqCst);
     TABLES_STATE.store(probe_tables(conn).code(), Ordering::SeqCst);
     if let Ok(mut slot) = LAST_ERROR.lock() {
-        *slot = result.as_ref().err().cloned();
+        // What the user sees is why workspaces are off; a later step failing
+        // is only logged.
+        *slot = outcome.workspace.as_ref().err().cloned();
     }
-    result
+    outcome.into_result()
 }
 
-/// Runs the pending `steps` in one transaction (see the module notes).
+/// What a run of the steps did: the workspace group as a whole, and each later
+/// step that failed.
+#[derive(Debug)]
+pub struct Outcome {
+    /// `Err` when the workspace group rolled back.
+    pub workspace: Result<(), String>,
+    /// One message per later step that failed, each naming the step.
+    pub later: Vec<String>,
+}
+
+impl Outcome {
+    /// Whether workspaces can be used: only the workspace group decides.
+    pub fn workspaces_ok(&self) -> bool {
+        self.workspace.is_ok()
+    }
+
+    fn into_result(self) -> Result<(), String> {
+        self.workspace?;
+        if self.later.is_empty() {
+            Ok(())
+        } else {
+            Err(self.later.join(" "))
+        }
+    }
+}
+
+/// Runs the pending `steps` (see the module notes); `Err` for any failure.
 pub fn run_steps(conn: &Connection, db_path: Option<&Path>, steps: &[Step]) -> Result<(), String> {
-    conn.execute_batch(
+    run_steps_detailed(conn, db_path, steps).into_result()
+}
+
+fn workspace_failure(message: String) -> Outcome {
+    Outcome { workspace: Err(message), later: Vec::new() }
+}
+
+/// Runs the pending `steps`: the workspace group in one transaction, every
+/// later step in its own.
+pub fn run_steps_detailed(conn: &Connection, db_path: Option<&Path>, steps: &[Step]) -> Outcome {
+    if let Err(e) = conn.execute_batch(
         "CREATE TABLE IF NOT EXISTS schema_steps (
             version    INTEGER PRIMARY KEY NOT NULL,
             name       TEXT NOT NULL,
             applied_at INTEGER NOT NULL
         );",
-    )
-    .map_err(|e| format!("Couldn't prepare the upgrade: {e}"))?;
+    ) {
+        return workspace_failure(format!("Couldn't prepare the upgrade: {e}"));
+    }
 
-    let applied = applied_versions(conn)?;
+    let applied = match applied_versions(conn) {
+        Ok(applied) => applied,
+        Err(e) => return workspace_failure(e),
+    };
     let mut pending: Vec<&Step> = steps.iter().filter(|s| !applied.contains(&s.version)).collect();
     pending.sort_by_key(|s| s.version);
     if pending.is_empty() {
-        return Ok(());
+        return Outcome { workspace: Ok(()), later: Vec::new() };
     }
 
     if pending.iter().any(|s| s.version == 9) {
@@ -148,17 +199,41 @@ pub fn run_steps(conn: &Connection, db_path: Option<&Path>, steps: &[Step]) -> R
         }
     }
 
-    match apply(conn, &pending) {
-        Ok(()) => {
-            clear_error(conn);
-            Ok(())
+    let (group, later): (Vec<&Step>, Vec<&Step>) = pending.into_iter().partition(|s| s.version <= LAST_WORKSPACE_STEP);
+
+    let workspace = if group.is_empty() {
+        Ok(())
+    } else {
+        match apply(conn, &group) {
+            Ok(()) => {
+                clear_error(conn);
+                Ok(())
+            }
+            Err(e) => {
+                let message = format!("The upgrade for workspaces didn't finish: {e}");
+                record_error(conn, &message);
+                Err(message)
+            }
         }
-        Err(e) => {
-            let message = format!("The upgrade for workspaces didn't finish: {e}");
-            record_error(conn, &message);
-            Err(message)
+    };
+
+    let mut failures = Vec::new();
+    for step in later {
+        if let Err(e) = apply(conn, &[step]) {
+            let message = format!("The upgrade step v{} ({}) didn't finish: {e}", step.version, step.name);
+            log::error!("{message}");
+            failures.push(message);
         }
     }
+    if failures.is_empty() {
+        let _ = conn.execute("DELETE FROM app_state WHERE key = ?1", params![STEP_ERROR_KEY]);
+    } else {
+        let _ = conn.execute(
+            "INSERT OR REPLACE INTO app_state (key, value) VALUES (?1, ?2)",
+            params![STEP_ERROR_KEY, failures.join(" ")],
+        );
+    }
+    Outcome { workspace, later: failures }
 }
 
 fn applied_versions(conn: &Connection) -> Result<Vec<i64>, String> {
@@ -667,6 +742,49 @@ mod tests {
         run_steps(&conn, Some(&path), STEPS).unwrap();
         assert!(table_exists(&conn, "workspaces"));
         assert!(recorded_error(&conn).is_none());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    fn with_step_failing(version: i64) -> Vec<Step> {
+        STEPS
+            .iter()
+            .map(|s| if s.version == version { Step { version, name: s.name, run: failing_step } } else { Step { version: s.version, name: s.name, run: s.run } })
+            .collect()
+    }
+
+    #[test]
+    fn a_failing_later_step_is_named_and_leaves_workspaces_available() {
+        let dir = temp_dir("later-fail");
+        let (conn, path) = v8_database(&dir);
+        let steps = with_step_failing(19);
+        let outcome = run_steps_detailed(&conn, Some(&path), &steps);
+        assert!(outcome.workspaces_ok(), "{:?}", outcome.workspace);
+        assert_eq!(outcome.later.len(), 1);
+        assert!(outcome.later[0].contains("v19") && outcome.later[0].contains("recording_layout"), "{:?}", outcome.later);
+        assert!(tables_present(&conn));
+        assert!(column_exists(&conn, "meetings", "workspace_id").unwrap());
+        // the steps around it were applied; only the failed one is pending
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM schema_steps WHERE version = 19"), 0);
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM schema_steps WHERE version IN (17, 18, 20, 21)"), 4);
+        assert!(recorded_error(&conn).is_none(), "the workspace error is not set");
+        assert!(run_steps(&conn, Some(&path), &steps).unwrap_err().contains("v19"));
+        // fixed by the real step on the next start
+        run_steps(&conn, Some(&path), STEPS).unwrap();
+        assert!(column_exists(&conn, "meetings", "recording_layout").unwrap());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_failing_workspace_step_still_turns_workspaces_off_and_later_steps_still_run() {
+        let dir = temp_dir("ws-fail");
+        let (conn, path) = v8_database(&dir);
+        let steps = with_step_failing(15);
+        let outcome = run_steps_detailed(&conn, Some(&path), &steps);
+        assert!(!outcome.workspaces_ok());
+        assert!(outcome.workspace.as_ref().unwrap_err().contains("v15"));
+        assert!(!table_exists(&conn, "workspaces"), "the group rolled back");
+        assert!(outcome.later.is_empty());
+        assert!(column_exists(&conn, "meetings", "recording_layout").unwrap(), "the independent steps ran");
         let _ = std::fs::remove_dir_all(dir);
     }
 
