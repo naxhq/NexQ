@@ -160,6 +160,19 @@ pub fn apply(config: ProxyConfig) -> Result<(), String> {
     Ok(())
 }
 
+/// Like [`apply`], but a manual config with a username and no password in
+/// memory first asks `load` for the saved one (the credential store), so a
+/// switch to Manual after start still sends the password.
+pub fn apply_loading_password(config: ProxyConfig, load: impl FnOnce() -> Option<String>) -> Result<(), String> {
+    if config.mode == ProxyMode::Manual && !config.username.trim().is_empty() {
+        let mut slot = PASSWORD.lock().unwrap_or_else(|e| e.into_inner());
+        if slot.is_none() {
+            *slot = load();
+        }
+    }
+    apply(config)
+}
+
 /// Keeps the password in memory (it is saved in the credential store by the
 /// caller) and applies it to the manual proxy now in force.
 pub fn set_password(password: Option<String>) {
@@ -215,7 +228,25 @@ fn builder_for(fixed: Option<Arc<Active>>) -> reqwest::ClientBuilder {
 
 /// A client with no further settings.
 pub fn client() -> reqwest::Client {
-    builder().build().unwrap_or_else(|_| reqwest::Client::new())
+    builder().build().unwrap_or_else(|e| fallback_client(&e))
+}
+
+/// Used when the proxied client cannot be built. Never a plain
+/// `reqwest::Client::new()`, which would follow the system proxy even when the
+/// setting says `none` or `manual`.
+fn fallback_client(error: &reqwest::Error) -> reqwest::Client {
+    if fallback_follows_system(active().mode()) {
+        log::warn!("Proxy: the HTTP client could not be built ({error}); using a default client");
+        reqwest::Client::new()
+    } else {
+        log::warn!("Proxy: the HTTP client could not be built ({error}); using a client with no proxy");
+        reqwest::Client::builder().no_proxy().build().unwrap_or_default()
+    }
+}
+
+/// Only `system` mode may fall back to reqwest's own system proxy lookup.
+fn fallback_follows_system(mode: ProxyMode) -> bool {
+    mode == ProxyMode::System
 }
 
 /// One client reused across calls (connection reuse), rebuilt when the proxy
@@ -241,7 +272,7 @@ impl SharedClient {
                 return client.clone();
             }
         }
-        let client = configure(builder()).build().unwrap_or_else(|_| reqwest::Client::new());
+        let client = configure(builder()).build().unwrap_or_else(|e| fallback_client(&e));
         *slot = Some((generation, client.clone()));
         client
     }
@@ -489,6 +520,27 @@ mod tests {
         assert!(apply(ProxyConfig { mode: ProxyMode::Manual, url: "ftp://x".into(), ..ProxyConfig::default() }).is_err());
         assert_eq!(active().mode(), ProxyMode::None);
         apply(ProxyConfig::default()).unwrap();
+
+        // Switching to Manual after start loads the saved password (v3.1 sent
+        // none and got a 407). A password already in memory is kept.
+        let manual = || ProxyConfig { mode: ProxyMode::Manual, url: "p.corp:8080".into(), username: "u".into(), bypass: String::new() };
+        *PASSWORD.lock().unwrap() = None;
+        apply_loading_password(manual(), || Some("saved".into())).unwrap();
+        let target = active().proxy_for(&url("https://api.openai.com/")).unwrap();
+        assert_eq!(target.auth.unwrap().password, "saved");
+        apply_loading_password(manual(), || panic!("must not reload when a password is in memory")).unwrap();
+        // no username: the store is not asked
+        *PASSWORD.lock().unwrap() = None;
+        apply_loading_password(ProxyConfig { username: String::new(), ..manual() }, || panic!("no username")).unwrap();
+        *PASSWORD.lock().unwrap() = None;
+        apply(ProxyConfig::default()).unwrap();
+    }
+
+    #[test]
+    fn the_fallback_client_only_follows_the_system_in_system_mode() {
+        assert!(fallback_follows_system(ProxyMode::System));
+        assert!(!fallback_follows_system(ProxyMode::None));
+        assert!(!fallback_follows_system(ProxyMode::Manual));
     }
 
     #[test]

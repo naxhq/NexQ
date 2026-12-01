@@ -27,7 +27,9 @@ pub fn init(app: &AppHandle) {
 /// not valid is refused with a message for the user and the old setting stays.
 #[command]
 pub fn set_proxy_config(config: ProxyConfig) -> Result<(), String> {
-    net::apply(config)
+    // The password is read at start only in manual mode; switching to manual
+    // later has to load it here, or the proxy answers 407.
+    net::apply_loading_password(config, || CredentialManager::new().get_key(net::PASSWORD_KEY).ok().flatten())
 }
 
 /// Saves the proxy password in the OS credential store (never in config.json).
