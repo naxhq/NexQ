@@ -100,7 +100,7 @@ Changing a side's language during a meeting briefly restarts transcription, the 
 
 ![LLM Providers settings panel](../../website/public/screenshots/Setting/Setting-LLM%20Providers.png)
 
-NexQ supports 11 LLM providers. The LLM powers all AI features: Assist, What to Say, Shorten, Follow-Up, Recap, Ask Question, Meeting Summary, and Action Items.
+NexQ supports 12 LLM providers. The LLM powers all AI features: Assist, What to Say, Shorten, Follow-Up, Recap, Ask Question, Meeting Summary, and Action Items.
 
 | Provider | Type | Cost | Speed | Best For |
 |----------|------|------|-------|----------|
@@ -114,6 +114,7 @@ NexQ supports 11 LLM providers. The LLM powers all AI features: Assist, What to 
 | Claude (subscription, Beta) | Local CLI | Included in your Claude plan | Fast | Using your own Claude Pro/Max login, no API key |
 | Antigravity (subscription, Beta) | Local CLI | Included in your Google AI plan | Fast | Gemini (and other) models through your Google login, no API key |
 | Codex (subscription, Beta) | Local CLI | Included in your ChatGPT plan | Fast | OpenAI models through your ChatGPT login, no API key |
+| OpenCode (Beta) | Local CLI | Your own provider account or key; some free cloud models | Varies by model | Using the accounts and keys you already gave OpenCode |
 | Custom | Configurable | Varies | Varies | Self-hosted or custom endpoints |
 
 ### Choosing an LLM Provider
@@ -128,6 +129,14 @@ NexQ supports 11 LLM providers. The LLM powers all AI features: Assist, What to 
 
 **Use Antigravity or Codex (subscription, Beta)** the same way if you pay for Google AI or ChatGPT. Install the CLI (Antigravity from antigravity.google, Codex with `npm i -g @openai/codex`), sign in once with the Log in button in Settings > LLM Providers, then pick Fast and Deep models there. NexQ fetches each CLI's current model list every time it starts. Notes folders and MCP servers from Personal Sources work with all three. Antigravity and Codex read your notes only through NexQ's own read-only notes tool, and they can't run commands, write files or search the web. Image attachments still need Claude.
 
+**Use OpenCode (Beta)** if you already use [OpenCode](https://opencode.ai) with your own accounts or API keys, or want to try its free cloud models.
+
+- **Install and sign in.** Install it (for example `npm i -g opencode-ai`), then run `opencode auth login` in a terminal and pick a provider. You can also use a provider key that is already set in your environment, such as `GEMINI_API_KEY` (that provider then bills you per use). Your credentials stay with OpenCode: NexQ only looks at which providers are signed in, never at the keys. NexQ is tested with OpenCode 1.19.x and tells you if another version is installed. Then open Settings > LLM Providers, choose OpenCode and click Check connection.
+- **Pick the models yourself.** NexQ lists the models OpenCode offers for your accounts each time it starts, and you choose Fast and Deep models. OpenCode runs every model at its own effort level, so there is no effort setting.
+- **Free cloud models.** Without signing in, OpenCode offers a few free models hosted by OpenCode. NexQ marks them "(free cloud model)" and never picks one for you. Your prompts go to OpenCode's servers, and some free models may keep what you send and use it to improve the model during their free period. [OpenCode's page on its models](https://opencode.ai/docs/console/models) says which ones. Free models also have a daily allowance and can be withdrawn at any time. When the allowance is used up NexQ says so after a few seconds instead of waiting. For confidential meetings, sign in to your own provider and pick one of its models instead.
+- **Your OpenCode setup stays out of it.** NexQ runs OpenCode with its own empty settings and its own session history, so your OpenCode config, plugins, MCP servers, skills and past sessions are not loaded and are not changed. NexQ turns every OpenCode tool off except its own read-only notes tool and the MCP servers you allowed under Personal Sources, so OpenCode can't run commands, write files or open web pages for NexQ.
+- **What it can't do yet.** It can't ask before running a tool, so tools that change things are off, as with Codex and Antigravity. Image attachments still need Claude.
+
 **Use Anthropic (Claude)** if you prefer nuanced, well-reasoned responses, especially for complex or sensitive topics.
 
 ### Choosing a model for chat, notes and the brief
@@ -140,7 +149,7 @@ Live answers use the provider you set above. Three newer features can use a diff
 
 None of them switches to another provider if yours fails. They say what failed and let you choose. A live answer always goes first: on a local server (Ollama, LM Studio or a local custom server) it can stop a chat answer or hold back notes that use the same server.
 
-Only the subscription providers (Claude, Codex, Antigravity) can read folders and use tools in a chat. Claude asks before a tool that could change something (version 2.1.328 or newer); Codex and Antigravity can't ask yet, so those tools are off for them. API and local models answer from the passages NexQ finds and can't use tools.
+Only the subscription providers and OpenCode (Claude, Codex, Antigravity, OpenCode) can read folders and use tools in a chat. Claude asks before a tool that could change something (version 2.1.328 or newer); Codex, Antigravity and OpenCode can't ask yet, so those tools are off for them. API and local models answer from the passages NexQ finds and can't use tools.
 
 ## Local vs Cloud Tradeoffs
 

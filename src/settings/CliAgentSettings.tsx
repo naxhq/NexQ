@@ -690,6 +690,11 @@ function ModelSettings({ agent, active }: { agent: CliAgentInfo; active: boolean
                     ))
                   )}
                 </select>
+                {!isClaude && info?.description && (
+                  <p className="mt-1 text-meta text-muted-foreground" data-testid={`${row.model}-note`}>
+                    {info.description}
+                  </p>
+                )}
                 {unavailable && (
                   <p className="mt-1 text-meta text-warning">
                     {isClaude ? "No longer available" : `No longer offered — using ${info?.display_name || info?.value}`}

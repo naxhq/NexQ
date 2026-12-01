@@ -45,12 +45,12 @@ export const ANTIGRAVITY_INSTALL_URL = "https://antigravity.google";
 export const OPENCODE_INSTALL_URL = "https://opencode.ai";
 
 /**
- * OpenCode is held for the next release: while this is false it is not offered
- * anywhere (settings, footer, setup, model picker). The code and tests stay;
- * tests run with it on. Mirrors Rust `OPENCODE_ENABLED`
- * (`llm/cli_agent/mod.rs`): flip both together.
+ * OpenCode switch: while this is false it is not offered anywhere (settings,
+ * footer, setup, model picker). On since it was run for real against OpenCode
+ * 1.19. Mirrors Rust `OPENCODE_ENABLED` (`llm/cli_agent/mod.rs`): flip both
+ * together.
  */
-export const OPENCODE_ENABLED = false;
+export const OPENCODE_ENABLED = true;
 
 /** The agents shown, given whether OpenCode is switched on. */
 export function visibleCliAgents(all: readonly CliAgentInfo[], opencodeOn: boolean): CliAgentInfo[] {
@@ -111,7 +111,7 @@ const ALL_CLI_AGENTS: CliAgentInfo[] = [
     effortNote: "OpenCode runs each model at its own effort level, so there is no separate effort setting.",
     supportsThinking: false,
     loginHint:
-      "Sign in once in a terminal: run `opencode auth login` and pick a provider. Your credentials stay with OpenCode. Its free cloud models never run unless you pick one yourself.",
+      "Sign in once in a terminal: run `opencode auth login` and pick a provider. Your credentials stay with OpenCode. Its free cloud models never run unless you pick one yourself, and some of them may keep what you send, so use your own provider for confidential meetings.",
     installHint:
       "OpenCode isn't installed on this PC. Install it (for example `npm i -g opencode-ai`), run `opencode auth login` once, then check the connection.",
     installUrl: OPENCODE_INSTALL_URL,

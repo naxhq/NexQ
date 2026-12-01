@@ -830,7 +830,8 @@ describe("CliAgentSettings: Antigravity and Codex", () => {
     codexModel("openai/gpt-5", "OpenAI/GPT-5", []),
     {
       ...codexModel("opencode/big-pickle", "OpenCode Zen/Big Pickle (free cloud model)", []),
-      description: "Free cloud model hosted by OpenCode: your prompts go to its servers.",
+      description:
+        "Free cloud model hosted by OpenCode. Your prompts go to its servers, and some free models may keep what you send and use it to improve the model (see opencode.ai/docs/console/models for which). Free models can go away at any time. For confidential meetings, sign in to your own provider with `opencode auth login`.",
     },
   ];
 
@@ -872,6 +873,9 @@ describe("CliAgentSettings: Antigravity and Codex", () => {
     renderSettings({ selectedProvider: "opencode_cli" });
     await screen.findByText("Signed in to a provider");
     expect(screen.getByLabelText("Fast model")).toHaveValue("opencode/big-pickle");
+    // The warning is on screen, not only in a tooltip, and the model that is not free has none.
+    expect(screen.getByTestId("fast_model-note")).toHaveTextContent(/may keep what you send.*confidential meetings/);
+    expect(screen.queryByTestId("deep_model-note")).not.toBeInTheDocument();
     expect(cliTierLabel("opencode_cli", "opencode/big-pickle", "low", OC_CATALOG)).toBe("OpenCode Zen/Big Pickle (free cloud model)");
     // Signed out, so only the free model is listed: no tier shows it as the one that runs.
     expect(cliTierLabel("opencode_cli", "", "low", [OC_CATALOG[2]])).toBe("Default");

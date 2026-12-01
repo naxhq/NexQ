@@ -27,9 +27,9 @@ function model(value: string, display: string, levels: string[], def?: string): 
   };
 }
 
-describe("OpenCode hold", () => {
-  it("is held for this release: off in the shipped build, listed only when switched on", () => {
-    expect(OPENCODE_ENABLED).toBe(false);
+describe("OpenCode switch", () => {
+  it("is on in the shipped build and listed; the switch still hides it when off", () => {
+    expect(OPENCODE_ENABLED).toBe(true);
     expect(visibleCliAgents(CLI_AGENTS, false).map((a) => a.id)).toEqual(["claude_cli", "antigravity_cli", "codex_cli"]);
     expect(visibleCliAgents(CLI_AGENTS, true).map((a) => a.id)).toContain("opencode_cli");
   });
