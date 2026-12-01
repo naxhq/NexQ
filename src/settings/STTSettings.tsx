@@ -36,6 +36,8 @@ import {
 } from "../lib/whisperApi";
 import type { STTProviderType, LocalSTTEngineInfo, DeepgramConfig, GroqConfig } from "../lib/types";
 import { STT_GROUPS, sttGroup, type SttGroupId } from "../lib/sttGroups";
+import { useSttSetupIssues } from "../hooks/useSttSetupIssues";
+import { STT_SETUP_BLOCK_MESSAGE, STT_SETUP_SHORT } from "../lib/sttSetup";
 import {
   CheckCircle,
   XCircle,
@@ -55,6 +57,7 @@ import {
   Settings2,
   Cpu,
   ExternalLink,
+  AlertTriangle,
 } from "lucide-react";
 import { LocalModelManager } from "./LocalModelManager";
 import { open } from "@tauri-apps/plugin-shell";
@@ -77,8 +80,6 @@ interface ProviderOption {
   requiresModels?: string;
   /** Always ready (no download / key needed) */
   alwaysReady?: boolean;
-  /** Batch-only: cannot be used for live streaming; shown with badge */
-  batchOnly?: boolean;
 }
 
 const AZURE_MAI_REGIONS = [
@@ -127,11 +128,10 @@ const PROVIDER_OPTIONS: ProviderOption[] = [
   {
     value: "whisper_cpp",
     label: "Whisper.cpp",
-    description: "Batch transcription of recorded meetings",
+    description: "Live on this computer, offline, free",
     requiresApiKey: false,
     credentialKey: "",
     requiresModels: "whisper_cpp",
-    batchOnly: true,
   },
   {
     value: "parakeet_tdt",
@@ -309,6 +309,7 @@ export function STTSettings() {
   const setConfigSTTProvider = useConfigStore((s) => s.setSTTProvider);
   const meetingAudioConfig = useConfigStore((s) => s.meetingAudioConfig);
   const setMeetingAudioConfig = useConfigStore((s) => s.setMeetingAudioConfig);
+  const setupIssues = useSttSetupIssues();
   const sttLanguage = useConfigStore((s) => s.sttLanguage);
   const setSTTLanguage = useConfigStore((s) => s.setSTTLanguage);
   const activeWhisperModel = useConfigStore((s) => s.activeWhisperModel);
@@ -477,14 +478,6 @@ export function STTSettings() {
 
   function getBadgeState(p: ProviderOption): BadgeState {
     if (p.alwaysReady) return { text: "Ready", variant: "ready" };
-
-    // Batch-only: green "Batch" if model downloaded, amber "Batch" if not
-    if (p.batchOnly) {
-      const downloaded = p.requiresModels
-        ? getEngineDownloadedModels(p.requiresModels)
-        : [];
-      return { text: "Batch", variant: downloaded.length > 0 ? "ready" : "warning" };
-    }
 
     if (p.requiresApiKey) {
       // Verified = key was saved+tested successfully (persisted across page navigations)
@@ -965,6 +958,30 @@ export function STTSettings() {
 
   return (
     <div className="space-y-6">
+      {/* A side whose saved engine cannot run is kept as chosen: it needs a model or another choice */}
+      {(setupIssues.you || setupIssues.them) && meetingAudioConfig && (
+        <div role="alert" className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2.5">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+          <div className="text-xs leading-relaxed text-amber-200/80">
+            <p>
+              <span className="font-semibold text-amber-400">{STT_SETUP_SHORT}.</span>{" "}
+              {STT_SETUP_BLOCK_MESSAGE}. A meeting will not start until each side can run.
+            </p>
+            <ul className="mt-1 list-disc pl-4">
+              {(["you", "them"] as const).map((side) => {
+                const issue = setupIssues[side];
+                if (!issue) return null;
+                return (
+                  <li key={side}>
+                    {side === "you" ? "You" : "Them"} ({PROVIDER_OPTIONS.find((o) => o.value === meetingAudioConfig[side].stt_provider)?.label ?? meetingAudioConfig[side].stt_provider}): {issue.short}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+      )}
+
       {/* Provider selection, grouped by where the audio goes */}
       <div className="rounded-xl border border-border/30 bg-card/50 overflow-hidden divide-y divide-border/20">
         {STT_GROUPS.map((group) => {
@@ -1002,23 +1019,10 @@ export function STTSettings() {
           <h3 className="mb-1 text-sm font-semibold text-primary/80 flex items-center gap-1.5">
             <HardDrive className="h-4 w-4" />
             {currentProviderOption?.label} Models
-            {currentProviderOption?.batchOnly && (
-              <span className="ml-1 rounded border border-warning/30 bg-warning/10 px-1.5 py-0.5 text-meta font-semibold text-warning uppercase tracking-wide">
-                Batch
-              </span>
-            )}
           </h3>
-          {currentProviderOption?.batchOnly && (
-            <p className="mb-3 text-xs text-muted-foreground/70">
-              Whisper.cpp is for post-meeting batch transcription only — not live streaming.
-              It will be available in the "Past Meetings" tab.
-            </p>
-          )}
-          {!currentProviderOption?.batchOnly && (
-            <p className="mb-3 text-xs text-muted-foreground">
-              Download a model, then click <strong>Activate</strong> to enable this provider.
-            </p>
-          )}
+          <p className="mb-3 text-xs text-muted-foreground">
+            Download a model, then click <strong>Activate</strong> to enable this provider.
+          </p>
           <LocalModelManager engineFilter={modelEngineId} />
         </div>
       )}
@@ -1428,7 +1432,7 @@ function ProviderCard({
         />
       </div>
       <span className="text-meta text-muted-foreground/70 leading-snug">
-        {provider.batchOnly ? "Batch mode only" : provider.description}
+        {provider.description}
       </span>
     </button>
   );

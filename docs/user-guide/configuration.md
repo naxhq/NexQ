@@ -78,14 +78,14 @@ NexQ uses a two-party audio model: **"You"** (microphone) and **"Them"** (system
 
 See [Choosing AI Providers](ai-providers.md#azure-mai-streaming-public-preview) for portal setup, the exact setup steps, and a live verification checklist.
 
-### Local engines (Sherpa-ONNX, ORT Streaming, Parakeet TDT)
+### Local engines (Sherpa-ONNX, ORT Streaming, Parakeet TDT, Whisper.cpp)
 
 - **Setup**: Download a model from Settings > STT Providers (each local engine has its own model list)
 - **Requires API Key**: No
 - **Runs Locally**: Yes
 - **Best For**: Offline use, privacy-sensitive environments
-- **Live engines**: Sherpa-ONNX, ORT Streaming and Parakeet TDT. These are the local choices for "You" and "Them" in Settings > Audio & Devices
-- **Whisper.cpp**: Not a live engine. It only transcribes recorded meetings in batch, so Settings > Audio & Devices doesn't offer it for a live meeting. A saved setup that still names it is switched to another engine at the next launch
+- **Live engines**: Sherpa-ONNX, ORT Streaming, Parakeet TDT and Whisper.cpp. These are the local choices for "You" and "Them" in Settings > Audio & Devices
+- **Whisper.cpp**: Also live. It listens for speech, writes a quick first pass about every second and refines it when you pause. Download a model first; until then the side shows "Needs setup" and a meeting won't start on it. NexQ never switches a side to another engine for you, so a saved choice stays as you made it
 - **Note**: Local models require significant CPU/RAM. Smaller models are faster but less accurate; larger ones are more accurate but slower.
 
 ### Windows Native Speech

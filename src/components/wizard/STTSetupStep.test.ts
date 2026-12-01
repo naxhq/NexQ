@@ -41,10 +41,6 @@ describe("first-run STT step vs. the load-time migration", () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it("offers no batch-only engine", async () => {
-    expect(await wizardProviders()).not.toContain("whisper_cpp");
-  });
-
   it("offers Azure MAI Streaming with its model and preview designation", async () => {
     const mai = (await wizardChoices()).find((provider) => provider.value === "azure_mai_streaming");
     expect(mai).toMatchObject({

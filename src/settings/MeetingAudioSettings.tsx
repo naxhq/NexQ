@@ -36,6 +36,8 @@ import type {
   STTProviderType,
 } from "../lib/types";
 import { STT_GROUPS, sttGroup, type SttGroupId } from "../lib/sttGroups";
+import { useSttSetupIssues } from "../hooks/useSttSetupIssues";
+import { STT_SETUP_BLOCK_MESSAGE, STT_SETUP_SHORT, type SttSetupIssue } from "../lib/sttSetup";
 import {
   Mic,
   Volume2,
@@ -53,7 +55,7 @@ import {
 } from "lucide-react";
 import { BUILT_IN_PRESETS, type MeetingPreset, applyPreset } from "./presets";
 
-// STT provider options — whisper_cpp excluded (batch-only, not for live STT)
+// STT provider options (whisper_cpp is a live engine: voice-activity detection plus fast passes)
 const STT_OPTIONS: {
   value: STTProviderType;
   label: string;
@@ -102,6 +104,14 @@ const STT_OPTIONS: {
     icon: <Cpu className="h-3.5 w-3.5" />,
     requiresKey: false,
     requiresDownload: "parakeet_tdt",
+  },
+  {
+    value: "whisper_cpp",
+    label: "Whisper.cpp",
+    shortLabel: "Whisper.cpp",
+    icon: <HardDrive className="h-3.5 w-3.5" />,
+    requiresKey: false,
+    requiresDownload: "whisper_cpp",
   },
   {
     value: "deepgram",
@@ -215,6 +225,7 @@ export function MeetingAudioSettings() {
   const [apiKeyStatus, setApiKeyStatus] = useState<Record<string, boolean>>({});
   const [localEngines, setLocalEngines] = useState<LocalSTTEngineInfo[]>([]);
   const activeWhisperModel = useConfigStore((s) => s.activeWhisperModel);
+  const setupIssues = useSttSetupIssues();
   const activeParakeetModel = useConfigStore((s) => s.activeModelPerEngine.parakeet_tdt);
   const deepgramModel = useConfigStore((s) => s.deepgramConfig.model);
   const inPerson = useMeetingStore((s) => skipYouStt(s.audioMode));
@@ -461,6 +472,7 @@ export function MeetingAudioSettings() {
           localEngines={localEngines}
           otherPartyProvider={config.them.stt_provider}
           otherPartyLabel="Them"
+          setupIssue={setupIssues.you}
           autoProblem={youAutoProblem}
           languageHint={youProblems.hint}
           // In-person meetings don't transcribe "You": there is nothing to set.
@@ -485,6 +497,7 @@ export function MeetingAudioSettings() {
           localEngines={localEngines}
           otherPartyProvider={config.you.stt_provider}
           otherPartyLabel="You"
+          setupIssue={setupIssues.them}
           autoProblem={themAutoProblem}
           languageHint={themProblems.hint}
           showLanguage
@@ -722,6 +735,7 @@ function PartyPanel({
   localEngines,
   otherPartyProvider,
   otherPartyLabel,
+  setupIssue,
   autoProblem,
   languageHint,
   showLanguage,
@@ -745,6 +759,8 @@ function PartyPanel({
   localEngines: LocalSTTEngineInfo[];
   otherPartyProvider: STTProviderType | null;
   otherPartyLabel: string;
+  /** This side's saved engine cannot run: it is kept, and the meeting will not start on it. */
+  setupIssue?: SttSetupIssue;
   /** Why Auto-detect won't work for this side, when it is selected. */
   autoProblem?: string | null;
   /** What to know about this side's provider and its language, when it isn't Auto-detect. */
@@ -906,6 +922,17 @@ function PartyPanel({
             onChange={handleProviderChange}
           />
         </div>
+
+        {setupIssue && (
+          <div role="alert" className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+            <p className="text-meta leading-relaxed text-amber-200/80">
+              <span className="font-semibold text-amber-400">{STT_SETUP_SHORT}.</span>{" "}
+              {setupIssue.short}. {STT_SETUP_BLOCK_MESSAGE}
+              {setupIssue.reason === "model" ? " (STT Providers)." : "."}
+            </p>
+          </div>
+        )}
 
         {/* Language for this side alone; empty follows the shared transcription language */}
         {showLanguage && (
@@ -1085,36 +1112,9 @@ function ProviderSelect({
     setOpen(false);
   }
 
-  // Auto-reset to a working provider if the current one is no longer available.
-  //
-  // IMPORTANT: this must NOT run on the initial load. Availability resolves
-  // asynchronously (local engines + API-key status), and reacting to the first
-  // resolution would silently overwrite the user's saved provider every time the
-  // settings page is opened. So we wait until BOTH lists have been populated once,
-  // then only react to later changes.
-  const initialAvailabilityLoadedRef = useRef(false);
-
-  useEffect(() => {
-    if (!initialAvailabilityLoadedRef.current) {
-      const enginesReady = localEngines.length > 0;
-      const keysReady = Object.keys(apiKeyStatus).length > 0;
-      if (enginesReady && keysReady) {
-        initialAvailabilityLoadedRef.current = true;
-      }
-      return; // Skip fallback on initial load
-    }
-    const currentOpt = STT_OPTIONS.find((o) => o.value === value);
-    if (currentOpt && !isAvailable(currentOpt)) {
-      // Never fall back to an exclusive provider (Web Speech / Windows Speech):
-      // they capture the OS default mic and can only serve one party at a time.
-      const fallback = STT_OPTIONS.find(
-        (o) => o.value !== value && isAvailable(o) && !isExclusiveProvider(o.value)
-      );
-      if (fallback) {
-        onChange(fallback.value);
-      }
-    }
-  }, [localEngines, apiKeyStatus]);
+  // A saved provider that cannot run now (its model was deleted, its key removed) is kept: the side
+  // shows "needs setup" and the meeting does not start on it. Nothing here switches it to another
+  // engine on its own, least of all an online one.
 
   const groups = STT_GROUPS.map((group) => ({
     ...group,

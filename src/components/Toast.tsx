@@ -108,9 +108,23 @@ function ToastItem({ toast, onDismiss }: { toast: ToastData; onDismiss: () => vo
       </div>
 
       {/* Message */}
-      <p className="flex-1 min-w-0 pt-[3px] text-sm font-medium leading-snug text-foreground/90">
-        {toast.message}
-      </p>
+      <div className="flex-1 min-w-0">
+        <p className="pt-[3px] text-sm font-medium leading-snug text-foreground/90">
+          {toast.message}
+        </p>
+        {toast.action && (
+          <button
+            type="button"
+            onClick={() => {
+              toast.action?.onClick();
+              handleDismiss();
+            }}
+            className="mt-1.5 rounded-md px-2 py-1 -ml-2 text-xs font-semibold text-primary hover:bg-accent ui-focus"
+          >
+            {toast.action.label}
+          </button>
+        )}
+      </div>
 
       {/* Dismiss button — visible on hover or always on touch */}
       <button
