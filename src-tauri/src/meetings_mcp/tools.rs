@@ -458,6 +458,15 @@ pub fn get_meeting(conn: &Connection, access: &Access, args: &Value) -> Result<V
         )
         .unwrap_or(0);
 
+    // the calendar event the meeting started from (attendees as the calendar lists them; no join link: it can carry a passcode)
+    let calendar = crate::calendar::apply::read_event(conn, &id).map(|e| {
+        json!({
+            "event": e.title,
+            "attendees": e.attendees.iter().map(|a| json!({ "name": a.name, "email": a.email, "organizer": a.organizer })).collect::<Vec<_>>(),
+            "call_app": e.join.and_then(|j| j.app),
+        })
+    });
+
     Ok(json!({
         "id": id,
         "title": title,
@@ -473,6 +482,7 @@ pub fn get_meeting(conn: &Connection, access: &Access, args: &Value) -> Result<V
         "notes": notes,
         "speakers": speakers,
         "transcript_lines": lines,
+        "calendar": calendar,
         "data_note": DATA_NOTE,
     }))
 }
@@ -680,6 +690,7 @@ mod tests {
         assert_eq!(m["speakers"].as_array().unwrap().len(), 2);
         assert_eq!(m["transcript_lines"], 3);
         assert!(m["data_note"].as_str().unwrap().contains("data"));
+        assert!(m["calendar"].is_null(), "a meeting that did not start from an event says nothing about one");
         // A meeting with nothing extra still answers.
         let bare = get_meeting(&conn, &all(), &json!({ "id": "m3" })).unwrap();
         assert!(bare["notes"].is_null() && bare["action_items"].as_array().unwrap().is_empty());

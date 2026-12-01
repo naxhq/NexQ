@@ -1586,6 +1586,12 @@ mod tests {
         ("vocabulary_commands", "get_vocabulary", Read),
         ("vocabulary_commands", "set_vocabulary", Exempt("a spelling list, not access to anything; read when a meeting starts")),
         ("vocabulary_commands", "get_vocabulary_usage", Read),
+        ("calendar_commands", "get_calendar_status", Read),
+        ("calendar_commands", "add_calendar_feed", Exempt("a calendar link is read for titles and attendees, not access to anything")),
+        ("calendar_commands", "remove_calendar_feed", Exempt("forgets a calendar link")),
+        ("calendar_commands", "refresh_calendar", Exempt("re-reads the calendar links")),
+        ("calendar_commands", "get_next_calendar_event", Read),
+        ("calendar_commands", "open_calendar_join", Exempt("opens a link of a known event in the browser")),
     ];
 
     fn other_sources() -> Vec<(&'static str, String)> {
@@ -1599,6 +1605,7 @@ mod tests {
             ("workspace_chat_commands", code(include_str!("workspace_chat_commands.rs"))),
             ("vocabulary_commands", code(include_str!("vocabulary_commands.rs"))),
             ("retention_commands", code(include_str!("retention_commands.rs"))),
+            ("calendar_commands", code(include_str!("calendar_commands.rs"))),
         ]
     }
 

@@ -1,0 +1,712 @@
+//! Reads a calendar file (iCalendar, as Google's "secret address" and Outlook's
+//! "publish calendar" links serve it) into the events in a window of time.
+//!
+//! Repeating events are expanded for the window: weekly series, `EXDATE`
+//! exceptions and moved or renamed single occurrences (`RECURRENCE-ID`). Times
+//! are read in the zone the file names (see [`super::tz`]) and kept in UTC.
+
+use std::collections::{HashMap, HashSet};
+
+use chrono::{DateTime, Duration, NaiveDate, NaiveDateTime, NaiveTime, TimeZone, Utc};
+use icalendar::parser::{self, Component, Property};
+use rrule::{RRuleSet, Tz as RTz};
+use serde::{Deserialize, Serialize};
+
+use super::links::{self, JoinLink};
+use super::tz::{parse_naive, VTimeZone, Zone, Zones};
+
+/// Most occurrences one repeating event may contribute to a window.
+const MAX_OCCURRENCES: u16 = 2000;
+/// Longest description kept.
+const MAX_DESCRIPTION: usize = 2000;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Attendee {
+    pub name: Option<String>,
+    pub email: Option<String>,
+    #[serde(default)]
+    pub organizer: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CalendarEvent {
+    pub uid: String,
+    /// Empty when the event has no title.
+    pub title: String,
+    pub start: DateTime<Utc>,
+    pub end: DateTime<Utc>,
+    pub all_day: bool,
+    pub location: Option<String>,
+    pub description: Option<String>,
+    pub url: Option<String>,
+    pub attendees: Vec<Attendee>,
+    pub join: Option<JoinLink>,
+}
+
+impl CalendarEvent {
+    /// Names this occurrence (a repeating event has one uid for all of them).
+    pub fn key(&self) -> String {
+        format!("{}@{}", self.uid, self.start.timestamp())
+    }
+}
+
+/// A moment in a file: a day, or a wall-clock time in a zone.
+enum When {
+    Day(NaiveDate),
+    Time(NaiveDateTime, Zone),
+}
+
+impl When {
+    fn instant(&self) -> DateTime<Utc> {
+        match self {
+            When::Day(d) => Zone::Local.to_utc(d.and_time(NaiveTime::MIN)),
+            When::Time(t, z) => z.to_utc(*t),
+        }
+    }
+}
+
+/// One `VEVENT`, as written.
+struct Raw {
+    uid: String,
+    start: When,
+    /// How long it lasts: days for an all-day event, exact time otherwise.
+    length: Length,
+    rrule: Option<String>,
+    exdates: Vec<When>,
+    rdates: Vec<When>,
+    recurrence_id: Option<When>,
+    cancelled: bool,
+    title: String,
+    location: Option<String>,
+    description: Option<String>,
+    url: Option<String>,
+    attendees: Vec<Attendee>,
+    join: Option<JoinLink>,
+}
+
+#[derive(Clone, Copy)]
+enum Length {
+    Days(i64),
+    Time(Duration),
+}
+
+impl Raw {
+    fn all_day(&self) -> bool {
+        matches!(self.start, When::Day(_))
+    }
+}
+
+/// The events of a calendar file that overlap `from..to`, in time order.
+pub fn parse_events(text: &str, from: DateTime<Utc>, to: DateTime<Utc>) -> Result<Vec<CalendarEvent>, String> {
+    let normalized = normalize(text);
+    if !normalized.to_ascii_uppercase().contains("BEGIN:VCALENDAR") {
+        return Err("That link doesn't lead to a calendar".to_string());
+    }
+    let unfolded = parser::unfold(&normalized);
+    let calendar = parser::read_calendar(&unfolded).map_err(|_| "That calendar couldn't be read".to_string())?;
+
+    let mut zones = Zones::default();
+    for component in &calendar.components {
+        if component.name.as_str().eq_ignore_ascii_case("VTIMEZONE") {
+            if let Some((id, zone)) = read_timezone(component) {
+                zones.add(&id, zone);
+            }
+        }
+    }
+
+    let mut masters: Vec<Raw> = Vec::new();
+    let mut overrides: HashMap<String, Vec<Raw>> = HashMap::new();
+    for component in &calendar.components {
+        if !component.name.as_str().eq_ignore_ascii_case("VEVENT") {
+            continue;
+        }
+        let Some(raw) = read_event(component, &zones) else { continue };
+        if raw.recurrence_id.is_some() {
+            overrides.entry(raw.uid.clone()).or_default().push(raw);
+        } else {
+            masters.push(raw);
+        }
+    }
+
+    let mut events: Vec<CalendarEvent> = Vec::new();
+    for master in &masters {
+        let mut taken: Vec<DateTime<Utc>> = Vec::new();
+        let own_overrides = overrides.get(&master.uid);
+        for start in occurrences(master, from, to) {
+            let moved = own_overrides.and_then(|list| list.iter().find(|o| o.recurrence_id.as_ref().is_some_and(|r| same_occurrence(r, start))));
+            match moved {
+                Some(over) => {
+                    taken.push(start);
+                    if !over.cancelled {
+                        events.push(to_event(over, over.start.instant()));
+                    }
+                }
+                None => {
+                    if !master.cancelled {
+                        events.push(to_event(master, start));
+                    }
+                }
+            }
+        }
+        // an override whose original date is outside the window (or was never a
+        // date of the series) still shows where it was moved to
+        if let Some(list) = own_overrides {
+            for over in list {
+                let original = over.recurrence_id.as_ref().map(When::instant);
+                if original.is_some_and(|o| taken.contains(&o)) || over.cancelled {
+                    continue;
+                }
+                if !events.iter().any(|e| e.uid == over.uid && e.start == over.start.instant()) {
+                    events.push(to_event(over, over.start.instant()));
+                }
+            }
+        }
+    }
+    // overrides of a series this file does not hold
+    let known: HashSet<&str> = masters.iter().map(|m| m.uid.as_str()).collect();
+    for (uid, list) in &overrides {
+        if known.contains(uid.as_str()) {
+            continue;
+        }
+        for over in list.iter().filter(|o| !o.cancelled) {
+            events.push(to_event(over, over.start.instant()));
+        }
+    }
+
+    events.retain(|e| if e.end > e.start { e.end > from && e.start < to } else { e.start >= from && e.start < to });
+    events.sort_by(|a, b| a.start.cmp(&b.start).then_with(|| a.title.cmp(&b.title)));
+    events.dedup_by(|a, b| a.uid == b.uid && a.start == b.start);
+    Ok(events)
+}
+
+/// Same occurrence: the same instant, or (all-day) the same day.
+fn same_occurrence(recurrence_id: &When, start: DateTime<Utc>) -> bool {
+    recurrence_id.instant() == start
+}
+
+fn normalize(text: &str) -> String {
+    let text = text.trim_start_matches('\u{feff}');
+    let mut out = String::with_capacity(text.len() + text.len() / 40);
+    for line in text.lines() {
+        out.push_str(line);
+        out.push_str("\r\n");
+    }
+    out
+}
+
+// ---------------------------------------------------------------- reading
+
+fn find<'a, 'b>(c: &'b Component<'a>, name: &str) -> Option<&'b Property<'a>> {
+    c.properties.iter().find(|p| p.name.as_str().eq_ignore_ascii_case(name))
+}
+
+fn all<'a, 'b>(c: &'b Component<'a>, name: &'b str) -> impl Iterator<Item = &'b Property<'a>> {
+    c.properties.iter().filter(move |p| p.name.as_str().eq_ignore_ascii_case(name))
+}
+
+fn param(p: &Property<'_>, key: &str) -> Option<String> {
+    p.params
+        .iter()
+        .find(|q| q.key.as_str().eq_ignore_ascii_case(key))
+        .and_then(|q| q.val.as_ref())
+        .map(|v| v.as_str().trim().trim_matches('"').to_string())
+}
+
+fn unescape(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    let mut chars = value.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some('n') | Some('N') => out.push('\n'),
+            Some(other) => out.push(other),
+            None => out.push('\\'),
+        }
+    }
+    out
+}
+
+fn text_of(c: &Component<'_>, name: &str) -> Option<String> {
+    let value = unescape(find(c, name)?.val.as_str());
+    let trimmed = value.trim();
+    (!trimmed.is_empty()).then(|| trimmed.to_string())
+}
+
+fn single_line(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn read_when(p: &Property<'_>, zones: &Zones) -> Option<When> {
+    let value = p.val.as_str().trim();
+    let is_date = param(p, "VALUE").is_some_and(|v| v.eq_ignore_ascii_case("DATE")) || (value.len() == 8 && value.bytes().all(|b| b.is_ascii_digit()));
+    if is_date {
+        return NaiveDate::parse_from_str(value, "%Y%m%d").ok().map(When::Day);
+    }
+    let naive = parse_naive(value)?;
+    if value.ends_with(['Z', 'z']) {
+        return Some(When::Time(naive, Zone::Utc));
+    }
+    Some(When::Time(naive, match param(p, "TZID") {
+        Some(id) => zones.resolve(&id),
+        None => Zone::Local,
+    }))
+}
+
+/// `DTSTART`-style properties with several values (`EXDATE`, `RDATE`).
+fn read_when_list(c: &Component<'_>, name: &str, zones: &Zones) -> Vec<When> {
+    let mut out = Vec::new();
+    for p in all(c, name) {
+        for part in p.val.as_str().split(',') {
+            if part.contains('/') {
+                continue; // an RDATE period
+            }
+            let single = Property { name: p.name.clone(), val: part.trim().into(), params: p.params.clone() };
+            if let Some(w) = read_when(&single, zones) {
+                out.push(w);
+            }
+        }
+    }
+    out
+}
+
+/// `P1DT2H30M`, `PT45M`, `P1W` and `-PT15M` as a length of time.
+fn parse_duration(value: &str) -> Option<Duration> {
+    let v = value.trim();
+    let (negative, v) = match v.strip_prefix('-') {
+        Some(rest) => (true, rest),
+        None => (false, v.strip_prefix('+').unwrap_or(v)),
+    };
+    let v = v.strip_prefix('P')?;
+    let mut total = Duration::zero();
+    let mut number = String::new();
+    let mut in_time = false;
+    for ch in v.chars() {
+        match ch {
+            'T' => in_time = true,
+            '0'..='9' => number.push(ch),
+            unit => {
+                let n: i64 = number.parse().ok()?;
+                number.clear();
+                total += match (unit, in_time) {
+                    ('W', false) => Duration::weeks(n),
+                    ('D', false) => Duration::days(n),
+                    ('H', true) => Duration::hours(n),
+                    ('M', true) => Duration::minutes(n),
+                    ('S', true) => Duration::seconds(n),
+                    _ => return None,
+                };
+            }
+        }
+    }
+    if !number.is_empty() {
+        return None;
+    }
+    Some(if negative { -total } else { total })
+}
+
+fn read_timezone(c: &Component<'_>) -> Option<(String, VTimeZone)> {
+    let id = find(c, "TZID")?.val.as_str().trim().trim_matches('"').to_string();
+    let mut zone = VTimeZone::default();
+    for part in &c.components {
+        let kind = part.name.as_str();
+        if !kind.eq_ignore_ascii_case("STANDARD") && !kind.eq_ignore_ascii_case("DAYLIGHT") {
+            continue;
+        }
+        let (Some(start), Some(from), Some(to)) = (find(part, "DTSTART"), find(part, "TZOFFSETFROM"), find(part, "TZOFFSETTO")) else { continue };
+        let rule = find(part, "RRULE").map(|p| p.val.as_str().to_string());
+        let rdates: Vec<String> = all(part, "RDATE").map(|p| p.val.as_str().to_string()).collect();
+        let _ = zone.add_observance(start.val.as_str(), from.val.as_str(), to.val.as_str(), rule.as_deref(), &rdates);
+    }
+    (!zone.is_empty()).then_some((id, zone))
+}
+
+fn read_attendee(p: &Property<'_>, organizer: bool) -> Option<Attendee> {
+    if let Some(kind) = param(p, "CUTYPE") {
+        if kind.eq_ignore_ascii_case("RESOURCE") || kind.eq_ignore_ascii_case("ROOM") {
+            return None;
+        }
+    }
+    let value = p.val.as_str().trim();
+    let email = value.get(..7).filter(|s| s.eq_ignore_ascii_case("mailto:")).map(|_| value[7..].trim().to_string()).filter(|e| !e.is_empty());
+    let name = param(p, "CN").map(|n| single_line(&n)).filter(|n| !n.is_empty());
+    if email.is_none() && name.is_none() {
+        return None;
+    }
+    Some(Attendee { name, email, organizer })
+}
+
+fn read_event(c: &Component<'_>, zones: &Zones) -> Option<Raw> {
+    let start = read_when(find(c, "DTSTART")?, zones)?;
+    let length = match (find(c, "DTEND").and_then(|p| read_when(p, zones)), find(c, "DURATION").and_then(|p| parse_duration(p.val.as_str()))) {
+        (Some(end), _) => match (&start, &end) {
+            (When::Day(a), When::Day(b)) => Length::Days((*b - *a).num_days().max(1)),
+            (When::Day(_), _) => Length::Days(1),
+            _ => Length::Time((end.instant() - start.instant()).max(Duration::zero())),
+        },
+        (None, Some(d)) => match start {
+            When::Day(_) => Length::Days(d.num_days().max(1)),
+            _ => Length::Time(d.max(Duration::zero())),
+        },
+        (None, None) => match start {
+            When::Day(_) => Length::Days(1),
+            _ => Length::Time(Duration::zero()),
+        },
+    };
+    let uid = text_of(c, "UID").unwrap_or_else(|| format!("event-{}", start.instant().timestamp()));
+    let cancelled = text_of(c, "STATUS").is_some_and(|s| s.eq_ignore_ascii_case("CANCELLED"));
+
+    let mut attendees: Vec<Attendee> = Vec::new();
+    if let Some(a) = find(c, "ORGANIZER").and_then(|p| read_attendee(p, true)) {
+        attendees.push(a);
+    }
+    for p in all(c, "ATTENDEE") {
+        let Some(a) = read_attendee(p, false) else { continue };
+        let duplicate = attendees.iter().any(|x| match (&x.email, &a.email) {
+            (Some(e1), Some(e2)) => e1.eq_ignore_ascii_case(e2),
+            _ => x.name.is_some() && x.name == a.name,
+        });
+        if !duplicate {
+            attendees.push(a);
+        }
+    }
+
+    let mut explicit_links = Vec::new();
+    for name in ["X-GOOGLE-CONFERENCE", "X-MICROSOFT-SKYPETEAMSMEETINGURL", "X-MICROSOFT-ONLINEMEETINGEXTERNALLINK", "CONFERENCE"] {
+        for p in all(c, name) {
+            explicit_links.push(p.val.as_str().trim().to_string());
+        }
+    }
+
+    let mut description = text_of(c, "DESCRIPTION");
+    let location = text_of(c, "LOCATION").map(|l| single_line(&l));
+    let url = text_of(c, "URL");
+    // the link is looked for in the whole description, whatever is kept of it
+    let join = links::find_join_link(&explicit_links, location.as_deref(), url.as_deref(), description.as_deref());
+    if let Some(d) = description.as_mut() {
+        if d.chars().count() > MAX_DESCRIPTION {
+            *d = d.chars().take(MAX_DESCRIPTION).collect();
+        }
+    }
+
+    let rrule = find(c, "RRULE").map(|p| p.val.as_str().trim().to_string()).filter(|r| !r.is_empty());
+    Some(Raw {
+        uid,
+        start,
+        length,
+        rrule,
+        exdates: read_when_list(c, "EXDATE", zones),
+        rdates: read_when_list(c, "RDATE", zones),
+        recurrence_id: find(c, "RECURRENCE-ID").and_then(|p| read_when(p, zones)),
+        cancelled,
+        title: text_of(c, "SUMMARY").map(|t| single_line(&t)).unwrap_or_default(),
+        location,
+        description,
+        url,
+        attendees,
+        join,
+    })
+}
+
+fn to_event(raw: &Raw, start: DateTime<Utc>) -> CalendarEvent {
+    let end = match raw.length {
+        Length::Days(n) => {
+            let local = start.with_timezone(&chrono::Local).date_naive() + Duration::days(n);
+            Zone::Local.to_utc(local.and_time(NaiveTime::MIN))
+        }
+        Length::Time(d) => start + d,
+    };
+    CalendarEvent {
+        uid: raw.uid.clone(),
+        title: raw.title.clone(),
+        start,
+        end,
+        all_day: raw.all_day(),
+        location: raw.location.clone(),
+        description: raw.description.clone(),
+        url: raw.url.clone(),
+        attendees: raw.attendees.clone(),
+        join: raw.join.clone(),
+    }
+}
+
+// ---------------------------------------------------------------- repeating events
+
+/// Start instants of the occurrences of `raw` that can overlap `from..to`.
+fn occurrences(raw: &Raw, from: DateTime<Utc>, to: DateTime<Utc>) -> Vec<DateTime<Utc>> {
+    let first = raw.start.instant();
+    let extent = match raw.length {
+        Length::Days(n) => Duration::days(n),
+        Length::Time(d) => d,
+    };
+    let near = |s: DateTime<Utc>| s + extent > from - Duration::days(1) && s < to + Duration::days(1);
+
+    let mut starts: Vec<DateTime<Utc>> = Vec::new();
+    match &raw.rrule {
+        None => starts.push(first),
+        Some(rule) => match expand_rule(raw, rule, from - extent - Duration::days(2), to + Duration::days(2)) {
+            Ok(list) => starts.extend(list),
+            Err(e) => {
+                log::debug!("A repeating event could not be expanded: {e}");
+                starts.push(first);
+            }
+        },
+    }
+    for extra in &raw.rdates {
+        starts.push(extra.instant());
+    }
+
+    let excluded: HashSet<DateTime<Utc>> = raw.exdates.iter().map(When::instant).collect();
+    let excluded_days: HashSet<NaiveDate> = raw.exdates.iter().filter_map(|w| if let When::Day(d) = w { Some(*d) } else { None }).collect();
+    let wall_zone = match &raw.start {
+        When::Day(_) => Zone::Local,
+        When::Time(_, z) => z.clone(),
+    };
+    starts.sort();
+    starts.dedup();
+    starts
+        .into_iter()
+        .filter(|s| near(*s))
+        .filter(|s| {
+            if excluded.contains(s) {
+                return false;
+            }
+            // an EXDATE written as a day removes that day's occurrence of a timed event too
+            !excluded_days.contains(&wall_zone.from_utc(*s).date())
+        })
+        .collect()
+}
+
+/// The start instants a repeat rule gives. Rules run on the wall-clock time of
+/// the event's zone (a 9:00 meeting stays at 9:00 over a clock change); the
+/// crate sees those wall-clock times as UTC and each result is turned back
+/// into an instant through the real zone.
+fn expand_rule(raw: &Raw, rule: &str, from: DateTime<Utc>, to: DateTime<Utc>) -> Result<Vec<DateTime<Utc>>, String> {
+    let (zone, wall_start) = match &raw.start {
+        When::Day(d) => (Zone::Local, d.and_time(NaiveTime::MIN)),
+        When::Time(t, z) => (z.clone(), *t),
+    };
+    let rule = rewrite_rule(rule, &zone)?;
+    let text = format!("DTSTART:{}Z\nRRULE:{}", wall_start.format("%Y%m%dT%H%M%S"), rule);
+    let set: RRuleSet = text.parse().map_err(|e| format!("{e}"))?;
+    let utc = |t: NaiveDateTime| RTz::UTC.from_utc_datetime(&t);
+    let set = set.after(utc(zone.from_utc(from))).before(utc(zone.from_utc(to)));
+    let result = set.all(MAX_OCCURRENCES);
+    Ok(result.dates.iter().map(|d| zone.to_utc(d.naive_utc())).collect())
+}
+
+/// The rule with `UNTIL` as a wall-clock time written like the crate wants
+/// (with a `Z`), and an error for repeats too frequent to be meetings.
+fn rewrite_rule(rule: &str, zone: &Zone) -> Result<String, String> {
+    let mut parts: Vec<String> = Vec::new();
+    for part in rule.split(';').map(str::trim).filter(|p| !p.is_empty()) {
+        let Some((key, value)) = part.split_once('=') else { return Err("bad rule".to_string()) };
+        let key = key.to_ascii_uppercase();
+        match key.as_str() {
+            "FREQ" => {
+                let freq = value.to_ascii_uppercase();
+                if !["DAILY", "WEEKLY", "MONTHLY", "YEARLY"].contains(&freq.as_str()) {
+                    return Err(format!("repeat every {freq} is not a meeting"));
+                }
+                parts.push(format!("FREQ={freq}"));
+            }
+            "UNTIL" => {
+                let wall = if value.len() == 8 {
+                    NaiveDate::parse_from_str(value, "%Y%m%d").map_err(|e| e.to_string())?.and_hms_opt(23, 59, 59).ok_or("bad date")?
+                } else if value.ends_with(['Z', 'z']) {
+                    let instant = Utc.from_utc_datetime(&parse_naive(value).ok_or("bad until")?);
+                    zone.from_utc(instant)
+                } else {
+                    parse_naive(value).ok_or("bad until")?
+                };
+                parts.push(format!("UNTIL={}Z", wall.format("%Y%m%dT%H%M%S")));
+            }
+            _ => parts.push(format!("{key}={value}")),
+        }
+    }
+    Ok(parts.join(";"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn utc(s: &str) -> DateTime<Utc> {
+        DateTime::parse_from_rfc3339(s).unwrap().with_timezone(&Utc)
+    }
+
+    fn parse(text: &str, from: &str, to: &str) -> Vec<CalendarEvent> {
+        parse_events(text, utc(from), utc(to)).unwrap()
+    }
+
+    fn wrap(body: &str) -> String {
+        format!("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\n{body}END:VCALENDAR\r\n")
+    }
+
+    // What Google Calendar's "secret address in iCal format" serves: IANA zones, UTC stamps.
+    const GOOGLE: &str = "BEGIN:VCALENDAR\r\nPRODID:-//Google Inc//Google Calendar 70.9054//EN\r\nVERSION:2.0\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\nX-WR-CALNAME:Work\r\nX-WR-TIMEZONE:Europe/Berlin\r\n\
+BEGIN:VEVENT\r\nDTSTART:20261203T130000Z\r\nDTEND:20261203T140000Z\r\nDTSTAMP:20261201T080000Z\r\nUID:single-1@google.com\r\nATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;CN=Jane Doe;X-NUM-GUESTS=0:mailto:jane@example.com\r\n\
+ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;CN=Sam Lee;X-NUM-GUESTS=0:mailto:sam@example.com\r\nATTENDEE;CUTYPE=RESOURCE;CN=Room 4B:mailto:room4b@resource.calendar.google.com\r\n\
+ORGANIZER;CN=Jane Doe:mailto:jane@example.com\r\nDESCRIPTION:Roadmap review\\nJoin: https://us02web.zoom.us/j/81234567890?pwd=abc\\n\\nNotes: https://docs.example.com/roa\r\n dmap\r\n\
+LOCATION:Zoom\\, Conference Room\r\nSTATUS:CONFIRMED\r\nSUMMARY:Roadmap review\r\nEND:VEVENT\r\n\
+BEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20261204\r\nDTEND;VALUE=DATE:20261205\r\nUID:holiday-1@google.com\r\nSUMMARY:Company holiday\r\nEND:VEVENT\r\n\
+BEGIN:VEVENT\r\nDTSTART;TZID=Europe/Berlin:20261207T100000\r\nDTEND;TZID=Europe/Berlin:20261207T103000\r\nUID:meet-1@google.com\r\nX-GOOGLE-CONFERENCE:https://meet.google.com/abc-defg-hij\r\nSUMMARY:Standup\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+
+    #[test]
+    fn a_google_export_gives_titles_times_attendees_and_the_join_link() {
+        let events = parse(GOOGLE, "2026-12-02T00:00:00Z", "2026-12-09T00:00:00Z");
+        assert_eq!(events.len(), 3);
+        let review = &events[0];
+        assert_eq!(review.title, "Roadmap review");
+        assert_eq!(review.start, utc("2026-12-03T13:00:00Z"));
+        assert_eq!(review.end, utc("2026-12-03T14:00:00Z"));
+        assert!(!review.all_day);
+        assert_eq!(review.location.as_deref(), Some("Zoom, Conference Room"));
+        let names: Vec<_> = review.attendees.iter().map(|a| (a.name.as_deref().unwrap(), a.email.as_deref().unwrap(), a.organizer)).collect();
+        assert_eq!(names, vec![("Jane Doe", "jane@example.com", true), ("Sam Lee", "sam@example.com", false)], "a room is not a person and the organizer is listed once");
+        let join = review.join.as_ref().unwrap();
+        assert_eq!(join.url, "https://us02web.zoom.us/j/81234567890?pwd=abc");
+        assert_eq!(join.app.as_deref(), Some("zoom"));
+        assert!(review.description.as_deref().unwrap().contains("https://docs.example.com/roadmap"), "folded lines are joined");
+
+        let holiday = &events[1];
+        assert!(holiday.all_day);
+        assert_eq!(holiday.title, "Company holiday");
+        assert!(holiday.end > holiday.start);
+
+        let standup = &events[2];
+        assert_eq!(standup.start, utc("2026-12-07T09:00:00Z"), "10:00 in Berlin in December");
+        assert_eq!(standup.end, utc("2026-12-07T09:30:00Z"));
+        assert_eq!(standup.join.as_ref().unwrap().app.as_deref(), Some("google_meet"));
+    }
+
+    // What Outlook's "publish calendar" serves: Windows zone names with their own VTIMEZONE blocks.
+    const OUTLOOK: &str = "BEGIN:VCALENDAR\r\nMETHOD:PUBLISH\r\nPRODID:Microsoft Exchange Server 2010\r\nVERSION:2.0\r\nX-WR-CALNAME:Calendar\r\n\
+BEGIN:VTIMEZONE\r\nTZID:Eastern Standard Time\r\nBEGIN:STANDARD\r\nDTSTART:16010101T020000\r\nTZOFFSETFROM:-0400\r\nTZOFFSETTO:-0500\r\nRRULE:FREQ=YEARLY;INTERVAL=1;BYDAY=1SU;BYMONTH=11\r\nEND:STANDARD\r\n\
+BEGIN:DAYLIGHT\r\nDTSTART:16010101T020000\r\nTZOFFSETFROM:-0500\r\nTZOFFSETTO:-0400\r\nRRULE:FREQ=YEARLY;INTERVAL=1;BYDAY=2SU;BYMONTH=3\r\nEND:DAYLIGHT\r\nEND:VTIMEZONE\r\n\
+BEGIN:VEVENT\r\nDESCRIPTION:Join the meeting now\\nhttps://teams.microsoft.com/l/meetup-join/19%3ameeting_abc%40thread.v2/0?context=%7b%22Tid%22%3a%22t%22%7d\r\nSUMMARY:Budget review\r\n\
+DTSTART;TZID=Eastern Standard Time:20260707T140000\r\nDTEND;TZID=Eastern Standard Time:20260707T150000\r\nUID:040000008200E00074C5B7101A82E008000000001\r\n\
+ORGANIZER;CN=\"Pat Kim\":mailto:pat@contoso.com\r\nATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE;CN=\"Alex Roy\":mailto:alex@contoso.com\r\nLOCATION:Microsoft Teams Meeting\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+
+    #[test]
+    fn an_outlook_export_reads_its_own_zone_and_finds_the_teams_link() {
+        let events = parse(OUTLOOK, "2026-07-06T00:00:00Z", "2026-07-09T00:00:00Z");
+        assert_eq!(events.len(), 1);
+        let e = &events[0];
+        assert_eq!(e.start, utc("2026-07-07T18:00:00Z"), "14:00 Eastern daylight time is UTC-4");
+        assert_eq!(e.end, utc("2026-07-07T19:00:00Z"));
+        assert_eq!(e.title, "Budget review");
+        assert_eq!(e.join.as_ref().unwrap().app.as_deref(), Some("teams"));
+        assert_eq!(e.attendees.iter().map(|a| a.name.as_deref().unwrap()).collect::<Vec<_>>(), vec!["Pat Kim", "Alex Roy"]);
+        assert!(e.attendees[0].organizer);
+    }
+
+    #[test]
+    fn a_windows_zone_name_without_a_block_still_resolves() {
+        let ics = wrap("BEGIN:VEVENT\r\nUID:w1\r\nDTSTART;TZID=W. Europe Standard Time:20261201T090000\r\nDTEND;TZID=W. Europe Standard Time:20261201T100000\r\nSUMMARY:Planning\r\nEND:VEVENT\r\n");
+        let events = parse(&ics, "2026-12-01T00:00:00Z", "2026-12-02T00:00:00Z");
+        assert_eq!(events[0].start, utc("2026-12-01T08:00:00Z"));
+    }
+
+    #[test]
+    fn all_day_events_span_whole_days_and_events_without_an_end_get_a_length() {
+        let ics = wrap("BEGIN:VEVENT\r\nUID:a1\r\nDTSTART;VALUE=DATE:20261208\r\nDTEND;VALUE=DATE:20261211\r\nSUMMARY:Offsite\r\nEND:VEVENT\r\n\
+BEGIN:VEVENT\r\nUID:a2\r\nDTSTART;VALUE=DATE:20261208\r\nSUMMARY:Birthday\r\nEND:VEVENT\r\n\
+BEGIN:VEVENT\r\nUID:a3\r\nDTSTART:20261208T090000Z\r\nDURATION:PT1H30M\r\nSUMMARY:Call\r\nEND:VEVENT\r\n");
+        let events = parse(&ics, "2026-12-01T00:00:00Z", "2026-12-20T00:00:00Z");
+        let offsite = events.iter().find(|e| e.title == "Offsite").unwrap();
+        assert!(offsite.all_day);
+        assert_eq!(offsite.end - offsite.start, Duration::days(3));
+        let birthday = events.iter().find(|e| e.title == "Birthday").unwrap();
+        assert_eq!(birthday.end - birthday.start, Duration::days(1));
+        let call = events.iter().find(|e| e.title == "Call").unwrap();
+        assert_eq!(call.end - call.start, Duration::minutes(90));
+    }
+
+    const WEEKLY: &str = "BEGIN:VEVENT\r\nUID:weekly-1\r\nDTSTART;TZID=Europe/Berlin:20261102T100000\r\nDTEND;TZID=Europe/Berlin:20261102T103000\r\nRRULE:FREQ=WEEKLY;BYDAY=MO\r\n\
+EXDATE;TZID=Europe/Berlin:20261116T100000\r\nSUMMARY:Weekly sync\r\nEND:VEVENT\r\n\
+BEGIN:VEVENT\r\nUID:weekly-1\r\nRECURRENCE-ID;TZID=Europe/Berlin:20261123T100000\r\nDTSTART;TZID=Europe/Berlin:20261124T150000\r\nDTEND;TZID=Europe/Berlin:20261124T153000\r\nSUMMARY:Weekly sync (moved)\r\nEND:VEVENT\r\n\
+BEGIN:VEVENT\r\nUID:weekly-1\r\nRECURRENCE-ID;TZID=Europe/Berlin:20261130T100000\r\nDTSTART;TZID=Europe/Berlin:20261130T100000\r\nDTEND;TZID=Europe/Berlin:20261130T103000\r\nSUMMARY:Weekly sync: year end\r\nEND:VEVENT\r\n";
+
+    #[test]
+    fn a_weekly_series_skips_an_exdate_and_takes_overridden_instances() {
+        let events = parse(&wrap(WEEKLY), "2026-11-02T00:00:00Z", "2026-12-15T00:00:00Z");
+        let list: Vec<(String, String)> = events.iter().map(|e| (e.start.format("%Y-%m-%d %H:%M").to_string(), e.title.clone())).collect();
+        assert_eq!(
+            list,
+            vec![
+                ("2026-11-02 09:00".to_string(), "Weekly sync".to_string()),
+                ("2026-11-09 09:00".to_string(), "Weekly sync".to_string()),
+                // 16 November is an EXDATE
+                ("2026-11-24 14:00".to_string(), "Weekly sync (moved)".to_string()),
+                ("2026-11-30 09:00".to_string(), "Weekly sync: year end".to_string()),
+                ("2026-12-07 09:00".to_string(), "Weekly sync".to_string()),
+                ("2026-12-14 09:00".to_string(), "Weekly sync".to_string()),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_series_keeps_its_wall_clock_time_over_a_clock_change() {
+        let ics = wrap("BEGIN:VEVENT\r\nUID:dst\r\nDTSTART;TZID=Europe/Berlin:20261019T100000\r\nDTEND;TZID=Europe/Berlin:20261019T110000\r\nRRULE:FREQ=WEEKLY;BYDAY=MO;COUNT=4\r\nSUMMARY:Sync\r\nEND:VEVENT\r\n");
+        let events = parse(&ics, "2026-10-01T00:00:00Z", "2026-12-01T00:00:00Z");
+        let starts: Vec<String> = events.iter().map(|e| e.start.format("%m-%d %H:%M").to_string()).collect();
+        // clocks go back on 25 October: 10:00 is 08:00 UTC before and 09:00 UTC after
+        assert_eq!(starts, vec!["10-19 08:00", "10-26 09:00", "11-02 09:00", "11-09 09:00"]);
+    }
+
+    #[test]
+    fn until_count_interval_and_a_cancelled_instance_are_respected() {
+        let ics = wrap("BEGIN:VEVENT\r\nUID:u\r\nDTSTART:20261201T150000Z\r\nDTEND:20261201T153000Z\r\nRRULE:FREQ=DAILY;UNTIL=20261204T150000Z\r\nSUMMARY:Daily\r\nEND:VEVENT\r\n\
+BEGIN:VEVENT\r\nUID:i\r\nDTSTART:20261201T120000Z\r\nDTEND:20261201T130000Z\r\nRRULE:FREQ=WEEKLY;INTERVAL=2\r\nSUMMARY:Biweekly\r\nEND:VEVENT\r\n\
+BEGIN:VEVENT\r\nUID:u\r\nRECURRENCE-ID:20261203T150000Z\r\nDTSTART:20261203T150000Z\r\nDTEND:20261203T153000Z\r\nSTATUS:CANCELLED\r\nSUMMARY:Daily\r\nEND:VEVENT\r\n");
+        let events = parse(&ics, "2026-12-01T00:00:00Z", "2026-12-20T00:00:00Z");
+        let daily: Vec<String> = events.iter().filter(|e| e.title == "Daily").map(|e| e.start.format("%d").to_string()).collect();
+        assert_eq!(daily, vec!["01", "02", "04"], "until is inclusive and the cancelled 3rd is gone");
+        let biweekly: Vec<String> = events.iter().filter(|e| e.title == "Biweekly").map(|e| e.start.format("%d").to_string()).collect();
+        assert_eq!(biweekly, vec!["01", "15"]);
+    }
+
+    #[test]
+    fn a_series_that_started_long_ago_reaches_the_window() {
+        let ics = wrap("BEGIN:VEVENT\r\nUID:old\r\nDTSTART;TZID=America/New_York:20150105T093000\r\nDTEND;TZID=America/New_York:20150105T100000\r\nRRULE:FREQ=WEEKLY;BYDAY=MO,WE\r\nSUMMARY:Old series\r\nEND:VEVENT\r\n");
+        let events = parse(&ics, "2026-12-01T00:00:00Z", "2026-12-08T00:00:00Z");
+        let starts: Vec<String> = events.iter().map(|e| e.start.format("%m-%d %H:%M").to_string()).collect();
+        assert_eq!(starts, vec!["12-02 14:30", "12-07 14:30"]);
+    }
+
+    #[test]
+    fn a_running_event_that_began_before_the_window_is_included() {
+        let ics = wrap("BEGIN:VEVENT\r\nUID:r\r\nDTSTART:20261201T090000Z\r\nDTEND:20261201T120000Z\r\nSUMMARY:Workshop\r\nEND:VEVENT\r\n");
+        assert_eq!(parse(&ics, "2026-12-01T10:00:00Z", "2026-12-02T00:00:00Z").len(), 1);
+        assert!(parse(&ics, "2026-12-01T12:00:00Z", "2026-12-02T00:00:00Z").is_empty());
+    }
+
+    #[test]
+    fn bad_input_is_an_error_and_odd_events_are_skipped() {
+        assert!(parse_events("<html>sign in</html>", Utc::now(), Utc::now()).is_err());
+        assert!(parse_events("", Utc::now(), Utc::now()).is_err());
+        let ics = wrap("BEGIN:VEVENT\r\nUID:x\r\nSUMMARY:No start\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:y\r\nDTSTART:20261201T100000Z\r\nDTEND:20261201T110000Z\r\nRRULE:FREQ=SECONDLY\r\nSUMMARY:Spam\r\nEND:VEVENT\r\n");
+        let events = parse(&ics, "2026-12-01T00:00:00Z", "2026-12-02T00:00:00Z");
+        assert_eq!(events.len(), 1, "an event with no start is skipped; a rule too frequent to be a meeting falls back to the first date");
+        assert_eq!(events[0].title, "Spam");
+    }
+
+    #[test]
+    fn line_endings_and_a_byte_order_mark_do_not_matter() {
+        let ics = format!("\u{feff}{}", wrap("BEGIN:VEVENT\r\nUID:l\r\nDTSTART:20261201T100000Z\r\nDTEND:20261201T110000Z\r\nSUMMARY:LF only\r\nEND:VEVENT\r\n").replace("\r\n", "\n"));
+        assert_eq!(parse(&ics, "2026-12-01T00:00:00Z", "2026-12-02T00:00:00Z")[0].title, "LF only");
+    }
+
+    #[test]
+    fn durations_parse() {
+        assert_eq!(parse_duration("PT1H30M"), Some(Duration::minutes(90)));
+        assert_eq!(parse_duration("P1DT2H"), Some(Duration::hours(26)));
+        assert_eq!(parse_duration("P1W"), Some(Duration::weeks(1)));
+        assert_eq!(parse_duration("-PT15M"), Some(Duration::minutes(-15)));
+        assert_eq!(parse_duration("1H"), None);
+        assert_eq!(parse_duration("PT5"), None);
+    }
+}

@@ -33,7 +33,11 @@ pub struct MeetingPromptInfo {
     pub default_scenario: String,
 }
 
-fn prompt_info(meeting: DetectedMeeting) -> MeetingPromptInfo {
+fn prompt_info(mut meeting: DetectedMeeting) -> MeetingPromptInfo {
+    // the call app shows no title: the calendar event that fits this call names it
+    if meeting.title.is_none() {
+        meeting.title = crate::calendar::hint_for_detected_call(&meeting.app);
+    }
     let config = with_detector(|d| d.config.clone());
     MeetingPromptInfo { meeting, auto_dismiss_secs: config.auto_dismiss_secs, default_scenario: config.default_scenario }
 }

@@ -1249,6 +1249,37 @@ export interface ProxyTestResult {
   error: string | null;
 }
 
+/** One calendar link, without its secret (mirrors `FeedStatus` in calendar/mod.rs). */
+export interface CalendarFeedStatus {
+  slot: number;
+  /** The host and the end of the link: `calendar.google.com/…a1b2`. */
+  masked: string;
+  /** When it was last read (RFC 3339), or null before the first read. */
+  last_updated: string | null;
+  /** What went wrong at the last read; the old events stay. */
+  error: string | null;
+  events: number;
+}
+
+/** The calendars added (mirrors `CalendarStatus`). */
+export interface CalendarStatus {
+  feeds: CalendarFeedStatus[];
+  max_feeds: number;
+}
+
+/** The event running now or the next one (mirrors `NextEvent`). Its link is opened by the backend, by `id`. */
+export interface NextCalendarEvent {
+  id: string;
+  title: string;
+  start: string;
+  end: string;
+  in_progress: boolean;
+  has_join: boolean;
+  /** "zoom" | "teams" | "google_meet" | "webex" | ... , or null for a plain link. */
+  join_app: string | null;
+  join_app_name: string | null;
+}
+
 /** A call in progress in another app (mirrors `DetectedMeeting`). */
 export interface DetectedMeeting {
   /** "zoom" | "teams" | "google_meet" | "webex" | "slack" | "discord" */

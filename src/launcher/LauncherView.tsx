@@ -23,6 +23,7 @@ import type { AudioMode, AIScenario } from "../lib/types";
 import { SttSetupBlockedError } from "../lib/sttSetup";
 import { Settings, Radio } from "lucide-react";
 import { LauncherStealthButton } from "./LauncherStealthButton";
+import { NextMeetingLine } from "./NextMeetingLine";
 
 // Start-on-login begins a meeting once per app launch. This lives outside the
 // component: the launcher unmounts while a demo or Settings is on screen and
@@ -202,6 +203,8 @@ export function LauncherView() {
             </button>
           </div>
         </header>
+
+        <NextMeetingLine enabled={!activeMeeting && !database && !selectedMeetingId} />
 
         {startError && (
           <p role="alert" className="ui-body border-b border-destructive/30 bg-destructive/5 px-5 py-1.5 text-destructive">

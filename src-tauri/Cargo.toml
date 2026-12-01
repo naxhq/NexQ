@@ -68,6 +68,10 @@ libopus_sys = { version = "0.4", features = ["static", "bundled"] }
 image = { version = "0.25", default-features = false, features = ["png"] }
 encoding_rs = "0.8"
 trash = "5"
+# Calendar from an ICS link (src/calendar): the parser, recurrence rules and time zones
+icalendar = { version = "0.17", default-features = false, features = ["parser"] }
+rrule = "0.14"
+chrono-tz = "0.10"
 
 [target.'cfg(not(target_os = "macos"))'.dependencies]
 cpal = "0.18"

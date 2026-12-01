@@ -1,6 +1,7 @@
 pub mod ai_runs;
 pub mod app_paths;
 pub mod audio;
+pub mod calendar;
 pub mod store_guard;
 pub mod commands;
 #[cfg(test)]
@@ -69,6 +70,7 @@ use commands::meeting_chat_commands;
 // == MODULE COMMANDS: settings ==
 use commands::settings_commands;
 // == MODULE COMMANDS: network ==
+use commands::calendar_commands;
 use commands::network_commands;
 // == MODULE COMMANDS: personal sources ==
 use commands::sources_commands;
@@ -704,6 +706,9 @@ pub fn run() {
             // -- Meeting detection (idle until the frontend pushes its settings) --
             meeting_detect::start(app.handle());
 
+            // -- Calendar links (idle while none is added) --
+            calendar::start(app.handle());
+
             // -- Stealth mode saved on: hide windows from capture before the webviews load --
             stealth_commands::restore_on_startup(app.handle());
 
@@ -856,6 +861,12 @@ pub fn run() {
             settings_commands::get_config,
             settings_commands::set_config,
             // == COMMANDS: network ==
+            calendar_commands::get_calendar_status,
+            calendar_commands::add_calendar_feed,
+            calendar_commands::remove_calendar_feed,
+            calendar_commands::refresh_calendar,
+            calendar_commands::get_next_calendar_event,
+            calendar_commands::open_calendar_join,
             network_commands::set_proxy_config,
             network_commands::set_proxy_password,
             network_commands::has_proxy_password,

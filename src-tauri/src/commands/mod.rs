@@ -12,6 +12,7 @@ pub mod log_commands;
 pub mod mcp_commands;
 pub mod meeting_chat_commands;
 pub mod meeting_commands;
+pub mod calendar_commands;
 pub mod network_commands;
 pub mod model_commands;
 pub mod screen_capture_commands;

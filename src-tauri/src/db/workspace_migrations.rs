@@ -42,6 +42,7 @@ pub const STEPS: &[Step] = &[
     Step { version: 19, name: "recording_layout", run: v19_recording_layout },
     Step { version: 20, name: "vocabulary", run: crate::vocabulary::migrate },
     Step { version: 21, name: "retention", run: crate::retention::migrate },
+    Step { version: 24, name: "calendar_event", run: crate::calendar::apply::migrate },
 ];
 
 /// The last step that belongs to the workspace group (one transaction, and
@@ -637,6 +638,30 @@ mod tests {
         // and a meeting added later without a date reads as added at its start
         conn.execute("INSERT INTO meetings (id, title, start_time) VALUES ('m2', 'New', '2026-02-01T10:00:00Z')", []).unwrap();
         assert_eq!(row("m2").0, 0);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn the_calendar_step_adds_an_empty_column_and_leaves_old_meetings_alone() {
+        let dir = temp_dir("calendar");
+        let (conn, path) = v8_database(&dir);
+        let before: Vec<Step> = STEPS.iter().filter(|s| s.version < 24).map(|s| Step { version: s.version, name: s.name, run: s.run }).collect();
+        run_steps(&conn, Some(&path), &before).unwrap();
+        assert!(!column_exists(&conn, "meetings", "calendar_event").unwrap());
+        // before the step the lookup finds nothing and nothing breaks
+        assert!(crate::calendar::apply::read_event(&conn, "m1").is_none());
+
+        run_steps(&conn, Some(&path), STEPS).unwrap();
+        assert!(column_exists(&conn, "meetings", "calendar_event").unwrap());
+        assert!(crate::calendar::apply::read_event(&conn, "m1").is_none(), "an existing meeting has no event");
+        let (title, source): (String, String) = conn.query_row("SELECT title, title_source FROM meetings WHERE id = 'm1'", [], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
+        assert_eq!((title.as_str(), source.as_str()), ("Old call", "user"), "title and its lock are untouched");
+        // running it again (a build that crashed midway) keeps a stored event
+        conn.execute("UPDATE meetings SET calendar_event = '{\"uid\":\"e\"}' WHERE id = 'm1'", []).unwrap();
+        crate::calendar::apply::migrate(&conn).unwrap();
+        run_steps(&conn, Some(&path), STEPS).unwrap();
+        let kept: Option<String> = conn.query_row("SELECT calendar_event FROM meetings WHERE id = 'm1'", [], |r| r.get(0)).unwrap();
+        assert!(kept.is_some());
         let _ = std::fs::remove_dir_all(dir);
     }
 
