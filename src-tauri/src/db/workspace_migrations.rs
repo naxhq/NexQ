@@ -37,6 +37,8 @@ pub const STEPS: &[Step] = &[
     Step { version: 18, name: "title_source", run: crate::meeting_title::migrate },
     Step { version: 19, name: "recording_layout", run: v19_recording_layout },
     Step { version: 20, name: "vocabulary", run: crate::vocabulary::migrate },
+    // 21 is the retention step, on its own branch
+    Step { version: 22, name: "jobs", run: crate::jobs::store::migrate },
 ];
 
 const BACKUP_NAME: &str = "nexq-before-workspaces.db";

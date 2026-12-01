@@ -201,39 +201,7 @@ impl STTProvider for SherpaOfflineSTT {
                         continue;
                     }
 
-                    // Build CLI arguments — use separate --flag value pairs
-                    // (not --flag=value) because sherpa-onnx's Kaldi-style
-                    // ParseOptions can misinterpret Windows paths with = format.
-                    let model_flag = match model_type {
-                        OfflineModelType::SenseVoice => "--sense-voice-model",
-                        OfflineModelType::NemoCtc => "--nemo-ctc-model",
-                    };
-                    let model_str = model_path.to_string_lossy().to_string();
-                    let tokens_str = tokens_path.to_string_lossy().to_string();
-
-                    let mut args: Vec<String> = vec![
-                        model_flag.to_string(), model_str,
-                        "--tokens".to_string(), tokens_str,
-                        "--num-threads".to_string(), "4".to_string(),
-                        "--provider".to_string(), "cpu".to_string(),
-                    ];
-
-                    // SenseVoice-specific: set language and enable ITN
-                    if matches!(model_type, OfflineModelType::SenseVoice) {
-                        let sv_lang = match language.split('-').next().unwrap_or("en") {
-                            "zh" => "zh",
-                            "ja" => "ja",
-                            "ko" => "ko",
-                            "yue" => "yue",
-                            _ => "en",
-                        };
-                        args.push("--sense-voice-language".to_string());
-                        args.push(sv_lang.to_string());
-                        args.push("--sense-voice-use-itn".to_string());
-                        args.push("true".to_string());
-                    }
-
-                    args.push(wav_path.to_string_lossy().to_string());
+                    let args = offline_args(model_type, &model_path, &tokens_path, &language, &wav_path);
 
                     log::debug!("SherpaOfflineSTT: cmd={} args={:?}", binary_path.display(), args);
 
@@ -252,19 +220,7 @@ impl STTProvider for SherpaOfflineSTT {
                             let stderr = String::from_utf8_lossy(&output.stderr);
                             let stdout = String::from_utf8_lossy(&output.stdout);
 
-                            let mut text = String::new();
-                            // Check stderr first (sherpa-onnx prints results there)
-                            for line in stderr.lines().chain(stdout.lines()) {
-                                let trimmed = line.trim();
-                                if trimmed.starts_with("text:") || trimmed.starts_with("text :") {
-                                    text = trimmed
-                                        .trim_start_matches("text:")
-                                        .trim_start_matches("text :")
-                                        .trim()
-                                        .to_string();
-                                    break;
-                                }
-                            }
+                            let text = parse_offline_text(&stderr, &stdout);
 
                             if !text.is_empty() {
                                 let timestamp_ms = std::time::SystemTime::now()
@@ -486,6 +442,54 @@ impl STTProvider for SherpaOfflineSTT {
 }
 
 /// Write PCM i16 samples to a WAV file (mono, 16-bit, given sample rate).
+/// The command-line arguments that make the offline program recognize `wav_path`. Separate
+/// `--flag value` pairs, not `--flag=value`: sherpa-onnx's Kaldi-style option parser can
+/// misread a Windows path written with `=`.
+pub fn offline_args(model_type: OfflineModelType, model_path: &std::path::Path, tokens_path: &std::path::Path, language: &str, wav_path: &std::path::Path) -> Vec<String> {
+    let model_flag = match model_type {
+        OfflineModelType::SenseVoice => "--sense-voice-model",
+        OfflineModelType::NemoCtc => "--nemo-ctc-model",
+    };
+    let mut args: Vec<String> = vec![
+        model_flag.to_string(),
+        model_path.to_string_lossy().to_string(),
+        "--tokens".to_string(),
+        tokens_path.to_string_lossy().to_string(),
+        "--num-threads".to_string(),
+        "4".to_string(),
+        "--provider".to_string(),
+        "cpu".to_string(),
+    ];
+    // SenseVoice-specific: set language and enable ITN
+    if matches!(model_type, OfflineModelType::SenseVoice) {
+        let sv_lang = match language.split('-').next().unwrap_or("en") {
+            "zh" => "zh",
+            "ja" => "ja",
+            "ko" => "ko",
+            "yue" => "yue",
+            _ => "en",
+        };
+        args.push("--sense-voice-language".to_string());
+        args.push(sv_lang.to_string());
+        args.push("--sense-voice-use-itn".to_string());
+        args.push("true".to_string());
+    }
+    args.push(wav_path.to_string_lossy().to_string());
+    args
+}
+
+/// The recognized text in what the offline program printed (it writes `text: ...` to stderr).
+pub fn parse_offline_text(stderr: &str, stdout: &str) -> String {
+    for line in stderr.lines().chain(stdout.lines()) {
+        let trimmed = line.trim();
+        if trimmed.starts_with("text:") || trimmed.starts_with("text :") {
+            return trimmed.trim_start_matches("text:").trim_start_matches("text :").trim().to_string();
+        }
+    }
+    String::new()
+}
+
+
 fn write_wav(path: &std::path::Path, samples: &[i16], sample_rate: u32) -> std::io::Result<()> {
     let mut file = std::fs::File::create(path)?;
 

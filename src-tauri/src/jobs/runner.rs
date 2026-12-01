@@ -1,0 +1,149 @@
+//! The app's job runner: one [`Engine`] on the app's database, the live-meeting
+//! check, the `job_progress` events, and the handler of each job kind.
+
+use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering;
+use std::sync::{Arc, OnceLock};
+use std::time::Duration;
+
+use tauri::{AppHandle, Emitter, Manager};
+use tokio::runtime::Handle;
+use tokio::sync::Notify;
+
+use super::engine::{Engine, JobDb, JobError, PROGRESS_EVENT};
+use super::store::JobKind;
+use crate::import::providers::{self, Inventory};
+use crate::import::run::{run_import, ImportHost};
+use crate::state::AppState;
+
+/// How often a waiting job looks again (a meeting may have ended).
+const LOOK_AGAIN: Duration = Duration::from_secs(3);
+
+pub struct JobRunner {
+    engine: Arc<Engine>,
+    wake: Notify,
+}
+
+impl JobRunner {
+    pub fn engine(&self) -> &Arc<Engine> {
+        &self.engine
+    }
+
+    /// A job was added or put back: look now.
+    pub fn wake(&self) {
+        self.wake.notify_one();
+    }
+}
+
+static RUNNER: OnceLock<Arc<JobRunner>> = OnceLock::new();
+
+/// The runner, once the app has started it (never without the meetings file).
+pub fn global() -> Option<Arc<JobRunner>> {
+    RUNNER.get().cloned()
+}
+
+/// What an import needs from the running app.
+struct AppHost {
+    app: AppHandle,
+    runtime: Handle,
+}
+
+impl AppHost {
+    fn state(&self) -> tauri::State<'_, AppState> {
+        self.app.state::<AppState>()
+    }
+}
+
+impl ImportHost for AppHost {
+    fn db(&self) -> Arc<dyn JobDb> {
+        match self.state().database.clone() {
+            Some(db) => Arc::new(db),
+            None => Arc::new(std::sync::Mutex::new(rusqlite::Connection::open_in_memory().expect("an in-memory database"))),
+        }
+    }
+
+    fn runtime(&self) -> Handle {
+        self.runtime.clone()
+    }
+
+    fn inventory(&self) -> Inventory {
+        providers::inventory(&self.state())
+    }
+
+    fn vocabulary(&self, workspace_id: Option<&str>) -> Vec<String> {
+        let state = self.state();
+        let Some(db) = state.database.as_ref() else { return Vec::new() };
+        let Ok(guard) = db.lock() else { return Vec::new() };
+        let conn = guard.connection();
+        let home = workspace_id.filter(|w| !w.is_empty()).map(str::to_string).unwrap_or_else(|| crate::workspace::store::default_workspace_id(conn));
+        crate::vocabulary::merged_for_home(conn, Some(&home))
+    }
+
+    fn recordings_dir(&self) -> PathBuf {
+        crate::app_paths::recordings_dir()
+    }
+
+    fn save_audio(&self, wav: &Path, meeting_id: &str) -> Result<(), String> {
+        let state = self.state();
+        let db = state.database.clone().ok_or("The meetings file is not open.")?;
+        // Counted like a meeting's own recording job: an update waits for the file to be written.
+        state.recording_jobs.fetch_add(1, Ordering::SeqCst);
+        self.runtime.block_on(crate::audio::process_recording(wav.to_path_buf(), meeting_id.to_string(), 0, db, self.app.clone()));
+        state.recording_jobs.fetch_sub(1, Ordering::SeqCst);
+        Ok(())
+    }
+
+    fn meeting_saved(&self, meeting_id: &str) {
+        let state = self.state();
+        crate::workspace_chat::runtime::meeting_ended(&state.workspace_chat, meeting_id);
+        crate::workspace_chat::runtime::recaps_after_meeting(&self.app, &state, meeting_id);
+    }
+}
+
+/// Starts the runner: jobs the last run left running become "interrupted", queued ones go on.
+pub fn attach(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    let Some(db) = state.database.clone() else { return };
+    let live_flag = state.meeting_active.clone();
+    let emitter = app.clone();
+    let app_for_host = app.clone();
+
+    tauri::async_runtime::spawn(async move {
+        let runtime = Handle::current();
+        let host = Arc::new(AppHost { app: app_for_host, runtime });
+        let handler = {
+            let host = host.clone();
+            Arc::new(move |ctx: &super::engine::JobCtx| match ctx.job.kind {
+                JobKind::Import => run_import(host.as_ref(), ctx),
+                JobKind::Retranscribe => Err(JobError::Failed("Transcribing a saved meeting again is not available yet.".to_string())),
+            })
+        };
+        let engine = Arc::new(Engine::new(
+            Arc::new(db),
+            Arc::new(move || live_flag.load(Ordering::SeqCst)),
+            Arc::new(move |view| {
+                let _ = emitter.emit(PROGRESS_EVENT, view);
+            }),
+            handler,
+        ));
+        let interrupted = engine.start_up();
+        if interrupted > 0 {
+            log::info!("{interrupted} job(s) were interrupted when NexQ last closed");
+        }
+        let runner = Arc::new(JobRunner { engine: engine.clone(), wake: Notify::new() });
+        if RUNNER.set(runner.clone()).is_err() {
+            return;
+        }
+        loop {
+            let worker = engine.clone();
+            let ran = tokio::task::spawn_blocking(move || worker.run_next()).await.unwrap_or(false);
+            if ran {
+                continue;
+            }
+            tokio::select! {
+                _ = runner.wake.notified() => {}
+                _ = tokio::time::sleep(LOOK_AGAIN) => {}
+            }
+        }
+    });
+}

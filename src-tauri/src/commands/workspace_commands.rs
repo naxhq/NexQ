@@ -1584,6 +1584,14 @@ mod tests {
         ("vocabulary_commands", "get_vocabulary", Read),
         ("vocabulary_commands", "set_vocabulary", Exempt("a spelling list, not access to anything; read when a meeting starts")),
         ("vocabulary_commands", "get_vocabulary_usage", Read),
+        ("import_commands", "pick_media_file", Exempt("the user picks an audio or video file in a native dialog; only its path comes back")),
+        ("import_commands", "probe_media_file", Read),
+        ("import_commands", "list_import_providers", Read),
+        ("import_commands", "start_import", Exempt("a new meeting has no session to restart; it is filed in the workspace the user picked")),
+        ("import_commands", "list_jobs", Read),
+        ("import_commands", "cancel_job", Exempt("stops the user's own background job")),
+        ("import_commands", "retry_job", Exempt("starts the user's own background job again")),
+        ("import_commands", "dismiss_job", Exempt("removes a finished job from the list")),
     ];
 
     fn other_sources() -> Vec<(&'static str, String)> {
@@ -1596,6 +1604,7 @@ mod tests {
             ("sources_commands", code(include_str!("sources_commands.rs"))),
             ("workspace_chat_commands", code(include_str!("workspace_chat_commands.rs"))),
             ("vocabulary_commands", code(include_str!("vocabulary_commands.rs"))),
+            ("import_commands", code(include_str!("import_commands.rs"))),
         ]
     }
 

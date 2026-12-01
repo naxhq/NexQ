@@ -804,7 +804,7 @@ pub async fn start_meeting(
 /// default one (General when that fails too, and with no home at all as the last resort). A
 /// workspace that was asked for and cannot be used never turns into another one: the meeting
 /// starts filed nowhere, and the sentence says so.
-fn create_meeting_filed(
+pub(crate) fn create_meeting_filed(
     conn: &rusqlite::Connection,
     title: &str,
     requested: Option<&str>,
