@@ -10,11 +10,18 @@ export interface PendingEntry {
   id: string;
   /** Epoch ms when the meeting ended. */
   at: number;
+  /** The automatic export has been written: a resumed run must not write it again. */
+  exported?: boolean;
 }
 
 /** The list with `id` added (kept as is when already there). */
 export function withPending(list: readonly PendingEntry[], id: string, now: number): PendingEntry[] {
   return list.some((e) => e.id === id) ? [...list] : [...list, { id, at: now }];
+}
+
+/** The list with `id` marked as exported. */
+export function withExported(list: readonly PendingEntry[], id: string): PendingEntry[] {
+  return list.map((e) => (e.id === id ? { ...e, exported: true } : e));
 }
 
 export function withoutPending(list: readonly PendingEntry[], id: string): PendingEntry[] {
@@ -55,6 +62,21 @@ export function markPostMeetingPending(id: string): Promise<void> {
 
 export function clearPostMeetingPending(id: string): Promise<void> {
   return change((list) => withoutPending(list, id));
+}
+
+export function markPostMeetingExported(id: string): Promise<void> {
+  return change((list) => withExported(list, id));
+}
+
+/** Pending meetings whose export is already written. */
+export async function exportedPostMeetingIds(): Promise<string[]> {
+  try {
+    const store = await settingsStore();
+    return livePending(await store.get(PENDING_KEY), Date.now()).filter((e) => e.exported).map((e) => e.id);
+  } catch (err) {
+    console.warn("[postMeeting] could not read the pending marker:", err);
+    return [];
+  }
 }
 
 export async function pendingPostMeetingIds(): Promise<string[]> {

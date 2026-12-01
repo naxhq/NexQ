@@ -64,6 +64,8 @@ function setup(settings: Partial<PostMeetingSettings> = {}, stored: Meeting = me
     markPending: vi.fn(async () => {}),
     clearPending: vi.fn(async () => {}),
     pendingIds: vi.fn(async () => []),
+    markExported: vi.fn(async () => {}),
+    exportedIds: vi.fn(async () => []),
     isMeetingActive: vi.fn(() => false),
   };
   return { deps, order, state };
@@ -243,6 +245,27 @@ describe("a restart in the middle", () => {
     expect(deps.sleep).not.toHaveBeenCalled();
     expect(deps.generateSummary).toHaveBeenCalledTimes(1);
     expect(deps.exportMeeting).toHaveBeenCalledTimes(1);
+    expect(deps.clearPending).toHaveBeenCalledWith("m1");
+  });
+
+  it("records the export once it is written, and not when it fails", async () => {
+    const ok = setup();
+    await runPostMeeting("m1", ok.deps);
+    expect(ok.deps.markExported).toHaveBeenCalledWith("m1");
+    resetPostMeeting();
+    const bad = setup();
+    vi.mocked(bad.deps.exportMeeting).mockRejectedValue(new Error("nope"));
+    await runPostMeeting("m1", bad.deps);
+    expect(bad.deps.markExported).not.toHaveBeenCalled();
+  });
+
+  it("a resumed run does not export again when the export was already written", async () => {
+    const { deps } = setup();
+    vi.mocked(deps.pendingIds).mockResolvedValue(["m1"]);
+    vi.mocked(deps.exportedIds).mockResolvedValue(["m1"]);
+    await resumePendingPostMeetings(deps);
+    expect(deps.generateSummary).toHaveBeenCalledTimes(1);
+    expect(deps.exportMeeting).not.toHaveBeenCalled();
     expect(deps.clearPending).toHaveBeenCalledWith("m1");
   });
 
