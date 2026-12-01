@@ -1286,12 +1286,23 @@ export interface MeetingTitleChangedEvent {
 /** A file format of the automatic export. */
 export type AutoExportFormat = "markdown" | "srt" | "vtt" | "json";
 
-/** Automatic export after each meeting (setting; off by default). */
+/**
+ * Automatic export after each meeting (off by default). Only `enabled` and `formats` are saved in
+ * config.json. `folder` is a display copy of the folder the backend keeps ("" = none chosen yet):
+ * it is never saved, and Rust never reads a folder from here.
+ */
 export interface AutoExportConfig {
   enabled: boolean;
-  /** Folder the files go into ("" = none chosen yet). */
   folder: string;
   formats: AutoExportFormat[];
+}
+
+/** What `get_export_folder` returns (mirrors `ExportFolderInfo` in meeting_commands.rs). */
+export interface ExportFolderInfo {
+  /** The folder the backend keeps, if one is chosen. */
+  folder: string | null;
+  /** An older build saved a folder in config.json; it is not trusted, so the user picks it again. */
+  needsRepick: boolean;
 }
 
 // == PERSONAL SOURCES (notes folders + MCP servers) ==

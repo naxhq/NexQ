@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_AUTO_EXPORT, autoExportReady, normalizeAutoExport } from "./autoExportConfig";
+import { DEFAULT_AUTO_EXPORT, autoExportReady, normalizeAutoExport, savedAutoExport } from "./autoExportConfig";
 
 describe("auto-export setting", () => {
   it("is off by default, with Markdown chosen and no folder", () => {
@@ -16,6 +16,12 @@ describe("auto-export setting", () => {
     expect(normalizeAutoExport({ enabled: true })).toEqual({ enabled: true, folder: "", formats: ["markdown"] });
     expect(normalizeAutoExport({ enabled: "yes", folder: 5, formats: ["json", "pdf", "vtt"] })).toEqual({ enabled: false, folder: "", formats: ["vtt", "json"] });
     expect(normalizeAutoExport({ formats: "srt" }).formats).toEqual(["markdown"]);
+  });
+
+  it("never takes the folder from a saved value, and never saves it", () => {
+    expect(normalizeAutoExport({ enabled: true, folder: "C:/x", formats: ["srt"] })).toEqual({ enabled: true, folder: "", formats: ["srt"] });
+    expect(savedAutoExport({ enabled: true, folder: "C:/x", formats: ["srt"] })).toEqual({ enabled: true, formats: ["srt"] });
+    expect("folder" in savedAutoExport({ enabled: false, folder: "", formats: [] })).toBe(false);
   });
 
   it("is ready only with the switch on, a folder and at least one format", () => {

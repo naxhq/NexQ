@@ -8,6 +8,7 @@ export const DEFAULT_AUTO_EXPORT: AutoExportConfig = { enabled: false, folder: "
 /**
  * A saved auto-export setting as a complete one. A config saved by an older version
  * (no key), a partial or a damaged value falls back to the defaults field by field.
+ * The folder is never read from a saved value (the backend keeps it): it is always "".
  */
 export function normalizeAutoExport(value: unknown): AutoExportConfig {
   if (!value || typeof value !== "object") return { ...DEFAULT_AUTO_EXPORT, formats: [...DEFAULT_AUTO_EXPORT.formats] };
@@ -15,9 +16,14 @@ export function normalizeAutoExport(value: unknown): AutoExportConfig {
   const formats = Array.isArray(v.formats) ? FORMATS.filter((f) => v.formats!.includes(f)) : [...DEFAULT_AUTO_EXPORT.formats];
   return {
     enabled: v.enabled === true,
-    folder: typeof v.folder === "string" ? v.folder : "",
+    folder: "",
     formats,
   };
+}
+
+/** The part of the setting that is saved in config.json: never the folder. */
+export function savedAutoExport(config: AutoExportConfig): Omit<AutoExportConfig, "folder"> {
+  return { enabled: config.enabled, formats: [...config.formats] };
 }
 
 /** Whether the automatic export has everything it needs to write a file. */

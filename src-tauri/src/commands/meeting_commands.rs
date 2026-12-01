@@ -1149,24 +1149,9 @@ pub async fn suggest_meeting_title(
     crate::meeting_title::suggest(&app, &state, &meeting_id, &kind, &text, current_title.as_deref().unwrap_or("")).await
 }
 
-/// Writes an automatic export into the folder saved in the `autoExport` setting
-/// (`config.json`), never into one the caller names. Refuses when automatic export is
-/// off, a system or NexQ data folder, an extension other than md/srt/vtt/json and a
-/// content over 20 MB. The name is made safe and a file that exists is never
-/// overwritten (" (2)", " (3)"). Returns the path.
-#[command]
-pub async fn write_export_file(
-    stem: String,
-    extension: String,
-    content: String,
-    app: AppHandle,
-) -> Result<String, String> {
-    use tauri_plugin_store::StoreExt;
-    let setting = app
-        .store("config.json")
-        .map_err(|e| format!("Failed to open config store: {}", e))?
-        .get("autoExport");
-    let folder = crate::export_file::configured_folder(setting.as_ref())?;
+/// NexQ's config directory and the folders an export may never go into.
+fn export_dirs(app: &AppHandle) -> Result<(std::path::PathBuf, Vec<std::path::PathBuf>), String> {
+    let config_dir = app.path().app_config_dir().map_err(|e| format!("No config folder: {e}"))?;
     let app_dirs: Vec<std::path::PathBuf> = [
         app.path().app_data_dir(),
         app.path().app_config_dir(),
@@ -1175,7 +1160,76 @@ pub async fn write_export_file(
     .into_iter()
     .filter_map(Result::ok)
     .collect();
-    let protected = crate::export_file::protected_folders(&app_dirs);
+    Ok((config_dir, crate::export_file::protected_folders(&app_dirs)))
+}
+
+/// What the settings show about the automatic-export folder.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportFolderInfo {
+    /// The folder kept by the backend, if one is chosen.
+    pub folder: Option<String>,
+    /// An older build saved a folder in `config.json`; it is not trusted, so the user picks it again.
+    pub needs_repick: bool,
+}
+
+/// The export folder kept by the backend, and whether an old unverified one is waiting to be picked again.
+#[command]
+pub async fn get_export_folder(app: AppHandle) -> Result<ExportFolderInfo, String> {
+    use tauri_plugin_store::StoreExt;
+    let (config_dir, _) = export_dirs(&app)?;
+    let folder = crate::export_file::load_folder(&config_dir).ok().map(|p| p.to_string_lossy().to_string());
+    let needs_repick = if folder.is_some() {
+        false
+    } else {
+        let setting = app.store("config.json").ok().and_then(|s| s.get("autoExport"));
+        crate::export_file::legacy_folder_pending(setting.as_ref(), &config_dir)
+    };
+    Ok(ExportFolderInfo { folder, needs_repick })
+}
+
+/// Opens the native folder picker and keeps the chosen folder in a backend-only file. The
+/// webview can't name a folder itself. Refuses system and NexQ data folders, hidden
+/// (dot) folders and network or device paths. Returns the folder, or null when cancelled.
+#[command]
+pub async fn pick_export_folder(app: AppHandle) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let (config_dir, protected) = export_dirs(&app)?;
+    let dialog_app = app.clone();
+    let picked = tokio::task::spawn_blocking(move || {
+        dialog_app.dialog().file().set_title("Choose a folder for exported meetings").blocking_pick_folder()
+    })
+    .await
+    .map_err(|e| format!("The folder picker failed: {e}"))?;
+    let Some(picked) = picked else { return Ok(None) };
+    let picked = picked.into_path().map_err(|e| format!("Can't use that folder: {e}"))?;
+    let folder = crate::export_file::choose_folder(&picked, &protected)?;
+    crate::export_file::save_folder(&config_dir, &folder)?;
+    Ok(Some(folder.to_string_lossy().to_string()))
+}
+
+/// Forgets the export folder: nothing is written until one is picked again.
+#[command]
+pub async fn clear_export_folder(app: AppHandle) -> Result<(), String> {
+    let (config_dir, _) = export_dirs(&app)?;
+    crate::export_file::clear_folder(&config_dir)
+}
+
+/// Writes an automatic export into the folder the backend keeps (`pick_export_folder`),
+/// never into one the caller names and never one read from `config.json`. Refuses when no
+/// folder is chosen, a system or NexQ data folder, a hidden (dot) folder, a network or
+/// device path, an extension other than md/srt/vtt/json and a content over 20 MB. The
+/// name is made safe and a file that exists is never overwritten (" (2)", " (3)").
+/// Returns the path.
+#[command]
+pub async fn write_export_file(
+    stem: String,
+    extension: String,
+    content: String,
+    app: AppHandle,
+) -> Result<String, String> {
+    let (config_dir, protected) = export_dirs(&app)?;
+    let folder = crate::export_file::load_folder(&config_dir)?;
     crate::export_file::write_export(&folder, &protected, &stem, &extension, &content)
         .map(|p| p.to_string_lossy().to_string())
 }

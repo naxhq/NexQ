@@ -8,7 +8,7 @@ import type {
   AutomaticModel, BriefSettings, BriefSheet, BriefState, NotetakerState, ChatCapabilities, DbIntegrityFinding, DbProblem, RetryOpenResult, ItemPref, ChatItemPrefValue, ChatMeetingPref, DeleteWorkspaceMode, ContextReport, ContextBudget, ContextDepth, IndexStatus, MeetingRecap, LibraryItem, MeetingScope, NoteText,
   MemoryItem, MemorySettings, NoteDoc, NoteEdit, NotetakerSettings, PointProgress, PointSaid,
   TalkingPoint, TalkingPointPatch, WorkspaceChat, WorkspaceChatPatch, WorkspaceDetail, WorkspaceInput, WorkspaceItemKind,
-  WorkspaceMeetingPage, WorkspaceMessage, WorkspacePatch, WorkspaceSummary,
+  WorkspaceMeetingPage, WorkspaceMessage, WorkspacePatch, WorkspaceSummary, ExportFolderInfo,
 } from "./types";
 import type {
   StoreRecovery,
@@ -450,9 +450,24 @@ export async function suggestMeetingTitle(
   return invoke("suggest_meeting_title", { meetingId, kind, text, currentTitle });
 }
 
+/** The export folder the backend keeps, and whether an old unverified one is waiting to be picked again. */
+export async function getExportFolder(): Promise<ExportFolderInfo> {
+  return invoke("get_export_folder");
+}
+
+/** Opens the native folder picker; the backend checks and keeps the folder. Null when cancelled. */
+export async function pickExportFolder(): Promise<string | null> {
+  return invoke("pick_export_folder");
+}
+
+/** Forgets the export folder: nothing is written until one is picked again. */
+export async function clearExportFolder(): Promise<void> {
+  return invoke("clear_export_folder");
+}
+
 /**
- * Writes an automatic export into the folder saved in the autoExport setting (Rust reads it
- * itself and refuses otherwise); a taken name gets " (2)". Returns the path.
+ * Writes an automatic export into the folder the backend keeps (chosen with pickExportFolder; Rust
+ * reads it itself and refuses otherwise); a taken name gets " (2)". Returns the path.
  */
 export async function writeExportFile(stem: string, extension: string, content: string): Promise<string> {
   return invoke("write_export_file", { stem, extension, content });

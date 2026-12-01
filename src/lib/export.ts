@@ -448,7 +448,7 @@ export function chosenAutoFormats(formats: readonly string[] | undefined): AutoE
 }
 
 /**
- * Writes the meeting in each chosen format into the saved folder (the Rust side reads the folder itself and never
+ * Writes the meeting in each chosen format into the folder the backend keeps (config.folder only mirrors it; Rust reads its own and never
  * overwrites: a taken name gets " (2)"). One failing format does not stop the others.
  * Returns the paths written.
  */

@@ -484,21 +484,53 @@ describe("configStore: AI titles and automatic export", () => {
   it("restores saved values and a damaged export value still gives a complete setting", async () => {
     saved.set("aiTitles", false);
     saved.set("autoSummary", false);
-    saved.set("autoExport", { enabled: true, folder: "C:\Meetings" });
+    saved.set("autoExport", { enabled: true });
     const store = await freshStore();
     await store.getState().loadConfig();
     expect(store.getState().aiTitles).toBe(false);
     expect(store.getState().autoSummary).toBe(false);
-    expect(store.getState().autoExport).toEqual({ enabled: true, folder: "C:\Meetings", formats: ["markdown"] });
+    expect(store.getState().autoExport).toEqual({ enabled: true, folder: "", formats: ["markdown"] });
+  });
+
+  it("takes the export folder from the backend and ignores one an older build saved in config.json", async () => {
+    saved.set("autoExport", { enabled: true, folder: "C:/Old", formats: ["markdown"] });
+    invoke.mockImplementation(async (cmd: string) => (cmd === "get_export_folder" ? { folder: null, needsRepick: true } : null));
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    await vi.waitFor(() => expect(store.getState().exportFolderNeedsRepick).toBe(true));
+    expect(store.getState().autoExport.folder).toBe("");
+
+    invoke.mockImplementation(async (cmd: string) => (cmd === "get_export_folder" ? { folder: "D:/Out", needsRepick: false } : null));
+    await store.getState().refreshExportFolder();
+    expect(store.getState().autoExport.folder).toBe("D:/Out");
+    expect(store.getState().exportFolderNeedsRepick).toBe(false);
+    invoke.mockImplementation(async () => null);
+  });
+
+  it("a folder is picked and cleared by the backend, and picking drops the old saved folder", async () => {
+    saved.set("autoExport", { enabled: true, folder: "C:/Old", formats: ["markdown"] });
+    invoke.mockImplementation(async (cmd: string) => (cmd === "pick_export_folder" ? "D:/Picked" : null));
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    await store.getState().pickExportFolder();
+    expect(invoke).toHaveBeenCalledWith("pick_export_folder", undefined);
+    expect(store.getState().autoExport.folder).toBe("D:/Picked");
+    await vi.waitFor(() => expect(saved.get("autoExport")).toEqual({ enabled: true, formats: ["markdown"] }));
+
+    invoke.mockImplementation(async (cmd: string) => (cmd === "get_export_folder" ? { folder: null, needsRepick: false } : null));
+    await store.getState().clearExportFolder();
+    expect(invoke).toHaveBeenCalledWith("clear_export_folder", undefined);
+    expect(store.getState().autoExport.folder).toBe("");
+    invoke.mockImplementation(async () => null);
   });
 
   it("persists a change, merging into the saved export setting", async () => {
     const store = await freshStore();
     await store.getState().loadConfig();
     store.getState().setAiTitles(false);
-    store.getState().setAutoExport({ enabled: true, folder: "D:\Out" });
+    store.getState().setAutoExport({ enabled: true });
     store.getState().setAutoExport({ formats: ["vtt", "bogus" as never] });
-    await vi.waitFor(() => expect(saved.get("autoExport")).toEqual({ enabled: true, folder: "D:\Out", formats: ["vtt"] }));
+    await vi.waitFor(() => expect(saved.get("autoExport")).toEqual({ enabled: true, formats: ["vtt"] }));
     expect(saved.get("aiTitles")).toBe(false);
   });
 });

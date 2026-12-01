@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { useConfigStore } from "../stores/configStore";
 import { FolderOpen, Sun, Moon, Monitor } from "lucide-react";
 import type { ThemeMode } from "../lib/types";
@@ -51,15 +51,15 @@ export function GeneralSettings() {
   const overlayOpacity = useConfigStore((s) => s.overlayOpacity);
   const setOverlayOpacity = useConfigStore((s) => s.setOverlayOpacity);
 
-  const handlePickExportFolder = useCallback(async () => {
-    try {
-      const { open } = await import("@tauri-apps/plugin-dialog");
-      const selected = await open({ directory: true, title: "Choose a folder for exported meetings" });
-      if (selected && typeof selected === "string") useConfigStore.getState().setAutoExport({ folder: selected });
-    } catch (err) {
-      console.error("Failed to open directory picker:", err);
-    }
+  const exportFolderNeedsRepick = useConfigStore((s) => s.exportFolderNeedsRepick);
+  const pickExportFolder = useConfigStore((s) => s.pickExportFolder);
+
+  // the folder is kept by the backend: ask it what it holds whenever this page opens
+  useEffect(() => {
+    void useConfigStore.getState().refreshExportFolder();
   }, []);
+
+  const handlePickExportFolder = useCallback(() => pickExportFolder(), [pickExportFolder]);
 
   const toggleExportFormat = useCallback((format: AutoExportFormat) => {
     const current = useConfigStore.getState().autoExport.formats;
@@ -260,7 +260,11 @@ export function GeneralSettings() {
               </div>
               {(!autoExport.folder || autoExport.formats.length === 0) && (
                 <p className="mt-2 text-xs text-warning/80">
-                  {!autoExport.folder ? "Choose a folder to start saving." : "Pick at least one format."}
+                  {!autoExport.folder
+                    ? exportFolderNeedsRepick
+                      ? "Pick the folder again to keep saving copies."
+                      : "Choose a folder to start saving."
+                    : "Pick at least one format."}
                 </p>
               )}
             </div>

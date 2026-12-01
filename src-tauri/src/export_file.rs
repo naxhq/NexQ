@@ -1,4 +1,6 @@
-//! Writes an exported meeting into the folder chosen for automatic export.
+//! Writes an exported meeting into the folder chosen for automatic export. The folder is
+//! picked with a native dialog by the backend and kept in a backend-only file (never read from
+//! `config.json`, which the webview can write).
 //!
 //! The name is `<stem>.<ext>`: the stem is made safe for Windows and macOS
 //! (no reserved characters or device names, no trailing dots or spaces, a
@@ -94,19 +96,117 @@ pub fn write_unique(folder: &Path, stem: &str, ext: &str, content: &str) -> Resu
     Err("Couldn't find a free file name".to_string())
 }
 
-/// The folder the user chose for automatic export, from the saved `autoExport`
-/// setting (`{ enabled, folder, formats }`). The caller never supplies a folder:
-/// only this one is written to. Err when the export is off or no folder is set.
-pub fn configured_folder(setting: Option<&serde_json::Value>) -> Result<PathBuf, String> {
-    let setting = setting.ok_or_else(|| "Automatic export is off".to_string())?;
-    if setting.get("enabled").and_then(|v| v.as_bool()) != Some(true) {
-        return Err("Automatic export is off".to_string());
-    }
-    let folder = setting.get("folder").and_then(|v| v.as_str()).map(str::trim).unwrap_or("");
+/// Name of the backend-only file that holds the export folder (in the app config
+/// directory). It is not a plugin-store file and no generic setting command reaches
+/// it, so script in the webview can't point exports somewhere else.
+pub const FOLDER_FILE: &str = "export-folder.json";
+
+#[derive(serde::Serialize, serde::Deserialize)]
+struct StoredFolder {
+    folder: String,
+}
+
+/// The saved export folder. Err when none has been chosen (or the file is damaged).
+pub fn load_folder(dir: &Path) -> Result<PathBuf, String> {
+    let none = || "No export folder is chosen".to_string();
+    let text = std::fs::read_to_string(dir.join(FOLDER_FILE)).map_err(|_| none())?;
+    let stored: StoredFolder = serde_json::from_str(&text).map_err(|_| none())?;
+    let folder = stored.folder.trim();
     if folder.is_empty() {
-        return Err("No export folder is chosen".to_string());
+        return Err(none());
     }
     Ok(PathBuf::from(folder))
+}
+
+/// Saves `folder` (already checked by [`choose_folder`]) in the backend-only file.
+pub fn save_folder(dir: &Path, folder: &Path) -> Result<(), String> {
+    std::fs::create_dir_all(dir).map_err(|e| format!("Couldn't save the export folder: {e}"))?;
+    let text = serde_json::to_string(&StoredFolder { folder: folder.to_string_lossy().to_string() })
+        .map_err(|e| format!("Couldn't save the export folder: {e}"))?;
+    std::fs::write(dir.join(FOLDER_FILE), text).map_err(|e| format!("Couldn't save the export folder: {e}"))
+}
+
+/// Forgets the export folder. Nothing to forget is fine.
+pub fn clear_folder(dir: &Path) -> Result<(), String> {
+    match std::fs::remove_file(dir.join(FOLDER_FILE)) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(format!("Couldn't clear the export folder: {e}")),
+    }
+}
+
+/// True when an older build saved a folder in the `autoExport` setting of `config.json`
+/// and no backend folder has been chosen since. That folder is never trusted: the
+/// user picks it again.
+pub fn legacy_folder_pending(setting: Option<&serde_json::Value>, dir: &Path) -> bool {
+    if load_folder(dir).is_ok() {
+        return false;
+    }
+    setting
+        .and_then(|s| s.get("folder"))
+        .and_then(|f| f.as_str())
+        .map_or(false, |f| !f.trim().is_empty())
+}
+
+/// A verbatim prefix on a plain drive path is dropped (`\\?\C:\x` becomes `C:\x`).
+/// Verbatim UNC and device paths keep theirs, so they stay recognisable (and refused).
+pub fn plain_path(path: &Path) -> PathBuf {
+    let text = path.to_string_lossy();
+    if let Some(rest) = text.strip_prefix(r"\\?\") {
+        let b = rest.as_bytes();
+        if b.len() >= 2 && b[0].is_ascii_alphabetic() && b[1] == b':' {
+            return PathBuf::from(rest);
+        }
+    }
+    path.to_path_buf()
+}
+
+/// Refuses what is not an ordinary local folder path: a relative one, UNC and device
+/// paths (`\\server\share`, `\\?\`, `\\.\`), `..` and any component that starts with a
+/// dot (`.ssh`, `.config`, ...), where configuration and keys live.
+pub fn check_folder_path(path: &Path) -> Result<(), String> {
+    let refused = || "That folder can't be used for exports".to_string();
+    let text = path.to_string_lossy();
+    if text.starts_with(r"\\") || text.starts_with("//") {
+        return Err(refused());
+    }
+    if !path.is_absolute() {
+        return Err("The export folder must be a full path".to_string());
+    }
+    for component in path.components() {
+        match component {
+            std::path::Component::ParentDir => return Err(refused()),
+            std::path::Component::Prefix(p) => {
+                if !matches!(p.kind(), std::path::Prefix::Disk(_)) {
+                    return Err(refused());
+                }
+            }
+            std::path::Component::Normal(name) => {
+                if name.to_string_lossy().starts_with('.') {
+                    return Err(refused());
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+/// The folder to save for a path the user picked: resolved (symlinks, `..`), and refused
+/// when it is not an ordinary local folder or is (inside) one of `protected`.
+pub fn choose_folder(picked: &Path, protected: &[PathBuf]) -> Result<PathBuf, String> {
+    let refused = || "That folder can't be used for exports".to_string();
+    check_folder_path(picked)?;
+    let canonical = std::fs::canonicalize(picked).map_err(|e| format!("Can't use that folder: {e}"))?;
+    if !canonical.is_dir() {
+        return Err(refused());
+    }
+    let canonical = plain_path(&canonical);
+    check_folder_path(&canonical)?;
+    if is_protected(&canonical, protected) || is_protected(picked, protected) {
+        return Err(refused());
+    }
+    Ok(canonical)
 }
 
 /// A path as a comparable string: no verbatim (`\\?\`) prefix, forward slashes, no trailing
@@ -154,9 +254,7 @@ pub fn protected_folders(app_dirs: &[PathBuf]) -> Vec<PathBuf> {
 /// resolved (symlinks, `..`). The file name never leaves the folder.
 pub fn write_export(configured: &Path, protected: &[PathBuf], stem: &str, ext: &str, content: &str) -> Result<PathBuf, String> {
     let refused = || "That folder can't be used for exports".to_string();
-    if !configured.is_absolute() {
-        return Err("The export folder must be a full path".to_string());
-    }
+    check_folder_path(configured)?;
     if is_protected(configured, protected) {
         return Err(refused());
     }
@@ -164,6 +262,8 @@ pub fn write_export(configured: &Path, protected: &[PathBuf], stem: &str, ext: &
     check_input(ext, content)?;
     std::fs::create_dir_all(configured).map_err(|e| format!("Can't use the export folder: {e}"))?;
     let canonical = std::fs::canonicalize(configured).map_err(|e| format!("Can't use the export folder: {e}"))?;
+    // where it really is (a link into .ssh, a share) is checked again
+    check_folder_path(&plain_path(&canonical))?;
     if is_protected(&canonical, protected) {
         return Err(refused());
     }
@@ -228,14 +328,86 @@ mod tests {
     }
 
     #[test]
-    fn the_configured_folder_comes_from_the_saved_setting() {
+    fn the_folder_round_trips_through_the_backend_file() {
+        let dir = temp_dir("cfg");
+        let out = temp_dir("out");
+        // nothing chosen: nothing to write into
+        assert!(load_folder(&dir).is_err());
+        save_folder(&dir, &out).unwrap();
+        assert_eq!(load_folder(&dir).unwrap(), out);
+        assert!(dir.join(FOLDER_FILE).exists());
+        clear_folder(&dir).unwrap();
+        assert!(load_folder(&dir).is_err());
+        clear_folder(&dir).unwrap(); // nothing to clear is fine
+        std::fs::write(dir.join(FOLDER_FILE), "not json").unwrap();
+        assert!(load_folder(&dir).is_err());
+        std::fs::write(dir.join(FOLDER_FILE), r#"{"folder":"  "}"#).unwrap();
+        assert!(load_folder(&dir).is_err());
+        let _ = std::fs::remove_dir_all(dir);
+        let _ = std::fs::remove_dir_all(out);
+    }
+
+    #[test]
+    fn an_old_config_folder_is_never_trusted() {
         use serde_json::json;
-        assert!(configured_folder(None).is_err());
-        assert!(configured_folder(Some(&json!({ "enabled": false, "folder": "C:/Out" }))).is_err());
-        assert!(configured_folder(Some(&json!({ "enabled": true, "folder": "  " }))).is_err());
-        assert!(configured_folder(Some(&json!({ "enabled": true }))).is_err());
-        assert!(configured_folder(Some(&json!("C:/Out"))).is_err());
-        assert_eq!(configured_folder(Some(&json!({ "enabled": true, "folder": " C:/Out " }))).unwrap(), PathBuf::from("C:/Out"));
+        let dir = temp_dir("legacy");
+        let old = json!({ "enabled": true, "folder": "C:/Old", "formats": ["markdown"] });
+        // the old key is not read as a folder, only noticed
+        assert!(load_folder(&dir).is_err());
+        assert!(legacy_folder_pending(Some(&old), &dir));
+        assert!(!legacy_folder_pending(Some(&json!({ "enabled": true, "folder": " " })), &dir));
+        assert!(!legacy_folder_pending(Some(&json!({ "enabled": true })), &dir));
+        assert!(!legacy_folder_pending(None, &dir));
+        // once a folder is chosen again, nothing is pending
+        save_folder(&dir, &dir).unwrap();
+        assert!(!legacy_folder_pending(Some(&old), &dir));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn dot_folders_and_unc_or_device_paths_are_refused() {
+        for bad in [
+            r"C:\Users\a\.ssh",
+            r"C:\Users\a\.config\x",
+            r"C:\Users\a\.hidden\deeper\out",
+            r"\\server\share\out",
+            r"\\?\C:\out",
+            r"\\?\UNC\server\share",
+            r"\\.\C:\out",
+            "//server/share/out",
+            r"C:\out\..\other",
+            "relative/out",
+            "",
+        ] {
+            assert!(check_folder_path(Path::new(bad)).is_err(), "{bad}");
+        }
+        let dir = temp_dir("dots");
+        let dotted = dir.join(".ssh");
+        std::fs::create_dir_all(&dotted).unwrap();
+        assert!(write_export(&dotted, &[], "a", "md", "x").is_err());
+        assert!(write_export(&dotted.join("nested"), &[], "a", "md", "x").is_err());
+        assert!(!dotted.join("nested").exists());
+        assert!(std::fs::read_dir(&dotted).unwrap().next().is_none());
+        assert!(choose_folder(&dotted, &[]).is_err());
+        assert!(write_export(Path::new(r"\\server\share\out"), &[], "a", "md", "x").is_err());
+        assert!(write_export(Path::new(r"\\?\C:\out"), &[], "a", "md", "x").is_err());
+        assert!(check_folder_path(&dir).is_ok());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn choosing_a_folder_keeps_the_plain_resolved_path() {
+        let dir = temp_dir("choose");
+        let chosen = choose_folder(&dir, &[]).unwrap();
+        assert_eq!(chosen, plain_path(&std::fs::canonicalize(&dir).unwrap()));
+        assert!(!chosen.to_string_lossy().starts_with(r"\\?\"));
+        assert!(choose_folder(&dir.join("missing"), &[]).is_err());
+        let file = dir.join("f.txt");
+        std::fs::write(&file, "x").unwrap();
+        assert!(choose_folder(&file, &[]).is_err());
+        assert!(choose_folder(&dir, &[dir.clone()]).is_err());
+        assert!(choose_folder(&dir.join("sub").join(".."), &[]).is_err());
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

@@ -32,7 +32,7 @@ import { sanitizePlacement, sanitizeSetups, type SetupEntry, type WindowPlacemen
 import { CLI_AGENTS, cliAgentInfo, cliAgentName, isCliAgent } from "../lib/cliAgents";
 import { clampMinutes, DEFAULT_CONTEXT_SCOPE, SCOPE_KINDS } from "../lib/contextScope";
 import { DEFAULT_OVERLAY_OPACITY } from "../overlay/backing";
-import { DEFAULT_AUTO_EXPORT, normalizeAutoExport } from "../lib/autoExportConfig";
+import { DEFAULT_AUTO_EXPORT, normalizeAutoExport, savedAutoExport } from "../lib/autoExportConfig";
 
 const DEFAULT_DEEPGRAM_CONFIG: DeepgramConfig = {
   model: "nova-3",
@@ -344,6 +344,8 @@ interface ConfigState {
   aiTitles: boolean;
   /** Write each finished meeting to a folder (default off). */
   autoExport: AutoExportConfig;
+  /** An older build saved an export folder in config.json: it is not trusted, the user picks it again. */
+  exportFolderNeedsRepick: boolean;
   contextWindowSeconds: number;
 
   // System
@@ -487,7 +489,13 @@ interface ConfigState {
   setAutoTrigger: (enabled: boolean) => void;
   setAutoSummary: (enabled: boolean) => void;
   setAiTitles: (enabled: boolean) => void;
-  setAutoExport: (config: Partial<AutoExportConfig>) => void;
+  /** Saves `enabled` / `formats` in config.json. The folder is kept by the backend (see pickExportFolder). */
+  setAutoExport: (config: Partial<Omit<AutoExportConfig, "folder">>) => void;
+  /** Reads the backend-held export folder into `autoExport.folder`. */
+  refreshExportFolder: () => Promise<void>;
+  /** Native folder picker; the backend checks and keeps the folder. */
+  pickExportFolder: () => Promise<void>;
+  clearExportFolder: () => Promise<void>;
   setContextWindowSeconds: (seconds: number) => void;
   setStartOnLogin: (enabled: boolean) => void;
   setDataDirectory: (dir: string) => void;
@@ -588,6 +596,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
   autoSummary: true,
   aiTitles: true,
   autoExport: DEFAULT_AUTO_EXPORT,
+  exportFolderNeedsRepick: false,
   contextWindowSeconds: 120,
   startOnLogin: false,
   dataDirectory: "",
@@ -944,9 +953,42 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
     persistValue("aiTitles", enabled);
   },
   setAutoExport: (config) => {
-    const next = normalizeAutoExport({ ...useConfigStore.getState().autoExport, ...config });
+    const current = useConfigStore.getState().autoExport;
+    const next = { ...normalizeAutoExport({ ...current, ...config }), folder: current.folder };
     set({ autoExport: next });
-    persistValue("autoExport", next);
+    persistValue("autoExport", savedAutoExport(next));
+  },
+  refreshExportFolder: async () => {
+    try {
+      const { getExportFolder } = await import("../lib/ipc");
+      const info = await getExportFolder();
+      set((s) => ({ autoExport: { ...s.autoExport, folder: info.folder ?? "" }, exportFolderNeedsRepick: info.needsRepick }));
+    } catch (err) {
+      console.warn("[configStore] Failed to read the export folder:", err);
+    }
+  },
+  pickExportFolder: async () => {
+    try {
+      const { pickExportFolder } = await import("../lib/ipc");
+      const folder = await pickExportFolder();
+      if (folder) {
+        set((s) => ({ autoExport: { ...s.autoExport, folder }, exportFolderNeedsRepick: false }));
+        // also drops a folder an older build left in config.json
+        persistValue("autoExport", savedAutoExport(useConfigStore.getState().autoExport));
+      }
+    } catch (err) {
+      console.error("Failed to choose the export folder:", err);
+      import("./toastStore").then(({ showToast }) => showToast(typeof err === "string" ? err : "That folder can't be used for exports", "error"));
+    }
+  },
+  clearExportFolder: async () => {
+    try {
+      const { clearExportFolder } = await import("../lib/ipc");
+      await clearExportFolder();
+    } catch (err) {
+      console.error("Failed to clear the export folder:", err);
+    }
+    await useConfigStore.getState().refreshExportFolder();
   },
   setContextWindowSeconds: (seconds) => {
     set({ contextWindowSeconds: seconds });
@@ -1406,7 +1448,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         ...(autoTrigger != null && { autoTrigger }),
         ...(autoSummary != null && { autoSummary }),
         ...(aiTitles != null && { aiTitles }),
-        ...(autoExport != null && { autoExport: normalizeAutoExport(autoExport) }),
+        ...(autoExport != null && { autoExport: { ...normalizeAutoExport(autoExport), folder: state.autoExport.folder } }),
         ...(contextWindowSeconds != null && { contextWindowSeconds }),
         ...(startOnLogin != null && { startOnLogin }),
         ...(dataDirectory != null && { dataDirectory }),
@@ -1543,7 +1585,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         if (val != null) set({ aiTitles: val });
       });
       store.onKeyChange<unknown>("autoExport", (val) => {
-        if (val != null) set({ autoExport: normalizeAutoExport(val) });
+        if (val != null) set((s) => ({ autoExport: { ...normalizeAutoExport(val), folder: s.autoExport.folder } }));
       });
       store.onKeyChange<ContextStrategy>("contextStrategy", (val) => {
         if (val != null) set({ contextStrategy: val });
@@ -1700,6 +1742,10 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
           }
         });
       }
+
+      // The export folder is kept by the backend; a folder an older build saved in config.json is never
+      // used (the backend only reports that one exists, so the settings can ask for a new pick).
+      void useConfigStore.getState().refreshExportFolder();
 
       console.log("[configStore] Config loaded from store (with cross-window sync)");
     } catch (err) {
