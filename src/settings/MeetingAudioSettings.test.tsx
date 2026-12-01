@@ -30,6 +30,7 @@ import { MeetingAudioSettings } from "./MeetingAudioSettings";
 import { AudioSetupStep } from "../components/wizard/AudioSetupStep";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
+import { WHISPER_LIVE_NOTE } from "../lib/whisperLive";
 import { STT_LANGUAGES } from "../lib/sttLanguages";
 
 const initialConfig: MeetingAudioConfig = {
@@ -63,6 +64,15 @@ it("offers Azure MAI Streaming in each side's cloud provider picker when its key
     expect(useConfigStore.getState().meetingAudioConfig?.[side.toLowerCase() as "you" | "them"].stt_provider)
       .toBe("azure_mai_streaming");
   }
+});
+
+it("tells the person whisper.cpp may lag, on the side that uses it and only there", () => {
+  useConfigStore.setState({
+    meetingAudioConfig: { ...initialConfig, them: { ...initialConfig.them, stt_provider: "whisper_cpp" } },
+  });
+  render(<MeetingAudioSettings />);
+  expect(screen.getByTestId("whisper-live-note-them")).toHaveTextContent(WHISPER_LIVE_NOTE);
+  expect(screen.queryByTestId("whisper-live-note-you")).toBeNull();
 });
 
 it("uses MAI multilingual Auto-detect by default and keeps explicit per-side language selection", async () => {

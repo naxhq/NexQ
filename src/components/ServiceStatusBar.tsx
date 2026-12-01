@@ -31,6 +31,7 @@ import { openUpdateDialog } from "../hooks/useUpdater";
 import { SideLanguagePicker } from "../overlay/SideLanguagePicker";
 import { AnchoredBox } from "../ui/Popover";
 import { Tooltip } from "../ui/Tooltip";
+import { WHISPER_LIVE_NOTE } from "../lib/whisperLive";
 import { usePickerKeys } from "./usePickerKeys";
 import { useElementSize } from "../overlay/useElementSize";
 
@@ -849,6 +850,9 @@ function STTPickerDropdown({
                       {opt.label}
                       {locked && (
                         <span className="block text-meta text-muted-foreground/50">In use by {otherPartyLabel}</span>
+                      )}
+                      {opt.value === "whisper_cpp" && !locked && (
+                        <span className="block text-meta font-normal text-muted-foreground/60">{WHISPER_LIVE_NOTE}</span>
                       )}
                     </span>
                     {selected && !locked && <CheckCircle className="h-3 w-3 shrink-0 text-primary" />}
