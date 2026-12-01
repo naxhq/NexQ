@@ -98,7 +98,13 @@ NexQ can record meeting audio alongside the live transcript.
 
 1. Open Settings > Audio
 2. Toggle **Recording** on
-3. Recordings are saved as WAV files in the app data directory (`%APPDATA%\com.nexq.app\`)
+3. Recordings are saved in the app data directory (`%APPDATA%\com.nexq.app\`)
+
+### How recordings are stored
+
+New recordings keep your microphone ("You") and the other side ("Them") on two separate tracks inside one file. In NexQ they play as one mix, so you hear the whole call. Keeping the sides apart lets NexQ work on each one on its own later. The cost is size: a new recording is about 50 percent larger than one made by an earlier version. A recording where only one side was heard stays a single track. Recordings made before this change keep working and are not changed.
+
+To remove old recordings automatically, see [Keeping recordings and transcripts](configuration.md#keeping-recordings-and-transcripts).
 
 ### Playback
 

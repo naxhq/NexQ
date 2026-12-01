@@ -14,6 +14,100 @@ The General settings panel controls app-wide behavior and preferences. Here you 
 - **Window positions** -- NexQ remembers where the dashboard and the meeting window were, for each set of monitors. **Reset window positions** puts both back on your main screen (see [Meeting Window Layout](meeting-layout.md))
 - **Data management** -- storage location and cleanup options
 
+Five more settings in **Settings > General** have their own sections below: [Network](#network-and-proxy), [Auto-Summary](#auto-summary), [AI titles](#ai-titles), [Save a copy after each meeting](#save-a-copy-after-each-meeting) and [Keeping recordings and transcripts](#keeping-recordings-and-transcripts). Names and jargon that speech recognition keeps getting wrong go in [Vocabulary](vocabulary.md). To let Claude, Cursor or Codex read your meetings, see [Use NexQ in other AI apps](other-ai-apps.md).
+
+### Network and proxy
+
+**Settings > General > Network** decides how NexQ reaches AI, speech and translation services. Use it when you are on a network that needs a proxy.
+
+| Mode | What it does |
+|------|--------------|
+| **System** (default) | Uses the proxy from your Windows settings and from the `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY` variables. If you never set a proxy, nothing changes |
+| **No proxy** | Connects directly and ignores any proxy on this computer |
+| **Manual** | Sends traffic through the proxy you type |
+
+For **Manual**:
+
+- **Proxy address**: `http://`, `https://` or `socks5://`. Without a prefix, `http://` is used. Example: `http://proxy.company.com:8080`
+- **User name** and **Password**: optional. The password is kept in the Windows credential store, not in the settings file
+- **Skip the proxy for**: optional, separated by commas. Host names, `*.domain`, IP addresses and ranges work. Use it for internal servers
+
+Press **Test connection** to check the setup. It tells you whether it connected, directly or through which proxy, and how long it took, or why it failed. A change applies to the next request. You don't need to restart.
+
+Things to know:
+
+- Proxy auto-config scripts (PAC and WPAD) are not supported. Choose **Manual** and enter the proxy address
+- Local apps such as Ollama and LM Studio never use the proxy
+- The proxy applies to what NexQ itself sends: AI, speech and translation services, the subscription tools it starts, and the update download
+- Three things run inside the app's web view and follow the Windows proxy setting only, whatever you choose here: **Web Speech**, **Azure MAI Streaming** and the "what's new" notes in the update dialog. If those fail behind a proxy, set the proxy in Windows (Settings > Network & internet > Proxy)
+
+### Auto-Summary
+
+When **Auto-Summary** is on (the default), NexQ writes the summary itself a moment after a meeting ends. It uses the AI provider you set up under **LLM Providers**, with the same request as the Summary tab. A subscription tool such as Claude counts as a provider.
+
+It is skipped, quietly, when:
+
+- no AI provider is set up
+- nothing was said in the meeting
+- the meeting already has a summary (it never overwrites one)
+- the summary takes longer than 5 minutes or fails. Open the meeting and use the Summary tab to try again
+
+The summary is stored with the meeting, so it also goes into the copy saved to a folder (see below). Turn the switch off if you would rather write summaries only when you ask.
+
+### AI titles
+
+When **AI titles** is on (the default), NexQ names your meetings from what was said.
+
+- **During the meeting.** With a cloud or subscription AI, a first title appears after about 3 minutes of talk, and it is refreshed once at 10 minutes. It waits until at least 30 words have been said
+- **At the end.** A final title is made after the meeting, from the summary or the transcript
+- **A title you type is yours.** Rename a meeting and NexQ never changes its title again. Meetings from before this setting existed count as named by you
+
+Turn the switch off to keep the default names or your own.
+
+### Save a copy after each meeting
+
+Turn on **Save meetings to a folder** to have NexQ write each meeting to a folder when it ends. This runs after the summary and the final title, so the files have both.
+
+1. Switch on **Save meetings to a folder**
+2. Click **Choose** and pick a folder
+3. Select one or more formats
+
+| Format | File | Holds |
+|--------|------|-------|
+| **Markdown** (default) | `.md` | Title, summary, action items and the transcript |
+| **SRT** | `.srt` | The transcript as subtitles |
+| **WebVTT** | `.vtt` | The transcript as web subtitles |
+| **JSON** | `.json` | The whole meeting as data |
+
+File names look like `2026-11-30 1405 Weekly sync.md`: the date and time the meeting started, then the title. Characters Windows doesn't allow in names are removed. A file is never overwritten. If the name is taken, NexQ adds `(2)`, `(3)` and so on.
+
+NexQ can't save into its own data folders. If the setting says "Pick the folder again", the folder was lost, so choose it once more. Saving needs a folder and at least one format.
+
+### Keeping recordings and transcripts
+
+**Settings > General**, next to where your data is stored, has two settings:
+
+- **Keep audio recordings**
+- **Keep transcripts**
+
+Each can be **Forever**, **1 year**, **3 months**, **1 month**, **1 week** or **1 day**. **Forever** is the default for everyone, so nothing is removed unless you choose a period.
+
+What happens when something is older than the period:
+
+- **Recordings** go to the Recycle Bin. The meeting keeps its transcript, summary and everything else. You can restore the file from the Recycle Bin
+- **Transcripts** are deleted, together with their search entries. The meeting stays with its title, summary, notes, action items and chapters, and says "Transcript removed after 1 month"
+- **Delete the whole meeting instead** (a checkbox under the two lists) removes the whole meeting when its transcript expires: summary, notes, action items and recording. It works like the Delete button. It is off by default and unavailable while transcripts are kept forever
+
+Age counts from the day the meeting was added to NexQ.
+
+Before NexQ saves a shorter period, it counts what would go and asks you to confirm. The question says, for example, "3 recordings (84 MB) will go to the Recycle Bin", so you can cancel if the number surprises you. If nothing is that old yet, it says so.
+
+Rules:
+
+- **Keep.** The **Keep** button at the top of a meeting pins it. A kept meeting is never touched by any period, and the button then reads **Kept**
+- **When it runs.** About 5 minutes after NexQ starts, then once a day. It never runs during a meeting, while a recording is being saved, or while that meeting is being worked on. It shows one quiet notice, and the counts go to the log
+- **Saved copies.** Files in your save-to-a-folder folder are never touched
+
 ## Speech-to-Text (STT) Providers
 
 ![STT Providers settings panel](../../website/public/screenshots/Setting/Setting-STT%20Providers.png)
@@ -187,7 +281,7 @@ Use the **Test** button next to each device to verify audio levels before starti
 
 ### Recording
 
-Enable **Recording** to save meeting audio as WAV files alongside the transcript. Recordings are stored in the app data directory and can be played back from the meeting history.
+Enable **Recording** to save meeting audio alongside the transcript. Recordings are stored in the app data directory and can be played back from the meeting history. New recordings keep "You" and "Them" on separate tracks inside one file, but play as one mix in NexQ. They are about 50 percent larger than before. See [Audio Setup](audio-setup.md#how-recordings-are-stored).
 
 ## Context Intelligence (RAG)
 
