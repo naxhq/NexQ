@@ -15,6 +15,10 @@
  *   Ask tab ..... AskMeetingTab.tsx (question bubble on the right, "Ask about this meeting…")
  *   AI Log ...... AIInteractionLog.tsx (mode label, question, latency, provider/model; "Ask this meeting" group)
  *   actions ..... ActionItemsTab.tsx (checkbox, text, assignee); types.ts ActionItem
+ * 3.2.0 additions (docs/user-guide/configuration.md): Auto-Summary runs after the meeting ("Auto-Summary", L44-47),
+ *   AI titles ("AI titles", L61-67: from what was said, a title you type is never changed), save a copy to a folder as
+ *   Markdown, SRT, WebVTT or JSON ("Save a copy after each meeting", L69-85); You and Them on separate tracks that play as
+ *   one mix: docs/user-guide/audio-setup.md "How recordings are stored" (L105).
  * Features list: README.md "Features" ("Audio recording with synced transcript playback", "Bookmarks,
  *   action items and topic sections", "Searchable meeting history, summaries and 'Ask a past
  *   meeting'", "AI Call Log: inspect every prompt, latency and token count").
@@ -126,8 +130,8 @@ const activeIdx = LINES.reduce((a, l, i) => (l[0] <= startSec ? i : a), -1);
 
 
 const FEATURES: { tab: string; title: string; text: string }[] = [
-  { tab: 'transcript', title: 'A recording that follows the transcript', text: 'Click a line to jump to that moment. Drag the waveform and the transcript scrolls with you.' },
-  { tab: 'summary', title: 'Summary', text: 'Generate one from the transcript when you want it.' },
+  { tab: 'transcript', title: 'A recording that follows the transcript', text: 'Click a line to jump to that moment. Drag the waveform and the transcript scrolls with you. New recordings keep You and Them on separate tracks, and play as one mix.' },
+  { tab: 'summary', title: 'Summary', text: 'Written for you a moment after the meeting ends, once an AI provider is set up. You can also generate one yourself.' },
   { tab: 'actions', title: 'Action items', text: 'Pulled out of the conversation with who they belong to. Tick them off.' },
   { tab: 'bookmarks', title: 'Bookmarks and topic sections', text: 'Mark a moment yourself or let the AI suggest them. The green lines on the waveform are where the subject changed.' },
   { tab: 'ask', title: 'Ask a past meeting', text: 'Chat with the meeting. Questions and answers are saved with it.' },
@@ -158,6 +162,11 @@ const TABS = [
       Since 3.0 the meeting also has a Notes tab for the live notes you took, and its workspace remembers it. Ask across all of
       the workspace’s meetings with <a class="link" href="guides/workspace-chat-with-sources/">workspace chat</a>, and keep
       <a class="link" href="guides/meeting-memory/">memory</a> that links back to the moment it came from.
+    </p>
+
+    <p class="lede">
+      NexQ also names the meeting from what was said, and you can rename it. A title you type is never changed. When the
+      meeting ends it can save a copy to a folder you pick, as Markdown, SRT, WebVTT or JSON.
     </p>
 
     <div class="ac-grid">

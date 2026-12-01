@@ -180,6 +180,9 @@ export const SCENARIOS = [
  * and true to that release's CHANGELOG entry.
  */
 export const RELEASE_ONELINERS: Record<string, string> = {
+  // CHANGELOG.md 3.2.0: AI titles, auto-summary that runs, custom vocabulary, proxy support, the MCP server for other AI apps.
+  // OpenCode as a CLI agent is in that entry too but is switched off in the 3.2.0 build (src/lib/cliAgents.ts:53), so it is left out.
+  '3.2.0': 'Titles and summaries written for you, custom vocabulary, proxy support, and other AI apps can read your meetings.',
   '3.1.0': 'Pick transcript lines and ask about just those.',
   '3.0.0': 'Workspaces, chat across your meetings, talking points, live notes and memory.',
   '2.45.0': 'Clear help when Claude Code is too old, and safer CLI lookup.',
@@ -223,7 +226,27 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'Does my audio leave my computer?',
-    a: 'With the settings a new install starts with, yes: Web Speech (your microphone) is an online service, and so is Deepgram (the other side), which starts once you add a key. You can change both. With an on-device speech engine such as Parakeet and a local model through Ollama or LM Studio, audio, transcripts and answers stay on your machine. A cloud provider receives what you send it, and Web Speech and Windows Speech send your microphone audio online even though they need no key. Live notes, the brief and memory suggestions send the transcript to the model you pick for them. Searching your files and meetings for the workspace chat happens on your computer. Meetings are stored in a local database on your computer, and API keys sit in the system credential store (Windows Credential Manager, or Keychain on a Mac).',
+    a: 'With the settings a new install starts with, yes: Web Speech (your microphone) is an online service, and so is Deepgram (the other side), which starts once you add a key. You can change both. With an on-device speech engine such as Parakeet and a local model through Ollama or LM Studio, audio, transcripts and answers stay on your machine. A cloud provider receives what you send it, and Web Speech and Windows Speech send your microphone audio online even though they need no key. Live notes, the brief and memory suggestions send the transcript to the model you pick for them, and so do Auto-Summary and AI titles (both can be switched off in Settings, General). Searching your files and meetings for the workspace chat happens on your computer. Meetings are stored in a local database on your computer, and API keys sit in the system credential store (Windows Credential Manager, or Keychain on a Mac). Recordings and transcripts stay until you remove them or pick a period to keep them, from a year down to a day. If your network needs a proxy, NexQ can use it.',
+  },
+  // docs/user-guide/configuration.md "Keeping recordings and transcripts" (L100-126).
+  {
+    q: 'How long does NexQ keep my recordings?',
+    a: 'Forever, unless you choose otherwise. In Settings, General, recordings and transcripts each have their own period: 1 year, 3 months, 1 month, 1 week or 1 day. An old recording goes to the Recycle Bin, so you can restore it. An old transcript is deleted, and the meeting keeps its title, summary and notes. The Keep button on a meeting protects it from all of this. Before NexQ saves a shorter period it counts what would go and asks you to confirm.',
+  },
+  // docs/user-guide/configuration.md "Network and proxy" (L19-42).
+  {
+    q: 'Can I use NexQ behind a company proxy?',
+    a: 'Yes. Under Settings, General, Network, choose System (the default, which follows your Windows proxy and the HTTPS_PROXY variables), No proxy, or Manual with an http, https or socks5 address. It covers the AI, speech and translation services, the update download and the subscription tools NexQ starts, and Test connection shows whether it works. Ollama and LM Studio on your own computer never use it. Web Speech, Azure MAI Streaming and the update notes follow the Windows proxy setting only, and proxy auto-config scripts (PAC, WPAD) are not supported.',
+  },
+  // docs/user-guide/vocabulary.md "Add terms", "Which providers use it", "Not supported", "Import and export a CSV".
+  {
+    q: 'Can I teach NexQ the names and terms I use?',
+    a: 'Yes. Add names, products and jargon under Settings, Meeting, Vocabulary, for every meeting or for one workspace, or import a CSV. The list goes to Deepgram (Nova-3 and Flux), Groq Whisper, Whisper API and local Whisper, and to the AI that writes your answers and summaries, so a name can be spelled right in a summary even when the transcript misheard it. Azure Speech, Azure MAI Streaming, Cartesia, Web Speech, Windows Speech and the on-device streaming models such as Parakeet and Sherpa can’t use it. A list helps recognition but doesn’t force it, and a change applies from your next meeting.',
+  },
+  // docs/user-guide/other-ai-apps.md "What to know first", "Choose which workspaces they can read", "What the other app can do".
+  {
+    q: 'Can Claude Desktop or Cursor read my meetings?',
+    a: 'Yes, if you switch it on. A small MCP server that comes with NexQ lets Claude Desktop, Claude Code, Cursor, Codex and OpenCode search your meetings and read summaries and transcripts. It is off until you turn it on in Settings, it only reads, and you can limit it to the workspaces you pick. It works when NexQ is closed. What the app reads becomes part of your chat with it, so it goes to that app’s own AI service.',
   },
   {
     q: 'Can I ask questions across all my meetings?',

@@ -9,6 +9,10 @@
  *                                         local SQLite database (CLAUDE.md, Tech Stack)
  *   workspaces, live notes and brief .... docs/user-guide/workspaces.md ("What is shared between workspaces", "Keep separate"),
  *                                         workspace-chat.md ("What leaves your PC"), live-notes-and-brief.md ("Privacy at a glance")
+ *   how long it is kept (3.2.0) ........ docs/user-guide/configuration.md "Keeping recordings and transcripts" (Forever is the default;
+ *                                         1 year to 1 day; recordings go to the Recycle Bin, transcripts are deleted; Keep pins a meeting)
+ *   proxy (3.2.0) ....................... docs/user-guide/configuration.md "Network and proxy" (System, No proxy or Manual; AI, speech and
+ *                                         translation services, the subscription tools and the update download; Ollama and LM Studio never use it)
  *   keys in the OS vault ................ README.md "Privacy" and "Personal sources" (Windows Credential Manager, macOS Keychain; personal
  *                                         source secrets too); src-tauri/src/credentials/
  *   signed updates ...................... README.md "Quick start" (installs on quit, never mid-meeting) and "Privacy" (Ed25519)
@@ -34,7 +38,12 @@ const ROWS: { k: string; h: string; p: string; link?: { href: string; label: str
   {
     k: 'storage',
     h: 'Stored on your machine.',
-    p: 'Meetings, transcripts, recordings, models, memory and the search index live in a local database and folder on your computer. There is no NexQ cloud and no account.',
+    p: 'Meetings, transcripts, recordings, models, memory and the search index live in a local database and folder on your computer. There is no NexQ cloud and no account. You choose how long recordings and transcripts are kept, from a day to forever, and nothing is removed unless you pick a period.',
+  },
+  {
+    k: 'network',
+    h: 'Works behind your proxy.',
+    p: 'On a network that needs a proxy, NexQ can use the one from your system or the one you type in. It covers the AI, speech and translation services, the update download and the subscription tools NexQ starts. Ollama and LM Studio on your own computer never go through it.',
   },
   {
     k: 'workspaces',
