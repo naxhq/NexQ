@@ -8,6 +8,9 @@ pub async fn store_api_key(
     key: String,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
+    if crate::credentials::CredentialManager::is_proxy_password(&provider) {
+        return Err("The proxy password is set in Settings > General > Network".to_string());
+    }
     let cred_mgr = state
         .credentials
         .as_ref()
@@ -25,13 +28,10 @@ pub async fn get_api_key(
     provider: String,
     state: State<'_, AppState>,
 ) -> Result<Option<String>, String> {
-    // The MAI settings and runtime only need presence and a short-lived
-    // Speech token respectively. Never return this saved key over IPC.
-    if provider == crate::stt::azure_mai_streaming::ID {
-        return Ok(None);
-    }
-    // Same for the proxy password: only the backend reads it.
-    if provider.trim().eq_ignore_ascii_case(crate::net::PASSWORD_KEY) {
+    // The MAI key and the proxy password are read by the backend only (MAI
+    // settings need presence, the runtime a short-lived Speech token). The
+    // check normalizes like every read does, so no other spelling gets through.
+    if crate::credentials::CredentialManager::is_backend_only(&provider) {
         return Ok(None);
     }
     let cred_mgr = state
@@ -51,6 +51,9 @@ pub async fn delete_api_key(
     provider: String,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
+    if crate::credentials::CredentialManager::is_proxy_password(&provider) {
+        return Err("The proxy password is set in Settings > General > Network".to_string());
+    }
     let cred_mgr = state
         .credentials
         .as_ref()

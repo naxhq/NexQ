@@ -57,8 +57,42 @@ impl CredentialManager {
         Ok(key.is_some())
     }
 
+    /// True when `provider` names a key only the backend may read (after the
+    /// same normalization every read applies, so look-alike spellings match).
+    pub fn is_backend_only(provider: &str) -> bool {
+        let p = Self::normalize_provider(provider);
+        p == Self::normalize_provider(crate::stt::azure_mai_streaming::ID)
+            || p == Self::normalize_provider(crate::net::PASSWORD_KEY)
+    }
+
+    /// True when `provider` is the proxy password, which only the network
+    /// settings commands may write or delete.
+    pub fn is_proxy_password(provider: &str) -> bool {
+        Self::normalize_provider(provider) == Self::normalize_provider(crate::net::PASSWORD_KEY)
+    }
+
     /// Normalize provider name to lowercase for consistent key naming.
     fn normalize_provider(provider: &str) -> String {
         provider.to_lowercase().trim().to_string()
+    }
+}
+
+#[cfg(test)]
+mod backend_only_tests {
+    use super::CredentialManager;
+
+    #[test]
+    fn backend_only_keys_match_every_spelling_a_read_would_normalize() {
+        assert!(CredentialManager::is_backend_only("network_proxy"));
+        assert!(CredentialManager::is_backend_only(" NETWORK_PROXY "));
+        // U+212A KELVIN SIGN lowercases to 'k', so a read of this spelling
+        // hits the same entry. The guard must catch it too.
+        assert!(CredentialManager::is_backend_only("networ\u{212A}_proxy"));
+        assert!(CredentialManager::is_proxy_password("networ\u{212A}_proxy"));
+        assert!(CredentialManager::is_backend_only(
+            &crate::stt::azure_mai_streaming::ID.to_uppercase()
+        ));
+        assert!(!CredentialManager::is_backend_only("deepgram"));
+        assert!(!CredentialManager::is_proxy_password("openai"));
     }
 }
