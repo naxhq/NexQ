@@ -595,7 +595,10 @@ mod tests {
 
     #[test]
     fn the_environment_isolates_config_and_turns_the_extras_off() {
-        let isolation = Isolation::in_dir(Path::new("C:\\Data\\agent-opencode"));
+        let root = Path::new("C:\\Data\\agent-opencode");
+        let isolation = Isolation::in_dir(root);
+        // Expected paths are joined the way the code joins them, so the test holds on every OS.
+        let at = |leaf: &str| root.join(leaf).to_string_lossy().into_owned();
         let env = opencode_env(&isolation, "{}", "pw-1");
         let get = |k: &str| env.iter().find(|(key, _)| key == k).map(|(_, v)| v.as_str());
         assert_eq!(get("OPENCODE_CONFIG_CONTENT"), Some("{}"));
@@ -609,9 +612,9 @@ mod tests {
             assert_eq!(get(flag), Some("1"), "{flag}");
         }
         // Config and home point at NexQ's empty folders; the data folder (auth.json) is not touched.
-        assert_eq!(get("XDG_CONFIG_HOME"), Some("C:\\Data\\agent-opencode\\config"));
-        assert_eq!(get("OPENCODE_TEST_HOME"), Some("C:\\Data\\agent-opencode\\home"));
-        assert_eq!(get("OPENCODE_DB"), Some("C:\\Data\\agent-opencode\\opencode.db"));
+        assert_eq!(get("XDG_CONFIG_HOME"), Some(at("config").as_str()));
+        assert_eq!(get("OPENCODE_TEST_HOME"), Some(at("home").as_str()));
+        assert_eq!(get("OPENCODE_DB"), Some(at("opencode.db").as_str()));
         assert!(get("XDG_DATA_HOME").is_none() && get("XDG_STATE_HOME").is_none() && get("XDG_CACHE_HOME").is_none());
         assert_eq!(get("OPENCODE_SERVER_PASSWORD"), Some("pw-1"));
         // The default plugins are the sign-in plugins of some providers: not switched off.
