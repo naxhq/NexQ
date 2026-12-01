@@ -151,39 +151,61 @@ fn read_varint<R: Read>(reader: &mut R) -> std::io::Result<Option<u64>> {
     }
 }
 
-/// Skips the value of a protobuf field with the given wire type.
-fn skip_field<R: Read + Seek>(reader: &mut R, wire: u64) -> std::io::Result<()> {
+/// Most protobuf fields read from one message. Real graphs hold tens of thousands (nodes and
+/// weights); this only stops a crafted file from keeping the loop busy for long.
+const MAX_FIELDS: u32 = 4_000_000;
+/// Most graph inputs kept, and the largest `ValueInfoProto` read into memory.
+const MAX_INPUTS: usize = 100_000;
+const MAX_VALUE_INFO_BYTES: u64 = 1 << 20;
+
+fn bad_data() -> std::io::Error {
+    std::io::ErrorKind::InvalidData.into()
+}
+
+/// Position after `len` more bytes, if that stays inside `limit` (end of the message or file).
+fn advance<R: Seek>(reader: &mut R, len: u64, limit: u64) -> std::io::Result<u64> {
+    let pos = reader.stream_position()?;
+    pos.checked_add(len).filter(|&end| end <= limit).ok_or_else(bad_data)
+}
+
+/// Skips the value of a protobuf field with the given wire type, never past `limit` and never
+/// backwards.
+fn skip_field<R: Read + Seek>(reader: &mut R, wire: u64, limit: u64) -> std::io::Result<()> {
     match wire {
         0 => {
             read_varint(reader)?.ok_or(std::io::ErrorKind::UnexpectedEof)?;
+            if reader.stream_position()? > limit {
+                return Err(bad_data());
+            }
         }
-        1 => {
-            reader.seek(SeekFrom::Current(8))?;
+        1 | 5 => {
+            let target = advance(reader, if wire == 1 { 8 } else { 4 }, limit)?;
+            reader.seek(SeekFrom::Start(target))?;
         }
         2 => {
             let len = read_varint(reader)?.ok_or(std::io::ErrorKind::UnexpectedEof)?;
-            reader.seek(SeekFrom::Current(len as i64))?;
+            let target = advance(reader, len, limit)?;
+            reader.seek(SeekFrom::Start(target))?;
         }
-        5 => {
-            reader.seek(SeekFrom::Current(4))?;
-        }
-        _ => return Err(std::io::ErrorKind::InvalidData.into()),
+        _ => return Err(bad_data()),
     }
     Ok(())
 }
 
 /// The name in a `ValueInfoProto` (field 1).
 fn value_info_name(bytes: &[u8]) -> Option<String> {
+    let limit = bytes.len() as u64;
     let mut cursor = std::io::Cursor::new(bytes);
-    while let Ok(Some(tag)) = read_varint(&mut cursor) {
+    for _ in 0..MAX_FIELDS {
+        let tag = read_varint(&mut cursor).ok()??;
         let (field, wire) = (tag >> 3, tag & 7);
         if field == 1 && wire == 2 {
             let len = read_varint(&mut cursor).ok()??;
-            let mut name = vec![0u8; len as usize];
-            cursor.read_exact(&mut name).ok()?;
-            return String::from_utf8(name).ok();
+            let start = cursor.position();
+            let end = start.checked_add(len).filter(|&end| end <= limit)?;
+            return String::from_utf8(bytes[start as usize..end as usize].to_vec()).ok();
         }
-        skip_field(&mut cursor, wire).ok()?;
+        skip_field(&mut cursor, wire, limit).ok()?;
     }
     None
 }
@@ -193,47 +215,66 @@ fn value_info_name(bytes: &[u8]) -> Option<String> {
 pub fn onnx_input_names(path: &Path) -> Result<Vec<String>, String> {
     let not_onnx = || format!("{} is not a valid ONNX model.", path.file_name().unwrap_or_default().to_string_lossy());
     let file = File::open(path).map_err(|e| format!("Cannot open {}: {e}", path.display()))?;
-    let mut reader = BufReader::new(file);
+    let file_len = file.metadata().map_err(|e| format!("Cannot read {}: {e}", path.display()))?.len();
+    onnx_input_names_from(BufReader::new(file), file_len).map_err(|_| not_onnx())
+}
+
+/// The parser behind [`onnx_input_names`]. Every length in the file is checked against what is
+/// left of the file (or of the enclosing message) before it is used to skip or allocate, and every
+/// loop reads at least one byte per turn and is capped, so a crafted file ends in an error.
+fn onnx_input_names_from<R: Read + Seek>(mut reader: R, file_len: u64) -> std::io::Result<Vec<String>> {
     let mut inputs: Option<Vec<String>> = None;
-    loop {
-        let tag = match read_varint(&mut reader) {
-            Ok(Some(tag)) => tag,
-            Ok(None) => break,
-            Err(_) => return Err(not_onnx()),
-        };
+    for _ in 0..MAX_FIELDS {
+        let Some(tag) = read_varint(&mut reader)? else { break };
         let (field, wire) = (tag >> 3, tag & 7);
+        if field == 0 {
+            return Err(bad_data());
+        }
         if field == 7 && wire == 2 {
             // ModelProto.graph
-            let len = read_varint(&mut reader).ok().flatten().ok_or_else(not_onnx)?;
-            let start = reader.stream_position().map_err(|_| not_onnx())?;
-            let end = start + len;
+            let len = read_varint(&mut reader)?.ok_or(std::io::ErrorKind::UnexpectedEof)?;
+            let end = advance(&mut reader, len, file_len)?;
             let mut names = Vec::new();
-            while reader.stream_position().map_err(|_| not_onnx())? < end {
-                let tag = read_varint(&mut reader).ok().flatten().ok_or_else(not_onnx)?;
+            let mut ended = false;
+            for _ in 0..MAX_FIELDS {
+                let pos = reader.stream_position()?;
+                if pos > end {
+                    return Err(bad_data());
+                }
+                if pos == end {
+                    ended = true;
+                    break;
+                }
+                let tag = read_varint(&mut reader)?.ok_or(std::io::ErrorKind::UnexpectedEof)?;
                 let (field, wire) = (tag >> 3, tag & 7);
+                if field == 0 {
+                    return Err(bad_data());
+                }
                 if field == 11 && wire == 2 {
                     // GraphProto.input
-                    let size = read_varint(&mut reader).ok().flatten().ok_or_else(not_onnx)?;
-                    if size > 1 << 20 {
-                        return Err(not_onnx());
+                    let size = read_varint(&mut reader)?.ok_or(std::io::ErrorKind::UnexpectedEof)?;
+                    if size > MAX_VALUE_INFO_BYTES || names.len() >= MAX_INPUTS {
+                        return Err(bad_data());
                     }
+                    advance(&mut reader, size, end)?;
                     let mut bytes = vec![0u8; size as usize];
-                    reader.read_exact(&mut bytes).map_err(|_| not_onnx())?;
+                    reader.read_exact(&mut bytes)?;
                     names.extend(value_info_name(&bytes));
                 } else {
-                    skip_field(&mut reader, wire).map_err(|_| not_onnx())?;
+                    skip_field(&mut reader, wire, end)?;
                 }
+            }
+            if !ended {
+                return Err(bad_data());
             }
             inputs = Some(names);
             // The graph is the last thing that matters.
             break;
         }
         // The first fields of a model (ir_version, producer, ...) are small and well-formed.
-        if skip_field(&mut reader, wire).is_err() {
-            return Err(not_onnx());
-        }
+        skip_field(&mut reader, wire, file_len)?;
     }
-    inputs.filter(|names| !names.is_empty()).ok_or_else(not_onnx)
+    inputs.filter(|names| !names.is_empty()).ok_or_else(bad_data)
 }
 
 // ── ONNX folders ─────────────────────────────────────────────────────────────
@@ -502,7 +543,7 @@ pub(crate) mod test_support {
         dir
     }
 
-    fn varint(mut value: u64, out: &mut Vec<u8>) {
+    pub fn varint(mut value: u64, out: &mut Vec<u8>) {
         loop {
             let byte = (value & 0x7f) as u8;
             value >>= 7;
@@ -621,6 +662,174 @@ mod tests {
         write(&path, b"");
         assert!(onnx_input_names(&path).is_err());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A raw varint, as the protobuf writer lays it out.
+    fn raw_varint(value: u64) -> Vec<u8> {
+        let mut out = Vec::new();
+        varint(value, &mut out);
+        out
+    }
+
+    /// Runs the parser on `bytes` in memory and returns how long it took too.
+    fn parse(bytes: &[u8]) -> (std::io::Result<Vec<String>>, std::time::Duration) {
+        let started = std::time::Instant::now();
+        let result = onnx_input_names_from(std::io::Cursor::new(bytes.to_vec()), bytes.len() as u64);
+        (result, started.elapsed())
+    }
+
+    fn refused(bytes: &[u8]) {
+        let (result, took) = parse(bytes);
+        assert!(result.is_err(), "{bytes:?} should be refused, got {result:?}");
+        assert!(took < std::time::Duration::from_secs(2), "took {took:?}");
+    }
+
+    /// A model whose graph is `graph`.
+    fn model_with_graph(graph: &[u8]) -> Vec<u8> {
+        let mut bytes = vec![0x3a];
+        bytes.extend(raw_varint(graph.len() as u64));
+        bytes.extend_from_slice(graph);
+        bytes
+    }
+
+    #[test]
+    fn a_well_formed_graph_still_parses_from_memory() {
+        let (result, _) = parse(&fake_onnx(&["a", "b"]));
+        assert_eq!(result.unwrap(), strings(&["a", "b"]));
+    }
+
+    #[test]
+    fn a_huge_length_is_refused_before_anything_is_allocated_or_skipped() {
+        // ModelProto.graph (field 7) claiming u64::MAX, i64::MAX + 1 (negative as i64), 1 TiB.
+        for len in [u64::MAX, i64::MAX as u64, i64::MAX as u64 + 1, 1 << 40] {
+            let mut bytes = vec![0x3a];
+            bytes.extend(raw_varint(len));
+            bytes.extend([1, 2, 3]);
+            refused(&bytes);
+        }
+        // A skipped length-delimited field (field 2, producer) with a wrapping length: used to seek backwards.
+        for len in [i64::MAX as u64 + 1, u64::MAX] {
+            let mut bytes = vec![0x12];
+            bytes.extend(raw_varint(len));
+            refused(&bytes);
+        }
+        // The same wrapping length inside the graph.
+        let mut graph = vec![0x1a];
+        graph.extend(raw_varint(u64::MAX - 2));
+        refused(&model_with_graph(&graph));
+        // A graph input (field 11) asking for gigabytes.
+        let mut graph = vec![0x5a];
+        graph.extend(raw_varint(3 << 30));
+        refused(&model_with_graph(&graph));
+    }
+
+    #[test]
+    fn a_varint_that_never_ends_is_refused() {
+        refused(&[0xff; 64]);
+        refused(&[0x3a, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x01]);
+    }
+
+    #[test]
+    fn truncated_messages_are_refused() {
+        let full = fake_onnx(&["x", "x_lens"]);
+        for cut in [1, 2, 3, 10, 100, 5_000, full.len() - 10, full.len() / 2] {
+            let (result, took) = parse(&full[..cut]);
+            assert!(result.is_err(), "cut at {cut}");
+            assert!(took < std::time::Duration::from_secs(2));
+        }
+        // A graph that says it is longer than the file.
+        let mut bytes = vec![0x3a];
+        bytes.extend(raw_varint(100));
+        bytes.extend([0x5a, 0x03, 0x0a, 0x01, b'x']);
+        refused(&bytes);
+        // An input whose name is longer than the input: no name, so no inputs, so refused.
+        let mut info = vec![0x0a];
+        info.extend(raw_varint(1 << 30));
+        let mut graph = vec![0x5a];
+        graph.extend(raw_varint(info.len() as u64));
+        graph.extend(info);
+        refused(&model_with_graph(&graph));
+    }
+
+    #[test]
+    fn a_field_or_input_reaching_past_its_graph_is_refused() {
+        // Graph of 4 bytes whose input claims 10 bytes, with plenty of file left.
+        let mut bytes = vec![0x3a, 0x04, 0x5a, 0x0a, 0x0a, 0x01];
+        bytes.extend(vec![b'x'; 64]);
+        refused(&bytes);
+        // A fixed64 field with only 3 bytes of graph left.
+        let mut bytes = vec![0x3a, 0x04, 0x09, 1, 2, 3];
+        bytes.extend(vec![0u8; 64]);
+        refused(&bytes);
+    }
+
+    #[test]
+    fn deeply_nested_or_endless_fields_end_quickly_in_an_error() {
+        // Nested length-delimited messages are skipped, never entered, so depth costs nothing.
+        let mut nested = vec![0x0a, 0x00];
+        for _ in 0..10_000 {
+            let mut outer = vec![0x0a];
+            outer.extend(raw_varint(nested.len() as u64));
+            outer.extend(nested);
+            nested = outer;
+        }
+        let mut graph = vec![0x1a];
+        graph.extend(raw_varint(nested.len() as u64));
+        graph.extend(nested);
+        refused(&model_with_graph(&graph));
+        // Zero-length fields in a row: each one still has to read its tag.
+        let mut zeros = Vec::new();
+        for _ in 0..200_000 {
+            zeros.extend([0x1a, 0x00]);
+        }
+        refused(&model_with_graph(&zeros));
+        // A flood of one-byte fields at the top level, past the field cap.
+        let mut flood = Vec::with_capacity(2 * (MAX_FIELDS as usize + 10));
+        for _ in 0..MAX_FIELDS as usize + 10 {
+            flood.extend([0x08, 0x00]);
+        }
+        refused(&flood);
+    }
+
+    #[test]
+    fn tags_with_field_number_zero_or_group_wire_types_are_refused() {
+        refused(&[0x00, 0x00]);
+        refused(&[0x0b, 0x00]);
+        refused(&[0x0c, 0x00]);
+        refused(&[0x0e, 0x00]);
+        refused(&[0x0f, 0x00]);
+        let mut bytes = vec![0x3a, 0x03, 0x00, 0x00, 0x00];
+        bytes.extend(vec![0u8; 8]);
+        refused(&bytes);
+    }
+
+    #[test]
+    fn every_prefix_and_byte_flip_of_a_real_model_ends_without_hanging() {
+        let full = fake_onnx(&["x", "x_lens", "cached_len_0"]);
+        let started = std::time::Instant::now();
+        for cut in 0..full.len().min(400) {
+            let _ = parse(&full[..cut]);
+        }
+        for at in 0..60 {
+            for flip in [0x01u8, 0x80, 0xff] {
+                let mut copy = full.clone();
+                copy[at] ^= flip;
+                let _ = parse(&copy);
+            }
+        }
+        assert!(started.elapsed() < std::time::Duration::from_secs(10));
+    }
+
+    #[test]
+    fn a_ggml_header_with_extreme_numbers_is_refused_not_trusted() {
+        let mut head = fake_ggml(51_865, 512);
+        head[4..8].copy_from_slice(&i32::MIN.to_le_bytes());
+        assert!(parse_ggml_header(&head).is_err());
+        let mut head = fake_ggml(51_865, 512);
+        head[12..16].copy_from_slice(&i32::MAX.to_le_bytes());
+        assert!(parse_ggml_header(&head).is_err());
+        assert!(parse_ggml_header(&[0u8; 3]).is_err());
+        assert!(parse_ggml_header(&0x6767_6d6cu32.to_le_bytes()).is_err());
     }
 
     #[test]
