@@ -26,11 +26,12 @@ function model(value: string, display: string, levels: string[], def?: string): 
 }
 
 describe("CLI_AGENTS", () => {
-  it("lists Claude, Antigravity and Codex with their capabilities", () => {
+  it("lists Claude, Antigravity, Codex and OpenCode with their capabilities", () => {
     expect(CLI_AGENTS.map((a) => [a.id, a.name, a.supportsEffort, a.supportsThinking])).toEqual([
       ["claude_cli", "Claude", true, true],
       ["antigravity_cli", "Antigravity", false, false],
       ["codex_cli", "Codex", true, false],
+      ["opencode_cli", "OpenCode", false, false],
     ]);
     for (const a of CLI_AGENTS) {
       expect(a.loginHint).not.toBe("");
@@ -38,18 +39,27 @@ describe("CLI_AGENTS", () => {
     }
     expect(cliAgentInfo("codex_cli").installHint).toContain("npm i -g @openai/codex");
     expect(cliAgentInfo("antigravity_cli").installHint).toContain("antigravity.google");
+    // OpenCode: the sign-in command is named, and no copy claims another vendor's subscription.
+    const opencode = cliAgentInfo("opencode_cli");
+    expect(opencode.loginHint).toContain("opencode auth login");
+    expect(opencode.installHint).toContain("npm i -g opencode-ai");
+    expect(opencode.installUrl).toBe("https://opencode.ai");
+    expect(`${opencode.loginHint} ${opencode.installHint} ${opencode.effortNote}`).not.toMatch(/subscription|ChatGPT|Claude|Google|Gemini/i);
+    expect(opencode.logo).toBe("opencode_cli");
   });
 
-  it("isCliAgent is true for the three agents only (Gemini CLI is gone)", () => {
+  it("isCliAgent is true for the four agents only (Gemini CLI is gone)", () => {
     expect(isCliAgent("claude_cli")).toBe(true);
     expect(isCliAgent("antigravity_cli")).toBe(true);
     expect(isCliAgent("codex_cli")).toBe(true);
+    expect(isCliAgent("opencode_cli")).toBe(true);
     expect(isCliAgent("gemini_cli")).toBe(false);
     expect(isCliAgent("gemini")).toBe(false);
     expect(isCliAgent("ollama")).toBe(false);
     expect(isCliAgent(null)).toBe(false);
     expect(isCliAgent(undefined)).toBe(false);
     expect(cliAgentName("codex_cli")).toBe("Codex");
+    expect(cliAgentName("opencode_cli")).toBe("OpenCode");
   });
 
   it("matches the backend defaults of each agent", () => {
@@ -59,12 +69,15 @@ describe("CLI_AGENTS", () => {
       deep_model: "gemini-4-neon-medium",
     });
     expect(cliAgentInfo("codex_cli").defaultConfig).toMatchObject({ fast_model: "", deep_model: "", fast_effort: "low", deep_effort: "medium" });
+    // OpenCode saves no model: the first one that is not a free cloud model runs.
+    expect(cliAgentInfo("opencode_cli").defaultConfig).toMatchObject({ fast_model: "", deep_model: "", fast_effort: "low", deep_effort: "medium", deep_thinking: false });
   });
 
   it("no CLI agent gets the API providers' thinking setting; the API providers keep it", () => {
     expect(supportsThinking("claude_cli")).toBe(false);
     expect(supportsThinking("antigravity_cli")).toBe(false);
     expect(supportsThinking("codex_cli")).toBe(false);
+    expect(supportsThinking("opencode_cli")).toBe(false);
     expect(supportsThinking("openai")).toBe(true);
   });
 

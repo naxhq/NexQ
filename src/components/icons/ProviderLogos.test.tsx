@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { render } from "@testing-library/react";
 import { ProviderLogo, type CliLogoId } from "./ProviderLogos";
 
-const IDS: CliLogoId[] = ["claude_cli", "antigravity_cli", "codex_cli"];
+const IDS: CliLogoId[] = ["claude_cli", "antigravity_cli", "codex_cli", "opencode_cli"];
 
 describe("ProviderLogo", () => {
   it.each(IDS)("renders an aria-hidden svg for %s", (id) => {
@@ -34,6 +34,14 @@ describe("ProviderLogo", () => {
       const m = p.getAttribute("fill")?.match(/^url\(#(.+)\)$/);
       if (m) expect(ids).toContain(m[1]);
     }
+  });
+
+  it("draws OpenCode's mark unmodified (simple-icons) in currentColor", () => {
+    const { container } = render(<ProviderLogo id="opencode_cli" />);
+    const path = container.querySelector("path");
+    expect(path?.getAttribute("d")).toBe("M22 24H2V0h20zM17 4.8H7v14.4h10z");
+    expect(path?.getAttribute("fill")).toBe("currentColor");
+    expect(container.querySelector("svg")?.getAttribute("viewBox")).toBe("0 0 24 24");
   });
 
   it("monochrome uses currentColor and no gradients", () => {

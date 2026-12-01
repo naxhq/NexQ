@@ -43,7 +43,7 @@ const CODEX_MODEL = {
   effort_levels: ["low", "medium", "high"],
   default_effort: "medium",
 };
-const KINDS = ["claude_cli", "antigravity_cli", "codex_cli"] as const;
+const KINDS = ["claude_cli", "antigravity_cli", "codex_cli", "opencode_cli"] as const;
 
 describe("configStore: CLI agent config", () => {
   beforeEach(() => {
@@ -85,9 +85,42 @@ describe("configStore: CLI agent config", () => {
       fast_effort: "low",
       deep_effort: "medium",
     });
+    // OpenCode saves no model either: the backend picks the first one that is not a free cloud model.
+    expect(store.getState().cliAgentConfigs.opencode_cli).toMatchObject({
+      fast_model: "",
+      deep_model: "",
+      fallback_provider: "openai",
+    });
     for (const kind of KINDS) {
       await vi.waitFor(() => expect(pushedConfigs(kind)).toContainEqual(store.getState().cliAgentConfigs[kind]));
     }
+  });
+
+  it("loads a config saved by v3.1.0 (three agents, no OpenCode) and gives OpenCode its defaults", async () => {
+    const v310 = {
+      claude_cli: { fast_model: "opus", fast_effort: "high", deep_model: "opus", deep_effort: "max", fast_thinking: false, deep_thinking: true, fallback_provider: "groq", fallback_model: "llama-3.3-70b" },
+      antigravity_cli: { fast_model: "gemini-3.8-flash-low", fast_effort: "low", deep_model: "gemini-4-neon-medium", deep_effort: "medium", fast_thinking: false, deep_thinking: false, fallback_provider: null, fallback_model: null },
+      codex_cli: { fast_model: "gpt-6-sol", fast_effort: "low", deep_model: "gpt-6-sol", deep_effort: "high", fast_thinking: false, deep_thinking: false, fallback_provider: null, fallback_model: null },
+    };
+    saved.set("llmProvider", "codex_cli");
+    saved.set("cliAgentConfigs", v310);
+    saved.set("cliAgentModels", { codex_cli: [CODEX_MODEL] });
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    const s = () => store.getState();
+    // What was saved is untouched ...
+    expect(s().cliAgentConfigs.claude_cli).toEqual(v310.claude_cli);
+    expect(s().cliAgentConfigs.codex_cli).toEqual(v310.codex_cli);
+    expect(s().llmProvider).toBe("codex_cli");
+    // ... and the new agent starts from its own defaults, with no models listed yet.
+    expect(s().cliAgentConfigs.opencode_cli).toMatchObject({ fast_model: "", deep_model: "", fast_effort: "low", deep_effort: "medium", deep_thinking: false });
+    expect(s().cliAgentModels.opencode_cli).toBeUndefined();
+    await vi.waitFor(() => expect(pushedConfigs("opencode_cli")).toContainEqual(s().cliAgentConfigs.opencode_cli));
+    // The next save writes all four.
+    s().setCliAgentConfig("opencode_cli", { ...s().cliAgentConfigs.opencode_cli, deep_model: "openai/gpt-5" });
+    await vi.waitFor(() =>
+      expect(saved.get("cliAgentConfigs")).toMatchObject({ claude_cli: { fast_model: "opus" }, opencode_cli: { deep_model: "openai/gpt-5" } }),
+    );
   });
 
   it("restores a saved per-agent config and pushes it on load", async () => {

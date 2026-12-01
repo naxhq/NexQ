@@ -13,6 +13,7 @@ export const PROVIDER_LABELS: Record<string, string> = {
   claude_cli: "Claude",
   antigravity_cli: "Antigravity",
   codex_cli: "Codex",
+  opencode_cli: "OpenCode",
 };
 
 export function providerLabel(provider: string): string {

@@ -33,6 +33,10 @@ pub enum ProviderType {
     AntigravityCli,
     /// The local Codex CLI on the user's ChatGPT sign-in.
     CodexCli,
+    /// The local OpenCode CLI (`opencode acp`) on the accounts or keys the user gave it.
+    /// (`snake_case` alone would make it `open_code_cli`.)
+    #[serde(rename = "opencode_cli")]
+    OpenCodeCli,
 }
 
 impl ProviderType {
@@ -49,6 +53,7 @@ impl ProviderType {
             "claude_cli" => Ok(Self::ClaudeCli),
             "antigravity_cli" => Ok(Self::AntigravityCli),
             "codex_cli" => Ok(Self::CodexCli),
+            "opencode_cli" => Ok(Self::OpenCodeCli),
             _ => Err(LLMError::NotConfigured(format!(
                 "Unknown provider type: {}",
                 s
@@ -69,6 +74,7 @@ impl ProviderType {
             Self::ClaudeCli => "claude_cli",
             Self::AntigravityCli => "antigravity_cli",
             Self::CodexCli => "codex_cli",
+            Self::OpenCodeCli => "opencode_cli",
         }
     }
 
@@ -85,6 +91,7 @@ impl ProviderType {
             Self::ClaudeCli => "Claude (subscription)",
             Self::AntigravityCli => "Antigravity (subscription)",
             Self::CodexCli => "Codex (subscription)",
+            Self::OpenCodeCli => "OpenCode",
         }
     }
 
@@ -97,7 +104,7 @@ impl ProviderType {
             Self::Groq => "https://api.groq.com/openai/v1",
             Self::Gemini => "https://generativelanguage.googleapis.com",
             Self::Openrouter => "https://openrouter.ai/api/v1",
-            Self::Custom | Self::ClaudeCli | Self::AntigravityCli | Self::CodexCli => "",
+            Self::Custom | Self::ClaudeCli | Self::AntigravityCli | Self::CodexCli | Self::OpenCodeCli => "",
         }
     }
 
@@ -113,7 +120,7 @@ impl ProviderType {
     }
 
     /// A provider that drives a local, logged-in coding-agent CLI (Claude,
-    /// Antigravity, Codex): long-lived sessions, no API key.
+    /// Antigravity, Codex, OpenCode): long-lived sessions, no API key.
     pub fn is_cli_agent(&self) -> bool {
         self.cli_agent_kind().is_some()
     }
@@ -124,6 +131,7 @@ impl ProviderType {
             Self::ClaudeCli => Some(cli_agent::CliAgentKind::Claude),
             Self::AntigravityCli => Some(cli_agent::CliAgentKind::Antigravity),
             Self::CodexCli => Some(cli_agent::CliAgentKind::Codex),
+            Self::OpenCodeCli => Some(cli_agent::CliAgentKind::OpenCode),
             _ => None,
         }
     }
@@ -250,7 +258,7 @@ pub fn create_provider(config: &ProviderConfig) -> Result<Box<dyn LLMProvider>, 
         }
         // Needs no config: it reaches the session manager through the
         // `AppHandle` passed to every `stream_completion` call.
-        ProviderType::ClaudeCli | ProviderType::AntigravityCli | ProviderType::CodexCli => {
+        ProviderType::ClaudeCli | ProviderType::AntigravityCli | ProviderType::CodexCli | ProviderType::OpenCodeCli => {
             let kind = provider_type.cli_agent_kind().expect("a CLI agent provider type");
             Box::new(cli_agent::provider::CliAgentProvider::new(kind))
         }
@@ -342,6 +350,7 @@ impl LLMRouter {
             ProviderType::ClaudeCli,
             ProviderType::AntigravityCli,
             ProviderType::CodexCli,
+            ProviderType::OpenCodeCli,
         ];
 
         all_types
@@ -403,6 +412,7 @@ mod tests {
         let cases = [
             ("antigravity_cli", ProviderType::AntigravityCli, "Antigravity (subscription)"),
             ("codex_cli", ProviderType::CodexCli, "Codex (subscription)"),
+            ("opencode_cli", ProviderType::OpenCodeCli, "OpenCode"),
         ];
         for (id, pt, name) in cases {
             assert_eq!(ProviderType::from_str(id).unwrap(), pt);

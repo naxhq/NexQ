@@ -3,7 +3,7 @@
 //! Pure building and parsing (no I/O), so everything here is unit tested
 //! against lines captured from `agy acp` (Antigravity CLI 1.5.14) in `testdata/`.
 
-use crate::llm::cli_agent::protocol::{classify_error, AgentErrorKind, ToolUse, TurnResult};
+use crate::llm::cli_agent::protocol::{classify_error, AgentErrorKind, ImageAttachment, ToolUse, TurnResult};
 use serde_json::{json, Value};
 use std::path::Path;
 
@@ -63,6 +63,29 @@ pub fn session_new_params(cwd: &Path, mcp_servers: &[Value], system_prompt_appen
 /// `session/prompt` params: one text block.
 pub fn prompt_params(session_id: &str, text: &str) -> Value {
     json!({ "sessionId": session_id, "prompt": [{ "type": "text", "text": text }] })
+}
+
+/// `session/prompt` params with images: the text block, then one `image`
+/// block per attachment (`{type, mimeType, data}`, base64 without a `data:`
+/// prefix). Only for an agent that said it takes images
+/// (`promptCapabilities.image`, see [`AgentInit::prompt_image`]); with no
+/// images this is exactly [`prompt_params`].
+pub fn prompt_params_with_images(session_id: &str, text: &str, images: &[ImageAttachment]) -> Value {
+    let mut params = prompt_params(session_id, text);
+    if let Some(blocks) = params["prompt"].as_array_mut() {
+        blocks.extend(
+            images
+                .iter()
+                .map(|i| json!({ "type": "image", "mimeType": i.media_type, "data": i.data })),
+        );
+    }
+    params
+}
+
+/// `session/set_config_option` params (`configId` is the option's id: `model`,
+/// `effort`, `mode`; `value` one of its values).
+pub fn set_config_option_params(session_id: &str, config_id: &str, value: &str) -> Value {
+    json!({ "sessionId": session_id, "configId": config_id, "value": value })
 }
 
 /// `session/set_mode` params.
@@ -164,6 +187,9 @@ pub struct AgentInit {
     pub system_prompt_append: bool,
     /// Ids of the login methods the agent offers (`oauth-personal`, ...).
     pub auth_methods: Vec<String>,
+    /// `agentCapabilities.promptCapabilities.image`: the agent takes image
+    /// blocks in `session/prompt`.
+    pub prompt_image: bool,
 }
 
 /// Parse the `initialize` result (the `result` object, or the whole response line).
@@ -180,7 +206,58 @@ pub fn parse_initialize(v: &Value) -> AgentInit {
             .as_array()
             .map(|a| a.iter().filter_map(|m| m["id"].as_str().map(str::to_string)).collect())
             .unwrap_or_default(),
+        prompt_image: caps["promptCapabilities"]["image"].as_bool().unwrap_or(false),
     }
+}
+
+/// One select entry of `configOptions` (`{id, category, currentValue,
+/// options}`). OpenCode offers `model`, `effort` and `mode` this way; the
+/// options may be flat `{value, name}` entries or `{group, name, options}`
+/// groups (both are read).
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ConfigOption {
+    pub id: String,
+    pub category: String,
+    pub current: Option<String>,
+    /// `(value, name)` of every choice, groups flattened, in order.
+    pub values: Vec<(String, String)>,
+}
+
+impl ConfigOption {
+    pub fn offers(&self, value: &str) -> bool {
+        self.values.iter().any(|(v, _)| v == value)
+    }
+}
+
+/// The select options out of a `configOptions` array (a `session/new` result
+/// field, the result of `session/set_config_option`, or a
+/// `config_option_update`). Entries without an id are skipped.
+pub fn parse_config_options(v: &Value) -> Vec<ConfigOption> {
+    fn collect(options: &Value, out: &mut Vec<(String, String)>) {
+        for o in options.as_array().into_iter().flatten() {
+            if let Some(value) = o["value"].as_str().filter(|s| !s.is_empty()) {
+                let name = o["name"].as_str().filter(|s| !s.is_empty()).unwrap_or(value);
+                out.push((value.to_string(), name.to_string()));
+            } else if o["options"].is_array() {
+                collect(&o["options"], out);
+            }
+        }
+    }
+    v.as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|o| {
+            let id = o["id"].as_str().filter(|s| !s.is_empty())?;
+            let mut values = Vec::new();
+            collect(&o["options"], &mut values);
+            Some(ConfigOption {
+                id: id.to_string(),
+                category: o["category"].as_str().unwrap_or_default().to_string(),
+                current: o["currentValue"].as_str().map(str::to_string),
+                values,
+            })
+        })
+        .collect()
 }
 
 /// The `session/new` result.
@@ -193,9 +270,27 @@ pub struct NewSession {
     pub current_mode: Option<String>,
     /// Ids of `modes.availableModes`.
     pub modes: Vec<String>,
+    /// `configOptions`, parsed. OpenCode reports its models, effort levels and
+    /// modes here instead of in `models` and `modes`.
+    pub config_options: Vec<ConfigOption>,
 }
 
 impl NewSession {
+    /// The `configOptions` entry with this id.
+    pub fn config_option(&self, id: &str) -> Option<&ConfigOption> {
+        self.config_options.iter().find(|o| o.id == id)
+    }
+
+    /// The `model` option (values `provider/model`), when the agent has one.
+    pub fn model_option(&self) -> Option<&ConfigOption> {
+        self.config_option("model")
+    }
+
+    /// The `effort` option (OpenCode: the model's `variants` plus `default`).
+    pub fn effort_option(&self) -> Option<&ConfigOption> {
+        self.config_option("effort")
+    }
+
     /// The mode to switch to: the first of `read-only`, `ask` and `default`
     /// the agent offers, unless it is already the current one. (Antigravity
     /// 1.5.14 offers `default`, `accept-edits`, `auto` and `plan`: no
@@ -216,15 +311,28 @@ pub fn parse_session_new(v: &Value) -> Result<NewSession, String> {
         .filter(|s| !s.is_empty())
         .ok_or("session/new returned no sessionId")?
         .to_string();
+    let config_options = parse_config_options(&v["configOptions"]);
+    let option = |id: &str| config_options.iter().find(|o| o.id == id);
+    let mut modes: Vec<String> = v["modes"]["availableModes"]
+        .as_array()
+        .map(|m| m.iter().filter_map(|m| m["id"].as_str().map(str::to_string)).collect())
+        .unwrap_or_default();
+    if modes.is_empty() {
+        modes = option("mode").map(|o| o.values.iter().map(|(v, _)| v.clone()).collect()).unwrap_or_default();
+    }
     Ok(NewSession {
         session_id,
         models: models_from_session_new(v),
-        current_model: v["models"]["currentModelId"].as_str().map(str::to_string),
-        current_mode: v["modes"]["currentModeId"].as_str().map(str::to_string),
-        modes: v["modes"]["availableModes"]
-            .as_array()
-            .map(|m| m.iter().filter_map(|m| m["id"].as_str().map(str::to_string)).collect())
-            .unwrap_or_default(),
+        current_model: v["models"]["currentModelId"]
+            .as_str()
+            .map(str::to_string)
+            .or_else(|| option("model").and_then(|o| o.current.clone())),
+        current_mode: v["modes"]["currentModeId"]
+            .as_str()
+            .map(str::to_string)
+            .or_else(|| option("mode").and_then(|o| o.current.clone())),
+        modes,
+        config_options,
     })
 }
 
@@ -233,7 +341,7 @@ pub fn parse_session_new(v: &Value) -> Result<NewSession, String> {
 /// response line; an entry without a name shows its id.
 pub fn models_from_session_new(v: &Value) -> Vec<(String, String)> {
     let v = v.get("result").unwrap_or(v);
-    v["models"]["availableModels"]
+    let listed: Vec<(String, String)> = v["models"]["availableModels"]
         .as_array()
         .map(|models| {
             models
@@ -245,6 +353,15 @@ pub fn models_from_session_new(v: &Value) -> Vec<(String, String)> {
                 })
                 .collect()
         })
+        .unwrap_or_default();
+    if !listed.is_empty() {
+        return listed;
+    }
+    // No `models` block: the `model` config option (OpenCode) lists them.
+    parse_config_options(&v["configOptions"])
+        .into_iter()
+        .find(|o| o.id == "model")
+        .map(|o| o.values)
         .unwrap_or_default()
 }
 
@@ -426,6 +543,36 @@ pub fn split_mcp_tool_name(name: &str, servers: &[String]) -> Option<(String, St
             (!tool.is_empty()).then(|| (s.clone(), tool.to_string()))
         })
         .max_by_key(|(s, _)| s.len())
+}
+
+/// What OpenCode makes of a server or tool name in a tool name: every
+/// character outside `[A-Za-z0-9_-]` becomes `_` (`McpCatalog.sanitize`).
+pub fn opencode_sanitize(name: &str) -> String {
+    name.chars().map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' }).collect()
+}
+
+/// `(server key, tool)` of an OpenCode MCP tool name `<server>_<tool>` (both
+/// parts sanitized, no `mcp` prefix), where `server` is one of `servers` (the
+/// longest match wins, since keys may contain `_`). The server comes back as
+/// the key NexQ gave it, the tool as OpenCode spells it.
+pub fn split_opencode_tool_name(name: &str, servers: &[String]) -> Option<(String, String)> {
+    servers
+        .iter()
+        .filter(|s| !s.is_empty())
+        .filter_map(|s| {
+            let tool = name.strip_prefix(opencode_sanitize(s).as_str())?.strip_prefix('_')?;
+            (!tool.is_empty()).then(|| (s.clone(), tool.to_string()))
+        })
+        .max_by_key(|(s, _)| s.len())
+}
+
+/// The activity line's [`ToolUse`] of an OpenCode MCP call named `name`.
+pub fn opencode_tool_use(id: &str, name: &str, servers: &[String]) -> Option<ToolUse> {
+    split_opencode_tool_name(name, servers).map(|(server, tool)| ToolUse {
+        id: id.to_string(),
+        name: format!("mcp__{server}__{tool}"),
+        input: Value::Null,
+    })
 }
 
 fn first_string(v: &Value, keys: &[&str]) -> Option<String> {
@@ -704,5 +851,102 @@ mod tests {
         assert_eq!(e.text(), "Internal error: Directory does not exist");
         let e = RpcError { code: 1, message: "plain".into(), data: None };
         assert_eq!(e.text(), "plain");
+    }
+
+    // ---- OpenCode (fixtures built from the 1.19.6 source: acp/service.ts, config-option.ts) ----
+
+    #[test]
+    fn opencode_says_in_initialize_that_it_takes_images() {
+        let init = parse_initialize(&fixture("opencode_initialize.json"));
+        assert_eq!((init.name.as_str(), init.version.as_str()), ("OpenCode", "1.19.6"));
+        assert!(init.prompt_image);
+        assert!(!init.system_prompt_append, "no Antigravity _meta: the prompt goes in OpenCode's config");
+        assert_eq!(init.auth_methods, vec!["opencode-login"]);
+        // Antigravity advertises it too; whether NexQ sends images is the profile's call (session.rs).
+        assert!(parse_initialize(&fixture("agy_initialize.json")).prompt_image);
+    }
+
+    #[test]
+    fn opencode_models_effort_and_modes_come_from_config_options() {
+        let s = parse_session_new(&fixture("opencode_session_new.json")).unwrap();
+        assert_eq!(s.session_id, "ses_4f1c0a5b6ffeKq3");
+        let ids: Vec<&str> = s.models.iter().map(|(id, _)| id.as_str()).collect();
+        assert_eq!(
+            ids,
+            ["anthropic/claude-sonnet-4-5", "openai/gpt-5", "opencode/big-pickle", "openrouter/anthropic/claude-sonnet-4.5"]
+        );
+        assert_eq!(s.models[0].1, "Anthropic/Claude Sonnet 4.5");
+        assert_eq!(s.current_model.as_deref(), Some("opencode/big-pickle"));
+        assert_eq!(s.current_mode.as_deref(), Some("nexq"));
+        assert_eq!(s.modes, vec!["nexq"]);
+        let effort = s.effort_option().unwrap();
+        assert_eq!(effort.current.as_deref(), Some("default"));
+        assert!(effort.offers("low") && effort.offers("high") && !effort.offers("max"));
+        assert_eq!(effort.category, "thought_level");
+        assert!(s.model_option().unwrap().offers("openai/gpt-5"));
+        // The model list helper reads the same fixture, from the bare result or the whole line.
+        assert_eq!(models_from_session_new(&fixture("opencode_session_new.json")).len(), 4);
+        // Antigravity keeps its own blocks and has no config options.
+        let agy = parse_session_new(&fixture("agy_session_new.json")).unwrap();
+        assert!(agy.config_options.is_empty() && agy.model_option().is_none());
+        assert_eq!(agy.current_model.as_deref(), Some("gemini-4-neon-high"));
+    }
+
+    #[test]
+    fn grouped_config_options_are_flattened_and_non_selects_without_an_id_are_skipped() {
+        let options = parse_config_options(&json!([
+            { "id": "model", "category": "model", "currentValue": "a/x", "options": [
+                { "group": "a", "name": "A", "options": [ { "value": "a/x", "name": "A X" }, { "value": "a/y" } ] },
+                { "value": "b/z", "name": "B Z" }
+            ]},
+            { "name": "no id", "options": [] },
+            { "id": "flag" }
+        ]));
+        assert_eq!(options.len(), 2);
+        assert_eq!(options[0].values, [("a/x".into(), "A X".into()), ("a/y".into(), "a/y".into()), ("b/z".into(), "B Z".into())]);
+        assert!(options[1].values.is_empty() && options[1].current.is_none());
+        assert!(parse_config_options(&Value::Null).is_empty());
+    }
+
+    #[test]
+    fn config_option_requests_and_image_prompts() {
+        let p = set_config_option_params("ses_1", "model", "anthropic/claude-sonnet-4-5");
+        assert_eq!(p, json!({ "sessionId": "ses_1", "configId": "model", "value": "anthropic/claude-sonnet-4-5" }));
+        // No images: exactly the plain prompt (the other agents are unchanged).
+        assert_eq!(prompt_params_with_images("s", "hi", &[]), prompt_params("s", "hi"));
+        let images = [ImageAttachment { media_type: "image/png".into(), data: "AAAA".into() }, ImageAttachment { media_type: "image/jpeg".into(), data: "BBBB".into() }];
+        let p = prompt_params_with_images("s", "what is this", &images);
+        let blocks = p["prompt"].as_array().unwrap();
+        assert_eq!(blocks.len(), 3);
+        assert_eq!(blocks[0], json!({ "type": "text", "text": "what is this" }));
+        assert_eq!(blocks[1], json!({ "type": "image", "mimeType": "image/png", "data": "AAAA" }));
+        assert_eq!(blocks[2]["mimeType"], "image/jpeg");
+    }
+
+    #[test]
+    fn opencode_names_mcp_tools_server_underscore_tool_and_announces_them_by_title() {
+        let servers = vec!["nexq_notes".to_string(), "mira".to_string(), "my srv".to_string()];
+        assert_eq!(split_opencode_tool_name("nexq_notes_read_note", &servers), Some(("nexq_notes".into(), "read_note".into())));
+        assert_eq!(split_opencode_tool_name("mira_kb_search", &servers), Some(("mira".into(), "kb_search".into())));
+        // Names are sanitized by OpenCode: the key with a space is `my_srv`.
+        assert_eq!(split_opencode_tool_name("my_srv_do_it", &servers), Some(("my srv".into(), "do_it".into())));
+        for none in ["bash", "read", "nexq_notes_", "nexq_notes", "other_tool", ""] {
+            assert_eq!(split_opencode_tool_name(none, &servers), None, "{none}");
+        }
+        // The longest server key wins.
+        let both = vec!["a".to_string(), "a_b".to_string()];
+        assert_eq!(split_opencode_tool_name("a_b_x", &both), Some(("a_b".into(), "x".into())));
+        assert_eq!(opencode_sanitize("a b.c/d-e_f"), "a_b_c_d-e_f");
+        // The captured tool_call has no `name`, only a title: the activity line is `mcp__server__tool`.
+        let update = fixture("opencode_update_tool_call_mcp.json");
+        let info = parse_tool_call(update_of(&update["params"]));
+        assert_eq!((info.name.as_str(), info.title.as_str(), info.kind.as_str()), ("", "nexq_notes_read_note", "other"));
+        assert_eq!(info.status.as_deref(), Some("pending"));
+        let tool = opencode_tool_use(&info.id, &info.title, &servers).unwrap();
+        assert_eq!(tool.name, "mcp__nexq_notes__read_note");
+        // A later update carries a human title ("Read note"): the first name is what counts (session.rs keeps it).
+        let done = parse_tool_call(update_of(&fixture("opencode_update_tool_call_done.json")["params"]));
+        assert_eq!((done.title.as_str(), done.finished()), ("Read note", true));
+        assert!(opencode_tool_use(&done.id, &done.title, &servers).is_none());
     }
 }

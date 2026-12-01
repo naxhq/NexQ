@@ -398,7 +398,7 @@ pub fn claude_support_for_version(version: Option<super::detect::ClaudeVersion>)
 }
 
 /// Whether `kind`'s installed CLI can ask. Claude: by its version (blocking
-/// detection, cached). Codex and Antigravity do not ask for now: their
+/// detection, cached). Codex, Antigravity and OpenCode do not ask for now: their
 /// approval protocols are not verified live, so the tools that would ask are
 /// off for them (and only read-only tools run).
 pub fn approval_support(kind: CliAgentKind) -> ApprovalSupport {
@@ -413,6 +413,8 @@ pub fn approval_support(kind: CliAgentKind) -> ApprovalSupport {
         CliAgentKind::Antigravity => {
             ApprovalSupport::Unsupported("Tools that change things are off with Antigravity for now.".into())
         }
+        // OpenCode runs the tools its config allows without asking, and NexQ's config allows only read tools.
+        CliAgentKind::OpenCode => ApprovalSupport::Unsupported("Tools that change things are off with OpenCode for now.".into()),
     }
 }
 

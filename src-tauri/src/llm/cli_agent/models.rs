@@ -161,7 +161,7 @@ impl ModelCatalog {
 
     /// The process-wide catalog of one CLI agent (one per kind).
     pub fn global_for(kind: CliAgentKind) -> Arc<ModelCatalog> {
-        static GLOBALS: OnceLock<[Arc<ModelCatalog>; 3]> = OnceLock::new();
+        static GLOBALS: OnceLock<[Arc<ModelCatalog>; CliAgentKind::ALL.len()]> = OnceLock::new();
         let all = GLOBALS.get_or_init(|| std::array::from_fn(|_| Arc::new(ModelCatalog::default())));
         all[CliAgentKind::ALL.iter().position(|k| *k == kind).unwrap_or(0)].clone()
     }

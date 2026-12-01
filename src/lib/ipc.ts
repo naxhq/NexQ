@@ -974,7 +974,7 @@ export async function setClaudeCliConfig(config: ClaudeCliConfig): Promise<void>
 }
 
 // == IPC: CLI agents (Claude / Antigravity / Codex subscription providers) ==
-// `kind` is the provider id: "claude_cli", "antigravity_cli" or "codex_cli".
+// `kind` is the provider id: "claude_cli", "antigravity_cli", "codex_cli" or "opencode_cli".
 
 /**
  * Detect the CLI, its version and login state (no model call). For Antigravity
