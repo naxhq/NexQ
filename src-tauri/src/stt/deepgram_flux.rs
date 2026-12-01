@@ -19,7 +19,7 @@ use std::time::{Duration, Instant};
 
 use serde::Deserialize;
 
-use super::deepgram::DeepgramConfig;
+use super::deepgram::{encode_query_value, DeepgramConfig};
 use super::provider::{TranscriptResult, TurnSignal};
 
 /// Flux turn thresholds: Deepgram's Low-Latency profile.
@@ -68,7 +68,7 @@ pub fn ws_url(base: &str, config: &DeepgramConfig, language: &str) -> String {
     if config.numerals {
         params.push("numerals=true".to_string());
     }
-    for keyterm in &config.keyterms {
+    for keyterm in &crate::vocabulary::cap_keyterms(&config.keyterms) {
         params.push(format!("keyterm={}", encode_query_value(keyterm)));
     }
     // Only the multilingual model takes a hint (others answer 400); a
@@ -80,16 +80,6 @@ pub fn ws_url(base: &str, config: &DeepgramConfig, language: &str) -> String {
         }
     }
     format!("{}?{}", base, params.join("&"))
-}
-
-/// Escapes the characters that would break a query parameter value.
-fn encode_query_value(value: &str) -> String {
-    value
-        .replace('%', "%25")
-        .replace(' ', "%20")
-        .replace('&', "%26")
-        .replace('=', "%3D")
-        .replace('+', "%2B")
 }
 
 /// Bytes in an 80 ms frame of 16-bit audio, the size Deepgram strongly recommends for Flux.

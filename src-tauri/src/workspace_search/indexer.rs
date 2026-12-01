@@ -214,8 +214,12 @@ fn meeting_row(conn: &Connection, id: &str) -> rusqlite::Result<Option<MeetingRo
 
 fn meeting_sig(conn: &Connection, id: &str) -> rusqlite::Result<(i64, i64)> {
     conn.query_row(
-        "SELECT COUNT(*), COALESCE(SUM(LENGTH(text)), 0) FROM transcript_segments
-         WHERE meeting_id = ?1 AND is_final = 1 AND TRIM(text) != ''",
+        &format!(
+            "SELECT COUNT(*), COALESCE(SUM(LENGTH({text})), 0) FROM transcript_segments ts
+             WHERE ts.meeting_id = ?1 AND ts.is_final = 1 AND {visible} AND TRIM({text}) != ''",
+            text = crate::db::transcript::text_sql("ts"),
+            visible = crate::db::transcript::visible_sql("ts"),
+        ),
         params![id],
         // `+ TIME_CONTRACT_SIG`: transcripts indexed before times were made relative to the meeting start read as changed once
         |r| Ok((r.get(0)?, r.get::<_, i64>(1)? + TIME_CONTRACT_SIG)),
@@ -224,33 +228,17 @@ fn meeting_sig(conn: &Connection, id: &str) -> rusqlite::Result<(i64, i64)> {
 
 const TIME_CONTRACT_SIG: i64 = 7;
 
-fn has_speaker_tag(conn: &Connection) -> bool {
-    conn.query_row(
-        "SELECT COUNT(*) FROM pragma_table_info('transcript_segments') WHERE name = 'speaker_tag'",
-        [],
-        |r| r.get::<_, i64>(0),
-    )
-    .map(|n| n > 0)
-    .unwrap_or(false)
-}
-
 fn load_segments(conn: &Connection, id: &str, start: Option<i64>) -> rusqlite::Result<Vec<SegmentInput>> {
-    let tag = if has_speaker_tag(conn) { "speaker_tag" } else { "NULL" };
-    let sql = format!(
-        "SELECT speaker, {tag}, text, timestamp_ms FROM transcript_segments
-         WHERE meeting_id = ?1 AND is_final = 1 AND TRIM(text) != '' ORDER BY timestamp_ms, id"
-    );
-    let mut stmt = conn.prepare(&sql)?;
-    let rows = stmt.query_map(params![id], |r| {
-        let speaker: String = r.get(0)?;
-        let tag: Option<String> = r.get(1)?;
-        let label = match (speaker.as_str(), tag.as_deref()) {
-            ("Them", Some(t)) if !t.is_empty() => crate::db::meetings::default_remote_speaker_name(t),
-            _ => speaker,
-        };
-        Ok(SegmentInput { speaker: label, text: r.get(2)?, start_ms: r.get(3)? })
-    })?;
-    let mut segs = rows.collect::<rusqlite::Result<Vec<SegmentInput>>>()?;
+    let mut segs: Vec<SegmentInput> = crate::db::transcript::final_lines(conn, id)?
+        .into_iter()
+        .map(|l| {
+            let label = match (l.speaker.as_str(), l.speaker_tag.as_deref()) {
+                ("Them", Some(t)) if !t.is_empty() => crate::db::meetings::default_remote_speaker_name(t),
+                _ => l.speaker,
+            };
+            SegmentInput { speaker: label, text: l.text, start_ms: l.timestamp_ms }
+        })
+        .collect();
     // times since the meeting started, whatever the speech provider stamped
     let base = crate::live_common::base_ms(start, segs.iter().map(|s| s.start_ms));
     for s in &mut segs {

@@ -1,0 +1,1 @@
+{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"ses_4f1c0a5b6ffeKq3","update":{"sessionUpdate":"tool_call_update","toolCallId":"call_01","status":"completed","title":"Read note","content":[{"type":"content","content":{"type":"text","text":"note text"}}],"rawOutput":{"output":"note text"}}}}

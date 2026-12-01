@@ -122,7 +122,7 @@ impl AnthropicClient {
             base_url: base_url
                 .unwrap_or("https://api.anthropic.com")
                 .to_string(),
-            client: reqwest::Client::new(),
+            client: crate::net::client(),
             options: RequestOptions::default(),
         }
     }

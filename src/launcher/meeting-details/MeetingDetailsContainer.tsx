@@ -3,7 +3,7 @@ import type { Meeting, MeetingBookmark, RecordingInfo, TranslationResult } from 
 import { getMeeting, getRecordingInfo, getAllMeetingTranslations, translateSegments, startPastMeetingSession, closePastMeetingSession, cancelGeneration, renameSpeaker } from "../../lib/ipc";
 import { withSpeakerName } from "../../lib/speakerLabels";
 import { showToast } from "../../stores/toastStore";
-import { onTranscriptFinal, onRecordingReady, onTranslationResult, onTranslationError } from "../../lib/events";
+import { onTranscriptFinal, onRecordingReady, onTranslationResult, onTranslationError, onMeetingTitleChanged } from "../../lib/events";
 import { useMeetingStore } from "../../stores/meetingStore";
 import { useTranslationStore } from "../../stores/translationStore";
 import { useConfigStore } from "../../stores/configStore";
@@ -13,6 +13,7 @@ import { useSummaryGeneration } from "../../hooks/useSummaryGeneration";
 import { useActionItemsExtraction } from "../../hooks/useActionItemsExtraction";
 import { useBookmarkSuggestions } from "../../hooks/useBookmarkSuggestions";
 import { useMeetingChat, answeredExchanges } from "../../hooks/useMeetingChat";
+import { useMeetingExternalUpdates } from "../../hooks/useMeetingExternalUpdates";
 import { useAudioKeyboardShortcuts } from "../../hooks/useAudioKeyboardShortcuts";
 import { exportMeetingAsMarkdown } from "../../lib/export";
 import { mergeConsecutiveSegments } from "../../lib/mergeSegments";
@@ -26,6 +27,7 @@ import { RecapBlock } from "./RecapBlock";
 import { rawIndexAtMs } from "./momentIndex";
 import { MeetingTabBar, type MeetingTab } from "./MeetingTabBar";
 import { TranscriptView } from "./TranscriptView";
+import { RetentionNote } from "./RetentionNote";
 import { SummaryView } from "./SummaryView";
 import { AIInteractionLog } from "./AIInteractionLog";
 import { SpeakersTab } from "./SpeakersTab";
@@ -367,6 +369,37 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
     setMeeting((prev) => (prev ? { ...prev, title } : prev));
   }, []);
 
+  // The AI names the meeting while it is open here (never over a title the user typed).
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let cancelled = false;
+    onMeetingTitleChanged((e) => {
+      if (e.meeting_id === meetingId) handleTitleChanged(e.title);
+    })
+      .then((fn) => { if (cancelled) fn(); else unlisten = fn; })
+      .catch(() => {});
+    return () => { cancelled = true; unlisten?.(); };
+  }, [meetingId, handleTitleChanged]);
+
+  // A summary written by itself after the meeting, or a clean-up that removed its recording or
+  // transcript (or the meeting): the open view follows instead of showing the old state.
+  useMeetingExternalUpdates(meetingId, {
+    onSummary: (summary) => {
+      if (isDemoActive) return;
+      setMeeting((prev) => (prev ? { ...prev, summary } : prev));
+    },
+    onChanged: () => {
+      if (isDemoActive) return;
+      getMeeting(meetingId).then(setMeeting).catch(() => { /* keeps what it shows */ });
+      getRecordingInfo(meetingId).then((info) => setRecordingInfo(info ?? null)).catch(() => setRecordingInfo(null));
+    },
+    onGone: () => {
+      if (isDemoActive) return;
+      showToast("This meeting was removed by the clean-up you set in Settings", "info");
+      onBack();
+    },
+  });
+
   const handleBookmarksChanged = useCallback((bookmarks: MeetingBookmark[]) => {
     setMeeting((prev) => (prev ? { ...prev, bookmarks } : prev));
   }, []);
@@ -452,6 +485,8 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
         showAsk={showAsk}
         aiLogCount={meeting.ai_interactions.length + chatExchanges.length}
       />
+
+      <RetentionNote meeting={meeting} />
 
       <div className={`flex-1 min-h-0 ${activeTab === "transcript" || activeTab === "ask" ? "overflow-hidden flex flex-col" : "overflow-y-auto"}`} role="tabpanel">
         {/* Transcript stays mounted (hidden) so switching back is instant */}
@@ -575,6 +610,7 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
           recordingOffsetMs={recordingInfo.offset_ms}
           durationMs={recordingInfo.duration_ms}
           waveformData={recordingInfo.waveform_data ?? null}
+          layout={recordingInfo.layout}
           bookmarks={meeting.bookmarks}
           topicSections={meeting.topic_sections}
         />

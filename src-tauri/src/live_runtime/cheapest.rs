@@ -150,13 +150,14 @@ fn pretty(provider: &str) -> &'static str {
         "claude_cli" => "Claude (subscription)",
         "antigravity_cli" => "Antigravity (subscription)",
         "codex_cli" => "Codex (subscription)",
+        "opencode_cli" => "OpenCode",
         _ => "Provider",
     }
 }
 
 pub fn cheapest(i: &CheapestInput<'_>) -> CheapestChoice {
     let name = pretty(i.provider);
-    if matches!(i.provider, "claude_cli" | "antigravity_cli" | "codex_cli") {
+    if matches!(i.provider, "claude_cli" | "antigravity_cli" | "codex_cli" | "opencode_cli") {
         let (model, effort) = i.cli_fast.unwrap_or(("", ""));
         let shown = if model.is_empty() { "fast tier".to_string() } else { format!("{model}, fast tier") };
         return CheapestChoice {
@@ -258,6 +259,8 @@ mod tests {
         assert_eq!((c.model.as_str(), c.effort.as_deref(), c.label.as_str()), ("", Some("low"), "Claude (subscription) · haiku, fast tier"));
         let c = cheapest(&CheapestInput { provider: "codex_cli", cli_fast: Some(("", "low")), ..Default::default() });
         assert_eq!(c.label, "Codex (subscription) · fast tier");
+        let c = cheapest(&CheapestInput { provider: "opencode_cli", cli_fast: Some(("", "low")), ..Default::default() });
+        assert_eq!(c.label, "OpenCode · fast tier");
     }
 
     fn priced(id: &str, prompt: f64, completion: f64, context: u64) -> PricedModel {

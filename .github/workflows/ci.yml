@@ -126,6 +126,9 @@ jobs:
       - name: Rust check and tests
         shell: bash
         working-directory: src-tauri
+        env:
+          # A missing ONNX Runtime fails the Silero test instead of skipping it.
+          NEXQ_REQUIRE_ORT: "1"
         run: |
           source ../scripts/macos-env.sh
           cargo check

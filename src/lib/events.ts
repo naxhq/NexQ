@@ -10,9 +10,11 @@ import type {
   WorkspaceChatErrorEvent, WorkspaceChatStartEvent, WorkspaceChatTokenEvent, WorkspaceIndexProgressEvent,
   WorkspacesChangedEvent,
   DbIntegrityFinding,
+  RetentionTotals,
 } from "./types";
 import type {
   AIScenario,
+  RecordingLayout,
   MeetingPromptInfo,
   AgentSessionStatus,
   AgentFallbackEvent,
@@ -38,6 +40,7 @@ import type {
   UpdateDownloadFailed,
   UpdaterPrefsChangedEvent,
   WindowMeetingEndedEvent,
+  MeetingTitleChangedEvent,
   OverlayMeetingReadyEvent,
 } from "./types";
 
@@ -155,6 +158,13 @@ export function onMeetingEnded(
   return listen<string>("meeting_ended", (e) => handler(e.payload));
 }
 
+/** A meeting's title was replaced by the AI (never one the user typed). */
+export function onMeetingTitleChanged(
+  handler: (event: MeetingTitleChangedEvent) => void
+): Promise<UnlistenFn> {
+  return listen<MeetingTitleChangedEvent>("meeting_title_changed", (e) => handler(e.payload));
+}
+
 // == MODEL DOWNLOAD EVENTS ==
 
 export function onModelDownloadProgress(
@@ -217,6 +227,11 @@ export function onSTTConnectionStatus(
   );
 }
 
+/** A stream started without the person's vocabulary because Deepgram refused it. */
+export function onSTTVocabularyDropped(handler: (e: { provider: string; party: string }) => void): Promise<UnlistenFn> {
+  return listen<{ provider: string; party: string }>("stt_vocabulary_dropped", (e) => handler(e.payload));
+}
+
 export function onSTTDebug(
   handler: (event: STTDebugEvent) => void
 ): Promise<UnlistenFn> {
@@ -256,6 +271,7 @@ export interface RecordingReadyEvent {
   recording_path: string;
   recording_size: number;
   waveform_path: string;
+  recording_layout?: RecordingLayout;
 }
 
 export function onRecordingReady(
@@ -428,6 +444,10 @@ export function onWorkspacesChanged(handler: (e: WorkspacesChangedEvent) => void
 }
 export function onDbIntegrityProblem(handler: (e: DbIntegrityFinding) => void): Promise<UnlistenFn> {
   return listen<DbIntegrityFinding>("db_integrity_problem", (e) => handler(e.payload));
+}
+/** A retention run removed something (the one quiet notice). */
+export function onRetentionRunComplete(handler: (e: RetentionTotals) => void): Promise<UnlistenFn> {
+  return listen<RetentionTotals>("retention_run_complete", (e) => handler(e.payload));
 }
 export function onWorkspaceIndexProgress(handler: (e: WorkspaceIndexProgressEvent) => void): Promise<UnlistenFn> {
   return listen<WorkspaceIndexProgressEvent>("workspace_index_progress", (e) => handler(e.payload));

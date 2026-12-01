@@ -79,6 +79,47 @@ impl Default for DeepgramConfig {
     }
 }
 
+/// Percent-encodes a query value: everything but letters, digits and `-._~`, byte by
+/// byte in UTF-8, so a term such as `C#`, `Q&A` or `Müller` cannot cut or break the URL.
+pub fn encode_query_value(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    for byte in value.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => out.push(byte as char),
+            _ => out.push_str(&format!("%{byte:02X}")),
+        }
+    }
+    out
+}
+
+/// Whether a failed handshake is Deepgram refusing the request itself (400 bad
+/// request, 414 URI too long), which too many or too long keyterms cause.
+fn is_keyterm_rejection(error: &(dyn std::error::Error + 'static)) -> bool {
+    match error.downcast_ref::<tokio_tungstenite::tungstenite::Error>() {
+        Some(tokio_tungstenite::tungstenite::Error::Http(response)) => matches!(response.status().as_u16(), 400 | 414),
+        _ => false,
+    }
+}
+
+/// `url` without its `keyterm=` parameters.
+fn strip_keyterms(url: &str) -> String {
+    let Some((base, query)) = url.split_once('?') else {
+        return url.to_string();
+    };
+    let kept: Vec<&str> = query.split('&').filter(|p| !p.starts_with("keyterm=")).collect();
+    if kept.is_empty() { base.to_string() } else { format!("{base}?{}", kept.join("&")) }
+}
+
+/// Event name: a stream started without the person's vocabulary because Deepgram refused it.
+pub const VOCABULARY_DROPPED_EVENT: &str = "stt_vocabulary_dropped";
+
+/// Payload of [`VOCABULARY_DROPPED_EVENT`].
+#[derive(Debug, Clone, Serialize)]
+pub struct VocabularyDroppedEvent {
+    pub provider: String,
+    pub party: String,
+}
+
 /// Connection status for the frontend status indicator.
 #[derive(Debug, Clone, Serialize)]
 pub struct ConnectionStatusEvent {
@@ -215,6 +256,8 @@ pub struct DeepgramSTT {
     closing_reader: Option<tokio::task::JoinHandle<()>>,
     /// Tests point the provider at a local WebSocket server.
     url_override: Option<String>,
+    /// The frontend was told this stream runs without vocabulary.
+    vocabulary_notified: Arc<AtomicBool>,
 }
 
 /// Deepgram WebSocket JSON response structures.
@@ -269,6 +312,7 @@ impl DeepgramSTT {
             reconnect_task: None,
             reconnect_attempt: 0,
             next_reconnect_at: None,
+            vocabulary_notified: Arc::new(AtomicBool::new(false)),
             pending_audio: VecDeque::new(),
             pending_samples: 0,
             silence_tail_samples: 0,
@@ -364,15 +408,8 @@ impl DeepgramSTT {
         if self.config.vad_events {
             params.push("vad_events=true".to_string());
         }
-        for keyterm in &self.config.keyterms {
-            // Basic encoding: replace unsafe chars
-            let encoded = keyterm
-                .replace('%', "%25")
-                .replace(' ', "%20")
-                .replace('&', "%26")
-                .replace('=', "%3D")
-                .replace('+', "%2B");
-            params.push(format!("keyterm={}", encoded));
+        for keyterm in &crate::vocabulary::cap_keyterms(&self.config.keyterms) {
+            params.push(format!("keyterm={}", encode_query_value(keyterm)));
         }
 
         let base = self.url_override.as_deref().unwrap_or("wss://api.deepgram.com/v1/listen");
@@ -429,8 +466,45 @@ impl DeepgramSTT {
             )
             .body(())?;
 
-        let (ws_stream, _response) = tokio_tungstenite::connect_async(request).await?;
+        let (ws_stream, _response) = crate::net::ws::connect(request).await?;
         Ok(ws_stream)
+    }
+
+    /// Tell the frontend this stream runs without the vocabulary (once per stream).
+    fn emit_vocabulary_dropped(app_handle: &Option<tauri::AppHandle>, party: &str, told: &AtomicBool) {
+        if told.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        if let Some(handle) = app_handle {
+            let event = VocabularyDroppedEvent { provider: "deepgram".to_string(), party: party.to_string() };
+            if let Err(e) = tauri::Emitter::emit(handle, VOCABULARY_DROPPED_EVENT, &event) {
+                log::warn!("DeepgramSTT: Failed to emit vocabulary event: {}", e);
+            }
+        }
+    }
+
+    /// [`Self::connect`], and when Deepgram refuses the handshake with 400 or
+    /// 414 while the URL carries keyterms (too many or too long for it), one
+    /// more try without them, so transcription still starts. `on_dropped` runs
+    /// when the second try (without keyterms) is what connected. Nova and Flux
+    /// both connect through here.
+    async fn connect_with_keyterm_fallback(
+        api_key: &str,
+        url: &str,
+        on_dropped: impl FnOnce(),
+    ) -> Result<
+        WebSocketStream<MaybeTlsStream<TcpStream>>,
+        Box<dyn std::error::Error + Send + Sync>,
+    > {
+        match Self::connect(api_key, url).await {
+            Err(e) if is_keyterm_rejection(e.as_ref()) && url.contains("keyterm=") => {
+                log::warn!("DeepgramSTT: handshake refused with keyterms ({e}); reconnecting once without keyterms");
+                let ws = Self::connect(api_key, &strip_keyterms(url)).await?;
+                on_dropped();
+                Ok(ws)
+            }
+            other => other,
+        }
     }
 
     /// Parse a Deepgram JSON response into a TranscriptResult.
@@ -799,7 +873,9 @@ impl STTProvider for DeepgramSTT {
         let mut retry_count = 0u32;
         let max_retries = 5;
         let ws_stream = loop {
-            match Self::connect(&self.api_key, &url).await {
+            let told = Arc::clone(&self.vocabulary_notified);
+            let on_dropped = || Self::emit_vocabulary_dropped(&self.app_handle, &self.party, &told);
+            match Self::connect_with_keyterm_fallback(&self.api_key, &url, on_dropped).await {
                 Ok(stream) => break stream,
                 Err(e) => {
                     retry_count += 1;
@@ -950,7 +1026,7 @@ impl STTProvider for DeepgramSTT {
         log::info!("DeepgramSTT: Testing connection...");
 
         // Test by making a simple HTTP request to the Deepgram API
-        let client = reqwest::Client::new();
+        let client = crate::net::client();
         let response = client
             .get("https://api.deepgram.com/v1/projects")
             .header("Authorization", format!("Token {}", self.api_key))
@@ -1174,9 +1250,11 @@ impl DeepgramSTT {
             return;
         }
         let (key, url) = (self.api_key.clone(), self.build_ws_url());
+        let (handle, party, told) = (self.app_handle.clone(), self.party.clone(), Arc::clone(&self.vocabulary_notified));
         self.connection_state.store(1, Ordering::SeqCst);
         self.reconnect_task = Some(tokio::spawn(async move {
-            match tokio::time::timeout(Duration::from_secs(10), Self::connect(&key, &url)).await {
+            let on_dropped = || Self::emit_vocabulary_dropped(&handle, &party, &told);
+            match tokio::time::timeout(Duration::from_secs(10), Self::connect_with_keyterm_fallback(&key, &url, on_dropped)).await {
                 Ok(Ok(ws)) => Ok((ws, Instant::now())),
                 Ok(Err(e)) => Err(e.to_string()),
                 Err(_) => Err("connect timed out after 10 s".to_string()),
@@ -1337,6 +1415,104 @@ pub fn estimate_cost(duration_minutes: f32, streams: u32) -> (f32, f32) {
 mod tests {
     use super::*;
     use crate::stt::provider::TurnSignal;
+
+    #[test]
+    fn keyterms_are_percent_encoded_so_no_term_breaks_the_url() {
+        assert_eq!(encode_query_value("turn detection"), "turn%20detection");
+        assert_eq!(encode_query_value("C#"), "C%23");
+        assert_eq!(encode_query_value("Q&A=1+2?"), "Q%26A%3D1%2B2%3F");
+        assert_eq!(encode_query_value("Müller"), "M%C3%BCller");
+        assert_eq!(encode_query_value("NexQ-1.0_x~"), "NexQ-1.0_x~");
+    }
+
+    #[test]
+    fn the_listen_url_carries_every_keyterm_encoded() {
+        let mut p = DeepgramSTT::new();
+        p.set_config(DeepgramConfig { keyterms: vec!["C#".into(), "Acme Corp".into()], ..DeepgramConfig::default() });
+        let url = p.build_ws_url();
+        assert!(url.contains("keyterm=C%23"), "{url}");
+        assert!(url.contains("keyterm=Acme%20Corp"), "{url}");
+        assert!(!url.contains('#'));
+    }
+
+    #[test]
+    fn a_long_keyterm_list_is_cut_to_deepgrams_budget_in_the_url() {
+        let mut p = DeepgramSTT::new();
+        let terms: Vec<String> = (0..100).map(|i| format!("{i:02}-{}", "x".repeat(60))).collect();
+        p.set_config(DeepgramConfig { keyterms: terms, ..DeepgramConfig::default() });
+        let url = p.build_ws_url();
+        let n = url.matches("keyterm=").count();
+        assert!(n > 0 && n < 100, "{n}");
+        assert!(url.len() < 6000, "{}", url.len());
+    }
+
+    #[test]
+    fn only_a_400_or_414_handshake_refusal_drops_the_keyterms() {
+        use tokio_tungstenite::tungstenite::{http::Response, Error as WsError};
+        let refused = |code: u16| WsError::Http(Box::new(Response::builder().status(code).body(None).unwrap()));
+        assert!(is_keyterm_rejection(&refused(400)));
+        assert!(is_keyterm_rejection(&refused(414)));
+        assert!(!is_keyterm_rejection(&refused(401)));
+        assert!(!is_keyterm_rejection(&refused(429)));
+        assert!(!is_keyterm_rejection(&WsError::ConnectionClosed));
+        let url = "wss://api.deepgram.com/v1/listen?model=nova-3&keyterm=a%20b&language=en&keyterm=c";
+        assert_eq!(strip_keyterms(url), "wss://api.deepgram.com/v1/listen?model=nova-3&language=en");
+        assert_eq!(strip_keyterms("wss://h/x?keyterm=a"), "wss://h/x");
+        assert_eq!(strip_keyterms("wss://h/x"), "wss://h/x");
+    }
+
+    /// A local Deepgram that refuses (400) any handshake whose URL carries keyterms and accepts the rest.
+    #[allow(clippy::result_large_err)] // the handshake callback's error type is tungstenite's
+    async fn serve_refusing_keyterms() -> (std::net::SocketAddr, tokio::task::JoinHandle<()>) {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            while let Ok((socket, _)) = listener.accept().await {
+                let callback = |req: &tokio_tungstenite::tungstenite::handshake::server::Request,
+                                resp: tokio_tungstenite::tungstenite::handshake::server::Response| {
+                    if req.uri().to_string().contains("keyterm=") {
+                        let refusal = tokio_tungstenite::tungstenite::http::Response::builder().status(400).body(None).unwrap();
+                        return Err(refusal);
+                    }
+                    Ok(resp)
+                };
+                if let Ok(ws) = tokio_tungstenite::accept_hdr_async(socket, callback).await {
+                    tokio::spawn(async move {
+                        let mut ws = ws;
+                        while ws.next().await.is_some() {}
+                    });
+                }
+            }
+        });
+        (address, server)
+    }
+
+    /// Nova and Flux connect through the same fallback: a 400 on keyterms retries without them and says so.
+    #[tokio::test]
+    async fn both_streams_retry_without_keyterms_on_a_400_and_report_it() {
+        let (address, server) = serve_refusing_keyterms().await;
+        for path in ["v1/listen", "v2/listen"] {
+            let url = format!("ws://{address}/{path}?model=m&keyterm=a&keyterm=b");
+            let dropped = std::cell::Cell::new(false);
+            let ws = DeepgramSTT::connect_with_keyterm_fallback("key", &url, || dropped.set(true)).await;
+            assert!(ws.is_ok(), "{path}: {:?}", ws.err());
+            assert!(dropped.get(), "{path} did not report the dropped vocabulary");
+            // Without keyterms nothing is retried or reported.
+            let plain = std::cell::Cell::new(false);
+            let ok = DeepgramSTT::connect_with_keyterm_fallback("key", &format!("ws://{address}/{path}?model=m"), || plain.set(true)).await;
+            assert!(ok.is_ok() && !plain.get());
+        }
+        server.abort();
+    }
+
+    #[test]
+    fn the_vocabulary_notice_is_sent_once_per_stream() {
+        let told = AtomicBool::new(false);
+        // No app handle in a test: it must still mark itself told, and a second call is a no-op.
+        DeepgramSTT::emit_vocabulary_dropped(&None, "You", &told);
+        assert!(told.load(Ordering::SeqCst));
+        DeepgramSTT::emit_vocabulary_dropped(&None, "You", &told);
+    }
 
     #[test]
     fn log_preview_respects_char_boundaries() {

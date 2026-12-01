@@ -76,7 +76,7 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
     ModelDefinition {
         engine: "whisper_cpp",
         model_id: "distil-large-v3",
-        display_name: "Distil Whisper Large v3 (809 MB, fast+accurate)",
+        display_name: "Distil Whisper Large v3 (809 MB)",
         size_bytes: 809_000_000,
         download_url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-distil-large-v3.bin",
         sha256: "",
@@ -89,7 +89,7 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
     ModelDefinition {
         engine: "whisper_cpp",
         model_id: "large-v3-turbo",
-        display_name: "Whisper Large v3 Turbo (1.6 GB, best accuracy)",
+        display_name: "Whisper Large v3 Turbo (1.6 GB)",
         size_bytes: 1_600_000_000,
         download_url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin",
         sha256: "",
@@ -254,7 +254,7 @@ pub fn get_engines() -> Vec<EngineInfo> {
         EngineInfo {
             engine: "whisper_cpp",
             name: "Whisper.cpp",
-            description: "OpenAI Whisper running locally via whisper.cpp. High accuracy, offline, free.",
+            description: "OpenAI Whisper running locally via whisper.cpp. Offline, free. Can lag behind on most PCs. Parakeet is faster for live.",
         },
         EngineInfo {
             engine: "sherpa_onnx",

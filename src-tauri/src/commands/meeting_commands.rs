@@ -152,11 +152,15 @@ pub(crate) fn live_session_record_flags(
         sent = finals.iter().map(|s| (s.id.clone(), SentLine::held(&s.text))).collect();
     }
     let record = SessionRecord {
-        system_prompt: routing::live_system_prompt(
-            &scenario_prompt,
-            &speaker_context,
-            &runtime::instructions_with_workspace(&custom_instructions(state), &scoped.scope),
-            &document_rules,
+        // The spelling reference (custom vocabulary) closes the prompt and stays the same for the whole session.
+        system_prompt: crate::vocabulary::with_spelling_reference(
+            routing::live_system_prompt(
+                &scenario_prompt,
+                &speaker_context,
+                &runtime::instructions_with_workspace(&custom_instructions(state), &scoped.scope),
+                &document_rules,
+            ),
+            &crate::vocabulary::for_meeting(state, live_id.as_deref()),
         ),
         preload,
         sent,
@@ -260,10 +264,10 @@ pub(crate) fn past_session_record_flags(
     // The past meeting's own scope, not whatever is running now.
     let scoped = runtime::for_meeting(state, meeting_id);
     let record = SessionRecord {
-        system_prompt: routing::past_system_prompt(&runtime::instructions_with_workspace(
-            &custom_instructions(state),
-            &scoped.scope,
-        )),
+        system_prompt: crate::vocabulary::with_spelling_reference(
+            routing::past_system_prompt(&runtime::instructions_with_workspace(&custom_instructions(state), &scoped.scope)),
+            &crate::vocabulary::for_meeting(state, Some(meeting_id)),
+        ),
         preload,
         generation: stamp.0,
         sources_epoch: stamp.1,
@@ -286,7 +290,7 @@ fn past_transcript(transcript: &serde_json::Value, names: &HashMap<String, Strin
         .iter()
         .filter(|item| item.get("is_final").and_then(|v| v.as_bool()).unwrap_or(true))
         .filter_map(|item| {
-            let text = item.get("text")?.as_str()?.trim();
+            let text = crate::db::transcript::effective_text_of(item)?.trim();
             if text.is_empty() {
                 return None;
             }
@@ -736,6 +740,8 @@ pub async fn start_meeting(
     // the response says so (`workspace_notice`): a meeting always starts when the database
     // is open. The meeting and its home are created in one transaction: no orphan row.
     let (meeting, workspace_notice) = create_meeting_filed(db.connection(), &title, workspace_id.as_deref(), crate::workspace::available())?;
+    // every title a meeting starts with is a placeholder (a default or a detected call's name)
+    crate::meeting_title::mark_title_source(db.connection(), &meeting.id, crate::meeting_title::AUTO);
     state.meeting_active.store(true, Ordering::SeqCst);
     state.workspace_chat.cancel_recaps(); // recaps never run in a meeting
 
@@ -1126,7 +1132,98 @@ pub async fn rename_meeting(
     };
 
     meetings::update_meeting(db.connection(), &meeting_id, &update)
-        .map_err(|e| format!("Failed to rename meeting: {}", e))
+        .map_err(|e| format!("Failed to rename meeting: {}", e))?;
+    // the user's own title: the AI never replaces it
+    crate::meeting_title::mark_title_source(db.connection(), &meeting_id, crate::meeting_title::USER);
+    Ok(())
+}
+
+/// Asks the user's model for a title and stores it unless the user renamed the
+/// meeting. `kind` is "summary" or "transcript" (what `text` is). Returns the
+/// new title, or None when nothing changed (no model, renamed, unusable answer).
+#[command]
+pub async fn suggest_meeting_title(
+    meeting_id: String,
+    kind: String,
+    text: String,
+    current_title: Option<String>,
+    state: State<'_, AppState>,
+    app: AppHandle,
+) -> Result<Option<String>, String> {
+    crate::meeting_title::suggest(&app, &state, &meeting_id, &kind, &text, current_title.as_deref().unwrap_or("")).await
+}
+
+/// The folders an export may never go into: system locations and NexQ's own data.
+fn export_protected(app: &AppHandle) -> Vec<std::path::PathBuf> {
+    let app_dirs: Vec<std::path::PathBuf> = [
+        app.path().app_data_dir(),
+        app.path().app_config_dir(),
+        app.path().app_local_data_dir(),
+    ]
+    .into_iter()
+    .filter_map(Result::ok)
+    .collect();
+    crate::export_file::protected_folders(&app_dirs)
+}
+
+/// What the settings show about the automatic-export folder.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportFolderInfo {
+    /// The folder kept by the backend, if one is chosen.
+    pub folder: Option<String>,
+}
+
+/// The export folder kept by the backend.
+#[command]
+pub async fn get_export_folder() -> Result<ExportFolderInfo, String> {
+    let folder = crate::export_file::load_folder(&crate::export_file::CredentialFolderStore).ok().map(|p| p.to_string_lossy().to_string());
+    Ok(ExportFolderInfo { folder })
+}
+
+/// Opens the native folder picker and keeps the chosen folder in the credential store. The
+/// webview can't name a folder itself. Refuses system and NexQ data folders, hidden
+/// (dot) folders and network or device paths. Returns the folder, or null when cancelled.
+#[command]
+pub async fn pick_export_folder(app: AppHandle) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let protected = export_protected(&app);
+    let dialog_app = app.clone();
+    let picked = tokio::task::spawn_blocking(move || {
+        dialog_app.dialog().file().set_title("Choose a folder for exported meetings").blocking_pick_folder()
+    })
+    .await
+    .map_err(|e| format!("The folder picker failed: {e}"))?;
+    let Some(picked) = picked else { return Ok(None) };
+    let picked = picked.into_path().map_err(|e| format!("Can't use that folder: {e}"))?;
+    let folder = crate::export_file::choose_folder(&picked, &protected)?;
+    crate::export_file::save_folder(&crate::export_file::CredentialFolderStore, &folder)?;
+    Ok(Some(folder.to_string_lossy().to_string()))
+}
+
+/// Forgets the export folder: nothing is written until one is picked again.
+#[command]
+pub async fn clear_export_folder() -> Result<(), String> {
+    crate::export_file::clear_folder(&crate::export_file::CredentialFolderStore)
+}
+
+/// Writes an automatic export into the folder the backend keeps (`pick_export_folder`),
+/// never into one the caller names and never one read from `config.json`. Refuses when no
+/// folder is chosen, a system or NexQ data folder, a hidden (dot) folder, a network or
+/// device path, an extension other than md/srt/vtt/json and a content over 20 MB. The
+/// name is made safe and a file that exists is never overwritten (" (2)", " (3)").
+/// Returns the path.
+#[command]
+pub async fn write_export_file(
+    stem: String,
+    extension: String,
+    content: String,
+    app: AppHandle,
+) -> Result<String, String> {
+    let protected = export_protected(&app);
+    let folder = crate::export_file::load_folder(&crate::export_file::CredentialFolderStore)?;
+    crate::export_file::write_export(&folder, &protected, &stem, &extension, &content)
+        .map(|p| p.to_string_lossy().to_string())
 }
 
 #[command]

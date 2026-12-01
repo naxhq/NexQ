@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import type { Meeting } from "../lib/types";
+import { effectiveText } from "../lib/transcriptText";
 import { useMeetingStore } from "../stores/meetingStore";
 
 export interface MeetingStats {
@@ -67,7 +68,7 @@ export function useMeetingStats(meeting: Meeting | null): MeetingStats {
     const speakerWords: Record<string, number> = {};
     let totalWords = 0;
     for (const seg of meeting.transcript) {
-      const words = countWords(seg.text);
+      const words = countWords(effectiveText(seg));
       totalWords += words;
       speakerWords[seg.speaker] = (speakerWords[seg.speaker] || 0) + words;
     }

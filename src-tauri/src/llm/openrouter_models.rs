@@ -202,7 +202,7 @@ pub fn parse_models_response(body: &serde_json::Value) -> Vec<OpenRouterModel> {
 pub async fn fetch_openrouter_models(
     api_key: &str,
 ) -> Result<Vec<OpenRouterModel>, String> {
-    let client = reqwest::Client::new();
+    let client = crate::net::client();
     let response = client
         .get("https://openrouter.ai/api/v1/models")
         .header("Authorization", format!("Bearer {}", api_key))

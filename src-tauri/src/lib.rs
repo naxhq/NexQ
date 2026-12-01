@@ -20,13 +20,21 @@ pub mod live_runtime;
 pub mod prompt_data;
 pub mod llm;
 pub mod meeting_detect;
+pub mod meeting_title;
+pub mod retention;
+pub mod export_file;
+pub mod net;
 pub mod nav_guard;
+pub mod mcp_install;
+pub mod mcp_rpc;
+pub mod meetings_mcp;
 pub mod notes_mcp;
 pub mod ort_runtime;
 pub mod state;
 pub mod text_kit;
 pub mod stt;
 pub mod translation;
+pub mod vocabulary;
 pub mod tray;
 pub mod workspace;
 pub mod workspace_chat;
@@ -44,9 +52,11 @@ use tauri::{
 use commands::audio_commands;
 // == MODULE COMMANDS: stt ==
 use commands::stt_commands;
+use commands::vocabulary_commands;
 // == MODULE COMMANDS: llm ==
 use commands::llm_commands;
 use commands::log_commands;
+use commands::mcp_commands;
 // == MODULE COMMANDS: intelligence ==
 use commands::intelligence_commands;
 // == MODULE COMMANDS: context ==
@@ -58,6 +68,8 @@ use commands::meeting_commands;
 use commands::meeting_chat_commands;
 // == MODULE COMMANDS: settings ==
 use commands::settings_commands;
+// == MODULE COMMANDS: network ==
+use commands::network_commands;
 // == MODULE COMMANDS: personal sources ==
 use commands::sources_commands;
 // == MODULE COMMANDS: models ==
@@ -72,6 +84,8 @@ use commands::gemini_cache_commands;
 use commands::rag_commands;
 // == MODULE COMMANDS: recording ==
 use commands::recording_commands;
+// == MODULE COMMANDS: retention ==
+use commands::retention_commands;
 // == MODULE COMMANDS: translation ==
 use commands::translation_commands;
 // == MODULE COMMANDS: translation models ==
@@ -253,6 +267,8 @@ pub fn run() {
         .setup(move |app| {
             let setup_started = std::time::Instant::now();
             log_commands::start(app.handle());
+            // The proxy setting, before any connection is made.
+            network_commands::init(app.handle());
             // Private mcp-config files a crashed run left behind hold secrets.
             let stale = sources::private_files::cleanup_leftovers(&sources::private_files::private_dir());
             if stale > 0 {
@@ -488,6 +504,11 @@ pub fn run() {
                         let _ = announce.emit("db_integrity_problem", finding);
                     },
                 );
+            }
+
+            // Recordings and transcripts kept as long as the user chose (nothing is removed by default).
+            if app.state::<AppState>().database.is_some() {
+                retention::scheduler::spawn(app.handle().clone());
             }
 
             // -- Auto-detect first Ollama model in background --
@@ -764,6 +785,9 @@ pub fn run() {
             stt_commands::estimate_deepgram_cost,
             stt_commands::update_deepgram_config,
             stt_commands::update_groq_config,
+            vocabulary_commands::get_vocabulary,
+            vocabulary_commands::set_vocabulary,
+            vocabulary_commands::get_vocabulary_usage,
             stt_commands::set_pause_threshold,
             stt_commands::get_pause_threshold,
             // == COMMANDS: llm ==
@@ -801,10 +825,17 @@ pub fn run() {
             meeting_commands::list_meetings,
             meeting_commands::get_meeting,
             meeting_commands::delete_meeting,
+            retention_commands::preview_retention,
+            retention_commands::set_meeting_keep,
             meeting_commands::search_meetings,
             meeting_commands::append_transcript_segment,
             meeting_commands::save_meeting_ai_interactions,
             meeting_commands::rename_meeting,
+            meeting_commands::suggest_meeting_title,
+            meeting_commands::write_export_file,
+            meeting_commands::get_export_folder,
+            meeting_commands::pick_export_folder,
+            meeting_commands::clear_export_folder,
             meeting_commands::update_meeting_summary,
             meeting_commands::save_meeting_speakers,
             meeting_commands::save_meeting_bookmarks,
@@ -824,6 +855,11 @@ pub fn run() {
             // == COMMANDS: settings ==
             settings_commands::get_config,
             settings_commands::set_config,
+            // == COMMANDS: network ==
+            network_commands::set_proxy_config,
+            network_commands::set_proxy_password,
+            network_commands::has_proxy_password,
+            network_commands::test_proxy_connection,
             // == COMMANDS: models ==
             model_commands::list_local_stt_engines,
             model_commands::download_local_stt_model,
@@ -1015,6 +1051,10 @@ pub fn run() {
             sources_commands::repair_personal_sources,
             claude_cli_commands::open_claude_login_terminal,
             settings_commands::take_store_recovery,
+            mcp_commands::get_mcp_status,
+            mcp_commands::set_mcp_access,
+            mcp_commands::install_mcp_app,
+            mcp_commands::remove_mcp_app,
         ]))
         .build(context)
         .expect("error while building NexQ")

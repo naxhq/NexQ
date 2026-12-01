@@ -15,7 +15,7 @@ impl MicrosoftTranslator {
         Self {
             api_key,
             region,
-            client: Client::new(),
+            client: crate::net::client(),
         }
     }
 }

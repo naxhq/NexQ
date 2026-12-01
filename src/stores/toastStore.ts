@@ -2,11 +2,19 @@ import { create } from "zustand";
 
 export type ToastType = "success" | "error" | "info" | "warning";
 
+/** A quiet link after the message ("Message · Try again"). */
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 export interface Toast {
   id: string;
   message: string;
   type: ToastType;
   createdAt: number;
+  /** A button on the toast; pressing it runs `onClick` and closes the toast. */
+  action?: ToastAction;
   /** A sticky toast stays until it is replaced or dismissed by its `key`, or the user closes it. */
   key?: string;
   sticky?: boolean;
@@ -24,18 +32,18 @@ export function toastDurationMs(message: string): number {
 
 interface ToastState {
   toasts: Toast[];
-  addToast: (message: string, type: ToastType) => void;
+  addToast: (message: string, type: ToastType, action?: ToastAction) => void;
   /** Show a toast that stays, replacing the one with the same key. */
-  setStickyToast: (key: string, message: string, type: ToastType) => void;
+  setStickyToast: (key: string, message: string, type: ToastType, action?: Toast["action"]) => void;
   /** Show a toast that goes by itself, replacing the one with the same key in place. */
-  setKeyedToast: (key: string, message: string, type: ToastType) => void;
+  setKeyedToast: (key: string, message: string, type: ToastType, action?: Toast["action"]) => void;
   dismissByKey: (key: string) => void;
   removeToast: (id: string) => void;
 }
 
 /** Show a toast under `key`, replacing the one with that key. */
-function putKeyed(key: string, message: string, type: ToastType, sticky: boolean) {
-  const toast: Toast = { id: crypto.randomUUID(), message, type, createdAt: Date.now(), key, sticky };
+function putKeyed(key: string, message: string, type: ToastType, sticky: boolean, action?: Toast["action"]) {
+  const toast: Toast = { id: crypto.randomUUID(), message, type, createdAt: Date.now(), key, sticky, ...(action && { action }) };
   const old = useToastStore.getState().toasts.filter((t) => t.key === key && !t.leaving);
   useToastStore.setState((state) => ({
     toasts: [...state.toasts.map((t) => (t.key === key ? { ...t, leaving: true } : t)), toast],
@@ -54,13 +62,13 @@ function retire(ids: string[]) {
 export const useToastStore = create<ToastState>((set, get) => ({
   toasts: [],
 
-  addToast: (message, type) => {
+  addToast: (message, type, action) => {
     // Deduplicate: skip if an identical message is already visible
     const existing = useToastStore.getState().toasts;
     if (existing.some((t) => t.message === message && t.type === type)) return;
 
     const id = crypto.randomUUID();
-    const toast: Toast = { id, message, type, createdAt: Date.now() };
+    const toast: Toast = { id, message, type, createdAt: Date.now(), action };
 
     // The toast removes itself once it has been on screen long enough (and has not
     // been hovered or focused): see ToastItem, which owns the timer.
@@ -69,8 +77,8 @@ export const useToastStore = create<ToastState>((set, get) => ({
     }));
   },
 
-  setStickyToast: (key, message, type) => putKeyed(key, message, type, true),
-  setKeyedToast: (key, message, type) => putKeyed(key, message, type, false),
+  setStickyToast: (key, message, type, action) => putKeyed(key, message, type, true, action),
+  setKeyedToast: (key, message, type, action) => putKeyed(key, message, type, false, action),
 
   dismissByKey: (key) => {
     const old = get().toasts.filter((t) => t.key === key && !t.leaving);
@@ -88,6 +96,6 @@ export const useToastStore = create<ToastState>((set, get) => ({
 /**
  * Show a toast notification from anywhere (does not require React context).
  */
-export function showToast(message: string, type: ToastType = "info") {
-  useToastStore.getState().addToast(message, type);
+export function showToast(message: string, type: ToastType = "info", action?: ToastAction) {
+  useToastStore.getState().addToast(message, type, action);
 }

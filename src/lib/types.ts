@@ -97,7 +97,51 @@ export interface Meeting {
   topic_sections?: TopicSection[];
   action_items?: ActionItem[];
   noise_preset?: string;
+  /** How the recording keeps You and Them. Only present when the meeting has a recording. */
+  recording_layout?: RecordingLayout;
+  /** Pinned with "Keep": retention never removes or trims it. Sent only when true. */
+  keep_forever?: boolean;
+  /** Set when retention deleted the transcript ("Transcript removed after 1 month"). */
+  transcript_removed_note?: string;
+  /** Set when retention moved the recording to the trash ("Recording removed after 1 week"). */
+  recording_removed_note?: string;
 }
+
+// == RETENTION ==
+
+/** How long something is kept. Mirrors `Period` in src-tauri/src/retention/mod.rs. */
+export type RetentionPeriod = "forever" | "1y" | "3m" | "1m" | "1w" | "1d";
+
+/** `retention` in config.json (and the argument of `preview_retention`). Mirrors `RetentionSettings`. */
+export interface RetentionConfig {
+  audio: RetentionPeriod;
+  transcripts: RetentionPeriod;
+  /** When a transcript expires, delete the whole meeting instead. */
+  deleteMeeting: boolean;
+}
+
+/** What a run removes, or would remove now. Mirrors `Totals` in src-tauri/src/retention/mod.rs. */
+export interface RetentionTotals {
+  audio_meetings: number;
+  audio_files: number;
+  audio_bytes: number;
+  transcript_meetings: number;
+  transcript_segments: number;
+  transcript_bytes: number;
+  deleted_meetings: number;
+  deleted_bytes: number;
+  failed: number;
+  /** Meetings a run changed (a preview sends none). Absent in a run from an older build. */
+  meeting_ids?: string[];
+  /** The part of `meeting_ids` that no longer exists. */
+  deleted_meeting_ids?: string[];
+}
+
+/**
+ * How a recording keeps the two sides. `mixed`: one mono track (every meeting
+ * recorded before the split). `split`: You on channel 0, Them on channel 1.
+ */
+export type RecordingLayout = "mixed" | "split";
 
 export interface RecordingInfo {
   path: string;
@@ -106,6 +150,7 @@ export interface RecordingInfo {
   waveform_path: string;
   offset_ms: number;
   waveform_data?: WaveformData | null;
+  layout: RecordingLayout;
 }
 
 export interface WaveformData {
@@ -136,6 +181,8 @@ export interface MeetingSummary {
   speaker_count?: number;
   /** An AI-written recap exists (workspace meeting lists only). */
   has_recap?: boolean;
+  /** Pinned with "Keep" (sent only when true). */
+  keep_forever?: boolean;
 }
 
 // == SPEAKER TYPES ==
@@ -325,7 +372,8 @@ export type LLMProviderType =
   | "custom"
   | "claude_cli"
   | "antigravity_cli"
-  | "codex_cli";
+  | "codex_cli"
+  | "opencode_cli";
 
 /**
  * How much a provider's model thinks before answering. "auto" sends nothing
@@ -344,16 +392,17 @@ export interface LLMProviderConfig {
   is_local: boolean;
 }
 
-// == CLI AGENT (SUBSCRIPTION) TYPES: Claude, Antigravity, Codex ==
+// == CLI AGENT TYPES: Claude, Antigravity, Codex, OpenCode ==
 
 /** The CLI agent providers; serialised as the provider id (Rust `CliAgentKind`). */
-export type CliAgentKind = "claude_cli" | "antigravity_cli" | "codex_cli";
+export type CliAgentKind = "claude_cli" | "antigravity_cli" | "codex_cli" | "opencode_cli";
 
 /**
  * Mirrors Rust `ClaudeAuthStatus`: the account of a CLI agent. For Claude the
  * output of `claude auth status`; for Codex `auth_method` is "chatgpt" or
  * "api_key" and `subscription_type` the ChatGPT plan; Antigravity reports
- * "google" with no email or plan.
+ * "google" with no email or plan; OpenCode reports "opencode" (a provider is
+ * signed in) with no email or plan.
  */
 export interface ClaudeAuthStatus {
   logged_in: boolean;
@@ -855,6 +904,12 @@ export interface GenerateAssistOptions {
    * quoted data; `customQuestion` is then only what the user typed about them.
    */
   selectedSegmentIds?: string[];
+  /**
+   * An automatic summary of a finished meeting: runs beside the user's own
+   * questions instead of taking the one answer slot (a question asked meanwhile is
+   * not refused). Honoured only for `MeetingSummary` with `pastMeetingId`.
+   */
+  background?: boolean;
 }
 
 /** What a request was about, when the user picked transcript lines for it. */
@@ -1177,6 +1232,33 @@ export interface MeetingDetectionConfig {
   check_interval_secs: number;
 }
 
+/** How NexQ reaches the network (mirrors `ProxyMode` in net/config.rs). */
+export type ProxyMode = "system" | "none" | "manual";
+
+/**
+ * Proxy setting for every outgoing connection (mirrors `ProxyConfig` in
+ * net/config.rs). The password is not here: it is kept in the OS credential
+ * store by `setProxyPassword`.
+ */
+export interface ProxyConfig {
+  mode: ProxyMode;
+  /** `http://host:port`, `https://...`, `socks5://...` or `host:port`. */
+  url: string;
+  username: string;
+  /** Hosts that skip the proxy, separated by commas or spaces. */
+  bypass: string;
+}
+
+/** What "Test connection" found (mirrors `ProxyTestResult`). */
+export interface ProxyTestResult {
+  ok: boolean;
+  /** `direct`, or the proxy as `host:port`. */
+  via: string;
+  status: number | null;
+  latency_ms: number;
+  error: string | null;
+}
+
 /** A call in progress in another app (mirrors `DetectedMeeting`). */
 export interface DetectedMeeting {
   /** "zoom" | "teams" | "google_meet" | "webex" | "slack" | "discord" */
@@ -1246,6 +1328,39 @@ export interface OverlayMeetingReadyEvent {
 /** Frontend-only event: a window finished `endMeetingFlow`. */
 export interface WindowMeetingEndedEvent {
   window: string;
+  /** The meeting that ended (absent for a demo). */
+  meetingId?: string;
+  /**
+   * The meeting was ended in every window (tray Stop, update restart): the
+   * overlay reports too, and what follows waits for both.
+   */
+  everyWindow?: boolean;
+}
+
+/** Mirrors `TitleChanged` in `src-tauri/src/meeting_title.rs` (event `meeting_title_changed`). */
+export interface MeetingTitleChangedEvent {
+  meeting_id: string;
+  title: string;
+}
+
+/** A file format of the automatic export. */
+export type AutoExportFormat = "markdown" | "srt" | "vtt" | "json";
+
+/**
+ * Automatic export after each meeting (off by default). Only `enabled` and `formats` are saved in
+ * config.json. `folder` is a display copy of the folder the backend keeps ("" = none chosen yet):
+ * it is never saved, and Rust never reads a folder from here.
+ */
+export interface AutoExportConfig {
+  enabled: boolean;
+  folder: string;
+  formats: AutoExportFormat[];
+}
+
+/** What `get_export_folder` returns (mirrors `ExportFolderInfo` in meeting_commands.rs). */
+export interface ExportFolderInfo {
+  /** The folder the backend keeps, if one is chosen. */
+  folder: string | null;
 }
 
 // == PERSONAL SOURCES (notes folders + MCP servers) ==
@@ -2126,4 +2241,57 @@ export interface MeetingRecap {
   text: string;
   model: string | null;
   created_at: number;
+}
+
+// == Vocabulary (src-tauri/src/vocabulary.rs: Usage) ==
+
+/** What each provider takes of the terms a meeting would use. */
+export interface VocabularyUsage {
+  /** Terms in the merged list (workspace first, then global). */
+  total: number;
+  /** Deepgram keyterms taken, of at most 100. */
+  deepgram: number;
+  /** False when the chosen Deepgram model has no keyterms (only Nova-3 and Flux do). */
+  deepgram_model_supported: boolean;
+  /** Terms in the Whisper prompt (Groq, OpenAI-compatible, whisper.cpp). */
+  whisper: number;
+  /** Terms in the AI's spelling reference. */
+  ai: number;
+}
+
+// == MCP: other AI apps reading the meetings (mirrors commands/mcp_commands.rs and mcp_install) ==
+
+export type McpAppId = "claude_desktop" | "claude_code" | "cursor" | "codex" | "opencode";
+
+/** "different": an entry named nexq is there but starts another nexq.exe. */
+export type McpEntryState = "not_installed" | "installed" | "different";
+
+export interface McpAppStatus {
+  id: McpAppId;
+  name: string;
+  /** The file that would change. */
+  path: string;
+  file_exists: boolean;
+  state: McpEntryState;
+  /** "cli": the app's own command is used; "file": the file is edited. */
+  method: "cli" | "file";
+  /** Why the file can't be changed (not valid JSON or TOML), if so. */
+  problem: string | null;
+}
+
+export interface McpStatus {
+  enabled: boolean;
+  /** Workspaces other apps may read; empty means all. */
+  workspace_ids: string[];
+  exe_path: string;
+  /** The JSON to copy into an app that is not listed. */
+  config_json: string;
+  apps: McpAppStatus[];
+}
+
+export interface McpChange {
+  changed: boolean;
+  path: string;
+  backup: string | null;
+  method: "cli" | "file";
 }

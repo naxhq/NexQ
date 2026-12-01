@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,6 +12,7 @@ vi.mock("../workspace/chat/ChatPane", () => ({ ChatPane: () => null }));
 import { LauncherView, resetLauncherAutoStart } from "./LauncherView";
 import { useMeetingStore } from "../stores/meetingStore";
 import { useConfigStore } from "../stores/configStore";
+import { SttSetupBlockedError } from "../lib/sttSetup";
 import { mockBackend, seedWorkspaces, ws } from "../workspace/testUtils";
 
 const start = vi.fn(async () => {});
@@ -96,5 +97,38 @@ describe("LauncherView starting meetings", () => {
     render(<LauncherView />);
     expect(screen.getAllByText("Running call").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: /Return to meeting/ })).toBeInTheDocument();
+  });
+
+  async function startOnce() {
+    await userEvent.click(screen.getByRole("button", { name: "Start meeting" }));
+    const setup = await screen.findByRole("dialog", { name: "Meeting setup" });
+    await userEvent.click(within(setup).getByRole("button", { name: "Start Meeting" }));
+  }
+
+  it("a blocked Start is a toast only: no red inline alert on top of it", async () => {
+    start.mockRejectedValueOnce(new SttSetupBlockedError({ them: { reason: "model", short: "No model" } } as never));
+    render(<LauncherView />);
+    await startOnce();
+    await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Start meeting" })).not.toBeDisabled());
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("another start failure shows inline, and it clears when the audio setup changes", async () => {
+    start.mockRejectedValueOnce(new Error("Boom"));
+    render(<LauncherView />);
+    await startOnce();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Boom");
+    act(() => useConfigStore.setState({ meetingAudioConfig: { you: {}, them: {} } as never }));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+
+  it("an inline start failure clears on the next start", async () => {
+    start.mockRejectedValueOnce(new Error("Boom"));
+    render(<LauncherView />);
+    await startOnce();
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    await startOnce();
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 });

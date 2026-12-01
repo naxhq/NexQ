@@ -52,6 +52,11 @@ function ToastItem({ toast, onDismiss }: { toast: ToastData; onDismiss: () => vo
   const [focused, setFocused] = useState(false);
   const paused = hovered || focused;
   const remainingRef = useRef(duration);
+  // The button runs once: a second click during the exit animation, or after the toast
+  // was replaced, must not start the action again ("Try again" twice).
+  const actedRef = useRef(false);
+  const [acted, setActed] = useState(false);
+  const actionLocked = acted || exiting || !!toast.leaving;
 
   // A pointer or focus left behind when the window loses focus must not freeze the toast.
   useEffect(() => {
@@ -110,6 +115,25 @@ function ToastItem({ toast, onDismiss }: { toast: ToastData; onDismiss: () => vo
       {/* Message */}
       <p className="flex-1 min-w-0 pt-[3px] text-sm font-medium leading-snug text-foreground/90">
         {toast.message}
+        {toast.action && (
+          <>
+            <span aria-hidden="true" className="text-muted-foreground/70"> · </span>
+            <button
+              type="button"
+              disabled={actionLocked}
+              onClick={() => {
+                if (actedRef.current || actionLocked) return;
+                actedRef.current = true;
+                setActed(true);
+                toast.action?.onClick();
+                handleDismiss();
+              }}
+              className="font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-2 disabled:pointer-events-none disabled:opacity-60"
+            >
+              {toast.action.label}
+            </button>
+          </>
+        )}
       </p>
 
       {/* Dismiss button — visible on hover or always on touch */}

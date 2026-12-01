@@ -14,7 +14,9 @@ import {
 import { useConfigStore } from "./configStore";
 import { useTranscriptStore } from "./transcriptStore";
 import { initMeetingSpeakers, resetMeetingScopedStores } from "./resetMeeting";
-import { showToast } from "./toastStore";
+import { showToast, useToastStore } from "./toastStore";
+import { useSttSetupStore } from "./sttSetupStore";
+import { SttSetupBlockedError, sttSetupIssues } from "../lib/sttSetup";
 import { pickScenario } from "../workspace/scenarioOrder";
 import { defaultWorkspaceOf, useWorkspaceStore, workspaceById, isUnfiledHome } from "./workspaceStore";
 
@@ -98,8 +100,11 @@ interface MeetingState {
 
   // Async flows
   startMeetingFlow: (title?: string, audioMode?: AudioMode, scenario?: AIScenario, options?: StartMeetingOptions) => Promise<void>;
-  endMeetingFlow: () => Promise<void>;
+  /** `everyWindow`: every window runs it (tray Stop); each says so when it reports. */
+  endMeetingFlow: (opts?: { everyWindow?: boolean }) => Promise<void>;
   loadRecentMeetings: () => Promise<void>;
+  /** A meeting got a new title (the AI's; a rename saves its own): show it where it is listed. */
+  applyMeetingTitle: (id: string, title: string) => void;
 
   // Timer management
   startTimer: () => void;
@@ -186,6 +191,24 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
       try {
         // Resolve mode and scenario (fall back to current state if not provided)
         const resolvedMode: AudioMode = audioMode ?? get().audioMode;
+
+        // A side whose saved engine cannot run (no model downloaded, two sides on one microphone engine)
+        // keeps the engine the user chose: the meeting does not start on it, and says what to do. It is
+        // never started on another engine, least of all an online one.
+        const savedAudio = useConfigStore.getState().meetingAudioConfig;
+        if (savedAudio) {
+          const engines = await useSttSetupStore.getState().refresh();
+          const issues = sttSetupIssues(savedAudio, engines, resolvedMode);
+          if (Object.keys(issues).length > 0) {
+            const blocked = new SttSetupBlockedError(issues, resolvedMode);
+            useToastStore.getState().setStickyToast("stt-needs-setup", blocked.message, "warning", {
+              label: "Open STT settings",
+              onClick: () => get().openSettings("stt"),
+            });
+            throw blocked;
+          }
+          useToastStore.getState().dismissByKey("stt-needs-setup");
+        }
         // An explicit pick beats the workspace's scenario, which beats the current/remembered one.
         const workspaces = useWorkspaceStore.getState().workspaces;
         const asked = options?.workspaceId ? workspaceById(workspaces, options.workspaceId) : defaultWorkspaceOf(workspaces);
@@ -351,7 +374,7 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
     }
   },
 
-  endMeetingFlow: async () => {
+  endMeetingFlow: async (opts) => {
     // A demo's meeting is fake: never stop capture or save it. Ending it just leaves the demo.
     try {
       const { useDemoStore } = await import("../demo/demoStore");
@@ -600,9 +623,16 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
     // Notify the other window that this window finished ending the meeting
     // (the updater waits for both windows before restarting)
     import("@tauri-apps/api/event").then(({ emit }) => {
-      const payload: WindowMeetingEndedEvent = { window: windowLabel };
+      const payload: WindowMeetingEndedEvent = { window: windowLabel, meetingId: meeting?.id, ...(opts?.everyWindow ? { everyWindow: true } : {}) };
       emit("nexq:meeting_ended", payload).catch(() => {});
     }).catch(() => {});
+  },
+
+  applyMeetingTitle: (id, title) => {
+    set((s) => ({
+      activeMeeting: s.activeMeeting?.id === id ? { ...s.activeMeeting, title } : s.activeMeeting,
+      recentMeetings: s.recentMeetings.map((m) => (m.id === id ? { ...m, title } : m)),
+    }));
   },
 
   loadRecentMeetings: async () => {

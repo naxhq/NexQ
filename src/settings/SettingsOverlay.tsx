@@ -25,15 +25,18 @@ import {
   Volume2,
   BarChart2,
   Globe,
+  SpellCheck,
 } from "lucide-react";
 import { ContextStrategySettings } from "./ContextStrategySettings";
 import { AIActionsSettings } from "./AIActionsSettings";
 import { TranslationSettings } from "./TranslationSettings";
-import { Sparkles, BookOpen, NotebookText } from "lucide-react";
+import { Sparkles, BookOpen, NotebookText, Plug } from "lucide-react";
 import { LiveNotesSettings } from "./LiveNotesSettings";
 import { PersonalSourcesEditor } from "../sources/PersonalSourcesEditor";
+import { VocabularySettings } from "./VocabularySettings";
+import { OtherAppsSettings } from "./OtherAppsSettings";
 
-type SettingsTab = "meeting_audio" | "llm" | "stt" | "translation" | "ai_actions" | "context_strategy" | "scenarios" | "noise_presets" | "confidence" | "personal_sources" | "live_notes" | "hotkeys" | "general" | "about";
+type SettingsTab = "meeting_audio" | "vocabulary" | "llm" | "stt" | "translation" | "ai_actions" | "context_strategy" | "scenarios" | "noise_presets" | "confidence" | "personal_sources" | "live_notes" | "other_apps" | "hotkeys" | "general" | "about";
 
 // ── Tab groups for sidebar (contextually organized, importance-ordered) ──
 interface TabItem {
@@ -52,6 +55,7 @@ const TAB_GROUPS: TabGroup[] = [
     label: "Meeting",
     items: [
       { id: "meeting_audio", label: "Audio & Devices", icon: <Headphones className="h-4 w-4" /> },
+      { id: "vocabulary", label: "Vocabulary", icon: <SpellCheck className="h-4 w-4" /> },
     ],
   },
   {
@@ -69,6 +73,7 @@ const TAB_GROUPS: TabGroup[] = [
       { id: "context_strategy", label: "Context Strategy", icon: <Database className="h-4 w-4" /> },
       { id: "personal_sources", label: "Personal Sources", icon: <BookOpen className="h-4 w-4" /> },
       { id: "live_notes", label: "Live Notes and Brief", icon: <NotebookText className="h-4 w-4" /> },
+      { id: "other_apps", label: "Use NexQ in other AI apps", icon: <Plug className="h-4 w-4" /> },
       { id: "scenarios", label: "AI Scenarios", icon: <Theater className="h-4 w-4" /> },
       { id: "noise_presets", label: "Noise Presets", icon: <Volume2 className="h-4 w-4" /> },
       { id: "confidence", label: "Confidence", icon: <BarChart2 className="h-4 w-4" /> },
@@ -155,6 +160,8 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
     switch (activeTab) {
       case "meeting_audio":
         return <MeetingAudioSettings />;
+      case "vocabulary":
+        return <VocabularySettings />;
       case "llm":
         return <LLMSettings />;
       case "ai_actions":
@@ -165,6 +172,8 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
         return <PersonalSourcesEditor variant="full" />;
       case "live_notes":
         return <LiveNotesSettings />;
+      case "other_apps":
+        return <OtherAppsSettings />;
       case "scenarios":
         return <ScenarioSettings />;
       case "noise_presets":

@@ -1,7 +1,9 @@
 pub mod deepgram;
 pub mod deepgram_flux;
 pub mod fbank;
+pub mod lat_probe;
 pub mod local_engines;
+pub mod local_threads;
 pub mod provider;
 pub mod whisper_cpp;
 pub mod windows_native;
@@ -18,6 +20,8 @@ pub mod sherpa_offline;
 pub mod ort_streaming;
 // Pause-based segment merging for all STT providers
 pub mod segment_accumulator;
+// Voice activity detection (Silero, adaptive energy fallback) for the local segmenters
+pub mod vad;
 
 use provider::{STTProvider, STTProviderType, TranscriptResult};
 use serde::Serialize;

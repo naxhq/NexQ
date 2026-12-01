@@ -1,0 +1,804 @@
+//! How NexQ starts OpenCode (`opencode acp`) and what it keeps OpenCode from
+//! doing. Checked against OpenCode 1.19.6's source (`packages/opencode/src/acp/`,
+//! `config/`, `permission/`, `mcp/`, `packages/core/src/global.ts`); OpenCode is
+//! never run against the user's accounts in tests, only against fixtures.
+//!
+//! # Lock-down
+//!
+//! OpenCode's defaults are permissive (a shell, file edits and web fetches run
+//! without asking), and it loads the user's own global and project config:
+//! MCP servers, plugins, agents, instructions and skills. A NexQ session
+//! gets none of that:
+//!
+//! 1. **Its own config.** `OPENCODE_CONFIG_CONTENT` defines the agent `nexq`
+//!    (NexQ's system prompt, `mode: primary`), makes it the default agent, and
+//!    sets `permission` (top level and on the agent) to `"*": "deny"` followed
+//!    by `allow` for exactly the MCP tools NexQ allows, as OpenCode names them,
+//!    `<server>_<tool>`. A denied tool is not even shown to the model
+//!    (`Permission.disabled`). The config's own variable syntax
+//!    (`{env:X}`, `{file:X}`) is defused: `{` is written as `\u007b`, so
+//!    prompt text can never read a file or an environment variable.
+//! 2. **The user's config is not read.** OpenCode takes its global config from
+//!    `$XDG_CONFIG_HOME/opencode` and looks for `.opencode` in the home
+//!    folder, so `XDG_CONFIG_HOME` and `OPENCODE_TEST_HOME` (the only things
+//!    `Global.Path.home` reads) point at empty folders of NexQ's.
+//!    `OPENCODE_DISABLE_PROJECT_CONFIG` stops the search for project config,
+//!    `AGENTS.md` and `.opencode` up from the working directory, `OPENCODE_PURE`
+//!    stops config plugins, `OPENCODE_DISABLE_CLAUDE_CODE` and
+//!    `OPENCODE_DISABLE_EXTERNAL_SKILLS` stop `.claude` and `.agents` skills and
+//!    prompts. `OPENCODE_CONFIG`, `OPENCODE_CONFIG_DIR`, `OPENCODE_PERMISSION`
+//!    and the experimental switches are removed from the child's environment.
+//! 3. **Sign-in survives.** Credentials are in `$XDG_DATA_HOME/opencode/auth.json`
+//!    (not in the config folder), which NexQ does not touch. Sessions go to
+//!    NexQ's own database (`OPENCODE_DB`), not into the user's OpenCode history.
+//! 4. **Nothing else changes the setup**: `OPENCODE_DISABLE_AUTOUPDATE`, no
+//!    sharing, no snapshots, no LSP or formatters, no title generation (the
+//!    `title` agent is disabled: it would send the first message to a second
+//!    model call), and the HTTP server OpenCode starts for itself (loopback,
+//!    random port: its defaults, and the global config that could change them
+//!    is not read) is protected by a random password.
+//! 5. **The session watch** (`session.rs`) stays on: a tool that runs and is
+//!    not an allowed MCP tool ends the session, and every
+//!    `session/request_permission` is answered by the policy, which refuses
+//!    everything (OpenCode never asks for what its config allows).
+//!
+//! Residual: an enterprise-managed config directory and a `wellknown` entry in
+//! `auth.json` (`opencode auth login <url>`) can still add remote config; the
+//! deny-all permission rules still apply to anything they add.
+
+use super::super::detect::find_on_path;
+use super::super::models::ClaudeModelInfo;
+use super::permission::PermissionPolicy;
+use super::profile::OPENCODE_AGENT;
+use serde_json::Value;
+use std::path::{Path, PathBuf};
+
+/// The provider id OpenCode gives its own hosted models (OpenCode Zen). With no
+/// key for it, only free cloud models are offered under it.
+pub const FREE_PROVIDER: &str = "opencode";
+
+/// A config text longer than this goes without the system prompt (which then
+/// travels as an `## Instructions` block in front of the first prompt): an
+/// environment variable holds 32,767 characters.
+pub const MAX_CONFIG_ENV_CHARS: usize = 30_000;
+
+/// NexQ's own OpenCode folder, `%LOCALAPPDATA%\NexQ\agent-opencode`.
+pub fn opencode_home_dir() -> PathBuf {
+    crate::app_paths::local_root().join("agent-opencode")
+}
+
+/// The folders and files OpenCode is pointed at instead of the user's own.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Isolation {
+    /// `XDG_CONFIG_HOME`: stays empty, so the user's global `opencode.json`,
+    /// agents, plugins and `AGENTS.md` are not found.
+    pub config_home: PathBuf,
+    /// `OPENCODE_TEST_HOME`: stays empty, so `~/.opencode` and `~/.claude` are not found.
+    pub home: PathBuf,
+    /// `OPENCODE_DB`: NexQ's sessions are kept here, not in the user's history.
+    pub database: PathBuf,
+}
+
+impl Isolation {
+    pub fn in_dir(root: &Path) -> Self {
+        Self { config_home: root.join("config"), home: root.join("home"), database: root.join("opencode.db") }
+    }
+
+    /// The empty folders have to exist.
+    pub fn ensure(&self) {
+        for dir in [&self.config_home, &self.home] {
+            if let Err(e) = std::fs::create_dir_all(dir) {
+                log::warn!("opencode: cannot create {}: {e}", dir.display());
+            }
+        }
+    }
+}
+
+/// `opencode acp --cwd <the session folder>`. Its HTTP server listens on
+/// `127.0.0.1` with a random port and no mDNS unless the user's global config
+/// says otherwise, and that config is not read (see the module docs); no
+/// network flag is passed, which keeps older OpenCode versions working.
+pub fn opencode_args(cwd: &Path) -> Vec<String> {
+    vec!["acp".into(), "--cwd".into(), cwd.to_string_lossy().into_owned()]
+}
+
+/// Variables removed from the child: they would point OpenCode at config or
+/// permissions of the user's or switch on experimental tools.
+pub const OPENCODE_ENV_REMOVE: [&str; 13] = [
+    "OPENCODE_CONFIG",
+    "OPENCODE_CONFIG_DIR",
+    "OPENCODE_PERMISSION",
+    "OPENCODE_TUI_CONFIG",
+    "OPENCODE_SERVER_USERNAME",
+    "OPENCODE_EXPERIMENTAL",
+    "OPENCODE_EXPERIMENTAL_CODE_MODE",
+    "OPENCODE_EXPERIMENTAL_PLAN_MODE",
+    "OPENCODE_EXPERIMENTAL_WORKSPACES",
+    "OPENCODE_ENABLE_QUESTION_TOOL",
+    "OPENCODE_ENABLE_EXA",
+    "OPENCODE_ENABLE_PARALLEL",
+    "OPENCODE_WORKSPACE_ID",
+];
+
+/// The environment variables set for the child (`config` is the text for
+/// `OPENCODE_CONFIG_CONTENT`; `password` guards its loopback HTTP server).
+pub fn opencode_env(isolation: &Isolation, config: &str, password: &str) -> Vec<(String, String)> {
+    let set = |k: &str, v: &str| (k.to_string(), v.to_string());
+    vec![
+        set("OPENCODE_CONFIG_CONTENT", config),
+        set("OPENCODE_DISABLE_PROJECT_CONFIG", "1"),
+        set("OPENCODE_DISABLE_AUTOUPDATE", "1"),
+        set("OPENCODE_DISABLE_CLAUDE_CODE", "1"),
+        set("OPENCODE_DISABLE_EXTERNAL_SKILLS", "1"),
+        set("OPENCODE_DISABLE_TERMINAL_TITLE", "1"),
+        set("OPENCODE_PURE", "1"),
+        set("OPENCODE_SERVER_PASSWORD", password),
+        set("OPENCODE_DB", &isolation.database.to_string_lossy()),
+        set("OPENCODE_TEST_HOME", &isolation.home.to_string_lossy()),
+        set("XDG_CONFIG_HOME", &isolation.config_home.to_string_lossy()),
+    ]
+}
+
+// ---- the config ---------------------------------------------------------
+
+/// JSON for a string, with `{` as `\u007b` so OpenCode's `{env:X}` / `{file:X}`
+/// substitution (which runs on the raw config text) finds nothing in it.
+fn json_string(s: &str) -> String {
+    serde_json::to_string(s).unwrap_or_else(|_| "\"\"".to_string()).replace('{', "\\u007b")
+}
+
+/// The `permission` object, rules in order (OpenCode: the last matching rule wins).
+fn permission_json(policy: &PermissionPolicy) -> String {
+    let rules: Vec<String> =
+        policy.opencode_rules().iter().map(|(name, action)| format!("{}:{}", json_string(name), json_string(action))).collect();
+    format!("{{{}}}", rules.join(","))
+}
+
+/// The text of `OPENCODE_CONFIG_CONTENT` for one session.
+///
+/// `model` (`provider/model`, empty for none) is the config's default model,
+/// so OpenCode never falls back to its own default (a free cloud model).
+/// `prompt` is the agent's system prompt; `None` leaves it out.
+pub fn config_content(model: &str, prompt: Option<&str>, policy: &PermissionPolicy) -> String {
+    let permission = permission_json(policy);
+    let mut agent = format!(
+        "{{\"mode\":\"primary\",\"description\":\"NexQ meeting assistant\",\"permission\":{permission}"
+    );
+    if let Some(prompt) = prompt.filter(|p| !p.trim().is_empty()) {
+        agent.push_str(&format!(",\"prompt\":{}", json_string(prompt)));
+    }
+    agent.push('}');
+    let mut config = String::from("{\"$schema\":\"https://opencode.ai/config.json\"");
+    config.push_str(",\"autoupdate\":false,\"share\":\"disabled\",\"snapshot\":false,\"lsp\":false,\"formatter\":false");
+    config.push_str(",\"plugin\":[],\"mcp\":{},\"instructions\":[]");
+    config.push_str(&format!(",\"default_agent\":{}", json_string(OPENCODE_AGENT)));
+    if !model.is_empty() {
+        config.push_str(&format!(",\"model\":{}", json_string(model)));
+    }
+    config.push_str(&format!(",\"permission\":{permission}"));
+    config.push_str(&format!(
+        ",\"agent\":{{{}:{agent},\"title\":{{\"disable\":true}}}}}}",
+        json_string(OPENCODE_AGENT)
+    ));
+    config
+}
+
+// ---- where opencode is --------------------------------------------------
+
+/// Where programs can be: the folders a `PATH` search does not cover.
+#[derive(Debug, Clone, Default)]
+pub struct Dirs {
+    pub home: Option<PathBuf>,
+    pub appdata: Option<PathBuf>,
+    pub local_appdata: Option<PathBuf>,
+    pub scoop: Option<PathBuf>,
+}
+
+impl Dirs {
+    pub fn current() -> Self {
+        let var = |k: &str| std::env::var_os(k).map(PathBuf::from).filter(|p| p.is_absolute());
+        Self {
+            home: var("USERPROFILE").or_else(|| var("HOME")),
+            appdata: var("APPDATA"),
+            local_appdata: var("LOCALAPPDATA"),
+            scoop: var("SCOOP"),
+        }
+    }
+
+    /// Places `opencode` is put by installers that may not be on `PATH`, most
+    /// likely first: the install script (`~/.opencode/bin`), scoop's app folder
+    /// (its `shims` are on `PATH`), bun, the npm and pnpm global folders, mise.
+    fn known(&self) -> Vec<PathBuf> {
+        let mut out = Vec::new();
+        if let Some(home) = &self.home {
+            out.push(home.join(".opencode").join("bin").join("opencode.exe"));
+        }
+        let scoop = self.scoop.clone().or_else(|| self.home.as_ref().map(|h| h.join("scoop")));
+        if let Some(scoop) = scoop {
+            out.push(scoop.join("apps").join("opencode").join("current").join("opencode.exe"));
+        }
+        if let Some(home) = &self.home {
+            out.push(home.join(".bun").join("bin").join("opencode.exe"));
+        }
+        if let Some(appdata) = &self.appdata {
+            out.push(appdata.join("npm").join("opencode.cmd"));
+        }
+        if let Some(local) = &self.local_appdata {
+            out.push(local.join("pnpm").join("opencode.cmd"));
+            out.push(local.join("mise").join("shims").join("opencode.exe"));
+            out.push(local.join("Microsoft").join("WinGet").join("Links").join("opencode.exe"));
+        }
+        out
+    }
+}
+
+/// Does the file start with `MZ`, a Windows program? (npm's `bin/opencode.exe`
+/// is a 479-byte text file until its postinstall step has replaced it.)
+fn is_windows_program(path: &Path) -> bool {
+    use std::io::Read;
+    let mut magic = [0u8; 2];
+    std::fs::File::open(path).and_then(|mut f| f.read_exact(&mut magic)).is_ok() && &magic == b"MZ"
+}
+
+/// The files a Windows command shim (`opencode.cmd`) in `shim_dir` runs: every
+/// quoted word of its text that has `%dp0%` / `%~dp0` (the shim's own folder)
+/// in front, with that folder put in. `node.exe` is not a target.
+pub fn cmd_shim_targets(text: &str, shim_dir: &Path) -> Vec<PathBuf> {
+    let dir = shim_dir.to_string_lossy();
+    let dir = dir.trim_end_matches(['\\', '/']);
+    text.split('"')
+        .skip(1)
+        .step_by(2)
+        .filter_map(|word| {
+            let rest = ["%dp0%", "%~dp0"].iter().find_map(|p| word.strip_prefix(p))?;
+            let rest = rest.trim_start_matches(['\\', '/']);
+            if rest.is_empty() || rest.eq_ignore_ascii_case("node.exe") {
+                return None;
+            }
+            Some(PathBuf::from(format!("{dir}\\{}", rest.replace('/', "\\"))))
+        })
+        .collect()
+}
+
+/// The path of a scoop `.shim` file (`path = "C:\...\opencode.exe"`).
+pub fn scoop_shim_target(text: &str) -> Option<PathBuf> {
+    text.lines().find_map(|line| {
+        let (key, value) = line.split_once('=')?;
+        (key.trim() == "path").then(|| PathBuf::from(value.trim().trim_matches('"')))
+    })
+}
+
+/// The native programs of OpenCode's platform packages under `node_modules`:
+/// what npm's `bin/opencode.exe` is a copy of.
+fn platform_packages(node_modules: &Path) -> Vec<PathBuf> {
+    let arch = if cfg!(target_arch = "aarch64") { vec!["arm64"] } else { vec!["x64", "x64-baseline"] };
+    arch.into_iter()
+        .map(|a| node_modules.join(format!("opencode-windows-{a}")).join("bin").join("opencode.exe"))
+        .collect()
+}
+
+/// The real program for something found on `PATH` or in a known folder: an
+/// `.exe` is itself (a scoop shim is followed to the app it starts), an npm
+/// `.cmd` shim leads to the package's `bin/opencode.exe` (the native program
+/// its postinstall step put there) or, failing that, the platform package's.
+/// NexQ never goes through a shell, so nothing else counts.
+pub fn resolve_program(found: &Path) -> Option<PathBuf> {
+    let ext = found.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
+    match ext.as_deref() {
+        Some("exe") => {
+            if !found.is_file() {
+                return None;
+            }
+            // scoop: `shims\opencode.exe` has `shims\opencode.shim` beside it naming the app.
+            let shim = found.with_extension("shim");
+            if let Some(target) = std::fs::read_to_string(&shim).ok().and_then(|t| scoop_shim_target(&t)) {
+                if target.is_file() {
+                    return Some(target);
+                }
+            }
+            Some(found.to_path_buf())
+        }
+        Some("cmd") => {
+            let dir = found.parent()?;
+            let text = std::fs::read_to_string(found).ok()?;
+            let mut candidates: Vec<PathBuf> = cmd_shim_targets(&text, dir)
+                .into_iter()
+                .filter(|p| p.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("exe")))
+                .collect();
+            // The package next to the shim, whatever the shim says.
+            let package = dir.join("node_modules").join("opencode-ai");
+            candidates.push(package.join("bin").join("opencode.exe"));
+            candidates.extend(platform_packages(&package.join("node_modules")));
+            candidates.extend(platform_packages(&dir.join("node_modules")));
+            candidates.into_iter().find(|p| p.is_file() && is_windows_program(p))
+        }
+        _ => None,
+    }
+}
+
+/// The program to run for `opencode`: the first of `PATH` (`on_path`, in order)
+/// and the known install folders that leads to a real program.
+pub fn find_opencode_in(on_path: Vec<PathBuf>, dirs: &Dirs) -> Option<PathBuf> {
+    on_path.into_iter().chain(dirs.known()).find_map(|p| resolve_program(&p))
+}
+
+/// Where `opencode` is, resolved on every call so a new install is found
+/// without restarting NexQ.
+pub fn find_opencode() -> Option<PathBuf> {
+    find_opencode_in(find_on_path("opencode"), &Dirs::current())
+}
+
+// ---- tested version -----------------------------------------------------
+
+/// The OpenCode release line NexQ is tested with: 1.19.x. OpenCode changes its
+/// ACP messages, config keys and permission rules between minor versions, and
+/// NexQ's lock-down depends on them, so another line is refused with a
+/// message rather than run without its guards.
+pub const TESTED_VERSION: (u64, u64) = (1, 19);
+
+/// Whether the output of `opencode --version` names a release NexQ is tested
+/// with. A version that can't be read is let through (the session's own
+/// handshake then tells if something is wrong); a newer or older line is not.
+pub fn check_tested_version(version_output: Option<&str>) -> Result<(), String> {
+    let Some(text) = version_output else { return Ok(()) };
+    let found = text
+        .split_whitespace()
+        .rev()
+        .find(|w| w.chars().next().is_some_and(|c| c.is_ascii_digit()))
+        .and_then(|w| {
+            let mut parts = w.trim_start_matches('v').split(|c: char| !c.is_ascii_digit());
+            Some((parts.next()?.parse::<u64>().ok()?, parts.next()?.parse::<u64>().ok()?))
+        });
+    match found {
+        Some(v) if v == TESTED_VERSION => Ok(()),
+        Some((major, minor)) => Err(format!(
+            "OpenCode {major}.{minor} hasn't been tested with NexQ, which works with OpenCode {}.{}.x.              Install that version (for example `npm i -g opencode-ai@{}.{}`), then check the connection.",
+            TESTED_VERSION.0, TESTED_VERSION.1, TESTED_VERSION.0, TESTED_VERSION.1
+        )),
+        None => Ok(()),
+    }
+}
+
+// ---- who is signed in ---------------------------------------------------
+
+/// `%USERPROFILE%\.local\share\opencode` (or `$XDG_DATA_HOME/opencode`): where
+/// OpenCode keeps `auth.json`. NexQ reads the names of the providers in it and
+/// nothing else.
+pub fn opencode_data_dir() -> Option<PathBuf> {
+    let var = |k: &str| std::env::var_os(k).map(PathBuf::from).filter(|p| p.is_absolute());
+    let base = var("XDG_DATA_HOME").or_else(|| var("USERPROFILE").or_else(|| var("HOME")).map(|h| h.join(".local").join("share")))?;
+    Some(base.join("opencode"))
+}
+
+/// The provider ids that have a credential in `auth.json` text (an object of
+/// `provider id -> {type, ...}`). Only the keys are read: no token is parsed
+/// into anything or kept.
+pub fn auth_providers(auth_json: &str) -> Vec<String> {
+    let Ok(Value::Object(map)) = serde_json::from_str::<Value>(auth_json) else {
+        return Vec::new();
+    };
+    let mut ids: Vec<String> = map
+        .iter()
+        .filter(|(_, v)| v.get("type").and_then(Value::as_str).is_some())
+        .map(|(k, _)| k.trim_end_matches('/').to_string())
+        .collect();
+    ids.sort();
+    ids.dedup();
+    ids
+}
+
+/// The providers signed in to OpenCode on this PC (empty when there is no `auth.json`).
+pub fn signed_in_providers() -> Vec<String> {
+    opencode_data_dir()
+        .and_then(|d| std::fs::read_to_string(d.join("auth.json")).ok())
+        .map(|t| auth_providers(&t))
+        .unwrap_or_default()
+}
+
+/// What the models of a session and `auth.json` say about who is signed in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OpenCodeLogin {
+    /// A provider other than OpenCode's own hosted one is connected (an
+    /// account, an API key in `auth.json`, or a key in the environment), or
+    /// OpenCode Zen has its key.
+    SignedIn,
+    /// Only the free cloud models are on offer.
+    SignedOut,
+}
+
+/// Provider part of a `provider/model` id.
+pub fn provider_of(model: &str) -> &str {
+    model.split('/').next().unwrap_or(model)
+}
+
+/// Is `model` one of OpenCode's free cloud models: its own hosted provider
+/// without a key for it?
+pub fn is_free_cloud_model(model: &str, signed_in: &[String]) -> bool {
+    provider_of(model) == FREE_PROVIDER && !signed_in.iter().any(|p| p == FREE_PROVIDER)
+}
+
+/// The login the probe shows: connected when any model comes from another
+/// provider or Zen has a key.
+pub fn login_from(models: &[(String, String)], signed_in: &[String]) -> OpenCodeLogin {
+    let other_provider = models.iter().any(|(id, _)| provider_of(id) != FREE_PROVIDER);
+    let any_credential = signed_in.iter().any(|p| !p.is_empty());
+    if other_provider || any_credential {
+        OpenCodeLogin::SignedIn
+    } else {
+        OpenCodeLogin::SignedOut
+    }
+}
+
+/// The catalog the picker shows: one entry per `provider/model`. The free
+/// cloud models come last and say so; nothing is picked for the user.
+pub fn catalog_models(models: &[(String, String)], signed_in: &[String]) -> Vec<ClaudeModelInfo> {
+    let entry = |(id, name): &(String, String)| {
+        let free = is_free_cloud_model(id, signed_in);
+        ClaudeModelInfo {
+            value: id.clone(),
+            resolved_model: id.clone(),
+            display_name: if free { format!("{name} (free cloud model)") } else { name.clone() },
+            description: if free {
+                "Free cloud model hosted by OpenCode: your prompts go to its servers.".to_string()
+            } else {
+                String::new()
+            },
+            supports_effort: false,
+            effort_levels: Vec::new(),
+            default_effort: None,
+        }
+    };
+    let (free, own): (Vec<_>, Vec<_>) = models.iter().partition(|(id, _)| is_free_cloud_model(id, signed_in));
+    own.into_iter().chain(free).map(entry).collect()
+}
+
+/// The model a session starts on when the saved one is empty or gone: the first
+/// listed model that is not a free cloud one. Never a free one on its own.
+pub fn default_model(catalog: &[ClaudeModelInfo], signed_in: &[String]) -> Option<String> {
+    catalog.iter().find(|m| !is_free_cloud_model(&m.value, signed_in)).map(|m| m.value.clone())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::llm::cli_agent::acp::permission::McpToolRule;
+    use serde_json::json;
+
+    #[test]
+    fn only_the_tested_release_line_passes_the_version_check() {
+        for ok in ["1.19.6", "1.19.0
+", "opencode 1.19.12", "v1.19.3"] {
+            assert!(check_tested_version(Some(ok)).is_ok(), "{ok}");
+        }
+        for (bad, shown) in [("1.20.1", "1.20"), ("1.18.9", "1.18"), ("2.0.0", "2.0"), ("0.9.1", "0.9")] {
+            let message = check_tested_version(Some(bad)).unwrap_err();
+            assert!(message.contains(&format!("OpenCode {shown}")), "{message}");
+            assert!(message.contains("1.19.x") && message.contains("npm i -g opencode-ai@1.19"), "{message}");
+        }
+        // unreadable or unknown: the session's own handshake decides
+        assert!(check_tested_version(None).is_ok());
+        assert!(check_tested_version(Some("")).is_ok());
+        assert!(check_tested_version(Some("dev build")).is_ok());
+    }
+
+    fn policy() -> PermissionPolicy {
+        PermissionPolicy::new(
+            vec![
+                McpToolRule::tool("nexq_notes", "read_note"),
+                McpToolRule::tool("nexq_notes", "search_notes"),
+                McpToolRule::whole_server("mira"),
+            ],
+            vec![McpToolRule::tool("mira", "send_mail")],
+        )
+    }
+
+    // ---- config -----------------------------------------------------------
+
+    #[test]
+    fn the_config_denies_everything_then_allows_only_the_allowed_mcp_tools() {
+        let text = config_content("anthropic/claude-sonnet-4", Some("You assist in a meeting."), &policy());
+        let v: Value = serde_json::from_str(&text).unwrap();
+        // The deny-all rule comes first, so every later rule can override it (the last match wins).
+        let at = |needle: &str| text.find(needle).unwrap_or_else(|| panic!("{needle} in {text}"));
+        assert!(at("\"*\":\"deny\"") < at("\"nexq_notes_read_note\":\"allow\""));
+        assert!(at("\"nexq_notes_read_note\":\"allow\"") < at("\"mira_send_mail\":\"deny\""), "denies come last");
+        assert!(at("\"mira_*\":\"allow\"") < at("\"mira_send_mail\":\"deny\""));
+        let rules = &v["permission"];
+        assert_eq!(rules["*"], "deny");
+        assert_eq!(rules["nexq_notes_read_note"], "allow");
+        assert_eq!(rules["nexq_notes_search_notes"], "allow");
+        assert_eq!(rules["mira_*"], "allow");
+        assert_eq!(rules["mira_send_mail"], "deny");
+        // Not a tool of any server NexQ allows: nothing names bash, edit, webfetch ... (the `*` covers them).
+        for builtin in ["bash", "edit", "webfetch", "websearch", "read", "write", "task", "skill", "external_directory"] {
+            assert!(rules.get(builtin).is_none(), "{builtin} must only be covered by the deny-all rule");
+        }
+        // The agent carries the same rules, is the default and is the only primary one.
+        assert_eq!(v["default_agent"], "nexq");
+        assert_eq!(v["agent"]["nexq"]["permission"], v["permission"]);
+        assert_eq!(v["agent"]["nexq"]["mode"], "primary");
+        assert_eq!(v["agent"]["nexq"]["prompt"], "You assist in a meeting.");
+        assert_eq!(v["model"], "anthropic/claude-sonnet-4");
+        // Title generation (a second model call with the first message) is off.
+        assert_eq!(v["agent"]["title"]["disable"], true);
+    }
+
+    #[test]
+    fn the_config_switches_everything_else_off_and_names_no_mcp_server() {
+        let v: Value = serde_json::from_str(&config_content("", None, &PermissionPolicy::deny_all())).unwrap();
+        assert_eq!(v["autoupdate"], false);
+        assert_eq!(v["share"], "disabled");
+        assert_eq!(v["snapshot"], false);
+        assert_eq!(v["lsp"], false);
+        assert_eq!(v["formatter"], false);
+        assert_eq!(v["plugin"], json!([]));
+        // The user's servers are not here and ours go in `session/new`: no MCP server, no secret, in this text.
+        assert_eq!(v["mcp"], json!({}));
+        assert_eq!(v["instructions"], json!([]));
+        // A policy that allows nothing: the deny-all rule alone, and no model or prompt unless given.
+        assert_eq!(v["permission"], json!({"*": "deny"}));
+        assert!(v.get("model").is_none());
+        assert!(v["agent"]["nexq"].get("prompt").is_none());
+    }
+
+    #[test]
+    fn variable_syntax_in_the_prompt_cannot_read_files_or_environment_variables() {
+        let hostile = "Notes: {file:C:\\Users\\a\\secret.txt} and {env:ANTHROPIC_API_KEY} and \"quotes\"\nnewline";
+        let text = config_content("", Some(hostile), &PermissionPolicy::deny_all());
+        // OpenCode substitutes in the raw text before it parses JSON: no `{file:` or `{env:` may be in it.
+        assert!(!text.contains("{file:") && !text.contains("{env:"), "{text}");
+        assert!(!text.contains("{env") && !text.contains("{file"));
+        // After parsing, the prompt is the text as it was.
+        let v: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(v["agent"]["nexq"]["prompt"], hostile);
+    }
+
+    #[test]
+    fn a_server_whose_name_starts_with_an_allowed_one_is_not_swept_in() {
+        // `mira` is allowed as a whole, `mira_extra` is another server with nothing allowed.
+        let p = PermissionPolicy::new(vec![McpToolRule::whole_server("mira")], vec![]).with_servers(&["mira".into(), "mira_extra".into()]);
+        let text = config_content("", None, &p);
+        let at = |needle: &str| text.find(needle).unwrap_or_else(|| panic!("{needle} in {text}"));
+        assert!(at("\"mira_*\":\"allow\"") < at("\"mira_extra_*\":\"deny\""), "{text}");
+        // A tool of that other server that is allowed comes after the refusal and wins.
+        let both = PermissionPolicy::new(vec![McpToolRule::whole_server("mira"), McpToolRule::tool("mira_extra", "ok")], vec![]);
+        let text = config_content("", None, &both);
+        assert!(text.find("\"mira_extra_*\":\"deny\"").unwrap() < text.find("\"mira_extra_ok\":\"allow\"").unwrap(), "{text}");
+    }
+
+    #[test]
+    fn tool_names_are_opencodes_sanitized_ones() {
+        let p = PermissionPolicy::new(vec![McpToolRule::tool("my srv", "do.it")], vec![]);
+        let v: Value = serde_json::from_str(&config_content("", None, &p)).unwrap();
+        assert_eq!(v["permission"]["my_srv_do_it"], "allow");
+        assert!(p.allows_opencode_call("my_srv_do_it"));
+        assert!(!p.allows_opencode_call("my_srv_other"));
+        assert!(!p.allows_opencode_call("bash"));
+    }
+
+    #[test]
+    fn the_watch_recognises_allowed_calls_by_their_opencode_names() {
+        let p = policy().with_servers(&["nexq_notes".into(), "mira".into(), "other".into()]);
+        assert!(p.allows_opencode_call("nexq_notes_read_note"));
+        assert!(p.allows_opencode_call("mira_kb_search"));
+        // Denied, not listed, other servers, built-ins, the empty tool.
+        assert!(!p.allows_opencode_call("mira_send_mail"));
+        assert!(!p.allows_opencode_call("nexq_notes_write_note"));
+        assert!(!p.allows_opencode_call("other_anything"));
+        for builtin in ["bash", "read", "edit", "webfetch", "todowrite", "task", "nexq_notes_", ""] {
+            assert!(!p.allows_opencode_call(builtin), "{builtin}");
+        }
+        assert!(!PermissionPolicy::deny_all().allows_opencode_call("nexq_notes_read_note"));
+    }
+
+    // ---- environment ------------------------------------------------------
+
+    #[test]
+    fn the_environment_isolates_config_and_turns_the_extras_off() {
+        let root = Path::new("C:\\Data\\agent-opencode");
+        let isolation = Isolation::in_dir(root);
+        // Expected paths are joined the way the code joins them, so the test holds on every OS.
+        let at = |leaf: &str| root.join(leaf).to_string_lossy().into_owned();
+        let env = opencode_env(&isolation, "{}", "pw-1");
+        let get = |k: &str| env.iter().find(|(key, _)| key == k).map(|(_, v)| v.as_str());
+        assert_eq!(get("OPENCODE_CONFIG_CONTENT"), Some("{}"));
+        for flag in [
+            "OPENCODE_DISABLE_PROJECT_CONFIG",
+            "OPENCODE_DISABLE_AUTOUPDATE",
+            "OPENCODE_DISABLE_CLAUDE_CODE",
+            "OPENCODE_DISABLE_EXTERNAL_SKILLS",
+            "OPENCODE_PURE",
+        ] {
+            assert_eq!(get(flag), Some("1"), "{flag}");
+        }
+        // Config and home point at NexQ's empty folders; the data folder (auth.json) is not touched.
+        assert_eq!(get("XDG_CONFIG_HOME"), Some(at("config").as_str()));
+        assert_eq!(get("OPENCODE_TEST_HOME"), Some(at("home").as_str()));
+        assert_eq!(get("OPENCODE_DB"), Some(at("opencode.db").as_str()));
+        assert!(get("XDG_DATA_HOME").is_none() && get("XDG_STATE_HOME").is_none() && get("XDG_CACHE_HOME").is_none());
+        assert_eq!(get("OPENCODE_SERVER_PASSWORD"), Some("pw-1"));
+        // The default plugins are the sign-in plugins of some providers: not switched off.
+        assert!(get("OPENCODE_DISABLE_DEFAULT_PLUGINS").is_none());
+        for key in ["OPENCODE_CONFIG", "OPENCODE_CONFIG_DIR", "OPENCODE_PERMISSION", "OPENCODE_EXPERIMENTAL"] {
+            assert!(OPENCODE_ENV_REMOVE.contains(&key), "{key}");
+            assert!(get(key).is_none(), "{key} is removed, not set");
+        }
+    }
+
+    #[test]
+    fn the_isolated_folders_are_created_empty_ones() {
+        let root = std::env::temp_dir().join(format!("nexq-oc-iso-{}", std::process::id()));
+        let isolation = Isolation::in_dir(&root);
+        isolation.ensure();
+        assert!(isolation.config_home.is_dir() && isolation.home.is_dir());
+        assert_eq!(std::fs::read_dir(&isolation.config_home).unwrap().count(), 0);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn the_arguments_start_acp_in_the_session_folder_and_nothing_else() {
+        let args = opencode_args(Path::new("C:\\Sandbox\\acp-1"));
+        assert_eq!(args, ["acp", "--cwd", "C:\\Sandbox\\acp-1"]);
+        // No secret and no config on the command line.
+        assert!(args.iter().all(|a| !a.contains("OPENCODE") && !a.contains('{')));
+    }
+
+    // ---- finding the program ------------------------------------------------
+
+    fn temp(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("nexq-oc-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    const NPM_EXE_SHIM: &str = "@ECHO off\r\nGOTO start\r\n:find_dp0\r\nSET dp0=%~dp0\r\nEXIT /b\r\n:start\r\nSETLOCAL\r\nCALL :find_dp0\r\n\r\n\"%dp0%\\node_modules\\opencode-ai\\bin\\opencode.exe\"   %*\r\n";
+    const NPM_NODE_SHIM: &str = "@ECHO off\r\nSET dp0=%~dp0\r\nIF EXIST \"%dp0%\\node.exe\" (\r\n  SET \"_prog=%dp0%\\node.exe\"\r\n) ELSE (\r\n  SET \"_prog=node\"\r\n)\r\nendLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & \"%_prog%\"  \"%dp0%\\node_modules\\opencode-ai\\bin\\opencode\" %*\r\n";
+
+    #[test]
+    fn a_shim_names_the_programs_it_runs_and_node_is_not_one() {
+        let dir = Path::new("C:\\Users\\a\\AppData\\Roaming\\npm");
+        assert_eq!(
+            cmd_shim_targets(NPM_EXE_SHIM, dir),
+            vec![PathBuf::from("C:\\Users\\a\\AppData\\Roaming\\npm\\node_modules\\opencode-ai\\bin\\opencode.exe")]
+        );
+        // The older layout: a node script; `node.exe` itself is skipped.
+        assert_eq!(
+            cmd_shim_targets(NPM_NODE_SHIM, dir),
+            vec![PathBuf::from("C:\\Users\\a\\AppData\\Roaming\\npm\\node_modules\\opencode-ai\\bin\\opencode")]
+        );
+        assert!(cmd_shim_targets("@echo off\r\nnothing here", dir).is_empty());
+    }
+
+    #[test]
+    fn an_npm_install_resolves_to_the_native_program_the_postinstall_step_left() {
+        let npm = temp("npm");
+        std::fs::write(npm.join("opencode.cmd"), NPM_EXE_SHIM).unwrap();
+        let bin = npm.join("node_modules").join("opencode-ai").join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        // Postinstall ran: the file is a real program.
+        std::fs::write(bin.join("opencode.exe"), b"MZ\x90\x00 native").unwrap();
+        assert_eq!(resolve_program(&npm.join("opencode.cmd")), Some(bin.join("opencode.exe")));
+        // Postinstall did not run (pnpm, --ignore-scripts): a text stub is not a program ...
+        std::fs::write(bin.join("opencode.exe"), "echo \"opencode-ai's postinstall script was not run.\"").unwrap();
+        assert_eq!(resolve_program(&npm.join("opencode.cmd")), None);
+        // ... but the platform package next to it is.
+        // (the package name carries the CPU: x64 or arm64, so take it from the code's own list)
+        let package_modules = npm.join("node_modules").join("opencode-ai").join("node_modules");
+        let platform_exe = platform_packages(&package_modules).remove(0);
+        std::fs::create_dir_all(platform_exe.parent().unwrap()).unwrap();
+        std::fs::write(&platform_exe, b"MZ native").unwrap();
+        assert_eq!(resolve_program(&npm.join("opencode.cmd")), Some(platform_exe));
+        // npm never makes a program of the cmd file, and a missing shim is nothing.
+        assert_eq!(resolve_program(&npm.join("missing.cmd")), None);
+        assert_eq!(resolve_program(&npm.join("opencode")), None);
+        let _ = std::fs::remove_dir_all(&npm);
+    }
+
+    #[test]
+    fn a_scoop_shim_is_followed_to_the_app_and_a_plain_exe_is_itself() {
+        let root = temp("scoop");
+        let shims = root.join("shims");
+        let app = root.join("apps").join("opencode").join("current");
+        std::fs::create_dir_all(&shims).unwrap();
+        std::fs::create_dir_all(&app).unwrap();
+        std::fs::write(shims.join("opencode.exe"), b"MZ shim").unwrap();
+        std::fs::write(app.join("opencode.exe"), b"MZ app").unwrap();
+        std::fs::write(shims.join("opencode.shim"), format!("path = \"{}\"\r\n", app.join("opencode.exe").display())).unwrap();
+        assert_eq!(resolve_program(&shims.join("opencode.exe")), Some(app.join("opencode.exe")));
+        // No .shim file (or one that names a missing file): the exe is the program.
+        std::fs::remove_file(shims.join("opencode.shim")).unwrap();
+        assert_eq!(resolve_program(&shims.join("opencode.exe")), Some(shims.join("opencode.exe")));
+        assert_eq!(resolve_program(&app.join("gone.exe")), None);
+        assert_eq!(scoop_shim_target("# x\npath = \"C:\\a b\\opencode.exe\"\n"), Some(PathBuf::from("C:\\a b\\opencode.exe")));
+        assert_eq!(scoop_shim_target("args = x"), None);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn the_search_goes_down_path_first_then_the_install_folders() {
+        let home = temp("home");
+        let dirs = Dirs { home: Some(home.clone()), ..Default::default() };
+        // Not on PATH, but in the install script's folder.
+        let installed = home.join(".opencode").join("bin");
+        std::fs::create_dir_all(&installed).unwrap();
+        std::fs::write(installed.join("opencode.exe"), b"MZ").unwrap();
+        assert_eq!(find_opencode_in(vec![], &dirs), Some(installed.join("opencode.exe")));
+        // PATH wins when it has one; a PATH entry that is no program is skipped.
+        let other = temp("path");
+        std::fs::write(other.join("opencode.exe"), b"MZ").unwrap();
+        assert_eq!(find_opencode_in(vec![other.join("opencode.exe")], &dirs), Some(other.join("opencode.exe")));
+        assert_eq!(find_opencode_in(vec![other.join("nothing.exe")], &dirs), Some(installed.join("opencode.exe")));
+        assert_eq!(find_opencode_in(vec![], &Dirs::default()), None);
+        // The folders an installer may use are all searched.
+        let list = Dirs {
+            home: Some("C:\\u".into()),
+            appdata: Some("C:\\u\\AppData\\Roaming".into()),
+            local_appdata: Some("C:\\u\\AppData\\Local".into()),
+            scoop: Some("D:\\scoop".into()),
+        }
+        .known();
+        let shown: Vec<String> = list.iter().map(|p| p.to_string_lossy().replace('/', "\\")).collect();
+        for want in [
+            "C:\\u\\.opencode\\bin\\opencode.exe",
+            "D:\\scoop\\apps\\opencode\\current\\opencode.exe",
+            "C:\\u\\.bun\\bin\\opencode.exe",
+            "C:\\u\\AppData\\Roaming\\npm\\opencode.cmd",
+        ] {
+            assert!(shown.contains(&want.to_string()), "{want} in {shown:?}");
+        }
+        let _ = std::fs::remove_dir_all(&home);
+        let _ = std::fs::remove_dir_all(&other);
+    }
+
+    // ---- sign-in and models ---------------------------------------------------
+
+    #[test]
+    fn auth_json_gives_provider_names_only() {
+        let text = r#"{"anthropic":{"type":"oauth","refresh":"R3FRESH","access":"4CCESS","expires":1},
+            "openai":{"type":"api","key":"sk-secret"},"https://corp.example/":{"type":"wellknown","key":"K","token":"T"},"junk":3}"#;
+        let ids = auth_providers(text);
+        assert_eq!(ids, vec!["anthropic", "https://corp.example", "openai"]);
+        assert!(ids.iter().all(|i| !i.contains("secret") && !i.contains("R3FRESH")));
+        assert!(auth_providers("not json").is_empty());
+        assert!(auth_providers("[]").is_empty());
+        assert!(auth_providers("{}").is_empty());
+    }
+
+    fn models(ids: &[&str]) -> Vec<(String, String)> {
+        ids.iter().map(|id| (id.to_string(), format!("N {id}"))).collect()
+    }
+
+    #[test]
+    fn without_a_provider_account_only_free_models_show_and_that_is_signed_out() {
+        let only_free = models(&["opencode/big-pickle", "opencode/free-two"]);
+        assert_eq!(login_from(&only_free, &[]), OpenCodeLogin::SignedOut);
+        // An account or a key in auth.json, or a model of another provider (a key in the environment).
+        assert_eq!(login_from(&only_free, &["anthropic".into()]), OpenCodeLogin::SignedIn);
+        assert_eq!(login_from(&models(&["opencode/big-pickle", "openai/gpt-x"]), &[]), OpenCodeLogin::SignedIn);
+        assert_eq!(login_from(&[], &[]), OpenCodeLogin::SignedOut);
+    }
+
+    #[test]
+    fn free_models_come_last_are_labelled_and_never_the_default() {
+        let list = models(&["opencode/big-pickle", "anthropic/claude-x", "openai/gpt-x"]);
+        let catalog = catalog_models(&list, &["anthropic".into()]);
+        let values: Vec<&str> = catalog.iter().map(|m| m.value.as_str()).collect();
+        assert_eq!(values, ["anthropic/claude-x", "openai/gpt-x", "opencode/big-pickle"]);
+        let free = &catalog[2];
+        assert_eq!(free.display_name, "N opencode/big-pickle (free cloud model)");
+        assert!(free.description.contains("Free cloud model"));
+        assert_eq!(catalog[0].display_name, "N anthropic/claude-x");
+        assert!(catalog.iter().all(|m| !m.supports_effort && m.effort_levels.is_empty()));
+        assert_eq!(default_model(&catalog, &["anthropic".into()]).as_deref(), Some("anthropic/claude-x"));
+        // Only free ones: no default at all (the caller refuses to start rather than pick one).
+        let only_free = catalog_models(&models(&["opencode/big-pickle"]), &[]);
+        assert_eq!(default_model(&only_free, &[]), None);
+        // With a key for OpenCode Zen its models are the user's own: no label, a valid default.
+        let zen = catalog_models(&models(&["opencode/big-pickle"]), &["opencode".into()]);
+        assert_eq!(zen[0].display_name, "N opencode/big-pickle");
+        assert_eq!(default_model(&zen, &["opencode".into()]).as_deref(), Some("opencode/big-pickle"));
+        assert!(is_free_cloud_model("opencode/x", &[]) && !is_free_cloud_model("opencode/x", &["opencode".into()]));
+        assert!(!is_free_cloud_model("openai/opencode", &[]), "only the provider part counts");
+    }
+}

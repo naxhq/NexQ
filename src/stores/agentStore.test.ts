@@ -149,7 +149,7 @@ describe("agentStore: per-agent status and models", () => {
       await vi.waitFor(() => expect(ipc.cliAgentModels).toHaveBeenCalledTimes(1));
       refreshCliModelsOnStart();
       await new Promise((r) => setTimeout(r, 20));
-      expect(ipc.cliAgentStatus).toHaveBeenCalledTimes(3);
+      expect(ipc.cliAgentStatus).toHaveBeenCalledTimes(4);
       expect(ipc.cliAgentModels).toHaveBeenCalledTimes(1);
     });
   });

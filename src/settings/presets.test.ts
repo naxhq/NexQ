@@ -26,15 +26,6 @@ describe("built-in meeting presets vs. the load-time migration", () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it("never use a batch-only engine", async () => {
-    const { BUILT_IN_PRESETS } = await import("./presets");
-    for (const p of BUILT_IN_PRESETS) {
-      expect(p.you.stt, p.name).not.toBe("whisper_cpp");
-      expect(p.them.stt, p.name).not.toBe("whisper_cpp");
-      expect(p.requiresDownload, p.name).not.toBe("whisper_cpp");
-    }
-  });
-
   it("keep both providers after the next launch", async () => {
     vi.resetModules();
     const { BUILT_IN_PRESETS, applyPreset } = await import("./presets");

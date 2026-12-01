@@ -116,7 +116,7 @@ impl OllamaClient {
     pub fn new(base_url: Option<&str>) -> Self {
         Self {
             base_url: base_url.unwrap_or("http://localhost:11434").to_string(),
-            client: reqwest::Client::new(),
+            client: crate::net::client(),
             options: RequestOptions::default(),
         }
     }

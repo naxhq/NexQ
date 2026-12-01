@@ -5,7 +5,8 @@
       "dmg"
     ],
     "resources": {
-      "ort/libonnxruntime.dylib": "libonnxruntime.dylib"
+      "ort/libonnxruntime.dylib": "libonnxruntime.dylib",
+      "../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md"
     },
     "macOS": {
       "minimumSystemVersion": "11.0",

@@ -5,7 +5,9 @@ import { formatMeetingWhen } from "../workspace/meetingGroups";
 import { scenarioLabel, useScenarioStore } from "../stores/scenarioStore";
 import { MoveMeetingMenu } from "../workspace/MoveMeetingMenu";
 import { VoiceprintMark } from "../voiceprint";
-import { Trash2, Pencil, Check, X, Star } from "lucide-react";
+import { Trash2, Pencil, Check, X, Star, Pin } from "lucide-react";
+import { KEEP_TOOLTIP } from "../lib/retentionConfig";
+import { Tooltip } from "../ui";
 
 interface MeetingCardProps {
   meeting: MeetingSummary;
@@ -204,6 +206,18 @@ export function MeetingCard({
 
       <p className="ui-meta mt-0.5 flex flex-wrap items-center gap-x-2 text-muted-foreground">
         {isLive && <span className="font-semibold text-success">Live</span>}
+        {meeting.keep_forever && (
+          <Tooltip content={KEEP_TOOLTIP}>
+            <span
+              className="inline-flex items-center rounded-sm text-foreground/70 outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+              role="img"
+              tabIndex={0}
+              aria-label={`Kept. ${KEEP_TOOLTIP}`}
+            >
+              <Pin className="h-3 w-3" fill="currentColor" aria-hidden="true" />
+            </span>
+          </Tooltip>
+        )}
         {meeting.has_summary && <span className="font-medium text-foreground/80">Summary</span>}
         {!meeting.has_summary && meeting.has_recap && <span className="font-medium text-foreground/80">Recap</span>}
         {facts.map((f, i) => (

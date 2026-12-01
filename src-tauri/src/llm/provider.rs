@@ -690,7 +690,7 @@ mod tests {
 
     #[tokio::test]
     async fn transport_error_text_never_carries_the_url_or_a_key_in_it() {
-        let err = reqwest::Client::new()
+        let err = crate::net::client()
             .get("http://127.0.0.1:1/v1beta/models?key=SECRETKEY123")
             .send()
             .await

@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import type { TranscriptSegment } from "../lib/types";
+import { effectiveText } from "../lib/transcriptText";
 
 export interface SearchMatch {
   segmentIndex: number;
@@ -46,7 +47,7 @@ export function useTranscriptSearch(
     const needle = debouncedQuery.toLowerCase();
     const result: SearchMatch[] = [];
     for (let i = 0; i < segments.length; i++) {
-      const text = segments[i].text.toLowerCase();
+      const text = effectiveText(segments[i]).toLowerCase();
       let pos = 0;
       while ((pos = text.indexOf(needle, pos)) !== -1) {
         result.push({ segmentIndex: i, startOffset: pos });

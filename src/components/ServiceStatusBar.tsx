@@ -17,6 +17,9 @@ import { hasSttCredential } from "../lib/whisperApi";
 import type { STTProviderType, LLMProviderType, LocalSTTEngineInfo } from "../lib/types";
 import { STT_GROUPS, sttGroup, type SttGroupId } from "../lib/sttGroups";
 import { showToast } from "../stores/toastStore";
+import { useSttSetupIssues } from "../hooks/useSttSetupIssues";
+import { STT_SETUP_BLOCK_MESSAGE, STT_SETUP_SHORT, type SttSetupIssue } from "../lib/sttSetup";
+import { LLM_LABELS } from "../lib/llmLabels";
 import { useUpdaterStore } from "../stores/updaterStore";
 import { useAgentStore } from "../stores/agentStore";
 import { AgentStatusChip } from "./AgentStatusChip";
@@ -28,24 +31,11 @@ import { openUpdateDialog } from "../hooks/useUpdater";
 import { SideLanguagePicker } from "../overlay/SideLanguagePicker";
 import { AnchoredBox } from "../ui/Popover";
 import { Tooltip } from "../ui/Tooltip";
+import { WHISPER_LIVE_NOTE } from "../lib/whisperLive";
 import { usePickerKeys } from "./usePickerKeys";
 import { useElementSize } from "../overlay/useElementSize";
 
 // ── Human-friendly provider labels ──
-const LLM_LABELS: Record<string, string> = {
-  ollama: "Ollama",
-  lm_studio: "LM Studio",
-  openai: "OpenAI",
-  anthropic: "Anthropic",
-  groq: "Groq",
-  gemini: "Gemini",
-  openrouter: "OpenRouter",
-  custom: "Custom",
-  claude_cli: "Claude",
-  antigravity_cli: "Antigravity",
-  codex_cli: "Codex",
-};
-
 export const STT_LABELS: Record<string, string> = {
   web_speech: "Web Speech",
   whisper_cpp: "Whisper.cpp",
@@ -76,6 +66,7 @@ const STT_PROVIDER_OPTIONS: {
   { value: "sherpa_onnx", label: "Sherpa-ONNX", IconComponent: HardDrive, requiresKey: false, requiresDownload: "sherpa_onnx" },
   { value: "ort_streaming", label: "ORT Streaming", IconComponent: Zap, requiresKey: false, requiresDownload: "ort_streaming" },
   { value: "parakeet_tdt", label: "Parakeet TDT", IconComponent: Cpu, requiresKey: false, requiresDownload: "parakeet_tdt" },
+  { value: "whisper_cpp", label: "Whisper.cpp", IconComponent: HardDrive, requiresKey: false, requiresDownload: "whisper_cpp" },
   { value: "deepgram", label: "Deepgram", IconComponent: Cloud, requiresKey: true },
   { value: "whisper_api", label: "Whisper API", IconComponent: Cloud, requiresKey: true },
   { value: "azure_speech", label: "Azure Speech", IconComponent: Cloud, requiresKey: true },
@@ -180,6 +171,7 @@ export function ServiceStatusBar({ compact = false }: { compact?: boolean }) {
   const streamProvider = useStreamStore((s) => s.currentProvider);
   const streamModel = useStreamStore((s) => s.currentModel);
   const { micLevel, systemLevel } = useAudioLevel();
+  const setupIssues = useSttSetupIssues();
 
   // Mute state (session-only, not persisted)
   const mutedYou = useConfigStore((s) => s.mutedYou);
@@ -233,6 +225,9 @@ export function ServiceStatusBar({ compact = false }: { compact?: boolean }) {
         ?? DEFAULT_MODEL_PER_ENGINE[provider]
         ?? useConfigStore.getState().activeWhisperModel;
       if (engineModel) updates.local_model_id = engineModel;
+    } else if (provider === "whisper_cpp") {
+      const model = useConfigStore.getState().activeWhisperModel;
+      if (model) updates.local_model_id = model;
     }
     setMeetingAudioConfig({
       ...meetingAudioConfig,
@@ -342,6 +337,7 @@ export function ServiceStatusBar({ compact = false }: { compact?: boolean }) {
               pickerOpen={pickerOpen === "them"}
               onClick={() => setPickerOpen(pickerOpen === "them" ? null : "them")}
               tooltip={`Room STT: ${themStt.provider}${themStt.model ? ` / ${themStt.model}` : ""}`}
+              needsSetup={setupIssues.them}
               hideModel={hideModel}
                 hideLabel={hideLabel}
                 iconOnly={iconOnly}
@@ -381,6 +377,7 @@ export function ServiceStatusBar({ compact = false }: { compact?: boolean }) {
                 pickerOpen={pickerOpen === "you"}
                 onClick={() => setPickerOpen(pickerOpen === "you" ? null : "you")}
                 tooltip={`Your STT: ${youStt.provider}${youStt.model ? ` / ${youStt.model}` : ""}`}
+                needsSetup={setupIssues.you}
                 hideModel={hideModel}
                 hideLabel={hideLabel}
                 iconOnly={iconOnly}
@@ -419,6 +416,7 @@ export function ServiceStatusBar({ compact = false }: { compact?: boolean }) {
                 pickerOpen={pickerOpen === "them"}
                 onClick={() => setPickerOpen(pickerOpen === "them" ? null : "them")}
                 tooltip={`Their STT: ${themStt.provider}${themStt.model ? ` / ${themStt.model}` : ""}`}
+                needsSetup={setupIssues.them}
                 hideModel={hideModel}
                 hideLabel={hideLabel}
                 iconOnly={iconOnly}
@@ -526,7 +524,10 @@ function STTChip({
   hideModel = false,
   hideLabel = false,
   iconOnly = false,
+  needsSetup,
 }: {
+  /** The saved engine cannot run: shown as "Needs setup" instead of the model. */
+  needsSetup?: SttSetupIssue;
   hideModel?: boolean;
   hideLabel?: boolean;
   iconOnly?: boolean;
@@ -548,7 +549,7 @@ function STTChip({
   const chip = (
     <Root
       {...(interactive ? { type: "button" as const, "aria-haspopup": "dialog" as const, "aria-expanded": pickerOpen } : {})}
-      aria-label={tooltip}
+      aria-label={needsSetup ? `${tooltip}. ${STT_SETUP_SHORT}: ${needsSetup.short}. ${STT_SETUP_BLOCK_MESSAGE}` : tooltip}
       className={`flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-left transition-all duration-200 ui-focus ${hideModel || iconOnly ? "overflow-hidden" : ""} ${
         muted
           ? "bg-destructive/5 border border-destructive/10"
@@ -564,7 +565,7 @@ function STTChip({
           <span className={`absolute inline-flex h-full w-full animate-pulse rounded-full ${c.dot} opacity-40`} />
         )}
         <span className={`relative inline-flex h-2 w-2 rounded-full transition-colors duration-200 ${
-          muted ? "bg-destructive/50" : active ? c.dot : "bg-muted-foreground/30"
+          muted ? "bg-destructive/50" : needsSetup ? "bg-warning" : active ? c.dot : "bg-muted-foreground/30"
         }`} />
       </span>
 
@@ -589,7 +590,12 @@ function STTChip({
         }`}>
           {provider}
         </span>
-        {model && !muted && !hideModel && (
+        {needsSetup && !muted && (
+          <span className="text-meta font-semibold truncate max-w-[90px] text-warning">
+            {STT_SETUP_SHORT}
+          </span>
+        )}
+        {model && !muted && !hideModel && !needsSetup && (
           <span className={`text-meta truncate max-w-[70px] transition-colors duration-200 ${
             active ? "text-foreground/60" : "text-muted-foreground/60"
           }`}>
@@ -606,7 +612,7 @@ function STTChip({
       )}
     </Root>
   );
-  return <Tooltip content={tooltip}>{chip}</Tooltip>;
+  return <Tooltip content={needsSetup ? `${tooltip} · ${STT_SETUP_SHORT}: ${needsSetup.short}. ${STT_SETUP_BLOCK_MESSAGE}.` : tooltip}>{chip}</Tooltip>;
 }
 
 // ── Mute Button ─────────────────────────────────────────────────────
@@ -844,6 +850,9 @@ function STTPickerDropdown({
                       {opt.label}
                       {locked && (
                         <span className="block text-meta text-muted-foreground/50">In use by {otherPartyLabel}</span>
+                      )}
+                      {opt.value === "whisper_cpp" && !locked && (
+                        <span className="block text-meta font-normal text-muted-foreground/60">{WHISPER_LIVE_NOTE}</span>
                       )}
                     </span>
                     {selected && !locked && <CheckCircle className="h-3 w-3 shrink-0 text-primary" />}

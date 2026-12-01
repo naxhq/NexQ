@@ -3,6 +3,7 @@ import type { Meeting } from "../../lib/types";
 import {
   exportMeetingAsMarkdown,
   exportMeetingAsSRT,
+  exportMeetingAsVTT,
   exportMeetingAsJSON,
   exportMeetingScenario,
   getScenarioExportFormat,
@@ -70,6 +71,12 @@ export function ExportDropdown({ meeting }: ExportDropdownProps) {
       description: "Timed subtitle file",
       icon: <Subtitles className="h-3.5 w-3.5" />,
       action: () => exportMeetingAsSRT(meeting),
+    },
+    {
+      label: "WebVTT Subtitles",
+      description: "Timed captions for web players",
+      icon: <Subtitles className="h-3.5 w-3.5" />,
+      action: () => exportMeetingAsVTT(meeting),
     },
     {
       label: "JSON",

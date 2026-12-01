@@ -6,6 +6,7 @@ import type {
   LLMProviderType,
   CustomLlmAuthType,
   MeetingDetectionConfig,
+  ProxyConfig,
   STTProviderType,
   HotkeyConfig,
   MeetingAudioConfig,
@@ -20,6 +21,8 @@ import type {
   CliAgentKind,
   ContextScopeSetting,
   ThinkingSetting,
+  AutoExportConfig,
+  RetentionConfig,
 } from "../lib/types";
 import {
   normalizeExtraJsonMap,
@@ -30,6 +33,8 @@ import { sanitizePlacement, sanitizeSetups, type SetupEntry, type WindowPlacemen
 import { CLI_AGENTS, cliAgentInfo, cliAgentName, isCliAgent } from "../lib/cliAgents";
 import { clampMinutes, DEFAULT_CONTEXT_SCOPE, SCOPE_KINDS } from "../lib/contextScope";
 import { DEFAULT_OVERLAY_OPACITY } from "../overlay/backing";
+import { DEFAULT_AUTO_EXPORT, normalizeAutoExport, savedAutoExport } from "../lib/autoExportConfig";
+import { DEFAULT_RETENTION, normalizeRetention } from "../lib/retentionConfig";
 
 const DEFAULT_DEEPGRAM_CONFIG: DeepgramConfig = {
   model: "nova-3",
@@ -213,12 +218,42 @@ export const DEFAULT_MEETING_DETECTION: MeetingDetectionConfig = {
   check_interval_secs: 3,
 };
 
+/** A saved proxy setting with every field present; anything missing or unknown is "system". */
+export function normalizeProxy(saved: Partial<ProxyConfig> | null | undefined): ProxyConfig {
+  const mode = saved?.mode;
+  return {
+    mode: mode === "none" || mode === "manual" || mode === "system" ? mode : DEFAULT_PROXY.mode,
+    url: typeof saved?.url === "string" ? saved.url : "",
+    username: typeof saved?.username === "string" ? saved.username : "",
+    bypass: typeof saved?.bypass === "string" ? saved.bypass : "",
+  };
+}
+
 function pushMeetingDetection(config: MeetingDetectionConfig): void {
   import("../lib/ipc").then(({ setMeetingDetectionConfig }) =>
     setMeetingDetectionConfig(config).catch((e) =>
       console.warn("[configStore] Failed to apply meeting detection settings:", e),
     ),
   );
+}
+
+/** Network default: follow the system (and environment) proxy. */
+export const DEFAULT_PROXY: ProxyConfig = { mode: "system", url: "", username: "", bypass: "" };
+
+/**
+ * Applies the proxy setting in the backend. Resolves to an error message when
+ * the backend refused it (a manual address that is not valid), else null.
+ */
+async function pushProxy(config: ProxyConfig): Promise<string | null> {
+  try {
+    const { setProxyConfig } = await import("../lib/ipc");
+    await setProxyConfig(config);
+    return null;
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    console.warn("[configStore] Failed to apply the proxy setting:", message);
+    return message;
+  }
 }
 
 /** Default global shortcut for stealth mode (Cmd on macOS, Ctrl elsewhere). */
@@ -307,6 +342,17 @@ interface ConfigState {
   // Intelligence
   autoTrigger: boolean;
   autoSummary: boolean;
+  /** Short AI titles for meetings (default on). */
+  aiTitles: boolean;
+  /**
+   * A config saved before Auto-Summary and AI titles really ran has not been told yet that they now do:
+   * the launcher shows one quiet notice, then clears this (and saves `autoSummaryNoticeShown`).
+   */
+  postMeetingNoticePending: boolean;
+  /** Write each finished meeting to a folder (default off). */
+  autoExport: AutoExportConfig;
+  /** How long recordings and transcripts are kept (default: forever, also for configs saved before this existed). */
+  retention: RetentionConfig;
   contextWindowSeconds: number;
 
   // System
@@ -383,6 +429,10 @@ interface ConfigState {
   captureShortcut: string;
   /** Offer to start NexQ when Zoom, Teams, Meet… start a call. */
   meetingDetection: MeetingDetectionConfig;
+  /** Proxy for every outgoing connection (password is in the OS credential store). */
+  proxy: ProxyConfig;
+  /** Why the backend refused the proxy setting, or null. */
+  proxyError: string | null;
 
   // Loading state
   _loaded: boolean;
@@ -445,6 +495,18 @@ interface ConfigState {
   setPauseThresholdMs: (ms: number) => void;
   setAutoTrigger: (enabled: boolean) => void;
   setAutoSummary: (enabled: boolean) => void;
+  setAiTitles: (enabled: boolean) => void;
+  /** The upgrade notice about Auto-Summary and AI titles has been shown: never show it again. */
+  markPostMeetingNoticeShown: () => void;
+  /** Saves how long recordings and transcripts are kept. Callers confirm a shorter period first. */
+  setRetention: (config: RetentionConfig) => void;
+  /** Saves `enabled` / `formats` in config.json. The folder is kept by the backend (see pickExportFolder). */
+  setAutoExport: (config: Partial<Omit<AutoExportConfig, "folder">>) => void;
+  /** Reads the backend-held export folder into `autoExport.folder`. */
+  refreshExportFolder: () => Promise<void>;
+  /** Native folder picker; the backend checks and keeps the folder. */
+  pickExportFolder: () => Promise<void>;
+  clearExportFolder: () => Promise<void>;
   setContextWindowSeconds: (seconds: number) => void;
   setStartOnLogin: (enabled: boolean) => void;
   setDataDirectory: (dir: string) => void;
@@ -494,6 +556,8 @@ interface ConfigState {
   setCaptureShortcut: (shortcut: string) => void;
   /** Replace the meeting detection settings (persisted + pushed to the backend). */
   setMeetingDetection: (config: MeetingDetectionConfig) => void;
+  /** Replace the proxy setting (persisted + applied to new connections). */
+  setProxy: (config: ProxyConfig) => void;
   loadConfig: () => Promise<void>;
 }
 
@@ -513,7 +577,7 @@ function followFallback(provider: string): void {
   }
 }
 
-export const useConfigStore = create<ConfigState>((set) => ({
+export const useConfigStore = create<ConfigState>((set, get) => ({
   theme: "dark",
   sttProvider: "windows_native",
   sttLanguage: "en-US",
@@ -541,6 +605,10 @@ export const useConfigStore = create<ConfigState>((set) => ({
   pauseThresholdMs: 3000,
   autoTrigger: true,
   autoSummary: true,
+  aiTitles: true,
+  postMeetingNoticePending: false,
+  autoExport: DEFAULT_AUTO_EXPORT,
+  retention: DEFAULT_RETENTION,
   contextWindowSeconds: 120,
   startOnLogin: false,
   dataDirectory: "",
@@ -584,6 +652,8 @@ export const useConfigStore = create<ConfigState>((set) => ({
   assistShortcut: DEFAULT_ASSIST_SHORTCUT,
   captureShortcut: DEFAULT_CAPTURE_SHORTCUT,
   meetingDetection: DEFAULT_MEETING_DETECTION,
+  proxy: DEFAULT_PROXY,
+  proxyError: null,
   _loaded: false,
   mutedYou: false,
   mutedThem: false,
@@ -890,6 +960,55 @@ export const useConfigStore = create<ConfigState>((set) => ({
     set({ autoSummary: enabled });
     persistValue("autoSummary", enabled);
   },
+  setAiTitles: (enabled) => {
+    set({ aiTitles: enabled });
+    persistValue("aiTitles", enabled);
+  },
+  markPostMeetingNoticeShown: () => {
+    set({ postMeetingNoticePending: false });
+    persistValue("autoSummaryNoticeShown", true);
+  },
+  setRetention: (config) => {
+    const next = normalizeRetention(config);
+    set({ retention: next });
+    persistValue("retention", next);
+  },
+  setAutoExport: (config) => {
+    const current = useConfigStore.getState().autoExport;
+    const next = { ...normalizeAutoExport({ ...current, ...config }), folder: current.folder };
+    set({ autoExport: next });
+    persistValue("autoExport", savedAutoExport(next));
+  },
+  refreshExportFolder: async () => {
+    try {
+      const { getExportFolder } = await import("../lib/ipc");
+      const info = await getExportFolder();
+      set((s) => ({ autoExport: { ...s.autoExport, folder: info.folder ?? "" } }));
+    } catch (err) {
+      console.warn("[configStore] Failed to read the export folder:", err);
+    }
+  },
+  pickExportFolder: async () => {
+    try {
+      const { pickExportFolder } = await import("../lib/ipc");
+      const folder = await pickExportFolder();
+      if (folder) {
+        set((s) => ({ autoExport: { ...s.autoExport, folder } }));
+      }
+    } catch (err) {
+      console.error("Failed to choose the export folder:", err);
+      import("./toastStore").then(({ showToast }) => showToast(typeof err === "string" ? err : "That folder can't be used for exports", "error"));
+    }
+  },
+  clearExportFolder: async () => {
+    try {
+      const { clearExportFolder } = await import("../lib/ipc");
+      await clearExportFolder();
+    } catch (err) {
+      console.error("Failed to clear the export folder:", err);
+    }
+    await useConfigStore.getState().refreshExportFolder();
+  },
   setContextWindowSeconds: (seconds) => {
     set({ contextWindowSeconds: seconds });
     persistValue("contextWindowSeconds", seconds);
@@ -1090,6 +1209,14 @@ export const useConfigStore = create<ConfigState>((set) => ({
     persistValue("meetingDetection", config);
     pushMeetingDetection(config);
   },
+  setProxy: (config) => {
+    set({ proxy: config, proxyError: null });
+    persistValue("proxy", config);
+    void pushProxy(config).then((error) => {
+      // Ignore the answer to an edit that was replaced meanwhile.
+      if (get().proxy === config) set({ proxyError: error });
+    });
+  },
 
   /**
    * Load all persisted config values from the Tauri plugin-store on app start.
@@ -1117,10 +1244,14 @@ export const useConfigStore = create<ConfigState>((set) => ({
       const customPresets = await store.get<MeetingAudioConfig[]>("customPresets");
       const autoTrigger = await store.get<boolean>("autoTrigger");
       const autoSummary = await store.get<boolean>("autoSummary");
+      const aiTitles = await store.get<boolean>("aiTitles");
+      const autoExport = await store.get<unknown>("autoExport");
+      const retention = await store.get<unknown>("retention");
       const contextWindowSeconds = await store.get<number>("contextWindowSeconds");
       const startOnLogin = await store.get<boolean>("startOnLogin");
       const dataDirectory = await store.get<string>("dataDirectory");
       const firstRunCompleted = await store.get<boolean>("firstRunCompleted");
+      const autoSummaryNoticeShown = await store.get<boolean>("autoSummaryNoticeShown");
       const savedHotkeys = await store.get<unknown>("hotkeys");
       // Older versions saved bindings nothing read (Ctrl+1..5 after a Reset): fix them here.
       const hotkeys = migrateSavedHotkeys(savedHotkeys);
@@ -1173,6 +1304,9 @@ export const useConfigStore = create<ConfigState>((set) => ({
       const stealthMode = await store.get<boolean>("stealthMode");
       const savedMeetingDetection = await store.get<Partial<MeetingDetectionConfig>>("meetingDetection");
       const meetingDetection = { ...DEFAULT_MEETING_DETECTION, ...(savedMeetingDetection ?? {}) };
+      // A config saved before the proxy setting has no key: that means "system".
+      const savedProxy = await store.get<Partial<ProxyConfig>>("proxy");
+      const proxy = normalizeProxy(savedProxy);
       const storedLastModels = await store.get<Record<string, string>>("lastModelByProvider");
       // Per-agent keys; configs saved before them hold Claude's under the old keys.
       const storedAgentConfigs = await store.get<Partial<Record<string, Partial<ClaudeCliConfig>>>>("cliAgentConfigs");
@@ -1238,55 +1372,30 @@ export const useConfigStore = create<ConfigState>((set) => ({
         console.log("[configStore] Migrated legacy audio config to meetingAudioConfig");
       }
 
-      // Migrate whisper_cpp → correct defaults (whisper_cpp is batch-only, not for live STT)
-      // Only run on first load to avoid overwriting user settings mid-meeting.
-      if (!alreadyLoaded && resolvedMeetingConfig) {
-        let migrated = false;
-        if ((resolvedMeetingConfig.you.stt_provider as string) === "whisper_cpp") {
-          resolvedMeetingConfig.you = { ...resolvedMeetingConfig.you, stt_provider: "web_speech", local_model_id: undefined };
-          migrated = true;
-        }
-        if ((resolvedMeetingConfig.them.stt_provider as string) === "whisper_cpp") {
-          resolvedMeetingConfig.them = { ...resolvedMeetingConfig.them, stt_provider: "deepgram", local_model_id: undefined };
-          migrated = true;
-        }
-        // windows_native only works with mic input; migrate Them (non-input) away from it
-        if (
-          (resolvedMeetingConfig.them.stt_provider as string) === "windows_native" &&
-          !resolvedMeetingConfig.them.is_input_device
-        ) {
-          resolvedMeetingConfig.them = { ...resolvedMeetingConfig.them, stt_provider: "deepgram" };
-          migrated = true;
-        }
-        // Mutual exclusion: Web Speech / Windows Speech can only be used by one party.
-        // If both parties have exclusive providers (from old config), keep "You" and fallback "Them".
-        const exclusiveProviders = ["web_speech", "windows_native"];
-        if (
-          exclusiveProviders.includes(resolvedMeetingConfig.you.stt_provider) &&
-          exclusiveProviders.includes(resolvedMeetingConfig.them.stt_provider)
-        ) {
-          resolvedMeetingConfig.them = {
-            ...resolvedMeetingConfig.them,
-            stt_provider: "deepgram",
-            local_model_id: undefined,
-          };
-          migrated = true;
-          console.log("[configStore] Migrated dual-exclusive STT: kept You, fell back Them to deepgram");
-        }
-        if (migrated) {
-          // The engines no longer match the saved preset, so its chip must not light.
-          resolvedMeetingConfig = { ...resolvedMeetingConfig, preset_name: null };
-          await store.set("meetingAudioConfig", resolvedMeetingConfig);
-          console.log("[configStore] Migrated meetingAudioConfig providers");
+      // Upgraders (a config saved by a version before Auto-Summary and AI titles really ran, so the marker
+      // is absent) get one notice. A fresh install has no saved config: it is marked now and never sees it.
+      let postMeetingNoticePending = false;
+      if (!alreadyLoaded && autoSummaryNoticeShown !== true) {
+        if (firstRunCompleted === true || meetingAudioConfig != null || llmProvider != null) {
+          postMeetingNoticePending = true;
+        } else {
+          await store.set("autoSummaryNoticeShown", true);
         }
       }
 
-      // Migrate top-level sttProvider away from whisper_cpp (first load only)
+      // A saved config is loaded exactly as it was saved. Loading never moves a side to another engine,
+      // and never to an online one: a choice that cannot run (no model downloaded, two sides on the one
+      // microphone engine, a microphone-only engine on the other side's audio) stays, shows "needs setup"
+      // (src/lib/sttSetup.ts) and the meeting does not start on it. Earlier versions rewrote whisper_cpp
+      // to Web Speech or Deepgram and a second microphone engine to Deepgram here, because whisper_cpp
+      // used to be batch only; it is a live engine now and those rewrites sent audio online unasked.
+
+      // The top-level provider is only a default for configs that never had one, and that default is local.
       let resolvedSttProvider = sttProvider;
-      if (!alreadyLoaded && (!resolvedSttProvider || (resolvedSttProvider as string) === "whisper_cpp")) {
+      if (!alreadyLoaded && !resolvedSttProvider) {
         resolvedSttProvider = "windows_native" as STTProviderType;
         await store.set("sttProvider", resolvedSttProvider);
-        console.log("[configStore] Migrated top-level sttProvider to windows_native");
+        console.log("[configStore] Set the missing top-level sttProvider to windows_native");
       }
 
       // If no meetingAudioConfig was found after all migrations, create a default (first load only)
@@ -1334,6 +1443,10 @@ export const useConfigStore = create<ConfigState>((set) => ({
         ...(customPresets != null && { customPresets }),
         ...(autoTrigger != null && { autoTrigger }),
         ...(autoSummary != null && { autoSummary }),
+        ...(aiTitles != null && { aiTitles }),
+        ...(postMeetingNoticePending && { postMeetingNoticePending: true }),
+        ...(autoExport != null && { autoExport: { ...normalizeAutoExport(autoExport), folder: state.autoExport.folder } }),
+        ...(retention != null && { retention: normalizeRetention(retention) }),
         ...(contextWindowSeconds != null && { contextWindowSeconds }),
         ...(startOnLogin != null && { startOnLogin }),
         ...(dataDirectory != null && { dataDirectory }),
@@ -1387,6 +1500,7 @@ export const useConfigStore = create<ConfigState>((set) => ({
         ...(captureShortcut != null && { captureShortcut }),
         ...(stealthMode != null && { stealthMode }),
         meetingDetection,
+        proxy,
       }));
 
       // Post-load: ensure local providers have a local_model_id so footer/backend use the right model
@@ -1460,6 +1574,20 @@ export const useConfigStore = create<ConfigState>((set) => ({
       store.onKeyChange<Record<string, string>>("llmExtraRequestJson", (val) => {
         set({ llmExtraRequestJson: normalizeExtraJsonMap(val) });
       });
+      // The launcher window runs the automatic summary, title and export: it follows the
+      // settings the overlay window saves.
+      store.onKeyChange<boolean>("autoSummary", (val) => {
+        if (val != null) set({ autoSummary: val });
+      });
+      store.onKeyChange<boolean>("aiTitles", (val) => {
+        if (val != null) set({ aiTitles: val });
+      });
+      store.onKeyChange<unknown>("retention", (val) => {
+        if (val != null) set({ retention: normalizeRetention(val) });
+      });
+      store.onKeyChange<unknown>("autoExport", (val) => {
+        if (val != null) set((s) => ({ autoExport: { ...normalizeAutoExport(val), folder: s.autoExport.folder } }));
+      });
       store.onKeyChange<ContextStrategy>("contextStrategy", (val) => {
         if (val != null) set({ contextStrategy: val });
       });
@@ -1513,9 +1641,16 @@ export const useConfigStore = create<ConfigState>((set) => ({
       store.onKeyChange<MeetingDetectionConfig>("meetingDetection", (val) => {
         if (val != null) set({ meetingDetection: { ...DEFAULT_MEETING_DETECTION, ...val } });
       });
+      store.onKeyChange<ProxyConfig>("proxy", (val) => {
+        if (val != null) set({ proxy: normalizeProxy(val) });
+      });
 
       // The backend detector stays idle until it has the saved settings.
       pushMeetingDetection(meetingDetection);
+      // Every window pushes it too, so a late-opening window never leaves the backend on an older one.
+      void pushProxy(proxy).then((error) => {
+        if (error) set({ proxyError: error });
+      });
 
       // The backend already restored it natively at startup; this re-applies it
       // and, if the windows can't be hidden, shows the setting as off.
@@ -1608,6 +1743,10 @@ export const useConfigStore = create<ConfigState>((set) => ({
           }
         });
       }
+
+      // The export folder is kept by the backend; a folder an older build saved in config.json is never
+      // used (the backend only reports that one exists, so the settings can ask for a new pick).
+      void useConfigStore.getState().refreshExportFolder();
 
       console.log("[configStore] Config loaded from store (with cross-window sync)");
     } catch (err) {

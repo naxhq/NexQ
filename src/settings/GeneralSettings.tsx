@@ -1,22 +1,71 @@
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { useConfigStore } from "../stores/configStore";
 import { FolderOpen, Sun, Moon, Monitor } from "lucide-react";
 import type { ThemeMode } from "../lib/types";
 import { Eye } from "lucide-react";
 import { StealthSettings } from "./StealthSettings";
 import { MeetingDetectionSettings } from "./MeetingDetectionSettings";
+import { NetworkSettings } from "./NetworkSettings";
+import { RetentionSettings } from "./RetentionSettings";
 import { resetWindowPositions } from "../lib/windowReset";
+import type { AutoExportFormat } from "../lib/types";
+
+const EXPORT_FORMAT_LABELS: { id: AutoExportFormat; label: string }[] = [
+  { id: "markdown", label: "Markdown" },
+  { id: "srt", label: "SRT" },
+  { id: "vtt", label: "WebVTT" },
+  { id: "json", label: "JSON" },
+];
+
+function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button
+      onClick={() => onChange(!checked)}
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-all duration-200 ${
+        checked ? "bg-primary shadow-[0_0_0_3px_hsl(var(--primary)/0.12)]" : "bg-muted"
+      }`}
+    >
+      <span
+        className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-all duration-200 ${
+          checked ? "translate-x-5 scale-[1.05]" : "translate-x-0"
+        }`}
+      />
+    </button>
+  );
+}
 
 export function GeneralSettings() {
   const theme = useConfigStore((s) => s.theme);
   const setTheme = useConfigStore((s) => s.setTheme);
   const autoSummary = useConfigStore((s) => s.autoSummary);
   const setAutoSummary = useConfigStore((s) => s.setAutoSummary);
+  const aiTitles = useConfigStore((s) => s.aiTitles);
+  const setAiTitles = useConfigStore((s) => s.setAiTitles);
+  const autoExport = useConfigStore((s) => s.autoExport);
+  const setAutoExport = useConfigStore((s) => s.setAutoExport);
   const startOnLogin = useConfigStore((s) => s.startOnLogin);
   const setStartOnLogin = useConfigStore((s) => s.setStartOnLogin);
   const dataDirectory = useConfigStore((s) => s.dataDirectory);
   const overlayOpacity = useConfigStore((s) => s.overlayOpacity);
   const setOverlayOpacity = useConfigStore((s) => s.setOverlayOpacity);
+
+  const pickExportFolder = useConfigStore((s) => s.pickExportFolder);
+
+  // the folder is kept by the backend: ask it what it holds whenever this page opens
+  useEffect(() => {
+    void useConfigStore.getState().refreshExportFolder();
+  }, []);
+
+  const handlePickExportFolder = useCallback(() => pickExportFolder(), [pickExportFolder]);
+
+  const toggleExportFormat = useCallback((format: AutoExportFormat) => {
+    const current = useConfigStore.getState().autoExport.formats;
+    const next = current.includes(format) ? current.filter((f) => f !== format) : [...current, format];
+    useConfigStore.getState().setAutoExport({ formats: next });
+  }, []);
 
   const handleChangeDataDir = useCallback(async () => {
     try {
@@ -76,6 +125,9 @@ export function GeneralSettings() {
       {/* Meeting detection */}
       <MeetingDetectionSettings />
 
+      {/* Network / proxy */}
+      <NetworkSettings />
+
       {/* Toggle Options */}
       <div className="rounded-xl border border-border/30 bg-card/50 p-5 space-y-5">
         <h3 className="text-sm font-semibold text-primary/80">Behavior</h3>
@@ -109,6 +161,21 @@ export function GeneralSettings() {
 
         <div className="h-px bg-border/20" />
 
+        {/* AI titles */}
+        <div className="flex items-center justify-between">
+          <div>
+            <label className="text-sm font-medium text-foreground">
+              AI titles
+            </label>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Name each meeting from what is said. A title you typed is never changed.
+            </p>
+          </div>
+          <Switch checked={aiTitles} onChange={setAiTitles} label="Toggle AI titles" />
+        </div>
+
+        <div className="h-px bg-border/20" />
+
         {/* Start on Login Toggle */}
         <div className="flex items-center justify-between">
           <div>
@@ -135,6 +202,70 @@ export function GeneralSettings() {
             />
           </button>
         </div>
+      </div>
+
+      {/* Auto-export */}
+      <div className="rounded-xl border border-border/30 bg-card/50 p-5 space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <label className="text-sm font-medium text-foreground">
+              Save meetings to a folder
+            </label>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              After each meeting, write it to a folder you choose
+            </p>
+          </div>
+          <Switch
+            checked={autoExport.enabled}
+            onChange={(enabled) => setAutoExport({ enabled })}
+            label="Toggle saving meetings to a folder"
+          />
+        </div>
+        {autoExport.enabled && (
+          <>
+            <div className="flex items-center gap-2">
+              <div className="flex-1 rounded-lg border border-border/50 bg-secondary/30 px-3.5 py-2.5">
+                <p className="truncate text-xs text-muted-foreground">
+                  {autoExport.folder || "No folder chosen yet"}
+                </p>
+              </div>
+              <button
+                onClick={handlePickExportFolder}
+                className="flex shrink-0 items-center gap-1.5 rounded-lg border border-border/50 bg-secondary/30 px-3.5 py-2.5 text-xs font-medium text-muted-foreground transition-all duration-150 hover:bg-secondary hover:text-foreground cursor-pointer"
+              >
+                <FolderOpen className="h-3.5 w-3.5" />
+                Choose
+              </button>
+            </div>
+            <div>
+              <p className="mb-2 text-xs text-muted-foreground">Formats</p>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Export formats">
+                {EXPORT_FORMAT_LABELS.map(({ id, label }) => {
+                  const on = autoExport.formats.includes(id);
+                  return (
+                    <button
+                      key={id}
+                      onClick={() => toggleExportFormat(id)}
+                      aria-pressed={on}
+                      className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-all duration-150 cursor-pointer ${
+                        on
+                          ? "border-primary/40 bg-primary/10 text-primary"
+                          : "border-border/50 bg-secondary/30 text-muted-foreground hover:bg-secondary hover:text-foreground"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+              {(!autoExport.folder || autoExport.formats.length === 0) && (
+                <p className="mt-2 text-xs text-warning/80">
+                  {!autoExport.folder ? "Choose a folder to start saving." : "Pick at least one format."}
+                </p>
+              )}
+            </div>
+          </>
+        )}
       </div>
 
       {/* Moved notice */}
@@ -194,6 +325,9 @@ export function GeneralSettings() {
           Reset window positions
         </button>
       </div>
+
+      {/* How long recordings and transcripts are kept (next to where they are stored) */}
+      <RetentionSettings />
 
       {/* Data Directory */}
       <div className="rounded-xl border border-border/30 bg-card/50 p-5">

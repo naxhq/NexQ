@@ -312,7 +312,7 @@ async fn download_single_file(
     use futures::StreamExt;
     use tokio::io::AsyncWriteExt;
 
-    let client = reqwest::Client::new();
+    let client = crate::net::client();
     let response = client
         .get(url)
         .send()

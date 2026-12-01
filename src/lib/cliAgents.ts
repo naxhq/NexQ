@@ -1,4 +1,4 @@
-// The subscription CLI agents (Claude, Antigravity, Codex): one data array
+// The CLI agents (Claude, Antigravity, Codex, OpenCode): one data array
 // that the settings, footer and status chip all read, plus the model and
 // effort wording they share. Mirrors Rust `CliAgentKind`.
 
@@ -14,6 +14,8 @@ export interface CliAgentInfo {
   logo: CliLogoId;
   /** Has an effort level per tier. Antigravity bakes effort into its model names. */
   supportsEffort: boolean;
+  /** Said under the models when there is no effort setting. */
+  effortNote?: string;
   /** Has the extended thinking switch (Claude only). */
   supportsThinking: boolean;
   /** Said when the user is logged out: how the login works. */
@@ -40,8 +42,22 @@ const BASE_CONFIG: ClaudeCliConfig = {
 
 export const CLAUDE_INSTALL_URL = "https://code.claude.com/docs/en/setup";
 export const ANTIGRAVITY_INSTALL_URL = "https://antigravity.google";
+export const OPENCODE_INSTALL_URL = "https://opencode.ai";
 
-export const CLI_AGENTS: CliAgentInfo[] = [
+/**
+ * OpenCode is held for the next release: while this is false it is not offered
+ * anywhere (settings, footer, setup, model picker). The code and tests stay;
+ * tests run with it on. Mirrors Rust `OPENCODE_ENABLED`
+ * (`llm/cli_agent/mod.rs`): flip both together.
+ */
+export const OPENCODE_ENABLED = false;
+
+/** The agents shown, given whether OpenCode is switched on. */
+export function visibleCliAgents(all: readonly CliAgentInfo[], opencodeOn: boolean): CliAgentInfo[] {
+  return all.filter((a) => a.id !== "opencode_cli" || opencodeOn);
+}
+
+const ALL_CLI_AGENTS: CliAgentInfo[] = [
   {
     id: "claude_cli",
     name: "Claude",
@@ -60,6 +76,7 @@ export const CLI_AGENTS: CliAgentInfo[] = [
     name: "Antigravity",
     logo: "antigravity_cli",
     supportsEffort: false,
+    effortNote: "Antigravity puts the effort level in the model name, so there is no separate effort setting.",
     supportsThinking: false,
     loginHint:
       "Log in once in a terminal: Antigravity opens there and asks you to sign in with Google. Your login stays between you and Google.",
@@ -86,7 +103,25 @@ export const CLI_AGENTS: CliAgentInfo[] = [
       "Codex isn't installed on this PC. Install it with `npm i -g @openai/codex`, sign in once, then check the connection.",
     defaultConfig: { ...BASE_CONFIG, fast_model: "", deep_model: "", deep_thinking: false },
   },
+  {
+    id: "opencode_cli",
+    name: "OpenCode",
+    logo: "opencode_cli",
+    supportsEffort: false,
+    effortNote: "OpenCode runs each model at its own effort level, so there is no separate effort setting.",
+    supportsThinking: false,
+    loginHint:
+      "Sign in once in a terminal: run `opencode auth login` and pick a provider. Your credentials stay with OpenCode. Its free cloud models never run unless you pick one yourself.",
+    installHint:
+      "OpenCode isn't installed on this PC. Install it (for example `npm i -g opencode-ai`), run `opencode auth login` once, then check the connection.",
+    installUrl: OPENCODE_INSTALL_URL,
+    installLinkLabel: "Get OpenCode",
+    defaultConfig: { ...BASE_CONFIG, fast_model: "", deep_model: "", deep_thinking: false },
+  },
 ];
+
+/** The agents the UI offers (OpenCode only once `OPENCODE_ENABLED`; always in tests). */
+export const CLI_AGENTS: CliAgentInfo[] = visibleCliAgents(ALL_CLI_AGENTS, OPENCODE_ENABLED || import.meta.env.MODE === "test");
 
 const BY_ID = new Map<string, CliAgentInfo>(CLI_AGENTS.map((a) => [a.id, a]));
 
@@ -100,7 +135,7 @@ export function cliAgentInfo(id: CliAgentKind): CliAgentInfo {
   return BY_ID.get(id) as CliAgentInfo;
 }
 
-/** "Claude" / "Antigravity" / "Codex"; the id itself for anything else. */
+/** "Claude" / "Antigravity" / "Codex" / "OpenCode"; the id itself for anything else. */
 export function cliAgentName(provider: string): string {
   return BY_ID.get(provider)?.name ?? provider;
 }
@@ -118,14 +153,26 @@ export function cliEffortLabel(effort: string): string {
   return CLI_EFFORT_LABELS[effort] ?? effort;
 }
 
+/** OpenCode's own hosted provider: its free cloud models are never picked for the user. */
+const OPENCODE_FREE_PROVIDER = "opencode/";
+
 /**
  * The catalog entry a session of a non-Claude agent runs: the saved model when
  * the CLI lists it, else the first listed one (what the backend does too; Codex
- * saves "" for "first listed"). Undefined while the catalog is empty.
+ * saves "" for "first listed"). For OpenCode the first one that is not a free
+ * cloud model, and none when only those are listed. Undefined while the
+ * catalog is empty.
  */
-export function resolveListedModel(models: ClaudeModelInfo[] | undefined | null, saved: string): ClaudeModelInfo | undefined {
+export function resolveListedModel(
+  models: ClaudeModelInfo[] | undefined | null,
+  saved: string,
+  kind?: CliAgentKind,
+): ClaudeModelInfo | undefined {
   if (!models || models.length === 0) return undefined;
-  return (saved ? findClaudeModel(models, saved) : undefined) ?? models[0];
+  const listed = saved ? findClaudeModel(models, saved) : undefined;
+  if (listed) return listed;
+  if (kind === "opencode_cli") return models.find((m) => !m.value.startsWith(OPENCODE_FREE_PROVIDER));
+  return models[0];
 }
 
 /** "haiku" → "Haiku", a pinned id → its name ("Opus 4.8"); unknown ids as they are. */
@@ -137,7 +184,7 @@ function claudeModelLabel(model: string, models?: ClaudeModelInfo[] | null): str
 /** The name of the model a tier shows for `kind`; "Default" when nothing is known yet. */
 export function cliModelLabel(kind: CliAgentKind, model: string, models?: ClaudeModelInfo[] | null): string {
   if (kind === "claude_cli") return claudeModelLabel(model, models);
-  const info = resolveListedModel(models, model);
+  const info = resolveListedModel(models, model, kind);
   return info?.display_name || info?.value || model || "Default";
 }
 
@@ -153,7 +200,7 @@ export function cliTierLabel(
 ): string {
   const label = cliModelLabel(kind, model, models);
   if (!cliAgentInfo(kind).supportsEffort) return label;
-  const info = kind === "claude_cli" ? (models ? findClaudeModel(models, model) : undefined) : resolveListedModel(models, model);
+  const info = kind === "claude_cli" ? (models ? findClaudeModel(models, model) : undefined) : resolveListedModel(models, model, kind);
   const effective = cliEffectiveEffort(kind, info, effort);
   return effective === null ? label : `${label} · ${cliEffortLabel(effective)}`;
 }

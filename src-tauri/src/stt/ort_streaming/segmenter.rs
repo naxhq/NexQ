@@ -1,24 +1,78 @@
 // Speech segmentation shared by the offline NeMo decoders (TDT in nemo.rs,
 // CTC in ctc.rs). Audio arrives in arbitrary chunks; this buffers it, decides
-// where a segment ends, hands the finished segment to a recognizer, and sends
-// the text on. The decoders keep only their model contract and `recognize`.
-// The token helpers they both need (`argmax`, `decode_tokens`) live here too.
+// with a voice activity detector (stt/vad.rs) where a segment starts and ends,
+// hands the audio to a recognizer, and sends the text on. The decoders keep
+// only their model contract and `recognize`. The token helpers they both need
+// (`argmax`, `decode_tokens`) live here too.
+//
+// These models decode a whole utterance at once, so there is nothing to show
+// until a segment is decoded. To keep text close to the speech the segment is
+// also decoded while it is still growing (a pseudo-partial, `is_final: false`)
+// and the final decode, or a reuse of the last partial, replaces it.
 
 use super::{AudioMessage, TranscriptResult, SAMPLE_RATE};
+use crate::stt::vad::{self, Vad, WINDOW};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc;
 
-/// Mean power below this is silence (no decoding, counts toward a pause).
-const SILENCE_ENERGY: f64 = 1e-6;
+/// Samples in `ms` milliseconds of 16 kHz audio.
+const fn ms(ms: usize) -> usize {
+    SAMPLE_RATE as usize / 1000 * ms
+}
 
-/// Samples of consecutive silence (0.8 s) that end a segment...
-const PAUSE_SAMPLES: usize = 12_800;
-/// ...once at least this much (1 s) is buffered.
-const MIN_SEGMENT_SAMPLES: usize = SAMPLE_RATE as usize;
-/// A segment never grows past this (20 s).
-const MAX_SEGMENT_SAMPLES: usize = SAMPLE_RATE as usize * 20;
+/// The tunable timings of the segmenter, in milliseconds.
+#[derive(Debug, Clone)]
+pub(super) struct SegmenterConfig {
+    /// Non-speech that ends a segment.
+    pub pause_ms: usize,
+    /// Once a segment is this long a shorter pause ends it, so the hard cap
+    /// rarely has to cut through a word.
+    pub long_segment_ms: usize,
+    /// The pause that ends a segment that is already `long_segment_ms` long.
+    pub long_pause_ms: usize,
+    /// Speech a segment needs before it is decoded (shorter blips are noise).
+    pub min_speech_ms: usize,
+    /// A segment is not finished while less than this is buffered.
+    pub min_segment_ms: usize,
+    /// A segment never grows past this.
+    pub max_segment_ms: usize,
+    /// Audio kept from before the VAD noticed speech, so a word's first
+    /// phoneme is not cut.
+    pub preroll_ms: usize,
+    /// Trailing silence left on a finished segment; the rest is not decoded.
+    pub tail_keep_ms: usize,
+    /// Shortest gap between two partial decodes of a segment.
+    pub partial_min_interval_ms: u64,
+    /// Wait before trying again after a partial decode came back empty: the
+    /// first words are usually a moment away, so this is shorter.
+    pub empty_partial_retry_ms: u64,
+    /// Speech a segment needs before its first partial.
+    pub first_partial_speech_ms: usize,
+    /// No partial once the speaker has been quiet this long: the final is near.
+    pub partial_max_silence_ms: usize,
+}
+
+impl Default for SegmenterConfig {
+    fn default() -> Self {
+        Self {
+            pause_ms: 600,
+            long_segment_ms: 8_000,
+            long_pause_ms: 300,
+            min_speech_ms: 200,
+            min_segment_ms: 800,
+            max_segment_ms: 15_000,
+            preroll_ms: 300,
+            tail_keep_ms: 200,
+            partial_min_interval_ms: 700,
+            empty_partial_retry_ms: 250,
+            first_partial_speech_ms: 400,
+            partial_max_silence_ms: 200,
+        }
+    }
+}
+
 /// With no audio arriving for this long, what is buffered is decoded.
 const IDLE_FLUSH: Duration = Duration::from_millis(800);
 /// How long one wait for audio lasts before the stop flag and idle time are checked.
@@ -45,33 +99,308 @@ fn epoch_ms() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis() as u64
 }
 
+/// The segmenting state machine. Audio goes in through `feed`; recognized text
+/// comes out on `result_tx`. Everything runs on the caller's thread, so there
+/// is at most one decode in flight; audio that arrives meanwhile waits in the
+/// channel, and the next partial is scheduled from audio time (so a slow
+/// decode makes partials rarer, never queues them).
+struct Segmenter<'a, R: FnMut(&[f32]) -> Result<String, String>> {
+    cfg: SegmenterConfig,
+    vad: Box<dyn Vad>,
+    recognize: R,
+    result_tx: &'a mpsc::Sender<TranscriptResult>,
+    language: Option<String>,
+    /// Monotonic wall clock in ms; only used to time decodes.
+    clock: Box<dyn Fn() -> u64 + 'a>,
+    /// Id number of the segment being built; advances when a final has text.
+    segment: u64,
+    /// Samples that have not filled a VAD window yet.
+    carry: Vec<f32>,
+    /// Audio of the current segment, or the last `preroll_ms` of audio before one.
+    buf: Vec<f32>,
+    in_segment: bool,
+    /// Samples the VAD called speech in this segment.
+    speech_samples: usize,
+    /// Consecutive non-speech samples at the end of the buffer.
+    silence_run: usize,
+    /// Audio fed so far, in samples (the time base of partial scheduling).
+    fed_samples: u64,
+    /// Epoch ms of the buffer's first sample when the segment started.
+    segment_start_ms: u64,
+    /// Audio time of the last partial decode of this segment.
+    last_partial_at: Option<u64>,
+    /// The last partial decode returned no text (retried sooner).
+    last_partial_empty: bool,
+    /// Wall time the last decode took.
+    last_decode_ms: u64,
+    /// Speech heard since the last decode of this segment.
+    speech_since_decode: bool,
+    /// Text of the last decode of this segment (even when empty).
+    last_decode_text: Option<String>,
+    /// The last partial sent, so an unchanged one is not sent again.
+    shown_partial: Option<String>,
+}
+
+impl<'a, R: FnMut(&[f32]) -> Result<String, String>> Segmenter<'a, R> {
+    fn new(
+        vad: Box<dyn Vad>, cfg: SegmenterConfig, recognize: R, result_tx: &'a mpsc::Sender<TranscriptResult>,
+        language: &str, segment: u64, clock: Box<dyn Fn() -> u64 + 'a>,
+    ) -> Self {
+        Self {
+            cfg, vad, recognize, result_tx, clock, segment,
+            language: crate::stt::provider::reported_language(language),
+            carry: Vec::with_capacity(WINDOW),
+            buf: Vec::new(),
+            in_segment: false,
+            speech_samples: 0,
+            silence_run: 0,
+            fed_samples: 0,
+            segment_start_ms: 0,
+            last_partial_at: None,
+            last_partial_empty: false,
+            last_decode_ms: 0,
+            speech_since_decode: false,
+            last_decode_text: None,
+            shown_partial: None,
+        }
+    }
+
+    fn fed_ms(&self) -> u64 {
+        self.fed_samples * 1000 / SAMPLE_RATE as u64
+    }
+
+    /// Takes a chunk of 16 kHz PCM that arrived at `arrived_ms` (epoch ms).
+    fn feed(&mut self, audio: &[i16], arrived_ms: u64) -> Result<(), String> {
+        // The chunk just arrived: its first sample was captured `len / 16` ms ago.
+        let chunk_start_ms = arrived_ms.saturating_sub(audio.len() as u64 * 1000 / SAMPLE_RATE as u64);
+        let mut consumed = 0;
+        while consumed < audio.len() {
+            let take = (WINDOW - self.carry.len()).min(audio.len() - consumed);
+            self.carry.extend(audio[consumed..consumed + take].iter().map(|&x| x as f32 / 32768.0));
+            consumed += take;
+            if self.carry.len() == WINDOW {
+                let window = std::mem::take(&mut self.carry);
+                let end_ms = chunk_start_ms + consumed as u64 * 1000 / SAMPLE_RATE as u64;
+                self.window(&window, end_ms)?;
+                self.carry = window;
+                self.carry.clear();
+            }
+        }
+        Ok(())
+    }
+
+    fn window(&mut self, window: &[f32], end_ms: u64) -> Result<(), String> {
+        self.fed_samples += WINDOW as u64;
+        self.buf.extend_from_slice(window);
+        let speech = self.vad.push_window(window);
+        if !self.in_segment {
+            if !speech {
+                // Only the pre-roll is worth keeping while nobody talks.
+                let keep = ms(self.cfg.preroll_ms);
+                if self.buf.len() > keep {
+                    self.buf.drain(..self.buf.len() - keep);
+                }
+                return Ok(());
+            }
+            self.begin_segment(end_ms);
+        }
+        if speech {
+            self.speech_samples += WINDOW;
+            self.silence_run = 0;
+            self.speech_since_decode = true;
+        } else {
+            self.silence_run += WINDOW;
+        }
+        let pause = if self.buf.len() >= ms(self.cfg.long_segment_ms) { self.cfg.long_pause_ms } else { self.cfg.pause_ms };
+        if self.silence_run >= ms(pause) {
+            if self.speech_samples < ms(self.cfg.min_speech_ms) {
+                self.discard();
+            } else if self.buf.len() >= ms(self.cfg.min_segment_ms) {
+                self.finalize(false, end_ms)?;
+            }
+        } else if self.buf.len() >= ms(self.cfg.max_segment_ms) {
+            // A hard cut; speech that is still going on continues in the next segment.
+            self.finalize(speech, end_ms)?;
+        } else if self.partial_due() {
+            self.partial()?;
+        }
+        Ok(())
+    }
+
+    /// Starts a segment at the current window; the buffer holds the pre-roll and the window.
+    fn begin_segment(&mut self, end_ms: u64) {
+        self.in_segment = true;
+        self.speech_samples = 0;
+        self.silence_run = 0;
+        self.last_partial_at = None;
+        self.last_partial_empty = false;
+        self.speech_since_decode = false;
+        self.last_decode_text = None;
+        self.shown_partial = None;
+        self.segment_start_ms = end_ms.saturating_sub(self.buf.len() as u64 * 1000 / SAMPLE_RATE as u64);
+    }
+
+    /// Drops a segment that never had enough speech, keeping the pre-roll.
+    fn discard(&mut self) {
+        self.in_segment = false;
+        self.speech_samples = 0;
+        self.silence_run = 0;
+        let keep = ms(self.cfg.preroll_ms);
+        if self.buf.len() > keep {
+            self.buf.drain(..self.buf.len() - keep);
+        }
+    }
+
+    fn partial_due(&self) -> bool {
+        if !self.in_segment || !self.speech_since_decode || self.silence_run >= ms(self.cfg.partial_max_silence_ms) {
+            return false;
+        }
+        match self.last_partial_at {
+            None => self.speech_samples >= ms(self.cfg.first_partial_speech_ms.max(self.cfg.min_speech_ms)),
+            Some(at) => {
+                // An empty decode is not a partial: retry soon, still never faster than twice the decode.
+                let wait = if self.last_partial_empty { self.cfg.empty_partial_retry_ms } else { self.cfg.partial_min_interval_ms };
+                self.fed_ms().saturating_sub(at) >= wait.max(2 * self.last_decode_ms)
+            }
+        }
+    }
+
+    /// Decodes the buffer, timing it.
+    fn decode(&mut self, end: usize) -> Result<String, String> {
+        let started = (self.clock)();
+        let text = (self.recognize)(&self.buf[..end]);
+        self.last_decode_ms = (self.clock)().saturating_sub(started);
+        self.speech_since_decode = false;
+        text
+    }
+
+    /// Decodes the growing segment and shows the text as an interim line.
+    fn partial(&mut self) -> Result<(), String> {
+        self.last_partial_at = Some(self.fed_ms());
+        // A failed partial is skipped; the final decode reports a real failure.
+        let Ok(text) = self.decode(self.buf.len()) else { return Ok(()); };
+        self.last_decode_text = Some(text.clone());
+        self.last_partial_empty = text.is_empty();
+        if !text.is_empty() && self.shown_partial.as_deref() != Some(text.as_str()) {
+            self.shown_partial = Some(text.clone());
+            let duration = self.buf.len() as u64 * 1000 / SAMPLE_RATE as u64;
+            // Interim lines are replaced by the next one: a full channel just drops this one.
+            let _ = self.result_tx.try_send(self.result(text, false, duration));
+        }
+        Ok(())
+    }
+
+    fn result(&self, text: String, is_final: bool, duration_ms: u64) -> TranscriptResult {
+        TranscriptResult {
+            text, is_final, confidence: if is_final { 0.9 } else { 0.8 },
+            timestamp_ms: self.segment_start_ms,
+            speaker: None, language: self.language.clone(), segment_id: Some(format!("ort_{}", self.segment)),
+            duration_ms: Some(duration_ms), speaker_tag: None,
+            turn: None,
+        }
+    }
+
+    /// Ends the current segment. `continues` starts the next one right away
+    /// (a hard cut in the middle of speech).
+    fn finalize(&mut self, continues: bool, end_ms: u64) -> Result<(), String> {
+        // Long silence at the end is not decoded; a short tail helps the decoder find the end.
+        let tail = ms(self.cfg.tail_keep_ms);
+        let end = self.buf.len() - self.silence_run.saturating_sub(tail).min(self.buf.len());
+        let duration = end as u64 * 1000 / SAMPLE_RATE as u64;
+        // Nothing new was said since the last decode: its text is the final text.
+        let text = match (&self.last_decode_text, self.speech_since_decode) {
+            (Some(text), false) => text.clone(),
+            _ => self.decode(end)?,
+        };
+        if text.is_empty() {
+            if self.shown_partial.is_some() {
+                // The partial turned out to be noise: take it off the screen.
+                self.result_tx.blocking_send(TranscriptResult::clear_interim()).map_err(|e| e.to_string())?;
+            }
+        } else {
+            self.result_tx.blocking_send(self.result(text, true, duration)).map_err(|e| e.to_string())?;
+            self.segment += 1;
+        }
+        self.buf.clear();
+        self.silence_run = 0;
+        self.speech_samples = 0;
+        self.in_segment = false;
+        if continues {
+            self.begin_segment(end_ms);
+            self.in_segment = true;
+        }
+        Ok(())
+    }
+
+    /// Finishes what is buffered (idle flush, stop, closed channel).
+    fn flush(&mut self, end_ms: u64) -> Result<(), String> {
+        if self.in_segment {
+            if self.speech_samples >= ms(self.cfg.min_speech_ms) {
+                self.finalize(false, end_ms)?;
+            } else {
+                self.discard();
+            }
+        }
+        Ok(())
+    }
+
+    /// Final flush: the last audio shorter than a VAD window counts too.
+    fn finish(&mut self, end_ms: u64) -> Result<(), String> {
+        if self.in_segment {
+            let tail = self.carry.len();
+            self.buf.append(&mut self.carry);
+            // The detector has not seen this tail: it continues whatever came before.
+            if self.silence_run > 0 {
+                self.silence_run += tail;
+            }
+        }
+        self.carry.clear();
+        self.flush(end_ms)
+    }
+}
+
 /// Buffers audio from `audio_rx` into speech segments and sends each
 /// recognized segment on `result_tx`, until a stop (the flag or a `Stop`
 /// message, which decode what is already buffered) or the audio channel closes.
 ///
-/// A segment ends after a 0.8 s pause once 1 s is buffered, at 20 s, when no
-/// audio has arrived for 0.8 s, or on stop. Buffers without any speech-energy
-/// frame are dropped undecoded. `recognize` gets the segment as 16 kHz mono
-/// floats in [-1, 1]; segment ids (`ort_<n>`, from `segment`) advance only
-/// when it returns text.
+/// A voice activity detector marks speech. A segment ends after a 600 ms
+/// pause (300 ms once it is 8 s long), at 15 s, when no audio has arrived for 0.8 s, or on stop; audio
+/// without speech is never decoded. While a segment grows it is decoded again
+/// about every 0.7 s (longer when decoding is slow) and sent as an interim
+/// line. `recognize` gets the audio as 16 kHz mono floats in [-1, 1]; segment
+/// ids (`ort_<n>`, from `segment`) advance only when a final has text.
 pub(super) fn segment_loop(
     stop: &AtomicBool,
     audio_rx: &std::sync::mpsc::Receiver<AudioMessage>,
     result_tx: &mpsc::Sender<TranscriptResult>,
-    mut segment: u64,
+    segment: u64,
     language: &str,
-    mut recognize: impl FnMut(&[f32]) -> Result<String, String>,
+    recognize: impl FnMut(&[f32]) -> Result<String, String>,
 ) -> Result<(), String> {
-    let mut samples: Vec<f32> = Vec::new();
-    let mut silence = 0;
-    // Whether the buffer holds any speech-energy frame (silent buffers aren't decoded).
-    let mut heard = false;
-    // Epoch ms of the buffer's first sample.
-    let mut segment_start_ms = 0u64;
+    let detector = vad::create();
+    log::info!("[ort_streaming] segmenting with the {} voice activity detector", detector.name());
+    let started = Instant::now();
+    run_segments(
+        stop, audio_rx, result_tx, segment, language, recognize, detector, SegmenterConfig::default(),
+        Box::new(move || started.elapsed().as_millis() as u64),
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn run_segments<'a>(
+    stop: &AtomicBool,
+    audio_rx: &std::sync::mpsc::Receiver<AudioMessage>,
+    result_tx: &'a mpsc::Sender<TranscriptResult>,
+    segment: u64,
+    language: &str,
+    recognize: impl FnMut(&[f32]) -> Result<String, String>,
+    detector: Box<dyn Vad>,
+    cfg: SegmenterConfig,
+    clock: Box<dyn Fn() -> u64 + 'a>,
+) -> Result<(), String> {
+    let mut segmenter = Segmenter::new(detector, cfg, recognize, result_tx, language, segment, clock);
     let mut received = Instant::now();
     loop {
-        let mut finished = false;
-        let mut flush = false;
         // A stop request flushes only what is already buffered; queued audio is dropped.
         let message = if stop.load(Ordering::SeqCst) {
             Ok(AudioMessage::Stop)
@@ -81,77 +410,308 @@ pub(super) fn segment_loop(
         match message {
             Ok(AudioMessage::Samples(audio)) => {
                 received = Instant::now();
-                // The chunk just arrived: its first sample was captured `len / 16` ms ago.
-                let chunk_start_ms = epoch_ms().saturating_sub(audio.len() as u64 * 1000 / SAMPLE_RATE as u64);
-                for (i, chunk) in audio.chunks(160).enumerate() {
-                    if samples.is_empty() {
-                        segment_start_ms = chunk_start_ms + (i as u64 * 160 * 1000 / SAMPLE_RATE as u64);
-                    }
-                    let energy = chunk.iter().map(|&x| (x as f64 / 32768.0).powi(2)).sum::<f64>() / chunk.len() as f64;
-                    let speech = energy >= SILENCE_ENERGY;
-                    heard |= speech;
-                    silence = if speech { 0 } else { silence + chunk.len() };
-                    samples.extend(chunk.iter().map(|&x| x as f32 / 32768.0));
-                    if (silence >= PAUSE_SAMPLES && samples.len() >= MIN_SEGMENT_SAMPLES) || samples.len() >= MAX_SEGMENT_SAMPLES {
-                        flush = true;
-                    }
-                }
+                segmenter.feed(&audio, epoch_ms())?;
             }
             Ok(AudioMessage::Stop) | Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
-                finished = true;
-                flush = true;
+                return segmenter.finish(epoch_ms());
             }
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
-                finished = stop.load(Ordering::SeqCst);
-                flush = finished || received.elapsed() >= IDLE_FLUSH;
+                if stop.load(Ordering::SeqCst) {
+                    return segmenter.finish(epoch_ms());
+                }
+                if received.elapsed() >= IDLE_FLUSH {
+                    segmenter.flush(epoch_ms())?;
+                }
             }
         }
-        if flush && !samples.is_empty() {
-            let text = if heard { recognize(&samples)? } else { String::new() };
-            let duration_ms = samples.len() as u64 * 1000 / SAMPLE_RATE as u64;
-            samples.clear();
-            silence = 0;
-            heard = false;
-            if !text.is_empty() {
-                result_tx.blocking_send(TranscriptResult {
-                    text, is_final: true, confidence: 0.9,
-                    timestamp_ms: segment_start_ms,
-                    speaker: None, language: crate::stt::provider::reported_language(language), segment_id: Some(format!("ort_{segment}")),
-                    duration_ms: Some(duration_ms), speaker_tag: None,
-                    turn: None,
-                }).map_err(|e| e.to_string())?;
-                segment += 1;
-            }
-        }
-        if finished { return Ok(()); }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::stt::vad::AdaptiveEnergyVad;
+    use std::cell::{Cell, RefCell};
+    use std::rc::Rc;
     use std::sync::mpsc::{channel, Sender};
     use std::sync::Arc;
+
+    /// A stand-in detector: a window is speech when it has any sample above 1 % of full scale.
+    struct AmplitudeVad;
+    impl Vad for AmplitudeVad {
+        fn push_window(&mut self, window: &[f32]) -> bool { window.iter().any(|x| x.abs() > 0.01) }
+        fn reset(&mut self) {}
+        fn name(&self) -> &'static str { "amplitude" }
+    }
 
     /// `ms` of a loud tone (counts as speech) as 16 kHz samples.
     fn speech(ms: usize) -> Vec<i16> { vec![1000; ms * 16] }
     fn silence(ms: usize) -> Vec<i16> { vec![0; ms * 16] }
 
-    /// Runs the loop to its end on audio queued up front and returns what the
-    /// recognizer was asked to decode (segment lengths in samples) and what
-    /// was sent. `texts` are the recognizer's answers in order; it then
-    /// answers "t".
-    fn run_queued(messages: Vec<AudioMessage>, texts: &[&str], start: u64) -> (Vec<usize>, Vec<TranscriptResult>) {
+    /// What a test recognizer saw and a fake wall clock it advances.
+    #[derive(Default)]
+    struct Probe {
+        /// Buffer length (samples) of each decode.
+        decodes: RefCell<Vec<usize>>,
+        wall_ms: Cell<u64>,
+        in_flight: Cell<bool>,
+    }
+
+    /// A segmenter on the amplitude VAD whose recognizer answers `d<n>` (the
+    /// decode count) and takes `decode_ms` of fake wall time per decode.
+    fn segmenter<'a>(
+        probe: &'a Rc<Probe>, tx: &'a mpsc::Sender<TranscriptResult>, decode_ms: u64,
+    ) -> Segmenter<'a, impl FnMut(&[f32]) -> Result<String, String> + 'a> {
+        let for_clock = Rc::clone(probe);
+        let for_recognize = Rc::clone(probe);
+        Segmenter::new(
+            Box::new(AmplitudeVad), SegmenterConfig::default(),
+            move |samples: &[f32]| {
+                assert!(!for_recognize.in_flight.replace(true), "two decodes in flight");
+                for_recognize.decodes.borrow_mut().push(samples.len());
+                for_recognize.wall_ms.set(for_recognize.wall_ms.get() + decode_ms);
+                for_recognize.in_flight.set(false);
+                Ok(format!("d{}", for_recognize.decodes.borrow().len()))
+            },
+            tx, "en", 0, Box::new(move || for_clock.wall_ms.get()),
+        )
+    }
+
+    /// Feeds `audio` in 100 ms messages.
+    fn feed_all<R: FnMut(&[f32]) -> Result<String, String>>(s: &mut Segmenter<R>, audio: &[i16]) {
+        for chunk in audio.chunks(1600) { s.feed(chunk, 1_000_000_000_000).unwrap(); }
+    }
+
+    fn drain(rx: &mut mpsc::Receiver<TranscriptResult>) -> Vec<TranscriptResult> {
+        let mut results = Vec::new();
+        while let Ok(result) = rx.try_recv() { results.push(result); }
+        results
+    }
+
+    #[test]
+    fn a_pause_ends_the_segment_within_a_second_of_the_speech_ending() {
+        let probe = Rc::new(Probe::default());
+        let (tx, mut rx) = mpsc::channel(64);
+        let mut s = segmenter(&probe, &tx, 100);
+        feed_all(&mut s, &speech(1000));
+        assert!(drain(&mut rx).iter().all(|r| !r.is_final), "no final while talking");
+        // 560 ms of silence: still inside the pause.
+        feed_all(&mut s, &silence(560));
+        assert!(drain(&mut rx).iter().all(|r| !r.is_final));
+        // By 640 ms of silence (600 ms plus the 32 ms window) the final is out.
+        feed_all(&mut s, &silence(80));
+        let finals: Vec<_> = drain(&mut rx).into_iter().filter(|r| r.is_final).collect();
+        assert_eq!(finals.len(), 1);
+        assert_eq!(finals[0].segment_id.as_deref(), Some("ort_0"));
+        // Speech, plus a 200 ms tail: the 600 ms of silence is not decoded.
+        let duration = finals[0].duration_ms.unwrap();
+        assert!((1200..=1250).contains(&duration), "decoded {duration} ms");
+    }
+
+    #[test]
+    fn partials_follow_the_adaptive_interval() {
+        // Fast decode: one partial per 700 ms of audio.
+        let probe = Rc::new(Probe::default());
+        let (tx, mut rx) = mpsc::channel(256);
+        let mut s = segmenter(&probe, &tx, 50);
+        feed_all(&mut s, &speech(10_000));
+        let lengths = probe.decodes.borrow().clone();
+        assert!((12..=15).contains(&lengths.len()), "{} decodes", lengths.len());
+        assert!(lengths.windows(2).all(|w| w[1] - w[0] >= ms(700)), "{lengths:?}");
+        let partials = drain(&mut rx);
+        assert!(partials.iter().all(|r| !r.is_final && r.segment_id.as_deref() == Some("ort_0")));
+        assert_eq!(partials.len(), lengths.len());
+
+        // Slow decode (1.2 s): the gap grows to twice that.
+        let probe = Rc::new(Probe::default());
+        let (tx, _rx) = mpsc::channel(256);
+        let mut s = segmenter(&probe, &tx, 1200);
+        feed_all(&mut s, &speech(10_000));
+        let lengths = probe.decodes.borrow().clone();
+        assert!(lengths.len() >= 2);
+        assert!(lengths.windows(2).all(|w| w[1] - w[0] >= ms(2400)), "{lengths:?}");
+        assert!(lengths.len() <= 4, "{} decodes", lengths.len());
+    }
+
+    #[test]
+    fn an_empty_first_decode_is_retried_after_250_ms_not_700() {
+        let decodes = Rc::new(RefCell::new(Vec::<usize>::new()));
+        let for_recognize = Rc::clone(&decodes);
+        let (tx, mut rx) = mpsc::channel(64);
+        let mut s = Segmenter::new(
+            Box::new(AmplitudeVad), SegmenterConfig::default(),
+            move |samples: &[f32]| {
+                let mut seen = for_recognize.borrow_mut();
+                seen.push(samples.len());
+                Ok(if seen.len() == 1 { String::new() } else { "hello".to_owned() })
+            },
+            &tx, "en", 0, Box::new(|| 0),
+        );
+        feed_all(&mut s, &speech(1500));
+        let lengths = decodes.borrow().clone();
+        assert!(lengths.len() >= 2, "{lengths:?}");
+        let gap = lengths[1] - lengths[0];
+        assert!(gap >= ms(250) && gap < ms(500), "retry gap {} ms", gap / 16);
+        let partials = drain(&mut rx);
+        assert!(!partials.is_empty() && partials[0].text == "hello");
+        // Real text brings back the normal spacing.
+        assert!(lengths.len() < 4 || lengths[3] - lengths[2] >= ms(700), "{lengths:?}");
+    }
+
+    #[test]
+    fn a_decode_is_never_started_while_another_runs() {
+        // The recognizer asserts it is not re-entered; a very slow decode just makes partials rare.
+        let probe = Rc::new(Probe::default());
+        let (tx, mut rx) = mpsc::channel(256);
+        let mut s = segmenter(&probe, &tx, 5_000);
+        feed_all(&mut s, &speech(30_000));
+        feed_all(&mut s, &silence(1_000));
+        let lengths = probe.decodes.borrow().clone();
+        // 10 s between decodes at best, never one queued per skipped interval.
+        // Fast decoding would run about 40 of them in 30 s.
+        assert!(lengths.len() <= 8, "{lengths:?}");
+        assert!(drain(&mut rx).iter().any(|r| r.is_final));
+    }
+
+    #[test]
+    fn no_partial_without_new_speech_and_the_final_reuses_the_last_decode() {
+        let probe = Rc::new(Probe::default());
+        let (tx, mut rx) = mpsc::channel(64);
+        let mut s = segmenter(&probe, &tx, 50);
+        feed_all(&mut s, &speech(1000));
+        feed_all(&mut s, &silence(800));
+        let results = drain(&mut rx);
+        let decodes = probe.decodes.borrow().len();
+        // Partials while talking and once just after; then nothing new was said.
+        assert_eq!(decodes, results.len() - 1, "decodes {decodes}, results {}", results.len());
+        let last_partial = results.iter().rev().find(|r| !r.is_final).unwrap();
+        let final_result = results.last().unwrap();
+        assert!(final_result.is_final);
+        assert_eq!(final_result.text, last_partial.text, "the final reuses the last decode");
+    }
+
+    #[test]
+    fn partials_stop_once_the_speaker_goes_quiet() {
+        let probe = Rc::new(Probe::default());
+        let (tx, _rx) = mpsc::channel(64);
+        let mut s = segmenter(&probe, &tx, 50);
+        feed_all(&mut s, &speech(1200));
+        let before = probe.decodes.borrow().len();
+        // 500 ms of silence: at most the one partial inside the first 200 ms.
+        feed_all(&mut s, &silence(500));
+        assert!(probe.decodes.borrow().len() <= before + 1);
+    }
+
+    #[test]
+    fn a_partial_that_turns_out_empty_is_cleared_when_the_final_is_empty() {
+        let (tx, mut rx) = mpsc::channel(64);
+        let calls = Cell::new(0);
+        let mut s = Segmenter::new(
+            Box::new(AmplitudeVad), SegmenterConfig::default(),
+            |_: &[f32]| { calls.set(calls.get() + 1); Ok(if calls.get() == 1 { "um".to_owned() } else { String::new() }) },
+            &tx, "en", 0, Box::new(|| 0),
+        );
+        feed_all(&mut s, &speech(600));
+        feed_all(&mut s, &speech(500));
+        feed_all(&mut s, &silence(900));
+        let results = drain(&mut rx);
+        assert_eq!(results.first().map(|r| r.text.as_str()), Some("um"));
+        assert!(results.last().unwrap().is_interim_clear());
+    }
+
+    #[test]
+    fn a_segment_never_grows_past_fifteen_seconds() {
+        let probe = Rc::new(Probe::default());
+        let (tx, mut rx) = mpsc::channel(256);
+        let mut s = segmenter(&probe, &tx, 50);
+        feed_all(&mut s, &speech(40_000));
+        let finals: Vec<_> = drain(&mut rx).into_iter().filter(|r| r.is_final).collect();
+        assert_eq!(finals.len(), 2, "two hard cuts in 40 s");
+        assert!(finals.iter().all(|r| (15_000..=15_040).contains(&r.duration_ms.unwrap())), "{finals:?}");
+        let ids: Vec<_> = finals.iter().map(|r| r.segment_id.clone().unwrap()).collect();
+        assert_eq!(ids, ["ort_0", "ort_1"]);
+    }
+
+    #[test]
+    fn silence_is_not_decoded() {
+        let probe = Rc::new(Probe::default());
+        let (tx, mut rx) = mpsc::channel(64);
+        let mut s = segmenter(&probe, &tx, 50);
+        feed_all(&mut s, &silence(10_000));
+        assert!(probe.decodes.borrow().is_empty());
+        // Two utterances with 5 s of silence between: each decode is the speech plus its pre-roll/tail, no silence.
+        feed_all(&mut s, &speech(1000));
+        feed_all(&mut s, &silence(5_000));
+        feed_all(&mut s, &speech(1000));
+        feed_all(&mut s, &silence(2_000));
+        let finals: Vec<_> = drain(&mut rx).into_iter().filter(|r| r.is_final).collect();
+        assert_eq!(finals.len(), 2);
+        assert!(probe.decodes.borrow().iter().all(|&len| len <= ms(1000 + 300 + 200 + 64)), "{:?}", probe.decodes.borrow());
+    }
+
+    #[test]
+    fn a_blip_shorter_than_the_minimum_speech_is_dropped() {
+        let probe = Rc::new(Probe::default());
+        let (tx, mut rx) = mpsc::channel(64);
+        let mut s = segmenter(&probe, &tx, 50);
+        feed_all(&mut s, &speech(100));
+        feed_all(&mut s, &silence(2_000));
+        s.finish(0).unwrap();
+        assert!(probe.decodes.borrow().is_empty());
+        assert!(drain(&mut rx).is_empty());
+    }
+
+    #[test]
+    fn a_short_word_finishes_after_the_pause_not_a_second() {
+        let probe = Rc::new(Probe::default());
+        let (tx, mut rx) = mpsc::channel(64);
+        let mut s = segmenter(&probe, &tx, 50);
+        feed_all(&mut s, &silence(500));
+        feed_all(&mut s, &speech(300));
+        feed_all(&mut s, &silence(640));
+        let finals: Vec<_> = drain(&mut rx).into_iter().filter(|r| r.is_final).collect();
+        assert_eq!(finals.len(), 1);
+    }
+
+    #[test]
+    fn a_stop_decodes_what_is_buffered_including_a_partial_window() {
+        let probe = Rc::new(Probe::default());
+        let (tx, mut rx) = mpsc::channel(64);
+        let mut s = segmenter(&probe, &tx, 50);
+        feed_all(&mut s, &speech(500));
+        s.finish(0).unwrap();
+        assert_eq!(*probe.decodes.borrow().last().unwrap(), 8_000);
+        assert!(drain(&mut rx).iter().any(|r| r.is_final));
+    }
+
+    #[test]
+    fn a_decode_error_in_a_partial_is_skipped_but_in_a_final_is_reported() {
+        let (tx, mut rx) = mpsc::channel(64);
+        let mut s = Segmenter::new(
+            Box::new(AmplitudeVad), SegmenterConfig::default(),
+            |_: &[f32]| Err("boom".to_owned()), &tx, "en", 0, Box::new(|| 0),
+        );
+        feed_all(&mut s, &speech(1000));
+        assert!(drain(&mut rx).is_empty());
+        assert_eq!(s.feed(&silence(800), 0).unwrap_err(), "boom");
+    }
+
+    /// Queued messages through the whole loop with the amplitude detector.
+    fn run_queued(messages: Vec<AudioMessage>, texts: &[&str], start: u64, language: &str) -> (Vec<usize>, Vec<TranscriptResult>) {
         let (tx, rx) = channel();
         for message in messages { tx.send(message).unwrap(); }
         drop(tx);
-        let (result_tx, mut result_rx) = mpsc::channel(32);
+        let (result_tx, mut result_rx) = mpsc::channel(64);
         let mut lengths = Vec::new();
         let mut texts = texts.iter();
-        segment_loop(&AtomicBool::new(false), &rx, &result_tx, start, "en", |segment| {
-            lengths.push(segment.len());
-            Ok(texts.next().copied().unwrap_or("t").to_owned())
-        }).unwrap();
+        run_segments(
+            &AtomicBool::new(false), &rx, &result_tx, start, language,
+            |segment| {
+                lengths.push(segment.len());
+                Ok(texts.next().copied().unwrap_or("t").to_owned())
+            },
+            Box::new(AmplitudeVad), SegmenterConfig::default(), Box::new(|| 0),
+        ).unwrap();
         drop(result_tx);
         let mut results = Vec::new();
         while let Ok(result) = result_rx.try_recv() { results.push(result); }
@@ -159,55 +719,17 @@ mod tests {
     }
 
     #[test]
-    fn a_pause_ends_a_segment_once_a_second_is_buffered() {
-        // 100 ms of speech + 800 ms of silence is under 1 s: no flush yet, so the
-        // next 200 ms of silence completes ONE segment of 1.1 s.
-        let (lengths, results) = run_queued(vec![
-            AudioMessage::Samples([speech(100), silence(800)].concat()),
-            AudioMessage::Samples(silence(200)),
-        ], &[], 0);
-        assert_eq!(lengths, [17_600]);
-        assert_eq!(results.len(), 1);
-        // 1 s of speech followed by the pause flushes at once.
-        let (lengths, _) = run_queued(vec![AudioMessage::Samples([speech(1000), silence(800)].concat())], &[], 0);
-        assert_eq!(lengths, [28_800]);
-    }
-
-    #[test]
     fn auto_detect_never_tags_a_line_with_the_word_auto() {
-        let (tx, rx) = channel();
-        tx.send(AudioMessage::Samples([speech(1000), silence(800)].concat())).unwrap();
-        drop(tx);
-        let (result_tx, mut result_rx) = mpsc::channel(4);
-        segment_loop(&AtomicBool::new(false), &rx, &result_tx, 0, "auto", |_| Ok("hello".into())).unwrap();
-        assert_eq!(result_rx.try_recv().unwrap().language, None);
-    }
-
-    #[test]
-    fn a_segment_never_grows_past_twenty_seconds() {
-        let (lengths, results) = run_queued(vec![AudioMessage::Samples(speech(20_000))], &[], 0);
-        assert_eq!(lengths, [320_000]);
-        assert_eq!(results[0].duration_ms, Some(20_000));
-    }
-
-    #[test]
-    fn silent_buffers_are_not_decoded() {
-        let (lengths, results) = run_queued(vec![AudioMessage::Samples(silence(2_000))], &[], 0);
-        assert!(lengths.is_empty());
-        assert!(results.is_empty());
-    }
-
-    #[test]
-    fn a_stop_message_decodes_what_is_buffered() {
-        let (lengths, results) = run_queued(vec![AudioMessage::Samples(speech(500)), AudioMessage::Stop], &[], 0);
-        assert_eq!(lengths, [8_000]);
-        assert_eq!(results.len(), 1);
+        let (_, results) = run_queued(vec![AudioMessage::Samples([speech(1000), silence(800)].concat())], &[], 0, "auto");
+        assert!(!results.is_empty());
+        assert!(results.iter().all(|r| r.language.is_none()));
     }
 
     #[test]
     fn a_closed_audio_channel_decodes_what_is_buffered() {
-        let (lengths, _) = run_queued(vec![AudioMessage::Samples(speech(500))], &[], 0);
-        assert_eq!(lengths, [8_000]);
+        let (lengths, results) = run_queued(vec![AudioMessage::Samples(speech(500))], &[], 0, "en");
+        assert_eq!(lengths.last(), Some(&8_000));
+        assert!(results.last().unwrap().is_final);
     }
 
     #[test]
@@ -216,45 +738,64 @@ mod tests {
         tx.send(AudioMessage::Samples(speech(500))).unwrap();
         let (result_tx, _result_rx) = mpsc::channel(4);
         let mut calls = 0;
-        segment_loop(&AtomicBool::new(true), &rx, &result_tx, 0, "en", |_| { calls += 1; Ok("t".into()) }).unwrap();
+        run_segments(
+            &AtomicBool::new(true), &rx, &result_tx, 0, "en", |_| { calls += 1; Ok("t".into()) },
+            Box::new(AmplitudeVad), SegmenterConfig::default(), Box::new(|| 0),
+        ).unwrap();
         assert_eq!(calls, 0);
     }
 
     #[test]
     fn segment_ids_advance_only_when_there_is_text() {
-        let one_segment = || AudioMessage::Samples([speech(1000), silence(800)].concat());
-        let (lengths, results) = run_queued(vec![one_segment(), one_segment(), one_segment()], &["", "one", "two"], 5);
-        assert_eq!(lengths.len(), 3);
-        let ids: Vec<_> = results.iter().map(|r| r.segment_id.clone().unwrap()).collect();
+        // The recognizer answers by loudness: the first segment decodes to nothing.
+        let probe = Rc::new(Probe::default());
+        let (tx, mut rx) = mpsc::channel(64);
+        let mut s = Segmenter::new(
+            Box::new(AmplitudeVad), SegmenterConfig::default(),
+            |samples: &[f32]| {
+                let peak = samples.iter().fold(0.0f32, |a, &b| a.max(b.abs()));
+                Ok(if peak < 0.04 { "" } else if peak < 0.08 { "one" } else { "two" }.to_owned())
+            },
+            &tx, "en", 5, Box::new({ let probe = Rc::clone(&probe); move || probe.wall_ms.get() }),
+        );
+        for level in [1000i16, 2000, 3000] {
+            feed_all(&mut s, &vec![level; 16_000]);
+            feed_all(&mut s, &silence(800));
+        }
+        let results = drain(&mut rx);
+        let finals: Vec<_> = results.iter().filter(|r| r.is_final).collect();
+        let ids: Vec<_> = finals.iter().map(|r| r.segment_id.clone().unwrap()).collect();
         assert_eq!(ids, ["ort_5", "ort_6"]);
-        let texts: Vec<_> = results.iter().map(|r| r.text.as_str()).collect();
+        let texts: Vec<_> = finals.iter().map(|r| r.text.as_str()).collect();
         assert_eq!(texts, ["one", "two"]);
-        assert!(results.iter().all(|r| r.is_final && r.language.as_deref() == Some("en")));
+        assert!(finals.iter().all(|r| r.language.as_deref() == Some("en")));
     }
 
     #[test]
     fn buffered_audio_is_decoded_after_800_ms_without_more_audio() {
         let (tx, rx): (Sender<AudioMessage>, _) = channel();
-        let (result_tx, mut result_rx) = mpsc::channel(4);
+        let (result_tx, mut result_rx) = mpsc::channel(8);
         let stop = Arc::new(AtomicBool::new(false));
         let worker = {
             let stop = Arc::clone(&stop);
             std::thread::spawn(move || {
                 let mut lengths = Vec::new();
-                segment_loop(&stop, &rx, &result_tx, 0, "en", |segment| {
-                    lengths.push(segment.len());
-                    Ok("idle".into())
-                }).unwrap();
+                run_segments(
+                    &stop, &rx, &result_tx, 0, "en",
+                    |segment| { lengths.push(segment.len()); Ok("idle".into()) },
+                    Box::new(AmplitudeVad), SegmenterConfig::default(), Box::new(|| 0),
+                ).unwrap();
                 lengths
             })
         };
         let sent = Instant::now();
-        tx.send(AudioMessage::Samples(speech(500))).unwrap();
+        tx.send(AudioMessage::Samples(speech(300))).unwrap();
         // The sender stays open, so only the idle timer can flush this.
         let deadline = Instant::now() + Duration::from_secs(5);
         let result = loop {
             match result_rx.try_recv() {
-                Ok(result) => break result,
+                Ok(result) if result.is_final => break result,
+                Ok(_) => {}
                 Err(_) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(20)),
                 Err(_) => {
                     let _ = tx.send(AudioMessage::Stop);
@@ -265,7 +806,90 @@ mod tests {
         assert!(sent.elapsed() >= Duration::from_millis(700), "flushed after {:?}", sent.elapsed());
         assert_eq!(result.text, "idle");
         tx.send(AudioMessage::Stop).unwrap();
-        assert_eq!(worker.join().unwrap(), [8_000]);
+        assert!(!worker.join().unwrap().is_empty());
+    }
+
+    /// Deterministic noise of the given RMS (linear, full scale 1.0), as i16.
+    fn noise(ms: usize, rms: f32, seed: &mut u32) -> Vec<i16> {
+        let amplitude = rms * 3.0f32.sqrt();
+        (0..ms * 16)
+            .map(|_| {
+                *seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                (((*seed >> 8) as f32 / (1u32 << 24) as f32 * 2.0 - 1.0) * amplitude * 32768.0) as i16
+            })
+            .collect()
+    }
+
+    #[test]
+    fn pauses_register_over_a_minus_45_dbfs_noise_floor() {
+        // Regression: the old fixed threshold (mean power 1e-6) called this hiss
+        // speech, so the segment ran to the cap and text came 20 s late.
+        let hiss = 10f32.powf(-45.0 / 20.0);
+        let voice = 10f32.powf(-20.0 / 20.0);
+        let mut seed = 1;
+        let mut audio = noise(2_000, hiss, &mut seed);
+        audio.extend(noise(3_000, voice, &mut seed));
+        audio.extend(noise(2_000, hiss, &mut seed));
+        audio.extend(noise(3_000, voice, &mut seed));
+        audio.extend(noise(2_000, hiss, &mut seed));
+        let (lengths, results) = run_queued_with(audio, Box::new(AdaptiveEnergyVad::new()));
+        let finals: Vec<_> = results.iter().filter(|r| r.is_final).collect();
+        assert_eq!(finals.len(), 2, "two utterances, two finals");
+        assert!(lengths.iter().all(|&len| len <= ms(3_000 + 300 + 200 + 400)), "{lengths:?}");
+    }
+
+    fn run_queued_with(audio: Vec<i16>, vad: Box<dyn Vad>) -> (Vec<usize>, Vec<TranscriptResult>) {
+        let (tx, rx) = channel();
+        for chunk in audio.chunks(1600) { tx.send(AudioMessage::Samples(chunk.to_vec())).unwrap(); }
+        drop(tx);
+        let (result_tx, mut result_rx) = mpsc::channel(256);
+        let mut lengths = Vec::new();
+        run_segments(
+            &AtomicBool::new(false), &rx, &result_tx, 0, "en",
+            |segment| { lengths.push(segment.len()); Ok("t".into()) },
+            vad, SegmenterConfig::default(), Box::new(|| 0),
+        ).unwrap();
+        drop(result_tx);
+        let mut results = Vec::new();
+        while let Ok(result) = result_rx.try_recv() { results.push(result); }
+        (lengths, results)
+    }
+
+    /// Measures segmentation on a real 16 kHz mono recording (first
+    /// `NEXQ_TEST_SECONDS`, default 120) with the real detector and a fake
+    /// recognizer, against the old fixed 1e-6 energy rule:
+    ///
+    /// `NEXQ_TEST_WAV=<wav> cargo test --lib segments_a_real_recording -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn segments_a_real_recording() {
+        let wav = std::env::var("NEXQ_TEST_WAV").expect("set NEXQ_TEST_WAV");
+        let seconds: usize = std::env::var("NEXQ_TEST_SECONDS").ok().and_then(|s| s.parse().ok()).unwrap_or(120);
+        let samples: Vec<i16> = hound::WavReader::open(&wav).expect("wav").into_samples::<i16>().take(seconds * 16_000).map(|s| s.expect("sample")).collect();
+
+        // The old rule: 0.8 s of chunks under 1e-6 mean power end a segment (after 1 s), 20 s cap.
+        let (mut old_lengths, mut run, mut silence_run) = (Vec::new(), 0usize, 0usize);
+        let mut loud = 0usize;
+        for chunk in samples.chunks(160) {
+            let energy = chunk.iter().map(|&x| (x as f64 / 32768.0).powi(2)).sum::<f64>() / chunk.len() as f64;
+            if energy >= 1e-6 { silence_run = 0; loud += 1 } else { silence_run += chunk.len() }
+            run += chunk.len();
+            if (silence_run >= 12_800 && run >= 16_000) || run >= 320_000 { old_lengths.push(run); run = 0; silence_run = 0; }
+        }
+        let old_ms: Vec<usize> = old_lengths.iter().map(|l| l / 16).collect();
+        println!("old rule: {:.0}% of 10 ms chunks above 1e-6, {} segments, longest {} ms", loud as f64 * 100.0 / (samples.len() / 160) as f64, old_ms.len(), old_ms.iter().max().unwrap_or(&0));
+
+        crate::ort_runtime::ensure_loaded().expect("ONNX Runtime");
+        let detector = vad::create();
+        println!("detector: {}", detector.name());
+        let (tx, mut rx) = mpsc::channel(4096);
+        let mut s = Segmenter::new(detector, SegmenterConfig::default(), |a: &[f32]| Ok(format!("{} ms", a.len() / 16)), &tx, "en", 0, Box::new(|| 0));
+        for chunk in samples.chunks(1600) { s.feed(chunk, 1_000_000_000_000).unwrap(); }
+        s.finish(0).unwrap();
+        let results = drain(&mut rx);
+        let finals: Vec<u64> = results.iter().filter(|r| r.is_final).map(|r| r.duration_ms.unwrap()).collect();
+        println!("new: {} finals, {} partials, longest final {} ms, mean {} ms", finals.len(), results.len() - finals.len(), finals.iter().max().unwrap_or(&0), finals.iter().sum::<u64>() / finals.len().max(1) as u64);
+        println!("first finals (ms): {:?}", &finals[..finals.len().min(20)]);
     }
 
     #[test]

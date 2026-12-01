@@ -179,14 +179,18 @@ pub fn list_workspace_meetings(
     offset: u32,
 ) -> Result<WorkspaceMeetingPage, String> {
     let pattern = query.map(str::trim).filter(|q| !q.is_empty()).map(|q| format!("%{}%", escape_like(q)));
-    const FILTER: &str = "m.workspace_id = ?1
+    let filter_template = format!(
+        "m.workspace_id = ?1
                AND (?2 IS NULL
                     OR m.title LIKE ?2 ESCAPE '\\'
                     OR m.summary LIKE ?2 ESCAPE '\\'
-                    OR EXISTS (SELECT 1 FROM transcript_segments ts WHERE ts.meeting_id = m.id AND ts.text LIKE ?2 ESCAPE '\\'))";
+                    OR EXISTS (SELECT 1 FROM transcript_segments ts WHERE ts.meeting_id = m.id AND {visible} AND {text} LIKE ?2 ESCAPE '\\'))",
+        text = crate::db::transcript::text_sql("ts"),
+        visible = crate::db::transcript::visible_sql("ts"),
+    );
     // `UNFILED`: the meetings whose home is no workspace that exists any more
     let home_clause = if workspace_id == UNFILED { "(?1 IS NOT NULL AND m.workspace_id NOT IN (SELECT id FROM workspaces))" } else { "m.workspace_id = ?1" };
-    let filter = FILTER.replacen("m.workspace_id = ?1", home_clause, 1);
+    let filter = filter_template.replacen("m.workspace_id = ?1", home_clause, 1);
     let total: i64 = conn
         .query_row(&format!("SELECT COUNT(*) FROM meetings m WHERE {filter}"), params![workspace_id, pattern], |row| row.get(0))
         .map_err(|e| err("Couldn't list the meetings", e))?;
@@ -217,10 +221,12 @@ pub fn list_workspace_meetings(
                 ai_scenario: row.get::<_, String>(8).unwrap_or_else(|_| "team_meeting".to_string()),
                 workspace_id: row.get(9)?,
                 has_recap: row.get::<_, i32>(10)? != 0,
+                keep_forever: false,
             })
         })
         .map_err(|e| err("Couldn't list the meetings", e))?;
-    let meetings = rows.collect::<Result<Vec<_>, _>>().map_err(|e| err("Couldn't list the meetings", e))?;
+    let mut meetings = rows.collect::<Result<Vec<_>, _>>().map_err(|e| err("Couldn't list the meetings", e))?;
+    crate::db::meetings::fill_keep_flags(conn, &mut meetings);
     Ok(WorkspaceMeetingPage { meetings, total })
 }
 

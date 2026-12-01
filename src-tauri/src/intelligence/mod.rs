@@ -28,6 +28,52 @@ pub struct QuestionDetectedPayload {
 /// The generation currently in flight: its request id and cancel token.
 type InFlight = Option<(String, Arc<CancelToken>)>;
 
+/// Background generations (the automatic summary): request id and cancel token.
+/// They never take the foreground slot, so a question asked meanwhile is not refused.
+type Background = Arc<Mutex<std::collections::HashMap<String, Arc<CancelToken>>>>;
+
+/// Holds a background generation's cancel token until it is dropped. Unlike
+/// [`GenerationGuard`] it does not mark the engine busy and does not tell the live
+/// gate that a live answer runs.
+pub struct BackgroundGuard {
+    id: String,
+    background: Background,
+    cancel_token: Arc<CancelToken>,
+}
+
+impl BackgroundGuard {
+    pub fn cancel_token(&self) -> Arc<CancelToken> {
+        self.cancel_token.clone()
+    }
+}
+
+impl Drop for BackgroundGuard {
+    fn drop(&mut self) {
+        if let Ok(mut map) = self.background.lock() {
+            // Only our own entry: a newer run with the same id keeps its token.
+            if map.get(&self.id).is_some_and(|t| Arc::ptr_eq(t, &self.cancel_token)) {
+                map.remove(&self.id);
+            }
+        }
+    }
+}
+
+/// What `generate_assist` holds while it runs: the foreground slot, or (for an
+/// automatic summary) a background entry.
+pub enum Claim {
+    Foreground(GenerationGuard),
+    Background(BackgroundGuard),
+}
+
+impl Claim {
+    pub fn cancel_token(&self) -> Arc<CancelToken> {
+        match self {
+            Claim::Foreground(g) => g.cancel_token(),
+            Claim::Background(g) => g.cancel_token(),
+        }
+    }
+}
+
 /// RAII hold on the engine's "generating" state. Dropping it (on any exit path of
 /// `generate_assist`, including early `?` returns) marks the engine idle again and
 /// forgets the in-flight generation. Owns the fresh `CancelToken` of this generation.
@@ -64,6 +110,7 @@ pub struct IntelligenceEngine {
     is_generating: Arc<AtomicBool>,
     /// Request id + cancel token of the generation in flight (for the cancelled end event).
     in_flight: Arc<Mutex<InFlight>>,
+    background: Background,
     last_detected_question: Option<DetectedQuestion>,
     /// Start time of the paragraph from Them whose questions Assist stopped
     /// using because a newer question started. A final that re-sends that
@@ -83,6 +130,7 @@ impl IntelligenceEngine {
             auto_trigger: AtomicBool::new(true),
             is_generating: Arc::new(AtomicBool::new(false)),
             in_flight: Arc::new(Mutex::new(None)),
+            background: Arc::new(Mutex::new(std::collections::HashMap::new())),
             last_detected_question: None,
             dismissed_paragraph: None,
             them_final_line: None,
@@ -291,6 +339,16 @@ impl IntelligenceEngine {
         })
     }
 
+    /// Register a background generation. Always succeeds: it does not use the
+    /// foreground slot, so [`begin_generation`](Self::begin_generation) still works.
+    pub fn begin_background_generation(&self, request_id: &str) -> BackgroundGuard {
+        let cancel_token = Arc::new(CancelToken::new());
+        if let Ok(mut map) = self.background.lock() {
+            map.insert(request_id.to_string(), cancel_token.clone());
+        }
+        BackgroundGuard { id: request_id.to_string(), background: self.background.clone(), cancel_token }
+    }
+
     /// Ask the in-flight generation to stop. Returns its request id when one is running
     /// (consuming it, so the cancelled end event is emitted once).
     pub fn cancel(&self) -> Option<String> {
@@ -304,7 +362,10 @@ impl IntelligenceEngine {
     pub fn cancel_request(&self, request_id: &str) -> Option<String> {
         let mut slot = self.in_flight.lock().ok()?;
         if slot.as_ref().map(|(id, _)| id.as_str()) != Some(request_id) {
-            return None;
+            // A background generation (the automatic summary) is stopped by its own id.
+            let token = self.background.lock().ok()?.remove(request_id)?;
+            token.cancel();
+            return Some(request_id.to_string());
         }
         let (request_id, token) = slot.take()?;
         token.cancel();
@@ -386,6 +447,33 @@ mod tests {
         drop(guard);
         assert!(!engine.is_generating());
         assert!(engine.begin_generation("req-3").is_some());
+    }
+
+    #[test]
+    fn a_background_generation_never_blocks_a_question() {
+        let engine = IntelligenceEngine::new();
+        let summary = engine.begin_background_generation("auto-summary");
+        assert!(!engine.is_generating(), "the foreground slot stays free");
+        let ask = engine.begin_generation("ask-1").expect("a question is not refused while the summary runs");
+        assert!(engine.begin_generation("ask-2").is_none(), "a second question still waits for the first");
+        // Stopping the question leaves the summary running, and the other way round.
+        assert_eq!(engine.cancel_request("ask-1"), Some("ask-1".to_string()));
+        assert!(ask.cancel_token().is_cancelled() && !summary.cancel_token().is_cancelled());
+        drop(ask);
+        assert_eq!(engine.cancel_request("auto-summary"), Some("auto-summary".to_string()));
+        assert!(summary.cancel_token().is_cancelled());
+        assert_eq!(engine.cancel_request("auto-summary"), None, "stopped once");
+    }
+
+    #[test]
+    fn a_finished_background_generation_is_forgotten() {
+        let engine = IntelligenceEngine::new();
+        drop(engine.begin_background_generation("auto-summary"));
+        assert_eq!(engine.cancel_request("auto-summary"), None);
+        // a stop with no id never reaches a background generation
+        let summary = engine.begin_background_generation("auto-summary");
+        assert_eq!(engine.cancel(), None);
+        assert!(!summary.cancel_token().is_cancelled());
     }
 
     #[test]

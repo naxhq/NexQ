@@ -26,6 +26,7 @@ import { UpdateReadyToast } from "./components/UpdateToast";
 import { StoreRecoveryNotice } from "./components/StoreRecoveryNotice";
 import { NoticeStack } from "./components/NoticeStack";
 import { DatabaseDamageNotice } from "./components/DatabaseDamageNotice";
+import { RetentionNotice } from "./components/RetentionNotice";
 import { useTheme } from "./hooks/useTheme";
 import { useGlobalShortcut } from "./hooks/useGlobalShortcut";
 import { useTranslation } from "./hooks/useTranslation";
@@ -47,7 +48,11 @@ import { SHOW_MEETING_OVERLAY_EVENT, showLauncherWindow, showMeetingOverlay, sho
 import type { ShowMeetingOverlayPayload } from "./lib/windows";
 import { logToFile } from "./lib/logger";
 import { shouldToastMaterial } from "./workspace/materialNotice";
-import { emitOverlayMeetingReady, onWorkspaceMaterialUnavailable, onAudioCaptureStatus, onAudioCaptureStopped, onCaptureWarning, onOverlayMeetingReady, onStartDetectedMeeting, onStealthModeChanged } from "./lib/events";
+import { noteVocabularyDropped } from "./lib/vocabularyNotice";
+import { emitOverlayMeetingReady, onWorkspaceMaterialUnavailable, onAudioCaptureStatus, onAudioCaptureStopped, onCaptureWarning, onSTTVocabularyDropped, onOverlayMeetingReady, onStartDetectedMeeting, onStealthModeChanged, onMeetingTitleChanged } from "./lib/events";
+import { usePostMeeting } from "./hooks/usePostMeeting";
+import { useLiveMeetingTitle } from "./hooks/useLiveMeetingTitle";
+import { usePostMeetingNotice } from "./hooks/usePostMeetingNotice";
 import { createCaptureStatusHandler } from "./lib/captureStatus";
 
 // This window's views start loading as the script runs, before React has rendered anything.
@@ -231,6 +236,23 @@ function App() {
     return () => { unlisten?.(); };
   }, [windowLabel]);
 
+  // Every window: a new AI title shows where the meeting is listed
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let cancelled = false;
+    onMeetingTitleChanged((e) => useMeetingStore.getState().applyMeetingTitle(e.meeting_id, e.title))
+      .then((fn) => { if (cancelled) fn(); else unlisten = fn; })
+      .catch(() => {});
+    return () => { cancelled = true; unlisten?.(); };
+  }, []);
+
+  // LAUNCHER window: summary, final title and export once a meeting ends
+  usePostMeeting(windowLabel === "launcher");
+  usePostMeetingNotice(windowLabel === "launcher");
+
+  // LAUNCHER window: a provisional AI title while the meeting runs (cloud and CLI providers only)
+  useLiveMeetingTitle(windowLabel === "launcher");
+
   // LAUNCHER window: start the meeting the meeting-detection prompt asked for
   useEffect(() => {
     if (windowLabel !== "launcher") return;
@@ -393,7 +415,7 @@ function App() {
     }).then((unlisten) => unlisteners.push(unlisten));
 
     listen("tray_stop_meeting", () => {
-      useMeetingStore.getState().endMeetingFlow().catch((err) => {
+      useMeetingStore.getState().endMeetingFlow({ everyWindow: true }).catch((err) => {
         console.error("[App] Tray stop meeting failed:", err);
         // The meeting stays open (e.g. transcript lines not saved yet): say why.
         showToast(err instanceof Error ? err.message : "Couldn't end meeting", "error");
@@ -429,6 +451,8 @@ function App() {
     onCaptureWarning((message) => {
       showToast(message, "warning");
     }).then((unlisten) => unlisteners.push(unlisten));
+
+    onSTTVocabularyDropped(() => noteVocabularyDropped()).then((unlisten) => unlisteners.push(unlisten));
 
     const captureStatus = createCaptureStatusHandler();
     onAudioCaptureStatus(captureStatus.handle).then((unlisten) => unlisteners.push(unlisten));
@@ -553,6 +577,7 @@ function App() {
 
       {/* One-time "update ready" notice (the footer pill stays) */}
       <UpdateReadyToast />
+      {windowLabel === "launcher" && <RetentionNotice />}
       {windowLabel === "launcher" && (
         <NoticeStack>
           <StoreRecoveryNotice />

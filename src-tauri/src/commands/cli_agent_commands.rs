@@ -84,12 +84,24 @@ fn valid_model(model: &str) -> bool {
         && model.chars().all(|c| c.is_ascii_alphanumeric() || "-._:[]".contains(c))
 }
 
+/// [`valid_model`], and for OpenCode also the `/` and `@` of `provider/model`
+/// ids such as `openrouter/anthropic/claude-sonnet-4.5` (the id goes in a
+/// JSON message, never on a command line).
+fn valid_model_for(kind: CliAgentKind, model: &str) -> bool {
+    if kind != CliAgentKind::OpenCode {
+        return valid_model(model);
+    }
+    !model.is_empty()
+        && !model.starts_with(['-', '/'])
+        && model.chars().all(|c| c.is_ascii_alphanumeric() || "-._:[]/@".contains(c))
+}
+
 /// The efforts a kind's configuration may hold.
 fn efforts_of(kind: CliAgentKind) -> &'static [&'static str] {
     match kind {
         CliAgentKind::Codex => &CODEX_EFFORTS,
         // Antigravity's effort is part of the model id and ignored, but kept valid.
-        CliAgentKind::Claude | CliAgentKind::Antigravity => &EFFORTS,
+        CliAgentKind::Claude | CliAgentKind::Antigravity | CliAgentKind::OpenCode => &EFFORTS,
     }
 }
 
@@ -101,7 +113,7 @@ pub(crate) fn validate_config(kind: CliAgentKind, config: &ClaudeCliConfig) -> R
         // An empty model means "the first one the CLI lists" (Codex's default);
         // Claude always names one.
         let empty_ok = kind != CliAgentKind::Claude && model.is_empty();
-        if !empty_ok && !valid_model(model) {
+        if !empty_ok && !valid_model_for(kind, model) {
             return Err(format!("Invalid {tier} model: {model:?}"));
         }
         if !efforts_of(kind).contains(&effort.as_str()) {
@@ -149,12 +161,24 @@ pub(crate) fn set_cli_agent_config_impl(kind: CliAgentKind, config: ClaudeCliCon
 ///   bare name comes from PATH.
 /// - Codex is an npm shim (`codex.cmd`) the terminal resolves from PATH:
 ///   `codex login`, which asks Sign in with ChatGPT.
+/// - OpenCode runs its resolved program from its own folder: `opencode auth
+///   login`, which asks which provider to sign in to (the credentials stay
+///   in OpenCode's own `auth.json`). Without a resolved program, the bare name.
 /// - Antigravity runs `agy` interactively: it asks for the Google sign-in the
 ///   first time.
 pub fn login_launch(kind: CliAgentKind, bin: Option<&Path>) -> (Option<PathBuf>, String) {
     let title = format!("{} login", kind.short_name());
     if kind == CliAgentKind::Codex {
         return (None, format!(r#"/d /c start "{title}" cmd.exe /k codex login"#));
+    }
+    if kind == CliAgentKind::OpenCode {
+        let dir = bin.and_then(Path::parent).filter(|d| !d.as_os_str().is_empty());
+        let exe = match (dir.is_some(), bin.and_then(Path::file_name).and_then(|n| n.to_str())) {
+            (true, Some(name)) if name.eq_ignore_ascii_case("opencode.exe") => format!(r".\{name}"),
+            _ => "opencode".to_string(),
+        };
+        let dir = dir.filter(|_| exe.starts_with(r".\"));
+        return (dir.map(Path::to_path_buf), format!(r#"/d /c start "{title}" cmd.exe /k {exe} auth login"#));
     }
     let dir = bin.and_then(Path::parent).filter(|d| !d.as_os_str().is_empty());
     let exe = match (dir.is_some(), kind) {
@@ -238,12 +262,28 @@ mod tests {
     }
 
     #[test]
+    fn opencode_models_are_provider_slash_model_ids() {
+        let k = CliAgentKind::OpenCode;
+        assert!(validate_config(k, &ClaudeCliConfig::default_for(k)).is_ok());
+        let ok = |m: &str| ClaudeCliConfig { fast_model: m.into(), ..ClaudeCliConfig::default_for(k) };
+        for good in ["anthropic/claude-sonnet-4", "openrouter/anthropic/claude-sonnet-4.5", "amazon-bedrock/us.anthropic.claude-3-5-sonnet-20241022-v2:0", ""] {
+            assert!(validate_config(k, &ok(good)).is_ok(), "{good}");
+        }
+        for bad in ["--flag", "/etc/passwd", "a b/c", "x\\y", "a/b;c"] {
+            assert!(validate_config(k, &ok(bad)).is_err(), "{bad}");
+        }
+        // The slash is OpenCode's: the others stay as they were.
+        let codex = ClaudeCliConfig { fast_model: "a/b".into(), ..ClaudeCliConfig::default_for(CliAgentKind::Codex) };
+        assert!(validate_config(CliAgentKind::Codex, &codex).is_err());
+    }
+
+    #[test]
     fn config_validates_the_fallback_provider() {
         let with = |p: &str| ClaudeCliConfig { fallback_provider: Some(p.into()), ..Default::default() };
         for kind in CliAgentKind::ALL {
             assert!(validate_config(kind, &with("ollama")).is_ok());
             // A CLI agent is never a fallback (it needs its own sessions).
-            for cli in ["claude_cli", "antigravity_cli", "codex_cli"] {
+            for cli in ["claude_cli", "antigravity_cli", "codex_cli", "opencode_cli"] {
                 assert!(validate_config(kind, &with(cli)).is_err(), "{kind:?} -> {cli}");
             }
             assert!(validate_config(kind, &with("nope")).is_err());
@@ -277,5 +317,18 @@ mod tests {
         let (dir, line) = login_launch(CliAgentKind::Codex, Some(Path::new(r"C:\x\codex.exe")));
         assert_eq!(dir, None);
         assert_eq!(line, r#"/d /c start "Codex login" cmd.exe /k codex login"#);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn opencode_logs_in_with_auth_login_in_a_terminal_of_its_own() {
+        let bin = Path::new(r"C:\Users\a b\scoop\apps\opencode\current\opencode.exe");
+        let (dir, line) = login_launch(CliAgentKind::OpenCode, Some(bin));
+        assert_eq!(dir.as_deref(), Some(Path::new(r"C:\Users\a b\scoop\apps\opencode\current")));
+        assert_eq!(line, r#"/d /c start "OpenCode login" cmd.exe /k .\opencode.exe auth login"#);
+        // Not found, or a program of another name: the bare name from PATH.
+        let (dir, line) = login_launch(CliAgentKind::OpenCode, None);
+        assert_eq!((dir, line.as_str()), (None, r#"/d /c start "OpenCode login" cmd.exe /k opencode auth login"#));
+        assert_eq!(login_launch(CliAgentKind::OpenCode, Some(Path::new(r"C:\x\oc.exe"))).0, None);
     }
 }

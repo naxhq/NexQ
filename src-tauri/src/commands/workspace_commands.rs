@@ -1525,6 +1525,11 @@ mod tests {
         ("meeting_commands", "delete_meeting", Must),
         ("meeting_commands", "search_meetings", Read),
         ("meeting_commands", "rename_meeting", Exempt("the meeting's own title")),
+        ("meeting_commands", "suggest_meeting_title", Exempt("the meeting's own title, only while it is not the user's")),
+        ("meeting_commands", "write_export_file", Exempt("writes only into the folder the backend keeps")),
+        ("meeting_commands", "get_export_folder", Read),
+        ("meeting_commands", "pick_export_folder", Exempt("the user picks the export folder in a native dialog; stored by the backend only")),
+        ("meeting_commands", "clear_export_folder", Exempt("forgets the export folder")),
         ("meeting_commands", "update_meeting_summary", Exempt("the meeting's own text, read when a request is built")),
         ("meeting_commands", "append_transcript_segment", Exempt("the live transcript itself")),
         ("meeting_commands", "save_meeting_speakers", Exempt("the meeting's own content")),
@@ -1574,8 +1579,13 @@ mod tests {
         ("workspace_chat_commands", "get_chat_capabilities", Read),
         ("workspace_chat_commands", "ask_workspace", Exempt("a request, not a change of access")),
         ("workspace_chat_commands", "cancel_workspace_request", Exempt("stops a request")),
+        ("retention_commands", "preview_retention", Read),
+        ("retention_commands", "set_meeting_keep", Exempt("a pin on the meeting itself, changes no access")),
         ("workspace_chat_commands", "save_answer_to_library", Must),
         ("workspace_chat_commands", "add_answer_to_instructions", Must),
+        ("vocabulary_commands", "get_vocabulary", Read),
+        ("vocabulary_commands", "set_vocabulary", Exempt("a spelling list, not access to anything; read when a meeting starts")),
+        ("vocabulary_commands", "get_vocabulary_usage", Read),
     ];
 
     fn other_sources() -> Vec<(&'static str, String)> {
@@ -1587,6 +1597,8 @@ mod tests {
             ("context_commands", code(include_str!("context_commands.rs"))),
             ("sources_commands", code(include_str!("sources_commands.rs"))),
             ("workspace_chat_commands", code(include_str!("workspace_chat_commands.rs"))),
+            ("vocabulary_commands", code(include_str!("vocabulary_commands.rs"))),
+            ("retention_commands", code(include_str!("retention_commands.rs"))),
         ]
     }
 

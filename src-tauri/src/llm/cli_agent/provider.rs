@@ -89,6 +89,9 @@ fn login_hint(kind: CliAgentKind) -> String {
         CliAgentKind::Antigravity => {
             "Antigravity CLI is not logged in. Run `agy` in a terminal and sign in with Google.".into()
         }
+        CliAgentKind::OpenCode => {
+            "OpenCode has no provider signed in. Run `opencode auth login` in a terminal and pick a provider.".into()
+        }
     }
 }
 

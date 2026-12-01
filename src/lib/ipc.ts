@@ -8,11 +8,14 @@ import type {
   AutomaticModel, BriefSettings, BriefSheet, BriefState, NotetakerState, ChatCapabilities, DbIntegrityFinding, DbProblem, RetryOpenResult, ItemPref, ChatItemPrefValue, ChatMeetingPref, DeleteWorkspaceMode, ContextReport, ContextBudget, ContextDepth, IndexStatus, MeetingRecap, LibraryItem, MeetingScope, NoteText,
   MemoryItem, MemorySettings, NoteDoc, NoteEdit, NotetakerSettings, PointProgress, PointSaid,
   TalkingPoint, TalkingPointPatch, WorkspaceChat, WorkspaceChatPatch, WorkspaceDetail, WorkspaceInput, WorkspaceItemKind,
-  WorkspaceMeetingPage, WorkspaceMessage, WorkspacePatch, WorkspaceSummary,
+  WorkspaceMeetingPage, WorkspaceMessage, WorkspacePatch, WorkspaceSummary, ExportFolderInfo, VocabularyUsage, RetentionConfig, RetentionTotals,
 } from "./types";
 import type {
+  McpAppId, McpChange, McpStatus,
   StoreRecovery,
   MeetingDetectionConfig,
+  ProxyConfig,
+  ProxyTestResult,
   MeetingPromptInfo,
   StealthSupport,
   LogInfo,
@@ -292,6 +295,7 @@ export async function generateAssist(
     ...(opts.scope && opts.scope.kind !== "default" ? { scope: opts.scope } : {}),
     ...(opts.images && opts.images.length > 0 ? { images: opts.images } : {}),
     ...(opts.selectedSegmentIds && opts.selectedSegmentIds.length > 0 ? { selectedSegmentIds: opts.selectedSegmentIds } : {}),
+    ...(opts.background ? { background: true } : {}),
   });
 }
 
@@ -411,6 +415,16 @@ export async function deleteMeeting(meetingId: string): Promise<void> {
   return invoke("delete_meeting", { meetingId });
 }
 
+/** What a run with these settings would remove right now (a dry run, changes nothing). */
+export async function previewRetention(settings: RetentionConfig): Promise<RetentionTotals> {
+  return invoke<RetentionTotals>("preview_retention", { settings });
+}
+
+/** Pins a meeting ("Keep"): the retention settings never remove or trim it. */
+export async function setMeetingKeep(meetingId: string, keep: boolean): Promise<void> {
+  return invoke("set_meeting_keep", { meetingId, keep });
+}
+
 export async function searchMeetings(query: string): Promise<MeetingSummary[]> {
   const result = await invoke<string>("search_meetings", { query });
   return JSON.parse(result);
@@ -432,6 +446,43 @@ export async function saveMeetingAiInteractions(
 
 export async function renameMeeting(meetingId: string, newTitle: string): Promise<void> {
   return invoke("rename_meeting", { meetingId, newTitle });
+}
+
+/**
+ * Asks the user's model for a title. `kind` says what `text` is (a "summary" or the
+ * "transcript"). Stored only while the title is not one the user typed; every window
+ * hears `meeting_title_changed`. Returns the new title, or null when nothing changed.
+ */
+export async function suggestMeetingTitle(
+  meetingId: string,
+  kind: "summary" | "transcript",
+  text: string,
+  currentTitle?: string,
+): Promise<string | null> {
+  return invoke("suggest_meeting_title", { meetingId, kind, text, currentTitle });
+}
+
+/** The export folder the backend keeps, and whether an old unverified one is waiting to be picked again. */
+export async function getExportFolder(): Promise<ExportFolderInfo> {
+  return invoke("get_export_folder");
+}
+
+/** Opens the native folder picker; the backend checks and keeps the folder. Null when cancelled. */
+export async function pickExportFolder(): Promise<string | null> {
+  return invoke("pick_export_folder");
+}
+
+/** Forgets the export folder: nothing is written until one is picked again. */
+export async function clearExportFolder(): Promise<void> {
+  return invoke("clear_export_folder");
+}
+
+/**
+ * Writes an automatic export into the folder the backend keeps (chosen with pickExportFolder; Rust
+ * reads it itself and refuses otherwise); a taken name gets " (2)". Returns the path.
+ */
+export async function writeExportFile(stem: string, extension: string, content: string): Promise<string> {
+  return invoke("write_export_file", { stem, extension, content });
 }
 
 export async function updateMeetingSummary(meetingId: string, summary: string): Promise<void> {
@@ -566,6 +617,23 @@ export async function updateDeepgramConfig(config: DeepgramConfig): Promise<void
 
 export async function updateGroqConfig(config: GroqConfig): Promise<void> {
   return invoke("update_groq_config", { configJson: JSON.stringify(config) });
+}
+
+// == IPC: Vocabulary (names and terms speech recognition and the AI should get right) ==
+
+/** A list in order: the global one (no workspace id) or one workspace's. */
+export async function getVocabulary(workspaceId?: string | null): Promise<string[]> {
+  return invoke<string[]>("get_vocabulary", { workspaceId: workspaceId ?? null });
+}
+
+/** Saves a list; the backend cleans it again and returns what it stored. Applies to the next meeting. */
+export async function setVocabulary(terms: string[], workspaceId?: string | null): Promise<string[]> {
+  return invoke<string[]>("set_vocabulary", { workspaceId: workspaceId ?? null, terms });
+}
+
+/** What each provider takes of the terms a meeting in this workspace (none = the default one) would use. */
+export async function getVocabularyUsage(workspaceId?: string | null): Promise<VocabularyUsage> {
+  return invoke<VocabularyUsage>("get_vocabulary_usage", { workspaceId: workspaceId ?? null });
 }
 
 // == IPC: Pause Threshold ==
@@ -761,6 +829,26 @@ export async function setMeetingDetectionConfig(config: MeetingDetectionConfig):
   return invoke("set_meeting_detection_config", { config });
 }
 
+/** Network: put the proxy setting in force for the next connection. Rejects a manual address that is not valid. */
+export async function setProxyConfig(config: ProxyConfig): Promise<void> {
+  return invoke("set_proxy_config", { config });
+}
+
+/** Network: save the proxy password in the OS credential store (empty removes it). */
+export async function setProxyPassword(password: string): Promise<void> {
+  return invoke("set_proxy_password", { password });
+}
+
+/** Network: whether a proxy password is saved. The password itself is never returned. */
+export async function hasProxyPassword(): Promise<boolean> {
+  return invoke<boolean>("has_proxy_password");
+}
+
+/** Network: one request to a well-known HTTPS host through the setting in force. */
+export async function testProxyConnection(): Promise<ProxyTestResult> {
+  return invoke<ProxyTestResult>("test_proxy_connection");
+}
+
 /** The call the meeting prompt is about, if one is in progress. */
 export async function getDetectedMeeting(): Promise<MeetingPromptInfo | null> {
   return invoke<MeetingPromptInfo | null>("get_detected_meeting");
@@ -887,7 +975,7 @@ export async function setClaudeCliConfig(config: ClaudeCliConfig): Promise<void>
 }
 
 // == IPC: CLI agents (Claude / Antigravity / Codex subscription providers) ==
-// `kind` is the provider id: "claude_cli", "antigravity_cli" or "codex_cli".
+// `kind` is the provider id: "claude_cli", "antigravity_cli", "codex_cli" or "opencode_cli".
 
 /**
  * Detect the CLI, its version and login state (no model call). For Antigravity
@@ -1521,4 +1609,23 @@ export async function saveMeetingPointEdit(
 /** Settings files that were unreadable at start. Returned once. */
 export function takeStoreRecovery(): Promise<StoreRecovery[]> {
   return invoke<StoreRecovery[]>("take_store_recovery");
+}
+
+// == IPC: Use NexQ in other AI apps ==
+
+/** The switch, the workspace limit and what each app has now. */
+export function getMcpStatus(): Promise<McpStatus> {
+  return invoke<McpStatus>("get_mcp_status");
+}
+/** Let other AI apps read the meetings (`workspaceIds` empty: all workspaces). */
+export function setMcpAccess(enabled: boolean, workspaceIds: string[]): Promise<void> {
+  return invoke("set_mcp_access", { enabled, workspaceIds });
+}
+/** Add NexQ's meetings server to one app's configuration (merged, backed up first). */
+export function installMcpApp(app: McpAppId): Promise<McpChange> {
+  return invoke<McpChange>("install_mcp_app", { app });
+}
+/** Take NexQ's meetings server out of one app's configuration. */
+export function removeMcpApp(app: McpAppId): Promise<McpChange> {
+  return invoke<McpChange>("remove_mcp_app", { app });
 }

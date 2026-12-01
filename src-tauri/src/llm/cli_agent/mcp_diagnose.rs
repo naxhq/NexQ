@@ -204,7 +204,7 @@ fn code_text(status: std::process::ExitStatus) -> String {
 /// Ask the URL what an MCP client asks first and report a refusal.
 pub async fn diagnose_http(url: &str, headers: &[(String, String)], secrets: &[String]) -> Option<String> {
     // No redirects: the headers (saved secrets) go only to the URL that was saved.
-    let client = reqwest::Client::builder()
+    let client = crate::net::builder()
         .timeout(DIAGNOSE_WAIT)
         .redirect(reqwest::redirect::Policy::none())
         .build()

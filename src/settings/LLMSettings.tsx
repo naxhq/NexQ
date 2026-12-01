@@ -55,6 +55,7 @@ const PROVIDER_DISPLAY: Record<
   // Subscription CLI agents (cards in CliAgentSettings).
   antigravity_cli: { label: "Antigravity (subscription)", description: "Your own Google sign-in (beta)", requiresKey: false, isLocal: false },
   codex_cli: { label: "Codex (subscription)", description: "Your own ChatGPT login (beta)", requiresKey: false, isLocal: false },
+  opencode_cli: { label: "OpenCode", description: "The accounts and keys you gave OpenCode (beta)", requiresKey: false, isLocal: false },
 };
 
 const ALL_PROVIDERS: LLMProviderType[] = [

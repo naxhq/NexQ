@@ -709,7 +709,7 @@ async fn http_handshake_hinted(
     key: &str,
 ) -> Result<Listed, HandshakeError> {
     // No redirects: the headers (saved secrets) go only to the URL that was saved.
-    let client = reqwest::Client::builder()
+    let client = crate::net::builder()
         .connect_timeout(Duration::from_secs(15))
         .redirect(reqwest::redirect::Policy::none())
         .build()

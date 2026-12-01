@@ -10,6 +10,9 @@
 //! - Codex: the first model Codex lists, with effort `low` for Fast and
 //!   `medium` for Deep. The model names are empty ("first listed"), resolved
 //!   when a session starts.
+//! - OpenCode: no model saved ("first listed that is not a free cloud model":
+//!   its own default is a free cloud model, which NexQ never picks for the
+//!   user), and no effort (its levels differ per model).
 //!
 //! A saved model that is no longer in the CLI's catalog (renamed, retired, or
 //! never offered to this account) falls back to the first listed model when
@@ -126,6 +129,27 @@ pub fn resolve_model(kind: CliAgentKind, saved_model: &str, saved_effort: &str, 
             let effort = effective_effort_in(catalog.find(&model).as_ref(), saved_effort, &CODEX_EFFORTS);
             ResolvedModel { model, effort }
         }
+        CliAgentKind::OpenCode => ResolvedModel { model: usable_opencode_model(saved_model, catalog), effort: None },
+    }
+}
+
+/// `saved` when the catalog lists it (or there is no catalog yet), else the
+/// first listed model of a provider other than OpenCode's own hosted one. Empty
+/// when there is none: the session then refuses to start rather than use a free
+/// cloud model nobody picked.
+fn usable_opencode_model(saved: &str, catalog: &ModelCatalog) -> String {
+    match catalog.get().filter(|models| !models.is_empty()) {
+        None => saved.to_string(),
+        Some(models) => {
+            if !saved.is_empty() && catalog.find(saved).is_some() {
+                return saved.to_string();
+            }
+            models
+                .iter()
+                .find(|m| super::acp::opencode::provider_of(&m.value) != super::acp::opencode::FREE_PROVIDER)
+                .map(|m| m.value.clone())
+                .unwrap_or_default()
+        }
     }
 }
 
@@ -158,7 +182,7 @@ impl ClaudeCliConfig {
                 deep_thinking: false,
                 ..Self::default()
             },
-            CliAgentKind::Codex => Self {
+            CliAgentKind::Codex | CliAgentKind::OpenCode => Self {
                 fast_model: String::new(),
                 fast_effort: "low".into(),
                 deep_model: String::new(),
@@ -189,6 +213,27 @@ mod tests {
     }
 
     #[test]
+    fn opencode_never_falls_back_to_a_free_cloud_model_or_takes_an_effort() {
+        let catalog = ModelCatalog::default();
+        // No catalog yet: what was saved, as it is.
+        let none = resolve_model(CliAgentKind::OpenCode, "anthropic/claude-x", "high", &catalog);
+        assert_eq!((none.model.as_str(), none.effort.clone()), ("anthropic/claude-x", None));
+        catalog.set(vec![info("anthropic/claude-x", &[]), info("openai/gpt-x", &[]), info("opencode/big-pickle", &[])]);
+        assert_eq!(resolve_model(CliAgentKind::OpenCode, "openai/gpt-x", "low", &catalog).model, "openai/gpt-x");
+        // Saved nothing, or a model that is gone: the first one that is not a free cloud model.
+        assert_eq!(resolve_model(CliAgentKind::OpenCode, "", "low", &catalog).model, "anthropic/claude-x");
+        assert_eq!(resolve_model(CliAgentKind::OpenCode, "gone/model", "low", &catalog).model, "anthropic/claude-x");
+        // The user's own pick of a free one is kept.
+        assert_eq!(resolve_model(CliAgentKind::OpenCode, "opencode/big-pickle", "low", &catalog).model, "opencode/big-pickle");
+        // Only free ones listed: no model at all (the session refuses to start rather than pick one).
+        let only_free = ModelCatalog::default();
+        only_free.set(vec![info("opencode/big-pickle", &[])]);
+        assert_eq!(resolve_model(CliAgentKind::OpenCode, "", "low", &only_free).model, "");
+        // OpenCode's effort levels differ per model: none is sent.
+        assert_eq!(resolve_model(CliAgentKind::OpenCode, "openai/gpt-x", "xhigh", &catalog).effort, None);
+    }
+
+    #[test]
     fn defaults_per_kind() {
         let claude = ClaudeCliConfig::default_for(CliAgentKind::Claude);
         assert_eq!((claude.fast_model.as_str(), claude.deep_model.as_str()), ("haiku", "sonnet"));
@@ -198,6 +243,11 @@ mod tests {
         let codex = ClaudeCliConfig::default_for(CliAgentKind::Codex);
         assert_eq!((codex.fast_model.as_str(), codex.fast_effort.as_str()), ("", "low"));
         assert_eq!((codex.deep_model.as_str(), codex.deep_effort.as_str()), ("", "medium"));
+        // OpenCode: no model saved (never a free cloud model on its own), the same tiers as Codex, no thinking.
+        let opencode = ClaudeCliConfig::default_for(CliAgentKind::OpenCode);
+        assert_eq!((opencode.fast_model.as_str(), opencode.deep_model.as_str()), ("", ""));
+        assert_eq!((opencode.fast_effort.as_str(), opencode.deep_effort.as_str()), ("low", "medium"));
+        assert!(!opencode.fast_thinking && !opencode.deep_thinking && opencode.fallback_provider.is_none());
         for kind in CliAgentKind::ALL {
             let c = ClaudeCliConfig::default_for(kind);
             assert_eq!(c.fallback_provider, None);

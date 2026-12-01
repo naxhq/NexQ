@@ -1,6 +1,7 @@
 import { useMemo, useState, useRef, useCallback } from "react";
 import type { TranscriptSegment, SpeakerIdentity } from "../../lib/types";
 import { formatTimestamp } from "../../lib/utils";
+import { effectiveText } from "../../lib/transcriptText";
 import { useAudioPlayerStore } from "../../stores/audioPlayerStore";
 
 interface SpeakerTimelineProps {
@@ -63,7 +64,7 @@ export function SpeakerTimeline({
 
       const leftPct =
         ((seg.timestamp_ms - meetingStartMs) / meetingDurationMs) * 100;
-      const wordCount = seg.text.split(/\s+/).filter(Boolean).length;
+      const wordCount = effectiveText(seg).split(/\s+/).filter(Boolean).length;
       const estimatedMs = wordCount * 200;
       const widthPct = Math.max(
         0.5,
@@ -81,7 +82,7 @@ export function SpeakerTimeline({
           segmentIndex: i,
           leftPct: Math.max(0, Math.min(leftPct, 100)),
           widthPct: Math.min(widthPct, 100 - Math.max(0, leftPct)),
-          text: seg.text,
+          text: effectiveText(seg),
           timestampMs: seg.timestamp_ms,
         });
       }

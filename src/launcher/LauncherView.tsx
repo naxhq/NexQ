@@ -20,6 +20,7 @@ import { SkipLinks, useRegionKeys } from "../workspace/regions";
 import { DatabaseProblemScreen } from "../workspace/DatabaseProblemScreen";
 import { handleOpenRequest, type OpenRequest } from "../workspace/openRequest";
 import type { AudioMode, AIScenario } from "../lib/types";
+import { SttSetupBlockedError } from "../lib/sttSetup";
 import { Settings, Radio } from "lucide-react";
 import { LauncherStealthButton } from "./LauncherStealthButton";
 
@@ -54,8 +55,11 @@ export function LauncherView() {
   const openId = useWorkspaceStore((s) => s.openId);
   const database = useWorkspaceStore((s) => s.database);
 
+  const meetingAudioConfig = useConfigStore((s) => s.meetingAudioConfig);
   const [isStarting, setIsStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
+  // A start error describes the setup it failed with: changing the audio setup makes it stale.
+  useEffect(() => setStartError(null), [meetingAudioConfig]);
   const [showConflictPrompt, setShowConflictPrompt] = useState(false);
   const [showMeetingSetup, setShowMeetingSetup] = useState(false);
   // What was chosen in the setup dialog while a meeting still runs: used when "End and start new" goes ahead.
@@ -99,8 +103,11 @@ export function LauncherView() {
         showToast(toast, "success");
       } catch (err) {
         const msg = err instanceof Error ? err.message : "Failed to start meeting";
-        setStartError(msg);
-        showToast(msg, "error");
+        // A side that needs setup was already told (a toast with a button to the STT settings): say it once.
+        if (!(err instanceof SttSetupBlockedError)) {
+          setStartError(msg);
+          showToast(msg, "error");
+        }
       } finally {
         setIsStarting(false);
       }
@@ -136,6 +143,7 @@ export function LauncherView() {
     const setup = pendingMeetingSetup.current;
     pendingMeetingSetup.current = null;
     setIsStarting(true);
+    setStartError(null);
     try {
       // The overlay saves its own data: wait until every window has ended it.
       if (!(await endMeetingFromThisWindow())) {
@@ -144,7 +152,7 @@ export function LauncherView() {
       await startMeetingFlow(undefined, setup?.audioMode, setup?.scenario, setup ? { workspaceId: setup.workspaceId, borrowed: setup.borrowed } : undefined);
       showToast("New meeting started", "success");
     } catch (err) {
-      setStartError(err instanceof Error ? err.message : "Failed to start");
+      if (!(err instanceof SttSetupBlockedError)) setStartError(err instanceof Error ? err.message : "Failed to start");
     } finally {
       setIsStarting(false);
     }
@@ -213,7 +221,7 @@ export function LauncherView() {
             <DatabaseProblemScreen problem={database} />
           ) : selectedMeetingId ? (
             <Suspense fallback={null}>
-              <MeetingDetails meetingId={selectedMeetingId} onBack={() => setSelectedMeetingId(null)} />
+              <MeetingDetails key={selectedMeetingId} meetingId={selectedMeetingId} onBack={() => setSelectedMeetingId(null)} />
             </Suspense>
           ) : (
             <WorkspaceHome starting={isStarting} onStart={handleStartMeeting} onOpenMeeting={handleOpenMeeting} />

@@ -27,11 +27,12 @@ tauri-plugin-updater = "2"
 tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+toml_edit = "0.25"
 tokio = { version = "1", features = ["full"] }
 uuid = { version = "1", features = ["v4"] }
 chrono = { version = "0.4", features = ["serde"] }
 rusqlite = { version = "0.43", features = ["bundled"] }
-reqwest = { version = "0.12", features = ["json", "stream", "multipart"] }
+reqwest = { version = "0.12", features = ["json", "stream", "multipart", "socks"] }
 async-trait = "0.1"
 futures = "0.3"
 thiserror = "2"
@@ -42,6 +43,10 @@ notify = { version = "9", default-features = false, features = ["macos_fsevent"]
 lopdf = "0.47"
 tokio-tungstenite = { version = "0.30", features = ["native-tls"] }
 url = "2"
+# Proxy resolution for WebSocket tunnels: the same system/env matcher reqwest uses (src/net)
+hyper-util = { version = "0.1", default-features = false, features = ["client-proxy", "client-proxy-system"] }
+tokio-socks = "0.5"
+base64 = "0.22"
 unicode-normalization = "0.1"
 whisper-rs = "0.16"
 sha2 = "0.11"
@@ -62,6 +67,7 @@ ogg = "0.9"
 libopus_sys = { version = "0.4", features = ["static", "bundled"] }
 image = { version = "0.25", default-features = false, features = ["png"] }
 encoding_rs = "0.8"
+trash = "5"
 
 [target.'cfg(not(target_os = "macos"))'.dependencies]
 cpal = "0.18"

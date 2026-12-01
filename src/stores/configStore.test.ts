@@ -43,7 +43,7 @@ const CODEX_MODEL = {
   effort_levels: ["low", "medium", "high"],
   default_effort: "medium",
 };
-const KINDS = ["claude_cli", "antigravity_cli", "codex_cli"] as const;
+const KINDS = ["claude_cli", "antigravity_cli", "codex_cli", "opencode_cli"] as const;
 
 describe("configStore: CLI agent config", () => {
   beforeEach(() => {
@@ -85,9 +85,42 @@ describe("configStore: CLI agent config", () => {
       fast_effort: "low",
       deep_effort: "medium",
     });
+    // OpenCode saves no model either: the backend picks the first one that is not a free cloud model.
+    expect(store.getState().cliAgentConfigs.opencode_cli).toMatchObject({
+      fast_model: "",
+      deep_model: "",
+      fallback_provider: "openai",
+    });
     for (const kind of KINDS) {
       await vi.waitFor(() => expect(pushedConfigs(kind)).toContainEqual(store.getState().cliAgentConfigs[kind]));
     }
+  });
+
+  it("loads a config saved by v3.1.0 (three agents, no OpenCode) and gives OpenCode its defaults", async () => {
+    const v310 = {
+      claude_cli: { fast_model: "opus", fast_effort: "high", deep_model: "opus", deep_effort: "max", fast_thinking: false, deep_thinking: true, fallback_provider: "groq", fallback_model: "llama-3.3-70b" },
+      antigravity_cli: { fast_model: "gemini-3.8-flash-low", fast_effort: "low", deep_model: "gemini-4-neon-medium", deep_effort: "medium", fast_thinking: false, deep_thinking: false, fallback_provider: null, fallback_model: null },
+      codex_cli: { fast_model: "gpt-6-sol", fast_effort: "low", deep_model: "gpt-6-sol", deep_effort: "high", fast_thinking: false, deep_thinking: false, fallback_provider: null, fallback_model: null },
+    };
+    saved.set("llmProvider", "codex_cli");
+    saved.set("cliAgentConfigs", v310);
+    saved.set("cliAgentModels", { codex_cli: [CODEX_MODEL] });
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    const s = () => store.getState();
+    // What was saved is untouched ...
+    expect(s().cliAgentConfigs.claude_cli).toEqual(v310.claude_cli);
+    expect(s().cliAgentConfigs.codex_cli).toEqual(v310.codex_cli);
+    expect(s().llmProvider).toBe("codex_cli");
+    // ... and the new agent starts from its own defaults, with no models listed yet.
+    expect(s().cliAgentConfigs.opencode_cli).toMatchObject({ fast_model: "", deep_model: "", fast_effort: "low", deep_effort: "medium", deep_thinking: false });
+    expect(s().cliAgentModels.opencode_cli).toBeUndefined();
+    await vi.waitFor(() => expect(pushedConfigs("opencode_cli")).toContainEqual(s().cliAgentConfigs.opencode_cli));
+    // The next save writes all four.
+    s().setCliAgentConfig("opencode_cli", { ...s().cliAgentConfigs.opencode_cli, deep_model: "openai/gpt-5" });
+    await vi.waitFor(() =>
+      expect(saved.get("cliAgentConfigs")).toMatchObject({ claude_cli: { fast_model: "opus" }, opencode_cli: { deep_model: "openai/gpt-5" } }),
+    );
   });
 
   it("restores a saved per-agent config and pushes it on load", async () => {
@@ -423,9 +456,10 @@ describe("configStore: hotkeys", () => {
   });
 });
 
-describe("configStore: STT migration and the preset chip", () => {
+describe("configStore: a saved STT config loads exactly as saved", () => {
   beforeEach(() => {
     saved.clear();
+    invoke.mockClear();
     vi.spyOn(console, "log").mockImplementation(() => {});
   });
 
@@ -433,29 +467,299 @@ describe("configStore: STT migration and the preset chip", () => {
     vi.restoreAllMocks();
   });
 
-  const inPerson = (themProvider: string, preset: string | null) => ({
-    you: { role: "You", device_id: "default", is_input_device: true, stt_provider: "web_speech" },
-    them: { role: "Them", device_id: "mic_2", is_input_device: true, stt_provider: themProvider },
+  type Side = { role: string; device_id: string; is_input_device: boolean; stt_provider: string; local_model_id?: string };
+  const side = (role: "You" | "Them", provider: string, input: boolean, model?: string): Side => ({
+    role,
+    device_id: "default",
+    is_input_device: input,
+    stt_provider: provider,
+    ...(model ? { local_model_id: model } : {}),
+  });
+  const v310 = (you: Side, them: Side, preset: string | null = "My preset") => ({
+    you,
+    them,
     recording_enabled: false,
     preset_name: preset,
   });
 
-  it("clears the preset name when the migration swaps an engine (old In-Person config using whisper_cpp)", async () => {
-    saved.set("meetingAudioConfig", inPerson("whisper_cpp", "In-Person"));
-    const store = await freshStore();
-    await store.getState().loadConfig();
+  const engines = (downloaded: boolean) =>
+    JSON.stringify([
+      {
+        engine: "whisper_cpp",
+        name: "Whisper.cpp",
+        description: "",
+        models: [{ definition: { model_id: "base", engine: "whisper_cpp", display_name: "Base", size_bytes: 1, accuracy_rating: 3, speed_rating: 3, is_streaming: false }, is_downloaded: downloaded }],
+      },
+    ]);
 
-    const config = store.getState().meetingAudioConfig;
-    expect(config?.them.stt_provider).toBe("deepgram");
-    expect(config?.preset_name).toBeNull();
-    expect((saved.get("meetingAudioConfig") as { preset_name: unknown }).preset_name).toBeNull();
+  const fixtures: Record<string, ReturnType<typeof v310>> = {
+    "whisper_cpp on both sides": v310(side("You", "whisper_cpp", true, "base"), side("Them", "whisper_cpp", false, "base")),
+    "web_speech + windows_native (Them on a microphone)": v310(side("You", "web_speech", true), side("Them", "windows_native", true)),
+    "web_speech + windows_native (Them on system audio)": v310(side("You", "web_speech", true), side("Them", "windows_native", false)),
+    "deepgram + whisper_cpp": v310(side("You", "deepgram", true), side("Them", "whisper_cpp", false, "base")),
+    "whisper_cpp + deepgram": v310(side("You", "whisper_cpp", true, "base"), side("Them", "deepgram", false)),
+    "In-Person preset on whisper_cpp": v310(side("You", "web_speech", true), side("Them", "whisper_cpp", true, "base"), "In-Person"),
+  };
+
+  for (const downloaded of [true, false]) {
+    for (const [name, config] of Object.entries(fixtures)) {
+      it(`loads a v3.1.0 config unchanged: ${name}, model ${downloaded ? "downloaded" : "not downloaded"}`, async () => {
+        invoke.mockImplementation(async (cmd: string) => (cmd === "list_local_stt_engines" ? engines(downloaded) : null));
+        saved.set("meetingAudioConfig", structuredClone(config));
+        const store = await freshStore();
+        await store.getState().loadConfig();
+
+        expect(store.getState().meetingAudioConfig).toEqual(config);
+        // Nothing was written back either: the saved config is the one the person made.
+        expect(saved.get("meetingAudioConfig")).toEqual(config);
+      });
+    }
+  }
+
+  it("never writes a cloud provider onto a side that was local, whatever the pair and the devices", async () => {
+    const cloud = ["deepgram", "groq_whisper", "whisper_api", "azure_speech", "azure_mai_streaming", "cartesia", "web_speech"];
+    const all = [
+      "whisper_cpp", "sherpa_onnx", "ort_streaming", "parakeet_tdt", "windows_native",
+      "web_speech", "deepgram", "groq_whisper", "whisper_api", "azure_speech", "azure_mai_streaming", "cartesia",
+    ];
+    for (const youProvider of all) {
+      for (const themProvider of all) {
+        for (const themInput of [true, false]) {
+          for (const modelsPresent of [true, false]) {
+            saved.clear();
+            invoke.mockImplementation(async (cmd: string) => (cmd === "list_local_stt_engines" ? engines(modelsPresent) : null));
+            const config = v310(side("You", youProvider, true), side("Them", themProvider, themInput));
+            saved.set("meetingAudioConfig", structuredClone(config));
+            const store = await freshStore();
+            await store.getState().loadConfig();
+            const loaded = store.getState().meetingAudioConfig!;
+            const written = saved.get("meetingAudioConfig") as typeof config;
+            for (const [who, was] of [["you", youProvider], ["them", themProvider]] as const) {
+              const now = loaded[who].stt_provider;
+              expect(now, `${who}: ${youProvider}/${themProvider}`).toBe(was);
+              expect(written[who].stt_provider).toBe(was);
+              if (!cloud.includes(was)) expect(cloud, `${who} went from ${was} to ${now}`).not.toContain(now);
+            }
+          }
+        }
+      }
+    }
   });
 
-  it("keeps the preset name when nothing was migrated", async () => {
-    saved.set("meetingAudioConfig", inPerson("parakeet_tdt", "In-Person"));
+  it("a top-level whisper_cpp provider stays", async () => {
+    saved.set("sttProvider", "whisper_cpp");
+    saved.set("meetingAudioConfig", v310(side("You", "whisper_cpp", true), side("Them", "whisper_cpp", false)));
     const store = await freshStore();
     await store.getState().loadConfig();
+    expect(store.getState().sttProvider).toBe("whisper_cpp");
+    expect(saved.get("sttProvider")).toBe("whisper_cpp");
+  });
+});
 
-    expect(store.getState().meetingAudioConfig?.preset_name).toBe("In-Person");
+describe("configStore: the upgrade notice about Auto-Summary and AI titles", () => {
+  beforeEach(() => {
+    saved.clear();
+    invoke.mockReset();
+    invoke.mockImplementation(async () => null);
+    vi.spyOn(console, "log").mockImplementation(() => {});
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it("is pending for a config saved by an older version, which has no marker", async () => {
+    saved.set("firstRunCompleted", true);
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().postMeetingNoticePending).toBe(true);
+    expect(saved.has("autoSummaryNoticeShown")).toBe(false);
+  });
+
+  it("is pending when only a saved audio config or AI provider marks the config as older", async () => {
+    saved.set("llmProvider", "openai");
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().postMeetingNoticePending).toBe(true);
+  });
+
+  it("is never pending on a fresh install, which is marked as told", async () => {
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().postMeetingNoticePending).toBe(false);
+    expect(saved.get("autoSummaryNoticeShown")).toBe(true);
+  });
+
+  it("is not pending again once shown, and the marker is saved", async () => {
+    saved.set("firstRunCompleted", true);
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    store.getState().markPostMeetingNoticeShown();
+    expect(store.getState().postMeetingNoticePending).toBe(false);
+    await vi.waitFor(() => expect(saved.get("autoSummaryNoticeShown")).toBe(true));
+
+    const next = await freshStore();
+    await next.getState().loadConfig();
+    expect(next.getState().postMeetingNoticePending).toBe(false);
+  });
+});
+
+describe("configStore: AI titles and automatic export", () => {
+  beforeEach(() => {
+    saved.clear();
+    invoke.mockClear();
+    vi.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("an old saved config without the keys loads with the documented defaults", async () => {
+    saved.set("autoTrigger", false); // a config from before these settings
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().autoSummary).toBe(true);
+    expect(store.getState().aiTitles).toBe(true);
+    expect(store.getState().autoExport).toEqual({ enabled: false, folder: "", formats: ["markdown"] });
+    expect(store.getState().autoTrigger).toBe(false);
+  });
+
+  it("an old saved config keeps everything forever: no retention key reads as Forever for both", async () => {
+    saved.set("autoTrigger", false); // a config from before retention existed
+    const store = await freshStore();
+    expect(store.getState().retention).toEqual({ audio: "forever", transcripts: "forever", deleteMeeting: false });
+    await store.getState().loadConfig();
+    expect(store.getState().retention).toEqual({ audio: "forever", transcripts: "forever", deleteMeeting: false });
+    // a damaged value does not remove anything either
+    saved.set("retention", { audio: "2 years", transcripts: 3, deleteMeeting: "yes" });
+    const again = await freshStore();
+    await again.getState().loadConfig();
+    expect(again.getState().retention).toEqual({ audio: "forever", transcripts: "forever", deleteMeeting: false });
+  });
+
+  it("restores and saves the retention setting in config.json for the backend to read", async () => {
+    saved.set("retention", { audio: "1m", transcripts: "1y", deleteMeeting: true });
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().retention).toEqual({ audio: "1m", transcripts: "1y", deleteMeeting: true });
+    store.getState().setRetention({ audio: "1w", transcripts: "forever", deleteMeeting: false });
+    await vi.waitFor(() => expect(saved.get("retention")).toEqual({ audio: "1w", transcripts: "forever", deleteMeeting: false }));
+  });
+
+  it("restores saved values and a damaged export value still gives a complete setting", async () => {
+    saved.set("aiTitles", false);
+    saved.set("autoSummary", false);
+    saved.set("autoExport", { enabled: true });
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().aiTitles).toBe(false);
+    expect(store.getState().autoSummary).toBe(false);
+    expect(store.getState().autoExport).toEqual({ enabled: true, folder: "", formats: ["markdown"] });
+  });
+
+  it("takes the export folder from the backend and never from config.json", async () => {
+    saved.set("autoExport", { enabled: true, folder: "C:/Old", formats: ["markdown"] });
+    invoke.mockImplementation(async (cmd: string) => (cmd === "get_export_folder" ? { folder: null } : null));
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().autoExport.folder).toBe("");
+
+    invoke.mockImplementation(async (cmd: string) => (cmd === "get_export_folder" ? { folder: "D:/Out" } : null));
+    await store.getState().refreshExportFolder();
+    expect(store.getState().autoExport.folder).toBe("D:/Out");
+    invoke.mockImplementation(async () => null);
+  });
+
+  it("a folder is picked and cleared by the backend", async () => {
+    saved.set("autoExport", { enabled: true, folder: "C:/Old", formats: ["markdown"] });
+    invoke.mockImplementation(async (cmd: string) => (cmd === "pick_export_folder" ? "D:/Picked" : null));
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    await store.getState().pickExportFolder();
+    expect(invoke).toHaveBeenCalledWith("pick_export_folder", undefined);
+    expect(store.getState().autoExport.folder).toBe("D:/Picked");
+
+    invoke.mockImplementation(async (cmd: string) => (cmd === "get_export_folder" ? { folder: null } : null));
+    await store.getState().clearExportFolder();
+    expect(invoke).toHaveBeenCalledWith("clear_export_folder", undefined);
+    expect(store.getState().autoExport.folder).toBe("");
+    invoke.mockImplementation(async () => null);
+  });
+
+  it("persists a change, merging into the saved export setting", async () => {
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    store.getState().setAiTitles(false);
+    store.getState().setAutoExport({ enabled: true });
+    store.getState().setAutoExport({ formats: ["vtt", "bogus" as never] });
+    await vi.waitFor(() => expect(saved.get("autoExport")).toEqual({ enabled: true, formats: ["vtt"] }));
+    expect(saved.get("aiTitles")).toBe(false);
+  });
+});
+
+describe("configStore: proxy", () => {
+  beforeEach(() => {
+    saved.clear();
+    invoke.mockClear();
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const pushedProxies = () =>
+    invoke.mock.calls.filter(([cmd]) => cmd === "set_proxy_config").map(([, args]) => (args as { config: unknown }).config);
+
+  it("a config saved before the setting existed means the system proxy, and is pushed to the backend", async () => {
+    saved.set("theme", "dark");
+    saved.set("llmProvider", "openai");
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().proxy).toEqual({ mode: "system", url: "", username: "", bypass: "" });
+    expect(store.getState().proxyError).toBeNull();
+    await vi.waitFor(() => expect(pushedProxies()).toContainEqual({ mode: "system", url: "", username: "", bypass: "" }));
+    // loading must not write the key: an old config stays as it was until the user changes it
+    expect(saved.has("proxy")).toBe(false);
+  });
+
+  it("a saved config with a missing field or an unknown mode loads safely", async () => {
+    saved.set("proxy", { mode: "manual", url: "proxy.corp:8080" });
+    let store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().proxy).toEqual({ mode: "manual", url: "proxy.corp:8080", username: "", bypass: "" });
+
+    saved.set("proxy", { mode: "pac", url: 42 });
+    store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().proxy).toEqual({ mode: "system", url: "", username: "", bypass: "" });
+  });
+
+  it("a change is saved without the password and applied right away", async () => {
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    await vi.waitFor(() => expect(pushedProxies()).toHaveLength(1));
+    invoke.mockClear();
+    const next = { mode: "manual" as const, url: "http://p:8080", username: "alice", bypass: "a.com" };
+    store.getState().setProxy(next);
+    await vi.waitFor(() => expect(saved.get("proxy")).toEqual(next));
+    expect(pushedProxies()).toEqual([next]);
+    expect(Object.keys(saved.get("proxy") as object)).not.toContain("password");
+  });
+
+  it("shows why the backend refused a setting", async () => {
+    invoke.mockImplementation(async (cmd: string) => {
+      if (cmd === "set_proxy_config") throw new Error("Enter the proxy address");
+      return null;
+    });
+    try {
+      const store = await freshStore();
+      await store.getState().loadConfig();
+      store.getState().setProxy({ mode: "manual", url: "", username: "", bypass: "" });
+      await vi.waitFor(() => expect(store.getState().proxyError).toBe("Enter the proxy address"));
+      store.getState().setProxy({ mode: "none", url: "", username: "", bypass: "" });
+      expect(store.getState().proxyError).toBeNull();
+    } finally {
+      invoke.mockImplementation(async () => null);
+    }
   });
 });

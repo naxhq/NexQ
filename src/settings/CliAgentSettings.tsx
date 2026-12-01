@@ -160,7 +160,13 @@ function statusLine(
     case "connected":
     case "api_billed": {
       const auth = status?.auth;
-      const who = auth?.email ?? (auth?.auth_method === "google" ? "Signed in with Google" : "Logged in");
+      const who =
+        auth?.email ??
+        (auth?.auth_method === "google"
+          ? "Signed in with Google"
+          : auth?.auth_method === "opencode"
+            ? "Signed in to a provider"
+            : "Logged in");
       return state === "api_billed"
         ? [who, "Not on a subscription"].join(" · ")
         : [who, planLabel(auth?.subscription_type ?? null)].filter(Boolean).join(" · ");
@@ -625,7 +631,7 @@ function ModelSettings({ agent, active }: { agent: CliAgentInfo; active: boolean
         {rows.map((row) => {
           const saved = config[row.model];
           // Claude passes its aliases through; the others run the first listed model when the saved one is gone.
-          const info = isClaude ? findClaudeModel(models, saved) : resolveListedModel(models, saved);
+          const info = isClaude ? findClaudeModel(models, saved) : resolveListedModel(models, saved, kind);
           const listed = isClaude
             ? [...latest, ...pinned].some((o) => o.value === saved)
             : models.some((m) => m.value === info?.value);
@@ -721,10 +727,8 @@ function ModelSettings({ agent, active }: { agent: CliAgentInfo; active: boolean
           );
         })}
       </div>
-      {!agent.supportsEffort && (
-        <p className="mt-2 text-meta text-muted-foreground/70">
-          {agent.name} puts the effort level in the model name, so there is no separate effort setting.
-        </p>
+      {!agent.supportsEffort && agent.effortNote && (
+        <p className="mt-2 text-meta text-muted-foreground/70">{agent.effortNote}</p>
       )}
     </div>
   );
