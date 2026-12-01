@@ -392,13 +392,21 @@ mod tests {
             .collect()
     }
 
+    /// Whether the environment demands the ONNX Runtime tests run instead of skip.
+    fn require_ort() -> bool {
+        std::env::var("NEXQ_REQUIRE_ORT").is_ok_and(|v| !v.is_empty() && v != "0")
+    }
+
     #[test]
     fn silero_runs_and_tells_silence_from_a_voiced_signal() {
         // Needs the ONNX Runtime library staged next to the app (src-tauri/ort,
-        // from scripts/fetch-onnxruntime.mjs). Without it there is nothing to run.
+        // from scripts/fetch-onnxruntime.mjs). Without it the test skips, unless
+        // NEXQ_REQUIRE_ORT=1 is set, which makes it fail.
         let mut vad = match SileroVad::load() {
             Ok(vad) => vad,
             Err(error) => {
+                // NEXQ_REQUIRE_ORT=1 (release checks, CI) turns the skip into a failure.
+                assert!(!require_ort(), "NEXQ_REQUIRE_ORT is set but the Silero model can't run: {error}");
                 eprintln!("skipping the Silero test: {error}");
                 return;
             }
