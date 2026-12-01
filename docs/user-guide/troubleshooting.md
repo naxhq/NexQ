@@ -249,7 +249,7 @@ OpenCode is signed in but a tier has no model yet, so NexQ is not using it. NexQ
 
 ### OpenCode Says "Needs OpenCode 1.19.x"
 
-NexQ only works with OpenCode 1.19.x, because its lock-down (the settings that stop OpenCode from running commands or reading your files) is written for that release line, and a different one might not honor it. NexQ doesn't start OpenCode at all on another release, newer or older. In a terminal, run `npm i -g opencode-ai@1.19`; this also takes you back from a newer release. Then click **Check connection**. When a newer line has been tested, a NexQ update will say so.
+NexQ only works with OpenCode 1.19.x, because its lock-down (the settings that stop OpenCode from running commands or reading your files) is written for that release line, and a different one might not honor it. NexQ doesn't start OpenCode at all on another release, newer or older. In a terminal, run `npm i -g opencode-ai@1.19`; this also takes you back from a newer release. Then click **Check connection**. OpenCode may update itself past 1.19 on its own; to stay on 1.19, set `"autoupdate": false` in your own OpenCode config (`opencode.json`). When a newer line has been tested, a NexQ update will say so.
 
 ### "Something this answer used was moved out of this workspace"
 

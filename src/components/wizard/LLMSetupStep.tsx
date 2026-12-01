@@ -99,7 +99,7 @@ export function LLMSetupStep({
 
   const hasLocalLLM = ollamaRunning || lmStudioRunning;
 
-  // Subscription CLIs on this PC (Claude Code, Antigravity, Codex): offered as providers once detected.
+  // CLI agents on this PC (Claude Code, Antigravity, Codex, OpenCode): offered as providers once detected.
   const agentStatuses = useAgentStore((s) => s.statuses);
   const agentChecking = useAgentStore((s) => s.checking);
   const refreshAgentStatus = useAgentStore((s) => s.refreshStatus);
@@ -146,6 +146,18 @@ export function LLMSetupStep({
   const agentConfigs = useConfigStore((s) => s.cliAgentConfigs);
   const agentCatalogs = useConfigStore((s) => s.cliAgentModels);
   const setCliAgentConfig = useConfigStore((s) => s.setCliAgentConfig);
+  // The models of a signed-in OpenCode are listed on demand: the catalog is only filled at startup
+  // (when it was signed in then), or by a check. Asked once per visit; "Check again" asks again.
+  const refreshAgentModels = useAgentStore((s) => s.refreshModels);
+  const agentModelsLoading = useAgentStore((s) => (isCliAgent(selectedProvider) ? !!s.modelsRefreshing[selectedProvider] : false));
+  const [modelsAsked, setModelsAsked] = useState<Partial<Record<LLMProviderType, boolean>>>({});
+  const agentCatalogEmpty = isCliAgent(selectedProvider) && (agentCatalogs[selectedProvider] ?? []).length === 0;
+  useEffect(() => {
+    if (selectedProvider !== "opencode_cli" || !agentLoggedIn || !agentCatalogEmpty || agentModelsLoading) return;
+    if (modelsAsked[selectedProvider]) return;
+    setModelsAsked((asked) => ({ ...asked, [selectedProvider]: true }));
+    void refreshAgentModels(selectedProvider);
+  }, [selectedProvider, agentLoggedIn, agentCatalogEmpty, agentModelsLoading, modelsAsked, refreshAgentModels]);
   const agentNeedsPick =
     isCliAgent(selectedProvider) && agentNeedsModel(selectedProvider, agentConfigs[selectedProvider], agentCatalogs[selectedProvider]);
   const agentChecked = isCliAgent(selectedProvider) && !!agentChecking[selectedProvider];
@@ -359,34 +371,58 @@ export function LLMSetupStep({
                 <p className="text-xs font-medium text-warning">
                   Signed in, but not ready: pick a model for each tier. NexQ never picks one for you.
                 </p>
-                {(["fast_model", "deep_model"] as const).map((tier) => {
-                  const config = agentConfigs[agent.id];
-                  const groups = opencodeProviderGroups(agentCatalogs[agent.id] ?? []);
-                  return (
-                    <label key={tier} className="flex items-center gap-3 text-xs text-muted-foreground">
-                      <span className="w-20 shrink-0">{tier === "fast_model" ? "Fast model" : "Deep model"}</span>
-                      <select
-                        aria-label={tier === "fast_model" ? "Fast model" : "Deep model"}
-                        value={config?.[tier] ?? ""}
-                        onChange={(e) => setCliAgentConfig(agent.id, { ...config, [tier]: e.target.value })}
-                        className="min-w-0 flex-1 rounded-lg border border-border/40 bg-background px-2 py-1.5 text-xs text-foreground"
-                      >
-                        <option value="" disabled>
-                          {groups.length === 0 ? "No model available" : "Pick a model"}
-                        </option>
-                        {groups.map((g) => (
-                          <optgroup key={g.id} label={g.perUse ? `${g.label} (pay per use)` : g.label}>
-                            {g.models.map((m) => (
-                              <option key={m.value} value={m.value}>
-                                {opencodeModelName(m)}
-                              </option>
-                            ))}
-                          </optgroup>
-                        ))}
-                      </select>
-                    </label>
-                  );
-                })}
+                {agentCatalogEmpty && (agentModelsLoading || !modelsAsked[agent.id]) ? (
+                  <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    Loading models…
+                  </p>
+                ) : agentCatalogEmpty ? (
+                  <div className="space-y-2">
+                    <p className="text-xs text-muted-foreground">
+                      OpenCode listed no models. {agent.loginHint}
+                    </p>
+                    <button
+                      onClick={async () => {
+                        await refreshAgentStatus(agent.id, { refresh: true });
+                        void refreshAgentModels(agent.id);
+                      }}
+                      disabled={agentChecked || agentModelsLoading}
+                      className="inline-flex items-center gap-2 rounded-xl border border-border/40 bg-background px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {agentChecked || agentModelsLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
+                      Check again
+                    </button>
+                  </div>
+                ) : (
+                  (["fast_model", "deep_model"] as const).map((tier) => {
+                    const config = agentConfigs[agent.id];
+                    const groups = opencodeProviderGroups(agentCatalogs[agent.id] ?? []);
+                    return (
+                      <label key={tier} className="flex items-center gap-3 text-xs text-muted-foreground">
+                        <span className="w-20 shrink-0">{tier === "fast_model" ? "Fast model" : "Deep model"}</span>
+                        <select
+                          aria-label={tier === "fast_model" ? "Fast model" : "Deep model"}
+                          value={config?.[tier] ?? ""}
+                          onChange={(e) => setCliAgentConfig(agent.id, { ...config, [tier]: e.target.value })}
+                          className="min-w-0 flex-1 rounded-lg border border-border/40 bg-background px-2 py-1.5 text-xs text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20"
+                        >
+                          <option value="" disabled>
+                            Pick a model
+                          </option>
+                          {groups.map((g) => (
+                            <optgroup key={g.id} label={g.perUse ? `${g.label} (pay per use)` : g.label}>
+                              {g.models.map((m) => (
+                                <option key={m.value} value={m.value}>
+                                  {opencodeModelName(m)}
+                                </option>
+                              ))}
+                            </optgroup>
+                          ))}
+                        </select>
+                      </label>
+                    );
+                  })
+                )}
               </div>
             ) : agentLoggedIn ? (
               <div className="flex flex-wrap items-center gap-3">

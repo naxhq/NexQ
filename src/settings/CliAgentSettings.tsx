@@ -188,7 +188,12 @@ function statusLine(
 }
 
 /** Outcome of the last check, shown next to Check connection; color only where it means something. */
-function checkResult(state: ConnectionState, error: string | undefined): { text: string; className: string } | null {
+function checkResult(
+  state: ConnectionState,
+  error: string | undefined,
+  status?: CliAgentStatus,
+  kind?: CliAgentKind,
+): { text: string; className: string } | null {
   if (state === "checking") return null;
   // The last check itself failed: say so, not the state an earlier check found.
   if (error) return { text: `Couldn't check: ${error}`, className: "text-warning" };
@@ -206,7 +211,8 @@ function checkResult(state: ConnectionState, error: string | undefined): { text:
     case "npm_only":
       return { text: "npm install found — needs the native installer", className: "text-warning" };
     case "outdated":
-      return { text: "Update needed", className: "text-warning" };
+      // An OpenCode newer than the tested line is not "too old": it needs that line.
+      return { text: needsReleaseLine(status, kind) ? outdatedLine(status, kind) : "Update needed", className: "text-warning" };
     case "pick_model":
       return { text: "Pick a model", className: "text-warning" };
     case "not_installed":
@@ -264,8 +270,9 @@ interface CliAgentSettingsProps {
 
 /**
  * "Subscription (local CLI)" group of the AI provider settings: Claude,
- * Antigravity and Codex driven through the user's own login (Beta). One tile
- * per agent; the selected one shows its connection, models and fallback.
+ * Antigravity and Codex driven through the user's own login, and OpenCode through
+ * the provider accounts it was given (Beta). One tile per agent; the selected one
+ * shows its connection, models and fallback.
  */
 export function CliAgentSettings({ selectedProvider, activeProvider, inUseLabel, onSelect }: CliAgentSettingsProps) {
   const refreshStatus = useAgentStore((s) => s.refreshStatus);
@@ -372,7 +379,7 @@ function AgentDetails({
   const statusError = useAgentStore((s) => s.statusErrors[kind]);
   const modelsRefreshing = useAgentStore((s) => !!s.modelsRefreshing[kind]);
   const now = useNow(15_000);
-  const result = checkResult(state, statusError);
+  const result = checkResult(state, statusError, status, kind);
   // A check covers both the connection and the model list.
   const busy = checking || modelsRefreshing;
 

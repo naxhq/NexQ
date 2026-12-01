@@ -965,6 +965,9 @@ describe("CliAgentSettings: Antigravity and Codex", () => {
     // The tile says it too, and a status that names a minimum version (Claude's) is not read as a release line.
     expect(within(screen.getByRole("button", { name: /^OpenCode\b/ })).getByText("Needs OpenCode 1.19.x")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Use OpenCode" })).toBeDisabled();
+    // A newer OpenCode is not "too old": the check result and the state line say what it needs.
+    expect(screen.queryByText("Update needed")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Needs OpenCode 1.19.x"));
   });
 
   it("OpenCode: not installed names the npm package, signed out names opencode auth login and opens its terminal", async () => {
