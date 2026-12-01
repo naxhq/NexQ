@@ -58,6 +58,9 @@ impl Collected {
         let inner = self.0.clone();
         Box::new(move |s: &str| inner.lock().unwrap().push(s.to_string()))
     }
+    pub(super) fn text_chunks(&self) -> Vec<String> {
+        self.0.lock().unwrap().iter().filter(|s| !s.is_empty() && !is_activity(s) && !s.starts_with('\u{1}')).cloned().collect()
+    }
     pub(super) fn tools(&self) -> Vec<String> {
         self.0.lock().unwrap().iter().filter(|s| is_activity(s)).cloned().collect()
     }
@@ -183,5 +186,42 @@ fn live_opencode_resolved_config_is_locked_down() {
         assert_eq!(r["permission"], "external_directory", "only its own tool-output folder may follow the deny-all rule: {r}");
         assert!(r["pattern"].as_str().unwrap_or_default().contains("tool-output"), "{r}");
     }
+    assert_eq!(before, user_files(), "the user's own OpenCode files changed");
+}
+
+/// A real cloud model answering through OpenCode with a Google key from the
+/// environment (`GEMINI_API_KEY`, pay per use). One short prompt on the
+/// cheapest Flash model the catalog offers.
+#[tokio::test]
+#[ignore = "needs opencode on PATH and GEMINI_API_KEY (pay per use)"]
+async fn live_opencode_real_model_with_env_key() {
+    assert!(std::env::var_os("GEMINI_API_KEY").is_some(), "GEMINI_API_KEY not set");
+    let before = user_files();
+    let catalog = fetch_models(CliAgentKind::OpenCode).await.expect("fetch_models");
+    let ids: Vec<String> = catalog.into_iter().map(|m| m.value).filter(|m| m.starts_with("google/")).collect();
+    let model = ids
+        .iter()
+        .find(|m| m.contains("flash-lite"))
+        .or(ids.iter().find(|m| m.contains("flash")))
+        .cloned()
+        .unwrap_or_else(|| panic!("no google flash model in {ids:?}"));
+    eprintln!("model: {model}");
+    let started = std::time::Instant::now();
+    let session = spawner::start_opencode(config(&model)).await.expect("start");
+    eprintln!("ready after {:?}", started.elapsed());
+    let asked = std::time::Instant::now();
+    let (result, got) = ask(&session, "Count from 1 to 30 in words, separated by commas. Output nothing else.").await;
+    let result = result.expect("turn");
+    let chunks = got.text_chunks();
+    eprintln!("answer after {:?}, chunks: {} text: {:?}", asked.elapsed(), chunks.len(), result.text);
+    assert!(!result.is_error);
+    assert!(result.text.to_lowercase().contains("thirty"), "{:?}", result.text);
+    assert!(chunks.len() > 1, "expected streaming, got {chunks:?}");
+    assert!(got.tools().is_empty(), "no tools expected: {:?}", got.tools());
+    let (again, _) = ask(&session, "What was the last number? One word.").await;
+    eprintln!("second: {:?}", again.as_ref().map(|r| r.text.clone()));
+    assert!(again.expect("second turn").text.to_lowercase().contains("thirty"));
+    session.close().await;
+    assert!(!session.is_alive());
     assert_eq!(before, user_files(), "the user's own OpenCode files changed");
 }
