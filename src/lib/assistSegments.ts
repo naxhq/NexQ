@@ -1,5 +1,6 @@
 import type { AssistTranscriptSegment, SpeakerIdentity } from "./types";
 import { assistSpeakerLabel } from "./speakerLabels";
+import { effectiveText } from "./transcriptText";
 
 type FinalSegment = Pick<AssistTranscriptSegment, "text" | "speaker" | "timestamp_ms"> & {
   id: string;
@@ -29,7 +30,7 @@ export function assistSegments(
   const nameOf = (key: string) => names.get(key);
   const labelled = finals.map((s) => ({
     id: s.id,
-    text: s.text,
+    text: effectiveText(s),
     speaker: assistSpeakerLabel(s, nameOf),
     timestamp_ms: s.timestamp_ms,
   }));

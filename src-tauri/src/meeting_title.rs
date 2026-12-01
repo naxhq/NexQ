@@ -136,7 +136,7 @@ fn find_ascii_ci(hay: &str, needle: &str) -> Option<usize> {
 }
 
 /// `<think>...</think>` out (any letter case), also an unclosed one (everything after it).
-fn strip_think(text: &str) -> String {
+pub(crate) fn strip_think(text: &str) -> String {
     const OPEN: &str = "<think>";
     const CLOSE: &str = "</think>";
     let mut out = String::new();

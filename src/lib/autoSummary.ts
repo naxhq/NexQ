@@ -1,6 +1,7 @@
 // The summary written by itself when a meeting ends (setting "Auto-Summary").
 import type { Meeting } from "./types";
 import { assistSegments } from "./assistSegments";
+import { effectiveSegments, effectiveText } from "./transcriptText";
 import { isCliAgent } from "./cliAgents";
 
 /** A model is set up: a chosen model, or a subscription CLI (which has its own default). */
@@ -24,7 +25,7 @@ export function shouldAutoSummarize(i: AutoSummaryInput): boolean {
 }
 
 export function spokenSegmentCount(meeting: Pick<Meeting, "transcript">): number {
-  return meeting.transcript.filter((s) => s.is_final && s.text.trim().length > 0).length;
+  return effectiveSegments(meeting.transcript).filter((s) => s.is_final && effectiveText(s).trim().length > 0).length;
 }
 
 /** Longest a background summary may take before it is given up (the meeting stays without one). */

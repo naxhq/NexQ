@@ -4,6 +4,7 @@
 // replaces a title the user typed.
 import type { TranscriptSegment, Meeting, SpeakerIdentity } from "./types";
 import { assistSegments } from "./assistSegments";
+import { effectiveSegments, effectiveText } from "./transcriptText";
 
 /** First provisional title once the meeting has this much talk. */
 export const FIRST_TITLE_MS = 3 * 60_000;
@@ -58,7 +59,7 @@ type TitleSegment = Pick<TranscriptSegment, "id" | "text" | "speaker" | "timesta
 
 /** "You: ..." / "Them: ..." lines of the final segments, cut to a size that can be sent. */
 export function titleTranscript(segments: TitleSegment[], speakers?: SpeakerIdentity[]): string {
-  const finals = segments.filter((s) => s.is_final && s.text.trim().length > 0);
+  const finals = effectiveSegments(segments).filter((s) => s.is_final && effectiveText(s).trim().length > 0);
   const lines = assistSegments(finals, false, speakers).map(
     (s) => `${s.speaker === "User" ? "You" : s.speaker}: ${s.text.trim()}`,
   );

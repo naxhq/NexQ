@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use rusqlite::{params, Connection};
+use rusqlite::Connection;
 
 use super::scope_adapter::HomeMeeting;
 use crate::workspace_search::context_plan::{clean_line, neutralise};
@@ -24,15 +24,8 @@ fn mmss(ms: i64) -> String {
 }
 
 fn transcript_lines(conn: &Connection, meeting_id: &str, started_ms: Option<i64>) -> Vec<(String, String, i64)> {
-    let Ok(mut stmt) = conn.prepare(
-        "SELECT speaker, text, timestamp_ms FROM transcript_segments
-         WHERE meeting_id = ?1 AND is_final = 1 AND TRIM(text) != '' ORDER BY timestamp_ms, id",
-    ) else {
-        return Vec::new();
-    };
-    let raw: Vec<(String, String, i64)> = stmt
-        .query_map(params![meeting_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
-        .map(|rows| rows.filter_map(|r| r.ok()).collect())
+    let raw: Vec<(String, String, i64)> = crate::db::transcript::final_lines(conn, meeting_id)
+        .map(|lines| lines.into_iter().map(|l| (l.speaker, l.text, l.timestamp_ms)).collect())
         .unwrap_or_default();
     // times since the meeting started, whatever the speech provider stamped
     let base = crate::live_common::base_ms(started_ms, raw.iter().map(|x| x.2));

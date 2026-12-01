@@ -255,7 +255,10 @@ pub async fn translate_batch(
         let db = db_arc.lock().map_err(|_| "DB lock poisoned")?;
 
         let total = db.connection().query_row(
-            "SELECT COUNT(*) FROM transcript_segments WHERE meeting_id = ?1 AND is_final = 1",
+            &format!(
+                "SELECT COUNT(*) FROM transcript_segments ts WHERE ts.meeting_id = ?1 AND ts.is_final = 1 AND {}",
+                crate::db::transcript::visible_sql("ts"),
+            ),
             [&meeting_id],
             |row| row.get::<_, i64>(0),
         ).map_err(|e| e.to_string())? as usize;
@@ -264,15 +267,17 @@ pub async fn translate_batch(
             db.connection(), &meeting_id, &target,
         ).map_err(|e| e.to_string())?;
 
-        let mut stmt = db.connection().prepare(
-            "SELECT ts.id, ts.text FROM transcript_segments ts
-             WHERE ts.meeting_id = ?1 AND ts.is_final = 1
+        let mut stmt = db.connection().prepare(&format!(
+            "SELECT ts.id, {text} FROM transcript_segments ts
+             WHERE ts.meeting_id = ?1 AND ts.is_final = 1 AND {visible}
                AND ts.id NOT IN (
                  SELECT segment_id FROM transcript_translations
                  WHERE meeting_id = ?1 AND target_lang = ?2
                )
-             ORDER BY ts.timestamp_ms"
-        ).map_err(|e| e.to_string())?;
+             ORDER BY ts.timestamp_ms",
+            text = crate::db::transcript::text_sql("ts"),
+            visible = crate::db::transcript::visible_sql("ts"),
+        )).map_err(|e| e.to_string())?;
         let rows = stmt.query_map([&meeting_id, &target], |row| {
             Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
         }).map_err(|e| e.to_string())?
@@ -549,10 +554,12 @@ pub async fn export_translated_transcript(
     let db = db_arc.lock().map_err(|_| "DB lock poisoned")?;
 
     // Load segments
-    let mut seg_stmt = db.connection().prepare(
-        "SELECT id, text, speaker, timestamp_ms FROM transcript_segments
-         WHERE meeting_id = ?1 AND is_final = 1 ORDER BY timestamp_ms"
-    ).map_err(|e| e.to_string())?;
+    let mut seg_stmt = db.connection().prepare(&format!(
+        "SELECT ts.id, {text}, ts.speaker, ts.timestamp_ms FROM transcript_segments ts
+         WHERE ts.meeting_id = ?1 AND ts.is_final = 1 AND {visible} ORDER BY ts.timestamp_ms",
+        text = crate::db::transcript::text_sql("ts"),
+        visible = crate::db::transcript::visible_sql("ts"),
+    )).map_err(|e| e.to_string())?;
 
     let segments: Vec<(String, String, String, i64)> = seg_stmt
         .query_map([&meeting_id], |row| {

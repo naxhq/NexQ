@@ -7,5 +7,10 @@ fn main() {
     if nexq_lib::notes_mcp::is_notes_mode(std::env::args_os()) {
         std::process::exit(nexq_lib::notes_mcp::run_stdio());
     }
+    // `nexq.exe --mcp`: the meetings server other AI apps start (Claude
+    // Desktop, Cursor, ...). Same rule: before the app starts.
+    if nexq_lib::meetings_mcp::is_mcp_mode(std::env::args_os()) {
+        std::process::exit(nexq_lib::meetings_mcp::run_stdio());
+    }
     nexq_lib::run()
 }

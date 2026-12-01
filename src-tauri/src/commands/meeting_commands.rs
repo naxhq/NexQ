@@ -290,7 +290,7 @@ fn past_transcript(transcript: &serde_json::Value, names: &HashMap<String, Strin
         .iter()
         .filter(|item| item.get("is_final").and_then(|v| v.as_bool()).unwrap_or(true))
         .filter_map(|item| {
-            let text = item.get("text")?.as_str()?.trim();
+            let text = crate::db::transcript::effective_text_of(item)?.trim();
             if text.is_empty() {
                 return None;
             }
