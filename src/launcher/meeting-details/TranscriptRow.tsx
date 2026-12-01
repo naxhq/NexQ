@@ -1,9 +1,23 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { readableOn, readingTextColor, useIsLight } from "../../lib/themeText";
 import { createPortal } from "react-dom";
-import { Bookmark as BookmarkIcon, Globe, RefreshCw } from "lucide-react";
+import { Bookmark as BookmarkIcon, EyeOff, Globe, Pencil, RefreshCw, Undo2 } from "lucide-react";
+import { Tooltip } from "../../ui";
 import type { TranslationResult, TranslationDisplayMode } from "../../lib/types";
 import type { MergedSegment } from "../../lib/mergeSegments";
+import { diffWords } from "../../lib/wordDiff";
+
+/** What a row of a saved meeting can do to its transcript (the original is never lost). */
+export interface RowEditing {
+  /** Show the lines as they were said, edits aside. */
+  showOriginal: boolean;
+  /** The user saved new text for the row. */
+  onSave: (row: MergedSegment, text: string) => void;
+  /** Take the row out of the transcript (it stays, collapsed, and can be restored). */
+  onHide: (row: MergedSegment) => void;
+  /** Put the original back. */
+  onRestore: (row: MergedSegment) => void;
+}
 
 export interface TranscriptRowProps {
   segment: MergedSegment;
@@ -43,6 +57,8 @@ export interface TranscriptRowProps {
   onContextMenu?: (e: React.MouseEvent, index: number) => void;
   onTranslate?: (id: string, text: string) => void;
   onRetranslate?: (id: string, text: string) => void;
+  /** Saved meetings only: edit, hide and restore lines. */
+  editing?: RowEditing;
 }
 
 function TranscriptRowImpl({
@@ -76,8 +92,10 @@ function TranscriptRowImpl({
   onContextMenu,
   onTranslate,
   onRetranslate,
+  editing,
 }: TranscriptRowProps) {
   const mode = useIsLight() ? "light" : "dark";
+  const [editingText, setEditingText] = useState(false);
   const rowRef = useRef<HTMLDivElement | null>(null);
   const setRef = useCallback(
     (el: HTMLDivElement | null) => {
@@ -88,6 +106,37 @@ function TranscriptRowImpl({
   );
 
   const isMismatched = !!(translation && currentTargetLang && translation.target_lang !== currentTargetLang);
+
+  const showingOriginal = !!editing?.showOriginal;
+  // Lines taken out of the transcript fold into one quiet line that brings them back.
+  if (editing && segment.removed && !showingOriginal) {
+    const n = segment.mergedCount;
+    return (
+      <div
+        ref={setRef}
+        data-index={index}
+        data-testid="transcript-row-removed"
+        data-segment-id={segment.id}
+        className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs text-muted-foreground"
+      >
+        <EyeOff className="h-3 w-3 shrink-0" aria-hidden="true" />
+        <span>
+          {n} {n === 1 ? "line" : "lines"} removed
+        </span>
+        <span aria-hidden="true">·</span>
+        <button
+          type="button"
+          onClick={() => editing.onRestore(segment)}
+          className="ui-focus ui-r-md rounded-md px-1.5 py-0.5 font-medium text-foreground underline underline-offset-2 hover:bg-accent"
+        >
+          Restore<span className="sr-only"> {n === 1 ? "this line" : `these ${n} lines`}</span>
+        </button>
+      </div>
+    );
+  }
+
+  const shownText = showingOriginal ? segment.originalText : segment.text;
+  const startEditing = editing && !segment.removed ? () => setEditingText(true) : undefined;
 
   return (
     <div
@@ -145,17 +194,43 @@ function TranscriptRowImpl({
 
       {/* Text content + bookmark note */}
       <div className="flex-1 min-w-0">
-        <span
-          className="leading-relaxed"
-          style={{
-            fontSize: `${transcriptFontSize}px`,
-            color: isSelected ? undefined : readingTextColor(transcriptTextColor),
-          }}
-        >
-          {matchOffsets
-            ? highlightText(segment.text, searchQuery, matchOffsets, isSearchMatch)
-            : segment.text}
-        </span>
+        {editingText && editing ? (
+          <LineEditor
+            initial={segment.text}
+            fontSize={transcriptFontSize}
+            lines={segment.mergedCount}
+            onSave={(text) => {
+              setEditingText(false);
+              editing.onSave(segment, text);
+            }}
+            onCancel={() => setEditingText(false)}
+          />
+        ) : (
+          <>
+            <span
+              className="leading-relaxed"
+              style={{
+                fontSize: `${transcriptFontSize}px`,
+                color: isSelected ? undefined : readingTextColor(transcriptTextColor),
+              }}
+            >
+              {matchOffsets ? (
+                highlightText(shownText, searchQuery, matchOffsets, isSearchMatch)
+              ) : segment.edited && !showingOriginal ? (
+                <EditedWords original={segment.originalText} text={segment.text} />
+              ) : (
+                shownText
+              )}
+            </span>
+            {editing && segment.removed && showingOriginal && <RowChip>Removed</RowChip>}
+            {editing && segment.edited && !segment.removed && (
+              <EditedMarker
+                tip={showingOriginal ? `Edited to: ${segment.text}` : `Original: ${segment.originalText}`}
+                label={showingOriginal ? "Edited line. Hover for the edited text." : "Edited line. Hover for the original."}
+              />
+            )}
+          </>
+        )}
 
         {/* Translation — inline, translating, or translate-on-demand button */}
         {isTranslating ? (
@@ -208,16 +283,35 @@ function TranscriptRowImpl({
         )}
       </div>
 
-      {/* Hover bookmark icon — appears at right edge on hover */}
-      {canBookmark && (
-        <div className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity">
-          <button
-            onClick={(e) => { e.stopPropagation(); onToggleBookmark(segment.id); }}
-            className="rounded p-0.5 hover:bg-accent/50 transition-colors cursor-pointer"
-            title={isBookmarked ? "Remove bookmark" : "Bookmark this line"}
-          >
-            <BookmarkIcon className={`h-3 w-3 ${isBookmarked ? "fill-primary text-primary" : "text-muted-foreground/40"}`} />
-          </button>
+      {/* Hover actions: edit, hide, restore, bookmark: at the right edge on hover or keyboard focus */}
+      {(canBookmark || (editing && !editingText)) && (
+        <div className="absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+          {editing && !editingText && !showingOriginal && (
+            <>
+              {startEditing && (
+                <RowAction label="Edit this line" onClick={startEditing}>
+                  <Pencil className="h-3 w-3" aria-hidden="true" />
+                </RowAction>
+              )}
+              {segment.edited && (
+                <RowAction label="Restore the original of this line" onClick={() => editing.onRestore(segment)}>
+                  <Undo2 className="h-3 w-3" aria-hidden="true" />
+                </RowAction>
+              )}
+              <RowAction label="Remove this line from the transcript" onClick={() => editing.onHide(segment)}>
+                <EyeOff className="h-3 w-3" aria-hidden="true" />
+              </RowAction>
+            </>
+          )}
+          {canBookmark && (
+            <button
+              onClick={(e) => { e.stopPropagation(); onToggleBookmark(segment.id); }}
+              className="rounded p-0.5 hover:bg-accent/50 transition-colors cursor-pointer"
+              title={isBookmarked ? "Remove bookmark" : "Bookmark this line"}
+            >
+              <BookmarkIcon className={`h-3 w-3 ${isBookmarked ? "fill-primary text-primary" : "text-muted-foreground/40"}`} />
+            </button>
+          )}
         </div>
       )}
 
@@ -235,6 +329,144 @@ function TranscriptRowImpl({
 }
 
 export const TranscriptRow = memo(TranscriptRowImpl);
+
+// ── Edited lines ──
+
+function RowAction({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <Tooltip content={label}>
+      <button
+        type="button"
+        aria-label={label}
+        onClick={(e) => {
+          e.stopPropagation();
+          onClick();
+        }}
+        className="ui-focus ui-r-md rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+      >
+        {children}
+      </button>
+    </Tooltip>
+  );
+}
+
+function RowChip({ children }: { children: React.ReactNode }) {
+  return <span className="ml-2 rounded-md border border-border px-1.5 py-px align-middle text-[10px] font-medium text-muted-foreground">{children}</span>;
+}
+
+/** The small mark after an edited line; the original is in its tooltip (and read out by a screen reader). */
+function EditedMarker({ tip, label }: { tip: string; label: string }) {
+  return (
+    <Tooltip content={<span className="whitespace-pre-wrap">{tip}</span>}>
+      <button
+        type="button"
+        data-testid="edited-marker"
+        aria-label={`${label} ${tip}`}
+        onClick={(e) => e.stopPropagation()}
+        className="ui-focus ui-r-md ml-1.5 inline-flex items-center gap-0.5 rounded-md px-1 py-px align-middle text-[10px] font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
+      >
+        <Pencil className="h-2.5 w-2.5" aria-hidden="true" />
+        edited
+      </button>
+    </Tooltip>
+  );
+}
+
+/**
+ * The text of an edited line with the words that were changed or added marked: a dotted underline (the
+ * mark is never colour alone) on a quiet fill. Words taken out are in the tooltip's original.
+ */
+export function EditedWords({ original, text }: { original: string; text: string }) {
+  const { right } = diffWords(original, text);
+  return (
+    <>
+      {right.map((word, i) => (
+        <span key={i}>
+          {i > 0 && " "}
+          {word.kind === "same" ? (
+            word.text
+          ) : (
+            <mark data-edit-kind={word.kind} className="rounded-sm bg-warning/15 px-px text-inherit underline decoration-dotted decoration-2 underline-offset-[3px]">
+              {word.text}
+            </mark>
+          )}
+        </span>
+      ))}
+    </>
+  );
+}
+
+/**
+ * The line as text to change. Enter saves, Escape leaves it as it was, Shift+Enter starts a new line;
+ * leaving the box saves too, so a click elsewhere never loses what was typed.
+ */
+function LineEditor({
+  initial,
+  fontSize,
+  lines,
+  onSave,
+  onCancel,
+}: {
+  initial: string;
+  fontSize: number;
+  lines: number;
+  onSave: (text: string) => void;
+  onCancel: () => void;
+}) {
+  const [value, setValue] = useState(initial);
+  const ref = useRef<HTMLTextAreaElement | null>(null);
+  const done = useRef(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, []);
+  // Grows with what is typed.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [value]);
+
+  const finish = (save: boolean) => {
+    if (done.current) return;
+    done.current = true;
+    if (save) onSave(value);
+    else onCancel();
+  };
+
+  return (
+    <div onClick={(e) => e.stopPropagation()}>
+      <textarea
+        ref={ref}
+        value={value}
+        rows={1}
+        aria-label="Edit this line"
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={() => finish(true)}
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            finish(true);
+          } else if (e.key === "Escape") {
+            e.preventDefault();
+            finish(false);
+          }
+        }}
+        style={{ fontSize: `${fontSize}px` }}
+        className="ui-focus ui-r-md block w-full resize-none rounded-md border border-input bg-background px-2 py-1 leading-relaxed text-foreground"
+      />
+      <p className="mt-1 text-[11px] text-muted-foreground">
+        Enter to save · Esc to cancel · Shift+Enter for a new line
+        {lines > 1 ? ` · These ${lines} lines become one` : ""}
+      </p>
+    </div>
+  );
+}
 
 // ── Remote speaker name (click to rename) ──
 

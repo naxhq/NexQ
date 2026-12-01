@@ -36,6 +36,8 @@ function resolveSpeaker(
   seg: TranscriptSegment,
   speakerMap: Map<string, SpeakerIdentity> | null
 ): string {
+  // A speaker the user wrote on the line replaces the one the line had.
+  if (seg.edited_speaker) return seg.edited_speaker;
   const remoteKey = remoteKeyOf(seg);
   if (remoteKey && seg.speaker_tag) {
     return speakerMap?.get(remoteKey)?.display_name ?? defaultRemoteSpeakerName(seg.speaker_tag);
@@ -158,9 +160,10 @@ interface Cue {
 /** Timed lines for subtitle files: each ends when the next starts (the last lasts 3 s). */
 function cuesOf(segments: TranscriptSegment[], startMs: number, speakers?: SpeakerIdentity[]): Cue[] {
   const speakerMap = buildSpeakerMap(speakers);
-  return segments.map((seg, i) => {
+  const counted = effectiveSegments(segments).filter((s) => effectiveText(s).trim() !== "");
+  return counted.map((seg, i) => {
     const start = relMs(seg.timestamp_ms, meetingBase(startMs, [seg.timestamp_ms]));
-    const next = segments[i + 1];
+    const next = counted[i + 1];
     const end = next ? relMs(next.timestamp_ms, meetingBase(startMs, [next.timestamp_ms])) : start + 3000;
     return { start, end, speaker: resolveSpeaker(seg, speakerMap), text: effectiveText(seg) };
   });

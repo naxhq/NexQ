@@ -56,6 +56,7 @@ export function SpeakerTimeline({
 
     for (let i = 0; i < segments.length; i++) {
       const seg = segments[i];
+      if (seg.hidden) continue; // a removed line has no place on the timeline
       // Normalise key to match speaker IDs: "User"→"you", "Them"→"them"
       const key = seg.speaker_id
         || (seg.speaker === "User" ? "you" : seg.speaker === "Them" ? "them" : seg.speaker);

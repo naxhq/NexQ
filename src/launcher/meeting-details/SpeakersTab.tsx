@@ -2,7 +2,7 @@ import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import type { Meeting, SpeakerIdentity } from "../../lib/types";
 import { Users, Mic, Volume2, Check, X, Pencil } from "lucide-react";
 import { formatDurationLong } from "../../lib/utils";
-import { effectiveText } from "../../lib/transcriptText";
+import { effectiveSegments, effectiveText } from "../../lib/transcriptText";
 import { SpeakerTimeline } from "./SpeakerTimeline";
 
 interface SpeakersTabProps {
@@ -188,7 +188,7 @@ function resolveSpeakerId(seg: { speaker: string; speaker_id?: string }): string
 /** Synthesise speaker stats from the actual transcript segments */
 function syntheticSpeakersFromTranscript(meeting: Meeting): SpeakerIdentity[] {
   const counts: Record<string, { segments: number; words: number; talkMs: number; speaker: string }> = {};
-  for (const seg of meeting.transcript) {
+  for (const seg of effectiveSegments(meeting.transcript)) {
     const key = resolveSpeakerId(seg);
     if (!counts[key]) counts[key] = { segments: 0, words: 0, talkMs: 0, speaker: seg.speaker };
     counts[key].segments++;
