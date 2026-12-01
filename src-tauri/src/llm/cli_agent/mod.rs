@@ -1,8 +1,9 @@
 //! CLI agent providers: drive a locally installed, already-logged-in coding
 //! agent CLI as a long-lived streaming process.
 //!
-//! Claude uses its stream-json protocol (`session.rs`); Antigravity uses the
-//! Agent Client Protocol (`acp/`); Codex uses `codex app-server` (`codex/`).
+//! Claude uses its stream-json protocol (`session.rs`); Antigravity and
+//! OpenCode use the Agent Client Protocol (`acp/`, each with its own launch
+//! profile); Codex uses `codex app-server` (`codex/`).
 //! [`spawner`] picks the session type for a [`CliAgentKind`].
 
 pub mod acp;
@@ -28,7 +29,8 @@ pub mod status;
 pub mod transcripts;
 
 /// Which CLI agent a session talks to. Serialised as the provider id
-/// (`claude_cli`, `antigravity_cli`, `codex_cli`), the string the frontend uses.
+/// (`claude_cli`, `antigravity_cli`, `codex_cli`, `opencode_cli`), the string
+/// the frontend uses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
 pub enum CliAgentKind {
     #[serde(rename = "claude_cli")]
@@ -39,10 +41,14 @@ pub enum CliAgentKind {
     /// Codex CLI (`codex app-server`).
     #[serde(rename = "codex_cli")]
     Codex,
+    /// OpenCode (`opencode acp`), over the Agent Client Protocol.
+    #[serde(rename = "opencode_cli")]
+    OpenCode,
 }
 
 impl CliAgentKind {
-    pub const ALL: [CliAgentKind; 3] = [CliAgentKind::Claude, CliAgentKind::Antigravity, CliAgentKind::Codex];
+    pub const ALL: [CliAgentKind; 4] =
+        [CliAgentKind::Claude, CliAgentKind::Antigravity, CliAgentKind::Codex, CliAgentKind::OpenCode];
 
     /// The provider id (`ProviderType::as_str`).
     pub fn provider_id(self) -> &'static str {
@@ -50,6 +56,7 @@ impl CliAgentKind {
             CliAgentKind::Claude => "claude_cli",
             CliAgentKind::Antigravity => "antigravity_cli",
             CliAgentKind::Codex => "codex_cli",
+            CliAgentKind::OpenCode => "opencode_cli",
         }
     }
 
@@ -63,6 +70,8 @@ impl CliAgentKind {
             CliAgentKind::Claude => "Claude (subscription)",
             CliAgentKind::Antigravity => "Antigravity (subscription)",
             CliAgentKind::Codex => "Codex (subscription)",
+            // Its models come from whatever accounts or keys the user gave OpenCode.
+            CliAgentKind::OpenCode => "OpenCode",
         }
     }
 
@@ -72,6 +81,7 @@ impl CliAgentKind {
             CliAgentKind::Claude => "Claude",
             CliAgentKind::Antigravity => "Antigravity",
             CliAgentKind::Codex => "Codex",
+            CliAgentKind::OpenCode => "OpenCode",
         }
     }
 
@@ -81,6 +91,7 @@ impl CliAgentKind {
             CliAgentKind::Claude => "claude",
             CliAgentKind::Antigravity => "agy",
             CliAgentKind::Codex => "codex",
+            CliAgentKind::OpenCode => "opencode",
         }
     }
 
@@ -89,12 +100,14 @@ impl CliAgentKind {
             CliAgentKind::Claude => crate::llm::ProviderType::ClaudeCli,
             CliAgentKind::Antigravity => crate::llm::ProviderType::AntigravityCli,
             CliAgentKind::Codex => crate::llm::ProviderType::CodexCli,
+            CliAgentKind::OpenCode => crate::llm::ProviderType::OpenCodeCli,
         }
     }
 
-    /// Only Claude sessions take image attachments.
+    /// Claude and OpenCode sessions take image attachments (OpenCode says so
+    /// in `initialize`: `promptCapabilities.image`; the model must read them).
     pub fn supports_images(self) -> bool {
-        matches!(self, CliAgentKind::Claude)
+        matches!(self, CliAgentKind::Claude | CliAgentKind::OpenCode)
     }
 
     /// Only Claude has a thinking toggle (Antigravity encodes it in the model
@@ -104,9 +117,11 @@ impl CliAgentKind {
     }
 
     /// Antigravity has one model entry per effort level, so it takes no
-    /// separate effort.
+    /// separate effort. OpenCode's levels (`variants`) differ per model and
+    /// are only known for the model a session is on, so NexQ leaves them at
+    /// the model's own default.
     pub fn has_effort_param(self) -> bool {
-        !matches!(self, CliAgentKind::Antigravity)
+        !matches!(self, CliAgentKind::Antigravity | CliAgentKind::OpenCode)
     }
 }
 
@@ -130,12 +145,23 @@ mod tests {
     }
 
     #[test]
-    fn only_claude_takes_images_and_the_thinking_toggle() {
+    fn only_claude_and_opencode_take_images_and_only_claude_the_thinking_toggle() {
         assert!(CliAgentKind::Claude.supports_images() && CliAgentKind::Claude.supports_thinking_toggle());
+        assert!(CliAgentKind::OpenCode.supports_images() && !CliAgentKind::OpenCode.supports_thinking_toggle());
         for kind in [CliAgentKind::Antigravity, CliAgentKind::Codex] {
             assert!(!kind.supports_images() && !kind.supports_thinking_toggle());
         }
-        assert!(!CliAgentKind::Antigravity.has_effort_param());
+        assert!(!CliAgentKind::Antigravity.has_effort_param() && !CliAgentKind::OpenCode.has_effort_param());
         assert!(CliAgentKind::Codex.has_effort_param() && CliAgentKind::Claude.has_effort_param());
+    }
+
+    #[test]
+    fn opencode_is_the_fourth_kind() {
+        assert_eq!(CliAgentKind::ALL.len(), 4);
+        assert_eq!(CliAgentKind::OpenCode.provider_id(), "opencode_cli");
+        assert_eq!(CliAgentKind::OpenCode.binary_name(), "opencode");
+        assert_eq!(CliAgentKind::from_provider_id("opencode_cli"), Some(CliAgentKind::OpenCode));
+        // No vendor name or subscription claim in its display name.
+        assert_eq!(CliAgentKind::OpenCode.display_name(), "OpenCode");
     }
 }

@@ -120,7 +120,7 @@ mod tests {
         for p in ["openai", "anthropic", "gemini", "groq", "openrouter"] {
             assert!(keeps_list(p), "{p}");
         }
-        for p in ["ollama", "lm_studio", "custom", "claude_cli", "codex_cli", "antigravity_cli", "nope"] {
+        for p in ["ollama", "lm_studio", "custom", "claude_cli", "codex_cli", "antigravity_cli", "opencode_cli", "nope"] {
             assert!(!keeps_list(p), "{p}");
         }
     }

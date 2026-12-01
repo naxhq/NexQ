@@ -123,6 +123,71 @@ impl PermissionPolicy {
         };
         !self.deny_mcp.iter().any(|r| r.covers(&server, &tool)) && self.allow_mcp.iter().any(|r| r.covers(&server, &tool))
     }
+
+    /// Is this the name OpenCode gives a tool NexQ allows (`<server>_<tool>`,
+    /// both parts sanitized, no prefix)? OpenCode runs the tools its own
+    /// config allows without asking, so the session watch uses this to tell
+    /// an allowed MCP call from a built-in one. The longest known server key
+    /// that fits wins (`a_b_x` is server `a_b`'s `x`, not `a`'s `b_x`), and a
+    /// denied tool is never allowed.
+    pub fn allows_opencode_call(&self, name: &str) -> bool {
+        let keys: Vec<String> = self.server_keys().iter().map(|k| k.to_string()).collect();
+        let Some((server, tool)) = super::protocol::split_opencode_tool_name(name, &keys) else {
+            return false;
+        };
+        let covers = |r: &McpToolRule| {
+            r.server == server
+                && match &r.tool {
+                    Some(t) => super::protocol::opencode_sanitize(t) == tool,
+                    None => true,
+                }
+        };
+        !self.deny_mcp.iter().any(covers) && self.allow_mcp.iter().any(covers)
+    }
+
+    /// OpenCode's `permission` rules for this policy, in evaluation order
+    /// (the LAST matching rule wins): everything denied, then the allowed MCP
+    /// tools as `<server>_<tool>` (a whole server as `<server>_*`), then a
+    /// refusal of the servers whose names merely begin with an allowed one's
+    /// (`a_b` next to `a`), then the denied tools. Names are OpenCode's own
+    /// (sanitized, see [`super::protocol::opencode_sanitize`]).
+    pub fn opencode_rules(&self) -> Vec<(String, &'static str)> {
+        use super::protocol::opencode_sanitize as san;
+        let mut rules: Vec<(String, &'static str)> = vec![("*".to_string(), "deny")];
+        let whole: Vec<&str> = self.allow_mcp.iter().filter(|r| r.tool.is_none()).map(|r| r.server.as_str()).collect();
+        for server in &whole {
+            rules.push((format!("{}_*", san(server)), "allow"));
+        }
+        for other in self.server_keys() {
+            let shadowed = whole.iter().any(|w| other != *w && san(other).starts_with(&format!("{}_", san(w))));
+            if shadowed && !whole.contains(&other) {
+                rules.push((format!("{}_*", san(other)), "deny"));
+            }
+        }
+        for rule in &self.allow_mcp {
+            if let Some(tool) = &rule.tool {
+                rules.push((format!("{}_{}", san(&rule.server), san(tool)), "allow"));
+            }
+        }
+        for rule in &self.deny_mcp {
+            let name = match &rule.tool {
+                Some(tool) => format!("{}_{}", san(&rule.server), san(tool)),
+                None => format!("{}_*", san(&rule.server)),
+            };
+            rules.push((name, "deny"));
+        }
+        let mut seen = std::collections::HashSet::new();
+        // A later rule of the same name replaces an earlier one (a JSON object has one value per key):
+        // keep the strictest.
+        let mut out: Vec<(String, &'static str)> = Vec::new();
+        for (name, action) in rules.into_iter().rev() {
+            if seen.insert(name.clone()) {
+                out.push((name, action));
+            }
+        }
+        out.reverse();
+        out
+    }
 }
 
 // ---- the request ------------------------------------------------------

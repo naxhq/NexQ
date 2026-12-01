@@ -1853,7 +1853,12 @@ mod tests {
             spawner.spawned.lock().unwrap().iter().map(|(c, _)| (c.kind, c.thinking)).collect();
         assert_eq!(
             thinking,
-            vec![(CliAgentKind::Claude, true), (CliAgentKind::Antigravity, false), (CliAgentKind::Codex, false)]
+            vec![
+                (CliAgentKind::Claude, true),
+                (CliAgentKind::Antigravity, false),
+                (CliAgentKind::Codex, false),
+                (CliAgentKind::OpenCode, false)
+            ]
         );
     }
 

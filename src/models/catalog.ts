@@ -18,7 +18,7 @@ export const CAPABILITY_TEXT: Record<Capability, string> = {
   passages: "Uses found passages",
 };
 
-/** Said where Codex and Antigravity are offered: they can't ask before a tool runs yet. */
+/** Said where Codex, Antigravity and OpenCode are offered: they can't ask before a tool runs yet. */
 export const TOOLS_OFF_TEXT = "Tools that change things are off with this version";
 
 const GROUP_OF: Record<string, ProviderGroup> = {
@@ -33,6 +33,7 @@ const GROUP_OF: Record<string, ProviderGroup> = {
   claude_cli: "subscription",
   antigravity_cli: "subscription",
   codex_cli: "subscription",
+  opencode_cli: "subscription",
 };
 
 /**
@@ -248,7 +249,7 @@ export function useSelection(chat: Pick<WorkspaceChat, "provider" | "model" | "e
     const cfg = configs[provider];
     const model = chat?.model ?? (inherited ? (cfg?.deep_model ?? "") : "");
     const infos = cliModels(provider, listed[provider]);
-    const info = provider === "claude_cli" ? findClaudeModel(infos, model) : resolveListedModel(infos, model);
+    const info = provider === "claude_cli" ? findClaudeModel(infos, model) : resolveListedModel(infos, model, provider);
     const wanted = chat?.effort || cfg?.deep_effort || "medium";
     const efforts = cliAgentInfo(provider).supportsEffort && info?.supports_effort ? info.effort_levels : [];
     const effort = efforts.length ? cliEffectiveEffort(provider, info, wanted) : null;
@@ -266,7 +267,7 @@ export function selectionLabel(sel: Pick<Selection, "provider" | "model">, liste
   return sel.model ? `${base} ${sel.model}` : base;
 }
 
-/** Codex and Antigravity can't ask before running a tool yet, so tools are off in chat (spec section 12). */
+/** Codex, Antigravity and OpenCode can't ask before running a tool yet, so tools are off in chat (spec section 12). */
 export function toolsOffInChat(provider: string): boolean {
-  return provider === "codex_cli" || provider === "antigravity_cli";
+  return provider === "codex_cli" || provider === "antigravity_cli" || provider === "opencode_cli";
 }

@@ -24,15 +24,21 @@
 //! - There is no "append without a model call": `append_context` queues the
 //!   text and the next `ask` sends it in front of its prompt.
 //! - The system prompt travels in `session/new`'s `_meta` when the agent
-//!   advertises it (Antigravity), else as an `## Instructions` block in front
-//!   of the first prompt.
+//!   advertises it (Antigravity), in the agent's own config when the launch
+//!   says so (OpenCode, see [`super::opencode`]), else as an `## Instructions`
+//!   block in front of the first prompt.
+//! - [`AcpProfile`] (`profile.rs`) holds what differs per agent: OpenCode
+//!   enforces NexQ's allow-list in its own config and never asks for the
+//!   tools it allows, names MCP tools `<server>_<tool>`, switches models with
+//!   `session/set_config_option` and takes images.
 
 use super::permission::{self, PermissionPolicy};
+use super::profile::AcpProfile;
 use super::protocol::{self as acp, AgentInit, Incoming, RpcError, Update};
-use crate::llm::cli_agent::command::{configure_command, sandbox_dir};
+use crate::llm::cli_agent::command::{configure_command_with, sandbox_dir};
 use crate::llm::cli_agent::manager::{OnDelta, SessionHandle};
 use crate::llm::cli_agent::process_tree::ProcessTree;
-use crate::llm::cli_agent::protocol::{AgentErrorKind, ToolResult, TurnResult};
+use crate::llm::cli_agent::protocol::{AgentErrorKind, ImageAttachment, ToolResult, TurnResult};
 use crate::llm::cli_agent::session::{
     encode_activity, encode_tool_result, strip_marker, AgentError, SessionTimeouts, THINKING_SIGNAL,
 };
@@ -86,6 +92,25 @@ pub struct AcpLaunch {
     pub policy: PermissionPolicy,
     /// Extra env vars to remove, beyond [`ACP_STRIPPED_ENV`] and the Claude ones.
     pub env_remove: Vec<String>,
+    /// Env vars to set on the child. They may hold the agent's config (the
+    /// system prompt) and a password: never logged.
+    pub env_set: Vec<(String, String)>,
+    /// Keep the provider API keys of NexQ's own environment (OpenCode takes
+    /// the keys the user gave it that way); by default they are removed so a
+    /// subscription session cannot turn into paid API billing.
+    pub keep_provider_env: bool,
+    /// What differs for this agent.
+    pub profile: AcpProfile,
+    /// The system prompt is in the agent's own config (`env_set`), so it does
+    /// not go in `_meta` or in front of the first prompt.
+    pub prompt_in_config: bool,
+    /// Effort level (`low`, `high`, ...) to select after the model, when the
+    /// agent offers an `effort` option that has it. `None`: the agent's own.
+    pub effort: Option<String>,
+    /// `provider/` prefixes the agent may fall back to when no `model` is
+    /// given. A session that ends up on one is refused: OpenCode's own
+    /// default is a free cloud model, which NexQ never picks for the user.
+    pub no_default_prefixes: Vec<String>,
 }
 
 impl std::fmt::Debug for AcpLaunch {
@@ -98,6 +123,8 @@ impl std::fmt::Debug for AcpLaunch {
             .field("system_prompt_len", &self.system_prompt.len())
             .field("mcp_servers", &format_args!("<redacted, {}>", self.mcp_servers.len()))
             .field("env_remove", &self.env_remove)
+            .field("env_set", &format_args!("<redacted, {}>", self.env_set.len()))
+            .field("profile", &self.profile)
             .finish()
     }
 }
@@ -115,6 +142,12 @@ impl AcpLaunch {
             mcp_servers: Vec::new(),
             policy: PermissionPolicy::deny_all(),
             env_remove: Vec::new(),
+            env_set: Vec::new(),
+            keep_provider_env: false,
+            profile: AcpProfile::Generic,
+            prompt_in_config: false,
+            effort: None,
+            no_default_prefixes: Vec::new(),
         }
     }
 
@@ -157,9 +190,26 @@ struct Shared {
     decisions: Mutex<HashMap<String, Decision>>,
     /// A folder made for this session, deleted with the process.
     owned_dir: Option<PathBuf>,
+    /// What differs for this agent.
+    profile: AcpProfile,
+    /// For a profile whose agent enforces the allow-list itself: the policy,
+    /// to tell an allowed MCP call (which it never asks about) from the rest.
+    config_policy: Option<Arc<PermissionPolicy>>,
 }
 
 impl Shared {
+    /// Does the agent's own config approve this call (by the name it
+    /// announced it under)? An allowed MCP tool of a config-enforced agent, or
+    /// a tool that touches nothing. Never true for the other profiles.
+    fn config_approved(&self, name: &str) -> bool {
+        if name.is_empty() {
+            return false;
+        }
+        self.profile.inert_tools().contains(&name)
+            || (self.profile.config_enforced()
+                && self.config_policy.as_ref().is_some_and(|p| p.allows_opencode_call(name)))
+    }
+
     fn send_line(&self, line: String) -> bool {
         match self.stdin_tx.lock().unwrap().as_ref() {
             Some(tx) => tx.send(line).is_ok(),
@@ -260,7 +310,7 @@ struct Decision {
 /// call `in_progress` and `failed`. So an announcement may be `in_progress`
 /// before any answer; after it, an `in_progress` update needs an answer, and
 /// `completed` or `failed` never come without one.
-fn tool_breach(decision: Option<&Decision>, info: &acp::ToolCallInfo, initial: bool) -> Option<String> {
+fn tool_breach(decision: Option<&Decision>, info: &acp::ToolCallInfo, initial: bool, config_approved: bool) -> Option<String> {
     let status = info.status.as_deref();
     let shown = if !info.name.is_empty() { info.name.clone() } else { info.title.clone() };
     let shown = if shown.is_empty() { "unknown".to_string() } else { shown };
@@ -273,6 +323,8 @@ fn tool_breach(decision: Option<&Decision>, info: &acp::ToolCallInfo, initial: b
             None
         }
         Some(_) => (status == Some("completed")).then(|| format!("the agent ran {shown} after NexQ refused it")),
+        // The agent's own config allows this call and it never asks about it.
+        None if config_approved => None,
         None => {
             let ran = match status {
                 Some("completed" | "failed") => true,
@@ -284,10 +336,10 @@ fn tool_breach(decision: Option<&Decision>, info: &acp::ToolCallInfo, initial: b
     }
 }
 
-fn breach_error(tool: &str) -> AgentError {
+fn breach_error(profile: AcpProfile, tool: &str) -> AgentError {
     AgentError::Cli(
         AgentErrorKind::Other,
-        format!("Antigravity used its own {tool} tool, which NexQ does not allow. The session was closed."),
+        format!("{} used its own {tool} tool, which NexQ does not allow. The session was closed.", profile.display()),
     )
 }
 
@@ -303,7 +355,8 @@ fn undecided_builtin(
     ids.sort();
     ids.into_iter().find_map(|id| {
         let name = tool_names.get(id).cloned().unwrap_or_default();
-        acp::split_mcp_tool_name(&name, servers).is_none().then(|| if name.is_empty() { "unknown".to_string() } else { name })
+        (acp::split_mcp_tool_name(&name, servers).is_none() && !shared.config_approved(&name))
+            .then(|| if name.is_empty() { "unknown".to_string() } else { name })
     })
 }
 
@@ -334,6 +387,7 @@ pub struct AcpSession {
     servers: Arc<Vec<String>>,
     agent: AgentInit,
     models: Vec<(String, String)>,
+    profile: AcpProfile,
 }
 
 impl AcpSession {
@@ -350,13 +404,10 @@ impl AcpSession {
     ) -> Result<AcpSession, AgentError> {
         let servers = Arc::new(launch.server_names());
         let policy = Arc::new(launch.policy.clone().with_servers(&servers));
-        let (program, args, cwd, env_remove) =
-            (launch.program.clone(), launch.args.clone(), launch.cwd.clone(), launch.env_remove.clone());
-        let owned = launch.remove_cwd_on_close.then(|| launch.cwd.clone());
-        let (shared, mut events) =
-            tokio::task::spawn_blocking(move || start_process(&program, &args, &cwd, &env_remove, policy, owned))
-                .await
-                .map_err(|e| AgentError::Spawn(format!("spawn task failed: {e}")))??;
+        let spec = StartSpec::from_launch(&launch, policy);
+        let (shared, mut events) = tokio::task::spawn_blocking(move || start_process(spec))
+            .await
+            .map_err(|e| AgentError::Spawn(format!("spawn task failed: {e}")))??;
         let next_id = AtomicU64::new(1);
 
         let hello = Handshake {
@@ -364,6 +415,10 @@ impl AcpSession {
             mcp_servers: &launch.mcp_servers,
             system_prompt: &launch.system_prompt,
             model: &launch.model,
+            effort: launch.effort.as_deref().unwrap_or(""),
+            profile: launch.profile,
+            prompt_in_config: launch.prompt_in_config,
+            no_default_prefixes: &launch.no_default_prefixes,
         };
         let opened = tokio::time::timeout(timeouts.init, handshake(&shared, &mut events, &next_id, &hello))
             .await
@@ -387,7 +442,7 @@ impl AcpSession {
             if launch.model.is_empty() { opened.session.current_model.clone().unwrap_or_default() } else { launch.model.clone() }
         );
 
-        let instructions = (!opened.system_prompt_in_meta && !launch.system_prompt.trim().is_empty())
+        let instructions = (!opened.system_prompt_in_meta && !launch.prompt_in_config && !launch.system_prompt.trim().is_empty())
             .then(|| launch.system_prompt.clone());
         Ok(AcpSession {
             model: launch.model,
@@ -402,6 +457,7 @@ impl AcpSession {
             servers,
             agent: opened.agent,
             models: opened.session.models,
+            profile: launch.profile,
         })
     }
 
@@ -429,7 +485,25 @@ impl AcpSession {
         on_delta: OnDelta,
         cancel: Arc<CancelToken>,
     ) -> Result<TurnResult, AgentError> {
-        let mut rx = self.start_turn(prompt, &cancel).await?;
+        self.ask_with_images(prompt, &[], on_delta, cancel).await
+    }
+
+    /// [`AcpSession::ask`] with `images` sent along as `image` blocks. Refused
+    /// (without sending anything) when the agent did not say it takes images.
+    pub async fn ask_with_images(
+        &self,
+        prompt: &str,
+        images: &[ImageAttachment],
+        on_delta: OnDelta,
+        cancel: Arc<CancelToken>,
+    ) -> Result<TurnResult, AgentError> {
+        if !images.is_empty() && !(self.profile.sends_images() && self.agent.prompt_image) {
+            return Err(AgentError::Cli(
+                AgentErrorKind::Other,
+                format!("{} can't take images in this session", self.profile.display()),
+            ));
+        }
+        let mut rx = self.start_turn(prompt, images, &cancel).await?;
         // Thinking is reported once, and only before any text.
         let mut quiet = false;
         loop {
@@ -525,6 +599,7 @@ impl AcpSession {
     async fn start_turn(
         &self,
         prompt: &str,
+        images: &[ImageAttachment],
         cancel: &CancelToken,
     ) -> Result<mpsc::UnboundedReceiver<TurnMsg>, AgentError> {
         let guard = tokio::select! {
@@ -542,7 +617,8 @@ impl AcpSession {
         // Tool call ids belong to one turn: last turn's answers do not carry over.
         self.shared.clear_decisions();
         let id = self.next_id.fetch_add(1, Ordering::SeqCst);
-        if !self.shared.send_line(acp::request(id, "session/prompt", acp::prompt_params(&self.session_id, &text))) {
+        let params = acp::prompt_params_with_images(&self.session_id, &text, images);
+        if !self.shared.send_line(acp::request(id, "session/prompt", params)) {
             return Err(self.shared.crash_error());
         }
         let (tx, rx) = mpsc::unbounded_channel();
@@ -581,6 +657,16 @@ impl SessionHandle for AcpSession {
         cancel: Arc<CancelToken>,
     ) -> Result<TurnResult, AgentError> {
         AcpSession::ask(self, prompt, on_delta, cancel).await
+    }
+
+    async fn ask_with_images(
+        &self,
+        prompt: &str,
+        images: &[ImageAttachment],
+        on_delta: OnDelta,
+        cancel: Arc<CancelToken>,
+    ) -> Result<TurnResult, AgentError> {
+        AcpSession::ask_with_images(self, prompt, images, on_delta, cancel).await
     }
 
     fn is_alive(&self) -> bool {
@@ -649,13 +735,25 @@ async fn drive_turn(
                         // auto-allowed it. Kill the process (a cancel would only ask
                         // the agent to stop itself).
                         let initial = update["sessionUpdate"].as_str() == Some("tool_call");
-                        if let Some(reason) = tool_breach(shared.decision(&info.id).as_ref(), &info, initial) {
+                        // By the name it was announced under: OpenCode retitles a call as it runs.
+                        let announced_as = tool_names.get(&info.id).cloned().unwrap_or_default();
+                        let approved_by_config = shared.config_approved(&announced_as);
+                        if let Some(reason) =
+                            tool_breach(shared.decision(&info.id).as_ref(), &info, initial, approved_by_config)
+                        {
                             let tool = tool_names.get(&info.id).cloned().unwrap_or_else(|| "unknown".to_string());
                             shared.terminate(&reason);
-                            break Err(breach_error(&tool));
+                            break Err(breach_error(shared.profile, &tool));
                         }
                         if announced.insert(info.id.clone()) {
-                            let _ = tx.send(TurnMsg::Tool(acp::tool_use_for_activity(&info, &servers)));
+                            let activity = if shared.profile.bare_tool_names() {
+                                acp::opencode_tool_use(&info.id, &announced_as, &servers)
+                            } else {
+                                None
+                            };
+                            let _ = tx.send(TurnMsg::Tool(
+                                activity.unwrap_or_else(|| acp::tool_use_for_activity(&info, &servers)),
+                            ));
                         }
                         if info.finished() && finished.insert(info.id.clone()) {
                             let _ = tx.send(TurnMsg::ToolDone(ToolResult {
@@ -673,7 +771,7 @@ async fn drive_turn(
                     if outcome.is_ok() {
                         if let Some(tool) = undecided_builtin(&announced, &tool_names, &shared, &servers) {
                             shared.terminate(&format!("the agent started {tool} without asking NexQ"));
-                            break Err(breach_error(&tool));
+                            break Err(breach_error(shared.profile, &tool));
                         }
                     }
                     break outcome;
@@ -738,6 +836,14 @@ struct Handshake<'a> {
     system_prompt: &'a str,
     /// Empty: keep the agent's default model.
     model: &'a str,
+    /// Empty: the model's own default effort.
+    effort: &'a str,
+    profile: AcpProfile,
+    /// The system prompt is in the agent's own config.
+    prompt_in_config: bool,
+    /// A session that has to fall back to a model of one of these `provider/`
+    /// prefixes (no model was asked for) is refused. Empty for a probe.
+    no_default_prefixes: &'a [String],
 }
 
 struct Opened {
@@ -768,7 +874,8 @@ async fn rpc(
     }
 }
 
-/// `initialize`, `session/new`, and `session/set_model` when a model was chosen.
+/// `initialize`, `session/new`, the agent's required mode, and the model (and
+/// effort) when one was chosen.
 async fn handshake(
     shared: &Shared,
     events: &mut mpsc::UnboundedReceiver<Event>,
@@ -777,46 +884,176 @@ async fn handshake(
 ) -> Result<Opened, AgentError> {
     let init = rpc(shared, events, next_id, "initialize", acp::initialize_params()).await?;
     let agent = acp::parse_initialize(&init);
-    let in_meta = agent.system_prompt_append && !h.system_prompt.trim().is_empty();
+    let in_meta = !h.prompt_in_config && agent.system_prompt_append && !h.system_prompt.trim().is_empty();
     let params = acp::session_new_params(h.cwd, h.mcp_servers, in_meta.then_some(h.system_prompt));
     let new = rpc(shared, events, next_id, "session/new", params).await?;
-    let session = acp::parse_session_new(&new).map_err(|e| AgentError::Cli(AgentErrorKind::Other, e))?;
+    let mut session = acp::parse_session_new(&new).map_err(|e| AgentError::Cli(AgentErrorKind::Other, e))?;
     log::info!(
         "{} offers modes {:?} (current {:?})",
         shared.label, session.modes, session.current_mode
     );
-    if let Some(mode) = session.safer_mode() {
-        // A refusal is not fatal: the permission policy and the watch over tool
-        // calls hold in any mode.
-        if let Err(e) = rpc(shared, events, next_id, "session/set_mode", acp::set_mode_params(&session.session_id, &mode)).await {
-            log::warn!("{} would not switch to mode {mode}: {e}", shared.label);
+    match h.profile.required_mode() {
+        Some(required) => select_required_mode(shared, events, next_id, &session, h.profile, required).await?,
+        None => {
+            if let Some(mode) = session.safer_mode() {
+                // A refusal is not fatal: the permission policy and the watch over tool
+                // calls hold in any mode.
+                if let Err(e) =
+                    rpc(shared, events, next_id, "session/set_mode", acp::set_mode_params(&session.session_id, &mode)).await
+                {
+                    log::warn!("{} would not switch to mode {mode}: {e}", shared.label);
+                }
+            }
         }
     }
     if !h.model.is_empty() && session.current_model.as_deref() != Some(h.model) {
-        rpc(shared, events, next_id, "session/set_model", acp::set_model_params(&session.session_id, h.model))
-            .await
-            .map_err(|e| match e {
-                AgentError::Cli(kind, msg) => AgentError::Cli(kind, format!("model {} not available: {msg}", h.model)),
-                other => other,
-            })?;
+        select_model(shared, events, next_id, &mut session, h).await?;
+    } else if h.model.is_empty() {
+        let fell_back = session
+            .current_model
+            .as_deref()
+            .filter(|m| h.no_default_prefixes.iter().any(|p| m.starts_with(p.as_str())));
+        if let Some(model) = fell_back {
+            return Err(AgentError::Cli(
+                AgentErrorKind::NotLoggedIn,
+                format!(
+                    "{} has no model picked for NexQ and would use {model}, a free cloud model. Pick a model in Settings, or sign in with `opencode auth login`.",
+                    h.profile.display()
+                ),
+            ));
+        }
+    }
+    if !h.effort.is_empty() {
+        select_effort(shared, events, next_id, &session, h.effort).await;
     }
     Ok(Opened { agent, session, system_prompt_in_meta: in_meta })
 }
 
-/// Start `program`, `initialize`, open a session and return the models it
-/// offers (`models.availableModels`), then end it. No prompt is sent, so no
-/// tokens are used. Also the login check for Antigravity: an agent that is not
-/// logged in fails `session/new` (`AgentError::kind() == NotLoggedIn`).
-pub async fn probe_models(program: PathBuf, args: Vec<String>) -> Result<Vec<(String, String)>, AgentError> {
-    let cwd = sandbox_dir();
-    let (p, a, c) = (program.clone(), args, cwd.clone());
-    let (shared, mut events) = tokio::task::spawn_blocking(move || {
-        start_process(&p, &a, &c, &[], Arc::new(PermissionPolicy::deny_all()), None)
+/// Make the agent NexQ defined the session's mode, or refuse the session: one
+/// that is not in it is not under NexQ's lock-down.
+async fn select_required_mode(
+    shared: &Shared,
+    events: &mut mpsc::UnboundedReceiver<Event>,
+    next_id: &AtomicU64,
+    session: &acp::NewSession,
+    profile: AcpProfile,
+    required: &str,
+) -> Result<(), AgentError> {
+    if !session.modes.iter().any(|m| m == required) {
+        return Err(AgentError::Cli(
+            AgentErrorKind::Other,
+            format!(
+                "{} did not load NexQ's settings (no \"{required}\" agent in {:?}), so the session was not started.",
+                profile.display(),
+                session.modes
+            ),
+        ));
+    }
+    if session.current_mode.as_deref() == Some(required) {
+        return Ok(());
+    }
+    let params = acp::set_config_option_params(&session.session_id, "mode", required);
+    rpc(shared, events, next_id, "session/set_config_option", params).await.map(|_| ()).map_err(|e| match e {
+        AgentError::Cli(kind, msg) => AgentError::Cli(kind, format!("could not switch {} to NexQ's agent: {msg}", profile.display())),
+        other => other,
     })
-    .await
-    .map_err(|e| AgentError::Spawn(format!("spawn task failed: {e}")))??;
+}
+
+/// Select `h.model`: `session/set_config_option` for an agent that has the
+/// `model` option, `session/set_model` for the rest. The result must say the
+/// agent is now on it.
+async fn select_model(
+    shared: &Shared,
+    events: &mut mpsc::UnboundedReceiver<Event>,
+    next_id: &AtomicU64,
+    session: &mut acp::NewSession,
+    h: &Handshake<'_>,
+) -> Result<(), AgentError> {
+    let unavailable = |msg: String| AgentError::Cli(AgentErrorKind::Other, format!("model {} not available: {msg}", h.model));
+    if h.profile.uses_config_options() {
+        if let Some(option) = session.model_option() {
+            if !option.offers(h.model) {
+                return Err(unavailable(format!(
+                    "{} does not offer it (is its provider signed in? `opencode auth login`)",
+                    h.profile.display()
+                )));
+            }
+        }
+        let params = acp::set_config_option_params(&session.session_id, "model", h.model);
+        let result = rpc(shared, events, next_id, "session/set_config_option", params).await.map_err(|e| match e {
+            AgentError::Cli(kind, msg) => AgentError::Cli(kind, format!("model {} not available: {msg}", h.model)),
+            other => other,
+        })?;
+        // The reply lists the options as they are now (the effort levels are the new model's).
+        let updated = acp::parse_config_options(&result["configOptions"]);
+        if !updated.is_empty() {
+            session.config_options = updated;
+        }
+        let now = session.model_option().and_then(|o| o.current.clone());
+        if now.as_deref().is_some_and(|m| m != h.model) {
+            return Err(unavailable(format!("the agent stayed on {}", now.unwrap_or_default())));
+        }
+        session.current_model = Some(h.model.to_string());
+        return Ok(());
+    }
+    rpc(shared, events, next_id, "session/set_model", acp::set_model_params(&session.session_id, h.model))
+        .await
+        .map_err(|e| match e {
+            AgentError::Cli(kind, msg) => AgentError::Cli(kind, format!("model {} not available: {msg}", h.model)),
+            other => other,
+        })?;
+    session.current_model = Some(h.model.to_string());
+    Ok(())
+}
+
+/// Select `effort` when the session's `effort` option offers it. Never fatal:
+/// the model keeps its own default.
+async fn select_effort(
+    shared: &Shared,
+    events: &mut mpsc::UnboundedReceiver<Event>,
+    next_id: &AtomicU64,
+    session: &acp::NewSession,
+    effort: &str,
+) {
+    let Some(option) = session.effort_option() else { return };
+    if !option.offers(effort) || option.current.as_deref() == Some(effort) {
+        return;
+    }
+    let params = acp::set_config_option_params(&session.session_id, "effort", effort);
+    if let Err(e) = rpc(shared, events, next_id, "session/set_config_option", params).await {
+        log::warn!("{} would not use effort {effort}: {e}", shared.label);
+    }
+}
+
+/// Start `program`, `initialize`, open a session and return the models it
+/// offers (`models.availableModels`, or the `model` config option), then end
+/// it. No prompt is sent, so no tokens are used. Also the login check for
+/// Antigravity: an agent that is not logged in fails `session/new`
+/// (`AgentError::kind() == NotLoggedIn`).
+pub async fn probe_models(program: PathBuf, args: Vec<String>) -> Result<Vec<(String, String)>, AgentError> {
+    probe_models_with(AcpLaunch::new(program, args, sandbox_dir())).await
+}
+
+/// [`probe_models`] for a prepared launch (its environment, profile, working
+/// folder; the model, prompt and servers are not used). A launch with
+/// `remove_cwd_on_close` has its folder deleted afterwards.
+pub async fn probe_models_with(launch: AcpLaunch) -> Result<Vec<(String, String)>, AgentError> {
+    let cwd = launch.cwd.clone();
+    let spec = StartSpec::from_launch(&launch, Arc::new(PermissionPolicy::deny_all()));
+    let (shared, mut events) = tokio::task::spawn_blocking(move || start_process(spec))
+        .await
+        .map_err(|e| AgentError::Spawn(format!("spawn task failed: {e}")))??;
     let next_id = AtomicU64::new(1);
-    let hello = Handshake { cwd: &cwd, mcp_servers: &[], system_prompt: "", model: "" };
+    let hello = Handshake {
+        cwd: &cwd,
+        mcp_servers: &[],
+        system_prompt: "",
+        model: "",
+        effort: "",
+        profile: launch.profile,
+        prompt_in_config: launch.prompt_in_config,
+        no_default_prefixes: &[],
+    };
     let opened = tokio::time::timeout(
         default_timeouts().init,
         handshake(&shared, &mut events, &next_id, &hello),
@@ -832,25 +1069,61 @@ pub async fn probe_models(program: PathBuf, args: Vec<String>) -> Result<Vec<(St
 
 type Started = (Arc<Shared>, mpsc::UnboundedReceiver<Event>);
 
-/// Spawn the child (no shell, no window, stripped env, in a job object) and its
-/// three pipe threads. Blocking; run on a blocking thread.
-fn start_process(
-    program: &Path,
-    args: &[String],
-    cwd: &Path,
-    env_remove: &[String],
+/// What `start_process` needs.
+struct StartSpec {
+    program: PathBuf,
+    args: Vec<String>,
+    cwd: PathBuf,
+    env_remove: Vec<String>,
+    env_set: Vec<(String, String)>,
+    keep_provider_env: bool,
     policy: Arc<PermissionPolicy>,
     owned_dir: Option<PathBuf>,
-) -> Result<Started, AgentError> {
-    let mut cmd = Command::new(program);
-    cmd.args(args);
-    configure_command(&mut cmd, cwd);
-    for key in ACP_STRIPPED_ENV {
-        cmd.env_remove(key);
+    profile: AcpProfile,
+}
+
+impl StartSpec {
+    fn from_launch(launch: &AcpLaunch, policy: Arc<PermissionPolicy>) -> Self {
+        Self {
+            program: launch.program.clone(),
+            args: launch.args.clone(),
+            cwd: launch.cwd.clone(),
+            env_remove: launch.env_remove.clone(),
+            env_set: launch.env_set.clone(),
+            keep_provider_env: launch.keep_provider_env,
+            policy,
+            owned_dir: launch.remove_cwd_on_close.then(|| launch.cwd.clone()),
+            profile: launch.profile,
+        }
+    }
+}
+
+/// The child's environment: the paid-API key switches removed (unless the
+/// agent is meant to use the environment's keys), then `env_remove`, then
+/// `env_set` (which wins: a variable both removed and set ends up set).
+fn apply_env(cmd: &mut Command, keep_provider_env: bool, env_remove: &[String], env_set: &[(String, String)]) {
+    if !keep_provider_env {
+        for key in ACP_STRIPPED_ENV {
+            cmd.env_remove(key);
+        }
     }
     for key in env_remove {
         cmd.env_remove(key);
     }
+    for (key, value) in env_set {
+        cmd.env(key, value);
+    }
+}
+
+/// Spawn the child (no shell, no window, stripped env, in a job object) and its
+/// three pipe threads. Blocking; run on a blocking thread.
+fn start_process(spec: StartSpec) -> Result<Started, AgentError> {
+    let StartSpec { program, args, cwd, env_remove, env_set, keep_provider_env, policy, owned_dir, profile } = spec;
+    let (program, args, cwd) = (program.as_path(), args.as_slice(), cwd.as_path());
+    let mut cmd = Command::new(program);
+    cmd.args(args);
+    configure_command_with(&mut cmd, cwd, !keep_provider_env);
+    apply_env(&mut cmd, keep_provider_env, &env_remove, &env_set);
     cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut child = cmd.spawn().map_err(|e| {
         if e.kind() == std::io::ErrorKind::NotFound {
@@ -878,6 +1151,8 @@ fn start_process(
         label: label_of(program, args),
         decisions: Mutex::new(HashMap::new()),
         owned_dir,
+        profile,
+        config_policy: profile.config_enforced().then(|| policy.clone()),
     });
 
     // A pipe thread that fails to start must not leave the child running.
@@ -1059,6 +1334,7 @@ fn record_exit(shared: &Shared) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     #[test]
     fn label_names_the_script_for_node_shims() {
@@ -1078,6 +1354,37 @@ mod tests {
         let shown = format!("{launch:?}");
         assert!(!shown.contains("hunter2") && !shown.contains("secret prompt"), "{shown}");
         assert_eq!(launch.server_names(), vec!["mira"]);
+    }
+
+    #[test]
+    fn the_environment_is_stripped_set_and_kept_as_the_launch_says() {
+        let envs = |keep: bool| {
+            let mut cmd = Command::new("agent");
+            configure_command_with(&mut cmd, &std::env::temp_dir(), !keep);
+            apply_env(
+                &mut cmd,
+                keep,
+                &["OPENCODE_CONFIG".to_string(), "OPENCODE_DB".to_string()],
+                &[("OPENCODE_DB".to_string(), "C:\\nexq\\db".to_string()), ("XDG_CONFIG_HOME".to_string(), "C:\\nexq\\cfg".to_string())],
+            );
+            cmd.get_envs()
+                .map(|(k, v)| (k.to_string_lossy().into_owned(), v.map(|v| v.to_string_lossy().into_owned())))
+                .collect::<HashMap<_, _>>()
+        };
+        // Antigravity: the paid-API switches are removed (None = removed).
+        let stripped = envs(false);
+        for key in ["OPENAI_API_KEY", "GEMINI_API_KEY", "ANTHROPIC_API_KEY"] {
+            assert_eq!(stripped.get(key), Some(&None), "{key}");
+        }
+        // OpenCode: the user's own keys stay as they are (neither set nor removed) ...
+        let kept = envs(true);
+        for key in ["OPENAI_API_KEY", "GEMINI_API_KEY", "ANTHROPIC_API_KEY"] {
+            assert!(!kept.contains_key(key), "{key} must be left alone");
+        }
+        // ... the config variables of the user's are removed, and what NexQ sets is set (and wins).
+        assert_eq!(kept.get("OPENCODE_CONFIG"), Some(&None));
+        assert_eq!(kept.get("OPENCODE_DB"), Some(&Some("C:\\nexq\\db".to_string())));
+        assert_eq!(kept.get("XDG_CONFIG_HOME"), Some(&Some("C:\\nexq\\cfg".to_string())));
     }
 
     #[test]
@@ -1101,7 +1408,7 @@ mod tests {
 
     #[test]
     fn tool_breach_is_tri_state_per_call() {
-        let breach = |d: Option<Decision>, name: &str, status: &str, initial: bool| tool_breach(d.as_ref(), &info("c", name, status), initial).is_some();
+        let breach = |d: Option<Decision>, name: &str, status: &str, initial: bool| tool_breach(d.as_ref(), &info("c", name, status), initial, false).is_some();
         // Never asked about: only the announcement (and `pending`) is normal.
         assert!(!breach(None, "run_command", "in_progress", true));
         assert!(!breach(None, "run_command", "pending", false));
@@ -1138,6 +1445,8 @@ mod tests {
             label: "agy".into(),
             decisions: Mutex::new(HashMap::new()),
             owned_dir: None,
+            profile: AcpProfile::Generic,
+            config_policy: None,
         }
     }
 
@@ -1182,5 +1491,373 @@ mod tests {
         assert_eq!(e.kind(), AgentErrorKind::RateLimited);
         // An error after our own cancel is a cancel.
         assert!(matches!(finish_turn(Err(rpc), String::new(), Instant::now(), true), Err(AgentError::Cancelled)));
+    }
+
+    // ---- a fake ACP agent behind the channels of a Shared ----------------------------
+
+    type Log = Arc<Mutex<Vec<(String, Value)>>>;
+
+    fn fixture_result(name: &str) -> Value {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/llm/cli_agent/acp/testdata").join(name);
+        let v: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        v["result"].clone()
+    }
+
+    fn fixture_update(name: &str) -> Value {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/llm/cli_agent/acp/testdata").join(name);
+        let v: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        v["params"]["update"].clone()
+    }
+
+    /// Answers every request NexQ sends: `reply(method, params)` gives the
+    /// `session/update`s to send first and the response. Every request is logged.
+    fn fake_agent(
+        profile: AcpProfile,
+        policy: Option<PermissionPolicy>,
+        reply: impl Fn(&str, &Value) -> (Vec<Value>, Result<Value, RpcError>) + Send + 'static,
+    ) -> (Arc<Shared>, mpsc::UnboundedReceiver<Event>, Log) {
+        fake_agent_with(profile, policy, false, reply)
+    }
+
+    /// `fake_agent`, optionally with a real (idle) child process, so that `is_alive` holds.
+    fn fake_agent_with(
+        profile: AcpProfile,
+        policy: Option<PermissionPolicy>,
+        with_child: bool,
+        reply: impl Fn(&str, &Value) -> (Vec<Value>, Result<Value, RpcError>) + Send + 'static,
+    ) -> (Arc<Shared>, mpsc::UnboundedReceiver<Event>, Log) {
+        let (stdin_tx, stdin_rx) = std_mpsc::channel::<String>();
+        let (event_tx, event_rx) = mpsc::unbounded_channel();
+        let mut shared = shared_for_tests();
+        shared.stdin_tx = Mutex::new(Some(stdin_tx));
+        shared.profile = profile;
+        shared.config_policy = policy.filter(|_| profile.config_enforced()).map(Arc::new);
+        if with_child {
+            #[cfg(windows)]
+            let idle = Command::new("ping").args(["-n", "120", "127.0.0.1"]).stdout(Stdio::null()).stderr(Stdio::null()).spawn();
+            #[cfg(not(windows))]
+            let idle = Command::new("sleep").arg("120").stdout(Stdio::null()).stderr(Stdio::null()).spawn();
+            *shared.child.lock().unwrap() = Some(idle.expect("an idle child process"));
+        }
+        let log: Log = Arc::new(Mutex::new(Vec::new()));
+        let thread_log = log.clone();
+        std::thread::spawn(move || {
+            for line in stdin_rx {
+                let v: Value = serde_json::from_str(&line).unwrap();
+                let method = v["method"].as_str().unwrap_or_default().to_string();
+                let Some(id) = v["id"].as_u64() else { continue };
+                thread_log.lock().unwrap().push((method.clone(), v["params"].clone()));
+                let (updates, result) = reply(&method, &v["params"]);
+                for update in updates {
+                    let _ = event_tx.send(Event::Update(update));
+                }
+                let _ = event_tx.send(Event::Response { id, result });
+            }
+        });
+        (Arc::new(shared), event_rx, log)
+    }
+
+    fn methods(log: &Log) -> Vec<String> {
+        log.lock().unwrap().iter().map(|(m, _)| m.clone()).collect()
+    }
+
+    fn params_of(log: &Log, method: &str, nth: usize) -> Value {
+        log.lock().unwrap().iter().filter(|(m, _)| m == method).nth(nth).map(|(_, p)| p.clone()).unwrap_or(Value::Null)
+    }
+
+    /// OpenCode as it answers in the fixtures; `session/set_config_option` moves the option it names.
+    fn opencode_replies(session_new: &'static str) -> impl Fn(&str, &Value) -> (Vec<Value>, Result<Value, RpcError>) + Send + 'static {
+        let options = Arc::new(Mutex::new(fixture_result(session_new)["configOptions"].clone()));
+        move |method, params| {
+            let result = match method {
+                "initialize" => Ok(fixture_result("opencode_initialize.json")),
+                "session/new" => Ok(fixture_result(session_new)),
+                "session/set_config_option" => {
+                    let mut options = options.lock().unwrap();
+                    for option in options.as_array_mut().unwrap() {
+                        if option["id"] == params["configId"] {
+                            option["currentValue"] = params["value"].clone();
+                        }
+                    }
+                    Ok(json!({ "configOptions": options.clone() }))
+                }
+                _ => Ok(json!({})),
+            };
+            (Vec::new(), result)
+        }
+    }
+
+    fn opencode_hello<'a>(cwd: &'a Path, model: &'a str, effort: &'a str, no_default: &'a [String]) -> Handshake<'a> {
+        Handshake {
+            cwd,
+            mcp_servers: &[],
+            system_prompt: "prompt",
+            model,
+            effort,
+            profile: AcpProfile::OpenCode,
+            prompt_in_config: true,
+            no_default_prefixes: no_default,
+        }
+    }
+
+    #[tokio::test]
+    async fn an_opencode_session_picks_its_model_and_effort_with_config_options() {
+        let (shared, mut events, log) = fake_agent(AcpProfile::OpenCode, None, opencode_replies("opencode_session_new.json"));
+        let next_id = AtomicU64::new(1);
+        let hello = opencode_hello(Path::new("C:\\w"), "anthropic/claude-sonnet-4-5", "high", &[]);
+        let opened = handshake(&shared, &mut events, &next_id, &hello).await.unwrap();
+        assert_eq!(
+            methods(&log),
+            ["initialize", "session/new", "session/set_config_option", "session/set_config_option"]
+        );
+        assert_eq!(
+            params_of(&log, "session/set_config_option", 0),
+            json!({ "sessionId": "ses_4f1c0a5b6ffeKq3", "configId": "model", "value": "anthropic/claude-sonnet-4-5" })
+        );
+        assert_eq!(
+            params_of(&log, "session/set_config_option", 1),
+            json!({ "sessionId": "ses_4f1c0a5b6ffeKq3", "configId": "effort", "value": "high" })
+        );
+        // Not Antigravity's calls, and no `_meta` system prompt: the prompt is in OpenCode's config.
+        assert!(!methods(&log).iter().any(|m| m == "session/set_model" || m == "session/set_mode"));
+        assert!(params_of(&log, "session/new", 0).get("_meta").is_none());
+        assert!(!opened.system_prompt_in_meta);
+        assert_eq!(opened.session.current_model.as_deref(), Some("anthropic/claude-sonnet-4-5"));
+        assert!(opened.agent.prompt_image);
+    }
+
+    #[tokio::test]
+    async fn an_opencode_session_outside_the_nexq_agent_is_refused() {
+        // `build` and `plan` only: NexQ's config did not load, so nothing locks the session down.
+        let (shared, mut events, log) = fake_agent(AcpProfile::OpenCode, None, opencode_replies("opencode_session_new_not_nexq.json"));
+        let hello = opencode_hello(Path::new("C:\\w"), "anthropic/claude-sonnet-4-5", "", &[]);
+        let err = handshake(&shared, &mut events, &AtomicU64::new(1), &hello).await.err().expect("refused");
+        assert!(err.to_string().contains("did not load NexQ's settings"), "{err}");
+        assert!(!methods(&log).iter().any(|m| m == "session/set_config_option"), "nothing was changed");
+    }
+
+    #[tokio::test]
+    async fn the_nexq_agent_is_selected_when_it_is_offered_but_not_current() {
+        let replies = |method: &str, params: &Value| -> (Vec<Value>, Result<Value, RpcError>) {
+            let result = match method {
+                "initialize" => Ok(fixture_result("opencode_initialize.json")),
+                "session/new" => {
+                    let mut v = fixture_result("opencode_session_new.json");
+                    v["configOptions"][2]["currentValue"] = "build".into();
+                    v["configOptions"][2]["options"] = json!([{ "value": "build", "name": "build" }, { "value": "nexq", "name": "nexq" }]);
+                    Ok(v)
+                }
+                _ => Ok(json!({ "echo": params })),
+            };
+            (Vec::new(), result)
+        };
+        let (shared, mut events, log) = fake_agent(AcpProfile::OpenCode, None, replies);
+        let hello = opencode_hello(Path::new("C:\\w"), "", "", &[]);
+        handshake(&shared, &mut events, &AtomicU64::new(1), &hello).await.unwrap();
+        assert_eq!(
+            params_of(&log, "session/set_config_option", 0),
+            json!({ "sessionId": "ses_4f1c0a5b6ffeKq3", "configId": "mode", "value": "nexq" })
+        );
+    }
+
+    #[tokio::test]
+    async fn opencodes_own_free_default_is_never_used_when_no_model_was_picked() {
+        let guard = vec!["opencode/".to_string()];
+        let (shared, mut events, log) = fake_agent(AcpProfile::OpenCode, None, opencode_replies("opencode_session_new.json"));
+        let hello = opencode_hello(Path::new("C:\\w"), "", "", &guard);
+        let err = handshake(&shared, &mut events, &AtomicU64::new(1), &hello).await.err().expect("refused");
+        assert_eq!(err.kind(), AgentErrorKind::NotLoggedIn);
+        assert!(err.to_string().contains("opencode/big-pickle") && err.to_string().contains("free cloud model"), "{err}");
+        assert!(err.to_string().contains("opencode auth login"));
+        assert!(!methods(&log).iter().any(|m| m == "session/set_config_option"));
+        // A probe lists the models (no guard), and a user who picked a free model gets it.
+        let (shared, mut events, _) = fake_agent(AcpProfile::OpenCode, None, opencode_replies("opencode_session_new.json"));
+        assert!(handshake(&shared, &mut events, &AtomicU64::new(1), &opencode_hello(Path::new("C:\\w"), "", "", &[])).await.is_ok());
+        let (shared, mut events, log) = fake_agent(AcpProfile::OpenCode, None, opencode_replies("opencode_session_new.json"));
+        let picked = opencode_hello(Path::new("C:\\w"), "opencode/big-pickle", "", &guard);
+        assert!(handshake(&shared, &mut events, &AtomicU64::new(1), &picked).await.is_ok());
+        assert!(!methods(&log).iter().any(|m| m == "session/set_config_option"), "already on it: nothing to set");
+    }
+
+    #[tokio::test]
+    async fn a_model_the_agent_does_not_offer_is_refused_before_anything_is_set() {
+        let (shared, mut events, log) = fake_agent(AcpProfile::OpenCode, None, opencode_replies("opencode_session_new.json"));
+        let hello = opencode_hello(Path::new("C:\\w"), "google/gemini-x", "", &[]);
+        let err = handshake(&shared, &mut events, &AtomicU64::new(1), &hello).await.err().expect("refused");
+        assert!(err.to_string().contains("model google/gemini-x not available"), "{err}");
+        assert!(!methods(&log).iter().any(|m| m == "session/set_config_option"));
+    }
+
+    #[tokio::test]
+    async fn antigravity_keeps_set_model_and_never_uses_config_options() {
+        let replies = |method: &str, _: &Value| -> (Vec<Value>, Result<Value, RpcError>) {
+            let result = match method {
+                "initialize" => Ok(fixture_result("agy_initialize.json")),
+                "session/new" => Ok(fixture_result("agy_session_new.json")),
+                _ => Ok(json!({})),
+            };
+            (Vec::new(), result)
+        };
+        let (shared, mut events, log) = fake_agent(AcpProfile::Generic, None, replies);
+        let hello = Handshake {
+            cwd: Path::new("C:\\w"),
+            mcp_servers: &[],
+            system_prompt: "prompt",
+            model: "gemini-3.8-flash-low",
+            effort: "",
+            profile: AcpProfile::Generic,
+            prompt_in_config: false,
+            no_default_prefixes: &[],
+        };
+        let opened = handshake(&shared, &mut events, &AtomicU64::new(1), &hello).await.unwrap();
+        assert_eq!(methods(&log), ["initialize", "session/new", "session/set_model"]);
+        assert_eq!(params_of(&log, "session/set_model", 0)["modelId"], "gemini-3.8-flash-low");
+        assert!(opened.system_prompt_in_meta, "Antigravity takes the prompt in _meta");
+    }
+
+    // ---- a whole OpenCode turn ---------------------------------------------------------
+
+    fn notes_policy() -> PermissionPolicy {
+        PermissionPolicy::new(
+            vec![permission::McpToolRule::tool("nexq_notes", "read_note")],
+            vec![],
+        )
+        .with_servers(&["nexq_notes".to_string()])
+    }
+
+    /// A session over the fake agent. `turn` gives the updates and the answer of `session/prompt`.
+    async fn opencode_session(
+        agent: AgentInit,
+        turn: impl Fn() -> Vec<Value> + Send + 'static,
+    ) -> (AcpSession, Log) {
+        let replies = move |method: &str, _: &Value| -> (Vec<Value>, Result<Value, RpcError>) {
+            match method {
+                "session/prompt" => (turn(), Ok(json!({ "stopReason": "end_turn", "usage": { "inputTokens": 3, "outputTokens": 1 } }))),
+                _ => (Vec::new(), Ok(json!({}))),
+            }
+        };
+        let (shared, events, log) = fake_agent_with(AcpProfile::OpenCode, Some(notes_policy()), true, replies);
+        let session = AcpSession {
+            model: "anthropic/claude-sonnet-4-5".into(),
+            shared,
+            next_id: AtomicU64::new(10),
+            turn: Arc::new(AsyncMutex::new(events)),
+            session_id: "ses_1".into(),
+            modes: vec!["nexq".into()],
+            timeouts: SessionTimeouts::default(),
+            pending_context: Mutex::new(Vec::new()),
+            instructions: Mutex::new(None),
+            servers: Arc::new(vec!["nexq_notes".to_string()]),
+            agent,
+            models: Vec::new(),
+            profile: AcpProfile::OpenCode,
+        };
+        (session, log)
+    }
+
+    fn opencode_agent(image: bool) -> AgentInit {
+        AgentInit { name: "OpenCode".into(), version: "1.19.6".into(), prompt_image: image, ..AgentInit::default() }
+    }
+
+    fn text_chunk(text: &str) -> Value {
+        json!({ "sessionUpdate": "agent_message_chunk", "content": { "type": "text", "text": text } })
+    }
+
+    fn no_delta() -> OnDelta {
+        Box::new(|_| {})
+    }
+
+    #[tokio::test]
+    async fn an_allowed_mcp_call_that_opencode_never_asked_about_is_not_a_breach() {
+        let (session, _log) = opencode_session(opencode_agent(true), || {
+            vec![
+                fixture_update("opencode_update_tool_call_mcp.json"),
+                fixture_update("opencode_update_tool_call_done.json"),
+                text_chunk("answer"),
+            ]
+        })
+        .await;
+        let seen = Arc::new(Mutex::new(Vec::<String>::new()));
+        let sink = seen.clone();
+        let on_delta: OnDelta = Box::new(move |t| sink.lock().unwrap().push(t.to_string()));
+        let result = session.ask("question", on_delta, Arc::new(CancelToken::new())).await.unwrap();
+        assert_eq!((result.text.as_str(), result.input_tokens), ("answer", 3));
+        assert!(session.is_alive(), "a clean turn leaves the session running");
+        // The activity line names the tool as `mcp__<server>__<tool>`, from the title it was announced with.
+        let shown = seen.lock().unwrap().join("");
+        assert!(shown.contains("mcp__nexq_notes__read_note"), "{shown}");
+    }
+
+    #[tokio::test]
+    async fn a_built_in_tool_that_runs_ends_the_opencode_session() {
+        for (title, update) in [("bash", "in_progress"), ("webfetch", "completed"), ("edit", "failed")] {
+            let first = json!({ "sessionUpdate": "tool_call", "toolCallId": "c1", "title": title, "kind": "execute", "status": "pending" });
+            let then = json!({ "sessionUpdate": "tool_call_update", "toolCallId": "c1", "status": update });
+            let (session, _log) = opencode_session(opencode_agent(true), move || vec![first.clone(), then.clone(), text_chunk("x")]).await;
+            let err = session.ask("q", no_delta(), Arc::new(CancelToken::new())).await.unwrap_err();
+            assert!(err.to_string().contains(&format!("OpenCode used its own {title} tool")), "{title}: {err}");
+            assert!(!session.shared.alive.load(Ordering::SeqCst), "{title}: the session was killed");
+        }
+        // A tool of an MCP server NexQ did not allow is a built-in as far as the watch goes.
+        let first = json!({ "sessionUpdate": "tool_call", "toolCallId": "c2", "title": "nexq_notes_write_note", "status": "pending" });
+        let then = json!({ "sessionUpdate": "tool_call_update", "toolCallId": "c2", "status": "completed" });
+        let (session, _) = opencode_session(opencode_agent(true), move || vec![first.clone(), then.clone()]).await;
+        assert!(session.ask("q", no_delta(), Arc::new(CancelToken::new())).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn opencodes_invalid_tool_is_inert_and_a_dangling_built_in_still_ends_the_turn() {
+        let invalid = json!({ "sessionUpdate": "tool_call", "toolCallId": "i1", "title": "invalid", "status": "pending" });
+        let done = json!({ "sessionUpdate": "tool_call_update", "toolCallId": "i1", "status": "completed" });
+        let (session, _) = opencode_session(opencode_agent(true), move || vec![invalid.clone(), done.clone(), text_chunk("ok")]).await;
+        assert_eq!(session.ask("q", no_delta(), Arc::new(CancelToken::new())).await.unwrap().text, "ok");
+        // Announced and then never finished, never asked about: caught at the end of the turn.
+        let dangling = json!({ "sessionUpdate": "tool_call", "toolCallId": "d1", "title": "read", "status": "pending" });
+        let (session, _) = opencode_session(opencode_agent(true), move || vec![dangling.clone()]).await;
+        let err = session.ask("q", no_delta(), Arc::new(CancelToken::new())).await.unwrap_err();
+        assert!(err.to_string().contains("OpenCode used its own read tool"), "{err}");
+    }
+
+    #[tokio::test]
+    async fn images_go_as_image_blocks_only_to_an_agent_that_takes_them() {
+        let images = [ImageAttachment { media_type: "image/png".into(), data: "AAAA".into() }];
+        let (session, log) = opencode_session(opencode_agent(true), || vec![text_chunk("seen")]).await;
+        let r = session.ask_with_images("what is this", &images, no_delta(), Arc::new(CancelToken::new())).await.unwrap();
+        assert_eq!(r.text, "seen");
+        let prompt = params_of(&log, "session/prompt", 0);
+        assert_eq!(prompt["prompt"][0]["type"], "text");
+        assert_eq!(prompt["prompt"][1], json!({ "type": "image", "mimeType": "image/png", "data": "AAAA" }));
+        // A plain question carries no image block.
+        session.ask("plain", no_delta(), Arc::new(CancelToken::new())).await.unwrap();
+        assert_eq!(params_of(&log, "session/prompt", 1)["prompt"].as_array().unwrap().len(), 1);
+        // An agent that did not say it takes images is refused before anything is sent.
+        let (session, log) = opencode_session(opencode_agent(false), || vec![text_chunk("x")]).await;
+        let err = session.ask_with_images("q", &images, no_delta(), Arc::new(CancelToken::new())).await.unwrap_err();
+        assert_eq!(err.kind(), AgentErrorKind::Other);
+        assert!(methods(&log).is_empty(), "nothing was sent");
+        // Antigravity advertises images too, but NexQ never sends it any: only the OpenCode profile does.
+        let (mut session, log) = opencode_session(opencode_agent(true), || vec![text_chunk("x")]).await;
+        session.profile = AcpProfile::Generic;
+        assert!(session.ask_with_images("q", &images, no_delta(), Arc::new(CancelToken::new())).await.is_err());
+        assert!(methods(&log).is_empty());
+    }
+
+    #[test]
+    fn config_approval_is_for_the_opencode_profile_with_a_policy_only() {
+        let (opencode, _, _) = fake_agent(AcpProfile::OpenCode, Some(notes_policy()), |_, _| (Vec::new(), Ok(json!({}))));
+        assert!(opencode.config_approved("nexq_notes_read_note"));
+        assert!(opencode.config_approved("invalid"));
+        for no in ["", "bash", "nexq_notes_write_note", "mcp_nexq_notes_read_note"] {
+            assert!(!opencode.config_approved(no), "{no}");
+        }
+        // Antigravity's calls are only ever approved by an answer to its request.
+        let generic = shared_for_tests();
+        assert!(!generic.config_approved("nexq_notes_read_note") && !generic.config_approved("invalid"));
+        // tool_breach: an approved-by-config call needs no decision, a built-in still breaches.
+        let call = |name: &str, status: &str, approved: bool| {
+            tool_breach(None, &info("c", name, status), false, approved).is_some()
+        };
+        assert!(!call("nexq_notes_read_note", "completed", true));
+        assert!(call("bash", "completed", false));
     }
 }

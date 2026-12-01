@@ -325,7 +325,8 @@ export type LLMProviderType =
   | "custom"
   | "claude_cli"
   | "antigravity_cli"
-  | "codex_cli";
+  | "codex_cli"
+  | "opencode_cli";
 
 /**
  * How much a provider's model thinks before answering. "auto" sends nothing
@@ -344,16 +345,17 @@ export interface LLMProviderConfig {
   is_local: boolean;
 }
 
-// == CLI AGENT (SUBSCRIPTION) TYPES: Claude, Antigravity, Codex ==
+// == CLI AGENT TYPES: Claude, Antigravity, Codex, OpenCode ==
 
 /** The CLI agent providers; serialised as the provider id (Rust `CliAgentKind`). */
-export type CliAgentKind = "claude_cli" | "antigravity_cli" | "codex_cli";
+export type CliAgentKind = "claude_cli" | "antigravity_cli" | "codex_cli" | "opencode_cli";
 
 /**
  * Mirrors Rust `ClaudeAuthStatus`: the account of a CLI agent. For Claude the
  * output of `claude auth status`; for Codex `auth_method` is "chatgpt" or
  * "api_key" and `subscription_type` the ChatGPT plan; Antigravity reports
- * "google" with no email or plan.
+ * "google" with no email or plan; OpenCode reports "opencode" (a provider is
+ * signed in) with no email or plan.
  */
 export interface ClaudeAuthStatus {
   logged_in: boolean;

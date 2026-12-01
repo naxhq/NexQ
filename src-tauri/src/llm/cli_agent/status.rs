@@ -8,11 +8,17 @@
 //! - Antigravity: `agy --version`; logged in means `agy acp` opens a session
 //!   (`initialize` + `session/new`), which also lists the models. It exposes
 //!   no email or plan.
+//! - OpenCode: `opencode --version`; the session probe (under NexQ's lock-down,
+//!   so none of the user's config loads) lists the models, and who is signed in
+//!   comes from them and from the provider names in OpenCode's `auth.json`:
+//!   with only its free cloud models on offer and no key, it reads as signed
+//!   out (`opencode auth login`).
 //!
 //! Tokens never leave the CLIs: the only account data read are an email
 //! address and a plan name.
 
-use super::acp::{antigravity_args, find_agy, probe_models as acp_probe_models};
+use super::acp::opencode::{catalog_models as opencode_catalog, login_from, signed_in_providers, OpenCodeLogin};
+use super::acp::{antigravity_args, find_agy, find_opencode, probe_models as acp_probe_models, probe_models_with};
 use super::codex::launch::run_probe;
 use super::codex::{find_codex, login_status, probe_models as codex_probe_models, CodexLogin, CodexModel};
 use super::detect::{
@@ -77,6 +83,7 @@ pub fn find_binary(kind: CliAgentKind) -> Option<(PathBuf, Vec<String>)> {
         CliAgentKind::Claude => find_claude_binary().map(|p| (p, Vec::new())),
         CliAgentKind::Antigravity => find_agy().map(|p| (p, Vec::new())),
         CliAgentKind::Codex => find_codex(),
+        CliAgentKind::OpenCode => find_opencode().map(|p| (p, Vec::new())),
     }
 }
 
@@ -147,6 +154,46 @@ pub fn antigravity_auth<T>(probe: &Result<T, AgentError>) -> Option<ClaudeAuthSt
     }
 }
 
+/// What OpenCode's session probe says about who is signed in: a model of a
+/// provider other than its own free one, or a credential in `auth.json`, means
+/// signed in; only free cloud models and no credential means signed out; any
+/// other error says nothing (`None`).
+pub fn opencode_auth(probe: &Result<Vec<(String, String)>, AgentError>, signed_in: &[String]) -> Option<ClaudeAuthStatus> {
+    let login = match probe {
+        Ok(models) => login_from(models, signed_in),
+        Err(e) if e.kind() == AgentErrorKind::NotLoggedIn => OpenCodeLogin::SignedOut,
+        Err(_) => return None,
+    };
+    Some(match login {
+        OpenCodeLogin::SignedIn => ClaudeAuthStatus {
+            logged_in: true,
+            auth_method: "opencode".into(),
+            subscription_type: None,
+            email: None,
+            login: ClaudeLogin::Subscription,
+        },
+        OpenCodeLogin::SignedOut => ClaudeAuthStatus {
+            logged_in: false,
+            auth_method: String::new(),
+            subscription_type: None,
+            email: None,
+            login: ClaudeLogin::LoggedOut,
+        },
+    })
+}
+
+/// Open an OpenCode session under NexQ's lock-down just to list the models it
+/// offers (nothing is sent to a model).
+async fn opencode_probe(program: PathBuf) -> Result<Vec<(String, String)>, AgentError> {
+    let launch = super::spawner::opencode_probe_launch(program);
+    let cwd = launch.cwd.clone();
+    tokio::task::spawn_blocking(move || super::spawner::prepare_opencode_dirs(&cwd))
+        .await
+        .map_err(|e| AgentError::Spawn(format!("spawn task failed: {e}")))?
+        .map_err(|e| AgentError::Spawn(format!("cannot create the session folder: {e}")))?;
+    probe_models_with(launch).await
+}
+
 /// `--version` of a binary.
 async fn version_of(program: &std::path::Path, prefix_args: &[String]) -> Option<String> {
     let (ok, stdout, _) = run_probe(program, prefix_args, &["--version"]).await?;
@@ -166,7 +213,7 @@ static STATUS_GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::Atom
 /// running does not put its older answer back.
 pub fn forget_statuses() {
     STATUS_GENERATION.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-    for kind in [CliAgentKind::Claude, CliAgentKind::Codex, CliAgentKind::Antigravity] {
+    for kind in CliAgentKind::ALL {
         if let Ok(mut g) = status_slot(kind).1.lock() {
             *g = None;
         }
@@ -183,11 +230,13 @@ type Probed = (CliAgentStatus, Option<Vec<ClaudeModelInfo>>);
 fn status_slot(kind: CliAgentKind) -> &'static (tokio::sync::Mutex<()>, std::sync::Mutex<Option<(std::time::Instant, Probed)>>) {
     use std::sync::OnceLock;
     static SLOTS: OnceLock<Vec<(tokio::sync::Mutex<()>, std::sync::Mutex<Option<(std::time::Instant, Probed)>>)>> = OnceLock::new();
-    let slots = SLOTS.get_or_init(|| (0..3).map(|_| (tokio::sync::Mutex::new(()), std::sync::Mutex::new(None))).collect());
+    let slots = SLOTS
+        .get_or_init(|| (0..CliAgentKind::ALL.len()).map(|_| (tokio::sync::Mutex::new(()), std::sync::Mutex::new(None))).collect());
     &slots[match kind {
         CliAgentKind::Claude => 0,
         CliAgentKind::Codex => 1,
         CliAgentKind::Antigravity => 2,
+        CliAgentKind::OpenCode => 3,
     }]
 }
 
@@ -261,6 +310,17 @@ pub async fn cli_agent_status(kind: CliAgentKind) -> (CliAgentStatus, Option<Vec
             }
             (version, auth, probe.ok().map(|m| acp_models(&m)))
         }
+        CliAgentKind::OpenCode => {
+            let signed_in = tokio::task::spawn_blocking(signed_in_providers).await.unwrap_or_default();
+            let (version, probe) = tokio::join!(version_of(&program, &prefix_args), opencode_probe(program.clone()));
+            let auth = opencode_auth(&probe, &signed_in);
+            if auth.is_none() {
+                if let Err(e) = &probe {
+                    log::warn!("OpenCode login probe failed: {e}");
+                }
+            }
+            (version, auth, probe.ok().map(|m| opencode_catalog(&m, &signed_in)))
+        }
     };
     let required_version = required_version_for(kind, version.as_deref());
     (CliAgentStatus { kind, installed: true, binary_path, version, auth, npm_only: false, required_version }, models)
@@ -322,6 +382,10 @@ pub async fn fetch_models(kind: CliAgentKind) -> Result<Vec<ClaudeModelInfo>, St
             .await
             .map(|m| acp_models(&m))
             .map_err(|e| e.to_string()),
+        CliAgentKind::OpenCode => {
+            let signed_in = tokio::task::spawn_blocking(signed_in_providers).await.unwrap_or_default();
+            opencode_probe(program).await.map(|m| opencode_catalog(&m, &signed_in)).map_err(|e| e.to_string())
+        }
     }
 }
 
@@ -371,6 +435,20 @@ pub async fn probe_kind(kind: CliAgentKind) -> Result<(), AgentErrorKind> {
                 _ => AgentErrorKind::Other,
             }),
         },
+        // Signed in when a provider of the user is connected: the free cloud
+        // models alone are not an account (and are never used on their own).
+        CliAgentKind::OpenCode => {
+            let signed_in = tokio::task::spawn_blocking(signed_in_providers).await.unwrap_or_default();
+            match opencode_probe(program).await {
+                Ok(models) if login_from(&models, &signed_in) == OpenCodeLogin::SignedIn => Ok(()),
+                Ok(_) => Err(AgentErrorKind::NotLoggedIn),
+                Err(e) => Err(match e.kind() {
+                    AgentErrorKind::NotLoggedIn => AgentErrorKind::NotLoggedIn,
+                    AgentErrorKind::NotInstalled => AgentErrorKind::NotInstalled,
+                    _ => AgentErrorKind::Other,
+                }),
+            }
+        }
     }
 }
 
@@ -455,6 +533,27 @@ mod tests {
         // A timeout says nothing about the login.
         let slow: Result<Vec<()>, AgentError> = Err(AgentError::Timeout);
         assert!(antigravity_auth(&slow).is_none());
+    }
+
+    #[test]
+    fn opencode_is_signed_in_with_a_provider_and_signed_out_with_only_free_models() {
+        let ok = |ids: &[&str]| -> Result<Vec<(String, String)>, AgentError> {
+            Ok(ids.iter().map(|i| (i.to_string(), i.to_string())).collect())
+        };
+        let free = ok(&["opencode/big-pickle"]);
+        let out = opencode_auth(&free, &[]).unwrap();
+        assert_eq!((out.logged_in, out.login), (false, ClaudeLogin::LoggedOut));
+        // A key in auth.json, or a model of another provider (a key in the environment).
+        assert!(opencode_auth(&free, &["anthropic".into()]).unwrap().logged_in);
+        let env_key = opencode_auth(&ok(&["opencode/big-pickle", "openai/gpt-x"]), &[]).unwrap();
+        assert!(env_key.logged_in && env_key.login == ClaudeLogin::Subscription);
+        // An auth error reads as signed out; a timeout or a crash says nothing.
+        let no_login: Result<Vec<(String, String)>, AgentError> = Err(AgentError::Cli(AgentErrorKind::NotLoggedIn, "x".into()));
+        assert!(!opencode_auth(&no_login, &[]).unwrap().logged_in);
+        let slow: Result<Vec<(String, String)>, AgentError> = Err(AgentError::Timeout);
+        assert!(opencode_auth(&slow, &[]).is_none());
+        // Never a plan or an email: nothing is read of the account.
+        assert!(env_key.email.is_none() && env_key.subscription_type.is_none());
     }
 
     #[test]
