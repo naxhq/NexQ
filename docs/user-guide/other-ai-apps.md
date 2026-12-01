@@ -24,8 +24,8 @@ While the switch is off, the other app gets an error that tells you where to tur
 
 Under **Workspaces they can read**:
 
-- With **no workspace picked**, every workspace can be read
-- With one or more picked, only those workspaces can be read. Meetings in the others don't show up at all, not even in search
+- **All workspaces**: every workspace can be read
+- **Only these**: pick one or more workspaces. Meetings in the others don't show up at all, not even in search. At least one stays picked, so access never widens by accident
 
 Use this to keep a client's meetings out of reach of your everyday AI tools.
 
