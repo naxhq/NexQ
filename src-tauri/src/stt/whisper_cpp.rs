@@ -5,10 +5,13 @@
 //   Correction (full line audio): higher-accuracy result, word-level diff patches
 //
 // Key design:
-//   - Energy gate: only queue inference when audio has actual speech
+//   - Voice activity gate: only queue inference when the VAD hears speech
+//     (stt/vad.rs; adaptive energy if Silero cannot load, never a fixed RMS)
 //   - Hallucination filter: strip [BLANK_AUDIO], brackets, common whisper artifacts
 //   - Correction uses ALL audio for the current line (not a rolling window)
-//   - Pause detection is word-based (no new words for N secs), robust to noise
+//   - Pause detection: with a VAD, a line ends after ~0.8 s without speech once
+//     every pass for it has returned; otherwise (and as a backstop) no new
+//     words for `pause_secs`
 //   - Aggressive stop: drop channels immediately, don't block on pending tasks
 //   - Queue limit: drop stale fast passes if inference falls behind
 
@@ -16,13 +19,14 @@ use async_trait::async_trait;
 use std::collections::BinaryHeap;
 use std::cmp::Ordering;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering as AtomicOrdering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering as AtomicOrdering};
 use std::sync::{Arc, RwLock};
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc;
 
 use crate::audio::AudioChunk;
 use crate::stt::provider::{DualPassConfig, STTProvider, STTProviderType, TranscriptResult};
+use crate::stt::vad::SpeechTracker;
 use crate::stt::word_diff;
 
 const SAMPLE_RATE: u32 = 16000;
@@ -30,9 +34,17 @@ const SAMPLE_RATE: u32 = 16000;
 /// Maximum line duration in seconds before force-finalize.
 const MAX_LINE_SECS: f32 = 30.0;
 
-/// Minimum RMS for audio to be considered "speech" (energy gate).
-/// Below this, chunks are accumulated but NOT sent to inference.
-const SPEECH_RMS_THRESHOLD: f64 = 200.0;
+/// Seconds without speech that end a line when a voice activity detector is
+/// listening (the `pause_secs` default of 1.5 s was tuned for word-based detection).
+const VAD_PAUSE_SECS: f32 = 0.8;
+/// `DualPassConfig::default().pause_secs`: a setting still at this value gets `VAD_PAUSE_SECS`.
+const DEFAULT_PAUSE_SECS: f32 = 1.5;
+/// Speech followed by this much silence is sent to the fast pass without waiting for a full chunk.
+const EARLY_FLUSH_SILENCE_SECS: f32 = 0.3;
+/// Shortest buffer worth an early fast pass.
+const EARLY_FLUSH_MIN_SAMPLES: usize = SAMPLE_RATE as usize * 4 / 10;
+/// Audio kept when a line has seen nothing but silence for a while.
+const IDLE_KEEP_SAMPLES: usize = SAMPLE_RATE as usize / 2;
 
 /// Maximum number of pending tasks before we start dropping old fast passes.
 const MAX_QUEUE_SIZE: usize = 6;
@@ -94,14 +106,16 @@ fn clean_whisper_text(text: &str) -> String {
     cleaned
 }
 
-/// Check if an audio buffer has enough energy to contain speech.
-fn has_speech_energy(samples: &[i16]) -> bool {
-    if samples.is_empty() {
-        return false;
-    }
-    let sum_sq: f64 = samples.iter().map(|&s| (s as f64) * (s as f64)).sum();
-    let rms = (sum_sq / samples.len() as f64).sqrt();
-    rms > SPEECH_RMS_THRESHOLD
+/// The pause that ends a line, in seconds: a user-set `pause_secs` is kept;
+/// the default is shortened because a VAD tells speech from noise.
+fn vad_pause_secs(configured: f32) -> f32 {
+    if (configured - DEFAULT_PAUSE_SECS).abs() < 1e-3 { VAD_PAUSE_SECS } else { configured }
+}
+
+/// Whether a line ends now, when a VAD is listening: its speech has been quiet
+/// for `pause`, no speech is waiting to be sent, and every pass for it has returned.
+fn line_has_ended(silence_secs: f32, pause: f32, speech_unsent: bool, passes_outstanding: usize) -> bool {
+    silence_secs >= pause && !speech_unsent && passes_outstanding == 0
 }
 
 // ── Inference task types ──
@@ -186,8 +200,14 @@ pub struct WhisperCppSTT {
     // ALL audio for the current line (for correction pass)
     line_audio: Vec<i16>,
 
-    // Whether the current fast_buffer has speech energy
+    // Whether the current fast_buffer has speech (as the VAD hears it)
     buffer_has_speech: bool,
+
+    // Follows the stream with a voice activity detector
+    tracker: Option<SpeechTracker>,
+
+    // Fast passes sent and not yet answered (or dropped) by the inference thread
+    passes_outstanding: Arc<AtomicUsize>,
 
     // Accumulated fast-pass text for current line (fed by feedback channel)
     fast_text_this_line: String,
@@ -228,6 +248,8 @@ impl WhisperCppSTT {
             fast_buffer: Vec::new(),
             line_audio: Vec::new(),
             buffer_has_speech: false,
+            tracker: None,
+            passes_outstanding: Arc::new(AtomicUsize::new(0)),
             fast_text_this_line: String::new(),
             prev_fast_text: String::new(),
             line_counter: 0,
@@ -323,6 +345,7 @@ impl STTProvider for WhisperCppSTT {
         let language = self.language.clone();
         let stop_flag = Arc::clone(&self.stop_flag);
         let tx = result_tx.clone();
+        let outstanding = Arc::clone(&self.passes_outstanding);
 
         let thread = std::thread::spawn(move || {
             use whisper_rs::{
@@ -454,6 +477,7 @@ impl STTProvider for WhisperCppSTT {
                         match ptask.task {
                             InferenceTask::FastPass { .. } => {
                                 pending.pop(); // drop stale fast pass
+                                outstanding.fetch_sub(1, AtomicOrdering::SeqCst);
                             }
                             _ => break, // don't drop non-fast tasks
                         }
@@ -503,6 +527,8 @@ impl STTProvider for WhisperCppSTT {
                                 });
                             }
                         }
+                        // After the feedback above, so the text can be read once the count reads zero.
+                        outstanding.fetch_sub(1, AtomicOrdering::SeqCst);
                     }
 
                     InferenceTask::CorrectionPass {
@@ -579,6 +605,8 @@ impl STTProvider for WhisperCppSTT {
         self.fast_buffer.clear();
         self.line_audio.clear();
         self.buffer_has_speech = false;
+        self.passes_outstanding.store(0, AtomicOrdering::SeqCst);
+        self.tracker = Some(SpeechTracker::create());
         self.fast_text_this_line.clear();
         self.prev_fast_text.clear();
         self.line_counter = 0;
@@ -606,27 +634,44 @@ impl STTProvider for WhisperCppSTT {
         let short_samples = (SAMPLE_RATE as f32 * config.short_chunk_secs) as usize;
         let max_line_samples = (SAMPLE_RATE as f32 * MAX_LINE_SECS) as usize;
 
-        // Track if this chunk has speech energy
-        if has_speech_energy(&chunk.pcm_data) {
+        // Track if this chunk has speech, and how long the speaker has been quiet
+        let tracker = self.tracker.get_or_insert_with(SpeechTracker::create);
+        if tracker.push(&chunk.pcm_data) {
             self.buffer_has_speech = true;
         }
+        let silence_secs = tracker.silence_secs();
 
         // Accumulate audio
         self.fast_buffer.extend_from_slice(&chunk.pcm_data);
         self.line_audio.extend_from_slice(&chunk.pcm_data);
+
+        // A line that has heard nothing for a while does not keep its silence
+        // (the correction pass would decode it, and a long one gets truncated).
+        if !self.has_content_this_line
+            && !self.buffer_has_speech
+            && silence_secs >= 1.0
+            && self.line_audio.len() > IDLE_KEEP_SAMPLES
+        {
+            self.line_audio.drain(..self.line_audio.len() - IDLE_KEEP_SAMPLES);
+        }
 
         let timestamp_ms = self
             .start_time
             .map(|t| t.elapsed().as_millis() as u64)
             .unwrap_or(chunk.timestamp_ms);
 
-        // ── Fast pass: fire when buffer full AND contains speech ──
-        if self.fast_buffer.len() >= short_samples {
+        // ── Fast pass: fire when buffer full AND contains speech, or when the
+        // speaker stopped, so the last words don't wait for the chunk to fill ──
+        let speaker_stopped = self.buffer_has_speech
+            && silence_secs >= EARLY_FLUSH_SILENCE_SECS
+            && self.fast_buffer.len() >= EARLY_FLUSH_MIN_SAMPLES;
+        if self.fast_buffer.len() >= short_samples || speaker_stopped {
             if self.buffer_has_speech {
                 let samples_i16 = std::mem::take(&mut self.fast_buffer);
                 let samples_f32 = Self::i16_to_f32(&samples_i16);
                 let seg_id = self.current_segment_id();
 
+                self.passes_outstanding.fetch_add(1, AtomicOrdering::SeqCst);
                 self.send_task(InferenceTask::FastPass {
                     samples: samples_f32,
                     segment_id: seg_id,
@@ -676,13 +721,28 @@ impl STTProvider for WhisperCppSTT {
             self.last_correction_time = Some(Instant::now());
         }
 
-        // ── Pause detection: finalize when no new words for pause_secs ──
+        // ── Pause detection: finalize once the speaker has been quiet for the
+        // pause and every pass for the line has returned. The word-based rule
+        // (no new words for pause_secs) stays as a backstop. ──
+        let passes_outstanding = self.passes_outstanding.load(AtomicOrdering::SeqCst);
+        let line_ended = line_has_ended(
+            silence_secs,
+            vad_pause_secs(config.pause_secs),
+            self.buffer_has_speech,
+            passes_outstanding,
+        );
+        let words_stopped = match self.last_new_content_time {
+            Some(last) => last.elapsed().as_secs_f32() >= config.pause_secs,
+            None => false,
+        };
         let should_finalize = self.has_content_this_line
             && !self.fast_text_this_line.is_empty()
-            && match self.last_new_content_time {
-                Some(last) => last.elapsed().as_secs_f32() >= config.pause_secs,
-                None => false,
-            };
+            && (line_ended || words_stopped);
+
+        // A line whose passes found no words is dropped once it has gone quiet.
+        if self.has_content_this_line && self.fast_text_this_line.is_empty() && line_ended {
+            self.start_new_line();
+        }
 
         let force_finalize =
             self.has_content_this_line && self.line_audio.len() >= max_line_samples;
@@ -757,5 +817,30 @@ impl STTProvider for WhisperCppSTT {
     fn set_language(&mut self, language: &str) {
         self.language = language.split('-').next().unwrap_or(language).to_string();
         log::info!("WhisperCppSTT: Language set to {}", self.language);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_default_pause_is_shortened_with_a_vad_and_a_custom_one_is_kept() {
+        assert_eq!(vad_pause_secs(DualPassConfig::default().pause_secs), VAD_PAUSE_SECS);
+        assert_eq!(vad_pause_secs(3.0), 3.0);
+        assert_eq!(vad_pause_secs(0.5), 0.5);
+    }
+
+    #[test]
+    fn a_line_ends_only_when_quiet_nothing_is_unsent_and_every_pass_returned() {
+        assert!(line_has_ended(0.8, 0.8, false, 0));
+        assert!(!line_has_ended(0.5, 0.8, false, 0), "still inside the pause");
+        assert!(!line_has_ended(2.0, 0.8, true, 0), "speech waits to be sent");
+        assert!(!line_has_ended(2.0, 0.8, false, 1), "a pass has not returned yet");
+    }
+
+    #[test]
+    fn the_default_pause_is_the_one_the_vad_shortens() {
+        assert_eq!(DualPassConfig::default().pause_secs, DEFAULT_PAUSE_SECS);
     }
 }
