@@ -93,6 +93,8 @@ export const LLM_PROVIDERS: LlmProvider[] = [
   // docs/user-guide/ai-providers.md L115-116, L129; CHANGELOG.md 2.44.0
   // Antigravity (Google AI plan) is in the app but left out here: antigravity.google/terms and /docs/faq don't allow other apps (read 24 Nov 2026).
   { name: 'Codex subscription', where: 'plan', note: 'OpenAI models through your ChatGPT plan, no API key.' },
+  // docs/user-guide/ai-providers.md "Use OpenCode" (L117, L132-137); CHANGELOG.md 3.2.1. No free or Zen models, sessions kept in memory only.
+  { name: 'OpenCode', where: 'plan', note: 'Beta, Windows only. Uses the provider accounts or keys you already gave OpenCode, with the models you pick. It keeps nothing of your meeting.' },
 ];
 
 // Live translation (src-tauri/src/translation/).
@@ -182,6 +184,8 @@ export const SCENARIOS = [
 export const RELEASE_ONELINERS: Record<string, string> = {
   // CHANGELOG.md 3.2.0: AI titles, auto-summary that runs, custom vocabulary, proxy support, the MCP server for other AI apps.
   // OpenCode as a CLI agent is in that entry too but is switched off in the 3.2.0 build (src/lib/cliAgents.ts:53), so it is left out.
+  // CHANGELOG.md 3.2.1
+  '3.2.1': 'OpenCode as an AI agent (beta, Windows), with your own provider accounts.',
   '3.2.0': 'Titles and summaries written for you, custom vocabulary, proxy support, and other AI apps can read your meetings.',
   '3.1.0': 'Pick transcript lines and ask about just those.',
   '3.0.0': 'Workspaces, chat across your meetings, talking points, live notes and memory.',

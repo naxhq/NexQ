@@ -47,6 +47,7 @@ const SHORT: Record<string, string> = {
   'Your AI provider': 'whichever you set up',
   'Claude subscription': 'Pro or Max, no API key',
   'Codex subscription': 'ChatGPT plan, no API key',
+  OpenCode: 'your OpenCode accounts, Windows, beta',
 };
 const short = (rows: Row[]) => rows.map((r) => ({ name: r.name, note: SHORT[r.name] }));
 
@@ -90,10 +91,10 @@ const POSITIONS = [
   {
     id: 'plan',
     label: 'Your AI plan',
-    tag: 'No API key',
-    verdict: 'Text goes to Anthropic or OpenAI through their own tool, under your account.',
+    tag: 'No key in NexQ',
+    verdict: 'Text goes to your provider through its own tool, under your account.',
     detail:
-      'Claude or ChatGPT. You still pick any speech engine, so keep it on-device if the audio should stay home. You sign in inside each provider’s own tool.',
+      'Claude, ChatGPT, or the providers you use in OpenCode. You still pick any speech engine, so keep it on-device if the audio should stay home. You sign in inside each provider’s own tool.',
     nodes: [
       { title: 'Speech engine', sub: 'your pick, here or cloud', where: 'mix' },
       { title: 'Your plan', sub: 'leaves: the provider, via its own CLI', where: 'out' },
