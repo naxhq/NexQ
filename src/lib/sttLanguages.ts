@@ -72,6 +72,8 @@ export function supportsSTTAutoDetection(
     case "parakeet_tdt":
       return !model || (!model.includes("parakeet") && !model.includes("nemo"))
         || model.startsWith("parakeet-tdt-0.6b-v3");
+    case "ort_streaming":
+      return isMultilingualNemotron(model);
     case "whisper_api":
     case "groq_whisper":
     case "cartesia":
@@ -82,11 +84,27 @@ export function supportsSTTAutoDetection(
   }
 }
 
+/** Nemotron 3.5 ASR Streaming: the one ORT Streaming model that handles many languages and can detect them. */
+export function isMultilingualNemotron(model?: string | null): boolean {
+  return !!model && model.startsWith("nemotron-3.5-asr-streaming");
+}
+
+/**
+ * Languages (two-letter codes) Nemotron 3.5 ASR Streaming transcribes: its 19 transcription-ready
+ * and 13 broad-coverage locales. Mirrors NEMOTRON_ML_LANGUAGES in
+ * src-tauri/src/stt/local_engines/model_registry.rs.
+ */
+export const NEMOTRON_35_LANGUAGES = [
+  "en", "es", "fr", "it", "pt", "nl", "de", "tr", "ru", "ar", "hi", "ja", "ko", "vi", "uk",
+  "pl", "sv", "cs", "nb", "da", "bg", "fi", "hr", "sk", "zh", "hu", "ro", "et",
+];
+
 /** The models a side falls back to when its own config doesn't name one. */
 export interface AutoDetectModels {
   deepgram?: string | null;
   whisperCpp?: string | null;
   parakeet?: string | null;
+  ortStreaming?: string | null;
 }
 
 export interface AutoDetectSide {
@@ -103,6 +121,8 @@ export function autoDetectModelFor(side: AutoDetectSide, models: AutoDetectModel
       return side.localModel ?? models.whisperCpp;
     case "parakeet_tdt":
       return side.localModel ?? models.parakeet;
+    case "ort_streaming":
+      return side.localModel ?? models.ortStreaming;
     default:
       return undefined;
   }
@@ -257,12 +277,20 @@ export function sideLanguageHint(
       return null;
     }
     case "ort_streaming":
-      // Both ORT Streaming models (zipformer-en-20M, zipformer-en-compact) are English.
+      // The zipformers and Nemotron Speech Streaming EN are English; Nemotron 3.5 covers NEMOTRON_35_LANGUAGES.
+      if (isMultilingualNemotron(model)) {
+        return NEMOTRON_35_LANGUAGES.includes(languageCode(language))
+          ? null
+          : {
+              tone: "warning",
+              text: "Nemotron 3.5 ASR Streaming doesn't cover this language. Choose a multilingual Whisper model, Deepgram Nova-3, or Azure Speech.",
+            };
+      }
       return languageCode(language) === "en"
         ? null
         : {
             tone: "warning",
-            text: "ORT Streaming models are English-only. Choose another provider for this language.",
+            text: "This ORT Streaming model is English-only. Choose Nemotron 3.5 ASR Streaming, or another provider, for this language.",
           };
     case "sherpa_onnx": {
       // What each Sherpa-ONNX model transcribes (model_registry.rs); an unknown model gets no hint.

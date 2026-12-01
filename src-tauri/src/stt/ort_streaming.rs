@@ -23,6 +23,7 @@ use crate::stt::provider::{STTProvider, STTProviderType, TranscriptResult};
 
 mod ctc;
 mod nemo;
+mod nemotron;
 mod segmenter;
 
 /// Which model layout a model directory holds: a transducer (encoder +
@@ -67,6 +68,8 @@ enum AudioMessage {
 pub struct OrtStreamingSTT {
     model_dir: PathBuf,
     language: String,
+    /// The language setting as given ("pt-BR"), for models that take a locale prompt.
+    prompt_language: String,
     is_streaming: bool,
     result_tx: Option<mpsc::Sender<TranscriptResult>>,
     stop_flag: Arc<AtomicBool>,
@@ -81,6 +84,7 @@ impl OrtStreamingSTT {
         Self {
             model_dir,
             language: "en".to_string(),
+            prompt_language: "en".to_string(),
             is_streaming: false,
             result_tx: None,
             stop_flag: Arc::new(AtomicBool::new(false)),
@@ -145,6 +149,7 @@ impl STTProvider for OrtStreamingSTT {
         self.result_tx = Some(result_tx.clone());
 
         let language = self.language.clone();
+        let prompt_language = self.prompt_language.clone();
         let stop_flag = Arc::clone(&self.stop_flag);
         let seg_start = self.segment_counter;
         let app_handle = self.app_handle.clone();
@@ -155,6 +160,7 @@ impl STTProvider for OrtStreamingSTT {
                 inference_thread_main(
                     discovered,
                     language,
+                    prompt_language,
                     stop_flag,
                     audio_rx,
                     result_tx,
@@ -231,6 +237,7 @@ impl STTProvider for OrtStreamingSTT {
             .next()
             .unwrap_or(language)
             .to_string();
+        self.prompt_language = language.to_string();
         log::info!("OrtStreamingSTT: Language set to {}", self.language);
     }
 }
@@ -400,9 +407,9 @@ impl EncoderStateManager {
             let name = output.name().to_string();
             output_order.push(name.clone());
 
+            // A state output is named `new_<input>` (zipformer) or `<input>_next` (NeMo caches).
             let is_state = state_input_names.iter().any(|inp| {
-                name == format!("new_{}", inp)
-                    || name.strip_prefix("new_").map_or(false, |s| s == inp)
+                nemotron::paired_state_output(inp, std::slice::from_ref(&name)).is_some()
             });
 
             if is_state {
@@ -415,8 +422,7 @@ impl EncoderStateManager {
         // Build state pairs: (input_name, output_name)
         let mut state_pairs: Vec<(String, String)> = Vec::new();
         for inp_name in &state_input_names {
-            let out_name = format!("new_{}", inp_name);
-            if state_output_names.contains(&out_name) {
+            if let Some(out_name) = nemotron::paired_state_output(inp_name, &state_output_names) {
                 state_pairs.push((inp_name.clone(), out_name));
             }
         }
@@ -606,9 +612,11 @@ impl EncoderStateManager {
 }
 
 /// Main inference thread function.
+#[allow(clippy::too_many_arguments)]
 fn inference_thread_main(
     model: DiscoveredModel,
     language: String,
+    prompt_language: String,
     stop_flag: Arc<AtomicBool>,
     audio_rx: std::sync::mpsc::Receiver<AudioMessage>,
     result_tx: mpsc::Sender<TranscriptResult>,
@@ -647,7 +655,8 @@ fn inference_thread_main(
     };
 
     // Load ORT sessions (mut required for session.run())
-    let mut encoder = match load_ort_session(encoder_path) {
+    let threads = intra_threads_for(encoder_path);
+    let mut encoder = match load_ort_session_with_threads(encoder_path, threads) {
         Ok(s) => s,
         Err(e) => {
             debug("error", &format!("Encoder load failed: {}", e));
@@ -670,20 +679,31 @@ fn inference_thread_main(
         }
     };
 
-    let mut decoder = match load_ort_session(&files.decoder) {
+    let mut decoder = match load_ort_session_with_threads(&files.decoder, threads) {
         Ok(s) => s,
         Err(e) => {
             debug("error", &format!("Decoder load failed: {}", e));
             return;
         }
     };
-    let mut joiner = match load_ort_session(&files.joiner) {
+    let mut joiner = match load_ort_session_with_threads(&files.joiner, threads) {
         Ok(s) => s,
         Err(e) => {
             debug("error", &format!("Joiner load failed: {}", e));
             return;
         }
     };
+
+    // A cache-aware streaming NeMo export (Nemotron): true streaming, partials every chunk.
+    if encoder.inputs().iter().any(|input| input.name() == "cache_last_channel") {
+        if let Err(error) = nemotron::run(
+            &mut encoder, &mut decoder, &mut joiner, &tokens, &language, &prompt_language,
+            &stop_flag, &audio_rx, &result_tx, segment_counter_start, &debug,
+        ) {
+            debug("error", &format!("Nemotron streaming inference failed: {error}"));
+        }
+        return;
+    }
 
     if encoder.inputs().first().map(|input| input.name()) == Some("audio_signal") {
         if let Err(error) = nemo::run(
@@ -972,14 +992,33 @@ fn inference_thread_main(
     debug("info", "Inference thread exiting");
 }
 
-/// Load an ORT session from a file.
-fn load_ort_session(path: &std::path::Path) -> Result<ort::session::Session, String> {
+/// Intra-op threads for the models in `encoder_path`'s directory. The 0.6B
+/// Nemotron streaming models run once per side at the same time, so each gets
+/// half the cores (at most 4, at least 1) instead of two sessions fighting
+/// over the same four; every other model keeps 4. `NEXQ_ORT_THREADS` overrides.
+fn intra_threads_for(encoder_path: &std::path::Path) -> usize {
+    if let Some(n) = std::env::var("NEXQ_ORT_THREADS").ok().and_then(|v| v.trim().parse::<usize>().ok()).filter(|n| *n > 0) {
+        return n;
+    }
+    let is_nemotron = encoder_path
+        .parent()
+        .and_then(|dir| dir.file_name())
+        .is_some_and(|name| name.to_string_lossy().to_lowercase().contains("nemotron"));
+    if !is_nemotron {
+        return 4;
+    }
+    let cores = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
+    (cores / 2).clamp(1, 4)
+}
+
+/// Load an ORT session from a file, running its operators on `threads` threads.
+fn load_ort_session_with_threads(path: &std::path::Path, threads: usize) -> Result<ort::session::Session, String> {
     let filename = path.file_name().unwrap_or_default().to_string_lossy();
 
     crate::ort_runtime::ensure_loaded()?;
     let session = ort::session::Session::builder()
         .map_err(|e| format!("Session builder error: {}", e))?
-        .with_intra_threads(4)
+        .with_intra_threads(threads)
         .map_err(|e| format!("Thread config error: {}", e))?
         .commit_from_file(path)
         .map_err(|e| format!("Failed to load {}: {}", filename, e))?;
@@ -1403,6 +1442,18 @@ mod discovery_tests {
         let dir = model_dir("ctc", &["model.int8.onnx", "tokens.txt"]);
         assert!(matches!(discover(&dir), Ok(DiscoveredModel::Ctc(_))));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn nemotron_gets_half_the_cores_and_the_other_models_keep_four_threads() {
+        if std::env::var_os("NEXQ_ORT_THREADS").is_some() {
+            return; // an override is in force
+        }
+        let zipformer = std::path::Path::new("models/sherpa-onnx-streaming-zipformer-en-2023-06-26/encoder.onnx");
+        assert_eq!(intra_threads_for(zipformer), 4);
+        let nemotron = std::path::Path::new("models/sherpa-onnx-nemotron-speech-streaming-en-0.6b-560ms-int8-2026-04-25/encoder.int8.onnx");
+        let cores = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
+        assert_eq!(intra_threads_for(nemotron), (cores / 2).clamp(1, 4));
     }
 
     #[test]

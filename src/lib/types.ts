@@ -574,6 +574,20 @@ export interface LocalSTTModelInfo {
   speed_rating: number;
   is_streaming: boolean;
   is_downloaded: boolean;
+  /** Licence, memory and languages; absent for models that predate the picker details. */
+  info?: LocalSTTModelDetails;
+}
+
+/** Mirrors `ModelInfo` in src-tauri/src/stt/local_engines/model_registry.rs. */
+export interface LocalSTTModelDetails {
+  license: string;
+  license_url: string;
+  /** Memory one running copy needs, in MB; each side of a meeting runs its own. */
+  ram_mb: number;
+  /** Streams text while the person talks: usable in a live meeting. */
+  live: boolean;
+  /** Two-letter language codes it transcribes; empty means English only. */
+  languages: string[];
 }
 
 export interface LocalSTTEngineInfo {

@@ -571,6 +571,7 @@ export async function listLocalSTTEngines(): Promise<LocalSTTEngineInfo[]> {
       speed_rating: m.definition.speed_rating,
       is_streaming: m.definition.is_streaming,
       is_downloaded: m.is_downloaded,
+      info: m.definition.info ?? undefined,
     })),
   }));
 }

@@ -17,6 +17,7 @@ import { useConfigStore } from "../stores/configStore";
 import { listLocalSTTEngines, deleteLocalSTTModel } from "../lib/ipc";
 import type { LocalSTTEngineInfo, LocalSTTModelInfo } from "../lib/types";
 import { showToast } from "../stores/toastStore";
+import { ModelDetails } from "./ModelDetails";
 
 interface LocalModelManagerProps {
   compact?: boolean;
@@ -277,6 +278,7 @@ function ModelRow({
               <RatingBadge label="Speed" value={model.speed_rating} max={5} />
             </div>
           )}
+          {!compact && model.info && <ModelDetails info={model.info} />}
         </div>
 
         {/* Actions */}
