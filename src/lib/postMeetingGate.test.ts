@@ -1,10 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { BOTH_WINDOWS_TIMEOUT_MS, createEndedGate } from "./postMeetingGate";
 
-let ready: ReturnType<typeof vi.fn>;
+let ready: Mock<(meetingId: string) => void>;
 beforeEach(() => {
   vi.useFakeTimers();
-  ready = vi.fn();
+  ready = vi.fn<(meetingId: string) => void>();
 });
 afterEach(() => vi.useRealTimers());
 
