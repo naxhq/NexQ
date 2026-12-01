@@ -180,6 +180,7 @@ export const SCENARIOS = [
  * and true to that release's CHANGELOG entry.
  */
 export const RELEASE_ONELINERS: Record<string, string> = {
+  '3.1.0': 'Pick transcript lines and ask about just those.',
   '3.0.0': 'Workspaces, chat across your meetings, talking points, live notes and memory.',
   '2.45.0': 'Clear help when Claude Code is too old, and safer CLI lookup.',
   '2.44.0': 'Your ChatGPT plan, through Codex.',
