@@ -131,6 +131,15 @@ describe("MeetingCard keep pin", () => {
     expect(screen.getByRole("img", { name: /Kept/ })).toBeInTheDocument();
   });
 
+  it("explains the pin in the app's tooltip on keyboard focus, not a native title", async () => {
+    renderWith(true);
+    const pin = screen.getByRole("img", { name: /Kept/ });
+    expect(pin).not.toHaveAttribute("title");
+    for (let i = 0; i < 6 && document.activeElement !== pin; i++) await userEvent.tab();
+    expect(pin).toHaveFocus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/Never removed/);
+  });
+
   it("shows nothing for a meeting that is not", () => {
     renderWith(undefined);
     expect(screen.queryByRole("img", { name: /Kept/ })).toBeNull();

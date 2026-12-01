@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const setMeetingKeep = vi.hoisted(() => vi.fn());
@@ -37,9 +38,13 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("the Keep pin", () => {
-  it("says what it does", () => {
+  it("says what it does in the app's tooltip, reachable by keyboard, not a native title", async () => {
     render(<MeetingHeader meeting={meeting} stats={stats} onBack={() => {}} onTitleChanged={() => {}} />);
-    expect(screen.getByRole("button", { name: "Keep" })).toHaveAttribute("title", "Never removed by automatic cleanup");
+    const keep = screen.getByRole("button", { name: "Keep" });
+    expect(keep).not.toHaveAttribute("title");
+    for (let i = 0; i < 12 && document.activeElement !== keep; i++) await userEvent.tab();
+    expect(keep).toHaveFocus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(KEEP_TOOLTIP);
     expect(KEEP_TOOLTIP).toBe("Never removed by automatic cleanup");
   });
 
