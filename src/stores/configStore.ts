@@ -20,6 +20,7 @@ import type {
   CliAgentKind,
   ContextScopeSetting,
   ThinkingSetting,
+  AutoExportConfig,
 } from "../lib/types";
 import {
   normalizeExtraJsonMap,
@@ -30,6 +31,7 @@ import { sanitizePlacement, sanitizeSetups, type SetupEntry, type WindowPlacemen
 import { CLI_AGENTS, cliAgentInfo, cliAgentName, isCliAgent } from "../lib/cliAgents";
 import { clampMinutes, DEFAULT_CONTEXT_SCOPE, SCOPE_KINDS } from "../lib/contextScope";
 import { DEFAULT_OVERLAY_OPACITY } from "../overlay/backing";
+import { DEFAULT_AUTO_EXPORT, normalizeAutoExport } from "../lib/autoExportConfig";
 
 const DEFAULT_DEEPGRAM_CONFIG: DeepgramConfig = {
   model: "nova-3",
@@ -307,6 +309,10 @@ interface ConfigState {
   // Intelligence
   autoTrigger: boolean;
   autoSummary: boolean;
+  /** Short AI titles for meetings (default on). */
+  aiTitles: boolean;
+  /** Write each finished meeting to a folder (default off). */
+  autoExport: AutoExportConfig;
   contextWindowSeconds: number;
 
   // System
@@ -445,6 +451,8 @@ interface ConfigState {
   setPauseThresholdMs: (ms: number) => void;
   setAutoTrigger: (enabled: boolean) => void;
   setAutoSummary: (enabled: boolean) => void;
+  setAiTitles: (enabled: boolean) => void;
+  setAutoExport: (config: Partial<AutoExportConfig>) => void;
   setContextWindowSeconds: (seconds: number) => void;
   setStartOnLogin: (enabled: boolean) => void;
   setDataDirectory: (dir: string) => void;
@@ -541,6 +549,8 @@ export const useConfigStore = create<ConfigState>((set) => ({
   pauseThresholdMs: 3000,
   autoTrigger: true,
   autoSummary: true,
+  aiTitles: true,
+  autoExport: DEFAULT_AUTO_EXPORT,
   contextWindowSeconds: 120,
   startOnLogin: false,
   dataDirectory: "",
@@ -890,6 +900,15 @@ export const useConfigStore = create<ConfigState>((set) => ({
     set({ autoSummary: enabled });
     persistValue("autoSummary", enabled);
   },
+  setAiTitles: (enabled) => {
+    set({ aiTitles: enabled });
+    persistValue("aiTitles", enabled);
+  },
+  setAutoExport: (config) => {
+    const next = normalizeAutoExport({ ...useConfigStore.getState().autoExport, ...config });
+    set({ autoExport: next });
+    persistValue("autoExport", next);
+  },
   setContextWindowSeconds: (seconds) => {
     set({ contextWindowSeconds: seconds });
     persistValue("contextWindowSeconds", seconds);
@@ -1117,6 +1136,8 @@ export const useConfigStore = create<ConfigState>((set) => ({
       const customPresets = await store.get<MeetingAudioConfig[]>("customPresets");
       const autoTrigger = await store.get<boolean>("autoTrigger");
       const autoSummary = await store.get<boolean>("autoSummary");
+      const aiTitles = await store.get<boolean>("aiTitles");
+      const autoExport = await store.get<unknown>("autoExport");
       const contextWindowSeconds = await store.get<number>("contextWindowSeconds");
       const startOnLogin = await store.get<boolean>("startOnLogin");
       const dataDirectory = await store.get<string>("dataDirectory");
@@ -1334,6 +1355,8 @@ export const useConfigStore = create<ConfigState>((set) => ({
         ...(customPresets != null && { customPresets }),
         ...(autoTrigger != null && { autoTrigger }),
         ...(autoSummary != null && { autoSummary }),
+        ...(aiTitles != null && { aiTitles }),
+        ...(autoExport != null && { autoExport: normalizeAutoExport(autoExport) }),
         ...(contextWindowSeconds != null && { contextWindowSeconds }),
         ...(startOnLogin != null && { startOnLogin }),
         ...(dataDirectory != null && { dataDirectory }),
@@ -1459,6 +1482,17 @@ export const useConfigStore = create<ConfigState>((set) => ({
       });
       store.onKeyChange<Record<string, string>>("llmExtraRequestJson", (val) => {
         set({ llmExtraRequestJson: normalizeExtraJsonMap(val) });
+      });
+      // The launcher window runs the automatic summary, title and export: it follows the
+      // settings the overlay window saves.
+      store.onKeyChange<boolean>("autoSummary", (val) => {
+        if (val != null) set({ autoSummary: val });
+      });
+      store.onKeyChange<boolean>("aiTitles", (val) => {
+        if (val != null) set({ aiTitles: val });
+      });
+      store.onKeyChange<unknown>("autoExport", (val) => {
+        if (val != null) set({ autoExport: normalizeAutoExport(val) });
       });
       store.onKeyChange<ContextStrategy>("contextStrategy", (val) => {
         if (val != null) set({ contextStrategy: val });

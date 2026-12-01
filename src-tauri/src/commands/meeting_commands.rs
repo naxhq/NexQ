@@ -736,6 +736,8 @@ pub async fn start_meeting(
     // the response says so (`workspace_notice`): a meeting always starts when the database
     // is open. The meeting and its home are created in one transaction: no orphan row.
     let (meeting, workspace_notice) = create_meeting_filed(db.connection(), &title, workspace_id.as_deref(), crate::workspace::available())?;
+    // every title a meeting starts with is a placeholder (a default or a detected call's name)
+    crate::meeting_title::mark_title_source(db.connection(), &meeting.id, crate::meeting_title::AUTO);
     state.meeting_active.store(true, Ordering::SeqCst);
     state.workspace_chat.cancel_recaps(); // recaps never run in a meeting
 
@@ -1126,7 +1128,38 @@ pub async fn rename_meeting(
     };
 
     meetings::update_meeting(db.connection(), &meeting_id, &update)
-        .map_err(|e| format!("Failed to rename meeting: {}", e))
+        .map_err(|e| format!("Failed to rename meeting: {}", e))?;
+    // the user's own title: the AI never replaces it
+    crate::meeting_title::mark_title_source(db.connection(), &meeting_id, crate::meeting_title::USER);
+    Ok(())
+}
+
+/// Asks the user's model for a title and stores it unless the user renamed the
+/// meeting. `kind` is "summary" or "transcript" (what `text` is). Returns the
+/// new title, or None when nothing changed (no model, renamed, unusable answer).
+#[command]
+pub async fn suggest_meeting_title(
+    meeting_id: String,
+    kind: String,
+    text: String,
+    current_title: Option<String>,
+    state: State<'_, AppState>,
+    app: AppHandle,
+) -> Result<Option<String>, String> {
+    crate::meeting_title::suggest(&app, &state, &meeting_id, &kind, &text, current_title.as_deref().unwrap_or("")).await
+}
+
+/// Writes an automatic export into the chosen folder. The name is made safe and a
+/// file that exists is never overwritten (" (2)", " (3)"). Returns the path.
+#[command]
+pub async fn write_export_file(
+    folder: String,
+    stem: String,
+    extension: String,
+    content: String,
+) -> Result<String, String> {
+    crate::export_file::write_unique(std::path::Path::new(&folder), &stem, &extension, &content)
+        .map(|p| p.to_string_lossy().to_string())
 }
 
 #[command]

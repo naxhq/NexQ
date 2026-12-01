@@ -3,7 +3,7 @@ import type { Meeting, MeetingBookmark, RecordingInfo, TranslationResult } from 
 import { getMeeting, getRecordingInfo, getAllMeetingTranslations, translateSegments, startPastMeetingSession, closePastMeetingSession, cancelGeneration, renameSpeaker } from "../../lib/ipc";
 import { withSpeakerName } from "../../lib/speakerLabels";
 import { showToast } from "../../stores/toastStore";
-import { onTranscriptFinal, onRecordingReady, onTranslationResult, onTranslationError } from "../../lib/events";
+import { onTranscriptFinal, onRecordingReady, onTranslationResult, onTranslationError, onMeetingTitleChanged } from "../../lib/events";
 import { useMeetingStore } from "../../stores/meetingStore";
 import { useTranslationStore } from "../../stores/translationStore";
 import { useConfigStore } from "../../stores/configStore";
@@ -366,6 +366,18 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
   const handleTitleChanged = useCallback((title: string) => {
     setMeeting((prev) => (prev ? { ...prev, title } : prev));
   }, []);
+
+  // The AI names the meeting while it is open here (never over a title the user typed).
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let cancelled = false;
+    onMeetingTitleChanged((e) => {
+      if (e.meeting_id === meetingId) handleTitleChanged(e.title);
+    })
+      .then((fn) => { if (cancelled) fn(); else unlisten = fn; })
+      .catch(() => {});
+    return () => { cancelled = true; unlisten?.(); };
+  }, [meetingId, handleTitleChanged]);
 
   const handleBookmarksChanged = useCallback((bookmarks: MeetingBookmark[]) => {
     setMeeting((prev) => (prev ? { ...prev, bookmarks } : prev));

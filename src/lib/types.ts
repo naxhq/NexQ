@@ -1246,6 +1246,25 @@ export interface OverlayMeetingReadyEvent {
 /** Frontend-only event: a window finished `endMeetingFlow`. */
 export interface WindowMeetingEndedEvent {
   window: string;
+  /** The meeting that ended (absent for a demo). */
+  meetingId?: string;
+}
+
+/** Mirrors `TitleChanged` in `src-tauri/src/meeting_title.rs` (event `meeting_title_changed`). */
+export interface MeetingTitleChangedEvent {
+  meeting_id: string;
+  title: string;
+}
+
+/** A file format of the automatic export. */
+export type AutoExportFormat = "markdown" | "srt" | "vtt" | "json";
+
+/** Automatic export after each meeting (setting; off by default). */
+export interface AutoExportConfig {
+  enabled: boolean;
+  /** Folder the files go into ("" = none chosen yet). */
+  folder: string;
+  formats: AutoExportFormat[];
 }
 
 // == PERSONAL SOURCES (notes folders + MCP servers) ==

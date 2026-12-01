@@ -434,6 +434,25 @@ export async function renameMeeting(meetingId: string, newTitle: string): Promis
   return invoke("rename_meeting", { meetingId, newTitle });
 }
 
+/**
+ * Asks the user's model for a title. `kind` says what `text` is (a "summary" or the
+ * "transcript"). Stored only while the title is not one the user typed; every window
+ * hears `meeting_title_changed`. Returns the new title, or null when nothing changed.
+ */
+export async function suggestMeetingTitle(
+  meetingId: string,
+  kind: "summary" | "transcript",
+  text: string,
+  currentTitle?: string,
+): Promise<string | null> {
+  return invoke("suggest_meeting_title", { meetingId, kind, text, currentTitle });
+}
+
+/** Writes an automatic export into `folder`; a taken name gets " (2)". Returns the path. */
+export async function writeExportFile(folder: string, stem: string, extension: string, content: string): Promise<string> {
+  return invoke("write_export_file", { folder, stem, extension, content });
+}
+
 export async function updateMeetingSummary(meetingId: string, summary: string): Promise<void> {
   return invoke("update_meeting_summary", { meetingId, summary });
 }

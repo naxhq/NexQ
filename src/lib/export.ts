@@ -2,7 +2,7 @@
 // NexQ Export Utilities — multi-format meeting export
 // ============================================================================
 
-import type { Meeting, TranscriptSegment, AIScenario, SpeakerIdentity } from "./types";
+import type { Meeting, TranscriptSegment, AIScenario, SpeakerIdentity, AutoExportConfig, AutoExportFormat } from "./types";
 import { formatTimestamp, formatDurationLong, getSpeakerLabel, getModeLabel } from "./utils";
 import { showToast } from "../stores/toastStore";
 import { scenarioLabel, useScenarioStore } from "../stores/scenarioStore";
@@ -51,7 +51,7 @@ function segmentTime(seg: TranscriptSegment, startMs: number): string {
   return formatTimestamp(relMs(seg.timestamp_ms, meetingBase(startMs, [seg.timestamp_ms])));
 }
 
-function safeFilename(title: string): string {
+export function safeFilename(title: string): string {
   // Keep Unicode and valid punctuation; remove characters forbidden in Windows
   // filenames (which also covers macOS path separators).
   const name = title.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "").trim().replace(/[. ]+$/g, "") || "meeting";
@@ -118,38 +118,83 @@ export function exportToMarkdown(meeting: Meeting): string {
 
 // ── Export: SRT ───────────────────────────────────────────────────────────────
 
-function msToSrtTime(ms: number): string {
-  const totalSeconds = Math.floor(ms / 1000);
-  const millis = ms % 1000;
+function hms(ms: number, sep: "," | "."): string {
+  const total = Math.max(0, Math.round(ms));
+  const totalSeconds = Math.floor(total / 1000);
+  const millis = total % 1000;
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
   return (
     `${hours.toString().padStart(2, "0")}:` +
     `${minutes.toString().padStart(2, "0")}:` +
-    `${seconds.toString().padStart(2, "0")},` +
+    `${seconds.toString().padStart(2, "0")}${sep}` +
     `${millis.toString().padStart(3, "0")}`
   );
 }
 
-export function exportToSRT(segments: TranscriptSegment[], startMs: number = 0, speakers?: SpeakerIdentity[]): string {
-  const speakerMap = buildSpeakerMap(speakers);
-  const lines: string[] = [];
-  for (let i = 0; i < segments.length; i++) {
-    const seg = segments[i];
-    const segStart = relMs(seg.timestamp_ms, meetingBase(startMs, [seg.timestamp_ms]));
-    // Estimate end: next segment start or +3 seconds
-    const nextSeg = segments[i + 1];
-    const segEnd = nextSeg
-      ? relMs(nextSeg.timestamp_ms, meetingBase(startMs, [nextSeg.timestamp_ms]))
-      : segStart + 3000;
+function msToSrtTime(ms: number): string {
+  return hms(ms, ",");
+}
 
+/** WebVTT time: HH:MM:SS.mmm */
+export function msToVttTime(ms: number): string {
+  return hms(ms, ".");
+}
+
+interface Cue {
+  start: number;
+  end: number;
+  speaker: string;
+  text: string;
+}
+
+/** Timed lines for subtitle files: each ends when the next starts (the last lasts 3 s). */
+function cuesOf(segments: TranscriptSegment[], startMs: number, speakers?: SpeakerIdentity[]): Cue[] {
+  const speakerMap = buildSpeakerMap(speakers);
+  return segments.map((seg, i) => {
+    const start = relMs(seg.timestamp_ms, meetingBase(startMs, [seg.timestamp_ms]));
+    const next = segments[i + 1];
+    const end = next ? relMs(next.timestamp_ms, meetingBase(startMs, [next.timestamp_ms])) : start + 3000;
+    return { start, end, speaker: resolveSpeaker(seg, speakerMap), text: seg.text };
+  });
+}
+
+export function exportToSRT(segments: TranscriptSegment[], startMs: number = 0, speakers?: SpeakerIdentity[]): string {
+  const lines: string[] = [];
+  cuesOf(segments, startMs, speakers).forEach((cue, i) => {
     lines.push(`${i + 1}`);
-    lines.push(`${msToSrtTime(segStart)} --> ${msToSrtTime(segEnd)}`);
-    lines.push(`${resolveSpeaker(seg, speakerMap)}: ${seg.text}`);
+    lines.push(`${msToSrtTime(cue.start)} --> ${msToSrtTime(cue.end)}`);
+    lines.push(`${cue.speaker}: ${cue.text}`);
     lines.push("");
-  }
+  });
   return lines.join("\n");
+}
+
+// ── Export: WebVTT ────────────────────────────────────────────────────────────
+
+/** Cue text may not hold markup characters, a blank line or an arrow. */
+function vttText(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0)
+    .join("\n");
+}
+
+/** WebVTT subtitles with "You:" / "Them:" (or the speaker's name) in front of each line. */
+export function exportToVTT(segments: TranscriptSegment[], startMs: number = 0, speakers?: SpeakerIdentity[]): string {
+  const out: string[] = ["WEBVTT", ""];
+  cuesOf(segments, startMs, speakers).forEach((cue, i) => {
+    out.push(`${i + 1}`);
+    out.push(`${msToVttTime(cue.start)} --> ${msToVttTime(cue.end)}`);
+    out.push(vttText(`${cue.speaker}: ${cue.text}`));
+    out.push("");
+  });
+  return out.join("\n");
 }
 
 // ── Export: JSON ──────────────────────────────────────────────────────────────
@@ -343,6 +388,15 @@ export async function exportMeetingAsSRT(meeting: Meeting): Promise<boolean> {
   });
 }
 
+export async function exportMeetingAsVTT(meeting: Meeting): Promise<boolean> {
+  return saveExportFile({
+    defaultName: meeting.title,
+    extension: "vtt",
+    filterLabel: "WebVTT Subtitles",
+    content: exportToVTT(meeting.transcript, meetingStartMs(meeting), meeting.speakers),
+  });
+}
+
 export async function exportMeetingAsJSON(meeting: Meeting): Promise<boolean> {
   return saveExportFile({
     defaultName: meeting.title,
@@ -361,4 +415,56 @@ export async function exportMeetingScenario(meeting: Meeting): Promise<boolean> 
     filterLabel: fmt.label,
     content: fmt.fn(meeting),
   });
+}
+
+
+// ── Automatic export ─────────────────────────────────────────────────────────
+
+const AUTO_FORMATS: Record<AutoExportFormat, { extension: string; render: (m: Meeting) => string }> = {
+  markdown: { extension: "md", render: exportToMarkdown },
+  srt: { extension: "srt", render: (m) => exportToSRT(m.transcript, meetingStartMs(m), m.speakers) },
+  vtt: { extension: "vtt", render: (m) => exportToVTT(m.transcript, meetingStartMs(m), m.speakers) },
+  json: { extension: "json", render: exportToJSON },
+};
+
+export const AUTO_EXPORT_FORMAT_ORDER: AutoExportFormat[] = ["markdown", "srt", "vtt", "json"];
+
+/**
+ * File name (no extension) of an automatic export: "2026-11-30 1405 <title>", the
+ * date and time the meeting started in local time, the title made safe for Windows.
+ */
+export function autoExportStem(meeting: Pick<Meeting, "title" | "start_time">): string {
+  const d = new Date(meeting.start_time);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const stamp = Number.isNaN(d.getTime())
+    ? "meeting"
+    : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}${pad(d.getMinutes())}`;
+  return `${stamp} ${safeFilename(meeting.title)}`.slice(0, 120).trim();
+}
+
+/** The formats the setting names, in a fixed order, without repeats or unknown ones. */
+export function chosenAutoFormats(formats: readonly string[] | undefined): AutoExportFormat[] {
+  return AUTO_EXPORT_FORMAT_ORDER.filter((f) => formats?.includes(f));
+}
+
+/**
+ * Writes the meeting in each chosen format into the folder (the Rust side never
+ * overwrites: a taken name gets " (2)"). One failing format does not stop the others.
+ * Returns the paths written.
+ */
+export async function autoExportMeeting(meeting: Meeting, config: AutoExportConfig): Promise<string[]> {
+  const folder = config.folder.trim();
+  if (!config.enabled || !folder) return [];
+  const { writeExportFile } = await import("./ipc");
+  const stem = autoExportStem(meeting);
+  const written: string[] = [];
+  for (const format of chosenAutoFormats(config.formats)) {
+    const { extension, render } = AUTO_FORMATS[format];
+    try {
+      written.push(await writeExportFile(folder, stem, extension, render(meeting)));
+    } catch (err) {
+      console.warn(`[autoExport] ${format} failed:`, err);
+    }
+  }
+  return written;
 }

@@ -57,6 +57,8 @@ pub enum AiPurpose {
     Brief,
     Recap,
     Memory,
+    /// A short AI title for a meeting.
+    Title,
 }
 
 impl AiPurpose {
@@ -67,13 +69,14 @@ impl AiPurpose {
             AiPurpose::Brief => "brief",
             AiPurpose::Recap => "recap",
             AiPurpose::Memory => "memory",
+            AiPurpose::Title => "title",
         }
     }
 
     /// Runs the user is not waiting on: they yield to live answers on any
     /// provider, not only on a shared local server.
     pub fn is_background(self) -> bool {
-        matches!(self, AiPurpose::Notes | AiPurpose::Brief)
+        matches!(self, AiPurpose::Notes | AiPurpose::Brief | AiPurpose::Title)
     }
 
     /// Structured background output wants no thinking unless the effort asks.

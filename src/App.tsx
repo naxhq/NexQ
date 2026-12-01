@@ -47,7 +47,8 @@ import { SHOW_MEETING_OVERLAY_EVENT, showLauncherWindow, showMeetingOverlay, sho
 import type { ShowMeetingOverlayPayload } from "./lib/windows";
 import { logToFile } from "./lib/logger";
 import { shouldToastMaterial } from "./workspace/materialNotice";
-import { emitOverlayMeetingReady, onWorkspaceMaterialUnavailable, onAudioCaptureStatus, onAudioCaptureStopped, onCaptureWarning, onOverlayMeetingReady, onStartDetectedMeeting, onStealthModeChanged } from "./lib/events";
+import { emitOverlayMeetingReady, onWorkspaceMaterialUnavailable, onAudioCaptureStatus, onAudioCaptureStopped, onCaptureWarning, onOverlayMeetingReady, onStartDetectedMeeting, onStealthModeChanged, onMeetingTitleChanged } from "./lib/events";
+import { usePostMeeting } from "./hooks/usePostMeeting";
 import { createCaptureStatusHandler } from "./lib/captureStatus";
 
 // This window's views start loading as the script runs, before React has rendered anything.
@@ -230,6 +231,19 @@ function App() {
     }).then((fn) => { unlisten = fn; });
     return () => { unlisten?.(); };
   }, [windowLabel]);
+
+  // Every window: a new AI title shows where the meeting is listed
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let cancelled = false;
+    onMeetingTitleChanged((e) => useMeetingStore.getState().applyMeetingTitle(e.meeting_id, e.title))
+      .then((fn) => { if (cancelled) fn(); else unlisten = fn; })
+      .catch(() => {});
+    return () => { cancelled = true; unlisten?.(); };
+  }, []);
+
+  // LAUNCHER window: summary, final title and export once a meeting ends
+  usePostMeeting(windowLabel === "launcher");
 
   // LAUNCHER window: start the meeting the meeting-detection prompt asked for
   useEffect(() => {

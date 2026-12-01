@@ -20,6 +20,8 @@ pub mod live_runtime;
 pub mod prompt_data;
 pub mod llm;
 pub mod meeting_detect;
+pub mod meeting_title;
+pub mod export_file;
 pub mod nav_guard;
 pub mod notes_mcp;
 pub mod ort_runtime;
@@ -805,6 +807,8 @@ pub fn run() {
             meeting_commands::append_transcript_segment,
             meeting_commands::save_meeting_ai_interactions,
             meeting_commands::rename_meeting,
+            meeting_commands::suggest_meeting_title,
+            meeting_commands::write_export_file,
             meeting_commands::update_meeting_summary,
             meeting_commands::save_meeting_speakers,
             meeting_commands::save_meeting_bookmarks,

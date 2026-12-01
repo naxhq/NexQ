@@ -459,3 +459,46 @@ describe("configStore: STT migration and the preset chip", () => {
     expect(store.getState().meetingAudioConfig?.preset_name).toBe("In-Person");
   });
 });
+
+describe("configStore: AI titles and automatic export", () => {
+  beforeEach(() => {
+    saved.clear();
+    invoke.mockClear();
+    vi.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("an old saved config without the keys loads with the documented defaults", async () => {
+    saved.set("autoTrigger", false); // a config from before these settings
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().autoSummary).toBe(true);
+    expect(store.getState().aiTitles).toBe(true);
+    expect(store.getState().autoExport).toEqual({ enabled: false, folder: "", formats: ["markdown"] });
+    expect(store.getState().autoTrigger).toBe(false);
+  });
+
+  it("restores saved values and a damaged export value still gives a complete setting", async () => {
+    saved.set("aiTitles", false);
+    saved.set("autoSummary", false);
+    saved.set("autoExport", { enabled: true, folder: "C:\Meetings" });
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().aiTitles).toBe(false);
+    expect(store.getState().autoSummary).toBe(false);
+    expect(store.getState().autoExport).toEqual({ enabled: true, folder: "C:\Meetings", formats: ["markdown"] });
+  });
+
+  it("persists a change, merging into the saved export setting", async () => {
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    store.getState().setAiTitles(false);
+    store.getState().setAutoExport({ enabled: true, folder: "D:\Out" });
+    store.getState().setAutoExport({ formats: ["vtt", "bogus" as never] });
+    await vi.waitFor(() => expect(saved.get("autoExport")).toEqual({ enabled: true, folder: "D:\Out", formats: ["vtt"] }));
+    expect(saved.get("aiTitles")).toBe(false);
+  });
+});

@@ -100,6 +100,8 @@ interface MeetingState {
   startMeetingFlow: (title?: string, audioMode?: AudioMode, scenario?: AIScenario, options?: StartMeetingOptions) => Promise<void>;
   endMeetingFlow: () => Promise<void>;
   loadRecentMeetings: () => Promise<void>;
+  /** A meeting got a new title (the AI's; a rename saves its own): show it where it is listed. */
+  applyMeetingTitle: (id: string, title: string) => void;
 
   // Timer management
   startTimer: () => void;
@@ -600,9 +602,16 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
     // Notify the other window that this window finished ending the meeting
     // (the updater waits for both windows before restarting)
     import("@tauri-apps/api/event").then(({ emit }) => {
-      const payload: WindowMeetingEndedEvent = { window: windowLabel };
+      const payload: WindowMeetingEndedEvent = { window: windowLabel, meetingId: meeting?.id };
       emit("nexq:meeting_ended", payload).catch(() => {});
     }).catch(() => {});
+  },
+
+  applyMeetingTitle: (id, title) => {
+    set((s) => ({
+      activeMeeting: s.activeMeeting?.id === id ? { ...s.activeMeeting, title } : s.activeMeeting,
+      recentMeetings: s.recentMeetings.map((m) => (m.id === id ? { ...m, title } : m)),
+    }));
   },
 
   loadRecentMeetings: async () => {

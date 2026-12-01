@@ -82,3 +82,19 @@ describe("startMeetingFlow's scenario", () => {
     expect(useMeetingStore.getState().aiScenario).toBe("team_meeting");
   });
 });
+
+it("a new AI title shows on the running meeting and in the recent list, and only there", () => {
+  useMeetingStore.setState({
+    activeMeeting: { id: "m1", title: "Meeting 2026-11-30 14:05" } as never,
+    recentMeetings: [
+      { id: "m1", title: "Meeting 2026-11-30 14:05" },
+      { id: "m2", title: "Other" },
+    ] as never,
+  });
+  useMeetingStore.getState().applyMeetingTitle("m1", "Budget review");
+  expect(useMeetingStore.getState().activeMeeting?.title).toBe("Budget review");
+  expect(useMeetingStore.getState().recentMeetings.map((m) => m.title)).toEqual(["Budget review", "Other"]);
+  useMeetingStore.getState().applyMeetingTitle("m2", "Hiring sync");
+  expect(useMeetingStore.getState().activeMeeting?.title).toBe("Budget review");
+  useMeetingStore.setState({ recentMeetings: [] });
+});

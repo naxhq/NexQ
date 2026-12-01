@@ -34,6 +34,7 @@ pub const STEPS: &[Step] = &[
     Step { version: 15, name: "memory", run: v15_memory },
     Step { version: 16, name: "chat_provenance", run: crate::workspace_chat::migrate::migrate_provenance },
     Step { version: 17, name: "recap_state", run: crate::workspace_search::migrate::migrate_recap_state },
+    Step { version: 18, name: "title_source", run: crate::meeting_title::migrate },
 ];
 
 const BACKUP_NAME: &str = "nexq-before-workspaces.db";
@@ -445,7 +446,7 @@ fn v15_memory(conn: &Connection) -> rusqlite::Result<()> {
 }
 
 /// Adds a column to a table made by an earlier build of an unreleased step.
-fn add_column_if_missing(conn: &Connection, table: &str, column: &str, ddl: &str) -> rusqlite::Result<()> {
+pub(crate) fn add_column_if_missing(conn: &Connection, table: &str, column: &str, ddl: &str) -> rusqlite::Result<()> {
     let has: bool = conn
         .prepare(&format!("PRAGMA table_info({table})"))?
         .query_map([], |r| r.get::<_, String>(1))?
@@ -508,7 +509,7 @@ mod tests {
         assert!(!table_exists(&conn, "meeting_recap_failed") && !table_exists(&conn, "meeting_recap_off"));
         conn.execute("INSERT INTO meeting_cards (meeting_id, recap, origin) VALUES ('m1', 'An AI recap', 'ai')", []).unwrap();
         run_steps(&conn, Some(&path), STEPS).unwrap();
-        assert_eq!(count(&conn, "PRAGMA user_version"), 17);
+        assert_eq!(count(&conn, "PRAGMA user_version"), 18);
         for table in ["meeting_recap_failed", "meeting_recap_off"] {
             assert!(table_exists(&conn, table), "{table} missing");
         }
@@ -530,7 +531,7 @@ mod tests {
         for table in ["workspaces", "workspace_items", "meeting_borrowed", "talking_points", "meeting_briefs", "workspace_memory", "meeting_notes"] {
             assert!(table_exists(&conn, table), "{table} missing");
         }
-        assert_eq!(count(&conn, "PRAGMA user_version"), 17);
+        assert_eq!(count(&conn, "PRAGMA user_version"), 18);
         for table in ["meeting_recap_off", "meeting_recap_failed"] {
             assert!(table_exists(&conn, table), "{table} missing");
         }

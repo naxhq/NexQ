@@ -38,6 +38,7 @@ import type {
   UpdateDownloadFailed,
   UpdaterPrefsChangedEvent,
   WindowMeetingEndedEvent,
+  MeetingTitleChangedEvent,
   OverlayMeetingReadyEvent,
 } from "./types";
 
@@ -153,6 +154,13 @@ export function onMeetingEnded(
   handler: (meetingId: string) => void
 ): Promise<UnlistenFn> {
   return listen<string>("meeting_ended", (e) => handler(e.payload));
+}
+
+/** A meeting's title was replaced by the AI (never one the user typed). */
+export function onMeetingTitleChanged(
+  handler: (event: MeetingTitleChangedEvent) => void
+): Promise<UnlistenFn> {
+  return listen<MeetingTitleChangedEvent>("meeting_title_changed", (e) => handler(e.payload));
 }
 
 // == MODEL DOWNLOAD EVENTS ==
