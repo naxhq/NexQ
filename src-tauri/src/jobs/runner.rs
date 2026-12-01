@@ -14,6 +14,7 @@ use super::engine::{Engine, JobDb, JobError, PROGRESS_EVENT};
 use super::store::JobKind;
 use crate::import::providers::{self, Inventory};
 use crate::import::run::{run_import, ImportHost};
+use crate::retranscribe::{run_retranscribe, RetranscribeHost};
 use crate::state::AppState;
 
 /// How often a waiting job looks again (a meeting may have ended).
@@ -100,6 +101,44 @@ impl ImportHost for AppHost {
     }
 }
 
+impl RetranscribeHost for AppHost {
+    fn db(&self) -> Arc<dyn JobDb> {
+        ImportHost::db(self)
+    }
+
+    fn runtime(&self) -> Handle {
+        self.runtime.clone()
+    }
+
+    fn vocabulary(&self, workspace_id: Option<&str>) -> Vec<String> {
+        ImportHost::vocabulary(self, workspace_id)
+    }
+
+    fn provider(&self, choice: &crate::import::ProviderChoice, language: &str, vocabulary: &[String]) -> Result<crate::import::transcribe::FileProvider, String> {
+        providers::resolve(&self.inventory(), choice, language, vocabulary)
+    }
+
+    fn decode(&self, path: &Path) -> Result<crate::audio::recording_decode::RecordingPcm, String> {
+        crate::audio::recording_decode::decode_recording(path)
+    }
+
+    fn transcribe(
+        &self,
+        provider: &crate::import::transcribe::FileProvider,
+        samples: &[i16],
+        language: &str,
+        vocabulary: &[String],
+        check: crate::import::Check<'_>,
+        progress: &(dyn Fn(f64) + Sync),
+    ) -> Result<crate::import::transcribe::Transcribed, JobError> {
+        crate::import::transcribe::transcribe(&self.runtime, provider, samples, language, vocabulary, check, progress)
+    }
+
+    fn version_saved(&self, meeting_id: &str) {
+        let _ = self.app.emit("transcript_versions_changed", serde_json::json!({ "meeting_id": meeting_id }));
+    }
+}
+
 /// Starts the runner: jobs the last run left running become "interrupted", queued ones go on.
 pub fn attach(app: &AppHandle) {
     let state = app.state::<AppState>();
@@ -115,7 +154,7 @@ pub fn attach(app: &AppHandle) {
             let host = host.clone();
             Arc::new(move |ctx: &super::engine::JobCtx| match ctx.job.kind {
                 JobKind::Import => run_import(host.as_ref(), ctx),
-                JobKind::Retranscribe => Err(JobError::Failed("Transcribing a saved meeting again is not available yet.".to_string())),
+                JobKind::Retranscribe => run_retranscribe(host.as_ref(), ctx),
             })
         };
         let engine = Arc::new(Engine::new(

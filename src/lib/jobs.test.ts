@@ -49,10 +49,21 @@ describe("what the launcher does when a job reports in", () => {
     expect(d.calls).toEqual([]);
   });
 
-  it("another kind of job leaves the import flow alone", async () => {
+  it("a transcript made again says it is ready, once, and runs none of the after-meeting steps", async () => {
     const d = deps();
-    expect(await onJobReported(job({ kind: "retranscribe" }), d)).toBe(false);
+    const again = job({ id: "r1", kind: "retranscribe", title: "Budget call" });
+    expect(await onJobReported(again, d)).toBe(true);
+    expect(d.toast).toHaveBeenCalledWith(expect.stringContaining('A new transcript of "Budget call" is ready'));
     expect(d.postMeeting).not.toHaveBeenCalled();
+    expect(d.refresh).not.toHaveBeenCalled();
+    expect(await onJobReported(again, d)).toBe(false);
+  });
+
+  it("a transcript made again that is not done says nothing", async () => {
+    const d = deps();
+    expect(await onJobReported(job({ kind: "retranscribe", status: "running" }), d)).toBe(false);
+    expect(await onJobReported(job({ kind: "retranscribe", status: "failed" }), d)).toBe(false);
+    expect(d.calls).toEqual([]);
   });
 
   it("a done job without a meeting does nothing", async () => {

@@ -39,6 +39,7 @@ pub const STEPS: &[Step] = &[
     Step { version: 20, name: "vocabulary", run: crate::vocabulary::migrate },
     // 21 is the retention step, on its own branch
     Step { version: 22, name: "jobs", run: crate::jobs::store::migrate },
+    Step { version: 23, name: "transcript_versions", run: crate::db::transcript_versions::migrate },
 ];
 
 const BACKUP_NAME: &str = "nexq-before-workspaces.db";
@@ -140,6 +141,7 @@ pub fn run_steps(conn: &Connection, db_path: Option<&Path>, steps: &[Step]) -> R
     let mut pending: Vec<&Step> = steps.iter().filter(|s| !applied.contains(&s.version)).collect();
     pending.sort_by_key(|s| s.version);
     if pending.is_empty() {
+        super::transcript_versions::mark_if_present(conn);
         return Ok(());
     }
 
@@ -152,6 +154,7 @@ pub fn run_steps(conn: &Connection, db_path: Option<&Path>, steps: &[Step]) -> R
     match apply(conn, &pending) {
         Ok(()) => {
             clear_error(conn);
+            super::transcript_versions::mark_if_present(conn);
             Ok(())
         }
         Err(e) => {

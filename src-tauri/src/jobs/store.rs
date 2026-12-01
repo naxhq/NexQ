@@ -219,6 +219,12 @@ pub fn mark_running(conn: &Connection, id: &str) -> rusqlite::Result<bool> {
     transition(conn, id, JobStatus::Running, ", error = NULL", &[])
 }
 
+/// A job that works on a saved meeting says which one (so deleting the meeting removes the job).
+pub fn set_meeting(conn: &Connection, id: &str, meeting_id: &str) -> rusqlite::Result<()> {
+    conn.execute("UPDATE jobs SET meeting_id = ?2 WHERE id = ?1", params![id, meeting_id])?;
+    Ok(())
+}
+
 pub fn mark_done(conn: &Connection, id: &str, meeting_id: &str) -> rusqlite::Result<bool> {
     transition(conn, id, JobStatus::Done, ", progress = 1, error = NULL, meeting_id = ?5", &[&meeting_id])
 }

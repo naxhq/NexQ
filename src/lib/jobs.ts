@@ -32,9 +32,19 @@ export function resetHandledJobs(): void {
   handled.clear();
 }
 
-/** A job reported in. Does something only for an import that has just become a meeting. */
+/**
+ * A job reported in. An import that has just become a meeting goes through the after-meeting steps; a
+ * transcript made again says it is ready (the meeting keeps its own until the user switches).
+ */
 export async function onJobReported(job: JobView, deps: JobDoneDeps): Promise<boolean> {
-  if (job.kind !== "import" || job.status !== "done" || !job.meeting_id) return false;
+  if (job.status !== "done" || !job.meeting_id) return false;
+  if (job.kind === "retranscribe") {
+    if (handled.has(job.id)) return false;
+    handled.add(job.id);
+    deps.toast(`A new transcript of "${job.title}" is ready. Open Versions in the meeting to compare it or use it.`);
+    return true;
+  }
+  if (job.kind !== "import") return false;
   if (handled.has(job.id)) return false;
   handled.add(job.id);
   deps.refresh();

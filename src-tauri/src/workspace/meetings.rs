@@ -185,8 +185,8 @@ pub fn list_workspace_meetings(
                     OR m.title LIKE ?2 ESCAPE '\\'
                     OR m.summary LIKE ?2 ESCAPE '\\'
                     OR EXISTS (SELECT 1 FROM transcript_segments ts WHERE ts.meeting_id = m.id AND {visible} AND {text} LIKE ?2 ESCAPE '\\'))",
-        text = crate::db::transcript::text_sql("ts"),
-        visible = crate::db::transcript::visible_sql("ts"),
+        text = crate::db::transcript::text_sql_for(conn, "ts"),
+        visible = crate::db::transcript::visible_sql_for(conn, "ts"),
     );
     // `UNFILED`: the meetings whose home is no workspace that exists any more
     let home_clause = if workspace_id == UNFILED { "(?1 IS NOT NULL AND m.workspace_id NOT IN (SELECT id FROM workspaces))" } else { "m.workspace_id = ?1" };
@@ -197,14 +197,15 @@ pub fn list_workspace_meetings(
     let mut stmt = conn
         .prepare(&format!(
             "SELECT m.id, m.title, m.start_time, m.end_time, m.duration_seconds,
-                    (SELECT COUNT(*) FROM transcript_segments ts WHERE ts.meeting_id = m.id),
+                    (SELECT COUNT(*) FROM transcript_segments ts WHERE ts.meeting_id = m.id AND {counted}),
                     CASE WHEN m.summary IS NOT NULL AND m.summary != '' THEN 1 ELSE 0 END,
                     m.audio_mode, m.ai_scenario, m.workspace_id,
                     {RECAP}
              FROM meetings m WHERE {filter}
              ORDER BY m.start_time DESC
              LIMIT ?3 OFFSET ?4",
-            RECAP = recap_column(conn)
+            RECAP = recap_column(conn),
+            counted = crate::db::transcript::visible_sql_for(conn, "ts"),
         ))
         .map_err(|e| err("Couldn't list the meetings", e))?;
     let rows = stmt

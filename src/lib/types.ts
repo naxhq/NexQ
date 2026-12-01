@@ -55,6 +55,16 @@ export interface TranscriptSegment {
   is_final: boolean;
   confidence: number;
   /**
+   * Saved meetings only: the line as edited. `text` is the original and never changes; what a line
+   * reads as is `edited_text ?? text` (see `transcriptText.ts`). Absent when not edited.
+   */
+  edited_text?: string | null;
+  edited_at?: string | null;
+  /** The line is left out of everything that reads the transcript (exports, summaries, search). */
+  hidden?: boolean;
+  /** A speaker label replacing `speaker` (and its tag). */
+  edited_speaker?: string | null;
+  /**
    * Frontend only (never saved): while interim words extend a final line,
    * this is the displayed text. AI requests may snapshot it as interim;
    * `text` keeps the finalized words for persistence.
@@ -2323,4 +2333,73 @@ export interface StartImportRequest {
   language: string;
   provider: string;
   model: string | null;
+}
+
+// == TRANSCRIPT VERSIONS AND EDITS ==
+
+/** Mirrors `Version` in src-tauri/src/db/transcript_versions.rs. */
+export interface TranscriptVersion {
+  id: string;
+  meeting_id: string;
+  label: string;
+  source: "live" | "import" | "retranscribe";
+  provider: string | null;
+  model: string | null;
+  language: string | null;
+  /** RFC 3339. */
+  created_at: string;
+  status: "ready" | "failed";
+  is_active: boolean;
+  /** Lines that count (final, not hidden, not empty). */
+  line_count: number;
+  word_count: number;
+  /** Lines with an edit or hidden. */
+  edited_count: number;
+}
+
+/** Mirrors `VersionLine` in src-tauri/src/db/transcript_versions.rs: a line as it reads, edits applied. */
+export interface TranscriptVersionLine {
+  id: string;
+  speaker: string;
+  speaker_id: string | null;
+  speaker_tag: string | null;
+  text: string;
+  timestamp_ms: number;
+}
+
+/** Mirrors `LineEdit` in src-tauri/src/db/transcript_edits.rs. Nothing set is no edit. */
+export interface TranscriptLineEdit {
+  edited_text?: string | null;
+  hidden?: boolean;
+  edited_speaker?: string | null;
+}
+
+/** Mirrors `EditStatus` in src-tauri/src/db/transcript_edits.rs. */
+export interface TranscriptEditStatus {
+  active_version_id: string | null;
+  edited_count: number;
+  hidden_count: number;
+  changed_at: string | null;
+  summary_at: string | null;
+  /** There is a summary and an edit came after it. */
+  summary_stale: boolean;
+}
+
+/** Mirrors `RetranscribeInfo` in src-tauri/src/commands/transcript_commands.rs. */
+export interface RetranscribeInfo {
+  available: boolean;
+  reason: string | null;
+  /** "split" (You and Them separately) or "mixed" (one track; speakers are matched by time). */
+  layout: string;
+  running_job: string | null;
+}
+
+/** Mirrors `StartRetranscribeRequest` in src-tauri/src/commands/transcript_commands.rs. */
+export interface StartRetranscribeRequest {
+  meeting_id: string;
+  language: string;
+  you_provider: string;
+  you_model?: string | null;
+  them_provider: string;
+  them_model?: string | null;
 }

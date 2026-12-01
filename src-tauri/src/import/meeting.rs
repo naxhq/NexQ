@@ -74,6 +74,8 @@ fn fill(conn: &Connection, id: &str, new: &NewImport<'_>, typed_title: bool, lin
     if let Err(e) = tx.execute("UPDATE meetings SET source = 'import' WHERE id = ?1", params![id]) {
         log::debug!("import: meetings.source not set: {e}");
     }
+    // Its transcript is the "Imported" version.
+    crate::db::transcript_versions::mark_imported(&tx, id).map_err(|e| db_err("transcript version", e))?;
     meeting_title::mark_title_source(&tx, id, if typed_title { meeting_title::USER } else { meeting_title::AUTO });
 
     // The lines, in time order, each with its speaker.
@@ -95,6 +97,7 @@ fn fill(conn: &Connection, id: &str, new: &NewImport<'_>, typed_title: bool, lin
             confidence: 0.9,
             created_at: created.clone(),
             speaker_tag: Some(tag),
+            ..Default::default()
         };
         meetings::append_transcript_segment(&tx, id, &segment).map_err(|e| format!("Could not save the meeting (transcript): {e}"))?;
     }
@@ -152,6 +155,10 @@ mod tests {
         assert_eq!(m.duration_seconds, Some(125));
         let source: String = conn.query_row("SELECT source FROM meetings WHERE id = ?1", [&id], |r| r.get(0)).unwrap();
         assert_eq!(source, "import");
+        // the first transcript says where it came from, and holds the lines
+        let versions = crate::db::transcript_versions::list(&conn, &id).unwrap();
+        assert_eq!(versions.len(), 1);
+        assert_eq!((versions[0].source.as_str(), versions[0].label.as_str(), versions[0].is_active, versions[0].line_count), ("import", "Imported", true, 1));
     }
 
     #[test]

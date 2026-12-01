@@ -10,6 +10,7 @@ import type {
   TalkingPoint, TalkingPointPatch, WorkspaceChat, WorkspaceChatPatch, WorkspaceDetail, WorkspaceInput, WorkspaceItemKind,
   WorkspaceMeetingPage, WorkspaceMessage, WorkspacePatch, WorkspaceSummary, ExportFolderInfo, VocabularyUsage,
   ImportProviderOption, JobView, MediaInfo, StartImportRequest,
+  TranscriptVersion, TranscriptVersionLine, TranscriptLineEdit, TranscriptEditStatus, RetranscribeInfo, StartRetranscribeRequest,
 } from "./types";
 import type {
   McpAppId, McpChange, McpStatus,
@@ -664,6 +665,62 @@ export async function retryJob(jobId: string): Promise<boolean> {
 /** Removes a failed, interrupted or cancelled job from the list. */
 export async function dismissJob(jobId: string): Promise<boolean> {
   return invoke<boolean>("dismiss_job", { jobId });
+}
+
+// == IPC: Transcript versions and edits ==
+
+/** The transcripts a meeting has, newest first; the one in use is marked. */
+export async function listTranscriptVersions(meetingId: string): Promise<TranscriptVersion[]> {
+  return invoke<TranscriptVersion[]>("list_transcript_versions", { meetingId });
+}
+
+/** The lines of one version as they read (edits applied), for the compare view. */
+export async function getTranscriptVersionLines(meetingId: string, versionId: string): Promise<TranscriptVersionLine[]> {
+  return invoke<TranscriptVersionLine[]>("get_transcript_version_lines", { meetingId, versionId });
+}
+
+/** Makes a version the one the meeting uses. Search and the AI read it from now on. */
+export async function setActiveTranscriptVersion(meetingId: string, versionId: string): Promise<TranscriptVersion[]> {
+  return invoke<TranscriptVersion[]>("set_active_transcript_version", { meetingId, versionId });
+}
+
+/** Deletes a version that is not in use, with its lines and edits. */
+export async function deleteTranscriptVersion(meetingId: string, versionId: string): Promise<TranscriptVersion[]> {
+  return invoke<TranscriptVersion[]>("delete_transcript_version", { meetingId, versionId });
+}
+
+export async function getTranscriptEditStatus(meetingId: string): Promise<TranscriptEditStatus> {
+  return invoke<TranscriptEditStatus>("get_transcript_edit_status", { meetingId });
+}
+
+/** Edits a line (text, speaker, or hides it); `null` puts the original back. The original is never changed. */
+export async function setTranscriptLineEdit(meetingId: string, segmentId: string, edit: TranscriptLineEdit | null): Promise<TranscriptEditStatus> {
+  return invoke<TranscriptEditStatus>("set_transcript_line_edit", { meetingId, segmentId, edit });
+}
+
+/** Several lines in one step, all or none. */
+export async function setTranscriptLineEdits(meetingId: string, edits: { segment_id: string; edit: TranscriptLineEdit | null }[]): Promise<TranscriptEditStatus> {
+  return invoke<TranscriptEditStatus>("set_transcript_line_edits", { meetingId, edits });
+}
+
+/** Puts every original line back. */
+export async function restoreTranscriptEdits(meetingId: string): Promise<TranscriptEditStatus> {
+  return invoke<TranscriptEditStatus>("restore_transcript_edits", { meetingId });
+}
+
+/** Search and the AI read the meeting's transcript again (asked once the user has stopped editing). */
+export async function reindexMeetingTranscript(meetingId: string): Promise<void> {
+  return invoke<void>("reindex_meeting_transcript", { meetingId });
+}
+
+/** Whether "Transcribe again" is possible for a meeting, and why not when it is not. */
+export async function getRetranscribeInfo(meetingId: string): Promise<RetranscribeInfo> {
+  return invoke<RetranscribeInfo>("get_retranscribe_info", { meetingId });
+}
+
+/** Queues the transcript to be made again from the recording; a new version appears when it is done. */
+export async function startRetranscribe(request: StartRetranscribeRequest): Promise<JobView> {
+  return invoke<JobView>("start_retranscribe", { request });
 }
 
 // == IPC: Pause Threshold ==

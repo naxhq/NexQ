@@ -6,6 +6,8 @@ pub mod meetings;
 pub mod migrations;
 pub mod rag;
 pub mod transcript;
+pub mod transcript_edits;
+pub mod transcript_versions;
 pub mod readers;
 #[cfg(test)]
 mod load_tests;
@@ -52,6 +54,7 @@ impl DatabaseManager {
         if let Err(e) = workspace_migrations::run(&conn, Some(&db_path)) {
             log::error!("Workspace migrations failed, running without them: {}", e);
         }
+        transcript_versions::mark_if_present(&conn);
 
         Ok(Self { conn, path: db_path })
     }
@@ -112,6 +115,8 @@ pub fn open_reader(path: &Path) -> Result<Connection, DatabaseError> {
     .map_err(|e| DatabaseError::Init(format!("Failed to open a reader: {}", e)))?;
     conn.busy_timeout(BUSY_TIMEOUT)?;
     conn.execute_batch("PRAGMA query_only=ON;")?;
+    // A reader in another process (the MCP server) reads transcripts the way the app does.
+    transcript_versions::mark_if_present(&conn);
     Ok(conn)
 }
 
@@ -132,6 +137,7 @@ pub fn open_writer(path: &Path) -> Result<Connection, DatabaseError> {
     .map_err(|e| DatabaseError::Init(format!("Failed to open a writer: {}", e)))?;
     conn.busy_timeout(BUSY_TIMEOUT)?;
     conn.execute_batch("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;")?;
+    transcript_versions::mark_if_present(&conn);
     Ok(conn)
 }
 

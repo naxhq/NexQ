@@ -217,12 +217,13 @@ fn meeting_sig(conn: &Connection, id: &str) -> rusqlite::Result<(i64, i64)> {
         &format!(
             "SELECT COUNT(*), COALESCE(SUM(LENGTH({text})), 0) FROM transcript_segments ts
              WHERE ts.meeting_id = ?1 AND ts.is_final = 1 AND {visible} AND TRIM({text}) != ''",
-            text = crate::db::transcript::text_sql("ts"),
-            visible = crate::db::transcript::visible_sql("ts"),
+            text = crate::db::transcript::text_sql_for(conn, "ts"),
+            visible = crate::db::transcript::visible_sql_for(conn, "ts"),
         ),
         params![id],
-        // `+ TIME_CONTRACT_SIG`: transcripts indexed before times were made relative to the meeting start read as changed once
-        |r| Ok((r.get(0)?, r.get::<_, i64>(1)? + TIME_CONTRACT_SIG)),
+        // `+ TIME_CONTRACT_SIG`: transcripts indexed before times were made relative to the meeting start read as changed once.
+        // `change_stamp`: an edit of the same length, or another transcript version, reads as changed too.
+        |r| Ok((r.get(0)?, r.get::<_, i64>(1)? + TIME_CONTRACT_SIG + crate::db::transcript::change_stamp(conn, id))),
     )
 }
 
@@ -1179,6 +1180,44 @@ mod tests {
         .unwrap();
         run(&mut conn, &MeetingsOnly);
         assert!(q(&conn, &scope, "interimquokka").is_empty());
+    }
+
+    #[test]
+    fn an_edit_of_the_same_length_a_restore_and_a_switch_of_version_are_all_followed() {
+        use crate::db::transcript_edits::{self, LineEdit};
+        use crate::db::transcript_versions::{self, NewLine, NewVersion};
+        let mut conn = mem_db();
+        add_meeting(&conn, "m1", "Launch", "2026-01-02T10:00:00Z", None, &[("You", "The marmot launch is on Tuesday.", 0)]);
+        let live = transcript_versions::create_initial(&conn, "m1", "live").unwrap().unwrap();
+        conn.execute("UPDATE transcript_segments SET version_id = ?1 WHERE meeting_id = 'm1'", [&live]).unwrap();
+        let scope = SearchScope::with_meetings(["m1"]);
+        assert_eq!(run(&mut conn, &MeetingsOnly).meetings_indexed, 1);
+        assert_eq!(q(&conn, &scope, "marmot"), vec!["m1"]);
+        assert_eq!(run(&mut conn, &MeetingsOnly).meetings_indexed, 0, "nothing changed: nothing is indexed again");
+
+        // "marmot" -> "wombat": the same number of lines and characters
+        let edit = LineEdit { edited_text: Some("The wombat launch is on Tuesday.".into()), ..Default::default() };
+        transcript_edits::set(&conn, "m1", "m1-0", Some(&edit)).unwrap();
+        assert_eq!(run(&mut conn, &MeetingsOnly).meetings_indexed, 1);
+        assert_eq!(q(&conn, &scope, "wombat"), vec!["m1"]);
+        assert!(q(&conn, &scope, "marmot").is_empty(), "the original words are no longer searchable");
+
+        // restoring brings the original back into the index
+        transcript_edits::restore_all(&conn, "m1").unwrap();
+        assert_eq!(run(&mut conn, &MeetingsOnly).meetings_indexed, 1);
+        assert_eq!(q(&conn, &scope, "marmot"), vec!["m1"]);
+
+        // another version, switched to: the index follows, and follows back
+        let lines = [NewLine { speaker: "Them".into(), speaker_id: None, speaker_tag: None, text: "The quokka launch is on Tuesday.".into(), timestamp_ms: 0, confidence: 0.9 }];
+        let new = transcript_versions::add_retranscribed(&conn, &NewVersion { meeting_id: "m1", label: "x", provider: None, model: None, language: None }, &lines).unwrap();
+        assert_eq!(run(&mut conn, &MeetingsOnly).meetings_indexed, 0, "a version nobody uses is not indexed");
+        transcript_versions::set_active(&conn, "m1", &new).unwrap();
+        assert_eq!(run(&mut conn, &MeetingsOnly).meetings_indexed, 1);
+        assert_eq!(q(&conn, &scope, "quokka"), vec!["m1"]);
+        assert!(q(&conn, &scope, "marmot").is_empty());
+        transcript_versions::set_active(&conn, "m1", &live).unwrap();
+        assert_eq!(run(&mut conn, &MeetingsOnly).meetings_indexed, 1);
+        assert_eq!(q(&conn, &scope, "marmot"), vec!["m1"]);
     }
 
     #[test]
