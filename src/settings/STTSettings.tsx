@@ -1793,7 +1793,7 @@ function DeepgramAdvancedSettings() {
               <code className="text-meta text-muted-foreground/60">keyterm=TERM</code>
             </div>
             <p className="mb-2 text-meta text-muted-foreground/70">
-              Boost recognition of specific words or phrases (product names, jargon). Up to 100 keyterms.
+              Boost recognition of specific words or phrases (product names, jargon). Up to 100 keyterms. Terms from Settings, Vocabulary are added after these, up to 100 in all (Nova-3 and Flux).
             </p>
             <div className="flex gap-2 mb-2">
               <input

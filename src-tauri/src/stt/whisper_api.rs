@@ -195,6 +195,8 @@ struct SegmentTarget {
     base_url: String,
     model: String,
     language: String,
+    /// The prompt field: the custom vocabulary within Whisper's 224 tokens (empty = none sent).
+    prompt: String,
 }
 
 fn refused_status(status: reqwest::StatusCode) -> bool {
@@ -232,6 +234,8 @@ pub struct WhisperApiSTT {
     /// Set when the configured custom base URL is invalid; reported on start/test.
     endpoint_error: Option<String>,
     language: String,
+    /// Custom vocabulary (workspace terms first), sent as the prompt of every segment.
+    vocabulary: Vec<String>,
     reporter: StatusReporter,
     is_streaming: bool,
     result_tx: Option<mpsc::Sender<TranscriptResult>>,
@@ -251,6 +255,7 @@ impl WhisperApiSTT {
             model: DEFAULT_MODEL.to_string(),
             endpoint_error: None,
             language: "en".to_string(),
+            vocabulary: Vec::new(),
             reporter: StatusReporter::new(),
             is_streaming: false,
             result_tx: None,
@@ -310,12 +315,18 @@ impl WhisperApiSTT {
         self.reporter.party = party.to_string();
     }
 
+    /// The custom vocabulary for this provider's meeting (see `crate::vocabulary`).
+    pub fn set_vocabulary(&mut self, terms: Vec<String>) {
+        self.vocabulary = terms;
+    }
+
     fn target(&self) -> SegmentTarget {
         SegmentTarget {
             api_key: self.api_key.clone(),
             base_url: self.base_url.clone(),
             model: self.model.clone(),
             language: self.language.clone(),
+            prompt: crate::vocabulary::whisper_prompt("", &self.vocabulary),
         }
     }
 
@@ -342,7 +353,7 @@ impl WhisperApiSTT {
     }
 
     /// Multipart form for one transcription request.
-    fn build_form(model: &str, language: &str, wav_data: Vec<u8>) -> reqwest::multipart::Form {
+    fn build_form(model: &str, language: &str, prompt: &str, wav_data: Vec<u8>) -> reqwest::multipart::Form {
         let file_part = reqwest::multipart::Part::bytes(wav_data)
             .file_name("audio.wav")
             .mime_str("audio/wav")
@@ -358,6 +369,10 @@ impl WhisperApiSTT {
             // Whisper API uses ISO 639-1 codes (e.g., "en", "es", "fr")
             let lang_code = language.split('-').next().unwrap_or(language);
             form = form.text("language", lang_code.to_string());
+        }
+        // Vocabulary: names and terms the model should spell right (the API's `prompt` field).
+        if !prompt.trim().is_empty() {
+            form = form.text("prompt", prompt.to_string());
         }
         form
     }
@@ -402,7 +417,7 @@ impl WhisperApiSTT {
         result_tx: mpsc::Sender<TranscriptResult>,
     ) {
         let wav_data = Self::encode_wav(&samples);
-        let form = Self::build_form(&target.model, &target.language, wav_data);
+        let form = Self::build_form(&target.model, &target.language, &target.prompt, wav_data);
 
         let response = with_auth(
             http_client().post(transcriptions_url(&target.base_url)),
@@ -658,7 +673,7 @@ impl STTProvider for WhisperApiSTT {
         // silence. A /models 200 alone would also pass servers that cannot
         // transcribe (Ollama, LM Studio), which then fail every segment.
         let wav = Self::encode_wav(&vec![0i16; (SAMPLE_RATE / 2) as usize]);
-        let form = Self::build_form(&self.model, "", wav);
+        let form = Self::build_form(&self.model, "", "", wav);
         let probe = match with_auth(
             client.post(transcriptions_url(&self.base_url)),
             &self.api_key,
@@ -711,6 +726,21 @@ impl STTProvider for WhisperApiSTT {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_vocabulary_becomes_the_prompt_within_the_token_budget() {
+        let mut p = WhisperApiSTT::new();
+        assert_eq!(p.target().prompt, "", "no vocabulary: no prompt is sent");
+        p.set_vocabulary(vec!["NexQ".into(), "Acme Corp".into()]);
+        assert_eq!(p.target().prompt, "NexQ, Acme Corp");
+        p.set_vocabulary((0..500).map(|i| format!("term{i}")).collect());
+        let prompt = p.target().prompt;
+        assert!(crate::vocabulary::estimate_whisper_tokens(&prompt) <= crate::vocabulary::WHISPER_PROMPT_TOKENS);
+        assert!(prompt.starts_with("term0, term1"));
+        // the form builds with and without a prompt
+        let _ = WhisperApiSTT::build_form("whisper-1", "en", &prompt, vec![0, 0]);
+        let _ = WhisperApiSTT::build_form("whisper-1", "", "", vec![0, 0]);
+    }
 
     #[test]
     fn normalize_trims_and_drops_trailing_slashes() {

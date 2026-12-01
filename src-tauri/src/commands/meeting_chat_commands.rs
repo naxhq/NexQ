@@ -271,7 +271,10 @@ pub async fn ask_meeting(
     }
     let (provider, model, provider_name, _) = stateless_provider(&state, &app_handle, &route, &params).await?;
     let context = past_meeting_context(&state, &meeting_id)?;
-    let system_prompt = stateless_system_prompt(&composed);
+    let system_prompt = crate::vocabulary::with_spelling_reference(
+        stateless_system_prompt(&composed),
+        &crate::vocabulary::for_meeting(&state, Some(&meeting_id)),
+    );
     let user_prompt = stateless_user_prompt(&context, &question);
     if cancel.is_cancelled() {
         return Ok(());

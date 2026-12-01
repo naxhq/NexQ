@@ -2193,3 +2193,19 @@ export interface MeetingRecap {
   model: string | null;
   created_at: number;
 }
+
+// == Vocabulary (src-tauri/src/vocabulary.rs: Usage) ==
+
+/** What each provider takes of the terms a meeting would use. */
+export interface VocabularyUsage {
+  /** Terms in the merged list (workspace first, then global). */
+  total: number;
+  /** Deepgram keyterms taken, of at most 100. */
+  deepgram: number;
+  /** False when the chosen Deepgram model has no keyterms (only Nova-3 and Flux do). */
+  deepgram_model_supported: boolean;
+  /** Terms in the Whisper prompt (Groq, OpenAI-compatible, whisper.cpp). */
+  whisper: number;
+  /** Terms in the AI's spelling reference. */
+  ai: number;
+}

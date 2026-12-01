@@ -36,6 +36,7 @@ pub const STEPS: &[Step] = &[
     Step { version: 17, name: "recap_state", run: crate::workspace_search::migrate::migrate_recap_state },
     Step { version: 18, name: "title_source", run: crate::meeting_title::migrate },
     Step { version: 19, name: "recording_layout", run: v19_recording_layout },
+    Step { version: 20, name: "vocabulary", run: crate::vocabulary::migrate },
 ];
 
 const BACKUP_NAME: &str = "nexq-before-workspaces.db";
@@ -499,15 +500,17 @@ mod tests {
         (conn, path)
     }
 
-    /// The version after every step has run.
-    const LAST_VERSION: i64 = 19;
-
     fn count(conn: &Connection, sql: &str) -> i64 {
         conn.query_row(sql, [], |row| row.get(0)).unwrap()
     }
 
     fn table_exists(conn: &Connection, name: &str) -> bool {
         count(conn, &format!("SELECT COUNT(*) FROM sqlite_master WHERE name = '{name}'")) > 0
+    }
+
+    /// The version of the last step (what `user_version` reads once every step ran).
+    fn newest_version() -> i64 {
+        STEPS.iter().map(|s| s.version).max().unwrap()
     }
 
     #[test]
@@ -520,7 +523,7 @@ mod tests {
         assert!(!table_exists(&conn, "meeting_recap_failed") && !table_exists(&conn, "meeting_recap_off"));
         conn.execute("INSERT INTO meeting_cards (meeting_id, recap, origin) VALUES ('m1', 'An AI recap', 'ai')", []).unwrap();
         run_steps(&conn, Some(&path), STEPS).unwrap();
-        assert_eq!(count(&conn, "PRAGMA user_version"), LAST_VERSION);
+        assert_eq!(count(&conn, "PRAGMA user_version"), newest_version());
         for table in ["meeting_recap_failed", "meeting_recap_off"] {
             assert!(table_exists(&conn, table), "{table} missing");
         }
@@ -566,10 +569,10 @@ mod tests {
         let (conn, path) = v8_database(&dir);
         run_steps(&conn, Some(&path), STEPS).unwrap();
 
-        for table in ["workspaces", "workspace_items", "meeting_borrowed", "talking_points", "meeting_briefs", "workspace_memory", "meeting_notes"] {
+        for table in ["workspaces", "workspace_items", "meeting_borrowed", "talking_points", "meeting_briefs", "workspace_memory", "meeting_notes", "vocabulary_terms"] {
             assert!(table_exists(&conn, table), "{table} missing");
         }
-        assert_eq!(count(&conn, "PRAGMA user_version"), LAST_VERSION);
+        assert_eq!(count(&conn, "PRAGMA user_version"), newest_version());
         for table in ["meeting_recap_off", "meeting_recap_failed"] {
             assert!(table_exists(&conn, table), "{table} missing");
         }
@@ -795,10 +798,11 @@ mod tests {
             conn.execute_batch("CREATE TABLE IF NOT EXISTS later_thing (id TEXT)")
         }
         let mut with_v10: Vec<Step> = STEPS.iter().map(|s| Step { version: s.version, name: s.name, run: s.run }).collect();
-        with_v10.push(Step { version: 20, name: "later", run: v10 });
+        let later = newest_version() + 1;
+        with_v10.push(Step { version: later, name: "later", run: v10 });
         run_steps(&conn, Some(&path), &with_v10).unwrap();
         assert!(table_exists(&conn, "later_thing"));
-        assert_eq!(count(&conn, "PRAGMA user_version"), 20);
+        assert_eq!(count(&conn, "PRAGMA user_version"), later);
         let _ = std::fs::remove_dir_all(dir);
     }
 }

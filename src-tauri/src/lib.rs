@@ -30,6 +30,7 @@ pub mod state;
 pub mod text_kit;
 pub mod stt;
 pub mod translation;
+pub mod vocabulary;
 pub mod tray;
 pub mod workspace;
 pub mod workspace_chat;
@@ -47,6 +48,7 @@ use tauri::{
 use commands::audio_commands;
 // == MODULE COMMANDS: stt ==
 use commands::stt_commands;
+use commands::vocabulary_commands;
 // == MODULE COMMANDS: llm ==
 use commands::llm_commands;
 use commands::log_commands;
@@ -771,6 +773,9 @@ pub fn run() {
             stt_commands::estimate_deepgram_cost,
             stt_commands::update_deepgram_config,
             stt_commands::update_groq_config,
+            vocabulary_commands::get_vocabulary,
+            vocabulary_commands::set_vocabulary,
+            vocabulary_commands::get_vocabulary_usage,
             stt_commands::set_pause_threshold,
             stt_commands::get_pause_threshold,
             // == COMMANDS: llm ==

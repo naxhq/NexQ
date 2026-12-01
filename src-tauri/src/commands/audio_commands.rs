@@ -1983,6 +1983,12 @@ async fn create_stt_provider_for_party(
             stt_language,
             config.local_model_id.as_deref().unwrap_or("n/a")));
 
+    // Custom vocabulary of the running meeting's workspace, then the global one (read when
+    // a provider starts, so a change applies to the next meeting). Only the providers that
+    // take it ask for it: Azure Speech, Azure MAI, Cartesia, the local ONNX models, Web
+    // Speech and Windows Speech have no way to use a list.
+    let vocabulary = || crate::vocabulary::for_live_meeting(state);
+
     match stt_type {
         STTProviderType::WebSpeech => Ok(None), // Frontend handles this
         STTProviderType::WhisperCpp => {
@@ -2004,6 +2010,7 @@ async fn create_stt_provider_for_party(
                     let whisper_config = state.whisper_config.clone();
                     let mut p = crate::stt::whisper_cpp::WhisperCppSTT::new(model_path, whisper_config);
                     p.set_language(&lang);
+                    p.set_vocabulary(vocabulary());
                     Ok(Some(Box::new(p)))
                 }
                 Err(e) => {
@@ -2036,7 +2043,9 @@ async fn create_stt_provider_for_party(
             let lang = stt_language.clone();
             let key = get_credential_key(state, "deepgram");
             log::info!("Deepgram key for '{}': {}", party_role, if key.is_some() { "present" } else { "MISSING" });
-            let dg_config = deepgram_config.unwrap_or_default();
+            let mut dg_config = deepgram_config.unwrap_or_default();
+            // Keyterms: the ones typed in the Deepgram settings, then the vocabulary (first 100).
+            dg_config.keyterms = crate::vocabulary::deepgram_keyterms(&dg_config.model, &dg_config.keyterms, &vocabulary());
             let mut p = match key.as_deref() {
                 Some(k) => crate::stt::deepgram::DeepgramSTT::with_api_key(k),
                 None => crate::stt::deepgram::DeepgramSTT::new(),
@@ -2053,6 +2062,7 @@ async fn create_stt_provider_for_party(
                 |k| get_credential_key(state, k),
                 &lang,
             );
+            p.set_vocabulary(vocabulary());
             p.set_app_handle(app.clone());
             p.set_party(party_role);
             Ok(Some(Box::new(p)))
@@ -2107,6 +2117,7 @@ async fn create_stt_provider_for_party(
             // so settings changes take effect immediately without restarting.
             // A side with its own language keeps it (pinned above); the others follow the shared one.
             p.set_shared_config(state.shared_groq_config.clone());
+            p.set_vocabulary(vocabulary());
             p.set_app_handle(app.clone());
             p.set_party(party_role);
             Ok(Some(Box::new(p)))

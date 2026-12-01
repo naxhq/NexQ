@@ -79,6 +79,19 @@ impl Default for DeepgramConfig {
     }
 }
 
+/// Percent-encodes a query value: everything but letters, digits and `-._~`, byte by
+/// byte in UTF-8, so a term such as `C#`, `Q&A` or `Müller` cannot cut or break the URL.
+pub fn encode_query_value(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    for byte in value.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => out.push(byte as char),
+            _ => out.push_str(&format!("%{byte:02X}")),
+        }
+    }
+    out
+}
+
 /// Connection status for the frontend status indicator.
 #[derive(Debug, Clone, Serialize)]
 pub struct ConnectionStatusEvent {
@@ -365,14 +378,7 @@ impl DeepgramSTT {
             params.push("vad_events=true".to_string());
         }
         for keyterm in &self.config.keyterms {
-            // Basic encoding: replace unsafe chars
-            let encoded = keyterm
-                .replace('%', "%25")
-                .replace(' ', "%20")
-                .replace('&', "%26")
-                .replace('=', "%3D")
-                .replace('+', "%2B");
-            params.push(format!("keyterm={}", encoded));
+            params.push(format!("keyterm={}", encode_query_value(keyterm)));
         }
 
         let base = self.url_override.as_deref().unwrap_or("wss://api.deepgram.com/v1/listen");
@@ -1337,6 +1343,25 @@ pub fn estimate_cost(duration_minutes: f32, streams: u32) -> (f32, f32) {
 mod tests {
     use super::*;
     use crate::stt::provider::TurnSignal;
+
+    #[test]
+    fn keyterms_are_percent_encoded_so_no_term_breaks_the_url() {
+        assert_eq!(encode_query_value("turn detection"), "turn%20detection");
+        assert_eq!(encode_query_value("C#"), "C%23");
+        assert_eq!(encode_query_value("Q&A=1+2?"), "Q%26A%3D1%2B2%3F");
+        assert_eq!(encode_query_value("Müller"), "M%C3%BCller");
+        assert_eq!(encode_query_value("NexQ-1.0_x~"), "NexQ-1.0_x~");
+    }
+
+    #[test]
+    fn the_listen_url_carries_every_keyterm_encoded() {
+        let mut p = DeepgramSTT::new();
+        p.set_config(DeepgramConfig { keyterms: vec!["C#".into(), "Acme Corp".into()], ..DeepgramConfig::default() });
+        let url = p.build_ws_url();
+        assert!(url.contains("keyterm=C%23"), "{url}");
+        assert!(url.contains("keyterm=Acme%20Corp"), "{url}");
+        assert!(!url.contains('#'));
+    }
 
     #[test]
     fn log_preview_respects_char_boundaries() {

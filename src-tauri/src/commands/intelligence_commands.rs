@@ -1389,8 +1389,12 @@ pub async fn generate_assist(
     // These are behavioral directives that belong in the system context, not as reference materials.
     // The workspace's own instructions are in every answer, whatever the action says about the custom ones.
     let workspace_only = crate::workspace::runtime::instructions_with_workspace("", &scoped.scope);
-    let mut system_prompt =
-        system_with_instructions(base_system_prompt, include_instructions, &composed_instructions, &workspace_only);
+    // The spelling reference (custom vocabulary) closes the system prompt: the same text all
+    // meeting long, so a cached prefix stays valid.
+    let mut system_prompt = crate::vocabulary::with_spelling_reference(
+        system_with_instructions(base_system_prompt, include_instructions, &composed_instructions, &workspace_only),
+        &crate::vocabulary::for_request(&state, past_meeting_id.as_deref()),
+    );
 
     // Get the LLM provider and model info: the fallback provider when Claude
     // is unavailable, else the active one.

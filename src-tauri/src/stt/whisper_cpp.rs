@@ -188,6 +188,8 @@ struct FastPassFeedback {
 pub struct WhisperCppSTT {
     model_path: PathBuf,
     language: String,
+    /// Custom vocabulary (workspace terms first), given to the model as its initial prompt.
+    vocabulary: Vec<String>,
     is_streaming: bool,
     result_tx: Option<mpsc::Sender<TranscriptResult>>,
     stop_flag: Arc<AtomicBool>,
@@ -240,6 +242,7 @@ impl WhisperCppSTT {
         Self {
             model_path,
             language: "en".to_string(),
+            vocabulary: Vec::new(),
             is_streaming: false,
             result_tx: None,
             stop_flag: Arc::new(AtomicBool::new(false)),
@@ -260,6 +263,11 @@ impl WhisperCppSTT {
             inference_thread: None,
             feedback_rx: None,
         }
+    }
+
+    /// The custom vocabulary for this provider's meeting (see `crate::vocabulary`).
+    pub fn set_vocabulary(&mut self, terms: Vec<String>) {
+        self.vocabulary = terms;
     }
 
     fn current_segment_id(&self) -> String {
@@ -343,6 +351,7 @@ impl STTProvider for WhisperCppSTT {
         let (fb_tx, fb_rx) = std::sync::mpsc::channel::<FastPassFeedback>();
         let model_path = self.model_path.clone();
         let language = self.language.clone();
+        let initial_prompt = crate::vocabulary::whisper_prompt("", &self.vocabulary);
         let stop_flag = Arc::clone(&self.stop_flag);
         let tx = result_tx.clone();
         let outstanding = Arc::clone(&self.passes_outstanding);
@@ -403,6 +412,10 @@ impl STTProvider for WhisperCppSTT {
                 params.set_suppress_nst(true);
                 // Higher no-speech threshold to avoid transcribing silence
                 params.set_no_speech_thold(0.6);
+                // Names and terms to spell right (224 tokens at most; applies with no_context too).
+                if !initial_prompt.is_empty() {
+                    params.set_initial_prompt(&initial_prompt);
+                }
 
                 match state.full(params, samples) {
                     Ok(()) => {

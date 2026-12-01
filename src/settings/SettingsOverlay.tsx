@@ -25,6 +25,7 @@ import {
   Volume2,
   BarChart2,
   Globe,
+  SpellCheck,
 } from "lucide-react";
 import { ContextStrategySettings } from "./ContextStrategySettings";
 import { AIActionsSettings } from "./AIActionsSettings";
@@ -32,8 +33,9 @@ import { TranslationSettings } from "./TranslationSettings";
 import { Sparkles, BookOpen, NotebookText } from "lucide-react";
 import { LiveNotesSettings } from "./LiveNotesSettings";
 import { PersonalSourcesEditor } from "../sources/PersonalSourcesEditor";
+import { VocabularySettings } from "./VocabularySettings";
 
-type SettingsTab = "meeting_audio" | "llm" | "stt" | "translation" | "ai_actions" | "context_strategy" | "scenarios" | "noise_presets" | "confidence" | "personal_sources" | "live_notes" | "hotkeys" | "general" | "about";
+type SettingsTab = "meeting_audio" | "vocabulary" | "llm" | "stt" | "translation" | "ai_actions" | "context_strategy" | "scenarios" | "noise_presets" | "confidence" | "personal_sources" | "live_notes" | "hotkeys" | "general" | "about";
 
 // ── Tab groups for sidebar (contextually organized, importance-ordered) ──
 interface TabItem {
@@ -52,6 +54,7 @@ const TAB_GROUPS: TabGroup[] = [
     label: "Meeting",
     items: [
       { id: "meeting_audio", label: "Audio & Devices", icon: <Headphones className="h-4 w-4" /> },
+      { id: "vocabulary", label: "Vocabulary", icon: <SpellCheck className="h-4 w-4" /> },
     ],
   },
   {
@@ -155,6 +158,8 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
     switch (activeTab) {
       case "meeting_audio":
         return <MeetingAudioSettings />;
+      case "vocabulary":
+        return <VocabularySettings />;
       case "llm":
         return <LLMSettings />;
       case "ai_actions":
