@@ -55,6 +55,10 @@ use std::time::{Duration, Instant};
 use tokio::sync::{mpsc, Mutex as AsyncMutex, OwnedMutexGuard};
 
 const CLOSE_GRACE: Duration = Duration::from_secs(2);
+/// After the agent logs a failed model call, how long it may take to go on
+/// (OpenCode retries a call that failed for a passing reason) before the turn
+/// ends with that error.
+const STREAM_ERROR_GRACE: Duration = Duration::from_secs(25);
 const STDERR_TAIL_LINES: usize = 20;
 
 /// Env vars removed from the child on top of the Claude ones
@@ -195,6 +199,12 @@ struct Shared {
     /// For a profile whose agent enforces the allow-list itself: the policy,
     /// to tell an allowed MCP call (which it never asks about) from the rest.
     config_policy: Option<Arc<PermissionPolicy>>,
+    /// The latest failed model call the agent logged on stderr (OpenCode's
+    /// `stream error` line). OpenCode then retries or waits silently, and
+    /// the ACP connection says nothing about it.
+    stream_error: Mutex<Option<String>>,
+    stream_error_notify: tokio::sync::Notify,
+    stream_error_grace: Duration,
 }
 
 impl Shared {
@@ -702,17 +712,24 @@ async fn drive_turn(
     let mut tool_names: HashMap<String, String> = HashMap::new();
     let mut finished: HashSet<String> = HashSet::new();
     let mut drain_deadline: Option<tokio::time::Instant> = None;
+    // A failed model call the agent logged: the turn ends with it unless the agent goes on.
+    let mut failed_call: Option<(tokio::time::Instant, String)> = None;
+    shared.stream_error.lock().unwrap().take();
     let outcome = loop {
-        let wait = match drain_deadline {
+        let mut wait = match drain_deadline {
             Some(deadline) => timeouts
                 .inactivity
                 .min(deadline.saturating_duration_since(tokio::time::Instant::now())),
             None => timeouts.inactivity,
         };
+        if let Some((deadline, _)) = &failed_call {
+            wait = wait.min(deadline.saturating_duration_since(tokio::time::Instant::now()));
+        }
         tokio::select! {
             event = tokio::time::timeout(wait, events.recv()) => match event {
                 Ok(Some(Event::Update(update))) => match acp::parse_update(&update) {
                     Update::MessageChunk(chunk) => {
+                        failed_call = None;
                         // Model text can't carry the activity marker: a tool line
                         // or a source chip only ever comes from a real tool call.
                         let chunk = strip_marker(chunk);
@@ -722,6 +739,7 @@ async fn drive_turn(
                         }
                     }
                     Update::ThoughtChunk => {
+                        failed_call = None;
                         let _ = tx.send(TurnMsg::Thinking);
                     }
                     Update::ToolCall(info) | Update::ToolCallUpdate(info) => {
@@ -781,6 +799,17 @@ async fn drive_turn(
                 Err(_) => {
                     let drained_out = drain_deadline
                         .is_some_and(|deadline| tokio::time::Instant::now() >= deadline);
+                    if let Some((deadline, error)) = failed_call.take().filter(|_| !drained_out) {
+                        if tokio::time::Instant::now() >= deadline {
+                            shared.terminate(&format!("the model call failed: {error}"));
+                            break Err(AgentError::Cli(
+                                acp::classify_acp_error(None, &error),
+                                format!("{} could not get an answer from the model: {error}", shared.profile.display()),
+                            ));
+                        }
+                        failed_call = Some((deadline, error));
+                        continue;
+                    }
                     shared.terminate(&if drained_out {
                         format!("cancelled turn did not finish within {} s", timeouts.drain.as_secs())
                     } else {
@@ -789,6 +818,12 @@ async fn drive_turn(
                     break Err(AgentError::Timeout);
                 }
             },
+            _ = shared.stream_error_notify.notified(), if drain_deadline.is_none() && failed_call.is_none() => {
+                let error = shared.stream_error.lock().unwrap().take();
+                if let Some(error) = error {
+                    failed_call = Some((tokio::time::Instant::now() + shared.stream_error_grace, error));
+                }
+            }
             _ = tx.closed(), if drain_deadline.is_none() => {
                 let _ = shared.send_line(acp::notification("session/cancel", acp::cancel_params(&session_id)));
                 drain_deadline = Some(tokio::time::Instant::now() + timeouts.drain);
@@ -1155,6 +1190,9 @@ fn start_process(spec: StartSpec) -> Result<Started, AgentError> {
         owned_dir,
         profile,
         config_policy: profile.config_enforced().then(|| policy.clone()),
+        stream_error: Mutex::new(None),
+        stream_error_notify: tokio::sync::Notify::new(),
+        stream_error_grace: STREAM_ERROR_GRACE,
     });
 
     // A pipe thread that fails to start must not leave the child running.
@@ -1195,6 +1233,12 @@ fn start_process(spec: StartSpec) -> Result<Started, AgentError> {
                     return;
                 }
                 log::debug!("{} stderr: {line}", err_shared.label);
+                if err_shared.profile == AcpProfile::OpenCode {
+                    if let Some(error) = super::opencode::stream_error(line) {
+                        *err_shared.stream_error.lock().unwrap() = Some(error);
+                        err_shared.stream_error_notify.notify_one();
+                    }
+                }
                 let mut tail = err_shared.stderr_tail.lock().unwrap();
                 if tail.len() == STDERR_TAIL_LINES {
                     tail.pop_front();
@@ -1449,6 +1493,9 @@ mod tests {
             owned_dir: None,
             profile: AcpProfile::Generic,
             config_policy: None,
+            stream_error: Mutex::new(None),
+            stream_error_notify: tokio::sync::Notify::new(),
+            stream_error_grace: Duration::from_millis(150),
         }
     }
 
@@ -1805,6 +1852,81 @@ mod tests {
         let then = json!({ "sessionUpdate": "tool_call_update", "toolCallId": "c2", "status": "completed" });
         let (session, _) = opencode_session(opencode_agent(true), move || vec![first.clone(), then.clone()]).await;
         assert!(session.ask("q", no_delta(), Arc::new(CancelToken::new())).await.is_err());
+    }
+
+    /// `drive_turn` over a channel the test feeds; returns what the turn ended with.
+    async fn drive_with(
+        feed: impl FnOnce(Arc<Shared>, mpsc::UnboundedSender<Event>) + Send + 'static,
+    ) -> (Result<TurnResult, AgentError>, Duration) {
+        let (event_tx, events) = mpsc::unbounded_channel::<Event>();
+        let mut shared = shared_for_tests();
+        shared.profile = AcpProfile::OpenCode;
+        let shared = Arc::new(shared);
+        let guard = Arc::new(AsyncMutex::new(events)).lock_owned().await;
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let started = Instant::now();
+        feed(shared.clone(), event_tx.clone());
+        tokio::spawn(drive_turn(guard, tx, shared, "ses_1".into(), 5, SessionTimeouts::default(), Arc::new(Vec::new())));
+        loop {
+            match rx.recv().await {
+                Some(TurnMsg::Done(result)) => return (result, started.elapsed()),
+                Some(_) => {}
+                None => panic!("the turn ended without a result"),
+            }
+        }
+    }
+
+    fn log_failed_call(shared: &Shared, reason: &str) {
+        *shared.stream_error.lock().unwrap() = Some(reason.to_string());
+        shared.stream_error_notify.notify_one();
+    }
+
+    #[tokio::test]
+    async fn a_model_call_that_failed_and_is_never_answered_ends_the_turn_with_its_reason() {
+        // A spent free allowance: OpenCode logs the error and then says nothing on the connection.
+        let (result, took) = drive_with(|shared, _keep_open| {
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(50));
+                log_failed_call(&shared, "Free usage limit reached. Free models work in OpenCode.");
+                std::thread::sleep(Duration::from_secs(3));
+                drop(_keep_open);
+            });
+        })
+        .await;
+        let err = result.unwrap_err();
+        assert_eq!(err.kind(), AgentErrorKind::RateLimited, "{err}");
+        assert!(err.to_string().contains("Free usage limit reached") && err.to_string().starts_with("OpenCode"), "{err}");
+        assert!(took < Duration::from_secs(2), "ended after the grace, not the 90 s inactivity limit: {took:?}");
+    }
+
+    #[tokio::test]
+    async fn a_failed_model_call_the_agent_retries_successfully_does_not_end_the_turn() {
+        let (result, _) = drive_with(|shared, events| {
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(30));
+                log_failed_call(&shared, "Upstream request failed");
+                std::thread::sleep(Duration::from_millis(60));
+                // The retry works: text arrives inside the grace, and the answer comes after it.
+                let _ = events.send(Event::Update(text_chunk("hello")));
+                std::thread::sleep(Duration::from_millis(400));
+                let _ = events.send(Event::Response { id: 5, result: Ok(json!({ "stopReason": "end_turn" })) });
+            });
+        })
+        .await;
+        assert_eq!(result.unwrap().text, "hello");
+    }
+
+    #[tokio::test]
+    async fn the_agents_own_error_after_a_failed_call_wins() {
+        let (result, _) = drive_with(|shared, events| {
+            std::thread::spawn(move || {
+                log_failed_call(&shared, "Upstream request failed");
+                let rpc = RpcError { code: -32603, message: "Internal error: Upstream request failed: Model is unavailable.".into(), data: None };
+                let _ = events.send(Event::Response { id: 5, result: Err(rpc) });
+            });
+        })
+        .await;
+        assert!(result.unwrap_err().to_string().contains("Model is unavailable"));
     }
 
     #[tokio::test]

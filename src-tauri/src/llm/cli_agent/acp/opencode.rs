@@ -1,7 +1,8 @@
 //! How NexQ starts OpenCode (`opencode acp`) and what it keeps OpenCode from
 //! doing. Checked against OpenCode 1.19.6's source (`packages/opencode/src/acp/`,
-//! `config/`, `permission/`, `mcp/`, `packages/core/src/global.ts`); OpenCode is
-//! never run against the user's accounts in tests, only against fixtures.
+//! `config/`, `permission/`, `mcp/`, `packages/core/src/global.ts`) and run for
+//! real with the ignored tests in `live_opencode.rs` / `live_scripted.rs` (no
+//! account of the user's is used: free cloud models and a scripted local model).
 //!
 //! # Lock-down
 //!
@@ -57,6 +58,11 @@ use std::path::{Path, PathBuf};
 /// key for it, only free cloud models are offered under it.
 pub const FREE_PROVIDER: &str = "opencode";
 
+/// Said under every free cloud model in the picker. Per OpenCode's own terms
+/// (https://opencode.ai/docs/console/models) some free models keep prompts and
+/// use them to improve the model during the free period.
+pub const FREE_MODEL_NOTE: &str = "Free cloud model hosted by OpenCode. Your prompts go to its servers, and some free models may keep what you send and use it to improve the model (see opencode.ai/docs/console/models for which). Free models can go away at any time. For confidential meetings, sign in to your own provider with `opencode auth login`.";
+
 /// A config text longer than this goes without the system prompt (which then
 /// travels as an `## Instructions` block in front of the first prompt): an
 /// environment variable holds 32,767 characters.
@@ -94,12 +100,57 @@ impl Isolation {
     }
 }
 
-/// `opencode acp --cwd <the session folder>`. Its HTTP server listens on
-/// `127.0.0.1` with a random port and no mDNS unless the user's global config
-/// says otherwise, and that config is not read (see the module docs); no
-/// network flag is passed, which keeps older OpenCode versions working.
+/// `opencode acp --print-logs --log-level ERROR --cwd <the session folder>`.
+/// Its HTTP server listens on `127.0.0.1` with a random port and no mDNS unless
+/// the user's global config says otherwise, and that config is not read (see
+/// the module docs); no network flag is passed, which keeps older OpenCode
+/// versions working.
+///
+/// The error log goes to stderr because it is the only place that says a model
+/// call failed: with a spent free allowance OpenCode logs the error and then
+/// says nothing on the ACP connection at all (see [`stream_error`]).
 pub fn opencode_args(cwd: &Path) -> Vec<String> {
-    vec!["acp".into(), "--cwd".into(), cwd.to_string_lossy().into_owned()]
+    vec![
+        "acp".into(),
+        "--print-logs".into(),
+        "--log-level".into(),
+        "ERROR".into(),
+        "--cwd".into(),
+        cwd.to_string_lossy().into_owned(),
+    ]
+}
+
+/// The reason in an OpenCode log line that says a model call failed
+/// (`... level=ERROR ... message="stream error" ... error.error="AI_APICallError: ..."`),
+/// without the error class in front of it. `None` for any other line.
+pub fn stream_error(line: &str) -> Option<String> {
+    if !line.contains("level=ERROR") || !line.contains("message=\"stream error\"") {
+        return None;
+    }
+    const KEY: &str = "error.error=\"";
+    let rest = &line[line.find(KEY)? + KEY.len()..];
+    // The value runs to its closing quote (a `\"` inside it is part of it).
+    let mut end = rest.len();
+    let mut escaped = false;
+    for (i, c) in rest.char_indices() {
+        match (escaped, c) {
+            (true, _) => escaped = false,
+            (false, '\\') => escaped = true,
+            (false, '"') => {
+                end = i;
+                break;
+            }
+            _ => {}
+        }
+    }
+    let text = rest[..end].replace("\\\"", "\"");
+    // `AI_APICallError: Free usage limit reached.` -> `Free usage limit reached.`
+    let text = match text.split_once(": ") {
+        Some((class, reason)) if class.ends_with("Error") && !class.contains(' ') => reason,
+        _ => text.as_str(),
+    };
+    let text = text.trim();
+    (!text.is_empty()).then(|| text.to_string())
 }
 
 /// Variables removed from the child: they would point OpenCode at config or
@@ -352,7 +403,7 @@ pub fn check_tested_version(version_output: Option<&str>) -> Result<(), String> 
     match found {
         Some(v) if v == TESTED_VERSION => Ok(()),
         Some((major, minor)) => Err(format!(
-            "OpenCode {major}.{minor} hasn't been tested with NexQ, which works with OpenCode {}.{}.x.              Install that version (for example `npm i -g opencode-ai@{}.{}`), then check the connection.",
+            "OpenCode {major}.{minor} hasn't been tested with NexQ, which works with OpenCode {}.{}.x. Install that version (for example `npm i -g opencode-ai@{}.{}`), then check the connection.",
             TESTED_VERSION.0, TESTED_VERSION.1, TESTED_VERSION.0, TESTED_VERSION.1
         )),
         None => Ok(()),
@@ -439,7 +490,7 @@ pub fn catalog_models(models: &[(String, String)], signed_in: &[String]) -> Vec<
             resolved_model: id.clone(),
             display_name: if free { format!("{name} (free cloud model)") } else { name.clone() },
             description: if free {
-                "Free cloud model hosted by OpenCode: your prompts go to its servers.".to_string()
+                FREE_MODEL_NOTE.to_string()
             } else {
                 String::new()
             },
@@ -638,9 +689,27 @@ mod tests {
     #[test]
     fn the_arguments_start_acp_in_the_session_folder_and_nothing_else() {
         let args = opencode_args(Path::new("C:\\Sandbox\\acp-1"));
-        assert_eq!(args, ["acp", "--cwd", "C:\\Sandbox\\acp-1"]);
+        assert_eq!(args, ["acp", "--print-logs", "--log-level", "ERROR", "--cwd", "C:\\Sandbox\\acp-1"]);
         // No secret and no config on the command line.
         assert!(args.iter().all(|a| !a.contains("OPENCODE") && !a.contains('{')));
+    }
+
+    #[test]
+    fn a_failed_model_call_is_read_from_opencodes_error_log() {
+        // Lines as OpenCode 1.19.6 prints them.
+        let limit = r#"timestamp=2026-12-01T19:20:55.616Z level=ERROR run=d3f02b7e message="stream error" providerID=opencode modelID=big-pickle session.id=ses_1 small=false agent=nexq mode=primary error.error="AI_APICallError: Free usage limit reached. Free models work in OpenCode (https://opencode.ai); subscribe to OpenCode Go to keep going: https://opencode.ai/go""#;
+        assert_eq!(
+            stream_error(limit).as_deref(),
+            Some("Free usage limit reached. Free models work in OpenCode (https://opencode.ai); subscribe to OpenCode Go to keep going: https://opencode.ai/go")
+        );
+        let upstream = r#"timestamp=x level=ERROR run=1 message="stream error" modelID=m error.error="AI_APICallError: Upstream request failed: say \"hi\"" tail=1"#;
+        assert_eq!(stream_error(upstream).as_deref(), Some("Upstream request failed: say \"hi\""));
+        // Not a failed call: another message, another level, or no reason.
+        assert_eq!(stream_error(r#"level=ERROR message="failed to start mcp" error.error="x""#), None);
+        assert_eq!(stream_error(r#"level=INFO message="stream error" error.error="x""#), None);
+        assert_eq!(stream_error(r#"level=ERROR message="stream error" error.error="""#), None);
+        assert_eq!(stream_error(r#"level=ERROR message="stream error" other=1"#), None);
+        assert_eq!(stream_error("  code: -32603,"), None);
     }
 
     // ---- finding the program ------------------------------------------------
@@ -788,6 +857,11 @@ mod tests {
         let free = &catalog[2];
         assert_eq!(free.display_name, "N opencode/big-pickle (free cloud model)");
         assert!(free.description.contains("Free cloud model"));
+        // Said plainly: some free models keep prompts, where to look, that they can go away, what to do instead.
+        for part in ["may keep what you send", "improve the model", "opencode.ai/docs/console/models", "go away", "confidential meetings", "opencode auth login"] {
+            assert!(free.description.contains(part), "{part} in {}", free.description);
+        }
+        assert!(!free.description.contains('\u{2014}'), "no em dash");
         assert_eq!(catalog[0].display_name, "N anthropic/claude-x");
         assert!(catalog.iter().all(|m| !m.supports_effort && m.effort_levels.is_empty()));
         assert_eq!(default_model(&catalog, &["anthropic".into()]).as_deref(), Some("anthropic/claude-x"));

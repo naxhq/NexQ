@@ -219,6 +219,12 @@ pub fn prepare_opencode_dirs(cwd: &std::path::Path) -> std::io::Result<()> {
 }
 
 async fn spawn_opencode(cfg: SessionConfig) -> Result<Arc<dyn SessionHandle>, AgentError> {
+    Ok(Arc::new(start_opencode(cfg).await?))
+}
+
+/// Find OpenCode, check its release line, launch it under NexQ's lock-down and
+/// open the session (what the live tests drive, too).
+pub(super) async fn start_opencode(cfg: SessionConfig) -> Result<AcpSession, AgentError> {
     let program = tokio::task::spawn_blocking(find_opencode)
         .await
         .ok()
@@ -237,7 +243,7 @@ async fn spawn_opencode(cfg: SessionConfig) -> Result<Arc<dyn SessionHandle>, Ag
     // A first start loads OpenCode's model list and may start MCP servers: give it a little longer.
     let mut timeouts = acp_timeouts();
     timeouts.init = if cfg.sources.is_some() { SOURCES_INIT_TIMEOUT } else { std::time::Duration::from_secs(45) };
-    Ok(Arc::new(AcpSession::spawn_with_timeouts(launch, timeouts).await?))
+    AcpSession::spawn_with_timeouts(launch, timeouts).await
 }
 
 /// The launch of a Codex session (everything but the binary).
@@ -348,7 +354,8 @@ mod tests {
         // An empty folder of its own, deleted with the session, and `--cwd` says the same.
         assert!(launch.cwd.starts_with(sandbox_dir()) && launch.cwd.file_name().unwrap().to_string_lossy().starts_with("acp-"));
         assert!(launch.remove_cwd_on_close);
-        assert_eq!(launch.args[..3], ["acp".to_string(), "--cwd".to_string(), launch.cwd.to_string_lossy().into_owned()]);
+        assert_eq!(launch.args, opencode_args(&launch.cwd));
+        assert!(launch.args.windows(2).any(|w| w == ["--cwd", launch.cwd.to_string_lossy().as_ref()]));
         // MCP servers travel in session/new (with their secrets), never in the config text or the arguments.
         let names: Vec<&str> = launch.mcp_servers.iter().map(|s| s["name"].as_str().unwrap()).collect();
         assert_eq!(names, ["mira", "nexq_notes"]);

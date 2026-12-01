@@ -184,7 +184,7 @@ pub fn opencode_auth(probe: &Result<Vec<(String, String)>, AgentError>, signed_i
 
 /// Open an OpenCode session under NexQ's lock-down just to list the models it
 /// offers (nothing is sent to a model).
-async fn opencode_probe(program: PathBuf) -> Result<Vec<(String, String)>, AgentError> {
+pub(super) async fn opencode_probe(program: PathBuf) -> Result<Vec<(String, String)>, AgentError> {
     let launch = super::spawner::opencode_probe_launch(program);
     let cwd = launch.cwd.clone();
     tokio::task::spawn_blocking(move || super::spawner::prepare_opencode_dirs(&cwd))
