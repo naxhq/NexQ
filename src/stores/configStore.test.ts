@@ -603,3 +603,52 @@ describe("configStore: proxy", () => {
     }
   });
 });
+
+describe("configStore: the provider last used to add a recording", () => {
+  beforeEach(() => {
+    saved.clear();
+    vi.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("a config saved by an older version has none: nothing is remembered", async () => {
+    saved.set("sttLanguage", "fr-FR");
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().importProvider).toBeNull();
+    expect(store.getState().sttLanguage).toBe("fr-FR");
+  });
+
+  it("restores a saved one and persists a change", async () => {
+    saved.set("importProvider", { id: "deepgram", model: "nova-3" });
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().importProvider).toEqual({ id: "deepgram", model: "nova-3" });
+
+    store.getState().setImportProvider({ id: "whisper_cpp", model: "small" });
+    await vi.waitFor(() => expect(saved.get("importProvider")).toEqual({ id: "whisper_cpp", model: "small" }));
+    store.getState().setImportProvider(null);
+    await vi.waitFor(() => expect(saved.get("importProvider")).toBeNull());
+  });
+
+  it("a saved value that is not a provider is ignored", async () => {
+    saved.set("importProvider", "deepgram");
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().importProvider).toBeNull();
+    saved.set("importProvider", { model: "x" });
+    const again = await freshStore();
+    await again.getState().loadConfig();
+    expect(again.getState().importProvider).toBeNull();
+  });
+
+  it("a choice saved without a model comes back with a null one", async () => {
+    saved.set("importProvider", { id: "groq_whisper" });
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().importProvider).toEqual({ id: "groq_whisper", model: null });
+  });
+});

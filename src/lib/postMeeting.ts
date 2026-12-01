@@ -1,4 +1,5 @@
-// What the launcher does by itself once a meeting has ended, in order:
+// What the launcher does by itself once a meeting has ended (recorded here, or a recording
+// added as a meeting: lib/jobs.ts calls the same runPostMeeting when its job is done), in order:
 // the summary ("Auto-Summary"), the final AI title ("AI titles"), then the
 // automatic export. It lives outside any view, so it keeps going while the user
 // moves around, and each step that is off, has nothing to work on or fails is

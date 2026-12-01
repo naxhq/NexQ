@@ -9,6 +9,7 @@ import type {
   MemoryItem, MemorySettings, NoteDoc, NoteEdit, NotetakerSettings, PointProgress, PointSaid,
   TalkingPoint, TalkingPointPatch, WorkspaceChat, WorkspaceChatPatch, WorkspaceDetail, WorkspaceInput, WorkspaceItemKind,
   WorkspaceMeetingPage, WorkspaceMessage, WorkspacePatch, WorkspaceSummary, ExportFolderInfo, VocabularyUsage,
+  ImportProviderOption, JobView, MediaInfo, StartImportRequest,
 } from "./types";
 import type {
   McpAppId, McpChange, McpStatus,
@@ -623,6 +624,46 @@ export async function setVocabulary(terms: string[], workspaceId?: string | null
 /** What each provider takes of the terms a meeting in this workspace (none = the default one) would use. */
 export async function getVocabularyUsage(workspaceId?: string | null): Promise<VocabularyUsage> {
   return invoke<VocabularyUsage>("get_vocabulary_usage", { workspaceId: workspaceId ?? null });
+}
+
+// == IPC: Add a meeting from a recording, and jobs ==
+
+/** The native file picker for an audio or video file; null when cancelled. */
+export async function pickMediaFile(): Promise<string | null> {
+  return invoke<string | null>("pick_media_file");
+}
+
+/** Length, format and recording date of a file, read without decoding it. */
+export async function probeMediaFile(path: string): Promise<MediaInfo> {
+  return invoke<MediaInfo>("probe_media_file", { path });
+}
+
+/** The providers that can take a file, with the default marked. */
+export async function listImportProviders(language: string, preferredId?: string | null, preferredModel?: string | null): Promise<ImportProviderOption[]> {
+  return invoke<ImportProviderOption[]>("list_import_providers", { language, preferredId: preferredId ?? null, preferredModel: preferredModel ?? null });
+}
+
+/** Queues the file; the meeting appears when the job is done. */
+export async function startImport(request: StartImportRequest): Promise<JobView> {
+  return invoke<JobView>("start_import", { request });
+}
+
+/** Jobs that are not finished: waiting, running, failed or interrupted. */
+export async function listJobs(): Promise<JobView[]> {
+  return invoke<JobView[]>("list_jobs");
+}
+
+export async function cancelJob(jobId: string): Promise<boolean> {
+  return invoke<boolean>("cancel_job", { jobId });
+}
+
+export async function retryJob(jobId: string): Promise<boolean> {
+  return invoke<boolean>("retry_job", { jobId });
+}
+
+/** Removes a failed, interrupted or cancelled job from the list. */
+export async function dismissJob(jobId: string): Promise<boolean> {
+  return invoke<boolean>("dismiss_job", { jobId });
 }
 
 // == IPC: Pause Threshold ==

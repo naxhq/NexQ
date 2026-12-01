@@ -2246,3 +2246,81 @@ export interface McpChange {
   backup: string | null;
   method: "cli" | "file";
 }
+
+// == ADD A MEETING FROM A RECORDING, AND JOBS ==
+
+export type JobKind = "import" | "retranscribe";
+export type JobStatus = "queued" | "running" | "done" | "failed" | "interrupted" | "cancelled";
+
+/** Mirrors `JobView` in src-tauri/src/jobs/engine.rs (also the payload of the `job_progress` event). */
+export interface JobView {
+  id: string;
+  kind: JobKind;
+  /** The meeting the job made (an import has none until it is done). */
+  meeting_id: string | null;
+  status: JobStatus;
+  /** 0 to 1. */
+  progress: number;
+  provider: string | null;
+  error: string | null;
+  created_at: string;
+  updated_at: string;
+  /** What is happening now ("Reading the file", "Transcribing"). */
+  phase: string | null;
+  /** Why a queued job has not started ("Waiting for your meeting to end"). */
+  waiting: string | null;
+  /** The title given, else the file's name. */
+  title: string;
+  /** It runs on this PC; a cloud job sends the audio to its provider. */
+  local: boolean;
+  workspace_id: string | null;
+}
+
+/** Mirrors `MediaInfo` in src-tauri/src/import/decode.rs. */
+export interface MediaInfo {
+  path: string;
+  file_name: string;
+  size_bytes: number;
+  duration_ms: number | null;
+  format: string;
+  codec: string;
+  sample_rate: number | null;
+  channels: number | null;
+  has_video: boolean;
+  /** RFC 3339, UTC. */
+  recorded_at: string;
+  recorded_at_source: "metadata" | "file";
+}
+
+/** Mirrors `ImportProviderOption` in src-tauri/src/import/providers.rs. */
+export interface ImportProviderOption {
+  id: string;
+  model: string | null;
+  label: string;
+  detail: string;
+  local: boolean;
+  /** The audio is sent to this provider's servers. */
+  uploads: boolean;
+  diarizes: boolean;
+  available: boolean;
+  unavailable_reason: string | null;
+  is_default: boolean;
+}
+
+/** The provider last used to add a meeting from a recording (saved in the settings). */
+export interface ImportProviderChoice {
+  id: string;
+  model: string | null;
+}
+
+/** Mirrors `StartImportRequest` in src-tauri/src/commands/import_commands.rs. */
+export interface StartImportRequest {
+  path: string;
+  title: string | null;
+  /** RFC 3339. */
+  start_time: string;
+  workspace_id: string | null;
+  language: string;
+  provider: string;
+  model: string | null;
+}

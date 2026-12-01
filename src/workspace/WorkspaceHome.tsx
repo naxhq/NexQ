@@ -5,6 +5,7 @@ import { useTauriFileDrop, describeAdd } from "../context/FileUpload";
 import { showToast } from "../stores/toastStore";
 import { defaultWorkspaceOf, shouldShowGeneralNote, useWorkspaceStore, workspaceById } from "../stores/workspaceStore";
 import { lazyNamed } from "../lib/lazyNamed";
+import { dropOverlayFor, isMediaPath } from "../launcher/import/importForm";
 
 const AllWorkspaces = lazyNamed(() => import("./AllWorkspaces"), "AllWorkspaces");
 import { addFilesToWorkspace } from "./addMaterial";
@@ -77,9 +78,11 @@ export function WorkspaceHome({
   useEffect(() => setMeetingQuery(""), [openId]);
 
   // Files dropped on the window go to the open workspace (Tauri's drop event: `File.path` is empty in WebView2).
-  const { dragging } = useTauriFileDrop(
+  const { dragging, paths: dragPaths } = useTauriFileDrop(
     useCallback(
-      (paths, skipped) => {
+      (paths, allSkipped) => {
+        // Audio and video belong to "Add a meeting from a recording" (MediaDropLayer), not here.
+        const skipped = allSkipped.filter((p) => !isMediaPath(p));
         if (paths.length === 0 && skipped.length === 0) return;
         addFilesToWorkspace(paths, open.id).then((r) => {
           const said = describeAdd(r.added, r.failed.length, skipped.length);
@@ -198,7 +201,7 @@ export function WorkspaceHome({
 
       <OpenFocusLayer />
 
-      {dragging && (
+      {dragging && dropOverlayFor(dragPaths) !== "meeting" && (
         <div
           role="status"
           aria-live="polite"

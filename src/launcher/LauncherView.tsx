@@ -22,6 +22,8 @@ import { handleOpenRequest, type OpenRequest } from "../workspace/openRequest";
 import type { AudioMode, AIScenario } from "../lib/types";
 import { Settings, Radio } from "lucide-react";
 import { LauncherStealthButton } from "./LauncherStealthButton";
+import { ImportRecordingDialog } from "./import/ImportRecordingDialog";
+import { MediaDropLayer } from "./import/MediaDropLayer";
 
 // Start-on-login begins a meeting once per app launch. This lives outside the
 // component: the launcher unmounts while a demo or Settings is on screen and
@@ -228,6 +230,9 @@ export function LauncherView() {
             <span className="font-medium">NexQ v{NEXQ_VERSION}</span>
           </div>
         </footer>
+
+        <ImportRecordingDialog />
+        <MediaDropLayer />
 
         <MeetingSetupModal
           open={showMeetingSetup}
