@@ -209,10 +209,13 @@ export interface MeetingBookmark {
 }
 
 export interface TopicSection {
+  /** Stable for a chapter: a rename arrives again with the same id and replaces the section. */
   id: string;
   title: string;
   start_ms: number;
   end_ms?: number;
+  /** Set by live events (the live notes' Topic blocks); a late event of an ended meeting is ignored. */
+  meeting_id?: string;
 }
 
 export interface ActionItem {

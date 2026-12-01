@@ -243,6 +243,13 @@ export function onTopicDetected(
   );
 }
 
+export function onTopicRemoved(
+  handler: (payload: { meeting_id?: string; id: string }) => void
+): Promise<UnlistenFn> {
+  return listen<{ meeting_id?: string; id: string }>("topic_removed", (event) =>
+    handler(event.payload)
+  );
+}
 
 // == SPEAKER DETECTION EVENTS ==
 
