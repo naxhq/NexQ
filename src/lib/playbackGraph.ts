@@ -19,9 +19,18 @@ export interface PlaybackGraphContext {
   destination: AudioNode;
 }
 
+/** The two gain stages of the playback graph. */
+export interface PlaybackGraph {
+  /** Mono downmix; its gain follows the recording's layout. */
+  downmix: GainNode;
+  /** The player's volume control drives this one. */
+  volume: GainNode;
+}
+
 /**
- * Wires `source -> mono downmix -> volume -> destination` and returns the
- * volume node (the one the player's volume control drives).
+ * Wires `source -> mono downmix -> volume -> destination` and returns both
+ * gain nodes. When the same element plays another recording, only
+ * `downmix.gain` has to change (see `downmixGain`).
  *
  * The downmix node is explicitly one channel, so a two-channel recording is
  * mixed down to mono by the speakers rule whatever the output device is, and
@@ -32,7 +41,7 @@ export function connectPlaybackGraph(
   source: AudioNode,
   volume: number,
   layout: RecordingLayout | undefined,
-): GainNode {
+): PlaybackGraph {
   const downmix = ctx.createGain();
   downmix.channelCount = 1;
   downmix.channelCountMode = "explicit";
@@ -45,5 +54,5 @@ export function connectPlaybackGraph(
   source.connect(downmix);
   downmix.connect(gain);
   gain.connect(ctx.destination);
-  return gain;
+  return { downmix, volume: gain };
 }

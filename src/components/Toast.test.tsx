@@ -21,6 +21,16 @@ describe("toastDurationMs", () => {
 });
 
 describe("ToastContainer", () => {
+  it("shows an action after the message, runs it once and closes the toast", async () => {
+    render(<ToastContainer />);
+    const onClick = vi.fn();
+    act(() => useToastStore.getState().addToast("Summary couldn't be written", "warning", { label: "Try again", onClick }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    await act(() => vi.advanceTimersByTimeAsync(TOAST_EXIT_MS));
+    expect(screen.queryByText("Summary couldn't be written")).toBeNull();
+  });
+
   it("keeps a sticky toast until its key is dismissed, and replaces one with the same key", async () => {
     render(<ToastContainer />);
     const { setStickyToast, dismissByKey } = useToastStore.getState();

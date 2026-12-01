@@ -87,3 +87,6 @@ export function runMessage(t: RetentionTotals, trash: string = trashName()): str
   if (t.deleted_meetings > 0) parts.push(`${plural(t.deleted_meetings, "meeting", "meetings")} deleted`);
   return parts.length > 0 ? `${parts.join(", ")}, as set in Settings.` : null;
 }
+
+/** Said on the Keep pin, on the meeting page and in the list. */
+export const KEEP_TOOLTIP = "Never removed by automatic cleanup";

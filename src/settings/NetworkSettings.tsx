@@ -18,6 +18,10 @@ const MODE_HELP: Record<ProxyMode, string> = {
   manual: "Sends AI, speech and translation traffic through the proxy below.",
 };
 
+/** Not reached through the app's own connections, so the mode above does not change them. */
+export const WEB_VIEW_NOTE =
+  "Web Speech, Azure MAI Streaming and the update notes run inside the app's web view. They follow the Windows proxy settings only, whichever mode you pick here.";
+
 const INPUT =
   "w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/50 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20";
 
@@ -117,6 +121,7 @@ export function NetworkSettings() {
       </div>
 
       <p className="text-meta text-muted-foreground/70">{MODE_HELP[proxy.mode]}</p>
+      <p className="text-meta text-muted-foreground/70">{WEB_VIEW_NOTE}</p>
 
       {proxy.mode === "manual" && (
         <div className="space-y-3">

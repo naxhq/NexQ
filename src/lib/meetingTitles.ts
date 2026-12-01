@@ -21,6 +21,8 @@ export type LiveTitleStage = 0 | 1 | 2;
 export interface LiveTitleState {
   enabled: boolean;
   hasLlm: boolean;
+  /** The model runs on this PC (Ollama, LM Studio, a local custom endpoint): too heavy to run during a meeting. */
+  localLlm?: boolean;
   elapsedMs: number;
   words: number;
   stage: LiveTitleStage;
@@ -32,10 +34,29 @@ export interface LiveTitleState {
  * said, no model yet) goes straight to the refresh at the 10 minute mark.
  */
 export function nextLiveTitleStep(s: LiveTitleState): "first" | "refresh" | null {
-  if (!s.enabled || !s.hasLlm || s.stage >= 2 || s.words < MIN_TITLE_WORDS) return null;
+  if (!s.enabled || !s.hasLlm || s.localLlm || s.stage >= 2 || s.words < MIN_TITLE_WORDS) return null;
   if (s.elapsedMs >= REFRESH_TITLE_MS) return "refresh";
   if (s.stage === 0 && s.elapsedMs >= FIRST_TITLE_MS) return "first";
   return null;
+}
+
+/**
+ * Whether the chosen AI runs on this PC: Ollama, LM Studio, or a custom endpoint
+ * at localhost. Titles are made live only on cloud and CLI providers, so a local
+ * model is not loaded in the middle of a meeting; it still titles after the call.
+ */
+export function isLocalLlm(provider: string | null | undefined, customBaseUrl?: string | null): boolean {
+  if (provider === "ollama" || provider === "lm_studio") return true;
+  if (provider !== "custom") return false;
+  const url = (customBaseUrl ?? "").trim();
+  if (!url) return false;
+  try {
+    const host = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(url) ? url : `http://${url}`).hostname.toLowerCase();
+    return host === "localhost" || host === "[::1]" || host === "::1" || host.endsWith(".localhost")
+      || /^127\.\d+\.\d+\.\d+$/.test(host) || host === "0.0.0.0";
+  } catch {
+    return false;
+  }
 }
 
 /** The stage after a step ran (it is not asked again, whether or not it made a title). */

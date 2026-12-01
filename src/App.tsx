@@ -50,6 +50,7 @@ import { logToFile } from "./lib/logger";
 import { shouldToastMaterial } from "./workspace/materialNotice";
 import { emitOverlayMeetingReady, onWorkspaceMaterialUnavailable, onAudioCaptureStatus, onAudioCaptureStopped, onCaptureWarning, onOverlayMeetingReady, onStartDetectedMeeting, onStealthModeChanged, onMeetingTitleChanged } from "./lib/events";
 import { usePostMeeting } from "./hooks/usePostMeeting";
+import { useLiveMeetingTitle } from "./hooks/useLiveMeetingTitle";
 import { createCaptureStatusHandler } from "./lib/captureStatus";
 
 // This window's views start loading as the script runs, before React has rendered anything.
@@ -246,6 +247,9 @@ function App() {
   // LAUNCHER window: summary, final title and export once a meeting ends
   usePostMeeting(windowLabel === "launcher");
 
+  // LAUNCHER window: a provisional AI title while the meeting runs (cloud and CLI providers only)
+  useLiveMeetingTitle(windowLabel === "launcher");
+
   // LAUNCHER window: start the meeting the meeting-detection prompt asked for
   useEffect(() => {
     if (windowLabel !== "launcher") return;
@@ -408,7 +412,7 @@ function App() {
     }).then((unlisten) => unlisteners.push(unlisten));
 
     listen("tray_stop_meeting", () => {
-      useMeetingStore.getState().endMeetingFlow().catch((err) => {
+      useMeetingStore.getState().endMeetingFlow({ everyWindow: true }).catch((err) => {
         console.error("[App] Tray stop meeting failed:", err);
         // The meeting stays open (e.g. transcript lines not saved yet): say why.
         showToast(err instanceof Error ? err.message : "Couldn't end meeting", "error");

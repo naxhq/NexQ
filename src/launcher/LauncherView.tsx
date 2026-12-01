@@ -213,7 +213,7 @@ export function LauncherView() {
             <DatabaseProblemScreen problem={database} />
           ) : selectedMeetingId ? (
             <Suspense fallback={null}>
-              <MeetingDetails meetingId={selectedMeetingId} onBack={() => setSelectedMeetingId(null)} />
+              <MeetingDetails key={selectedMeetingId} meetingId={selectedMeetingId} onBack={() => setSelectedMeetingId(null)} />
             </Suspense>
           ) : (
             <WorkspaceHome starting={isStarting} onStart={handleStartMeeting} onOpenMeeting={handleOpenMeeting} />

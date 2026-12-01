@@ -456,9 +456,13 @@ export function chosenAutoFormats(formats: readonly string[] | undefined): AutoE
 /**
  * Writes the meeting in each chosen format into the folder the backend keeps (config.folder only mirrors it; Rust reads its own and never
  * overwrites: a taken name gets " (2)"). One failing format does not stop the others.
- * Returns the paths written.
+ * Returns the paths written; `onFailure` hears each format that could not be written.
  */
-export async function autoExportMeeting(meeting: Meeting, config: AutoExportConfig): Promise<string[]> {
+export async function autoExportMeeting(
+  meeting: Meeting,
+  config: AutoExportConfig,
+  onFailure?: (format: AutoExportFormat, err: unknown) => void,
+): Promise<string[]> {
   const folder = config.folder.trim();
   if (!config.enabled || !folder) return [];
   const { writeExportFile } = await import("./ipc");
@@ -470,6 +474,7 @@ export async function autoExportMeeting(meeting: Meeting, config: AutoExportConf
       written.push(await writeExportFile(stem, extension, render(meeting)));
     } catch (err) {
       console.warn(`[autoExport] ${format} failed:`, err);
+      onFailure?.(format, err);
     }
   }
   return written;

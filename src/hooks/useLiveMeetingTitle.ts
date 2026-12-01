@@ -5,20 +5,21 @@ import { useConfigStore } from "../stores/configStore";
 import { useDemoStore } from "../demo/demoStore";
 import { suggestMeetingTitle } from "../lib/ipc";
 import { hasConfiguredLlm } from "../lib/autoSummary";
-import { countSpeechWords, nextLiveTitleStep, stageAfter, titleTranscript, type LiveTitleStage } from "../lib/meetingTitles";
+import { countSpeechWords, isLocalLlm, nextLiveTitleStep, stageAfter, titleTranscript, type LiveTitleStage } from "../lib/meetingTitles";
 
 const CHECK_MS = 15_000;
 
 /**
  * LAUNCHER window, during a meeting: a provisional AI title once about 3 minutes
- * of talk exist, refreshed once at 10 minutes. The backend keeps any title the
+ * of talk exist, refreshed once at 10 minutes. Cloud and CLI providers only: a
+ * local model (Ollama, LM Studio, localhost) waits for the end of the meeting. The backend keeps any title the
  * user typed; the new title reaches every window as `meeting_title_changed`.
  */
-export function useLiveMeetingTitle() {
+export function useLiveMeetingTitle(enabled: boolean = true) {
   const meetingId = useMeetingStore((s) => s.activeMeeting?.id);
 
   useEffect(() => {
-    if (!meetingId) return;
+    if (!enabled || !meetingId) return;
     let stage: LiveTitleStage = 0;
     let busy = false;
     // The title the meeting started with: a detected call's name stays context for the model.
@@ -34,6 +35,7 @@ export function useLiveMeetingTitle() {
       const step = nextLiveTitleStep({
         enabled: config.aiTitles,
         hasLlm: hasConfiguredLlm(config),
+        localLlm: isLocalLlm(config.llmProvider, config.customLlmBaseUrl),
         elapsedMs: useMeetingStore.getState().elapsedMs,
         words: countSpeechWords(text),
         stage,
@@ -52,5 +54,5 @@ export function useLiveMeetingTitle() {
 
     const timer = setInterval(() => void tick(), CHECK_MS);
     return () => clearInterval(timer);
-  }, [meetingId]);
+  }, [enabled, meetingId]);
 }

@@ -1320,6 +1320,11 @@ export interface WindowMeetingEndedEvent {
   window: string;
   /** The meeting that ended (absent for a demo). */
   meetingId?: string;
+  /**
+   * The meeting was ended in every window (tray Stop, update restart): the
+   * overlay reports too, and what follows waits for both.
+   */
+  everyWindow?: boolean;
 }
 
 /** Mirrors `TitleChanged` in `src-tauri/src/meeting_title.rs` (event `meeting_title_changed`). */

@@ -205,9 +205,8 @@ export function VocabularySettings() {
 
   return (
     <div className="flex flex-col gap-8">
-      <section aria-labelledby="vocab-title" className="flex flex-col gap-4">
+      <section aria-label="Vocabulary" className="flex flex-col gap-4">
         <div>
-          <h2 id="vocab-title" className="ui-dialog-title">Vocabulary</h2>
           <p className="ui-body text-muted-foreground">
             Names, jargon and company terms. Speech recognition favours them, and the AI spells them the way you do.
             Changes apply to your next meeting.

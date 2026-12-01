@@ -5,7 +5,7 @@ import type { McpAppId, McpAppStatus, McpChange, McpStatus } from "../lib/types"
 import { plainError } from "../lib/plainError";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { showToast } from "../stores/toastStore";
-import { Button, Switch } from "../ui";
+import { Button, Segmented, Switch } from "../ui";
 
 type Pending = { app: McpAppId; action: "add" | "remove" } | null;
 
@@ -23,6 +23,9 @@ export function changeMessage(app: string, action: "add" | "remove", change: Mcp
   const done = action === "add" ? `Added NexQ to ${app}.` : `Removed NexQ from ${app}.`;
   return change.backup ? `${done} The file as it was is saved next to it as ${change.backup}.` : done;
 }
+
+/** Where the text goes once another app has read it. */
+export const DATA_FLOW_NOTE = "Apps you connect send what they read to their own AI service.";
 
 async function copy(text: string, what: string) {
   try {
@@ -67,9 +70,24 @@ export function OtherAppsSettings() {
     }
   };
 
+  // The saved list is the whole truth: empty means every workspace, so "Only these"
+  // always has at least one workspace picked, and the last one cannot be unpicked.
+  const onlyThese = (status?.workspace_ids.length ?? 0) > 0;
+
+  const chooseAll = () => {
+    if (status && onlyThese) void saveAccess(status.enabled, []);
+  };
+
+  const chooseOnly = () => {
+    if (!status || onlyThese) return;
+    const first = workspaces.find((w) => !w.archived);
+    if (first) void saveAccess(status.enabled, [first.id]);
+  };
+
   const toggleWorkspace = (id: string) => {
     if (!status) return;
     const on = status.workspace_ids.includes(id);
+    if (on && status.workspace_ids.length === 1) return; // would widen to every workspace
     void saveAccess(status.enabled, on ? status.workspace_ids.filter((w) => w !== id) : [...status.workspace_ids, id]);
   };
 
@@ -99,12 +117,12 @@ export function OtherAppsSettings() {
 
   return (
     <div className="flex flex-col gap-8">
-      <section aria-labelledby="oa-access" className="flex flex-col gap-3">
-        <div>
-          <h2 id="oa-access" className="ui-dialog-title">Use NexQ in other AI apps</h2>
+      <section aria-label="Use NexQ in other AI apps" className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1.5">
           <p className="ui-body text-muted-foreground">
-            Claude, Cursor, Codex and OpenCode can search your meetings, read summaries and read transcripts, even when NexQ is closed. They only read; nothing is changed or sent anywhere by NexQ.
+            Claude, Cursor, Codex and OpenCode can search your meetings, read summaries and read transcripts, even when NexQ is closed. They only read; NexQ changes nothing.
           </p>
+          <p className="ui-body text-muted-foreground">{DATA_FLOW_NOTE}</p>
         </div>
         <div className="rounded-xl border border-border/30 bg-card/50 p-5 flex flex-col gap-4">
           <Switch
@@ -116,30 +134,46 @@ export function OtherAppsSettings() {
           {status.enabled && (
             <div>
               <span className="text-xs font-medium text-foreground/80">Workspaces they can read</span>
-              <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Workspaces other apps can read">
-                {live.map((w) => {
-                  const on = status.workspace_ids.includes(w.id);
-                  return (
-                    <button
-                      key={w.id}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => toggleWorkspace(w.id)}
-                      className={`rounded-full border px-3 py-1 text-xs transition-colors duration-150 cursor-pointer ${
-                        on
-                          ? "border-primary/30 bg-primary/10 text-primary"
-                          : "border-border/40 bg-secondary/20 text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      {w.name}
-                    </button>
-                  );
-                })}
+              <div className="mt-2">
+                <Segmented<"all" | "only">
+                  label="Workspaces other apps can read"
+                  value={onlyThese ? "only" : "all"}
+                  onChange={(v) => (v === "all" ? chooseAll() : chooseOnly())}
+                  options={[
+                    { value: "all", label: "All workspaces" },
+                    { value: "only", label: "Only these", disabled: live.length === 0 },
+                  ]}
+                />
               </div>
+              {onlyThese && (
+                <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Workspaces other apps can read">
+                  {live.map((w) => {
+                    const on = status.workspace_ids.includes(w.id);
+                    const last = on && status.workspace_ids.length === 1;
+                    return (
+                      <button
+                        key={w.id}
+                        type="button"
+                        aria-pressed={on}
+                        aria-disabled={last || undefined}
+                        title={last ? "Pick another first, or choose All workspaces" : undefined}
+                        onClick={() => toggleWorkspace(w.id)}
+                        className={`rounded-full border px-3 py-1 text-xs transition-colors duration-150 ${last ? "cursor-default" : "cursor-pointer"} ${
+                          on
+                            ? "border-primary/30 bg-primary/10 text-primary"
+                            : "border-border/40 bg-secondary/20 text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        {w.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               <p className="mt-1.5 text-meta text-muted-foreground/70">
-                {status.workspace_ids.length === 0
-                  ? "None picked: every workspace can be read."
-                  : "Only the picked workspaces can be read. Other meetings do not show up at all."}
+                {onlyThese
+                  ? "Only the picked workspaces can be read. Other meetings do not show up at all. To stop all access, turn the switch off."
+                  : "Every workspace can be read."}
               </p>
             </div>
           )}
