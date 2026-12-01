@@ -127,7 +127,7 @@ impl RetentionSettings {
 }
 
 /// What a run removed, or what a run with these settings would remove now.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Totals {
     /// Meetings whose recording goes to the trash, with how many files and bytes.
     pub audio_meetings: u32,
@@ -142,6 +142,13 @@ pub struct Totals {
     pub deleted_bytes: u64,
     /// Meetings a run could not finish (tried again at the next run). Always 0 in a preview.
     pub failed: u32,
+    /// The meetings a run changed (recording trashed, transcript deleted, or the whole meeting
+    /// deleted), so an open view of one can reload. Empty in a preview.
+    #[serde(default)]
+    pub meeting_ids: Vec<String>,
+    /// The part of `meeting_ids` that no longer exists (deleted whole).
+    #[serde(default)]
+    pub deleted_meeting_ids: Vec<String>,
 }
 
 impl Totals {

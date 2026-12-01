@@ -131,6 +131,10 @@ export interface RetentionTotals {
   deleted_meetings: number;
   deleted_bytes: number;
   failed: number;
+  /** Meetings a run changed (a preview sends none). Absent in a run from an older build. */
+  meeting_ids?: string[];
+  /** The part of `meeting_ids` that no longer exists. */
+  deleted_meeting_ids?: string[];
 }
 
 /**

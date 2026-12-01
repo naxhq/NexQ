@@ -57,6 +57,7 @@ function setup(settings: Partial<PostMeetingSettings> = {}, stored: Meeting = me
       return ["/out/a.md"];
     }),
     refresh: vi.fn(),
+    summarySaved: vi.fn(),
     startPastSession: vi.fn(),
     endPastSession: vi.fn(),
     sleep: vi.fn(async () => {}),
@@ -88,6 +89,8 @@ describe("after a meeting ends", () => {
     expect(exported.title).toBe("Launch moved to March");
     expect(exported.summary).toBe("Overview: launch moved");
     expect(deps.refresh).toHaveBeenCalled();
+    // an open view of the meeting is told, so it does not keep saying "No summary yet"
+    expect(deps.summarySaved).toHaveBeenCalledWith("m1", "Overview: launch moved");
   });
 
   it("does not summarize when Auto-Summary is off, but still titles from the transcript", async () => {

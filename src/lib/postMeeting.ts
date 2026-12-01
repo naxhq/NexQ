@@ -9,6 +9,7 @@ import type { AutoExportConfig, Meeting } from "./types";
 import { autoExportReady } from "./autoExportConfig";
 import { hasConfiguredLlm, shouldAutoSummarize, spokenSegmentCount, generateSummaryText } from "./autoSummary";
 import { finalTitleInput } from "./meetingTitles";
+import { publishSummarySaved } from "./meetingUpdates";
 
 /** A short wait after the windows report, so the last writes are on disk. */
 export const SETTLE_MS = 300;
@@ -44,6 +45,8 @@ export interface PostMeetingDeps {
   exportMeeting: (meeting: Meeting, config: AutoExportConfig) => Promise<string[]>;
   /** The meeting list and open views show what was saved. */
   refresh: () => void;
+  /** The summary is saved: an open view of the meeting shows it (and a manual export includes it). */
+  summarySaved: (id: string, summary: string) => void;
   startPastSession: (id: string) => void;
   /** Close the meeting's Claude session unless the user has it open. */
   endPastSession: (id: string) => void;
@@ -135,6 +138,7 @@ async function writeSummary(meeting: Meeting, deps: PostMeetingDeps): Promise<st
     deps.notify(summaryFailedNotice(meeting.id));
     return null;
   }
+  deps.summarySaved(meeting.id, summary);
   deps.refresh();
   return summary;
 }
@@ -255,6 +259,7 @@ export async function realPostMeetingDeps(): Promise<PostMeetingDeps> {
       return written;
     },
     refresh: () => { void useMeetingStore.getState().loadRecentMeetings(); },
+    summarySaved: (id, summary) => publishSummarySaved(id, summary),
     startPastSession: (id) => { ipc.startPastMeetingSession(id).catch(() => {}); },
     endPastSession: (id) => {
       if (useMeetingStore.getState().selectedMeetingId !== id) ipc.closePastMeetingSession(id).catch(() => {});

@@ -13,6 +13,7 @@ import { useSummaryGeneration } from "../../hooks/useSummaryGeneration";
 import { useActionItemsExtraction } from "../../hooks/useActionItemsExtraction";
 import { useBookmarkSuggestions } from "../../hooks/useBookmarkSuggestions";
 import { useMeetingChat, answeredExchanges } from "../../hooks/useMeetingChat";
+import { useMeetingExternalUpdates } from "../../hooks/useMeetingExternalUpdates";
 import { useAudioKeyboardShortcuts } from "../../hooks/useAudioKeyboardShortcuts";
 import { exportMeetingAsMarkdown } from "../../lib/export";
 import { mergeConsecutiveSegments } from "../../lib/mergeSegments";
@@ -379,6 +380,25 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
       .catch(() => {});
     return () => { cancelled = true; unlisten?.(); };
   }, [meetingId, handleTitleChanged]);
+
+  // A summary written by itself after the meeting, or a clean-up that removed its recording or
+  // transcript (or the meeting): the open view follows instead of showing the old state.
+  useMeetingExternalUpdates(meetingId, {
+    onSummary: (summary) => {
+      if (isDemoActive) return;
+      setMeeting((prev) => (prev ? { ...prev, summary } : prev));
+    },
+    onChanged: () => {
+      if (isDemoActive) return;
+      getMeeting(meetingId).then(setMeeting).catch(() => { /* keeps what it shows */ });
+      getRecordingInfo(meetingId).then((info) => setRecordingInfo(info ?? null)).catch(() => setRecordingInfo(null));
+    },
+    onGone: () => {
+      if (isDemoActive) return;
+      showToast("This meeting was removed by the clean-up you set in Settings", "info");
+      onBack();
+    },
+  });
 
   const handleBookmarksChanged = useCallback((bookmarks: MeetingBookmark[]) => {
     setMeeting((prev) => (prev ? { ...prev, bookmarks } : prev));

@@ -325,6 +325,7 @@ pub fn execute(lender: Lender, settings: &RetentionSettings, env: &Env, delete_m
                 done.audio_meetings += 1;
                 done.audio_files += item.files.len() as u32;
                 done.audio_bytes += item.bytes();
+                note_meeting(&mut done, &item.meeting_id);
             }
             other => fail(&mut done, "recording", &item.meeting_id, other),
         }
@@ -341,6 +342,7 @@ pub fn execute(lender: Lender, settings: &RetentionSettings, env: &Env, delete_m
                 done.transcript_meetings += 1;
                 done.transcript_segments += item.segments;
                 done.transcript_bytes += item.bytes;
+                note_meeting(&mut done, &item.meeting_id);
             }
             other => fail(&mut done, "transcript", &item.meeting_id, other),
         }
@@ -366,6 +368,8 @@ pub fn execute(lender: Lender, settings: &RetentionSettings, env: &Env, delete_m
             Ok(()) => {
                 done.deleted_meetings += 1;
                 done.deleted_bytes += item.transcript_bytes + item.audio.as_ref().map(AudioItem::bytes).unwrap_or(0);
+                note_meeting(&mut done, &item.meeting_id);
+                done.deleted_meeting_ids.push(item.meeting_id.clone());
             }
             Err(e) => {
                 log::warn!("Retention could not delete meeting {}: {e}", item.meeting_id);
@@ -384,6 +388,12 @@ pub fn execute(lender: Lender, settings: &RetentionSettings, env: &Env, delete_m
         done.failed
     );
     done
+}
+
+fn note_meeting(done: &mut Totals, meeting_id: &str) {
+    if !done.meeting_ids.iter().any(|id| id == meeting_id) {
+        done.meeting_ids.push(meeting_id.to_string());
+    }
 }
 
 fn fail(done: &mut Totals, what: &str, meeting_id: &str, result: Option<Result<(), String>>) {
@@ -618,6 +628,11 @@ mod tests {
         let done = rig.run(&s, &trash, &busy_one);
         assert_eq!(done.audio_meetings, 3);
         assert_eq!(done.transcript_meetings, 3);
+        // the run says which meetings it changed (each once), so open views can reload
+        let mut ids = done.meeting_ids.clone();
+        ids.sort();
+        assert_eq!(ids, vec!["forty_days", "hundred_days", "ten_days"]);
+        assert!(done.deleted_meeting_ids.is_empty(), "no meeting is deleted whole here");
         assert_eq!(rig.count("SELECT COUNT(*) FROM transcript_segments WHERE meeting_id = 'old'"), 2);
         assert!(rig.dir.join("old.ogg").exists());
     }
@@ -768,6 +783,10 @@ mod tests {
         let done = rig.run(&s, &trash, &MockBusy::default());
         assert_eq!((done.deleted_meetings, done.deleted_bytes), (2, 2 * (13 + 10)));
         assert_eq!((done.transcript_meetings, done.audio_meetings), (0, 0));
+        let mut deleted = done.deleted_meeting_ids.clone();
+        deleted.sort();
+        assert_eq!(deleted, vec!["hundred_days", "old"]);
+        assert_eq!(done.meeting_ids.len(), 2);
         assert_eq!(rig.count("SELECT COUNT(*) FROM meetings"), 4);
         assert_eq!(rig.count("SELECT COUNT(*) FROM meetings WHERE id IN ('old', 'hundred_days')"), 0);
         assert_eq!(rig.count("SELECT COUNT(*) FROM transcript_segments WHERE meeting_id IN ('old', 'hundred_days')"), 0);
@@ -804,7 +823,10 @@ mod tests {
             let s = rig.settings(audio, transcripts, delete);
             let planned = preview(&rig.conn, &s, rig.now, &rig.dir, &|_| false).unwrap();
             let done = rig.run(&s, &MockTrash::default(), &MockBusy::default());
-            assert_eq!(planned, done, "{s:?}");
+            // the preview names no meetings; a run lists the ones it changed
+            assert!(planned.meeting_ids.is_empty());
+            assert_eq!(planned, Totals { meeting_ids: vec![], deleted_meeting_ids: vec![], ..done.clone() }, "{s:?}");
+            assert!(done.meeting_ids.len() as u32 <= done.audio_meetings + done.transcript_meetings + done.deleted_meetings, "{s:?}");
             // what is not due is not in either
             assert_eq!(planned.failed, 0);
         }
