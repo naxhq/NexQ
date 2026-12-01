@@ -16,7 +16,7 @@ fn table_exists(conn: &Connection, table: &str) -> bool {
 }
 
 /// Runs `sql` when `table` exists.
-fn run_if_table(conn: &Connection, table: &str, sql: &str, args: &[&dyn ToSql]) -> Result<(), String> {
+pub(crate) fn run_if_table(conn: &Connection, table: &str, sql: &str, args: &[&dyn ToSql]) -> Result<(), String> {
     if !table_exists(conn, table) {
         return Ok(());
     }

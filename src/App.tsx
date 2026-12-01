@@ -26,6 +26,7 @@ import { UpdateReadyToast } from "./components/UpdateToast";
 import { StoreRecoveryNotice } from "./components/StoreRecoveryNotice";
 import { NoticeStack } from "./components/NoticeStack";
 import { DatabaseDamageNotice } from "./components/DatabaseDamageNotice";
+import { RetentionNotice } from "./components/RetentionNotice";
 import { useTheme } from "./hooks/useTheme";
 import { useGlobalShortcut } from "./hooks/useGlobalShortcut";
 import { useTranslation } from "./hooks/useTranslation";
@@ -567,6 +568,7 @@ function App() {
 
       {/* One-time "update ready" notice (the footer pill stays) */}
       <UpdateReadyToast />
+      {windowLabel === "launcher" && <RetentionNotice />}
       {windowLabel === "launcher" && (
         <NoticeStack>
           <StoreRecoveryNotice />

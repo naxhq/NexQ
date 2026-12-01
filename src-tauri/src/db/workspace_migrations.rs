@@ -37,6 +37,7 @@ pub const STEPS: &[Step] = &[
     Step { version: 18, name: "title_source", run: crate::meeting_title::migrate },
     Step { version: 19, name: "recording_layout", run: v19_recording_layout },
     Step { version: 20, name: "vocabulary", run: crate::vocabulary::migrate },
+    Step { version: 21, name: "retention", run: crate::retention::migrate },
 ];
 
 const BACKUP_NAME: &str = "nexq-before-workspaces.db";
@@ -533,6 +534,34 @@ mod tests {
         assert!(crate::workspace_search::cards::recap_failed(&conn, "m1", "h"));
         crate::workspace_search::cards::decline_recap(&conn, "m1").unwrap();
         assert!(crate::workspace_search::cards::recap_declined(&conn, "m1"));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn retention_columns_start_unpinned_and_dated_from_the_start_time_and_the_step_is_idempotent() {
+        let dir = temp_dir("retention");
+        let (conn, path) = v8_database(&dir);
+        let before: Vec<Step> = STEPS.iter().filter(|s| s.version < 21).map(|s| Step { version: s.version, name: s.name, run: s.run }).collect();
+        run_steps(&conn, Some(&path), &before).unwrap();
+        assert!(!column_exists(&conn, "meetings", "keep_forever").unwrap());
+
+        run_steps(&conn, Some(&path), STEPS).unwrap();
+        for column in ["keep_forever", "added_at", "transcript_removed_note", "recording_removed_note"] {
+            assert!(column_exists(&conn, "meetings", column).unwrap(), "{column} missing");
+        }
+        let row = |id: &str| -> (i64, Option<String>, Option<String>) {
+            conn.query_row("SELECT keep_forever, added_at, transcript_removed_note FROM meetings WHERE id = ?1", params![id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).unwrap()
+        };
+        assert_eq!(row("m1"), (0, Some("2026-01-01T10:00:00Z".to_string()), None), "an existing meeting is unpinned and as old as its start");
+
+        // a pin and a date survive running the step again (a build that crashed midway)
+        conn.execute("UPDATE meetings SET keep_forever = 1, added_at = '2026-06-01T00:00:00Z' WHERE id = 'm1'", []).unwrap();
+        crate::retention::migrate(&conn).unwrap();
+        run_steps(&conn, Some(&path), STEPS).unwrap();
+        assert_eq!(row("m1"), (1, Some("2026-06-01T00:00:00Z".to_string()), None));
+        // and a meeting added later without a date reads as added at its start
+        conn.execute("INSERT INTO meetings (id, title, start_time) VALUES ('m2', 'New', '2026-02-01T10:00:00Z')", []).unwrap();
+        assert_eq!(row("m2").0, 0);
         let _ = std::fs::remove_dir_all(dir);
     }
 

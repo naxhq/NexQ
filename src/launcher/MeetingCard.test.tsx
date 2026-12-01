@@ -121,3 +121,18 @@ describe("MeetingCard rename", () => {
     await waitFor(() => expect(screen.queryByRole("textbox")).not.toBeInTheDocument());
   });
 });
+
+describe("MeetingCard keep pin", () => {
+  const renderWith = (keep_forever?: boolean) =>
+    render(<MeetingCard meeting={{ ...makeMeeting(), keep_forever }} onSelect={vi.fn()} onDelete={vi.fn()} onRename={vi.fn()} />);
+
+  it("shows a small pin for a meeting that is kept", () => {
+    renderWith(true);
+    expect(screen.getByRole("img", { name: /Kept/ })).toBeInTheDocument();
+  });
+
+  it("shows nothing for a meeting that is not", () => {
+    renderWith(undefined);
+    expect(screen.queryByRole("img", { name: /Kept/ })).toBeNull();
+  });
+});

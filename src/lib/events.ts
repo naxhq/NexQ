@@ -10,6 +10,7 @@ import type {
   WorkspaceChatErrorEvent, WorkspaceChatStartEvent, WorkspaceChatTokenEvent, WorkspaceIndexProgressEvent,
   WorkspacesChangedEvent,
   DbIntegrityFinding,
+  RetentionTotals,
 } from "./types";
 import type {
   AIScenario,
@@ -438,6 +439,10 @@ export function onWorkspacesChanged(handler: (e: WorkspacesChangedEvent) => void
 }
 export function onDbIntegrityProblem(handler: (e: DbIntegrityFinding) => void): Promise<UnlistenFn> {
   return listen<DbIntegrityFinding>("db_integrity_problem", (e) => handler(e.payload));
+}
+/** A retention run removed something (the one quiet notice). */
+export function onRetentionRunComplete(handler: (e: RetentionTotals) => void): Promise<UnlistenFn> {
+  return listen<RetentionTotals>("retention_run_complete", (e) => handler(e.payload));
 }
 export function onWorkspaceIndexProgress(handler: (e: WorkspaceIndexProgressEvent) => void): Promise<UnlistenFn> {
   return listen<WorkspaceIndexProgressEvent>("workspace_index_progress", (e) => handler(e.payload));

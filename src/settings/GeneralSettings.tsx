@@ -6,6 +6,7 @@ import { Eye } from "lucide-react";
 import { StealthSettings } from "./StealthSettings";
 import { MeetingDetectionSettings } from "./MeetingDetectionSettings";
 import { NetworkSettings } from "./NetworkSettings";
+import { RetentionSettings } from "./RetentionSettings";
 import { resetWindowPositions } from "../lib/windowReset";
 import type { AutoExportFormat } from "../lib/types";
 
@@ -329,6 +330,9 @@ export function GeneralSettings() {
           Reset window positions
         </button>
       </div>
+
+      {/* How long recordings and transcripts are kept (next to where they are stored) */}
+      <RetentionSettings />
 
       {/* Data Directory */}
       <div className="rounded-xl border border-border/30 bg-card/50 p-5">

@@ -49,6 +49,15 @@ pub struct Meeting {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(default)]
     pub recording_layout: Option<String>,
+    /// Pinned with "Keep": never removed or trimmed by the retention settings.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub keep_forever: bool,
+    /// "Transcript removed after 1 month": set when retention deleted the transcript.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transcript_removed_note: Option<String>,
+    /// "Recording removed after 1 week": set when retention moved the recording to the trash.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recording_removed_note: Option<String>,
 }
 
 fn general_workspace() -> String {
@@ -108,6 +117,25 @@ pub struct MeetingSummary {
     /// An AI-written recap exists for it (the workspace list fills this in).
     #[serde(default)]
     pub has_recap: bool,
+    /// Pinned with "Keep" (sent only when true).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub keep_forever: bool,
+}
+
+/// Marks the pinned meetings of a list (one indexed query). Without the column
+/// (the upgrade did not run) none are.
+pub(crate) fn fill_keep_flags(conn: &Connection, items: &mut [MeetingSummary]) {
+    if items.is_empty() {
+        return;
+    }
+    let ids: Vec<&str> = items.iter().map(|m| m.id.as_str()).collect();
+    let pinned = crate::retention::pinned_among(conn, &ids);
+    if pinned.is_empty() {
+        return;
+    }
+    for item in items {
+        item.keep_forever = pinned.contains(&item.id);
+    }
 }
 
 /// Fills in the workspace of each meeting (one indexed query), when workspaces
@@ -213,6 +241,9 @@ pub fn create_meeting(conn: &Connection, title: &str) -> Result<Meeting, Databas
         recording_offset_ms: None,
         workspace_id: general_workspace(),
         recording_layout: None,
+        keep_forever: false,
+        transcript_removed_note: None,
+        recording_removed_note: None,
     })
 }
 
@@ -253,6 +284,9 @@ pub fn get_meeting(conn: &Connection, id: &str) -> Result<Meeting, DatabaseError
                 recording_offset_ms: row.get(12)?,
                 workspace_id: general_workspace(),
                 recording_layout: None,
+                keep_forever: false,
+                transcript_removed_note: None,
+                recording_removed_note: None,
             })
         })
         .map_err(|e| match e {
@@ -272,6 +306,11 @@ pub fn get_meeting(conn: &Connection, id: &str) -> Result<Meeting, DatabaseError
     }
     if meeting.recording_path.is_some() {
         meeting.recording_layout = Some(recording_layout(conn, id).as_str().to_string());
+    }
+    if let Some(flags) = crate::retention::meeting_flags(conn, id) {
+        meeting.keep_forever = flags.keep_forever;
+        meeting.transcript_removed_note = flags.transcript_removed_note;
+        meeting.recording_removed_note = flags.recording_removed_note;
     }
     if !segments.is_empty() {
         meeting.transcript = serde_json::to_value(&segments).unwrap_or(serde_json::json!([]));
@@ -332,6 +371,7 @@ pub fn list_meetings(
             ai_scenario: row.get::<_, String>(8).unwrap_or_else(|_| "team_meeting".to_string()),
             workspace_id: general_workspace(),
             has_recap: false,
+            keep_forever: false,
         })
     })?;
 
@@ -340,6 +380,7 @@ pub fn list_meetings(
         results.push(row?);
     }
     fill_workspace_ids(conn, &mut results);
+    fill_keep_flags(conn, &mut results);
     Ok(results)
 }
 
@@ -531,6 +572,7 @@ pub fn search_meetings(
             ai_scenario: row.get::<_, String>(8).unwrap_or_else(|_| "team_meeting".to_string()),
             workspace_id: general_workspace(),
             has_recap: false,
+            keep_forever: false,
         })
     })?;
 
@@ -539,6 +581,7 @@ pub fn search_meetings(
         results.push(row?);
     }
     fill_workspace_ids(conn, &mut results);
+    fill_keep_flags(conn, &mut results);
     Ok(results)
 }
 
