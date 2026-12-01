@@ -113,8 +113,9 @@ const ALL_CLI_AGENTS: CliAgentInfo[] = [
     supportsThinking: false,
     loginHint:
       "Sign in once in a terminal: run `opencode auth login` and pick a provider. Your credentials stay with OpenCode. NexQ only uses models of the providers you signed in to, and never picks one for you.",
+    // The release to install comes from the backend's status (`opencodeInstallHint`), not from here.
     installHint:
-      "OpenCode isn't installed on this PC. Install the release NexQ is tested with (`npm i -g opencode-ai@1.19`), run `opencode auth login` once, then check the connection.",
+      "OpenCode isn't installed on this PC. Install the release NexQ is tested with, run `opencode auth login` once, then check the connection.",
     installUrl: OPENCODE_INSTALL_URL,
     installLinkLabel: "Get OpenCode",
     defaultConfig: { ...BASE_CONFIG, fast_model: "", deep_model: "", deep_thinking: false },

@@ -13,7 +13,8 @@ import {
   updateCommand,
   updateShell,
   needsReleaseLine,
-  OPENCODE_INSTALL_COMMAND,
+  opencodeInstallCommand,
+  opencodeInstallHint,
 } from "../lib/agentUsage";
 import { getApiKey, listModels, openCliLoginTerminal } from "../lib/ipc";
 import { ProviderLogo } from "../components/icons/ProviderLogos";
@@ -73,7 +74,7 @@ type ConnectionState =
 
 /** A session of the agent in use that stopped: a usage limit, or a fault. */
 interface SessionIssue {
-  kind: "limited" | "error";
+  kind: "limited" | "error" | "pick_model";
   detail: string;
 }
 
@@ -83,6 +84,8 @@ function sessionIssueOf(sessions: AgentSessionStatus[]): SessionIssue | null {
   if (failed.length === 0) return null;
   const real = failed.filter((s) => !isRateLimited(s));
   const pick = real[0] ?? failed[0];
+  // OpenCode refused to start for want of a model: the user's next step is the picker, not an error.
+  if (pick.error_kind === "no_model") return { kind: "pick_model", detail: pick.detail ?? "" };
   return { kind: real.length === 0 ? "limited" : "error", detail: pick.detail ?? "" };
 }
 
@@ -495,7 +498,9 @@ function AgentDetails({
             <p className="text-xs text-muted-foreground">
               {state === "npm_only"
                 ? "NexQ runs Claude Code's native app, not the npm package. Install it with the native installer, log in once, then check the connection."
-                : agent.installHint}
+                : kind === "opencode_cli"
+                  ? opencodeInstallHint(status)
+                  : agent.installHint}
             </p>
             {agent.installUrl && (
               <a
@@ -527,7 +532,7 @@ function AgentDetails({
                   data-testid="update-command"
                   className="mt-1 block select-all break-all rounded-md border border-border/30 bg-background px-2.5 py-1.5 font-mono text-meta text-foreground"
                 >
-                  {needsReleaseLine(status, kind) ? OPENCODE_INSTALL_COMMAND : updateCommand(status.binary_path ?? "")}
+                  {needsReleaseLine(status, kind) ? opencodeInstallCommand(status) : updateCommand(status.binary_path ?? "")}
                 </code>
               </>
             )}
@@ -647,6 +652,11 @@ function ModelSettings({ agent, active }: { agent: CliAgentInfo; active: boolean
           )
         )}
       </div>
+      {isOpenCode && (
+        <p className="mt-1 text-meta text-muted-foreground" data-testid="opencode-privacy">
+          OpenCode keeps nothing of your meeting: its sessions live in memory only.
+        </p>
+      )}
       {isOpenCode && (
         <p className="mt-1 text-meta text-muted-foreground" data-testid="opencode-providers">
           {openCodeGroups.length === 0

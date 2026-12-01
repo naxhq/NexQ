@@ -89,7 +89,9 @@ describe("CLI_AGENTS", () => {
     // OpenCode: the sign-in command is named, and no copy claims another vendor's subscription.
     const opencode = cliAgentInfo("opencode_cli");
     expect(opencode.loginHint).toContain("opencode auth login");
-    expect(opencode.installHint).toContain("npm i -g opencode-ai");
+    // The release to install is not written here: the backend's status names it (`opencodeInstallHint`).
+    expect(opencode.installHint).toContain("Install the release NexQ is tested with");
+    expect(opencode.installHint).not.toMatch(/1\.19/);
     expect(opencode.installUrl).toBe("https://opencode.ai");
     expect(`${opencode.loginHint} ${opencode.installHint} ${opencode.effortNote}`).not.toMatch(/subscription|ChatGPT|Claude|Google|Gemini/i);
     expect(opencode.logo).toBe("opencode_cli");

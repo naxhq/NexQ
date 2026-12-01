@@ -15,10 +15,18 @@ import {
   isApiKeyLogin,
   isOutdated,
   needsReleaseLine,
+  releaseLineOf,
   outdatedLine,
   outdatedNote,
 } from "../../lib/agentUsage";
-import { CLI_AGENTS, agentNeedsModel, cliAgentInfo, isCliAgent } from "../../lib/cliAgents";
+import {
+  CLI_AGENTS,
+  agentNeedsModel,
+  cliAgentInfo,
+  isCliAgent,
+  opencodeModelName,
+  opencodeProviderGroups,
+} from "../../lib/cliAgents";
 import { ProviderLogo } from "../icons/ProviderLogos";
 import type { LLMProviderType, ModelInfo } from "../../lib/types";
 import {
@@ -137,6 +145,7 @@ export function LLMSetupStep({
   // OpenCode runs only a model the user picked: signed in is not ready until each tier has one.
   const agentConfigs = useConfigStore((s) => s.cliAgentConfigs);
   const agentCatalogs = useConfigStore((s) => s.cliAgentModels);
+  const setCliAgentConfig = useConfigStore((s) => s.setCliAgentConfig);
   const agentNeedsPick =
     isCliAgent(selectedProvider) && agentNeedsModel(selectedProvider, agentConfigs[selectedProvider], agentCatalogs[selectedProvider]);
   const agentChecked = isCliAgent(selectedProvider) && !!agentChecking[selectedProvider];
@@ -308,7 +317,7 @@ export function LLMSetupStep({
                   description={
                     isOutdated(st)
                       ? needsReleaseLine(st, a.id)
-                        ? `${outdatedLine(st, a.id)}: install 1.19 to use it`
+                        ? `${outdatedLine(st, a.id)}: install ${releaseLineOf(st)?.replace(/\.x$/, "")} to use it`
                         : `${outdatedLine(st, a.id)}: update it to use it`
                       : st?.auth?.logged_in
                         ? a.id === "opencode_cli"
@@ -334,7 +343,9 @@ export function LLMSetupStep({
             </p>
             {agentOutdated && (
               <p className="text-xs font-medium text-warning">
-                {outdatedLine(agentStatus, agent.id)}. {outdatedNote(agentStatus, agent.id)}
+                {needsReleaseLine(agentStatus, agent.id)
+                  ? outdatedNote(agentStatus, agent.id)
+                  : `${outdatedLine(agentStatus, agent.id)}. ${outdatedNote(agentStatus, agent.id)}`}
               </p>
             )}
             {isApiBilled(agentStatus) && !agentOutdated && (
@@ -346,17 +357,36 @@ export function LLMSetupStep({
             {agentLoggedIn && agentNeedsPick ? (
               <div className="space-y-2" data-testid="agent-pick-model">
                 <p className="text-xs font-medium text-warning">
-                  Signed in, but not ready: pick a Fast and a Deep model for {agent.name} in Settings &gt; LLM Providers
-                  &gt; {agent.name}. NexQ never picks one for you.
+                  Signed in, but not ready: pick a model for each tier. NexQ never picks one for you.
                 </p>
-                <button
-                  onClick={() => refreshAgentStatus(agent.id, { refresh: true })}
-                  disabled={agentChecked}
-                  className="inline-flex items-center gap-2 rounded-xl border border-border/40 bg-background px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {agentChecked ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
-                  Check again
-                </button>
+                {(["fast_model", "deep_model"] as const).map((tier) => {
+                  const config = agentConfigs[agent.id];
+                  const groups = opencodeProviderGroups(agentCatalogs[agent.id] ?? []);
+                  return (
+                    <label key={tier} className="flex items-center gap-3 text-xs text-muted-foreground">
+                      <span className="w-20 shrink-0">{tier === "fast_model" ? "Fast model" : "Deep model"}</span>
+                      <select
+                        aria-label={tier === "fast_model" ? "Fast model" : "Deep model"}
+                        value={config?.[tier] ?? ""}
+                        onChange={(e) => setCliAgentConfig(agent.id, { ...config, [tier]: e.target.value })}
+                        className="min-w-0 flex-1 rounded-lg border border-border/40 bg-background px-2 py-1.5 text-xs text-foreground"
+                      >
+                        <option value="" disabled>
+                          {groups.length === 0 ? "No model available" : "Pick a model"}
+                        </option>
+                        {groups.map((g) => (
+                          <optgroup key={g.id} label={g.perUse ? `${g.label} (pay per use)` : g.label}>
+                            {g.models.map((m) => (
+                              <option key={m.value} value={m.value}>
+                                {opencodeModelName(m)}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                    </label>
+                  );
+                })}
               </div>
             ) : agentLoggedIn ? (
               <div className="flex flex-wrap items-center gap-3">

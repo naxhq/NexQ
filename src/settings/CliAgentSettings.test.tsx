@@ -118,7 +118,11 @@ function renderSettings(
 /** What the status probe answers from now on: Claude as given, the others from `statusOf` (not installed by default). */
 function claudeStatus(status: ClaudeCliStatus | Promise<ClaudeCliStatus>) {
   ipc.cliAgentStatus.mockImplementation((kind: CliAgentKind) =>
-    Promise.resolve(kind === "claude_cli" ? status : (statusOf[kind] ?? NOT_INSTALLED)),
+    Promise.resolve(
+      kind === "claude_cli"
+        ? status
+        : (statusOf[kind] ?? (kind === "opencode_cli" ? { ...NOT_INSTALLED, tested_release: "1.19.x" } : NOT_INSTALLED)),
+    ),
   );
 }
 
@@ -914,6 +918,44 @@ describe("CliAgentSettings: Antigravity and Codex", () => {
     expect(screen.getByLabelText("Fast model")).toHaveValue("anthropic/claude-sonnet-4-5");
   });
 
+  it("OpenCode: says its sessions live in memory only", async () => {
+    statusOf.opencode_cli = OC_SIGNED_IN;
+    useConfigStore.setState({ cliAgentModels: { opencode_cli: OC_CATALOG } });
+    renderSettings({ selectedProvider: "opencode_cli" });
+    expect(await screen.findByTestId("opencode-privacy")).toHaveTextContent(
+      "OpenCode keeps nothing of your meeting: its sessions live in memory only.",
+    );
+  });
+
+  it("OpenCode: a session refused for want of a model reads Pick a model, not Session error", async () => {
+    statusOf.opencode_cli = OC_SIGNED_IN;
+    useConfigStore.setState({
+      cliAgentModels: { opencode_cli: OC_CATALOG },
+      cliAgentConfigs: {
+        ...DEFAULT_CLI_AGENT_CONFIGS,
+        opencode_cli: { ...DEFAULT_CLI_AGENT_CONFIGS.opencode_cli, fast_model: "anthropic/claude-sonnet-4-5", deep_model: "anthropic/claude-opus-4" },
+      },
+    });
+    renderSettings({ selectedProvider: "opencode_cli", activeProvider: "opencode_cli" });
+    await screen.findByText("Signed in to a provider");
+    const refused: AgentSessionStatus = {
+      scope: "live",
+      meeting_id: "m1",
+      tier: "fast",
+      state: "error",
+      model: "",
+      detail: "OpenCode has no model picked for NexQ. Pick a model in Settings.",
+      error_kind: "no_model",
+      with_sources: false,
+      sources_notice: null,
+      usage: { ...EMPTY_USAGE },
+    };
+    await act(async () => emit("agent_session_status", refused));
+    expect(screen.getByTestId("opencode-status-dot")).toHaveAttribute("data-state", "pick_model");
+    expect(within(screen.getByRole("button", { name: /^OpenCode/ })).getByText("Pick a model")).toBeInTheDocument();
+    expect(screen.queryByText("Session error")).not.toBeInTheDocument();
+  });
+
   it("OpenCode: a release NexQ is not tested with says what to install, with the command", async () => {
     statusOf.opencode_cli = { ...OC_SIGNED_IN, version: "1.20.1", required_version: "1.19.x" };
     renderSettings({ selectedProvider: "opencode_cli" });
@@ -927,7 +969,8 @@ describe("CliAgentSettings: Antigravity and Codex", () => {
 
   it("OpenCode: not installed names the npm package, signed out names opencode auth login and opens its terminal", async () => {
     renderSettings({ selectedProvider: "opencode_cli" });
-    expect(await screen.findByText(/npm i -g opencode-ai/)).toBeInTheDocument();
+    // The release to install comes from the backend's status, not from the UI's own text.
+    expect(await screen.findByText(/npm i -g opencode-ai@1\.19/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /get opencode/i })).toHaveAttribute("href", "https://opencode.ai");
     expect(screen.getByRole("button", { name: "Use OpenCode" })).toBeDisabled();
   });

@@ -433,6 +433,8 @@ export interface ClaudeCliStatus {
    * null otherwise, and always for Codex and Antigravity.
    */
   required_version: string | null;
+  /** OpenCode: the release line NexQ is tested with ("1.19.x"), always; the only place the pin is written. */
+  tested_release?: string | null;
 }
 
 /**
@@ -529,7 +531,7 @@ export interface AgentSessionStatus {
   detail: string | null;
   /**
    * Classified cause of `detail`: "rate_limited" | "not_logged_in" |
-   * "not_installed" | "outdated" | "context_overflow" | "crashed" | "other".
+   * "not_installed" | "outdated" | "context_overflow" | "crashed" | "no_model" | "other".
    * Set with `detail`.
    */
   error_kind: string | null;

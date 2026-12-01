@@ -85,18 +85,28 @@ describe("LLMSetupStep (first-run wizard)", () => {
     expect(await screen.findByText("Your own provider accounts")).toBeInTheDocument();
     expect(screen.queryByText("Subscription")).not.toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: /^OpenCode/ }));
-    expect(await screen.findByTestId("agent-pick-model")).toHaveTextContent(/pick a Fast and a Deep model for OpenCode in Settings/);
+    const pick = await screen.findByTestId("agent-pick-model");
+    expect(pick).toHaveTextContent(/pick a model for each tier/);
     expect(screen.queryByRole("button", { name: "Use OpenCode" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /check again/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/is your AI provider/)).not.toBeInTheDocument();
-    // With a model picked for each tier it can be used.
+    // The pickers are right there, grouped by provider, without the provider in each option.
     useConfigStore.setState({
-      cliAgentModels: { opencode_cli: [{ value: "anthropic/x", resolved_model: "anthropic/x", display_name: "Anthropic/X", description: "", supports_effort: false, effort_levels: [] }] },
-      cliAgentConfigs: {
-        ...useConfigStore.getState().cliAgentConfigs,
-        opencode_cli: { ...useConfigStore.getState().cliAgentConfigs.opencode_cli, fast_model: "anthropic/x", deep_model: "anthropic/x" },
+      cliAgentModels: {
+        opencode_cli: [
+          { value: "anthropic/x", resolved_model: "anthropic/x", display_name: "Anthropic/X", description: "", supports_effort: false, effort_levels: [] },
+          { value: "openai/y", resolved_model: "openai/y", display_name: "OpenAI/Y", description: "Uses a key from this PC's environment. This provider bills you per use.", supports_effort: false, effort_levels: [] },
+        ],
       },
     });
+    const fast = (await screen.findByLabelText("Fast model")) as HTMLSelectElement;
+    expect(Array.from(fast.querySelectorAll("optgroup")).map((g) => g.label)).toEqual(["Anthropic", "OpenAI (pay per use)"]);
+    expect(Array.from(fast.options).map((o) => o.textContent)).toEqual(["Pick a model", "X", "Y"]);
+    // Picking both tiers makes it ready.
+    fireEvent.change(fast, { target: { value: "anthropic/x" } });
+    fireEvent.change(screen.getByLabelText("Deep model"), { target: { value: "openai/y" } });
     expect(await screen.findByRole("button", { name: "Use OpenCode" })).toBeInTheDocument();
+    expect(screen.queryByTestId("agent-pick-model")).not.toBeInTheDocument();
   });
 
   it("an OpenCode release NexQ is not tested with says to install 1.19, not to update", async () => {
@@ -104,7 +114,10 @@ describe("LLMSetupStep (first-run wizard)", () => {
     render(<LLMSetupStep ollamaRunning={false} ollamaModels={[]} lmStudioRunning={false} lmStudioModels={[]} />);
     expect(await screen.findByText("Needs OpenCode 1.19.x: install 1.19 to use it")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^OpenCode/ }));
-    expect(await screen.findByText(/NexQ is tested with OpenCode 1\.19\.x\. Install it with `npm i -g opencode-ai@1\.19`/)).toBeInTheDocument();
+    // The detail names the release and the command once, not the title again.
+    const detail = await screen.findByText(/NexQ is tested with OpenCode 1\.19\.x\. Install it with `npm i -g opencode-ai@1\.19`/);
+    expect(detail).toBeInTheDocument();
+    expect(detail.textContent).not.toMatch(/^Needs OpenCode/);
   });
 
   it("a Claude Code that is too old is not offered as ready, even when logged in", async () => {
