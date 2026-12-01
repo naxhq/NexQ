@@ -5,7 +5,8 @@
 //! (`vocabulary_terms`, migration step 20). A meeting uses its workspace's terms
 //! first, then the global ones. The merged list feeds:
 //!
-//! - Deepgram keyterms (Nova-3 and Flux): the first 100;
+//! - Deepgram keyterms (Nova-3 and Flux): the first 100 that fit Deepgram's
+//!   500-token budget and a 4 KB query;
 //! - the prompt of Groq Whisper and of OpenAI-compatible Whisper endpoints, and
 //!   whisper.cpp's initial prompt: as many terms as fit in 224 tokens;
 //! - the AI's system prompt, as a short spelling reference.
@@ -28,8 +29,19 @@ use crate::state::AppState;
 pub const MAX_TERM_CHARS: usize = 100;
 /// Most terms in one list (global or one workspace's).
 pub const MAX_TERMS_PER_LIST: usize = 1000;
-/// Deepgram takes up to 100 keyterms per request.
+/// At most this many keyterms per request, a count we choose to stay well
+/// under the token budget below (Deepgram advises 20-50 of the most important).
 pub const DEEPGRAM_MAX_KEYTERMS: usize = 100;
+/// Deepgram's documented limit: "Key Terms are limited to 500 tokens per
+/// request" (https://developers.deepgram.com/docs/keyterm, checked 2026-12;
+/// the error is "The maximum number of tokens across all keyterms is 500").
+/// The same budget applies to Nova-3 and Flux. Our token count is an
+/// over-estimate ([`estimate_whisper_tokens`]), so we stay under it.
+pub const DEEPGRAM_MAX_KEYTERM_TOKENS: usize = 500;
+/// The keyterm part of the listen URL, encoded, stays under this many bytes.
+/// Deepgram documents no URL limit; common servers and proxies cut at 8 KB, so
+/// the keyterms get half of that and the rest of the URL has plenty of room.
+pub const DEEPGRAM_MAX_KEYTERM_QUERY_BYTES: usize = 4096;
 /// Whisper's prompt window: 224 tokens.
 pub const WHISPER_PROMPT_TOKENS: usize = 224;
 /// The AI's spelling reference stays this short (characters of terms).
@@ -127,7 +139,38 @@ pub fn deepgram_keyterms(model: &str, own: &[String], vocabulary: &[String]) -> 
     if !deepgram_supports_keyterms(model) {
         return own.to_vec();
     }
-    merge(own, vocabulary).into_iter().take(DEEPGRAM_MAX_KEYTERMS).collect()
+    cap_keyterms(&merge(own, vocabulary))
+}
+
+/// The leading keyterms that fit [`DEEPGRAM_MAX_KEYTERMS`],
+/// [`DEEPGRAM_MAX_KEYTERM_TOKENS`] and [`DEEPGRAM_MAX_KEYTERM_QUERY_BYTES`]
+/// together. A term that would not fit is skipped, a shorter one after it may
+/// still go in. Applied again where the URL is built, so a long list typed in
+/// the Deepgram settings cannot break the handshake either.
+pub fn cap_keyterms(terms: &[String]) -> Vec<String> {
+    let (mut tokens, mut bytes) = (0usize, 0usize);
+    let mut out = Vec::new();
+    for term in terms {
+        if out.len() >= DEEPGRAM_MAX_KEYTERMS {
+            break;
+        }
+        let cost_tokens = estimate_whisper_tokens(term).max(1);
+        // `keyterm=` + encoded value + `&`
+        let cost_bytes = 9 + encoded_len(term);
+        if tokens + cost_tokens > DEEPGRAM_MAX_KEYTERM_TOKENS || bytes + cost_bytes > DEEPGRAM_MAX_KEYTERM_QUERY_BYTES {
+            continue;
+        }
+        tokens += cost_tokens;
+        bytes += cost_bytes;
+        out.push(term.clone());
+    }
+    out
+}
+
+/// Length of `term` percent-encoded as in the listen URL (3 bytes per byte
+/// that is not a letter, digit or `-._~`).
+fn encoded_len(term: &str) -> usize {
+    term.bytes().map(|b| if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~') { 1 } else { 3 }).sum()
 }
 
 /// How many of `vocabulary` Deepgram would use next to `own_count` keyterms of
@@ -152,8 +195,7 @@ pub fn estimate_whisper_tokens(text: &str) -> usize {
 pub fn whisper_prompt(own: &str, terms: &[String]) -> String {
     let own = own.trim();
     let mut prompt = own.to_string();
-    let mut added = 0;
-    for term in terms {
+    for (added, term) in terms.iter().enumerate() {
         let candidate = match (prompt.is_empty(), added) {
             (true, _) => term.clone(),
             (false, 0) => format!("{prompt} {term}"),
@@ -163,7 +205,6 @@ pub fn whisper_prompt(own: &str, terms: &[String]) -> String {
             break;
         }
         prompt = candidate;
-        added += 1;
     }
     prompt
 }
@@ -414,6 +455,30 @@ mod tests {
         assert_eq!(merged, v(&["Acme", "Zed", "NexQ"]));
         assert_eq!(merge(&[], &v(&["a"])), v(&["a"]));
         assert!(merge(&[], &[]).is_empty());
+    }
+
+    #[test]
+    fn keyterms_stay_within_the_token_budget_and_the_url_length() {
+        // 40-character terms: ~14 tokens each, so 500 tokens end near 35 terms.
+        let long: Vec<String> = (0..100).map(|i| format!("{i:02}-{}", "x".repeat(37))).collect();
+        let sent = cap_keyterms(&long);
+        let tokens: usize = sent.iter().map(|t| estimate_whisper_tokens(t)).sum();
+        assert!(tokens <= DEEPGRAM_MAX_KEYTERM_TOKENS, "{tokens}");
+        assert!(sent.len() < 100 && sent.len() >= 30, "{}", sent.len());
+        assert_eq!(sent[0], long[0], "the leading terms are the ones kept");
+        // spaces and symbols cost 3 bytes each in the URL: 100 chars of them
+        // is 300 bytes + 9, so the 4 KB query ends before the token budget does
+        let spaced: Vec<String> = (0..100).map(|i| format!("{i:02}{}", " #".repeat(24))).collect();
+        let bytes: usize = cap_keyterms(&spaced).iter().map(|t| 9 + encoded_len(t)).sum();
+        assert!(bytes <= DEEPGRAM_MAX_KEYTERM_QUERY_BYTES, "{bytes}");
+        assert!(cap_keyterms(&spaced).len() < 100);
+        // a term too big for what is left is skipped, a small one after it goes in
+        let mut mixed = vec!["a".repeat(MAX_TERM_CHARS); 15];
+        mixed.push("tiny".into());
+        let kept = cap_keyterms(&mixed);
+        assert_eq!(kept.len(), 15, "14 long terms (34 tokens each) and the small one");
+        assert_eq!(kept[14], "tiny");
+        assert_eq!(deepgram_keyterms("nova-3", &long[..1], &[]), long[..1].to_vec());
     }
 
     #[test]

@@ -87,6 +87,7 @@ enum Format {
 pub struct Env {
     pub home: PathBuf,
     pub appdata: Option<PathBuf>,
+    pub local_appdata: Option<PathBuf>,
     pub xdg_config_home: Option<PathBuf>,
     pub codex_home: Option<PathBuf>,
 }
@@ -97,9 +98,40 @@ impl Env {
         Env {
             home: var("USERPROFILE").or_else(|| var("HOME")).unwrap_or_else(std::env::temp_dir),
             appdata: var("APPDATA"),
+            local_appdata: var("LOCALAPPDATA"),
             xdg_config_home: var("XDG_CONFIG_HOME"),
             codex_home: var("CODEX_HOME"),
         }
+    }
+
+    /// The private folder of Claude Desktop from the Microsoft Store (MSIX),
+    /// `%LOCALAPPDATA%\Packages\Claude_<id>`, when it is installed.
+    pub fn claude_desktop_msix(&self) -> Option<PathBuf> {
+        let packages = self.local_appdata.clone()?.join("Packages");
+        std::fs::read_dir(packages)
+            .ok()?
+            .filter_map(Result::ok)
+            .filter(|e| e.file_name().to_string_lossy().starts_with("Claude_") && e.path().is_dir())
+            .map(|e| e.path())
+            .min()
+    }
+
+    /// Why NexQ doesn't edit `app`'s file here, when it doesn't. The Store
+    /// build of Claude Desktop runs from a package whose `%APPDATA%` is
+    /// redirected into `LocalCache\Roaming`, and reports disagree on which of
+    /// the two files it reads (anthropics/claude-code issue 26073: "Edit Config"
+    /// opens the `%APPDATA%` one, which fresh installs ignore; the redirected
+    /// one is read by some builds and is empty on others). A write to either
+    /// could silently do nothing, so the config is offered to copy instead.
+    pub fn manual_only_reason(&self, app: App) -> Option<String> {
+        if app != App::ClaudeDesktop {
+            return None;
+        }
+        let package = self.claude_desktop_msix()?;
+        Some(format!(
+            "Claude Desktop from the Microsoft Store keeps its settings in a private folder ({}) and it isn't clear which config file it reads, so NexQ left it as it is. Copy the config and add it in Claude Desktop under Settings, Developer, Edit Config.",
+            package.display()
+        ))
     }
 
     /// The file NexQ's entry lives in for `app`.
@@ -420,6 +452,17 @@ pub fn status_all(env: &Env, cli: &dyn Cli, exe: &Path) -> Vec<AppStatus> {
 
 pub fn status(app: App, env: &Env, cli: &dyn Cli, exe: &Path) -> AppStatus {
     let path = env.config_path(app);
+    if let Some(reason) = env.manual_only_reason(app) {
+        return AppStatus {
+            id: app.id(),
+            name: app.name(),
+            path: path.display().to_string(),
+            file_exists: path.is_file(),
+            state: EntryState::NotInstalled,
+            method: "file",
+            problem: Some(reason),
+        };
+    }
     let (text, read_problem) = match read_file(&path) {
         Ok(t) => (t, None),
         Err(e) => (None, Some(e)),
@@ -454,6 +497,9 @@ pub fn remove(app: App, env: &Env, cli: &dyn Cli, exe: &Path, stamp: &str) -> Re
 }
 
 fn change(app: App, env: &Env, cli: &dyn Cli, exe: &Path, stamp: &str, add: bool) -> Result<Change, String> {
+    if let Some(reason) = env.manual_only_reason(app) {
+        return Err(reason);
+    }
     let path = env.config_path(app);
     let exe_s = exe_str(exe);
     let old = read_file(&path)?;

@@ -68,7 +68,7 @@ pub fn ws_url(base: &str, config: &DeepgramConfig, language: &str) -> String {
     if config.numerals {
         params.push("numerals=true".to_string());
     }
-    for keyterm in &config.keyterms {
+    for keyterm in &crate::vocabulary::cap_keyterms(&config.keyterms) {
         params.push(format!("keyterm={}", encode_query_value(keyterm)));
     }
     // Only the multilingual model takes a hint (others answer 400); a

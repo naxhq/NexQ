@@ -92,6 +92,24 @@ pub fn encode_query_value(value: &str) -> String {
     out
 }
 
+/// Whether a failed handshake is Deepgram refusing the request itself (400 bad
+/// request, 414 URI too long), which too many or too long keyterms cause.
+fn is_keyterm_rejection(error: &(dyn std::error::Error + 'static)) -> bool {
+    match error.downcast_ref::<tokio_tungstenite::tungstenite::Error>() {
+        Some(tokio_tungstenite::tungstenite::Error::Http(response)) => matches!(response.status().as_u16(), 400 | 414),
+        _ => false,
+    }
+}
+
+/// `url` without its `keyterm=` parameters.
+fn strip_keyterms(url: &str) -> String {
+    let Some((base, query)) = url.split_once('?') else {
+        return url.to_string();
+    };
+    let kept: Vec<&str> = query.split('&').filter(|p| !p.starts_with("keyterm=")).collect();
+    if kept.is_empty() { base.to_string() } else { format!("{base}?{}", kept.join("&")) }
+}
+
 /// Connection status for the frontend status indicator.
 #[derive(Debug, Clone, Serialize)]
 pub struct ConnectionStatusEvent {
@@ -377,7 +395,7 @@ impl DeepgramSTT {
         if self.config.vad_events {
             params.push("vad_events=true".to_string());
         }
-        for keyterm in &self.config.keyterms {
+        for keyterm in &crate::vocabulary::cap_keyterms(&self.config.keyterms) {
             params.push(format!("keyterm={}", encode_query_value(keyterm)));
         }
 
@@ -437,6 +455,25 @@ impl DeepgramSTT {
 
         let (ws_stream, _response) = crate::net::ws::connect(request).await?;
         Ok(ws_stream)
+    }
+
+    /// [`Self::connect`], and when Deepgram refuses the handshake with 400 or
+    /// 414 while the URL carries keyterms (too many or too long for it), one
+    /// more try without them, so transcription still starts.
+    async fn connect_with_keyterm_fallback(
+        api_key: &str,
+        url: &str,
+    ) -> Result<
+        WebSocketStream<MaybeTlsStream<TcpStream>>,
+        Box<dyn std::error::Error + Send + Sync>,
+    > {
+        match Self::connect(api_key, url).await {
+            Err(e) if is_keyterm_rejection(e.as_ref()) && url.contains("keyterm=") => {
+                log::warn!("DeepgramSTT: handshake refused with keyterms ({e}); reconnecting once without keyterms");
+                Self::connect(api_key, &strip_keyterms(url)).await
+            }
+            other => other,
+        }
     }
 
     /// Parse a Deepgram JSON response into a TranscriptResult.
@@ -805,7 +842,7 @@ impl STTProvider for DeepgramSTT {
         let mut retry_count = 0u32;
         let max_retries = 5;
         let ws_stream = loop {
-            match Self::connect(&self.api_key, &url).await {
+            match Self::connect_with_keyterm_fallback(&self.api_key, &url).await {
                 Ok(stream) => break stream,
                 Err(e) => {
                     retry_count += 1;
@@ -1182,7 +1219,7 @@ impl DeepgramSTT {
         let (key, url) = (self.api_key.clone(), self.build_ws_url());
         self.connection_state.store(1, Ordering::SeqCst);
         self.reconnect_task = Some(tokio::spawn(async move {
-            match tokio::time::timeout(Duration::from_secs(10), Self::connect(&key, &url)).await {
+            match tokio::time::timeout(Duration::from_secs(10), Self::connect_with_keyterm_fallback(&key, &url)).await {
                 Ok(Ok(ws)) => Ok((ws, Instant::now())),
                 Ok(Err(e)) => Err(e.to_string()),
                 Err(_) => Err("connect timed out after 10 s".to_string()),
@@ -1361,6 +1398,32 @@ mod tests {
         assert!(url.contains("keyterm=C%23"), "{url}");
         assert!(url.contains("keyterm=Acme%20Corp"), "{url}");
         assert!(!url.contains('#'));
+    }
+
+    #[test]
+    fn a_long_keyterm_list_is_cut_to_deepgrams_budget_in_the_url() {
+        let mut p = DeepgramSTT::new();
+        let terms: Vec<String> = (0..100).map(|i| format!("{i:02}-{}", "x".repeat(60))).collect();
+        p.set_config(DeepgramConfig { keyterms: terms, ..DeepgramConfig::default() });
+        let url = p.build_ws_url();
+        let n = url.matches("keyterm=").count();
+        assert!(n > 0 && n < 100, "{n}");
+        assert!(url.len() < 6000, "{}", url.len());
+    }
+
+    #[test]
+    fn only_a_400_or_414_handshake_refusal_drops_the_keyterms() {
+        use tokio_tungstenite::tungstenite::{http::Response, Error as WsError};
+        let refused = |code: u16| WsError::Http(Box::new(Response::builder().status(code).body(None).unwrap()));
+        assert!(is_keyterm_rejection(&refused(400)));
+        assert!(is_keyterm_rejection(&refused(414)));
+        assert!(!is_keyterm_rejection(&refused(401)));
+        assert!(!is_keyterm_rejection(&refused(429)));
+        assert!(!is_keyterm_rejection(&WsError::ConnectionClosed));
+        let url = "wss://api.deepgram.com/v1/listen?model=nova-3&keyterm=a%20b&language=en&keyterm=c";
+        assert_eq!(strip_keyterms(url), "wss://api.deepgram.com/v1/listen?model=nova-3&language=en");
+        assert_eq!(strip_keyterms("wss://h/x?keyterm=a"), "wss://h/x");
+        assert_eq!(strip_keyterms("wss://h/x"), "wss://h/x");
     }
 
     #[test]

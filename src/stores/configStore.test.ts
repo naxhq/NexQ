@@ -655,22 +655,20 @@ describe("configStore: AI titles and automatic export", () => {
     expect(store.getState().autoExport).toEqual({ enabled: true, folder: "", formats: ["markdown"] });
   });
 
-  it("takes the export folder from the backend and ignores one an older build saved in config.json", async () => {
+  it("takes the export folder from the backend and never from config.json", async () => {
     saved.set("autoExport", { enabled: true, folder: "C:/Old", formats: ["markdown"] });
-    invoke.mockImplementation(async (cmd: string) => (cmd === "get_export_folder" ? { folder: null, needsRepick: true } : null));
+    invoke.mockImplementation(async (cmd: string) => (cmd === "get_export_folder" ? { folder: null } : null));
     const store = await freshStore();
     await store.getState().loadConfig();
-    await vi.waitFor(() => expect(store.getState().exportFolderNeedsRepick).toBe(true));
     expect(store.getState().autoExport.folder).toBe("");
 
-    invoke.mockImplementation(async (cmd: string) => (cmd === "get_export_folder" ? { folder: "D:/Out", needsRepick: false } : null));
+    invoke.mockImplementation(async (cmd: string) => (cmd === "get_export_folder" ? { folder: "D:/Out" } : null));
     await store.getState().refreshExportFolder();
     expect(store.getState().autoExport.folder).toBe("D:/Out");
-    expect(store.getState().exportFolderNeedsRepick).toBe(false);
     invoke.mockImplementation(async () => null);
   });
 
-  it("a folder is picked and cleared by the backend, and picking drops the old saved folder", async () => {
+  it("a folder is picked and cleared by the backend", async () => {
     saved.set("autoExport", { enabled: true, folder: "C:/Old", formats: ["markdown"] });
     invoke.mockImplementation(async (cmd: string) => (cmd === "pick_export_folder" ? "D:/Picked" : null));
     const store = await freshStore();
@@ -678,9 +676,8 @@ describe("configStore: AI titles and automatic export", () => {
     await store.getState().pickExportFolder();
     expect(invoke).toHaveBeenCalledWith("pick_export_folder", undefined);
     expect(store.getState().autoExport.folder).toBe("D:/Picked");
-    await vi.waitFor(() => expect(saved.get("autoExport")).toEqual({ enabled: true, formats: ["markdown"] }));
 
-    invoke.mockImplementation(async (cmd: string) => (cmd === "get_export_folder" ? { folder: null, needsRepick: false } : null));
+    invoke.mockImplementation(async (cmd: string) => (cmd === "get_export_folder" ? { folder: null } : null));
     await store.getState().clearExportFolder();
     expect(invoke).toHaveBeenCalledWith("clear_export_folder", undefined);
     expect(store.getState().autoExport.folder).toBe("");

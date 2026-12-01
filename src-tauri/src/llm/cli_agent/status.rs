@@ -195,7 +195,7 @@ async fn opencode_probe(program: PathBuf) -> Result<Vec<(String, String)>, Agent
 }
 
 /// `--version` of a binary.
-async fn version_of(program: &std::path::Path, prefix_args: &[String]) -> Option<String> {
+pub(super) async fn version_of(program: &std::path::Path, prefix_args: &[String]) -> Option<String> {
     let (ok, stdout, _) = run_probe(program, prefix_args, &["--version"]).await?;
     ok.then(|| parse_version(&stdout)).flatten()
 }

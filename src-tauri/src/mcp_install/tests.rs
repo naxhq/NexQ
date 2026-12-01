@@ -16,6 +16,7 @@ impl Sandbox {
         let env = Env {
             home: dir.join("home"),
             appdata: Some(dir.join("appdata")),
+            local_appdata: Some(dir.join("local")),
             xdg_config_home: None,
             codex_home: None,
         };
@@ -392,4 +393,29 @@ fn app_ids_round_trip() {
         assert_eq!(App::from_id(app.id()), Some(app));
     }
     assert_eq!(App::from_id("vim"), None);
+}
+
+#[test]
+fn claude_desktop_from_the_store_is_copy_only() {
+    let sb = Sandbox::new("msix");
+    // not installed from the Store: edited as before
+    assert!(sb.env.manual_only_reason(App::ClaudeDesktop).is_none());
+    let packages = sb.dir.join("local").join("Packages");
+    std::fs::create_dir_all(packages.join("Microsoft.Other_abc")).unwrap();
+    assert!(sb.env.manual_only_reason(App::ClaudeDesktop).is_none(), "another package is not Claude");
+
+    std::fs::create_dir_all(packages.join("Claude_pzs8sxrjxfjjc")).unwrap();
+    let reason = sb.env.manual_only_reason(App::ClaudeDesktop).unwrap();
+    assert!(reason.contains("Microsoft Store") && reason.contains("Copy the config"), "{reason}");
+    assert!(sb.env.manual_only_reason(App::Cursor).is_none(), "only Claude Desktop is affected");
+
+    // status says why, and install and remove touch nothing
+    let st = status(App::ClaudeDesktop, &sb.env, &NoCli, &exe());
+    assert_eq!(st.state, EntryState::NotInstalled);
+    assert_eq!(st.problem.as_deref(), Some(reason.as_str()));
+    assert!(install(App::ClaudeDesktop, &sb.env, &NoCli, &exe(), "T1").is_err());
+    assert!(remove(App::ClaudeDesktop, &sb.env, &NoCli, &exe(), "T2").is_err());
+    assert!(!sb.path(App::ClaudeDesktop).exists(), "no file was created");
+    // the other apps still install
+    assert!(install(App::Cursor, &sb.env, &NoCli, &exe(), "T3").unwrap().changed);
 }

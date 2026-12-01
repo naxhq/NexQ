@@ -7,7 +7,9 @@ import {
   cliModelLabel,
   cliTierLabel,
   isCliAgent,
+  OPENCODE_ENABLED,
   resolveListedModel,
+  visibleCliAgents,
 } from "./cliAgents";
 import { supportsThinking } from "./llmRequestOptions";
 import { isClaudeEntry } from "../calllog/stats";
@@ -24,6 +26,14 @@ function model(value: string, display: string, levels: string[], def?: string): 
     ...(def && { default_effort: def }),
   };
 }
+
+describe("OpenCode hold", () => {
+  it("is held for this release: off in the shipped build, listed only when switched on", () => {
+    expect(OPENCODE_ENABLED).toBe(false);
+    expect(visibleCliAgents(CLI_AGENTS, false).map((a) => a.id)).toEqual(["claude_cli", "antigravity_cli", "codex_cli"]);
+    expect(visibleCliAgents(CLI_AGENTS, true).map((a) => a.id)).toContain("opencode_cli");
+  });
+});
 
 describe("CLI_AGENTS", () => {
   it("lists Claude, Antigravity, Codex and OpenCode with their capabilities", () => {

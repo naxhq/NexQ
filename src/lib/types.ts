@@ -1351,8 +1351,6 @@ export interface AutoExportConfig {
 export interface ExportFolderInfo {
   /** The folder the backend keeps, if one is chosen. */
   folder: string | null;
-  /** An older build saved a folder in config.json; it is not trusted, so the user picks it again. */
-  needsRepick: boolean;
 }
 
 // == PERSONAL SOURCES (notes folders + MCP servers) ==

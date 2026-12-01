@@ -1153,9 +1153,8 @@ pub async fn suggest_meeting_title(
     crate::meeting_title::suggest(&app, &state, &meeting_id, &kind, &text, current_title.as_deref().unwrap_or("")).await
 }
 
-/// NexQ's config directory and the folders an export may never go into.
-fn export_dirs(app: &AppHandle) -> Result<(std::path::PathBuf, Vec<std::path::PathBuf>), String> {
-    let config_dir = app.path().app_config_dir().map_err(|e| format!("No config folder: {e}"))?;
+/// The folders an export may never go into: system locations and NexQ's own data.
+fn export_protected(app: &AppHandle) -> Vec<std::path::PathBuf> {
     let app_dirs: Vec<std::path::PathBuf> = [
         app.path().app_data_dir(),
         app.path().app_config_dir(),
@@ -1164,7 +1163,7 @@ fn export_dirs(app: &AppHandle) -> Result<(std::path::PathBuf, Vec<std::path::Pa
     .into_iter()
     .filter_map(Result::ok)
     .collect();
-    Ok((config_dir, crate::export_file::protected_folders(&app_dirs)))
+    crate::export_file::protected_folders(&app_dirs)
 }
 
 /// What the settings show about the automatic-export folder.
@@ -1173,22 +1172,13 @@ fn export_dirs(app: &AppHandle) -> Result<(std::path::PathBuf, Vec<std::path::Pa
 pub struct ExportFolderInfo {
     /// The folder kept by the backend, if one is chosen.
     pub folder: Option<String>,
-    /// An older build saved a folder in `config.json`; it is not trusted, so the user picks it again.
-    pub needs_repick: bool,
 }
 
-/// The export folder kept by the backend, and whether an old unverified one is waiting to be picked again.
+/// The export folder kept by the backend.
 #[command]
-pub async fn get_export_folder(app: AppHandle) -> Result<ExportFolderInfo, String> {
-    use tauri_plugin_store::StoreExt;
+pub async fn get_export_folder() -> Result<ExportFolderInfo, String> {
     let folder = crate::export_file::load_folder(&crate::export_file::CredentialFolderStore).ok().map(|p| p.to_string_lossy().to_string());
-    let needs_repick = if folder.is_some() {
-        false
-    } else {
-        let setting = app.store("config.json").ok().and_then(|s| s.get("autoExport"));
-        crate::export_file::legacy_folder_pending(setting.as_ref(), &crate::export_file::CredentialFolderStore)
-    };
-    Ok(ExportFolderInfo { folder, needs_repick })
+    Ok(ExportFolderInfo { folder })
 }
 
 /// Opens the native folder picker and keeps the chosen folder in the credential store. The
@@ -1197,7 +1187,7 @@ pub async fn get_export_folder(app: AppHandle) -> Result<ExportFolderInfo, Strin
 #[command]
 pub async fn pick_export_folder(app: AppHandle) -> Result<Option<String>, String> {
     use tauri_plugin_dialog::DialogExt;
-    let (config_dir, protected) = export_dirs(&app)?;
+    let protected = export_protected(&app);
     let dialog_app = app.clone();
     let picked = tokio::task::spawn_blocking(move || {
         dialog_app.dialog().file().set_title("Choose a folder for exported meetings").blocking_pick_folder()
@@ -1208,15 +1198,12 @@ pub async fn pick_export_folder(app: AppHandle) -> Result<Option<String>, String
     let picked = picked.into_path().map_err(|e| format!("Can't use that folder: {e}"))?;
     let folder = crate::export_file::choose_folder(&picked, &protected)?;
     crate::export_file::save_folder(&crate::export_file::CredentialFolderStore, &folder)?;
-    crate::export_file::remove_legacy_file(&config_dir);
     Ok(Some(folder.to_string_lossy().to_string()))
 }
 
 /// Forgets the export folder: nothing is written until one is picked again.
 #[command]
-pub async fn clear_export_folder(app: AppHandle) -> Result<(), String> {
-    let (config_dir, _) = export_dirs(&app)?;
-    crate::export_file::remove_legacy_file(&config_dir);
+pub async fn clear_export_folder() -> Result<(), String> {
     crate::export_file::clear_folder(&crate::export_file::CredentialFolderStore)
 }
 
@@ -1233,7 +1220,7 @@ pub async fn write_export_file(
     content: String,
     app: AppHandle,
 ) -> Result<String, String> {
-    let (_, protected) = export_dirs(&app)?;
+    let protected = export_protected(&app);
     let folder = crate::export_file::load_folder(&crate::export_file::CredentialFolderStore)?;
     crate::export_file::write_export(&folder, &protected, &stem, &extension, &content)
         .map(|p| p.to_string_lossy().to_string())

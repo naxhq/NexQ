@@ -328,6 +328,37 @@ pub fn find_opencode() -> Option<PathBuf> {
     find_opencode_in(find_on_path("opencode"), &Dirs::current())
 }
 
+// ---- tested version -----------------------------------------------------
+
+/// The OpenCode release line NexQ is tested with: 1.19.x. OpenCode changes its
+/// ACP messages, config keys and permission rules between minor versions, and
+/// NexQ's lock-down depends on them, so another line is refused with a
+/// message rather than run without its guards.
+pub const TESTED_VERSION: (u64, u64) = (1, 19);
+
+/// Whether the output of `opencode --version` names a release NexQ is tested
+/// with. A version that can't be read is let through (the session's own
+/// handshake then tells if something is wrong); a newer or older line is not.
+pub fn check_tested_version(version_output: Option<&str>) -> Result<(), String> {
+    let Some(text) = version_output else { return Ok(()) };
+    let found = text
+        .split_whitespace()
+        .rev()
+        .find(|w| w.chars().next().is_some_and(|c| c.is_ascii_digit()))
+        .and_then(|w| {
+            let mut parts = w.trim_start_matches('v').split(|c: char| !c.is_ascii_digit());
+            Some((parts.next()?.parse::<u64>().ok()?, parts.next()?.parse::<u64>().ok()?))
+        });
+    match found {
+        Some(v) if v == TESTED_VERSION => Ok(()),
+        Some((major, minor)) => Err(format!(
+            "OpenCode {major}.{minor} hasn't been tested with NexQ, which works with OpenCode {}.{}.x.              Install that version (for example `npm i -g opencode-ai@{}.{}`), then check the connection.",
+            TESTED_VERSION.0, TESTED_VERSION.1, TESTED_VERSION.0, TESTED_VERSION.1
+        )),
+        None => Ok(()),
+    }
+}
+
 // ---- who is signed in ---------------------------------------------------
 
 /// `%USERPROFILE%\.local\share\opencode` (or `$XDG_DATA_HOME/opencode`): where
@@ -432,6 +463,23 @@ mod tests {
     use super::*;
     use crate::llm::cli_agent::acp::permission::McpToolRule;
     use serde_json::json;
+
+    #[test]
+    fn only_the_tested_release_line_passes_the_version_check() {
+        for ok in ["1.19.6", "1.19.0
+", "opencode 1.19.12", "v1.19.3"] {
+            assert!(check_tested_version(Some(ok)).is_ok(), "{ok}");
+        }
+        for (bad, shown) in [("1.20.1", "1.20"), ("1.18.9", "1.18"), ("2.0.0", "2.0"), ("0.9.1", "0.9")] {
+            let message = check_tested_version(Some(bad)).unwrap_err();
+            assert!(message.contains(&format!("OpenCode {shown}")), "{message}");
+            assert!(message.contains("1.19.x") && message.contains("npm i -g opencode-ai@1.19"), "{message}");
+        }
+        // unreadable or unknown: the session's own handshake decides
+        assert!(check_tested_version(None).is_ok());
+        assert!(check_tested_version(Some("")).is_ok());
+        assert!(check_tested_version(Some("dev build")).is_ok());
+    }
 
     fn policy() -> PermissionPolicy {
         PermissionPolicy::new(

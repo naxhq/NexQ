@@ -191,6 +191,12 @@ pub fn create_provider(config: &ProviderConfig) -> Result<Box<dyn LLMProvider>, 
         other => other.to_string(),
     })?;
 
+    if let Some(kind) = provider_type.cli_agent_kind() {
+        if !kind.is_available() {
+            return Err(format!("{} isn't available in this version of NexQ yet.", kind.short_name()));
+        }
+    }
+
     let options = config.request_options();
     let provider: Box<dyn LLMProvider> = match provider_type {
         ProviderType::Ollama => Box::new(
@@ -355,6 +361,7 @@ impl LLMRouter {
 
         all_types
             .iter()
+            .filter(|pt| pt.cli_agent_kind().is_none_or(|k| k.is_available()))
             .map(|pt| ProviderInfo {
                 provider_type: pt.as_str().to_string(),
                 name: pt.display_name().to_string(),
