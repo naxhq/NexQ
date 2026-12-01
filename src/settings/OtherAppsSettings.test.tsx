@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { McpStatus } from "../lib/types";
 
@@ -82,6 +83,33 @@ describe("Use NexQ in other AI apps", () => {
     await waitFor(() => expect(ipc.setMcpAccess).toHaveBeenCalledWith(true, ["w1"]));
     fireEvent.click(screen.getByRole("radio", { name: "All workspaces" }));
     await waitFor(() => expect(ipc.setMcpAccess).toHaveBeenLastCalledWith(true, []));
+  });
+
+  it("the last picked workspace explains itself in the app's tooltip, not a native title, and by keyboard", async () => {
+    ipc.getMcpStatus.mockResolvedValue(status({ enabled: true, workspace_ids: ["w1"] }));
+    render(<OtherAppsSettings />);
+    const chip = await screen.findByRole("button", { name: "Sales" });
+    expect(chip).not.toHaveAttribute("title");
+    for (let i = 0; i < 12 && document.activeElement !== chip; i++) await userEvent.tab();
+    expect(chip).toHaveFocus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Pick another first, or choose All workspaces");
+  });
+
+  it("the Store build of Claude Desktop gets calm guidance and a Copy config button in its own row", async () => {
+    const writeText = vi.fn(async () => {});
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const storeProblem = "Claude Desktop from the Microsoft Store keeps its settings in a private folder. Copy the config and add it yourself.";
+    const s = status();
+    s.apps[0] = { ...s.apps[0], problem: storeProblem };
+    ipc.getMcpStatus.mockResolvedValue(s);
+    render(<OtherAppsSettings />);
+    const guidance = await screen.findByText(storeProblem);
+    expect(guidance).not.toHaveClass("text-destructive");
+    expect(guidance).toHaveAttribute("role", "status");
+    fireEvent.click(screen.getByRole("button", { name: "Copy config for Claude Desktop" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(s.config_json));
+    // A real file problem stays an alert.
+    expect(screen.getByText("not valid JSON")).toHaveAttribute("role", "alert");
   });
 
   it("does not repeat the page heading", async () => {
