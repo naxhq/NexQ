@@ -344,6 +344,11 @@ interface ConfigState {
   autoSummary: boolean;
   /** Short AI titles for meetings (default on). */
   aiTitles: boolean;
+  /**
+   * A config saved before Auto-Summary and AI titles really ran has not been told yet that they now do:
+   * the launcher shows one quiet notice, then clears this (and saves `autoSummaryNoticeShown`).
+   */
+  postMeetingNoticePending: boolean;
   /** Write each finished meeting to a folder (default off). */
   autoExport: AutoExportConfig;
   /** An older build saved an export folder in config.json: it is not trusted, the user picks it again. */
@@ -493,6 +498,8 @@ interface ConfigState {
   setAutoTrigger: (enabled: boolean) => void;
   setAutoSummary: (enabled: boolean) => void;
   setAiTitles: (enabled: boolean) => void;
+  /** The upgrade notice about Auto-Summary and AI titles has been shown: never show it again. */
+  markPostMeetingNoticeShown: () => void;
   /** Saves how long recordings and transcripts are kept. Callers confirm a shorter period first. */
   setRetention: (config: RetentionConfig) => void;
   /** Saves `enabled` / `formats` in config.json. The folder is kept by the backend (see pickExportFolder). */
@@ -601,6 +608,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
   autoTrigger: true,
   autoSummary: true,
   aiTitles: true,
+  postMeetingNoticePending: false,
   autoExport: DEFAULT_AUTO_EXPORT,
   exportFolderNeedsRepick: false,
   retention: DEFAULT_RETENTION,
@@ -959,6 +967,10 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
     set({ aiTitles: enabled });
     persistValue("aiTitles", enabled);
   },
+  markPostMeetingNoticeShown: () => {
+    set({ postMeetingNoticePending: false });
+    persistValue("autoSummaryNoticeShown", true);
+  },
   setRetention: (config) => {
     const next = normalizeRetention(config);
     set({ retention: next });
@@ -1244,6 +1256,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       const startOnLogin = await store.get<boolean>("startOnLogin");
       const dataDirectory = await store.get<string>("dataDirectory");
       const firstRunCompleted = await store.get<boolean>("firstRunCompleted");
+      const autoSummaryNoticeShown = await store.get<boolean>("autoSummaryNoticeShown");
       const savedHotkeys = await store.get<unknown>("hotkeys");
       // Older versions saved bindings nothing read (Ctrl+1..5 after a Reset): fix them here.
       const hotkeys = migrateSavedHotkeys(savedHotkeys);
@@ -1364,55 +1377,30 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         console.log("[configStore] Migrated legacy audio config to meetingAudioConfig");
       }
 
-      // Migrate whisper_cpp → correct defaults (whisper_cpp is batch-only, not for live STT)
-      // Only run on first load to avoid overwriting user settings mid-meeting.
-      if (!alreadyLoaded && resolvedMeetingConfig) {
-        let migrated = false;
-        if ((resolvedMeetingConfig.you.stt_provider as string) === "whisper_cpp") {
-          resolvedMeetingConfig.you = { ...resolvedMeetingConfig.you, stt_provider: "web_speech", local_model_id: undefined };
-          migrated = true;
-        }
-        if ((resolvedMeetingConfig.them.stt_provider as string) === "whisper_cpp") {
-          resolvedMeetingConfig.them = { ...resolvedMeetingConfig.them, stt_provider: "deepgram", local_model_id: undefined };
-          migrated = true;
-        }
-        // windows_native only works with mic input; migrate Them (non-input) away from it
-        if (
-          (resolvedMeetingConfig.them.stt_provider as string) === "windows_native" &&
-          !resolvedMeetingConfig.them.is_input_device
-        ) {
-          resolvedMeetingConfig.them = { ...resolvedMeetingConfig.them, stt_provider: "deepgram" };
-          migrated = true;
-        }
-        // Mutual exclusion: Web Speech / Windows Speech can only be used by one party.
-        // If both parties have exclusive providers (from old config), keep "You" and fallback "Them".
-        const exclusiveProviders = ["web_speech", "windows_native"];
-        if (
-          exclusiveProviders.includes(resolvedMeetingConfig.you.stt_provider) &&
-          exclusiveProviders.includes(resolvedMeetingConfig.them.stt_provider)
-        ) {
-          resolvedMeetingConfig.them = {
-            ...resolvedMeetingConfig.them,
-            stt_provider: "deepgram",
-            local_model_id: undefined,
-          };
-          migrated = true;
-          console.log("[configStore] Migrated dual-exclusive STT: kept You, fell back Them to deepgram");
-        }
-        if (migrated) {
-          // The engines no longer match the saved preset, so its chip must not light.
-          resolvedMeetingConfig = { ...resolvedMeetingConfig, preset_name: null };
-          await store.set("meetingAudioConfig", resolvedMeetingConfig);
-          console.log("[configStore] Migrated meetingAudioConfig providers");
+      // Upgraders (a config saved by a version before Auto-Summary and AI titles really ran, so the marker
+      // is absent) get one notice. A fresh install has no saved config: it is marked now and never sees it.
+      let postMeetingNoticePending = false;
+      if (!alreadyLoaded && autoSummaryNoticeShown !== true) {
+        if (firstRunCompleted === true || meetingAudioConfig != null || llmProvider != null) {
+          postMeetingNoticePending = true;
+        } else {
+          await store.set("autoSummaryNoticeShown", true);
         }
       }
 
-      // Migrate top-level sttProvider away from whisper_cpp (first load only)
+      // A saved config is loaded exactly as it was saved. Loading never moves a side to another engine,
+      // and never to an online one: a choice that cannot run (no model downloaded, two sides on the one
+      // microphone engine, a microphone-only engine on the other side's audio) stays, shows "needs setup"
+      // (src/lib/sttSetup.ts) and the meeting does not start on it. Earlier versions rewrote whisper_cpp
+      // to Web Speech or Deepgram and a second microphone engine to Deepgram here, because whisper_cpp
+      // used to be batch only; it is a live engine now and those rewrites sent audio online unasked.
+
+      // The top-level provider is only a default for configs that never had one, and that default is local.
       let resolvedSttProvider = sttProvider;
-      if (!alreadyLoaded && (!resolvedSttProvider || (resolvedSttProvider as string) === "whisper_cpp")) {
+      if (!alreadyLoaded && !resolvedSttProvider) {
         resolvedSttProvider = "windows_native" as STTProviderType;
         await store.set("sttProvider", resolvedSttProvider);
-        console.log("[configStore] Migrated top-level sttProvider to windows_native");
+        console.log("[configStore] Set the missing top-level sttProvider to windows_native");
       }
 
       // If no meetingAudioConfig was found after all migrations, create a default (first load only)
@@ -1461,6 +1449,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         ...(autoTrigger != null && { autoTrigger }),
         ...(autoSummary != null && { autoSummary }),
         ...(aiTitles != null && { aiTitles }),
+        ...(postMeetingNoticePending && { postMeetingNoticePending: true }),
         ...(autoExport != null && { autoExport: { ...normalizeAutoExport(autoExport), folder: state.autoExport.folder } }),
         ...(retention != null && { retention: normalizeRetention(retention) }),
         ...(contextWindowSeconds != null && { contextWindowSeconds }),

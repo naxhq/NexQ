@@ -23,8 +23,7 @@ export interface ProviderChoice {
   preview?: boolean;
 }
 
-// Only engines that survive the load-time migration in configStore.loadConfig:
-// whisper_cpp is batch-only (not live STT) and is switched away at the next launch.
+// The engines the first-run step offers for You (Whisper.cpp needs a model download, so it is chosen in Settings).
 export const WIZARD_STT_PROVIDERS: ProviderChoice[] = [
   {
     value: "web_speech",

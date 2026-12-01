@@ -51,6 +51,7 @@ import { shouldToastMaterial } from "./workspace/materialNotice";
 import { emitOverlayMeetingReady, onWorkspaceMaterialUnavailable, onAudioCaptureStatus, onAudioCaptureStopped, onCaptureWarning, onOverlayMeetingReady, onStartDetectedMeeting, onStealthModeChanged, onMeetingTitleChanged } from "./lib/events";
 import { usePostMeeting } from "./hooks/usePostMeeting";
 import { useLiveMeetingTitle } from "./hooks/useLiveMeetingTitle";
+import { usePostMeetingNotice } from "./hooks/usePostMeetingNotice";
 import { createCaptureStatusHandler } from "./lib/captureStatus";
 
 // This window's views start loading as the script runs, before React has rendered anything.
@@ -246,6 +247,7 @@ function App() {
 
   // LAUNCHER window: summary, final title and export once a meeting ends
   usePostMeeting(windowLabel === "launcher");
+  usePostMeetingNotice(windowLabel === "launcher");
 
   // LAUNCHER window: a provisional AI title while the meeting runs (cloud and CLI providers only)
   useLiveMeetingTitle(windowLabel === "launcher");

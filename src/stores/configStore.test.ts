@@ -456,9 +456,10 @@ describe("configStore: hotkeys", () => {
   });
 });
 
-describe("configStore: STT migration and the preset chip", () => {
+describe("configStore: a saved STT config loads exactly as saved", () => {
   beforeEach(() => {
     saved.clear();
+    invoke.mockClear();
     vi.spyOn(console, "log").mockImplementation(() => {});
   });
 
@@ -466,30 +467,137 @@ describe("configStore: STT migration and the preset chip", () => {
     vi.restoreAllMocks();
   });
 
-  const inPerson = (themProvider: string, preset: string | null) => ({
-    you: { role: "You", device_id: "default", is_input_device: true, stt_provider: "web_speech" },
-    them: { role: "Them", device_id: "mic_2", is_input_device: true, stt_provider: themProvider },
+  type Side = { role: string; device_id: string; is_input_device: boolean; stt_provider: string; local_model_id?: string };
+  const side = (role: "You" | "Them", provider: string, input: boolean, model?: string): Side => ({
+    role,
+    device_id: "default",
+    is_input_device: input,
+    stt_provider: provider,
+    ...(model ? { local_model_id: model } : {}),
+  });
+  const v310 = (you: Side, them: Side, preset: string | null = "My preset") => ({
+    you,
+    them,
     recording_enabled: false,
     preset_name: preset,
   });
 
-  it("clears the preset name when the migration swaps an engine (old In-Person config using whisper_cpp)", async () => {
-    saved.set("meetingAudioConfig", inPerson("whisper_cpp", "In-Person"));
-    const store = await freshStore();
-    await store.getState().loadConfig();
+  const engines = (downloaded: boolean) =>
+    JSON.stringify([
+      {
+        engine: "whisper_cpp",
+        name: "Whisper.cpp",
+        description: "",
+        models: [{ definition: { model_id: "base", engine: "whisper_cpp", display_name: "Base", size_bytes: 1, accuracy_rating: 3, speed_rating: 3, is_streaming: false }, is_downloaded: downloaded }],
+      },
+    ]);
 
-    const config = store.getState().meetingAudioConfig;
-    expect(config?.them.stt_provider).toBe("deepgram");
-    expect(config?.preset_name).toBeNull();
-    expect((saved.get("meetingAudioConfig") as { preset_name: unknown }).preset_name).toBeNull();
+  const fixtures: Record<string, ReturnType<typeof v310>> = {
+    "whisper_cpp on both sides": v310(side("You", "whisper_cpp", true, "base"), side("Them", "whisper_cpp", false, "base")),
+    "web_speech + windows_native (Them on a microphone)": v310(side("You", "web_speech", true), side("Them", "windows_native", true)),
+    "web_speech + windows_native (Them on system audio)": v310(side("You", "web_speech", true), side("Them", "windows_native", false)),
+    "deepgram + whisper_cpp": v310(side("You", "deepgram", true), side("Them", "whisper_cpp", false, "base")),
+    "whisper_cpp + deepgram": v310(side("You", "whisper_cpp", true, "base"), side("Them", "deepgram", false)),
+    "In-Person preset on whisper_cpp": v310(side("You", "web_speech", true), side("Them", "whisper_cpp", true, "base"), "In-Person"),
+  };
+
+  for (const downloaded of [true, false]) {
+    for (const [name, config] of Object.entries(fixtures)) {
+      it(`loads a v3.1.0 config unchanged: ${name}, model ${downloaded ? "downloaded" : "not downloaded"}`, async () => {
+        invoke.mockImplementation(async (cmd: string) => (cmd === "list_local_stt_engines" ? engines(downloaded) : null));
+        saved.set("meetingAudioConfig", structuredClone(config));
+        const store = await freshStore();
+        await store.getState().loadConfig();
+
+        expect(store.getState().meetingAudioConfig).toEqual(config);
+        // Nothing was written back either: the saved config is the one the person made.
+        expect(saved.get("meetingAudioConfig")).toEqual(config);
+      });
+    }
+  }
+
+  it("never writes a cloud provider onto a side that was local, whatever the pair and the devices", async () => {
+    const cloud = ["deepgram", "groq_whisper", "whisper_api", "azure_speech", "azure_mai_streaming", "cartesia", "web_speech"];
+    const all = [
+      "whisper_cpp", "sherpa_onnx", "ort_streaming", "parakeet_tdt", "windows_native",
+      "web_speech", "deepgram", "groq_whisper", "whisper_api", "azure_speech", "azure_mai_streaming", "cartesia",
+    ];
+    for (const youProvider of all) {
+      for (const themProvider of all) {
+        for (const themInput of [true, false]) {
+          for (const modelsPresent of [true, false]) {
+            saved.clear();
+            invoke.mockImplementation(async (cmd: string) => (cmd === "list_local_stt_engines" ? engines(modelsPresent) : null));
+            const config = v310(side("You", youProvider, true), side("Them", themProvider, themInput));
+            saved.set("meetingAudioConfig", structuredClone(config));
+            const store = await freshStore();
+            await store.getState().loadConfig();
+            const loaded = store.getState().meetingAudioConfig!;
+            const written = saved.get("meetingAudioConfig") as typeof config;
+            for (const [who, was] of [["you", youProvider], ["them", themProvider]] as const) {
+              const now = loaded[who].stt_provider;
+              expect(now, `${who}: ${youProvider}/${themProvider}`).toBe(was);
+              expect(written[who].stt_provider).toBe(was);
+              if (!cloud.includes(was)) expect(cloud, `${who} went from ${was} to ${now}`).not.toContain(now);
+            }
+          }
+        }
+      }
+    }
   });
 
-  it("keeps the preset name when nothing was migrated", async () => {
-    saved.set("meetingAudioConfig", inPerson("parakeet_tdt", "In-Person"));
+  it("a top-level whisper_cpp provider stays", async () => {
+    saved.set("sttProvider", "whisper_cpp");
+    saved.set("meetingAudioConfig", v310(side("You", "whisper_cpp", true), side("Them", "whisper_cpp", false)));
     const store = await freshStore();
     await store.getState().loadConfig();
+    expect(store.getState().sttProvider).toBe("whisper_cpp");
+    expect(saved.get("sttProvider")).toBe("whisper_cpp");
+  });
+});
 
-    expect(store.getState().meetingAudioConfig?.preset_name).toBe("In-Person");
+describe("configStore: the upgrade notice about Auto-Summary and AI titles", () => {
+  beforeEach(() => {
+    saved.clear();
+    invoke.mockReset();
+    invoke.mockImplementation(async () => null);
+    vi.spyOn(console, "log").mockImplementation(() => {});
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it("is pending for a config saved by an older version, which has no marker", async () => {
+    saved.set("firstRunCompleted", true);
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().postMeetingNoticePending).toBe(true);
+    expect(saved.has("autoSummaryNoticeShown")).toBe(false);
+  });
+
+  it("is pending when only a saved audio config or AI provider marks the config as older", async () => {
+    saved.set("llmProvider", "openai");
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().postMeetingNoticePending).toBe(true);
+  });
+
+  it("is never pending on a fresh install, which is marked as told", async () => {
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().postMeetingNoticePending).toBe(false);
+    expect(saved.get("autoSummaryNoticeShown")).toBe(true);
+  });
+
+  it("is not pending again once shown, and the marker is saved", async () => {
+    saved.set("firstRunCompleted", true);
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    store.getState().markPostMeetingNoticeShown();
+    expect(store.getState().postMeetingNoticePending).toBe(false);
+    await vi.waitFor(() => expect(saved.get("autoSummaryNoticeShown")).toBe(true));
+
+    const next = await freshStore();
+    await next.getState().loadConfig();
+    expect(next.getState().postMeetingNoticePending).toBe(false);
   });
 });
 

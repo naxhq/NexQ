@@ -17,6 +17,7 @@ import { useConfigStore } from "../stores/configStore";
 import { listLocalSTTEngines, deleteLocalSTTModel } from "../lib/ipc";
 import type { LocalSTTEngineInfo, LocalSTTModelInfo } from "../lib/types";
 import { showToast } from "../stores/toastStore";
+import { useSttSetupStore } from "../stores/sttSetupStore";
 
 interface LocalModelManagerProps {
   compact?: boolean;
@@ -38,6 +39,8 @@ export function LocalModelManager({ compact, engineFilter }: LocalModelManagerPr
     try {
       const data = await listLocalSTTEngines();
       setEngines(data);
+      // The footer and the settings show "needs setup" from the same list.
+      useSttSetupStore.getState().setEngines(data);
       return data;
     } catch (err) {
       console.error("Failed to load local STT engines:", err);

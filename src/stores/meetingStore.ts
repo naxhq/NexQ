@@ -14,7 +14,9 @@ import {
 import { useConfigStore } from "./configStore";
 import { useTranscriptStore } from "./transcriptStore";
 import { initMeetingSpeakers, resetMeetingScopedStores } from "./resetMeeting";
-import { showToast } from "./toastStore";
+import { showToast, useToastStore } from "./toastStore";
+import { useSttSetupStore } from "./sttSetupStore";
+import { SttSetupBlockedError, sttSetupIssues } from "../lib/sttSetup";
 import { pickScenario } from "../workspace/scenarioOrder";
 import { defaultWorkspaceOf, useWorkspaceStore, workspaceById, isUnfiledHome } from "./workspaceStore";
 
@@ -189,6 +191,24 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
       try {
         // Resolve mode and scenario (fall back to current state if not provided)
         const resolvedMode: AudioMode = audioMode ?? get().audioMode;
+
+        // A side whose saved engine cannot run (no model downloaded, two sides on one microphone engine)
+        // keeps the engine the user chose: the meeting does not start on it, and says what to do. It is
+        // never started on another engine, least of all an online one.
+        const savedAudio = useConfigStore.getState().meetingAudioConfig;
+        if (savedAudio) {
+          const engines = await useSttSetupStore.getState().refresh();
+          const issues = sttSetupIssues(savedAudio, engines, resolvedMode);
+          if (Object.keys(issues).length > 0) {
+            const blocked = new SttSetupBlockedError(issues, resolvedMode);
+            useToastStore.getState().setStickyToast("stt-needs-setup", blocked.message, "warning", {
+              label: "Open STT settings",
+              onClick: () => get().openSettings("stt"),
+            });
+            throw blocked;
+          }
+          useToastStore.getState().dismissByKey("stt-needs-setup");
+        }
         // An explicit pick beats the workspace's scenario, which beats the current/remembered one.
         const workspaces = useWorkspaceStore.getState().workspaces;
         const asked = options?.workspaceId ? workspaceById(workspaces, options.workspaceId) : defaultWorkspaceOf(workspaces);

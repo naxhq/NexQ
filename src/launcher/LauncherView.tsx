@@ -20,6 +20,7 @@ import { SkipLinks, useRegionKeys } from "../workspace/regions";
 import { DatabaseProblemScreen } from "../workspace/DatabaseProblemScreen";
 import { handleOpenRequest, type OpenRequest } from "../workspace/openRequest";
 import type { AudioMode, AIScenario } from "../lib/types";
+import { SttSetupBlockedError } from "../lib/sttSetup";
 import { Settings, Radio } from "lucide-react";
 import { LauncherStealthButton } from "./LauncherStealthButton";
 
@@ -100,7 +101,8 @@ export function LauncherView() {
       } catch (err) {
         const msg = err instanceof Error ? err.message : "Failed to start meeting";
         setStartError(msg);
-        showToast(msg, "error");
+        // A side that needs setup was already told, with a button to the STT settings.
+        if (!(err instanceof SttSetupBlockedError)) showToast(msg, "error");
       } finally {
         setIsStarting(false);
       }
