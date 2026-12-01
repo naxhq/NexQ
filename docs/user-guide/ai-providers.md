@@ -15,7 +15,7 @@ NexQ supports 12 STT providers. Each channel ("You" and "Them") can use a differ
 | Groq Whisper | Cloud | Free tier | Very Good | Very Fast | High accuracy at no cost |
 | [Whisper API](#custom-whisper-endpoint-local-servers) | Cloud or self-hosted | OpenAI pricing / free self-hosted | Very Good | Batched (~5 s) | OpenAI or your own compatible server |
 | Cartesia | Cloud | Pay per second | Very Good | Real-time | Lines that end when the speaker finishes (English, French, Hindi, Japanese, Spanish) |
-| Whisper.cpp (local) | Local | Free | Excellent | Slow | Recorded meetings only; not a live engine |
+| Whisper.cpp (local) | Local | Free | Excellent | Slow | Tiny may keep up live on fast PCs; larger models are too slow for live on most PCs. Parakeet is the live local choice |
 | ONNX Runtime | Local | Free | Good | Medium | Balanced local option |
 | Sherpa-ONNX | Local | Free | Good | Medium | Lightweight local option |
 | ORT Streaming | Local | Free | Good | Medium | Streaming local inference |
@@ -36,7 +36,7 @@ NexQ supports 12 STT providers. Each channel ("You" and "Them") can use a differ
 
 **Use a local provider** if privacy is critical or you need offline capability. Whisper with the large-v3 model provides the best local accuracy, but requires significant CPU/RAM. Smaller models (tiny, base) are faster but less accurate.
 
-**For Ukrainian transcription**, select **Ukrainian** under Settings > STT Providers > Transcription language. For offline live transcription, use Parakeet TDT 0.6B v3 or an offline Sherpa-ONNX/ORT model. Whisper.cpp is for recorded meetings only. Cloud options include Deepgram Nova-3, Azure Speech, Azure MAI Streaming, Groq Whisper, and the OpenAI Whisper API. Start a new meeting after changing the language. A side with its own language (see [A different language for each side](#a-different-language-for-each-side)) ignores this setting.
+**For Ukrainian transcription**, select **Ukrainian** under Settings > STT Providers > Transcription language. For offline live transcription, use Parakeet TDT 0.6B v3 or an offline Sherpa-ONNX/ORT model. Whisper.cpp is too slow for live use on most PCs. Cloud options include Deepgram Nova-3, Azure Speech, Azure MAI Streaming, Groq Whisper, and the OpenAI Whisper API. Start a new meeting after changing the language. A side with its own language (see [A different language for each side](#a-different-language-for-each-side)) ignores this setting.
 
 **For Vietnamese transcription**, select **Vietnamese** under Settings > STT Providers > Transcription language. Deepgram Nova-3, Azure Speech, Azure MAI Streaming, and multilingual Whisper models support Vietnamese; choose a model that supports the language for each channel. The included Parakeet models do not support Vietnamese. A language change takes effect when the STT provider reconnects, so start a new meeting after changing it. A side with its own language ignores this setting.
 
@@ -186,7 +186,7 @@ Ollama is the easiest way to run a local LLM. NexQ auto-detects it on startup.
 Local Whisper provides high-accuracy transcription without sending audio to the cloud.
 
 1. Open Settings > Speech-to-Text
-2. Select a local engine for live meetings: **Sherpa-ONNX**, **ORT Streaming**, or **Parakeet TDT**. **whisper.cpp** is available for recorded meetings only
+2. Select a local engine for live meetings: **Sherpa-ONNX**, **ORT Streaming**, or **Parakeet TDT**. **whisper.cpp** can be picked too, but only its tiny model may keep up on a fast PC; base and larger are too slow for live on most PCs
 3. Click **Download Model** and choose a model size:
 
 | Model | Size | Accuracy | Speed | RAM Required |

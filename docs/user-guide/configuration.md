@@ -50,9 +50,13 @@ It is skipped, quietly, when:
 - no AI provider is set up
 - nothing was said in the meeting
 - the meeting already has a summary (it never overwrites one)
-- the summary takes longer than 5 minutes or fails. Open the meeting and use the Summary tab to try again
+- the summary takes longer than 5 minutes or fails. NexQ then shows a notice, **Summary couldn't be written**, with a **Try again** button that runs just the summary step. You can also open the meeting and use the Summary tab
 
 The summary is stored with the meeting, so it also goes into the copy saved to a folder (see below). Turn the switch off if you would rather write summaries only when you ask.
+
+#### After you upgrade to 3.2.0
+
+In earlier versions **Auto-Summary** and **AI titles** showed as on but did not run. In 3.2.0 they do. If you upgraded and have an AI provider set up, NexQ tells you once, in a short notice (for example "Auto-Summary and AI titles now run after each meeting with Claude."), that they now run after each meeting with that provider. The notice does not appear on a new install, when both switches are off, or when no AI provider is set up. A meeting also gets a live title while it runs (about 3 and 10 minutes in, with a cloud or subscription AI; see [AI titles](#ai-titles)). Switch either one off in **Settings > General** if you would rather not.
 
 ### AI titles
 
@@ -82,6 +86,8 @@ Turn on **Save meetings to a folder** to have NexQ write each meeting to a folde
 File names look like `2026-11-30 1405 Weekly sync.md`: the date and time the meeting started, then the title. Characters Windows doesn't allow in names are removed. A file is never overwritten. If the name is taken, NexQ adds `(2)`, `(3)` and so on.
 
 NexQ can't save into its own data folders. If the setting says "Pick the folder again", the folder was lost, so choose it once more. Saving needs a folder and at least one format.
+
+If a copy can't be saved (the folder is gone, the disk is full, or you have no permission), NexQ shows a notice that names the meeting, the folder and the reason, with a **Choose folder** button that opens this setting.
 
 ### Keeping recordings and transcripts
 
@@ -178,8 +184,8 @@ See [Choosing AI Providers](ai-providers.md#azure-mai-streaming-public-preview) 
 - **Requires API Key**: No
 - **Runs Locally**: Yes
 - **Best For**: Offline use, privacy-sensitive environments
-- **Live engines**: Sherpa-ONNX, ORT Streaming, Parakeet TDT and Whisper.cpp. These are the local choices for "You" and "Them" in Settings > Audio & Devices
-- **Whisper.cpp**: Also live. It listens for speech, writes a quick first pass about every second and refines it when you pause. Download a model first; until then the side shows "Needs setup" and a meeting won't start on it. NexQ never switches a side to another engine for you, so a saved choice stays as you made it
+- **Live engines**: Parakeet TDT and the other ORT streaming models (Sherpa-ONNX and ORT Streaming) are the local engines built for live use, for "You" and "Them" in Settings > Audio & Devices. Whisper.cpp can also be picked, with limits (next line)
+- **Whisper.cpp**: It listens for speech, writes a quick first pass about every second and refines it when you pause, but it is not the live engine. NexQ labels each model. **Tiny** says "May keep up on fast PCs". **Base** and the larger models say "Too slow for live on most PCs", because the build uses plain CPU instructions and they decode slower than people speak. Parakeet is much faster for live use. Download a model first; until then the side shows "Needs setup" and a meeting won't start on it. NexQ never switches a side to another engine for you, so a saved choice stays as you made it
 - **Note**: Local models require significant CPU/RAM. Smaller models are faster but less accurate; larger ones are more accurate but slower.
 
 ### Windows Native Speech

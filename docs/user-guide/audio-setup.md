@@ -84,7 +84,7 @@ Audio capture and speech recognition are separate. Choose a provider for **each*
 - **Cloud providers:** configure their API key before starting capture.
 - **Web Speech:** depends on the embedded browser's speech service and may return `service-not-allowed` on macOS. It is not a replacement for selected-output capture.
 
-The bundled Parakeet TDT export transcribes utterances after a pause, or splits continuous audio at roughly 20 seconds. Model processing adds latency; an active level meter does not imply an immediate transcript.
+Parakeet shows words as you speak, as live partials that settle into a line. A line ends at a short pause of about 0.6 seconds (a little less once a line is long), and no line runs longer than 15 seconds. Model processing adds latency; an active level meter does not imply an immediate transcript.
 
 ## Language for Each Side
 

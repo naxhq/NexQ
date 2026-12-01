@@ -1,6 +1,6 @@
 # Use NexQ in other AI apps
 
-You can let another AI app read your meetings. In Claude Desktop, Claude Code, Cursor or Codex you can then ask things like "what did we decide about pricing last week?" or "list the open action items from my meetings with Acme". The app looks the answer up in NexQ.
+You can let another AI app read your meetings. In Claude Desktop, Claude Code, Cursor, Codex or OpenCode you can then ask things like "what did we decide about pricing last week?" or "list the open action items from my meetings with Acme". The app looks the answer up in NexQ.
 
 This works through an MCP server that comes with NexQ (`nexq.exe --mcp`). You don't run it yourself. The other app starts it when it needs it.
 
@@ -9,7 +9,7 @@ This works through an MCP server that comes with NexQ (`nexq.exe --mcp`). You do
 - **It is off by default.** Nothing is shared until you switch it on
 - **It is read-only.** The other app can search and read your meetings. It can't change, add or delete anything
 - **It works when NexQ is closed.** It reads your saved meetings from your data folder
-- **What the other app reads goes to its own AI service.** When Claude, Cursor or Codex reads a summary or a transcript, that text becomes part of your chat with them, and is sent to the company behind that app under its terms. NexQ doesn't send anything itself. Share only what you are happy to share with that service
+- **What the other app reads goes to its own AI service.** When Claude, Cursor, Codex or OpenCode reads a summary or a transcript, that text becomes part of your chat with them, and is sent to the company behind that app under its terms. NexQ doesn't send anything itself. Share only what you are happy to share with that service
 
 ## Switch it on
 
@@ -43,6 +43,9 @@ The page lists the supported apps with their state: **Not added**, **Added**, or
 | Claude Code | `.claude.json` in your user folder |
 | Cursor | `.cursor\mcp.json` in your user folder |
 | Codex | `.codex\config.toml` in your user folder |
+| OpenCode | `opencode.jsonc` or `opencode.json` in `.config\opencode` in your user folder (under `XDG_CONFIG_HOME` instead, if you set it) |
+
+OpenCode is listed here as an app to connect. That is separate from OpenCode as a chat provider for NexQ's own answers. NexQ has no command to call for OpenCode, so it edits the file itself. It keeps the comments in an `opencode.jsonc` file and adds the entry in the layout the file already uses.
 
 How it edits:
 
@@ -54,6 +57,12 @@ How it edits:
 To undo, click **Remove**. It takes out only the NexQ entry. Your other entries stay.
 
 If NexQ moves (you reinstall it somewhere else), the state reads **Points to another NexQ**. Click **Update** to point it at the current one.
+
+### Claude Desktop from the Microsoft Store
+
+If you installed Claude Desktop from the Microsoft Store, NexQ does not offer **Add** for it. The row says why and the button stays off. That version keeps its settings in a private folder (`%LOCALAPPDATA%\Packages\Claude_...`), and reports disagree on which of two config files it reads: the one in `%APPDATA%\Claude`, or the redirected copy inside that folder. A change to the wrong one would do nothing and you would not know, so NexQ leaves both alone.
+
+To add NexQ there, use **Copy config** under **Any other app**. Then in Claude Desktop open **Settings > Developer > Edit Config** and paste the entry into the file it opens. Restart Claude Desktop afterwards. Claude Desktop installed from the Claude website (not the Store) works with **Add** as above.
 
 ## Any other app
 
