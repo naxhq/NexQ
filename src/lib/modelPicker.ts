@@ -9,6 +9,7 @@ import type {
   ModelSortKey,
   PublishedWer,
 } from "./types";
+import { whisperTooSlowForLive } from "./whisperLive";
 
 export const SORT_KEYS: ModelSortKey[] = ["recommended", "accuracy", "speed", "size", "name"];
 
@@ -90,6 +91,16 @@ export function supportsLanguage(model: LocalSTTModelInfo, language: string): bo
   return languages !== null && languages.includes(language);
 }
 
+/**
+ * Whether the model keeps up with a live meeting on a typical PC: it streams, and (for
+ * whisper.cpp, which decodes on the CPU) it is small enough. A model that does not is "Files
+ * only" in the lists; one that cannot stream at all is also disabled in a live picker
+ * (`liveDisabledReason`), while a slow whisper model stays selectable.
+ */
+export function keepsUpLive(model: LocalSTTModelInfo): boolean {
+  return isLive(model) && !(model.engine === "whisper_cpp" && whisperTooSlowForLive(model.id));
+}
+
 /** The reason a live picker cannot offer the model, or null when it can. */
 export function liveDisabledReason(model: LocalSTTModelInfo): string | null {
   return isLive(model)
@@ -112,7 +123,7 @@ export function headlineWer(model: LocalSTTModelInfo): number | null {
 
 /** Live models first, then accuracy twice as heavy as speed; models without ratings last. */
 function recommendedScore(model: LocalSTTModelInfo): number {
-  return (isLive(model) ? 100 : 0) + model.accuracy_rating * 2 + model.speed_rating;
+  return (keepsUpLive(model) ? 100 : 0) + model.accuracy_rating * 2 + model.speed_rating;
 }
 
 const byName = (a: LocalSTTModelInfo, b: LocalSTTModelInfo) =>
@@ -153,8 +164,8 @@ export function sortModels(models: LocalSTTModelInfo[], sort: ModelSortKey): Loc
 export function filterModels(models: LocalSTTModelInfo[], prefs: ModelPickerPrefs): LocalSTTModelInfo[] {
   return models.filter((model) => {
     if (prefs.downloadedOnly && !model.is_downloaded) return false;
-    if (prefs.availability === "live" && !isLive(model)) return false;
-    if (prefs.availability === "files" && isLive(model)) return false;
+    if (prefs.availability === "live" && !keepsUpLive(model)) return false;
+    if (prefs.availability === "files" && keepsUpLive(model)) return false;
     return supportsLanguage(model, prefs.language);
   });
 }

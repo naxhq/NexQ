@@ -22,7 +22,7 @@ import type { LocalSTTEngineInfo, LocalSTTModelInfo } from "../lib/types";
 import { arrangeModels, liveDisabledReason, MODEL_IDLE_CHOICES } from "../lib/modelPicker";
 import { showToast } from "../stores/toastStore";
 import { useSttSetupStore } from "../stores/sttSetupStore";
-import { whisperLiveLabel } from "../lib/whisperLive";
+import { whisperLiveLabel, whisperTooSlowForLive } from "../lib/whisperLive";
 import { useMeetingStore } from "../stores/meetingStore";
 import { ModelDetails } from "./ModelDetails";
 import { ModelPickerToolbar } from "./ModelPickerToolbar";
@@ -431,7 +431,7 @@ function ModelRow({
               )}
             </div>
           )}
-          {!compact && model.info && <ModelDetails info={model.info} />}
+          {!compact && model.info && <ModelDetails info={model.info} tooSlowForLive={model.engine === "whisper_cpp" && whisperTooSlowForLive(model.id)} />}
           {!compact && disabledReason && (
             <p className="mt-0.5 text-meta text-muted-foreground" data-testid="model-disabled-reason">
               {disabledReason}

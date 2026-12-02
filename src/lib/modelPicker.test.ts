@@ -7,6 +7,7 @@ import {
   filterModels,
   headlineWer,
   isDefaultPrefs,
+  keepsUpLive,
   languageCodes,
   liveDisabledReason,
   normalizeIdleMinutes,
@@ -169,5 +170,28 @@ describe("speed check in words", () => {
     expect(describeSpeed({ ...base, rtf: 0.25, verdict: "files_only" }).detail).toBe("Reads a recording 4.0× faster than real time (RTF 0.25)");
     expect(describeSpeed({ ...base, rtf: 2, verdict: "files_only" }).detail).toBe("Reads a recording 2.0× slower than real time (RTF 2.00)");
     expect(describeSpeed({ ...base, rtf: 0.25, verdict: "files_only" }).headline).toBe("Files only");
+  });
+});
+
+describe("whisper.cpp models that cannot keep up live", () => {
+  const whisper = (id: string) => model({ id, engine: "whisper_cpp", name: id });
+
+  it("tiny keeps up; base and up are Files only on most PCs, but stay selectable in a live picker", () => {
+    expect(keepsUpLive(whisper("tiny"))).toBe(true);
+    for (const id of ["base", "small", "medium", "large-v3-turbo", "distil-large-v3"]) {
+      expect(keepsUpLive(whisper(id)), id).toBe(false);
+      expect(liveDisabledReason(whisper(id)), id).toBeNull();
+    }
+    expect(keepsUpLive(filesOnly)).toBe(false);
+    expect(liveDisabledReason(filesOnly)).toMatch(/Files only/);
+  });
+
+  it("the Live and Files only filters and the Recommended order follow it", () => {
+    const list = [whisper("small"), whisper("tiny"), english];
+    const prefs = (availability: ModelPickerPrefs["availability"]) => ({ ...DEFAULT_PICKER_PREFS, availability });
+    expect(ids(filterModels(list, prefs("live")))).toEqual(["tiny", "Zipformer English"]);
+    expect(ids(filterModels(list, prefs("files")))).toEqual(["small"]);
+    const order = ids(sortModels(list, "recommended"));
+    expect(order[order.length - 1]).toBe("small");
   });
 });

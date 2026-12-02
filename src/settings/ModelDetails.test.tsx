@@ -106,4 +106,15 @@ describe("helpers", () => {
     expect(languageNames(["en", "zz-not-a-language-code-at-all"], "en")[0]).toBe("English");
     expect(languageNames(["not a code!"], "en")).toEqual(["not a code!"]);
   });
+});
+
+describe("ModelDetails for a whisper model that is too slow for live", () => {
+  afterEach(cleanup);
+
+  it("says Files only on most PCs, with the honest reason, instead of Live", () => {
+    render(<ModelDetails info={multilingual} tooSlowForLive />);
+    expect(screen.queryByText("Live")).toBeNull();
+    const badge = screen.getByText("Files only on most PCs");
+    expect(badge.getAttribute("title")).toContain("Too slow for live on most PCs");
+  });
 });

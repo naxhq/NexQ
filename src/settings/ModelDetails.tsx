@@ -5,6 +5,7 @@
 import type { ReactNode } from "react";
 import { open } from "@tauri-apps/plugin-shell";
 import type { LocalSTTModelDetails } from "../lib/types";
+import { WHISPER_TOO_SLOW_REASON } from "../lib/whisperLive";
 
 /** "Spanish", "Japanese": language names in the app's language; the code itself when the browser does not know it. */
 export function languageNames(codes: string[], locale?: string): string[] {
@@ -70,15 +71,22 @@ export function PublishedAccuracy({ info }: { info: LocalSTTModelDetails }) {
   );
 }
 
-export function ModelDetails({ info }: { info: LocalSTTModelDetails }) {
+export function ModelDetails({ info, tooSlowForLive = false }: { info: LocalSTTModelDetails; tooSlowForLive?: boolean }) {
   const languagesKnown = info.languages_known !== false;
   const multilingual = languagesKnown && info.languages.length > 0;
   const estimated = (info.ram_source ?? "").toLowerCase().startsWith("estimated");
   return (
     <div className="mt-0.5 space-y-0.5 text-meta text-muted-foreground" data-testid="model-details">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-        {info.live ? (
+        {info.live && !tooSlowForLive ? (
           <span className="rounded bg-success/15 px-1.5 py-0.5 font-semibold text-success">Live</span>
+        ) : info.live ? (
+          <span
+            className="rounded bg-muted px-1.5 py-0.5 font-semibold text-foreground/70"
+            title={`${WHISPER_TOO_SLOW_REASON}. It reads a finished recording well; a faster model follows a meeting better.`}
+          >
+            Files only on most PCs
+          </span>
         ) : (
           <span
             className="rounded bg-muted px-1.5 py-0.5 font-semibold text-foreground/70"
