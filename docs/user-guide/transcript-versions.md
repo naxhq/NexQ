@@ -35,6 +35,8 @@ The panel shows the job while it runs ("Transcribing again"), and the new versio
 
 **When it can't run.** The button is off, with the reason under it, when the meeting has no recording ("This meeting has no recording to transcribe again.") or the file is gone ("The recording of this meeting is gone, so it can not be transcribed again."). If you [delete recordings automatically](configuration.md#keeping-recordings-and-transcripts), old meetings lose this option along with their audio.
 
+It is also off while the last try is still on the list. A job that is running or waiting gives "This meeting is already being transcribed again." One that failed gives "The last try failed. Retry or remove it first." and one that was interrupted (NexQ closed while it ran) gives "The last try was interrupted. Retry or remove it first." The panel row for that job shows the error with **Retry** and **Remove**, and **Cancel** while the job is waiting or running. Retry it or remove it, and the button comes back.
+
 ## Switch to another version
 
 Click **Use this transcript** on a version. Search and the AI read it from then on, and NexQ offers to regenerate the summary, since it was written from the other transcript. Nothing is written again by itself.

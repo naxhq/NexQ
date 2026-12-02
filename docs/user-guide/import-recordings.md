@@ -22,6 +22,8 @@ Every import makes a new meeting. A recording is never added to a meeting you al
 
 NexQ reads WAV, MP3, AAC and M4A, ALAC, FLAC, Ogg Vorbis and Opus, and the audio of MP4, MKV and WebM video files (the first audio track). The file picker also lists a few other extensions, such as WMA and AMR. If a file can't be read, NexQ says what it can read.
 
+A file on a network share is refused ("Pick a file from a drive on this PC, not a network share or device path."). To import it, copy it to this PC, or map the share to a drive letter first.
+
 The longest recording is **6 hours**. There is no limit on the file's size, only on its length. A longer one is refused with a message.
 
 ## Who transcribes it
@@ -35,7 +37,7 @@ The dialog lists every engine that can take a file. Services that only work live
 | **OpenAI** Whisper, or your own Whisper-compatible server | Sent to OpenAI, or to your server | One speaker |
 | **A model on this PC**: Whisper (whisper.cpp), Parakeet, the ORT streaming models, sherpa-onnx | Stays on this PC | One speaker |
 
-Each row says whether it keeps the audio on this PC or sends it away, and a note under the list says it again once you pick a cloud engine. A cloud engine needs its key in Settings, a local one needs its model downloaded. A row that can't be used says why, for example **Add a Deepgram key in Settings**. A local model that does not cover the language you chose is dimmed too ("English only"). Some sherpa-onnx models, such as SenseVoice, also need the offline speech program, which you download in Settings.
+Each row says whether it keeps the audio on this PC or sends it away, and a note under the list says it again once you pick a cloud engine. A cloud engine needs its key in Settings, a local one needs its model downloaded. A row that can't be used says why, for example **Add a Deepgram key in Settings**. A local model that does not cover the language you chose is dimmed too ("Doesn't cover French (English only)"). Some sherpa-onnx models, such as SenseVoice, also need the offline speech program, which you download in Settings.
 
 NexQ suggests one for you: the engine you use for "Them" in Settings > Audio when it can take a file, otherwise the best model downloaded to this PC, otherwise the first cloud engine that is set up. Your last choice is remembered. The names and terms in your [vocabulary](vocabulary.md) are passed on to the engines that take them.
 
