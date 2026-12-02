@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { deleteMeeting, detectedMeetingStarted, dismissMeetingPrompt } from "../lib/ipc";
 import { onMeetingAutostart, onOpenDetectedMeeting, onStartDetectedMeeting, onUndoDetectedMeeting } from "../lib/events";
 import type { StartDetectedMeetingEvent } from "../lib/events";
-import { autoStartRequest, undoDetectedMeeting } from "../lib/detectedMeeting";
+import { autoStartRequest, tooLateToUndo, undoDetectedMeeting } from "../lib/detectedMeeting";
 import { discardPostMeeting } from "../lib/postMeeting";
 import { consumeQuietStart, showMeetingOverlay, startNextMeetingQuietly } from "../lib/windows";
 import { showToast } from "../stores/toastStore";
@@ -61,16 +61,23 @@ export function useDetectedMeetings(enabled: boolean) {
       void begin(autoStartRequest(info, home), true);
     }).then(keep).catch(() => {});
     onUndoDetectedMeeting(({ meetingId }) => {
-      undoDetectedMeeting(meetingId, {
+      const meetingClock = {
         activeMeetingId: () => useMeetingStore.getState().activeMeeting?.id ?? null,
         startedAtMs: () => {
           const ms = Date.parse(useMeetingStore.getState().activeMeeting?.start_time ?? "");
           return Number.isNaN(ms) ? null : ms;
         },
+      };
+      undoDetectedMeeting(meetingId, {
+        ...meetingClock,
         discard: discardPostMeeting,
         endMeeting: endMeetingFromThisWindow,
         deleteMeeting,
         refresh: () => void useMeetingStore.getState().loadRecentMeetings(),
+      }).then((undone) => {
+        if (!undone && tooLateToUndo(meetingId, meetingClock)) {
+          showToast("Too late to undo. You can end the meeting instead.", "info");
+        }
       }).catch((err) => {
         console.error("[detectedMeetings] Undo failed:", err);
         showToast(err instanceof Error ? err.message : "Couldn't undo the meeting", "error");

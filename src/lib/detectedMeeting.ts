@@ -43,6 +43,13 @@ export interface UndoDeps {
  * and only once it has ended cleanly (a meeting that is still recording is never
  * deleted). Whether it was deleted.
  */
+/** True when Undo was refused only because the meeting is past the Undo window. */
+export function tooLateToUndo(meetingId: string, deps: Pick<UndoDeps, "activeMeetingId" | "startedAtMs" | "now">): boolean {
+  if (deps.activeMeetingId() !== meetingId) return false;
+  const startedAt = deps.startedAtMs();
+  return startedAt !== null && (deps.now ?? Date.now)() - startedAt > UNDO_WINDOW_MS;
+}
+
 export async function undoDetectedMeeting(meetingId: string, deps: UndoDeps): Promise<boolean> {
   if (deps.activeMeetingId() !== meetingId) return false;
   const startedAt = deps.startedAtMs();

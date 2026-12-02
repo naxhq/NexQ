@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { autoStartRequest, undoDetectedMeeting, UNDO_WINDOW_MS, type UndoDeps } from "./detectedMeeting";
+import { autoStartRequest, tooLateToUndo, undoDetectedMeeting, UNDO_WINDOW_MS, type UndoDeps } from "./detectedMeeting";
 import type { MeetingPromptInfo } from "./types";
 
 const info = (title: string | null = null): MeetingPromptInfo => ({
@@ -85,5 +85,21 @@ describe("undoDetectedMeeting", () => {
     const d = deps({ activeMeetingId: () => null });
     expect(await undoDetectedMeeting("m1", d)).toBe(false);
     expect(d.endMeeting).not.toHaveBeenCalled();
+  });
+});
+
+describe("tooLateToUndo", () => {
+  const at = (age: number, active: string | null = "m1", started: number | null = 1_000_000) => ({
+    activeMeetingId: () => active,
+    startedAtMs: () => started,
+    now: () => 1_000_000 + age,
+  });
+
+  it("is true only for the running meeting past the Undo window", () => {
+    expect(tooLateToUndo("m1", at(UNDO_WINDOW_MS + 1))).toBe(true);
+    expect(tooLateToUndo("m1", at(UNDO_WINDOW_MS))).toBe(false);
+    expect(tooLateToUndo("m1", at(UNDO_WINDOW_MS + 1, "m2"))).toBe(false);
+    expect(tooLateToUndo("m1", at(UNDO_WINDOW_MS + 1, null))).toBe(false);
+    expect(tooLateToUndo("m1", at(UNDO_WINDOW_MS + 1, "m1", null))).toBe(false);
   });
 });
