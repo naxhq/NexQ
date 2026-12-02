@@ -301,13 +301,16 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
 
 /// Sherpa-ONNX streaming transducer models.
 /// Uses in-process ONNX Runtime (same engine as ORT Streaming) — no separate binary needed.
-/// Note: "20M" in model names = 20 million parameters, NOT 20 megabytes.
+/// Note: "M" in these names = million parameters, NOT megabytes. The `-en-compact` model is the
+/// 20M one (sherpa-onnx-streaming-zipformer-en-20M-2023-02-17); `streaming-zipformer-en-20M` keeps its
+/// id for saved settings but is the 2023-06-26 model, converted from icefall's
+/// librispeech streaming zipformer 2023-05-17: 66.11M parameters (icefall RESULTS.md).
 /// size_bytes values are the actual download sizes (tar.bz2 archive).
 static SHERPA_ONNX_MODELS: &[ModelDefinition] = &[
     ModelDefinition {
         engine: "sherpa_onnx",
         model_id: "streaming-zipformer-en-20M",
-        display_name: "English Small (20M params, fastest)",
+        display_name: "English (66M params)",
         size_bytes: 310_414_022, // actual: 296 MB
         download_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-en-2023-06-26.tar.bz2",
         sha256: "",
@@ -400,7 +403,7 @@ static ORT_STREAMING_MODELS: &[ModelDefinition] = &[
     ModelDefinition {
         engine: "ort_streaming",
         model_id: "zipformer-en-20M",
-        display_name: "Zipformer English (20M params)",
+        display_name: "Zipformer English (66M params)",
         size_bytes: 310_414_022, // actual: 296 MB
         download_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-en-2023-06-26.tar.bz2",
         sha256: "",
