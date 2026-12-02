@@ -112,18 +112,11 @@ pub struct ProcInfo {
     pub exe: String,
 }
 
-/// Desktop call apps: executable, name shown.
-const CALL_APPS: &[(&str, &str)] = &[
-    ("zoom.exe", "Zoom"),
-    ("ms-teams.exe", "Microsoft Teams"),
-    ("teams.exe", "Microsoft Teams"),
-    ("msteams.exe", "Microsoft Teams"),
-    ("ciscocollabhost.exe", "Webex"),
-    ("webex.exe", "Webex"),
-    ("webexmta.exe", "Webex"),
-    ("slack.exe", "Slack"),
-    ("discord.exe", "Discord"),
-];
+/// Desktop call apps: executable, name shown. Straight from the meeting detector's
+/// rules, so an app the detector recognizes is also one that can be captured.
+fn call_apps() -> impl Iterator<Item = (&'static str, &'static str)> {
+    crate::meeting_detect::rules::RULES.iter().flat_map(|rule| rule.exes.iter().map(move |exe| (*exe, rule.name)))
+}
 
 const BROWSER_APPS: &[(&str, &str)] = &[
     ("chrome.exe", "Google Chrome"),
@@ -140,15 +133,15 @@ pub fn is_browser(exe: &str) -> bool {
 }
 
 pub fn is_known_call_app(exe: &str) -> bool {
-    CALL_APPS.iter().any(|(e, _)| *e == exe)
+    call_apps().any(|(e, _)| e == exe)
 }
 
 /// The name to show for an executable: a known app's own name, else the file
 /// name without ".exe", first letter capitalized.
 pub fn display_name(exe: &str) -> String {
     let exe = normalize_exe(exe);
-    if let Some((_, name)) = CALL_APPS.iter().chain(BROWSER_APPS).find(|(e, _)| *e == exe) {
-        return (*name).to_string();
+    if let Some((_, name)) = call_apps().chain(BROWSER_APPS.iter().copied()).find(|(e, _)| *e == exe) {
+        return name.to_string();
     }
     let stem = exe.strip_suffix(".exe").unwrap_or(&exe);
     let mut chars = stem.chars();
@@ -161,15 +154,8 @@ pub fn display_name(exe: &str) -> String {
 /// Executables a detected call can be running in: the desktop app first, then
 /// the browsers (a web call). `app_id` is `CallApp::id` of the detected meeting.
 fn call_candidates(app_id: &str) -> Vec<&'static str> {
-    let native: &[&str] = match app_id {
-        "zoom" => &["zoom.exe"],
-        "teams" => &["ms-teams.exe", "teams.exe", "msteams.exe"],
-        "webex" => &["ciscocollabhost.exe", "webex.exe", "webexmta.exe"],
-        "slack" => &["slack.exe"],
-        "discord" => &["discord.exe"],
-        // Google Meet and other web-only calls have no desktop app.
-        _ => &[],
-    };
+    // A web-only call (Google Meet, Whereby) has no desktop app: no executables.
+    let native: &[&str] = crate::meeting_detect::rules::RULES.iter().find(|r| r.id == app_id).map(|r| r.exes).unwrap_or(&[]);
     native.iter().copied().chain(BROWSER_APPS.iter().map(|(e, _)| *e)).collect()
 }
 
@@ -273,12 +259,12 @@ pub fn resolve(
             // No detected call (detection off, or none yet): a desktop call app
             // that is playing audio is the call.
             let active = active_pids();
-            for (exe, name) in CALL_APPS {
+            for (exe, name) in call_apps() {
                 if let Some(pid) = pick_root(exe, procs, active_pids, own_pid) {
                     // Its audio can come from a helper process of the app.
                     let tree = descendants(procs, pid);
                     if active.iter().any(|a| *a == pid || tree.contains(a)) {
-                        return Resolution::Attach { pid, exe: (*exe).to_string(), name: (*name).to_string() };
+                        return Resolution::Attach { pid, exe: exe.to_string(), name: name.to_string() };
                     }
                 }
             }
@@ -602,6 +588,25 @@ pub type StatusReporter = std::sync::Arc<dyn Fn(ThemSourceStatus) + Send + Sync>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_app_the_detector_recognizes_can_be_captured() {
+        use crate::meeting_detect::rules::RULES;
+        for rule in RULES {
+            let candidates = call_candidates(rule.id);
+            for exe in rule.exes {
+                assert!(candidates.contains(exe), "{} ({exe}) is not a capture candidate for its own call", rule.id);
+                assert!(is_known_call_app(exe), "{exe} is not offered as a call app");
+                assert_eq!(display_name(exe), rule.name);
+            }
+            // a web call (Google Meet) or any call can also run in a browser
+            for (browser, _) in BROWSER_APPS {
+                assert!(candidates.contains(browser), "{} can't be captured in {browser}", rule.id);
+            }
+        }
+        assert!(call_candidates("google_meet").iter().all(|e| is_browser(e)));
+        assert!(call_candidates("no_such_app").iter().all(|e| is_browser(e)));
+    }
 
     fn p(pid: u32, ppid: u32, exe: &str) -> ProcInfo {
         ProcInfo { pid, ppid, exe: exe.to_string() }
