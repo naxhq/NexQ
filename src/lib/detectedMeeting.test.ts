@@ -33,6 +33,7 @@ describe("undoDetectedMeeting", () => {
     startedAtMs: () => 1_000_000,
     now: () => 1_000_000 + 5_000,
     discard: vi.fn(),
+    restore: vi.fn(),
     endMeeting: vi.fn().mockResolvedValue(true),
     deleteMeeting: vi.fn().mockResolvedValue(undefined),
     refresh: vi.fn(),
@@ -54,10 +55,31 @@ describe("undoDetectedMeeting", () => {
     expect(order).toEqual(["discard", "end", "delete", "refresh"]);
   });
 
-  it("never deletes a meeting that did not end cleanly", async () => {
+  it("never deletes a meeting that did not end cleanly, and lets its after-meeting steps go again", async () => {
     const d = deps({ endMeeting: vi.fn().mockResolvedValue(false) });
     expect(await undoDetectedMeeting("m1", d)).toBe(false);
     expect(d.deleteMeeting).not.toHaveBeenCalled();
+    expect(d.restore).toHaveBeenCalledWith("m1");
+  });
+
+  it("lets the after-meeting steps go again when ending the meeting throws", async () => {
+    const d = deps({ endMeeting: vi.fn().mockRejectedValue(new Error("window gone")) });
+    await expect(undoDetectedMeeting("m1", d)).rejects.toThrow("window gone");
+    expect(d.deleteMeeting).not.toHaveBeenCalled();
+    expect(d.restore).toHaveBeenCalledWith("m1");
+  });
+
+  it("lets the after-meeting steps go again when deleting the meeting fails (it is kept)", async () => {
+    const d = deps({ deleteMeeting: vi.fn().mockRejectedValue(new Error("disk busy")) });
+    await expect(undoDetectedMeeting("m1", d)).rejects.toThrow("disk busy");
+    expect(d.refresh).not.toHaveBeenCalled();
+    expect(d.restore).toHaveBeenCalledWith("m1");
+  });
+
+  it("keeps the after-meeting steps off a meeting that was deleted", async () => {
+    const d = deps();
+    expect(await undoDetectedMeeting("m1", d)).toBe(true);
+    expect(d.restore).not.toHaveBeenCalled();
   });
 
   it("leaves a different meeting alone (the pill is about an older one)", async () => {

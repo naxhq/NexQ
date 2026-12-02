@@ -3,7 +3,7 @@ import { deleteMeeting, detectedMeetingStarted, dismissMeetingPrompt } from "../
 import { onMeetingAutostart, onOpenDetectedMeeting, onStartDetectedMeeting, onUndoDetectedMeeting } from "../lib/events";
 import type { StartDetectedMeetingEvent } from "../lib/events";
 import { autoStartRequest, tooLateToUndo, undoDetectedMeeting } from "../lib/detectedMeeting";
-import { discardPostMeeting } from "../lib/postMeeting";
+import { discardPostMeeting, restorePostMeeting } from "../lib/postMeeting";
 import { consumeQuietStart, showMeetingOverlay, startNextMeetingQuietly } from "../lib/windows";
 import { showToast } from "../stores/toastStore";
 import { useMeetingStore } from "../stores/meetingStore";
@@ -81,6 +81,7 @@ export function useDetectedMeetings(enabled: boolean) {
       undoDetectedMeeting(meetingId, {
         ...meetingClock,
         discard: discardPostMeeting,
+        restore: (id) => void restorePostMeeting(id).catch((err) => console.warn("[detectedMeetings] Could not run the after-meeting steps:", err)),
         endMeeting: endMeetingFromThisWindow,
         deleteMeeting,
         refresh: () => void useMeetingStore.getState().loadRecentMeetings(),

@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  discardPostMeeting,
   exportFailedNotice,
   failureReason,
   resetPostMeeting,
+  restorePostMeeting,
   resumePendingPostMeetings,
   retrySummary,
   runPostMeeting,
@@ -180,6 +182,43 @@ describe("after a meeting ends", () => {
     await runPostMeeting("m1", deps);
     expect(deps.generateSummary).not.toHaveBeenCalled();
     expect(deps.exportMeeting).not.toHaveBeenCalled();
+  });
+});
+
+describe("a meeting held back and then kept", () => {
+  it("is held back while it is being deleted", async () => {
+    const { deps } = setup();
+    discardPostMeeting("m1");
+    await runPostMeeting("m1", deps);
+    expect(deps.getMeeting).not.toHaveBeenCalled();
+  });
+
+  it("runs its steps as usual after it is restored", async () => {
+    const { deps, order } = setup();
+    discardPostMeeting("m1");
+    await restorePostMeeting("m1", async () => deps);
+    expect(deps.getMeeting).not.toHaveBeenCalled();
+    await runPostMeeting("m1", deps);
+    expect(order).toEqual(["summary", "title", "export"]);
+  });
+
+  it("runs the steps that were asked for while it was held back, once, when it is restored", async () => {
+    const { deps, order } = setup();
+    discardPostMeeting("m1");
+    await runPostMeeting("m1", deps);
+    expect(order).toEqual([]);
+    await restorePostMeeting("m1", async () => deps);
+    expect(order).toEqual(["summary", "title", "export"]);
+    await restorePostMeeting("m1", async () => deps);
+    await runPostMeeting("m1", deps);
+    expect(order).toEqual(["summary", "title", "export"]);
+  });
+
+  it("restoring a meeting that was never held back does nothing", async () => {
+    const { deps } = setup();
+    const makeDeps = vi.fn(async () => deps);
+    await restorePostMeeting("m1", makeDeps);
+    expect(makeDeps).not.toHaveBeenCalled();
   });
 });
 

@@ -28,8 +28,10 @@ export interface UndoDeps {
   startedAtMs: () => number | null;
   /** The clock (a test sets it). */
   now?: () => number;
-  /** The after-meeting steps (summary, title, export) must skip it. */
+  /** The after-meeting steps (summary, title, export) hold back from it while it is being deleted. */
   discard: (meetingId: string) => void;
+  /** The meeting stays: lift what `discard` did (and run the steps that were held back). */
+  restore: (meetingId: string) => void;
   /** End it through every window; false when it did not end cleanly. */
   endMeeting: () => Promise<boolean>;
   deleteMeeting: (meetingId: string) => Promise<void>;
@@ -48,15 +50,22 @@ export function tooLateToUndo(meetingId: string, deps: Pick<UndoDeps, "activeMee
  * Undo "Meeting started": end the meeting and delete it. Only the meeting the
  * pill is about, only in its first minute (a longer one has content worth keeping),
  * and only once it has ended cleanly (a meeting that is still recording is never
- * deleted). Whether it was deleted.
+ * deleted). Whether it was deleted. Whenever the meeting is kept (it did not end, ending threw, or
+ * deleting it failed) its after-meeting steps are let go again: a kept meeting still gets its summary.
  */
 export async function undoDetectedMeeting(meetingId: string, deps: UndoDeps): Promise<boolean> {
   if (deps.activeMeetingId() !== meetingId) return false;
   if (deps.startedAtMs() === null || tooLateToUndo(meetingId, deps)) return false;
   deps.discard(meetingId);
-  const ended = await deps.endMeeting();
-  if (!ended) return false;
-  await deps.deleteMeeting(meetingId);
-  deps.refresh();
-  return true;
+  let deleted = false;
+  try {
+    const ended = await deps.endMeeting();
+    if (!ended) return false;
+    await deps.deleteMeeting(meetingId);
+    deleted = true;
+    deps.refresh();
+    return true;
+  } finally {
+    if (!deleted) deps.restore(meetingId);
+  }
 }

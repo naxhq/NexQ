@@ -5,6 +5,7 @@ const h = vi.hoisted(() => ({
   handlers: {} as Record<string, (arg?: never) => void>,
   active: null as { id: string; start_time: string } | null,
   starting: false,
+  endResult: true as boolean | Error,
   calls: [] as string[],
   startFlow: undefined as unknown as ReturnType<typeof vi.fn>,
 }));
@@ -38,8 +39,9 @@ vi.mock("../lib/ipc", () => ({
 vi.mock("./useUpdater", () => ({
   endMeetingFromThisWindow: () => {
     h.calls.push("end");
-    h.active = null;
-    return Promise.resolve(true);
+    if (h.endResult instanceof Error) return Promise.reject(h.endResult);
+    if (h.endResult) h.active = null;
+    return Promise.resolve(h.endResult);
   },
 }));
 vi.mock("../lib/windows", async () => {
@@ -78,6 +80,7 @@ beforeEach(() => {
   h.handlers = {};
   h.active = null;
   h.starting = false;
+  h.endResult = true;
   h.calls = [];
   h.startFlow = vi.fn(async () => {
     h.active = { id: "m1", start_time: new Date().toISOString() };
@@ -134,6 +137,29 @@ describe("useDetectedMeetings", () => {
     const getMeeting = vi.fn();
     await runPostMeeting("m1", { getMeeting, sleep: () => Promise.resolve() } as never);
     expect(getMeeting).not.toHaveBeenCalled();
+  });
+
+  it("Undo that could not end the meeting keeps it, and its summary is still written", async () => {
+    await mount();
+    h.active = { id: "m1", start_time: new Date().toISOString() };
+    h.endResult = false;
+    await act(async () => h.handlers.undo({ meetingId: "m1" } as never));
+    expect(h.calls).toEqual(["end"]);
+    const getMeeting = vi.fn().mockResolvedValue(null);
+    await runPostMeeting("m1", { getMeeting, sleep: () => Promise.resolve(), markPending: () => Promise.resolve(), clearPending: () => Promise.resolve() } as never);
+    expect(getMeeting).toHaveBeenCalled();
+  });
+
+  it("Undo that throws while ending the meeting keeps it, says so, and its summary is still written", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await mount();
+    h.active = { id: "m1", start_time: new Date().toISOString() };
+    h.endResult = new Error("window gone");
+    await act(async () => h.handlers.undo({ meetingId: "m1" } as never));
+    expect(useToastStore.getState().toasts.map((t) => t.message)).toContain("window gone");
+    const getMeeting = vi.fn().mockResolvedValue(null);
+    await runPostMeeting("m1", { getMeeting, sleep: () => Promise.resolve(), markPending: () => Promise.resolve(), clearPending: () => Promise.resolve() } as never);
+    expect(getMeeting).toHaveBeenCalled();
   });
 
   it("Undo leaves a meeting alone once it has run for more than a minute", async () => {
