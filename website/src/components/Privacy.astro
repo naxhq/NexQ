@@ -7,6 +7,8 @@
  *   stored on your machine .............. README.md "Privacy" (meetings, transcripts, recordings, models and the RAG index live
  *                                         in the app data folder, %APPDATA%\com.nexq.app); no account README.md "Why NexQ";
  *                                         local SQLite database (CLAUDE.md, Tech Stack)
+ *   3.3.0 (PR #200): per-app audio, Windows 11 build 20348+ (docs/user-guide/audio-setup.md "Listen to One App Instead of Everything");
+ *     an added recording stays on your PC with a local engine, a cloud engine gets the whole file (import-recordings.md "Privacy").
  *   workspaces, live notes and brief .... docs/user-guide/workspaces.md ("What is shared between workspaces", "Keep separate"),
  *                                         workspace-chat.md ("What leaves your PC"), live-notes-and-brief.md ("Privacy at a glance")
  *   how long it is kept (3.2.0) ........ docs/user-guide/configuration.md "Keeping recordings and transcripts" (Forever is the default;
@@ -27,12 +29,12 @@ const ROWS: { k: string; h: string; p: string; link?: { href: string; label: str
   {
     k: 'capture',
     h: 'No bot in your call.',
-    p: 'NexQ captures audio on your own device, from your microphone and your system audio. Nobody is added to the meeting, so it works with any meeting app.',
+    p: 'NexQ captures audio on your own device, from your microphone and your system audio. Nobody is added to the meeting, so it works with any meeting app. On Windows 11 the other side can come from one app instead of everything your PC plays.',
   },
   {
     k: 'choice',
     h: 'You decide where your words go.',
-    p: 'A new install starts with online speech: Web Speech for you and Deepgram, with your key, for them. Switch both sides to an on-device engine and answer with Ollama or LM Studio, and your audio and words stay on your computer.',
+    p: 'A new install starts with online speech: Web Speech for you and Deepgram, with your key, for them. Switch both sides to an on-device engine and answer with Ollama or LM Studio, and your audio and words stay on your computer. A recording you add is sent away only if you pick a cloud engine for it.',
     link: { href: 'guides/local-call-transcription-windows/', label: 'How to keep it local' },
   },
   {

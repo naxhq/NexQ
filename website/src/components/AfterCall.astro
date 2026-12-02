@@ -19,6 +19,9 @@
  *   AI titles ("AI titles", L61-67: from what was said, a title you type is never changed), save a copy to a folder as
  *   Markdown, SRT, WebVTT or JSON ("Save a copy after each meeting", L69-85); You and Them on separate tracks that play as
  *   one mix: docs/user-guide/audio-setup.md "How recordings are stored" (L105).
+ * 3.3.0 additions (PR #200): a recording becomes a meeting (docs/user-guide/import-recordings.md), Transcribe again, versions and
+ *   Compare (transcript-versions.md), edits kept beside the original with Show original and Restore all edits (edit-transcripts.md),
+ *   the Stats view (stats.md: hours, who talked, pace, action items done, recordings on disk; counted on your PC, no AI).
  * Features list: README.md "Features" ("Audio recording with synced transcript playback", "Bookmarks,
  *   action items and topic sections", "Searchable meeting history, summaries and 'Ask a past
  *   meeting'", "AI Call Log: inspect every prompt, latency and token count").
@@ -167,6 +170,13 @@ const TABS = [
     <p class="lede">
       NexQ also names the meeting from what was said, and you can rename it. A title you type is never changed. When the
       meeting ends it can save a copy to a folder you pick, as Markdown, SRT, WebVTT or JSON.
+    </p>
+
+    <p class="lede">
+      A recording from your phone or another app can become a meeting too: drop the file on NexQ and it gets a transcript,
+      a summary and search. Transcribe a meeting again with another engine and every version is kept, so you can compare two
+      word by word. Edit a line and the original stays beside it, with a mark on the line and a button to put it back. The
+      Stats view adds up your hours, who talked and how many action items got done, counted on your computer.
     </p>
 
     <div class="ac-grid">
