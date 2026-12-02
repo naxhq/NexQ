@@ -11,7 +11,7 @@ use tokio::runtime::Handle;
 use tokio::sync::Notify;
 
 use super::engine::{Engine, JobDb, JobError, PROGRESS_EVENT};
-use super::store::JobKind;
+use super::store::{JobKind, JobStatus};
 use crate::import::providers::{self, Inventory};
 use crate::import::run::{run_import, ImportHost};
 use crate::retranscribe::{run_retranscribe, RetranscribeHost};
@@ -37,6 +37,16 @@ impl JobRunner {
 }
 
 static RUNNER: OnceLock<Arc<JobRunner>> = OnceLock::new();
+
+/// Whether a job that has not finished (waiting or running; not a failed or interrupted one)
+/// works on `meeting_id`: retention skips that meeting.
+pub fn meeting_has_waiting_or_running_job(meeting_id: &str) -> bool {
+    global().is_some_and(|runner| busy_with(&runner.engine().open_jobs(), meeting_id))
+}
+
+fn busy_with(jobs: &[super::engine::JobView], meeting_id: &str) -> bool {
+    jobs.iter().any(|j| j.meeting_id.as_deref() == Some(meeting_id) && matches!(j.status, JobStatus::Queued | JobStatus::Running))
+}
 
 /// The runner, once the app has started it (never without the meetings file).
 pub fn global() -> Option<Arc<JobRunner>> {
@@ -173,6 +183,8 @@ pub fn attach(app: &AppHandle) {
         if RUNNER.set(runner.clone()).is_err() {
             return;
         }
+        // Retention leaves a meeting alone while a job works on it.
+        crate::retention::register_meeting_busy_hook(meeting_has_waiting_or_running_job);
         loop {
             let worker = engine.clone();
             let ran = tokio::task::spawn_blocking(move || worker.run_next()).await.unwrap_or(false);
@@ -185,4 +197,47 @@ pub fn attach(app: &AppHandle) {
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::jobs::engine::JobView;
+
+    fn view(meeting: Option<&str>, status: JobStatus) -> JobView {
+        JobView {
+            id: "j".into(),
+            kind: JobKind::Retranscribe,
+            meeting_id: meeting.map(str::to_string),
+            status,
+            progress: 0.0,
+            provider: None,
+            error: None,
+            created_at: String::new(),
+            updated_at: String::new(),
+            phase: None,
+            waiting: None,
+            title: "t".into(),
+            local: true,
+            workspace_id: None,
+        }
+    }
+
+    #[test]
+    fn retention_leaves_a_meeting_alone_only_while_a_job_for_it_waits_or_runs() {
+        let jobs = vec![
+            view(Some("a"), JobStatus::Running),
+            view(Some("b"), JobStatus::Queued),
+            view(Some("c"), JobStatus::Failed),
+            view(Some("d"), JobStatus::Interrupted),
+            view(None, JobStatus::Queued),
+        ];
+        assert!(busy_with(&jobs, "a"));
+        assert!(busy_with(&jobs, "b"));
+        assert!(!busy_with(&jobs, "c"), "a failed job does not hold the meeting");
+        assert!(!busy_with(&jobs, "d"));
+        assert!(!busy_with(&jobs, "e"));
+        // no runner yet (before start-up): nothing is busy
+        assert!(!meeting_has_waiting_or_running_job("a"));
+    }
 }
