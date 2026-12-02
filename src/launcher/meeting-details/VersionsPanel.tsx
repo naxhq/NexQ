@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Check, GitCompare, Loader2, RotateCcw, Trash2 } from "lucide-react";
+import { AlertTriangle, Check, Clock, GitCompare, Loader2, RotateCcw, Trash2 } from "lucide-react";
 import { Button, ConfirmDialog, SlideOver } from "../../ui";
 import { deleteTranscriptVersion, setActiveTranscriptVersion } from "../../lib/ipc";
-import type { RetranscribeInfo, TranscriptVersion } from "../../lib/types";
+import type { JobView, RetranscribeInfo, TranscriptVersion } from "../../lib/types";
 import { openJobsOf, useJobStore } from "../../stores/jobStore";
 import { showToast } from "../../stores/toastStore";
 import { jobStatusText } from "../import/importForm";
@@ -10,6 +10,51 @@ import { shortWhen, versionOrigin, versionSize } from "./versionText";
 
 function messageOf(e: unknown): string {
   return e instanceof Error ? e.message : typeof e === "string" ? e : "Something went wrong.";
+}
+
+/** One transcribe-again job as it stands: working (Cancel), waiting (Cancel), or stopped (the reason, Retry, Remove). */
+function AgainJobRow({ job, onCancel, onRetry, onDismiss }: { job: JobView; onCancel: () => void; onRetry: () => void; onDismiss: () => void }) {
+  const stopped = job.status === "failed" || job.status === "interrupted";
+  const running = job.status === "running";
+  const text = stopped && job.status === "interrupted" ? "Interrupted. Retry to start it again." : jobStatusText(job);
+  return (
+    <div data-testid="again-job" className="rounded-lg border border-border px-3 py-2" aria-label={`Transcribing again: ${text}`}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="ui-section flex items-center gap-2 text-foreground">
+            {stopped ? (
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warning" aria-hidden="true" />
+            ) : running ? (
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin motion-reduce:animate-none text-muted-foreground" aria-hidden="true" />
+            ) : (
+              <Clock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            )}
+            {stopped ? "Transcribing again stopped" : "Transcribing again"}
+          </p>
+          <p className="ui-meta text-muted-foreground" role={stopped ? "alert" : "status"} aria-live={running ? "off" : "polite"}>
+            {text}
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          {stopped ? (
+            <>
+              <Button size="sm" onClick={onRetry}>
+                <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                Retry
+              </Button>
+              <Button size="sm" variant="ghost" onClick={onDismiss}>
+                Remove
+              </Button>
+            </>
+          ) : (
+            <Button size="sm" variant="ghost" onClick={onCancel}>
+              Cancel
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 interface Props {
@@ -32,6 +77,9 @@ interface Props {
  */
 export function VersionsPanel({ open, onClose, meetingId, versions, onVersions, onSwitched, onCompare, info, onTranscribeAgain }: Props) {
   const jobs = useJobStore((s) => s.jobs);
+  const cancelJob = useJobStore((s) => s.cancel);
+  const retryJob = useJobStore((s) => s.retry);
+  const dismissJob = useJobStore((s) => s.dismiss);
   const working = openJobsOf(jobs).filter((j) => j.kind === "retranscribe" && j.meeting_id === meetingId);
   const [busy, setBusy] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<TranscriptVersion | null>(null);
@@ -87,13 +135,7 @@ export function VersionsPanel({ open, onClose, meetingId, versions, onVersions, 
           </div>
 
           {working.map((job) => (
-            <div key={job.id} className="rounded-lg border border-border px-3 py-2" role="status" aria-label={`Transcribing again: ${jobStatusText(job)}`}>
-              <p className="ui-section flex items-center gap-2 text-foreground">
-                <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none text-muted-foreground" aria-hidden="true" />
-                Transcribing again
-              </p>
-              <p className="ui-meta text-muted-foreground">{job.status === "failed" ? job.error : jobStatusText(job)}</p>
-            </div>
+            <AgainJobRow key={job.id} job={job} onCancel={() => void cancelJob(job.id)} onRetry={() => void retryJob(job.id)} onDismiss={() => void dismissJob(job.id)} />
           ))}
 
           <ul className="space-y-2" aria-label="Transcript versions">

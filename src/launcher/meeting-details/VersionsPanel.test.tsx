@@ -2,7 +2,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const ipc = vi.hoisted(() => ({ setActiveTranscriptVersion: vi.fn(), deleteTranscriptVersion: vi.fn() }));
+const ipc = vi.hoisted(() => ({ setActiveTranscriptVersion: vi.fn(), deleteTranscriptVersion: vi.fn(), cancelJob: vi.fn(), retryJob: vi.fn(), dismissJob: vi.fn() }));
 vi.mock("../../lib/ipc", () => ipc);
 vi.mock("../../stores/toastStore", () => ({ showToast: vi.fn() }));
 
@@ -25,6 +25,23 @@ const v = (id: string, over: Partial<TranscriptVersion> = {}): TranscriptVersion
   line_count: 120,
   word_count: 1500,
   edited_count: id === "live" ? 3 : 0,
+  ...over,
+});
+const job = (id: string, meeting: string, over: Partial<JobView> = {}): JobView => ({
+  id,
+  kind: "retranscribe",
+  meeting_id: meeting,
+  status: "running",
+  progress: 0.42,
+  provider: "deepgram",
+  error: null,
+  created_at: "2026-11-10T11:00:00Z",
+  updated_at: "2026-11-10T11:00:00Z",
+  phase: "Transcribing",
+  waiting: null,
+  title: "T",
+  local: false,
+  workspace_id: null,
   ...over,
 });
 const VERSIONS = [v("again"), v("live")];
@@ -134,25 +151,43 @@ describe("transcribing again", () => {
   });
 
   it("shows the job that is working on this meeting, and not another meeting's", () => {
-    const job = (id: string, meeting: string): JobView => ({
-      id,
-      kind: "retranscribe",
-      meeting_id: meeting,
-      status: "running",
-      progress: 0.42,
-      provider: "deepgram",
-      error: null,
-      created_at: "2026-11-10T11:00:00Z",
-      updated_at: "2026-11-10T11:00:00Z",
-      phase: "Transcribing",
-      waiting: null,
-      title: "T",
-      local: false,
-      workspace_id: null,
-    });
     useJobStore.setState({ jobs: { a: job("a", "m1"), b: job("b", "other") }, loaded: true });
     mount();
     expect(screen.getAllByRole("status")).toHaveLength(1);
     expect(screen.getByRole("status").textContent).toContain("42%");
+  });
+
+  it("a running job shows the spinner and Cancel, a waiting one only Cancel", async () => {
+    useJobStore.setState({ jobs: { a: job("a", "m1"), b: job("b", "m1", { status: "queued", waiting: "Waiting for your meeting to end" }) }, loaded: true });
+    mount();
+    const rows = screen.getAllByTestId("again-job");
+    expect(rows[0].querySelector(".animate-spin")).not.toBeNull();
+    expect(rows[1].querySelector(".animate-spin")).toBeNull();
+    expect(within(rows[1]).getByText("Waiting for your meeting to end")).toBeTruthy();
+    await userEvent.click(within(rows[1]).getByRole("button", { name: "Cancel" }));
+    expect(ipc.cancelJob).toHaveBeenCalledWith("b");
+    expect(within(rows[1]).queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+
+  it("a failed job shows its error with Retry and Remove, and no spinner or Cancel", async () => {
+    useJobStore.setState({ jobs: { a: job("a", "m1", { status: "failed", error: "Deepgram refused the key." }) }, loaded: true });
+    mount();
+    const row = screen.getByTestId("again-job");
+    expect(row.querySelector(".animate-spin")).toBeNull();
+    expect(within(row).getByText("Deepgram refused the key.")).toBeTruthy();
+    expect(within(row).queryByRole("button", { name: "Cancel" })).toBeNull();
+    await userEvent.click(within(row).getByRole("button", { name: "Retry" }));
+    expect(ipc.retryJob).toHaveBeenCalledWith("a");
+    await userEvent.click(within(row).getByRole("button", { name: "Remove" }));
+    expect(ipc.dismissJob).toHaveBeenCalledWith("a");
+  });
+
+  it("an interrupted job can be retried or removed too", () => {
+    useJobStore.setState({ jobs: { a: job("a", "m1", { status: "interrupted" }) }, loaded: true });
+    mount();
+    const row = screen.getByTestId("again-job");
+    expect(within(row).getByRole("button", { name: "Retry" })).toBeTruthy();
+    expect(within(row).getByRole("button", { name: "Remove" })).toBeTruthy();
+    expect(row.querySelector(".animate-spin")).toBeNull();
   });
 });

@@ -290,7 +290,7 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
     refreshVersions();
   }, [refreshVersions]);
 
-  // A transcript made again finished (or started): the list looks again.
+  // A transcript made again finished, or its job changed: the list looks again.
   useEffect(() => {
     if (!canEditTranscript) return;
     let unlisten: (() => void) | undefined;
@@ -299,7 +299,8 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
       if (job.kind !== "retranscribe" || job.meeting_id !== meetingId) return;
       if (job.status === "done") {
         refreshVersions();
-      } else if (job.status === "running" || job.status === "queued") {
+      } else {
+        // Started, failed, cancelled or removed: whether "Transcribe again" is on has changed.
         getRetranscribeInfo(meetingId).then(setRetranscribeInfo).catch(() => {});
       }
     })

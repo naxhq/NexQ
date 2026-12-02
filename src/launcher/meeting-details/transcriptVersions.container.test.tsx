@@ -1,3 +1,4 @@
+import { emit } from "@tauri-apps/api/event";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,7 +15,7 @@ vi.mock("../../hooks/useSummaryGeneration", () => ({
 import { MeetingDetails } from "./MeetingDetailsContainer";
 import { useMeetingStore } from "../../stores/meetingStore";
 import { mockBackend } from "../../workspace/testUtils";
-import type { TranscriptEditStatus, TranscriptVersion } from "../../lib/types";
+import type { JobView, RetranscribeInfo, TranscriptEditStatus, TranscriptVersion } from "../../lib/types";
 
 const START = Date.parse("2026-11-10T10:00:00Z");
 const meeting = (summaryText: string | null) =>
@@ -140,5 +141,47 @@ describe("switching the transcript", () => {
     await userEvent.click(within(panel).getByRole("button", { name: "Use this transcript" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Transcript versions" })).toBeNull());
     expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+});
+
+describe("Transcribe again after its job ends", () => {
+  const job = (status: JobView["status"]): JobView => ({
+    id: "j1",
+    kind: "retranscribe",
+    meeting_id: "m1",
+    status,
+    progress: 0,
+    provider: "deepgram",
+    error: status === "failed" ? "It did not work." : null,
+    created_at: "2026-11-10T11:00:00Z",
+    updated_at: "2026-11-10T11:00:00Z",
+    phase: null,
+    waiting: null,
+    title: "Security review",
+    local: false,
+    workspace_id: null,
+  });
+  const FREE: RetranscribeInfo = { available: true, reason: null, layout: "split", running_job: null };
+  const BUSY: RetranscribeInfo = { available: false, reason: "The last try failed. Retry or remove it first.", layout: "split", running_job: "j1" };
+
+  it.each(["cancelled", "failed"] as const)("is read again on a %s job, so the button comes back without reopening the meeting", async (ended) => {
+    let info = BUSY;
+    const backend = mockBackend({
+      get_meeting: meeting(null),
+      get_recording_info: null,
+      get_transcript_edit_status: status({ summary_stale: false, edited_count: 0 }),
+      list_transcript_versions: [version("live", true)],
+      get_retranscribe_info: () => info,
+    });
+    render(<MeetingDetails meetingId="m1" onBack={() => {}} />);
+    await userEvent.click(await screen.findByRole("button", { name: /Versions/ }));
+    const panel = await screen.findByRole("dialog", { name: "Transcript versions" });
+    await waitFor(() => expect(within(panel).getByRole("button", { name: "Transcribe again" })).toBeDisabled());
+    expect(within(panel).getByTestId("retranscribe-reason").textContent).toContain("Retry or remove");
+    const before = backend.called("get_retranscribe_info").length;
+    info = FREE;
+    await emit("job_progress", job(ended));
+    await waitFor(() => expect(backend.called("get_retranscribe_info").length).toBeGreaterThan(before));
+    await waitFor(() => expect(within(panel).getByRole("button", { name: "Transcribe again" })).toBeEnabled());
   });
 });

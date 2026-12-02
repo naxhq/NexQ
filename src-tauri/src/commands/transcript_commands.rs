@@ -11,6 +11,7 @@ use crate::db::transcript_versions::{self, Version, VersionLine};
 use crate::import::providers;
 use crate::import::ProviderChoice;
 use crate::jobs::engine::JobView;
+use crate::jobs::store::JobStatus;
 use crate::jobs::{runner, JobKind};
 use crate::retranscribe::RetranscribeParams;
 use crate::state::AppState;
@@ -135,6 +136,15 @@ fn recording_problem(path: Option<&str>) -> Option<String> {
     }
 }
 
+/// Why "Transcribe again" is off while a job for the meeting is still in the list.
+fn busy_reason(status: JobStatus) -> &'static str {
+    match status {
+        JobStatus::Failed => "The last try failed. Retry or remove it first.",
+        JobStatus::Interrupted => "The last try was interrupted. Retry or remove it first.",
+        _ => "This meeting is already being transcribed again.",
+    }
+}
+
 /// Whether "Transcribe again" is possible for a meeting (a recording, and no such job already running).
 #[command]
 pub async fn get_retranscribe_info(meeting_id: String, state: State<'_, AppState>) -> Result<RetranscribeInfo, String> {
@@ -144,8 +154,9 @@ pub async fn get_retranscribe_info(meeting_id: String, state: State<'_, AppState
             .map_err(|_| "This meeting is not there any more.".to_string())?;
         Ok((path, crate::db::meetings::recording_layout(conn, &meeting_id).as_str().to_string()))
     })?;
-    let running_job = runner::global().and_then(|r| r.engine().open_jobs().into_iter().find(|j| j.kind == JobKind::Retranscribe && j.meeting_id.as_deref() == Some(meeting_id.as_str())).map(|j| j.id));
-    let reason = recording_problem(path.as_deref()).or_else(|| running_job.as_ref().map(|_| "This meeting is already being transcribed again.".to_string()));
+    let running_job = runner::global().and_then(|r| r.engine().open_jobs().into_iter().find(|j| j.kind == JobKind::Retranscribe && j.meeting_id.as_deref() == Some(meeting_id.as_str())).map(|j| (j.id, j.status)));
+    let reason = recording_problem(path.as_deref()).or_else(|| running_job.as_ref().map(|(_, status)| busy_reason(*status).to_string()));
+    let running_job = running_job.map(|(id, _)| id);
     Ok(RetranscribeInfo { available: reason.is_none(), reason, layout, running_job })
 }
 
@@ -213,6 +224,14 @@ pub async fn start_retranscribe(request: StartRetranscribeRequest, state: State<
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_refusal_names_what_state_the_job_is_in() {
+        assert_eq!(busy_reason(JobStatus::Failed), "The last try failed. Retry or remove it first.");
+        assert_eq!(busy_reason(JobStatus::Interrupted), "The last try was interrupted. Retry or remove it first.");
+        assert_eq!(busy_reason(JobStatus::Queued), "This meeting is already being transcribed again.");
+        assert_eq!(busy_reason(JobStatus::Running), "This meeting is already being transcribed again.");
+    }
 
     #[test]
     fn a_job_is_local_when_either_side_is_local() {
