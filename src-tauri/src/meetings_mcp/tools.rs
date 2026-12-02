@@ -177,7 +177,7 @@ pub fn list_meetings(conn: &Connection, access: &Access, args: &Value) -> Result
          FROM meetings m WHERE {cond}
          ORDER BY m.start_time DESC, m.id
          LIMIT :lim OFFSET :off",
-        visible = transcript::visible_sql("ts"),
+        visible = transcript::visible_sql_for(conn, "ts"),
     );
     let params = f.params(true, vec![(":lim", &limit), (":off", &offset)]);
     let mut stmt = conn.prepare(&sql).map_err(|e| err("Couldn't list the meetings", e))?;
@@ -302,8 +302,8 @@ pub fn search_meetings(conn: &Connection, access: &Access, args: &Value) -> Resu
                          FROM transcript_segments ts JOIN meetings m ON m.id = ts.meeting_id
                          WHERE {cond} AND ts.is_final = 1 AND {visible} AND {text} LIKE :pat ESCAPE '\\'
                          ORDER BY m.start_time DESC, ts.timestamp_ms LIMIT :lim",
-                        text = transcript::text_sql("ts"),
-                        visible = transcript::visible_sql("ts"),
+                        text = transcript::text_sql_for(conn, "ts"),
+                        visible = transcript::visible_sql_for(conn, "ts"),
                     );
                     let lim2 = (limit * 2) as i64;
                     let params = f.params(true, vec![(":pat", &pattern), (":lim", &lim2)]);
@@ -452,7 +452,7 @@ pub fn get_meeting(conn: &Connection, access: &Access, args: &Value) -> Result<V
 
     let lines: i64 = conn
         .query_row(
-            &format!("SELECT COUNT(*) FROM transcript_segments ts WHERE ts.meeting_id = ?1 AND ts.is_final = 1 AND {}", transcript::visible_sql("ts")),
+            &format!("SELECT COUNT(*) FROM transcript_segments ts WHERE ts.meeting_id = ?1 AND ts.is_final = 1 AND {}", transcript::visible_sql_for(conn, "ts")),
             [&id],
             |r| r.get(0),
         )

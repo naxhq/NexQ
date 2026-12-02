@@ -55,6 +55,16 @@ export interface TranscriptSegment {
   is_final: boolean;
   confidence: number;
   /**
+   * Saved meetings only: the line as edited. `text` is the original and never changes; what a line
+   * reads as is `edited_text ?? text` (see `transcriptText.ts`). Absent when not edited.
+   */
+  edited_text?: string | null;
+  edited_at?: string | null;
+  /** The line is left out of everything that reads the transcript (exports, summaries, search). */
+  hidden?: boolean;
+  /** A speaker label replacing `speaker` (and its tag). */
+  edited_speaker?: string | null;
+  /**
    * Frontend only (never saved): while interim words extend a final line,
    * this is the displayed text. AI requests may snapshot it as interim;
    * `text` keeps the finalized words for persistence.
@@ -2297,4 +2307,151 @@ export interface McpChange {
   path: string;
   backup: string | null;
   method: "cli" | "file";
+}
+
+// == ADD A MEETING FROM A RECORDING, AND JOBS ==
+
+export type JobKind = "import" | "retranscribe";
+export type JobStatus = "queued" | "running" | "done" | "failed" | "interrupted" | "cancelled";
+
+/** Mirrors `JobView` in src-tauri/src/jobs/engine.rs (also the payload of the `job_progress` event). */
+export interface JobView {
+  id: string;
+  kind: JobKind;
+  /** The meeting the job made (an import has none until it is done). */
+  meeting_id: string | null;
+  status: JobStatus;
+  /** 0 to 1. */
+  progress: number;
+  provider: string | null;
+  error: string | null;
+  created_at: string;
+  updated_at: string;
+  /** What is happening now ("Reading the file", "Transcribing"). */
+  phase: string | null;
+  /** Why a queued job has not started ("Waiting for your meeting to end"). */
+  waiting: string | null;
+  /** The title given, else the file's name. */
+  title: string;
+  /** It runs on this PC; a cloud job sends the audio to its provider. */
+  local: boolean;
+  workspace_id: string | null;
+}
+
+/** Mirrors `MediaInfo` in src-tauri/src/import/decode.rs. */
+export interface MediaInfo {
+  path: string;
+  file_name: string;
+  size_bytes: number;
+  duration_ms: number | null;
+  format: string;
+  codec: string;
+  sample_rate: number | null;
+  channels: number | null;
+  has_video: boolean;
+  /** RFC 3339, UTC. */
+  recorded_at: string;
+  recorded_at_source: "metadata" | "file";
+}
+
+/** Mirrors `ImportProviderOption` in src-tauri/src/import/providers.rs. */
+export interface ImportProviderOption {
+  id: string;
+  model: string | null;
+  label: string;
+  detail: string;
+  local: boolean;
+  /** The audio is sent to this provider's servers. */
+  uploads: boolean;
+  diarizes: boolean;
+  available: boolean;
+  unavailable_reason: string | null;
+  is_default: boolean;
+}
+
+/** The provider last used to add a meeting from a recording (saved in the settings). */
+export interface ImportProviderChoice {
+  id: string;
+  model: string | null;
+}
+
+/** Mirrors `StartImportRequest` in src-tauri/src/commands/import_commands.rs. */
+export interface StartImportRequest {
+  path: string;
+  title: string | null;
+  /** RFC 3339. */
+  start_time: string;
+  workspace_id: string | null;
+  language: string;
+  provider: string;
+  model: string | null;
+}
+
+// == TRANSCRIPT VERSIONS AND EDITS ==
+
+/** Mirrors `Version` in src-tauri/src/db/transcript_versions.rs. */
+export interface TranscriptVersion {
+  id: string;
+  meeting_id: string;
+  label: string;
+  source: "live" | "import" | "retranscribe";
+  provider: string | null;
+  model: string | null;
+  language: string | null;
+  /** RFC 3339. */
+  created_at: string;
+  status: "ready" | "failed";
+  is_active: boolean;
+  /** Lines that count (final, not hidden, not empty). */
+  line_count: number;
+  word_count: number;
+  /** Lines with an edit or hidden. */
+  edited_count: number;
+}
+
+/** Mirrors `VersionLine` in src-tauri/src/db/transcript_versions.rs: a line as it reads, edits applied. */
+export interface TranscriptVersionLine {
+  id: string;
+  speaker: string;
+  speaker_id: string | null;
+  speaker_tag: string | null;
+  text: string;
+  timestamp_ms: number;
+}
+
+/** Mirrors `LineEdit` in src-tauri/src/db/transcript_edits.rs. Nothing set is no edit. */
+export interface TranscriptLineEdit {
+  edited_text?: string | null;
+  hidden?: boolean;
+  edited_speaker?: string | null;
+}
+
+/** Mirrors `EditStatus` in src-tauri/src/db/transcript_edits.rs. */
+export interface TranscriptEditStatus {
+  active_version_id: string | null;
+  edited_count: number;
+  hidden_count: number;
+  changed_at: string | null;
+  summary_at: string | null;
+  /** There is a summary and an edit came after it. */
+  summary_stale: boolean;
+}
+
+/** Mirrors `RetranscribeInfo` in src-tauri/src/commands/transcript_commands.rs. */
+export interface RetranscribeInfo {
+  available: boolean;
+  reason: string | null;
+  /** "split" (You and Them separately) or "mixed" (one track; speakers are matched by time). */
+  layout: string;
+  running_job: string | null;
+}
+
+/** Mirrors `StartRetranscribeRequest` in src-tauri/src/commands/transcript_commands.rs. */
+export interface StartRetranscribeRequest {
+  meeting_id: string;
+  language: string;
+  you_provider: string;
+  you_model?: string | null;
+  them_provider: string;
+  them_model?: string | null;
 }

@@ -53,7 +53,7 @@ const MAX_QUEUE_SIZE: usize = 6;
 
 /// Strip whisper hallucination artifacts from output text.
 /// Returns empty string if the entire text is a hallucination.
-fn clean_whisper_text(text: &str) -> String {
+pub(crate) fn clean_whisper_text(text: &str) -> String {
     let trimmed = text.trim();
     if trimmed.is_empty() {
         return String::new();

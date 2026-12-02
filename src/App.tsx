@@ -53,6 +53,7 @@ import { emitOverlayMeetingReady, onWorkspaceMaterialUnavailable, onAudioCapture
 import { usePostMeeting } from "./hooks/usePostMeeting";
 import { useLiveMeetingTitle } from "./hooks/useLiveMeetingTitle";
 import { usePostMeetingNotice } from "./hooks/usePostMeetingNotice";
+import { useJobs } from "./hooks/useJobs";
 import { createCaptureStatusHandler } from "./lib/captureStatus";
 
 // This window's views start loading as the script runs, before React has rendered anything.
@@ -252,6 +253,7 @@ function App() {
 
   // LAUNCHER window: a provisional AI title while the meeting runs (cloud and CLI providers only)
   useLiveMeetingTitle(windowLabel === "launcher");
+  useJobs(windowLabel === "launcher");
 
   // LAUNCHER window: start the meeting the meeting-detection prompt asked for
   useEffect(() => {

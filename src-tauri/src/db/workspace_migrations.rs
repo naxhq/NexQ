@@ -42,6 +42,8 @@ pub const STEPS: &[Step] = &[
     Step { version: 19, name: "recording_layout", run: v19_recording_layout },
     Step { version: 20, name: "vocabulary", run: crate::vocabulary::migrate },
     Step { version: 21, name: "retention", run: crate::retention::migrate },
+    Step { version: 22, name: "jobs", run: crate::jobs::store::migrate },
+    Step { version: 23, name: "transcript_versions", run: crate::db::transcript_versions::migrate },
 ];
 
 /// The last step that belongs to the workspace group (one transaction, and
@@ -190,6 +192,7 @@ pub fn run_steps_detailed(conn: &Connection, db_path: Option<&Path>, steps: &[St
     let mut pending: Vec<&Step> = steps.iter().filter(|s| !applied.contains(&s.version)).collect();
     pending.sort_by_key(|s| s.version);
     if pending.is_empty() {
+        super::transcript_versions::mark_if_present(conn);
         return Outcome { workspace: Ok(()), later: Vec::new() };
     }
 
@@ -233,6 +236,7 @@ pub fn run_steps_detailed(conn: &Connection, db_path: Option<&Path>, steps: &[St
             params![STEP_ERROR_KEY, failures.join(" ")],
         );
     }
+    super::transcript_versions::mark_if_present(conn);
     Outcome { workspace, later: failures }
 }
 

@@ -23,6 +23,7 @@ import type {
   ThinkingSetting,
   AutoExportConfig,
   RetentionConfig,
+  ImportProviderChoice,
 } from "../lib/types";
 import {
   normalizeExtraJsonMap,
@@ -370,6 +371,8 @@ interface ConfigState {
 
   // In-person meeting mode settings
   rememberedMeetingSetup: { audioMode: AudioMode; scenario: AIScenario } | null;
+  /** The transcription provider last used to add a meeting from a recording (null: the default is offered). */
+  importProvider: ImportProviderChoice | null;
   diarizationEnabled: boolean;
   /** Remove the other side's voice that "You" picks up from the speakers. */
   echoCancellation: boolean;
@@ -516,6 +519,7 @@ interface ConfigState {
   setHotkeys: (hotkeys: HotkeyConfig) => void;
   setVerifiedCloudProviders: (providers: string[]) => void;
   setRememberedMeetingSetup: (setup: { audioMode: AudioMode; scenario: AIScenario } | null) => void;
+  setImportProvider: (choice: ImportProviderChoice | null) => void;
   setDiarizationEnabled: (enabled: boolean) => void;
   setEchoCancellation: (enabled: boolean) => void;
   setNoisePreset: (preset: string | null) => void;
@@ -618,6 +622,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
   contextStrategy: "stuffing",
   hotkeys: DEFAULT_HOTKEYS,
   rememberedMeetingSetup: null,
+  importProvider: null,
   diarizationEnabled: true,
   echoCancellation: true,
   noisePreset: null,
@@ -1040,6 +1045,10 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
     set({ rememberedMeetingSetup: setup });
     persistValue("rememberedMeetingSetup", setup);
   },
+  setImportProvider: (choice) => {
+    set({ importProvider: choice });
+    persistValue("importProvider", choice);
+  },
   setDiarizationEnabled: (enabled) => {
     set({ diarizationEnabled: enabled });
     persistValue("diarizationEnabled", enabled);
@@ -1269,6 +1278,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       const pauseThresholdMs = await store.get<number>("pauseThresholdMs");
       const activeModelPerEngine = await store.get<Record<string, string>>("activeModelPerEngine");
       const rememberedMeetingSetup = await store.get<{ audioMode: AudioMode; scenario: AIScenario } | null>("rememberedMeetingSetup");
+      const importProvider = await store.get<ImportProviderChoice | null>("importProvider");
       const diarizationEnabled = await store.get<boolean>("diarizationEnabled");
       const echoCancellation = await store.get<boolean>("echoCancellation");
       const noisePreset = await store.get<string | null>("noisePreset");
@@ -1463,6 +1473,8 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         ...(groqConfig != null && { groqConfig }),
         ...(pauseThresholdMs != null && { pauseThresholdMs }),
         ...(rememberedMeetingSetup !== undefined && { rememberedMeetingSetup: rememberedMeetingSetup ?? null }),
+        // A config saved before this setting has no key: nothing is remembered, the default is offered.
+        ...(importProvider != null && typeof importProvider.id === "string" && { importProvider: { id: importProvider.id, model: importProvider.model ?? null } }),
         ...(diarizationEnabled != null && { diarizationEnabled }),
         ...(echoCancellation != null && { echoCancellation }),
         ...(noisePreset !== undefined && { noisePreset: noisePreset ?? null }),

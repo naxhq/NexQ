@@ -1393,7 +1393,7 @@ fn normalize_deepgram_language(language: &str) -> String {
     }
 }
 
-fn deepgram_language_parameter(model: &str, language: &str) -> String {
+pub(crate) fn deepgram_language_parameter(model: &str, language: &str) -> String {
     if matches!(model, "nova-3" | "nova-3-general")
         && language.trim().eq_ignore_ascii_case("auto")
     {

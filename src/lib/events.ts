@@ -42,6 +42,7 @@ import type {
   WindowMeetingEndedEvent,
   MeetingTitleChangedEvent,
   OverlayMeetingReadyEvent,
+  JobView,
 } from "./types";
 
 // == TRANSCRIPT EVENTS ==
@@ -335,6 +336,13 @@ export function onUpdaterPrefsChanged(
   return listen<UpdaterPrefsChangedEvent>("updater_prefs_changed", (e) =>
     handler(e.payload)
   );
+}
+
+// == JOBS ==
+
+/** A job started, moved on, finished or was removed (every window hears it). */
+export function onJobProgress(handler: (job: JobView) => void): Promise<UnlistenFn> {
+  return listen<JobView>("job_progress", (e) => handler(e.payload));
 }
 
 // == MEETING WINDOW SYNC ==

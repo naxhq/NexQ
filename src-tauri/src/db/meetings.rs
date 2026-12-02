@@ -162,7 +162,7 @@ fn fill_workspace_ids(conn: &Connection, items: &mut [MeetingSummary]) {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct TranscriptSegment {
     pub id: String,
     pub meeting_id: String,
@@ -177,6 +177,16 @@ pub struct TranscriptSegment {
     pub is_final: bool,
     pub confidence: f64,
     pub created_at: String,
+    /// The line as edited (the original `text` is never changed). Absent when not edited.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edited_text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edited_at: Option<String>,
+    /// The line is left out of everything that reads the transcript.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hidden: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edited_speaker: Option<String>,
 }
 
 /// The `meeting_speakers` id under which a remote speaker tag's name is
@@ -220,6 +230,8 @@ pub fn create_meeting(conn: &Connection, title: &str) -> Result<Meeting, Databas
          VALUES (?1, ?2, ?3, '[]', '[]')",
         params![id, title, start_time],
     )?;
+    // Its transcript starts as the "Live" version (an import marks it as imported).
+    super::transcript_versions::create_initial(conn, &id, super::transcript_versions::SOURCE_LIVE)?;
 
     Ok(Meeting {
         id,
@@ -348,15 +360,16 @@ pub fn list_meetings(
     limit: u32,
     offset: u32,
 ) -> Result<Vec<MeetingSummary>, DatabaseError> {
-    let mut stmt = conn.prepare(
+    let mut stmt = conn.prepare(&format!(
         "SELECT m.id, m.title, m.start_time, m.end_time, m.duration_seconds,
-                (SELECT COUNT(*) FROM transcript_segments ts WHERE ts.meeting_id = m.id) AS segment_count,
+                (SELECT COUNT(*) FROM transcript_segments ts WHERE ts.meeting_id = m.id AND {visible}) AS segment_count,
                 CASE WHEN m.summary IS NOT NULL AND m.summary != '' THEN 1 ELSE 0 END AS has_summary,
                 m.audio_mode, m.ai_scenario
          FROM meetings m
          ORDER BY m.start_time DESC
          LIMIT ?1 OFFSET ?2",
-    )?;
+        visible = super::transcript::visible_sql_for(conn, "ts"),
+    ))?;
 
     let rows = stmt.query_map(params![limit, offset], |row| {
         Ok(MeetingSummary {
@@ -456,6 +469,10 @@ pub fn update_meeting(
         param_values.iter().map(|p| p.as_ref()).collect();
 
     let rows_affected = conn.execute(&sql, param_refs.as_slice())?;
+    if rows_affected > 0 && updates.summary.is_some() && super::transcript_versions::present(conn) {
+        // A summary older than the last edit of the transcript is shown as stale.
+        conn.execute("UPDATE meetings SET summary_at = ?2 WHERE id = ?1", params![id, chrono::Utc::now().to_rfc3339()])?;
+    }
     if rows_affected == 0 {
         return Err(DatabaseError::NotFound(format!(
             "Meeting {} not found",
@@ -526,6 +543,7 @@ pub fn delete_meeting(conn: &Connection, id: &str) -> Result<(), DatabaseError> 
         "DELETE FROM transcript_segments WHERE meeting_id = ?1",
         params![id],
     )?;
+    super::transcript_versions::delete_all_for_meeting(conn, id)?;
 
     let rows = conn.execute("DELETE FROM meetings WHERE id = ?1", params![id])?;
     if rows == 0 {
@@ -545,19 +563,22 @@ pub fn search_meetings(
 ) -> Result<Vec<MeetingSummary>, DatabaseError> {
     let search_pattern = format!("%{}%", query);
 
-    let mut stmt = conn.prepare(
+    let mut stmt = conn.prepare(&format!(
         "SELECT DISTINCT m.id, m.title, m.start_time, m.end_time, m.duration_seconds,
-                (SELECT COUNT(*) FROM transcript_segments ts WHERE ts.meeting_id = m.id) AS segment_count,
+                (SELECT COUNT(*) FROM transcript_segments c WHERE c.meeting_id = m.id AND {count_visible}) AS segment_count,
                 CASE WHEN m.summary IS NOT NULL AND m.summary != '' THEN 1 ELSE 0 END AS has_summary,
                 m.audio_mode, m.ai_scenario
          FROM meetings m
-         LEFT JOIN transcript_segments ts ON ts.meeting_id = m.id
+         LEFT JOIN transcript_segments ts ON ts.meeting_id = m.id AND {visible}
          WHERE m.title LIKE ?1
-            OR ts.text LIKE ?1
+            OR {text} LIKE ?1
             OR m.summary LIKE ?1
          ORDER BY m.start_time DESC
          LIMIT 50",
-    )?;
+        count_visible = super::transcript::visible_sql_for(conn, "c"),
+        visible = super::transcript::visible_sql_for(conn, "ts"),
+        text = super::transcript::text_sql_for(conn, "ts"),
+    ))?;
 
     let rows = stmt.query_map(params![search_pattern], |row| {
         Ok(MeetingSummary {
@@ -591,6 +612,33 @@ pub fn append_transcript_segment(
     meeting_id: &str,
     segment: &TranscriptSegment,
 ) -> Result<(), DatabaseError> {
+    if super::transcript_versions::present(conn) {
+        // A line saved again (the live text settles) keeps its edits; it joins the meeting's active version.
+        conn.execute(
+            "INSERT INTO transcript_segments
+                (id, meeting_id, text, speaker, speaker_id, timestamp_ms, is_final, confidence, created_at, speaker_tag, version_id)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10,
+                     (SELECT v.id FROM transcript_versions v WHERE v.meeting_id = ?2 AND v.is_active = 1))
+             ON CONFLICT(id) DO UPDATE SET
+                meeting_id = excluded.meeting_id, text = excluded.text, speaker = excluded.speaker, speaker_id = excluded.speaker_id,
+                timestamp_ms = excluded.timestamp_ms, is_final = excluded.is_final, confidence = excluded.confidence,
+                created_at = excluded.created_at, speaker_tag = excluded.speaker_tag,
+                version_id = COALESCE(transcript_segments.version_id, excluded.version_id)",
+            params![
+                segment.id,
+                meeting_id,
+                segment.text,
+                segment.speaker,
+                segment.speaker_id,
+                segment.timestamp_ms,
+                segment.is_final,
+                segment.confidence,
+                segment.created_at,
+                segment.speaker_tag,
+            ],
+        )?;
+        return Ok(());
+    }
     conn.execute(
         "INSERT OR REPLACE INTO transcript_segments
             (id, meeting_id, text, speaker, speaker_id, timestamp_ms, is_final, confidence, created_at, speaker_tag)
@@ -617,12 +665,22 @@ fn list_transcript_segments(
     conn: &Connection,
     meeting_id: &str,
 ) -> Result<Vec<TranscriptSegment>, DatabaseError> {
-    let mut stmt = conn.prepare(
-        "SELECT id, meeting_id, text, speaker, speaker_id, timestamp_ms, is_final, confidence, created_at, speaker_tag
+    // The active version's lines, hidden ones too (the editor shows them as removed), with their edits.
+    let edits = super::transcript_versions::present(conn);
+    let (extra, filter) = if edits {
+        (
+            "edited_text, edited_at, hidden, edited_speaker",
+            "AND (version_id IS NULL OR version_id = (SELECT v.id FROM transcript_versions v WHERE v.meeting_id = transcript_segments.meeting_id AND v.is_active = 1))",
+        )
+    } else {
+        ("NULL, NULL, 0, NULL", "")
+    };
+    let mut stmt = conn.prepare(&format!(
+        "SELECT id, meeting_id, text, speaker, speaker_id, timestamp_ms, is_final, confidence, created_at, speaker_tag, {extra}
          FROM transcript_segments
-         WHERE meeting_id = ?1
+         WHERE meeting_id = ?1 {filter}
          ORDER BY timestamp_ms ASC",
-    )?;
+    ))?;
 
     let rows = stmt.query_map(params![meeting_id], |row| {
         Ok(TranscriptSegment {
@@ -636,6 +694,10 @@ fn list_transcript_segments(
             confidence: row.get(7)?,
             created_at: row.get(8)?,
             speaker_tag: row.get(9)?,
+            edited_text: row.get(10)?,
+            edited_at: row.get(11)?,
+            hidden: row.get::<_, i64>(12)? != 0,
+            edited_speaker: row.get(13)?,
         })
     })?;
 
@@ -1075,6 +1137,7 @@ mod tests {
             is_final: true,
             confidence: 0.9,
             created_at: "2026-10-22T10:00:00Z".into(),
+            ..Default::default()
         }
     }
 

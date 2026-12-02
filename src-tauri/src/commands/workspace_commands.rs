@@ -1586,6 +1586,25 @@ mod tests {
         ("vocabulary_commands", "get_vocabulary", Read),
         ("vocabulary_commands", "set_vocabulary", Exempt("a spelling list, not access to anything; read when a meeting starts")),
         ("vocabulary_commands", "get_vocabulary_usage", Read),
+        ("import_commands", "pick_media_file", Exempt("the user picks an audio or video file in a native dialog; only its path comes back")),
+        ("import_commands", "probe_media_file", Read),
+        ("import_commands", "list_import_providers", Read),
+        ("import_commands", "start_import", Exempt("a new meeting has no session to restart; it is filed in the workspace the user picked")),
+        ("import_commands", "list_jobs", Read),
+        ("import_commands", "cancel_job", Exempt("stops the user's own background job")),
+        ("import_commands", "retry_job", Exempt("starts the user's own background job again")),
+        ("import_commands", "dismiss_job", Exempt("removes a finished job from the list")),
+        ("transcript_commands", "list_transcript_versions", Read),
+        ("transcript_commands", "get_transcript_version_lines", Read),
+        ("transcript_commands", "set_active_transcript_version", Exempt("changes which of the meeting's own transcripts is read; no access to anything new")),
+        ("transcript_commands", "delete_transcript_version", Exempt("removes one of the meeting's own old transcripts")),
+        ("transcript_commands", "get_transcript_edit_status", Read),
+        ("transcript_commands", "set_transcript_line_edit", Exempt("the meeting's own transcript text; the original is kept")),
+        ("transcript_commands", "set_transcript_line_edits", Exempt("the meeting's own transcript text; the original is kept")),
+        ("transcript_commands", "restore_transcript_edits", Exempt("puts the original lines of the meeting's own transcript back")),
+        ("transcript_commands", "reindex_meeting_transcript", Exempt("re-indexes what is already in scope")),
+        ("transcript_commands", "get_retranscribe_info", Read),
+        ("transcript_commands", "start_retranscribe", Exempt("a background job on the meeting's own recording; the result is a version beside the old one")),
     ];
 
     fn other_sources() -> Vec<(&'static str, String)> {
@@ -1599,6 +1618,8 @@ mod tests {
             ("workspace_chat_commands", code(include_str!("workspace_chat_commands.rs"))),
             ("vocabulary_commands", code(include_str!("vocabulary_commands.rs"))),
             ("retention_commands", code(include_str!("retention_commands.rs"))),
+            ("import_commands", code(include_str!("import_commands.rs"))),
+            ("transcript_commands", code(include_str!("transcript_commands.rs"))),
         ]
     }
 

@@ -8,7 +8,10 @@ mod contract;
 pub mod context;
 pub mod credentials;
 pub mod db;
+pub mod import;
 pub mod intelligence;
+pub mod jobs;
+pub mod retranscribe;
 pub mod logging;
 pub mod rag;
 pub mod sources;
@@ -53,6 +56,8 @@ use commands::audio_commands;
 // == MODULE COMMANDS: stt ==
 use commands::stt_commands;
 use commands::vocabulary_commands;
+use commands::import_commands;
+use commands::transcript_commands;
 // == MODULE COMMANDS: llm ==
 use commands::llm_commands;
 use commands::log_commands;
@@ -488,6 +493,8 @@ pub fn run() {
                 }
             });
             workspace_chat::runtime::attach(app.handle());
+            // Recordings added as meetings, and other work on saved audio, run one at a time in the background.
+            jobs::runner::attach(app.handle());
             // A quiet read-only check of the meetings file, once a day, never during a meeting.
             if app.state::<AppState>().database.is_some() {
                 let busy_app = app.handle().clone();
@@ -788,6 +795,25 @@ pub fn run() {
             vocabulary_commands::get_vocabulary,
             vocabulary_commands::set_vocabulary,
             vocabulary_commands::get_vocabulary_usage,
+            import_commands::pick_media_file,
+            import_commands::probe_media_file,
+            import_commands::list_import_providers,
+            import_commands::start_import,
+            import_commands::list_jobs,
+            import_commands::cancel_job,
+            import_commands::retry_job,
+            import_commands::dismiss_job,
+            transcript_commands::list_transcript_versions,
+            transcript_commands::get_transcript_version_lines,
+            transcript_commands::set_active_transcript_version,
+            transcript_commands::delete_transcript_version,
+            transcript_commands::get_transcript_edit_status,
+            transcript_commands::set_transcript_line_edit,
+            transcript_commands::set_transcript_line_edits,
+            transcript_commands::restore_transcript_edits,
+            transcript_commands::reindex_meeting_transcript,
+            transcript_commands::get_retranscribe_info,
+            transcript_commands::start_retranscribe,
             stt_commands::set_pause_threshold,
             stt_commands::get_pause_threshold,
             // == COMMANDS: llm ==

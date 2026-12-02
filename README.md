@@ -377,6 +377,7 @@ NexQ stands on the shoulders of
 [ONNX Runtime](https://onnxruntime.ai/) and the [`ort`](https://github.com/pykeio/ort) crate,
 [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx),
 [cpal](https://github.com/RustAudio/cpal),
+[Symphonia](https://github.com/pdeljanov/Symphonia) (MPL-2.0) for reading the audio of imported recordings,
 [rusqlite](https://github.com/rusqlite/rusqlite),
 [Zustand](https://github.com/pmndrs/zustand),
 [Tailwind CSS](https://tailwindcss.com/) and [shadcn/ui](https://ui.shadcn.com/),

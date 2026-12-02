@@ -6,7 +6,8 @@ import { cn } from "../lib/utils";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { InfoTip } from "../ui";
 
-type DragState = { dragging: boolean };
+/** `paths`: what is being dragged over the window (Tauri says so when the drag enters it). */
+type DragState = { dragging: boolean; paths: string[] };
 
 /**
  * Files dropped on the window, from Tauri's own drag-drop event. (The browser's
@@ -18,6 +19,7 @@ export function useTauriFileDrop(
   enabled = true,
 ): DragState {
   const [dragging, setDragging] = useState(false);
+  const [paths, setPaths] = useState<string[]>([]);
   const handler = useRef(onPaths);
   handler.current = onPaths;
 
@@ -29,10 +31,16 @@ export function useTauriFileDrop(
       .then(({ getCurrentWebview }) =>
         getCurrentWebview().onDragDropEvent((event) => {
           const p = event.payload;
-          if (p.type === "enter" || p.type === "over") setDragging(true);
-          else if (p.type === "leave") setDragging(false);
-          else if (p.type === "drop") {
+          if (p.type === "enter") {
+            setDragging(true);
+            setPaths(p.paths);
+          } else if (p.type === "over") setDragging(true);
+          else if (p.type === "leave") {
             setDragging(false);
+            setPaths([]);
+          } else if (p.type === "drop") {
+            setDragging(false);
+            setPaths([]);
             const { ok, skipped } = supportedPaths(p.paths);
             handler.current(ok, skipped);
           }
@@ -51,7 +59,7 @@ export function useTauriFileDrop(
     };
   }, [enabled]);
 
-  return { dragging };
+  return { dragging, paths };
 }
 
 /** Says what a drop or a pick did, in one line (null when nothing needs saying). */
