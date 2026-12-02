@@ -44,6 +44,24 @@ function open(leftId = "live", rightId = "again") {
   return render(<CompareVersions open onClose={() => {}} meetingId="m1" meetingStartMs={START} versions={VERSIONS} leftId={leftId} rightId={rightId} />);
 }
 
+describe("versions stamped on different clocks", () => {
+  it("line up row by row with the right times, whichever way each version is stamped", async () => {
+    // The live version counts from the start; the transcribed-again one carries wall-clock stamps.
+    const relative = (id: string, text: string, at: number): TranscriptVersionLine => ({ ...line(id, text, 0), timestamp_ms: at });
+    const live = [relative("a1", "hello there", 0), relative("a2", "the budget is fine", 65_000), relative("a3", "we ship friday", 125_000)];
+    const again = [line("b1", "hello there", 200), line("b2", "the budget is fine", 65_200), line("b3", "we ship friday", 125_200)];
+    ipc.getTranscriptVersionLines.mockImplementation(async (_m: string, id: string) => (id === "live" ? live : again));
+    open();
+    await waitFor(() => expect(screen.getByTestId("compare-header").textContent).toBe("No words differ"));
+    const rows = within(screen.getByRole("table")).getAllByRole("row");
+    expect(rows).toHaveLength(4); // header + 3: nothing is left on a row of its own
+    expect(within(rows[1]).getByText("0:00")).toBeTruthy();
+    expect(within(rows[2]).getByText("1:05")).toBeTruthy();
+    expect(within(rows[3]).getByText("2:05")).toBeTruthy();
+    expect(within(rows[2]).getAllByText(/budget is fine/)).toHaveLength(2);
+  });
+});
+
 describe("comparing two transcripts", () => {
   it("says how many words differ and what share that is", async () => {
     open();

@@ -13,6 +13,7 @@
  * for words only the left has, underline for words only the right has, a wavy
  * underline for words that were replaced.
  */
+import { meetingBase, relMs } from "./time";
 
 export type WordKind = "same" | "remove" | "add" | "change";
 
@@ -216,4 +217,15 @@ export function compareVersions<L extends TimedLine>(leftLines: readonly L[], ri
   const rightWords = rows.reduce((sum, row) => sum + row.diff.right.length, 0);
   const percent = percentDiffer(differ, leftWords, rightWords);
   return { rows, differ, leftWords, rightWords, percent, header: formatDifferHeader(differ, percent) };
+}
+
+/**
+ * `compareVersions` on the meeting's own clock. Versions stamp their lines differently (the live
+ * one in ms since the start, a transcribed-again one in epoch ms, or the other way round), so each
+ * line is mapped to ms since the meeting started first, and the rows' times are on that clock.
+ */
+export function compareOnMeetingClock<L extends TimedLine>(leftLines: readonly L[], rightLines: readonly L[], meetingStartMs: number | null | undefined): Comparison<L> {
+  const base = meetingBase(meetingStartMs, [...leftLines, ...rightLines].map((l) => l.timestamp_ms));
+  const onClock = (lines: readonly L[]): L[] => lines.map((l) => ({ ...l, timestamp_ms: relMs(l.timestamp_ms, base) }));
+  return compareVersions(onClock(leftLines), onClock(rightLines));
 }

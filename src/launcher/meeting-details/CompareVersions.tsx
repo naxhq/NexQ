@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { Button, ModalLayer, Select } from "../../ui";
 import { getTranscriptVersionLines } from "../../lib/ipc";
 import type { Speaker, TranscriptVersion, TranscriptVersionLine } from "../../lib/types";
-import { compareVersions, type ComparedRow, type MarkedWord } from "../../lib/wordDiff";
+import { compareOnMeetingClock, type ComparedRow, type MarkedWord } from "../../lib/wordDiff";
 import { defaultRemoteSpeakerName } from "../../lib/speakerLabels";
 import { formatTimestamp, getSpeakerLabel } from "../../lib/utils";
 import { versionName } from "./versionText";
@@ -133,7 +133,7 @@ export function CompareVersions({ open, onClose, meetingId, meetingStartMs, vers
 
   const left = leftId ? loaded[leftId] : undefined;
   const right = rightId ? loaded[rightId] : undefined;
-  const comparison = useMemo(() => (left && right ? compareVersions(left, right) : null), [left, right]);
+  const comparison = useMemo(() => (left && right ? compareOnMeetingClock(left, right, meetingStartMs) : null), [left, right, meetingStartMs]);
   const differing = useMemo(() => (comparison ? comparison.rows.map((r, i) => (r.diff.differ > 0 ? i : -1)).filter((i) => i >= 0) : []), [comparison]);
   const options = useMemo(() => versions.map((v) => ({ value: v.id, label: versionName(v), description: v.is_active ? "In use" : undefined })), [versions]);
 
@@ -157,7 +157,7 @@ export function CompareVersions({ open, onClose, meetingId, meetingStartMs, vers
     focusRow(next);
   };
 
-  const timeOf = (row: ComparedRow<TranscriptVersionLine>) => formatTimestamp(Math.max(0, row.at - meetingStartMs));
+  const timeOf = (row: ComparedRow<TranscriptVersionLine>) => formatTimestamp(row.at);
 
   return (
     <ModalLayer
