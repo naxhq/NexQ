@@ -116,6 +116,31 @@ describe("Add a meeting from a recording", () => {
     expect(screen.getByRole("radio", { name: /Deepgram/ })).toHaveAttribute("aria-checked", "true");
   });
 
+  it("the providers are one radio group: one tab stop, and the arrow keys move the choice and the focus", async () => {
+    await openWith();
+    const radio = (name: RegExp) => screen.getByRole("radio", { name });
+    // The chosen one is the tab stop; the rest, and the one that is off, are not.
+    expect(radio(/Whisper Small/)).toHaveAttribute("tabindex", "0");
+    expect(radio(/Deepgram/)).toHaveAttribute("tabindex", "-1");
+    expect(radio(/Groq/)).toHaveAttribute("tabindex", "-1");
+    radio(/Whisper Small/).focus();
+    // Down from the last usable one wraps to the first; the unavailable OpenAI is skipped.
+    fireEvent.keyDown(radio(/Whisper Small/), { key: "ArrowDown" });
+    expect(radio(/Deepgram/)).toHaveAttribute("aria-checked", "true");
+    expect(radio(/Deepgram/)).toHaveFocus();
+    expect(radio(/Deepgram/)).toHaveAttribute("tabindex", "0");
+    expect(radio(/Whisper Small/)).toHaveAttribute("tabindex", "-1");
+    fireEvent.keyDown(radio(/Deepgram/), { key: "ArrowRight" });
+    expect(radio(/Groq/)).toHaveAttribute("aria-checked", "true");
+    expect(radio(/Groq/)).toHaveFocus();
+    fireEvent.keyDown(radio(/Groq/), { key: "ArrowUp" });
+    expect(radio(/Deepgram/)).toHaveAttribute("aria-checked", "true");
+    fireEvent.keyDown(radio(/Deepgram/), { key: "End" });
+    expect(radio(/Whisper Small/)).toHaveAttribute("aria-checked", "true");
+    fireEvent.keyDown(radio(/Whisper Small/), { key: "Home" });
+    expect(radio(/Deepgram/)).toHaveAttribute("aria-checked", "true");
+  });
+
   it("a provider that needs a key is listed, off, with what to do", async () => {
     await openWith();
     const blocked = screen.getByRole("radio", { name: /OpenAI/ });

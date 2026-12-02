@@ -211,7 +211,7 @@ export function WorkspaceHeader(p: WorkspaceHeaderProps) {
   const chevron = p.collapsing && (
     <Tooltip content={expanded ? "Collapse the header" : "Show the full header"}>
       <IconButton aria-label={expanded ? "Collapse the header" : "Expand the header"} aria-expanded={expanded} onClick={p.onToggle}>
-        <ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none", expanded && "rotate-180")} aria-hidden="true" />
+        <ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-200 ease-[cubic-bezier(0.22_1_0.36_1)] motion-reduce:transition-none", expanded && "rotate-180")} aria-hidden="true" />
       </IconButton>
     </Tooltip>
   );

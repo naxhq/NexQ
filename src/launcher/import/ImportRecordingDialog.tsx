@@ -40,6 +40,7 @@ export function ImportRecordingDialog() {
   const [startError, setStartError] = useState<string | null>(null);
   const [triedStart, setTriedStart] = useState(false);
   const chooseRef = useRef<HTMLButtonElement | null>(null);
+  const radioRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const load = useCallback(async (path: string) => {
     setProbing(true);
@@ -97,6 +98,23 @@ export function ImportRecordingDialog() {
   }, [open, language]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const provider = options.find((o) => optionKey(o) === providerKey) ?? null;
+
+  // The WAI-ARIA radio pattern: one tab stop (the chosen one, else the first usable one), the arrow
+  // keys move the choice and the focus together, skipping what is not available.
+  const usableKeys = options.filter((o) => o.available).map(optionKey);
+  const tabStop = providerKey && usableKeys.includes(providerKey) ? providerKey : (usableKeys[0] ?? null);
+  const moveChoice = (from: string, key: string) => {
+    if (usableKeys.length === 0) return;
+    const at = usableKeys.indexOf(from);
+    let next: string | undefined;
+    if (key === "ArrowDown" || key === "ArrowRight") next = usableKeys[(at + 1) % usableKeys.length];
+    else if (key === "ArrowUp" || key === "ArrowLeft") next = usableKeys[(at - 1 + usableKeys.length) % usableKeys.length];
+    else if (key === "Home") next = usableKeys[0];
+    else if (key === "End") next = usableKeys[usableKeys.length - 1];
+    if (next === undefined) return;
+    setProviderKey(next);
+    radioRefs.current[next]?.focus();
+  };
   const errors = validateImport({ info, when, title, workspaceId, language, provider });
   const shown = triedStart ? errors : {};
 
@@ -258,8 +276,17 @@ export function ImportRecordingDialog() {
                   type="button"
                   role="radio"
                   aria-checked={selected}
+                  tabIndex={key === tabStop ? 0 : -1}
+                  ref={(el) => {
+                    radioRefs.current[key] = el;
+                  }}
                   disabled={!o.available}
                   onClick={() => setProviderKey(key)}
+                  onKeyDown={(e) => {
+                    if (!["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft", "Home", "End"].includes(e.key)) return;
+                    e.preventDefault();
+                    moveChoice(key, e.key);
+                  }}
                   className={cn(
                     "flex w-full items-start gap-2.5 rounded-lg border px-3 py-2 text-left outline-none transition-colors ui-focus ui-r-lg disabled:cursor-not-allowed disabled:opacity-55",
                     selected ? "border-primary/60 bg-primary/5" : "border-border hover:bg-accent/50",
