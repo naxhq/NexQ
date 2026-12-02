@@ -76,6 +76,42 @@ Select the device that your conferencing app (Zoom, Teams, etc.) uses for audio 
 
 You can verify by playing audio through your meeting app and checking that the "Them" level meter in NexQ responds.
 
+## Listen to One App Instead of Everything
+
+By default "Them" is everything your PC plays through the output you chose: the call, but also music, a video in another tab and notification sounds. If those end up in the transcript, let "Them" listen to one app only.
+
+This needs **Windows 11 (build 20348 or later)**. On an older Windows the choices are dimmed with **Needs Windows 11**, and on macOS they say per-app audio isn't available yet. It is also only offered when "Them" is an output device, and not for an in-person meeting.
+
+### Choose the app
+
+1. Open **Settings > Audio**. Under the "Them" device, find **Audio from the other side**.
+2. Pick one of three choices:
+
+| Choice | What "Them" hears |
+|---|---|
+| **All system audio** | Everything the PC plays. This is the default, and the right choice if you are unsure. |
+| **Call app (auto)** | Only the app NexQ sees the call in: Zoom, Teams, or the browser a Google Meet runs in. NexQ uses [meeting detection](meeting-detection.md) to find it, so it follows the call you are in now. While no call is found it captures all system audio and says so, so the first words of a call are not missed. |
+| **A specific app** | One app that you pick from a list. |
+
+3. With **A specific app**, pick the app from the list. It shows the call apps NexQ knows (every app listed in [meeting detection](meeting-detection.md)) that are running, and any other app playing audio now, each with its icon and **Playing audio**, **Running** or **Not running**. NexQ itself is never listed. Start the app first if it isn't there.
+
+Your choice is saved. NexQ remembers the app by its program name, not by a running copy, so it finds it again after the app restarts or after you restart NexQ. A browser is captured as a whole: every tab and window of it, not only the call.
+
+### Switch in a meeting
+
+The choice applies at once, and only "Them" is changed: transcription and the recording keep running. During a meeting, a small chip beside the "Them" control shows what it listens to. Click it to switch to **All system audio**, **Call app (auto)** or any listed app. A switch made there lasts for this meeting only and does not change your saved setting. Changing the setting in Settings while a meeting runs applies at once and replaces the choice you made in the meeting.
+
+### If the app is quiet or not running
+
+- If the app has made no sound for about 15 seconds, the meeting window shows **No audio from Zoom** (with the app's own name).
+- If it isn't running, the notice says **Zoom isn't running** as well, a few seconds after it closed. "Them" stays silent until it starts again, and NexQ attaches to it by itself when it does.
+- The notice has **Use all system audio**, which switches this meeting to all audio, and an X to dismiss it. It goes away when sound returns.
+- NexQ never switches to all audio on its own, so music can't slip into your transcript without your say.
+
+### Echo cancellation
+
+Echo cancellation still uses all system audio, whichever you choose. Your microphone stays clean even if "Them" listens to one app. See [Echo or Feedback](#echo-or-feedback).
+
 ## Transcription on macOS
 
 Audio capture and speech recognition are separate. Choose a provider for **each** party:

@@ -18,7 +18,7 @@ By default the window looks like it always did, with the transcript on the left 
 | **Brief** | A short sheet of what the workspace knows about the topic ([Live notes and the brief](live-notes-and-brief.md)) |
 | **Talking points** | Your own notes to read from ([Talking points](talking-points.md)) |
 | **Bookmarks** | The bookmarks of this meeting |
-| **Stats** | Speaker statistics |
+| **Stats** | Speaker stats for this meeting: each speaker's share of the words, their word count and when they last spoke. Not the [Stats view](stats.md) of your workspace |
 | **AI Call Log** | Every AI request of the meeting |
 | **Dev Log** | Audio and speech messages for troubleshooting |
 

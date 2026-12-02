@@ -15,12 +15,12 @@ NexQ supports 12 STT providers. Each channel ("You" and "Them") can use a differ
 | Groq Whisper | Cloud | Free tier | Very Good | Very Fast | High accuracy at no cost |
 | [Whisper API](#custom-whisper-endpoint-local-servers) | Cloud or self-hosted | OpenAI pricing / free self-hosted | Very Good | Batched (~5 s) | OpenAI or your own compatible server |
 | Cartesia | Cloud | Pay per second | Very Good | Real-time | Lines that end when the speaker finishes (English, French, Hindi, Japanese, Spanish) |
-| Whisper.cpp (local) | Local | Free | Excellent | Slow | Tiny may keep up live on fast PCs; larger models are too slow for live on most PCs. Parakeet is the live local choice |
+| Whisper.cpp (local) | Local | Free | Excellent | Slow | Tiny may keep up live on fast PCs. Base and the larger models show as "Files only on most PCs": they read recordings well but stay selectable for live use. Parakeet is the live local choice |
 | ONNX Runtime | Local | Free | Good | Medium | Balanced local option |
 | Sherpa-ONNX | Local | Free | Good | Medium | Lightweight local option |
 | ORT Streaming | Local | Free | Good | Medium | Streaming local inference |
 | Parakeet TDT | Local | Free | Very Good | Medium | High-quality local option |
-| Nemotron streaming (under ORT Streaming) | Local | Free | Very Good | Medium | Live text while people talk, from a 0.75 GB model per side; English, or 28 languages |
+| Nemotron streaming (under ORT Streaming) | Local | Free | Very Good | Medium | Live text while people talk, from a 0.75 GB model per side; English, or 28 languages. Known limit: on a laptop-class CPU the first live words can take about 1.3 to 1.6 seconds; Parakeet is faster |
 | Azure Speech | Cloud | Pay per use | Excellent | Batched (~5s) | Existing Azure Speech REST transcription |
 | Azure MAI Streaming | Cloud | [Azure pricing](https://azure.microsoft.com/en-us/pricing/details/speech/) | Not yet rated (preview) | Real-time streaming | Multilingual live transcription; interim updates and Azure finals |
 | Windows Speech | Built-in, online (no key) | Free | Fair | Real-time | No-key fallback for your mic on Windows |
@@ -35,9 +35,9 @@ NexQ supports 12 STT providers. Each channel ("You" and "Them") can use a differ
 
 **Use Cartesia** if you want each transcript line to end where the speaker actually finishes a thought. Cartesia's ink-2 model decides where each turn ends from what is being said, not only from pauses. It transcribes English, French, Hindi, Japanese and Spanish, and detects which one is spoken. Cartesia bills every second of audio it receives while a channel is unmuted, silence included: about 3 credits per second for each channel that uses it. Muting a channel closes its Cartesia stream, so muted time costs nothing. To halve the cost, use Cartesia for "Them" and Web Speech for "You".
 
-**Use a local provider** if privacy is critical or you need offline capability. For live transcription, start with Parakeet TDT 0.6B v3: it keeps up with a meeting on most PCs. Whisper with the large-v3 model provides the best local accuracy, but requires significant CPU/RAM and is too slow for live use on many PCs. Smaller models (tiny, base) are faster but less accurate.
+**Use a local provider** if privacy is critical or you need offline capability. For live transcription, start with Parakeet TDT 0.6B v3: it keeps up with a meeting on most PCs. Whisper with the large-v3 model provides the best local accuracy, but requires significant CPU/RAM. It is marked **Files only on most PCs**, so use it for recordings, or check it with **Check speed on this PC** before you rely on it live. Smaller models (tiny, base) are faster but less accurate.
 
-**For Ukrainian transcription**, select **Ukrainian** under Settings > STT Providers > Transcription language. For offline live transcription, use Parakeet TDT 0.6B v3 or an offline Sherpa-ONNX/ORT model. Whisper.cpp is too slow for live use on most PCs. Cloud options include Deepgram Nova-3, Azure Speech, Azure MAI Streaming, Groq Whisper, and the OpenAI Whisper API. Start a new meeting after changing the language. A side with its own language (see [A different language for each side](#a-different-language-for-each-side)) ignores this setting.
+**For Ukrainian transcription**, select **Ukrainian** under Settings > STT Providers > Transcription language. For offline live transcription, use Parakeet TDT 0.6B v3 or an offline Sherpa-ONNX/ORT model. Whisper.cpp models other than Tiny are marked **Files only on most PCs**, so they suit recordings better than live calls. Cloud options include Deepgram Nova-3, Azure Speech, Azure MAI Streaming, Groq Whisper, and the OpenAI Whisper API. Start a new meeting after changing the language. A side with its own language (see [A different language for each side](#a-different-language-for-each-side)) ignores this setting.
 
 **For Vietnamese transcription**, select **Vietnamese** under Settings > STT Providers > Transcription language. Deepgram Nova-3, Azure Speech, Azure MAI Streaming, and multilingual Whisper models support Vietnamese; choose a model that supports the language for each channel. The included Parakeet models do not support Vietnamese. A language change takes effect when the STT provider reconnects, so start a new meeting after changing it. A side with its own language ignores this setting.
 
@@ -196,7 +196,7 @@ Ollama is the easiest way to run a local LLM. NexQ auto-detects it on startup.
 Local Whisper provides high-accuracy transcription without sending audio to the cloud.
 
 1. Open Settings > Speech-to-Text
-2. Select a local engine for live meetings: **Sherpa-ONNX**, **ORT Streaming**, or **Parakeet TDT**. **whisper.cpp** can be picked too, but only its tiny model may keep up on a fast PC; base and larger are too slow for live on most PCs
+2. Select a local engine for live meetings: **Sherpa-ONNX**, **ORT Streaming**, or **Parakeet TDT**. **whisper.cpp** can be picked too, but only its tiny model may keep up on a fast PC. Base and larger are marked **Files only on most PCs**. They stay selectable, and **Check speed on this PC** tells you whether yours keeps up
 3. Click **Download Model** and choose a model size:
 
 | Model | Size | Accuracy | Speed | RAM Required |
