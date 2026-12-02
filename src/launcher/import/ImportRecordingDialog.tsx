@@ -12,7 +12,7 @@ import { fieldClass, hintClass, labelClass } from "../../workspace/styles";
 import type { ImportProviderOption, MediaInfo } from "../../lib/types";
 import { useImportDialog } from "./importDialogStore";
 import { ProviderRadioGroup } from "./ProviderRadioGroup";
-import { chooseProvider, formatDuration, formatSize, fromLocalInput, hasErrors, MAX_TITLE, optionKey, providerName, toLocalInput, validateImport } from "./importForm";
+import { chooseProvider, formatDuration, formatSize, fromLocalInput, hasErrors, MAX_TITLE, optionKey, toLocalInput, uploadTargets, validateImport } from "./importForm";
 
 /**
  * "Add a meeting from a recording": the file, when it was recorded, a title, the workspace,
@@ -254,7 +254,7 @@ export function ImportRecordingDialog() {
           {nothingUsable && <p className={cn(hintClass, "mt-1.5")}>Nothing is set up to transcribe a file yet. Add a key for a cloud service, or download a model, in Settings.</p>}
           {provider?.uploads && (
             <p role="note" className="ui-meta mt-2 rounded-lg bg-accent/60 px-3 py-2 text-foreground">
-              Your audio will be sent to {providerName(provider)} to be transcribed. Pick a model on this PC to keep it here.
+              Your audio is sent to {uploadTargets([provider])} to be transcribed. Pick a model on this PC to keep it here.
             </p>
           )}
           {provider && !provider.uploads && (

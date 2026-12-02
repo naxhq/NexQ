@@ -4,13 +4,10 @@ import { Button, ConfirmDialog, SlideOver } from "../../ui";
 import { deleteTranscriptVersion, setActiveTranscriptVersion } from "../../lib/ipc";
 import type { JobView, RetranscribeInfo, TranscriptVersion } from "../../lib/types";
 import { openJobsOf, useJobStore } from "../../stores/jobStore";
+import { messageOf } from "../../lib/plainError";
 import { showToast } from "../../stores/toastStore";
 import { jobStatusText } from "../import/importForm";
 import { shortWhen, versionOrigin, versionSize } from "./versionText";
-
-function messageOf(e: unknown): string {
-  return e instanceof Error ? e.message : typeof e === "string" ? e : "Something went wrong.";
-}
 
 /** One transcribe-again job as it stands: working (Cancel), waiting (Cancel), or stopped (the reason, Retry, Remove). */
 function AgainJobRow({ job, onCancel, onRetry, onDismiss }: { job: JobView; onCancel: () => void; onRetry: () => void; onDismiss: () => void }) {

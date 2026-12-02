@@ -3,16 +3,12 @@ import { Button, Dialog, Select, Switch } from "../../ui";
 import { STT_LANGUAGES } from "../../lib/sttLanguages";
 import { listImportProviders, startRetranscribe } from "../../lib/ipc";
 import type { ImportProviderOption, RetranscribeInfo } from "../../lib/types";
+import { messageOf } from "../../lib/plainError";
 import { useConfigStore } from "../../stores/configStore";
 import { showToast } from "../../stores/toastStore";
 import { ProviderRadioGroup } from "../import/ProviderRadioGroup";
 import { chooseProvider, optionKey, uploadTargets } from "../import/importForm";
-
-const hintClass = "ui-meta text-muted-foreground";
-
-function messageOf(e: unknown): string {
-  return e instanceof Error ? e.message : typeof e === "string" ? e : "Something went wrong.";
-}
+import { hintClass } from "../../workspace/styles";
 
 interface Props {
   open: boolean;

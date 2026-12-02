@@ -75,6 +75,9 @@ describe("which files are media", () => {
   it("recognizes audio and video by extension, in any case and any folder style", () => {
     for (const p of ["C:\\Users\\me\\Voice 12.M4A", "/home/me/call.mp3", "meeting.WEBM", "screen.mkv", "x.opus", "phone.3gp"]) expect(isMediaPath(p), p).toBe(true);
     for (const p of ["notes.pdf", "plan.docx", "readme.md", "log.txt", "photo.png", "noextension", ".mp3"]) expect(isMediaPath(p), p).toBe(false);
+    // A backslash path: the name is what follows the last backslash, so a hidden ".mp3" has no extension.
+    for (const p of ["D:\\rec.d\\call.mp3", "C:\\Users\\me\\Voice.WAV"]) expect(isMediaPath(p), p).toBe(true);
+    for (const p of ["C:\\Users\\me\\.mp3", "C:\\rec.mp3\\notes"]) expect(isMediaPath(p), p).toBe(false);
   });
 });
 

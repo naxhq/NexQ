@@ -10,7 +10,7 @@ export const MEDIA_EXTENSIONS = [
 ] as const;
 
 function extensionOf(path: string): string {
-  const name = path.split(/[\/]/).pop() ?? "";
+  const name = path.split(/[\\/]/).pop() ?? "";
   const dot = name.lastIndexOf(".");
   return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
 }

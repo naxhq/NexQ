@@ -106,7 +106,7 @@ describe("Add a meeting from a recording", () => {
     expect(screen.getByRole("radio", { name: /Whisper Small/ })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByText(/The audio stays on this PC/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: /Deepgram/ }));
-    expect(screen.getByRole("note")).toHaveTextContent("Your audio will be sent to Deepgram to be transcribed.");
+    expect(screen.getByRole("note")).toHaveTextContent("Your audio is sent to Deepgram to be transcribed.");
     expect(screen.getByRole("radio", { name: /Deepgram/ })).toHaveAttribute("aria-checked", "true");
   });
 
