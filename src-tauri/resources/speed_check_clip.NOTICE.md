@@ -14,5 +14,4 @@ It is two utterances of the LibriSpeech test-clean set joined with 0.3 s of sile
 - The recordings are LibriVox readings, which are in the public domain.
 - Changes: two utterances concatenated with a short silence; no other processing.
 
-There is no THIRD_PARTY_NOTICES.md in this repository yet; when one is added, copy this
-attribution into it.
+The same attribution is in THIRD_PARTY_NOTICES.md at the repository root.
