@@ -37,6 +37,8 @@ let savedConfig: Record<string, unknown> = {};
 const defaultAIConfigs = useAIActionsStore.getState().configs;
 const realLoadScenarioConfig = useScenarioStore.getState().loadScenarioConfig;
 
+const OVERLAY_VIEW_LOAD_MS = 4_000;
+
 async function launchOverlayOn(activeScenarioId: AIScenario) {
   savedConfig = { firstRunCompleted: true, activeScenarioId };
   render(<App />);
@@ -131,7 +133,8 @@ describe("the overlay's scenario chip", () => {
   it("shows the meeting's scenario, not the one loaded at launch", async () => {
     await launchOverlayOn("lecture");
     await launcherStartsMeeting("interview");
-    expect(await screen.findByText("Interview")).toBeTruthy();
+    // The meeting view is loaded on first use, which can take over a second on a busy CI machine.
+    expect(await screen.findByText("Interview", {}, { timeout: OVERLAY_VIEW_LOAD_MS })).toBeTruthy();
     expect(screen.queryByText("Lecture")).toBeNull();
   });
 
@@ -139,7 +142,7 @@ describe("the overlay's scenario chip", () => {
     await launchOverlayOn("lecture");
     savedConfig.customScenarios = [{ id: "custom_1", name: "Board review", is_custom: true }];
     await launcherStartsMeeting("custom_1");
-    expect(await screen.findByText("Board review")).toBeTruthy();
+    expect(await screen.findByText("Board review", {}, { timeout: OVERLAY_VIEW_LOAD_MS })).toBeTruthy();
   });
 });
 
