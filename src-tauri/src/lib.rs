@@ -812,6 +812,7 @@ pub fn run() {
             import_commands::list_import_providers,
             import_commands::start_import,
             import_commands::list_jobs,
+            import_commands::take_finished_jobs,
             import_commands::cancel_job,
             import_commands::retry_job,
             import_commands::dismiss_job,

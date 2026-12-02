@@ -274,6 +274,13 @@ impl Engine {
         jobs.iter().map(|j| self.view(j)).collect()
     }
 
+    /// The imports that finished and whose after-meeting steps nobody has taken up yet (the launcher
+    /// was not listening when they reported `done`). Each is returned once.
+    pub fn take_finished_imports(&self) -> Vec<JobView> {
+        let jobs = query(self.db(), |c| store::take_post_pending(c).unwrap_or_default()).unwrap_or_default();
+        jobs.iter().map(|j| self.view(j)).collect()
+    }
+
     /// Adds a job and tells the windows. The caller wakes the runner.
     pub fn enqueue(&self, kind: JobKind, provider: Option<&str>, params: &serde_json::Value) -> Result<Job, String> {
         let job = query(self.db(), |c| store::enqueue(c, kind, provider, params))

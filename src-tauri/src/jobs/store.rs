@@ -259,8 +259,46 @@ pub fn mark_done(conn: &Connection, id: &str, meeting_id: &str) -> rusqlite::Res
     let moved = transition(conn, id, JobStatus::Done, ", progress = 1, error = NULL, meeting_id = ?5", &[&meeting_id])?;
     if moved {
         forget_source_path(conn, id)?;
+        mark_post_pending(conn, id)?;
     }
     Ok(moved)
+}
+
+/// The key in a finished import's params that says its after-meeting steps (summary, title, export)
+/// have not been taken up yet. The launcher takes them up when the job reports `done`; a job that
+/// finished while no window was listening (a queued import resumed at start-up) is still marked.
+const POST_PENDING: &str = "post_pending";
+
+fn mark_post_pending(conn: &Connection, id: &str) -> rusqlite::Result<()> {
+    let Some(job) = get(conn, id)? else { return Ok(()) };
+    if job.kind != JobKind::Import {
+        return Ok(());
+    }
+    let mut value = job.params;
+    let Some(object) = value.as_object_mut() else { return Ok(()) };
+    object.insert(POST_PENDING.to_string(), serde_json::Value::Bool(true));
+    conn.execute("UPDATE jobs SET params = ?2 WHERE id = ?1", params![id, value.to_string()])?;
+    Ok(())
+}
+
+/// The finished imports whose after-meeting steps nobody has taken up yet. Each one is returned
+/// once: taking it clears the mark.
+pub fn take_post_pending(conn: &Connection) -> rusqlite::Result<Vec<Job>> {
+    let mut stmt = conn.prepare(&format!(
+        "SELECT {COLUMNS} FROM jobs WHERE status = 'done' AND kind = 'import' ORDER BY created_at, rowid"
+    ))?;
+    let done = stmt.query_map([], row_to_job)?.collect::<rusqlite::Result<Vec<_>>>()?;
+    let mut taken = Vec::new();
+    for job in done {
+        let mut value = job.params.clone();
+        let marked = value.as_object_mut().and_then(|o| o.remove(POST_PENDING)).and_then(|v| v.as_bool()).unwrap_or(false);
+        if !marked {
+            continue;
+        }
+        conn.execute("UPDATE jobs SET params = ?2 WHERE id = ?1", params![job.id, value.to_string()])?;
+        taken.push(Job { params: value, ..job });
+    }
+    Ok(taken)
 }
 
 /// A finished job keeps no path to the user's file: the row stays in the list for a while.
@@ -391,6 +429,29 @@ mod tests {
         let done = get(&conn, &job.id).unwrap().unwrap();
         assert_eq!((done.status, done.progress, done.meeting_id.as_deref()), (JobStatus::Done, 1.0, Some("m1")));
         assert!(list_open(&conn).unwrap().is_empty(), "a finished job is not listed");
+    }
+
+    #[test]
+    fn a_finished_import_is_taken_up_once_even_when_nobody_was_listening() {
+        let conn = db();
+        let done = enqueue(&conn, JobKind::Import, Some("deepgram"), &params_json()).unwrap();
+        assert!(mark_running(&conn, &done.id).unwrap());
+        assert!(mark_done(&conn, &done.id, "m1").unwrap());
+        let running = enqueue(&conn, JobKind::Import, Some("deepgram"), &params_json()).unwrap();
+        assert!(mark_running(&conn, &running.id).unwrap());
+
+        let taken = take_post_pending(&conn).unwrap();
+        assert_eq!(taken.iter().map(|j| (j.id.as_str(), j.meeting_id.as_deref())).collect::<Vec<_>>(), vec![(done.id.as_str(), Some("m1"))]);
+        assert!(take_post_pending(&conn).unwrap().is_empty(), "taken once");
+    }
+
+    #[test]
+    fn a_transcript_made_again_is_not_an_import_to_take_up() {
+        let conn = db();
+        let job = enqueue(&conn, JobKind::Retranscribe, Some("deepgram"), &params_json()).unwrap();
+        assert!(mark_running(&conn, &job.id).unwrap());
+        assert!(mark_done(&conn, &job.id, "m1").unwrap());
+        assert!(take_post_pending(&conn).unwrap().is_empty());
     }
 
     #[test]

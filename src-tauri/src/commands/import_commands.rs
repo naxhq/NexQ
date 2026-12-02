@@ -146,6 +146,13 @@ pub async fn list_jobs() -> Result<Vec<JobView>, String> {
     Ok(engine()?.open_jobs())
 }
 
+/// The imports that finished while no window was listening, once each: the launcher runs their
+/// summary, title and export. Also called when a job reports `done`, so the mark is cleared.
+#[command]
+pub async fn take_finished_jobs() -> Result<Vec<JobView>, String> {
+    Ok(engine()?.take_finished_imports())
+}
+
 /// Cancels a job: at once while it waits, at its next step while it runs.
 #[command]
 pub async fn cancel_job(job_id: String) -> Result<bool, String> {

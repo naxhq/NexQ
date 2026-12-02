@@ -724,6 +724,14 @@ export async function listJobs(): Promise<JobView[]> {
   return invoke<JobView[]>("list_jobs");
 }
 
+/**
+ * Imports that finished while no window was listening, once each (the backend clears its mark as it
+ * hands them over): the launcher runs their summary, title and export.
+ */
+export async function takeFinishedJobs(): Promise<JobView[]> {
+  return invoke<JobView[]>("take_finished_jobs");
+}
+
 export async function cancelJob(jobId: string): Promise<boolean> {
   return invoke<boolean>("cancel_job", { jobId });
 }
