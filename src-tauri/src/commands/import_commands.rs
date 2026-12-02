@@ -17,13 +17,39 @@ fn engine() -> Result<std::sync::Arc<Engine>, String> {
     runner::global().map(|r| r.engine().clone()).ok_or_else(|| "NexQ can not add recordings right now: its meetings file is not open.".to_string())
 }
 
+/// An absolute path on a drive letter of this PC (`C:\...`). Network shares, `\\?\` and
+/// `\\.\` paths are refused whatever the slashes, since Windows reads `\/host/share` as a
+/// share too. Elsewhere, any absolute path.
+fn is_local_drive_path(path: &str) -> bool {
+    let p = Path::new(path);
+    if !p.is_absolute() {
+        return false;
+    }
+    #[cfg(windows)]
+    {
+        use std::path::{Component, Prefix};
+        let starts_with_slash_pair = {
+            let mut c = path.chars();
+            matches!((c.next(), c.next()), (Some('\\' | '/'), Some('\\' | '/')))
+        };
+        if starts_with_slash_pair {
+            return false;
+        }
+        matches!(p.components().next(), Some(Component::Prefix(pre)) if matches!(pre.kind(), Prefix::Disk(_)))
+    }
+    #[cfg(not(windows))]
+    {
+        true
+    }
+}
+
 /// A path the dialog or a drop gave, checked to be a media file that exists.
 fn media_file(path: &str) -> Result<&Path, String> {
     if !decode::is_media_path(path) {
         return Err(format!("That is not an audio or video file NexQ can read. It reads {}.", decode::SUPPORTED_FORMATS));
     }
     // The webview can hand over any string: no network shares and no device paths.
-    if path.starts_with("\\\\") || path.starts_with("//") {
+    if !is_local_drive_path(path) {
         return Err("Pick a file from a drive on this PC, not a network share or device path.".to_string());
     }
     let file = Path::new(path);
@@ -161,10 +187,32 @@ mod tests {
         let err = media_file(doc.to_str().unwrap()).unwrap_err();
         assert!(err.contains("not an audio or video file") && err.contains("FLAC"), "{err}");
         assert!(media_file(dir.to_str().unwrap()).is_err(), "a folder is not a file");
-        for odd in [r"\\server\share\a.mp3", r"\\?\C:\a.mp3", r"\\.\PhysicalDrive0\a.mp3", "//server/share/a.mp3", r"\\?\UNC\server\share\a.mp3"] {
+        #[cfg(windows)]
+        for odd in [
+            r"\\server\share\a.mp3",
+            r"\\?\C:\a.mp3",
+            r"\\.\PhysicalDrive0\a.mp3",
+            "//server/share/a.mp3",
+            r"\\?\UNC\server\share\a.mp3",
+            r"\/host/share/a.mp3",
+            r"/\host\share\a.mp3",
+            r"C:a.mp3",
+            r"\a.mp3",
+            "a.mp3",
+        ] {
             let err = media_file(odd).unwrap_err();
             assert!(err.contains("network share or device"), "{odd}: {err}");
         }
         assert!(media_file(r"C:\no\such\a.exe").unwrap_err().contains("not an audio or video file"), "the extension is checked");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn only_drive_letter_paths_count_as_local() {
+        assert!(is_local_drive_path(r"C:\Users\me\a.mp3"));
+        assert!(is_local_drive_path("D:/rec/a.mp3"));
+        for odd in [r"\\server\share\a.mp3", r"\/host/share/a.mp3", r"/\host\share\a.mp3", r"\\?\C:\a.mp3", r"\\.\C:\a.mp3", r"C:a.mp3", r"\a.mp3", "a.mp3"] {
+            assert!(!is_local_drive_path(odd), "{odd}");
+        }
     }
 }
