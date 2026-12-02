@@ -1,51 +1,17 @@
 import { useEffect, useId, useMemo, useState } from "react";
-import { Cloud, Lock } from "lucide-react";
 import { Button, Dialog, Select, Switch } from "../../ui";
-import { cn } from "../../lib/utils";
 import { STT_LANGUAGES } from "../../lib/sttLanguages";
 import { listImportProviders, startRetranscribe } from "../../lib/ipc";
 import type { ImportProviderOption, RetranscribeInfo } from "../../lib/types";
 import { useConfigStore } from "../../stores/configStore";
 import { showToast } from "../../stores/toastStore";
-import { chooseProvider, optionKey } from "../import/importForm";
+import { ProviderRadioGroup } from "../import/ProviderRadioGroup";
+import { chooseProvider, optionKey, uploadTargets } from "../import/importForm";
 
 const hintClass = "ui-meta text-muted-foreground";
 
 function messageOf(e: unknown): string {
   return e instanceof Error ? e.message : typeof e === "string" ? e : "Something went wrong.";
-}
-
-/** The providers that can take a recording, one to pick. */
-function ProviderChoices({ name, options, value, onChange }: { name: string; options: ImportProviderOption[]; value: string | null; onChange: (key: string) => void }) {
-  return (
-    <div role="radiogroup" aria-label={name} className="space-y-1.5">
-      {options.map((o) => {
-        const key = optionKey(o);
-        const selected = key === value;
-        return (
-          <button
-            key={key}
-            type="button"
-            role="radio"
-            aria-checked={selected}
-            disabled={!o.available}
-            onClick={() => onChange(key)}
-            className={cn(
-              "ui-focus ui-r-lg flex w-full items-start gap-2.5 rounded-lg border px-3 py-2 text-left outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-55",
-              selected ? "border-primary/60 bg-primary/5" : "border-border hover:bg-accent/50",
-            )}
-          >
-            {o.uploads ? <Cloud className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" /> : <Lock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
-            <span className="min-w-0 flex-1">
-              <span className="ui-section block text-foreground">{o.label}</span>
-              <span className={cn(hintClass, "block")}>{o.available ? o.detail : o.unavailable_reason}</span>
-            </span>
-          </button>
-        );
-      })}
-      {options.length === 0 && <p className={hintClass}>Looking for what can transcribe a recording</p>}
-    </div>
-  );
 }
 
 interface Props {
@@ -114,7 +80,8 @@ export function RetranscribeDialog({ open, onClose, meetingId, info, onStarted }
   const you_ = separate ? options.find((o) => optionKey(o) === youKey) ?? null : them_;
   const nothingUsable = options.length > 0 && options.every((o) => !o.available);
   const unavailable = info && !info.available ? info.reason : null;
-  const uploads = !!(them_?.uploads || (split && you_?.uploads));
+  const uploadsTo = uploadTargets([them_, split ? you_ : null]);
+  const uploads = uploadsTo !== "";
   const canStart = !!them_ && !!you_ && !unavailable && !starting;
 
   const submit = async () => {
@@ -171,7 +138,7 @@ export function RetranscribeDialog({ open, onClose, meetingId, info, onStarted }
 
         <fieldset className="min-w-0" disabled={!!unavailable}>
           <legend className="ui-meta mb-1 font-medium text-muted-foreground">{split ? (separate ? "Transcribe the other people with" : "Transcribe with") : "Transcribe with"}</legend>
-          <ProviderChoices name={split && separate ? "Transcribe the other people with" : "Transcribe with"} options={options} value={themKey} onChange={setThemKey} />
+          <ProviderRadioGroup name={split && separate ? "Transcribe the other people with" : "Transcribe with"} options={options} value={themKey} onChange={setThemKey} />
         </fieldset>
 
         {split && (
@@ -180,7 +147,7 @@ export function RetranscribeDialog({ open, onClose, meetingId, info, onStarted }
             {separate && (
               <fieldset className="mt-3 min-w-0">
                 <legend className="ui-meta mb-1 font-medium text-muted-foreground">Transcribe my microphone with</legend>
-                <ProviderChoices name="Transcribe my microphone with" options={options} value={youKey} onChange={setYouKey} />
+                <ProviderRadioGroup name="Transcribe my microphone with" options={options} value={youKey} onChange={setYouKey} />
               </fieldset>
             )}
           </div>
@@ -194,7 +161,7 @@ export function RetranscribeDialog({ open, onClose, meetingId, info, onStarted }
         {nothingUsable && <p className={hintClass}>Nothing is set up to transcribe a file yet. Add a key for a cloud service, or download a model, in Settings.</p>}
         {uploads && (
           <p role="note" className="ui-meta rounded-lg bg-accent/60 px-3 py-2 text-foreground">
-            The audio will be sent to {them_?.uploads ? them_.label.split(" (")[0] : you_?.label.split(" (")[0]} to be transcribed. Pick a model on this PC to keep it here.
+            Your audio is sent to {uploadsTo} to be transcribed. Pick a model on this PC to keep it here.
           </p>
         )}
         {!uploads && them_ && (

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Cloud, FileAudio, Loader2, Lock } from "lucide-react";
+import { FileAudio, Loader2 } from "lucide-react";
 import { Button, Dialog, Select } from "../../ui";
 import { STT_LANGUAGES } from "../../lib/sttLanguages";
 import { listImportProviders, pickMediaFile, probeMediaFile, startImport } from "../../lib/ipc";
@@ -11,7 +11,8 @@ import { cn } from "../../lib/utils";
 import { fieldClass, hintClass, labelClass } from "../../workspace/styles";
 import type { ImportProviderOption, MediaInfo } from "../../lib/types";
 import { useImportDialog } from "./importDialogStore";
-import { chooseProvider, formatDuration, formatSize, fromLocalInput, hasErrors, MAX_TITLE, optionKey, toLocalInput, validateImport } from "./importForm";
+import { ProviderRadioGroup } from "./ProviderRadioGroup";
+import { chooseProvider, formatDuration, formatSize, fromLocalInput, hasErrors, MAX_TITLE, optionKey, providerName, toLocalInput, validateImport } from "./importForm";
 
 /**
  * "Add a meeting from a recording": the file, when it was recorded, a title, the workspace,
@@ -40,7 +41,6 @@ export function ImportRecordingDialog() {
   const [startError, setStartError] = useState<string | null>(null);
   const [triedStart, setTriedStart] = useState(false);
   const chooseRef = useRef<HTMLButtonElement | null>(null);
-  const radioRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const load = useCallback(async (path: string) => {
     setProbing(true);
@@ -99,22 +99,6 @@ export function ImportRecordingDialog() {
 
   const provider = options.find((o) => optionKey(o) === providerKey) ?? null;
 
-  // The WAI-ARIA radio pattern: one tab stop (the chosen one, else the first usable one), the arrow
-  // keys move the choice and the focus together, skipping what is not available.
-  const usableKeys = options.filter((o) => o.available).map(optionKey);
-  const tabStop = providerKey && usableKeys.includes(providerKey) ? providerKey : (usableKeys[0] ?? null);
-  const moveChoice = (from: string, key: string) => {
-    if (usableKeys.length === 0) return;
-    const at = usableKeys.indexOf(from);
-    let next: string | undefined;
-    if (key === "ArrowDown" || key === "ArrowRight") next = usableKeys[(at + 1) % usableKeys.length];
-    else if (key === "ArrowUp" || key === "ArrowLeft") next = usableKeys[(at - 1 + usableKeys.length) % usableKeys.length];
-    else if (key === "Home") next = usableKeys[0];
-    else if (key === "End") next = usableKeys[usableKeys.length - 1];
-    if (next === undefined) return;
-    setProviderKey(next);
-    radioRefs.current[next]?.focus();
-  };
   const errors = validateImport({ info, when, title, workspaceId, language, provider });
   const shown = triedStart ? errors : {};
 
@@ -266,49 +250,11 @@ export function ImportRecordingDialog() {
 
         <fieldset className="min-w-0">
           <legend className={labelClass}>Transcribe with</legend>
-          <div role="radiogroup" aria-label="Transcribe with" className="space-y-1.5">
-            {options.map((o) => {
-              const key = optionKey(o);
-              const selected = key === providerKey;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  tabIndex={key === tabStop ? 0 : -1}
-                  ref={(el) => {
-                    radioRefs.current[key] = el;
-                  }}
-                  disabled={!o.available}
-                  onClick={() => setProviderKey(key)}
-                  onKeyDown={(e) => {
-                    if (!["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft", "Home", "End"].includes(e.key)) return;
-                    e.preventDefault();
-                    moveChoice(key, e.key);
-                  }}
-                  className={cn(
-                    "flex w-full items-start gap-2.5 rounded-lg border px-3 py-2 text-left outline-none transition-colors ui-focus ui-r-lg disabled:cursor-not-allowed disabled:opacity-55",
-                    selected ? "border-primary/60 bg-primary/5" : "border-border hover:bg-accent/50",
-                  )}
-                >
-                  {o.uploads ? <Cloud className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" /> : <Lock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
-                  <span className="min-w-0 flex-1">
-                    <span className="ui-section block text-foreground">
-                      {o.label}
-                      {o.is_default && <span className="ui-meta ml-2 font-normal text-muted-foreground">Suggested</span>}
-                    </span>
-                    <span className={cn(hintClass, "block")}>{o.available ? o.detail : o.unavailable_reason}</span>
-                  </span>
-                </button>
-              );
-            })}
-            {options.length === 0 && <p className={hintClass}>Looking for what can transcribe a recording</p>}
-          </div>
+          <ProviderRadioGroup name="Transcribe with" options={options} value={providerKey} onChange={setProviderKey} />
           {nothingUsable && <p className={cn(hintClass, "mt-1.5")}>Nothing is set up to transcribe a file yet. Add a key for a cloud service, or download a model, in Settings.</p>}
           {provider?.uploads && (
             <p role="note" className="ui-meta mt-2 rounded-lg bg-accent/60 px-3 py-2 text-foreground">
-              Your audio will be sent to {provider.label.split(" (")[0]} to be transcribed. Pick a model on this PC to keep it here.
+              Your audio will be sent to {providerName(provider)} to be transcribed. Pick a model on this PC to keep it here.
             </p>
           )}
           {provider && !provider.uploads && (

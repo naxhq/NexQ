@@ -148,3 +148,17 @@ export function jobStatusText(job: JobView): string {
 export function isOpenJob(job: JobView): boolean {
   return job.status === "queued" || job.status === "running" || job.status === "failed" || job.status === "interrupted";
 }
+
+/** The name of a provider without its model: "Deepgram (nova-3)" is "Deepgram". */
+export function providerName(option: ImportProviderOption): string {
+  return option.label.split(" (")[0];
+}
+
+/** "Deepgram", "Deepgram and Groq": every cloud service that gets the audio, each named once. */
+export function uploadTargets(options: Array<ImportProviderOption | null | undefined>): string {
+  const names: string[] = [];
+  for (const o of options) {
+    if (o?.uploads && !names.includes(providerName(o))) names.push(providerName(o));
+  }
+  return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}

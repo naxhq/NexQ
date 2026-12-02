@@ -92,6 +92,34 @@ fn host_of(url: &str) -> String {
     url::Url::parse(url).ok().and_then(|u| u.host_str().map(str::to_string)).unwrap_or_else(|| url.to_string())
 }
 
+/// The name of a language as the language picker shows it ("ja" is "Japanese"); a code the picker
+/// does not list is shown as it came.
+fn language_name(code: &str) -> String {
+    match code {
+        "en" => "English",
+        "es" => "Spanish",
+        "fr" => "French",
+        "de" => "German",
+        "it" => "Italian",
+        "pt" => "Portuguese",
+        "ja" => "Japanese",
+        "zh" => "Chinese",
+        "ko" => "Korean",
+        "nl" => "Dutch",
+        "hi" => "Hindi",
+        "ru" => "Russian",
+        "uk" => "Ukrainian",
+        "ar" => "Arabic",
+        "tr" => "Turkish",
+        "pl" => "Polish",
+        "cs" => "Czech",
+        "sv" => "Swedish",
+        "vi" => "Vietnamese",
+        other => return other.to_string(),
+    }
+    .to_string()
+}
+
 /// Whether a model on this PC can follow `language` ("en-US", "fr-FR", "auto"). The languages
 /// come from the model registry, the data the model picker's language filter reads; a model
 /// the user added is not in it and is trusted.
@@ -114,11 +142,13 @@ pub fn local_supports(engine: &str, model_id: &str, language: &str) -> Result<()
     if languages.iter().any(|l| *l == code || *l == alias) {
         return Ok(());
     }
-    Err(match languages {
+    let asked = language_name(&code);
+    let covers = match languages {
         ["en"] => "English only".to_string(),
-        [one] => format!("Covers one language ({one})"),
-        many => format!("Covers {} languages", many.len()),
-    })
+        [one] => format!("covers one language: {}", language_name(one)),
+        many => format!("covers {} languages", many.len()),
+    };
+    Err(format!("Doesn't cover {asked} ({covers})"))
 }
 
 /// Every provider that can take a file, with whether it can be used now and why not.
@@ -408,7 +438,7 @@ mod tests {
         inventory.local_models = vec![local(WHISPER_CPP, "distil-large-v3", 5, 4), local(WHISPER_CPP, "small", 4, 3), local(PARAKEET, "parakeet-tdt-0.6b-v3-int8", 5, 4)];
         let listed = options(&inventory, "ja-JP");
         let by = |m: &str| listed.iter().find(|o| o.model.as_deref() == Some(m)).unwrap().clone();
-        assert!(!by("distil-large-v3").available && by("distil-large-v3").unavailable_reason.as_deref() == Some("English only"));
+        assert!(!by("distil-large-v3").available && by("distil-large-v3").unavailable_reason.as_deref() == Some("Doesn't cover Japanese (English only)"));
         assert!(by("small").available);
         assert!(!by("parakeet-tdt-0.6b-v3-int8").available, "Parakeet v3 does not cover Japanese");
         let english = options(&inventory, "en-US");
@@ -418,7 +448,7 @@ mod tests {
 
     #[test]
     fn nemotron_english_is_refused_for_french_and_the_multilingual_one_takes_it() {
-        assert_eq!(local_supports(ORT, "nemotron-speech-streaming-en-0.6b-560ms", "fr-FR").unwrap_err(), "English only");
+        assert_eq!(local_supports(ORT, "nemotron-speech-streaming-en-0.6b-560ms", "fr-FR").unwrap_err(), "Doesn't cover French (English only)");
         assert!(local_supports(ORT, "nemotron-speech-streaming-en-0.6b-560ms", "en-GB").is_ok());
         assert!(local_supports(ORT, "nemotron-3.5-asr-streaming-0.6b-560ms", "fr-FR").is_ok());
         assert!(local_supports(ORT, "nemotron-3.5-asr-streaming-0.6b-560ms", "no-NO").is_ok(), "Norwegian is listed as nb");
@@ -553,7 +583,7 @@ mod tests {
         let missing = resolve(&inventory, &ProviderChoice { id: WHISPER_CPP.into(), model: Some("medium".into()) }, "en-US", &[]).unwrap_err();
         assert!(missing.contains("not downloaded"), "{missing}");
         let wrong_language = resolve(&inventory, &ProviderChoice { id: PARAKEET.into(), model: None }, "ja-JP", &[]).unwrap_err();
-        assert!(wrong_language.contains("Covers 25 languages"), "{wrong_language}");
+        assert!(wrong_language.contains("Doesn't cover Japanese (covers 25 languages)"), "{wrong_language}");
     }
 
     #[test]
