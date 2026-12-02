@@ -209,18 +209,19 @@ fn group_words(words: Vec<DgWord>) -> Vec<FileSegment> {
     lines
 }
 
-/// Sends the whole file to Deepgram and returns its lines with speakers.
-pub async fn deepgram(client: &reqwest::Client, req: &DeepgramRequest, wav: Vec<u8>, check: Check<'_>, progress: &(dyn Fn(f64) + Sync)) -> Result<Vec<FileSegment>, JobError> {
+/// Sends the whole file to Deepgram and returns its lines with speakers. `opus` is the audio as
+/// Ogg Opus (a tenth of the WAV's size: one copy of a long file, not 115 MB an hour).
+pub async fn deepgram(client: &reqwest::Client, req: &DeepgramRequest, opus: Vec<u8>, check: Check<'_>, progress: &(dyn Fn(f64) + Sync)) -> Result<Vec<FileSegment>, JobError> {
     check()?;
     progress(0.05);
     // The upload of a long file takes a while: time out on the transfer, not on a fixed clock.
-    let timeout = Duration::from_secs(600 + (wav.len() / 40_000) as u64);
+    let timeout = Duration::from_secs(600 + (opus.len() / 4_000) as u64);
     let request = client
         .post(req.url())
         .header("Authorization", format!("Token {}", req.api_key))
-        .header("Content-Type", "audio/wav")
+        .header("Content-Type", "audio/ogg")
         .timeout(timeout)
-        .body(wav)
+        .body(opus)
         .send();
     let response = match cancellable(request, check).await? {
         Ok(r) => r,

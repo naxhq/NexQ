@@ -350,3 +350,18 @@ impl MediaInfo {
         }
     }
 }
+
+#[test]
+fn the_buffer_is_reserved_from_the_length_the_file_states() {
+    // 3 s of 44.1 kHz stereo: the 16 kHz buffer is sized up front, so it never has to grow.
+    let dir = temp_dir("reserve");
+    let path = dir.join("a.wav");
+    let channel = tone(440.0, 44_100, 3.0, 4000.0);
+    write_wav_i16(&path, 44_100, 2, &[channel.clone(), channel]);
+    let decoded = decode(&path);
+    assert!(decoded.samples.capacity() >= 48_000, "capacity {}", decoded.samples.capacity());
+    assert!(decoded.samples.capacity() <= 48_000 + 16_000 + 2_000, "reserved about the length plus a second: {}", decoded.samples.capacity());
+    assert_eq!(Sink::new(16_000, 1, 32_000).out.capacity() >= 32_000, true);
+    assert_eq!(Sink::new(16_000, 1, 0).out.capacity() >= 16_000, true, "a second for a file that does not say");
+    let _ = std::fs::remove_dir_all(&dir);
+}

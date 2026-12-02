@@ -93,6 +93,25 @@ pub fn encode_wav_to_opus(wav_path: &Path, opus_path: &Path) -> Result<EncodedRe
     } else {
         RecordingLayout::Mixed
     };
+    let out_file = File::create(opus_path).map_err(|e| format!("Failed to create output file: {}", e))?;
+    let total_per_channel = write_opus(reader.into_samples::<i16>().map(|s| s.map_err(|e| format!("Failed to read WAV samples: {}", e))), wav_channels, layout, BufWriter::new(out_file))?;
+
+    let size = std::fs::metadata(opus_path)
+        .map_err(|e| format!("Failed to stat output file: {}", e))?
+        .len();
+    log::info!(
+        "Encoded {:.1}s ({} layout) -> {} bytes OGG/Opus: {}",
+        total_per_channel as f64 / SAMPLE_RATE as f64,
+        layout.as_str(),
+        size,
+        opus_path.display()
+    );
+    Ok(EncodedRecording { size, layout })
+}
+
+/// Encodes interleaved 16 kHz samples (`wav_channels`: 1 or 2) as Ogg Opus into `out`, in the
+/// given layout. Returns the samples per channel it took in.
+fn write_opus<W: Write>(mut samples: impl Iterator<Item = Result<i16, String>>, wav_channels: usize, layout: RecordingLayout, out: W) -> Result<u64, String> {
     let (head, coded_channels, bitrate) = match layout {
         RecordingLayout::Split => (OpusHead::split(), 2usize, 2 * SIDE_BITRATE_BPS),
         RecordingLayout::Mixed => (OpusHead::mixed(), 1usize, MIXED_BITRATE_BPS),
@@ -122,9 +141,8 @@ pub fn encode_wav_to_opus(wav_path: &Path, opus_path: &Path) -> Result<EncodedRe
         return Err(format!("Failed to set Opus bitrate (error {})", rc));
     }
 
-    // ── Output file and headers ──────────────────────────────────────────────
-    let out_file = File::create(opus_path).map_err(|e| format!("Failed to create output file: {}", e))?;
-    let mut pkt_writer = PacketWriter::new(BufWriter::new(out_file));
+    // ── Output headers ───────────────────────────────────────────────────────
+    let mut pkt_writer = PacketWriter::new(out);
     let serial: u32 = 0x4e455851; // "NEXQ"
     pkt_writer
         .write_packet(head.to_bytes(), serial, PacketWriteEndInfo::EndPage, 0)
@@ -134,7 +152,6 @@ pub fn encode_wav_to_opus(wav_path: &Path, opus_path: &Path) -> Result<EncodedRe
         .map_err(|e| format!("Failed to write OpusTags: {}", e))?;
 
     // ── Encode ───────────────────────────────────────────────────────────────
-    let mut samples = reader.into_samples::<i16>();
     let mut frame = vec![0i16; FRAME_SAMPLES * coded_channels];
     let mut packet = vec![0u8; MAX_PACKET_BYTES];
     let mut total_per_channel: u64 = 0; // input samples per channel
@@ -155,7 +172,7 @@ pub fn encode_wav_to_opus(wav_path: &Path, opus_path: &Path) -> Result<EncodedRe
                             frame[filled * 2 + 1] = s;
                         }
                     }
-                    Some(Err(e)) => return Err(format!("Failed to read WAV samples: {}", e)),
+                    Some(Err(e)) => return Err(e),
                     None => break 'fill, // end, or a torn last frame: dropped
                 }
             }
@@ -202,18 +219,15 @@ pub fn encode_wav_to_opus(wav_path: &Path, opus_path: &Path) -> Result<EncodedRe
         .into_inner()
         .flush()
         .map_err(|e| format!("Failed to flush output: {}", e))?;
+    Ok(total_per_channel)
+}
 
-    let size = std::fs::metadata(opus_path)
-        .map_err(|e| format!("Failed to stat output file: {}", e))?
-        .len();
-    log::info!(
-        "Encoded {:.1}s ({} layout) -> {} bytes OGG/Opus: {}",
-        total_per_channel as f64 / SAMPLE_RATE as f64,
-        layout.as_str(),
-        size,
-        opus_path.display()
-    );
-    Ok(EncodedRecording { size, layout })
+/// Encodes mono 16 kHz samples as an Ogg Opus file in memory (32 kbps speech, about a tenth of the
+/// WAV's size). For uploads: a file of any length goes up as a few MB.
+pub fn encode_mono_samples_to_opus(samples: &[i16]) -> Result<Vec<u8>, String> {
+    let mut out = Vec::new();
+    write_opus(samples.iter().map(|s| Ok(*s)), 1, RecordingLayout::Mixed, &mut out)?;
+    Ok(out)
 }
 
 /// Channel count of a recording WAV (1 for the old mono files).

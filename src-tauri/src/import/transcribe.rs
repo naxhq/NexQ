@@ -85,7 +85,9 @@ pub fn transcribe(
         }
         FileProvider::Deepgram(request) => {
             let client = crate::net::client();
-            let lines = handle.block_on(cloud::deepgram(&client, request, wav_bytes(samples), check, progress))?;
+            // Ogg Opus, not a WAV: the upload is a tenth of the size and no second copy of the audio is held.
+            let opus = crate::audio::encoder::encode_mono_samples_to_opus(samples).map_err(|e| JobError::Failed(format!("Could not prepare the audio for upload: {e}")))?;
+            let lines = handle.block_on(cloud::deepgram(&client, request, opus, check, progress))?;
             Ok(Transcribed { lines, diarized: true })
         }
         FileProvider::Whisper(request) => {
@@ -118,6 +120,12 @@ mod tests {
         let provider = FileProvider::Deepgram(DeepgramRequest { base_url: mock.base.clone(), api_key: "k".into(), model: "nova-3".into(), language: "en-US".into(), keyterms: vec![] });
         assert!(provider.sends_audio_away() && provider.tells_speakers_apart());
         let out = run(provider, tone(2.0)).await.unwrap();
+        // The upload is Ogg Opus, far smaller than the WAV of the same audio.
+        let sent = mock.request(0);
+        assert_eq!(sent.headers.get("content-type").map(String::as_str), Some("audio/ogg"));
+        assert_eq!(&sent.body[..4], b"OggS");
+        assert!(sent.body.windows(8).any(|w| w == b"OpusHead"));
+        assert!(sent.body.len() < wav_bytes(&tone(2.0)).len() / 4, "{} bytes", sent.body.len());
         assert!(out.diarized);
         assert_eq!(out.lines.iter().map(|l| l.speaker).collect::<Vec<_>>(), [Some(1), Some(2)]);
         assert_eq!(mock.count(), 1);

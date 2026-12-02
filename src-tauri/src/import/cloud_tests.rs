@@ -94,16 +94,17 @@ fn a_deepgram_answer_that_is_not_a_transcript_is_an_error() {
 async fn deepgram_gets_the_file_with_the_key_and_gives_back_the_speakers() {
     let mock = serve(|_, _| Reply::json(200, DG_UTTERANCES)).await;
     let samples = tone(2.0, 4000.0);
-    let lines = deepgram(&crate::net::client(), &dg(&mock.base), super::super::chunking::wav_bytes(&samples), &no_stop, &|_| {}).await.unwrap();
+    let opus = crate::audio::encoder::encode_mono_samples_to_opus(&samples).unwrap();
+    let lines = deepgram(&crate::net::client(), &dg(&mock.base), opus.clone(), &no_stop, &|_| {}).await.unwrap();
     assert_eq!(lines.len(), 2);
     assert_eq!(mock.count(), 1);
     let sent = mock.request(0);
     assert_eq!(sent.method, "POST");
     assert!(sent.target.starts_with("/v1/listen?") && sent.target.contains("diarize=true") && sent.target.contains("keyterm=NexQ"), "{}", sent.target);
     assert_eq!(sent.headers.get("authorization").map(String::as_str), Some("Token test-key"));
-    assert_eq!(sent.headers.get("content-type").map(String::as_str), Some("audio/wav"));
-    assert_eq!(&sent.body[..4], b"RIFF", "the audio is sent as a WAV");
-    assert_eq!(sent.body.len(), WAV_HEADER + samples.len() * 2);
+    assert_eq!(sent.headers.get("content-type").map(String::as_str), Some("audio/ogg"));
+    assert_eq!(&sent.body[..4], b"OggS", "the audio is sent as Ogg Opus");
+    assert_eq!(sent.body, opus);
 }
 
 #[tokio::test]

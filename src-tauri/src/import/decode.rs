@@ -380,8 +380,12 @@ struct Sink {
 }
 
 impl Sink {
-    fn new(from_rate: u32, channels: u16) -> Self {
-        Self { resampler: StreamResampler::new(from_rate, SAMPLE_RATE, channels), out: Vec::new(), limit: MAX_DURATION_SECS as usize * SAMPLE_RATE as usize }
+    /// `expected`: samples at 16 kHz the file should give (from the length it states; 0 when
+    /// unknown). The buffer is reserved once, with a second to spare, so an hour of audio is
+    /// not copied again and again as it grows.
+    fn new(from_rate: u32, channels: u16, expected: usize) -> Self {
+        let limit = MAX_DURATION_SECS as usize * SAMPLE_RATE as usize;
+        Self { resampler: StreamResampler::new(from_rate, SAMPLE_RATE, channels), out: Vec::with_capacity(expected.saturating_add(SAMPLE_RATE as usize).min(limit)), limit }
     }
 
     fn push(&mut self, interleaved: &[i16]) -> Result<(), DecodeError> {
@@ -402,6 +406,8 @@ pub fn decode_file(path: &Path, on_progress: OnProgress<'_>) -> Result<DecodedAu
     let total_frames = params.n_frames;
     let source_rate = params.sample_rate.unwrap_or(SAMPLE_RATE);
     let is_opus = params.codec == CODEC_TYPE_OPUS;
+    // 16 kHz samples the file says it holds: the buffer is reserved for them up front.
+    let expected = total_frames.map_or(0, |n| (n as u128 * SAMPLE_RATE as u128 / source_rate.max(1) as u128).min(usize::MAX as u128) as usize);
 
     let mut symphonia_decoder = None;
     let mut opus = None;
@@ -409,7 +415,7 @@ pub fn decode_file(path: &Path, on_progress: OnProgress<'_>) -> Result<DecodedAu
     if is_opus {
         let extra = params.extra_data.as_deref().ok_or_else(|| DecodeError::failed("This Opus audio has no header."))?;
         let packets = OpusPackets::new(extra)?;
-        sink = Sink::new(SAMPLE_RATE, packets.channels as u16);
+        sink = Sink::new(SAMPLE_RATE, packets.channels as u16, expected);
         opus = Some(packets);
     } else {
         if params.codec == CODEC_TYPE_NULL {
@@ -419,7 +425,7 @@ pub fn decode_file(path: &Path, on_progress: OnProgress<'_>) -> Result<DecodedAu
             .make(&params, &DecoderOptions::default())
             .map_err(|_| unsupported_codec(&describe_codec(&params)))?;
         symphonia_decoder = Some(decoder);
-        sink = Sink::new(source_rate, 1); // replaced on the first packet, when the channel count is known
+        sink = Sink::new(source_rate, 1, expected); // replaced on the first packet, when the channel count is known
     }
 
     // Ogg Opus says how many samples it holds (48 kHz, counted from the start of the encoder's
@@ -460,7 +466,7 @@ pub fn decode_file(path: &Path, on_progress: OnProgress<'_>) -> Result<DecodedAu
             match decoder.decode(&packet) {
                 Ok(decoded) => {
                     if !channels_known {
-                        sink = Sink::new(decoded.spec().rate, decoded.spec().channels.count() as u16);
+                        sink = Sink::new(decoded.spec().rate, decoded.spec().channels.count() as u16, expected);
                         channels_known = true;
                     }
                     let buf = sample_buf.get_or_insert_with(|| SampleBuffer::<i16>::new(decoded.capacity() as u64, *decoded.spec()));
