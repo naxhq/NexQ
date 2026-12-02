@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({
   handlers: {} as Record<string, (arg?: never) => void>,
   active: null as { id: string; start_time: string } | null,
+  starting: false,
   calls: [] as string[],
   startFlow: undefined as unknown as ReturnType<typeof vi.fn>,
 }));
@@ -51,6 +52,9 @@ vi.mock("../stores/meetingStore", () => ({
       get activeMeeting() {
         return h.active;
       },
+      get meetingStarting() {
+        return h.starting;
+      },
       startMeetingFlow: h.startFlow,
       loadRecentMeetings: () => Promise.resolve(),
     }),
@@ -73,6 +77,7 @@ async function mount() {
 beforeEach(() => {
   h.handlers = {};
   h.active = null;
+  h.starting = false;
   h.calls = [];
   h.startFlow = vi.fn(async () => {
     h.active = { id: "m1", start_time: new Date().toISOString() };
@@ -81,7 +86,10 @@ beforeEach(() => {
   consumeQuietStart();
   resetPostMeeting();
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 describe("useDetectedMeetings", () => {
   it("Start on the card starts the meeting, then tells the detector which call it follows", async () => {
@@ -141,6 +149,42 @@ describe("useDetectedMeetings", () => {
     h.active = { id: "m2", start_time: new Date().toISOString() };
     await act(async () => h.handlers.undo({ meetingId: "m1" } as never));
     expect(h.calls).toEqual([]);
+  });
+
+  it("two starts at once make one meeting, the other waits and gives up", async () => {
+    vi.useFakeTimers();
+    // Like the real store: starting is on from the first synchronous step, the meeting is set at the end.
+    h.startFlow = vi.fn(async () => {
+      h.starting = true;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      h.active = { id: "m1", start_time: new Date().toISOString() };
+      h.starting = false;
+    });
+    await mount();
+    await act(async () => {
+      h.handlers.start({ title: "A", scenario: "interview", detected: zoom } as never);
+      h.handlers.autostart({ meeting: zoom, auto_dismiss_secs: 60, default_scenario: "interview" } as never);
+      await vi.advanceTimersByTimeAsync(11_000);
+    });
+    expect(h.startFlow).toHaveBeenCalledTimes(1);
+    expect(h.calls).toContain("dismiss");
+    // The one that gave up never asked for a quiet start.
+    expect(consumeQuietStart()).toBe(false);
+  });
+
+  it("an automatic start waits for a manual start that is still setting up, and does not start a second flow", async () => {
+    vi.useFakeTimers();
+    h.starting = true;
+    await mount();
+    await act(async () => {
+      h.handlers.autostart({ meeting: zoom, auto_dismiss_secs: 60, default_scenario: "interview" } as never);
+      await vi.advanceTimersByTimeAsync(1_000);
+      h.active = { id: "manual", start_time: new Date().toISOString() };
+      h.starting = false;
+      await vi.advanceTimersByTimeAsync(11_000);
+    });
+    expect(h.startFlow).not.toHaveBeenCalled();
+    expect(consumeQuietStart()).toBe(false);
   });
 
   it("Open brings the meeting window forward", async () => {

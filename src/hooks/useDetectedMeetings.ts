@@ -13,9 +13,15 @@ import { endMeetingFromThisWindow } from "./useUpdater";
 /** How long a start waits for the meeting before it to finish ending (a new call took over from it). */
 const FREE_WAIT_MS = 10_000;
 
+/** A meeting is running, or one is still being set up (activeMeeting is only set at the end of that). */
+function meetingBusy(): boolean {
+  const state = useMeetingStore.getState();
+  return !!state.activeMeeting || state.meetingStarting;
+}
+
 async function untilNoMeeting(): Promise<boolean> {
   const started = Date.now();
-  while (useMeetingStore.getState().activeMeeting) {
+  while (meetingBusy()) {
     if (Date.now() - started > FREE_WAIT_MS) return false;
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
@@ -38,10 +44,14 @@ export function useDetectedMeetings(enabled: boolean) {
     const keep = (fn: () => void) => (gone ? fn() : unlisteners.push(fn));
 
     const begin = async (request: StartDetectedMeetingEvent, quietly: boolean) => {
-      if (!(await untilNoMeeting())) {
-        dismissMeetingPrompt().catch(() => {});
-        return;
-      }
+      // Look again after every wait, and start with no await in between: a second request that waited
+      // together with this one then sees the first one's start (meetingStarting) and waits on.
+      do {
+        if (!(await untilNoMeeting())) {
+          dismissMeetingPrompt().catch(() => {});
+          return;
+        }
+      } while (meetingBusy());
       if (quietly) startNextMeetingQuietly();
       try {
         const options = request.workspace_id ? { workspaceId: request.workspace_id } : undefined;
