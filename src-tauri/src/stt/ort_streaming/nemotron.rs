@@ -802,7 +802,9 @@ impl<'a, D: ChunkDecoder> Streamer<'a, D> {
     /// Runs the first window of `pending` through the model and advances by one shift.
     fn decode_one(&mut self) -> Result<(), String> {
         let features = channel_major(&self.pending[..self.window * self.dim], self.window, self.dim);
-        let new = self.dec.decode_window(&features, self.window)?;
+        let dec = &mut self.dec;
+        let window = self.window;
+        let new = crate::stt::lat_probe::timed(|| dec.decode_window(&features, window))?;
         self.tokens.extend(new);
         self.pending.drain(..self.shift * self.dim);
         Ok(())
