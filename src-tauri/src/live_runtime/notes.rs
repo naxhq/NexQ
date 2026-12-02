@@ -250,6 +250,9 @@ struct Actor {
     yielded: bool,
     /// Which chapters the overlay was already told about.
     chapters: ChapterTracker,
+    /// The notes have had a Topic block (from an earlier run, or in this one): the saved chapters are
+    /// theirs, so a list that has become empty at the end replaces them instead of leaving them.
+    had_topics: bool,
 }
 
 impl Actor {
@@ -275,6 +278,7 @@ impl Actor {
             }
         }
         let settings = p.settings.clone();
+        let had_topics = !chapters_of(engine.doc(), &p.meeting_id, true).is_empty();
         Self {
             p,
             swap,
@@ -301,6 +305,7 @@ impl Actor {
             closing_begun: None,
             yielded: false,
             chapters: ChapterTracker::default(),
+            had_topics,
         }
     }
 
@@ -379,6 +384,7 @@ impl Actor {
     /// The overlay's chapters follow the Topic blocks: a new or renamed one is sent as it is, a deleted one is withdrawn.
     fn emit_chapters(&mut self) {
         let diff = self.chapters.diff(self.engine.doc(), &self.p.meeting_id);
+        self.had_topics |= !diff.upserts.is_empty();
         for c in diff.upserts {
             self.p.emitter.emit("topic_detected", json!({"meeting_id": self.p.meeting_id, "id": c.id, "title": c.title, "start_ms": c.start_ms}));
         }
@@ -390,7 +396,9 @@ impl Actor {
     /// The meeting's chapters are saved as the notes ended (the passes at the end may have added or renamed some).
     fn save_chapters(&self) {
         let chapters = chapters_of(self.engine.doc(), &self.p.meeting_id, true);
-        if chapters.is_empty() {
+        // Notes that never had a topic leave the meeting's chapters alone; notes that had one and have
+        // none now (the last topic was deleted) clear what was saved before.
+        if chapters.is_empty() && !self.had_topics {
             return;
         }
         if let Err(e) = self.p.db.save_chapters(&self.p.meeting_id, &chapters) {

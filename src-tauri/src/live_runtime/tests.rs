@@ -2690,6 +2690,32 @@ async fn a_new_or_renamed_topic_block_reaches_the_overlay_as_a_chapter_and_the_e
 }
 
 #[tokio::test]
+async fn deleting_the_last_topic_before_the_notes_end_clears_the_chapters_saved_before() {
+    let h = harness();
+    h.enable_notes();
+    h.start_meeting("m1");
+    h.rt.notetaker_start("m1").unwrap();
+    h.fake.push(notes_reply(r#"{"op":"add","id":"n1","type":"topic","text":"Budget","t":"00:05"}"#));
+    h.speak("m1", 120, 1_000).await;
+    until("a chapter", || !h.events.of("topic_detected").is_empty()).await;
+    // a chapter saved earlier (the notes of this meeting ended once before)
+    h.conn
+        .lock()
+        .unwrap()
+        .execute(
+            "INSERT INTO meeting_topic_sections (id, meeting_id, title, start_ms, end_ms) VALUES ('topic-m1-n1', 'm1', 'Budget', 5000, NULL)",
+            [],
+        )
+        .unwrap();
+    let block = h.rt.get_notes("m1").await.unwrap()["blocks"][0]["id"].as_str().unwrap().to_string();
+    h.rt.edit_notes("m1", NoteEdit::Delete { id: block }).await.unwrap();
+    until("withdrawn", || !h.events.of("topic_removed").is_empty()).await;
+    h.rt.on_meeting_end("m1");
+    until("finished", || h.events.last_status("notetaker_state", "m1").map(|v| v["status"] == "finished").unwrap_or(false)).await;
+    until("chapters cleared", || saved_chapters(&h, "m1").is_empty()).await;
+}
+
+#[tokio::test]
 async fn with_live_notes_off_there_are_no_chapters() {
     let h = harness();
     h.start_meeting("m1");
