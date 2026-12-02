@@ -184,6 +184,8 @@ export const SCENARIOS = [
 export const RELEASE_ONELINERS: Record<string, string> = {
   // CHANGELOG.md 3.2.0: AI titles, auto-summary that runs, custom vocabulary, proxy support, the MCP server for other AI apps.
   // OpenCode as a CLI agent is in that entry too but is switched off in the 3.2.0 build (src/lib/cliAgents.ts:53), so it is left out.
+  // CHANGELOG.md 3.2.2
+  '3.2.2': 'OpenCode works with your Gemini key, and a wrong key asks you to sign in again.',
   // CHANGELOG.md 3.2.1
   '3.2.1': 'OpenCode as an AI agent (beta, Windows), with your own provider accounts.',
   '3.2.0': 'Titles and summaries written for you, custom vocabulary, proxy support, and other AI apps can read your meetings.',
