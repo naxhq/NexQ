@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import { UNDO_WINDOW_MS } from "../lib/detectedMeeting";
 
 /** Height of the pill, and of its window with the padding around it. */
 export const PILL_WINDOW_HEIGHT = 72;
 /** How long "Meeting started" stays (hovering or focusing it holds it). */
 export const STARTED_PILL_MS = 4000;
+/** The pointer or the keyboard holds the pill for this long at most, then it carries on and closes. */
+export const HOLD_CAP_MS = 15_000;
 
 export type PillPhase = "starting" | "started" | "ending";
 
@@ -12,11 +15,14 @@ interface Props {
   appName: string;
   /** `ending`: time left until the meeting ends. */
   endsInMs?: number;
-  /** Undo: end the meeting just started and delete it. */
+  /** `started`: how long the meeting has been running when the pill appears (0: it just began). */
+  meetingAgeMs?: number;
+  /** Undo: end the meeting just started and delete it. Offered in the meeting's first minute only. */
   onUndo?: () => void;
+  /** After that minute the pill offers End, which keeps the meeting. */
+  onEndNow?: () => void;
   onOpen?: () => void;
   onKeepGoing?: () => void;
-  onEndNow?: () => void;
   /** The pill's time is up (or Escape): close it. */
   onDone: () => void;
 }
@@ -32,17 +38,33 @@ const solid =
  * happened and offers the one or two things worth doing about it. Announced
  * politely (role=status) and never in the way: the window is not activated.
  */
-export function MeetingPill({ phase, appName, endsInMs = 0, onUndo, onOpen, onKeepGoing, onEndNow, onDone }: Props) {
+export function MeetingPill({ phase, appName, endsInMs = 0, meetingAgeMs = 0, onUndo, onOpen, onKeepGoing, onEndNow, onDone }: Props) {
   const [held, setHeld] = useState(false);
 
-  // "Meeting started": goes away on its own, unless the pointer or the keyboard is on it.
+  // "Meeting started": goes away on its own. The pointer or the keyboard holds it, for
+  // HOLD_CAP_MS at most: a pointer left on it must not keep it (and its Undo) up for good.
   const [left, setLeft] = useState(STARTED_PILL_MS);
+  const heldMs = useRef(0);
   useEffect(() => {
-    if (phase !== "started" || held) return;
+    if (phase !== "started") return;
     const step = 100;
-    const id = window.setInterval(() => setLeft((l) => Math.max(0, l - step)), step);
+    const id = window.setInterval(() => {
+      if (held && heldMs.current < HOLD_CAP_MS) {
+        heldMs.current += step;
+        return;
+      }
+      setLeft((l) => Math.max(0, l - step));
+    }, step);
     return () => window.clearInterval(id);
   }, [held, phase]);
+
+  // Undo deletes the meeting: only in its first minute. After that the pill offers End.
+  const [canUndo, setCanUndo] = useState(() => meetingAgeMs < UNDO_WINDOW_MS);
+  useEffect(() => {
+    if (phase !== "started" || !canUndo) return;
+    const id = window.setTimeout(() => setCanUndo(false), Math.max(0, UNDO_WINDOW_MS - meetingAgeMs));
+    return () => window.clearTimeout(id);
+  }, [canUndo, meetingAgeMs, phase]);
   useEffect(() => {
     if (phase === "started" && left === 0) onDone();
   }, [left, onDone, phase]);
@@ -112,9 +134,15 @@ export function MeetingPill({ phase, appName, endsInMs = 0, onUndo, onOpen, onKe
 
       {phase === "started" && (
         <div className="ml-1 flex shrink-0 items-center gap-1">
-          <button type="button" onClick={onUndo} className={ghost}>
-            Undo
-          </button>
+          {canUndo ? (
+            <button type="button" onClick={onUndo} className={ghost}>
+              Undo
+            </button>
+          ) : (
+            <button type="button" onClick={onEndNow} className={`${ghost} hover:text-destructive`}>
+              End
+            </button>
+          )}
           <button type="button" onClick={onOpen} className={solid}>
             Open
           </button>

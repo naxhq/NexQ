@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
   handlers: {} as Record<string, (arg?: never) => void>,
-  active: null as { id: string } | null,
+  active: null as { id: string; start_time: string } | null,
   calls: [] as string[],
   startFlow: undefined as unknown as ReturnType<typeof vi.fn>,
 }));
@@ -74,7 +74,7 @@ beforeEach(() => {
   h.active = null;
   h.calls = [];
   h.startFlow = vi.fn(async () => {
-    h.active = { id: "m1" };
+    h.active = { id: "m1", start_time: new Date().toISOString() };
   });
   consumeQuietStart();
   resetPostMeeting();
@@ -118,7 +118,7 @@ describe("useDetectedMeetings", () => {
 
   it("Undo ends the meeting through every window, deletes it, and keeps its summary from being written", async () => {
     await mount();
-    h.active = { id: "m1" };
+    h.active = { id: "m1", start_time: new Date().toISOString() };
     await act(async () => h.handlers.undo({ meetingId: "m1" } as never));
     expect(h.calls).toEqual(["end", "delete:m1"]);
     const getMeeting = vi.fn();
@@ -126,9 +126,16 @@ describe("useDetectedMeetings", () => {
     expect(getMeeting).not.toHaveBeenCalled();
   });
 
+  it("Undo leaves a meeting alone once it has run for more than a minute", async () => {
+    await mount();
+    h.active = { id: "m1", start_time: new Date(Date.now() - 61_000).toISOString() };
+    await act(async () => h.handlers.undo({ meetingId: "m1" } as never));
+    expect(h.calls).toEqual([]);
+  });
+
   it("Undo leaves a newer meeting alone", async () => {
     await mount();
-    h.active = { id: "m2" };
+    h.active = { id: "m2", start_time: new Date().toISOString() };
     await act(async () => h.handlers.undo({ meetingId: "m1" } as never));
     expect(h.calls).toEqual([]);
   });

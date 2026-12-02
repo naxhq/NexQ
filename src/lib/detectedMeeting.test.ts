@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { autoStartRequest, undoDetectedMeeting, type UndoDeps } from "./detectedMeeting";
+import { autoStartRequest, undoDetectedMeeting, UNDO_WINDOW_MS, type UndoDeps } from "./detectedMeeting";
 import type { MeetingPromptInfo } from "./types";
 
 const info = (title: string | null = null): MeetingPromptInfo => ({
@@ -30,6 +30,8 @@ describe("autoStartRequest", () => {
 describe("undoDetectedMeeting", () => {
   const deps = (over: Partial<UndoDeps> = {}): UndoDeps => ({
     activeMeetingId: () => "m1",
+    startedAtMs: () => 1_000_000,
+    now: () => 1_000_000 + 5_000,
     discard: vi.fn(),
     endMeeting: vi.fn().mockResolvedValue(true),
     deleteMeeting: vi.fn().mockResolvedValue(undefined),
@@ -64,6 +66,19 @@ describe("undoDetectedMeeting", () => {
     expect(d.endMeeting).not.toHaveBeenCalled();
     expect(d.discard).not.toHaveBeenCalled();
     expect(d.deleteMeeting).not.toHaveBeenCalled();
+  });
+
+  it("only undoes a meeting in its first minute, and keeps a longer one untouched", async () => {
+    const at = (age: number) => deps({ now: () => 1_000_000 + age });
+    expect(await undoDetectedMeeting("m1", at(UNDO_WINDOW_MS))).toBe(true);
+    const late = at(UNDO_WINDOW_MS + 1);
+    expect(await undoDetectedMeeting("m1", late)).toBe(false);
+    expect(late.discard).not.toHaveBeenCalled();
+    expect(late.endMeeting).not.toHaveBeenCalled();
+    expect(late.deleteMeeting).not.toHaveBeenCalled();
+    const unknown = deps({ startedAtMs: () => null });
+    expect(await undoDetectedMeeting("m1", unknown)).toBe(false);
+    expect(unknown.deleteMeeting).not.toHaveBeenCalled();
   });
 
   it("does nothing when no meeting is running", async () => {

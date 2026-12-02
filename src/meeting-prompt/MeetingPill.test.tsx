@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import indexCss from "../index.css?raw";
-import { MeetingPill, STARTED_PILL_MS } from "./MeetingPill";
+import { HOLD_CAP_MS, MeetingPill, STARTED_PILL_MS } from "./MeetingPill";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -48,7 +48,7 @@ describe("MeetingPill: Meeting started", () => {
     const pill = screen.getByRole("status");
     act(() => vi.advanceTimersByTime(2000));
     fireEvent.mouseEnter(pill);
-    act(() => vi.advanceTimersByTime(60_000));
+    act(() => vi.advanceTimersByTime(10_000));
     expect(onDone).not.toHaveBeenCalled();
     fireEvent.mouseLeave(pill);
     act(() => vi.advanceTimersByTime(1900));
@@ -61,8 +61,38 @@ describe("MeetingPill: Meeting started", () => {
     const onDone = vi.fn();
     render(<MeetingPill phase="started" appName="Zoom" onUndo={() => {}} onDone={onDone} />);
     fireEvent.focus(screen.getByRole("button", { name: "Undo" }));
-    act(() => vi.advanceTimersByTime(60_000));
+    act(() => vi.advanceTimersByTime(10_000));
     expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it("a pointer left on it holds it for a cap, not for ever", () => {
+    const onDone = vi.fn();
+    render(<MeetingPill phase="started" appName="Zoom" onUndo={() => {}} onDone={onDone} />);
+    fireEvent.mouseEnter(screen.getByRole("status"));
+    act(() => vi.advanceTimersByTime(HOLD_CAP_MS - 500));
+    expect(onDone).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(500 + STARTED_PILL_MS + 300));
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers Undo in the meeting's first minute and End after it, which keeps the meeting", () => {
+    const onUndo = vi.fn();
+    const onEndNow = vi.fn();
+    render(<MeetingPill phase="started" appName="Zoom" onUndo={onUndo} onEndNow={onEndNow} onDone={() => {}} />);
+    expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "End" })).toBeNull();
+    cleanup();
+    // The pill is opened on a meeting that has already run for 59 s: Undo goes at the 60 s mark.
+    render(<MeetingPill phase="started" appName="Zoom" meetingAgeMs={59_000} onUndo={onUndo} onEndNow={onEndNow} onDone={() => {}} />);
+    expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(1_100));
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "End" }));
+    expect(onEndNow).toHaveBeenCalledTimes(1);
+    expect(onUndo).not.toHaveBeenCalled();
+    cleanup();
+    render(<MeetingPill phase="started" appName="Zoom" meetingAgeMs={61_000} onUndo={onUndo} onEndNow={onEndNow} onDone={() => {}} />);
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 
   it("Escape closes it", () => {

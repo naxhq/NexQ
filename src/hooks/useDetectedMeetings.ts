@@ -63,6 +63,10 @@ export function useDetectedMeetings(enabled: boolean) {
     onUndoDetectedMeeting(({ meetingId }) => {
       undoDetectedMeeting(meetingId, {
         activeMeetingId: () => useMeetingStore.getState().activeMeeting?.id ?? null,
+        startedAtMs: () => {
+          const ms = Date.parse(useMeetingStore.getState().activeMeeting?.start_time ?? "");
+          return Number.isNaN(ms) ? null : ms;
+        },
         discard: discardPostMeeting,
         endMeeting: endMeetingFromThisWindow,
         deleteMeeting,

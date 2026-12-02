@@ -18,9 +18,16 @@ export function autoStartRequest(
   };
 }
 
+/** Undo deletes the meeting, so it only exists for the meeting's first minute. */
+export const UNDO_WINDOW_MS = 60_000;
+
 export interface UndoDeps {
   /** The meeting running in this window, if any. */
   activeMeetingId: () => string | null;
+  /** When the running meeting started (ms since the epoch); null when unknown. */
+  startedAtMs: () => number | null;
+  /** The clock (a test sets it). */
+  now?: () => number;
   /** The after-meeting steps (summary, title, export) must skip it. */
   discard: (meetingId: string) => void;
   /** End it through every window; false when it did not end cleanly. */
@@ -32,11 +39,14 @@ export interface UndoDeps {
 
 /**
  * Undo "Meeting started": end the meeting and delete it. Only the meeting the
- * pill is about, and only once it has ended cleanly (a meeting that is still
- * recording is never deleted). Whether it was deleted.
+ * pill is about, only in its first minute (a longer one has content worth keeping),
+ * and only once it has ended cleanly (a meeting that is still recording is never
+ * deleted). Whether it was deleted.
  */
 export async function undoDetectedMeeting(meetingId: string, deps: UndoDeps): Promise<boolean> {
   if (deps.activeMeetingId() !== meetingId) return false;
+  const startedAt = deps.startedAtMs();
+  if (startedAt === null || (deps.now ?? Date.now)() - startedAt > UNDO_WINDOW_MS) return false;
   deps.discard(meetingId);
   const ended = await deps.endMeeting();
   if (!ended) return false;
