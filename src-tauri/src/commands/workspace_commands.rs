@@ -1581,6 +1581,8 @@ mod tests {
         ("workspace_chat_commands", "cancel_workspace_request", Exempt("stops a request")),
         ("retention_commands", "preview_retention", Read),
         ("retention_commands", "set_meeting_keep", Exempt("a pin on the meeting itself, changes no access")),
+        ("stats_commands", "get_meeting_stats", Read),
+        ("stats_commands", "get_stats_line", Read),
         ("workspace_chat_commands", "save_answer_to_library", Must),
         ("workspace_chat_commands", "add_answer_to_instructions", Must),
         ("vocabulary_commands", "get_vocabulary", Read),
@@ -1626,6 +1628,7 @@ mod tests {
             ("retention_commands", code(include_str!("retention_commands.rs"))),
             ("import_commands", code(include_str!("import_commands.rs"))),
             ("transcript_commands", code(include_str!("transcript_commands.rs"))),
+            ("stats_commands", code(include_str!("stats_commands.rs"))),
         ]
     }
 

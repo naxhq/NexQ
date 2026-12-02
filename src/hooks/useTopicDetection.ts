@@ -1,44 +1,47 @@
-// Hook: listen for topic_detected events from the Rust backend
-// and route them to the topicSectionStore.
-// The backend will emit these events once live topic detection is implemented;
-// this hook is ready to receive them.
+// Hook: chapters from the live notes. The backend sends `topic_detected` when the notes
+// add or rename a Topic block and `topic_removed` when one is deleted; both go to the
+// topicSectionStore. There is no chapter without live notes, so nothing arrives and the
+// overlay shows nothing.
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import type { UnlistenFn } from "@tauri-apps/api/event";
-import { onTopicDetected } from "../lib/events";
+import { onTopicDetected, onTopicRemoved } from "../lib/events";
 import { useTopicSectionStore } from "../stores/topicSectionStore";
-import type { TopicSection } from "../lib/types";
+import { useMeetingStore } from "../stores/meetingStore";
+
+/** A live event belongs to the running meeting; one that names another (the final pass of a meeting that already ended) is dropped. */
+export function isForRunningMeeting(meetingId: string | undefined): boolean {
+  if (!meetingId) return true;
+  return useMeetingStore.getState().activeMeeting?.id === meetingId;
+}
 
 export function useTopicDetection() {
-  const addSection = useTopicSectionStore((s) => s.addSection);
-  const addRef = useRef(addSection);
-
   useEffect(() => {
-    addRef.current = addSection;
-  }, [addSection]);
-
-  useEffect(() => {
-    let unlisten: UnlistenFn | null = null;
+    const unlisteners: UnlistenFn[] = [];
     let mounted = true;
 
-    const setup = async () => {
-      const fn = await onTopicDetected((topic: TopicSection) => {
-        if (!mounted) return;
-        addRef.current(topic);
+    const keep = (p: Promise<UnlistenFn>) =>
+      p.then((fn) => {
+        if (mounted) unlisteners.push(fn);
+        else fn();
       });
 
-      if (mounted) {
-        unlisten = fn;
-      } else {
-        fn();
-      }
-    };
-
-    setup();
+    void keep(
+      onTopicDetected((topic) => {
+        if (!mounted || !isForRunningMeeting(topic.meeting_id)) return;
+        useTopicSectionStore.getState().addSection(topic);
+      }),
+    );
+    void keep(
+      onTopicRemoved(({ meeting_id, id }) => {
+        if (!mounted || !isForRunningMeeting(meeting_id)) return;
+        useTopicSectionStore.getState().removeSection(id);
+      }),
+    );
 
     return () => {
       mounted = false;
-      if (unlisten) unlisten();
+      unlisteners.forEach((fn) => fn());
     };
   }, []);
 }

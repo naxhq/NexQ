@@ -11,6 +11,7 @@ import type {
   WorkspaceMeetingPage, WorkspaceMessage, WorkspacePatch, WorkspaceSummary, ExportFolderInfo, VocabularyUsage, RetentionConfig, RetentionTotals,
   ImportProviderOption, JobView, MediaInfo, StartImportRequest,
   TranscriptVersion, TranscriptVersionLine, TranscriptLineEdit, TranscriptEditStatus, RetranscribeInfo, StartRetranscribeRequest,
+  StatsReport, StatsLine, StatsPeriod,
 } from "./types";
 import type {
   McpAppId, McpChange, McpStatus,
@@ -1809,4 +1810,16 @@ export function installMcpApp(app: McpAppId): Promise<McpChange> {
 /** Take NexQ's meetings server out of one app's configuration. */
 export function removeMcpApp(app: McpAppId): Promise<McpChange> {
   return invoke<McpChange>("remove_mcp_app", { app });
+}
+
+// == MEETING STATS ==
+
+/** The Stats view: `scope` is "all" or a workspace id; the period is the calendar month, quarter or year up to today. */
+export async function getMeetingStats(scope: string, period: StatsPeriod): Promise<StatsReport> {
+  return invoke<StatsReport>("get_meeting_stats", { scope, period });
+}
+
+/** The quiet line on the home: this month's meetings, hours and open action items. */
+export async function getStatsLine(scope: string): Promise<StatsLine> {
+  return invoke<StatsLine>("get_stats_line", { scope });
 }

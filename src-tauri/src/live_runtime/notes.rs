@@ -4,6 +4,7 @@
 
 use crate::ai_runs::AiPurpose;
 use crate::live_common::{Clock, LlmCall};
+use crate::live_notes::chapters::{chapters_of, ChapterTracker};
 use crate::live_notes::db::StoredNotes;
 use crate::live_notes::doc::{BlockKind, NoteDoc};
 use crate::live_notes::engine::{NotesConfig, NotesEngine, NotesSink, NotesSnapshot, NotesStatus, NotesStore, TranscriptLine};
@@ -247,6 +248,8 @@ struct Actor {
     closing_begun: Option<(bool, Option<String>)>,
     /// A new live meeting took over while an update of an ended one was running.
     yielded: bool,
+    /// Which chapters the overlay was already told about.
+    chapters: ChapterTracker,
 }
 
 impl Actor {
@@ -297,6 +300,7 @@ impl Actor {
             finish_deadline: if one_shot { Some(tokio::time::Instant::now() + final_timeout.saturating_mul(30)) } else { None },
             closing_begun: None,
             yielded: false,
+            chapters: ChapterTracker::default(),
         }
     }
 
@@ -368,6 +372,29 @@ impl Actor {
                 "notetaker_doc",
                 json!({"meeting_id": self.p.meeting_id, "version": self.engine.doc().version, "doc": doc_to_contract(self.engine.doc())}),
             );
+            self.emit_chapters();
+        }
+    }
+
+    /// The overlay's chapters follow the Topic blocks: a new or renamed one is sent as it is, a deleted one is withdrawn.
+    fn emit_chapters(&mut self) {
+        let diff = self.chapters.diff(self.engine.doc(), &self.p.meeting_id);
+        for c in diff.upserts {
+            self.p.emitter.emit("topic_detected", json!({"meeting_id": self.p.meeting_id, "id": c.id, "title": c.title, "start_ms": c.start_ms}));
+        }
+        for id in diff.removed {
+            self.p.emitter.emit("topic_removed", json!({"meeting_id": self.p.meeting_id, "id": id}));
+        }
+    }
+
+    /// The meeting's chapters are saved as the notes ended (the passes at the end may have added or renamed some).
+    fn save_chapters(&self) {
+        let chapters = chapters_of(self.engine.doc(), &self.p.meeting_id, true);
+        if chapters.is_empty() {
+            return;
+        }
+        if let Err(e) = self.p.db.save_chapters(&self.p.meeting_id, &chapters) {
+            log::warn!("live notes: the chapters could not be saved: {e}");
         }
     }
 
@@ -606,6 +633,9 @@ impl Actor {
         }
         self.emit_state();
         self.flush_doc(true);
+        if !self.interrupted {
+            self.save_chapters();
+        }
         self.finished_flag.store(true, Ordering::SeqCst);
         (self.p.on_exit)(&self.p.meeting_id);
     }

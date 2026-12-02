@@ -223,10 +223,13 @@ export interface MeetingBookmark {
 }
 
 export interface TopicSection {
+  /** Stable for a chapter: a rename arrives again with the same id and replaces the section. */
   id: string;
   title: string;
   start_ms: number;
   end_ms?: number;
+  /** Set by live events (the live notes' Topic blocks); a late event of an ended meeting is ignored. */
+  meeting_id?: string;
 }
 
 export interface ActionItem {
@@ -2587,4 +2590,59 @@ export interface StartRetranscribeRequest {
   you_model?: string | null;
   them_provider: string;
   them_model?: string | null;
+}
+
+// == MEETING STATS ==
+// Mirrors `src-tauri/src/stats/mod.rs`.
+
+export type StatsPeriod = "month" | "quarter" | "year";
+
+export interface StatsWeek {
+  /** The Monday of the week, "YYYY-MM-DD". */
+  week_start: string;
+  seconds: number;
+  meetings: number;
+}
+
+export interface StatsDay {
+  date: string;
+  seconds: number;
+  meetings: number;
+}
+
+export interface StatsPacePoint {
+  week_start: string;
+  wpm: number;
+  /** Your words behind the point. */
+  words: number;
+}
+
+export interface StatsReport {
+  /** "all" or a workspace id. */
+  scope: string;
+  period: StatsPeriod;
+  period_start: string;
+  today: string;
+  meetings: number;
+  seconds: number;
+  /** The last 12 weeks, oldest first, whatever the period is. */
+  weeks: StatsWeek[];
+  /** The Monday the heatmap begins on; `days` lists only days that had meetings. */
+  heatmap_from: string;
+  days: StatsDay[];
+  talk: { you_words: number; them_words: number; other_words: number };
+  pace: StatsPacePoint[];
+  pace_wpm: number | null;
+  follow: { done: number; open: number };
+  /** All recordings of the scope, whatever the period. */
+  recordings: { count: number; bytes: number };
+}
+
+/** The quiet line on the launcher home: this month. */
+export interface StatsLine {
+  meetings: number;
+  seconds: number;
+  open_items: number;
+  /** The scope has any meeting at all. */
+  any: boolean;
 }

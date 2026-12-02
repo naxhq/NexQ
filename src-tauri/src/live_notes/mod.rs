@@ -4,6 +4,7 @@
 //! saving are injected through traits; see `engine`.
 
 
+pub mod chapters;
 pub mod db;
 pub mod doc;
 pub mod engine;
