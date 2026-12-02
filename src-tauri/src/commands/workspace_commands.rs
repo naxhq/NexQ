@@ -1593,6 +1593,7 @@ mod tests {
         ("import_commands", "list_import_providers", Read),
         ("import_commands", "start_import", Exempt("a new meeting has no session to restart; it is filed in the workspace the user picked")),
         ("import_commands", "list_jobs", Read),
+        ("import_commands", "take_finished_jobs", Exempt("hands the launcher the finished imports whose after-meeting steps are still to run; it clears a mark on the user's own job")),
         ("import_commands", "cancel_job", Exempt("stops the user's own background job")),
         ("import_commands", "retry_job", Exempt("starts the user's own background job again")),
         ("import_commands", "dismiss_job", Exempt("removes a finished job from the list")),
