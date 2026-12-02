@@ -18,6 +18,10 @@ import type {
   MeetingDetectionConfig,
   ProxyConfig,
   ProxyTestResult,
+  AudioApp,
+  PerAppSupport,
+  ThemAudioSource,
+  ThemSourceStatus,
   MeetingPromptInfo,
   StealthSupport,
   LogInfo,
@@ -174,6 +178,35 @@ export async function setPartyLanguage(
     config: JSON.stringify(config),
     skipYouStt: options.skipYouStt ?? false,
   });
+}
+
+/** Whether this PC can capture one app instead of all system audio (Windows 11), and why not. */
+export async function getPerAppSupport(): Promise<PerAppSupport> {
+  return invoke("get_per_app_support");
+}
+
+/** Running call apps and apps playing audio now, with icons (NexQ left out). */
+export async function listAudioApps(): Promise<AudioApp[]> {
+  return invoke("list_audio_apps");
+}
+
+/**
+ * Choose what "Them" listens to. `meetingOnly`: for the running meeting only
+ * (the overlay's switcher); otherwise it is the saved setting. While a meeting
+ * runs only "Them"'s capture is replaced: transcription and recording go on.
+ */
+export async function setThemAudioSource(source: ThemAudioSource, meetingOnly = false): Promise<void> {
+  return invoke("set_them_audio_source", { source, meetingOnly });
+}
+
+/** Push the saved source at load; leaves a choice made for the running meeting alone. */
+export async function syncThemAudioSource(source: ThemAudioSource): Promise<void> {
+  return invoke("sync_them_audio_source", { source });
+}
+
+/** The latest status of "Them"'s source, for a window that opened after it was sent. */
+export async function getThemSourceStatus(): Promise<ThemSourceStatus | null> {
+  return invoke("get_them_source_status");
 }
 
 /** Mute or unmute a specific audio source's STT feed. Audio levels + recording continue. */

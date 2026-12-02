@@ -9,6 +9,7 @@ import { useConfigStore } from "../stores/configStore";
 import { TranscriptLine } from "./TranscriptLine";
 import { SpeakerNamingBanner } from "./SpeakerNamingBanner";
 import { NoTranscriptBanner } from "./NoTranscriptBanner";
+import { ThemSourceNotice } from "./ThemSourceNotice";
 import { SelectionBar } from "./SelectionBar";
 import {
   announceRefused, askAboutSelection, bubbleIds, isPickable, pickBubble, selectedBubbleCount, transcriptBubbles,
@@ -187,6 +188,7 @@ export function TranscriptPanel({ onOpenDevLog, short = false }: { onOpenDevLog?
   if (segments.length === 0) {
     return (
       <div className="flex flex-1 min-h-0 flex-col">
+        <ThemSourceNotice />
         <NoTranscriptBanner onOpenDevLog={onOpenDevLog} />
         <div className="flex flex-1 flex-col items-center justify-center gap-2">
           {isRecording ? (
@@ -256,6 +258,7 @@ export function TranscriptPanel({ onOpenDevLog, short = false }: { onOpenDevLog?
 
   return (
     <div className="flex flex-1 min-h-0 flex-col">
+      <ThemSourceNotice />
       <NoTranscriptBanner onOpenDevLog={onOpenDevLog} />
       {/* Search bar (shown when there's a search query or toggled) */}
       <div className={`flex shrink-0 items-center gap-2 rounded-lg border border-input bg-muted/20 mx-1 mt-1 mb-1.5 px-2.5 py-1.5 ${short && !searchQuery ? "hidden" : ""}`}>

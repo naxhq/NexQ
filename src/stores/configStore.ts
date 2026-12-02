@@ -6,6 +6,7 @@ import type {
   LLMProviderType,
   CustomLlmAuthType,
   MeetingDetectionConfig,
+  ThemAudioSource,
   ProxyConfig,
   STTProviderType,
   HotkeyConfig,
@@ -44,6 +45,7 @@ import {
 } from "../lib/modelPicker";
 import { DEFAULT_AUTO_EXPORT, normalizeAutoExport, savedAutoExport } from "../lib/autoExportConfig";
 import { DEFAULT_RETENTION, normalizeRetention } from "../lib/retentionConfig";
+import { ALL_SYSTEM_AUDIO, normalizeThemAudioSource } from "../lib/themSource";
 
 const DEFAULT_DEEPGRAM_CONFIG: DeepgramConfig = {
   model: "nova-3",
@@ -238,6 +240,15 @@ export function normalizeProxy(saved: Partial<ProxyConfig> | null | undefined): 
     username: typeof saved?.username === "string" ? saved.username : "",
     bypass: typeof saved?.bypass === "string" ? saved.bypass : "",
   };
+}
+
+/** `sync`: the saved value at load (leaves a choice made for the running meeting alone). */
+function pushThemAudioSource(source: ThemAudioSource, sync: boolean): void {
+  import("../lib/ipc").then(({ setThemAudioSource, syncThemAudioSource }) =>
+    (sync ? syncThemAudioSource(source) : setThemAudioSource(source, false)).catch((e) =>
+      console.warn("[configStore] Failed to apply the audio source for Them:", e),
+    ),
+  );
 }
 
 function pushMeetingDetection(config: MeetingDetectionConfig): void {
@@ -451,6 +462,13 @@ interface ConfigState {
   captureShortcut: string;
   /** Offer to start NexQ when Zoom, Teams, Meet… start a call. */
   meetingDetection: MeetingDetectionConfig;
+  /**
+   * Which audio "Them" listens to: all system audio (the default, also for
+   * configs saved before this setting), the call app, or one app by exe name.
+   * Kept apart from meetingAudioConfig so changing it mid-meeting never
+   * restarts transcription.
+   */
+  themAudioSource: ThemAudioSource;
   /** Proxy for every outgoing connection (password is in the OS credential store). */
   proxy: ProxyConfig;
   /** Why the backend refused the proxy setting, or null. */
@@ -587,6 +605,8 @@ interface ConfigState {
   setModelIdleMinutes: (minutes: ModelIdleMinutes) => void;
   /** Change the model list's sort and filters (persisted, shared with every window). */
   setModelPickerPrefs: (prefs: Partial<ModelPickerPrefs>) => void;
+  /** Choose what "Them" listens to (persisted + applied at once, also in a running meeting). */
+  setThemAudioSource: (source: ThemAudioSource) => void;
   /** Replace the proxy setting (persisted + applied to new connections). */
   setProxy: (config: ProxyConfig) => void;
   loadConfig: () => Promise<void>;
@@ -684,6 +704,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
   assistShortcut: DEFAULT_ASSIST_SHORTCUT,
   captureShortcut: DEFAULT_CAPTURE_SHORTCUT,
   meetingDetection: DEFAULT_MEETING_DETECTION,
+  themAudioSource: ALL_SYSTEM_AUDIO,
   proxy: DEFAULT_PROXY,
   proxyError: null,
   modelIdleMinutes: DEFAULT_MODEL_IDLE_MINUTES,
@@ -1257,6 +1278,12 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
     set({ modelPickerPrefs: next });
     persistValue("modelPickerPrefs", next);
   },
+  setThemAudioSource: (source) => {
+    const normalized = normalizeThemAudioSource(source);
+    set({ themAudioSource: normalized });
+    persistValue("themAudioSource", normalized);
+    pushThemAudioSource(normalized, false);
+  },
   setProxy: (config) => {
     set({ proxy: config, proxyError: null });
     persistValue("proxy", config);
@@ -1353,6 +1380,8 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       const stealthMode = await store.get<boolean>("stealthMode");
       const savedMeetingDetection = await store.get<Partial<MeetingDetectionConfig>>("meetingDetection");
       const meetingDetection = { ...DEFAULT_MEETING_DETECTION, ...(savedMeetingDetection ?? {}) };
+      // A config saved before per-app audio has no key: that means all system audio.
+      const themAudioSource = normalizeThemAudioSource(await store.get<unknown>("themAudioSource"));
       // A config saved before the proxy setting has no key: that means "system".
       const savedProxy = await store.get<Partial<ProxyConfig>>("proxy");
       const proxy = normalizeProxy(savedProxy);
@@ -1554,6 +1583,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         ...(captureShortcut != null && { captureShortcut }),
         ...(stealthMode != null && { stealthMode }),
         meetingDetection,
+        themAudioSource,
         proxy,
         modelIdleMinutes,
         modelPickerPrefs,
@@ -1703,12 +1733,16 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       store.onKeyChange<unknown>("modelPickerPrefs", (val) => {
         if (val != null) set({ modelPickerPrefs: normalizePickerPrefs(val) });
       });
+      store.onKeyChange<unknown>("themAudioSource", (val) => {
+        if (val != null) set({ themAudioSource: normalizeThemAudioSource(val) });
+      });
       store.onKeyChange<ProxyConfig>("proxy", (val) => {
         if (val != null) set({ proxy: normalizeProxy(val) });
       });
 
       // The backend detector stays idle until it has the saved settings.
       pushMeetingDetection(meetingDetection);
+      pushThemAudioSource(themAudioSource, true);
       // Every window pushes it too, so a late-opening window never leaves the backend on an older one.
       void pushProxy(proxy).then((error) => {
         if (error) set({ proxyError: error });

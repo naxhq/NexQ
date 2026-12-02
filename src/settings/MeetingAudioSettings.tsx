@@ -55,6 +55,7 @@ import {
   Info,
 } from "lucide-react";
 import { BUILT_IN_PRESETS, type MeetingPreset, applyPreset } from "./presets";
+import { ThemAudioSourceSettings } from "./ThemAudioSourceSettings";
 
 // STT provider options (whisper_cpp is a live engine: voice-activity detection plus fast passes)
 const STT_OPTIONS: {
@@ -565,6 +566,9 @@ export function MeetingAudioSettings() {
           />
         </button>
       </div>
+
+      {/* ── Which audio "Them" listens to: all of it, or one app (an output device only) ── */}
+      {!config.them.is_input_device && !inPerson && <ThemAudioSourceSettings />}
 
       {/* ── Echo Cancellation — needs the other side's output as the reference ── */}
       {!config.them.is_input_device && (

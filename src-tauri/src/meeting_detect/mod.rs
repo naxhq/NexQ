@@ -176,6 +176,12 @@ pub fn set_meeting_detection_config(app: AppHandle, config: MeetingDetectionConf
     }
 }
 
+/// The call in progress right now, as the detector last saw it (per-app audio
+/// follows it). None when detection is off or no call is going.
+pub fn current_call() -> Option<DetectedMeeting> {
+    with_detector(|d| d.tracker.current().cloned())
+}
+
 /// The call the prompt is about (the prompt window asks on load).
 #[command]
 pub fn get_detected_meeting() -> Option<MeetingPromptInfo> {

@@ -631,7 +631,7 @@ impl STTRouter {
     pub fn speaker_for_source(source: &AudioSource) -> &'static str {
         match source {
             AudioSource::Mic => "User",
-            AudioSource::System => "Interviewer",
+            AudioSource::System | AudioSource::SystemReference => "Interviewer",
             AudioSource::Room => "Room",
         }
     }

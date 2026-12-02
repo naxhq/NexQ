@@ -868,3 +868,62 @@ describe("configStore: model list settings", () => {
     await vi.waitFor(() => expect(saved.get("modelPickerPrefs")).toEqual({ sort: "size", language: "any", availability: "files", downloadedOnly: false }));
   });
 });
+
+describe("configStore: audio source for Them", () => {
+  beforeEach(() => {
+    saved.clear();
+    invoke.mockClear();
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const pushed = (cmd: string) => invoke.mock.calls.filter(([c]) => c === cmd).map(([, args]) => args);
+
+  it("a v3.1.0 config without the key captures all system audio, and loading never writes it", async () => {
+    saved.set("theme", "dark");
+    saved.set("meetingAudioConfig", {
+      you: { role: "You", device_id: "mic", is_input_device: true, stt_provider: "deepgram" },
+      them: { role: "Them", device_id: "default", is_input_device: false, stt_provider: "deepgram" },
+      recording_enabled: true,
+      preset_name: null,
+    });
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().themAudioSource).toEqual({ mode: "all" });
+    await vi.waitFor(() => expect(pushed("sync_them_audio_source")).toEqual([{ source: { mode: "all" } }]));
+    expect(saved.has("themAudioSource")).toBe(false);
+    // the load sync never touches a choice made for the running meeting
+    expect(pushed("set_them_audio_source")).toEqual([]);
+  });
+
+  it("a saved app comes back by exe name, and a broken value loads as all system audio", async () => {
+    saved.set("themAudioSource", { mode: "app", exe: "Zoom.exe", name: "Zoom" });
+    let store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().themAudioSource).toEqual({ mode: "app", exe: "zoom.exe", name: "Zoom" });
+
+    for (const broken of [{ mode: "app" }, { mode: "from_the_future" }, "zoom", 7]) {
+      saved.set("themAudioSource", broken);
+      store = await freshStore();
+      await store.getState().loadConfig();
+      expect(store.getState().themAudioSource).toEqual({ mode: "all" });
+    }
+  });
+
+  it("a change is saved and applied right away, as the saved source (not for one meeting)", async () => {
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    invoke.mockClear();
+    store.getState().setThemAudioSource({ mode: "call_app_auto" });
+    await vi.waitFor(() => expect(saved.get("themAudioSource")).toEqual({ mode: "call_app_auto" }));
+    await vi.waitFor(() =>
+      expect(pushed("set_them_audio_source")).toEqual([{ source: { mode: "call_app_auto" }, meetingOnly: false }]),
+    );
+    // it is not part of the meeting audio config, so changing it never restarts transcription
+    expect(store.getState().meetingAudioConfig?.them).not.toHaveProperty("source");
+  });
+});
