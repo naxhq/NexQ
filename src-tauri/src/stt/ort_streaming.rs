@@ -1609,15 +1609,16 @@ mod discovery_tests {
     }
 
     #[test]
-    fn nemotron_gets_half_the_cores_and_the_other_models_keep_four_threads() {
+    fn nemotron_gets_half_the_cores_and_the_other_models_keep_the_session_threads() {
         if std::env::var_os("NEXQ_ORT_THREADS").is_some() {
             return; // an override is in force
         }
         let zipformer = std::path::Path::new("models/sherpa-onnx-streaming-zipformer-en-2023-06-26/encoder.onnx");
-        assert_eq!(intra_threads_for(zipformer), 4);
+        assert_eq!(intra_threads_for(zipformer, 4), 4);
+        assert_eq!(intra_threads_for(zipformer, 2), 2, "two sides at once: the session count wins");
         let nemotron = std::path::Path::new("models/sherpa-onnx-nemotron-speech-streaming-en-0.6b-560ms-int8-2026-04-25/encoder.int8.onnx");
         let cores = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
-        assert_eq!(intra_threads_for(nemotron), (cores / 2).clamp(1, 4));
+        assert_eq!(intra_threads_for(nemotron, 2), (cores / 2).clamp(1, 4));
     }
 
     #[test]
@@ -1720,7 +1721,9 @@ mod residency_tests {
     #[test]
     fn live_providers_hold_no_model_between_meetings() {
         let ort = include_str!("ort_streaming.rs");
-        let provider = struct_body(ort, "pub struct OrtStreamingSTT {");
+        // `LocalSession` only counts the provider as a live local session (for the thread count); it is no model.
+        let provider = struct_body(ort, "pub struct OrtStreamingSTT {").replace("LocalSession", "");
+        let provider = provider.as_str();
         for forbidden in ["Session", "Tensor", "EncoderStateManager"] {
             assert!(!provider.contains(forbidden), "OrtStreamingSTT holds {forbidden}");
         }
