@@ -447,8 +447,9 @@ impl CustomModels {
     }
 }
 
-/// `custom-<kind>-<name>-<6 hex>`: readable, unique, and safe as a file name.
-pub fn make_id(layout: ModelLayout, name: &str, salt: &str) -> String {
+/// `custom-<kind>-<name>-<6 hex>`: readable, unique, and safe as a file name. `tag` is any value that differs per
+/// import (the time); it only keeps two imports of the same file apart and is not a cryptographic salt.
+pub fn make_id(layout: ModelLayout, name: &str, tag: &str) -> String {
     use sha2::{Digest, Sha256};
     let slug: String = name
         .trim_end_matches(".bin")
@@ -461,7 +462,7 @@ pub fn make_id(layout: ModelLayout, name: &str, salt: &str) -> String {
         .collect::<Vec<_>>()
         .join("-");
     let slug: String = slug.chars().take(40).collect();
-    let digest = Sha256::digest(format!("{name}|{salt}").as_bytes());
+    let digest = Sha256::digest(format!("{name}|{tag}").as_bytes());
     let short: String = digest.iter().take(3).map(|b| format!("{b:02x}")).collect();
     let slug = if slug.is_empty() { "model".to_string() } else { slug };
     format!("{}{}-{}", layout.id_prefix(), slug, short)

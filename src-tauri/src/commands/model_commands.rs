@@ -150,11 +150,11 @@ pub async fn import_custom_stt_model(app: AppHandle, path: String) -> Result<Imp
         validate::check_decodes(&source)
             .map_err(|e| format!("This {} did not pass the check, so it was not added. {e}", layout.label()))?;
         let name = custom_models::display_name(&source);
-        let salt = std::time::SystemTime::now()
+        let tag = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_nanos().to_string())
             .unwrap_or_default();
-        let id = custom_models::make_id(layout, &name, &salt);
+        let id = custom_models::make_id(layout, &name, &tag);
         let copied = custom_models::copy_into(&models_dir, &id, layout, &source)?;
         Ok(custom_models::entry_for(id, &name, layout, copied))
     })
