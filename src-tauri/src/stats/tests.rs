@@ -243,6 +243,43 @@ fn days_are_the_persons_own() {
     assert_eq!(compute(&c, &Scope::parse("all"), Period::Month, utc(), today()).unwrap().meetings, 0);
 }
 
+/// New York with its daylight saving rule (US, since 2007): UTC-4 from the second Sunday of March
+/// at 07:00 UTC until the first Sunday of November at 06:00 UTC, else UTC-5.
+struct NewYork;
+
+impl LocalZone for NewYork {
+    fn offset_at(&self, at: DateTime<Utc>) -> FixedOffset {
+        let year = at.year();
+        let sunday = |month: u32, nth: u32| {
+            let first = NaiveDate::from_ymd_opt(year, month, 1).unwrap();
+            let to_sunday = (7 - first.weekday().num_days_from_sunday()) % 7;
+            first + Duration::days(to_sunday as i64 + 7 * (nth as i64 - 1))
+        };
+        let begins = sunday(3, 2).and_hms_opt(7, 0, 0).unwrap().and_utc();
+        let ends = sunday(11, 1).and_hms_opt(6, 0, 0).unwrap().and_utc();
+        let hours = if at >= begins && at < ends { -4 } else { -5 };
+        FixedOffset::east_opt(hours * 3600).unwrap()
+    }
+}
+
+#[test]
+fn a_meeting_keeps_the_day_it_had_when_daylight_saving_has_since_ended() {
+    let c = memory_db();
+    // 00:30 EDT on October 1 is 04:30 UTC. The zone is on standard time now (December, UTC-5), but the
+    // meeting was held at UTC-4: it belongs to October 1 (this quarter), not to September 30.
+    meeting(&c, "m1", "general", "2026-10-01T04:30:00Z", Some(600));
+    // 23:30 EST on November 30 is 04:30 UTC on December 1: this month, on the day it was held.
+    meeting(&c, "m2", "general", "2026-12-01T04:30:00Z", Some(600));
+    let quarter = compute(&c, &Scope::parse("all"), Period::Quarter, NewYork, today()).unwrap();
+    assert_eq!(quarter.meetings, 2);
+    assert_eq!(quarter.days.iter().map(|d| d.date.as_str()).collect::<Vec<_>>(), vec!["2026-10-01", "2026-11-30"]);
+    // one offset for the whole year (today's) would put the first on September 30, outside the quarter
+    let fixed = FixedOffset::east_opt(-5 * 3600).unwrap();
+    assert_eq!(compute(&c, &Scope::parse("all"), Period::Quarter, fixed, today()).unwrap().meetings, 1);
+    let line = compute_line(&c, &Scope::parse("all"), NewYork, today()).unwrap();
+    assert_eq!(line.meetings, 0, "neither is in December in New York");
+}
+
 #[test]
 fn words_are_counted_as_the_meeting_view_counts_them() {
     assert_eq!(count_words(""), 0);
@@ -296,6 +333,12 @@ fn a_thousand_meetings_are_read_quickly() {
     assert!(took < budget, "took {took:?}, budget {budget:?}");
     assert_eq!(s.meetings, 1000);
     assert!(s.talk.you_words > 0 && s.talk.them_words > 0 && s.pace_wpm.is_some());
+    // the real zone, looked up for each meeting, is no slower in any way that matters
+    let started = std::time::Instant::now();
+    compute(&c, &Scope::parse("all"), Period::Year, SystemZone, today()).unwrap();
+    let took = started.elapsed();
+    println!("stats for 1000 meetings in the system zone: {took:?}");
+    assert!(took < budget, "took {took:?} in the system zone, budget {budget:?}");
     let started = std::time::Instant::now();
     compute_line(&c, &Scope::parse("all"), utc(), today()).unwrap();
     assert!(started.elapsed() < std::time::Duration::from_millis(50), "the home line reads no lines");

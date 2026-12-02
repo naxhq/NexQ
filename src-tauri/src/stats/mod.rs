@@ -2,13 +2,14 @@
 //!
 //! One pass over the saved meetings and, for the meetings of the chosen period only, over their
 //! lines as the readers see them (`db::transcript`, so edited or hidden lines count the way they
-//! read). Dates are the person's own: the caller passes the UTC offset, tests pass a fixed one.
+//! read). Dates are the person's own: the caller passes the zone (each meeting's day is worked out with the
+//! offset in force at that meeting's time), tests pass a fixed one.
 //! Nothing here is a counter for its own sake: hours, when, who talked, how fast you speak, what
 //! got done, and what the recordings take on disk.
 
 use crate::db::transcript::{text_sql, visible_sql};
 use crate::live_common::{base_ms, parse_start_ms, rel_ms};
-use chrono::{DateTime, Datelike, Duration, FixedOffset, NaiveDate};
+use chrono::{DateTime, Datelike, Duration, FixedOffset, NaiveDate, Offset, Utc};
 use rusqlite::{params, Connection};
 use serde::Serialize;
 use std::collections::HashMap;
@@ -169,7 +170,29 @@ fn has_column(conn: &Connection, table: &str, name: &str) -> bool {
         .unwrap_or(false)
 }
 
-fn load_meetings(conn: &Connection, scope: &Scope, tz: FixedOffset) -> rusqlite::Result<Vec<MeetingRow>> {
+/// The person's time zone: the UTC offset in force at a moment. A zone with daylight saving has
+/// a different offset in October than in December, and a meeting's day is the one it had then.
+pub trait LocalZone {
+    fn offset_at(&self, at: DateTime<Utc>) -> FixedOffset;
+}
+
+/// One offset all year round (tests, and zones without daylight saving).
+impl LocalZone for FixedOffset {
+    fn offset_at(&self, _at: DateTime<Utc>) -> FixedOffset {
+        *self
+    }
+}
+
+/// This PC's time zone, with its daylight saving rules.
+pub struct SystemZone;
+
+impl LocalZone for SystemZone {
+    fn offset_at(&self, at: DateTime<Utc>) -> FixedOffset {
+        at.with_timezone(&chrono::Local).offset().fix()
+    }
+}
+
+fn load_meetings(conn: &Connection, scope: &Scope, tz: &impl LocalZone) -> rusqlite::Result<Vec<MeetingRow>> {
     let filter = scope.0.is_some() && has_column(conn, "meetings", "workspace_id");
     let sql = format!(
         "SELECT id, start_time, end_time, duration_seconds, recording_path, recording_size FROM meetings{}",
@@ -185,7 +208,7 @@ fn load_meetings(conn: &Connection, scope: &Scope, tz: FixedOffset) -> rusqlite:
     let mut out = Vec::with_capacity(rows.len());
     for (id, start, end, duration, rec_path, rec_size) in rows {
         let Some(start_ms) = parse_start_ms(&start) else { continue };
-        let Some(local) = DateTime::from_timestamp_millis(start_ms).map(|d| d.with_timezone(&tz)) else { continue };
+        let Some(local) = DateTime::from_timestamp_millis(start_ms).map(|d| d.with_timezone(&tz.offset_at(d))) else { continue };
         let seconds = match duration {
             Some(d) if d >= 0 => d,
             _ => end.as_deref().and_then(parse_start_ms).map(|e| ((e - start_ms) / 1000).max(0)).unwrap_or(0),
@@ -346,10 +369,10 @@ fn talk_of_meeting(stmt: &mut rusqlite::Statement, meeting: &MeetingRow) -> rusq
 
 // ---------------------------------------------------------------- the numbers
 
-/// Everything the Stats view shows. `tz` is the person's UTC offset, `today` their local date.
-pub fn compute(conn: &Connection, scope: &Scope, period: Period, tz: FixedOffset, today: NaiveDate) -> Result<MeetingStats, String> {
+/// Everything the Stats view shows. `tz` is the person's time zone, `today` their local date.
+pub fn compute(conn: &Connection, scope: &Scope, period: Period, tz: impl LocalZone, today: NaiveDate) -> Result<MeetingStats, String> {
     let q = |e: rusqlite::Error| e.to_string();
-    let meetings = load_meetings(conn, scope, tz).map_err(q)?;
+    let meetings = load_meetings(conn, scope, &tz).map_err(q)?;
     let period_start = period.start(today);
     let this_monday = monday_of(today);
     let heatmap_from = this_monday - Duration::weeks(HEATMAP_WEEKS - 1);
@@ -445,9 +468,9 @@ pub fn compute(conn: &Connection, scope: &Scope, period: Period, tz: FixedOffset
 }
 
 /// The home's line: this month's meetings, hours and open action items. No line is read.
-pub fn compute_line(conn: &Connection, scope: &Scope, tz: FixedOffset, today: NaiveDate) -> Result<StatsLine, String> {
+pub fn compute_line(conn: &Connection, scope: &Scope, tz: impl LocalZone, today: NaiveDate) -> Result<StatsLine, String> {
     let q = |e: rusqlite::Error| e.to_string();
-    let meetings = load_meetings(conn, scope, tz).map_err(q)?;
+    let meetings = load_meetings(conn, scope, &tz).map_err(q)?;
     let start = Period::Month.start(today);
     let items = action_items(conn).map_err(q)?;
     let mut line = StatsLine { meetings: 0, seconds: 0, open_items: 0, any: !meetings.is_empty() };

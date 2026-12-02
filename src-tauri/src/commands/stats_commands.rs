@@ -28,7 +28,7 @@ pub async fn get_meeting_stats(scope: String, period: String, state: State<'_, A
     let scope = Scope::parse(&scope);
     read(&state, move |conn| {
         let now = chrono::Local::now();
-        stats::compute(conn, &scope, period, *now.offset(), now.date_naive())
+        stats::compute(conn, &scope, period, stats::SystemZone, now.date_naive())
     })
     .await
 }
@@ -39,7 +39,7 @@ pub async fn get_stats_line(scope: String, state: State<'_, AppState>) -> Result
     let scope = Scope::parse(&scope);
     read(&state, move |conn| {
         let now = chrono::Local::now();
-        stats::compute_line(conn, &scope, *now.offset(), now.date_naive())
+        stats::compute_line(conn, &scope, stats::SystemZone, now.date_naive())
     })
     .await
 }
