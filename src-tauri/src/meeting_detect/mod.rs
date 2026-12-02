@@ -432,7 +432,7 @@ mod tests {
     fn linked() -> Linked {
         Linked {
             meeting_id: "m1".into(),
-            call: DetectedMeeting { app: "zoom".into(), app_name: "Zoom".into(), title: Some("Standup".into()) },
+            call: DetectedMeeting { app: "zoom".into(), app_name: "Zoom".into(), title: Some("Standup".into()), exe: None },
         }
     }
 

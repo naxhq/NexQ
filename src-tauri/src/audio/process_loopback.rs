@@ -319,7 +319,7 @@ fn wall_ms() -> u64 {
 }
 
 fn call_hint() -> Option<CallHint> {
-    crate::meeting_detect::current_call().map(|m| CallHint { app_id: m.app, app_name: m.app_name })
+    crate::meeting_detect::current_call().map(|m| CallHint { app_id: m.app, app_name: m.app_name, exe: m.exe })
 }
 
 fn run(spec: AppCaptureSpec, stop: Arc<AtomicBool>) {
@@ -346,6 +346,8 @@ fn run_loop(spec: AppCaptureSpec, stop: &AtomicBool) {
     let mut last_resolve: Option<Instant> = None;
     let mut retry_attach_at: Option<Instant> = None;
     let mut last_status: Option<ThemSourceStatus> = None;
+    // Silence on the app being followed asks for one fresh look: another browser may be the one playing.
+    let mut looked_again = false;
     let emit = |status: ThemSourceStatus, last: &mut Option<ThemSourceStatus>| {
         if last.as_ref() != Some(&status) {
             *last = Some(status.clone());
@@ -385,6 +387,7 @@ fn run_loop(spec: AppCaptureSpec, stop: &AtomicBool) {
                     match plan {
                         Plan::Attach(pid) => {
                             attached = None; // the old process is gone or replaced
+                            looked_again = false;
                             if retry_attach_at.is_none_or(|t| Instant::now() >= t) {
                                 match attach(pid) {
                                     Ok(a) => {
@@ -445,6 +448,13 @@ fn run_loop(spec: AppCaptureSpec, stop: &AtomicBool) {
             }
             if let Some((exe, name)) = &target {
                 if let Some(flow) = tracker.update(now(), attached.is_some()) {
+                    if flow == Flow::Audio {
+                        looked_again = false;
+                    }
+                    if flow == Flow::Silent && !looked_again && matches!(source, ThemAudioSource::CallAppAuto) {
+                        looked_again = true;
+                        last_resolve = None;
+                    }
                     let state = match flow {
                         Flow::Audio => "capturing",
                         Flow::Silent => "no_audio",

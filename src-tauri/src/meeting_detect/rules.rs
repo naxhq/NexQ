@@ -306,11 +306,20 @@ pub struct DetectedMeeting {
     pub app_name: String,
     /// The meeting's title when the app shows one in a window title.
     pub title: Option<String>,
+    /// The executable that holds the call (`zoom.exe`, or the browser the tab is in), so
+    /// per-app capture follows that browser and not the first one that is running.
+    #[serde(default)]
+    pub exe: Option<String>,
 }
 
 impl DetectedMeeting {
     pub fn new(app: CallApp, title: Option<String>) -> Self {
-        Self { app: app.id.to_string(), app_name: app.name.to_string(), title }
+        Self { app: app.id.to_string(), app_name: app.name.to_string(), title, exe: None }
+    }
+
+    pub fn in_exe(mut self, exe: &str) -> Self {
+        self.exe = Some(exe.to_string());
+        self
     }
 }
 
@@ -355,7 +364,7 @@ pub fn detect_all(capturing: &[String], windows: &[WindowInfo], cfg: &MeetingDet
     for exe in capturing {
         if let Some(app) = native_app(exe) {
             let title = windows_of(windows, exe).find_map(|w| (app.native_title)(&w.title));
-            add(&mut found, DetectedMeeting::new(app, title));
+            add(&mut found, DetectedMeeting::new(app, title).in_exe(exe));
         }
     }
 
@@ -366,7 +375,7 @@ pub fn detect_all(capturing: &[String], windows: &[WindowInfo], cfg: &MeetingDet
             let page = strip_browser_suffix(&w.title);
             for app in RULES {
                 if let Some(title) = (app.web)(&page) {
-                    add(&mut found, DetectedMeeting::new(app, title));
+                    add(&mut found, DetectedMeeting::new(app, title).in_exe(exe));
                     break;
                 }
             }
@@ -700,6 +709,14 @@ mod tests {
 
     fn found(id: &str, title: Option<&str>) -> Option<(String, Option<String>)> {
         Some((id.to_string(), title.map(String::from)))
+    }
+
+    #[test]
+    fn the_executable_that_holds_the_call_is_carried_with_it() {
+        let edge = detect(&caps(&["chrome.exe", "msedge.exe"]), &[win("chrome.exe", "Inbox - Google Chrome"), win("msedge.exe", "Meet - abc-defg-hij - Personal - Microsoft Edge")], &cfg()).unwrap();
+        assert_eq!((edge.app.as_str(), edge.exe.as_deref()), ("google_meet", Some("msedge.exe")));
+        let zoom = detect(&caps(&["zoom.exe"]), &[], &cfg()).unwrap();
+        assert_eq!(zoom.exe.as_deref(), Some("zoom.exe"));
     }
 
     #[test]

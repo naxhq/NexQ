@@ -164,6 +164,38 @@ fn call_candidates(app_id: &str) -> Vec<&'static str> {
 pub struct CallHint {
     pub app_id: String,
     pub app_name: String,
+    /// The executable the detector saw the call in (the browser of a web call).
+    pub exe: Option<String>,
+}
+
+/// The executables to try for a detected call, best first: the desktop app, then the browser
+/// the detector matched, then the browsers whose process tree plays audio, then the rest in
+/// the fixed order. The audio look happens only when more than one browser is running.
+fn ordered_candidates(call: &CallHint, procs: &[ProcInfo], active_pids: &dyn Fn() -> Vec<u32>, own_pid: u32) -> Vec<&'static str> {
+    let all = call_candidates(&call.app_id);
+    let (browsers, mut ordered): (Vec<&'static str>, Vec<&'static str>) = all.into_iter().partition(|e| is_browser(e));
+    let matched = call.exe.as_deref().map(normalize_exe);
+    let running = |exe: &str| pick_root(exe, procs, &|| Vec::new(), own_pid).is_some();
+    let mut rest: Vec<&'static str> = browsers;
+    if let Some(m) = &matched {
+        if let Some(i) = rest.iter().position(|e| *e == m.as_str()) {
+            ordered.push(rest.remove(i));
+        }
+    }
+    let running_browsers: Vec<&'static str> = rest.iter().copied().filter(|e| running(e)).collect();
+    if running_browsers.len() > 1 {
+        let active = active_pids();
+        let own = own_tree(procs, own_pid);
+        let plays = |exe: &str| {
+            procs.iter().any(|p| p.exe == exe && !own.contains(&p.pid) && active.contains(&p.pid))
+        };
+        let (playing, quiet): (Vec<&'static str>, Vec<&'static str>) = rest.into_iter().partition(|e| plays(e));
+        ordered.extend(playing);
+        ordered.extend(quiet);
+    } else {
+        ordered.extend(rest);
+    }
+    ordered
 }
 
 /// Every process below `root` (not `root` itself).
@@ -246,7 +278,7 @@ pub fn resolve(
         }
         ThemAudioSource::CallAppAuto => {
             if let Some(call) = call {
-                for exe in call_candidates(&call.app_id) {
+                for exe in ordered_candidates(call, procs, active_pids, own_pid) {
                     if let Some(pid) = pick_root(exe, procs, active_pids, own_pid) {
                         // The call's own name for a web call ("Google Meet"), not the browser's.
                         return Resolution::Attach { pid, exe: exe.to_string(), name: call.app_name.clone() };
@@ -639,7 +671,7 @@ mod tests {
     }
 
     fn call(id: &str, name: &str) -> CallHint {
-        CallHint { app_id: id.into(), app_name: name.into() }
+        CallHint { app_id: id.into(), app_name: name.into(), exe: None }
     }
 
     #[test]
@@ -692,6 +724,30 @@ mod tests {
             Resolution::All { note } => assert!(note.unwrap().contains("Webex")),
             other => panic!("{other:?}"),
         }
+    }
+
+    fn with_edge() -> Vec<ProcInfo> {
+        let mut procs = tree();
+        procs.push(ProcInfo { pid: 300, ppid: 50, exe: "msedge.exe".into() });
+        procs.push(ProcInfo { pid: 301, ppid: 300, exe: "msedge.exe".into() });
+        procs
+    }
+
+    #[test]
+    fn a_meet_call_with_an_idle_chrome_and_a_playing_edge_attaches_to_edge() {
+        let playing = || vec![301];
+        let r = resolve(&auto(), &with_edge(), &playing, Some(&call("google_meet", "Google Meet")), OWN);
+        assert_eq!(r, Resolution::Attach { pid: 300, exe: "msedge.exe".into(), name: "Google Meet".into() });
+    }
+
+    #[test]
+    fn the_browser_the_detector_saw_the_call_in_wins_over_the_order_and_the_audio() {
+        let hint = CallHint { app_id: "google_meet".into(), app_name: "Google Meet".into(), exe: Some("msedge.exe".into()) };
+        let r = resolve(&auto(), &with_edge(), &none, Some(&hint), OWN);
+        assert_eq!(r, Resolution::Attach { pid: 300, exe: "msedge.exe".into(), name: "Google Meet".into() });
+        // Nothing known and nothing playing: the fixed order stays.
+        let r = resolve(&auto(), &with_edge(), &none, Some(&call("google_meet", "Google Meet")), OWN);
+        assert_eq!(r, Resolution::Attach { pid: 100, exe: "chrome.exe".into(), name: "Google Meet".into() });
     }
 
     #[test]

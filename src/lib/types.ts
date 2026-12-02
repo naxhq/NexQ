@@ -1402,6 +1402,8 @@ export interface DetectedMeeting {
   app: string;
   app_name: string;
   title: string | null;
+  /** The executable that holds the call ("zoom.exe", or the browser the tab is in). */
+  exe?: string | null;
 }
 
 /** Payload of `meeting_detected` / `get_detected_meeting` (mirrors `MeetingPromptInfo`). */
