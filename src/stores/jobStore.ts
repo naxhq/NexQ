@@ -19,24 +19,41 @@ interface JobState {
   dismiss: (id: string) => Promise<void>;
 }
 
+/** The jobs after one report: an open job is set, a finished or removed one goes. */
+function withJob(jobs: Record<string, JobView>, job: JobView): Record<string, JobView> {
+  const next = { ...jobs };
+  if (isOpenJob(job)) next[job.id] = job;
+  else delete next[job.id];
+  return next;
+}
+
+/** The reports seen since each list read that is still under way (one buffer per read). */
+const reading: JobView[][] = [];
+
 export const useJobStore = create<JobState>((set, get) => ({
   jobs: {},
   loaded: false,
 
   load: async () => {
+    // Reports that arrive while the list is being read are newer than that list, and a finished
+    // job's report removes it (the snapshot would bring it back as running): keep them, and lay
+    // them over the snapshot when it arrives.
+    const mine: JobView[] = [];
+    reading.push(mine);
     try {
       const list = await ipc.listJobs();
-      set({ jobs: Object.fromEntries(list.filter(isOpenJob).map((j) => [j.id, j])), loaded: true });
+      const base = Object.fromEntries(list.filter(isOpenJob).map((j) => [j.id, j]));
+      set({ jobs: mine.reduce(withJob, base), loaded: true });
     } catch {
       set({ loaded: true });
+    } finally {
+      reading.splice(reading.indexOf(mine), 1);
     }
   },
 
   apply: (job) => {
-    const jobs = { ...get().jobs };
-    if (isOpenJob(job)) jobs[job.id] = job;
-    else delete jobs[job.id];
-    set({ jobs });
+    for (const buffer of reading) buffer.push(job);
+    set({ jobs: withJob(get().jobs, job) });
   },
 
   cancel: async (id) => {
