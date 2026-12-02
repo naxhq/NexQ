@@ -74,6 +74,12 @@ fn fill(conn: &Connection, id: &str, new: &NewImport<'_>, typed_title: bool, lin
     if let Err(e) = tx.execute("UPDATE meetings SET source = 'import' WHERE id = ?1", params![id]) {
         log::debug!("import: meetings.source not set: {e}");
     }
+    // Retention counts a meeting's age from when it was added to NexQ, not from when
+    // the recording was made: a year-old file added today is not expired. (The column is
+    // missing only if the retention upgrade did not run, and then nothing reads it.)
+    if let Err(e) = tx.execute("UPDATE meetings SET added_at = ?2 WHERE id = ?1", params![id, chrono::Utc::now().to_rfc3339()]) {
+        log::debug!("import: meetings.added_at not set: {e}");
+    }
     // Its transcript is the "Imported" version.
     crate::db::transcript_versions::mark_imported(&tx, id).map_err(|e| db_err("transcript version", e))?;
     meeting_title::mark_title_source(&tx, id, if typed_title { meeting_title::USER } else { meeting_title::AUTO });
@@ -159,6 +165,30 @@ mod tests {
         let versions = crate::db::transcript_versions::list(&conn, &id).unwrap();
         assert_eq!(versions.len(), 1);
         assert_eq!((versions[0].source.as_str(), versions[0].label.as_str(), versions[0].is_active, versions[0].line_count), ("import", "Imported", true, 1));
+    }
+
+    #[test]
+    fn an_imported_meeting_is_as_old_as_the_day_it_was_added_for_retention() {
+        use crate::retention::{engine, Period, RetentionSettings};
+        let conn = memory_db();
+        let id = create_imported_meeting(&conn, &new(Some("Old recording"), None), &[line(0, 4000, "Hello", None)]).unwrap();
+        // the recording is from February; it was added just now
+        let added: String = conn.query_row("SELECT added_at FROM meetings WHERE id = ?1", [&id], |r| r.get(0)).unwrap();
+        let added = DateTime::parse_from_rfc3339(&added).unwrap().with_timezone(&Utc);
+        assert!((Utc::now() - added).num_seconds().abs() < 60, "added_at is the moment of the import, not {added}");
+        // a meeting recorded in February and never imported has no added_at: it is as old as its start
+        conn.execute("INSERT INTO meetings (id, title, start_time) VALUES ('recorded', 'Recorded', ?1)", [when().to_rfc3339()]).unwrap();
+        conn.execute("UPDATE meetings SET added_at = start_time WHERE id = 'recorded'", []).unwrap();
+        conn.execute(
+            "INSERT INTO transcript_segments (id, meeting_id, text, speaker, timestamp_ms, is_final, confidence, created_at) VALUES ('r1', 'recorded', 'hi', 'User', 0, 1, 1.0, 'x')",
+            [],
+        )
+        .unwrap();
+
+        let settings = RetentionSettings { audio: Period::Forever, transcripts: Period::Week, delete_meeting: false };
+        let dir = std::env::temp_dir();
+        let totals = engine::preview(&conn, &settings, Utc::now(), &dir, &|_| false).unwrap();
+        assert_eq!(totals.transcript_meetings, 1, "only the meeting recorded and left for months expires, not the one just imported");
     }
 
     #[test]
