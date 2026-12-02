@@ -283,6 +283,18 @@ impl Engine {
         Ok(job)
     }
 
+    /// Like `enqueue` for a job on a saved meeting: refused (`Ok(None)`) while one of the
+    /// same kind is already open for it. The check and the insert are one transaction.
+    pub fn enqueue_for_meeting(&self, kind: JobKind, provider: Option<&str>, params: &serde_json::Value, meeting_id: &str) -> Result<Option<Job>, String> {
+        let job = query(self.db(), |c| store::enqueue_for_meeting(c, kind, provider, params, meeting_id))
+            .ok_or_else(|| "The meetings file is not open".to_string())?
+            .map_err(|e| format!("Could not queue the job: {e}"))?;
+        if let Some(job) = &job {
+            (self.shared.emit)(&self.view(job));
+        }
+        Ok(job)
+    }
+
     /// Cancels a queued job at once, or tells a running one to stop at its next check.
     pub fn cancel(&self, id: &str) -> bool {
         if let Some(flag) = self.cancels.lock().ok().and_then(|c| c.get(id).cloned()) {
@@ -625,6 +637,34 @@ mod tests {
         assert!(rig.engine.open_jobs().is_empty());
         assert_eq!(rig.events.lock().unwrap().last().unwrap().status, JobStatus::Cancelled);
         assert!(!rig.engine.dismiss(&job.id));
+    }
+
+    #[test]
+    fn a_retranscribe_with_a_local_you_side_waits_for_a_live_meeting() {
+        // You on whisper.cpp, Them on Deepgram: the command queues it under the local one.
+        let rig = rig(Arc::new(|_| Ok("m".to_string())));
+        rig.live.store(true, Ordering::SeqCst);
+        let provider = crate::commands::transcript_commands::queue_provider("whisper_cpp", "deepgram");
+        let job = rig.engine.enqueue_for_meeting(JobKind::Retranscribe, Some(provider), &serde_json::json!({ "meeting_id": "m1" }), "m1").unwrap().unwrap();
+        assert!(rig.engine.view(&job).local);
+        assert!(!rig.engine.has_ready_job());
+        assert!(!rig.engine.run_next());
+        rig.live.store(false, Ordering::SeqCst);
+        assert!(rig.engine.run_next());
+        assert_eq!(status(&rig, &job.id), JobStatus::Done);
+    }
+
+    #[test]
+    fn a_double_enqueue_for_one_meeting_makes_one_job() {
+        let rig = rig(Arc::new(|_| Ok("m".to_string())));
+        let p = serde_json::json!({ "meeting_id": "m1" });
+        let first = rig.engine.enqueue_for_meeting(JobKind::Retranscribe, Some("deepgram"), &p, "m1").unwrap();
+        let second = rig.engine.enqueue_for_meeting(JobKind::Retranscribe, Some("deepgram"), &p, "m1").unwrap();
+        assert!(first.is_some());
+        assert!(second.is_none());
+        assert_eq!(rig.engine.open_jobs().len(), 1);
+        // Another meeting is not blocked.
+        assert!(rig.engine.enqueue_for_meeting(JobKind::Retranscribe, Some("deepgram"), &p, "m2").unwrap().is_some());
     }
 
     #[test]

@@ -443,7 +443,8 @@ static ORT_STREAMING_MODELS: &[ModelDefinition] = &[
             ram_source: RAM_ESTIMATED,
             benchmarks: ZIPFORMER_COMPACT_WER,
         }),
-    },    // Nemotron streaming (NVIDIA): cache-aware FastConformer RNN-T run by our own ONNX Runtime
+    },
+    // Nemotron streaming (NVIDIA): cache-aware FastConformer RNN-T run by our own ONNX Runtime
     // code (stt/ort_streaming/nemotron.rs), with partial text every 560 ms chunk. The archives
     // are the sherpa-onnx int8 exports (k2-fsa/sherpa-onnx, release tag `asr-models`).
     ModelDefinition {
@@ -490,7 +491,6 @@ static ORT_STREAMING_MODELS: &[ModelDefinition] = &[
             benchmarks: NEMOTRON_ML_WER,
         }),
     },
-
 ];
 
 const NEMOTRON_EN_RAM_MB: u32 = 750;

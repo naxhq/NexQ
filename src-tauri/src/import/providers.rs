@@ -92,27 +92,34 @@ fn host_of(url: &str) -> String {
     url::Url::parse(url).ok().and_then(|u| u.host_str().map(str::to_string)).unwrap_or_else(|| url.to_string())
 }
 
-/// Whether a model on this PC can follow `language` ("en-US", "fr-FR", "auto").
+/// Whether a model on this PC can follow `language` ("en-US", "fr-FR", "auto"). The languages
+/// come from the model registry, the data the model picker's language filter reads; a model
+/// the user added is not in it and is trusted.
 pub fn local_supports(engine: &str, model_id: &str, language: &str) -> Result<(), String> {
     let code = language.split('-').next().unwrap_or(language).to_ascii_lowercase();
     if code == "auto" || code.is_empty() {
         return Ok(());
     }
-    let english_only = matches!(model_id, "distil-large-v3" | "parakeet-tdt-ctc-110m-int8" | "streaming-zipformer-en-20M" | "streaming-zipformer-en-compact" | "zipformer-en-20M" | "zipformer-en-compact");
-    if english_only && code != "en" {
-        return Err("English only".to_string());
+    let Some(info) = crate::stt::local_engines::model_registry::get_model(engine, model_id).and_then(|m| m.info.as_ref()) else {
+        return Ok(());
+    };
+    // Empty means English only (the picker reads it the same way).
+    let languages: &[&str] = if info.languages.is_empty() { &["en"] } else { info.languages };
+    // Norwegian is written "nb" or "no" depending on who lists it.
+    let alias = match code.as_str() {
+        "no" => "nb",
+        "nb" => "no",
+        _ => "",
+    };
+    if languages.iter().any(|l| *l == code || *l == alias) {
+        return Ok(());
     }
-    match (engine, model_id) {
-        (_, "streaming-zipformer-multi") if code != "zh" => Err("Chinese only".to_string()),
-        (_, "sense-voice-small") if !matches!(code.as_str(), "zh" | "en" | "ja" | "ko" | "yue") => Err("Covers Chinese, English, Japanese, Korean and Cantonese".to_string()),
-        (PARAKEET, "parakeet-tdt-0.6b-v3-int8") if !PARAKEET_V3_LANGUAGES.contains(&code.as_str()) => Err("Covers 25 European languages".to_string()),
-        _ => Ok(()),
-    }
+    Err(match languages {
+        ["en"] => "English only".to_string(),
+        [one] => format!("Covers one language ({one})"),
+        many => format!("Covers {} languages", many.len()),
+    })
 }
-
-const PARAKEET_V3_LANGUAGES: &[&str] = &[
-    "bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk", "sl", "es", "sv", "ru", "uk",
-];
 
 /// Every provider that can take a file, with whether it can be used now and why not.
 pub fn options(inv: &Inventory, language: &str) -> Vec<ImportProviderOption> {
@@ -410,6 +417,36 @@ mod tests {
     }
 
     #[test]
+    fn nemotron_english_is_refused_for_french_and_the_multilingual_one_takes_it() {
+        assert_eq!(local_supports(ORT, "nemotron-speech-streaming-en-0.6b-560ms", "fr-FR").unwrap_err(), "English only");
+        assert!(local_supports(ORT, "nemotron-speech-streaming-en-0.6b-560ms", "en-GB").is_ok());
+        assert!(local_supports(ORT, "nemotron-3.5-asr-streaming-0.6b-560ms", "fr-FR").is_ok());
+        assert!(local_supports(ORT, "nemotron-3.5-asr-streaming-0.6b-560ms", "no-NO").is_ok(), "Norwegian is listed as nb");
+        assert!(local_supports(ORT, "nemotron-3.5-asr-streaming-0.6b-560ms", "he-IL").is_err());
+    }
+
+    #[test]
+    fn import_honours_the_languages_of_every_registry_model() {
+        use crate::stt::local_engines::model_registry::{get_engines, get_models_for_engine};
+        let mut checked = 0;
+        for engine in get_engines() {
+            for model in get_models_for_engine(engine.engine) {
+                let Some(info) = &model.info else { continue };
+                let english = ["en"];
+                let languages: &[&str] = if info.languages.is_empty() { &english } else { info.languages };
+                for code in languages {
+                    assert!(local_supports(engine.engine, model.model_id, &format!("{code}-XX")).is_ok(), "{} should take {code}", model.model_id);
+                }
+                // A language no model lists is refused, and "auto" never is.
+                assert!(local_supports(engine.engine, model.model_id, "xx-XX").is_err(), "{} should refuse xx", model.model_id);
+                assert!(local_supports(engine.engine, model.model_id, "auto").is_ok());
+                checked += 1;
+            }
+        }
+        assert!(checked >= 10, "the registry was not read ({checked} models)");
+    }
+
+    #[test]
     fn the_default_is_the_them_provider_when_it_can_take_a_file() {
         let mut inventory = inv();
         inventory.deepgram_key = Some("k".into());
@@ -516,7 +553,7 @@ mod tests {
         let missing = resolve(&inventory, &ProviderChoice { id: WHISPER_CPP.into(), model: Some("medium".into()) }, "en-US", &[]).unwrap_err();
         assert!(missing.contains("not downloaded"), "{missing}");
         let wrong_language = resolve(&inventory, &ProviderChoice { id: PARAKEET.into(), model: None }, "ja-JP", &[]).unwrap_err();
-        assert!(wrong_language.contains("Covers 25 European languages"), "{wrong_language}");
+        assert!(wrong_language.contains("Covers 25 languages"), "{wrong_language}");
     }
 
     #[test]

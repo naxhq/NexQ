@@ -62,10 +62,6 @@ pub fn mark_if_present(conn: &Connection) {
 }
 
 /// Migration step 23: versions, edits, and a "Live" version for every meeting.
-///
-/// TODO(retention): when the retention branch lands, add `transcript_versions` to its
-/// TRANSCRIPT_TABLES and make transcript expiry delete the lines of every version
-/// (see `.agent-logs/hex-parity/plan.md`).
 pub fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     conn.execute_batch(
         "CREATE TABLE IF NOT EXISTS transcript_versions (

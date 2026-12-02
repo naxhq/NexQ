@@ -124,8 +124,6 @@ pub fn run_import(host: &dyn ImportHost, ctx: &JobCtx) -> Result<String, JobErro
         log::warn!("import: the audio of meeting {meeting_id} was not saved: {e}");
         let _ = std::fs::remove_file(&wav);
     }
-    // TODO(retention): set the meeting's "added to NexQ" time to now once that column exists,
-    // so an imported recording's age counts from the import and not from when it was recorded.
     host.meeting_saved(&meeting_id);
     ctx.progress(1.0, "Done");
     Ok(meeting_id)

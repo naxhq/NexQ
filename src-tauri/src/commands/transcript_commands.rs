@@ -160,6 +160,16 @@ pub struct StartRetranscribeRequest {
     pub them_model: Option<String>,
 }
 
+/// The provider a retranscribe job is queued under. The queue holds one, and it decides whether
+/// the job waits for a live meeting: if either side runs on this PC, the job does.
+pub(crate) fn queue_provider<'a>(you: &'a str, them: &'a str) -> &'a str {
+    if crate::jobs::store::is_local_provider(Some(you)) && !crate::jobs::store::is_local_provider(Some(them)) {
+        you
+    } else {
+        them
+    }
+}
+
 /// Queues the transcript to be made again from the recording. The new version appears when the job is done.
 #[command]
 pub async fn start_retranscribe(request: StartRetranscribeRequest, state: State<'_, AppState>) -> Result<JobView, String> {
@@ -187,14 +197,13 @@ pub async fn start_retranscribe(request: StartRetranscribeRequest, state: State<
     let you = check(&request.you_provider, &request.you_model)?;
     let them = check(&request.them_provider, &request.them_model)?;
     let runner = runner::global().ok_or_else(|| "NexQ can not transcribe recordings right now: its meetings file is not open.".to_string())?;
-    let busy = runner.engine().open_jobs().into_iter().any(|j| j.kind == JobKind::Retranscribe && j.meeting_id.as_deref() == Some(request.meeting_id.as_str()));
-    if busy {
-        return Err("This meeting is already being transcribed again.".to_string());
-    }
-    let params = RetranscribeParams { meeting_id: request.meeting_id.clone(), title, language: request.language.clone(), you, them: them.clone() };
+    let params = RetranscribeParams { meeting_id: request.meeting_id.clone(), title, language: request.language.clone(), you: you.clone(), them: them.clone() };
     let value = serde_json::to_value(&params).map_err(|e| e.to_string())?;
-    let job = runner.engine().enqueue(JobKind::Retranscribe, Some(&them.id), &value)?;
-    with_connection(&state, |conn| crate::jobs::store::set_meeting(conn, &job.id, &request.meeting_id).map_err(|e| e.to_string()))?;
+    // The look for a job already on this meeting and the insert are one transaction: a double click queues one.
+    let job = runner
+        .engine()
+        .enqueue_for_meeting(JobKind::Retranscribe, Some(queue_provider(&you.id, &them.id)), &value, &request.meeting_id)?
+        .ok_or_else(|| "This meeting is already being transcribed again.".to_string())?;
     runner.wake();
     let mut view = runner.engine().view(&job);
     view.meeting_id = Some(request.meeting_id);
@@ -204,6 +213,16 @@ pub async fn start_retranscribe(request: StartRetranscribeRequest, state: State<
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_job_is_local_when_either_side_is_local() {
+        use crate::jobs::store::is_local_provider;
+        assert!(is_local_provider(Some(queue_provider("whisper_cpp", "deepgram"))));
+        assert!(is_local_provider(Some(queue_provider("deepgram", "whisper_cpp"))));
+        assert!(is_local_provider(Some(queue_provider("sherpa_onnx", "ort_streaming"))));
+        assert!(!is_local_provider(Some(queue_provider("deepgram", "groq_whisper"))));
+        assert_eq!(queue_provider("deepgram", "groq_whisper"), "groq_whisper");
+    }
 
     #[test]
     fn a_meeting_without_its_recording_says_why() {

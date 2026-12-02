@@ -179,6 +179,36 @@ pub fn enqueue(conn: &Connection, kind: JobKind, provider: Option<&str>, params:
     get(conn, &id)?.ok_or(rusqlite::Error::QueryReturnedNoRows)
 }
 
+/// Adds a job that works on a saved meeting, unless one of the same kind already waits, runs
+/// or can be retried for it. The look and the insert are one transaction, so a double click
+/// queues one job. `Ok(None)`: the meeting is busy.
+pub fn enqueue_for_meeting(
+    conn: &Connection,
+    kind: JobKind,
+    provider: Option<&str>,
+    params: &serde_json::Value,
+    meeting_id: &str,
+) -> rusqlite::Result<Option<Job>> {
+    let tx = conn.unchecked_transaction()?;
+    let busy: i64 = tx.query_row(
+        "SELECT COUNT(*) FROM jobs WHERE kind = ?1 AND meeting_id = ?2 AND status IN ('queued', 'running', 'failed', 'interrupted')",
+        params![kind.as_str(), meeting_id],
+        |r| r.get(0),
+    )?;
+    if busy > 0 {
+        return Ok(None);
+    }
+    let id = uuid::Uuid::new_v4().to_string();
+    let stamp = now();
+    tx.execute(
+        "INSERT INTO jobs (id, kind, meeting_id, status, progress, provider, created_at, updated_at, params)
+         VALUES (?1, ?2, ?3, 'queued', 0, ?4, ?5, ?5, ?6)",
+        params![id, kind.as_str(), meeting_id, provider, stamp, params.to_string()],
+    )?;
+    tx.commit()?;
+    get(conn, &id)
+}
+
 pub fn get(conn: &Connection, id: &str) -> rusqlite::Result<Option<Job>> {
     conn.query_row(&format!("SELECT {COLUMNS} FROM jobs WHERE id = ?1"), params![id], row_to_job).optional()
 }
@@ -226,7 +256,29 @@ pub fn set_meeting(conn: &Connection, id: &str, meeting_id: &str) -> rusqlite::R
 }
 
 pub fn mark_done(conn: &Connection, id: &str, meeting_id: &str) -> rusqlite::Result<bool> {
-    transition(conn, id, JobStatus::Done, ", progress = 1, error = NULL, meeting_id = ?5", &[&meeting_id])
+    let moved = transition(conn, id, JobStatus::Done, ", progress = 1, error = NULL, meeting_id = ?5", &[&meeting_id])?;
+    if moved {
+        forget_source_path(conn, id)?;
+    }
+    Ok(moved)
+}
+
+/// A finished job keeps no path to the user's file: the row stays in the list for a while.
+/// A failed job keeps it, because Retry needs it; dismissing deletes the whole row.
+fn forget_source_path(conn: &Connection, id: &str) -> rusqlite::Result<()> {
+    let Some(job) = get(conn, id)? else { return Ok(()) };
+    let mut value = job.params;
+    let Some(object) = value.as_object_mut() else { return Ok(()) };
+    let Some(path) = object.remove("source_path") else { return Ok(()) };
+    // The list names the job after the file when no title was given: keep that name, not the path.
+    let titled = object.get("title").and_then(|t| t.as_str()).is_some_and(|t| !t.trim().is_empty());
+    if !titled {
+        if let Some(stem) = path.as_str().and_then(|p| std::path::Path::new(p).file_stem()) {
+            object.insert("title".to_string(), serde_json::Value::String(stem.to_string_lossy().to_string()));
+        }
+    }
+    conn.execute("UPDATE jobs SET params = ?2 WHERE id = ?1", params![id, value.to_string()])?;
+    Ok(())
 }
 
 pub fn mark_failed(conn: &Connection, id: &str, error: &str) -> rusqlite::Result<bool> {
@@ -234,7 +286,11 @@ pub fn mark_failed(conn: &Connection, id: &str, error: &str) -> rusqlite::Result
 }
 
 pub fn mark_cancelled(conn: &Connection, id: &str) -> rusqlite::Result<bool> {
-    transition(conn, id, JobStatus::Cancelled, "", &[])
+    let moved = transition(conn, id, JobStatus::Cancelled, "", &[])?;
+    if moved {
+        forget_source_path(conn, id)?;
+    }
+    Ok(moved)
 }
 
 /// A running local job steps aside for a live meeting: back in the queue, from the start.
@@ -335,6 +391,29 @@ mod tests {
         let done = get(&conn, &job.id).unwrap().unwrap();
         assert_eq!((done.status, done.progress, done.meeting_id.as_deref()), (JobStatus::Done, 1.0, Some("m1")));
         assert!(list_open(&conn).unwrap().is_empty(), "a finished job is not listed");
+    }
+
+    #[test]
+    fn a_finished_job_forgets_the_path_of_the_file_and_a_failed_one_keeps_it_for_retry() {
+        let conn = db();
+        let done = enqueue(&conn, JobKind::Import, Some("deepgram"), &params_json()).unwrap();
+        assert!(mark_running(&conn, &done.id).unwrap());
+        assert!(mark_done(&conn, &done.id, "m1").unwrap());
+        let kept = get(&conn, &done.id).unwrap().unwrap().params;
+        assert!(kept.get("source_path").is_none());
+        assert_eq!(kept["title"], "a", "the list still names it after the file");
+
+        let cancelled = enqueue(&conn, JobKind::Import, Some("deepgram"), &params_json()).unwrap();
+        assert!(mark_cancelled(&conn, &cancelled.id).unwrap());
+        assert!(get(&conn, &cancelled.id).unwrap().unwrap().params.get("source_path").is_none());
+
+        let failed = enqueue(&conn, JobKind::Import, Some("deepgram"), &params_json()).unwrap();
+        assert!(mark_running(&conn, &failed.id).unwrap());
+        assert!(mark_failed(&conn, &failed.id, "boom").unwrap());
+        assert_eq!(get(&conn, &failed.id).unwrap().unwrap().params["source_path"], "C:/a.mp3");
+        // Dismissing it removes the row, path included.
+        assert!(dismiss(&conn, &failed.id).unwrap());
+        assert!(get(&conn, &failed.id).unwrap().is_none());
     }
 
     #[test]
