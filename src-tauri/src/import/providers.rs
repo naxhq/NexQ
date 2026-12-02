@@ -235,7 +235,7 @@ pub fn inventory(state: &AppState) -> Inventory {
                 continue;
             }
             for m in engine.models.iter().filter(|m| m.is_downloaded) {
-                if let Some(path) = manager.get_model_path(&engine.engine, m.definition.model_id) {
+                if let Some(path) = manager.get_model_path(&engine.engine, &m.definition.model_id) {
                     local_models.push(LocalModel {
                         engine: engine.engine.clone(),
                         model_id: m.definition.model_id.to_string(),

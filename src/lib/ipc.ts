@@ -30,6 +30,8 @@ import type {
   GroqConfig,
   IpolicyStatus,
   LocalSTTEngineInfo,
+  ImportedModel,
+  SpeedCheckResult,
   Meeting,
   MeetingSummary,
   ModelInfo,
@@ -584,6 +586,9 @@ export async function listLocalSTTEngines(): Promise<LocalSTTEngineInfo[]> {
       speed_rating: m.definition.speed_rating,
       is_streaming: m.definition.is_streaming,
       is_downloaded: m.is_downloaded,
+      info: m.definition.info ?? undefined,
+      custom: m.definition.custom ?? false,
+      can_check_speed: m.definition.can_check_speed ?? true,
     })),
   }));
 }
@@ -607,6 +612,24 @@ export async function deleteLocalSTTModel(
   modelId: string
 ): Promise<void> {
   return invoke("delete_local_stt_model", { engine, modelId });
+}
+
+/** Adds a model from the user's own file (a whisper.cpp .bin, or an ONNX model folder). */
+export async function importCustomSTTModel(path: string): Promise<ImportedModel> {
+  return invoke<ImportedModel>("import_custom_stt_model", { path });
+}
+
+/** Runs a downloaded model over the bundled clip; refused during a meeting. */
+export async function checkLocalModelSpeed(
+  engine: string,
+  modelId: string
+): Promise<SpeedCheckResult> {
+  return invoke<SpeedCheckResult>("check_local_model_speed", { engine, modelId });
+}
+
+/** Minutes of idleness after which models kept in memory between meetings are freed (0 = never). */
+export async function setModelIdleMinutes(minutes: number): Promise<void> {
+  return invoke("set_model_idle_minutes", { minutes });
 }
 
 // == IPC: Deepgram Config ==

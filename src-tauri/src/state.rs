@@ -146,6 +146,10 @@ pub struct AppState {
     /// True between `start_meeting` and `end_meeting`. Updates never install
     /// on quit while a meeting is active.
     pub meeting_active: Arc<AtomicBool>,
+    /// Frees models that stay loaded between meetings (OPUS-MT, job models) once idle.
+    pub idle_unload: Arc<crate::idle_unload::IdleUnloadManager>,
+    /// A local model speed check is running (one at a time).
+    pub speed_check_running: Arc<AtomicBool>,
     /// Post-meeting recording pipelines still running (WAV → Opus + DB update).
     pub recording_jobs: Arc<AtomicUsize>,
     /// CLI agent sessions (live / past meeting / utility) of the active
@@ -199,6 +203,7 @@ pub struct LiveMeeting {
 impl AppState {
     pub fn new() -> Self {
         let cli_settings = Arc::new(CliSettings::new());
+        let meeting_active = Arc::new(AtomicBool::new(false));
         Self {
             database: None,
             readers: None,
@@ -236,7 +241,12 @@ impl AppState {
             material_warned: Mutex::new(std::collections::HashSet::new()),
             pending_update: Arc::new(Mutex::new(None)),
             update_downloading: Arc::new(AtomicBool::new(false)),
-            meeting_active: Arc::new(AtomicBool::new(false)),
+            idle_unload: Arc::new(crate::idle_unload::IdleUnloadManager::new(
+                Arc::new(crate::idle_unload::SystemClock::new()),
+                meeting_active.clone(),
+            )),
+            speed_check_running: Arc::new(AtomicBool::new(false)),
+            meeting_active,
             recording_jobs: Arc::new(AtomicUsize::new(0)),
             workspace_chat: crate::workspace_chat::ChatHub::new(),
             agent_sessions: Arc::new(AgentSessionManager::new(

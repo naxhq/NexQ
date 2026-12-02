@@ -6,6 +6,8 @@ import {
   AUTO_DETECT_REFUSAL_PREFIX,
   AUTO_DETECT_WHISPER_ADVICE,
   FLUX_MULTI_LANGUAGES,
+  NEMOTRON_35_LANGUAGES,
+  autoDetectModelFor,
   DEEPGRAM_MODEL_LABELS,
   WHISPER_MODEL_LABELS,
   autoDetectRefusalSentences,
@@ -195,8 +197,11 @@ describe("sideLanguageHint", () => {
   });
 
   it("warns about English-only local models given another language", () => {
-    expect(sideLanguageHint({ provider: "ort_streaming" }, "es-ES", none)?.text).toMatch(/ORT Streaming models are English-only/);
+    expect(sideLanguageHint({ provider: "ort_streaming" }, "es-ES", none)?.text).toMatch(/This ORT Streaming model is English-only/);
     expect(sideLanguageHint({ provider: "ort_streaming" }, "en-GB", none)).toBeNull();
+    expect(
+      sideLanguageHint({ provider: "ort_streaming", localModel: "nemotron-speech-streaming-en-0.6b-560ms" }, "de-DE", none)?.text,
+    ).toMatch(/English-only. Choose Nemotron 3\.5/);
     // Whisper.cpp: the models that can't detect the language are the English-only ones.
     expect(
       sideLanguageHint({ provider: "whisper_cpp", localModel: "base.en" }, "fr-FR", none)?.text,
@@ -230,5 +235,36 @@ describe("sideLanguageHint", () => {
     expect(sideLanguageHint({ provider: "cartesia" }, "auto", none)).toBeNull();
     expect(sideLanguageHint({ provider: "web_speech" }, "uk-UA", none)).toBeNull();
     expect(sideLanguageHint({ provider: "groq_whisper" }, "es-ES", none)).toBeNull();
+  });
+});
+
+describe("Nemotron 3.5 ASR Streaming (ORT Streaming, many languages)", () => {
+  const nemotron = { provider: "ort_streaming" as const, localModel: "nemotron-3.5-asr-streaming-0.6b-560ms" };
+
+  it("is the one ORT Streaming model that can detect the language", () => {
+    expect(supportsSTTAutoDetection("ort_streaming", "nemotron-3.5-asr-streaming-0.6b-560ms")).toBe(true);
+    expect(supportsSTTAutoDetection("ort_streaming", "nemotron-speech-streaming-en-0.6b-560ms")).toBe(false);
+    expect(supportsSTTAutoDetection("ort_streaming", "zipformer-en-20M")).toBe(false);
+    expect(supportsSTTAutoDetection("ort_streaming", null)).toBe(false);
+    expect(autoDetectProblem(nemotron, {}, "Them")).toBeNull();
+  });
+
+  it("takes the model from the side or from the active ORT Streaming model", () => {
+    expect(autoDetectModelFor({ provider: "ort_streaming" }, { ortStreaming: "nemotron-3.5-asr-streaming-0.6b-560ms" }))
+      .toBe("nemotron-3.5-asr-streaming-0.6b-560ms");
+    expect(autoDetectModelFor({ provider: "ort_streaming", localModel: "zipformer-en-20M" }, { ortStreaming: "nemotron-3.5-asr-streaming-0.6b-560ms" }))
+      .toBe("zipformer-en-20M");
+    expect(autoDetectProblem({ provider: "ort_streaming" }, { ortStreaming: "nemotron-3.5-asr-streaming-0.6b-560ms" }, "You")).toBeNull();
+    expect(autoDetectProblem({ provider: "ort_streaming" }, { ortStreaming: "zipformer-en-20M" }, "You")).not.toBeNull();
+  });
+
+  it("lists 28 languages and only warns about the others", () => {
+    expect(NEMOTRON_35_LANGUAGES).toHaveLength(28);
+    for (const language of ["es-ES", "pt-BR", "ja-JP", "zh-CN", "uk-UA", "vi-VN", "en-GB"]) {
+      expect(sideLanguageHint(nemotron, language, {}), language).toBeNull();
+    }
+    expect(sideLanguageHint(nemotron, "he-IL", {})?.text).toMatch(/doesn't cover this language/);
+    expect(sideLanguageHint(nemotron, "th-TH", {})?.tone).toBe("warning");
+    expect(sideLanguageHint(nemotron, "auto", {})).toBeNull();
   });
 });

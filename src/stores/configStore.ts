@@ -24,6 +24,8 @@ import type {
   AutoExportConfig,
   RetentionConfig,
   ImportProviderChoice,
+  ModelIdleMinutes,
+  ModelPickerPrefs,
 } from "../lib/types";
 import {
   normalizeExtraJsonMap,
@@ -34,6 +36,12 @@ import { sanitizePlacement, sanitizeSetups, type SetupEntry, type WindowPlacemen
 import { CLI_AGENTS, cliAgentInfo, cliAgentName, isCliAgent } from "../lib/cliAgents";
 import { clampMinutes, DEFAULT_CONTEXT_SCOPE, SCOPE_KINDS } from "../lib/contextScope";
 import { DEFAULT_OVERLAY_OPACITY } from "../overlay/backing";
+import {
+  DEFAULT_MODEL_IDLE_MINUTES,
+  DEFAULT_PICKER_PREFS,
+  normalizeIdleMinutes,
+  normalizePickerPrefs,
+} from "../lib/modelPicker";
 import { DEFAULT_AUTO_EXPORT, normalizeAutoExport, savedAutoExport } from "../lib/autoExportConfig";
 import { DEFAULT_RETENTION, normalizeRetention } from "../lib/retentionConfig";
 
@@ -240,6 +248,15 @@ function pushMeetingDetection(config: MeetingDetectionConfig): void {
   );
 }
 
+/** Tells the backend when to free unused models; it also reads the saved value itself at startup. */
+function pushModelIdleMinutes(minutes: ModelIdleMinutes): void {
+  import("../lib/ipc").then(({ setModelIdleMinutes }) =>
+    setModelIdleMinutes(minutes).catch((e) =>
+      console.warn("[configStore] Failed to apply the model idle setting:", e),
+    ),
+  );
+}
+
 /** Network default: follow the system (and environment) proxy. */
 export const DEFAULT_PROXY: ProxyConfig = { mode: "system", url: "", username: "", bypass: "" };
 
@@ -438,6 +455,10 @@ interface ConfigState {
   proxy: ProxyConfig;
   /** Why the backend refused the proxy setting, or null. */
   proxyError: string | null;
+  /** Minutes without use after which models kept in memory between meetings are freed (0 = never). */
+  modelIdleMinutes: ModelIdleMinutes;
+  /** How the local model list is sorted and filtered (remembered). */
+  modelPickerPrefs: ModelPickerPrefs;
 
   // Loading state
   _loaded: boolean;
@@ -562,6 +583,10 @@ interface ConfigState {
   setCaptureShortcut: (shortcut: string) => void;
   /** Replace the meeting detection settings (persisted + pushed to the backend). */
   setMeetingDetection: (config: MeetingDetectionConfig) => void;
+  /** Choose when unused models are freed from memory (persisted + applied in the backend). */
+  setModelIdleMinutes: (minutes: ModelIdleMinutes) => void;
+  /** Change the model list's sort and filters (persisted, shared with every window). */
+  setModelPickerPrefs: (prefs: Partial<ModelPickerPrefs>) => void;
   /** Replace the proxy setting (persisted + applied to new connections). */
   setProxy: (config: ProxyConfig) => void;
   loadConfig: () => Promise<void>;
@@ -661,6 +686,8 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
   meetingDetection: DEFAULT_MEETING_DETECTION,
   proxy: DEFAULT_PROXY,
   proxyError: null,
+  modelIdleMinutes: DEFAULT_MODEL_IDLE_MINUTES,
+  modelPickerPrefs: DEFAULT_PICKER_PREFS,
   _loaded: false,
   mutedYou: false,
   mutedThem: false,
@@ -1220,6 +1247,16 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
     persistValue("meetingDetection", config);
     pushMeetingDetection(config);
   },
+  setModelIdleMinutes: (minutes) => {
+    set({ modelIdleMinutes: minutes });
+    persistValue("modelIdleMinutes", minutes);
+    pushModelIdleMinutes(minutes);
+  },
+  setModelPickerPrefs: (prefs) => {
+    const next = normalizePickerPrefs({ ...get().modelPickerPrefs, ...prefs });
+    set({ modelPickerPrefs: next });
+    persistValue("modelPickerPrefs", next);
+  },
   setProxy: (config) => {
     set({ proxy: config, proxyError: null });
     persistValue("proxy", config);
@@ -1319,6 +1356,9 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       // A config saved before the proxy setting has no key: that means "system".
       const savedProxy = await store.get<Partial<ProxyConfig>>("proxy");
       const proxy = normalizeProxy(savedProxy);
+      // Configs saved before the model list settings existed have neither key: 10 minutes, and the list as it was.
+      const modelIdleMinutes = normalizeIdleMinutes(await store.get<number>("modelIdleMinutes"));
+      const modelPickerPrefs = normalizePickerPrefs(await store.get<unknown>("modelPickerPrefs"));
       const storedLastModels = await store.get<Record<string, string>>("lastModelByProvider");
       // Per-agent keys; configs saved before them hold Claude's under the old keys.
       const storedAgentConfigs = await store.get<Partial<Record<string, Partial<ClaudeCliConfig>>>>("cliAgentConfigs");
@@ -1515,6 +1555,8 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         ...(stealthMode != null && { stealthMode }),
         meetingDetection,
         proxy,
+        modelIdleMinutes,
+        modelPickerPrefs,
       }));
 
       // Post-load: ensure local providers have a local_model_id so footer/backend use the right model
@@ -1655,6 +1697,12 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       store.onKeyChange<MeetingDetectionConfig>("meetingDetection", (val) => {
         if (val != null) set({ meetingDetection: { ...DEFAULT_MEETING_DETECTION, ...val } });
       });
+      store.onKeyChange<number>("modelIdleMinutes", (val) => {
+        if (val != null) set({ modelIdleMinutes: normalizeIdleMinutes(val) });
+      });
+      store.onKeyChange<unknown>("modelPickerPrefs", (val) => {
+        if (val != null) set({ modelPickerPrefs: normalizePickerPrefs(val) });
+      });
       store.onKeyChange<ProxyConfig>("proxy", (val) => {
         if (val != null) set({ proxy: normalizeProxy(val) });
       });
@@ -1665,6 +1713,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       void pushProxy(proxy).then((error) => {
         if (error) set({ proxyError: error });
       });
+      pushModelIdleMinutes(modelIdleMinutes);
 
       // The backend already restored it natively at startup; this re-applies it
       // and, if the windows can't be hidden, shows the setting as off.
