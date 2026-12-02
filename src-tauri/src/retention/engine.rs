@@ -739,8 +739,16 @@ mod tests {
         for id in ["old", "forty_days"] {
             index_the_transcript(&rig, id);
         }
-        // tables of later features are skipped while absent and emptied once they exist
-        rig.conn.execute_batch("CREATE TABLE transcript_versions (id TEXT, meeting_id TEXT); INSERT INTO transcript_versions VALUES ('v1', 'old'), ('v2', 'ten_days');").unwrap();
+        // every version of the transcript goes with it (the real table: it is made by the upgrade)
+        rig.conn
+            .execute_batch(
+                "INSERT INTO transcript_versions (id, meeting_id, label, source, created_at, status, is_active) VALUES
+                    ('v1', 'old', 'Live', 'live', 'x', 'ready', 1), ('v1b', 'old', 'Again', 'retranscribe', 'y', 'ready', 0),
+                    ('v2', 'ten_days', 'Live', 'live', 'x', 'ready', 1);
+                 UPDATE transcript_segments SET version_id = 'v1' WHERE meeting_id = 'old' AND id LIKE '%s0';
+                 UPDATE transcript_segments SET version_id = 'v1b' WHERE meeting_id = 'old' AND id LIKE '%s1';",
+            )
+            .unwrap();
         let trash = MockTrash::default();
         let s = rig.settings(Period::Forever, Period::ThreeMonths, false);
         let done = rig.run(&s, &trash, &MockBusy::default());
@@ -757,7 +765,7 @@ mod tests {
         assert_eq!(rig.count("SELECT COUNT(*) FROM rag_chunks WHERE file_id LIKE 'transcript\\_old\\_%' ESCAPE '\\'"), 0);
         assert_eq!(rig.count("SELECT COUNT(*) FROM rag_embeddings WHERE chunk_id = 'c-old'"), 0);
         assert_eq!(rig.count("SELECT COUNT(*) FROM rag_chunks WHERE chunk_id = 'c-forty_days'"), 1);
-        assert_eq!(rig.count("SELECT COUNT(*) FROM transcript_versions WHERE meeting_id = 'old'"), 0);
+        assert_eq!(rig.count("SELECT COUNT(*) FROM transcript_versions WHERE meeting_id = 'old'"), 0, "all versions of an expired transcript go");
         assert_eq!(rig.count("SELECT COUNT(*) FROM transcript_versions WHERE meeting_id = 'ten_days'"), 1);
         // the full text search over the index finds nothing of it any more, only the younger meeting's
         assert_eq!(rig.count("SELECT COUNT(*) FROM search_fts WHERE search_fts MATCH 'budget'"), 1);

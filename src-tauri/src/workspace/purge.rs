@@ -361,6 +361,34 @@ mod tests {
     }
 
     #[test]
+    fn deleting_a_meeting_removes_every_version_of_its_transcript_and_their_lines() {
+        let conn = memory_db();
+        for id in ["m", "keep"] {
+            conn.execute("INSERT INTO meetings (id, title, start_time) VALUES (?1, 't', 'x')", [id]).unwrap();
+            // the first version, and a second one made by re-transcribing, each with a line
+            let first = crate::db::transcript_versions::create_initial(&conn, id, "live").unwrap().expect("versions exist after the upgrade");
+            conn.execute(
+                "INSERT INTO transcript_versions (id, meeting_id, label, source, created_at, status, is_active) VALUES (?1, ?2, 'Again', 'retranscribe', 'y', 'ready', 0)",
+                params![format!("{id}-second"), id],
+            )
+            .unwrap();
+            for (n, version) in [(1, first), (2, format!("{id}-second"))] {
+                conn.execute(
+                    "INSERT INTO transcript_segments (id, meeting_id, text, speaker, timestamp_ms, is_final, confidence, created_at, version_id)
+                     VALUES (?1, ?2, 'hello', 'User', 0, 1, 1.0, 'x', ?3)",
+                    params![format!("{id}-{n}"), id, version],
+                )
+                .unwrap();
+            }
+        }
+        purge_meeting(&conn, "m").unwrap();
+        for (table, expected_m, expected_keep) in [("transcript_versions", 0, 2), ("transcript_segments", 0, 2)] {
+            let count = |id: &str| -> i64 { conn.query_row(&format!("SELECT COUNT(*) FROM {table} WHERE meeting_id = ?1"), [id], |r| r.get(0)).unwrap() };
+            assert_eq!((count("m"), count("keep")), (expected_m, expected_keep), "{table}");
+        }
+    }
+
+    #[test]
     fn purging_tolerates_tables_of_features_that_do_not_exist_yet_and_cleans_search_rows_when_they_do() {
         let conn = memory_db();
         conn.execute("INSERT INTO meetings (id, title, start_time) VALUES ('m', 't', 'x')", []).unwrap();
