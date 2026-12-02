@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { load, Store } from "@tauri-apps/plugin-store";
 import { DEFAULT_HOTKEYS, migrateSavedHotkeys, sanitizeHotkeys } from "../lib/hotkeys";
+import { DEFAULT_MEETING_DETECTION, normalizeMeetingDetection } from "../lib/meetingApps";
 import type {
   ThemeMode,
   LLMProviderType,
@@ -217,19 +218,8 @@ function reapplyIfActive(provider: LLMProviderType): void {
     });
 }
 
-/** Meeting detection defaults: on for the main meeting apps. */
-export const DEFAULT_MEETING_DETECTION: MeetingDetectionConfig = {
-  enabled: true,
-  zoom: true,
-  teams: true,
-  google_meet: true,
-  webex: true,
-  slack: false,
-  discord: false,
-  auto_dismiss_secs: 60,
-  default_scenario: "team_meeting",
-  check_interval_secs: 3,
-};
+/** Meeting detection defaults: on, asking for meeting apps and leaving chat apps alone. */
+export { DEFAULT_MEETING_DETECTION };
 
 /** A saved proxy setting with every field present; anything missing or unknown is "system". */
 export function normalizeProxy(saved: Partial<ProxyConfig> | null | undefined): ProxyConfig {
@@ -1378,8 +1368,8 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       const assistShortcut = await store.get<string>("assistShortcut");
       const captureShortcut = await store.get<string>("captureShortcut");
       const stealthMode = await store.get<boolean>("stealthMode");
-      const savedMeetingDetection = await store.get<Partial<MeetingDetectionConfig>>("meetingDetection");
-      const meetingDetection = { ...DEFAULT_MEETING_DETECTION, ...(savedMeetingDetection ?? {}) };
+      // A config saved by v3.1.0 has one boolean per app and none of the newer keys.
+      const meetingDetection = normalizeMeetingDetection(await store.get<unknown>("meetingDetection"));
       // A config saved before per-app audio has no key: that means all system audio.
       const themAudioSource = normalizeThemAudioSource(await store.get<unknown>("themAudioSource"));
       // A config saved before the proxy setting has no key: that means "system".
@@ -1725,7 +1715,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         if (val != null) set({ captureShortcut: val });
       });
       store.onKeyChange<MeetingDetectionConfig>("meetingDetection", (val) => {
-        if (val != null) set({ meetingDetection: { ...DEFAULT_MEETING_DETECTION, ...val } });
+        if (val != null) set({ meetingDetection: normalizeMeetingDetection(val) });
       });
       store.onKeyChange<number>("modelIdleMinutes", (val) => {
         if (val != null) set({ modelIdleMinutes: normalizeIdleMinutes(val) });

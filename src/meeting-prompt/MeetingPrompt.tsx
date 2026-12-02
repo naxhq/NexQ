@@ -1,13 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Play, X } from "lucide-react";
-import { dismissMeetingPrompt, getDetectedMeeting } from "../lib/ipc";
-import { emitStartDetectedMeeting, onDetectedMeetingEnded, onMeetingDetected } from "../lib/events";
+import {
+  dismissMeetingPrompt,
+  endDetectedMeetingNow,
+  getDetectedMeeting,
+  getMeetingIsland,
+  keepMeetingGoing,
+  meetingPromptAccepted,
+} from "../lib/ipc";
+import {
+  emitOpenDetectedMeeting,
+  emitStartDetectedMeeting,
+  emitUndoDetectedMeeting,
+  onDetectedMeetingEnded,
+  onMeetingDetected,
+  onMeetingIsland,
+  onMeetingIslandClosed,
+} from "../lib/events";
+import { MeetingPill, PILL_WINDOW_HEIGHT } from "./MeetingPill";
 import { composeMeetingTitle } from "../lib/meetingTitle";
 import { useMeetingScenarios, useScenarioStore } from "../stores/scenarioStore";
 import { defaultWorkspaceOf, useWorkspaceStore } from "../stores/workspaceStore";
 import { pickScenario } from "../workspace/scenarioOrder";
 import { VoiceprintMark } from "../voiceprint";
-import type { AIScenario, MeetingPromptInfo } from "../lib/types";
+import type { AIScenario, IslandPill, MeetingPromptInfo } from "../lib/types";
 
 /** Window height with the card alone, and with the meeting-type menu open below it. */
 export const PROMPT_HEIGHT = 104;
@@ -280,9 +296,21 @@ export function MeetingPrompt({
   );
 }
 
-/** Root of the `meeting-prompt` window. */
+/** What the `meeting-prompt` window shows now. */
+type View =
+  | { kind: "offer"; info: MeetingPromptInfo }
+  /** Start was pressed: the meeting is starting. */
+  | { kind: "starting"; appName: string }
+  | { kind: "pill"; pill: IslandPill };
+
+/** Start was pressed but no meeting reported back: the window gives up after this long. */
+export const STARTING_TIMEOUT_MS = 12_000;
+/** The pill is smaller than the card: the window shrinks once the card has turned into it. */
+const MORPH_MS = 450;
+
+/** Root of the `meeting-prompt` window: the offer card, and the pill it turns into. */
 export function MeetingPromptWindow() {
-  const [info, setInfo] = useState<MeetingPromptInfo | null>(null);
+  const [view, setView] = useState<View | null>(null);
   // Remount the card (fresh title, timer) for every new call.
   const [generation, setGeneration] = useState(0);
 
@@ -291,9 +319,15 @@ export function MeetingPromptWindow() {
     document.documentElement.style.background = "transparent";
     document.body.style.background = "transparent";
 
-    // Dev only: `?view=meeting-prompt&demo` previews the card in a browser.
+    // Dev only: `?view=meeting-prompt&demo` previews the card in a browser, `&demo=started|ending` the pill.
     if (window.location.port === "5173" && new URLSearchParams(window.location.search).has("demo")) {
-      setInfo({ meeting: { app: "zoom", app_name: "Zoom", title: "Weekly design sync" }, auto_dismiss_secs: 60, default_scenario: "team_meeting" });
+      const demo = new URLSearchParams(window.location.search).get("demo");
+      const meeting = { app: "zoom", app_name: "Zoom", title: "Weekly design sync" };
+      if (demo === "started" || demo === "ending") {
+        setView({ kind: "pill", pill: { phase: demo, meeting_id: "demo", ...meeting, ends_in_ms: demo === "ending" ? 30_000 : null } });
+      } else {
+        setView({ kind: "offer", info: { meeting, auto_dismiss_secs: 60, default_scenario: "team_meeting" } });
+      }
       return;
     }
     // This window stays open between calls: the scenarios and the workspaces can change meanwhile.
@@ -301,42 +335,115 @@ export function MeetingPromptWindow() {
       void useWorkspaceStore.getState().load();
       await useScenarioStore.getState().loadScenarioConfig();
     };
-    getDetectedMeeting()
-      .then(async (current) => {
+    // Opened for a pill ("Meeting started", "Call ended") or for the offer.
+    getMeetingIsland()
+      .then(async (pill) => {
+        if (pill) {
+          setView({ kind: "pill", pill });
+          return;
+        }
+        const current = await getDetectedMeeting();
         if (!current) return;
         await readScenarios();
-        setInfo(current);
+        setView({ kind: "offer", info: current });
       })
       .catch(() => {});
     const unlisteners: Array<() => void> = [];
     onMeetingDetected(async (next) => {
       await readScenarios();
-      setInfo(next);
+      setView({ kind: "offer", info: next });
       setGeneration((g) => g + 1);
     }).then((fn) => unlisteners.push(fn));
-    onDetectedMeetingEnded(() => setInfo(null)).then((fn) => unlisteners.push(fn));
+    // The call is over: the offer goes, a pill about a meeting does not.
+    onDetectedMeetingEnded(() => setView((v) => (v?.kind === "offer" ? null : v))).then((fn) => unlisteners.push(fn));
+    onMeetingIsland((pill) => {
+      setView({ kind: "pill", pill });
+      setGeneration((g) => g + 1);
+    }).then((fn) => unlisteners.push(fn));
+    onMeetingIslandClosed(() => setView(null)).then((fn) => unlisteners.push(fn));
     return () => unlisteners.forEach((fn) => fn());
   }, []);
 
-  // The window is just the card's size; it grows downward while the menu is open.
-  const resize = useCallback((menuOpen: boolean) => {
+  const resizeTo = useCallback((height: number) => {
     import("@tauri-apps/api/window")
       .then(async ({ getCurrentWindow, LogicalSize }) => {
-        await getCurrentWindow().setSize(new LogicalSize(window.innerWidth, menuOpen ? PROMPT_HEIGHT_WITH_MENU : PROMPT_HEIGHT));
+        await getCurrentWindow().setSize(new LogicalSize(window.innerWidth, height));
       })
       .catch(() => {});
   }, []);
 
+  // The window is just the card's size; it grows downward while the menu is open.
+  const resize = useCallback((menuOpen: boolean) => resizeTo(menuOpen ? PROMPT_HEIGHT_WITH_MENU : PROMPT_HEIGHT), [resizeTo]);
+
+  // The pill is shorter than the card: the window follows once the card has turned into it
+  // (sooner, and the growing pill would be cut off).
+  const isPill = view?.kind === "pill" || view?.kind === "starting";
+  useEffect(() => {
+    if (!isPill) return;
+    const id = window.setTimeout(() => resizeTo(PILL_WINDOW_HEIGHT), MORPH_MS);
+    return () => window.clearTimeout(id);
+  }, [isPill, resizeTo]);
+
   const dismiss = useCallback(() => {
-    setInfo(null);
+    setView(null);
     dismissMeetingPrompt().catch(() => {});
   }, []);
 
   const start = useCallback((title: string, scenario: AIScenario, workspaceId?: string) => {
-    emitStartDetectedMeeting({ title, scenario, ...(workspaceId ? { workspace_id: workspaceId } : {}) }).catch(() => {});
-    dismiss();
-  }, [dismiss]);
+    const info = view?.kind === "offer" ? view.info : null;
+    // The backend keeps the window for the pill, then the launcher starts the meeting
+    // and says when it runs (`meeting_island`).
+    meetingPromptAccepted()
+      .catch(() => {})
+      .then(() =>
+        emitStartDetectedMeeting({
+          title,
+          scenario,
+          ...(workspaceId ? { workspace_id: workspaceId } : {}),
+          ...(info ? { detected: info.meeting } : {}),
+        }),
+      )
+      .catch(() => {});
+    setView({ kind: "starting", appName: info?.meeting.app_name ?? "" });
+  }, [view]);
 
-  if (!info) return null;
-  return <MeetingPrompt key={generation} info={info} onStart={start} onDismiss={dismiss} onMenuToggle={resize} />;
+  // A start that never reports back (the meeting could not start) must not leave the window up.
+  useEffect(() => {
+    if (view?.kind !== "starting") return;
+    const id = window.setTimeout(dismiss, STARTING_TIMEOUT_MS);
+    return () => window.clearTimeout(id);
+  }, [dismiss, view?.kind]);
+
+  if (!view) return null;
+  if (view.kind === "offer") {
+    return <MeetingPrompt key={generation} info={view.info} onStart={start} onDismiss={dismiss} onMenuToggle={resize} />;
+  }
+  const pill = view.kind === "pill" ? view.pill : null;
+  return (
+    <div className="flex h-screen w-screen items-start justify-center p-2">
+      <MeetingPill
+        key={`${view.kind}-${generation}`}
+        phase={pill ? pill.phase : "starting"}
+        appName={pill ? pill.app_name : view.kind === "starting" ? view.appName : ""}
+        endsInMs={pill?.ends_in_ms ?? undefined}
+        onUndo={() => {
+          if (pill) emitUndoDetectedMeeting({ meetingId: pill.meeting_id }).catch(() => {});
+          dismiss();
+        }}
+        onOpen={() => {
+          emitOpenDetectedMeeting().catch(() => {});
+          dismiss();
+        }}
+        onKeepGoing={() => {
+          setView(null);
+          keepMeetingGoing().catch(() => {});
+        }}
+        onEndNow={() => {
+          setView(null);
+          endDetectedMeetingNow().catch(() => {});
+        }}
+        onDone={dismiss}
+      />
+    </div>
+  );
 }

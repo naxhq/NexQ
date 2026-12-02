@@ -927,3 +927,57 @@ describe("configStore: audio source for Them", () => {
     expect(store.getState().meetingAudioConfig?.them).not.toHaveProperty("source");
   });
 });
+
+describe("configStore: meeting detection saved by v3.1.0", () => {
+  beforeEach(() => {
+    saved.clear();
+    invoke.mockClear();
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const V3_1_0 = {
+    enabled: true,
+    zoom: true,
+    teams: false,
+    google_meet: true,
+    webex: true,
+    slack: true,
+    discord: false,
+    auto_dismiss_secs: 120,
+    default_scenario: "interview",
+    check_interval_secs: 5,
+  };
+  const pushed = () =>
+    invoke.mock.calls
+      .filter(([cmd]) => cmd === "set_meeting_detection_config")
+      .map(([, args]) => (args as { config: Record<string, unknown> }).config);
+
+  it("keeps every choice as Ask or Don't ask, turns auto-end on, and pushes the new shape to the backend", async () => {
+    saved.set("meetingDetection", V3_1_0);
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    const c = store.getState().meetingDetection;
+    expect(c.app_policies).toMatchObject({ zoom: "ask", teams: "off", slack: "ask", discord: "off", goto: "ask", whatsapp: "off" });
+    expect(c).toMatchObject({ enabled: true, auto_dismiss_secs: 120, default_scenario: "interview", check_interval_secs: 5, end_when_call_ends: true });
+    await vi.waitFor(() => expect(pushed()).toHaveLength(1));
+    expect(pushed()[0]).not.toHaveProperty("zoom");
+    expect(pushed()[0].app_policies).toMatchObject({ teams: "off", slack: "ask" });
+    // Loading does not rewrite what was saved: it changes when the user changes it.
+    expect(saved.get("meetingDetection")).toEqual(V3_1_0);
+  });
+
+  it("a config saved before detection existed gets the defaults", async () => {
+    saved.set("theme", "dark");
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    const c = store.getState().meetingDetection;
+    expect(c.enabled).toBe(true);
+    expect(c.app_policies.zoom).toBe("ask");
+    expect(c.app_policies.discord).toBe("off");
+  });
+});

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MeetingDetectionSettings } from "./MeetingDetectionSettings";
 import { useConfigStore } from "../stores/configStore";
 import { useScenarioStore } from "../stores/scenarioStore";
+import { normalizeMeetingDetection } from "../lib/meetingApps";
 import type { AIScenario, ScenarioTemplate } from "../lib/types";
 
 // Our own select (never the native one): a combobox button that opens a list of options.
@@ -46,5 +47,56 @@ describe("MeetingDetectionSettings' workspace", () => {
     startingAs("team_meeting");
     render(<MeetingDetectionSettings />);
     expect(screen.getByText(/filed in your default workspace, General/)).toBeInTheDocument();
+  });
+});
+
+describe("MeetingDetectionSettings per-app choice", () => {
+  const policyOf = (app: string) => {
+    const group = screen.getByRole("radiogroup", { name: app });
+    const on = Array.from(group.querySelectorAll<HTMLElement>('[role="radio"]')).find((b) => b.getAttribute("aria-checked") === "true");
+    return on?.getAttribute("aria-label");
+  };
+
+  beforeEach(() => {
+    startingAs("team_meeting");
+    useConfigStore.setState({ meetingDetection: normalizeMeetingDetection({ enabled: true }) });
+  });
+
+  it("lists every app with a choice, chat apps defaulting to the last one", () => {
+    render(<MeetingDetectionSettings />);
+    expect(screen.getAllByRole("radiogroup").length).toBeGreaterThanOrEqual(13);
+    expect(policyOf("Zoom")).toBe("Ask");
+    expect(policyOf("GoTo")).toBe("Ask");
+    expect(policyOf("Discord")).toBe("Don't ask");
+    expect(policyOf("WhatsApp")).toBe("Don't ask");
+    expect(policyOf("Slack huddles")).toBe("Don't ask");
+  });
+
+  it("shows what a v3.1.0 setting meant: on is Ask, off is Don't ask", () => {
+    useConfigStore.setState({
+      meetingDetection: normalizeMeetingDetection({ enabled: true, zoom: true, teams: false, slack: true, discord: false }),
+    });
+    render(<MeetingDetectionSettings />);
+    expect(policyOf("Zoom")).toBe("Ask");
+    expect(policyOf("Microsoft Teams")).toBe("Don't ask");
+    expect(policyOf("Slack huddles")).toBe("Ask");
+  });
+
+  it("changes one app and leaves the others", () => {
+    render(<MeetingDetectionSettings />);
+    const zoom = screen.getByRole("radiogroup", { name: "Zoom" });
+    fireEvent.click(zoom.querySelector('[aria-label="Start automatically"]')!);
+    const { app_policies } = useConfigStore.getState().meetingDetection;
+    expect(app_policies.zoom).toBe("auto");
+    expect(app_policies.teams).toBe("ask");
+    expect(app_policies.discord).toBe("off");
+  });
+
+  it("turns ending the meeting with the call off", () => {
+    render(<MeetingDetectionSettings />);
+    const toggle = screen.getByRole("switch", { name: "End the meeting when the call ends" });
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(toggle);
+    expect(useConfigStore.getState().meetingDetection.end_when_call_ends).toBe(false);
   });
 });
