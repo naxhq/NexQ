@@ -211,7 +211,7 @@ fn live_latency_both_sides_local() {
                         // Them comes from the per-app capture: whatever it delivered since the last tick, as delivered.
                         while let Ok(c) = rx.try_recv() {
                             ARRIVALS.lock().unwrap().push((Instant::now(), c.pcm_data.len()));
-                            if perapp_onset.is_none() && c.pcm_data.iter().any(|s| s.unsigned_abs() > 3000) { *perapp_onset = Some(Instant::now()); }
+                            if perapp_onset.is_none() && c.pcm_data.iter().any(|s| s.unsigned_abs() > 3000) { *perapp_onset = Some(Instant::now()); println!("PERAPP: first loud audio heard"); }
                             rt.block_on(side.provider.feed_audio(c)).unwrap();
                         }
                         continue;
@@ -251,7 +251,8 @@ fn live_latency_both_sides_local() {
         };
         _capture = Some(nexq_lib::audio::process_loopback::spawn(spec).expect("per-app capture"));
         let them_path = std::env::var("NEXQ_LAT_THEM").unwrap();
-        _player = Some(std::process::Command::new(ffplay).args(["-nodisp", "-autoexit", "-loglevel", "quiet", &them_path]).spawn().expect("ffplay"));
+        // Not a child of this process: the capture leaves the app's own process tree out (as it must for NexQ itself).
+        _player = Some(std::process::Command::new("cmd").args(["/c", "start", "/b", "", &ffplay, "-nodisp", "-autoexit", "-loglevel", "quiet", &them_path]).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn().expect("ffplay"));
         perapp_rx = Some(rx);
         println!("PERAPP: ffplay + per-app capture for Them");
     }
