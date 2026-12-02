@@ -43,7 +43,7 @@ When the engine can't tell speakers apart, everything is one speaker named **Spe
 
 ## Progress and jobs
 
-An import is a background job. You can keep working, and close the dialog right after you start it. The meetings list shows **Recordings being added** at the top, with one row for each:
+An import is a background job. You can keep working, and close the dialog right after you start it. The top of the meetings list shows one row for each recording in progress, imports and recordings being transcribed again:
 
 - **Reading the file**, then **Transcribing... 42%**, then **Saving the meeting**. **Cancel** stops it.
 - Jobs run one at a time, in the order you added them.

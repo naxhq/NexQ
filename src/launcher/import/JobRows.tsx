@@ -54,7 +54,7 @@ export function JobRow({ job, onCancel, onRetry, onDismiss }: { job: JobView; on
   );
 }
 
-/** The recordings being added and the ones that stopped, at the top of the meetings list. */
+/** Recordings being added or transcribed again, and the ones that stopped, at the top of the meetings list. */
 export function JobRows() {
   const jobs = useJobStore((s) => s.jobs);
   const cancel = useJobStore((s) => s.cancel);
@@ -63,7 +63,7 @@ export function JobRows() {
   const list = openJobsOf(jobs);
   if (list.length === 0) return null;
   return (
-    <ul aria-label="Recordings being added" className="space-y-1.5 px-2 pb-2 pt-1">
+    <ul aria-label="Recordings in progress" className="space-y-1.5 px-2 pb-2 pt-1">
       {list.map((job) => (
         <JobRow key={job.id} job={job} onCancel={() => void cancel(job.id)} onRetry={() => void retry(job.id)} onDismiss={() => void dismiss(job.id)} />
       ))}
