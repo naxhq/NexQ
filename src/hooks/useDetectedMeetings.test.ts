@@ -60,6 +60,7 @@ vi.mock("../stores/meetingStore", () => ({
 import { useDetectedMeetings } from "./useDetectedMeetings";
 import { consumeQuietStart } from "../lib/windows";
 import { resetPostMeeting, runPostMeeting } from "../lib/postMeeting";
+import { useToastStore } from "../stores/toastStore";
 
 const zoom = { app: "zoom", app_name: "Zoom", title: "Standup" };
 
@@ -76,6 +77,7 @@ beforeEach(() => {
   h.startFlow = vi.fn(async () => {
     h.active = { id: "m1", start_time: new Date().toISOString() };
   });
+  useToastStore.setState({ toasts: [] });
   consumeQuietStart();
   resetPostMeeting();
 });
@@ -131,6 +133,7 @@ describe("useDetectedMeetings", () => {
     h.active = { id: "m1", start_time: new Date(Date.now() - 61_000).toISOString() };
     await act(async () => h.handlers.undo({ meetingId: "m1" } as never));
     expect(h.calls).toEqual([]);
+    expect(useToastStore.getState().toasts.map((t) => t.message)).toContain("Too late to undo. You can end the meeting instead.");
   });
 
   it("Undo leaves a newer meeting alone", async () => {

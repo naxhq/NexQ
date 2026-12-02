@@ -37,12 +37,6 @@ export interface UndoDeps {
   refresh: () => void;
 }
 
-/**
- * Undo "Meeting started": end the meeting and delete it. Only the meeting the
- * pill is about, only in its first minute (a longer one has content worth keeping),
- * and only once it has ended cleanly (a meeting that is still recording is never
- * deleted). Whether it was deleted.
- */
 /** True when Undo was refused only because the meeting is past the Undo window. */
 export function tooLateToUndo(meetingId: string, deps: Pick<UndoDeps, "activeMeetingId" | "startedAtMs" | "now">): boolean {
   if (deps.activeMeetingId() !== meetingId) return false;
@@ -50,10 +44,15 @@ export function tooLateToUndo(meetingId: string, deps: Pick<UndoDeps, "activeMee
   return startedAt !== null && (deps.now ?? Date.now)() - startedAt > UNDO_WINDOW_MS;
 }
 
+/**
+ * Undo "Meeting started": end the meeting and delete it. Only the meeting the
+ * pill is about, only in its first minute (a longer one has content worth keeping),
+ * and only once it has ended cleanly (a meeting that is still recording is never
+ * deleted). Whether it was deleted.
+ */
 export async function undoDetectedMeeting(meetingId: string, deps: UndoDeps): Promise<boolean> {
   if (deps.activeMeetingId() !== meetingId) return false;
-  const startedAt = deps.startedAtMs();
-  if (startedAt === null || (deps.now ?? Date.now)() - startedAt > UNDO_WINDOW_MS) return false;
+  if (deps.startedAtMs() === null || tooLateToUndo(meetingId, deps)) return false;
   deps.discard(meetingId);
   const ended = await deps.endMeeting();
   if (!ended) return false;
