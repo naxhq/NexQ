@@ -22,6 +22,10 @@ fn media_file(path: &str) -> Result<&Path, String> {
     if !decode::is_media_path(path) {
         return Err(format!("That is not an audio or video file NexQ can read. It reads {}.", decode::SUPPORTED_FORMATS));
     }
+    // The webview can hand over any string: no network shares and no device paths.
+    if path.starts_with("\\\\") || path.starts_with("//") {
+        return Err("Pick a file from a drive on this PC, not a network share or device path.".to_string());
+    }
     let file = Path::new(path);
     if !file.is_file() {
         return Err("That file is not there any more.".to_string());
@@ -157,5 +161,10 @@ mod tests {
         let err = media_file(doc.to_str().unwrap()).unwrap_err();
         assert!(err.contains("not an audio or video file") && err.contains("FLAC"), "{err}");
         assert!(media_file(dir.to_str().unwrap()).is_err(), "a folder is not a file");
+        for odd in [r"\\server\share\a.mp3", r"\\?\C:\a.mp3", r"\\.\PhysicalDrive0\a.mp3", "//server/share/a.mp3", r"\\?\UNC\server\share\a.mp3"] {
+            let err = media_file(odd).unwrap_err();
+            assert!(err.contains("network share or device"), "{odd}: {err}");
+        }
+        assert!(media_file(r"C:\no\such\a.exe").unwrap_err().contains("not an audio or video file"), "the extension is checked");
     }
 }

@@ -374,6 +374,20 @@ pub struct CustomModels {
     models: Vec<CustomModel>,
 }
 
+/// The existing file or folder `relative` names inside `<models_dir>/custom`, or `None` when it
+/// is absolute, climbs with `..`, does not exist, or (after links are resolved) is outside the
+/// custom folder or is that folder itself.
+pub fn contained_path(models_dir: &Path, relative: &str) -> Option<PathBuf> {
+    use std::path::Component;
+    let rel = Path::new(relative);
+    if relative.is_empty() || rel.is_absolute() || !rel.components().all(|c| matches!(c, Component::Normal(_))) {
+        return None;
+    }
+    let root = models_dir.join(CUSTOM_DIR).canonicalize().ok()?;
+    let full = models_dir.join(rel).canonicalize().ok()?;
+    (full != root && full.starts_with(&root)).then_some(full)
+}
+
 impl CustomModels {
     /// Reads the saved list. A missing or unreadable file is an empty list (a fresh install, or
     /// an install from before this existed); entries whose files are gone are kept out.
@@ -382,7 +396,9 @@ impl CustomModels {
             .ok()
             .and_then(|text| serde_json::from_str(&text).ok())
             .unwrap_or_default();
-        let models = saved.models.into_iter().filter(|m| models_dir.join(&m.path).exists()).collect();
+        // An entry whose path leaves the custom models folder (a hand-edited file) is dropped
+        // here, so nothing outside the folder is ever opened or deleted through it.
+        let models = saved.models.into_iter().filter(|m| contained_path(models_dir, &m.path).is_some()).collect();
         Self { models_dir: models_dir.to_path_buf(), models }
     }
 
@@ -418,7 +434,9 @@ impl CustomModels {
         let Some(index) = self.models.iter().position(|m| m.id == id && m.engine == engine) else {
             return Err(format!("Unknown model: {engine}:{id}"));
         };
-        let path = self.models_dir.join(&self.models[index].path);
+        // Deleting is the dangerous half: only what is inside the custom folder is ever removed.
+        let path = contained_path(&self.models_dir, &self.models[index].path)
+            .ok_or_else(|| "This model's saved location is outside the custom models folder, so NexQ will not delete it.".to_string())?;
         if path.is_dir() {
             std::fs::remove_dir_all(&path).map_err(|e| format!("Failed to delete the model folder: {e}"))?;
         } else if path.is_file() {
@@ -983,5 +1001,39 @@ mod tests {
         write(&root.join(CUSTOM_FILE), br#"{"models":[{"id":"custom-whisper-ml-gone-abc123","name":"gone","engine":"whisper_cpp","layout":"whisper_multilingual","live":true,"path":"custom/gone.bin","size_bytes":1}]}"#);
         assert!(CustomModels::load(&root).all().is_empty(), "the file was deleted by hand");
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_saved_path_that_leaves_the_custom_folder_is_never_loaded_or_deleted() {
+        let root = temp_dir("escape");
+        let outside = temp_dir("escape-outside");
+        write(&outside.join("precious.txt"), b"keep me");
+        write(&root.join("custom/fine.bin"), b"x");
+        write(&root.join("other/engine.bin"), b"x");
+        let entry = |id: &str, path: &str| {
+            format!(r#"{{"id":"{id}","name":"n","engine":"whisper_cpp","layout":"whisper_multilingual","live":true,"path":{},"size_bytes":1}}"#, serde_json::to_string(path).unwrap())
+        };
+        let absolute = outside.to_string_lossy().to_string();
+        let entries = [
+            entry("custom-a", &absolute),
+            entry("custom-b", "custom/../../escape-outside"),
+            entry("custom-c", "../escape-outside"),
+            entry("custom-d", "other/engine.bin"),
+            entry("custom-e", "custom"),
+            entry("custom-f", "custom/fine.bin"),
+        ];
+        write(&root.join(CUSTOM_FILE), format!(r#"{{"models":[{}]}}"#, entries.join(",")).as_bytes());
+        let mut models = CustomModels::load(&root);
+        let ids: Vec<_> = models.all().iter().map(|m| m.id.as_str()).collect();
+        assert_eq!(ids, ["custom-f"], "only the entry inside the custom folder loads");
+        assert!(outside.join("precious.txt").is_file());
+        // Even an entry that got into the list some other way is not deleted.
+        models.models.push(serde_json::from_str(&entry("custom-g", &absolute)).unwrap());
+        assert!(models.remove("whisper_cpp", "custom-g").is_err());
+        assert!(outside.join("precious.txt").is_file());
+        models.remove("whisper_cpp", "custom-f").unwrap();
+        assert!(!root.join("custom/fine.bin").exists());
+        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&outside);
     }
 }
