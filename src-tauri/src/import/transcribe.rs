@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use tokio::runtime::Handle;
 
-use super::chunking::{speech_spans, speech_windows, wav_bytes};
+use super::chunking::{speech_spans, speech_windows};
 use super::cloud::{self, DeepgramRequest, WhisperRequest};
 use super::local::{self, Pacing};
 use super::{Check, FileSegment};
@@ -102,6 +102,7 @@ pub fn transcribe(
 mod tests {
     use std::time::Duration;
 
+    use super::super::chunking::wav_bytes;
     use super::super::mock_http::{serve, Reply};
     use super::*;
 
