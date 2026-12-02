@@ -70,8 +70,8 @@ export function supportsSTTAutoDetection(
     case "whisper_cpp":
       return model == null || MULTILINGUAL_WHISPER_MODELS.includes(whisperModelId(model));
     case "parakeet_tdt":
-      return !model || (!model.includes("parakeet") && !model.includes("nemo"))
-        || model.startsWith("parakeet-tdt-0.6b-v3");
+      return !model || (!model.includes("parakeet") && !model.includes("nemo") && !model.startsWith("orukeet"))
+        || model.startsWith("parakeet-tdt-0.6b-v3") || model.startsWith("orukeet");
     case "whisper_api":
     case "groq_whisper":
     case "cartesia":
@@ -166,7 +166,8 @@ export function autoDetectProblem(
 /**
  * The 25 languages NVIDIA's model card lists for parakeet-tdt-0.6b-v3
  * (huggingface.co/nvidia/parakeet-tdt-0.6b-v3): bg hr cs da nl en et fi fr de el
- * hu it lv lt mt pl pt ro sk sl es sv ru uk.
+ * hu it lv lt mt pl pt ro sk sl es sv ru uk. Orukeet, fine-tuned from it,
+ * lists the same 25 (huggingface.co/oruk/orukeet).
  */
 const PARAKEET_V3_LANGUAGES = [
   "bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it",
@@ -226,9 +227,10 @@ export function sideLanguageHint(
         };
       }
       if (!PARAKEET_V3_LANGUAGES.includes(languageCode(language))) {
+        const name = model?.startsWith("orukeet") ? "Orukeet" : "Parakeet TDT 0.6B v3";
         return {
           tone: "warning",
-          text: "Parakeet TDT 0.6B v3 transcribes 25 European languages only. Choose a multilingual Whisper model, Deepgram Nova-3, or Azure Speech for this language.",
+          text: `${name} transcribes 25 European languages only. Choose a multilingual Whisper model, Deepgram Nova-3, or Azure Speech for this language.`,
         };
       }
       return null;

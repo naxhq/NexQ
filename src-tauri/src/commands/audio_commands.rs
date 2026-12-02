@@ -2139,7 +2139,7 @@ async fn create_stt_provider_for_party(
             // Guard: ignore model_id from a different engine (e.g., parakeet model)
             let raw_model_id = config.local_model_id.as_deref();
             let model_id = match raw_model_id {
-                Some(id) if id.contains("parakeet") || id.contains("nemo") => {
+                Some(id) if is_parakeet_family_model(id) => {
                     log::warn!("SherpaOnnx: ignoring cross-engine model_id '{}', using default", id);
                     "streaming-zipformer-en-20M"
                 }
@@ -2235,7 +2235,7 @@ async fn create_stt_provider_for_party(
             if config
                 .local_model_id
                 .as_deref()
-                .is_some_and(|id| id != model_id && !id.contains("parakeet") && !id.contains("nemo"))
+                .is_some_and(|id| id != model_id && !is_parakeet_family_model(id))
             {
                 log::warn!(
                     "ParakeetTdt: ignoring cross-engine model_id, using default '{}'",
@@ -2396,7 +2396,7 @@ fn supports_auto_language(provider: &crate::stt::provider::STTProviderType, mode
         | STTProviderType::WhisperApi
         | STTProviderType::Cartesia
         | STTProviderType::AzureMaiStreaming => true,
-        STTProviderType::ParakeetTdt => model.starts_with("parakeet-tdt-0.6b-v3"),
+        STTProviderType::ParakeetTdt => is_multilingual_parakeet_model(model),
         _ => false,
     }
 }
@@ -2582,8 +2582,20 @@ fn start_warnings(sides: &[(&str, Option<String>)]) -> Option<String> {
     (!sentences.is_empty()).then(|| sentences.join(" "))
 }
 
+/// Whether a model id belongs to the `parakeet_tdt` engine: NVIDIA's Parakeet
+/// and NeMo exports, and Orukeet (Oruk's Parakeet fine-tune).
+fn is_parakeet_family_model(model: &str) -> bool {
+    model.contains("parakeet") || model.contains("nemo") || model.starts_with("orukeet")
+}
+
+/// The `parakeet_tdt` models that detect the spoken language themselves: the
+/// 25-language TDT 0.6B v3 and Orukeet, which is fine-tuned from it.
+fn is_multilingual_parakeet_model(model: &str) -> bool {
+    model.starts_with("parakeet-tdt-0.6b-v3") || model.starts_with("orukeet")
+}
+
 fn resolve_parakeet_model_id(model: &str) -> String {
-    if model.contains("parakeet") || model.contains("nemo") {
+    if is_parakeet_family_model(model) {
         model.to_string()
     } else {
         "parakeet-tdt-0.6b-v3-int8".to_string()
@@ -2970,6 +2982,7 @@ mod tests {
             resolve_parakeet_model_id("parakeet-tdt-ctc-110m-int8"),
             "parakeet-tdt-ctc-110m-int8"
         );
+        assert_eq!(resolve_parakeet_model_id("orukeet-v0.1.0-int8"), "orukeet-v0.1.0-int8");
     }
 
     #[test]
