@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
-import { Check, Download, Minus, Upload, X } from "lucide-react";
+import { Check, ChevronDown, Download, Minus, Upload, X } from "lucide-react";
 import { getVocabulary, getVocabularyUsage, setVocabulary } from "../lib/ipc";
 import type { VocabularyUsage } from "../lib/types";
 import {
@@ -14,29 +14,32 @@ import {
   termsToCsv,
   type ImportPreview,
 } from "../lib/vocabulary";
+import { usedNow } from "../lib/vocabularyUse";
+import { useConfigStore } from "../stores/configStore";
 import { useWorkspaceStore } from "../stores/workspaceStore";
-import { Button, ConfirmDialog, IconButton, Select } from "../ui";
+import { useT } from "../i18n";
+import { Button, ConfirmDialog, HelpTip, IconButton, SettingRow, Select, Tooltip } from "../ui";
 import { fieldClass, hintClass } from "../workspace/styles";
+import { VocabularyOverflowNotice } from "./VocabularyOverflowNotice";
 
 const GLOBAL = "";
 
-/** Providers that have no way to use a list, and why (shown so nobody wonders). */
-const UNSUPPORTED: Array<{ name: string; why: string }> = [
-  { name: "Azure Speech", why: "its speech-to-text web API has no phrase list" },
-  { name: "Azure MAI Transcribe", why: "it takes no phrase list" },
-  { name: "Cartesia", why: "it takes no word list" },
-  { name: "Local streaming models (Zipformer, Nemotron, Parakeet, Sherpa)", why: "they cannot be given words to favour" },
-  { name: "Web Speech", why: "the browser's speech engine takes no list here" },
-  { name: "Windows Speech", why: "the Windows engine takes no list here" },
-];
-
-function plural(n: number, one: string, many = `${one}s`): string {
-  return `${n} ${n === 1 ? one : many}`;
-}
+/** Providers that have no way to use a list: the name and the reason, as catalog keys. */
+const UNSUPPORTED = [
+  { name: "providers.azure", why: "providers.azureWhy" },
+  { name: "providers.mai", why: "providers.maiWhy" },
+  { name: "providers.cartesia", why: "providers.cartesiaWhy" },
+  { name: "providers.local", why: "providers.localWhy" },
+  { name: "providers.webSpeech", why: "providers.webSpeechWhy" },
+  { name: "providers.windows", why: "providers.windowsWhy" },
+] as const;
 
 /** Settings → Meeting → Vocabulary: names, jargon and company terms for better recognition. */
 export function VocabularySettings() {
+  const t = useT("vocabulary");
   const workspaces = useWorkspaceStore((s) => s.workspaces);
+  const audioConfig = useConfigStore((s) => s.meetingAudioConfig);
+  const deepgramModel = useConfigStore((s) => s.deepgramConfig.model);
   const [scope, setScope] = useState<string>(GLOBAL);
   const [terms, setTerms] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -53,6 +56,7 @@ export function VocabularySettings() {
   const latest = useRef(0);
 
   const scopeId = scope === GLOBAL ? null : scope;
+  const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
   const refreshUsage = useCallback(() => {
     getVocabularyUsage(scopeId)
@@ -77,12 +81,14 @@ export function VocabularySettings() {
         if (gone) return;
         setTerms([]);
         setLoaded(true);
-        setProblem(`Couldn't read your vocabulary: ${e instanceof Error ? e.message : String(e)}`);
+        setProblem(t("notes.loadFailed", { why: why(e) }));
       });
     refreshUsage();
     return () => {
       gone = true;
     };
+    // `t` changes with the language only; a new language must not reload the list.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scopeId, refreshUsage]);
 
   const save = useCallback(
@@ -100,23 +106,23 @@ export function VocabularySettings() {
         })
         .catch((e) => {
           if (ticket !== latest.current) return;
-          setProblem(`Couldn't save your vocabulary: ${e instanceof Error ? e.message : String(e)}`);
+          setProblem(t("notes.saveFailed", { why: why(e) }));
           getVocabulary(scopeId)
             .then(setTerms)
             .catch(() => {});
         });
     },
-    [scopeId, refreshUsage],
+    [scopeId, refreshUsage, t],
   );
 
   const addMany = (raw: string[]) => {
     const result = previewTerms(raw, terms);
     if (result.added > 0) save([...terms, ...result.terms]);
     const bits: string[] = [];
-    if (result.added > 0) bits.push(`Added ${plural(result.added, "term")}`);
-    if (result.duplicates > 0) bits.push(`${plural(result.duplicates, "duplicate")} skipped`);
-    if (result.invalid > 0) bits.push(`${plural(result.invalid, "term")} not valid (empty or over ${MAX_TERM_CHARS} characters)`);
-    if (result.overLimit > 0) bits.push(`${plural(result.overLimit, "term")} did not fit (a list holds ${MAX_TERMS_PER_LIST})`);
+    if (result.added > 0) bits.push(t("notes.added", { count: result.added }));
+    if (result.duplicates > 0) bits.push(t("notes.duplicates", { count: result.duplicates }));
+    if (result.invalid > 0) bits.push(t("notes.invalid", { count: result.invalid, max: MAX_TERM_CHARS }));
+    if (result.overLimit > 0) bits.push(t("notes.overLimit", { count: result.overLimit, max: MAX_TERMS_PER_LIST }));
     setNote(bits.length > 0 ? bits.join(". ") + "." : null);
     return result;
   };
@@ -125,11 +131,7 @@ export function VocabularySettings() {
     if (!draft.trim()) return;
     const cleaned = cleanTerm(draft);
     if ("problem" in cleaned) {
-      setNote(
-        cleaned.problem === "too_long"
-          ? `A term is at most ${MAX_TERM_CHARS} characters.`
-          : "That term has characters that cannot be used.",
-      );
+      setNote(cleaned.problem === "too_long" ? t("notes.tooLong", { max: MAX_TERM_CHARS }) : t("notes.unreadable"));
       return;
     }
     const result = addMany([draft]);
@@ -154,7 +156,7 @@ export function VocabularySettings() {
   };
 
   const remove = (term: string) => {
-    save(terms.filter((t) => t !== term));
+    save(terms.filter((x) => x !== term));
     setNote(null);
     addInput.current?.focus();
   };
@@ -166,7 +168,7 @@ export function VocabularySettings() {
       setPreview({ file: file.name, result: previewCsv(text, terms) });
       setNote(null);
     } catch (e) {
-      setNote(`Couldn't read ${file.name}: ${e instanceof Error ? e.message : String(e)}`);
+      setNote(t("notes.readFailed", { file: file.name, why: why(e) }));
     } finally {
       if (fileInput.current) fileInput.current.value = "";
     }
@@ -175,7 +177,7 @@ export function VocabularySettings() {
   const confirmImport = () => {
     if (preview && preview.result.added > 0) {
       save([...terms, ...preview.result.terms]);
-      setNote(`Added ${plural(preview.result.added, "term")} from ${preview.file}.`);
+      setNote(t("notes.importDone", { count: preview.result.added, file: preview.file }));
     }
     setPreview(null);
   };
@@ -195,79 +197,103 @@ export function VocabularySettings() {
 
   const scopeOptions = useMemo(
     () => [
-      { value: GLOBAL, label: "Every meeting", description: "Used everywhere, after a workspace's own terms" },
+      { value: GLOBAL, label: t("scope.every"), description: t("scope.everyDescription") },
       ...workspaces
         .filter((w) => !w.archived)
-        .map((w) => ({ value: w.id, label: w.name, description: "Used first in this workspace's meetings" })),
+        .map((w) => ({ value: w.id, label: w.name, description: t("scope.workspaceDescription") })),
     ],
-    [workspaces],
+    [workspaces, t],
   );
+
+  const lines = usedNow(audioConfig, deepgramModel, usage);
 
   return (
     <div className="flex flex-col gap-8">
-      <section aria-label="Vocabulary" className="flex flex-col gap-4">
-        <div>
-          <p className="ui-body text-muted-foreground">
-            Names, jargon and company terms. Speech recognition favours them, and the AI spells them the way you do.
-            Changes apply to your next meeting.
-          </p>
-        </div>
+      <section aria-label={t("usedNow.heading")} className="flex flex-col gap-3">
+        <p className="ui-body text-muted-foreground">{t("intro")}</p>
+        <VocabularyOverflowNotice />
 
-        <div className="flex flex-col gap-1.5">
-          <div className="ui-section">List</div>
+        <div className="ui-raised rounded-xl p-4" data-testid="vocabulary-used-now">
+          <div className="flex items-center">
+            <h2 className="ui-section">{t("usedNow.heading")}</h2>
+            <HelpTip label={t("usedNow.heading")} term="vocabulary" body={t("usedNow.help")} className="ml-0.5" />
+          </div>
+          <ul className="mt-2 flex flex-col gap-1.5">
+            {lines.map(({ side, use }) => (
+              <li key={side} className="ui-body flex items-baseline gap-3">
+                <span className="w-12 shrink-0 font-medium">{t(`usedNow.sides.${side}`)}</span>
+                <span className="text-muted-foreground">{t(use.key, use.values)}</span>
+              </li>
+            ))}
+            <li className="ui-body flex items-baseline gap-3">
+              <span className="w-12 shrink-0 font-medium">AI</span>
+              <span className="text-muted-foreground">
+                {usage ? t("usedNow.aiDetail", { n: usage.ai, total: usage.total }) : t("usedNow.aiDetailLoading")}
+              </span>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section aria-label={t("list.label")} className="flex flex-col gap-4">
+        <SettingRow label={t("scope.label")} layout="stacked" help={{ body: t("scope.help"), defaultValue: t("scope.every") }}>
           <div className="max-w-sm">
             <Select
-              label="Vocabulary list"
+              label={t("scope.select")}
               value={scope}
               onChange={(v) => setScope(v)}
               options={scopeOptions}
               filterable={scopeOptions.length > 8}
             />
           </div>
-          <p className={hintClass}>
-            {scope === GLOBAL
-              ? "These terms are used in every meeting. A workspace can add terms of its own; those come first."
-              : "Terms for meetings in this workspace. They come before the ones for every meeting."}
-          </p>
-        </div>
+          <p className={`${hintClass} mt-1.5`}>{scope === GLOBAL ? t("scope.hintGlobal") : t("scope.hintWorkspace")}</p>
+        </SettingRow>
 
-        <div className="flex flex-col gap-2">
-          <label htmlFor="vocab-add" className="ui-section">Add a term</label>
-          <div className="flex gap-2">
-            <input
-              id="vocab-add"
-              ref={addInput}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={onKeyDown}
-              onPaste={onPaste}
-              placeholder="A name, product or phrase"
-              aria-describedby="vocab-add-hint"
-              autoComplete="off"
-              spellCheck={false}
-              className={fieldClass}
-            />
-            <Button variant="primary" onClick={submitDraft} disabled={!draft.trim()}>
-              Add
-            </Button>
-          </div>
-          <p id="vocab-add-hint" className={hintClass}>
-            Press Enter to add. Paste several lines to add several terms. Up to {MAX_TERM_CHARS} characters each.
-          </p>
-          <p role="status" aria-live="polite" className={`${hintClass} min-h-[1rem] text-foreground/80`}>
-            {note}
-          </p>
-          {problem && (
-            <p role="alert" className="ui-body text-destructive">
-              {problem}
-            </p>
+        <SettingRow label={t("add.label")} layout="stacked" help={{ term: "vocabulary", body: t("add.help") }}>
+          {({ controlId }) => (
+            <div className="flex flex-col gap-2">
+              <div className="flex gap-2">
+                <input
+                  id={controlId}
+                  ref={addInput}
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={onKeyDown}
+                  onPaste={onPaste}
+                  placeholder={t("add.placeholder")}
+                  aria-describedby="vocab-add-hint"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className={fieldClass}
+                />
+                <Tooltip content={t("add.buttonHelp")}>
+                  <Button variant="primary" onClick={submitDraft} disabled={!draft.trim()}>
+                    {t("add.button")}
+                  </Button>
+                </Tooltip>
+              </div>
+              <p id="vocab-add-hint" className={hintClass}>
+                {t("add.hint", { max: MAX_TERM_CHARS })}
+              </p>
+              <p role="status" aria-live="polite" className={`${hintClass} min-h-[1rem] text-foreground/80`}>
+                {note}
+              </p>
+              {problem && (
+                <p role="alert" className="ui-body text-destructive">
+                  {problem}
+                </p>
+              )}
+            </div>
           )}
-        </div>
+        </SettingRow>
 
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2" data-help-row="">
           <div className="flex items-center justify-between gap-3">
-            <div className="ui-section" aria-live="polite">
-              {loaded ? plural(terms.length, "term") : "Loading"}
+            <div className="flex items-center">
+              <div className="ui-section" aria-live="polite">
+                {loaded ? t("terms", { count: terms.length }) : t("loading")}
+              </div>
+              <HelpTip label={t("list.label")} body={t("list.help")} className="ml-0.5" />
             </div>
             <div className="flex items-center gap-1.5">
               <input
@@ -276,71 +302,80 @@ export function VocabularySettings() {
                 accept=".csv,text/csv,text/plain"
                 className="sr-only"
                 tabIndex={-1}
-                aria-label="Choose a CSV file to import"
+                aria-hidden="true"
+                aria-label={t("list.chooseFile")}
                 onChange={(e) => void onFile(e.target.files?.[0])}
               />
-              <Button size="sm" variant="quiet" onClick={() => fileInput.current?.click()}>
-                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                Import CSV
-              </Button>
-              <Button size="sm" variant="quiet" onClick={exportCsv} disabled={terms.length === 0}>
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                Export CSV
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => setConfirmClear(true)} disabled={terms.length === 0}>
-                Remove all
-              </Button>
+              <Tooltip content={t("list.importHelp")}>
+                <Button size="sm" variant="quiet" onClick={() => fileInput.current?.click()}>
+                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t("list.importCsv")}
+                </Button>
+              </Tooltip>
+              <Tooltip content={t("list.exportHelp")}>
+                <Button size="sm" variant="quiet" onClick={exportCsv} disabled={terms.length === 0}>
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t("list.exportCsv")}
+                </Button>
+              </Tooltip>
+              <Tooltip content={t("list.removeAllHelp")}>
+                <Button size="sm" variant="ghost" onClick={() => setConfirmClear(true)} disabled={terms.length === 0}>
+                  {t("list.removeAll")}
+                </Button>
+              </Tooltip>
             </div>
           </div>
 
           {preview && (
-            <div role="group" aria-label="Import preview" className="ui-raised flex flex-col gap-2 rounded-lg p-3">
+            <div role="group" aria-label={t("preview.label")} className="ui-raised flex flex-col gap-2 rounded-lg p-3">
               <p className="ui-body">
                 <span className="font-medium">{preview.file}</span>
               </p>
               <ul className="ui-body flex flex-wrap gap-x-4 gap-y-1">
                 <li>
-                  <span className="font-medium">{preview.result.added}</span> to add
+                  <span className="font-medium">{preview.result.added}</span> {t("preview.toAdd")}
                 </li>
                 <li>
-                  <span className="font-medium">{preview.result.duplicates}</span> duplicate
+                  <span className="font-medium">{preview.result.duplicates}</span> {t("preview.duplicate")}
                 </li>
                 <li>
-                  <span className="font-medium">{preview.result.invalid}</span> invalid
+                  <span className="font-medium">{preview.result.invalid}</span> {t("preview.invalid")}
                 </li>
                 {preview.result.overLimit > 0 && (
                   <li>
-                    <span className="font-medium">{preview.result.overLimit}</span> over the {MAX_TERMS_PER_LIST} limit
+                    <span className="font-medium">{preview.result.overLimit}</span> {t("preview.overLimit", { max: MAX_TERMS_PER_LIST })}
                   </li>
                 )}
               </ul>
-              <p className={hintClass}>
-                Duplicates ignore capital letters. Empty terms and terms over {MAX_TERM_CHARS} characters are invalid.
-              </p>
+              <p className={hintClass}>{t("preview.rules", { max: MAX_TERM_CHARS })}</p>
               <div className="flex gap-2">
-                <Button size="sm" variant="primary" onClick={confirmImport} disabled={preview.result.added === 0}>
-                  {preview.result.added === 0 ? "Nothing to add" : `Add ${plural(preview.result.added, "term")}`}
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setPreview(null)}>
-                  Cancel
-                </Button>
+                <Tooltip content={t("preview.confirmHelp")}>
+                  <Button size="sm" variant="primary" onClick={confirmImport} disabled={preview.result.added === 0}>
+                    {preview.result.added === 0 ? t("preview.nothing") : t("preview.confirm", { count: preview.result.added })}
+                  </Button>
+                </Tooltip>
+                <Tooltip content={t("preview.cancelHelp")}>
+                  <Button size="sm" variant="ghost" onClick={() => setPreview(null)}>
+                    {t("preview.cancel")}
+                  </Button>
+                </Tooltip>
               </div>
             </div>
           )}
 
           {loaded && terms.length === 0 ? (
             <p className="ui-body rounded-lg border border-dashed border-border/60 px-4 py-6 text-center text-muted-foreground">
-              No terms yet. Add the names and words that get misheard: people, products, acronyms.
+              {t("list.empty")}
             </p>
           ) : (
-            <ul aria-label="Terms" className="flex max-h-72 flex-wrap gap-1.5 overflow-y-auto p-0.5">
+            <ul aria-label={t("list.label")} className="flex max-h-72 flex-wrap gap-1.5 overflow-y-auto p-0.5">
               {terms.map((term) => (
                 <li
                   key={term}
                   className="ui-body flex items-center gap-1 rounded-md border border-border/50 bg-secondary/30 py-0.5 pl-2.5 pr-0.5"
                 >
                   <span>{term}</span>
-                  <IconButton aria-label={`Remove ${term}`} size="sm" onClick={() => remove(term)} className="h-6 w-6">
+                  <IconButton aria-label={t("list.remove", { term })} size="sm" onClick={() => remove(term)} className="h-6 w-6">
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                   </IconButton>
                 </li>
@@ -350,59 +385,70 @@ export function VocabularySettings() {
         </div>
       </section>
 
-      <section aria-labelledby="vocab-uses" className="flex flex-col gap-3">
-        <div>
-          <h2 id="vocab-uses" className="ui-dialog-title">Where it is used</h2>
-          <p className="ui-body text-muted-foreground">
-            What each provider takes from the list (terms first in the list are used first).
-          </p>
-        </div>
-        <ul className="flex flex-col gap-2">
-          <Use
-            name="Deepgram (Nova-3 and Flux)"
-            detail={
-              usage && !usage.deepgram_model_supported
-                ? "Your Deepgram model has no keyterms. Choose Nova-3 or Flux in STT Providers."
-                : `Uses the first ${DEEPGRAM_MAX_KEYTERMS}${usage ? `: ${usage.deepgram} of your ${usage.total}` : ""}.`
-            }
-            active={!usage || usage.deepgram_model_supported}
-          />
-          <Use
-            name="Groq Whisper and OpenAI-compatible Whisper"
-            detail={`Sent as the prompt, about ${WHISPER_PROMPT_TOKENS} tokens${usage ? `: ${usage.whisper} of ${usage.total}` : ""}. Your own Groq prompt text stays and comes first.`}
-            active
-          />
-          <Use
-            name="Local Whisper (whisper.cpp)"
-            detail={`Sent as the starting prompt, about ${WHISPER_PROMPT_TOKENS} tokens${usage ? `: ${usage.whisper} of ${usage.total}` : ""}.`}
-            active
-          />
-          <Use
-            name="AI answers, summaries and chat"
-            detail={`A short spelling reference${usage ? `: the first ${usage.ai} of ${usage.total}` : ""}, about 800 characters.`}
-            active
-          />
-        </ul>
-        <div>
-          <div className="ui-section mb-1.5">Not supported</div>
-          <ul className="flex flex-col gap-1.5">
-            {UNSUPPORTED.map((u) => (
-              <li key={u.name} className="ui-body flex items-start gap-2 text-muted-foreground">
-                <Minus className="mt-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>
-                  <span className="text-foreground/80">{u.name}</span>: {u.why}.
-                </span>
-              </li>
-            ))}
+      <details className="group/providers" data-testid="vocabulary-providers">
+        <summary className="ui-dialog-title flex cursor-pointer list-none items-center gap-1.5 rounded-md outline-none ui-focus">
+          <ChevronDown className="h-4 w-4 transition-transform group-open/providers:rotate-180" aria-hidden="true" />
+          {t("providers.heading")}
+        </summary>
+        <div className="mt-3 flex flex-col gap-3">
+          <p className="ui-body text-muted-foreground">{t("providers.intro")}</p>
+          <ul className="flex flex-col gap-2">
+            <Use
+              name={t("providers.deepgramName")}
+              detail={
+                usage && !usage.deepgram_model_supported
+                  ? t("providers.deepgramNoList")
+                  : usage
+                    ? t("providers.deepgramDetailCount", { max: DEEPGRAM_MAX_KEYTERMS, n: usage.deepgram, total: usage.total })
+                    : t("providers.deepgramDetail", { max: DEEPGRAM_MAX_KEYTERMS })
+              }
+              active={!usage || usage.deepgram_model_supported}
+            />
+            <Use
+              name={t("providers.groqName")}
+              detail={
+                usage
+                  ? t("providers.groqDetailCount", { tokens: WHISPER_PROMPT_TOKENS, n: usage.whisper, total: usage.total })
+                  : t("providers.groqDetail", { tokens: WHISPER_PROMPT_TOKENS })
+              }
+              active
+            />
+            <Use
+              name={t("providers.whisperName")}
+              detail={
+                usage
+                  ? t("providers.whisperDetailCount", { tokens: WHISPER_PROMPT_TOKENS, n: usage.whisper, total: usage.total })
+                  : t("providers.whisperDetail", { tokens: WHISPER_PROMPT_TOKENS })
+              }
+              active
+            />
+            <Use
+              name={t("providers.aiName")}
+              detail={usage ? t("usedNow.aiDetail", { n: usage.ai, total: usage.total }) : t("usedNow.aiDetailLoading")}
+              active
+            />
           </ul>
+          <div>
+            <div className="ui-section mb-1.5">{t("providers.unsupported")}</div>
+            <ul className="flex flex-col gap-1.5">
+              {UNSUPPORTED.map((u) => (
+                <li key={u.name} className="ui-body flex items-start gap-2 text-muted-foreground">
+                  <Minus className="mt-1 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    <span className="text-foreground/80">{t(u.name)}</span>: {t(u.why)}.
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
-      </section>
+      </details>
 
       <ConfirmDialog
         open={confirmClear}
-        title="Remove every term?"
-        body={`This empties ${scope === GLOBAL ? "the list for every meeting" : "this workspace's list"}. You can import a CSV again later.`}
-        confirmLabel="Remove all"
+        title={t("clear.title")}
+        body={scope === GLOBAL ? t("clear.bodyGlobal") : t("clear.bodyWorkspace")}
+        confirmLabel={t("clear.confirm")}
         tone="danger"
         onConfirm={() => {
           setConfirmClear(false);

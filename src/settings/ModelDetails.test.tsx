@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocalSTTModelDetails } from "../lib/types";
@@ -71,8 +71,8 @@ describe("benchmarks, Files only and unknown languages", () => {
     };
     render(<ModelDetails info={info} />);
     const list = screen.getByTestId("model-accuracy");
-    expect(list).toHaveTextContent("WER 2.46% on LibriSpeech test-clean (560 ms chunks), Model card");
-    expect(list).toHaveTextContent("CER 2.96% on AISHELL-1 test, SenseVoice paper, Table 6");
+    expect(list).toHaveTextContent("WER 2.46% LibriSpeech clean (560 ms chunks) · Model card");
+    expect(list).toHaveTextContent("CER 2.96% AISHELL-1 test · SenseVoice paper, Table 6");
     await userEvent.click(screen.getByRole("link", { name: "Model card" }));
     expect(shell.open).toHaveBeenCalledWith("https://huggingface.co/nvidia/x");
   });
@@ -106,7 +106,7 @@ describe("helpers", () => {
     expect(languageNames(["en", "zz-not-a-language-code-at-all"], "en")[0]).toBe("English");
     expect(languageNames(["not a code!"], "en")).toEqual(["not a code!"]);
   });
-});
+});
 
 describe("ModelDetails for a whisper model that is too slow for live", () => {
   afterEach(cleanup);
@@ -115,6 +115,8 @@ describe("ModelDetails for a whisper model that is too slow for live", () => {
     render(<ModelDetails info={multilingual} tooSlowForLive />);
     expect(screen.queryByText("Live")).toBeNull();
     const badge = screen.getByText("Files only on most PCs");
-    expect(badge.getAttribute("title")).toContain("Too slow for live on most PCs");
+    expect(badge).not.toHaveAttribute("title");
+    // The reason is in the help bubble, drawn by the app.
+    expect(within(badge).getByRole("button", { name: "About Files only on most PCs" })).toBeInTheDocument();
   });
 });

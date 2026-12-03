@@ -39,6 +39,7 @@ import { OtherAppsSettings } from "./OtherAppsSettings";
 import { CalendarSettings } from "./CalendarSettings";
 import { useT } from "../i18n";
 import { Tooltip } from "../ui";
+import { onOpenSettingsTab } from "./settingsNav";
 
 type SettingsTab = "meeting_audio" | "vocabulary" | "calendar" | "llm" | "stt" | "translation" | "ai_actions" | "context_strategy" | "scenarios" | "noise_presets" | "confidence" | "personal_sources" | "live_notes" | "other_apps" | "hotkeys" | "general" | "about";
 
@@ -113,6 +114,14 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
   useEffect(() => {
     useMeetingStore.setState({ settingsTab: null });
   }, []);
+  // A page can ask for another tab ("Edit vocabulary" on the Deepgram card).
+  useEffect(
+    () =>
+      onOpenSettingsTab((tab) => {
+        if (TAB_GROUPS.some((g) => g.items.some((i) => i.id === tab))) setActiveTab(tab as SettingsTab);
+      }),
+    [],
+  );
   const [isVisible, setIsVisible] = useState(false);
   const backdropRef = useRef<HTMLDivElement>(null);
 
@@ -300,7 +309,7 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
   return (
     <div className="flex h-full w-full bg-background">
       {/* Sidebar */}
-      <aside className="flex w-56 shrink-0 flex-col border-r border-border/30 bg-card/50">
+      <aside className="flex w-60 shrink-0 flex-col border-r border-border/30 bg-card/50">
         {/* Back Button */}
         <div className="flex items-center gap-3 border-b border-border/20 px-4 py-4">
           <Tooltip content={t("nav.backHelp")}>

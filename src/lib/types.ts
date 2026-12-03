@@ -2493,6 +2493,8 @@ export interface McpAppStatus {
    * Null exactly when `problem` is null.
    */
   problem_kind: McpProblemKind | null;
+  /** The app is running now (asked of Claude Desktop only); the confirm step then says to quit it first. */
+  app_running?: boolean;
 }
 
 export type McpProblemKind = "unparseable" | "store_unknown";

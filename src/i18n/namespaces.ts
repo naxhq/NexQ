@@ -28,6 +28,9 @@ export const NAMESPACES = [
   "liveNotes",
   "meetingTranscript",
   "talkingPoints",
+  "models",
+  "vocabulary",
+  "connect",
 ] as const;
 
 export type Namespace = (typeof NAMESPACES)[number];

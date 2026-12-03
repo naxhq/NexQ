@@ -26,16 +26,26 @@ The list picker at the top has two kinds of list:
 - **Every meeting.** Used in all your meetings
 - **A workspace.** Terms for meetings in that workspace only
 
-A meeting uses both. The terms of its workspace come first, then the ones for every meeting, without repeats. Terms at the front of the list are used first, because some providers only take part of it.
+A meeting uses both. The terms of its workspace come first, then the ones for every meeting, without repeats. Terms at the front of the list are used first, because some providers only take part of it. So with a long list, the workspace's terms are the ones that fit.
+
+## One list for every engine
+
+There is one list. The Deepgram settings no longer have a keyterm box of their own: they show a line like "Keyterms come from your Vocabulary: 37 sent (first 100)" and a button that opens this page.
+
+If you had keyterms saved in the Deepgram settings, NexQ moved them to the top of the list for every meeting the first time you opened version 3.4.0, with repeats removed (capital letters ignored). Deepgram is sent the same terms in the same order as before. A notice tells you how many moved, and that the AI and the engines that take a word list now use them too. If some did not fit in the list (it holds 1,000), the notice names them and you can copy them.
+
+## What is used now
+
+The top of the page, **Used now**, says what each side of a meeting does with the list, for the engines you have chosen. For example "Them: Deepgram Nova-3: 37 keyterms (first 100)" or "You: Parakeet can't use a word list". In a meeting in person only the room is transcribed, so that side is called Room and You is not transcribed.
 
 ## Which providers use it
 
-The **Where it is used** section on the page shows what each provider takes, and how much of your list that is.
+Under **All providers** on the page (it starts folded) is the full table of what each provider takes, and how much of your list that is.
 
 | Provider | What it gets | Limit |
 |----------|--------------|-------|
-| **Deepgram** (Nova-3 and Flux) | Sent as keyterms | The first 100 terms. Terms you typed in the Deepgram settings come first |
-| **Groq Whisper** and **OpenAI-compatible Whisper** | Sent as the prompt | About 224 tokens, so a long list is cut. Your own Groq prompt text stays and comes first |
+| **Deepgram** (Nova-3 and Flux) | Sent as keyterms | The first 100 terms of the merged list |
+| **Groq Whisper** and **OpenAI-compatible Whisper** | Sent as the prompt | About 224 tokens, so a long list is cut. Your **Extra prompt (optional)** text in the Groq settings stays and comes first, then the list |
 | **Local Whisper** (whisper.cpp) | Sent as the starting prompt | About 224 tokens |
 | **AI answers, summaries and chat** | A short spelling reference in the instructions | About 800 characters |
 

@@ -1,0 +1,76 @@
+// What each side of a meeting does with the Vocabulary, in a form the page can print ("Them: Deepgram
+// Nova-3, 37 keyterms"). Pure: the page passes the saved providers and the usage the backend counted.
+
+import type { AudioMode, STTProviderType, VocabularyUsage } from "./types";
+import { DEEPGRAM_MAX_KEYTERMS, WHISPER_PROMPT_TOKENS } from "./vocabulary";
+
+/** One side's line: a translation key under "vocabulary:used.*" and its values. */
+export interface SideUse {
+  key:
+    | "used.deepgram"
+    | "used.deepgramNoList"
+    | "used.whisper"
+    | "used.noList"
+    | "used.notTranscribed";
+  values: Record<string, string | number>;
+}
+
+/** The names people know the engines by. */
+const ENGINE_NAMES: Record<STTProviderType, string> = {
+  whisper_cpp: "Whisper on this PC",
+  deepgram: "Deepgram",
+  whisper_api: "Whisper (OpenAI-compatible)",
+  azure_speech: "Azure Speech",
+  azure_mai_streaming: "Azure MAI Transcribe",
+  groq_whisper: "Groq Whisper",
+  cartesia: "Cartesia",
+  web_speech: "Web Speech",
+  sherpa_onnx: "Zipformer on this PC",
+  ort_streaming: "Nemotron on this PC",
+  windows_native: "Windows Speech",
+  parakeet_tdt: "Parakeet",
+};
+
+/** "nova-3" is Nova-3, "flux-general-en" is Flux. */
+export function deepgramModelName(model: string): string {
+  if (model.startsWith("flux")) return "Flux";
+  const nova = /^nova-(\d+)/.exec(model);
+  return nova ? `Nova-${nova[1]}` : model;
+}
+
+/** Providers that send the list to the engine as a Whisper-style prompt. */
+const PROMPT_PROVIDERS: readonly STTProviderType[] = ["groq_whisper", "whisper_api", "whisper_cpp"];
+
+/**
+ * What a side's engine does with the list. `usage` is what the backend counted for the list being
+ * looked at (null while it loads or when it can't be read).
+ */
+export function sideUse(provider: STTProviderType, deepgramModel: string, usage: VocabularyUsage | null): SideUse {
+  const engine = ENGINE_NAMES[provider] ?? provider;
+  if (provider === "deepgram") {
+    const model = deepgramModelName(deepgramModel);
+    if (usage && !usage.deepgram_model_supported) {
+      return { key: "used.deepgramNoList", values: { engine: `${engine} ${model}` } };
+    }
+    return { key: "used.deepgram", values: { engine: `${engine} ${model}`, count: usage?.deepgram ?? 0, max: DEEPGRAM_MAX_KEYTERMS } };
+  }
+  if (PROMPT_PROVIDERS.includes(provider)) {
+    return { key: "used.whisper", values: { engine, n: usage?.whisper ?? 0, total: usage?.total ?? 0, tokens: WHISPER_PROMPT_TOKENS } };
+  }
+  return { key: "used.noList", values: { engine } };
+}
+
+/** The two lines of "Used now". In an in-person meeting only the room is transcribed, by Them's engine. */
+export function usedNow(
+  config: { you: { stt_provider: STTProviderType }; them: { stt_provider: STTProviderType }; audio_mode?: AudioMode } | null,
+  deepgramModel: string,
+  usage: VocabularyUsage | null,
+): { side: "you" | "them" | "room"; use: SideUse }[] {
+  // Before the saved setup has loaded there is nothing to say about the engines.
+  if (!config) return [];
+  const inPerson = config.audio_mode === "in_person";
+  return [
+    { side: "you", use: inPerson ? { key: "used.notTranscribed", values: {} } : sideUse(config.you.stt_provider, deepgramModel, usage) },
+    { side: inPerson ? "room" : "them", use: sideUse(config.them.stt_provider, deepgramModel, usage) },
+  ];
+}

@@ -1,0 +1,102 @@
+{
+  "stt": {
+    "speakers": {
+      "label": "Tell remote speakers apart",
+      "description": "One setting for every engine now, in Audio & Devices, under Speakers.",
+      "help": "Labels each person on the other side as Speaker 1, 2 and so on. It is set once for all engines, in Audio & Devices, under Speakers.",
+      "open": "Open Audio & Devices"
+    },
+    "groqPrompt": {
+      "label": "Extra prompt (optional)",
+      "description": "Spelling or style hints, up to about {{tokens}} tokens. Your Vocabulary is added after it.",
+      "help": "Hints sent to Groq with every request, such as spellings or the topic, in the language of the audio. Your Vocabulary is added after this text, inside the same {{tokens}}-token limit.",
+      "default": "Empty",
+      "placeholder": "e.g., NexQ, Tauri, WASAPI, transcription...",
+      "count": "~{{n}} tokens (max {{max}})"
+    }
+  },
+  "accuracy": {
+    "heading": "Published accuracy",
+    "notPublished": "not published",
+    "note": "({{note}})"
+  },
+  "details": {
+    "live": "Live",
+    "filesOnly": "Files only",
+    "filesOnlyMostPcs": "Files only on most PCs",
+    "filesOnlyMostPcsHelp": "{{reason}}. It reads a finished recording well; a faster model follows a meeting better.",
+    "memoryPerSide": "{{size}} memory per side",
+    "languagesUnknown": "Languages: Unknown",
+    "languageCount": "{{count}} languages",
+    "englishOnly": "English only",
+    "languages": "Languages",
+    "licenseHelp": "The terms you agree to by using this model. Open the link to read them.",
+    "licenseLabel": "License"
+  },
+  "manager": {
+    "loading": "Loading local models...",
+    "addFile": "Add model file…",
+    "addFileHelp": "Adds a whisper.cpp model file (.bin). NexQ tests it on a sample clip, then keeps a copy.",
+    "addFolder": "Add model folder…",
+    "addFolderHelp": "Adds an ONNX model folder: a streaming zipformer, NeMo CTC or TDT, or Nemotron export. NexQ tests it on a sample clip first.",
+    "notInMeeting": "Not during a meeting: the model is tested on a sample clip first.",
+    "testing": "Testing the model on a sample clip, this can take a minute…",
+    "dismiss": "Dismiss",
+    "dismissHelp": "Hides this message.",
+    "download": "Download",
+    "downloadHelp": "Downloads this model to your PC so it can run without internet. It uses the disk space shown.",
+    "cancel": "Cancel download",
+    "cancelHelp": "Stops the download and keeps nothing.",
+    "activate": "Activate",
+    "activateHelp": "Uses this model for this engine in your next meeting.",
+    "delete": "Delete model",
+    "deleteHelp": "Deletes the downloaded model from your disk. You can download it again later.",
+    "removeCustom": "Remove model",
+    "removeCustomHelp": "Deletes the copy NexQ made, not your original file.",
+    "active": "Active",
+    "yours": "Yours",
+    "idle": {
+      "label": "Free models kept in memory after",
+      "description": "Idle time between meetings. Meeting models are always freed when the meeting ends.",
+      "help": "A model stays loaded after a meeting so the next one starts fast. Longer uses more memory; Never keeps it until you quit."
+    }
+  },
+  "toolbar": {
+    "group": "Sort and filter models",
+    "sort": "Sort",
+    "sortHelp": "Orders the list. Recommended puts the best everyday choices first.",
+    "language": "Language",
+    "languageHelp": "Shows only models that can transcribe this language.",
+    "use": "Use",
+    "useHelp": "Live models follow a meeting as it happens. Files only models read a finished recording.",
+    "any": "Any",
+    "multilingual": "Multilingual",
+    "all": "Live and Files only",
+    "live": "Live",
+    "files": "Files only",
+    "downloadedOnly": "Downloaded only",
+    "downloadedOnlyHelp": "Hides models that are not on your PC yet.",
+    "noMatch": "No model matches",
+    "shown": "{{count}} shown",
+    "clear": "Clear filters",
+    "clearHelp": "Shows every model again."
+  },
+  "speed": {
+    "check": "Check speed on this PC",
+    "again": "Check again",
+    "checking": "Checking…",
+    "help": "Runs the model on a 24-second sample (LibriSpeech, CC BY 4.0) and times it, so you know if it keeps up with a live meeting here.",
+    "inMeeting": "Not during a meeting: the check uses the processor at full speed.",
+    "busy": "Another model is being checked."
+  },
+  "opus": {
+    "cancel": "Cancel download",
+    "cancelHelp": "Stops the download and keeps nothing.",
+    "setActive": "Set as active model",
+    "setActiveHelp": "Uses this translation model in your next meeting.",
+    "download": "Download model",
+    "downloadHelp": "Downloads this translation model to your PC so it can run without internet.",
+    "delete": "Delete model",
+    "deleteHelp": "Deletes the downloaded model from your disk. You can download it again later."
+  }
+}
