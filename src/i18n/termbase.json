@@ -62,7 +62,11 @@
       "LibriSpeech",
       "FLEURS",
       "WebVTT",
-      "NeMo"
+      "NeMo",
+      "Web Speech",
+      "Windows Speech",
+      "Cartesia",
+      "OPUS-MT"
     ],
     "acronyms": [
       "ICS",
@@ -138,7 +142,10 @@
       "Do not translate brand, product and model names, acronyms and key names (see doNotTranslate).",
       "Hover help follows the same rules: plain words, at most two sentences, what it does and the trade-off.",
       "Generic UI verbs follow the Windows and Microsoft Terminology wording of the language (Save, Cancel, Settings, Download and so on).",
-      "Use a no-break space where a language needs one before a symbol, and never split a number from its unit."
+      "Use a no-break space where a language needs one before a symbol, and never split a number from its unit.",
+      "You, Them and Room are labels. Where they fill {{who}}, {{side}}, {{label}}, {{you}} or {{them}}, write label + colon + text, or quote the label. Never inflect it or make it the subject or object of a sentence (de „Ich“ stummschalten; es \"Silenciar: {{who}}\"). In running text use the other_side entry.",
+      "Built-in AI action names (Assist, Say, Short, F/U, Recap, Ask) translate with action_assist, action_say, action_shorten, action_followup, recap, action_ask. Never copy Short or F/U.",
+      "Speaker means a voice; loudspeakers means the output device. Check every \"speaker\" string against both entries (speaker, loudspeakers)."
     ],
     "de": {
       "name": "Deutsch",
@@ -171,7 +178,7 @@
       "name": "Português (Brasil)",
       "register": "Brazilian Portuguese with você, never tu or o senhor. Infinitive on buttons (Salvar, Excluir). Friendly and direct.",
       "casing": "Sentence case everywhere: only the first word and proper names are capitalised. Day, month and language names are lowercase.",
-      "punctuation": "Use Brazilian spelling and vocabulary (arquivo, tela, aplicativo, equipe, baixar). Space before % (50 %) and before units. Decimal comma, thousands dot, through format helpers.",
+      "punctuation": "Use Brazilian spelling and vocabulary (arquivo, tela, aplicativo, equipe, baixar). No space before % (50%); space before other units (5 MB). Decimal comma, thousands dot, through format helpers.",
       "length": "Portuguese runs about 20 percent longer than English. Prefer short verbs for buttons.",
       "gender": "Prefer neutral wording (pessoas, quem participa). Avoid @, x and e endings.",
       "sides": "Labels Você and Outros. Avoid eles and elas."
@@ -180,7 +187,7 @@
       "name": "简体中文",
       "register": "Simplified Chinese for mainland China. Use 你, never 您, as Windows and Microsoft do. Plain, polite, no exclamation marks. Buttons are verbs or short noun phrases.",
       "casing": "There is no casing. Keep Latin product names, acronyms and key names in their original casing.",
-      "punctuation": "Use full-width punctuation (，。：；？！（）) and curly quotes “ ”. Put a space between Chinese characters and Latin letters or digits (使用 NexQ 录音, 5 分钟). Do not add a space before or after full-width punctuation. Use … for the ellipsis.",
+      "punctuation": "Use full-width punctuation (，。：；？！（）) and curly quotes “ ”, including full-width parentheses with no space before them (语音转文字（STT）). Put a space between Chinese characters and Latin letters or digits (使用 NexQ 录音, 5 分钟). Use … for the ellipsis.",
       "length": "Chinese is much shorter than English, so length is rarely a problem. Prefer two to four characters for buttons.",
       "gender": "Not needed. Prefer 对方 for the other side so number and gender stay open.",
       "sides": "Labels 你 and 对方."
@@ -189,7 +196,7 @@
       "name": "日本語",
       "register": "Polite です and ます form in sentences and help text. Do not use あなた: leave the subject out. Buttons and menu items are plain nouns or dictionary-form verbs (保存, 削除, 開く) as in Windows.",
       "casing": "There is no casing. Keep Latin product names, acronyms and key names in their original casing.",
-      "punctuation": "Use full-width 。 and 、 and 「」 quotation marks. No space between Japanese and Latin letters or digits (このPC, 5分). Use the long vowel mark ー at the end of katakana words, as Microsoft does (フォルダー, サーバー, プロバイダー). Use … for the ellipsis.",
+      "punctuation": "Use full-width 。 and 、 and 「」 quotation marks. Use full-width parentheses （） with no space before them. No space between Japanese and Latin letters or digits anywhere (このPC, 5分, APIキー, ICSフィード). Use the long vowel mark ー at the end of katakana words, as Microsoft does (フォルダー, サーバー, プロバイダー). Use … for the ellipsis.",
       "length": "Japanese is shorter than English in most strings but loanwords can be long. Keep buttons to two to six characters.",
       "gender": "Not needed.",
       "sides": "Labels 自分 and 相手."
@@ -215,7 +222,7 @@
       "id": "them",
       "en": "Them",
       "pos": "label",
-      "meaning": "The speaker label for the other side of an online meeting: everything heard from the PC's sound output, including several remote voices.",
+      "meaning": "The speaker label for the other side of an online meeting: what NexQ hears from the other side (sound from this PC, one app or a microphone), including several remote voices.",
       "tr": {
         "de": "Andere",
         "es": "Otros",
@@ -225,6 +232,21 @@
         "ja": "相手"
       },
       "note": "Must work for one person or many. Avoid gendered ellos/eux/eles. de Gegenüber was rejected because it reads as a single person."
+    },
+    {
+      "id": "other_side",
+      "en": "the other side",
+      "pos": "phrase",
+      "meaning": "How running text refers to the Them side, so a label never has to work as a noun in a sentence.",
+      "tr": {
+        "de": "die andere Seite",
+        "es": "la otra parte",
+        "fr": "l'autre partie",
+        "pt-BR": "o outro lado",
+        "zh-CN": "对方",
+        "ja": "相手"
+      },
+      "note": "Use this in sentences; keep Them (id them) for the label itself."
     },
     {
       "id": "room",
@@ -246,14 +268,14 @@
       "pos": "noun",
       "meaning": "One recorded conversation, saved with its transcript, summary and notes.",
       "tr": {
-        "de": "Besprechung",
+        "de": "Meeting",
         "es": "Reunión",
         "fr": "Réunion",
         "pt-BR": "Reunião",
         "zh-CN": "会议",
         "ja": "会議"
       },
-      "note": "Microsoft Teams uses Besprechung in German. Meeting is also common in German, but pick one and keep it."
+      "note": "de uses Meeting (das Meeting): shorter, matches Zoom and everyday German, fits interviews and lectures."
     },
     {
       "id": "online_meeting",
@@ -261,7 +283,7 @@
       "pos": "noun",
       "meaning": "A meeting with two sides: your microphone (You) and the sound from the PC (Them).",
       "tr": {
-        "de": "Online-Besprechung",
+        "de": "Online-Meeting",
         "es": "Reunión en línea",
         "fr": "Réunion en ligne",
         "pt-BR": "Reunião online",
@@ -275,7 +297,7 @@
       "pos": "noun",
       "meaning": "A meeting in a room, recorded with one microphone. It has no You or Them.",
       "tr": {
-        "de": "Besprechung vor Ort",
+        "de": "Meeting vor Ort",
         "es": "Reunión presencial",
         "fr": "Réunion en présentiel",
         "pt-BR": "Reunião presencial",
@@ -289,7 +311,7 @@
       "pos": "noun",
       "meaning": "A meeting made from an audio or video recording the person added.",
       "tr": {
-        "de": "Importierte Besprechung",
+        "de": "Importiertes Meeting",
         "es": "Reunión importada",
         "fr": "Réunion importée",
         "pt-BR": "Reunião importada",
@@ -301,7 +323,7 @@
       "id": "library",
       "en": "Library",
       "pos": "noun",
-      "meaning": "The list of all saved meetings, with search and filters.",
+      "meaning": "The shared store of files, notes, folders and tools that workspaces use. Removing an item from a workspace keeps it here. The meeting list is Meetings.",
       "tr": {
         "de": "Bibliothek",
         "es": "Biblioteca",
@@ -334,12 +356,11 @@
       "tr": {
         "de": "Chat im Arbeitsbereich",
         "es": "Chat del espacio de trabajo",
-        "fr": "Discussion de l'espace de travail",
+        "fr": "Chat de l'espace de travail",
         "pt-BR": "Chat do espaço de trabalho",
         "zh-CN": "工作区聊天",
         "ja": "ワークスペースのチャット"
-      },
-      "note": "fr: Chat is also fine in UI labels where space is tight."
+      }
     },
     {
       "id": "chat",
@@ -409,6 +430,20 @@
         "pt-BR": "Conhecimento",
         "zh-CN": "知识",
         "ja": "ナレッジ"
+      }
+    },
+    {
+      "id": "knowledge_base",
+      "en": "Knowledge base",
+      "pos": "noun",
+      "meaning": "The store of documents and folders a workspace can search for answers.",
+      "tr": {
+        "de": "Wissensdatenbank",
+        "es": "Base de conocimiento",
+        "fr": "Base de connaissances",
+        "pt-BR": "Base de conhecimento",
+        "zh-CN": "知识库",
+        "ja": "ナレッジベース"
       }
     },
     {
@@ -545,7 +580,7 @@
       "pos": "noun",
       "meaning": "NexQ notices that a call app has started a meeting and offers to start recording.",
       "tr": {
-        "de": "Besprechungserkennung",
+        "de": "Meeting-Erkennung",
         "es": "Detección de reuniones",
         "fr": "Détection des réunions",
         "pt-BR": "Detecção de reuniões",
@@ -578,7 +613,7 @@
         "fr": "Flux ICS",
         "pt-BR": "Feed ICS",
         "zh-CN": "ICS 订阅源",
-        "ja": "ICS フィード"
+        "ja": "ICSフィード"
       },
       "note": "fr Flux is the usual word for a feed. It is not the Deepgram model Flux, which stays Flux."
     },
@@ -854,16 +889,16 @@
       "id": "brief",
       "en": "Brief",
       "pos": "noun",
-      "meaning": "A short running briefing of the meeting that updates while it runs.",
+      "meaning": "The Brief panel: a short fact sheet on the topic being discussed, built during the meeting from what the workspace knows. Live answers use it. Not a summary of the meeting.",
       "tr": {
         "de": "Briefing",
-        "es": "Informe breve",
-        "fr": "Synthèse",
+        "es": "Briefing",
+        "fr": "Briefing",
         "pt-BR": "Briefing",
         "zh-CN": "简报",
-        "ja": "概要"
+        "ja": "ブリーフィング"
       },
-      "note": "Unsure for several languages: see docs/translation.md open questions."
+      "note": "Loanword Briefing; never a word for summary (Summary and Recap have their own)."
     },
     {
       "id": "talking_points",
@@ -962,7 +997,7 @@
         "zh-CN": "说话人",
         "ja": "話者"
       },
-      "note": "de: Sprecher is used generically. Do not use gendered pairs or Sprecher:in."
+      "note": "de: Sprecher is used generically. Do not use gendered pairs or Sprecher:in. A speaker is a voice. The output device is loudspeakers: the Speakers card, \"Tell speakers apart\" and overlay.json:207 are voices; audio.json:117 \"Speakers or headphones\" and wizard.json:261 \"{{count}} speakers\" are loudspeakers."
     },
     {
       "id": "speaker_n",
@@ -977,6 +1012,21 @@
         "zh-CN": "说话人 {{n}}",
         "ja": "話者 {{n}}"
       }
+    },
+    {
+      "id": "loudspeakers",
+      "en": "Speakers",
+      "pos": "noun",
+      "meaning": "The PC's output device (loudspeakers or headphones). Not the voices in a meeting, which are speakers (id speaker).",
+      "tr": {
+        "de": "Lautsprecher",
+        "es": "Altavoces",
+        "fr": "Haut-parleurs",
+        "pt-BR": "Alto-falantes",
+        "zh-CN": "扬声器",
+        "ja": "スピーカー"
+      },
+      "note": "Check every speaker string against both entries: audio.json:117 \"Speakers or headphones\" and wizard.json:261 \"{{count}} speakers\" are loudspeakers; the Speakers card, \"Tell speakers apart\" and overlay.json:207 are voices."
     },
     {
       "id": "telling_speakers_apart",
@@ -1045,8 +1095,8 @@
         "es": "Reconocimiento de voz (STT)",
         "fr": "Reconnaissance vocale (STT)",
         "pt-BR": "Reconhecimento de fala (STT)",
-        "zh-CN": "语音转文字 (STT)",
-        "ja": "音声認識 (STT)"
+        "zh-CN": "语音转文字（STT）",
+        "ja": "音声認識（STT）"
       },
       "note": "Keep the acronym STT in brackets."
     },
@@ -1131,8 +1181,8 @@
         "es": "Tasa de error de palabras (WER)",
         "fr": "Taux d'erreur de mots (WER)",
         "pt-BR": "Taxa de erro de palavras (WER)",
-        "zh-CN": "词错误率 (WER)",
-        "ja": "単語誤り率 (WER)"
+        "zh-CN": "词错误率（WER）",
+        "ja": "単語誤り率（WER）"
       }
     },
     {
@@ -1145,8 +1195,8 @@
         "es": "Tasa de error de caracteres (CER)",
         "fr": "Taux d'erreur de caractères (CER)",
         "pt-BR": "Taxa de erro de caracteres (CER)",
-        "zh-CN": "字符错误率 (CER)",
-        "ja": "文字誤り率 (CER)"
+        "zh-CN": "字符错误率（CER）",
+        "ja": "文字誤り率（CER）"
       }
     },
     {
@@ -1159,8 +1209,8 @@
         "es": "Velocidad (RTF)",
         "fr": "Vitesse (RTF)",
         "pt-BR": "Velocidade (RTF)",
-        "zh-CN": "速度 (RTF)",
-        "ja": "速度 (RTF)"
+        "zh-CN": "速度（RTF）",
+        "ja": "速度（RTF）"
       }
     },
     {
@@ -1173,8 +1223,8 @@
         "es": "Detección de actividad de voz (VAD)",
         "fr": "Détection d'activité vocale (VAD)",
         "pt-BR": "Detecção de atividade de voz (VAD)",
-        "zh-CN": "语音活动检测 (VAD)",
-        "ja": "音声区間検出 (VAD)"
+        "zh-CN": "语音活动检测（VAD）",
+        "ja": "音声区間検出（VAD）"
       }
     },
     {
@@ -1249,17 +1299,31 @@
       }
     },
     {
-      "id": "per_app_audio",
-      "en": "Per-app audio",
+      "id": "one_app",
+      "en": "One app",
       "pos": "noun",
-      "meaning": "Capturing the sound of one chosen app instead of the whole PC.",
+      "meaning": "Capture the sound of one chosen app instead of the whole PC.",
       "tr": {
-        "de": "Audio pro App",
-        "es": "Audio por aplicación",
-        "fr": "Audio par application",
-        "pt-BR": "Áudio por aplicativo",
-        "zh-CN": "按应用的音频",
-        "ja": "アプリごとの音声"
+        "de": "Eine App",
+        "es": "Una aplicación",
+        "fr": "Une application",
+        "pt-BR": "Um aplicativo",
+        "zh-CN": "单个应用",
+        "ja": "特定のアプリ"
+      }
+    },
+    {
+      "id": "call_app",
+      "en": "Call app",
+      "pos": "noun",
+      "meaning": "The app a call runs in, such as Zoom or Teams, chosen for capturing its sound.",
+      "tr": {
+        "de": "Meeting-App",
+        "es": "Aplicación de llamadas",
+        "fr": "Application d'appel",
+        "pt-BR": "Aplicativo de chamada",
+        "zh-CN": "通话应用",
+        "ja": "通話アプリ"
       }
     },
     {
@@ -1357,8 +1421,8 @@
         "es": "Modelo de IA (LLM)",
         "fr": "Modèle d'IA (LLM)",
         "pt-BR": "Modelo de IA (LLM)",
-        "zh-CN": "AI 模型 (LLM)",
-        "ja": "AI モデル (LLM)"
+        "zh-CN": "AI 模型（LLM）",
+        "ja": "AIモデル（LLM）"
       }
     },
     {
@@ -1400,7 +1464,7 @@
         "fr": "Agent CLI",
         "pt-BR": "Agente de CLI",
         "zh-CN": "CLI 智能体",
-        "ja": "CLI エージェント"
+        "ja": "CLIエージェント"
       }
     },
     {
@@ -1414,7 +1478,7 @@
         "fr": "Serveur MCP",
         "pt-BR": "Servidor MCP",
         "zh-CN": "MCP 服务器",
-        "ja": "MCP サーバー"
+        "ja": "MCPサーバー"
       }
     },
     {
@@ -1428,7 +1492,7 @@
         "fr": "Clé d'API",
         "pt-BR": "Chave de API",
         "zh-CN": "API 密钥",
-        "ja": "API キー"
+        "ja": "APIキー"
       }
     },
     {
@@ -1512,10 +1576,24 @@
         "es": "Esfuerzo",
         "fr": "Effort",
         "pt-BR": "Esforço",
-        "zh-CN": "推理强度",
-        "ja": "推論の強度"
+        "zh-CN": "思考强度",
+        "ja": "思考レベル"
       },
       "note": "Unsure: see docs/translation.md."
+    },
+    {
+      "id": "extended_thinking",
+      "en": "Extended thinking",
+      "pos": "noun",
+      "meaning": "A model mode where it thinks for longer before it answers.",
+      "tr": {
+        "de": "Erweitertes Denken",
+        "es": "Pensamiento extendido",
+        "fr": "Réflexion étendue",
+        "pt-BR": "Pensamento estendido",
+        "zh-CN": "扩展思考",
+        "ja": "拡張思考"
+      }
     },
     {
       "id": "context_window",
@@ -1542,7 +1620,7 @@
         "fr": "Actions IA",
         "pt-BR": "Ações de IA",
         "zh-CN": "AI 操作",
-        "ja": "AI アクション"
+        "ja": "AIアクション"
       }
     },
     {
@@ -1551,9 +1629,9 @@
       "pos": "verb",
       "meaning": "AI action: answers the latest question or topic.",
       "tr": {
-        "de": "Unterstützen",
-        "es": "Asistir",
-        "fr": "Assister",
+        "de": "Helfen",
+        "es": "Ayudar",
+        "fr": "Aider",
         "pt-BR": "Ajudar",
         "zh-CN": "协助",
         "ja": "アシスト"
@@ -1594,7 +1672,7 @@
       "pos": "noun",
       "meaning": "AI action: suggests follow-up questions to ask the other side.",
       "tr": {
-        "de": "Nachfrage",
+        "de": "Nachfragen",
         "es": "Seguimiento",
         "fr": "Suivi",
         "pt-BR": "Acompanhamento",
@@ -1655,7 +1733,7 @@
         "fr": "Journal des appels IA",
         "pt-BR": "Registro de chamadas de IA",
         "zh-CN": "AI 调用日志",
-        "ja": "AI 呼び出しログ"
+        "ja": "AI呼び出しログ"
       }
     },
     {
@@ -2233,9 +2311,9 @@
         "fr": "Retirer",
         "pt-BR": "Remover",
         "zh-CN": "移除",
-        "ja": "削除"
+        "ja": "外す"
       },
-      "note": "ja uses 削除 for both Delete and Remove, as Microsoft does."
+      "note": "ja uses 外す so Remove (item kept elsewhere) never looks like Delete (削除)."
     },
     {
       "id": "clear",
@@ -2510,7 +2588,7 @@
       "pos": "verb",
       "meaning": "Undo a pin.",
       "tr": {
-        "de": "Loslösen",
+        "de": "Lösen",
         "es": "Desanclar",
         "fr": "Désépingler",
         "pt-BR": "Desafixar",

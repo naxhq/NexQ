@@ -158,6 +158,55 @@ describe("termbase.json", () => {
     });
   });
 
+  describe("CJK punctuation and spacing", () => {
+    const cjk = "\\u3040-\\u30ff\\u3400-\\u9fff";
+    const values = (lang: string) =>
+      termbase.terms.filter((t) => t.tr[lang] !== KEEP).map((t) => [t.id, t.tr[lang]] as const);
+
+    it("uses full-width parentheses in zh-CN and ja", () => {
+      for (const lang of ["zh-CN", "ja"]) {
+        for (const [id, v] of values(lang)) expect(v, `${id}.${lang}`).not.toMatch(/[()]/);
+      }
+      expect(termbase.terms.find((t) => t.id === "stt")!.tr.ja).toBe("音声認識（STT）");
+      expect(termbase.terms.find((t) => t.id === "stt")!.tr["zh-CN"]).toBe("语音转文字（STT）");
+    });
+
+    it("puts no space between Latin letters or digits and Japanese, or before （", () => {
+      const spaced = new RegExp(`[A-Za-z0-9] +[${cjk}]|[${cjk}] +[A-Za-z0-9]|\\s+（`);
+      for (const [id, v] of values("ja")) {
+        // The Windows term タスク バー keeps its own space between two Japanese words.
+        expect(v, `${id}.ja`).not.toMatch(spaced);
+      }
+    });
+
+    it("keeps a space between Latin letters and Chinese, but none before （", () => {
+      for (const [id, v] of values("zh-CN")) {
+        expect(v, `${id}.zh-CN`).not.toMatch(/\s+（/);
+        expect(v, `${id}.zh-CN`).not.toMatch(new RegExp(`[A-Za-z][${cjk}]|[${cjk}][A-Za-z]`));
+      }
+    });
+  });
+
+  describe("speakers, loudspeakers and AI actions", () => {
+    const get = (id: string) => termbase.terms.find((t) => t.id === id)!;
+
+    it("keeps voices and loudspeakers apart in every language", () => {
+      for (const lang of LANGS) {
+        expect(get("speaker").tr[lang], lang).not.toBe(get("loudspeakers").tr[lang]);
+      }
+    });
+
+    it("has an entry for every built-in AI action name", () => {
+      for (const id of ["action_assist", "action_say", "action_shorten", "action_followup", "recap", "action_ask"]) {
+        expect(get(id), id).toBeTruthy();
+      }
+    });
+
+    it("has the other-side wording for running text", () => {
+      expect(get("other_side").tr.de).toBe("die andere Seite");
+    });
+  });
+
   describe("You and Them", () => {
     it("records one decision per language, and it matches the entries", () => {
       const { youThem } = termbase.decisions;

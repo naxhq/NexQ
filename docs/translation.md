@@ -4,7 +4,7 @@
 
 ## What is in the file
 
-- `terms`: about 190 entries. Each has the English term (`en`), what it means in NexQ (`meaning`), its part of speech (`pos`), and `tr` with one wording per language. A value of `keep` means the English word stays. `note` explains a choice when it is not obvious.
+- `terms`: about 200 entries. Each has the English term (`en`), what it means in NexQ (`meaning`), its part of speech (`pos`), and `tr` with one wording per language. A value of `keep` means the English word stays. `note` explains a choice when it is not obvious.
 - `doNotTranslate`: brands and models (NexQ, Deepgram, Parakeet, Whisper, OpenCode, Claude Desktop, Claude Code, Ollama and more), acronyms (ICS, MCP, API, CLI, WER and more), key names (Ctrl, Esc, Enter), and the rule for placeholders such as `{{count}}`.
 - `style`: for each language, the register (formal or not), casing, punctuation, how to handle length, and gender. `_all` holds the rules every language shares.
 - `decisions.youThem`: the label chosen for the two sides of a meeting, per language.
@@ -17,6 +17,10 @@
 4. Keep buttons short. If a translation is much longer than the English, pick a shorter synonym first.
 5. No em dashes or en dashes. Use a comma, colon or full stop.
 6. Hover help follows the same rules as the English: plain words, at most two sentences.
+7. Speaker and loudspeakers are different words. A speaker is a voice in a meeting; loudspeakers are the output device (the Speakers card and "Speakers or headphones"). Check every "speaker" string against both entries.
+8. You, Them and Room are labels, not pronouns. Where they fill a placeholder such as {{who}}, {{side}}, {{label}}, {{you}} or {{them}}, write label + colon + text, or quote the label. Never inflect it or make it the subject or object of a sentence (de „Ich“ stummschalten; es "Silenciar: {{who}}"). In running text use the other_side entry.
+9. The built-in AI action names (Assist, Say, Short, F/U, Recap, Ask) translate with action_assist, action_say, action_shorten, action_followup, recap and action_ask. Never copy Short or F/U.
+10. ja writes no space between Latin letters or digits and Japanese (APIキー, ICSフィード) and uses full-width （）. zh-CN uses full-width （） with no space before, and a space between Chinese and Latin. pt-BR has no space before % (50%).
 
 If a machine translation tool or an AI model does the first pass, give it the `terms`, `doNotTranslate` and the `style` block for that language as part of the prompt, then review the result against them.
 
@@ -44,11 +48,10 @@ In running text, put the label in quotation marks or reword. Do not turn a label
 
 ## Open questions
 
-These are the terms the first pass was least sure about. Native speakers should confirm them when they review the Preview languages.
+The owner approved the current wording. These are the points native speakers should still confirm when they review the Preview languages.
 
-- `brief` (the live brief): every language has a plausible word, but none is as short and clear as the English.
-- `action_assist`, `action_say`, `action_followup`: short button names for AI actions. Their translations describe the action rather than copy the English.
-- `effort`: the reasoning level of a model. zh-CN `推理强度` and ja `推論の強度` may read as too technical.
-- `token`: the zh-CN entry keeps `Token`. A native term exists (词元) but is not yet common in apps.
-- `meeting` in de (`Besprechung`, the Microsoft word, against `Meeting`), and `library` in zh-CN.
-- `overlay`: de and fr keep the English word; es, pt-BR, zh-CN and ja translate it.
+- `action_say` and `action_followup` in es, fr and pt-BR: the short button names describe the action rather than copy the English.
+- `recap` length in es, fr and pt-BR (Recapitulación, Récapitulatif, Recapitulação): long for an overlay button.
+- `brief`: es and fr use the loanword Briefing. Check whether a native word would read better.
+- `split_recording` in ja (分割録音).
+- `call_app` and `one_app`: the wording in every language, because they sit in the per-app audio picker.
