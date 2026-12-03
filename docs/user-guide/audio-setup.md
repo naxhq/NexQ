@@ -96,6 +96,8 @@ Pick the app from the **App** list. The first row, **Call app, found automatical
 
 Your choice is saved. NexQ remembers the app by its program name, not by a running copy, so it finds it again after the app restarts or after you restart NexQ. A browser is captured as a whole: every tab and window of it, not only the call.
 
+With a local speech engine, the first live words of a "Them" sentence can take a little longer with **One app**: in tests they showed after about 1.0 to 1.3 seconds, against about 0.9 seconds when the same audio was read from a file. This is the same as in 3.3.0, and the finished line comes about 1 second after the speaker pauses, as before.
+
 ### Switch in a meeting
 
 The choice applies at once, and only "Them" is changed: transcription keeps running and nothing restarts. During a meeting a line under the row says what "Them" hears now (for example **Now: Zoom only**), and a small chip in the meeting window shows the same words. Click the chip to switch for this meeting only; your saved setting stays. Changing the setting in Settings while a meeting runs applies at once and replaces the choice you made in the meeting. If "Them" is on a microphone the chip says so and points to Settings.
