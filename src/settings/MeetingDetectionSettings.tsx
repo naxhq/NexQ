@@ -5,6 +5,7 @@ import { Segmented, Select, SettingRow, Switch, TruncateTip, type SegmentedOptio
 import { MEETING_APPS } from "../lib/meetingApps";
 import { defaultWorkspaceOf, useWorkspaceStore } from "../stores/workspaceStore";
 import { useT } from "../i18n";
+import { workspaceDisplayName } from "../lib/displayNames";
 import { SettingsSection } from "./SettingsSection";
 import type { AIScenario, AppPolicy, MeetingDetectionConfig } from "../lib/types";
 
@@ -83,7 +84,7 @@ export function MeetingDetectionSettings() {
 
           <SettingRow
             label={t("detection.startAs.label")}
-            description={t("detection.startAs.description", { workspace: filedIn.name })}
+            description={t("detection.startAs.description", { workspace: workspaceDisplayName(filedIn, t) })}
             help={{ body: t("detection.startAs.help") }}
           >
             <Select
