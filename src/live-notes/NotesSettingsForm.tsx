@@ -1,33 +1,20 @@
 import type { NotetakerSettings } from "../lib/types";
 import { Segmented, Select, Switch } from "../ui";
 import { ModelField } from "../models/ModelField";
+import i18n, { formatNumber, useT } from "../i18n";
 
 export const CAP_CHOICES = [30000, 60000, 120000, 240000, 500000];
 
 export function formatTokens(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+  if (n >= 1_000_000) return i18n.t("liveNotes:tokens.million", { n: formatNumber(n / 1_000_000, { maximumFractionDigits: 1 }) });
   if (n >= 1000) {
     const k = n / 1000;
-    return `${k < 10 ? k.toFixed(1).replace(/\.0$/, "") : Math.round(k)}k`;
+    return i18n.t("liveNotes:tokens.thousand", { n: formatNumber(k < 10 ? k : Math.round(k), { maximumFractionDigits: 1 }) });
   }
-  return String(n);
+  return formatNumber(n);
 }
 
-const LANGUAGES: Array<[string, string]> = [
-  ["meeting", "The meeting's language"],
-  ["en", "English"],
-  ["es", "Spanish"],
-  ["fr", "French"],
-  ["de", "German"],
-  ["it", "Italian"],
-  ["pt", "Portuguese"],
-  ["nl", "Dutch"],
-  ["ja", "Japanese"],
-  ["ko", "Korean"],
-  ["zh", "Chinese"],
-  ["ar", "Arabic"],
-  ["hi", "Hindi"],
-];
+const LANGUAGE_CODES = ["meeting", "en", "es", "fr", "de", "it", "pt", "nl", "ja", "ko", "zh", "ar", "hi"];
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -46,80 +33,81 @@ export function NotesSettingsForm({
   settings: NotetakerSettings;
   onChange: (patch: Partial<NotetakerSettings>) => void;
 }) {
+  const t = useT("liveNotes");
   const caps = CAP_CHOICES.includes(settings.cap) ? CAP_CHOICES : [...CAP_CHOICES, settings.cap].sort((a, b) => a - b);
   return (
     <div className="flex flex-col gap-4">
       <Switch
         checked={settings.enabled}
         onChange={(enabled) => onChange({ enabled })}
-        label="Take live notes"
-        description="Sends only the transcript of the call to the model you choose. Never your documents, folders or workspace."
+        label={t("settings.takeNotes")}
+        description={t("settings.takeNotesHint")}
       />
       {settings.enabled && (
-        <Field label="Turn on for">
+        <Field label={t("settings.turnOnFor")}>
           <Segmented
-            label="Turn on for"
+            label={t("settings.turnOnFor")}
             value={settings.scope}
             onChange={(scope) => onChange({ scope })}
             options={[
-              { value: "meeting", label: "This meeting" },
-              { value: "every", label: "Every meeting" },
+              { value: "meeting", label: t("scope.meeting") },
+              { value: "every", label: t("scope.every") },
             ]}
           />
         </Field>
       )}
-      <Field label="Updates">
+      <Field label={t("settings.updates")}>
         <Segmented
-          label="Updates"
+          label={t("settings.updates")}
           value={settings.update_mode}
           onChange={(update_mode) => onChange({ update_mode })}
           options={[
-            { value: "automatic", label: "Automatic" },
-            { value: "manual", label: "Manual" },
+            { value: "automatic", label: t("settings.updatesAutomatic") },
+            { value: "manual", label: t("settings.updatesManual") },
           ]}
         />
-        <p className="ui-meta text-muted-foreground">Manual updates when you press Update now or N in the meeting window.</p>
+        <p className="ui-meta text-muted-foreground">{t("settings.updatesHint")}</p>
       </Field>
-      <Field label="Detail">
+      <Field label={t("settings.detail")}>
         <Segmented
-          label="Detail"
+          label={t("settings.detail")}
           value={settings.detail}
           onChange={(detail) => onChange({ detail })}
           options={[
-            { value: "brief", label: "Brief" },
-            { value: "standard", label: "Standard" },
-            { value: "detailed", label: "Detailed" },
+            { value: "brief", label: t("settings.detailBrief") },
+            { value: "standard", label: t("settings.detailStandard") },
+            { value: "detailed", label: t("settings.detailDetailed") },
           ]}
         />
       </Field>
-      <Field label="Language of the notes">
+      <Field label={t("settings.language")}>
         <Select
-          label="Language of the notes"
+          label={t("settings.language")}
           value={settings.language}
           onChange={(language) => onChange({ language })}
-          options={LANGUAGES.map(([value, label]) => ({ value, label }))}
+          options={LANGUAGE_CODES.map((value) => ({ value, label: t(`languages.${value}`) }))}
         />
       </Field>
-      <Field label="Model">
+      <Field label={t("settings.model")}>
         <ModelField
           value={{ provider: settings.provider, model: settings.model, effort: settings.effort }}
           onChange={(c) => onChange(c)}
         />
       </Field>
-      <Field label="Limit per meeting">
+      <Field label={t("settings.limit")}>
         <Select
-          label="Limit per meeting"
+          label={t("settings.limit")}
           value={String(settings.cap)}
           onChange={(v) => onChange({ cap: Number(v) })}
-          options={caps.map((c) => ({ value: String(c), label: `${formatTokens(c)} tokens` }))}
+          options={caps.map((c) => ({ value: String(c), label: t("tokens.amount", { amount: formatTokens(c) }) }))}
         />
-        <p className="ui-meta text-muted-foreground">At the limit, notes pause and ask whether to keep going.</p>
+        <p className="ui-meta text-muted-foreground">{t("settings.limitHint")}</p>
       </Field>
       <Switch
         checked={settings.colors}
         onChange={(colors) => onChange({ colors })}
-        label="Colour people and places"
-        description="Dates and numbers are set in heavier type either way."
+        label={t("settings.colours")}
+        description={t("settings.coloursHint")}
       />
     </div>
   );

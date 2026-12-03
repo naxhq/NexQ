@@ -1,5 +1,6 @@
 // The notes document as a page: topic sections, windowing, diffs, Markdown.
 import type { NoteBlock, NoteBlockType, NoteDoc } from "../lib/types";
+import i18n from "../i18n";
 import { plainText } from "./entities";
 
 export interface Section {
@@ -87,14 +88,15 @@ export function diffDocs(prev: NoteDoc | null, next: NoteDoc): DocDiff {
   return { added, changed };
 }
 
-export const TYPE_LABEL: Record<NoteBlockType, string> = {
-  topic: "Topic",
-  summary: "Summary",
-  bullet: "Note",
-  decision: "Decision",
-  task: "Task",
-  question: "Question",
-};
+/** The word for a kind of line ("Decision"), in the UI language. */
+export function typeLabel(type: NoteBlockType): string {
+  return i18n.t(`liveNotes:type.${type}`);
+}
+
+/** The same word for the middle of a sentence ("Options for this decision"). */
+export function typeLabelLower(type: NoteBlockType): string {
+  return i18n.t(`liveNotes:typeLower.${type}`);
+}
 
 /** Clean Markdown: no entity tags, no checkboxes (items are not ticked). */
 export function docToMarkdown(doc: NoteDoc | null, title?: string): string {
@@ -110,7 +112,7 @@ export function docToMarkdown(doc: NoteDoc | null, title?: string): string {
     for (const b of s.lead) lines.push(one(b.text), "");
     for (const b of s.items) {
       const text = one(b.text);
-      lines.push(b.type === "bullet" ? `- ${text}` : `- **${TYPE_LABEL[b.type]}:** ${text}`);
+      lines.push(b.type === "bullet" ? `- ${text}` : `- **${typeLabel(b.type)}:** ${text}`);
     }
     if (s.items.length) lines.push("");
   }
@@ -122,5 +124,5 @@ export function blockToMarkdown(b: NoteBlock): string {
   const text = plainText(b.text).replace(/\s*\n\s*/g, " ").trim();
   if (b.type === "topic") return `## ${text}`;
   if (b.type === "summary") return text;
-  return b.type === "bullet" ? `- ${text}` : `- **${TYPE_LABEL[b.type]}:** ${text}`;
+  return b.type === "bullet" ? `- ${text}` : `- **${typeLabel(b.type)}:** ${text}`;
 }
