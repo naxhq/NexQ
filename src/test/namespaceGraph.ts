@@ -86,6 +86,9 @@ export function namespacesNeededBy(entry: string, opts: { followDynamic?: boolea
       else for (const s of m[1].matchAll(/["']([^"']+)["']/g)) add(s[1]);
     }
     for (const m of text.matchAll(/["'`]([A-Za-z][\w-]*):[A-Za-z]/g)) add(m[1]);
+    // i18n.t(key, { ns: "x" }) and getFixedT(lang, "x") outside components.
+    for (const m of text.matchAll(/\bns:\s*["']([\w-]+)["']/g)) add(m[1]);
+    for (const m of text.matchAll(/\bgetFixedT\(\s*[^,()]+,\s*["']([\w-]+)["']/g)) add(m[1]);
     const specs: string[] = [];
     for (const m of text.matchAll(/(?:^|\n)\s*(?:import|export)\s[^;]*?from\s*["']([^"']+)["']/g)) specs.push(m[1]);
     for (const m of text.matchAll(/(?:^|\n)\s*import\s*["']([^"']+)["']/g)) specs.push(m[1]);

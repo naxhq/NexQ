@@ -21,7 +21,7 @@ export interface ScreenNamespaces {
  * and helpers that App.tsx imports (workspace problems and notes, the model picker, chat
  * instructions, live note pages). Every window shows a screen, so each loads them with it.
  */
-export const SHARED_NAMESPACES = ["workspace", "models", "chat", "liveNotes"] as const;
+export const SHARED_NAMESPACES = ["workspace", "models", "chat", "liveNotes", "audio", "images", "calendar"] as const;
 
 export const SCREENS = {
   launcher: {
@@ -53,6 +53,7 @@ export const SCREENS = {
       "settings-context",
       "settings-sources",
       "settings-translation",
+      "settings-cli",
       "audio",
       "calendar",
       "connect",
