@@ -91,7 +91,7 @@ useMeetingStore.subscribe((state, previous) => {
 /** The sentence to show for a failed capture. */
 export function captureErrorText(error: unknown): string {
   const text = typeof error === "string" ? error : error instanceof Error ? error.message : "";
-  return text.trim() || "Couldn't capture the screen";
+  return text.trim() || i18n.t("app:screenshot.captureFailed");
 }
 
 let capturing = false;

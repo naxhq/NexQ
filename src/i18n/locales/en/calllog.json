@@ -54,14 +54,26 @@
     "MeetingAsk": "Ask meeting"
   },
   "source": {
-    "transcript": { "letter": "T", "name": "Transcript" },
-    "rag": { "letter": "R", "name": "Document Excerpts" },
-    "instructions": { "letter": "I", "name": "Instructions" },
-    "question": { "letter": "Q", "name": "Question" }
+    "transcript": {
+      "letter": "T",
+      "name": "Transcript"
+    },
+    "rag": {
+      "letter": "R",
+      "name": "Document Excerpts"
+    },
+    "instructions": {
+      "letter": "I",
+      "name": "Instructions"
+    },
+    "question": {
+      "letter": "Q",
+      "name": "Question"
+    }
   },
   "entry": {
     "answeredIn": "Answered in {{total}}",
-    "answeredInFirst": "Answered in {{total}} — first words after {{first}}",
+    "answeredInFirst": "Answered in {{total}} (first words after {{first}})",
     "temperature": "Temperature: {{value}}"
   },
   "usage": {
@@ -100,8 +112,8 @@
       "filtered_one": "{{count}} chunk filtered (below threshold)",
       "filtered_other": "{{count}} chunks filtered (below threshold)",
       "noneFound": "No relevant chunks found",
-      "belowThreshold_one": "— {{count}} candidate below threshold",
-      "belowThreshold_other": "— {{count}} candidates below threshold"
+      "belowThreshold_one": "({{count}} candidate below threshold)",
+      "belowThreshold_other": "({{count}} candidates below threshold)"
     },
     "section": {
       "systemPrompt": "SYSTEM PROMPT",
@@ -133,6 +145,6 @@
     },
     "empty": "(empty)",
     "copySection": "Copy section",
-    "copyFailed": "Couldn't copy — try selecting the text manually"
+    "copyFailed": "Couldn't copy. Try selecting the text manually"
   }
 }

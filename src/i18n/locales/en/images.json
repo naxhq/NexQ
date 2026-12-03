@@ -1,6 +1,6 @@
 {
-  "needProvider": "Images work with Claude (subscription) or OpenCode. Choose one in Settings > LLM.",
-  "blind": "This model can't see images. Pick another model in Settings > LLM.",
+  "needProvider": "Images work with Claude (subscription) or OpenCode. Choose one in Settings > LLM Providers.",
+  "blind": "This model can't see images. Pick another model in Settings > LLM Providers.",
   "drops": "OpenCode leaves images out when its model is text only.",
   "textOnlySuffix": " (text only)",
   "tooMany_one": "You can attach up to {{count}} image",

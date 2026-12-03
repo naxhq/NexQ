@@ -18,7 +18,9 @@
     },
     "activeDot": "Active provider, {{status}}",
     "opusMt": {
-      "help": "Translates on this PC with small downloadable models, one per language pair. Free and private, but you download a model for each pair you need."
+      "help": "Translates on this PC with small downloadable models, one per language pair. Free and private, but you download a model for each pair you need.",
+      "offlinePrivate": "Fully offline · Private",
+      "withCounts": "{{models}} models · {{languages}} langs · Fully offline · Private"
     },
     "llm": {
       "label": "LLM Translation",

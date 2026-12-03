@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AudioDevice } from "../lib/types";
+import { englishText } from "../i18n";
 
 // In-memory plugin-store, as in configStore.test.ts.
 const saved = vi.hoisted(() => new Map<string, unknown>());
@@ -46,12 +47,12 @@ describe("built-in meeting presets vs. the load-time migration", () => {
 describe("preset names in the first-run order", () => {
   it("recommends the local preset, and calls Deepgram best quality (online)", async () => {
     const { BUILT_IN_PRESETS } = await import("./presets");
-    const recommended = BUILT_IN_PRESETS.filter((p) => p.badge === "Recommended");
+    const recommended = BUILT_IN_PRESETS.filter((p) => p.badge && englishText("audio", `presets.${p.id}.badge`) === "Recommended");
     expect(recommended.map((p) => p.name)).toEqual(["Local Only (Parakeet)"]);
     expect(recommended[0].you.stt).toBe("parakeet_tdt");
     expect(recommended[0].them.stt).toBe("parakeet_tdt");
     const deepgram = BUILT_IN_PRESETS.find((p) => p.name === "Best Quality")!;
-    expect(deepgram.label).toBe("Best quality (online)");
+    expect(englishText("audio", `presets.${deepgram.id}.name`)).toBe("Best quality (online)");
     expect(deepgram.them.stt).toBe("deepgram");
   });
 

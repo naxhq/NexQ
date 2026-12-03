@@ -8,7 +8,7 @@ export { NAMESPACES, type Namespace } from "./namespaces";
 export { PSEUDO_LOCALE, pseudoize } from "./pseudo";
 export { LANGUAGES, SOURCE_LANGUAGE, intlLocale, isKnownLanguage, type LanguageInfo } from "./languages";
 export { useT, useLanguage } from "./useT";
-export { useFormat, formatNumber, formatPercent, formatDate, formatTime, formatDateTime, formatRelative, formatList, formatDuration } from "./format";
+export { useFormat, formatNumber, formatPercent, formatDate, formatTime, formatDateTime, formatRelative, formatList, formatListPlain, formatDuration } from "./format";
 
 // English is the source text and the fallback. The namespaces every window needs before its
 // first paint (CORE_NAMESPACES: what App.tsx and the shared UI use) are in the entry chunk. The

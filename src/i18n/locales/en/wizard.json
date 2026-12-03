@@ -140,7 +140,20 @@
         "both": "You and Them"
       }
     },
-    "shortcuts": "Keyboard shortcuts"
+    "shortcuts": "Keyboard shortcuts",
+    "shortcutList": {
+      "during": "During meeting",
+      "global": "Global",
+      "assist": "Trigger AI Assist",
+      "assistAnywhere": "Assist from any app",
+      "startEnd": "Start / End meeting",
+      "say": "What to Say mode",
+      "shorten": "Shorten mode",
+      "followUp": "Follow-up mode",
+      "recap": "Recap mode",
+      "ask": "Ask Question mode",
+      "settings": "Open Settings"
+    }
   },
   "audio": {
     "title": "Audio setup",

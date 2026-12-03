@@ -106,7 +106,10 @@
     "onlyInThisRemoved": "Only in this version, removed:",
     "onlyInOtherRemoved": "Only in the other, removed:",
     "addedPrefix": "Added:",
-    "changedPrefix": "Changed:"
+    "changedPrefix": "Changed:",
+    "noneDiffer": "No words differ",
+    "header_one": "{{number}} word differs ({{percent}})",
+    "header_other": "{{number}} words differ ({{percent}})"
   },
   "retranscribe": {
     "title": "Transcribe again",

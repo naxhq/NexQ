@@ -129,7 +129,7 @@
     "placeholder": {
       "loading": "Checking saved credentials…",
       "mai": "Re-enter API key to test the updated region",
-      "stored": "Key stored — type to replace",
+      "stored": "Key stored. Type to replace",
       "optional": "Optional for local servers",
       "enter": "Enter {{provider}} API key"
     },
@@ -144,10 +144,10 @@
       "testEndpoint": "Click Save & Test to check the endpoint"
     },
     "messages": {
-      "keptCreds": "Connection failed — existing credentials were kept",
-      "notSavedCreds": "Connection failed — credentials not saved",
-      "success": "Connection successful — provider is ready",
-      "keyNotSaved": "Connection failed — key not saved",
+      "keptCreds": "Connection failed: existing credentials were kept",
+      "notSavedCreds": "Connection failed: credentials not saved",
+      "success": "Connection successful: provider is ready",
+      "keyNotSaved": "Connection failed: key not saved",
       "testFailed": "Test failed: {{error}}",
       "successDot": "Connection successful. Provider is ready.",
       "connectionFailed": "Connection failed",
@@ -205,8 +205,8 @@
     "button": "Test Connection",
     "testing": "Testing...",
     "noModel": "No model downloaded. Download a model below first.",
-    "readyModels_one": "Ready — {{count}} model available",
-    "readyModels_other": "Ready — {{count}} models available",
+    "readyModels_one": "Ready: {{count}} model available",
+    "readyModels_other": "Ready: {{count}} models available",
     "ready": "Ready",
     "failed": "Connection failed"
   },

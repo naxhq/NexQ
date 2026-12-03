@@ -146,5 +146,10 @@
     "noModel": "This Deepgram model takes no keyterms. Nova-3 and Flux do. They come from your Vocabulary.",
     "edit": "Edit vocabulary",
     "editHelp": "Opens Settings, Vocabulary, where the list lives."
+  },
+  "engine": {
+    "whisperLocal": "Whisper on this PC",
+    "zipformerLocal": "Zipformer on this PC",
+    "nemotronLocal": "Nemotron on this PC"
   }
 }

@@ -16,17 +16,10 @@ export interface CliAgentInfo {
   logo: CliLogoId;
   /** Has an effort level per tier. Antigravity bakes effort into its model names. */
   supportsEffort: boolean;
-  /** Said under the models when there is no effort setting. */
-  effortNote?: string;
   /** Has the extended thinking switch (Claude only). */
   supportsThinking: boolean;
-  /** Said when the user is logged out: how the login works. */
-  loginHint: string;
-  /** Said when the CLI is not installed. */
-  installHint: string;
-  /** Where to get it, when there is a page for that. */
+  /** Where to get it, when there is a page for that. The words around it are in the settings-cli catalog (agents.<id>.*). */
   installUrl?: string;
-  installLinkLabel?: string;
   /** Mirrors Rust `ClaudeCliConfig::default_for(kind)`. */
   defaultConfig: ClaudeCliConfig;
 }
@@ -66,11 +59,7 @@ const ALL_CLI_AGENTS: CliAgentInfo[] = [
     logo: "claude_cli",
     supportsEffort: true,
     supportsThinking: true,
-    loginHint:
-      "Log in once in a terminal: Claude opens there and walks you through it. Your login stays between you and Claude.",
-    installHint: "Claude Code isn't installed on this PC. Install it, log in once, then check the connection.",
     installUrl: CLAUDE_INSTALL_URL,
-    installLinkLabel: "Install Claude Code",
     defaultConfig: BASE_CONFIG,
   },
   {
@@ -78,14 +67,8 @@ const ALL_CLI_AGENTS: CliAgentInfo[] = [
     name: "Antigravity",
     logo: "antigravity_cli",
     supportsEffort: false,
-    effortNote: "Antigravity puts the effort level in the model name, so there is no separate effort setting.",
     supportsThinking: false,
-    loginHint:
-      "Log in once in a terminal: Antigravity opens there and asks you to sign in with Google. Your login stays between you and Google.",
-    installHint:
-      "Antigravity isn't installed on this PC. Install it from antigravity.google, sign in once, then check the connection.",
     installUrl: ANTIGRAVITY_INSTALL_URL,
-    installLinkLabel: "Get Antigravity",
     defaultConfig: {
       ...BASE_CONFIG,
       fast_model: "gemini-3.8-flash-low",
@@ -99,10 +82,6 @@ const ALL_CLI_AGENTS: CliAgentInfo[] = [
     logo: "codex_cli",
     supportsEffort: true,
     supportsThinking: false,
-    loginHint:
-      "Log in once in a terminal: choose Sign in with ChatGPT there. Your login stays between you and OpenAI.",
-    installHint:
-      "Codex isn't installed on this PC. Install it with `npm i -g @openai/codex`, sign in once, then check the connection.",
     defaultConfig: { ...BASE_CONFIG, fast_model: "", deep_model: "", deep_thinking: false },
   },
   {
@@ -110,15 +89,9 @@ const ALL_CLI_AGENTS: CliAgentInfo[] = [
     name: "OpenCode",
     logo: "opencode_cli",
     supportsEffort: false,
-    effortNote: "OpenCode runs each model at its own effort level, so there is no separate effort setting.",
     supportsThinking: false,
-    loginHint:
-      "Sign in once in a terminal: run `opencode auth login` and pick a provider. Your credentials stay with OpenCode. NexQ only uses models of the providers you signed in to, and never picks one for you.",
-    // The release to install comes from the backend's status (`opencodeInstallHint`), not from here.
-    installHint:
-      "OpenCode isn't installed on this PC. Install the release NexQ is tested with, run `opencode auth login` once, then check the connection.",
+    // The release to install comes from the backend's status (`opencodeInstallCommand`), not from here.
     installUrl: OPENCODE_INSTALL_URL,
-    installLinkLabel: "Get OpenCode",
     defaultConfig: { ...BASE_CONFIG, fast_model: "", deep_model: "", deep_thinking: false },
   },
 ];

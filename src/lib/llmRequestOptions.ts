@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import type { LLMProviderType, ThinkingSetting } from "./types";
 import { isCliAgent } from "./cliAgents";
 
@@ -60,10 +61,10 @@ export function extraJsonError(text: string): string | null {
   try {
     parsed = JSON.parse(trimmed);
   } catch (e) {
-    return `Not valid JSON: ${e instanceof Error ? e.message : String(e)}`;
+    return i18n.t("app:requestJson.notValid", { reason: e instanceof Error ? e.message : String(e) });
   }
   if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-    return "Must be a JSON object, like {\"top_p\": 0.9}";
+    return i18n.t("app:requestJson.notObject");
   }
   return null;
 }

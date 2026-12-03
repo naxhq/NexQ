@@ -1,14 +1,14 @@
-import i18n from "../i18n";
+import i18n, { formatListPlain, formatNumber } from "../i18n";
 import type { RetentionConfig, RetentionPeriod, RetentionTotals } from "./types";
 
-/** Longest first. A later entry removes things sooner. */
-export const RETENTION_PERIODS: { value: RetentionPeriod; label: string }[] = [
-  { value: "forever", label: "Forever" },
-  { value: "1y", label: "1 year" },
-  { value: "3m", label: "3 months" },
-  { value: "1m", label: "1 month" },
-  { value: "1w", label: "1 week" },
-  { value: "1d", label: "1 day" },
+/** Longest first. A later entry removes things sooner. The words are `settings:retention.periods.<value>`. */
+export const RETENTION_PERIODS: { value: RetentionPeriod }[] = [
+  { value: "forever" },
+  { value: "1y" },
+  { value: "3m" },
+  { value: "1m" },
+  { value: "1w" },
+  { value: "1d" },
 ];
 
 /** Nothing is ever removed unless the user chooses it: every install starts here. */
@@ -30,11 +30,6 @@ export function normalizeRetention(value: unknown): RetentionConfig {
   return { audio: period(v.audio), transcripts: period(v.transcripts), deleteMeeting: v.deleteMeeting === true };
 }
 
-/** The label of a period ("3 months"). */
-export function periodLabel(value: RetentionPeriod): string {
-  return RETENTION_PERIODS.find((p) => p.value === value)?.label ?? "Forever";
-}
-
 /**
  * Whether saving `next` can remove something that `current` would not: a shorter period for
  * either, or "delete the whole meeting" turned on while transcripts expire. Lengthening a
@@ -48,33 +43,39 @@ export function removesMore(current: RetentionConfig, next: RetentionConfig): bo
 
 /** "1.4 GB", "820 MB", "12 KB". */
 export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${Math.round(bytes / (1024 * 1024))} MB`;
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+  // B, KB, MB and GB are symbols, the same in every language; only the number follows the language.
+  if (bytes < 1024) return `${formatNumber(bytes)} B`;
+  if (bytes < 1024 * 1024) return `${formatNumber(Math.round(bytes / 1024))} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${formatNumber(Math.round(bytes / (1024 * 1024)))} MB`;
+  return `${formatNumber(bytes / (1024 * 1024 * 1024), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} GB`;
 }
 
-const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+/** "12 recordings": a counted noun, in the window's language (`common:retention.count.<noun>`). */
+const counted = (noun: "recording" | "transcript" | "line" | "meeting", n: number): string =>
+  i18n.t(`common:retention.count.${noun}`, { count: n, n: formatNumber(n) });
 
 /** The name of the system trash, for the words ("Recycle Bin" on Windows, "Trash" on a Mac). */
 export function trashName(userAgent: string = typeof navigator === "undefined" ? "" : navigator.userAgent): string {
-  return /Mac/i.test(userAgent) ? "Trash" : "Recycle Bin";
+  return i18n.t(/Mac/i.test(userAgent) ? "common:retention.trash.mac" : "common:retention.trash.other");
 }
 
 /** What the confirmation says will go, one line per kind. Empty when nothing is old enough yet. */
 export function describeTotals(t: RetentionTotals, trash: string = trashName()): string[] {
   const lines: string[] = [];
   if (t.audio_meetings > 0) {
-    lines.push(`${plural(t.audio_meetings, "recording", "recordings")} (${formatBytes(t.audio_bytes)}) will go to the ${trash}.`);
+    lines.push(i18n.t("common:retention.willGo", { recordings: counted("recording", t.audio_meetings), size: formatBytes(t.audio_bytes), trash }));
   }
   if (t.transcript_meetings > 0) {
     lines.push(
-      `${plural(t.transcript_meetings, "transcript", "transcripts")} (${plural(t.transcript_segments, "line", "lines")}) will be deleted. The meetings stay with their summary, notes and action items.`,
+      i18n.t("common:retention.willDeleteTranscripts", {
+        transcripts: counted("transcript", t.transcript_meetings),
+        lines: counted("line", t.transcript_segments),
+      }),
     );
   }
   if (t.deleted_meetings > 0) {
     lines.push(
-      `${plural(t.deleted_meetings, "meeting", "meetings")} will be deleted with their transcripts and recordings (${formatBytes(t.deleted_bytes)}). Recordings go to the ${trash}.`,
+      i18n.t("common:retention.willDeleteMeetings", { meetings: counted("meeting", t.deleted_meetings), size: formatBytes(t.deleted_bytes), trash }),
     );
   }
   return lines;
@@ -83,10 +84,10 @@ export function describeTotals(t: RetentionTotals, trash: string = trashName()):
 /** The one quiet notice after a run that removed something. Null when it removed nothing. */
 export function runMessage(t: RetentionTotals, trash: string = trashName()): string | null {
   const parts: string[] = [];
-  if (t.audio_meetings > 0) parts.push(`${plural(t.audio_meetings, "recording", "recordings")} moved to the ${trash}`);
-  if (t.transcript_meetings > 0) parts.push(`${plural(t.transcript_meetings, "transcript", "transcripts")} deleted`);
-  if (t.deleted_meetings > 0) parts.push(`${plural(t.deleted_meetings, "meeting", "meetings")} deleted`);
-  return parts.length > 0 ? `${parts.join(", ")}, as set in Settings.` : null;
+  if (t.audio_meetings > 0) parts.push(i18n.t("common:retention.run.recordings", { recordings: counted("recording", t.audio_meetings), trash }));
+  if (t.transcript_meetings > 0) parts.push(i18n.t("common:retention.run.transcripts", { transcripts: counted("transcript", t.transcript_meetings) }));
+  if (t.deleted_meetings > 0) parts.push(i18n.t("common:retention.run.meetings", { meetings: counted("meeting", t.deleted_meetings) }));
+  return parts.length > 0 ? i18n.t("common:retention.run.done", { parts: formatListPlain(parts) }) : null;
 }
 
 /** Said on the Keep pin, on the meeting page and in the list. */

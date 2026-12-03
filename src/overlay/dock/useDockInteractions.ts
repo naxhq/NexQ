@@ -436,7 +436,7 @@ export function useDockInteractions(ctx: InteractionCtx) {
     else if (e.key === "Home") delta = b.min;
     else if (e.key === "End") delta = b.max;
     else if (e.key === "Enter") {
-      act({ type: "equalize", splitId: sep.splitId, index: sep.index }, "Panels evened out");
+      act({ type: "equalize", splitId: sep.splitId, index: sep.index }, i18n.t("overlay:dock.evenedOut"));
       e.preventDefault();
       return;
     } else return;

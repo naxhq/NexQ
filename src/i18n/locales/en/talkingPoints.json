@@ -305,6 +305,9 @@
     "tick": "Marks this line as said or not said. A tick set from your voice can be undone here."
   },
   "store": {
-    "noteVanished": "That note was deleted in another window."
+    "noteVanished": "That note was deleted in another window.",
+    "couldNotSave": "Could not save",
+    "changedElsewhere": "Changed in another window",
+    "deletedElsewhere": "This note was deleted in another window"
   }
 }

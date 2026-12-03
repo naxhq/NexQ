@@ -14,6 +14,7 @@
  * underline for words that were replaced.
  */
 import { meetingBase, relMs } from "./time";
+import i18n, { formatNumber } from "../i18n";
 
 export type WordKind = "same" | "remove" | "add" | "change";
 
@@ -137,8 +138,9 @@ export function percentDiffer(differ: number, leftWords: number, rightWords: num
 
 /** The header of the compare view: "312 words differ (4.1%)". */
 export function formatDifferHeader(differ: number, percent: number): string {
-  if (differ === 0) return "No words differ";
-  return `${differ.toLocaleString("en-US")} ${differ === 1 ? "word differs" : "words differ"} (${percent.toFixed(1)}%)`;
+  if (differ === 0) return i18n.t("meetingTranscript:compare.noneDiffer");
+  const one = { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 } as const;
+  return i18n.t("meetingTranscript:compare.header", { count: differ, number: formatNumber(differ), percent: formatNumber(percent / 100, one) });
 }
 
 /** What the compare view needs of a line. */

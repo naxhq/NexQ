@@ -1,3 +1,5 @@
+import i18n from "../i18n";
+
 /** True on macOS (shortcuts show ⌘ ⇧ ⌥ ⌃ there). */
 export function isMacPlatform(): boolean {
   return typeof navigator !== "undefined" && /Mac/i.test(navigator.userAgent);
@@ -102,11 +104,21 @@ export function normalizeAccelerator(accelerator: string, mac = isMacPlatform())
  * Ctrl+Shift+L dev log, Ctrl+Shift+D demo). A user binding must not take one.
  */
 export const RESERVED_SHORTCUTS: Record<string, string> = {
-  "CmdOrCtrl+M": "Start / end meeting",
-  "CmdOrCtrl+B": "Switch between overlay and dashboard",
-  "CmdOrCtrl+,": "Open settings",
-  "CmdOrCtrl+Shift+L": "Dev log",
-  "CmdOrCtrl+Shift+D": "Demo mode",
+  get "CmdOrCtrl+M"() {
+    return i18n.t("app:reservedShortcuts.startEnd");
+  },
+  get "CmdOrCtrl+B"() {
+    return i18n.t("app:reservedShortcuts.switchView");
+  },
+  get "CmdOrCtrl+,"() {
+    return i18n.t("app:reservedShortcuts.openSettings");
+  },
+  get "CmdOrCtrl+Shift+L"() {
+    return i18n.t("app:reservedShortcuts.devLog");
+  },
+  get "CmdOrCtrl+Shift+D"() {
+    return i18n.t("app:reservedShortcuts.demoMode");
+  },
 };
 
 /** The action that already owns `accelerator`, if any. */

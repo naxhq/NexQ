@@ -27,6 +27,24 @@ describe("the real code", () => {
     expect(scanLogicStrings(walk())).toEqual([]);
   }, 30000);
 
+  it("has no sentence-like English left in code, except what the allowlist keeps for a reason", () => {
+    expect(scanLogicStrings(walk(), undefined, { prose: true })).toEqual([]);
+  }, 30000);
+
+  it("writes no em or en dash in any English catalog value", () => {
+    const en = loadCatalogs().find((c) => c.lang === "en");
+    const dashes: string[] = [];
+    const walkTree = (node: unknown, path: string) => {
+      if (typeof node === "string") {
+        if (/[\u2013\u2014]/.test(node)) dashes.push(`${path}: ${node}`);
+      } else if (node && typeof node === "object") {
+        for (const [k, v] of Object.entries(node)) walkTree(v, `${path}.${k}`);
+      }
+    };
+    for (const [ns, tree] of Object.entries(en?.namespaces ?? {})) walkTree(tree, ns);
+    expect(dashes).toEqual([]);
+  });
+
   it("explains every English string the allowlist keeps", () => {
     const { logic = [] } = loadAllowlist();
     expect(logic.length).toBeGreaterThan(0);

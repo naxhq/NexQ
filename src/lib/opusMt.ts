@@ -1,3 +1,4 @@
+import i18n, { formatNumber } from "../i18n";
 import type { OpusMtModelStatus } from "./types";
 
 /** Number of languages covered by the offered OPUS-MT models (both directions). */
@@ -16,7 +17,9 @@ export function countOpusMtLanguages(models: OpusMtModelStatus[]): number {
  * only the claims that never change are shown.
  */
 export function opusMtDescription(models: OpusMtModelStatus[]): string {
-  const suffix = "Fully offline · Private";
-  if (models.length === 0) return suffix;
-  return `${models.length} models · ${countOpusMtLanguages(models)} langs · ${suffix}`;
+  if (models.length === 0) return i18n.t("settings-translation:provider.opusMt.offlinePrivate");
+  return i18n.t("settings-translation:provider.opusMt.withCounts", {
+    models: formatNumber(models.length),
+    languages: formatNumber(countOpusMtLanguages(models)),
+  });
 }

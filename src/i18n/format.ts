@@ -60,6 +60,11 @@ export function formatList(items: readonly string[], type: "conjunction" | "disj
   return new Intl.ListFormat(locale(lang), { style: "long", type }).format(items);
 }
 
+/** ["a", "b", "c"] -> "a, b, c": a plain list with no "and" (or the language's own way). */
+export function formatListPlain(items: readonly string[], lang?: string): string {
+  return new Intl.ListFormat(locale(lang), { style: "long", type: "unit" }).format(items);
+}
+
 /** 3725 seconds -> "1 hr 2 min" (the two largest non-zero units; under a minute it is seconds). */
 export function formatDuration(totalSeconds: number, lang?: string): string {
   const s = Math.max(0, Math.round(totalSeconds));
@@ -90,6 +95,7 @@ export function useFormat() {
       dateTime: (w: When) => formatDateTime(w, lang),
       relative: (w: When, now?: When) => formatRelative(w, now, lang),
       list: (items: readonly string[], type?: "conjunction" | "disjunction") => formatList(items, type, lang),
+      plainList: (items: readonly string[]) => formatListPlain(items, lang),
       duration: (s: number) => formatDuration(s, lang),
     }),
     [lang],

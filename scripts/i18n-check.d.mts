@@ -36,7 +36,7 @@ export function isAllowed(text: string, allow: Allowlist): boolean;
 export function scanLiterals(files: string[], allow?: Allowlist): Array<{ file: string; line: number; kind: string; text: string }>;
 export function findLogicStrings(source: string, opts?: { file?: string }): RawLiteral[];
 export function isLogicHit(hit: { kind: string; text: string }, allow?: Allowlist): boolean;
-export function scanLogicStrings(files: string[], allow?: Allowlist): Array<{ file: string; line: number; kind: string; text: string }>;
+export function scanLogicStrings(files: string[], allow?: Allowlist, options?: { prose?: boolean }): Array<{ file: string; line: number; kind: string; text: string }>;
 export function findMissingKeyUses(files: string[], catalogs: Catalog[]): Array<{ file: string; line: number; key: string }>;
 export function main(argv?: string[]): number;
 export function walk(dir?: string, out?: string[]): string[];

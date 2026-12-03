@@ -68,14 +68,14 @@ afterEach(cleanup);
 
 describe("fallbackMessage", () => {
   it("uses the usage-limit copy for rate limits", () => {
-    expect(fallbackMessage(EVENT)).toBe("Claude usage limit reached — using Ollama");
+    expect(fallbackMessage(EVENT)).toBe("Claude usage limit reached: using Ollama");
   });
   it("omits the provider when nothing took over", () => {
     expect(fallbackMessage({ reason: "usage limit reached", provider: "" })).toBe("Claude usage limit reached");
   });
   it("names the reason otherwise", () => {
     expect(fallbackMessage({ reason: "not logged in", provider: "Groq" })).toBe(
-      "Claude unavailable (not logged in) — using Groq",
+      "Claude unavailable (not logged in): using Groq",
     );
   });
 });
@@ -100,7 +100,7 @@ describe("useAgentFallbackToast", () => {
     await mountBoth();
     await emitFallback();
     expect(toast).toHaveBeenCalledTimes(1);
-    expect(toast).toHaveBeenCalledWith("Claude usage limit reached — using Ollama", "warning");
+    expect(toast).toHaveBeenCalledWith("Claude usage limit reached: using Ollama", "warning");
   });
 
   it("during a meeting, the overlay toasts even while its settings are open", async () => {

@@ -18,26 +18,28 @@ interface ReadyStepProps {
   onFixSetup?: () => void;
 }
 
-function useShortcuts() {
+function useShortcuts(t: ReturnType<typeof useT>) {
   const hotkeys = useConfigStore((s) => s.hotkeys);
   const assistShortcut = useConfigStore((s) => s.assistShortcut);
+  const during = t("ready.shortcutList.during");
+  const everywhere = t("ready.shortcutList.global");
   return [
-    { keys: hotkeys.mode_assist, action: "Trigger AI Assist", context: "During meeting" },
-    { keys: formatShortcut(assistShortcut), action: "Assist from any app", context: "During meeting" },
-    { keys: formatShortcut("CmdOrCtrl+M"), action: "Start / End meeting", context: "Global" },
-    { keys: formatShortcut("CmdOrCtrl+B"), action: RESERVED_SHORTCUTS["CmdOrCtrl+B"], context: "Global" },
-    { keys: hotkeys.mode_say, action: "What to Say mode", context: "During meeting" },
-    { keys: hotkeys.mode_shorten, action: "Shorten mode", context: "During meeting" },
-    { keys: hotkeys.mode_followup, action: "Follow-up mode", context: "During meeting" },
-    { keys: hotkeys.mode_recap, action: "Recap mode", context: "During meeting" },
-    { keys: hotkeys.mode_ask, action: "Ask Question mode", context: "During meeting" },
-    { keys: formatShortcut("CmdOrCtrl+,"), action: "Open Settings", context: "Global" },
+    { id: "assist", keys: hotkeys.mode_assist, action: t("ready.shortcutList.assist"), context: during },
+    { id: "assistAnywhere", keys: formatShortcut(assistShortcut), action: t("ready.shortcutList.assistAnywhere"), context: during },
+    { id: "startEnd", keys: formatShortcut("CmdOrCtrl+M"), action: t("ready.shortcutList.startEnd"), context: everywhere },
+    { id: "switchView", keys: formatShortcut("CmdOrCtrl+B"), action: RESERVED_SHORTCUTS["CmdOrCtrl+B"], context: everywhere },
+    { id: "say", keys: hotkeys.mode_say, action: t("ready.shortcutList.say"), context: during },
+    { id: "shorten", keys: hotkeys.mode_shorten, action: t("ready.shortcutList.shorten"), context: during },
+    { id: "followUp", keys: hotkeys.mode_followup, action: t("ready.shortcutList.followUp"), context: during },
+    { id: "recap", keys: hotkeys.mode_recap, action: t("ready.shortcutList.recap"), context: during },
+    { id: "ask", keys: hotkeys.mode_ask, action: t("ready.shortcutList.ask"), context: during },
+    { id: "settings", keys: formatShortcut("CmdOrCtrl+,"), action: t("ready.shortcutList.settings"), context: everywhere },
   ];
 }
 
 export function ReadyStep({ onStartMeeting, onGoToLauncher, onOpenContext, onFixSetup }: ReadyStepProps) {
   const t = useT("wizard");
-  const SHORTCUTS = useShortcuts();
+  const SHORTCUTS = useShortcuts(t);
   const meetingAudioConfig = useConfigStore((s) => s.meetingAudioConfig);
   const issues = useSttSetupIssues();
   const byKey = useLocalDownloadStore((s) => s.byKey);
@@ -103,7 +105,7 @@ export function ReadyStep({ onStartMeeting, onGoToLauncher, onOpenContext, onFix
             <table className="w-full">
               <tbody>
                 {SHORTCUTS.map((s) => (
-                  <tr key={s.action} className="group border-b border-border/20 last:border-0">
+                  <tr key={s.id} className="group border-b border-border/20 last:border-0">
                     <td className="px-3 py-1.5">
                       <kbd className="inline-flex items-center rounded border border-border/50 bg-background px-1.5 py-0.5 font-mono text-xs text-foreground">{s.keys}</kbd>
                     </td>

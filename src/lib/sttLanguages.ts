@@ -1,5 +1,6 @@
 import type { STTProviderType } from "./types";
 import cases from "./autoDetectCases.json";
+import i18n from "../i18n";
 
 export const AUTO_STT_LANGUAGE = "auto";
 
@@ -236,19 +237,19 @@ export function sideLanguageHint(
       if (language === "vi-VN") {
         return {
           tone: "warning",
-          text: "The included Parakeet models do not support Vietnamese. Choose a multilingual Whisper model, Deepgram Nova-3, or Azure Speech.",
+          text: i18n.t("audio:sttHint.parakeetVietnamese"),
         };
       }
       if ((model ?? "parakeet-tdt-0.6b-v3-int8").includes("ctc-110m") && !language.toLowerCase().startsWith("en")) {
         return {
           tone: "warning",
-          text: "Parakeet CTC 110M is English-only. Choose Parakeet TDT 0.6B v3 for multilingual transcription.",
+          text: i18n.t("audio:sttHint.parakeetCtcEnglish"),
         };
       }
       if (!PARAKEET_V3_LANGUAGES.includes(languageCode(language))) {
         return {
           tone: "warning",
-          text: "Parakeet TDT 0.6B v3 transcribes 25 European languages only. Choose a multilingual Whisper model, Deepgram Nova-3, or Azure Speech for this language.",
+          text: i18n.t("audio:sttHint.parakeetV3"),
         };
       }
       return null;
@@ -259,20 +260,20 @@ export function sideLanguageHint(
         return {
           tone: "warning",
           text: inFluxMulti
-            ? "Flux transcribes English only. Switch to Flux Multilingual or Nova-3 for this language."
-            : "Flux transcribes English only. Switch to Nova-3 for this language.",
+            ? i18n.t("audio:sttHint.fluxEnglishOnlyMulti")
+            : i18n.t("audio:sttHint.fluxEnglishOnly"),
         };
       }
       if (model === "flux-general-multi" && !inFluxMulti) {
         return {
           tone: "warning",
           text: language === "uk-UA"
-            ? "Switch from Flux to Nova-3 for Ukrainian transcription."
-            : "Flux Multilingual doesn't cover this language. Switch to Nova-3.",
+            ? i18n.t("audio:sttHint.fluxUkrainian")
+            : i18n.t("audio:sttHint.fluxMultiNoCover"),
         };
       }
       if (language === "vi-VN") {
-        return { tone: "info", text: "Select a Deepgram model that supports Vietnamese, such as Nova-3." };
+        return { tone: "info", text: i18n.t("audio:sttHint.deepgramVietnamese") };
       }
       return null;
     }
@@ -283,14 +284,14 @@ export function sideLanguageHint(
           ? null
           : {
               tone: "warning",
-              text: "Nemotron 3.5 ASR Streaming doesn't cover this language. Choose a multilingual Whisper model, Deepgram Nova-3, or Azure Speech.",
+              text: i18n.t("audio:sttHint.nemotronNoCover"),
             };
       }
       return languageCode(language) === "en"
         ? null
         : {
             tone: "warning",
-            text: "This ORT Streaming model is English-only. Choose Nemotron 3.5 ASR Streaming, or another provider, for this language.",
+            text: i18n.t("audio:sttHint.ortEnglishOnly"),
           };
     case "sherpa_onnx": {
       // What each Sherpa-ONNX model transcribes (model_registry.rs); an unknown model gets no hint.
@@ -301,8 +302,8 @@ export function sideLanguageHint(
       return {
         tone: "warning",
         text: SENSE_VOICE_LANGUAGES.includes(code)
-          ? "This Sherpa-ONNX model doesn't cover this language. Choose SenseVoice Small, or another provider for this language."
-          : "This Sherpa-ONNX model doesn't cover this language. Choose another provider for this language.",
+          ? i18n.t("audio:sttHint.sherpaSenseVoice")
+          : i18n.t("audio:sttHint.sherpaOther"),
       };
     }
     case "whisper_cpp":
@@ -310,7 +311,7 @@ export function sideLanguageHint(
       return languageCode(language) !== "en" && model && !supportsSTTAutoDetection("whisper_cpp", model)
         ? {
             tone: "warning",
-            text: `The ${whisperLabel(whisperModelId(model))} Whisper model is English-only. Choose a multilingual Whisper model (Tiny, Base, Small, Medium or Large v3 Turbo) for this language.`,
+            text: i18n.t("audio:sttHint.whisperEnglishOnly", { model: whisperLabel(whisperModelId(model)) }),
           }
         : null;
     case "cartesia":
@@ -318,7 +319,7 @@ export function sideLanguageHint(
         ? null
         : {
             tone: "warning",
-            text: "Cartesia transcribes only English, French, Hindi, Japanese and Spanish. Choose another provider for this language.",
+            text: i18n.t("audio:sttHint.cartesia"),
           };
     default:
       return null;

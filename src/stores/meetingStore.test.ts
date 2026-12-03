@@ -46,7 +46,7 @@ it("keeps the meeting open if the MAI transcript is still draining", async () =>
   const meetings = useMeetingStore.getState();
   await meetings.startMeetingFlow("Standup", "online", "team_meeting");
   stopError = "Timed out waiting for Azure MAI Streaming transcripts to drain";
-  await expect(meetings.endMeetingFlow()).rejects.toThrow("press End again");
+  await expect(meetings.endMeetingFlow()).rejects.toThrow("Press End again");
   expect(useMeetingStore.getState().activeMeeting?.id).toBe("meeting-1");
   expect(calls.has("end_meeting")).toBe(false);
 });

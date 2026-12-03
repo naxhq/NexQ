@@ -64,8 +64,11 @@ fn media_file(path: &str) -> Result<&Path, String> {
 pub async fn pick_media_file(app: AppHandle) -> Result<Option<String>, String> {
     use tauri_plugin_dialog::DialogExt;
     let dialog_app = app.clone();
+    use crate::tray::catalog::{self, Msg};
+    // The picker is the operating system's own window: its title and filter name follow the app's language.
+    let (title, filter) = (catalog::text(Msg::DialogAddMeeting), catalog::text(Msg::DialogMediaFilter));
     let picked = tokio::task::spawn_blocking(move || {
-        dialog_app.dialog().file().set_title("Add a meeting from a recording").add_filter("Audio and video", MEDIA_EXTENSIONS).blocking_pick_file()
+        dialog_app.dialog().file().set_title(title).add_filter(filter, MEDIA_EXTENSIONS).blocking_pick_file()
     })
     .await
     .map_err(|e| format!("The file picker failed: {e}"))?;

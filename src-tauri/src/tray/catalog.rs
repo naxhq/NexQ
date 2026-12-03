@@ -1,4 +1,4 @@
-//! Text the Rust side shows to people: the tray menu and the tray tooltip (NexQ sends no OS
+//! Text the Rust side shows to people: the tray menu, the tray tooltip and the titles of the native file pickers (NexQ sends no OS
 //! notifications of its own yet; when it does, they go here too). English is the source text.
 //! German, Spanish, French, Brazilian Portuguese, Simplified Chinese and Japanese are in
 //! `translated`; every language function matches every `Msg`, so a new message does not compile
@@ -38,6 +38,10 @@ pub enum Msg {
     TipAiProcessing,
     TipIndexing,
     TipIndexingWithText,
+    // Titles of the native file and folder pickers the backend opens.
+    DialogAddMeeting,
+    DialogMediaFilter,
+    DialogExportFolder,
 }
 
 fn english(msg: Msg) -> &'static str {
@@ -65,6 +69,9 @@ fn english(msg: Msg) -> &'static str {
         Msg::TipAiProcessing => "NexQ: AI Processing...",
         Msg::TipIndexing => "NexQ: Indexing files...",
         Msg::TipIndexingWithText => "NexQ: {text}",
+        Msg::DialogAddMeeting => "Add a meeting from a recording",
+        Msg::DialogMediaFilter => "Audio and video",
+        Msg::DialogExportFolder => "Choose a folder for exported meetings",
     }
 }
 
@@ -106,6 +113,9 @@ fn de(msg: Msg) -> &'static str {
         Msg::TipAiProcessing => "NexQ: KI verarbeitet…",
         Msg::TipIndexing => "NexQ: Dateien werden indiziert…",
         Msg::TipIndexingWithText => "NexQ: {text}",
+        Msg::DialogAddMeeting => "Meeting aus einer Aufnahme hinzufügen",
+        Msg::DialogMediaFilter => "Audio und Video",
+        Msg::DialogExportFolder => "Ordner für exportierte Meetings auswählen",
     }
 }
 
@@ -134,6 +144,9 @@ fn es(msg: Msg) -> &'static str {
         Msg::TipAiProcessing => "NexQ: IA procesando…",
         Msg::TipIndexing => "NexQ: Indexando archivos…",
         Msg::TipIndexingWithText => "NexQ: {text}",
+        Msg::DialogAddMeeting => "Agregar una reunión desde una grabación",
+        Msg::DialogMediaFilter => "Audio y vídeo",
+        Msg::DialogExportFolder => "Elegir una carpeta para las reuniones exportadas",
     }
 }
 
@@ -163,6 +176,9 @@ fn fr(msg: Msg) -> &'static str {
         Msg::TipAiProcessing => "NexQ\u{a0}: traitement IA en cours…",
         Msg::TipIndexing => "NexQ\u{a0}: indexation des fichiers…",
         Msg::TipIndexingWithText => "NexQ\u{a0}: {text}",
+        Msg::DialogAddMeeting => "Ajouter une réunion à partir d'un enregistrement",
+        Msg::DialogMediaFilter => "Audio et vidéo",
+        Msg::DialogExportFolder => "Choisir un dossier pour les réunions exportées",
     }
 }
 
@@ -191,6 +207,9 @@ fn pt_br(msg: Msg) -> &'static str {
         Msg::TipAiProcessing => "NexQ: IA processando…",
         Msg::TipIndexing => "NexQ: Indexando arquivos…",
         Msg::TipIndexingWithText => "NexQ: {text}",
+        Msg::DialogAddMeeting => "Adicionar uma reunião a partir de uma gravação",
+        Msg::DialogMediaFilter => "Áudio e vídeo",
+        Msg::DialogExportFolder => "Escolher uma pasta para as reuniões exportadas",
     }
 }
 
@@ -221,6 +240,9 @@ fn zh_cn(msg: Msg) -> &'static str {
         Msg::TipAiProcessing => "NexQ · AI 处理中…",
         Msg::TipIndexing => "NexQ · 正在索引文件…",
         Msg::TipIndexingWithText => "NexQ · {text}",
+        Msg::DialogAddMeeting => "从录音添加会议",
+        Msg::DialogMediaFilter => "音频和视频",
+        Msg::DialogExportFolder => "选择用于存放导出会议的文件夹",
     }
 }
 
@@ -249,6 +271,9 @@ fn ja(msg: Msg) -> &'static str {
         Msg::TipAiProcessing => "NexQ · AI処理中…",
         Msg::TipIndexing => "NexQ · ファイルをインデックス中…",
         Msg::TipIndexingWithText => "NexQ · {text}",
+        Msg::DialogAddMeeting => "録音から会議を追加",
+        Msg::DialogMediaFilter => "音声と動画",
+        Msg::DialogExportFolder => "エクスポートした会議のフォルダーを選択",
     }
 }
 
@@ -322,6 +347,9 @@ mod tests {
         Msg::TipAiProcessing,
         Msg::TipIndexing,
         Msg::TipIndexingWithText,
+        Msg::DialogAddMeeting,
+        Msg::DialogMediaFilter,
+        Msg::DialogExportFolder,
     ];
 
     const TRANSLATED: &[&str] = &["de", "es", "fr", "pt-BR", "zh-CN", "ja"];
@@ -337,6 +365,18 @@ mod tests {
             fmt(Msg::TipRecordingMicMuted, &[("elapsed", "01:02")]),
             "NexQ: Recording (Mic Muted) · 01:02 elapsed"
         );
+    }
+
+    #[test]
+    fn the_file_picker_titles_follow_the_language() {
+        let _g = LOCK.lock().unwrap();
+        set_language("en");
+        assert_eq!(text(Msg::DialogAddMeeting), "Add a meeting from a recording");
+        assert_eq!(text(Msg::DialogMediaFilter), "Audio and video");
+        assert_eq!(text(Msg::DialogExportFolder), "Choose a folder for exported meetings");
+        set_language("fr");
+        assert_eq!(text(Msg::DialogMediaFilter), "Audio et vidéo");
+        set_language("en");
     }
 
     #[test]
@@ -414,11 +454,14 @@ mod tests {
                 | Msg::TipRecordingOverlayHidden
                 | Msg::TipAiProcessing
                 | Msg::TipIndexing
-                | Msg::TipIndexingWithText => (),
+                | Msg::TipIndexingWithText
+                | Msg::DialogAddMeeting
+                | Msg::DialogMediaFilter
+                | Msg::DialogExportFolder => (),
             };
             assert!(seen.insert(*msg as usize), "{msg:?} is listed twice");
         }
-        assert_eq!(seen.len(), 23);
+        assert_eq!(seen.len(), 26);
     }
 
     #[test]
