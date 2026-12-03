@@ -59,3 +59,34 @@ describe("initMeetingSpeakers in person", () => {
     expect(initMeetingSpeakers("in_person")).toBe(false);
   });
 });
+
+describe("initMeetingSpeakers in person with local speaker detection", () => {
+  const room = (local: boolean, ready: boolean, stt_provider: string) => {
+    const config = useConfigStore.getState();
+    useConfigStore.setState({
+      diarizationEnabled: false,
+      localDiarization: local,
+      speakerModelReady: ready,
+      sttProvider: stt_provider as never,
+      meetingAudioConfig: undefined as never,
+      deepgramConfig: { ...config.deepgramConfig, model: "nova-3" },
+    });
+  };
+
+  it("tells speakers apart on the PC when the setting is on and the model is there", () => {
+    room(true, true, "whisper_cpp");
+    expect(initMeetingSpeakers("in_person")).toBe(true);
+  });
+
+  it("stays a single Room when the setting is off or the model is missing", () => {
+    room(false, true, "whisper_cpp");
+    expect(initMeetingSpeakers("in_person")).toBe(false);
+    room(true, false, "whisper_cpp");
+    expect(initMeetingSpeakers("in_person")).toBe(false);
+  });
+
+  it("cannot reach Web Speech, which runs in the browser engine", () => {
+    room(true, true, "web_speech");
+    expect(initMeetingSpeakers("in_person")).toBe(false);
+  });
+});

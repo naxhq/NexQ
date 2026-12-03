@@ -126,6 +126,17 @@ Parakeet shows words as you speak, as live partials that settle into a line. A l
 
 Each card in **Settings > Audio & Devices** has a **Language** menu. It starts on **Default**, which follows the transcription language; pick another to transcribe that side (You, Them, or Room) in its own language, for example you in English and the others in Spanish. See [A different language for each side](ai-providers.md#a-different-language-for-each-side).
 
+## Telling Speakers Apart on This PC
+
+**Settings > Audio & Devices > Tell speakers apart on this PC** (off by default) names the people on the other side of a call, or in the room at an in-person meeting, as **Speaker 1**, **Speaker 2** and so on. A small model (about 28 MB, downloaded when you turn the setting on) listens to each stretch of speech and recognizes the voice. It runs on your PC: no audio leaves it, and it works with any transcription provider except Web Speech.
+
+- Rename a speaker on a transcript line, as you would with Deepgram's speaker detection. The name sticks for the whole meeting.
+- With Deepgram speaker detection on as well, the voices recognized on your PC keep the names steady, even when Deepgram's connection restarts and renumbers its speakers.
+- When the meeting ends, NexQ looks at the whole meeting once more and joins speakers it first told apart by mistake. A speaker you renamed is never joined to another.
+- Two people talking at once, very short answers ("yes", "right") and similar voices are the hard cases: expect a line now and then under the wrong speaker.
+- Your own microphone ("You") is never analysed in an online meeting. In an in-person meeting everyone is on the room microphone, so every voice is.
+- Meetings you already have are not changed.
+
 ## Recording
 
 NexQ can record meeting audio alongside the live transcript.

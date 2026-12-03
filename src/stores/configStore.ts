@@ -394,6 +394,10 @@ interface ConfigState {
   diarizationEnabled: boolean;
   /** Remove the other side's voice that "You" picks up from the speakers. */
   echoCancellation: boolean;
+  /** "Tell speakers apart on this PC": local speaker detection (off by default). */
+  localDiarization: boolean;
+  /** The speaker model is on this PC (not saved: asked of the backend). */
+  speakerModelReady: boolean;
   noisePreset: string | null;
   confidenceThreshold: number;
   confidenceHighlightEnabled: boolean;
@@ -551,6 +555,8 @@ interface ConfigState {
   setImportProvider: (choice: ImportProviderChoice | null) => void;
   setDiarizationEnabled: (enabled: boolean) => void;
   setEchoCancellation: (enabled: boolean) => void;
+  setLocalDiarization: (enabled: boolean) => void;
+  setSpeakerModelReady: (ready: boolean) => void;
   setNoisePreset: (preset: string | null) => void;
   setConfidenceThreshold: (threshold: number) => void;
   setConfidenceHighlightEnabled: (enabled: boolean) => void;
@@ -660,6 +666,8 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
   importProvider: null,
   diarizationEnabled: true,
   echoCancellation: true,
+  localDiarization: false,
+  speakerModelReady: false,
   noisePreset: null,
   confidenceThreshold: 0.7,
   confidenceHighlightEnabled: true,
@@ -1100,6 +1108,16 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         .catch((e) => console.warn("[configStore] Failed to update echo cancellation:", e))
     );
   },
+  setLocalDiarization: (enabled) => {
+    set({ localDiarization: enabled });
+    persistValue("localDiarization", enabled);
+    // Read by the backend when a meeting starts.
+    import("../lib/ipc").then(({ setLocalDiarization }) =>
+      setLocalDiarization(enabled)
+        .catch((e) => console.warn("[configStore] Failed to update local speaker detection:", e))
+    );
+  },
+  setSpeakerModelReady: (ready) => set({ speakerModelReady: ready }),
   setNoisePreset: (preset) => {
     set({ noisePreset: preset });
     persistValue("noisePreset", preset);
@@ -1335,6 +1353,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       const importProvider = await store.get<ImportProviderChoice | null>("importProvider");
       const diarizationEnabled = await store.get<boolean>("diarizationEnabled");
       const echoCancellation = await store.get<boolean>("echoCancellation");
+      const localDiarization = await store.get<boolean>("localDiarization");
       const noisePreset = await store.get<string | null>("noisePreset");
       const confidenceThreshold = await store.get<number>("confidenceThreshold");
       const confidenceHighlightEnabled = await store.get<boolean>("confidenceHighlightEnabled");
@@ -1536,6 +1555,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         ...(importProvider != null && typeof importProvider.id === "string" && { importProvider: { id: importProvider.id, model: importProvider.model ?? null } }),
         ...(diarizationEnabled != null && { diarizationEnabled }),
         ...(echoCancellation != null && { echoCancellation }),
+        ...(localDiarization != null && { localDiarization }),
         ...(noisePreset !== undefined && { noisePreset: noisePreset ?? null }),
         ...(confidenceThreshold != null && { confidenceThreshold }),
         ...(confidenceHighlightEnabled != null && { confidenceHighlightEnabled }),
@@ -1793,6 +1813,19 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       import("../lib/ipc").then(({ setEchoCancellation }) =>
         setEchoCancellation(echoCancellation ?? true)
           .catch((e) => console.warn("[configStore] Failed to sync echo cancellation on load:", e))
+      );
+
+      // Sync local speaker detection to the backend (it starts off; an old
+      // saved config without the key stays off).
+      import("../lib/ipc").then(({ setLocalDiarization }) =>
+        setLocalDiarization(localDiarization ?? false)
+          .catch((e) => console.warn("[configStore] Failed to sync local speaker detection on load:", e))
+      );
+
+      import("../lib/ipc").then(({ getSpeakerModelStatus }) =>
+        getSpeakerModelStatus()
+          .then((status) => set({ speakerModelReady: status.downloaded }))
+          .catch(() => {})
       );
 
       // Sync every CLI agent's config to the backend (it starts with the

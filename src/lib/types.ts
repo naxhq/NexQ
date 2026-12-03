@@ -720,6 +720,15 @@ export interface WhisperDualPassConfig {
   pauseSecs: number;
 }
 
+/** The speaker model behind "Tell speakers apart on this PC" (mirrors SpeakerModelStatus in Rust). */
+export interface SpeakerModelStatus {
+  engine: string;
+  model_id: string;
+  display_name: string;
+  size_bytes: number;
+  downloaded: boolean;
+}
+
 export interface ModelDownloadProgress {
   engine: string;
   model_id: string;

@@ -8,6 +8,7 @@ mod contract;
 pub mod context;
 pub mod credentials;
 pub mod db;
+pub mod diarize;
 pub mod import;
 pub mod intelligence;
 pub mod jobs;
@@ -81,6 +82,7 @@ use commands::network_commands;
 // == MODULE COMMANDS: personal sources ==
 use commands::sources_commands;
 // == MODULE COMMANDS: models ==
+use commands::diarization_commands;
 use commands::model_commands;
 // == MODULE COMMANDS: screen capture ==
 use commands::screen_capture_commands;
@@ -789,6 +791,8 @@ pub fn run() {
             them_source_commands::set_them_audio_source,
             them_source_commands::sync_them_audio_source,
             them_source_commands::get_them_source_status,
+            diarization_commands::set_local_diarization,
+            diarization_commands::get_speaker_model_status,
             audio_commands::ensure_ipolicy_override,
             // == COMMANDS: stt ==
             stt_commands::set_stt_provider,

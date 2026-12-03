@@ -56,6 +56,7 @@ import {
 } from "lucide-react";
 import { BUILT_IN_PRESETS, type MeetingPreset, applyPreset } from "./presets";
 import { ThemAudioSourceSettings } from "./ThemAudioSourceSettings";
+import { LocalDiarizationSetting } from "./LocalDiarizationSetting";
 
 // STT provider options (whisper_cpp is a live engine: voice-activity detection plus fast passes)
 const STT_OPTIONS: {
@@ -543,6 +544,8 @@ export function MeetingAudioSettings() {
           </button>
         </div>
       )}
+
+      <LocalDiarizationSetting />
 
       {/* ── Recording Toggle (full-width row) ── */}
       <div className="flex items-center justify-between rounded-xl border border-border/20 bg-card/40 px-4 py-3">

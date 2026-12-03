@@ -27,6 +27,7 @@ import type {
   ThemSourceStatus,
   MeetingPromptInfo,
   StealthSupport,
+  SpeakerModelStatus,
   LogInfo,
   AllActionConfigs,
   AudioDeviceList,
@@ -220,6 +221,16 @@ export async function setSourceMuted(source: "you" | "them", muted: boolean): Pr
 /** Echo cancellation for "You" (the speakers' sound removed from the mic). */
 export async function setEchoCancellation(enabled: boolean): Promise<void> {
   return invoke("set_echo_cancellation", { enabled });
+}
+
+/** "Tell speakers apart on this PC": read by the backend when a meeting starts. */
+export async function setLocalDiarization(enabled: boolean): Promise<void> {
+  return invoke("set_local_diarization", { enabled });
+}
+
+/** The speaker model "Tell speakers apart on this PC" uses, and whether it is on this PC. */
+export async function getSpeakerModelStatus(): Promise<SpeakerModelStatus> {
+  return invoke<SpeakerModelStatus>("get_speaker_model_status");
 }
 
 /** Get current mute status for both sources. */
