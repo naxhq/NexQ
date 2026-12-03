@@ -335,7 +335,7 @@ Setup details, debugging and logs are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.
 
 ## Contributing
 
-Bug reports, docs, translations, new providers and macOS testing are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and look for [`good first issue`](https://github.com/naxhq/NexQ/labels/good%20first%20issue) and [`help wanted`](https://github.com/naxhq/NexQ/labels/help%20wanted). Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Ideas and priorities live in [feature requests](https://github.com/naxhq/NexQ/issues/new?template=feature_request.yml) and [Discussions](https://github.com/naxhq/NexQ/discussions).
+Bug reports, docs, [translations](docs/contributing-translations.md), new providers and macOS testing are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and look for [`good first issue`](https://github.com/naxhq/NexQ/labels/good%20first%20issue) and [`help wanted`](https://github.com/naxhq/NexQ/labels/help%20wanted). Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Ideas and priorities live in [feature requests](https://github.com/naxhq/NexQ/issues/new?template=feature_request.yml) and [Discussions](https://github.com/naxhq/NexQ/discussions).
 
 ## Community and support
 

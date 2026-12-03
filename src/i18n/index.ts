@@ -2,11 +2,11 @@ import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import { DEFAULT_NAMESPACE, NAMESPACES, type Namespace } from "./namespaces";
 import { PSEUDO_LOCALE, pseudoizeTree } from "./pseudo";
-import { SOURCE_LANGUAGE, isKnownLanguage } from "./languages";
+import { SOURCE_LANGUAGE, isKnownLanguage, languageDirection } from "./languages";
 
 export { NAMESPACES, type Namespace } from "./namespaces";
 export { PSEUDO_LOCALE, pseudoize } from "./pseudo";
-export { LANGUAGES, SOURCE_LANGUAGE, intlLocale, isKnownLanguage, type LanguageInfo } from "./languages";
+export { LANGUAGES, SOURCE_LANGUAGE, intlLocale, isKnownLanguage, languageDirection, type LanguageInfo } from "./languages";
 export { useT, useLanguage } from "./useT";
 export { useFormat, formatNumber, formatPercent, formatDate, formatTime, formatDateTime, formatRelative, formatList, formatDuration } from "./format";
 
@@ -20,16 +20,17 @@ const coreEnglish = import.meta.glob("./locales/en/{common,help,app}.json", {
   eager: true,
   import: "default",
 }) as Record<string, object>;
-const lazyEnglish = import.meta.glob(["./locales/en/*.json", "!./locales/en/{common,help,app}.json"], {
+// language.json (name, direction) is not a catalog: src/i18n/languages.ts reads it.
+const lazyEnglish = import.meta.glob(["./locales/en/*.json", "!./locales/en/{common,help,app,language}.json"], {
   import: "default",
 }) as Record<string, () => Promise<object>>;
 // Tests render screens without a lazy loader (and some reset the module registry), so there every
 // English catalog is in at start. The build replaces MODE with a constant and drops this branch.
 const testEnglish: Record<string, object> =
   import.meta.env?.MODE === "test"
-    ? (import.meta.glob("./locales/en/*.json", { eager: true, import: "default" }) as Record<string, object>)
+    ? (import.meta.glob(["./locales/en/*.json", "!./locales/en/language.json"], { eager: true, import: "default" }) as Record<string, object>)
     : {};
-const others = import.meta.glob(["./locales/*/*.json", "!./locales/en/*.json"], { import: "default" }) as Record<
+const others = import.meta.glob(["./locales/*/*.json", "!./locales/en/*.json", "!./locales/*/language.json"], { import: "default" }) as Record<
   string,
   () => Promise<object>
 >;
@@ -134,7 +135,8 @@ export async function setLanguage(lang: string | null | undefined): Promise<void
   await i18n.changeLanguage(next);
   if (typeof document !== "undefined") {
     document.documentElement.lang = next === PSEUDO_LOCALE ? "en" : next;
-    document.documentElement.dir = "ltr";
+    // Only the direction of the text flows: the layout is not mirrored yet (docs/contributing-translations.md).
+    document.documentElement.dir = languageDirection(next);
   }
 }
 

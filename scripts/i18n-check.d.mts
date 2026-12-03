@@ -1,5 +1,5 @@
 export interface Problem {
-  kind: "missing" | "extra" | "empty" | "placeholders" | "plural";
+  kind: "missing" | "extra" | "empty" | "placeholders" | "plural" | "language";
   ns: string;
   key: string;
   detail: string;
@@ -7,8 +7,17 @@ export interface Problem {
 export interface LangProblem extends Problem {
   lang: string;
 }
+export interface LanguageFile {
+  code: string;
+  name: string;
+  englishName: string;
+  preview: boolean;
+  dir: "ltr" | "rtl";
+}
 export interface Catalog {
   lang: string;
+  /** The folder's language.json (null when missing). Absent in hand-built catalogs. */
+  info?: LanguageFile | null;
   namespaces: Record<string, Record<string, unknown>>;
 }
 export interface RawLiteral {
@@ -28,7 +37,10 @@ export function tokensOf(text: string): string[];
 export function pluralForms(lang: string): string[];
 export function compareCatalog(lang: string, ns: string, source: Record<string, unknown>, target: Record<string, unknown>): Problem[];
 export function loadCatalogs(dir?: string): Catalog[];
-export function checkCatalogs(catalogs: Catalog[]): { problems: LangProblem[]; coverage: Record<string, number> };
+export function checkCatalogs(catalogs: Catalog[]): { problems: LangProblem[]; warnings: LangProblem[]; coverage: Record<string, number> };
+export function checkLanguageInfo(lang: string, info: unknown): LangProblem[];
+export function pluralBase(key: string): { base: string; form: string } | null;
+export function languageProgress(source: { namespaces: Record<string, Record<string, unknown>> }, target: Catalog): { total: number; missing: Array<{ ns: string; key: string; en: string }> };
 export function stripComments(src: string): string;
 export function findRawLiterals(source: string): RawLiteral[];
 export function loadAllowlist(file?: string): Allowlist;

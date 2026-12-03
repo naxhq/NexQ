@@ -27,7 +27,8 @@ You do not need to write Rust to help.
 - **Test on macOS.** macOS support (Apple Silicon) is in beta. Real-world reports on different Macs, audio setups and meeting apps are very valuable.
 - **Improve the docs.** The [user guide](docs/user-guide/) and developer docs ([architecture](docs/ARCHITECTURE.md), [development](docs/DEVELOPMENT.md)) always need clearer steps and fresh screenshots.
 - **Suggest features.** Use the [feature request form](https://github.com/naxhq/NexQ/issues/new?template=feature_request.yml) and describe the problem before the solution.
-- **Add languages and providers.** New STT languages, translation targets, and STT or LLM providers are well-scoped contributions.
+- **Translate NexQ.** Adding a language is a folder of JSON files and one command, and you can send it one screen at a time. See [Adding a language](docs/contributing-translations.md).
+- **Add providers.** New STT languages, translation targets, and STT or LLM providers are well-scoped contributions.
 - **Fix issues.** Look for [`good first issue`](https://github.com/naxhq/NexQ/labels/good%20first%20issue) and [`help wanted`](https://github.com/naxhq/NexQ/labels/help%20wanted).
 - **Review pull requests.** Trying a branch locally and reporting what you saw is real help.
 

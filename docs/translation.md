@@ -1,10 +1,10 @@
 # Translating NexQ
 
-`src/i18n/termbase.json` is the one list of product words that must be translated the same way everywhere, plus the words that must never be translated and the style of each language. Read it before you translate, review or machine-translate any catalog in `src/i18n/locales/`. It covers German (de), Spanish (es), French (fr), Brazilian Portuguese (pt-BR), Simplified Chinese (zh-CN) and Japanese (ja).
+`src/i18n/termbase.json` is the one list of product words that must be translated the same way everywhere, plus the words that must never be translated and the style of each language. Read it before you translate, review or machine-translate any catalog in `src/i18n/locales/`. It covers every language folder in `src/i18n/locales/` (today German (de), Spanish (es), French (fr), Brazilian Portuguese (pt-BR), Simplified Chinese (zh-CN) and Japanese (ja)). To add a language, follow [contributing-translations.md](contributing-translations.md).
 
 ## What is in the file
 
-- `terms`: about 200 entries. Each has the English term (`en`), what it means in NexQ (`meaning`), its part of speech (`pos`), and `tr` with one wording per language. A value of `keep` means the English word stays. `note` explains a choice when it is not obvious.
+- `terms`: about 200 entries. Each has the English term (`en`), what it means in NexQ (`meaning`), its part of speech (`pos`), and `tr` with one wording per language (one for every `language.json` folder). A value of `keep` means the English word stays. `note` explains a choice when it is not obvious.
 - `doNotTranslate`: brands and models (NexQ, Deepgram, Parakeet, Whisper, OpenCode, Claude Desktop, Claude Code, Ollama and more), acronyms (ICS, MCP, API, CLI, WER and more), key names (Ctrl, Esc, Enter), and the rule for placeholders such as `{{count}}`.
 - `style`: for each language, the register (formal or not), casing, punctuation, how to handle length, and gender. `_all` holds the rules every language shares.
 - `decisions.youThem`: the label chosen for the two sides of a meeting, per language.
@@ -41,9 +41,9 @@ In running text, put the label in quotation marks or reword. Do not turn a label
 
 ## Add or change a term
 
-1. Add an entry to `terms` in `src/i18n/termbase.json` with a unique lower-case `id` (letters, digits, underscore), `en`, `pos`, `meaning` and all six translations. Use `keep` only when the English word stays.
+1. Add an entry to `terms` in `src/i18n/termbase.json` with a unique lower-case `id` (letters, digits, underscore), `en`, `pos`, `meaning` and a translation for every language. Use `keep` only when the English word stays.
 2. If the term contains a product name or acronym, check it is in `doNotTranslate`; if it is new there, add it.
-3. Run `npx vitest run src/i18n/termbase.test.ts`. It checks that the file parses, every entry has all six languages, placeholders survive, no dashes are used, and no do-not-translate term is written differently in a translation.
+3. Run `npx vitest run src/i18n/termbase.test.ts`. It checks that the file parses, every entry has every language, placeholders survive, no dashes are used, and no do-not-translate term is written differently in a translation.
 4. When you change a translation that is already in a catalog, search the catalogs for the old wording and update them in the same change.
 
 ## Open questions
