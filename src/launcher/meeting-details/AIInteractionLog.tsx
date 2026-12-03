@@ -1,6 +1,7 @@
 import type { AIInteraction } from "../../lib/types";
 import type { ChatItem } from "../../hooks/useMeetingChat";
-import { formatRelativeTime, getModeLabel } from "../../lib/utils";
+import { formatRelativeTime } from "../../lib/utils";
+import { modeDisplayName } from "../../lib/actionNames";
 import { useT } from "../../i18n";
 import { MessageSquare, ChevronDown, ChevronUp } from "lucide-react";
 
@@ -29,7 +30,7 @@ export function AIInteractionLog({ interactions, chat = [], expandedId, onToggle
         <LogRow
           key={interaction.id}
           id={interaction.id}
-          label={getModeLabel(interaction.mode)}
+          label={modeDisplayName(interaction.mode, t)}
           title={interaction.question_context}
           aside={t("units.ms", { ms: interaction.latency_ms })}
           meta={`${interaction.provider}/${interaction.model}`}
@@ -48,7 +49,7 @@ export function AIInteractionLog({ interactions, chat = [], expandedId, onToggle
             <LogRow
               key={answer.id}
               id={answer.id}
-              label={getModeLabel("MeetingAsk")}
+              label={modeDisplayName("MeetingAsk", t)}
               title={question.content}
               meta={answer.model ?? undefined}
               time={formatRelativeTime(new Date(question.createdAt).toISOString())}

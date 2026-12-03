@@ -10,8 +10,8 @@ import {
   formatRelativeTime,
   getSpeakerLabel,
   getSpeakerColor,
-  getModeLabel,
 } from "../lib/utils";
+import { modeDisplayName } from "../lib/actionNames";
 import {
   ArrowLeft,
   FileText,
@@ -277,7 +277,7 @@ function AIInteractionLog({
             >
               <div className="flex items-center gap-2.5">
                 <span className="rounded-lg bg-primary/10 px-2 py-0.5 text-meta font-medium text-primary">
-                  {getModeLabel(interaction.mode)}
+                  {modeDisplayName(interaction.mode, t)}
                 </span>
                 <span className="text-xs text-foreground/70 truncate max-w-[220px]">
                   {interaction.question_context}
