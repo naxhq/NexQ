@@ -879,7 +879,7 @@ fn end_on_failed_call(shared: &Shared, error: &str) -> AgentError {
     } else {
         acp::classify_acp_error(None, error)
     };
-    AgentError::Cli(kind, format!("{} could not get an answer from the model: {error}", shared.profile.display()))
+    AgentError::Cli(kind, super::opencode::no_answer_error(shared.profile.display(), error))
 }
 
 /// The `session/prompt` response as the turn's outcome.

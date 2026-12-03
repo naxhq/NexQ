@@ -54,6 +54,7 @@ use super::super::models::ClaudeModelInfo;
 use super::permission::PermissionPolicy;
 use super::profile::OPENCODE_AGENT;
 use serde_json::Value;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 /// The provider id OpenCode gives its own hosted models (OpenCode Zen, and its free
@@ -499,7 +500,16 @@ pub fn required_release(version_output: Option<&str>) -> Option<String> {
 /// Is this the error of an OpenCode turn that ended on a spent allowance (a usage cap, not a
 /// rate limit that outlasted the grace)? Said by `AcpSession` in `end_on_failed_call`.
 pub fn is_cap_turn_error(error: &str) -> bool {
-    error.starts_with("OpenCode could not get an answer from the model") && is_usage_cap(error)
+    error.starts_with(&format!("OpenCode {NO_ANSWER}")) && is_usage_cap(error)
+}
+
+/// What an agent's turn says when the model call behind it failed: `<agent> <this>: <reason>`.
+/// One text for the session that writes it ([`no_answer_error`]), the cap check above and the tests.
+pub const NO_ANSWER: &str = "could not get an answer from the model";
+
+/// The error of a turn that ended because the model call failed.
+pub fn no_answer_error(agent: &str, reason: &str) -> String {
+    format!("{agent} {NO_ANSWER}: {reason}")
 }
 
 /// `1.19.x`: the release line NexQ is tested with, as screens name it.
@@ -587,7 +597,10 @@ pub fn login_from(models: &[(String, String)], signed_in: &[String]) -> OpenCode
 /// cannot be told from the paid one) are left out: NexQ never runs them.
 /// A model of a provider with no entry in `auth.json` is there because of a key
 /// in the environment, and says it bills per use. Nothing is picked for the user.
-pub fn catalog_models(models: &[(String, String)], signed_in: &[String]) -> Vec<ClaudeModelInfo> {
+///
+/// `images` says which models read images (see [`parse_image_support`]). A model it does not
+/// mention stays "not said", and the Ask box then sends an image anyway, with a note.
+pub fn catalog_models(models: &[(String, String)], signed_in: &[String], images: &HashMap<String, bool>) -> Vec<ClaudeModelInfo> {
     models
         .iter()
         .filter(|(id, _)| !is_opencode_hosted(id))
@@ -601,10 +614,56 @@ pub fn catalog_models(models: &[(String, String)], signed_in: &[String]) -> Vec<
                 supports_effort: false,
                 effort_levels: Vec::new(),
                 default_effort: None,
-                takes_images: None,
+                takes_images: image_support_of(id, images),
             }
         })
         .collect()
+}
+
+/// Whether the model `id` reads images. The ACP list may add a variant after the model
+/// (`provider/model/high`); `opencode models` names the model alone, so the longest
+/// leading part of `id` that it lists is the one that counts.
+fn image_support_of(id: &str, images: &HashMap<String, bool>) -> Option<bool> {
+    let mut name = id;
+    loop {
+        if let Some(says) = images.get(name) {
+            return Some(*says);
+        }
+        name = &name[..name.rfind('/')?];
+    }
+}
+
+/// Which models read images, from `opencode models --verbose`: a line `provider/model`, then that
+/// model's metadata as a JSON object, one block after the other. A model whose block has no
+/// `capabilities.input.image` is left out (it says nothing), so a block that does not parse
+/// never turns into "no".
+pub fn parse_image_support(verbose_output: &str) -> HashMap<String, bool> {
+    let mut found = HashMap::new();
+    let mut id: Option<&str> = None;
+    let mut block = String::new();
+    for line in verbose_output.lines() {
+        let line = line.trim_end_matches('\r');
+        if block.is_empty() {
+            let t = line.trim();
+            if line == "{" {
+                block.push_str("{\n");
+            } else if !t.is_empty() && !t.starts_with('{') && t.contains('/') && !t.contains(char::is_whitespace) {
+                id = Some(t);
+            }
+            continue;
+        }
+        block.push_str(line);
+        block.push('\n');
+        if line == "}" {
+            if let (Some(name), Ok(v)) = (id.take(), serde_json::from_str::<Value>(&block)) {
+                if let Some(says) = v["capabilities"]["input"]["image"].as_bool() {
+                    found.insert(name.to_string(), says);
+                }
+            }
+            block.clear();
+        }
+    }
+    found
 }
 
 #[cfg(test)]
@@ -655,8 +714,8 @@ mod tests {
         for cap in ["You have reached your monthly spend limit.", "Your daily allowance is used up."] {
             assert!(is_usage_cap(cap), "{cap}");
         }
-        assert!(is_cap_turn_error("OpenCode could not get an answer from the model: Free usage limit reached."));
-        assert!(!is_cap_turn_error("OpenCode could not get an answer from the model: Upstream request failed: Model is unavailable."));
+        assert!(is_cap_turn_error(&no_answer_error("OpenCode", "Free usage limit reached.")));
+        assert!(!is_cap_turn_error(&no_answer_error("OpenCode", "Upstream request failed: Model is unavailable.")));
         assert!(!is_cap_turn_error("Claude usage limit reached"));
     }
 
@@ -1004,7 +1063,7 @@ mod tests {
     #[test]
     fn free_cloud_models_are_not_offered_and_an_environment_key_says_it_bills() {
         let list = models(&["opencode/big-pickle", "anthropic/claude-x", "openai/gpt-x"]);
-        let catalog = catalog_models(&list, &["anthropic".into()]);
+        let catalog = catalog_models(&list, &["anthropic".into()], &HashMap::new());
         let values: Vec<&str> = catalog.iter().map(|m| m.value.as_str()).collect();
         assert_eq!(values, ["anthropic/claude-x", "openai/gpt-x"], "no free model, whatever else is listed");
         // anthropic is signed in (auth.json); openai is there because of a key in the environment.
@@ -1013,12 +1072,50 @@ mod tests {
         assert!(ENV_KEY_NOTE.contains("per use") && !ENV_KEY_NOTE.contains(char::from_u32(0x2014).unwrap()));
         assert!(catalog.iter().all(|m| !m.supports_effort && m.effort_levels.is_empty()));
         // Only free ones listed and nothing signed in: an empty catalog.
-        assert!(catalog_models(&models(&["opencode/big-pickle"]), &[]).is_empty());
+        assert!(catalog_models(&models(&["opencode/big-pickle"]), &[], &HashMap::new()).is_empty());
         // Not even with a key for OpenCode Zen: its free tier cannot be told from the paid one.
-        assert!(catalog_models(&models(&["opencode/big-pickle"]), &["opencode".into()]).is_empty());
+        assert!(catalog_models(&models(&["opencode/big-pickle"]), &["opencode".into()], &HashMap::new()).is_empty());
         assert!(is_opencode_hosted("opencode/big-pickle") && !is_opencode_hosted("openai/opencode"));
         assert!(is_free_cloud_model("opencode/x", &[]) && !is_free_cloud_model("opencode/x", &["opencode".into()]));
         assert!(!is_free_cloud_model("openai/opencode", &[]), "only the provider part counts");
+    }
+
+    const MODELS_VERBOSE: &str = include_str!("testdata/opencode_models_verbose.txt");
+
+    #[test]
+    fn the_models_listing_says_which_models_read_images() {
+        let support = parse_image_support(MODELS_VERBOSE);
+        assert_eq!(support.get("opencode/deepseek-v4.1-flash-free"), Some(&true));
+        assert_eq!(support.get("opencode/beam-free"), Some(&false));
+        assert_eq!(support.len(), 2);
+        // Windows line endings, noise before the first block and a block that does not parse.
+        let crlf = format!("INFO starting\r\n{}", MODELS_VERBOSE.replace('\n', "\r\n"));
+        assert_eq!(parse_image_support(&crlf), support);
+        let broken = "a/b\n{\n  \"capabilities\": {\n}\nc/d\n{\n  \"capabilities\": {\"input\": {\"image\": true}}\n}\n";
+        let found = parse_image_support(broken);
+        assert!(!found.contains_key("a/b"), "a block that does not parse says nothing");
+        assert_eq!(found.get("c/d"), Some(&true));
+        // A block with no image field says nothing: never read as "no".
+        assert!(parse_image_support("x/y\n{\n  \"capabilities\": {}\n}\n").is_empty());
+        assert!(parse_image_support("").is_empty());
+    }
+
+    #[test]
+    fn the_catalog_carries_what_each_model_says_about_images_and_nothing_else() {
+        let list = models(&["anthropic/claude-x", "openai/gpt-text", "google/gemini-y/high", "other/unknown"]);
+        let images: HashMap<String, bool> =
+            [("anthropic/claude-x", true), ("openai/gpt-text", false), ("google/gemini-y", true)].iter().map(|(k, v)| (k.to_string(), *v)).collect();
+        let catalog = catalog_models(&list, &["anthropic".into(), "openai".into(), "google".into()], &images);
+        let says: Vec<Option<bool>> = catalog.iter().map(|m| m.takes_images).collect();
+        assert_eq!(says, [Some(true), Some(false), Some(true), None], "a variant counts for its model; a model the listing lacks says nothing");
+    }
+
+    #[test]
+    fn the_failed_call_text_has_one_source() {
+        let text = no_answer_error("OpenCode", "Free usage limit reached.");
+        assert_eq!(text, "OpenCode could not get an answer from the model: Free usage limit reached.");
+        assert!(is_cap_turn_error(&text));
+        assert!(!is_cap_turn_error(&no_answer_error("Antigravity", "Free usage limit reached.")));
     }
 
     #[test]

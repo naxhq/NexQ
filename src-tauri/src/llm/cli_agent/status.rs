@@ -244,6 +244,31 @@ pub(super) async fn opencode_probe(program: PathBuf) -> Result<Vec<(String, Stri
     opencode_probe_for(program, version.as_deref()).await
 }
 
+/// Which OpenCode models read images, from `opencode models --verbose` (nothing is sent to a
+/// model). Run in the probe's own environment, so it sees the same providers and none of the
+/// user's config, and keeps its sessions in memory. Best effort: when it cannot be run or read
+/// the answer is empty and every model "does not say".
+pub(super) async fn opencode_image_support(program: &std::path::Path) -> std::collections::HashMap<String, bool> {
+    let launch = super::spawner::opencode_probe_launch(program.to_path_buf());
+    let mut cmd = tokio::process::Command::new(program);
+    cmd.args(["models", "--verbose"]).kill_on_drop(true).current_dir(std::env::temp_dir());
+    cmd.stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+    // The provider keys stay (OpenCode takes the user's own that way); only its config switches go.
+    for key in &launch.env_remove {
+        cmd.env_remove(key);
+    }
+    for (key, value) in &launch.env_set {
+        cmd.env(key, value);
+    }
+    #[cfg(windows)]
+    cmd.creation_flags(0x0800_0000);
+    let out = match tokio::time::timeout(super::codex::launch::PROBE_TIMEOUT, cmd.output()).await {
+        Ok(Ok(out)) if out.status.success() => out,
+        _ => return Default::default(),
+    };
+    super::acp::opencode::parse_image_support(&String::from_utf8_lossy(&out.stdout))
+}
+
 /// `--version` of a binary.
 pub(super) async fn version_of(program: &std::path::Path, prefix_args: &[String]) -> Option<String> {
     let (ok, stdout, _) = run_probe(program, prefix_args, &["--version"]).await?;
@@ -371,7 +396,12 @@ pub async fn cli_agent_status(kind: CliAgentKind) -> (CliAgentStatus, Option<Vec
                     log::warn!("OpenCode login probe failed: {e}");
                 }
             }
-            (version, auth, probe.ok().map(|m| opencode_catalog(&m, &signed_in)))
+            // Which models read images: asked only once the probe worked (so the version is a tested one).
+            let images = match &probe {
+                Ok(models) if models.iter().any(|(id, _)| !super::acp::opencode::is_opencode_hosted(id)) => opencode_image_support(&program).await,
+                _ => Default::default(),
+            };
+            (version, auth, probe.ok().map(|m| opencode_catalog(&m, &signed_in, &images)))
         }
     };
     let required_version = required_version_for(kind, version.as_deref());
