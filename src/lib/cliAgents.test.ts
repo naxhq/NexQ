@@ -11,6 +11,7 @@ import {
   opencodeOffered,
   agentNeedsModel,
   opencodeModelName,
+  opencodeModelLabel,
   opencodeProviderGroups,
   resolveListedModel,
   visibleCliAgents,
@@ -61,6 +62,10 @@ describe("OpenCode needs a model picked", () => {
     expect(groups.map((g) => g.label)).toEqual(["Anthropic", "GitHub Copilot"]);
     expect(opencodeModelName(listed[1])).toBe("GPT-5");
     expect(opencodeModelName(model("x/y", ""))).toBe("x/y");
+    // A model known not to read images says so in a list; one that does, or that nobody says, does not
+    expect(opencodeModelLabel({ ...listed[1], takes_images: false })).toBe("GPT-5 (text only)");
+    expect(opencodeModelLabel({ ...listed[1], takes_images: true })).toBe("GPT-5");
+    expect(opencodeModelLabel(listed[1])).toBe("GPT-5");
   });
 });
 

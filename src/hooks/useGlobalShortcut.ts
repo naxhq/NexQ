@@ -15,7 +15,7 @@ import { endMeetingFromThisWindow } from "./useUpdater";
 import { showToast } from "../stores/toastStore";
 import { useConfigStore } from "../stores/configStore";
 import { formatShortcut, normalizeAccelerator, reservedShortcutAction, screenCaptureSupported } from "../lib/shortcutLabel";
-import { providerReadsImages } from "../lib/imageAttachments";
+import { canAttachImages } from "../lib/imageAttachments";
 import { forwardChordToEditor, keyBelongsToFocusedControl, modeForKeyEvent } from "../lib/hotkeys";
 import { captureScreenIntoAsk } from "../lib/screenCapture";
 import { askAboutSelection, SELECTION_MODES } from "../lib/transcriptSelection";
@@ -100,7 +100,7 @@ export function useGlobalShortcut() {
   const stealthShortcut = useConfigStore((s) => s.stealthShortcut);
   const assistShortcut = useConfigStore((s) => s.assistShortcut);
   const captureShortcut = useConfigStore((s) => s.captureShortcut);
-  const canReadImages = useConfigStore((s) => providerReadsImages(s.llmProvider));
+  const canReadImages = useConfigStore((s) => canAttachImages(s));
   const meetingActive = useMeetingStore((s) => !!s.activeMeeting);
 
   // Assist from any app (Space only works while the overlay has focus). Held

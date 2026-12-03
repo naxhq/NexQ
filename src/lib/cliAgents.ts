@@ -5,6 +5,7 @@
 import type { CliLogoId } from "../components/icons/ProviderLogos";
 import { CLAUDE_EFFORT_VALUES, CLI_EFFORT_RANKS, effectiveEffort, findClaudeModel, isClaudeAlias } from "./claudeModels";
 import { isMacPlatform } from "./shortcutLabel";
+import i18n from "../i18n";
 import type { ClaudeCliConfig, ClaudeModelInfo, CliAgentKind } from "./types";
 
 export interface CliAgentInfo {
@@ -242,6 +243,12 @@ function displayProvider(m: ClaudeModelInfo): string | null {
 export function opencodeModelName(m: ClaudeModelInfo): string {
   const at = (m.display_name ?? "").indexOf("/");
   return (at > 0 ? m.display_name.slice(at + 1) : m.display_name) || m.value;
+}
+
+/** The name in a model list: a model that is known not to read images says so, so nobody pastes a screenshot into it. */
+export function opencodeModelLabel(m: ClaudeModelInfo): string {
+  const name = opencodeModelName(m);
+  return m.takes_images === false ? `${name}${i18n.t("images.textOnlySuffix", { ns: "wizard" })}` : name;
 }
 
 /** OpenCode's models grouped by provider, in the order the providers first appear. */

@@ -11,6 +11,10 @@ import {
   fitWithin,
   imageFilesFrom,
   providerReadsImages,
+  canAttachImages,
+  imageNote,
+  imageRefusal,
+  imageVision,
   imageProblem,
   prepareImage,
   previewSrc,
@@ -175,10 +179,58 @@ describe("clipboardHasText", () => {
 });
 
 describe("providerReadsImages", () => {
-  it("is true only for Claude (subscription)", () => {
+  it("is true only for Claude (subscription) and OpenCode", () => {
     expect(providerReadsImages("claude_cli")).toBe(true);
-    for (const other of ["openai", "anthropic", "ollama", "groq", "custom", ""]) {
+    expect(providerReadsImages("opencode_cli")).toBe(true);
+    for (const other of ["openai", "anthropic", "ollama", "groq", "custom", "codex_cli", "antigravity_cli", ""]) {
       expect(providerReadsImages(other)).toBe(false);
     }
+  });
+});
+
+describe("images with OpenCode: the Fast model decides", () => {
+  const entry = (value: string, takes_images?: boolean) => ({
+    value,
+    resolved_model: value,
+    display_name: value,
+    description: "",
+    supports_effort: false,
+    effort_levels: [],
+    ...(takes_images === undefined ? {} : { takes_images }),
+  });
+  const state = (fast: string, catalog: ReturnType<typeof entry>[]) => ({
+    llmProvider: "opencode_cli",
+    cliAgentConfigs: { opencode_cli: { fast_model: fast } },
+    cliAgentModels: { opencode_cli: catalog },
+  });
+
+  it("reads, can't see, or unknown, from takes_images", () => {
+    expect(imageVision(state("a/x", [entry("a/x", true)]))).toBe("reads");
+    expect(imageVision(state("a/x", [entry("a/x", false)]))).toBe("blind");
+    expect(imageVision(state("a/x", [entry("a/x")]))).toBe("unknown");
+    expect(imageVision(state("a/x", [entry("b/y", false)]))).toBe("unknown");
+    expect(imageVision(state("", []))).toBe("unknown");
+    expect(imageVision({ llmProvider: "claude_cli" })).toBe("reads");
+    expect(imageVision({ llmProvider: "openai" })).toBe("blind");
+  });
+
+  it("only a model known to be blind stops an attachment", () => {
+    expect(canAttachImages(state("a/x", [entry("a/x", false)]))).toBe(false);
+    expect(canAttachImages(state("a/x", [entry("a/x", true)]))).toBe(true);
+    expect(canAttachImages(state("a/x", []))).toBe(true);
+    expect(canAttachImages({ llmProvider: "openai" })).toBe(false);
+  });
+
+  it("says why, in the plain words", () => {
+    expect(imageRefusal(state("a/x", [entry("a/x", false)]))).toBe("This model can't see images. Pick another model in Settings > LLM.");
+    expect(imageRefusal({ llmProvider: "openai" })).toMatch(/Claude \(subscription\) or OpenCode/);
+    expect(imageRefusal(state("a/x", [entry("a/x", true)]))).toBeNull();
+  });
+
+  it("notes that OpenCode drops images for a text-only model, only when it is not known", () => {
+    expect(imageNote(state("a/x", [entry("a/x")]))).toEqual({ tone: "info", text: "OpenCode leaves images out when its model is text only." });
+    expect(imageNote(state("a/x", [entry("a/x", true)]))).toBeNull();
+    expect(imageNote(state("a/x", [entry("a/x", false)]))?.tone).toBe("warning");
+    expect(imageNote({ llmProvider: "claude_cli" })).toBeNull();
   });
 });

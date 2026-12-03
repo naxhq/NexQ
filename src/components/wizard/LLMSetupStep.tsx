@@ -24,7 +24,7 @@ import {
   agentNeedsModel,
   cliAgentInfo,
   isCliAgent,
-  opencodeModelName,
+  opencodeModelLabel,
   opencodeProviderGroups,
 } from "../../lib/cliAgents";
 import { ProviderLogo } from "../icons/ProviderLogos";
@@ -421,7 +421,7 @@ export function LLMSetupStep({
                             <optgroup key={g.id} label={g.perUse ? `${g.label} (pay per use)` : g.label}>
                               {g.models.map((m) => (
                                 <option key={m.value} value={m.value}>
-                                  {opencodeModelName(m)}
+                                  {opencodeModelLabel(m)}
                                 </option>
                               ))}
                             </optgroup>
