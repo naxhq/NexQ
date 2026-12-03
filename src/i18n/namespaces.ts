@@ -33,6 +33,7 @@ export const NAMESPACES = [
   "connect",
   "settings-stt",
   "images",
+  "settings-cli",
 ] as const;
 
 export type Namespace = (typeof NAMESPACES)[number];

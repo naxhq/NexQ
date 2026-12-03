@@ -96,8 +96,23 @@ const CATALOG: ClaudeModelInfo[] = [
   model("claude-opus-4-6", "claude-opus-4-6", "Opus 4.6", ["low", "medium", "high", "max"]),
 ];
 
-function optionTexts(label: string): string[] {
-  return Array.from((screen.getByLabelText(label) as HTMLSelectElement).options).map((o) => o.textContent ?? "");
+/** The kit Select is a combobox button with a popup list. */
+function combo(name: string): HTMLElement {
+  return screen.getByRole("combobox", { name });
+}
+
+/** Every entry of a picker's list, group headings included (opens the list, reads it, closes it). */
+function optionTexts(name: string): string[] {
+  fireEvent.click(combo(name));
+  const texts = screen.getAllByRole("option").map((o) => o.textContent ?? "");
+  fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
+  return texts;
+}
+
+/** Opens a picker and chooses one entry. */
+function pick(name: string, option: string | RegExp) {
+  fireEvent.click(combo(name));
+  fireEvent.click(screen.getByRole("option", { name: option }));
 }
 
 /** The status the other agents report; Claude's comes from `claudeStatus`. */
@@ -168,7 +183,7 @@ describe("CliAgentSettings", () => {
     claudeStatus(NPM_ONLY);
     renderSettings();
     expect(
-      await screen.findByText("Found an npm install of Claude Code — NexQ needs the native installer"),
+      await screen.findByText("Found an npm install of Claude Code. NexQ needs the native installer."),
     ).toBeInTheDocument();
     expect(screen.getByTestId("claude-status-dot")).toHaveAttribute("data-state", "npm_only");
     expect(screen.getByRole("link", { name: /install claude code/i })).toHaveAttribute(
@@ -292,24 +307,18 @@ describe("CliAgentSettings", () => {
   it("defaults Fast to Haiku · Low and Deep to Sonnet · Medium", async () => {
     renderSettings();
     await screen.findByText(/me@example\.com/);
-    expect(screen.getByLabelText("Fast model")).toHaveValue("haiku");
-    expect(screen.getByLabelText("Fast effort")).toHaveValue("low");
-    expect(screen.getByLabelText("Deep model")).toHaveValue("sonnet");
-    expect(screen.getByLabelText("Deep effort")).toHaveValue("medium");
-    const effortOptions = Array.from(
-      (screen.getByLabelText("Fast effort") as HTMLSelectElement).options,
-    ).map((o) => o.value);
-    expect(effortOptions).toEqual(["low", "medium", "high", "xhigh", "max"]);
-    const modelOptions = Array.from(
-      (screen.getByLabelText("Deep model") as HTMLSelectElement).options,
-    ).map((o) => o.textContent);
-    expect(modelOptions).toEqual(["Haiku", "Sonnet", "Opus", "Fable"]);
+    expect(combo("Fast model")).toHaveTextContent("Haiku");
+    expect(combo("Fast effort")).toHaveTextContent("Low");
+    expect(combo("Deep model")).toHaveTextContent("Sonnet");
+    expect(combo("Deep effort")).toHaveTextContent("Medium");
+    expect(optionTexts("Fast effort")).toEqual(["Low", "Medium", "High", "Extra high", "Max"]);
+    expect(optionTexts("Deep model")).toEqual(["Haiku", "Sonnet", "Opus", "Fable"]);
   });
 
   it("saves a model change and pushes it to the backend", async () => {
     renderSettings();
     await screen.findByText(/me@example\.com/);
-    fireEvent.change(screen.getByLabelText("Deep model"), { target: { value: "opus" } });
+    pick("Deep model", "Opus");
     expect(useConfigStore.getState().cliAgentConfigs.claude_cli.deep_model).toBe("opus");
     await waitFor(() =>
       expect(ipc.setCliAgentConfig).toHaveBeenCalledWith(
@@ -354,7 +363,7 @@ describe("CliAgentSettings", () => {
     await screen.findByText(/me@example\.com/);
     await act(async () => emit("agent_session_status", running));
     expect(screen.queryByText(/applies to the next session/i)).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Fast effort"), { target: { value: "high" } });
+    pick("Fast effort", "High");
     expect(screen.getByText(/applies to the next session/i)).toBeInTheDocument();
     // Once the session ends the hint goes away.
     await act(async () => emit("agent_session_status", { ...running, state: "closed" }));
@@ -374,30 +383,33 @@ describe("CliAgentSettings", () => {
     useConfigStore.setState({ cliAgentModels: { claude_cli: CATALOG } });
     renderSettings();
     await screen.findByText(/me@example\.com/);
-    const groups = Array.from(screen.getByLabelText("Deep model").querySelectorAll("optgroup")).map((g) => g.label);
-    expect(groups).toEqual(["Latest", "Pinned versions"]);
+    // The group names are headings in the list, never a choice.
     expect(optionTexts("Deep model")).toEqual([
-      "Opus — Opus 5.5",
-      "Fable — Fable 5.1",
-      "Sonnet — Sonnet 5.5",
-      "Haiku — Haiku 4.5",
+      "Latest",
+      "Opus · Opus 5.5",
+      "Fable · Fable 5.1",
+      "Sonnet · Sonnet 5.5",
+      "Haiku · Haiku 4.5",
+      "Pinned versions",
       "Opus 4.8",
       "Opus 4.6",
     ]);
     // Defaults stay Haiku (Fast) and Sonnet (Deep).
-    expect(screen.getByLabelText("Fast model")).toHaveValue("haiku");
-    expect(screen.getByLabelText("Deep model")).toHaveValue("sonnet");
+    expect(combo("Fast model")).toHaveTextContent("Haiku");
+    expect(combo("Deep model")).toHaveTextContent("Sonnet");
   });
 
   it("disables the effort picker for a model without effort support", async () => {
     useConfigStore.setState({ cliAgentModels: { claude_cli: CATALOG } });
     renderSettings();
     await screen.findByText(/me@example\.com/);
-    const fastEffort = screen.getByLabelText("Fast effort");
+    const fastEffort = combo("Fast effort");
     expect(fastEffort).toBeDisabled();
-    expect(optionTexts("Fast effort")).toEqual(["Not supported"]);
+    expect(fastEffort).toHaveTextContent("Not supported");
+    // Said in words, not only in a hover tip.
+    expect(screen.getByText("This model doesn't take an effort level.")).toBeInTheDocument();
     // Sonnet takes every level.
-    expect(screen.getByLabelText("Deep effort")).toBeEnabled();
+    expect(combo("Deep effort")).toBeEnabled();
     expect(optionTexts("Deep effort")).toEqual(["Low", "Medium", "High", "Extra high", "Max"]);
   });
 
@@ -412,7 +424,7 @@ describe("CliAgentSettings", () => {
     renderSettings();
     await screen.findByText(/me@example\.com/);
     expect(optionTexts("Deep effort")).toEqual(["Low", "Medium", "High", "Max"]);
-    expect(screen.getByLabelText("Deep effort")).toHaveValue("high");
+    expect(combo("Deep effort")).toHaveTextContent("High");
     expect(useConfigStore.getState().cliAgentConfigs.claude_cli.deep_effort).toBe("xhigh");
   });
 
@@ -426,7 +438,7 @@ describe("CliAgentSettings", () => {
     });
     renderSettings();
     await screen.findByText(/me@example\.com/);
-    expect(screen.getByLabelText("Deep model")).toHaveValue("claude-opus-4-1");
+    expect(combo("Deep model")).toHaveTextContent("claude-opus-4-1");
     expect(screen.getByText("No longer available")).toBeInTheDocument();
     // Only the Deep row warns.
     expect(screen.getAllByText("No longer available")).toHaveLength(1);
@@ -476,9 +488,9 @@ describe("CliAgentSettings", () => {
     await screen.findByText(/me@example\.com/);
     ipc.cliAgentModels.mockRejectedValueOnce(new Error("timed out"));
     fireEvent.click(screen.getByRole("button", { name: /check connection/i }));
-    expect(await screen.findByText("Couldn't refresh model list — showing last known")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't refresh the model list. Showing the last known one.")).toBeInTheDocument();
     // The older list stays usable.
-    expect(screen.getByLabelText("Deep model")).toHaveValue("sonnet");
+    expect(combo("Deep model")).toHaveTextContent("Sonnet");
   });
 
   it("Check connection names the specific problem", async () => {
@@ -514,13 +526,13 @@ describe("CliAgentSettings", () => {
     useConfigStore.setState({ lastModelByProvider: { openai: "gpt-4o" } });
     renderSettings();
     await screen.findByText(/me@example\.com/);
-    fireEvent.change(screen.getByLabelText("Fallback provider"), { target: { value: "openai" } });
+    pick("Fallback provider", "OpenAI");
     const state = useConfigStore.getState();
     expect(state.cliFallbackPinned).toEqual({ claude_cli: true });
     expect(state.cliAgentConfigs.claude_cli.fallback_provider).toBe("openai");
     expect(state.cliAgentConfigs.claude_cli.fallback_model).toBe("gpt-4o");
     // The provider's model list loads for the model picker.
-    await screen.findByRole("option", { name: "Provider's first model" });
+    await waitFor(() => expect(optionTexts("Fallback model")).toContain("Provider's first model"));
     expect(ipc.listModels).toHaveBeenCalledWith(JSON.stringify({ provider_type: "openai" }));
   });
 });
@@ -648,8 +660,8 @@ describe("CliAgentSettings: Antigravity and Codex", () => {
     renderSettings({ selectedProvider: "codex_cli" });
     await screen.findByText("me@openai.example · Plus");
     expect(useConfigStore.getState().cliAgentConfigs.codex_cli.fast_model).toBe("");
-    expect(screen.getByLabelText("Fast model")).toHaveValue("gpt-6-sol");
-    expect(screen.getByLabelText("Deep model")).toHaveValue("gpt-6-sol");
+    expect(combo("Fast model")).toHaveTextContent("GPT-6 Sol");
+    expect(combo("Deep model")).toHaveTextContent("GPT-6 Sol");
     expect(optionTexts("Fast model")).toEqual(["GPT-6 Sol", "GPT-6 Mini", "GPT-6 Max"]);
     // Showing it writes nothing: "first listed" stays the saved choice.
     expect(ipc.setCliAgentConfig).not.toHaveBeenCalled();
@@ -670,9 +682,9 @@ describe("CliAgentSettings: Antigravity and Codex", () => {
     await screen.findByText("me@openai.example · Plus");
     expect(optionTexts("Fast effort")).toEqual(["Low", "Medium", "High"]);
     expect(optionTexts("Deep effort")).toEqual(["Low", "Medium"]);
-    expect(screen.getByLabelText("Fast effort")).toHaveValue("low");
+    expect(combo("Fast effort")).toHaveTextContent("Low");
     // Saved "ultra" runs as the closest level the model takes.
-    expect(screen.getByLabelText("Deep effort")).toHaveValue("medium");
+    expect(combo("Deep effort")).toHaveTextContent("Medium");
     expect(useConfigStore.getState().cliAgentConfigs.codex_cli.deep_effort).toBe("ultra");
   });
 
@@ -688,7 +700,7 @@ describe("CliAgentSettings: Antigravity and Codex", () => {
     renderSettings({ selectedProvider: "codex_cli" });
     await screen.findByText("me@openai.example · Plus");
     // GPT-6 Max has no "low": its default (high) is saved with the model.
-    fireEvent.change(screen.getByLabelText("Fast model"), { target: { value: "gpt-6-max" } });
+    pick("Fast model", "GPT-6 Max");
     expect(useConfigStore.getState().cliAgentConfigs.codex_cli).toMatchObject({
       fast_model: "gpt-6-max",
       fast_effort: "high",
@@ -701,7 +713,7 @@ describe("CliAgentSettings: Antigravity and Codex", () => {
       ),
     );
     // A model that takes the saved effort keeps it.
-    fireEvent.change(screen.getByLabelText("Fast model"), { target: { value: "gpt-6-sol" } });
+    pick("Fast model", "GPT-6 Sol");
     expect(useConfigStore.getState().cliAgentConfigs.codex_cli.fast_effort).toBe("high");
   });
 
@@ -716,8 +728,8 @@ describe("CliAgentSettings: Antigravity and Codex", () => {
     });
     renderSettings({ selectedProvider: "codex_cli" });
     await screen.findByText("me@openai.example · Plus");
-    expect(screen.getByLabelText("Deep model")).toHaveValue("gpt-6-sol");
-    expect(screen.getByText("No longer offered — using GPT-6 Sol")).toBeInTheDocument();
+    expect(combo("Deep model")).toHaveTextContent("GPT-6 Sol");
+    expect(screen.getByText("No longer offered, using GPT-6 Sol")).toBeInTheDocument();
     expect(screen.getAllByText(/No longer offered/)).toHaveLength(1);
   });
 
@@ -726,19 +738,19 @@ describe("CliAgentSettings: Antigravity and Codex", () => {
     useConfigStore.setState({ cliAgentModels: { antigravity_cli: AG_CATALOG } });
     renderSettings({ selectedProvider: "antigravity_cli" });
     await screen.findByText("Signed in with Google");
-    expect(screen.queryByLabelText("Fast effort")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Deep effort")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Fast effort" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Deep effort" })).not.toBeInTheDocument();
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
     expect(optionTexts("Fast model")).toEqual([
       "Gemini 3.8 Flash (Low)",
       "Gemini 4 Neon (Medium)",
       "Gemini 4 Neon (High)",
     ]);
-    expect(screen.getByLabelText("Fast model")).toHaveValue("gemini-3.8-flash-low");
-    expect(screen.getByLabelText("Deep model")).toHaveValue("gemini-4-neon-medium");
+    expect(combo("Fast model")).toHaveTextContent("Gemini 3.8 Flash (Low)");
+    expect(combo("Deep model")).toHaveTextContent("Gemini 4 Neon (Medium)");
     expect(screen.getByText(/puts the effort level in the model name/)).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("Deep model"), { target: { value: "gemini-4-neon-high" } });
+    pick("Deep model", "Gemini 4 Neon (High)");
     await waitFor(() =>
       expect(ipc.setCliAgentConfig).toHaveBeenCalledWith(
         "antigravity_cli",
@@ -847,20 +859,25 @@ describe("CliAgentSettings: Antigravity and Codex", () => {
     expect(screen.getByTestId("opencode-status-dot")).toHaveAttribute("data-state", "pick_model");
     expect(within(tile).getByText("Pick a model")).toBeInTheDocument();
     // Nothing saved: no model is shown as chosen, and the first listed one is not used for them.
-    expect(optionTexts("Fast model")).toEqual(["Pick a model", "Claude Sonnet 4.5", "Claude Opus 4", "Gemini 3 Flash"]);
-    expect(screen.getByLabelText("Fast model")).toHaveValue("");
-    expect(screen.getByLabelText("Deep model")).toHaveValue("");
-    // Grouped by provider; the provider that is there because of a key in the environment says so.
-    const groups = Array.from(screen.getByLabelText("Fast model").querySelectorAll("optgroup")).map((g) => g.label);
-    expect(groups).toEqual(["Anthropic", "Google (pay per use)"]);
+    // Grouped by provider (the group names are headings); the provider that is there because of a key in the environment says so.
+    expect(optionTexts("Fast model")).toEqual([
+      "Pick a model",
+      "Anthropic",
+      "Claude Sonnet 4.5",
+      "Claude Opus 4",
+      "Google (pay per use)",
+      "Gemini 3 Flash",
+    ]);
+    expect(combo("Fast model")).toHaveTextContent("Pick a model");
+    expect(combo("Deep model")).toHaveTextContent("Pick a model");
     expect(screen.getByTestId("opencode-providers")).toHaveTextContent(
       "Connected: Anthropic, Google (key from this PC, pay per use).",
     );
-    expect(screen.queryByLabelText("Fast effort")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Fast effort" })).not.toBeInTheDocument();
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
     expect(screen.getByText(/runs each model at its own effort level/)).toBeInTheDocument();
     // A pick is saved as the provider/model id.
-    fireEvent.change(screen.getByLabelText("Deep model"), { target: { value: "anthropic/claude-opus-4" } });
+    pick("Deep model", "Claude Opus 4");
     await waitFor(() =>
       expect(ipc.setCliAgentConfig).toHaveBeenCalledWith("opencode_cli", expect.objectContaining({ deep_model: "anthropic/claude-opus-4" })),
     );
@@ -877,10 +894,10 @@ describe("CliAgentSettings: Antigravity and Codex", () => {
     });
     renderSettings({ selectedProvider: "opencode_cli" });
     await screen.findByText("Signed in. Pick a model for each tier below.");
-    expect(screen.getByLabelText("Fast model")).toHaveValue("google/gemini-3-flash");
+    expect(combo("Fast model")).toHaveTextContent("Gemini 3 Flash");
     expect(screen.getByTestId("fast_model-note")).toHaveTextContent("bills you per use");
     // A saved model that is no longer offered (a free one is never offered) is not swapped for another.
-    expect(screen.getByLabelText("Deep model")).toHaveValue("");
+    expect(combo("Deep model")).toHaveTextContent("Pick a model");
     expect(screen.getByText("No longer offered. Pick another model.")).toBeInTheDocument();
     expect(cliTierLabel("opencode_cli", "google/gemini-3-flash", "low", OC_CATALOG)).toBe("Google/Gemini 3 Flash");
     expect(cliTierLabel("opencode_cli", "", "low", OC_CATALOG)).toBe("No model picked");
@@ -915,7 +932,7 @@ describe("CliAgentSettings: Antigravity and Codex", () => {
     renderSettings({ selectedProvider: "opencode_cli" });
     await screen.findByText("Signed in to a provider");
     expect(screen.getByTestId("opencode-status-dot")).toHaveAttribute("data-state", "connected");
-    expect(screen.getByLabelText("Fast model")).toHaveValue("anthropic/claude-sonnet-4-5");
+    expect(combo("Fast model")).toHaveTextContent("Claude Sonnet 4.5");
   });
 
   it("OpenCode: says its sessions live in memory only", async () => {
