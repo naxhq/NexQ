@@ -1,5 +1,6 @@
 import { Tooltip } from "../ui/Tooltip";
 import { useT } from "../i18n";
+import { actionDisplayName } from "../lib/actionNames";
 import { ActionTip } from "./ActionTip";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStreamStore } from "../stores/streamStore";
@@ -83,7 +84,7 @@ export function ModeButtons() {
       if (cfg && cfg.visible) {
         result.push({
           mode: cfg.mode,
-          label: cfg.name,
+          label: actionDisplayName(cfg, t),
           shortcut: modeHotkey(modeKey as IntelligenceMode, hotkeys),
           icon: MODE_ICONS[modeKey] || Wand2,
           isCustom: false,
@@ -96,7 +97,7 @@ export function ModeButtons() {
       if (!cfg.isBuiltIn && cfg.visible) {
         result.push({
           mode: cfg.mode,
-          label: cfg.name,
+          label: actionDisplayName(cfg, t),
           shortcut: "",
           icon: Wand2,
           isCustom: true,
@@ -105,7 +106,7 @@ export function ModeButtons() {
     }
 
     return result;
-  }, [actions, hotkeys]);
+  }, [actions, hotkeys, t]);
 
   const handleClick = useCallback(
     (mode: string) => {

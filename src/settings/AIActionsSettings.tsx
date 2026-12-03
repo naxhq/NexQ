@@ -5,6 +5,7 @@ import type { ActionConfig, InstructionPresets } from "../lib/types";
 import { ChevronDown, ChevronRight, RotateCcw, Trash2, Plus } from "lucide-react";
 import { isCliAgent } from "../lib/cliAgents";
 import { useT } from "../i18n";
+import { actionDisplayName } from "../lib/actionNames";
 import { Button, IconButton, Segmented, Select, SettingRow, Switch, Tooltip } from "../ui";
 import { SettingsSection } from "./SettingsSection";
 
@@ -491,6 +492,7 @@ function ActionCard({
 }: ActionCardProps) {
   const t = useT("settings-ai");
   const unusedWithCli = t("behavior.cliUnused");
+  const actionName = actionDisplayName(action, t);
   const Chevron = isExpanded ? ChevronDown : ChevronRight;
   const OverrideChevron = isOverrideExpanded ? ChevronDown : ChevronRight;
 
@@ -517,28 +519,28 @@ function ActionCard({
       {/* Header row: name, expand, delete (custom only), visible switch */}
       <div className="px-3.5">
         <SettingRow
-          label={action.name}
+          label={actionName}
           description={description ?? action.mode}
           help={{ body: t("actions.row.help"), defaultValue: t("common:on") }}
         >
           <div className="flex items-center gap-2">
             {onDelete && (
               <Tooltip content={t("actions.row.deleteTip")}>
-                <IconButton aria-label={t("actions.row.delete", { name: action.name })} onClick={onDelete} className="hover:text-destructive">
+                <IconButton aria-label={t("actions.row.delete", { name: actionName })} onClick={onDelete} className="hover:text-destructive">
                   <Trash2 className="h-3 w-3" aria-hidden />
                 </IconButton>
               </Tooltip>
             )}
             <Tooltip content={isExpanded ? t("actions.row.collapseTip") : t("actions.row.expandTip")}>
               <IconButton
-                aria-label={isExpanded ? t("actions.row.collapse", { name: action.name }) : t("actions.row.expand", { name: action.name })}
+                aria-label={isExpanded ? t("actions.row.collapse", { name: actionName }) : t("actions.row.expand", { name: actionName })}
                 aria-expanded={isExpanded}
                 onClick={onToggleExpand}
               >
                 <Chevron className="h-3 w-3" aria-hidden />
               </IconButton>
             </Tooltip>
-            <Switch checked={action.visible} onChange={onToggleVisible} aria-label={t("actions.row.visibleLabel", { name: action.name })} />
+            <Switch checked={action.visible} onChange={onToggleVisible} aria-label={t("actions.row.visibleLabel", { name: actionName })} />
           </div>
         </SettingRow>
       </div>

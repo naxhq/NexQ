@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useStreamStore, type StreamPhase } from "../stores/streamStore";
 import { useAgentStore } from "../stores/agentStore";
-import { getModeLabel } from "../lib/utils";
-import { actionLabel } from "../lib/userAction";
+import { actionNameForMode } from "../lib/actionNames";
+import { useAIActionsStore } from "../stores/aiActionsStore";
 import { formatDuration, linesLabel } from "./responseFormat";
 import { useT } from "../i18n";
 
@@ -35,6 +35,7 @@ export function ResponseProgress() {
   const mode = useStreamStore((s) => s.currentMode);
   const startedAt = useStreamStore((s) => s.requestStartedAt);
   const meta = useStreamStore((s) => s.streamMeta);
+  const actions = useAIActionsStore((s) => s.configs.actions);
   const asked = useStreamStore((s) => s.requestSources);
   // An answer with a pill on waits for the with-sources session while it starts
   // (the Fast one, or the Deep one a Recap uses).
@@ -49,7 +50,7 @@ export function ResponseProgress() {
   const loadingSources =
     !!asked && (asked.library || asked.tools) && sourcesStarting && (phase === "sending" || phase === "waiting");
   const phaseText = loadingSources ? t("responseProgress.loadingSources") : t(PHASE_KEYS[phase]);
-  const label = mode ? actionLabel(mode) || getModeLabel(mode) : t("responseProgress.answer");
+  const label = mode ? actionNameForMode(actions, mode, t) : t("responseProgress.answer");
   const details = meta
     ? [
         [meta.model, meta.provider].filter(Boolean).join(" · "),

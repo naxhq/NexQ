@@ -14,7 +14,7 @@ import {
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { noRemoteImages } from "../lib/answerMarkdown";
-import { getModeLabel } from "../lib/utils";
+import { modeDisplayName } from "../lib/actionNames";
 import type { AIResponse, StreamSource } from "../lib/types";
 import { useConfigStore } from "../stores/configStore";
 import { ColorPickerButton } from "../components/ColorPickerButton";
@@ -179,7 +179,7 @@ export function AIResponsePanel({ short = false }: { short?: boolean } = {}) {
             {previousResponses.map((resp) => (
               <TabButton
                 key={resp.id}
-                label={getModeLabel(resp.mode)}
+                label={modeDisplayName(resp.mode, t)}
                 active={activeTab === `resp-${resp.id}`}
                 onClick={() => setActiveTab(`resp-${resp.id}`)}
                 secondary
@@ -188,7 +188,7 @@ export function AIResponsePanel({ short = false }: { short?: boolean } = {}) {
             {pinnedResponses.map((resp) => (
               <TabButton
                 key={resp.id}
-                label={`${getModeLabel(resp.mode)}`}
+                label={modeDisplayName(resp.mode, t)}
                 active={activeTab === `pinned-${resp.id}`}
                 onClick={() => setActiveTab(`pinned-${resp.id}`)}
                 pinned
@@ -421,7 +421,7 @@ function AnswerHeader({
     <div className="flex items-center justify-between gap-2">
       <div className="flex min-w-0 items-center gap-2">
         <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-0.5 text-meta font-medium text-primary/80">
-          {getModeLabel(mode)}
+          {modeDisplayName(mode, t)}
         </span>
         {response?.about && (
           // What the answer was about: the lines picked in the transcript. Press to see them again.

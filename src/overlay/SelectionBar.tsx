@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { HelpCircle, Send, X } from "lucide-react";
 import { Tooltip } from "../ui/Tooltip";
 import { useT } from "../i18n";
+import { actionDisplayName } from "../lib/actionNames";
 import { ActionTip } from "./ActionTip";
 import { MODE_ICONS } from "./ModeButtons";
 import { useAIActionsStore } from "../stores/aiActionsStore";
@@ -47,9 +48,9 @@ export function SelectionBar({ count }: { count: number }) {
       SELECTION_MODES.flatMap((mode) => {
         const cfg = actions[mode];
         if (!cfg || !cfg.visible) return [];
-        return [{ mode, label: cfg.name, key: modeHotkey(mode as IntelligenceMode, hotkeys), Icon: MODE_ICONS[mode] }];
+        return [{ mode, label: actionDisplayName(cfg, t), key: modeHotkey(mode as IntelligenceMode, hotkeys), Icon: MODE_ICONS[mode] }];
       }),
-    [actions, hotkeys],
+    [actions, hotkeys, t],
   );
 
   const clear = () => useTranscriptStore.getState().clearSelection();
@@ -65,7 +66,7 @@ export function SelectionBar({ count }: { count: number }) {
 
   const askCfg = actions.AskQuestion;
   const askVisible = !askCfg || askCfg.visible;
-  const askName = askCfg?.name ?? t("selectionBar.askName");
+  const askName = askCfg ? actionDisplayName(askCfg, t) : t("selectionBar.askName");
   const askKey = modeHotkey("AskQuestion", hotkeys);
 
   return (
