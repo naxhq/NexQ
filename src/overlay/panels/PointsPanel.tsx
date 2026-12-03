@@ -10,6 +10,7 @@ import { useMeetingStore } from "../../stores/meetingStore";
 import { useConfigStore } from "../../stores/configStore";
 import { useTalkingPointsStore } from "../../stores/talkingPointsStore";
 import { getMeetingScope, listWorkspaces } from "../../lib/ipc";
+import { workspaceDisplayName } from "../../lib/displayNames";
 import { DocView } from "../../talking-points/reader/DocView";
 import { parseDoc, type TpDoc } from "../../talking-points/doc/model";
 import { usePrompter, FOCUS_RATIO } from "../../talking-points/prompter/usePrompter";
@@ -59,7 +60,7 @@ export function PointsPanel() {
   const saveState = store((s) => s.saveState);
 
   const [scopeIds, setScopeIds] = useState<string[]>([home]);
-  const [names, setNames] = useState<Record<string, string>>({});
+  const [names, setNames] = useState<Record<string, { id: string; name: string }>>({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [switcher, setSwitcher] = useState(false);
   const [settings, setSettings] = useState(false);
@@ -89,7 +90,7 @@ export function PointsPanel() {
       .catch(() => undefined);
     Promise.resolve()
       .then(() => listWorkspaces())
-      .then((all) => live && setNames(Object.fromEntries(all.map((w) => [w.id, w.name]))))
+      .then((all) => live && setNames(Object.fromEntries(all.map((w) => [w.id, { id: w.id, name: w.name }]))))
       .catch(() => undefined);
     return () => {
       live = false;
@@ -167,7 +168,7 @@ export function PointsPanel() {
     title: n.title,
     text: n.plain_text,
     sort: n.sort,
-    from: own ? undefined : names[n.workspace_id] ?? t("pointsPanel.anotherWorkspace"),
+    from: own ? undefined : names[n.workspace_id] ? workspaceDisplayName(names[n.workspace_id], t) : t("pointsPanel.anotherWorkspace"),
   }));
 
   const setMode = (mode: "manual" | "auto" | "voice") => store.getState().setReading({ mode });

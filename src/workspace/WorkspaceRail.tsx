@@ -4,6 +4,7 @@ import { Archive, BarChart3, Inbox, LayoutList, MoreHorizontal, Pin, Plus, Messa
 import { Menu, Tooltip, IconButton } from "../ui";
 import { VoiceprintMark } from "../voiceprint";
 import { useT } from "../i18n";
+import { workspaceDisplayName } from "../lib/displayNames";
 import { cn } from "../lib/utils";
 import { railOrder, useWorkspaceStore } from "../stores/workspaceStore";
 import type { WorkspaceSummary } from "../lib/types";
@@ -26,7 +27,7 @@ function WorkspaceRow({ workspace, active, onOpen }: { workspace: WorkspaceSumma
         )}
       >
         <VoiceprintMark id={workspace.id} hue={workspace.color} size={18} />
-        <span className={cn("ui-body min-w-0 flex-1 truncate", active ? "font-semibold" : "font-medium")}>{workspace.name}</span>
+        <span className={cn("ui-body min-w-0 flex-1 truncate", active ? "font-semibold" : "font-medium")}>{workspaceDisplayName(workspace, t)}</span>
         {workspace.pinned && <Pin className="h-3 w-3 shrink-0 text-muted-foreground" aria-label={t("shell.rail.pinned")} />}
       </button>
       <span
@@ -37,11 +38,11 @@ function WorkspaceRow({ workspace, active, onOpen }: { workspace: WorkspaceSumma
       </span>
       <div className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 transition-opacity focus-within:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100">
         <Menu
-          label={t("shell.rail.actionsMenu", { name: workspace.name })}
+          label={t("shell.rail.actionsMenu", { name: workspaceDisplayName(workspace, t) })}
           items={actions.menuFor(workspace)}
           align="end"
           renderTrigger={(props) => (
-            <IconButton {...props}  aria-label={t("allWorkspaces.actionsFor", { name: workspace.name })}>
+            <IconButton {...props}  aria-label={t("allWorkspaces.actionsFor", { name: workspaceDisplayName(workspace, t) })}>
               <MoreHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
             </IconButton>
           )}
@@ -84,7 +85,7 @@ export function WorkspaceRail({
   const unfiled = useUnfiledCount();
   const archivedCount = workspaces.filter((w) => w.archived).length;
   const open = workspaces.find((w) => w.id === openId) ?? workspaces[0];
-  const openName = open?.name ?? t("rail.general");
+  const openName = open ? workspaceDisplayName(open, t) : t("rail.general");
 
   if (narrow) {
     return (
@@ -94,11 +95,11 @@ export function WorkspaceRail({
           .map((w) => {
             const active = view === "home" && w.id === openId;
             return (
-              <Tooltip key={w.id} content={w.name}>
+              <Tooltip key={w.id} content={workspaceDisplayName(w, t)}>
                 <button
                   type="button"
                   onClick={() => openWorkspace(w.id)}
-                  aria-label={w.name}
+                  aria-label={workspaceDisplayName(w, t)}
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "flex h-9 w-10 items-center justify-center rounded-lg outline-none transition-colors ui-focus ui-r-lg",

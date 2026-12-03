@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Menu, type MenuItemSpec, Button, Tooltip } from "../ui";
 import i18n, { useT } from "../i18n";
+import { workspaceDisplayName } from "../lib/displayNames";
 import { VoiceprintMark } from "../voiceprint";
 import { cn } from "../lib/utils";
 import { getMeetingScope } from "../lib/ipc";
@@ -67,12 +68,12 @@ export function MeetingWorkspaceChip({ meetingId, className }: { meetingId: stri
     };
     const filed: MenuItemSpec[] = open.map((w) => ({
       id: `home-${w.id}`,
-      label: w.id === home ? t("chip.filedIn", { name: w.name }) : t("chip.fileIn", { name: w.name }),
+      label: w.id === home ? t("chip.filedIn", { name: workspaceDisplayName(w, t) }) : t("chip.fileIn", { name: workspaceDisplayName(w, t) }),
       checked: w.id === home,
       disabled: w.id === home,
       onSelect: () => {
         moveMeetingTo(meetingId, w.id)
-          .then(() => showToast(changeNotice("home", w.name), "info"))
+          .then(() => showToast(changeNotice("home", workspaceDisplayName(w, t)), "info"))
           .catch(fail("move"));
       },
     }));
@@ -83,7 +84,7 @@ export function MeetingWorkspaceChip({ meetingId, className }: { meetingId: stri
         const on = borrowed.includes(w.id);
         return {
           id: `use-${w.id}`,
-          label: t("chip.alsoUse", { name: w.name }),
+          label: t("chip.alsoUse", { name: workspaceDisplayName(w, t) }),
           hint: blocked ?? undefined,
           checked: on,
           // Taking one back is always allowed.
@@ -92,7 +93,7 @@ export function MeetingWorkspaceChip({ meetingId, className }: { meetingId: stri
           onSelect: () => {
             const next = on ? borrowed.filter((b) => b !== w.id) : [...borrowed, w.id];
             setBorrowed(meetingId, next)
-              .then(() => showToast(changeNotice(on ? "remove" : "add", w.name), "info"))
+              .then(() => showToast(changeNotice(on ? "remove" : "add", workspaceDisplayName(w, t)), "info"))
               .catch(fail("scope"));
           },
         };
@@ -100,7 +101,7 @@ export function MeetingWorkspaceChip({ meetingId, className }: { meetingId: stri
     return [...filed, ...also];
   }, [workspaces, home, borrowed, homeWs, meetingId, unfiled, t]);
 
-  const name = unfiled ? t("chip.noWorkspace") : homeWs?.name ?? t("chip.general");
+  const name = unfiled ? t("chip.noWorkspace") : homeWs ? workspaceDisplayName(homeWs, t) : t("chip.general");
   const extra = borrowed.length;
 
   return (

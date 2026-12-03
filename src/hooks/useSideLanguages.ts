@@ -12,6 +12,7 @@ import { skipYouStt } from "../lib/audioMode";
 import { onCaptureWarning, onSTTConnectionStatus } from "../lib/events";
 import { SAME_AS_SHARED_LANGUAGE, sideLanguage, type SideLanguageHint } from "../lib/sttLanguages";
 import { languageLabel, sideLanguageProblems, sideNotice, updatePartyConfig } from "../lib/sideLanguage";
+import { useT } from "../i18n";
 
 export type LanguageSide = "you" | "them";
 
@@ -20,7 +21,7 @@ export const RESTART_STATE_MS = 6000;
 
 export interface SideLanguageInfo {
   side: LanguageSide;
-  /** "You", "Them", or "Room" (the room microphone of an in-person meeting). */
+  /** "You", "Them", or "Room" (the room microphone of an in-person meeting), in the UI language. */
   label: string;
   /** This side's own pick; SAME_AS_SHARED_LANGUAGE ("") follows the shared language. */
   value: string;
@@ -44,6 +45,7 @@ export interface SideLanguages {
 }
 
 export function useSideLanguages(): SideLanguages {
+  const t = useT("audio");
   const config = useConfigStore((s) => s.meetingAudioConfig);
   const sharedLanguage = useConfigStore((s) => s.sttLanguage);
   const deepgramModel = useConfigStore((s) => s.deepgramConfig.model);
@@ -130,8 +132,8 @@ export function useSideLanguages(): SideLanguages {
   };
 
   return {
-    you: inPerson ? null : info("you", "You"),
-    them: info("them", inPerson ? "Room" : "Them"),
+    you: inPerson ? null : info("you", t("party.you")),
+    them: info("them", inPerson ? t("party.room") : t("party.them")),
     setLanguage,
   };
 }

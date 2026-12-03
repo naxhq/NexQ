@@ -47,6 +47,7 @@
     "you": "Ich",
     "them": "Andere",
     "room": "Raum",
+    "speakerN": "Sprecher {{n}}",
     "defaultDescription": "Audioquelle und Erkennung",
     "source": "Quelle",
     "sourceHelpYou": "Woher Ihre Stimme kommt. Standard ist Ihr Windows-Standardmikrofon.",

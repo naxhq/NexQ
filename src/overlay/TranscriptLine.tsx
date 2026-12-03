@@ -20,7 +20,8 @@ import { useBookmarkStore } from "../stores/bookmarkStore";
 import { useTranslationStore } from "../stores/translationStore";
 import { TranscriptContextMenu } from "./TranscriptContextMenu";
 import { showBookmarkToast } from "./BookmarkToast";
-import { defaultRemoteSpeakerName, remoteKeyOf, remoteSpeakerColor } from "../lib/speakerLabels";
+import { remoteKeyOf, remoteSpeakerColor, defaultRemoteSpeakerName } from "../lib/speakerLabels";
+import { speakerDisplayName } from "../lib/displayNames";
 
 // Module-level singleton: ensures only one hover tooltip is visible at a time.
 // When a new line is hovered, it dismisses the previous tooltip first.
@@ -106,7 +107,11 @@ export function TranscriptLine({ segment, searchQuery, selection }: TranscriptLi
 
   const speakerLabel = isPending
     ? "..."
-    : (speaker?.display_name ?? (remoteKey && segment.speaker_tag ? defaultRemoteSpeakerName(segment.speaker_tag) : speakerId));
+    : speakerDisplayName(
+        speaker?.display_name ?? (remoteKey && segment.speaker_tag ? defaultRemoteSpeakerName(segment.speaker_tag) : speakerId),
+        t,
+        speakerId,
+      );
   const speakerHex = isPending
     ? "#6b7280"
     : (speaker?.color ?? (remoteKey && segment.speaker_tag ? remoteSpeakerColor(segment.speaker_tag) : "#6b7280"));

@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { Trans } from "react-i18next";
 import { Dialog, Kbd } from "../ui";
 import { useT } from "../i18n";
+import { workspaceDisplayName } from "../lib/displayNames";
 import { VoiceprintMark } from "../voiceprint";
 import { cn } from "../lib/utils";
 import { formatShortcut } from "../lib/shortcutLabel";
@@ -11,10 +12,15 @@ import { fieldClass, hintClass } from "./styles";
 export const SWITCHER_SHORTCUT = "CmdOrCtrl+Shift+O";
 
 /** Pure: the workspaces a typed filter keeps (names, then descriptions), in rail order. */
-export function filterWorkspaces<T extends { name: string; description?: string }>(list: T[], query: string): T[] {
+export function filterWorkspaces<T extends { name: string; description?: string }>(
+  list: T[],
+  query: string,
+  /** The name as shown (the default workspace shows in the UI language); the saved name is also matched. */
+  shownName: (w: T) => string = (w) => w.name,
+): T[] {
   const q = query.trim().toLowerCase();
   if (!q) return list;
-  const byName = list.filter((w) => w.name.toLowerCase().includes(q));
+  const byName = list.filter((w) => w.name.toLowerCase().includes(q) || shownName(w).toLowerCase().includes(q));
   const byText = list.filter((w) => !byName.includes(w) && (w.description ?? "").toLowerCase().includes(q));
   return [...byName, ...byText];
 }
@@ -34,7 +40,7 @@ export function WorkspaceSwitcher({ open, onClose }: { open: boolean; onClose: (
   const input = useRef<HTMLInputElement | null>(null);
   const listId = useId();
 
-  const shown = useMemo(() => filterWorkspaces(railOrder(workspaces, false), query), [workspaces, query]);
+  const shown = useMemo(() => filterWorkspaces(railOrder(workspaces, false), query, (w) => workspaceDisplayName(w, t)), [workspaces, query, t]);
 
   useEffect(() => {
     if (open) {
@@ -97,7 +103,7 @@ export function WorkspaceSwitcher({ open, onClose }: { open: boolean; onClose: (
           >
             <VoiceprintMark id={w.id} hue={w.color} size={18} />
             <span className="min-w-0 flex-1">
-              <span className="ui-body block truncate font-medium text-foreground">{w.name}</span>
+              <span className="ui-body block truncate font-medium text-foreground">{workspaceDisplayName(w, t)}</span>
               {w.description && <span className={`${hintClass} block truncate`}>{w.description}</span>}
             </span>
             {w.id === openId && <span className={hintClass}>{t("switcher.open")}</span>}

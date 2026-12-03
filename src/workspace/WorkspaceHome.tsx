@@ -4,6 +4,7 @@ import { SlideOver, IconButton } from "../ui";
 import { useTauriFileDrop, describeAdd } from "../context/FileUpload";
 import { showToast } from "../stores/toastStore";
 import { useT } from "../i18n";
+import { workspaceDisplayName } from "../lib/displayNames";
 import { defaultWorkspaceOf, shouldShowGeneralNote, useWorkspaceStore, workspaceById } from "../stores/workspaceStore";
 import { lazyNamed } from "../lib/lazyNamed";
 import { dropOverlayFor, isMediaPath } from "../launcher/import/importForm";
@@ -76,6 +77,7 @@ export function WorkspaceHome({
   const [meetingQuery, setMeetingQuery] = useState("");
 
   const open = workspaceById(workspaces, openId) ?? defaultWorkspaceOf(workspaces);
+  const openName = workspaceDisplayName(open, t);
 
   // Another workspace: a fresh search.
   useEffect(() => setMeetingQuery(""), [openId]);
@@ -89,11 +91,11 @@ export function WorkspaceHome({
         if (paths.length === 0 && skipped.length === 0) return;
         addFilesToWorkspace(paths, open.id).then((r) => {
           const said = describeAdd(r.added, r.failed.length, skipped.length);
-          if (r.added > 0) showToast(t("shell.added", { count: r.added, name: open.name }), "success");
+          if (r.added > 0) showToast(t("shell.added", { count: r.added, name: openName }), "success");
           if (said) showToast(said, "warning");
         });
       },
-      [open.id, open.name, t],
+      [open.id, openName, t],
     ),
     view === "home",
   );
@@ -184,14 +186,14 @@ export function WorkspaceHome({
       </div>
 
       {mode !== "wide" && (
-        <SlideOver open={sheetOpen && view === "home"} onClose={() => setSheetOpen(false)} title={t("shell.librarySheet", { name: open.name })}>
+        <SlideOver open={sheetOpen && view === "home"} onClose={() => setSheetOpen(false)} title={t("shell.librarySheet", { name: openName })}>
           <div className="-mx-5 -my-3 h-[calc(100vh-7rem)]">
             <LibraryPanel workspaceId={open.id} inSheet />
           </div>
         </SlideOver>
       )}
       {narrow && (
-        <SlideOver side="left" open={meetingsSheet} onClose={() => setMeetingsSheet(false)} title={t("shell.meetingsSheet", { name: open.name })}>
+        <SlideOver side="left" open={meetingsSheet} onClose={() => setMeetingsSheet(false)} title={t("shell.meetingsSheet", { name: openName })}>
           <div className="-mx-5 -my-3 flex h-[calc(100vh-7rem)] flex-col">
             <MeetingList
               workspace={open}
@@ -215,7 +217,7 @@ export function WorkspaceHome({
           className="pointer-events-none absolute inset-2 z-40 flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-primary bg-background/85"
         >
           <FilePlus2 className="h-6 w-6 text-primary" aria-hidden="true" />
-          <p className="ui-section text-foreground">{t("shell.dropTitle", { name: open.name })}</p>
+          <p className="ui-section text-foreground">{t("shell.dropTitle", { name: openName })}</p>
           <p className="ui-meta text-muted-foreground">{t("shell.dropHint")}</p>
         </div>
       )}

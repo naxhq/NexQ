@@ -13,6 +13,7 @@ import type { HeaderParts } from "./useHeaderCollapse";
 import { SWITCHER_SHORTCUT } from "./WorkspaceSwitcher";
 import { StatsCard } from "../stats/StatsCard";
 import i18n, { useT } from "../i18n";
+import { workspaceDisplayName } from "../lib/displayNames";
 
 /** Column widths (of this pane, not the window) where the header gives something up. */
 export const HEADER_ICONS_BELOW = 700;
@@ -86,6 +87,7 @@ export function WorkspaceHeader(p: WorkspaceHeaderProps) {
   const t = useT("workspace");
   const remembered = useConfigStore((s) => s.rememberedMeetingSetup);
   const { workspace } = p;
+  const workspaceName = workspaceDisplayName(workspace, t);
   const iconsOnly = p.width < HEADER_ICONS_BELOW;
   const nameOnly = p.width < HEADER_NAME_ONLY_BELOW;
   const showMini = p.collapsing && p.width >= MINI_WAVE_BELOW && p.wave.length > 0;
@@ -127,19 +129,19 @@ export function WorkspaceHeader(p: WorkspaceHeaderProps) {
           </span>
         </>
       )}
-      <Tooltip content={workspace.name}>
+      <Tooltip content={workspaceName}>
         {/* Buttons do not shrink by default: this one must, or a long name runs under the tools. */}
         <Button
           variant="ghost"
           size="sm"
           onClick={p.onSwitch}
           aria-haspopup="dialog"
-          aria-label={t("header.switch", { name: workspace.name, shortcut: formatShortcut(SWITCHER_SHORTCUT) })}
+          aria-label={t("header.switch", { name: workspaceName, shortcut: formatShortcut(SWITCHER_SHORTCUT) })}
           className="min-w-0 shrink overflow-hidden px-1.5 text-foreground"
         >
           <VoiceprintMark id={workspace.id} hue={workspace.color} size={13} />
           <span dir="auto" className="min-w-0 truncate">
-            {workspace.name}
+            {workspaceName}
           </span>
           <ChevronDown className="h-3 w-3 shrink-0" aria-hidden="true" />
         </Button>
@@ -235,7 +237,7 @@ export function WorkspaceHeader(p: WorkspaceHeaderProps) {
           <div className="flex min-w-0 items-center gap-3">
             <VoiceprintMark id={workspace.id} hue={workspace.color} size={26} />
             <h1 dir="auto" className="ui-title min-w-0 truncate text-foreground">
-              {workspace.name}
+              {workspaceName}
             </h1>
           </div>
           {workspace.description && <p className="ui-body ui-measure mt-1.5 text-muted-foreground">{workspace.description}</p>}

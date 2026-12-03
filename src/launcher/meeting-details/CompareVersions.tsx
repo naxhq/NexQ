@@ -1,18 +1,19 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
+import type { TFunction } from "i18next";
 import { Button, ModalLayer, Select } from "../../ui";
 import { getTranscriptVersionLines } from "../../lib/ipc";
 import type { Speaker, TranscriptVersion, TranscriptVersionLine } from "../../lib/types";
 import { compareOnMeetingClock, type ComparedRow, type MarkedWord } from "../../lib/wordDiff";
-import { defaultRemoteSpeakerName } from "../../lib/speakerLabels";
-import { formatTimestamp, getSpeakerLabel } from "../../lib/utils";
+import { formatTimestamp } from "../../lib/utils";
+import { remoteSpeakerDisplayName, speakerSideDisplayLabel } from "../../lib/displayNames";
 import { useT } from "../../i18n";
 import { versionName } from "./versionText";
 
 /** "User" -> "You", "Them" + tag S2 -> "Speaker 2". */
-function speakerOf(line: TranscriptVersionLine): string {
-  if (line.speaker_tag) return defaultRemoteSpeakerName(line.speaker_tag);
-  return getSpeakerLabel(line.speaker as Speaker);
+function speakerOf(line: TranscriptVersionLine, t: TFunction): string {
+  if (line.speaker_tag) return remoteSpeakerDisplayName(line.speaker_tag, t);
+  return speakerSideDisplayLabel(line.speaker as Speaker, t);
 }
 
 /**
@@ -71,7 +72,7 @@ function Cell({ lines, words, side }: { lines: TranscriptVersionLine[]; words: M
   const t = useT("meetingTranscript");
   if (lines.length === 0) return <span className="text-muted-foreground">{t("compare.nothingHere")}</span>;
   // The speakers of the lines in this stretch, then the words with their marks.
-  const speakers = Array.from(new Set(lines.map(speakerOf))).join(", ");
+  const speakers = Array.from(new Set(lines.map((l) => speakerOf(l, t)))).join(", ");
   return (
     <>
       <span className="ui-meta block font-semibold text-muted-foreground">{speakers}</span>

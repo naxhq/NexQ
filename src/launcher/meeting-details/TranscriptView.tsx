@@ -8,7 +8,6 @@ import { useAudioPlayerStore } from "../../stores/audioPlayerStore";
 import { useAudioTranscriptSync } from "../../hooks/useAudioTranscriptSync";
 import {
   formatTimestamp,
-  getSpeakerLabel,
   getSpeakerColor,
 } from "../../lib/utils";
 import type { MergedSegment } from "../../lib/mergeSegments";
@@ -19,7 +18,8 @@ import { showToast } from "../../stores/toastStore";
 import { useConfigStore } from "../../stores/configStore";
 import { ColorPickerButton } from "../../components/ColorPickerButton";
 import { TranscriptRow, type RowEditing } from "./TranscriptRow";
-import { defaultRemoteSpeakerName, remoteKeyOf, remoteSpeakerColor } from "../../lib/speakerLabels";
+import { remoteKeyOf, remoteSpeakerColor } from "../../lib/speakerLabels";
+import { remoteSpeakerDisplayName, speakerDisplayName, speakerSideDisplayLabel } from "../../lib/displayNames";
 import i18n, { useT } from "../../i18n";
 import { Tooltip } from "../../ui";
 import { ActionTip } from "./ActionTip";
@@ -219,13 +219,14 @@ export function TranscriptView({ segments, mergedSegments, isVisible = true, sea
   const resolveSpeakerLabel = (seg: TranscriptSegment): string => {
     const remoteKey = remoteKeyOf(seg);
     if (remoteKey && seg.speaker_tag) {
-      return speakerMap?.get(remoteKey)?.display_name ?? defaultRemoteSpeakerName(seg.speaker_tag);
+      const named = speakerMap?.get(remoteKey);
+      return named ? speakerDisplayName(named.display_name, t, named.id) : remoteSpeakerDisplayName(seg.speaker_tag, t);
     }
     if (speakerMap && seg.speaker_id) {
       const s = speakerMap.get(seg.speaker_id);
-      if (s) return s.display_name;
+      if (s) return speakerDisplayName(s.display_name, t, s.id);
     }
-    return getSpeakerLabel(seg.speaker);
+    return speakerSideDisplayLabel(seg.speaker, t);
   };
 
   const resolveSpeakerColorClass = (seg: TranscriptSegment): string => {
@@ -731,6 +732,7 @@ function TimelineScrubber({
   onJump: (index: number) => void;
   meetingStartTime?: number;
 }) {
+  const t = useT("meetingTranscript");
   const containerRef = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<{
     x: number;
@@ -786,7 +788,7 @@ function TimelineScrubber({
       x: r.x,
       segmentIndex: r.idx,
       timestamp: formatTimestamp(elapsedMs),
-      speaker: getSpeakerLabel(seg.speaker),
+      speaker: speakerSideDisplayLabel(seg.speaker, t),
       text: seg.text.length > 50 ? seg.text.slice(0, 50) + "..." : seg.text,
     });
   };

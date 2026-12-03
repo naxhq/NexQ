@@ -47,6 +47,7 @@
     "you": "自分",
     "them": "相手",
     "room": "会場",
+    "speakerN": "話者 {{n}}",
     "defaultDescription": "音声ソースと認識",
     "source": "ソース",
     "sourceHelpYou": "自分の声の入力元です。既定ではWindowsの既定のマイクを使用します。",

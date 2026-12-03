@@ -70,7 +70,8 @@ export function getSpeakerColor(speaker: Speaker): string {
   }
 }
 
-// Get speaker label
+// Get speaker label. Always English: for exports and what the AI and MCP read. On screen, use
+// speakerSideDisplayLabel (lib/displayNames.ts), which follows the interface language.
 export function getSpeakerLabel(speaker: Speaker): string {
   switch (speaker) {
     case "User":

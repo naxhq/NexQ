@@ -5,6 +5,7 @@ import { useMeetingScenarios, useScenarioStore } from "../stores/scenarioStore";
 import { MODE_COLORS } from "../lib/speakerColors";
 import { readableOn, useIsLight } from "../lib/themeText";
 import { defaultWorkspaceOf, useWorkspaceStore, workspaceById } from "../stores/workspaceStore";
+import { workspaceDisplayName } from "../lib/displayNames";
 import { borrowBlocker } from "../workspace/meetingScope";
 import { pickScenario } from "../workspace/scenarioOrder";
 import { VoiceprintMark } from "../voiceprint";
@@ -46,8 +47,9 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
   // Never start in an archived workspace: the default one is selected, and the dialog says so.
   const requested = workspaceById(workspaces, workspaceId);
   const startWorkspace = requested && !requested.archived ? requested.id : defaultWorkspaceOf(workspaces).id;
+  const startTarget = workspaceById(workspaces, startWorkspace);
   const archivedNote = requested?.archived
-    ? t("setup.archivedNote", { name: requested.name, target: workspaceById(workspaces, startWorkspace)?.name ?? t("setup.defaultWorkspace") })
+    ? t("setup.archivedNote", { name: workspaceDisplayName(requested, t), target: startTarget ? workspaceDisplayName(startTarget, t) : t("setup.defaultWorkspace") })
     : null;
   const [homeId, setHomeId] = useState(startWorkspace);
   const [borrowed, setBorrowed] = useState<string[]>([]);
@@ -191,7 +193,7 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
             <div>
               <h2 className="text-sm font-semibold text-foreground">{t("setup.title")}</h2>
               <p className="text-[11px] text-muted-foreground/60 leading-tight">
-                {home ? t("setup.goesTo", { name: home.name }) : t("setup.configure")}
+                {home ? t("setup.goesTo", { name: workspaceDisplayName(home, t) }) : t("setup.configure")}
               </p>
             </div>
           </div>
@@ -244,17 +246,17 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
                     <button
                       type="button"
                       onClick={() => setIsExpanded(true)}
-                      aria-label={t("setup.workspaceChange", { name: home.name })}
+                      aria-label={t("setup.workspaceChange", { name: workspaceDisplayName(home, t) })}
                       className="flex cursor-pointer items-center gap-1.5 rounded-full border border-border/40 px-2.5 py-1 text-xs font-medium text-foreground/80 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/60"
                     >
                       <VoiceprintMark id={home.id} hue={home.color} size={11} />
-                      {home.name}
+                      {workspaceDisplayName(home, t)}
                       <span className="text-muted-foreground">{t("setup.change")}</span>
                     </button>
                   ) : (
                     <span className="flex items-center gap-1.5 rounded-full border border-border/30 px-2.5 py-1 text-xs font-medium text-foreground/80">
                       <VoiceprintMark id={home.id} hue={home.color} size={11} />
-                      {home.name}
+                      {workspaceDisplayName(home, t)}
                     </span>
                   ))}
                 {/* Scenario badge */}
@@ -311,7 +313,7 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
                     label={t("setup.workspace")}
                     value={homeId}
                     onChange={changeHome}
-                    options={selectable.map((w) => ({ value: w.id, label: w.name }))}
+                    options={selectable.map((w) => ({ value: w.id, label: workspaceDisplayName(w, t) }))}
                     emptyText={t("setup.noWorkspaceMatch")}
                   />
                 ) : (
@@ -328,7 +330,7 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
                       }`}
                     >
                       <VoiceprintMark id={w.id} hue={w.color} size={12} />
-                      {w.name}
+                      {workspaceDisplayName(w, t)}
                     </button>
                   ))}
                 </div>
@@ -338,7 +340,7 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
                     <legend className="mb-1.5 text-xs font-medium text-muted-foreground">{t("setup.alsoUse")}</legend>
                     {home?.keep_separate ? (
                       // One line, not one disabled row per workspace.
-                      <p className="text-xs text-muted-foreground">{t("setup.keptSeparate", { name: home.name })}</p>
+                      <p className="text-xs text-muted-foreground">{t("setup.keptSeparate", { name: workspaceDisplayName(home, t) })}</p>
                     ) : (
                     <div className="max-h-28 space-y-1 overflow-y-auto pr-1">
                       {selectable
@@ -355,7 +357,7 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
                                 onChange={() => setBorrowed((cur) => (on ? cur.filter((b) => b !== w.id) : [...cur, w.id]))}
                                 className="h-3.5 w-3.5 accent-[hsl(var(--primary))]"
                               />
-                              <span className="text-foreground/80">{w.name}</span>
+                              <span className="text-foreground/80">{workspaceDisplayName(w, t)}</span>
                               {blocked && <span className="text-meta text-muted-foreground">{blocked}</span>}
                             </label>
                           );

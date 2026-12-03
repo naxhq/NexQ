@@ -6,6 +6,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useSpeakerStore } from "../stores/speakerStore";
 import { BarChart3, Pencil } from "lucide-react";
 import { useT } from "../i18n";
+import { speakerDisplayName } from "../lib/displayNames";
 
 interface SpeakerStatsPanelProps {
   isOpen: boolean;
@@ -104,7 +105,7 @@ export function SpeakerStatsPanel({ isOpen }: SpeakerStatsPanelProps) {
 
             return (
               <div key={speaker.id} className="flex items-center gap-2">
-                <InlineRename speakerId={speaker.id} displayName={speaker.display_name} color={color} />
+                <InlineRename speakerId={speaker.id} displayName={speakerDisplayName(speaker.display_name, t, speaker.id)} color={color} />
 
                 <div className="flex-1 h-2 rounded-full bg-white/5 overflow-hidden">
                   <div

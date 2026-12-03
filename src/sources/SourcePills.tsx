@@ -21,6 +21,7 @@ import { useWorkspaceStore } from "../stores/workspaceStore";
 import { showToast } from "../stores/toastStore";
 import { Tooltip } from "../ui";
 import { useT } from "../i18n";
+import { workspaceDisplayName } from "../lib/displayNames";
 import { CHIP_BASE, CHIP_OFF } from "../overlay/chipStyles";
 
 interface SourcePillsProps {
@@ -66,7 +67,8 @@ export function SourcePills({ scope, meetingId = null }: SourcePillsProps) {
   const refresh = useAssistSourcesStore((s) => s.refresh);
   const setPill = useAssistSourcesStore((s) => s.setPill);
   const sessions = useAgentStore((s) => s.sessions);
-  const workspaceName = useWorkspaceStore((s) => s.workspaces.find((w) => w.id === info?.workspace_id)?.name ?? null);
+  const workspace = useWorkspaceStore((s) => s.workspaces.find((w) => w.id === info?.workspace_id));
+  const workspaceName = workspace ? workspaceDisplayName(workspace, t) : null;
 
   useEffect(() => {
     useAgentStore.getState().init();

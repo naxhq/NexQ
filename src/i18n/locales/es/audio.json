@@ -47,6 +47,7 @@
     "you": "Tú",
     "them": "Otros",
     "room": "Sala",
+    "speakerN": "Hablante {{n}}",
     "defaultDescription": "Fuente de audio y reconocimiento",
     "source": "Fuente",
     "sourceHelpYou": "De dónde viene tu voz. El valor predeterminado es el micrófono predeterminado de Windows.",

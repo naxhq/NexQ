@@ -8,6 +8,7 @@ import { plainError } from "../lib/plainError";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { showToast } from "../stores/toastStore";
 import { useT } from "../i18n";
+import { workspaceDisplayName } from "../lib/displayNames";
 import connectEn from "../i18n/locales/en/connect.json";
 import { Button, Segmented, SettingRow, Switch, Tooltip } from "../ui";
 
@@ -163,7 +164,7 @@ export function OtherAppsSettings() {
                               : "border-border/40 bg-secondary/20 text-muted-foreground hover:text-foreground"
                           }`}
                         >
-                          {w.name}
+                          {workspaceDisplayName(w, t)}
                         </button>
                       </Tooltip>
                     );

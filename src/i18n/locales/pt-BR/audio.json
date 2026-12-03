@@ -47,6 +47,7 @@
     "you": "Você",
     "them": "Outros",
     "room": "Sala",
+    "speakerN": "Falante {{n}}",
     "defaultDescription": "Fonte de áudio e reconhecimento",
     "source": "Fonte",
     "sourceHelpYou": "De onde vem a sua voz. O padrão é o microfone padrão do Windows.",

@@ -9,6 +9,7 @@ import { messageOf } from "../../lib/plainError";
 import { useConfigStore } from "../../stores/configStore";
 import { showToast } from "../../stores/toastStore";
 import { defaultWorkspaceOf, useWorkspaceStore, workspaceById } from "../../stores/workspaceStore";
+import { workspaceDisplayName } from "../../lib/displayNames";
 import { cn } from "../../lib/utils";
 import { fieldClass, hintClass, labelClass } from "../../workspace/styles";
 import type { ImportProviderOption, MediaInfo } from "../../lib/types";
@@ -142,7 +143,7 @@ export function ImportRecordingDialog() {
 
   const uiLanguage = useLanguage();
   const languages = useMemo(() => sttLanguageOptions(intlLocale(uiLanguage)), [uiLanguage]);
-  const workspaceOptions = useMemo(() => choosable.map((w) => ({ value: w.id, label: w.name })), [choosable]);
+  const workspaceOptions = useMemo(() => choosable.map((w) => ({ value: w.id, label: workspaceDisplayName(w, t) })), [choosable, t]);
   const nothingUsable = options.length > 0 && options.every((o) => !o.available);
 
   return (

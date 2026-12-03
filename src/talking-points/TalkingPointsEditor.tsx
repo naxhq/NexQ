@@ -21,6 +21,7 @@ import { TipBody } from "./TipBody";
 import { useT } from "../i18n";
 import { DEFAULT_NOTE_TITLE, noteDisplayTitle } from "./noteTitle";
 import "./talkingPoints.css";
+import { workspaceDisplayName } from "../lib/displayNames";
 
 /** With this many notes the list gets a search field. */
 const SEARCH_FROM = 6;
@@ -119,7 +120,7 @@ export function TalkingPointsEditor({ workspaceId, className, initialId = null, 
     if (copy) setCopyId(null);
   };
 
-  const options = useMemo(() => workspaces.map((w) => ({ value: w.id, label: w.name })), [workspaces]);
+  const options = useMemo(() => workspaces.map((w) => ({ value: w.id, label: workspaceDisplayName(w, t) })), [workspaces, t]);
 
   if (!notes && loading) {
     return (

@@ -3,6 +3,7 @@ import { useRovingRows } from "./roving";
 import { FileAudio, ListFilter, Search, X } from "lucide-react";
 import { Button, ConfirmDialog, IconButton, Menu, Segmented, Tooltip } from "../ui";
 import { useT } from "../i18n";
+import { workspaceDisplayName } from "../lib/displayNames";
 import { RecentMeetings } from "../launcher/RecentMeetings";
 import { JobRows } from "../launcher/import/JobRows";
 import { useImportDialog } from "../launcher/import/importDialogStore";
@@ -46,6 +47,7 @@ export function MeetingList({
   onQueryChange: (q: string) => void;
 }) {
   const t = useT("workspace");
+  const workspaceName = workspaceDisplayName(workspace, t);
   const [listEl, setListEl] = useState<HTMLDivElement | null>(null);
   useRovingRows(listEl);
   const [scope, setScope] = useState<MeetingScopeChoice>("here");
@@ -136,7 +138,7 @@ export function MeetingList({
             type="search"
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
-            placeholder={everywhere ? t("meetings.searchAll") : t("meetings.searchIn", { name: workspace.name })}
+            placeholder={everywhere ? t("meetings.searchAll") : t("meetings.searchIn", { name: workspaceName })}
             aria-label={t("meetings.search")}
             className={cn(fieldClass, "h-8 pl-8 pr-8 [&::-webkit-search-cancel-button]:hidden")}
           />
@@ -224,12 +226,12 @@ export function MeetingList({
           workspaces={everywhere ? workspaces : undefined}
           empty={
             query ? (
-              <p className="ui-body text-muted-foreground">{everywhere ? t("meetings.noneMatchAll") : t("meetings.noneMatchHere", { name: workspace.name })}</p>
+              <p className="ui-body text-muted-foreground">{everywhere ? t("meetings.noneMatchAll") : t("meetings.noneMatchHere", { name: workspaceName })}</p>
             ) : emptyForFilter ? (
               <p className="ui-body text-muted-foreground">{t("meetings.noneForFilter")}</p>
             ) : (
               <>
-                <p className="ui-section text-foreground">{t("meetings.noneYet", { name: workspace.name })}</p>
+                <p className="ui-section text-foreground">{t("meetings.noneYet", { name: workspaceName })}</p>
                 <p className="ui-meta mt-1 text-muted-foreground">{t("meetings.startOne")}</p>
               </>
             )
@@ -245,7 +247,7 @@ export function MeetingList({
       <ConfirmDialog
         open={confirmAll}
         tone="danger"
-        title={everywhere ? t("meetings.deleteTitleAll") : t("meetings.deleteTitleHere", { name: workspace.name })}
+        title={everywhere ? t("meetings.deleteTitleAll") : t("meetings.deleteTitleHere", { name: workspaceName })}
         body={t("meetings.deleteBody", { count: deleteTargetCount })}
         confirmLabel={deletingAll ? t("meetings.deleting") : t("meetings.deleteConfirm", { count: deleteTargetCount })}
         onConfirm={deleteAll}
