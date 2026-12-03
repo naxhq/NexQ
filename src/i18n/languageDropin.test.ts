@@ -174,6 +174,8 @@ describe("npm run i18n:new", () => {
     expect(tb.decisions.youThem.it).toBe(`${you.tr.it} / ${them.tr.it}`);
     expect(tb.style.it.name).toBe("Italiano");
     for (const key of ["register", "casing", "punctuation", "length", "sides"]) expect(tb.style.it[key].trim(), key).not.toBe("");
+    // Every pre-filled term is marked todo for the new language, and only for it.
+    for (const t of tb.terms) expect(t.todo, t.id).toEqual(["it"]);
     // Scaffolding the same language twice does not add it twice.
     expect(() => scaffoldLanguage({ code: "it", name: "Italiano", englishName: "Italian", repo })).toThrow(/already exists/);
   });
@@ -232,6 +234,41 @@ describe("npm run i18n:new", () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(newMain(["it", "--repo", repo], () => {})).toBe(1);
     expect(err).toHaveBeenCalled();
+  });
+});
+
+describe("tray.json, the tray menu and native dialog text", () => {
+  const en = JSON.parse(fs.readFileSync(path.join(LOCALES, "en", "tray.json"), "utf8")) as Record<string, string>;
+  const rust = fs.readFileSync(path.join(REPO, "src-tauri", "src", "tray", "catalog.rs"), "utf8");
+  const msgKeys = [...rust.matchAll(/Msg::\w+ => "(\w+)",/g)].map((m) => m[1]);
+
+  it("has English text for every Msg in catalog.rs, and nothing else", () => {
+    expect(msgKeys.length).toBeGreaterThan(20);
+    expect(Object.keys(en).sort()).toEqual([...msgKeys].sort());
+  });
+
+  it("is not a catalog the window loads", async () => {
+    const { CORE_NAMESPACES, LAZY_NAMESPACES } = await import("./index");
+    expect([...CORE_NAMESPACES, ...LAZY_NAMESPACES]).not.toContain("tray");
+    expect([...CORE_NAMESPACES, ...LAZY_NAMESPACES]).not.toContain("language");
+  });
+
+  it("is checked like any catalog: placeholders must match, gaps in a preview language only warn", () => {
+    const withInfo = (lang: string, preview: boolean, tray: Record<string, string>): Catalog => cat(lang, { tray }, { info: info({ code: lang, preview }) });
+    const source = withInfo("en", false, { tipRecording: "NexQ: {{elapsed}} elapsed", quit: "Quit NexQ" });
+    const ok = checkCatalogs([source, withInfo("xx", true, { tipRecording: "NexQ · {{elapsed}}" })]);
+    expect(ok.problems).toEqual([]);
+    expect(ok.warnings.map((w) => w.key)).toEqual(["quit"]);
+    const bad = checkCatalogs([source, withInfo("xx", true, { tipRecording: "NexQ · {elapsed}" })]);
+    expect(bad.problems.map((p) => p.kind)).toEqual(["placeholders"]);
+  });
+
+  it("is in every shipped language", () => {
+    for (const l of LANGUAGES) {
+      const tray = JSON.parse(fs.readFileSync(path.join(LOCALES, l.code, "tray.json"), "utf8")) as Record<string, string>;
+      expect(Object.keys(tray).every((k) => msgKeys.includes(k)), l.code).toBe(true);
+      expect(JSON.stringify(tray)).not.toMatch(/[–—]/);
+    }
   });
 });
 
@@ -303,6 +340,29 @@ describe("npm run i18n:status", () => {
     expect(statusMain(["zz"], log, root)).toBe(1);
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect(statusMain(["--missing"], log, root)).toBe(1);
+  });
+
+  it("counts the term base entries that are still English, and the style notes still to write", () => {
+    const repo = tempRepo();
+    scaffoldLanguage({ code: "it", name: "Italiano", englishName: "Italian", repo });
+    const locales = path.join(repo, "src", "i18n", "locales");
+    const out: string[] = [];
+    expect(statusMain(["it"], (l: string) => out.push(l), locales)).toBe(0);
+    const tbFile = path.join(repo, "src", "i18n", "termbase.json");
+    const tb = JSON.parse(fs.readFileSync(tbFile, "utf8"));
+    expect(out.join("\n")).toContain(`term base: ${tb.terms.length} of ${tb.terms.length} terms still English, 5 style notes to fill in`);
+    // The shipped languages have none left.
+    const real = statusReport(loadCatalogs(), JSON.parse(fs.readFileSync(path.join(REPO, "src", "i18n", "termbase.json"), "utf8")));
+    for (const r of real) expect(r.termbase, r.lang).toMatchObject({ todoTerms: 0, todoStyle: 0 });
+    // A translator replaces a term, takes the language off its todo list, and writes the notes.
+    tb.terms[0].tr.it = "Tradotto";
+    tb.terms[0].todo = [];
+    for (const k of Object.keys(tb.style.it)) if (k !== "name") tb.style.it[k] = "Scritto a mano.";
+    fs.writeFileSync(tbFile, JSON.stringify(tb, null, 2));
+    const after = statusReport(loadCatalogs(locales), tb).find((r: { lang: string }) => r.lang === "it")!;
+    expect(after.termbase).toEqual({ total: tb.terms.length, todoTerms: tb.terms.length - 1, todoStyle: 0 });
+    // Without a term base the line is left out.
+    expect(formatStatus(statusReport(loadCatalogs(locales)))).not.toContain("term base");
   });
 
   it("works on the real catalogs", () => {

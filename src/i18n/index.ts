@@ -20,17 +20,17 @@ const coreEnglish = import.meta.glob("./locales/en/{common,help,app}.json", {
   eager: true,
   import: "default",
 }) as Record<string, object>;
-// language.json (name, direction) is not a catalog: src/i18n/languages.ts reads it.
-const lazyEnglish = import.meta.glob(["./locales/en/*.json", "!./locales/en/{common,help,app,language}.json"], {
+// language.json (name, direction) is read by src/i18n/languages.ts, and tray.json (tray menu and native dialog text) by src-tauri/build.rs: neither is a catalog the window loads.
+const lazyEnglish = import.meta.glob(["./locales/en/*.json", "!./locales/en/{common,help,app,language,tray}.json"], {
   import: "default",
 }) as Record<string, () => Promise<object>>;
 // Tests render screens without a lazy loader (and some reset the module registry), so there every
 // English catalog is in at start. The build replaces MODE with a constant and drops this branch.
 const testEnglish: Record<string, object> =
   import.meta.env?.MODE === "test"
-    ? (import.meta.glob(["./locales/en/*.json", "!./locales/en/language.json"], { eager: true, import: "default" }) as Record<string, object>)
+    ? (import.meta.glob(["./locales/en/*.json", "!./locales/en/{language,tray}.json"], { eager: true, import: "default" }) as Record<string, object>)
     : {};
-const others = import.meta.glob(["./locales/*/*.json", "!./locales/en/*.json", "!./locales/*/language.json"], { import: "default" }) as Record<
+const others = import.meta.glob(["./locales/*/*.json", "!./locales/en/*.json", "!./locales/*/{language,tray}.json"], { import: "default" }) as Record<
   string,
   () => Promise<object>
 >;

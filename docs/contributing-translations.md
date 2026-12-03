@@ -84,7 +84,7 @@ Start with the catalogs people see first: `common`, `launcher`, `overlay` and `s
 
 `src/i18n/termbase.json` is the list of product words that are translated the same way on every screen (Meeting, Overlay, Vocabulary, You, Them, and so on), plus the words that must never be translated. Read [docs/translation.md](translation.md) first, then:
 
-1. `npm run i18n:new` has already added your language to the term base. Every term's `tr.<code>` starts as the English word. Replace each one with the wording your language uses, term by term. A value of `keep` means the English word is the right word on purpose. Brand names and acronyms in `doNotTranslate` must stay as written.
+1. `npm run i18n:new` has already added your language to the term base. Every term's `tr.<code>` starts as the English word. Replace each one with the wording your language uses, term by term. Each term also has `"todo": ["<code>"]`, which marks it as not translated yet: when you have replaced a term, delete your code from its `todo` list (delete the list if it is empty). A value of `keep` means the English word is the right word on purpose. Brand names and acronyms in `doNotTranslate` must stay as written. `npm run i18n:status <code>` counts the terms still marked and the style notes still to write.
 2. In `style.<code>`, fill in the five notes (register, casing, punctuation, length, sides). They are the rules a reviewer will hold the catalogs to, so be specific, for example whether you address the user formally.
 3. In `decisions.youThem.<code>`, the label for your side and the other side must equal the `you` and `them` terms, joined with ` / `. Keep them short, and not a gendered pronoun. [docs/translation.md](translation.md#you-and-them) explains why.
 4. Run `npx vitest run src/i18n/termbase.test.ts`. The term base tests read the list of languages from the `language.json` files, so they require every term, a style block and the You / Them decision for your language. If you add a language by hand instead of with `i18n:new`, add the column yourself: a `tr.<code>` for every term, `<code>` in `languages`, `style.<code>` and `decisions.youThem.<code>`.
@@ -116,13 +116,16 @@ When a language is finished (every key done and reviewed by a native speaker), a
 
 Use the checklist at the end of this page. Say in the description whether you are a native speaker and whether someone else read your work. If you used a machine translation tool or an AI model for a first pass, say so, and give it the term base as part of its prompt (docs/translation.md explains how).
 
+## The tray menu and file dialogs
+
+The tray icon's menu, its tooltip and the titles of the file pickers are drawn by the operating system side of the app, not the window. Their text is in `src/i18n/locales/<code>/tray.json`, one of the catalogs `i18n:new` makes, and is translated like the others (it has `{{elapsed}}` and `{{text}}` placeholders). When the app is built, every `tray.json` and `language.json` is read into the Rust code, so a new language needs no Rust change. A message you leave out shows in English. It is picked up the next time you run `npx tauri dev`.
+
 ## What stays in English
 
 - Brand and product names, acronyms and key names: the `doNotTranslate` lists in the term base (NexQ, Deepgram, Whisper, Claude, Windows, MCP, ICS, Ctrl, Esc and the rest).
 - License, privacy and legal text. Show it in English on purpose, so nobody reads a translation that is not legally checked.
 - Text sent to an AI model (the prompts), and text that goes into an exported file or that the app compares against. These are not in the catalogs.
 - Names the services choose themselves, such as model names and provider names.
-- The tray menu and a few native dialogs are written in the Rust part of the app today. A language shows them in English until they move to the catalogs too, which is planned.
 
 ## Right-to-left languages
 
