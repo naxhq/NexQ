@@ -230,5 +230,14 @@
     "sherpaOther": "このSherpa-ONNXモデルは、この言語に対応していません。この言語には、別のプロバイダーを選択してください。",
     "whisperEnglishOnly": "Whisperの{{model}}モデルは英語専用です。この言語には、多言語のWhisperモデル（Tiny、Base、Small、Medium、Large v3 Turbo）を選択してください。",
     "cartesia": "Cartesiaが文字起こしできるのは、英語、フランス語、ヒンディー語、日本語、スペイン語のみです。この言語には、別のプロバイダーを選択してください。"
+  },
+  "autoDetect": {
+    "refusal": "{{name}}では自動検出を使用できません（{{side}}用）。{{advice}}",
+    "adviceDefault": "その側には、Deepgram Nova-3、Parakeet TDT 0.6B v3、Groq Whisper、Whisper APIのいずれかを選択するか、言語を選択してください。",
+    "adviceWhisper": "多言語のWhisperモデル（Tiny、Base、Small、Medium、Large v3 Turbo）を選択するか、言語を選択してください。",
+    "thisProvider": "この音声認識プロバイダー",
+    "thisModel": "（このモデル）",
+    "whisperModel": "Whisperの{{model}}モデル",
+    "whisperSelected": "選択中のWhisperモデル"
   }
 }

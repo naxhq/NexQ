@@ -1,7 +1,7 @@
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingScenarios, useScenarioStore } from "../stores/scenarioStore";
 import { isMacPlatform } from "../lib/shortcutLabel";
-import { Segmented, Select, SettingRow, Switch, type SegmentedOption } from "../ui";
+import { Segmented, Select, SettingRow, Switch, TruncateTip, type SegmentedOption } from "../ui";
 import { MEETING_APPS } from "../lib/meetingApps";
 import { defaultWorkspaceOf, useWorkspaceStore } from "../stores/workspaceStore";
 import { useT } from "../i18n";
@@ -53,15 +53,16 @@ export function MeetingDetectionSettings() {
             help={{ body: t("detection.apps.help") }}
             layout="stacked"
           >
-            <div className="grid grid-cols-1 gap-x-6 gap-y-1 lg:grid-cols-2" role="group" aria-label={t("detection.apps.groupLabel")}>
+            <div className="grid grid-cols-1 gap-y-1.5" role="group" aria-label={t("detection.apps.groupLabel")}>
               {MEETING_APPS.map(({ id, label }) => (
                 <div key={id} className="flex items-center justify-between gap-3">
-                  <span className="truncate text-xs text-foreground/85">{label}</span>
+                  <TruncateTip text={label} className="min-w-[8rem] max-w-[11rem] flex-1 text-xs text-foreground/85" />
                   <Segmented
                     label={label}
                     value={config.app_policies[id] ?? "off"}
                     onChange={(policy) => update({ app_policies: { ...config.app_policies, [id]: policy } })}
                     options={policyOptions}
+                    className="ml-auto"
                   />
                 </div>
               ))}

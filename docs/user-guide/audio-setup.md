@@ -96,7 +96,7 @@ Pick the app from the **App** list. The first row, **Call app, found automatical
 
 Your choice is saved. NexQ remembers the app by its program name, not by a running copy, so it finds it again after the app restarts or after you restart NexQ. A browser is captured as a whole: every tab and window of it, not only the call.
 
-With a local speech engine, the first live words of a "Them" sentence can take a little longer with **One app**: in tests they showed after about 1.0 to 1.3 seconds, against about 0.9 seconds when the same audio was read from a file. This is the same as in 3.3.0, and the finished line comes about 1 second after the speaker pauses, as before.
+With a local speech engine, the first live words of a "Them" sentence can take a little longer with **One app**. In tests most first words showed after about 0.5 seconds, and the slowest 1 in 20 after about 1.0 to 1.3 seconds, against about 0.9 seconds when the same audio was read from a file. This is the same as in 3.3.0, and the finished line comes about 1 second after the speaker pauses, as before.
 
 ### Switch in a meeting
 

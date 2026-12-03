@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { ConfirmDialog, IconButton, InlineEdit, Tooltip } from "../../ui";
-import { useT } from "../../i18n";
+import { useFormat, useT } from "../../i18n";
 import { KeyActionTip } from "../../launcher/KeyActionTip";
 import { Portal, anchorOf, placeBox, useDismiss, useMeasured, type Anchor } from "../../ui/portal";
-import { formatCheckedAgo } from "../../lib/claudeModels";
 import type { WorkspaceChat } from "../../lib/types";
 import { useWorkspaceChatStore } from "../../stores/workspaceChatStore";
 import { cn } from "../../lib/utils";
@@ -35,6 +34,7 @@ export function ChatSwitcher({
   busyIds: string[];
 }) {
   const t = useT("chat");
+  const format = useFormat();
   const store = useWorkspaceChatStore;
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
@@ -199,7 +199,7 @@ export function ChatSwitcher({
                     >
                       <span className={cn("ui-body block truncate text-foreground", chat?.id === c.id && "font-semibold")}>{c.title || t("switcher.newChat")}</span>
                       <span className="ui-meta block text-muted-foreground">
-                        {busyIds.includes(c.id) ? t("switcher.writing") : formatCheckedAgo(c.updated_at, now)}
+                        {busyIds.includes(c.id) ? t("switcher.writing") : format.relative(c.updated_at, now)}
                       </span>
                     </button>
                   )}

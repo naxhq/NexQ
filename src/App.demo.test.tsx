@@ -25,6 +25,10 @@ import { useMeetingStore } from "./stores/meetingStore";
 import { useConfigStore } from "./stores/configStore";
 import { resetLauncherAutoStart } from "./launcher/LauncherView";
 
+// The overlay view is loaded on first use (a separate chunk), which can take seconds on a loaded machine.
+// findBy and waitFor poll, so a long ceiling costs nothing when it is quick.
+const LOAD = { timeout: 10_000 };
+
 beforeAll(() => {
   mockWindows("launcher");
   mockIPC((cmd, args) => {
@@ -68,7 +72,7 @@ describe("demo mode in the launcher window", () => {
     await vi.waitFor(() => {
       expect(useMeetingStore.getState().currentView).toBe("launcher");
       expect(showMeetingOverlay).toHaveBeenCalled();
-    });
+    }, LOAD);
     showMeetingOverlay.mockClear();
 
     await act(async () => {
@@ -88,7 +92,7 @@ describe("demo mode in the launcher window", () => {
       launchDemo(liveInterviewScenario, "screenshot");
     });
     // Overlay controls are in the DOM, the launcher is not
-    expect(await screen.findByLabelText("End meeting")).toBeTruthy();
+    expect(await screen.findByLabelText("End meeting", {}, LOAD)).toBeTruthy();
     expect(screen.queryByText("Start Meeting")).toBeNull();
 
     await act(async () => {
@@ -99,7 +103,7 @@ describe("demo mode in the launcher window", () => {
     expect(useMeetingStore.getState().activeMeeting).toBeNull();
     await vi.waitFor(() => {
       expect(screen.queryByLabelText("End meeting")).toBeNull();
-    });
+    }, LOAD);
     expect(showMeetingOverlay).not.toHaveBeenCalled();
   });
 
@@ -117,7 +121,7 @@ describe("demo mode in the launcher window", () => {
     await vi.waitFor(() => {
       expect(showMeetingOverlay).toHaveBeenCalled();
       expect(useMeetingStore.getState().currentView).toBe("launcher");
-    });
+    }, LOAD);
     expect(useMeetingStore.getState().activeMeeting?.id).toBe("real-1");
   });
 });
@@ -131,7 +135,7 @@ describe("demo picker while a real meeting runs", () => {
     useDemoStore.getState().openPicker();
     render(<DemoPicker />);
 
-    expect(await screen.findByText(/A meeting is running/)).toBeTruthy();
+    expect(await screen.findByText(/A meeting is running/, {}, LOAD)).toBeTruthy();
     const start = screen.getByRole("button", { name: "Start Demo" }) as HTMLButtonElement;
     expect(start.disabled).toBe(true);
     start.click();
@@ -149,17 +153,17 @@ describe("start on login and demos", () => {
     useConfigStore.setState({ startOnLogin: true });
     try {
       render(<App />);
-      await vi.waitFor(() => expect(startMeetingFlow).toHaveBeenCalledTimes(1));
+      await vi.waitFor(() => expect(startMeetingFlow).toHaveBeenCalledTimes(1), LOAD);
 
       // The demo draws the overlay inline, so the launcher unmounts and remounts on exit
       await act(async () => {
         launchDemo(liveInterviewScenario, "screenshot");
       });
-      expect(await screen.findByLabelText("End meeting")).toBeTruthy();
+      expect(await screen.findByLabelText("End meeting", {}, LOAD)).toBeTruthy();
       await act(async () => {
         exitDemo();
       });
-      await vi.waitFor(() => expect(screen.queryByLabelText("End meeting")).toBeNull());
+      await vi.waitFor(() => expect(screen.queryByLabelText("End meeting")).toBeNull(), LOAD);
       await act(async () => {
         await new Promise((r) => setTimeout(r, 50));
       });
@@ -215,7 +219,7 @@ describe("demo while a real meeting is starting", () => {
     useMeetingStore.setState({ meetingStarting: true });
     useDemoStore.getState().openPicker();
     render(<DemoPicker />);
-    const start = (await screen.findByRole("button", { name: "Start Demo" })) as HTMLButtonElement;
+    const start = (await screen.findByRole("button", { name: "Start Demo" }, LOAD)) as HTMLButtonElement;
     expect(start.disabled).toBe(true);
     useDemoStore.getState().closePicker();
   });

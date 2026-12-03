@@ -230,5 +230,14 @@
     "sherpaOther": "此 Sherpa-ONNX 模型不涵盖此语言。请为此语言选择其他提供商。",
     "whisperEnglishOnly": "Whisper 模型 {{model}} 仅支持英语。对于此语言，请选择多语言 Whisper 模型（Tiny、Base、Small、Medium 或 Large v3 Turbo）。",
     "cartesia": "Cartesia 仅能转录英语、法语、印地语、日语和西班牙语。请为此语言选择其他提供商。"
+  },
+  "autoDetect": {
+    "refusal": "自动检测不适用于 {{name}}（用于{{side}}）。{{advice}}",
+    "adviceDefault": "请为该方选择 Deepgram Nova-3、Parakeet TDT 0.6B v3、Groq Whisper 或 Whisper API，或选择一种语言。",
+    "adviceWhisper": "请选择多语言 Whisper 模型（Tiny、Base、Small、Medium 或 Large v3 Turbo），或选择一种语言。",
+    "thisProvider": "此语音转文字提供商",
+    "thisModel": "（此模型）",
+    "whisperModel": "Whisper 模型 {{model}}",
+    "whisperSelected": "所选 Whisper 模型"
   }
 }

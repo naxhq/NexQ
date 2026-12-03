@@ -230,5 +230,14 @@
     "sherpaOther": "Este modelo Sherpa-ONNX no admite este idioma. Elige otro proveedor para este idioma.",
     "whisperEnglishOnly": "El modelo Whisper {{model}} solo admite inglés. Para este idioma, elige un modelo Whisper multilingüe (Tiny, Base, Small, Medium o Large v3 Turbo).",
     "cartesia": "Cartesia solo transcribe inglés, francés, hindi, japonés y español. Elige otro proveedor para este idioma."
+  },
+  "autoDetect": {
+    "refusal": "La detección automática no funciona con {{name}}, usado para {{side}}. {{advice}}",
+    "adviceDefault": "Elige Deepgram Nova-3, Parakeet TDT 0.6B v3, Groq Whisper o la API de Whisper para ese lado, o elige un idioma.",
+    "adviceWhisper": "Elige un modelo Whisper multilingüe (Tiny, Base, Small, Medium o Large v3 Turbo), o elige un idioma.",
+    "thisProvider": "este proveedor de voz a texto",
+    "thisModel": "(este modelo)",
+    "whisperModel": "el modelo Whisper {{model}}",
+    "whisperSelected": "el modelo Whisper seleccionado"
   }
 }

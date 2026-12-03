@@ -200,8 +200,10 @@ export const DEEPGRAM_MODEL_LABELS: Record<string, string> = {
 };
 
 /**
- * How Rust starts every message that refuses Auto-detect for a side
- * (AUTO_DETECT_REFUSAL in src-tauri/src/commands/audio_commands.rs).
+ * English mirrors of what Rust sends when it refuses Auto-detect for a side (AUTO_DETECT_REFUSAL in
+ * src-tauri/src/commands/audio_commands.rs). They are only for recognising and splitting those messages
+ * (autoDetectRefusalSentences); the text the screens show comes from the catalog (audio:autoDetect.*),
+ * which says the same in English.
  */
 export const AUTO_DETECT_REFUSAL_PREFIX = "Auto-detect doesn't work with";
 
@@ -212,7 +214,8 @@ export const AUTO_DETECT_WHISPER_ADVICE =
 
 /**
  * Plain-language reason Auto-detect won't work for one side, or null when it
- * will. `label` is what the person calls that side: "You", "Them" or "Room".
+ * will, in the interface language. `label` is what the person calls that side:
+ * "You", "Them" or "Room" (already translated by the caller).
  */
 export function autoDetectProblem(
   side: AutoDetectSide,
@@ -221,12 +224,18 @@ export function autoDetectProblem(
 ): string | null {
   const model = autoDetectModelFor(side, models);
   if (supportsSTTAutoDetection(side.provider, model)) return null;
-  let name = PROVIDER_NAMES[side.provider] ?? "this speech-to-text provider";
-  if (side.provider === "deepgram") name = `Deepgram ${(model && DEEPGRAM_MODEL_LABELS[model]) || model || "(this model)"}`;
-  if (side.provider === "whisper_cpp") name = `the ${model ? whisperLabel(whisperModelId(model)) : "selected"} Whisper model`;
+  let name = PROVIDER_NAMES[side.provider] ?? i18n.t("audio:autoDetect.thisProvider");
+  if (side.provider === "deepgram") {
+    name = `Deepgram ${(model && DEEPGRAM_MODEL_LABELS[model]) || model || i18n.t("audio:autoDetect.thisModel")}`;
+  }
+  if (side.provider === "whisper_cpp") {
+    name = model
+      ? i18n.t("audio:autoDetect.whisperModel", { model: whisperLabel(whisperModelId(model)) })
+      : i18n.t("audio:autoDetect.whisperSelected");
+  }
   if (side.provider === "parakeet_tdt") name = "Parakeet CTC 110M";
-  const advice = side.provider === "whisper_cpp" ? AUTO_DETECT_WHISPER_ADVICE : AUTO_DETECT_ADVICE;
-  return `${AUTO_DETECT_REFUSAL_PREFIX} ${name}, used for ${label}. ${advice}`;
+  const advice = i18n.t(side.provider === "whisper_cpp" ? "audio:autoDetect.adviceWhisper" : "audio:autoDetect.adviceDefault");
+  return i18n.t("audio:autoDetect.refusal", { name, side: label, advice });
 }
 
 /**
