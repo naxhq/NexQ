@@ -29,6 +29,7 @@ pub mod meeting_title;
 pub mod retention;
 pub mod export_file;
 pub mod idle_unload;
+pub mod login_item;
 pub mod net;
 pub mod nav_guard;
 pub mod mcp_install;
@@ -238,6 +239,9 @@ pub fn run() {
         return;
     }
 
+    // Started by the login item (`--autostart`): nothing shows by itself.
+    login_item::note_launch(std::env::args_os());
+
     // App log: stderr plus a rotating file (opened in setup, once the log
     // folder is known). Without a logger every log statement is a no-op.
     logging::init();
@@ -260,7 +264,11 @@ pub fn run() {
         .manage(stt::azure_mai_streaming::MaiBridge::default())
         // Must be first: a second launch forwards to this process and exits,
         // preventing duplicate tray icons.
-        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            // The login item starting a second copy shows nothing.
+            if login_item::is_autostart_launch(&argv) {
+                return;
+            }
             show_for_second_launch(app);
         }))
         // Both windows stay on the app's own pages; links open in the browser.
@@ -719,6 +727,9 @@ pub fn run() {
                 });
             }
 
+            // -- Start on Login: the login item follows the saved setting (and this exe's path) --
+            login_item::sync_at_startup(app.handle());
+
             // -- Meeting detection (idle until the frontend pushes its settings) --
             meeting_detect::start(app.handle());
 
@@ -750,7 +761,7 @@ pub fn run() {
                         .and_then(|o| o.is_visible().ok())
                         .unwrap_or(false);
                     if let Some(launcher) = safety_app.get_webview_window("launcher") {
-                        if !overlay_up && !launcher.is_visible().unwrap_or(true) {
+                        if !overlay_up && !login_item::is_launched_hidden() && !launcher.is_visible().unwrap_or(true) {
                             let _ = launcher.show();
                         }
                     }
@@ -925,6 +936,9 @@ pub fn run() {
             model_commands::import_custom_stt_model,
             model_commands::check_local_model_speed,
             model_commands::set_model_idle_minutes,
+            // == COMMANDS: start on login ==
+            login_item::set_login_item,
+            login_item::launched_hidden,
             // == COMMANDS: screen capture ==
             screen_capture_commands::capture_screen_under_cursor,
             // == COMMANDS: stealth ==

@@ -1,0 +1,28 @@
+Run values before: OneDrive,Steam,GoogleChromeAutoLaunch_2128BEBA66A20D6DEEA7239C806A4058,Stream Deck,Volume Controller SD plugin,Discord,Teams,Microsoft.Lists,RiotClient,GoogleDriveFS,BraveSoftware Update,Adobe Acrobat Synchronizer,MicrosoftEdgeAutoLaunch_149102AF55E1B6C89D6CFC448BAD2576,BEACN,PSPath,PSParentPath,PSChildName,PSDrive,PSProvider
+== with --autostart
+pid=70812 alive=True args='--autostart'
+  top-level: hidden | Tauri Window | NexQ Overlay
+  top-level: hidden | Tauri Window | NexQ
+  top-level: hidden | global_hotkey_app | 
+  top-level: VISIBLE | com.nexq.r3ctest-sic | com.nexq.r3ctest-siw
+  top-level: hidden | tray_icon_app | 
+  top-level: VISIBLE | Tao Thread Event Target | 
+  top-level: VISIBLE | PseudoConsoleWindow | 
+  top-level: hidden | MSCTFIME UI | MSCTFIME UI
+  top-level: hidden | IME | Default IME
+visible top-level windows: 3
+tray window present: True
+== control, no flag (expects the launcher to show)
+pid=14024 alive=True args=''
+  top-level: hidden | Tauri Window | NexQ Overlay
+  top-level: VISIBLE | Tauri Window | NexQ
+  top-level: hidden | global_hotkey_app | 
+  top-level: VISIBLE | com.nexq.r3ctest-sic | com.nexq.r3ctest-siw
+  top-level: hidden | tray_icon_app | 
+  top-level: VISIBLE | Tao Thread Event Target | 
+  top-level: VISIBLE | PseudoConsoleWindow | 
+  top-level: hidden | MSCTFIME UI | MSCTFIME UI
+  top-level: hidden | IME | Default IME
+visible top-level windows: 4
+tray window present: True
+Run values after: OneDrive,Steam,GoogleChromeAutoLaunch_2128BEBA66A20D6DEEA7239C806A4058,Stream Deck,Volume Controller SD plugin,Discord,Teams,Microsoft.Lists,RiotClient,GoogleDriveFS,BraveSoftware Update,Adobe Acrobat Synchronizer,MicrosoftEdgeAutoLaunch_149102AF55E1B6C89D6CFC448BAD2576,BEACN,PSPath,PSParentPath,PSChildName,PSDrive,PSProvider

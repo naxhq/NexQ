@@ -325,7 +325,7 @@
     "startOnLogin": {
       "label": "Start on Login",
       "description": "Launch NexQ automatically when you log in",
-      "help": "Opens NexQ in the background when you sign in to Windows, so meeting detection is ready. It does not start recording."
+      "help": "Opens NexQ in the tray when you sign in to Windows. No window shows, and it never starts recording by itself."
     },
     "export": {
       "title": "Export",

@@ -1,0 +1,8 @@
+npm warn deprecated conventional-changelog-cli@5.0.0: This package is no longer maintained. Please use the conventional-changelog package instead.
+
+added 399 packages, and audited 400 packages in 9s
+
+158 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities

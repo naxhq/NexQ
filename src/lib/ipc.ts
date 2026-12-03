@@ -681,6 +681,18 @@ export async function setModelIdleMinutes(minutes: number): Promise<void> {
   return invoke("set_model_idle_minutes", { minutes });
 }
 
+/** Start on Login: registers (or removes) NexQ's start at Windows sign-in for this user. */
+export async function setLoginItem(enabled: boolean): Promise<void> {
+  return invoke("set_login_item", { enabled });
+}
+
+let launchedHiddenAnswer: Promise<boolean> | null = null;
+/** True when this run was started by the login item: the launcher stays hidden in the tray. Asked once. */
+export function launchedHidden(): Promise<boolean> {
+  launchedHiddenAnswer ??= invoke<boolean>("launched_hidden").catch(() => false);
+  return launchedHiddenAnswer;
+}
+
 // == IPC: Deepgram Config ==
 
 export async function updateDeepgramConfig(config: DeepgramConfig): Promise<void> {

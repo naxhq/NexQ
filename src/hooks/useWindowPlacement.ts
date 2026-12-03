@@ -94,6 +94,8 @@ export function useWindowPlacement(label: string, opts: { enabled?: boolean; pau
       win: tauriPlacementWindow(),
       options,
       showAfterRestore: label === "launcher",
+      // Started by the Windows login item: the launcher stays hidden, NexQ waits in the tray.
+      keepHidden: () => import("../lib/ipc").then((m) => m.launchedHidden()),
       restoreFirst: !restoredLabels.has(label),
       store: {
         entries: () => useConfigStore.getState()[setupsKey],

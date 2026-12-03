@@ -1208,6 +1208,16 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
   setStartOnLogin: (enabled) => {
     set({ startOnLogin: enabled });
     persistValue("startOnLogin", enabled);
+    // The backend adds or removes the Windows login item (it also re-applies the saved value at each start).
+    import("../lib/ipc")
+      .then(({ setLoginItem }) => setLoginItem(enabled))
+      .catch((e) => {
+        console.warn("[configStore] Failed to change the login item:", e);
+        if (useConfigStore.getState().startOnLogin === enabled) {
+          set({ startOnLogin: !enabled });
+          persistValue("startOnLogin", !enabled);
+        }
+      });
   },
   setDataDirectory: (dir) => {
     set({ dataDirectory: dir });

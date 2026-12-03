@@ -123,6 +123,8 @@ windows = { version = "0.62", features = [
     "Win32_System_Diagnostics_ToolHelp",
     "Win32_System_SystemInformation",
     "Wdk_System_SystemServices",
+    # Start on Login: the current user's Run key
+    "Win32_System_Registry",
 ] }
 
 # macOS-specific
