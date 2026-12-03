@@ -2,6 +2,12 @@
 
 NexQ supports multiple STT and LLM providers, configurable audio devices, and local RAG for document context. All settings are accessible via **Settings** (`Ctrl+,`).
 
+## Help on every setting
+
+Every setting in Settings has a small **i** button after its name. Hover it for a moment, or press Tab to reach it, to read what the setting does, the trade-off, and its default. Click it (or press Enter or Space) to keep the note open; Esc, a second click, or a click elsewhere closes it. The note moves with you, so you can point at it to follow a "Learn more" link.
+
+Each page also starts with a one-line summary under its title, and hovering a name in the left list shows the same line. Actions such as **Test connection**, **Reset window positions** or **Copy recent log** show their effect when you hover them. Nothing in Settings uses the plain browser tooltip, so the notes stay hidden from screen sharing together with the rest of NexQ when Hide from screen share is on.
+
 ## General Settings
 
 ![General Settings panel](../../website/public/screenshots/Setting/Setting-General.png)
@@ -9,12 +15,13 @@ NexQ supports multiple STT and LLM providers, configurable audio devices, and lo
 The General settings panel controls app-wide behavior and preferences. Here you can configure:
 
 - **App behavior** -- startup options, system tray behavior, and window preferences
+- **Language** -- English is the default, even on a Windows in another language. Other languages are marked **Preview** (machine translated, not yet reviewed) and are opt-in. The picker appears when the translations ship. Switching needs no restart and never touches a running meeting
 - **Theme and appearance** -- light/dark mode and visual customization. A theme change reaches the open meeting window at once. The default transcript and answer text colours follow the theme, so they stay readable in the light theme; a colour you picked yourself is used as chosen
 - **Update preferences** -- NexQ downloads updates quietly in the background and shows an "Update ready" button in the footer. Click it to see what's new and install when convenient, or it installs when you quit (never during a meeting). You always get the newest version, even if several came out since your last update. Turn this off under Settings > About > Automatic updates
 - **Window positions** -- NexQ remembers where the dashboard and the meeting window were, for each set of monitors. **Reset window positions** puts both back on your main screen (see [Meeting Window Layout](meeting-layout.md))
 - **Data management** -- storage location and cleanup options
 
-Five more settings in **Settings > General** have their own sections below: [Network](#network-and-proxy), [Auto-Summary](#auto-summary), [AI titles](#ai-titles), [Save a copy after each meeting](#save-a-copy-after-each-meeting) and [Keeping recordings and transcripts](#keeping-recordings-and-transcripts). Names and jargon that speech recognition keeps getting wrong go in [Vocabulary](vocabulary.md). To let Claude, Cursor or Codex read your meetings, see [Use NexQ in other AI apps](other-ai-apps.md).
+**Calendar** has its own page, **Settings > Calendar**, in the Meeting group of the list on the left. Five more settings in **Settings > General** have their own sections below: [Network](#network-and-proxy), [Auto-Summary](#auto-summary), [AI titles](#ai-titles), [Save a copy after each meeting](#save-a-copy-after-each-meeting) and [Keeping recordings and transcripts](#keeping-recordings-and-transcripts). Names and jargon that speech recognition keeps getting wrong go in [Vocabulary](vocabulary.md). To let Claude, Cursor or Codex read your meetings, see [Use NexQ in other AI apps](other-ai-apps.md).
 
 ### Network and proxy
 

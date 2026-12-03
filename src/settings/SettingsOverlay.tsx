@@ -265,7 +265,7 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
           {/* Tab Navigation (horizontal, uses flat list) */}
           <div className="flex border-b border-border/30 px-2 overflow-x-auto" role="tablist" aria-label={t("nav.navLabel")}>
             {ALL_TABS.map((tab) => (
-              <Tooltip key={tab.id} content={t(`nav.intros.${tab.id}`)}>
+              <Tooltip key={tab.id} content={<><strong className="block">{tabLabel(tab.id)}</strong>{t(`nav.intros.${tab.id}`)}</>}>
                 <button
                   role="tab"
                   aria-selected={activeTab === tab.id}
@@ -332,7 +332,7 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
                 {group.items.map((tab) => {
                   const isActive = activeTab === tab.id;
                   return (
-                    <Tooltip key={tab.id} content={t(`nav.intros.${tab.id}`)}>
+                    <Tooltip key={tab.id} content={<><strong className="block">{tabLabel(tab.id)}</strong>{t(`nav.intros.${tab.id}`)}</>}>
                     <button
                       role="tab"
                       aria-selected={isActive}
