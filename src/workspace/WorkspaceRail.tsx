@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { useRovingRows } from "./roving";
-import { Archive, Inbox, LayoutList, MoreHorizontal, Pin, Plus, MessagesSquare } from "lucide-react";
+import { Archive, BarChart3, Inbox, LayoutList, MoreHorizontal, Pin, Plus, MessagesSquare } from "lucide-react";
 import { Menu, Tooltip, IconButton } from "../ui";
 import { VoiceprintMark } from "../voiceprint";
+import { useT } from "../i18n";
 import { cn } from "../lib/utils";
 import { railOrder, useWorkspaceStore } from "../stores/workspaceStore";
 import type { WorkspaceSummary } from "../lib/types";
@@ -74,6 +75,7 @@ export function WorkspaceRail({
   const openWorkspace = useWorkspaceStore((s) => s.openWorkspace);
   const setView = useWorkspaceStore((s) => s.setView);
   const actions = useWorkspaceActions();
+  const t = useT("stats");
   const [navEl, setNavEl] = useState<HTMLElement | null>(null);
   useRovingRows(navEl);
 
@@ -119,6 +121,11 @@ export function WorkspaceRail({
               </IconButton>
             </Tooltip>
           )}
+          <Tooltip content={t("rail.help")}>
+            <IconButton onClick={() => setView("stats")} aria-label={t("rail.stats")} aria-current={view === "stats" ? "page" : undefined}>
+              <BarChart3 className="h-4 w-4" aria-hidden="true" />
+            </IconButton>
+          </Tooltip>
           <Tooltip content="All workspaces">
             <IconButton onClick={() => setView("all")}  aria-label="All workspaces" aria-current={view === "all" ? "page" : undefined}>
               <LayoutList className="h-4 w-4" aria-hidden="true" />
@@ -179,6 +186,23 @@ export function WorkspaceRail({
             </button>
           </div>
         )}
+        <div className="shrink-0 px-2 pb-1">
+          <Tooltip content={t("rail.help")}>
+            <button
+              type="button"
+              data-rove-row
+              onClick={() => setView("stats")}
+              aria-current={view === "stats" ? "page" : undefined}
+              className={cn(
+                "flex w-full items-center gap-2.5 rounded-lg py-1.5 pl-2.5 pr-2.5 text-left outline-none transition-colors ui-focus",
+                view === "stats" ? "bg-accent text-foreground" : "text-foreground/80 hover:bg-accent/60 hover:text-foreground",
+              )}
+            >
+              <BarChart3 className="h-[18px] w-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span className="ui-body min-w-0 flex-1 truncate font-medium">{t("rail.stats")}</span>
+            </button>
+          </Tooltip>
+        </div>
         {archivedCount > 0 && (
           <button
             type="button"

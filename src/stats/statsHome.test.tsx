@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,6 +9,7 @@ import { WorkspaceHome } from "../workspace/WorkspaceHome";
 import { WorkspaceActionsProvider } from "../workspace/WorkspaceActions";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { useMeetingStore } from "../stores/meetingStore";
+import { useConfigStore } from "../stores/configStore";
 import { detailOf, meeting, mockBackend, seedWorkspaces, ws } from "../workspace/testUtils";
 
 const GENERAL = ws({ id: "general", name: "General", is_default: true });
@@ -19,6 +20,10 @@ const report = {
   weeks: Array.from({ length: 12 }, (_, i) => ({ week_start: `2026-09-${String(14 + i).padStart(2, "0")}`, seconds: 0, meetings: 0 })),
   heatmap_from: "2025-12-01", days: [], talk: { you_words: 10, them_words: 10, other_words: 0 }, pace: [], pace_wpm: null,
   follow: { done: 0, open: 0 }, recordings: { count: 0, bytes: 0 },
+  them_pace: [], them_pace_wpm: null, talk_weeks: [],
+  turns: { you_turns: 0, them_turns: 0, you_avg_seconds: null, them_avg_seconds: null, longest_you: null },
+  when: [], length: { avg_seconds: null, median_seconds: null, longest_seconds: null, longest_meeting_id: null, buckets: { under_15: 0, from_15_to_30: 0, from_30_to_60: 0, over_60: 0 } },
+  kinds: { online: 0, in_person: 0, imported: 0 },
 };
 
 beforeEach(() => {
@@ -26,6 +31,7 @@ beforeEach(() => {
   Object.defineProperty(window, "innerWidth", { configurable: true, value: 1280 });
   seedWorkspaces([GENERAL, ACME], "acme");
   useMeetingStore.setState({ activeMeeting: null, recentMeetings: [] });
+  useConfigStore.setState({ statsScope: "all", statsPeriod: "month" });
 });
 afterEach(() => cleanup());
 
@@ -46,7 +52,7 @@ describe("stats on the home", () => {
   };
 
   it("shows this month under the wave and opens the Stats view, then comes back", async () => {
-    mount({ meetings: 2, seconds: 5400, open_items: 4, any: true });
+    mount({ meetings: 2, seconds: 5400, open_items: 4, any: true, weeks: report.weeks });
     const open = await screen.findByRole("button", { name: /This month: 2 meetings · 1\.5 h · 4 open action items/ });
     await userEvent.click(open);
     expect(await screen.findByRole("heading", { level: 1, name: "Stats" })).toBeInTheDocument();
@@ -61,5 +67,51 @@ describe("stats on the home", () => {
     await screen.findByRole("heading", { level: 1, name: "Acme account" });
     await new Promise((r) => setTimeout(r, 30));
     expect(screen.queryByRole("button", { name: /This month/ })).toBeNull();
+  });
+
+  it("puts Stats in the rail, opens it from there and marks it as the current page", async () => {
+    mount({ meetings: 2, seconds: 5400, open_items: 4, any: true, weeks: report.weeks });
+    const row = await screen.findByRole("button", { name: "Stats" });
+    expect(row).not.toHaveAttribute("aria-current");
+    await userEvent.click(row);
+    expect(await screen.findByRole("heading", { level: 1, name: "Stats" })).toBeInTheDocument();
+    expect(useWorkspaceStore.getState().view).toBe("stats");
+    expect(screen.getByRole("button", { name: "Stats" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("opens the Stats view from the rail with the scope and period the person left", async () => {
+    useConfigStore.setState({ statsScope: "all", statsPeriod: "year" });
+    mount({ meetings: 2, seconds: 5400, open_items: 4, any: true, weeks: report.weeks });
+    await userEvent.click(await screen.findByRole("button", { name: "Stats" }));
+    expect(await screen.findByRole("radio", { name: "All workspaces" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Year" })).toBeChecked();
+  });
+
+  it("has a tooltip on the rail row that says what Stats holds", async () => {
+    mount({ meetings: 2, seconds: 5400, open_items: 4, any: true, weeks: report.weeks });
+    const row = await screen.findByRole("button", { name: "Stats" });
+    expect(row.closest("[data-has-tooltip]")).not.toBeNull();
+    act(() => row.focus());
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/pace for You and Them, when you meet/);
+  });
+
+  it("keeps an icon with the name and the same tooltip when the rail is collapsed", async () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 700 });
+    mount({ meetings: 2, seconds: 5400, open_items: 4, any: true, weeks: report.weeks });
+    const icon = await screen.findByRole("button", { name: "Stats" });
+    expect(icon.querySelector("svg")).not.toBeNull();
+    expect(icon).not.toHaveTextContent("Stats"); // only the icon; the name is in aria-label and the tooltip
+    act(() => icon.focus());
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/pace for You and Them/);
+    await userEvent.click(icon);
+    expect(useWorkspaceStore.getState().view).toBe("stats");
+  });
+
+  it("shows the card once in the header, as one button with its own help", async () => {
+    mount({ meetings: 2, seconds: 5400, open_items: 4, any: true, weeks: report.weeks });
+    await screen.findByRole("button", { name: /This month/ });
+    const card = screen.getAllByRole("button", { name: /This month/ });
+    expect(card).toHaveLength(1);
+    expect(card[0].closest("[data-has-tooltip]")).not.toBeNull();
   });
 });
