@@ -325,7 +325,7 @@
     "startOnLogin": {
       "label": "Bei Anmeldung starten",
       "description": "NexQ automatisch starten, wenn Sie sich anmelden",
-      "help": "Öffnet NexQ im Hintergrund, wenn Sie sich bei Windows anmelden, damit die Meeting-Erkennung bereit ist. Es startet keine Aufnahme."
+      "help": "Öffnet NexQ im Infobereich, wenn Sie sich bei Windows anmelden. Es wird kein Fenster angezeigt, und NexQ startet nie von selbst eine Aufnahme."
     },
     "export": {
       "title": "Export",

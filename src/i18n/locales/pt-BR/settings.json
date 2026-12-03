@@ -325,7 +325,7 @@
     "startOnLogin": {
       "label": "Iniciar ao entrar",
       "description": "Iniciar o NexQ automaticamente quando você entrar",
-      "help": "Abre o NexQ em segundo plano quando você entra no Windows, para a detecção de reuniões estar pronta. Não inicia a gravação."
+      "help": "Abre o NexQ na bandeja quando você entra no Windows. Nenhuma janela é exibida, e o NexQ nunca inicia a gravação por conta própria."
     },
     "export": {
       "title": "Exportar",

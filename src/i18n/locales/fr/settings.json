@@ -325,7 +325,7 @@
     "startOnLogin": {
       "label": "Démarrer à l'ouverture de session",
       "description": "Lancer NexQ automatiquement à l'ouverture de votre session",
-      "help": "Ouvre NexQ en arrière-plan quand vous ouvrez votre session Windows, pour que la détection des réunions soit prête. Cela ne démarre pas l'enregistrement."
+      "help": "Ouvre NexQ dans la zone de notification quand vous ouvrez votre session Windows. Aucune fenêtre ne s'affiche, et NexQ ne démarre jamais l'enregistrement de lui-même."
     },
     "export": {
       "title": "Exporter",

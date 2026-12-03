@@ -325,7 +325,7 @@
     "startOnLogin": {
       "label": "Iniciar al iniciar sesión",
       "description": "Inicia NexQ automáticamente cuando inicias sesión",
-      "help": "Abre NexQ en segundo plano cuando inicias sesión en Windows, para que la detección de reuniones esté lista. No empieza a grabar."
+      "help": "Abre NexQ en la bandeja cuando inicias sesión en Windows. No se muestra ninguna ventana y nunca empieza a grabar por sí solo."
     },
     "export": {
       "title": "Exportar",

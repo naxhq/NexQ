@@ -325,7 +325,7 @@
     "startOnLogin": {
       "label": "登录时启动",
       "description": "登录时自动启动 NexQ",
-      "help": "你登录 Windows 时在后台打开 NexQ，使会议检测处于就绪状态。它不会开始录音。"
+      "help": "你登录 Windows 时，NexQ 会在托盘中打开。不会显示任何窗口，也绝不会自行开始录音。"
     },
     "export": {
       "title": "导出",

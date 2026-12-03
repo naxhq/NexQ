@@ -1,0 +1,21 @@
+   Compiling nexq v3.3.0 (D:\VahidVibeProject\NexQ\.claude\worktrees\agent-afac936f507e99100\src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 41.57s
+     Running unittests src\lib.rs (D:/cargo-targets/w34-login\debug\deps\nexq_lib-1acf682157dc562a.exe)
+
+running 13 tests
+test login_item::tests::a_registry_error_is_reported ... ok
+test login_item::tests::another_identifier_never_shares_the_real_apps_entry ... ok
+test login_item::tests::a_launch_with_the_flag_is_hidden ... ok
+test login_item::tests::a_normal_launch_is_not_hidden ... ok
+test login_item::tests::the_entry_is_the_quoted_exe_then_the_flag ... ok
+test login_item::tests::a_moved_exe_gets_its_new_path ... ok
+test login_item::tests::an_entry_without_the_flag_is_replaced ... ok
+test login_item::tests::turning_it_off_removes_only_its_own_value ... ok
+test login_item::tests::turning_it_on_again_leaves_a_correct_entry_alone ... ok
+test login_item::tests::turning_it_on_writes_the_command ... ok
+test login_item::tests::turning_it_off_with_nothing_there_does_nothing ... ok
+test login_item::tests::the_real_app_uses_the_product_name_the_uninstaller_deletes ... ok
+test login_item::windows_run::tests::the_registry_key_round_trips_in_a_private_test_key ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 2784 filtered out; finished in 0.00s
+
