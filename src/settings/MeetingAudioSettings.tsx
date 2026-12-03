@@ -211,8 +211,8 @@ export function MeetingAudioSettings() {
     systemDeviceId,
     recordingEnabled,
   } = useConfigStore();
-  const diarizationEnabled = useConfigStore((s) => s.diarizationEnabled);
-  const setDiarizationEnabled = useConfigStore((s) => s.setDiarizationEnabled);
+  const diarizationEnabled = useConfigStore((s) => s.speakers.enabled);
+  const setSpeakers = useConfigStore((s) => s.setSpeakers);
   const echoCancellation = useConfigStore((s) => s.echoCancellation);
   const setEchoCancellation = useConfigStore((s) => s.setEchoCancellation);
   const sttLanguage = useConfigStore((s) => s.sttLanguage);
@@ -528,7 +528,7 @@ export function MeetingAudioSettings() {
             </p>
           </div>
           <button
-            onClick={() => setDiarizationEnabled(!diarizationEnabled)}
+            onClick={() => setSpeakers({ enabled: !diarizationEnabled })}
             role="switch"
             aria-checked={diarizationEnabled}
             aria-label="Toggle speaker diarization"

@@ -81,7 +81,7 @@ export function initMeetingSpeakers(mode: AudioMode): boolean {
   // Deepgram's Flux models detect turns but don't tell speakers apart.
   const fluxRoom = provider === "deepgram" && config.deepgramConfig.model.startsWith("flux-");
   const cloudDiarization =
-    config.diarizationEnabled && ["deepgram", "azure_speech"].includes(provider) && !fluxRoom;
+    config.speakers.enabled && !config.speakers.localOnly && ["deepgram", "azure_speech"].includes(provider) && !fluxRoom;
   // The PC tells the voices apart when the room's speech passes through the
   // backend (Web Speech runs in the browser engine, out of its reach).
   const roomProvider = config.meetingAudioConfig?.them?.stt_provider ?? provider;

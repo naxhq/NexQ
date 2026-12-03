@@ -42,7 +42,7 @@ describe("initMeetingSpeakers in person", () => {
   const room = (stt_provider: string, model: string) => {
     const config = useConfigStore.getState();
     useConfigStore.setState({
-      diarizationEnabled: true,
+      speakers: { enabled: true, localOnly: false },
       sttProvider: stt_provider as never,
       meetingAudioConfig: undefined as never,
       deepgramConfig: { ...config.deepgramConfig, model },
@@ -64,7 +64,7 @@ describe("initMeetingSpeakers in person with local speaker detection", () => {
   const room = (local: boolean, ready: boolean, stt_provider: string) => {
     const config = useConfigStore.getState();
     useConfigStore.setState({
-      diarizationEnabled: false,
+      speakers: { enabled: false, localOnly: false },
       localDiarization: local,
       speakerModelReady: ready,
       sttProvider: stt_provider as never,
