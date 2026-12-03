@@ -2,6 +2,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { McpStatus } from "../lib/types";
+import i18n from "../i18n";
+import { expectHelpOnEveryControl } from "../test/helpCoverage";
 
 const ipc = vi.hoisted(() => ({
   getMcpStatus: vi.fn(),
@@ -21,9 +23,9 @@ function status(over: Partial<McpStatus> = {}): McpStatus {
     exe_path: "C:\NexQ\nexq.exe",
     config_json: '{ "mcpServers": {} }',
     apps: [
-      { id: "claude_desktop", name: "Claude Desktop", path: "C:\Users\a\AppData\Roaming\Claude\claude_desktop_config.json", file_exists: true, state: "not_installed", method: "file", problem: null, problem_kind: null },
-      { id: "codex", name: "Codex", path: "C:\Users\a\.codex\config.toml", file_exists: true, state: "installed", method: "cli", problem: null, problem_kind: null },
-      { id: "cursor", name: "Cursor", path: "C:\Users\a\.cursor\mcp.json", file_exists: true, state: "not_installed", method: "file", problem: "not valid JSON", problem_kind: "unparseable" },
+      { id: "claude_desktop", name: "Claude Desktop", path: "C:\Users\a\AppData\Roaming\Claude\claude_desktop_config.json", file_exists: true, state: "not_installed", method: "file", problem: null, problem_kind: null, app_running: false },
+      { id: "codex", name: "Codex", path: "C:\Users\a\.codex\config.toml", file_exists: true, state: "installed", method: "cli", problem: null, problem_kind: null, app_running: false },
+      { id: "cursor", name: "Cursor", path: "C:\Users\a\.cursor\mcp.json", file_exists: true, state: "not_installed", method: "file", problem: "not valid JSON", problem_kind: "unparseable", app_running: false },
     ],
     ...over,
   };
@@ -161,7 +163,43 @@ describe("Use NexQ in other AI apps", () => {
   });
 
   it("describes what was done", () => {
-    expect(changeMessage("Cursor", "add", { changed: false, path: "p", backup: null, method: "file" })).toBe("Cursor already has NexQ.");
-    expect(changeMessage("Cursor", "remove", { changed: true, path: "p", backup: "b", method: "file" })).toContain("saved next to it as b");
+    const t = i18n.getFixedT("en", "connect");
+    expect(changeMessage(t, "Cursor", "add",{ changed: false, path: "p", backup: null, method: "file" })).toBe("Cursor already has NexQ.");
+    expect(changeMessage(t, "Cursor", "remove",{ changed: true, path: "p", backup: "b", method: "file" })).toContain("saved next to it as b");
+  });
+
+  it("is called Connect AI apps and says what it is for", async () => {
+    render(<OtherAppsSettings />);
+    expect(await screen.findByText("Let Claude, Cursor, Codex and others read your meetings")).toBeInTheDocument();
+  });
+
+  it("asks to quit Claude Desktop, tray too, only when it is running", async () => {
+    const running = status();
+    running.apps[0] = { ...running.apps[0], app_running: true };
+    ipc.getMcpStatus.mockResolvedValue(running);
+    render(<OtherAppsSettings />);
+    fireEvent.click(await screen.findByRole("button", { name: "Add to Claude Desktop" }));
+    expect(screen.getByRole("group", { name: "Confirm for Claude Desktop" })).toHaveTextContent("Quit Claude Desktop (tray too), then open it again.");
+    cleanup();
+
+    ipc.getMcpStatus.mockResolvedValue(status());
+    render(<OtherAppsSettings />);
+    fireEvent.click(await screen.findByRole("button", { name: "Add to Claude Desktop" }));
+    expect(screen.getByRole("group", { name: "Confirm for Claude Desktop" })).not.toHaveTextContent("Quit Claude Desktop");
+  });
+
+  it("keeps a plain-looking problem as an alert when the kind is not store_unknown, whatever the words say", async () => {
+    const s = status();
+    s.apps[0] = { ...s.apps[0], problem: "Something about the Microsoft Store", problem_kind: "unparseable" };
+    ipc.getMcpStatus.mockResolvedValue(s);
+    render(<OtherAppsSettings />);
+    expect(await screen.findByText("Something about the Microsoft Store")).toHaveAttribute("role", "alert");
+  });
+
+  it("every control has hover help, with the confirm step and a problem row open", async () => {
+    ipc.getMcpStatus.mockResolvedValue(status({ enabled: true, workspace_ids: ["w1"] }));
+    const { container } = render(<OtherAppsSettings />);
+    fireEvent.click(await screen.findByRole("button", { name: "Add to Claude Desktop" }));
+    expectHelpOnEveryControl(container);
   });
 });

@@ -104,32 +104,65 @@ impl Env {
         }
     }
 
-    /// The private folder of Claude Desktop from the Microsoft Store (MSIX),
-    /// `%LOCALAPPDATA%\Packages\Claude_<id>`, when it is installed.
+    /// The Store (MSIX) package of Claude Desktop, `%LOCALAPPDATA%\Packages\Claude_<id>`, when it is
+    /// installed. The name has to look like a package family name (`Claude_` and lowercase letters or
+    /// digits) and the folder must be a real folder, not a junction or link, so nothing outside the
+    /// package is reached through a name that only looks like Claude's.
     pub fn claude_desktop_msix(&self) -> Option<PathBuf> {
         let packages = self.local_appdata.clone()?.join("Packages");
-        std::fs::read_dir(packages)
+        std::fs::read_dir(&packages)
             .ok()?
             .filter_map(Result::ok)
-            .filter(|e| e.file_name().to_string_lossy().starts_with("Claude_") && e.path().is_dir())
+            .filter(|e| is_claude_package_name(&e.file_name().to_string_lossy()) && is_real_dir(&e.path()))
             .map(|e| e.path())
             .min()
     }
 
-    /// Why NexQ doesn't edit `app`'s file here, when it doesn't. The Store
-    /// build of Claude Desktop runs from a package whose `%APPDATA%` is
-    /// redirected into `LocalCache\Roaming`, and reports disagree on which of
-    /// the two files it reads (anthropics/claude-code issue 26073: "Edit Config"
-    /// opens the `%APPDATA%` one, which fresh installs ignore; the redirected
-    /// one is read by some builds and is empty on others). A write to either
-    /// could silently do nothing, so the config is offered to copy instead.
+    /// `%APPDATA%` as the app sees it.
+    fn roaming(&self) -> PathBuf {
+        self.appdata.clone().unwrap_or_else(|| self.home.join("AppData").join("Roaming"))
+    }
+
+    /// Where Claude Desktop keeps its settings on this PC.
+    ///
+    /// The regular installer uses `%APPDATA%\Claude`. The Store build runs from a package whose
+    /// `%APPDATA%` is redirected, and the folder it really reads has differed between builds
+    /// (anthropics/claude-code issue 26073), so the candidates are tried in order and the first one
+    /// that holds Claude's own runtime files (`Local State` or `logs\main.log`) is the live one:
+    ///  A. `%LOCALAPPDATA%\Claude-Data\<package>` (the package's name, any letter case)
+    ///  B. `%LOCALAPPDATA%\Packages\<package>\LocalCache\Roaming\Claude`
+    ///  C. `%APPDATA%\Claude`
+    /// A candidate that is a junction or link at any step below its root is skipped. When none is
+    /// live the config is not written; the page offers it to copy instead.
+    pub fn claude_desktop_place(&self) -> ClaudeDesktopPlace {
+        let Some(package) = self.claude_desktop_msix() else {
+            return ClaudeDesktopPlace::Regular(self.roaming().join("Claude"));
+        };
+        let name = package.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let candidates = [
+            (StoreFolder::ClaudeData, self.local_appdata.as_ref().and_then(|root| real_dir_under(root, &["Claude-Data", &name]))),
+            (StoreFolder::PackageRoaming, real_dir_under(&package, &["LocalCache", "Roaming", "Claude"])),
+            (StoreFolder::Roaming, real_dir_under(&self.roaming(), &["Claude"])),
+        ];
+        for (which, dir) in candidates {
+            if let Some(dir) = dir.filter(|d| has_runtime_files(d)) {
+                return ClaudeDesktopPlace::Store { dir, which };
+            }
+        }
+        ClaudeDesktopPlace::StoreUnknown { package }
+    }
+
+    /// Why NexQ doesn't edit `app`'s file here, when it doesn't: the Store build of Claude Desktop is
+    /// installed and none of the places it could keep its settings is live.
     pub fn manual_only_reason(&self, app: App) -> Option<String> {
         if app != App::ClaudeDesktop {
             return None;
         }
-        let package = self.claude_desktop_msix()?;
+        let ClaudeDesktopPlace::StoreUnknown { package } = self.claude_desktop_place() else {
+            return None;
+        };
         Some(format!(
-            "Claude Desktop from the Microsoft Store keeps its settings in a private folder ({}) and it isn't clear which config file it reads, so NexQ left it as it is. Copy the config and add it in Claude Desktop under Settings, Developer, Edit Config.",
+            "Claude Desktop from the Microsoft Store keeps its settings in a private folder, and NexQ couldn't find which one it reads (the package is {}), so it left it as it is. Copy the config and add it in Claude Desktop under Settings, Developer, Edit Config.",
             package.display()
         ))
     }
@@ -137,12 +170,12 @@ impl Env {
     /// The file NexQ's entry lives in for `app`.
     pub fn config_path(&self, app: App) -> PathBuf {
         match app {
-            App::ClaudeDesktop => self
-                .appdata
-                .clone()
-                .unwrap_or_else(|| self.home.join("AppData").join("Roaming"))
-                .join("Claude")
-                .join("claude_desktop_config.json"),
+            App::ClaudeDesktop => match self.claude_desktop_place() {
+                ClaudeDesktopPlace::Store { dir, .. } | ClaudeDesktopPlace::Regular(dir) => dir,
+                // Never written (see `manual_only_reason`); shown as the place it would have been.
+                ClaudeDesktopPlace::StoreUnknown { .. } => self.roaming().join("Claude"),
+            }
+            .join("claude_desktop_config.json"),
             App::ClaudeCode => self.home.join(".claude.json"),
             App::Cursor => self.home.join(".cursor").join("mcp.json"),
             App::Codex => self.codex_home.clone().unwrap_or_else(|| self.home.join(".codex")).join("config.toml"),
@@ -159,8 +192,88 @@ impl Env {
     }
 }
 
+/// Where Claude Desktop keeps its settings ([`Env::claude_desktop_place`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ClaudeDesktopPlace {
+    /// The regular installer: `%APPDATA%\Claude`.
+    Regular(PathBuf),
+    /// The Store build, and the live folder found among the candidates.
+    Store { dir: PathBuf, which: StoreFolder },
+    /// The Store build, and none of the candidates holds Claude's runtime files.
+    StoreUnknown { package: PathBuf },
+}
+
+/// Which of the Store build's candidate folders is the live one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StoreFolder {
+    /// `%LOCALAPPDATA%\Claude-Data\<package>`
+    ClaudeData,
+    /// `%LOCALAPPDATA%\Packages\<package>\LocalCache\Roaming\Claude`
+    PackageRoaming,
+    /// `%APPDATA%\Claude`
+    Roaming,
+}
+
+/// `Claude_` and lowercase letters or digits: a Store package family name for Claude, nothing else.
+pub fn is_claude_package_name(name: &str) -> bool {
+    name.strip_prefix("Claude_").is_some_and(|id| !id.is_empty() && id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit()))
+}
+
+/// A junction, a symbolic link or any other reparse point: it can point anywhere.
+fn is_link(path: &Path) -> bool {
+    let Ok(meta) = std::fs::symlink_metadata(path) else { return false };
+    if meta.file_type().is_symlink() {
+        return true;
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
+        if meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+            return true;
+        }
+    }
+    false
+}
+
+/// A folder that is what it says: it exists, is a folder, and is not a link.
+fn is_real_dir(path: &Path) -> bool {
+    !is_link(path) && path.is_dir()
+}
+
+/// `root` plus `parts`, each looked up ignoring letter case, when every step is a real folder.
+/// A link at any step (a junction in the middle of the path) gives `None`.
+fn real_dir_under(root: &Path, parts: &[&str]) -> Option<PathBuf> {
+    let mut dir = root.to_path_buf();
+    for part in parts {
+        let found = std::fs::read_dir(&dir).ok()?.filter_map(Result::ok).find(|e| e.file_name().to_string_lossy().eq_ignore_ascii_case(part))?;
+        dir = found.path();
+        if !is_real_dir(&dir) {
+            return None;
+        }
+    }
+    Some(dir)
+}
+
+/// Claude's own files, the ones only a Claude that has run there leaves behind.
+fn has_runtime_files(dir: &Path) -> bool {
+    let real_file = |p: PathBuf| !is_link(&p) && p.is_file();
+    real_file(dir.join("Local State")) || real_file(dir.join("logs").join("main.log"))
+}
+
+/// Whether an executable path is Claude Desktop (the Store build or the regular installer) and not
+/// Claude Code, whose program is also called `claude.exe`.
+pub fn is_claude_desktop_exe(path: &str) -> bool {
+    let p = path.replace('/', "\\").to_lowercase();
+    p.ends_with("\\claude.exe") && (p.contains("\\windowsapps\\claude_") || p.contains("\\anthropicclaude\\"))
+}
+
 /// An app's own command line, for the apps that have one for this.
 pub trait Cli {
+    /// Whether `app` is running right now (its window or its tray icon). Only Claude Desktop is asked.
+    fn is_running(&self, _app: App) -> bool {
+        false
+    }
     /// The program (and arguments that go before ours) for `app`, if installed.
     fn find(&self, app: App) -> Option<(PathBuf, Vec<String>)>;
     /// Run it with `args`.
@@ -171,6 +284,13 @@ pub trait Cli {
 pub struct SystemCli;
 
 impl Cli for SystemCli {
+    #[cfg(windows)]
+    fn is_running(&self, app: App) -> bool {
+        use crate::audio::process_loopback::{list_processes, process_exe_path};
+        app == App::ClaudeDesktop
+            && list_processes().into_iter().filter(|p| p.exe == "claude.exe").any(|p| process_exe_path(p.pid).is_some_and(|path| is_claude_desktop_exe(&path)))
+    }
+
     fn find(&self, app: App) -> Option<(PathBuf, Vec<String>)> {
         use crate::llm::cli_agent::{status::find_binary, CliAgentKind};
         match app {
@@ -246,6 +366,9 @@ pub struct AppStatus {
     /// (the Store build of Claude Desktop, whose live config folder is unknown).
     /// `None` exactly when `problem` is `None`.
     pub problem_kind: Option<ProblemKind>,
+    /// The app is running now (only Claude Desktop is asked): it reads its file at start, so the
+    /// confirm step asks to quit it, tray icon too, and open it again.
+    pub app_running: bool,
 }
 
 /// The kind of problem an [`AppStatus`] reports (`problem_kind` on the wire).
@@ -477,6 +600,7 @@ pub fn status(app: App, env: &Env, cli: &dyn Cli, exe: &Path) -> AppStatus {
             method: "file",
             problem: Some(reason),
             problem_kind: Some(ProblemKind::StoreUnknown),
+            app_running: cli.is_running(app),
         };
     }
     let (text, read_problem) = match read_file(&path) {
@@ -501,6 +625,7 @@ pub fn status(app: App, env: &Env, cli: &dyn Cli, exe: &Path) -> AppStatus {
         method: if cli.find(app).is_some() { "cli" } else { "file" },
         problem,
         problem_kind,
+        app_running: cli.is_running(app),
     }
 }
 

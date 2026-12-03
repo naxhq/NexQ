@@ -35,6 +35,7 @@ import { LiveNotesSettings } from "./LiveNotesSettings";
 import { PersonalSourcesEditor } from "../sources/PersonalSourcesEditor";
 import { VocabularySettings } from "./VocabularySettings";
 import { OtherAppsSettings } from "./OtherAppsSettings";
+import { NavLabel } from "./NavLabel";
 
 type SettingsTab = "meeting_audio" | "vocabulary" | "llm" | "stt" | "translation" | "ai_actions" | "context_strategy" | "scenarios" | "noise_presets" | "confidence" | "personal_sources" | "live_notes" | "other_apps" | "hotkeys" | "general" | "about";
 
@@ -73,7 +74,7 @@ const TAB_GROUPS: TabGroup[] = [
       { id: "context_strategy", label: "Context Strategy", icon: <Database className="h-4 w-4" /> },
       { id: "personal_sources", label: "Personal Sources", icon: <BookOpen className="h-4 w-4" /> },
       { id: "live_notes", label: "Live Notes and Brief", icon: <NotebookText className="h-4 w-4" /> },
-      { id: "other_apps", label: "Use NexQ in other AI apps", icon: <Plug className="h-4 w-4" /> },
+      { id: "other_apps", label: "Connect AI apps", icon: <Plug className="h-4 w-4" /> },
       { id: "scenarios", label: "AI Scenarios", icon: <Theater className="h-4 w-4" /> },
       { id: "noise_presets", label: "Noise Presets", icon: <Volume2 className="h-4 w-4" /> },
       { id: "confidence", label: "Confidence", icon: <BarChart2 className="h-4 w-4" /> },
@@ -293,7 +294,7 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
   return (
     <div className="flex h-full w-full bg-background">
       {/* Sidebar */}
-      <aside className="flex w-56 shrink-0 flex-col border-r border-border/30 bg-card/50">
+      <aside className="flex w-60 shrink-0 flex-col border-r border-border/30 bg-card/50">
         {/* Back Button */}
         <div className="flex items-center gap-3 border-b border-border/20 px-4 py-4">
           <button
@@ -344,7 +345,7 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
                       }`}>
                         {tab.icon}
                       </span>
-                      {tab.label}
+                      <NavLabel label={tab.label} />
                     </button>
                   );
                 })}

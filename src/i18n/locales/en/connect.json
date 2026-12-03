@@ -1,0 +1,73 @@
+{
+  "subtitle": "Let Claude, Cursor, Codex and others read your meetings",
+  "intro": "Claude, Cursor, Codex and OpenCode can search your meetings, read summaries and read transcripts, even when NexQ is closed. They only read; NexQ changes nothing.",
+  "dataFlow": "Apps you connect send what they read to their own AI service.",
+  "loading": "Loading…",
+  "access": {
+    "section": "Let other AI apps read your meetings",
+    "label": "Let other AI apps read your meetings",
+    "description": "Off until you turn it on. While it is off, those apps get an error that says how to turn it on.",
+    "help": "Lets Claude, Cursor, Codex and OpenCode search and read your meetings through NexQ's meetings server. They only read.",
+    "workspaces": "Workspaces they can read",
+    "workspacesGroup": "Workspaces other apps can read",
+    "workspacesHelp": "Choose every workspace, or only some. Meetings in other workspaces do not show up at all for these apps.",
+    "all": "All workspaces",
+    "only": "Only these",
+    "lastPicked": "Pick another first, or choose All workspaces",
+    "chipHelp": "A picked workspace can be read by other apps. The last one cannot be unpicked, because an empty list would mean every workspace.",
+    "noteOnly": "Only the picked workspaces can be read. Other meetings do not show up at all. To stop all access, turn the switch off.",
+    "noteAll": "Every workspace can be read."
+  },
+  "apps": {
+    "heading": "Add NexQ to an app",
+    "intro": "Each button shows the file first and changes nothing until you confirm. Your other entries stay as they are, and a dated copy of the file is saved next to it before it is changed.",
+    "restart": "Restart the app after adding NexQ so it picks the change up.",
+    "state": {
+      "installed": "Added",
+      "different": "Points to another NexQ",
+      "not_installed": "Not added"
+    },
+    "rowHelp": "Adds NexQ's meetings server to this app's own config file, or takes it out again. The file is shown first and a dated copy is saved next to it.",
+    "add": "Add",
+    "update": "Update",
+    "remove": "Remove",
+    "addTo": "Add to {{app}}",
+    "updateIn": "Update {{app}}",
+    "removeFrom": "Remove from {{app}}",
+    "addHelp": "Shows the config file first. Nothing changes until you confirm.",
+    "updateHelp": "NexQ's entry in this app starts a different NexQ. This points it at this one, after you confirm.",
+    "removeHelp": "Takes only NexQ's entry out of the file, after you confirm. Your other entries stay.",
+    "copyConfigFor": "Copy config for {{app}}",
+    "copyConfig": "Copy config",
+    "copyHelp": "Copies the JSON to paste into this app yourself. Nothing is written for you.",
+    "copyAnyHelp": "Copies the JSON to paste into any app that takes MCP servers from a file. Nothing is written for you.",
+    "confirmFor": "Confirm for {{app}}",
+    "willAdd": "NexQ will add itself to <path>{{path}}</path>{{via}}. {{fileNote}}",
+    "willRemove": "NexQ will take itself out of <path>{{path}}</path>{{via}}. {{fileNote}}",
+    "viaCli": " using {{app}}'s own command",
+    "fileExists": "The file as it is now is copied first.",
+    "fileNew": "The file does not exist yet and will be created.",
+    "quitClaude": "Quit Claude Desktop (tray too), then open it again.",
+    "confirmAdd": "Add NexQ",
+    "confirmRemove": "Remove NexQ",
+    "confirmAddHelp": "Writes NexQ's entry to the file shown above, after saving a dated copy of it.",
+    "confirmRemoveHelp": "Takes NexQ's entry out of the file shown above, after saving a dated copy of it.",
+    "cancel": "Cancel",
+    "cancelHelp": "Closes this without changing anything.",
+    "copyFallback": "You can copy the config below and add it yourself."
+  },
+  "change": {
+    "alreadyHas": "{{app}} already has NexQ.",
+    "didNotHave": "{{app}} did not have NexQ.",
+    "added": "Added NexQ to {{app}}.",
+    "removed": "Removed NexQ from {{app}}.",
+    "backup": "The file as it was is saved next to it as {{backup}}."
+  },
+  "any": {
+    "heading": "Any other app",
+    "intro": "For an app that takes MCP servers from a JSON file, copy this. It starts <code>{{exe}}</code> with <code>--mcp</code>."
+  },
+  "copied": "{{what}} copied",
+  "copiedConfig": "Config",
+  "copyFailed": "Couldn't copy. Select the text and copy it yourself."
+}
