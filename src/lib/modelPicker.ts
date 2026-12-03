@@ -10,16 +10,12 @@ import type {
   PublishedWer,
 } from "./types";
 import { whisperTooSlowForLive } from "./whisperLive";
+import i18n, { formatNumber } from "../i18n";
 
 export const SORT_KEYS: ModelSortKey[] = ["recommended", "accuracy", "speed", "size", "name"];
 
-export const SORT_LABELS: Record<ModelSortKey, string> = {
-  recommended: "Recommended",
-  accuracy: "Accuracy",
-  speed: "Speed",
-  size: "Size",
-  name: "Name",
-};
+/** What the sort choice is called (words are in the "models" catalog: picker.sort.<key>). */
+export const sortLabel = (key: ModelSortKey): string => i18n.t(`models:picker.sort.${key}`);
 
 export const DEFAULT_PICKER_PREFS: ModelPickerPrefs = {
   sort: "recommended",
@@ -53,12 +49,11 @@ export function isDefaultPrefs(prefs: ModelPickerPrefs): boolean {
 
 /** The saved "free unused models after" setting: 5, 10 or 30 minutes, or 0 for never. A config from before the setting existed means 10. */
 export const DEFAULT_MODEL_IDLE_MINUTES: ModelIdleMinutes = 10;
-export const MODEL_IDLE_CHOICES: { minutes: ModelIdleMinutes; label: string }[] = [
-  { minutes: 5, label: "5 minutes" },
-  { minutes: 10, label: "10 minutes" },
-  { minutes: 30, label: "30 minutes" },
-  { minutes: 0, label: "Never" },
-];
+export const MODEL_IDLE_MINUTES: ModelIdleMinutes[] = [5, 10, 30, 0];
+
+/** What an idle choice is called (words are in the "models" catalog: picker.idle.*). */
+export const idleLabel = (minutes: ModelIdleMinutes): string =>
+  i18n.t(`models:picker.idle.${minutes === 0 ? "never" : `minutes${minutes}`}`);
 
 export function normalizeIdleMinutes(saved: unknown): ModelIdleMinutes {
   return saved === 0 || saved === 5 || saved === 10 || saved === 30 ? saved : DEFAULT_MODEL_IDLE_MINUTES;
@@ -103,9 +98,7 @@ export function keepsUpLive(model: LocalSTTModelInfo): boolean {
 
 /** The reason a live picker cannot offer the model, or null when it can. */
 export function liveDisabledReason(model: LocalSTTModelInfo): string | null {
-  return isLive(model)
-    ? null
-    : "Files only: it reads a finished recording and cannot follow a meeting as it happens.";
+  return isLive(model) ? null : i18n.t("models:picker.filesOnlyReason");
 }
 
 // -- published accuracy --
@@ -201,18 +194,22 @@ export function describeSpeed(result: {
   audio_secs: number;
   decode_secs: number;
 }): SpeedWords {
-  const rtf = result.rtf.toFixed(2);
-  const measured = `${result.decode_secs.toFixed(1)} s for ${result.audio_secs.toFixed(1)} s of audio`;
+  const digits = (n: number, places: number) => formatNumber(n, { minimumFractionDigits: places, maximumFractionDigits: places });
+  const rtf = digits(result.rtf, 2);
+  const measured = i18n.t("models:picker.speedResult.measured", { decode: digits(result.decode_secs, 1), audio: digits(result.audio_secs, 1) });
+  const rtfDetail = i18n.t("models:picker.speedResult.rtf", { rtf, measured });
   switch (result.verdict) {
     case "keeps_up_live":
-      return { headline: "Keeps up live", detail: `RTF ${rtf} (${measured})`, tone: "good" };
+      return { headline: i18n.t("models:picker.speedResult.keepsUp"), detail: rtfDetail, tone: "good" };
     case "too_slow_for_live":
-      return { headline: "Too slow for live here", detail: `RTF ${rtf} (${measured})`, tone: "bad" };
+      return { headline: i18n.t("models:picker.speedResult.tooSlow"), detail: rtfDetail, tone: "bad" };
     case "files_only": {
       const faster = result.rtf > 0 ? 1 / result.rtf : 0;
-      const how =
-        result.rtf <= 1 ? `${faster.toFixed(1)}× faster than real time` : `${result.rtf.toFixed(1)}× slower than real time`;
-      return { headline: "Files only", detail: `Reads a recording ${how} (RTF ${rtf})`, tone: "neutral" };
+      const detail =
+        result.rtf <= 1
+          ? i18n.t("models:picker.speedResult.filesFaster", { factor: digits(faster, 1), rtf })
+          : i18n.t("models:picker.speedResult.filesSlower", { factor: digits(result.rtf, 1), rtf });
+      return { headline: i18n.t("models:picker.speedResult.filesOnly"), detail, tone: "neutral" };
     }
   }
 }

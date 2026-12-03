@@ -127,6 +127,14 @@ Rules:
 
 NexQ uses a two-party audio model: **"You"** (microphone) and **"Them"** (system audio) each have independent STT providers, devices, and mute controls. See the [AI Providers Guide](ai-providers.md) for a detailed comparison of all STT providers and help choosing the right one.
 
+**How the tab works.** Pick an engine from the three groups: **On this computer** (free, offline after a download), **Built-in** (free and no key, but your microphone audio goes online) and **Cloud** (needs an API key). The tab opens on the engine you use for "You"; "Them" is set in Settings > Audio & Devices. Hover (or Tab to) the small **i** beside any engine, setting or switch to read what it does, the trade-off and its default. Below the engine picker you will see, for the engine you picked:
+
+- **API key.** Saved in Windows Credential Manager. **Save & Test** checks the key and saves it only if the check passes; **Clear** deletes it. Whisper API also has an **Endpoint** and a **Model** for your own OpenAI-compatible server, and then the key is optional.
+- **Deepgram and Groq cards.** A **Preset** row (it shows **Custom** once you change a setting), the model, the main settings, and an **Advanced Settings** bar with the rest. Deepgram's speaker labels are one setting for every engine, in Audio & Devices under Speakers, and its keyterms come from your [Vocabulary](vocabulary.md).
+- **New Line Pause Duration.** How long a silence starts a new transcript line. It is shared by every engine; Whisper.cpp also has its own **Transcription Tuning** timings.
+- **Transcription language.** Shared by both sides unless one has its own language in Audio & Devices. The tab warns when the engine cannot detect or transcribe the language you picked.
+- **Test connection.** For engines that need no key. It checks that the engine can start and, for local engines, that a model is downloaded.
+
 ### Web Speech API (Built-in)
 
 - **Setup**: None -- works out of the box

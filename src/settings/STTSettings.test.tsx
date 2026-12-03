@@ -37,6 +37,9 @@ import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
 import { open } from "@tauri-apps/plugin-shell";
 
+// Each setting row is a group labelled like its input, so the label queries ask for the input.
+const INPUT = { selector: "input" };
+
 const config: MeetingAudioConfig = {
   you: { role: "You", device_id: "default", is_input_device: true, stt_provider: "web_speech" },
   them: { role: "Them", device_id: "default", is_input_device: false, stt_provider: "deepgram" },
@@ -93,6 +96,12 @@ it("checks the Them side too, and says nothing when both can detect the language
   expect(screen.queryByText(/Auto-detect doesn't work/)).toBeNull();
   expect(screen.getByText("Nova-3 can transcribe multiple languages within the same sentence.")).toBeInTheDocument();
 });
+
+/** The region picker is our own select: open it, then pick the option. */
+async function chooseRegion(user: ReturnType<typeof userEvent.setup>, option: RegExp) {
+  await user.click(screen.getByRole("combobox", { name: "Speech Resource region" }));
+  await user.click(await screen.findByRole("option", { name: option }));
+}
 
 const deepgramYou: MeetingAudioConfig = { ...config, you: { ...config.you, stt_provider: "deepgram" } };
 
@@ -218,16 +227,18 @@ it("shows MAI model, preview, Speech Resource regions, multilingual default, and
     "MAI-Transcribe-2-Streaming uses multilingual mode with automatic language detection by default.",
   )).toBeInTheDocument();
 
-  const region = screen.getByRole<HTMLSelectElement>("combobox", { name: "Speech Resource region" });
-  expect(Array.from(region.options, (option) => option.textContent)).toEqual([
+  const region = screen.getByRole("combobox", { name: "Speech Resource region" });
+  expect(region).toHaveAccessibleDescription(
+    "Choose the region where your Speech Resource was created. The API key and region are saved only after the connection test succeeds.",
+  );
+  await user.click(region);
+  expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
     "Sweden Central (swedencentral)",
     "Central US (centralus)",
     "East US 2 (eastus2)",
     "Southeast Asia (southeastasia)",
   ]);
-  expect(region).toHaveAccessibleDescription(
-    "Choose the region where your Speech Resource was created. The API key and region are saved only after the connection test succeeds.",
-  );
+  await user.keyboard("{Escape}");
 
   await user.click(screen.getByRole("button", { name: "Official Microsoft guide" }));
   expect(open).toHaveBeenCalledExactlyOnceWith(
@@ -249,18 +260,18 @@ it("tests replacement MAI credentials before saving and preserves the prior key 
 
   const user = userEvent.setup();
   render(<STTSettings />);
-  const key = await screen.findByLabelText("API Key");
+  const key = await screen.findByLabelText("API Key", INPUT);
   await waitFor(() => expect(azureMai.has).toHaveBeenCalledWith("azure_mai_streaming"));
   expect(key).toHaveValue("");
   expect(key).toHaveAttribute("placeholder", "Key stored — type to replace");
   expect(azureMai.get).not.toHaveBeenCalledWith("azure_mai_streaming");
   expect(screen.getByText("API key configured and stored securely")).toBeInTheDocument();
   const region = screen.getByRole("combobox", { name: "Speech Resource region" });
-  await waitFor(() => expect(region).toHaveValue("swedencentral"));
+  await waitFor(() => expect(region).toHaveTextContent("Sweden Central (swedencentral)"));
 
   await user.clear(key);
   await user.type(key, "replacement-key");
-  await user.selectOptions(region, "centralus");
+  await chooseRegion(user, /Central US/);
   await user.click(screen.getByRole("button", { name: "Save & Test" }));
 
   await waitFor(() => expect(azureMai.probe).toHaveBeenCalledWith("replacement-key", "centralus"));
@@ -287,12 +298,12 @@ it("saves MAI key and region only after the direct probe succeeds", async () => 
 
   const user = userEvent.setup();
   render(<STTSettings />);
-  const key = await screen.findByLabelText("API Key");
+  const key = await screen.findByLabelText("API Key", INPUT);
   await waitFor(() => expect(key).toHaveAttribute("placeholder", "Key stored — type to replace"));
   expect(key).toHaveValue("");
   expect(azureMai.get).not.toHaveBeenCalledWith("azure_mai_streaming");
   await user.type(key, "replacement-key");
-  await user.selectOptions(screen.getByRole("combobox", { name: "Speech Resource region" }), "eastus2");
+  await chooseRegion(user, /East US 2/);
   await user.click(screen.getByRole("button", { name: "Save & Test" }));
 
   await waitFor(() => expect(azureMai.credentials.get("azure_mai_streaming")).toBe("replacement-key"));
@@ -315,7 +326,7 @@ it("clears configured MAI credentials without ever reading the stored key value"
 
   const user = userEvent.setup();
   render(<STTSettings />);
-  const key = await screen.findByLabelText("API Key");
+  const key = await screen.findByLabelText("API Key", INPUT);
   await waitFor(() => expect(key).toHaveAttribute("placeholder", "Key stored — type to replace"));
   expect(screen.getByRole("button", { name: "Clear" })).toBeInTheDocument();
   expect(azureMai.get).not.toHaveBeenCalledWith("azure_mai_streaming");
@@ -342,15 +353,15 @@ it("keeps legacy Azure Speech readback and eastus region isolated from MAI regio
   const user = userEvent.setup();
   render(<STTSettings />);
   const maiRegion = await screen.findByRole("combobox", { name: "Speech Resource region" });
-  await waitFor(() => expect(maiRegion).toHaveValue("swedencentral"));
-  await user.selectOptions(maiRegion, "centralus");
+  await waitFor(() => expect(maiRegion).toHaveTextContent("Sweden Central (swedencentral)"));
+  await chooseRegion(user, /Central US/);
   expect(screen.getByText(/Re-enter the saved API key to test the updated region/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Save & Test" })).toBeDisabled();
 
   await user.click(screen.getByRole("button", { name: /Azure Speech/ }));
-  const legacyKey = await screen.findByLabelText("API Key");
+  const legacyKey = await screen.findByLabelText("API Key", INPUT);
   await waitFor(() => expect(legacyKey).toHaveValue("legacy-key"));
-  expect(await screen.findByLabelText("Azure Region")).toHaveValue("eastus");
+  expect(await screen.findByLabelText("Azure Region", INPUT)).toHaveValue("eastus");
   expect(azureMai.get).toHaveBeenCalledWith("azure_speech");
   expect(azureMai.get).not.toHaveBeenCalledWith("azure_mai_streaming");
   expect(azureMai.credentials.get("azure_mai_streaming_region")).toBe("swedencentral");
@@ -376,7 +387,7 @@ it("ignores a delayed MAI credential-presence result after switching to Azure Sp
   render(<STTSettings />);
   await waitFor(() => expect(resolveMaiPresence).toBeTypeOf("function"));
   await user.click(screen.getByRole("button", { name: /Azure Speech/ }));
-  const key = await screen.findByLabelText("API Key");
+  const key = await screen.findByLabelText("API Key", INPUT);
   await waitFor(() => expect(key).toHaveAttribute("placeholder", "Enter Azure Speech API key"));
   resolveMaiPresence(true);
   await waitFor(() => expect(key).toHaveAttribute("placeholder", "Enter Azure Speech API key"));
@@ -399,14 +410,14 @@ it("persists a successful in-flight MAI test to MAI without showing its result i
 
   const user = userEvent.setup();
   render(<STTSettings />);
-  const key = await screen.findByLabelText("API Key");
+  const key = await screen.findByLabelText("API Key", INPUT);
   await waitFor(() => expect(key).toHaveAttribute("placeholder", "Key stored — type to replace"));
   await user.type(key, "new-mai-key");
   await user.click(screen.getByRole("button", { name: "Save & Test" }));
   await waitFor(() => expect(resolveProbe).toBeTypeOf("function"));
 
   await user.click(screen.getByRole("button", { name: /Azure Speech/ }));
-  const azureKey = await screen.findByLabelText("API Key");
+  const azureKey = await screen.findByLabelText("API Key", INPUT);
   await waitFor(() => expect(azureKey).toHaveAttribute("placeholder", "Enter Azure Speech API key"));
   resolveProbe(true);
 
@@ -427,7 +438,7 @@ it("still reads back stored keys for non-MAI cloud providers", async () => {
   });
 
   render(<STTSettings />);
-  await waitFor(() => expect(screen.getByLabelText("API Key")).toHaveValue("deepgram-key"));
+  await waitFor(() => expect(screen.getByLabelText("API Key", INPUT)).toHaveValue("deepgram-key"));
   expect(azureMai.get).toHaveBeenCalledWith("deepgram");
 });
 
@@ -444,11 +455,11 @@ function useWhisperApiProvider(verified: boolean = false) {
 async function renderWhisper() {
   const user = userEvent.setup();
   render(<STTSettings />);
-  const endpoint = await screen.findByLabelText("Endpoint");
+  const endpoint = await screen.findByLabelText("Endpoint", INPUT);
   await waitFor(() => expect(endpoint).not.toBeDisabled());
   // The key field finishes loading its slot after the endpoint decides which slot applies.
-  await waitFor(() => expect(screen.getByLabelText(/^API [Kk]ey/)).not.toBeDisabled());
-  return { user, endpoint, model: screen.getByLabelText("Model") };
+  await waitFor(() => expect(screen.getByLabelText(/^API [Kk]ey/, INPUT)).not.toBeDisabled());
+  return { user, endpoint, model: screen.getByLabelText("Model", INPUT) };
 }
 
 function whisperBadge() {
@@ -461,16 +472,16 @@ it("loads the saved Whisper API endpoint and model, above the key field", async 
   useWhisperApiProvider();
 
   render(<STTSettings />);
-  const endpoint = await screen.findByLabelText("Endpoint");
+  const endpoint = await screen.findByLabelText("Endpoint", INPUT);
   await waitFor(() => expect(endpoint).toHaveValue("http://127.0.0.1:8000/v1"));
-  expect(screen.getByLabelText("Model")).toHaveValue("Systran/faster-whisper-small");
+  expect(screen.getByLabelText("Model", INPUT)).toHaveValue("Systran/faster-whisper-small");
   expect(endpoint).toHaveAttribute("placeholder", "https://api.openai.com/v1");
-  expect(screen.getByLabelText("Model")).toHaveAttribute("placeholder", "whisper-1");
+  expect(screen.getByLabelText("Model", INPUT)).toHaveAttribute("placeholder", "whisper-1");
   expect(screen.getByText(
     "Any OpenAI-compatible transcription server, for example a local faster-whisper server. Leave empty for OpenAI.",
   )).toBeInTheDocument();
 
-  const key = await screen.findByLabelText("API key for this server (optional)");
+  const key = await screen.findByLabelText("API key for this server (optional)", INPUT);
   expect(endpoint.compareDocumentPosition(key) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
@@ -533,7 +544,7 @@ it("keeps the saved OpenAI key out of a custom endpoint: not shown, not stored o
   useWhisperApiProvider();
   const { user } = await renderWhisper();
 
-  const key = screen.getByLabelText("API key for this server (optional)");
+  const key = screen.getByLabelText("API key for this server (optional)", INPUT);
   expect(key).toHaveValue("");
   await user.click(screen.getByRole("button", { name: "Save & Test" }));
   await waitFor(() => expect(azureMai.sttTest).toHaveBeenCalledWith("whisper_api"));
@@ -549,7 +560,7 @@ it("stores a typed key for a custom endpoint in its own slot, never the OpenAI o
   useWhisperApiProvider();
   const { user } = await renderWhisper();
 
-  await user.type(screen.getByLabelText("API key for this server (optional)"), "server-key");
+  await user.type(screen.getByLabelText("API key for this server (optional)", INPUT), "server-key");
   await user.click(screen.getByRole("button", { name: "Save & Test" }));
   await waitFor(() => expect(azureMai.credentials.get("whisper_api_custom_key")).toBe("server-key"));
   expect(azureMai.credentials.get("whisper_api")).toBe("sk-openai");
@@ -562,7 +573,7 @@ it("restores the previous custom key and shows the server's message when the tes
   useWhisperApiProvider();
   const { user } = await renderWhisper();
 
-  const key = screen.getByLabelText("API key for this server (optional)");
+  const key = screen.getByLabelText("API key for this server (optional)", INPUT);
   await waitFor(() => expect(key).toHaveValue("old-key"));
   await user.clear(key);
   await user.type(key, "new-key");
@@ -597,7 +608,7 @@ it("keeps Whisper API key-required by default and rejects a non-http endpoint on
   useWhisperApiProvider();
   const { user, endpoint } = await renderWhisper();
 
-  await user.type(screen.getByLabelText(/^API [Kk]ey/), "sk-test");
+  await user.type(screen.getByLabelText(/^API [Kk]ey/, INPUT), "sk-test");
   await user.type(endpoint, "127.0.0.1:8000");
   await user.click(screen.getByRole("button", { name: "Save & Test" }));
 
@@ -611,7 +622,7 @@ it("warns that a key is sent unencrypted to a non-local http endpoint, but not t
   const { user, endpoint } = await renderWhisper();
 
   await user.type(endpoint, "http://127.0.0.1:8000/v1");
-  await user.type(screen.getByLabelText("API key for this server (optional)"), "k");
+  await user.type(screen.getByLabelText("API key for this server (optional)", INPUT), "k");
   expect(screen.queryByText(/sent unencrypted/)).not.toBeInTheDocument();
 
   await user.clear(endpoint);
@@ -623,12 +634,12 @@ it("treats the OpenAI URL as the default: OpenAI key field and slot stay, nothin
   azureMai.credentials.set("whisper_api", "sk-openai");
   useWhisperApiProvider();
   const { user, endpoint } = await renderWhisper();
-  expect(screen.getByLabelText("API Key")).toHaveValue("sk-openai");
+  expect(screen.getByLabelText("API Key", INPUT)).toHaveValue("sk-openai");
 
   await user.type(endpoint, "HTTPS://api.openai.com/v1/audio/transcriptions/");
   await user.tab();
-  expect(screen.getByLabelText("API Key")).toHaveValue("sk-openai");
-  expect(screen.queryByLabelText("API key for this server (optional)")).not.toBeInTheDocument();
+  expect(screen.getByLabelText("API Key", INPUT)).toHaveValue("sk-openai");
+  expect(screen.queryByLabelText("API key for this server (optional)", INPUT)).not.toBeInTheDocument();
   expect(azureMai.credentials.has("whisper_api_base_url")).toBe(false);
 });
 
@@ -638,9 +649,9 @@ it("carries a typed, unsaved key over when the key slot swaps, but never a saved
   const first = await renderWhisper();
 
   // A saved key stays with its slot.
-  expect(screen.getByLabelText("API Key")).toHaveValue("sk-openai");
+  expect(screen.getByLabelText("API Key", INPUT)).toHaveValue("sk-openai");
   await first.user.type(first.endpoint, "http://127.0.0.1:8000/v1");
-  const customKey = await screen.findByLabelText("API key for this server (optional)");
+  const customKey = await screen.findByLabelText("API key for this server (optional)", INPUT);
   await waitFor(() => expect(customKey).toHaveValue(""));
   cleanup();
 
@@ -648,9 +659,9 @@ it("carries a typed, unsaved key over when the key slot swaps, but never a saved
   azureMai.credentials.clear();
   useWhisperApiProvider();
   const second = await renderWhisper();
-  await second.user.type(screen.getByLabelText("API Key"), "typed-key");
+  await second.user.type(screen.getByLabelText("API Key", INPUT), "typed-key");
   await second.user.type(second.endpoint, "http://127.0.0.1:8000/v1");
-  const swapped = await screen.findByLabelText("API key for this server (optional)");
+  const swapped = await screen.findByLabelText("API key for this server (optional)", INPUT);
   await waitFor(() => expect(swapped).toHaveValue("typed-key"));
 });
 
@@ -661,7 +672,7 @@ it("leaves the endpoint saved and the previous key intact when a test fails", as
   useWhisperApiProvider();
   const { user, endpoint } = await renderWhisper();
 
-  const key = screen.getByLabelText("API key for this server (optional)");
+  const key = screen.getByLabelText("API key for this server (optional)", INPUT);
   await waitFor(() => expect(key).toHaveValue("old-key"));
   await user.clear(endpoint);
   await user.type(endpoint, "http://127.0.0.1:9000/v1");
@@ -722,7 +733,7 @@ it("locks the Whisper inputs while a test runs", async () => {
   await waitFor(() => expect(azureMai.sttTest).toHaveBeenCalled());
   expect(endpoint).toBeDisabled();
   expect(model).toBeDisabled();
-  expect(screen.getByLabelText("API key for this server (optional)")).toBeDisabled();
+  expect(screen.getByLabelText("API key for this server (optional)", INPUT)).toBeDisabled();
 
   finish(true);
   await waitFor(() => expect(endpoint).not.toBeDisabled());
