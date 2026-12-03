@@ -8,6 +8,8 @@ import { VoiceprintMark } from "../voiceprint";
 import { Trash2, Pencil, Check, X, Star, Pin } from "lucide-react";
 import { KEEP_TOOLTIP } from "../lib/retentionConfig";
 import { Tooltip } from "../ui";
+import { useT } from "../i18n";
+import { KeyActionTip } from "./KeyActionTip";
 
 interface MeetingCardProps {
   meeting: MeetingSummary;
@@ -42,6 +44,7 @@ export function MeetingCard({
   workspace,
   canMove = false,
 }: MeetingCardProps) {
+  const t = useT("launcher");
   const scenario = useScenarioStore((s) =>
     meeting.ai_scenario ? scenarioLabel(meeting.ai_scenario, s.customScenarios) : null
   );
@@ -117,7 +120,7 @@ export function MeetingCard({
   const durationDisplay = meeting.duration_seconds
     ? formatDurationLong(meeting.duration_seconds * 1000)
     : isLive
-      ? "In progress"
+      ? t("card.inProgress")
       : null;
   const defaultScenario = !meeting.ai_scenario || meeting.ai_scenario === "team_meeting";
 
@@ -137,7 +140,7 @@ export function MeetingCard({
   const facts = [
     formatMeetingWhen(meeting.start_time),
     durationDisplay,
-    meeting.audio_mode === "in_person" ? "In person" : null,
+    meeting.audio_mode === "in_person" ? t("card.inPerson") : null,
     !defaultScenario ? scenario : null,
   ].filter((f): f is string => !!f);
 
@@ -148,7 +151,7 @@ export function MeetingCard({
       role="button"
       data-rove-row
       tabIndex={0}
-      aria-label={`Meeting: ${meeting.title}, ${formatRelativeTime(meeting.start_time)}`}
+      aria-label={t("card.label", { title: meeting.title, when: formatRelativeTime(meeting.start_time) })}
       className={cn(
         "group relative cursor-pointer rounded-lg px-2 py-1.5 outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring/60",
         isLive && "bg-success/10 hover:bg-success/15",
@@ -170,56 +173,60 @@ export function MeetingCard({
             }}
             disabled={isSaving}
             maxLength={200}
-            aria-label="Meeting title"
+            aria-label={t("card.titleField")}
             className="ui-body min-w-0 flex-1 rounded-md border border-ring bg-background px-2 py-1 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
           />
           {/* onMouseDown preventDefault keeps focus in the input so the blur-save never races these buttons */}
-          <button
-            ref={saveBtnRef}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={(e) => {
-              e.stopPropagation();
-              handleSaveEdit();
-            }}
-            disabled={isSaving}
-            className={cn(iconAction, "text-success hover:text-success")}
-            aria-label="Save title"
-          >
-            <Check className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-          <button
-            ref={cancelBtnRef}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={(e) => {
-              e.stopPropagation();
-              handleCancelEdit();
-            }}
-            className={iconAction}
-            aria-label="Cancel rename"
-          >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+          <Tooltip content={t("card.saveTitle")}>
+            <button
+              ref={saveBtnRef}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleSaveEdit();
+              }}
+              disabled={isSaving}
+              className={cn(iconAction, "text-success hover:text-success")}
+              aria-label={t("card.saveTitle")}
+            >
+              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </Tooltip>
+          <Tooltip content={t("card.cancelRename")}>
+            <button
+              ref={cancelBtnRef}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleCancelEdit();
+              }}
+              className={iconAction}
+              aria-label={t("card.cancelRename")}
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </Tooltip>
         </div>
       ) : (
         <h3 className={cn("ui-body truncate font-medium text-foreground", isFavorite && "pr-6")}>{meeting.title}</h3>
       )}
 
       <p className="ui-meta mt-0.5 flex flex-wrap items-center gap-x-2 text-muted-foreground">
-        {isLive && <span className="font-semibold text-success">Live</span>}
+        {isLive && <span className="font-semibold text-success">{t("card.live")}</span>}
         {meeting.keep_forever && (
           <Tooltip content={KEEP_TOOLTIP}>
             <span
               className="inline-flex items-center rounded-sm text-foreground/70 outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
               role="img"
               tabIndex={0}
-              aria-label={`Kept. ${KEEP_TOOLTIP}`}
+              aria-label={t("card.kept", { text: KEEP_TOOLTIP })}
             >
               <Pin className="h-3 w-3" fill="currentColor" aria-hidden="true" />
             </span>
           </Tooltip>
         )}
-        {meeting.has_summary && <span className="font-medium text-foreground/80">Summary</span>}
-        {!meeting.has_summary && meeting.has_recap && <span className="font-medium text-foreground/80">Recap</span>}
+        {meeting.has_summary && <span className="font-medium text-foreground/80">{t("card.summary")}</span>}
+        {!meeting.has_summary && meeting.has_recap && <span className="font-medium text-foreground/80">{t("card.recap")}</span>}
         {facts.map((f, i) => (
           <span key={i} className="tabular-nums">
             {f}
@@ -237,51 +244,61 @@ export function MeetingCard({
         <div className={cn("absolute right-1 top-1 flex items-center gap-0.5 rounded-md", "group-hover:bg-accent group-focus-within:bg-accent")}>
           {showDeleteConfirm ? (
             <div className="flex items-center gap-1 rounded-md bg-destructive/10 px-1.5 py-0.5">
-              <span className="ui-meta text-destructive">Delete?</span>
-              <button onClick={handleConfirmDelete} className={cn(iconAction, "text-destructive hover:text-destructive")} aria-label="Confirm delete">
-                <Check className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setShowDeleteConfirm(false);
-                }}
-                className={iconAction}
-                aria-label="Cancel delete"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
+              <span className="ui-meta text-destructive">{t("card.deleteQuestion")}</span>
+              <Tooltip content={t("card.confirmDelete")}>
+                <button onClick={handleConfirmDelete} className={cn(iconAction, "text-destructive hover:text-destructive")} aria-label={t("card.confirmDelete")}>
+                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </Tooltip>
+              <Tooltip content={t("card.cancelDelete")}>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowDeleteConfirm(false);
+                  }}
+                  className={iconAction}
+                  aria-label={t("card.cancelDelete")}
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </Tooltip>
             </div>
           ) : (
             <>
               <span className="flex items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
-                <button onClick={handleStartEdit} className={iconAction} aria-label="Rename">
-                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
+                <Tooltip content={t("card.rename")}>
+                  <button onClick={handleStartEdit} className={iconAction} aria-label={t("card.rename")}>
+                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </Tooltip>
                 {canMove && <MoveMeetingMenu meetingId={meeting.id} currentWorkspaceId={meeting.workspace_id} />}
+                <Tooltip content={<KeyActionTip name={t("card.deleteMeeting")} effect={t("help.delete")} />}>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowDeleteConfirm(true);
+                    }}
+                    className={cn(iconAction, "hover:bg-destructive/10 hover:text-destructive")}
+                    aria-label={t("card.deleteMeeting")}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </Tooltip>
+              </span>
+              <Tooltip content={isFavorite ? t("card.removeFavorite") : t("card.addFavorite")}>
                 <button
+                  type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setShowDeleteConfirm(true);
+                    onToggleFavorite?.(meeting.id);
                   }}
-                  className={cn(iconAction, "hover:bg-destructive/10 hover:text-destructive")}
-                  aria-label="Delete meeting"
+                  className={cn(iconAction, isFavorite ? "text-warning hover:text-warning" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100")}
+                  aria-label={isFavorite ? t("card.removeFavorite") : t("card.addFavorite")}
+                  aria-pressed={isFavorite}
                 >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Star className="h-3.5 w-3.5" fill={isFavorite ? "currentColor" : "none"} aria-hidden="true" />
                 </button>
-              </span>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onToggleFavorite?.(meeting.id);
-                }}
-                className={cn(iconAction, isFavorite ? "text-warning hover:text-warning" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100")}
-                aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
-                aria-pressed={isFavorite}
-              >
-                <Star className="h-3.5 w-3.5" fill={isFavorite ? "currentColor" : "none"} aria-hidden="true" />
-              </button>
+              </Tooltip>
             </>
           )}
         </div>

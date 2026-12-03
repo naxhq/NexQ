@@ -2,6 +2,7 @@ import type { MeetingSummary, WorkspaceSummary } from "../lib/types";
 import { groupMeetingsByDate } from "../workspace/meetingGroups";
 import { MeetingCard } from "./MeetingCard";
 import { NOT_FILED, isUnfiledHome } from "../workspace/unfiled";
+import { useT } from "../i18n";
 
 interface RecentMeetingsProps {
   meetings: MeetingSummary[];
@@ -29,13 +30,14 @@ export function RecentMeetings({
   empty,
   workspaces,
 }: RecentMeetingsProps) {
+  const t = useT("launcher");
   if (meetings.length === 0) {
     return (
       <div className="px-3 py-8 text-center">
         {empty ?? (
           <>
-            <p className="ui-section text-foreground">No meetings yet</p>
-            <p className="ui-meta mt-1 text-muted-foreground">Start a meeting and it will be kept here.</p>
+            <p className="ui-section text-foreground">{t("recent.empty")}</p>
+            <p className="ui-meta mt-1 text-muted-foreground">{t("recent.emptyHint")}</p>
           </>
         )}
       </div>

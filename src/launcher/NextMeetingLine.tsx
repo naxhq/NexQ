@@ -4,6 +4,7 @@ import { openCalendarJoin } from "../lib/ipc";
 import { nextEventLabel } from "../lib/calendar";
 import { showToast } from "../stores/toastStore";
 import { useNextCalendarEvent } from "../hooks/useNextCalendarEvent";
+import { useT } from "../i18n";
 
 /**
  * "Next: Weekly sync at 14:00 · Join" under the launcher header. Shown only when a calendar
@@ -11,6 +12,7 @@ import { useNextCalendarEvent } from "../hooks/useNextCalendarEvent";
  * browser after the click: NexQ never opens it, reminds, or notifies by itself.
  */
 export function NextMeetingLine({ enabled = true }: { enabled?: boolean }) {
+  const t = useT("launcher");
   const event = useNextCalendarEvent(enabled);
 
   const join = useCallback(() => {
@@ -26,7 +28,7 @@ export function NextMeetingLine({ enabled = true }: { enabled?: boolean }) {
     <div className="flex min-w-0 items-center gap-2 border-b border-border px-5 py-1.5 ui-meta text-muted-foreground" data-testid="next-meeting">
       <CalendarClock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <span className="min-w-0 truncate">
-        <span>{lead}: </span>
+        <span>{t("next.lead", { lead })}</span>
         <span className="font-medium text-foreground">{title}</span>
         {when && <span> {when}</span>}
       </span>
@@ -36,10 +38,10 @@ export function NextMeetingLine({ enabled = true }: { enabled?: boolean }) {
           <button
             type="button"
             onClick={join}
-            aria-label={`Join ${title}${app ? ` in ${app}` : ""}`}
+            aria-label={app ? t("next.joinIn", { title, app }) : t("next.join", { title })}
             className="shrink-0 cursor-pointer rounded font-medium text-primary outline-none hover:underline ui-focus"
           >
-            Join
+            {t("next.joinButton")}
           </button>
         </>
       )}
