@@ -1,3 +1,5 @@
+import i18n from "../../i18n";
+
 /**
  * Which language the user speaks, and how far the local matching can be trusted in
  * it. Said plainly in the settings and the panel: nothing for English and French,
@@ -5,18 +7,31 @@
  */
 export type NoteLang = "en" | "fr" | "es" | "pt" | "de" | "ar" | "ja" | "zh" | "ko" | "other";
 
-export const LANG_NAMES: Record<NoteLang, string> = {
-  en: "English",
-  fr: "French",
-  es: "Spanish",
-  pt: "Portuguese",
-  de: "German",
-  ar: "Arabic",
-  ja: "Japanese",
-  zh: "Chinese",
-  ko: "Korean",
-  other: "this language",
-};
+/** The language's name as it reads inside a sentence, in the current language. */
+export function languageName(lang: NoteLang): string {
+  switch (lang) {
+    case "en":
+      return i18n.t("talkingPoints:language.names.en");
+    case "fr":
+      return i18n.t("talkingPoints:language.names.fr");
+    case "es":
+      return i18n.t("talkingPoints:language.names.es");
+    case "pt":
+      return i18n.t("talkingPoints:language.names.pt");
+    case "de":
+      return i18n.t("talkingPoints:language.names.de");
+    case "ar":
+      return i18n.t("talkingPoints:language.names.ar");
+    case "ja":
+      return i18n.t("talkingPoints:language.names.ja");
+    case "zh":
+      return i18n.t("talkingPoints:language.names.zh");
+    case "ko":
+      return i18n.t("talkingPoints:language.names.ko");
+    default:
+      return i18n.t("talkingPoints:language.names.other");
+  }
+}
 
 const STOP: Partial<Record<NoteLang, string[]>> = {
   en: ["the", "and", "of", "to", "is", "that", "with", "for", "we", "you"],
@@ -66,7 +81,7 @@ export function resolveLanguage(code: string | null | undefined, noteText: strin
 /** One plain sentence, or null when nothing needs saying. */
 export function languageNote(lang: NoteLang | null): string | null {
   if (!lang || lang === "en" || lang === "fr" || lang === "other") return null;
-  const name = LANG_NAMES[lang];
-  if (lang === "ja" || lang === "zh" || lang === "ko") return `Ticks often miss rephrased lines in ${name}.`;
-  return `Ticks may be missed in ${name}.`;
+  const name = languageName(lang);
+  if (lang === "ja" || lang === "zh" || lang === "ko") return i18n.t("talkingPoints:language.rephrased", { name });
+  return i18n.t("talkingPoints:language.missed", { name });
 }

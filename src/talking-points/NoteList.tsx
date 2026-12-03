@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { GripVertical, MoreHorizontal, Sparkles } from "lucide-react";
 import type { TalkingPoint } from "../lib/types";
-import { Menu, type MenuItemSpec } from "../ui";
+import { Menu, Tooltip, type MenuItemSpec } from "../ui";
+import { useT } from "../i18n";
+import { TipBody } from "./TipBody";
 import { cn } from "../lib/utils";
 import { countWords } from "./doc/model";
 import { dropIndex, moveItem } from "./reorder";
@@ -32,6 +34,7 @@ interface Drag {
  * Move down too, so nothing needs a pointer.
  */
 export function NoteList({ notes, selectedId, onSelect, onReorder, onDuplicate, onCopy, onDelete, reorderable = true }: Props) {
+  const t = useT("talkingPoints");
   const rows = useRef(new Map<string, HTMLLIElement>());
   const grips = useRef(new Map<string, HTMLButtonElement>());
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -45,7 +48,7 @@ export function NoteList({ notes, selectedId, onSelect, onReorder, onDuplicate, 
     const to = from + delta;
     if (from < 0 || to < 0 || to >= ids.length) return;
     onReorder(moveItem(ids, from, to));
-    setSaid(`${notes[from].title} moved to position ${to + 1} of ${ids.length}`);
+    setSaid(t("list.movedTo", { title: notes[from].title, position: to + 1, total: ids.length }));
     // keep focus on the grip of the moved row once it re-rendered
     requestAnimationFrame(() => grips.current.get(id)?.focus());
   };
@@ -88,7 +91,7 @@ export function NoteList({ notes, selectedId, onSelect, onReorder, onDuplicate, 
     setDrag(null);
     if (commit && d && d.target !== d.from) {
       onReorder(moveItem(ids, d.from, d.target));
-      setSaid(`${notes[d.from].title} moved to position ${d.target + 1} of ${ids.length}`);
+      setSaid(t("list.movedTo", { title: notes[d.from].title, position: d.target + 1, total: ids.length }));
     }
   };
 
@@ -109,22 +112,22 @@ export function NoteList({ notes, selectedId, onSelect, onReorder, onDuplicate, 
 
   return (
     <>
-      <ul role="list" aria-label="Notes" className="relative space-y-0.5">
+      <ul role="list" aria-label={t("list.notes")} className="relative space-y-0.5">
         {notes.map((n, i) => {
           const selected = n.id === selectedId;
           const dragging = drag?.id === n.id;
           const words = countWords(n.plain_text);
           const items: MenuItemSpec[] = [
-            { id: "dup", label: "Duplicate", onSelect: () => onDuplicate(n.id) },
-            { id: "copy", label: "Copy to another workspace", onSelect: () => onCopy(n.id) },
+            { id: "dup", label: t("list.duplicate"), onSelect: () => onDuplicate(n.id) },
+            { id: "copy", label: t("list.copyToWorkspace"), onSelect: () => onCopy(n.id) },
             // a position only means something in the manual order, and not while the list is filtered
             ...(reorderable
               ? [
-                  { id: "up", label: "Move up", disabled: i === 0, separatorBefore: true, onSelect: () => move(n.id, -1) },
-                  { id: "down", label: "Move down", disabled: i === notes.length - 1, onSelect: () => move(n.id, 1) },
+                  { id: "up", label: t("list.moveUp"), disabled: i === 0, separatorBefore: true, onSelect: () => move(n.id, -1) },
+                  { id: "down", label: t("list.moveDown"), disabled: i === notes.length - 1, onSelect: () => move(n.id, 1) },
                 ]
               : []),
-            { id: "del", label: "Delete", danger: true, separatorBefore: true, onSelect: () => onDelete(n.id) },
+            { id: "del", label: t("list.delete"), danger: true, separatorBefore: true, onSelect: () => onDelete(n.id) },
           ];
           // the row the drag would drop on gets a line above or below it
           const showLine = drag && drag.target === i && drag.from !== i;
@@ -152,13 +155,14 @@ export function NoteList({ notes, selectedId, onSelect, onReorder, onDuplicate, 
               )}
               {selected && <span aria-hidden className="pointer-events-none absolute bottom-2 left-0 top-2 w-0.5 rounded-full bg-primary" />}
               {reorderable && (
+                <Tooltip content={<TipBody name={t("list.reorderName")} help={t("help.reorder")} />}>
                 <button
                   ref={(el) => {
                     if (el) grips.current.set(n.id, el);
                     else grips.current.delete(n.id);
                   }}
                   type="button"
-                  aria-label={`Reorder ${n.title}. Press the up or down arrow, or drag.`}
+                  aria-label={t("list.reorder", { title: n.title })}
                   onPointerDown={(e) => onGripDown(e, n.id)}
                   onPointerMove={onGripMove}
                   onPointerUp={() => finish(true)}
@@ -173,6 +177,7 @@ export function NoteList({ notes, selectedId, onSelect, onReorder, onDuplicate, 
                 >
                   <GripVertical className="h-4 w-4" aria-hidden />
                 </button>
+                </Tooltip>
               )}
               <button
                 type="button"
@@ -182,30 +187,30 @@ export function NoteList({ notes, selectedId, onSelect, onReorder, onDuplicate, 
               >
                 <span className={cn("ui-body block truncate", selected && "font-semibold")}>{n.title}</span>
                 <span className="ui-meta flex items-center gap-2 text-muted-foreground">
-                  <span className="shrink-0">
-                    {words} {words === 1 ? "word" : "words"}
-                  </span>
+                  <span className="shrink-0">{t("words", { count: words })}</span>
                   {n.in_context && (
                     <span className="inline-flex min-w-0 items-center gap-1 font-medium text-primary-text">
                       <Sparkles className="h-3 w-3 shrink-0" aria-hidden />
-                      <span className="truncate">AI context</span>
+                      <span className="truncate">{t("list.aiContext")}</span>
                     </span>
                   )}
                 </span>
               </button>
               <Menu
-                label={`Actions for ${n.title}`}
+                label={t("list.actionsFor", { title: n.title })}
                 align="end"
                 items={items}
                 renderTrigger={(props) => (
-                  <button
-                    {...props}
-                    type="button"
-                    aria-label={`Actions for ${n.title}`}
-                    className="mr-1.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-background/70 hover:text-foreground ui-focus ui-r-md"
-                  >
-                    <MoreHorizontal className="h-4 w-4" aria-hidden />
-                  </button>
+                  <Tooltip content={<TipBody name={t("list.actionsFor", { title: n.title })} help={t("help.rowActions")} />}>
+                    <button
+                      {...props}
+                      type="button"
+                      aria-label={t("list.actionsFor", { title: n.title })}
+                      className="mr-1.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-background/70 hover:text-foreground ui-focus ui-r-md"
+                    >
+                      <MoreHorizontal className="h-4 w-4" aria-hidden />
+                    </button>
+                  </Tooltip>
                 )}
               />
             </li>

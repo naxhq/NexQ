@@ -13,11 +13,12 @@ import type { KindLook } from "../workspace/libraryKinds";
 import type { TalkingPoint } from "../lib/types";
 import { countWords } from "./doc/model";
 import { TalkingPointsDialog } from "./TalkingPointsDialog";
+import { useT } from "../i18n";
 import "./talkingPoints.css";
 
-const NOTE_LOOK: KindLook = { word: "Note", Icon: StickyNote, text: "text-muted-foreground", tile: "bg-muted" };
-
 export function TalkingPointsSection({ workspaceId }: { workspaceId: string }) {
+  const t = useT("talkingPoints");
+  const noteLook: KindLook = { word: t("section.kind"), Icon: StickyNote, text: "text-muted-foreground", tile: "bg-muted" };
   const notes = useTalkingPointsStore((s) => s.byWorkspace[workspaceId]);
   const loadError = useTalkingPointsStore((s) => s.loadError[workspaceId]);
   // `id` is the note the editor opens on (null: the first).
@@ -33,6 +34,7 @@ export function TalkingPointsSection({ workspaceId }: { workspaceId: string }) {
   }, [workspaceId]);
 
   const create = async () => {
+    // "Untitled note" is the name stored for a note nobody named yet; the editor shows it as a placeholder
     const p = await useTalkingPointsStore.getState().create(workspaceId, { title: "Untitled note" });
     if (p) setEditor({ id: p.id });
   };
@@ -46,28 +48,26 @@ export function TalkingPointsSection({ workspaceId }: { workspaceId: string }) {
     };
     const words = countWords(n.plain_text);
     const items: MenuItemSpec[] = [
-      { id: "open", label: "Open", onSelect: go(() => setEditor({ id: n.id })) },
-      { id: "context", label: "Use as AI context", checked: n.in_context, onSelect: () => void useTalkingPointsStore.getState().setInContext(n.id, !n.in_context) },
-      { id: "dup", label: "Duplicate", onSelect: () => void useTalkingPointsStore.getState().duplicate(n.id) },
-      { id: "del", label: "Delete", danger: true, separatorBefore: true, onSelect: go(() => setDeleting(n)) },
+      { id: "open", label: t("section.open"), onSelect: go(() => setEditor({ id: n.id })) },
+      { id: "context", label: t("section.useAsContext"), checked: n.in_context, onSelect: () => void useTalkingPointsStore.getState().setInContext(n.id, !n.in_context) },
+      { id: "dup", label: t("section.duplicate"), onSelect: () => void useTalkingPointsStore.getState().duplicate(n.id) },
+      { id: "del", label: t("section.delete"), danger: true, separatorBefore: true, onSelect: go(() => setDeleting(n)) },
     ];
     return (
       <PanelRow
         key={n.id}
-        look={NOTE_LOOK}
+        look={noteLook}
         title={n.title}
         openLabel={n.title}
         onOpen={go(() => setEditor({ id: n.id }))}
-        menuLabel={`Actions for ${n.title}`}
+        menuLabel={t("section.actionsFor", { title: n.title })}
         menuItems={items}
         meta={
           <>
-            <span className="shrink-0 font-medium">Note</span>
+            <span className="shrink-0 font-medium">{t("section.kind")}</span>
             <span className="sr-only">. </span>
-            <span className="shrink-0">
-              {words} {words === 1 ? "word" : "words"}
-            </span>
-            {n.in_context && <span className="min-w-0 truncate font-medium text-foreground">AI context</span>}
+            <span className="shrink-0">{t("words", { count: words })}</span>
+            {n.in_context && <span className="min-w-0 truncate font-medium text-foreground">{t("section.aiContext")}</span>}
           </>
         }
       />
@@ -78,27 +78,27 @@ export function TalkingPointsSection({ workspaceId }: { workspaceId: string }) {
     <PanelSection
       id="talking-points"
       icon={ListChecks}
-      title="Talking points"
+      title={t("section.title")}
       count={list.length}
-      info="Notes you want in front of you during a call, and for answers to draw on when you turn on Use as AI context."
-      infoLabel="About talking points"
-      action={<PanelAction label="New note" icon={Plus} onClick={() => void create()} />}
+      info={t("section.info")}
+      infoLabel={t("section.infoLabel")}
+      action={<PanelAction label={t("section.newNote")} icon={Plus} onClick={() => void create()} />}
     >
       {loadError && !notes && (
         <p role="alert" className="ui-meta text-destructive">
-          Talking points did not load: {loadError}
+          {t("section.loadFailed", { error: loadError })}
         </p>
       )}
-      {notes && list.length === 0 && <PanelEmpty>No notes yet.</PanelEmpty>}
+      {notes && list.length === 0 && <PanelEmpty>{t("section.none")}</PanelEmpty>}
       {list.length > 0 && (
-        <PanelList label="Notes" noun="notes" count={list.length} onShowAll={() => setShowAll(true)}>
+        <PanelList label={t("section.notes")} noun="notes" count={list.length} onShowAll={() => setShowAll(true)}>
           {list.map((n) => row(n, false))}
         </PanelList>
       )}
       <ShowAllDialog
         open={showAll}
         onClose={() => setShowAll(false)}
-        title="Talking points"
+        title={t("section.title")}
         noun="notes"
         items={list}
         keyOf={(n) => n.id}
@@ -109,9 +109,9 @@ export function TalkingPointsSection({ workspaceId }: { workspaceId: string }) {
       <TalkingPointsDialog key={editor?.id ?? "first"} open={editor !== null} onClose={() => setEditor(null)} workspaceId={workspaceId} initialId={editor?.id ?? null} />
       <ConfirmDialog
         open={deleting !== null}
-        title={deleting ? `Delete "${deleting.title}"?` : "Delete note"}
-        body="This removes the note from the workspace. Meetings that used it keep what they saved."
-        confirmLabel="Delete note"
+        title={deleting ? t("delete.title", { title: deleting.title }) : t("delete.titleFallback")}
+        body={t("delete.body")}
+        confirmLabel={t("delete.confirm")}
         tone="danger"
         onCancel={() => setDeleting(null)}
         onConfirm={() => {

@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import type { FollowState, NoteIndex, ScrollController } from "../follow";
 import type { DocBlock } from "../doc/model";
+import i18n from "../../i18n";
 import {
   BACK_CHIP_MS,
   BIG_MOVE_WORDS,
@@ -152,7 +153,7 @@ export function useJumpOffers(env: JumpEnv) {
     if (!suggestBlock || !wantVoice || followState === "following" || followState === "off") return null;
     const i = blocks.findIndex((b) => b.id === suggestBlock);
     if (i < 0) return null;
-    const text = blocks[i].text.trim().split(/\s+/).slice(0, 6).join(" ") || "next point";
+    const text = blocks[i].text.trim().split(/\s+/).slice(0, 6).join(" ") || i18n.t("talkingPoints:offers.nextPoint");
     return { blockId: suggestBlock, text, edge: i < curBlock ? "top" : "bottom" };
   }, [suggestBlock, wantVoice, followState, blocks, curBlock]);
 
