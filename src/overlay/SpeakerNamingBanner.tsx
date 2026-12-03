@@ -4,6 +4,7 @@ import { useTranscriptStore } from "../stores/transcriptStore";
 import { UserPlus, X } from "lucide-react";
 import { useT } from "../i18n";
 import { Tooltip } from "../ui";
+import { speakerDisplayName } from "../lib/displayNames";
 
 export function SpeakerNamingBanner() {
   const t = useT("overlay");
@@ -54,7 +55,7 @@ export function SpeakerNamingBanner() {
   if (!pendingNaming) return null;
 
   const pendingSpeaker = speakers[pendingNaming];
-  const defaultName = pendingSpeaker?.display_name ?? pendingNaming;
+  const defaultName = speakerDisplayName(pendingSpeaker?.display_name ?? pendingNaming, t, pendingNaming);
 
   // Existing speakers available for merge (exclude the pending speaker itself)
   const mergeTargets = speakerOrder
@@ -146,7 +147,7 @@ export function SpeakerNamingBanner() {
                     className="h-2 w-2 shrink-0 rounded-full"
                     style={{ backgroundColor: target.color ?? "#6b7280" }}
                   />
-                  {target.display_name}
+                  {speakerDisplayName(target.display_name, t, target.id)}
                 </button>
               ))}
             </div>

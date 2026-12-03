@@ -67,6 +67,7 @@ export const useSpeakerStore = create<SpeakerState>((set, get) => ({
   speakerOrder: [],
   pendingNaming: null,
 
+  // The names are saved in English; the screens show them in the UI language (speakerDisplayName).
   initForOnline: () => {
     const you = makeSpeaker("you", "You", "fixed", FIXED_SPEAKER_COLORS.you);
     const them = makeSpeaker("them", "Them", "fixed", FIXED_SPEAKER_COLORS.them);

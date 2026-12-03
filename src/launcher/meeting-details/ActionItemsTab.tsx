@@ -7,6 +7,7 @@ import { useConfigStore } from "../../stores/configStore";
 import { showToast } from "../../stores/toastStore";
 import { useAudioPlayerStore } from "../../stores/audioPlayerStore";
 import { formatTimestamp } from "../../lib/utils";
+import { speakerDisplayName } from "../../lib/displayNames";
 import { relMs } from "../../lib/time";
 import { isCliAgent } from "../../lib/cliAgents";
 import i18n, { useT } from "../../i18n";
@@ -449,7 +450,7 @@ export function ActionItemsTab({
               <ActionItemRow
                 key={item.id}
                 item={item}
-                assignee={speaker ? { display_name: speaker.display_name, color: speaker.color } : undefined}
+                assignee={speaker ? { display_name: speakerDisplayName(speaker.display_name, t, speaker.id), color: speaker.color } : undefined}
                 meetingStartMs={meetingStartMs}
                 onToggle={handleToggle}
                 onEdit={handleEdit}

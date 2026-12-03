@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { FolderInput } from "lucide-react";
 import { Menu, type MenuTriggerProps, Button, IconButton, Tooltip } from "../ui";
 import { useT } from "../i18n";
+import { workspaceDisplayName } from "../lib/displayNames";
 import { showToast } from "../stores/toastStore";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { cn } from "../lib/utils";
@@ -31,13 +32,13 @@ export function MoveMeetingMenu({ meetingId, currentWorkspaceId = "general", var
 
   const items = targets.map((w) => ({
     id: w.id,
-    label: w.name,
+    label: workspaceDisplayName(w, t),
     checked: w.id === currentWorkspaceId,
     disabled: w.id === currentWorkspaceId,
     onSelect: () => {
       moveMeetingTo(meetingId, w.id)
         .then(() => {
-          showToast(t("move.moved", { name: w.name }), "success");
+          showToast(t("move.moved", { name: workspaceDisplayName(w, t) }), "success");
           onMoved?.(w.id);
         })
         .catch((e) => showToast(t("move.failed", { error: e instanceof Error ? e.message : String(e) }), "error"));

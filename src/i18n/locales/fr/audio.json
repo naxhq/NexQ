@@ -47,6 +47,7 @@
     "you": "Vous",
     "them": "Autres",
     "room": "Salle",
+    "speakerN": "Intervenant {{n}}",
     "defaultDescription": "Source audio et reconnaissance",
     "source": "Source",
     "sourceHelpYou": "D'où vient votre voix. Par défaut, c'est le microphone par défaut de Windows.",

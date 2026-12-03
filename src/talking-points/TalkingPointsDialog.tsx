@@ -11,6 +11,7 @@ import { IconButton, Kbd, Portal, Tooltip, useFocusTrap } from "../ui";
 import { TalkingPointsEditor } from "./TalkingPointsEditor";
 import { SaveBadge } from "./NoteEditorPane";
 import { useT } from "../i18n";
+import { workspaceDisplayName } from "../lib/displayNames";
 
 export interface TalkingPointsDialogProps {
   workspaceId: string;
@@ -24,7 +25,8 @@ export function TalkingPointsDialog({ workspaceId, open, onClose, initialId = nu
   const t = useT("talkingPoints");
   const boxRef = useRef<HTMLDivElement | null>(null);
   const titleId = `dialog-title-${useId().replace(/:/g, "")}`;
-  const workspaceName = useWorkspaceStore((s) => s.workspaces.find((w) => w.id === workspaceId)?.name ?? "");
+  const workspace = useWorkspaceStore((s) => s.workspaces.find((w) => w.id === workspaceId));
+  const workspaceName = workspace ? workspaceDisplayName(workspace, t) : "";
   const [activeId, setActiveId] = useState<string | null>(null);
   // the box itself takes focus first: the dialog is announced by its title, and Tab walks in from the top
   useFocusTrap(boxRef, open, boxRef);

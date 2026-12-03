@@ -4,6 +4,8 @@ import { formatTimestamp } from "../../lib/utils";
 import { effectiveText } from "../../lib/transcriptText";
 import { useAudioPlayerStore } from "../../stores/audioPlayerStore";
 import { Tooltip } from "../../ui";
+import { useT } from "../../i18n";
+import { speakerDisplayName } from "../../lib/displayNames";
 
 interface SpeakerTimelineProps {
   segments: TranscriptSegment[];
@@ -39,6 +41,7 @@ export function SpeakerTimeline({
   meetingDurationMs,
   onSegmentClick,
 }: SpeakerTimelineProps) {
+  const t = useT("meeting");
   const isPlaying = useAudioPlayerStore((s) => s.isPlaying);
   const seekToTimestamp = useAudioPlayerStore((s) => s.seekToTimestamp);
   const [tooltip, setTooltip] = useState<{
@@ -175,13 +178,14 @@ export function SpeakerTimeline({
           const color =
             speaker.color || FALLBACK_COLORS[speakerIdx % FALLBACK_COLORS.length];
           const blocks = speakerSegments.get(speaker.id) ?? [];
+          const shownName = speakerDisplayName(speaker.display_name, t, speaker.id);
 
           return (
             <div key={speaker.id} className="flex items-center gap-1.5">
               {/* Speaker name */}
-              <Tooltip content={speaker.display_name}>
+              <Tooltip content={shownName}>
                 <span className="w-[60px] shrink-0 truncate text-[10px] font-medium text-muted-foreground/60 text-right">
-                  {speaker.display_name}
+                  {shownName}
                 </span>
               </Tooltip>
 

@@ -6,6 +6,7 @@ import i18n, { useT } from "../i18n";
 import { useMeetingScenarios } from "../stores/scenarioStore";
 import { useAutomaticModel } from "../models/useAutomaticModel";
 import { GENERAL_ID, useWorkspaceStore } from "../stores/workspaceStore";
+import { workspaceDisplayName } from "../lib/displayNames";
 import type { AIScenario, WorkspaceDetail, WorkspaceSummary } from "../lib/types";
 import { fieldClass, hintClass, labelClass } from "./styles";
 import { RecapRetry } from "./RecapRetry";
@@ -104,7 +105,7 @@ export function WorkspaceDialog({
 
   const initial = useMemo<WorkspaceFormValues>(
     () => ({
-      name: workspace?.name ?? "",
+      name: workspace ? workspaceDisplayName(workspace, t) : "",
       color: workspace?.color ?? null,
       description: workspace?.description ?? "",
       instructions: matching?.instructions ?? "",
@@ -144,7 +145,11 @@ export function WorkspaceDialog({
   const set = <K extends keyof WorkspaceFormValues>(key: K, value: WorkspaceFormValues[K]) => setV((cur) => ({ ...cur, [key]: value }));
   const isGeneral = workspace?.id === GENERAL_ID;
   const name = v.name.trim();
-  const clash = workspaces.some((w) => w.id !== workspace?.id && w.name.trim().toLowerCase() === name.toLowerCase());
+  // The field starts with the name as shown (the default workspace shows in the UI language). Saving it unchanged keeps the saved name.
+  const shownName = workspace ? workspaceDisplayName(workspace, t) : null;
+  const clash = workspaces.some(
+    (w) => w.id !== workspace?.id && [w.name, workspaceDisplayName(w, t)].some((n) => n.trim().toLowerCase() === name.toLowerCase()),
+  );
   const nameError = !name ? t("dialog.nameRequired") : clash ? t("clone.nameClash") : null;
 
   const scenarioOptions = useMemo(
@@ -161,7 +166,7 @@ export function WorkspaceDialog({
     setError(null);
     try {
       const patch = {
-        name,
+        name: workspace && name === shownName ? workspace.name : name,
         color: v.color,
         description: v.description.trim(),
         // Keep separate never includes General: the switch is off and the field false.
@@ -182,7 +187,7 @@ export function WorkspaceDialog({
     }
   };
 
-  const title = !editing ? t("allWorkspaces.newWorkspace") : isGeneral ? t("dialog.titleGeneral") : t("dialog.titleSettings", { name: workspace.name });
+  const title = !editing ? t("allWorkspaces.newWorkspace") : isGeneral ? t("dialog.titleGeneral") : t("dialog.titleSettings", { name: shownName ?? workspace.name });
   const previewId = workspace?.id ?? draftId;
 
   return (

@@ -4,6 +4,7 @@ import { formatRelativeTime, formatDurationLong, cn } from "../lib/utils";
 import { formatMeetingWhen } from "../workspace/meetingGroups";
 import { scenarioDisplayName, useScenarioStore } from "../stores/scenarioStore";
 import { MoveMeetingMenu } from "../workspace/MoveMeetingMenu";
+import { workspaceDisplayName } from "../lib/displayNames";
 import { VoiceprintMark } from "../voiceprint";
 import { Trash2, Pencil, Check, X, Star, Pin } from "lucide-react";
 import { keepTooltip } from "../lib/retentionConfig";
@@ -236,7 +237,7 @@ export function MeetingCard({
       {workspace && (
         <p className="ui-meta mt-0.5 flex items-center gap-1.5 text-muted-foreground">
           <VoiceprintMark id={workspace.id} hue={workspace.color} size={11} />
-          <span className="truncate">{workspace.name}</span>
+          <span className="truncate">{workspaceDisplayName(workspace, t)}</span>
         </p>
       )}
 

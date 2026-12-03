@@ -14,6 +14,7 @@ import { PaceChart, paceHeadline } from "./PaceChart";
 import { TalkWeeks } from "./TalkWeeks";
 import { useStats } from "./useStats";
 import { WhenGrid } from "./WhenGrid";
+import { workspaceDisplayName } from "../lib/displayNames";
 
 const PERIODS: StatsPeriod[] = ["month", "quarter", "year"];
 
@@ -227,6 +228,7 @@ export function StatsView({ workspace, onOpenMeeting }: { workspace: WorkspaceSu
   // A remembered workspace means "the one that is open": the view follows the rail.
   const scopeKind = statsScope === "all" ? "all" : "workspace";
   const scope = scopeKind === "all" ? "all" : workspace.id;
+  const workspaceName = workspaceDisplayName(workspace, t);
   const { report, loading, failed, error } = useStats(scope, period);
 
   return (
@@ -234,7 +236,7 @@ export function StatsView({ workspace, onOpenMeeting }: { workspace: WorkspaceSu
       <div className="mx-auto max-w-3xl px-6 pb-12 pt-5">
         <Button variant="ghost" size="sm" onClick={() => setView("home")} className="-ml-2">
           <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          {t("back", { name: workspace.name })}
+          {t("back", { name: workspaceName })}
         </Button>
 
         <div className="mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
@@ -246,7 +248,7 @@ export function StatsView({ workspace, onOpenMeeting }: { workspace: WorkspaceSu
                 value={scopeKind}
                 onChange={(kind) => setStatsScope(kind === "all" ? "all" : workspace.id)}
                 options={[
-                  { value: "workspace", label: <span className="block max-w-[10rem] truncate">{workspace.name}</span>, ariaLabel: t("scope.workspace", { name: workspace.name }) },
+                  { value: "workspace", label: <span className="block max-w-[10rem] truncate">{workspaceName}</span>, ariaLabel: t("scope.workspace", { name: workspaceName }) },
                   { value: "all", label: t("scope.all") },
                 ]}
               />
@@ -301,7 +303,7 @@ export function StatsView({ workspace, onOpenMeeting }: { workspace: WorkspaceSu
                 </>
               )}
 
-              <Section title={t("storage.title")} help={t("storage.help")} hint={scopeKind === "all" ? t("scope.all") : workspace.name}>
+              <Section title={t("storage.title")} help={t("storage.help")} hint={scopeKind === "all" ? t("scope.all") : workspaceName}>
                 <Storage report={report} t={t} />
               </Section>
             </>

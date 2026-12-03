@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button, Menu } from "../ui";
 import { useT } from "../i18n";
+import { workspaceDisplayName } from "../lib/displayNames";
 import { showToast } from "../stores/toastStore";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { formatMeetingWhen } from "./meetingGroups";
@@ -50,7 +51,7 @@ export function UnfiledMeetings({ onOpenMeeting }: { onOpenMeeting: (id: string)
             <Menu
               label={t("unfiled.fileAllLabel")}
               align="end"
-              items={workspaces.map((w) => ({ id: w.id, label: w.name, onSelect: () => void fileAll(w.id, w.name) }))}
+              items={workspaces.map((w) => ({ id: w.id, label: workspaceDisplayName(w, t), onSelect: () => void fileAll(w.id, workspaceDisplayName(w, t)) }))}
               renderTrigger={(props) => (
                 <Button variant="quiet" {...props} disabled={busy}>
                   {t("unfiled.fileAll")}

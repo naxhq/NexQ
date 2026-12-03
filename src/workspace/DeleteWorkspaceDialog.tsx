@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Dialog, Button, Tooltip } from "../ui";
 import i18n, { formatList, useT } from "../i18n";
+import { workspaceDisplayName } from "../lib/displayNames";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { listMemory } from "../lib/ipc";
 import type { WorkspaceSummary } from "../lib/types";
@@ -96,7 +97,7 @@ export function DeleteWorkspaceDialog({
     <Dialog
       open
       onClose={() => !busy && onClose(false)}
-      title={t("deleteWorkspace.title", { name: workspace.name })}
+      title={t("deleteWorkspace.title", { name: workspaceDisplayName(workspace, t) })}
       description={t("deleteWorkspace.description")}
       dismissible={!busy}
       footer={

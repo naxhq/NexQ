@@ -23,6 +23,7 @@ import { useT } from "../i18n";
 import { Button, ConfirmDialog, HelpTip, IconButton, SettingRow, Select, Tooltip } from "../ui";
 import { fieldClass, hintClass } from "../workspace/styles";
 import { VocabularyOverflowNotice } from "./VocabularyOverflowNotice";
+import { workspaceDisplayName } from "../lib/displayNames";
 
 const GLOBAL = "";
 
@@ -212,7 +213,7 @@ export function VocabularySettings() {
       { value: GLOBAL, label: t("scope.every"), description: t("scope.everyDescription") },
       ...workspaces
         .filter((w) => !w.archived)
-        .map((w) => ({ value: w.id, label: w.name, description: t("scope.workspaceDescription") })),
+        .map((w) => ({ value: w.id, label: workspaceDisplayName(w, t), description: t("scope.workspaceDescription") })),
     ],
     [workspaces, t],
   );

@@ -7,6 +7,7 @@ import { listWorkspaceMeetings } from "../lib/ipc";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { formatRelativeTime, cn } from "../lib/utils";
 import i18n, { useT } from "../i18n";
+import { workspaceDisplayName } from "../lib/displayNames";
 import type { MeetingSummary, WorkspaceSummary } from "../lib/types";
 import { useWorkspaceActions } from "./WorkspaceActions";
 import { fieldClass, hintClass } from "./styles";
@@ -87,10 +88,10 @@ export function AllWorkspaces({ onOpenMeeting }: { onOpenMeeting: (workspaceId: 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = workspaces.filter(
-      (w) => (showArchived || !w.archived) && (!q || w.name.toLowerCase().includes(q) || w.description.toLowerCase().includes(q)),
+      (w) => (showArchived || !w.archived) && (!q || w.name.toLowerCase().includes(q) || workspaceDisplayName(w, t).toLowerCase().includes(q) || w.description.toLowerCase().includes(q)),
     );
     return sortWorkspaces(list, sort);
-  }, [workspaces, query, sort, showArchived]);
+  }, [workspaces, query, sort, showArchived, t]);
   const waves = useWaves(shown.map((w) => w.id));
 
   return (
@@ -141,7 +142,7 @@ export function AllWorkspaces({ onOpenMeeting }: { onOpenMeeting: (workspaceId: 
                         onClick={() => openWorkspace(w.id)}
                         className="truncate rounded text-left ui-dialog-title text-foreground outline-none hover:underline hover:underline-offset-4 ui-focus ui-focus-sm"
                       >
-                        {w.name}
+                        {workspaceDisplayName(w, t)}
                       </button>
                       {w.pinned && <Pin className="h-3 w-3 shrink-0 text-muted-foreground" aria-label={t("allWorkspaces.pinned")} />}
                       {w.is_default && <span className={hintClass}>{t("allWorkspaces.default")}</span>}
@@ -164,12 +165,12 @@ export function AllWorkspaces({ onOpenMeeting }: { onOpenMeeting: (workspaceId: 
                     )}
                   </div>
                   <Menu
-                    label={t("allWorkspaces.actionsMenu", { name: w.name })}
+                    label={t("allWorkspaces.actionsMenu", { name: workspaceDisplayName(w, t) })}
                     items={actions.menuFor(w, { canMove: sort === "manual" && !w.archived })}
                     align="end"
                     renderTrigger={(props) => (
                       <Tooltip content={t("help.workspaceActions")}>
-                        <IconButton {...props} aria-label={t("allWorkspaces.actionsFor", { name: w.name })}>
+                        <IconButton {...props} aria-label={t("allWorkspaces.actionsFor", { name: workspaceDisplayName(w, t) })}>
                           <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
                         </IconButton>
                       </Tooltip>

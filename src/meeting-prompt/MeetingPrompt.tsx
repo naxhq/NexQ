@@ -21,6 +21,7 @@ import { MeetingPill, PILL_WINDOW_HEIGHT } from "./MeetingPill";
 import { composeMeetingTitle } from "../lib/meetingTitle";
 import { useMeetingScenarios, useScenarioStore } from "../stores/scenarioStore";
 import { defaultWorkspaceOf, useWorkspaceStore } from "../stores/workspaceStore";
+import { workspaceDisplayName } from "../lib/displayNames";
 import { pickScenario } from "../workspace/scenarioOrder";
 import { VoiceprintMark } from "../voiceprint";
 import type { AIScenario, IslandPill, MeetingPromptInfo } from "../lib/types";
@@ -73,7 +74,7 @@ export function MeetingPrompt({
   const workspaceRef = useRef<HTMLButtonElement>(null);
   const options: Array<{ id: string; name: string; description: string }> =
     menu === "workspace"
-      ? choices.map((w) => ({ id: w.id, name: w.name, description: w.description }))
+      ? choices.map((w) => ({ id: w.id, name: workspaceDisplayName(w, t), description: w.description }))
       : scenarios.map((sc) => ({ id: sc.id, name: sc.name, description: sc.description }));
   const selectedId = menu === "workspace" ? workspace.id : scenario;
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -240,11 +241,11 @@ export function MeetingPrompt({
                 onClick={() => (menu === "workspace" ? closeMenu() : openMenu("workspace"))}
                 aria-haspopup="listbox"
                 aria-expanded={menu === "workspace"}
-                aria-label={t("prompt.workspaceIs", { name: workspace.name })}
+                aria-label={t("prompt.workspaceIs", { name: workspaceDisplayName(workspace, t) })}
                 className="flex max-w-[9rem] shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground outline-none transition-colors hover:bg-white/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
               >
                 <VoiceprintMark id={workspace.id} hue={workspace.color} size={11} />
-                <span className="truncate">{workspace.name}</span>
+                <span className="truncate">{workspaceDisplayName(workspace, t)}</span>
                 <ChevronDown className="h-3 w-3 shrink-0" aria-hidden="true" />
               </button>
             )}

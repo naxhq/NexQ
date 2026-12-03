@@ -12,7 +12,7 @@ export function remoteSpeakerId(tag: string): string {
   return `them:${tag}`;
 }
 
-/** Label of a remote tag nobody renamed: "S2" → "Speaker 2". */
+/** Label of a remote tag nobody renamed: "S2" → "Speaker 2". English, as saved; on screen use remoteSpeakerDisplayName (lib/displayNames.ts). */
 export function defaultRemoteSpeakerName(tag: string): string {
   const n = /^S(\d+)$/.exec(tag);
   return n ? `Speaker ${n[1]}` : tag;

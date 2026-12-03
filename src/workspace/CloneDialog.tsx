@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Dialog, Button, Tooltip } from "../ui";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { useT } from "../i18n";
+import { workspaceDisplayName } from "../lib/displayNames";
 import type { WorkspaceDetail, WorkspaceSummary } from "../lib/types";
 import { fieldClass, hintClass, labelClass } from "./styles";
 
@@ -23,7 +24,7 @@ export function CloneDialog({
 
   useEffect(() => {
     if (workspace) {
-      setName(`${workspace.name} copy`);
+      setName(`${workspaceDisplayName(workspace, t)} copy`);
       setBusy(false);
       setError(null);
     }
@@ -31,7 +32,7 @@ export function CloneDialog({
 
   if (!workspace) return null;
   const trimmed = name.trim();
-  const clash = workspaces.some((w) => w.name.trim().toLowerCase() === trimmed.toLowerCase());
+  const clash = workspaces.some((w) => [w.name, workspaceDisplayName(w, t)].some((n) => n.trim().toLowerCase() === trimmed.toLowerCase()));
   const invalid = !trimmed || clash;
 
   const run = async () => {
@@ -50,7 +51,7 @@ export function CloneDialog({
     <Dialog
       open
       onClose={() => !busy && onClose()}
-      title={t("clone.title", { name: workspace.name })}
+      title={t("clone.title", { name: workspaceDisplayName(workspace, t) })}
       description={t("clone.description")}
       size="sm"
       dismissible={!busy}

@@ -47,6 +47,7 @@
     "you": "你",
     "them": "对方",
     "room": "现场",
+    "speakerN": "说话人 {{n}}",
     "defaultDescription": "音频来源与识别",
     "source": "来源",
     "sourceHelpYou": "你的声音来自哪里。默认是你的 Windows 默认麦克风。",

@@ -6,6 +6,7 @@ import { effectiveSegments, effectiveText } from "../../lib/transcriptText";
 import { SpeakerTimeline } from "./SpeakerTimeline";
 import { useT, formatNumber } from "../../i18n";
 import { Tooltip } from "../../ui";
+import { FIXED_SPEAKER_NAMES, speakerDisplayName } from "../../lib/displayNames";
 
 interface SpeakersTabProps {
   meeting: Meeting;
@@ -43,8 +44,11 @@ interface SpeakerRowProps {
 
 function SpeakerRow({ speaker, color, allSpeakers, onRename }: SpeakerRowProps) {
   const t = useT("meeting");
+  // The saved name is English for the built-in and numbered speakers; the UI language shows its own text
+  // until the person types a name. The rename field starts with, and compares against, what is shown.
+  const shownName = speakerDisplayName(speaker.display_name, t, speaker.id);
   const [isEditing, setIsEditing] = useState(false);
-  const [editName, setEditName] = useState(speaker.display_name);
+  const [editName, setEditName] = useState(shownName);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -56,22 +60,22 @@ function SpeakerRow({ speaker, color, allSpeakers, onRename }: SpeakerRowProps) 
 
   const handleStartEdit = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
-    setEditName(speaker.display_name);
+    setEditName(shownName);
     setIsEditing(true);
-  }, [speaker.display_name]);
+  }, [shownName]);
 
   const handleSave = useCallback(() => {
     const trimmed = editName.trim();
-    if (trimmed && trimmed !== speaker.display_name) {
+    if (trimmed && trimmed !== shownName) {
       onRename(speaker.id, trimmed);
     }
     setIsEditing(false);
-  }, [editName, speaker.id, speaker.display_name, onRename]);
+  }, [editName, speaker.id, shownName, onRename]);
 
   const handleCancel = useCallback(() => {
-    setEditName(speaker.display_name);
+    setEditName(shownName);
     setIsEditing(false);
-  }, [speaker.display_name]);
+  }, [shownName]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === "Enter") handleSave();
@@ -131,13 +135,13 @@ function SpeakerRow({ speaker, color, allSpeakers, onRename }: SpeakerRowProps) 
           </div>
         ) : (
           <div className="flex items-center gap-1.5">
-            <span className="text-xs font-medium text-foreground">{speaker.display_name}</span>
+            <span className="text-xs font-medium text-foreground">{shownName}</span>
             {!isFixed && (
-              <Tooltip content={t("speakersTab.rename", { name: speaker.display_name })}>
+              <Tooltip content={t("speakersTab.rename", { name: shownName })}>
                 <button
                   onClick={handleStartEdit}
                   className="rounded p-0.5 text-muted-foreground/30 opacity-0 group-hover:opacity-100 hover:bg-secondary hover:text-foreground transition-opacity cursor-pointer"
-                  aria-label={t("speakersTab.rename", { name: speaker.display_name })}
+                  aria-label={t("speakersTab.rename", { name: shownName })}
                 >
                   <Pencil className="h-2.5 w-2.5" />
                 </button>
@@ -195,7 +199,7 @@ function resolveSpeakerId(seg: { speaker: string; speaker_id?: string }): string
 }
 
 /** Synthesise speaker stats from the actual transcript segments */
-function syntheticSpeakersFromTranscript(meeting: Meeting, names: { you: string; them: string }): SpeakerIdentity[] {
+function syntheticSpeakersFromTranscript(meeting: Meeting): SpeakerIdentity[] {
   const counts: Record<string, { segments: number; words: number; talkMs: number; speaker: string }> = {};
   for (const seg of effectiveSegments(meeting.transcript)) {
     const key = resolveSpeakerId(seg);
@@ -207,7 +211,7 @@ function syntheticSpeakersFromTranscript(meeting: Meeting, names: { you: string;
   }
   return Object.entries(counts).map(([id, stats]) => ({
     id,
-    display_name: id === "you" ? names.you : id === "them" ? names.them : stats.speaker,
+    display_name: id === "you" ? FIXED_SPEAKER_NAMES.you : id === "them" ? FIXED_SPEAKER_NAMES.them : stats.speaker,
     source: "fixed" as const,
     stats: {
       segment_count: stats.segments,
@@ -224,7 +228,7 @@ export function SpeakersTab({ meeting, onSegmentClick }: SpeakersTabProps) {
   // then merge display names/colors from stored speakers for renamed speakers.
   const [speakersState, setSpeakersState] = useState<SpeakerIdentity[]>(() => {
     const synthetic = meeting.transcript.length > 0
-      ? syntheticSpeakersFromTranscript(meeting, { you: t("audio:party.you"), them: t("audio:party.them") })
+      ? syntheticSpeakersFromTranscript(meeting)
       : [];
     if (synthetic.length === 0) return (meeting.speakers ?? []).filter((s) => s.source !== "remote_tag");
     if (meeting.speakers && meeting.speakers.length > 0) {
