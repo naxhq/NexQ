@@ -17,7 +17,22 @@ import { Portal, anchorOf, placeBox, useMeasured, type Anchor } from "./portal";
  * anchors (a wave of 300 bars). Not a `title` attribute: those are drawn by the
  * OS and can escape hide-from-screen-share.
  */
-export function TooltipBubble({ anchor, id, children }: { anchor: Anchor | null; id?: string; children: ReactNode }) {
+export function TooltipBubble({
+  anchor,
+  id,
+  children,
+  interactive = false,
+  onPointerEnter,
+  onPointerLeave,
+}: {
+  anchor: Anchor | null;
+  id?: string;
+  children: ReactNode;
+  /** The pointer can move onto the bubble and it stays open (WCAG 1.4.13 "hoverable"); links inside work. */
+  interactive?: boolean;
+  onPointerEnter?: () => void;
+  onPointerLeave?: () => void;
+}) {
   const { setEl, size } = useMeasured<HTMLDivElement>(children);
   if (!anchor) return null;
   const pos = placeBox(anchor, size, { align: "center", gap: 8, prefer: "above" });
@@ -27,7 +42,9 @@ export function TooltipBubble({ anchor, id, children }: { anchor: Anchor | null;
         ref={setEl}
         id={id}
         role="tooltip"
-        style={{ position: "fixed", left: pos.left, top: pos.top, zIndex: 70, pointerEvents: "none" }}
+        onPointerEnter={interactive ? onPointerEnter : undefined}
+        onPointerLeave={interactive ? onPointerLeave : undefined}
+        style={{ position: "fixed", left: pos.left, top: pos.top, zIndex: 70, pointerEvents: interactive ? "auto" : "none" }}
         className="ui-fade-in ui-meta max-w-[18rem] rounded-lg border border-border bg-popover px-2.5 py-1.5 text-popover-foreground shadow-[0_8px_24px_-10px_rgba(0,0,0,0.5)]"
       >
         {children}
@@ -46,7 +63,13 @@ export interface TooltipProps {
   disabled?: boolean;
 }
 
-/** Hover and keyboard-focus tooltip. Escape hides it. */
+/** How long the bubble waits after the pointer leaves, so the pointer can cross the gap onto it. */
+export const TOOLTIP_GRACE_MS = 120;
+
+/**
+ * Hover and keyboard-focus tooltip. Escape hides it. The pointer can move onto the bubble
+ * without it closing (WCAG 1.4.13); it closes when the pointer leaves both.
+ */
 export function Tooltip({ content, children, delay = 350, disabled = false }: TooltipProps) {
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -62,6 +85,12 @@ export function Tooltip({ content, children, delay = 350, disabled = false }: To
     window.clearTimeout(timer.current);
     setAnchor(null);
   }, []);
+  // Leaving the trigger or the bubble: close after a short grace, unless the pointer arrives at the other one.
+  const hideSoon = useCallback(() => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setAnchor(null), TOOLTIP_GRACE_MS);
+  }, []);
+  const keep = useCallback(() => window.clearTimeout(timer.current), []);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
   useEffect(() => {
@@ -85,13 +114,15 @@ export function Tooltip({ content, children, delay = 350, disabled = false }: To
     <>
       {cloneElement(children, {
         "aria-describedby": anchor ? id : undefined,
+        // Marks "this control has a hover tip" for the help-coverage tests.
+        "data-has-tooltip": "",
         onMouseEnter: (e: MouseEvent) => {
           own.onMouseEnter?.(e);
           show(e.currentTarget, delay);
         },
         onMouseLeave: (e: MouseEvent) => {
           own.onMouseLeave?.(e);
-          hide();
+          hideSoon();
         },
         onFocus: (e: FocusEvent) => {
           own.onFocus?.(e);
@@ -108,7 +139,7 @@ export function Tooltip({ content, children, delay = 350, disabled = false }: To
         },
       })}
       {anchor && (
-        <TooltipBubble anchor={anchor} id={id}>
+        <TooltipBubble anchor={anchor} id={id} interactive onPointerEnter={keep} onPointerLeave={hideSoon}>
           {content}
         </TooltipBubble>
       )}

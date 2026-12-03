@@ -1,34 +1,22 @@
-import { Info } from "lucide-react";
 import type { ReactNode } from "react";
-import { cn } from "../lib/utils";
-import { Tooltip } from "./Tooltip";
+import { HelpTip } from "./HelpTip";
 
 export interface InfoTipProps {
-  /** What the help says. Shown in a bubble on hover and on keyboard focus (never a `title`). */
+  /** What the help says. */
   children: ReactNode;
-  /** The button's name: what it explains ("About searching a folder's text"). */
+  /** What it explains ("About searching a folder's text"). */
   label: string;
   className?: string;
 }
 
 /**
- * A small "i" that holds a longer explanation, so a screen shows one line and the detail is
- * one hover or Tab away. It is a real button (reachable by keyboard, Escape closes the bubble),
- * the bubble is drawn inside the window, and the text is also the button's accessible description.
+ * Kept so older call sites keep working: it is a HelpTip. New code uses HelpTip, Term or SettingRow.
+ * HelpTip names its button "About <label>", so a leading "About " is dropped here.
  */
 export function InfoTip({ children, label, className }: InfoTipProps) {
   return (
-    <Tooltip content={children} delay={150}>
-      <button
-        type="button"
-        aria-label={label}
-        className={cn(
-          "ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground",
-          className,
-        )}
-      >
-        <Info className="h-3.5 w-3.5" aria-hidden="true" />
-      </button>
-    </Tooltip>
+    <HelpTip label={label.replace(/^About\s+/i, "")} className={className}>
+      {children}
+    </HelpTip>
   );
 }
