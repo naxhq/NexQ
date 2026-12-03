@@ -129,7 +129,7 @@
     "placeholder": {
       "loading": "Comprobando las credenciales guardadas…",
       "mai": "Vuelve a escribir la clave de API para probar la región actualizada",
-      "stored": "Clave guardada: escribe para reemplazarla",
+      "stored": "Clave guardada. Escribe para reemplazarla",
       "optional": "Opcional para servidores locales",
       "enter": "Escribe la clave de API de {{provider}}"
     },

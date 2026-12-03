@@ -166,7 +166,7 @@
     "goTo": "Ir a este momento de la transcripción",
     "notePlaceholder": "Agrega una nota...",
     "clickToEdit": "Haz clic para editar la nota",
-    "noNote": "Sin nota: haz clic para agregar una",
+    "noNote": "Sin nota. Haz clic para agregar una",
     "editNote": "Editar nota",
     "delete": "Eliminar marcador",
     "updateFailed": "No se pudo actualizar la nota del marcador",

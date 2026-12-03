@@ -65,7 +65,7 @@
       },
       "reindex": "Volver a indexar el archivo",
       "reindexed": "\"{{name}}\" se indexó de nuevo",
-      "reindexFailed": "No se pudo volver a indexar el archivo: intenta quitarlo y agregarlo de nuevo",
+      "reindexFailed": "No se pudo volver a indexar el archivo. Intenta quitarlo y agregarlo de nuevo",
       "remove": "Quitar archivo",
       "confirmRemove": "Haz clic de nuevo para confirmar que se quite",
       "help": {

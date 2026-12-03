@@ -73,7 +73,7 @@
   },
   "entry": {
     "answeredIn": "Respondido en {{total}}",
-    "answeredInFirst": "Respondido en {{total}}, primeras palabras tras {{first}}",
+    "answeredInFirst": "Respondido en {{total}} (primeras palabras tras {{first}})",
     "temperature": "Temperatura: {{value}}"
   },
   "usage": {
@@ -114,9 +114,9 @@
       "filtered_many": "{{count}} fragmentos filtrados (por debajo del umbral)",
       "filtered_other": "{{count}} fragmentos filtrados (por debajo del umbral)",
       "noneFound": "No se encontraron fragmentos relevantes",
-      "belowThreshold_one": ": {{count}} candidato por debajo del umbral",
-      "belowThreshold_many": ": {{count}} candidatos por debajo del umbral",
-      "belowThreshold_other": ": {{count}} candidatos por debajo del umbral"
+      "belowThreshold_one": "({{count}} candidato por debajo del umbral)",
+      "belowThreshold_many": "({{count}} candidatos por debajo del umbral)",
+      "belowThreshold_other": "({{count}} candidatos por debajo del umbral)"
     },
     "section": {
       "systemPrompt": "PROMPT DEL SISTEMA",
@@ -149,6 +149,6 @@
     },
     "empty": "(vacío)",
     "copySection": "Copiar sección",
-    "copyFailed": "No se pudo copiar, intenta seleccionar el texto manualmente"
+    "copyFailed": "No se pudo copiar. Intenta seleccionar el texto manualmente"
   }
 }

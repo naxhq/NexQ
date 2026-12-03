@@ -538,5 +538,8 @@
     "unavailable": "Los espacios de trabajo no están disponibles ahora. Todo está en General y NexQ funciona como antes.",
     "startHint": "{{mode}}, {{scenario}}",
     "customScenario": "escenario personalizado"
+  },
+  "store": {
+    "setupFailed": "No se pudieron configurar los espacios de trabajo."
   }
 }

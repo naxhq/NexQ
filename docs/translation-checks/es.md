@@ -106,3 +106,34 @@ Result: 100 of 100 kept (100%). Row 60 was first flagged because the back-transl
 | 98 | workspace:library.infoLabel | About the library | Acerca de la biblioteca | About the library | yes |
 | 99 | workspace:meetings.renameFailed | Couldn't rename meeting | No se pudo cambiar el nombre de la reunión | The meeting could not be renamed | yes |
 | 100 | workspace:shell.rail.showArchived | Show archived ({{count}}) | Mostrar archivados ({{count}}) | Show archived ({{count}}) | yes |
+
+## Delta (3.4.0)
+
+Added 282 keys that English gained since the first pass (app, audio, chat, common, liveNotes, meetingTranscript, models, overlay, settings-translation, talkingPoints, vocabulary, wizard, workspace) and re-checked the 27 keys whose English was reworded (em dashes removed, "Settings > LLM" now "Settings > LLM Providers", "STT Keys tab" now "STT Providers tab"). Spanish now reads "Configuración > Proveedores de LLM" and "pestaña Proveedores de STT", the same as the nav labels in settings:tabs. Built-in scenario names and hotkey names are identical in app and settings.
+
+Method: 20 of the new strings, spread over the namespaces. Each was back-translated into English from the Spanish text alone, then compared with the English source.
+
+Result: 20 of 20 kept (100%).
+
+| # | Key | English | Spanish | Back-translation | Kept |
+|---|---|---|---|---|---|
+| 1 | app:actionItems.found_other | Found {{count}} action items | Se encontraron {{count}} tareas | {{count}} tasks were found | yes |
+| 2 | app:updater.endMeetingBody | Your meeting will be saved, then NexQ restarts on the new version. | Tu reunión se guardará y después NexQ se reiniciará con la nueva versión. | Your meeting will be saved and then NexQ will restart with the new version. | yes |
+| 3 | app:selection.tooManyLines | You can pick up to {{max}} transcript lines at a time. Clear some to add more. | Puedes elegir hasta {{max}} líneas de la transcripción a la vez. Quita algunas para agregar más. | You can choose up to {{max}} transcript lines at once. Remove some to add more. | yes |
+| 4 | app:usage.lastAnswerFirst | Last answer: {{total}} total, first words after {{first}} | Última respuesta: {{total}} en total, primeras palabras tras {{first}} | Last answer: {{total}} in total, first words after {{first}} | yes |
+| 5 | app:capture.webSpeechStopped | Stopped transcribing {{side}}: Web Speech can't detect the language. {{advice}} | Se dejó de transcribir "{{side}}": Web Speech no puede detectar el idioma. {{advice}} | Transcribing "{{side}}" was stopped: Web Speech cannot detect the language. {{advice}} | yes |
+| 6 | app:scope.wholeFirstAction | Whole meeting (first {{action}}) | Toda la reunión (primera acción: {{action}}) | Whole meeting (first action: {{action}}) | yes |
+| 7 | app:pills.limit.knowledgeSearch | With this provider NexQ searches the folders and sends the best matching passages with your question. | Con este proveedor, NexQ busca en las carpetas y envía con tu pregunta los pasajes que mejor coinciden. | With this provider, NexQ searches the folders and sends the best-matching passages along with your question. | yes |
+| 8 | app:postMeetingNotice.titles.live | AI titles now run during and after each meeting with {{provider}}. | Los títulos de IA ahora se generan durante y después de cada reunión con {{provider}}. | AI titles are now generated during and after each meeting with {{provider}}. | yes |
+| 9 | app:agentFallback.limitUsing | {{agent}} usage limit reached: using {{provider}} | Se alcanzó el límite de uso de {{agent}}: se usa {{provider}} | The usage limit of {{agent}} was reached: {{provider}} is used | yes |
+| 10 | audio:sttHint.parakeetV3 | Parakeet TDT 0.6B v3 transcribes 25 European languages only. Choose a multilingual Whisper model, Deepgram Nova-3, or Azure Speech for this language. | Parakeet TDT 0.6B v3 solo transcribe 25 idiomas europeos. Para este idioma, elige un modelo Whisper multilingüe, Deepgram Nova-3 o Azure Speech. | Parakeet TDT 0.6B v3 only transcribes 25 European languages. For this language, choose a multilingual Whisper model, Deepgram Nova-3 or Azure Speech. | yes |
+| 11 | chat:store.settingNotSaved | A setting didn't save, so the question wasn't sent. Check it and ask again. | Un ajuste no se guardó, así que no se envió la pregunta. Revísalo y vuelve a preguntar. | A setting was not saved, so the question was not sent. Review it and ask again. | yes |
+| 12 | common:retention.willDeleteTranscripts | {{transcripts}} ({{lines}}) will be deleted. The meetings stay with their summary, notes and action items. | Se eliminará: {{transcripts}} ({{lines}}). Las reuniones se conservan con su resumen, notas y tareas. | To be deleted: {{transcripts}} ({{lines}}). The meetings are kept with their summary, notes and tasks. | yes |
+| 13 | common:hues.teal | Teal | Verde azulado | Bluish green | yes |
+| 14 | liveNotes:store.offUnconfirmed | Could not confirm whether the notes are off. Check again before you rely on it. | No se pudo confirmar si las notas están desactivadas. Compruébalo de nuevo antes de fiarte de ello. | It could not be confirmed whether the notes are turned off. Check again before trusting it. | yes |
+| 15 | meetingTranscript:compare.header_other | {{number}} words differ ({{percent}}) | Difieren {{number}} palabras ({{percent}}) | {{number}} words differ ({{percent}}) | yes |
+| 16 | models:manager.toast.addedFilesOnly | Added "{{name}}" (Files only). It reads recordings; it cannot be used live. | Se agregó "{{name}}" (Solo archivos). Lee grabaciones; no se puede usar en vivo. | "{{name}}" was added (Files only). It reads recordings; it cannot be used live. | yes |
+| 17 | overlay:dock.evenedOut | Panels evened out | Paneles igualados | Panels equalized | yes |
+| 18 | talkingPoints:store.deletedElsewhere | This note was deleted in another window | Esta nota se eliminó en otra ventana | This note was deleted in another window | yes |
+| 19 | wizard:ready.shortcutList.followUp | Follow-up mode | Modo Seguimiento | Follow-up mode | yes |
+| 20 | images:needProvider | Images work with Claude (subscription) or OpenCode. Choose one in Settings > LLM Providers. | Las imágenes funcionan con Claude (suscripción) u OpenCode. Elige uno en Configuración > Proveedores de LLM. | Images work with Claude (subscription) or OpenCode. Choose one in Settings > LLM Providers. | yes |
