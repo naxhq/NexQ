@@ -147,7 +147,8 @@ describe("Settings ↔ footer sync of the active LLM", () => {
     it("a changed auth type applies at once", async () => {
       render(<LLMSettings />);
       await screen.findByPlaceholderText("Bearer token...");
-      fireEvent.change(screen.getByDisplayValue("Bearer Token"), { target: { value: "none" } });
+      fireEvent.click(screen.getByRole("combobox", { name: "Auth Type" }));
+      fireEvent.click(await screen.findByRole("option", { name: "None" }));
       await waitFor(() => expect(ipc.setLLMProvider).toHaveBeenLastCalledWith(JSON.stringify(OLLAMA_CLOUD)));
     });
 

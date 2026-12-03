@@ -2,6 +2,8 @@ import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import type { OpenRouterModel } from "../../lib/types";
 import { useConfigStore } from "../../stores/configStore";
 import { setActiveModel as ipcSetActiveModel } from "../../lib/ipc";
+import { useT } from "../../i18n";
+import { Term, Tooltip } from "../../ui";
 import { ModelCard } from "./ModelCard";
 import { FilterBar, type SortOption } from "./FilterBar";
 import { RecentlyUsedSection } from "./RecentlyUsedSection";
@@ -14,6 +16,7 @@ interface OpenRouterModelCatalogProps {
 const VISIBLE_BATCH = 50;
 
 export function OpenRouterModelCatalog({ models }: OpenRouterModelCatalogProps) {
+  const t = useT("settings-llm");
   const llmModel = useConfigStore((s) => s.llmModel);
   const llmProvider = useConfigStore((s) => s.llmProvider);
   const setConfigModel = useConfigStore((s) => s.setLLMModel);
@@ -113,10 +116,10 @@ export function OpenRouterModelCatalog({ models }: OpenRouterModelCatalogProps) 
 
   // Active filter summary
   const activeFilters: string[] = [];
-  if (freeOnly) activeFilters.push("free");
-  if (filterTools) activeFilters.push("tools");
-  if (filterReasoning) activeFilters.push("reasoning");
-  if (filterWebSearch) activeFilters.push("web search");
+  if (freeOnly) activeFilters.push(t("openrouter.activeFilters.free"));
+  if (filterTools) activeFilters.push(t("openrouter.activeFilters.tools"));
+  if (filterReasoning) activeFilters.push(t("openrouter.activeFilters.reasoning"));
+  if (filterWebSearch) activeFilters.push(t("openrouter.activeFilters.web"));
 
   const resetFilters = () => {
     setSearch("");
@@ -129,6 +132,11 @@ export function OpenRouterModelCatalog({ models }: OpenRouterModelCatalogProps) 
 
   return (
     <div className="space-y-4">
+      <p className="ui-meta text-muted-foreground">
+        {t("openrouter.legend.before")} <Term id="tokens">{t("openrouter.legend.tokens")}</Term>
+        {t("openrouter.legend.after")}
+      </p>
+
       {/* Filter bar */}
       <FilterBar
         search={search}
@@ -166,24 +174,27 @@ export function OpenRouterModelCatalog({ models }: OpenRouterModelCatalogProps) 
       {/* All Models */}
       <div>
         <h4 className="text-[11px] uppercase tracking-wider text-muted-foreground/40 mb-1 pl-0.5">
-          All Models
+          {t("openrouter.all")}
         </h4>
         <p className="text-[11px] text-muted-foreground/30 mb-2 pl-0.5">
-          {filtered.length} models
-          {activeFilters.length > 0 && ` · filtered: ${activeFilters.join(", ")}`}
+          {t("openrouter.count", { count: filtered.length })}
+          {activeFilters.length > 0 && ` · ${t("openrouter.filteredBy", { filters: activeFilters.join(", ") })}`}
         </p>
 
         {filtered.length === 0 ? (
           <div className="rounded-lg border border-border/20 bg-accent/10 px-4 py-6 text-center">
             <p className="text-sm text-muted-foreground/50">
-              No models match your filters
+              {t("openrouter.noMatch")}
             </p>
-            <button
-              onClick={resetFilters}
-              className="mt-2 text-xs text-primary hover:underline cursor-pointer"
-            >
-              Reset filters
-            </button>
+            <Tooltip content={t("openrouter.resetHelp")}>
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="mt-2 text-xs text-primary hover:underline cursor-pointer"
+              >
+                {t("openrouter.reset")}
+              </button>
+            </Tooltip>
           </div>
         ) : (
           <div className="flex flex-col gap-1.5 max-h-[520px] overflow-y-auto pr-1 scrollbar-thin">
@@ -198,12 +209,15 @@ export function OpenRouterModelCatalog({ models }: OpenRouterModelCatalogProps) 
               />
             ))}
             {hasMore && (
-              <button
-                onClick={() => setVisibleCount((c) => c + VISIBLE_BATCH)}
-                className="py-2 text-xs text-muted-foreground/40 hover:text-muted-foreground/60 cursor-pointer"
-              >
-                Show more ({filtered.length - visibleCount} remaining)
-              </button>
+              <Tooltip content={t("openrouter.showMoreHelp", { count: VISIBLE_BATCH })}>
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((c) => c + VISIBLE_BATCH)}
+                  className="py-2 text-xs text-muted-foreground/40 hover:text-muted-foreground/60 cursor-pointer"
+                >
+                  {t("openrouter.showMore", { remaining: filtered.length - visibleCount })}
+                </button>
+              </Tooltip>
             )}
           </div>
         )}

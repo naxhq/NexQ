@@ -1,0 +1,226 @@
+{
+  "banner": {
+    "inUse": "In use: {{provider}}",
+    "fastDeep": "Fast: {{fast}} · Deep: {{deep}}",
+    "noModel": "no model selected",
+    "setupHint": "Select a provider, test connection, and load models below",
+    "usingThis": "NexQ answers with this provider"
+  },
+  "providerCard": {
+    "inUse": "In use",
+    "aria": "{{name}}, {{status}}, {{use}}",
+    "ariaInUse": "in use",
+    "ariaNotInUse": "not in use"
+  },
+  "status": {
+    "checking": "Checking…",
+    "ready": "Ready",
+    "notRunning": "Not running",
+    "noKey": "No key",
+    "notSetUp": "Not set up"
+  },
+  "providers": {
+    "title": "API & local providers",
+    "description": "Pick a provider to see its details. Click \"Use\" to make it the one NexQ answers with.",
+    "ollama": {
+      "description": "Local models via Ollama",
+      "help": "Runs models on this PC through Ollama, so nothing leaves your computer. Ollama has to be running."
+    },
+    "lm_studio": {
+      "description": "Local models via LM Studio",
+      "help": "Runs models on this PC through LM Studio, so nothing leaves your computer. Start LM Studio's local server first."
+    },
+    "openai": {
+      "description": "GPT-4o, GPT-4, etc.",
+      "help": "Sends your prompts to OpenAI with your own API key. Strong answers, but the text leaves this PC and you pay per use."
+    },
+    "anthropic": {
+      "description": "Claude Sonnet, Opus, Haiku",
+      "help": "Sends your prompts to Anthropic with your own API key. This is the paid API; the Claude subscription card above uses your login instead."
+    },
+    "groq": {
+      "description": "Ultra-fast inference",
+      "help": "Sends your prompts to Groq with your own API key. Very quick answers, which suits live meetings; the text leaves this PC."
+    },
+    "gemini": {
+      "description": "Gemini Pro, Flash",
+      "help": "Sends your prompts to Google Gemini with your own API key. The text leaves this PC and you pay per use."
+    },
+    "openrouter": {
+      "description": "Multi-provider gateway",
+      "help": "One key that reaches models from many companies. Prices differ per model, and the text goes through OpenRouter to the model's maker."
+    },
+    "custom": {
+      "description": "Your own endpoint",
+      "help": "Any server that speaks the OpenAI chat format, such as one you host yourself. You give the address and, if needed, a token."
+    }
+  },
+  "viewing": {
+    "line": "Viewing {{viewing}}. NexQ is using {{inUse}}.",
+    "use": "Use {{provider}}"
+  },
+  "use": {
+    "button": "Use {{provider}} for AI responses",
+    "help": "Makes {{provider}} the provider NexQ answers with, now and in your next meetings. The footer chip changes too."
+  },
+  "apiKey": {
+    "title": "API Key",
+    "label": "API key",
+    "description": "Stored securely in your system keychain",
+    "help": "The key is kept in Windows Credential Manager, never in a settings file, and is sent only to {{provider}}. It is saved when you leave the box.",
+    "default": "Empty",
+    "placeholder": "Enter {{provider}} API key",
+    "show": "Show API key",
+    "hide": "Hide API key"
+  },
+  "custom": {
+    "title": "Custom Provider",
+    "baseUrl": {
+      "label": "Base URL",
+      "help": "The address of your server, usually ending in /v1. NexQ adds the chat path itself.",
+      "default": "Empty"
+    },
+    "authType": {
+      "label": "Auth Type",
+      "help": "How your server wants to be told who you are. Choose None for a local server that needs no key.",
+      "none": "None",
+      "bearer": "Bearer Token",
+      "apiKey": "API Key Header"
+    },
+    "token": {
+      "bearerLabel": "Token",
+      "apiKeyLabel": "API Key",
+      "help": "Stored in your system keychain and sent only to the address above. Spaces around it are removed.",
+      "bearerPlaceholder": "Bearer token...",
+      "apiKeyPlaceholder": "API key..."
+    }
+  },
+  "local": {
+    "ollama": "Requires Ollama running on localhost:11434",
+    "lmStudio": "Requires LM Studio running on localhost:1234"
+  },
+  "connection": {
+    "title": "Connection",
+    "success": "Connected successfully",
+    "failed": "Connection failed",
+    "test": {
+      "label": "Test connection",
+      "description": "Check the address and key before you rely on them",
+      "button": "Test Connection",
+      "help": "Sends one tiny request to {{provider}} to see whether it answers. None of your meeting text is sent."
+    },
+    "load": {
+      "label": "Available models",
+      "description": "Ask the provider what it offers",
+      "button": "Load Models",
+      "help": "Fetches the list of models {{provider}} offers to you, so you can pick one below. It changes nothing until you choose."
+    }
+  },
+  "model": {
+    "title": "Model",
+    "label": "Model",
+    "help": "The model that writes answers. Bigger models answer better but are slower and cost more.",
+    "default": "The last one used with this provider",
+    "placeholder": "Select a model...",
+    "filterEmpty": "No model matches",
+    "loading": "Loading models...",
+    "loadHint": "Click \"Load Models\" to fetch available models",
+    "noTextModels": "No text models found",
+    "noChatModels": "No chat models found (embedding-only models filtered)",
+    "noModels": "No models found",
+    "loadFailed": "Failed to load models",
+    "optionWithContext": "{{name}} ({{k}}K ctx)"
+  },
+  "toast": {
+    "customApplyFailed": "Couldn't apply the custom endpoint: {{error}}",
+    "keySaveFailed": "Failed to save API key",
+    "switchFailed": "Couldn't switch the AI provider: {{error}}"
+  },
+  "openrouter": {
+    "legend": {
+      "before": "Prices are per million",
+      "tokens": "tokens",
+      "after": ". \"ctx\" is how much text a model can read at once, \"max\" how much it can write in one answer."
+    },
+    "filters": {
+      "search": {
+        "label": "Search",
+        "help": "Finds models by name, maker or description as you type.",
+        "placeholder": "Search models..."
+      },
+      "sort": {
+        "label": "Sort by",
+        "help": "The order of the list below. Newest first shows fresh releases at the top.",
+        "newest": "Newest first",
+        "priceAsc": "Price: low → high",
+        "priceDesc": "Price: high → low",
+        "contextDesc": "Context: high → low"
+      },
+      "show": {
+        "label": "Show only",
+        "help": "Hides models without the features you turn on. Turn on several to require all of them.",
+        "none": "No filter"
+      },
+      "free": {
+        "label": "Free only",
+        "help": "Only models that cost nothing. Free models are often slower and may be rate limited."
+      },
+      "tools": {
+        "label": "Tools",
+        "help": "Only models that can call tools, which NexQ needs to search your documents and sources while answering."
+      },
+      "reasoning": {
+        "label": "Reasoning",
+        "help": "Only models that think step by step before answering. Better on hard questions, slower to start."
+      },
+      "web": {
+        "label": "Web search",
+        "help": "Only models that can look things up on the web while answering."
+      }
+    },
+    "activeFilters": {
+      "free": "free",
+      "tools": "tools",
+      "reasoning": "reasoning",
+      "web": "web search"
+    },
+    "all": "All Models",
+    "count_one": "{{count}} model",
+    "count_other": "{{count}} models",
+    "filteredBy": "filtered: {{filters}}",
+    "noMatch": "No models match your filters",
+    "reset": "Reset filters",
+    "resetHelp": "Clears the search, the filters and the sort order.",
+    "showMore": "Show more ({{remaining}} remaining)",
+    "showMoreHelp": "Adds the next {{count}} models to the list.",
+    "favorites": "★ Favorites",
+    "recent": {
+      "title": "Recently Used",
+      "clear": "Clear all",
+      "clearHelp": "Empties this list. It does not change the model in use.",
+      "useHelp": "Use {{name}} again.",
+      "remove": "Remove {{name}} from recently used",
+      "removeHelp": "Takes {{name}} off this list."
+    },
+    "card": {
+      "free": "Free",
+      "freeBadge": "FREE",
+      "new": "NEW",
+      "goodForMeetings": "Good for meetings",
+      "tools": "tools",
+      "reasoning": "reasoning",
+      "web": "web",
+      "perMillionIn": "/M in",
+      "perMillionOut": "/M out",
+      "ctx": " ctx",
+      "max": " max",
+      "freePerMeeting": "Free / meeting",
+      "costPerMeeting": "~${{cost}} / meeting",
+      "useHelp": "Use {{name}} as the model for answers.",
+      "favorite": "Add {{name}} to favorites",
+      "unfavorite": "Remove {{name}} from favorites",
+      "favoriteHelp": "Pins this model to the Favorites list at the top.",
+      "unfavoriteHelp": "Takes this model off the Favorites list."
+    }
+  }
+}
