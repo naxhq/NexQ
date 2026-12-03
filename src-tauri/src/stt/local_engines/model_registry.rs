@@ -574,6 +574,7 @@ static SPEAKER_MODELS: &[ModelDefinition] = &[ModelDefinition {
     is_streaming: false,
     filename: "3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx",
     is_archive: false,
+    info: None,
 }];
 
 /// Get all model definitions for a given engine.
