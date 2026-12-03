@@ -58,7 +58,7 @@ export interface AudioLevelsBoxProps {
 export function AudioLevelsBox(props: AudioLevelsBoxProps) {
   const t = useT("audio");
   const { devices, config, source, status, levels, peaks, inPerson, disabled } = props;
-  const active = activeSources(config, source, status, devices);
+  const active = activeSources(config, source, status, devices, props.apps);
   const autoFollowing = !config.them.is_input_device && source.mode === "call_app_auto";
 
   const appRows: Array<AudioApp & { missing?: boolean }> = [...props.apps];
@@ -246,7 +246,8 @@ function SideButton({
         aria-disabled={blocked || undefined}
         aria-label={t("levels.chipName", { side: label, name })}
         disabled={disabled}
-        onClick={() => !blocked && onPress()}
+        // A chip that is already pressed changes nothing, so it must not restart the capture either.
+        onClick={() => !blocked && !on && onPress()}
         // Joined by hand: tailwind-merge reads text-meta (a size) as a colour and drops it.
         className={[
           "inline-flex h-5 items-center gap-0.5 px-1.5 text-meta font-medium outline-none ui-focus transition-colors disabled:cursor-default disabled:opacity-50",

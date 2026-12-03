@@ -18,7 +18,8 @@ export function autoSides(cfg: MeetingAudioConfig, sharedLanguage: string): [boo
  * a side that can't detect the language without STT and without the mic override).
  */
 export function captureKey(cfg: MeetingAudioConfig, sharedLanguage: string): string {
-  return JSON.stringify(cfg) + "|" + autoSides(cfg, sharedLanguage).join(",");
+  // The preset's name is a label: any edit clears it (updatePartyConfig), and the capture is the same.
+  return JSON.stringify({ ...cfg, preset_name: undefined }) + "|" + autoSides(cfg, sharedLanguage).join(",");
 }
 
 /** What the running capture was started with: the config and the shared language. */
@@ -27,10 +28,11 @@ export interface AppliedAudioConfig {
   shared: string;
 }
 
-/** The config with both sides' own languages left out. */
+/** The config with both sides' own languages and the preset's name left out. */
 function withoutSideLanguages(cfg: MeetingAudioConfig): string {
   return JSON.stringify({
     ...cfg,
+    preset_name: undefined,
     you: { ...cfg.you, language: undefined },
     them: { ...cfg.them, language: undefined },
   });

@@ -942,6 +942,18 @@ mod tests {
     }
 
     #[test]
+    fn no_sessions_is_an_empty_list_that_is_still_emitted() {
+        // The monitor emits `app_levels` on every tick, this empty list included, so the meters in
+        // Settings fall to 0 when the last audio session ends instead of freezing on the last reading.
+        let procs = tree();
+        assert!(app_peaks(&[], &procs, OWN).is_empty());
+        // sessions of NexQ itself and of processes not in the list count as none
+        assert!(app_peaks(&[(OWN, 0.8), (9001, 0.9)], &procs, OWN).is_empty());
+        // and serialize as an empty array, which the frontend turns into silence for every app
+        assert_eq!(serde_json::to_string(&app_peaks(&[], &procs, OWN)).unwrap(), "[]");
+    }
+
+    #[test]
     fn display_names_come_from_known_apps_else_the_file_name() {
         assert_eq!(display_name("zoom.exe"), "Zoom");
         assert_eq!(display_name("C:\\x\\MSEDGE.EXE"), "Microsoft Edge");

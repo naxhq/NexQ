@@ -10,6 +10,7 @@ import type * as IPC from "../lib/ipc";
 const bridge = vi.hoisted(() => ({
   handlers: {} as Record<string, Array<(e: { payload: unknown }) => void>>,
   apps: [] as unknown[],
+  captures: [] as unknown[][],
   support: { supported: true, reason: null } as { supported: boolean; reason: string | null },
 }));
 
@@ -37,6 +38,9 @@ vi.mock("../lib/ipc", async (importOriginal) => ({
       { id: "Headset", name: "Headset", is_input: false, is_default: false },
     ],
   }),
+  startCapturePerParty: async (...args: unknown[]) => {
+    bridge.captures.push(args);
+  },
   getAudioSessions: async () => [],
   hasApiKey: async () => true,
   listLocalSTTEngines: async () => [],
@@ -56,6 +60,7 @@ import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
 import { useSttSetupStore } from "../stores/sttSetupStore";
 import { useThemSourceStore } from "../hooks/useThemSource";
+import { useAudioConfigSync } from "../hooks/useAudioConfigSync";
 import { expectHelpOnEveryControl } from "../test/helpCoverage";
 import { expectNoAxeViolations } from "../test/axe";
 
@@ -80,6 +85,7 @@ const BROWSERS = [
 
 beforeEach(() => {
   bridge.handlers = {};
+  bridge.captures = [];
   bridge.apps = [app("zoom.exe", "Zoom", { call_app: true }), ...BROWSERS];
   bridge.support = { supported: true, reason: null };
   useThemSourceStore.setState({ status: null, support: null });
@@ -260,6 +266,82 @@ describe("Levels box: Devices and Apps", () => {
       useThemSourceStore.getState().setStatus({ mode: "call_app_auto", state: "capturing", app_name: "Zoom", exe: "zoom.exe", note: null, meeting_only: false }),
     );
     expect(pressed(box)).toEqual(["You: USB Mic", "Them: Zoom"]);
+  });
+});
+
+describe("a click that changes nothing never restarts the capture (mid-meeting)", () => {
+  /** The settings next to the hook that restarts the capture when the config changes, in a meeting. */
+  function Meeting() {
+    useAudioConfigSync();
+    return <MeetingAudioSettings />;
+  }
+  const settle = () => new Promise((r) => setTimeout(r, 450)); // longer than the 300 ms debounce
+
+  async function openInMeeting() {
+    useMeetingStore.setState({ audioMode: "online", isRecording: true });
+    render(<Meeting />);
+    await waitFor(() => expect(screen.queryByText("Loading...")).toBeNull());
+    await waitFor(() => expect(useThemSourceStore.getState().support).not.toBeNull());
+    const box = await screen.findByRole("region", { name: "Levels" });
+    await within(box).findByRole("button", { name: "Them: Zoom" });
+    await settle();
+    return box;
+  }
+
+  afterEach(() => useMeetingStore.setState({ isRecording: false }));
+
+  it("pressing a chip that is lit changes no config and starts no capture", async () => {
+    useConfigStore.setState({ meetingAudioConfig: audio(you("default"), them("default")), themAudioSource: { mode: "all" } });
+    const user = userEvent.setup();
+    const box = await openInMeeting();
+    const before = useConfigStore.getState();
+    expect(pressed(box)).toEqual(["You: Array Mic", "Them: Speakers"]);
+    await user.click(within(box).getByRole("button", { name: "You: Array Mic" }));
+    await user.click(within(box).getByRole("button", { name: "Them: Speakers" }));
+    await settle();
+    expect(useConfigStore.getState().meetingAudioConfig).toBe(before.meetingAudioConfig);
+    expect(useConfigStore.getState().themAudioSource).toBe(before.themAudioSource);
+    expect(bridge.captures).toHaveLength(0);
+  });
+
+  it("pressing the chip of the default device keeps the saved default: only the source changes, no capture restarts", async () => {
+    // One app, with Them's output saved as "default": PC sound on that same output is a source change only.
+    useConfigStore.setState({
+      meetingAudioConfig: audio(you("USB Mic"), them("default")),
+      themAudioSource: { mode: "app", exe: "chrome.exe", name: "Google Chrome" },
+    });
+    const user = userEvent.setup();
+    const box = await openInMeeting();
+    const saved = useConfigStore.getState().meetingAudioConfig;
+    await user.click(within(box).getByRole("button", { name: "Them: Speakers" }));
+    expect(useConfigStore.getState().themAudioSource).toEqual({ mode: "all" });
+    expect(useConfigStore.getState().meetingAudioConfig).toBe(saved);
+    expect(useConfigStore.getState().meetingAudioConfig?.them.device_id).toBe("default");
+    await settle();
+    expect(bridge.captures).toHaveLength(0);
+  });
+
+  it("a chip for another device still restarts the capture, so the checks above can fail", async () => {
+    useConfigStore.setState({ meetingAudioConfig: audio(you("default"), them("default")), themAudioSource: { mode: "all" } });
+    const user = userEvent.setup();
+    const box = await openInMeeting();
+    await user.click(within(box).getByRole("button", { name: "Them: Headset" }));
+    await waitFor(() => expect(bridge.captures).toHaveLength(1));
+    expect(useConfigStore.getState().meetingAudioConfig?.them.device_id).toBe("Headset");
+  });
+});
+
+describe("auto mode with no call app found", () => {
+  it("lights the output Them listens to, the one its meter reads", async () => {
+    bridge.apps = BROWSERS;
+    useConfigStore.setState({ themAudioSource: { mode: "call_app_auto" }, meetingAudioConfig: audio(you("USB Mic"), them("default")) });
+    const view = render(<MeetingAudioSettings />);
+    await waitFor(() => expect(screen.queryByText("Loading...")).toBeNull());
+    const box = await screen.findByRole("region", { name: "Levels" });
+    await waitFor(() => expect(pressed(box)).toEqual(["You: USB Mic", "Them: Speakers"]));
+    emit("device_levels", [{ device_id: "Speakers", level: 0.1 }]);
+    expect(screen.getByTestId("party-level-them").textContent).toBe("50%");
+    view.unmount();
   });
 });
 

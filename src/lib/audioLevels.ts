@@ -38,6 +38,28 @@ export function sideDeviceKey(party: Pick<PartyAudioConfig, "device_id" | "is_in
   return id === null ? null : deviceKey(kind, id);
 }
 
+/** Whether `id` of `kind` is the device a side is on already (a saved "default" counts as the real default). */
+export function isSideDevice(
+  party: Pick<PartyAudioConfig, "device_id" | "is_input_device">,
+  kind: DeviceKind,
+  id: string,
+  devices: AudioDeviceList,
+): boolean {
+  return party.is_input_device === (kind === "in") && resolveDeviceId(party.device_id, kind, devices) === id;
+}
+
+/**
+ * In auto mode, whether Them is on the output (all sound) rather than on an app: the backend fell back to
+ * all sound, or no call app is known yet. The meter (themLevel) and the lit row (activeSources) share this.
+ */
+function autoOnDevice(status: ThemSourceStatus | null, apps: AudioApp[]): boolean {
+  if (status && status.mode === "call_app_auto") {
+    if (status.state === "all") return true;
+    if (status.exe) return false;
+  }
+  return !apps.some((a) => a.call_app);
+}
+
 /** What the Levels list highlights: the one device each side is really using. */
 export interface ActiveSources {
   /** The device row You is on. */
@@ -58,6 +80,7 @@ export function activeSources(
   source: ThemAudioSource,
   status: ThemSourceStatus | null,
   devices: AudioDeviceList,
+  apps: AudioApp[] = [],
 ): ActiveSources {
   const you = sideDeviceKey(config.you, devices);
   if (config.them.is_input_device) return { you, themDevice: sideDeviceKey(config.them, devices), themApp: null };
@@ -65,7 +88,9 @@ export function activeSources(
   if (source.mode === "app") return { you, themDevice: null, themApp: source.exe.toLowerCase() };
   // Auto: the app being followed, once the backend has found one.
   const followed = status && status.mode === "call_app_auto" && status.state !== "all" ? status.exe : null;
-  return { you, themDevice: null, themApp: followed ? followed.toLowerCase() : null };
+  if (followed) return { you, themDevice: null, themApp: followed.toLowerCase() };
+  // No call app found: Them hears all sound, and the meter reads the output, so that row is the lit one.
+  return { you, themDevice: autoOnDevice(status, apps) ? sideDeviceKey(config.them, devices) : null, themApp: null };
 }
 
 /** The readings the meters draw from: devices by name, apps under "app:<exe>". */
@@ -95,13 +120,11 @@ export function themLevel(args: {
   const onDevice = () => deviceLevel(levels, them.is_input_device ? "in" : "out", them.device_id, devices);
   if (them.is_input_device || source.mode === "all") return onDevice();
   if (source.mode === "app") return levels[appLevelKey(source.exe)] ?? 0;
-  if (status && status.mode === "call_app_auto") {
-    if (status.state === "all") return onDevice();
-    if (status.exe) return levels[appLevelKey(status.exe)] ?? 0;
+  if (status && status.mode === "call_app_auto" && status.state !== "all" && status.exe) {
+    return levels[appLevelKey(status.exe)] ?? 0;
   }
-  const callApps = apps.filter((a) => a.call_app);
-  if (callApps.length === 0) return onDevice();
-  return Math.max(...callApps.map((a) => levels[appLevelKey(a.exe)] ?? 0));
+  if (autoOnDevice(status, apps)) return onDevice();
+  return Math.max(...apps.filter((a) => a.call_app).map((a) => levels[appLevelKey(a.exe)] ?? 0));
 }
 
 /** The level of "You": the microphone (or output) it is on. */

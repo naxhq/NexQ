@@ -999,10 +999,9 @@ fn run_device_monitor_loop(app: tauri::AppHandle, stop: Arc<AtomicBool>) {
                     procs = crate::audio::process_loopback::list_processes();
                     procs_at = Some(std::time::Instant::now());
                 }
+                // Emitted every time, an empty list too: the meters drop to 0 when the last session ends.
                 let peaks = crate::audio::per_app::app_peaks(&readings, &procs, own_pid);
-                if !peaks.is_empty() {
-                    let _ = app.emit("app_levels", &peaks);
-                }
+                let _ = app.emit("app_levels", &peaks);
             }
             std::thread::sleep(std::time::Duration::from_millis(16));
         }
@@ -1011,6 +1010,11 @@ fn run_device_monitor_loop(app: tauri::AppHandle, stop: Arc<AtomicBool>) {
         for a in &input_activators {
             let _ = a.client.Stop();
         }
+
+        // Release every COM object before this thread leaves COM: dropping one after CoUninitialize
+        // is a use after the apartment is gone.
+        drop(session_meters);
+        drop(input_activators);
 
         CoUninitialize();
     }

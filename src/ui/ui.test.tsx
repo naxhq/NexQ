@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -246,20 +246,31 @@ describe("Tooltip", () => {
   });
 
   it("stays open while the pointer is on the bubble and closes when it leaves both", async () => {
-    const user = userEvent.setup();
-    render(
-      <Tooltip content="Hold me" delay={0}>
-        <button>Go</button>
-      </Tooltip>,
-    );
-    await user.hover(screen.getByRole("button"));
-    const tip = await screen.findByRole("tooltip");
-    await user.unhover(screen.getByRole("button"));
-    await user.hover(tip);
-    await new Promise((r) => setTimeout(r, TOOLTIP_GRACE_MS + 60));
-    expect(screen.getByRole("tooltip")).toBeInTheDocument();
-    await user.unhover(tip);
-    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+    // Fake timers that also follow the clock, so the grace period is stepped, not waited for under load.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      render(
+        <Tooltip content="Hold me" delay={0}>
+          <button>Go</button>
+        </Tooltip>,
+      );
+      await user.hover(screen.getByRole("button"));
+      const tip = await screen.findByRole("tooltip");
+      await user.unhover(screen.getByRole("button"));
+      await user.hover(tip);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(TOOLTIP_GRACE_MS + 60);
+      });
+      expect(screen.getByRole("tooltip")).toBeInTheDocument();
+      await user.unhover(tip);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(TOOLTIP_GRACE_MS + 60);
+      });
+      await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
