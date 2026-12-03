@@ -1,14 +1,28 @@
 import type { ContextBar, ContextLayer, ContextLayerInfo } from "../lib/types";
+import i18n, { formatNumber } from "../i18n";
 
 /** Drawing order of the five layers (also the legend order). */
 export const CONTEXT_LAYERS: readonly ContextLayer[] = ["instructions", "meetings", "documents", "folders", "conversation"];
 
+const layerName = (layer: ContextLayer) => i18n.t(`context:voiceprint.layers.${layer}`);
+
+/** The layer names, translated when read (getters), so a language switch shows at the next render. */
 export const CONTEXT_LAYER_NAMES: Record<ContextLayer, string> = {
-  instructions: "Instructions and memory",
-  meetings: "Meetings",
-  documents: "Documents",
-  folders: "Folders",
-  conversation: "Conversation",
+  get instructions() {
+    return layerName("instructions");
+  },
+  get meetings() {
+    return layerName("meetings");
+  },
+  get documents() {
+    return layerName("documents");
+  },
+  get folders() {
+    return layerName("folders");
+  },
+  get conversation() {
+    return layerName("conversation");
+  },
 };
 
 /** Pixels between two items, and between two layers. */
@@ -189,24 +203,28 @@ function hintsOf(info: readonly ContextLayerInfo[], included: readonly ContextBa
  * "Folders" with nothing sent reads "searched when you ask, 1.2M indexed", never "none".
  */
 export function legendText(layer: ContextLayer, sent: number, info: ContextLayerInfo | undefined): string {
-  const none = sent === 0 ? "none" : formatTokens(sent);
+  const none = sent === 0 ? i18n.t("context:voiceprint.legend.none") : formatTokens(sent);
   if (!info || info.available === 0) return none;
   if (info.searched) {
-    const rest = layer === "documents" ? "in all" : "indexed";
-    return `${sent > 0 ? `${formatTokens(sent)} sent · ` : ""}searched when you ask · ${formatTokens(info.available)} ${rest}`;
+    const all = layer === "documents";
+    const available = formatTokens(info.available);
+    if (sent > 0) {
+      return i18n.t(all ? "context:voiceprint.legend.sentSearchedAll" : "context:voiceprint.legend.sentSearchedIndexed", { sent: formatTokens(sent), available });
+    }
+    return i18n.t(all ? "context:voiceprint.legend.searchedAll" : "context:voiceprint.legend.searchedIndexed", { available });
   }
   return none;
 }
 
 /** 1,240 -> "1.2k", 24,000 -> "24k". */
 export function formatTokens(n: number): string {
-  if (n < 1000) return String(Math.round(n));
+  if (n < 1000) return formatNumber(Math.round(n), { useGrouping: false });
   if (n >= 999_500) {
     const m = n / 1_000_000;
-    return `${m >= 100 ? Math.round(m) : Math.round(m * 10) / 10}M`;
+    return i18n.t("context:voiceprint.units.million", { value: formatNumber(m >= 100 ? Math.round(m) : Math.round(m * 10) / 10, { useGrouping: false }) });
   }
   const k = n / 1000;
-  return `${k >= 100 ? Math.round(k) : Math.round(k * 10) / 10}k`;
+  return i18n.t("context:voiceprint.units.thousand", { value: formatNumber(k >= 100 ? Math.round(k) : Math.round(k * 10) / 10, { useGrouping: false }) });
 }
 
 /** The colour of a layer. Instructions are a quiet neutral, never pure white. */

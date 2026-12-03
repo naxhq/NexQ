@@ -3,6 +3,7 @@ import type { MemorySettings } from "../lib/types";
 import { getMemorySettings, setMemorySettings } from "../lib/ipc";
 import { onMemorySettingsChanged } from "../lib/events";
 import type { ModelValue } from "../models/ModelField";
+import i18n from "../i18n";
 
 const AUTOMATIC: ModelValue = { provider: null, model: null, effort: null };
 const asValue = (s: Partial<MemorySettings> | null | undefined): ModelValue =>
@@ -18,7 +19,7 @@ export function useMemoryModel(): { value: ModelValue; change: (v: ModelValue) =
     let off: (() => void) | undefined;
     getMemorySettings()
       .then((s) => !gone && setValue(asValue(s)))
-      .catch(() => !gone && setError("Couldn't read the model for memory suggestions."));
+      .catch(() => !gone && setError(i18n.t("context:memory.model.readFailed")));
     onMemorySettingsChanged((s) => setValue(asValue(s)))
       .then((u) => (gone ? u() : (off = u)))
       .catch(() => {});
@@ -36,7 +37,7 @@ export function useMemoryModel(): { value: ModelValue; change: (v: ModelValue) =
       setValue(asValue(await setMemorySettings({ provider: v.provider, model: v.model, effort: v.effort })));
     } catch {
       setValue(before);
-      setError("Couldn't save the model. Try again.");
+      setError(i18n.t("context:memory.model.saveFailed"));
     }
   }, [value]);
 

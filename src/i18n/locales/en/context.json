@@ -1,1 +1,308 @@
-{}
+{
+  "context": {
+    "units": {
+      "thousand": "{{value}}k",
+      "million": "{{value}}M",
+      "bytes": "{{value}} B",
+      "kilobytes": "{{value}} KB",
+      "megabytes": "{{value}} MB",
+      "ms": "{{value}}ms"
+    },
+    "chunks_one": "{{count}} chunk",
+    "chunks_other": "{{count}} chunks",
+    "tokens_one": "{{count}} token",
+    "tokens_other": "{{count}} tokens",
+    "panel": {
+      "title": "Meeting Context",
+      "smartSearchActive": "Smart Search Active",
+      "loaded_one": "Loaded Context ({{count}} file)",
+      "loaded_other": "Loaded Context ({{count}} files)"
+    },
+    "instructions": {
+      "label": "Custom Instructions",
+      "chars_one": "{{count}} char",
+      "chars_other": "{{count}} chars",
+      "approxTokens_one": "~{{count}} token",
+      "approxTokens_other": "~{{count}} tokens",
+      "placeholder": "Add custom instructions for AI responses..."
+    },
+    "upload": {
+      "choose": "Choose files",
+      "adding": "Adding files",
+      "hint": "PDF, text, Markdown or Word. You can also drop them on this window.",
+      "aboutAdding": "About adding files",
+      "filterName": "Context files",
+      "failed_one": "{{count}} couldn't be read",
+      "failed_other": "{{count}} couldn't be read",
+      "skipped_one": "{{count}} isn't a PDF, text, Markdown or Word file",
+      "skipped_other": "{{count}} aren't a PDF, text, Markdown or Word file",
+      "pair": "{{first}}, {{second}}",
+      "sentence": "{{text}}.",
+      "nothingAdded": "Nothing was added."
+    },
+    "rag": {
+      "approxTokensPerQuery": "~{{k}}k tokens/query",
+      "rebuild": "Rebuild",
+      "test": "Test",
+      "help": {
+        "rebuild": "Rebuild All. Reads every loaded file again and rebuilds the search index, which can take a while.",
+        "test": "Test Search. Ask a question and see which pieces of your documents the search finds and how the AI answers from them."
+      }
+    },
+    "resource": {
+      "approxTokens": "~{{amount}} tokens",
+      "badge": {
+        "new": "New",
+        "indexed": "Indexed",
+        "notIndexed": "Not Indexed"
+      },
+      "reindex": "Re-index file",
+      "reindexed": "Re-indexed \"{{name}}\"",
+      "reindexFailed": "Couldn't re-index file — try removing and re-adding it",
+      "remove": "Remove file",
+      "confirmRemove": "Click again to confirm removal",
+      "help": {
+        "reindex": "Re-index file. Reads this file again and rebuilds its part of the search index.",
+        "remove": "Remove file. Takes this file out of the meeting context. Click twice to confirm."
+      }
+    },
+    "budget": {
+      "title": "Token Budget",
+      "used": "{{used}} / {{limit}} tokens used ({{percent}}%)",
+      "meter": "Token budget usage",
+      "segment": "{{label}}: ~{{tokens}} tokens",
+      "legend": "{{label}}: ~{{tokens}}"
+    },
+    "test": {
+      "title": "Test Knowledge Base",
+      "subtitle": "Search documents + get AI answer using your knowledge base",
+      "close": "Close (Esc)",
+      "searchModel": "Search model",
+      "llmModel": "LLM model",
+      "noModel": "no model",
+      "topK": "top-{{count}}",
+      "try": "Try:",
+      "templates": {
+        "background": {
+          "label": "Background",
+          "query": "What is the candidate's educational background?"
+        },
+        "experience": {
+          "label": "Experience",
+          "query": "What relevant work experience do they have?"
+        },
+        "skills": {
+          "label": "Skills",
+          "query": "What are their key technical skills?"
+        },
+        "strengths": {
+          "label": "Strengths",
+          "query": "What are their main strengths?"
+        },
+        "summary": {
+          "label": "Summary",
+          "query": "Give a brief summary of the uploaded documents"
+        }
+      },
+      "placeholder": "Ask a question about your documents...",
+      "ask": "Ask",
+      "searching": "Searching...",
+      "generating": "Generating...",
+      "help": {
+        "ask": "Ask. Searches your documents for the best matching pieces, then has the AI answer from them. Nothing is saved from this test."
+      },
+      "errorTitle": "Error",
+      "emptyHint": "Ask a question to search your documents and get an AI answer",
+      "searchingKnowledgeBase": "Searching knowledge base...",
+      "aiAnswer": "AI Answer",
+      "copyResponse": "Copy response",
+      "thinking": "Thinking...",
+      "noResults": "No results found",
+      "noResultsHint": "Try a different query or check that your documents are indexed",
+      "retrieved_one": "{{count}} chunk retrieved",
+      "retrieved_other": "{{count}} chunks retrieved",
+      "approxTokensTotal_one": "~{{count}} token",
+      "approxTokensTotal_other": "~{{count}} tokens",
+      "chunkNumber": "#{{index}}",
+      "chunkTokens": "~{{count}}t",
+      "copyChunk": "Copy chunk"
+    }
+  },
+  "memory": {
+    "kinds": {
+      "person": {
+        "singular": "Person",
+        "plural": "People"
+      },
+      "decision": {
+        "singular": "Decision",
+        "plural": "Decisions"
+      },
+      "open_item": {
+        "singular": "Open item",
+        "plural": "Open items"
+      },
+      "fact": {
+        "singular": "Fact",
+        "plural": "Facts"
+      },
+      "preference": {
+        "singular": "Preference",
+        "plural": "Preferences"
+      }
+    },
+    "unsupported": "Not found in the transcript",
+    "forgottenMeanwhile": "This was forgotten in the meantime, so it was not saved again.",
+    "form": {
+      "kind": "Kind",
+      "title": "Title",
+      "titlePlaceholder": "A short name, like Priya Shah or Budget cap",
+      "text": "What to remember",
+      "cancel": "Cancel",
+      "saving": "Saving",
+      "save": "Save",
+      "add": "Add"
+    },
+    "provenance": {
+      "addedByYou": "Added by you",
+      "theMeeting": "the meeting",
+      "from": "From {{title}}",
+      "fromAt": "From {{title}} · {{time}}"
+    },
+    "dialog": {
+      "addTitle": "Add to memory",
+      "editTitle": "Edit memory",
+      "forget": "Forget",
+      "edit": "Edit"
+    },
+    "suggestion": {
+      "reviewed": "Reviewed",
+      "reviewedFor": "Reviewed: {{title}}",
+      "dismiss": "Dismiss",
+      "edit": "Edit",
+      "save": "Save",
+      "couldntDismiss": "Couldn't dismiss it: {{error}}",
+      "couldntSave": "Couldn't save it: {{error}}",
+      "couldntSaveNamed": "Couldn't save {{title}}: {{error}}"
+    },
+    "row": {
+      "edit": "Edit",
+      "forget": "Forget",
+      "open": "{{title}}, {{kind}}",
+      "actions": "Actions for {{title}}"
+    },
+    "section": {
+      "title": "Memory",
+      "info": "What the AI should remember here: people, decisions, facts and preferences. Used in this workspace's answers, and nowhere else. After a meeting it can propose items; nothing is kept until you save it. Forgetting an item deletes it.",
+      "infoLabel": "About memory",
+      "add": "Add to memory",
+      "reading": "Reading the meeting for things worth remembering",
+      "suggestFailed": "Couldn't get suggestions: {{error}}",
+      "suggestFailedHint": "Check the AI model in Settings, then try again from the meeting.",
+      "dismiss": "Dismiss",
+      "none": "Nothing new to remember was found in that meeting.",
+      "suggestions": "Suggestions",
+      "suggestionCount_one": "{{count}} suggestion",
+      "suggestionCount_other": "{{count}} suggestions",
+      "suggestionCountFrom_one": "{{count}} suggestion from {{meeting}}",
+      "suggestionCountFrom_other": "{{count}} suggestions from {{meeting}}",
+      "saveAllReviewed": "Save all reviewed",
+      "saveAllReviewedCount": "Save all reviewed ({{count}})",
+      "loadFailed": "Couldn't load memory: {{error}}",
+      "empty": "Nothing remembered yet.",
+      "listLabel": "Memory items",
+      "listNoun": "memory items",
+      "suggestAfterMeetings": "Suggest after meetings",
+      "aboutSuggesting": "About suggesting after meetings",
+      "suggestingInfo": "After a meeting here, its transcript goes to {{model}} in up to 4 calls (a very long meeting keeps its start and end). It proposes up to 8 items. Nothing is kept until you save it.",
+      "model": "Model",
+      "modelFor": "Model for suggestions: {{model}}",
+      "changeFailed": "Couldn't change it: {{error}}",
+      "forgetFailed": "Couldn't forget it: {{error}}",
+      "forgetTitle": "Forget {{title}}?",
+      "forgetBody": "It is deleted from this workspace's memory and the AI stops using it.",
+      "forgetConfirm": "Forget",
+      "forgetKeep": "Keep",
+      "showAllTitle": "Memory",
+      "showAllNoun": "memory"
+    },
+    "model": {
+      "dialogTitle": "Model for memory suggestions",
+      "dialogDescription": "Used for this and every later suggestion.",
+      "readFailed": "Couldn't read the model for memory suggestions.",
+      "saveFailed": "Couldn't save the model. Try again."
+    },
+    "suggestFromMeeting": {
+      "button": "Suggest from this meeting",
+      "reading": "Reading the meeting",
+      "fileFirst": "File this meeting in a workspace first.",
+      "model": "Model",
+      "modelFor": "Model for suggestions: {{model}}",
+      "waiting_one": "{{count}} suggestion waiting in this workspace's memory",
+      "waiting_other": "{{count}} suggestions waiting in this workspace's memory",
+      "nothingNew": "Nothing new to remember was found in this meeting",
+      "failed": "Couldn't get suggestions: {{error}}"
+    }
+  },
+  "voiceprint": {
+    "units": {
+      "thousand": "{{value}}k",
+      "million": "{{value}}M"
+    },
+    "layers": {
+      "instructions": "Instructions and memory",
+      "meetings": "Meetings",
+      "documents": "Documents",
+      "folders": "Folders",
+      "conversation": "Conversation"
+    },
+    "legend": {
+      "none": "none",
+      "searchedAll": "searched when you ask · {{available}} in all",
+      "searchedIndexed": "searched when you ask · {{available}} indexed",
+      "sentSearchedAll": "{{sent}} sent · searched when you ask · {{available}} in all",
+      "sentSearchedIndexed": "{{sent}} sent · searched when you ask · {{available}} indexed"
+    },
+    "context": {
+      "label": "What the answer saw",
+      "describeGroup_one": "{{layer}}: {{count}} smaller item, {{tokens}} tokens",
+      "describeGroup_other": "{{layer}}: {{count}} smaller items, {{tokens}} tokens",
+      "describeItem": "{{layer}}: {{title}}, {{tokens}} tokens, relevance {{percent}} percent",
+      "describeItemPinned": "{{layer}}: {{title}}, {{tokens}} tokens, relevance {{percent}} percent, pinned",
+      "summary": "Using {{used}} of {{budget}} tokens",
+      "windowOnly": "Model window {{window}}",
+      "windowCut_one": "Model window {{window}}, {{count}} found but cut",
+      "windowCut_other": "Model window {{window}}, {{count}} found but cut",
+      "viewAsGraph": "View as graph",
+      "viewAsList": "View as list",
+      "graphLabel": "Context graph, one bar per item. Use the left and right arrow keys.",
+      "hintTip": "{{layer}}: searched when you ask, {{tokens}} tokens in scope",
+      "nothingYet": "Nothing in the context yet",
+      "nothingYetDot": "Nothing in the context yet.",
+      "listCaption": "Every item the answer saw or left out",
+      "colItem": "Item",
+      "colLayer": "Layer",
+      "colTokens": "Tokens",
+      "colRelevance": "Relevance",
+      "colState": "State",
+      "included": "Included",
+      "cut": "Cut",
+      "includedPinned": "Included, pinned",
+      "cutPinned": "Cut, pinned",
+      "searchedLabel": "Searched when you ask",
+      "searchedAll": "{{layer}}: searched when you ask, {{tokens}} tokens in all",
+      "searchedIndexed": "{{layer}}: searched when you ask, {{tokens}} tokens indexed"
+    },
+    "meetings": {
+      "groupLabel_one": "{{count}} meeting, oldest to newest. Use the left and right arrow keys.",
+      "groupLabel_other": "{{count}} meetings, oldest to newest. Use the left and right arrow keys.",
+      "barLabel": "{{title}}, {{date}}, {{length}}",
+      "barTip": "{{date}}, {{length}}",
+      "lengthUnknown": "length unknown",
+      "underMinute": "under a minute",
+      "minutes": "{{count}} min",
+      "hours": "{{hours}} h",
+      "hoursMinutes": "{{hours}} h {{minutes}} min"
+    }
+  }
+}
