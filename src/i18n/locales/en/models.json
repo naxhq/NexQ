@@ -98,5 +98,30 @@
     "downloadHelp": "Downloads this translation model to your PC so it can run without internet.",
     "delete": "Delete model",
     "deleteHelp": "Deletes the downloaded model from your disk. You can download it again later."
+  },
+  "picker": {
+    "sort": {
+      "recommended": "Recommended",
+      "accuracy": "Accuracy",
+      "speed": "Speed",
+      "size": "Size",
+      "name": "Name"
+    },
+    "idle": {
+      "minutes5": "5 minutes",
+      "minutes10": "10 minutes",
+      "minutes30": "30 minutes",
+      "never": "Never"
+    },
+    "filesOnlyReason": "Files only: it reads a finished recording and cannot follow a meeting as it happens.",
+    "speedResult": {
+      "keepsUp": "Keeps up live",
+      "tooSlow": "Too slow for live here",
+      "filesOnly": "Files only",
+      "rtf": "RTF {{rtf}} ({{measured}})",
+      "measured": "{{decode}} s for {{audio}} s of audio",
+      "filesFaster": "Reads a recording {{factor}}× faster than real time (RTF {{rtf}})",
+      "filesSlower": "Reads a recording {{factor}}× slower than real time (RTF {{rtf}})"
+    }
   }
 }

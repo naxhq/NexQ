@@ -19,7 +19,7 @@ import { useModelDownload } from "../hooks/useModelDownload";
 import { useConfigStore } from "../stores/configStore";
 import { listLocalSTTEngines, deleteLocalSTTModel, importCustomSTTModel } from "../lib/ipc";
 import type { LocalSTTEngineInfo, LocalSTTModelInfo } from "../lib/types";
-import { arrangeModels, liveDisabledReason, MODEL_IDLE_CHOICES } from "../lib/modelPicker";
+import { arrangeModels, idleLabel, liveDisabledReason, MODEL_IDLE_MINUTES } from "../lib/modelPicker";
 import { showToast } from "../stores/toastStore";
 import { useSttSetupStore } from "../stores/sttSetupStore";
 import { whisperLiveLabel, whisperTooSlowForLive } from "../lib/whisperLive";
@@ -289,7 +289,7 @@ export function LocalModelManager({ compact, engineFilter, context = "live" }: L
             label={t("manager.idle.label")}
             value={String(idleMinutes)}
             onChange={(v) => setIdleMinutes(Number(v) as typeof idleMinutes)}
-            options={MODEL_IDLE_CHOICES.map((choice) => ({ value: String(choice.minutes), label: choice.label }))}
+            options={MODEL_IDLE_MINUTES.map((minutes) => ({ value: String(minutes), label: idleLabel(minutes) }))}
           />
         </SettingRow>
       )}

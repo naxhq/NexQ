@@ -31,6 +31,7 @@ export const NAMESPACES = [
   "models",
   "vocabulary",
   "connect",
+  "settings-stt",
 ] as const;
 
 export type Namespace = (typeof NAMESPACES)[number];

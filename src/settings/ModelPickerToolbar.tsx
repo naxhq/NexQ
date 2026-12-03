@@ -1,6 +1,6 @@
 // Sort and filter controls above the local model list. The choice is remembered (configStore).
 
-import { SORT_KEYS, SORT_LABELS, isDefaultPrefs, languageCodes } from "../lib/modelPicker";
+import { SORT_KEYS, isDefaultPrefs, languageCodes, sortLabel } from "../lib/modelPicker";
 import { useT } from "../i18n";
 import { HelpTip, Select, Switch, Tooltip } from "../ui";
 import { languageNames } from "./ModelDetails";
@@ -49,7 +49,7 @@ export function ModelPickerToolbar({
           label={t("toolbar.sort")}
           value={prefs.sort}
           onChange={(v) => onChange({ sort: v as ModelSortKey })}
-          options={SORT_KEYS.map((key) => ({ value: key, label: SORT_LABELS[key] }))}
+          options={SORT_KEYS.map((key) => ({ value: key, label: sortLabel(key) }))}
         />
       </Cell>
       <Cell label={t("toolbar.language")} help={t("toolbar.languageHelp")}>
