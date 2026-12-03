@@ -1,0 +1,108 @@
+# Spanish (es) back-translation check
+
+Method: 100 strings, every 54th entry of the sorted list of namespace:key paths (5,376 es strings in total, plural forms included). Each string was back-translated into English from the Spanish text alone, before the English source was looked at. The English column was filled in afterwards and compared.
+
+Result: 100 of 100 kept (100%). Row 60 was first flagged because the back-translation was written from a truncated view of the Spanish; the full Spanish keeps the final clause, so it is kept.
+
+| # | Key | English | Spanish | Back-translation | Kept |
+|---|---|---|---|---|---|
+| 1 | app:agentChip.apiBilled | This {{name}} login bills an API account, not your subscription. | Este inicio de sesión de {{name}} se factura a una cuenta de API, no a tu suscripción. | This {{name}} login is billed to an API account, not to your subscription. | yes |
+| 2 | app:audioPlayer.download | Download recording | Descargar grabación | Download recording | yes |
+| 3 | app:devLog.filterAll | all | todo | all | yes |
+| 4 | app:storeRecovery.restored | The file with {{what}} was damaged. NexQ put back the last good copy. | El archivo con {{what}} estaba dañado. NexQ restauró la última copia buena. | The file with {{what}} was damaged. NexQ restored the last good copy. | yes |
+| 5 | audio:language.autoWontWorkOne | Auto-detect won't work for {{sides}}. See its card below, or pick a language. | La detección automática no funcionará con {{sides}}. Consulta su tarjeta más abajo o elige un idioma. | Automatic detection will not work with {{sides}}. See its card below or choose a language. | yes |
+| 6 | audio:listen.nowNoCall | Now: all sound, no call found | Ahora: todo el sonido, no se encontró ninguna llamada | Now: all sound, no call was found | yes |
+| 7 | audio:provider.none | No providers ready: configure in STT Keys tab | No hay proveedores listos: configúralos en la pestaña Claves de STT | No providers ready: set them up in the STT Keys tab | yes |
+| 8 | calendar:next.dayAt | {{day}} at {{time}} | {{day}} a las {{time}} | {{day}} at {{time}} | yes |
+| 9 | calllog:panel.empty | No AI calls yet | Aún no hay llamadas de IA | No AI calls yet | yes |
+| 10 | calllog:prompt.rag.query | Query: | Consulta: | Query: | yes |
+| 11 | chat:approval.exactArguments | Exact arguments | Argumentos exactos | Exact arguments | yes |
+| 12 | chat:depth.text.lean.withLimit | Quick and cheap. Looks at up to {{n}} tokens of your material. | Rápida y barata. Mira hasta {{n}} tokens de tu material. | Quick and cheap. Looks at up to {{n}} tokens of your material. | yes |
+| 13 | chat:removed.htmlTags_many | {{count}} HTML tags | {{count}} etiquetas HTML | {{count}} HTML tags | yes |
+| 14 | chat:switcher.renameName | Rename chat | Cambiar nombre del chat | Rename chat | yes |
+| 15 | chatContext:help.showMore | Loads more meetings into the list. | Carga más reuniones en la lista. | Loads more meetings into the list. | yes |
+| 16 | chatContext:toggle | Context | Contexto | Context | yes |
+| 17 | connect:apps.removeFrom | Remove from {{app}} | Quitar de {{app}} | Remove from {{app}} | yes |
+| 18 | context:context.resource.badge.new | New | Nuevo | New | yes |
+| 19 | context:context.units.megabytes | {{value}} MB | {{value}} MB | {{value}} MB | yes |
+| 20 | context:memory.section.add | Add to memory | Agregar a la memoria | Add to memory | yes |
+| 21 | context:voiceprint.context.colLayer | Layer | Capa | Layer | yes |
+| 22 | help:cliAgent.body | An AI app you installed that runs in a command window, such as Claude Code. NexQ asks it for answers using your own login. | Una aplicación de IA que instalaste y que se ejecuta en una ventana de comandos, como Claude Code. NexQ le pide respuestas usando tu propio inicio de sesión. | An AI app you installed that runs in a command window, like Claude Code. NexQ asks it for answers using your own login. | yes |
+| 23 | help:vocabulary.body | Your list of names and jargon that speech recognition keeps getting wrong. NexQ sends it to every engine that can use it, and to the AI. | Tu lista de nombres y jerga que el reconocimiento de voz sigue fallando. NexQ la envía a todos los motores que pueden usarla y a la IA. | Your list of names and jargon that speech recognition keeps getting wrong. NexQ sends it to every engine that can use it and to the AI. | yes |
+| 24 | launcher:details.summariesHint | Summaries are generated when meetings end | Los resúmenes se generan cuando terminan las reuniones | Summaries are generated when meetings end | yes |
+| 25 | launcher:import.job.failed | It did not work. | No funcionó. | It didn't work. | yes |
+| 26 | launcher:setup.changeSettings | Change settings | Cambiar configuración | Change settings | yes |
+| 27 | liveBrief:age.hours | {{n}} h ago | hace {{n}} h | {{n}} h ago | yes |
+| 28 | liveNotes:editor.cancel | Cancel | Cancelar | Cancel | yes |
+| 29 | liveNotes:languages.ja | Japanese | japonés | Japanese | yes |
+| 30 | liveNotes:run.paused | Paused | En pausa | Paused | yes |
+| 31 | meeting:actions.confirmReplace_one | This will replace {{count}} existing action item. Continue? | Esto reemplazará {{count}} tarea existente. ¿Continuar? | This will replace {{count}} existing task. Continue? | yes |
+| 32 | meeting:bookmarks.clickToEdit | Click to edit note | Haz clic para editar la nota | Click to edit the note | yes |
+| 33 | meeting:header.stats.pace | Pace | Ritmo | Pace | yes |
+| 34 | meeting:speakersTab.words_many | {{formatted}} words | {{formatted}} palabras | {{formatted}} words | yes |
+| 35 | meetingTranscript:compare.neitherHasLines | Neither transcript has any lines. | Ninguna de las transcripciones tiene líneas. | Neither transcript has lines. | yes |
+| 36 | meetingTranscript:retranscribe.legendAll | Transcribe with | Transcribir con | Transcribe with | yes |
+| 37 | meetingTranscript:versions.metaEdited | {{when}} · {{size}} · {{count}} edited | {{when}} · {{size}} · {{count}} editadas | {{when}} · {{size}} · {{count}} edited | yes |
+| 38 | models:details.filesOnly | Files only | Solo archivos | Files only | yes |
+| 39 | models:opus.filter | Filter by source language | Filtrar por idioma de origen | Filter by source language | yes |
+| 40 | models:toolbar.multilingual | Multilingual | Multilingüe | Multilingual | yes |
+| 41 | overlay:contextScope.hint.all | Everything said so far | Todo lo dicho hasta ahora | Everything said so far | yes |
+| 42 | overlay:dock.menu.layoutName | Layout name | Nombre del diseño | Layout name | yes |
+| 43 | overlay:header.endMeeting | End meeting | Finalizar reunión | End meeting | yes |
+| 44 | overlay:header.unmuteYou | Unmute mic (You) | Activar sonido del micrófono (Tú) | Unmute the microphone (You) | yes |
+| 45 | overlay:questions.cardAssist | Question: {{text}}. Click to assist | Pregunta: {{text}}. Haz clic para recibir ayuda | Question: {{text}}. Click to get help | yes |
+| 46 | overlay:speakerNaming.nameThis | Name this speaker | Poner nombre a este hablante | Give this speaker a name | yes |
+| 47 | overlay:transcriptLine.selectLine | Select line by {{speaker}} at {{time}} | Seleccionar la línea de {{speaker}} a las {{time}} | Select the line from {{speaker}} at {{time}} | yes |
+| 48 | settings-ai:actions.override.openTip | Show the settings that replace the global defaults for this action | Mostrar los ajustes que reemplazan los valores globales predeterminados para esta acción | Show the settings that replace the global defaults for this action | yes |
+| 49 | settings-ai:context.title | Context Window | Ventana de contexto | Context window | yes |
+| 50 | settings-ai:style.summary.detailed | Detailed responses. | Respuestas detalladas. | Detailed answers. | yes |
+| 51 | settings-cli:fallback.loading | Loading models… | Cargando modelos… | Loading models… | yes |
+| 52 | settings-cli:models.noLongerPick | No longer offered. Pick another model. | Ya no se ofrece. Elige otro modelo. | No longer offered. Choose another model. | yes |
+| 53 | settings-context:advanced.batch.help | How many chunks go to Ollama per request while indexing. Bigger batches index faster but use more memory; search speed is not affected. | Cuántos fragmentos van a Ollama por solicitud al indexar. Los lotes más grandes indexan más rápido, pero usan más memoria; la velocidad de búsqueda no se ve afectada. | How many chunks go to Ollama per request when indexing. Larger batches index faster but use more memory; search speed is not affected. | yes |
+| 54 | settings-context:connection.test.help | Checks that Ollama is running and answering. Embeddings are made by Ollama on this PC, so nothing is sent online. | Comprueba que Ollama se está ejecutando y responde. Los embeddings los genera Ollama en este PC, así que no se envía nada en línea. | Checks that Ollama is running and responding. Embeddings are produced by Ollama on this PC, so nothing is sent online. | yes |
+| 55 | settings-context:presets.fastest.description | Keyword-only search, no embedding needed at query time | Búsqueda solo por palabras clave, sin embeddings en el momento de la consulta | Keyword-only search, no embeddings at query time | yes |
+| 56 | settings-llm:custom.authType.help | How your server wants to be told who you are. Choose None for a local server that needs no key. | Cómo quiere tu servidor que le indiques quién eres. Elige Ninguna para un servidor local que no necesita clave. | How your server wants you to tell it who you are. Choose None for a local server that needs no key. | yes |
+| 57 | settings-llm:openrouter.filteredBy | filtered: {{filters}} | filtrado: {{filters}} | filtered: {{filters}} | yes |
+| 58 | settings-llm:providers.openrouter.description | Multi-provider gateway | Puerta de enlace multiproveedor | Multi-provider gateway | yes |
+| 59 | settings-sources:form.add | Add server | Agregar servidor | Add server | yes |
+| 60 | settings-sources:guide.tools.add.body | Open the server's README, copy its mcpServers JSON, choose Add server and paste it. You can also fill in a form, or import a server from Claude Code. NexQ checks it right away and shows its tools, so you can look before switching it on. | Abre el README del servidor, copia su JSON de mcpServers, elige Agregar servidor y pégalo. También puedes rellenar un formulario o importar un servidor desde Claude Code. NexQ lo comprueba al instante y muestra sus herramientas, para que puedas mirarlas antes de activarlo. | Open the server's README, copy its mcpServers JSON, choose Add server and paste it. You can also fill in a form or import a server from Claude Code. NexQ checks it instantly and shows its tools. | yes |
+| 61 | settings-sources:server.ready_many | Ready with {{count}} tools | Listo con {{count}} herramientas | Ready with {{count}} tools | yes |
+| 62 | settings-stt:apiKey.status.maiStored | API key configured and stored securely | Clave de API configurada y guardada de forma segura | API key set and stored securely | yes |
+| 63 | settings-stt:deepgram.model.desc.whisper-tiny | Smallest, fastest Whisper | El Whisper más pequeño y rápido | The smallest and fastest Whisper | yes |
+| 64 | settings-stt:dualPass.seconds | {{value}}s | {{value}} s | {{value}} s | yes |
+| 65 | settings-stt:groq.word.help | Adds start and end times for every word. It gives the finest timing and returns the most data. | Agrega la hora de inicio y fin de cada palabra. Da la sincronización más fina y devuelve más datos. | Adds the start and end time of each word. Gives the finest timing and returns more data. | yes |
+| 66 | settings-stt:provider.groups.device.label | On this computer | En este equipo | On this computer | yes |
+| 67 | settings-translation:apiKey.clear | Clear | Borrar | Clear | yes |
+| 68 | settings-translation:lang.en | English | inglés | English | yes |
+| 69 | settings-translation:provider.microsoft.help | Sends transcript text to Microsoft Translator. Needs an API key and an Azure region; the free tier covers about 2 million characters a month. | Envía el texto de la transcripción a Microsoft Translator. Necesita una clave de API y una región de Azure; el nivel gratuito cubre unos 2 millones de caracteres al mes. | Sends the transcript text to Microsoft Translator. Needs an API key and an Azure region; the free tier covers about 2 million characters a month. | yes |
+| 70 | settings:about.updates.checking | Checking for updates… | Buscando actualizaciones… | Checking for updates… | yes |
+| 71 | settings:detection.enabled.description | When a call starts in one of these apps, a small prompt offers to start NexQ, named after the call. NexQ only checks which app is using your microphone; it never listens until you start. | Cuando empieza una llamada en una de estas aplicaciones, un pequeño aviso ofrece iniciar NexQ con el nombre de la llamada. NexQ solo comprueba qué aplicación usa tu micrófono; nunca escucha hasta que tú inicias. | When a call starts in one of these apps, a small notice offers to start NexQ with the call's name. NexQ only checks which app is using your microphone; it never listens until you start. | yes |
+| 72 | settings:general.opacity.label | Overlay Transparency | Transparencia de la superposición | Overlay transparency | yes |
+| 73 | settings:hotkeys.other.bookmarkHelp | Marks this moment of the meeting so you can find it later. | Marca este momento de la reunión para que puedas encontrarlo después. | Marks this moment of the meeting so you can find it later. | yes |
+| 74 | settings:liveNotes.languages.ar | Arabic | árabe | Arabic | yes |
+| 75 | settings:nav.tabs.about | About | Acerca de | About | yes |
+| 76 | settings:network.user.label | User name (optional) | Nombre de usuario (opcional) | Username (optional) | yes |
+| 77 | settings:scenarios.builtin.team_meeting.name | Team Meeting | Reunión de equipo | Team meeting | yes |
+| 78 | settings:stealth.capture.label | Capture screen into Ask | Capturar la pantalla en Preguntar | Capture the screen in Ask | yes |
+| 79 | stats:error.unreadable | The stats could not be read. | No se pudieron leer las estadísticas. | The statistics could not be read. | yes |
+| 80 | stats:rail.heading | Workspaces | Espacios de trabajo | Workspaces | yes |
+| 81 | stats:unit.hoursMinutes | {{hours}} h {{minutes}} min | {{hours}} h {{minutes}} min | {{hours}} h {{minutes}} min | yes |
+| 82 | talkingPoints:editor.loadFailed | Talking points did not load | No se cargaron los puntos a tratar | The talking points were not loaded | yes |
+| 83 | talkingPoints:list.reorder | Reorder {{title}}. Press the up or down arrow, or drag. | Reordenar {{title}}. Pulsa la flecha arriba o abajo, o arrastra. | Reorder {{title}}. Press the up or down arrow, or drag. | yes |
+| 84 | talkingPoints:save.tryNow | Try now | Intentar ahora | Try now | yes |
+| 85 | talkingPoints:textStyle.contrast.blurb | Full strength everywhere, marked by lines | Intensidad total en todas partes, marcada con líneas | Full intensity everywhere, marked with lines | yes |
+| 86 | vocabulary:clear.bodyWorkspace | This empties this workspace's list. You can import a CSV again later. | Esto vacía la lista de este espacio de trabajo. Puedes volver a importar un CSV más tarde. | This empties this workspace's list. You can import a CSV again later. | yes |
+| 87 | vocabulary:overflow.dismiss | Got it | Entendido | Understood | yes |
+| 88 | vocabulary:scope.workspaceDescription | Used first in this workspace's meetings | Se usa primero en las reuniones de este espacio de trabajo | Used first in this workspace's meetings | yes |
+| 89 | wizard:chrome.nextHelp | Save this step and go on. | Guarda este paso y continúa. | Saves this step and continues. | yes |
+| 90 | wizard:llm.lmStudioRunning_other | LM Studio is running with {{count}} models. | LM Studio se está ejecutando con {{count}} modelos. | LM Studio is running with {{count}} models. | yes |
+| 91 | wizard:stt.intro | Choose where your meeting audio is turned into text. Nothing is sent online unless you pick an online service below. | Elige dónde se convierte en texto el audio de tus reuniones. No se envía nada a internet salvo que elijas abajo un servicio en línea. | Choose where your meeting audio is turned into text. Nothing is sent to the internet unless you pick an online service below. | yes |
+| 92 | wizard:stt.online.provider.web_speech.audio | Your microphone audio goes to an online speech service built into the browser engine. | El audio de tu micrófono va a un servicio de voz en línea integrado en el motor del navegador. | Your microphone audio goes to an online speech service built into the browser engine. | yes |
+| 93 | workspace:allWorkspaces.countMeetings_other | {{count}} meetings | {{count}} reuniones | {{count}} meetings | yes |
+| 94 | workspace:clone.title | Clone {{name}} | Clonar {{name}} | Clone {{name}} | yes |
+| 95 | workspace:deleteAll.deleted_other | Deleted {{count}} meetings | Se eliminaron {{count}} reuniones | {{count}} meetings were deleted | yes |
+| 96 | workspace:dialog.recapCount_other | {{count}} meetings have an AI recap. | {{count}} reuniones tienen una recapitulación de IA. | {{count}} meetings have an AI recap. | yes |
+| 97 | workspace:header.startHint | {{mode}}, {{scenario}} | {{mode}}, {{scenario}} | {{mode}}, {{scenario}} | yes |
+| 98 | workspace:library.infoLabel | About the library | Acerca de la biblioteca | About the library | yes |
+| 99 | workspace:meetings.renameFailed | Couldn't rename meeting | No se pudo cambiar el nombre de la reunión | The meeting could not be renamed | yes |
+| 100 | workspace:shell.rail.showArchived | Show archived ({{count}}) | Mostrar archivados ({{count}}) | Show archived ({{count}}) | yes |

@@ -1,0 +1,47 @@
+{
+  "title": "Calendario",
+  "intro": "Pega el enlace secreto de un calendario. Cuando empieza una reunión, NexQ le pone el nombre del evento y recuerda quién estaba invitado, y la pantalla de inicio muestra tu próxima reunión con un botón Unirse. NexQ lee el enlace cada 15 minutos con la configuración de red. Sin iniciar sesión, sin recordatorios y sin que salga nada más de tu PC. El enlace se guarda en el Administrador de credenciales de Windows, no en la configuración.",
+  "list": "Calendarios",
+  "remove": "Quitar",
+  "removeNamed": "Quitar el calendario {{name}}",
+  "removeHelpLabel": "quitar un calendario",
+  "removeHelp": "Olvida este calendario y borra su enlace del Administrador de credenciales de Windows. Las reuniones que ya recibieron nombre de él lo conservan.",
+  "link": {
+    "label": "Enlace del calendario",
+    "description": "La dirección ICS secreta de tu calendario.",
+    "full": "Puedes agregar hasta {{max}} calendarios. Quita uno para agregar otro.",
+    "help": "La dirección secreta (un enlace ICS) de un calendario. NexQ la lee para poner nombre a tus reuniones y mostrar la siguiente. Quien tenga el enlace puede leer ese calendario, así que NexQ lo guarda en el Administrador de credenciales de Windows y no lo vuelve a mostrar, solo una forma abreviada y oculta.",
+    "default": "Ningún calendario"
+  },
+  "add": "Agregar",
+  "adding": "Agregando...",
+  "refresh": {
+    "label": "Buscar eventos nuevos",
+    "description": "NexQ también lee cada enlace por su cuenta cada 15 minutos.",
+    "button": "Actualizar ahora",
+    "updating": "Actualizando...",
+    "help": "Vuelve a leer ahora todos los enlaces de calendario, por ejemplo después de agregar un evento. Usa la configuración de red y no envía nada sobre ti."
+  },
+  "where": {
+    "summary": "¿Dónde encuentro el enlace?",
+    "googleName": "Google Calendar.",
+    "google": "Abre Google Calendar en la web. Ve a Configuración, elige el calendario en Configuración de mis calendarios y luego Integrar calendario. Copia la Dirección secreta en formato iCal.",
+    "outlookName": "Outlook.",
+    "outlook": "Abre Outlook en la web. Ve a Configuración, Calendario, Calendarios compartidos, Publicar un calendario. Elige el calendario y Puede ver todos los detalles, selecciona Publicar y copia el enlace ICS. Algunas organizaciones desactivan la publicación.",
+    "secret": "Quien tenga el enlace puede leer ese calendario, así que no lo compartas. Si se filtra, restablécelo en la configuración del calendario y pega aquí el nuevo."
+  },
+  "status": {
+    "updated": "Última actualización: {{time}}",
+    "reading": "Leyendo el calendario...",
+    "withError": "{{error}}. {{updated}}"
+  },
+  "next": {
+    "now": "Ahora",
+    "next": "Siguiente",
+    "untitled": "Evento sin título",
+    "until": "hasta las {{time}}",
+    "at": "a las {{time}}",
+    "tomorrowAt": "mañana a las {{time}}",
+    "dayAt": "{{day}} a las {{time}}"
+  }
+}
