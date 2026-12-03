@@ -1688,6 +1688,15 @@ mod tests {
     }
 
     #[test]
+    fn flux_never_asks_deepgram_to_tell_speakers_apart() {
+        // Flux can't; the voice model on this PC does it for that engine instead.
+        let mut them = DeepgramSTT::new();
+        them.set_party("Them");
+        them.set_config(DeepgramConfig { model: "flux-general-en".to_string(), diarize: true, ..DeepgramConfig::default() });
+        assert!(!them.build_ws_url().contains("diarize"));
+    }
+
+    #[test]
     fn nova_three_auto_detection_uses_deepgrams_multilingual_mode() {
         let mut provider = DeepgramSTT::new();
         provider.set_language("auto");

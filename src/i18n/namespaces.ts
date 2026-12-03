@@ -13,6 +13,7 @@ export const NAMESPACES = [
   "meeting",
   "stats",
   "calendar",
+  "audio",
 ] as const;
 
 export type Namespace = (typeof NAMESPACES)[number];

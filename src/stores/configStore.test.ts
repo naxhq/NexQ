@@ -982,7 +982,7 @@ describe("configStore: meeting detection saved by v3.1.0", () => {
   });
 });
 
-describe("configStore: Tell speakers apart on this PC", () => {
+describe("configStore: speakers and the voice model on this PC", () => {
   beforeEach(() => {
     saved.clear();
     invoke.mockClear();
@@ -999,18 +999,27 @@ describe("configStore: Tell speakers apart on this PC", () => {
   it("is off by default, and an old saved config without the key keeps it off in the backend too", async () => {
     saved.set("autoTrigger", false); // a config from before this setting
     const store = await freshStore();
-    expect(store.getState().localDiarization).toBe(false);
+    expect(store.getState().speakers.enabled).toBe(false);
     await store.getState().loadConfig();
-    expect(store.getState().localDiarization).toBe(false);
+    expect(store.getState().speakers.enabled).toBe(false);
     await vi.waitFor(() => expect(pushedSwitch()).toEqual([false]));
   });
 
-  it("restores a saved choice and tells the backend", async () => {
+  it("restores a saved choice and tells the backend (only on this PC: always the voice model)", async () => {
+    saved.set("speakers", { enabled: true, localOnly: true });
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().speakers.enabled).toBe(true);
+    await vi.waitFor(() => expect(pushedSwitch()).toEqual([true]));
+  });
+
+  it("an old key from a pre-release build is ignored: speakers is the only switch", async () => {
     saved.set("localDiarization", true);
     const store = await freshStore();
     await store.getState().loadConfig();
-    expect(store.getState().localDiarization).toBe(true);
-    await vi.waitFor(() => expect(pushedSwitch()).toEqual([true]));
+    expect(store.getState().speakers.enabled).toBe(false);
+    await vi.waitFor(() => expect(pushedSwitch()).toEqual([false]));
+    expect(saved.has("localDiarization") && saved.get("localDiarization")).toBe(true); // left alone, never read
   });
 
   it("saves a change and applies it for the next meeting", async () => {
@@ -1018,9 +1027,26 @@ describe("configStore: Tell speakers apart on this PC", () => {
     await store.getState().loadConfig();
     await vi.waitFor(() => expect(pushedSwitch()).toEqual([false])); // the load's own sync
     invoke.mockClear();
-    store.getState().setLocalDiarization(true);
-    await vi.waitFor(() => expect(saved.get("localDiarization")).toBe(true));
+    store.getState().setSpeakers({ enabled: true, localOnly: true });
+    await vi.waitFor(() => expect((saved.get("speakers") as { enabled: boolean }).enabled).toBe(true));
     await vi.waitFor(() => expect(pushedSwitch()).toEqual([true]));
+  });
+
+  it("follows the Them engine: Deepgram Nova does it itself, any other engine leaves it to this PC", async () => {
+    saved.set("speakers", { enabled: true, localOnly: false });
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    const config = store.getState().meetingAudioConfig!;
+    const them = (stt_provider: string) => ({ ...config, them: { ...config.them, stt_provider } }) as never;
+    await vi.waitFor(() => expect(pushedSwitch()).toEqual([true])); // the load's own sync (default Them engine is not Nova-only here)
+    invoke.mockClear();
+    store.getState().setMeetingAudioConfig(them("deepgram"));
+    await vi.waitFor(() => expect(pushedSwitch()).toEqual([false]));
+    store.getState().setMeetingAudioConfig(them("parakeet_tdt"));
+    await vi.waitFor(() => expect(pushedSwitch()).toEqual([false, true]));
+    store.getState().setDeepgramConfig({ ...store.getState().deepgramConfig, model: "flux-general-en" });
+    store.getState().setMeetingAudioConfig(them("deepgram"));
+    await vi.waitFor(() => expect(pushedSwitch().slice(-1)).toEqual([true])); // Flux can't tell voices apart
   });
 
   it("knows whether the speaker model is on this PC from the backend, not from the saved config", async () => {

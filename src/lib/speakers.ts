@@ -48,3 +48,24 @@ export function migrateSpeakers(
   const diarize = deepgram?.diarize ?? true;
   return { enabled: themUsesNova && diarize === true, localOnly: false };
 }
+
+/**
+ * Deepgram's own speaker numbers and the voice model on this PC are never used on the same side (no fusion:
+ * there is no measured gain). Set to true only to bring the combined naming back; the backend still has it.
+ */
+export const FUSE_WITH_DEEPGRAM = false;
+
+/**
+ * Whether the backend runs the voice model on this PC for the Them / Room side: speakers are on and either
+ * the person asked for "Only on this PC" or the side's engine can't do it itself (anything but Deepgram Nova).
+ * This is the only switch the backend gets; `speakers` is the only saved setting behind it.
+ */
+export function localDiarizationWanted(
+  speakers: SpeakersSetting,
+  provider: string | null | undefined,
+  deepgramModel: string | undefined,
+): boolean {
+  if (!speakers.enabled) return false;
+  if (FUSE_WITH_DEEPGRAM || speakers.localOnly) return true;
+  return !(provider === "deepgram" && isDeepgramNova(deepgramModel));
+}

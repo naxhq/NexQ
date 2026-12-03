@@ -283,13 +283,12 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
         // 1c. Initialize speaker store for the resolved mode
         try {
           const hasSpeakers = initMeetingSpeakers(resolvedMode);
-          // Inform user if local STT won't support speaker separation
-          if (resolvedMode !== "online" && !hasSpeakers) {
+          // Speakers are on but this engine can't tell voices apart: say why the room is one speaker.
+          // With speakers off a single Room is what the person chose, so there is nothing to explain.
+          if (resolvedMode !== "online" && !hasSpeakers && useConfigStore.getState().speakers.enabled) {
             const { showToast } = await import("../stores/toastStore");
-            showToast(
-              "Local STT doesn't support speaker separation — all speech labeled as Room.",
-              "info"
-            );
+            const { default: i18n } = await import("../i18n");
+            showToast(i18n.t("speakers.inPersonNone", { ns: "audio" }), "info");
           }
         } catch { /* non-critical */ }
 
