@@ -1,0 +1,264 @@
+{
+  "app": {
+    "starting": "正在启动 NexQ…",
+    "couldntEndMeeting": "无法结束会议",
+    "errorApp": "NexQ 遇到错误",
+    "errorOverlay": "无法加载悬浮窗",
+    "errorLauncher": "无法加载启动器",
+    "errorWizard": "无法加载设置向导",
+    "errorSettings": "无法加载设置"
+  },
+  "common": {
+    "close": "关闭",
+    "copy": "复制"
+  },
+  "agentChip": {
+    "aria": "AI 提供商：{{name}}",
+    "ariaWithState": "AI 提供商：{{name}}，{{state}}",
+    "sessionState": {
+      "starting": "正在启动",
+      "ready": "就绪",
+      "busy": "正在回答",
+      "error": "错误",
+      "closed": "已关闭"
+    },
+    "label": {
+      "usageLimit": "使用限额",
+      "sessionError": "会话错误",
+      "thinking": "思考中…",
+      "starting": "正在启动…",
+      "sessionReady": "会话就绪",
+      "checking": "正在检查…",
+      "needsNativeInstall": "需要原生安装",
+      "notInstalled": "未安装",
+      "needsUpdate": "需要更新",
+      "notLoggedIn": "未登录",
+      "apiAccount": "API 账户",
+      "pickModel": "选择模型",
+      "ready": "就绪"
+    },
+    "note": {
+      "notInstalled": "此电脑上未安装 {{product}}",
+      "outdated": "{{line}}。{{note}}",
+      "signIn": "未登录：请在设置中登录",
+      "pickModel": "请在“设置 > LLM 提供商”中为每个档位选择模型",
+      "npmOnly": "检测到通过 npm 安装的 Claude Code。NexQ 需要原生安装程序。"
+    },
+    "login": {
+      "notLoggedIn": "未登录",
+      "signedIn": "已登录",
+      "signedInPlan": "已登录 · {{plan}} 套餐"
+    },
+    "tier": {
+      "fast": "快速",
+      "deep": "深度"
+    },
+    "thinkingOn": "思考已开启",
+    "thinkingOff": "思考已关闭",
+    "cardTitleApi": "{{name}}（API 账户）",
+    "cardTitleSubscription": "{{name}}（订阅）",
+    "row": {
+      "requests": "本次会议的请求数",
+      "lastRequest": "上一次请求",
+      "avgResponse": "平均响应",
+      "firstWords": "首字 {{duration}}",
+      "tokens": "Token"
+    },
+    "apiBilled": "此 {{name}} 登录按 API 账户计费，而不是按你的订阅。"
+  },
+  "audioPlayer": {
+    "play": "播放",
+    "pause": "暂停",
+    "volume": "音量",
+    "volumeValue": "音量：{{percent}}%",
+    "cycleSpeed": "切换播放速度",
+    "download": "下载录音",
+    "processing": "正在处理音频…",
+    "help": {
+      "play": "播放录音。",
+      "pause": "暂停录音。",
+      "speed": "点击以加快速度",
+      "download": "下载录音。把音频文件的副本保存到你选择的位置。"
+    }
+  },
+  "colorPicker": {
+    "pick": "选择颜色",
+    "custom": "自定义",
+    "colors": {
+      "White": "白色",
+      "Warm": "暖色",
+      "Snow": "雪白",
+      "Cyan": "青色",
+      "Sky": "天蓝",
+      "Amber": "琥珀",
+      "Orange": "橙色",
+      "Emerald": "翠绿",
+      "Lime": "青柠",
+      "Rose": "玫红",
+      "Pink": "粉色",
+      "Lavender": "薰衣草紫",
+      "Indigo": "靛蓝",
+      "Peach": "蜜桃",
+      "Teal": "蓝绿"
+    }
+  },
+  "databaseDamage": {
+    "title": "你的会议文件有损坏",
+    "keepsWorking": "NexQ 仍可继续使用它，没有做任何更改。",
+    "copies_other": "应用数据文件夹中有 {{count}} 份会议副本：{{folder}}",
+    "noCopy": "尚未找到会议副本。该文件位于应用数据文件夹：{{folder}}"
+  },
+  "devLog": {
+    "windowTitle": "NexQ 开发日志",
+    "resize": "调整开发日志面板大小",
+    "title": "开发日志",
+    "filterAll": "全部",
+    "copyAll": "全部复制",
+    "clear": "清除",
+    "openSeparate": "在单独窗口中打开",
+    "closeEsc": "关闭（Esc）",
+    "closeLabel": "关闭开发日志",
+    "waiting": "正在等待语音事件…",
+    "noEntries": "没有“{{category}}”条目"
+  },
+  "errorBoundary": {
+    "title": "出了点问题",
+    "unexpected": "发生了意外错误。",
+    "retry": "重试"
+  },
+  "noticeStack": {
+    "label": "通知"
+  },
+  "starPrompt": {
+    "title": "NexQ 对你有帮助吗？",
+    "body": "它免费且开源。在 GitHub 上点一个星标，能帮助更多人发现它。",
+    "thanks": "谢谢。已在你的浏览器中打开 GitHub。",
+    "openFailed": "无法打开你的浏览器。",
+    "dontShowAgain": "不再显示",
+    "sendFeedback": "发送反馈",
+    "star": "在 GitHub 上点星标"
+  },
+  "storeRecovery": {
+    "holds": {
+      "settings": "你的设置",
+      "updatePreferences": "你的更新偏好",
+      "translationSettings": "你的翻译设置"
+    },
+    "restored": "包含{{what}}的文件已损坏。NexQ 已恢复为上一份完好的副本。",
+    "reset": "包含{{what}}的文件已损坏，且没有完好的副本，因此将从默认值重新开始。",
+    "kept": "损坏的文件保留在应用数据文件夹中，名为 {{files}}。",
+    "titleRestored": "设置已恢复",
+    "titleReset": "部分设置已重置"
+  },
+  "streamLatency": {
+    "thinking": "思考 {{seconds}} 秒",
+    "writing": "撰写 {{seconds}} 秒",
+    "answering": "正在回答…"
+  },
+  "toast": {
+    "dismiss": "忽略通知",
+    "notifications": "通知"
+  },
+  "selectionToolbar": {
+    "translate": "翻译",
+    "copy": "复制"
+  },
+  "updateToast": {
+    "ready": "NexQ v{{version}} 已就绪",
+    "installOrQuit": "请从页脚安装，否则会在你退出时安装。",
+    "install": "请从页脚安装。",
+    "whatsNew": "新增内容",
+    "dismiss": "忽略"
+  },
+  "updateDialog": {
+    "loadingNotes": "正在加载发行说明",
+    "notesFailed": "无法加载此更新的说明。你仍可以安装它，也可以到 GitHub 上阅读。",
+    "nothingToCallOut": "一些小改进，没有需要特别说明的新内容。",
+    "showOlder_other": "显示 {{count}} 个更早的版本",
+    "youreOn": "你当前使用的是 {{version}}",
+    "releasesSince_other": "自你的版本以来发布了 {{count}} 个版本",
+    "released": "发布于 {{date}}",
+    "installAndRestart": "安装并重启",
+    "restarting": "正在重启…",
+    "checkingNewer": "正在检查更新版本…",
+    "gettingVersionPct": "正在获取 {{version}} · {{percent}}%",
+    "gettingVersion": "正在获取 {{version}}…",
+    "gettingLatestPct": "正在获取最新版本 · {{percent}}%",
+    "gettingLatest": "正在获取最新版本…",
+    "ready": "更新已就绪",
+    "fullNotes": "完整发行说明",
+    "later": "稍后",
+    "laterHelp": "你退出 NexQ 时会自动安装"
+  },
+  "select": {
+    "choose": "选择",
+    "nothingMatches": "没有匹配项",
+    "filter": "筛选",
+    "filterLabel": "筛选{{label}}"
+  },
+  "answerLink": {
+    "title": "在浏览器中打开此链接吗？",
+    "cancel": "取消",
+    "open": "打开链接"
+  },
+  "answerImage": {
+    "withAlt": "[图片：{{alt}}]",
+    "plain": "[图片]"
+  },
+  "models": {
+    "customServer": "自定义服务器",
+    "provider": "提供商",
+    "capability": {
+      "tools": "读取文件夹和工具",
+      "passages": "使用查到的段落"
+    },
+    "toolsOff": "此版本下，会更改内容的工具已关闭",
+    "group": {
+      "subscription": "订阅",
+      "cloud": "云",
+      "local": "在此电脑上"
+    },
+    "listFailed": "无法读取模型列表。",
+    "defaultModel": "默认",
+    "automaticLookupFailed": "无法查找自动选择的模型。"
+  },
+  "modelField": {
+    "model": "模型",
+    "automatic": "自动",
+    "automaticWith": "自动：{{label}}",
+    "defaultModelOf": "{{provider}} 的默认模型",
+    "chooseAutomatically": "自动选择模型",
+    "effort": "思考强度",
+    "defaultEffort": "默认思考强度"
+  },
+  "modelPicker": {
+    "filterLabel": "筛选{{label}}",
+    "filterModels": "筛选模型",
+    "noProvider": "尚未设置提供商。请在设置的“LLM 提供商”下添加密钥或登录。",
+    "capabilityToolsOff": "{{capability}}。{{toolsOff}}",
+    "loading": "正在加载模型",
+    "listFailed": "无法列出模型。",
+    "openSettings": "打开提供商设置"
+  },
+  "cli": {
+    "effort": {
+      "low": "低",
+      "medium": "中",
+      "high": "高",
+      "xhigh": "超高",
+      "max": "最高",
+      "ultra": "极致"
+    },
+    "noModelPicked": "未选择模型",
+    "defaultModel": "默认",
+    "outdated": {
+      "line": "{{product}} {{version}} 版本过旧",
+      "lineNoVersion": "{{product}} 版本过旧",
+      "needsRelease": "需要 OpenCode {{line}}",
+      "noteRelease": "NexQ 已针对 OpenCode {{line}} 测试。请用 `{{command}}` 安装它，然后检查连接。",
+      "noteMinimum": "NexQ 需要 Claude Code {{version}} 或更高版本。请更新它，然后检查连接。",
+      "noteNewer": "NexQ 需要更新版本的 Claude Code。请更新它，然后检查连接。"
+    },
+    "codexApiKey": "此 Codex 登录使用的是 API 密钥。NexQ 需要用你的 ChatGPT 账户登录的 Codex：请运行 `codex login`，并选择“Sign in with ChatGPT”。"
+  }
+}

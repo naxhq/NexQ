@@ -1,0 +1,486 @@
+{
+  "aiResponse": {
+    "tabsLabel": "AI 回答选项卡",
+    "current": "当前",
+    "contentLabel": "AI 回答内容",
+    "historyLabel_other": "历史记录，{{count}} 条回答",
+    "history": "历史记录 ·",
+    "emptyHint": "按 <k>{{key}}</k> 获取 AI 协助",
+    "typeset": {
+      "title": "AI 文本",
+      "smaller": "缩小 AI 文本",
+      "larger": "放大 AI 文本",
+      "color": "AI 文本颜色",
+      "lineHeightShort": "行高",
+      "lineHeightLess": "减小行高",
+      "lineHeightMore": "增大行高",
+      "marginLess": "减小边距",
+      "marginMore": "增大边距",
+      "alignLeft": "左对齐",
+      "alignCenter": "居中对齐",
+      "alignRight": "右对齐",
+      "alignLeftShort": "左",
+      "alignCenterShort": "中",
+      "alignRightShort": "右"
+    },
+    "firstWords": "首字 {{time}}",
+    "showLines": "在转录文本中显示这些行",
+    "about": "涉及 {{lines}}",
+    "copy": "复制到剪贴板",
+    "unpin": "取消固定",
+    "pin": "固定回答"
+  },
+  "bookmarkPanel": {
+    "empty": "还没有书签。右键单击某一行或按 B 即可添加书签。",
+    "saved": "已保存 {{count}} 个",
+    "jumpToLine": "跳到该行",
+    "addNote": "添加备注…",
+    "remove": "移除书签"
+  },
+  "bookmarkToast": {
+    "bookmarked": "已添加书签",
+    "addNote": "+ 备注",
+    "dismiss": "忽略",
+    "notePlaceholder": "添加备注…",
+    "save": "保存"
+  },
+  "transcriptMenu": {
+    "bookmark": "书签",
+    "removeBookmark": "移除书签",
+    "addNote": "添加备注",
+    "copyText": "复制文本",
+    "help": {
+      "bookmark": "标记这一行，方便你稍后在“书签”中再次找到它。按 B 可为最新的一行添加书签。",
+      "removeBookmark": "取消这一行的书签。"
+    }
+  },
+  "contextScope": {
+    "option": {
+      "default": "操作默认",
+      "since_last_any": "自上次回答起",
+      "since_last_same": "自上次同一操作起",
+      "all": "整场会议",
+      "minutes": "最近 {{minutes}} 分钟"
+    },
+    "hint": {
+      "default": "每个操作各自的转录文本范围",
+      "defaultAgent": "{{agent}} 根据整场会议自行决定",
+      "since_last_any": "自任何回答以来的新发言",
+      "since_last_same": "自此操作上次运行以来的新发言",
+      "all": "到目前为止说过的所有内容"
+    },
+    "chipLabel": "转录文本范围：{{label}}",
+    "chipLabelOnce": "转录文本范围：{{label}}，仅用于下一个操作",
+    "once": "· 仅一次",
+    "dialog": "转录文本范围",
+    "heading": "让接下来的回答聚焦于",
+    "minutesGroup": "分钟",
+    "lastMinutes": "最近 {{minutes}} 分钟",
+    "customMinutes": "自定义分钟数（{{min}} 到 {{max}}）",
+    "min": "分钟",
+    "agentNote": "{{agent}} 的实时会话已经掌握整场会议，每次请求只发送新的行。这里只是告诉它该聚焦在哪里。",
+    "settingsNote": "每个操作的范围在 <s>设置 → AI 操作</s> 中设定。",
+    "keep": "保留给后续操作",
+    "help": {
+      "chip": "选择接下来的回答查看会议的多少内容。默认情况下，每个操作使用自己的范围。"
+    }
+  },
+  "dock": {
+    "group": "会议面板",
+    "moveMenu": "移动 {{title}}",
+    "locked": "布局已锁定：面板无法移动",
+    "unlock": "解锁布局",
+    "unlocked": "布局已解锁",
+    "collapse": "折叠为窄条",
+    "collapsed": "{{title}} 已折叠",
+    "hide": "隐藏 {{title}}",
+    "hidden": "{{title}} 已隐藏",
+    "expanded": "{{title}} 已展开",
+    "expand": "展开 {{panels}} 面板",
+    "tabList": "{{title}} 面板",
+    "tip": {
+      "lockedTitle": "布局已锁定",
+      "lockedHint": "点击锁图标可看到解锁选项",
+      "dragTitle": "拖动以移动",
+      "dragHint": "右键单击或按 Shift+F10 查看选项"
+    },
+    "dropNote": "放到高亮区域上即可重新排列。",
+    "dropNoteCancels": "取消。",
+    "titled": "{{title}}：{{label}}",
+    "overArea": "请移到有轮廓的区域上",
+    "moveCancelled": "已取消移动",
+    "tabPosition": "{{title}}：第 {{n}} 个选项卡，共 {{total}} 个",
+    "resizeGeneric": "调整面板大小",
+    "resizeBetween": "调整 {{a}} 和 {{b}} 的大小",
+    "resizePercent": "{{title}} {{percent}}%",
+    "defaultLayoutName": "布局",
+    "myLayout": "我的布局",
+    "drop": {
+      "noChange": "这里没有变化",
+      "panel": "面板",
+      "reorder": "重新排序",
+      "tabIn": "并入 {{name}} 的选项卡",
+      "tabWithOthers": "与其他面板合并为选项卡（窗口太小，无法拆分）",
+      "tabInSmall": "并入 {{name}} 的选项卡（窗口太小，无法拆分）",
+      "stackedHere": "{{label}}（堆叠在此）",
+      "edge": {
+        "left": "窗口左边缘",
+        "right": "窗口右边缘",
+        "top": "窗口上边缘",
+        "bottom": "窗口下边缘",
+        "center": "窗口"
+      },
+      "side": {
+        "left": "{{name}} 的左侧",
+        "right": "{{name}} 的右侧",
+        "top": "{{name}} 的上方",
+        "bottom": "{{name}} 的下方"
+      }
+    },
+    "moveOptions": {
+      "intoTabs": "与 {{name}} 合并为选项卡",
+      "tabWith": "与 {{name}} 组成选项卡",
+      "splitLeft": "拆分到左侧",
+      "splitRight": "拆分到右侧",
+      "splitTop": "拆分到上方",
+      "splitBottom": "拆分到下方",
+      "edgeLeft": "左边缘",
+      "edgeRight": "右边缘",
+      "edgeTop": "上边缘",
+      "edgeBottom": "下边缘"
+    },
+    "presets": {
+      "classic": "经典",
+      "focus": "专注",
+      "notes": "笔记",
+      "presenter": "演讲者",
+      "everything": "全部"
+    },
+    "preview": {
+      "groups_other": "{{count}} 个面板组"
+    },
+    "menu": {
+      "label": "布局",
+      "dragHint": "拖动面板上的圆点即可移动面板",
+      "layouts": "布局",
+      "deleted": "已删除“{{name}}”",
+      "undo": "撤销",
+      "yourLayouts": "你的布局",
+      "layoutName": "布局名称",
+      "rename": "重命名 {{name}}",
+      "delete": "删除 {{name}}",
+      "savePlaceholder": "将此布局另存为…",
+      "saveLabel": "新布局的名称",
+      "save": "保存",
+      "locked": "布局已锁定",
+      "lock": "锁定布局",
+      "reset": "重置为经典",
+      "panels": "面板",
+      "help": {
+        "button": "打开布局菜单：选择布局、保存你自己的布局，以及显示或隐藏面板。",
+        "preset": "把会议面板重新排列为此布局。你自己的布局仍会保留。",
+        "lock": "防止面板被意外拖动或调整大小。再按一次即可解锁。",
+        "unlock": "重新允许你拖动面板和调整面板大小。",
+        "reset": "把面板恢复为经典布局：转录文本在左，助手在右。",
+        "rename": "更改这个已保存布局的名称。",
+        "delete": "删除这个已保存的布局。关闭菜单之前，你都可以撤销。"
+      }
+    }
+  },
+  "opacityIndicator": {
+    "opaque": "不透明度 {{percent}}%"
+  },
+  "noTranscript": {
+    "title": "{{who}}：没有转录文本。",
+    "body": "NexQ 已听到 {{seconds}} 秒的音频，但没有收到“{{provider}}”返回的任何文本。",
+    "you": "你",
+    "them": "对方",
+    "theProvider": "提供商",
+    "openDevLog": "打开开发日志",
+    "changeProvider": "更改提供商",
+    "dismiss": "忽略转录警告：{{who}}"
+  },
+  "speakerStats": {
+    "speakers_other": "{{count}} 位说话人",
+    "none": "尚未跟踪到说话人。",
+    "justNow": "刚刚",
+    "secondsAgo": "{{count}} 秒前",
+    "minutesAgo": "{{count}} 分钟前",
+    "wordsShort": "{{count}} 字",
+    "clickToRename": "{{name}}，点击以重命名"
+  },
+  "chapter": {
+    "separator": "{{time}} 的章节：{{title}}"
+  },
+  "modeButtons": {
+    "ask": "提出问题",
+    "send": "发送问题",
+    "close": "关闭提问框",
+    "cancelFailed": "无法取消生成",
+    "generateFailed": "无法生成 AI 回答",
+    "sendFailed": "无法发送问题",
+    "screenshotQueued": "截图已添加。此回答完成后会打开提问框。",
+    "help": {
+      "Assist": "根据最近的转录文本和你的文档，回答最新的问题或话题。",
+      "WhatToSay": "写出你接下来可以说的话，用你自己的口吻，可以直接念出来。",
+      "Shorten": "把回答精简成 30 秒内能说完的内容。",
+      "FollowUp": "建议两三个你可以向对方提出的追问。",
+      "Recap": "总结到目前为止的会议：主题、决定和行动项。",
+      "AskQuestion": "打开一个输入你自己问题的框。你也可以粘贴或附加截图。",
+      "custom": "对到目前为止的会议运行你自己的操作。",
+      "stop": "再次点击即可停止此回答。",
+      "send": "把你的问题和附加的截图发送给 AI。按 Enter 发送。",
+      "close": "不发送并关闭提问框。按 Esc。"
+    }
+  },
+  "focusTooltip": {
+    "split": "聚焦 AI 面板",
+    "ai": "聚焦转录文本",
+    "transcript": "分屏视图"
+  },
+  "panels": {
+    "transcript": "转录文本",
+    "assistant": "助手",
+    "notes": "实时笔记",
+    "brief": "简报",
+    "points": "谈话要点",
+    "bookmarks": "书签",
+    "stats": "统计",
+    "calllog": "AI 调用日志",
+    "devlog": "开发日志"
+  },
+  "header": {
+    "recording": "正在录制",
+    "rec": "REC",
+    "online": "在线",
+    "inPerson": "线下",
+    "withKey": "{{name}}（{{key}}）",
+    "muteYou": "静音麦克风（你）",
+    "unmuteYou": "取消静音麦克风（你）",
+    "muteThem": "静音：对方",
+    "unmuteThem": "取消静音：对方",
+    "more": "更多视图选项",
+    "stats": "说话人统计",
+    "bookmarks": "书签",
+    "callLog": "AI 调用日志",
+    "devLog": "开发日志",
+    "menu": {
+      "stats": "说话人统计",
+      "bookmarks": "书签",
+      "callLog": "AI 调用日志",
+      "devLog": "开发日志",
+      "transparency": "透明度：{{percent}}%（点击循环切换）"
+    },
+    "stealth": {
+      "hiddenName": "已对屏幕共享隐藏",
+      "visibleName": "屏幕共享中可见",
+      "hiddenAria": "已对屏幕共享隐藏，点击以显示（{{shortcut}}）",
+      "visibleAria": "屏幕共享中可见，点击以隐藏（{{shortcut}}）"
+    },
+    "transparency": {
+      "name": "透明度：{{percent}}%",
+      "aria": "透明度：{{percent}}%（点击循环切换）"
+    },
+    "settings": "设置",
+    "minimize": {
+      "dashboard": "最小化到仪表板",
+      "tray": "隐藏到托盘",
+      "menuBar": "隐藏到菜单栏",
+      "aria": "{{name}}（{{shortcut}} 可将其唤回）"
+    },
+    "translate": "翻译",
+    "toggleTranslate": "切换自动翻译",
+    "inline": "行内",
+    "hover": "悬停",
+    "translateAll": "全部翻译",
+    "translating": "正在翻译…",
+    "translateAllAria": "翻译所有过往的转录片段",
+    "endMeeting": "结束会议",
+    "end": "结束",
+    "help": {
+      "muteYou": "停止转录你的麦克风。再按一次即可重新开启。",
+      "unmuteYou": "重新开始转录你的麦克风。",
+      "muteThem": "停止转录对方的音频。再按一次即可重新开启。",
+      "unmuteThem": "重新开始转录对方的音频。",
+      "focus": "依次切换三种视图：两个面板并排、仅 AI 面板、仅转录文本。",
+      "more": "打开其他视图选项：说话人统计、书签、AI 调用日志、开发日志和透明度。",
+      "stats": "显示每个人在这场会议中说了多少话。",
+      "bookmarks": "显示你添加了书签的行。按 B 可为最新的一行添加书签。",
+      "callLog": "显示发送给 AI 的每个请求，以及它的用时和大小。",
+      "devLog": "显示应用的技术消息。出问题时很有用。",
+      "stealthHidden": "NexQ 已对屏幕共享和录制隐藏，只有你能看到它。点击即可再次显示。",
+      "stealthVisible": "让此窗口不出现在屏幕共享和录制中，只有你能看到它。点击即可开启。",
+      "transparency": "依次切换此窗口的透明级别。每点击一次，就进入下一级。",
+      "settings": "打开设置。你的会议会继续进行，之后可以回到会议。",
+      "minimize": "把此窗口移开，不结束会议。",
+      "minimizeStealth": "隐藏此窗口，且不显示仪表板，这样共享的屏幕上不会出现任何内容。会议会继续进行。",
+      "translate": "在新的转录行出现时进行翻译。选择“行内”或“悬停”来决定在哪里阅读译文。",
+      "inline": "在每一行下方显示它的译文。",
+      "hover": "指向某一行时显示它的译文。",
+      "translateAll": "翻译这场会议中所有更早的行，而不只是新的行。",
+      "end": "停止转录和录音，并把这场会议保存到你的会议列表中。"
+    }
+  },
+  "toasts": {
+    "meetingEnded": "会议已结束",
+    "endFailed": "无法结束会议",
+    "alreadyTranslated": "全部 {{total}} 段都已翻译",
+    "translatedSome": "已翻译 {{newlyTranslated}} 段新内容（{{alreadyDone}} 段已缓存，共 {{total}} 段）",
+    "translatedAll": "已翻译全部 {{total}} 段",
+    "batchFailed": "批量翻译失败：{{error}}"
+  },
+  "pointsPanel": {
+    "anotherWorkspace": "其他工作区",
+    "firstNoteTitle": "谈话要点",
+    "allSaid": "已全部说完",
+    "leftToSay": "还剩 {{count}} 条要说",
+    "untitled": "无标题笔记",
+    "editedForMeeting": "已为本场会议编辑",
+    "editNote": "编辑这条笔记",
+    "readingSettings": "阅读设置",
+    "notes": "笔记",
+    "region": "谈话要点：{{title}}",
+    "readerHelp": "按 Enter 勾选当前行，或跳到建议的要点。大幅跳转后按 Backspace 返回。加号和减号调整文字大小。按空格键播放或暂停自动滚动。",
+    "saveFailed": "你的上一次更改尚未保存。它会继续尝试。",
+    "empty": "这条笔记是空的"
+  },
+  "questions": {
+    "region": "检测到的问题",
+    "cardAnswered": "问题：{{text}}。已回答",
+    "cardAssist": "问题：{{text}}。点击获取协助",
+    "listening": "正在聆听对方的问题",
+    "alreadyAnswered": "已回答",
+    "getAssistance": "为这个问题获取 AI 协助",
+    "answered": "已回答",
+    "assist": "协助",
+    "dismiss": "忽略问题",
+    "stillRunning": "另一个回答仍在进行中",
+    "generateFailed": "无法生成 AI 回答",
+    "help": {
+      "assist": "根据最近的转录文本回答这个问题。点击问题本身效果相同。",
+      "dismiss": "把这个问题从列表中移除。这不会停止已经在进行的回答。"
+    }
+  },
+  "responseFormat": {
+    "seconds": "{{value}} 秒",
+    "noNewTranscript": "自上次回答后没有新的转录文本",
+    "newLinesSent_other": "已发送 {{count}} 行新的转录文本",
+    "lines_other": "{{count}} 行转录文本"
+  },
+  "responseHistory": {
+    "label": "所有回答",
+    "title": "所有回答 · {{count}}",
+    "close": "关闭回答历史",
+    "pinned": "已固定"
+  },
+  "responseProgress": {
+    "phase": {
+      "sending": "正在发送…",
+      "waiting": "正在等待首字…",
+      "thinking": "思考中…",
+      "writing": "正在撰写…"
+    },
+    "loadingSources": "正在加载你的来源",
+    "answer": "回答",
+    "statusLabel": "{{label}}：{{phase}}"
+  },
+  "selectionBar": {
+    "group": "所选的转录行",
+    "placeholder": "询问有关这些行的问题",
+    "inputLabel": "询问有关所选行的问题",
+    "send": "发送有关所选行的问题",
+    "selected": "已选 {{count}} 行",
+    "modeAria": "{{name}}：针对所选的行",
+    "askAria": "{{name}}：针对所选的行提问",
+    "askName": "提问",
+    "clear": "清除选择",
+    "help": {
+      "mode": "只对你选中的行运行“{{label}}”，而不是整个对话。",
+      "ask": "打开一个框，让你就选中的行提出自己的问题。",
+      "send": "把你有关选中行的问题发送给 AI。",
+      "clear": "取消选择所有行并关闭此栏。"
+    }
+  },
+  "sideLanguage": {
+    "default": "默认：{{language}}",
+    "name": "{{label}}：语言",
+    "summary": "{{name}}：{{language}}",
+    "summaryNotice": "{{name}}：{{language}}。{{text}}",
+    "summaryRestarting": "{{name}}：{{language}}。正在重启",
+    "summaryNoticeRestarting": "{{name}}：{{language}}。{{text}}。正在重启",
+    "restartingShort": "正在重启…",
+    "speaks": "{{label}}：所说语言",
+    "restarting": "正在重启：{{label}}…"
+  },
+  "transcriptLine": {
+    "selectLine": "选择 {{speaker}} 在 {{time}} 说的行",
+    "clickToRename": "点击以重命名",
+    "confidence": "置信度：{{percent}}%",
+    "translating": "正在翻译…",
+    "bookmarkLine": "为 {{speaker}} 在 {{time}} 说的这一行添加书签",
+    "removeBookmarkLine": "移除 {{speaker}} 在 {{time}} 的书签",
+    "help": {
+      "bookmark": "把这一行保存到你的书签，方便再次找到。按 B 可为最新的一行添加书签。",
+      "removeBookmark": "取消这一行的书签。"
+    }
+  },
+  "statusBar": {
+    "llmTooltip": "LLM：{{provider}} / {{model}}",
+    "youTooltip": "你的 STT：{{engine}}",
+    "themTooltip": "对方的 STT：{{engine}}",
+    "roomTooltip": "现场的 STT：{{engine}}",
+    "switchFailed": "无法切换 AI 提供商：{{error}}",
+    "speakersDetected_other": "检测到 {{count}} 位说话人",
+    "updateAria": "查看 v{{version}} 的新增内容并安装",
+    "updateReady": "更新已就绪 · v{{version}}",
+    "whatsNew": "新增内容",
+    "mute": "静音：{{who}}",
+    "unmute": "取消静音：{{who}}",
+    "needsSetupAria": "{{tooltip}}。{{short}}：{{reason}}。{{action}}",
+    "needsSetupTip": "{{tooltip}} · {{short}}：{{reason}}。{{action}}。",
+    "loadingProviders": "正在加载提供商…",
+    "noProviders": "没有可用的提供商。请在设置中配置一个。",
+    "local": "本地",
+    "cloud": "云",
+    "subscription": "订阅",
+    "active": "使用中",
+    "running": "运行中",
+    "noVerified": "没有已验证的提供商。请先在设置中测试连接。",
+    "use": "使用 {{name}}",
+    "using": "正在使用 {{name}}",
+    "tiers": "快速 {{fast}}，深度 {{deep}}",
+    "modelHeading": "模型：{{provider}}",
+    "loadingModels": "正在加载…",
+    "noModels": "没有可用的模型"
+  },
+  "speakerNaming": {
+    "detected": "检测到新说话人：",
+    "dismiss": "忽略",
+    "dismissHelp": "关闭此卡片，并保留默认名称。",
+    "nameThis": "为这位说话人命名",
+    "placeholder": "例如：张教授",
+    "save": "保存",
+    "actuallyThis": "其实这是…"
+  },
+  "transcriptPanel": {
+    "capturing": "正在采集音频",
+    "capturingHint": "检测到语音后会显示在这里",
+    "empty": "开始一场会议即可查看转录文本",
+    "searchPlaceholder": "搜索转录文本…",
+    "search": "搜索转录文本",
+    "matches_other": "{{count}} 个匹配项",
+    "clearSearch": "清除搜索",
+    "text": "文本",
+    "smallerText": "缩小转录文本",
+    "largerText": "放大转录文本",
+    "textColor": "文本颜色",
+    "translation": "翻译",
+    "smallerTranslation": "缩小翻译文本",
+    "largerTranslation": "放大翻译文本",
+    "translationColor": "翻译颜色",
+    "scrollLatest": "滚动到最新",
+    "muted": "已静音",
+    "level": "{{who}}：音频电平",
+    "levels": "音频电平"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "help": {
+    "about": "关于{{label}}",
+    "default": "默认：{{value}}",
+    "learnMore": "了解更多",
+    "learnMoreAbout": "了解更多：{{label}}"
+  },
+  "on": "开",
+  "off": "关",
+  "actionNames": {
+    "Assist": "协助",
+    "WhatToSay": "说什么",
+    "Shorten": "精简",
+    "FollowUp": "追问",
+    "Recap": "回顾",
+    "AskQuestion": "提问",
+    "MeetingSummary": "摘要",
+    "ActionItemsExtraction": "行动项",
+    "BookmarkSuggestions": "书签",
+    "MeetingAsk": "询问会议"
+  }
+}

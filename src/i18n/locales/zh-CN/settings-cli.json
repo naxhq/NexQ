@@ -1,0 +1,212 @@
+{
+  "title": "订阅（本地 CLI）",
+  "beta": {
+    "label": "测试版",
+    "help": "仍在测试中。它可以使用，但可能还有不完善之处。"
+  },
+  "intro": "使用你在此电脑上自己的 Claude、Antigravity、Codex 或 OpenCode 登录。NexQ 永远看不到你的凭据。",
+  "tile": {
+    "help": "在下方显示 {{name}} 的连接、模型和备用设置。"
+  },
+  "state": {
+    "checking": "正在检查…",
+    "failed": "无法检查",
+    "connected": "已连接",
+    "api_billed": "API 账户",
+    "logged_out": "已退出登录",
+    "unknown": "登录状态未知",
+    "not_installed": "未安装",
+    "npm_only": "需要原生安装",
+    "outdated": "需要更新",
+    "pick_model": "选择模型",
+    "limited": "使用限额",
+    "error": "会话错误"
+  },
+  "line": {
+    "checking": "正在查找 {{product}}…",
+    "failed": "无法检查 {{product}}",
+    "notInstalled": "未安装",
+    "npmOnly": "检测到通过 npm 安装的 Claude Code。NexQ 需要原生安装程序。",
+    "pickModel": "已登录。请在下方为每个档位选择模型。",
+    "unknown": "已安装。无法获取登录状态。",
+    "apiKeyLogin": "使用 API 密钥登录，需要 ChatGPT",
+    "loggedOut": "未登录",
+    "limited": "已达到使用限额",
+    "stopped": "会话已停止",
+    "google": "已用 Google 登录",
+    "provider": "已登录某个提供商",
+    "loggedIn": "已登录",
+    "notSubscription": "不是订阅账户"
+  },
+  "outdated": {
+    "line": "{{product}} {{version}} 版本过旧",
+    "lineNoVersion": "{{product}} 版本过旧",
+    "needsRelease": "需要 OpenCode {{line}}",
+    "noteRelease": "NexQ 已针对 OpenCode {{line}} 测试。请用 `{{command}}` 安装它，然后检查连接。",
+    "noteMinimum": "NexQ 需要 Claude Code {{version}} 或更高版本。请更新它，然后检查连接。",
+    "noteNewer": "NexQ 需要更新版本的 Claude Code。请更新它，然后检查连接。",
+    "in": "在{{where}}中：",
+    "terminal": "终端"
+  },
+  "result": {
+    "couldntCheckWhy": "无法检查：{{error}}",
+    "couldntCheck": "无法检查",
+    "connected": "✓ 已连接",
+    "notSubscription": "不在你的订阅上",
+    "notLoggedIn": "未登录",
+    "loginUnavailable": "无法获取登录状态",
+    "npmOnly": "检测到 npm 安装。NexQ 需要原生安装程序。",
+    "updateNeeded": "需要更新",
+    "pickModel": "选择模型",
+    "notInstalled": "未安装",
+    "checked": "{{ago}}检查"
+  },
+  "ago": {
+    "justNow": "刚刚",
+    "minutes": "{{count}} 分钟前",
+    "hours": "{{count}} 小时前",
+    "days": "{{count}} 天前"
+  },
+  "binary": {
+    "version": "v{{version}}",
+    "help": "NexQ 在此电脑上找到该程序的位置：{{path}}"
+  },
+  "viewing": {
+    "line": "正在查看 {{name}}。NexQ 正在使用 {{inUse}}。",
+    "anotherProvider": "另一个提供商",
+    "use": "使用 {{name}}",
+    "useHelp": "让 {{name}} 成为在 NexQ 中回答的 AI。在 {{name}} 安装并登录之前，它保持关闭。",
+    "switchFailed": "无法切换到 {{name}}：{{message}}"
+  },
+  "check": {
+    "button": "检查连接",
+    "busy": "正在检查…",
+    "help": "重新查找 {{name}} 和你的登录，并刷新它的模型列表。"
+  },
+  "install": {
+    "npmNote": "NexQ 运行的是 Claude Code 的原生应用，而不是 npm 包。请用原生安装程序安装它，登录一次，然后检查连接。",
+    "linkHelp": "在浏览器中打开 {{name}} 的安装页面。",
+    "linkDefault": "安装 {{name}}",
+    "openFailed": "无法打开浏览器：{{message}}"
+  },
+  "login": {
+    "open": "打开终端以登录",
+    "help": "打开一个终端，让你登录 {{name}}。NexQ 看不到你在其中输入的内容。",
+    "waiting": "正在等待登录…",
+    "openFailed": "无法打开终端：{{message}}"
+  },
+  "apiBilled": {
+    "note": "此 {{name}} 登录按 API 账户计费，而不是按你的订阅。",
+    "hint": {
+      "claude_cli": "它仍可使用，但按 API 价格计费。要使用你的订阅，请在终端中用你的 {{name}} 账户登录（在那里运行 /login）。",
+      "codex_cli": "它仍可使用，但按 API 价格计费。要使用你的订阅，请在终端中用你的 {{name}} 账户登录，并选择“Sign in with ChatGPT”。",
+      "other": "它仍可使用，但按 API 价格计费。要使用你的订阅，请在终端中用你的 {{name}} 账户登录。"
+    }
+  },
+  "codexApiKey": "此 Codex 登录使用的是 API 密钥。NexQ 需要用你的 ChatGPT 账户登录的 Codex：请运行 `codex login`，并选择“Sign in with ChatGPT”。",
+  "agents": {
+    "claude_cli": {
+      "loginHint": "在终端中登录一次：Claude 会在那里打开并引导你完成。你的登录信息只在你和 Claude 之间。",
+      "installHint": "此电脑上没有安装 Claude Code。请安装它，登录一次，然后检查连接。",
+      "installLink": "安装 Claude Code"
+    },
+    "antigravity_cli": {
+      "loginHint": "在终端中登录一次：Antigravity 会在那里打开，并请你用 Google 登录。你的登录信息只在你和 Google 之间。",
+      "installHint": "此电脑上没有安装 Antigravity。请从 antigravity.google 安装它，登录一次，然后检查连接。",
+      "installLink": "获取 Antigravity",
+      "effortNote": "Antigravity 把思考强度写在模型名称里，所以没有单独的思考强度设置。"
+    },
+    "codex_cli": {
+      "loginHint": "在终端中登录一次：在那里选择“Sign in with ChatGPT”。你的登录信息只在你和 OpenAI 之间。",
+      "installHint": "此电脑上没有安装 Codex。请用 `npm i -g @openai/codex` 安装它，登录一次，然后检查连接。"
+    },
+    "opencode_cli": {
+      "loginHint": "在终端中登录一次：运行 `opencode auth login` 并选择一个提供商。你的凭据由 OpenCode 保管。NexQ 只使用你已登录的提供商的模型，也绝不会替你选择。",
+      "installHint": "此电脑上没有安装 OpenCode。请安装 NexQ 测试所用的版本（`{{command}}`），运行一次 `opencode auth login`，然后检查连接。",
+      "installLink": "获取 OpenCode",
+      "effortNote": "OpenCode 让每个模型按它自己的思考强度运行，所以没有单独的思考强度设置。"
+    }
+  },
+  "models": {
+    "title": "模型",
+    "appliesNext": "应用于下一个会话",
+    "unavailableClaude": "无法获取模型列表。显示的是标准模型。",
+    "unavailableOther": "无法获取模型列表。请登录并检查连接。",
+    "stale": "无法刷新模型列表。显示的是最近一次的列表。",
+    "latest": "最新",
+    "pinned": "固定版本",
+    "perUseGroup": "{{label}}（按用量付费）",
+    "pick": "选择模型",
+    "none": "没有可用的模型",
+    "defaultModel": "默认模型",
+    "noLongerClaude": "已不再提供",
+    "noLongerPick": "已不再提供。请选择其他模型。",
+    "noLongerUsing": "已不再提供，正在使用 {{model}}",
+    "notSupported": "不支持",
+    "effortNone": "此模型不支持设置思考强度。",
+    "defaultFirst": "列表中的第一个模型",
+    "defaultNone": "无，由你选择",
+    "fast": {
+      "model": {
+        "label": "快速模型",
+        "description": "实时回答和快速操作",
+        "help": "在会议进行时回答并运行快速操作的模型。模型越小，速度越快。"
+      },
+      "effort": {
+        "label": "快速思考强度",
+        "description": "回答前思考得多深",
+        "help": "快速模型在回答前投入多少思考。越低越快，越高越细致。"
+      },
+      "thinking": {
+        "label": "快速扩展思考",
+        "help": "让快速模型在回答前逐步推理。关闭时回复最快；开启时回答更有深度，但稍慢。"
+      }
+    },
+    "deep": {
+      "model": {
+        "label": "深度模型",
+        "description": "回顾和过往会议",
+        "help": "用于回顾和询问过往会议的模型。模型越大，读得越仔细，也越耗时。"
+      },
+      "effort": {
+        "label": "深度思考强度",
+        "description": "回答前思考得多深",
+        "help": "深度模型在回答前投入多少思考。越低越快，越高越细致。"
+      },
+      "thinking": {
+        "label": "深度扩展思考",
+        "help": "让深度模型在回答前逐步推理。关闭时回复最快；开启时回答更有深度，但稍慢。"
+      }
+    },
+    "thinkingHint": "关闭：回复最快 · 开启：推理更深入，但较慢"
+  },
+  "effort": {
+    "low": "低",
+    "medium": "中",
+    "high": "高",
+    "xhigh": "超高",
+    "max": "最高",
+    "ultra": "极致"
+  },
+  "opencode": {
+    "privacy": "OpenCode 不会保留你会议的任何内容：它的会话只存在于内存中。",
+    "noProvider": "尚未连接任何提供商。请运行 `opencode auth login`，然后检查连接。",
+    "connected": "已连接：{{providers}}。请为每个档位选择模型；NexQ 绝不会替你选择。",
+    "perUseKey": "{{label}}（此电脑上的密钥，按用量付费）"
+  },
+  "fallback": {
+    "title": "备用",
+    "description": "在 {{name}} 不可用时（未登录、达到使用限额、崩溃）负责回答。",
+    "none": "无",
+    "firstModel": "提供商的第一个模型",
+    "loading": "正在加载模型…",
+    "provider": {
+      "label": "备用提供商",
+      "help": "在 {{name}} 无法回答时替你回答的另一个 AI，这样会议就不会没有帮助。它需要在“设置 > LLM”中单独设置。"
+    },
+    "model": {
+      "label": "备用模型",
+      "help": "备用提供商使用的模型。保持为第一个模型，即由提供商自行选择。"
+    }
+  }
+}

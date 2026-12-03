@@ -1,0 +1,293 @@
+{
+  "context": {
+    "units": {
+      "thousand": "{{value}}k",
+      "million": "{{value}}M",
+      "bytes": "{{value}} B",
+      "kilobytes": "{{value}} KB",
+      "megabytes": "{{value}} MB",
+      "ms": "{{value}}ms"
+    },
+    "chunks_other": "{{count}} 个片段",
+    "tokens_other": "{{count}} 个 Token",
+    "panel": {
+      "title": "会议上下文",
+      "smartSearchActive": "智能搜索已启用",
+      "loaded_other": "已加载的上下文（{{count}} 个文件）"
+    },
+    "instructions": {
+      "label": "自定义指令",
+      "chars_other": "{{count}} 个字符",
+      "approxTokens_other": "约 {{count}} 个 Token",
+      "placeholder": "添加用于 AI 回答的自定义指令…"
+    },
+    "upload": {
+      "choose": "选择文件",
+      "adding": "正在添加文件",
+      "hint": "PDF、文本、Markdown 或 Word。你也可以把它们拖放到此窗口。",
+      "aboutAdding": "关于添加文件",
+      "filterName": "上下文文件",
+      "failed_other": "{{count}} 个无法读取",
+      "skipped_other": "{{count}} 个不是 PDF、文本、Markdown 或 Word 文件",
+      "pair": "{{first}}，{{second}}",
+      "sentence": "{{text}}。",
+      "nothingAdded": "没有添加任何内容。"
+    },
+    "rag": {
+      "approxTokensPerQuery": "约 {{k}}k Token/次查询",
+      "rebuild": "重建",
+      "test": "测试",
+      "help": {
+        "rebuild": "全部重建。重新读取每个已加载的文件并重建搜索索引，可能需要一段时间。",
+        "test": "测试搜索。提出一个问题，查看搜索从你的文档中找到了哪些片段，以及 AI 如何根据它们作答。"
+      }
+    },
+    "resource": {
+      "approxTokens": "约 {{amount}} 个 Token",
+      "badge": {
+        "new": "新",
+        "indexed": "已索引",
+        "notIndexed": "未索引"
+      },
+      "reindex": "重新索引文件",
+      "reindexed": "已重新索引“{{name}}”",
+      "reindexFailed": "无法重新索引文件，请尝试移除后重新添加",
+      "remove": "移除文件",
+      "confirmRemove": "再次点击以确认移除",
+      "help": {
+        "reindex": "重新索引文件。重新读取此文件，并重建它在搜索索引中的部分。",
+        "remove": "移除文件。把此文件从会议上下文中取出。需点击两次确认。"
+      }
+    },
+    "budget": {
+      "title": "Token 预算",
+      "used": "已使用 {{used}} / {{limit}} 个 Token（{{percent}}%）",
+      "meter": "Token 预算使用情况",
+      "segment": "{{label}}：约 {{tokens}} 个 Token",
+      "legend": "{{label}}：约 {{tokens}}"
+    },
+    "test": {
+      "title": "测试知识库",
+      "subtitle": "搜索文档，并用你的知识库获取 AI 回答",
+      "close": "关闭（Esc）",
+      "searchModel": "搜索模型",
+      "llmModel": "LLM 模型",
+      "noModel": "无模型",
+      "topK": "前 {{count}} 个",
+      "try": "试试：",
+      "templates": {
+        "background": {
+          "label": "背景",
+          "query": "这位候选人的教育背景是什么？"
+        },
+        "experience": {
+          "label": "经历",
+          "query": "他们有哪些相关的工作经历？"
+        },
+        "skills": {
+          "label": "技能",
+          "query": "他们的主要技术技能是什么？"
+        },
+        "strengths": {
+          "label": "优势",
+          "query": "他们的主要优势是什么？"
+        },
+        "summary": {
+          "label": "摘要",
+          "query": "简要总结已上传的文档"
+        }
+      },
+      "placeholder": "询问有关你的文档的问题…",
+      "ask": "提问",
+      "searching": "正在搜索…",
+      "generating": "正在生成…",
+      "help": {
+        "ask": "提问。在你的文档中搜索最匹配的片段，再让 AI 据此作答。此测试不会保存任何内容。"
+      },
+      "errorTitle": "错误",
+      "emptyHint": "提出一个问题，即可搜索你的文档并获得 AI 回答",
+      "searchingKnowledgeBase": "正在搜索知识库…",
+      "aiAnswer": "AI 回答",
+      "copyResponse": "复制回答",
+      "thinking": "思考中…",
+      "noResults": "未找到结果",
+      "noResultsHint": "请换一个查询，或检查你的文档是否已建立索引",
+      "retrieved_other": "已检索到 {{count}} 个片段",
+      "approxTokensTotal_other": "约 {{count}} 个 Token",
+      "chunkNumber": "#{{index}}",
+      "chunkTokens": "~{{count}}t",
+      "copyChunk": "复制片段"
+    }
+  },
+  "memory": {
+    "kinds": {
+      "person": {
+        "singular": "人物",
+        "plural": "人物"
+      },
+      "decision": {
+        "singular": "决定",
+        "plural": "决定"
+      },
+      "open_item": {
+        "singular": "未决事项",
+        "plural": "未决事项"
+      },
+      "fact": {
+        "singular": "事实",
+        "plural": "事实"
+      },
+      "preference": {
+        "singular": "偏好",
+        "plural": "偏好"
+      }
+    },
+    "unsupported": "转录文本中未找到",
+    "forgottenMeanwhile": "它在此期间已被忘记，所以没有再次保存。",
+    "form": {
+      "kind": "类型",
+      "title": "标题",
+      "titlePlaceholder": "一个简短的名称，例如 Priya Shah 或 预算上限",
+      "text": "要记住的内容",
+      "cancel": "取消",
+      "saving": "正在保存",
+      "save": "保存",
+      "add": "添加"
+    },
+    "provenance": {
+      "addedByYou": "由你添加",
+      "theMeeting": "该会议",
+      "from": "来自 {{title}}",
+      "fromAt": "来自 {{title}} · {{time}}"
+    },
+    "dialog": {
+      "addTitle": "添加到记忆",
+      "editTitle": "编辑记忆",
+      "forget": "忘记",
+      "edit": "编辑"
+    },
+    "suggestion": {
+      "reviewed": "已审阅",
+      "reviewedFor": "已审阅：{{title}}",
+      "dismiss": "忽略",
+      "edit": "编辑",
+      "save": "保存",
+      "couldntDismiss": "无法忽略：{{error}}",
+      "couldntSave": "无法保存：{{error}}",
+      "couldntSaveNamed": "无法保存 {{title}}：{{error}}"
+    },
+    "row": {
+      "edit": "编辑",
+      "forget": "忘记",
+      "open": "{{title}}，{{kind}}",
+      "actions": "{{title}} 的操作"
+    },
+    "section": {
+      "title": "记忆",
+      "info": "AI 在这里应该记住的内容：人物、决定、事实和偏好。只用于此工作区的回答，不会用在其他地方。会议结束后它可以提出建议项，在你保存之前不会保留任何内容。忘记某一项会将其删除。",
+      "infoLabel": "关于记忆",
+      "add": "添加到记忆",
+      "reading": "正在阅读会议，寻找值得记住的内容",
+      "suggestFailed": "无法获取建议：{{error}}",
+      "suggestFailedHint": "请检查设置中的 AI 模型，然后在会议中重试。",
+      "dismiss": "忽略",
+      "none": "在那场会议中没有发现需要新记住的内容。",
+      "suggestions": "建议",
+      "suggestionCount_other": "{{count}} 条建议",
+      "suggestionCountFrom_other": "来自 {{meeting}} 的 {{count}} 条建议",
+      "saveAllReviewed": "保存所有已审阅项",
+      "saveAllReviewedCount": "保存所有已审阅项（{{count}}）",
+      "loadFailed": "无法加载记忆：{{error}}",
+      "empty": "还没有记住任何内容。",
+      "listLabel": "记忆项",
+      "listNoun": "记忆项",
+      "suggestAfterMeetings": "会议后提出建议",
+      "aboutSuggesting": "关于会议后提出建议",
+      "suggestingInfo": "在此处的会议结束后，它的转录文本会通过最多 4 次调用发送给 {{model}}（很长的会议会保留开头和结尾）。它最多提出 8 项建议。在你保存之前不会保留任何内容。",
+      "model": "模型",
+      "modelFor": "建议所用的模型：{{model}}",
+      "changeFailed": "无法更改：{{error}}",
+      "forgetFailed": "无法忘记：{{error}}",
+      "forgetTitle": "忘记 {{title}}？",
+      "forgetBody": "它会从此工作区的记忆中删除，AI 将不再使用它。",
+      "forgetConfirm": "忘记",
+      "forgetKeep": "保留",
+      "showAllTitle": "记忆",
+      "showAllNoun": "记忆"
+    },
+    "model": {
+      "dialogTitle": "记忆建议所用的模型",
+      "dialogDescription": "用于这次以及之后的每次建议。",
+      "readFailed": "无法读取记忆建议所用的模型。",
+      "saveFailed": "无法保存该模型。请重试。"
+    },
+    "suggestFromMeeting": {
+      "button": "根据这场会议提出建议",
+      "reading": "正在阅读会议",
+      "fileFirst": "请先把这场会议归入一个工作区。",
+      "model": "模型",
+      "modelFor": "建议所用的模型：{{model}}",
+      "waiting_other": "此工作区的记忆中有 {{count}} 条建议待处理",
+      "nothingNew": "在这场会议中没有发现需要新记住的内容",
+      "failed": "无法获取建议：{{error}}"
+    }
+  },
+  "voiceprint": {
+    "units": {
+      "thousand": "{{value}}k",
+      "million": "{{value}}M"
+    },
+    "layers": {
+      "instructions": "指令和记忆",
+      "meetings": "会议",
+      "documents": "文档",
+      "folders": "文件夹",
+      "conversation": "对话"
+    },
+    "legend": {
+      "none": "无",
+      "searchedAll": "提问时搜索 · 共 {{available}}",
+      "searchedIndexed": "提问时搜索 · 已索引 {{available}}",
+      "sentSearchedAll": "已发送 {{sent}} · 提问时搜索 · 共 {{available}}",
+      "sentSearchedIndexed": "已发送 {{sent}} · 提问时搜索 · 已索引 {{available}}"
+    },
+    "context": {
+      "label": "回答看到了什么",
+      "describeGroup_other": "{{layer}}：{{count}} 个较小的项目，{{tokens}} 个 Token",
+      "describeItem": "{{layer}}：{{title}}，{{tokens}} 个 Token，相关度 {{percent}}%",
+      "describeItemPinned": "{{layer}}：{{title}}，{{tokens}} 个 Token，相关度 {{percent}}%，已固定",
+      "summary": "已使用 {{used}}/{{budget}} 个 Token",
+      "windowOnly": "模型窗口 {{window}}",
+      "windowCut_other": "模型窗口 {{window}}，找到 {{count}} 个但被截掉",
+      "viewAsGraph": "以图表查看",
+      "viewAsList": "以列表查看",
+      "graphLabel": "上下文图表，每个项目一根柱。请使用左右方向键。",
+      "hintTip": "{{layer}}：提问时搜索，范围内有 {{tokens}} 个 Token",
+      "nothingYet": "上下文中暂无内容",
+      "nothingYetDot": "上下文中暂无内容。",
+      "listCaption": "回答看到或排除的每个项目",
+      "colItem": "项目",
+      "colLayer": "层",
+      "colTokens": "Token",
+      "colRelevance": "相关度",
+      "colState": "状态",
+      "included": "已包含",
+      "cut": "已截掉",
+      "includedPinned": "已包含，已固定",
+      "cutPinned": "已截掉，已固定",
+      "searchedLabel": "提问时搜索",
+      "searchedAll": "{{layer}}：提问时搜索，共 {{tokens}} 个 Token",
+      "searchedIndexed": "{{layer}}：提问时搜索，已索引 {{tokens}} 个 Token"
+    },
+    "meetings": {
+      "groupLabel_other": "{{count}} 场会议，从最早到最新。请使用左右方向键。",
+      "barLabel": "{{title}}，{{date}}，{{length}}",
+      "barTip": "{{date}}，{{length}}",
+      "lengthUnknown": "时长未知",
+      "underMinute": "不到 1 分钟",
+      "minutes": "{{count}} 分钟",
+      "hours": "{{hours}} 小时",
+      "hoursMinutes": "{{hours}} 小时 {{minutes}} 分钟"
+    }
+  }
+}

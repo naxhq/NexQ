@@ -1,0 +1,743 @@
+{
+  "shortcut": {
+    "reset": "重置",
+    "pressKeys": "请按键…",
+    "recordingLabel": "请按新的快捷键，或按 Esc 取消",
+    "changeLabel": "更改快捷键，当前为 {{keys}}",
+    "alreadyUsed": "{{keys}} 已被“{{action}}”使用",
+    "set": "快捷键已设为 {{keys}}"
+  },
+  "hotkeys": {
+    "title": "键盘快捷键",
+    "description": "当 NexQ 窗口处于焦点时，这些按键会在会议中运行 AI 操作。点击某个绑定，然后按新的按键。按 Esc 取消。",
+    "reset": {
+      "label": "重置为默认值",
+      "aria": "将所有快捷键重置为默认值",
+      "help": "把六个操作按键恢复为原来的按键。“常规”下的快捷键不会更改。"
+    },
+    "badKey": "不能使用该按键。请试试字母、数字、Space、F 键或方向键。",
+    "alreadyUsed": "{{keys}} 已被“{{action}}”使用",
+    "nowIs": "{{action}}现在是 {{keys}}",
+    "resetDone": "快捷键已重置为默认值",
+    "pressFor": "请为{{action}}按一个键。按 Esc 取消。",
+    "pressKey": "请按键…",
+    "changeFor": "更改{{action}}的快捷键，当前为 {{keys}}",
+    "cancel": "取消",
+    "footer": "更改会自动保存。在文本框中输入时，操作按键不会触发。",
+    "names": {
+      "mode_assist": "协助",
+      "mode_say": "说什么",
+      "mode_shorten": "精简",
+      "mode_followup": "追问",
+      "mode_recap": "回顾",
+      "mode_ask": "提问",
+      "assistAnyApp": "在任意应用中协助",
+      "capture": "把屏幕截图放入提问框",
+      "stealth": "共享屏幕时隐藏",
+      "settings": "打开设置",
+      "bookmark": "添加书签",
+      "stats": "说话人统计",
+      "bookmarks": "书签面板",
+      "mute": "静音",
+      "notes": "立即更新笔记",
+      "closePanels": "关闭已打开的面板"
+    },
+    "where": {
+      "bookmark": "悬浮窗，会议中",
+      "stats": "悬浮窗，会议中",
+      "bookmarks": "悬浮窗，会议中",
+      "mute": "悬浮窗，会议中",
+      "notes": "会议窗口",
+      "closePanels": "悬浮窗"
+    },
+    "actions": {
+      "mode_assist": {
+        "description": "回答刚才所说的内容。",
+        "help": "请 AI 给出最符合当前对话的回答。NexQ 窗口处于焦点时可用。"
+      },
+      "mode_say": {
+        "description": "建议接下来要说的话。",
+        "help": "根据最近几行，写出一段你可以大声说出的回复。这只是建议，说什么仍由你决定。"
+      },
+      "mode_shorten": {
+        "description": "把上一个回答变短。",
+        "help": "用更少的字重写上一个回答。需要快速作答时很有用。"
+      },
+      "mode_followup": {
+        "description": "建议一个追问的问题。",
+        "help": "根据到目前为止的对话，建议接下来可以问的问题。"
+      },
+      "mode_recap": {
+        "description": "总结到目前为止的会议。",
+        "help": "给出到目前为止所说内容的简短回顾。它只使用转录文本，不使用你的文档。"
+      },
+      "mode_ask": {
+        "description": "输入你自己的问题。",
+        "help": "打开提问框，让你为 AI 输入问题。按 Enter 发送。"
+      }
+    },
+    "other": {
+      "title": "其他快捷键",
+      "description": "这些按键在别处设置或是固定的，在此列出仅供参考。",
+      "fixedHelp": "固定的按键，无法在这里更改。",
+      "assistAnyApp": "在任意应用中协助（在“常规”中更改）",
+      "assistAnyAppHelp": "不用切换到 NexQ 就能请求回答。请在“常规”的“共享屏幕时隐藏”下更改。",
+      "capture": "把屏幕截图放入提问框（在“常规”中更改）",
+      "captureHelp": "把鼠标所在的屏幕附加到提问框。请在“常规”中更改。",
+      "stealth": "共享屏幕时隐藏（在“常规”中更改）",
+      "stealthHelp": "在任意应用中显示或隐藏 NexQ 在屏幕共享和录制中的画面。请在“常规”中更改。",
+      "startEnd": "开始/结束会议（任意应用）",
+      "startEndHelp": "在任意应用中开始会议，或结束正在进行的会议。此按键是固定的。",
+      "switchView": "在悬浮窗和仪表板之间切换（任意应用）",
+      "switchViewHelp": "在小型会议悬浮窗和完整窗口之间切换。此按键是固定的。",
+      "where": "{{action}}（{{where}}）",
+      "bookmarkHelp": "标记会议的这一刻，方便你之后找到它。",
+      "statsHelp": "显示到目前为止每个人说了多少话。",
+      "bookmarksHelp": "打开你标记的时刻列表。",
+      "muteHelp": "为 NexQ 静音或取消静音你的麦克风。通话中的其他人不受影响。",
+      "notesHelp": "让实时笔记立即更新，而不是等待。",
+      "closePanelsHelp": "关闭所有打开的面板并回到转录文本。",
+      "settingsHelp": "在 NexQ 的任何位置打开此“设置”界面。此按键是固定的。"
+    }
+  },
+  "retention": {
+    "title": "保留录音和转录文本",
+    "description": "除非你选择一个期限，否则不会删除任何内容。NexQ 每天检查一次，绝不会在会议期间检查。你用“保留”固定的会议不会被动，保存到你的导出文件夹的副本也不会。录音会移到{{trash}}。",
+    "previewFailed": "无法检查将会移除什么，所以没有更改任何内容",
+    "periods": {
+      "forever": "永久",
+      "1y": "1 年",
+      "3m": "3 个月",
+      "1m": "1 个月",
+      "1w": "1 周",
+      "1d": "1 天"
+    },
+    "audio": {
+      "label": "保留音频录音",
+      "help": "会议的音频在此电脑上保留多久。较旧的录音会移到{{trash}}，所以你仍可以找回。"
+    },
+    "transcripts": {
+      "label": "保留转录文本",
+      "help": "会议的文字转录文本保留多久。期限越短越能释放空间，但转录文本一旦消失就无法恢复。"
+    },
+    "deleteMeeting": {
+      "label": "改为删除整场会议",
+      "description": "转录文本过期时，会议会随之一起删除：摘要、笔记、行动项和录音。",
+      "foreverNote": "在转录文本不是永久保留时适用。",
+      "help": "转录文本过期时，移除整场会议，而不只是转录文本。保持关闭则会保留摘要、笔记和行动项。"
+    },
+    "confirm": {
+      "titleSave": "保存这个期限？",
+      "titleRemove": "移除比这更早的内容？",
+      "save": "保存",
+      "saveAndRemove": "保存并移除",
+      "summary": "录音：{{audio}}。转录文本：{{transcripts}}。",
+      "summary_wholeMeeting": "录音：{{audio}}。转录文本：{{transcripts}}，并删除整场会议。",
+      "nothingYet": "目前还没有这么旧的内容，所以现在不会移除任何内容。更早的内容会从下一次每日检查起被移除。",
+      "willRemove": "NexQ 会在下一次每日检查时移除以下内容，之后随着内容变旧，会再次移除：",
+      "listLabel": "将被移除的内容"
+    }
+  },
+  "stealth": {
+    "names": {
+      "assist": "协助",
+      "capture": "把屏幕截图放入提问框",
+      "stealth": "共享屏幕时隐藏"
+    },
+    "toggleFailed": "无法更改屏幕共享可见性：{{error}}",
+    "hide": {
+      "label": "共享屏幕时隐藏",
+      "description": "NexQ 仍显示在你的屏幕上，但不会出现在屏幕共享、录制或截图中（Zoom、Teams、Meet、OBS 等）。请仅在允许的场合使用。",
+      "help": "让别人看不到 NexQ 的窗口，而你仍能看到它们。它适用于大多数屏幕共享和录制工具。",
+      "unsupported": "此电脑上不可用。"
+    },
+    "shortcut": {
+      "label": "快捷键",
+      "description": "在任意应用中都有效。托盘菜单和会议悬浮窗中也有。",
+      "help": "在任意应用中开启或关闭“共享屏幕时隐藏”的按键。请选一个没有其他程序使用的按键。"
+    },
+    "assist": {
+      "label": "在任意应用中协助",
+      "description": "会议期间，不用切换到 NexQ 就能请求回答。空格键只在悬浮窗中有效。",
+      "help": "在另一个应用位于前台时请 AI 给出回答，这样你在通话中无需切换窗口。"
+    },
+    "capture": {
+      "label": "把屏幕截图放入提问框",
+      "description": "会议期间，把鼠标所在的屏幕附加到提问框。由你自己发送。",
+      "noImages": "已关闭：此 AI 无法读取图片。请使用 Claude（订阅）或 OpenCode。",
+      "help": "为鼠标所在的屏幕截一张图并放入提问框。在你按下发送之前不会发送任何内容。"
+    }
+  },
+  "network": {
+    "title": "网络",
+    "description": "NexQ 如何连接 AI、语音和翻译服务。Ollama 和 LM Studio 等本地应用从不使用代理。",
+    "webViewNote": "Web Speech、Azure MAI Streaming 和更新说明运行在应用的网页视图中。无论你在这里选哪种模式，它们都只遵循 Windows 的代理设置。",
+    "mode": {
+      "label": "代理模式",
+      "system": "系统",
+      "none": "不使用代理",
+      "manual": "手动",
+      "systemNote": "使用系统设置以及 HTTPS_PROXY、HTTP_PROXY 和 NO_PROXY 中的代理。不支持代理自动配置脚本（PAC、WPAD）：请使用“手动”并输入代理地址。",
+      "noneNote": "直接连接，忽略此电脑上的任何代理。",
+      "manualNote": "让 AI、语音和翻译的流量通过下方的代理。",
+      "help": "代理是你的网络用来转发互联网流量的服务器。“系统”会遵循此电脑的设置，对大多数人来说是正确的选择。"
+    },
+    "url": {
+      "label": "代理地址",
+      "description": "http、https 或 socks5。不带前缀时使用 http。",
+      "help": "你的代理服务器地址，例如 proxy.company.com:8080。你离开此字段时就会生效。",
+      "placeholder": "http://proxy.company.com:8080"
+    },
+    "user": {
+      "label": "用户名（可选）",
+      "none": "无",
+      "help": "只有在你的代理要求登录时才需要。否则请留空。"
+    },
+    "password": {
+      "label": "密码",
+      "description": "密码保存在系统凭据存储中，而不是设置里。",
+      "help": "你离开此字段时会保存到 Windows 凭据管理器，绝不会保存在 NexQ 的设置文件里。NexQ 无法再把它显示给你。",
+      "saved": "已保存。输入新密码可替换",
+      "remove": "移除已保存的密码",
+      "saveFailed": "无法保存密码：{{error}}",
+      "removeFailed": "无法移除密码：{{error}}"
+    },
+    "bypass": {
+      "label": "不使用代理的地址（可选）",
+      "none": "无",
+      "description": "用逗号分隔。主机名、*.domain、IP 地址和范围都可以。",
+      "help": "NexQ 不经过代理直接访问的地址，例如公司服务器。其他所有内容仍通过代理。",
+      "placeholder": "intranet.company.com, *.internal, 10.0.0.0/8"
+    },
+    "test": {
+      "label": "测试连接",
+      "testing": "正在测试…",
+      "help": "应用你输入的内容，然后像 NexQ 那样发出一个测试请求。它会显示是否成功以及速度如何。",
+      "okDirect": "已直接连接，用时 {{ms}} 毫秒。",
+      "okVia": "已通过 {{via}} 连接，用时 {{ms}} 毫秒。",
+      "failed": "连接失败。"
+    }
+  },
+  "thinking": {
+    "label": "思考",
+    "description": "关闭时回答更快。并非每个模型都支持；NexQ 会自动回退。",
+    "help": "让推理模型在回答前先思考。思考得越多，回答可能越好，但耗时更长、费用更高。",
+    "options": {
+      "auto": "自动",
+      "off": "关",
+      "low": "低",
+      "high": "高"
+    },
+    "advanced": "高级：额外的请求 JSON",
+    "advancedHelp": "显示一个字段，用于填写随每个请求发送给此 AI 的额外设置。大多数人都用不到。",
+    "json": {
+      "label": "额外的请求 JSON",
+      "description": "合并到每个请求中的 JSON 对象，位于 NexQ 自己的字段之后。",
+      "ollamaNote": "“options”会逐键合并。",
+      "ignored": "“model”、“messages”和“stream”会被忽略。",
+      "invalid": "{{error}}。在修正之前不会发送任何内容。",
+      "help": "此 AI 的额外选项，例如更大的上下文长度。只有有效的 JSON 才会被保存或发送；留空则不发送任何额外内容。",
+      "empty": "空",
+      "placeholder": "{\"top_p\": 0.9}",
+      "placeholderOllama": "{\"options\": {\"num_ctx\": 8192}}"
+    }
+  },
+  "detection": {
+    "unsupported": "目前仅在 Windows 上可用；macOS 支持即将推出。",
+    "policy": {
+      "ask": "询问",
+      "auto": "自动开始",
+      "autoAria": "自动开始",
+      "off": "不询问"
+    },
+    "enabled": {
+      "label": "检测会议",
+      "description": "当这些应用中开始通话时，会弹出一个小提示，询问是否启动 NexQ，并以该通话命名。NexQ 只检查哪个应用在使用你的麦克风；在你开始之前绝不会收听。",
+      "help": "监视哪些应用在使用你的麦克风，并在通话类应用使用时提示你开始会议。在你说开始之前，它绝不会录音或收听。"
+    },
+    "apps": {
+      "label": "在以下应用中开始通话时",
+      "groupLabel": "对每个应用怎么做",
+      "description": "“询问”会显示提示。“自动开始”不经询问就开始会议，“不询问”则不理会该应用。聊天类应用默认是“不询问”，因为那里的通话只是附带功能。浏览器中的通话会根据当前标签页识别。",
+      "help": "按应用选择：“询问”会显示提示，“自动开始”会立即开始会议，“不询问”则忽略该应用。会议类应用默认为“询问”，聊天类应用默认为“不询问”。"
+    },
+    "endWhenCallEnds": {
+      "label": "通话结束时结束会议",
+      "description": "只适用于从检测到的通话开始的会议，绝不适用于手动或线下会议。先会有 30 秒倒计时通知，选择“继续”可以取消。",
+      "help": "当通话应用不再使用麦克风时，替你结束会议。30 秒的通知让你可以选择让会议继续。"
+    },
+    "startAs": {
+      "label": "开始为",
+      "description": "检测到的会议会归入你的默认工作区 {{workspace}}，并在它设有场景时使用该场景开始。你可以在提示中选择其他工作区。",
+      "help": "检测到的会议开始时使用的场景，它决定 AI 如何提供帮助。默认工作区自己设有场景时，以它的场景为准。"
+    },
+    "dismiss": {
+      "label": "在此之后隐藏提示",
+      "help": "开始提示在自行消失之前会等待多久。选择“通话结束前”则会在整个通话期间一直显示。",
+      "options": {
+        "0": "通话结束前",
+        "30": "30 秒",
+        "60": "1 分钟",
+        "120": "2 分钟"
+      }
+    },
+    "check": {
+      "label": "检查通话",
+      "description": "每次检查只需几毫秒。越频繁，通话开始后提示出现得越快。",
+      "help": "NexQ 多久查看一次哪些应用在使用麦克风。检查越快，越早发现通话，而且几乎没有开销。",
+      "options": {
+        "1": "每 1 秒",
+        "2": "每 2 秒",
+        "3": "每 3 秒",
+        "5": "每 5 秒",
+        "10": "每 10 秒"
+      }
+    }
+  },
+  "general": {
+    "language": {
+      "label": "语言",
+      "description": "NexQ 自己界面的语言。默认是英语。",
+      "help": "立即更改 NexQ 界面中的文字，无需重启。标有“预览”的语言由机器翻译，尚未经过审阅；许可证和隐私文本仍保持英文。",
+      "preview": "{{name}}（预览）"
+    },
+    "theme": {
+      "label": "主题",
+      "description": "选择你偏好的外观",
+      "help": "深色、浅色，或跟随 Windows。它只更改颜色。",
+      "dark": "深色",
+      "light": "浅色",
+      "system": "系统"
+    },
+    "behavior": {
+      "title": "行为"
+    },
+    "autoSummary": {
+      "label": "自动摘要",
+      "description": "会议结束时生成会议摘要",
+      "help": "在你结束会议时立刻写出摘要、行动项和标题。它会把转录文本发送给你选择的 AI，所以如果你想每次自己决定，请把它关闭。"
+    },
+    "aiTitles": {
+      "label": "AI 标题",
+      "description": "根据所说的内容为每场会议命名。你自己输入的标题绝不会被更改。",
+      "help": "用对话中提取的简短名称给每场会议命名，而不是用日期。你自己输入的标题不会被动。"
+    },
+    "startOnLogin": {
+      "label": "登录时启动",
+      "description": "登录时自动启动 NexQ",
+      "help": "你登录 Windows 时在后台打开 NexQ，使会议检测处于就绪状态。它不会开始录音。"
+    },
+    "export": {
+      "title": "导出",
+      "label": "把会议保存到文件夹",
+      "description": "每场会议结束后，把它写入你选择的文件夹",
+      "help": "把每场已结束会议的副本写入你选择的文件夹，供笔记应用或备份使用。即使之后保留期限把会议删除，这份副本仍会保留。",
+      "folder": {
+        "label": "文件夹",
+        "none": "尚未选择文件夹",
+        "pick": "选择",
+        "choose": "选择一个文件夹以开始保存。",
+        "help": "副本写入的位置。NexQ 会记住该文件夹，并且每种格式生成一个文件。"
+      },
+      "formats": {
+        "label": "格式",
+        "groupLabel": "导出格式",
+        "pickOne": "请至少选择一种格式。",
+        "default": "Markdown",
+        "help": "要写入哪些文件类型。Markdown 用于阅读，SRT 和 WebVTT 是字幕文件，JSON 保留每个字段。",
+        "names": {
+          "markdown": "Markdown",
+          "srt": "SRT",
+          "vtt": "WebVTT",
+          "json": "JSON"
+        }
+      }
+    },
+    "moved": "上下文窗口、问题检测、自动回答和 AI 指令已移到“AI 操作”选项卡。",
+    "window": {
+      "title": "窗口"
+    },
+    "opacity": {
+      "label": "悬浮窗透明度",
+      "description": "你能透过会议窗口看到多少内容。数值越低，越能真正看到后面的内容，包括面板。文字会保留一圈细细的窗口颜色轮廓，以保持可读。会议窗口中的眼睛按钮会依次切换 100%、85%、65%、45% 和 30%。",
+      "help": "会议窗口有多透明。越低，越能看到它后面的内容，但也越难阅读。",
+      "transparent": "透明",
+      "solid": "不透明"
+    },
+    "positions": {
+      "label": "窗口位置",
+      "description": "NexQ 会为每种显示器设置记住每个窗口的位置。如果某个窗口跑到了够不到的地方，可以把两个窗口都放回主屏幕。",
+      "help": "把主窗口和会议悬浮窗移回你的主屏幕。显示器变化后窗口跑到屏幕之外时使用。",
+      "reset": "重置窗口位置"
+    },
+    "dataDir": {
+      "title": "存储",
+      "label": "数据目录",
+      "description": "会议数据和录音的存储位置",
+      "help": "保存你的会议、录音和设置的文件夹。更改它不会移动现有数据。",
+      "default": "默认的应用数据目录",
+      "change": "更改",
+      "pickerTitle": "选择数据目录"
+    }
+  },
+  "about": {
+    "tagline": "AI 会议助手与实时面试副驾驶",
+    "chips": {
+      "tauri": "Tauri 2",
+      "stack": "React + Rust",
+      "platform": "Windows x64"
+    },
+    "facts": {
+      "buildDate": "构建日期",
+      "developer": "开发者",
+      "architecture": "架构",
+      "architectureValue": "x86_64",
+      "license": "许可证",
+      "licenseValue": "MIT"
+    },
+    "updates": {
+      "title": "更新",
+      "help": "显示此 NexQ 副本是否为最新版本，并让你手动检查。更新从 GitHub 下载，并在安装前用 NexQ 的签名验证。",
+      "justNow": "刚刚",
+      "lastChecked": "上次检查：{{when}}",
+      "notChecked": "尚未检查",
+      "upToDate": "你使用的已是最新版本",
+      "checking": "正在检查更新…",
+      "connecting": "正在连接 GitHub",
+      "downloading": "正在下载更新",
+      "downloadingVersion": "正在下载 v{{version}}",
+      "inBackground": "在后台进行",
+      "ready": "v{{version}} 已可安装",
+      "installsOnQuit": "退出 NexQ 时安装",
+      "openToInstall": "打开即可安装",
+      "downloadFailed": "下载失败",
+      "checkFailed": "检查更新失败",
+      "unknownError": "未知错误",
+      "available": "v{{version}} 可用",
+      "autoOff": "自动更新已关闭",
+      "check": "检查更新",
+      "checkHelp": "向 GitHub 询问是否有更新的版本。在你同意之前，或在开启自动更新时退出之前，不会安装任何内容。",
+      "whatsNew": "新增内容",
+      "whatsNewHelp": "显示新版本中的更改，并附带安装它的按钮。",
+      "retry": "重试",
+      "retryHelp": "再次尝试下载。",
+      "download": "下载",
+      "downloadHelp": "立即下载新版本。它会在你退出 NexQ 时安装，或从“新增内容”窗口安装。",
+      "skip": {
+        "label": "跳过此版本",
+        "action": "跳过此版本",
+        "help": "不再提示此版本。有更新的版本发布时会再次通知你。"
+      },
+      "auto": {
+        "label": "自动更新",
+        "description": "在后台下载，并在你退出时安装",
+        "help": "在后台悄悄下载新版本，并在你退出 NexQ 时安装，绝不会在会议进行中安装。关闭后，只有在你选择时才会更新。"
+      }
+    },
+    "diagnostics": {
+      "title": "诊断",
+      "description": "NexQ 会在此电脑上保留一份日志，帮助诊断问题。API 密钥会被自动移除；报告问题时请附上它。",
+      "copyFailed": "无法复制日志：{{error}}",
+      "folder": {
+        "label": "日志文件夹",
+        "open": "打开日志文件夹",
+        "help": "在资源管理器中打开保存 NexQ 日志文件的文件夹。"
+      },
+      "copy": {
+        "label": "最近的日志",
+        "action": "复制最近的日志",
+        "done": "已复制",
+        "help": "把日志的最后 400 行复制到剪贴板，可直接粘贴到问题报告中。API 密钥已被移除。"
+      },
+      "verbose": {
+        "label": "详细日志",
+        "description": "在你重现问题时记录更多细节。之后请把它关闭。",
+        "help": "把更多细节写入日志，方便找出问题。日志会增长得更快，所以用完请关闭。"
+      }
+    },
+    "links": {
+      "github": {
+        "label": "GitHub",
+        "help": "在浏览器中打开 NexQ 在 GitHub 上的项目页面。"
+      },
+      "changelog": {
+        "label": "更新日志",
+        "help": "打开每个版本的更改列表。"
+      },
+      "issue": {
+        "label": "报告问题",
+        "help": "打开 GitHub 上用于报告 bug 或请求功能的表单。"
+      },
+      "docs": {
+        "label": "文档",
+        "help": "在浏览器中打开用户指南。"
+      }
+    },
+    "footer": "NexQ 是一款开源桌面应用。所有处理都可以通过 Ollama 或 LM Studio 在本地运行，也可以选择连接云端 AI 提供商。",
+    "licenses": {
+      "label": "开源许可证",
+      "help": "打开 NexQ 所用开源项目及其许可证的列表。"
+    }
+  },
+  "scenarios": {
+    "cancel": "取消",
+    "save": "保存",
+    "modified": "已修改",
+    "customBadge": "自定义",
+    "customSuffix": "{{name}}（自定义）",
+    "builtin": {
+      "team_meeting": {
+        "name": "团队会议",
+        "description": "跟踪决定、行动项和发言归属"
+      },
+      "lecture": {
+        "name": "讲座",
+        "description": "提取关键概念、定义和问答"
+      },
+      "interview": {
+        "name": "面试",
+        "description": "问题、回答和追问"
+      },
+      "webinar": {
+        "name": "网络研讨会",
+        "description": "演示要点和观众问答"
+      },
+      "oral_exam": {
+        "name": "口语考试练习",
+        "description": "模拟口语考试：练习问题、对你回答的反馈，以及知识盲点"
+      }
+    },
+    "custom": {
+      "description": "自定义场景"
+    },
+    "active": {
+      "label": "当前场景",
+      "description": "决定 AI 如何理解会议上下文",
+      "help": "AI 假定的会议类型。它会改变实时回答、摘要和问题检测背后的指令。"
+    },
+    "clone": {
+      "label": "创建副本",
+      "help": "为当前场景创建一份可编辑的副本，这样你可以更改它的提示词，而不动原件。"
+    },
+    "create": {
+      "label": "新建自定义",
+      "help": "新建一个你自己的场景，附带可编辑的简单起始提示词。"
+    },
+    "delete": {
+      "aria": "删除此自定义场景",
+      "help": "删除此自定义场景。内置场景无法删除。"
+    },
+    "resetAll": {
+      "label": "全部重置",
+      "help": "把此场景的每个提示词恢复为 NexQ 的原始文本。"
+    },
+    "form": {
+      "cloneLabel": "把场景复制为：",
+      "createLabel": "新场景名称：",
+      "cloneHelp": "副本的名称。你之后可以通过编辑自定义场景来重命名。",
+      "createHelp": "显示在场景列表和启动窗口中的名称。",
+      "placeholder": "例如：销售通话、一对一会议",
+      "clone": "创建副本",
+      "create": "创建",
+      "copyName": "{{name}}（副本）"
+    },
+    "prompts": {
+      "title": "提示词",
+      "resetHelp": "把此提示词恢复为 NexQ 的原始文本。",
+      "resetAria": "把{{prompt}}重置为默认值",
+      "editHelp": "打开此提示词进行编辑。更改会应用到下一个回答。",
+      "editAria": "编辑{{prompt}}",
+      "showHelp": "显示此提示词的当前文本。",
+      "hideHelp": "隐藏此提示词的文本。",
+      "showAria": "显示{{prompt}}",
+      "hideAria": "隐藏{{prompt}}",
+      "system_prompt": {
+        "label": "系统提示词",
+        "description": "会议期间 AI 的角色和行为指令",
+        "help": "告诉 AI 它是谁，以及在这类会议中该如何回答。提示词越清晰，回答越一致。"
+      },
+      "summary_prompt": {
+        "label": "摘要提示词",
+        "description": "会后摘要的结构和重点",
+        "help": "决定会后摘要包含什么，以及如何排版。"
+      },
+      "question_detection_prompt": {
+        "label": "问题检测",
+        "description": "从转录文本中检测问题并排定优先级的规则",
+        "help": "AI 遵循的规则，用来发现对话中的问题，并判断哪些问题重要。"
+      }
+    }
+  },
+  "noise": {
+    "label": "噪声环境",
+    "description": "主要影响线下会议",
+    "help": "调整 NexQ 对语音的灵敏度，以及它忽略多少背景噪声。请选择你所在的房间类型；不确定时保持“默认”。",
+    "none": {
+      "name": "默认",
+      "description": "不做噪声过滤，使用提供商的默认设置"
+    },
+    "summary": "{{name}}：语音灵敏度 {{vad}}%，噪声门限 {{gate}} dB",
+    "presets": {
+      "quiet_office": {
+        "name": "安静的办公室",
+        "description": "噪声低，灵敏度高，能捕捉轻声说话"
+      },
+      "classroom": {
+        "name": "教室",
+        "description": "噪声适中，能容忍回声，可应对挪动声和交谈声"
+      },
+      "conference_hall": {
+        "name": "会议厅",
+        "description": "噪声高，强力过滤，适合大房间和混响"
+      },
+      "cafe": {
+        "name": "咖啡馆 / 开放空间",
+        "description": "噪声多变，灵敏度均衡，附近有音乐和交谈声"
+      }
+    }
+  },
+  "liveNotes": {
+    "notesTitle": "实时笔记",
+    "notesDescription": "在你说话时写出的一页整洁的主题、决定、任务和问题。",
+    "briefTitle": "简报",
+    "briefDescription": "一份关于工作区对该话题所了解内容的简短简报页，为实时回答保持最新。请在“简报”面板中按工作区开启。",
+    "enabled": {
+      "label": "记录实时笔记",
+      "description": "只把通话的转录文本发送给你选择的模型，绝不会发送你的文档、文件夹或工作区。",
+      "help": "在会议进行时写笔记。只有通话的转录文本会发送给你选择的 AI，不会发送你电脑上的任何其他内容。"
+    },
+    "scope": {
+      "label": "开启范围",
+      "meeting": "这场会议",
+      "every": "每场会议",
+      "help": "实时笔记只对当前会议开始，还是从现在起对每场会议都开始。"
+    },
+    "updates": {
+      "label": "更新",
+      "automatic": "自动",
+      "manual": "手动",
+      "description": "手动更新：点击“立即更新”，或在会议窗口中按 N。",
+      "help": "“自动”会在会议进行时让笔记保持最新。“手动”只在你要求时更新，使用的 AI 用量更少。"
+    },
+    "detail": {
+      "label": "详细程度",
+      "brief": "简要",
+      "standard": "标准",
+      "detailed": "详细",
+      "help": "笔记包含多少内容。“详细”更长，占用更多 AI 额度。"
+    },
+    "language": {
+      "label": "笔记语言",
+      "help": "笔记所用的书写语言。默认跟随会议中说的语言。"
+    },
+    "languages": {
+      "meeting": "会议所用的语言",
+      "en": "英语",
+      "es": "西班牙语",
+      "fr": "法语",
+      "de": "德语",
+      "it": "意大利语",
+      "pt": "葡萄牙语",
+      "nl": "荷兰语",
+      "ja": "日语",
+      "ko": "韩语",
+      "zh": "中文",
+      "ar": "阿拉伯语",
+      "hi": "印地语"
+    },
+    "model": {
+      "label": "模型",
+      "default": "自动",
+      "help": "用哪个 AI 写笔记。“自动”会替你选择模型；云端模型会把转录文本发送给该提供商。"
+    },
+    "briefModel": {
+      "help": "用哪个 AI 写简报。“自动”会替你选择模型；云端模型会把工作区所了解的内容发送给该提供商。"
+    },
+    "cap": {
+      "label": "每场会议的上限",
+      "tokens": "{{amount}} 个 Token",
+      "notesDescription": "达到上限时，笔记会暂停并询问是否继续。",
+      "briefDescription": "达到上限时，简报会暂停并询问是否继续。",
+      "help": "一场会议最多可为笔记使用多少 AI 文本。这让费用可以预测。",
+      "briefHelp": "一场会议最多可为简报使用多少 AI 文本。这让费用可以预测。"
+    },
+    "colors": {
+      "label": "为人物和地点着色",
+      "description": "无论是否着色，日期和数字都会用较粗的字体显示。",
+      "help": "用颜色突出显示人名和地名，方便在笔记中一眼看到。"
+    }
+  },
+  "nav": {
+    "title": "设置",
+    "navLabel": "设置导航",
+    "back": "返回",
+    "backAria": "返回启动器",
+    "backHelp": "离开设置，回到你之前所在的位置。",
+    "wizard": "运行设置向导",
+    "wizardAria": "运行设置向导",
+    "wizardHelp": "重新打开首次运行向导，以选择你的麦克风、语音和 AI。你当前的设置会保留，直到你更改它们。",
+    "closeAria": "关闭设置",
+    "closeHelp": "关闭设置（Esc）。",
+    "groups": {
+      "meeting": "会议",
+      "providers": "提供商",
+      "intelligence": "智能",
+      "system": "系统"
+    },
+    "tabs": {
+      "meeting_audio": "音频和设备",
+      "vocabulary": "词汇表",
+      "calendar": "日历",
+      "llm": "LLM 提供商",
+      "stt": "STT 提供商",
+      "translation": "翻译",
+      "ai_actions": "AI 操作",
+      "context_strategy": "上下文策略",
+      "personal_sources": "个人来源",
+      "live_notes": "实时笔记和简报",
+      "other_apps": "连接 AI 应用",
+      "scenarios": "AI 场景",
+      "noise_presets": "噪声预设",
+      "confidence": "置信度",
+      "hotkeys": "快捷键",
+      "general": "常规",
+      "about": "关于"
+    },
+    "intros": {
+      "meeting_audio": "选择 NexQ 在通话两方各听什么。",
+      "vocabulary": "让 NexQ 学会你的会议中使用的名称和术语。",
+      "calendar": "添加日历链接，显示你即将进行的会议。",
+      "llm": "选择回答问题和撰写摘要的 AI。",
+      "stt": "选择把音频变成文字的语音转文字引擎。",
+      "translation": "在人们说话时翻译转录文本。",
+      "ai_actions": "设置 AI 如何撰写回答，以及它提供哪些操作。",
+      "context_strategy": "决定你的文档如何送到 AI 那里。",
+      "personal_sources": "让 AI 读取你的笔记文件夹和已连接的工具。",
+      "live_notes": "在你说话时同步更新的笔记和简报。",
+      "other_apps": "让 Claude、Cursor、Codex 等应用读取你的会议。",
+      "scenarios": "选择会议类型并编辑它的指令。",
+      "noise_presets": "让 NexQ 适应你所在的房间。",
+      "confidence": "标出转录文本不确定的词。",
+      "hotkeys": "在会议中运行 AI 操作的按键。",
+      "general": "外观、隐私、存储和日常行为。",
+      "about": "版本、更新和帮助。"
+    }
+  },
+  "confidence": {
+    "title": "置信度高亮",
+    "enabled": {
+      "label": "高亮低置信度",
+      "description": "在可能有误的文字下加点状下划线",
+      "help": "给语音引擎不确定的词加下划线，让你知道该在哪里再核对。它只改变转录文本的外观。"
+    },
+    "threshold": {
+      "label": "置信度阈值",
+      "description": "低于此分数的词会加点状下划线",
+      "help": "引擎要有多大把握，一个词才不被标记。数值越高，加下划线的词越多；越低，则只标出可疑的词。",
+      "disabledReason": "请先开启高亮才能更改。",
+      "never": "0%（从不）",
+      "half": "50%",
+      "always": "100%（始终）"
+    }
+  }
+}
