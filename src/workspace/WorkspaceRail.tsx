@@ -83,6 +83,7 @@ export function WorkspaceRail({
   const unfiled = useUnfiledCount();
   const archivedCount = workspaces.filter((w) => w.archived).length;
   const open = workspaces.find((w) => w.id === openId) ?? workspaces[0];
+  const openName = open?.name ?? t("rail.general");
 
   if (narrow) {
     return (
@@ -109,14 +110,14 @@ export function WorkspaceRail({
             );
           })}
         <div className="mt-1 flex flex-col items-center gap-1 border-t border-border pt-2">
-          <Tooltip content="New workspace">
-            <IconButton onClick={actions.create}  aria-label="New workspace">
+          <Tooltip content={t("rail.newHelp")}>
+            <IconButton onClick={actions.create} aria-label={t("rail.new")}>
               <Plus className="h-4 w-4" aria-hidden="true" />
             </IconButton>
           </Tooltip>
           {unfiled > 0 && (
-            <Tooltip content={`Not filed, ${unfiled}`}>
-              <IconButton onClick={() => setView("unfiled")} aria-label={`Not filed, ${unfiled}`} aria-current={view === "unfiled" ? "page" : undefined}>
+            <Tooltip content={t("rail.notFiledHelp")}>
+              <IconButton onClick={() => setView("unfiled")} aria-label={t("rail.notFiledCount", { count: unfiled })} aria-current={view === "unfiled" ? "page" : undefined}>
                 <Inbox className="h-4 w-4" aria-hidden="true" />
               </IconButton>
             </Tooltip>
@@ -126,13 +127,13 @@ export function WorkspaceRail({
               <BarChart3 className="h-4 w-4" aria-hidden="true" />
             </IconButton>
           </Tooltip>
-          <Tooltip content="All workspaces">
-            <IconButton onClick={() => setView("all")}  aria-label="All workspaces" aria-current={view === "all" ? "page" : undefined}>
+          <Tooltip content={t("rail.allHelp")}>
+            <IconButton onClick={() => setView("all")} aria-label={t("rail.all")} aria-current={view === "all" ? "page" : undefined}>
               <LayoutList className="h-4 w-4" aria-hidden="true" />
             </IconButton>
           </Tooltip>
-          <Tooltip content={`Meetings in ${open?.name ?? "General"}`}>
-            <IconButton onClick={onShowMeetings}  aria-label={`Meetings in ${open?.name ?? "General"}`}>
+          <Tooltip content={t("rail.meetingsInHelp", { name: openName })}>
+            <IconButton onClick={onShowMeetings} aria-label={t("rail.meetingsIn", { name: openName })}>
               <MessagesSquare className="h-4 w-4" aria-hidden="true" />
             </IconButton>
           </Tooltip>
@@ -145,18 +146,20 @@ export function WorkspaceRail({
     <div className="flex h-full min-h-0 flex-col">
       <nav ref={setNavEl} aria-label="Workspaces" className="flex max-h-[34%] shrink-0 flex-col border-b border-border">
         <div className="flex items-center justify-between px-4 pb-1 pt-3">
-          <h2 className="ui-section text-foreground">Workspaces</h2>
+          <h2 className="ui-section text-foreground">{t("rail.heading")}</h2>
           <div className="flex items-center gap-0.5">
-            <button
-              type="button"
-              onClick={() => setView("all")}
-              className="ui-meta rounded-md px-1.5 py-1 font-medium text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground ui-focus ui-r-md"
-              aria-current={view === "all" ? "page" : undefined}
-            >
-              See all
-            </button>
-            <Tooltip content="New workspace">
-              <IconButton onClick={actions.create}  aria-label="New workspace">
+            <Tooltip content={t("rail.seeAllHelp")}>
+              <button
+                type="button"
+                onClick={() => setView("all")}
+                className="ui-meta rounded-md px-1.5 py-1 font-medium text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground ui-focus ui-r-md"
+                aria-current={view === "all" ? "page" : undefined}
+              >
+                {t("rail.seeAll")}
+              </button>
+            </Tooltip>
+            <Tooltip content={t("rail.newHelp")}>
+              <IconButton onClick={actions.create} aria-label={t("rail.new")}>
                 <Plus className="h-4 w-4" aria-hidden="true" />
               </IconButton>
             </Tooltip>
@@ -170,6 +173,7 @@ export function WorkspaceRail({
         {unfiled > 0 && (
           // Always in view, not at the end of the scrolling list.
           <div className="shrink-0 px-2 pb-1">
+            <Tooltip content={t("rail.notFiledHelp")}>
             <button
               type="button"
               data-rove-row
@@ -181,9 +185,10 @@ export function WorkspaceRail({
               )}
             >
               <Inbox className="h-[18px] w-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span className="ui-body min-w-0 flex-1 truncate font-medium">Not filed</span>
+              <span className="ui-body min-w-0 flex-1 truncate font-medium">{t("rail.notFiled")}</span>
               <span className="ui-meta tabular-nums text-muted-foreground">{unfiled}</span>
             </button>
+            </Tooltip>
           </div>
         )}
         <div className="shrink-0 px-2 pb-1">

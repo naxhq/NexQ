@@ -46,7 +46,7 @@ export const GLOSSARY = {
   editedLines: { link: `${DOCS}/edit-transcripts.md` },
   retention: { link: `${DOCS}/configuration.md#keeping-recordings-and-transcripts` },
   proxy: { link: `${DOCS}/configuration.md#network-and-proxy` },
-  icsFeed: {},
+  icsFeed: { link: `${DOCS}/calendar.md` },
   hideFromScreenShare: {},
   splitRecording: {},
   librispeechFleurs: {},

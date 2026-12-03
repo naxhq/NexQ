@@ -250,6 +250,9 @@ export function DeepgramAdvancedSettings() {
         </>
       )}
 
+      {/* Keyterms come from the Vocabulary (one list for every engine); always visible */}
+      <KeytermsFromVocabularyRow />
+
       <AdvancedToggle
         label={t("deepgram.advanced.show")}
         help={t("deepgram.advanced.help")}
@@ -283,8 +286,6 @@ export function DeepgramAdvancedSettings() {
               onChange={(v) => updateField("dictation", v)}
             />
           )}
-          {/* Keyterms come from the Vocabulary (one list for every engine) */}
-          <KeytermsFromVocabularyRow />
         </>
       )}
     </SettingsSection>

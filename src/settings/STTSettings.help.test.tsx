@@ -141,6 +141,17 @@ describe("STT settings: help on every control (no allowlist)", () => {
     expectHelpOnEveryControl(container, {});
   });
 
+  it("Deepgram shows the keyterms row with Advanced closed, and Edit vocabulary has hover help", async () => {
+    use("deepgram");
+    const { container } = render(<STTSettings />);
+    await settled();
+    expect(screen.queryByText("Dictation")).toBeNull();
+    await screen.findByText(/Keyterms come from your Vocabulary/);
+    const edit = screen.getByRole("button", { name: "Edit vocabulary" });
+    expect(edit).toHaveAttribute("data-has-tooltip");
+    expectHelpOnEveryControl(container, {});
+  });
+
   it("Deepgram with endpointing off", async () => {
     use("deepgram", { deepgramConfig: { ...useConfigStore.getState().deepgramConfig, endpointing: null } });
     const { container } = render(<STTSettings />);

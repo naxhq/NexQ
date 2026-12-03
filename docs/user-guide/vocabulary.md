@@ -26,7 +26,7 @@ The list picker at the top has two kinds of list:
 - **Every meeting.** Used in all your meetings
 - **A workspace.** Terms for meetings in that workspace only
 
-A meeting uses both. The terms of its workspace come first, then the ones for every meeting, without repeats. Terms at the front of the list are used first, because some providers only take part of it. So with a long list, the workspace's terms are the ones that fit.
+A meeting uses its workspace's terms first, then your global list, without repeats. The Deepgram keyterms you had before 3.4.0 now sit at the top of the global list, so a workspace's own terms still come before them. With more than 100 terms, Deepgram gets the first 100.
 
 ## One list for every engine
 

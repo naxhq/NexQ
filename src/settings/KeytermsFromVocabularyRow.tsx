@@ -3,7 +3,7 @@ import { getVocabularyUsage } from "../lib/ipc";
 import type { VocabularyUsage } from "../lib/types";
 import { DEEPGRAM_MAX_KEYTERMS } from "../lib/vocabulary";
 import { useT } from "../i18n";
-import { Button, SettingRow } from "../ui";
+import { Button, SettingRow, Tooltip } from "../ui";
 import { openSettingsTab } from "./settingsNav";
 import { VocabularyOverflowNotice } from "./VocabularyOverflowNotice";
 
@@ -35,9 +35,11 @@ export function KeytermsFromVocabularyRow() {
   return (
     <div className="flex flex-col gap-2">
       <SettingRow label={t("keytermsRow.label")} help={{ term: "keyterm", body: t("keytermsRow.help") }} description={text}>
-        <Button size="sm" variant="quiet" onClick={() => openSettingsTab("vocabulary")}>
-          {t("keytermsRow.edit")}
-        </Button>
+        <Tooltip content={t("keytermsRow.editHelp")}>
+          <Button size="sm" variant="quiet" onClick={() => openSettingsTab("vocabulary")}>
+            {t("keytermsRow.edit")}
+          </Button>
+        </Tooltip>
       </SettingRow>
       <VocabularyOverflowNotice />
     </div>

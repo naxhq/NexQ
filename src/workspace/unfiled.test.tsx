@@ -159,7 +159,8 @@ describe("the backend shape: listed as unfiled, counted, searched and paged", ()
     useWorkspaceStore.setState({ view: "unfiled" });
     mount();
     const list = await screen.findByRole("list", { name: "Meetings that are not filed" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(50);
+    // The list appears before the first page lands: wait for the page, not for the empty list.
+    await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(50));
     expect(within(list).getAllByRole("listitem")[0].textContent).toContain("Loose 0");
     await userEvent.click(screen.getByRole("button", { name: "Show more meetings that are not filed" }));
     await waitFor(() => expect(within(screen.getByRole("list", { name: "Meetings that are not filed" })).getAllByRole("listitem")).toHaveLength(60));

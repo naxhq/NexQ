@@ -21,7 +21,7 @@ The General settings panel controls app-wide behavior and preferences. Here you 
 - **Window positions** -- NexQ remembers where the dashboard and the meeting window were, for each set of monitors. **Reset window positions** puts both back on your main screen (see [Meeting Window Layout](meeting-layout.md))
 - **Data management** -- storage location and cleanup options
 
-**Calendar** has its own page, **Settings > Calendar**, in the Meeting group of the list on the left. Five more settings in **Settings > General** have their own sections below: [Network](#network-and-proxy), [Auto-Summary](#auto-summary), [AI titles](#ai-titles), [Save a copy after each meeting](#save-a-copy-after-each-meeting) and [Keeping recordings and transcripts](#keeping-recordings-and-transcripts). Names and jargon that speech recognition keeps getting wrong go in [Vocabulary](vocabulary.md). To let Claude, Cursor or Codex read your meetings, see [Use NexQ in other AI apps](other-ai-apps.md).
+**Calendar** has its own page, **Settings > Calendar**, in the Meeting group of the list on the left. Five more settings in **Settings > General** have their own sections below: [Network](#network-and-proxy), [Auto-Summary](#auto-summary), [AI titles](#ai-titles), [Save a copy after each meeting](#save-a-copy-after-each-meeting) and [Keeping recordings and transcripts](#keeping-recordings-and-transcripts). Names and jargon that speech recognition keeps getting wrong go in [Vocabulary](vocabulary.md). To let Claude, Cursor or Codex read your meetings, see [Connect AI apps](other-ai-apps.md).
 
 ### Network and proxy
 

@@ -38,7 +38,20 @@
   },
   "rail": {
     "stats": "Stats",
-    "help": "Your meetings over time: hours, pace for You and Them, when you meet, meeting length and more."
+    "help": "Your meetings over time: hours, pace for You and Them, when you meet, meeting length and more.",
+    "heading": "Workspaces",
+    "seeAll": "See all",
+    "seeAllHelp": "Opens the list of every workspace with its meetings and last activity.",
+    "new": "New workspace",
+    "newHelp": "Creates a workspace to group meetings, with its own context and vocabulary.",
+    "notFiled": "Not filed",
+    "notFiledCount": "Not filed, {{count}}",
+    "notFiledHelp": "Meetings that are not in any workspace yet, so you can move them into one.",
+    "all": "All workspaces",
+    "allHelp": "Opens the list of every workspace.",
+    "general": "General",
+    "meetingsIn": "Meetings in {{name}}",
+    "meetingsInHelp": "Shows the meetings of {{name}}."
   },
   "card": {
     "title": "This month",

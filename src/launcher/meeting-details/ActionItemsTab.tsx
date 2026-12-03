@@ -10,7 +10,7 @@ import { formatTimestamp } from "../../lib/utils";
 import { relMs } from "../../lib/time";
 import { isCliAgent } from "../../lib/cliAgents";
 import i18n, { useT } from "../../i18n";
-import { Tooltip } from "../../ui";
+import { ConfirmDialog, Tooltip } from "../../ui";
 import {
   CheckSquare,
   Square,
@@ -226,6 +226,7 @@ export function ActionItemsTab({
   const [dragOverId, setDragOverId] = useState<string | null>(null);
   const dragItemId = useRef<string | null>(null);
   const dragOverIdRef = useRef<string | null>(null);
+  const [confirmReplace, setConfirmReplace] = useState(false);
 
   const hasTranscript = meeting.transcript.length > 0;
   // A CLI agent picks its own model, so an empty slot (Codex before its catalog is read) is fine.
@@ -348,14 +349,18 @@ export function ActionItemsTab({
 
   // Re-extract
   const handleReextract = useCallback(() => {
+    // Replacing existing items is asked in the app's own dialog, not the browser's.
     if (items.length > 0) {
-      const confirmed = window.confirm(
-        i18n.t("meeting:actions.confirmReplace", { count: items.length })
-      );
-      if (!confirmed) return;
+      setConfirmReplace(true);
+      return;
     }
     extraction.extract();
   }, [items.length, extraction]);
+
+  const confirmReextract = useCallback(() => {
+    setConfirmReplace(false);
+    extraction.extract();
+  }, [extraction]);
 
   // ---- Extracting ---- //
   if (extraction.isExtracting) {
@@ -456,6 +461,16 @@ export function ActionItemsTab({
             );
           })}
         </div>
+        <ConfirmDialog
+          open={confirmReplace}
+          title={t("actions.replaceTitle")}
+          body={t("actions.confirmReplace", { count: items.length })}
+          confirmLabel={t("actions.replaceConfirm")}
+          cancelLabel={t("actions.cancel")}
+          tone="danger"
+          onConfirm={confirmReextract}
+          onCancel={() => setConfirmReplace(false)}
+        />
       </div>
     );
   }
