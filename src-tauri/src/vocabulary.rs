@@ -291,16 +291,24 @@ pub fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     )
 }
 
-/// A list's terms in order; empty when the table or the scope has none.
-pub fn list(conn: &Connection, workspace: Option<&str>) -> Vec<String> {
+/// A list's terms in order, or why they could not be read (the table is missing, the file is
+/// locked...). Anything that writes a list built from this must stop on `Err`: an empty answer that
+/// really was a failure would replace the person's own terms.
+pub fn try_list(conn: &Connection, workspace: Option<&str>) -> Result<Vec<String>, String> {
     let scope = workspace.unwrap_or(GLOBAL_SCOPE);
     let read = || -> rusqlite::Result<Vec<String>> {
         let mut stmt = conn.prepare("SELECT term FROM vocabulary_terms WHERE scope = ?1 ORDER BY position")?;
         let rows = stmt.query_map(params![scope], |r| r.get::<_, String>(0))?;
         rows.collect()
     };
-    read().unwrap_or_else(|e| {
-        log::debug!("vocabulary not read ({scope:?}): {e}");
+    read().map_err(|e| format!("Couldn't read the vocabulary: {e}"))
+}
+
+/// A list's terms in order; empty when the table or the scope has none. For readers that can do
+/// without (a meeting starting); see [`try_list`] for the ones that cannot.
+pub fn list(conn: &Connection, workspace: Option<&str>) -> Vec<String> {
+    try_list(conn, workspace).unwrap_or_else(|e| {
+        log::debug!("vocabulary not read ({workspace:?}): {e}");
         Vec::new()
     })
 }
@@ -308,23 +316,92 @@ pub fn list(conn: &Connection, workspace: Option<&str>) -> Vec<String> {
 /// Replaces a list. The terms are cleaned like an import (trimmed, no repeats,
 /// nothing empty or over-long); the stored list is returned.
 pub fn replace(conn: &Connection, workspace: Option<&str>, terms: &[String]) -> Result<Vec<String>, String> {
+    let tx = crate::db::immediate_tx(conn).map_err(|e| format!("Couldn't save the vocabulary: {e}"))?;
+    let stored = replace_in(&tx, workspace, terms)?;
+    tx.commit().map_err(|e| format!("Couldn't save the vocabulary: {e}"))?;
+    Ok(stored)
+}
+
+/// [`replace`] inside a transaction the caller owns (and commits).
+fn replace_in(conn: &Connection, workspace: Option<&str>, terms: &[String]) -> Result<Vec<String>, String> {
     let scope = workspace.unwrap_or(GLOBAL_SCOPE);
     let cleaned = clean_list(terms, &[]);
     if cleaned.terms.len() > MAX_TERMS_PER_LIST {
         return Err(format!("A vocabulary list holds up to {MAX_TERMS_PER_LIST} terms."));
     }
-    let tx = conn.unchecked_transaction().map_err(|e| format!("Couldn't save the vocabulary: {e}"))?;
-    tx.execute("DELETE FROM vocabulary_terms WHERE scope = ?1", params![scope])
+    conn.execute("DELETE FROM vocabulary_terms WHERE scope = ?1", params![scope])
         .map_err(|e| format!("Couldn't save the vocabulary: {e}"))?;
     for (position, term) in cleaned.terms.iter().enumerate() {
-        tx.execute(
+        conn.execute(
             "INSERT INTO vocabulary_terms (scope, key, term, position) VALUES (?1, ?2, ?3, ?4)",
             params![scope, key(term), term, position as i64],
         )
         .map_err(|e| format!("Couldn't save the vocabulary: {e}"))?;
     }
-    tx.commit().map_err(|e| format!("Couldn't save the vocabulary: {e}"))?;
     Ok(cleaned.terms)
+}
+
+// ---------------------------------------------------------------- the keyterm move (3.4.0)
+
+/// What the one-time move of the Deepgram keyterms did (mirrors `KeytermMovePlan` in
+/// `src/lib/vocabularyMove.ts`).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct KeytermMove {
+    /// The whole global list afterwards: the keyterms first, then the terms it already had.
+    pub terms: Vec<String>,
+    /// How many keyterms are now in the list (the ones that were already there count).
+    pub moved: usize,
+    /// Keyterms that could not be stored, in their order: the list was full, or the term was empty,
+    /// over 100 characters or held control characters.
+    pub overflow: Vec<String>,
+}
+
+/// The plan for moving `keyterms` (the saved Deepgram keyterms, in order) above `global` (the
+/// global list now): a pure function, the same as `planKeytermMove` and checked against the same
+/// vectors (`src/contracts/vectors/keyterm_move.json`). Keyterms are cleaned like any term and
+/// deduplicated without regard to case (the first spelling wins, so a keyterm's spelling replaces the
+/// one already in the list); the list holds [`MAX_TERMS_PER_LIST`], a keyterm that would not fit is
+/// left out and reported, never one of the terms the person already had.
+pub fn plan_keyterm_move<S: AsRef<str>>(keyterms: &[S], global: &[String]) -> KeytermMove {
+    let mut overflow = Vec::new();
+    let mut front: Vec<String> = Vec::new();
+    let mut front_keys: HashSet<String> = HashSet::new();
+    for raw in keyterms {
+        let raw = raw.as_ref();
+        match clean_term(raw) {
+            Err(_) => {
+                let shown = raw.trim();
+                if !shown.is_empty() {
+                    overflow.push(shown.to_string());
+                }
+            }
+            Ok(term) => {
+                if front_keys.insert(key(&term)) {
+                    front.push(term);
+                }
+            }
+        }
+    }
+    let rest: Vec<String> = global.iter().filter(|t| !front_keys.contains(&key(t))).cloned().collect();
+    let room = MAX_TERMS_PER_LIST.saturating_sub(rest.len());
+    let moved = front.len().min(room);
+    overflow.extend(front.iter().skip(moved).cloned());
+    let mut terms: Vec<String> = front.into_iter().take(moved).collect();
+    terms.extend(rest);
+    KeytermMove { terms, moved, overflow }
+}
+
+/// Moves the keyterms into the top of the global list in ONE transaction: the list is read and
+/// replaced under the same write lock, so nothing another window writes in between is lost, and a
+/// failed read is an `Err` (never an empty list written over the person's terms). Running it again
+/// on its own result changes nothing more.
+pub fn move_keyterms<S: AsRef<str>>(conn: &Connection, keyterms: &[S]) -> Result<KeytermMove, String> {
+    let tx = crate::db::immediate_tx(conn).map_err(|e| format!("Couldn't save the vocabulary: {e}"))?;
+    let current = try_list(&tx, None)?;
+    let plan = plan_keyterm_move(keyterms, &current);
+    let stored = replace_in(&tx, None, &plan.terms)?;
+    tx.commit().map_err(|e| format!("Couldn't save the vocabulary: {e}"))?;
+    Ok(KeytermMove { terms: stored, ..plan })
 }
 
 /// Deletes a workspace's list (the workspace is gone).
@@ -478,6 +555,111 @@ mod tests {
 
     fn list_of(conn: &Connection) -> Vec<String> {
         list(conn, None)
+    }
+
+    fn vector_list(value: &serde_json::Value) -> Vec<String> {
+        value.as_array().unwrap().iter().map(|t| t.as_str().unwrap().to_string()).collect()
+    }
+
+    fn keyterm_vectors() -> Vec<serde_json::Value> {
+        let path = crate::contract::fixtures_dir().join("..").join("vectors").join("keyterm_move.json");
+        let vectors: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("vectors")).unwrap();
+        vectors["cases"].as_array().unwrap().clone()
+    }
+
+    /// The move runs in Rust now (one transaction); it is checked against the same vectors as the TypeScript plan.
+    #[test]
+    fn the_keyterm_move_matches_the_shared_vectors_and_is_stored_in_one_step() {
+        let cases = keyterm_vectors();
+        assert!(cases.len() >= 6);
+        for case in &cases {
+            let name = case["name"].as_str().unwrap();
+            let (keyterms, global, terms, overflow) =
+                (vector_list(&case["keyterms"]), vector_list(&case["global"]), vector_list(&case["terms"]), vector_list(&case["overflow"]));
+            let conn = db();
+            replace(&conn, None, &global).unwrap();
+            let before = list_of(&conn);
+            let done = move_keyterms(&conn, &keyterms).unwrap();
+            assert_eq!(done.terms, terms, "{name}: the list afterwards");
+            assert_eq!(done.overflow, overflow, "{name}: what did not fit");
+            assert_eq!(list_of(&conn), terms, "{name}: stored");
+            assert_eq!(plan_keyterm_move(&keyterms, &before).moved, done.moved, "{name}");
+            // Deepgram is sent the same terms in the same order: `sent`
+            assert_eq!(deepgram_keyterms("nova-3", &[], &list_of(&conn)), vector_list(&case["sent"]), "{name}");
+            // running it again on its own result changes nothing more
+            let again = move_keyterms(&conn, &keyterms).unwrap();
+            assert_eq!((again.terms, again.overflow), (terms, overflow), "{name}: idempotent");
+        }
+    }
+
+    #[test]
+    fn the_keyterm_move_counts_what_moved_and_never_drops_the_persons_terms_at_the_cap() {
+        let conn = db();
+        let own: Vec<String> = (0..MAX_TERMS_PER_LIST - 5).map(|i| format!("g{i}")).collect();
+        replace(&conn, None, &own).unwrap();
+        let done = move_keyterms(&conn, &["k1", "k2", "k3", "k4", "k5", "k6", "k7", "", "  "]).unwrap();
+        assert_eq!(done.moved, 5);
+        assert_eq!(done.overflow, v(&["k6", "k7"]));
+        assert_eq!(done.terms.len(), MAX_TERMS_PER_LIST);
+        assert_eq!(&done.terms[..5], &v(&["k1", "k2", "k3", "k4", "k5"])[..]);
+        assert_eq!(&done.terms[5..], &own[..]);
+        assert_eq!(list_of(&conn), done.terms);
+        // a keyterm already in a full list moves to the top without needing room
+        let top = move_keyterms(&conn, &["G10"]).unwrap();
+        assert_eq!(top.terms[0], "G10");
+        assert_eq!(top.terms.len(), MAX_TERMS_PER_LIST);
+        assert!(top.overflow.is_empty());
+        assert_eq!(move_keyterms::<&str>(&conn, &[]).unwrap().moved, 0);
+    }
+
+    /// The read and the write are one transaction: when the read fails nothing is written, and the
+    /// person's list is untouched (a read that failed must never look like an empty list).
+    #[test]
+    fn a_failed_read_is_an_error_and_writes_nothing() {
+        let conn = db();
+        replace(&conn, None, &v(&["Mine", "Zed"])).unwrap();
+        // the file's table is gone (a database from before step 20, or damaged)
+        conn.execute_batch("ALTER TABLE vocabulary_terms RENAME TO vocabulary_terms_aside").unwrap();
+        let err = move_keyterms(&conn, &["NexQ"]).unwrap_err();
+        assert!(err.contains("Couldn't read the vocabulary"), "{err}");
+        assert!(try_list(&conn, None).is_err(), "reading it for the person is an error too, not an empty list");
+        assert!(list(&conn, None).is_empty(), "a meeting starting does without");
+        conn.execute_batch("ALTER TABLE vocabulary_terms_aside RENAME TO vocabulary_terms").unwrap();
+        assert_eq!(list_of(&conn), v(&["Mine", "Zed"]), "nothing was written");
+    }
+
+    #[test]
+    fn a_write_that_fails_partway_rolls_the_whole_move_back() {
+        let conn = db();
+        replace(&conn, None, &v(&["Mine", "Zed"])).unwrap();
+        // a trigger that refuses one of the inserts: the move fails after it deleted the old rows
+        conn.execute_batch(
+            "CREATE TRIGGER refuse_acme BEFORE INSERT ON vocabulary_terms WHEN NEW.term = 'Acme'
+             BEGIN SELECT RAISE(ABORT, 'refused'); END;",
+        )
+        .unwrap();
+        assert!(move_keyterms(&conn, &["NexQ", "Acme"]).is_err());
+        assert_eq!(list_of(&conn), v(&["Mine", "Zed"]), "the person's list is exactly as it was");
+        // retry once the cause is gone: it completes
+        conn.execute_batch("DROP TRIGGER refuse_acme").unwrap();
+        let done = move_keyterms(&conn, &["NexQ", "Acme"]).unwrap();
+        assert_eq!(done.terms, v(&["NexQ", "Acme", "Mine", "Zed"]));
+    }
+
+    /// The workspace order is unchanged by the one vocabulary: pinned through the function a meeting uses.
+    #[test]
+    fn a_meetings_terms_follow_the_pinned_workspace_then_global_order() {
+        let path = crate::contract::fixtures_dir().join("..").join("vectors").join("vocabulary_merge.json");
+        let vectors: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("vectors")).unwrap();
+        let cases = vectors["cases"].as_array().unwrap();
+        assert!(cases.len() >= 4);
+        for case in cases {
+            let name = case["name"].as_str().unwrap();
+            let conn = db();
+            replace(&conn, None, &vector_list(&case["global"])).unwrap();
+            replace(&conn, Some("ws1"), &vector_list(&case["workspace"])).unwrap();
+            assert_eq!(merged_for_home(&conn, Some("ws1")), vector_list(&case["merged"]), "{name}");
+        }
     }
 
     #[test]

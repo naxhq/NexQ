@@ -2455,6 +2455,16 @@ export interface MeetingRecap {
 
 // == Vocabulary (src-tauri/src/vocabulary.rs: Usage) ==
 
+/** What the one-time move of the Deepgram keyterms did (Rust `KeytermMove`, command `move_keyterms_to_vocabulary`). */
+export interface KeytermMove {
+  /** The whole global list afterwards: the keyterms first, then the terms it already had. */
+  terms: string[];
+  /** How many keyterms are now in the list (the ones that were already there count). */
+  moved: number;
+  /** Keyterms that could not be stored, in their order (list full, empty, too long, unreadable). */
+  overflow: string[];
+}
+
 /** What each provider takes of the terms a meeting would use. */
 export interface VocabularyUsage {
   /** Terms in the merged list (workspace first, then global). */

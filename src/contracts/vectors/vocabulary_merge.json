@@ -1,0 +1,29 @@
+{
+ "about": "The terms a meeting uses: its workspace's list first, then the global one, repeats dropped whatever their case (the first spelling wins). Pinned in 3.4.0: the order is NOT changed by the one vocabulary (the Deepgram keyterms moved to the top of the GLOBAL list, so a workspace's own terms still come before them). Read by src-tauri/src/vocabulary.rs through merged_for_home.",
+ "cases": [
+  {
+   "name": "workspace terms first, then the global list",
+   "workspace": ["Acme", "Zed"],
+   "global": ["NexQ", "Kubernetes"],
+   "merged": ["Acme", "Zed", "NexQ", "Kubernetes"]
+  },
+  {
+   "name": "a term in both keeps the workspace spelling and its place",
+   "workspace": ["Acme", "zed"],
+   "global": ["ZED", "NexQ", "acme"],
+   "merged": ["Acme", "zed", "NexQ"]
+  },
+  {
+   "name": "moved Deepgram keyterms sit at the top of the global list, after the workspace's terms",
+   "workspace": ["Workspace Term"],
+   "global": ["Acme", "NexQ", "Parakeet", "Own Term"],
+   "merged": ["Workspace Term", "Acme", "NexQ", "Parakeet", "Own Term"]
+  },
+  {
+   "name": "no workspace list: the global list as it is",
+   "workspace": [],
+   "global": ["Acme", "NexQ"],
+   "merged": ["Acme", "NexQ"]
+  }
+ ]
+}

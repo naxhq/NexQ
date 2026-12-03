@@ -50,8 +50,7 @@ import { DEFAULT_AUTO_EXPORT, normalizeAutoExport, savedAutoExport } from "../li
 import { DEFAULT_RETENTION, normalizeRetention } from "../lib/retentionConfig";
 import { ALL_SYSTEM_AUDIO, normalizeThemAudioSource } from "../lib/themSource";
 import { DEFAULT_SPEAKERS, localDiarizationWanted, migrateSpeakers, readSpeakers, withDerivedDiarize } from "../lib/speakers";
-import { planKeytermMove } from "../lib/vocabularyMove";
-import { freshInstallAudioConfig, FRESH_INSTALL_ENGINE, isFreshInstall } from "../lib/freshInstall";
+import { freshInstallAudioConfig, isFreshInstall } from "../lib/freshInstall";
 import { DEFAULT_UI_LANGUAGE, normalizeUiLanguage, type UiLanguage } from "../lib/uiLanguage";
 import { DEFAULT_STATS_PERIOD, DEFAULT_STATS_SCOPE, normalizeStatsPeriod, normalizeStatsScope } from "../lib/statsPrefs";
 import { setLanguage } from "../i18n/setLanguage";
@@ -62,7 +61,8 @@ const DEFAULT_DEEPGRAM_CONFIG: DeepgramConfig = {
   interim_results: true,
   endpointing: 300,
   punctuate: true,
-  diarize: true,
+  // Derived from `speakers` (off by default), never edited on its own (see lib/speakers.ts).
+  diarize: false,
   profanity_filter: false,
   numerals: false,
   dictation: false,
@@ -321,12 +321,37 @@ function cleanStringList(value: unknown): string[] {
 
 let keytermMove: Promise<void> | null = null;
 
+/** Two config objects hold the same keys with the same values (key order does not matter). */
+function sameKeys(a: object, b: object): boolean {
+  const left = Object.entries(a);
+  const right = b as Record<string, unknown>;
+  return left.length === Object.keys(b).length && left.every(([k, v]) => JSON.stringify(v) === JSON.stringify(right[k]));
+}
+
+function cleanCount(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
+
+/** The union of two keyterm lists without regard to case, the first spelling kept. */
+function unionTerms(a: readonly string[], b: readonly string[]): string[] {
+  const seen = new Set<string>();
+  return [...a, ...b].filter((t) => {
+    const key = t.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 /**
- * One vocabulary (3.4.0): the Deepgram keyterms move to the top of the global Vocabulary, once. The
- * terms are saved in the vocabulary first; only then are they cleared from the Deepgram config and the
- * `vocabularyMerged` marker written (last). If anything fails the keyterms stay where they were, the
- * backend keeps sending them, and the next load tries again; running it twice changes nothing more.
- * Keyterms that did not fit are kept in `vocabularyOverflow` for a one-time notice.
+ * One vocabulary (3.4.0): the Deepgram keyterms move to the top of the global Vocabulary. The backend
+ * reads and replaces the list in ONE transaction (`move_keyterms_to_vocabulary`) and fails when it cannot
+ * read it, so a failed read never becomes an empty list written over the person's own terms. Only after
+ * that succeeds are the results (`vocabularyOverflow`, `vocabularyMoved`) saved, THEN the keyterms cleared
+ * from the Deepgram config, and the `vocabularyMerged` marker written last. A failure at any point leaves
+ * the keyterms where they were (the backend keeps sending them) and the next load tries again; running it
+ * twice changes nothing more. It also runs when the marker is set but keyterms are back in the config
+ * (written by something that predates the move), so none is ever stranded.
  */
 export function moveKeytermsToVocabulary(): Promise<void> {
   keytermMove ??= runKeytermMove().finally(() => {
@@ -338,25 +363,34 @@ export function moveKeytermsToVocabulary(): Promise<void> {
 async function runKeytermMove(): Promise<void> {
   try {
     const store = await getStore();
-    // Another window may have finished it a moment ago.
-    if ((await store.get<boolean>("vocabularyMerged")) === true) {
-      useConfigStore.setState({ vocabularyMerged: true });
+    // What is saved is the truth: another window may have moved them a moment ago.
+    const savedDeepgram = await store.get<Partial<DeepgramConfig>>("deepgramConfig");
+    const keyterms = cleanStringList(savedDeepgram?.keyterms);
+    if (keyterms.length === 0 && (await store.get<boolean>("vocabularyMerged")) === true) {
+      // Nothing to move and done before. The other window may have written the notice: read it.
+      useConfigStore.setState({
+        vocabularyMerged: true,
+        vocabularyOverflow: cleanStringList(await store.get<unknown>("vocabularyOverflow")),
+        vocabularyMoved: cleanCount(await store.get<unknown>("vocabularyMoved")),
+      });
       return;
     }
-    const keyterms = cleanStringList(useConfigStore.getState().deepgramConfig.keyterms);
     if (keyterms.length > 0) {
-      const { getVocabulary, setVocabulary, updateDeepgramConfig } = await import("../lib/ipc");
-      const current = await getVocabulary(null);
-      // Never write a list built on an answer that is not a list: that could replace the person's own terms.
-      if (!Array.isArray(current)) throw new Error("the vocabulary could not be read");
-      const plan = planKeytermMove(keyterms, current);
-      await setVocabulary(plan.terms, null);
+      const { moveKeytermsToVocabulary: moveInBackend, updateDeepgramConfig } = await import("../lib/ipc");
+      const done = await moveInBackend(keyterms);
+      // A notice not yet dismissed keeps what it said; a second batch adds to it (never double counted:
+      // the same keyterms moved again give the same count).
+      const overflow = unionTerms(cleanStringList(await store.get<unknown>("vocabularyOverflow")), done.overflow);
+      const moved = Math.max(cleanCount(await store.get<unknown>("vocabularyMoved")), cleanCount(done.moved));
+      // The notice first, the keyterms cleared after: a crash between the two leaves the keyterms to be
+      // moved again (a no-op), never a cleared config with no notice.
+      await store.set("vocabularyOverflow", overflow);
+      await store.set("vocabularyMoved", moved);
       const cleared = { ...useConfigStore.getState().deepgramConfig, keyterms: [] };
-      useConfigStore.setState({ deepgramConfig: cleared, vocabularyOverflow: plan.overflow });
       await store.set("deepgramConfig", cleared);
-      await store.set("vocabularyOverflow", plan.overflow);
+      useConfigStore.setState({ deepgramConfig: cleared, vocabularyOverflow: overflow, vocabularyMoved: moved });
       updateDeepgramConfig(cleared).catch((e) => console.warn("[configStore] Failed to send the Deepgram config after the keyterm move:", e));
-      console.log(`[configStore] Moved ${plan.moved} Deepgram keyterms into the vocabulary${plan.overflow.length ? `, ${plan.overflow.length} did not fit` : ""}`);
+      console.log(`[configStore] Moved ${done.moved} Deepgram keyterms into the vocabulary${done.overflow.length ? `, ${done.overflow.length} did not fit` : ""}`);
     }
     await store.set("vocabularyMerged", true);
     useConfigStore.setState({ vocabularyMerged: true });
@@ -476,6 +510,8 @@ interface ConfigState {
   vocabularyMerged: boolean;
   /** Keyterms the move could not store (list full, or unusable text); shown once, then dismissed. */
   vocabularyOverflow: string[];
+  /** How many keyterms the move put in the Vocabulary, for the one-time notice ("N moved, now also used by ..."); 0 when none. */
+  vocabularyMoved: number;
   /** Language of NexQ's own screens ("en" by default, even on a Windows that is not English). */
   uiLanguage: UiLanguage;
   /** The Stats view's last scope ("all" or a workspace id) and period. */
@@ -642,7 +678,7 @@ interface ConfigState {
   setImportProvider: (choice: ImportProviderChoice | null) => void;
   /** Changes the speakers setting and derives `deepgramConfig.diarize` from it (saved and sent to the backend). */
   setSpeakers: (patch: Partial<SpeakersSetting>) => void;
-  /** The notice about keyterms that did not fit was shown: forget the list. */
+  /** The notice about the moved keyterms was shown (what did not fit, how many moved): forget both. */
   dismissVocabularyOverflow: () => void;
   setUiLanguage: (language: UiLanguage) => void;
   setStatsScope: (scope: string) => void;
@@ -759,6 +795,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
   speakers: DEFAULT_SPEAKERS,
   vocabularyMerged: false,
   vocabularyOverflow: [],
+  vocabularyMoved: 0,
   uiLanguage: DEFAULT_UI_LANGUAGE,
   statsScope: DEFAULT_STATS_SCOPE,
   statsPeriod: DEFAULT_STATS_PERIOD,
@@ -1210,8 +1247,10 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
     );
   },
   dismissVocabularyOverflow: () => {
-    set({ vocabularyOverflow: [] });
+    // One notice: what did not fit and how many moved are dismissed together.
+    set({ vocabularyOverflow: [], vocabularyMoved: 0 });
     persistValue("vocabularyOverflow", []);
+    persistValue("vocabularyMoved", 0);
   },
   setUiLanguage: (language) => {
     const uiLanguage = normalizeUiLanguage(language);
@@ -1476,6 +1515,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       const savedSpeakers = readSpeakers(await store.get<unknown>("speakers"));
       const vocabularyMergedSaved = (await store.get<boolean>("vocabularyMerged")) === true;
       const vocabularyOverflowSaved = cleanStringList(await store.get<unknown>("vocabularyOverflow"));
+      const vocabularyMovedSaved = cleanCount(await store.get<unknown>("vocabularyMoved"));
       const uiLanguage = normalizeUiLanguage(await store.get<unknown>("uiLanguage"));
       const statsScope = normalizeStatsScope(await store.get<unknown>("statsScope"));
       const statsPeriod = normalizeStatsPeriod(await store.get<unknown>("statsPeriod"));
@@ -1622,12 +1662,6 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         console.log("[configStore] Fresh install: created meetingAudioConfig (Parakeet TDT v3 int8 on both sides)");
       }
 
-      if (!alreadyLoaded && !resolvedSttProvider) {
-        resolvedSttProvider = (freshInstall ? FRESH_INSTALL_ENGINE : "windows_native") as STTProviderType;
-        await store.set("sttProvider", resolvedSttProvider);
-        console.log(`[configStore] Set the missing top-level sttProvider to ${resolvedSttProvider}`);
-      }
-
       // If no meetingAudioConfig was found after all migrations, create a default (first load only)
       if (!alreadyLoaded && !resolvedMeetingConfig) {
         resolvedMeetingConfig = {
@@ -1650,17 +1684,34 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         console.log("[configStore] Created default meetingAudioConfig (Web Speech + Deepgram)");
       }
 
+      // The missing top-level provider takes the engine of the audio config as it is now resolved (the fresh
+      // install's, a legacy one, the default one, or the one another window created a moment ago), never a
+      // guess from "is this a fresh install": a second window that starts while the first is writing the audio
+      // config sees it as saved and would otherwise overwrite the local default with another engine.
+      if (!alreadyLoaded && !resolvedSttProvider) {
+        resolvedSttProvider = (resolvedMeetingConfig?.you?.stt_provider ?? "windows_native") as STTProviderType;
+        await store.set("sttProvider", resolvedSttProvider);
+        console.log(`[configStore] Set the missing top-level sttProvider to ${resolvedSttProvider}`);
+      }
+
       // Speakers (3.4.0). A config saved before it has no key: it is on when the diarized side (Them, or the
       // Room) used Deepgram Nova with diarize on, else off. Saved once, so the next load reads it as saved.
       // `deepgramConfig.diarize` is derived from it from then on (the backend still reads that field).
-      const speakers =
-        savedSpeakers ?? (alreadyLoaded ? get().speakers : migrateSpeakers(deepgramConfig, resolvedMeetingConfig));
-      if (!alreadyLoaded && !savedSpeakers) {
+      // Two windows that start together both migrate; the setting is read again just before it is written, so
+      // the one that finished first (or a change the person made meanwhile) is never overwritten.
+      const migratedSpeakers = savedSpeakers ?? (alreadyLoaded ? get().speakers : migrateSpeakers(deepgramConfig, resolvedMeetingConfig));
+      const otherWindowSpeakers = !alreadyLoaded && !savedSpeakers ? readSpeakers(await store.get<unknown>("speakers")) : null;
+      const speakers = otherWindowSpeakers ?? migratedSpeakers;
+      if (!alreadyLoaded && !savedSpeakers && !otherWindowSpeakers) {
         await store.set("speakers", speakers);
         console.log(`[configStore] Speakers setting created from the saved Deepgram diarize: ${speakers.enabled ? "on" : "off"}`);
       }
-      const effectiveDeepgram = withDerivedDiarize(deepgramConfig ?? DEFAULT_DEEPGRAM_CONFIG, speakers);
-      if (deepgramConfig != null && effectiveDeepgram !== deepgramConfig) await store.set("deepgramConfig", effectiveDeepgram);
+      // A saved config can lack fields (an older or partly saved one): it is completed with the defaults before
+      // anything is pushed to the backend, and saved complete when that changed it (as the other window's
+      // key-change path always did).
+      const completeDeepgram = deepgramConfig != null ? { ...DEFAULT_DEEPGRAM_CONFIG, ...deepgramConfig } : DEFAULT_DEEPGRAM_CONFIG;
+      const effectiveDeepgram = withDerivedDiarize(completeDeepgram, speakers);
+      if (deepgramConfig != null && !sameKeys(effectiveDeepgram, deepgramConfig)) await store.set("deepgramConfig", effectiveDeepgram);
 
       set((state) => ({
         ...state,
@@ -1703,6 +1754,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         speakers,
         vocabularyMerged: vocabularyMergedSaved,
         vocabularyOverflow: vocabularyOverflowSaved,
+        vocabularyMoved: vocabularyMovedSaved,
         uiLanguage,
         statsScope,
         statsPeriod,
@@ -1808,6 +1860,9 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       store.onKeyChange<unknown>("vocabularyMerged", (val) => {
         if (val === true) set({ vocabularyMerged: true });
       });
+      // The notice written by the window that moved the keyterms (and its dismissal) reaches the others.
+      store.onKeyChange<unknown>("vocabularyOverflow", (val) => set({ vocabularyOverflow: cleanStringList(val) }));
+      store.onKeyChange<unknown>("vocabularyMoved", (val) => set({ vocabularyMoved: cleanCount(val) }));
       store.onKeyChange<STTProviderType>("sttProvider", (val) => {
         if (val != null) set({ sttProvider: val });
       });
@@ -1968,7 +2023,8 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       setLanguage(uiLanguage);
 
       // One vocabulary: the Deepgram keyterms move into the global list, once (retried next load if it fails).
-      if (!vocabularyMergedSaved) void moveKeytermsToVocabulary();
+      // It also runs when the marker is set but keyterms are in the config again (nothing is stranded).
+      if (!vocabularyMergedSaved || cleanStringList(effectiveDeepgram.keyterms).length > 0) void moveKeytermsToVocabulary();
 
       // Sync persisted Groq config to Rust backend on startup.
       const loadedGroqConfig = groqConfig ?? DEFAULT_GROQ_CONFIG;

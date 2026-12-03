@@ -1587,6 +1587,7 @@ mod tests {
         ("workspace_chat_commands", "add_answer_to_instructions", Must),
         ("vocabulary_commands", "get_vocabulary", Read),
         ("vocabulary_commands", "set_vocabulary", Exempt("a spelling list, not access to anything; read when a meeting starts")),
+        ("vocabulary_commands", "move_keyterms_to_vocabulary", Exempt("a spelling list, not access to anything; the one-time move of the Deepgram keyterms into it")),
         ("vocabulary_commands", "get_vocabulary_usage", Read),
         ("import_commands", "pick_media_file", Exempt("the user picks an audio or video file in a native dialog; only its path comes back")),
         ("import_commands", "probe_media_file", Read),
