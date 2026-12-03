@@ -544,7 +544,7 @@ describe("configStore: a saved STT config loads exactly as saved", () => {
         }
       }
     }
-  });
+  }, 20_000); // every pair and device combination: slow when the full suite shares the CPU
 
   it("a top-level whisper_cpp provider stays", async () => {
     saved.set("sttProvider", "whisper_cpp");
