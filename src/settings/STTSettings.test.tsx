@@ -263,7 +263,7 @@ it("tests replacement MAI credentials before saving and preserves the prior key 
   const key = await screen.findByLabelText("API Key", INPUT);
   await waitFor(() => expect(azureMai.has).toHaveBeenCalledWith("azure_mai_streaming"));
   expect(key).toHaveValue("");
-  expect(key).toHaveAttribute("placeholder", "Key stored — type to replace");
+  expect(key).toHaveAttribute("placeholder", "Key stored. Type to replace");
   expect(azureMai.get).not.toHaveBeenCalledWith("azure_mai_streaming");
   expect(screen.getByText("API key configured and stored securely")).toBeInTheDocument();
   const region = screen.getByRole("combobox", { name: "Speech Resource region" });
@@ -278,7 +278,7 @@ it("tests replacement MAI credentials before saving and preserves the prior key 
   expect(azureMai.store).not.toHaveBeenCalled();
   expect(azureMai.credentials.get("azure_mai_streaming")).toBe("previous-key");
   expect(azureMai.credentials.get("azure_mai_streaming_region")).toBe("swedencentral");
-  expect(await screen.findByText("Connection failed — existing credentials were kept")).toBeInTheDocument();
+  expect(await screen.findByText("Connection failed: existing credentials were kept")).toBeInTheDocument();
 });
 
 it("saves MAI key and region only after the direct probe succeeds", async () => {
@@ -299,7 +299,7 @@ it("saves MAI key and region only after the direct probe succeeds", async () => 
   const user = userEvent.setup();
   render(<STTSettings />);
   const key = await screen.findByLabelText("API Key", INPUT);
-  await waitFor(() => expect(key).toHaveAttribute("placeholder", "Key stored — type to replace"));
+  await waitFor(() => expect(key).toHaveAttribute("placeholder", "Key stored. Type to replace"));
   expect(key).toHaveValue("");
   expect(azureMai.get).not.toHaveBeenCalledWith("azure_mai_streaming");
   await user.type(key, "replacement-key");
@@ -310,7 +310,7 @@ it("saves MAI key and region only after the direct probe succeeds", async () => 
   expect(azureMai.credentials.get("azure_mai_streaming_region")).toBe("eastus2");
   expect(azureMai.store).toHaveBeenCalledWith("azure_mai_streaming", "replacement-key");
   expect(azureMai.store).toHaveBeenCalledWith("azure_mai_streaming_region", "eastus2");
-  expect(screen.getByText("Connection successful — provider is ready")).toBeInTheDocument();
+  expect(screen.getByText("Connection successful: provider is ready")).toBeInTheDocument();
 });
 
 it("clears configured MAI credentials without ever reading the stored key value", async () => {
@@ -327,7 +327,7 @@ it("clears configured MAI credentials without ever reading the stored key value"
   const user = userEvent.setup();
   render(<STTSettings />);
   const key = await screen.findByLabelText("API Key", INPUT);
-  await waitFor(() => expect(key).toHaveAttribute("placeholder", "Key stored — type to replace"));
+  await waitFor(() => expect(key).toHaveAttribute("placeholder", "Key stored. Type to replace"));
   expect(screen.getByRole("button", { name: "Clear" })).toBeInTheDocument();
   expect(azureMai.get).not.toHaveBeenCalledWith("azure_mai_streaming");
 
@@ -411,7 +411,7 @@ it("persists a successful in-flight MAI test to MAI without showing its result i
   const user = userEvent.setup();
   render(<STTSettings />);
   const key = await screen.findByLabelText("API Key", INPUT);
-  await waitFor(() => expect(key).toHaveAttribute("placeholder", "Key stored — type to replace"));
+  await waitFor(() => expect(key).toHaveAttribute("placeholder", "Key stored. Type to replace"));
   await user.type(key, "new-mai-key");
   await user.click(screen.getByRole("button", { name: "Save & Test" }));
   await waitFor(() => expect(resolveProbe).toBeTypeOf("function"));
@@ -424,7 +424,7 @@ it("persists a successful in-flight MAI test to MAI without showing its result i
   await waitFor(() => expect(azureMai.credentials.get("azure_mai_streaming")).toBe("new-mai-key"));
   expect(azureMai.credentials.get("azure_mai_streaming_region")).toBe("swedencentral");
   expect(azureKey).toHaveValue("");
-  expect(screen.queryByText("Connection successful — provider is ready")).toBeNull();
+  expect(screen.queryByText("Connection successful: provider is ready")).toBeNull();
   expect(screen.queryByText("API key configured and stored securely")).toBeNull();
 });
 

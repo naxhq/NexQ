@@ -137,7 +137,7 @@ function uid(): string {
 function message(e: unknown): string {
   if (typeof e === "string") return e;
   if (e && typeof e === "object" && "message" in e) return String((e as { message: unknown }).message);
-  return "Could not save";
+  return i18n.t("talkingPoints:store.couldNotSave");
 }
 
 // -- pending autosaves (module state: timers are not render state) -----------------------------
@@ -325,7 +325,7 @@ export const useTalkingPointsStore = create<TalkingPointsState>((set, get) => {
             if (e.timer) clearTimeout(e.timer);
             e.timer = null;
             set((s) => ({ theirs: { ...s.theirs, [p.id]: p } }));
-            setSave(p.id, "conflict", "Changed in another window");
+            setSave(p.id, "conflict", i18n.t("talkingPoints:store.changedElsewhere"));
           } else if (!clash) {
             e.base = p.updated_at;
           }
@@ -356,7 +356,7 @@ export const useTalkingPointsStore = create<TalkingPointsState>((set, get) => {
       theirs = (await listTalkingPoints(entry.workspaceId)).find((p) => p.id === id);
     } catch {
       entry.conflict = true;
-      setSave(id, "conflict", "Changed in another window");
+      setSave(id, "conflict", i18n.t("talkingPoints:store.changedElsewhere"));
       return;
     }
     if (!theirs) return vanished(id);
@@ -372,7 +372,7 @@ export const useTalkingPointsStore = create<TalkingPointsState>((set, get) => {
     }
     entry.conflict = true;
     set((s) => ({ theirs: { ...s.theirs, [id]: theirs! } }));
-    setSave(id, "conflict", "Changed in another window");
+    setSave(id, "conflict", i18n.t("talkingPoints:store.changedElsewhere"));
   };
 
   return {
@@ -726,7 +726,7 @@ export const useTalkingPointsStore = create<TalkingPointsState>((set, get) => {
 
     saveToWorkspace: async (meetingId, pointId, doc) => {
       const cur = get().find(pointId);
-      if (!cur) throw new Error("This note was deleted in another window");
+      if (!cur) throw new Error(i18n.t("talkingPoints:store.deletedElsewhere"));
       // the version the meeting edit was made from; the backend refuses a save from any other
       const base = get().meetingBase[pointId] ?? { updated_at: cur.updated_at, doc_json: cur.doc_json, title: cur.title };
       let theirs: TalkingPoint | undefined;
@@ -738,7 +738,7 @@ export const useTalkingPointsStore = create<TalkingPointsState>((set, get) => {
       }
       if (known && !theirs) {
         vanished(pointId);
-        throw new Error("This note was deleted in another window");
+        throw new Error(i18n.t("talkingPoints:store.deletedElsewhere"));
       }
       let baseRev = base.updated_at;
       let clash = false;
@@ -758,12 +758,12 @@ export const useTalkingPointsStore = create<TalkingPointsState>((set, get) => {
           entry.conflict = true;
           if (entry.timer) clearTimeout(entry.timer);
           entry.timer = null;
-          setSave(pointId, "conflict", "Changed in another window");
+          setSave(pointId, "conflict", i18n.t("talkingPoints:store.changedElsewhere"));
         }
       }
-      if (clash) throw new Error("Changed in another window");
+      if (clash) throw new Error(i18n.t("talkingPoints:store.changedElsewhere"));
       await get().flush(pointId);
-      if (get().saveState[pointId] === "failed" || get().saveState[pointId] === "conflict") throw new Error(get().saveError[pointId] ?? "Could not save");
+      if (get().saveState[pointId] === "failed" || get().saveState[pointId] === "conflict") throw new Error(get().saveError[pointId] ?? i18n.t("talkingPoints:store.couldNotSave"));
       set((s) => {
         const edits = { ...s.meetingEdits };
         delete edits[pointId];

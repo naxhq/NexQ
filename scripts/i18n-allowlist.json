@@ -1,5 +1,9 @@
 {
   "words": [
+    "Azure MAI Streaming",
+    "Azure MAI Transcribe",
+    "Distil Large v3",
+    "Parakeet CTC 110M",
     "Claude Code",
     "Web Speech",
     "Windows Speech",
@@ -163,6 +167,65 @@
       "file": "hooks/useBookmarkSuggestions.ts",
       "kind": "prose",
       "reason": "Prompt text sent to the LLM and parser errors the code matches on ('No JSON array found'); not shown."
+    },
+    {
+      "file": "launcher/import/importForm.ts",
+      "kind": "prose",
+      "match": "Transcribing in the cloud",
+      "reason": "A phase name the backend sends (import/run.rs, retranscribe/mod.rs); the code matches on it and shows its own words instead."
+    },
+    {
+      "file": "lib/azureMaiSdk.ts",
+      "kind": "prose",
+      "match": "Invalid PCM frame",
+      "reason": "An internal error for a corrupt audio frame, caught and logged; it is never shown."
+    },
+    {
+      "file": "lib/changelog.ts",
+      "kind": "prose",
+      "match": "Changelog request failed",
+      "reason": "Thrown on a failed download and only logged (UpdateDialog shows its own failed state)."
+    },
+    {
+      "file": "lib/scenarios.ts",
+      "kind": "prose",
+      "reason": "The built-in scenario prompts (system, summary, question detection) are sent to the LLM; prompts stay English. The scenario names and descriptions are in the catalog."
+    },
+    {
+      "file": "meeting-prompt/MeetingPrompt.tsx",
+      "kind": "prose",
+      "match": "Weekly design sync",
+      "reason": "Sample meeting title for the dev-only preview (port 5173 with ?demo), never shipped UI."
+    },
+    {
+      "file": "settings/presets.ts",
+      "kind": "prose",
+      "match": "Local Only (Parakeet)",
+      "reason": "The saved id of a preset (`preset_name`), kept so a saved choice still matches. Its shown name is in the audio catalog."
+    },
+    {
+      "file": "settings/ScenarioSettings.tsx",
+      "kind": "prose",
+      "match": "Detect questions from participants",
+      "reason": "The starter question-detection prompt of a new custom scenario, sent to the LLM; prompts stay English."
+    },
+    {
+      "file": "stores/configStore.ts",
+      "kind": "prose",
+      "match": "Model activated",
+      "reason": "A line for the developer log (Ctrl+Shift+L), not shown in the app."
+    },
+    {
+      "file": "stores/configStore.ts",
+      "kind": "prose",
+      "match": "Model change propagated",
+      "reason": "A line for the developer log (Ctrl+Shift+L), not shown in the app."
+    },
+    {
+      "file": "talking-points/editor/FormatToolbar.tsx",
+      "kind": "prose",
+      "match": "Ctrl ",
+      "reason": "Key chords shown as typed on the keyboard (Ctrl Shift 8), not sentences."
     }
   ]
 }

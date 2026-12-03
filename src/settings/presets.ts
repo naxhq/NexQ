@@ -11,10 +11,8 @@ export interface MeetingPreset {
   id: string;
   /** The id saved in the audio config (`preset_name`). Never renamed, so a saved choice still matches. */
   name: string;
-  /** What the button says when it differs from the id. */
-  label?: string;
-  description: string;
-  badge?: string;
+  /** Shows the preset's badge (its text is `audio:presets.<id>.badge`). The name, label and description are in the same catalog. */
+  badge?: boolean;
   you: { hint: DeviceHint; stt: STTProviderType };
   them: { hint: DeviceHint; stt: STTProviderType };
   requiresKey?: string;
@@ -34,7 +32,6 @@ export const BUILT_IN_PRESETS: MeetingPreset[] = [
     // default mic), so the other side uses a local model instead.
     id: "free",
     name: "Free",
-    description: "Web Speech for you (no key, but your mic audio goes to a cloud service), Parakeet TDT on your computer for the other side (one-time model download)",
     you: { hint: "default_mic", stt: "web_speech" },
     them: { hint: "default_output", stt: "parakeet_tdt" },
     requiresDownload: "parakeet_tdt",
@@ -42,8 +39,6 @@ export const BUILT_IN_PRESETS: MeetingPreset[] = [
   {
     id: "bestQuality",
     name: "Best Quality",
-    label: "Best quality (online)",
-    description: "Deepgram cloud, fastest and most accurate. Your meeting audio goes to Deepgram.",
     you: { hint: "default_mic", stt: "web_speech" },
     them: { hint: "default_output", stt: "deepgram" },
     requiresKey: "deepgram",
@@ -51,8 +46,7 @@ export const BUILT_IN_PRESETS: MeetingPreset[] = [
   {
     id: "fullyOffline",
     name: "Fully Offline",
-    description: "Sherpa-ONNX: no internet needed",
-    badge: "Free",
+    badge: true,
     you: { hint: "default_mic", stt: "sherpa_onnx" },
     them: { hint: "default_output", stt: "sherpa_onnx" },
     requiresDownload: "sherpa_onnx",
@@ -60,7 +54,6 @@ export const BUILT_IN_PRESETS: MeetingPreset[] = [
   {
     id: "allCloud",
     name: "All Cloud",
-    description: "Deepgram for both parties",
     you: { hint: "default_mic", stt: "deepgram" },
     them: { hint: "default_output", stt: "deepgram" },
     requiresKey: "deepgram",
@@ -68,9 +61,7 @@ export const BUILT_IN_PRESETS: MeetingPreset[] = [
   {
     id: "localOnly",
     name: "Local Only (Parakeet)",
-    label: "Local only (Parakeet)",
-    description: "Parakeet TDT for both parties, offline and free (one-time model download)",
-    badge: "Recommended",
+    badge: true,
     you: { hint: "default_mic", stt: "parakeet_tdt" },
     them: { hint: "default_output", stt: "parakeet_tdt" },
     requiresDownload: "parakeet_tdt",
@@ -78,7 +69,6 @@ export const BUILT_IN_PRESETS: MeetingPreset[] = [
   {
     id: "inPerson",
     name: "In-Person",
-    description: "Both parties use mic input: Web Speech for you, Parakeet TDT for the second mic (one-time model download)",
     you: { hint: "default_mic", stt: "web_speech" },
     them: { hint: "mic_2", stt: "parakeet_tdt" },
     requiresDownload: "parakeet_tdt",

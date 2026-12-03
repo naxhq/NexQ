@@ -2,6 +2,7 @@
 // while a NexQ window has focus. The global shortcuts (Ctrl+M, Ctrl+B,
 // Ctrl+, and the three in Settings > General) are separate and not stored here.
 
+import i18n from "../i18n";
 import type { HotkeyConfig, IntelligenceMode } from "./types";
 import { RESERVED_SHORTCUTS, isMacPlatform, normalizeAccelerator } from "./shortcutLabel";
 
@@ -11,14 +12,25 @@ export interface HotkeyAction {
   label: string;
 }
 
+/** The name of a key in the window's language (the settings catalog holds them). */
+const keyName = (id: string): string => i18n.t(`app:hotkeys.names.${id}`);
+
+const hotkeyAction = (id: keyof HotkeyConfig, mode: IntelligenceMode): HotkeyAction => ({
+  id,
+  mode,
+  get label() {
+    return keyName(id);
+  },
+});
+
 /** Settings rows, in display order. */
 export const HOTKEY_ACTIONS: readonly HotkeyAction[] = [
-  { id: "mode_assist", mode: "Assist", label: "Assist" },
-  { id: "mode_say", mode: "WhatToSay", label: "What to Say" },
-  { id: "mode_shorten", mode: "Shorten", label: "Shorten" },
-  { id: "mode_followup", mode: "FollowUp", label: "Follow-Up" },
-  { id: "mode_recap", mode: "Recap", label: "Recap" },
-  { id: "mode_ask", mode: "AskQuestion", label: "Ask Question" },
+  hotkeyAction("mode_assist", "Assist"),
+  hotkeyAction("mode_say", "WhatToSay"),
+  hotkeyAction("mode_shorten", "Shorten"),
+  hotkeyAction("mode_followup", "FollowUp"),
+  hotkeyAction("mode_recap", "Recap"),
+  hotkeyAction("mode_ask", "AskQuestion"),
 ];
 
 export const DEFAULT_HOTKEYS: HotkeyConfig = {
@@ -67,23 +79,46 @@ export interface OverlaySingleKey {
  * meeting handler (useMeetingShortcuts), the conflict check and the list in
  * Settings > Hotkeys, so they can't drift apart.
  */
+const overlayKey = (key: string, id: OverlayKeyId): OverlaySingleKey => ({
+  key,
+  id,
+  get label() {
+    return keyName(id);
+  },
+  get where() {
+    return i18n.t(`app:hotkeys.where.${id}`);
+  },
+});
+
 export const OVERLAY_SINGLE_KEYS: readonly OverlaySingleKey[] = [
-  { key: "B", id: "bookmark", label: "Add bookmark", where: "overlay, in a meeting" },
-  { key: "S", id: "stats", label: "Speaker stats", where: "overlay, in a meeting" },
-  { key: "K", id: "bookmarks", label: "Bookmarks panel", where: "overlay, in a meeting" },
-  { key: "M", id: "mute", label: "Mute", where: "overlay, in a meeting" },
-  { key: "N", id: "notes", label: "Update notes now", where: "meeting window" },
-  { key: "Escape", id: "closePanels", label: "Close open panels", where: "overlay" },
+  overlayKey("B", "bookmark"),
+  overlayKey("S", "stats"),
+  overlayKey("K", "bookmarks"),
+  overlayKey("M", "mute"),
+  overlayKey("N", "notes"),
+  overlayKey("Escape", "closePanels"),
 ];
 
 /** Editing keys every text box answers to: never an action key. */
 const EDITING_SHORTCUTS: Record<string, string> = {
-  "Ctrl+C": "Copy",
-  "Ctrl+V": "Paste",
-  "Ctrl+X": "Cut",
-  "Ctrl+A": "Select all",
-  "Ctrl+Z": "Undo",
-  "Ctrl+Y": "Redo",
+  get "Ctrl+C"() {
+    return i18n.t("app:hotkeys.editing.copy");
+  },
+  get "Ctrl+V"() {
+    return i18n.t("app:hotkeys.editing.paste");
+  },
+  get "Ctrl+X"() {
+    return i18n.t("app:hotkeys.editing.cut");
+  },
+  get "Ctrl+A"() {
+    return i18n.t("app:hotkeys.editing.selectAll");
+  },
+  get "Ctrl+Z"() {
+    return i18n.t("app:hotkeys.editing.undo");
+  },
+  get "Ctrl+Y"() {
+    return i18n.t("app:hotkeys.editing.redo");
+  },
 };
 
 /** The overlay single key that `canon` (a canonical hotkey) is, if any. */
@@ -224,7 +259,7 @@ export function hotkeyConflict(
   mac = isMacPlatform(),
 ): string | null {
   const canon = canonicalHotkey(spec);
-  if (!canon) return "That key can't be used";
+  if (!canon) return i18n.t("app:hotkeys.keyCantBeUsed");
   const other = HOTKEY_ACTIONS.find((a) => a.id !== action && canonicalHotkey(hotkeys[a.id]) === canon);
   if (other) return other.label;
   const reserved = reservedHotkeyAction(canon, mac);
@@ -301,10 +336,11 @@ export function hotkeysAsTaken(hotkeys: HotkeyConfig, mac = isMacPlatform()): Re
   const taken: Record<string, string> = {};
   for (const { id, label } of HOTKEY_ACTIONS) {
     if (!hotkeys[id]) continue;
-    taken[hotkeys[id]] = `${label} key`;
+    const keyLabel = i18n.t("app:hotkeys.keyOf", { action: label });
+    taken[hotkeys[id]] = keyLabel;
     // A hotkey's Ctrl is also Cmd: on a Mac the pickers record Cmd as CmdOrCtrl.
     const canon = canonicalHotkey(hotkeys[id]);
-    if (mac && canon?.startsWith("Ctrl+")) taken[`CmdOrCtrl+${canon.slice(5)}`] = `${label} key`;
+    if (mac && canon?.startsWith("Ctrl+")) taken[`CmdOrCtrl+${canon.slice(5)}`] = keyLabel;
   }
   return taken;
 }

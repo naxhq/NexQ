@@ -26,7 +26,8 @@ describe("speech engine groups", () => {
   it("let presets claim private, offline or local only when both sides run on this computer", () => {
     for (const p of BUILT_IN_PRESETS) {
       if (sttGroup(p.you.stt) === "device" && sttGroup(p.them.stt) === "device") continue;
-      expect(`${p.name} ${p.description}`, p.name).not.toMatch(/private|offline|local/i);
+      const copy = `${englishText("audio", `presets.${p.id}.name`)} ${englishText("audio", `presets.${p.id}.description`)}`;
+      expect(copy, p.name).not.toMatch(/private|offline|local/i);
     }
   });
 });

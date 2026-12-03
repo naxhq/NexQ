@@ -201,8 +201,9 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
           const issues = sttSetupIssues(savedAudio, engines, resolvedMode);
           if (Object.keys(issues).length > 0) {
             const blocked = new SttSetupBlockedError(issues, resolvedMode);
+            const { default: i18n } = await import("../i18n");
             useToastStore.getState().setStickyToast("stt-needs-setup", blocked.message, "warning", {
-              label: "Open STT settings",
+              label: i18n.t("app:meeting.openSttSettings"),
               onClick: () => get().openSettings("stt"),
             });
             throw blocked;
@@ -327,7 +328,8 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
         } catch (err) {
           console.warn("[meetingStore] Audio capture failed to start:", err);
           // Every window shows it (the overlay is the one on screen).
-          const message = `Audio capture failed: ${err instanceof Error ? err.message : String(err)}`;
+          const { default: i18n } = await import("../i18n");
+          const message = i18n.t("app:meeting.captureFailed", { error: err instanceof Error ? err.message : String(err) });
           import("@tauri-apps/api/event").then(({ emit }) => emit("capture_warning", message)).catch(() => {});
           // Continue anyway — meeting is created, user can still use AI features
         }
@@ -406,7 +408,8 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
       if (/Azure MAI Streaming.*drain/i.test(String(err))) {
         // Do not snapshot the transcript while a final may still reach the
         // launcher. Keep the meeting open so End can retry the drain.
-        throw new Error("Azure MAI Streaming could not finish draining the transcript. The meeting is still open — press End again.");
+        const { default: i18n } = await import("../i18n");
+        throw new Error(i18n.t("app:meeting.drainFailed"));
       }
       console.warn("[meetingStore] Audio capture failed to stop:", err);
     }
@@ -478,7 +481,8 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
         await ipcEndMeeting(meeting.id);
       } catch (err) {
         console.error("[meetingStore] Failed to end meeting:", err);
-        throw new Error("The meeting could not be closed in the database. It is still open — press End again.");
+        const { default: i18n } = await import("../i18n");
+        throw new Error(i18n.t("app:meeting.closeFailed"));
       }
     }
 

@@ -222,7 +222,7 @@ describe("images with OpenCode: the Fast model decides", () => {
   });
 
   it("says why, in the plain words", () => {
-    expect(imageRefusal(state("a/x", [entry("a/x", false)]))).toBe("This model can't see images. Pick another model in Settings > LLM.");
+    expect(imageRefusal(state("a/x", [entry("a/x", false)]))).toBe("This model can't see images. Pick another model in Settings > LLM Providers.");
     expect(imageRefusal({ llmProvider: "openai" })).toMatch(/Claude \(subscription\) or OpenCode/);
     expect(imageRefusal(state("a/x", [entry("a/x", true)]))).toBeNull();
   });

@@ -133,8 +133,8 @@ export function LocalModelManager({ compact, engineFilter, context = "live" }: L
       picked = await openDialog({
         multiple: false,
         directory,
-        title: directory ? "Choose the folder with the ONNX model" : "Choose a whisper.cpp model file",
-        filters: directory ? undefined : [{ name: "whisper.cpp model (ggml .bin)", extensions: ["bin"] }],
+        title: directory ? t("manager.pickFolderTitle") : t("manager.pickFileTitle"),
+        filters: directory ? undefined : [{ name: t("manager.whisperFileFilter"), extensions: ["bin"] }],
       });
     } catch (err) {
       setImportError(String(err));

@@ -704,7 +704,7 @@ function ModelSettings({ agent, active }: { agent: CliAgentInfo; active: boolean
           );
         })}
       </div>
-      {!agent.supportsEffort && agent.effortNote && (
+      {!agent.supportsEffort && t(`agents.${kind}.effortNote`, { defaultValue: "" }) !== "" && (
         <p className="mt-2 text-meta text-muted-foreground/70">{t(`agents.${kind}.effortNote`)}</p>
       )}
     </div>

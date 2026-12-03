@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 const IMAGES_NEED_CLAUDE = englishText("images", "needProvider")!;
-const CANT_SEE = "This model can't see images. Pick another model in Settings > LLM.";
+const CANT_SEE = "This model can't see images. Pick another model in Settings > LLM Providers.";
 const DROPS = "OpenCode leaves images out when its model is text only.";
 
 const model = (value: string, takes_images?: boolean): ClaudeModelInfo => ({

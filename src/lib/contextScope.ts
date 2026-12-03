@@ -1,6 +1,7 @@
 // Which part of the meeting a user action focuses on: the picker's setting
 // (configStore) resolved into a concrete scope at request time.
 
+import i18n from "../i18n";
 import type { ContextScopeKind, ContextScopeSetting, ResolvedScope } from "./types";
 
 export const DEFAULT_CONTEXT_SCOPE: ContextScopeSetting = { kind: "default", minutes: 5 };
@@ -31,15 +32,15 @@ export const SCOPE_KINDS: ContextScopeKind[] = ["default", "since_last_any", "si
 export function scopeChipLabel(setting: ContextScopeSetting): string {
   switch (setting.kind) {
     case "default":
-      return "Action default";
+      return i18n.t("app:scope.chip.default");
     case "since_last_any":
-      return "Since last answer";
+      return i18n.t("app:scope.chip.sinceLastAny");
     case "since_last_same":
-      return "Since last same";
+      return i18n.t("app:scope.chip.sinceLastSame");
     case "minutes":
-      return `Last ${clampMinutes(setting.minutes)} min`;
+      return i18n.t("app:scope.chip.minutes", { minutes: clampMinutes(setting.minutes) });
     case "all":
-      return "Whole meeting";
+      return i18n.t("app:scope.chip.all");
   }
 }
 
@@ -49,13 +50,13 @@ export function scopeHint(setting: ContextScopeSetting, actionLabel: string): st
     case "default":
       return null;
     case "since_last_any":
-      return "since last answer";
+      return i18n.t("app:scope.hint.sinceLastAny");
     case "since_last_same":
-      return `since last ${actionLabel}`;
+      return i18n.t("app:scope.hint.sinceLastSame", { action: actionLabel });
     case "minutes":
-      return `last ${clampMinutes(setting.minutes)} min`;
+      return i18n.t("app:scope.hint.minutes", { minutes: clampMinutes(setting.minutes) });
     case "all":
-      return "whole meeting";
+      return i18n.t("app:scope.hint.all");
   }
 }
 
@@ -75,20 +76,20 @@ export function resolveScope(
     case "default":
       return null;
     case "all":
-      return { kind: "all", since_ms: null, label: "Whole meeting" };
+      return { kind: "all", since_ms: null, label: i18n.t("app:scope.chip.all") };
     case "minutes": {
       const minutes = clampMinutes(setting.minutes);
-      return { kind: "minutes", since_ms: now - minutes * 60_000, minutes, label: `Last ${minutes} min` };
+      return { kind: "minutes", since_ms: now - minutes * 60_000, minutes, label: i18n.t("app:scope.chip.minutes", { minutes }) };
     }
     case "since_last_any":
       return last.anyAt != null
-        ? { kind: "since_last_any", since_ms: last.anyAt, label: "Since last answer" }
-        : { kind: "all", since_ms: null, label: "Whole meeting (first answer)" };
+        ? { kind: "since_last_any", since_ms: last.anyAt, label: i18n.t("app:scope.chip.sinceLastAny") }
+        : { kind: "all", since_ms: null, label: i18n.t("app:scope.wholeFirstAnswer") };
     case "since_last_same": {
       const at = last.byMode[mode];
       return at != null
-        ? { kind: "since_last_same", since_ms: at, label: `Since last ${actionLabel}` }
-        : { kind: "all", since_ms: null, label: `Whole meeting (first ${actionLabel})` };
+        ? { kind: "since_last_same", since_ms: at, label: i18n.t("app:scope.sinceLastAction", { action: actionLabel }) }
+        : { kind: "all", since_ms: null, label: i18n.t("app:scope.wholeFirstAction", { action: actionLabel }) };
     }
   }
 }

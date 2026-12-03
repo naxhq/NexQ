@@ -37,7 +37,7 @@ import { STT_GROUPS, sttGroup, sttGroupMenuLabel, type SttGroupId } from "../lib
 import { useSttSetupIssues } from "../hooks/useSttSetupIssues";
 import { sttSetupBlockMessage, sttSetupShort, type SttSetupIssue } from "../lib/sttSetup";
 import { whisperLiveNote } from "../lib/whisperLive";
-import { useT } from "../i18n";
+import i18n, { useT } from "../i18n";
 import { HelpTip, IconButton, Select, SettingRow, Switch, Tooltip, type SelectOption } from "../ui";
 import {
   Mic,
@@ -102,7 +102,9 @@ const STT_OPTIONS: {
   },
   {
     value: "parakeet_tdt",
-    label: "Parakeet TDT (Best Local)",
+    get label() {
+      return i18n.t("audio:provider.parakeetBest");
+    },
     shortLabel: "Parakeet",
     icon: <Cpu className="h-3.5 w-3.5" />,
     requiresKey: false,
@@ -376,7 +378,7 @@ export function MeetingAudioSettings() {
       if (language) resolved[side] = { ...resolved[side], language };
     }
     setMeetingAudioConfig(resolved);
-    showToast(t("presets.applied", { name: t(`presets.${preset.id}.name`, { defaultValue: preset.label ?? preset.name }) }), "success");
+    showToast(t("presets.applied", { name: t(`presets.${preset.id}.name`) }), "success");
   }
 
   // "You": one control for the source (a microphone, or an output a virtual cable plays on).
@@ -428,7 +430,7 @@ export function MeetingAudioSettings() {
             {t("presets.label")}
           </span>
           {BUILT_IN_PRESETS.map((preset) => (
-            <Tooltip key={preset.name} content={t(`presets.${preset.id}.description`, { defaultValue: preset.description })}>
+            <Tooltip key={preset.name} content={t(`presets.${preset.id}.description`)}>
               <button
                 type="button"
                 onClick={() => handlePresetSelect(preset)}
@@ -440,10 +442,10 @@ export function MeetingAudioSettings() {
                     : "border-border/30 text-muted-foreground/70 hover:border-border/60 hover:bg-accent/40 hover:text-foreground"
                 }`}
               >
-                {t(`presets.${preset.id}.name`, { defaultValue: preset.label ?? preset.name })}
+                {t(`presets.${preset.id}.name`)}
                 {preset.badge && (
                   <span className="ml-1.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-meta font-medium text-primary">
-                    {t(`presets.${preset.id}.badge`, { defaultValue: preset.badge })}
+                    {t(`presets.${preset.id}.badge`)}
                   </span>
                 )}
               </button>

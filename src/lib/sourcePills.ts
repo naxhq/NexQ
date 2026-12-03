@@ -1,5 +1,6 @@
 import type { AgentSessionStatus, AssistSources } from "./types";
 import { cliAgentName, isCliAgent } from "./cliAgents";
+import i18n, { formatListPlain } from "../i18n";
 
 /** The two pills of the assistant panel: Knowledge (the workspace's documents, notes and folders) and Tools (its MCP servers). */
 export type PillKind = "knowledge" | "tools";
@@ -34,24 +35,23 @@ export function pillState(kind: PillKind, ctx: PillContext): PillState {
   return ctx.on ? "on" : "off";
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
 /** What the Knowledge pill covers, in words: "3 documents, 1 note, 1 folder (DePaul)". Empty when nothing. */
 export function knowledgeIncludes(info: AssistSources): string {
   const parts: string[] = [];
-  if (info.documents > 0) parts.push(plural(info.documents, "document", "documents"));
-  if (info.notes > 0) parts.push(plural(info.notes, "note", "notes"));
+  if (info.documents > 0) parts.push(i18n.t("app:pills.documents", { count: info.documents }));
+  if (info.notes > 0) parts.push(i18n.t("app:pills.notes", { count: info.notes }));
   const used = info.folders.filter((f) => f.used);
-  if (used.length > 0) parts.push(`${plural(used.length, "folder", "folders")} (${used.map((f) => f.label).join(", ")})`);
-  return parts.join(", ");
+  if (used.length > 0) parts.push(i18n.t("app:pills.folders", { count: used.length, labels: formatListPlain(used.map((f) => f.label)) }));
+  return formatListPlain(parts);
 }
 
 /** What the Tools pill covers: "mira (9 of 19 tools)", one per usable server. Empty when nothing. */
 export function toolsIncludes(info: AssistSources): string {
-  return info.servers
-    .filter((s) => s.usable)
-    .map((s) => `${s.label} (${s.allowed_tools} of ${s.total_tools} tools)`)
-    .join(", ");
+  return formatListPlain(
+    info.servers
+      .filter((s) => s.usable)
+      .map((s) => i18n.t("app:pills.serverTools", { label: s.label, allowed: s.allowed_tools, total: s.total_tools })),
+  );
 }
 
 /** Whether the workspace holds Knowledge (a document, note or folder that is switched on). */
@@ -82,25 +82,26 @@ export function pillCard(kind: PillKind, info: AssistSources, provider: string):
     const off = info.folders.filter((f) => !f.used).map((f) => f.label);
     const limit = hasFolders
       ? cli
-        ? `${cliAgentName(provider)} reads the folders' files itself.`
-        : "With this provider NexQ searches the folders and sends the best matching passages with your question."
+        ? i18n.t("app:pills.limit.knowledgeCli", { agent: cliAgentName(provider) })
+        : i18n.t("app:pills.limit.knowledgeSearch")
       : null;
     return {
-      title: "Knowledge",
-      includes: knowledgeIncludes(info) + (off.length > 0 ? `. Off in Settings: ${off.join(", ")}` : ""),
-      on: "Your next answer can use these.",
-      off: "Nothing from them is sent with your next answer.",
+      title: i18n.t("app:pills.knowledge.title"),
+      includes:
+        off.length > 0
+          ? i18n.t("app:pills.knowledge.includesOff", { includes: knowledgeIncludes(info), labels: formatListPlain(off) })
+          : knowledgeIncludes(info),
+      on: i18n.t("app:pills.knowledge.on"),
+      off: i18n.t("app:pills.knowledge.off"),
       limit,
     };
   }
   return {
-    title: "Tools",
+    title: i18n.t("app:pills.tools.title"),
     includes: toolsIncludes(info),
-    on: "Your next answer can call the allowed tools.",
-    off: "No tool server starts for your next answer.",
-    limit: cli
-      ? null
-      : "Tools work with a Claude, Codex or Antigravity subscription. Switch provider in Settings to use them.",
+    on: i18n.t("app:pills.tools.on"),
+    off: i18n.t("app:pills.tools.off"),
+    limit: cli ? null : i18n.t("app:pills.limit.tools"),
   };
 }
 

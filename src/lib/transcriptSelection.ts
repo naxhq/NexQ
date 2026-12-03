@@ -119,8 +119,8 @@ const CAP_TOAST_KEY = "transcript-selection-cap";
 /** The message for a refused pick. */
 export function refusedMessage(refused: "lines" | "chars"): string {
   return refused === "lines"
-    ? `You can pick up to ${MAX_SELECTED_LINES} transcript lines at a time. Clear some to add more.`
-    : "That is more text than one request can carry. Pick fewer lines.";
+    ? i18n.t("app:selection.tooManyLines", { max: MAX_SELECTED_LINES })
+    : i18n.t("app:selection.tooMuchText");
 }
 
 /** Tells the user a pick was refused (one toast at a time). */

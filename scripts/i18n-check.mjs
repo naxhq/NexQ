@@ -2,9 +2,9 @@
 // i18n-check: keeps the translation catalogs honest.
 //
 //   node scripts/i18n-check.mjs                    check catalogs, report raw literals (exit 1 on catalog errors)
-//   node scripts/i18n-check.mjs --strict-literals  also exit 1 when any raw literal or logic string is left (the string-freeze gate)
+//   node scripts/i18n-check.mjs --strict-literals  also exit 1 when any raw literal, logic string or sentence-like prose is left (the string-freeze gate)
 //   node scripts/i18n-check.mjs --list             print every raw literal, not just the counts per folder
-//   node scripts/i18n-check.mjs --list-prose        print the sentence-like English candidates too (not part of the gate)
+//   node scripts/i18n-check.mjs --list-prose        print each sentence-like English string (it is part of --strict-literals)
 //   node scripts/i18n-check.mjs --json out.json    write the report as JSON
 //
 // Catalogs (src/i18n/locales/<lang>/<namespace>.json, English is the source):
@@ -731,7 +731,7 @@ export function main(argv = process.argv.slice(2)) {
 
   const prose = scanLogicStrings(files, undefined, { prose: true });
   const proseFolders = summarize(prose);
-  console.log(`\nSentence-like English elsewhere in code (candidates, not part of the gate): ${prose.length}`);
+  console.log(`\nSentence-like English elsewhere in code (part of the --strict-literals gate; allowlist a sentence only with a reason): ${prose.length}`);
   for (const [folder, n] of Object.entries(proseFolders)) console.log(`  ${folder.padEnd(16)} ${n}`);
   if (argv.includes("--list-prose")) for (const h of prose) console.log(`  ${h.file}:${h.line} ${h.text.slice(0, 90)}`);
   else if (prose.length) console.log("  (run with --list-prose to see each one)");
@@ -742,7 +742,7 @@ export function main(argv = process.argv.slice(2)) {
       JSON.stringify({ coverage, problems, warnings, missingKeyUses: uses, rawLiterals: hits, byFolder: folders, logicStrings: logic, logicByFolder: logicFolders, proseCandidates: prose }, null, 2),
     );
   }
-  const failed = problems.length > 0 || uses.length > 0 || (strictLiterals && (hits.length > 0 || logic.length > 0));
+  const failed = problems.length > 0 || uses.length > 0 || (strictLiterals && (hits.length > 0 || logic.length > 0 || prose.length > 0));
   return failed ? 1 : 0;
 }
 

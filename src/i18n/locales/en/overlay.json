@@ -187,7 +187,8 @@
         "rename": "Changes the name of this saved layout.",
         "delete": "Deletes this saved layout. You can undo it until you close the menu."
       }
-    }
+    },
+    "evenedOut": "Panels evened out"
   },
   "opacityIndicator": {
     "opaque": "{{percent}}% opaque"
@@ -210,7 +211,7 @@
     "secondsAgo": "{{count}}s ago",
     "minutesAgo": "{{count}}m ago",
     "wordsShort": "{{count}}w",
-    "clickToRename": "{{name}} — click to rename"
+    "clickToRename": "{{name}} (click to rename)"
   },
   "chapter": {
     "separator": "Chapter at {{time}}: {{title}}"
@@ -277,8 +278,8 @@
     "stealth": {
       "hiddenName": "Hidden from screen share",
       "visibleName": "Visible in screen share",
-      "hiddenAria": "Hidden from screen share — click to show ({{shortcut}})",
-      "visibleAria": "Visible in screen share — click to hide ({{shortcut}})"
+      "hiddenAria": "Hidden from screen share. Click to show ({{shortcut}})",
+      "visibleAria": "Visible in screen share. Click to hide ({{shortcut}})"
     },
     "transparency": {
       "name": "Transparency: {{percent}}%",

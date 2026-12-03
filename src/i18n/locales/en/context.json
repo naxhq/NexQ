@@ -58,7 +58,7 @@
       },
       "reindex": "Re-index file",
       "reindexed": "Re-indexed \"{{name}}\"",
-      "reindexFailed": "Couldn't re-index file — try removing and re-adding it",
+      "reindexFailed": "Couldn't re-index file. Try removing and re-adding it",
       "remove": "Remove file",
       "confirmRemove": "Click again to confirm removal",
       "help": {

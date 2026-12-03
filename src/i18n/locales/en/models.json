@@ -71,7 +71,10 @@
       "deleted": "Deleted {{name}}",
       "deleteFailed": "Failed to delete: {{error}}",
       "activated": "Activated \"{{name}}\" for {{engine}}"
-    }
+    },
+    "pickFolderTitle": "Choose the folder with the ONNX model",
+    "pickFileTitle": "Choose a whisper.cpp model file",
+    "whisperFileFilter": "whisper.cpp model (ggml .bin)"
   },
   "toolbar": {
     "group": "Sort and filter models",

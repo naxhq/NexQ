@@ -129,7 +129,7 @@ export async function prepareImage(file: File): Promise<ImageAttachment> {
   try {
     bitmap = await createImageBitmap(file);
   } catch {
-    throw new Error("Couldn't read the image");
+    throw new Error(say("ask.readFailed"));
   }
   try {
     const { width, height } = fitWithin(bitmap.width, bitmap.height);
@@ -143,7 +143,7 @@ export async function prepareImage(file: File): Promise<ImageAttachment> {
       blob = await encode(bitmap, width, height, "image/jpeg", 0.9);
       type = "image/jpeg";
     }
-    if (!blob) throw new Error("Couldn't read the image");
+    if (!blob) throw new Error(say("ask.readFailed"));
     if (base64Length(blob.size) > MAX_IMAGE_BASE64_LEN) throw new Error(imageTooLarge());
     return await readImage(new File([blob], "image", { type }));
   } finally {
@@ -182,12 +182,12 @@ export function imageFilesFrom(data: DataTransfer | null): File[] {
 export function readImage(file: File): Promise<ImageAttachment> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(reader.error ?? new Error("Couldn't read the image"));
+    reader.onerror = () => reject(reader.error ?? new Error(say("ask.readFailed")));
     reader.onload = () => {
       const url = String(reader.result ?? "");
       const comma = url.indexOf(",");
       if (comma < 0) {
-        reject(new Error("Couldn't read the image"));
+        reject(new Error(say("ask.readFailed")));
         return;
       }
       resolve({ media_type: file.type, data: url.slice(comma + 1) });

@@ -6,14 +6,17 @@ import { useMeetingStore } from "../stores/meetingStore";
 import { useConfigStore } from "../stores/configStore";
 import { cliAgentName, isCliAgent } from "../lib/cliAgents";
 import { showToast } from "../stores/toastStore";
+import i18n from "../i18n";
 import type { AgentFallbackEvent } from "../lib/types";
 
 /** Toast copy for one `agent_fallback` event. */
 export function fallbackMessage({ reason, provider }: AgentFallbackEvent, agentName = "Claude"): string {
   if (isRateLimitText(reason)) {
-    return provider ? `${agentName} usage limit reached — using ${provider}` : `${agentName} usage limit reached`;
+    return provider
+      ? i18n.t("app:agentFallback.limitUsing", { agent: agentName, provider })
+      : i18n.t("app:agentFallback.limit", { agent: agentName });
   }
-  return `${agentName} unavailable (${reason}) — using ${provider}`;
+  return i18n.t("app:agentFallback.unavailableUsing", { agent: agentName, reason, provider });
 }
 
 /**

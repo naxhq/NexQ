@@ -40,7 +40,7 @@
     "note": {
       "notInstalled": "{{product}} is not installed on this PC",
       "outdated": "{{line}}. {{note}}",
-      "signIn": "Not logged in — sign in from Settings",
+      "signIn": "Not logged in: sign in from Settings",
       "pickModel": "Pick a model for each tier in Settings > LLM Providers",
       "npmOnly": "Found an npm install of Claude Code. NexQ needs the native installer."
     },
@@ -307,19 +307,22 @@
     "notInstalled": "Update not installed: {{error}}"
   },
   "screenshot": {
-    "notAttached": "Couldn't attach the screenshot. Open Ask and try again."
+    "notAttached": "Couldn't attach the screenshot. Open Ask and try again.",
+    "captureFailed": "Couldn't capture the screen"
   },
   "vocabulary": {
     "dropped": "Deepgram didn't accept your vocabulary; this meeting runs without it"
   },
   "export": {
     "done": "Exported successfully",
-    "failed": "Export failed — check disk space"
+    "failed": "Export failed: check disk space"
   },
   "selection": {
     "stillTranscribing": "Those lines are still being transcribed. Try again in a moment.",
     "generateFailed": "Couldn't generate AI response",
-    "notOnScreen": "Those lines are not on screen. Open the transcript to see them."
+    "notOnScreen": "Those lines are not on screen. Open the transcript to see them.",
+    "tooManyLines": "You can pick up to {{max}} transcript lines at a time. Clear some to add more.",
+    "tooMuchText": "That is more text than one request can carry. Pick fewer lines."
   },
   "postMeeting": {
     "unknownError": "unknown error",
@@ -333,17 +336,49 @@
     "imported": "Added \"{{title}}\" as a meeting"
   },
   "usage": {
-    "neutralAgent": "Subscription AI"
+    "neutralAgent": "Subscription AI",
+    "costTiny": "<{{amount}}",
+    "duration": {
+      "ms": "{{value}} ms",
+      "seconds": "{{value}} s",
+      "minutes": "{{min}} min",
+      "minutesSeconds": "{{min}} min {{sec}} s"
+    },
+    "lastAnswer": "Last answer: {{total}} total",
+    "lastAnswerFirst": "Last answer: {{total}} total, first words after {{first}}",
+    "ago": {
+      "now": "just now",
+      "seconds": "{{value}} s ago",
+      "minutes": "{{value}} min ago",
+      "hours": "{{value}} h ago"
+    },
+    "promptIn": "{{tokens}} in",
+    "promptInCached": "{{tokens}} in ({{cached}} cached)",
+    "tokensIn": "in {{tokens}}",
+    "tokensInCached": "in {{tokens}} ({{cached}} cached)",
+    "tokensOut": "out {{tokens}}",
+    "tokensOutThinking": "out {{tokens}} (thinking {{thinking}})",
+    "requests_one": "{{count}} request",
+    "requests_other": "{{count}} requests",
+    "promptOut": "{{prompt}} / {{out}} out",
+    "avg": "avg {{duration}}",
+    "costEstimate": "≈ {{cost}} estimate",
+    "costEstimateApi": "≈ {{cost}} estimate, billed to your API account",
+    "costEstimateSubscription": "≈ {{cost}} estimate, included in your subscription"
   },
   "callLog": {
     "stalled": "No response yet"
   },
   "meeting": {
-    "extraWorkspacesFailed": "Started without the extra workspaces: {{error}}"
+    "extraWorkspacesFailed": "Started without the extra workspaces: {{error}}",
+    "openSttSettings": "Open STT settings",
+    "captureFailed": "Audio capture failed: {{error}}",
+    "drainFailed": "Azure MAI Streaming could not finish draining the transcript. The meeting is still open. Press End again.",
+    "closeFailed": "The meeting could not be closed in the database. It is still open. Press End again."
   },
   "rag": {
-    "ollamaConnected_one": "Ollama connected — {{count}} model available",
-    "ollamaConnected_other": "Ollama connected — {{count}} models available",
+    "ollamaConnected_one": "Ollama connected: {{count}} model available",
+    "ollamaConnected_other": "Ollama connected: {{count}} models available",
     "ollamaUnreachable": "Ollama is not reachable",
     "ollamaConnectFailed": "Failed to connect to Ollama",
     "indexRebuilt": "Index rebuilt successfully",
@@ -363,5 +398,158 @@
     "offUnconfirmed": "Could not confirm whether the brief is off. Check again before you rely on it.",
     "mayStillRun": "The brief may still be running. Try turning it off again.",
     "notRunning": "The brief is not running. {{reason}}"
+  },
+  "capture": {
+    "reconnecting": {
+      "you": "Reconnecting your microphone…",
+      "them": "Reconnecting the other side's audio…"
+    },
+    "back": {
+      "you": "Your microphone is back.",
+      "them": "The other side's audio is back."
+    },
+    "keepsSetup": "Your meeting keeps its current setup.",
+    "switchFailed": "Couldn't switch speech-to-text: {{error}}",
+    "side": {
+      "you": "You",
+      "them": "Them",
+      "room": "Room"
+    },
+    "webSpeechAdvice": "Pick a language (it applies right away) or choose another provider for {{side}}.",
+    "webSpeechStopped": "Stopped transcribing {{side}}: Web Speech can't detect the language. {{advice}}",
+    "webSpeechNotStarted": "{{side}} won't be transcribed: Web Speech can't detect the language. {{advice}}"
+  },
+  "scope": {
+    "chip": {
+      "default": "Action default",
+      "sinceLastAny": "Since last answer",
+      "sinceLastSame": "Since last same",
+      "minutes": "Last {{minutes}} min",
+      "all": "Whole meeting"
+    },
+    "hint": {
+      "sinceLastAny": "since last answer",
+      "sinceLastSame": "since last {{action}}",
+      "minutes": "last {{minutes}} min",
+      "all": "whole meeting"
+    },
+    "wholeFirstAnswer": "Whole meeting (first answer)",
+    "sinceLastAction": "Since last {{action}}",
+    "wholeFirstAction": "Whole meeting (first {{action}})"
+  },
+  "postMeetingNotice": {
+    "customServer": "your custom AI server",
+    "yourProvider": "your AI provider",
+    "both": {
+      "after": "Auto-Summary and AI titles now run after each meeting with {{provider}}.",
+      "live": "Auto-Summary and AI titles now run during and after each meeting with {{provider}}."
+    },
+    "summary": {
+      "after": "Auto-Summary now runs after each meeting with {{provider}}.",
+      "live": "Auto-Summary now runs after each meeting with {{provider}}."
+    },
+    "titles": {
+      "after": "AI titles now run after each meeting with {{provider}}.",
+      "live": "AI titles now run during and after each meeting with {{provider}}."
+    }
+  },
+  "pills": {
+    "documents_one": "{{count}} document",
+    "documents_other": "{{count}} documents",
+    "notes_one": "{{count}} note",
+    "notes_other": "{{count}} notes",
+    "folders_one": "{{count}} folder ({{labels}})",
+    "folders_other": "{{count}} folders ({{labels}})",
+    "serverTools": "{{label}} ({{allowed}} of {{total}} tools)",
+    "knowledge": {
+      "title": "Knowledge",
+      "includesOff": "{{includes}}. Off in Settings: {{labels}}",
+      "on": "Your next answer can use these.",
+      "off": "Nothing from them is sent with your next answer."
+    },
+    "tools": {
+      "title": "Tools",
+      "on": "Your next answer can call the allowed tools.",
+      "off": "No tool server starts for your next answer."
+    },
+    "limit": {
+      "knowledgeCli": "{{agent}} reads the folders' files itself.",
+      "knowledgeSearch": "With this provider NexQ searches the folders and sends the best matching passages with your question.",
+      "tools": "Tools work with a Claude, Codex or Antigravity subscription. Switch provider in Settings to use them."
+    }
+  },
+  "reservedShortcuts": {
+    "startEnd": "Start / end meeting",
+    "switchView": "Switch between overlay and dashboard",
+    "openSettings": "Open settings",
+    "devLog": "Dev log",
+    "demoMode": "Demo mode"
+  },
+  "requestJson": {
+    "notValid": "Not valid JSON: {{reason}}",
+    "notObject": "Must be a JSON object, like {\"top_p\": 0.9}"
+  },
+  "hotkeys": {
+    "keyCantBeUsed": "That key can't be used",
+    "keyOf": "{{action}} key",
+    "names": {
+      "mode_assist": "Assist",
+      "mode_say": "What to Say",
+      "mode_shorten": "Shorten",
+      "mode_followup": "Follow-Up",
+      "mode_recap": "Recap",
+      "mode_ask": "Ask Question",
+      "bookmark": "Add bookmark",
+      "stats": "Speaker stats",
+      "bookmarks": "Bookmarks panel",
+      "mute": "Mute",
+      "notes": "Update notes now",
+      "closePanels": "Close open panels"
+    },
+    "where": {
+      "bookmark": "overlay, in a meeting",
+      "stats": "overlay, in a meeting",
+      "bookmarks": "overlay, in a meeting",
+      "mute": "overlay, in a meeting",
+      "notes": "meeting window",
+      "closePanels": "overlay"
+    },
+    "editing": {
+      "copy": "Copy",
+      "paste": "Paste",
+      "cut": "Cut",
+      "selectAll": "Select all",
+      "undo": "Undo",
+      "redo": "Redo"
+    }
+  },
+  "scenarios": {
+    "builtin": {
+      "team_meeting": {
+        "name": "Team Meeting",
+        "description": "Tracks decisions, action items, speaker attribution"
+      },
+      "lecture": {
+        "name": "Lecture",
+        "description": "Key concepts, definitions, Q&A extraction"
+      },
+      "interview": {
+        "name": "Interview",
+        "description": "Questions, responses, follow-ups"
+      },
+      "webinar": {
+        "name": "Webinar",
+        "description": "Presentation points, audience Q&A"
+      },
+      "oral_exam": {
+        "name": "Oral Exam Practice",
+        "description": "Mock oral exam: practice questions, feedback on your answers, knowledge gaps"
+      }
+    }
+  },
+  "agentFallback": {
+    "limit": "{{agent}} usage limit reached",
+    "limitUsing": "{{agent}} usage limit reached: using {{provider}}",
+    "unavailableUsing": "{{agent}} unavailable ({{reason}}): using {{provider}}"
   }
 }

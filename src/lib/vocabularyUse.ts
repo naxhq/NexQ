@@ -1,6 +1,7 @@
 // What each side of a meeting does with the Vocabulary, in a form the page can print ("Them: Deepgram
 // Nova-3, 37 keyterms"). Pure: the page passes the saved providers and the usage the backend counted.
 
+import i18n from "../i18n";
 import type { STTProviderType, VocabularyUsage } from "./types";
 import { DEEPGRAM_MAX_KEYTERMS, WHISPER_PROMPT_TOKENS } from "./vocabulary";
 
@@ -17,7 +18,9 @@ export interface SideUse {
 
 /** The names people know the engines by. */
 const ENGINE_NAMES: Record<STTProviderType, string> = {
-  whisper_cpp: "Whisper on this PC",
+  get whisper_cpp() {
+    return i18n.t("vocabulary:engine.whisperLocal");
+  },
   deepgram: "Deepgram",
   whisper_api: "Whisper (OpenAI-compatible)",
   azure_speech: "Azure Speech",
@@ -25,8 +28,12 @@ const ENGINE_NAMES: Record<STTProviderType, string> = {
   groq_whisper: "Groq Whisper",
   cartesia: "Cartesia",
   web_speech: "Web Speech",
-  sherpa_onnx: "Zipformer on this PC",
-  ort_streaming: "Nemotron on this PC",
+  get sherpa_onnx() {
+    return i18n.t("vocabulary:engine.zipformerLocal");
+  },
+  get ort_streaming() {
+    return i18n.t("vocabulary:engine.nemotronLocal");
+  },
   windows_native: "Windows Speech",
   parakeet_tdt: "Parakeet",
 };

@@ -7,6 +7,7 @@
 // - pendingConfigRef: set immediately to prevent duplicate debounce scheduling
 
 import { useEffect, useRef, useState } from "react";
+import i18n from "../i18n";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
 import { useDevLogStore } from "../stores/devLogStore";
@@ -161,8 +162,8 @@ export function useAudioConfigSync() {
         }
         pendingConfigRef.current = null;
         const warning = refused
-          ? `${autoDetectRefusalSentences(msg).join(" ") || msg} Your meeting keeps its current setup.`
-          : `Couldn't switch speech-to-text: ${msg}`;
+          ? `${autoDetectRefusalSentences(msg).join(" ") || msg} ${i18n.t("app:capture.keepsSetup")}`
+          : i18n.t("app:capture.switchFailed", { error: msg });
         import("@tauri-apps/api/event")
           .then(({ emit }) => emit("capture_warning", warning))
           .catch(() => {});

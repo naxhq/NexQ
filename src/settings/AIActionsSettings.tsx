@@ -113,8 +113,11 @@ export function AIActionsSettings() {
     const parts: string[] = [];
     const p = configs.instructionPresets;
     if (p.tone) parts.push(t("style.summary.tone", { tone: t(`style.tone.options.${p.tone}`, { defaultValue: p.tone }) }));
-    if (p.format) parts.push(t(`style.summary.${p.format}`, { defaultValue: "" }) || `Use ${p.format} format.`);
-    if (p.length) parts.push(t(`style.summary.${p.length}`, { defaultValue: "" }) || `${p.length} responses.`);
+    // A preset this build does not know has no sentence: it adds nothing rather than English.
+    const formatLine = p.format ? t(`style.summary.${p.format}`, { defaultValue: "" }) : "";
+    if (formatLine) parts.push(formatLine);
+    const lengthLine = p.length ? t(`style.summary.${p.length}`, { defaultValue: "" }) : "";
+    if (lengthLine) parts.push(lengthLine);
     if (p.opinion === "add") parts.push(t("style.summary.opinion"));
     return parts.join(" ");
   }, [configs.instructionPresets, t]);

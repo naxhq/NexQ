@@ -191,8 +191,8 @@
   },
   "stealth": {
     "name": "Hide from screen share",
-    "hidden": "Hidden from screen share — click to show ({{shortcut}})",
-    "visible": "Visible in screen share — click to hide ({{shortcut}})"
+    "hidden": "Hidden from screen share. Click to show ({{shortcut}})",
+    "visible": "Visible in screen share. Click to hide ({{shortcut}})"
   },
   "view": {
     "startFailed": "Failed to start meeting",

@@ -202,7 +202,7 @@
     "loading": "Loading models…",
     "provider": {
       "label": "Fallback provider",
-      "help": "Another AI that answers for you while {{name}} can't, so the meeting is not left without help. It needs its own setup in Settings > LLM."
+      "help": "Another AI that answers for you while {{name}} can't, so the meeting is not left without help. It needs its own setup in Settings > LLM Providers."
     },
     "model": {
       "label": "Fallback model",

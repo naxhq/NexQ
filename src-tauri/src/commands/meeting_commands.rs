@@ -1196,8 +1196,10 @@ pub async fn pick_export_folder(app: AppHandle) -> Result<Option<String>, String
     use tauri_plugin_dialog::DialogExt;
     let protected = export_protected(&app);
     let dialog_app = app.clone();
+    // The picker is the operating system's own window: its title follows the app's language.
+    let title = crate::tray::catalog::text(crate::tray::catalog::Msg::DialogExportFolder);
     let picked = tokio::task::spawn_blocking(move || {
-        dialog_app.dialog().file().set_title("Choose a folder for exported meetings").blocking_pick_folder()
+        dialog_app.dialog().file().set_title(title).blocking_pick_folder()
     })
     .await
     .map_err(|e| format!("The folder picker failed: {e}"))?;

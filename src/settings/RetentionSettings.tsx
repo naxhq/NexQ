@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { useConfigStore } from "../stores/configStore";
 import { previewRetention } from "../lib/ipc";
 import { showToast } from "../stores/toastStore";
-import { describeTotals, periodLabel, removesMore, RETENTION_PERIODS, trashName } from "../lib/retentionConfig";
+import { describeTotals, removesMore, RETENTION_PERIODS, trashName } from "../lib/retentionConfig";
 import type { RetentionConfig, RetentionPeriod, RetentionTotals } from "../lib/types";
 import { useT } from "../i18n";
 import { ConfirmDialog, Select, SettingRow, Switch } from "../ui";
@@ -52,8 +52,8 @@ export function RetentionSettings() {
     setPending(null);
   }, [pending, setRetention]);
 
-  const options = RETENTION_PERIODS.map((p) => ({ value: p.value, label: t(`retention.periods.${p.value}`, { defaultValue: p.label }) }));
-  const periodName = (p: RetentionPeriod) => t(`retention.periods.${p}`, { defaultValue: periodLabel(p) });
+  const options = RETENTION_PERIODS.map((p) => ({ value: p.value, label: t(`retention.periods.${p.value}`) }));
+  const periodName = (p: RetentionPeriod) => t(`retention.periods.${p}`);
   const lines = pending ? describeTotals(pending.totals) : [];
   const nothingYet = pending !== null && lines.length === 0;
   const trash = trashName();
