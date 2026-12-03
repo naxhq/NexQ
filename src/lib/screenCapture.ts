@@ -3,7 +3,7 @@
 // is attached or dropped); nothing is saved or logged.
 
 import { captureScreenUnderCursor } from "./ipc";
-import { providerReadsImages } from "./imageAttachments";
+import { canAttachImages } from "./imageAttachments";
 import { showMeetingOverlay } from "./windows";
 import { showToast } from "../stores/toastStore";
 import { useConfigStore } from "../stores/configStore";
@@ -107,12 +107,12 @@ export async function captureScreenIntoAsk(): Promise<void> {
   if (capturing) return;
   const meetingId = useMeetingStore.getState().activeMeeting?.id;
   // The shortcut is registered only for these, but a press can race the change.
-  if (!meetingId || !providerReadsImages(useConfigStore.getState().llmProvider)) return;
+  if (!meetingId || !canAttachImages(useConfigStore.getState())) return;
   // The meeting ended or changed, or the AI no longer reads images, while we waited:
   // whatever came back belongs to a state the user has left. Drop it quietly.
   const stale = () =>
     useMeetingStore.getState().activeMeeting?.id !== meetingId ||
-    !providerReadsImages(useConfigStore.getState().llmProvider);
+    !canAttachImages(useConfigStore.getState());
   capturing = true;
   try {
     let png: ArrayBuffer;

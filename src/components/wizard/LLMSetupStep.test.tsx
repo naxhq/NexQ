@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ClaudeCliStatus } from "../../lib/types";
+import { controlsWithoutHelp } from "../../test/helpCoverage";
 
 vi.mock("@tauri-apps/api/event", () => ({ listen: async () => () => {} }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: async () => null }));
@@ -104,7 +105,7 @@ describe("LLMSetupStep (first-run wizard)", () => {
     expect(Array.from(fast.options).map((o) => o.textContent)).toEqual(["Pick a model", "X", "Y"]);
     // The same focus ring as the wizard's other selects.
     expect(fast.className).toContain("focus:ring-primary/20");
-    expect(screen.queryByRole("button", { name: /check again/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Check again" })).not.toBeInTheDocument();
     // Picking both tiers makes it ready.
     fireEvent.change(fast, { target: { value: "anthropic/x" } });
     fireEvent.change(screen.getByLabelText("Deep model"), { target: { value: "openai/y" } });
@@ -122,7 +123,7 @@ describe("LLMSetupStep (first-run wizard)", () => {
     expect(screen.queryByLabelText("Fast model")).not.toBeInTheDocument();
     const statusCalls = ipc.cliAgentStatus.mock.calls.length;
     ipc.cliAgentModels.mockResolvedValue(MODELS);
-    fireEvent.click(screen.getByRole("button", { name: /check again/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Check again" }));
     expect(await screen.findByLabelText("Fast model")).toBeInTheDocument();
     expect(ipc.cliAgentStatus.mock.calls.length).toBeGreaterThan(statusCalls);
   });
@@ -132,14 +133,14 @@ describe("LLMSetupStep (first-run wizard)", () => {
     ipc.cliAgentModels.mockResolvedValue(MODELS);
     render(<LLMSetupStep ollamaRunning={false} ollamaModels={[]} lmStudioRunning={false} lmStudioModels={[]} />);
     fireEvent.click(await screen.findByRole("button", { name: /^OpenCode/ }));
-    expect(await screen.findByRole("button", { name: /open terminal to log in/i })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Open terminal to log in" })).toBeInTheDocument();
     expect(ipc.cliAgentModels).not.toHaveBeenCalled();
     // The user signs in in the terminal, then comes back.
     onlyOpenCode(OPENCODE_SIGNED_IN);
-    fireEvent.click(screen.getByRole("button", { name: /check again/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Check again" }));
     expect(await screen.findByLabelText("Fast model")).toBeInTheDocument();
     expect(ipc.cliAgentModels).toHaveBeenCalledWith("opencode_cli", true);
-    expect(screen.queryByRole("button", { name: /open terminal to log in/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open terminal to log in" })).not.toBeInTheDocument();
   });
 
   it("an OpenCode release NexQ is not tested with says to install 1.19, not to update", async () => {
@@ -166,8 +167,8 @@ describe("LLMSetupStep (first-run wizard)", () => {
       screen.getByText(/Claude Code 2\.1\.206 is too old\. NexQ needs Claude Code 2\.1\.259 or newer/),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Use Claude" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /open terminal to log in/i })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /check again/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open terminal to log in" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Check again" })).toBeInTheDocument();
   });
 
   it("a found agent that is logged out offers its own login terminal", async () => {
@@ -180,7 +181,7 @@ describe("LLMSetupStep (first-run wizard)", () => {
     render(<LLMSetupStep ollamaRunning={false} ollamaModels={[]} lmStudioRunning={false} lmStudioModels={[]} />);
     fireEvent.click(await screen.findByRole("button", { name: /^Antigravity/ }));
     expect(screen.getByText("Antigravity found — log in to use it")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /open terminal to log in/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Open terminal to log in" }));
     await waitFor(() => expect(ipc.openCliLoginTerminal).toHaveBeenCalledWith("antigravity_cli"));
   });
   it("a Codex API-key login is not usable: login terminal and Check again, not Use Codex", async () => {
@@ -195,7 +196,20 @@ describe("LLMSetupStep (first-run wizard)", () => {
     fireEvent.click(await screen.findByRole("button", { name: /^Codex/ }));
     expect(screen.getByText(/Sign in with ChatGPT/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Use Codex" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /open terminal to log in/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /check again/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open terminal to log in" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Check again" })).toBeInTheDocument();
+  });
+  it("every control has hover help: signed in, logged out, and the online providers", async () => {
+    const out = { ...LOGGED_IN, auth: { logged_in: false, auth_method: null, subscription_type: null, email: null, login: "logged_out" as const } };
+    ipc.cliAgentStatus.mockImplementation(async (kind: string) =>
+      kind === "codex_cli" ? out : kind === "claude_cli" ? LOGGED_IN : { installed: false, binary_path: null, version: null, auth: null, npm_only: false, required_version: null },
+    );
+    const { container } = render(<LLMSetupStep ollamaRunning lmStudioRunning ollamaModels={["llama3.2"]} lmStudioModels={[]} />);
+    fireEvent.click(await screen.findByRole("button", { name: /^Claude/ }));
+    expect(controlsWithoutHelp(container), "signed in").toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: /^Codex/ }));
+    expect(controlsWithoutHelp(container), "logged out").toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: /^OpenAI/ }));
+    expect(controlsWithoutHelp(container), "online").toEqual([]);
   });
 });

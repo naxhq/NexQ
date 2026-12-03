@@ -9,7 +9,10 @@ import type {
 export interface MeetingPreset {
   /** Stable key for the preset's translated name and description. The saved `preset_name` stays the English name. */
   id: string;
+  /** The id saved in the audio config (`preset_name`). Never renamed, so a saved choice still matches. */
   name: string;
+  /** What the button says when it differs from the id. */
+  label?: string;
   description: string;
   badge?: string;
   you: { hint: DeviceHint; stt: STTProviderType };
@@ -32,7 +35,6 @@ export const BUILT_IN_PRESETS: MeetingPreset[] = [
     id: "free",
     name: "Free",
     description: "Web Speech for you (no key, but your mic audio goes to a cloud service), Parakeet TDT on your computer for the other side (one-time model download)",
-    badge: "Default",
     you: { hint: "default_mic", stt: "web_speech" },
     them: { hint: "default_output", stt: "parakeet_tdt" },
     requiresDownload: "parakeet_tdt",
@@ -40,8 +42,8 @@ export const BUILT_IN_PRESETS: MeetingPreset[] = [
   {
     id: "bestQuality",
     name: "Best Quality",
-    description: "Deepgram cloud — fastest, most accurate",
-    badge: "Recommended",
+    label: "Best quality (online)",
+    description: "Deepgram cloud, fastest and most accurate. Your meeting audio goes to Deepgram.",
     you: { hint: "default_mic", stt: "web_speech" },
     them: { hint: "default_output", stt: "deepgram" },
     requiresKey: "deepgram",
@@ -49,7 +51,7 @@ export const BUILT_IN_PRESETS: MeetingPreset[] = [
   {
     id: "fullyOffline",
     name: "Fully Offline",
-    description: "Sherpa-ONNX — no internet needed",
+    description: "Sherpa-ONNX: no internet needed",
     badge: "Free",
     you: { hint: "default_mic", stt: "sherpa_onnx" },
     them: { hint: "default_output", stt: "sherpa_onnx" },
@@ -66,7 +68,9 @@ export const BUILT_IN_PRESETS: MeetingPreset[] = [
   {
     id: "localOnly",
     name: "Local Only (Parakeet)",
+    label: "Local only (Parakeet)",
     description: "Parakeet TDT for both parties, offline and free (one-time model download)",
+    badge: "Recommended",
     you: { hint: "default_mic", stt: "parakeet_tdt" },
     them: { hint: "default_output", stt: "parakeet_tdt" },
     requiresDownload: "parakeet_tdt",

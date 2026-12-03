@@ -33,7 +33,7 @@ import {
   effortRanks,
   resolveListedModel,
   agentNeedsModel,
-  opencodeModelName,
+  opencodeModelLabel,
   opencodeProviderGroups,
   type CliAgentInfo,
 } from "../lib/cliAgents";
@@ -736,7 +736,7 @@ function ModelSettings({ agent, active }: { agent: CliAgentInfo; active: boolean
                         <optgroup key={g.id} label={g.perUse ? `${g.label} (pay per use)` : g.label}>
                           {g.models.map((m) => (
                             <option key={m.value} value={m.value}>
-                              {opencodeModelName(m)}
+                              {opencodeModelLabel(m)}
                             </option>
                           ))}
                         </optgroup>

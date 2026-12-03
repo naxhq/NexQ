@@ -42,3 +42,24 @@ describe("built-in meeting presets vs. the load-time migration", () => {
     }
   });
 });
+
+describe("preset names in the first-run order", () => {
+  it("recommends the local preset, and calls Deepgram best quality (online)", async () => {
+    const { BUILT_IN_PRESETS } = await import("./presets");
+    const recommended = BUILT_IN_PRESETS.filter((p) => p.badge === "Recommended");
+    expect(recommended.map((p) => p.name)).toEqual(["Local Only (Parakeet)"]);
+    expect(recommended[0].you.stt).toBe("parakeet_tdt");
+    expect(recommended[0].them.stt).toBe("parakeet_tdt");
+    const deepgram = BUILT_IN_PRESETS.find((p) => p.name === "Best Quality")!;
+    expect(deepgram.label).toBe("Best quality (online)");
+    expect(deepgram.them.stt).toBe("deepgram");
+  });
+
+  it("keeps the saved ids, so a preset chosen on 3.1.0 or 3.3.0 still matches", async () => {
+    const { BUILT_IN_PRESETS } = await import("./presets");
+    const names = BUILT_IN_PRESETS.map((p) => p.name);
+    for (const saved of ["Free", "Best Quality", "Fully Offline", "All Cloud", "Local Only (Parakeet)", "In-Person"]) {
+      expect(names, saved).toContain(saved);
+    }
+  });
+});

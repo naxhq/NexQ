@@ -7,14 +7,13 @@ import {
   imageFilesFrom,
   imageProblem,
   prepareImage,
-  providerReadsImages,
+  canAttachImages,
+  imageNote,
+  imageRefusal,
   previewSrc,
 } from "../lib/imageAttachments";
 import { showToast } from "../stores/toastStore";
 import { useConfigStore } from "../stores/configStore";
-
-/** Why a pasted image is refused when the provider can't read images. */
-export const IMAGES_NEED_CLAUDE = "Images work only with Claude (subscription). Choose it in Settings > LLM.";
 
 /**
  * The Ask box placeholder. Short enough to show whole in the overlay's Ask box
@@ -35,7 +34,10 @@ export function useAskImages() {
   // A request with these images is on its way: they aren't shown meanwhile.
   const [sending, setSending] = useState(false);
   const [announcement, setAnnouncement] = useState("");
-  const canAttach = useConfigStore((s) => providerReadsImages(s.llmProvider));
+  const canAttach = useConfigStore((s) => canAttachImages(s));
+  // Selected as plain strings: an object built per call would never compare equal.
+  const noteText = useConfigStore((s) => imageNote(s)?.text ?? "");
+  const noteTone = useConfigStore((s) => imageNote(s)?.tone ?? "info");
   // Slots taken so far, including images still being prepared. A slot is reserved
   // before the (async) work starts, so a quick second paste sees it.
   const count = useRef(0);
@@ -48,8 +50,9 @@ export function useAskImages() {
    */
   const attach = useCallback((files: File[]): boolean => {
     if (files.length === 0) return false;
-    if (!providerReadsImages(useConfigStore.getState().llmProvider)) {
-      showToast(IMAGES_NEED_CLAUDE, "warning");
+    const refusal = imageRefusal(useConfigStore.getState());
+    if (refusal) {
+      showToast(refusal, "warning");
       return false;
     }
     const accepted: File[] = [];
@@ -118,7 +121,7 @@ export function useAskImages() {
     setAnnouncement("");
   }, []);
 
-  return { images, sending, setSending, canAttach, announcement, onPaste, attach, remove, removeSent, clear };
+  return { images, sending, setSending, canAttach, note: noteText ? { text: noteText, tone: noteTone } : null, announcement, onPaste, attach, remove, removeSent, clear };
 }
 
 /**
@@ -129,16 +132,21 @@ export function AskImageChips({
   images,
   onRemove,
   announcement = "",
+  note = null,
 }: {
   images: ImageAttachment[];
   onRemove: (index: number) => void;
   announcement?: string;
+  note?: { text: string; tone: "warning" | "info" } | null;
 }) {
   return (
     <>
       <span role="status" aria-live="polite" className="sr-only">
         {announcement}
       </span>
+      {images.length > 0 && note && (
+        <p className={`text-meta ${note.tone === "warning" ? "text-warning" : "text-muted-foreground"}`}>{note.text}</p>
+      )}
       {images.length > 0 && (
         <div role="group" className="flex flex-wrap items-center gap-1.5" aria-label="Attached images">
           {images.map((image, i) => (

@@ -8,20 +8,22 @@
       "description": "Web Speech for you (no key, but your mic audio goes to a cloud service), Parakeet TDT on your computer for the other side (one-time model download)"
     },
     "bestQuality": {
-      "name": "Best Quality",
-      "description": "Deepgram cloud: fastest, most accurate"
+      "name": "Best quality (online)",
+      "description": "Deepgram cloud, fastest and most accurate. Your meeting audio goes to Deepgram."
     },
     "fullyOffline": {
       "name": "Fully Offline",
-      "description": "Sherpa-ONNX: no internet needed"
+      "description": "Sherpa-ONNX: no internet needed",
+      "badge": "Free"
     },
     "allCloud": {
       "name": "All Cloud",
       "description": "Deepgram for both parties"
     },
     "localOnly": {
-      "name": "Local Only (Parakeet)",
-      "description": "Parakeet TDT for both parties, offline and free (one-time model download)"
+      "name": "Local only (Parakeet)",
+      "description": "Parakeet TDT for both parties, offline and free (one-time model download)",
+      "badge": "Recommended"
     },
     "inPerson": {
       "name": "In-Person",

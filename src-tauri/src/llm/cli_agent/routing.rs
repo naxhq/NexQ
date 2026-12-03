@@ -46,13 +46,15 @@ pub const PRELOAD_MESSAGE_CHARS: usize = 100_000;
 /// After a context overflow the session restarts with its preload and only
 /// the most recent deltas that fit in this many characters (~30k tokens).
 pub const REPLAY_TAIL_CHARS: usize = 120_000;
-/// How often an unavailable Claude is re-probed.
+/// How often an unavailable CLI agent is re-probed.
 pub const HEALTH_PROBE_INTERVAL: Duration = Duration::from_secs(60);
-/// A rate-limited Claude is not re-probed before this (the login probe
-/// succeeds while the usage limit still holds).
+/// A rate-limited CLI agent is not re-probed before this (the login probe
+/// succeeds while the usage limit still holds). Also what a spent allowance
+/// (a usage cap) waits, for every agent: see [`HealthTracker::mark_capped`].
 pub const RATE_LIMIT_BACKOFF: Duration = Duration::from_secs(15 * 60);
-/// The same for OpenCode, whose limits are a provider's per-minute and per-day
-/// allowances rather than a plan's usage window: it is tried again sooner.
+/// What an OpenCode rate limit waits instead: its limits are a provider's per-minute
+/// allowances rather than a plan's usage window, so it is tried again sooner. A usage cap
+/// is not one of them and waits [`RATE_LIMIT_BACKOFF`].
 pub const OPENCODE_RATE_LIMIT_BACKOFF: Duration = Duration::from_secs(2 * 60);
 
 /// How long a rate-limited `kind` is left alone before it is probed again.
@@ -328,7 +330,7 @@ struct HealthState {
     /// When it became unavailable.
     since: Instant,
     /// How long a rate limit is left alone, when it is not the agent's usual
-    /// ([`rate_limit_backoff`]): an OpenCode usage cap waits the long one.
+    /// ([`rate_limit_backoff`]): a usage cap waits the full [`RATE_LIMIT_BACKOFF`].
     backoff: Option<Duration>,
     /// The outage was announced with `agent_fallback`; cleared only by a
     /// successful Claude turn, so a flapping outage toasts once.
@@ -1474,11 +1476,11 @@ mod tests {
         assert!(is_restartable(&AgentError::Cli(AgentErrorKind::NotLoggedIn, "x".into())));
         assert!(is_restartable(&AgentError::Cli(AgentErrorKind::RateLimited, "x".into())));
         // OpenCode ended a turn on a spent allowance: a new session meets the same cap.
-        let cap = "OpenCode could not get an answer from the model: Free usage limit reached.";
-        assert!(!is_restartable(&AgentError::Cli(AgentErrorKind::RateLimited, cap.into())));
+        let cap = crate::llm::cli_agent::acp::opencode::no_answer_error("OpenCode", "Free usage limit reached.");
+        assert!(!is_restartable(&AgentError::Cli(AgentErrorKind::RateLimited, cap)));
         // A rate limit that outlasted the grace is retried like any other (and waits 2 minutes).
-        let slow = "OpenCode could not get an answer from the model: Rate limit reached ... try again in 20s";
-        assert!(is_restartable(&AgentError::Cli(AgentErrorKind::RateLimited, slow.into())));
+        let slow = crate::llm::cli_agent::acp::opencode::no_answer_error("OpenCode", "Rate limit reached ... try again in 20s");
+        assert!(is_restartable(&AgentError::Cli(AgentErrorKind::RateLimited, slow)));
         assert!(!is_restartable(&AgentError::Cli(AgentErrorKind::Other, "refused".into())));
         assert!(!is_restartable(&AgentError::Cli(AgentErrorKind::ContextOverflow, "x".into())));
         assert!(!is_restartable(&AgentError::Spawn("not installed".into())));

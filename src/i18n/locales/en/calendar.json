@@ -1,1 +1,47 @@
-{}
+{
+  "title": "Calendar",
+  "intro": "Paste a calendar's secret link. When a meeting starts, NexQ names it after the event and remembers who was invited, and the home screen shows your next meeting with a Join button. NexQ reads the link every 15 minutes through your network settings. No sign-in, no reminders, and nothing else leaves your computer. The link is kept in the Windows Credential Manager, not in settings.",
+  "list": "Calendars",
+  "remove": "Remove",
+  "removeNamed": "Remove calendar {{name}}",
+  "removeHelpLabel": "removing a calendar",
+  "removeHelp": "Forgets this calendar and deletes its link from the Windows Credential Manager. Meetings already named from it keep their names.",
+  "link": {
+    "label": "Calendar link",
+    "description": "The secret ICS address of your calendar.",
+    "full": "You can add up to {{max}} calendars. Remove one to add another.",
+    "help": "The secret address (an ICS link) of a calendar. NexQ reads it to name your meetings and to show your next one. Anyone who has the link can read that calendar, so NexQ keeps it in the Windows Credential Manager and never shows it again, only a short masked form.",
+    "default": "No calendar"
+  },
+  "add": "Add",
+  "adding": "Adding...",
+  "refresh": {
+    "label": "Check for new events",
+    "description": "NexQ also reads each link by itself every 15 minutes.",
+    "button": "Update now",
+    "updating": "Updating...",
+    "help": "Reads every calendar link again right now, for example after you add an event. It uses your network settings and sends nothing about you."
+  },
+  "where": {
+    "summary": "Where do I find the link?",
+    "googleName": "Google Calendar.",
+    "google": "Open Google Calendar on the web. Settings, then the calendar under Settings for my calendars, then Integrate calendar. Copy the Secret address in iCal format.",
+    "outlookName": "Outlook.",
+    "outlook": "Open Outlook on the web. Settings, Calendar, Shared calendars, Publish a calendar. Pick the calendar and Can view all details, choose Publish, then copy the ICS link. Some organizations turn publishing off.",
+    "secret": "Anyone who has the link can read that calendar, so keep it to yourself. If it gets out, reset it in the calendar's settings and paste the new one here."
+  },
+  "status": {
+    "updated": "Last updated {{time}}",
+    "reading": "Reading the calendar...",
+    "withError": "{{error}}. {{updated}}"
+  },
+  "next": {
+    "now": "Now",
+    "next": "Next",
+    "untitled": "Untitled event",
+    "until": "until {{time}}",
+    "at": "at {{time}}",
+    "tomorrowAt": "tomorrow at {{time}}",
+    "dayAt": "{{day}} at {{time}}"
+  }
+}

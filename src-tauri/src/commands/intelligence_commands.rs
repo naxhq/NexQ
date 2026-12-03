@@ -533,14 +533,18 @@ pub(crate) fn is_sources_start_failure(err: &AgentError) -> bool {
 }
 
 /// Why a request with images can't be answered statelessly: another provider
-/// is active (it can't take images; of the CLI agents only Claude does), or it
-/// is Claude but its session isn't available for this request (outage,
-/// fallback, meeting too long).
+/// is active (it can't take images; of the CLI agents only Claude and OpenCode
+/// do), or it is one of those two but its session isn't available for this
+/// request (outage, fallback, meeting too long).
 pub(crate) fn images_refusal(active: Option<&ProviderType>) -> &'static str {
-    if active == Some(&ProviderType::ClaudeCli) {
-        "Claude can't read images right now. Try again in a moment, or remove the image and ask again."
-    } else {
-        "Images work only with Claude (subscription). Choose it in Settings > LLM, or remove the image and ask again."
+    match active {
+        Some(ProviderType::ClaudeCli) => {
+            "Claude can't read images right now. Try again in a moment, or remove the image and ask again."
+        }
+        Some(ProviderType::OpenCodeCli) => {
+            "OpenCode can't take images right now. Try again in a moment, or remove the image and ask again."
+        }
+        _ => "Images work with Claude (subscription) or OpenCode. Choose one in Settings > LLM, or remove the image and ask again.",
     }
 }
 
@@ -1814,12 +1818,13 @@ mod tests {
 
     #[test]
     fn images_refusal_names_the_provider_problem() {
-        assert!(images_refusal(Some(&ProviderType::Openai)).starts_with("Images work only with Claude"));
-        assert!(images_refusal(None).starts_with("Images work only with Claude"));
+        assert!(images_refusal(Some(&ProviderType::Openai)).starts_with("Images work with Claude (subscription) or OpenCode"));
+        assert!(images_refusal(None).starts_with("Images work with Claude (subscription) or OpenCode"));
         assert!(images_refusal(Some(&ProviderType::ClaudeCli)).starts_with("Claude can't read images right now"));
-        // Antigravity and Codex sessions never take images: the Claude-only message.
+        assert!(images_refusal(Some(&ProviderType::OpenCodeCli)).starts_with("OpenCode can't take images right now"));
+        // Antigravity and Codex sessions never take images: they get the "which providers" message.
         for other in [ProviderType::AntigravityCli, ProviderType::CodexCli] {
-            assert!(images_refusal(Some(&other)).starts_with("Images work only with Claude"));
+            assert!(images_refusal(Some(&other)).starts_with("Images work with Claude (subscription) or OpenCode"));
         }
     }
 

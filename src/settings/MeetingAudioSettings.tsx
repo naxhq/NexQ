@@ -378,7 +378,7 @@ export function MeetingAudioSettings() {
       if (language) resolved[side] = { ...resolved[side], language };
     }
     setMeetingAudioConfig(resolved);
-    showToast(t("presets.applied", { name: t(`presets.${preset.id}.name`, { defaultValue: preset.name }) }), "success");
+    showToast(t("presets.applied", { name: t(`presets.${preset.id}.name`, { defaultValue: preset.label ?? preset.name }) }), "success");
   }
 
   // "You": one control for the source (a microphone, or an output a virtual cable plays on).
@@ -441,7 +441,12 @@ export function MeetingAudioSettings() {
                     : "border-border/30 text-muted-foreground/70 hover:border-border/60 hover:bg-accent/40 hover:text-foreground"
                 }`}
               >
-                {t(`presets.${preset.id}.name`, { defaultValue: preset.name })}
+                {t(`presets.${preset.id}.name`, { defaultValue: preset.label ?? preset.name })}
+                {preset.badge && (
+                  <span className="ml-1.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-meta font-medium text-primary">
+                    {t(`presets.${preset.id}.badge`, { defaultValue: preset.badge })}
+                  </span>
+                )}
               </button>
             </Tooltip>
           ))}

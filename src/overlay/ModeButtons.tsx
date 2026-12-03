@@ -9,6 +9,7 @@ import { useMeetingStore } from "../stores/meetingStore";
 import { cancelGeneration } from "../lib/ipc";
 import { runYourAction, useAutoAnswerRunning } from "../lib/autoAnswer";
 import { AskImageChips, askPlaceholder, useAskImages } from "./AskImages";
+import { imageRefusal } from "../lib/imageAttachments";
 import { SCREENSHOT_EVENT, takePendingScreenshots } from "../lib/screenCapture";
 import { sendAsk } from "./sendAsk";
 import { DEFAULT_CONTEXT_SCOPE, scopeHint } from "../lib/contextScope";
@@ -132,6 +133,7 @@ export function ModeButtons() {
     sending: askSending,
     setSending: setAskSending,
     canAttach: canAttachImage,
+    note: askImageNote,
     announcement: askAnnouncement,
     onPaste: onAskPaste,
     attach: attachAskImages,
@@ -187,6 +189,12 @@ export function ModeButtons() {
     if (locked) return;
     // A screenshot taken while this request is on its way is not part of it.
     const carried = askSending ? [] : askImages;
+    // The model may have changed since the image was attached: say so before sending, not after.
+    const refusal = carried.length > 0 ? imageRefusal(useConfigStore.getState()) : null;
+    if (refusal) {
+      showToast(refusal, "warning");
+      return;
+    }
     const sent = sendAsk({
       typed: askInputText,
       images: carried,
@@ -255,7 +263,7 @@ export function ModeButtons() {
             }
           }}
         >
-          <AskImageChips images={askSending ? [] : askImages} onRemove={removeAskImage} announcement={askAnnouncement} />
+          <AskImageChips images={askSending ? [] : askImages} onRemove={removeAskImage} announcement={askAnnouncement} note={askImageNote} />
           <div className="flex items-center gap-1.5">
           <input
             ref={askInputRef}

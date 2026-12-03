@@ -178,8 +178,19 @@ impl Budget {
         Budget { occurrences: MAX_OCCURRENCES_PER_READ, bytes: MAX_OUTPUT_BYTES, deadline: Instant::now() + READ_TIME_BUDGET }
     }
 
+    /// The work limits (occurrences, bytes) are used up.
     fn spent(&self) -> bool {
-        self.occurrences == 0 || self.bytes == 0 || Instant::now() >= self.deadline
+        self.occurrences == 0 || self.bytes == 0
+    }
+
+    /// The expansion has had its time. Only a repeating event can run long, and the clock starts when the
+    /// expansion starts, so a slow machine that spent a while reading the file does not lose the feed.
+    fn late(&self) -> bool {
+        Instant::now() >= self.deadline
+    }
+
+    fn start_clock(&mut self) {
+        self.deadline = Instant::now() + READ_TIME_BUDGET;
     }
 
     /// Charges one occurrence handed out.
@@ -270,8 +281,11 @@ fn parse_events_inner(text: &str, from: DateTime<Utc>, to: DateTime<Utc>, mut bu
             events.push(e);
         }
     }
-    for master in &masters {
-        if budget.spent() {
+    budget.start_clock();
+    for (n, master) in masters.iter().enumerate() {
+        // Out of time cuts off only repeating events (a single event costs next to nothing), and never before the
+        // first one: a slow machine must not drop every event of a valid feed. What was read so far is kept.
+        if budget.spent() || (n > 0 && master.rrule.is_some() && budget.late()) {
             log::warn!("A calendar has more repeating events than can be read; the rest are left out");
             break;
         }
@@ -999,10 +1013,15 @@ BEGIN:VEVENT\r\nUID:u\r\nRECURRENCE-ID:20261203T150000Z\r\nDTSTART:20261203T1500
 
     // ---- hostile feeds: they come from the internet and must neither hang nor crash
 
+    /// The real limit is for release builds; a debug build on a busy machine gets room (as the stats tests do).
+    fn quick_limit() -> StdDuration {
+        if cfg!(debug_assertions) { StdDuration::from_secs(12) } else { StdDuration::from_secs(2) }
+    }
+
     fn quick<T>(f: impl FnOnce() -> T) -> T {
         let t = Instant::now();
         let out = f();
-        assert!(t.elapsed() < StdDuration::from_secs(2), "took {:?}", t.elapsed());
+        assert!(t.elapsed() < quick_limit(), "took {:?}", t.elapsed());
         out
     }
 
@@ -1123,6 +1142,23 @@ BEGIN:VEVENT\r\nUID:u\r\nRECURRENCE-ID:20261203T150000Z\r\nDTSTART:20261203T1500
     }
 
     #[test]
+    fn a_slow_machine_still_gets_the_events_of_a_valid_feed() {
+        // The time for repeating events is already over before the first one: single events and the first series are still read.
+        let ics = wrap("BEGIN:VEVENT\r\nUID:r1\r\nDTSTART:20261201T100000Z\r\nDTEND:20261201T110000Z\r\nRRULE:FREQ=DAILY\r\nSUMMARY:Series one\r\nEND:VEVENT\r\n\
+BEGIN:VEVENT\r\nUID:s1\r\nDTSTART:20261203T100000Z\r\nDTEND:20261203T110000Z\r\nSUMMARY:Single\r\nEND:VEVENT\r\n\
+BEGIN:VEVENT\r\nUID:r2\r\nDTSTART:20261201T120000Z\r\nDTEND:20261201T130000Z\r\nRRULE:FREQ=DAILY\r\nSUMMARY:Series two\r\nEND:VEVENT\r\n");
+        let late = Budget { deadline: Instant::now() - StdDuration::from_secs(60), ..Budget::new() };
+        let events = parse_events_inner(&ics, utc("2026-12-01T00:00:00Z"), utc("2026-12-08T00:00:00Z"), late).unwrap();
+        assert!(events.iter().any(|e| e.title == "Series one"), "the first series is read");
+        assert!(events.iter().any(|e| e.title == "Single"), "a single event is never cut by the clock");
+        // (start_clock gives the expansion its full time, whatever happened before it)
+        let mut b = Budget::new();
+        b.deadline = Instant::now() - StdDuration::from_secs(60);
+        b.start_clock();
+        assert!(!b.late());
+    }
+
+    #[test]
     fn a_feed_over_the_size_limit_is_refused() {
         let ics = wrap(&format!("BEGIN:VEVENT\r\nUID:big\r\nDTSTART:20261201T100000Z\r\nDESCRIPTION:{}\r\nEND:VEVENT\r\n", "a".repeat(MAX_FEED_BYTES)));
         assert!(quick(|| parse_events(&ics, utc("2026-12-01T00:00:00Z"), utc("2026-12-02T00:00:00Z"))).is_err());
@@ -1178,7 +1214,7 @@ BEGIN:VEVENT\r\nUID:u\r\nRECURRENCE-ID:20261203T150000Z\r\nDTSTART:20261203T1500
         assert!(feed.len() < MAX_FEED_BYTES, "the feed itself is within the size limit");
         let started = Instant::now();
         let events = parse(&feed, "2020-01-01T00:00:00Z", "2030-01-01T00:00:00Z");
-        assert!(started.elapsed() < StdDuration::from_secs(10), "took {:?}", started.elapsed());
+        assert!(started.elapsed() < StdDuration::from_secs(if cfg!(debug_assertions) { 30 } else { 10 }), "took {:?}", started.elapsed());
         assert!(!events.is_empty());
         let total: usize = events.iter().map(CalendarEvent::approx_bytes).sum();
         let largest = events.iter().map(CalendarEvent::approx_bytes).max().unwrap();

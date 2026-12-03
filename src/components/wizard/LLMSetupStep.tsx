@@ -24,10 +24,12 @@ import {
   agentNeedsModel,
   cliAgentInfo,
   isCliAgent,
-  opencodeModelName,
+  opencodeModelLabel,
   opencodeProviderGroups,
 } from "../../lib/cliAgents";
 import { ProviderLogo } from "../icons/ProviderLogos";
+import { useT } from "../../i18n";
+import { HelpTip } from "../../ui";
 import type { LLMProviderType, ModelInfo } from "../../lib/types";
 import {
   Server,
@@ -93,6 +95,7 @@ export function LLMSetupStep({
   lmStudioRunning,
   lmStudioModels,
 }: LLMSetupStepProps) {
+  const t = useT("wizard");
   const llmProvider = useConfigStore((s) => s.llmProvider);
   const llmModel = useConfigStore((s) => s.llmModel);
   const activateLLMProvider = useConfigStore((s) => s.activateLLMProvider);
@@ -257,10 +260,8 @@ export function LLMSetupStep({
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 shadow-md shadow-primary/10">
           <Brain className="h-7 w-7 text-primary" />
         </div>
-        <h2 className="text-2xl font-bold text-foreground">LLM Configuration</h2>
-        <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-          Choose an AI model to power your meeting assistant.
-        </p>
+        <h2 className="text-2xl font-bold text-foreground">{t("llm.title")}</h2>
+        <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{t("llm.intro")}</p>
       </div>
 
       <div className="w-full max-w-lg space-y-6">
@@ -287,7 +288,7 @@ export function LLMSetupStep({
         {hasLocalLLM && (
           <div className="space-y-2">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Local Providers
+              {t("llm.localProviders")}
             </p>
             <div className="grid gap-2">
               {ollamaRunning && (
@@ -297,6 +298,7 @@ export function LLMSetupStep({
                   icon={<Server className="h-5 w-5" />}
                   selected={selectedProvider === "ollama"}
                   recommended
+                  help={t("llm.help.ollama")}
                   onClick={() => handleProviderSelect("ollama")}
                 />
               )}
@@ -306,6 +308,7 @@ export function LLMSetupStep({
                   description={`${lmStudioModels.length} model${lmStudioModels.length !== 1 ? "s" : ""} available`}
                   icon={<Server className="h-5 w-5" />}
                   selected={selectedProvider === "lm_studio"}
+                  help={t("llm.help.lm_studio")}
                   onClick={() => handleProviderSelect("lm_studio")}
                 />
               )}
@@ -339,6 +342,7 @@ export function LLMSetupStep({
                   }
                   icon={<ProviderLogo id={a.logo} className="h-5 w-5" />}
                   selected={selectedProvider === a.id}
+                  help={t("llm.help.agent", { name: a.name })}
                   onClick={() => handleProviderSelect(a.id)}
                 />
               );
@@ -381,7 +385,9 @@ export function LLMSetupStep({
                     <p className="text-xs text-muted-foreground">
                       OpenCode listed no models. {agent.loginHint}
                     </p>
+                    <div data-help-row="" className="flex items-center gap-1">
                     <button
+                      type="button"
                       onClick={async () => {
                         await refreshAgentStatus(agent.id, { refresh: true });
                         void refreshAgentModels(agent.id);
@@ -390,49 +396,56 @@ export function LLMSetupStep({
                       className="inline-flex items-center gap-2 rounded-xl border border-border/40 bg-background px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {agentChecked || agentModelsLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
-                      Check again
+                      {t("llm.checkAgain")}
                     </button>
+                    <HelpTip label={t("llm.checkAgain")} body={t("llm.checkAgainHelp", { name: agent.name })} />
+                    </div>
                   </div>
                 ) : (
                   (["fast_model", "deep_model"] as const).map((tier) => {
                     const config = agentConfigs[agent.id];
                     const groups = opencodeProviderGroups(agentCatalogs[agent.id] ?? []);
                     return (
-                      <label key={tier} className="flex items-center gap-3 text-xs text-muted-foreground">
-                        <span className="w-20 shrink-0">{tier === "fast_model" ? "Fast model" : "Deep model"}</span>
+                      <div key={tier} data-help-row="" className="flex items-center gap-3 text-xs text-muted-foreground">
+                        <label htmlFor={"wizard-llm-" + tier} className="w-20 shrink-0">{tier === "fast_model" ? t("llm.fastModel") : t("llm.deepModel")}</label>
                         <select
-                          aria-label={tier === "fast_model" ? "Fast model" : "Deep model"}
+                          id={"wizard-llm-" + tier}
                           value={config?.[tier] ?? ""}
                           onChange={(e) => setCliAgentConfig(agent.id, { ...config, [tier]: e.target.value })}
                           className="min-w-0 flex-1 rounded-lg border border-border/40 bg-background px-2 py-1.5 text-xs text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20"
                         >
                           <option value="" disabled>
-                            Pick a model
+                            {t("llm.pickModel")}
                           </option>
                           {groups.map((g) => (
                             <optgroup key={g.id} label={g.perUse ? `${g.label} (pay per use)` : g.label}>
                               {g.models.map((m) => (
                                 <option key={m.value} value={m.value}>
-                                  {opencodeModelName(m)}
+                                  {opencodeModelLabel(m)}
                                 </option>
                               ))}
                             </optgroup>
                           ))}
                         </select>
-                      </label>
+                        <HelpTip label={tier === "fast_model" ? t("llm.fastModel") : t("llm.deepModel")} body={tier === "fast_model" ? t("llm.fastModelHelp") : t("llm.deepModelHelp")} />
+                      </div>
                     );
                   })
                 )}
               </div>
             ) : agentLoggedIn ? (
               <div className="flex flex-wrap items-center gap-3">
+                <div data-help-row="" className="flex items-center gap-1">
                 <button
+                  type="button"
                   onClick={handleUseAgent}
                   className="inline-flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/5 px-4 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/10"
                 >
                   <CheckCircle className="h-3.5 w-3.5" />
-                  Use {agent.name}
+                  {t("llm.useAgent", { name: agent.name })}
                 </button>
+                <HelpTip label={t("llm.useAgent", { name: agent.name })} body={t("llm.useAgentHelp", { name: agent.name })} />
+                </div>
                 {llmProvider === agent.id && (
                   <span className="flex items-center gap-1 text-xs text-success">
                     <CheckCircle className="h-3 w-3" />
@@ -449,7 +462,9 @@ export function LLMSetupStep({
             ) : (
               <div className="flex flex-wrap items-center gap-3">
                 {!agentOutdated && (
+                  <div data-help-row="" className="flex items-center gap-1">
                   <button
+                    type="button"
                     onClick={() =>
                       openCliLoginTerminal(agent.id).catch((e) =>
                         showToast(`Couldn't open a terminal: ${e instanceof Error ? e.message : String(e)}`, "error")
@@ -458,17 +473,23 @@ export function LLMSetupStep({
                     className="inline-flex items-center gap-2 rounded-xl border border-border/40 bg-background px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-accent"
                   >
                     <Terminal className="h-3.5 w-3.5" />
-                    Open terminal to log in
+                    {t("llm.openTerminal")}
                   </button>
+                  <HelpTip label={t("llm.openTerminal")} body={t("llm.openTerminalHelp", { name: agent.name })} />
+                  </div>
                 )}
+                <div data-help-row="" className="flex items-center gap-1">
                 <button
+                  type="button"
                   onClick={() => refreshAgentStatus(agent.id, { refresh: true })}
                   disabled={agentChecked}
                   className="inline-flex items-center gap-2 rounded-xl border border-border/40 bg-background px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {agentChecked ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
-                  Check again
+                  {t("llm.checkAgain")}
                 </button>
+                <HelpTip label={t("llm.checkAgain")} body={t("llm.checkAgainHelp", { name: agent.name })} />
+                </div>
               </div>
             )}
           </div>
@@ -477,7 +498,7 @@ export function LLMSetupStep({
         {/* Cloud Provider Cards */}
         <div className="space-y-2">
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Cloud Providers
+            {t("llm.cloudProviders")}
           </p>
           <div className="grid gap-2">
             {CLOUD_PROVIDERS.map((p) => (
@@ -488,6 +509,7 @@ export function LLMSetupStep({
                 icon={p.icon}
                 selected={selectedProvider === p.type}
                 recommended={!hasLocalLLM && p.recommended}
+                help={t("llm.help." + p.type)}
                 onClick={() => handleProviderSelect(p.type)}
               />
             ))}
@@ -496,23 +518,27 @@ export function LLMSetupStep({
 
         {/* API Key Input */}
         {requiresApiKey && (
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground">
-              API Key
-            </label>
+          <div data-help-row="" className="space-y-2">
+            <div className="flex items-center gap-2">
+              <label htmlFor="wizard-llm-key" className="text-sm font-medium text-foreground">
+                {t("llm.apiKey")}
+              </label>
+              <HelpTip label={t("llm.apiKey")} body={t("llm.apiKeyHelp")} />
+            </div>
             <div className="relative">
               <input
+                id="wizard-llm-key"
                 type={showApiKey ? "text" : "password"}
                 value={apiKey}
                 onChange={(e) => setApiKeyValue(e.target.value)}
                 onBlur={handleSaveApiKey}
                 placeholder={`Enter your ${selectedProvider === "anthropic" ? "Anthropic" : selectedProvider === "openai" ? "OpenAI" : "Groq"} API key`}
-                aria-label="API key"
                 className="w-full rounded-xl border border-border/40 bg-background px-4 py-3 pr-11 text-sm text-foreground placeholder:text-muted-foreground/50 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20"
               />
               <button
                 onClick={() => setShowApiKey(!showApiKey)}
-                aria-label={showApiKey ? "Hide API key" : "Show API key"}
+                type="button"
+                aria-label={showApiKey ? t("llm.hideKey") : t("llm.showKey")}
                 aria-pressed={showApiKey}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground"
               >
@@ -524,7 +550,7 @@ export function LLMSetupStep({
               </button>
             </div>
             <p className="text-xs text-muted-foreground">
-              Stored securely in your system keychain
+              {t("llm.keyStored")}
             </p>
           </div>
         )}
@@ -532,7 +558,9 @@ export function LLMSetupStep({
         {/* Test Connection & Load Models */}
         {!isCliProvider && (
           <div className="flex flex-wrap items-center gap-3">
+            <div data-help-row="" className="flex items-center gap-1">
             <button
+              type="button"
               onClick={handleTestConnection}
               disabled={
                 connectionStatus === "testing" ||
@@ -545,9 +573,13 @@ export function LLMSetupStep({
               ) : (
                 <CheckCircle className="h-3.5 w-3.5" />
               )}
-              Test Connection
+              {t("llm.test")}
             </button>
+            <HelpTip label={t("llm.test")} body={t("llm.testHelp")} />
+            </div>
+            <div data-help-row="" className="flex items-center gap-1">
             <button
+              type="button"
               onClick={handleLoadModels}
               disabled={modelsLoading || (requiresApiKey && !apiKey)}
               className="inline-flex items-center gap-2 rounded-xl border border-border/40 bg-background px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
@@ -557,8 +589,10 @@ export function LLMSetupStep({
               ) : (
                 <RefreshCw className="h-3 w-3" />
               )}
-              Load Models
+              {t("llm.loadModels")}
             </button>
+            <HelpTip label={t("llm.loadModels")} body={t("llm.loadModelsHelp")} />
+            </div>
             {connectionStatus === "success" && (
               <span className="flex items-center gap-1 text-xs text-success">
                 <CheckCircle className="h-3 w-3" />
@@ -576,16 +610,20 @@ export function LLMSetupStep({
 
         {/* Model Selection */}
         {!isCliProvider && models.length > 0 && (
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground">
-              Select Model
-            </label>
+          <div data-help-row="" className="space-y-2">
+            <div className="flex items-center gap-2">
+              <label htmlFor="wizard-llm-model" className="text-sm font-medium text-foreground">
+                {t("llm.selectModel")}
+              </label>
+              <HelpTip label={t("llm.selectModel")} body={t("llm.selectModelHelp")} />
+            </div>
             <select
+              id="wizard-llm-model"
               value={selectedModel}
               onChange={(e) => handleModelSelect(e.target.value)}
               className="w-full rounded-xl border border-border/40 bg-background px-4 py-3 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20"
             >
-              <option value="">Choose a model...</option>
+              <option value="">{t("llm.chooseModel")}</option>
               {models.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
@@ -618,6 +656,7 @@ function ProviderButton({
   icon,
   selected,
   recommended,
+  help,
   onClick,
 }: {
   label: string;
@@ -625,12 +664,17 @@ function ProviderButton({
   icon: React.ReactNode;
   selected: boolean;
   recommended?: boolean;
+  help: string;
   onClick: () => void;
 }) {
+  const t = useT("wizard");
   return (
+    <div data-help-row="" className="flex items-center gap-1.5">
     <button
+      type="button"
       onClick={onClick}
-      className={`relative flex items-center gap-4 rounded-xl border px-5 py-4 text-left transition-all duration-150 ${
+      aria-pressed={selected}
+      className={`ui-focus relative flex min-w-0 flex-1 items-center gap-4 rounded-xl border px-5 py-4 text-left outline-none transition-all duration-150 ${
         selected
           ? "border-primary bg-primary/5 ring-1 ring-primary/20 shadow-sm"
           : "border-border/40 hover:border-border/60 hover:bg-accent/20"
@@ -651,12 +695,14 @@ function ProviderButton({
       </div>
       {recommended && (
         <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-meta font-medium text-primary">
-          Recommended
+          {t("llm.recommended")}
         </span>
       )}
       {selected && (
-        <CheckCircle className="h-4 w-4 shrink-0 text-primary" />
+        <CheckCircle className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
       )}
     </button>
+    <HelpTip label={label} body={help} />
+    </div>
   );
 }

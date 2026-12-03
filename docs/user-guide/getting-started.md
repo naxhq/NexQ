@@ -28,10 +28,22 @@ The installer uses NSIS and installs per-user (no admin rights required). The de
 
 ### 3. First Launch
 
-After installation, NexQ starts automatically. You will see:
+After installation, NexQ starts automatically. The first time, a short setup walks you through the audio, the speech engine and the AI model (see [The first-run setup](#the-first-run-setup)). You will see:
 
 - **Launcher window** -- your workspaces: meetings, a chat across them, the files the AI can use, and settings. It opens at 1180x740 (smaller on a small screen) and remembers its size and place. See [Workspaces](workspaces.md)
 - **System tray icon** -- NexQ lives in your taskbar tray; closing the window hides it to tray rather than quitting. Click the icon to bring NexQ back
+
+## The first-run setup
+
+The setup is local first. **Nothing is sent to an online service unless you click it.** With no saved settings, NexQ starts with Parakeet, a speech model that runs on your own PC, for both You (your microphone) and Them (the other side).
+
+1. **Welcome.** NexQ looks only on this PC for Ollama and LM Studio. Nothing leaves your computer.
+2. **Audio.** Pick your microphone and the speakers or output the call comes out of. **Smart detect sources** listens briefly to each device and picks the ones with sound. It keeps nothing.
+3. **Speech to text.** The top card is **On this PC (recommended)**. **Download 465 MB** fetches Parakeet TDT 0.6B v3 (25 languages, most accurate). The smaller choice is **Parakeet 110M** (English, 100 MB). You see the progress, and **Cancel** stops it and deletes the part that came in. If it fails, **Try again** starts over. You can move on to the next step while it downloads. Below the card, **Or send audio to an online service** lists the online engines. Each one says where your audio goes, Web Speech included. Choosing one is a click you make on purpose.
+4. **AI model.** Pick Ollama or LM Studio if they run on this PC, a subscription login such as Claude Code or OpenCode, or an online provider with your own key.
+5. **All set.** The last step shows what each side will use. If a side still **Needs setup** (for example the model is not downloaded yet), **Start meeting** is off, and a note under it says what is missing. **Go back to the speech step** takes you there. **Skip** on the speech step keeps this state, so you can finish later in Settings > STT Providers.
+
+Settings you saved in an earlier version are never changed by the setup or by an update.
 
 ## Quick Setup
 
@@ -43,18 +55,19 @@ Open Settings (click the gear icon or press `Ctrl+,`) to access all configuratio
 
 NexQ needs an STT provider to transcribe audio. The fastest way to get started:
 
-**Option A: Web Speech for you, a free local model for them**
+**Option A: on this PC, free and private (recommended)**
 
 1. Open Settings (click the gear icon or press `Ctrl+,`)
 2. Go to **STT Providers**, select **Parakeet TDT**, download the model (one-time, 465 MB) and click **Activate**
-3. Go to **Audio & Devices > Presets** and choose **Free**
-4. Web Speech transcribes "You" (mic) with no key. It can't hear system audio, so "Them" uses the Parakeet TDT local model, which works offline once downloaded
+3. Go to **Audio & Devices > Presets** and choose **Local only (Parakeet)**. It is marked **Recommended**: Parakeet for both You and Them, offline once downloaded
 
-The Free preset only saves the settings; it doesn't download the model for you.
+The preset only saves the settings; it doesn't download the model for you. **Free** is the other no-key choice: Web Speech for You (your microphone audio goes to an online service) and Parakeet for Them.
 
 Web Speech can only be used by one party, and only with a microphone. For "Them" (system audio) pick a local model or a cloud provider such as Deepgram.
 
-**Option B: Deepgram or Groq (cloud, high accuracy)**
+**Option B: Deepgram or Groq (online, high accuracy)**
+
+The **Best quality (online)** preset uses Deepgram for Them. Your audio goes to Deepgram's servers.
 
 1. Open Settings > STT Providers
 2. Select **Deepgram** or **Groq**
@@ -94,6 +107,10 @@ The meeting is saved automatically with full transcript, AI interactions, and su
 
 In meeting details, **Words** counts each Chinese character and Japanese kana individually, since those languages don't put spaces between words. Other text, including Korean, is counted by whitespace-separated words. Punctuation alone is not counted. **Pace** and the header's speaker percentages use the same counts.
 
+## Show your calendar
+
+NexQ can read your calendar so a meeting is named after its event and the home screen shows your next meeting with a **Join** button. You paste a secret link, with no sign-in. See [Calendar](calendar.md).
+
 ## Add Your Own Files
 
 To give the AI your resume, notes or course material, open the workspace you will use (you start with **General**) and click **Add** in the **Library** on the right. Add files, a folder or a tool, or paste text. After a few meetings you can ask questions across them in the workspace chat. See [Workspaces](workspaces.md) and [Workspace chat](workspace-chat.md).
@@ -108,6 +125,7 @@ To give the AI your resume, notes or course material, open the workspace you wil
 - [Workspace Chat](workspace-chat.md) -- Ask questions across a workspace's meetings and files
 - [Meeting Window Layout](meeting-layout.md) -- Choose and arrange the panels
 - [Meeting Detection](meeting-detection.md) -- Start and end meetings when a call app does
+- [Calendar](calendar.md) -- Name meetings after their event and see what is next
 - [Add a Meeting from a Recording](import-recordings.md) -- Turn a phone or video recording into a past meeting
 - [Transcript Versions](transcript-versions.md) -- Transcribe a saved meeting again and compare the results
 - [Stats](stats.md) -- Hours, busy days, who talked and how fast you speak
