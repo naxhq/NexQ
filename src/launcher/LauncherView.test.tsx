@@ -9,7 +9,7 @@ vi.mock("../hooks/useUpdater", () => ({ endMeetingFromThisWindow: ended.end }));
 
 vi.mock("../workspace/chat/ChatPane", () => ({ ChatPane: () => null }));
 
-import { LauncherView, resetLauncherAutoStart } from "./LauncherView";
+import { LauncherView } from "./LauncherView";
 import { useMeetingStore } from "../stores/meetingStore";
 import { useConfigStore } from "../stores/configStore";
 import { SttSetupBlockedError } from "../lib/sttSetup";
@@ -19,7 +19,6 @@ const start = vi.fn(async () => {});
 
 beforeEach(() => {
   localStorage.clear();
-  resetLauncherAutoStart();
   ended.end.mockClear();
   start.mockClear();
   mockBackend({ list_workspaces: [], list_workspace_meetings: { meetings: [], total: 0 } });
@@ -85,11 +84,20 @@ describe("LauncherView starting meetings", () => {
     expect(start).not.toHaveBeenCalled();
   });
 
-  it("start on login starts in the default workspace, once", async () => {
+  it("never starts a meeting on its own when the app opens, even with Start on Login on", async () => {
+    // A meeting starts from a detected call (its policy) or from the person, not from launching the app.
     useConfigStore.setState({ startOnLogin: true } as never);
+    const { unmount } = render(<LauncherView />);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(start).not.toHaveBeenCalled();
+    unmount();
     render(<LauncherView />);
-    await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
-    expect(start).toHaveBeenCalledWith();
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(start).not.toHaveBeenCalled();
   });
 
   it("returns to the running meeting from the header", async () => {

@@ -29,16 +29,6 @@ import { ImportRecordingDialog } from "./import/ImportRecordingDialog";
 import { MediaDropLayer } from "./import/MediaDropLayer";
 import { NextMeetingLine } from "./NextMeetingLine";
 
-// Start-on-login begins a meeting once per app launch. This lives outside the
-// component: the launcher unmounts while a demo or Settings is on screen and
-// remounts after, which must not start a recording.
-let autoStartDone = false;
-
-/** Test hook: lets the next mount auto-start again. */
-export function resetLauncherAutoStart() {
-  autoStartDone = false;
-}
-
 /** What the person chose in the setup dialog, kept while the running meeting is dealt with. */
 interface PendingSetup extends MeetingSetupChoice {
   audioMode: AudioMode;
@@ -90,15 +80,10 @@ export function LauncherView() {
   }, []);
 
   useEffect(() => {
+    // Opening the app never starts a meeting. One starts from a detected call (its policy decides),
+    // from a shortcut or the tray, or when the person presses Start.
     loadRecentMeetings();
-    if (!autoStartDone) {
-      autoStartDone = true;
-      const { startOnLogin } = useConfigStore.getState();
-      const { activeMeeting: am } = useMeetingStore.getState();
-      // Not a click in a workspace: it starts in the default one.
-      if (startOnLogin && !am) startMeetingFlow();
-    }
-  }, [loadRecentMeetings, startMeetingFlow]);
+  }, [loadRecentMeetings]);
 
   const begin = useCallback(
     async (setup: PendingSetup, toast: string) => {

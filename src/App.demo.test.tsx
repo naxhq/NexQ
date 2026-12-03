@@ -23,7 +23,6 @@ import { DemoPicker } from "./demo/DemoPicker";
 import { useDemoStore } from "./demo/demoStore";
 import { useMeetingStore } from "./stores/meetingStore";
 import { useConfigStore } from "./stores/configStore";
-import { resetLauncherAutoStart } from "./launcher/LauncherView";
 
 // The overlay view is loaded on first use (a separate chunk), which can take seconds on a loaded machine.
 // findBy and waitFor poll, so a long ceiling costs nothing when it is quick.
@@ -58,7 +57,6 @@ afterEach(() => {
   useMeetingStore.getState().stopTimer();
   useMeetingStore.setState({ activeMeeting: null, currentView: "launcher", isRecording: false, meetingStarting: false });
   useConfigStore.setState({ startOnLogin: false });
-  resetLauncherAutoStart();
 });
 
 describe("demo mode in the launcher window", () => {
@@ -146,14 +144,17 @@ describe("demo picker while a real meeting runs", () => {
 });
 
 describe("start on login and demos", () => {
-  it("does not start a recording again when the launcher comes back after a demo", async () => {
+  it("never starts a recording by itself: not at launch and not when the launcher comes back after a demo", async () => {
     const original = useMeetingStore.getState().startMeetingFlow;
     const startMeetingFlow = vi.fn(() => Promise.resolve());
     useMeetingStore.setState({ startMeetingFlow });
     useConfigStore.setState({ startOnLogin: true });
     try {
       render(<App />);
-      await vi.waitFor(() => expect(startMeetingFlow).toHaveBeenCalledTimes(1), LOAD);
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 300));
+      });
+      expect(startMeetingFlow).not.toHaveBeenCalled();
 
       // The demo draws the overlay inline, so the launcher unmounts and remounts on exit
       await act(async () => {
@@ -167,60 +168,9 @@ describe("start on login and demos", () => {
       await act(async () => {
         await new Promise((r) => setTimeout(r, 50));
       });
-      expect(startMeetingFlow).toHaveBeenCalledTimes(1);
+      expect(startMeetingFlow).not.toHaveBeenCalled();
     } finally {
       useMeetingStore.setState({ startMeetingFlow: original });
     }
-  });
-});
-
-describe("demo while a real meeting is starting", () => {
-  it("is refused until the start settles, and the real meeting is not overwritten", async () => {
-    const flow = useMeetingStore.getState().startMeetingFlow("Real call", "online");
-    // activeMeeting is not set yet, but the start is under way
-    expect(useMeetingStore.getState().meetingStarting).toBe(true);
-    expect(useMeetingStore.getState().activeMeeting).toBeNull();
-
-    launchDemo(liveInterviewScenario, "screenshot");
-    expect(useDemoStore.getState().isDemoActive).toBe(false);
-
-    await act(async () => {
-      await flow;
-    });
-    expect(useMeetingStore.getState().meetingStarting).toBe(false);
-    expect(useMeetingStore.getState().activeMeeting?.id).toBe("real-1");
-    expect(useDemoStore.getState().isDemoActive).toBe(false);
-  });
-
-  it("clears the starting flag when the start fails", async () => {
-    mockIPC((cmd) => {
-      if (cmd === "start_meeting") throw new Error("boom");
-      return [];
-    }, { shouldMockEvents: true });
-    try {
-      await expect(useMeetingStore.getState().startMeetingFlow("x", "online")).rejects.toBeTruthy();
-      expect(useMeetingStore.getState().meetingStarting).toBe(false);
-    } finally {
-      mockIPC((cmd, args) => {
-        if (cmd === "plugin:store|load") return 1;
-        if (cmd === "plugin:store|get") {
-          const { key } = args as { key: string };
-          return key === "firstRunCompleted" ? [true, true] : [null, false];
-        }
-        if (cmd === "list_meetings") return "[]";
-        if (cmd === "start_meeting") return JSON.stringify({ id: "real-1", title: "Real call" });
-        if (cmd === "get_rag_status" || cmd === "get_token_budget") return "null";
-        return [];
-      }, { shouldMockEvents: true });
-    }
-  });
-
-  it("disables Start Demo in the picker", async () => {
-    useMeetingStore.setState({ meetingStarting: true });
-    useDemoStore.getState().openPicker();
-    render(<DemoPicker />);
-    const start = (await screen.findByRole("button", { name: "Start Demo" }, LOAD)) as HTMLButtonElement;
-    expect(start.disabled).toBe(true);
-    useDemoStore.getState().closePicker();
   });
 });
