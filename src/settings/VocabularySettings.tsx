@@ -51,6 +51,8 @@ export function VocabularySettings() {
   // Saves go one after the other, so a quick second change never lands before the first.
   const saving = useRef<Promise<unknown>>(Promise.resolve());
   const latest = useRef(0);
+  // The list of this scope could not be read (the meetings file is not open, or damaged): no save goes out.
+  const readFailed = useRef(false);
 
   const scopeId = scope === GLOBAL ? null : scope;
 
@@ -67,6 +69,7 @@ export function VocabularySettings() {
     setPreview(null);
     setNote(null);
     setProblem(null);
+    readFailed.current = false;
     getVocabulary(scopeId)
       .then((list) => {
         if (gone) return;
@@ -75,6 +78,8 @@ export function VocabularySettings() {
       })
       .catch((e) => {
         if (gone) return;
+        // The list could not be read: it is not empty, so nothing may be saved over it until it reads again.
+        readFailed.current = true;
         setTerms([]);
         setLoaded(true);
         setProblem(`Couldn't read your vocabulary: ${e instanceof Error ? e.message : String(e)}`);
@@ -87,6 +92,10 @@ export function VocabularySettings() {
 
   const save = useCallback(
     (next: string[]) => {
+      if (readFailed.current) {
+        setProblem("Your vocabulary could not be read, so it is not changed. Close this page and open it again.");
+        return;
+      }
       const ticket = ++latest.current;
       setTerms(next);
       setProblem(null);

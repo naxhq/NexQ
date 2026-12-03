@@ -33,8 +33,10 @@ use crate::stt::deepgram_flux::{self, FluxMessage, FluxTurns};
 use crate::stt::provider::{diarized_speaker_id, STTProviderType, STTProvider, TranscriptResult};
 
 /// All configurable Deepgram streaming parameters.
-/// Serialized to/from JSON for the IPC boundary.
+/// Serialized to/from JSON for the IPC boundary. A saved config can lack fields (an older or
+/// partly saved one): each missing field takes its default.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
 pub struct DeepgramConfig {
     /// Model to use: "nova-3", "nova-2", "nova", "enhanced", "base",
     /// "whisper-large", "whisper-medium", "whisper-small", "whisper-tiny", "whisper-base"
@@ -1415,6 +1417,27 @@ pub fn estimate_cost(duration_minutes: f32, streams: u32) -> (f32, f32) {
 mod tests {
     use super::*;
     use crate::stt::provider::TurnSignal;
+
+    /// A saved config, whole (v3.1.0, v3.3.0) or partial, parses: a missing field takes its default.
+    /// The same values the frontend loads (src/contracts/vectors/deepgram_config_saved.json).
+    #[test]
+    fn saved_configs_parse_whole_or_partial() {
+        let path = crate::contract::fixtures_dir().join("..").join("vectors").join("deepgram_config_saved.json");
+        let vectors: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("vectors")).unwrap();
+        let cases = vectors["cases"].as_array().unwrap();
+        assert!(cases.len() >= 5);
+        for case in cases {
+            let name = case["name"].as_str().unwrap();
+            let config: DeepgramConfig = serde_json::from_value(case["saved"].clone()).unwrap_or_else(|e| panic!("{name}: {e}"));
+            let expect = &case["expect"];
+            assert_eq!(config.model, expect["model"].as_str().unwrap(), "{name}: model");
+            assert_eq!(config.endpointing.map(i64::from), expect["endpointing"].as_i64(), "{name}: endpointing");
+            assert_eq!(config.diarize, expect["diarize"].as_bool().unwrap(), "{name}: diarize");
+            assert_eq!(config.vad_events, expect["vad_events"].as_bool().unwrap(), "{name}: vad_events");
+            let keyterms: Vec<&str> = expect["keyterms"].as_array().unwrap().iter().map(|t| t.as_str().unwrap()).collect();
+            assert_eq!(config.keyterms, keyterms, "{name}: keyterms");
+        }
+    }
 
     #[test]
     fn keyterms_are_percent_encoded_so_no_term_breaks_the_url() {

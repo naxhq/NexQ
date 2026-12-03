@@ -8,7 +8,7 @@ import type {
   AutomaticModel, BriefSettings, BriefSheet, BriefState, NotetakerState, ChatCapabilities, DbIntegrityFinding, DbProblem, RetryOpenResult, ItemPref, ChatItemPrefValue, ChatMeetingPref, DeleteWorkspaceMode, ContextReport, ContextBudget, ContextDepth, IndexStatus, MeetingRecap, LibraryItem, MeetingScope, NoteText,
   MemoryItem, MemorySettings, NoteDoc, NoteEdit, NotetakerSettings, PointProgress, PointSaid,
   TalkingPoint, TalkingPointPatch, WorkspaceChat, WorkspaceChatPatch, WorkspaceDetail, WorkspaceInput, WorkspaceItemKind,
-  WorkspaceMeetingPage, WorkspaceMessage, WorkspacePatch, WorkspaceSummary, ExportFolderInfo, VocabularyUsage, RetentionConfig, RetentionTotals,
+  WorkspaceMeetingPage, WorkspaceMessage, WorkspacePatch, WorkspaceSummary, ExportFolderInfo, VocabularyUsage, KeytermMove, RetentionConfig, RetentionTotals,
   ImportProviderOption, JobView, MediaInfo, StartImportRequest,
   TranscriptVersion, TranscriptVersionLine, TranscriptLineEdit, TranscriptEditStatus, RetranscribeInfo, StartRetranscribeRequest,
   StatsReport, StatsLine, StatsPeriod,
@@ -703,6 +703,15 @@ export async function getVocabulary(workspaceId?: string | null): Promise<string
 /** Saves a list; the backend cleans it again and returns what it stored. Applies to the next meeting. */
 export async function setVocabulary(terms: string[], workspaceId?: string | null): Promise<string[]> {
   return invoke<string[]>("set_vocabulary", { workspaceId: workspaceId ?? null, terms });
+}
+
+/**
+ * 3.4.0, once: moves the saved Deepgram keyterms to the top of the global list. The backend reads and
+ * replaces the list in one transaction and rejects when it cannot read it (never an empty list written
+ * over the person's terms).
+ */
+export async function moveKeytermsToVocabulary(keyterms: string[]): Promise<KeytermMove> {
+  return invoke<KeytermMove>("move_keyterms_to_vocabulary", { keyterms });
 }
 
 /** What each provider takes of the terms a meeting in this workspace (none = the default one) would use. */

@@ -1,0 +1,38 @@
+{
+ "about": "Saved `deepgramConfig` values as the app reads them from nexq-settings.json (v3.1.0, v3.3.0, and partial ones). The Rust DeepgramConfig must parse every one of them (a missing field takes its default); `expect` is what the parsed config holds. Read by src-tauri/src/stt/deepgram.rs and src/stores/configStore.v34.test.ts.",
+ "cases": [
+  {
+   "name": "v3.1.0: every field saved",
+   "saved": {
+    "model": "nova-3", "smart_format": false, "interim_results": true, "endpointing": 300, "punctuate": true,
+    "diarize": true, "profanity_filter": false, "numerals": false, "dictation": false, "vad_events": true,
+    "keyterms": ["NexQ", "Acme Corp", "Parakeet"]
+   },
+   "expect": { "model": "nova-3", "endpointing": 300, "diarize": true, "keyterms": ["NexQ", "Acme Corp", "Parakeet"], "vad_events": true }
+  },
+  {
+   "name": "v3.3.0: the same, with a model and a diarize that were changed",
+   "saved": {
+    "model": "nova-2", "smart_format": true, "interim_results": true, "endpointing": 500, "punctuate": true,
+    "diarize": false, "profanity_filter": false, "numerals": true, "dictation": false, "vad_events": true,
+    "keyterms": []
+   },
+   "expect": { "model": "nova-2", "endpointing": 500, "diarize": false, "keyterms": [], "vad_events": true }
+  },
+  {
+   "name": "partial: only some fields were ever saved",
+   "saved": { "model": "nova-2", "keyterms": ["Zed"] },
+   "expect": { "model": "nova-2", "endpointing": 300, "diarize": true, "keyterms": ["Zed"], "vad_events": true }
+  },
+  {
+   "name": "endpointing saved as null (disabled) stays disabled",
+   "saved": { "endpointing": null },
+   "expect": { "model": "nova-3", "endpointing": null, "diarize": true, "keyterms": [], "vad_events": true }
+  },
+  {
+   "name": "empty object: all defaults",
+   "saved": {},
+   "expect": { "model": "nova-3", "endpointing": 300, "diarize": true, "keyterms": [], "vad_events": true }
+  }
+ ]
+}

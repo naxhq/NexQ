@@ -815,6 +815,7 @@ pub fn run() {
             stt_commands::update_groq_config,
             vocabulary_commands::get_vocabulary,
             vocabulary_commands::set_vocabulary,
+            vocabulary_commands::move_keyterms_to_vocabulary,
             vocabulary_commands::get_vocabulary_usage,
             import_commands::pick_media_file,
             import_commands::probe_media_file,

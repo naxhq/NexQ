@@ -3,17 +3,32 @@
 // and from a fresh install, and must come out the way the migration rules say.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sttSetupIssues } from "../lib/sttSetup";
+import { freshInstallAudioConfig } from "../lib/freshInstall";
+import { planKeytermMove } from "../lib/vocabularyMove";
+import deepgramSaved from "../contracts/vectors/deepgram_config_saved.json";
 import type { LocalSTTEngineInfo } from "../lib/types";
 
 const saved = vi.hoisted(() => new Map<string, unknown>());
+/** Every store.set in order, and the keys whose next set throws (a write that fails partway). */
+const setLog = vi.hoisted(() => [] as Array<{ key: string; value: unknown }>);
+const failSet = vi.hoisted(() => new Set<string>());
+/** The key-change handlers the store registered (the other windows' writes reach it through these). */
+const keyHandlers = vi.hoisted(() => new Map<string, (val: unknown) => void>());
 const invoke = vi.hoisted(() => vi.fn(async (_cmd: string, _args?: unknown): Promise<unknown> => null));
 const setLanguage = vi.hoisted(() => vi.fn());
 
 vi.mock("@tauri-apps/plugin-store", () => ({
   load: async () => ({
     get: async (key: string) => saved.get(key),
-    set: async (key: string, value: unknown) => void saved.set(key, value),
-    onKeyChange: async () => () => {},
+    set: async (key: string, value: unknown) => {
+      if (failSet.delete(key)) throw new Error(`disk refused ${key}`);
+      setLog.push({ key, value: structuredClone(value) });
+      saved.set(key, value);
+    },
+    onKeyChange: async (key: string, cb: (val: unknown) => void) => {
+      keyHandlers.set(key, cb);
+      return () => {};
+    },
   }),
 }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (cmd: string, args?: unknown) => invoke(cmd, args) }));
@@ -89,19 +104,28 @@ const engines = (parakeetDownloaded: boolean): LocalSTTEngineInfo[] => [
   },
 ];
 
-/** The in-memory global vocabulary behind get_vocabulary / set_vocabulary. */
-function vocabularyBackend(initial: string[], opts: { failRead?: boolean; badAnswer?: boolean } = {}) {
-  const state = { terms: [...initial], writes: [] as string[][], deepgramConfigs: [] as Array<{ keyterms: string[]; diarize: boolean }> };
+/**
+ * The in-memory global vocabulary behind `move_keyterms_to_vocabulary`: the plan is the TypeScript twin of the Rust
+ * one (both are checked against the same vectors), and the list is read and replaced in one step, as the command does.
+ */
+function vocabularyBackend(initial: string[], opts: { failRead?: boolean; badAnswer?: boolean; failWrite?: boolean } = {}) {
+  const state = {
+    terms: [...initial],
+    writes: [] as string[][],
+    moves: 0,
+    deepgramConfigs: [] as Array<{ keyterms: string[]; diarize: boolean }>,
+    opts,
+  };
   invoke.mockImplementation(async (cmd: string, args?: unknown) => {
-    if (cmd === "get_vocabulary") {
-      if (opts.failRead) throw new Error("The meetings file isn't open yet.");
-      return opts.badAnswer ? null : [...state.terms];
-    }
-    if (cmd === "set_vocabulary") {
-      const terms = (args as { terms: string[] }).terms;
-      state.writes.push(terms);
-      state.terms = [...terms];
-      return terms;
+    if (cmd === "move_keyterms_to_vocabulary") {
+      state.moves += 1;
+      if (state.opts.failRead) throw new Error("Couldn't read the vocabulary: The meetings file isn't open yet.");
+      if (state.opts.failWrite) throw new Error("Couldn't save the vocabulary: disk full");
+      if (state.opts.badAnswer) return null;
+      const plan = planKeytermMove((args as { keyterms: string[] }).keyterms, state.terms);
+      state.terms = [...plan.terms];
+      state.writes.push([...plan.terms]);
+      return plan;
     }
     if (cmd === "update_deepgram_config") state.deepgramConfigs.push(JSON.parse((args as { configJson: string }).configJson));
     return null;
@@ -111,6 +135,9 @@ function vocabularyBackend(initial: string[], opts: { failRead?: boolean; badAns
 
 beforeEach(() => {
   saved.clear();
+  setLog.length = 0;
+  failSet.clear();
+  keyHandlers.clear();
   invoke.mockReset();
   invoke.mockImplementation(async () => null);
   setLanguage.mockClear();
@@ -307,7 +334,7 @@ describe("one vocabulary: the Deepgram keyterms move into the top of the global 
     await store.getState().loadConfig();
     await vi.waitFor(() => expect(store.getState().vocabularyMerged).toBe(true));
     expect(backend.writes).toEqual([]);
-    expect(invoke.mock.calls.some(([c]) => c === "get_vocabulary")).toBe(false);
+    expect(invoke.mock.calls.some(([c]) => c === "move_keyterms_to_vocabulary")).toBe(false);
     expect(saved.get("vocabularyMerged")).toBe(true);
   });
 
@@ -329,7 +356,7 @@ describe("one vocabulary: the Deepgram keyterms move into the top of the global 
     expect(backend.writes).toEqual([["NexQ", "Acme Corp", "Parakeet", "Zed"]]);
   });
 
-  it("never writes a list built on an answer that is not a list (that would replace the person's own terms)", async () => {
+  it("an answer that is not a result leaves the keyterms where they were and the marker unset", async () => {
     const backend = vocabularyBackend(["Zed"], { badAnswer: true });
     load(V330());
     const store = await freshStore();
@@ -392,7 +419,9 @@ describe("a fresh install starts on this PC", () => {
     const old = await freshStore();
     await old.getState().loadConfig();
     expect(old.getState().meetingAudioConfig).toMatchObject({ you: { stt_provider: "web_speech" }, them: { stt_provider: "deepgram" } });
-    expect(old.getState().sttProvider).toBe("windows_native");
+    // the top-level default is the engine of the audio config it got (You: Web Speech), written once
+    expect(old.getState().sttProvider).toBe("web_speech");
+    expect(saved.get("sttProvider")).toBe("web_speech");
     // so does one that only has a finished first run
     saved.clear();
     saved.set("firstRunCompleted", true);
@@ -475,5 +504,284 @@ describe("stats scope and period are remembered", () => {
     await other.getState().loadConfig();
     expect(other.getState().statsScope).toBe("all");
     expect(other.getState().statsPeriod).toBe("month");
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Fixes after the review of the migrations: complete configs, a move that cannot lose a keyterm, order, windows.
+// ---------------------------------------------------------------------------------------------------------------
+
+const DEEPGRAM_KEYS = ["model", "smart_format", "interim_results", "endpointing", "punctuate", "diarize", "profanity_filter", "numerals", "dictation", "vad_events", "keyterms"];
+
+const sentConfigs = () =>
+  invoke.mock.calls.filter(([c]) => c === "update_deepgram_config").map(([, a]) => JSON.parse((a as { configJson: string }).configJson) as Record<string, unknown>);
+
+describe("a saved Deepgram config that lacks fields is completed before it is pushed", () => {
+  for (const c of deepgramSaved.cases) {
+    it(`${c.name}: the backend gets every field, and the saved config is complete`, async () => {
+      vocabularyBackend([]);
+      const m = V330();
+      m.set("deepgramConfig", structuredClone(c.saved));
+      load(m);
+      const store = await freshStore();
+      await store.getState().loadConfig();
+      // the load-time push (the one with the saved keyterms: a later one, after the move, has none)
+      const matches = (x: Record<string, unknown>) => x.model === c.expect.model && JSON.stringify(x.keyterms) === JSON.stringify(c.expect.keyterms);
+      await vi.waitFor(() => expect(sentConfigs().some(matches)).toBe(true));
+      const first = sentConfigs().find(matches)!;
+      expect(Object.keys(first).sort()).toEqual([...DEEPGRAM_KEYS].sort());
+      expect(first.model).toBe(c.expect.model);
+      expect(first.endpointing).toBe(c.expect.endpointing);
+      expect(first.keyterms).toEqual(c.expect.keyterms);
+      // diarize is derived from Speakers (a config without the key migrates as the backend ran it: diarize on)
+      expect(first.diarize).toBe(store.getState().speakers.enabled);
+      expect(Object.keys(saved.get("deepgramConfig") as object).sort()).toEqual([...DEEPGRAM_KEYS].sort());
+      expect(Object.keys(store.getState().deepgramConfig).sort()).toEqual([...DEEPGRAM_KEYS].sort());
+    });
+  }
+
+  it("the default config has diarize off, like the default Speakers setting", async () => {
+    vocabularyBackend([]);
+    const store = await freshStore();
+    expect(store.getState().deepgramConfig.diarize).toBe(false);
+    expect(store.getState().speakers).toEqual({ enabled: false, localOnly: false });
+  });
+
+  it("a legacy config without the key still migrates as the backend ran it (diarize on)", async () => {
+    vocabularyBackend([]);
+    const m = V330();
+    m.set("deepgramConfig", { model: "nova-3", keyterms: [] });
+    load(m);
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().speakers).toEqual({ enabled: true, localOnly: false });
+    await vi.waitFor(() => expect(sentConfigs().length).toBeGreaterThan(0));
+    expect(sentConfigs()[0].diarize).toBe(true);
+  });
+});
+
+describe("speakers: the Room and a device-only legacy config", () => {
+  it("the Room (an in-person meeting) on Deepgram Nova with diarize on -> speakers on", async () => {
+    // in an in-person meeting "them" is the Room: the one microphone in the room, the side Deepgram diarizes
+    const m = V330();
+    m.set("meetingAudioConfig", { ...audio(side("You", "parakeet_tdt", true, "parakeet-tdt-0.6b-v3-int8"), side("Them", "deepgram", true)), audio_mode: "in_person" });
+    load(m);
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().speakers).toEqual({ enabled: true, localOnly: false });
+    expect(store.getState().deepgramConfig.diarize).toBe(true);
+    expect(saved.get("speakers")).toEqual({ enabled: true, localOnly: false });
+  });
+
+  it("a Room on a local engine with a leftover diarize on -> speakers off", async () => {
+    const m = V330();
+    m.set("meetingAudioConfig", { ...audio(side("You", "parakeet_tdt", true, "parakeet-tdt-0.6b-v3-int8"), side("Them", "parakeet_tdt", true, "parakeet-tdt-0.6b-v3-int8")), audio_mode: "in_person" });
+    load(m);
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().speakers).toEqual({ enabled: false, localOnly: false });
+  });
+
+  it("a device-only legacy config (only a microphone and a system device saved) -> Them on Deepgram, speakers on", async () => {
+    vocabularyBackend([]);
+    saved.clear();
+    saved.set("micDeviceId", "Microphone (USB)");
+    saved.set("systemDeviceId", "Speakers (Realtek)");
+    saved.set("llmProvider", "openai");
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().meetingAudioConfig).toMatchObject({ you: { stt_provider: "web_speech" }, them: { stt_provider: "deepgram" } });
+    expect(store.getState().speakers).toEqual({ enabled: true, localOnly: false });
+    expect(store.getState().deepgramConfig.diarize).toBe(true);
+    expect(saved.get("speakers")).toEqual({ enabled: true, localOnly: false });
+  });
+});
+
+describe("the keyterm move cannot lose a keyterm and tells what it did", () => {
+  it("the notice (what did not fit, how many moved) is saved BEFORE the keyterms are cleared", async () => {
+    const own = Array.from({ length: 998 }, (_, i) => `own${i}`);
+    vocabularyBackend(own);
+    const m = V330();
+    m.set("deepgramConfig", deepgram({ keyterms: ["k1", "k2", "k3", "k4"] }));
+    load(m);
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    await vi.waitFor(() => expect(store.getState().vocabularyMerged).toBe(true));
+    const at = (pred: (e: { key: string; value: unknown }) => boolean) => setLog.findIndex(pred);
+    const overflowAt = at((e) => e.key === "vocabularyOverflow");
+    const movedAt = at((e) => e.key === "vocabularyMoved");
+    const clearedAt = at((e) => e.key === "deepgramConfig" && (e.value as { keyterms: string[] }).keyterms.length === 0);
+    const mergedAt = at((e) => e.key === "vocabularyMerged");
+    expect(overflowAt).toBeGreaterThanOrEqual(0);
+    expect(overflowAt).toBeLessThan(clearedAt);
+    expect(movedAt).toBeLessThan(clearedAt);
+    expect(clearedAt).toBeLessThan(mergedAt);
+    expect(store.getState().vocabularyMoved).toBe(2);
+    expect(saved.get("vocabularyMoved")).toBe(2);
+    expect(store.getState().vocabularyOverflow).toEqual(["k3", "k4"]);
+    // dismissing forgets both, here and in the saved config
+    store.getState().dismissVocabularyOverflow();
+    await vi.waitFor(() => expect(saved.get("vocabularyMoved")).toBe(0));
+    expect(saved.get("vocabularyOverflow")).toEqual([]);
+    expect(store.getState().vocabularyMoved).toBe(0);
+  });
+
+  it("a write that fails partway (the config refuses the cleared keyterms) loses no keyterm, and the retry completes", async () => {
+    const backend = vocabularyBackend(["Zed"]);
+    load(V330());
+    // the first set of deepgramConfig that clears the keyterms throws, once
+    const realSet = saved.set.bind(saved);
+    let armed = true;
+    vi.spyOn(saved, "set").mockImplementation((k: string, v: unknown) => {
+      if (armed && k === "deepgramConfig" && (v as { keyterms: string[] }).keyterms.length === 0) {
+        armed = false;
+        throw new Error("disk refused deepgramConfig");
+      }
+      return realSet(k, v);
+    });
+    const failing = await freshStore();
+    await failing.getState().loadConfig();
+    await vi.waitFor(() => expect(armed).toBe(false));
+    await new Promise((r) => setTimeout(r, 30));
+    // the terms are in the vocabulary, but the config still holds them and the marker is unset: nothing is lost
+    expect(backend.terms).toEqual(["NexQ", "Acme Corp", "Parakeet", "Zed"]);
+    expect((saved.get("deepgramConfig") as { keyterms: string[] }).keyterms).toEqual(["NexQ", "Acme Corp", "Parakeet"]);
+    expect(saved.has("vocabularyMerged")).toBe(false);
+    expect(failing.getState().vocabularyMerged).toBe(false);
+
+    // the next load moves them again: a no-op for the vocabulary, and it completes
+    const retry = await freshStore();
+    await retry.getState().loadConfig();
+    await vi.waitFor(() => expect(retry.getState().vocabularyMerged).toBe(true));
+    expect(backend.terms).toEqual(["NexQ", "Acme Corp", "Parakeet", "Zed"]);
+    expect((saved.get("deepgramConfig") as { keyterms: string[] }).keyterms).toEqual([]);
+    expect(saved.get("vocabularyMerged")).toBe(true);
+  });
+
+  it("the move itself rejecting (it could not read or write the list) loses no keyterm, and the retry completes", async () => {
+    for (const failure of [{ failRead: true }, { failWrite: true }]) {
+      const backend = vocabularyBackend(["Mine"], failure);
+      load(V330());
+      const store = await freshStore();
+      await store.getState().loadConfig();
+      await new Promise((r) => setTimeout(r, 20));
+      expect(backend.moves).toBeGreaterThanOrEqual(1);
+      expect(backend.terms).toEqual(["Mine"]);
+      expect((saved.get("deepgramConfig") as { keyterms: string[] }).keyterms).toEqual(["NexQ", "Acme Corp", "Parakeet"]);
+      expect(saved.has("vocabularyMerged")).toBe(false);
+      expect(saved.has("vocabularyOverflow")).toBe(false);
+
+      backend.opts.failRead = false;
+      backend.opts.failWrite = false;
+      const retry = await freshStore();
+      await retry.getState().loadConfig();
+      await vi.waitFor(() => expect(retry.getState().vocabularyMerged).toBe(true));
+      expect(backend.terms).toEqual(["NexQ", "Acme Corp", "Parakeet", "Mine"]);
+      expect((saved.get("deepgramConfig") as { keyterms: string[] }).keyterms).toEqual([]);
+    }
+  });
+
+  it("runs again when the marker is set but keyterms are in the config (nothing is stranded)", async () => {
+    const backend = vocabularyBackend(["Zed"]);
+    const m = V330();
+    m.set("vocabularyMerged", true);
+    m.set("deepgramConfig", deepgram({ keyterms: ["Straggler", "zed"] }));
+    load(m);
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    await vi.waitFor(() => expect(backend.moves).toBe(1));
+    await vi.waitFor(() => expect((saved.get("deepgramConfig") as { keyterms: string[] }).keyterms).toEqual([]));
+    expect(backend.terms).toEqual(["Straggler", "zed"]);
+    expect(store.getState().deepgramConfig.keyterms).toEqual([]);
+    expect(store.getState().vocabularyMerged).toBe(true);
+    expect(store.getState().vocabularyMoved).toBe(2);
+  });
+
+  it("with nothing to move and the marker set, it moves nothing and reads the notice another window wrote", async () => {
+    const backend = vocabularyBackend(["Zed"], { failRead: true });
+    load(V330());
+    vi.resetModules();
+    const mod = await import("./configStore");
+    await mod.useConfigStore.getState().loadConfig();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(mod.useConfigStore.getState().vocabularyMerged).toBe(false);
+    // the other window finished: it cleared the keyterms, wrote the notice and the marker
+    saved.set("deepgramConfig", deepgram({ keyterms: [] }));
+    saved.set("vocabularyOverflow", ["lost one"]);
+    saved.set("vocabularyMoved", 3);
+    saved.set("vocabularyMerged", true);
+    const movesBefore = backend.moves;
+    await mod.moveKeytermsToVocabulary();
+    expect(backend.moves).toBe(movesBefore);
+    expect(mod.useConfigStore.getState().vocabularyMerged).toBe(true);
+    expect(mod.useConfigStore.getState().vocabularyOverflow).toEqual(["lost one"]);
+    expect(mod.useConfigStore.getState().vocabularyMoved).toBe(3);
+  });
+
+  it("the notice written by another window reaches this one through the key change, and so does its dismissal", async () => {
+    vocabularyBackend([]);
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    keyHandlers.get("vocabularyOverflow")?.(["a", 7, "b"]);
+    keyHandlers.get("vocabularyMoved")?.(4);
+    expect(store.getState().vocabularyOverflow).toEqual(["a", "b"]);
+    expect(store.getState().vocabularyMoved).toBe(4);
+    keyHandlers.get("vocabularyOverflow")?.([]);
+    keyHandlers.get("vocabularyMoved")?.(0);
+    expect(store.getState().vocabularyOverflow).toEqual([]);
+    expect(store.getState().vocabularyMoved).toBe(0);
+  });
+});
+
+describe("two windows loading at once", () => {
+  it("first run: both create the same local setup, and the top-level provider is Parakeet in both", async () => {
+    vocabularyBackend([]);
+    const a = await freshStore();
+    const b = await freshStore();
+    await Promise.all([a.getState().loadConfig(), b.getState().loadConfig()]);
+    for (const s of [a, b]) {
+      expect(s.getState().sttProvider).toBe("parakeet_tdt");
+      expect(s.getState().meetingAudioConfig?.you.stt_provider).toBe("parakeet_tdt");
+      expect(s.getState().meetingAudioConfig?.them.stt_provider).toBe("parakeet_tdt");
+      expect(s.getState().speakers).toEqual({ enabled: false, localOnly: false });
+    }
+    expect(saved.get("sttProvider")).toBe("parakeet_tdt");
+    expect(saved.get("meetingAudioConfig")).toEqual(freshInstallAudioConfig());
+  });
+
+  it("first run: a window that starts after the first wrote the audio config but before the provider does not undo it", async () => {
+    vocabularyBackend([]);
+    saved.clear();
+    saved.set("meetingAudioConfig", freshInstallAudioConfig());
+    const second = await freshStore();
+    await second.getState().loadConfig();
+    expect(second.getState().sttProvider).toBe("parakeet_tdt");
+    expect(saved.get("sttProvider")).toBe("parakeet_tdt");
+    expect(saved.get("meetingAudioConfig")).toEqual(freshInstallAudioConfig());
+  });
+
+  it("upgrade from v3.1.0 and v3.3.0: both migrate the same way, nothing is doubled, and the keyterms are moved once", async () => {
+    for (const make of [V310, V330]) {
+      const backend = vocabularyBackend(["Kubernetes", "nexq"]);
+      load(make());
+      const a = await freshStore();
+      const b = await freshStore();
+      await Promise.all([a.getState().loadConfig(), b.getState().loadConfig()]);
+      await vi.waitFor(() => {
+        expect(a.getState().vocabularyMerged).toBe(true);
+        expect(b.getState().vocabularyMerged).toBe(true);
+      });
+      // the list is the single-window result, whichever window moved first (the second move is a no-op)
+      expect(backend.terms).toEqual(["NexQ", "Acme Corp", "Parakeet", "Kubernetes"]);
+      expect((saved.get("deepgramConfig") as { keyterms: string[] }).keyterms).toEqual([]);
+      expect(saved.get("speakers")).toEqual({ enabled: true, localOnly: false });
+      for (const s of [a, b]) {
+        expect(s.getState().speakers).toEqual({ enabled: true, localOnly: false });
+        expect(s.getState().sttProvider).toBe("deepgram");
+        expect(s.getState().vocabularyOverflow).toEqual([]);
+        expect(s.getState().vocabularyMoved).toBe(3);
+      }
+      expect(saved.get("meetingAudioConfig")).toEqual(make().get("meetingAudioConfig"));
+    }
   });
 });

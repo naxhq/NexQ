@@ -1,5 +1,8 @@
 // One vocabulary (3.4.0): the keyterms typed in the Deepgram settings move into the top of the global
-// Vocabulary, once. The plan is a pure function so it is tested without the backend; configStore runs it.
+// Vocabulary, once. The move runs in the backend (`move_keyterms_to_vocabulary`: the list is read and replaced
+// in one transaction, src-tauri/src/vocabulary.rs `plan_keyterm_move`). This is its TypeScript twin: the same
+// pure function over the same vectors (src/contracts/vectors/keyterm_move.json), which the tests use as the
+// spec and as the stand-in for the backend.
 //
 // What Deepgram receives does not change: before, the backend sent the Deepgram keyterms first and the
 // vocabulary after them (vocabulary.rs `deepgram_keyterms`: merge(own, vocabulary), first spelling wins,
