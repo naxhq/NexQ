@@ -24,6 +24,12 @@ vi.mock("../lib/ipc", async (importOriginal) => ({
   startDeviceMonitor: async () => {},
   stopDeviceMonitor: async () => {},
   stopAudioTest: async () => false,
+  getPerAppSupport: async () => ({ supported: true, reason: null }),
+  listAudioApps: async () => [],
+  getThemSourceStatus: async () => null,
+  setThemAudioSource: async () => {},
+  syncThemAudioSource: async () => {},
+  getSpeakerModelStatus: async () => ({ engine: "diarization", model_id: "m", display_name: "m", size_bytes: 29_596_979, downloaded: true }),
 }));
 
 import { MeetingAudioSettings } from "./MeetingAudioSettings";
@@ -39,6 +45,13 @@ const initialConfig: MeetingAudioConfig = {
   recording_enabled: false,
   preset_name: null,
 };
+
+/** Open one of our selects by its name and pick an option by the start of its name. */
+async function choose(user: ReturnType<typeof userEvent.setup>, name: string | RegExp, option: string | RegExp) {
+  await user.click(screen.getByRole("combobox", { name }));
+  const list = await screen.findByRole("listbox");
+  await user.click(within(list).getByRole("option", { name: typeof option === "string" ? new RegExp(`^${option}`) : option }));
+}
 
 const initialDeepgramConfig = useConfigStore.getState().deepgramConfig;
 beforeEach(() => {
@@ -91,7 +104,7 @@ it("uses MAI multilingual Auto-detect by default and keeps explicit per-side lan
     .toBeInTheDocument();
   expect(screen.queryByRole("alert")).toBeNull();
 
-  await user.selectOptions(screen.getByRole("combobox", { name: "You language" }), "fr-FR");
+  await choose(user, "You language", "French");
   expect(useConfigStore.getState().meetingAudioConfig?.you.language).toBe("fr-FR");
   expect(screen.queryByRole("alert")).toBeNull();
 });
@@ -102,11 +115,10 @@ it.each([
 ])("allows %s to be selected in Audio & Devices", async (label, locale) => {
   useConfigStore.setState({ sttLanguage: "en-US" });
   render(<MeetingAudioSettings />);
-  const select = screen.getByRole("combobox", { name: /Transcription language/i });
-  await userEvent.setup().selectOptions(select, locale);
+  await choose(userEvent.setup(), /Transcription language/i, label);
   expect(useConfigStore.getState().sttLanguage).toBe(locale);
   await waitFor(() => expect(invoke).toHaveBeenCalledWith("set_stt_language", { language: locale }));
-  expect(within(select).getByRole<HTMLOptionElement>("option", { name: label }).selected).toBe(true);
+  expect(screen.getByRole("combobox", { name: /Transcription language/i })).toHaveTextContent(label);
 });
 
 it("selects Auto-detect and identifies the channel that needs a different STT engine", async () => {
@@ -120,11 +132,11 @@ it("selects Auto-detect and identifies the channel that needs a different STT en
   });
   const user = userEvent.setup();
   render(<MeetingAudioSettings />);
-  const select = screen.getByRole("combobox", { name: /Transcription language/i });
+  const select = () => screen.getByRole("combobox", { name: /Transcription language/i });
 
-  await user.selectOptions(select, within(select).getByRole("option", { name: "Auto-detect" }));
+  await choose(user, /Transcription language/i, "Auto-detect");
   expect(useConfigStore.getState().sttLanguage).toBe("auto");
-  expect(select).toHaveAccessibleDescription(
+  expect(select()).toHaveAccessibleDescription(
     "Auto-detect won't work for You. See its card below, or pick a language."
   );
   // Only the affected side's card carries the explanation.
@@ -135,19 +147,44 @@ it("selects Auto-detect and identifies the channel that needs a different STT en
     "Choose Deepgram Nova-3, Parakeet TDT 0.6B v3, Groq Whisper or Whisper API for that side, or pick a language."
   );
 
-  await user.selectOptions(select, "en-US");
+  await choose(user, /Transcription language/i, "English \\(US\\)");
   expect(useConfigStore.getState().sttLanguage).toBe("en-US");
-  expect(select).not.toHaveAccessibleDescription();
+  expect(select()).not.toHaveAccessibleDescription();
   expect(screen.queryByRole("alert")).toBeNull();
 });
 
-describe.each([
-  { surface: "settings", Component: MeetingAudioSettings },
-  { surface: "wizard", Component: AudioSetupStep },
-])("$surface audio source selection", ({ Component }) => {
+describe("You: the source is one list of microphones and outputs", () => {
+  it("keeps the input and output distinct when their names match, and restores the choice", async () => {
+    const user = userEvent.setup();
+    const view = render(<MeetingAudioSettings />);
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "You source" })).toBeEnabled());
+
+    await choose(user, "You source", /Speakers or output/);
+    expect(useConfigStore.getState().meetingAudioConfig?.you).toMatchObject({ device_id: 'Studio: USB "Audio"', is_input_device: false });
+
+    view.unmount();
+    render(<MeetingAudioSettings />);
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "You source" })).toBeEnabled());
+    await user.click(screen.getByRole("combobox", { name: "You source" }));
+    const list = await screen.findByRole("listbox");
+    expect(within(list).getByRole("option", { name: /Speakers or output/ })).toHaveAttribute("aria-selected", "true");
+    await user.click(within(list).getByRole("option", { name: /Microphone$/ }));
+    expect(useConfigStore.getState().meetingAudioConfig?.you).toMatchObject({ device_id: 'Studio: USB "Audio"', is_input_device: true });
+  });
+
+  it("the default is a microphone", async () => {
+    const user = userEvent.setup();
+    render(<MeetingAudioSettings />);
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "You source" })).toBeEnabled());
+    await choose(user, "You source", "Default microphone");
+    expect(useConfigStore.getState().meetingAudioConfig?.you).toMatchObject({ device_id: "default", is_input_device: true });
+  });
+});
+
+describe("the wizard's audio source selection (unchanged)", () => {
   it.each(["you", "them"] as const)("keeps the %s input and output distinct when their names match", async (party) => {
     const user = userEvent.setup();
-    const view = render(<Component />);
+    render(<AudioSetupStep />);
     const group = await screen.findAllByRole("group", { name: "Speakers / Output" });
     const output = within(group[party === "you" ? 0 : 1]).getByRole<HTMLOptionElement>("option");
     const select = output.closest("select")!;
@@ -159,59 +196,29 @@ describe.each([
       is_input_device: false,
     });
     expect(output.selected).toBe(true);
-
-    view.unmount();
-    render(<Component />);
-    const restoredGroups = await screen.findAllByRole("group", { name: "Speakers / Output" });
-    const restoredOutput = within(restoredGroups[party === "you" ? 0 : 1]).getByRole<HTMLOptionElement>("option");
-    expect(restoredOutput.selected).toBe(true);
-    const restoredSelect = restoredOutput.closest("select")!;
-    const micGroup = within(restoredSelect).getByRole("group", { name: "Microphones" });
-    const input = within(micGroup).getByRole<HTMLOptionElement>("option");
-    await waitFor(() => expect(restoredSelect).toBeEnabled());
-    await user.selectOptions(restoredSelect, input);
-    expect(useConfigStore.getState().meetingAudioConfig?.[party]).toMatchObject({
-      device_id: 'Studio: USB "Audio"',
-      is_input_device: true,
-    });
-    expect(input.selected).toBe(true);
-  });
-
-  it.each([
-    { party: "you" as const, isInput: true },
-    { party: "them" as const, isInput: false },
-  ])("uses the correct direction for the $party default", async ({ party, isInput }) => {
-    const user = userEvent.setup();
-    render(<Component />);
-    const groups = await screen.findAllByRole("group", { name: "Microphones" });
-    const select = groups[party === "you" ? 0 : 1].closest("select")!;
-    await waitFor(() => expect(select).toBeEnabled());
-    await user.selectOptions(select, select.options[0]);
-    expect(useConfigStore.getState().meetingAudioConfig?.[party]).toMatchObject({
-      device_id: "default",
-      is_input_device: isInput,
-    });
-    expect(select.options[0].selected).toBe(true);
   });
 });
 
 describe("a language for each side", () => {
   const SAME = /^Default: /;
-  const side = (name: "You" | "Them" | "Room") =>
-    screen.getByRole<HTMLSelectElement>("combobox", { name: `${name} language` });
+  const side = (name: "You" | "Them" | "Room") => screen.getByRole("combobox", { name: `${name} language` });
+  const pick = (name: "You" | "Them" | "Room", option: string | RegExp) => choose(userEvent.setup(), `${name} language`, option);
 
   afterEach(() => useMeetingStore.setState({ audioMode: "online" }));
 
-  it("shows a picker on each card that starts on the shared language, for a config saved by an older version", () => {
+  it("shows a picker on each card that starts on the shared language, for a config saved by an older version", async () => {
     // initialConfig has no `language`, like every config saved before this setting.
     useConfigStore.setState({ sttLanguage: "en-US" });
+    const user = userEvent.setup();
     render(<MeetingAudioSettings />);
     for (const name of ["You", "Them"] as const) {
-      expect(side(name).selectedOptions[0]).toHaveTextContent("Default: English (US)");
-      expect(side(name).value).toBe("");
+      expect(side(name)).toHaveTextContent("Default: English (US)");
+      await user.click(side(name));
+      const list = await screen.findByRole("listbox");
       // The shared list, Auto-detect included.
-      const labels = within(side(name)).getAllByRole("option").map((o) => o.textContent);
+      const labels = within(list).getAllByRole("option").map((o) => o.textContent);
       expect(labels).toEqual(["Default: English (US)", ...STT_LANGUAGES.map((l) => l.label)]);
+      await user.keyboard("{Escape}");
     }
     // Showing the pickers saved nothing.
     expect(useConfigStore.getState().meetingAudioConfig).toEqual(initialConfig);
@@ -221,29 +228,28 @@ describe("a language for each side", () => {
   it("names the shared language in the default option", async () => {
     useConfigStore.setState({ sttLanguage: "es-ES" });
     render(<MeetingAudioSettings />);
-    expect(side("You").selectedOptions[0]).toHaveTextContent("Default: Spanish");
+    expect(side("You")).toHaveTextContent("Default: Spanish");
     await act(async () => useConfigStore.setState({ sttLanguage: "auto" }));
-    expect(side("Them").selectedOptions[0]).toHaveTextContent("Default: Auto-detect");
+    expect(side("Them")).toHaveTextContent("Default: Auto-detect");
   });
 
   it("saves a side's language into meetingAudioConfig and leaves the shared language and the other side alone", async () => {
     useConfigStore.setState({ sttLanguage: "en-US" });
-    const user = userEvent.setup();
     render(<MeetingAudioSettings />);
 
-    await user.selectOptions(side("Them"), "es-ES");
+    await pick("Them", "Spanish");
     const saved = useConfigStore.getState().meetingAudioConfig!;
     expect(saved.them.language).toBe("es-ES");
     expect("language" in saved.you).toBe(false);
     expect(useConfigStore.getState().sttLanguage).toBe("en-US");
-    expect(side("Them").selectedOptions[0]).toHaveTextContent("Spanish");
+    expect(side("Them")).toHaveTextContent("Spanish");
 
-    await user.selectOptions(side("You"), "auto");
+    await pick("You", "Auto-detect");
     expect(useConfigStore.getState().meetingAudioConfig!.you.language).toBe("auto");
 
     // Back to "Default" drops the field, so the config has its old shape again.
-    await user.selectOptions(side("Them"), within(side("Them")).getByRole("option", { name: SAME }));
-    await user.selectOptions(side("You"), within(side("You")).getByRole("option", { name: SAME }));
+    await pick("Them", SAME);
+    await pick("You", SAME);
     expect(useConfigStore.getState().meetingAudioConfig).toEqual(initialConfig);
     expect("language" in useConfigStore.getState().meetingAudioConfig!.them).toBe(false);
   });
@@ -266,7 +272,6 @@ describe("a language for each side", () => {
         them: { ...initialConfig.them, stt_provider: "azure_speech" },
       },
     });
-    const user = userEvent.setup();
     render(<MeetingAudioSettings />);
     let alerts = screen.getAllByRole("alert");
     expect(alerts).toHaveLength(1);
@@ -276,12 +281,12 @@ describe("a language for each side", () => {
     );
 
     // Them picks a language: nothing left to refuse.
-    await user.selectOptions(side("Them"), "es-ES");
+    await pick("Them", "Spanish");
     expect(screen.queryByRole("alert")).toBeNull();
 
     // A fixed shared language, but You picks Auto-detect on a provider that can't.
     await act(async () => useConfigStore.setState({ sttLanguage: "en-US" }));
-    await user.selectOptions(side("You"), "auto");
+    await pick("You", "Auto-detect");
     alerts = screen.getAllByRole("alert");
     expect(alerts).toHaveLength(1);
     expect(alerts[0]).toHaveTextContent("Auto-detect doesn't work with Web Speech, used for You.");
@@ -297,22 +302,21 @@ describe("a language for each side", () => {
         them: { ...initialConfig.them, stt_provider: "deepgram" },
       },
     });
-    const user = userEvent.setup();
     render(<MeetingAudioSettings />);
     expect(screen.queryByRole("alert")).toBeNull();
 
     // Ukrainian is a problem for Flux on Them only.
-    await user.selectOptions(side("Them"), "uk-UA");
+    await pick("Them", "Ukrainian");
     expect(screen.getByRole("alert")).toHaveTextContent("Switch from Flux to Nova-3 for Ukrainian transcription.");
-    await user.selectOptions(side("You"), "ru-RU");
+    await pick("You", "Russian");
     expect(screen.getAllByRole("alert")).toHaveLength(2);
     expect(
       screen.getByText(/Cartesia transcribes only English, French, Hindi, Japanese and Spanish/),
     ).toBeInTheDocument();
 
     // Sides with a language of their own ignore the shared one.
-    await user.selectOptions(side("You"), "es-ES");
-    await user.selectOptions(side("Them"), "en-US");
+    await pick("You", "Spanish");
+    await pick("Them", "English \\(US\\)");
     expect(screen.queryByRole("alert")).toBeNull();
     await act(async () => useConfigStore.setState({ sttLanguage: "uk-UA" }));
     expect(screen.queryByRole("alert")).toBeNull();

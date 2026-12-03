@@ -8,6 +8,7 @@ import { onTranscriptUpdate, onTranscriptFinal } from "../lib/events";
 import { useTranscriptStore } from "../stores/transcriptStore";
 import { useSpeakerStore } from "../stores/speakerStore";
 import { useConfigStore } from "../stores/configStore";
+import { chooseSpeakerMethod, methodNamesSpeakers } from "../lib/speakerMethod";
 import type { TranscriptSegment, TranscriptUpdateEvent } from "../lib/types";
 
 const STALE_INTERIM_CHECK_MS = 2_000;
@@ -70,8 +71,15 @@ export function processSpeaker(
     speakerId = segment.speaker_id;
   } else {
     // In-person mode interim without diarization data
-    const { speakers, localDiarization, speakerModelReady } = useConfigStore.getState();
-    if (speakers.enabled || (localDiarization && speakerModelReady)) {
+    const config = useConfigStore.getState();
+    const method = chooseSpeakerMethod({
+      enabled: config.speakers.enabled,
+      localOnly: config.speakers.localOnly,
+      provider: config.meetingAudioConfig?.them?.stt_provider ?? config.sttProvider,
+      deepgramModel: config.deepgramConfig.model,
+      modelReady: config.speakerModelReady,
+    });
+    if (methodNamesSpeakers(method)) {
       // Pending: diarization will resolve speaker on the final result
       speakerId = "__pending";
     } else {

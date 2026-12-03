@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 import { create } from "zustand";
 import { getPerAppSupport, getThemSourceStatus, listAudioApps, setThemAudioSource } from "../lib/ipc";
 import { onAudioCaptureStopped, onThemSourceStatus } from "../lib/events";
+import i18n from "../i18n";
 import { ALL_SYSTEM_AUDIO, NEEDS_WINDOWS_11 } from "../lib/themSource";
 import { showToast } from "../stores/toastStore";
 import { useConfigStore } from "../stores/configStore";
@@ -78,7 +79,7 @@ export function useThemSource(): ThemSource {
       await setThemAudioSource(source, true);
       return true;
     } catch (e) {
-      showToast(`Couldn't switch the audio: ${e instanceof Error ? e.message : String(e)}`, "error");
+      showToast(i18n.t("listen.switchFailed", { ns: "audio", error: e instanceof Error ? e.message : String(e) }), "error");
       return false;
     }
   }, []);

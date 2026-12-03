@@ -49,7 +49,7 @@ import {
 import { DEFAULT_AUTO_EXPORT, normalizeAutoExport, savedAutoExport } from "../lib/autoExportConfig";
 import { DEFAULT_RETENTION, normalizeRetention } from "../lib/retentionConfig";
 import { ALL_SYSTEM_AUDIO, normalizeThemAudioSource } from "../lib/themSource";
-import { DEFAULT_SPEAKERS, migrateSpeakers, readSpeakers, withDerivedDiarize } from "../lib/speakers";
+import { DEFAULT_SPEAKERS, localDiarizationWanted, migrateSpeakers, readSpeakers, withDerivedDiarize } from "../lib/speakers";
 import { planKeytermMove } from "../lib/vocabularyMove";
 import { freshInstallAudioConfig, FRESH_INSTALL_ENGINE, isFreshInstall } from "../lib/freshInstall";
 import { DEFAULT_UI_LANGUAGE, normalizeUiLanguage, type UiLanguage } from "../lib/uiLanguage";
@@ -246,6 +246,20 @@ function pushThemAudioSource(source: ThemAudioSource, sync: boolean): void {
     (sync ? syncThemAudioSource(source) : setThemAudioSource(source, false)).catch((e) =>
       console.warn("[configStore] Failed to apply the audio source for Them:", e),
     ),
+  );
+}
+
+/** Whether the backend runs the voice model on this PC: it reads this when a meeting starts. */
+function pushLocalDiarization(state: {
+  speakers: SpeakersSetting;
+  meetingAudioConfig: MeetingAudioConfig | null;
+  sttProvider: string;
+  deepgramConfig: DeepgramConfig;
+}): void {
+  const provider = state.meetingAudioConfig?.them?.stt_provider ?? state.sttProvider;
+  const wanted = localDiarizationWanted(state.speakers, provider, state.deepgramConfig.model);
+  import("../lib/ipc").then(({ setLocalDiarization }) =>
+    setLocalDiarization(wanted).catch((e) => console.warn("[configStore] Failed to update speakers on the backend:", e)),
   );
 }
 
@@ -469,8 +483,6 @@ interface ConfigState {
   statsPeriod: StatsPeriod;
   /** Remove the other side's voice that "You" picks up from the speakers. */
   echoCancellation: boolean;
-  /** "Tell speakers apart on this PC": local speaker detection (off by default). */
-  localDiarization: boolean;
   /** The speaker model is on this PC (not saved: asked of the backend). */
   speakerModelReady: boolean;
   noisePreset: string | null;
@@ -636,7 +648,6 @@ interface ConfigState {
   setStatsScope: (scope: string) => void;
   setStatsPeriod: (period: StatsPeriod) => void;
   setEchoCancellation: (enabled: boolean) => void;
-  setLocalDiarization: (enabled: boolean) => void;
   setSpeakerModelReady: (ready: boolean) => void;
   setNoisePreset: (preset: string | null) => void;
   setConfidenceThreshold: (threshold: number) => void;
@@ -752,7 +763,6 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
   statsScope: DEFAULT_STATS_SCOPE,
   statsPeriod: DEFAULT_STATS_PERIOD,
   echoCancellation: true,
-  localDiarization: false,
   speakerModelReady: false,
   noisePreset: null,
   confidenceThreshold: 0.7,
@@ -966,6 +976,8 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
     persistValue("micDeviceId", config.you.device_id || null);
     persistValue("systemDeviceId", config.them.device_id || null);
     persistValue("recordingEnabled", config.recording_enabled);
+    // A side's engine decides who tells speakers apart.
+    pushLocalDiarization(get());
   },
   saveCustomPreset: (name) => {
     const state = useConfigStore.getState();
@@ -1069,6 +1081,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
     const config = withDerivedDiarize(rawConfig, get().speakers);
     set({ deepgramConfig: config });
     persistValue("deepgramConfig", config);
+    pushLocalDiarization(get());
     // Apply immediately to Rust backend
     import("../lib/ipc").then(({ updateDeepgramConfig }) =>
       updateDeepgramConfig(config)
@@ -1188,6 +1201,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
     const deepgramConfig = withDerivedDiarize(get().deepgramConfig, speakers);
     set({ speakers, deepgramConfig });
     persistValue("speakers", speakers);
+    pushLocalDiarization(get());
     // The backend reads `diarize` from this config (and applies it to Them / the Room only).
     persistValue("deepgramConfig", deepgramConfig);
     import("../lib/ipc").then(({ updateDeepgramConfig }) =>
@@ -1222,15 +1236,6 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
     import("../lib/ipc").then(({ setEchoCancellation }) =>
       setEchoCancellation(enabled)
         .catch((e) => console.warn("[configStore] Failed to update echo cancellation:", e))
-    );
-  },
-  setLocalDiarization: (enabled) => {
-    set({ localDiarization: enabled });
-    persistValue("localDiarization", enabled);
-    // Read by the backend when a meeting starts.
-    import("../lib/ipc").then(({ setLocalDiarization }) =>
-      setLocalDiarization(enabled)
-        .catch((e) => console.warn("[configStore] Failed to update local speaker detection:", e))
     );
   },
   setSpeakerModelReady: (ready) => set({ speakerModelReady: ready }),
@@ -1475,7 +1480,6 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       const statsScope = normalizeStatsScope(await store.get<unknown>("statsScope"));
       const statsPeriod = normalizeStatsPeriod(await store.get<unknown>("statsPeriod"));
       const echoCancellation = await store.get<boolean>("echoCancellation");
-      const localDiarization = await store.get<boolean>("localDiarization");
       const noisePreset = await store.get<string | null>("noisePreset");
       const confidenceThreshold = await store.get<number>("confidenceThreshold");
       const confidenceHighlightEnabled = await store.get<boolean>("confidenceHighlightEnabled");
@@ -1649,7 +1653,8 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       // Speakers (3.4.0). A config saved before it has no key: it is on when the diarized side (Them, or the
       // Room) used Deepgram Nova with diarize on, else off. Saved once, so the next load reads it as saved.
       // `deepgramConfig.diarize` is derived from it from then on (the backend still reads that field).
-      const speakers = savedSpeakers ?? (alreadyLoaded ? get().speakers : migrateSpeakers(deepgramConfig, resolvedMeetingConfig));
+      const speakers =
+        savedSpeakers ?? (alreadyLoaded ? get().speakers : migrateSpeakers(deepgramConfig, resolvedMeetingConfig));
       if (!alreadyLoaded && !savedSpeakers) {
         await store.set("speakers", speakers);
         console.log(`[configStore] Speakers setting created from the saved Deepgram diarize: ${speakers.enabled ? "on" : "off"}`);
@@ -1707,7 +1712,6 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         // A config saved before this setting has no key: nothing is remembered, the default is offered.
         ...(importProvider != null && typeof importProvider.id === "string" && { importProvider: { id: importProvider.id, model: importProvider.model ?? null } }),
         ...(echoCancellation != null && { echoCancellation }),
-        ...(localDiarization != null && { localDiarization }),
         ...(noisePreset !== undefined && { noisePreset: noisePreset ?? null }),
         ...(confidenceThreshold != null && { confidenceThreshold }),
         ...(confidenceHighlightEnabled != null && { confidenceHighlightEnabled }),
@@ -1986,12 +1990,13 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
           .catch((e) => console.warn("[configStore] Failed to sync echo cancellation on load:", e))
       );
 
-      // Sync local speaker detection to the backend (it starts off; an old
-      // saved config without the key stays off).
-      import("../lib/ipc").then(({ setLocalDiarization }) =>
-        setLocalDiarization(localDiarization ?? false)
-          .catch((e) => console.warn("[configStore] Failed to sync local speaker detection on load:", e))
-      );
+      // Tell the backend whether speakers are on (it runs the voice model for a side whose engine can't do it).
+      pushLocalDiarization({
+        speakers,
+        meetingAudioConfig: resolvedMeetingConfig,
+        sttProvider: get().sttProvider,
+        deepgramConfig: effectiveDeepgram,
+      });
 
       import("../lib/ipc").then(({ getSpeakerModelStatus }) =>
         getSpeakerModelStatus()

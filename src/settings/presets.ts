@@ -7,6 +7,8 @@ import type {
 } from "../lib/types";
 
 export interface MeetingPreset {
+  /** Stable key for the preset's translated name and description. The saved `preset_name` stays the English name. */
+  id: string;
   name: string;
   description: string;
   badge?: string;
@@ -27,6 +29,7 @@ export const BUILT_IN_PRESETS: MeetingPreset[] = [
   {
     // Windows Speech can't transcribe system audio (it only listens to the
     // default mic), so the other side uses a local model instead.
+    id: "free",
     name: "Free",
     description: "Web Speech for you (no key, but your mic audio goes to a cloud service), Parakeet TDT on your computer for the other side (one-time model download)",
     badge: "Default",
@@ -35,6 +38,7 @@ export const BUILT_IN_PRESETS: MeetingPreset[] = [
     requiresDownload: "parakeet_tdt",
   },
   {
+    id: "bestQuality",
     name: "Best Quality",
     description: "Deepgram cloud — fastest, most accurate",
     badge: "Recommended",
@@ -43,6 +47,7 @@ export const BUILT_IN_PRESETS: MeetingPreset[] = [
     requiresKey: "deepgram",
   },
   {
+    id: "fullyOffline",
     name: "Fully Offline",
     description: "Sherpa-ONNX — no internet needed",
     badge: "Free",
@@ -51,6 +56,7 @@ export const BUILT_IN_PRESETS: MeetingPreset[] = [
     requiresDownload: "sherpa_onnx",
   },
   {
+    id: "allCloud",
     name: "All Cloud",
     description: "Deepgram for both parties",
     you: { hint: "default_mic", stt: "deepgram" },
@@ -58,6 +64,7 @@ export const BUILT_IN_PRESETS: MeetingPreset[] = [
     requiresKey: "deepgram",
   },
   {
+    id: "localOnly",
     name: "Local Only (Parakeet)",
     description: "Parakeet TDT for both parties, offline and free (one-time model download)",
     you: { hint: "default_mic", stt: "parakeet_tdt" },
@@ -65,6 +72,7 @@ export const BUILT_IN_PRESETS: MeetingPreset[] = [
     requiresDownload: "parakeet_tdt",
   },
   {
+    id: "inPerson",
     name: "In-Person",
     description: "Both parties use mic input: Web Speech for you, Parakeet TDT for the second mic (one-time model download)",
     you: { hint: "default_mic", stt: "web_speech" },

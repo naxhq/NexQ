@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "../lib/utils";
 import { Portal, anchorOf, placeBox, useDismiss, useMeasured, type Anchor } from "./portal";
@@ -9,6 +9,8 @@ export interface SelectOption {
   /** A second, quieter line. */
   description?: string;
   disabled?: boolean;
+  /** A small picture before the label (an app's icon). Decorative: the label names the option. */
+  icon?: ReactNode;
 }
 
 export interface SelectProps {
@@ -24,6 +26,8 @@ export interface SelectProps {
   className?: string;
   /** Shown when the filter matches nothing. */
   emptyText?: string;
+  /** Id of a note that describes the control (for example why a choice is limited). */
+  describedBy?: string;
 }
 
 /**
@@ -41,6 +45,7 @@ export function Select({
   disabled,
   className,
   emptyText = "Nothing matches",
+  describedBy,
 }: SelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -161,6 +166,7 @@ export function Select({
         type="button"
         role="combobox"
         aria-label={label}
+        aria-describedby={describedBy}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
@@ -177,7 +183,10 @@ export function Select({
           className,
         )}
       >
-        <span className={cn("truncate", !selected && "text-muted-foreground")}>{selected?.label ?? placeholder}</span>
+        <span className="flex min-w-0 items-center gap-2">
+          {selected?.icon}
+          <span className={cn("truncate", !selected && "text-muted-foreground")}>{selected?.label ?? placeholder}</span>
+        </span>
         <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
       </button>
       {open && (
@@ -241,6 +250,7 @@ export function Select({
                   <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center">
                     {o.value === value && <Check className="h-3.5 w-3.5" aria-hidden />}
                   </span>
+                  {o.icon && <span className="mt-0.5 flex shrink-0 items-center">{o.icon}</span>}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate">{o.label}</span>
                     {o.description && <span className="ui-meta block text-muted-foreground">{o.description}</span>}

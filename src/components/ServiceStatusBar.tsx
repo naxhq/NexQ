@@ -436,7 +436,7 @@ export function ServiceStatusBar({ compact = false }: { compact?: boolean }) {
             {isRecording && !narrow && (
               <MuteButton type="speaker" muted={mutedThem} onToggle={toggleMuteThem} label="Them" />
             )}
-            {isRecording && compact && !meetingAudioConfig?.them.is_input_device && <ThemSourcePicker />}
+            {isRecording && compact && <ThemSourcePicker />}
             {isRecording && compact && <SideLanguagePicker side="them" />}
           </div>
         </>
