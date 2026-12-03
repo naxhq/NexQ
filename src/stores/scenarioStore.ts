@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { load, Store } from "@tauri-apps/plugin-store";
 import type { AIScenario, ScenarioTemplate } from "../lib/types";
 import { BUILT_IN_SCENARIOS, getScenarioById } from "../lib/scenarios";
+import i18n from "../i18n";
 
 const STORE_FILE = "config.json";
 
@@ -215,5 +216,8 @@ export function scenarioLabel(id: string, customScenarios: ScenarioTemplate[]): 
 
 /** A meeting's scenario as the UI names it: the built-in's translated name, or a custom scenario's own name. */
 export function scenarioDisplayName(id: string, customScenarios: ScenarioTemplate[]): string {
-  return getScenarioById(id)?.name ?? customScenarios.find((s) => s.id === id)?.name ?? id.replace(/_/g, " ");
+  const name = getScenarioById(id)?.name ?? customScenarios.find((s) => s.id === id)?.name;
+  if (name) return name;
+  // A custom scenario that was deleted: never show its internal id.
+  return id.startsWith("custom_") ? i18n.t("workspace:header.customScenario") : id.replace(/_/g, " ");
 }

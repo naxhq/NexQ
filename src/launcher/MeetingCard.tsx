@@ -2,7 +2,7 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import type { MeetingSummary, WorkspaceSummary } from "../lib/types";
 import { formatRelativeTime, formatDurationLong, cn } from "../lib/utils";
 import { formatMeetingWhen } from "../workspace/meetingGroups";
-import { scenarioLabel, useScenarioStore } from "../stores/scenarioStore";
+import { scenarioDisplayName, useScenarioStore } from "../stores/scenarioStore";
 import { MoveMeetingMenu } from "../workspace/MoveMeetingMenu";
 import { VoiceprintMark } from "../voiceprint";
 import { Trash2, Pencil, Check, X, Star, Pin } from "lucide-react";
@@ -46,7 +46,7 @@ export function MeetingCard({
 }: MeetingCardProps) {
   const t = useT("launcher");
   const scenario = useScenarioStore((s) =>
-    meeting.ai_scenario ? scenarioLabel(meeting.ai_scenario, s.customScenarios) : null
+    meeting.ai_scenario ? scenarioDisplayName(meeting.ai_scenario, s.customScenarios) : null
   );
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(meeting.title);
