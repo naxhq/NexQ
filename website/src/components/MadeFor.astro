@@ -13,6 +13,10 @@
  *   call detection ........................ docs/user-guide/meeting-detection.md: Zoom, Teams, Meet, Webex
  *     (Slack huddles and Discord are options, off by default); every 3 s by default (1 to 10 s); "never
  *     listens to audio before you click Start"; Enter starts, Esc dismisses; "available on Windows".
+ *   3.3.0 (meeting-detection.md, PR #200): 13 apps in "Which apps are detected" (Ask by default for the first eight, "Don't ask" for the five
+ *     chat apps); per-app Ask, Auto-start or Don't ask ("Choose what happens for each app"); "The pill" (Undo for the first 60 seconds, then End);
+ *     "Ending the meeting when the call ends" (on by default, 30 s countdown, only for a meeting started from a detected call). It never
+ *     listens to audio before a meeting starts ("How it works").
  */
 import { SECTION, SCENARIOS, doc } from '../data/site';
 
@@ -60,16 +64,19 @@ const DETAIL: Record<string, { text: string; href: string }> = {
     <div class="mf-detect" data-reveal>
       <div>
         <p class="mf-label">Call detection</p>
-        <h3 class="h3 mt-3 max-w-[20ch]">Zoom, Teams, Meet and Webex calls offer to start NexQ</h3>
+        <h3 class="h3 mt-3 max-w-[20ch]">Zoom, Teams, Meet, Webex and more offer to start NexQ</h3>
       </div>
       <div class="mf-detect__body">
         <p>
           When a call app starts using your microphone, a small prompt asks if you want to begin.
-          <kbd class="kbd">Enter</kbd> starts, <kbd class="kbd">Esc</kbd> dismisses.
+          <kbd class="kbd">Enter</kbd> starts, <kbd class="kbd">Esc</kbd> dismisses. For each app you can instead let NexQ
+          start without asking, or never ask. A “Meeting started” pill has an Undo for the first minute, and when the call
+          ends the meeting ends too, after a 30 second countdown you can cancel.
         </p>
         <p>
-          NexQ checks every 3 seconds by default, and never listens to audio before you click Start: it only reads which
-          app has the microphone open, and the titles of that app’s windows. Slack huddles and Discord can be switched on too. Windows only for now.
+          NexQ checks every 3 seconds by default, and never listens to audio before a meeting starts: it only reads which
+          app has the microphone open, and the titles of that app’s windows. GoTo, RingCentral, Whereby and Jitsi are detected too.
+          Slack huddles, Discord, WhatsApp, Gather and Element can be switched on. Windows only for now.
         </p>
         <p><a class="link" href={doc('meeting-detection')}>How call detection works</a></p>
       </div>

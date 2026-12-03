@@ -61,7 +61,8 @@ interface SttProvider {
 export const STT_PROVIDERS: SttProvider[] = [
   { name: 'Parakeet', where: 'device' },
   { name: 'Sherpa-ONNX', where: 'device' },
-  { name: 'ORT Streaming', where: 'device' },
+  // docs/user-guide/ai-providers.md STT table ("Nemotron streaming (under ORT Streaming)"): a model of this provider, so no entry of its own.
+  { name: 'ORT Streaming', where: 'device', note: 'Includes Nemotron streaming, English or 28 languages.' },
   { name: 'Whisper.cpp', where: 'device', note: 'Transcribes recordings only, not live calls.' },
   { name: 'Windows Speech', where: 'cloud-nokey', note: 'No key, but the audio goes to Microsoft’s online speech service. Windows only, and only your side (the microphone).' },
   { name: 'Web Speech', where: 'cloud-nokey', note: 'No key, but the audio goes to a cloud service. Your side (the microphone) only.' },
@@ -128,6 +129,8 @@ const AUTO_DETECT: { name: string; provider: string; model?: string }[] = [
   { name: 'Groq', provider: 'groq_whisper' },
   { name: 'Cartesia', provider: 'cartesia' },
   { name: 'Azure MAI Streaming', provider: 'azure_mai_streaming' },
+  // Added to autoDetectCases.json in 3.3.0 (docs/user-guide/ai-providers.md: Nemotron 3.5 ASR Streaming covers 28 languages).
+  { name: 'Nemotron 3.5 ASR Streaming', provider: 'ort_streaming', model: 'nemotron-3.5-asr-streaming-0.6b-560ms' },
 ];
 for (const e of AUTO_DETECT) {
   const ok = autoDetectCases.cases.some((c) => c.supported && c.provider === e.provider && (e.model === undefined || c.model === e.model));
@@ -182,6 +185,8 @@ export const SCENARIOS = [
  * and true to that release's CHANGELOG entry.
  */
 export const RELEASE_ONELINERS: Record<string, string> = {
+  // docs/user-guide/import-recordings.md, transcript-versions.md, meeting-detection.md (PR #200); waits unused until CHANGELOG.md has 3.3.0.
+  '3.3.0': 'Add meetings from recordings, keep every transcript version, and NexQ starts and ends meetings with your calls.',
   // CHANGELOG.md 3.2.0: AI titles, auto-summary that runs, custom vocabulary, proxy support, the MCP server for other AI apps.
   // OpenCode as a CLI agent is in that entry too but is switched off in the 3.2.0 build (src/lib/cliAgents.ts:53), so it is left out.
   // CHANGELOG.md 3.2.2
@@ -253,6 +258,16 @@ export const FAQ: { q: string; a: string }[] = [
   {
     q: 'Can Claude Desktop or Cursor read my meetings?',
     a: 'Yes, if you switch it on. A small MCP server that comes with NexQ lets Claude Desktop, Claude Code, Cursor, Codex and OpenCode search your meetings and read summaries and transcripts. It is off until you turn it on in Settings, it only reads, and you can limit it to the workspaces you pick. It works when NexQ is closed. What the app reads becomes part of your chat with it, so it goes to that app’s own AI service.',
+  },
+  // docs/user-guide/import-recordings.md ("Add a recording", "What it reads", "Who transcribes it", "Privacy"), transcript-versions.md.
+  {
+    q: 'Can I add a recording I made elsewhere?',
+    a: 'Yes. Choose Add recording in a workspace’s meetings list, or drop an audio or video file on the NexQ window. It becomes a past meeting with a transcript, a summary and search, and it runs in the background while you work. Pick an engine on your PC or a cloud one: with an engine on your PC the recording never leaves it, and a cloud engine receives the whole file. The longest recording is 6 hours. Later you can transcribe it again with another engine, keep every version and compare two of them word by word.',
+  },
+  // docs/user-guide/audio-setup.md "Listen to One App Instead of Everything".
+  {
+    q: 'Can NexQ listen to just one app?',
+    a: 'On Windows 11 (build 20348 or later), yes. In Settings, Audio, “Audio from the other side” can be all system audio, the call app NexQ detects, or one app you pick, so music and notification sounds stay out of the transcript. A browser is captured as a whole, every tab of it. Your microphone is not affected, and macOS does not have this yet.',
   },
   {
     q: 'Can I ask questions across all my meetings?',
