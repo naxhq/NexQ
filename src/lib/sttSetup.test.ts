@@ -78,3 +78,10 @@ describe("sttSetupIssues", () => {
     expect(sttSetupBlockText({ them: issues.them }, "in_person")).toBe(`Room: ${STT_SETUP_BLOCK_MESSAGE}`);
   });
 });
+
+
+it("blocks a meeting when GigaAM is missing and allows it once installed", () => {
+  const config = cfg("gigaam", "gigaam");
+  expect(sttSetupIssues(config, [engine("gigaam", false)])).toMatchObject({ you: { reason: "model" }, them: { reason: "model" } });
+  expect(sttSetupIssues(config, [engine("gigaam", true)])).toEqual({});
+});

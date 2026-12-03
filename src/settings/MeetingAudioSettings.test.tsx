@@ -334,3 +334,21 @@ describe("a language for each side", () => {
     expect([saved.you.language, saved.them.language]).toEqual(["en-US", "es-ES"]);
   });
 });
+
+
+it("stores the GigaAM interval independently for each source", async () => {
+  useConfigStore.setState({
+    meetingAudioConfig: { ...initialConfig, you: { ...initialConfig.you, stt_provider: "gigaam" }, them: { ...initialConfig.them, stt_provider: "gigaam" } },
+  });
+  const user = userEvent.setup();
+  render(<MeetingAudioSettings />);
+  const you = screen.getByRole<HTMLSelectElement>("combobox", { name: "You GigaAM processing interval" });
+  const them = screen.getByRole<HTMLSelectElement>("combobox", { name: "Them GigaAM processing interval" });
+  expect(you.value).toBe("160");
+  expect(them.value).toBe("160");
+  expect(within(you).getAllByRole("option").map((o) => o.getAttribute("value"))).toEqual(["160", "320", "640"]);
+  await user.selectOptions(you, "640");
+  await user.selectOptions(them, "320");
+  expect(useConfigStore.getState().meetingAudioConfig?.you.gigaam_context_ms).toBe(640);
+  expect(useConfigStore.getState().meetingAudioConfig?.them.gigaam_context_ms).toBe(320);
+});

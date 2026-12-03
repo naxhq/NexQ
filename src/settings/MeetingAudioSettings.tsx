@@ -83,6 +83,7 @@ const STT_OPTIONS: {
     requiresKey: false,
     inputOnly: true,
   },
+  { value: "gigaam", label: "GigaAM Streaming", shortLabel: "GigaAM", icon: <Cpu className="h-3.5 w-3.5" />, requiresKey: false, requiresDownload: "gigaam" },
   {
     value: "sherpa_onnx",
     label: "Sherpa-ONNX",
@@ -392,7 +393,8 @@ export function MeetingAudioSettings() {
     // A preset picks devices and providers; the languages people chose stay.
     for (const side of ["you", "them"] as const) {
       const language = config[side].language;
-      if (language) resolved[side] = { ...resolved[side], language };
+      const gigaam_context_ms = config[side].gigaam_context_ms;
+      if (language || gigaam_context_ms) resolved[side] = { ...resolved[side], language, gigaam_context_ms };
     }
     setMeetingAudioConfig(resolved);
     showToast(`Preset "${preset.name}" applied`, "success");
@@ -928,6 +930,26 @@ function PartyPanel({
             onChange={handleProviderChange}
           />
         </div>
+
+        {party.stt_provider === "gigaam" && (
+          <div>
+            <label htmlFor={`gigaam-context-${role}`} className="mb-1.5 block text-meta font-semibold uppercase tracking-wider text-muted-foreground/60">
+              GigaAM processing interval
+            </label>
+            <select
+              id={`gigaam-context-${role}`}
+              aria-label={`${sideName} GigaAM processing interval`}
+              value={party.gigaam_context_ms ?? 160}
+              onChange={(e) => onChange({ gigaam_context_ms: Number(e.target.value) as 160 | 320 | 640 })}
+              className="w-full cursor-pointer rounded-lg border border-border/40 bg-background/60 px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20"
+            >
+              <option value={160}>160 ms — faster updates</option>
+              <option value={320}>320 ms</option>
+              <option value={640}>640 ms — more audio per step</option>
+            </select>
+            <p className="mt-1 text-meta leading-relaxed text-muted-foreground/70">The actual delay also depends on processing time. Changing this during a meeting restarts audio capture.</p>
+          </div>
+        )}
 
         {party.stt_provider === "whisper_cpp" && (
           <p data-testid={`whisper-live-note-${role}`} className="text-meta leading-relaxed text-muted-foreground/70">

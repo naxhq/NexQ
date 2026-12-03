@@ -612,6 +612,7 @@ export type STTProviderType =
   | "groq_whisper"
   | "cartesia"
   | "web_speech"
+  | "gigaam"
   | "sherpa_onnx"
   | "ort_streaming"
   | "windows_native"
@@ -619,7 +620,7 @@ export type STTProviderType =
 
 // == LOCAL STT ENGINE TYPES ==
 
-export type LocalSTTEngine = "whisper_cpp" | "sherpa_onnx" | "ort_streaming" | "parakeet_tdt" | "moonshine";
+export type LocalSTTEngine = "gigaam" | "whisper_cpp" | "sherpa_onnx" | "ort_streaming" | "parakeet_tdt" | "moonshine";
 
 export interface LocalSTTModelInfo {
   id: string;
@@ -746,6 +747,8 @@ export interface PartyAudioConfig {
   is_input_device: boolean;
   stt_provider: STTProviderType;
   local_model_id?: string;
+  /** GigaAM streaming chunk duration for this audio source; defaults to 160 ms. */
+  gigaam_context_ms?: 160 | 320 | 640;
   /**
    * Transcription language for this side only (an STT_LANGUAGES value, "auto"
    * included). Absent means the shared transcription language, as in configs

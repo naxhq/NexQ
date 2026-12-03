@@ -71,11 +71,11 @@ fn syllable_word(r: &mut Rng, lang: Lang) -> String {
     } + r.below(2);
     let mut w = String::new();
     for _ in 0..syll {
-        w.push_str(r.pick(&cons));
-        w.push_str(r.pick(&vows));
+        w.push_str(r.pick::<&str>(&cons));
+        w.push_str(r.pick::<&str>(&vows));
     }
     if lang == Lang::En && r.below(2) == 0 {
-        w.push_str(r.pick(&["n", "r", "s", "t", "l"]));
+        w.push_str(r.pick::<&str>(&["n", "r", "s", "t", "l"]));
     }
     w
 }
@@ -108,15 +108,15 @@ pub fn utterance(lang: Lang, topic: usize, noise: &[String], r: &mut Rng, words:
             for i in 0..n {
                 let roll = r.below(100);
                 if roll < 60 {
-                    s.push_str(r.pick(&topic_words));
+                    s.push_str(r.pick::<&str>(&topic_words));
                 } else {
-                    s.push_str(r.pick(noise));
+                    s.push_str(r.pick::<String>(noise));
                 }
                 if i + 1 < n {
-                    s.push_str(r.pick(&JA_PARTICLES));
+                    s.push_str(r.pick::<&str>(&JA_PARTICLES));
                 }
             }
-            s.push_str(r.pick(&JA_ENDINGS));
+            s.push_str(r.pick::<&str>(&JA_ENDINGS));
             s
         }
         _ => {

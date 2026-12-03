@@ -133,6 +133,7 @@ const PROVIDER_NAMES: Partial<Record<STTProviderType, string>> = {
   windows_native: "Windows Speech",
   azure_speech: "Azure Speech",
   azure_mai_streaming: "Azure MAI Streaming",
+  gigaam: "GigaAM Streaming",
   sherpa_onnx: "Sherpa-ONNX",
   ort_streaming: "ORT Streaming",
 };
@@ -232,6 +233,8 @@ export function sideLanguageHint(
   if (language === AUTO_STT_LANGUAGE) return null;
   const model = autoDetectModelFor(side, models);
   switch (side.provider) {
+    case "gigaam":
+      return ["ru", "en"].includes(languageCode(language)) ? null : { tone: "warning", text: "GigaAM Streaming transcribes Russian and English. Choose Russian or English for this source." };
     case "parakeet_tdt":
       if (language === "vi-VN") {
         return {

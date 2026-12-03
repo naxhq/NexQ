@@ -6,7 +6,7 @@
 import type { AudioMode, LocalSTTEngineInfo, MeetingAudioConfig, PartyAudioConfig, STTProviderType } from "./types";
 
 /** Engines that need a downloaded model on this computer. */
-export const MODEL_ENGINES: readonly STTProviderType[] = ["sherpa_onnx", "ort_streaming", "whisper_cpp", "parakeet_tdt"];
+export const MODEL_ENGINES: readonly STTProviderType[] = ["gigaam", "sherpa_onnx", "ort_streaming", "whisper_cpp", "parakeet_tdt"];
 
 /** Web Speech and Windows Speech listen to the system microphone: one side at a time, never the other side's audio. */
 export const EXCLUSIVE_ENGINES: readonly STTProviderType[] = ["web_speech", "windows_native"];

@@ -68,7 +68,7 @@ pub async fn set_stt_provider(app: AppHandle, provider: String) -> Result<(), St
                 STTProviderType::WebSpeech => {
                     // Frontend-only — no API key needed
                 }
-                STTProviderType::SherpaOnnx | STTProviderType::OrtStreaming | STTProviderType::ParakeetTdt => {
+                STTProviderType::GigaAm | STTProviderType::SherpaOnnx | STTProviderType::OrtStreaming | STTProviderType::ParakeetTdt => {
                     // Local providers — no API key needed
                 }
             }
@@ -93,6 +93,12 @@ pub async fn test_stt_connection(app: AppHandle, provider: String) -> Result<boo
         .ok_or_else(|| format!("Unknown STT provider: {}", provider))?;
 
     let state = app.state::<AppState>();
+
+    if provider_type == STTProviderType::GigaAm {
+        let manager = state.model_manager.as_ref().ok_or("Model manager not initialized")?;
+        let manager = manager.lock().map_err(|_| "Model manager lock poisoned")?;
+        return Ok(manager.is_model_downloaded("gigaam", crate::stt::local_engines::model_registry::GIGAAM_MODEL_ID));
+    }
 
     // MAI's test opens a short-lived SDK bridge session. Read its credentials
     // fresh from secure storage and avoid holding the blocking STTRouter mutex
@@ -150,7 +156,7 @@ pub async fn test_stt_connection(app: AppHandle, provider: String) -> Result<boo
                 }
                 STTProviderType::WindowsNative | STTProviderType::WhisperCpp => {}
                 STTProviderType::WebSpeech => {}
-                STTProviderType::SherpaOnnx | STTProviderType::OrtStreaming | STTProviderType::ParakeetTdt => {
+                STTProviderType::GigaAm | STTProviderType::SherpaOnnx | STTProviderType::OrtStreaming | STTProviderType::ParakeetTdt => {
                     // Local providers — no API key needed
                 }
             }

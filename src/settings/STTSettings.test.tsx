@@ -745,3 +745,15 @@ it("does not mark Whisper API verified when the config changed under a running t
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(useConfigStore.getState().verifiedCloudProviders).not.toContain("whisper_api");
 });
+
+
+it("does not claim GigaAM is ready when its model is missing", async () => {
+  useConfigStore.setState({
+    sttLanguage: "ru-RU",
+    meetingAudioConfig: { ...config, you: { ...config.you, stt_provider: "gigaam" } },
+  });
+  render(<STTSettings />);
+  const card = screen.getByRole("button", { name: /GigaAM Streaming/ });
+  expect(within(card).getByText("No Model")).toBeInTheDocument();
+  expect(screen.getByText("GigaAM Streaming Models")).toBeInTheDocument();
+});

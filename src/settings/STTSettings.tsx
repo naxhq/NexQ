@@ -110,6 +110,7 @@ const PROVIDER_OPTIONS: ProviderOption[] = [
     credentialKey: "",
     alwaysReady: true,
   },
+  { value: "gigaam", label: "GigaAM Streaming", description: "Best for Russian, also supports English", requiresApiKey: false, credentialKey: "", requiresModels: "gigaam" },
   {
     value: "sherpa_onnx",
     label: "Sherpa-ONNX",

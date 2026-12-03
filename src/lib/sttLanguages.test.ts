@@ -268,3 +268,12 @@ describe("Nemotron 3.5 ASR Streaming (ORT Streaming, many languages)", () => {
     expect(sideLanguageHint(nemotron, "auto", {})).toBeNull();
   });
 });
+
+
+it("GigaAM supports Russian and English, and warns about other languages", () => {
+  const side = { provider: "gigaam" as const };
+  for (const language of ["ru-RU", "en-US", "en-GB"]) {
+    expect(sideLanguageHint(side, language, {})).toBeNull();
+  }
+  expect(sideLanguageHint(side, "de-DE", {})?.text).toMatch(/Russian and English/);
+});

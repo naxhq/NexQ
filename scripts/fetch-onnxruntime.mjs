@@ -198,10 +198,28 @@ async function stageMac() {
 /** Newest Microsoft.VC14x.CRT folder from the installed Visual Studio / Build Tools. */
 function findVcRedistDir() {
   const vswhere = join(process.env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)", "Microsoft Visual Studio", "Installer", "vswhere.exe");
-  if (!existsSync(vswhere)) return null;
-  const installs = execFileSync(vswhere, ["-products", "*", "-property", "installationPath"], { encoding: "utf8" })
-    .split(/\r?\n/)
-    .filter(Boolean);
+  let installs = [];
+  if (existsSync(vswhere)) {
+    try {
+      installs = execFileSync(vswhere, ["-products", "*", "-property", "installationPath"], { encoding: "utf8" })
+        .split(/\r?\n/).filter(Boolean);
+    } catch (error) {
+      console.warn(`[fetch-onnxruntime] vswhere failed: ${error.message}`);
+    }
+  }
+  // Some machines have usable Build Tools that vswhere does not register.
+  for (const root of [process.env["ProgramFiles(x86)"], process.env.ProgramFiles].filter(Boolean)) {
+    const base = join(root, "Microsoft Visual Studio");
+    if (!existsSync(base)) continue;
+    for (const version of readdirSync(base)) {
+      const folder = join(base, version);
+      if (!/^\d+$/.test(version)) continue;
+      for (const edition of ["BuildTools", "Community", "Professional", "Enterprise"]) {
+        const install = join(folder, edition);
+        if (existsSync(install)) installs.push(install);
+      }
+    }
+  }
   const candidates = [];
   for (const install of installs) {
     const msvc = join(install, "VC", "Redist", "MSVC");
