@@ -32,7 +32,10 @@ vi.mock("../lib/ipc", async (importOriginal) => ({
   ...ipc,
 }));
 
-import { PersonalSourcesEditor, SOURCES_GATING_LINE } from "./PersonalSourcesEditor";
+import { PersonalSourcesEditor } from "./PersonalSourcesEditor";
+
+const SOURCES_GATING_LINE =
+  "Personal sources work with the subscription providers (Claude, Antigravity, Codex). Switch to one in LLM Providers to use them.";
 import { DEFAULT_SOURCES_CONFIG, useSourcesStore } from "../stores/sourcesStore";
 import { useConfigStore } from "../stores/configStore";
 import { useToastStore } from "../stores/toastStore";
@@ -183,7 +186,7 @@ describe("PersonalSourcesEditor", () => {
     setConfig({});
     render(<PersonalSourcesEditor variant="full" />);
     fireEvent.click(screen.getByRole("button", { name: /add server/i }));
-    fireEvent.change(screen.getByLabelText("Server JSON"), { target: { value: '{"mcpServers":{}}' } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Server JSON" }), { target: { value: '{"mcpServers":{}}' } });
     fireEvent.click(screen.getByRole("button", { name: "Add servers" }));
 
     expect(await screen.findByText("Ready with 2 tools")).toBeInTheDocument();
@@ -294,7 +297,7 @@ describe("PersonalSourcesEditor", () => {
     render(<PersonalSourcesEditor variant="full" />);
 
     fireEvent.click(screen.getByRole("button", { name: /add server/i }));
-    fireEvent.change(screen.getByLabelText("Server JSON"), { target: { value: '{"mcpServers":{}}' } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Server JSON" }), { target: { value: '{"mcpServers":{}}' } });
     fireEvent.click(screen.getByRole("button", { name: "Add servers" }));
 
     const notice = await screen.findByRole("dialog", { name: "Before you switch tools on" });
@@ -305,7 +308,7 @@ describe("PersonalSourcesEditor", () => {
     // A second server does not bring it back.
     ipc.importMcpServersJson.mockResolvedValue([server({ id: "s2", key: "other", label: "Other" })]);
     fireEvent.click(screen.getByRole("button", { name: /add server/i }));
-    fireEvent.change(screen.getByLabelText("Server JSON"), { target: { value: '{"mcpServers":{}}' } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Server JSON" }), { target: { value: '{"mcpServers":{}}' } });
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Add servers" }));
     });

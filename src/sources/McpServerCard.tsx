@@ -1,7 +1,8 @@
 import { useEffect, useId, useState } from "react";
 import { ChevronDown, Loader2, Pencil, Wrench, X } from "lucide-react";
 import type { McpServer } from "../lib/types";
-import { SourceSwitch } from "./SourceSwitch";
+import { useT } from "../i18n";
+import { Button, Switch, Tooltip } from "../ui";
 
 interface McpServerCardProps {
   server: McpServer;
@@ -15,35 +16,33 @@ interface McpServerCardProps {
   autoOpen?: boolean;
 }
 
-export const NEEDS_SIGN_IN_TEXT = "Needs sign-in, not supported yet";
-
 /** `node s.js` or the URL. */
 function summaryOf(server: McpServer): string {
   const t = server.transport;
   return t.type === "stdio" ? [t.command, ...t.args].join(" ") : t.url;
 }
 
-function statusOf(server: McpServer, checking: boolean): { text: string; tone: "ok" | "bad" | "quiet" } {
-  if (checking) return { text: "Checking…", tone: "quiet" };
-  if (server.needs_sign_in) return { text: NEEDS_SIGN_IN_TEXT, tone: "bad" };
-  const c = server.last_check;
-  if (!c) return { text: server.enabled ? "Not checked" : "Not checked yet. Check it to switch it on", tone: "quiet" };
-  if (c.ok) return { text: `Ready with ${c.tool_count} ${c.tool_count === 1 ? "tool" : "tools"}`, tone: "ok" };
-  return { text: `Failed: ${c.error ?? "the server did not start"}`, tone: "bad" };
-}
-
 export function McpServerCard({ server, checking, onToggle, onCheck, onEdit, onRemove, onToolToggle, autoOpen = false }: McpServerCardProps) {
+  const t = useT("settings-sources");
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (autoOpen) setOpen(true);
   }, [autoOpen]);
   const statusId = useId();
   const [confirmRemove, setConfirmRemove] = useState(false);
-  const status = statusOf(server, checking);
+
+  const status = ((): { text: string; tone: "ok" | "bad" | "quiet" } => {
+    if (checking) return { text: t("server.checking"), tone: "quiet" };
+    if (server.needs_sign_in) return { text: t("server.needsSignIn"), tone: "bad" };
+    const c = server.last_check;
+    if (!c) return { text: server.enabled ? t("server.notChecked") : t("server.notCheckedYet"), tone: "quiet" };
+    if (c.ok) return { text: t("server.ready", { count: c.tool_count }), tone: "ok" };
+    return { text: t("server.failed", { error: c.error ?? t("server.didNotStart") }), tone: "bad" };
+  })();
   const ready = !!server.last_check?.ok && !server.needs_sign_in;
   // Off until a Check works; one that is on can always be switched off.
   const cantEnable = !server.enabled && !ready;
-  const allowed = server.tools.filter((t) => t.allowed).length;
+  const allowed = server.tools.filter((tool) => tool.allowed).length;
   const toolsId = `mcp-tools-${server.id}`;
 
   return (
@@ -58,9 +57,11 @@ export function McpServerCard({ server, checking, onToggle, onCheck, onEdit, onR
         </div>
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-medium text-foreground">{server.label}</div>
-          <div className="truncate font-mono text-xs text-muted-foreground" title={summaryOf(server)}>
-            {summaryOf(server)}
-          </div>
+          <Tooltip content={summaryOf(server)}>
+            <div tabIndex={0} className="truncate rounded font-mono text-xs text-muted-foreground outline-none ui-focus">
+              {summaryOf(server)}
+            </div>
+          </Tooltip>
           <div
             id={statusId}
             role="status"
@@ -73,72 +74,70 @@ export function McpServerCard({ server, checking, onToggle, onCheck, onEdit, onR
           </div>
         </div>
         <div className="flex items-center gap-2.5 pt-0.5">
-          <SourceSwitch
-            checked={server.enabled}
-            disabled={cantEnable}
-            onChange={onToggle}
-            describedBy={statusId}
-            label={`Use ${server.label}`}
-          />
+          <Tooltip content={cantEnable ? t("server.switchBlocked") : t("server.switchHelp")}>
+            <span className="inline-flex">
+              <Switch checked={server.enabled} disabled={cantEnable} onChange={onToggle} aria-label={t("server.use", { name: server.label })} />
+            </span>
+          </Tooltip>
         </div>
       </div>
 
       <div className="mt-2.5 flex flex-wrap items-center gap-2 pl-11">
-        <button
-          type="button"
-          onClick={onCheck}
-          disabled={checking || server.needs_sign_in}
-          className="cursor-pointer rounded-md border border-border/50 px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-accent/40 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Check
-        </button>
-        <button
-          type="button"
-          onClick={onEdit}
-          aria-label={`Edit ${server.label}`}
-          className="flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
-        >
-          <Pencil className="h-3 w-3" />
-          Edit
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (confirmRemove) onRemove();
-            else {
-              setConfirmRemove(true);
-              setTimeout(() => setConfirmRemove(false), 3000);
-            }
-          }}
-          aria-label={confirmRemove ? `Confirm removing ${server.label}` : `Remove ${server.label}`}
-          className={`flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors ${
-            confirmRemove ? "bg-destructive/15 text-destructive" : "text-muted-foreground hover:bg-accent/40 hover:text-foreground"
-          }`}
-        >
-          {confirmRemove ? "Remove?" : <><X className="h-3 w-3" />Remove</>}
-        </button>
-        {server.tools.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setOpen((o) => !o)}
-            aria-expanded={open}
-            aria-controls={toolsId}
-            className="ml-auto flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
+        <Tooltip content={t("server.checkHelp")}>
+          <Button size="sm" onClick={onCheck} disabled={checking || server.needs_sign_in}>
+            {t("server.check")}
+          </Button>
+        </Tooltip>
+        <Tooltip content={t("server.editHelp")}>
+          <Button size="sm" variant="ghost" onClick={onEdit} aria-label={t("server.edit", { name: server.label })}>
+            <Pencil className="h-3 w-3" />
+            {t("server.editLabel")}
+          </Button>
+        </Tooltip>
+        <Tooltip content={confirmRemove ? t("server.removeConfirmHelp") : t("server.removeHelp")}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              if (confirmRemove) onRemove();
+              else {
+                setConfirmRemove(true);
+                setTimeout(() => setConfirmRemove(false), 3000);
+              }
+            }}
+            aria-label={confirmRemove ? t("server.confirmRemove", { name: server.label }) : t("server.remove", { name: server.label })}
+            className={confirmRemove ? "bg-destructive/15 text-destructive hover:bg-destructive/20 hover:text-destructive" : undefined}
           >
-            <span>
-              {allowed} of {server.tools.length} tools allowed
-            </span>
-            <ChevronDown className={`h-3 w-3 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
-          </button>
+            {confirmRemove ? (
+              t("server.removeAsk")
+            ) : (
+              <>
+                <X className="h-3 w-3" />
+                {t("server.removeLabel")}
+              </>
+            )}
+          </Button>
+        </Tooltip>
+        {server.tools.length > 0 && (
+          <Tooltip content={t("server.toolsHelp")}>
+            <Button size="sm" variant="ghost" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls={toolsId} className="ml-auto">
+              <span>{t("server.toolsAllowed", { allowed, count: server.tools.length })}</span>
+              <ChevronDown className={`h-3 w-3 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+            </Button>
+          </Tooltip>
         )}
       </div>
 
       {open && server.tools.length > 0 && (
         <ul id={toolsId} className="mt-2 space-y-1 pl-11">
-          {server.tools.map((t) => (
-            <li key={t.name} className="flex items-center justify-between gap-3 rounded-md px-2 py-1 hover:bg-accent/20">
-              <span className="truncate font-mono text-xs text-foreground/90">{t.name}</span>
-              <SourceSwitch checked={t.allowed} onChange={(next) => onToolToggle(t.name, next)} label={`Allow ${t.name}`} />
+          {server.tools.map((tool) => (
+            <li key={tool.name} className="flex items-center justify-between gap-3 rounded-md px-2 py-1 hover:bg-accent/20">
+              <span className="truncate font-mono text-xs text-foreground/90">{tool.name}</span>
+              <Tooltip content={t("server.toolHelp")}>
+                <span className="inline-flex">
+                  <Switch checked={tool.allowed} onChange={(next) => onToolToggle(tool.name, next)} aria-label={t("server.allow", { name: tool.name })} />
+                </span>
+              </Tooltip>
             </li>
           ))}
         </ul>

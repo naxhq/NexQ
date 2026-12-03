@@ -57,7 +57,7 @@ describe("AddMcpServerDialog", () => {
     ipc.importMcpServersJson.mockResolvedValue([server(), server({ id: "s2", key: "wiki", label: "Wiki" })]);
     const onClose = vi.fn();
     render(<AddMcpServerDialog onClose={onClose} />);
-    fireEvent.change(screen.getByLabelText("Server JSON"), { target: { value: '{"mcpServers":{"mira":{},"wiki":{}}}' } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Server JSON" }), { target: { value: '{"mcpServers":{"mira":{},"wiki":{}}}' } });
     fireEvent.click(screen.getByRole("button", { name: "Add servers" }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(ipc.importMcpServersJson).toHaveBeenCalledWith('{"mcpServers":{"mira":{},"wiki":{}}}');
@@ -71,7 +71,7 @@ describe("AddMcpServerDialog", () => {
     const onClose = vi.fn();
     const onAdded = vi.fn();
     render(<AddMcpServerDialog onClose={onClose} onAdded={onAdded} />);
-    fireEvent.change(screen.getByLabelText("Server JSON"), { target: { value: '{"mcpServers":{"mira":{}}}' } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Server JSON" }), { target: { value: '{"mcpServers":{"mira":{}}}' } });
     fireEvent.click(screen.getByRole("button", { name: "Add servers" }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(useSourcesStore.getState().config.mcp_servers).toHaveLength(1);
@@ -83,7 +83,7 @@ describe("AddMcpServerDialog", () => {
     ipc.importMcpServersJson.mockRejectedValue("That is not valid JSON: expected value at line 1");
     const onClose = vi.fn();
     render(<AddMcpServerDialog onClose={onClose} />);
-    fireEvent.change(screen.getByLabelText("Server JSON"), { target: { value: "{oops" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Server JSON" }), { target: { value: "{oops" } });
     fireEvent.click(screen.getByRole("button", { name: "Add servers" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("That is not valid JSON: expected value at line 1");
     expect(onClose).not.toHaveBeenCalled();
@@ -97,9 +97,9 @@ describe("AddMcpServerDialog", () => {
     const onClose = vi.fn();
     render(<AddMcpServerDialog onClose={onClose} />);
     fireEvent.click(screen.getByRole("tab", { name: "Form" }));
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Mira" } });
-    fireEvent.change(screen.getByLabelText("Command"), { target: { value: "node" } });
-    fireEvent.change(screen.getByLabelText(/Arguments/), { target: { value: "m.js\n--read-only\n" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "Mira" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Command" }), { target: { value: "node" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /Arguments/ }), { target: { value: "m.js\n--read-only\n" } });
     fireEvent.click(screen.getByRole("button", { name: "Add variable" }));
     fireEvent.change(screen.getByLabelText("Environment variables name 1"), { target: { value: "API_TOKEN" } });
     const value = screen.getByLabelText("Environment variables value 1");
@@ -141,7 +141,7 @@ describe("AddMcpServerDialog", () => {
     useSourcesStore.setState({ setConfig: () => Promise.reject(new Error("disk full")) });
     try {
       render(<AddMcpServerDialog onClose={() => {}} />);
-      fireEvent.change(screen.getByLabelText("Server JSON"), { target: { value: "{}" } });
+      fireEvent.change(screen.getByRole("textbox", { name: "Server JSON" }), { target: { value: "{}" } });
       fireEvent.click(screen.getByRole("button", { name: "Add servers" }));
       await waitFor(() => expect(ipc.discardPendingMcpServers).toHaveBeenCalledWith(["s1"]));
       expect(await screen.findByText("disk full")).toBeInTheDocument();
@@ -159,7 +159,7 @@ describe("AddMcpServerDialog", () => {
 
     const secret = screen.getByLabelText("Environment variables value 1");
     expect(secret).toHaveAttribute("placeholder", expect.stringContaining("Leave blank"));
-    fireEvent.change(screen.getByLabelText(/Arguments/), { target: { value: "other.js" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /Arguments/ }), { target: { value: "other.js" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Enter the secrets again: API_TOKEN");
@@ -175,7 +175,7 @@ describe("AddMcpServerDialog", () => {
     ipc.saveMcpServerForm.mockResolvedValue({ ...editing, label: "Mira 2" });
     const onClose = vi.fn();
     render(<AddMcpServerDialog editing={editing} onClose={onClose} />);
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Mira 2" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "Mira 2" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(useSourcesStore.getState().config.mcp_servers.map((s) => s.label)).toEqual(["Mira 2", "Wiki"]);
@@ -185,8 +185,8 @@ describe("AddMcpServerDialog", () => {
     ipc.checkMcpServer.mockResolvedValue(server({ last_check: { ok: true, tool_count: 4, error: null, checked_at_ms: 1 } }));
     render(<AddMcpServerDialog onClose={() => {}} />);
     fireEvent.click(screen.getByRole("tab", { name: "Form" }));
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Mira" } });
-    fireEvent.change(screen.getByLabelText("Command"), { target: { value: "node" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "Mira" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Command" }), { target: { value: "node" } });
     fireEvent.click(screen.getByRole("button", { name: "Check these settings" }));
     expect(await screen.findByText("Ready with 4 tools")).toBeInTheDocument();
     expect(screen.getByText("Ready with 4 tools")).toHaveAttribute("role", "status");

@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import type { McpServer, NotesFolder, PersonalSourcesConfig } from "../lib/types";
 import { useSourcesStore } from "../stores/sourcesStore";
 import { useMeetingStore } from "../stores/meetingStore";
@@ -47,7 +48,7 @@ export async function addMcpServers(servers: McpServer[], workspaceId: string = 
 }
 
 /** What the person is told when what they added was already in Settings. */
-export const ALREADY_IN_SETTINGS = "Already in Settings, added to this workspace";
+export const alreadyInSettingsText = (): string => i18n.t("settings-sources:toast.alreadyInSettings");
 
 /** A folder path as the system compares it: slashes unified, no trailing slash, no case. Same rule as the backend's. */
 export function normalizedPath(path: string): string {

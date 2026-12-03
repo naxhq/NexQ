@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { showToast } from "../stores/toastStore";
+import { useT } from "../i18n";
 import { acceleratorFromEvent, formatShortcut, normalizeAccelerator, reservedShortcutAction } from "../lib/shortcutLabel";
 
 interface ShortcutButtonProps {
@@ -12,9 +13,10 @@ interface ShortcutButtonProps {
 
 /**
  * A rebindable global shortcut: click, then the next Ctrl/Cmd/Alt combination
- * becomes the shortcut; Esc cancels.
+ * becomes the shortcut; Esc cancels. Always used inside a SettingRow, which gives it its help.
  */
 export function ShortcutButton({ value, defaultValue, onChange, others = {} }: ShortcutButtonProps) {
+  const t = useT("settings");
   const [recording, setRecording] = useState(false);
 
   /** The action that already uses `accel`, if any (a built-in shortcut or another binding). */
@@ -39,43 +41,45 @@ export function ShortcutButton({ value, defaultValue, onChange, others = {} }: S
       const taken = takenBy(accel);
       if (taken) {
         // Keep listening: the current binding (and the other action) stay as they are.
-        showToast(`${formatShortcut(accel)} is already used by "${taken}"`, "error");
+        showToast(t("shortcut.alreadyUsed", { keys: formatShortcut(accel), action: taken }), "error");
         return;
       }
       onChange(accel);
       setRecording(false);
-      showToast(`Shortcut set to ${formatShortcut(accel)}`, "success");
+      showToast(t("shortcut.set", { keys: formatShortcut(accel) }), "success");
     };
     window.addEventListener("keydown", onKey, { capture: true });
     return () => window.removeEventListener("keydown", onKey, { capture: true });
-  }, [recording, onChange, takenBy]);
+  }, [recording, onChange, takenBy, t]);
 
   return (
     <div className="flex items-center gap-2">
       {value !== defaultValue && !recording && (
         <button
+          type="button"
           onClick={() => {
             // Same rule as recording: the default may be in use by another action by now.
             const taken = takenBy(defaultValue);
             if (taken) {
-              showToast(`${formatShortcut(defaultValue)} is already used by "${taken}"`, "error");
+              showToast(t("shortcut.alreadyUsed", { keys: formatShortcut(defaultValue), action: taken }), "error");
               return;
             }
             onChange(defaultValue);
           }}
-          className="rounded-md px-2 py-1 text-meta text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer"
+          className="ui-focus cursor-pointer rounded-md px-2 py-1 text-meta text-muted-foreground hover:bg-accent hover:text-foreground"
         >
-          Reset
+          {t("shortcut.reset")}
         </button>
       )}
       <button
+        type="button"
         onClick={() => setRecording((r) => !r)}
-        aria-label={recording ? "Press the new shortcut, or Escape to cancel" : `Change shortcut, currently ${formatShortcut(value)}`}
-        className={`rounded-lg px-2.5 py-1 font-mono text-xs transition-colors duration-150 cursor-pointer ${
+        aria-label={recording ? t("shortcut.recordingLabel") : t("shortcut.changeLabel", { keys: formatShortcut(value) })}
+        className={`ui-focus cursor-pointer rounded-lg px-2.5 py-1 font-mono text-xs transition-colors duration-150 ${
           recording ? "bg-primary/15 text-primary ring-1 ring-primary/30" : "bg-secondary/60 text-foreground hover:bg-secondary"
         }`}
       >
-        {recording ? "Press keys…" : formatShortcut(value)}
+        {recording ? t("shortcut.pressKeys") : formatShortcut(value)}
       </button>
     </div>
   );

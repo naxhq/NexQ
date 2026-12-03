@@ -1,8 +1,10 @@
-import { Fragment, useId } from "react";
+import { Fragment } from "react";
 import { BookOpen, Wrench } from "lucide-react";
 import type { SourceChip } from "../lib/types";
 import { openSourceFile } from "../lib/ipc";
 import { showToast } from "../stores/toastStore";
+import i18n, { useT } from "../i18n";
+import { Tooltip } from "../ui";
 
 export { dedupeChips } from "../lib/sourceChips";
 
@@ -12,8 +14,8 @@ const CHIP =
 function open(chip: SourceChip) {
   if (!chip.path) return;
   openSourceFile(chip.path).catch((e) => {
-    const reason = typeof e === "string" ? e : e instanceof Error ? e.message : "it could not be opened";
-    showToast(`Couldn't open ${chip.label}: ${reason}`, "error");
+    const reason = typeof e === "string" ? e : e instanceof Error ? e.message : i18n.t("settings-sources:chips.openReason");
+    showToast(i18n.t("settings-sources:chips.openFailed", { name: chip.label, reason }), "error");
   });
 }
 
@@ -22,27 +24,25 @@ function open(chip: SourceChip) {
  * when clicked; a tool is plain text.
  */
 export function SourceChips({ chips }: { chips: SourceChip[] }) {
-  const baseId = useId();
+  const t = useT("settings-sources");
   const shown = chips.filter((c) => c.kind !== "notice");
   if (shown.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1.5 border-t border-border/10 pt-2" aria-label="Sources used">
+    <div className="flex flex-wrap items-center gap-1.5 border-t border-border/10 pt-2" aria-label={t("chips.group")}>
       {shown.map((chip, i) =>
         chip.kind === "notes" && chip.path ? (
           <Fragment key={`${chip.kind}-${chip.label}-${chip.path}-${i}`}>
-          <button
-            type="button"
-            onClick={() => open(chip)}
-            title={chip.path}
-            aria-describedby={`${baseId}-${i}`}
-            className={`${CHIP} cursor-pointer bg-highlight/15 text-highlight hover:bg-highlight/25`}
-          >
-            <BookOpen className="h-3 w-3 shrink-0" aria-hidden="true" />
-            <span className="truncate">{chip.label}</span>
-          </button>
-          <span id={`${baseId}-${i}`} className="sr-only">
-            Opens {chip.path}
-          </span>
+          <Tooltip content={chip.path}>
+            <button
+              type="button"
+              onClick={() => open(chip)}
+              aria-label={t("chips.opensFile", { label: chip.label, path: chip.path })}
+              className={`${CHIP} cursor-pointer bg-highlight/15 text-highlight hover:bg-highlight/25`}
+            >
+              <BookOpen className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span className="truncate">{chip.label}</span>
+            </button>
+          </Tooltip>
           </Fragment>
         ) : (
           <span

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { FolderPlus, HelpCircle, Plus } from "lucide-react";
+import { useT } from "../i18n";
+import { Button, HelpTip, Tooltip } from "../ui";
 import type { McpServer, NotesFolderInfo } from "../lib/types";
 import { checkMcpServer, deleteMcpSecrets, inspectNotesFolder } from "../lib/ipc";
 import { useConfigStore } from "../stores/configStore";
@@ -25,36 +27,46 @@ import {
 } from "./sourcesActions";
 import { isCliAgent } from "../lib/cliAgents";
 
-export const SOURCES_GATING_LINE =
-  "Personal sources work with the subscription providers (Claude, Antigravity, Codex). Switch to one in LLM Providers to use them.";
-
 interface PersonalSourcesEditorProps {
   /** `compact` on the launcher main screen, `full` in Settings. */
   variant: "compact" | "full";
 }
 
-function GroupHeader({ title, tone, onGuide, children }: { title: string; tone: "highlight" | "primary"; onGuide: () => void; children: React.ReactNode }) {
+function GroupHeader({
+  title,
+  help,
+  tone,
+  onGuide,
+  children,
+}: {
+  title: string;
+  help: string;
+  tone: "highlight" | "primary";
+  onGuide: () => void;
+  children: React.ReactNode;
+}) {
+  const t = useT("settings-sources");
   return (
-    <div className="mb-2 flex items-center gap-2">
-      <span className={`h-1.5 w-1.5 rounded-full ${tone === "highlight" ? "bg-highlight" : "bg-primary"}`} aria-hidden />
+    <div className="mb-2 flex items-center gap-1" data-help-row>
+      <span className={`mr-1 h-1.5 w-1.5 rounded-full ${tone === "highlight" ? "bg-highlight" : "bg-primary"}`} aria-hidden />
       <h3 className="text-xs font-semibold text-foreground">{title}</h3>
-      <button
-        type="button"
-        onClick={onGuide}
-        className="flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
-      >
-        <HelpCircle className="h-3 w-3" />
-        How this works
-      </button>
+      <HelpTip label={title} body={help} />
+      <Tooltip content={t("guide.linkHelp")}>
+        <Button size="sm" variant="ghost" onClick={onGuide} className="ml-1 h-6 px-1.5 text-xs">
+          <HelpCircle className="h-3 w-3" />
+          {t("guide.link")}
+        </Button>
+      </Tooltip>
       <div className="ml-auto">{children}</div>
     </div>
   );
 }
 
 const addButton =
-  "flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-border/40 bg-card/30 px-2.5 py-1 text-xs font-medium text-muted-foreground transition-all duration-150 hover:border-border/60 hover:bg-accent/30 hover:text-foreground active:scale-[0.98]";
+  "ui-focus flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-border/40 bg-card/30 px-2.5 py-1 text-xs font-medium text-muted-foreground outline-none transition-all duration-150 hover:border-border/60 hover:bg-accent/30 hover:text-foreground active:scale-[0.98]";
 
 export function PersonalSourcesEditor({ variant }: PersonalSourcesEditorProps) {
+  const t = useT("settings-sources");
   const config = useSourcesStore((s) => s.config);
   const pushError = useSourcesStore((s) => s.pushError);
   const provider = useConfigStore((s) => s.llmProvider);
@@ -88,14 +100,14 @@ export function PersonalSourcesEditor({ variant }: PersonalSourcesEditorProps) {
     setFolderError(null);
     let picked: string | string[] | null;
     try {
-      picked = await open({ directory: true, title: "Choose a notes folder" });
+      picked = await open({ directory: true, title: t("notes.choose") });
     } catch (e) {
       setFolderError(errorText(e));
       return;
     }
     if (!picked || typeof picked !== "string") return;
     if (config.notes_folders.some((f) => samePath(f.path, picked))) {
-      setFolderError("That folder is already added.");
+      setFolderError(t("notes.alreadyAdded"));
       return;
     }
     let info: NotesFolderInfo;
@@ -107,7 +119,7 @@ export function PersonalSourcesEditor({ variant }: PersonalSourcesEditorProps) {
     }
     // A folder that can't be used is not added, and never switched on.
     if (!info.exists) {
-      setFolderError("Folder not found");
+      setFolderError(t("folder.notFound"));
       return;
     }
     if (info.problem) {
@@ -127,7 +139,7 @@ export function PersonalSourcesEditor({ variant }: PersonalSourcesEditorProps) {
       await applyCheckResult(result);
       if (expand && result.last_check?.ok) setExpanded((prev) => new Set(prev).add(server.id));
     } catch (e) {
-      showToast(`Couldn't check ${server.label}: ${errorText(e)}`, "error");
+      showToast(t("toast.checkFailed", { name: server.label, error: errorText(e) }), "error");
     } finally {
       setChecking((prev) => {
         const next = new Set(prev);
@@ -145,11 +157,11 @@ export function PersonalSourcesEditor({ variant }: PersonalSourcesEditorProps) {
         try {
           await deleteMcpSecrets(server.id);
         } catch (e) {
-          showToast(`Couldn't forget the saved secrets of ${server.label}: ${errorText(e)}`, "warning");
+          showToast(t("toast.forgetFailed", { name: server.label, error: errorText(e) }), "warning");
         }
       });
     } catch (e) {
-      showToast(`Couldn't remove ${server.label}: ${errorText(e)}`, "error");
+      showToast(t("toast.removeFailed", { name: server.label, error: errorText(e) }), "error");
     }
   };
 
@@ -159,15 +171,14 @@ export function PersonalSourcesEditor({ variant }: PersonalSourcesEditorProps) {
     <div className="space-y-3">
       {gated && (
         <p id={gatingId} className="rounded-lg border border-border/40 bg-secondary/30 px-3 py-2 text-xs text-muted-foreground">
-          {SOURCES_GATING_LINE}
+          {t("gating")}
         </p>
       )}
 
       <div className={`space-y-5 transition-opacity duration-200 ${gated ? "opacity-60" : ""}`} aria-describedby={gated ? gatingId : undefined}>
         {!compact && (
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Let the AI look things up in your own notes and tools while it answers you. In a meeting, the Notes and Tools pills decide
-            which answers may use them.
+            {t("intro")}
           </p>
         )}
 
@@ -178,12 +189,14 @@ export function PersonalSourcesEditor({ variant }: PersonalSourcesEditorProps) {
         )}
 
         {/* Notes */}
-        <section aria-label="Notes folders">
-          <GroupHeader title="Notes" tone="highlight" onGuide={() => setGuide("notes")}>
-            <button type="button" onClick={addFolder} className={addButton}>
-              <FolderPlus className="h-3 w-3" />
-              Add folder
-            </button>
+        <section aria-label={t("notes.sectionLabel")}>
+          <GroupHeader title={t("notes.title")} help={t("notes.help")} tone="highlight" onGuide={() => setGuide("notes")}>
+            <Tooltip content={t("notes.addHelp")}>
+              <button type="button" onClick={addFolder} className={addButton}>
+                <FolderPlus className="h-3 w-3" />
+                {t("notes.add")}
+              </button>
+            </Tooltip>
           </GroupHeader>
           {folderError && (
             <p role="alert" className="mb-2 text-xs text-destructive">
@@ -191,7 +204,7 @@ export function PersonalSourcesEditor({ variant }: PersonalSourcesEditorProps) {
             </p>
           )}
           {config.notes_folders.length === 0 ? (
-            <p className="text-xs text-muted-foreground/80">No folders yet. Add your Obsidian vault or any folder of .md files.</p>
+            <p className="text-xs text-muted-foreground/80">{t("notes.empty")}</p>
           ) : (
             <div className="space-y-2">
               {config.notes_folders.map((f) => (
@@ -209,15 +222,17 @@ export function PersonalSourcesEditor({ variant }: PersonalSourcesEditorProps) {
         </section>
 
         {/* Tools */}
-        <section aria-label="Tool servers">
-          <GroupHeader title="Tools (MCP)" tone="primary" onGuide={() => setGuide("tools")}>
-            <button type="button" onClick={() => setDialog({})} className={addButton}>
-              <Plus className="h-3 w-3" />
-              Add server
-            </button>
+        <section aria-label={t("tools.sectionLabel")}>
+          <GroupHeader title={t("tools.title")} help={t("tools.help")} tone="primary" onGuide={() => setGuide("tools")}>
+            <Tooltip content={t("tools.addHelp")}>
+              <button type="button" onClick={() => setDialog({})} className={addButton}>
+                <Plus className="h-3 w-3" />
+                {t("tools.add")}
+              </button>
+            </Tooltip>
           </GroupHeader>
           {config.mcp_servers.length === 0 ? (
-            <p className="text-xs text-muted-foreground/80">No servers yet. Add one from its README JSON, a form, or Claude Code.</p>
+            <p className="text-xs text-muted-foreground/80">{t("tools.empty")}</p>
           ) : (
             <div className="space-y-2">
               {config.mcp_servers.map((s) => (
@@ -233,7 +248,7 @@ export function PersonalSourcesEditor({ variant }: PersonalSourcesEditorProps) {
                   onToolToggle={(name, allowed) =>
                     void patchMcpServer(s.id, (cur) => ({
                       ...cur,
-                      tools: cur.tools.map((t) => (t.name === name ? { ...t, allowed } : t)),
+                      tools: cur.tools.map((tool) => (tool.name === name ? { ...tool, allowed } : tool)),
                     }))
                   }
                 />

@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { useT } from "../i18n";
+import { Tooltip } from "../ui";
 
 /**
  * Shared card of the AI provider settings. Three separate things, shown three
@@ -30,18 +32,17 @@ interface ProviderCardProps {
   onClick: () => void;
   /** Accessible name; defaults to "<name>, <status>, in use | not in use". */
   ariaLabel?: string;
+  /** Hover help: what picking this card does. */
+  help?: ReactNode;
   dotTestId?: string;
   dotState?: string;
 }
 
-export function providerAriaLabel(name: string, status: string, inUse: boolean): string {
-  return `${name}, ${status.toLowerCase()}, ${inUse ? "in use" : "not in use"}`;
-}
-
 export function InUsePill() {
+  const t = useT("settings-llm");
   return (
     <span className="ml-auto shrink-0 rounded-full bg-primary px-1.5 py-0.5 text-meta font-semibold text-primary-foreground">
-      In use
+      {t("providerCard.inUse")}
     </span>
   );
 }
@@ -55,15 +56,24 @@ export function ProviderCard({
   viewing,
   onClick,
   ariaLabel,
+  help,
   dotTestId,
   dotState,
 }: ProviderCardProps) {
-  return (
+  const t = useT("settings-llm");
+  const card = (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={viewing}
-      aria-label={ariaLabel ?? providerAriaLabel(name, status.label, inUse)}
+      aria-label={
+        ariaLabel ??
+        t("providerCard.aria", {
+          name,
+          status: status.label.toLowerCase(),
+          use: inUse ? t("providerCard.ariaInUse") : t("providerCard.ariaNotInUse"),
+        })
+      }
       className={`relative flex flex-col items-start rounded-xl border p-3 text-left transition-all duration-150 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
         inUse
           ? "border-primary bg-primary/10"
@@ -89,4 +99,5 @@ export function ProviderCard({
       </span>
     </button>
   );
+  return help ? <Tooltip content={help}>{card}</Tooltip> : card;
 }
