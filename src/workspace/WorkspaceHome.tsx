@@ -149,7 +149,7 @@ export function WorkspaceHome({
             <UnfiledMeetings onOpenMeeting={onOpenMeeting} />
           ) : view === "stats" ? (
             <Suspense fallback={null}>
-              <StatsView workspace={open} />
+              <StatsView workspace={open} onOpenMeeting={(id) => onOpenMeeting(id)} />
             </Suspense>
           ) : view === "all" ? (
             <Suspense fallback={null}>

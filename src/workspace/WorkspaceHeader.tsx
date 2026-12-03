@@ -11,7 +11,7 @@ import { HEADER_ROW } from "./headerCollapse";
 import type { HeaderMode } from "./headerCollapse";
 import type { HeaderParts } from "./useHeaderCollapse";
 import { SWITCHER_SHORTCUT } from "./WorkspaceSwitcher";
-import { StatsLine } from "../stats/StatsLine";
+import { StatsCard } from "../stats/StatsCard";
 
 /** Column widths (of this pane, not the window) where the header gives something up. */
 export const HEADER_ICONS_BELOW = 700;
@@ -250,8 +250,8 @@ export function WorkspaceHeader(p: WorkspaceHeaderProps) {
                     {p.total} {p.total === 1 ? "meeting" : "meetings"}
                   </span>
                 </Tooltip>
-                <StatsLine workspaceId={workspace.id} />
               </div>
+              <StatsCard workspaceId={workspace.id} className="mt-2.5" />
             </>
           ) : (
             <p className="ui-meta text-muted-foreground">No meetings yet. Each one you hold here becomes a bar.</p>

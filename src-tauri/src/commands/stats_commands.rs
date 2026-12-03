@@ -33,7 +33,7 @@ pub async fn get_meeting_stats(scope: String, period: String, state: State<'_, A
     .await
 }
 
-/// The quiet line on the home: this month, no lines read.
+/// The "This month" card on the home: this month and the last 12 weeks, no lines read.
 #[command]
 pub async fn get_stats_line(scope: String, state: State<'_, AppState>) -> Result<StatsLine, String> {
     let scope = Scope::parse(&scope);

@@ -2766,4 +2766,6 @@ export interface StatsLine {
   open_items: number;
   /** The scope has any meeting at all. */
   any: boolean;
+  /** The last 12 weeks, oldest first, for the sparkline of the home card. */
+  weeks: StatsWeek[];
 }

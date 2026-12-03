@@ -14,6 +14,11 @@
       "date": "2026-12-01",
       "meetings": 2,
       "seconds": 4200
+    },
+    {
+      "date": "2026-12-02",
+      "meetings": 1,
+      "seconds": 3600
     }
   ],
   "follow": {
@@ -22,27 +27,27 @@
   },
   "heatmap_from": "2025-12-01",
   "kinds": {
-    "imported": 0,
+    "imported": 1,
     "in_person": 0,
-    "online": 0
+    "online": 2
   },
   "length": {
-    "avg_seconds": null,
+    "avg_seconds": 2600,
     "buckets": {
       "from_15_to_30": 0,
-      "from_30_to_60": 0,
+      "from_30_to_60": 2,
       "over_60": 0,
-      "under_15": 0
+      "under_15": 1
     },
-    "longest_meeting_id": null,
-    "longest_seconds": null,
-    "median_seconds": null
+    "longest_meeting_id": "m1",
+    "longest_seconds": 3600,
+    "median_seconds": 3600
   },
-  "meetings": 2,
+  "meetings": 3,
   "pace": [
     {
       "week_start": "2026-11-30",
-      "words": 70,
+      "words": 140,
       "wpm": 105
     }
   ],
@@ -54,22 +59,92 @@
     "count": 2
   },
   "scope": "all",
-  "seconds": 4200,
+  "seconds": 7800,
   "talk": {
     "other_words": 0,
-    "them_words": 30,
-    "you_words": 70
+    "them_words": 120,
+    "you_words": 150
   },
-  "talk_weeks": [],
-  "them_pace": [],
-  "them_pace_wpm": null,
+  "talk_weeks": [
+    {
+      "them_words": 0,
+      "week_start": "2026-09-14",
+      "you_words": 0
+    },
+    {
+      "them_words": 0,
+      "week_start": "2026-09-21",
+      "you_words": 0
+    },
+    {
+      "them_words": 0,
+      "week_start": "2026-09-28",
+      "you_words": 0
+    },
+    {
+      "them_words": 0,
+      "week_start": "2026-10-05",
+      "you_words": 0
+    },
+    {
+      "them_words": 0,
+      "week_start": "2026-10-12",
+      "you_words": 0
+    },
+    {
+      "them_words": 0,
+      "week_start": "2026-10-19",
+      "you_words": 0
+    },
+    {
+      "them_words": 0,
+      "week_start": "2026-10-26",
+      "you_words": 0
+    },
+    {
+      "them_words": 0,
+      "week_start": "2026-11-02",
+      "you_words": 0
+    },
+    {
+      "them_words": 0,
+      "week_start": "2026-11-09",
+      "you_words": 0
+    },
+    {
+      "them_words": 0,
+      "week_start": "2026-11-16",
+      "you_words": 0
+    },
+    {
+      "them_words": 0,
+      "week_start": "2026-11-23",
+      "you_words": 0
+    },
+    {
+      "them_words": 120,
+      "week_start": "2026-11-30",
+      "you_words": 150
+    }
+  ],
+  "them_pace": [
+    {
+      "week_start": "2026-11-30",
+      "words": 90,
+      "wpm": 135
+    }
+  ],
+  "them_pace_wpm": 135,
   "today": "2026-12-02",
   "turns": {
-    "longest_you": null,
-    "them_avg_seconds": null,
-    "them_turns": 0,
-    "you_avg_seconds": null,
-    "you_turns": 0
+    "longest_you": {
+      "meeting_id": "m1",
+      "seconds": 20
+    },
+    "them_avg_seconds": 20.0,
+    "them_turns": 3,
+    "you_avg_seconds": 20.0,
+    "you_turns": 4
   },
   "weeks": [
     {
@@ -128,10 +203,29 @@
       "week_start": "2026-11-23"
     },
     {
-      "meetings": 2,
-      "seconds": 4200,
+      "meetings": 3,
+      "seconds": 7800,
       "week_start": "2026-11-30"
     }
   ],
-  "when": []
+  "when": [
+    {
+      "hour": 10,
+      "meetings": 1,
+      "seconds": 3600,
+      "weekday": 1
+    },
+    {
+      "hour": 15,
+      "meetings": 1,
+      "seconds": 600,
+      "weekday": 1
+    },
+    {
+      "hour": 9,
+      "meetings": 1,
+      "seconds": 3600,
+      "weekday": 2
+    }
+  ]
 }
