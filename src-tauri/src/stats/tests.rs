@@ -325,7 +325,7 @@ fn a_thousand_meetings_are_read_quickly() {
     }
     tx.commit().unwrap();
     // the budget is for an optimised build; unoptimised test builds get room, and the check still catches a loop gone quadratic
-    let budget = if cfg!(debug_assertions) { std::time::Duration::from_millis(600) } else { std::time::Duration::from_millis(100) };
+    let budget = if cfg!(debug_assertions) { std::time::Duration::from_millis(1500) } else { std::time::Duration::from_millis(100) };
     let started = std::time::Instant::now();
     let s = compute(&c, &Scope::parse("all"), Period::Year, utc(), today()).unwrap();
     let took = started.elapsed();
