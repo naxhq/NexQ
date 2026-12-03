@@ -56,7 +56,8 @@
     "notCopiedTitle": "Non copié",
     "notCopiedBody": "Les réunions, les chats et la mémoire. L'autorisation de rechercher dans le texte d'un dossier : autorisez-la à nouveau dans la copie. Elle ne devient pas l'espace par défaut.",
     "nameLabel": "Nom de la copie",
-    "nameClash": "Un autre espace de travail porte déjà ce nom."
+    "nameClash": "Un autre espace de travail porte déjà ce nom.",
+    "defaultName": "{{name}} (copie)"
   },
   "contextMeter": {
     "instructionsBar": "Instructions",

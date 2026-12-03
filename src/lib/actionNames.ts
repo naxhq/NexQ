@@ -39,10 +39,11 @@ export function actionDisplayName(action: Pick<ActionConfig, "mode" | "name" | "
 
 /**
  * The name of an action known only by its mode (a past answer, a log row): the catalog's name for the
- * built-in and background modes, the old English label for anything else. A rename is not applied here.
+ * built-in and background modes, empty for anything else (a custom action: see pastActionName). A rename
+ * is not applied here.
  */
 export function modeDisplayName(mode: string, t: TFunction): string {
-  return MODES_WITH_NAME.has(mode) ? t(`common:actionNames.${mode}`) : getModeLabel(mode as IntelligenceMode);
+  return MODES_WITH_NAME.has(mode) ? t(`common:actionNames.${mode}`) : (getModeLabel(mode as IntelligenceMode) ?? "");
 }
 
 /**
@@ -52,4 +53,15 @@ export function modeDisplayName(mode: string, t: TFunction): string {
 export function actionNameForMode(actions: Record<string, ActionConfig>, mode: string, t: TFunction): string {
   const cfg = actions[mode] ?? Object.values(actions).find((a) => a.mode === mode);
   return (cfg?.name ? actionDisplayName(cfg, t) : "") || modeDisplayName(mode, t) || mode;
+}
+
+/**
+ * The name for a past answer or log row: the catalog's name for a built-in mode (a rename is not
+ * applied to history), a custom action's own name, and "Custom action" for one that was deleted.
+ * Never the raw key ("custom_1735...") and never empty.
+ */
+export function pastActionName(actions: Record<string, ActionConfig>, mode: string, t: TFunction): string {
+  if (MODES_WITH_NAME.has(mode)) return modeDisplayName(mode, t);
+  const cfg = actions[mode] ?? Object.values(actions).find((a) => a.mode === mode);
+  return (cfg?.name ? actionDisplayName(cfg, t) : "") || t("common:actionNames.custom");
 }

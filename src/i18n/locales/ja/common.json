@@ -17,7 +17,8 @@
     "MeetingSummary": "要約",
     "ActionItemsExtraction": "アクション",
     "BookmarkSuggestions": "ブックマーク",
-    "MeetingAsk": "会議に質問"
+    "MeetingAsk": "会議に質問",
+    "custom": "カスタムアクション"
   },
   "cancel": "キャンセル",
   "untitled": "無題",

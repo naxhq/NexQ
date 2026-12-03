@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ContextBar, ContextLayerInfo } from "../lib/types";
 import { ContextWave } from "./ContextWave";
-import { MeetingWave } from "./MeetingWave";
+import { MeetingWave, monthTicks } from "./MeetingWave";
+import { setLanguage } from "../i18n";
 import { VoiceprintMark } from "./VoiceprintMark";
 
 afterEach(cleanup);
@@ -155,5 +156,34 @@ describe("VoiceprintMark", () => {
     expect(container.querySelectorAll("rect")).toHaveLength(7);
     rerender(<VoiceprintMark id="x" label="Acme" />);
     expect(screen.getByRole("img", { name: "Acme" })).toBeInTheDocument();
+  });
+});
+
+describe("MeetingWave month labels follow the UI language", () => {
+  afterEach(async () => {
+    await setLanguage("en");
+  });
+
+  // 40 weekly meetings from 5 Jan 2026: a tick at January (with the year) and the next months.
+  const weekly = Array.from({ length: 40 }, (_, i) => new Date(Date.UTC(2026, 0, 5 + i * 7, 12)).toISOString());
+
+  it("monthTicks orders and joins month and year the way each language does", () => {
+    expect(monthTicks(weekly, 8, "en")[0]).toEqual({ index: 0, label: "Jan 2026" });
+    expect(monthTicks(weekly, 8, "ja")[0]).toEqual({ index: 0, label: "2026年1月" });
+    expect(monthTicks(weekly, 8, "de")[0].label).toContain("2026");
+    expect(monthTicks(weekly, 8, "de")[0].label).not.toBe("Jan 2026");
+    // A month after the first one has no year (February is too close to January to get a tick), and ja puts the unit after the number.
+    expect(monthTicks(weekly, 8, "ja")[1].label).toBe("3月");
+  });
+
+  it("re-labels the ticks of a drawn wave when the language changes", async () => {
+    const meetings = weekly.slice(0, 12).map((date, i) => ({ id: `m${i}`, title: `Meeting ${i}`, date, duration_seconds: 600 }));
+    render(<MeetingWave meetings={meetings} onOpen={() => {}} />);
+    expect(screen.getByText("Jan 2026")).toBeInTheDocument();
+    await act(async () => {
+      await setLanguage("ja");
+    });
+    expect(screen.getByText("2026年1月")).toBeInTheDocument();
+    expect(screen.queryByText("Jan 2026")).not.toBeInTheDocument();
   });
 });

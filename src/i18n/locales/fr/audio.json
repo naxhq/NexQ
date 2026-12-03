@@ -239,6 +239,7 @@
     "thisProvider": "ce fournisseur de reconnaissance vocale",
     "thisModel": "(ce modèle)",
     "whisperModel": "le modèle Whisper {{model}}",
-    "whisperSelected": "le modèle Whisper sélectionné"
+    "whisperSelected": "le modèle Whisper sélectionné",
+    "notTranscribed": "Le côté {{side}} ne sera pas transcrit : {{name}} ne peut pas détecter la langue. Modifiez-le dans Audio et appareils ou choisissez une langue."
   }
 }

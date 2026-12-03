@@ -56,7 +56,8 @@
     "notCopiedTitle": "No se copia",
     "notCopiedBody": "Las reuniones, los chats y la memoria. El permiso para buscar en el texto de una carpeta: vuelve a permitirlo en la copia. No pasa a ser el predeterminado.",
     "nameLabel": "Nombre de la copia",
-    "nameClash": "Otro espacio de trabajo ya tiene este nombre."
+    "nameClash": "Otro espacio de trabajo ya tiene este nombre.",
+    "defaultName": "{{name}} (copia)"
   },
   "contextMeter": {
     "instructionsBar": "Instrucciones",

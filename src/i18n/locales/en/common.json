@@ -17,7 +17,8 @@
     "MeetingSummary": "Summary",
     "ActionItemsExtraction": "Actions",
     "BookmarkSuggestions": "Bookmarks",
-    "MeetingAsk": "Ask meeting"
+    "MeetingAsk": "Ask meeting",
+    "custom": "Custom action"
   },
   "cancel": "Cancel",
   "untitled": "Untitled",

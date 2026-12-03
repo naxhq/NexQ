@@ -50,6 +50,7 @@ export function speakerSideDisplayLabel(speaker: Speaker, t: TFunction): string 
     case "User":
       return t("audio:party.you");
     case "Them":
+    case "Interviewer": // older meetings called the other side Interviewer
       return t("audio:party.them");
     default:
       return speaker || "Unknown";

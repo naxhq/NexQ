@@ -77,6 +77,13 @@ describe("workspace order", () => {
     const recent = [ws({ id: "x", name: "X", last_activity: 5 }), ws({ id: "y", name: "Y", last_activity: 50 })];
     expect(sortWorkspaces(recent, "activity").map((w) => w.id)).toEqual(["y", "x"]);
   });
+  it("sorts by the name people see, so a translated General lands where it reads", () => {
+    const named = [ws({ id: "general", name: "General", sort: 0 }), ws({ id: "b", name: "Beta", sort: 2 }), ws({ id: "c", name: "Zulu", sort: 3 })];
+    // In German the default workspace shows as "Allgemein" and sorts first, not between Beta and Zulu.
+    const shown = (w: { id: string; name: string }) => (w.id === "general" ? "Allgemein" : w.name);
+    expect(sortWorkspaces(named, "name").map((w) => w.id)).toEqual(["b", "general", "c"]);
+    expect(sortWorkspaces(named, "name", shown).map((w) => w.id)).toEqual(["general", "b", "c"]);
+  });
   it("moves one place, stopping at the ends", () => {
     expect(moveInOrder(["a", "b", "c"], "b", -1)).toEqual(["b", "a", "c"]);
     expect(moveInOrder(["a", "b", "c"], "a", -1)).toEqual(["a", "b", "c"]);

@@ -6,6 +6,7 @@ import type { MeetingAudioConfig } from "../lib/types";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
 import { autoDetectProblem } from "../lib/sttLanguages";
+import { setLanguage } from "../i18n";
 import { useAudioConfigSync } from "./useAudioConfigSync";
 
 vi.mock("../lib/ipc", async (importOriginal) => ({
@@ -256,4 +257,44 @@ it("restarts the whole capture after a failed swap, since what runs is unknown",
   await change(spanishThem);
   expect(setPartyLanguage).not.toHaveBeenCalled();
   expect(startCapturePerParty).toHaveBeenCalledTimes(2);
+});
+
+// Rust's refusal is English; the toast is built again from the catalog, once, in the UI language.
+it.each([
+  ["de", "Die automatische Erkennung funktioniert nicht mit Azure Speech (verwendet für Ich). Ihr Meeting behält die aktuelle Einrichtung."],
+  ["ja", "Azure Speechでは自動検出を使用できません（自分用）。会議は現在の設定のまま続行します。"],
+])("words a refused switch in %s, without the English text Rust sent", async (language, expected) => {
+  await setLanguage(language);
+  try {
+    vi.mocked(startCapturePerParty).mockRejectedValueOnce(REFUSAL);
+    renderHook(() => useAudioConfigSync());
+
+    await change(changed);
+    expect(emit).toHaveBeenCalledWith("capture_warning", expected);
+    expect(vi.mocked(emit).mock.calls.flat().join(" ")).not.toContain("Auto-detect doesn't work");
+  } finally {
+    await setLanguage("en");
+  }
+});
+
+it("words a refusal for both sides, in the order Rust gave them, each with its own provider", async () => {
+  await setLanguage("de");
+  try {
+    const both: MeetingAudioConfig = {
+      ...changed,
+      them: { ...changed.them, stt_provider: "web_speech" },
+    };
+    const rust =
+      "Auto-detect doesn't work with Azure Speech, used for You. Auto-detect doesn't work with Web Speech, used for Them. Choose Deepgram Nova-3 for that side, or pick a language.";
+    vi.mocked(startCapturePerParty).mockRejectedValueOnce(rust);
+    renderHook(() => useAudioConfigSync());
+
+    await change(both);
+    expect(emit).toHaveBeenCalledWith(
+      "capture_warning",
+      "Die automatische Erkennung funktioniert nicht mit Azure Speech (verwendet für Ich). Die automatische Erkennung funktioniert nicht mit Web Speech (verwendet für Andere). Ihr Meeting behält die aktuelle Einrichtung.",
+    );
+  } finally {
+    await setLanguage("en");
+  }
 });

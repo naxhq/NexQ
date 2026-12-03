@@ -212,16 +212,8 @@ export const AUTO_DETECT_ADVICE =
 export const AUTO_DETECT_WHISPER_ADVICE =
   "Choose a multilingual Whisper model (Tiny, Base, Small, Medium or Large v3 Turbo), or pick a language.";
 
-/**
- * Plain-language reason Auto-detect won't work for one side, or null when it
- * will, in the interface language. `label` is what the person calls that side:
- * "You", "Them" or "Room" (already translated by the caller).
- */
-export function autoDetectProblem(
-  side: AutoDetectSide,
-  models: AutoDetectModels,
-  label: string,
-): string | null {
+/** What a side's provider is called in an Auto-detect message, or null when Auto-detect works for it. */
+function autoDetectProviderName(side: AutoDetectSide, models: AutoDetectModels): string | null {
   const model = autoDetectModelFor(side, models);
   if (supportsSTTAutoDetection(side.provider, model)) return null;
   let name = PROVIDER_NAMES[side.provider] ?? i18n.t("audio:autoDetect.thisProvider");
@@ -234,8 +226,38 @@ export function autoDetectProblem(
       : i18n.t("audio:autoDetect.whisperSelected");
   }
   if (side.provider === "parakeet_tdt") name = "Parakeet CTC 110M";
-  const advice = i18n.t(side.provider === "whisper_cpp" ? "audio:autoDetect.adviceWhisper" : "audio:autoDetect.adviceDefault");
-  return i18n.t("audio:autoDetect.refusal", { name, side: label, advice });
+  return name;
+}
+
+/**
+ * Plain-language reason Auto-detect won't work for one side, or null when it
+ * will, in the interface language. `label` is what the person calls that side:
+ * "You", "Them" or "Room" (already translated by the caller). `advice: false`
+ * leaves out the closing advice sentence, for a toast that says it elsewhere.
+ */
+export function autoDetectProblem(
+  side: AutoDetectSide,
+  models: AutoDetectModels,
+  label: string,
+  options: { advice?: boolean } = {},
+): string | null {
+  const name = autoDetectProviderName(side, models);
+  if (name === null) return null;
+  const advice =
+    options.advice === false
+      ? ""
+      : i18n.t(side.provider === "whisper_cpp" ? "audio:autoDetect.adviceWhisper" : "audio:autoDetect.adviceDefault");
+  return i18n.t("audio:autoDetect.refusal", { name, side: label, advice }).trim();
+}
+
+/** The toast sentence for a side that starts without speech-to-text because Auto-detect can't work; null when it can. */
+export function autoDetectNotTranscribed(
+  side: AutoDetectSide,
+  models: AutoDetectModels,
+  label: string,
+): string | null {
+  const name = autoDetectProviderName(side, models);
+  return name === null ? null : i18n.t("audio:autoDetect.notTranscribed", { name, side: label });
 }
 
 /**

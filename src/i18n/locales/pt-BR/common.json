@@ -17,7 +17,8 @@
     "MeetingSummary": "Resumo",
     "ActionItemsExtraction": "Ações",
     "BookmarkSuggestions": "Marcadores",
-    "MeetingAsk": "Perguntar à reunião"
+    "MeetingAsk": "Perguntar à reunião",
+    "custom": "Ação personalizada"
   },
   "cancel": "Cancelar",
   "untitled": "Sem título",

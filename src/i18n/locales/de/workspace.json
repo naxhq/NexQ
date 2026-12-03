@@ -51,7 +51,8 @@
     "notCopiedTitle": "Nicht kopiert",
     "notCopiedBody": "Meetings, Chats und Gedächtnis. Die Erlaubnis, den Text eines Ordners zu durchsuchen: Erlauben Sie sie in der Kopie erneut. Sie wird nicht zum Standard.",
     "nameLabel": "Name der Kopie",
-    "nameClash": "Ein anderer Arbeitsbereich hat bereits diesen Namen."
+    "nameClash": "Ein anderer Arbeitsbereich hat bereits diesen Namen.",
+    "defaultName": "{{name}} (Kopie)"
   },
   "contextMeter": {
     "instructionsBar": "Anweisungen",

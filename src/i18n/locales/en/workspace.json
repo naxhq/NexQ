@@ -51,7 +51,8 @@
     "notCopiedTitle": "Not copied",
     "notCopiedBody": "Meetings, chats and memory. Permission to search a folder's text: allow it again in the copy. It doesn't become the default.",
     "nameLabel": "Name of the copy",
-    "nameClash": "Another workspace already has this name."
+    "nameClash": "Another workspace already has this name.",
+    "defaultName": "{{name}} copy"
   },
   "contextMeter": {
     "instructionsBar": "Instructions",

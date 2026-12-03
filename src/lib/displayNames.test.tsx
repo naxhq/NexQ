@@ -62,6 +62,7 @@ describe("the helpers", () => {
     expect(speakerDisplayName("You", t, "3")).toBe("You");
     expect(speakerSideDisplayLabel("User", t)).toBe("Ich");
     expect(speakerSideDisplayLabel("Them", t)).toBe("Andere");
+    expect(speakerSideDisplayLabel("Interviewer", t)).toBe("Andere");
     expect(workspaceDisplayName({ id: "general", name: "General" }, t)).toBe("Allgemein");
     expect(workspaceDisplayName({ id: "general", name: "Home base" }, t)).toBe("Home base");
     expect(workspaceDisplayName({ id: "acme", name: "General" }, t)).toBe("General");

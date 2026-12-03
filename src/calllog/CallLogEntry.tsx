@@ -1,5 +1,7 @@
 import { useCallback } from "react";
 import { useCallLogStore } from "../stores/callLogStore";
+import { useAIActionsStore } from "../stores/aiActionsStore";
+import { pastActionName } from "../lib/actionNames";
 import { Tooltip } from "../ui";
 import { useFormat, useT } from "../i18n";
 import { formatDuration } from "../lib/agentUsage";
@@ -54,6 +56,7 @@ interface Props {
 
 export function CallLogEntry({ entry, isSelected }: Props) {
   const t = useT("calllog");
+  const actions = useAIActionsStore((s) => s.configs.actions);
   const fmt = useFormat();
   const setExpanded = useCallLogStore((s) => s.setExpandedEntry);
   const colors = MODE_COLORS[entry.mode] ?? MODE_COLORS.Assist;
@@ -68,7 +71,7 @@ export function CallLogEntry({ entry, isSelected }: Props) {
     minute: "2-digit",
     second: "2-digit",
   });
-  const modeLabel = t(`mode.${entry.mode}`);
+  const modeLabel = pastActionName(actions, entry.mode, t);
   const modelName = `${entry.provider}/${entry.model.split(":")[0].split("/").pop()}`;
   const latencyTip =
     entry.latencyMs == null

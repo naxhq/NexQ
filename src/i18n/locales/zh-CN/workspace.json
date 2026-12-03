@@ -46,7 +46,8 @@
     "notCopiedTitle": "未复制",
     "notCopiedBody": "会议、聊天和记忆。搜索文件夹文本的权限：请在副本中重新允许。它不会成为默认工作区。",
     "nameLabel": "副本的名称",
-    "nameClash": "已有另一个工作区使用这个名称。"
+    "nameClash": "已有另一个工作区使用这个名称。",
+    "defaultName": "{{name}} 副本"
   },
   "contextMeter": {
     "instructionsBar": "指令",

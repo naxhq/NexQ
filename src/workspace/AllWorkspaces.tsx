@@ -15,21 +15,27 @@ import { fieldClass, hintClass } from "./styles";
 export type WorkspaceSort = "manual" | "name" | "activity" | "meetings";
 
 /** Pinned ones stay first in every order; archived ones come last. */
-export function sortWorkspaces(list: WorkspaceSummary[], sort: WorkspaceSort): WorkspaceSummary[] {
+export function sortWorkspaces(
+  list: WorkspaceSummary[],
+  sort: WorkspaceSort,
+  /** The name people see (General is translated); the saved name by default. */
+  nameOf: (w: WorkspaceSummary) => string = (w) => w.name,
+): WorkspaceSummary[] {
+  const byName = (a: WorkspaceSummary, b: WorkspaceSummary) => nameOf(a).localeCompare(nameOf(b));
   const key = (a: WorkspaceSummary, b: WorkspaceSummary) => {
     switch (sort) {
       case "name":
-        return a.name.localeCompare(b.name);
+        return byName(a, b);
       case "activity":
         return (b.last_activity ?? 0) - (a.last_activity ?? 0);
       case "meetings":
         return b.meeting_count - a.meeting_count;
       default:
-        return a.sort - b.sort || a.name.localeCompare(b.name);
+        return a.sort - b.sort || byName(a, b);
     }
   };
   return [...list].sort(
-    (a, b) => Number(a.archived) - Number(b.archived) || Number(b.pinned) - Number(a.pinned) || key(a, b) || a.name.localeCompare(b.name),
+    (a, b) => Number(a.archived) - Number(b.archived) || Number(b.pinned) - Number(a.pinned) || key(a, b) || byName(a, b),
   );
 }
 
@@ -90,7 +96,7 @@ export function AllWorkspaces({ onOpenMeeting }: { onOpenMeeting: (workspaceId: 
     const list = workspaces.filter(
       (w) => (showArchived || !w.archived) && (!q || w.name.toLowerCase().includes(q) || workspaceDisplayName(w, t).toLowerCase().includes(q) || w.description.toLowerCase().includes(q)),
     );
-    return sortWorkspaces(list, sort);
+    return sortWorkspaces(list, sort, (w) => workspaceDisplayName(w, t));
   }, [workspaces, query, sort, showArchived, t]);
   const waves = useWaves(shown.map((w) => w.id));
 

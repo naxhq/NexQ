@@ -56,7 +56,8 @@
     "notCopiedTitle": "Não copiado",
     "notCopiedBody": "Reuniões, chats e memória. A permissão para pesquisar o texto de uma pasta: permita de novo na cópia. Ela não vira o padrão.",
     "nameLabel": "Nome da cópia",
-    "nameClash": "Outro espaço de trabalho já tem este nome."
+    "nameClash": "Outro espaço de trabalho já tem este nome.",
+    "defaultName": "{{name}} (cópia)"
   },
   "contextMeter": {
     "instructionsBar": "Instruções",

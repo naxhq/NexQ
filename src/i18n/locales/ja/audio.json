@@ -239,6 +239,7 @@
     "thisProvider": "この音声認識プロバイダー",
     "thisModel": "（このモデル）",
     "whisperModel": "Whisperの{{model}}モデル",
-    "whisperSelected": "選択中のWhisperモデル"
+    "whisperSelected": "選択中のWhisperモデル",
+    "notTranscribed": "{{side}}は文字起こしされません。{{name}}では言語を検出できません。「音声とデバイス」で変更するか、言語を選択してください。"
   }
 }

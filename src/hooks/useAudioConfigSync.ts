@@ -14,7 +14,8 @@ import { useDevLogStore } from "../stores/devLogStore";
 import { useTranscriptStore } from "../stores/transcriptStore";
 import { setPartyLanguage, startCapturePerParty } from "../lib/ipc";
 import { skipYouStt } from "../lib/audioMode";
-import { AUTO_DETECT_REFUSAL_PREFIX, autoDetectRefusalSentences } from "../lib/sttLanguages";
+import { AUTO_DETECT_REFUSAL_PREFIX } from "../lib/sttLanguages";
+import { joinSentences, localizedRefusalSentences } from "../lib/captureWarnings";
 import { captureKey, languageOnlyChange, overrideKey, type AppliedAudioConfig } from "../lib/audioConfigKeys";
 import { useCaptureSyncStore } from "../stores/captureSyncStore";
 
@@ -162,7 +163,10 @@ export function useAudioConfigSync() {
         }
         pendingConfigRef.current = null;
         const warning = refused
-          ? `${autoDetectRefusalSentences(msg).join(" ") || msg} ${i18n.t("app:capture.keepsSetup")}`
+          ? joinSentences([
+              joinSentences(localizedRefusalSentences(msg, latestConfig)) || msg,
+              i18n.t("app:capture.keepsSetup"),
+            ])
           : i18n.t("app:capture.switchFailed", { error: msg });
         import("@tauri-apps/api/event")
           .then(({ emit }) => emit("capture_warning", warning))

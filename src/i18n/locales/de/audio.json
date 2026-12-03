@@ -239,6 +239,7 @@
     "thisProvider": "diesem Anbieter für die Spracherkennung",
     "thisModel": "(dieses Modell)",
     "whisperModel": "dem Whisper-Modell {{model}}",
-    "whisperSelected": "dem ausgewählten Whisper-Modell"
+    "whisperSelected": "dem ausgewählten Whisper-Modell",
+    "notTranscribed": "Die Seite „{{side}}“ wird nicht transkribiert: {{name}} kann die Sprache nicht erkennen. Ändern Sie das unter „Audio und Geräte“ oder wählen Sie eine Sprache."
   }
 }

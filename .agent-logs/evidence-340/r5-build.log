@@ -1,0 +1,370 @@
+
+> nexq@3.3.0 build
+> tsc && vite build
+
+[36mvite v8.4.0 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 3546 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                   0.56 kB │ gzip:   0.34 kB
+dist/assets/TalkingPointsEditor-CT99nYju.css                      0.51 kB │ gzip:   0.25 kB
+dist/assets/LazyRichEditor-CdrWNm3M.css                           8.26 kB │ gzip:   2.12 kB
+dist/assets/jump--Yg3lE5-.css                                     9.04 kB │ gzip:   2.39 kB
+dist/assets/OverlayView-g-dd8j_2.css                              9.79 kB │ gzip:   2.30 kB
+dist/assets/index-50iknh-x.css                                  113.11 kB │ gzip:  19.70 kB
+dist/assets/version-DuyFw7XU.js                                   0.06 kB │ gzip:   0.08 kB
+dist/assets/WorkspaceDialog-CO28KF1Z.js                           0.14 kB │ gzip:   0.13 kB
+dist/assets/chevron-left-y55wX-zn.js                              0.16 kB │ gzip:   0.16 kB
+dist/assets/arrow-left-C7dk8Psj.js                                0.19 kB │ gzip:   0.18 kB
+dist/assets/undo-2-DNPwyilJ.js                                    0.23 kB │ gzip:   0.19 kB
+dist/assets/copy-iLZEiI73.js                                      0.26 kB │ gzip:   0.22 kB
+dist/assets/external-link-Cz3x73Qp.js                             0.28 kB │ gzip:   0.22 kB
+dist/assets/list-checks-XKlQ7rNq.js                               0.30 kB │ gzip:   0.20 kB
+dist/assets/circle-exclamation-point-Dhm_SFCm.js                  0.33 kB │ gzip:   0.23 kB
+dist/assets/languages-Dtnfd23v.js                                 0.34 kB │ gzip:   0.23 kB
+dist/assets/time-Dlfo3vA2.js                                      0.35 kB │ gzip:   0.22 kB
+dist/assets/trash-BWxjh5bL.js                                     0.37 kB │ gzip:   0.24 kB
+dist/assets/grip-vertical-D67MdVy4.js                             0.40 kB │ gzip:   0.21 kB
+dist/assets/message-square-DEfxgbtt.js                            0.40 kB │ gzip:   0.28 kB
+dist/assets/KeyActionTip-BmzLnaCZ.js                              0.40 kB │ gzip:   0.25 kB
+dist/assets/notebook-text-CrQlQerD.js                             0.44 kB │ gzip:   0.27 kB
+dist/assets/sliders-horizontal-CkYkpAhc.js                        0.45 kB │ gzip:   0.25 kB
+dist/assets/endMeetingSave-BOpmUy_Z.js                            0.45 kB │ gzip:   0.34 kB
+dist/assets/eye-off-ByP_hF5V.js                                   0.46 kB │ gzip:   0.29 kB
+dist/assets/eye-DDgJPw23.js                                       0.49 kB │ gzip:   0.30 kB
+dist/assets/star-B3aexo0f.js                                      0.50 kB │ gzip:   0.31 kB
+dist/assets/wrench-DQWv53IT.js                                    0.59 kB │ gzip:   0.36 kB
+dist/assets/wand-sparkles-DAYI3nJw.js                             0.69 kB │ gzip:   0.37 kB
+dist/assets/DemoBadge-bA5YqO5p.js                                 0.69 kB │ gzip:   0.44 kB
+dist/assets/rolldown-runtime-BLXQ4ufn.js                          0.77 kB │ gzip:   0.44 kB
+dist/assets/server-Nf3kAysE.js                                    0.79 kB │ gzip:   0.36 kB
+dist/assets/images-DK-byfU9.js                                    0.79 kB │ gzip:   0.56 kB
+dist/assets/images-BSYmy1Ix.js                                    0.82 kB │ gzip:   0.45 kB
+dist/assets/sparkles-DRQd8XYD.js                                  0.89 kB │ gzip:   0.44 kB
+dist/assets/images-oH8GJgvQ.js                                    0.97 kB │ gzip:   0.51 kB
+dist/assets/images-Ce5Rsj16.js                                    0.98 kB │ gzip:   0.54 kB
+dist/assets/images-B0pALrSx.js                                    0.98 kB │ gzip:   0.53 kB
+dist/assets/images-CAkvTzA6.js                                    1.04 kB │ gzip:   0.55 kB
+dist/assets/dist-js-9DT9ygXj.js                                   1.09 kB │ gzip:   0.48 kB
+dist/assets/images-Dp9_TUps.js                                    1.09 kB │ gzip:   0.64 kB
+dist/assets/dist-js-Bzd-jzuy.js                                   1.38 kB │ gzip:   0.67 kB
+dist/assets/common-DEFHDUbk.js                                    1.56 kB │ gzip:   1.01 kB
+dist/assets/ModelField-DcYNnajV.js                                1.72 kB │ gzip:   0.85 kB
+dist/assets/audioPlayerStore-BqwLIH5x.js                          1.80 kB │ gzip:   0.76 kB
+dist/assets/common-jyObm0Gq.js                                    1.85 kB │ gzip:   0.92 kB
+dist/assets/common-DHR5DqoL.js                                    1.91 kB │ gzip:   0.93 kB
+dist/assets/common-fpecvv7y.js                                    1.92 kB │ gzip:   1.07 kB
+dist/assets/calendar-I2Kj2BsW.js                                  1.93 kB │ gzip:   0.98 kB
+dist/assets/liveBrief-DjOzCId9.js                                 1.94 kB │ gzip:   0.94 kB
+dist/assets/common-CobHf8Mw.js                                    1.99 kB │ gzip:   0.95 kB
+dist/assets/liveBrief-CsWQiU5W.js                                 2.00 kB │ gzip:   1.22 kB
+dist/assets/common-C_3DsF5R.js                                    2.02 kB │ gzip:   0.96 kB
+dist/assets/liveBrief-DeQJVLLU.js                                 2.16 kB │ gzip:   1.05 kB
+dist/assets/liveBrief-qYqi9Xdt.js                                 2.17 kB │ gzip:   1.06 kB
+dist/assets/windowReset-B5YfgJbv.js                               2.17 kB │ gzip:   0.91 kB
+dist/assets/CloneDialog-CyZH_wGn.js                               2.27 kB │ gzip:   1.01 kB
+dist/assets/liveBrief-CY-a9H5K.js                                 2.27 kB │ gzip:   1.12 kB
+dist/assets/liveBrief-CRoxmEMi.js                                 2.31 kB │ gzip:   1.13 kB
+dist/assets/calendar-JlnaAXCb.js                                  2.36 kB │ gzip:   1.07 kB
+dist/assets/calendar-CzEMTIsZ.js                                  2.42 kB │ gzip:   1.34 kB
+dist/assets/useMemoryModel-RqhyFVKy.js                            2.50 kB │ gzip:   1.09 kB
+dist/assets/TalkingPointsDialog-DMKiBib_.js                       2.52 kB │ gzip:   1.16 kB
+dist/assets/calendar-DDx2Bq4K.js                                  2.62 kB │ gzip:   1.18 kB
+dist/assets/sourcesActions-C3JXFT0C.js                            2.68 kB │ gzip:   1.19 kB
+dist/assets/calendar-D6Sl-a_C.js                                  2.68 kB │ gzip:   1.20 kB
+dist/assets/calendar-Gcnb5HGS.js                                  2.81 kB │ gzip:   1.27 kB
+dist/assets/liveBrief-CltAtqPT.js                                 2.88 kB │ gzip:   1.31 kB
+dist/assets/calendar-CEz_8WEi.js                                  2.90 kB │ gzip:   1.31 kB
+dist/assets/OverlayResizeHandles-D0GDaSHJ.js                      2.91 kB │ gzip:   1.21 kB
+dist/assets/DeleteWorkspaceDialog-GVDGtzUC.js                     3.07 kB │ gzip:   1.35 kB
+dist/assets/calllog-Cn5c218s.js                                   3.22 kB │ gzip:   1.73 kB
+dist/assets/chatContext-Dp4qs_IZ.js                               3.26 kB │ gzip:   1.48 kB
+dist/assets/TalkingPointsSection-BhjwON9h.js                      3.27 kB │ gzip:   1.48 kB
+dist/assets/calllog-DhMAXTAO.js                                   3.27 kB │ gzip:   1.39 kB
+dist/assets/chatContext-DsvQ9_4N.js                               3.27 kB │ gzip:   1.28 kB
+dist/assets/calendar-DYJgQyoI.js                                  3.42 kB │ gzip:   1.46 kB
+dist/assets/SelectionToolbar-Btln-PZX.js                          3.53 kB │ gzip:   1.42 kB
+dist/assets/calllog-TTnp9R9r.js                                   3.65 kB │ gzip:   1.65 kB
+dist/assets/chatContext-lBv3XSOY.js                               3.70 kB │ gzip:   1.45 kB
+dist/assets/chatContext-D54m-3Ge.js                               3.80 kB │ gzip:   1.47 kB
+dist/assets/liveBriefStore-7GlqZyRl.js                            3.82 kB │ gzip:   1.54 kB
+dist/assets/connect-D4MoMgPb.js                                   3.87 kB │ gzip:   1.59 kB
+dist/assets/calllog-BcL6YxIn.js                                   3.90 kB │ gzip:   1.68 kB
+dist/assets/chatContext-Dflfa5Cp.js                               3.92 kB │ gzip:   1.51 kB
+dist/assets/calllog-BwvnFujF.js                                   3.92 kB │ gzip:   1.66 kB
+dist/assets/calllog-BPJw5r1v.js                                   3.95 kB │ gzip:   1.65 kB
+dist/assets/connect-BkS8UD7N.js                                   4.02 kB │ gzip:   1.85 kB
+dist/assets/chatContext-CWGR6wgq.js                               4.04 kB │ gzip:   1.52 kB
+dist/assets/calllog-T8Y3VZEr.js                                   4.06 kB │ gzip:   1.88 kB
+dist/assets/chatContext-BNFq17NY.js                               4.26 kB │ gzip:   1.56 kB
+dist/assets/connect-B4cgOSRt.js                                   4.36 kB │ gzip:   1.66 kB
+dist/assets/connect-B7W-JPH0.js                                   4.43 kB │ gzip:   1.67 kB
+dist/assets/connect-B4yPH3en.js                                   4.62 kB │ gzip:   1.79 kB
+dist/assets/connect-D58ELqVG.js                                   4.72 kB │ gzip:   1.81 kB
+dist/assets/BriefSettingsForm-w7qsKRWV.js                         4.81 kB │ gzip:   1.38 kB
+dist/assets/azureMaiSdk-IYqJhZ_R.js                               4.96 kB │ gzip:   2.20 kB
+dist/assets/DevLogPanel-Co4w3xf_.js                               4.98 kB │ gzip:   1.86 kB
+dist/assets/help-C_94o_ye.js                                      4.98 kB │ gzip:   2.77 kB
+dist/assets/connect-C45Eqf-Y.js                                   5.15 kB │ gzip:   1.91 kB
+dist/assets/LibraryDialogs-BpTwn2EB.js                            5.30 kB │ gzip:   2.10 kB
+dist/assets/settings-translation-C0tX9oFD.js                      5.37 kB │ gzip:   2.26 kB
+dist/assets/settings-translation-CydqAyba.js                      5.51 kB │ gzip:   2.63 kB
+dist/assets/help-Dy6ymATE.js                                      5.74 kB │ gzip:   2.51 kB
+dist/assets/help-CnpCNGNp.js                                      5.75 kB │ gzip:   2.51 kB
+dist/assets/StarPrompt-hUUtAhp-.js                                5.80 kB │ gzip:   2.42 kB
+dist/assets/help-Bm6a47j0.js                                      5.96 kB │ gzip:   2.69 kB
+dist/assets/settings-translation-BhycHS2g.js                      6.08 kB │ gzip:   2.51 kB
+dist/assets/settings-translation-CbBn2OjR.js                      6.14 kB │ gzip:   2.45 kB
+dist/assets/models-BCo501l3.js                                    6.15 kB │ gzip:   2.46 kB
+dist/assets/help-Ntfz8M6E.js                                      6.29 kB │ gzip:   2.74 kB
+dist/assets/liveNotes-BIMZy6zh.js                                 6.32 kB │ gzip:   2.56 kB
+dist/assets/liveNotes-BZmh9WIT.js                                 6.36 kB │ gzip:   3.08 kB
+dist/assets/settings-translation-YGCm_uPa.js                      6.43 kB │ gzip:   2.58 kB
+dist/assets/models-CQef68-2.js                                    6.46 kB │ gzip:   3.06 kB
+dist/assets/settings-translation-AvGgGK5i.js                      6.54 kB │ gzip:   2.67 kB
+dist/assets/AllWorkspaces-kT8snvyI.js                             6.62 kB │ gzip:   2.36 kB
+dist/assets/help-7pmV6gcn.js                                      6.77 kB │ gzip:   2.95 kB
+dist/assets/launcher-BhS4608b.js                                  6.77 kB │ gzip:   3.40 kB
+dist/assets/models-CXZZ9HwC.js                                    6.87 kB │ gzip:   2.75 kB
+dist/assets/settings-llm-lChgLJSg.js                              6.87 kB │ gzip:   2.82 kB
+dist/assets/models-BQPH5U2Q.js                                    6.89 kB │ gzip:   2.77 kB
+dist/assets/launcher-CAnpNvZx.js                                  6.89 kB │ gzip:   2.81 kB
+dist/assets/meeting-u4pC9uts.js                                   6.97 kB │ gzip:   3.20 kB
+dist/assets/vocabulary-BsJRKNDy.js                                7.01 kB │ gzip:   2.95 kB
+dist/assets/settings-context-U5vqpY1I.js                          7.02 kB │ gzip:   3.34 kB
+dist/assets/settings-context-DEaEJBJh.js                          7.04 kB │ gzip:   2.83 kB
+dist/assets/models-B8tj9m3D.js                                    7.12 kB │ gzip:   2.89 kB
+dist/assets/stats-zR-o5yZI.js                                     7.12 kB │ gzip:   3.12 kB
+dist/assets/stats-NB0TcCDK.js                                     7.13 kB │ gzip:   2.65 kB
+dist/assets/liveNotes-DB-0MUoW.js                                 7.16 kB │ gzip:   2.93 kB
+dist/assets/settings-llm-DRnP9yeT.js                              7.17 kB │ gzip:   3.36 kB
+dist/assets/settings-ai-DEGXmzFy.js                               7.18 kB │ gzip:   2.87 kB
+dist/assets/meeting-CzsEKQHB.js                                   7.19 kB │ gzip:   2.72 kB
+dist/assets/settings-ai-DXWBucL7.js                               7.23 kB │ gzip:   3.50 kB
+dist/assets/liveNotes-CVJZkOCN.js                                 7.27 kB │ gzip:   2.90 kB
+dist/assets/UpdateDialog-CXenq_Rx.js                              7.30 kB │ gzip:   2.84 kB
+dist/assets/vocabulary-a23IbfpL.js                                7.35 kB │ gzip:   2.55 kB
+dist/assets/settings-translation-blUqmDsd.js                      7.37 kB │ gzip:   2.82 kB
+dist/assets/models-DmUR0hbG.js                                    7.38 kB │ gzip:   2.86 kB
+dist/assets/liveNotes-DFmRYM5B.js                                 7.66 kB │ gzip:   3.03 kB
+dist/assets/settings-llm-BgmShPio.js                              7.72 kB │ gzip:   3.13 kB
+dist/assets/meetingTranscript-HaYWD8CP.js                         7.73 kB │ gzip:   3.42 kB
+dist/assets/liveNotes-BKps0lVU.js                                 7.82 kB │ gzip:   3.08 kB
+dist/assets/meetingTranscript-BRj4y6Br.js                         7.82 kB │ gzip:   2.87 kB
+dist/assets/settings-llm-BA2lr-qR.js                              7.83 kB │ gzip:   3.12 kB
+dist/assets/launcher-D6C__W9f.js                                  7.90 kB │ gzip:   3.14 kB
+dist/assets/launcher-BvYtqd82.js                                  7.91 kB │ gzip:   3.15 kB
+dist/assets/launcher-CVQ1c_i3.js                                  8.03 kB │ gzip:   3.32 kB
+dist/assets/settings-llm-BkzadUOA.js                              8.05 kB │ gzip:   3.22 kB
+dist/assets/settings-ai-DH5iBwmo.js                               8.11 kB │ gzip:   3.16 kB
+dist/assets/stats-PD3MEQCc.js                                     8.13 kB │ gzip:   3.05 kB
+dist/assets/settings-cli-A8wwllA9.js                              8.16 kB │ gzip:   2.80 kB
+dist/assets/settings-context-CZFAWMiV.js                          8.21 kB │ gzip:   3.25 kB
+dist/assets/talkingPoints-D8AhMS-2.js                             8.21 kB │ gzip:   3.36 kB
+dist/assets/liveNotes-C6Qs1Ibw.js                                 8.23 kB │ gzip:   3.29 kB
+dist/assets/stats-C119l2vE.js                                     8.24 kB │ gzip:   2.95 kB
+dist/assets/stats-CnegQJLQ.js                                     8.27 kB │ gzip:   2.98 kB
+dist/assets/settings-cli-CJHpOm4c.js                              8.30 kB │ gzip:   3.29 kB
+dist/assets/meeting-Dc7XSv6o.js                                   8.32 kB │ gzip:   3.06 kB
+dist/assets/launcher-D0GtO87g.js                                  8.34 kB │ gzip:   3.30 kB
+dist/assets/meeting-CuAk2lh6.js                                   8.34 kB │ gzip:   3.06 kB
+dist/assets/settings-context-Dl117Eo5.js                          8.38 kB │ gzip:   3.15 kB
+dist/assets/settings-llm-oqtsIFpE.js                              8.40 kB │ gzip:   3.28 kB
+dist/assets/talkingPoints-CxGHY2yk.js                             8.45 kB │ gzip:   4.12 kB
+dist/assets/settings-ai-YWRVvh1x.js                               8.48 kB │ gzip:   3.25 kB
+dist/assets/settings-ai-BqD9HYYY.js                               8.48 kB │ gzip:   3.34 kB
+dist/assets/meeting-CI9VmJFv.js                                   8.51 kB │ gzip:   3.17 kB
+dist/assets/settings-context-DoWbRGpk.js                          8.62 kB │ gzip:   3.16 kB
+dist/assets/settings-ai-Gowik_je.js                               8.63 kB │ gzip:   3.31 kB
+dist/assets/models-pi6fgoKC.js                                    8.65 kB │ gzip:   3.25 kB
+dist/assets/stats-DSbZJk34.js                                     8.65 kB │ gzip:   3.23 kB
+dist/assets/launcher-BeF_wFzu.js                                  8.66 kB │ gzip:   3.54 kB
+dist/assets/vocabulary-CQ3qpYF8.js                                8.73 kB │ gzip:   2.94 kB
+dist/assets/export-3PRAkkAo.js                                    8.75 kB │ gzip:   3.09 kB
+dist/assets/context-CcJe6Wjt.js                                   8.79 kB │ gzip:   3.86 kB
+dist/assets/meeting-DjNjph0B.js                                   8.87 kB │ gzip:   3.26 kB
+dist/assets/meetingTranscript-B3lkcEIv.js                         8.88 kB │ gzip:   3.19 kB
+dist/assets/stats-kGRjW4Ea.js                                     8.90 kB │ gzip:   3.12 kB
+dist/assets/settings-context-B1co88Gy.js                          8.94 kB │ gzip:   3.34 kB
+dist/assets/meetingTranscript--_ViXeqO.js                         9.08 kB │ gzip:   3.18 kB
+dist/assets/settings-cli-D3pAc7Ap.js                              9.09 kB │ gzip:   3.02 kB
+dist/assets/vocabulary-DQVaUt-l.js                                9.09 kB │ gzip:   3.14 kB
+dist/assets/vocabulary-CzYD7342.js                                9.18 kB │ gzip:   2.89 kB
+dist/assets/settings-llm-hv4C56Yk.js                              9.23 kB │ gzip:   3.58 kB
+dist/assets/meetingTranscript-BbMsSRkC.js                         9.23 kB │ gzip:   3.39 kB
+dist/assets/meeting-HVX6GFDA.js                                   9.24 kB │ gzip:   3.47 kB
+dist/assets/vocabulary-DSQ-NSPY.js                                9.24 kB │ gzip:   2.85 kB
+dist/assets/context-BQK8cYcJ.js                                   9.30 kB │ gzip:   3.23 kB
+dist/assets/settings-cli-BvWE5mgR.js                              9.45 kB │ gzip:   3.11 kB
+dist/assets/talkingPoints-REIBIetx.js                             9.46 kB │ gzip:   3.86 kB
+dist/assets/talkingPoints-CEh3iwPK.js                             9.56 kB │ gzip:   3.82 kB
+dist/assets/meetingTranscript-or5rTfIc.js                         9.60 kB │ gzip:   3.36 kB
+dist/assets/settings-ai-CA49YrnB.js                               9.66 kB │ gzip:   3.70 kB
+dist/assets/vocabulary-CU8pMOwL.js                                9.67 kB │ gzip:   3.00 kB
+dist/assets/meetingTranscript-CAuxK7Yj.js                         9.79 kB │ gzip:   3.54 kB
+dist/assets/settings-sources-DeIaEbVD.js                          9.82 kB │ gzip:   3.42 kB
+dist/assets/settings-cli-W0XKlYgl.js                              9.84 kB │ gzip:   3.24 kB
+dist/assets/settings-cli-5GIYYO8M.js                              9.90 kB │ gzip:   3.20 kB
+dist/assets/talkingPoints-CG0OJMoz.js                             9.92 kB │ gzip:   3.98 kB
+dist/assets/chat-DnUetZCC.js                                      9.94 kB │ gzip:   4.49 kB
+dist/assets/talkingPoints-DUxTNhot.js                             9.98 kB │ gzip:   3.97 kB
+dist/assets/settings-sources-DBEpsR-q.js                         10.10 kB │ gzip:   3.97 kB
+dist/assets/liveNotesStore-4qt5RwUA.js                           10.10 kB │ gzip:   4.01 kB
+dist/assets/settings-context-D7DG57sG.js                         10.23 kB │ gzip:   3.56 kB
+dist/assets/chat-C69HR4a9.js                                     10.45 kB │ gzip:   3.80 kB
+dist/assets/context-D3Ygt6vI.js                                  10.85 kB │ gzip:   3.80 kB
+dist/assets/context-DPLb8Cbf.js                                  10.85 kB │ gzip:   3.98 kB
+dist/assets/AddMcpServerDialog-BPzLlpak.js                       11.04 kB │ gzip:   3.55 kB
+dist/assets/talkingPoints-Dhojwhoz.js                            11.05 kB │ gzip:   4.31 kB
+dist/assets/audio-BSdt2mEh.js                                    11.13 kB │ gzip:   4.10 kB
+dist/assets/audio-CeY1sZ6N.js                                    11.25 kB │ gzip:   4.77 kB
+dist/assets/context-D7sLtKxA.js                                  11.28 kB │ gzip:   3.73 kB
+dist/assets/context-B0El8Pf-.js                                  11.39 kB │ gzip:   3.76 kB
+dist/assets/settings-sources-DV7VqjAz.js                         11.51 kB │ gzip:   3.78 kB
+dist/assets/settings-sources-B21stIpF.js                         11.56 kB │ gzip:   3.81 kB
+dist/assets/settings-cli-B1YHhBhA.js                             11.73 kB │ gzip:   3.56 kB
+dist/assets/context-DcngdDQM.js                                  11.99 kB │ gzip:   3.91 kB
+dist/assets/settings-sources-CbWFT5tW.js                         12.01 kB │ gzip:   3.96 kB
+dist/assets/settings-sources-zGKI06We.js                         12.11 kB │ gzip:   3.98 kB
+dist/assets/chat-DSQC6o0A.js                                     12.23 kB │ gzip:   4.47 kB
+dist/assets/audio-CQ5qblY7.js                                    12.26 kB │ gzip:   4.46 kB
+dist/assets/wizard-YsvYZZAG.js                                   12.51 kB │ gzip:   4.71 kB
+dist/assets/audio-BCalq6gP.js                                    12.58 kB │ gzip:   4.54 kB
+dist/assets/chat-D-rq1XYA.js                                     12.58 kB │ gzip:   4.35 kB
+dist/assets/useThemSource-BvuF45vb.js                            12.62 kB │ gzip:   5.72 kB
+dist/assets/wizard-CFj32Y6Q.js                                   12.65 kB │ gzip:   5.52 kB
+dist/assets/chat-D55Va_2b.js                                     12.69 kB │ gzip:   4.43 kB
+dist/assets/audio-YUwTCys9.js                                    12.79 kB │ gzip:   4.62 kB
+dist/assets/TestSearchDialog-CtuwyjM6.js                         12.84 kB │ gzip:   3.66 kB
+dist/assets/displayNames-BkmM_TE0.js                             12.85 kB │ gzip:   5.45 kB
+dist/assets/chat-0wkPX4FU.js                                     13.20 kB │ gzip:   4.67 kB
+dist/assets/audio-Dqe35g8a.js                                    13.44 kB │ gzip:   4.75 kB
+dist/assets/chat-CfSsMTAI.js                                     13.45 kB │ gzip:   4.61 kB
+dist/assets/settings-sources-DVCFrKvR.js                         13.69 kB │ gzip:   4.13 kB
+dist/assets/SourcesModal-DF-Z0eAJ.js                             13.80 kB │ gzip:   5.32 kB
+dist/assets/wizard-DAAM4Wez.js                                   14.22 kB │ gzip:   5.19 kB
+dist/assets/wizard-CORP3bsT.js                                   14.47 kB │ gzip:   5.26 kB
+dist/assets/wizard-BIrQf1Nz.js                                   14.51 kB │ gzip:   5.48 kB
+dist/assets/MemorySection-Cjb99EMy.js                            14.80 kB │ gzip:   5.22 kB
+dist/assets/audio-CE4XY76M.js                                    15.16 kB │ gzip:   5.04 kB
+dist/assets/MeetingPrompt-Czak-1EF.js                            15.27 kB │ gzip:   4.90 kB
+dist/assets/wizard-DxvAN_iZ.js                                   15.34 kB │ gzip:   5.40 kB
+dist/assets/overlay-DT43vkCx.js                                  15.89 kB │ gzip:   6.86 kB
+dist/assets/overlay-B7m17YSz.js                                  15.91 kB │ gzip:   5.83 kB
+dist/assets/app-C6dyCpC0.js                                      16.26 kB │ gzip:   7.35 kB
+dist/assets/voiceprint-CN9mTvLo.js                               16.63 kB │ gzip:   5.79 kB
+dist/assets/settings-stt-sxS_Piec.js                             16.67 kB │ gzip:   6.05 kB
+dist/assets/wizard-B8EHGl0Q.js                                   16.77 kB │ gzip:   5.74 kB
+dist/assets/settings-stt-B16tJx_n.js                             16.82 kB │ gzip:   6.87 kB
+dist/assets/overlay-B-5CuCnx.js                                  18.17 kB │ gzip:   6.52 kB
+dist/assets/overlay-8CqsBBdO.js                                  18.45 kB │ gzip:   6.83 kB
+dist/assets/overlay-Dp8Amgk7.js                                  18.66 kB │ gzip:   6.58 kB
+dist/assets/settings-stt-RW3pSEuJ.js                             18.99 kB │ gzip:   6.52 kB
+dist/assets/settings-stt-Bp9LmJFH.js                             19.47 kB │ gzip:   6.57 kB
+dist/assets/settings-stt-DiUzKw9m.js                             19.54 kB │ gzip:   6.84 kB
+dist/assets/app-5rI5gvr0.js                                      19.54 kB │ gzip:   7.31 kB
+dist/assets/app-KvjIp1P6.js                                      19.56 kB │ gzip:   7.11 kB
+dist/assets/overlay-CRx5wM9O.js                                  19.60 kB │ gzip:   6.79 kB
+dist/assets/workspace-DhUQreVn.js                                19.60 kB │ gzip:   7.56 kB
+dist/assets/app-BNQ2vs7I.js                                      19.73 kB │ gzip:   7.13 kB
+dist/assets/workspace-BlPJFQD7.js                                20.19 kB │ gzip:   6.69 kB
+dist/assets/StatsView-Bz_z3yOB.js                                20.50 kB │ gzip:   6.32 kB
+dist/assets/overlay-DfS2TNOi.js                                  20.58 kB │ gzip:   7.13 kB
+dist/assets/app-Dsj0zV1s.js                                      20.69 kB │ gzip:   7.32 kB
+dist/assets/settings-stt-rMJLAnOg.js                             20.71 kB │ gzip:   6.90 kB
+dist/assets/app-COzOz272.js                                      21.50 kB │ gzip:   7.71 kB
+dist/assets/TalkingPointsEditor-DhghgAu5.js                      22.51 kB │ gzip:   7.32 kB
+dist/assets/settings-stt-A6qmgIjG.js                             22.69 kB │ gzip:   7.33 kB
+dist/assets/workspace-z4x4GTkI.js                                24.28 kB │ gzip:   7.76 kB
+dist/assets/LazyRichEditor-DkVqJ1nw.js                           24.62 kB │ gzip:   8.83 kB
+dist/assets/workspace-3itTiVeK.js                                24.96 kB │ gzip:   7.54 kB
+dist/assets/workspace-BSUpD3Fu.js                                25.02 kB │ gzip:   7.61 kB
+dist/assets/workspace-z6_S8_Ak.js                                26.04 kB │ gzip:   7.81 kB
+dist/assets/workspace-_7duSvhp.js                                26.32 kB │ gzip:   7.91 kB
+dist/assets/settings-CmwSdlD9.js                                 27.89 kB │ gzip:  11.87 kB
+dist/assets/jump-CYxl7Wsv.js                                     27.96 kB │ gzip:   9.61 kB
+dist/assets/settings-B-sr_q0N.js                                 27.97 kB │ gzip:  10.42 kB
+dist/assets/settings-B31OFIwa.js                                 31.67 kB │ gzip:  11.32 kB
+dist/assets/settings-DShi2-I8.js                                 32.60 kB │ gzip:  11.43 kB
+dist/assets/settings-ZukmRXrF.js                                 33.00 kB │ gzip:  11.96 kB
+dist/assets/DemoPicker-C5Mrp_gQ.js                               33.17 kB │ gzip:  10.06 kB
+dist/assets/settings-BDpp-oHB.js                                 34.72 kB │ gzip:  11.98 kB
+dist/assets/settings-Da25_5kC.js                                 38.21 kB │ gzip:  12.38 kB
+dist/assets/ServiceStatusBar-Dm88HJ1N.js                         49.94 kB │ gzip:  14.00 kB
+dist/assets/FirstRunWizard-RzXGU9eg.js                           57.86 kB │ gzip:  13.48 kB
+dist/assets/answerMarkdown-Dvye6vGb.js                          160.41 kB │ gzip:  48.59 kB
+dist/assets/MeetingDetailsContainer-DmBf2813.js                 165.17 kB │ gzip:  44.14 kB
+dist/assets/LauncherView-jLH7Lpe2.js                            264.40 kB │ gzip:  74.01 kB
+dist/assets/SettingsOverlay-DxT4KpMM.js                         302.23 kB │ gzip:  73.24 kB
+dist/assets/OverlayView-CxeSGsW0.js                             303.31 kB │ gzip:  87.98 kB
+dist/assets/RichEditor-CsOZ5LIT.js                              379.01 kB │ gzip: 116.93 kB
+dist/assets/microsoft.cognitiveservices.speech.sdk-VSnwdr3Q.js  384.36 kB │ gzip:  78.07 kB
+dist/assets/index-Dh8y-7UW.js                                   663.69 kB │ gzip: 203.65 kB
+
+[33m[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/i18n/index.ts is dynamically imported by src/stores/meetingStore.ts but also statically imported by src/App.tsx, src/calllog/CallLogEntry.tsx, src/calllog/CallLogPanel.tsx, src/calllog/PromptViewer.tsx, src/calllog/stats.ts, ..., dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] node_modules/@tauri-apps/api/event.js is dynamically imported by src/hooks/useAudioConfigSync.ts, src/hooks/useWindowPlacement.ts, src/launcher/LauncherView.tsx, src/lib/windows.ts, src/live-brief/openSource.ts, ... but also statically imported by node_modules/@tauri-apps/api/webview.js, node_modules/@tauri-apps/api/webviewWindow.js, node_modules/@tauri-apps/api/window.js, node_modules/@tauri-apps/plugin-store/dist-js/index.js, src/App.tsx, ..., dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] node_modules/@tauri-apps/api/webviewWindow.js is dynamically imported by src/App.tsx, src/components/DevLogPanel.tsx, src/lib/windowReset.ts, src/lib/windows.ts, src/overlay/OverlayView.tsx, ... but also statically imported by src/hooks/useGlobalShortcut.ts, src/hooks/useStarPrompt.ts, src/hooks/useUpdater.ts, src/lib/azureMaiBridge.ts, src/lib/logger.ts, ..., dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/lib/ipc.ts is dynamically imported by src/App.tsx, src/components/ServiceStatusBar.tsx, src/lib/autoSummary.ts, src/lib/export.ts, src/lib/postMeeting.ts, ... but also statically imported by src/calllog/CallLogPanel.tsx, src/components/DatabaseDamageNotice.tsx, src/components/SelectionToolbar.tsx, src/components/ServiceStatusBar.tsx, src/components/StoreRecoveryNotice.tsx, ..., dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] node_modules/@tauri-apps/plugin-store/dist-js/index.js is dynamically imported by src/lib/postMeetingPending.ts but also statically imported by src/hooks/useStarPrompt.ts, src/hooks/useUpdater.ts, src/stores/aiActionsStore.ts, src/stores/configStore.ts, src/stores/scenarioStore.ts, ..., dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/stores/configStore.ts is dynamically imported by src/lib/postMeeting.ts, src/lib/windowReset.ts, src/lib/windows.ts, src/stores/meetingStore.ts but also statically imported by src/App.tsx, src/calllog/CallLogPanel.tsx, src/components/AgentStatusChip.tsx, src/components/ServiceStatusBar.tsx, src/components/wizard/AudioSetupStep.tsx, ..., dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/stores/transcriptStore.ts is dynamically imported by src/lib/ipc.ts, src/stores/resetMeeting.ts but also statically imported by src/demo/demoEngine.ts, src/demo/scenarios/liveInterview.ts, src/demo/scenarios/liveLecture.ts, src/demo/scenarios/pastMeeting.ts, src/hooks/useAudioConfigSync.ts, ..., dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/lib/speakerLabels.ts is dynamically imported by src/lib/ipc.ts but also statically imported by src/launcher/meeting-details/MeetingDetailsContainer.tsx, src/launcher/meeting-details/TranscriptView.tsx, src/lib/assistSegments.ts, src/lib/displayNames.ts, src/lib/export.ts, ..., dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/stores/speakerStore.ts is dynamically imported by src/lib/ipc.ts, src/stores/meetingStore.ts, src/stores/resetMeeting.ts but also statically imported by src/components/ServiceStatusBar.tsx, src/demo/demoEngine.ts, src/demo/scenarios/liveInterview.ts, src/demo/scenarios/liveLecture.ts, src/demo/scenarios/pastMeeting.ts, ..., dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/stores/toastStore.ts is dynamically imported by src/lib/jobs.ts, src/lib/postMeeting.ts, src/stores/configStore.ts, src/stores/meetingStore.ts but also statically imported by src/App.tsx, src/calllog/CallLogPanel.tsx, src/calllog/PromptViewer.tsx, src/components/RetentionNotice.tsx, src/components/ServiceStatusBar.tsx, ..., dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/lib/events.ts is dynamically imported by src/hooks/useSttSetupIssues.ts, src/lib/autoSummary.ts, src/stores/localDownloadStore.ts but also statically imported by src/App.tsx, src/components/DatabaseDamageNotice.tsx, src/components/RetentionNotice.tsx, src/context/TestSearchDialog.tsx, src/hooks/useActionItemsExtraction.ts, ..., dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/stores/workspaceStore.ts is dynamically imported by src/lib/jobs.ts but also statically imported by src/App.tsx, src/components/RetentionNotice.tsx, src/context/FileUpload.tsx, src/hooks/useDetectedMeetings.ts, src/hooks/useWorkspaceChat.ts, ..., dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/stores/meetingStore.ts is dynamically imported by src/hooks/useTranscript.ts, src/lib/jobs.ts, src/lib/postMeeting.ts, src/lib/windows.ts, src/stores/workspaceStore.ts but also statically imported by src/App.tsx, src/calllog/CallLogPanel.tsx, src/components/ActiveMeetingProvider.tsx, src/components/RetentionNotice.tsx, src/components/ServiceStatusBar.tsx, ..., dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/stores/sourcesStore.ts is dynamically imported by src/workspace/addMaterial.ts but also statically imported by src/App.tsx, src/sources/PersonalSourcesEditor.tsx, src/sources/SourcePills.tsx, src/sources/sourcesActions.ts, src/stores/assistSourcesStore.ts, ..., dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/stores/scenarioStore.ts is dynamically imported by src/stores/meetingStore.ts but also statically imported by src/App.tsx, src/launcher/MeetingCard.tsx, src/launcher/MeetingSetupModal.tsx, src/launcher/meeting-details/ExportDropdown.tsx, src/lib/export.ts, ..., dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/demo/demoStore.ts is dynamically imported by src/hooks/useUpdater.ts, src/stores/meetingStore.ts but also statically imported by src/App.tsx, src/demo/DemoBadge.tsx, src/demo/DemoPicker.tsx, src/demo/demoEngine.ts, src/demo/useDemoShortcut.ts, ..., dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/stores/streamStore.ts is dynamically imported by src/stores/meetingStore.ts, src/stores/resetMeeting.ts but also statically imported by src/components/ServiceStatusBar.tsx, src/components/StreamLatency.tsx, src/demo/demoEngine.ts, src/demo/scenarios/liveInterview.ts, src/demo/scenarios/liveLecture.ts, ..., dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/stores/questionStore.ts is dynamically imported by src/stores/resetMeeting.ts but also statically imported by src/demo/demoEngine.ts, src/lib/autoAnswer.ts, src/overlay/QuestionDetector.tsx, dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/stores/translationStore.ts is dynamically imported by src/stores/meetingStore.ts, src/stores/resetMeeting.ts but also statically imported by src/App.tsx, src/calllog/CallLogPanel.tsx, src/components/SelectionToolbar.tsx, src/demo/demoEngine.ts, src/demo/scenarios/liveInterview.ts, ..., dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/hooks/useWindowPlacement.ts is dynamically imported by src/lib/ipc.ts, src/lib/windowReset.ts but also statically imported by src/App.tsx, dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/lib/transcriptPersistence.ts is dynamically imported by src/stores/meetingStore.ts but also statically imported by src/hooks/useTranscriptPersistence.ts, dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/stores/devLogStore.ts is dynamically imported by src/hooks/useTranscript.ts, src/settings/MeetingAudioSettings.tsx, src/stores/configStore.ts, src/stores/meetingStore.ts, src/stores/resetMeeting.ts but also statically imported by src/components/DevLogPanel.tsx, src/hooks/useAudioConfigSync.ts, src/hooks/useDevLog.ts, dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/stores/callLogStore.ts is dynamically imported by src/stores/meetingStore.ts, src/stores/resetMeeting.ts but also statically imported by src/calllog/CallLogEntry.tsx, src/calllog/CallLogPanel.tsx, src/demo/demoEngine.ts, src/demo/scenarios/liveInterview.ts, src/demo/scenarios/liveLecture.ts, ..., dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/hooks/useDevLog.ts is dynamically imported by src/main.tsx but also statically imported by src/components/ActiveMeetingProvider.tsx, dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/stores/bookmarkStore.ts is dynamically imported by src/stores/meetingStore.ts, src/stores/resetMeeting.ts but also statically imported by src/demo/demoEngine.ts, src/demo/scenarios/liveLecture.ts, src/demo/scenarios/pastMeeting.ts, src/hooks/useBookmarkHotkey.ts, src/launcher/meeting-details/MeetingDetailsContainer.tsx, ..., dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/stores/actionItemStore.ts is dynamically imported by src/stores/meetingStore.ts, src/stores/resetMeeting.ts but also statically imported by src/demo/demoEngine.ts, src/demo/scenarios/liveLecture.ts, src/demo/scenarios/pastMeeting.ts, src/launcher/meeting-details/MeetingDetailsContainer.tsx, dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/stores/topicSectionStore.ts is dynamically imported by src/stores/meetingStore.ts, src/stores/resetMeeting.ts but also statically imported by src/demo/demoEngine.ts, src/demo/scenarios/liveLecture.ts, src/hooks/useTopicDetection.ts, src/overlay/TranscriptPanel.tsx, dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/demo/demoEngine.ts is dynamically imported by src/hooks/useUpdater.ts, src/stores/meetingStore.ts but also statically imported by src/demo/DemoBadge.tsx, src/demo/DemoPicker.tsx, src/demo/useDemoShortcut.ts, dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/lib/postMeetingPending.ts is dynamically imported by src/lib/postMeeting.ts but also statically imported by src/hooks/usePostMeeting.ts, dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] src/workspace/WorkspaceDialog.tsx is dynamically imported by src/workspace/WorkspaceActions.tsx but also statically imported by src/workspace/RecapRetry.tsx, dynamic import will not move module into another chunk.
+[39m
+[32m✓ built in 1.73s[39m
