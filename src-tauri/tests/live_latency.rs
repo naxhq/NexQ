@@ -9,6 +9,10 @@
 //!      NEXQ_LAT_PARAKEET / NEXQ_LAT_NEMOTRON = model dir        NEXQ_LAT_WHISPER = ggml file
 //!      NEXQ_LAT_AFFINITY = hex mask (default 55 = 4 physical cores)   NEXQ_ORT_THREADS = per session (default: the app's own choice)
 //!      NEXQ_LAT_YOU / NEXQ_LAT_THEM / NEXQ_LAT_WARM = 16 kHz mono s16 WAV paths (any speech recordings)
+//!      NEXQ_LAT_LIVE_THRESHOLD = live clustering threshold (default 0.40); a higher one over-splits voices, to exercise the after-meeting merge
+//!      NEXQ_LAT_SPEAKERS = path of the CAM++ speaker model: local diarization on Them ("Tell speakers apart", Only on this PC),
+//!        wired as the app wires it (chunks to the `LiveDiarizer` worker, final lines through `LineLabeler`, in the same
+//!        sequential loop that also reads the partials). Chunks then carry epoch-ms stamps, as the capture stamps them.
 //!      NEXQ_LAT_THEM_PERAPP = path of ffplay.exe: Them is not fed from the file but played by ffplay and captured
 //!        by the app's own per-app capture (`process_loopback::spawn`, ThemAudioSource::App "ffplay.exe"); it is audible.
 
@@ -25,7 +29,7 @@ extern "system" {
 }
 
 /// (arrival time, samples) of every chunk the per-app capture delivered.
-static ARRIVALS: std::sync::Mutex<Vec<(Instant, usize)>> = std::sync::Mutex::new(Vec::new());
+static ARRIVALS: std::sync::Mutex<Vec<(Instant, Vec<i16>)>> = std::sync::Mutex::new(Vec::new());
 
 fn pin(mask: usize) {
     use windows::Win32::System::Threading::{GetCurrentProcess, SetProcessAffinityMask};
@@ -112,7 +116,11 @@ fn spans(pcm: &[i16]) -> Vec<(f64, f64)> {
 }
 
 #[derive(Clone, Debug)]
-struct Ev { t: f64, fin: bool, text: String, seg: String }
+struct Ev { t: f64, fin: bool, text: String, seg: String, tag: Option<String>, win: (u64, u64) }
+
+fn epoch_ms() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64
+}
 
 fn pct(v: &mut Vec<f64>, p: f64) -> f64 {
     if v.is_empty() { return f64::NAN; }
@@ -151,6 +159,8 @@ struct Side {
     pcm: Vec<i16>,
     provider: Box<dyn STTProvider>,
     events: Arc<std::sync::Mutex<Vec<(Instant, TranscriptResult)>>>,
+    /// Milliseconds each final line waited in the speaker labeler (Them with speakers on).
+    label_wait: Arc<std::sync::Mutex<Vec<f64>>>,
 }
 
 #[test]
@@ -168,6 +178,17 @@ fn live_latency_both_sides_local() {
     println!("CONFIG engines={engines} affinity=0x{mask:x} threads={:?}", std::env::var("NEXQ_ORT_THREADS").ok());
 
     let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().unwrap();
+    // Local speaker detection on Them, as `start_for_meeting` starts it (the model loads on the worker's thread).
+    let speakers_model = std::env::var("NEXQ_LAT_SPEAKERS").ok();
+    let diarizer: Option<Arc<nexq_lib::diarize::live::LiveDiarizer>> = speakers_model.as_ref().map(|m| {
+        println!("SPEAKERS on: CAM++ {m}");
+        Arc::new(nexq_lib::diarize::live::LiveDiarizer::start(
+            m.into(),
+            { let mut c = nexq_lib::diarize::cluster::OnlineConfig::default(); if let Some(t) = std::env::var("NEXQ_LAT_LIVE_THRESHOLD").ok().and_then(|v| v.parse().ok()) { println!("SPEAKERS live threshold forced to {t} (over-splits on purpose, to show the after-meeting merge)"); c.threshold = t; } c },
+            Box::new(|c| println!("SPEAKERS new voice: speaker {}", c + 1)),
+        ))
+    });
+    let labeler = diarizer.clone().map(|d| Arc::new(nexq_lib::diarize::live::LineLabeler::new(d, false)));
     // Both providers exist before either starts, as in the app, so the thread decision sees two local sessions.
     let mut made = Vec::new();
     for (i, (name, source, pcm)) in [("You", AudioSource::Mic, you_pcm), ("Them", AudioSource::System, them_pcm)].into_iter().enumerate() {
@@ -179,13 +200,26 @@ fn live_latency_both_sides_local() {
         let (tx, mut rx) = tokio::sync::mpsc::channel::<TranscriptResult>(256);
         rt.block_on(provider.start_stream(tx)).expect("start_stream");
         let events = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let label_wait = Arc::new(std::sync::Mutex::new(Vec::new()));
         let ev2 = events.clone();
+        let lw2 = label_wait.clone();
+        // Them with speakers on: one sequential loop, as the app's transcript task is. A final waits in the
+        // labeler (up to 1 s) before it is recorded, and a partial behind it waits too.
+        let side_labeler = if name == "Them" { labeler.clone() } else { None };
+        let handle = rt.handle().clone();
         std::thread::spawn(move || {
-            while let Some(r) = rx.blocking_recv() {
+            while let Some(mut r) = rx.blocking_recv() {
+                if let Some(l) = side_labeler.as_ref() {
+                    if r.is_final {
+                        let t = Instant::now();
+                        handle.block_on(l.label(&mut r));
+                        lw2.lock().unwrap().push(t.elapsed().as_secs_f64() * 1000.0);
+                    }
+                }
                 ev2.lock().unwrap().push((Instant::now(), r));
             }
         });
-        sides.push(Side { name, source, pcm, provider, events });
+        sides.push(Side { name, source, pcm, provider, events, label_wait });
     }
 
     // Model load + warm-up through the same path, results discarded.
@@ -210,8 +244,9 @@ fn live_latency_both_sides_local() {
                     if let Some(rx) = perapp_rx.as_mut() {
                         // Them comes from the per-app capture: whatever it delivered since the last tick, as delivered.
                         while let Ok(c) = rx.try_recv() {
-                            ARRIVALS.lock().unwrap().push((Instant::now(), c.pcm_data.len()));
+                            ARRIVALS.lock().unwrap().push((Instant::now(), c.pcm_data.clone()));
                             if perapp_onset.is_none() && c.pcm_data.iter().any(|s| s.unsigned_abs() > 3000) { *perapp_onset = Some(Instant::now()); println!("PERAPP: first loud audio heard"); }
+                            if let Some(d) = diarizer.as_ref() { d.feed(&c.pcm_data, c.timestamp_ms); }
                             rt.block_on(side.provider.feed_audio(c)).unwrap();
                         }
                         continue;
@@ -221,7 +256,10 @@ fn live_latency_both_sides_local() {
                 if k < start { continue; }
                 let a = (k - start) * chunk;
                 let data = if a < pcms[si].len() { pcms[si][a..(a + chunk).min(pcms[si].len())].to_vec() } else { vec![0i16; chunk] };
-                let c = AudioChunk { pcm_data: data, source: side.source.clone(), timestamp_ms: (k * 10) as u64, is_speech: true };
+                // With speakers on the stamp is the wall clock (as the capture stamps), so the labeler's windows line up.
+                let stamp = if diarizer.is_some() { epoch_ms() } else { (k * 10) as u64 };
+                let c = AudioChunk { pcm_data: data, source: side.source.clone(), timestamp_ms: stamp, is_speech: true };
+                if si == 1 { if let Some(d) = diarizer.as_ref() { d.feed(&c.pcm_data, c.timestamp_ms); } }
                 rt.block_on(side.provider.feed_audio(c)).unwrap();
             }
         }
@@ -232,11 +270,12 @@ fn live_latency_both_sides_local() {
     feed_all(&mut sides, &[&padded, &padded], &[0, 0], &mut None, &mut None);
     std::thread::sleep(Duration::from_secs(3));
     let before: std::collections::HashMap<_, _> = nexq_lib::stt::lat_probe::snapshot();
-    for s in &sides { s.events.lock().unwrap().clear(); }
+    for s in &sides { s.events.lock().unwrap().clear(); s.label_wait.lock().unwrap().clear(); }
 
     // Measured run.
     let cpu0 = proc_cpu_secs();
     let wall0 = Instant::now();
+    let epoch0 = epoch_ms();
     let (p0, p1) = (sides[0].pcm.clone(), sides[1].pcm.clone());
     // Optional: Them through the app's per-app capture of a real player process.
     let mut _player = None;
@@ -262,7 +301,7 @@ fn live_latency_both_sides_local() {
         let a = ARRIVALS.lock().unwrap();
         if !a.is_empty() {
             let mut gaps: Vec<f64> = a.windows(2).map(|w| (w[1].0 - w[0].0).as_secs_f64() * 1000.0).collect();
-            let mut sizes: Vec<f64> = a.iter().map(|x| x.1 as f64 / 16.0).collect();
+            let mut sizes: Vec<f64> = a.iter().map(|x| x.1.len() as f64 / 16.0).collect();
             println!("PERAPP chunks: n={} size ms p50={:.0} p95={:.0} max={:.0}; arrival gap ms p50={:.1} p95={:.1} max={:.1}", a.len(), pct(&mut sizes, 0.5), pct(&mut sizes, 0.95), sizes.iter().cloned().fold(0.0, f64::max), pct(&mut gaps, 0.5), pct(&mut gaps, 0.95), gaps.iter().cloned().fold(0.0, f64::max));
         }
     }
@@ -274,6 +313,23 @@ fn live_latency_both_sides_local() {
             shift
         }
         None => 0.0,
+    };
+    // Per-app only: speech spans as they ARRIVED at the app (arrival time of the chunk holding each span's
+    // first and last loud frame, less the part of the chunk after that sample). Independent of the player's
+    // start-up and of its clock drifting against ours; includes the capture path's own delay, as the app sees it.
+    let cap_spans: Option<Vec<(f64, f64)>> = {
+        let a = ARRIVALS.lock().unwrap();
+        if a.is_empty() { None } else {
+            let mut pcm: Vec<i16> = Vec::new();
+            let mut starts: Vec<usize> = Vec::new();
+            for (_, c) in a.iter() { starts.push(pcm.len()); pcm.extend_from_slice(c); }
+            let wall_of = |idx: usize| -> f64 {
+                let k = starts.partition_point(|&st| st <= idx).saturating_sub(1);
+                let end = starts[k] + a[k].1.len();
+                (a[k].0 - t0).as_secs_f64() - (end - idx) as f64 / 16000.0
+            };
+            Some(spans(&pcm).into_iter().map(|(s, e)| (wall_of((s * 16000.0) as usize), wall_of(((e * 16000.0) as usize).min(pcm.len() - 1)))).collect())
+        }
     };
     let feed_wall = wall0.elapsed().as_secs_f64();
     std::thread::sleep(Duration::from_secs(5));
@@ -289,12 +345,32 @@ fn live_latency_both_sides_local() {
         let audio_secs = side.pcm.len() as f64 / 16000.0;
         let evs: Vec<Ev> = side.events.lock().unwrap().iter()
             .filter(|(_, r)| !r.is_interim_clear() && !r.text.trim().is_empty())
-            .map(|(i, r)| Ev { t: (*i - t0).as_secs_f64() - if side.name == "Them" { perapp_shift } else { 0.0 }, fin: r.is_final, text: r.text.clone(), seg: r.segment_id.clone().unwrap_or_default() })
+            .map(|(i, r)| Ev { t: (*i - t0).as_secs_f64() - if side.name == "Them" { perapp_shift } else { 0.0 }, fin: r.is_final, text: r.text.clone(), seg: r.segment_id.clone().unwrap_or_default(), tag: r.speaker_tag.clone(), win: nexq_lib::diarize::live::line_window(r) })
             .collect();
         let sp = spans(&side.pcm);
         println!("\n===== {} ({}) audio={:.1}s utterances={} events={} (partials {}, finals {})", side.name, eng[if side.name == "You" { 0 } else { 1 }],
             audio_secs, sp.len(), evs.len(), evs.iter().filter(|e| !e.fin).count(), evs.iter().filter(|e| e.fin).count());
         for e in &evs { println!("  EV t={:7.2} {} {:?} {}", e.t, if e.fin { "FINAL  " } else { "partial" }, e.seg, e.text); }
+        if diarizer.is_some() && side.name == "Them" {
+            for e in evs.iter().filter(|e| e.fin) { println!("  TAG t={:7.2} win={:.2}-{:.2} {}", e.t, e.win.0.saturating_sub(epoch0) as f64 / 1000.0, e.win.1.saturating_sub(epoch0) as f64 / 1000.0, e.tag.clone().unwrap_or("-".into())); }
+            let mut lw = side.label_wait.lock().unwrap().clone();
+            println!("  LABEL WAIT ms (final lines in the speaker labeler): n={} p50={:.0} p95={:.0} max={:.0}", lw.len(), pct(&mut lw, 0.5), pct(&mut lw, 0.95), lw.iter().cloned().fold(0.0, f64::max));
+            if let Some(d) = diarizer.as_ref() {
+                println!("  SPEAKERS found={} dropped_chunks={} failed={}", d.speaker_count(), d.dropped_chunks(), d.is_failed());
+                // The after-meeting pass, as `diarize::session::after_meeting` runs it: finish, then plan the merges.
+                d.finish();
+                let waited = Instant::now();
+                while !d.is_finished() && d.is_alive() && waited.elapsed() < Duration::from_secs(30) { std::thread::sleep(Duration::from_millis(100)); }
+                let history = d.take_history();
+                let mut secs: std::collections::BTreeMap<usize, f32> = Default::default();
+                for u in &history { if let Some(s) = u.speaker { *secs.entry(s + 1).or_default() += u.seconds; } }
+                println!("  HISTORY utterances={} seconds per live speaker: {:?}", history.len(), secs);
+                let merges = nexq_lib::diarize::post::plan_merges(&history, nexq_lib::diarize::cluster::RefineConfig::default());
+                println!("  AFTER-MEETING merges (from -> into, 1-based): {:?}", merges.iter().map(|(f, t)| (f + 1, t + 1)).collect::<Vec<_>>());
+                let gone: std::collections::BTreeSet<usize> = merges.iter().map(|m| m.0 + 1).collect();
+                println!("  AFTER-MEETING speakers left: {:?}", secs.keys().filter(|k| !gone.contains(k)).collect::<Vec<_>>());
+            }
+        }
 
         let (mut first, mut finals_after, mut spacing, mut lines) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         let mut no_partial = 0;
@@ -321,6 +397,26 @@ fn live_latency_both_sides_local() {
         println!("  FINAL AFTER PAUSE s: n={} p50={:.2} p95={:.2} max={:.2} (utterances with no final: {})", finals_after.len(), pct(&mut fa, 0.5), pct(&mut fa, 0.95), ml(&finals_after), no_final);
         println!("  LONGEST LINE s (speech start/prev final -> final): n={} p50={:.2} max={:.2}", ld.len(), pct(&mut ld, 0.5), ml(&lines.iter().map(|x| x.0).collect()));
         println!("  LONGEST UTTERANCE FED s: {:.1}", sp.iter().map(|x| x.1 - x.0).fold(0.0, f64::max));
+        if side.name == "Them" {
+            if let Some(cs) = cap_spans.as_ref() {
+                let raw: Vec<Ev> = evs.iter().map(|e| Ev { t: e.t + perapp_shift, ..e.clone() }).collect();
+                let (mut f1, mut f2, mut f3) = (Vec::new(), Vec::new(), Vec::new());
+                let (mut np, mut nf) = (0, 0);
+                for (k, &(s, e)) in cs.iter().enumerate() {
+                    let next = cs.get(k + 1).map(|x| x.0).unwrap_or(f64::MAX);
+                    match raw.iter().find(|x| !x.fin && x.t >= s && x.t < next) { Some(p) => f1.push(p.t - s), None => np += 1 }
+                    match raw.iter().find(|x| x.fin && x.t >= e && x.t < next) { Some(f) => f2.push(f.t - e), None => nf += 1 }
+                    let inside: Vec<&Ev> = raw.iter().filter(|x| x.t >= s && x.t <= e).collect();
+                    for w in inside.windows(2) { f3.push(w[1].t - w[0].t); }
+                }
+                let mx = |v: &Vec<f64>| v.iter().cloned().fold(f64::NAN, f64::max);
+                let (m1, m2, m3) = (mx(&f1), mx(&f2), mx(&f3));
+                println!("  ARR spans heard by the capture: {} (file {})", cs.len(), sp.len());
+                println!("  ARR FIRST PARTIAL s: n={} p50={:.2} p95={:.2} max={:.2} (no partial: {})", f1.len(), pct(&mut f1, 0.5), pct(&mut f1, 0.95), m1, np);
+                println!("  ARR PARTIAL SPACING s: n={} p50={:.2} p95={:.2} max={:.2}", f3.len(), pct(&mut f3, 0.5), pct(&mut f3, 0.95), m3);
+                println!("  ARR FINAL AFTER PAUSE s: n={} p50={:.2} p95={:.2} max={:.2} (no final: {})", f2.len(), pct(&mut f2, 0.5), pct(&mut f2, 0.95), m2, nf);
+            }
+        }
         let tag = side.name;
         let key = after.keys().find(|k| k.ends_with(&format!("-{tag}"))).cloned();
         if let Some(k) = key {
