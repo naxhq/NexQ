@@ -61,6 +61,7 @@ describe("HelpTip with the pointer", () => {
   it("a click pins it: it stays after the pointer leaves, is announced, and a second click closes it", () => {
     render(<HelpTip label="the thing">It does a thing.</HelpTip>);
     expect(trigger()).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("status")).toBeNull();
     fireEvent.pointerEnter(trigger());
     fireEvent.click(trigger());
     expect(trigger()).toHaveAttribute("aria-expanded", "true");
@@ -72,7 +73,7 @@ describe("HelpTip with the pointer", () => {
     fireEvent.click(trigger());
     expect(tip()).toBeNull();
     expect(trigger()).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    expect(screen.queryByRole("status")).toBeNull();
   });
 
   it("a tap (touch) pins it without a hover preview", () => {

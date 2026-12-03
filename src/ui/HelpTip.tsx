@@ -211,15 +211,14 @@ export function HelpTip({ label, className, title, defaultValue, learnMore, term
       >
         <Info className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
-      {/* What a screen reader hears when the help is pinned open. */}
-      <span role="status" className="sr-only">
-        {pinned && (
-          <>
-            {heading}. {body}
-            {defaultValue ? ` ${t("help.default", { value: defaultValue })}.` : ""}
-          </>
-        )}
-      </span>
+      {/* What a screen reader hears when the help is pinned open. Only there while pinned, so a screen
+          with many help buttons does not carry many empty status regions. */}
+      {pinned && (
+        <span role="status" className="sr-only">
+          {heading}. {body}
+          {defaultValue ? ` ${t("help.default", { value: defaultValue })}.` : ""}
+        </span>
+      )}
       {open && anchor && (
         <TooltipBubble anchor={anchor} id={bubbleId} interactive onPointerEnter={stay} onPointerLeave={leaveSoon}>
           <p className="font-semibold text-foreground">{heading}</p>
