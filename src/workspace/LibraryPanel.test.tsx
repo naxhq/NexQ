@@ -151,7 +151,7 @@ describe("the Library panel", () => {
     expect(screen.getByRole("button", { name: "About the library" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add a folder" })).toBeNull();
     // The meter is drawn all the same, at 0: no explanation to wait for a first question.
-    expect(await screen.findByText(/Using 0 of 24k tokens/)).toBeInTheDocument();
+    expect(await screen.findByText(/About 0 of 24k tokens [(]estimate[)]/)).toBeInTheDocument();
     expect(screen.getByText("Nothing in the context yet")).toBeInTheDocument();
   });
 

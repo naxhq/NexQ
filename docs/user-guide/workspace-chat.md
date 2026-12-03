@@ -54,9 +54,9 @@ It builds the index in the background at low priority, pauses while a meeting ru
 
 **What an answer carries.** NexQ fills the room it has, in this order:
 
-1. The workspace's instructions, the saved memory (at most 1,500 tokens) and the documents you pinned (at most a quarter of the room)
-2. Everything you included, when all of it fits. The context panel then says **Everything included fit.**
-3. Otherwise, a short recap of each meeting (the 10 newest, then the most relevant), the passages found for your question, and the recent conversation. The panel says **Picked the most relevant material.**
+1. The workspace's instructions (cut after 4,000 tokens), the saved memory (at most 1,500 tokens) and the documents you pinned (at most a quarter of the room, a share of their own: a pinned file too big for it is shortened, and the others are left out)
+2. Everything you included, whole, when all of it fits: meeting transcripts, documents, folders and talking points. The context panel then says **The whole workspace fits, so all of it is sent.**
+3. Otherwise, small notes and files go in whole (smallest first, up to a fifth of the room), a short recap of each of the 10 newest meetings goes with every question, and the rest is searched: transcripts, folders and larger files contribute only the passages that match your question. The recent conversation goes too. The panel says **Small items go in whole, with recaps of the 10 newest meetings; the rest is searched for your question.**
 
 A meeting's recap is its saved summary when it has one. Otherwise it is a short extract that NexQ makes on your PC (no AI call), or, only when the workspace has **Prepare recaps with AI** on, a short recap written by a model from that meeting's transcript ([how and when](workspaces.md#recaps-with-ai)).
 
@@ -73,9 +73,9 @@ A meeting's recap is its saved summary when it has one. Otherwise it is a short 
 The legend has the same two groups every time, whether or not you have asked anything yet:
 
 - **Always sent** (solid bars): **Instructions and memory**, **Documents** (the notes you pasted and the files you attached; small ones go in whole, pinned ones always) and **Conversation**, which is empty until you ask the first question. These use the token budget.
-- **Searched when you ask** (dotted boxes in the free room): **Meetings**, **Folders** and **Tools**. Only what matches your question is sent, and a tool is used only when the AI needs it, so the dotted boxes use none of the budget until something is found. Before the first question the legend counts them ("3 meetings", "2 folders", "1 tool"); after it, it gives their size in tokens ("9.4k indexed") and what was sent ("1.1k sent · 9.4k indexed"). A note or file too large to go in whole is searched too.
+- **Searched when you ask** (dotted boxes in the free room): **Meetings**, **Folders** and **Tools**. When the workspace does not all fit, the transcripts, the folders and any note or file too large to go in whole are searched for each question, and only what matches is sent. The recaps of the 10 newest meetings are the exception: they go with every question, and **Meetings** says so ("10 recaps sent · 25 meetings"). A tool is used only when the AI needs it, so the dotted boxes use none of the budget until something is found. Before the first question the legend counts the sources ("2 folders", "1 tool"); after it, it gives their size in tokens ("9.4k indexed") and what was sent ("1.1k sent · 9.4k indexed"). When everything in the workspace fits, nothing is searched: all of it is sent whole, transcripts included, and the dotted boxes disappear.
 
-Point at a group or a layer for what it means. Before any chat, the numbers are an estimate made from the workspace's library alone; after one, they are the chat's own.
+Point at a group or a layer for what it means. Before the first question, the numbers are labelled **About 764 of 24k (estimate)**. They come from the workspace's library alone, follow the same limits as a real answer (pins in a quarter of the room, instructions cut at 4,000 tokens, memory at 1,500), and leave out the size of meeting transcripts and recaps and of the question itself, so the real count can be higher. After the first question, they are the chat's own.
 
 The same graphic, for the workspace as a whole, is at the bottom of the Library, with the same layers and boxes.
 

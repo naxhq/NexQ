@@ -1,0 +1,9 @@
+src/workspace/contextEstimate.ts(93,70): error TS2345: Argument of type '[`workspace:contextMeter.${string}`, Record<string, unknown> | undefined]' is not assignable to parameter of type '[key: `workspace:contextMeter.${string}`[] | `workspace:contextMeter.${string}`] | [key: string | string[], defaultValue: string] | [key: string | string[], options: TOptionsBase & $Dictionary & { defaultValue: string; }] | [key: `workspace:contextMeter.${string}`[] | `workspace:contextMeter.${string}`, options: Omi...'.
+  Type '[`workspace:contextMeter.${string}`, Record<string, unknown> | undefined]' is not assignable to type '[key: string | string[], defaultValue: string] | [key: string | string[], options: TOptionsBase & $Dictionary & { defaultValue: string; }] | [key: `workspace:contextMeter.${string}`[] | `workspace:contextMeter.${string}`, options: Omit<TOptions, "context"> & { ...; }]'.
+    Type '[`workspace:contextMeter.${string}`, Record<string, unknown> | undefined]' is not assignable to type '[key: `workspace:contextMeter.${string}`[] | `workspace:contextMeter.${string}`, options: Omit<TOptions, "context"> & { context?: unknown; }]'.
+      Type at position 1 in source is not compatible with type at position 1 in target.
+        Type 'Record<string, unknown> | undefined' is not assignable to type 'Omit<TOptions, "context"> & { context?: unknown; }'.
+          Type 'undefined' is not assignable to type 'Omit<TOptions, "context"> & { context?: unknown; }'.
+            Type 'undefined' is not assignable to type 'Omit<TOptions, "context">'.
+src/workspace/contextEstimate.ts(193,104): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'string'.
+  Type 'undefined' is not assignable to type 'string'.

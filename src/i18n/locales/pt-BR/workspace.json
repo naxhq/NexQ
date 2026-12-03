@@ -63,7 +63,10 @@
     "instructionsBar": "Instruções",
     "label": "O que a IA veria",
     "title": "Contexto",
-    "error": "Não foi possível estimar o contexto: {{error}}"
+    "error": "Não foi possível estimar o contexto: {{error}}",
+    "noticePins": "Os itens fixados podem usar um quarto do orçamento. Alguns seriam encurtados ou deixados de fora.",
+    "noticeMemory": "A memória salva é limitada a {{tokens}} tokens. Parte dela seria deixada de fora.",
+    "noticeInstructions": "As instruções do espaço de trabalho são longas; o final seria cortado após {{tokens}} tokens."
   },
   "help": {
     "clone": "Faz uma cópia da configuração deste espaço de trabalho: cor, instruções, arquivos, pastas e ferramentas. Reuniões, chats e memória ficam para trás.",

@@ -266,7 +266,7 @@ describe("pieces", () => {
     });
     expect(bars.map((b) => [b.layer, b.tokens])).toEqual([
       ["instructions", 100],
-      ["documents", 500],
+      ["documents", 524],
     ]);
     expect(layers.map((l) => [l.layer, l.available, l.sources, l.searched])).toEqual([
       ["meetings", 0, 3, true],
@@ -274,7 +274,7 @@ describe("pieces", () => {
       ["folders", 300, 1, true],
       ["tools", 0, 1, true],
     ]);
-    expect(libraryContext({ instructions: "", items: [] })).toEqual({ bars: [], layers: [] });
+    expect(libraryContext({ instructions: "", items: [] })).toEqual({ bars: [], layers: [], strategy: "ladder", notices: [] });
   });
 
   it("tells the person what a change in a running meeting does, in one line", () => {

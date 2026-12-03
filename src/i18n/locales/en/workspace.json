@@ -58,7 +58,10 @@
     "instructionsBar": "Instructions",
     "label": "What the AI would see",
     "title": "Context",
-    "error": "Couldn't estimate the context: {{error}}"
+    "error": "Couldn't estimate the context: {{error}}",
+    "noticePins": "Pinned items may use a quarter of the budget. Some would be shortened or left out.",
+    "noticeMemory": "Saved memory is limited to {{tokens}} tokens. Some of it would be left out.",
+    "noticeInstructions": "The workspace instructions are long; the end would be cut after {{tokens}} tokens."
   },
   "help": {
     "clone": "Makes a copy of this workspace's setup: colour, instructions, files, folders and tools. Meetings, chats and memory stay behind.",

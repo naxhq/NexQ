@@ -1,0 +1,159 @@
+
+  [32m[1mVITE[22m v8.4.0[39m  [2mready in [0m[1m620[22m[2m[0m ms[22m
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5341[22m/[39m
+[2m2:14:07 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [optimizer] scanning dependencies...
+[2m2:14:08 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[placement] could not restore the launcher window: TypeError: Cannot read properties of null (reading 'map')
+    at http://localhost:5341/node_modules/.vite/deps/window-DxqF63ru.js?v=0827761f:2888:68
+    at async Object.monitors (http://localhost:5341/src/hooks/useWindowPlacement.ts:46:26)
+    at async readAreas (http://localhost:5341/src/lib/placementController.ts:38:20)
+    at async restore (http://localhost:5341/src/lib/placementController.ts:85:18)
+    at async http://localhost:5341/src/lib/placementController.ts:250:10
+[2m2:14:08 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[configStore] Failed to read the export folder: TypeError: Cannot read properties of null (reading 'folder')
+    at http://localhost:5341/src/stores/configStore.ts:785:18
+    at setState (http://localhost:5341/node_modules/.vite/deps/zustand.js?v=e18b8924:8:53)
+    at Object.refreshExportFolder (http://localhost:5341/src/stores/configStore.ts:783:4)
+[2m2:14:08 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[configStore] Failed to read the export folder: TypeError: Cannot read properties of null (reading 'folder')
+    at http://localhost:5341/src/stores/configStore.ts:785:18
+    at setState (http://localhost:5341/node_modules/.vite/deps/zustand.js?v=e18b8924:8:53)
+    at Object.refreshExportFolder (http://localhost:5341/src/stores/configStore.ts:783:4)
+[2m2:14:15 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[ragStore] Failed to refresh index status: SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at getRagStatus (http://localhost:5341/src/lib/ipc.ts:685:14)
+    at async refreshIndexStatus (http://localhost:5341/src/stores/ragStore.ts:82:19)
+[2m2:14:15 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[ragStore] Failed to refresh index status: SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at getRagStatus (http://localhost:5341/src/lib/ipc.ts:685:14)
+    at async refreshIndexStatus (http://localhost:5341/src/stores/ragStore.ts:82:19)
+[2m2:14:32 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[placement] could not restore the launcher window: TypeError: Cannot read properties of null (reading 'map')
+    at http://localhost:5341/node_modules/.vite/deps/window-DxqF63ru.js?v=0827761f:2888:68
+    at async Object.monitors (http://localhost:5341/src/hooks/useWindowPlacement.ts:46:26)
+    at async readAreas (http://localhost:5341/src/lib/placementController.ts:38:20)
+    at async restore (http://localhost:5341/src/lib/placementController.ts:85:18)
+    at async http://localhost:5341/src/lib/placementController.ts:250:10
+[2m2:14:32 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[configStore] Failed to read the export folder: TypeError: Cannot read properties of null (reading 'folder')
+    at http://localhost:5341/src/stores/configStore.ts:785:18
+    at setState (http://localhost:5341/node_modules/.vite/deps/zustand.js?v=e18b8924:8:53)
+    at Object.refreshExportFolder (http://localhost:5341/src/stores/configStore.ts:783:4)
+[2m2:14:32 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[configStore] Failed to read the export folder: TypeError: Cannot read properties of null (reading 'folder')
+    at http://localhost:5341/src/stores/configStore.ts:785:18
+    at setState (http://localhost:5341/node_modules/.vite/deps/zustand.js?v=e18b8924:8:53)
+    at Object.refreshExportFolder (http://localhost:5341/src/stores/configStore.ts:783:4)
+[2m2:14:32 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[ragStore] Failed to refresh index status: SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at getRagStatus (http://localhost:5341/src/lib/ipc.ts:685:14)
+    at async refreshIndexStatus (http://localhost:5341/src/stores/ragStore.ts:82:19)
+[2m2:14:32 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[ragStore] Failed to refresh index status: SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at getRagStatus (http://localhost:5341/src/lib/ipc.ts:685:14)
+    at async refreshIndexStatus (http://localhost:5341/src/stores/ragStore.ts:82:19)
+[2m2:14:38 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[placement] could not restore the launcher window: TypeError: Cannot read properties of null (reading 'map')
+    at http://localhost:5341/node_modules/.vite/deps/window-DxqF63ru.js?v=0827761f:2888:68
+    at async Object.monitors (http://localhost:5341/src/hooks/useWindowPlacement.ts:46:26)
+    at async readAreas (http://localhost:5341/src/lib/placementController.ts:38:20)
+    at async restore (http://localhost:5341/src/lib/placementController.ts:85:18)
+    at async http://localhost:5341/src/lib/placementController.ts:250:10
+[2m2:14:38 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[configStore] Failed to read the export folder: TypeError: Cannot read properties of null (reading 'folder')
+    at http://localhost:5341/src/stores/configStore.ts:785:18
+    at setState (http://localhost:5341/node_modules/.vite/deps/zustand.js?v=e18b8924:8:53)
+    at Object.refreshExportFolder (http://localhost:5341/src/stores/configStore.ts:783:4)
+[2m2:14:38 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[configStore] Failed to read the export folder: TypeError: Cannot read properties of null (reading 'folder')
+    at http://localhost:5341/src/stores/configStore.ts:785:18
+    at setState (http://localhost:5341/node_modules/.vite/deps/zustand.js?v=e18b8924:8:53)
+    at Object.refreshExportFolder (http://localhost:5341/src/stores/configStore.ts:783:4)
+[2m2:14:38 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[ragStore] Failed to refresh index status: SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at getRagStatus (http://localhost:5341/src/lib/ipc.ts:685:14)
+    at async refreshIndexStatus (http://localhost:5341/src/stores/ragStore.ts:82:19)
+[2m2:14:38 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[ragStore] Failed to refresh index status: SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at getRagStatus (http://localhost:5341/src/lib/ipc.ts:685:14)
+    at async refreshIndexStatus (http://localhost:5341/src/stores/ragStore.ts:82:19)
+[2m2:14:44 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[placement] could not restore the launcher window: TypeError: Cannot read properties of null (reading 'map')
+    at http://localhost:5341/node_modules/.vite/deps/window-DxqF63ru.js?v=0827761f:2888:68
+    at async Object.monitors (http://localhost:5341/src/hooks/useWindowPlacement.ts:46:26)
+    at async readAreas (http://localhost:5341/src/lib/placementController.ts:38:20)
+    at async restore (http://localhost:5341/src/lib/placementController.ts:85:18)
+    at async http://localhost:5341/src/lib/placementController.ts:250:10
+[2m2:14:44 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[configStore] Failed to read the export folder: TypeError: Cannot read properties of null (reading 'folder')
+    at http://localhost:5341/src/stores/configStore.ts:785:18
+    at setState (http://localhost:5341/node_modules/.vite/deps/zustand.js?v=e18b8924:8:53)
+    at Object.refreshExportFolder (http://localhost:5341/src/stores/configStore.ts:783:4)
+[2m2:14:44 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[configStore] Failed to read the export folder: TypeError: Cannot read properties of null (reading 'folder')
+    at http://localhost:5341/src/stores/configStore.ts:785:18
+    at setState (http://localhost:5341/node_modules/.vite/deps/zustand.js?v=e18b8924:8:53)
+    at Object.refreshExportFolder (http://localhost:5341/src/stores/configStore.ts:783:4)
+[2m2:14:44 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[ragStore] Failed to refresh index status: SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at getRagStatus (http://localhost:5341/src/lib/ipc.ts:685:14)
+    at async refreshIndexStatus (http://localhost:5341/src/stores/ragStore.ts:82:19)
+[2m2:14:44 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[ragStore] Failed to refresh index status: SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at getRagStatus (http://localhost:5341/src/lib/ipc.ts:685:14)
+    at async refreshIndexStatus (http://localhost:5341/src/stores/ragStore.ts:82:19)
+[2m2:14:46 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[placement] could not restore the launcher window: TypeError: Cannot read properties of null (reading 'map')
+    at http://localhost:5341/node_modules/.vite/deps/window-DxqF63ru.js?v=0827761f:2888:68
+    at async Object.monitors (http://localhost:5341/src/hooks/useWindowPlacement.ts:46:26)
+    at async readAreas (http://localhost:5341/src/lib/placementController.ts:38:20)
+    at async restore (http://localhost:5341/src/lib/placementController.ts:85:18)
+    at async http://localhost:5341/src/lib/placementController.ts:250:10
+[2m2:14:46 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[configStore] Failed to read the export folder: TypeError: Cannot read properties of null (reading 'folder')
+    at http://localhost:5341/src/stores/configStore.ts:785:18
+    at setState (http://localhost:5341/node_modules/.vite/deps/zustand.js?v=e18b8924:8:53)
+    at Object.refreshExportFolder (http://localhost:5341/src/stores/configStore.ts:783:4)
+[2m2:14:46 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[configStore] Failed to read the export folder: TypeError: Cannot read properties of null (reading 'folder')
+    at http://localhost:5341/src/stores/configStore.ts:785:18
+    at setState (http://localhost:5341/node_modules/.vite/deps/zustand.js?v=e18b8924:8:53)
+    at Object.refreshExportFolder (http://localhost:5341/src/stores/configStore.ts:783:4)
+[2m2:14:47 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[ragStore] Failed to refresh index status: SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at getRagStatus (http://localhost:5341/src/lib/ipc.ts:685:14)
+    at async refreshIndexStatus (http://localhost:5341/src/stores/ragStore.ts:82:19)
+[2m2:14:47 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[ragStore] Failed to refresh index status: SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at getRagStatus (http://localhost:5341/src/lib/ipc.ts:685:14)
+    at async refreshIndexStatus (http://localhost:5341/src/stores/ragStore.ts:82:19)
+[2m2:14:52 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[placement] could not restore the launcher window: TypeError: Cannot read properties of null (reading 'map')
+    at http://localhost:5341/node_modules/.vite/deps/window-DxqF63ru.js?v=0827761f:2888:68
+    at async Object.monitors (http://localhost:5341/src/hooks/useWindowPlacement.ts:46:26)
+    at async readAreas (http://localhost:5341/src/lib/placementController.ts:38:20)
+    at async restore (http://localhost:5341/src/lib/placementController.ts:85:18)
+    at async http://localhost:5341/src/lib/placementController.ts:250:10
+[2m2:14:52 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[configStore] Failed to read the export folder: TypeError: Cannot read properties of null (reading 'folder')
+    at http://localhost:5341/src/stores/configStore.ts:785:18
+    at setState (http://localhost:5341/node_modules/.vite/deps/zustand.js?v=e18b8924:8:53)
+    at Object.refreshExportFolder (http://localhost:5341/src/stores/configStore.ts:783:4)
+[2m2:14:52 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[configStore] Failed to read the export folder: TypeError: Cannot read properties of null (reading 'folder')
+    at http://localhost:5341/src/stores/configStore.ts:785:18
+    at setState (http://localhost:5341/node_modules/.vite/deps/zustand.js?v=e18b8924:8:53)
+    at Object.refreshExportFolder (http://localhost:5341/src/stores/configStore.ts:783:4)
+[2m2:14:52 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[ragStore] Failed to refresh index status: SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at getRagStatus (http://localhost:5341/src/lib/ipc.ts:685:14)
+    at async refreshIndexStatus (http://localhost:5341/src/stores/ragStore.ts:82:19)
+[2m2:14:52 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[ragStore] Failed to refresh index status: SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at getRagStatus (http://localhost:5341/src/lib/ipc.ts:685:14)
+    at async refreshIndexStatus (http://localhost:5341/src/stores/ragStore.ts:82:19)
+[2m2:14:55 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[placement] could not restore the launcher window: TypeError: Cannot read properties of null (reading 'map')
+    at http://localhost:5341/node_modules/.vite/deps/window-DxqF63ru.js?v=0827761f:2888:68
+    at async Object.monitors (http://localhost:5341/src/hooks/useWindowPlacement.ts:46:26)
+    at async readAreas (http://localhost:5341/src/lib/placementController.ts:38:20)
+    at async restore (http://localhost:5341/src/lib/placementController.ts:85:18)
+    at async http://localhost:5341/src/lib/placementController.ts:250:10
+[2m2:14:55 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[configStore] Failed to read the export folder: TypeError: Cannot read properties of null (reading 'folder')
+    at http://localhost:5341/src/stores/configStore.ts:785:18
+    at setState (http://localhost:5341/node_modules/.vite/deps/zustand.js?v=e18b8924:8:53)
+    at Object.refreshExportFolder (http://localhost:5341/src/stores/configStore.ts:783:4)
+[2m2:14:55 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[configStore] Failed to read the export folder: TypeError: Cannot read properties of null (reading 'folder')
+    at http://localhost:5341/src/stores/configStore.ts:785:18
+    at setState (http://localhost:5341/node_modules/.vite/deps/zustand.js?v=e18b8924:8:53)
+    at Object.refreshExportFolder (http://localhost:5341/src/stores/configStore.ts:783:4)
+[2m2:14:55 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[ragStore] Failed to refresh index status: SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at getRagStatus (http://localhost:5341/src/lib/ipc.ts:685:14)
+    at async refreshIndexStatus (http://localhost:5341/src/stores/ragStore.ts:82:19)
+[2m2:14:55 PM[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22m[ragStore] Failed to refresh index status: SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at getRagStatus (http://localhost:5341/src/lib/ipc.ts:685:14)
+    at async refreshIndexStatus (http://localhost:5341/src/stores/ragStore.ts:82:19)

@@ -2011,6 +2011,11 @@ export interface ContextLayerInfo {
   sources: number;
   /** Part of it is found by searching the question. */
   searched: boolean;
+  /**
+   * Meetings only, and only in the estimate made before a chat: how many recaps (the newest ten) go with
+   * every question when the workspace does not all fit. Their sizes are not known until the first question.
+   */
+  recaps?: number;
 }
 
 export interface DepthBudgets {

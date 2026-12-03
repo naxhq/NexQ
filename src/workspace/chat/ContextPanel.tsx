@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from "react";
 import { ChevronRight } from "lucide-react";
-import { Tooltip } from "../../ui";
+import { HelpTip, Tooltip } from "../../ui";
 import { useT } from "../../i18n";
 import { CONTEXT_LAYER_NAMES, ContextWave, formatTokens, type ContextSelection } from "../../voiceprint";
 import type { ContextBar, ContextReport, ItemPref } from "../../lib/types";
@@ -69,7 +69,7 @@ export function ContextPanel({
   const bars = useMemo(() => report?.bars.map((b) => ({ ...b, title: displayTitle(b.title, b.id) })) ?? [], [report]);
   const heading = t(`heading.${subject}`);
   const numbers = report
-    ? t("numbers", { used: formatTokens(report.used), budget: formatTokens(report.budget) })
+    ? t(report.estimate ? "numbersEstimate" : "numbers", { used: formatTokens(report.used), budget: formatTokens(report.budget) })
     : estimating
       ? t("estimating")
       : failed
@@ -100,6 +100,7 @@ export function ContextPanel({
                 window={report.window}
                 budget={report.budget}
                 used={report.used}
+                estimate={report.estimate}
                 layers={report.layers}
                 height={22}
                 onSelect={(sel) => {
@@ -113,13 +114,14 @@ export function ContextPanel({
           <span className="ui-meta shrink-0 tabular-nums text-muted-foreground" aria-live="polite">
             {numbers}
           </span>
+          {report?.estimate && <HelpTip label={t("estimateLabel")} body={t("help.estimate")} />}
         </div>
         {open && (
           <div id={`${id}-body`} className="pb-1 pt-1">
             <p className="ui-meta pb-1 font-medium text-foreground">{heading}</p>
             {report ? (
               <>
-                <ContextWave bars={bars} window={report.window} budget={report.budget} used={report.used} layers={report.layers} height={52} onSelect={setSelection} />
+                <ContextWave bars={bars} window={report.window} budget={report.budget} used={report.used} estimate={report.estimate} layers={report.layers} height={52} onSelect={setSelection} />
                 <p className="ui-meta mt-1.5 text-muted-foreground">
                   {t(report.strategy === "full" ? "strategy.full" : "strategy.ladder")}
                   {report.omitted > 0 ? ` ${t("omitted", { count: report.omitted })}` : ""}

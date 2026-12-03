@@ -7,7 +7,9 @@ export const CONTEXT_LAYERS: readonly ContextLayer[] = ["instructions", "meeting
 /**
  * The two kinds of layer, and the legend's two groups. Always sent: the instructions and memory, the notes
  * and files (small ones go in whole) and the conversation. Searched when you ask: meetings, folders and
- * tools, of which only what matches the question is sent (a tool only when it is used).
+ * tools, of which only what matches the question is sent (a tool only when it is used). Meetings also send
+ * their recaps (the 10 newest) with every question when the workspace does not all fit, and everything whole
+ * when it does.
  */
 export const SENT_LAYERS: readonly ContextLayer[] = ["instructions", "documents", "conversation"];
 export const SEARCHED_LAYERS: readonly ContextLayer[] = ["meetings", "folders", "tools"];
@@ -222,6 +224,10 @@ export function legendText(layer: ContextLayer, sent: number, info: ContextLayer
   if (info?.searched && info.available === 0 && info.sources > 0 && sent === 0) {
     // Not measured yet (no chat has asked): say how many sources there are, in the same place the sizes go later.
     const count = info.sources;
+    if (layer === "meetings" && info.recaps) {
+      // The recaps of the newest meetings go with every question (their sizes come with the first one); the rest are searched.
+      return `${i18n.t("context:voiceprint.legend.recapsSent", { count: info.recaps })} · ${i18n.t("context:voiceprint.legend.poolMeetings", { count })}`;
+    }
     if (layer === "meetings") return i18n.t("context:voiceprint.legend.poolMeetings", { count });
     if (layer === "tools") return i18n.t("context:voiceprint.legend.poolTools", { count });
     return i18n.t("context:voiceprint.legend.poolFolders", { count });

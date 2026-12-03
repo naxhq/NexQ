@@ -1,0 +1,3331 @@
+
+ RUN  v5.1.2 D:/VahidVibeProject/NexQ/.claude/worktrees/agent-ae11d00aeada8899b
+
+Error: [i18n] stats:title was used before the "stats" catalog was loaded. Await loadNamespaces(["stats"]) in the loader of the screen that uses it.
+    at Object.missingKeyHandler (D:/VahidVibeProject/NexQ/.claude/worktrees/agent-ae11d00aeada8899b/src/i18n/index.ts:68:51)
+    at send (file:///D:/VahidVibeProject/NexQ/.claude/worktrees/agent-ae11d00aeada8899b/node_modules/i18next/dist/esm/i18next.js:710:26)
+    at Translator.translate (file:///D:/VahidVibeProject/NexQ/.claude/worktrees/agent-ae11d00aeada8899b/node_modules/i18next/dist/esm/i18next.js:729:13)
+    at I18n.t (file:///D:/VahidVibeProject/NexQ/.claude/worktrees/agent-ae11d00aeada8899b/node_modules/i18next/dist/esm/i18next.js:2322:28)
+    at fixedT (file:///D:/VahidVibeProject/NexQ/.claude/worktrees/agent-ae11d00aeada8899b/node_modules/i18next/dist/esm/i18next.js:2306:19)
+    at Probe (D:/VahidVibeProject/NexQ/.claude/worktrees/agent-ae11d00aeada8899b/src/i18n/namespaceLoading.test.tsx:80:16)
+    at renderWithHooks (D:\VahidVibeProject\NexQ\.claude\worktrees\agent-ae11d00aeada8899b\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (D:\VahidVibeProject\NexQ\.claude\worktrees\agent-ae11d00aeada8899b\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (D:\VahidVibeProject\NexQ\.claude\worktrees\agent-ae11d00aeada8899b\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (D:\VahidVibeProject\NexQ\.claude\worktrees\agent-ae11d00aeada8899b\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+Error: [i18n] stats:title was used before the "stats" catalog was loaded. Await loadNamespaces(["stats"]) in the loader of the screen that uses it.
+    at Object.missingKeyHandler (D:/VahidVibeProject/NexQ/.claude/worktrees/agent-ae11d00aeada8899b/src/i18n/index.ts:68:51)
+    at send (file:///D:/VahidVibeProject/NexQ/.claude/worktrees/agent-ae11d00aeada8899b/node_modules/i18next/dist/esm/i18next.js:710:26)
+    at Translator.translate (file:///D:/VahidVibeProject/NexQ/.claude/worktrees/agent-ae11d00aeada8899b/node_modules/i18next/dist/esm/i18next.js:729:13)
+    at I18n.t (file:///D:/VahidVibeProject/NexQ/.claude/worktrees/agent-ae11d00aeada8899b/node_modules/i18next/dist/esm/i18next.js:2322:28)
+    at fixedT (file:///D:/VahidVibeProject/NexQ/.claude/worktrees/agent-ae11d00aeada8899b/node_modules/i18next/dist/esm/i18next.js:2306:19)
+    at Probe (D:/VahidVibeProject/NexQ/.claude/worktrees/agent-ae11d00aeada8899b/src/i18n/namespaceLoading.test.tsx:80:16)
+    at renderWithHooks (D:\VahidVibeProject\NexQ\.claude\worktrees\agent-ae11d00aeada8899b\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (D:\VahidVibeProject\NexQ\.claude\worktrees\agent-ae11d00aeada8899b\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (D:\VahidVibeProject\NexQ\.claude\worktrees\agent-ae11d00aeada8899b\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (D:\VahidVibeProject\NexQ\.claude\worktrees\agent-ae11d00aeada8899b\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+ ❯ src/workspace/followups.test.tsx (17 tests | 1 failed) 2135ms
+   ❯ pieces (3)
+     × estimates a first answer from the instructions and the readable notes and files, and lists the rest as searched 23ms
+ ❯ src/workspace/contextCounts.test.tsx (1 test | 1 failed) 1095ms
+   ❯ one number for the context (1)
+     × the rail draws the same report as the box over the composer, with the question being typed 1092ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+stderr | src/workspace/LibraryPanel.test.tsx > the Library panel > says what to do in an empty workspace, and what the meter needs
+[ragStore] Failed to refresh index status: SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at getRagStatus (D:/VahidVibeProject/NexQ/.claude/worktrees/agent-ae11d00aeada8899b/src/lib/ipc.ts:863:15)
+    at async refreshIndexStatus (D:/VahidVibeProject/NexQ/.claude/worktrees/agent-ae11d00aeada8899b/src/stores/ragStore.ts:152:22)
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+ ❯ src/workspace/LibraryPanel.test.tsx (19 tests | 1 failed) 3976ms
+   ❯ the Library panel (14)
+     × says what to do in an empty workspace, and what the meter needs 1060ms
+ ❯ src/workspace/contextStates.test.tsx (13 tests | 8 failed) 7342ms
+   ❯ the context graphic in the Library panel, in every state (7)
+     × is drawn when there is nothing at all: 0 used, every layer listed as none, no boxes for what is searched 1085ms
+     × with only folders and a tool: nothing is sent, and both are shown as searched when you ask 1020ms
+     × with only a pasted note: it is sent, and the searched layers are listed as none 1026ms
+     × with a note and folders: the note is solid, the folders, tools and meetings are dotted 1016ms
+     × has hover help on every control of the legend, and the groups say which is always sent and which is searched 1010ms
+   ❯ the context graphic over the question box, in every state (3)
+     × is there before the first question, even with nothing in the library 16ms
+     × shows the notes and the dotted folders before any chat, as the Library panel does 1009ms
+     × is a one-line strip with the same boxes when it is closed 1028ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 11 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/workspace/contextCounts.test.tsx > one number for the context > the rail draws the same report as the box over the composer, with the question being typed
+TestingLibraryElementError: Unable to find an element with the text: /Using 1.8k of 60k tokens/. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"What the AI would see"[39m
+      [33mclass[39m=[32m"space-y-2"[39m
+    [36m>[39m
+      [36m<h3[39m
+        [33mclass[39m=[32m"ui-section text-foreground"[39m
+      [36m>[39m
+        [0mContext[0m
+      [36m</h3>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"What the answer saw"[39m
+        [33mclass[39m=[32m"w-full"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"mb-1.5 flex items-baseline justify-between gap-3"[39m
+        [36m>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"ui-meta text-muted-foreground"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"font-medium text-foreground"[39m
+            [36m>[39m
+              [0mAbout 1.8k of 60k tokens (estimate)[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"ml-1 inline-flex align-middle"[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-expanded[39m=[32m"false"[39m
+                [33maria-label[39m=[32m"About Estimate"[39m
+                [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+                [33mdata-helptip[39m=[32m""[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-info h-3.5 w-3.5"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"12"[39m
+                    [33mcy[39m=[32m"12"[39m
+                    [33mr[39m=[32m"10"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 16v-4"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 8h.01"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"ml-2"[39m
+            [36m>[39m
+              [0mModel window 200k[0m
+            [36m</span>[39m
+          [36m</p>[39m
+          [36m<button[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mclass[39m=[32m"ui-meta rounded-md px-1.5 py-0.5 text-muted-foreground underline-offset-2 outline-none ui-focus hover:text-foreground hover:underline"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mView as list[0m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33maria-label[39m=[32m"Context graph, one bar per item. Use the left and right arrow keys."[39m
+          [33mclass[39m=[32m"relative w-full"[39m
+          [33mrole[39m=[32m"group"[39m
+          [33mstyle[39m=[32m"height: 52px;"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"ui-dots absolute h-[2px]"[39m
+            [33mstyle[39m=[32m"left: 27.2px; width: 612.8px; top: 25px;"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"absolute rounded-[3px] border border-dashed"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mdata-wave-hint[39m=[32m"folders"[39m
+            [33mstyle[39m=[32m"left: 27.2px; width: 612.8px; top: 15px; height: 23px; border-color: hsl(var(--layer-folders)); opacity: 0.5;"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"Meetings: Kickoff, 1,700 tokens, relevance 50 percent"[39m
+            [33mclass[39m=[32m"ui-focus-sm absolute top-0 h-full cursor-pointer outline-none ui-focus"[39m
+            [33mstyle[39m=[32m"left: 0px; width: 18.1333px;"[39m
+            [33mtabindex[39m=[32m"0"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"block overflow-visible"[39m
+              [33mheight[39m=[32m"52"[39m
+              [33mstyle[39m=[32m"opacity: 0.88; transition: opacity 160ms var(--ui-ease);"[39m
+              [33mwidth[39m=[32m"18.133333333333333"[39m
+            [36m>[39m
+              [36m<rect[39m
+                [33mclass[39m=[32m"ui-wave-rect"[39m
+                [33mfill[39m=[32m"hsl(var(--layer-meetings))"[39m
+                [33mrx[39m=[32m"1"[39m
+                [33mstyle[39m=[32m"y: 22px; height: 8px;"[39m
+                [33mwidth[39m=[32m"2"[39m
+                [33mx[39m=[32m"0"[39m
+              [36m/>[39m
+              [36m<rect[39m
+                [33mclass[39m=[32m"ui-wave-rect"[39m
+                [33mfill[39m=[32m"hsl(var(--layer-meetings))"[39m
+                [33mrx[39m=[32m"1"[39m
+                [33mstyle[39m=[32m"y: 14.5px; height: 23px;"[39m
+                [33mwidth[39m=[32m"2"[39m
+                [33mx[39m=[32m"4"[39m
+              [36m/>[39m
+              [36m<rect[39m
+                [33mclass[39m=[32m"ui-wave-rect"[39m
+                [33mfill[39m=[32m"hsl(var(--layer-meetings))"[39m
+                [33mrx[39m=[32m"1"[39m
+                [33mstyle[39m=[32m"y: 20px; height: 12px;"[39m
+                [33mwidth[39m=[32m"2"[39m
+                [33mx[39m=[32m"8"[39m
+              [36m/>[39m
+              [36m<rect[39m
+                [33mclass[39m=[32m"ui-wave-rect"[39m
+                [33mfill[39m=[32m"hsl(var(--layer-meetings))"[39m
+                [33mrx[39m=[32m"1"[39m
+                [33mstyle[39m=[32m"y: 18.5px; height: 15px;"[39m
+                [33mwidth[39m=[32m"2"[39m
+                [33mx[39m=[32m"12"[39m
+              [36m/>[39m
+              [36m<rect[39m
+                [33mclass[39m=[32m"ui-wave-rec...
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"What the AI would see"[39m
+      [33mclass[39m=[32m"space-y-2"[39m
+    [36m>[39m
+      [36m<h3[39m
+        [33mclass[39m=[32m"ui-section text-foreground"[39m
+      [36m>[39m
+        [0mContext[0m
+      [36m</h3>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"What the answer saw"[39m
+        [33mclass[39m=[32m"w-full"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"mb-1.5 flex items-baseline justify-between gap-3"[39m
+        [36m>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"ui-meta text-muted-foreground"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"font-medium text-foreground"[39m
+            [36m>[39m
+              [0mAbout 1.8k of 60k tokens (estimate)[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"ml-1 inline-flex align-middle"[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-expanded[39m=[32m"false"[39m
+                [33maria-label[39m=[32m"About Estimate"[39m
+                [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+                [33mdata-helptip[39m=[32m""[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-info h-3.5 w-3.5"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"12"[39m
+                    [33mcy[39m=[32m"12"[39m
+                    [33mr[39m=[32m"10"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 16v-4"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 8h.01"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"ml-2"[39m
+            [36m>[39m
+              [0mModel window 200k[0m
+            [36m</span>[39m
+          [36m</p>[39m
+          [36m<button[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mclass[39m=[32m"ui-meta rounded-md px-1.5 py-0.5 text-muted-foreground underline-offset-2 outline-none ui-focus hover:text-foreground hover:underline"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mView as list[0m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33maria-label[39m=[32m"Context graph, one bar per item. Use the left and right arrow keys."[39m
+          [33mclass[39m=[32m"relative w-full"[39m
+          [33mrole[39m=[32m"group"[39m
+          [33mstyle[39m=[32m"height: 52px;"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"ui-dots absolute h-[2px]"[39m
+            [33mstyle[39m=[32m"left: 27.2px; width: 612.8px; top: 25px;"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"absolute rounded-[3px] border border-dashed"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mdata-wave-hint[39m=[32m"folders"[39m
+            [33mstyle[39m=[32m"left: 27.2px; width: 612.8px; top: 15px; height: 23px; border-color: hsl(var(--layer-folders)); opacity: 0.5;"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"Meetings: Kickoff, 1,700 tokens, relevance 50 percent"[39m
+            [33mclass[39m=[32m"ui-focus-sm absolute top-0 h-full cursor-pointer outline-none ui-focus"[39m
+            [33mstyle[39m=[32m"left: 0px; width: 18.1333px;"[39m
+            [33mtabindex[39m=[32m"0"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"block overflow-visible"[39m
+              [33mheight[39m=[32m"52"[39m
+              [33mstyle[39m=[32m"opacity: 0.88; transition: opacity 160ms var(--ui-ease);"[39m
+              [33mwidth[39m=[32m"18.133333333333333"[39m
+            [36m>[39m
+              [36m<rect[39m
+                [33mclass[39m=[32m"ui-wave-rect"[39m
+                [33mfill[39m=[32m"hsl(var(--layer-meetings))"[39m
+                [33mrx[39m=[32m"1"[39m
+                [33mstyle[39m=[32m"y: 22px; height: 8px;"[39m
+                [33mwidth[39m=[32m"2"[39m
+                [33mx[39m=[32m"0"[39m
+              [36m/>[39m
+              [36m<rect[39m
+                [33mclass[39m=[32m"ui-wave-rect"[39m
+                [33mfill[39m=[32m"hsl(var(--layer-meetings))"[39m
+                [33mrx[39m=[32m"1"[39m
+                [33mstyle[39m=[32m"y: 14.5px; height: 23px;"[39m
+                [33mwidth[39m=[32m"2"[39m
+                [33mx[39m=[32m"4"[39m
+              [36m/>[39m
+              [36m<rect[39m
+                [33mclass[39m=[32m"ui-wave-rect"[39m
+                [33mfill[39m=[32m"hsl(var(--layer-meetings))"[39m
+                [33mrx[39m=[32m"1"[39m
+                [33mstyle[39m=[32m"y: 20px; height: 12px;"[39m
+                [33mwidth[39m=[32m"2"[39m
+                [33mx[39m=[32m"8"[39m
+              [36m/>[39m
+              [36m<rect[39m
+                [33mclass[39m=[32m"ui-wave-rect"[39m
+                [33mfill[39m=[32m"hsl(var(--layer-meetings))"[39m
+                [33mrx[39m=[32m"1"[39m
+                [33mstyle[39m=[32m"y: 18.5px; height: 15px;"[39m
+                [33mwidth[39m=[32m"2"[39m
+                [33mx[39m=[32m"12"[39m
+              [36m/>[39m
+              [36m<rect[39m
+                [33mclass[39m=[32m"ui-wave-rec...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/workspace/contextCounts.test.tsx:37:25
+     35|     mockBackend({ list_workspace_chats: [chat], preview_chat_context: …
+     36|     render(<ContextMeter workspaceId="acme" />);
+     37|     expect(await screen.findByText(/Using 1.8k of 60k tokens/)).toBeIn…
+       |                         ^
+     38|     // the person types a question: the open chat's estimate (what the…
+     39|     act(() => {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/11]⎯
+
+ FAIL  src/workspace/contextStates.test.tsx > the context graphic in the Library panel, in every state > is drawn when there is nothing at all: 0 used, every layer listed as none, no boxes for what is searched
+TestingLibraryElementError: Unable to find an element with the text: /Using 0 of 24k tokens/. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"What the AI would see"[39m
+      [33mclass[39m=[32m"space-y-2"[39m
+    [36m>[39m
+      [36m<h3[39m
+        [33mclass[39m=[32m"ui-section text-foreground"[39m
+      [36m>[39m
+        [0mContext[0m
+      [36m</h3>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"What the answer saw"[39m
+        [33mclass[39m=[32m"w-full"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"mb-1.5 flex items-baseline justify-between gap-3"[39m
+        [36m>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"ui-meta text-muted-foreground"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"font-medium text-foreground"[39m
+            [36m>[39m
+              [0mAbout 0 of 24k tokens (estimate)[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"ml-1 inline-flex align-middle"[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-expanded[39m=[32m"false"[39m
+                [33maria-label[39m=[32m"About Estimate"[39m
+                [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+                [33mdata-helptip[39m=[32m""[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-info h-3.5 w-3.5"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"12"[39m
+                    [33mcy[39m=[32m"12"[39m
+                    [33mr[39m=[32m"10"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 16v-4"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 8h.01"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"ml-2"[39m
+            [36m>[39m
+              [0mModel window 128k[0m
+            [36m</span>[39m
+          [36m</p>[39m
+          [36m<button[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mclass[39m=[32m"ui-meta rounded-md px-1.5 py-0.5 text-muted-foreground underline-offset-2 outline-none ui-focus hover:text-foreground hover:underline"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mView as list[0m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33maria-label[39m=[32m"Context graph, one bar per item. Use the left and right arrow keys."[39m
+          [33mclass[39m=[32m"relative w-full"[39m
+          [33mrole[39m=[32m"group"[39m
+          [33mstyle[39m=[32m"height: 52px;"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"ui-dots absolute h-[2px]"[39m
+            [33mstyle[39m=[32m"left: 0px; width: 640px; top: 25px;"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"ui-dots absolute inset-x-0 h-[2px]"[39m
+            [33mstyle[39m=[32m"top: 25px;"[39m
+          [36m/>[39m
+        [36m</div>[39m
+        [36m<p[39m
+          [33maria-live[39m=[32m"polite"[39m
+          [33mclass[39m=[32m"ui-meta mt-1.5 min-h-[1.1rem] text-muted-foreground"[39m
+          [33mrole[39m=[32m"status"[39m
+        [36m>[39m
+          [0mNothing in the context yet[0m
+        [36m</p>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"mt-1.5 flex flex-wrap gap-x-6 gap-y-2"[39m
+          [33mdata-wave-legend[39m=[32m"true"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"min-w-0"[39m
+          [36m>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"ui-meta flex items-center gap-1.5 px-1 font-medium text-foreground"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"h-2 w-3 rounded-[2px] bg-foreground/60"[39m
+              [36m/>[39m
+              [0mAlways sent[0m
+              [36m<button[39m
+                [33maria-expanded[39m=[32m"false"[39m
+                [33maria-label[39m=[32m"About Always sent"[39m
+                [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+                [33mdata-helptip[39m=[32m""[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-info h-3.5 w-3.5"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"12"[39m
+                    [33mcy[39m=[32m"12"[39m
+                    [33mr[39m=[32m"10"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 16v-4"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 8h.01"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+            [36m</p>[39m
+            [36m<ul[39m
+              [33maria-label[39m=[32m"Always sent"[39m
+              [33mclass[39m=[32m"mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5"[39m
+            [36m>[39m
+              [36m<li>[39m
+                [36m<button[39m
+                  [33maria-disabled[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"ui-meta inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 outline-none ui-focus cursor-default"[39m
+                  [33mdata-has-tooltip[39m=[32m""[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"h-2 w-2 rounded-[2px]"[39m
+                    [33mstyle[39m=[32m"background: hsl(var(--foreground) / 0.7);"[39m
+                  [36m/>[39m
+                  [36m<span>[39m
+                    [0mInstructions and memory[0m
+                  [36m</span>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"text-muted-foreground"[39m
+                  [36m>[39m
+                    [0mnone[0m
+                  [36m</span>[39m
+                [36m</button>[39m
+              [36m</li>[39m
+              [36m<li>[39m
+                [36m<button[39m
+                  [33maria-disabled[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"ui-meta inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 outline-none ui-focus cursor-default"[39m
+                  [33mdata-has-tooltip[39m=[32m""[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"h-2 w-2 rounded-[2px]"[39m
+                    [33mstyle[39m=[32m"background: hsl(var(--layer-documents));"[39m
+                  [36m/>[39m
+                  [36m<span>[39m
+                    [0mDocuments[0m
+                  [36m</span>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"text-muted-foreground"[39m
+                  [36m>[39m
+                    [0mnone[0m
+                  [36m</span>[39m
+                [36m</button>[39m
+              [36m</li>[39m
+              [36m<li>[39m
+                [36m<button[39m
+                  [33maria-disabled[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"ui-meta inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 outline-none ui-focus cursor-default"[39m
+                  [33mdata-has-tooltip[39m=[32m""[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"h-2 w-2 rounded-[2px]"[39m
+                    [33mstyle[39m=[32m"background: hsl(var(--layer-conversation));"[39m
+                  [36m/>[39m
+                  [36m<span>[39m
+                    [0mConversation[0m
+                  [36m</span>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"text-muted-foreground"[39m
+                  [36m>[39m
+                    [0mnone[0m
+                  [36m</span>[39m
+                [36m</button>[39m
+              [36m</li>[39m
+            [36m</ul>[39m
+          [36m</div>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"min-w-0"[39m
+          [36m>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"ui-meta flex items-center gap-1.5 px-1 font-medium text-foreground"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"h-2 w-3 rounded-[2px] border border-dashed border-foreground/60"[39m
+              [36m/>[39m
+              [0mSearched when you ask[0m
+              [36m<button[39m
+                [33maria-expanded[39m=[32m"false"[39m
+                [33maria-label[39m=[32m"About Searched when you ask"[39m
+                [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+                [33mdata-helptip[39m=[32m""[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-info h-3.5 w-3.5"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"12"[39m
+                    [33mcy[39m=[32m"12"[39m
+                    [33mr[39m=[32m"10"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 16v-4"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 8h.01"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+            [36m</p>[39m
+            [36m<ul[39m
+              [33maria-label[39m=[32m"Searched when you ask"[39m
+              [33mclass[39m=[32m"mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5"[39m
+            [36m>[39m
+              [36m<li>[39m
+                [36m<button[39m
+                  [33maria-disabled[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"ui-meta inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 outline-none ui-focus cursor-default"[39m
+                  [33mdata-has-tooltip[39m=[32m""[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"h-2 w-2 rounded-[2px] border border-dashed bg-transparent"[39m
+                    [33mstyle[39m=[32m"border-color: hsl(var(--layer-meetings));"[39m
+                  [36m/>[39m
+                  [36m<span>[39m
+                    [0mMeetings[0m
+                  [36m</span>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"text-muted-foreground"[39m
+                  [36m>[39m
+                    [0mnone[0m
+                  [36m</span>[39m
+                [36m</button>[39m
+              [36m</li>[39m
+              [36m<li>[39m
+                [36m<button[39m
+                  [33maria-disabled[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"ui-meta inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 outline-none ui-focus cursor-default"[39m
+                  [33mdata-has-tooltip[39m=[32m""[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"h-2 w-2 rounded-[2px] border border-dashed bg-transparent"[39m
+                    [33mstyle[39m=[32m"border-color: hsl(var(--layer-folders));"[39m
+                  [36m/>[39m
+                  [36m<span>[39m
+                    [0mFolders[0m
+                  [36m</span>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"text-muted-foreground"[39m
+                  [36m>[39m
+                    [0mnone[0m
+                  [36m</span>[39m
+                [36m</button>[39m
+              [36m</li>[39m
+              [36m<li>[39m
+                [36m<button[39m
+                  [33maria-disabled[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"ui-meta inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 outline-none ui-focus cursor-default"[39m
+                  [33mdata-has-tooltip[39m=[32m""[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"h-2 w-2 rounded-[2px] border border-dashed bg-transparent"[39m
+                    [33mstyle[39m=[32m"border-color: hsl(var(--layer-tools));"[39m
+                  [36m/>[39m
+                  [36m<span>[39m
+                    [0mTools[0m
+                  [36m</span>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"text-muted-foreground"[39m
+                  [36m>[39m
+                    [0mnone[0m
+                  [36m</span>[39m
+                [36m</button>[39m
+              [36m</li>[39m
+            [36m</ul>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"What the AI would see"[39m
+      [33mclass[39m=[32m"space-y-2"[39m
+    [36m>[39m
+      [36m<h3[39m
+        [33mclass[39m=[32m"ui-section text-foreground"[39m
+      [36m>[39m
+        [0mContext[0m
+      [36m</h3>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"What the answer saw"[39m
+        [33mclass[39m=[32m"w-full"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"mb-1.5 flex items-baseline justify-between gap-3"[39m
+        [36m>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"ui-meta text-muted-foreground"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"font-medium text-foreground"[39m
+            [36m>[39m
+              [0mAbout 0 of 24k tokens (estimate)[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"ml-1 inline-flex align-middle"[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-expanded[39m=[32m"false"[39m
+                [33maria-label[39m=[32m"About Estimate"[39m
+                [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+                [33mdata-helptip[39m=[32m""[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-info h-3.5 w-3.5"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"12"[39m
+                    [33mcy[39m=[32m"12"[39m
+                    [33mr[39m=[32m"10"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 16v-4"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 8h.01"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"ml-2"[39m
+            [36m>[39m
+              [0mModel window 128k[0m
+            [36m</span>[39m
+          [36m</p>[39m
+          [36m<button[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mclass[39m=[32m"ui-meta rounded-md px-1.5 py-0.5 text-muted-foreground underline-offset-2 outline-none ui-focus hover:text-foreground hover:underline"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mView as list[0m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33maria-label[39m=[32m"Context graph, one bar per item. Use the left and right arrow keys."[39m
+          [33mclass[39m=[32m"relative w-full"[39m
+          [33mrole[39m=[32m"group"[39m
+          [33mstyle[39m=[32m"height: 52px;"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"ui-dots absolute h-[2px]"[39m
+            [33mstyle[39m=[32m"left: 0px; width: 640px; top: 25px;"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"ui-dots absolute inset-x-0 h-[2px]"[39m
+            [33mstyle[39m=[32m"top: 25px;"[39m
+          [36m/>[39m
+        [36m</div>[39m
+        [36m<p[39m
+          [33maria-live[39m=[32m"polite"[39m
+          [33mclass[39m=[32m"ui-meta mt-1.5 min-h-[1.1rem] text-muted-foreground"[39m
+          [33mrole[39m=[32m"status"[39m
+        [36m>[39m
+          [0mNothing in the context yet[0m
+        [36m</p>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"mt-1.5 flex flex-wrap gap-x-6 gap-y-2"[39m
+          [33mdata-wave-legend[39m=[32m"true"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"min-w-0"[39m
+          [36m>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"ui-meta flex items-center gap-1.5 px-1 font-medium text-foreground"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"h-2 w-3 rounded-[2px] bg-foreground/60"[39m
+              [36m/>[39m
+              [0mAlways sent[0m
+              [36m<button[39m
+                [33maria-expanded[39m=[32m"false"[39m
+                [33maria-label[39m=[32m"About Always sent"[39m
+                [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+                [33mdata-helptip[39m=[32m""[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-info h-3.5 w-3.5"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"12"[39m
+                    [33mcy[39m=[32m"12"[39m
+                    [33mr[39m=[32m"10"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 16v-4"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 8h.01"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+            [36m</p>[39m
+            [36m<ul[39m
+              [33maria-label[39m=[32m"Always sent"[39m
+              [33mclass[39m=[32m"mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5"[39m
+            [36m>[39m
+              [36m<li>[39m
+                [36m<button[39m
+                  [33maria-disabled[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"ui-meta inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 outline-none ui-focus cursor-default"[39m
+                  [33mdata-has-tooltip[39m=[32m""[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"h-2 w-2 rounded-[2px]"[39m
+                    [33mstyle[39m=[32m"background: hsl(var(--foreground) / 0.7);"[39m
+                  [36m/>[39m
+                  [36m<span>[39m
+                    [0mInstructions and memory[0m
+                  [36m</span>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"text-muted-foreground"[39m
+                  [36m>[39m
+                    [0mnone[0m
+                  [36m</span>[39m
+                [36m</button>[39m
+              [36m</li>[39m
+              [36m<li>[39m
+                [36m<button[39m
+                  [33maria-disabled[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"ui-meta inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 outline-none ui-focus cursor-default"[39m
+                  [33mdata-has-tooltip[39m=[32m""[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"h-2 w-2 rounded-[2px]"[39m
+                    [33mstyle[39m=[32m"background: hsl(var(--layer-documents));"[39m
+                  [36m/>[39m
+                  [36m<span>[39m
+                    [0mDocuments[0m
+                  [36m</span>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"text-muted-foreground"[39m
+                  [36m>[39m
+                    [0mnone[0m
+                  [36m</span>[39m
+                [36m</button>[39m
+              [36m</li>[39m
+              [36m<li>[39m
+                [36m<button[39m
+                  [33maria-disabled[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"ui-meta inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 outline-none ui-focus cursor-default"[39m
+                  [33mdata-has-tooltip[39m=[32m""[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"h-2 w-2 rounded-[2px]"[39m
+                    [33mstyle[39m=[32m"background: hsl(var(--layer-conversation));"[39m
+                  [36m/>[39m
+                  [36m<span>[39m
+                    [0mConversation[0m
+                  [36m</span>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"text-muted-foreground"[39m
+                  [36m>[39m
+                    [0mnone[0m
+                  [36m</span>[39m
+                [36m</button>[39m
+              [36m</li>[39m
+            [36m</ul>[39m
+          [36m</div>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"min-w-0"[39m
+          [36m>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"ui-meta flex items-center gap-1.5 px-1 font-medium text-foreground"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"h-2 w-3 rounded-[2px] border border-dashed border-foreground/60"[39m
+              [36m/>[39m
+              [0mSearched when you ask[0m
+              [36m<button[39m
+                [33maria-expanded[39m=[32m"false"[39m
+                [33maria-label[39m=[32m"About Searched when you ask"[39m
+                [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+                [33mdata-helptip[39m=[32m""[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-info h-3.5 w-3.5"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"12"[39m
+                    [33mcy[39m=[32m"12"[39m
+                    [33mr[39m=[32m"10"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 16v-4"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 8h.01"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+            [36m</p>[39m
+            [36m<ul[39m
+              [33maria-label[39m=[32m"Searched when you ask"[39m
+              [33mclass[39m=[32m"mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5"[39m
+            [36m>[39m
+              [36m<li>[39m
+                [36m<button[39m
+                  [33maria-disabled[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"ui-meta inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 outline-none ui-focus cursor-default"[39m
+                  [33mdata-has-tooltip[39m=[32m""[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"h-2 w-2 rounded-[2px] border border-dashed bg-transparent"[39m
+                    [33mstyle[39m=[32m"border-color: hsl(var(--layer-meetings));"[39m
+                  [36m/>[39m
+                  [36m<span>[39m
+                    [0mMeetings[0m
+                  [36m</span>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"text-muted-foreground"[39m
+                  [36m>[39m
+                    [0mnone[0m
+                  [36m</span>[39m
+                [36m</button>[39m
+              [36m</li>[39m
+              [36m<li>[39m
+                [36m<button[39m
+                  [33maria-disabled[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"ui-meta inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 outline-none ui-focus cursor-default"[39m
+                  [33mdata-has-tooltip[39m=[32m""[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"h-2 w-2 rounded-[2px] border border-dashed bg-transparent"[39m
+                    [33mstyle[39m=[32m"border-color: hsl(var(--layer-folders));"[39m
+                  [36m/>[39m
+                  [36m<span>[39m
+                    [0mFolders[0m
+                  [36m</span>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"text-muted-foreground"[39m
+                  [36m>[39m
+                    [0mnone[0m
+                  [36m</span>[39m
+                [36m</button>[39m
+              [36m</li>[39m
+              [36m<li>[39m
+                [36m<button[39m
+                  [33maria-disabled[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"ui-meta inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 outline-none ui-focus cursor-default"[39m
+                  [33mdata-has-tooltip[39m=[32m""[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"h-2 w-2 rounded-[2px] border border-dashed bg-transparent"[39m
+                    [33mstyle[39m=[32m"border-color: hsl(var(--layer-tools));"[39m
+                  [36m/>[39m
+                  [36m<span>[39m
+                    [0mTools[0m
+                  [36m</span>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"text-muted-foreground"[39m
+                  [36m>[39m
+                    [0mnone[0m
+                  [36m</span>[39m
+                [36m</button>[39m
+              [36m</li>[39m
+            [36m</ul>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/workspace/contextStates.test.tsx:94:25
+     92|     setup("empty");
+     93|     const { container } = render(<ContextMeter workspaceId="acme" />);
+     94|     expect(await screen.findByText(/Using 0 of 24k tokens/)).toBeInThe…
+       |                         ^
+     95|     for (const n of NAMES) expect(row(container, n)).toBe("none");
+     96|     expect(hints(container)).toEqual([]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/11]⎯
+
+ FAIL  src/workspace/contextStates.test.tsx > the context graphic in the Library panel, in every state > with only folders and a tool: nothing is sent, and both are shown as searched when you ask
+TestingLibraryElementError: Unable to find an element with the text: /Using 0 of 24k tokens/. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"What the AI would see"[39m
+      [33mclass[39m=[32m"space-y-2"[39m
+    [36m>[39m
+      [36m<h3[39m
+        [33mclass[39m=[32m"ui-section text-foreground"[39m
+      [36m>[39m
+        [0mContext[0m
+      [36m</h3>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"What the answer saw"[39m
+        [33mclass[39m=[32m"w-full"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"mb-1.5 flex items-baseline justify-between gap-3"[39m
+        [36m>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"ui-meta text-muted-foreground"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"font-medium text-foreground"[39m
+            [36m>[39m
+              [0mAbout 0 of 24k tokens (estimate)[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"ml-1 inline-flex align-middle"[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-expanded[39m=[32m"false"[39m
+                [33maria-label[39m=[32m"About Estimate"[39m
+                [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+                [33mdata-helptip[39m=[32m""[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-info h-3.5 w-3.5"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"12"[39m
+                    [33mcy[39m=[32m"12"[39m
+                    [33mr[39m=[32m"10"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 16v-4"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 8h.01"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"ml-2"[39m
+            [36m>[39m
+              [0mModel window 128k[0m
+            [36m</span>[39m
+          [36m</p>[39m
+          [36m<button[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mclass[39m=[32m"ui-meta rounded-md px-1.5 py-0.5 text-muted-foreground underline-offset-2 outline-none ui-focus hover:text-foreground hover:underline"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mView as list[0m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33maria-label[39m=[32m"Context graph, one bar per item. Use the left and right arrow keys."[39m
+          [33mclass[39m=[32m"relative w-full"[39m
+          [33mrole[39m=[32m"group"[39m
+          [33mstyle[39m=[32m"height: 52px;"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"ui-dots absolute h-[2px]"[39m
+            [33mstyle[39m=[32m"left: 0px; width: 640px; top: 25px;"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"absolute rounded-[3px] border border-dashed"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mdata-wave-hint[39m=[32m"folders"[39m
+            [33mstyle[39m=[32m"left: 0px; width: 318px; top: 15px; height: 23px; border-color: hsl(var(--layer-folders)); opacity: 0.5;"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"absolute rounded-[3px] border border-dashed"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mdata-wave-hint[39m=[32m"tools"[39m
+            [33mstyle[39m=[32m"left: 322px; width: 318px; top: 15px; height: 23px; border-color: hsl(var(--layer-tools)); opacity: 0.5;"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"ui-dots absolute inset-x-0 h-[2px]"[39m
+            [33mstyle[39m=[32m"top: 25px;"[39m
+          [36m/>[39m
+        [36m</div>[39m
+        [36m<p[39m
+          [33maria-live[39m=[32m"polite"[39m
+          [33mclass[39m=[32m"ui-meta mt-1.5 min-h-[1.1rem] text-muted-foreground"[39m
+          [33mrole[39m=[32m"status"[39m
+        [36m>[39m
+          [0mNothing in the context yet[0m
+        [36m</p>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"mt-1.5 flex flex-wrap gap-x-6 gap-y-2"[39m
+          [33mdata-wave-legend[39m=[32m"true"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"min-w-0"[39m
+          [36m>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"ui-meta flex items-center gap-1.5 px-1 font-medium text-foreground"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"h-2 w-3 rounded-[2px] bg-foreground/60"[39m
+              [36m/>[39m
+              [0mAlways sent[0m
+              [36m<button[39m
+                [33maria-expanded[39m=[32m"false"[39m
+                [33maria-label[39m=[32m"About Always sent"[39m
+                [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+                [33mdata-helptip[39m=[32m""[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-inf...
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"What the AI would see"[39m
+      [33mclass[39m=[32m"space-y-2"[39m
+    [36m>[39m
+      [36m<h3[39m
+        [33mclass[39m=[32m"ui-section text-foreground"[39m
+      [36m>[39m
+        [0mContext[0m
+      [36m</h3>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"What the answer saw"[39m
+        [33mclass[39m=[32m"w-full"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"mb-1.5 flex items-baseline justify-between gap-3"[39m
+        [36m>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"ui-meta text-muted-foreground"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"font-medium text-foreground"[39m
+            [36m>[39m
+              [0mAbout 0 of 24k tokens (estimate)[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"ml-1 inline-flex align-middle"[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-expanded[39m=[32m"false"[39m
+                [33maria-label[39m=[32m"About Estimate"[39m
+                [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+                [33mdata-helptip[39m=[32m""[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-info h-3.5 w-3.5"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"12"[39m
+                    [33mcy[39m=[32m"12"[39m
+                    [33mr[39m=[32m"10"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 16v-4"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 8h.01"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"ml-2"[39m
+            [36m>[39m
+              [0mModel window 128k[0m
+            [36m</span>[39m
+          [36m</p>[39m
+          [36m<button[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mclass[39m=[32m"ui-meta rounded-md px-1.5 py-0.5 text-muted-foreground underline-offset-2 outline-none ui-focus hover:text-foreground hover:underline"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mView as list[0m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33maria-label[39m=[32m"Context graph, one bar per item. Use the left and right arrow keys."[39m
+          [33mclass[39m=[32m"relative w-full"[39m
+          [33mrole[39m=[32m"group"[39m
+          [33mstyle[39m=[32m"height: 52px;"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"ui-dots absolute h-[2px]"[39m
+            [33mstyle[39m=[32m"left: 0px; width: 640px; top: 25px;"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"absolute rounded-[3px] border border-dashed"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mdata-wave-hint[39m=[32m"folders"[39m
+            [33mstyle[39m=[32m"left: 0px; width: 318px; top: 15px; height: 23px; border-color: hsl(var(--layer-folders)); opacity: 0.5;"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"absolute rounded-[3px] border border-dashed"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mdata-wave-hint[39m=[32m"tools"[39m
+            [33mstyle[39m=[32m"left: 322px; width: 318px; top: 15px; height: 23px; border-color: hsl(var(--layer-tools)); opacity: 0.5;"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"ui-dots absolute inset-x-0 h-[2px]"[39m
+            [33mstyle[39m=[32m"top: 25px;"[39m
+          [36m/>[39m
+        [36m</div>[39m
+        [36m<p[39m
+          [33maria-live[39m=[32m"polite"[39m
+          [33mclass[39m=[32m"ui-meta mt-1.5 min-h-[1.1rem] text-muted-foreground"[39m
+          [33mrole[39m=[32m"status"[39m
+        [36m>[39m
+          [0mNothing in the context yet[0m
+        [36m</p>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"mt-1.5 flex flex-wrap gap-x-6 gap-y-2"[39m
+          [33mdata-wave-legend[39m=[32m"true"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"min-w-0"[39m
+          [36m>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"ui-meta flex items-center gap-1.5 px-1 font-medium text-foreground"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"h-2 w-3 rounded-[2px] bg-foreground/60"[39m
+              [36m/>[39m
+              [0mAlways sent[0m
+              [36m<button[39m
+                [33maria-expanded[39m=[32m"false"[39m
+                [33maria-label[39m=[32m"About Always sent"[39m
+                [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+                [33mdata-helptip[39m=[32m""[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-inf...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/workspace/contextStates.test.tsx:104:25
+    102|     setup("folders");
+    103|     const { container } = render(<ContextMeter workspaceId="acme" />);
+    104|     expect(await screen.findByText(/Using 0 of 24k tokens/)).toBeInThe…
+       |                         ^
+    105|     expect(row(container, "Folders")).toBe("1.2M indexed");
+    106|     expect(row(container, "Tools")).toBe("1 tool");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/11]⎯
+
+ FAIL  src/workspace/contextStates.test.tsx > the context graphic in the Library panel, in every state > with only a pasted note: it is sent, and the searched layers are listed as none
+TestingLibraryElementError: Unable to find an element with the text: /Using 640 of 24k tokens/. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"What the AI would see"[39m
+      [33mclass[39m=[32m"space-y-2"[39m
+    [36m>[39m
+      [36m<h3[39m
+        [33mclass[39m=[32m"ui-section text-foreground"[39m
+      [36m>[39m
+        [0mContext[0m
+      [36m</h3>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"What the answer saw"[39m
+        [33mclass[39m=[32m"w-full"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"mb-1.5 flex items-baseline justify-between gap-3"[39m
+        [36m>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"ui-meta text-muted-foreground"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"font-medium text-foreground"[39m
+            [36m>[39m
+              [0mAbout 664 of 24k tokens (estimate)[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"ml-1 inline-flex align-middle"[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-expanded[39m=[32m"false"[39m
+                [33maria-label[39m=[32m"About Estimate"[39m
+                [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+                [33mdata-helptip[39m=[32m""[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-info h-3.5 w-3.5"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"12"[39m
+                    [33mcy[39m=[32m"12"[39m
+                    [33mr[39m=[32m"10"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 16v-4"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 8h.01"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"ml-2"[39m
+            [36m>[39m
+              [0mModel window 128k[0m
+            [36m</span>[39m
+          [36m</p>[39m
+          [36m<button[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mclass[39m=[32m"ui-meta rounded-md px-1.5 py-0.5 text-muted-foreground underline-offset-2 outline-none ui-focus hover:text-foreground hover:underline"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mView as list[0m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33maria-label[39m=[32m"Context graph, one bar per item. Use the left and right arrow keys."[39m
+          [33mclass[39m=[32m"relative w-full"[39m
+          [33mrole[39m=[32m"group"[39m
+          [33mstyle[39m=[32m"height: 52px;"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"ui-dots absolute h-[2px]"[39m
+            [33mstyle[39m=[32m"left: 25.7067px; width: 614.293px; top: 25px;"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"Documents: Pricing notes, 664 tokens, relevance 60 percent"[39m
+            [33mclass[39m=[32m"ui-focus-sm absolute top-0 h-full cursor-pointer outline-none ui-focus"[39m
+            [33mstyle[39m=[32m"left: 0px; width: 17.7067px;"[39m
+            [33mtabindex[39m=[32m"0"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"block overflow-visible"[39m
+              [33mheight[39m=[32m"52"[39m
+              [33mstyle[39m=[32m"opacity: 0.88; transition: opacity 160ms var(--ui-ease);"[39m
+              [33mwidth[39m=[32m"17.706666666666667"[39m
+            [36m>[39m
+              [36m<rect[39m
+                [33mclass[39m=[32m"ui-wave-rect"[39m
+                [33mfill[39m=[32m"hsl(var(--layer-documents))"[39m
+                [33mrx[39m=[32m"1"[39m
+                [33mstyle[39m=[32m"y: 21.5px; height: 9px;"[39m
+                [33mwidth[39m=[32m"2"[39m
+                [33mx[39m=[32m"0"[39m
+              [36m/>[39m
+              [36m<rect[39m
+                [33mclass[39m=[32m"ui-wave-rect"[39m
+                [33mfill[39m=[32m"hsl(var(--layer-documents))"[39m
+                [33mrx[39m=[32m"1"[39m
+                [33mstyle[39m=[32m"y: 15.5px; height: 21px;"[39m
+                [33mwidth[39m=[32m"2"[39m
+                [33mx[39m=[32m"4"[39m
+              [36m/>[39m
+              [36m<rect[39m
+                [33mclass[39m=[32m"ui-wave-rect"[39m
+                [33mfill[39m=[32m"hsl(var(--layer-documents))"[39m
+                [33mrx[39m=[32m"1"[39m
+                [33mstyle[39m=[32m"y: 15px; height: 22px;"[39m
+                [33mwidth[39m=[32m"2"[39m
+                [33mx[39m=[32m"8"[39m
+              [36m/>[39m
+              [36m<rect[39m
+                [33mclass[39m=[32m"ui-wave-rect"[39m
+                [33mfill[39m=[32m"hsl(var(--layer-documents))"[39m
+                [33mrx[39m=[32m"1"[39m
+                [33mstyle[39m=[32m"y: 19.5px; height: 13px;"[39m
+                [33mwidth[39m=[32m"2"[39m
+                [33mx[39m=[32m"12"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<p[39m
+          [33maria-live[39m=[32m"polite"[39m
+          [33mclass[39m=[32m"ui-meta mt-1.5 min-h-[1.1rem] text-muted-foreground"[39m
+          [33mrole[39m=[32m"status"[39m
+        [36m>[39m
+          [0m [0m
+        [36m</p>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"mt-1.5 flex flex-wrap gap-x-6 gap-y-2"[39m
+          [33mdata-wave-legend[39m=[32m"true"[39m
+  ...
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"What the AI would see"[39m
+      [33mclass[39m=[32m"space-y-2"[39m
+    [36m>[39m
+      [36m<h3[39m
+        [33mclass[39m=[32m"ui-section text-foreground"[39m
+      [36m>[39m
+        [0mContext[0m
+      [36m</h3>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"What the answer saw"[39m
+        [33mclass[39m=[32m"w-full"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"mb-1.5 flex items-baseline justify-between gap-3"[39m
+        [36m>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"ui-meta text-muted-foreground"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"font-medium text-foreground"[39m
+            [36m>[39m
+              [0mAbout 664 of 24k tokens (estimate)[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"ml-1 inline-flex align-middle"[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-expanded[39m=[32m"false"[39m
+                [33maria-label[39m=[32m"About Estimate"[39m
+                [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+                [33mdata-helptip[39m=[32m""[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-info h-3.5 w-3.5"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"12"[39m
+                    [33mcy[39m=[32m"12"[39m
+                    [33mr[39m=[32m"10"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 16v-4"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 8h.01"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"ml-2"[39m
+            [36m>[39m
+              [0mModel window 128k[0m
+            [36m</span>[39m
+          [36m</p>[39m
+          [36m<button[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mclass[39m=[32m"ui-meta rounded-md px-1.5 py-0.5 text-muted-foreground underline-offset-2 outline-none ui-focus hover:text-foreground hover:underline"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mView as list[0m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33maria-label[39m=[32m"Context graph, one bar per item. Use the left and right arrow keys."[39m
+          [33mclass[39m=[32m"relative w-full"[39m
+          [33mrole[39m=[32m"group"[39m
+          [33mstyle[39m=[32m"height: 52px;"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"ui-dots absolute h-[2px]"[39m
+            [33mstyle[39m=[32m"left: 25.7067px; width: 614.293px; top: 25px;"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"Documents: Pricing notes, 664 tokens, relevance 60 percent"[39m
+            [33mclass[39m=[32m"ui-focus-sm absolute top-0 h-full cursor-pointer outline-none ui-focus"[39m
+            [33mstyle[39m=[32m"left: 0px; width: 17.7067px;"[39m
+            [33mtabindex[39m=[32m"0"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"block overflow-visible"[39m
+              [33mheight[39m=[32m"52"[39m
+              [33mstyle[39m=[32m"opacity: 0.88; transition: opacity 160ms var(--ui-ease);"[39m
+              [33mwidth[39m=[32m"17.706666666666667"[39m
+            [36m>[39m
+              [36m<rect[39m
+                [33mclass[39m=[32m"ui-wave-rect"[39m
+                [33mfill[39m=[32m"hsl(var(--layer-documents))"[39m
+                [33mrx[39m=[32m"1"[39m
+                [33mstyle[39m=[32m"y: 21.5px; height: 9px;"[39m
+                [33mwidth[39m=[32m"2"[39m
+                [33mx[39m=[32m"0"[39m
+              [36m/>[39m
+              [36m<rect[39m
+                [33mclass[39m=[32m"ui-wave-rect"[39m
+                [33mfill[39m=[32m"hsl(var(--layer-documents))"[39m
+                [33mrx[39m=[32m"1"[39m
+                [33mstyle[39m=[32m"y: 15.5px; height: 21px;"[39m
+                [33mwidth[39m=[32m"2"[39m
+                [33mx[39m=[32m"4"[39m
+              [36m/>[39m
+              [36m<rect[39m
+                [33mclass[39m=[32m"ui-wave-rect"[39m
+                [33mfill[39m=[32m"hsl(var(--layer-documents))"[39m
+                [33mrx[39m=[32m"1"[39m
+                [33mstyle[39m=[32m"y: 15px; height: 22px;"[39m
+                [33mwidth[39m=[32m"2"[39m
+                [33mx[39m=[32m"8"[39m
+              [36m/>[39m
+              [36m<rect[39m
+                [33mclass[39m=[32m"ui-wave-rect"[39m
+                [33mfill[39m=[32m"hsl(var(--layer-documents))"[39m
+                [33mrx[39m=[32m"1"[39m
+                [33mstyle[39m=[32m"y: 19.5px; height: 13px;"[39m
+                [33mwidth[39m=[32m"2"[39m
+                [33mx[39m=[32m"12"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<p[39m
+          [33maria-live[39m=[32m"polite"[39m
+          [33mclass[39m=[32m"ui-meta mt-1.5 min-h-[1.1rem] text-muted-foreground"[39m
+          [33mrole[39m=[32m"status"[39m
+        [36m>[39m
+          [0m [0m
+        [36m</p>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"mt-1.5 flex flex-wrap gap-x-6 gap-y-2"[39m
+          [33mdata-wave-legend[39m=[32m"true"[39m
+  ...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/workspace/contextStates.test.tsx:117:25
+    115|     setup("note");
+    116|     const { container } = render(<ContextMeter workspaceId="acme" />);
+    117|     expect(await screen.findByText(/Using 640 of 24k tokens/)).toBeInT…
+       |                         ^
+    118|     expect(row(container, "Documents")).toBe("640");
+    119|     expect(row(container, "Folders")).toBe("none");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/11]⎯
+
+ FAIL  src/workspace/contextStates.test.tsx > the context graphic in the Library panel, in every state > with a note and folders: the note is solid, the folders, tools and meetings are dotted
+TestingLibraryElementError: Unable to find an element with the text: /Using 740 of 24k tokens/. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"What the AI would see"[39m
+      [33mclass[39m=[32m"space-y-2"[39m
+    [36m>[39m
+      [36m<h3[39m
+        [33mclass[39m=[32m"ui-section text-foreground"[39m
+      [36m>[39m
+        [0mContext[0m
+      [36m</h3>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"What the answer saw"[39m
+        [33mclass[39m=[32m"w-full"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"mb-1.5 flex items-baseline justify-between gap-3"[39m
+        [36m>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"ui-meta text-muted-foreground"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"font-medium text-foreground"[39m
+            [36m>[39m
+              [0mAbout 764 of 24k tokens (estimate)[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"ml-1 inline-flex align-middle"[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-expanded[39m=[32m"false"[39m
+                [33maria-label[39m=[32m"About Estimate"[39m
+                [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+                [33mdata-helptip[39m=[32m""[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-info h-3.5 w-3.5"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"12"[39m
+                    [33mcy[39m=[32m"12"[39m
+                    [33mr[39m=[32m"10"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 16v-4"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 8h.01"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"ml-2"[39m
+            [36m>[39m
+              [0mModel window 128k[0m
+            [36m</span>[39m
+          [36m</p>[39m
+          [36m<button[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mclass[39m=[32m"ui-meta rounded-md px-1.5 py-0.5 text-muted-foreground underline-offset-2 outline-none ui-focus hover:text-foreground hover:underline"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mView as list[0m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33maria-label[39m=[32m"Context graph, one bar per item. Use the left and right arrow keys."[39m
+          [33mclass[39m=[32m"relative w-full"[39m
+          [33mrole[39m=[32m"group"[39m
+          [33mstyle[39m=[32m"height: 52px;"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"ui-dots absolute h-[2px]"[39m
+            [33mstyle[39m=[32m"left: 36.1187px; width: 603.881px; top: 25px;"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"absolute rounded-[3px] border border-dashed"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mdata-wave-hint[39m=[32m"meetings"[39m
+            [33mstyle[39m=[32m"left: 36.1187px; width: 198.627px; top: 15px; height: 23px; border-color: hsl(var(--layer-meetings)); opacity: 0.5;"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"absolute rounded-[3px] border border-dashed"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mdata-wave-hint[39m=[32m"folders"[39m
+            [33mstyle[39m=[32m"left: 238.746px; width: 198.627px; top: 15px; height: 23px; border-color: hsl(var(--layer-folders)); opacity: 0.5;"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"absolute rounded-[3px] border border-dashed"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mdata-wave-hint[39m=[32m"tools"[39m
+            [33mstyle[39m=[32m"left: 441.373px; width: 198.627px; top: 15px; height: 23px; border-color: hsl(var(--layer-tools)); opacity: 0.5;"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"Instructions and memory: Instructions, 100 tokens, relevance 100 percent, pinned"[39m
+            [33mclass[39m=[32m"ui-focus-sm absolute top-0 h-full cursor-pointer outline-none ui-focus"[39m
+            [33mstyle[39m=[32m"left: 0px; width: 2.63333px;"[39m
+            [33mtabindex[39m=[32m"0"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"block overflow-visible"[39m
+              [33mheight[39m=[32m"52"[39m
+              [33mstyle[39m=[32m"opacity: 0.88; transition: opacity 160ms var(--ui-ease);"[39m
+              [33mwidth[39m=[32m"2.6333333333333333"[39m
+            [36m>[39m
+              [36m<rect[39m
+                [33mclass[39m=[32m"ui-wave-rect"[39m
+                [33mfill[39m=[32m"hsl(var(--foreground) / 0.7)"[39m
+                [33mrx[39m=[32m"1"[39m
+                [33mstyle[39m=[32m"y: 14px; height: 24px;"[39m
+                [33mwidth[39m=[32m"2"[39m
+                [33mx[39m=[32m"0"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"absolute left-1/2 top-0 h-1 w-1 -translate-x-1/2 rounded-full bg-foreground"[39m
+            [36m/>[39m
+          [36m</button>[39m
+          [36m<...
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"What the AI would see"[39m
+      [33mclass[39m=[32m"space-y-2"[39m
+    [36m>[39m
+      [36m<h3[39m
+        [33mclass[39m=[32m"ui-section text-foreground"[39m
+      [36m>[39m
+        [0mContext[0m
+      [36m</h3>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"What the answer saw"[39m
+        [33mclass[39m=[32m"w-full"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"mb-1.5 flex items-baseline justify-between gap-3"[39m
+        [36m>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"ui-meta text-muted-foreground"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"font-medium text-foreground"[39m
+            [36m>[39m
+              [0mAbout 764 of 24k tokens (estimate)[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"ml-1 inline-flex align-middle"[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-expanded[39m=[32m"false"[39m
+                [33maria-label[39m=[32m"About Estimate"[39m
+                [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+                [33mdata-helptip[39m=[32m""[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-info h-3.5 w-3.5"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"12"[39m
+                    [33mcy[39m=[32m"12"[39m
+                    [33mr[39m=[32m"10"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 16v-4"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 8h.01"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"ml-2"[39m
+            [36m>[39m
+              [0mModel window 128k[0m
+            [36m</span>[39m
+          [36m</p>[39m
+          [36m<button[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mclass[39m=[32m"ui-meta rounded-md px-1.5 py-0.5 text-muted-foreground underline-offset-2 outline-none ui-focus hover:text-foreground hover:underline"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mView as list[0m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33maria-label[39m=[32m"Context graph, one bar per item. Use the left and right arrow keys."[39m
+          [33mclass[39m=[32m"relative w-full"[39m
+          [33mrole[39m=[32m"group"[39m
+          [33mstyle[39m=[32m"height: 52px;"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"ui-dots absolute h-[2px]"[39m
+            [33mstyle[39m=[32m"left: 36.1187px; width: 603.881px; top: 25px;"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"absolute rounded-[3px] border border-dashed"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mdata-wave-hint[39m=[32m"meetings"[39m
+            [33mstyle[39m=[32m"left: 36.1187px; width: 198.627px; top: 15px; height: 23px; border-color: hsl(var(--layer-meetings)); opacity: 0.5;"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"absolute rounded-[3px] border border-dashed"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mdata-wave-hint[39m=[32m"folders"[39m
+            [33mstyle[39m=[32m"left: 238.746px; width: 198.627px; top: 15px; height: 23px; border-color: hsl(var(--layer-folders)); opacity: 0.5;"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"absolute rounded-[3px] border border-dashed"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mdata-wave-hint[39m=[32m"tools"[39m
+            [33mstyle[39m=[32m"left: 441.373px; width: 198.627px; top: 15px; height: 23px; border-color: hsl(var(--layer-tools)); opacity: 0.5;"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"Instructions and memory: Instructions, 100 tokens, relevance 100 percent, pinned"[39m
+            [33mclass[39m=[32m"ui-focus-sm absolute top-0 h-full cursor-pointer outline-none ui-focus"[39m
+            [33mstyle[39m=[32m"left: 0px; width: 2.63333px;"[39m
+            [33mtabindex[39m=[32m"0"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"block overflow-visible"[39m
+              [33mheight[39m=[32m"52"[39m
+              [33mstyle[39m=[32m"opacity: 0.88; transition: opacity 160ms var(--ui-ease);"[39m
+              [33mwidth[39m=[32m"2.6333333333333333"[39m
+            [36m>[39m
+              [36m<rect[39m
+                [33mclass[39m=[32m"ui-wave-rect"[39m
+                [33mfill[39m=[32m"hsl(var(--foreground) / 0.7)"[39m
+                [33mrx[39m=[32m"1"[39m
+                [33mstyle[39m=[32m"y: 14px; height: 24px;"[39m
+                [33mwidth[39m=[32m"2"[39m
+                [33mx[39m=[32m"0"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"absolute left-1/2 top-0 h-1 w-1 -translate-x-1/2 rounded-full bg-foreground"[39m
+            [36m/>[39m
+          [36m</button>[39m
+          [36m<...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/workspace/contextStates.test.tsx:126:25
+    124|     setup("noteAndFolders");
+    125|     const { container } = render(<ContextMeter workspaceId="acme" />);
+    126|     expect(await screen.findByText(/Using 740 of 24k tokens/)).toBeInT…
+       |                         ^
+    127|     expect(row(container, "Instructions and memory")).toBe("100");
+    128|     expect(row(container, "Documents")).toBe("640");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/11]⎯
+
+ FAIL  src/workspace/contextStates.test.tsx > the context graphic in the Library panel, in every state > has hover help on every control of the legend, and the groups say which is always sent and which is searched
+TestingLibraryElementError: Unable to find an element with the text: /Using 740 of 24k tokens/. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"What the AI would see"[39m
+      [33mclass[39m=[32m"space-y-2"[39m
+    [36m>[39m
+      [36m<h3[39m
+        [33mclass[39m=[32m"ui-section text-foreground"[39m
+      [36m>[39m
+        [0mContext[0m
+      [36m</h3>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"What the answer saw"[39m
+        [33mclass[39m=[32m"w-full"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"mb-1.5 flex items-baseline justify-between gap-3"[39m
+        [36m>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"ui-meta text-muted-foreground"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"font-medium text-foreground"[39m
+            [36m>[39m
+              [0mAbout 764 of 24k tokens (estimate)[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"ml-1 inline-flex align-middle"[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-expanded[39m=[32m"false"[39m
+                [33maria-label[39m=[32m"About Estimate"[39m
+                [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+                [33mdata-helptip[39m=[32m""[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-info h-3.5 w-3.5"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"12"[39m
+                    [33mcy[39m=[32m"12"[39m
+                    [33mr[39m=[32m"10"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 16v-4"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 8h.01"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"ml-2"[39m
+            [36m>[39m
+              [0mModel window 128k[0m
+            [36m</span>[39m
+          [36m</p>[39m
+          [36m<button[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mclass[39m=[32m"ui-meta rounded-md px-1.5 py-0.5 text-muted-foreground underline-offset-2 outline-none ui-focus hover:text-foreground hover:underline"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mView as list[0m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33maria-label[39m=[32m"Context graph, one bar per item. Use the left and right arrow keys."[39m
+          [33mclass[39m=[32m"relative w-full"[39m
+          [33mrole[39m=[32m"group"[39m
+          [33mstyle[39m=[32m"height: 52px;"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"ui-dots absolute h-[2px]"[39m
+            [33mstyle[39m=[32m"left: 36.1187px; width: 603.881px; top: 25px;"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"absolute rounded-[3px] border border-dashed"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mdata-wave-hint[39m=[32m"meetings"[39m
+            [33mstyle[39m=[32m"left: 36.1187px; width: 198.627px; top: 15px; height: 23px; border-color: hsl(var(--layer-meetings)); opacity: 0.5;"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"absolute rounded-[3px] border border-dashed"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mdata-wave-hint[39m=[32m"folders"[39m
+            [33mstyle[39m=[32m"left: 238.746px; width: 198.627px; top: 15px; height: 23px; border-color: hsl(var(--layer-folders)); opacity: 0.5;"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"absolute rounded-[3px] border border-dashed"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mdata-wave-hint[39m=[32m"tools"[39m
+            [33mstyle[39m=[32m"left: 441.373px; width: 198.627px; top: 15px; height: 23px; border-color: hsl(var(--layer-tools)); opacity: 0.5;"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"Instructions and memory: Instructions, 100 tokens, relevance 100 percent, pinned"[39m
+            [33mclass[39m=[32m"ui-focus-sm absolute top-0 h-full cursor-pointer outline-none ui-focus"[39m
+            [33mstyle[39m=[32m"left: 0px; width: 2.63333px;"[39m
+            [33mtabindex[39m=[32m"0"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"block overflow-visible"[39m
+              [33mheight[39m=[32m"52"[39m
+              [33mstyle[39m=[32m"opacity: 0.88; transition: opacity 160ms var(--ui-ease);"[39m
+              [33mwidth[39m=[32m"2.6333333333333333"[39m
+            [36m>[39m
+              [36m<rect[39m
+                [33mclass[39m=[32m"ui-wave-rect"[39m
+                [33mfill[39m=[32m"hsl(var(--foreground) / 0.7)"[39m
+                [33mrx[39m=[32m"1"[39m
+                [33mstyle[39m=[32m"y: 14px; height: 24px;"[39m
+                [33mwidth[39m=[32m"2"[39m
+                [33mx[39m=[32m"0"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"absolute left-1/2 top-0 h-1 w-1 -translate-x-1/2 rounded-full bg-foreground"[39m
+            [36m/>[39m
+          [36m</button>[39m
+          [36m<...
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"What the AI would see"[39m
+      [33mclass[39m=[32m"space-y-2"[39m
+    [36m>[39m
+      [36m<h3[39m
+        [33mclass[39m=[32m"ui-section text-foreground"[39m
+      [36m>[39m
+        [0mContext[0m
+      [36m</h3>[39m
+      [36m<section[39m
+        [33maria-label[39m=[32m"What the answer saw"[39m
+        [33mclass[39m=[32m"w-full"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"mb-1.5 flex items-baseline justify-between gap-3"[39m
+        [36m>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"ui-meta text-muted-foreground"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"font-medium text-foreground"[39m
+            [36m>[39m
+              [0mAbout 764 of 24k tokens (estimate)[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"ml-1 inline-flex align-middle"[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-expanded[39m=[32m"false"[39m
+                [33maria-label[39m=[32m"About Estimate"[39m
+                [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+                [33mdata-helptip[39m=[32m""[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-info h-3.5 w-3.5"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"12"[39m
+                    [33mcy[39m=[32m"12"[39m
+                    [33mr[39m=[32m"10"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 16v-4"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 8h.01"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"ml-2"[39m
+            [36m>[39m
+              [0mModel window 128k[0m
+            [36m</span>[39m
+          [36m</p>[39m
+          [36m<button[39m
+            [33maria-pressed[39m=[32m"false"[39m
+            [33mclass[39m=[32m"ui-meta rounded-md px-1.5 py-0.5 text-muted-foreground underline-offset-2 outline-none ui-focus hover:text-foreground hover:underline"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [0mView as list[0m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33maria-label[39m=[32m"Context graph, one bar per item. Use the left and right arrow keys."[39m
+          [33mclass[39m=[32m"relative w-full"[39m
+          [33mrole[39m=[32m"group"[39m
+          [33mstyle[39m=[32m"height: 52px;"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"ui-dots absolute h-[2px]"[39m
+            [33mstyle[39m=[32m"left: 36.1187px; width: 603.881px; top: 25px;"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"absolute rounded-[3px] border border-dashed"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mdata-wave-hint[39m=[32m"meetings"[39m
+            [33mstyle[39m=[32m"left: 36.1187px; width: 198.627px; top: 15px; height: 23px; border-color: hsl(var(--layer-meetings)); opacity: 0.5;"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"absolute rounded-[3px] border border-dashed"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mdata-wave-hint[39m=[32m"folders"[39m
+            [33mstyle[39m=[32m"left: 238.746px; width: 198.627px; top: 15px; height: 23px; border-color: hsl(var(--layer-folders)); opacity: 0.5;"[39m
+          [36m/>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"absolute rounded-[3px] border border-dashed"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mdata-wave-hint[39m=[32m"tools"[39m
+            [33mstyle[39m=[32m"left: 441.373px; width: 198.627px; top: 15px; height: 23px; border-color: hsl(var(--layer-tools)); opacity: 0.5;"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"Instructions and memory: Instructions, 100 tokens, relevance 100 percent, pinned"[39m
+            [33mclass[39m=[32m"ui-focus-sm absolute top-0 h-full cursor-pointer outline-none ui-focus"[39m
+            [33mstyle[39m=[32m"left: 0px; width: 2.63333px;"[39m
+            [33mtabindex[39m=[32m"0"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"block overflow-visible"[39m
+              [33mheight[39m=[32m"52"[39m
+              [33mstyle[39m=[32m"opacity: 0.88; transition: opacity 160ms var(--ui-ease);"[39m
+              [33mwidth[39m=[32m"2.6333333333333333"[39m
+            [36m>[39m
+              [36m<rect[39m
+                [33mclass[39m=[32m"ui-wave-rect"[39m
+                [33mfill[39m=[32m"hsl(var(--foreground) / 0.7)"[39m
+                [33mrx[39m=[32m"1"[39m
+                [33mstyle[39m=[32m"y: 14px; height: 24px;"[39m
+                [33mwidth[39m=[32m"2"[39m
+                [33mx[39m=[32m"0"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+            [36m<span[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"absolute left-1/2 top-0 h-1 w-1 -translate-x-1/2 rounded-full bg-foreground"[39m
+            [36m/>[39m
+          [36m</button>[39m
+          [36m<...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/workspace/contextStates.test.tsx:164:18
+    162|     setup("noteAndFolders");
+    163|     const { container } = render(<ContextMeter workspaceId="acme" />);
+    164|     await screen.findByText(/Using 740 of 24k tokens/);
+       |                  ^
+    165|     expectHelpOnEveryControl(container, { ignore: '[role="group"] *' }…
+    166|     expect(screen.getByRole("button", { name: "About Always sent" })).…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/11]⎯
+
+ FAIL  src/workspace/contextStates.test.tsx > the context graphic over the question box, in every state > is there before the first question, even with nothing in the library
+TestingLibraryElementError: Unable to find a label with the text of: /next answer will see: 0 of 24k/
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"Context"[39m
+      [33mclass[39m=[32m"pb-1.5"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"mx-auto w-full max-w-[38rem]"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex items-center gap-2"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33maria-controls[39m=[32m":r41:-body"[39m
+            [33maria-expanded[39m=[32m"true"[39m
+            [33maria-label[39m=[32m"What the next answer will see: About 0 of 24k (estimate)"[39m
+            [33mclass[39m=[32m"ui-meta inline-flex h-[22px] shrink-0 items-center gap-1 rounded text-muted-foreground outline-none transition-colors hover:text-foreground ui-focus ui-focus-sm"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"lucide lucide-chevron-right h-3 w-3 transition-transform motion-reduce:transition-none rotate-90"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"24"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"24"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m9 18 6-6-6-6"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+            [0mContext[0m
+          [36m</button>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"flex-1"[39m
+          [36m/>[39m
+          [36m<span[39m
+            [33maria-live[39m=[32m"polite"[39m
+            [33mclass[39m=[32m"ui-meta shrink-0 tabular-nums text-muted-foreground"[39m
+          [36m>[39m
+            [0mAbout 0 of 24k (estimate)[0m
+          [36m</span>[39m
+          [36m<button[39m
+            [33maria-expanded[39m=[32m"false"[39m
+            [33maria-label[39m=[32m"About Estimate"[39m
+            [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+            [33mdata-helptip[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"lucide lucide-info h-3.5 w-3.5"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"24"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"24"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<circle[39m
+                [33mcx[39m=[32m"12"[39m
+                [33mcy[39m=[32m"12"[39m
+                [33mr[39m=[32m"10"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M12 16v-4"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M12 8h.01"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"pb-1 pt-1"[39m
+          [33mid[39m=[32m":r41:-body"[39m
+        [36m>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"ui-meta pb-1 font-medium text-foreground"[39m
+          [36m>[39m
+            [0mWhat the next answer will see[0m
+          [36m</p>[39m
+          [36m<section[39m
+            [33maria-label[39m=[32m"What the answer saw"[39m
+            [33mclass[39m=[32m"w-full"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"mb-1.5 flex items-baseline justify-between gap-3"[39m
+            [36m>[39m
+              [36m<p[39m
+                [33mclass[39m=[32m"ui-meta text-muted-foreground"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"font-medium text-foreground"[39m
+                [36m>[39m
+                  [0mAbout 0 of 24k tokens (estimate)[0m
+                [36m</span>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"ml-1 inline-flex align-middle"[39m
+                [36m>[39m
+                  [36m<button[39m
+                    [33maria-expanded[39m=[32m"false"[39m
+                    [33maria-label[39m=[32m"About Estimate"[39m
+                    [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+                    [33mdata-helptip[39m=[32m""[39m
+                    [33mtype[39m=[32m"button"[39m
+                  [36m>[39m
+                    [36m<svg[39m
+                      [33maria-hidden[39m=[32m"true"[39m
+                      [33mclass[39m=[32m"lucide lucide-info h-3.5 w-3.5"[39m
+                      [33mfill[39m=[32m"none"[39m
+                      [33mheight[39m=[32m"24"[39m
+                      [33mstroke[39m=[32m"currentColor"[39m
+                      [33mstroke-linecap[39m=[32m"round"[39m
+                      [33mstroke-linejoin[39m=[32m"round"[39m
+                      [33mstroke-width[39m=[32m"2"[39m
+                      [33mviewBox[39m=[32m"0 0 24 24"[39m
+                      [33mwidth[39m=[32m"24"[39m
+                      [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                    [36m>[39m
+                      [36m<circle[39m
+                        [33mcx[39m=[32m"12"[39m
+                        [33mcy[39m=[32m"12"[39m
+                        [33mr[39m=[32m"10"[39m
+                      [36m/>[39m
+                      [36m<path[39m
+                        [33md[39m=[32m"M12 16v-4"[39m
+                      [36m/>[39m
+                      [36m<path[39m
+                        [33md[39m=[32m"M12 8h.01"[39m
+    ...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ getAllByLabelText node_modules/@testing-library/dom/dist/queries/label-text.js:111:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/workspace/contextStates.test.tsx:182:19
+    180|     const { container } = render(<Panel />);
+    181|     expect(await screen.findByText("What the next answer will see")).t…
+    182|     expect(screen.getByLabelText(/next answer will see: 0 of 24k/)).to…
+       |                   ^
+    183|     for (const n of NAMES) expect(row(container, n)).toBe("none");
+    184|     expect(screen.queryByText(/Start typing to see what would be sent/…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/11]⎯
+
+ FAIL  src/workspace/contextStates.test.tsx > the context graphic over the question box, in every state > shows the notes and the dotted folders before any chat, as the Library panel does
+TestingLibraryElementError: Unable to find a label with the text of: /next answer will see: 740 of 24k/
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"Context"[39m
+      [33mclass[39m=[32m"pb-1.5"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"mx-auto w-full max-w-[38rem]"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex items-center gap-2"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33maria-controls[39m=[32m":r4e:-body"[39m
+            [33maria-expanded[39m=[32m"true"[39m
+            [33maria-label[39m=[32m"What the next answer will see: About 764 of 24k (estimate)"[39m
+            [33mclass[39m=[32m"ui-meta inline-flex h-[22px] shrink-0 items-center gap-1 rounded text-muted-foreground outline-none transition-colors hover:text-foreground ui-focus ui-focus-sm"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"lucide lucide-chevron-right h-3 w-3 transition-transform motion-reduce:transition-none rotate-90"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"24"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"24"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m9 18 6-6-6-6"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+            [0mContext[0m
+          [36m</button>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"flex-1"[39m
+          [36m/>[39m
+          [36m<span[39m
+            [33maria-live[39m=[32m"polite"[39m
+            [33mclass[39m=[32m"ui-meta shrink-0 tabular-nums text-muted-foreground"[39m
+          [36m>[39m
+            [0mAbout 764 of 24k (estimate)[0m
+          [36m</span>[39m
+          [36m<button[39m
+            [33maria-expanded[39m=[32m"false"[39m
+            [33maria-label[39m=[32m"About Estimate"[39m
+            [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+            [33mdata-helptip[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"lucide lucide-info h-3.5 w-3.5"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"24"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"24"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<circle[39m
+                [33mcx[39m=[32m"12"[39m
+                [33mcy[39m=[32m"12"[39m
+                [33mr[39m=[32m"10"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M12 16v-4"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M12 8h.01"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"pb-1 pt-1"[39m
+          [33mid[39m=[32m":r4e:-body"[39m
+        [36m>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"ui-meta pb-1 font-medium text-foreground"[39m
+          [36m>[39m
+            [0mWhat the next answer will see[0m
+          [36m</p>[39m
+          [36m<section[39m
+            [33maria-label[39m=[32m"What the answer saw"[39m
+            [33mclass[39m=[32m"w-full"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"mb-1.5 flex items-baseline justify-between gap-3"[39m
+            [36m>[39m
+              [36m<p[39m
+                [33mclass[39m=[32m"ui-meta text-muted-foreground"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"font-medium text-foreground"[39m
+                [36m>[39m
+                  [0mAbout 764 of 24k tokens (estimate)[0m
+                [36m</span>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"ml-1 inline-flex align-middle"[39m
+                [36m>[39m
+                  [36m<button[39m
+                    [33maria-expanded[39m=[32m"false"[39m
+                    [33maria-label[39m=[32m"About Estimate"[39m
+                    [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+                    [33mdata-helptip[39m=[32m""[39m
+                    [33mtype[39m=[32m"button"[39m
+                  [36m>[39m
+                    [36m<svg[39m
+                      [33maria-hidden[39m=[32m"true"[39m
+                      [33mclass[39m=[32m"lucide lucide-info h-3.5 w-3.5"[39m
+                      [33mfill[39m=[32m"none"[39m
+                      [33mheight[39m=[32m"24"[39m
+                      [33mstroke[39m=[32m"currentColor"[39m
+                      [33mstroke-linecap[39m=[32m"round"[39m
+                      [33mstroke-linejoin[39m=[32m"round"[39m
+                      [33mstroke-width[39m=[32m"2"[39m
+                      [33mviewBox[39m=[32m"0 0 24 24"[39m
+                      [33mwidth[39m=[32m"24"[39m
+                      [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                    [36m>[39m
+                      [36m<circle[39m
+                        [33mcx[39m=[32m"12"[39m
+                        [33mcy[39m=[32m"12"[39m
+                        [33mr[39m=[32m"10"[39m
+                      [36m/>[39m
+                      [36m<path[39m
+                        [33md[39m=[32m"M12 16v-4"[39m
+                      [36m/>[39m
+                      [36m<path[39m
+                        [33md[39m=[32m"M12 8h.01"[39...
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"Context"[39m
+      [33mclass[39m=[32m"pb-1.5"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"mx-auto w-full max-w-[38rem]"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex items-center gap-2"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33maria-controls[39m=[32m":r4e:-body"[39m
+            [33maria-expanded[39m=[32m"true"[39m
+            [33maria-label[39m=[32m"What the next answer will see: About 764 of 24k (estimate)"[39m
+            [33mclass[39m=[32m"ui-meta inline-flex h-[22px] shrink-0 items-center gap-1 rounded text-muted-foreground outline-none transition-colors hover:text-foreground ui-focus ui-focus-sm"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"lucide lucide-chevron-right h-3 w-3 transition-transform motion-reduce:transition-none rotate-90"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"24"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"24"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m9 18 6-6-6-6"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+            [0mContext[0m
+          [36m</button>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"flex-1"[39m
+          [36m/>[39m
+          [36m<span[39m
+            [33maria-live[39m=[32m"polite"[39m
+            [33mclass[39m=[32m"ui-meta shrink-0 tabular-nums text-muted-foreground"[39m
+          [36m>[39m
+            [0mAbout 764 of 24k (estimate)[0m
+          [36m</span>[39m
+          [36m<button[39m
+            [33maria-expanded[39m=[32m"false"[39m
+            [33maria-label[39m=[32m"About Estimate"[39m
+            [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+            [33mdata-helptip[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"lucide lucide-info h-3.5 w-3.5"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"24"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"24"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<circle[39m
+                [33mcx[39m=[32m"12"[39m
+                [33mcy[39m=[32m"12"[39m
+                [33mr[39m=[32m"10"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M12 16v-4"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M12 8h.01"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"pb-1 pt-1"[39m
+          [33mid[39m=[32m":r4e:-body"[39m
+        [36m>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"ui-meta pb-1 font-medium text-foreground"[39m
+          [36m>[39m
+            [0mWhat the next answer will see[0m
+          [36m</p>[39m
+          [36m<section[39m
+            [33maria-label[39m=[32m"What the answer saw"[39m
+            [33mclass[39m=[32m"w-full"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"mb-1.5 flex items-baseline justify-between gap-3"[39m
+            [36m>[39m
+              [36m<p[39m
+                [33mclass[39m=[32m"ui-meta text-muted-foreground"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"font-medium text-foreground"[39m
+                [36m>[39m
+                  [0mAbout 764 of 24k tokens (estimate)[0m
+                [36m</span>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"ml-1 inline-flex align-middle"[39m
+                [36m>[39m
+                  [36m<button[39m
+                    [33maria-expanded[39m=[32m"false"[39m
+                    [33maria-label[39m=[32m"About Estimate"[39m
+                    [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+                    [33mdata-helptip[39m=[32m""[39m
+                    [33mtype[39m=[32m"button"[39m
+                  [36m>[39m
+                    [36m<svg[39m
+                      [33maria-hidden[39m=[32m"true"[39m
+                      [33mclass[39m=[32m"lucide lucide-info h-3.5 w-3.5"[39m
+                      [33mfill[39m=[32m"none"[39m
+                      [33mheight[39m=[32m"24"[39m
+                      [33mstroke[39m=[32m"currentColor"[39m
+                      [33mstroke-linecap[39m=[32m"round"[39m
+                      [33mstroke-linejoin[39m=[32m"round"[39m
+                      [33mstroke-width[39m=[32m"2"[39m
+                      [33mviewBox[39m=[32m"0 0 24 24"[39m
+                      [33mwidth[39m=[32m"24"[39m
+                      [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                    [36m>[39m
+                      [36m<circle[39m
+                        [33mcx[39m=[32m"12"[39m
+                        [33mcy[39m=[32m"12"[39m
+                        [33mr[39m=[32m"10"[39m
+                      [36m/>[39m
+                      [36m<path[39m
+                        [33md[39m=[32m"M12 16v-4"[39m
+                      [36m/>[39m
+                      [36m<path[39m
+                        [33md[39m=[32m"M12 8h.01"[39...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/workspace/contextStates.test.tsx:191:25
+    189|     writeWaveOpen(true);
+    190|     const { container } = render(<Panel />);
+    191|     expect(await screen.findByLabelText(/next answer will see: 740 of …
+       |                         ^
+    192|     expect(row(container, "Documents")).toBe("640");
+    193|     expect(hints(container)).toEqual(["meetings", "folders", "tools"]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/11]⎯
+
+ FAIL  src/workspace/contextStates.test.tsx > the context graphic over the question box, in every state > is a one-line strip with the same boxes when it is closed
+TestingLibraryElementError: Unable to find a label with the text of: /next answer will see: 740 of 24k/
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"Context"[39m
+      [33mclass[39m=[32m"pb-1.5"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"mx-auto w-full max-w-[38rem]"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex items-center gap-2"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33maria-controls[39m=[32m":r4u:-body"[39m
+            [33maria-expanded[39m=[32m"false"[39m
+            [33maria-label[39m=[32m"What the next answer will see: About 764 of 24k (estimate)"[39m
+            [33mclass[39m=[32m"ui-meta inline-flex h-[22px] shrink-0 items-center gap-1 rounded text-muted-foreground outline-none transition-colors hover:text-foreground ui-focus ui-focus-sm"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"lucide lucide-chevron-right h-3 w-3 transition-transform motion-reduce:transition-none"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"24"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"24"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m9 18 6-6-6-6"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+            [0mContext[0m
+          [36m</button>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"h-[22px] min-w-0 flex-1 overflow-hidden [&_section>div:first-child]:hidden [&_[role=status]]:hidden [&_ul]:hidden [&_[data-wave-legend]]:hidden"[39m
+          [36m>[39m
+            [36m<section[39m
+              [33maria-label[39m=[32m"What the answer saw"[39m
+              [33mclass[39m=[32m"w-full"[39m
+            [36m>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"mb-1.5 flex items-baseline justify-between gap-3"[39m
+              [36m>[39m
+                [36m<p[39m
+                  [33mclass[39m=[32m"ui-meta text-muted-foreground"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"font-medium text-foreground"[39m
+                  [36m>[39m
+                    [0mAbout 764 of 24k tokens (estimate)[0m
+                  [36m</span>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"ml-1 inline-flex align-middle"[39m
+                  [36m>[39m
+                    [36m<button[39m
+                      [33maria-expanded[39m=[32m"false"[39m
+                      [33maria-label[39m=[32m"About Estimate"[39m
+                      [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+                      [33mdata-helptip[39m=[32m""[39m
+                      [33mtype[39m=[32m"button"[39m
+                    [36m>[39m
+                      [36m<svg[39m
+                        [33maria-hidden[39m=[32m"true"[39m
+                        [33mclass[39m=[32m"lucide lucide-info h-3.5 w-3.5"[39m
+                        [33mfill[39m=[32m"none"[39m
+                        [33mheight[39m=[32m"24"[39m
+                        [33mstroke[39m=[32m"currentColor"[39m
+                        [33mstroke-linecap[39m=[32m"round"[39m
+                        [33mstroke-linejoin[39m=[32m"round"[39m
+                        [33mstroke-width[39m=[32m"2"[39m
+                        [33mviewBox[39m=[32m"0 0 24 24"[39m
+                        [33mwidth[39m=[32m"24"[39m
+                        [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                      [36m>[39m
+                        [36m<circle[39m
+                          [33mcx[39m=[32m"12"[39m
+                          [33mcy[39m=[32m"12"[39m
+                          [33mr[39m=[32m"10"[39m
+                        [36m/>[39m
+                        [36m<path[39m
+                          [33md[39m=[32m"M12 16v-4"[39m
+                        [36m/>[39m
+                        [36m<path[39m
+                          [33md[39m=[32m"M12 8h.01"[39m
+                        [36m/>[39m
+                      [36m</svg>[39m
+                    [36m</button>[39m
+                  [36m</span>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"ml-2"[39m
+                  [36m>[39m
+                    [0mModel window 128k[0m
+                  [36m</span>[39m
+                [36m</p>[39m
+                [36m<button[39m
+                  [33maria-pressed[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"ui-meta rounded-md px-1.5 py-0.5 text-muted-foreground underline-offset-2 outline-none ui-focus hover:text-foreground hover:underline"[39m
+                  [33mdata-has-tooltip[39m=[32m""[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [0mView as list[0m
+                [36m</button>[39m
+              [36m</div>[39m
+              [36m<div[39m
+                [33maria-label[39m=[32m"Context graph, one bar per item. Use the left and right arrow keys."[39m
+                [33mclass[39m=[32m"relative w-full"[39m
+                [33mrole[39m=[32m"group"[39m
+                [33mstyle[39m=[32m"height: 22px;"[39m
+              [36m>[39m
+                [36m<div[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"ui-dots absolute h-[2px]"[39m
+                  [33mstyle[39m=[32m"left: 36.1187px; width: 603.881px; top: 10px;"[39m
+                [36m/>[39m
+                [36m<div[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"absolute rounded-[3px] border border-dashed"[39m
+                  [33mdata-has-tooltip[39m=[32m""[39m
+                  [33mdata-wave-hint[39m=[32m"meetings"[39m
+                  [33mstyle[39m=[32m"left: 36.1187px; width: 198.627px; top: 6px; height: 10px; border-color: hsl(var(--layer-meetings)); opacity: 0.5;"[39m
+                [36m/>[39m
+                [36m<div[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"abs...
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"Context"[39m
+      [33mclass[39m=[32m"pb-1.5"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"mx-auto w-full max-w-[38rem]"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex items-center gap-2"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33maria-controls[39m=[32m":r4u:-body"[39m
+            [33maria-expanded[39m=[32m"false"[39m
+            [33maria-label[39m=[32m"What the next answer will see: About 764 of 24k (estimate)"[39m
+            [33mclass[39m=[32m"ui-meta inline-flex h-[22px] shrink-0 items-center gap-1 rounded text-muted-foreground outline-none transition-colors hover:text-foreground ui-focus ui-focus-sm"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"lucide lucide-chevron-right h-3 w-3 transition-transform motion-reduce:transition-none"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"24"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"24"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m9 18 6-6-6-6"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+            [0mContext[0m
+          [36m</button>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"h-[22px] min-w-0 flex-1 overflow-hidden [&_section>div:first-child]:hidden [&_[role=status]]:hidden [&_ul]:hidden [&_[data-wave-legend]]:hidden"[39m
+          [36m>[39m
+            [36m<section[39m
+              [33maria-label[39m=[32m"What the answer saw"[39m
+              [33mclass[39m=[32m"w-full"[39m
+            [36m>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"mb-1.5 flex items-baseline justify-between gap-3"[39m
+              [36m>[39m
+                [36m<p[39m
+                  [33mclass[39m=[32m"ui-meta text-muted-foreground"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"font-medium text-foreground"[39m
+                  [36m>[39m
+                    [0mAbout 764 of 24k tokens (estimate)[0m
+                  [36m</span>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"ml-1 inline-flex align-middle"[39m
+                  [36m>[39m
+                    [36m<button[39m
+                      [33maria-expanded[39m=[32m"false"[39m
+                      [33maria-label[39m=[32m"About Estimate"[39m
+                      [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+                      [33mdata-helptip[39m=[32m""[39m
+                      [33mtype[39m=[32m"button"[39m
+                    [36m>[39m
+                      [36m<svg[39m
+                        [33maria-hidden[39m=[32m"true"[39m
+                        [33mclass[39m=[32m"lucide lucide-info h-3.5 w-3.5"[39m
+                        [33mfill[39m=[32m"none"[39m
+                        [33mheight[39m=[32m"24"[39m
+                        [33mstroke[39m=[32m"currentColor"[39m
+                        [33mstroke-linecap[39m=[32m"round"[39m
+                        [33mstroke-linejoin[39m=[32m"round"[39m
+                        [33mstroke-width[39m=[32m"2"[39m
+                        [33mviewBox[39m=[32m"0 0 24 24"[39m
+                        [33mwidth[39m=[32m"24"[39m
+                        [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                      [36m>[39m
+                        [36m<circle[39m
+                          [33mcx[39m=[32m"12"[39m
+                          [33mcy[39m=[32m"12"[39m
+                          [33mr[39m=[32m"10"[39m
+                        [36m/>[39m
+                        [36m<path[39m
+                          [33md[39m=[32m"M12 16v-4"[39m
+                        [36m/>[39m
+                        [36m<path[39m
+                          [33md[39m=[32m"M12 8h.01"[39m
+                        [36m/>[39m
+                      [36m</svg>[39m
+                    [36m</button>[39m
+                  [36m</span>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"ml-2"[39m
+                  [36m>[39m
+                    [0mModel window 128k[0m
+                  [36m</span>[39m
+                [36m</p>[39m
+                [36m<button[39m
+                  [33maria-pressed[39m=[32m"false"[39m
+                  [33mclass[39m=[32m"ui-meta rounded-md px-1.5 py-0.5 text-muted-foreground underline-offset-2 outline-none ui-focus hover:text-foreground hover:underline"[39m
+                  [33mdata-has-tooltip[39m=[32m""[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [0mView as list[0m
+                [36m</button>[39m
+              [36m</div>[39m
+              [36m<div[39m
+                [33maria-label[39m=[32m"Context graph, one bar per item. Use the left and right arrow keys."[39m
+                [33mclass[39m=[32m"relative w-full"[39m
+                [33mrole[39m=[32m"group"[39m
+                [33mstyle[39m=[32m"height: 22px;"[39m
+              [36m>[39m
+                [36m<div[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"ui-dots absolute h-[2px]"[39m
+                  [33mstyle[39m=[32m"left: 36.1187px; width: 603.881px; top: 10px;"[39m
+                [36m/>[39m
+                [36m<div[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"absolute rounded-[3px] border border-dashed"[39m
+                  [33mdata-has-tooltip[39m=[32m""[39m
+                  [33mdata-wave-hint[39m=[32m"meetings"[39m
+                  [33mstyle[39m=[32m"left: 36.1187px; width: 198.627px; top: 6px; height: 10px; border-color: hsl(var(--layer-meetings)); opacity: 0.5;"[39m
+                [36m/>[39m
+                [36m<div[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"abs...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/workspace/contextStates.test.tsx:200:25
+    198|     writeWaveOpen(false);
+    199|     const { container } = render(<Panel />);
+    200|     expect(await screen.findByLabelText(/next answer will see: 740 of …
+       |                         ^
+    201|     expect(hints(container)).toEqual(["meetings", "folders", "tools"]);
+    202|     expect(container.querySelector("[data-wave-legend]")).not.toBeNull…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/11]⎯
+
+ FAIL  src/workspace/followups.test.tsx > pieces > estimates a first answer from the instructions and the readable notes and files, and lists the rest as searched
+AssertionError: expected [ [ 'instructions', 100 ], …(1) ] to deeply equal [ [ 'instructions', 100 ], …(1) ]
+
+- Expected
++ Received
+
+@@ -3,8 +3,8 @@
+      "instructions",
+      100,
+    ],
+    [
+      "documents",
+-     500,
++     524,
+    ],
+  ]
+
+ ❯ src/workspace/followups.test.tsx:267:50
+    265|       meetings: 3,
+    266|     });
+    267|     expect(bars.map((b) => [b.layer, b.tokens])).toEqual([
+       |                                                  ^
+    268|       ["instructions", 100],
+    269|       ["documents", 500],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/11]⎯
+
+ FAIL  src/workspace/LibraryPanel.test.tsx > the Library panel > says what to do in an empty workspace, and what the meter needs
+TestingLibraryElementError: Unable to find an element with the text: /Using 0 of 24k tokens/. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"flex h-full min-h-0 flex-col"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"min-h-0 flex-1 overflow-y-auto pb-3"[39m
+      [36m>[39m
+        [36m<section[39m
+          [33maria-label[39m=[32m"Files, folders and tools"[39m
+          [33mclass[39m=[32m"border-t border-border/70 px-4 py-2.5 first:border-t-0"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"flex min-h-7 items-center gap-1"[39m
+          [36m>[39m
+            [36m<h3[39m
+              [33mclass[39m=[32m"ui-section shrink-0 text-foreground"[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-controls[39m=[32m":rgm:"[39m
+                [33maria-expanded[39m=[32m"true"[39m
+                [33mclass[39m=[32m"ui-focus ui-r-md -ml-1 inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1 py-0.5 text-left outline-none transition-colors hover:bg-accent/60"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-library h-3.5 w-3.5 shrink-0 text-muted-foreground"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"m16 6 4 14"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 6v14"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M8 8v12"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M4 4v16"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+                [36m<span>[39m
+                  [0mLibrary[0m
+                [36m</span>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-chevron-down h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-200 [transition-timing-function:var(--ui-ease)]"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"m6 9 6 6 6-6"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+            [36m</h3>[39m
+            [36m<button[39m
+              [33maria-expanded[39m=[32m"false"[39m
+              [33maria-label[39m=[32m"About the library"[39m
+              [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+              [33mdata-helptip[39m=[32m""[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [36m<svg[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"lucide lucide-info h-3.5 w-3.5"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mheight[39m=[32m"24"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"2"[39m
+                [33mviewBox[39m=[32m"0 0 24 24"[39m
+                [33mwidth[39m=[32m"24"[39m
+                [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+              [36m>[39m
+                [36m<circle[39m
+                  [33mcx[39m=[32m"12"[39m
+                  [33mcy[39m=[32m"12"[39m
+                  [33mr[39m=[32m"10"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M12 16v-4"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M12 8h.01"[39m
+                [36m/>[39m
+              [36m</svg>[39m
+            [36m</button>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"ml-auto flex shrink-0 items-center gap-1"[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-expanded[39m=[32m"false"[39m
+                [33maria-haspopup[39m=[32m"menu"[39m
+                [33maria-label[39m=[32m"Add to this workspace"[39m
+                [33mclass[39m=[32m"ui-body ui-focus inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap font-medium outline-none transition-colors duration-150 disabled:pointer-events-none gap-0 px-0 ui-r-md h-7 w-7 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-60"[39m
+                [33mdata-has-tooltip[39m=[32m""[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-plus h-3.5 w-3.5"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M5 12h14"[39m
+                  [36m/>[39m
+                  [36m<p...
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"flex h-full min-h-0 flex-col"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"min-h-0 flex-1 overflow-y-auto pb-3"[39m
+      [36m>[39m
+        [36m<section[39m
+          [33maria-label[39m=[32m"Files, folders and tools"[39m
+          [33mclass[39m=[32m"border-t border-border/70 px-4 py-2.5 first:border-t-0"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"flex min-h-7 items-center gap-1"[39m
+          [36m>[39m
+            [36m<h3[39m
+              [33mclass[39m=[32m"ui-section shrink-0 text-foreground"[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-controls[39m=[32m":rgm:"[39m
+                [33maria-expanded[39m=[32m"true"[39m
+                [33mclass[39m=[32m"ui-focus ui-r-md -ml-1 inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1 py-0.5 text-left outline-none transition-colors hover:bg-accent/60"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-library h-3.5 w-3.5 shrink-0 text-muted-foreground"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"m16 6 4 14"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 6v14"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M8 8v12"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M4 4v16"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+                [36m<span>[39m
+                  [0mLibrary[0m
+                [36m</span>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-chevron-down h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-200 [transition-timing-function:var(--ui-ease)]"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"m6 9 6 6 6-6"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+            [36m</h3>[39m
+            [36m<button[39m
+              [33maria-expanded[39m=[32m"false"[39m
+              [33maria-label[39m=[32m"About the library"[39m
+              [33mclass[39m=[32m"ui-focus ui-r-md inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md align-middle text-muted-foreground outline-none transition-[opacity,color] duration-150 opacity-40 hover:text-foreground hover:opacity-100 focus-visible:opacity-100 group-focus-within/row:opacity-100 group-hover/row:opacity-100"[39m
+              [33mdata-helptip[39m=[32m""[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [36m<svg[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"lucide lucide-info h-3.5 w-3.5"[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mheight[39m=[32m"24"[39m
+                [33mstroke[39m=[32m"currentColor"[39m
+                [33mstroke-linecap[39m=[32m"round"[39m
+                [33mstroke-linejoin[39m=[32m"round"[39m
+                [33mstroke-width[39m=[32m"2"[39m
+                [33mviewBox[39m=[32m"0 0 24 24"[39m
+                [33mwidth[39m=[32m"24"[39m
+                [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+              [36m>[39m
+                [36m<circle[39m
+                  [33mcx[39m=[32m"12"[39m
+                  [33mcy[39m=[32m"12"[39m
+                  [33mr[39m=[32m"10"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M12 16v-4"[39m
+                [36m/>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M12 8h.01"[39m
+                [36m/>[39m
+              [36m</svg>[39m
+            [36m</button>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"ml-auto flex shrink-0 items-center gap-1"[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-expanded[39m=[32m"false"[39m
+                [33maria-haspopup[39m=[32m"menu"[39m
+                [33maria-label[39m=[32m"Add to this workspace"[39m
+                [33mclass[39m=[32m"ui-body ui-focus inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap font-medium outline-none transition-colors duration-150 disabled:pointer-events-none gap-0 px-0 ui-r-md h-7 w-7 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-60"[39m
+                [33mdata-has-tooltip[39m=[32m""[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-plus h-3.5 w-3.5"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"24"[39m
+                  [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M5 12h14"[39m
+                  [36m/>[39m
+                  [36m<p...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/workspace/LibraryPanel.test.tsx:154:25
+    152|     expect(screen.queryByRole("button", { name: "Add a folder" })).toB…
+    153|     // The meter is drawn all the same, at 0: no explanation to wait f…
+    154|     expect(await screen.findByText(/Using 0 of 24k tokens/)).toBeInThe…
+       |                         ^
+    155|     expect(screen.getByText("Nothing in the context yet")).toBeInTheDo…
+    156|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/11]⎯
+
+
+ Test Files  4 failed | 43 passed (47)
+      Tests  11 failed | 1404 passed (1415)
+   Start at  14:11:23
+   Duration  18.05s (environment 36%, transform 30%, tests 20%, import 9%, setup 5%)
+
+Environment  jsdom was created 47 times · 112.62s total, 36% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
