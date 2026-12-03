@@ -1,1 +1,244 @@
-{}
+{
+  "app": {
+    "starting": "Starting NexQ...",
+    "couldntEndMeeting": "Couldn't end meeting",
+    "errorApp": "NexQ encountered an error",
+    "errorOverlay": "Failed to load overlay",
+    "errorLauncher": "Failed to load launcher",
+    "errorWizard": "Failed to load setup wizard",
+    "errorSettings": "Failed to load settings"
+  },
+  "common": {
+    "close": "Close",
+    "copy": "Copy"
+  },
+  "agentChip": {
+    "aria": "AI provider: {{name}}",
+    "ariaWithState": "AI provider: {{name}}, {{state}}",
+    "sessionState": {
+      "starting": "starting",
+      "ready": "ready",
+      "busy": "answering",
+      "error": "error",
+      "closed": "closed"
+    },
+    "label": {
+      "usageLimit": "Usage limit",
+      "sessionError": "Session error",
+      "thinking": "Thinking…",
+      "starting": "Starting…",
+      "sessionReady": "Session ready",
+      "checking": "Checking…",
+      "needsNativeInstall": "Needs native install",
+      "notInstalled": "Not installed",
+      "needsUpdate": "Needs update",
+      "notLoggedIn": "Not logged in",
+      "apiAccount": "API account",
+      "pickModel": "Pick a model",
+      "ready": "Ready"
+    },
+    "note": {
+      "notInstalled": "{{product}} is not installed on this PC",
+      "outdated": "{{line}}. {{note}}",
+      "signIn": "Not logged in — sign in from Settings",
+      "pickModel": "Pick a model for each tier in Settings > LLM Providers"
+    },
+    "login": {
+      "notLoggedIn": "Not logged in",
+      "signedIn": "Signed in",
+      "signedInPlan": "Signed in · {{plan}} plan"
+    },
+    "tier": {
+      "fast": "Fast",
+      "deep": "Deep"
+    },
+    "thinkingOn": "thinking on",
+    "thinkingOff": "thinking off",
+    "cardTitleApi": "{{name}} (API account)",
+    "cardTitleSubscription": "{{name}} (subscription)",
+    "row": {
+      "requests": "Requests this meeting",
+      "lastRequest": "Last request",
+      "avgResponse": "Average response",
+      "firstWords": "first words {{duration}}",
+      "tokens": "Tokens"
+    }
+  },
+  "audioPlayer": {
+    "play": "Play",
+    "pause": "Pause",
+    "volume": "Volume",
+    "volumeValue": "Volume: {{percent}}%",
+    "cycleSpeed": "Cycle playback speed",
+    "download": "Download recording",
+    "processing": "Processing audio...",
+    "help": {
+      "play": "Play the recording.",
+      "pause": "Pause the recording.",
+      "speed": "Click to increase speed",
+      "download": "Download recording. Saves a copy of the audio file where you choose."
+    }
+  },
+  "colorPicker": {
+    "pick": "Pick color",
+    "custom": "custom",
+    "colors": {
+      "White": "White",
+      "Warm": "Warm",
+      "Snow": "Snow",
+      "Cyan": "Cyan",
+      "Sky": "Sky",
+      "Amber": "Amber",
+      "Orange": "Orange",
+      "Emerald": "Emerald",
+      "Lime": "Lime",
+      "Rose": "Rose",
+      "Pink": "Pink",
+      "Lavender": "Lavender",
+      "Indigo": "Indigo",
+      "Peach": "Peach",
+      "Teal": "Teal"
+    }
+  },
+  "databaseDamage": {
+    "title": "Your meetings file has some damage",
+    "keepsWorking": "NexQ keeps working with it and has changed nothing.",
+    "copies_one": "A copy of your meetings exists in the app data folder: {{folder}}",
+    "copies_other": "{{count}} copies of your meetings exist in the app data folder: {{folder}}",
+    "noCopy": "No copy of your meetings was found yet. The file is in the app data folder: {{folder}}"
+  },
+  "devLog": {
+    "windowTitle": "NexQ Dev Log",
+    "resize": "Resize dev log panel",
+    "title": "Dev Log",
+    "filterAll": "all",
+    "copyAll": "Copy all",
+    "clear": "Clear",
+    "openSeparate": "Open in separate window",
+    "closeEsc": "Close (Esc)",
+    "closeLabel": "Close Dev Log",
+    "waiting": "Waiting for speech events...",
+    "noEntries": "No {{category}} entries"
+  },
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "unexpected": "An unexpected error occurred.",
+    "retry": "Retry"
+  },
+  "noticeStack": {
+    "label": "Notices"
+  },
+  "starPrompt": {
+    "title": "Is NexQ working for you?",
+    "body": "It's free and open source. A star on GitHub helps other people find it.",
+    "thanks": "Thanks. GitHub is open in your browser.",
+    "openFailed": "Couldn't open your browser.",
+    "dontShowAgain": "Don't show again",
+    "sendFeedback": "Send feedback",
+    "star": "Star on GitHub"
+  },
+  "storeRecovery": {
+    "holds": {
+      "settings": "your settings",
+      "updatePreferences": "your update preferences",
+      "translationSettings": "your translation settings"
+    },
+    "restored": "The file with {{what}} was damaged. NexQ put back the last good copy.",
+    "reset": "The file with {{what}} was damaged and there was no good copy, so they start from the defaults.",
+    "kept": "The damaged file is kept in the app data folder as {{files}}.",
+    "titleRestored": "Settings restored",
+    "titleReset": "Some settings were reset"
+  },
+  "streamLatency": {
+    "thinking": "Thinking {{seconds}} s",
+    "writing": "Writing {{seconds}} s",
+    "answering": "Answering…"
+  },
+  "toast": {
+    "dismiss": "Dismiss notification",
+    "notifications": "Notifications"
+  },
+  "selectionToolbar": {
+    "translate": "Translate",
+    "copy": "Copy"
+  },
+  "updateToast": {
+    "ready": "NexQ v{{version}} is ready",
+    "installOrQuit": "Install it from the footer, or it installs when you quit.",
+    "install": "Install it from the footer.",
+    "whatsNew": "What's new",
+    "dismiss": "Dismiss"
+  },
+  "updateDialog": {
+    "loadingNotes": "Loading release notes",
+    "notesFailed": "Couldn't load the notes for this update. You can still install it, or read them on GitHub.",
+    "nothingToCallOut": "Small improvements, with nothing new to call out.",
+    "showOlder_one": "Show {{count}} older release",
+    "showOlder_other": "Show {{count}} older releases",
+    "youreOn": "You're on {{version}}",
+    "releasesSince_one": "{{count}} release since yours",
+    "releasesSince_other": "{{count}} releases since yours",
+    "released": "Released {{date}}",
+    "installAndRestart": "Install and restart",
+    "restarting": "Restarting…",
+    "checkingNewer": "Checking for newer…",
+    "gettingVersionPct": "Getting {{version}} · {{percent}}%",
+    "gettingVersion": "Getting {{version}}…",
+    "gettingLatestPct": "Getting the latest · {{percent}}%",
+    "gettingLatest": "Getting the latest…",
+    "ready": "Update ready",
+    "fullNotes": "Full release notes",
+    "later": "Later",
+    "laterHelp": "It installs by itself when you quit NexQ"
+  },
+  "select": {
+    "choose": "Choose",
+    "nothingMatches": "Nothing matches",
+    "filter": "Filter",
+    "filterLabel": "Filter {{label}}"
+  },
+  "answerLink": {
+    "title": "Open this link in your browser?",
+    "cancel": "Cancel",
+    "open": "Open link"
+  },
+  "answerImage": {
+    "withAlt": "[Image: {{alt}}]",
+    "plain": "[Image]"
+  },
+  "models": {
+    "customServer": "Custom server",
+    "provider": "Provider",
+    "capability": {
+      "tools": "Reads folders and tools",
+      "passages": "Uses found passages"
+    },
+    "toolsOff": "Tools that change things are off with this version",
+    "group": {
+      "subscription": "Subscriptions",
+      "cloud": "Cloud",
+      "local": "On this computer"
+    },
+    "listFailed": "The list of models could not be read.",
+    "defaultModel": "Default",
+    "automaticLookupFailed": "Could not look up the automatic model."
+  },
+  "modelField": {
+    "model": "Model",
+    "automatic": "Automatic",
+    "automaticWith": "Automatic: {{label}}",
+    "defaultModelOf": "{{provider}}, its default model",
+    "chooseAutomatically": "Choose the model automatically",
+    "effort": "Effort",
+    "defaultEffort": "Default effort"
+  },
+  "modelPicker": {
+    "filterLabel": "Filter {{label}}",
+    "filterModels": "Filter models",
+    "noProvider": "No provider is set up yet. Add a key or sign in under LLM providers in settings.",
+    "capabilityToolsOff": "{{capability}}. {{toolsOff}}",
+    "loading": "Loading models",
+    "listFailed": "Couldn't list models.",
+    "openSettings": "Open provider settings"
+  }
+}

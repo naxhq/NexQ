@@ -2,26 +2,27 @@ import { useEffect, useState } from "react";
 import { FileWarning, X } from "lucide-react";
 import { takeStoreRecovery } from "../lib/ipc";
 import type { StoreRecovery } from "../lib/types";
+import i18n, { useT } from "../i18n";
+import { Tooltip } from "../ui";
 
 // What each settings file holds, in the user's words.
-const FILE_HOLDS: Record<string, string> = {
-  "config.json": "your settings",
-  "nexq-settings.json": "your update preferences",
-  "translation-config.json": "your translation settings",
+const FILE_HOLDS_KEY: Record<string, string> = {
+  "config.json": "app:storeRecovery.holds.settings",
+  "nexq-settings.json": "app:storeRecovery.holds.updatePreferences",
+  "translation-config.json": "app:storeRecovery.holds.translationSettings",
 };
 
 /** The notice's text for the files that could not be read at start. */
 export function recoveryText(items: StoreRecovery[]): { title: string; lines: string[] } | null {
   if (items.length === 0) return null;
   const lines = items.map((i) => {
-    const what = FILE_HOLDS[i.file] ?? i.file;
-    return i.restored
-      ? `The file with ${what} was damaged. NexQ put back the last good copy.`
-      : `The file with ${what} was damaged and there was no good copy, so they start from the defaults.`;
+    const holdsKey = FILE_HOLDS_KEY[i.file];
+    const what = holdsKey ? i18n.t(holdsKey) : i.file;
+    return i.restored ? i18n.t("app:storeRecovery.restored", { what }) : i18n.t("app:storeRecovery.reset", { what });
   });
   const kept = items.flatMap((i) => (i.kept_as ? [i.kept_as] : []));
-  if (kept.length) lines.push(`The damaged file is kept in the app data folder as ${kept.join(", ")}.`);
-  return { title: items.every((i) => i.restored) ? "Settings restored" : "Some settings were reset", lines };
+  if (kept.length) lines.push(i18n.t("app:storeRecovery.kept", { files: kept.join(", ") }));
+  return { title: items.every((i) => i.restored) ? i18n.t("app:storeRecovery.titleRestored") : i18n.t("app:storeRecovery.titleReset"), lines };
 }
 
 // The backend gives the list out once, so it is asked for once per window.
@@ -30,6 +31,7 @@ const findings = () => (found ??= takeStoreRecovery().then((f) => (Array.isArray
 
 /** Stays until closed: it is about the user's own settings, and shown once. */
 export function StoreRecoveryNotice() {
+  useT("app"); // the text below is built outside React, so this keeps it in step with the language
   const [items, setItems] = useState<StoreRecovery[]>([]);
 
   useEffect(() => {
@@ -58,16 +60,18 @@ export function StoreRecoveryNotice() {
             </p>
           ))}
         </div>
-        <button
-          onClick={() => {
-            found = Promise.resolve([]);
-            setItems([]);
-          }}
-          aria-label="Close"
-          className="rounded p-0.5 text-muted-foreground hover:text-foreground focus-visible:outline-2"
-        >
-          <X className="h-3.5 w-3.5" />
-        </button>
+        <Tooltip content={i18n.t("app:common.close")}>
+          <button
+            onClick={() => {
+              found = Promise.resolve([]);
+              setItems([]);
+            }}
+            aria-label={i18n.t("app:common.close")}
+            className="rounded p-0.5 text-muted-foreground hover:text-foreground focus-visible:outline-2"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </Tooltip>
       </div>
     </div>
   );

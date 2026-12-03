@@ -3,18 +3,20 @@ import { FileWarning, X } from "lucide-react";
 import { getDbIntegrity } from "../lib/ipc";
 import { onDbIntegrityProblem } from "../lib/events";
 import type { DbIntegrityFinding } from "../lib/types";
+import i18n, { useT } from "../i18n";
+import { Tooltip } from "../ui";
 
 const isFinding = (f: unknown): f is DbIntegrityFinding => !!f && typeof f === "object" && Array.isArray((f as DbIntegrityFinding).copies);
 
 /** The notice's words: what was found, that work goes on, and where the copies are. */
 export function damageText(f: DbIntegrityFinding): { title: string; lines: string[] } {
-  const lines = ["NexQ keeps working with it and has changed nothing."];
+  const lines = [i18n.t("app:databaseDamage.keepsWorking")];
   lines.push(
     f.copies.length > 0
-      ? `${f.copies.length === 1 ? "A copy of your meetings exists" : `${f.copies.length} copies of your meetings exist`} in the app data folder: ${f.folder}`
-      : `No copy of your meetings was found yet. The file is in the app data folder: ${f.folder}`,
+      ? i18n.t("app:databaseDamage.copies", { count: f.copies.length, folder: f.folder })
+      : i18n.t("app:databaseDamage.noCopy", { folder: f.folder }),
   );
-  return { title: "Your meetings file has some damage", lines };
+  return { title: i18n.t("app:databaseDamage.title"), lines };
 }
 
 /**
@@ -23,6 +25,7 @@ export function damageText(f: DbIntegrityFinding): { title: string; lines: strin
  * for this run; it returns on the next start while the damage is still there.
  */
 export function DatabaseDamageNotice() {
+  useT("app"); // the text below is built outside React, so this keeps it in step with the language
   const [finding, setFinding] = useState<DbIntegrityFinding | null>(null);
   const [closed, setClosed] = useState(false);
 
@@ -60,13 +63,15 @@ export function DatabaseDamageNotice() {
             </p>
           ))}
         </div>
-        <button
-          onClick={() => setClosed(true)}
-          aria-label="Close"
-          className="rounded p-0.5 text-muted-foreground hover:text-foreground focus-visible:outline-2"
-        >
-          <X className="h-3.5 w-3.5" />
-        </button>
+        <Tooltip content={i18n.t("app:common.close")}>
+          <button
+            onClick={() => setClosed(true)}
+            aria-label={i18n.t("app:common.close")}
+            className="rounded p-0.5 text-muted-foreground hover:text-foreground focus-visible:outline-2"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </Tooltip>
       </div>
     </div>
   );

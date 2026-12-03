@@ -8,17 +8,25 @@ import { useConfigStore } from "../stores/configStore";
 import { useAgentStore } from "../stores/agentStore";
 import { PROVIDER_LABELS, providerLabel } from "./labels";
 import { plainError } from "../lib/plainError";
+import i18n from "../i18n";
 
 export type ProviderGroup = "subscription" | "cloud" | "local";
 /** What an answer can use: folders and tools (CLI agents) or only the passages found for it. */
 export type Capability = "tools" | "passages";
 
+// Getters: read when drawn, so a language switch shows in the next render.
 export const CAPABILITY_TEXT: Record<Capability, string> = {
-  tools: "Reads folders and tools",
-  passages: "Uses found passages",
+  get tools() {
+    return i18n.t("app:models.capability.tools");
+  },
+  get passages() {
+    return i18n.t("app:models.capability.passages");
+  },
 };
 
 /** Said where Codex, Antigravity and OpenCode are offered: they can't ask before a tool runs yet. */
+export const toolsOffText = (): string => i18n.t("app:models.toolsOff");
+/** @deprecated English only; use toolsOffText() so the text follows the language. */
 export const TOOLS_OFF_TEXT = "Tools that change things are off with this version";
 
 const GROUP_OF: Record<string, ProviderGroup> = {
@@ -44,9 +52,15 @@ const GROUP_OF: Record<string, ProviderGroup> = {
 export const isLlmApiProvider = (provider: string): boolean => provider in GROUP_OF && !isCliAgent(provider) && provider !== "custom";
 
 export const GROUP_NAMES: Record<ProviderGroup, string> = {
-  subscription: "Subscriptions",
-  cloud: "Cloud",
-  local: "On this computer",
+  get subscription() {
+    return i18n.t("app:models.group.subscription");
+  },
+  get cloud() {
+    return i18n.t("app:models.group.cloud");
+  },
+  get local() {
+    return i18n.t("app:models.group.local");
+  },
 };
 
 const EMBEDDING = ["embed", "all-minilm", "nomic-embed", "bge-", "text-embedding", "snowflake-arctic", "jina-embedding"];
@@ -102,7 +116,7 @@ async function loadApi(provider: string): Promise<void> {
         .map((m) => ({ provider, model: m.id, label: m.name || m.id, efforts: [], window: m.context_window ?? null }));
       apiCache.set(provider, { at: Date.now(), models, error: null });
     } catch (e) {
-      apiCache.set(provider, { at: Date.now(), models: [], error: plainError(e, "The list of models could not be read.") });
+      apiCache.set(provider, { at: Date.now(), models: [], error: plainError(e, i18n.t("app:models.listFailed")) });
     } finally {
       inflight.delete(provider);
     }
@@ -135,7 +149,7 @@ function cliSection(kind: CliAgentKind, listed: ClaudeModelInfo[] | undefined, c
     models.push({
       provider: kind,
       model: currentModel ?? "",
-      label: currentModel ? cliModelLabel(kind, currentModel) : "Default",
+      label: currentModel ? cliModelLabel(kind, currentModel) : i18n.t("app:models.defaultModel"),
       efforts: [],
       window: null,
     });

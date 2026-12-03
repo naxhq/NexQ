@@ -4,8 +4,11 @@ import { translateText } from "../lib/ipc";
 import type { TranslationResult } from "../lib/types";
 import { Languages, Copy } from "lucide-react";
 import { TranslationPopup } from "./TranslationPopup";
+import { Tooltip } from "../ui";
+import { useT } from "../i18n";
 
 export function SelectionToolbar() {
+  const t = useT("app");
   const enabled = useTranslationStore((s) => s.selectionToolbarEnabled);
   const targetLang = useTranslationStore((s) => s.targetLang);
   const sourceLang = useTranslationStore((s) => s.sourceLang);
@@ -102,14 +105,17 @@ export function SelectionToolbar() {
           className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors disabled:opacity-50"
         >
           <Languages className="h-3 w-3" />
-          {isTranslating ? "..." : "Translate"}
+          {isTranslating ? "..." : t("selectionToolbar.translate")}
         </button>
-        <button
-          onClick={handleCopy}
-          className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs text-muted-foreground hover:bg-accent transition-colors"
-        >
-          <Copy className="h-3 w-3" />
-        </button>
+        <Tooltip content={t("selectionToolbar.copy")}>
+          <button
+            onClick={handleCopy}
+            className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs text-muted-foreground hover:bg-accent transition-colors"
+            aria-label={t("selectionToolbar.copy")}
+          >
+            <Copy className="h-3 w-3" />
+          </button>
+        </Tooltip>
       </div>
 
       {/* Translation popup */}

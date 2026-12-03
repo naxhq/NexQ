@@ -2,6 +2,8 @@ import { useState, useRef, useEffect } from "react";
 import { useKeepInWindow } from "../ui/portal";
 import { createPortal } from "react-dom";
 import { readableOn, readingTextColor, useIsLight } from "../lib/themeText";
+import { Tooltip } from "../ui";
+import { useT } from "../i18n";
 
 const PALETTE = [
   { name: "White", value: "#e4e4e7" },
@@ -28,6 +30,7 @@ interface ColorPickerButtonProps {
 }
 
 export function ColorPickerButton({ value, onChange, label }: ColorPickerButtonProps) {
+  const t = useT("app");
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useKeepInWindow(ref);
@@ -56,11 +59,12 @@ export function ColorPickerButton({ value, onChange, label }: ColorPickerButtonP
 
   return (
     <>
+      <Tooltip content={label || t("colorPicker.pick")}>
       <button
         ref={btnRef}
         onClick={handleOpen}
         className="flex items-center gap-1 rounded-md px-1.5 py-1 hover:bg-white/5 transition-colors cursor-pointer"
-        aria-label={label || "Pick color"}
+        aria-label={label || t("colorPicker.pick")}
       >
         <div
           className="h-3.5 w-3.5 rounded border border-input"
@@ -70,6 +74,7 @@ export function ColorPickerButton({ value, onChange, label }: ColorPickerButtonP
           <path d="M3 5L6 8L9 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
+      </Tooltip>
 
       {open && createPortal(
         <div
@@ -84,17 +89,18 @@ export function ColorPickerButton({ value, onChange, label }: ColorPickerButtonP
           {/* Color grid — 5x3, no scale transforms */}
           <div className="grid grid-cols-5 gap-[7px]">
             {PALETTE.map((c) => (
-              <button
-                key={c.value}
-                onClick={() => { onChange(c.value); setOpen(false); }}
-                className={`h-[22px] w-[22px] rounded-[5px] transition-all duration-100 cursor-pointer ${
-                  value === c.value
-                    ? "ring-[1.5px] ring-white/60 ring-offset-[2px] ring-offset-[#111122]"
-                    : "hover:brightness-110 hover:ring-1 hover:ring-white/25 hover:ring-offset-1 hover:ring-offset-[#111122]"
-                }`}
-                style={{ backgroundColor: c.value }}
-                aria-label={c.name}
-              />
+              <Tooltip key={c.value} content={t(`colorPicker.colors.${c.name}`)}>
+                <button
+                  onClick={() => { onChange(c.value); setOpen(false); }}
+                  className={`h-[22px] w-[22px] rounded-[5px] transition-all duration-100 cursor-pointer ${
+                    value === c.value
+                      ? "ring-[1.5px] ring-white/60 ring-offset-[2px] ring-offset-[#111122]"
+                      : "hover:brightness-110 hover:ring-1 hover:ring-white/25 hover:ring-offset-1 hover:ring-offset-[#111122]"
+                  }`}
+                  style={{ backgroundColor: c.value }}
+                  aria-label={t(`colorPicker.colors.${c.name}`)}
+                />
+              </Tooltip>
             ))}
           </div>
 
@@ -116,7 +122,7 @@ export function ColorPickerButton({ value, onChange, label }: ColorPickerButtonP
               }}
               className="w-14 bg-transparent text-[0.6rem] text-foreground/60 outline-none font-mono tracking-wider"
               maxLength={6}
-              placeholder="custom"
+              placeholder={t("colorPicker.custom")}
             />
           </div>
         </div>,

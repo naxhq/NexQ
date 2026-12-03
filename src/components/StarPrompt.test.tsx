@@ -14,15 +14,15 @@ vi.mock("../hooks/useStarPrompt", () => ({
   useStarPrompt: () => prompt,
 }));
 
-import {
-  StarPrompt,
-  STAR_PROMPT_BODY,
-  STAR_PROMPT_OPEN_FAILED,
-  STAR_PROMPT_THANKS,
-  STAR_PROMPT_TITLE,
-} from "./StarPrompt";
+import { StarPrompt } from "./StarPrompt";
 import { useToastStore } from "../stores/toastStore";
 import { NEXQ_NEW_ISSUE_URL, NEXQ_REPO_URL } from "../lib/links";
+
+// The card's English words (the catalog's source text).
+const STAR_PROMPT_TITLE = "Is NexQ working for you?";
+const STAR_PROMPT_BODY = "It's free and open source. A star on GitHub helps other people find it.";
+const STAR_PROMPT_THANKS = "Thanks. GitHub is open in your browser.";
+const STAR_PROMPT_OPEN_FAILED = "Couldn't open your browser.";
 
 /** Text on the card, not the screen-reader copy of it. */
 const onCard = (text: string) => screen.queryAllByText(text).filter((el) => el.getAttribute("role") !== "status");
@@ -196,7 +196,7 @@ describe("StarPrompt", () => {
 
   it("stays above the toast stack while toasts are showing", async () => {
     const stack = document.createElement("div");
-    stack.setAttribute("aria-label", "Notifications");
+    stack.setAttribute("data-toast-stack", "");
     stack.getBoundingClientRect = () => ({ height: 120 }) as DOMRect;
     document.body.appendChild(stack);
     useToastStore.setState({ toasts: [{ id: "t", message: "Saved", type: "success", createdAt: 0 }] });
