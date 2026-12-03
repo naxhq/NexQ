@@ -1,0 +1,256 @@
+{
+  "container": {
+    "loading": "Meeting-Daten werden geladen...",
+    "notFound": "Meeting nicht gefunden",
+    "demoNotFound": "Demo-Meeting nicht gefunden",
+    "loadFailed": "Das Meeting konnte nicht geladen werden",
+    "goBack": "Zurück",
+    "removedByCleanup": "Dieses Meeting wurde durch die Bereinigung entfernt, die Sie in den Einstellungen festgelegt haben",
+    "speakerSaveFailed": "Der Sprechername konnte nicht gespeichert werden",
+    "noTranscriptToAsk": "Dieses Meeting hat kein Transkript, zu dem man fragen könnte",
+    "regenerate": {
+      "title": "Zusammenfassung neu erstellen?",
+      "body": "Sie haben zu „{{label}}“ gewechselt. Die Zusammenfassung wurde aus dem Transkript geschrieben, das Sie vorher hatten.",
+      "confirm": "Zusammenfassung neu erstellen",
+      "cancel": "Nicht jetzt"
+    }
+  },
+  "units": {
+    "ms": "{{ms}} ms",
+    "perMinute": "{{value}}/min"
+  },
+  "header": {
+    "back": "Zurück",
+    "saveTitle": "Titel speichern",
+    "cancelEditing": "Bearbeiten abbrechen",
+    "segments_one": "{{count}} Segment",
+    "segments_other": "{{count}} Segmente",
+    "inProgress": "In Bearbeitung",
+    "keep": "Behalten",
+    "kept": "Behalten",
+    "keepFailed": "Dieses Meeting konnte nicht behalten werden. Versuchen Sie es erneut.",
+    "unpinFailed": "Dieses Meeting konnte nicht gelöst werden. Versuchen Sie es erneut.",
+    "stats": {
+      "duration": "Dauer",
+      "words": "Wörter",
+      "pace": "Sprechtempo",
+      "you": "Ich",
+      "ai": "KI",
+      "latency": "Latenz"
+    }
+  },
+  "tabs": {
+    "sections": "Meeting-Bereiche",
+    "transcript": "Transkript",
+    "summary": "Zusammenfassung",
+    "notes": "Notizen",
+    "ask": "Fragen",
+    "aiLog": "KI-Protokoll",
+    "speakers": "Sprecher",
+    "actions": "Aufgaben",
+    "bookmarks": "Lesezeichen",
+    "aiActions": "KI-Aktionen",
+    "ai": "KI",
+    "menu": {
+      "writingSummary": "Zusammenfassung wird geschrieben",
+      "regenerateSummary": "Zusammenfassung neu erstellen",
+      "generateSummary": "Zusammenfassung erstellen",
+      "findingActions": "Aufgaben werden gesucht",
+      "extractActions": "Aufgaben extrahieren",
+      "findingBookmarks": "Lesezeichen werden gesucht",
+      "suggestBookmarks": "Lesezeichen vorschlagen"
+    }
+  },
+  "export": {
+    "button": "Exportieren",
+    "meeting": "Meeting exportieren",
+    "options": "Exportoptionen",
+    "exportAs": "Exportieren als",
+    "formattedFor": "Formatiert für {{scenario}}",
+    "formats": {
+      "markdown": {
+        "label": "Markdown",
+        "description": "Vollständiges Transkript und Zusammenfassung"
+      },
+      "srt": {
+        "label": "SRT-Untertitel",
+        "description": "Untertiteldatei mit Zeitangaben"
+      },
+      "vtt": {
+        "label": "WebVTT-Untertitel",
+        "description": "Zeitgesteuerte Untertitel für Webplayer"
+      },
+      "json": {
+        "label": "JSON",
+        "description": "Export strukturierter Daten"
+      }
+    }
+  },
+  "summary": {
+    "generating": "Zusammenfassung wird erstellt...",
+    "cancel": "Abbrechen",
+    "regenerate": "Zusammenfassung neu erstellen",
+    "aiGenerated": "KI-generiert",
+    "copy": "Kopieren",
+    "export": "Exportieren",
+    "none": "Noch keine Zusammenfassung",
+    "noneHint": "Erstellen Sie eine KI-Zusammenfassung aus dem Transkript",
+    "generate": "Zusammenfassung erstellen",
+    "copied": "In die Zwischenablage kopiert",
+    "copyFailed": "Kopieren in die Zwischenablage nicht möglich"
+  },
+  "notes": {
+    "title": "Notizen",
+    "copyAsMarkdown": "Als Markdown kopieren",
+    "copied": "Notizen kopiert",
+    "saveAsFile": "Als Datei speichern",
+    "fileName": "Notizen zu {{title}}",
+    "fileNameFallback": "Meeting",
+    "markdownFilter": "Markdown",
+    "undo": "Rückgängig: {{what}}",
+    "state": "Stand der Notizen",
+    "updating": "Wird aktualisiert",
+    "update": "Notizen aktualisieren",
+    "keepGoing": "Weitermachen",
+    "notUpdated": "Nicht aktualisiert",
+    "failed": "Das hat nicht geklappt",
+    "loading": "Notizen werden geladen",
+    "nothingTitle": "Nichts zu notieren",
+    "noneTitle": "Keine Notizen für dieses Meeting",
+    "noneBody": "Schalten Sie im Meeting-Fenster die Live-Notizen ein, dann werden sie hier gespeichert und sind bereit zum Bearbeiten und Exportieren."
+  },
+  "ask": {
+    "placeholder": "Zu diesem Meeting fragen…",
+    "label": "Zu diesem Meeting fragen",
+    "stopAnswer": "Antwort beenden",
+    "stop": "Beenden",
+    "send": "Frage senden",
+    "waitForTask": "Warten Sie, bis die aktuelle KI-Aufgabe beendet ist",
+    "hint": "Enter zum Senden · Shift+Enter für eine neue Zeile",
+    "emptyTitle": "Fragen Sie alles zu diesem Meeting",
+    "emptyBody": "Fragen und Antworten werden mit dem Meeting gespeichert.",
+    "suggestions": {
+      "decided": "Was wurde entschieden?",
+      "openQuestions": "Welche Fragen sind offen?",
+      "whoDoesWhat": "Wer hat zugesagt, was zu tun?"
+    },
+    "loading": "Unterhaltung wird geladen…",
+    "loadError": "Frühere Fragen konnten nicht geladen werden: {{error}}",
+    "loadingSources": "Ihre Quellen werden geladen…",
+    "thinking": "Denkt nach…",
+    "stopped": "Beendet · nicht gespeichert",
+    "session": {
+      "starting": "Sitzung startet…",
+      "ready": "Bereit",
+      "error": "Sitzung nicht verfügbar"
+    }
+  },
+  "aiLog": {
+    "none": "Keine KI-Interaktionen",
+    "askThisMeeting": "Dieses Meeting fragen"
+  },
+  "bookmarks": {
+    "none": "Noch keine Lesezeichen",
+    "noneHint": "Sie können Lesezeichen auf der Registerkarte Transkript hinzufügen",
+    "analyzing": "Wird analysiert...",
+    "suggestAll": "Lesezeichen vorschlagen",
+    "suggest": "Vorschlagen",
+    "count_one": "{{count}} Lesezeichen",
+    "count_other": "{{count}} Lesezeichen",
+    "aiSuggestions": "KI-Vorschläge",
+    "acceptAll": "Alle übernehmen",
+    "accept": "Vorschlag übernehmen",
+    "dismiss": "Vorschlag ausblenden",
+    "goTo": "Zu diesem Moment im Transkript gehen",
+    "notePlaceholder": "Notiz hinzufügen...",
+    "clickToEdit": "Zum Bearbeiten der Notiz klicken",
+    "noNote": "Keine Notiz, zum Hinzufügen klicken",
+    "editNote": "Notiz bearbeiten",
+    "delete": "Lesezeichen löschen",
+    "updateFailed": "Die Notiz des Lesezeichens konnte nicht aktualisiert werden",
+    "deleteFailed": "Das Lesezeichen konnte nicht gelöscht werden"
+  },
+  "actions": {
+    "doubleClickEdit": "Zum Bearbeiten doppelklicken",
+    "seek": "Zu diesem Moment springen",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "saveEdit": "Bearbeitung speichern",
+    "cancelEdit": "Bearbeitung abbrechen",
+    "markIncomplete": "Als offen markieren",
+    "markComplete": "Als erledigt markieren",
+    "saveFailed": "Die Bearbeitung konnte nicht gespeichert werden",
+    "deleteFailed": "Löschen fehlgeschlagen",
+    "reorderFailed": "Neu anordnen fehlgeschlagen",
+    "copiedToast": "Aufgaben in die Zwischenablage kopiert",
+    "exportHeading": "# Aufgaben: {{title}}",
+    "confirmReplace_one": "Dadurch wird {{count}} vorhandene Aufgabe ersetzt. Fortfahren?",
+    "confirmReplace_other": "Dadurch werden {{count}} vorhandene Aufgaben ersetzt. Fortfahren?",
+    "replaceTitle": "Die Aufgaben ersetzen?",
+    "replaceConfirm": "Ersetzen",
+    "analyzing": "Transkript wird analysiert...",
+    "extractingHint": "Aufgaben, Zuweisungen und Nachfassaktionen werden extrahiert",
+    "cancel": "Abbrechen",
+    "tryAgain": "Erneut versuchen",
+    "completed": "{{done}} von {{total}} erledigt",
+    "copy": "Kopieren",
+    "copyTip": "Aufgaben in die Zwischenablage kopieren",
+    "reextract": "Erneut extrahieren",
+    "reextractTip": "Aufgaben erneut extrahieren",
+    "emptyTitle": "Aufgaben extrahieren",
+    "emptyBody": "Die KI analysiert das gesamte Transkript, um Aufgaben, Zuweisungen und Nachfassaktionen zu finden",
+    "extractTip": {
+      "noTranscript": "Kein Transkript",
+      "configureLlm": "LLM einrichten",
+      "waitForAi": "Auf die KI warten",
+      "ready": "Aufgaben extrahieren"
+    }
+  },
+  "recap": {
+    "label": "KI-Rückblick",
+    "heading": "KI-Rückblick, {{date}}",
+    "delete": "Löschen",
+    "dialogTitle": "Diesen Rückblick löschen?",
+    "dialogBody": "Für dieses Meeting wird er nicht erneut geschrieben. Ihr Transkript bleibt unberührt.",
+    "dialogConfirm": "Rückblick löschen",
+    "deleteFailed": "Der Rückblick konnte nicht gelöscht werden: {{error}}"
+  },
+  "translations": {
+    "title": "Übersetzungen",
+    "coverage": "{{done}} / {{total}}",
+    "inline": "Inline",
+    "hover": "Beim Zeigen",
+    "retranslate": "{{n}} abweichende erneut übersetzen",
+    "hide": "Übersetzungen ausblenden",
+    "show": "Übersetzungen anzeigen"
+  },
+  "help": {
+    "export": "Speichert dieses Meeting als Markdown-, Untertitel- oder JSON-Datei.",
+    "regenerateSummary": "Schreibt die Zusammenfassung aus dem Transkript neu. Sie ersetzt die jetzige.",
+    "generateSummary": "Schreibt mit Ihrem KI-Modell eine Zusammenfassung dieses Meetings.",
+    "aiActions": "Schreiben Sie eine Zusammenfassung, finden Sie Aufgaben oder lassen Sie Lesezeichen vorschlagen, alles aus dem Transkript.",
+    "ask": "Sendet Ihre Frage zu diesem Meeting an Ihr KI-Modell. Die Antwort wird mit dem Meeting gespeichert.",
+    "stop": "Beendet die Antwort. Was bisher geschrieben wurde, wird nicht gespeichert.",
+    "bookmarkSuggest": "Bittet Ihr KI-Modell, die markierenswerten Momente auszuwählen. Sie entscheiden, welche Sie behalten.",
+    "bookmarkAccept": "Fügt diesen Moment zu Ihren Lesezeichen hinzu.",
+    "bookmarkDismiss": "Entfernt diesen Vorschlag. Es wird nichts hinzugefügt.",
+    "bookmarkDelete": "Entfernt dieses Lesezeichen. Die Transkriptzeile bleibt."
+  },
+  "speakersTab": {
+    "saveName": "Namen speichern",
+    "cancel": "Abbrechen",
+    "rename": "{{name}} umbenennen",
+    "originally": "Ursprünglich {{id}}",
+    "talkTime": "{{time}} Sprechzeit",
+    "segments_one": "{{formatted}} Segment",
+    "segments_other": "{{formatted}} Segmente",
+    "words_one": "{{formatted}} Wort",
+    "words_other": "{{formatted}} Wörter",
+    "microphone": "Mikrofon",
+    "systemAudio": "Systemton",
+    "emptyTitle": "Keine Sprecherdaten",
+    "emptyBody": "Sprecherdaten erscheinen nach Meetings mit Sprechertrennung",
+    "header_one": "{{count}} Sprecher",
+    "header_other": "{{count}} Sprecher"
+  }
+}

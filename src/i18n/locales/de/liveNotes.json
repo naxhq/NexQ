@@ -1,0 +1,235 @@
+{
+  "panel": {
+    "title": "Live-Notizen",
+    "emptyBeforeMeeting": "Notizen erscheinen hier, sobald ein Meeting begonnen hat.",
+    "dismiss": "Ausblenden",
+    "done": "Fertig",
+    "settingsTitle": "Einstellungen für Live-Notizen"
+  },
+  "header": {
+    "status": "{{title}}: {{word}}"
+  },
+  "run": {
+    "takingNotes": "Notizen werden gemacht",
+    "checking": "Arbeitsbereich wird geprüft",
+    "paused": "Angehalten",
+    "stopped": "Beendet",
+    "waitingForYou": "Wartet auf Sie",
+    "pressUpdateNow": "Jetzt aktualisieren drücken",
+    "on": "Ein",
+    "waitingForSpeech": "Wartet auf Sprache"
+  },
+  "countdown": {
+    "soon": "wird gleich aktualisiert",
+    "seconds": "nächste Aktualisierung in {{n}} s",
+    "minutes": "nächste Aktualisierung in {{n}} min"
+  },
+  "notCovered": "Nicht abgedeckt: {{from}} bis {{to}}",
+  "ended": {
+    "heading": {
+      "covered": "Fertig",
+      "limit": "Am Limit beendet",
+      "error": "Durch einen Fehler beendet",
+      "plan_limit": "Durch ein Nutzungslimit beendet",
+      "paused": "Angehalten",
+      "manual": "Nicht automatisch aktualisiert",
+      "out_of_time": "Vorzeitig beendet",
+      "stopped": "Beendet",
+      "interrupted": "Unterbrochen",
+      "other_meeting": "Für ein anderes Meeting beendet",
+      "nothing_to_note": "Nichts zu notieren"
+    },
+    "sentence": {
+      "covered": "Die Notizen decken das ganze Gespräch ab.",
+      "limit": "Die Notizen wurden am von Ihnen festgelegten Limit beendet.",
+      "error": "Die Notizen wurden wegen eines Fehlers beendet.",
+      "plan_limit": "Die Notizen wurden beendet, weil das Nutzungslimit Ihres Tarifs erreicht war.",
+      "paused": "Die Notizen waren angehalten, als das Meeting endete.",
+      "manual": "Die Notizen standen auf manuell und wurden daher nicht von selbst aktualisiert.",
+      "out_of_time": "Bei der letzten Aktualisierung ist die Zeit abgelaufen.",
+      "stopped": "Sie haben die Notizen beendet.",
+      "interrupted": "NexQ wurde geschlossen, bevor die Notizen fertig waren.",
+      "other_meeting": "Die Notizen wurden beendet, weil ein anderes Meeting begann.",
+      "nothing_to_note": "Die Notizen haben das ganze Gespräch gelesen und nichts zum Aufschreiben gefunden."
+    },
+    "pausedAtEnd": "Angehalten, als das Meeting endete",
+    "howEnded": "Wie die Notizen endeten"
+  },
+  "modelLine": {
+    "uses": "Verwendet {{label}}",
+    "automaticUses": "Automatisch, verwendet {{label}}",
+    "automaticChoosing": "Automatisch, ein Modell wird gewählt"
+  },
+  "movedOnline": {
+    "notes": "Die Notizen verwenden jetzt {{provider}} (online).",
+    "brief": "Das Briefing verwendet jetzt {{provider}} (online).",
+    "dismiss": "Ausblenden"
+  },
+  "tokens": {
+    "thousand": "{{n}}k",
+    "million": "{{n}}M",
+    "amount": "{{amount}} Tokens",
+    "footer": "{{used}} von {{cap}} Tokens",
+    "footerTotal": "{{used}} von {{cap}} Tokens, insgesamt {{total}} gesehen",
+    "meter": "Verbrauchte Tokens für Notizen"
+  },
+  "actions": {
+    "updateNow": "Jetzt aktualisieren",
+    "resume": "Fortsetzen",
+    "startAgain": "Neu starten",
+    "startAgainSr": "Notizen neu starten",
+    "turnOn": "Notizen einschalten",
+    "stop": "Beenden",
+    "keepGoing": "Weitermachen",
+    "changeModel": "Modell ändern",
+    "tryAgain": "Erneut versuchen",
+    "updating": "Wird aktualisiert",
+    "updateNotes": "Notizen aktualisieren"
+  },
+  "menu": {
+    "label": "Notizoptionen",
+    "pause": "Notizen anhalten",
+    "copyAll": "Alles als Markdown kopieren",
+    "copied": "Notizen kopiert",
+    "updateAutomatically": "Automatisch aktualisieren",
+    "updateOnAsk": "Nur auf Anfrage aktualisieren",
+    "colours": "Personen und Orte farbig hervorheben",
+    "settings": "Modell, Detailgrad und Limit",
+    "stop": "Notizen für dieses Meeting beenden"
+  },
+  "help": {
+    "updateNow": "Schreibt die Notizen zu dem, was seit der letzten Aktualisierung gesagt wurde. Sie können im Meeting-Fenster auch N drücken.",
+    "notesOptions": "Notizoptionen. Halten Sie die Notizen an, kopieren Sie sie, ändern Sie den Ablauf der Aktualisierungen oder öffnen Sie die Einstellungen für Modell und Limit.",
+    "lineOptionsLabel": "Optionen für diesen Eintrag: {{type}}",
+    "lineOptions": "Optionen für diesen Eintrag: {{type}}. Bearbeiten, anheften, kopieren oder löschen Sie ihn oder springen Sie zu seiner Stelle im Transkript.",
+    "undo": "Setzt die Notizen auf den Stand vor Ihrer letzten Änderung zurück."
+  },
+  "capped": {
+    "title": "Weiter Notizen machen?",
+    "body": "Die Notizen haben {{used}} Tokens verbraucht, das von Ihnen festgelegte Limit. Mit Weitermachen kommen {{more}} weitere hinzu."
+  },
+  "failed": {
+    "stopped": "Notizen beendet",
+    "paused": "Notizen angehalten",
+    "noAnswer": "Das Modell konnte nicht antworten."
+  },
+  "missed": {
+    "body": "Dieser Teil des Gesprächs ist noch nicht in den Notizen."
+  },
+  "notice": {
+    "title": "Nicht aktualisiert"
+  },
+  "error": {
+    "title": "Das hat nicht geklappt"
+  },
+  "intro": {
+    "body": "Macht aus dem Gespräch während des Sprechens eine übersichtliche Seite mit Themen, Entscheidungen, Aufgaben und Fragen. Es sendet nur das Transkript an das von Ihnen gewählte Modell, nichts aus Ihrem Arbeitsbereich.",
+    "turnOnFor": "Einschalten für"
+  },
+  "scope": {
+    "meeting": "Dieses Meeting",
+    "every": "Jedes Meeting"
+  },
+  "empty": {
+    "nothingToNote": "Nichts zu notieren",
+    "noNotesTitle": "Keine Notizen für dieses Meeting",
+    "noNotesBody": "Während es lief, wurden keine Live-Notizen gemacht.",
+    "nothingYet": "Noch nichts",
+    "firstNotes": "Die ersten Notizen entstehen nach etwa einer Minute Gespräch."
+  },
+  "undo": {
+    "edit": "Bearbeitung rückgängig machen",
+    "add": "Hinzufügen rückgängig machen",
+    "delete": "Löschen rückgängig machen",
+    "change": "Änderung rückgängig machen",
+    "other": "Rückgängig: {{what}}"
+  },
+  "type": {
+    "topic": "Thema",
+    "summary": "Zusammenfassung",
+    "bullet": "Notiz",
+    "decision": "Entscheidung",
+    "task": "Aufgabe",
+    "question": "Frage"
+  },
+  "typeLower": {
+    "topic": "Thema",
+    "summary": "Zusammenfassung",
+    "bullet": "Notiz",
+    "decision": "Entscheidung",
+    "task": "Aufgabe",
+    "question": "Frage"
+  },
+  "row": {
+    "edit": "Bearbeiten",
+    "pin": "Anheften",
+    "unpin": "Lösen",
+    "addBelow": "Zeile darunter hinzufügen",
+    "copyMarkdown": "Als Markdown kopieren",
+    "jumpTo": "Im Transkript zu {{clock}} springen",
+    "deleteTopic": "Thema und seine Zeilen löschen",
+    "delete": "Löschen",
+    "pinned": "(angeheftet)",
+    "editedBadge": "Von Ihnen bearbeitet",
+    "editedSr": "(von Ihnen bearbeitet)",
+    "typePrefix": "{{type}}: ",
+    "lineOptions": "Zeilenoptionen"
+  },
+  "editor": {
+    "editLine": "Zeile bearbeiten",
+    "newLine": "Neue Zeile",
+    "kindOfLine": "Art der Zeile",
+    "save": "Speichern",
+    "add": "Hinzufügen",
+    "cancel": "Abbrechen",
+    "enterToSave": "Enter zum Speichern"
+  },
+  "page": {
+    "label": "Notizen",
+    "earlierLines": "Frühere Zeilen",
+    "lines": "Zeilen",
+    "addOwn": "Eigene Zeile hinzufügen",
+    "newLines_one": "{{count}} neue Zeile",
+    "newLines_other": "{{count}} neue Zeilen",
+    "showEarlier_one": "{{count}} frühere Zeile anzeigen ({{hidden}} eingeklappt)",
+    "showEarlier_other": "{{count}} frühere Zeilen anzeigen ({{hidden}} eingeklappt)"
+  },
+  "clipboard": {
+    "copied": "Kopiert",
+    "failed": "Kopieren nicht möglich. Markieren Sie den Text und kopieren Sie ihn stattdessen."
+  },
+  "settings": {
+    "takeNotes": "Live-Notizen machen",
+    "takeNotesHint": "Sendet nur das Transkript des Gesprächs an das von Ihnen gewählte Modell. Niemals Ihre Dokumente, Ordner oder Ihren Arbeitsbereich.",
+    "turnOnFor": "Einschalten für",
+    "updates": "Aktualisierungen",
+    "updatesAutomatic": "Automatisch",
+    "updatesManual": "Manuell",
+    "updatesHint": "Manuell aktualisiert, wenn Sie Jetzt aktualisieren oder im Meeting-Fenster N drücken.",
+    "detail": "Detailgrad",
+    "detailBrief": "Kurz",
+    "detailStandard": "Standard",
+    "detailDetailed": "Ausführlich",
+    "language": "Sprache der Notizen",
+    "model": "Modell",
+    "limit": "Limit pro Meeting",
+    "limitHint": "Am Limit halten die Notizen an und fragen, ob sie weitermachen sollen.",
+    "colours": "Personen und Orte farbig hervorheben",
+    "coloursHint": "Datumsangaben und Zahlen werden in jedem Fall in kräftigerer Schrift gesetzt."
+  },
+  "languages": {
+    "meeting": "Sprache des Meetings",
+    "en": "Englisch",
+    "es": "Spanisch",
+    "fr": "Französisch",
+    "de": "Deutsch",
+    "it": "Italienisch",
+    "pt": "Portugiesisch",
+    "nl": "Niederländisch",
+    "ja": "Japanisch",
+    "ko": "Koreanisch",
+    "zh": "Chinesisch",
+    "ar": "Arabisch",
+    "hi": "Hindi"
+  }
+}

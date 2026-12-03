@@ -1,0 +1,267 @@
+{
+  "app": {
+    "starting": "NexQ wird gestartet...",
+    "couldntEndMeeting": "Das Meeting konnte nicht beendet werden",
+    "errorApp": "In NexQ ist ein Fehler aufgetreten",
+    "errorOverlay": "Das Overlay konnte nicht geladen werden",
+    "errorLauncher": "Der Launcher konnte nicht geladen werden",
+    "errorWizard": "Der Einrichtungsassistent konnte nicht geladen werden",
+    "errorSettings": "Die Einstellungen konnten nicht geladen werden"
+  },
+  "common": {
+    "close": "Schließen",
+    "copy": "Kopieren"
+  },
+  "agentChip": {
+    "aria": "KI-Anbieter: {{name}}",
+    "ariaWithState": "KI-Anbieter: {{name}}, {{state}}",
+    "sessionState": {
+      "starting": "startet",
+      "ready": "bereit",
+      "busy": "antwortet",
+      "error": "Fehler",
+      "closed": "geschlossen"
+    },
+    "label": {
+      "usageLimit": "Nutzungslimit",
+      "sessionError": "Sitzungsfehler",
+      "thinking": "Denkt nach…",
+      "starting": "Wird gestartet…",
+      "sessionReady": "Sitzung bereit",
+      "checking": "Wird überprüft…",
+      "needsNativeInstall": "Native Installation erforderlich",
+      "notInstalled": "Nicht installiert",
+      "needsUpdate": "Update erforderlich",
+      "notLoggedIn": "Nicht angemeldet",
+      "apiAccount": "API-Konto",
+      "pickModel": "Modell auswählen",
+      "ready": "Bereit"
+    },
+    "note": {
+      "notInstalled": "{{product}} ist auf diesem PC nicht installiert",
+      "outdated": "{{line}}. {{note}}",
+      "signIn": "Nicht angemeldet, melden Sie sich in den Einstellungen an",
+      "pickModel": "Wählen Sie unter Einstellungen > LLM-Anbieter für jede Stufe ein Modell aus",
+      "npmOnly": "Es wurde eine npm-Installation von Claude Code gefunden. NexQ benötigt das native Installationsprogramm."
+    },
+    "login": {
+      "notLoggedIn": "Nicht angemeldet",
+      "signedIn": "Angemeldet",
+      "signedInPlan": "Angemeldet · Tarif {{plan}}"
+    },
+    "tier": {
+      "fast": "Schnell",
+      "deep": "Gründlich"
+    },
+    "thinkingOn": "Denken ein",
+    "thinkingOff": "Denken aus",
+    "cardTitleApi": "{{name}} (API-Konto)",
+    "cardTitleSubscription": "{{name}} (Abonnement)",
+    "row": {
+      "requests": "Anfragen in diesem Meeting",
+      "lastRequest": "Letzte Anfrage",
+      "avgResponse": "Durchschnittliche Antwortzeit",
+      "firstWords": "erste Wörter {{duration}}",
+      "tokens": "Tokens"
+    },
+    "apiBilled": "Diese Anmeldung bei {{name}} wird über ein API-Konto abgerechnet, nicht über Ihr Abonnement."
+  },
+  "audioPlayer": {
+    "play": "Wiedergeben",
+    "pause": "Anhalten",
+    "volume": "Lautstärke",
+    "volumeValue": "Lautstärke: {{percent}} %",
+    "cycleSpeed": "Wiedergabegeschwindigkeit wechseln",
+    "download": "Aufnahme herunterladen",
+    "processing": "Audio wird verarbeitet...",
+    "help": {
+      "play": "Spielt die Aufnahme ab.",
+      "pause": "Hält die Aufnahme an.",
+      "speed": "Klicken, um die Geschwindigkeit zu erhöhen",
+      "download": "Aufnahme herunterladen. Speichert eine Kopie der Audiodatei an einem Ort Ihrer Wahl."
+    }
+  },
+  "colorPicker": {
+    "pick": "Farbe auswählen",
+    "custom": "benutzerdefiniert",
+    "colors": {
+      "White": "Weiß",
+      "Warm": "Warm",
+      "Snow": "Schnee",
+      "Cyan": "Cyan",
+      "Sky": "Himmelblau",
+      "Amber": "Bernstein",
+      "Orange": "Orange",
+      "Emerald": "Smaragd",
+      "Lime": "Limette",
+      "Rose": "Rosé",
+      "Pink": "Pink",
+      "Lavender": "Lavendel",
+      "Indigo": "Indigo",
+      "Peach": "Pfirsich",
+      "Teal": "Petrol"
+    }
+  },
+  "databaseDamage": {
+    "title": "Ihre Meeting-Datei ist teilweise beschädigt",
+    "keepsWorking": "NexQ arbeitet weiter damit und hat nichts verändert.",
+    "copies_one": "Im Ordner mit den App-Daten gibt es {{count}} Kopie Ihrer Meetings: {{folder}}",
+    "copies_other": "Im Ordner mit den App-Daten gibt es {{count}} Kopien Ihrer Meetings: {{folder}}",
+    "noCopy": "Es wurde noch keine Kopie Ihrer Meetings gefunden. Die Datei liegt im Ordner mit den App-Daten: {{folder}}"
+  },
+  "devLog": {
+    "windowTitle": "NexQ Dev-Protokoll",
+    "resize": "Größe des Dev-Protokolls ändern",
+    "title": "Dev-Protokoll",
+    "filterAll": "alle",
+    "copyAll": "Alles kopieren",
+    "clear": "Leeren",
+    "openSeparate": "In separatem Fenster öffnen",
+    "closeEsc": "Schließen (Esc)",
+    "closeLabel": "Dev-Protokoll schließen",
+    "waiting": "Warten auf Sprachereignisse...",
+    "noEntries": "Keine Einträge für {{category}}"
+  },
+  "errorBoundary": {
+    "title": "Etwas ist schiefgelaufen",
+    "unexpected": "Es ist ein unerwarteter Fehler aufgetreten.",
+    "retry": "Erneut versuchen"
+  },
+  "noticeStack": {
+    "label": "Hinweise"
+  },
+  "starPrompt": {
+    "title": "Gefällt Ihnen NexQ?",
+    "body": "Es ist kostenlos und Open Source. Ein Stern auf GitHub hilft anderen, es zu finden.",
+    "thanks": "Danke. GitHub ist in Ihrem Browser geöffnet.",
+    "openFailed": "Der Browser konnte nicht geöffnet werden.",
+    "dontShowAgain": "Nicht mehr anzeigen",
+    "sendFeedback": "Feedback senden",
+    "star": "Stern auf GitHub"
+  },
+  "storeRecovery": {
+    "holds": {
+      "settings": "Ihre Einstellungen",
+      "updatePreferences": "Ihre Update-Einstellungen",
+      "translationSettings": "Ihre Übersetzungseinstellungen"
+    },
+    "restored": "Die Datei mit {{what}} war beschädigt. NexQ hat die letzte intakte Kopie wiederhergestellt.",
+    "reset": "Die Datei mit {{what}} war beschädigt, und es gab keine intakte Kopie. Die Werte beginnen daher mit den Standardeinstellungen.",
+    "kept": "Die beschädigte Datei bleibt im Ordner mit den App-Daten als {{files}} erhalten.",
+    "titleRestored": "Einstellungen wiederhergestellt",
+    "titleReset": "Einige Einstellungen wurden zurückgesetzt"
+  },
+  "streamLatency": {
+    "thinking": "Denkt nach {{seconds}} s",
+    "writing": "Schreibt {{seconds}} s",
+    "answering": "Antwortet…"
+  },
+  "toast": {
+    "dismiss": "Benachrichtigung ausblenden",
+    "notifications": "Benachrichtigungen"
+  },
+  "selectionToolbar": {
+    "translate": "Übersetzen",
+    "copy": "Kopieren"
+  },
+  "updateToast": {
+    "ready": "NexQ v{{version}} ist bereit",
+    "installOrQuit": "Installieren Sie es über die Fußzeile, oder es wird beim Beenden installiert.",
+    "install": "Installieren Sie es über die Fußzeile.",
+    "whatsNew": "Neuigkeiten",
+    "dismiss": "Ausblenden"
+  },
+  "updateDialog": {
+    "loadingNotes": "Versionshinweise werden geladen",
+    "notesFailed": "Die Hinweise zu diesem Update konnten nicht geladen werden. Sie können es trotzdem installieren oder die Hinweise auf GitHub lesen.",
+    "nothingToCallOut": "Kleine Verbesserungen, nichts Neues hervorzuheben.",
+    "showOlder_one": "{{count}} ältere Version anzeigen",
+    "showOlder_other": "{{count}} ältere Versionen anzeigen",
+    "youreOn": "Sie verwenden {{version}}",
+    "releasesSince_one": "{{count}} Version seit Ihrer",
+    "releasesSince_other": "{{count}} Versionen seit Ihrer",
+    "released": "Veröffentlicht am {{date}}",
+    "installAndRestart": "Installieren und neu starten",
+    "restarting": "Wird neu gestartet…",
+    "checkingNewer": "Suche nach Neuerem…",
+    "gettingVersionPct": "{{version}} wird geladen · {{percent}} %",
+    "gettingVersion": "{{version}} wird geladen…",
+    "gettingLatestPct": "Neueste Version wird geladen · {{percent}} %",
+    "gettingLatest": "Neueste Version wird geladen…",
+    "ready": "Update bereit",
+    "fullNotes": "Alle Versionshinweise",
+    "later": "Später",
+    "laterHelp": "Es wird automatisch installiert, wenn Sie NexQ beenden"
+  },
+  "select": {
+    "choose": "Auswählen",
+    "nothingMatches": "Keine Treffer",
+    "filter": "Filtern",
+    "filterLabel": "{{label}} filtern"
+  },
+  "answerLink": {
+    "title": "Diesen Link in Ihrem Browser öffnen?",
+    "cancel": "Abbrechen",
+    "open": "Link öffnen"
+  },
+  "answerImage": {
+    "withAlt": "[Bild: {{alt}}]",
+    "plain": "[Bild]"
+  },
+  "models": {
+    "customServer": "Benutzerdefinierter Server",
+    "provider": "Anbieter",
+    "capability": {
+      "tools": "Liest Ordner und Werkzeuge",
+      "passages": "Nutzt gefundene Textstellen"
+    },
+    "toolsOff": "Werkzeuge, die etwas ändern, sind bei dieser Version aus",
+    "group": {
+      "subscription": "Abonnements",
+      "cloud": "Cloud",
+      "local": "Auf diesem Computer"
+    },
+    "listFailed": "Die Modellliste konnte nicht gelesen werden.",
+    "defaultModel": "Standard",
+    "automaticLookupFailed": "Das automatische Modell konnte nicht ermittelt werden."
+  },
+  "modelField": {
+    "model": "Modell",
+    "automatic": "Automatisch",
+    "automaticWith": "Automatisch: {{label}}",
+    "defaultModelOf": "{{provider}}, dessen Standardmodell",
+    "chooseAutomatically": "Modell automatisch auswählen",
+    "effort": "Aufwand",
+    "defaultEffort": "Standardaufwand"
+  },
+  "modelPicker": {
+    "filterLabel": "{{label}} filtern",
+    "filterModels": "Modelle filtern",
+    "noProvider": "Es ist noch kein Anbieter eingerichtet. Fügen Sie in den Einstellungen unter LLM-Anbieter einen Schlüssel hinzu oder melden Sie sich an.",
+    "capabilityToolsOff": "{{capability}}. {{toolsOff}}",
+    "loading": "Modelle werden geladen",
+    "listFailed": "Die Modelle konnten nicht aufgelistet werden.",
+    "openSettings": "Anbietereinstellungen öffnen"
+  },
+  "cli": {
+    "effort": {
+      "low": "Niedrig",
+      "medium": "Mittel",
+      "high": "Hoch",
+      "xhigh": "Sehr hoch",
+      "max": "Maximal",
+      "ultra": "Ultra"
+    },
+    "noModelPicked": "Kein Modell ausgewählt",
+    "defaultModel": "Standard",
+    "outdated": {
+      "line": "{{product}} {{version}} ist zu alt",
+      "lineNoVersion": "{{product}} ist zu alt",
+      "needsRelease": "Benötigt OpenCode {{line}}",
+      "noteRelease": "NexQ wird mit OpenCode {{line}} getestet. Installieren Sie es mit `{{command}}` und prüfen Sie dann die Verbindung.",
+      "noteMinimum": "NexQ benötigt Claude Code {{version}} oder neuer. Aktualisieren Sie es und prüfen Sie dann die Verbindung.",
+      "noteNewer": "NexQ benötigt ein neueres Claude Code. Aktualisieren Sie es und prüfen Sie dann die Verbindung."
+    },
+    "codexApiKey": "Diese Codex-Anmeldung verwendet einen API-Schlüssel. NexQ benötigt Codex, angemeldet mit Ihrem ChatGPT-Konto: Führen Sie `codex login` aus und wählen Sie Sign in with ChatGPT."
+  }
+}

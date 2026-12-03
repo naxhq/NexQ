@@ -1,0 +1,308 @@
+{
+  "context": {
+    "units": {
+      "thousand": "{{value}}k",
+      "million": "{{value}}M",
+      "bytes": "{{value}} B",
+      "kilobytes": "{{value}} KB",
+      "megabytes": "{{value}} MB",
+      "ms": "{{value}} ms"
+    },
+    "chunks_one": "{{count}} Abschnitt",
+    "chunks_other": "{{count}} Abschnitte",
+    "tokens_one": "{{count}} Token",
+    "tokens_other": "{{count}} Tokens",
+    "panel": {
+      "title": "Meeting-Kontext",
+      "smartSearchActive": "Intelligente Suche aktiv",
+      "loaded_one": "Geladener Kontext ({{count}} Datei)",
+      "loaded_other": "Geladener Kontext ({{count}} Dateien)"
+    },
+    "instructions": {
+      "label": "Benutzerdefinierte Anweisungen",
+      "chars_one": "{{count}} Zeichen",
+      "chars_other": "{{count}} Zeichen",
+      "approxTokens_one": "~{{count}} Token",
+      "approxTokens_other": "~{{count}} Tokens",
+      "placeholder": "Benutzerdefinierte Anweisungen für KI-Antworten hinzufügen..."
+    },
+    "upload": {
+      "choose": "Dateien auswählen",
+      "adding": "Dateien werden hinzugefügt",
+      "hint": "PDF, Text, Markdown oder Word. Sie können sie auch auf dieses Fenster ziehen.",
+      "aboutAdding": "Zum Hinzufügen von Dateien",
+      "filterName": "Kontextdateien",
+      "failed_one": "{{count}} konnte nicht gelesen werden",
+      "failed_other": "{{count}} konnten nicht gelesen werden",
+      "skipped_one": "{{count}} ist keine PDF-, Text-, Markdown- oder Word-Datei",
+      "skipped_other": "{{count}} sind keine PDF-, Text-, Markdown- oder Word-Dateien",
+      "pair": "{{first}}, {{second}}",
+      "sentence": "{{text}}.",
+      "nothingAdded": "Es wurde nichts hinzugefügt."
+    },
+    "rag": {
+      "approxTokensPerQuery": "~{{k}}k Tokens/Abfrage",
+      "rebuild": "Neu aufbauen",
+      "test": "Testen",
+      "help": {
+        "rebuild": "Alle neu aufbauen. Liest jede geladene Datei noch einmal und baut den Suchindex neu auf, was eine Weile dauern kann.",
+        "test": "Suche testen. Stellen Sie eine Frage und sehen Sie, welche Teile Ihrer Dokumente die Suche findet und wie die KI daraus antwortet."
+      }
+    },
+    "resource": {
+      "approxTokens": "~{{amount}} Tokens",
+      "badge": {
+        "new": "Neu",
+        "indexed": "Indiziert",
+        "notIndexed": "Nicht indiziert"
+      },
+      "reindex": "Datei erneut indizieren",
+      "reindexed": "„{{name}}“ erneut indiziert",
+      "reindexFailed": "Die Datei konnte nicht erneut indiziert werden, entfernen Sie sie und fügen Sie sie neu hinzu",
+      "remove": "Datei entfernen",
+      "confirmRemove": "Zum Bestätigen des Entfernens erneut klicken",
+      "help": {
+        "reindex": "Datei erneut indizieren. Liest diese Datei noch einmal und baut ihren Teil des Suchindex neu auf.",
+        "remove": "Datei entfernen. Nimmt diese Datei aus dem Meeting-Kontext. Zum Bestätigen zweimal klicken."
+      }
+    },
+    "budget": {
+      "title": "Token-Budget",
+      "used": "{{used}} / {{limit}} Tokens verwendet ({{percent}} %)",
+      "meter": "Verbrauch des Token-Budgets",
+      "segment": "{{label}}: ~{{tokens}} Tokens",
+      "legend": "{{label}}: ~{{tokens}}"
+    },
+    "test": {
+      "title": "Wissensdatenbank testen",
+      "subtitle": "Dokumente durchsuchen und eine KI-Antwort aus Ihrer Wissensdatenbank erhalten",
+      "close": "Schließen (Esc)",
+      "searchModel": "Suchmodell",
+      "llmModel": "LLM-Modell",
+      "noModel": "kein Modell",
+      "topK": "Top {{count}}",
+      "try": "Probieren:",
+      "templates": {
+        "background": {
+          "label": "Hintergrund",
+          "query": "Was ist der Bildungshintergrund des Bewerbers?"
+        },
+        "experience": {
+          "label": "Erfahrung",
+          "query": "Welche relevante Berufserfahrung hat die Person?"
+        },
+        "skills": {
+          "label": "Fähigkeiten",
+          "query": "Was sind die wichtigsten technischen Fähigkeiten?"
+        },
+        "strengths": {
+          "label": "Stärken",
+          "query": "Was sind die größten Stärken?"
+        },
+        "summary": {
+          "label": "Zusammenfassung",
+          "query": "Gib eine kurze Zusammenfassung der hochgeladenen Dokumente"
+        }
+      },
+      "placeholder": "Stellen Sie eine Frage zu Ihren Dokumenten...",
+      "ask": "Fragen",
+      "searching": "Suche läuft...",
+      "generating": "Wird erstellt...",
+      "help": {
+        "ask": "Fragen. Durchsucht Ihre Dokumente nach den am besten passenden Teilen und lässt die KI daraus antworten. Von diesem Test wird nichts gespeichert."
+      },
+      "errorTitle": "Fehler",
+      "emptyHint": "Stellen Sie eine Frage, um Ihre Dokumente zu durchsuchen und eine KI-Antwort zu erhalten",
+      "searchingKnowledgeBase": "Wissensdatenbank wird durchsucht...",
+      "aiAnswer": "KI-Antwort",
+      "copyResponse": "Antwort kopieren",
+      "thinking": "Denkt nach...",
+      "noResults": "Keine Ergebnisse gefunden",
+      "noResultsHint": "Versuchen Sie eine andere Abfrage oder prüfen Sie, ob Ihre Dokumente indiziert sind",
+      "retrieved_one": "{{count}} Abschnitt abgerufen",
+      "retrieved_other": "{{count}} Abschnitte abgerufen",
+      "approxTokensTotal_one": "~{{count}} Token",
+      "approxTokensTotal_other": "~{{count}} Tokens",
+      "chunkNumber": "#{{index}}",
+      "chunkTokens": "~{{count}} T",
+      "copyChunk": "Abschnitt kopieren"
+    }
+  },
+  "memory": {
+    "kinds": {
+      "person": {
+        "singular": "Person",
+        "plural": "Personen"
+      },
+      "decision": {
+        "singular": "Entscheidung",
+        "plural": "Entscheidungen"
+      },
+      "open_item": {
+        "singular": "Offener Punkt",
+        "plural": "Offene Punkte"
+      },
+      "fact": {
+        "singular": "Fakt",
+        "plural": "Fakten"
+      },
+      "preference": {
+        "singular": "Präferenz",
+        "plural": "Präferenzen"
+      }
+    },
+    "unsupported": "Im Transkript nicht gefunden",
+    "forgottenMeanwhile": "Dies wurde in der Zwischenzeit vergessen und deshalb nicht erneut gespeichert.",
+    "form": {
+      "kind": "Art",
+      "title": "Titel",
+      "titlePlaceholder": "Ein kurzer Name, etwa Priya Shah oder Budgetgrenze",
+      "text": "Was gemerkt werden soll",
+      "cancel": "Abbrechen",
+      "saving": "Wird gespeichert",
+      "save": "Speichern",
+      "add": "Hinzufügen"
+    },
+    "provenance": {
+      "addedByYou": "Von Ihnen hinzugefügt",
+      "theMeeting": "dem Meeting",
+      "from": "Aus {{title}}",
+      "fromAt": "Aus {{title}} · {{time}}"
+    },
+    "dialog": {
+      "addTitle": "Zum Gedächtnis hinzufügen",
+      "editTitle": "Gedächtniseintrag bearbeiten",
+      "forget": "Vergessen",
+      "edit": "Bearbeiten"
+    },
+    "suggestion": {
+      "reviewed": "Geprüft",
+      "reviewedFor": "Geprüft: {{title}}",
+      "dismiss": "Ausblenden",
+      "edit": "Bearbeiten",
+      "save": "Speichern",
+      "couldntDismiss": "Das Ausblenden war nicht möglich: {{error}}",
+      "couldntSave": "Das Speichern war nicht möglich: {{error}}",
+      "couldntSaveNamed": "{{title}} konnte nicht gespeichert werden: {{error}}"
+    },
+    "row": {
+      "edit": "Bearbeiten",
+      "forget": "Vergessen",
+      "open": "{{title}}, {{kind}}",
+      "actions": "Aktionen für {{title}}"
+    },
+    "section": {
+      "title": "Gedächtnis",
+      "info": "Was die KI hier im Gedächtnis behalten soll: Personen, Entscheidungen, Fakten und Präferenzen. Es wird in den Antworten dieses Arbeitsbereichs verwendet und nirgendwo sonst. Nach einem Meeting kann sie Einträge vorschlagen, und nichts bleibt erhalten, bis Sie es speichern. Das Vergessen eines Eintrags löscht ihn.",
+      "infoLabel": "Zum Gedächtnis",
+      "add": "Zum Gedächtnis hinzufügen",
+      "reading": "Das Meeting wird nach Merkenswertem durchsucht",
+      "suggestFailed": "Vorschläge konnten nicht abgerufen werden: {{error}}",
+      "suggestFailedHint": "Prüfen Sie das KI-Modell in den Einstellungen und versuchen Sie es dann im Meeting erneut.",
+      "dismiss": "Ausblenden",
+      "none": "In diesem Meeting wurde nichts Neues zum Merken gefunden.",
+      "suggestions": "Vorschläge",
+      "suggestionCount_one": "{{count}} Vorschlag",
+      "suggestionCount_other": "{{count}} Vorschläge",
+      "suggestionCountFrom_one": "{{count}} Vorschlag aus {{meeting}}",
+      "suggestionCountFrom_other": "{{count}} Vorschläge aus {{meeting}}",
+      "saveAllReviewed": "Alle geprüften speichern",
+      "saveAllReviewedCount": "Alle geprüften speichern ({{count}})",
+      "loadFailed": "Das Gedächtnis konnte nicht geladen werden: {{error}}",
+      "empty": "Noch nichts gemerkt.",
+      "listLabel": "Gedächtniseinträge",
+      "listNoun": "Gedächtniseinträge",
+      "suggestAfterMeetings": "Nach Meetings vorschlagen",
+      "aboutSuggesting": "Zum Vorschlagen nach Meetings",
+      "suggestingInfo": "Nach einem Meeting hier geht sein Transkript in bis zu 4 Aufrufen an {{model}} (ein sehr langes Meeting behält Anfang und Ende). Es schlägt bis zu 8 Einträge vor. Nichts bleibt erhalten, bis Sie es speichern.",
+      "model": "Modell",
+      "modelFor": "Modell für Vorschläge: {{model}}",
+      "changeFailed": "Die Änderung war nicht möglich: {{error}}",
+      "forgetFailed": "Das Vergessen war nicht möglich: {{error}}",
+      "forgetTitle": "{{title}} vergessen?",
+      "forgetBody": "Der Eintrag wird aus dem Gedächtnis dieses Arbeitsbereichs gelöscht, und die KI verwendet ihn nicht mehr.",
+      "forgetConfirm": "Vergessen",
+      "forgetKeep": "Behalten",
+      "showAllTitle": "Gedächtnis",
+      "showAllNoun": "Gedächtnis"
+    },
+    "model": {
+      "dialogTitle": "Modell für Gedächtnisvorschläge",
+      "dialogDescription": "Wird für diesen und jeden späteren Vorschlag verwendet.",
+      "readFailed": "Das Modell für Gedächtnisvorschläge konnte nicht gelesen werden.",
+      "saveFailed": "Das Modell konnte nicht gespeichert werden. Versuchen Sie es erneut."
+    },
+    "suggestFromMeeting": {
+      "button": "Aus diesem Meeting vorschlagen",
+      "reading": "Das Meeting wird gelesen",
+      "fileFirst": "Legen Sie dieses Meeting zuerst in einem Arbeitsbereich ab.",
+      "model": "Modell",
+      "modelFor": "Modell für Vorschläge: {{model}}",
+      "waiting_one": "{{count}} Vorschlag wartet im Gedächtnis dieses Arbeitsbereichs",
+      "waiting_other": "{{count}} Vorschläge warten im Gedächtnis dieses Arbeitsbereichs",
+      "nothingNew": "In diesem Meeting wurde nichts Neues zum Merken gefunden",
+      "failed": "Vorschläge konnten nicht abgerufen werden: {{error}}"
+    }
+  },
+  "voiceprint": {
+    "units": {
+      "thousand": "{{value}}k",
+      "million": "{{value}}M"
+    },
+    "layers": {
+      "instructions": "Anweisungen und Gedächtnis",
+      "meetings": "Meetings",
+      "documents": "Dokumente",
+      "folders": "Ordner",
+      "conversation": "Unterhaltung"
+    },
+    "legend": {
+      "none": "keine",
+      "searchedAll": "wird bei Ihrer Frage durchsucht · {{available}} insgesamt",
+      "searchedIndexed": "wird bei Ihrer Frage durchsucht · {{available}} indiziert",
+      "sentSearchedAll": "{{sent}} gesendet · wird bei Ihrer Frage durchsucht · {{available}} insgesamt",
+      "sentSearchedIndexed": "{{sent}} gesendet · wird bei Ihrer Frage durchsucht · {{available}} indiziert"
+    },
+    "context": {
+      "label": "Was die Antwort gesehen hat",
+      "describeGroup_one": "{{layer}}: {{count}} kleinerer Eintrag, {{tokens}} Tokens",
+      "describeGroup_other": "{{layer}}: {{count}} kleinere Einträge, {{tokens}} Tokens",
+      "describeItem": "{{layer}}: {{title}}, {{tokens}} Tokens, Relevanz {{percent}} Prozent",
+      "describeItemPinned": "{{layer}}: {{title}}, {{tokens}} Tokens, Relevanz {{percent}} Prozent, angeheftet",
+      "summary": "{{used}} von {{budget}} Tokens in Verwendung",
+      "windowOnly": "Modellfenster {{window}}",
+      "windowCut_one": "Modellfenster {{window}}, {{count}} gefunden, aber abgeschnitten",
+      "windowCut_other": "Modellfenster {{window}}, {{count}} gefunden, aber abgeschnitten",
+      "viewAsGraph": "Als Diagramm anzeigen",
+      "viewAsList": "Als Liste anzeigen",
+      "graphLabel": "Kontextdiagramm, ein Balken pro Eintrag. Verwenden Sie die Pfeiltasten nach links und rechts.",
+      "hintTip": "{{layer}}: wird bei Ihrer Frage durchsucht, {{tokens}} Tokens im Umfang",
+      "nothingYet": "Noch nichts im Kontext",
+      "nothingYetDot": "Noch nichts im Kontext.",
+      "listCaption": "Jeder Eintrag, den die Antwort gesehen oder ausgelassen hat",
+      "colItem": "Eintrag",
+      "colLayer": "Ebene",
+      "colTokens": "Tokens",
+      "colRelevance": "Relevanz",
+      "colState": "Status",
+      "included": "Enthalten",
+      "cut": "Abgeschnitten",
+      "includedPinned": "Enthalten, angeheftet",
+      "cutPinned": "Abgeschnitten, angeheftet",
+      "searchedLabel": "Wird bei Ihrer Frage durchsucht",
+      "searchedAll": "{{layer}}: wird bei Ihrer Frage durchsucht, {{tokens}} Tokens insgesamt",
+      "searchedIndexed": "{{layer}}: wird bei Ihrer Frage durchsucht, {{tokens}} Tokens indiziert"
+    },
+    "meetings": {
+      "groupLabel_one": "{{count}} Meeting, vom ältesten zum neuesten. Verwenden Sie die Pfeiltasten nach links und rechts.",
+      "groupLabel_other": "{{count}} Meetings, vom ältesten zum neuesten. Verwenden Sie die Pfeiltasten nach links und rechts.",
+      "barLabel": "{{title}}, {{date}}, {{length}}",
+      "barTip": "{{date}}, {{length}}",
+      "lengthUnknown": "Länge unbekannt",
+      "underMinute": "unter einer Minute",
+      "minutes": "{{count}} min",
+      "hours": "{{hours}} h",
+      "hoursMinutes": "{{hours}} h {{minutes}} min"
+    }
+  }
+}

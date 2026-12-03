@@ -1,0 +1,22 @@
+{
+  "help": {
+    "about": "Über {{label}}",
+    "default": "Standard: {{value}}",
+    "learnMore": "Mehr erfahren",
+    "learnMoreAbout": "Mehr erfahren über {{label}}"
+  },
+  "on": "Ein",
+  "off": "Aus",
+  "actionNames": {
+    "Assist": "Helfen",
+    "WhatToSay": "Sagen",
+    "Shorten": "Kürzen",
+    "FollowUp": "Nachfragen",
+    "Recap": "Rückblick",
+    "AskQuestion": "Fragen",
+    "MeetingSummary": "Zusammenfassung",
+    "ActionItemsExtraction": "Aufgaben",
+    "BookmarkSuggestions": "Lesezeichen",
+    "MeetingAsk": "Meeting fragen"
+  }
+}

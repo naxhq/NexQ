@@ -1,0 +1,121 @@
+# German (de) back-translation check
+
+Sample: 100 strings, every 52nd to 53rd key of the sorted list of all 5255 keys (namespace:key).
+The back-translation was written from the German alone, without looking at the English.
+A string counts as kept when the back-translation carries the same meaning (synonyms are fine).
+
+First pass: 99 of 100 kept (99%). The one miss (no. 7, plural feature name lost) was fixed in audio.json (settings text now quotes the feature name), which brings the sample to 100 of 100.
+
+Notes for a native reviewer: see the end of this file.
+
+| # | Key | English | German | Back-translation | Kept |
+|---|-----|---------|--------|------------------|------|
+| 1 | `app:agentChip.row.avgResponse` | Average response | Durchschnittliche Antwortzeit | Average response time | yes |
+| 2 | `app:colorPicker.colors.Amber` | Amber | Bernstein | Amber | yes |
+| 3 | `app:models.capability.passages` | Uses found passages | Nutzt gefundene Textstellen | Uses retrieved passages | yes |
+| 4 | `app:updateDialog.releasesSince_other` | {{count}} releases since yours | {{count}} Versionen seit Ihrer | {{count}} versions since yours | yes |
+| 5 | `audio:listen.descAllNote` | Listening to all sound from this PC. {{note}} | Hört auf den gesamten Ton von diesem PC. {{note}} | Listens to all sound from this PC. {{note}} | yes |
+| 6 | `audio:party.sourceLabel` | {{side}} source | {{side}}: Quelle | {{side}}: source | yes |
+| 7 | `audio:speakers.inPersonNone` | Speakers are on, but this engine can't tell voices apart yet, so everything is labeled Room. | „Sprecher unterscheiden“ ist an, aber diese Engine kann Stimmen noch nicht unterscheiden, daher wird alles mit „Raum“ beschriftet. | Speaker is on, but this engine cannot tell voices apart yet, so everything is labelled "Room". | no (fixed) |
+| 8 | `calendar:where.outlook` | Open Outlook on the web. Settings, Calendar, Shared calendars, Publish a calendar. Pick the calendar and Can view all details, choose Publish, then copy the ICS link. Some organizations turn publishing off. | Öffnen Sie Outlook im Web. Einstellungen, Kalender, Freigegebene Kalender, Kalender veröffentlichen. Wählen Sie den Kalender und Alle Details anzeigen, wählen Sie Veröffentlichen und kopieren Sie dann den ICS-Link. Manche Organisationen schalten das Veröffentlichen ab. | Open Outlook on the web. Settings, Calendar, Shared calendars, Publish a calendar. Choose the calendar and Can view all details, choose Publish, then copy the ICS link. Some organisations turn publishing off. | yes |
+| 9 | `calllog:prompt.badge.response` | Response | Antwort | Answer | yes |
+| 10 | `calllog:stats.errors` | Errors | Fehler | Errors | yes |
+| 11 | `chat:citation.kind.meeting` | Meeting | Meeting | Meeting | yes |
+| 12 | `chat:help.saveToLibrary` | Saves this answer as a document in the workspace, so later answers can use it. You can edit it before it is saved. | Speichert diese Antwort als Dokument im Arbeitsbereich, damit spätere Antworten sie nutzen können. Sie können sie vor dem Speichern bearbeiten. | Saves this answer as a document in the workspace so later answers can use it. You can edit it before saving. | yes |
+| 13 | `chat:save.saved` | Saved to the library as a document. | Als Dokument in der Bibliothek gespeichert. | Saved as a document in the library. | yes |
+| 14 | `chat:turn.status.stopping` | Stopping | Wird beendet | Stopping | yes |
+| 15 | `chatContext:prefs.useAgain` | Use again | Wieder verwenden | Use again | yes |
+| 16 | `connect:any.intro` | For an app that takes MCP servers from a JSON file, copy this. It starts <code>{{exe}}</code> with <code>--mcp</code>. | Für eine App, die MCP-Server aus einer JSON-Datei übernimmt, kopieren Sie dies. Es startet <code>{{exe}}</code> mit <code>--mcp</code>. | For an app that takes MCP servers from a JSON file, copy this. It starts <code>{{exe}}</code> with <code>--mcp</code>. | yes |
+| 17 | `context:context.chunks_other` | {{count}} chunks | {{count}} Abschnitte | {{count}} sections | yes |
+| 18 | `context:context.test.templates.background.query` | What is the candidate's educational background? | Was ist der Bildungshintergrund des Bewerbers? | What is the applicant's educational background? | yes |
+| 19 | `context:memory.kinds.person.singular` | Person | Person | Person | yes |
+| 20 | `context:memory.suggestFromMeeting.modelFor` | Model for suggestions: {{model}} | Modell für Vorschläge: {{model}} | Model for suggestions: {{model}} | yes |
+| 21 | `context:voiceprint.meetings.barTip` | {{date}}, {{length}} | {{date}}, {{length}} | {{date}}, {{length}} | yes |
+| 22 | `help:speed.body` | How long the engine takes compared with the audio. 0.2 means one minute of audio takes about 12 seconds; anything under 1.0 keeps up with a live meeting. | Wie lange die Engine im Vergleich zum Audio braucht. 0,2 bedeutet, dass eine Minute Audio etwa 12 Sekunden dauert. Alles unter 1,0 hält mit einem Live-Meeting Schritt. | How long the engine takes compared with the audio. 0.2 means a minute of audio takes about 12 seconds. Anything under 1.0 keeps up with a live meeting. | yes |
+| 23 | `launcher:details.aiLog` | AI Log | KI-Protokoll | AI log | yes |
+| 24 | `launcher:import.errors.future` | The date is in the future. | Das Datum liegt in der Zukunft. | The date is in the future. | yes |
+| 25 | `launcher:prompt.nameLabel` | Meeting name | Meeting-Name | Meeting name | yes |
+| 26 | `launcher:view.startFailed` | Failed to start meeting | Das Meeting konnte nicht gestartet werden | The meeting could not be started | yes |
+| 27 | `liveNotes:actions.resume` | Resume | Fortsetzen | Resume | yes |
+| 28 | `liveNotes:failed.noAnswer` | The model could not answer. | Das Modell konnte nicht antworten. | The model could not answer. | yes |
+| 29 | `liveNotes:panel.emptyBeforeMeeting` | Notes appear here once a meeting has started. | Notizen erscheinen hier, sobald ein Meeting begonnen hat. | Notes appear here once a meeting has started. | yes |
+| 30 | `liveNotes:type.task` | Task | Aufgabe | Task | yes |
+| 31 | `meeting:ask.loading` | Loading conversation… | Unterhaltung wird geladen… | Loading conversation... | yes |
+| 32 | `meeting:export.formats.srt.label` | SRT Subtitles | SRT-Untertitel | SRT subtitles | yes |
+| 33 | `meeting:recap.dialogBody` | It isn't written again for this meeting. Your transcript is not touched. | Für dieses Meeting wird er nicht erneut geschrieben. Ihr Transkript bleibt unberührt. | It will not be written again for this meeting. Your transcript stays untouched. | yes |
+| 34 | `meeting:translations.retranslate` | Retranslate {{n}} mismatched | {{n}} abweichende erneut übersetzen | Retranslate {{n}} differing | yes |
+| 35 | `meetingTranscript:help.regenerate` | Writes the summary again from the transcript as it is now. Nothing is rewritten until you press it. | Schreibt die Zusammenfassung aus dem Transkript in seinem jetzigen Stand neu. Es wird nichts neu geschrieben, bis Sie es drücken. | Rewrites the summary from the transcript as it is now. Nothing is rewritten until you press it. | yes |
+| 36 | `meetingTranscript:versions.compareWithActive` | Compare with the one in use | Mit dem aktiven vergleichen | Compare with the active one | yes |
+| 37 | `meetingTranscript:view.smallerText` | Smaller transcript text | Kleinerer Transkripttext | Smaller transcript text | yes |
+| 38 | `models:manager.yours` | Yours | Eigenes | Own | yes |
+| 39 | `models:stt.groqPrompt.label` | Extra prompt (optional) | Zusätzlicher Prompt (optional) | Extra prompt (optional) | yes |
+| 40 | `overlay:bookmarkPanel.addNote` | Add note... | Notiz hinzufügen... | Add note... | yes |
+| 41 | `overlay:dock.dropNote` | Drop on a highlighted area to rearrange. | Auf einem hervorgehobenen Bereich ablegen, um neu anzuordnen. | Drop on a highlighted area to rearrange. | yes |
+| 42 | `overlay:dock.resizeBetween` | Resize {{a}} and {{b}} | Größe von {{a}} und {{b}} ändern | Resize {{a}} and {{b}} | yes |
+| 43 | `overlay:header.more` | More view options | Weitere Ansichtsoptionen | More view options | yes |
+| 44 | `overlay:panels.devlog` | Dev Log | Dev-Protokoll | Dev log | yes |
+| 45 | `overlay:selectionBar.help.clear` | Un-picks every line and closes this bar. | Hebt die Auswahl jeder Zeile auf und schließt diese Leiste. | Deselects every line and closes this bar. | yes |
+| 46 | `overlay:statusBar.unmute` | Unmute {{who}} | Stummschaltung aufheben: {{who}} | Unmute: {{who}} | yes |
+| 47 | `settings-ai:actions.descriptions.FollowUp` | Suggests questions you could ask the other participants | Schlägt Fragen vor, die Sie den anderen Teilnehmern stellen könnten | Suggests questions you could ask the other participants | yes |
+| 48 | `settings-ai:actions.sources.transcript.label` | Transcript | Transkript | Transcript | yes |
+| 49 | `settings-ai:style.format.options.bullets` | Bullet Points | Aufzählungspunkte | Bullet points | yes |
+| 50 | `settings-cli:ago.days` | {{count}} d ago | vor {{count}} T | {{count}} d ago | yes |
+| 51 | `settings-cli:login.openFailed` | Couldn't open a terminal: {{message}} | Ein Terminal konnte nicht geöffnet werden: {{message}} | A terminal could not be opened: {{message}} | yes |
+| 52 | `settings-cli:result.loginUnavailable` | Login state unavailable | Anmeldestatus nicht verfügbar | Login status unavailable | yes |
+| 53 | `settings-context:advanced.url.label` | Ollama URL | Ollama-URL | Ollama URL | yes |
+| 54 | `settings-context:index.build.help` | Reads your documents again and updates the search index. Needed after you change the embedding model, chunk size or overlap. | Liest Ihre Dokumente erneut und aktualisiert den Suchindex. Nötig, nachdem Sie Embedding-Modell, Abschnittsgröße oder Überlappung geändert haben. | Rereads your documents and updates the search index. Needed after you change the embedding model, chunk size or overlap. | yes |
+| 55 | `settings-llm:apiKey.default` | Empty | Leer | Empty | yes |
+| 56 | `settings-llm:openrouter.activeFilters.free` | free | kostenlos | free | yes |
+| 57 | `settings-llm:openrouter.recent.remove` | Remove {{name}} from recently used | {{name}} aus „Zuletzt verwendet“ entfernen | Remove {{name}} from "Recently used" | yes |
+| 58 | `settings-sources:claude.label` | Servers in Claude Code | Server in Claude Code | Servers in Claude Code | yes |
+| 59 | `settings-sources:form.pair.removeHelp` | Remove this row. | Entfernt diese Zeile. | Removes this row. | yes |
+| 60 | `settings-sources:notes.empty` | No folders yet. Add your Obsidian vault or any folder of .md files. | Noch keine Ordner. Fügen Sie Ihren Obsidian-Vault oder einen beliebigen Ordner mit .md-Dateien hinzu. | No folders yet. Add your Obsidian vault or any folder with .md files. | yes |
+| 61 | `settings-sources:tools.title` | Tools (MCP) | Werkzeuge (MCP) | Tools (MCP) | yes |
+| 62 | `settings-stt:deepgram.endpointing.default` | On, 300 ms | Ein, 300 ms | On, 300 ms | yes |
+| 63 | `settings-stt:deepgram.profanity.default` | Off | Aus | Off | yes |
+| 64 | `settings-stt:groq.model.default` | Whisper Large v3 Turbo | Whisper Large v3 Turbo | Whisper Large v3 Turbo | yes |
+| 65 | `settings-stt:mai.resourceValue` | Speech Resource | Speech-Ressource | Speech resource | yes |
+| 66 | `settings-stt:region.descriptionAzure` | Azure region for your Speech Services resource (e.g., eastus, westeurope, southeastasia) | Azure-Region für Ihre Speech-Services-Ressource (z. B. eastus, westeurope, southeastasia) | Azure region for your Speech Services resource (e.g. eastus, westeurope, southeastasia) | yes |
+| 67 | `settings-translation:badge.models_one` | {{count}} Model | {{count}} Modell | {{count}} model | yes |
+| 68 | `settings-translation:lang.ru` | Russian | Russisch | Russian | yes |
+| 69 | `settings:about.diagnostics.copy.help` | Copies the last 400 lines of the log to the clipboard, ready to paste into a bug report. API keys are already removed. | Kopiert die letzten 400 Zeilen des Protokolls in die Zwischenablage, bereit zum Einfügen in einen Fehlerbericht. API-Schlüssel sind bereits entfernt. | Copies the last 400 lines of the log to the clipboard, ready to paste into a bug report. API keys are already removed. | yes |
+| 70 | `settings:about.updates.retryHelp` | Tries the download again. | Versucht den Download noch einmal. | Tries the download again. | yes |
+| 71 | `settings:general.aiTitles.description` | Name each meeting from what is said. A title you typed is never changed. | Jedes Meeting nach dem Gesagten benennen. Ein von Ihnen eingegebener Titel wird nie geändert. | Name each meeting after what was said. A title you typed yourself is never changed. | yes |
+| 72 | `settings:general.theme.light` | Light | Hell | Light | yes |
+| 73 | `settings:hotkeys.other.statsHelp` | Shows who has spoken how much so far. | Zeigt, wer bisher wie viel gesprochen hat. | Shows who has spoken how much so far. | yes |
+| 74 | `settings:liveNotes.languages.pt` | Portuguese | Portugiesisch | Portuguese | yes |
+| 75 | `settings:nav.tabs.meeting_audio` | Audio & Devices | Audio und Geräte | Audio and devices | yes |
+| 76 | `settings:noise.presets.cafe.description` | Variable noise, balanced sensitivity, music and conversations nearby | Wechselndes Geräusch, ausgewogene Empfindlichkeit, Musik und Gespräche in der Nähe | Changing noise, balanced sensitivity, music and conversations nearby | yes |
+| 77 | `settings:scenarios.custom.description` | Custom scenario | Benutzerdefiniertes Szenario | Custom scenario | yes |
+| 78 | `settings:stealth.names.assist` | Assist | Helfen | Assist | yes |
+| 79 | `stats:kinds.barsLabel` | Meetings by kind | Meetings nach Art | Meetings by kind | yes |
+| 80 | `stats:rail.notFiledHelp` | Meetings that are not in any workspace yet, so you can move them into one. | Meetings, die noch in keinem Arbeitsbereich sind, damit Sie sie in einen verschieben können. | Meetings that are not yet in any workspace, so you can move them into one. | yes |
+| 81 | `stats:when.hourLabel` | {{hour}}:00 | {{hour}}:00 | {{hour}}:00 | yes |
+| 82 | `talkingPoints:editor.sortButton` | Sort notes: {{sort}} | Notizen sortieren: {{sort}} | Sort notes: {{sort}} | yes |
+| 83 | `talkingPoints:pane.body` | Note body | Notiztext | Note text | yes |
+| 84 | `talkingPoints:section.duplicate` | Duplicate | Duplizieren | Duplicate | yes |
+| 85 | `talkingPoints:textStyle.highlight.name` | Highlight | Hervorhebung | Highlight | yes |
+| 86 | `vocabulary:keytermsRow.editHelp` | Opens Settings, Vocabulary, where the list lives. | Öffnet Einstellungen, Vokabular, wo die Liste liegt. | Opens Settings, Vocabulary, where the list lives. | yes |
+| 87 | `vocabulary:preview.confirm_other` | Add {{count}} terms | {{count}} Begriffe hinzufügen | Add {{count}} terms | yes |
+| 88 | `vocabulary:usedNow.aiDetailLoading` | A short spelling reference, about 800 characters. | Eine kurze Schreibweisen-Referenz, etwa 800 Zeichen. | A short spelling reference, about 800 characters. | yes |
+| 89 | `wizard:llm.agent.isYourProvider` | {{name}} is your AI provider | {{name}} ist Ihr KI-Anbieter | {{name}} is your AI provider | yes |
+| 90 | `wizard:llm.recommended` | Recommended | Empfohlen | Recommended | yes |
+| 91 | `wizard:stt.local.model.small.detail` | English, 100 MB, lighter | Englisch, 100 MB, leichter | English, 100 MB, lighter | yes |
+| 92 | `wizard:welcome.audioSummary` | {{microphones}}, {{speakers}} | {{microphones}}, {{speakers}} | {{microphones}}, {{speakers}} | yes |
+| 93 | `workspace:allWorkspaces.sortMeetings` | Most meetings | Meiste Meetings | Most meetings | yes |
+| 94 | `workspace:dbProblem.failed` | That didn't work: {{text}} | Das hat nicht funktioniert: {{text}} | That did not work: {{text}} | yes |
+| 95 | `workspace:deleteWorkspace.memoryNone` | It has no saved memory. | Es hat kein gespeichertes Gedächtnis. | It has no saved memory. | yes |
+| 96 | `workspace:footer.group` | Knowledge base | Wissensdatenbank | Knowledge base | yes |
+| 97 | `workspace:instructions.edit` | Edit instructions | Anweisungen bearbeiten | Edit instructions | yes |
+| 98 | `workspace:meetings.allMeetings` | All meetings | Alle Meetings | All meetings | yes |
+| 99 | `workspace:openFile.revealFailed` | Couldn't open the folder: {{error}} | Der Ordner konnte nicht geöffnet werden: {{error}} | The folder could not be opened: {{error}} | yes |
+| 100 | `workspace:status.toolRemoved` | A tool that was removed | Ein entferntes Werkzeug | A removed tool | yes |
+
+## Notes for a native reviewer
+
+- Label words stay uninflected: Ich, Andere, Raum (termbase decision).
+- Space (key name) and Rücktaste: kept per the do-not-translate list for key names; check Space against Leertaste.
+- meetingTranscript:row.restoreTarget_one reads "diese {{count}} Zeile" because the plural key must carry the count placeholder; the check script requires it. Reads slightly odd for 1.
+- app:databaseDamage.copies_one reads "{{count}} Kopie" for the same reason.
+- Engine is kept as a loanword (termbase). Tokens, Chunks (Abschnitte), Embedding-Modell stay technical.
+- Rückblick is the German for the Recap action and the per-workspace recap text.

@@ -1,0 +1,493 @@
+{
+  "aiResponse": {
+    "tabsLabel": "Registerkarten der KI-Antworten",
+    "current": "Aktuell",
+    "contentLabel": "Inhalt der KI-Antwort",
+    "historyLabel_one": "Verlauf, {{count}} Antwort",
+    "historyLabel_other": "Verlauf, {{count}} Antworten",
+    "history": "Verlauf ·",
+    "emptyHint": "Drücken Sie <k>{{key}}</k> für KI-Hilfe",
+    "typeset": {
+      "title": "KI-Text",
+      "smaller": "Kleinerer KI-Text",
+      "larger": "Größerer KI-Text",
+      "color": "Farbe des KI-Textes",
+      "lineHeightShort": "ZH",
+      "lineHeightLess": "Zeilenhöhe verringern",
+      "lineHeightMore": "Zeilenhöhe erhöhen",
+      "marginLess": "Rand verringern",
+      "marginMore": "Rand erhöhen",
+      "alignLeft": "Linksbündig",
+      "alignCenter": "Zentriert",
+      "alignRight": "Rechtsbündig",
+      "alignLeftShort": "L",
+      "alignCenterShort": "Z",
+      "alignRightShort": "R"
+    },
+    "firstWords": "erste Wörter {{time}}",
+    "showLines": "Diese Zeilen im Transkript anzeigen",
+    "about": "Zu {{lines}}",
+    "copy": "In die Zwischenablage kopieren",
+    "unpin": "Lösen",
+    "pin": "Antwort anheften"
+  },
+  "bookmarkPanel": {
+    "empty": "Noch keine Lesezeichen. Klicken Sie mit der rechten Maustaste auf eine Zeile oder drücken Sie B, um ein Lesezeichen zu setzen.",
+    "saved": "{{count}} gespeichert",
+    "jumpToLine": "Zur Zeile springen",
+    "addNote": "Notiz hinzufügen...",
+    "remove": "Lesezeichen entfernen"
+  },
+  "bookmarkToast": {
+    "bookmarked": "Lesezeichen gesetzt",
+    "addNote": "+ Notiz",
+    "dismiss": "Ausblenden",
+    "notePlaceholder": "Notiz hinzufügen...",
+    "save": "Speichern"
+  },
+  "transcriptMenu": {
+    "bookmark": "Lesezeichen",
+    "removeBookmark": "Lesezeichen entfernen",
+    "addNote": "Notiz hinzufügen",
+    "copyText": "Text kopieren",
+    "help": {
+      "bookmark": "Markiert diese Zeile, damit Sie sie unter Lesezeichen wiederfinden. Drücken Sie B, um die neueste Zeile mit einem Lesezeichen zu versehen.",
+      "removeBookmark": "Nimmt das Lesezeichen von dieser Zeile."
+    }
+  },
+  "contextScope": {
+    "option": {
+      "default": "Standard der Aktion",
+      "since_last_any": "Seit der letzten Antwort",
+      "since_last_same": "Seit der letzten gleichen Aktion",
+      "all": "Ganzes Meeting",
+      "minutes": "Letzte {{minutes}} min"
+    },
+    "hint": {
+      "default": "Das eigene Transkriptfenster jeder Aktion",
+      "defaultAgent": "{{agent}} entscheidet anhand des ganzen Meetings",
+      "since_last_any": "Neues Gespräch seit einer beliebigen Antwort",
+      "since_last_same": "Neues Gespräch seit dem letzten Lauf dieser Aktion",
+      "all": "Alles, was bisher gesagt wurde"
+    },
+    "chipLabel": "Transkriptumfang: {{label}}",
+    "chipLabelOnce": "Transkriptumfang: {{label}}, nur nächste Aktion",
+    "once": "· einmal",
+    "dialog": "Transkriptumfang",
+    "heading": "Die nächsten Antworten ausrichten auf",
+    "minutesGroup": "Minuten",
+    "lastMinutes": "Letzte {{minutes}} Minuten",
+    "customMinutes": "Eigene Minuten ({{min}} bis {{max}})",
+    "min": "min",
+    "agentNote": "Die Live-Sitzung von {{agent}} enthält bereits das ganze Meeting, jede Anfrage sendet nur neue Zeilen. Dies sagt nur, worauf es sich konzentrieren soll.",
+    "settingsNote": "Das Fenster jeder Aktion wird unter <s>Einstellungen → KI-Aktionen</s> festgelegt.",
+    "keep": "Für nächste Aktionen beibehalten",
+    "help": {
+      "chip": "Legt fest, wie viel vom Meeting die nächsten Antworten betrachten. Standardmäßig nutzt jede Aktion ihr eigenes Fenster."
+    }
+  },
+  "dock": {
+    "group": "Meeting-Bereiche",
+    "moveMenu": "{{title}} verschieben",
+    "locked": "Das Layout ist gesperrt: Bereiche lassen sich nicht verschieben",
+    "unlock": "Layout entsperren",
+    "unlocked": "Layout entsperrt",
+    "collapse": "Zu einem Streifen einklappen",
+    "collapsed": "{{title}} eingeklappt",
+    "hide": "{{title}} ausblenden",
+    "hidden": "{{title}} ausgeblendet",
+    "expanded": "{{title}} ausgeklappt",
+    "expand": "Bereich {{panels}} ausklappen",
+    "tabList": "Bereiche von {{title}}",
+    "tip": {
+      "lockedTitle": "Das Layout ist gesperrt",
+      "lockedHint": "Klicken Sie auf das Schloss, um die Option zum Entsperren zu sehen",
+      "dragTitle": "Zum Verschieben ziehen",
+      "dragHint": "Rechtsklick oder Shift+F10 für Optionen"
+    },
+    "dropNote": "Auf einem hervorgehobenen Bereich ablegen, um neu anzuordnen.",
+    "dropNoteCancels": "bricht ab.",
+    "titled": "{{title}}: {{label}}",
+    "overArea": "Über einen umrandeten Bereich bewegen",
+    "moveCancelled": "Verschieben abgebrochen",
+    "tabPosition": "{{title}}: Registerkarte {{n}} von {{total}}",
+    "resizeGeneric": "Größe der Bereiche ändern",
+    "resizeBetween": "Größe von {{a}} und {{b}} ändern",
+    "resizePercent": "{{title}} {{percent}} Prozent",
+    "defaultLayoutName": "Layout",
+    "myLayout": "Mein Layout",
+    "drop": {
+      "noChange": "Hier keine Änderung",
+      "panel": "Bereich",
+      "reorder": "Neu anordnen",
+      "tabIn": "Registerkarte in {{name}}",
+      "tabWithOthers": "Registerkarte mit den anderen Bereichen (Fenster zu klein zum Teilen)",
+      "tabInSmall": "Registerkarte in {{name}} (Fenster zu klein zum Teilen)",
+      "stackedHere": "{{label}} (hier gestapelt)",
+      "edge": {
+        "left": "Linker Fensterrand",
+        "right": "Rechter Fensterrand",
+        "top": "Oberer Fensterrand",
+        "bottom": "Unterer Fensterrand",
+        "center": "Fenster"
+      },
+      "side": {
+        "left": "Links von {{name}}",
+        "right": "Rechts von {{name}}",
+        "top": "Über {{name}}",
+        "bottom": "Unter {{name}}"
+      }
+    },
+    "moveOptions": {
+      "intoTabs": "In Registerkarten mit {{name}}",
+      "tabWith": "Registerkarte mit {{name}}",
+      "splitLeft": "Nach links abteilen",
+      "splitRight": "Nach rechts abteilen",
+      "splitTop": "Nach oben abteilen",
+      "splitBottom": "Nach unten abteilen",
+      "edgeLeft": "Linker Rand",
+      "edgeRight": "Rechter Rand",
+      "edgeTop": "Oberer Rand",
+      "edgeBottom": "Unterer Rand"
+    },
+    "presets": {
+      "classic": "Klassisch",
+      "focus": "Fokus",
+      "notes": "Notizen",
+      "presenter": "Präsentation",
+      "everything": "Alles"
+    },
+    "preview": {
+      "groups_one": "{{count}} Bereichsgruppe",
+      "groups_other": "{{count}} Bereichsgruppen"
+    },
+    "menu": {
+      "label": "Layout",
+      "dragHint": "Ziehen Sie Bereiche an ihren Punkten",
+      "layouts": "Layouts",
+      "deleted": "„{{name}}“ gelöscht",
+      "undo": "Rückgängig",
+      "yourLayouts": "Ihre Layouts",
+      "layoutName": "Layoutname",
+      "rename": "{{name}} umbenennen",
+      "delete": "{{name}} löschen",
+      "savePlaceholder": "Dieses Layout speichern als…",
+      "saveLabel": "Name für das neue Layout",
+      "save": "Speichern",
+      "locked": "Layout gesperrt",
+      "lock": "Layout sperren",
+      "reset": "Auf Klassisch zurücksetzen",
+      "panels": "Bereiche",
+      "help": {
+        "button": "Öffnet das Layoutmenü: Wählen Sie ein Layout, speichern Sie ein eigenes und zeigen oder verbergen Sie Bereiche.",
+        "preset": "Ordnet die Meeting-Bereiche in diesem Layout neu an. Ihre eigenen Layouts bleiben gespeichert.",
+        "lock": "Verhindert, dass Bereiche versehentlich gezogen oder in der Größe geändert werden. Erneut drücken zum Entsperren.",
+        "unlock": "Erlaubt wieder, Bereiche zu ziehen und in der Größe zu ändern.",
+        "reset": "Stellt die Bereiche im klassischen Layout wieder her: Transkript links, Assistent rechts.",
+        "rename": "Ändert den Namen dieses gespeicherten Layouts.",
+        "delete": "Löscht dieses gespeicherte Layout. Sie können es rückgängig machen, bis Sie das Menü schließen."
+      }
+    }
+  },
+  "opacityIndicator": {
+    "opaque": "{{percent}} % deckend"
+  },
+  "noTranscript": {
+    "title": "Kein Transkript von {{who}}.",
+    "body": "NexQ hat {{seconds}} s Audio gehört, aber {{provider}} hat keinen Text zurückgegeben.",
+    "you": "Ich",
+    "them": "Andere",
+    "theProvider": "Der Anbieter",
+    "openDevLog": "Dev-Protokoll öffnen",
+    "changeProvider": "Anbieter ändern",
+    "dismiss": "Transkriptwarnung für {{who}} ausblenden"
+  },
+  "speakerStats": {
+    "speakers_one": "{{count}} Sprecher",
+    "speakers_other": "{{count}} Sprecher",
+    "none": "Noch keine Sprecher erfasst.",
+    "justNow": "gerade eben",
+    "secondsAgo": "vor {{count}} s",
+    "minutesAgo": "vor {{count}} min",
+    "wordsShort": "{{count}} W",
+    "clickToRename": "{{name}}, zum Umbenennen klicken"
+  },
+  "chapter": {
+    "separator": "Kapitel um {{time}}: {{title}}"
+  },
+  "modeButtons": {
+    "ask": "Eine Frage stellen",
+    "send": "Frage senden",
+    "close": "Fragefeld schließen",
+    "cancelFailed": "Das Erstellen konnte nicht abgebrochen werden",
+    "generateFailed": "Die KI-Antwort konnte nicht erstellt werden",
+    "sendFailed": "Die Frage konnte nicht gesendet werden",
+    "screenshotQueued": "Screenshot hinzugefügt. Fragen öffnet sich, wenn diese Antwort fertig ist.",
+    "help": {
+      "Assist": "Beantwortet die letzte Frage oder das letzte Thema anhand des aktuellen Transkripts und Ihrer Dokumente.",
+      "WhatToSay": "Schreibt, was Sie als Nächstes sagen könnten, in Ihrer eigenen Stimme und bereit zum Vorlesen.",
+      "Shorten": "Kürzt die Antwort auf etwas, das Sie in unter 30 Sekunden sagen können.",
+      "FollowUp": "Schlägt zwei oder drei Nachfragen vor, die Sie den anderen Personen stellen könnten.",
+      "Recap": "Fasst das Meeting bisher zusammen: Themen, Entscheidungen und Aufgaben.",
+      "AskQuestion": "Öffnet ein Feld, in dem Sie Ihre eigene Frage eingeben. Sie können auch einen Screenshot einfügen oder anhängen.",
+      "custom": "Führt Ihre eigene Aktion für das Meeting bisher aus.",
+      "stop": "Erneut klicken, um diese Antwort zu beenden.",
+      "send": "Sendet Ihre Frage und alle angehängten Screenshots an die KI. Drücken Sie Enter zum Senden.",
+      "close": "Schließt das Fragefeld, ohne zu senden. Drücken Sie Esc."
+    }
+  },
+  "focusTooltip": {
+    "split": "KI-Bereich fokussieren",
+    "ai": "Transkript fokussieren",
+    "transcript": "Geteilte Ansicht"
+  },
+  "panels": {
+    "transcript": "Transkript",
+    "assistant": "Assistent",
+    "notes": "Live-Notizen",
+    "brief": "Briefing",
+    "points": "Gesprächspunkte",
+    "bookmarks": "Lesezeichen",
+    "stats": "Statistiken",
+    "calllog": "KI-Aufrufprotokoll",
+    "devlog": "Dev-Protokoll"
+  },
+  "header": {
+    "recording": "Aufnahme läuft",
+    "rec": "REC",
+    "online": "ONLINE",
+    "inPerson": "VOR ORT",
+    "withKey": "{{name}} ({{key}})",
+    "muteYou": "Mikrofon stummschalten („Ich“)",
+    "unmuteYou": "Stummschaltung des Mikrofons aufheben („Ich“)",
+    "muteThem": "„Andere“ stummschalten",
+    "unmuteThem": "Stummschaltung von „Andere“ aufheben",
+    "more": "Weitere Ansichtsoptionen",
+    "stats": "Sprecherstatistik",
+    "bookmarks": "Lesezeichen",
+    "callLog": "KI-Aufrufprotokoll",
+    "devLog": "Dev-Protokoll",
+    "menu": {
+      "stats": "Sprecherstatistik",
+      "bookmarks": "Lesezeichen",
+      "callLog": "KI-Aufrufprotokoll",
+      "devLog": "Dev-Protokoll",
+      "transparency": "Transparenz: {{percent}} % (wechseln)"
+    },
+    "stealth": {
+      "hiddenName": "Bei Bildschirmfreigabe ausgeblendet",
+      "visibleName": "Bei Bildschirmfreigabe sichtbar",
+      "hiddenAria": "Bei Bildschirmfreigabe ausgeblendet, zum Anzeigen klicken ({{shortcut}})",
+      "visibleAria": "Bei Bildschirmfreigabe sichtbar, zum Ausblenden klicken ({{shortcut}})"
+    },
+    "transparency": {
+      "name": "Transparenz: {{percent}} %",
+      "aria": "Transparenz: {{percent}} % (zum Wechseln klicken)"
+    },
+    "settings": "Einstellungen",
+    "minimize": {
+      "dashboard": "Zum Dashboard minimieren",
+      "tray": "In den Infobereich ausblenden",
+      "menuBar": "In die Menüleiste ausblenden",
+      "aria": "{{name}} ({{shortcut}} bringt es zurück)"
+    },
+    "translate": "Übersetzen",
+    "toggleTranslate": "Automatische Übersetzung umschalten",
+    "inline": "Inline",
+    "hover": "Beim Zeigen",
+    "translateAll": "Alle übersetzen",
+    "translating": "Wird übersetzt...",
+    "translateAllAria": "Alle bisherigen Transkriptsegmente übersetzen",
+    "endMeeting": "Meeting beenden",
+    "end": "Beenden",
+    "help": {
+      "muteYou": "Beendet das Transkribieren Ihres Mikrofons. Erneut drücken, um es wieder einzuschalten.",
+      "unmuteYou": "Transkribiert Ihr Mikrofon wieder.",
+      "muteThem": "Beendet das Transkribieren des Audios der anderen Seite. Erneut drücken, um es wieder einzuschalten.",
+      "unmuteThem": "Transkribiert das Audio der anderen Seite wieder.",
+      "focus": "Schaltet durch drei Ansichten: beide Bereiche nebeneinander, nur der KI-Bereich, dann nur das Transkript.",
+      "more": "Öffnet die weiteren Ansichtsoptionen: Sprecherstatistik, Lesezeichen, KI-Aufrufprotokoll, Dev-Protokoll und Transparenz.",
+      "stats": "Zeigt, wie viel jede Person in diesem Meeting gesprochen hat.",
+      "bookmarks": "Zeigt die Zeilen, für die Sie ein Lesezeichen gesetzt haben. Drücken Sie B, um die neueste Zeile mit einem Lesezeichen zu versehen.",
+      "callLog": "Zeigt jede an die KI gesendete Anfrage mit Zeitangabe und Größe.",
+      "devLog": "Zeigt technische Meldungen der App. Nützlich, wenn etwas nicht funktioniert.",
+      "stealthHidden": "NexQ ist bei Bildschirmfreigaben und Aufzeichnungen ausgeblendet, und nur Sie sehen es. Klicken, um es wieder anzuzeigen.",
+      "stealthVisible": "Blendet dieses Fenster bei Bildschirmfreigaben und Aufzeichnungen aus, sodass nur Sie es sehen. Klicken, um es einzuschalten.",
+      "transparency": "Wechselt durch die Durchsichtigkeitsstufen dieses Fensters. Jeder Klick geht zur nächsten Stufe.",
+      "settings": "Öffnet die Einstellungen. Ihr Meeting läuft weiter, und Sie kehren danach dorthin zurück.",
+      "minimize": "Schiebt dieses Fenster aus dem Weg, ohne das Meeting zu beenden.",
+      "minimizeStealth": "Blendet dieses Fenster aus, ohne das Dashboard zu zeigen, sodass auf einem freigegebenen Bildschirm nichts erscheint. Das Meeting läuft weiter.",
+      "translate": "Übersetzt neue Transkriptzeilen, sobald sie eintreffen. Wählen Sie Inline oder Beim Zeigen, um zu bestimmen, wo Sie sie lesen.",
+      "inline": "Zeigt jede Übersetzung unter ihrer Zeile.",
+      "hover": "Zeigt eine Übersetzung, wenn Sie auf ihre Zeile zeigen.",
+      "translateAll": "Übersetzt jede frühere Zeile dieses Meetings, nicht nur neue.",
+      "end": "Beendet die Transkription und die Aufnahme und speichert dieses Meeting in Ihrer Meeting-Liste."
+    }
+  },
+  "toasts": {
+    "meetingEnded": "Meeting beendet",
+    "endFailed": "Das Meeting konnte nicht beendet werden",
+    "alreadyTranslated": "Alle {{total}} Segmente sind bereits übersetzt",
+    "translatedSome": "{{newlyTranslated}} neue Segmente übersetzt ({{alreadyDone}} bereits im Cache, insgesamt {{total}})",
+    "translatedAll": "Alle {{total}} Segmente übersetzt",
+    "batchFailed": "Die Stapelübersetzung ist fehlgeschlagen: {{error}}"
+  },
+  "pointsPanel": {
+    "anotherWorkspace": "Anderer Arbeitsbereich",
+    "firstNoteTitle": "Gesprächspunkte",
+    "allSaid": "Alles gesagt",
+    "leftToSay": "Noch {{count}} zu sagen",
+    "untitled": "Notiz ohne Titel",
+    "editedForMeeting": "für dieses Meeting bearbeitet",
+    "editNote": "Diese Notiz bearbeiten",
+    "readingSettings": "Leseeinstellungen",
+    "notes": "Notizen",
+    "region": "Gesprächspunkte: {{title}}",
+    "readerHelp": "Enter hakt die aktuelle Zeile ab oder springt zum vorgeschlagenen Punkt. Rücktaste kehrt nach einem großen Sprung zurück. Plus und Minus ändern die Textgröße. Space startet oder pausiert das automatische Scrollen.",
+    "saveFailed": "Ihre letzte Änderung ist noch nicht gespeichert. Es wird weiter versucht.",
+    "empty": "Diese Notiz ist leer"
+  },
+  "questions": {
+    "region": "Erkannte Fragen",
+    "cardAnswered": "Frage: {{text}}. Beantwortet",
+    "cardAssist": "Frage: {{text}}. Zum Helfen klicken",
+    "listening": "Es wird auf Fragen der Gegenseite gehört",
+    "alreadyAnswered": "Bereits beantwortet",
+    "getAssistance": "KI-Hilfe für diese Frage holen",
+    "answered": "Beantwortet",
+    "assist": "Helfen",
+    "dismiss": "Frage ausblenden",
+    "stillRunning": "Eine andere Antwort läuft noch",
+    "generateFailed": "Die KI-Antwort konnte nicht erstellt werden",
+    "help": {
+      "assist": "Beantwortet diese Frage anhand des aktuellen Transkripts. Ein Klick auf die Frage bewirkt dasselbe.",
+      "dismiss": "Entfernt diese Frage aus der Liste. Eine bereits laufende Antwort wird nicht beendet."
+    }
+  },
+  "responseFormat": {
+    "seconds": "{{value}} s",
+    "noNewTranscript": "kein neues Transkript seit der letzten Antwort",
+    "newLinesSent_one": "{{count}} neue Transkriptzeile gesendet",
+    "newLinesSent_other": "{{count}} neue Transkriptzeilen gesendet",
+    "lines_one": "{{count}} Transkriptzeile",
+    "lines_other": "{{count}} Transkriptzeilen"
+  },
+  "responseHistory": {
+    "label": "Alle Antworten",
+    "title": "Alle Antworten · {{count}}",
+    "close": "Antwortverlauf schließen",
+    "pinned": "Angeheftet"
+  },
+  "responseProgress": {
+    "phase": {
+      "sending": "Wird gesendet…",
+      "waiting": "Warten auf die ersten Wörter…",
+      "thinking": "Denkt nach…",
+      "writing": "Schreibt…"
+    },
+    "loadingSources": "Ihre Quellen werden geladen",
+    "answer": "Antwort",
+    "statusLabel": "{{label}}: {{phase}}"
+  },
+  "selectionBar": {
+    "group": "Ausgewählte Transkriptzeilen",
+    "placeholder": "Zu diesen Zeilen fragen",
+    "inputLabel": "Zu den ausgewählten Zeilen fragen",
+    "send": "Frage zu den ausgewählten Zeilen senden",
+    "selected": "{{count}} ausgewählt",
+    "modeAria": "{{name}}, zu den ausgewählten Zeilen",
+    "askAria": "{{name}}: eine Frage zu den ausgewählten Zeilen",
+    "askName": "Fragen",
+    "clear": "Auswahl aufheben",
+    "help": {
+      "mode": "Führt {{label}} nur für die ausgewählten Zeilen aus, nicht für das ganze Gespräch.",
+      "ask": "Öffnet ein Feld, in dem Sie Ihre eigene Frage zu den ausgewählten Zeilen stellen.",
+      "send": "Sendet Ihre Frage zu den ausgewählten Zeilen an die KI.",
+      "clear": "Hebt die Auswahl jeder Zeile auf und schließt diese Leiste."
+    }
+  },
+  "sideLanguage": {
+    "default": "Standard: {{language}}",
+    "name": "{{label}}: Sprache",
+    "summary": "{{name}}: {{language}}",
+    "summaryNotice": "{{name}}: {{language}}. {{text}}",
+    "summaryRestarting": "{{name}}: {{language}}. Neustart",
+    "summaryNoticeRestarting": "{{name}}: {{language}}. {{text}}. Neustart",
+    "restartingShort": "Neustart…",
+    "speaks": "Gesprochene Sprache: {{label}}",
+    "restarting": "Neustart: {{label}}…"
+  },
+  "transcriptLine": {
+    "selectLine": "Zeile von {{speaker}} um {{time}} auswählen",
+    "clickToRename": "Zum Umbenennen klicken",
+    "confidence": "Sicherheit: {{percent}} %",
+    "translating": "Wird übersetzt...",
+    "bookmarkLine": "Lesezeichen für diese Zeile von {{speaker}} um {{time}} setzen",
+    "removeBookmarkLine": "Lesezeichen von {{speaker}} um {{time}} entfernen",
+    "help": {
+      "bookmark": "Speichert diese Zeile in Ihren Lesezeichen, damit Sie sie wiederfinden. Drücken Sie B, um die neueste Zeile mit einem Lesezeichen zu versehen.",
+      "removeBookmark": "Nimmt das Lesezeichen von dieser Zeile."
+    }
+  },
+  "statusBar": {
+    "llmTooltip": "LLM: {{provider}} / {{model}}",
+    "youTooltip": "STT („Ich“): {{engine}}",
+    "themTooltip": "STT („Andere“): {{engine}}",
+    "roomTooltip": "STT („Raum“): {{engine}}",
+    "switchFailed": "Der KI-Anbieter konnte nicht gewechselt werden: {{error}}",
+    "speakersDetected_one": "{{count}} Sprecher erkannt",
+    "speakersDetected_other": "{{count}} Sprecher erkannt",
+    "updateAria": "Neuigkeiten in v{{version}} ansehen und installieren",
+    "updateReady": "Update bereit · v{{version}}",
+    "whatsNew": "Neuigkeiten",
+    "mute": "Stummschalten: {{who}}",
+    "unmute": "Stummschaltung aufheben: {{who}}",
+    "needsSetupAria": "{{tooltip}}. {{short}}: {{reason}}. {{action}}",
+    "needsSetupTip": "{{tooltip}} · {{short}}: {{reason}}. {{action}}.",
+    "loadingProviders": "Anbieter werden geladen...",
+    "noProviders": "Kein Anbieter verfügbar. Richten Sie einen in den Einstellungen ein.",
+    "local": "Lokal",
+    "cloud": "Cloud",
+    "subscription": "Abonnement",
+    "active": "aktiv",
+    "running": "läuft",
+    "noVerified": "Keine geprüften Anbieter. Testen Sie zuerst die Verbindung in den Einstellungen.",
+    "use": "{{name}} verwenden",
+    "using": "{{name}} wird verwendet",
+    "tiers": "Schnell {{fast}}, Gründlich {{deep}}",
+    "modelHeading": "Modell: {{provider}}",
+    "loadingModels": "wird geladen...",
+    "noModels": "Keine Modelle verfügbar"
+  },
+  "speakerNaming": {
+    "detected": "Neuer Sprecher erkannt:",
+    "dismiss": "Ausblenden",
+    "dismissHelp": "Schließt diese Karte und behält den Standardnamen.",
+    "nameThis": "Diesen Sprecher benennen",
+    "placeholder": "z. B. Professor Schmidt",
+    "save": "Speichern",
+    "actuallyThis": "Eigentlich ist das..."
+  },
+  "transcriptPanel": {
+    "capturing": "Audio wird aufgenommen",
+    "capturingHint": "Sprache erscheint, sobald sie erkannt wird",
+    "empty": "Starten Sie ein Meeting, um das Transkript zu sehen",
+    "searchPlaceholder": "Transkript durchsuchen...",
+    "search": "Transkript durchsuchen",
+    "matches_one": "{{count}} Treffer",
+    "matches_other": "{{count}} Treffer",
+    "clearSearch": "Suche löschen",
+    "text": "Text",
+    "smallerText": "Kleinerer Transkripttext",
+    "largerText": "Größerer Transkripttext",
+    "textColor": "Textfarbe",
+    "translation": "Übersetzung",
+    "smallerTranslation": "Kleinerer Übersetzungstext",
+    "largerTranslation": "Größerer Übersetzungstext",
+    "translationColor": "Übersetzungsfarbe",
+    "scrollLatest": "Zum Neuesten scrollen",
+    "muted": "Stummgeschaltet",
+    "level": "Audiopegel: {{who}}",
+    "levels": "Audiopegel"
+  }
+}
