@@ -5,6 +5,7 @@ import { AlertTriangle, Languages } from "lucide-react";
 import { STT_LANGUAGES, SAME_AS_SHARED_LANGUAGE } from "../lib/sttLanguages";
 import { languageLabel, languageShortLabel } from "../lib/sideLanguage";
 import { useSideLanguages, type LanguageSide } from "../hooks/useSideLanguages";
+import { useT } from "../i18n";
 
 const POPOVER_WIDTH = 248;
 const MAX_LIST_HEIGHT = 224;
@@ -16,6 +17,7 @@ const MAX_LIST_HEIGHT = 224;
  * Renders nothing for "You" in an in-person meeting (the room is transcribed as "Room").
  */
 export function SideLanguagePicker({ side }: { side: LanguageSide }) {
+  const t = useT("overlay");
   const languages = useSideLanguages();
   const info = languages[side];
   const setLanguage = languages.setLanguage;
@@ -28,7 +30,7 @@ export function SideLanguagePicker({ side }: { side: LanguageSide }) {
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const options = [
-    { value: SAME_AS_SHARED_LANGUAGE, label: `Default: ${info?.sharedLabel ?? ""}` },
+    { value: SAME_AS_SHARED_LANGUAGE, label: t("sideLanguage.default", { language: info?.sharedLabel ?? "" }) },
     ...STT_LANGUAGES,
   ];
 
@@ -57,8 +59,8 @@ export function SideLanguagePicker({ side }: { side: LanguageSide }) {
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (popRef.current?.contains(t) || chipRef.current?.contains(t)) return;
+      const target = e.target as Node;
+      if (popRef.current?.contains(target) || chipRef.current?.contains(target)) return;
       close(false);
     };
     document.addEventListener("mousedown", onDown);
@@ -111,8 +113,12 @@ export function SideLanguagePicker({ side }: { side: LanguageSide }) {
   const shown = languageShortLabel(info.effective);
   const full = languageLabel(info.effective);
   const warning = info.notice?.tone === "warning";
-  const name = `${info.label} language`;
-  const summary = `${name}: ${full}${warning ? `. ${info.notice?.text}` : ""}${info.restarting ? ". Restarting" : ""}`;
+  const name = t("sideLanguage.name", { label: info.label });
+  const noticeText = warning ? info.notice?.text : undefined;
+  const summaryArgs = { name, language: full, text: noticeText };
+  const summary = noticeText
+    ? t(info.restarting ? "sideLanguage.summaryNoticeRestarting" : "sideLanguage.summaryNotice", summaryArgs)
+    : t(info.restarting ? "sideLanguage.summaryRestarting" : "sideLanguage.summary", summaryArgs);
 
   return (
     <>
@@ -131,7 +137,6 @@ export function SideLanguagePicker({ side }: { side: LanguageSide }) {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={summary}
-        
         className={`flex shrink-0 cursor-pointer items-center gap-1 rounded-full px-1.5 py-0.5 text-meta font-medium tabular-nums transition-colors duration-150 ${
           open
             ? "bg-accent/50 text-foreground"
@@ -144,7 +149,7 @@ export function SideLanguagePicker({ side }: { side: LanguageSide }) {
           <Languages className="h-3 w-3" aria-hidden="true" />
         )}
         <span className={info.restarting ? "animate-pulse" : undefined}>
-          {info.restarting ? "Restarting…" : shown}
+          {info.restarting ? t("sideLanguage.restartingShort") : shown}
         </span>
       </button>
 
@@ -159,7 +164,7 @@ export function SideLanguagePicker({ side }: { side: LanguageSide }) {
             className="scope-pop-enter fixed z-50 rounded-xl border border-border/30 bg-popover p-1.5 shadow-2xl"
           >
             <p className="px-2 pb-1 pt-0.5 text-[0.6rem] font-medium uppercase tracking-widest text-muted-foreground/45">
-              {info.label} speaks
+              {t("sideLanguage.speaks", { label: info.label })}
             </p>
             <div
               role="radiogroup"
@@ -195,7 +200,7 @@ export function SideLanguagePicker({ side }: { side: LanguageSide }) {
             </div>
             {info.restarting && (
               <p role="status" className="px-2 pt-1.5 text-meta text-muted-foreground/70">
-                Restarting {info.label}…
+                {t("sideLanguage.restarting", { label: info.label })}
               </p>
             )}
             {info.notice && (

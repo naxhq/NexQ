@@ -1,1 +1,432 @@
-{}
+{
+  "aiResponse": {
+    "tabsLabel": "AI response tabs",
+    "current": "Current",
+    "contentLabel": "AI response content",
+    "historyLabel_one": "History, {{count}} answer",
+    "historyLabel_other": "History, {{count}} answers",
+    "history": "History ·",
+    "emptyHint": "Press <k>{{key}}</k> for AI assistance",
+    "typeset": {
+      "title": "AI Text",
+      "smaller": "Smaller AI text",
+      "larger": "Larger AI text",
+      "color": "AI text color",
+      "lineHeightShort": "LH",
+      "lineHeightLess": "Decrease line height",
+      "lineHeightMore": "Increase line height",
+      "marginLess": "Decrease margin",
+      "marginMore": "Increase margin",
+      "alignLeft": "Align left",
+      "alignCenter": "Align center",
+      "alignRight": "Align right",
+      "alignLeftShort": "L",
+      "alignCenterShort": "C",
+      "alignRightShort": "R"
+    },
+    "firstWords": "first words {{time}}",
+    "showLines": "Show these lines in the transcript",
+    "about": "About {{lines}}",
+    "copy": "Copy to clipboard",
+    "unpin": "Unpin",
+    "pin": "Pin response"
+  },
+  "bookmarkPanel": {
+    "empty": "No bookmarks yet. Right-click a line or press B to bookmark.",
+    "saved": "{{count}} saved",
+    "jumpToLine": "Jump to line",
+    "addNote": "Add note...",
+    "remove": "Remove bookmark"
+  },
+  "bookmarkToast": {
+    "bookmarked": "Bookmarked",
+    "addNote": "+ Note",
+    "dismiss": "Dismiss",
+    "notePlaceholder": "Add a note...",
+    "save": "Save"
+  },
+  "transcriptMenu": {
+    "bookmark": "Bookmark",
+    "removeBookmark": "Remove Bookmark",
+    "addNote": "Add Note",
+    "copyText": "Copy Text",
+    "help": {
+      "bookmark": "Marks this line so you can find it again in Bookmarks. Press B to bookmark the latest line.",
+      "removeBookmark": "Takes the bookmark off this line."
+    }
+  },
+  "contextScope": {
+    "option": {
+      "default": "Action default",
+      "since_last_any": "Since last answer",
+      "since_last_same": "Since last same action",
+      "all": "Whole meeting",
+      "minutes": "Last {{minutes}} min"
+    },
+    "hint": {
+      "default": "Each action's own transcript window",
+      "defaultAgent": "{{agent}} decides from the whole meeting",
+      "since_last_any": "New talk since any answer",
+      "since_last_same": "New talk since this action ran",
+      "all": "Everything said so far"
+    },
+    "chipLabel": "Transcript scope: {{label}}",
+    "chipLabelOnce": "Transcript scope: {{label}}, next action only",
+    "once": "· once",
+    "dialog": "Transcript scope",
+    "heading": "Focus the next answers on",
+    "minutesGroup": "Minutes",
+    "lastMinutes": "Last {{minutes}} minutes",
+    "customMinutes": "Custom minutes ({{min}} to {{max}})",
+    "min": "min",
+    "agentNote": "{{agent}}'s live session already holds the whole meeting; each request sends only new lines. This only tells it where to focus.",
+    "settingsNote": "Each action's window is set in <s>Settings → AI Actions</s>.",
+    "keep": "Keep for next actions",
+    "help": {
+      "chip": "Chooses how much of the meeting the next answers look at. By default each action uses its own window."
+    }
+  },
+  "dock": {
+    "group": "Meeting panels",
+    "moveMenu": "Move {{title}}",
+    "locked": "Layout is locked: panels can't move",
+    "unlock": "Unlock layout",
+    "unlocked": "Layout unlocked",
+    "collapse": "Collapse to a strip",
+    "collapsed": "{{title}} collapsed",
+    "hide": "Hide {{title}}",
+    "hidden": "{{title}} hidden",
+    "expanded": "{{title}} expanded",
+    "expand": "Expand {{panels}} panel",
+    "tabList": "{{title}} panels",
+    "tip": {
+      "lockedTitle": "Layout is locked",
+      "lockedHint": "Click the lock for the unlock option",
+      "dragTitle": "Drag to move",
+      "dragHint": "Right-click or Shift+F10 for options"
+    },
+    "dropNote": "Drop on a highlighted area to rearrange.",
+    "dropNoteCancels": "cancels.",
+    "titled": "{{title}}: {{label}}",
+    "overArea": "Move over an outlined area",
+    "moveCancelled": "Move cancelled",
+    "tabPosition": "{{title}}: tab {{n}} of {{total}}",
+    "resizeGeneric": "Resize panels",
+    "resizeBetween": "Resize {{a}} and {{b}}",
+    "resizePercent": "{{title}} {{percent}} percent",
+    "defaultLayoutName": "Layout",
+    "myLayout": "My layout",
+    "drop": {
+      "noChange": "No change here",
+      "panel": "panel",
+      "reorder": "Reorder",
+      "tabIn": "Tab in {{name}}",
+      "tabWithOthers": "Tab with the other panels (window too small to split)",
+      "tabInSmall": "Tab in {{name}} (window too small to split)",
+      "stackedHere": "{{label}} (stacked here)",
+      "edge": {
+        "left": "Left edge of the window",
+        "right": "Right edge of the window",
+        "top": "Top edge of the window",
+        "bottom": "Bottom edge of the window",
+        "center": "Window"
+      },
+      "side": {
+        "left": "Left of {{name}}",
+        "right": "Right of {{name}}",
+        "top": "Above {{name}}",
+        "bottom": "Below {{name}}"
+      }
+    },
+    "moveOptions": {
+      "intoTabs": "Into tabs with {{name}}",
+      "tabWith": "Tab with {{name}}",
+      "splitLeft": "Split out to the left",
+      "splitRight": "Split out to the right",
+      "splitTop": "Split out above",
+      "splitBottom": "Split out below",
+      "edgeLeft": "Left edge",
+      "edgeRight": "Right edge",
+      "edgeTop": "Top edge",
+      "edgeBottom": "Bottom edge"
+    },
+    "presets": {
+      "classic": "Classic",
+      "focus": "Focus",
+      "notes": "Notes",
+      "presenter": "Presenter",
+      "everything": "Everything"
+    },
+    "preview": {
+      "groups_one": "{{count}} panel group",
+      "groups_other": "{{count}} panel groups"
+    },
+    "menu": {
+      "label": "Layout",
+      "dragHint": "Drag panels by their dots",
+      "layouts": "Layouts",
+      "deleted": "Deleted \"{{name}}\"",
+      "undo": "Undo",
+      "yourLayouts": "Your layouts",
+      "layoutName": "Layout name",
+      "rename": "Rename {{name}}",
+      "delete": "Delete {{name}}",
+      "savePlaceholder": "Save this layout as…",
+      "saveLabel": "Name for the new layout",
+      "save": "Save",
+      "locked": "Layout locked",
+      "lock": "Lock layout",
+      "reset": "Reset to Classic",
+      "panels": "Panels",
+      "help": {
+        "button": "Opens the layout menu: pick a layout, save your own, and show or hide panels.",
+        "preset": "Rearranges the meeting panels into this layout. Your own layouts stay saved.",
+        "lock": "Stops panels from being dragged or resized by accident. Press again to unlock.",
+        "unlock": "Lets you drag and resize panels again.",
+        "reset": "Puts the panels back in the Classic layout: transcript on the left, assistant on the right.",
+        "rename": "Changes the name of this saved layout.",
+        "delete": "Deletes this saved layout. You can undo it until you close the menu."
+      }
+    }
+  },
+  "opacityIndicator": {
+    "opaque": "{{percent}}% opaque"
+  },
+  "noTranscript": {
+    "title": "No transcript from {{who}}.",
+    "body": "NexQ has heard {{seconds}}s of audio, but {{provider}} hasn't returned any text.",
+    "you": "You",
+    "them": "Them",
+    "theProvider": "The provider",
+    "openDevLog": "Open Dev Log",
+    "changeProvider": "Change provider",
+    "dismiss": "Dismiss the {{who}} transcript warning"
+  },
+  "speakerStats": {
+    "speakers_one": "{{count}} speaker",
+    "speakers_other": "{{count}} speakers",
+    "none": "No speakers tracked yet.",
+    "justNow": "just now",
+    "secondsAgo": "{{count}}s ago",
+    "minutesAgo": "{{count}}m ago",
+    "wordsShort": "{{count}}w",
+    "clickToRename": "{{name}} — click to rename"
+  },
+  "chapter": {
+    "separator": "Chapter at {{time}}: {{title}}"
+  },
+  "modeButtons": {
+    "ask": "Ask a question",
+    "send": "Send question",
+    "close": "Close question input",
+    "cancelFailed": "Couldn't cancel generation",
+    "generateFailed": "Couldn't generate AI response",
+    "sendFailed": "Couldn't send question",
+    "screenshotQueued": "Screenshot added. Ask opens when this answer finishes.",
+    "help": {
+      "Assist": "Answers the latest question or topic, using the recent transcript and your documents.",
+      "WhatToSay": "Writes what you could say next, in your own voice, ready to read out.",
+      "Shorten": "Condenses the answer into something you can say in under 30 seconds.",
+      "FollowUp": "Suggests two or three follow-up questions you could ask the other people.",
+      "Recap": "Summarizes the meeting so far: topics, decisions and action items.",
+      "AskQuestion": "Opens a box where you type your own question. You can also paste or attach a screenshot.",
+      "custom": "Runs your own action on the meeting so far.",
+      "stop": "Click again to stop this answer.",
+      "send": "Sends your question, and any attached screenshots, to the AI. Press Enter to send.",
+      "close": "Closes the question box without sending. Press Esc."
+    }
+  },
+  "focusTooltip": {
+    "split": "Focus AI panel",
+    "ai": "Focus Transcript",
+    "transcript": "Split view"
+  },
+  "panels": {
+    "transcript": "Transcript",
+    "assistant": "Assistant",
+    "notes": "Live notes",
+    "brief": "Brief",
+    "points": "Talking points",
+    "bookmarks": "Bookmarks",
+    "stats": "Stats",
+    "calllog": "AI Call Log",
+    "devlog": "Dev Log"
+  },
+  "header": {
+    "recording": "Recording in progress",
+    "rec": "REC",
+    "online": "ONLINE",
+    "inPerson": "IN-PERSON",
+    "withKey": "{{name}} ({{key}})",
+    "muteYou": "Mute mic (You)",
+    "unmuteYou": "Unmute mic (You)",
+    "muteThem": "Mute them",
+    "unmuteThem": "Unmute them",
+    "more": "More view options",
+    "stats": "Speaker Stats",
+    "bookmarks": "Bookmarks",
+    "callLog": "AI Call Log",
+    "devLog": "Dev Log",
+    "menu": {
+      "stats": "Speaker stats",
+      "bookmarks": "Bookmarks",
+      "callLog": "AI call log",
+      "devLog": "Dev log",
+      "transparency": "Transparency: {{percent}}% (cycle)"
+    },
+    "stealth": {
+      "hiddenName": "Hidden from screen share",
+      "visibleName": "Visible in screen share",
+      "hiddenAria": "Hidden from screen share — click to show ({{shortcut}})",
+      "visibleAria": "Visible in screen share — click to hide ({{shortcut}})"
+    },
+    "transparency": {
+      "name": "Transparency: {{percent}}%",
+      "aria": "Transparency: {{percent}}% (click to cycle)"
+    },
+    "settings": "Settings",
+    "minimize": {
+      "dashboard": "Minimize to Dashboard",
+      "tray": "Hide to tray",
+      "menuBar": "Hide to menu bar",
+      "aria": "{{name}} ({{shortcut}} brings it back)"
+    },
+    "translate": "Translate",
+    "toggleTranslate": "Toggle auto-translate",
+    "inline": "Inline",
+    "hover": "Hover",
+    "translateAll": "Translate All",
+    "translating": "Translating...",
+    "translateAllAria": "Translate all past transcript segments",
+    "endMeeting": "End meeting",
+    "end": "End",
+    "help": {
+      "muteYou": "Stops transcribing your microphone. Press again to turn it back on.",
+      "unmuteYou": "Starts transcribing your microphone again.",
+      "muteThem": "Stops transcribing the other side's audio. Press again to turn it back on.",
+      "unmuteThem": "Starts transcribing the other side's audio again.",
+      "focus": "Steps through three views: both panels side by side, the AI panel only, then the transcript only.",
+      "more": "Opens the other view options: speaker stats, bookmarks, AI call log, dev log and transparency.",
+      "stats": "Shows how much each person has spoken in this meeting.",
+      "bookmarks": "Shows the lines you bookmarked. Press B to bookmark the latest line.",
+      "callLog": "Shows every request sent to the AI, with its timing and size.",
+      "devLog": "Shows technical messages from the app. Useful when something does not work.",
+      "stealthHidden": "NexQ is hidden from screen sharing and recordings, and only you see it. Click to show it again.",
+      "stealthVisible": "Hides this window from screen sharing and recordings, so only you see it. Click to turn it on.",
+      "transparency": "Moves through the see-through levels of this window. Each click goes to the next level.",
+      "settings": "Opens Settings. Your meeting keeps running and you come back to it afterwards.",
+      "minimize": "Moves this window out of the way without ending the meeting.",
+      "minimizeStealth": "Hides this window without showing the dashboard, so nothing appears on a shared screen. The meeting keeps running.",
+      "translate": "Translates new transcript lines as they come in. Choose Inline or Hover to pick where you read them.",
+      "inline": "Shows each translation under its line.",
+      "hover": "Shows a translation when you point at its line.",
+      "translateAll": "Translates every earlier line of this meeting, not only new ones.",
+      "end": "Stops the transcription and the recording, and saves this meeting to your meetings list."
+    }
+  },
+  "toasts": {
+    "meetingEnded": "Meeting ended",
+    "endFailed": "Couldn't end meeting",
+    "alreadyTranslated": "All {{total}} segments already translated",
+    "translatedSome": "Translated {{newlyTranslated}} new segments ({{alreadyDone}} already cached, {{total}} total)",
+    "translatedAll": "Translated all {{total}} segments",
+    "batchFailed": "Batch translation failed: {{error}}"
+  },
+  "pointsPanel": {
+    "anotherWorkspace": "Another workspace",
+    "firstNoteTitle": "Talking points",
+    "allSaid": "All said",
+    "leftToSay": "{{count}} left to say",
+    "untitled": "Untitled note",
+    "editedForMeeting": "edited for this meeting",
+    "editNote": "Edit this note",
+    "readingSettings": "Reading settings",
+    "notes": "Notes",
+    "region": "Talking points: {{title}}",
+    "readerHelp": "Enter ticks the current line, or goes to the suggested point. Backspace returns after a big jump. Plus and minus change the text size. Space plays or pauses auto-scroll.",
+    "saveFailed": "Your last change is not saved yet. It will keep trying.",
+    "empty": "This note is empty"
+  },
+  "questions": {
+    "region": "Detected questions",
+    "cardAnswered": "Question: {{text}}. Answered",
+    "cardAssist": "Question: {{text}}. Click to assist",
+    "listening": "Listening for questions from the other party",
+    "alreadyAnswered": "Already answered",
+    "getAssistance": "Get AI assistance for this question",
+    "answered": "Answered",
+    "assist": "Assist",
+    "dismiss": "Dismiss question",
+    "stillRunning": "Another answer is still running",
+    "generateFailed": "Couldn't generate AI response",
+    "help": {
+      "assist": "Answers this question using the recent transcript. Clicking the question does the same.",
+      "dismiss": "Removes this question from the list. It does not stop an answer that is already running."
+    }
+  },
+  "responseFormat": {
+    "seconds": "{{value}} s",
+    "noNewTranscript": "no new transcript since last answer",
+    "newLinesSent_one": "{{count}} new transcript line sent",
+    "newLinesSent_other": "{{count}} new transcript lines sent",
+    "lines_one": "{{count}} transcript line",
+    "lines_other": "{{count}} transcript lines"
+  },
+  "responseHistory": {
+    "label": "All answers",
+    "title": "All answers · {{count}}",
+    "close": "Close answer history",
+    "pinned": "Pinned"
+  },
+  "responseProgress": {
+    "phase": {
+      "sending": "Sending…",
+      "waiting": "Waiting for the first words…",
+      "thinking": "Thinking…",
+      "writing": "Writing…"
+    },
+    "loadingSources": "Loading your sources",
+    "answer": "Answer",
+    "statusLabel": "{{label}}: {{phase}}"
+  },
+  "selectionBar": {
+    "group": "Selected transcript lines",
+    "placeholder": "Ask about these lines",
+    "inputLabel": "Ask about the selected lines",
+    "send": "Send question about the selected lines",
+    "selected": "{{count}} selected",
+    "modeAria": "{{name}}, about the selected lines",
+    "askAria": "{{name}} a question about the selected lines",
+    "askName": "Ask",
+    "clear": "Clear selection",
+    "help": {
+      "mode": "Runs {{label}} on only the lines you picked, not the whole conversation.",
+      "ask": "Opens a box to ask your own question about the lines you picked.",
+      "send": "Sends your question about the picked lines to the AI.",
+      "clear": "Un-picks every line and closes this bar."
+    }
+  },
+  "sideLanguage": {
+    "default": "Default: {{language}}",
+    "name": "{{label}} language",
+    "summary": "{{name}}: {{language}}",
+    "summaryNotice": "{{name}}: {{language}}. {{text}}",
+    "summaryRestarting": "{{name}}: {{language}}. Restarting",
+    "summaryNoticeRestarting": "{{name}}: {{language}}. {{text}}. Restarting",
+    "restartingShort": "Restarting…",
+    "speaks": "{{label}} speaks",
+    "restarting": "Restarting {{label}}…"
+  },
+  "transcriptLine": {
+    "selectLine": "Select line by {{speaker}} at {{time}}",
+    "clickToRename": "Click to rename",
+    "confidence": "Confidence: {{percent}}%",
+    "translating": "Translating...",
+    "bookmarkLine": "Bookmark this line by {{speaker}} at {{time}}",
+    "removeBookmarkLine": "Remove bookmark by {{speaker}} at {{time}}",
+    "help": {
+      "bookmark": "Saves this line to your bookmarks so you can find it again. Press B to bookmark the latest line.",
+      "removeBookmark": "Takes the bookmark off this line."
+    }
+  }
+}

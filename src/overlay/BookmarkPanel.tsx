@@ -4,6 +4,8 @@ import { formatDurationLong } from "../lib/utils";
 import { Bookmark, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { MeetingBookmark } from "../lib/types";
+import { useT } from "../i18n";
+import { Tooltip } from "../ui";
 
 /** Scroll to a transcript line by segment ID and briefly highlight it */
 function scrollToSegment(segmentId?: string) {
@@ -17,6 +19,7 @@ function scrollToSegment(segmentId?: string) {
 }
 
 export function BookmarkPanel() {
+  const t = useT("overlay");
   const bookmarks = useBookmarkStore((s) => s.bookmarks);
   const removeBookmark = useBookmarkStore((s) => s.removeBookmark);
   const updateBookmarkNote = useBookmarkStore((s) => s.updateBookmarkNote);
@@ -26,7 +29,7 @@ export function BookmarkPanel() {
   if (sorted.length === 0) {
     return (
       <div className="flex items-center justify-center py-6 text-muted-foreground/40">
-        <p className="text-xs">No bookmarks yet. Right-click a line or press B to bookmark.</p>
+        <p className="text-xs">{t("bookmarkPanel.empty")}</p>
       </div>
     );
   }
@@ -36,7 +39,7 @@ export function BookmarkPanel() {
       <div className="mb-1 flex items-center gap-1.5 px-1">
         <Bookmark className="h-3 w-3 text-primary/60" />
         <span className="ui-meta text-muted-foreground/60">
-          {sorted.length} saved
+          {t("bookmarkPanel.saved", { count: sorted.length })}
         </span>
       </div>
       <div className="space-y-0.5">
@@ -65,6 +68,7 @@ function BookmarkRow({
   onUpdateNote: (note: string) => void;
   onRemove: () => void;
 }) {
+  const t = useT("overlay");
   const [editNote, setEditNote] = useState(bookmark.note ?? "");
   const [editing, setEditing] = useState(false);
 
@@ -75,15 +79,17 @@ function BookmarkRow({
 
   return (
     <div className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-secondary/20">
-      <button
-        onClick={() => scrollToSegment(bookmark.segment_id)}
-        className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 hover:bg-primary/20 transition-colors cursor-pointer"
-        aria-label="Jump to line"
-      >
-        <span className="tabular-nums text-[10px] font-semibold text-primary">
-          {formatDurationLong(elapsedMs)}
-        </span>
-      </button>
+      <Tooltip content={t("bookmarkPanel.jumpToLine")}>
+        <button
+          onClick={() => scrollToSegment(bookmark.segment_id)}
+          className="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 hover:bg-primary/20 transition-colors cursor-pointer"
+          aria-label={t("bookmarkPanel.jumpToLine")}
+        >
+          <span className="tabular-nums text-[10px] font-semibold text-primary">
+            {formatDurationLong(elapsedMs)}
+          </span>
+        </button>
+      </Tooltip>
       <div className="flex-1 min-w-0">
         {editing ? (
           <input
@@ -96,7 +102,7 @@ function BookmarkRow({
               if (e.key === "Escape") setEditing(false);
             }}
             maxLength={500}
-            placeholder="Add note..."
+            placeholder={t("bookmarkPanel.addNote")}
             className="w-full bg-transparent text-xs text-foreground/80 placeholder:text-muted-foreground/30 outline-none"
           />
         ) : (
@@ -104,13 +110,15 @@ function BookmarkRow({
             onClick={() => setEditing(true)}
             className="block truncate text-xs text-foreground/60 hover:text-foreground/80 cursor-text"
           >
-            {bookmark.note || <span className="italic text-muted-foreground/30">Add note...</span>}
+            {bookmark.note || <span className="italic text-muted-foreground/30">{t("bookmarkPanel.addNote")}</span>}
           </span>
         )}
       </div>
-      <button onClick={onRemove} className="shrink-0 text-muted-foreground/30 hover:text-destructive cursor-pointer">
-        <Trash2 className="h-3 w-3" />
-      </button>
+      <Tooltip content={t("bookmarkPanel.remove")}>
+        <button onClick={onRemove} className="shrink-0 text-muted-foreground/30 hover:text-destructive cursor-pointer" aria-label={t("bookmarkPanel.remove")}>
+          <Trash2 className="h-3 w-3" aria-hidden="true" />
+        </button>
+      </Tooltip>
     </div>
   );
 }

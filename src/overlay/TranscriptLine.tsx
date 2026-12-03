@@ -4,6 +4,8 @@
 // SP2 Task 7: Hover bookmark icon, right-click context menu, bookmarked line indicator.
 
 import { Tooltip } from "../ui/Tooltip";
+import { useT } from "../i18n";
+import { ActionTip } from "./ActionTip";
 import { readableOn, readingTextColor, useIsLight } from "../lib/themeText";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -58,6 +60,7 @@ function pickKind(e: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }):
  * - Hover state showing full timestamp with milliseconds
  */
 export function TranscriptLine({ segment, searchQuery, selection }: TranscriptLineProps) {
+  const t = useT("overlay");
   const ids = bubbleIds(segment);
   const [isHovered, setIsHovered] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -128,6 +131,7 @@ export function TranscriptLine({ segment, searchQuery, selection }: TranscriptLi
     ? `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
     : `${minutes}:${String(seconds).padStart(2, "0")}`;
   const fullTimestamp = `${shortTimestamp}.${String(millis).padStart(3, "0")}`;
+  const bookmarkTime = `${hours > 0 ? `${hours}:` : ""}${minutes}:${String(seconds).padStart(2, "0")}`;
 
   // Inline rename: don't allow for pending or fixed speakers (you, them, room)
   const canRename = !isPending && speakerId !== "you" && speakerId !== "them" && speakerId !== "room";
@@ -315,7 +319,7 @@ export function TranscriptLine({ segment, searchQuery, selection }: TranscriptLi
           type="button"
           role="checkbox"
           aria-checked={selection.selected}
-          aria-label={`Select line by ${speakerLabel} at ${shortTimestamp}`}
+          aria-label={t("transcriptLine.selectLine", { speaker: speakerLabel, time: shortTimestamp })}
           data-no-transcript-select
           onMouseDown={(e) => e.preventDefault()}
           onClick={(e) => selection.onPick(pickKind(e))}
@@ -363,7 +367,7 @@ export function TranscriptLine({ segment, searchQuery, selection }: TranscriptLi
           style={{ color: tagColor }}
           onClick={startEditing}
           data-no-transcript-select
-          aria-label={canRename ? "Click to rename" : undefined}
+          aria-label={canRename ? t("transcriptLine.clickToRename") : undefined}
         >
           {speakerLabel}
         </span>
@@ -371,7 +375,7 @@ export function TranscriptLine({ segment, searchQuery, selection }: TranscriptLi
 
       {/* Text content + translation + bookmark note */}
       <div className="flex-1 min-w-0 relative">
-        <Tooltip content={`Confidence: ${Math.round(segment.confidence * 100)}%`} disabled={!isLowConfidence}>
+        <Tooltip content={t("transcriptLine.confidence", { percent: Math.round(segment.confidence * 100) })} disabled={!isLowConfidence}>
         <span
           className={`leading-[1.65] ${
             segment.is_final
@@ -397,7 +401,7 @@ export function TranscriptLine({ segment, searchQuery, selection }: TranscriptLi
         {displayMode === "inline" && (
           <div className="mt-1 leading-[1.5]" style={{ fontSize: `${translationFontSize}px`, color: readableOn(translationTextColor, isLight ? "light" : "dark", 5.4) }}>
             {isTranslating ? (
-              <span className="text-muted-foreground/40 animate-pulse">Translating...</span>
+              <span className="text-muted-foreground/40 animate-pulse">{t("transcriptLine.translating")}</span>
             ) : translation ? (
               translation.translated_text
             ) : null}
@@ -445,13 +449,22 @@ export function TranscriptLine({ segment, searchQuery, selection }: TranscriptLi
 
       {/* Hover bookmark icon */}
       <div className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
-        <button
-          onClick={handleToggleBookmark}
-          className="-m-1 rounded p-1.5 hover:bg-accent/50 transition-colors ui-focus"
-          aria-label={`${isBookmarked ? "Remove bookmark" : "Bookmark this line"} by ${speakerLabel} at ${hours > 0 ? `${hours}:` : ""}${minutes}:${String(seconds).padStart(2, "0")}`}
+        <Tooltip
+          content={
+            <ActionTip
+              name={isBookmarked ? t("transcriptLine.removeBookmarkLine", { speaker: speakerLabel, time: bookmarkTime }) : t("transcriptLine.bookmarkLine", { speaker: speakerLabel, time: bookmarkTime })}
+              help={isBookmarked ? t("transcriptLine.help.removeBookmark") : t("transcriptLine.help.bookmark")}
+            />
+          }
         >
-          <BookmarkIcon className={`h-3 w-3 ${isBookmarked ? "fill-primary text-primary" : "text-muted-foreground/40"}`} />
-        </button>
+          <button
+            onClick={handleToggleBookmark}
+            className="-m-1 rounded p-1.5 hover:bg-accent/50 transition-colors ui-focus"
+            aria-label={isBookmarked ? t("transcriptLine.removeBookmarkLine", { speaker: speakerLabel, time: bookmarkTime }) : t("transcriptLine.bookmarkLine", { speaker: speakerLabel, time: bookmarkTime })}
+          >
+            <BookmarkIcon className={`h-3 w-3 ${isBookmarked ? "fill-primary text-primary" : "text-muted-foreground/40"}`} aria-hidden="true" />
+          </button>
+        </Tooltip>
       </div>
 
       {/* Right-click context menu — rendered via portal to bypass transform containing block */}

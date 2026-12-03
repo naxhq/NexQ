@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import "./dock.css";
+import { useT } from "../../i18n";
 import {
   type DockAction,
   type DockState,
@@ -93,6 +94,7 @@ export function Dock({
   className,
   renderTabExtra,
 }: DockProps) {
+  const t = useT("overlay");
   const layout = state.layout;
   const touchOnly = typeof window !== "undefined" && !!window.matchMedia?.("(hover: none)").matches;
   const rootRef = useRef<HTMLDivElement>(null);
@@ -235,13 +237,13 @@ export function Dock({
     // A locked layout says so on screen (not only to screen readers) and offers the way out.
     if (layout.locked) {
       return [
-        { id: "locked", label: "Layout is locked: panels can't move", disabled: true, onSelect: () => {} },
+        { id: "locked", label: t("dock.locked"), disabled: true, onSelect: () => {} },
         {
           id: "unlock",
-          label: "Unlock layout",
+          label: t("dock.unlock"),
           onSelect: () => {
             setMenu(null);
-            act({ type: "lock", locked: false }, "Layout unlocked");
+            act({ type: "lock", locked: false }, t("dock.unlocked"));
           },
         },
       ];
@@ -263,20 +265,20 @@ export function Dock({
     if (st && layout.root !== st) {
       head.push({
         id: "collapse",
-        label: "Collapse to a strip",
+        label: t("dock.collapse"),
         onSelect: () => {
           setMenu(null);
-          act({ type: "collapse", stackId: st.id, collapsed: true }, `${title(panel)} collapsed`);
+          act({ type: "collapse", stackId: st.id, collapsed: true }, t("dock.collapsed", { title: title(panel) }));
         },
       });
     }
     if (panels[panel]?.canHide !== false) {
       head.push({
         id: "hide",
-        label: `Hide ${title(panel)}`,
+        label: t("dock.hide", { title: title(panel) }),
         onSelect: () => {
           setMenu(null);
-          act({ type: "hide", panel }, `${title(panel)} hidden`);
+          act({ type: "hide", panel }, t("dock.hidden", { title: title(panel) }));
         },
       });
     }
@@ -320,7 +322,7 @@ export function Dock({
       className={`nq-dock${className ? ` ${className}` : ""}`}
       style={rootStyle}
       role="group"
-      aria-label="Meeting panels"
+      aria-label={t("dock.group")}
       data-locked={layout.locked || undefined}
     >
       <DockLayer
@@ -376,7 +378,7 @@ export function Dock({
 
       {menu && (
         <DockMenu
-          label={`Move ${title(menu.panel)}`}
+          label={t("dock.moveMenu", { title: title(menu.panel) })}
           items={menuItems(menu.panel)}
           style={menuStyle}
           onClose={() => {

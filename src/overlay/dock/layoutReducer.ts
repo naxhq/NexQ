@@ -1,4 +1,5 @@
 import { Dir, DockState, Layout, LayoutNode, MAX_CUSTOM, PanelId, Place, SavedLayout, Side, Zone, allPanels, clone, findNode, findStackOf, leaves, newId, newStack, normalizeLayout, panelsOf, parentOf, replaceNode, violations } from "./layoutTree";
+import i18n from "../../i18n";
 import { PresetId, presetLayout } from "./layoutPresets";
 import { sanitizeLayout } from "./layoutSanitize";
 import { dropLabel } from "./dropLabel";
@@ -278,7 +279,7 @@ export function step(state: DockState, a: DockAction): DockState {
       break;
     case "saveLayout": {
       if (custom.length >= MAX_CUSTOM) break;
-      const name = a.name.trim().slice(0, 40) || "My layout";
+      const name = a.name.trim().slice(0, 40) || i18n.t("overlay:dock.myLayout");
       const customSeq = state.customSeq + 1;
       const snap = clone(l);
       snap.locked = false;
@@ -341,13 +342,13 @@ export function moveOptions(
     const d = title(s.active);
     const t: DropTarget = { kind: "stack", stackId: s.id };
     out.push(
-      { id: `${s.id}:left`, label: `Left of ${d}`, action: { type: "dock", panel, target: t, zone: "left" } },
-      { id: `${s.id}:right`, label: `Right of ${d}`, action: { type: "dock", panel, target: t, zone: "right" } },
-      { id: `${s.id}:top`, label: `Above ${d}`, action: { type: "dock", panel, target: t, zone: "top" } },
-      { id: `${s.id}:bottom`, label: `Below ${d}`, action: { type: "dock", panel, target: t, zone: "bottom" } },
+      { id: `${s.id}:left`, label: i18n.t("overlay:dock.drop.side.left", { name: d }), action: { type: "dock", panel, target: t, zone: "left" } },
+      { id: `${s.id}:right`, label: i18n.t("overlay:dock.drop.side.right", { name: d }), action: { type: "dock", panel, target: t, zone: "right" } },
+      { id: `${s.id}:top`, label: i18n.t("overlay:dock.drop.side.top", { name: d }), action: { type: "dock", panel, target: t, zone: "top" } },
+      { id: `${s.id}:bottom`, label: i18n.t("overlay:dock.drop.side.bottom", { name: d }), action: { type: "dock", panel, target: t, zone: "bottom" } },
       {
         id: `${s.id}:center`,
-        label: s.panels.length > 1 ? `Into tabs with ${d}` : `Tab with ${d}`,
+        label: s.panels.length > 1 ? i18n.t("overlay:dock.moveOptions.intoTabs", { name: d }) : i18n.t("overlay:dock.moveOptions.tabWith", { name: d }),
         action: { type: "dock", panel, target: t, zone: "center" },
       },
     );
@@ -355,10 +356,10 @@ export function moveOptions(
   if (own && own.panels.length > 1) {
     const t: DropTarget = { kind: "stack", stackId: own.id };
     const sides: [Side, string][] = [
-      ["left", "Split out to the left"],
-      ["right", "Split out to the right"],
-      ["top", "Split out above"],
-      ["bottom", "Split out below"],
+      ["left", i18n.t("overlay:dock.moveOptions.splitLeft")],
+      ["right", i18n.t("overlay:dock.moveOptions.splitRight")],
+      ["top", i18n.t("overlay:dock.moveOptions.splitTop")],
+      ["bottom", i18n.t("overlay:dock.moveOptions.splitBottom")],
     ];
     for (const [z, label] of sides) {
       out.push({ id: `own:${z}`, label, action: { type: "dock", panel, target: t, zone: z } });
@@ -367,10 +368,10 @@ export function moveOptions(
   const sole = !!own && own.panels.length === 1 && layout.root === own;
   if (!sole) {
     const edges: [Side, string][] = [
-      ["left", "Left edge"],
-      ["right", "Right edge"],
-      ["top", "Top edge"],
-      ["bottom", "Bottom edge"],
+      ["left", i18n.t("overlay:dock.moveOptions.edgeLeft")],
+      ["right", i18n.t("overlay:dock.moveOptions.edgeRight")],
+      ["top", i18n.t("overlay:dock.moveOptions.edgeTop")],
+      ["bottom", i18n.t("overlay:dock.moveOptions.edgeBottom")],
     ];
     for (const [z, label] of edges) {
       out.push({ id: `edge:${z}`, label, action: { type: "dock", panel, target: { kind: "edge" }, zone: z } });
@@ -384,6 +385,6 @@ export function describeDock(
   a: Extract<DockAction, { type: "dock" }>,
   title: (id: PanelId) => string,
 ): string {
-  return `${title(a.panel)}: ${dropLabel(layout, { target: a.target, zone: a.zone }, a.panel, title)}`;
+  return i18n.t("overlay:dock.titled", { title: title(a.panel), label: dropLabel(layout, { target: a.target, zone: a.zone }, a.panel, title) });
 }
 

@@ -4,13 +4,13 @@ import { useAgentStore } from "../stores/agentStore";
 import { getModeLabel } from "../lib/utils";
 import { actionLabel } from "../lib/userAction";
 import { formatDuration, linesLabel } from "./responseFormat";
+import { useT } from "../i18n";
 
-const PHASE_TEXT: Record<StreamPhase, string> = {
-  idle: "",
-  sending: "Sending…",
-  waiting: "Waiting for the first words…",
-  thinking: "Thinking…",
-  writing: "Writing…",
+const PHASE_KEYS: Record<Exclude<StreamPhase, "idle">, string> = {
+  sending: "responseProgress.phase.sending",
+  waiting: "responseProgress.phase.waiting",
+  thinking: "responseProgress.phase.thinking",
+  writing: "responseProgress.phase.writing",
 };
 
 /** Elapsed ms since `start`, ticking every 100 ms while `running`. */
@@ -30,6 +30,7 @@ function useElapsed(start: number | null, running: boolean): number {
  * timer, and what was sent (model, provider, scope, transcript lines).
  */
 export function ResponseProgress() {
+  const t = useT("overlay");
   const phase = useStreamStore((s) => s.phase);
   const mode = useStreamStore((s) => s.currentMode);
   const startedAt = useStreamStore((s) => s.requestStartedAt);
@@ -47,8 +48,8 @@ export function ResponseProgress() {
 
   const loadingSources =
     !!asked && (asked.library || asked.tools) && sourcesStarting && (phase === "sending" || phase === "waiting");
-  const phaseText = loadingSources ? "Loading your sources" : PHASE_TEXT[phase];
-  const label = mode ? actionLabel(mode) || getModeLabel(mode) : "Answer";
+  const phaseText = loadingSources ? t("responseProgress.loadingSources") : t(PHASE_KEYS[phase]);
+  const label = mode ? actionLabel(mode) || getModeLabel(mode) : t("responseProgress.answer");
   const details = meta
     ? [
         [meta.model, meta.provider].filter(Boolean).join(" · "),
@@ -58,7 +59,7 @@ export function ResponseProgress() {
     : [];
 
   return (
-    <div className="space-y-0.5" role="status" aria-live="polite" aria-label={`${label}: ${phaseText}`}>
+    <div className="space-y-0.5" role="status" aria-live="polite" aria-label={t("responseProgress.statusLabel", { label, phase: phaseText })}>
       <div className="flex items-center gap-2">
         <span
           aria-hidden="true"

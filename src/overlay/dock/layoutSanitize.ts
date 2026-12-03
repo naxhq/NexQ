@@ -1,4 +1,5 @@
 import { DEFAULT_PANELS, Dir, DockState, Layout, LayoutNode, MAX_CUSTOM, PanelId, Place, SavedLayout, Zone, normalizeLayout, violations } from "./layoutTree";
+import i18n from "../../i18n";
 import { initialDockState, presetLayout } from "./layoutPresets";
 
 /* ------------------------------------------------------------------ sanitize */
@@ -137,7 +138,7 @@ export function sanitizeState(json: unknown, known: PanelId[] = DEFAULT_PANELS):
       if (custom.some((x) => x.id === c.id) || custom.length >= MAX_CUSTOM) continue;
       custom.push({
         id: c.id,
-        name: c.name.slice(0, 40) || "Layout",
+        name: c.name.slice(0, 40) || i18n.t("overlay:dock.defaultLayoutName"),
         layout: sanitizeLayout(c.layout, known),
       });
       const m = /^c(\d+)$/.exec(c.id);

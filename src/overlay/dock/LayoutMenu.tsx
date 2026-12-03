@@ -2,9 +2,12 @@ import { useCallback, useRef, useState } from "react";
 import { Popover } from "../../ui/Popover";
 import { Check, LayoutDashboard, Lock, LockOpen, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { LayoutPreview } from "./LayoutPreview";
+import { Tooltip } from "../../ui/Tooltip";
+import { useT } from "../../i18n";
+import { ActionTip } from "../ActionTip";
 import {
   PRESET_IDS,
-  PRESET_NAMES,
+  presetName,
   allPanels,
   presetLayout,
   type DockAction,
@@ -32,6 +35,7 @@ const rowCls =
 
 /** Layout menu content: presets with live schematics, saved layouts, panels, lock, reset. */
 export function LayoutMenu({ state, dispatch, panels, onClose }: MenuProps) {
+  const t = useT("overlay");
   const { layout, custom } = state;
   const known = allPanels(layout);
   const locked = layout.locked;
@@ -51,10 +55,10 @@ export function LayoutMenu({ state, dispatch, panels, onClose }: MenuProps) {
   // Roving focus over the menu's buttons (Up, Down, Home, End) and typeahead, like src/ui Menu.
   const typed = useRef({ text: "", at: 0 });
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const t = e.target as HTMLElement;
-    if (t.tagName === "INPUT" || e.ctrlKey || e.metaKey || e.altKey) return;
+    const target = e.target as HTMLElement;
+    if (target.tagName === "INPUT" || e.ctrlKey || e.metaKey || e.altKey) return;
     const items = [...e.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled)")];
-    const at = items.indexOf(t);
+    const at = items.indexOf(target);
     if (at < 0) return;
     let to = -1;
     if (e.key === "ArrowDown") to = (at + 1) % items.length;
@@ -76,27 +80,28 @@ export function LayoutMenu({ state, dispatch, panels, onClose }: MenuProps) {
   };
 
   return (
-    <div className="text-foreground" aria-label="Layout" onKeyDown={onKeyDown}>
-      {!locked && <p className="px-2 pt-1 ui-meta text-muted-foreground">Drag panels by their dots</p>}
-      <div className={sectionCls}>Layouts</div>
+    <div className="text-foreground" aria-label={t("dock.menu.label")} onKeyDown={onKeyDown}>
+      {!locked && <p className="px-2 pt-1 ui-meta text-muted-foreground">{t("dock.menu.dragHint")}</p>}
+      <div className={sectionCls}>{t("dock.menu.layouts")}</div>
       <div className="grid grid-cols-3 gap-1 px-1">
         {PRESET_IDS.map((id) => (
-          <button
-            key={id}
-            type="button"
-            disabled={locked}
-            className="flex flex-col items-center gap-1 rounded-md px-1 py-1.5 ui-meta text-foreground/80 transition-colors hover:bg-foreground/[0.07] ui-focus focus-visible:bg-foreground/[0.12] disabled:opacity-40"
-            onClick={() => dispatch({ type: "preset", preset: id })}
-          >
-            <LayoutPreview layout={presetLayout(id, known)} />
-            <span>{PRESET_NAMES[id]}</span>
-          </button>
+          <Tooltip key={id} content={<ActionTip name={presetName(id)} help={t("dock.menu.help.preset")} />}>
+            <button
+              type="button"
+              disabled={locked}
+              className="flex flex-col items-center gap-1 rounded-md px-1 py-1.5 ui-meta text-foreground/80 transition-colors hover:bg-foreground/[0.07] ui-focus focus-visible:bg-foreground/[0.12] disabled:opacity-40"
+              onClick={() => dispatch({ type: "preset", preset: id })}
+            >
+              <LayoutPreview layout={presetLayout(id, known)} />
+              <span>{presetName(id)}</span>
+            </button>
+          </Tooltip>
         ))}
       </div>
 
       {undo && (
         <div role="status" className="mx-1 mt-1 flex items-center gap-2 rounded-md bg-foreground/[0.06] px-2 py-1.5 ui-body">
-          <span className="min-w-0 flex-1 truncate">Deleted "{undo.saved.name}"</span>
+          <span className="min-w-0 flex-1 truncate">{t("dock.menu.deleted", { name: undo.saved.name })}</span>
           <button
             type="button"
             className="rounded-md px-2 py-0.5 font-medium text-primary hover:bg-foreground/[0.07] ui-focus"
@@ -105,11 +110,11 @@ export function LayoutMenu({ state, dispatch, panels, onClose }: MenuProps) {
               setUndo(null);
             }}
           >
-            Undo
+            {t("dock.menu.undo")}
           </button>
         </div>
       )}
-      {custom.length > 0 && <div className={sectionCls}>Your layouts</div>}
+      {custom.length > 0 && <div className={sectionCls}>{t("dock.menu.yourLayouts")}</div>}
       {custom.map((c) => (
         <div key={c.id} className="flex items-center gap-1 px-1">
           {renaming === c.id ? (
@@ -117,7 +122,7 @@ export function LayoutMenu({ state, dispatch, panels, onClose }: MenuProps) {
               autoFocus
               value={draft}
               maxLength={40}
-              aria-label="Layout name"
+              aria-label={t("dock.menu.layoutName")}
               className="min-w-0 flex-1 rounded-md border border-input bg-transparent px-2 py-1 ui-body ui-focus"
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
@@ -142,29 +147,33 @@ export function LayoutMenu({ state, dispatch, panels, onClose }: MenuProps) {
               <span className="truncate">{c.name}</span>
             </button>
           )}
-          <button
-            type="button"
-            aria-label={`Rename ${c.name}`}
-            className="rounded-md p-1.5 text-muted-foreground/70 hover:bg-foreground/[0.07] hover:text-foreground ui-focus"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
-              setDraft(c.name);
-              setRenaming(c.id);
-            }}
-          >
-            <Pencil className="h-3 w-3" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            aria-label={`Delete ${c.name}`}
-            className="rounded-md p-1.5 text-muted-foreground/70 hover:bg-foreground/[0.07] hover:text-destructive ui-focus"
-            onClick={() => {
-              setUndo({ saved: c, index: custom.findIndex((x) => x.id === c.id) });
-              dispatch({ type: "deleteLayout", id: c.id });
-            }}
-          >
-            <Trash2 className="h-3 w-3" aria-hidden="true" />
-          </button>
+          <Tooltip content={<ActionTip name={t("dock.menu.rename", { name: c.name })} help={t("dock.menu.help.rename")} />}>
+            <button
+              type="button"
+              aria-label={t("dock.menu.rename", { name: c.name })}
+              className="rounded-md p-1.5 text-muted-foreground/70 hover:bg-foreground/[0.07] hover:text-foreground ui-focus"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setDraft(c.name);
+                setRenaming(c.id);
+              }}
+            >
+              <Pencil className="h-3 w-3" aria-hidden="true" />
+            </button>
+          </Tooltip>
+          <Tooltip content={<ActionTip name={t("dock.menu.delete", { name: c.name })} help={t("dock.menu.help.delete")} />}>
+            <button
+              type="button"
+              aria-label={t("dock.menu.delete", { name: c.name })}
+              className="rounded-md p-1.5 text-muted-foreground/70 hover:bg-foreground/[0.07] hover:text-destructive ui-focus"
+              onClick={() => {
+                setUndo({ saved: c, index: custom.findIndex((x) => x.id === c.id) });
+                dispatch({ type: "deleteLayout", id: c.id });
+              }}
+            >
+              <Trash2 className="h-3 w-3" aria-hidden="true" />
+            </button>
+          </Tooltip>
         </div>
       ))}
 
@@ -178,8 +187,8 @@ export function LayoutMenu({ state, dispatch, panels, onClose }: MenuProps) {
         <input
           value={name}
           maxLength={40}
-          placeholder="Save this layout as…"
-          aria-label="Name for the new layout"
+          placeholder={t("dock.menu.savePlaceholder")}
+          aria-label={t("dock.menu.saveLabel")}
           className="min-w-0 flex-1 rounded-md border border-input bg-transparent px-2 py-1 ui-body ui-focus placeholder:text-muted-foreground"
           onChange={(e) => setName(e.target.value)}
         />
@@ -188,36 +197,40 @@ export function LayoutMenu({ state, dispatch, panels, onClose }: MenuProps) {
           disabled={!name.trim()}
           className="rounded-md px-2 py-1 ui-body font-medium text-foreground/90 hover:bg-foreground/[0.07] ui-focus disabled:text-muted-foreground"
         >
-          Save
+          {t("dock.menu.save")}
         </button>
       </form>
 
       <div className="my-1.5 h-px bg-border/30" />
       <div className="px-1 pb-1">
-        <button
-          type="button"
-          aria-pressed={locked}
-          className={rowCls}
-          onClick={() => dispatch({ type: "lock", locked: !locked })}
-        >
-          {locked ? <Lock className="h-3 w-3" aria-hidden="true" /> : <LockOpen className="h-3 w-3" aria-hidden="true" />}
-          <span>{locked ? "Layout locked" : "Lock layout"}</span>
-        </button>
-        <button
-          type="button"
-          disabled={locked}
-          className={rowCls}
-          onClick={() => {
-            dispatch({ type: "reset" });
-            onClose?.();
-          }}
-        >
-          <RotateCcw className="h-3 w-3" aria-hidden="true" />
-          <span>Reset to Classic</span>
-        </button>
+        <Tooltip content={<ActionTip name={locked ? t("dock.menu.locked") : t("dock.menu.lock")} help={locked ? t("dock.menu.help.unlock") : t("dock.menu.help.lock")} />}>
+          <button
+            type="button"
+            aria-pressed={locked}
+            className={rowCls}
+            onClick={() => dispatch({ type: "lock", locked: !locked })}
+          >
+            {locked ? <Lock className="h-3 w-3" aria-hidden="true" /> : <LockOpen className="h-3 w-3" aria-hidden="true" />}
+            <span>{locked ? t("dock.menu.locked") : t("dock.menu.lock")}</span>
+          </button>
+        </Tooltip>
+        <Tooltip content={<ActionTip name={t("dock.menu.reset")} help={t("dock.menu.help.reset")} />}>
+          <button
+            type="button"
+            disabled={locked}
+            className={rowCls}
+            onClick={() => {
+              dispatch({ type: "reset" });
+              onClose?.();
+            }}
+          >
+            <RotateCcw className="h-3 w-3" aria-hidden="true" />
+            <span>{t("dock.menu.reset")}</span>
+          </button>
+        </Tooltip>
       </div>
-      <div className={sectionCls}>Panels</div>
-      <ul className="px-1" role="group" aria-label="Panels">
+      <div className={sectionCls}>{t("dock.menu.panels")}</div>
+      <ul className="px-1" role="group" aria-label={t("dock.menu.panels")}>
         {known.map((p) => {
           const on = docked.has(p);
           const canHide = panels[p]?.canHide !== false;
@@ -251,6 +264,7 @@ interface ButtonProps extends MenuProps {
 
 /** Header button + popover. Place it in the overlay header; it is not a drag region. */
 export function LayoutMenuButton({ className, ...menu }: ButtonProps) {
+  const t = useT("overlay");
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -259,18 +273,20 @@ export function LayoutMenuButton({ className, ...menu }: ButtonProps) {
 
   return (
     <div className={`relative ${className ?? ""}`}>
-      <button
-        ref={btn}
-        type="button"
-        aria-label="Layout"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/[0.07] hover:text-foreground ui-focus"
-        onClick={() => setOpen((o) => !o)}
-      >
-        <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
-      </button>
-      <Popover open={open} onClose={close} anchorRef={btn} label="Layout" align="end" className="w-[272px] p-1.5">
+      <Tooltip content={<ActionTip name={t("dock.menu.label")} help={t("dock.menu.help.button")} />}>
+        <button
+          ref={btn}
+          type="button"
+          aria-label={t("dock.menu.label")}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/[0.07] hover:text-foreground ui-focus"
+          onClick={() => setOpen((o) => !o)}
+        >
+          <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      </Tooltip>
+      <Popover open={open} onClose={close} anchorRef={btn} label={t("dock.menu.label")} align="end" className="w-[272px] p-1.5">
         <div ref={popRef}>
           <LayoutMenu {...menu} onClose={close} />
         </div>

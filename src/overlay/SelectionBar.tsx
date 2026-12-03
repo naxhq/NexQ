@@ -6,6 +6,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { HelpCircle, Send, X } from "lucide-react";
 import { Tooltip } from "../ui/Tooltip";
+import { useT } from "../i18n";
+import { ActionTip } from "./ActionTip";
 import { MODE_ICONS } from "./ModeButtons";
 import { useAIActionsStore } from "../stores/aiActionsStore";
 import { useConfigStore } from "../stores/configStore";
@@ -23,6 +25,7 @@ const ACTION = `${ACTION_BASE} text-muted-foreground/60 hover:bg-accent/50 hover
 const ACTION_ON = `${ACTION_BASE} bg-info/10 text-info`;
 
 export function SelectionBar({ count }: { count: number }) {
+  const t = useT("overlay");
   const actions = useAIActionsStore((s) => s.configs.actions);
   const hotkeys = useConfigStore((s) => s.hotkeys);
   const streaming = useStreamStore((s) => s.isStreaming || s.phase === "sending");
@@ -54,7 +57,7 @@ export function SelectionBar({ count }: { count: number }) {
   const send = () => {
     if (locked || !typed.trim()) return;
     const text = typed;
-    if (askAboutSelection("AskQuestion", { typed: text, onFailed: (t) => setTyped((now) => now || t) })) {
+    if (askAboutSelection("AskQuestion", { typed: text, onFailed: (back) => setTyped((now) => now || back) })) {
       setTyped("");
       setAskOpen(false);
     }
@@ -62,6 +65,8 @@ export function SelectionBar({ count }: { count: number }) {
 
   const askCfg = actions.AskQuestion;
   const askVisible = !askCfg || askCfg.visible;
+  const askName = askCfg?.name ?? t("selectionBar.askName");
+  const askKey = modeHotkey("AskQuestion", hotkeys);
 
   return (
     <div className="pointer-events-none absolute inset-x-2 bottom-2 z-10 flex justify-center">
@@ -69,7 +74,7 @@ export function SelectionBar({ count }: { count: number }) {
       <span className="sr-only" role="status">{selectedLinesLabel(count)}</span>
       <div
         role="group"
-        aria-label="Selected transcript lines"
+        aria-label={t("selectionBar.group")}
         className="selection-bar-enter pointer-events-auto flex max-w-full flex-col gap-1 rounded-xl border border-border/60 bg-popover/95 p-1 shadow-lg backdrop-blur-md"
         // Keys typed or pressed here are not meeting shortcuts. Escape closes the Ask box first, then clears.
         onKeyDown={(e) => {
@@ -96,36 +101,38 @@ export function SelectionBar({ count }: { count: number }) {
                   send();
                 }
               }}
-              placeholder="Ask about these lines"
-              aria-label="Ask about the selected lines"
+              placeholder={t("selectionBar.placeholder")}
+              aria-label={t("selectionBar.inputLabel")}
               maxLength={2000}
               autoFocus
               className="min-w-0 flex-1 bg-transparent text-xs text-foreground/90 outline-none placeholder:text-muted-foreground/50"
             />
-            <button
-              type="button"
-              onClick={send}
-              disabled={!typed.trim()}
-              aria-label="Send question about the selected lines"
-              className="rounded-md p-1 text-info/60 transition-colors hover:bg-info/10 hover:text-info disabled:cursor-not-allowed disabled:opacity-30"
-            >
-              <Send className="h-3 w-3" aria-hidden="true" />
-            </button>
+            <Tooltip content={<ActionTip name={t("selectionBar.send")} shortcut="Enter" help={t("selectionBar.help.send")} />}>
+              <button
+                type="button"
+                onClick={send}
+                disabled={!typed.trim()}
+                aria-label={t("selectionBar.send")}
+                className="rounded-md p-1 text-info/60 transition-colors hover:bg-info/10 hover:text-info disabled:cursor-not-allowed disabled:opacity-30"
+              >
+                <Send className="h-3 w-3" aria-hidden="true" />
+              </button>
+            </Tooltip>
           </div>
         )}
         <div className="flex flex-wrap items-center justify-center gap-0.5">
           <span className="px-2 text-meta font-semibold tabular-nums text-foreground" aria-hidden="true">
-            {count} selected
+            {t("selectionBar.selected", { count })}
           </span>
           {modes.map(({ mode, label, key, Icon }) => {
             const name = key ? `${label} (${key})` : label;
             return (
-              <Tooltip key={mode} content={`${name} about the selected lines`}>
+              <Tooltip key={mode} content={<ActionTip name={label} shortcut={key} help={t("selectionBar.help.mode", { label })} />}>
                 <button
                   type="button"
                   onClick={() => askAboutSelection(mode)}
                   disabled={locked}
-                  aria-label={`${name}, about the selected lines`}
+                  aria-label={t("selectionBar.modeAria", { name })}
                   className={ACTION}
                 >
                   <Icon className="h-3 w-3" aria-hidden="true" />
@@ -135,22 +142,22 @@ export function SelectionBar({ count }: { count: number }) {
             );
           })}
           {askVisible && (
-            <Tooltip content={`${askCfg?.name ?? "Ask"} a question about the selected lines`}>
+            <Tooltip content={<ActionTip name={askName} shortcut={askKey} help={t("selectionBar.help.ask")} />}>
               <button
                 type="button"
                 onClick={() => setAskOpen((open) => !open)}
                 disabled={locked}
                 aria-pressed={askOpen}
-                aria-label={`${askCfg?.name ?? "Ask"} a question about the selected lines`}
+                aria-label={t("selectionBar.askAria", { name: askName })}
                 className={askOpen ? ACTION_ON : ACTION}
               >
                 <HelpCircle className="h-3 w-3" aria-hidden="true" />
-                <span>{askCfg?.name ?? "Ask"}</span>
+                <span>{askName}</span>
               </button>
             </Tooltip>
           )}
-          <Tooltip content="Clear selection (Esc)">
-            <button type="button" onClick={clear} aria-label="Clear selection" className={`${ACTION} px-1.5`}>
+          <Tooltip content={<ActionTip name={t("selectionBar.clear")} shortcut="Esc" help={t("selectionBar.help.clear")} />}>
+            <button type="button" onClick={clear} aria-label={t("selectionBar.clear")} className={`${ACTION} px-1.5`}>
               <X className="h-3 w-3" aria-hidden="true" />
             </button>
           </Tooltip>

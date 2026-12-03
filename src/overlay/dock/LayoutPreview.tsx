@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { computeGeometry } from "./layoutGeometry";
 import type { Layout } from "./layoutModel";
+import { useT } from "../../i18n";
 
 interface Props {
   layout: Layout;
@@ -28,13 +29,14 @@ const REF = { w: 1000, h: 640 };
 
 /** A small schematic of a real layout tree: the same geometry code, scaled down, panels labelled by initial. */
 export function LayoutPreview({ layout, w = 72, h = 46, className }: Props) {
+  const t = useT("overlay");
   const geo = useMemo(() => computeGeometry(layout, REF), [layout]);
   const sx = w / REF.w;
   const sy = h / REF.h;
   return (
     <div
       role="img"
-      aria-label={`${geo.stacks.length} panel group${geo.stacks.length === 1 ? "" : "s"}`}
+      aria-label={t("dock.preview.groups", { count: geo.stacks.length })}
       className={className}
       style={{ position: "relative", width: w, height: h, color: "hsl(var(--foreground))" }}
     >

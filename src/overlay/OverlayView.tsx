@@ -39,7 +39,7 @@ import {
   type PanelId,
   useDockState,
 } from "./dock";
-import { FOCUS_TOOLTIP, focusMode, isShowing, nextFocus, toggleAction } from "./dockControl";
+import { focusTooltip, focusMode, isShowing, nextFocus, toggleAction } from "./dockControl";
 import { hideTransient, readDock } from "./dockPersistence";
 import { TranscriptTabMeters } from "./TranscriptPanel";
 import { SHORT_ASSISTANT_PX, SHORT_TRANSCRIPT_PX, useElementSize } from "./useElementSize";
@@ -73,6 +73,8 @@ import { toggleStealthMode } from "../hooks/useGlobalShortcut";
 import { formatShortcut, isMacPlatform } from "../lib/shortcutLabel";
 import { formatDuration } from "../lib/utils";
 import { MeetingWorkspaceChip } from "../workspace/MeetingWorkspaceChip";
+import { useT } from "../i18n";
+import { ActionTip } from "./ActionTip";
 
 /** Panels the header buttons and keys open on the fly; Escape closes the last of them. */
 /** Below this header width the view toggles collapse into one menu. */
@@ -87,6 +89,7 @@ let returnFocusToSettings = false;
 
 // ════════════════════════════════════════════════════════════════
 export function OverlayView() {
+  const t = useT("overlay");
   const activeMeeting = useMeetingStore((s) => s.activeMeeting);
   const recordingEnabled = useConfigStore((s) => s.recordingEnabled);
   const audioMode = useMeetingStore((s) => s.audioMode);
@@ -110,7 +113,7 @@ export function OverlayView() {
   useEffect(() => {
     if (!returnFocusToSettings) return;
     returnFocusToSettings = false;
-    document.querySelector<HTMLElement>('button[aria-label="Settings"]')?.focus();
+    document.querySelector<HTMLElement>('button[data-header-btn="settings"]')?.focus();
   }, []);
 
   // ── Dock: every panel of the window lives in one dock, mounted once ──
@@ -281,9 +284,9 @@ export function OverlayView() {
   useTranslation();
 
   const handleEndMeeting = useCallback(async () => {
-    try { await endMeetingFlow(); showToast("Meeting ended", "info"); }
-    catch (err) { showToast(err instanceof Error ? err.message : "Couldn't end meeting", "error"); }
-  }, [endMeetingFlow]);
+    try { await endMeetingFlow(); showToast(t("toasts.meetingEnded"), "info"); }
+    catch (err) { showToast(err instanceof Error ? err.message : t("toasts.endFailed"), "error"); }
+  }, [endMeetingFlow, t]);
 
   const handleTranslateAll = useCallback(async () => {
     const meetingId = activeMeeting?.id;
@@ -291,16 +294,16 @@ export function OverlayView() {
     try {
       const { total, alreadyDone, newlyTranslated } = await translateBatch(meetingId, targetLang);
       if (newlyTranslated === 0) {
-        showToast(`All ${total} segments already translated`, "info");
+        showToast(t("toasts.alreadyTranslated", { total }), "info");
       } else if (alreadyDone > 0) {
-        showToast(`Translated ${newlyTranslated} new segments (${alreadyDone} already cached, ${total} total)`, "success");
+        showToast(t("toasts.translatedSome", { newlyTranslated, alreadyDone, total }), "success");
       } else {
-        showToast(`Translated all ${total} segments`, "success");
+        showToast(t("toasts.translatedAll", { total }), "success");
       }
     } catch (err) {
-      showToast(`Batch translation failed: ${err}`, "error");
+      showToast(t("toasts.batchFailed", { error: String(err) }), "error");
     }
-  }, [activeMeeting?.id, targetLang]);
+  }, [activeMeeting?.id, targetLang, t]);
 
   // Hide the overlay and show the dashboard; the overlay keeps its meeting
   // view, so RETURN, Ctrl+B or the tray bring it straight back.
@@ -331,14 +334,33 @@ export function OverlayView() {
   // (every one still reachable, with its key and state).
   const [headerRef, headerSize] = useElementSize<HTMLDivElement>();
   const compactHeader = headerSize.w > 0 && headerSize.w < COMPACT_HEADER_PX;
+  const opacityPercent = Math.round(overlayOpacity * 100);
   const moreItems: MenuItemSpec[] = [
-    { id: "focus", label: FOCUS_TOOLTIP[mode], onSelect: cycleLayout },
-    { id: "stats", label: "Speaker stats", hint: <Kbd>S</Kbd>, checked: statsOpen, separatorBefore: true, onSelect: () => togglePanel("stats") },
-    { id: "bookmarks", label: "Bookmarks", hint: <Kbd>K</Kbd>, checked: bookmarksOpen, onSelect: () => togglePanel("bookmarks") },
-    { id: "calllog", label: "AI call log", checked: logOpen, onSelect: () => togglePanel("calllog") },
-    { id: "devlog", label: "Dev log", hint: <Kbd>Ctrl+Shift+L</Kbd>, checked: devLogOpen, onSelect: () => togglePanel("devlog") },
-    { id: "opacity", label: `Transparency: ${Math.round(overlayOpacity * 100)}% (cycle)`, separatorBefore: true, onSelect: cycleOpacity },
+    { id: "focus", label: focusTooltip(mode), onSelect: cycleLayout },
+    { id: "stats", label: t("header.menu.stats"), hint: <Kbd>S</Kbd>, checked: statsOpen, separatorBefore: true, onSelect: () => togglePanel("stats") },
+    { id: "bookmarks", label: t("header.menu.bookmarks"), hint: <Kbd>K</Kbd>, checked: bookmarksOpen, onSelect: () => togglePanel("bookmarks") },
+    { id: "calllog", label: t("header.menu.callLog"), checked: logOpen, onSelect: () => togglePanel("calllog") },
+    { id: "devlog", label: t("header.menu.devLog"), hint: <Kbd>Ctrl+Shift+L</Kbd>, checked: devLogOpen, onSelect: () => togglePanel("devlog") },
+    { id: "opacity", label: t("header.menu.transparency", { percent: opacityPercent }), separatorBefore: true, onSelect: cycleOpacity },
   ];
+
+  // The header's names (they are also the buttons' accessible names) and their help.
+  const muteYouLabel = mutedYou ? t("header.unmuteYou") : t("header.muteYou");
+  const muteThemLabel = mutedThem ? t("header.unmuteThem") : t("header.muteThem");
+  const statsLabel = t("header.withKey", { name: t("header.stats"), key: "S" });
+  const bookmarksLabel = t("header.withKey", { name: t("header.bookmarks"), key: "K" });
+  const devLogLabel = t("header.withKey", { name: t("header.devLog"), key: "Ctrl+Shift+L" });
+  const stealthKeys = formatShortcut(stealthShortcut);
+  const stealthLabel = stealthMode
+    ? t("header.stealth.hiddenAria", { shortcut: stealthKeys })
+    : t("header.stealth.visibleAria", { shortcut: stealthKeys });
+  const backKeys = formatShortcut("CmdOrCtrl+B");
+  const minimizeName = stealthHide
+    ? isMacPlatform()
+      ? t("header.minimize.menuBar")
+      : t("header.minimize.tray")
+    : t("header.minimize.dashboard");
+  const minimizeLabel = t("header.minimize.aria", { name: minimizeName, shortcut: backKeys });
 
   // Each panel keeps its identity (a stable element at a stable place), so none of
   // them remounts when the layout changes.
@@ -349,7 +371,7 @@ export function OverlayView() {
   const shortAssistant = assistantSize.h > 0 && assistantSize.h < SHORT_ASSISTANT_PX;
   const panels = {
     transcript: {
-      title: "Transcript",
+      title: t("panels.transcript"),
       reading: true,
       // At the smallest window the lines come first: a few of them stay readable beside the Assistant.
       minH: 144,
@@ -360,7 +382,7 @@ export function OverlayView() {
       ),
     },
     assistant: {
-      title: "Assistant",
+      title: t("panels.assistant"),
       reading: true,
       minH: 124,
       node: (
@@ -375,11 +397,11 @@ export function OverlayView() {
         </div>
       ),
     },
-    notes: { title: "Live notes", reading: true, node: <NotesPanel /> },
-    brief: { title: "Brief", reading: true, node: <BriefPanel /> },
-    points: { title: "Talking points", reading: true, node: <PointsPanel /> },
+    notes: { title: t("panels.notes"), reading: true, node: <NotesPanel /> },
+    brief: { title: t("panels.brief"), reading: true, node: <BriefPanel /> },
+    points: { title: t("panels.points"), reading: true, node: <PointsPanel /> },
     bookmarks: {
-      title: "Bookmarks",
+      title: t("panels.bookmarks"),
       node: (
         <div className="min-h-0 flex-1 overflow-y-auto [&>div]:max-h-none">
           <BookmarkPanel />
@@ -387,20 +409,20 @@ export function OverlayView() {
       ),
     },
     stats: {
-      title: "Stats",
+      title: t("panels.stats"),
       node: (
         <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
           <SpeakerStatsPanel isOpen />
         </div>
       ),
     },
-    calllog: { title: "AI Call Log", reading: true, node: <CallLogPanel embedded onClose={() => togglePanel("calllog")} /> },
-    devlog: { title: "Dev Log", node: <DevLogEmbedded onClose={() => togglePanel("devlog")} /> },
+    calllog: { title: t("panels.calllog"), reading: true, node: <CallLogPanel embedded onClose={() => togglePanel("calllog")} /> },
+    devlog: { title: t("panels.devlog"), node: <DevLogEmbedded onClose={() => togglePanel("devlog")} /> },
   } satisfies Record<string, DockPanelDef>;
   const menuPanels = useMemo(
     () => Object.fromEntries(Object.entries(panels).map(([id, p]) => [id, { title: p.title }])),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
+    [t],
   );
 
   return (
@@ -420,12 +442,12 @@ export function OverlayView() {
             {meetingTitle}
           </span>
           {recordingEnabled && (
-            <div className="flex items-center gap-1.5 rounded-full bg-destructive/20 px-2.5 py-0.5 ring-1 ring-destructive/10" role="status" aria-label="Recording in progress">
+            <div className="flex items-center gap-1.5 rounded-full bg-destructive/20 px-2.5 py-0.5 ring-1 ring-destructive/10" role="status" aria-label={t("header.recording")}>
               <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive opacity-75" />
                 <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-destructive" />
               </span>
-              <span className="text-meta font-semibold text-destructive tracking-wide">REC</span>
+              <span className="text-meta font-semibold text-destructive tracking-wide">{t("header.rec")}</span>
             </div>
           )}
           {/* Mode badge */}
@@ -433,7 +455,7 @@ export function OverlayView() {
             className="text-[9px] font-bold tracking-wider px-1.5 py-0.5 rounded"
             style={{ color: audioMode === "online" ? "hsl(var(--primary-text))" : "hsl(var(--violet-text))", backgroundColor: MODE_COLORS[audioMode].bg }}
           >
-            {audioMode === "online" ? "ONLINE" : "IN-PERSON"}
+            {audioMode === "online" ? t("header.online") : t("header.inPerson")}
           </span>
           {/* Scenario chip */}
           <span className="text-[10px] text-muted-foreground px-1.5 py-0.5 rounded bg-white/5">
@@ -445,7 +467,7 @@ export function OverlayView() {
 
         <div className="flex flex-wrap items-center justify-end gap-1">
           {/* Mute controls */}
-          <Tooltip content={mutedYou ? "Unmute mic (You)" : "Mute mic (You)"}>
+          <Tooltip content={<ActionTip name={muteYouLabel} shortcut="M" help={mutedYou ? t("header.help.unmuteYou") : t("header.help.muteYou")} />}>
           <button
             onClick={toggleMuteYou}
             className={`rounded-lg p-2 transition-all duration-150 cursor-pointer ${
@@ -453,13 +475,13 @@ export function OverlayView() {
                 ? "bg-destructive/15 text-destructive hover:bg-destructive/25"
                 : "text-muted-foreground/60 hover:bg-accent/60 hover:text-foreground"
             }`}
-            aria-label={mutedYou ? "Unmute mic (You)" : "Mute mic (You)"}
+            aria-label={muteYouLabel}
             aria-pressed={mutedYou}
           >
             {mutedYou ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
           </button>
           </Tooltip>
-          <Tooltip content={mutedThem ? "Unmute them" : "Mute them"}>
+          <Tooltip content={<ActionTip name={muteThemLabel} help={mutedThem ? t("header.help.unmuteThem") : t("header.help.muteThem")} />}>
           <button
             onClick={toggleMuteThem}
             className={`rounded-lg p-2 transition-all duration-150 cursor-pointer ${
@@ -467,7 +489,7 @@ export function OverlayView() {
                 ? "bg-destructive/15 text-destructive hover:bg-destructive/25"
                 : "text-muted-foreground/60 hover:bg-accent/60 hover:text-foreground"
             }`}
-            aria-label={mutedThem ? "Unmute them" : "Mute them"}
+            aria-label={muteThemLabel}
             aria-pressed={mutedThem}
           >
             {mutedThem ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
@@ -477,43 +499,48 @@ export function OverlayView() {
           {!compactHeader && <HeaderBtn
             icon={mode === "split" ? <Columns2 className="h-3.5 w-3.5" /> : mode === "ai" ? <PanelLeftClose className="h-3.5 w-3.5" /> : <PanelRightClose className="h-3.5 w-3.5" />}
             onClick={cycleLayout}
-            tooltip={FOCUS_TOOLTIP[mode]}
+            label={focusTooltip(mode)}
+            tip={<ActionTip name={focusTooltip(mode)} help={t("header.help.focus")} />}
           />}
           <LayoutMenuButton state={dock} dispatch={dockDispatch} panels={menuPanels} />
           <div className="w-px h-3.5 bg-border/20 mx-0.5" />
           {compactHeader ? (
             <Menu
-              label="More view options"
+              label={t("header.more")}
               align="end"
               items={moreItems}
               renderTrigger={(props, { open }) => (
-                <button
-                  {...props}
-                  type="button"
-                  aria-label="More view options"
-                  className={`rounded-lg p-2 transition-all duration-150 cursor-pointer ui-focus ${open ? "bg-primary/10 text-primary" : "text-muted-foreground/60 hover:bg-accent/60 hover:text-foreground"}`}
-                >
-                  <MoreHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
+                <Tooltip content={<ActionTip name={t("header.more")} help={t("header.help.more")} />}>
+                  <button
+                    {...props}
+                    type="button"
+                    aria-label={t("header.more")}
+                    className={`rounded-lg p-2 transition-all duration-150 cursor-pointer ui-focus ${open ? "bg-primary/10 text-primary" : "text-muted-foreground/60 hover:bg-accent/60 hover:text-foreground"}`}
+                  >
+                    <MoreHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </Tooltip>
               )}
             />
           ) : (<>
-          <HeaderBtn icon={<BarChart3 className="h-3.5 w-3.5" />} active={statsOpen} onClick={() => togglePanel("stats")} tooltip="Speaker Stats (S)" />
-          <HeaderBtn icon={<Bookmark className="h-3.5 w-3.5" />} active={bookmarksOpen} onClick={() => togglePanel("bookmarks")} tooltip="Bookmarks (K)" />
-          <HeaderBtn icon={<Activity className="h-3.5 w-3.5" />} active={logOpen} onClick={() => togglePanel("calllog")} tooltip="AI Call Log" />
-          <HeaderBtn icon={<Terminal className="h-3.5 w-3.5" />} active={devLogOpen} onClick={() => togglePanel("devlog")} tooltip="Dev Log (Ctrl+Shift+L)" />
+          <HeaderBtn icon={<BarChart3 className="h-3.5 w-3.5" />} active={statsOpen} onClick={() => togglePanel("stats")} label={statsLabel} tip={<ActionTip name={t("header.stats")} shortcut="S" help={t("header.help.stats")} />} />
+          <HeaderBtn icon={<Bookmark className="h-3.5 w-3.5" />} active={bookmarksOpen} onClick={() => togglePanel("bookmarks")} label={bookmarksLabel} tip={<ActionTip name={t("header.bookmarks")} shortcut="K" help={t("header.help.bookmarks")} />} />
+          <HeaderBtn icon={<Activity className="h-3.5 w-3.5" />} active={logOpen} onClick={() => togglePanel("calllog")} label={t("header.callLog")} tip={<ActionTip name={t("header.callLog")} help={t("header.help.callLog")} />} />
+          <HeaderBtn icon={<Terminal className="h-3.5 w-3.5" />} active={devLogOpen} onClick={() => togglePanel("devlog")} label={devLogLabel} tip={<ActionTip name={t("header.devLog")} shortcut="Ctrl+Shift+L" help={t("header.help.devLog")} />} />
           </>)}
           <HeaderBtn
             icon={stealthMode ? <ScreenShareOff className="h-3.5 w-3.5" /> : <ScreenShare className="h-3.5 w-3.5" />}
             active={stealthMode}
             onClick={() => { toggleStealthMode().catch(() => {}); }}
-            tooltip={`${stealthMode ? "Hidden from screen share — click to show" : "Visible in screen share — click to hide"} (${formatShortcut(stealthShortcut)})`}
+            label={stealthLabel}
+            tip={<ActionTip name={stealthMode ? t("header.stealth.hiddenName") : t("header.stealth.visibleName")} shortcut={stealthKeys} help={stealthMode ? t("header.help.stealthHidden") : t("header.help.stealthVisible")} />}
           />
-          {!compactHeader && <HeaderBtn icon={<Eye className="h-3.5 w-3.5" />} onClick={cycleOpacity} tooltip={`Transparency: ${Math.round(overlayOpacity * 100)}% (click to cycle)`} />}
-          <HeaderBtn icon={<Settings className="h-3.5 w-3.5" />} onClick={() => { returnFocusToSettings = true; setCurrentView("settings"); }} tooltip="Settings" />
-          <HeaderBtn icon={<Minus className="h-3.5 w-3.5" />} onClick={handleMinimizeToDashboard} tooltip={stealthHide ? `Hide to ${isMacPlatform() ? "menu bar" : "tray"} (${formatShortcut("CmdOrCtrl+B")} brings it back)` : `Minimize to Dashboard (${formatShortcut("CmdOrCtrl+B")} brings it back)`} />
+          {!compactHeader && <HeaderBtn icon={<Eye className="h-3.5 w-3.5" />} onClick={cycleOpacity} label={t("header.transparency.aria", { percent: opacityPercent })} tip={<ActionTip name={t("header.transparency.name", { percent: opacityPercent })} help={t("header.help.transparency")} />} />}
+          <HeaderBtn id="settings" icon={<Settings className="h-3.5 w-3.5" />} onClick={() => { returnFocusToSettings = true; setCurrentView("settings"); }} label={t("header.settings")} tip={<ActionTip name={t("header.settings")} help={t("header.help.settings")} />} />
+          <HeaderBtn icon={<Minus className="h-3.5 w-3.5" />} onClick={handleMinimizeToDashboard} label={minimizeLabel} tip={<ActionTip name={minimizeName} shortcut={backKeys} help={stealthHide ? t("header.help.minimizeStealth") : t("header.help.minimize")} />} />
 
           {/* Translation controls */}
+          <Tooltip content={<ActionTip name={t("header.translate")} help={t("header.help.translate")} />}>
           <button
             onClick={() => setAutoTranslateActive(!autoTranslateActive)}
             className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-all ${
@@ -521,41 +548,48 @@ export function OverlayView() {
                 ? "bg-primary/10 text-primary ring-1 ring-primary/20"
                 : "text-muted-foreground hover:bg-accent"
             }`}
-            aria-label="Toggle auto-translate"
+            aria-label={t("header.toggleTranslate")}
             aria-pressed={autoTranslateActive}
           >
             <Globe className="h-3 w-3" aria-hidden="true" />
-            {compactHeader ? <span className="sr-only">Translate</span> : "Translate"}
+            {compactHeader ? <span className="sr-only">{t("header.translate")}</span> : t("header.translate")}
           </button>
+          </Tooltip>
 
           {autoTranslateActive && (
             <>
               <div className="flex rounded-md border border-border/30 overflow-hidden">
+                <Tooltip content={<ActionTip name={t("header.inline")} help={t("header.help.inline")} />}>
                 <button
                   onClick={() => setDisplayMode("inline")}
                   className={`px-2 py-0.5 text-[10px] font-medium transition-all ${
                     displayMode === "inline" ? "bg-primary/15 text-primary" : "text-muted-foreground/50"
                   }`}
                 >
-                  Inline
+                  {t("header.inline")}
                 </button>
+                </Tooltip>
+                <Tooltip content={<ActionTip name={t("header.hover")} help={t("header.help.hover")} />}>
                 <button
                   onClick={() => setDisplayMode("hover")}
                   className={`px-2 py-0.5 text-[10px] font-medium border-l border-border/30 transition-all ${
                     displayMode === "hover" ? "bg-primary/15 text-primary" : "text-muted-foreground/50"
                   }`}
                 >
-                  Hover
+                  {t("header.hover")}
                 </button>
+                </Tooltip>
               </div>
+              <Tooltip content={<ActionTip name={t("header.translateAll")} help={t("header.help.translateAll")} />}>
               <button
                 onClick={handleTranslateAll}
                 disabled={isBatchTranslating}
                 className="flex items-center gap-1 rounded-md border border-primary/20 bg-primary/5 px-1.5 py-0.5 text-[10px] font-medium text-primary hover:bg-primary/10 transition-colors disabled:opacity-50 cursor-pointer"
-                aria-label="Translate all past transcript segments"
+                aria-label={t("header.translateAllAria")}
               >
-                {isBatchTranslating ? "Translating..." : "Translate All"}
+                {isBatchTranslating ? t("header.translating") : t("header.translateAll")}
               </button>
+              </Tooltip>
               <span className="text-[10px] text-muted-foreground/40 flex items-center gap-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-success inline-block" />
                 {targetLang.toUpperCase()}
@@ -563,14 +597,16 @@ export function OverlayView() {
             </>
           )}
 
+          <Tooltip content={<ActionTip name={t("header.endMeeting")} help={t("header.help.end")} />}>
           <button
             onClick={handleEndMeeting}
             className="ml-1.5 flex items-center gap-1.5 rounded-lg bg-destructive/10 border border-destructive/20 px-3 py-1.5 text-xs font-semibold text-destructive transition-all duration-150 hover:bg-destructive/20 hover:border-destructive/30 hover:shadow-sm hover:shadow-destructive/10 cursor-pointer"
-            aria-label="End meeting"
+            aria-label={t("header.endMeeting")}
           >
             <Square className="h-3 w-3 fill-current" aria-hidden="true" />
-            End
+            {t("header.end")}
           </button>
+          </Tooltip>
         </div>
       </div>
 
@@ -614,21 +650,21 @@ function ElapsedClock() {
 }
 
 // ── Header Button ──
-function HeaderBtn({ icon, active, onClick, tooltip }: { icon: React.ReactNode; active?: boolean; onClick: () => void; tooltip: string }) {
+// `label` is the accessible name; `tip` is the hover help (name, key, what it does).
+function HeaderBtn({ icon, active, onClick, label, tip, id }: { icon: React.ReactNode; active?: boolean; onClick: () => void; label: string; tip: React.ReactNode; id?: string }) {
   return (
-    <Tooltip content={tooltip}>
+    <Tooltip content={tip}>
       <button
         onClick={onClick}
         className={`rounded-lg p-2 transition-all duration-150 cursor-pointer ui-focus ${
           active ? "bg-primary/10 text-primary" : "text-muted-foreground/60 hover:bg-accent/60 hover:text-foreground"
         }`}
-        aria-label={tooltip}
+        aria-label={label}
         aria-pressed={active}
+        data-header-btn={id}
       >
         {icon}
       </button>
     </Tooltip>
   );
 }
-
-
