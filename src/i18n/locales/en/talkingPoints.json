@@ -287,7 +287,7 @@
   "voice": {
     "inPerson": "In an in-person meeting only the room is transcribed, so your own voice is not separate.",
     "muted": "Your microphone is muted. Unmute it to follow your voice.",
-    "noEngine": "Your side has no speech engine. Choose one in Settings, under Speech."
+    "noEngine": "Your side has no speech engine. Choose one in Settings > STT Providers."
   },
   "doc": {
     "saidIt": "Said it: {{text}}",

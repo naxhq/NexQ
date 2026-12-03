@@ -290,7 +290,7 @@
   "voice": {
     "inPerson": "Em uma reunião presencial, só a sala é transcrita, então a sua própria voz não fica separada.",
     "muted": "Seu microfone está silenciado. Reative-o para acompanhar sua voz.",
-    "noEngine": "O seu lado não tem mecanismo de fala. Escolha um em Configurações, em Fala."
+    "noEngine": "O seu lado não tem mecanismo de fala. Escolha um em Configurações > Provedores de STT."
   },
   "doc": {
     "saidIt": "Dito: {{text}}",

@@ -12,13 +12,6 @@ import { resetWindowPositions } from "../lib/windowReset";
 import { LANGUAGES, useT } from "../i18n";
 import { Button, Segmented, Select, SettingRow, Switch } from "../ui";
 
-/**
- * Whether General shows the Language picker. The catalogs of the six preview languages ship in
- * 3.4.0 only when the translation freeze gate passes; until then the picker stays hidden and the
- * app is English. Flip this to true to show it.
- */
-export const LANGUAGE_PICKER_ENABLED = false;
-
 /** General > Language: English by default, the others are previews you opt into. Switching needs no restart. */
 export function LanguageSetting() {
   const t = useT("settings");
@@ -97,7 +90,7 @@ export function GeneralSettings() {
   return (
     <div className="space-y-6">
       <SettingsSection>
-        {LANGUAGE_PICKER_ENABLED && <LanguageSetting />}
+        <LanguageSetting />
         <SettingRow
           label={t("general.theme.label")}
           description={t("general.theme.description")}

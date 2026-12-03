@@ -59,9 +59,15 @@ describe("settings tabs: hover help on every control", () => {
     await expectNoAxeViolations(container);
   });
 
-  it("the Language picker (hidden until the translation gate passes)", () => {
+  it("the Language picker", () => {
     const { container } = render(<LanguageSetting />);
     expectHelpOnEveryControl(container);
+  });
+
+  it("General shows the Language picker", async () => {
+    render(<GeneralSettings />);
+    await act(async () => {});
+    expect(screen.getAllByText("Language").length).toBeGreaterThan(0);
   });
 
   it("Hide from screen share and the shortcuts", async () => {

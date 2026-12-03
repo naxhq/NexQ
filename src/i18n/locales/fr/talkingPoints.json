@@ -290,7 +290,7 @@
   "voice": {
     "inPerson": "Dans une réunion en présentiel, seule la salle est transcrite, votre propre voix n'est donc pas séparée.",
     "muted": "Votre microphone est coupé. Réactivez-le pour suivre votre voix.",
-    "noEngine": "De votre côté, aucun moteur de reconnaissance vocale n'est choisi. Choisissez-en un dans les paramètres, sous Reconnaissance vocale."
+    "noEngine": "De votre côté, aucun moteur de reconnaissance vocale n'est choisi. Choisissez-en un dans Paramètres > Fournisseurs STT."
   },
   "doc": {
     "saidIt": "Dit : {{text}}",
