@@ -34,14 +34,20 @@ export function SpeakersCard() {
   const inPerson = useMeetingStore((s) => skipYouStt(s.audioMode));
   const { downloads, startDownload, cancelDownload } = useModelDownload();
   const [model, setModel] = useState<SpeakerModelStatus | null>(null);
+  // Whether the voice model's status could be read at all: without it there is no size to show.
+  const [readFailed, setReadFailed] = useState(false);
 
   const refresh = useCallback(() => {
     getSpeakerModelStatus()
       .then((status) => {
         setModel(status);
+        setReadFailed(false);
         setModelReady(status.downloaded);
       })
-      .catch(() => setModel(null));
+      .catch(() => {
+        setModel(null);
+        setReadFailed(true);
+      });
   }, [setModelReady]);
   useEffect(refresh, [refresh]);
 
@@ -88,6 +94,11 @@ export function SpeakersCard() {
       line = t("speakers.statusThisPc", { side });
       break;
     case "needs_model":
+      // No size without a status: say so and offer another try, never "Needs the  voice model".
+      if (!model) {
+        line = readFailed ? t("speakers.statusReadFailed") : null;
+        break;
+      }
       line = busy
         ? t("speakers.statusDownloading", { size, percent: progress && progress.percent > 0 ? `, ${Math.round(progress.percent)}%` : "" })
         : status === "error"
@@ -140,6 +151,13 @@ export function SpeakersCard() {
                 <Tooltip content={t("speakers.downloadHelp", { size })}>
                   <Button size="sm" variant="quiet" onClick={start}>
                     {status === "error" ? t("speakers.tryAgain") : t("speakers.download")}
+                  </Button>
+                </Tooltip>
+              )}
+              {method.kind === "needs_model" && !model && readFailed && (
+                <Tooltip content={t("speakers.retryHelp")}>
+                  <Button size="sm" variant="quiet" onClick={refresh}>
+                    {t("speakers.tryAgain")}
                   </Button>
                 </Tooltip>
               )}

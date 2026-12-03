@@ -413,21 +413,23 @@ describe("a fresh install starts on this PC", () => {
       await store.getState().loadConfig();
       expect(store.getState().meetingAudioConfig).toEqual(config.get("meetingAudioConfig"));
     }
-    // an old config with an AI provider but no audio config still gets the default it always got
+    // an old config with an AI provider but no audio config and no devices gets the local default, never an online engine
     saved.clear();
     saved.set("llmProvider", "openai");
     const old = await freshStore();
     await old.getState().loadConfig();
-    expect(old.getState().meetingAudioConfig).toMatchObject({ you: { stt_provider: "web_speech" }, them: { stt_provider: "deepgram" } });
-    // the top-level default is the engine of the audio config it got (You: Web Speech), written once
-    expect(old.getState().sttProvider).toBe("web_speech");
-    expect(saved.get("sttProvider")).toBe("web_speech");
+    expect(old.getState().meetingAudioConfig).toMatchObject({ you: { stt_provider: "parakeet_tdt" }, them: { stt_provider: "parakeet_tdt" } });
+    expect(JSON.stringify(old.getState().meetingAudioConfig)).not.toMatch(/web_speech|deepgram|windows_native/);
+    // the top-level default is the engine of the audio config it got, written once
+    expect(old.getState().sttProvider).toBe("parakeet_tdt");
+    expect(saved.get("sttProvider")).toBe("parakeet_tdt");
     // so does one that only has a finished first run
     saved.clear();
     saved.set("firstRunCompleted", true);
     const finished = await freshStore();
     await finished.getState().loadConfig();
-    expect(finished.getState().meetingAudioConfig?.you.stt_provider).toBe("web_speech");
+    expect(finished.getState().meetingAudioConfig?.you.stt_provider).toBe("parakeet_tdt");
+    expect(finished.getState().meetingAudioConfig?.them.stt_provider).toBe("parakeet_tdt");
   });
 
   it("the second launch of a fresh install keeps what the first one created", async () => {
@@ -582,7 +584,7 @@ describe("speakers: the Room and a device-only legacy config", () => {
     expect(store.getState().speakers).toEqual({ enabled: false, localOnly: false });
   });
 
-  it("a device-only legacy config (only a microphone and a system device saved) -> Them on Deepgram, speakers on", async () => {
+  it("a device-only legacy config keeps its devices and starts both sides on this PC, speakers off", async () => {
     vocabularyBackend([]);
     saved.clear();
     saved.set("micDeviceId", "Microphone (USB)");
@@ -590,10 +592,34 @@ describe("speakers: the Room and a device-only legacy config", () => {
     saved.set("llmProvider", "openai");
     const store = await freshStore();
     await store.getState().loadConfig();
-    expect(store.getState().meetingAudioConfig).toMatchObject({ you: { stt_provider: "web_speech" }, them: { stt_provider: "deepgram" } });
-    expect(store.getState().speakers).toEqual({ enabled: true, localOnly: false });
-    expect(store.getState().deepgramConfig.diarize).toBe(true);
-    expect(saved.get("speakers")).toEqual({ enabled: true, localOnly: false });
+    expect(store.getState().meetingAudioConfig).toMatchObject({
+      you: { device_id: "Microphone (USB)", stt_provider: "parakeet_tdt" },
+      them: { device_id: "Speakers (Realtek)", stt_provider: "parakeet_tdt" },
+    });
+    expect(store.getState().sttProvider).toBe("parakeet_tdt");
+    expect(store.getState().speakers).toEqual({ enabled: false, localOnly: false });
+    expect(saved.get("speakers")).toEqual({ enabled: false, localOnly: false });
+  });
+
+  it("a device-only legacy config keeps the saved top-level engine where it can run, and never puts Them on a microphone-only engine", async () => {
+    vocabularyBackend([]);
+    for (const [provider, you, them] of [
+      ["web_speech", "web_speech", "parakeet_tdt"],
+      ["windows_native", "windows_native", "parakeet_tdt"],
+      ["deepgram", "deepgram", "deepgram"],
+      ["parakeet_tdt", "parakeet_tdt", "parakeet_tdt"],
+      ["something_unknown", "parakeet_tdt", "parakeet_tdt"],
+    ] as const) {
+      saved.clear();
+      saved.set("micDeviceId", "Microphone (USB)");
+      saved.set("systemDeviceId", "Speakers (Realtek)");
+      saved.set("sttProvider", provider);
+      const store = await freshStore();
+      await store.getState().loadConfig();
+      const cfg = store.getState().meetingAudioConfig;
+      expect([provider, cfg?.you.stt_provider, cfg?.them.stt_provider]).toEqual([provider, you, them]);
+      expect(store.getState().sttProvider).toBe(provider);
+    }
   });
 });
 
