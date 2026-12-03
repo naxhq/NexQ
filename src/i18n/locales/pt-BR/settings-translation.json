@@ -1,0 +1,165 @@
+{
+  "banner": {
+    "active": "Ativo: {{provider}} · {{language}}",
+    "usedFor": "Este provedor será usado para traduzir a transcrição",
+    "connected": "Conectado"
+  },
+  "provider": {
+    "title": "Provedor de tradução",
+    "local": {
+      "title": "Local e offline",
+      "tag": "Grátis · Sem chave de API · Privado",
+      "help": "Estes traduzem neste PC, então o texto da sua transcrição nunca sai dele. Escolha um e depois use Tornar ativo."
+    },
+    "cloud": {
+      "title": "Provedores na nuvem",
+      "tag": "Requer chave de API",
+      "help": "Estes enviam o texto da sua transcrição à empresa indicada para que ela traduza. Você precisa da sua própria chave de API, e o nível gratuito deles tem um limite mensal."
+    },
+    "activeDot": "Provedor ativo, {{status}}",
+    "opusMt": {
+      "help": "Traduz neste PC com pequenos modelos baixáveis, um por par de idiomas. Grátis e privado, mas você baixa um modelo para cada par de que precisar."
+    },
+    "llm": {
+      "label": "Tradução por LLM",
+      "description": "Usa o seu provedor de LLM ativo",
+      "help": "Pede ao seu provedor de IA ativo que traduza, então não precisa de outra chave. Usa os tokens desse provedor, e o texto vai para onde essa IA roda."
+    },
+    "microsoft": {
+      "description": "179 idiomas · 2 mi grátis/mês",
+      "help": "Envia o texto da transcrição ao Microsoft Translator. Precisa de uma chave de API e de uma região do Azure; o nível gratuito cobre cerca de 2 milhões de caracteres por mês."
+    },
+    "google": {
+      "description": "133 idiomas · US$ 20 grátis/mês",
+      "help": "Envia o texto da transcrição ao Google Tradutor. Precisa de uma chave de API; o Google dá um pequeno crédito gratuito por mês."
+    },
+    "deepl": {
+      "description": "31 idiomas · 500 mil grátis/mês",
+      "help": "Envia o texto da transcrição ao DeepL. Precisa de uma chave de API; o nível gratuito cobre 500.000 caracteres por mês."
+    }
+  },
+  "badge": {
+    "available": "Disponível",
+    "ready": "Pronto",
+    "models_one": "{{count}} modelo",
+    "models_many": "{{count}} modelos",
+    "models_other": "{{count}} modelos",
+    "noModels": "Sem modelos",
+    "notReady": "Não está pronto",
+    "hasKey": "Com chave",
+    "noKey": "Sem chave"
+  },
+  "apiKey": {
+    "title": "Chave de API",
+    "label": "Chave de API",
+    "help": "A chave que permite ao NexQ usar este serviço. Ela fica no Gerenciador de Credenciais do Windows, não no arquivo de configurações do NexQ.",
+    "stored": "Chave guardada, digite para substituir",
+    "enter": "Digite a chave de API de {{provider}}",
+    "show": "Mostrar chave de API",
+    "hide": "Ocultar chave de API",
+    "showHelp": "Mostra ou oculta a chave que você digitou.",
+    "saveTest": "Salvar e testar",
+    "test": "Testar conexão",
+    "testHelp": "Salva a chave e envia uma pequena solicitação de teste ao serviço. Isso não troca o seu provedor ativo.",
+    "clear": "Limpar",
+    "clearHelp": "Exclui a chave guardada do Gerenciador de Credenciais do Windows.",
+    "getKey": "Obter uma chave de API grátis",
+    "storedSecurely": "Chave de API guardada com segurança",
+    "enterThenTest": "Digite sua chave e clique em Salvar e testar"
+  },
+  "region": {
+    "label": "Região do Azure",
+    "description": "Região do seu recurso do Azure Translator",
+    "help": "Precisa corresponder à região do seu recurso do Azure Translator, senão as solicitações são recusadas. Use global se o seu recurso não tiver região fixa."
+  },
+  "connection": {
+    "title": "Conexão",
+    "label": "Testar conexão",
+    "help": "Verifica se o seu provedor de IA ativo consegue traduzir. Nada é salvo.",
+    "testHelp": "Envia uma pequena tradução de teste pelo seu provedor de IA ativo.",
+    "makeActive": "Tornar ativo",
+    "makeActiveHelp": "Usa este provedor em todas as traduções novas. As traduções anteriores permanecem como estão.",
+    "setActive": "Definir {{provider}} como provedor de tradução ativo"
+  },
+  "status": {
+    "testing": "Testando...",
+    "testingConnection": "Testando a conexão...",
+    "connectedAvailable": "Conectado, {{languages}} idiomas disponíveis ({{ms}} ms)",
+    "connectedLanguages": "Conectado, {{languages}} idiomas ({{ms}} ms)",
+    "connectionFailed": "Falha na conexão",
+    "testFailed": "Falha no teste"
+  },
+  "language": {
+    "title": "Idioma",
+    "activateHint": "Ative {{provider}} para ver os idiomas com suporte dele",
+    "target": {
+      "label": "Idioma de destino",
+      "description": "Traduzir as transcrições para este idioma",
+      "help": "O idioma para o qual a transcrição é traduzida. Com o OPUS-MT, ele segue o modelo que você ativar."
+    },
+    "source": {
+      "label": "Idioma de origem",
+      "description": "Detectar o idioma de origem automaticamente ou defini-lo explicitamente",
+      "help": "O idioma que está sendo falado. A detecção automática funciona na maioria das reuniões; defina você mesmo se linhas curtas ou com idiomas misturados forem adivinhadas errado.",
+      "auto": "Detecção automática (recomendado)"
+    }
+  },
+  "behavior": {
+    "title": "Comportamento",
+    "selection": {
+      "label": "Barra de tradução ao selecionar",
+      "description": "Mostra um botão de traduzir ao selecionar texto na transcrição",
+      "help": "Um pequeno botão aparece quando você seleciona texto da transcrição, para traduzir só aquele trecho. Desativado: traduza só pelos menus da reunião."
+    },
+    "postMeeting": {
+      "label": "Mostrar traduções na revisão pós-reunião",
+      "description": "Exibe a barra de tradução e as traduções em cache ao revisar reuniões passadas",
+      "help": "Mostra a barra de tradução e as traduções salvas quando você abre uma reunião passada. Desativado: as reuniões passadas mostram só o texto original."
+    },
+    "cache": {
+      "label": "Guardar traduções em cache",
+      "description": "Guarda o texto traduzido localmente para não traduzir o mesmo conteúdo de novo",
+      "help": "Mantém o texto traduzido neste PC para a mesma linha não ser traduzida de novo. Isso economiza tempo e cota, mas traduções antigas são reaproveitadas se você trocar de provedor."
+    }
+  },
+  "lang": {
+    "af": "Africâner",
+    "ar": "Árabe",
+    "bn": "Bengali",
+    "bg": "Búlgaro",
+    "zh": "Chinês (simplificado)",
+    "zh_TW": "Chinês (tradicional)",
+    "cs": "Tcheco",
+    "da": "Dinamarquês",
+    "nl": "Holandês",
+    "en": "Inglês",
+    "et": "Estoniano",
+    "fa": "Persa (farsi)",
+    "fi": "Finlandês",
+    "fr": "Francês",
+    "de": "Alemão",
+    "el": "Grego",
+    "he": "Hebraico",
+    "hi": "Hindi",
+    "hu": "Húngaro",
+    "id": "Indonésio",
+    "it": "Italiano",
+    "ja": "Japonês",
+    "ko": "Coreano",
+    "ms": "Malaio",
+    "no": "Norueguês",
+    "pl": "Polonês",
+    "pt": "Português",
+    "ro": "Romeno",
+    "ru": "Russo",
+    "sk": "Eslovaco",
+    "sl": "Esloveno",
+    "es": "Espanhol",
+    "sv": "Sueco",
+    "th": "Tailandês",
+    "tr": "Turco",
+    "uk": "Ucraniano",
+    "ur": "Urdu",
+    "vi": "Vietnamita"
+  }
+}

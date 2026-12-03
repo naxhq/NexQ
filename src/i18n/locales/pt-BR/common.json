@@ -1,0 +1,22 @@
+{
+  "help": {
+    "about": "Sobre {{label}}",
+    "default": "Padrão: {{value}}",
+    "learnMore": "Saiba mais",
+    "learnMoreAbout": "Saiba mais sobre {{label}}"
+  },
+  "on": "Ativado",
+  "off": "Desativado",
+  "actionNames": {
+    "Assist": "Ajudar",
+    "WhatToSay": "Dizer",
+    "Shorten": "Encurtar",
+    "FollowUp": "Acompanhamento",
+    "Recap": "Recapitulação",
+    "AskQuestion": "Perguntar",
+    "MeetingSummary": "Resumo",
+    "ActionItemsExtraction": "Ações",
+    "BookmarkSuggestions": "Marcadores",
+    "MeetingAsk": "Perguntar à reunião"
+  }
+}

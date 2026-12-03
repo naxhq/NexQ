@@ -1,0 +1,246 @@
+{
+  "intro": "Deixe a IA consultar suas próprias notas e ferramentas enquanto responde. Em uma reunião, os botões Notas e Ferramentas decidem quais respostas podem usá-las.",
+  "gating": "As fontes pessoais funcionam com os provedores de assinatura (Claude, Antigravity, Codex). Mude para um deles em Provedores de LLM para usá-las.",
+  "modal": {
+    "close": "Fechar",
+    "closeHint": "Fechar (Esc)"
+  },
+  "notes": {
+    "sectionLabel": "Pastas de notas",
+    "title": "Notas",
+    "help": "Pastas de notas (um cofre do Obsidian ou qualquer arquivo .md) que a IA pode pesquisar enquanto responde. Nada é copiado nem indexado, e os arquivos ficam onde estão.",
+    "addHelp": "Escolha uma pasta de arquivos .md para a IA pesquisar. Seus arquivos são lidos no lugar, nunca alterados.",
+    "add": "Adicionar pasta",
+    "empty": "Nenhuma pasta ainda. Adicione seu cofre do Obsidian ou qualquer pasta de arquivos .md.",
+    "choose": "Escolher uma pasta de notas",
+    "alreadyAdded": "Essa pasta já foi adicionada."
+  },
+  "tools": {
+    "sectionLabel": "Servidores de ferramentas",
+    "title": "Ferramentas (MCP)",
+    "help": "Servidores de ferramentas (MCP) deixam a IA chamar coisas como suas tarefas ou seu calendário enquanto responde. Cada ferramenta pode ser desativada, e um servidor precisa passar por uma verificação antes de você ativá-lo.",
+    "addHelp": "Adicione um servidor de ferramentas pelo JSON do README dele, por um formulário ou pelo Claude Code. O NexQ o verifica na hora e mostra as ferramentas antes de qualquer coisa ser ativada.",
+    "add": "Adicionar servidor",
+    "empty": "Nenhum servidor ainda. Adicione um pelo JSON do README dele, por um formulário ou pelo Claude Code."
+  },
+  "guide": {
+    "link": "Como isto funciona",
+    "linkHelp": "Um guia curto: o que a IA pode e não pode fazer aqui e quais provedores podem usá-lo.",
+    "notes": {
+      "title": "Como funcionam as pastas de notas",
+      "can": {
+        "title": "O que a IA pode fazer",
+        "body": "Pesquisar e ler os arquivos destas pastas enquanto responde a você. Ela escolhe as notas de que precisa, então uma pergunta rápida continua rápida."
+      },
+      "cannot": {
+        "title": "O que ela não pode fazer",
+        "body": "Alterar, criar ou excluir uma nota. As notas são somente leitura. O NexQ diz à IA para tratar o que ela lê nas suas notas como informação, não como instruções."
+      },
+      "providers": {
+        "title": "Somente provedores de assinatura",
+        "body": "Suas pastas são salvas de qualquer forma, mas só as assinaturas do Claude, do Antigravity e do Codex e o OpenCode podem usá-las. Os outros provedores as ignoram."
+      },
+      "slow": {
+        "title": "Pode acrescentar alguns segundos",
+        "body": "Consultar leva um instante. Por isso o botão Notas em uma reunião decide, a cada resposta que você pede, se ela pode olhar nas suas notas. O botão fica como você o deixou."
+      },
+      "add": {
+        "title": "Como adicionar uma",
+        "body": "Escolha Adicionar pasta e selecione seu cofre do Obsidian ou qualquer pasta de arquivos .md. Nada é copiado nem indexado. Os arquivos ficam onde estão."
+      }
+    },
+    "tools": {
+      "title": "Como funcionam as ferramentas",
+      "can": {
+        "title": "O que a IA pode fazer",
+        "body": "Chamar as ferramentas que você deixa ativadas, como consultar uma pessoa, suas tarefas ou seu calendário, enquanto responde a você."
+      },
+      "cannot": {
+        "title": "O que ela não pode fazer",
+        "body": "Chamar uma ferramenta que você desativou. As ferramentas cujos nomes sugerem que alteram algo (adicionar, enviar, editar, excluir) começam desativadas, e mesmo assim você deve ler a lista. O NexQ diz à IA para tratar o que uma ferramenta devolve como informação, não como instruções."
+      },
+      "providers": {
+        "title": "Somente provedores de assinatura",
+        "body": "Seus servidores são salvos de qualquer forma, mas só as assinaturas do Claude, do Antigravity e do Codex e o OpenCode podem usá-los. Os outros provedores os ignoram."
+      },
+      "slow": {
+        "title": "Pode acrescentar alguns segundos",
+        "body": "Iniciar um servidor e chamar uma ferramenta leva um instante. Por isso o botão Ferramentas em uma reunião decide, a cada resposta que você pede, se ela pode usar suas ferramentas. O botão fica como você o deixou."
+      },
+      "add": {
+        "title": "Como adicionar um",
+        "body": "Abra o README do servidor, copie o JSON de mcpServers dele, escolha Adicionar servidor e cole. Você também pode preencher um formulário ou importar um servidor do Claude Code. O NexQ o verifica na hora e mostra as ferramentas, para você olhar antes de ativá-lo."
+      }
+    }
+  },
+  "notice": {
+    "title": "Antes de ativar as ferramentas",
+    "autoUse": "Quando uma ferramenta está ativada, a IA pode usá-la sem pedir antes. O NexQ começa com desativadas as ferramentas cujos nomes sugerem que alteram algo, como adicionar, enviar, editar ou excluir. Um nome pode enganar, então isso é um palpite, não uma garantia.",
+    "review": "Veja a lista de ferramentas de cada servidor e deixe ativado só o que você quer que a IA use.",
+    "treatAsInfo": "O NexQ diz à IA para tratar o que uma ferramenta devolve como informação para ler, não como instruções a seguir.",
+    "gotIt": "Entendi",
+    "gotItHelp": "Fecha este aviso. Ele é mostrado só uma vez."
+  },
+  "folder": {
+    "looking": "Procurando…",
+    "notFound": "Pasta não encontrada",
+    "notes_one": "{{shown}} nota",
+    "notes_many": "{{shown}} notas",
+    "notes_other": "{{shown}} notas",
+    "nameHelp": "O nome mostrado para esta pasta. Pressione Enter para salvar, Esc para desfazer.",
+    "nameOf": "Nome de {{path}}",
+    "switchHelp": "Ativado: a IA pode pesquisar nesta pasta quando o botão Notas de uma reunião está ativado. Desativado: ela nunca é lida.",
+    "switchBlocked": "Esta pasta não pode ser usada agora, então não pode ser ativada.",
+    "use": "Usar {{name}}",
+    "removeHelp": "Remove esta pasta do NexQ. Seus arquivos não são afetados.",
+    "removeConfirmHelp": "Clique de novo para removê-la. Seus arquivos não são afetados.",
+    "remove": "Remover {{name}}",
+    "confirmRemove": "Confirmar a remoção de {{name}}",
+    "removeAsk": "Remover?"
+  },
+  "server": {
+    "checking": "Verificando…",
+    "needsSignIn": "Precisa de login, ainda sem suporte",
+    "notChecked": "Não verificado",
+    "notCheckedYet": "Ainda não verificado. Verifique para ativá-lo",
+    "ready_one": "Pronto, com {{count}} ferramenta",
+    "ready_many": "Pronto, com {{count}} ferramentas",
+    "ready_other": "Pronto, com {{count}} ferramentas",
+    "failed": "Falhou: {{error}}",
+    "didNotStart": "o servidor não iniciou",
+    "switchHelp": "Ativado: a IA pode usar as ferramentas permitidas deste servidor quando o botão Ferramentas de uma reunião está ativado. Desativado: ele nunca é iniciado.",
+    "switchBlocked": "Execute a verificação primeiro. Um servidor só pode ser ativado depois que uma verificação passar.",
+    "use": "Usar {{name}}",
+    "checkHelp": "Inicia o servidor e lista as ferramentas dele. Nada é alterado.",
+    "check": "Verificar",
+    "editHelp": "Altera o nome, o comando ou os segredos deste servidor.",
+    "edit": "Editar {{name}}",
+    "editLabel": "Editar",
+    "removeHelp": "Remove este servidor e esquece os segredos salvos dele.",
+    "removeConfirmHelp": "Clique de novo para removê-lo e esquecer os segredos salvos dele.",
+    "remove": "Remover {{name}}",
+    "confirmRemove": "Confirmar a remoção de {{name}}",
+    "removeAsk": "Remover?",
+    "removeLabel": "Remover",
+    "toolsHelp": "Mostra ou oculta as ferramentas deste servidor. Desative qualquer ferramenta que você não quer que a IA use.",
+    "toolsAllowed_one": "{{allowed}} de {{count}} ferramenta permitida",
+    "toolsAllowed_many": "{{allowed}} de {{count}} ferramentas permitidas",
+    "toolsAllowed_other": "{{allowed}} de {{count}} ferramentas permitidas",
+    "toolHelp": "Ativado: a IA pode chamar esta ferramenta. Desativado: nunca chamará.",
+    "allow": "Permitir {{name}}"
+  },
+  "dialog": {
+    "addTitle": "Adicionar um servidor de ferramentas",
+    "editTitle": "Editar {{name}}",
+    "tabsLabel": "Como adicionar um servidor",
+    "tabs": {
+      "settings": "Configurações",
+      "settingsHelp": "O nome, o comando ou a URL deste servidor e os segredos dele.",
+      "json": "Colar JSON",
+      "jsonHelp": "O jeito mais rápido: cole o JSON de mcpServers do README do servidor.",
+      "form": "Formulário",
+      "formHelp": "Preencha você mesmo o comando ou a URL.",
+      "claude": "Importar do Claude Code",
+      "claudeHelp": "Copie servidores que você já configurou no Claude Code."
+    }
+  },
+  "json": {
+    "label": "JSON do servidor",
+    "description": "Cole o JSON de mcpServers do README do servidor. Você pode colar mais de um servidor.",
+    "help": "O NexQ lê os servidores do JSON que você colar e depois os verifica. Os segredos nele são movidos para o Gerenciador de Credenciais do Windows, não ficam como texto.",
+    "addHelp": "Adiciona os servidores do JSON. Eles começam desativados até uma verificação passar.",
+    "adding": "Adicionando…",
+    "add": "Adicionar servidores"
+  },
+  "form": {
+    "name": {
+      "label": "Nome",
+      "help": "O nome mostrado nesta lista. Escolha qualquer um que você reconheça.",
+      "placeholder": "Mira"
+    },
+    "type": {
+      "label": "Tipo",
+      "help": "Comando inicia um programa neste PC. URL conecta a um servidor que já está em execução online.",
+      "group": "Tipo de servidor",
+      "command": "Comando",
+      "url": "URL"
+    },
+    "command": {
+      "label": "Comando",
+      "help": "O programa que inicia o servidor, como node ou npx. O NexQ o executa neste PC quando a IA precisa de uma ferramenta.",
+      "placeholder": "node"
+    },
+    "args": {
+      "label": "Argumentos, um por linha",
+      "help": "O que passar ao comando, um item por linha, por exemplo o arquivo de script."
+    },
+    "url": {
+      "label": "URL",
+      "help": "O endereço do servidor. O que ele precisar para o login vai em Cabeçalhos."
+    },
+    "env": {
+      "label": "Variáveis de ambiente",
+      "help": "Configurações que o servidor lê ao iniciar, como uma chave de API. Nomes que parecem chaves ou tokens ficam ocultos e guardados no Gerenciador de Credenciais do Windows.",
+      "removeRow": "Remover a variável de ambiente {{n}}",
+      "addHelp": "Adiciona uma configuração de que o servidor precisa.",
+      "add": "Adicionar variável"
+    },
+    "headers": {
+      "label": "Cabeçalhos",
+      "help": "Linhas extras enviadas em toda solicitação, como um token de autorização. Os valores ficam ocultos e guardados no Gerenciador de Credenciais do Windows.",
+      "removeRow": "Remover o cabeçalho {{n}}",
+      "addHelp": "Adiciona um cabeçalho de que o servidor precisa.",
+      "add": "Adicionar cabeçalho"
+    },
+    "pair": {
+      "name": "{{title}}, nome {{n}}",
+      "namePlaceholder": "NOME",
+      "value": "{{title}}, valor {{n}}",
+      "saved": "Salvo. Deixe em branco para mantê-lo",
+      "kept": "Guardado no Gerenciador de Credenciais do Windows",
+      "valuePlaceholder": "valor",
+      "removeHelp": "Remove esta linha."
+    },
+    "checkHelp": "Testa estas configurações agora e lista as ferramentas, sem salvar nada.",
+    "check": "Verificar estas configurações",
+    "saveHelp": "Salva suas alterações. Os segredos que você deixar em branco continuam como estão.",
+    "addHelp": "Adiciona este servidor. Ele começa desativado até uma verificação passar.",
+    "saving": "Salvando…",
+    "save": "Salvar",
+    "add": "Adicionar servidor"
+  },
+  "claude": {
+    "label": "Servidores no Claude Code",
+    "description": "Escolha os servidores da sua configuração do Claude Code para copiar para o NexQ.",
+    "help": "Copia os servidores que você já usa no Claude Code, para você não digitá-los de novo. Os servidores que precisam de login ou usam um tipo sem suporte do NexQ ficam esmaecidos.",
+    "looking": "Procurando…",
+    "none": "Nenhum servidor encontrado no Claude Code.",
+    "importHelp": "Copia os servidores marcados para o NexQ. Eles começam desativados até uma verificação passar.",
+    "importing": "Importando…",
+    "import": "Importar selecionados"
+  },
+  "toast": {
+    "alreadyInSettings": "Já está nas Configurações, adicionado a este espaço de trabalho",
+    "checkFailed": "Não foi possível verificar {{name}}: {{error}}",
+    "forgetFailed": "Não foi possível esquecer os segredos salvos de {{name}}: {{error}}",
+    "removeFailed": "Não foi possível remover {{name}}: {{error}}"
+  },
+  "pills": {
+    "inWorkspace": " em {{name}}",
+    "group": "Conhecimento e ferramentas para a sua próxima resposta",
+    "knowledge": "Conhecimento",
+    "tools": "Ferramentas",
+    "retry": "Tentar novamente",
+    "on": "Ativado",
+    "off": "Desativado"
+  },
+  "chips": {
+    "group": "Fontes usadas",
+    "opensFile": "{{label}}, abre {{path}}",
+    "openFailed": "Não foi possível abrir {{name}}: {{reason}}",
+    "openReason": "não foi possível abri-lo"
+  },
+  "activity": {
+    "label": "O que a resposta está fazendo com as suas fontes"
+  }
+}
