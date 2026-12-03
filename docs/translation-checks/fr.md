@@ -106,3 +106,34 @@ Result: 100 of 100 kept (100%), target 95%. Rows marked "kept (wording differs)"
 | 98 | workspace:meetings.search | Search meetings | Rechercher des réunions | Search meetings | yes |
 | 99 | workspace:recap.allWritten | All recaps are written. | Tous les récapitulatifs sont rédigés. | All recaps are written. | yes |
 | 100 | workspace:dialog.titleSettings | Settings for {{name}} | Paramètres de {{name}} | Settings for {{name}} | yes |
+
+## Delta (3.4.0)
+
+This pass added 293 keys (every English key the catalog lacked, plural `_many` forms included) and updated 17 existing values for the 27 reworded English keys (em dashes removed, `Settings > LLM Providers`, `STT Providers` tab); the other 10 already matched. Settings tab names in running text now match `settings:nav.tabs` (Fournisseurs LLM, Fournisseurs STT, Général); the built-in scenario names and hotkey names in `app` equal the `settings` ones.
+
+Spot check: 20 of the new or changed strings (evenly spread over the sorted list of new and changed keys, 25 characters or more) were back-translated from the French alone, then compared.
+
+Result: 20 of 20 kept (100%).
+
+| # | Key | English | French | Back-translation | Kept |
+| --- | --- | --- | --- | --- | --- |
+| 1 | app:agentFallback.limitUsing | {{agent}} usage limit reached: using {{provider}} | Limite d'utilisation atteinte pour {{agent}} : passage à {{provider}} | Usage limit reached for {{agent}}: switching to {{provider}} | yes |
+| 2 | app:capture.reconnecting.you | Reconnecting your microphone… | Reconnexion de votre microphone… | Reconnecting your microphone… | yes |
+| 3 | app:detected.undoFailed | Couldn't undo the meeting | Impossible d'annuler la réunion | Unable to undo the meeting | yes |
+| 4 | app:liveBriefStore.noMeeting | No meeting is running, so there is nothing to change. | Aucune réunion en cours, il n'y a donc rien à modifier. | No meeting in progress, so there is nothing to change. | yes |
+| 5 | app:modelDownload.failed | Download failed: {{error}} | Échec du téléchargement : {{error}} | Download failed: {{error}} | yes |
+| 6 | app:pills.serverTools | {{label}} ({{allowed}} of {{total}} tools) | {{label}} ({{allowed}} outils sur {{total}}) | {{label}} ({{allowed}} tools out of {{total}}) | yes |
+| 7 | app:postMeetingNotice.summary.live | Auto-Summary now runs after each meeting with {{provider}}. | Le résumé automatique s'exécute désormais après chaque réunion avec {{provider}}. | The automatic summary now runs after each meeting with {{provider}}. | yes |
+| 8 | app:requestJson.notObject | Must be a JSON object, like {"top_p": 0.9} | Doit être un objet JSON, comme {"top_p": 0.9} | Must be a JSON object, like {"top_p": 0.9} | yes |
+| 9 | app:scope.chip.default | Action default | Valeur par défaut de l'action | The action's default value | yes |
+| 10 | app:scope.wholeFirstAnswer | Whole meeting (first answer) | Toute la réunion (première réponse) | The whole meeting (first answer) | yes |
+| 11 | app:shortcuts.saveFailed | Couldn't finish saving the meeting | Impossible de terminer l'enregistrement de la réunion | Unable to finish saving the meeting | yes |
+| 12 | app:updater.endMeetingOk | End & update | Terminer et mettre à jour | End and update | yes |
+| 13 | app:usage.promptOut | {{prompt}} / {{out}} out | {{prompt}} / {{out}} en sortie | {{prompt}} / {{out}} as output | yes |
+| 14 | audio:sttHint.fluxEnglishOnlyMulti | Flux transcribes English only. Switch to Flux Multilingual or Nova-3 for this language. | Flux ne transcrit que l'anglais. Passez à Flux Multilingual ou à Nova-3 pour cette langue. | Flux only transcribes English. Switch to Flux Multilingual or Nova-3 for this language. | yes |
+| 15 | audio:sttHint.sherpaSenseVoice | This Sherpa-ONNX model doesn't cover this language. Choose SenseVoice Small, or another provider for this language. | Ce modèle Sherpa-ONNX ne couvre pas cette langue. Pour cette langue, choisissez SenseVoice Small ou un autre fournisseur. | This Sherpa-ONNX model does not cover this language. For this language, choose SenseVoice Small or another provider. | yes |
+| 16 | chat:store.renameFailed | Couldn't rename the chat: {{error}} | Impossible de renommer le chat : {{error}} | Unable to rename the chat: {{error}} | yes |
+| 17 | common:retention.run.transcripts | {{transcripts}} deleted | Supprimé : {{transcripts}} | Deleted: {{transcripts}} | yes |
+| 18 | liveNotes:store.stopFailed | Could not stop the notes. Try again. | Impossible d'arrêter les notes. Réessayez. | Unable to stop the notes. Try again. | yes |
+| 19 | models:manager.toast.addedFilesOnly | Added "{{name}}" (Files only). It reads recordings; it cannot be used live. | « {{name}} » ajouté (fichiers uniquement). Il lit les enregistrements ; il ne peut pas être utilisé en direct. | "{{name}}" added (files only). It reads recordings; it cannot be used live. | yes |
+| 20 | settings-stt:apiKey.messages.notSavedCreds | Connection failed: credentials not saved | Échec de la connexion : identifiants non enregistrés | Connection failed: credentials not saved | yes |

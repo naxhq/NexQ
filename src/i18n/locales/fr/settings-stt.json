@@ -129,7 +129,7 @@
     "placeholder": {
       "loading": "Vérification des identifiants enregistrés…",
       "mai": "Saisissez à nouveau la clé d'API pour tester la région mise à jour",
-      "stored": "Clé enregistrée, saisissez pour la remplacer",
+      "stored": "Clé enregistrée. Saisissez pour la remplacer",
       "optional": "Facultative pour les serveurs locaux",
       "enter": "Saisissez la clé d'API {{provider}}"
     },
@@ -144,10 +144,10 @@
       "testEndpoint": "Cliquez sur Enregistrer et tester pour vérifier le point de terminaison"
     },
     "messages": {
-      "keptCreds": "Échec de la connexion, les identifiants existants ont été conservés",
-      "notSavedCreds": "Échec de la connexion, identifiants non enregistrés",
-      "success": "Connexion réussie, le fournisseur est prêt",
-      "keyNotSaved": "Échec de la connexion, clé non enregistrée",
+      "keptCreds": "Échec de la connexion : les identifiants existants ont été conservés",
+      "notSavedCreds": "Échec de la connexion : identifiants non enregistrés",
+      "success": "Connexion réussie : le fournisseur est prêt",
+      "keyNotSaved": "Échec de la connexion : clé non enregistrée",
       "testFailed": "Échec du test : {{error}}",
       "successDot": "Connexion réussie. Le fournisseur est prêt.",
       "connectionFailed": "Échec de la connexion",
@@ -205,9 +205,9 @@
     "button": "Tester la connexion",
     "testing": "Test en cours…",
     "noModel": "Aucun modèle téléchargé. Téléchargez d'abord un modèle ci-dessous.",
-    "readyModels_one": "Prêt, {{count}} modèle disponible",
-    "readyModels_many": "Prêt, {{count}} de modèles disponibles",
-    "readyModels_other": "Prêt, {{count}} modèles disponibles",
+    "readyModels_one": "Prêt : {{count}} modèle disponible",
+    "readyModels_many": "Prêt : {{count}} de modèles disponibles",
+    "readyModels_other": "Prêt : {{count}} modèles disponibles",
     "ready": "Prêt",
     "failed": "Échec de la connexion"
   },

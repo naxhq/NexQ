@@ -73,7 +73,7 @@
   },
   "entry": {
     "answeredIn": "Réponse en {{total}}",
-    "answeredInFirst": "Réponse en {{total}} : premiers mots après {{first}}",
+    "answeredInFirst": "Réponse en {{total}} (premiers mots après {{first}})",
     "temperature": "Température : {{value}}"
   },
   "usage": {
@@ -149,6 +149,6 @@
     },
     "empty": "(vide)",
     "copySection": "Copier la section",
-    "copyFailed": "Copie impossible, essayez de sélectionner le texte manuellement"
+    "copyFailed": "Copie impossible. Essayez de sélectionner le texte manuellement"
   }
 }

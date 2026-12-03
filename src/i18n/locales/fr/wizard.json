@@ -140,7 +140,20 @@
         "both": "Vous et Autres"
       }
     },
-    "shortcuts": "Raccourcis clavier"
+    "shortcuts": "Raccourcis clavier",
+    "shortcutList": {
+      "during": "Pendant la réunion",
+      "global": "Global",
+      "assist": "Déclencher Aider",
+      "assistAnywhere": "Aider depuis n'importe quelle application",
+      "startEnd": "Démarrer / terminer la réunion",
+      "say": "Mode Dire",
+      "shorten": "Mode Raccourcir",
+      "followUp": "Mode Suivi",
+      "recap": "Mode Récapitulatif",
+      "ask": "Mode Demander",
+      "settings": "Ouvrir les paramètres"
+    }
   },
   "audio": {
     "title": "Configuration audio",

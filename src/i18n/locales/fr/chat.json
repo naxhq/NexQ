@@ -287,5 +287,16 @@
     "askAnother": "Pose à nouveau la même question avec un modèle de votre choix. Cette réponse reste en place.",
     "saveToLibrary": "Enregistre cette réponse comme document de l'espace de travail, pour que les réponses suivantes puissent l'utiliser. Vous pouvez la modifier avant l'enregistrement.",
     "addToInstructions": "Ajoute cette réponse aux instructions que l'IA suit à chaque question de cet espace de travail. Vous relisez d'abord le texte et pouvez l'annuler."
+  },
+  "store": {
+    "startFailed": "Impossible de démarrer un chat : {{error}}",
+    "renameFailed": "Impossible de renommer le chat : {{error}}",
+    "deleteFailed": "Impossible de supprimer le chat : {{error}}",
+    "changeFailed": "Impossible de modifier le chat : {{error}}",
+    "settingNotSaved": "Un paramètre n'a pas été enregistré, donc la question n'a pas été envoyée. Vérifiez-le et posez de nouveau votre question.",
+    "stopFailed": "Impossible d'arrêter la réponse : {{error}}",
+    "itemFailed": "Impossible de modifier cet élément : {{error}}",
+    "meetingUseFailed": "Impossible d'utiliser cette réunion : {{error}}",
+    "meetingLeaveOutFailed": "Impossible d'exclure cette réunion : {{error}}"
   }
 }

@@ -157,5 +157,10 @@
     "noModel": "Ce modèle Deepgram n'accepte pas de termes clés. Nova-3 et Flux en acceptent. Ils viennent de votre Vocabulaire.",
     "edit": "Modifier le vocabulaire",
     "editHelp": "Ouvre Paramètres, Vocabulaire, où se trouve la liste."
+  },
+  "engine": {
+    "whisperLocal": "Whisper sur ce PC",
+    "zipformerLocal": "Zipformer sur ce PC",
+    "nemotronLocal": "Nemotron sur ce PC"
   }
 }

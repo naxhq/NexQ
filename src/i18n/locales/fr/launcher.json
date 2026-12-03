@@ -193,8 +193,8 @@
   },
   "stealth": {
     "name": "Masquer lors du partage d'écran",
-    "hidden": "Masqué lors du partage d'écran, cliquer pour afficher ({{shortcut}})",
-    "visible": "Visible dans le partage d'écran, cliquer pour masquer ({{shortcut}})"
+    "hidden": "Masqué lors du partage d'écran. Cliquez pour afficher ({{shortcut}})",
+    "visible": "Visible dans le partage d'écran. Cliquez pour masquer ({{shortcut}})"
   },
   "view": {
     "startFailed": "Impossible de démarrer la réunion",

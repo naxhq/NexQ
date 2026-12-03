@@ -166,7 +166,7 @@
     "goTo": "Aller à ce moment de la transcription",
     "notePlaceholder": "Ajouter une note…",
     "clickToEdit": "Cliquez pour modifier la note",
-    "noNote": "Aucune note, cliquez pour en ajouter",
+    "noNote": "Aucune note. Cliquez pour en ajouter",
     "editNote": "Modifier la note",
     "delete": "Supprimer le signet",
     "updateFailed": "Échec de la mise à jour de la note du signet",

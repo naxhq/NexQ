@@ -233,5 +233,12 @@
     "zh": "chinois",
     "ar": "arabe",
     "hi": "hindi"
+  },
+  "store": {
+    "noMeeting": "Aucune réunion en cours, il n'y a donc rien à modifier.",
+    "unreadable": "Impossible de lire les notes en direct. Réessayez.",
+    "stopFailed": "Impossible d'arrêter les notes. Réessayez.",
+    "offUnconfirmed": "Impossible de confirmer que les notes sont désactivées. Vérifiez de nouveau avant de vous y fier.",
+    "mayStillRun": "Les notes sont peut-être encore actives. Essayez de les désactiver à nouveau."
   }
 }

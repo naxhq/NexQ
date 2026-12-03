@@ -202,7 +202,7 @@
     "loading": "Chargement des modèles…",
     "provider": {
       "label": "Fournisseur de secours",
-      "help": "Une autre IA qui répond à votre place quand {{name}} ne le peut pas, pour que la réunion ne reste pas sans aide. Elle nécessite sa propre configuration dans Paramètres > LLM."
+      "help": "Une autre IA qui répond à votre place quand {{name}} ne le peut pas, pour que la réunion ne reste pas sans aide. Elle nécessite sa propre configuration dans Paramètres > Fournisseurs LLM."
     },
     "model": {
       "label": "Modèle de secours",

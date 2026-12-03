@@ -63,7 +63,18 @@
     "ratingAccuracy": "Précision",
     "ratingAccuracyHelp": "La précision de ce modèle, de 1 à 5 étoiles. Plus d'étoiles signifie moins d'erreurs dans le texte.",
     "ratingSpeed": "Vitesse",
-    "ratingSpeedHelp": "La rapidité de ce modèle, de 1 à 5 étoiles. Plus d'étoiles signifie qu'il suit plus facilement."
+    "ratingSpeedHelp": "La rapidité de ce modèle, de 1 à 5 étoiles. Plus d'étoiles signifie qu'il suit plus facilement.",
+    "toast": {
+      "activatedModel": "Modèle « {{name}} » activé pour {{engine}}",
+      "addedLive": "« {{name}} » ajouté (en direct). Activez-le pour l'utiliser en réunion.",
+      "addedFilesOnly": "« {{name}} » ajouté (fichiers uniquement). Il lit les enregistrements ; il ne peut pas être utilisé en direct.",
+      "deleted": "{{name}} supprimé",
+      "deleteFailed": "Échec de la suppression : {{error}}",
+      "activated": "« {{name}} » activé pour {{engine}}"
+    },
+    "pickFolderTitle": "Choisissez le dossier contenant le modèle ONNX",
+    "pickFileTitle": "Choisissez un fichier de modèle whisper.cpp",
+    "whisperFileFilter": "Modèle whisper.cpp (ggml .bin)"
   },
   "toolbar": {
     "group": "Trier et filtrer les modèles",

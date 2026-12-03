@@ -306,5 +306,11 @@
     "pause": "Empêche la note de défiler toute seule.",
     "play": "Fait défiler la note toute seule, à la vitesse définie dans les paramètres de lecture.",
     "tick": "Marque cette ligne comme dite ou non dite. Une coche posée à partir de votre voix peut être annulée ici."
+  },
+  "store": {
+    "noteVanished": "Cette note a été supprimée dans une autre fenêtre.",
+    "couldNotSave": "Enregistrement impossible",
+    "changedElsewhere": "Modifié dans une autre fenêtre",
+    "deletedElsewhere": "Cette note a été supprimée dans une autre fenêtre"
   }
 }

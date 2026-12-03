@@ -189,7 +189,8 @@
         "rename": "Change le nom de cette disposition enregistrée.",
         "delete": "Supprime cette disposition enregistrée. Vous pouvez annuler tant que vous n'avez pas fermé le menu."
       }
-    }
+    },
+    "evenedOut": "Panneaux équilibrés"
   },
   "opacityIndicator": {
     "opaque": "{{percent}} % opaque"
@@ -280,8 +281,8 @@
     "stealth": {
       "hiddenName": "Masqué lors du partage d'écran",
       "visibleName": "Visible dans le partage d'écran",
-      "hiddenAria": "Masqué lors du partage d'écran, cliquer pour afficher ({{shortcut}})",
-      "visibleAria": "Visible dans le partage d'écran, cliquer pour masquer ({{shortcut}})"
+      "hiddenAria": "Masqué lors du partage d'écran. Cliquez pour afficher ({{shortcut}})",
+      "visibleAria": "Visible dans le partage d'écran. Cliquez pour masquer ({{shortcut}})"
     },
     "transparency": {
       "name": "Transparence : {{percent}} %",
