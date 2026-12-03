@@ -575,13 +575,30 @@ END:VCALENDAR\r\n"
         fn flush(&self) {}
     }
 
-    #[tokio::test]
-    async fn the_calendar_link_is_in_no_log_line_and_no_error_text_when_it_works_or_fails() {
-        static ONCE: std::sync::Once = std::sync::Once::new();
-        ONCE.call_once(|| {
+    const PROBE: &str = "NEXQ_CALENDAR_LOG_PROBE";
+    const PROBE_TEST: &str = "calendar::tests::the_calendar_link_is_in_no_log_line_and_no_error_text_when_it_works_or_fails";
+
+    /// A process has one logger, and the logging tests need that to themselves. So this test runs itself again in a
+    /// process of its own (with `NEXQ_CALENDAR_LOG_PROBE` set), where it installs a logger that records every line.
+    #[test]
+    fn the_calendar_link_is_in_no_log_line_and_no_error_text_when_it_works_or_fails() {
+        if std::env::var_os(PROBE).is_some() {
             let _ = log::set_logger(&Capture);
             log::set_max_level(log::LevelFilter::Debug);
-        });
+            tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap().block_on(link_stays_out_of_logs_and_errors());
+            return;
+        }
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([PROBE_TEST, "--exact", "--nocapture", "--test-threads=1"])
+            .env(PROBE, "1")
+            .output()
+            .unwrap();
+        let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        assert!(out.status.success(), "the probe failed:\n{text}");
+        assert!(text.contains("1 passed"), "the probe did not run:\n{text}");
+    }
+
+    async fn link_stays_out_of_logs_and_errors() {
         let secret = "private-zq7x91Kd0secretToken";
         let secret_url = |server: &fetch::test_server::Server| server.url.replace("/cal.ics", &format!("/{secret}/basic.ics"));
         let mut shown = String::new();
