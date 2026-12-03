@@ -51,7 +51,7 @@ export function sweepMeeting(id: string): Json {
   return {
     ...base,
     transcript: LINES.map(([speaker, text], i) => ({
-      id: `seg${i}`, text, speaker: speaker === "you" ? "You" : "Them", speaker_id: speaker, timestamp_ms: t0 + i * 20_000, is_final: true, confidence: 0.95,
+      id: `seg${i}`, text, speaker: speaker === "you" ? "User" : "Them", speaker_id: speaker, timestamp_ms: t0 + i * 20_000, is_final: true, confidence: 0.95,
     })),
     ai_interactions: [],
     summary: base.has_summary ? "The team agreed to finish the authentication migration first.\n\n- Security review this week\n- Pricing experiment after the break\n- Contract renewal needs a decision" : null,
