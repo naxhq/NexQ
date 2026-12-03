@@ -1,11 +1,14 @@
 import type { AssistTranscriptSegment, SpeakerIdentity } from "./types";
 import { assistSpeakerLabel } from "./speakerLabels";
-import { effectiveText } from "./transcriptText";
+import { effectiveSegments, effectiveText } from "./transcriptText";
 
 type FinalSegment = Pick<AssistTranscriptSegment, "text" | "speaker" | "timestamp_ms"> & {
   id: string;
   speaker_id?: string;
   speaker_tag?: string;
+  /** A saved line's edit (see `transcriptText.ts`). */
+  edited_text?: string | null;
+  hidden?: boolean;
 };
 
 /**
@@ -28,7 +31,7 @@ export function assistSegments(
 ): AssistTranscriptSegment[] {
   const names = new Map((speakers ?? []).map((s) => [s.id, s.display_name]));
   const nameOf = (key: string) => names.get(key);
-  const labelled = finals.map((s) => ({
+  const labelled = effectiveSegments(finals).filter((s) => effectiveText(s).trim() !== "").map((s) => ({
     id: s.id,
     text: effectiveText(s),
     speaker: assistSpeakerLabel(s, nameOf),

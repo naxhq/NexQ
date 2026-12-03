@@ -42,6 +42,8 @@ pub const STEPS: &[Step] = &[
     Step { version: 19, name: "recording_layout", run: v19_recording_layout },
     Step { version: 20, name: "vocabulary", run: crate::vocabulary::migrate },
     Step { version: 21, name: "retention", run: crate::retention::migrate },
+    Step { version: 22, name: "jobs", run: crate::jobs::store::migrate },
+    Step { version: 23, name: "transcript_versions", run: crate::db::transcript_versions::migrate },
 ];
 
 /// The last step that belongs to the workspace group (one transaction, and
@@ -190,6 +192,7 @@ pub fn run_steps_detailed(conn: &Connection, db_path: Option<&Path>, steps: &[St
     let mut pending: Vec<&Step> = steps.iter().filter(|s| !applied.contains(&s.version)).collect();
     pending.sort_by_key(|s| s.version);
     if pending.is_empty() {
+        super::transcript_versions::mark_if_present(conn);
         return Outcome { workspace: Ok(()), later: Vec::new() };
     }
 
@@ -233,6 +236,7 @@ pub fn run_steps_detailed(conn: &Connection, db_path: Option<&Path>, steps: &[St
             params![STEP_ERROR_KEY, failures.join(" ")],
         );
     }
+    super::transcript_versions::mark_if_present(conn);
     Outcome { workspace, later: failures }
 }
 
@@ -609,6 +613,49 @@ mod tests {
         assert!(crate::workspace_search::cards::recap_failed(&conn, "m1", "h"));
         crate::workspace_search::cards::decline_recap(&conn, "m1").unwrap();
         assert!(crate::workspace_search::cards::recap_declined(&conn, "m1"));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn the_steps_count_up_from_one_without_gaps_or_repeats() {
+        let versions: Vec<i64> = STEPS.iter().map(|s| s.version).collect();
+        let expected: Vec<i64> = (1..=STEPS.len() as i64).map(|n| n + versions[0] - 1).collect();
+        assert_eq!(versions, expected, "steps must be listed in order, each version once");
+        assert_eq!(newest_version(), 23, "3.3.0 adds jobs (22) and transcript versions (23) after retention (21)");
+        let names: std::collections::HashSet<&str> = STEPS.iter().map(|s| s.name).collect();
+        assert_eq!(names.len(), STEPS.len(), "step names are unique");
+    }
+
+    #[test]
+    fn a_database_upgraded_by_3_2_x_gets_the_jobs_and_transcript_versions_steps_and_keeps_its_meetings() {
+        let dir = temp_dir("from-3-2");
+        let (conn, path) = v8_database(&dir);
+        // what 3.2.x ran: everything up to retention (21)
+        let released: Vec<Step> = STEPS.iter().filter(|s| s.version <= 21).map(|s| Step { version: s.version, name: s.name, run: s.run }).collect();
+        run_steps(&conn, Some(&path), &released).unwrap();
+        assert_eq!(count(&conn, "PRAGMA user_version"), 21);
+        assert!(!table_exists(&conn, "jobs") && !table_exists(&conn, "transcript_versions"));
+        conn.execute(
+            "INSERT INTO transcript_segments (id, meeting_id, text, speaker, timestamp_ms, is_final, confidence, created_at)
+             VALUES ('s1', 'm1', 'hello', 'User', 0, 1, 1.0, 'x')",
+            [],
+        )
+        .unwrap();
+
+        let outcome = run_steps_detailed(&conn, Some(&path), STEPS);
+        assert!(outcome.workspaces_ok() && outcome.later.is_empty(), "{:?}", outcome.later);
+        assert_eq!(count(&conn, "PRAGMA user_version"), 23);
+        assert!(table_exists(&conn, "jobs") && table_exists(&conn, "transcript_versions"));
+        // every meeting has its first version, and its lines belong to it
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM meetings WHERE id NOT IN (SELECT meeting_id FROM transcript_versions WHERE is_active = 1)"), 0);
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM transcript_segments WHERE id = 's1' AND version_id IS NOT NULL"), 1);
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM transcript_segments WHERE id = 's1' AND text = 'hello' AND edited_text IS NULL"), 1, "the text is untouched");
+        assert!(column_exists(&conn, "meetings", "keep_forever").unwrap(), "retention's columns are still there");
+        // a second run changes nothing
+        let versions = count(&conn, "SELECT COUNT(*) FROM transcript_versions");
+        run_steps(&conn, Some(&path), STEPS).unwrap();
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM transcript_versions"), versions);
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM schema_steps"), STEPS.len() as i64);
         let _ = std::fs::remove_dir_all(dir);
     }
 

@@ -149,6 +149,22 @@ impl LiveDb {
             .unwrap_or_else(|| Err("The database is busy".into()))
     }
 
+    /// Replaces the meeting's saved chapters with these (the Topic blocks of its notes).
+    pub fn save_chapters(&self, meeting_id: &str, chapters: &[crate::live_notes::chapters::Chapter]) -> Result<(), String> {
+        let rows: Vec<crate::db::meetings::MeetingTopicSection> = chapters
+            .iter()
+            .map(|c| crate::db::meetings::MeetingTopicSection {
+                id: c.id.clone(),
+                meeting_id: meeting_id.to_string(),
+                title: c.title.clone(),
+                start_ms: c.start_ms as i64,
+                end_ms: c.end_ms.map(|e| e as i64),
+            })
+            .collect();
+        self.with(|c| crate::db::meetings::save_meeting_topic_sections(c, meeting_id, &rows).map_err(|e| e.to_string()))
+            .unwrap_or_else(|| Err("The database is busy".into()))
+    }
+
     // ---- brief
 
     pub fn load_brief(&self, meeting_id: &str) -> Option<StoredBrief> {

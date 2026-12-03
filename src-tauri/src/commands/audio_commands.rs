@@ -233,6 +233,7 @@ pub async fn start_capture(
             .lock()
             .map_err(|_| "Audio state lock poisoned".to_string())?;
         let mgr = guard.get_or_insert_with(AudioCaptureManager::new);
+        crate::commands::them_source_commands::prepare_capture_all(&app, mgr);
         mgr.start_capture(&mic_device_id, &system_device_id, false, tx, capture_status_sink(&app))?;
         for warning in mgr.take_warnings() {
             let _ = app.emit("capture_warning", warning);
@@ -474,6 +475,9 @@ pub async fn start_capture(
                     continue;
                 }
             };
+            if chunk.source == AudioSource::SystemReference {
+                continue; // only the per-party loop uses the echo reference
+            }
             let vad_result = vad.process_chunk(&chunk.pcm_data);
             chunk.is_speech = vad_result.is_speech;
 
@@ -483,7 +487,7 @@ pub async fn start_capture(
                     mic_emit_counter += 1;
                     mic_emit_counter % 3 == 0
                 }
-                AudioSource::System => {
+                AudioSource::System | AudioSource::SystemReference => {
                     system_emit_counter += 1;
                     system_emit_counter % 3 == 0
                 }
@@ -510,7 +514,7 @@ pub async fn start_capture(
                         chunk.timestamp_ms,
                         sink,
                     ),
-                    AudioSource::System => recording_mixer.push(
+                    AudioSource::System | AudioSource::SystemReference => recording_mixer.push(
                         MixSide::System,
                         &chunk.pcm_data,
                         chunk.timestamp_ms,
@@ -584,6 +588,7 @@ pub async fn stop_capture(app: AppHandle, keep_recording: Option<bool>) -> Resul
                     if let Ok(mut refusals) = state.auto_refusals.lock() {
                         *refusals = [None, None];
                     }
+                    crate::commands::them_source_commands::forget_meeting(&state);
                 }
                 info
             }
@@ -1324,6 +1329,7 @@ pub async fn start_capture_per_party(
             "AudioCaptureManager::start_capture mic='{}', system='{}'",
             mic_device, system_device
         );
+        crate::commands::them_source_commands::prepare_capture(&app, mgr);
         mgr.start_capture(&mic_device, &system_device, system_is_input, tx, capture_status_sink(&app))?;
         for warning in mgr.take_warnings() {
             let _ = app.emit("capture_warning", warning);
@@ -1725,6 +1731,12 @@ pub async fn start_capture_per_party(
             // get the cleaned mic.
             let cancel_echo = echo_reference && echo_flag.load(Ordering::Relaxed);
             match chunk.source {
+                // The full loopback while "Them" is one app's audio: the echo
+                // canceller's reference and nothing else (see audio::per_app).
+                AudioSource::SystemReference => {
+                    echo.reference(cancel_echo, &chunk.pcm_data);
+                    continue;
+                }
                 AudioSource::System => echo.reference(cancel_echo, &chunk.pcm_data),
                 AudioSource::Mic => {
                     mic_times.input(chunk.pcm_data.len(), chunk.timestamp_ms);
@@ -1740,7 +1752,7 @@ pub async fn start_capture_per_party(
             // Apply VAD from the correct per-source instance
             let vad_result = match chunk.source {
                 AudioSource::Mic | AudioSource::Room => mic_vad.process_chunk(&chunk.pcm_data),
-                AudioSource::System => sys_vad.process_chunk(&chunk.pcm_data),
+                AudioSource::System | AudioSource::SystemReference => sys_vad.process_chunk(&chunk.pcm_data),
             };
             chunk.is_speech = vad_result.is_speech;
 
@@ -1772,7 +1784,7 @@ pub async fn start_capture_per_party(
                         last_mic_stats = std::time::Instant::now();
                     }
                 }
-                AudioSource::System => {
+                AudioSource::System | AudioSource::SystemReference => {
                     system_chunk_count += 1;
                     if system_chunk_count == 1 {
                         log::info!("First system audio chunk received — 'Them' capture is active");
@@ -1798,7 +1810,7 @@ pub async fn start_capture_per_party(
                     mic_emit_ctr += 1;
                     mic_emit_ctr % 3 == 0
                 }
-                AudioSource::System => {
+                AudioSource::System | AudioSource::SystemReference => {
                     sys_emit_ctr += 1;
                     sys_emit_ctr % 3 == 0
                 }
@@ -1831,7 +1843,7 @@ pub async fn start_capture_per_party(
                             off += n;
                         }
                     }
-                    AudioSource::System => recording_mixer.push(
+                    AudioSource::System | AudioSource::SystemReference => recording_mixer.push(
                         MixSide::System,
                         &chunk.pcm_data,
                         chunk.timestamp_ms,
@@ -1858,7 +1870,7 @@ pub async fn start_capture_per_party(
                         }
                     }
                 }
-                AudioSource::System => {
+                AudioSource::System | AudioSource::SystemReference => {
                     if !them_muted_flag.load(Ordering::Relaxed) {
                         if let Some(ref mut provider) = them_stt_provider {
                             if let Err(e) = provider.feed_audio(chunk).await {
@@ -2314,7 +2326,7 @@ fn find_any_downloaded_model(
         if eng.engine == engine {
             for m in &eng.models {
                 if m.is_downloaded {
-                    if let Some(path) = mgr.get_model_path(engine, m.definition.model_id) {
+                    if let Some(path) = mgr.get_model_path(engine, &m.definition.model_id) {
                         log::info!(
                             "WhisperCpp: using fallback model '{}' (requested model unavailable)",
                             m.definition.model_id
@@ -2375,6 +2387,7 @@ fn check_auto_language(
         STTProviderType::ParakeetTdt => local_model_id
             .map(resolve_parakeet_model_id)
             .unwrap_or_else(|| "parakeet-tdt-0.6b-v3-int8".to_string()),
+        STTProviderType::OrtStreaming => local_model_id.unwrap_or("zipformer-en-20M").to_string(),
         // The other providers don't depend on a model for Auto-detect.
         _ => String::new(),
     };
@@ -2397,6 +2410,8 @@ fn supports_auto_language(provider: &crate::stt::provider::STTProviderType, mode
         | STTProviderType::Cartesia
         | STTProviderType::AzureMaiStreaming => true,
         STTProviderType::ParakeetTdt => model.starts_with("parakeet-tdt-0.6b-v3"),
+        // Only the multilingual Nemotron prompts the language "auto"; the zipformers and the English Nemotron are English.
+        STTProviderType::OrtStreaming => model.starts_with("nemotron-3.5-asr-streaming"),
         _ => false,
     }
 }
@@ -2583,7 +2598,7 @@ fn start_warnings(sides: &[(&str, Option<String>)]) -> Option<String> {
 }
 
 fn resolve_parakeet_model_id(model: &str) -> String {
-    if model.contains("parakeet") || model.contains("nemo") {
+    if model.contains("parakeet") || model.contains("nemo") || crate::stt::local_engines::custom_models::is_custom_id(model) {
         model.to_string()
     } else {
         "parakeet-tdt-0.6b-v3-int8".to_string()
@@ -2591,7 +2606,8 @@ fn resolve_parakeet_model_id(model: &str) -> String {
 }
 
 fn is_multilingual_whisper_model(model: &str) -> bool {
-    matches!(
+    crate::stt::local_engines::custom_models::is_custom_multilingual_whisper(model)
+        || matches!(
         model,
         "tiny" | "base" | "small" | "medium" | "large-v3-turbo"
             | "ggml-tiny.bin" | "ggml-base.bin" | "ggml-small.bin" | "ggml-medium.bin"
@@ -3182,6 +3198,19 @@ mod tests {
         assert!(check_auto_language("auto", &P::ParakeetTdt, Some("parakeet-tdt-ctc-110m-int8"), None, "Room")
             .unwrap_err()
             .contains("used for Room."));
+    }
+
+    #[test]
+    fn ort_streaming_detects_the_language_only_with_the_multilingual_nemotron() {
+        use crate::stt::provider::STTProviderType as P;
+        let multilingual = Some("nemotron-3.5-asr-streaming-0.6b-560ms");
+        assert!(check_auto_language("auto", &P::OrtStreaming, multilingual, None, "You").is_ok());
+        assert!(check_auto_language("auto", &P::OrtStreaming, Some("nemotron-speech-streaming-en-0.6b-560ms"), None, "You").is_err());
+        assert!(check_auto_language("auto", &P::OrtStreaming, Some("zipformer-en-20M"), None, "You").is_err());
+        // No model chosen yet: the default zipformer, which is English.
+        assert!(check_auto_language("auto", &P::OrtStreaming, None, None, "Them").is_err());
+        // A named language needs no detection.
+        assert!(check_auto_language("es-ES", &P::OrtStreaming, Some("zipformer-en-20M"), None, "Them").is_ok());
     }
 
     #[test]

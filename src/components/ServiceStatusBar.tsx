@@ -29,6 +29,7 @@ import { StreamLatency } from "./StreamLatency";
 import { CLI_AGENTS, cliAgentInfo, cliTierLabel, isCliAgent } from "../lib/cliAgents";
 import { openUpdateDialog } from "../hooks/useUpdater";
 import { SideLanguagePicker } from "../overlay/SideLanguagePicker";
+import { ThemSourcePicker } from "../overlay/ThemSourcePicker";
 import { AnchoredBox } from "../ui/Popover";
 import { Tooltip } from "../ui/Tooltip";
 import { WHISPER_LIVE_NOTE } from "../lib/whisperLive";
@@ -435,6 +436,7 @@ export function ServiceStatusBar({ compact = false }: { compact?: boolean }) {
             {isRecording && !narrow && (
               <MuteButton type="speaker" muted={mutedThem} onToggle={toggleMuteThem} label="Them" />
             )}
+            {isRecording && compact && !meetingAudioConfig?.them.is_input_device && <ThemSourcePicker />}
             {isRecording && compact && <SideLanguagePicker side="them" />}
           </div>
         </>

@@ -46,7 +46,9 @@ pub(super) struct SegmenterConfig {
     /// Shortest gap between two partial decodes of a segment.
     pub partial_min_interval_ms: u64,
     /// Wait before trying again after a partial decode came back empty: the
-    /// first words are usually a moment away, so this is shorter.
+    /// first words are usually a moment away (a soft onset can take a second
+    /// to show up), so this is shorter. Still never less than twice the last
+    /// decode, so the retries cannot crowd out the audio.
     pub empty_partial_retry_ms: u64,
     /// Speech a segment needs before its first partial.
     pub first_partial_speech_ms: usize,
@@ -65,9 +67,9 @@ impl Default for SegmenterConfig {
             max_segment_ms: 15_000,
             preroll_ms: 300,
             tail_keep_ms: 200,
-            partial_min_interval_ms: 700,
-            empty_partial_retry_ms: 250,
-            first_partial_speech_ms: 400,
+            partial_min_interval_ms: 600,
+            empty_partial_retry_ms: 150,
+            first_partial_speech_ms: 300,
             partial_max_silence_ms: 200,
         }
     }
@@ -510,14 +512,14 @@ mod tests {
 
     #[test]
     fn partials_follow_the_adaptive_interval() {
-        // Fast decode: one partial per 700 ms of audio.
+        // Fast decode: one partial per 600 ms of audio.
         let probe = Rc::new(Probe::default());
         let (tx, mut rx) = mpsc::channel(256);
         let mut s = segmenter(&probe, &tx, 50);
         feed_all(&mut s, &speech(10_000));
         let lengths = probe.decodes.borrow().clone();
-        assert!((12..=15).contains(&lengths.len()), "{} decodes", lengths.len());
-        assert!(lengths.windows(2).all(|w| w[1] - w[0] >= ms(700)), "{lengths:?}");
+        assert!((15..=18).contains(&lengths.len()), "{} decodes", lengths.len());
+        assert!(lengths.windows(2).all(|w| w[1] - w[0] >= ms(600)), "{lengths:?}");
         let partials = drain(&mut rx);
         assert!(partials.iter().all(|r| !r.is_final && r.segment_id.as_deref() == Some("ort_0")));
         assert_eq!(partials.len(), lengths.len());
@@ -530,11 +532,11 @@ mod tests {
         let lengths = probe.decodes.borrow().clone();
         assert!(lengths.len() >= 2);
         assert!(lengths.windows(2).all(|w| w[1] - w[0] >= ms(2400)), "{lengths:?}");
-        assert!(lengths.len() <= 4, "{} decodes", lengths.len());
+        assert!(lengths.len() <= 5, "{} decodes", lengths.len());
     }
 
     #[test]
-    fn an_empty_first_decode_is_retried_after_250_ms_not_700() {
+    fn an_empty_first_decode_is_retried_after_150_ms_not_600() {
         let decodes = Rc::new(RefCell::new(Vec::<usize>::new()));
         let for_recognize = Rc::clone(&decodes);
         let (tx, mut rx) = mpsc::channel(64);
@@ -551,11 +553,48 @@ mod tests {
         let lengths = decodes.borrow().clone();
         assert!(lengths.len() >= 2, "{lengths:?}");
         let gap = lengths[1] - lengths[0];
-        assert!(gap >= ms(250) && gap < ms(500), "retry gap {} ms", gap / 16);
+        assert!(gap >= ms(150) && gap < ms(300), "retry gap {} ms", gap / 16);
         let partials = drain(&mut rx);
         assert!(!partials.is_empty() && partials[0].text == "hello");
         // Real text brings back the normal spacing.
-        assert!(lengths.len() < 4 || lengths[3] - lengths[2] >= ms(700), "{lengths:?}");
+        assert!(lengths.len() < 4 || lengths[3] - lengths[2] >= ms(600), "{lengths:?}");
+    }
+
+    #[test]
+    fn the_first_partial_comes_after_300_ms_of_speech_not_before() {
+        let probe = Rc::new(Probe::default());
+        let (tx, mut rx) = mpsc::channel(64);
+        let mut s = segmenter(&probe, &tx, 50);
+        feed_all(&mut s, &speech(250));
+        assert!(probe.decodes.borrow().is_empty(), "decoded after 250 ms of speech");
+        feed_all(&mut s, &speech(150));
+        let lengths = probe.decodes.borrow().clone();
+        assert_eq!(lengths.len(), 1, "{lengths:?}");
+        // The segment holds the pre-roll as well; the decode is of what has been heard, not more.
+        assert!(lengths[0] < ms(300 + 300 + 100), "first decode of {} ms", lengths[0] / 16);
+        assert_eq!(drain(&mut rx).len(), 1);
+    }
+
+    #[test]
+    fn empty_retries_wait_for_twice_the_last_decode_when_that_is_longer() {
+        // A 200 ms decode that finds nothing: the 150 ms retry is stretched to 400 ms (2 x decode).
+        let decodes = Rc::new(RefCell::new(Vec::<usize>::new()));
+        let wall = Rc::new(Cell::new(0u64));
+        let (for_recognize, for_decode_clock, for_clock) = (Rc::clone(&decodes), Rc::clone(&wall), Rc::clone(&wall));
+        let (tx, _rx) = mpsc::channel(64);
+        let mut s = Segmenter::new(
+            Box::new(AmplitudeVad), SegmenterConfig::default(),
+            move |samples: &[f32]| {
+                for_recognize.borrow_mut().push(samples.len());
+                for_decode_clock.set(for_decode_clock.get() + 200);
+                Ok(String::new())
+            },
+            &tx, "en", 0, Box::new(move || for_clock.get()),
+        );
+        feed_all(&mut s, &speech(2000));
+        let lengths = decodes.borrow().clone();
+        assert!(lengths.len() >= 3, "{lengths:?}");
+        assert!(lengths.windows(2).all(|w| w[1] - w[0] >= ms(400)), "{lengths:?}");
     }
 
     #[test]
@@ -578,7 +617,8 @@ mod tests {
         let probe = Rc::new(Probe::default());
         let (tx, mut rx) = mpsc::channel(64);
         let mut s = segmenter(&probe, &tx, 50);
-        feed_all(&mut s, &speech(1000));
+        // Partials at about 300 ms and 900 ms; the speech ends at 900 ms, so the second one is the last word.
+        feed_all(&mut s, &speech(900));
         feed_all(&mut s, &silence(800));
         let results = drain(&mut rx);
         let decodes = probe.decodes.borrow().len();

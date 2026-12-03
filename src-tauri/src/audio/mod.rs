@@ -5,6 +5,9 @@ pub mod device_manager;
 pub mod echo_cancel;
 pub mod encoder;
 pub mod mic_capture;
+pub mod per_app;
+#[cfg(target_os = "windows")]
+pub mod process_loopback;
 pub mod recorder;
 pub mod recording_decode;
 pub mod recording_format;
@@ -80,13 +83,39 @@ pub struct AudioSessionInfo {
     pub is_active: bool,
 }
 
+/// Where "Them" listens when it is an output device.
+#[derive(Clone)]
+struct ThemContext {
+    tx: mpsc::Sender<AudioChunk>,
+    on_status: StatusSink,
+    device_id: String,
+}
+
+/// The captures that make up "Them" on an output: the full loopback (always
+/// there: it is "Them" in all-audio mode and the echo reference otherwise) and,
+/// for one app, that app's capture.
+#[derive(Default)]
+struct ThemOutput {
+    sides: Vec<SideHandle>,
+    #[cfg(target_os = "windows")]
+    app: Option<process_loopback::AppCapture>,
+}
+
 /// Coordinates mic + system capture threads and manages audio lifecycle.
 pub struct AudioCaptureManager {
     pub is_capturing: bool,
     pub recording_enabled: bool,
     /// One thread per capture side, each owning its stream and reopening it
-    /// when its device goes away (see `capture_supervisor`).
+    /// when its device goes away (see `capture_supervisor`). "Them" on an
+    /// output is kept apart (`them_output`) so it can be switched alone.
     sides: Vec<SideHandle>,
+    /// What "Them" captures on an output, and how to restart it alone.
+    them_output: ThemOutput,
+    /// Which audio "Them" listens to (see `per_app`), and where its status goes.
+    them_source: per_app::ThemAudioSource,
+    them_report: Option<per_app::StatusReporter>,
+    /// The channel and device "Them" runs on, while it is an output.
+    them_context: Option<ThemContext>,
     /// Xruns and rebuilds of "You" and "Them" in this capture, for the stats line.
     counters: (Arc<CaptureCounters>, Arc<CaptureCounters>),
     /// What didn't start as chosen (a missing device replaced by the default,
@@ -128,6 +157,10 @@ impl AudioCaptureManager {
             is_capturing: false,
             recording_enabled: false,
             sides: Vec::new(),
+            them_output: ThemOutput::default(),
+            them_source: per_app::ThemAudioSource::All,
+            them_report: None,
+            them_context: None,
             counters: Default::default(),
             warnings: Vec::new(),
             recorder: None,
@@ -252,38 +285,15 @@ impl AudioCaptureManager {
                 }
             }
         } else {
-            // A chosen output that isn't connected falls back to the default output.
-            let (messages_tx, messages_rx) = capture_supervisor::side_channel();
-            let opener = system_capture::OutputOpener { tx: tx.clone(), errors: messages_tx.clone() };
-            match capture_supervisor::spawn_side(
-                SideSpec {
-                    kind: CaptureKind::Output,
-                    device_id: system_device_id.to_string(),
-                    opener,
-                    clock: SystemClock,
-                    counters: Arc::clone(&self.counters.1),
-                    sink: Arc::clone(&on_status),
-                    start_timeout: START_TIMEOUT,
-                },
-                (messages_tx, messages_rx),
-            ) {
-                Ok((side, started)) => {
-                    self.sides.push(side);
-                    if let Some(reason) = started.and_then(|s| s.replaced) {
-                        log::warn!("Output '{system_device_id}' failed ({reason}); capturing the default output instead");
-                        self.warnings.push(format!(
-                            "The other side's device '{system_device_id}' isn't available, so NexQ is capturing your default output instead."
-                        ));
-                    }
-                    log::info!("System output audio capture started");
-                }
-                Err(errors) => {
-                    // Keep "You" running; the caller warns about the other side.
-                    // The last error is the last device tried (the default output).
-                    let e = errors.last().cloned().unwrap_or_default();
-                    log::error!("System output capture failed: {e}. The other party won't be captured.");
-                    system_error = Some(e);
-                }
+            // "Them" is what plays on an output: all of it, or one app's.
+            self.them_context = Some(ThemContext {
+                tx: tx.clone(),
+                on_status: Arc::clone(&on_status),
+                device_id: system_device_id.to_string(),
+            });
+            if let Err(e) = self.start_them_output() {
+                log::error!("System output capture failed: {e}. The other party won't be captured.");
+                system_error = Some(e);
             }
         }
 
@@ -348,6 +358,154 @@ impl AudioCaptureManager {
         Ok((side, replaced))
     }
 
+    /// Choose what "Them" listens to, before capture starts. `report` hears
+    /// about the app being followed (quiet, closed) for as long as it runs.
+    pub fn set_them_source(&mut self, source: per_app::ThemAudioSource, report: per_app::StatusReporter) {
+        self.them_source = source;
+        self.them_report = Some(report);
+    }
+
+    pub fn them_source(&self) -> &per_app::ThemAudioSource {
+        &self.them_source
+    }
+
+    /// Start "Them" on the output: everything it plays, or one app (then the
+    /// full loopback keeps running as the echo reference). Errors: why "Them"
+    /// isn't captured.
+    fn start_them_output(&mut self) -> Result<(), String> {
+        let Some(ctx) = self.them_context.clone() else {
+            return Err("Them has no output to capture".to_string());
+        };
+        let report = self.them_report.clone().unwrap_or_else(|| Arc::new(|_| {}));
+        let mut source = self.them_source.clone();
+        if source.is_per_app() {
+            let support = per_app::support();
+            if !support.supported {
+                let reason = support.reason.unwrap_or_default();
+                log::warn!("Per-app audio isn't available ({reason}); capturing all system audio");
+                self.warnings.push(format!(
+                    "Capturing one app's audio isn't available on this PC ({reason}), so NexQ is capturing all system audio."
+                ));
+                report(per_app::ThemSourceStatus::all(source.mode(), Some(reason)));
+                source = per_app::ThemAudioSource::All;
+            }
+        }
+        let route = source.is_per_app().then(|| Arc::new(per_app::ThemRoute::new(true)));
+
+        // The full loopback. With one app followed it only feeds the echo
+        // canceller, so its reconnects aren't news about the other side.
+        let sink: StatusSink = match &route {
+            Some(route) => {
+                let (route, sink) = (Arc::clone(route), Arc::clone(&ctx.on_status));
+                Arc::new(move |status| {
+                    if route.full_is_them() {
+                        sink(status)
+                    } else {
+                        log::debug!("Echo reference capture: {:?} on '{}'", status.state, status.device);
+                    }
+                })
+            }
+            None => Arc::clone(&ctx.on_status),
+        };
+        let (messages_tx, messages_rx) = capture_supervisor::side_channel();
+        let opener = system_capture::OutputOpener {
+            tx: ctx.tx.clone(),
+            errors: messages_tx.clone(),
+            route: route.clone(),
+        };
+        // A chosen output that isn't connected falls back to the default output.
+        let (side, started) = capture_supervisor::spawn_side(
+            SideSpec {
+                kind: CaptureKind::Output,
+                device_id: ctx.device_id.clone(),
+                opener,
+                clock: SystemClock,
+                counters: Arc::clone(&self.counters.1),
+                sink,
+                start_timeout: START_TIMEOUT,
+            },
+            (messages_tx, messages_rx),
+        )
+        .map_err(|errors| errors.last().cloned().unwrap_or_default())?;
+        self.them_output.sides.push(side);
+        if let Some(reason) = started.and_then(|s| s.replaced) {
+            log::warn!("Output '{}' failed ({reason}); capturing the default output instead", ctx.device_id);
+            self.warnings.push(format!(
+                "The other side's device '{}' isn't available, so NexQ is capturing your default output instead.",
+                ctx.device_id
+            ));
+        }
+
+        match route {
+            None => {
+                report(per_app::ThemSourceStatus::all("all", None));
+                log::info!("System output audio capture started");
+            }
+            Some(route) => {
+                #[cfg(target_os = "windows")]
+                {
+                    match process_loopback::spawn(process_loopback::AppCaptureSpec {
+                        source: source.clone(),
+                        tx: ctx.tx.clone(),
+                        route: Arc::clone(&route),
+                        report: Arc::clone(&report),
+                    }) {
+                        Ok(app) => self.them_output.app = Some(app),
+                        Err(e) => {
+                            // The full loopback stays "Them": nothing is lost, and the user is told.
+                            log::warn!("{e}");
+                            report(per_app::ThemSourceStatus::all(source.mode(), Some(e)));
+                        }
+                    }
+                }
+                #[cfg(not(target_os = "windows"))]
+                drop(route);
+                log::info!("System output audio capture started (source: {})", source.mode());
+            }
+        }
+        Ok(())
+    }
+
+    /// Stop the captures that make up "Them" on an output (all asked first, then joined).
+    fn stop_them_output(&mut self) {
+        for side in &self.them_output.sides {
+            side.request_stop();
+        }
+        #[cfg(target_os = "windows")]
+        if let Some(app) = &self.them_output.app {
+            app.request_stop();
+        }
+        for side in self.them_output.sides.drain(..) {
+            side.join();
+        }
+        #[cfg(target_os = "windows")]
+        if let Some(app) = self.them_output.app.take() {
+            app.join();
+        }
+    }
+
+    /// Change what "Them" listens to while a meeting runs. Only "Them"'s
+    /// capture is replaced: speech-to-text, the recording and "You" go on, and
+    /// the recording's mixer fills the moment between the two captures with
+    /// silence. If the new source can't start, "Them" goes back to all audio.
+    pub fn switch_them_source(&mut self, source: per_app::ThemAudioSource) -> Result<(), String> {
+        if self.them_source == source && !self.them_output.sides.is_empty() {
+            return Ok(());
+        }
+        self.them_source = source;
+        if !self.is_capturing || self.them_context.is_none() {
+            return Ok(()); // applies when capture starts (or never, on an input device)
+        }
+        self.stop_them_output();
+        if let Err(first) = self.start_them_output() {
+            log::warn!("Them: couldn't switch ({first}); going back to all system audio");
+            self.them_source = per_app::ThemAudioSource::All;
+            self.start_them_output().map_err(|e| format!("{first}; {e}"))?;
+            return Err(first);
+        }
+        Ok(())
+    }
+
     /// What didn't start as chosen, once (see `warnings`).
     pub fn take_warnings(&mut self) -> Vec<String> {
         std::mem::take(&mut self.warnings)
@@ -398,9 +556,11 @@ impl AudioCaptureManager {
         for side in &self.sides {
             side.request_stop();
         }
+        self.stop_them_output();
         for side in self.sides.drain(..) {
             side.join();
         }
+        self.them_context = None;
     }
 
     /// Check if capture is active.
@@ -438,7 +598,7 @@ impl AudioCaptureManager {
                 self.mic_level = vad_result.energy;
                 self.mic_peak = vad::calculate_peak(&chunk.pcm_data);
             }
-            AudioSource::System => {
+            AudioSource::System | AudioSource::SystemReference => {
                 let vad_result = self.system_vad.process_chunk(&chunk.pcm_data);
                 chunk.is_speech = vad_result.is_speech;
                 self.system_level = vad_result.energy;
@@ -620,6 +780,9 @@ pub struct AudioChunk {
 pub enum AudioSource {
     Mic,
     System,
+    /// The full loopback while "Them" is captured from one app (see `per_app`):
+    /// the echo canceller's reference only, never transcribed or recorded.
+    SystemReference,
     /// In-person meeting mode: single shared microphone capturing the room.
     Room,
 }
@@ -1030,7 +1193,7 @@ mod tests {
                 match chunk.source {
                     AudioSource::Mic => mic += chunk.pcm_data.len(),
                     AudioSource::System => system += chunk.pcm_data.len(),
-                    AudioSource::Room => {}
+                    AudioSource::Room | AudioSource::SystemReference => {}
                 }
             }
             std::thread::sleep(std::time::Duration::from_millis(10));

@@ -18,7 +18,7 @@ import { addMeetingBookmark, deleteMeetingBookmark, updateMeetingBookmark } from
 import { showToast } from "../../stores/toastStore";
 import { useConfigStore } from "../../stores/configStore";
 import { ColorPickerButton } from "../../components/ColorPickerButton";
-import { TranscriptRow } from "./TranscriptRow";
+import { TranscriptRow, type RowEditing } from "./TranscriptRow";
 import { defaultRemoteSpeakerName, remoteKeyOf, remoteSpeakerColor } from "../../lib/speakerLabels";
 
 interface TranscriptViewProps {
@@ -69,6 +69,8 @@ interface TranscriptViewProps {
   retranslating?: boolean;
   /** Rename a remote speaker (`them:<tag>`); every line with that tag follows. */
   onRenameSpeaker?: (speakerKey: string, name: string) => void;
+  /** Saved meetings only: edit, remove and restore lines. */
+  editing?: RowEditing;
 }
 
 // Speaker colors for timeline blocks
@@ -85,7 +87,7 @@ const ESTIMATED_ROW_HEIGHT = 48;
 const LIST_PADDING_Y = 8; // matches the former `py-2` wrapper
 const OVERSCAN_ROWS = 8;
 
-export function TranscriptView({ segments, mergedSegments, isVisible = true, search, meetingStartTime, recordingOffsetMs = 0, speakers, searchInputRef, bookmarks, meetingId, onBookmarksChanged, initialScrollToIndex, onScrollHandled, translations, translatingSegments, translationDisplayMode, currentTargetLang, showTranslations = true, onTranslateSegment, onRetranslateSegment, showToolbar, translatedCount = 0, totalSegments = 0, mismatchedCount = 0, onDisplayModeChange, onRetranslateAll, onToggleTranslationVisibility, retranslating, onRenameSpeaker }: TranscriptViewProps) {
+export function TranscriptView({ segments, mergedSegments, isVisible = true, search, meetingStartTime, recordingOffsetMs = 0, speakers, searchInputRef, bookmarks, meetingId, onBookmarksChanged, initialScrollToIndex, onScrollHandled, translations, translatingSegments, translationDisplayMode, currentTargetLang, showTranslations = true, onTranslateSegment, onRetranslateSegment, showToolbar, translatedCount = 0, totalSegments = 0, mismatchedCount = 0, onDisplayModeChange, onRetranslateAll, onToggleTranslationVisibility, retranslating, onRenameSpeaker, editing }: TranscriptViewProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const localSearchInputRef = useRef<HTMLInputElement | null>(null);
   const setInputRef = useCallback((el: HTMLInputElement | null) => {
@@ -518,6 +520,7 @@ export function TranscriptView({ segments, mergedSegments, isVisible = true, sea
                   onContextMenu={meetingId ? handleContextMenu : undefined}
                   onTranslate={translationsEnabled ? onTranslateSegment : undefined}
                   onRetranslate={translationsEnabled ? onRetranslateSegment : undefined}
+                  editing={editing}
                 />
               );
             })}

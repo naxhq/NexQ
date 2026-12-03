@@ -6,9 +6,11 @@
 //!
 //! cargo test --test live_latency -- --ignored --nocapture
 //! env: NEXQ_LAT_ENGINES=parakeet,whisper (You,Them)   NEXQ_LAT_YOU/NEXQ_LAT_THEM = wav paths
-//!      NEXQ_LAT_PARAKEET = model dir        NEXQ_LAT_WHISPER = ggml file
+//!      NEXQ_LAT_PARAKEET / NEXQ_LAT_NEMOTRON = model dir        NEXQ_LAT_WHISPER = ggml file
 //!      NEXQ_LAT_AFFINITY = hex mask (default 55 = 4 physical cores)   NEXQ_ORT_THREADS = per session (default: the app's own choice)
 //!      NEXQ_LAT_YOU / NEXQ_LAT_THEM / NEXQ_LAT_WARM = 16 kHz mono s16 WAV paths (any speech recordings)
+//!      NEXQ_LAT_THEM_PERAPP = path of ffplay.exe: Them is not fed from the file but played by ffplay and captured
+//!        by the app's own per-app capture (`process_loopback::spawn`, ThemAudioSource::App "ffplay.exe"); it is audible.
 
 #![cfg(windows)]
 
@@ -22,12 +24,39 @@ extern "system" {
     fn timeBeginPeriod(u: u32) -> u32;
 }
 
+/// (arrival time, samples) of every chunk the per-app capture delivered.
+static ARRIVALS: std::sync::Mutex<Vec<(Instant, usize)>> = std::sync::Mutex::new(Vec::new());
+
 fn pin(mask: usize) {
     use windows::Win32::System::Threading::{GetCurrentProcess, SetProcessAffinityMask};
     unsafe {
         SetProcessAffinityMask(GetCurrentProcess(), mask).expect("affinity");
         timeBeginPeriod(1);
     }
+}
+
+/// NEXQ_LAT_CAP = percent of the pinned cores' worth of CPU this process may use (Job Object hard cap, this process only).
+fn cap(mask: usize) {
+    #[repr(C)] struct CpuRate { flags: u32, rate: u32 }
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn CreateJobObjectW(a: *const u8, n: *const u16) -> isize;
+        fn SetInformationJobObject(h: isize, class: i32, info: *const CpuRate, len: u32) -> i32;
+        fn AssignProcessToJobObject(h: isize, p: isize) -> i32;
+        fn GetCurrentProcess() -> isize;
+    }
+    let Some(pct) = std::env::var("NEXQ_LAT_CAP").ok().and_then(|v| v.parse::<f64>().ok()) else { return };
+    let total = std::thread::available_parallelism().unwrap().get() as f64;
+    // CpuRate is hundredths of a percent of ALL logical processors.
+    let rate = (pct / 100.0 * mask.count_ones() as f64 / total * 10_000.0).round().max(1.0) as u32;
+    unsafe {
+        let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+        assert!(job != 0, "CreateJobObject");
+        let info = CpuRate { flags: 1 | 4, rate }; // ENABLE | HARD_CAP
+        assert!(SetInformationJobObject(job, 15, &info, 8) != 0, "SetInformationJobObject");
+        assert!(AssignProcessToJobObject(job, GetCurrentProcess()) != 0, "AssignProcessToJobObject");
+    }
+    println!("CAP {pct}% of {} cores = CpuRate {rate}/10000 of {total} logical processors (~{:.2} cores)", mask.count_ones(), pct / 100.0 * mask.count_ones() as f64);
 }
 
 fn proc_cpu_secs() -> f64 {
@@ -99,6 +128,12 @@ fn make_provider(engine: &str) -> Box<dyn STTProvider> {
             p.set_language("en");
             Box::new(p)
         }
+        "nemotron" => {
+            let dir = std::env::var("NEXQ_LAT_NEMOTRON").expect("NEXQ_LAT_NEMOTRON");
+            let mut p = nexq_lib::stt::ort_streaming::OrtStreamingSTT::new(dir.into());
+            p.set_language("en");
+            Box::new(p)
+        }
         "whisper" => {
             let f = std::env::var("NEXQ_LAT_WHISPER").expect("NEXQ_LAT_WHISPER");
             let mut p = nexq_lib::stt::whisper_cpp::WhisperCppSTT::new(f.into(), Arc::new(RwLock::new(DualPassConfig::default())));
@@ -123,6 +158,7 @@ struct Side {
 fn live_latency_both_sides_local() {
     let mask = usize::from_str_radix(&std::env::var("NEXQ_LAT_AFFINITY").unwrap_or("55".into()), 16).unwrap();
     pin(mask);
+    cap(mask);
     nexq_lib::stt::lat_probe::enable();
     let engines = std::env::var("NEXQ_LAT_ENGINES").unwrap_or("parakeet,parakeet".into());
     let eng: Vec<&str> = engines.split(',').collect();
@@ -156,7 +192,9 @@ fn live_latency_both_sides_local() {
     std::thread::sleep(Duration::from_secs(10));
     let chunk = 160usize;
     let tick = Duration::from_millis(10);
-    let feed_all = |sides: &mut Vec<Side>, pcms: &[&[i16]], offsets: &[usize]| -> (Vec<f64>, Instant) {
+    let mut perapp_rx: Option<tokio::sync::mpsc::Receiver<AudioChunk>> = None;
+    let mut perapp_onset: Option<Instant> = None;
+    let mut feed_all = |sides: &mut Vec<Side>, pcms: &[&[i16]], offsets: &[usize], perapp_rx: &mut Option<tokio::sync::mpsc::Receiver<AudioChunk>>, perapp_onset: &mut Option<Instant>| -> (Vec<f64>, Instant) {
         let t0 = Instant::now();
         let total = pcms.iter().zip(offsets).map(|(p, o)| (p.len() + o) / chunk + 1).max().unwrap();
         let mut lag = Vec::with_capacity(total);
@@ -168,6 +206,17 @@ fn live_latency_both_sides_local() {
                 if due - now > Duration::from_millis(2) { std::thread::sleep(Duration::from_millis(1)); } else { std::hint::spin_loop(); }
             }
             for (si, side) in sides.iter_mut().enumerate() {
+                if si == 1 {
+                    if let Some(rx) = perapp_rx.as_mut() {
+                        // Them comes from the per-app capture: whatever it delivered since the last tick, as delivered.
+                        while let Ok(c) = rx.try_recv() {
+                            ARRIVALS.lock().unwrap().push((Instant::now(), c.pcm_data.len()));
+                            if perapp_onset.is_none() && c.pcm_data.iter().any(|s| s.unsigned_abs() > 3000) { *perapp_onset = Some(Instant::now()); println!("PERAPP: first loud audio heard"); }
+                            rt.block_on(side.provider.feed_audio(c)).unwrap();
+                        }
+                        continue;
+                    }
+                }
                 let start = offsets[si] / chunk;
                 if k < start { continue; }
                 let a = (k - start) * chunk;
@@ -180,7 +229,7 @@ fn live_latency_both_sides_local() {
     };
     let mut padded = warm.clone();
     padded.extend(vec![0i16; 16000 * 3]);
-    feed_all(&mut sides, &[&padded, &padded], &[0, 0]);
+    feed_all(&mut sides, &[&padded, &padded], &[0, 0], &mut None, &mut None);
     std::thread::sleep(Duration::from_secs(3));
     let before: std::collections::HashMap<_, _> = nexq_lib::stt::lat_probe::snapshot();
     for s in &sides { s.events.lock().unwrap().clear(); }
@@ -189,7 +238,43 @@ fn live_latency_both_sides_local() {
     let cpu0 = proc_cpu_secs();
     let wall0 = Instant::now();
     let (p0, p1) = (sides[0].pcm.clone(), sides[1].pcm.clone());
-    let (lag, t0) = feed_all(&mut sides, &[&p0, &p1], &[0, 0]);
+    // Optional: Them through the app's per-app capture of a real player process.
+    let mut _player = None;
+    let mut _capture = None;
+    if let Ok(ffplay) = std::env::var("NEXQ_LAT_THEM_PERAPP") {
+        let (tx, rx) = tokio::sync::mpsc::channel::<AudioChunk>(4096);
+        let spec = nexq_lib::audio::process_loopback::AppCaptureSpec {
+            source: nexq_lib::audio::per_app::ThemAudioSource::app("ffplay.exe", None),
+            tx,
+            route: Arc::new(nexq_lib::audio::per_app::ThemRoute::new(false)),
+            report: Arc::new(|st| println!("PERAPP status: {} {:?}", st.state, st.app_name)),
+        };
+        _capture = Some(nexq_lib::audio::process_loopback::spawn(spec).expect("per-app capture"));
+        let them_path = std::env::var("NEXQ_LAT_THEM").unwrap();
+        // Not a child of this process: the capture leaves the app's own process tree out (as it must for NexQ itself).
+        _player = Some(std::process::Command::new("cmd").args(["/c", "start", "/b", "", &ffplay, "-nodisp", "-autoexit", "-loglevel", "quiet", &them_path]).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn().expect("ffplay"));
+        perapp_rx = Some(rx);
+        println!("PERAPP: ffplay + per-app capture for Them");
+    }
+    let (lag, t0) = feed_all(&mut sides, &[&p0, &p1], &[0, 0], &mut perapp_rx, &mut perapp_onset);
+    // Clock offset between the file and what the capture heard: first loud sample in each.
+    {
+        let a = ARRIVALS.lock().unwrap();
+        if !a.is_empty() {
+            let mut gaps: Vec<f64> = a.windows(2).map(|w| (w[1].0 - w[0].0).as_secs_f64() * 1000.0).collect();
+            let mut sizes: Vec<f64> = a.iter().map(|x| x.1 as f64 / 16.0).collect();
+            println!("PERAPP chunks: n={} size ms p50={:.0} p95={:.0} max={:.0}; arrival gap ms p50={:.1} p95={:.1} max={:.1}", a.len(), pct(&mut sizes, 0.5), pct(&mut sizes, 0.95), sizes.iter().cloned().fold(0.0, f64::max), pct(&mut gaps, 0.5), pct(&mut gaps, 0.95), gaps.iter().cloned().fold(0.0, f64::max));
+        }
+    }
+    let perapp_shift: f64 = match perapp_onset {
+        Some(o) => {
+            let file_onset = sides[1].pcm.iter().position(|s| s.unsigned_abs() > 3000).unwrap_or(0) as f64 / 16000.0;
+            let shift = (o - t0).as_secs_f64() - file_onset;
+            println!("PERAPP: file onset {file_onset:.3}s, heard at {:.3}s => capture path + player start offset {shift:+.3}s (subtracted from Them times)", (o - t0).as_secs_f64());
+            shift
+        }
+        None => 0.0,
+    };
     let feed_wall = wall0.elapsed().as_secs_f64();
     std::thread::sleep(Duration::from_secs(5));
     let wall = wall0.elapsed().as_secs_f64();
@@ -204,12 +289,12 @@ fn live_latency_both_sides_local() {
         let audio_secs = side.pcm.len() as f64 / 16000.0;
         let evs: Vec<Ev> = side.events.lock().unwrap().iter()
             .filter(|(_, r)| !r.is_interim_clear() && !r.text.trim().is_empty())
-            .map(|(i, r)| Ev { t: (*i - t0).as_secs_f64(), fin: r.is_final, text: r.text.clone(), seg: r.segment_id.clone().unwrap_or_default() })
+            .map(|(i, r)| Ev { t: (*i - t0).as_secs_f64() - if side.name == "Them" { perapp_shift } else { 0.0 }, fin: r.is_final, text: r.text.clone(), seg: r.segment_id.clone().unwrap_or_default() })
             .collect();
         let sp = spans(&side.pcm);
         println!("\n===== {} ({}) audio={:.1}s utterances={} events={} (partials {}, finals {})", side.name, eng[if side.name == "You" { 0 } else { 1 }],
             audio_secs, sp.len(), evs.len(), evs.iter().filter(|e| !e.fin).count(), evs.iter().filter(|e| e.fin).count());
-        for e in &evs { println!("  EV t={:7.2} {} {:?} {}", e.t, if e.fin { "FINAL  " } else { "partial" }, e.seg, e.text.chars().take(90).collect::<String>()); }
+        for e in &evs { println!("  EV t={:7.2} {} {:?} {}", e.t, if e.fin { "FINAL  " } else { "partial" }, e.seg, e.text); }
 
         let (mut first, mut finals_after, mut spacing, mut lines) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         let mut no_partial = 0;

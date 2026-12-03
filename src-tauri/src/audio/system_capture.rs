@@ -13,7 +13,7 @@ use super::capture_supervisor::{CaptureOpener, DeviceChoice, Opened, SideMessage
 use super::resampler::StreamResampler;
 use super::{AudioChunk, AudioSource};
 
-const TARGET_SAMPLE_RATE: u32 = 16000;
+pub(crate) const TARGET_SAMPLE_RATE: u32 = 16000;
 
 #[cfg(target_os = "macos")]
 #[path = "macos_system_capture.rs"]
@@ -26,6 +26,10 @@ pub struct OutputOpener {
     pub tx: mpsc::Sender<AudioChunk>,
     /// The side's channel: stream errors go there.
     pub errors: SyncSender<SideMessage>,
+    /// While "Them" is captured from one app (see `per_app`), says whose audio
+    /// this stream carries: "Them" while no app is followed, else only the echo
+    /// canceller's reference. None: it is always "Them".
+    pub route: Option<Arc<super::per_app::ThemRoute>>,
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -44,7 +48,7 @@ impl CaptureOpener for OutputOpener {
             super::capture_supervisor::CaptureSide::Them,
             generation,
         );
-        let stream = open_loopback_stream(&device, &device_name, self.tx.clone(), err_fn)?;
+        let stream = open_loopback_stream(&device, &device_name, self.tx.clone(), self.route.clone(), err_fn)?;
         Ok(Opened { stream, device: device_name })
     }
 }
@@ -137,7 +141,7 @@ pub fn start_system_capture_device(
                     let err_fn = |err: cpal::Error| {
                         super::capture_common::log_stream_error("System capture error", &err);
                     };
-                    open_loopback_stream(&device, &name, tx, err_fn)
+                    open_loopback_stream(&device, &name, tx, None, err_fn)
                 });
             let stream = match opened {
                 Ok(stream) => stream,
@@ -177,6 +181,7 @@ fn open_loopback_stream(
     device: &cpal::Device,
     device_name: &str,
     tx: mpsc::Sender<AudioChunk>,
+    route: Option<Arc<super::per_app::ThemRoute>>,
     err_fn: impl FnMut(cpal::Error) + Send + 'static,
 ) -> Result<cpal::Stream, String> {
     log::info!("System loopback device: {}", device_name);
@@ -198,7 +203,10 @@ fn open_loopback_stream(
         device,
         config.into(),
         sample_format,
-        move |pcm| send_system_chunk(pcm, &mut resampler, &tx),
+        move |pcm| {
+            let source = route.as_ref().map_or(AudioSource::System, |r| r.full_source());
+            send_system_chunk(pcm, &mut resampler, &tx, source)
+        },
         err_fn,
     )
     .map_err(|e| format!("Failed to build loopback stream on '{}': {}", device_name, e))?;
@@ -214,6 +222,7 @@ fn send_system_chunk(
     i16_data: &[i16],
     resampler: &mut StreamResampler,
     tx: &mpsc::Sender<AudioChunk>,
+    source: AudioSource,
 ) {
     if i16_data.is_empty() {
         return;
@@ -231,7 +240,7 @@ fn send_system_chunk(
 
     let chunk = AudioChunk {
         pcm_data,
-        source: AudioSource::System,
+        source,
         timestamp_ms,
         is_speech: false,
     };
@@ -249,11 +258,11 @@ mod tests {
     fn a_chunk_too_short_for_a_sample_sends_nothing() {
         let (tx, mut rx) = mpsc::channel(4);
         let mut resampler = StreamResampler::new(48_000, TARGET_SAMPLE_RATE, 1);
-        send_system_chunk(&[1000], &mut resampler, &tx);
+        send_system_chunk(&[1000], &mut resampler, &tx, AudioSource::System);
         assert!(rx.try_recv().is_err(), "an empty chunk was sent");
 
         let mut resampler = StreamResampler::new(48_000, TARGET_SAMPLE_RATE, 1);
-        send_system_chunk(&[1000; 480], &mut resampler, &tx);
+        send_system_chunk(&[1000; 480], &mut resampler, &tx, AudioSource::System);
         assert_eq!(rx.try_recv().unwrap().pcm_data.len(), 160);
     }
 }

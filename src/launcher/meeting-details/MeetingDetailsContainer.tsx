@@ -1,15 +1,16 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import type { Meeting, MeetingBookmark, RecordingInfo, TranslationResult } from "../../lib/types";
-import { getMeeting, getRecordingInfo, getAllMeetingTranslations, translateSegments, startPastMeetingSession, closePastMeetingSession, cancelGeneration, renameSpeaker } from "../../lib/ipc";
+import type { Meeting, MeetingBookmark, RecordingInfo, RetranscribeInfo, TranscriptSegment, TranscriptVersion, TranslationResult } from "../../lib/types";
+import { getMeeting, getRecordingInfo, getAllMeetingTranslations, translateSegments, startPastMeetingSession, closePastMeetingSession, cancelGeneration, renameSpeaker, listTranscriptVersions, getRetranscribeInfo } from "../../lib/ipc";
 import { withSpeakerName } from "../../lib/speakerLabels";
 import { showToast } from "../../stores/toastStore";
-import { onTranscriptFinal, onRecordingReady, onTranslationResult, onTranslationError, onMeetingTitleChanged } from "../../lib/events";
+import { onTranscriptFinal, onRecordingReady, onTranslationResult, onTranslationError, onMeetingTitleChanged, onJobProgress } from "../../lib/events";
 import { useMeetingStore } from "../../stores/meetingStore";
 import { useTranslationStore } from "../../stores/translationStore";
 import { useConfigStore } from "../../stores/configStore";
 import { useMeetingStats } from "../../hooks/useMeetingStats";
 import { useTranscriptSearch } from "../../hooks/useTranscriptSearch";
 import { useSummaryGeneration } from "../../hooks/useSummaryGeneration";
+import { useTranscriptEditing } from "../../hooks/useTranscriptEditing";
 import { useActionItemsExtraction } from "../../hooks/useActionItemsExtraction";
 import { useBookmarkSuggestions } from "../../hooks/useBookmarkSuggestions";
 import { useMeetingChat, answeredExchanges } from "../../hooks/useMeetingChat";
@@ -28,6 +29,11 @@ import { rawIndexAtMs } from "./momentIndex";
 import { MeetingTabBar, type MeetingTab } from "./MeetingTabBar";
 import { TranscriptView } from "./TranscriptView";
 import { RetentionNote } from "./RetentionNote";
+import { TranscriptEditBar, StaleSummaryBanner } from "./TranscriptEditBar";
+import { VersionsPanel } from "./VersionsPanel";
+import { CompareVersions } from "./CompareVersions";
+import { RetranscribeDialog } from "./RetranscribeDialog";
+import { ConfirmDialog } from "../../ui";
 import { SummaryView } from "./SummaryView";
 import { AIInteractionLog } from "./AIInteractionLog";
 import { SpeakersTab } from "./SpeakersTab";
@@ -39,6 +45,8 @@ import { segmentAt } from "../../live-notes/jump";
 import { AudioPlayer, AudioPlayerSkeleton } from "../../components/AudioPlayer";
 import { Loader2 } from "lucide-react";
 import { isCliAgent } from "../../lib/cliAgents";
+
+const NO_LINES: TranscriptSegment[] = [];
 
 interface MeetingDetailsProps {
   meetingId: string;
@@ -251,8 +259,72 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
   // Hooks
   const stats = useMeetingStats(meeting);
   const search = useTranscriptSearch(meeting?.transcript ?? []);
+
+  // Editing the saved transcript (never the original), and the versions of it. Saved meetings only.
+  const canEditTranscript = !isDemoActive && !isActiveMeeting;
+  const setTranscript = useCallback((update: (lines: TranscriptSegment[]) => TranscriptSegment[]) => {
+    setMeeting((prev) => (prev ? { ...prev, transcript: update(prev.transcript) } : prev));
+  }, []);
+  const editing = useTranscriptEditing({
+    meetingId,
+    transcript: meeting?.transcript ?? NO_LINES,
+    setTranscript,
+    enabled: canEditTranscript,
+    active: activeTab === "transcript",
+  });
+  const [versions, setVersions] = useState<TranscriptVersion[]>([]);
+  const [versionsOpen, setVersionsOpen] = useState(false);
+  const [compare, setCompare] = useState<{ left: string | null; right: string | null } | null>(null);
+  const [retranscribeOpen, setRetranscribeOpen] = useState(false);
+  const [retranscribeInfo, setRetranscribeInfo] = useState<RetranscribeInfo | null>(null);
+  const [offerSummary, setOfferSummary] = useState<TranscriptVersion | null>(null);
+
+  const refreshVersions = useCallback(() => {
+    if (!canEditTranscript) return;
+    listTranscriptVersions(meetingId).then(setVersions).catch(() => setVersions([]));
+    getRetranscribeInfo(meetingId).then(setRetranscribeInfo).catch(() => setRetranscribeInfo(null));
+  }, [meetingId, canEditTranscript]);
+  useEffect(() => {
+    setVersions([]);
+    setRetranscribeInfo(null);
+    refreshVersions();
+  }, [refreshVersions]);
+
+  // A transcript made again finished, or its job changed: the list looks again.
+  useEffect(() => {
+    if (!canEditTranscript) return;
+    let unlisten: (() => void) | undefined;
+    let cancelled = false;
+    onJobProgress((job) => {
+      if (job.kind !== "retranscribe" || job.meeting_id !== meetingId) return;
+      if (job.status === "done") {
+        refreshVersions();
+      } else {
+        // Started, failed, cancelled or removed: whether "Transcribe again" is on has changed.
+        getRetranscribeInfo(meetingId).then(setRetranscribeInfo).catch(() => {});
+      }
+    })
+      .then((fn) => { if (cancelled) fn(); else unlisten = fn; })
+      .catch(() => {});
+    return () => { cancelled = true; unlisten?.(); };
+  }, [meetingId, canEditTranscript, refreshVersions]);
+
+  // Another transcript is in use: the meeting is read again, and the summary may be written anew.
+  const handleSwitched = useCallback(async (version: TranscriptVersion) => {
+    try {
+      const data = await getMeeting(meetingId);
+      setMeeting(data);
+    } catch (err) {
+      console.error("[MeetingDetails] could not read the meeting after switching transcripts:", err);
+    }
+    editing.refreshStatus();
+    setVersionsOpen(false);
+    setOfferSummary(version);
+  }, [meetingId, editing]);
+
   const summaryGeneration = useSummaryGeneration(meeting, (summary) => {
     setMeeting((prev) => (prev ? { ...prev, summary } : prev));
+    editing.refreshStatus();
   });
   const actionExtraction = useActionItemsExtraction(meeting, (items) => {
     setMeeting((prev) => (prev ? { ...prev, action_items: items } : prev));
@@ -488,9 +560,20 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
 
       <RetentionNote meeting={meeting} />
 
+      {canEditTranscript && meeting.summary && editing.status?.summary_stale && (
+        <StaleSummaryBanner
+          busy={summaryGeneration.isGenerating}
+          onRegenerate={() => {
+            setActiveTab("summary");
+            if (!summaryGeneration.isGenerating) summaryGeneration.generate();
+          }}
+        />
+      )}
+
       <div className={`flex-1 min-h-0 ${activeTab === "transcript" || activeTab === "ask" ? "overflow-hidden flex flex-col" : "overflow-y-auto"}`} role="tabpanel">
         {/* Transcript stays mounted (hidden) so switching back is instant */}
         <div className={activeTab === "transcript" ? "flex flex-1 min-h-0 flex-col" : "hidden"}>
+          <TranscriptEditBar editing={editing} versions={versions} onOpenVersions={() => setVersionsOpen(true)} />
           <TranscriptView
             segments={meeting.transcript}
             mergedSegments={mergedSegments}
@@ -521,6 +604,7 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
             onRetranslateAll={handleRetranslateAll}
             onToggleTranslationVisibility={handleToggleTranslationVisibility}
             retranslating={retranslating}
+            editing={editing.rowEditing}
           />
         </div>
         {activeTab === "summary" && (
@@ -598,6 +682,47 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
           />
         )}
       </div>
+
+      <VersionsPanel
+        open={versionsOpen}
+        onClose={() => setVersionsOpen(false)}
+        meetingId={meetingId}
+        versions={versions}
+        onVersions={setVersions}
+        onSwitched={(v) => void handleSwitched(v)}
+        onCompare={(left, right) => setCompare({ left, right })}
+        info={retranscribeInfo}
+        onTranscribeAgain={() => setRetranscribeOpen(true)}
+      />
+      <CompareVersions
+        open={compare !== null}
+        onClose={() => setCompare(null)}
+        meetingId={meetingId}
+        meetingStartMs={new Date(meeting.start_time).getTime()}
+        versions={versions}
+        leftId={compare?.left ?? null}
+        rightId={compare?.right ?? null}
+      />
+      <RetranscribeDialog
+        open={retranscribeOpen}
+        onClose={() => setRetranscribeOpen(false)}
+        meetingId={meetingId}
+        info={retranscribeInfo}
+        onStarted={refreshVersions}
+      />
+      <ConfirmDialog
+        open={offerSummary !== null && !!meeting.summary}
+        title="Regenerate the summary?"
+        body={offerSummary ? `You switched to "${offerSummary.label}". The summary was written from the transcript you had before.` : undefined}
+        confirmLabel="Regenerate summary"
+        cancelLabel="Not now"
+        onConfirm={() => {
+          setOfferSummary(null);
+          setActiveTab("summary");
+          if (!summaryGeneration.isGenerating) summaryGeneration.generate();
+        }}
+        onCancel={() => setOfferSummary(null)}
+      />
 
       {/* Audio Player — sticky bottom bar */}
       {recordingProcessing && <AudioPlayerSkeleton />}

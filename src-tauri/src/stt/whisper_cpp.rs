@@ -53,7 +53,7 @@ const MAX_QUEUE_SIZE: usize = 6;
 
 /// Strip whisper hallucination artifacts from output text.
 /// Returns empty string if the entire text is a hallucination.
-fn clean_whisper_text(text: &str) -> String {
+pub(crate) fn clean_whisper_text(text: &str) -> String {
     let trimmed = text.trim();
     if trimmed.is_empty() {
         return String::new();
@@ -823,6 +823,8 @@ impl STTProvider for WhisperCppSTT {
 
         self.is_streaming = false;
         self.start_time = None;
+        // The voice detector (a Silero session) goes with the stream, not with the provider.
+        self.tracker = None;
 
         log::info!("WhisperCppSTT: Stream stopped");
         Ok(())
@@ -836,6 +838,50 @@ impl STTProvider for WhisperCppSTT {
         self.language = language.split('-').next().unwrap_or(language).to_string();
         log::info!("WhisperCppSTT: Language set to {}", self.language);
     }
+}
+
+/// Transcribes a whole clip with one whisper.cpp pass and times loading and decoding. Used to
+/// check a model on import and to time it on this PC. Blocks until the clip is done.
+pub fn transcribe_clip(
+    model_path: &std::path::Path,
+    language: &str,
+    samples: &[i16],
+) -> Result<super::local_engines::validate::ClipRun, String> {
+    use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters};
+
+    let started = Instant::now();
+    let model_str = model_path.to_string_lossy().to_string();
+    let ctx = WhisperContext::new_with_params(&model_str, WhisperContextParameters::default())
+        .map_err(|e| format!("whisper.cpp could not load the model: {e}"))?;
+    let mut state = ctx.create_state().map_err(|e| format!("whisper.cpp could not start: {e}"))?;
+    let loaded = Instant::now();
+
+    let audio: Vec<f32> = samples.iter().map(|&s| s as f32 / 32768.0).collect();
+    let mut params = FullParams::new(SamplingStrategy::Greedy { best_of: 1 });
+    let code = language.split('-').next().unwrap_or(language);
+    params.set_language(if code.eq_ignore_ascii_case("auto") { None } else { Some(code) });
+    params.set_print_special(false);
+    params.set_print_progress(false);
+    params.set_print_realtime(false);
+    params.set_print_timestamps(false);
+    params.set_n_threads(std::thread::available_parallelism().map(|n| n.get().min(4) as i32).unwrap_or(4));
+    params.set_no_context(true);
+    state.full(params, &audio).map_err(|e| format!("whisper.cpp could not read the clip: {e}"))?;
+    let mut text = String::new();
+    for i in 0..state.full_n_segments() {
+        if let Some(segment) = state.get_segment(i) {
+            if let Ok(t) = segment.to_str() {
+                text.push_str(t);
+            }
+        }
+    }
+    let finished = Instant::now();
+    Ok(super::local_engines::validate::ClipRun {
+        text: clean_whisper_text(&text),
+        load_secs: loaded.duration_since(started).as_secs_f64(),
+        decode_secs: finished.duration_since(loaded).as_secs_f64(),
+        audio_secs: samples.len() as f64 / SAMPLE_RATE as f64,
+    })
 }
 
 #[cfg(test)]
@@ -860,5 +906,20 @@ mod tests {
     #[test]
     fn the_default_pause_is_the_one_the_vad_shortens() {
         assert_eq!(DualPassConfig::default().pause_secs, DEFAULT_PAUSE_SECS);
+    }
+
+    /// With a real ggml file: it is recognised, passes the import check and gets a speed.
+    /// `NEXQ_WHISPER_BIN=<path to ggml-tiny.bin> cargo test --lib whisper_cpp -- --ignored --nocapture`
+    #[test]
+    #[ignore = "needs a downloaded ggml model"]
+    fn a_real_ggml_file_passes_the_import_check_and_gets_a_speed() {
+        use crate::stt::local_engines::{custom_models, validate};
+        let path = std::path::PathBuf::from(std::env::var("NEXQ_WHISPER_BIN").expect("set NEXQ_WHISPER_BIN"));
+        assert_eq!(custom_models::detect_layout(&path).unwrap(), custom_models::ModelLayout::WhisperMultilingual);
+        let run = validate::check_decodes(&path).expect("decodes the validation clip");
+        println!("import check text: {}", run.text);
+        let timed = validate::run_clip(&path, &validate::speed_clip()).unwrap();
+        let check = validate::SpeedCheck::from_run("whisper_cpp", "tiny", true, &timed).unwrap();
+        println!("rtf {:.3} load {:.1}s decode {:.1}s -> {:?}", check.rtf, check.load_secs, check.decode_secs, check.verdict);
     }
 }

@@ -526,24 +526,27 @@ impl<L: LlmCall, C: Clock> NotesEngine<L, C> {
         let (retried, why) = self.begin_final(run_final);
         let started = std::time::Instant::now();
         let mut outcome = None;
-        while run_final {
-            self.trigger.request_final();
-            let Decision::Run(reason) = self.poll() else { break };
-            let Some(prepared) = self.prepare(reason) else { break };
-            let left = self.cfg.final_timeout.saturating_sub(started.elapsed());
-            if left.is_zero() {
-                self.abort(prepared);
-                break;
-            }
-            let result = match tokio::time::timeout(left, self.llm.call(&prepared.request)).await {
-                Ok(r) => r,
-                Err(_) => Err(LlmError::cancelled()),
-            };
-            let o = self.complete(prepared, result);
-            let ok = o.ok;
-            outcome = Some(o);
-            if !ok || self.pending.is_empty() {
-                break;
+        // (manual mode skips the passes: only the bookkeeping below)
+        if run_final {
+            loop {
+                self.trigger.request_final();
+                let Decision::Run(reason) = self.poll() else { break };
+                let Some(prepared) = self.prepare(reason) else { break };
+                let left = self.cfg.final_timeout.saturating_sub(started.elapsed());
+                if left.is_zero() {
+                    self.abort(prepared);
+                    break;
+                }
+                let result = match tokio::time::timeout(left, self.llm.call(&prepared.request)).await {
+                    Ok(r) => r,
+                    Err(_) => Err(LlmError::cancelled()),
+                };
+                let o = self.complete(prepared, result);
+                let ok = o.ok;
+                outcome = Some(o);
+                if !ok || self.pending.is_empty() {
+                    break;
+                }
             }
         }
         self.conclude(run_final, retried, why, outcome.clone(), None);

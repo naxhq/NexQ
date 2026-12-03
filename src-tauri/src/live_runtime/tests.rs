@@ -2640,3 +2640,109 @@ async fn one_press_of_update_covers_about_nine_thousand_tokens_in_automatic_mode
     let h2 = harness_on(h.conn.clone());
     assert!(h2.rt.notetaker_state(&m).await["not_covered"].is_null());
 }
+
+// ---------------------------------------------------------------- chapters
+
+fn notes_reply(ops: &str) -> Result<LlmReply, LlmError> {
+    Ok(LlmReply { text: format!(r#"{{"ops":[{ops}]}}"#), input_tokens: Some(900), output_tokens: Some(40), cached_input_tokens: Some(600) })
+}
+
+fn saved_chapters(h: &H, m: &str) -> Vec<(String, String, i64, Option<i64>)> {
+    let c = h.conn.lock().unwrap();
+    let mut st = c.prepare("SELECT id, title, start_ms, end_ms FROM meeting_topic_sections WHERE meeting_id = ?1 ORDER BY start_ms").unwrap();
+    st.query_map([m], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))).unwrap().map(|r| r.unwrap()).collect()
+}
+
+#[tokio::test]
+async fn a_new_or_renamed_topic_block_reaches_the_overlay_as_a_chapter_and_the_end_saves_the_final_ones() {
+    let h = harness();
+    h.enable_notes();
+    h.start_meeting("m1");
+    h.rt.notetaker_start("m1").unwrap();
+    h.fake.push(notes_reply(r#"{"op":"add","id":"n1","type":"topic","text":"Budget","t":"00:05"},{"op":"add","type":"bullet","parent":"n1","text":"Costs are up","t":"00:10"}"#));
+    h.speak("m1", 120, 1_000).await;
+    until("a chapter", || !h.events.of("topic_detected").is_empty()).await;
+    let first = h.events.of("topic_detected");
+    assert_eq!(first.len(), 1);
+    assert_eq!(first[0]["title"], "Budget");
+    assert_eq!(first[0]["meeting_id"], "m1");
+    let id = first[0]["id"].as_str().unwrap().to_string();
+    assert!(id.contains("m1"), "ids carry the meeting: the table's key is global");
+    // the model renames the topic: the same section gets the new title
+    let block = h.rt.get_notes("m1").await.unwrap()["blocks"][0]["id"].as_str().unwrap().to_string();
+    h.fake.push(notes_reply(&format!(r#"{{"op":"update","id":"{block}","text":"Budget and hiring"}}"#)));
+    h.speak("m1", 120, 60_000).await;
+    until("a rename", || h.events.of("topic_detected").len() == 2).await;
+    let second = h.events.of("topic_detected");
+    assert_eq!(second[1]["id"], json!(id), "a rename keeps the section");
+    assert_eq!(second[1]["title"], "Budget and hiring");
+    // the passes at the end add one more topic: it is in the saved chapters
+    h.fake.push(notes_reply(r#"{"op":"add","id":"n2","type":"topic","text":"Next steps","t":"02:00"}"#));
+    h.speak("m1", 120, 125_000).await;
+    h.rt.on_meeting_end("m1");
+    until("finished", || h.events.last_status("notetaker_state", "m1").map(|v| v["status"] == "finished").unwrap_or(false)).await;
+    until("chapters saved", || saved_chapters(&h, "m1").len() == 2).await;
+    let saved = saved_chapters(&h, "m1");
+    assert_eq!(saved[0].1, "Budget and hiring");
+    assert_eq!(saved[1].1, "Next steps");
+    assert_eq!(saved[0].3, Some(saved[1].2), "a chapter ends where the next begins");
+    assert!(saved[1].3.is_some(), "the last one ends with its notes");
+}
+
+#[tokio::test]
+async fn deleting_the_last_topic_before_the_notes_end_clears_the_chapters_saved_before() {
+    let h = harness();
+    h.enable_notes();
+    h.start_meeting("m1");
+    h.rt.notetaker_start("m1").unwrap();
+    h.fake.push(notes_reply(r#"{"op":"add","id":"n1","type":"topic","text":"Budget","t":"00:05"}"#));
+    h.speak("m1", 120, 1_000).await;
+    until("a chapter", || !h.events.of("topic_detected").is_empty()).await;
+    // a chapter saved earlier (the notes of this meeting ended once before)
+    h.conn
+        .lock()
+        .unwrap()
+        .execute(
+            "INSERT INTO meeting_topic_sections (id, meeting_id, title, start_ms, end_ms) VALUES ('topic-m1-n1', 'm1', 'Budget', 5000, NULL)",
+            [],
+        )
+        .unwrap();
+    let block = h.rt.get_notes("m1").await.unwrap()["blocks"][0]["id"].as_str().unwrap().to_string();
+    h.rt.edit_notes("m1", NoteEdit::Delete { id: block }).await.unwrap();
+    until("withdrawn", || !h.events.of("topic_removed").is_empty()).await;
+    h.rt.on_meeting_end("m1");
+    until("finished", || h.events.last_status("notetaker_state", "m1").map(|v| v["status"] == "finished").unwrap_or(false)).await;
+    until("chapters cleared", || saved_chapters(&h, "m1").is_empty()).await;
+}
+
+#[tokio::test]
+async fn with_live_notes_off_there_are_no_chapters() {
+    let h = harness();
+    h.start_meeting("m1");
+    assert!(h.rt.notetaker_start("m1").is_err());
+    h.rt.feed("m1", "Them", &"word ".repeat(200), 1_000);
+    h.clock.set(120_000);
+    h.rt.on_meeting_end("m1");
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    assert!(h.events.of("topic_detected").is_empty());
+    assert!(saved_chapters(&h, "m1").is_empty());
+}
+
+#[tokio::test]
+async fn renaming_a_topic_of_a_finished_meeting_updates_its_saved_chapter() {
+    let h = harness();
+    h.enable_notes();
+    h.start_meeting("m1");
+    h.rt.notetaker_start("m1").unwrap();
+    h.fake.push(notes_reply(r#"{"op":"add","id":"n1","type":"topic","text":"Budget","t":"00:05"}"#));
+    h.speak("m1", 120, 1_000).await;
+    until("a chapter", || !h.events.of("topic_detected").is_empty()).await;
+    h.rt.on_meeting_end("m1");
+    until("finished", || h.events.last_status("notetaker_state", "m1").map(|v| v["status"] == "finished").unwrap_or(false)).await;
+    until("saved", || saved_chapters(&h, "m1").len() == 1).await;
+    let block = h.rt.get_notes("m1").await.unwrap()["blocks"][0]["id"].as_str().unwrap().to_string();
+    h.rt.edit_notes("m1", NoteEdit::Update { id: block.clone(), text: Some("Budget review".into()), r#type: None, pinned: None }).await.unwrap();
+    assert_eq!(saved_chapters(&h, "m1")[0].1, "Budget review");
+    h.rt.edit_notes("m1", NoteEdit::Delete { id: block }).await.unwrap();
+    assert!(saved_chapters(&h, "m1").is_empty());
+}

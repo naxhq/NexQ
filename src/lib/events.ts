@@ -15,6 +15,8 @@ import type {
 import type {
   AIScenario,
   RecordingLayout,
+  DetectedMeeting,
+  IslandPill,
   MeetingPromptInfo,
   AgentSessionStatus,
   AgentFallbackEvent,
@@ -42,6 +44,8 @@ import type {
   WindowMeetingEndedEvent,
   MeetingTitleChangedEvent,
   OverlayMeetingReadyEvent,
+  JobView,
+  ThemSourceStatus,
 } from "./types";
 
 // == TRANSCRIPT EVENTS ==
@@ -248,6 +252,13 @@ export function onTopicDetected(
   );
 }
 
+export function onTopicRemoved(
+  handler: (payload: { meeting_id?: string; id: string }) => void
+): Promise<UnlistenFn> {
+  return listen<{ meeting_id?: string; id: string }>("topic_removed", (event) =>
+    handler(event.payload)
+  );
+}
 
 // == SPEAKER DETECTION EVENTS ==
 
@@ -337,6 +348,13 @@ export function onUpdaterPrefsChanged(
   );
 }
 
+// == JOBS ==
+
+/** A job started, moved on, finished or was removed (every window hears it). */
+export function onJobProgress(handler: (job: JobView) => void): Promise<UnlistenFn> {
+  return listen<JobView>("job_progress", (e) => handler(e.payload));
+}
+
 // == MEETING WINDOW SYNC ==
 
 export function onWindowMeetingEnded(
@@ -387,6 +405,11 @@ export function onCaptureWarning(handler: (message: string) => void): Promise<Un
   return listen<string>("capture_warning", (e) => handler(e.payload));
 }
 
+/** The app "Them" listens to is quiet or closed, or everything is captured again. */
+export function onThemSourceStatus(handler: (status: ThemSourceStatus) => void): Promise<UnlistenFn> {
+  return listen<ThemSourceStatus>("them_source_status", (e) => handler(e.payload));
+}
+
 /** A capture side is reconnecting its device, got it back, or gave up. */
 export function onAudioCaptureStatus(handler: (status: AudioCaptureStatus) => void): Promise<UnlistenFn> {
   return listen<AudioCaptureStatus>("audio_capture_status", (e) => handler(e.payload));
@@ -407,12 +430,53 @@ export function onDetectedMeetingEnded(handler: () => void): Promise<UnlistenFn>
   return listen("detected_meeting_ended", () => handler());
 }
 
+/** An app set to "Start automatically" started a call: the launcher starts the meeting. */
+export function onMeetingAutostart(handler: (info: MeetingPromptInfo) => void): Promise<UnlistenFn> {
+  return listen<MeetingPromptInfo>("meeting_autostart", (e) => handler(e.payload));
+}
+
+/** The pill of the meeting-prompt window changed ("Meeting started", "Call ended" with its countdown). */
+export function onMeetingIsland(handler: (pill: IslandPill) => void): Promise<UnlistenFn> {
+  return listen<IslandPill | null>("meeting_island", (e) => {
+    if (e.payload) handler(e.payload);
+  });
+}
+
+/** The pill is over (the call came back, Keep going, End now): the window closes. */
+export function onMeetingIslandClosed(handler: () => void): Promise<UnlistenFn> {
+  return listen("meeting_island_closed", () => handler());
+}
+
 /** Prompt -> launcher: start a NexQ meeting for the detected call. */
 export interface StartDetectedMeetingEvent {
   title: string;
   scenario: AIScenario;
   /** The workspace to file it in; omitted = the default workspace. */
   workspace_id?: string;
+  /** The call it starts from: the meeting then ends with it (when the setting is on). */
+  detected?: DetectedMeeting;
+}
+
+/** Pill -> launcher: Undo, end the meeting just started and delete it. */
+export interface UndoDetectedMeetingEvent {
+  meetingId: string;
+}
+
+export function emitUndoDetectedMeeting(payload: UndoDetectedMeetingEvent): Promise<void> {
+  return emit("nexq:undo_detected_meeting", payload);
+}
+
+export function onUndoDetectedMeeting(handler: (e: UndoDetectedMeetingEvent) => void): Promise<UnlistenFn> {
+  return listen<UndoDetectedMeetingEvent>("nexq:undo_detected_meeting", (e) => handler(e.payload));
+}
+
+/** Pill -> launcher: Open, bring the meeting window forward. */
+export function emitOpenDetectedMeeting(): Promise<void> {
+  return emit("nexq:open_detected_meeting");
+}
+
+export function onOpenDetectedMeeting(handler: () => void): Promise<UnlistenFn> {
+  return listen("nexq:open_detected_meeting", () => handler());
 }
 
 export function emitStartDetectedMeeting(payload: StartDetectedMeetingEvent): Promise<void> {

@@ -1,0 +1,256 @@
+//! IPC for what a saved meeting's transcript can be: edited line by line without
+//! losing the original, kept in several versions, and made again from the
+//! recording. The rules live in `crate::db::transcript_edits`,
+//! `crate::db::transcript_versions` and `crate::retranscribe`.
+
+use serde::{Deserialize, Serialize};
+use tauri::{command, State};
+
+use crate::db::transcript_edits::{self, EditStatus, LineEdit};
+use crate::db::transcript_versions::{self, Version, VersionLine};
+use crate::import::providers;
+use crate::import::ProviderChoice;
+use crate::jobs::engine::JobView;
+use crate::jobs::store::JobStatus;
+use crate::jobs::{runner, JobKind};
+use crate::retranscribe::RetranscribeParams;
+use crate::state::AppState;
+
+fn with_connection<T>(state: &AppState, f: impl FnOnce(&rusqlite::Connection) -> Result<T, String>) -> Result<T, String> {
+    let db = state.database.as_ref().ok_or_else(|| "The meetings file isn't open yet.".to_string())?;
+    let guard = db.lock().map_err(|e| format!("Failed to lock database: {e}"))?;
+    f(guard.connection())
+}
+
+/// What read the old transcript is told to read again: the live search chunks of the
+/// meeting go (they hold the old text), and the search index looks at the meeting.
+fn reindex(state: &AppState, meeting_id: &str) {
+    if let Err(e) = with_connection(state, |conn| crate::workspace::purge::purge_transcript_chunks(conn, meeting_id)) {
+        log::warn!("transcript: the live search chunks of {meeting_id} were not cleared: {e}");
+    }
+    crate::workspace_chat::runtime::meeting_ended(&state.workspace_chat, meeting_id);
+}
+
+/// The transcripts the meeting has, newest first (the active one is marked).
+#[command]
+pub async fn list_transcript_versions(meeting_id: String, state: State<'_, AppState>) -> Result<Vec<Version>, String> {
+    with_connection(&state, |conn| transcript_versions::list(conn, &meeting_id).map_err(|e| e.to_string()))
+}
+
+/// The lines of one version as they read (edits applied), for the compare view.
+#[command]
+pub async fn get_transcript_version_lines(meeting_id: String, version_id: String, state: State<'_, AppState>) -> Result<Vec<VersionLine>, String> {
+    with_connection(&state, |conn| transcript_versions::lines_of(conn, &meeting_id, &version_id).map_err(|e| e.to_string()))
+}
+
+/// Makes a version the one the meeting uses. Search and the AI read it from now on.
+#[command]
+pub async fn set_active_transcript_version(meeting_id: String, version_id: String, state: State<'_, AppState>) -> Result<Vec<Version>, String> {
+    let versions = with_connection(&state, |conn| {
+        transcript_versions::set_active(conn, &meeting_id, &version_id)?;
+        transcript_versions::list(conn, &meeting_id).map_err(|e| e.to_string())
+    })?;
+    reindex(&state, &meeting_id);
+    Ok(versions)
+}
+
+/// Deletes a version that is not the active one, with its lines and edits.
+#[command]
+pub async fn delete_transcript_version(meeting_id: String, version_id: String, state: State<'_, AppState>) -> Result<Vec<Version>, String> {
+    with_connection(&state, |conn| {
+        transcript_versions::delete(conn, &meeting_id, &version_id)?;
+        transcript_versions::list(conn, &meeting_id).map_err(|e| e.to_string())
+    })
+}
+
+/// How many lines of the active transcript are edited or hidden, and whether the summary is older than the last edit.
+#[command]
+pub async fn get_transcript_edit_status(meeting_id: String, state: State<'_, AppState>) -> Result<EditStatus, String> {
+    with_connection(&state, |conn| transcript_edits::status(conn, &meeting_id).map_err(|e| e.to_string()))
+}
+
+/// Edits one line (its text, its speaker, or hides it), or with no edit puts the original back.
+/// The original text and time are never changed.
+#[command]
+pub async fn set_transcript_line_edit(meeting_id: String, segment_id: String, edit: Option<LineEdit>, state: State<'_, AppState>) -> Result<EditStatus, String> {
+    with_connection(&state, |conn| {
+        transcript_edits::set(conn, &meeting_id, &segment_id, edit.as_ref()).map_err(|e| e.to_string())?;
+        transcript_edits::status(conn, &meeting_id).map_err(|e| e.to_string())
+    })
+}
+
+/// Edits several lines in one step (a line that was made of more than one saved line), all or none.
+#[command]
+pub async fn set_transcript_line_edits(meeting_id: String, edits: Vec<LineEditRequest>, state: State<'_, AppState>) -> Result<EditStatus, String> {
+    with_connection(&state, |conn| {
+        let tx = crate::db::immediate_tx(conn).map_err(|e| e.to_string())?;
+        for item in &edits {
+            transcript_edits::set(&tx, &meeting_id, &item.segment_id, item.edit.as_ref()).map_err(|e| e.to_string())?;
+        }
+        tx.commit().map_err(|e| e.to_string())?;
+        transcript_edits::status(conn, &meeting_id).map_err(|e| e.to_string())
+    })
+}
+
+#[derive(Debug, Deserialize)]
+pub struct LineEditRequest {
+    pub segment_id: String,
+    pub edit: Option<LineEdit>,
+}
+
+/// Puts every original line back.
+#[command]
+pub async fn restore_transcript_edits(meeting_id: String, state: State<'_, AppState>) -> Result<EditStatus, String> {
+    let status = with_connection(&state, |conn| {
+        transcript_edits::restore_all(conn, &meeting_id).map_err(|e| e.to_string())?;
+        transcript_edits::status(conn, &meeting_id).map_err(|e| e.to_string())
+    })?;
+    reindex(&state, &meeting_id);
+    Ok(status)
+}
+
+/// Search and the AI read the meeting's transcript again. The window asks once the user has stopped editing.
+#[command]
+pub async fn reindex_meeting_transcript(meeting_id: String, state: State<'_, AppState>) -> Result<(), String> {
+    reindex(&state, &meeting_id);
+    Ok(())
+}
+
+/// Whether the meeting's transcript can be made again, and how.
+#[derive(Debug, Serialize)]
+pub struct RetranscribeInfo {
+    pub available: bool,
+    /// Why not, when it is not.
+    pub reason: Option<String>,
+    /// "split" (You and Them separately) or "mixed" (one track; speakers are matched by time).
+    pub layout: String,
+    /// The job that is already working on this meeting.
+    pub running_job: Option<String>,
+}
+
+fn recording_problem(path: Option<&str>) -> Option<String> {
+    match path {
+        None => Some("This meeting has no recording to transcribe again.".to_string()),
+        Some(p) if !std::path::Path::new(p).is_file() => Some("The recording of this meeting is gone, so it can not be transcribed again.".to_string()),
+        Some(_) => None,
+    }
+}
+
+/// Why "Transcribe again" is off while a job for the meeting is still in the list.
+fn busy_reason(status: JobStatus) -> &'static str {
+    match status {
+        JobStatus::Failed => "The last try failed. Retry or remove it first.",
+        JobStatus::Interrupted => "The last try was interrupted. Retry or remove it first.",
+        _ => "This meeting is already being transcribed again.",
+    }
+}
+
+/// Whether "Transcribe again" is possible for a meeting (a recording, and no such job already running).
+#[command]
+pub async fn get_retranscribe_info(meeting_id: String, state: State<'_, AppState>) -> Result<RetranscribeInfo, String> {
+    let (path, layout) = with_connection(&state, |conn| {
+        let path: Option<String> = conn
+            .query_row("SELECT recording_path FROM meetings WHERE id = ?1", [&meeting_id], |r| r.get(0))
+            .map_err(|_| "This meeting is not there any more.".to_string())?;
+        Ok((path, crate::db::meetings::recording_layout(conn, &meeting_id).as_str().to_string()))
+    })?;
+    let running_job = runner::global().and_then(|r| r.engine().open_jobs().into_iter().find(|j| j.kind == JobKind::Retranscribe && j.meeting_id.as_deref() == Some(meeting_id.as_str())).map(|j| (j.id, j.status)));
+    let reason = recording_problem(path.as_deref()).or_else(|| running_job.as_ref().map(|(_, status)| busy_reason(*status).to_string()));
+    let running_job = running_job.map(|(id, _)| id);
+    Ok(RetranscribeInfo { available: reason.is_none(), reason, layout, running_job })
+}
+
+#[derive(Debug, Deserialize)]
+pub struct StartRetranscribeRequest {
+    pub meeting_id: String,
+    /// "en-US", "fr-FR"... or "auto".
+    pub language: String,
+    pub you_provider: String,
+    pub you_model: Option<String>,
+    pub them_provider: String,
+    pub them_model: Option<String>,
+}
+
+/// The provider a retranscribe job is queued under. The queue holds one, and it decides whether
+/// the job waits for a live meeting: if either side runs on this PC, the job does.
+pub(crate) fn queue_provider<'a>(you: &'a str, them: &'a str) -> &'a str {
+    if crate::jobs::store::is_local_provider(Some(you)) && !crate::jobs::store::is_local_provider(Some(them)) {
+        you
+    } else {
+        them
+    }
+}
+
+/// Queues the transcript to be made again from the recording. The new version appears when the job is done.
+#[command]
+pub async fn start_retranscribe(request: StartRetranscribeRequest, state: State<'_, AppState>) -> Result<JobView, String> {
+    if request.language.trim().is_empty() {
+        return Err("Pick the language of the meeting.".to_string());
+    }
+    let (path, title) = with_connection(&state, |conn| {
+        conn.query_row("SELECT recording_path, title FROM meetings WHERE id = ?1", [&request.meeting_id], |r| Ok((r.get::<_, Option<String>>(0)?, r.get::<_, String>(1)?)))
+            .map_err(|_| "This meeting is not there any more.".to_string())
+    })?;
+    if let Some(problem) = recording_problem(path.as_deref()) {
+        return Err(problem);
+    }
+    // Each provider must be usable now: a missing key or model is said here, not after a wait.
+    let inventory = providers::inventory(&state);
+    let listed = providers::options(&inventory, &request.language);
+    let check = |id: &str, model: &Option<String>| -> Result<ProviderChoice, String> {
+        let choice = ProviderChoice { id: id.to_string(), model: model.clone() };
+        match listed.iter().find(|o| o.id == choice.id && (choice.model.is_none() || o.model == choice.model)) {
+            Some(option) if !option.available => Err(format!("{}: {}.", option.label, option.unavailable_reason.clone().unwrap_or_else(|| "not available".to_string()))),
+            None => Err("That provider can not take a recording. Pick another one.".to_string()),
+            Some(_) => Ok(choice),
+        }
+    };
+    let you = check(&request.you_provider, &request.you_model)?;
+    let them = check(&request.them_provider, &request.them_model)?;
+    let runner = runner::global().ok_or_else(|| "NexQ can not transcribe recordings right now: its meetings file is not open.".to_string())?;
+    let params = RetranscribeParams { meeting_id: request.meeting_id.clone(), title, language: request.language.clone(), you: you.clone(), them: them.clone() };
+    let value = serde_json::to_value(&params).map_err(|e| e.to_string())?;
+    // The look for a job already on this meeting and the insert are one transaction: a double click queues one.
+    let job = runner
+        .engine()
+        .enqueue_for_meeting(JobKind::Retranscribe, Some(queue_provider(&you.id, &them.id)), &value, &request.meeting_id)?
+        .ok_or_else(|| "This meeting is already being transcribed again.".to_string())?;
+    runner.wake();
+    let mut view = runner.engine().view(&job);
+    view.meeting_id = Some(request.meeting_id);
+    Ok(view)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_refusal_names_what_state_the_job_is_in() {
+        assert_eq!(busy_reason(JobStatus::Failed), "The last try failed. Retry or remove it first.");
+        assert_eq!(busy_reason(JobStatus::Interrupted), "The last try was interrupted. Retry or remove it first.");
+        assert_eq!(busy_reason(JobStatus::Queued), "This meeting is already being transcribed again.");
+        assert_eq!(busy_reason(JobStatus::Running), "This meeting is already being transcribed again.");
+    }
+
+    #[test]
+    fn a_job_is_local_when_either_side_is_local() {
+        use crate::jobs::store::is_local_provider;
+        assert!(is_local_provider(Some(queue_provider("whisper_cpp", "deepgram"))));
+        assert!(is_local_provider(Some(queue_provider("deepgram", "whisper_cpp"))));
+        assert!(is_local_provider(Some(queue_provider("sherpa_onnx", "ort_streaming"))));
+        assert!(!is_local_provider(Some(queue_provider("deepgram", "groq_whisper"))));
+        assert_eq!(queue_provider("deepgram", "groq_whisper"), "groq_whisper");
+    }
+
+    #[test]
+    fn a_meeting_without_its_recording_says_why() {
+        assert!(recording_problem(None).unwrap().contains("no recording"));
+        let missing = std::env::temp_dir().join(format!("nexq-no-such-recording-{}.ogg", std::process::id()));
+        assert!(recording_problem(missing.to_str()).unwrap().contains("is gone"));
+        let there = std::env::temp_dir().join(format!("nexq-recording-{}.ogg", std::process::id()));
+        std::fs::write(&there, b"x").unwrap();
+        assert!(recording_problem(there.to_str()).is_none());
+        let _ = std::fs::remove_file(there);
+    }
+}

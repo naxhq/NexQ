@@ -107,6 +107,10 @@ To give the AI your resume, notes or course material, open the workspace you wil
 - [Workspaces](workspaces.md) -- Keep the meetings, chats and files of each job, client or course apart
 - [Workspace Chat](workspace-chat.md) -- Ask questions across a workspace's meetings and files
 - [Meeting Window Layout](meeting-layout.md) -- Choose and arrange the panels
+- [Meeting Detection](meeting-detection.md) -- Start and end meetings when a call app does
+- [Add a Meeting from a Recording](import-recordings.md) -- Turn a phone or video recording into a past meeting
+- [Transcript Versions](transcript-versions.md) -- Transcribe a saved meeting again and compare the results
+- [Stats](stats.md) -- Hours, busy days, who talked and how fast you speak
 - [Talking Points](talking-points.md) -- Notes you read during a call, with voice-following
 - [Live Notes and the Brief](live-notes-and-brief.md) -- Notes written for you while you talk
 - [Memory](memory.md) -- Facts a workspace keeps, with a link back to the moment

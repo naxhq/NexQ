@@ -47,6 +47,7 @@ export function useTranscriptSearch(
     const needle = debouncedQuery.toLowerCase();
     const result: SearchMatch[] = [];
     for (let i = 0; i < segments.length; i++) {
+      if (segments[i].hidden) continue; // a removed line is not searchable
       const text = effectiveText(segments[i]).toLowerCase();
       let pos = 0;
       while ((pos = text.indexOf(needle, pos)) !== -1) {

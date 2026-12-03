@@ -1,0 +1,981 @@
+//! "Them" from one app instead of everything the PC plays.
+//!
+//! Three sources: all system audio (the default, and the only one before this
+//! existed), the call app NexQ detects ("Call app (auto)"), or an app the user
+//! picks by executable name. Per-app capture is Windows' process loopback
+//! (build 20348+, Windows 11); `process_loopback.rs` is the backend. This file
+//! is everything that needs no hardware: what a source means for the processes
+//! running right now, the clock that fills the silence a quiet app doesn't
+//! send, the format conversion, and when to tell the user an app went quiet.
+//! Pure functions and small state machines, so each rule has a test.
+
+use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use super::resampler::StreamResampler;
+use super::AudioSource;
+
+/// First Windows build whose process loopback captures a process tree.
+pub const MIN_PROCESS_LOOPBACK_BUILD: u32 = 20348;
+
+/// Which audio "Them" listens to. Saved by the frontend (`themAudioSource`);
+/// a config without it, or with something unknown, is `All`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(tag = "mode", rename_all = "snake_case")]
+pub enum ThemAudioSource {
+    /// Everything the chosen output plays.
+    #[default]
+    All,
+    /// The call app the meeting detector sees (or a known call app that is playing).
+    CallAppAuto,
+    /// One app, by executable file name (never a process id: it changes with
+    /// every start). `name` is only what the picker showed.
+    App {
+        exe: String,
+        #[serde(default)]
+        name: Option<String>,
+    },
+}
+
+impl ThemAudioSource {
+    /// `App` with its executable normalized (lowercase file name).
+    pub fn app(exe: &str, name: Option<String>) -> Self {
+        ThemAudioSource::App { exe: normalize_exe(exe), name }
+    }
+
+    pub fn is_per_app(&self) -> bool {
+        !matches!(self, ThemAudioSource::All)
+    }
+
+    pub fn mode(&self) -> &'static str {
+        match self {
+            ThemAudioSource::All => "all",
+            ThemAudioSource::CallAppAuto => "call_app_auto",
+            ThemAudioSource::App { .. } => "app",
+        }
+    }
+}
+
+/// A saved source that doesn't parse (a newer or hand-edited config) is
+/// `All`, not an error that blocks starting a meeting.
+pub fn parse_source(json: &str) -> ThemAudioSource {
+    serde_json::from_str(json).unwrap_or_default()
+}
+
+pub fn normalize_exe(exe: &str) -> String {
+    exe.rsplit(['\\', '/']).next().unwrap_or(exe).trim().to_lowercase()
+}
+
+/// Whether this PC can capture one app, and if not, why (shown next to the
+/// disabled options).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PerAppSupport {
+    pub supported: bool,
+    pub reason: Option<String>,
+}
+
+pub fn support_for_build(build: Option<u32>) -> PerAppSupport {
+    match build {
+        Some(b) if b >= MIN_PROCESS_LOOPBACK_BUILD => PerAppSupport { supported: true, reason: None },
+        _ => PerAppSupport { supported: false, reason: Some("Needs Windows 11".to_string()) },
+    }
+}
+
+/// Support on this machine.
+pub fn support() -> PerAppSupport {
+    #[cfg(target_os = "windows")]
+    {
+        support_for_build(super::process_loopback::windows_build())
+    }
+    #[cfg(target_os = "macos")]
+    {
+        PerAppSupport {
+            supported: false,
+            reason: Some("Per-app audio isn't available on macOS yet".to_string()),
+        }
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        PerAppSupport { supported: false, reason: Some("Per-app audio needs Windows 11".to_string()) }
+    }
+}
+
+// ── What is running ─────────────────────────────────────────────────────────
+
+/// One running process.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProcInfo {
+    pub pid: u32,
+    pub ppid: u32,
+    /// Lowercase executable file name ("zoom.exe").
+    pub exe: String,
+}
+
+/// Desktop call apps: executable, name shown. Straight from the meeting detector's
+/// rules, so an app the detector recognizes is also one that can be captured.
+fn call_apps() -> impl Iterator<Item = (&'static str, &'static str)> {
+    crate::meeting_detect::rules::RULES.iter().flat_map(|rule| rule.exes.iter().map(move |exe| (*exe, rule.name)))
+}
+
+const BROWSER_APPS: &[(&str, &str)] = &[
+    ("chrome.exe", "Google Chrome"),
+    ("msedge.exe", "Microsoft Edge"),
+    ("firefox.exe", "Firefox"),
+    ("brave.exe", "Brave"),
+    ("opera.exe", "Opera"),
+    ("vivaldi.exe", "Vivaldi"),
+    ("arc.exe", "Arc"),
+];
+
+pub fn is_browser(exe: &str) -> bool {
+    BROWSER_APPS.iter().any(|(e, _)| *e == exe)
+}
+
+pub fn is_known_call_app(exe: &str) -> bool {
+    call_apps().any(|(e, _)| e == exe)
+}
+
+/// The name to show for an executable: a known app's own name, else the file
+/// name without ".exe", first letter capitalized.
+pub fn display_name(exe: &str) -> String {
+    let exe = normalize_exe(exe);
+    if let Some((_, name)) = call_apps().chain(BROWSER_APPS.iter().copied()).find(|(e, _)| *e == exe) {
+        return name.to_string();
+    }
+    let stem = exe.strip_suffix(".exe").unwrap_or(&exe);
+    let mut chars = stem.chars();
+    match chars.next() {
+        Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
+        None => String::new(),
+    }
+}
+
+/// Executables a detected call can be running in: the desktop app first, then
+/// the browsers (a web call). `app_id` is `CallApp::id` of the detected meeting.
+fn call_candidates(app_id: &str) -> Vec<&'static str> {
+    // A web-only call (Google Meet, Whereby) has no desktop app: no executables.
+    let native: &[&str] = crate::meeting_detect::rules::RULES.iter().find(|r| r.id == app_id).map(|r| r.exes).unwrap_or(&[]);
+    native.iter().copied().chain(BROWSER_APPS.iter().map(|(e, _)| *e)).collect()
+}
+
+/// The call the meeting detector sees.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CallHint {
+    pub app_id: String,
+    pub app_name: String,
+    /// The executable the detector saw the call in (the browser of a web call).
+    pub exe: Option<String>,
+}
+
+/// The executables to try for a detected call, best first: the desktop app, then the browser
+/// the detector matched, then the browsers whose process tree plays audio, then the rest in
+/// the fixed order. The audio look happens only when more than one browser is running.
+fn ordered_candidates(call: &CallHint, procs: &[ProcInfo], active_pids: &dyn Fn() -> Vec<u32>, own_pid: u32) -> Vec<&'static str> {
+    let all = call_candidates(&call.app_id);
+    let (browsers, mut ordered): (Vec<&'static str>, Vec<&'static str>) = all.into_iter().partition(|e| is_browser(e));
+    let matched = call.exe.as_deref().map(normalize_exe);
+    let running = |exe: &str| pick_root(exe, procs, &|| Vec::new(), own_pid).is_some();
+    let mut rest: Vec<&'static str> = browsers;
+    if let Some(m) = &matched {
+        if let Some(i) = rest.iter().position(|e| *e == m.as_str()) {
+            ordered.push(rest.remove(i));
+        }
+    }
+    let running_browsers: Vec<&'static str> = rest.iter().copied().filter(|e| running(e)).collect();
+    if running_browsers.len() > 1 {
+        let active = active_pids();
+        let own = own_tree(procs, own_pid);
+        let plays = |exe: &str| {
+            procs.iter().any(|p| p.exe == exe && !own.contains(&p.pid) && active.contains(&p.pid))
+        };
+        let (playing, quiet): (Vec<&'static str>, Vec<&'static str>) = rest.into_iter().partition(|e| plays(e));
+        ordered.extend(playing);
+        ordered.extend(quiet);
+    } else {
+        ordered.extend(rest);
+    }
+    ordered
+}
+
+/// Every process below `root` (not `root` itself).
+fn descendants(procs: &[ProcInfo], root: u32) -> HashSet<u32> {
+    let mut found = HashSet::new();
+    let mut frontier = vec![root];
+    while let Some(parent) = frontier.pop() {
+        for p in procs.iter().filter(|p| p.ppid == parent && p.pid != parent) {
+            if found.insert(p.pid) {
+                frontier.push(p.pid);
+            }
+        }
+    }
+    found
+}
+
+/// NexQ's own processes (it and its WebView2 children): never offered, never captured.
+pub fn own_tree(procs: &[ProcInfo], own_pid: u32) -> HashSet<u32> {
+    let mut tree = descendants(procs, own_pid);
+    tree.insert(own_pid);
+    tree
+}
+
+/// The process to capture for `exe`: the root of its process tree (a browser
+/// has one root and many children; capturing the root with its tree takes
+/// every tab). With several roots (two browser profiles), the one whose tree
+/// is playing audio, else the lowest pid.
+pub fn pick_root(exe: &str, procs: &[ProcInfo], active_pids: &dyn Fn() -> Vec<u32>, own_pid: u32) -> Option<u32> {
+    let own = own_tree(procs, own_pid);
+    let same: Vec<&ProcInfo> = procs.iter().filter(|p| p.exe == exe && !own.contains(&p.pid)).collect();
+    let same_pids: HashSet<u32> = same.iter().map(|p| p.pid).collect();
+    let mut roots: Vec<u32> = same.iter().filter(|p| !same_pids.contains(&p.ppid)).map(|p| p.pid).collect();
+    if roots.is_empty() {
+        roots = same.iter().map(|p| p.pid).collect(); // a cycle through reused pids: any will do
+    }
+    roots.sort_unstable();
+    if roots.len() > 1 {
+        let active = active_pids();
+        for root in &roots {
+            let tree = descendants(procs, *root);
+            if active.iter().any(|pid| pid == root || tree.contains(pid)) {
+                return Some(*root);
+            }
+        }
+    }
+    roots.first().copied()
+}
+
+/// What a source means right now.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Resolution {
+    /// Capture everything. `note` says why when a per-app mode fell back
+    /// (no call to follow); the label shows it, it is never silent.
+    All { note: Option<String> },
+    /// Capture this process and its tree.
+    Attach { pid: u32, exe: String, name: String },
+    /// The chosen app isn't running: nothing is captured (silence by the
+    /// clock), and the user is told.
+    Waiting { exe: String, name: String },
+}
+
+/// Resolve `source` against the processes running now.
+/// `active_pids`: processes playing audio (looked at only when needed).
+pub fn resolve(
+    source: &ThemAudioSource,
+    procs: &[ProcInfo],
+    active_pids: &dyn Fn() -> Vec<u32>,
+    call: Option<&CallHint>,
+    own_pid: u32,
+) -> Resolution {
+    match source {
+        ThemAudioSource::All => Resolution::All { note: None },
+        ThemAudioSource::App { exe, name } => {
+            let exe = normalize_exe(exe);
+            let shown = name.clone().filter(|n| !n.trim().is_empty()).unwrap_or_else(|| display_name(&exe));
+            match pick_root(&exe, procs, active_pids, own_pid) {
+                Some(pid) => Resolution::Attach { pid, exe, name: shown },
+                None => Resolution::Waiting { exe, name: shown },
+            }
+        }
+        ThemAudioSource::CallAppAuto => {
+            if let Some(call) = call {
+                for exe in ordered_candidates(call, procs, active_pids, own_pid) {
+                    if let Some(pid) = pick_root(exe, procs, active_pids, own_pid) {
+                        // The call's own name for a web call ("Google Meet"), not the browser's.
+                        return Resolution::Attach { pid, exe: exe.to_string(), name: call.app_name.clone() };
+                    }
+                }
+                return Resolution::All {
+                    note: Some(format!("{} isn't running here, so all system audio is captured", call.app_name)),
+                };
+            }
+            // No detected call (detection off, or none yet): a desktop call app
+            // that is playing audio is the call.
+            let active = active_pids();
+            for (exe, name) in call_apps() {
+                if let Some(pid) = pick_root(exe, procs, active_pids, own_pid) {
+                    // Its audio can come from a helper process of the app.
+                    let tree = descendants(procs, pid);
+                    if active.iter().any(|a| *a == pid || tree.contains(a)) {
+                        return Resolution::Attach { pid, exe: exe.to_string(), name: name.to_string() };
+                    }
+                }
+            }
+            Resolution::All { note: Some("No call detected, so all system audio is captured".to_string()) }
+        }
+    }
+}
+
+/// What the capture thread does about a fresh resolution.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Plan {
+    /// Already capturing that process.
+    Keep,
+    /// Capture this process (a first attach, or the app restarted under a new pid).
+    Attach(u32),
+    /// Capture nothing from an app (it isn't running).
+    Detach,
+    /// Hand "Them" to the full loopback.
+    UseAll,
+}
+
+pub fn plan(current: Option<u32>, resolution: &Resolution) -> Plan {
+    match resolution {
+        Resolution::All { .. } => Plan::UseAll,
+        Resolution::Waiting { .. } => Plan::Detach,
+        Resolution::Attach { pid, .. } if current == Some(*pid) => Plan::Keep,
+        Resolution::Attach { pid, .. } => Plan::Attach(*pid),
+    }
+}
+
+// ── The apps the pickers list ───────────────────────────────────────────────
+
+/// A row of the app picker (sent to the frontend as `AudioApp`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct AudioApp {
+    pub exe: String,
+    pub name: String,
+    /// A known call app (Zoom, Teams, Webex, Slack, Discord).
+    pub call_app: bool,
+    /// Playing audio right now.
+    pub playing: bool,
+    /// A PNG data URI of the executable's icon, when it could be read.
+    pub icon: Option<String>,
+}
+
+/// Running known call apps plus apps playing audio, one row per executable,
+/// NexQ left out. Call apps first, then the ones playing, then by name.
+pub fn list_apps(procs: &[ProcInfo], playing_pids: &[u32], own_pid: u32) -> Vec<AudioApp> {
+    let own = own_tree(procs, own_pid);
+    let mut apps: Vec<AudioApp> = Vec::new();
+    let mut add = |exe: &str, playing: bool| {
+        if exe.is_empty() || exe == "nexq.exe" {
+            return;
+        }
+        match apps.iter_mut().find(|a| a.exe == exe) {
+            Some(existing) => existing.playing |= playing,
+            None => apps.push(AudioApp {
+                exe: exe.to_string(),
+                name: display_name(exe),
+                call_app: is_known_call_app(exe),
+                playing,
+                icon: None,
+            }),
+        }
+    };
+    for p in procs.iter().filter(|p| !own.contains(&p.pid)) {
+        let playing = playing_pids.contains(&p.pid);
+        if is_known_call_app(&p.exe) || playing {
+            add(&p.exe, playing);
+        }
+    }
+    apps.sort_by(|a, b| {
+        b.call_app
+            .cmp(&a.call_app)
+            .then(b.playing.cmp(&a.playing))
+            .then(a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+    });
+    apps
+}
+
+// ── Which capture feeds "Them" ──────────────────────────────────────────────
+
+/// In a per-app mode two captures run: the full loopback (always the echo
+/// canceller's reference) and the app's. This says whose audio is "Them".
+/// While no call is found in auto mode the full loopback is "Them" too, so a
+/// call that starts is heard from its first word.
+pub struct ThemRoute {
+    full_is_them: AtomicBool,
+}
+
+impl ThemRoute {
+    pub fn new(full_is_them: bool) -> Self {
+        Self { full_is_them: AtomicBool::new(full_is_them) }
+    }
+
+    /// How the full loopback's chunks are tagged.
+    pub fn full_source(&self) -> AudioSource {
+        if self.full_is_them.load(Ordering::Relaxed) {
+            AudioSource::System
+        } else {
+            AudioSource::SystemReference
+        }
+    }
+
+    pub fn full_is_them(&self) -> bool {
+        self.full_is_them.load(Ordering::Relaxed)
+    }
+
+    pub fn set_full_is_them(&self, value: bool) {
+        self.full_is_them.store(value, Ordering::Relaxed);
+    }
+}
+
+// ── Silence by the clock ────────────────────────────────────────────────────
+
+/// An app that plays nothing sends no packets. "Them" must still run on the
+/// clock (the transcript, VAD and recording expect audio to keep coming), so
+/// after `GRACE_MS` without a packet this hands out the silence that belongs
+/// to the gap. Real packets reset it, so it never adds time to audio that is
+/// flowing (the device clock and the wall clock drift apart slowly).
+pub struct SilenceClock {
+    anchor_ms: u64,
+    filled: u64,
+}
+
+/// Packets arrive every ~10 ms while audio plays; this much quiet is a gap.
+pub const GRACE_MS: u64 = 60;
+const SAMPLES_PER_MS: u64 = 16;
+/// Longest silence handed out in one call (the loop calls every ~20 ms).
+const MAX_FILL_MS: u64 = 500;
+
+impl SilenceClock {
+    pub fn new(now_ms: u64) -> Self {
+        Self { anchor_ms: now_ms, filled: 0 }
+    }
+
+    /// A real packet arrived: the gap starts over.
+    pub fn data(&mut self, now_ms: u64) {
+        self.anchor_ms = now_ms;
+        self.filled = 0;
+    }
+
+    /// Silence samples (16 kHz) due at `now_ms`.
+    pub fn due(&mut self, now_ms: u64) -> usize {
+        let gap = now_ms.saturating_sub(self.anchor_ms);
+        if gap < GRACE_MS {
+            return 0;
+        }
+        let wanted = gap * SAMPLES_PER_MS;
+        let owed = wanted.saturating_sub(self.filled).min(MAX_FILL_MS * SAMPLES_PER_MS);
+        self.filled += owed;
+        owed as usize
+    }
+}
+
+// ── Format conversion ───────────────────────────────────────────────────────
+
+/// The format asked of the process loopback (autoconvert makes Windows deliver it).
+pub const CAPTURE_RATE: u32 = 48_000;
+pub const CAPTURE_CHANNELS: u16 = 2;
+pub const BYTES_PER_FRAME: usize = 8; // 2 channels of f32
+
+/// f32 stereo 48 kHz bytes -> the pipeline's 16 kHz mono i16, keeping its
+/// place across packets (one per capture).
+pub struct PcmConverter {
+    resampler: StreamResampler,
+}
+
+impl Default for PcmConverter {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl PcmConverter {
+    pub fn new() -> Self {
+        Self { resampler: StreamResampler::new(CAPTURE_RATE, super::system_capture::TARGET_SAMPLE_RATE, CAPTURE_CHANNELS) }
+    }
+
+    /// `bytes`: little-endian f32, interleaved L R. A trailing partial frame is dropped.
+    pub fn process(&mut self, bytes: &[u8]) -> Vec<i16> {
+        let usable = bytes.len() - bytes.len() % BYTES_PER_FRAME;
+        let interleaved: Vec<i16> = bytes[..usable]
+            .chunks_exact(4)
+            .map(|b| {
+                let v = f32::from_le_bytes([b[0], b[1], b[2], b[3]]);
+                // NaN and infinities from a misbehaving driver become silence.
+                let v = if v.is_finite() { v } else { 0.0 };
+                (v.clamp(-1.0, 1.0) * 32767.0).round() as i16
+            })
+            .collect();
+        self.resampler.process(&interleaved)
+    }
+}
+
+pub fn peak(samples: &[i16]) -> i16 {
+    samples.iter().map(|s| s.saturating_abs()).max().unwrap_or(0)
+}
+
+// ── When to tell the user ───────────────────────────────────────────────────
+
+/// Quiet this long (since attaching, or since the last sound) and the app is "silent".
+pub const NO_AUDIO_AFTER_MS: u64 = 15_000;
+/// Not running this long and the app is "closed" (a restart takes a moment).
+pub const CLOSED_AFTER_MS: u64 = 3_000;
+/// Samples at or below this are silence (dither, not sound).
+pub const SOUND_THRESHOLD: i16 = 8;
+
+/// How the chosen app is doing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Flow {
+    /// Sound came recently.
+    Audio,
+    /// Running, but nothing audible for a while.
+    Silent,
+    /// Not running.
+    Closed,
+}
+
+pub struct ActivityTracker {
+    /// When the current stretch began (attached, or the tracker started).
+    since_ms: u64,
+    last_sound_ms: Option<u64>,
+    gone_since_ms: Option<u64>,
+    flow: Flow,
+}
+
+impl ActivityTracker {
+    pub fn new(now_ms: u64) -> Self {
+        // Quiet from the start isn't a problem yet: it is `Audio` until proven silent.
+        Self { since_ms: now_ms, last_sound_ms: None, gone_since_ms: None, flow: Flow::Audio }
+    }
+
+    /// Start over (a new attach, or a mode change).
+    pub fn reset(&mut self, now_ms: u64) {
+        *self = Self::new(now_ms);
+    }
+
+    pub fn sound(&mut self, now_ms: u64) {
+        self.last_sound_ms = Some(now_ms);
+    }
+
+    /// The current flow, when it changed since the last call (`None` otherwise).
+    pub fn update(&mut self, now_ms: u64, running: bool) -> Option<Flow> {
+        let flow = if running {
+            if self.gone_since_ms.take().is_some() {
+                // Back: judge the silence from now.
+                self.since_ms = now_ms;
+                self.last_sound_ms = None;
+            }
+            let last = self.last_sound_ms.unwrap_or(self.since_ms);
+            if now_ms.saturating_sub(last) >= NO_AUDIO_AFTER_MS { Flow::Silent } else { Flow::Audio }
+        } else {
+            let gone = *self.gone_since_ms.get_or_insert(now_ms);
+            if now_ms.saturating_sub(gone) >= CLOSED_AFTER_MS { Flow::Closed } else { self.flow }
+        };
+        (flow != self.flow).then(|| {
+            self.flow = flow;
+            flow
+        })
+    }
+}
+
+// ── What the frontend is told ───────────────────────────────────────────────
+
+/// Payload of the `them_source_status` event (mirrors `ThemSourceStatus` in types.ts).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ThemSourceStatus {
+    /// The source in force (`ThemAudioSource::mode`).
+    pub mode: String,
+    /// "all": everything is captured. "capturing": the app is. "no_audio": the app
+    /// runs but is silent. "closed": the app isn't running.
+    pub state: String,
+    pub app_name: Option<String>,
+    pub exe: Option<String>,
+    /// Why a per-app mode captures everything ("No call detected").
+    pub note: Option<String>,
+    /// The source was chosen for this meeting only (the quick switcher).
+    pub meeting_only: bool,
+}
+
+impl ThemSourceStatus {
+    pub fn all(mode: &str, note: Option<String>) -> Self {
+        Self { mode: mode.into(), state: "all".into(), app_name: None, exe: None, note, meeting_only: false }
+    }
+
+    pub fn app(mode: &str, state: &str, name: &str, exe: &str) -> Self {
+        Self {
+            mode: mode.into(),
+            state: state.into(),
+            app_name: Some(name.into()),
+            exe: Some(exe.into()),
+            note: None,
+            meeting_only: false,
+        }
+    }
+}
+
+/// What the app remembers about "Them"'s source between commands: the one
+/// saved in settings, a choice made for the running meeting only, and the
+/// latest status (the overlay asks for it when it opens).
+#[derive(Debug, Default)]
+pub struct ThemSourceState {
+    pub saved: ThemAudioSource,
+    pub meeting: Option<ThemAudioSource>,
+    pub status: Option<ThemSourceStatus>,
+}
+
+impl ThemSourceState {
+    /// The source in force: this meeting's choice, else the saved one.
+    pub fn effective(&self) -> ThemAudioSource {
+        self.meeting.clone().unwrap_or_else(|| self.saved.clone())
+    }
+}
+
+pub type StatusReporter = std::sync::Arc<dyn Fn(ThemSourceStatus) + Send + Sync>;
+
+// ── Tests ───────────────────────────────────────────────────────────────────
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_app_the_detector_recognizes_can_be_captured() {
+        use crate::meeting_detect::rules::RULES;
+        for rule in RULES {
+            let candidates = call_candidates(rule.id);
+            for exe in rule.exes {
+                assert!(candidates.contains(exe), "{} ({exe}) is not a capture candidate for its own call", rule.id);
+                assert!(is_known_call_app(exe), "{exe} is not offered as a call app");
+                assert_eq!(display_name(exe), rule.name);
+            }
+            // a web call (Google Meet) or any call can also run in a browser
+            for (browser, _) in BROWSER_APPS {
+                assert!(candidates.contains(browser), "{} can't be captured in {browser}", rule.id);
+            }
+        }
+        assert!(call_candidates("google_meet").iter().all(|e| is_browser(e)));
+        assert!(call_candidates("no_such_app").iter().all(|e| is_browser(e)));
+    }
+
+    fn p(pid: u32, ppid: u32, exe: &str) -> ProcInfo {
+        ProcInfo { pid, ppid, exe: exe.to_string() }
+    }
+
+    fn none() -> Vec<u32> {
+        Vec::new()
+    }
+
+    const OWN: u32 = 9000;
+
+    /// Explorer launched Chrome (100) with renderer children, Zoom (200) with
+    /// a helper, and NexQ (9000) with its WebView2 (9001, also msedge-named).
+    fn tree() -> Vec<ProcInfo> {
+        vec![
+            p(4, 0, "system"),
+            p(50, 4, "explorer.exe"),
+            p(100, 50, "chrome.exe"),
+            p(101, 100, "chrome.exe"),
+            p(102, 100, "chrome.exe"),
+            p(200, 50, "zoom.exe"),
+            p(201, 200, "cpthost.exe"),
+            p(OWN, 50, "nexq.exe"),
+            p(9001, OWN, "msedgewebview2.exe"),
+        ]
+    }
+
+    fn auto() -> ThemAudioSource {
+        ThemAudioSource::CallAppAuto
+    }
+
+    fn call(id: &str, name: &str) -> CallHint {
+        CallHint { app_id: id.into(), app_name: name.into(), exe: None }
+    }
+
+    #[test]
+    fn all_system_audio_is_the_default_and_a_config_without_it_loads() {
+        assert_eq!(ThemAudioSource::default(), ThemAudioSource::All);
+        assert_eq!(parse_source("{}"), ThemAudioSource::All);
+        assert_eq!(parse_source(""), ThemAudioSource::All);
+        assert_eq!(parse_source("{\"mode\":\"from_the_future\"}"), ThemAudioSource::All);
+        assert_eq!(parse_source("{\"mode\":\"call_app_auto\"}"), ThemAudioSource::CallAppAuto);
+        assert_eq!(
+            parse_source("{\"mode\":\"app\",\"exe\":\"Zoom.exe\"}"),
+            ThemAudioSource::App { exe: "Zoom.exe".into(), name: None }
+        );
+        assert_eq!(resolve(&ThemAudioSource::All, &tree(), &none, None, OWN), Resolution::All { note: None });
+    }
+
+    #[test]
+    fn auto_follows_the_detected_call_apps_process() {
+        let r = resolve(&auto(), &tree(), &none, Some(&call("zoom", "Zoom")), OWN);
+        assert_eq!(r, Resolution::Attach { pid: 200, exe: "zoom.exe".into(), name: "Zoom".into() });
+    }
+
+    #[test]
+    fn auto_without_a_call_captures_everything_and_says_so() {
+        match resolve(&auto(), &tree(), &none, None, OWN) {
+            Resolution::All { note } => assert!(note.unwrap().contains("No call detected")),
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn auto_without_a_detected_call_still_finds_a_desktop_call_app_that_plays() {
+        let playing = || vec![201];
+        let r = resolve(&auto(), &tree(), &playing, None, OWN);
+        assert_eq!(r, Resolution::Attach { pid: 200, exe: "zoom.exe".into(), name: "Zoom".into() });
+    }
+
+    #[test]
+    fn a_detected_call_whose_app_isnt_running_captures_everything_with_a_note() {
+        match resolve(&auto(), &tree(), &none, Some(&call("webex", "Webex")), OWN) {
+            // Webex has no process here and no browser matches... chrome does: a web call.
+            Resolution::Attach { exe, name, .. } => {
+                assert_eq!(exe, "chrome.exe");
+                assert_eq!(name, "Webex");
+            }
+            other => panic!("{other:?}"),
+        }
+        let no_browser: Vec<ProcInfo> = tree().into_iter().filter(|p| p.exe != "chrome.exe").collect();
+        match resolve(&auto(), &no_browser, &none, Some(&call("webex", "Webex")), OWN) {
+            Resolution::All { note } => assert!(note.unwrap().contains("Webex")),
+            other => panic!("{other:?}"),
+        }
+    }
+
+    fn with_edge() -> Vec<ProcInfo> {
+        let mut procs = tree();
+        procs.push(ProcInfo { pid: 300, ppid: 50, exe: "msedge.exe".into() });
+        procs.push(ProcInfo { pid: 301, ppid: 300, exe: "msedge.exe".into() });
+        procs
+    }
+
+    #[test]
+    fn a_meet_call_with_an_idle_chrome_and_a_playing_edge_attaches_to_edge() {
+        let playing = || vec![301];
+        let r = resolve(&auto(), &with_edge(), &playing, Some(&call("google_meet", "Google Meet")), OWN);
+        assert_eq!(r, Resolution::Attach { pid: 300, exe: "msedge.exe".into(), name: "Google Meet".into() });
+    }
+
+    #[test]
+    fn the_browser_the_detector_saw_the_call_in_wins_over_the_order_and_the_audio() {
+        let hint = CallHint { app_id: "google_meet".into(), app_name: "Google Meet".into(), exe: Some("msedge.exe".into()) };
+        let r = resolve(&auto(), &with_edge(), &none, Some(&hint), OWN);
+        assert_eq!(r, Resolution::Attach { pid: 300, exe: "msedge.exe".into(), name: "Google Meet".into() });
+        // Nothing known and nothing playing: the fixed order stays.
+        let r = resolve(&auto(), &with_edge(), &none, Some(&call("google_meet", "Google Meet")), OWN);
+        assert_eq!(r, Resolution::Attach { pid: 100, exe: "chrome.exe".into(), name: "Google Meet".into() });
+    }
+
+    #[test]
+    fn a_web_call_targets_the_browsers_root_process_with_its_tree() {
+        // Google Meet in Chrome: the root (100), not a renderer (101).
+        let r = resolve(&auto(), &tree(), &none, Some(&call("google_meet", "Google Meet")), OWN);
+        assert_eq!(r, Resolution::Attach { pid: 100, exe: "chrome.exe".into(), name: "Google Meet".into() });
+        assert_eq!(pick_root("chrome.exe", &tree(), &none, OWN), Some(100));
+    }
+
+    #[test]
+    fn with_two_browser_instances_the_one_playing_audio_is_the_root() {
+        let mut procs = tree();
+        procs.push(p(300, 50, "chrome.exe"));
+        procs.push(p(301, 300, "chrome.exe"));
+        assert_eq!(pick_root("chrome.exe", &procs, &none, OWN), Some(100), "no audio: the lowest pid");
+        let playing = || vec![301];
+        assert_eq!(pick_root("chrome.exe", &procs, &playing, OWN), Some(300), "a renderer of 300 plays");
+    }
+
+    #[test]
+    fn a_chosen_app_is_found_by_exe_name_and_reattached_when_it_restarts() {
+        let source = ThemAudioSource::app("C:\\Program Files\\Zoom\\bin\\Zoom.exe", Some("Zoom".into()));
+        assert_eq!(source, ThemAudioSource::App { exe: "zoom.exe".into(), name: Some("Zoom".into()) });
+
+        let first = resolve(&source, &tree(), &none, None, OWN);
+        assert_eq!(first, Resolution::Attach { pid: 200, exe: "zoom.exe".into(), name: "Zoom".into() });
+        assert_eq!(plan(None, &first), Plan::Attach(200));
+        assert_eq!(plan(Some(200), &first), Plan::Keep);
+
+        // Zoom closes: nothing to attach, and nothing falls back to all audio.
+        let closed: Vec<ProcInfo> = tree().into_iter().filter(|p| p.exe != "zoom.exe" && p.exe != "cpthost.exe").collect();
+        let gone = resolve(&source, &closed, &none, None, OWN);
+        assert_eq!(gone, Resolution::Waiting { exe: "zoom.exe".into(), name: "Zoom".into() });
+        assert_eq!(plan(Some(200), &gone), Plan::Detach);
+
+        // Zoom starts again under another pid.
+        let mut restarted = closed.clone();
+        restarted.push(p(777, 50, "zoom.exe"));
+        let back = resolve(&source, &restarted, &none, None, OWN);
+        assert_eq!(plan(None, &back), Plan::Attach(777));
+        assert_eq!(plan(Some(200), &back), Plan::Attach(777));
+    }
+
+    #[test]
+    fn nexq_is_never_a_target_nor_listed() {
+        let source = ThemAudioSource::app("nexq.exe", None);
+        assert!(matches!(resolve(&source, &tree(), &none, None, OWN), Resolution::Waiting { .. }));
+        // Its WebView2 child is NexQ too, even named like a browser helper.
+        let mut procs = tree();
+        procs.push(p(9002, 9001, "msedge.exe"));
+        assert_eq!(pick_root("msedge.exe", &procs, &none, OWN), None);
+
+        let apps = list_apps(&procs, &[9001, 9002, 200], OWN);
+        assert!(apps.iter().all(|a| a.exe != "nexq.exe" && a.exe != "msedgewebview2.exe" && a.exe != "msedge.exe"));
+        assert_eq!(apps.len(), 1, "{apps:?}"); // zoom; a browser is listed only while it plays
+    }
+
+    #[test]
+    fn the_picker_lists_running_call_apps_then_apps_that_play() {
+        let mut procs = tree();
+        procs.push(p(400, 50, "spotify.exe"));
+        procs.push(p(401, 50, "teams.exe"));
+        procs.push(p(402, 50, "notepad.exe"));
+        let apps = list_apps(&procs, &[100, 400], OWN);
+        let names: Vec<(&str, bool, bool)> = apps.iter().map(|a| (a.name.as_str(), a.call_app, a.playing)).collect();
+        assert_eq!(
+            names,
+            vec![
+                ("Microsoft Teams", true, false),
+                ("Zoom", true, false),
+                ("Google Chrome", false, true),
+                ("Spotify", false, true),
+            ]
+        );
+    }
+
+    #[test]
+    fn display_names_come_from_known_apps_else_the_file_name() {
+        assert_eq!(display_name("zoom.exe"), "Zoom");
+        assert_eq!(display_name("C:\\x\\MSEDGE.EXE"), "Microsoft Edge");
+        assert_eq!(display_name("obs64.exe"), "Obs64");
+        assert_eq!(display_name("vlc"), "Vlc");
+    }
+
+    #[test]
+    fn per_app_needs_windows_11() {
+        assert!(!support_for_build(None).supported);
+        assert!(!support_for_build(Some(19045)).supported);
+        assert!(!support_for_build(Some(20347)).supported);
+        assert!(support_for_build(Some(20348)).supported);
+        assert!(support_for_build(Some(26100)).supported);
+        assert_eq!(support_for_build(Some(19045)).reason.as_deref(), Some("Needs Windows 11"));
+        assert_eq!(support_for_build(Some(22631)).reason, None);
+    }
+
+    #[test]
+    fn the_full_loopback_is_them_only_when_the_route_says_so() {
+        let route = ThemRoute::new(true);
+        assert_eq!(route.full_source(), AudioSource::System);
+        route.set_full_is_them(false);
+        assert_eq!(route.full_source(), AudioSource::SystemReference);
+        assert!(!route.full_is_them());
+    }
+
+    #[test]
+    fn silence_is_filled_by_the_clock_only_while_no_packets_arrive() {
+        let mut clock = SilenceClock::new(1_000);
+        assert_eq!(clock.due(1_020), 0, "inside the grace period");
+        assert_eq!(clock.due(1_059), 0);
+        assert_eq!(clock.due(1_100), 100 * 16, "the whole gap so far");
+        assert_eq!(clock.due(1_100), 0, "nothing twice");
+        assert_eq!(clock.due(1_120), 20 * 16);
+        // Real audio arrives: the gap starts over, nothing is added to flowing audio.
+        clock.data(1_130);
+        assert_eq!(clock.due(1_140), 0);
+        assert_eq!(clock.due(1_189), 0);
+        // Total over a long quiet: the clock's worth, in bounded pieces.
+        let mut total = 0;
+        for t in (1_200..=11_130).step_by(20) {
+            let n = clock.due(t);
+            assert!(n <= 500 * 16);
+            total += n;
+        }
+        assert_eq!(total, (11_120 - 1_130) * 16, "the whole gap, 16 samples per ms");
+    }
+
+    #[test]
+    fn a_stalled_loop_gets_its_silence_in_bounded_pieces() {
+        let mut clock = SilenceClock::new(0);
+        assert_eq!(clock.due(5_000), 500 * 16, "at most half a second per call");
+        assert_eq!(clock.due(5_000), 500 * 16);
+    }
+
+    #[test]
+    fn a_stereo_f32_packet_becomes_16k_mono() {
+        let mut converter = PcmConverter::new();
+        // One second of 440 Hz at half scale on both channels.
+        let mut bytes = Vec::new();
+        for i in 0..48_000 {
+            let v = 0.5 * (2.0 * std::f32::consts::PI * 440.0 * i as f32 / 48_000.0).sin();
+            bytes.extend_from_slice(&v.to_le_bytes());
+            bytes.extend_from_slice(&v.to_le_bytes());
+        }
+        let out = converter.process(&bytes);
+        assert!((15_990..=16_010).contains(&out.len()), "len {}", out.len());
+        let peak = peak(&out);
+        assert!((15_500..=16_800).contains(&peak), "peak {peak}");
+    }
+
+    #[test]
+    fn opposite_channels_cancel_in_the_downmix_and_bad_floats_are_silence() {
+        let mut converter = PcmConverter::new();
+        let mut bytes = Vec::new();
+        for _ in 0..4_800 {
+            bytes.extend_from_slice(&0.5f32.to_le_bytes());
+            bytes.extend_from_slice(&(-0.5f32).to_le_bytes());
+        }
+        assert_eq!(peak(&converter.process(&bytes)), 0);
+
+        let mut bytes = Vec::new();
+        for _ in 0..960 {
+            bytes.extend_from_slice(&f32::NAN.to_le_bytes());
+            bytes.extend_from_slice(&f32::INFINITY.to_le_bytes());
+        }
+        assert_eq!(peak(&converter.process(&bytes)), 0);
+        // A partial frame is dropped, not misread.
+        assert!(converter.process(&[1, 2, 3]).is_empty());
+    }
+
+    #[test]
+    fn the_conversion_keeps_its_place_across_packets() {
+        let mut converter = PcmConverter::new();
+        let packet = vec![0u8; 480 * BYTES_PER_FRAME]; // 10 ms
+        let total: usize = (0..100).map(|_| converter.process(&packet).len()).sum();
+        assert_eq!(total, 16_000, "one second in 10 ms packets");
+    }
+
+    #[test]
+    fn an_app_that_goes_quiet_is_reported_once_and_audio_clears_it() {
+        let mut t = ActivityTracker::new(0);
+        assert_eq!(t.update(1_000, true), None);
+        t.sound(2_000);
+        assert_eq!(t.update(16_999, true), None, "14.9 s since the last sound");
+        assert_eq!(t.update(17_000, true), Some(Flow::Silent));
+        assert_eq!(t.update(18_000, true), None, "told once");
+        t.sound(19_000);
+        assert_eq!(t.update(19_020, true), Some(Flow::Audio));
+    }
+
+    #[test]
+    fn an_app_that_never_made_a_sound_is_silent_after_the_same_wait() {
+        let mut t = ActivityTracker::new(5_000);
+        assert_eq!(t.update(19_999, true), None);
+        assert_eq!(t.update(20_000, true), Some(Flow::Silent));
+    }
+
+    #[test]
+    fn an_app_that_closes_is_reported_after_a_moment_and_a_restart_starts_fresh() {
+        let mut t = ActivityTracker::new(0);
+        t.sound(100);
+        assert_eq!(t.update(1_000, false), None, "a restart takes a moment");
+        assert_eq!(t.update(3_999, false), None);
+        assert_eq!(t.update(4_000, false), Some(Flow::Closed));
+        assert_eq!(t.update(9_000, false), None);
+        // Back: audio is judged from now, not from the sound before it closed.
+        assert_eq!(t.update(10_000, true), Some(Flow::Audio));
+        assert_eq!(t.update(24_999, true), None);
+        assert_eq!(t.update(25_000, true), Some(Flow::Silent));
+    }
+
+    #[test]
+    fn a_short_blip_of_not_running_is_never_reported() {
+        let mut t = ActivityTracker::new(0);
+        t.sound(0);
+        assert_eq!(t.update(1_000, false), None);
+        assert_eq!(t.update(2_000, true), None);
+        assert_eq!(t.update(3_000, false), None);
+    }
+
+    #[test]
+    fn status_serializes_for_the_frontend() {
+        let json = serde_json::to_value(ThemSourceStatus::app("app", "no_audio", "Zoom", "zoom.exe")).unwrap();
+        assert_eq!(json["state"], "no_audio");
+        assert_eq!(json["app_name"], "Zoom");
+        assert_eq!(json["meeting_only"], false);
+        let src = serde_json::to_value(ThemAudioSource::app("Zoom.exe", None)).unwrap();
+        assert_eq!(src["mode"], "app");
+        assert_eq!(src["exe"], "zoom.exe");
+    }
+}

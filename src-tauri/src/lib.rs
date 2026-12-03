@@ -8,7 +8,10 @@ mod contract;
 pub mod context;
 pub mod credentials;
 pub mod db;
+pub mod import;
 pub mod intelligence;
+pub mod jobs;
+pub mod retranscribe;
 pub mod logging;
 pub mod rag;
 pub mod sources;
@@ -23,6 +26,7 @@ pub mod meeting_detect;
 pub mod meeting_title;
 pub mod retention;
 pub mod export_file;
+pub mod idle_unload;
 pub mod net;
 pub mod nav_guard;
 pub mod mcp_install;
@@ -31,6 +35,7 @@ pub mod meetings_mcp;
 pub mod notes_mcp;
 pub mod ort_runtime;
 pub mod state;
+pub mod stats;
 pub mod text_kit;
 pub mod stt;
 pub mod translation;
@@ -52,7 +57,10 @@ use tauri::{
 use commands::audio_commands;
 // == MODULE COMMANDS: stt ==
 use commands::stt_commands;
+use commands::them_source_commands;
 use commands::vocabulary_commands;
+use commands::import_commands;
+use commands::transcript_commands;
 // == MODULE COMMANDS: llm ==
 use commands::llm_commands;
 use commands::log_commands;
@@ -86,6 +94,8 @@ use commands::rag_commands;
 use commands::recording_commands;
 // == MODULE COMMANDS: retention ==
 use commands::retention_commands;
+// == MODULE COMMANDS: stats ==
+use commands::stats_commands;
 // == MODULE COMMANDS: translation ==
 use commands::translation_commands;
 // == MODULE COMMANDS: translation models ==
@@ -471,6 +481,8 @@ pub fn run() {
             if let Some(rt) = live_runtime::app::build(app.handle(), &app_state) {
                 live_runtime::init(rt);
             }
+            // Models that stay loaded between meetings are freed when idle.
+            commands::model_commands::init_idle_unload(app.handle(), &app_state);
             app.manage(app_state);
             // Commands that arrived while the state was being built run now.
             STATE_READY.store(true, std::sync::atomic::Ordering::SeqCst);
@@ -488,6 +500,8 @@ pub fn run() {
                 }
             });
             workspace_chat::runtime::attach(app.handle());
+            // Recordings added as meetings, and other work on saved audio, run one at a time in the background.
+            jobs::runner::attach(app.handle());
             // A quiet read-only check of the meetings file, once a day, never during a meeting.
             if app.state::<AppState>().database.is_some() {
                 let busy_app = app.handle().clone();
@@ -770,6 +784,11 @@ pub fn run() {
             audio_commands::set_source_muted,
             audio_commands::get_mute_status,
             audio_commands::set_echo_cancellation,
+            them_source_commands::get_per_app_support,
+            them_source_commands::list_audio_apps,
+            them_source_commands::set_them_audio_source,
+            them_source_commands::sync_them_audio_source,
+            them_source_commands::get_them_source_status,
             audio_commands::ensure_ipolicy_override,
             // == COMMANDS: stt ==
             stt_commands::set_stt_provider,
@@ -788,6 +807,26 @@ pub fn run() {
             vocabulary_commands::get_vocabulary,
             vocabulary_commands::set_vocabulary,
             vocabulary_commands::get_vocabulary_usage,
+            import_commands::pick_media_file,
+            import_commands::probe_media_file,
+            import_commands::list_import_providers,
+            import_commands::start_import,
+            import_commands::list_jobs,
+            import_commands::take_finished_jobs,
+            import_commands::cancel_job,
+            import_commands::retry_job,
+            import_commands::dismiss_job,
+            transcript_commands::list_transcript_versions,
+            transcript_commands::get_transcript_version_lines,
+            transcript_commands::set_active_transcript_version,
+            transcript_commands::delete_transcript_version,
+            transcript_commands::get_transcript_edit_status,
+            transcript_commands::set_transcript_line_edit,
+            transcript_commands::set_transcript_line_edits,
+            transcript_commands::restore_transcript_edits,
+            transcript_commands::reindex_meeting_transcript,
+            transcript_commands::get_retranscribe_info,
+            transcript_commands::start_retranscribe,
             stt_commands::set_pause_threshold,
             stt_commands::get_pause_threshold,
             // == COMMANDS: llm ==
@@ -827,6 +866,8 @@ pub fn run() {
             meeting_commands::delete_meeting,
             retention_commands::preview_retention,
             retention_commands::set_meeting_keep,
+            stats_commands::get_meeting_stats,
+            stats_commands::get_stats_line,
             meeting_commands::search_meetings,
             meeting_commands::append_transcript_segment,
             meeting_commands::save_meeting_ai_interactions,
@@ -865,6 +906,9 @@ pub fn run() {
             model_commands::download_local_stt_model,
             model_commands::cancel_model_download,
             model_commands::delete_local_stt_model,
+            model_commands::import_custom_stt_model,
+            model_commands::check_local_model_speed,
+            model_commands::set_model_idle_minutes,
             // == COMMANDS: screen capture ==
             screen_capture_commands::capture_screen_under_cursor,
             // == COMMANDS: stealth ==
@@ -879,6 +923,11 @@ pub fn run() {
             meeting_detect::set_meeting_detection_config,
             meeting_detect::get_detected_meeting,
             meeting_detect::dismiss_meeting_prompt,
+            meeting_detect::get_meeting_island,
+            meeting_detect::meeting_prompt_accepted,
+            meeting_detect::detected_meeting_started,
+            meeting_detect::keep_meeting_going,
+            meeting_detect::end_detected_meeting_now,
             // == COMMANDS: tray ==
             tray_commands::set_tray_state,
             tray_commands::set_tray_tooltip,

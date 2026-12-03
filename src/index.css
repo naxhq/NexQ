@@ -585,6 +585,24 @@ select option {
   .meeting-prompt-enter { animation: none; }
 }
 
+/* The offer card turns into the pill: it settles out of the card's footprint (spring decel, no
+   overshoot). Reduced motion swaps the movement for a plain fade. */
+@keyframes island-pill-in {
+  0% { opacity: 0; transform: translateY(4px) scale(1.1, 1.4); }
+  100% { opacity: 1; transform: translateY(0) scale(1, 1); }
+}
+@keyframes island-pill-fade {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+.island-pill-in {
+  animation: island-pill-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: top center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .island-pill-in { animation: island-pill-fade 160ms linear both; }
+}
+
 /* One-time star prompt: settles in from below, leaves quickly (spring decel, no overshoot) */
 @keyframes star-prompt-enter {
   0% { opacity: 0; transform: translateY(8px) scale(0.98); }

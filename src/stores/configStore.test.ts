@@ -763,3 +763,221 @@ describe("configStore: proxy", () => {
     }
   });
 });
+
+describe("configStore: the provider last used to add a recording", () => {
+  beforeEach(() => {
+    saved.clear();
+    vi.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("a config saved by an older version has none: nothing is remembered", async () => {
+    saved.set("sttLanguage", "fr-FR");
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().importProvider).toBeNull();
+    expect(store.getState().sttLanguage).toBe("fr-FR");
+  });
+
+  it("restores a saved one and persists a change", async () => {
+    saved.set("importProvider", { id: "deepgram", model: "nova-3" });
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().importProvider).toEqual({ id: "deepgram", model: "nova-3" });
+
+    store.getState().setImportProvider({ id: "whisper_cpp", model: "small" });
+    await vi.waitFor(() => expect(saved.get("importProvider")).toEqual({ id: "whisper_cpp", model: "small" }));
+    store.getState().setImportProvider(null);
+    await vi.waitFor(() => expect(saved.get("importProvider")).toBeNull());
+  });
+
+  it("a saved value that is not a provider is ignored", async () => {
+    saved.set("importProvider", "deepgram");
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().importProvider).toBeNull();
+    saved.set("importProvider", { model: "x" });
+    const again = await freshStore();
+    await again.getState().loadConfig();
+    expect(again.getState().importProvider).toBeNull();
+  });
+
+  it("a choice saved without a model comes back with a null one", async () => {
+    saved.set("importProvider", { id: "groq_whisper" });
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().importProvider).toEqual({ id: "groq_whisper", model: null });
+  });
+});
+
+describe("configStore: model list settings", () => {
+  beforeEach(() => {
+    saved.clear();
+    invoke.mockClear();
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const pushedIdle = () => invoke.mock.calls.filter(([cmd]) => cmd === "set_model_idle_minutes").map(([, args]) => (args as { minutes: number }).minutes);
+
+  it("a config saved before these settings existed frees idle models after 10 minutes and sorts as Recommended, and tells the backend", async () => {
+    saved.set("theme", "dark");
+    saved.set("llmProvider", "openai");
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().modelIdleMinutes).toBe(10);
+    expect(store.getState().modelPickerPrefs).toEqual({ sort: "recommended", language: "any", availability: "all", downloadedOnly: false });
+    await vi.waitFor(() => expect(pushedIdle()).toContain(10));
+    expect(saved.has("modelIdleMinutes")).toBe(false);
+    expect(saved.has("modelPickerPrefs")).toBe(false);
+  });
+
+  it("keeps saved choices and repairs ones it does not know", async () => {
+    saved.set("modelIdleMinutes", 30);
+    saved.set("modelPickerPrefs", { sort: "speed", language: "es", availability: "live", downloadedOnly: true });
+    let store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().modelIdleMinutes).toBe(30);
+    expect(store.getState().modelPickerPrefs).toEqual({ sort: "speed", language: "es", availability: "live", downloadedOnly: true });
+    await vi.waitFor(() => expect(pushedIdle()).toContain(30));
+
+    saved.set("modelIdleMinutes", 7);
+    saved.set("modelPickerPrefs", { sort: "weirdest", downloadedOnly: "yes" });
+    store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().modelIdleMinutes).toBe(10);
+    expect(store.getState().modelPickerPrefs.sort).toBe("recommended");
+    expect(store.getState().modelPickerPrefs.downloadedOnly).toBe(false);
+  });
+
+  it("persists a change and applies the idle choice in the backend, including Never", async () => {
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    store.getState().setModelIdleMinutes(0);
+    await vi.waitFor(() => expect(saved.get("modelIdleMinutes")).toBe(0));
+    await vi.waitFor(() => expect(pushedIdle()).toContain(0));
+    store.getState().setModelPickerPrefs({ sort: "size" });
+    store.getState().setModelPickerPrefs({ availability: "files" });
+    await vi.waitFor(() => expect(saved.get("modelPickerPrefs")).toEqual({ sort: "size", language: "any", availability: "files", downloadedOnly: false }));
+  });
+});
+
+describe("configStore: audio source for Them", () => {
+  beforeEach(() => {
+    saved.clear();
+    invoke.mockClear();
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const pushed = (cmd: string) => invoke.mock.calls.filter(([c]) => c === cmd).map(([, args]) => args);
+
+  it("a v3.1.0 config without the key captures all system audio, and loading never writes it", async () => {
+    saved.set("theme", "dark");
+    saved.set("meetingAudioConfig", {
+      you: { role: "You", device_id: "mic", is_input_device: true, stt_provider: "deepgram" },
+      them: { role: "Them", device_id: "default", is_input_device: false, stt_provider: "deepgram" },
+      recording_enabled: true,
+      preset_name: null,
+    });
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().themAudioSource).toEqual({ mode: "all" });
+    await vi.waitFor(() => expect(pushed("sync_them_audio_source")).toEqual([{ source: { mode: "all" } }]));
+    expect(saved.has("themAudioSource")).toBe(false);
+    // the load sync never touches a choice made for the running meeting
+    expect(pushed("set_them_audio_source")).toEqual([]);
+  });
+
+  it("a saved app comes back by exe name, and a broken value loads as all system audio", async () => {
+    saved.set("themAudioSource", { mode: "app", exe: "Zoom.exe", name: "Zoom" });
+    let store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().themAudioSource).toEqual({ mode: "app", exe: "zoom.exe", name: "Zoom" });
+
+    for (const broken of [{ mode: "app" }, { mode: "from_the_future" }, "zoom", 7]) {
+      saved.set("themAudioSource", broken);
+      store = await freshStore();
+      await store.getState().loadConfig();
+      expect(store.getState().themAudioSource).toEqual({ mode: "all" });
+    }
+  });
+
+  it("a change is saved and applied right away, as the saved source (not for one meeting)", async () => {
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    invoke.mockClear();
+    store.getState().setThemAudioSource({ mode: "call_app_auto" });
+    await vi.waitFor(() => expect(saved.get("themAudioSource")).toEqual({ mode: "call_app_auto" }));
+    await vi.waitFor(() =>
+      expect(pushed("set_them_audio_source")).toEqual([{ source: { mode: "call_app_auto" }, meetingOnly: false }]),
+    );
+    // it is not part of the meeting audio config, so changing it never restarts transcription
+    expect(store.getState().meetingAudioConfig?.them).not.toHaveProperty("source");
+  });
+});
+
+describe("configStore: meeting detection saved by v3.1.0", () => {
+  beforeEach(() => {
+    saved.clear();
+    invoke.mockClear();
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const V3_1_0 = {
+    enabled: true,
+    zoom: true,
+    teams: false,
+    google_meet: true,
+    webex: true,
+    slack: true,
+    discord: false,
+    auto_dismiss_secs: 120,
+    default_scenario: "interview",
+    check_interval_secs: 5,
+  };
+  const pushed = () =>
+    invoke.mock.calls
+      .filter(([cmd]) => cmd === "set_meeting_detection_config")
+      .map(([, args]) => (args as { config: Record<string, unknown> }).config);
+
+  it("keeps every choice as Ask or Don't ask, turns auto-end on, and pushes the new shape to the backend", async () => {
+    saved.set("meetingDetection", V3_1_0);
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    const c = store.getState().meetingDetection;
+    expect(c.app_policies).toMatchObject({ zoom: "ask", teams: "off", slack: "ask", discord: "off", goto: "ask", whatsapp: "off" });
+    expect(c).toMatchObject({ enabled: true, auto_dismiss_secs: 120, default_scenario: "interview", check_interval_secs: 5, end_when_call_ends: true });
+    await vi.waitFor(() => expect(pushed()).toHaveLength(1));
+    expect(pushed()[0]).not.toHaveProperty("zoom");
+    expect(pushed()[0].app_policies).toMatchObject({ teams: "off", slack: "ask" });
+    // Loading does not rewrite what was saved: it changes when the user changes it.
+    expect(saved.get("meetingDetection")).toEqual(V3_1_0);
+  });
+
+  it("a config saved before detection existed gets the defaults", async () => {
+    saved.set("theme", "dark");
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    const c = store.getState().meetingDetection;
+    expect(c.enabled).toBe(true);
+    expect(c.app_policies.zoom).toBe("ask");
+    expect(c.app_policies.discord).toBe("off");
+  });
+});

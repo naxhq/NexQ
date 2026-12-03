@@ -55,6 +55,7 @@ import {
   Info,
 } from "lucide-react";
 import { BUILT_IN_PRESETS, type MeetingPreset, applyPreset } from "./presets";
+import { ThemAudioSourceSettings } from "./ThemAudioSourceSettings";
 
 // STT provider options (whisper_cpp is a live engine: voice-activity detection plus fast passes)
 const STT_OPTIONS: {
@@ -228,6 +229,7 @@ export function MeetingAudioSettings() {
   const activeWhisperModel = useConfigStore((s) => s.activeWhisperModel);
   const setupIssues = useSttSetupIssues();
   const activeParakeetModel = useConfigStore((s) => s.activeModelPerEngine.parakeet_tdt);
+  const activeOrtStreamingModel = useConfigStore((s) => s.activeModelPerEngine.ort_streaming);
   const deepgramModel = useConfigStore((s) => s.deepgramConfig.model);
   const inPerson = useMeetingStore((s) => skipYouStt(s.audioMode));
 
@@ -251,7 +253,7 @@ export function MeetingAudioSettings() {
     preset_name: null,
   };
 
-  const autoModels = { deepgram: deepgramModel, whisperCpp: activeWhisperModel, parakeet: activeParakeetModel };
+  const autoModels = { deepgram: deepgramModel, whisperCpp: activeWhisperModel, parakeet: activeParakeetModel, ortStreaming: activeOrtStreamingModel };
   // Each side is judged by its own language: its pick, else the shared one.
   const youLanguage = sideLanguage(config.you, sttLanguage);
   const themLanguage = sideLanguage(config.them, sttLanguage);
@@ -564,6 +566,9 @@ export function MeetingAudioSettings() {
           />
         </button>
       </div>
+
+      {/* ── Which audio "Them" listens to: all of it, or one app (an output device only) ── */}
+      {!config.them.is_input_device && !inPerson && <ThemAudioSourceSettings />}
 
       {/* ── Echo Cancellation — needs the other side's output as the reference ── */}
       {!config.them.is_input_device && (

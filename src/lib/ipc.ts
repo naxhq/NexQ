@@ -9,13 +9,22 @@ import type {
   MemoryItem, MemorySettings, NoteDoc, NoteEdit, NotetakerSettings, PointProgress, PointSaid,
   TalkingPoint, TalkingPointPatch, WorkspaceChat, WorkspaceChatPatch, WorkspaceDetail, WorkspaceInput, WorkspaceItemKind,
   WorkspaceMeetingPage, WorkspaceMessage, WorkspacePatch, WorkspaceSummary, ExportFolderInfo, VocabularyUsage, RetentionConfig, RetentionTotals,
+  ImportProviderOption, JobView, MediaInfo, StartImportRequest,
+  TranscriptVersion, TranscriptVersionLine, TranscriptLineEdit, TranscriptEditStatus, RetranscribeInfo, StartRetranscribeRequest,
+  StatsReport, StatsLine, StatsPeriod,
 } from "./types";
 import type {
   McpAppId, McpChange, McpStatus,
   StoreRecovery,
+  DetectedMeeting,
+  IslandPill,
   MeetingDetectionConfig,
   ProxyConfig,
   ProxyTestResult,
+  AudioApp,
+  PerAppSupport,
+  ThemAudioSource,
+  ThemSourceStatus,
   MeetingPromptInfo,
   StealthSupport,
   LogInfo,
@@ -28,6 +37,8 @@ import type {
   GroqConfig,
   IpolicyStatus,
   LocalSTTEngineInfo,
+  ImportedModel,
+  SpeedCheckResult,
   Meeting,
   MeetingSummary,
   ModelInfo,
@@ -170,6 +181,35 @@ export async function setPartyLanguage(
     config: JSON.stringify(config),
     skipYouStt: options.skipYouStt ?? false,
   });
+}
+
+/** Whether this PC can capture one app instead of all system audio (Windows 11), and why not. */
+export async function getPerAppSupport(): Promise<PerAppSupport> {
+  return invoke("get_per_app_support");
+}
+
+/** Running call apps and apps playing audio now, with icons (NexQ left out). */
+export async function listAudioApps(): Promise<AudioApp[]> {
+  return invoke("list_audio_apps");
+}
+
+/**
+ * Choose what "Them" listens to. `meetingOnly`: for the running meeting only
+ * (the overlay's switcher); otherwise it is the saved setting. While a meeting
+ * runs only "Them"'s capture is replaced: transcription and recording go on.
+ */
+export async function setThemAudioSource(source: ThemAudioSource, meetingOnly = false): Promise<void> {
+  return invoke("set_them_audio_source", { source, meetingOnly });
+}
+
+/** Push the saved source at load; leaves a choice made for the running meeting alone. */
+export async function syncThemAudioSource(source: ThemAudioSource): Promise<void> {
+  return invoke("sync_them_audio_source", { source });
+}
+
+/** The latest status of "Them"'s source, for a window that opened after it was sent. */
+export async function getThemSourceStatus(): Promise<ThemSourceStatus | null> {
+  return invoke("get_them_source_status");
 }
 
 /** Mute or unmute a specific audio source's STT feed. Audio levels + recording continue. */
@@ -582,6 +622,9 @@ export async function listLocalSTTEngines(): Promise<LocalSTTEngineInfo[]> {
       speed_rating: m.definition.speed_rating,
       is_streaming: m.definition.is_streaming,
       is_downloaded: m.is_downloaded,
+      info: m.definition.info ?? undefined,
+      custom: m.definition.custom ?? false,
+      can_check_speed: m.definition.can_check_speed ?? true,
     })),
   }));
 }
@@ -605,6 +648,24 @@ export async function deleteLocalSTTModel(
   modelId: string
 ): Promise<void> {
   return invoke("delete_local_stt_model", { engine, modelId });
+}
+
+/** Adds a model from the user's own file (a whisper.cpp .bin, or an ONNX model folder). */
+export async function importCustomSTTModel(path: string): Promise<ImportedModel> {
+  return invoke<ImportedModel>("import_custom_stt_model", { path });
+}
+
+/** Runs a downloaded model over the bundled clip; refused during a meeting. */
+export async function checkLocalModelSpeed(
+  engine: string,
+  modelId: string
+): Promise<SpeedCheckResult> {
+  return invoke<SpeedCheckResult>("check_local_model_speed", { engine, modelId });
+}
+
+/** Minutes of idleness after which models kept in memory between meetings are freed (0 = never). */
+export async function setModelIdleMinutes(minutes: number): Promise<void> {
+  return invoke("set_model_idle_minutes", { minutes });
 }
 
 // == IPC: Deepgram Config ==
@@ -634,6 +695,110 @@ export async function setVocabulary(terms: string[], workspaceId?: string | null
 /** What each provider takes of the terms a meeting in this workspace (none = the default one) would use. */
 export async function getVocabularyUsage(workspaceId?: string | null): Promise<VocabularyUsage> {
   return invoke<VocabularyUsage>("get_vocabulary_usage", { workspaceId: workspaceId ?? null });
+}
+
+// == IPC: Add a meeting from a recording, and jobs ==
+
+/** The native file picker for an audio or video file; null when cancelled. */
+export async function pickMediaFile(): Promise<string | null> {
+  return invoke<string | null>("pick_media_file");
+}
+
+/** Length, format and recording date of a file, read without decoding it. */
+export async function probeMediaFile(path: string): Promise<MediaInfo> {
+  return invoke<MediaInfo>("probe_media_file", { path });
+}
+
+/** The providers that can take a file, with the default marked. */
+export async function listImportProviders(language: string, preferredId?: string | null, preferredModel?: string | null): Promise<ImportProviderOption[]> {
+  return invoke<ImportProviderOption[]>("list_import_providers", { language, preferredId: preferredId ?? null, preferredModel: preferredModel ?? null });
+}
+
+/** Queues the file; the meeting appears when the job is done. */
+export async function startImport(request: StartImportRequest): Promise<JobView> {
+  return invoke<JobView>("start_import", { request });
+}
+
+/** Jobs that are not finished: waiting, running, failed or interrupted. */
+export async function listJobs(): Promise<JobView[]> {
+  return invoke<JobView[]>("list_jobs");
+}
+
+/**
+ * Imports that finished while no window was listening, once each (the backend clears its mark as it
+ * hands them over): the launcher runs their summary, title and export.
+ */
+export async function takeFinishedJobs(): Promise<JobView[]> {
+  return invoke<JobView[]>("take_finished_jobs");
+}
+
+export async function cancelJob(jobId: string): Promise<boolean> {
+  return invoke<boolean>("cancel_job", { jobId });
+}
+
+export async function retryJob(jobId: string): Promise<boolean> {
+  return invoke<boolean>("retry_job", { jobId });
+}
+
+/** Removes a failed, interrupted or cancelled job from the list. */
+export async function dismissJob(jobId: string): Promise<boolean> {
+  return invoke<boolean>("dismiss_job", { jobId });
+}
+
+// == IPC: Transcript versions and edits ==
+
+/** The transcripts a meeting has, newest first; the one in use is marked. */
+export async function listTranscriptVersions(meetingId: string): Promise<TranscriptVersion[]> {
+  return invoke<TranscriptVersion[]>("list_transcript_versions", { meetingId });
+}
+
+/** The lines of one version as they read (edits applied), for the compare view. */
+export async function getTranscriptVersionLines(meetingId: string, versionId: string): Promise<TranscriptVersionLine[]> {
+  return invoke<TranscriptVersionLine[]>("get_transcript_version_lines", { meetingId, versionId });
+}
+
+/** Makes a version the one the meeting uses. Search and the AI read it from now on. */
+export async function setActiveTranscriptVersion(meetingId: string, versionId: string): Promise<TranscriptVersion[]> {
+  return invoke<TranscriptVersion[]>("set_active_transcript_version", { meetingId, versionId });
+}
+
+/** Deletes a version that is not in use, with its lines and edits. */
+export async function deleteTranscriptVersion(meetingId: string, versionId: string): Promise<TranscriptVersion[]> {
+  return invoke<TranscriptVersion[]>("delete_transcript_version", { meetingId, versionId });
+}
+
+export async function getTranscriptEditStatus(meetingId: string): Promise<TranscriptEditStatus> {
+  return invoke<TranscriptEditStatus>("get_transcript_edit_status", { meetingId });
+}
+
+/** Edits a line (text, speaker, or hides it); `null` puts the original back. The original is never changed. */
+export async function setTranscriptLineEdit(meetingId: string, segmentId: string, edit: TranscriptLineEdit | null): Promise<TranscriptEditStatus> {
+  return invoke<TranscriptEditStatus>("set_transcript_line_edit", { meetingId, segmentId, edit });
+}
+
+/** Several lines in one step, all or none. */
+export async function setTranscriptLineEdits(meetingId: string, edits: { segment_id: string; edit: TranscriptLineEdit | null }[]): Promise<TranscriptEditStatus> {
+  return invoke<TranscriptEditStatus>("set_transcript_line_edits", { meetingId, edits });
+}
+
+/** Puts every original line back. */
+export async function restoreTranscriptEdits(meetingId: string): Promise<TranscriptEditStatus> {
+  return invoke<TranscriptEditStatus>("restore_transcript_edits", { meetingId });
+}
+
+/** Search and the AI read the meeting's transcript again (asked once the user has stopped editing). */
+export async function reindexMeetingTranscript(meetingId: string): Promise<void> {
+  return invoke<void>("reindex_meeting_transcript", { meetingId });
+}
+
+/** Whether "Transcribe again" is possible for a meeting, and why not when it is not. */
+export async function getRetranscribeInfo(meetingId: string): Promise<RetranscribeInfo> {
+  return invoke<RetranscribeInfo>("get_retranscribe_info", { meetingId });
+}
+
+/** Queues the transcript to be made again from the recording; a new version appears when it is done. */
+export async function startRetranscribe(request: StartRetranscribeRequest): Promise<JobView> {
+  return invoke<JobView>("start_retranscribe", { request });
 }
 
 // == IPC: Pause Threshold ==
@@ -854,9 +1019,34 @@ export async function getDetectedMeeting(): Promise<MeetingPromptInfo | null> {
   return invoke<MeetingPromptInfo | null>("get_detected_meeting");
 }
 
-/** Close the meeting prompt (dismissed, timed out or started). */
+/** Close the meeting prompt (dismissed, timed out, or the pill's time is up). */
 export async function dismissMeetingPrompt(): Promise<void> {
   return invoke("dismiss_meeting_prompt");
+}
+
+/** The pill the meeting-prompt window should show ("Meeting started", "Call ended"), if it is one. */
+export async function getMeetingIsland(): Promise<IslandPill | null> {
+  return invoke<IslandPill | null>("get_meeting_island");
+}
+
+/** Start was pressed on the offer: the window stays as a pill while the meeting starts. */
+export async function meetingPromptAccepted(): Promise<void> {
+  return invoke("meeting_prompt_accepted");
+}
+
+/** A meeting started from a detected call: follow the call (to end with it) and show the pill. */
+export async function detectedMeetingStarted(meetingId: string, detected: DetectedMeeting): Promise<void> {
+  return invoke("detected_meeting_started", { meetingId, detected });
+}
+
+/** "Keep going": do not end this meeting when its call ends. */
+export async function keepMeetingGoing(): Promise<void> {
+  return invoke("keep_meeting_going");
+}
+
+/** "End now" on the "Call ended" countdown: ends the meeting through every window. */
+export async function endDetectedMeetingNow(): Promise<void> {
+  return invoke("end_detected_meeting_now");
 }
 
 /**
@@ -1628,4 +1818,16 @@ export function installMcpApp(app: McpAppId): Promise<McpChange> {
 /** Take NexQ's meetings server out of one app's configuration. */
 export function removeMcpApp(app: McpAppId): Promise<McpChange> {
   return invoke<McpChange>("remove_mcp_app", { app });
+}
+
+// == MEETING STATS ==
+
+/** The Stats view: `scope` is "all" or a workspace id; the period is the calendar month, quarter or year up to today. */
+export async function getMeetingStats(scope: string, period: StatsPeriod): Promise<StatsReport> {
+  return invoke<StatsReport>("get_meeting_stats", { scope, period });
+}
+
+/** The quiet line on the home: this month's meetings, hours and open action items. */
+export async function getStatsLine(scope: string): Promise<StatsLine> {
+  return invoke<StatsLine>("get_stats_line", { scope });
 }

@@ -1,8 +1,10 @@
 import { useCallback, useMemo, useState } from "react";
 import { useRovingRows } from "./roving";
-import { ListFilter, Search, X } from "lucide-react";
+import { FileAudio, ListFilter, Search, X } from "lucide-react";
 import { Button, ConfirmDialog, IconButton, Menu, Segmented } from "../ui";
 import { RecentMeetings } from "../launcher/RecentMeetings";
+import { JobRows } from "../launcher/import/JobRows";
+import { useImportDialog } from "../launcher/import/importDialogStore";
 import { deleteMeeting, renameMeeting } from "../lib/ipc";
 import { deleteAllInWorkspace, deleteMeetingsById, describeDeleteAll } from "./deleteAll";
 import { useMeetingStore } from "../stores/meetingStore";
@@ -56,6 +58,7 @@ export function MeetingList({
   };
   const [confirmAll, setConfirmAll] = useState(false);
   const [deletingAll, setDeletingAll] = useState(false);
+  const showImport = useImportDialog((s) => s.show);
   const activeMeeting = useMeetingStore((s) => s.activeMeeting);
   const loadRecent = useMeetingStore((s) => s.loadRecentMeetings);
   const workspaces = useWorkspaceStore((s) => s.workspaces);
@@ -154,6 +157,11 @@ export function MeetingList({
           <p className="ui-meta min-w-0 truncate text-muted-foreground" aria-live="polite">
             {loading && meetings.length === 0 ? "Loading" : countText}
           </p>
+          <div className="flex shrink-0 items-center gap-0.5">
+          <Button variant="ghost" size="sm" onClick={() => showImport()} aria-label="Add a meeting from a recording">
+            <FileAudio className="h-3 w-3" aria-hidden="true" />
+            Add recording
+          </Button>
           <Menu
             label="Filter meetings"
             align="end"
@@ -186,10 +194,12 @@ export function MeetingList({
               </Button>
             )}
           />
+          </div>
         </div>
       </div>
 
       <div ref={setListEl} className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 pt-1">
+        <JobRows />
         {error && !loading && (
           <p role="alert" className="ui-meta px-2 py-2 text-destructive">
             Couldn't load meetings: {error}

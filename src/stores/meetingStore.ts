@@ -567,7 +567,9 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
 
       try {
         const { useTopicSectionStore } = await import("./topicSectionStore");
-        const sections = useTopicSectionStore.getState().sections;
+        // Chapters of the live notes (they carry the meeting id) are saved by the backend when the
+        // notes finish, final pass included; saving the live copy here could overwrite that with less.
+        const sections = useTopicSectionStore.getState().sections.filter((sec) => !sec.meeting_id);
         if (sections.length > 0) {
           const { saveMeetingTopicSections } = await import("../lib/ipc");
           const transformed = sections.map((s) => ({ ...s, meeting_id: meeting.id }));

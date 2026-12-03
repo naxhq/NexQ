@@ -1,6 +1,6 @@
 # Third-party notices
 
-NexQ is MIT licensed ([LICENSE](LICENSE)). It includes or links the software below. Each keeps its own license. This list covers the components added in 3.2.0. The full list of Rust dependencies is in `src-tauri/Cargo.lock`, and each crate's license is in its own package.
+NexQ is MIT licensed ([LICENSE](LICENSE)). It includes or links the software below. Each keeps its own license. This list covers the components added in 3.2.0 and 3.3.0. The full list of Rust dependencies is in `src-tauri/Cargo.lock`, and each crate's license is in its own package.
 
 ## Included in the app
 
@@ -8,6 +8,7 @@ NexQ is MIT licensed ([LICENSE](LICENSE)). It includes or links the software bel
 |-----------|-----------------------|---------|--------|
 | Silero VAD v5.1.2 | Finds speech and pauses for the local speech engines. The model file is built into NexQ, so nothing is downloaded | MIT | [snakers4/silero-vad](https://github.com/snakers4/silero-vad) |
 | libopus | Encodes and decodes the Opus audio of meeting recordings. Built into NexQ through the `libopus_sys` crate | BSD 3-Clause | [opus-codec.org](https://opus-codec.org/) and [xiph/opus](https://github.com/xiph/opus) |
+| LibriSpeech speed-check clip | About 24 seconds of read English speech (two test-clean utterances joined with 0.3 s of silence, no other processing) that NexQ decodes to time a speech model on your PC. Built into NexQ. The recordings are LibriVox readings in the public domain; the corpus is by V. Panayotov, G. Chen, D. Povey and S. Khudanpur ("Librispeech: an ASR corpus based on public domain audio books", ICASSP 2015) | CC BY 4.0 | [openslr.org/12](https://www.openslr.org/12/) and [creativecommons.org/licenses/by/4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 ## Rust crates added in 3.2.0
 
@@ -21,11 +22,23 @@ NexQ is MIT licensed ([LICENSE](LICENSE)). It includes or links the software bel
 | `tokio-socks` | Connects through SOCKS5 proxies | MIT | [sticnarf/tokio-socks](https://github.com/sticnarf/tokio-socks) |
 | `base64` | Encodes proxy sign-in details and other small pieces of data | MIT or Apache-2.0 | [marshallpierce/rust-base64](https://github.com/marshallpierce/rust-base64) |
 
+## Rust crates added in 3.3.0
+
+| Crate | What NexQ uses it for | License | Source |
+|-------|-----------------------|---------|--------|
+| `symphonia` (with its `symphonia-*` codec and format crates, version 0.5.5, unmodified) | Reads the audio of a file you add as a meeting (WAV, MP3, AAC, ALAC, FLAC, Vorbis, Ogg, MP4, MKV) | MPL-2.0 | [pdeljanov/Symphonia](https://github.com/pdeljanov/Symphonia) |
+| `wasapi` | Captures the audio of one chosen app (Them) through Windows per-application loopback | MIT | [HEnquist/wasapi-rs](https://github.com/HEnquist/wasapi-rs) |
+| `extended` | Reads 80-bit sample rates in AIFF-style headers (used by `symphonia`) | MIT | [depp/extended-rs](https://github.com/depp/extended-rs) |
+| `arrayvec` | Small fixed-size vectors (used by `symphonia`) | MIT or Apache-2.0 | [bluss/arrayvec](https://github.com/bluss/arrayvec) |
+| `lazy_static` | Lazily built tables (used by `symphonia`) | MIT or Apache-2.0 | [rust-lang-nursery/lazy-static.rs](https://github.com/rust-lang-nursery/lazy-static.rs) |
+
+The `symphonia` crates are under the Mozilla Public License 2.0, a file-level license. NexQ uses them as published, without changes; their source code is at the repository above (tag v0.5.5) and the license text is at <https://www.mozilla.org/MPL/2.0/>.
+
 ## License texts
 
 The texts below are copied word for word from each project's own license file, with its copyright line. The version in each heading is the one NexQ builds with. The app links to this file under **Settings > About > Open source licenses**.
 
-toml_edit and base64 are offered under MIT or Apache-2.0. NexQ uses them under the MIT license, given here. The Apache-2.0 text is at <https://www.apache.org/licenses/LICENSE-2.0>.
+toml_edit, base64, arrayvec and lazy_static are offered under MIT or Apache-2.0. NexQ uses them under the MIT license, given here. The Apache-2.0 text is at <https://www.apache.org/licenses/LICENSE-2.0>.
 
 ### Silero VAD 5.1.2 (MIT)
 
@@ -313,3 +326,121 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
+
+### wasapi 0.28.0 (MIT)
+
+Source: <https://github.com/HEnquist/wasapi-rs>, file `LICENSE.txt`.
+
+```text
+Copyright (c) 2020 Henrik Enquist
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### extended 0.1.0 (MIT)
+
+Source: <https://github.com/depp/extended-rs>, file `LICENSE.txt`.
+
+```text
+Copyright 2022 Dietrich Epp
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### arrayvec 0.7.9 (MIT)
+
+Source: <https://github.com/bluss/arrayvec>, file `LICENSE-MIT`.
+
+```text
+Copyright (c) Ulrik Sverdrup "bluss" 2015-2023
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
+
+### lazy_static 1.5.1 (MIT)
+
+Source: <https://github.com/rust-lang-nursery/lazy-static.rs>, file `LICENSE-MIT`.
+
+```text
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
+
+### LibriSpeech speed-check clip (CC BY 4.0)
+
+The clip is a derivative of two utterances of the LibriSpeech ASR corpus (test-clean), by V. Panayotov, G. Chen, D. Povey and S. Khudanpur, "Librispeech: an ASR corpus based on public domain audio books", ICASSP 2015, <https://www.openslr.org/12/>. The corpus is licensed under Creative Commons Attribution 4.0 International (CC BY 4.0), <https://creativecommons.org/licenses/by/4.0/>. Changes: two utterances were joined with 0.3 s of silence; no other processing. The audio itself comes from LibriVox readings, which are in the public domain.

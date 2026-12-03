@@ -257,7 +257,7 @@ pub async fn translate_batch(
         let total = db.connection().query_row(
             &format!(
                 "SELECT COUNT(*) FROM transcript_segments ts WHERE ts.meeting_id = ?1 AND ts.is_final = 1 AND {}",
-                crate::db::transcript::visible_sql("ts"),
+                crate::db::transcript::visible_sql_for(db.connection(), "ts"),
             ),
             [&meeting_id],
             |row| row.get::<_, i64>(0),
@@ -275,8 +275,8 @@ pub async fn translate_batch(
                  WHERE meeting_id = ?1 AND target_lang = ?2
                )
              ORDER BY ts.timestamp_ms",
-            text = crate::db::transcript::text_sql("ts"),
-            visible = crate::db::transcript::visible_sql("ts"),
+            text = crate::db::transcript::text_sql_for(db.connection(), "ts"),
+            visible = crate::db::transcript::visible_sql_for(db.connection(), "ts"),
         )).map_err(|e| e.to_string())?;
         let rows = stmt.query_map([&meeting_id, &target], |row| {
             Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
@@ -557,8 +557,8 @@ pub async fn export_translated_transcript(
     let mut seg_stmt = db.connection().prepare(&format!(
         "SELECT ts.id, {text}, ts.speaker, ts.timestamp_ms FROM transcript_segments ts
          WHERE ts.meeting_id = ?1 AND ts.is_final = 1 AND {visible} ORDER BY ts.timestamp_ms",
-        text = crate::db::transcript::text_sql("ts"),
-        visible = crate::db::transcript::visible_sql("ts"),
+        text = crate::db::transcript::text_sql_for(db.connection(), "ts"),
+        visible = crate::db::transcript::visible_sql_for(db.connection(), "ts"),
     )).map_err(|e| e.to_string())?;
 
     let segments: Vec<(String, String, String, i64)> = seg_stmt

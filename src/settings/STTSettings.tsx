@@ -368,12 +368,13 @@ export function STTSettings() {
   const activeParakeetModel = useConfigStore((s) =>
     s.activeModelPerEngine.parakeet_tdt ?? "parakeet-tdt-0.6b-v3-int8"
   );
+  const activeOrtStreamingModel = useConfigStore((s) => s.activeModelPerEngine.ort_streaming);
 
   // The "You" side as meetings will run it; before the audio setup exists, the picker's choice.
   const youSide = meetingAudioConfig
     ? { provider: meetingAudioConfig.you.stt_provider, localModel: meetingAudioConfig.you.local_model_id }
     : { provider: selectedProvider, localModel: undefined };
-  const autoModels = { deepgram: deepgramModel, whisperCpp: activeWhisperModel, parakeet: activeParakeetModel };
+  const autoModels = { deepgram: deepgramModel, whisperCpp: activeWhisperModel, parakeet: activeParakeetModel, ortStreaming: activeOrtStreamingModel };
   const autoDetectionSelected = sttLanguage === AUTO_STT_LANGUAGE;
   const inPerson = useMeetingStore((s) => skipYouStt(s.audioMode));
   // This page picks the "You" provider; the "Them" side is set in Audio & Devices.

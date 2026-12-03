@@ -11,6 +11,7 @@ import { HEADER_ROW } from "./headerCollapse";
 import type { HeaderMode } from "./headerCollapse";
 import type { HeaderParts } from "./useHeaderCollapse";
 import { SWITCHER_SHORTCUT } from "./WorkspaceSwitcher";
+import { StatsLine } from "../stats/StatsLine";
 
 /** Column widths (of this pane, not the window) where the header gives something up. */
 export const HEADER_ICONS_BELOW = 700;
@@ -210,7 +211,7 @@ export function WorkspaceHeader(p: WorkspaceHeaderProps) {
   const chevron = p.collapsing && (
     <Tooltip content={expanded ? "Collapse the header" : "Show the full header"}>
       <IconButton aria-label={expanded ? "Collapse the header" : "Expand the header"} aria-expanded={expanded} onClick={p.onToggle}>
-        <ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none", expanded && "rotate-180")} aria-hidden="true" />
+        <ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-200 ease-settle motion-reduce:transition-none", expanded && "rotate-180")} aria-hidden="true" />
       </IconButton>
     </Tooltip>
   );
@@ -243,11 +244,14 @@ export function WorkspaceHeader(p: WorkspaceHeaderProps) {
           {p.wave.length > 0 ? (
             <>
               <MeetingWave meetings={p.wave} hue={workspace.color} onOpen={open} height={30} />
-              <Tooltip content="Each bar is one meeting, as long as it ran.">
-                <span tabIndex={0} className="ui-meta mt-1 inline-block rounded text-muted-foreground outline-none ui-focus ui-focus-sm">
-                  {p.total} {p.total === 1 ? "meeting" : "meetings"}
-                </span>
-              </Tooltip>
+              <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
+                <Tooltip content="Each bar is one meeting, as long as it ran.">
+                  <span tabIndex={0} className="ui-meta inline-block rounded text-muted-foreground outline-none ui-focus ui-focus-sm">
+                    {p.total} {p.total === 1 ? "meeting" : "meetings"}
+                  </span>
+                </Tooltip>
+                <StatsLine workspaceId={workspace.id} />
+              </div>
             </>
           ) : (
             <p className="ui-meta text-muted-foreground">No meetings yet. Each one you hold here becomes a bar.</p>

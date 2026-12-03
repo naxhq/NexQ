@@ -185,8 +185,43 @@ See [Choosing AI Providers](ai-providers.md#azure-mai-streaming-public-preview) 
 - **Runs Locally**: Yes
 - **Best For**: Offline use, privacy-sensitive environments
 - **Live engines**: Parakeet TDT and the other ORT streaming models (Sherpa-ONNX and ORT Streaming) are the local engines built for live use, for "You" and "Them" in Settings > Audio & Devices. Whisper.cpp can also be picked, with limits (next line)
-- **Whisper.cpp**: It listens for speech, writes a quick first pass about every second and refines it when you pause, but it is not the live engine. NexQ labels each model. **Tiny** says "May keep up on fast PCs". **Base** and the larger models say "Too slow for live on most PCs", because the build uses plain CPU instructions and they decode slower than people speak. Parakeet is much faster for live use. Download a model first; until then the side shows "Needs setup" and a meeting won't start on it. NexQ never switches a side to another engine for you, so a saved choice stays as you made it
+- **Whisper.cpp**: It listens for speech, writes a quick first pass about every second and refines it when you pause, but it is not the live engine. **Tiny** says "May keep up on fast PCs". **Base**, **Small**, **Medium**, **Large v3 Turbo** and **Distil Large v3** (every Whisper model except Tiny) are marked **Files only on most PCs** ("Too slow for live on most PCs"), because the build uses plain CPU instructions and they decode slower than people speak. They read a finished recording well. They stay selectable for live use, in case your PC is fast, and **Check speed on this PC** (below) tells you. Parakeet is much faster for live use. Download a model first; until then the side shows "Needs setup" and a meeting won't start on it. NexQ never switches a side to another engine for you, so a saved choice stays as you made it
+- **Not offered**: Qwen3-ASR. It can't stream live on a CPU, so it isn't in the lists
 - **Note**: Local models require significant CPU/RAM. Smaller models are faster but less accurate; larger ones are more accurate but slower.
+
+### Managing local models
+
+The model lists in **Settings > STT Providers** have a few tools for choosing and keeping models.
+
+**Live and Files only.** A **Live** model shows text as you speak. A **Files only** model reads a finished recording and can't follow a meeting, so a live picker dims it and says why. It still works for [adding a recording](import-recordings.md) and for [transcribing a meeting again](transcript-versions.md). Each model also lists its memory per side, the languages it covers, its licence, and the published accuracy (word error rate, with the dataset and a link to the source) when there is one.
+
+**Sort and filter.** Above the list:
+
+- **Sort**: **Recommended** (the default: models that keep up live first, then accuracy counted twice as much as speed), **Accuracy** (the rating, then the lowest published error rate), **Speed**, **Size** or **Name**.
+- **Language**: **Any**, **Multilingual**, or one language.
+- **Use**: **Live and Files only**, **Live**, or **Files only**.
+- **Downloaded only**.
+
+When a filter is on, the list says how many models are shown and offers **Clear filters**. Your choices are remembered.
+
+**Check speed on this PC.** Under every downloaded model. NexQ runs the model on a 24-second sample of read English (LibriSpeech, CC BY 4.0) and times it, then says one of:
+
+- **Keeps up live**: it decoded at no more than half the audio's length, which leaves room for a copy on each side.
+- **Too slow for live here**.
+- **Files only**, with how much faster or slower than real time it reads a recording.
+
+The numbers come with it, as the real-time factor (RTF, decode time over audio time: below 1 is faster than real time) and the seconds measured. It is not available during a meeting, since the check uses the processor at full speed, and only one check or import runs at a time. SenseVoice runs through a separate program and can't be checked this way. **Check again** repeats it.
+
+**Add your own model.** Two buttons above the list:
+
+- **Add model file...** takes a whisper.cpp ggml `.bin` file (for example `ggml-small.bin`). A GGUF file is refused.
+- **Add model folder...** takes a folder with an ONNX model: a streaming zipformer, a NeMo CTC or TDT export, or a Nemotron streaming export.
+
+NexQ first looks at what the file says it is, without loading it, and then runs the model on a sample of about 7 seconds of English speech. A model that loads but writes nothing is refused, with the reason. Only a model that passes is copied into NexQ's models folder, so the original can stay where it is. This can take a minute. It isn't available during a meeting.
+
+An added model shows **Yours**. Whisper, zipformer and Nemotron models are **Live**: press **Activate** to use one in meetings. NeMo CTC and TDT models are **Files only**. NexQ may not know which languages a model you added covers, and says so.
+
+**Free models after a while.** At the bottom of the list, **Free models kept in memory between meetings after** takes **5 minutes**, **10 minutes** (the default), **30 minutes** or **Never**. The speech models of a meeting are always freed when the meeting ends. This setting is for models that stay loaded between meetings, such as the translation model. Nothing is freed during a meeting, or while a speed check or the test of an added model runs.
 
 ### Windows Native Speech
 

@@ -7,8 +7,12 @@ import { useMeetingStore } from "../stores/meetingStore";
 import { useAudioLevel } from "../hooks/useAudioLevel";
 import { useConfigStore } from "../stores/configStore";
 import { TranscriptLine } from "./TranscriptLine";
+import { TopicSectionDivider } from "./TopicSectionDivider";
+import { withChapters } from "./chapterDividers";
+import { useTopicSectionStore } from "../stores/topicSectionStore";
 import { SpeakerNamingBanner } from "./SpeakerNamingBanner";
 import { NoTranscriptBanner } from "./NoTranscriptBanner";
+import { ThemSourceNotice } from "./ThemSourceNotice";
 import { SelectionBar } from "./SelectionBar";
 import {
   announceRefused, askAboutSelection, bubbleIds, isPickable, pickBubble, selectedBubbleCount, transcriptBubbles,
@@ -28,6 +32,8 @@ export function TranscriptPanel({ onOpenDevLog, short = false }: { onOpenDevLog?
   const setSelectedIds = useTranscriptStore((s) => s.setSelectedSegmentIds);
   const clearSelection = useTranscriptStore((s) => s.clearSelection);
   const meetingId = useMeetingStore((s) => s.activeMeeting?.id);
+  const meetingStart = useMeetingStore((s) => s.activeMeeting?.start_time);
+  const chapters = useTopicSectionStore((s) => s.sections);
   const anchorId = useRef<string | null>(null);
 
   // A new meeting starts with nothing picked; so does a transcript that is no longer shown.
@@ -187,6 +193,7 @@ export function TranscriptPanel({ onOpenDevLog, short = false }: { onOpenDevLog?
   if (segments.length === 0) {
     return (
       <div className="flex flex-1 min-h-0 flex-col">
+        <ThemSourceNotice />
         <NoTranscriptBanner onOpenDevLog={onOpenDevLog} />
         <div className="flex flex-1 flex-col items-center justify-center gap-2">
           {isRecording ? (
@@ -256,6 +263,7 @@ export function TranscriptPanel({ onOpenDevLog, short = false }: { onOpenDevLog?
 
   return (
     <div className="flex flex-1 min-h-0 flex-col">
+      <ThemSourceNotice />
       <NoTranscriptBanner onOpenDevLog={onOpenDevLog} />
       {/* Search bar (shown when there's a search query or toggled) */}
       <div className={`flex shrink-0 items-center gap-2 rounded-lg border border-input bg-muted/20 mx-1 mt-1 mb-1.5 px-2.5 py-1.5 ${short && !searchQuery ? "hidden" : ""}`}>
@@ -295,19 +303,23 @@ export function TranscriptPanel({ onOpenDevLog, short = false }: { onOpenDevLog?
         data-scroll-container
         className={`absolute inset-0 overflow-y-auto overflow-x-hidden px-1 pt-1 ${selectedIds.length > 0 ? "pb-20" : "pb-8"}`}
       >
-        {filteredSegments.map((seg) => (
-          <TranscriptLine
-            key={seg.id}
-            segment={seg}
-            searchQuery={searchQuery}
-            selection={isPickable(seg) ? {
-              selected: bubbleIds(seg).every((id) => selectedSet.has(id)),
-              active: selectedIds.length > 0,
-              onPick: (kind) => pick(seg, kind),
-              onQuickAsk: () => quickAsk(seg),
-            } : undefined}
-          />
-        ))}
+        {withChapters(filteredSegments, searchQuery.trim() ? [] : chapters, meetingStart ? new Date(meetingStart).getTime() : null).map((item) =>
+          item.kind === "chapter" ? (
+            <TopicSectionDivider key={`chapter-${item.section.id}`} section={item.section} />
+          ) : (
+            <TranscriptLine
+              key={item.segment.id}
+              segment={item.segment}
+              searchQuery={searchQuery}
+              selection={isPickable(item.segment) ? {
+                selected: bubbleIds(item.segment).every((id) => selectedSet.has(id)),
+                active: selectedIds.length > 0,
+                onPick: (kind) => pick(item.segment, kind),
+                onQuickAsk: () => quickAsk(item.segment),
+              } : undefined}
+            />
+          ),
+        )}
         <div ref={bottomRef} />
       </div>
       {selectedIds.length > 0 && <SelectionBar count={selectedCount} />}

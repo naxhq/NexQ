@@ -21,4 +21,34 @@ describe("mergeConsecutiveSegments", () => {
     expect(merged.map((m) => m.originalIds)).toEqual([["a"], ["b"]]);
     expect(merged[1].pending_text).toBe("b and");
   });
+
+  describe("with edits", () => {
+    it("reads each row as its edited text and keeps the original beside it", () => {
+      const [row] = mergeConsecutiveSegments([seg("a", 0, { text: "teh plan", edited_text: "the plan" }), seg("b", 1_000, { text: "is set" })]);
+      expect(row.text).toBe("the plan is set");
+      expect(row.originalText).toBe("teh plan is set");
+      expect(row.edited).toBe(true);
+      expect(row.removed).toBe(false);
+    });
+
+    it("leaves a hidden line as a row of its own, removed, between the lines around it", () => {
+      const merged = mergeConsecutiveSegments([seg("a", 0), seg("b", 1_000, { hidden: true }), seg("c", 2_000)]);
+      expect(merged.map((m) => [m.originalIds, m.removed])).toEqual([[["a"], false], [["b"], true], [["c"], false]]);
+      expect(merged[1].originalText).toBe("b");
+    });
+
+    it("joins lines emptied by an edit into the line that took their words, and counts it as removed only when nothing is left", () => {
+      const [row] = mergeConsecutiveSegments([seg("a", 0, { text: "so", edited_text: "so we agreed" }), seg("b", 1_000, { text: "we agreed", edited_text: "" })]);
+      expect(row.text).toBe("so we agreed");
+      expect(row.originalIds).toEqual(["a", "b"]);
+      expect(row.removed).toBe(false);
+      const [gone] = mergeConsecutiveSegments([seg("a", 0, { edited_text: "" })]);
+      expect(gone.removed).toBe(true);
+    });
+
+    it("keeps a line with an edited speaker apart from its neighbours", () => {
+      const merged = mergeConsecutiveSegments([seg("a", 0), seg("b", 1_000, { edited_speaker: "Erin" }), seg("c", 2_000, { edited_speaker: "Erin" })]);
+      expect(merged.map((m) => m.originalIds)).toEqual([["a"], ["b", "c"]]);
+    });
+  });
 });

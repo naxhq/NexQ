@@ -608,8 +608,16 @@ impl LiveRuntimes {
             Some(s) => (s.doc, s.status, s.tokens_used, s.cap),
             None => (crate::live_notes::doc::NoteDoc::new(), "idle".into(), 0, self.notetaker_settings().cap),
         };
+        let had_topics = doc.blocks.iter().any(|b| b.kind == crate::live_notes::doc::BlockKind::Topic);
         notes::apply_edit(&mut doc, &edit)?;
         self.deps.db.save_notes(meeting_id, &doc, &status, used, cap)?;
+        // a renamed, added or deleted Topic block is a renamed, added or deleted chapter of the saved meeting
+        let chapters = crate::live_notes::chapters::chapters_of(&doc, meeting_id, true);
+        if had_topics || !chapters.is_empty() {
+            if let Err(e) = self.deps.db.save_chapters(meeting_id, &chapters) {
+                log::warn!("live notes: the chapters could not be saved: {e}");
+            }
+        }
         Ok(notes::doc_to_contract(&doc))
     }
 

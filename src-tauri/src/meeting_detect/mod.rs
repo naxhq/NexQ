@@ -9,21 +9,30 @@
 //! window (`meeting-prompt`, `index.html?view=meeting-prompt`) shown without
 //! taking focus from the call, created when needed and closed afterwards.
 //!
+//! What happens to a call is its app's policy: ask (the prompt), start
+//! automatically, or leave it alone. Once a meeting has started from a call
+//! the same window turns into a small pill ("Meeting started", with Undo), and
+//! later into "Call ended" with a countdown ([`autoend`]) that ends the
+//! meeting through the same stop path as the tray's Stop, which every window
+//! listens to, the hidden launcher included.
+//!
 //! Cost: an idle check reads the microphone sessions only (~3 ms, mostly
 //! waiting on the Windows audio service; device handles are reused); window
 //! titles are read only while a call app or browser holds the mic.
 
+pub mod autoend;
 pub mod probe;
 pub mod rules;
 
 use std::sync::atomic::Ordering;
 use std::sync::Mutex;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use tauri::{command, AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 use crate::state::AppState;
-pub use rules::{DetectedMeeting, MeetingDetectionConfig};
+use autoend::{AutoEnd, AutoEndEvent, END_COUNTDOWN};
+pub use rules::{AppPolicy, DetectedMeeting, MeetingDetectionConfig};
 
 /// What the prompt window shows (mirrors `MeetingPromptInfo` in types.ts).
 #[derive(Debug, Clone, serde::Serialize)]
@@ -44,16 +53,86 @@ const PROMPT_WIDTH: f64 = 480.0;
 const PROMPT_HEIGHT: f64 = 104.0;
 const PROMPT_TOP_MARGIN: f64 = 14.0;
 
+/// What the window is showing, so a call that ends or a meeting that starts
+/// never closes a card that is in use.
+#[derive(Debug, Clone, PartialEq)]
+enum Island {
+    Closed,
+    /// The offer card ("Zoom meeting detected").
+    Offer,
+    /// Start was pressed; the meeting is starting.
+    Starting,
+    /// "Meeting started" (about 4 s).
+    Started(Linked),
+    /// "Call ended", with the countdown running out at this time.
+    Ending(Linked, Instant),
+}
+
+/// The meeting a pill is about.
+#[derive(Debug, Clone, PartialEq)]
+struct Linked {
+    meeting_id: String,
+    call: DetectedMeeting,
+}
+
+/// Phase of the pill (mirrors `IslandPill["phase"]` in types.ts).
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PillPhase {
+    Started,
+    Ending,
+}
+
+/// What the pill shows (mirrors `IslandPill` in types.ts).
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct IslandPill {
+    pub phase: PillPhase,
+    pub meeting_id: String,
+    pub app: String,
+    pub app_name: String,
+    pub title: Option<String>,
+    /// Milliseconds left of the countdown (`ending` only).
+    pub ends_in_ms: Option<u64>,
+}
+
+impl Island {
+    fn pill(&self, now: Instant) -> Option<IslandPill> {
+        let (phase, linked, ends_in_ms) = match self {
+            Island::Started(l) => (PillPhase::Started, l, None),
+            Island::Ending(l, ends_at) => {
+                (PillPhase::Ending, l, Some(u64::try_from(ends_at.saturating_duration_since(now).as_millis()).unwrap_or(0)))
+            }
+            _ => return None,
+        };
+        Some(IslandPill {
+            phase,
+            meeting_id: linked.meeting_id.clone(),
+            app: linked.call.app.clone(),
+            app_name: linked.call.app_name.clone(),
+            title: linked.call.title.clone(),
+            ends_in_ms,
+        })
+    }
+}
+
 struct Detector {
     config: MeetingDetectionConfig,
     tracker: Tracker,
+    auto_end: AutoEnd,
+    island: Island,
 }
 
 static DETECTOR: Mutex<Option<Detector>> = Mutex::new(None);
 
+/// Never call this from inside `f`: the detector is locked meanwhile.
 fn with_detector<T>(f: impl FnOnce(&mut Detector) -> T) -> T {
     let mut guard = DETECTOR.lock().unwrap_or_else(|e| e.into_inner());
-    let det = guard.get_or_insert_with(|| Detector { config: MeetingDetectionConfig::default(), tracker: Tracker::default() });
+    let det = guard.get_or_insert_with(|| Detector {
+        config: MeetingDetectionConfig::default(),
+        tracker: Tracker::default(),
+        auto_end: AutoEnd::default(),
+        island: Island::Closed,
+    });
     f(det)
 }
 
@@ -67,25 +146,37 @@ pub fn start(app: &AppHandle) {
             let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
         }
         loop {
-            let interval = with_detector(|d| d.config.check_interval());
+            // A running countdown is checked every second so it ends on time.
+            let interval = with_detector(|d| {
+                let every = d.config.check_interval();
+                if d.auto_end.is_counting() { every.min(Duration::from_secs(1)) } else { every }
+            });
             std::thread::sleep(interval);
             let config = with_detector(|d| d.config.clone());
             let meeting_active = app.state::<AppState>().meeting_active.load(Ordering::SeqCst);
             // Sampling is skipped while off; while NexQ records the tracker still
             // follows the call so it doesn't prompt for it once NexQ stops.
-            let seen = if config.enabled {
+            let calls = if config.enabled {
                 let capturing = probe::capturing_processes();
                 if rules::may_be_call(&capturing) {
-                    rules::detect(&capturing, &probe::visible_windows(), &config)
+                    rules::detect_all(&capturing, &probe::visible_windows(), &config)
                 } else {
-                    None
+                    Vec::new()
                 }
             } else {
-                None
+                Vec::new()
             };
-            let events = with_detector(|d| d.tracker.tick(Instant::now(), seen, meeting_active));
+            let now = Instant::now();
+            let (events, auto_end_events) = with_detector(|d| {
+                let events = d.tracker.tick(now, calls.first().cloned(), meeting_active);
+                let auto_end_events = d.auto_end.tick(now, &calls, config.enabled && config.end_when_call_ends, meeting_active);
+                (events, auto_end_events)
+            });
             for event in events {
                 handle(&app, event);
+            }
+            for event in auto_end_events {
+                handle_auto_end(&app, event);
             }
         }
     });
@@ -97,19 +188,72 @@ pub fn start(app: &AppHandle) {
 fn handle(app: &AppHandle, event: TrackerEvent) {
     match event {
         TrackerEvent::Prompt(meeting) => {
-            log::info!("Meeting detected: {} ({:?})", meeting.app_name, meeting.title);
-            if let Err(e) = show_prompt(app) {
-                log::warn!("Couldn't show the meeting prompt: {e}");
+            let policy = with_detector(|d| d.config.policy_for_id(&meeting.app));
+            log::info!("Meeting detected: {} ({:?}), policy {policy:?}", meeting.app_name, meeting.title);
+            match policy {
+                AppPolicy::Off => with_detector(|d| d.tracker.prompt_closed()),
+                AppPolicy::Ask => {
+                    with_detector(|d| d.island = Island::Offer);
+                    if let Err(e) = show_prompt(app) {
+                        log::warn!("Couldn't show the meeting prompt: {e}");
+                    }
+                    let _ = app.emit("meeting_detected", prompt_info(meeting));
+                }
+                AppPolicy::Auto => {
+                    // The launcher starts it and tells us once it has (`detected_meeting_started`).
+                    with_detector(|d| d.tracker.prompt_closed());
+                    let _ = app.emit("meeting_autostart", prompt_info(meeting));
+                }
             }
-            let _ = app.emit("meeting_detected", prompt_info(meeting));
         }
         TrackerEvent::Ended => {
             log::info!("Detected meeting ended");
-            hide_prompt(app);
+            hide_offer(app);
             let _ = app.emit("detected_meeting_ended", ());
         }
-        TrackerEvent::Hide => hide_prompt(app),
+        TrackerEvent::Hide => hide_offer(app),
     }
+}
+
+fn handle_auto_end(app: &AppHandle, event: AutoEndEvent) {
+    match event {
+        AutoEndEvent::Countdown { meeting_id, call } => {
+            log::info!("The call in {} ended; ending the meeting in {} s unless it comes back", call.app_name, END_COUNTDOWN.as_secs());
+            let pill = with_detector(|d| {
+                let now = Instant::now();
+                d.island = Island::Ending(Linked { meeting_id, call }, now + END_COUNTDOWN);
+                d.island.pill(now)
+            });
+            if let Err(e) = show_prompt(app) {
+                log::warn!("Couldn't show the call-ended notice: {e}");
+            }
+            let _ = app.emit("meeting_island", pill);
+        }
+        AutoEndEvent::Cancelled => {
+            if with_detector(|d| matches!(d.island, Island::Ending(..))) {
+                close_island(app);
+            }
+        }
+        AutoEndEvent::EndNow => {
+            log::info!("The call ended: ending the meeting");
+            stop_meeting(app);
+            close_island(app);
+        }
+        AutoEndEvent::NewCall(call) => {
+            log::info!("{} took over from the call: ending the meeting and offering the new call", call.app_name);
+            stop_meeting(app);
+            // The new call is offered, or started, by its app's policy once NexQ is free.
+            with_detector(|d| d.tracker.reoffer());
+            close_island(app);
+        }
+    }
+}
+
+/// End the meeting like the tray's Stop: every window runs `endMeetingFlow` and
+/// saves what it holds (the summary, title and export follow in the launcher,
+/// which keeps running while hidden).
+fn stop_meeting(app: &AppHandle) {
+    let _ = app.emit("tray_stop_meeting", ());
 }
 
 fn prompt_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
@@ -130,8 +274,14 @@ fn prompt_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .build()
 }
 
-/// Show the prompt at the top center of the primary screen, without taking
-/// focus from the call.
+/// Show the window (card or pill) at the top center of the primary screen,
+/// without taking focus from the call.
+///
+/// Hide from screen share follows the setting without a line here: every new
+/// window gets it from `stealth_commands::apply_to_new_window` (on page load)
+/// and its show hook, which set the affinity while the window is visible. The
+/// window is destroyed, never hidden, when it is done, so no hidden WebView2
+/// window ever has its affinity changed.
 fn show_prompt(app: &AppHandle) -> tauri::Result<()> {
     let window = prompt_window(app)?;
     if let Some(monitor) = window.primary_monitor()?.or(window.current_monitor()?) {
@@ -166,14 +316,41 @@ fn hide_prompt(app: &AppHandle) {
     }
 }
 
+/// Close the window when it shows the offer card (a pill is not the offer to close).
+fn hide_offer(app: &AppHandle) {
+    let closes = with_detector(|d| {
+        let offer = d.island == Island::Offer;
+        if offer {
+            d.island = Island::Closed;
+        }
+        offer
+    });
+    if closes {
+        hide_prompt(app);
+    }
+}
+
+/// Close whatever the window shows.
+fn close_island(app: &AppHandle) {
+    with_detector(|d| d.island = Island::Closed);
+    hide_prompt(app);
+    let _ = app.emit("meeting_island_closed", ());
+}
+
 /// Apply the user's settings (pushed by the frontend on load and on change).
 #[command]
 pub fn set_meeting_detection_config(app: AppHandle, config: MeetingDetectionConfig) {
     let turned_off = !config.enabled;
     with_detector(|d| d.config = config);
     if turned_off {
-        hide_prompt(&app);
+        hide_offer(&app);
     }
+}
+
+/// The call in progress right now, as the detector last saw it (per-app audio
+/// follows it). None when detection is off or no call is going.
+pub fn current_call() -> Option<DetectedMeeting> {
+    with_detector(|d| d.tracker.current().cloned())
 }
 
 /// The call the prompt is about (the prompt window asks on load).
@@ -182,9 +359,105 @@ pub fn get_detected_meeting() -> Option<MeetingPromptInfo> {
     with_detector(|d| d.tracker.current().cloned()).map(prompt_info)
 }
 
-/// The prompt was dismissed, timed out or started a meeting.
+/// The pill the window should show, if it is one (the window asks on load,
+/// before it asks for the offer).
+#[command]
+pub fn get_meeting_island() -> Option<IslandPill> {
+    with_detector(|d| d.island.pill(Instant::now()))
+}
+
+/// Start was pressed on the offer: the window stays (as the pill) while the
+/// launcher starts the meeting.
+#[command]
+pub fn meeting_prompt_accepted() {
+    with_detector(|d| {
+        d.tracker.prompt_closed();
+        d.island = Island::Starting;
+    });
+}
+
+/// The launcher started a meeting from a detected call (after Start, or by
+/// "Start automatically"): follow the call to end the meeting with it, and show
+/// the "Meeting started" pill.
+#[command]
+pub fn detected_meeting_started(app: AppHandle, meeting_id: String, detected: DetectedMeeting) {
+    let pill = with_detector(|d| {
+        d.tracker.prompt_closed();
+        d.auto_end.link(meeting_id.clone(), detected.clone());
+        d.island = Island::Started(Linked { meeting_id, call: detected });
+        d.island.pill(Instant::now())
+    });
+    if let Err(e) = show_prompt(&app) {
+        log::warn!("Couldn't show the meeting-started pill: {e}");
+    }
+    let _ = app.emit("meeting_island", pill);
+}
+
+/// "Keep going": this meeting is not ended when its call ends.
+#[command]
+pub fn keep_meeting_going(app: AppHandle) {
+    with_detector(|d| d.auto_end.keep_going());
+    close_island(&app);
+}
+
+/// "End now" while the countdown runs.
+#[command]
+pub fn end_detected_meeting_now(app: AppHandle) {
+    with_detector(|d| d.auto_end.unlink());
+    stop_meeting(&app);
+    close_island(&app);
+}
+
+/// The prompt was dismissed, timed out or finished (the pill's time is up).
+/// A "Call ended" countdown is not closed this way: it asks the user.
 #[command]
 pub fn dismiss_meeting_prompt(app: AppHandle) {
-    with_detector(|d| d.tracker.prompt_closed());
-    hide_prompt(&app);
+    let ending = with_detector(|d| {
+        d.tracker.prompt_closed();
+        let ending = matches!(d.island, Island::Ending(..));
+        if !ending {
+            d.island = Island::Closed;
+        }
+        ending
+    });
+    if !ending {
+        hide_prompt(&app);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn linked() -> Linked {
+        Linked {
+            meeting_id: "m1".into(),
+            call: DetectedMeeting { app: "zoom".into(), app_name: "Zoom".into(), title: Some("Standup".into()), exe: None },
+        }
+    }
+
+    #[test]
+    fn the_pill_carries_the_meeting_and_the_time_left() {
+        let now = Instant::now();
+        assert_eq!(Island::Offer.pill(now), None);
+        assert_eq!(Island::Starting.pill(now), None);
+        let started = Island::Started(linked()).pill(now).unwrap();
+        assert_eq!((started.phase, started.app_name.as_str(), started.ends_in_ms), (PillPhase::Started, "Zoom", None));
+        let ending = Island::Ending(linked(), now + Duration::from_secs(30)).pill(now + Duration::from_secs(12)).unwrap();
+        assert_eq!((ending.phase, ending.ends_in_ms), (PillPhase::Ending, Some(18_000)));
+        // Past the deadline it is zero, not negative.
+        let late = Island::Ending(linked(), now).pill(now + Duration::from_secs(5)).unwrap();
+        assert_eq!(late.ends_in_ms, Some(0));
+    }
+
+    #[test]
+    fn the_pill_serializes_as_the_frontend_reads_it() {
+        let now = Instant::now();
+        let json = serde_json::to_value(Island::Ending(linked(), now + Duration::from_secs(30)).pill(now).unwrap()).unwrap();
+        assert_eq!(json["phase"], "ending");
+        assert_eq!(json["meeting_id"], "m1");
+        assert_eq!(json["app_name"], "Zoom");
+        assert_eq!(json["title"], "Standup");
+        assert_eq!(json["ends_in_ms"], 30_000);
+    }
 }

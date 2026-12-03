@@ -7,7 +7,7 @@
 // from poisoning the TranslationRouter's Mutex.
 
 use std::path::PathBuf;
-use std::sync::Mutex as StdMutex;
+use std::sync::{Arc, Mutex as StdMutex};
 
 use super::*;
 use super::opus_mt_registry;
@@ -38,7 +38,30 @@ pub struct OpusMtTranslator {
     active_model_id: Option<String>,
     /// Currently loaded model — behind a std::sync::Mutex for interior mutability.
     /// translate() can lazy-load without needing &mut self.
-    loaded: StdMutex<Option<(String, LoadedModel)>>,
+    loaded: Arc<StdMutex<Option<(String, LoadedModel)>>>,
+    /// Frees the loaded model when it has not been used for a while.
+    idle: Option<Arc<crate::idle_unload::IdleUnloadManager>>,
+}
+
+/// Name under which the translation model is registered with the idle manager.
+pub const IDLE_NAME: &str = "opus-mt";
+
+/// The loaded model as the idle manager sees it. Holds the model weakly: a translator that
+/// was replaced is freed even though this stays registered until the next one registers.
+struct LoadedHandle(std::sync::Weak<StdMutex<Option<(String, LoadedModel)>>>);
+
+impl crate::idle_unload::IdleResource for LoadedHandle {
+    fn is_loaded(&self) -> bool {
+        self.0.upgrade().is_some_and(|slot| slot.lock().map(|g| g.is_some()).unwrap_or(false))
+    }
+
+    fn unload(&self) {
+        if let Some(slot) = self.0.upgrade() {
+            if let Ok(mut guard) = slot.lock() {
+                *guard = None;
+            }
+        }
+    }
 }
 
 // Safety: LoadedModel contains ort::Session which is Send+Sync in ort v2.
@@ -51,8 +74,15 @@ impl OpusMtTranslator {
         Self {
             models_dir: None,
             active_model_id: None,
-            loaded: StdMutex::new(None),
+            loaded: Arc::new(StdMutex::new(None)),
+            idle: None,
         }
+    }
+
+    /// Lets the idle manager free the model after the configured idle time.
+    pub fn set_idle_unload(&mut self, manager: Arc<crate::idle_unload::IdleUnloadManager>) {
+        manager.register(IDLE_NAME, Arc::new(LoadedHandle(Arc::downgrade(&self.loaded))));
+        self.idle = Some(manager);
     }
 
     pub fn set_models_dir(&mut self, path: PathBuf) {
@@ -163,8 +193,11 @@ impl TranslationProvider for OpusMtTranslator {
 
         // Safety: the OpusMtTranslator lives behind an Arc in the router,
         // and we await the spawn_blocking result before returning.
-        let loaded_ptr = &self.loaded as *const StdMutex<Option<(String, LoadedModel)>>;
+        let loaded_ptr = Arc::as_ptr(&self.loaded);
         let loaded_ref = unsafe { &*loaded_ptr };
+        if let Some(idle) = &self.idle {
+            idle.touch(IDLE_NAME);
+        }
 
         // ALL heavy work (model loading + inference) runs in a blocking thread.
         // ORT's native C++ code can crash if called from a tokio async context.
@@ -182,6 +215,9 @@ impl TranslationProvider for OpusMtTranslator {
         .map_err(|e| TranslationError::Failed(format!("Inference task failed: {}", e)))?
         .map_err(|e| TranslationError::Failed(e))?;
 
+        if let Some(idle) = &self.idle {
+            idle.touch(IDLE_NAME);
+        }
         Ok(result)
     }
 
@@ -487,4 +523,36 @@ fn translate_blocking(text: &str, model: &mut LoadedModel) -> Result<String, Str
         .map_err(|e| format!("Decoding failed: {}", e))?;
 
     Ok(decoded.trim().to_string())
+}
+
+#[cfg(test)]
+mod idle_tests {
+    use super::*;
+    use crate::idle_unload::{IdleResource, IdleUnloadManager, SystemClock};
+    use std::sync::atomic::AtomicBool;
+
+    #[test]
+    fn the_idle_handle_sees_an_empty_slot_as_not_loaded_and_a_dropped_translator_as_gone() {
+        let translator = OpusMtTranslator::new();
+        let handle = LoadedHandle(Arc::downgrade(&translator.loaded));
+        assert!(!handle.is_loaded(), "nothing loads until the first translation");
+        handle.unload(); // harmless on an empty slot
+        drop(translator);
+        assert!(!handle.is_loaded(), "a replaced translator is not kept alive by the idle manager");
+    }
+
+    #[test]
+    fn a_translator_registers_itself_and_a_new_one_replaces_it() {
+        let manager = Arc::new(IdleUnloadManager::new(Arc::new(SystemClock::new()), Arc::new(AtomicBool::new(false))));
+        let mut first = OpusMtTranslator::new();
+        first.set_idle_unload(manager.clone());
+        let weak = Arc::downgrade(&first.loaded);
+        let mut second = OpusMtTranslator::new();
+        second.set_idle_unload(manager.clone());
+        drop(first);
+        assert!(weak.upgrade().is_none(), "the first translator's model slot is gone");
+        assert!(manager.tick().is_empty());
+        manager.unregister(IDLE_NAME);
+        drop(second);
+    }
 }

@@ -196,6 +196,8 @@ pub struct TranslationRouter {
     // OPUS-MT models directory and active model
     opus_mt_models_dir: Option<std::path::PathBuf>,
     opus_mt_active_model_id: Option<String>,
+    /// Frees the OPUS-MT model after it has been idle for a while.
+    idle_unload: Option<Arc<crate::idle_unload::IdleUnloadManager>>,
 }
 
 impl TranslationRouter {
@@ -213,6 +215,7 @@ impl TranslationRouter {
             default_source_lang: None,
             opus_mt_models_dir: None,
             opus_mt_active_model_id: None,
+            idle_unload: None,
         }
     }
 
@@ -253,6 +256,10 @@ impl TranslationRouter {
         self.opus_mt_models_dir = Some(path);
     }
 
+    pub fn set_idle_unload(&mut self, manager: Arc<crate::idle_unload::IdleUnloadManager>) {
+        self.idle_unload = Some(manager);
+    }
+
     pub fn set_opus_mt_active_model(&mut self, model_id: Option<String>) {
         self.opus_mt_active_model_id = model_id;
     }
@@ -287,6 +294,9 @@ impl TranslationRouter {
                 // to avoid panicking inside the router's Mutex lock.
                 if let Some(active_id) = &self.opus_mt_active_model_id {
                     translator.set_active_model_id(Some(active_id.clone()));
+                }
+                if let Some(idle) = &self.idle_unload {
+                    translator.set_idle_unload(idle.clone());
                 }
                 Box::new(translator)
             }

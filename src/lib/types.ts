@@ -5,7 +5,7 @@
 
 // == AUDIO TYPES ==
 
-export type AudioSource = "Mic" | "System" | "Room";
+export type AudioSource = "Mic" | "System" | "SystemReference" | "Room";
 
 // == MEETING MODE TYPES ==
 
@@ -54,6 +54,16 @@ export interface TranscriptSegment {
   timestamp_ms: number;
   is_final: boolean;
   confidence: number;
+  /**
+   * Saved meetings only: the line as edited. `text` is the original and never changes; what a line
+   * reads as is `edited_text ?? text` (see `transcriptText.ts`). Absent when not edited.
+   */
+  edited_text?: string | null;
+  edited_at?: string | null;
+  /** The line is left out of everything that reads the transcript (exports, summaries, search). */
+  hidden?: boolean;
+  /** A speaker label replacing `speaker` (and its tag). */
+  edited_speaker?: string | null;
   /**
    * Frontend only (never saved): while interim words extend a final line,
    * this is the displayed text. AI requests may snapshot it as interim;
@@ -213,10 +223,13 @@ export interface MeetingBookmark {
 }
 
 export interface TopicSection {
+  /** Stable for a chapter: a rename arrives again with the same id and replaces the section. */
   id: string;
   title: string;
   start_ms: number;
   end_ms?: number;
+  /** Set by live events (the live notes' Topic blocks); a late event of an ended meeting is ignored. */
+  meeting_id?: string;
 }
 
 export interface ActionItem {
@@ -617,7 +630,82 @@ export interface LocalSTTModelInfo {
   speed_rating: number;
   is_streaming: boolean;
   is_downloaded: boolean;
+  /** Licence, memory and languages; absent for models that predate the picker details. */
+  info?: LocalSTTModelDetails;
+  /** Added by the user from their own file: can be removed, nothing published about it. */
+  custom?: boolean;
+  /** "Check speed on this PC" can run it (false for SenseVoice, which runs in a separate program). */
+  can_check_speed?: boolean;
 }
+
+/** One published error rate. Mirrors `PublishedWer` in model_registry.rs. */
+export interface PublishedWer {
+  /** "WER" or "CER". */
+  metric: string;
+  /** Dataset and split as the source names them. */
+  dataset: string;
+  percent: number;
+  /** Decoding detail the number depends on; may be empty. */
+  note: string;
+  /** Name of the page or paper that states it. */
+  source: string;
+  source_url: string;
+}
+
+/** Mirrors `ModelInfo` in src-tauri/src/stt/local_engines/model_registry.rs. */
+export interface LocalSTTModelDetails {
+  license: string;
+  license_url: string;
+  /** Memory one running copy needs, in MB; each side of a meeting runs its own. */
+  ram_mb: number;
+  /** Streams text while the person talks: usable in a live meeting. */
+  live: boolean;
+  /** Two-letter language codes it transcribes; empty means English only (unless `languages_known` is false). */
+  languages: string[];
+  /** Where `ram_mb` comes from (measured, published, or estimated). */
+  ram_source?: string;
+  /** False for a model the user added: its languages are not known ("Unknown"). Absent means known. */
+  languages_known?: boolean;
+  /** Published error rates; empty when nothing was published for this model. */
+  benchmarks?: PublishedWer[];
+}
+
+/** What "Check speed on this PC" found. Mirrors `SpeedCheck` in stt/local_engines/validate.rs. */
+export interface SpeedCheckResult {
+  engine: string;
+  model_id: string;
+  /** Decoding time over audio time (below 1 is faster than real time). */
+  rtf: number;
+  audio_secs: number;
+  decode_secs: number;
+  load_secs: number;
+  live_capable: boolean;
+  verdict: "keeps_up_live" | "too_slow_for_live" | "files_only";
+}
+
+/** A model the user added. Mirrors `ImportedModel` in commands/model_commands.rs. */
+export interface ImportedModel {
+  engine: string;
+  model_id: string;
+  name: string;
+  live: boolean;
+  kind: string;
+}
+
+export type ModelSortKey = "recommended" | "accuracy" | "speed" | "size" | "name";
+export type ModelAvailability = "all" | "live" | "files";
+
+/** How the local model list is sorted and filtered; remembered between visits. */
+export interface ModelPickerPrefs {
+  sort: ModelSortKey;
+  /** "any", "multilingual", or a language code such as "es". */
+  language: string;
+  availability: ModelAvailability;
+  downloadedOnly: boolean;
+}
+
+/** Minutes of idleness after which unused models are freed; 0 means never. */
+export type ModelIdleMinutes = 0 | 5 | 10 | 30;
 
 export interface LocalSTTEngineInfo {
   engine: string;
@@ -691,6 +779,47 @@ export interface AudioCaptureStatus {
   state: CaptureState;
   device: string;
   message: string;
+}
+
+/**
+ * Which audio "Them" listens to (Rust `ThemAudioSource`). `app` is one app by
+ * executable name (never a process id); `name` is only what the picker showed.
+ * A config saved before this setting is `{ mode: "all" }`.
+ */
+export type ThemAudioSource =
+  | { mode: "all" }
+  | { mode: "call_app_auto" }
+  | { mode: "app"; exe: string; name?: string | null };
+
+/** Whether this PC can capture one app (Rust `PerAppSupport`). `reason` explains when it can't. */
+export interface PerAppSupport {
+  supported: boolean;
+  reason: string | null;
+}
+
+/** A row of the app picker (Rust `AudioApp`): a running call app or an app playing audio. */
+export interface AudioApp {
+  exe: string;
+  name: string;
+  call_app: boolean;
+  playing: boolean;
+  /** PNG data URI of the app's icon, when Windows gave one. */
+  icon: string | null;
+}
+
+/**
+ * How "Them"'s source is doing (Rust `ThemSourceStatus`, event `them_source_status`).
+ * `all`: everything is captured (`note` says why when a per-app mode fell back).
+ * `capturing`: the app is. `no_audio`: it runs but is silent. `closed`: it isn't running.
+ */
+export interface ThemSourceStatus {
+  mode: "all" | "call_app_auto" | "app";
+  state: "all" | "capturing" | "no_audio" | "closed";
+  app_name: string | null;
+  exe: string | null;
+  note: string | null;
+  /** The source was chosen for this meeting only (the quick switcher). */
+  meeting_only: boolean;
 }
 
 export interface AudioSessionInfo {
@@ -1218,15 +1347,20 @@ export interface OpusMtModelStatus {
 
 export type TrayState = "idle" | "recording" | "muted" | "stealth" | "ai_processing" | "indexing";
 
-/** Meeting detection settings (mirrors `MeetingDetectionConfig` in meeting_detect/rules.rs). */
+/** What NexQ does when an app starts a call (mirrors `AppPolicy` in meeting_detect/rules.rs). */
+export type AppPolicy = "ask" | "auto" | "off";
+
+/**
+ * Meeting detection settings (mirrors `MeetingDetectionConfig` in meeting_detect/rules.rs).
+ * Settings saved by v3.1.0 had one boolean per app (`zoom: true`); `normalizeMeetingDetection`
+ * turns them into `app_policies` (true = ask, false = off).
+ */
 export interface MeetingDetectionConfig {
   enabled: boolean;
-  zoom: boolean;
-  teams: boolean;
-  google_meet: boolean;
-  webex: boolean;
-  slack: boolean;
-  discord: boolean;
+  /** App id (`MEETING_APPS`) -> what to do. */
+  app_policies: Record<string, AppPolicy>;
+  /** End a meeting started from a detected call when the call ends. */
+  end_when_call_ends: boolean;
   /** Seconds before an unanswered prompt goes away (0 = until the call ends). */
   auto_dismiss_secs: number;
   /** AI scenario for meetings started from the prompt. */
@@ -1264,10 +1398,12 @@ export interface ProxyTestResult {
 
 /** A call in progress in another app (mirrors `DetectedMeeting`). */
 export interface DetectedMeeting {
-  /** "zoom" | "teams" | "google_meet" | "webex" | "slack" | "discord" */
+  /** An app id of `MEETING_APPS`: "zoom", "teams", "google_meet", "goto"... */
   app: string;
   app_name: string;
   title: string | null;
+  /** The executable that holds the call ("zoom.exe", or the browser the tab is in). */
+  exe?: string | null;
 }
 
 /** Payload of `meeting_detected` / `get_detected_meeting` (mirrors `MeetingPromptInfo`). */
@@ -1275,6 +1411,18 @@ export interface MeetingPromptInfo {
   meeting: DetectedMeeting;
   auto_dismiss_secs: number;
   default_scenario: AIScenario;
+}
+
+/** The pill the meeting-prompt window turns into (mirrors `IslandPill` in meeting_detect/mod.rs). */
+export interface IslandPill {
+  /** `started`: "Meeting started"; `ending`: "Call ended", with a countdown. */
+  phase: "started" | "ending";
+  meeting_id: string;
+  app: string;
+  app_name: string;
+  title: string | null;
+  /** Milliseconds left of the countdown (`ending` only). */
+  ends_in_ms: number | null;
 }
 
 /** Mirrors `LogInfo` in log_commands.rs. */
@@ -2297,4 +2445,206 @@ export interface McpChange {
   path: string;
   backup: string | null;
   method: "cli" | "file";
+}
+
+// == ADD A MEETING FROM A RECORDING, AND JOBS ==
+
+export type JobKind = "import" | "retranscribe";
+export type JobStatus = "queued" | "running" | "done" | "failed" | "interrupted" | "cancelled";
+
+/** Mirrors `JobView` in src-tauri/src/jobs/engine.rs (also the payload of the `job_progress` event). */
+export interface JobView {
+  id: string;
+  kind: JobKind;
+  /** The meeting the job made (an import has none until it is done). */
+  meeting_id: string | null;
+  status: JobStatus;
+  /** 0 to 1. */
+  progress: number;
+  provider: string | null;
+  error: string | null;
+  created_at: string;
+  updated_at: string;
+  /** What is happening now ("Reading the file", "Transcribing"). */
+  phase: string | null;
+  /** Why a queued job has not started ("Waiting for your meeting to end"). */
+  waiting: string | null;
+  /** The title given, else the file's name. */
+  title: string;
+  /** It runs on this PC; a cloud job sends the audio to its provider. */
+  local: boolean;
+  workspace_id: string | null;
+}
+
+/** Mirrors `MediaInfo` in src-tauri/src/import/decode.rs. */
+export interface MediaInfo {
+  path: string;
+  file_name: string;
+  size_bytes: number;
+  duration_ms: number | null;
+  format: string;
+  codec: string;
+  sample_rate: number | null;
+  channels: number | null;
+  has_video: boolean;
+  /** RFC 3339, UTC. */
+  recorded_at: string;
+  recorded_at_source: "metadata" | "file";
+}
+
+/** Mirrors `ImportProviderOption` in src-tauri/src/import/providers.rs. */
+export interface ImportProviderOption {
+  id: string;
+  model: string | null;
+  label: string;
+  detail: string;
+  local: boolean;
+  /** The audio is sent to this provider's servers. */
+  uploads: boolean;
+  diarizes: boolean;
+  available: boolean;
+  unavailable_reason: string | null;
+  is_default: boolean;
+}
+
+/** The provider last used to add a meeting from a recording (saved in the settings). */
+export interface ImportProviderChoice {
+  id: string;
+  model: string | null;
+}
+
+/** Mirrors `StartImportRequest` in src-tauri/src/commands/import_commands.rs. */
+export interface StartImportRequest {
+  path: string;
+  title: string | null;
+  /** RFC 3339. */
+  start_time: string;
+  workspace_id: string | null;
+  language: string;
+  provider: string;
+  model: string | null;
+}
+
+// == TRANSCRIPT VERSIONS AND EDITS ==
+
+/** Mirrors `Version` in src-tauri/src/db/transcript_versions.rs. */
+export interface TranscriptVersion {
+  id: string;
+  meeting_id: string;
+  label: string;
+  source: "live" | "import" | "retranscribe";
+  provider: string | null;
+  model: string | null;
+  language: string | null;
+  /** RFC 3339. */
+  created_at: string;
+  status: "ready" | "failed";
+  is_active: boolean;
+  /** Lines that count (final, not hidden, not empty). */
+  line_count: number;
+  word_count: number;
+  /** Lines with an edit or hidden. */
+  edited_count: number;
+}
+
+/** Mirrors `VersionLine` in src-tauri/src/db/transcript_versions.rs: a line as it reads, edits applied. */
+export interface TranscriptVersionLine {
+  id: string;
+  speaker: string;
+  speaker_id: string | null;
+  speaker_tag: string | null;
+  text: string;
+  timestamp_ms: number;
+}
+
+/** Mirrors `LineEdit` in src-tauri/src/db/transcript_edits.rs. Nothing set is no edit. */
+export interface TranscriptLineEdit {
+  edited_text?: string | null;
+  hidden?: boolean;
+  edited_speaker?: string | null;
+}
+
+/** Mirrors `EditStatus` in src-tauri/src/db/transcript_edits.rs. */
+export interface TranscriptEditStatus {
+  active_version_id: string | null;
+  edited_count: number;
+  hidden_count: number;
+  changed_at: string | null;
+  summary_at: string | null;
+  /** There is a summary and an edit came after it. */
+  summary_stale: boolean;
+}
+
+/** Mirrors `RetranscribeInfo` in src-tauri/src/commands/transcript_commands.rs. */
+export interface RetranscribeInfo {
+  available: boolean;
+  reason: string | null;
+  /** "split" (You and Them separately) or "mixed" (one track; speakers are matched by time). */
+  layout: string;
+  running_job: string | null;
+}
+
+/** Mirrors `StartRetranscribeRequest` in src-tauri/src/commands/transcript_commands.rs. */
+export interface StartRetranscribeRequest {
+  meeting_id: string;
+  language: string;
+  you_provider: string;
+  you_model?: string | null;
+  them_provider: string;
+  them_model?: string | null;
+}
+
+// == MEETING STATS ==
+// Mirrors `src-tauri/src/stats/mod.rs`.
+
+export type StatsPeriod = "month" | "quarter" | "year";
+
+export interface StatsWeek {
+  /** The Monday of the week, "YYYY-MM-DD". */
+  week_start: string;
+  seconds: number;
+  meetings: number;
+}
+
+export interface StatsDay {
+  date: string;
+  seconds: number;
+  meetings: number;
+}
+
+export interface StatsPacePoint {
+  week_start: string;
+  wpm: number;
+  /** Your words behind the point. */
+  words: number;
+}
+
+export interface StatsReport {
+  /** "all" or a workspace id. */
+  scope: string;
+  period: StatsPeriod;
+  period_start: string;
+  today: string;
+  meetings: number;
+  seconds: number;
+  /** The last 12 weeks, oldest first, whatever the period is. */
+  weeks: StatsWeek[];
+  /** The Monday the heatmap begins on; `days` lists only days that had meetings. */
+  heatmap_from: string;
+  days: StatsDay[];
+  talk: { you_words: number; them_words: number; other_words: number };
+  pace: StatsPacePoint[];
+  pace_wpm: number | null;
+  follow: { done: number; open: number };
+  /** All recordings of the scope, whatever the period. */
+  recordings: { count: number; bytes: number };
+}
+
+/** The quiet line on the launcher home: this month. */
+export interface StatsLine {
+  meetings: number;
+  seconds: number;
+  open_items: number;
+  /** The scope has any meeting at all. */
+  any: boolean;
 }

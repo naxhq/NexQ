@@ -1,4 +1,5 @@
-// What the launcher does by itself once a meeting has ended, in order:
+// What the launcher does by itself once a meeting has ended (recorded here, or a recording
+// added as a meeting: lib/jobs.ts calls the same runPostMeeting when its job is done), in order:
 // the summary ("Auto-Summary"), the final AI title ("AI titles"), then the
 // automatic export. It lives outside any view, so it keeps going while the user
 // moves around. A step that is off or has nothing to work on is skipped quietly,
@@ -90,10 +91,35 @@ const started = new Set<string>();
 /** The meetings whose run has ended (their marker is cleared). */
 const finished = new Set<string>();
 
+/** Meetings whose after-meeting steps are held back because they are being deleted (Undo on "Meeting started"). */
+const discarded = new Set<string>();
+/** Held-back meetings whose steps were asked for while they were held back: `restorePostMeeting` runs them. */
+const skipped = new Set<string>();
+
+/**
+ * Hold back the after-meeting steps for this meeting (it is being deleted: Undo on "Meeting started").
+ * Not final: when the meeting is kept after all, `restorePostMeeting` lifts it.
+ */
+export function discardPostMeeting(meetingId: string): void {
+  if (!started.has(meetingId)) discarded.add(meetingId);
+}
+
+/**
+ * The meeting is kept after all (the Undo did not delete it): its steps run as usual from now on, and
+ * when they were asked for while held back they run now.
+ */
+export async function restorePostMeeting(meetingId: string, makeDeps: () => Promise<PostMeetingDeps> = realPostMeetingDeps): Promise<void> {
+  discarded.delete(meetingId);
+  if (!skipped.delete(meetingId)) return;
+  await runPostMeeting(meetingId, await makeDeps());
+}
+
 /** Forget which meetings were handled (tests). */
 export function resetPostMeeting(): void {
   started.clear();
   finished.clear();
+  discarded.clear();
+  skipped.clear();
 }
 
 async function quietly<T>(what: string, run: () => Promise<T>): Promise<T | null> {
@@ -160,6 +186,10 @@ export interface RunOptions {
 /** Runs the after-meeting steps once per meeting (a second call for the same meeting does nothing). */
 export async function runPostMeeting(meetingId: string, deps: PostMeetingDeps, opts: RunOptions = {}): Promise<void> {
   if (!meetingId) return;
+  if (discarded.has(meetingId)) {
+    skipped.add(meetingId);
+    return;
+  }
   if (started.has(meetingId)) {
     // A late report of a meeting that is done may have written its marker again:
     // without this the next launch would repeat the title and the export.

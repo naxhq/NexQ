@@ -295,7 +295,7 @@ fn run(
         }
         downmix(unsafe { &*queue.blocks[read].get() }, &pcm_format, &mut mono);
         queue.read.store((read + 1) % queue.blocks.len(), Ordering::Release);
-        super::send_system_chunk(&mono, &mut resampler, &tx);
+        super::send_system_chunk(&mono, &mut resampler, &tx, super::AudioSource::System);
     }
     Ok(())
 }

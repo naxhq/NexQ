@@ -42,6 +42,7 @@ pub fn purge_meeting(conn: &Connection, meeting_id: &str) -> Result<Vec<PathBuf>
     run_if_table(conn, "meeting_recap_failed", "DELETE FROM meeting_recap_failed WHERE meeting_id = ?1", &[id])?;
     run_if_table(conn, "meeting_recap_off", "DELETE FROM meeting_recap_off WHERE meeting_id = ?1", &[id])?;
     run_if_table(conn, "workspace_meeting_prefs", "DELETE FROM workspace_meeting_prefs WHERE meeting_id = ?1", &[id])?;
+    run_if_table(conn, "jobs", "DELETE FROM jobs WHERE meeting_id = ?1", &[id])?;
     purge_search_rows(conn, "transcript", meeting_id)?;
     purge_transcript_chunks(conn, meeting_id)?;
     crate::workspace_chat::store::redact_deleted_meeting(conn, meeting_id)?;
@@ -357,6 +358,34 @@ mod tests {
         assert_eq!(ids, vec!["other", "saved"]);
         let source: Option<String> = conn.query_row("SELECT source_meeting FROM workspace_memory WHERE id = 'saved'", [], |r| r.get(0)).unwrap();
         assert_eq!(source, None);
+    }
+
+    #[test]
+    fn deleting_a_meeting_removes_every_version_of_its_transcript_and_their_lines() {
+        let conn = memory_db();
+        for id in ["m", "keep"] {
+            conn.execute("INSERT INTO meetings (id, title, start_time) VALUES (?1, 't', 'x')", [id]).unwrap();
+            // the first version, and a second one made by re-transcribing, each with a line
+            let first = crate::db::transcript_versions::create_initial(&conn, id, "live").unwrap().expect("versions exist after the upgrade");
+            conn.execute(
+                "INSERT INTO transcript_versions (id, meeting_id, label, source, created_at, status, is_active) VALUES (?1, ?2, 'Again', 'retranscribe', 'y', 'ready', 0)",
+                params![format!("{id}-second"), id],
+            )
+            .unwrap();
+            for (n, version) in [(1, first), (2, format!("{id}-second"))] {
+                conn.execute(
+                    "INSERT INTO transcript_segments (id, meeting_id, text, speaker, timestamp_ms, is_final, confidence, created_at, version_id)
+                     VALUES (?1, ?2, 'hello', 'User', 0, 1, 1.0, 'x', ?3)",
+                    params![format!("{id}-{n}"), id, version],
+                )
+                .unwrap();
+            }
+        }
+        purge_meeting(&conn, "m").unwrap();
+        for (table, expected_m, expected_keep) in [("transcript_versions", 0, 2), ("transcript_segments", 0, 2)] {
+            let count = |id: &str| -> i64 { conn.query_row(&format!("SELECT COUNT(*) FROM {table} WHERE meeting_id = ?1"), [id], |r| r.get(0)).unwrap() };
+            assert_eq!((count("m"), count("keep")), (expected_m, expected_keep), "{table}");
+        }
     }
 
     #[test]

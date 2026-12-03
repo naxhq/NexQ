@@ -154,7 +154,7 @@ For a practical check, start a test meeting, speak on each configured side, veri
 
 - **Use a larger model** for better accuracy (large-v3 > medium > small > base > tiny)
 - **Use a smaller model** for lower latency if accuracy is acceptable
-- For live meetings, switch to Parakeet TDT 0.6B v3 (local and fast) before going to the cloud
+- For live meetings, switch to Parakeet TDT 0.6B v3 (local and fast) before going to the cloud. Every Whisper model except Tiny is marked **Files only on most PCs**: it can lag in a live call even though you can still pick it. **Check speed on this PC** under the model shows whether yours keeps up
 - Switch to a cloud provider (Deepgram, Groq) for the best balance of speed and accuracy
 - Close other CPU-intensive applications to free resources for the model
 

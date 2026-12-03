@@ -11,7 +11,7 @@ fn joiner_shape(dim: usize) -> [usize; 3] {
     [1, dim, 1]
 }
 
-fn gather_encoder_frame(data: &[f32], time: usize, t: usize, frame: &mut [f32]) {
+pub(super) fn gather_encoder_frame(data: &[f32], time: usize, t: usize, frame: &mut [f32]) {
     for (channel, value) in frame.iter_mut().enumerate() {
         *value = data[channel * time + t];
     }
@@ -50,6 +50,11 @@ pub(super) struct Features {
 }
 
 impl Features {
+    /// The mel filter bank, one row per bin over the 257 FFT bins.
+    pub(super) fn filters(&self) -> &[Vec<f32>] {
+        &self.filters
+    }
+
     pub(super) fn new(num_mels: usize) -> Self {
         let mel_max = 15.0 + (8000.0f64 / 1000.0).ln() / (6.4f64.ln() / 27.0);
         let points: Vec<f64> = (0..num_mels + 2).map(|i| {
@@ -102,12 +107,12 @@ impl Features {
     }
 }
 
-struct Prediction {
-    embedding: DynValue,
-    states: [DynValue; 2],
+pub(super) struct Prediction {
+    pub(super) embedding: DynValue,
+    pub(super) states: [DynValue; 2],
 }
 
-fn predict(decoder: &mut Session, token: i32, states: &[DynValue]) -> Result<Prediction, String> {
+pub(super) fn predict(decoder: &mut Session, token: i32, states: &[DynValue]) -> Result<Prediction, String> {
     let targets = [token];
     let length = [1i32];
     let target_tensor = TensorRef::from_array_view(([1, 1], &targets[..])).map_err(|e| e.to_string())?;

@@ -124,6 +124,16 @@ Choose **Keep going** to continue (it adds the same amount again) or **Stop** to
 
 With a Claude, Codex or Antigravity subscription, the notes use your plan rather than money, and a plan limit pauses them with the reason. OpenCode (Beta) uses the account or key of the provider you picked in it.
 
+### Chapters
+
+The **topics** of your notes are also the **chapters** of the meeting. Chapters need no extra model call and no setting: they follow the topic headings of the live notes. With the notes off, a meeting has no chapters.
+
+- **In the live transcript**, a chapter shows as a thin rule with its start time and title, in front of the first line said after it started. A topic that gets renamed in the notes is renamed here, and one you delete from the notes disappears from the transcript.
+- **In a saved meeting**, the chapters are marked on the audio waveform as dashed lines, and in the scenario exports they become sections with the lines said in each: **Topics Covered** in Study Notes (Lecture) and **Agenda Items** in Meeting Minutes (Team Meeting). They are saved when the notes finish, at the end of the meeting, so a meeting whose notes were interrupted (NexQ closed in the middle) keeps none.
+- **For other apps**, the `get_meeting` tool of [NexQ in other AI apps](other-ai-apps.md) lists a meeting's chapters with their start and end times.
+
+A chapter ends where the next one begins. If you remove a meeting's transcript with [retention](configuration.md#keeping-recordings-and-transcripts), its chapters stay.
+
 ### Keep and export
 
 Notes are saved as you go, with the meeting. Open a past meeting and use the **Notes** tab: it shows the same page, editable, with **Copy as Markdown** and **Save as file** (a `.md` file). In the live panel, **Copy all as Markdown** is in the **...** menu.

@@ -44,15 +44,17 @@ import type { AppView, Meeting, AudioMode, AIScenario } from "./lib/types";
 import { useDemoShortcut } from "./demo/useDemoShortcut";
 import { useDemoStore } from "./demo/demoStore";
 import { SCREENSHOT_EVENT, leaveSettingsForAsk } from "./lib/screenCapture";
-import { SHOW_MEETING_OVERLAY_EVENT, showLauncherWindow, showMeetingOverlay, showOverlayWindow, waitForOverlayMeeting } from "./lib/windows";
+import { SHOW_MEETING_OVERLAY_EVENT, consumeQuietStart, showLauncherWindow, showMeetingOverlay, showOverlayWindow, waitForOverlayMeeting } from "./lib/windows";
 import type { ShowMeetingOverlayPayload } from "./lib/windows";
 import { logToFile } from "./lib/logger";
 import { shouldToastMaterial } from "./workspace/materialNotice";
 import { noteVocabularyDropped } from "./lib/vocabularyNotice";
-import { emitOverlayMeetingReady, onWorkspaceMaterialUnavailable, onAudioCaptureStatus, onAudioCaptureStopped, onCaptureWarning, onSTTVocabularyDropped, onOverlayMeetingReady, onStartDetectedMeeting, onStealthModeChanged, onMeetingTitleChanged } from "./lib/events";
+import { emitOverlayMeetingReady, onWorkspaceMaterialUnavailable, onAudioCaptureStatus, onAudioCaptureStopped, onCaptureWarning, onSTTVocabularyDropped, onOverlayMeetingReady, onStealthModeChanged, onMeetingTitleChanged } from "./lib/events";
 import { usePostMeeting } from "./hooks/usePostMeeting";
 import { useLiveMeetingTitle } from "./hooks/useLiveMeetingTitle";
 import { usePostMeetingNotice } from "./hooks/usePostMeetingNotice";
+import { useJobs } from "./hooks/useJobs";
+import { useDetectedMeetings } from "./hooks/useDetectedMeetings";
 import { createCaptureStatusHandler } from "./lib/captureStatus";
 
 // This window's views start loading as the script runs, before React has rendered anything.
@@ -179,7 +181,7 @@ function App() {
     if (windowLabel !== "launcher") return;
     if (currentView === "overlay" && !isDemoActive) {
       useMeetingStore.getState().setCurrentView("launcher");
-      showMeetingOverlay().catch(() => {});
+      if (!consumeQuietStart()) showMeetingOverlay().catch(() => {});
     }
   }, [currentView, windowLabel, isDemoActive]);
 
@@ -252,19 +254,10 @@ function App() {
 
   // LAUNCHER window: a provisional AI title while the meeting runs (cloud and CLI providers only)
   useLiveMeetingTitle(windowLabel === "launcher");
+  useJobs(windowLabel === "launcher");
 
-  // LAUNCHER window: start the meeting the meeting-detection prompt asked for
-  useEffect(() => {
-    if (windowLabel !== "launcher") return;
-    let unlisten: (() => void) | undefined;
-    onStartDetectedMeeting(({ title, scenario, workspace_id }) => {
-      if (useMeetingStore.getState().activeMeeting) return;
-      useMeetingStore.getState().startMeetingFlow(title, "online", scenario, workspace_id ? { workspaceId: workspace_id } : undefined).catch((err) => {
-        console.error("[App] Starting the detected meeting failed:", err);
-      });
-    }).then((fn) => { unlisten = fn; });
-    return () => { unlisten?.(); };
-  }, [windowLabel]);
+  // LAUNCHER window: meetings that start from a detected call (Start, or "Start automatically"), Undo and Open
+  useDetectedMeetings(windowLabel === "launcher");
 
   // A file or tool could not be used: one warning, in the window the person is looking at
   // (the meeting window during a meeting, else the launcher).

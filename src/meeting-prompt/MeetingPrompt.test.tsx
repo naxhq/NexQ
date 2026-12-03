@@ -1,22 +1,65 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// The prompt window's own connections: a call arriving, and config.json on disk.
+// The prompt window's own connections: what the backend and the other windows tell it, and what it tells them.
 const window_ = vi.hoisted(() => ({
   onCall: (_info: unknown) => {},
+  onIsland: (_pill: unknown) => {},
+  onIslandClosed: () => {},
+  onCallEnded: () => {},
+  island: null as unknown,
+  sent: [] as Array<[string, unknown?]>,
   saved: {} as Record<string, unknown>,
 }));
 vi.mock("../lib/events", () => ({
-  emitStartDetectedMeeting: () => Promise.resolve(),
-  onDetectedMeetingEnded: () => Promise.resolve(() => {}),
+  emitStartDetectedMeeting: (payload: unknown) => {
+    window_.sent.push(["start", payload]);
+    return Promise.resolve();
+  },
+  emitUndoDetectedMeeting: (payload: unknown) => {
+    window_.sent.push(["undo", payload]);
+    return Promise.resolve();
+  },
+  emitOpenDetectedMeeting: () => {
+    window_.sent.push(["open"]);
+    return Promise.resolve();
+  },
+  onDetectedMeetingEnded: (handler: () => void) => {
+    window_.onCallEnded = handler;
+    return Promise.resolve(() => {});
+  },
   onMeetingDetected: (handler: (info: unknown) => void) => {
     window_.onCall = handler;
     return Promise.resolve(() => {});
   },
+  onMeetingIsland: (handler: (pill: unknown) => void) => {
+    window_.onIsland = handler;
+    return Promise.resolve(() => {});
+  },
+  onMeetingIslandClosed: (handler: () => void) => {
+    window_.onIslandClosed = handler;
+    return Promise.resolve(() => {});
+  },
 }));
 vi.mock("../lib/ipc", () => ({
-  dismissMeetingPrompt: () => Promise.resolve(),
+  dismissMeetingPrompt: () => {
+    window_.sent.push(["dismiss"]);
+    return Promise.resolve();
+  },
   getDetectedMeeting: () => Promise.resolve(null),
+  getMeetingIsland: () => Promise.resolve(window_.island),
+  meetingPromptAccepted: () => {
+    window_.sent.push(["accepted"]);
+    return Promise.resolve();
+  },
+  keepMeetingGoing: () => {
+    window_.sent.push(["keep"]);
+    return Promise.resolve();
+  },
+  endDetectedMeetingNow: () => {
+    window_.sent.push(["end"]);
+    return Promise.resolve();
+  },
 }));
 vi.mock("@tauri-apps/plugin-store", () => ({
   load: async () => ({ get: async (key: string) => window_.saved[key], set: async () => {} }),
@@ -43,6 +86,8 @@ const info = (over: Partial<MeetingPromptInfo["meeting"]> = {}, secs = 60): Meet
 afterEach(() => {
   useScenarioStore.setState({ customScenarios: [] });
   window_.saved = {};
+  window_.island = null;
+  window_.sent = [];
 });
 
 describe("MeetingPrompt", () => {
@@ -165,6 +210,116 @@ describe("MeetingPromptWindow", () => {
       window_.onCall({ ...info(), default_scenario: "custom_1" });
     });
     expect(await screen.findByRole("button", { name: "Meeting type: Board review" })).toBeInTheDocument();
+  });
+
+  const pill = (over: Record<string, unknown> = {}) => ({
+    phase: "started",
+    meeting_id: "m1",
+    app: "zoom",
+    app_name: "Zoom",
+    title: null,
+    ends_in_ms: null,
+    ...over,
+  });
+
+  it("Start turns the card into a pill and starts the meeting for that call, once the backend has the window", async () => {
+    render(<MeetingPromptWindow />);
+    await act(async () => {
+      window_.onCall(info({ title: "Weekly sync" }));
+    });
+    fireEvent.click(await screen.findByRole("button", { name: /Start NexQ/ }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Starting");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await act(async () => {});
+    expect(window_.sent.map((e) => e[0])).toEqual(["accepted", "start"]);
+    expect(window_.sent[1][1]).toMatchObject({
+      scenario: "interview",
+      detected: { app: "zoom", app_name: "Zoom", title: "Weekly sync" },
+    });
+    // The meeting runs: the same window says so.
+    await act(async () => {
+      window_.onIsland(pill());
+    });
+    expect(screen.getByText("Meeting started")).toBeInTheDocument();
+    expect(screen.queryByText("Starting")).not.toBeInTheDocument();
+  });
+
+  it("gives up on a start that never reports back", async () => {
+    vi.useFakeTimers();
+    try {
+      render(<MeetingPromptWindow />);
+      await act(async () => {
+        window_.onCall(info());
+      });
+      fireEvent.click(screen.getByRole("button", { name: /Start NexQ/ }));
+      await act(async () => {});
+      act(() => vi.advanceTimersByTime(12_100));
+      expect(window_.sent.some((e) => e[0] === "dismiss")).toBe(true);
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("opens straight on a pill when the backend opened the window for one", async () => {
+    window_.island = pill({ phase: "ending", ends_in_ms: 18_000 });
+    render(<MeetingPromptWindow />);
+    expect(await screen.findByText("Call ended")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Keep going" })).toBeInTheDocument();
+  });
+
+  it("the call ending takes the offer away but never a pill", async () => {
+    render(<MeetingPromptWindow />);
+    await act(async () => {
+      window_.onCall(info());
+    });
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    act(() => window_.onCallEnded());
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await act(async () => {
+      window_.onIsland(pill({ phase: "ending", ends_in_ms: 30_000 }));
+    });
+    act(() => window_.onCallEnded());
+    expect(screen.getByText("Call ended")).toBeInTheDocument();
+    // The backend closes the pill when the call is back, or when the meeting ends.
+    act(() => window_.onIslandClosed());
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("Undo asks for the meeting to be undone; Open asks for the meeting window; both close the pill", async () => {
+    render(<MeetingPromptWindow />);
+    await act(async () => {
+      window_.onIsland(pill());
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(window_.sent).toContainEqual(["undo", { meetingId: "m1" }]);
+    expect(window_.sent).toContainEqual(["dismiss"]);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+
+    window_.sent = [];
+    await act(async () => {
+      window_.onIsland(pill());
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
+    expect(window_.sent.map((e) => e[0])).toEqual(["open", "dismiss"]);
+  });
+
+  it("Keep going and End now tell the backend, which closes the window", async () => {
+    render(<MeetingPromptWindow />);
+    await act(async () => {
+      window_.onIsland(pill({ phase: "ending", ends_in_ms: 30_000 }));
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Keep going" }));
+    expect(window_.sent).toEqual([["keep"]]);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+
+    window_.sent = [];
+    await act(async () => {
+      window_.onIsland(pill({ phase: "ending", ends_in_ms: 30_000 }));
+    });
+    fireEvent.click(screen.getByRole("button", { name: "End now" }));
+    expect(window_.sent).toEqual([["end"]]);
   });
 });
 

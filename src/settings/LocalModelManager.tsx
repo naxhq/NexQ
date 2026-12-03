@@ -11,24 +11,45 @@ import {
   X,
   Star,
   CircleDot,
+  FilePlus2,
+  FolderPlus,
 } from "lucide-react";
+import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { useModelDownload } from "../hooks/useModelDownload";
 import { useConfigStore } from "../stores/configStore";
-import { listLocalSTTEngines, deleteLocalSTTModel } from "../lib/ipc";
+import { listLocalSTTEngines, deleteLocalSTTModel, importCustomSTTModel } from "../lib/ipc";
 import type { LocalSTTEngineInfo, LocalSTTModelInfo } from "../lib/types";
+import { arrangeModels, liveDisabledReason, MODEL_IDLE_CHOICES } from "../lib/modelPicker";
 import { showToast } from "../stores/toastStore";
 import { useSttSetupStore } from "../stores/sttSetupStore";
-import { whisperLiveLabel } from "../lib/whisperLive";
+import { whisperLiveLabel, whisperTooSlowForLive } from "../lib/whisperLive";
+import { useMeetingStore } from "../stores/meetingStore";
+import { ModelDetails } from "./ModelDetails";
+import { ModelPickerToolbar } from "./ModelPickerToolbar";
+import { ModelSpeedCheck } from "./ModelSpeedCheck";
 
 interface LocalModelManagerProps {
   compact?: boolean;
   /** If set, only show this engine's models (e.g. "sherpa_onnx") */
   engineFilter?: string;
+  /**
+   * Where the chosen model will run. "live" (the default: every picker in Settings is for a side
+   * of a meeting) shows Files-only models disabled, with the reason.
+   */
+  context?: "live" | "files";
 }
 
-export function LocalModelManager({ compact, engineFilter }: LocalModelManagerProps) {
+export function LocalModelManager({ compact, engineFilter, context = "live" }: LocalModelManagerProps) {
   const [engines, setEngines] = useState<LocalSTTEngineInfo[]>([]);
   const [loading, setLoading] = useState(true);
+  const [importing, setImporting] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [checkRunning, setCheckRunning] = useState(false);
+  const inMeeting = useMeetingStore((s) => s.activeMeeting !== null || s.meetingStarting);
+  const pickerPrefs = useConfigStore((s) => s.modelPickerPrefs);
+  const setPickerPrefs = useConfigStore((s) => s.setModelPickerPrefs);
+  const idleMinutes = useConfigStore((s) => s.modelIdleMinutes);
+  const setIdleMinutes = useConfigStore((s) => s.setModelIdleMinutes);
   const { downloads, startDownload, cancelDownload } = useModelDownload();
   const activeWhisperModel = useConfigStore((s) => s.activeWhisperModel);
   const setActiveWhisperModel = useConfigStore((s) => s.setActiveWhisperModel);
@@ -66,7 +87,10 @@ export function LocalModelManager({ compact, engineFilter }: LocalModelManagerPr
           const engineActiveModel = activeModelPerEngine[engine.engine];
           if (!engineActiveModel) {
             const firstDownloaded = engine.models.find(
-              (m) => !m.id.startsWith("binary-") && m.is_downloaded
+              (m) =>
+                !m.id.startsWith("binary-") &&
+                m.is_downloaded &&
+                (context !== "live" || liveDisabledReason(m) === null)
             );
             if (firstDownloaded) {
               setActiveModelForEngine(engine.engine, firstDownloaded.id);
@@ -94,9 +118,96 @@ export function LocalModelManager({ compact, engineFilter }: LocalModelManagerPr
   const filteredEngines = engineFilter
     ? engines.filter((e) => e.engine === engineFilter)
     : engines;
+  const allModels = filteredEngines.flatMap((e) => e.models);
+  const shownCount = filteredEngines.reduce(
+    (n, e) => n + arrangeModels(e.models, pickerPrefs).length,
+    0
+  );
+
+  async function addModel(directory: boolean) {
+    let picked: string | string[] | null;
+    try {
+      picked = await openDialog({
+        multiple: false,
+        directory,
+        title: directory ? "Choose the folder with the ONNX model" : "Choose a whisper.cpp model file",
+        filters: directory ? undefined : [{ name: "whisper.cpp model (ggml .bin)", extensions: ["bin"] }],
+      });
+    } catch (err) {
+      setImportError(String(err));
+      return;
+    }
+    const path = Array.isArray(picked) ? picked[0] : picked;
+    if (!path) return;
+    setImporting(true);
+    setImportError(null);
+    try {
+      const added = await importCustomSTTModel(path);
+      showToast(
+        `Added "${added.name}" (${added.live ? "Live" : "Files only"}). ${
+          added.live ? "Activate it to use it in meetings." : "It reads recordings; it cannot be used live."
+        }`,
+        "success"
+      );
+      await loadEngines();
+    } catch (err) {
+      setImportError(typeof err === "string" ? err : err instanceof Error ? err.message : String(err));
+    } finally {
+      setImporting(false);
+    }
+  }
 
   return (
     <div className="space-y-4">
+      {!compact && (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => addModel(false)}
+              disabled={importing || inMeeting || checkRunning}
+              title={
+                inMeeting
+                  ? "Not during a meeting: the model is tested on a sample clip first."
+                  : "Add a whisper.cpp ggml model file (.bin). NexQ tests it on a sample clip, then keeps a copy."
+              }
+              className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-meta font-medium text-primary hover:bg-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {importing ? <Loader2 className="h-3 w-3 animate-spin" /> : <FilePlus2 className="h-3 w-3" />}
+              Add model file…
+            </button>
+            <button
+              type="button"
+              onClick={() => addModel(true)}
+              disabled={importing || inMeeting || checkRunning}
+              title="Add an ONNX model folder: a streaming zipformer, NeMo CTC or TDT, or Nemotron export."
+              className="inline-flex items-center gap-1 rounded-md bg-accent px-2 py-1 text-meta font-medium text-foreground hover:bg-primary/10 hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <FolderPlus className="h-3 w-3" />
+              Add model folder…
+            </button>
+            {importing && (
+              <span className="text-meta text-muted-foreground" role="status">
+                Testing the model on a sample clip, this can take a minute…
+              </span>
+            )}
+          </div>
+          {importError && (
+            <div role="alert" className="flex items-start gap-2 rounded-md border border-red-500/30 bg-red-500/5 px-2.5 py-1.5 text-meta text-red-500">
+              <span className="min-w-0 flex-1">{importError}</span>
+              <button type="button" onClick={() => setImportError(null)} aria-label="Dismiss" className="shrink-0 hover:text-red-400">
+                <X className="h-3 w-3" />
+              </button>
+            </div>
+          )}
+          <ModelPickerToolbar
+            models={allModels}
+            prefs={pickerPrefs}
+            onChange={setPickerPrefs}
+            shown={shownCount}
+          />
+        </div>
+      )}
       {filteredEngines.map((engine) => (
         <div key={engine.engine}>
           {!compact && !engineFilter && (
@@ -112,7 +223,7 @@ export function LocalModelManager({ compact, engineFilter }: LocalModelManagerPr
           )}
 
           <div className="space-y-1.5">
-            {engine.models.map((model) => {
+            {(compact ? engine.models : arrangeModels(engine.models, pickerPrefs)).map((model) => {
               const downloadKey = `${model.engine}:${model.id}`;
               const progress = downloads[downloadKey];
               const isDownloading =
@@ -130,6 +241,9 @@ export function LocalModelManager({ compact, engineFilter }: LocalModelManagerPr
                   isDownloading={isDownloading}
                   progress={progress}
                   compact={compact}
+                  disabledReason={context === "live" ? liveDisabledReason(model) : null}
+                  checkBusy={checkRunning || importing}
+                  onCheckBusy={setCheckRunning}
                   onDownload={() => startDownload(model.engine, model.id)}
                   onCancel={() => cancelDownload(model.engine, model.id)}
                   onDelete={async () => {
@@ -157,6 +271,24 @@ export function LocalModelManager({ compact, engineFilter }: LocalModelManagerPr
           </div>
         </div>
       ))}
+
+      {!compact && (
+        <label className="flex flex-wrap items-center gap-2 text-meta text-muted-foreground">
+          Free models kept in memory between meetings after
+          <select
+            className="rounded-md border border-border/40 bg-background px-1.5 py-1 text-meta text-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+            value={idleMinutes}
+            onChange={(e) => setIdleMinutes(Number(e.target.value) as typeof idleMinutes)}
+          >
+            {MODEL_IDLE_CHOICES.map((choice) => (
+              <option key={choice.minutes} value={choice.minutes}>
+                {choice.label}
+              </option>
+            ))}
+          </select>
+          <span>idle. Meeting models are always freed when the meeting ends.</span>
+        </label>
+      )}
     </div>
   );
 }
@@ -212,8 +344,9 @@ export function useLocalEngineReady(engineId: string): {
   if (!engine) return { ready: false, hasModels: false, hasBinary: false };
 
   const hasBinary = true; // No separate binary needed for any engine
+  // A Files-only model (one the user added) cannot run a live side, so it does not make the provider ready.
   const hasModels = engine.models.some(
-    (m) => !m.id.startsWith("binary-") && m.is_downloaded
+    (m) => !m.id.startsWith("binary-") && m.is_downloaded && liveDisabledReason(m) === null
   );
 
   const ready = hasModels;
@@ -233,7 +366,15 @@ function ModelRow({
   onCancel,
   onDelete,
   onSetActive,
+  disabledReason,
+  checkBusy,
+  onCheckBusy,
 }: {
+  /** Why this model cannot be chosen where the list is used (Files only in a live picker). */
+  disabledReason?: string | null;
+  /** A model check or import is running somewhere in the list. */
+  checkBusy?: boolean;
+  onCheckBusy?: (busy: boolean) => void;
   model: LocalSTTModelInfo;
   isActive: boolean;
   isDownloading: boolean;
@@ -272,18 +413,37 @@ function ModelRow({
                 Active
               </span>
             )}
+            {model.custom && (
+              <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-meta font-semibold text-foreground/70">
+                Yours
+              </span>
+            )}
           </div>
           {!compact && (
             <div className="flex items-center gap-2 mt-0.5">
               <span className="text-meta text-muted-foreground">
                 {sizeLabel}
               </span>
-              <RatingBadge label="Accuracy" value={model.accuracy_rating} max={5} />
-              <RatingBadge label="Speed" value={model.speed_rating} max={5} />
+              {!model.custom && <RatingBadge label="Accuracy" value={model.accuracy_rating} max={5} />}
+              {!model.custom && <RatingBadge label="Speed" value={model.speed_rating} max={5} />}
               {liveLabel && (
                 <span className="text-meta text-muted-foreground">{liveLabel}</span>
               )}
             </div>
+          )}
+          {!compact && model.info && <ModelDetails info={model.info} tooSlowForLive={model.engine === "whisper_cpp" && whisperTooSlowForLive(model.id)} />}
+          {!compact && disabledReason && (
+            <p className="mt-0.5 text-meta text-muted-foreground" data-testid="model-disabled-reason">
+              {disabledReason}
+            </p>
+          )}
+          {!compact && model.is_downloaded && model.can_check_speed !== false && (
+            <ModelSpeedCheck
+              engine={model.engine}
+              modelId={model.id}
+              busyElsewhere={checkBusy}
+              onBusyChange={onCheckBusy}
+            />
           )}
         </div>
 
@@ -302,8 +462,9 @@ function ModelRow({
               {!isActive && (
                 <button
                   onClick={onSetActive}
-                  className="inline-flex items-center gap-1 rounded-md bg-accent px-2 py-1 text-meta font-medium text-foreground hover:bg-primary/10 hover:text-primary"
-                  title="Set as active model"
+                  disabled={!!disabledReason}
+                  className="inline-flex items-center gap-1 rounded-md bg-accent px-2 py-1 text-meta font-medium text-foreground hover:bg-primary/10 hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-accent disabled:hover:text-foreground"
+                  title={disabledReason ?? "Set as active model"}
                 >
                   <CircleDot className="h-3 w-3" />
                   {compact ? "" : "Activate"}
@@ -315,7 +476,8 @@ function ModelRow({
               <button
                 onClick={onDelete}
                 className="rounded-md p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-500/10"
-                title="Delete model"
+                title={model.custom ? "Remove this model (deletes the copy NexQ made, not your original)" : "Delete model"}
+                aria-label={model.custom ? "Remove model" : "Delete model"}
               >
                 <Trash2 className="h-3 w-3" />
               </button>

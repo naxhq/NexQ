@@ -1,8 +1,18 @@
 import type { TranscriptSegment } from "./types";
+import { effectiveText } from "./transcriptText";
 
 export interface MergedSegment extends TranscriptSegment {
   mergedCount: number;
   originalIds: string[];
+  /**
+   * The saved lines as they were said, joined: what "Show original" and the edit
+   * tooltip read. `text` is what the row reads as, with the edits applied.
+   */
+  originalText: string;
+  /** A line of the row has been changed (text or speaker). */
+  edited: boolean;
+  /** Nothing of the row counts: its lines are hidden, or were edited down to nothing. */
+  removed: boolean;
 }
 
 const MERGE_GAP_MS = 3000;
@@ -10,43 +20,67 @@ const MERGE_MAX_CHARS = 300;
 
 function speakerKey(seg: TranscriptSegment): string {
   // Remote people share speaker "them" but differ by speaker tag.
-  return `${seg.speaker_id ?? seg.speaker}|${seg.speaker_tag ?? ""}`;
+  return `${seg.edited_speaker ?? seg.speaker_id ?? seg.speaker}|${seg.edited_speaker ? "" : seg.speaker_tag ?? ""}`;
 }
 
+function joinText(a: string, b: string): string {
+  const next = b.trim();
+  if (!next) return a;
+  return a ? `${a} ${next}` : next;
+}
+
+/** One saved line as a row of its own. */
+function rowOf(seg: TranscriptSegment): MergedSegment {
+  const text = effectiveText(seg).trim();
+  return {
+    ...seg,
+    text,
+    mergedCount: 1,
+    originalIds: [seg.id],
+    originalText: seg.text.trim(),
+    edited: seg.edited_text != null || seg.edited_speaker != null,
+    removed: !!seg.hidden || text === "",
+  };
+}
+
+/**
+ * The saved lines as the rows the transcript shows: lines by the same speaker
+ * within a few seconds are one row. The text of a row is what its lines read
+ * as (edits applied); a hidden line is a row of its own, so it can be shown as
+ * removed and brought back.
+ */
 export function mergeConsecutiveSegments(segments: TranscriptSegment[]): MergedSegment[] {
   if (segments.length === 0) return [];
 
   const result: MergedSegment[] = [];
-  let current: MergedSegment = {
-    ...segments[0],
-    mergedCount: 1,
-    originalIds: [segments[0].id],
-  };
+  let current = rowOf(segments[0]);
 
   for (let i = 1; i < segments.length; i++) {
     const seg = segments[i];
     const gap = seg.timestamp_ms - current.timestamp_ms;
     const sameKey = speakerKey(seg) === speakerKey(current);
-    const wouldExceedLength = (current.text + " " + seg.text.trim()).length > MERGE_MAX_CHARS;
+    const mine = effectiveText(seg);
+    const wouldExceedLength = (current.text + " " + mine.trim()).length > MERGE_MAX_CHARS;
 
     // A line still growing (interim words pending) stays on its own.
     const growing = current.pending_text !== undefined || seg.pending_text !== undefined;
+    // A removed line stays on its own, and nothing joins a removed row.
+    const keepsApart = !!seg.hidden || !!current.hidden;
 
-    if (sameKey && gap <= MERGE_GAP_MS && !wouldExceedLength && seg.is_final && !growing) {
+    if (sameKey && gap <= MERGE_GAP_MS && !wouldExceedLength && seg.is_final && !growing && !keepsApart) {
       current = {
         ...current,
-        text: current.text + " " + seg.text.trim(),
+        text: joinText(current.text, mine),
         confidence: Math.min(current.confidence, seg.confidence),
         mergedCount: current.mergedCount + 1,
         originalIds: [...current.originalIds, seg.id],
+        originalText: joinText(current.originalText, seg.text),
+        edited: current.edited || seg.edited_text != null || seg.edited_speaker != null,
+        removed: current.removed && effectiveText(seg).trim() === "",
       };
     } else {
       result.push(current);
-      current = {
-        ...seg,
-        mergedCount: 1,
-        originalIds: [seg.id],
-      };
+      current = rowOf(seg);
     }
   }
   result.push(current);
