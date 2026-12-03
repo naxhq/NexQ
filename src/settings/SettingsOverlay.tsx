@@ -380,7 +380,7 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
               aria-label={t("nav.wizardAria")}
             >
               <Wand2 className="h-4 w-4 shrink-0" />
-              <span className="min-w-0 truncate">{t("nav.wizard")}</span>
+              <span className="min-w-0 text-left leading-snug">{t("nav.wizard")}</span>
             </button>
           </Tooltip>
         </div>

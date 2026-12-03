@@ -17,7 +17,8 @@
     "MeetingSummary": "摘要",
     "ActionItemsExtraction": "行动项",
     "BookmarkSuggestions": "书签",
-    "MeetingAsk": "询问会议"
+    "MeetingAsk": "询问会议",
+    "custom": "自定义操作"
   },
   "cancel": "取消",
   "untitled": "无标题",

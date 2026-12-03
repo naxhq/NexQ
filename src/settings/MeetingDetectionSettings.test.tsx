@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MeetingDetectionSettings } from "./MeetingDetectionSettings";
+import { setLanguage } from "../i18n";
 import { useConfigStore } from "../stores/configStore";
 import { useScenarioStore } from "../stores/scenarioStore";
 import { normalizeMeetingDetection } from "../lib/meetingApps";
@@ -47,6 +48,29 @@ describe("MeetingDetectionSettings' workspace", () => {
     startingAs("team_meeting");
     render(<MeetingDetectionSettings />);
     expect(screen.getByText(/filed in your default workspace, General/)).toBeInTheDocument();
+  });
+});
+
+describe("MeetingDetectionSettings' Start as line in other languages", () => {
+  afterEach(async () => {
+    await setLanguage("en");
+  });
+
+  // The default workspace "General" is shown by its translated name, not the saved English one.
+  it("names the default workspace in German", async () => {
+    await setLanguage("de");
+    startingAs("team_meeting");
+    render(<MeetingDetectionSettings />);
+    expect(screen.getByText(/in Ihrem Standard-Arbeitsbereich Allgemein abgelegt/)).toBeInTheDocument();
+    expect(screen.queryByText(/General/)).not.toBeInTheDocument();
+  });
+
+  it("names the default workspace in Japanese", async () => {
+    await setLanguage("ja");
+    startingAs("team_meeting");
+    render(<MeetingDetectionSettings />);
+    expect(screen.getByText(/既定のワークスペースの全般に整理され/)).toBeInTheDocument();
+    expect(screen.queryByText(/General/)).not.toBeInTheDocument();
   });
 });
 

@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { setLanguage } from "../i18n";
 import type { STTProviderType } from "./types";
 import cases from "./autoDetectCases.json";
 import {
@@ -266,5 +267,44 @@ describe("Nemotron 3.5 ASR Streaming (ORT Streaming, many languages)", () => {
     expect(sideLanguageHint(nemotron, "he-IL", {})?.text).toMatch(/doesn't cover this language/);
     expect(sideLanguageHint(nemotron, "th-TH", {})?.tone).toBe("warning");
     expect(sideLanguageHint(nemotron, "auto", {})).toBeNull();
+  });
+});
+
+describe("autoDetectProblem in the UI language", () => {
+  afterEach(async () => {
+    await setLanguage("en");
+  });
+
+  it("is in English by default, with the advice", () => {
+    expect(autoDetectProblem({ provider: "azure_speech" }, {}, "You")).toBe(
+      "Auto-detect doesn't work with Azure Speech, used for You. Choose Deepgram Nova-3, Parakeet TDT 0.6B v3, Groq Whisper or Whisper API for that side, or pick a language.",
+    );
+  });
+
+  it("is in German, with the side label and advice from the catalog", async () => {
+    await setLanguage("de");
+    expect(autoDetectProblem({ provider: "azure_speech" }, {}, "Ich")).toBe(
+      "Die automatische Erkennung funktioniert nicht mit Azure Speech (verwendet für Ich). Wählen Sie für diese Seite Deepgram Nova-3, Parakeet TDT 0.6B v3, Groq Whisper oder die Whisper-API aus, oder wählen Sie eine Sprache.",
+    );
+    expect(autoDetectProblem({ provider: "whisper_cpp", localModel: "ggml-base.en.bin" }, {}, "Andere")).toContain(
+      "Wählen Sie ein mehrsprachiges Whisper-Modell",
+    );
+    expect(autoDetectProblem({ provider: "deepgram" }, { deepgram: "nova-2" }, "Andere")).toContain("Deepgram Nova 2");
+  });
+
+  it("is in Japanese, with the side label and advice from the catalog", async () => {
+    await setLanguage("ja");
+    expect(autoDetectProblem({ provider: "azure_speech" }, {}, "自分")).toBe(
+      "Azure Speechでは自動検出を使用できません（自分用）。その側には、Deepgram Nova-3、Parakeet TDT 0.6B v3、Groq Whisper、Whisper APIのいずれかを選択するか、言語を選択してください。",
+    );
+    expect(autoDetectProblem({ provider: "azure_speech" }, {}, "自分", { advice: false })).toBe(
+      "Azure Speechでは自動検出を使用できません（自分用）。",
+    );
+    expect(autoDetectProblem({ provider: "whisper_cpp", localModel: "ggml-base.en.bin" }, {}, "相手")).toContain("多言語のWhisperモデル");
+  });
+
+  it("is null for a provider that can detect the language", async () => {
+    await setLanguage("de");
+    expect(autoDetectProblem({ provider: "deepgram" }, { deepgram: "nova-3" }, "Ich")).toBeNull();
   });
 });

@@ -24,7 +24,7 @@ export function CloneDialog({
 
   useEffect(() => {
     if (workspace) {
-      setName(`${workspaceDisplayName(workspace, t)} copy`);
+      setName(t("clone.defaultName", { name: workspaceDisplayName(workspace, t) }));
       setBusy(false);
       setError(null);
     }

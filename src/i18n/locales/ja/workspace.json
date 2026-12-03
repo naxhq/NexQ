@@ -46,7 +46,8 @@
     "notCopiedTitle": "コピーされない",
     "notCopiedBody": "会議、チャット、記憶。フォルダーのテキストを検索する許可: コピー側で、もう一度許可してください。これは既定にはなりません。",
     "nameLabel": "コピーの名前",
-    "nameClash": "このワークスペースの名前は、すでに使われています。"
+    "nameClash": "このワークスペースの名前は、すでに使われています。",
+    "defaultName": "{{name}}のコピー"
   },
   "contextMeter": {
     "instructionsBar": "指示",

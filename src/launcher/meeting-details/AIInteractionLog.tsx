@@ -1,7 +1,8 @@
 import type { AIInteraction } from "../../lib/types";
 import type { ChatItem } from "../../hooks/useMeetingChat";
 import { formatRelativeTime } from "../../lib/utils";
-import { modeDisplayName } from "../../lib/actionNames";
+import { modeDisplayName, pastActionName } from "../../lib/actionNames";
+import { useAIActionsStore } from "../../stores/aiActionsStore";
 import { useT } from "../../i18n";
 import { MessageSquare, ChevronDown, ChevronUp } from "lucide-react";
 
@@ -15,6 +16,7 @@ interface AIInteractionLogProps {
 
 export function AIInteractionLog({ interactions, chat = [], expandedId, onToggle }: AIInteractionLogProps) {
   const t = useT("meeting");
+  const actions = useAIActionsStore((s) => s.configs.actions);
   if (interactions.length === 0 && chat.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-16">
@@ -30,7 +32,7 @@ export function AIInteractionLog({ interactions, chat = [], expandedId, onToggle
         <LogRow
           key={interaction.id}
           id={interaction.id}
-          label={modeDisplayName(interaction.mode, t)}
+          label={pastActionName(actions, interaction.mode, t)}
           title={interaction.question_context}
           aside={t("units.ms", { ms: interaction.latency_ms })}
           meta={`${interaction.provider}/${interaction.model}`}

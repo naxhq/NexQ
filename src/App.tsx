@@ -51,6 +51,7 @@ import { logToFile } from "./lib/logger";
 import { shouldToastMaterial } from "./workspace/materialNotice";
 import { noteVocabularyDropped } from "./lib/vocabularyNotice";
 import { emitOverlayMeetingReady, onWorkspaceMaterialUnavailable, onAudioCaptureStatus, onAudioCaptureStopped, onCaptureWarning, onSTTVocabularyDropped, onOverlayMeetingReady, onStealthModeChanged, onMeetingTitleChanged } from "./lib/events";
+import { localizeCaptureWarning } from "./lib/captureWarnings";
 import { usePostMeeting } from "./hooks/usePostMeeting";
 import { useLiveMeetingTitle } from "./hooks/useLiveMeetingTitle";
 import { usePostMeetingNotice } from "./hooks/usePostMeetingNotice";
@@ -444,7 +445,8 @@ function App() {
     }).then((unlisten) => unlisteners.push(unlisten));
 
     onCaptureWarning((message) => {
-      showToast(message, "warning");
+      // Rust words the meeting-start Auto-detect refusal in English: put it in the UI language.
+      showToast(localizeCaptureWarning(message), "warning");
     }).then((unlisten) => unlisteners.push(unlisten));
 
     onSTTVocabularyDropped(() => noteVocabularyDropped()).then((unlisten) => unlisteners.push(unlisten));

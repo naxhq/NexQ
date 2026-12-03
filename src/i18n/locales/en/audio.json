@@ -239,6 +239,7 @@
     "thisProvider": "this speech-to-text provider",
     "thisModel": "(this model)",
     "whisperModel": "the {{model}} Whisper model",
-    "whisperSelected": "the selected Whisper model"
+    "whisperSelected": "the selected Whisper model",
+    "notTranscribed": "{{side}} won't be transcribed: {{name}} can't detect the language. Change it in Audio & Devices or pick a language."
   }
 }

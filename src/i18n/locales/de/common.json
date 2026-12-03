@@ -17,7 +17,8 @@
     "MeetingSummary": "Zusammenfassung",
     "ActionItemsExtraction": "Aufgaben",
     "BookmarkSuggestions": "Lesezeichen",
-    "MeetingAsk": "Meeting fragen"
+    "MeetingAsk": "Meeting fragen",
+    "custom": "Benutzerdefinierte Aktion"
   },
   "cancel": "Abbrechen",
   "untitled": "Ohne Titel",

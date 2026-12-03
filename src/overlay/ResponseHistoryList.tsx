@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
 import { Pin, X } from "lucide-react";
 import type { AIResponse } from "../lib/types";
-import { modeDisplayName } from "../lib/actionNames";
+import { pastActionName } from "../lib/actionNames";
+import { useAIActionsStore } from "../stores/aiActionsStore";
 import { formatAnswerTime, formatDuration, previewLine } from "./responseFormat";
 import { useT } from "../i18n";
 import { Tooltip } from "../ui";
@@ -26,6 +27,7 @@ export function ResponseHistoryList({
   onClose: () => void;
 }) {
   const t = useT("overlay");
+  const actions = useAIActionsStore((s) => s.configs.actions);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   // Focus the answer on screen (or the newest) when the list opens.
@@ -104,7 +106,7 @@ export function ResponseHistoryList({
               >
                 <span className="flex items-center gap-2">
                   <span className={`text-meta font-semibold ${selected ? "text-primary" : "text-foreground/80"}`}>
-                    {modeDisplayName(r.mode, t)}
+                    {pastActionName(actions, r.mode, t)}
                   </span>
                   {pinnedIds.has(r.id) && <Pin className="h-2.5 w-2.5 text-warning/70" aria-label={t("responseHistory.pinned")} />}
                   <span className="ml-auto shrink-0 font-mono text-meta tabular-nums text-muted-foreground/50">

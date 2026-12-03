@@ -3,7 +3,7 @@ import { cn } from "../lib/utils";
 import { hueColor } from "../ui/hues";
 import { TooltipBubble } from "../ui/Tooltip";
 import { anchorOf, type Anchor } from "../ui/portal";
-import i18n, { formatDate as formatDateWith, useT } from "../i18n";
+import i18n, { formatDate as formatDateWith, useLanguage, useT } from "../i18n";
 
 export interface WaveMeeting {
   id: string;
@@ -55,7 +55,7 @@ export function meetingBarShare(seconds: number | null, longest: number): number
 }
 
 /** Month labels: at the first meeting of each month, skipping any that would touch the one before. */
-export function monthTicks(dates: string[], minGapBars = 8): Array<{ index: number; label: string }> {
+export function monthTicks(dates: string[], minGapBars = 8, lang?: string): Array<{ index: number; label: string }> {
   const out: Array<{ index: number; label: string }> = [];
   let lastKey = "";
   let lastIndex = -Infinity;
@@ -68,7 +68,7 @@ export function monthTicks(dates: string[], minGapBars = 8): Array<{ index: numb
     if (i - lastIndex < minGapBars) return;
     // The language orders and joins month and year itself ("Jan 2026", "2026年1月").
     const withYear = t.getMonth() === 0 || out.length === 0;
-    out.push({ index: i, label: formatDateWith(t, withYear ? { month: "short", year: "numeric" } : { month: "short" }) });
+    out.push({ index: i, label: formatDateWith(t, withYear ? { month: "short", year: "numeric" } : { month: "short" }, lang) });
     lastIndex = i;
   });
   return out;
@@ -82,13 +82,14 @@ export function monthTicks(dates: string[], minGapBars = 8): Array<{ index: numb
  */
 export function MeetingWave({ meetings, onOpen, hue = null, height = 32, mini = false, className }: MeetingWaveProps) {
   const t = useT("context");
+  const lang = useLanguage();
   const { pitch: PITCH, bar: BAR } = mini ? MINI_SHAPE : FULL_SHAPE;
   const ordered = useMemo(
     () => [...meetings].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()),
     [meetings],
   );
   const longest = useMemo(() => Math.max(0, ...ordered.map((m) => m.duration_seconds ?? 0)), [ordered]);
-  const ticks = useMemo(() => monthTicks(ordered.map((m) => m.date)), [ordered]);
+  const ticks = useMemo(() => monthTicks(ordered.map((m) => m.date), undefined, lang), [ordered, lang]);
   const [focusIdx, setFocusIdx] = useState(Math.max(ordered.length - 1, 0));
   const [tip, setTip] = useState<{ id: string; anchor: Anchor } | null>(null);
   const [fade, setFade] = useState({ left: false, right: false });
