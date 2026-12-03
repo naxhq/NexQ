@@ -1,0 +1,86 @@
+{
+  "section": "Contexto",
+  "toggle": "Contexto",
+  "toggleLabel": "{{heading}}: {{numbers}}",
+  "nothingYet": "nada ainda",
+  "heading": {
+    "estimate": "O que a próxima resposta verá",
+    "answer": "O que a última resposta viu",
+    "live": "O que esta resposta está vendo"
+  },
+  "numbers": "{{used}} de {{budget}}",
+  "estimating": "Estimando",
+  "noEstimate": "Sem estimativa",
+  "strategy": {
+    "full": "Tudo o que foi incluído coube.",
+    "ladder": "Itens pequenos entram inteiros; no restante, busca-se o que serve à sua pergunta."
+  },
+  "omitted_one": "{{count}} item menor ficou de fora.",
+  "omitted_many": "{{count}} itens menores ficaram de fora.",
+  "omitted_other": "{{count}} itens menores ficaram de fora.",
+  "empty": {
+    "failed": "A estimativa não está disponível no momento.",
+    "estimating": "Estimando o que seria enviado.",
+    "idle": "Comece a digitar para ver o que seria enviado."
+  },
+  "inspector": {
+    "label": "Itens de {{layer}}",
+    "close": "Fechar",
+    "open": "Abrir",
+    "pin": "Fixar",
+    "unpin": "Desafixar",
+    "useInChat": "Usar neste chat",
+    "leaveOut": "Deixar fora deste chat",
+    "tokens": "{{tokens}} tokens",
+    "tokensPinned": "{{tokens}} tokens, fixado",
+    "tokensLeftOut": "{{tokens}} tokens, deixado de fora",
+    "tokensPinnedLeftOut": "{{tokens}} tokens, fixado, deixado de fora",
+    "tokensDidntFit": "{{tokens}} tokens, não coube",
+    "tokensPinnedDidntFit": "{{tokens}} tokens, fixado, não coube",
+    "more_one": "Mais {{count}}.",
+    "more_many": "Mais {{count}}.",
+    "more_other": "Mais {{count}}."
+  },
+  "prefs": {
+    "label": "Fixados e deixados de fora",
+    "pinned": "Fixados",
+    "leftOut": "Deixados de fora",
+    "unpin": "Desafixar",
+    "useAgain": "Usar de novo"
+  },
+  "scope": {
+    "meetingsOff": "Reuniões desativadas",
+    "allMeetings": "Todas as reuniões",
+    "meetingsLeftOut": "Reuniões, {{count}} deixadas de fora",
+    "dialog": "Reuniões que este chat pode usar",
+    "useMeetings": "Usar reuniões anteriores",
+    "useMeetingsDescription": "As respostas podem usar as reuniões deste espaço de trabalho. Reuniões de outros espaços de trabalho nunca são usadas.",
+    "search": "Pesquisar reuniões",
+    "list": "Reuniões",
+    "untitled": "Reunião sem título",
+    "loading": "Carregando reuniões",
+    "loadFailed": "Não foi possível carregar as reuniões.",
+    "noMatch": "Nenhuma reunião corresponde.",
+    "noMeetings": "Ainda não há reuniões neste espaço de trabalho.",
+    "leftOut": "{{count}} deixadas de fora",
+    "allUsed": "Todas as {{count}} em uso",
+    "showMore": "Mostrar mais",
+    "useAll": "Usar todas de novo"
+  },
+  "help": {
+    "toggle": "Abre ou fecha a lista do que vai ao modelo com sua pergunta e quanto do orçamento de tokens ela usa. Sua escolha é lembrada.",
+    "open": "Abre este item para você ler. Isso não muda o que o modelo vê.",
+    "pin": "Sempre envia este item com suas perguntas neste chat, mesmo quando não é a melhor correspondência. Um item fixado usa parte do orçamento de tokens.",
+    "unpin": "Volta a enviar este item só quando ele for relevante para a pergunta.",
+    "useInChat": "Deixa este chat usar este item de novo.",
+    "leaveOutMeeting": "Impede que este chat use esta reunião. Outros chats ainda podem usá-la.",
+    "leaveOutItem": "Impede que este chat envie este item ao modelo. Outros chats ainda podem usá-lo.",
+    "useAgain": "Devolve este item ao que era, para que seja usado de novo quando for relevante para a pergunta.",
+    "scope": "Escolha quais reuniões anteriores este chat pode usar. Mais reuniões podem dar respostas melhores, mas ocupam mais do orçamento de tokens.",
+    "useMeetings": "Quando ativado, as respostas deste chat podem usar as reuniões deste espaço de trabalho. Quando desativado, nenhum texto de reunião é enviado ao modelo.",
+    "search": "Filtra a lista pelo título da reunião. Ela só reduz a lista e não muda o que é usado.",
+    "meeting": "Marque para deixar este chat usar esta reunião. Desmarque para deixá-la de fora das respostas só neste chat.",
+    "showMore": "Carrega mais reuniões na lista.",
+    "useAll": "Coloca de volta neste chat todas as reuniões que você deixou de fora."
+  }
+}
