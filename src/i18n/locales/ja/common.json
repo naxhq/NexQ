@@ -18,5 +18,44 @@
     "ActionItemsExtraction": "アクション",
     "BookmarkSuggestions": "ブックマーク",
     "MeetingAsk": "会議に質問"
+  },
+  "cancel": "キャンセル",
+  "untitled": "無題",
+  "nameNeeded": "名前を入力してください",
+  "renameLabel": "{{label}}の名前を変更",
+  "genericError": "問題が発生しました。もう一度お試しください。",
+  "retention": {
+    "keepTooltip": "自動クリーンアップでは削除されません",
+    "trash": {
+      "mac": "ゴミ箱",
+      "other": "ごみ箱"
+    },
+    "count": {
+      "recording_other": "{{n}}件の録音",
+      "transcript_other": "{{n}}件の文字起こし",
+      "line_other": "{{n}}行",
+      "meeting_other": "{{n}}件の会議"
+    },
+    "willGo": "{{recordings}}（{{size}}）は、{{trash}}に移動されます。",
+    "willDeleteTranscripts": "{{transcripts}}（{{lines}}）が削除されます。会議は、要約、ノート、アクションアイテムとともに残ります。",
+    "willDeleteMeetings": "{{meetings}}が、文字起こしと録音（{{size}}）とともに削除されます。録音は{{trash}}に移動されます。",
+    "run": {
+      "recordings": "{{recordings}}を{{trash}}に移動しました",
+      "transcripts": "{{transcripts}}を削除しました",
+      "meetings": "{{meetings}}を削除しました",
+      "done": "{{parts}}。設定に従って実行しました。"
+    }
+  },
+  "hues": {
+    "group": "ワークスペースの色",
+    "none": "色なし",
+    "violet": "バイオレット",
+    "orchid": "オーキッド",
+    "magenta": "マゼンタ",
+    "rose": "ローズ",
+    "clay": "クレイ",
+    "teal": "ティール",
+    "moss": "モス",
+    "stone": "ストーン"
   }
 }

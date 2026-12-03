@@ -492,5 +492,8 @@
     "unavailable": "現在、ワークスペースを利用できません。すべてが「全般」にあり、NexQはこれまでどおりに動作します。",
     "startHint": "{{mode}}、{{scenario}}",
     "customScenario": "カスタムシナリオ"
+  },
+  "store": {
+    "setupFailed": "ワークスペースを設定できませんでした。"
   }
 }

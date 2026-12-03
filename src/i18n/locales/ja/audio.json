@@ -98,11 +98,12 @@
     "noFallback": "使用できる代替のSTTエンジンがありません。先にAPIキーを設定するか、ローカルモデルをダウンロードしてください。",
     "moved": "{{engine}}を{{side}}に移しました。{{other}}は{{fallback}}に切り替わりました。",
     "inUse": "{{side}}が使用中",
-    "none": "使用できるプロバイダーがありません。STTキーのタブで設定してください",
+    "none": "使用できるプロバイダーがありません。「STTプロバイダー」タブで設定してください",
     "stealPrompt": "は同時に1つのソースでしか実行できません。この側に切り替えますか? もう一方の側は{{fallback}}に切り替わります。",
     "noEngine": "使用できるエンジンがありません",
     "switch": "切り替える",
-    "cancel": "キャンセル"
+    "cancel": "キャンセル",
+    "parakeetBest": "Parakeet TDT（ローカルで最高精度）"
   },
   "listen": {
     "label": "聞き取る対象",
@@ -214,5 +215,21 @@
     "liveNote": "ほとんどのPCでは遅れが出ることがあります。ライブにはParakeetのほうが高速です。",
     "tooSlow": "ほとんどのPCではライブには遅すぎます",
     "tinyLabel": "高速なPCでは追いつく場合があります"
+  },
+  "sttHint": {
+    "parakeetVietnamese": "付属のParakeetモデルは、ベトナム語に対応していません。多言語のWhisperモデル、Deepgram Nova-3、またはAzure Speechを選択してください。",
+    "parakeetCtcEnglish": "Parakeet CTC 110Mは英語専用です。多言語の文字起こしには、Parakeet TDT 0.6B v3を選択してください。",
+    "parakeetV3": "Parakeet TDT 0.6B v3が文字起こしできるのは、ヨーロッパの25言語のみです。この言語には、多言語のWhisperモデル、Deepgram Nova-3、またはAzure Speechを選択してください。",
+    "fluxEnglishOnlyMulti": "Fluxは英語のみ文字起こしできます。この言語には、Flux MultilingualまたはNova-3に切り替えてください。",
+    "fluxEnglishOnly": "Fluxは英語のみ文字起こしできます。この言語には、Nova-3に切り替えてください。",
+    "fluxUkrainian": "ウクライナ語を文字起こしするには、FluxからNova-3に切り替えてください。",
+    "fluxMultiNoCover": "Flux Multilingualは、この言語に対応していません。Nova-3に切り替えてください。",
+    "deepgramVietnamese": "ベトナム語に対応したDeepgramモデル（Nova-3など）を選択してください。",
+    "nemotronNoCover": "Nemotron 3.5 ASR Streamingは、この言語に対応していません。多言語のWhisperモデル、Deepgram Nova-3、またはAzure Speechを選択してください。",
+    "ortEnglishOnly": "このORT Streamingモデルは英語専用です。この言語には、Nemotron 3.5 ASR Streamingか、別のプロバイダーを選択してください。",
+    "sherpaSenseVoice": "このSherpa-ONNXモデルは、この言語に対応していません。SenseVoice Smallか、この言語に対応した別のプロバイダーを選択してください。",
+    "sherpaOther": "このSherpa-ONNXモデルは、この言語に対応していません。この言語には、別のプロバイダーを選択してください。",
+    "whisperEnglishOnly": "Whisperの{{model}}モデルは英語専用です。この言語には、多言語のWhisperモデル（Tiny、Base、Small、Medium、Large v3 Turbo）を選択してください。",
+    "cartesia": "Cartesiaが文字起こしできるのは、英語、フランス語、ヒンディー語、日本語、スペイン語のみです。この言語には、別のプロバイダーを選択してください。"
   }
 }

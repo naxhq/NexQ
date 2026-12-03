@@ -102,7 +102,9 @@
     "onlyInThisRemoved": "このバージョンのみ（削除）:",
     "onlyInOtherRemoved": "もう一方のみ（削除）:",
     "addedPrefix": "追加:",
-    "changedPrefix": "変更:"
+    "changedPrefix": "変更:",
+    "noneDiffer": "異なる単語はありません",
+    "header_other": "{{number}}語が異なります（{{percent}}）"
   },
   "retranscribe": {
     "title": "もう一度文字起こしする",

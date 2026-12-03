@@ -79,7 +79,8 @@
       "pause": "録音を一時停止します。",
       "speed": "クリックすると速度が上がります",
       "download": "録音をダウンロードします。音声ファイルのコピーを、選んだ場所に保存します。"
-    }
+    },
+    "fileFilter": "音声"
   },
   "colorPicker": {
     "pick": "色を選択",
@@ -260,5 +261,286 @@
       "noteNewer": "NexQにはより新しいClaude Codeが必要です。更新してから、接続を確認してください。"
     },
     "codexApiKey": "このCodexのログインはAPIキーを使用しています。NexQには、ChatGPTアカウントでログインしたCodexが必要です。`codex login`を実行し、「Sign in with ChatGPT」を選択してください。"
+  },
+  "actionItems": {
+    "none": "この会議にアクションアイテムは見つかりませんでした",
+    "found_other": "{{count}}件のアクションアイテムが見つかりました",
+    "parseFailed": "AIの応答からアクションアイテムを解析できませんでした。もう一度お試しください。"
+  },
+  "bookmarks": {
+    "notEnoughContent": "この会議には、ブックマークを提案するだけの内容がありません。ブックマークは「文字起こし」タブから手動で追加できます。",
+    "parseFailed": "ブックマークの提案を解析できませんでした。もう一度お試しください。"
+  },
+  "detected": {
+    "tooLateToUndo": "元に戻せる時間を過ぎました。代わりに会議を終了できます。",
+    "undoFailed": "会議を元に戻せませんでした"
+  },
+  "shortcuts": {
+    "saveFailed": "会議の保存を完了できませんでした",
+    "stealthOn": "画面共有で非表示中",
+    "stealthOff": "画面共有で表示中",
+    "stealthFailed": "画面共有での表示を変更できませんでした: {{error}}",
+    "captureKeyTaken": "{{key}}は別のアプリで使用されているため、「画面をキャプチャして質問に追加」はオフです。設定の「全般」で別のキーを選択してください。"
+  },
+  "modelDownload": {
+    "unknownError": "不明なエラー",
+    "failed": "ダウンロードに失敗しました: {{error}}"
+  },
+  "sttStatus": {
+    "error": "STT（{{party}}）: {{message}}",
+    "connected": "STT: {{provider}}に接続しました（{{party}}）"
+  },
+  "transcriptEdit": {
+    "saveFailed": "変更を保存できませんでした。この行は元のままです。",
+    "restoreFailed": "元の文字起こしを復元できませんでした。"
+  },
+  "updater": {
+    "unknownError": "不明なエラー",
+    "endMeetingBody": "会議は保存され、その後NexQが新しいバージョンで再起動します。",
+    "endMeetingTitle": "会議を終了して更新しますか?",
+    "endMeetingOk": "終了して更新",
+    "saveFailed": "会議の保存を完了できませんでした。更新は延期されました。",
+    "notInstalled": "更新はインストールされませんでした: {{error}}"
+  },
+  "screenshot": {
+    "notAttached": "スクリーンショットを添付できませんでした。「質問」を開いて、もう一度お試しください。",
+    "captureFailed": "画面をキャプチャできませんでした"
+  },
+  "vocabulary": {
+    "dropped": "Deepgramが語彙を受け付けなかったため、この会議では語彙なしで実行されます"
+  },
+  "export": {
+    "done": "エクスポートしました",
+    "failed": "エクスポートに失敗しました。ディスクの空き容量を確認してください"
+  },
+  "selection": {
+    "stillTranscribing": "これらの行は、まだ文字起こし中です。しばらくしてから、もう一度お試しください。",
+    "generateFailed": "AIの回答を生成できませんでした",
+    "notOnScreen": "これらの行は画面に表示されていません。文字起こしを開いて確認してください。",
+    "tooManyLines": "一度に選択できる文字起こしの行は、最大{{max}}行です。追加するには、いくつかを解除してください。",
+    "tooMuchText": "1回のリクエストで送れるテキストの量を超えています。選択する行を減らしてください。"
+  },
+  "postMeeting": {
+    "unknownError": "不明なエラー",
+    "exportFailed": "「{{title}}」を{{folder}}に保存できませんでした: {{reason}}",
+    "chooseFolder": "フォルダーを選択",
+    "summaryFailed": "要約を作成できませんでした",
+    "tryAgain": "再試行"
+  },
+  "jobs": {
+    "retranscribed": "「{{title}}」の新しい文字起こしができました。会議の「バージョン」を開いて、比較または使用できます。",
+    "imported": "「{{title}}」を会議として追加しました"
+  },
+  "usage": {
+    "neutralAgent": "サブスクリプションのAI",
+    "costTiny": "<{{amount}}",
+    "duration": {
+      "ms": "{{value}}ミリ秒",
+      "seconds": "{{value}}秒",
+      "minutes": "{{min}}分",
+      "minutesSeconds": "{{min}}分{{sec}}秒"
+    },
+    "lastAnswer": "直前の回答: 合計{{total}}",
+    "lastAnswerFirst": "直前の回答: 合計{{total}}、最初の応答まで{{first}}",
+    "ago": {
+      "now": "たった今",
+      "seconds": "{{value}}秒前",
+      "minutes": "{{value}}分前",
+      "hours": "{{value}}時間前"
+    },
+    "promptIn": "入力{{tokens}}",
+    "promptInCached": "入力{{tokens}}（キャッシュ{{cached}}）",
+    "tokensIn": "入力{{tokens}}",
+    "tokensInCached": "入力{{tokens}}（キャッシュ{{cached}}）",
+    "tokensOut": "出力{{tokens}}",
+    "tokensOutThinking": "出力{{tokens}}（思考{{thinking}}）",
+    "requests_other": "{{count}}件のリクエスト",
+    "promptOut": "{{prompt}} / 出力{{out}}",
+    "avg": "平均{{duration}}",
+    "costEstimate": "概算{{cost}}",
+    "costEstimateApi": "概算{{cost}}、APIアカウントに請求されます",
+    "costEstimateSubscription": "概算{{cost}}、サブスクリプションに含まれます"
+  },
+  "callLog": {
+    "stalled": "まだ応答がありません"
+  },
+  "meeting": {
+    "extraWorkspacesFailed": "追加のワークスペースなしで開始しました: {{error}}",
+    "openSttSettings": "STT設定を開く",
+    "captureFailed": "音声のキャプチャに失敗しました: {{error}}",
+    "drainFailed": "Azure MAI Streamingが文字起こしの処理を完了できませんでした。会議はまだ開いています。もう一度「終了」を押してください。",
+    "closeFailed": "データベースで会議を閉じることができませんでした。会議はまだ開いています。もう一度「終了」を押してください。"
+  },
+  "rag": {
+    "ollamaConnected_other": "Ollamaに接続しました。利用可能なモデル: {{count}}個",
+    "ollamaUnreachable": "Ollamaに接続できません",
+    "ollamaConnectFailed": "Ollamaへの接続に失敗しました",
+    "indexRebuilt": "インデックスを再構築しました",
+    "indexCleared": "インデックスをクリアしました",
+    "pulling": "モデル「{{model}}」を取得しています…",
+    "pulled": "モデル「{{model}}」を取得しました",
+    "pullFailed": "モデルの取得に失敗しました: {{error}}"
+  },
+  "config": {
+    "cliNotApplied": "{{agent}}の設定が適用されませんでした: {{error}}",
+    "aiSettingNotApplied": "AIの設定を適用できませんでした: {{error}}",
+    "exportFolderUnusable": "そのフォルダーはエクスポートに使用できません"
+  },
+  "liveBriefStore": {
+    "noMeeting": "実行中の会議がないため、変更するものがありません。",
+    "unreadable": "ブリーフィングを読み取れませんでした。もう一度お試しください。",
+    "offUnconfirmed": "ブリーフィングがオフかどうか確認できませんでした。頼りにする前に、もう一度確認してください。",
+    "mayStillRun": "ブリーフィングがまだ実行中の可能性があります。もう一度オフにしてみてください。",
+    "notRunning": "ブリーフィングは実行されていません。{{reason}}"
+  },
+  "capture": {
+    "reconnecting": {
+      "you": "マイクを再接続しています…",
+      "them": "相手側の音声を再接続しています…"
+    },
+    "back": {
+      "you": "マイクが復旧しました。",
+      "them": "相手側の音声が復旧しました。"
+    },
+    "keepsSetup": "会議は現在の設定のまま続行します。",
+    "switchFailed": "音声認識を切り替えられませんでした: {{error}}",
+    "side": {
+      "you": "自分",
+      "them": "相手",
+      "room": "会場"
+    },
+    "webSpeechAdvice": "言語を選択する（すぐに適用されます）か、「{{side}}」に別のプロバイダーを選択してください。",
+    "webSpeechStopped": "「{{side}}」の文字起こしを停止しました。Web Speechは言語を検出できません。{{advice}}",
+    "webSpeechNotStarted": "「{{side}}」は文字起こしされません。Web Speechは言語を検出できません。{{advice}}"
+  },
+  "scope": {
+    "chip": {
+      "default": "アクションの既定",
+      "sinceLastAny": "前回の回答以降",
+      "sinceLastSame": "前回の同じアクション以降",
+      "minutes": "直近{{minutes}}分",
+      "all": "会議全体"
+    },
+    "hint": {
+      "sinceLastAny": "前回の回答以降",
+      "sinceLastSame": "前回の{{action}}以降",
+      "minutes": "直近{{minutes}}分",
+      "all": "会議全体"
+    },
+    "wholeFirstAnswer": "会議全体（最初の回答）",
+    "sinceLastAction": "前回の{{action}}以降",
+    "wholeFirstAction": "会議全体（最初の{{action}}）"
+  },
+  "postMeetingNotice": {
+    "customServer": "カスタムAIサーバー",
+    "yourProvider": "お使いのAIプロバイダー",
+    "both": {
+      "after": "自動要約とAIタイトルは、今後、各会議の後に{{provider}}で実行されます。",
+      "live": "自動要約とAIタイトルは、今後、各会議の最中と後に{{provider}}で実行されます。"
+    },
+    "summary": {
+      "after": "自動要約は、今後、各会議の後に{{provider}}で実行されます。",
+      "live": "自動要約は、今後、各会議の後に{{provider}}で実行されます。"
+    },
+    "titles": {
+      "after": "AIタイトルは、今後、各会議の後に{{provider}}で実行されます。",
+      "live": "AIタイトルは、今後、各会議の最中と後に{{provider}}で実行されます。"
+    }
+  },
+  "pills": {
+    "documents_other": "{{count}}件のドキュメント",
+    "notes_other": "{{count}}件のノート",
+    "folders_other": "{{count}}個のフォルダー（{{labels}}）",
+    "serverTools": "{{label}}（{{total}}個中{{allowed}}個のツール）",
+    "knowledge": {
+      "title": "ナレッジ",
+      "includesOff": "{{includes}}。設定でオフ: {{labels}}",
+      "on": "次の回答で、これらを使用できます。",
+      "off": "次の回答には、これらの内容は送信されません。"
+    },
+    "tools": {
+      "title": "ツール",
+      "on": "次の回答で、許可されたツールを呼び出せます。",
+      "off": "次の回答では、ツールサーバーは起動しません。"
+    },
+    "limit": {
+      "knowledgeCli": "{{agent}}が、フォルダー内のファイルを自分で読み取ります。",
+      "knowledgeSearch": "このプロバイダーでは、NexQがフォルダーを検索し、最も一致する箇所を質問と一緒に送信します。",
+      "tools": "ツールは、Claude、Codex、Antigravityのサブスクリプションで使えます。使用するには、設定でプロバイダーを切り替えてください。"
+    }
+  },
+  "reservedShortcuts": {
+    "startEnd": "会議の開始 / 終了",
+    "switchView": "オーバーレイとダッシュボードの切り替え",
+    "openSettings": "設定を開く",
+    "devLog": "開発ログ",
+    "demoMode": "デモモード"
+  },
+  "requestJson": {
+    "notValid": "有効なJSONではありません: {{reason}}",
+    "notObject": "JSONオブジェクトである必要があります。例: {\"top_p\": 0.9}"
+  },
+  "hotkeys": {
+    "keyCantBeUsed": "そのキーは使用できません",
+    "keyOf": "{{action}}のキー",
+    "names": {
+      "mode_assist": "アシスト",
+      "mode_say": "発言案",
+      "mode_shorten": "短くする",
+      "mode_followup": "追加質問",
+      "mode_recap": "振り返り",
+      "mode_ask": "質問する",
+      "bookmark": "ブックマークを追加",
+      "stats": "話者の統計",
+      "bookmarks": "ブックマークのパネル",
+      "mute": "ミュート",
+      "notes": "ノートを今すぐ更新",
+      "closePanels": "開いているパネルを閉じる"
+    },
+    "where": {
+      "bookmark": "オーバーレイ（会議中）",
+      "stats": "オーバーレイ（会議中）",
+      "bookmarks": "オーバーレイ（会議中）",
+      "mute": "オーバーレイ（会議中）",
+      "notes": "会議ウィンドウ",
+      "closePanels": "オーバーレイ"
+    },
+    "editing": {
+      "copy": "コピー",
+      "paste": "貼り付け",
+      "cut": "切り取り",
+      "selectAll": "すべて選択",
+      "undo": "元に戻す",
+      "redo": "やり直し"
+    }
+  },
+  "scenarios": {
+    "builtin": {
+      "team_meeting": {
+        "name": "チーム会議",
+        "description": "決定事項、アクションアイテム、話者の帰属を追跡します"
+      },
+      "lecture": {
+        "name": "講義",
+        "description": "重要な概念、定義、Q&Aを抽出します"
+      },
+      "interview": {
+        "name": "面接",
+        "description": "質問、回答、追加質問"
+      },
+      "webinar": {
+        "name": "ウェビナー",
+        "description": "プレゼンテーションのポイント、参加者のQ&A"
+      },
+      "oral_exam": {
+        "name": "口頭試問の練習",
+        "description": "模擬の口頭試問: 練習問題、回答へのフィードバック、知識のギャップ"
+      }
+    }
+  },
+  "agentFallback": {
+    "limit": "{{agent}}の使用制限に達しました",
+    "limitUsing": "{{agent}}の使用制限に達しました。{{provider}}を使用します",
+    "unavailableUsing": "{{agent}}は使用できません（{{reason}}）。{{provider}}を使用します"
   }
 }

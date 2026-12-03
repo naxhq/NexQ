@@ -257,5 +257,16 @@
     "askAnother": "選んだモデルで同じ質問をもう一度行います。この回答はそのまま残ります。",
     "saveToLibrary": "この回答をワークスペースのドキュメントとして保存します。以降の回答で使えるようになります。保存前に編集できます。",
     "addToInstructions": "この回答を、このワークスペースのすべての質問でAIが従う指示に追加します。先にテキストを確認でき、元に戻すこともできます。"
+  },
+  "store": {
+    "startFailed": "チャットを開始できませんでした: {{error}}",
+    "renameFailed": "チャットの名前を変更できませんでした: {{error}}",
+    "deleteFailed": "チャットを削除できませんでした: {{error}}",
+    "changeFailed": "チャットを変更できませんでした: {{error}}",
+    "settingNotSaved": "設定が保存されなかったため、質問は送信されませんでした。設定を確認して、もう一度質問してください。",
+    "stopFailed": "回答を停止できませんでした: {{error}}",
+    "itemFailed": "その項目を変更できませんでした: {{error}}",
+    "meetingUseFailed": "その会議を使用できませんでした: {{error}}",
+    "meetingLeaveOutFailed": "その会議を除外できませんでした: {{error}}"
   }
 }

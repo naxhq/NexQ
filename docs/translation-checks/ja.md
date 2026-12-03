@@ -110,3 +110,38 @@ Miss and fix:
 | 98 | `workspace:kind.tool` | Tool | ツール | Tool | yes |
 | 99 | `workspace:meetings.everywhere` | Everywhere | すべての場所 | All | no |
 | 100 | `workspace:shell.dismissNote` | Dismiss this note | このメモを閉じる | Close this note | yes |
+
+## Delta (3.4.0)
+
+Added the 271 English keys that ja lacked (plural families count once; ja uses `_other` only) and re-checked the keys whose English was reworded (em dashes removed, "Settings > LLM Providers", "STT Providers tab"). `npm run i18n:status ja` shows 100% (5405 of 5405).
+
+Changed values: `audio:provider.none` (now the "STTプロバイダー" tab), `images:needProvider`, `images:blind`, `settings-cli:fallback.provider.help` (now 設定の「LLMプロバイダー」) and `talkingPoints:voice.noEngine` (now 設定の「STTプロバイダー」, the real nav label; the English says "under Speech", which is not a tab). The other reworded keys already read correctly in ja.
+
+Consistency: `app:scenarios.builtin.*` equals `settings:scenarios.builtin.*`, and `app:hotkeys.names` and `app:hotkeys.where` equal `settings:hotkeys.names` and `settings:hotkeys.where`. Every Settings tab named in running text matches `settings:nav.tabs.*`.
+
+Spot-check: 20 new strings, back-translated blind from the Japanese, then compared. 20 of 20 kept their meaning (100%).
+
+| # | Key | Back-translation | Kept |
+|---|-----|------------------|------|
+| 1 | `app:usage.lastAnswerFirst` | Last answer: {{total}} in total, {{first}} until the first response | yes |
+| 2 | `app:selection.tooManyLines` | You can select up to {{max}} transcript lines at once. To add more, deselect some. | yes |
+| 3 | `app:capture.webSpeechStopped` | Transcription of "{{side}}" stopped. Web Speech can't detect the language. {{advice}} | yes |
+| 4 | `app:scope.chip.sinceLastSame` | Since the previous same action | yes |
+| 5 | `app:pills.serverTools` | {{label}} ({{allowed}} of {{total}} tools) | yes |
+| 6 | `app:pills.limit.knowledgeSearch` | With this provider NexQ searches the folders and sends the best matching parts with your question. | yes |
+| 7 | `app:liveBriefStore.offUnconfirmed` | Couldn't confirm whether the brief is off. Check again before relying on it. | yes |
+| 8 | `app:postMeetingNotice.both.live` | Auto-summary and AI titles will now run with {{provider}} during and after each meeting. | yes |
+| 9 | `app:updater.endMeetingBody` | The meeting will be saved, then NexQ restarts on the new version. | yes |
+| 10 | `app:jobs.retranscribed` | A new transcript of "{{title}}" is ready. Open "Versions" in the meeting to compare or use it. | yes |
+| 11 | `app:meeting.closeFailed` | Couldn't close the meeting in the database. It is still open. Press "End" again. | yes |
+| 12 | `audio:sttHint.parakeetV3` | Parakeet TDT 0.6B v3 only transcribes 25 European languages. For this language choose multilingual Whisper, Deepgram Nova-3 or Azure Speech. | yes |
+| 13 | `audio:sttHint.cartesia` | Cartesia only transcribes English, French, Hindi, Japanese and Spanish. Choose another provider for this language. | yes |
+| 14 | `chat:store.settingNotSaved` | A setting wasn't saved, so the question wasn't sent. Check the settings and ask again. | yes |
+| 15 | `common:retention.willDeleteTranscripts` | {{transcripts}} ({{lines}}) will be deleted. Meetings remain with their summary, notes and action items. | yes |
+| 16 | `common:retention.run.done` | {{parts}}. Done according to the settings. | yes |
+| 17 | `meetingTranscript:compare.header_other` | {{number}} words differ ({{percent}}) | yes |
+| 18 | `models:manager.toast.addedFilesOnly` | Added "{{name}}" (files only). It is for reading recordings and can't be used live. | yes |
+| 19 | `settings-translation:provider.opusMt.withCounts` | {{models}} models · {{languages}} languages · fully offline · private | yes |
+| 20 | `images:blind` | This model can't recognize images. Choose another model in Settings, "LLM Providers". | yes |
+
+Note for a native reviewer: the back-translation was done by the same author, so it checks meaning, not naturalness. Worth a look: the unit forms in `app:usage.duration.*` (ミリ秒, 秒, 分), the color names in `common:hues.*` (katakana loanwords) and 「ごみ箱」 (Windows) versus 「ゴミ箱」 (Mac) in `common:retention.trash`.

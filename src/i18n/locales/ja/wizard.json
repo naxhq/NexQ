@@ -140,7 +140,20 @@
         "both": "自分と相手"
       }
     },
-    "shortcuts": "キーボードショートカット"
+    "shortcuts": "キーボードショートカット",
+    "shortcutList": {
+      "during": "会議中",
+      "global": "グローバル",
+      "assist": "AIアシストを実行",
+      "assistAnywhere": "どのアプリからでもアシスト",
+      "startEnd": "会議の開始 / 終了",
+      "say": "発言案モード",
+      "shorten": "短くするモード",
+      "followUp": "追加質問モード",
+      "recap": "振り返りモード",
+      "ask": "質問モード",
+      "settings": "設定を開く"
+    }
   },
   "audio": {
     "title": "音声のセットアップ",
