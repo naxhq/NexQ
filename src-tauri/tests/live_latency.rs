@@ -159,8 +159,8 @@ struct Side {
     pcm: Vec<i16>,
     provider: Box<dyn STTProvider>,
     events: Arc<std::sync::Mutex<Vec<(Instant, TranscriptResult)>>>,
-    /// Milliseconds each final line waited in the speaker labeler (Them with speakers on).
-    label_wait: Arc<std::sync::Mutex<Vec<f64>>>,
+    /// (recorded at, milliseconds the final line waited in the speaker labeler) (Them with speakers on).
+    label_wait: Arc<std::sync::Mutex<Vec<(Instant, f64)>>>,
 }
 
 #[test]
@@ -213,7 +213,7 @@ fn live_latency_both_sides_local() {
                     if r.is_final {
                         let t = Instant::now();
                         handle.block_on(l.label(&mut r));
-                        lw2.lock().unwrap().push(t.elapsed().as_secs_f64() * 1000.0);
+                        lw2.lock().unwrap().push((Instant::now(), t.elapsed().as_secs_f64() * 1000.0));
                     }
                 }
                 ev2.lock().unwrap().push((Instant::now(), r));
@@ -353,7 +353,7 @@ fn live_latency_both_sides_local() {
         for e in &evs { println!("  EV t={:7.2} {} {:?} {}", e.t, if e.fin { "FINAL  " } else { "partial" }, e.seg, e.text); }
         if diarizer.is_some() && side.name == "Them" {
             for e in evs.iter().filter(|e| e.fin) { println!("  TAG t={:7.2} win={:.2}-{:.2} {}", e.t, e.win.0.saturating_sub(epoch0) as f64 / 1000.0, e.win.1.saturating_sub(epoch0) as f64 / 1000.0, e.tag.clone().unwrap_or("-".into())); }
-            let mut lw = side.label_wait.lock().unwrap().clone();
+            let mut lw: Vec<f64> = side.label_wait.lock().unwrap().iter().map(|x| x.1).collect();
             println!("  LABEL WAIT ms (final lines in the speaker labeler): n={} p50={:.0} p95={:.0} max={:.0}", lw.len(), pct(&mut lw, 0.5), pct(&mut lw, 0.95), lw.iter().cloned().fold(0.0, f64::max));
             if let Some(d) = diarizer.as_ref() {
                 println!("  SPEAKERS found={} dropped_chunks={} failed={}", d.speaker_count(), d.dropped_chunks(), d.is_failed());
@@ -411,6 +411,25 @@ fn live_latency_both_sides_local() {
                 }
                 let mx = |v: &Vec<f64>| v.iter().cloned().fold(f64::NAN, f64::max);
                 let (m1, m2, m3) = (mx(&f1), mx(&f2), mx(&f3));
+                // Per span: the first partial and final as the capture heard the span, and (speakers on) the speaker-label wait
+                // of the final recorded just before the partial, plus the longest wait among finals recorded from 1 s before
+                // the span start to the partial. Times are seconds from the start of the feed.
+                let lws: Vec<(f64, f64)> = side.label_wait.lock().unwrap().iter().map(|(i, w)| ((*i - t0).as_secs_f64(), *w)).collect();
+                for (k, &(s, e)) in cs.iter().enumerate() {
+                    let next = cs.get(k + 1).map(|x| x.0).unwrap_or(f64::MAX);
+                    let p = raw.iter().find(|x| !x.fin && x.t >= s && x.t < next);
+                    let f = raw.iter().find(|x| x.fin && x.t >= e && x.t < next);
+                    let (prev, mx) = match p {
+                        Some(p) if !lws.is_empty() => {
+                            let prev = lws.iter().filter(|x| x.0 <= p.t).last().map(|x| format!("{:.0}ms (recorded {:.2}s before the partial)", x.1, p.t - x.0)).unwrap_or("-".into());
+                            let mx = lws.iter().filter(|x| x.0 >= s - 1.0 && x.0 <= p.t).map(|x| x.1).fold(0.0, f64::max);
+                            (prev, format!("{mx:.0}ms"))
+                        }
+                        _ => ("-".into(), "-".into()),
+                    };
+                    println!("  ARR SPAN {:2} arrived {:7.2}-{:7.2}  first_partial={}  final_after={}  label_wait_prev={}  label_wait_max_1s_before={}", k, s, e,
+                        p.map(|p| format!("{:.2}", p.t - s)).unwrap_or("-".into()), f.map(|f| format!("{:.2}", f.t - e)).unwrap_or("-".into()), prev, mx);
+                }
                 println!("  ARR spans heard by the capture: {} (file {})", cs.len(), sp.len());
                 println!("  ARR FIRST PARTIAL s: n={} p50={:.2} p95={:.2} max={:.2} (no partial: {})", f1.len(), pct(&mut f1, 0.5), pct(&mut f1, 0.95), m1, np);
                 println!("  ARR PARTIAL SPACING s: n={} p50={:.2} p95={:.2} max={:.2}", f3.len(), pct(&mut f3, 0.5), pct(&mut f3, 0.95), m3);
