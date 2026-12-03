@@ -62,6 +62,17 @@ export function statusReport(catalogs, termbase = null) {
     });
 }
 
+/** The languages 3.x ships as Preview. A release needs every one of them complete, preview flag or not. */
+export const REQUIRED_LANGUAGES = ["de", "es", "fr", "pt-BR", "zh-CN", "ja"];
+
+/**
+ * The languages that stop a release: any language that is no longer a preview, and the six above,
+ * when it still lacks a key (done < total; a rounded percent would hide a single missing key).
+ */
+export function releaseBlockers(report) {
+  return report.filter((r) => (!r.preview || REQUIRED_LANGUAGES.includes(r.lang)) && r.done < r.total);
+}
+
 /** Plural forms of one family (key_one, key_few, ...) are one thing to translate. */
 function familyCount(missing) {
   return new Set(missing.map((m) => `${m.ns}:${m.key.replace(/_(zero|one|two|few|many|other)$/, "")}`)).size;

@@ -161,7 +161,7 @@
     "saveFailed": "Couldn't save the instructions: {{error}}",
     "title": "Instructions",
     "info": "How the AI should work in this workspace: who the people are, what to focus on, how to answer. It reads them before every answer here.",
-    "infoLabel": "About instructions",
+    "infoLabel": "instructions",
     "edit": "Edit instructions",
     "none": "None yet.",
     "description": "How the AI should work in this workspace.",
@@ -171,7 +171,6 @@
     "placeholder": "Who the people are, what to focus on, how to answer."
   },
   "panel": {
-    "about": "About {{title}}",
     "items": "items",
     "showAllLabel": "Show all {{n}} {{noun}}",
     "showAll": "Show all {{n}}",
@@ -278,7 +277,7 @@
     "sheetTitle": "Files, folders and tools",
     "title": "Library",
     "info": "Files, folders and tools the AI can use in this workspace's meetings and chats. Removing one here removes it from this workspace only; the library keeps it.",
-    "infoLabel": "About the library",
+    "infoLabel": "the library",
     "empty": "Nothing here yet.",
     "yourFolders": "your folders",
     "removeConfirmTitle": "Remove {{title}} from the library?",

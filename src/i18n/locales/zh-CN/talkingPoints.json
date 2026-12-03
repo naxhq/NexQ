@@ -68,7 +68,7 @@
     "titleField": "笔记标题",
     "untitledPlaceholder": "无标题笔记",
     "useAsContext": "用作 AI 上下文",
-    "contextInfoLabel": "关于把此笔记用作 AI 上下文",
+    "contextInfoLabel": "把此笔记用作 AI 上下文",
     "contextInfo": "实时回答和工作区聊天可以参考这条笔记。",
     "moreMenu": "此笔记的更多操作",
     "exportMarkdown": "导出为 Markdown",
@@ -117,7 +117,7 @@
   "section": {
     "title": "谈话要点",
     "info": "你希望在通话时放在面前的笔记，也供你开启“用作 AI 上下文”时，回答参考使用。",
-    "infoLabel": "关于谈话要点",
+    "infoLabel": "谈话要点",
     "newNote": "新建笔记",
     "loadFailed": "谈话要点未能加载：{{error}}",
     "none": "还没有笔记。",

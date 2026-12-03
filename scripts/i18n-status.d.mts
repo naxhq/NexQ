@@ -20,6 +20,8 @@ export interface LanguageStatus {
   termbase: TermbaseProgress | null;
 }
 export const STYLE_TODO: string;
+export const REQUIRED_LANGUAGES: string[];
+export function releaseBlockers(report: LanguageStatus[]): LanguageStatus[];
 export function termbaseProgress(termbase: TermbaseLike, lang: string): TermbaseProgress;
 export function statusReport(catalogs: Catalog[], termbase?: TermbaseLike | null): LanguageStatus[];
 export function missingTree(catalogs: Catalog[], lang: string, ns?: string): Record<string, unknown>;

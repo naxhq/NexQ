@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findLogicStrings, isLogicHit } from "../../scripts/i18n-check.mjs";
+import { findLogicStrings, isLogicHit, isPluralPair } from "../../scripts/i18n-check.mjs";
 
 // The logic-string scan of scripts/i18n-check.mjs: English typed into code that is not JSX but is
 // still read by a person (toasts, native dialogs, a store's error text, constants, ui defaults).
@@ -82,6 +82,51 @@ describe("logic string scan", () => {
     ].join("\n");
     expect(found(src, "lib/x.ts", "prose")).toEqual(["prose: Switch between overlay and dashboard"]);
     expect(found(src)).toEqual([]);
+  });
+
+  // The four kinds of English the first version of the scan missed (found by hand in 3.4.0 review).
+  it("finds a template literal that starts with a placeholder", () => {
+    const src = [
+      "export const err = (failed: number) => new Error(`${failed} transcript lines could not be saved. The meeting is still open.`);",
+      "const path = `${base}/models/${id}`;",
+      "const who = `${a} ${b}`;",
+    ].join("\n");
+    expect(found(src, "lib/x.ts", "prose")).toEqual(["prose: {} transcript lines could not be saved. The meeting is still open."]);
+  });
+
+  it("finds label fields in an option table, one word or more, and skips brands and ids", () => {
+    const src = `
+      const OPTIONS = [
+        { value: "lecture", label: "Study Notes" },
+        { value: "custom", label: "Custom" },
+        { value: "openai", label: "OpenAI" },
+        { value: "auto", label: t("a.b") },
+        { value: "x", shortLabel: "Auto" },
+      ];`;
+    expect(found(src, "lib/x.ts")).toEqual(["label label: Study Notes", "label label: Custom", "label shortLabel: Auto"]);
+  });
+
+  it("finds the label of a toast action", () => {
+    const src = `useToastStore.getState().setStickyToast(KEY, message, "info", { label: "Settings", onClick: () => open() });`;
+    expect(found(src, "hooks/x.ts")).toEqual(["label label: Settings"]);
+  });
+
+  it("finds a plural made by hand, in a template or in JSX, but not other two-way choices", () => {
+    const src = `
+      const a = \`\${n} line\${n === 1 ? "" : "s"}\`;
+      const b = n !== 1 ? "files" : "file";
+      const c = count > 1 ? "is" : "are";
+      const d = phase === 1 ? "detecting" : "done";
+      export const E = () => <p>{n} note{n === 1 ? "" : "s"}</p>;`;
+    expect(found(src, "lib/x.tsx").filter((x) => x.startsWith("plural"))).toHaveLength(4);
+  });
+
+  it("knows a plural pair from two different words", () => {
+    expect(isPluralPair("", "s")).toBe(true);
+    expect(isPluralPair("line", "lines")).toBe(true);
+    expect(isPluralPair("entries", "entry")).toBe(true);
+    expect(isPluralPair("is", "are")).toBe(true);
+    expect(isPluralPair("detecting", "done")).toBe(false);
   });
 
   it("finds English defaults of label, text and placeholder props in src/ui only", () => {

@@ -69,7 +69,7 @@
     "titleField": "Note title",
     "untitledPlaceholder": "Untitled note",
     "useAsContext": "Use as AI context",
-    "contextInfoLabel": "About using this note as AI context",
+    "contextInfoLabel": "using this note as AI context",
     "contextInfo": "Live answers and the workspace chat can draw on this note.",
     "moreMenu": "More for this note",
     "exportMarkdown": "Export as Markdown",
@@ -119,7 +119,7 @@
   "section": {
     "title": "Talking points",
     "info": "Notes you want in front of you during a call, and for answers to draw on when you turn on Use as AI context.",
-    "infoLabel": "About talking points",
+    "infoLabel": "talking points",
     "newNote": "New note",
     "loadFailed": "Talking points did not load: {{error}}",
     "none": "No notes yet.",

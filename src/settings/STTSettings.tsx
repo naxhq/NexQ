@@ -10,7 +10,8 @@ import { useMeetingStore } from "../stores/meetingStore";
 import { skipYouStt } from "../lib/audioMode";
 import {
   AUTO_STT_LANGUAGE,
-  STT_LANGUAGES,
+  sttLanguageName,
+  sttLanguageOptions,
   autoDetectProblem,
   cartesiaSupportsLanguage,
   isDeepgramNova3,
@@ -237,10 +238,7 @@ export function STTSettings() {
         ? { name: inPerson ? t("setup.side.room") : t("setup.side.them"), language: meetingAudioConfig.them.language }
         : null,
     ].filter((note) => note !== null)
-  ).map(
-    (note) =>
-      `${note.name}: ${STT_LANGUAGES.find((l) => l.value === note.language)?.label ?? note.language}, set in Audio & Devices.`,
-  );
+  ).map((note) => t("language.ownNote", { side: note.name, language: sttLanguageName(note.language) }));
 
   const currentProviderOption = PROVIDER_OPTIONS.find(
     (p) => p.value === selectedProvider
@@ -1151,7 +1149,7 @@ export function STTSettings() {
         <SettingRow
           layout="stacked"
           label={t("language.label")}
-          help={{ body: t("language.help"), defaultValue: t("language.default") }}
+          help={{ body: t("language.help"), defaultValue: sttLanguageName("en-US") }}
         >
           <div>
             <Select
@@ -1160,10 +1158,7 @@ export function STTSettings() {
               value={sttLanguage}
               onChange={setSTTLanguage}
               describedBy={autoDetectionSelected || showAutoDetectionWarning ? "provider-stt-auto-description" : undefined}
-              options={STT_LANGUAGES.map((lang) => ({
-                value: lang.value,
-                label: lang.value === AUTO_STT_LANGUAGE ? t("language.auto") : lang.label,
-              }))}
+              options={sttLanguageOptions()}
             />
             {(autoDetectionSelected || showAutoDetectionWarning) && (
               <div

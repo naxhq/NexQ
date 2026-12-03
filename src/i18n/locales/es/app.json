@@ -6,7 +6,10 @@
     "errorOverlay": "No se pudo cargar la superposición",
     "errorLauncher": "No se pudo cargar el lanzador",
     "errorWizard": "No se pudo cargar el asistente de configuración",
-    "errorSettings": "No se pudo cargar la configuración"
+    "errorSettings": "No se pudo cargar la configuración",
+    "transcriptLinesUnsaved_one": "No se pudo guardar {{count}} línea de la transcripción. La reunión sigue abierta. Vuelve a pulsar Finalizar.",
+    "transcriptLinesUnsaved_many": "No se pudieron guardar {{count}} líneas de la transcripción. La reunión sigue abierta. Vuelve a pulsar Finalizar.",
+    "transcriptLinesUnsaved_other": "No se pudieron guardar {{count}} líneas de la transcripción. La reunión sigue abierta. Vuelve a pulsar Finalizar."
   },
   "common": {
     "close": "Cerrar",
@@ -326,7 +329,10 @@
     "generateFailed": "No se pudo generar la respuesta de IA",
     "notOnScreen": "Esas líneas no están en pantalla. Abre la transcripción para verlas.",
     "tooManyLines": "Puedes elegir hasta {{max}} líneas de la transcripción a la vez. Quita algunas para agregar más.",
-    "tooMuchText": "Es más texto del que cabe en una sola solicitud. Elige menos líneas."
+    "tooMuchText": "Es más texto del que cabe en una sola solicitud. Elige menos líneas.",
+    "selectedLines_one": "{{count}} línea seleccionada",
+    "selectedLines_many": "{{count}} líneas seleccionadas",
+    "selectedLines_other": "{{count}} líneas seleccionadas"
   },
   "postMeeting": {
     "unknownError": "error desconocido",
@@ -451,13 +457,13 @@
       "live": "El resumen automático y los títulos de IA ahora se generan durante y después de cada reunión con {{provider}}."
     },
     "summary": {
-      "after": "El resumen automático ahora se genera después de cada reunión con {{provider}}.",
-      "live": "El resumen automático ahora se genera después de cada reunión con {{provider}}."
+      "after": "El resumen automático ahora se genera después de cada reunión con {{provider}}."
     },
     "titles": {
       "after": "Los títulos de IA ahora se generan después de cada reunión con {{provider}}.",
       "live": "Los títulos de IA ahora se generan durante y después de cada reunión con {{provider}}."
-    }
+    },
+    "settings": "Configuración"
   },
   "pills": {
     "documents_one": "{{count}} documento",

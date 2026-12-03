@@ -1,32 +1,77 @@
 import type { STTProviderType } from "./types";
 import cases from "./autoDetectCases.json";
-import i18n from "../i18n";
+import i18n, { SOURCE_LANGUAGE, intlLocale } from "../i18n";
 
 export const AUTO_STT_LANGUAGE = "auto";
 
+/**
+ * The languages the transcription pickers offer. `value` is what is saved in the config and sent to the
+ * engines (never translated); `names` is the code Intl.DisplayNames turns into a name in the UI language
+ * ("American English", "Spanisch"), so no English names are typed here. See sttLanguageName.
+ */
 export const STT_LANGUAGES = [
-  { value: AUTO_STT_LANGUAGE, label: "Auto-detect" },
-  { value: "en-US", label: "English (US)" },
-  { value: "en-GB", label: "English (UK)" },
-  { value: "es-ES", label: "Spanish" },
-  { value: "fr-FR", label: "French" },
-  { value: "de-DE", label: "German" },
-  { value: "it-IT", label: "Italian" },
-  { value: "pt-BR", label: "Portuguese (Brazil)" },
-  { value: "ja-JP", label: "Japanese" },
-  { value: "zh-CN", label: "Chinese (Simplified)" },
-  { value: "ko-KR", label: "Korean" },
-  { value: "nl-NL", label: "Dutch" },
-  { value: "hi-IN", label: "Hindi" },
-  { value: "ru-RU", label: "Russian" },
-  { value: "uk-UA", label: "Ukrainian" },
-  { value: "ar-SA", label: "Arabic" },
-  { value: "tr-TR", label: "Turkish" },
-  { value: "pl-PL", label: "Polish" },
-  { value: "cs-CZ", label: "Czech" },
-  { value: "sv-SE", label: "Swedish" },
-  { value: "vi-VN", label: "Vietnamese" },
+  { value: AUTO_STT_LANGUAGE, names: "" },
+  { value: "en-US", names: "en-US" },
+  { value: "en-GB", names: "en-GB" },
+  { value: "es-ES", names: "es" },
+  { value: "fr-FR", names: "fr" },
+  { value: "de-DE", names: "de" },
+  { value: "it-IT", names: "it" },
+  { value: "pt-BR", names: "pt-BR" },
+  { value: "ja-JP", names: "ja" },
+  { value: "zh-CN", names: "zh-Hans" },
+  { value: "ko-KR", names: "ko" },
+  { value: "nl-NL", names: "nl" },
+  { value: "hi-IN", names: "hi" },
+  { value: "ru-RU", names: "ru" },
+  { value: "uk-UA", names: "uk" },
+  { value: "ar-SA", names: "ar" },
+  { value: "tr-TR", names: "tr" },
+  { value: "pl-PL", names: "pl" },
+  { value: "cs-CZ", names: "cs" },
+  { value: "sv-SE", names: "sv" },
+  { value: "vi-VN", names: "vi" },
 ];
+
+/** The BCP 47 tag Intl should use for the current UI language. */
+function uiLocale(): string {
+  return intlLocale(i18n.language || SOURCE_LANGUAGE);
+}
+
+/**
+ * A transcription language as a person reads it, in the UI language: "Spanish" / "Spanisch" / "スペイン語".
+ * "auto" is "Auto-detect" from the catalog. A code this list does not have is shown as it is. The
+ * saved value never changes, only what is shown.
+ */
+export function sttLanguageName(value: string, locale: string = uiLocale()): string {
+  if (value === AUTO_STT_LANGUAGE) return i18n.t("common:language.autoDetect");
+  const entry = STT_LANGUAGES.find((l) => l.value === value);
+  if (!entry) return value;
+  try {
+    return new Intl.DisplayNames([locale], { type: "language" }).of(entry.names) ?? value;
+  } catch {
+    return value;
+  }
+}
+
+/** The options of a transcription-language picker, named in the UI language (Auto-detect first). */
+export function sttLanguageOptions(locale: string = uiLocale()): { value: string; label: string }[] {
+  const names = (() => {
+    try {
+      return new Intl.DisplayNames([locale], { type: "language" });
+    } catch {
+      return null;
+    }
+  })();
+  return STT_LANGUAGES.map((l) => {
+    if (l.value === AUTO_STT_LANGUAGE) return { value: l.value, label: i18n.t("common:language.autoDetect") };
+    try {
+      return { value: l.value, label: names?.of(l.names) ?? l.value };
+    } catch {
+      return { value: l.value, label: l.value };
+    }
+  });
+}
 
 /** The per-side picker's value for "use the shared transcription language". */
 export const SAME_AS_SHARED_LANGUAGE = "";

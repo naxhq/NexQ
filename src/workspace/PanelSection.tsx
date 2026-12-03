@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { ChevronDown, type LucideIcon } from "lucide-react";
 import { cn } from "../lib/utils";
-import { IconButton, InfoTip, Tooltip } from "../ui";
+import { HelpTip, IconButton, Tooltip } from "../ui";
 import { useT } from "../i18n";
 
 const KEY = "nexq.rightPanel.closed";
@@ -89,7 +89,7 @@ export function PanelSection({
             />
           </button>
         </h3>
-        {info && <InfoTip label={infoLabel ?? t("panel.about", { title: title.toLowerCase() })}>{info}</InfoTip>}
+        {info && <HelpTip label={infoLabel ?? title}>{info}</HelpTip>}
         <div className="ml-auto flex shrink-0 items-center gap-1">{action}</div>
       </div>
       <div id={bodyId} hidden={!open} className={cn("pt-1", bodyClassName)}>

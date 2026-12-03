@@ -84,6 +84,10 @@
         "label": "JSON",
         "description": "Structured data export"
       }
+    },
+    "scenarioFormats": {
+      "studyNotes": "Study Notes",
+      "meetingMinutes": "Meeting Minutes"
     }
   },
   "summary": {

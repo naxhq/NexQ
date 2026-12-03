@@ -61,5 +61,12 @@
     "teal": "Petrol",
     "moss": "Moosgrün",
     "stone": "Steingrau"
+  },
+  "language": {
+    "autoDetect": "Automatisch erkennen",
+    "autoShort": "Auto"
+  },
+  "llm": {
+    "custom": "Benutzerdefiniert"
   }
 }

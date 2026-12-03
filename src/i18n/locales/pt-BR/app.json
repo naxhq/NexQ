@@ -6,7 +6,10 @@
     "errorOverlay": "Falha ao carregar a sobreposição",
     "errorLauncher": "Falha ao carregar o lançador",
     "errorWizard": "Falha ao carregar o assistente de configuração",
-    "errorSettings": "Falha ao carregar as configurações"
+    "errorSettings": "Falha ao carregar as configurações",
+    "transcriptLinesUnsaved_one": "{{count}} linha da transcrição não pôde ser salva. A reunião continua aberta. Clique em Encerrar novamente.",
+    "transcriptLinesUnsaved_many": "{{count}} linhas da transcrição não puderam ser salvas. A reunião continua aberta. Clique em Encerrar novamente.",
+    "transcriptLinesUnsaved_other": "{{count}} linhas da transcrição não puderam ser salvas. A reunião continua aberta. Clique em Encerrar novamente."
   },
   "common": {
     "close": "Fechar",
@@ -326,7 +329,10 @@
     "generateFailed": "Não foi possível gerar a resposta da IA",
     "notOnScreen": "Essas linhas não estão na tela. Abra a transcrição para vê-las.",
     "tooManyLines": "Você pode escolher até {{max}} linhas da transcrição por vez. Limpe algumas para adicionar mais.",
-    "tooMuchText": "Isso é mais texto do que um pedido consegue levar. Escolha menos linhas."
+    "tooMuchText": "Isso é mais texto do que um pedido consegue levar. Escolha menos linhas.",
+    "selectedLines_one": "{{count}} linha selecionada",
+    "selectedLines_many": "{{count}} linhas selecionadas",
+    "selectedLines_other": "{{count}} linhas selecionadas"
   },
   "postMeeting": {
     "unknownError": "erro desconhecido",
@@ -451,13 +457,13 @@
       "live": "O Resumo automático e os títulos de IA agora são feitos durante e depois de cada reunião com {{provider}}."
     },
     "summary": {
-      "after": "O Resumo automático agora é feito depois de cada reunião com {{provider}}.",
-      "live": "O Resumo automático agora é feito depois de cada reunião com {{provider}}."
+      "after": "O Resumo automático agora é feito depois de cada reunião com {{provider}}."
     },
     "titles": {
       "after": "Os títulos de IA agora são feitos depois de cada reunião com {{provider}}.",
       "live": "Os títulos de IA agora são feitos durante e depois de cada reunião com {{provider}}."
-    }
+    },
+    "settings": "Configurações"
   },
   "pills": {
     "documents_one": "{{count}} documento",

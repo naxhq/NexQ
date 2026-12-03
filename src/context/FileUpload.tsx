@@ -4,7 +4,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { addFilesToWorkspace, supportedPaths } from "../workspace/addMaterial";
 import { cn } from "../lib/utils";
 import { useWorkspaceStore } from "../stores/workspaceStore";
-import { InfoTip } from "../ui";
+import { HelpTip } from "../ui";
 import i18n, { useT } from "../i18n";
 
 /** `paths`: what is being dragged over the window (Tauri says so when the drag enters it). */
@@ -131,7 +131,7 @@ export function FileUpload({ workspaceId: given, className, compact = false }: {
             {!compact && <span className="ui-meta block">{hint}</span>}
           </span>
         </button>
-        {compact && <InfoTip label={t("context.upload.aboutAdding")}>{hint}</InfoTip>}
+        {compact && <HelpTip label={t("context.upload.aboutAdding")}>{hint}</HelpTip>}
       </div>
       {message && (
         <p role="status" className="ui-meta mt-1.5 text-muted-foreground">

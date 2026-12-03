@@ -19,6 +19,7 @@ import { emptyDoc } from "./doc/model";
 import { SORT_IDS, sortMenuLabel, sortNotes, sortShortLabel } from "./noteSort";
 import { TipBody } from "./TipBody";
 import { useT } from "../i18n";
+import { DEFAULT_NOTE_TITLE, noteDisplayTitle } from "./noteTitle";
 import "./talkingPoints.css";
 
 /** With this many notes the list gets a search field. */
@@ -91,7 +92,7 @@ export function TalkingPointsEditor({ workspaceId, className, initialId = null, 
   };
 
   const create = async (init?: Parameters<ReturnType<typeof store.getState>["create"]>[1]) => {
-    const p = await store.getState().create(workspaceId, init ?? { title: "Untitled note", doc: emptyDoc() });
+    const p = await store.getState().create(workspaceId, init ?? { title: DEFAULT_NOTE_TITLE, doc: emptyDoc() });
     if (p) {
       setQuery("");
       setFreshId(init ? null : p.id);
@@ -271,7 +272,7 @@ export function TalkingPointsEditor({ workspaceId, className, initialId = null, 
 
       <ConfirmDialog
         open={!!delNote}
-        title={delNote ? t("delete.title", { title: delNote.title }) : t("delete.titleFallback")}
+        title={delNote ? t("delete.title", { title: noteDisplayTitle(delNote.title, t) }) : t("delete.titleFallback")}
         body={t("delete.body")}
         confirmLabel={t("delete.confirm")}
         tone="danger"
@@ -287,7 +288,7 @@ export function TalkingPointsEditor({ workspaceId, className, initialId = null, 
         open={!!copyNote}
         onClose={() => setCopyId(null)}
         title={t("editor.copyTitle")}
-        description={copyNote ? t("editor.copyDescription", { title: copyNote.title }) : undefined}
+        description={copyNote ? t("editor.copyDescription", { title: noteDisplayTitle(copyNote.title, t) }) : undefined}
         dismissible={!copyBusy}
         footer={
           <>

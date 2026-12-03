@@ -6,7 +6,9 @@
     "errorOverlay": "Failed to load overlay",
     "errorLauncher": "Failed to load launcher",
     "errorWizard": "Failed to load setup wizard",
-    "errorSettings": "Failed to load settings"
+    "errorSettings": "Failed to load settings",
+    "transcriptLinesUnsaved_one": "{{count}} transcript line could not be saved. The meeting is still open. Press End again.",
+    "transcriptLinesUnsaved_other": "{{count}} transcript lines could not be saved. The meeting is still open. Press End again."
   },
   "common": {
     "close": "Close",
@@ -322,7 +324,9 @@
     "generateFailed": "Couldn't generate AI response",
     "notOnScreen": "Those lines are not on screen. Open the transcript to see them.",
     "tooManyLines": "You can pick up to {{max}} transcript lines at a time. Clear some to add more.",
-    "tooMuchText": "That is more text than one request can carry. Pick fewer lines."
+    "tooMuchText": "That is more text than one request can carry. Pick fewer lines.",
+    "selectedLines_one": "{{count}} selected line",
+    "selectedLines_other": "{{count}} selected lines"
   },
   "postMeeting": {
     "unknownError": "unknown error",
@@ -445,13 +449,13 @@
       "live": "Auto-Summary and AI titles now run during and after each meeting with {{provider}}."
     },
     "summary": {
-      "after": "Auto-Summary now runs after each meeting with {{provider}}.",
-      "live": "Auto-Summary now runs after each meeting with {{provider}}."
+      "after": "Auto-Summary now runs after each meeting with {{provider}}."
     },
     "titles": {
       "after": "AI titles now run after each meeting with {{provider}}.",
       "live": "AI titles now run during and after each meeting with {{provider}}."
-    }
+    },
+    "settings": "Settings"
   },
   "pills": {
     "documents_one": "{{count}} document",

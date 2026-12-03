@@ -187,8 +187,6 @@
   "language": {
     "label": "Langue de transcription",
     "help": "La langue que les gens parlent. Les deux côtés l'utilisent, sauf si l'un a la sienne dans Audio et appareils. La détection automatique ne fonctionne qu'avec certains moteurs.",
-    "default": "anglais (États-Unis)",
-    "auto": "Détection automatique",
     "ownNote": "{{side}} : {{language}}, défini dans Audio et appareils.",
     "themSet": "Autres (défini dans Audio et appareils)",
     "roomSet": "Salle (défini dans Audio et appareils)",

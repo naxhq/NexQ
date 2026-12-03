@@ -187,8 +187,6 @@
   "language": {
     "label": "Idioma da transcrição",
     "help": "O idioma que as pessoas falam. Os dois lados o usam, a menos que um tenha o próprio em Áudio e dispositivos. A detecção automática só funciona com alguns mecanismos.",
-    "default": "Inglês (EUA)",
-    "auto": "Detecção automática",
     "ownNote": "{{side}}: {{language}}, definido em Áudio e dispositivos.",
     "themSet": "\"Outros\" (definido em Áudio e dispositivos)",
     "roomSet": "\"Sala\" (definido em Áudio e dispositivos)",

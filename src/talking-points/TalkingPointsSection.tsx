@@ -14,6 +14,7 @@ import type { TalkingPoint } from "../lib/types";
 import { countWords } from "./doc/model";
 import { TalkingPointsDialog } from "./TalkingPointsDialog";
 import { useT } from "../i18n";
+import { DEFAULT_NOTE_TITLE, noteDisplayTitle } from "./noteTitle";
 import "./talkingPoints.css";
 
 export function TalkingPointsSection({ workspaceId }: { workspaceId: string }) {
@@ -35,7 +36,7 @@ export function TalkingPointsSection({ workspaceId }: { workspaceId: string }) {
 
   const create = async () => {
     // "Untitled note" is the name stored for a note nobody named yet; the editor shows it as a placeholder
-    const p = await useTalkingPointsStore.getState().create(workspaceId, { title: "Untitled note" });
+    const p = await useTalkingPointsStore.getState().create(workspaceId, { title: DEFAULT_NOTE_TITLE });
     if (p) setEditor({ id: p.id });
   };
   const list = notes ?? [];
@@ -57,10 +58,10 @@ export function TalkingPointsSection({ workspaceId }: { workspaceId: string }) {
       <PanelRow
         key={n.id}
         look={noteLook}
-        title={n.title}
-        openLabel={n.title}
+        title={noteDisplayTitle(n.title, t)}
+        openLabel={noteDisplayTitle(n.title, t)}
         onOpen={go(() => setEditor({ id: n.id }))}
-        menuLabel={t("section.actionsFor", { title: n.title })}
+        menuLabel={t("section.actionsFor", { title: noteDisplayTitle(n.title, t) })}
         menuItems={items}
         meta={
           <>
@@ -109,7 +110,7 @@ export function TalkingPointsSection({ workspaceId }: { workspaceId: string }) {
       <TalkingPointsDialog key={editor?.id ?? "first"} open={editor !== null} onClose={() => setEditor(null)} workspaceId={workspaceId} initialId={editor?.id ?? null} />
       <ConfirmDialog
         open={deleting !== null}
-        title={deleting ? t("delete.title", { title: deleting.title }) : t("delete.titleFallback")}
+        title={deleting ? t("delete.title", { title: noteDisplayTitle(deleting.title, t) }) : t("delete.titleFallback")}
         body={t("delete.body")}
         confirmLabel={t("delete.confirm")}
         tone="danger"

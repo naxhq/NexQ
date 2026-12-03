@@ -33,7 +33,6 @@
   "language": {
     "label": "转录语言",
     "help": "两方所用的书写语言，除非某一方自行选择语言。自动检测只适用于少数引擎。",
-    "default": "英语（美国）",
     "and": "和",
     "defaultOption": "默认：{{language}}",
     "autoWontWorkOne": "自动检测不适用于：{{sides}}。请查看下方对应的卡片，或选择一种语言。",

@@ -161,7 +161,7 @@
     "saveFailed": "Die Anweisungen konnten nicht gespeichert werden: {{error}}",
     "title": "Anweisungen",
     "info": "Wie die KI in diesem Arbeitsbereich arbeiten soll: wer die Beteiligten sind, worauf sie sich konzentrieren soll, wie sie antwortet. Sie liest sie vor jeder Antwort hier.",
-    "infoLabel": "Über Anweisungen",
+    "infoLabel": "die Anweisungen",
     "edit": "Anweisungen bearbeiten",
     "none": "Noch keine.",
     "description": "Wie die KI in diesem Arbeitsbereich arbeiten soll.",
@@ -171,7 +171,6 @@
     "placeholder": "Wer die Beteiligten sind, worauf sie sich konzentrieren soll, wie sie antwortet."
   },
   "panel": {
-    "about": "Über {{title}}",
     "items": "Einträge",
     "showAllLabel": "Alle {{n}} {{noun}} anzeigen",
     "showAll": "Alle {{n}} anzeigen",
@@ -278,7 +277,7 @@
     "sheetTitle": "Dateien, Ordner und Werkzeuge",
     "title": "Bibliothek",
     "info": "Dateien, Ordner und Werkzeuge, die die KI in den Meetings und Chats dieses Arbeitsbereichs nutzen kann. Ein Entfernen hier entfernt sie nur aus diesem Arbeitsbereich, die Bibliothek behält sie.",
-    "infoLabel": "Über die Bibliothek",
+    "infoLabel": "die Bibliothek",
     "empty": "Hier ist noch nichts.",
     "yourFolders": "Ihre Ordner",
     "removeConfirmTitle": "{{title}} aus der Bibliothek entfernen?",

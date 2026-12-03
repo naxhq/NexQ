@@ -174,7 +174,7 @@ it("says which sides are transcribed in a language of their own, under the share
     },
   });
   render(<STTSettings />);
-  expect(screen.getByText("You: English (UK), set in Audio & Devices.")).toBeInTheDocument();
+  expect(screen.getByText("You: British English, set in Audio & Devices.")).toBeInTheDocument();
   expect(screen.getByText("Them: Spanish, set in Audio & Devices.")).toBeInTheDocument();
 
   // In-person meetings transcribe the room only.

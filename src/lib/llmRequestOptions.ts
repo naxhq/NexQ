@@ -2,12 +2,12 @@ import i18n from "../i18n";
 import type { LLMProviderType, ThinkingSetting } from "./types";
 import { isCliAgent } from "./cliAgents";
 
-/** The choices, in the order the select shows them. */
-export const THINKING_OPTIONS: { value: ThinkingSetting; label: string }[] = [
-  { value: "auto", label: "Auto" },
-  { value: "off", label: "Off" },
-  { value: "low", label: "Low" },
-  { value: "high", label: "High" },
+/** The choices, in the order the select shows them. Their names are in the catalog (settings:thinking.options.<value>). */
+export const THINKING_OPTIONS: { value: ThinkingSetting }[] = [
+  { value: "auto" },
+  { value: "off" },
+  { value: "low" },
+  { value: "high" },
 ];
 
 /** Providers that accept an advanced "Extra request JSON". */

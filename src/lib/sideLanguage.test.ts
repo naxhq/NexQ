@@ -53,7 +53,7 @@ describe("sideLanguageProblems / sideNotice", () => {
 
 describe("labels", () => {
   it("names languages and shortens them for a chip", () => {
-    expect(languageLabel("en-US")).toBe("English (US)");
+    expect(languageLabel("en-US")).toBe("American English");
     expect(languageLabel("xx-XX")).toBe("xx-XX");
     expect(languageShortLabel("auto")).toBe("Auto");
     expect(languageShortLabel("pt-BR")).toBe("PT-BR");

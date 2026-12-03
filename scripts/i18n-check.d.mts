@@ -28,9 +28,10 @@ export interface RawLiteral {
 export interface Allowlist {
   words?: string[];
   patterns?: string[];
-  files?: string[];
+  /** Files and folders left out of every scan, each with the reason (a bare path is the old form). */
+  files?: Array<string | { path: string; reason: string }>;
   /** English that stays on purpose: the file, a piece of the text, and why. */
-  logic?: Array<{ file: string; match?: string; kind?: string; reason: string }>;
+  logic?: Array<{ file: string; match?: string | string[]; kind?: string; reason: string }>;
 }
 export function flatten(tree: Record<string, unknown>): Map<string, string>;
 export function tokensOf(text: string): string[];
@@ -44,6 +45,8 @@ export function languageProgress(source: { namespaces: Record<string, Record<str
 export function stripComments(src: string): string;
 export function findRawLiterals(source: string): RawLiteral[];
 export function loadAllowlist(file?: string): Allowlist;
+export function isSkippedFile(name: string, allow: Allowlist): boolean;
+export function isPluralPair(a: string, b: string): boolean;
 export function isAllowed(text: string, allow: Allowlist): boolean;
 export function scanLiterals(files: string[], allow?: Allowlist): Array<{ file: string; line: number; kind: string; text: string }>;
 export function findLogicStrings(source: string, opts?: { file?: string }): RawLiteral[];

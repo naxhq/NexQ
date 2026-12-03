@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import i18n from "../i18n";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
 import { useToastStore } from "../stores/toastStore";
@@ -25,7 +26,7 @@ export function usePostMeetingNotice(enabled = true) {
     const notice = postMeetingNotice({ pending, autoSummary, aiTitles, llmProvider, llmModel, customLlmBaseUrl });
     if (notice.show) {
       useToastStore.getState().setStickyToast(NOTICE_KEY, notice.message, "info", {
-        label: "Settings",
+        label: i18n.t("app:postMeetingNotice.settings"),
         onClick: () => useMeetingStore.getState().openSettings("general"),
       });
       useConfigStore.getState().markPostMeetingNoticeShown();

@@ -6,7 +6,9 @@
     "errorOverlay": "Das Overlay konnte nicht geladen werden",
     "errorLauncher": "Der Launcher konnte nicht geladen werden",
     "errorWizard": "Der Einrichtungsassistent konnte nicht geladen werden",
-    "errorSettings": "Die Einstellungen konnten nicht geladen werden"
+    "errorSettings": "Die Einstellungen konnten nicht geladen werden",
+    "transcriptLinesUnsaved_one": "{{count}} Transkriptzeile konnte nicht gespeichert werden. Das Meeting ist noch geöffnet. Klicken Sie erneut auf „Beenden“.",
+    "transcriptLinesUnsaved_other": "{{count}} Transkriptzeilen konnten nicht gespeichert werden. Das Meeting ist noch geöffnet. Klicken Sie erneut auf „Beenden“."
   },
   "common": {
     "close": "Schließen",
@@ -322,7 +324,9 @@
     "generateFailed": "Die KI-Antwort konnte nicht erstellt werden",
     "notOnScreen": "Diese Zeilen sind nicht auf dem Bildschirm. Öffnen Sie das Transkript, um sie zu sehen.",
     "tooManyLines": "Sie können höchstens {{max}} Transkriptzeilen auf einmal auswählen. Heben Sie einige Auswahlen auf, um weitere hinzuzufügen.",
-    "tooMuchText": "Das ist mehr Text, als eine Anfrage tragen kann. Wählen Sie weniger Zeilen aus."
+    "tooMuchText": "Das ist mehr Text, als eine Anfrage tragen kann. Wählen Sie weniger Zeilen aus.",
+    "selectedLines_one": "{{count}} ausgewählte Zeile",
+    "selectedLines_other": "{{count}} ausgewählte Zeilen"
   },
   "postMeeting": {
     "unknownError": "unbekannter Fehler",
@@ -445,13 +449,13 @@
       "live": "Automatische Zusammenfassung und KI-Titel laufen jetzt während und nach jedem Meeting mit {{provider}}."
     },
     "summary": {
-      "after": "Die automatische Zusammenfassung läuft jetzt nach jedem Meeting mit {{provider}}.",
-      "live": "Die automatische Zusammenfassung läuft jetzt nach jedem Meeting mit {{provider}}."
+      "after": "Die automatische Zusammenfassung läuft jetzt nach jedem Meeting mit {{provider}}."
     },
     "titles": {
       "after": "KI-Titel werden jetzt nach jedem Meeting mit {{provider}} erstellt.",
       "live": "KI-Titel werden jetzt während und nach jedem Meeting mit {{provider}} erstellt."
-    }
+    },
+    "settings": "Einstellungen"
   },
   "pills": {
     "documents_one": "{{count}} Dokument",

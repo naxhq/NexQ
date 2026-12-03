@@ -333,6 +333,7 @@ export function exportMeetingMinutes(meeting: Meeting): string {
 // ── Scenario-specific export registry ────────────────────────────────────────
 
 interface ScenarioExportFormat {
+  /** The name of the format in the UI language (the menu item, the save dialog's filter and file name). The file's own text stays English, like every other export. */
   label: string;
   extension: string;
   fn: (meeting: Meeting) => string;
@@ -341,9 +342,9 @@ interface ScenarioExportFormat {
 export function getScenarioExportFormat(scenario: AIScenario | undefined): ScenarioExportFormat | null {
   switch (scenario) {
     case "lecture":
-      return { label: "Study Notes", extension: "md", fn: exportStudyNotes };
+      return { label: i18n.t("meeting:export.scenarioFormats.studyNotes"), extension: "md", fn: exportStudyNotes };
     case "team_meeting":
-      return { label: "Meeting Minutes", extension: "md", fn: exportMeetingMinutes };
+      return { label: i18n.t("meeting:export.scenarioFormats.meetingMinutes"), extension: "md", fn: exportMeetingMinutes };
     default:
       return null;
   }
@@ -393,7 +394,7 @@ export async function exportMeetingAsSRT(meeting: Meeting): Promise<boolean> {
   return saveExportFile({
     defaultName: meeting.title,
     extension: "srt",
-    filterLabel: "SRT Subtitles",
+    filterLabel: i18n.t("meeting:export.formats.srt.label"),
     content: exportToSRT(transcriptOf(meeting), startMs, meeting.speakers),
   });
 }
@@ -402,7 +403,7 @@ export async function exportMeetingAsVTT(meeting: Meeting): Promise<boolean> {
   return saveExportFile({
     defaultName: meeting.title,
     extension: "vtt",
-    filterLabel: "WebVTT Subtitles",
+    filterLabel: i18n.t("meeting:export.formats.vtt.label"),
     content: exportToVTT(transcriptOf(meeting), meetingStartMs(meeting), meeting.speakers),
   });
 }

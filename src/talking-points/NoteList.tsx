@@ -3,6 +3,7 @@ import { GripVertical, MoreHorizontal, Sparkles } from "lucide-react";
 import type { TalkingPoint } from "../lib/types";
 import { Menu, Tooltip, type MenuItemSpec } from "../ui";
 import { useT } from "../i18n";
+import { noteDisplayTitle } from "./noteTitle";
 import { TipBody } from "./TipBody";
 import { cn } from "../lib/utils";
 import { countWords } from "./doc/model";
@@ -48,7 +49,7 @@ export function NoteList({ notes, selectedId, onSelect, onReorder, onDuplicate, 
     const to = from + delta;
     if (from < 0 || to < 0 || to >= ids.length) return;
     onReorder(moveItem(ids, from, to));
-    setSaid(t("list.movedTo", { title: notes[from].title, position: to + 1, total: ids.length }));
+    setSaid(t("list.movedTo", { title: noteDisplayTitle(notes[from].title, t), position: to + 1, total: ids.length }));
     // keep focus on the grip of the moved row once it re-rendered
     requestAnimationFrame(() => grips.current.get(id)?.focus());
   };
@@ -91,7 +92,7 @@ export function NoteList({ notes, selectedId, onSelect, onReorder, onDuplicate, 
     setDrag(null);
     if (commit && d && d.target !== d.from) {
       onReorder(moveItem(ids, d.from, d.target));
-      setSaid(t("list.movedTo", { title: notes[d.from].title, position: d.target + 1, total: ids.length }));
+      setSaid(t("list.movedTo", { title: noteDisplayTitle(notes[d.from].title, t), position: d.target + 1, total: ids.length }));
     }
   };
 
@@ -162,7 +163,7 @@ export function NoteList({ notes, selectedId, onSelect, onReorder, onDuplicate, 
                     else grips.current.delete(n.id);
                   }}
                   type="button"
-                  aria-label={t("list.reorder", { title: n.title })}
+                  aria-label={t("list.reorder", { title: noteDisplayTitle(n.title, t) })}
                   onPointerDown={(e) => onGripDown(e, n.id)}
                   onPointerMove={onGripMove}
                   onPointerUp={() => finish(true)}
@@ -185,7 +186,7 @@ export function NoteList({ notes, selectedId, onSelect, onReorder, onDuplicate, 
                 onClick={() => onSelect(n.id)}
                 className="min-w-0 flex-1 rounded-md py-2 pl-4 pr-1 text-left outline-none ui-focus ui-r-md"
               >
-                <span className={cn("ui-body block truncate", selected && "font-semibold")}>{n.title}</span>
+                <span className={cn("ui-body block truncate", selected && "font-semibold")}>{noteDisplayTitle(n.title, t)}</span>
                 <span className="ui-meta flex items-center gap-2 text-muted-foreground">
                   <span className="shrink-0">{t("words", { count: words })}</span>
                   {n.in_context && (
@@ -197,15 +198,15 @@ export function NoteList({ notes, selectedId, onSelect, onReorder, onDuplicate, 
                 </span>
               </button>
               <Menu
-                label={t("list.actionsFor", { title: n.title })}
+                label={t("list.actionsFor", { title: noteDisplayTitle(n.title, t) })}
                 align="end"
                 items={items}
                 renderTrigger={(props) => (
-                  <Tooltip content={<TipBody name={t("list.actionsFor", { title: n.title })} help={t("help.rowActions")} />}>
+                  <Tooltip content={<TipBody name={t("list.actionsFor", { title: noteDisplayTitle(n.title, t) })} help={t("help.rowActions")} />}>
                     <button
                       {...props}
                       type="button"
-                      aria-label={t("list.actionsFor", { title: n.title })}
+                      aria-label={t("list.actionsFor", { title: noteDisplayTitle(n.title, t) })}
                       className="mr-1.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-background/70 hover:text-foreground ui-focus ui-r-md"
                     >
                       <MoreHorizontal className="h-4 w-4" aria-hidden />

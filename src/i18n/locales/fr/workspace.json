@@ -169,7 +169,7 @@
     "saveFailed": "Impossible d'enregistrer les instructions : {{error}}",
     "title": "Instructions",
     "info": "Comment l'IA doit travailler dans cet espace de travail : qui sont les personnes, sur quoi se concentrer, comment répondre. Elle les lit avant chaque réponse ici.",
-    "infoLabel": "À propos des instructions",
+    "infoLabel": "les instructions",
     "edit": "Modifier les instructions",
     "none": "Aucune pour le moment.",
     "description": "Comment l'IA doit travailler dans cet espace de travail.",
@@ -179,7 +179,6 @@
     "placeholder": "Qui sont les personnes, sur quoi se concentrer, comment répondre."
   },
   "panel": {
-    "about": "À propos de {{title}}",
     "items": "éléments",
     "showAllLabel": "Afficher les {{n}} {{noun}}",
     "showAll": "Afficher les {{n}}",
@@ -291,7 +290,7 @@
     "sheetTitle": "Fichiers, dossiers et outils",
     "title": "Bibliothèque",
     "info": "Fichiers, dossiers et outils que l'IA peut utiliser dans les réunions et les chats de cet espace de travail. En retirer un ici le retire de cet espace de travail seulement ; la bibliothèque le conserve.",
-    "infoLabel": "À propos de la bibliothèque",
+    "infoLabel": "la bibliothèque",
     "empty": "Rien ici pour le moment.",
     "yourFolders": "vos dossiers",
     "removeConfirmTitle": "Retirer {{title}} de la bibliothèque ?",

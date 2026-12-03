@@ -33,7 +33,6 @@
   "language": {
     "label": "Transkriptionssprache",
     "help": "Die Sprache, in der beide Seiten geschrieben werden, sofern eine Seite nicht ihre eigene wählt. Die automatische Erkennung funktioniert nur mit einigen Engines.",
-    "default": "Englisch (USA)",
     "and": "und",
     "defaultOption": "Standard: {{language}}",
     "autoWontWorkOne": "Die automatische Erkennung funktioniert nicht für {{sides}}. Sehen Sie sich die Karte unten an oder wählen Sie eine Sprache.",

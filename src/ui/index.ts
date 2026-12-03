@@ -7,7 +7,6 @@ export { TruncateTip, type TruncateTipProps } from "./TruncateTip";
 export { HelpTip, HELP_HOVER_DELAY_MS, type HelpContent, type HelpTipProps } from "./HelpTip";
 export { Term, type TermProps } from "./Term";
 export { SettingRow, type SettingRowProps, type SettingRowIds } from "./SettingRow";
-export { InfoTip, type InfoTipProps } from "./InfoTip";
 export { Button, IconButton, buttonBase, buttonClasses, iconButtonClasses, type ButtonProps, type IconButtonProps, type ButtonVariant, type ButtonSize } from "./Button";
 export { Dialog, ConfirmDialog, ModalLayer, buttonClass, type DialogProps, type ConfirmDialogProps } from "./Dialog";
 export { SlideOver, type SlideOverProps } from "./SlideOver";

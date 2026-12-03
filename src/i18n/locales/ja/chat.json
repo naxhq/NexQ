@@ -267,6 +267,7 @@
     "stopFailed": "回答を停止できませんでした: {{error}}",
     "itemFailed": "その項目を変更できませんでした: {{error}}",
     "meetingUseFailed": "その会議を使用できませんでした: {{error}}",
-    "meetingLeaveOutFailed": "その会議を除外できませんでした: {{error}}"
+    "meetingLeaveOutFailed": "その会議を除外できませんでした: {{error}}",
+    "toolNotRun": "{{server}}: {{tool}}は実行されませんでした: {{reason}}"
   }
 }

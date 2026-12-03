@@ -153,7 +153,7 @@
     "saveFailed": "无法保存指令：{{error}}",
     "title": "指令",
     "info": "AI 在此工作区中该如何工作：涉及哪些人、重点关注什么、如何回答。它在这里每次回答之前都会先读一遍。",
-    "infoLabel": "关于指令",
+    "infoLabel": "指令",
     "edit": "编辑指令",
     "none": "暂无。",
     "description": "AI 在此工作区中该如何工作。",
@@ -163,7 +163,6 @@
     "placeholder": "涉及哪些人、重点关注什么、如何回答。"
   },
   "panel": {
-    "about": "关于 {{title}}",
     "items": "条目",
     "showAllLabel": "显示全部 {{n}} 个{{noun}}",
     "showAll": "显示全部 {{n}} 个",
@@ -265,7 +264,7 @@
     "sheetTitle": "文件、文件夹和工具",
     "title": "资料库",
     "info": "AI 在此工作区的会议和聊天中可以使用的文件、文件夹和工具。在这里移除某一项，只会把它从此工作区移除；资料库中仍会保留它。",
-    "infoLabel": "关于资料库",
+    "infoLabel": "资料库",
     "empty": "这里还没有内容。",
     "yourFolders": "你的文件夹",
     "removeConfirmTitle": "从资料库中移除 {{title}}？",

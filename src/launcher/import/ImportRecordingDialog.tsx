@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FileAudio, Loader2 } from "lucide-react";
 import { Button, Dialog, Select, Tooltip } from "../../ui";
-import { useT } from "../../i18n";
+import { intlLocale, useLanguage, useT } from "../../i18n";
 import { KeyActionTip } from "../KeyActionTip";
-import { STT_LANGUAGES } from "../../lib/sttLanguages";
+import { sttLanguageOptions } from "../../lib/sttLanguages";
 import { listImportProviders, pickMediaFile, probeMediaFile, startImport } from "../../lib/ipc";
 import { messageOf } from "../../lib/plainError";
 import { useConfigStore } from "../../stores/configStore";
@@ -140,7 +140,8 @@ export function ImportRecordingDialog() {
     }
   };
 
-  const languages = useMemo(() => STT_LANGUAGES.map((l) => ({ value: l.value, label: l.label })), []);
+  const uiLanguage = useLanguage();
+  const languages = useMemo(() => sttLanguageOptions(intlLocale(uiLanguage)), [uiLanguage]);
   const workspaceOptions = useMemo(() => choosable.map((w) => ({ value: w.id, label: w.name })), [choosable]);
   const nothingUsable = options.length > 0 && options.every((o) => !o.available);
 

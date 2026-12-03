@@ -52,7 +52,7 @@ export function ThinkingSettings({ provider }: { provider: LLMProviderType }) {
           className="w-44"
           value={thinking}
           onChange={(v) => setThinking(provider, normalizeThinking(v) as ThinkingSetting)}
-          options={THINKING_OPTIONS.map((o) => ({ value: o.value, label: t(`thinking.options.${o.value}`, { defaultValue: o.label }) }))}
+          options={THINKING_OPTIONS.map((o) => ({ value: o.value, label: t(`thinking.options.${o.value}`) }))}
         />
       </SettingRow>
 

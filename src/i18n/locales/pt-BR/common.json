@@ -65,5 +65,12 @@
     "teal": "Verde-azulado",
     "moss": "Musgo",
     "stone": "Pedra"
+  },
+  "language": {
+    "autoDetect": "Detecção automática",
+    "autoShort": "Auto"
+  },
+  "llm": {
+    "custom": "Personalizado"
   }
 }

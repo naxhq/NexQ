@@ -282,6 +282,7 @@
     "stopFailed": "Couldn't stop the answer: {{error}}",
     "itemFailed": "Couldn't change that item: {{error}}",
     "meetingUseFailed": "Couldn't use that meeting: {{error}}",
-    "meetingLeaveOutFailed": "Couldn't leave out that meeting: {{error}}"
+    "meetingLeaveOutFailed": "Couldn't leave out that meeting: {{error}}",
+    "toolNotRun": "{{server}}: {{tool}} was not run: {{reason}}"
   }
 }

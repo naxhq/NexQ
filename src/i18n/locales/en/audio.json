@@ -33,7 +33,6 @@
   "language": {
     "label": "Transcription language",
     "help": "The language both sides are written in, unless a side picks its own. Auto-detect works with a few engines only.",
-    "default": "English (US)",
     "and": "and",
     "defaultOption": "Default: {{language}}",
     "autoWontWorkOne": "Auto-detect won't work for {{sides}}. See its card below, or pick a language.",

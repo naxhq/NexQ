@@ -65,5 +65,12 @@
     "teal": "Sarcelle",
     "moss": "Mousse",
     "stone": "Pierre"
+  },
+  "language": {
+    "autoDetect": "Détection automatique",
+    "autoShort": "Auto"
+  },
+  "llm": {
+    "custom": "Personnalisé"
   }
 }

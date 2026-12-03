@@ -3,6 +3,8 @@ import { execFileSync } from "child_process";
 import { readFileSync, writeFileSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
+import { loadCatalogs } from "./i18n-check.mjs";
+import { releaseBlockers, statusReport } from "./i18n-status.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, "..");
@@ -33,6 +35,16 @@ function run(cmd, args, opts = {}) {
     ...opts,
   });
 }
+
+// 0. Translations: every shipped language (and the six Preview languages) must be 100% before a tag
+// is made, so no release goes out with English showing in a translated window. Read-only, so it also runs in a dry run.
+const blockers = releaseBlockers(statusReport(loadCatalogs()));
+if (blockers.length) {
+  console.error("Release stopped: these languages do not have every English key yet (npm run i18n:status <code>):");
+  for (const b of blockers) console.error(`  ${b.lang} ${b.name}: ${b.done} of ${b.total} keys (${b.percent}%)`);
+  process.exit(1);
+}
+console.log("Translations: every language is at 100%.\n");
 
 // 1. Read last git tag
 let lastTag = "";

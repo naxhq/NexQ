@@ -61,5 +61,12 @@
     "teal": "Teal",
     "moss": "Moss",
     "stone": "Stone"
+  },
+  "language": {
+    "autoDetect": "Auto-detect",
+    "autoShort": "Auto"
+  },
+  "llm": {
+    "custom": "Custom"
   }
 }

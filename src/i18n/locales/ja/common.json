@@ -57,5 +57,12 @@
     "teal": "ティール",
     "moss": "モス",
     "stone": "ストーン"
+  },
+  "language": {
+    "autoDetect": "自動検出",
+    "autoShort": "自動"
+  },
+  "llm": {
+    "custom": "カスタム"
   }
 }

@@ -55,9 +55,9 @@ export function selectedBubbleCount(segments: TranscriptSegment[], selectedIds: 
   return transcriptBubbles(segments, selectedIds).filter((b) => bubbleIds(b).some((id) => selected.has(id))).length;
 }
 
-/** "3 selected lines", "1 selected line". */
+/** "3 selected lines", "1 selected line" (a plural in the catalog, so each language uses its own forms). */
 export function selectedLinesLabel(count: number): string {
-  return `${count} selected ${count === 1 ? "line" : "lines"}`;
+  return i18n.t("app:selection.selectedLines", { count });
 }
 
 export type PickKind =
