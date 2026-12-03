@@ -21,7 +21,13 @@ NexQ is MIT licensed ([LICENSE](LICENSE)). It includes or links the software bel
 | `toml_edit` | Adds NexQ to Codex's settings file without changing the rest of the file | MIT or Apache-2.0 | [toml-rs/toml](https://github.com/toml-rs/toml) |
 | `hyper-util` | Reads the system proxy setting and decides which requests use it | MIT | [hyperium/hyper-util](https://github.com/hyperium/hyper-util) |
 | `tokio-socks` | Connects through SOCKS5 proxies | MIT | [sticnarf/tokio-socks](https://github.com/sticnarf/tokio-socks) |
+<<<<<<< HEAD
 | `base64` | Encodes proxy sign-in details and other small pieces of data | MIT or Apache-2.0 | [marshallpierce/rust-base64](https://github.com/marshallpierce/rust-base64) |
+=======
+| `icalendar` | Reads the calendar file behind a calendar link (Google, Outlook) | MIT or Apache-2.0 | [hoodie/icalendar-rs](https://github.com/hoodie/icalendar-rs) |
+| `rrule` | Works out the dates of repeating events | MIT or Apache-2.0 | [fmeringdal/rust-rrule](https://github.com/fmeringdal/rust-rrule) |
+| `chrono-tz` | Time zone rules, so an event shows at the right local time | MIT or Apache-2.0 | [chronotope/chrono-tz](https://github.com/chronotope/chrono-tz) |
+>>>>>>> feat/hp-calendar
 
 ## Rust crates added in 3.3.0
 

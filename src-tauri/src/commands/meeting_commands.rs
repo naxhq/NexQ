@@ -739,9 +739,13 @@ pub async fn start_meeting(
     // A requested workspace that is unknown or archived falls back to the default one, and
     // the response says so (`workspace_notice`): a meeting always starts when the database
     // is open. The meeting and its home are created in one transaction: no orphan row.
-    let (meeting, workspace_notice) = create_meeting_filed(db.connection(), &title, workspace_id.as_deref(), crate::workspace::available())?;
+    let (mut meeting, workspace_notice) = create_meeting_filed(db.connection(), &title, workspace_id.as_deref(), crate::workspace::available())?;
     // every title a meeting starts with is a placeholder (a default or a detected call's name)
     crate::meeting_title::mark_title_source(db.connection(), &meeting.id, crate::meeting_title::AUTO);
+    // a calendar event that is on now (or about to start) names the meeting and lists its attendees
+    if let Some(event_title) = crate::calendar::apply_on_start(db.connection(), &meeting.id) {
+        meeting.title = event_title;
+    }
     state.meeting_active.store(true, Ordering::SeqCst);
     state.workspace_chat.cancel_recaps(); // recaps never run in a meeting
 

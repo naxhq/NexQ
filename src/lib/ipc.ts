@@ -26,6 +26,8 @@ import type {
   ThemAudioSource,
   ThemSourceStatus,
   MeetingPromptInfo,
+  CalendarStatus,
+  NextCalendarEvent,
   StealthSupport,
   SpeakerModelStatus,
   LogInfo,
@@ -1023,6 +1025,36 @@ export async function hasProxyPassword(): Promise<boolean> {
 /** Network: one request to a well-known HTTPS host through the setting in force. */
 export async function testProxyConnection(): Promise<ProxyTestResult> {
   return invoke<ProxyTestResult>("test_proxy_connection");
+}
+
+/** Calendar: the links added and when each was last read. A link is never returned, only its masked form. */
+export async function getCalendarStatus(): Promise<CalendarStatus> {
+  return invoke<CalendarStatus>("get_calendar_status");
+}
+
+/** Calendar: add a calendar from its secret link. The link is read first; a wrong one is refused with a sentence. */
+export async function addCalendarFeed(url: string): Promise<CalendarStatus> {
+  return invoke<CalendarStatus>("add_calendar_feed", { url });
+}
+
+/** Calendar: forget a calendar and its link. */
+export async function removeCalendarFeed(slot: number): Promise<CalendarStatus> {
+  return invoke<CalendarStatus>("remove_calendar_feed", { slot });
+}
+
+/** Calendar: read every calendar now. */
+export async function refreshCalendar(): Promise<CalendarStatus> {
+  return invoke<CalendarStatus>("refresh_calendar");
+}
+
+/** Calendar: the event running now or the first one in the next 24 hours. */
+export async function getNextCalendarEvent(): Promise<NextCalendarEvent | null> {
+  return invoke<NextCalendarEvent | null>("get_next_calendar_event");
+}
+
+/** Calendar: open an event's join link in the default browser. */
+export async function openCalendarJoin(eventId: string): Promise<void> {
+  return invoke("open_calendar_join", { eventId });
 }
 
 /** The call the meeting prompt is about, if one is in progress. */
