@@ -1,0 +1,20 @@
+// One namespace per area of the app. A new area is one line here plus
+// src/i18n/locales/en/<name>.json (the file is empty at first: `{}`).
+// Strings that belong to no single area go in "common"; help copy for terms used on
+// several screens goes in "help" (see src/help/glossary.ts).
+export const NAMESPACES = [
+  "common",
+  "help",
+  "settings",
+  "launcher",
+  "overlay",
+  "workspace",
+  "wizard",
+  "meeting",
+  "stats",
+  "calendar",
+] as const;
+
+export type Namespace = (typeof NAMESPACES)[number];
+
+export const DEFAULT_NAMESPACE: Namespace = "common";

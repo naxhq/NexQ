@@ -1,0 +1,10 @@
+{
+  "help": {
+    "about": "About {{label}}",
+    "default": "Default: {{value}}",
+    "learnMore": "Learn more",
+    "learnMoreAbout": "Learn more about {{label}}"
+  },
+  "on": "On",
+  "off": "Off"
+}
