@@ -36,6 +36,7 @@ import { PersonalSourcesEditor } from "../sources/PersonalSourcesEditor";
 import { VocabularySettings } from "./VocabularySettings";
 import { OtherAppsSettings } from "./OtherAppsSettings";
 import { NavLabel } from "./NavLabel";
+import { onOpenSettingsTab } from "./settingsNav";
 
 type SettingsTab = "meeting_audio" | "vocabulary" | "llm" | "stt" | "translation" | "ai_actions" | "context_strategy" | "scenarios" | "noise_presets" | "confidence" | "personal_sources" | "live_notes" | "other_apps" | "hotkeys" | "general" | "about";
 
@@ -113,6 +114,14 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
   useEffect(() => {
     useMeetingStore.setState({ settingsTab: null });
   }, []);
+  // A page can ask for another tab ("Edit vocabulary" on the Deepgram card).
+  useEffect(
+    () =>
+      onOpenSettingsTab((tab) => {
+        if (TAB_GROUPS.some((g) => g.items.some((i) => i.id === tab))) setActiveTab(tab as SettingsTab);
+      }),
+    [],
+  );
   const [isVisible, setIsVisible] = useState(false);
   const backdropRef = useRef<HTMLDivElement>(null);
 

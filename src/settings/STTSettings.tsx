@@ -60,6 +60,9 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { LocalModelManager } from "./LocalModelManager";
+import { KeytermsFromVocabularyRow } from "./KeytermsFromVocabularyRow";
+import { SpeakersLinkRow } from "./SpeakersLinkRow";
+import { GroqExtraPrompt } from "./GroqExtraPrompt";
 import { open } from "@tauri-apps/plugin-shell";
 import { WHISPER_LIVE_NOTE } from "../lib/whisperLive";
 
@@ -227,7 +230,7 @@ interface DeepgramPreset {
   config: DeepgramConfig;
 }
 
-const DEEPGRAM_PRESETS: DeepgramPreset[] = [
+export const DEEPGRAM_PRESETS: DeepgramPreset[] = [
   {
     id: "default",
     label: "Default",
@@ -285,7 +288,7 @@ const DEEPGRAM_PRESETS: DeepgramPreset[] = [
   },
 ];
 
-function configMatchesPreset(config: DeepgramConfig, preset: DeepgramConfig): boolean {
+export function configMatchesPreset(config: DeepgramConfig, preset: DeepgramConfig): boolean {
   return (
     config.model === preset.model &&
     config.smart_format === preset.smart_format &&
@@ -1529,9 +1532,7 @@ function PauseThresholdSetting() {
 function DeepgramAdvancedSettings() {
   const deepgramConfig = useConfigStore((s) => s.deepgramConfig);
   const setDeepgramConfig = useConfigStore((s) => s.setDeepgramConfig);
-  const setSpeakers = useConfigStore((s) => s.setSpeakers);
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [keytermInput, setKeytermInput] = useState("");
 
   const activePresetId = DEEPGRAM_PRESETS.find((p) =>
     configMatchesPreset(deepgramConfig, p.config)
@@ -1543,17 +1544,6 @@ function DeepgramAdvancedSettings() {
 
   const updateField = <K extends keyof DeepgramConfig>(key: K, value: DeepgramConfig[K]) => {
     setDeepgramConfig({ ...deepgramConfig, [key]: value });
-  };
-
-  const addKeyterm = () => {
-    const term = keytermInput.trim();
-    if (!term || deepgramConfig.keyterms.includes(term) || deepgramConfig.keyterms.length >= 100) return;
-    updateField("keyterms", [...deepgramConfig.keyterms, term]);
-    setKeytermInput("");
-  };
-
-  const removeKeyterm = (term: string) => {
-    updateField("keyterms", deepgramConfig.keyterms.filter((k) => k !== term));
   };
 
   const activeModel = DEEPGRAM_MODELS.find((m) => m.id === deepgramConfig.model);
@@ -1759,15 +1749,7 @@ function DeepgramAdvancedSettings() {
         <div className="border-t border-border/20">
           {/* Advanced Feature Toggles */}
           <div className="px-5 py-3 border-b border-border/20 space-y-2">
-            {!isFlux && (
-              <DeepgramToggle
-                label="Tell remote speakers apart"
-                param="diarize"
-                description="Labels each person on the other side of the call (Speaker 1, 2…). Never applied to your mic."
-                checked={deepgramConfig.diarize}
-                onChange={(v) => setSpeakers({ enabled: v, localOnly: false })}
-              />
-            )}
+            <SpeakersLinkRow />
             <DeepgramToggle
               label="Numerals"
               param="numerals"
@@ -1793,53 +1775,9 @@ function DeepgramAdvancedSettings() {
             )}
           </div>
 
-          {/* Keyterm Prompting */}
+          {/* Keyterms come from the Vocabulary (one list for every engine) */}
           <div className="px-5 py-3">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-xs font-medium text-foreground">Keyterm Prompting</span>
-              <code className="text-meta text-muted-foreground/60">keyterm=TERM</code>
-            </div>
-            <p className="mb-2 text-meta text-muted-foreground/70">
-              Boost recognition of specific words or phrases (product names, jargon). Up to 100 keyterms. Terms from Settings, Vocabulary are added after these, up to 100 in all (Nova-3 and Flux).
-            </p>
-            <div className="flex gap-2 mb-2">
-              <input
-                type="text"
-                value={keytermInput}
-                onChange={(e) => setKeytermInput(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter") addKeyterm(); }}
-                placeholder="Add keyterm or phrase…"
-                className="flex-1 rounded-lg border border-border/50 bg-background px-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground/50 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20"
-              />
-              <button
-                onClick={addKeyterm}
-                disabled={!keytermInput.trim() || deepgramConfig.keyterms.length >= 100}
-                className="rounded-lg border border-border/50 bg-background px-3 py-1.5 text-xs text-foreground transition-colors hover:bg-accent disabled:opacity-40"
-              >
-                Add
-              </button>
-            </div>
-            {deepgramConfig.keyterms.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {deepgramConfig.keyterms.map((term) => (
-                  <span
-                    key={term}
-                    className="flex items-center gap-1 rounded border border-border/40 bg-muted/30 px-2 py-0.5 text-meta text-foreground"
-                  >
-                    {term}
-                    <button
-                      onClick={() => removeKeyterm(term)}
-                      className="text-muted-foreground hover:text-destructive transition-colors"
-                    >
-                      ×
-                    </button>
-                  </span>
-                ))}
-              </div>
-            )}
-            {deepgramConfig.keyterms.length === 0 && (
-              <p className="text-meta text-muted-foreground/70">No keyterms — model uses default recognition</p>
-            )}
+            <KeytermsFromVocabularyRow />
           </div>
         </div>
       )}
@@ -2230,27 +2168,9 @@ function GroqAdvancedSettings() {
             </div>
           )}
 
-          {/* Prompt */}
-          <div className="px-5 py-3">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-xs font-medium text-foreground">Prompt</span>
-              <code className="text-meta text-muted-foreground/60">prompt</code>
-            </div>
-            <p className="mb-2 text-meta text-muted-foreground/70">
-              Guide transcription style, spelling, or context. Up to 224 tokens. Must match audio language.
-            </p>
-            <textarea
-              value={groqConfig.prompt}
-              onChange={(e) => updateField("prompt", e.target.value)}
-              placeholder="e.g., NexQ, Tauri, WASAPI, transcription..."
-              rows={2}
-              className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground/50 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20 resize-none"
-            />
-            {groqConfig.prompt && (
-              <p className="mt-1 text-meta text-muted-foreground/70">
-                ~{Math.ceil(groqConfig.prompt.length / 4)} tokens (max 224)
-              </p>
-            )}
+          {/* Extra prompt: the Vocabulary is added after it */}
+          <div className="px-5 py-1">
+            <GroqExtraPrompt value={groqConfig.prompt} onChange={(v) => updateField("prompt", v)} />
           </div>
         </div>
       )}
