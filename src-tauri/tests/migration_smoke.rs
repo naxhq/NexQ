@@ -54,8 +54,9 @@ fn migrate_a_copy_and_check_invariants() {
     println!("retention_transcript_removed_note={}", one(c, "SELECT COUNT(*) FROM meetings WHERE transcript_removed_note IS NOT NULL"));
     println!("retention_recording_removed_note={}", one(c, "SELECT COUNT(*) FROM meetings WHERE recording_removed_note IS NOT NULL"));
     println!("integrity_check={}", c.query_row("PRAGMA integrity_check", [], |r| r.get::<_, String>(0)).unwrap_or_default());
-    let fk = c.prepare("PRAGMA foreign_key_check").map(|mut s| s.query_map([], |_| Ok(())).map(|r| r.count()).unwrap_or(0)).unwrap_or(0);
+    let fk = foreign_key_violations(c);
     println!("foreign_key_violations={fk}");
+    assert_eq!(fk, 0, "foreign key violations after the upgrade");
 }
 
 /// FNV-1a over every value of every row of `sql`, in the order it returns them.
@@ -139,15 +140,56 @@ fn whole_database_hash(conn: &Connection) -> Vec<(String, i64, u64)> {
         .collect()
 }
 
+fn foreign_key_violations(conn: &Connection) -> usize {
+    let mut stmt = conn.prepare("PRAGMA foreign_key_check").expect("foreign_key_check");
+    let rows = stmt.query_map([], |_| Ok(())).expect("foreign_key_check rows");
+    rows.count()
+}
+
+/// Every table that exists, every row and value, but without the columns in `skip_columns` ("table.column")
+/// and the tables in `skip_tables`: what "the upgrade changed nothing else" is measured on.
+fn whole_database_hash_excluding(conn: &Connection, skip_tables: &[&str], skip_columns: &[&str]) -> Vec<(String, i64, u64)> {
+    let names: Vec<String> = conn
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
+        .unwrap()
+        .query_map([], |r| r.get::<_, String>(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .filter(|t| !skip_tables.contains(&t.as_str()))
+        .collect();
+    names
+        .into_iter()
+        .map(|t| {
+            let columns: Vec<String> = conn
+                .prepare(&format!("SELECT name FROM pragma_table_info('{t}') ORDER BY cid"))
+                .unwrap()
+                .query_map([], |r| r.get::<_, String>(0))
+                .unwrap()
+                .map(Result::unwrap)
+                .filter(|c| !skip_columns.contains(&format!("{t}.{c}").as_str()))
+                .collect();
+            let list = columns.iter().map(|c| format!("\"{c}\"")).collect::<Vec<_>>().join(", ");
+            let count = one(conn, &format!("SELECT COUNT(*) FROM \"{t}\""));
+            let ordered = format!("SELECT {list} FROM \"{t}\" ORDER BY rowid");
+            let sql = if conn.prepare(&ordered).is_ok() { ordered } else { format!("SELECT {list} FROM \"{t}\"") };
+            (t, count, hash_rows(conn, &sql))
+        })
+        .collect()
+}
+
 /// Before and after the migrations of this version on a COPY of the real database (`NEXQ_SMOKE_DIR`): same
 /// counts and segment hashes, integrity ok, calendar step in place, and a second run changes nothing at all.
 #[test]
 #[ignore]
 fn migrate_a_copy_and_compare_before_and_after() {
     let dir = std::path::PathBuf::from(std::env::var("NEXQ_SMOKE_DIR").expect("NEXQ_SMOKE_DIR"));
-    let before = {
+    // The calendar step adds one column (meetings.calendar_event) and records itself in schema_steps; nothing
+    // else in the database may change, so the rest is hashed before and after, table by table.
+    const NEW_COLUMNS: &[&str] = &["meetings.calendar_event"];
+    const NEW_TABLES: &[&str] = &["schema_steps"];
+    let (before, whole_before) = {
         let c = Connection::open(dir.join("nexq.db")).unwrap();
-        fingerprint(&c)
+        (fingerprint(&c), whole_database_hash_excluding(&c, NEW_TABLES, NEW_COLUMNS))
     };
     println!("BEFORE {before:?}");
 
@@ -159,10 +201,13 @@ fn migrate_a_copy_and_compare_before_and_after() {
         println!("calendar_event_column={}", one(c, "SELECT COUNT(*) FROM pragma_table_info('meetings') WHERE name = 'calendar_event'"));
         println!("meetings_with_calendar_event={}", one(c, "SELECT COUNT(*) FROM meetings WHERE calendar_event IS NOT NULL"));
         println!("active_versions={}", one(c, "SELECT COUNT(*) FROM transcript_versions WHERE is_active = 1"));
-        let fk = c.prepare("PRAGMA foreign_key_check").map(|mut s| s.query_map([], |_| Ok(())).map(|r| r.count()).unwrap_or(0)).unwrap_or(0);
+        let fk = foreign_key_violations(c);
         println!("foreign_key_violations={fk}");
+        assert_eq!(fk, 0, "foreign key violations after the upgrade");
         let all = whole_database_hash(c);
-        (f, all)
+        // 23 to 24: every table keeps every value, except the one new column and the step record
+        let kept = whole_database_hash_excluding(c, NEW_TABLES, NEW_COLUMNS);
+        (f, all, kept)
     };
 
     let second = {
@@ -184,6 +229,15 @@ fn migrate_a_copy_and_compare_before_and_after() {
         assert_eq!(first.0.versions, before.versions, "versions: same count when the database already had them");
     }
     assert_eq!(first.0.user_version, 24, "the calendar step (24) is the newest");
+    if before.user_version == 23 {
+        // every table that was there: same row count, same hash of every value, but for the new column and schema_steps
+        let before_names: Vec<&str> = whole_before.iter().map(|(t, _, _)| t.as_str()).collect();
+        let kept_of_before: Vec<_> = first.2.iter().filter(|(t, _, _)| before_names.contains(&t.as_str())).cloned().collect();
+        assert_eq!(kept_of_before, whole_before, "a table changed in the 23 to 24 upgrade");
+        println!("RESULT whole-database hash identical before and after 23 to 24 ({} tables, new column and schema_steps excluded)", whole_before.len());
+    } else {
+        println!("whole-database hash before/after skipped: the copy is at user_version {} (it needs 23 to compare only step 24)", before.user_version);
+    }
     // a second run changes nothing: not one value in any table
     assert_eq!(first.0, second.0);
     assert_eq!(first.1, second.1, "a second run changed a table");
@@ -210,4 +264,44 @@ fn decode_a_recording_both_ways() {
     let mut ticks = 0;
     let decoded = nexq_lib::import::decode::decode_file(&path, &mut |_p| { ticks += 1; true }).expect("import decoder");
     println!("IMPORT decode {name}: mono samples={} duration_ms={} (took {:.2}s, {} progress ticks)", decoded.samples.len(), decoded.duration_ms, t.elapsed().as_secs_f64(), ticks);
+}
+
+/// What Deepgram is sent before and after the one-time keyterm move, on a COPY of the real config and database
+/// (`NEXQ_SMOKE_DIR` holds `config.json` and `nexq.db`). Before: the keyterms saved in `deepgramConfig` and the
+/// vocabulary as it is now. After: the move run on the migrated copy, then the keyterm box empty. Counts and
+/// "same terms in the same order" only; no term is printed. `NEXQ_SMOKE_EXTRA_KEYTERMS=a,b,c` adds keyterms to the
+/// copy's config first (a what-if for a config that has some).
+#[test]
+#[ignore]
+fn keyterms_sent_before_and_after_the_move() {
+    let dir = std::path::PathBuf::from(std::env::var("NEXQ_SMOKE_DIR").expect("NEXQ_SMOKE_DIR"));
+    let config: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(dir.join("config.json")).expect("config.json")).expect("config json");
+    let dg = &config["deepgramConfig"];
+    let model = dg["model"].as_str().unwrap_or("nova-3").to_string();
+    let mut own: Vec<String> = dg["keyterms"].as_array().map(|a| a.iter().filter_map(|t| t.as_str().map(String::from)).collect()).unwrap_or_default();
+    if let Ok(extra) = std::env::var("NEXQ_SMOKE_EXTRA_KEYTERMS") {
+        own.extend(extra.split(',').map(str::trim).filter(|t| !t.is_empty()).map(String::from));
+    }
+    let manager = DatabaseManager::new(dir).expect("open + migrate");
+    let c = manager.connection();
+    let global = nexq_lib::vocabulary::try_list(c, None).expect("read the vocabulary");
+    // what the backend did before: the keyterms the vocabulary accepts, then the vocabulary
+    let own_clean = nexq_lib::vocabulary::clean_list(&own, &[]).terms;
+    let before = nexq_lib::vocabulary::deepgram_keyterms(&model, &own_clean, &global);
+    let done = nexq_lib::vocabulary::move_keyterms(c, &own).expect("the move");
+    let stored = nexq_lib::vocabulary::try_list(c, None).expect("read the vocabulary again");
+    let after = nexq_lib::vocabulary::deepgram_keyterms(&model, &[], &stored);
+    println!("model={model}");
+    println!("keyterms_in_config={}", own.len());
+    println!("global_terms_before={}", global.len());
+    println!("keyterms_moved={}", done.moved);
+    println!("keyterms_overflow={}", done.overflow.len());
+    println!("global_terms_after={}", stored.len());
+    println!("deepgram_sent_before={}", before.len());
+    println!("deepgram_sent_after={}", after.len());
+    println!("deepgram_sent_same_terms_same_order={}", before == after);
+    // a second run changes nothing
+    let again = nexq_lib::vocabulary::move_keyterms(c, &own).expect("the move again");
+    println!("second_run_identical={}", again.terms == stored && again.overflow == done.overflow);
+    assert_eq!(before, after, "Deepgram must be sent the same terms in the same order");
 }
