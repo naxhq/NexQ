@@ -1,0 +1,265 @@
+{
+  "chrome": {
+    "setup": "セットアップ",
+    "stepOf": "ステップ{{current}}/{{total}}",
+    "stepName": "ステップ{{n}}: {{name}}",
+    "steps": {
+      "welcome": "ようこそ",
+      "audio": "音声",
+      "stt": "音声認識",
+      "llm": "AIモデル",
+      "ready": "準備完了"
+    },
+    "back": "戻る",
+    "backHelp": "1つ前のステップに戻ります。選んだ内容は失われません。",
+    "skip": "スキップ",
+    "skipHelp": "最後のステップに移動し、現在の設定を保持します。セットアップは、後から設定で完了できます。",
+    "next": "次へ",
+    "nextHelp": "このステップを保存して、先に進みます。"
+  },
+  "stt": {
+    "title": "音声認識",
+    "intro": "会議の音声をテキストに変換する場所を選びます。下でオンラインサービスを選ばない限り、オンラインには何も送信されません。",
+    "local": {
+      "heading": "このPC上（推奨）",
+      "recommended": "推奨",
+      "blurb": "無料でプライベートです。音声がこのコンピューターの外に出ることはありません。1回ダウンロードすれば、オフラインで動作します。",
+      "help": "Parakeetは、お使いのプロセッサー上で動作するため、アカウントもキーも、時間あたりの費用も不要です。引き換えに、1回のダウンロードと、会議中のPCの処理能力の一部が必要です。",
+      "modelsLabel": "ダウンロードするモデル",
+      "modelsHelp": "大きいほうのモデルは精度が高く、25言語に対応します。小さいほうは英語のみで、古いPCでも軽く動作します。",
+      "model": {
+        "large": {
+          "name": "Parakeet TDT 0.6B v3",
+          "detail": "465 MB、25言語、最高精度",
+          "help": "このPCでNexQが提供する最高の精度です。会議の実行中は、各側で約750 MBのメモリーが必要です。"
+        },
+        "small": {
+          "name": "小: Parakeet 110M",
+          "detail": "英語、100 MB、軽量",
+          "help": "サイズは4分の1で、英語のみです。古いPCや、ディスクの空き容量が少ないときに適しています。"
+        }
+      },
+      "usedFor": {
+        "both": "「自分」と「相手」に使用中です。",
+        "you": "「自分」のみに使用中です。「相手」は、下のオンラインサービスに設定されています。",
+        "them": "「相手」のみに使用中です。「自分」は、下のオンラインサービスに設定されています。",
+        "none": "まだ使用されていません。両側とも、下のオンラインサービスに設定されています。"
+      },
+      "use": "両側に使用",
+      "useHelp": "「自分」と「相手」を、このPC上のモデルに戻します。",
+      "status": {
+        "ready": "ダウンロード済みで準備完了です。オフラインで動作します。",
+        "needsDownload": "まだダウンロードされていません。ダウンロードされるまで、このモデルでは会議を開始できません。",
+        "starting": "ダウンロードを開始しています…",
+        "verifying": "ダウンロードを確認しています…",
+        "extracting": "展開しています…",
+        "cancelling": "キャンセルしています…",
+        "cancelled": "ダウンロードをキャンセルしました。何も保持されていません。",
+        "failed": "ダウンロードが完了しませんでした。インターネット接続を確認して、もう一度お試しください。",
+        "failedReason": "ダウンロードが完了しませんでした: {{reason}}"
+      },
+      "download": "{{size}}をダウンロード",
+      "downloadHelp": "モデルをインターネットから、このPCに1回ダウンロードします。その後は、接続は不要です。",
+      "cancel": "キャンセル",
+      "cancelHelp": "ダウンロードを停止し、届いた分を削除します。いつでも、もう一度開始できます。",
+      "retry": "再試行",
+      "retryHelp": "ダウンロードを最初からやり直します。",
+      "progress": "{{total}}中{{done}}",
+      "progressLabel": "ダウンロードの進行状況",
+      "keepsGoing": "次のステップに進めます。ダウンロードは続行し、完了すると「開始」が使えるようになります。"
+    },
+    "online": {
+      "heading": "または、音声をオンラインサービスに送信する",
+      "blurb": "これらはいずれも、その側の音声を企業のサーバーに送信し、ほとんどはアカウントとキーが必要です。",
+      "headingHelp": "オンラインサービスは、アクセントによっては、少し速かったり、精度が高かったりすることがあり、料金を支払うか、無料枠を使います。引き換えに、音声がこのPCの外に出ます。",
+      "you": "自分（マイク）",
+      "them": "相手（相手側の音声）",
+      "themNoWebSpeech": "「相手」ではWeb Speechは使用できません。マイクのみを聞き取るためです。",
+      "keyOk": "APIキー保存済み",
+      "keyMissing": "APIキーがありません",
+      "needsKey": "{{name}}にはAPIキーが必要です。設定 > STTプロバイダーで追加してください。キーが不要な、上の「このPC上」のオプションも使えます。",
+      "needsKeyMai": "{{name}}には、テスト済みのAPIキーと、Speech Resourceのリージョンが必要です。どちらも、設定 > STTプロバイダーで設定してください。キーが不要な、上の「このPC上」のオプションも使えます。",
+      "free": "無料",
+      "preview": "パブリックプレビュー",
+      "provider": {
+        "web_speech": {
+          "audio": "マイクの音声は、ブラウザーエンジンに組み込まれたオンラインの音声サービスに送られます。",
+          "help": "無料でキーは不要ですが、マイク専用です。声がこのPCの外に出ます。"
+        },
+        "deepgram": {
+          "audio": "音声は、オンラインでDeepgramに送られます。",
+          "help": "高精度のストリーミング音声認識です。ご自身のDeepgramキーが必要で、音声の時間数で課金されます。"
+        },
+        "whisper_api": {
+          "audio": "音声は、OpenAI、または入力したサーバーのアドレスに送られます。",
+          "help": "OpenAI、または自分で運用するものを含む互換サーバーで動作します。OpenAIにはキーが必要です。"
+        },
+        "azure_mai_streaming": {
+          "audio": "音声は、オンラインでMicrosoft Azureに送られます。",
+          "help": "MicrosoftのMAI-Transcribe-2-Streamingモデル（パブリックプレビュー）です。キーと、Speech Resourceのリージョンが必要です。"
+        },
+        "groq_whisper": {
+          "audio": "音声は、オンラインでGroqに送られます。",
+          "help": "非常に高速なWhisperです。ご自身のGroqキーが必要です。短いチャンクで動作するため、ストリーミングサービスよりも、行が少し遅れて届きます。"
+        },
+        "cartesia": {
+          "audio": "音声は、オンラインでCartesiaに送られます。",
+          "help": "考えの区切りで各行を終える、Ink-2のストリーミングです。ご自身のCartesiaキーが必要で、受信した音声は1秒ごとに課金されます。"
+        }
+      },
+      "youBadge": "自分",
+      "themBadge": "相手"
+    }
+  },
+  "ready": {
+    "title": "準備が整いました!",
+    "subtitle": "NexQを、AI会議アシスタントとして使う準備ができました。",
+    "consent": "通話で許可されているかを確認し、文字起こしや録音をするときは、参加者に伝えてください。",
+    "audioHeading": "音声の構成",
+    "you": "自分:",
+    "them": "相手:",
+    "onThisPc": "{{name}}（このPC上）",
+    "online": "{{name}}（オンライン）",
+    "needsSetup": "設定が必要",
+    "start": "会議を開始",
+    "startHelp": "上で設定した音声で、最初の会議を今すぐ開始します。",
+    "startBlockedHelp": "各側に実行できる音声認識エンジンが用意されるまで、開始は無効です。足りないものは、下のメモに表示されます。",
+    "launcher": "ランチャーへ",
+    "launcherHelp": "セットアップを完了して、メインウィンドウを開きます。そこから会議を開始できます。",
+    "resume": "履歴書をアップロードして、パーソナライズされた回答を得る",
+    "resumeHelp": "セットアップを完了して設定を開き、履歴書やその他のドキュメントを追加できるようにします。",
+    "blocked": {
+      "model": "{{sides}}: 音声モデルがダウンロードされるまで、開始は無効です。",
+      "other": "{{sides}}: 音声認識エンジンが実行できるようになるまで、開始は無効です。",
+      "downloading": "モデルをダウンロード中です（{{percent}}%）。完了すると、開始が使えるようになります。",
+      "fix": "音声のステップに戻る",
+      "fixHelp": "音声のステップを開いて、モデルをダウンロードするか、オンラインサービスを選びます。",
+      "sides": {
+        "you": "自分",
+        "them": "相手",
+        "both": "自分と相手"
+      }
+    },
+    "shortcuts": "キーボードショートカット"
+  },
+  "audio": {
+    "title": "音声のセットアップ",
+    "intro": "NexQが、自分と相手側の音声をどこで聞き取るかを選びます。",
+    "smartDetect": "ソースをスマート検出",
+    "smartDetectHelp": "各デバイスを少しの間聞き取り、音のあるものを選びます。聞き取りはこのPC上だけで行われ、何も保持されません。",
+    "scanning": "デバイスをスキャンしています…",
+    "youBadge": "自分",
+    "themBadge": "相手",
+    "source": "音声ソース",
+    "youSourceLabel": "自分の音声ソース",
+    "youSourceHelp": "自分の声を拾うマイクです。ほとんどの場合、既定のマイクが適しています。",
+    "themSourceLabel": "相手側の音声ソース",
+    "themSourceHelp": "相手の声の入力元です。既定の出力は、通話など、PCが再生する音を、マイクなしで取り込みます。",
+    "detecting": "デバイスを検出しています…",
+    "defaultMic": "既定のマイク",
+    "defaultOutput": "既定の出力（ループバック）",
+    "refresh": "デバイスを更新",
+    "refreshHelp": "マイクとスピーカーをもう一度探します。たとえば、ヘッドセットを接続した後に使います。",
+    "testHeading": "マイクのテスト",
+    "test": "音声をテスト",
+    "testHelp": "マイクを5秒間聞き取り、レベルを表示して、動作を確認できます。何も保存や送信はされません。",
+    "stop": "停止（{{seconds}}秒）",
+    "speakNow": "マイクを確認するため、話してください…",
+    "testPrompt": "「音声をテスト」を押して話し、確認します",
+    "levelLabel": "マイクの音声レベル",
+    "mic": "マイク",
+    "scanResults": "スキャン結果",
+    "active": "有効",
+    "silent": "無音",
+    "microphones": "マイク",
+    "speakersOutput": "スピーカー / 出力"
+  },
+  "llm": {
+    "title": "AIモデル",
+    "intro": "会議中の質問に回答するAIを選びます。",
+    "localProviders": "このPC上",
+    "cloudProviders": "オンラインのプロバイダー",
+    "recommended": "推奨",
+    "help": {
+      "ollama": "Ollamaを通じて、このPC上でモデルを実行します。質問と会議のテキストが、このPCの外に出ることはありません。",
+      "lm_studio": "LM Studioを通じて、このPC上でモデルを実行します。質問と会議のテキストが、このPCの外に出ることはありません。",
+      "agent": "このPCにすでにある{{name}}を、そこでログインしたアカウントで使用します。NexQがログイン情報を見ることはありません。",
+      "anthropic": "質問と会議のテキストを、Anthropicのサーバーに送信して、回答を得ます。ご自身のAnthropic APIキーが必要です。",
+      "openai": "質問と会議のテキストを、OpenAIのサーバーに送信して、回答を得ます。ご自身のOpenAI APIキーが必要です。",
+      "groq": "質問と会議のテキストを、Groqのサーバーに送信して、回答を得ます。ご自身のGroq APIキーが必要です。"
+    },
+    "apiKey": "APIキー",
+    "apiKeyHelp": "このプロバイダー用のキーです。NexQはこのPCのWindowsの資格情報マネージャーに保存し、そのプロバイダーにのみ送信します。",
+    "showKey": "APIキーを表示",
+    "hideKey": "APIキーを非表示",
+    "keyStored": "このPCのWindowsの資格情報マネージャーに保存済み",
+    "test": "接続をテスト",
+    "testHelp": "プロバイダーに、ごく小さなテストリクエストを1つ送信して、キーが動作するかを確認します。会議の内容は送信されません。",
+    "loadModels": "モデルを読み込む",
+    "loadModelsHelp": "キーで使えるモデルをプロバイダーに問い合わせ、下に一覧表示します。",
+    "selectModel": "モデル",
+    "selectModelHelp": "質問に回答するモデルです。1つ選ぶと、このプロバイダーがAIになります。",
+    "chooseModel": "モデルを選択…",
+    "useAgent": "{{name}}を使用",
+    "useAgentHelp": "{{name}}をAIにします。このPCですでにあるログインを使用します。",
+    "openTerminal": "ターミナルを開いてログイン",
+    "openTerminalHelp": "{{name}}にログインするターミナルを開きます。NexQは、そこで入力した内容を見ることはありません。",
+    "checkAgain": "もう一度確認",
+    "checkAgainHelp": "{{name}}とログインをもう一度探します。たとえば、ログインした後に使います。",
+    "fastModel": "高速モデル",
+    "fastModelHelp": "会議中にすばやく回答するためのモデルです。自分で選択します。NexQが勝手に選ぶことはありません。",
+    "deepModel": "高精度モデル",
+    "deepModelHelp": "要約など、長くてゆっくりした回答のためのモデルです。自分で選択します。NexQが勝手に選ぶことはありません。",
+    "pickModel": "モデルを選択",
+    "localDetected": "ローカルLLMを検出しました",
+    "ollamaRunning_other": "Ollamaが実行中です（モデル{{count}}個）。",
+    "lmStudioRunning_other": "LM Studioが実行中です（モデル{{count}}個）。",
+    "dataStaysLocal": "データはお使いのマシンの外に出ません。",
+    "modelsAvailable_other": "利用可能なモデル{{count}}個",
+    "cloud": {
+      "anthropic": "Claude Sonnet、Opus、Haiku",
+      "openai": "GPT-4o、GPT-4など",
+      "groq": "超高速の推論"
+    },
+    "sectionOwnAccounts": "自分のプロバイダーアカウント",
+    "sectionSubscription": "サブスクリプション",
+    "beta": "ベータ",
+    "agent": {
+      "outdatedInstall": "{{line}}。使うには{{release}}をインストールしてください",
+      "outdatedUpdate": "{{line}}。使うには更新してください",
+      "loggedInOpencode": "OpenCodeでログインしたプロバイダー",
+      "loggedIn": "{{name}}のログイン",
+      "loggedInEmail": "{{name}}のログイン（{{email}}）",
+      "foundLogIn": "{{name}}が見つかりました。使うにはログインしてください。",
+      "note": "このPCにある、ご自身の{{name}}のログインを使用します。NexQが認証情報を見ることはありません。",
+      "noteOpencode": "このPCでOpenCodeに渡した、プロバイダーのアカウントまたはキーを使用します。NexQが認証情報を見ることはありません。",
+      "pickTiers": "ログイン済みですが、準備ができていません。各レベルのモデルを選択してください。NexQが勝手に選ぶことはありません。",
+      "loadingModels": "モデルを読み込んでいます…",
+      "noModels": "OpenCodeにモデルが一覧表示されませんでした。{{hint}}",
+      "isYourProvider": "{{name}}がAIプロバイダーです",
+      "switchFailed": "{{name}}に切り替えられませんでした"
+    },
+    "apiKeyPlaceholder": "{{provider}}のAPIキーを入力",
+    "connected": "接続に成功しました",
+    "connectionFailed": "接続に失敗しました",
+    "switchFailed": "プロバイダーを切り替えられませんでした",
+    "contextSize": "（コンテキスト{{size}}K）",
+    "tip": "ヒント:",
+    "tipLocal": "プライバシーと速度のために、Ollamaとllama3.2の使用をおすすめします。会話がマシンの外に出ることはありません。",
+    "tipCloud": "最良の体験には、Anthropic Claudeをおすすめします。ローカルでプライバシーを守るには、Ollamaをインストールして、NexQを起動する前に実行してください。"
+  },
+  "welcome": {
+    "title": "NexQへようこそ",
+    "intro": "AI会議アシスタントをセットアップしましょう。1分ほどで終わります。",
+    "audioDevices": "音声デバイス",
+    "microphones_other": "マイク{{count}}個",
+    "speakers_other": "スピーカー{{count}}個",
+    "audioSummary": "{{microphones}}、{{speakers}}",
+    "ollama": "Ollama（ローカルLLM）",
+    "lmStudio": "LM Studio（ローカルLLM）",
+    "running_other": "実行中（モデル{{count}}個）",
+    "notDetected": "未検出",
+    "localFound": "ローカルLLMを検出しました。インターネット接続なしで、AI機能を使えます。",
+    "noLocal": "ローカルLLMが見つかりません。次のステップでクラウドプロバイダーを設定するか、後でOllamaをインストールできます。"
+  }
+}

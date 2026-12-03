@@ -1,0 +1,22 @@
+{
+  "help": {
+    "about": "{{label}}について",
+    "default": "既定: {{value}}",
+    "learnMore": "詳細を見る",
+    "learnMoreAbout": "{{label}}の詳細を見る"
+  },
+  "on": "オン",
+  "off": "オフ",
+  "actionNames": {
+    "Assist": "アシスト",
+    "WhatToSay": "発言案",
+    "Shorten": "短くする",
+    "FollowUp": "追加質問",
+    "Recap": "振り返り",
+    "AskQuestion": "質問する",
+    "MeetingSummary": "要約",
+    "ActionItemsExtraction": "アクション",
+    "BookmarkSuggestions": "ブックマーク",
+    "MeetingAsk": "会議に質問"
+  }
+}

@@ -1,0 +1,225 @@
+{
+  "banner": {
+    "inUse": "使用中: {{provider}}",
+    "fastDeep": "高速: {{fast}} · 高精度: {{deep}}",
+    "noModel": "モデル未選択",
+    "setupHint": "下でプロバイダーを選択し、接続をテストして、モデルを読み込んでください",
+    "usingThis": "NexQはこのプロバイダーで回答します"
+  },
+  "providerCard": {
+    "inUse": "使用中",
+    "aria": "{{name}}、{{status}}、{{use}}",
+    "ariaInUse": "使用中",
+    "ariaNotInUse": "未使用"
+  },
+  "status": {
+    "checking": "確認しています…",
+    "ready": "準備完了",
+    "notRunning": "未実行",
+    "noKey": "キーなし",
+    "notSetUp": "未設定"
+  },
+  "providers": {
+    "title": "APIとローカルのプロバイダー",
+    "description": "プロバイダーを選ぶと詳細が表示されます。「使用」をクリックすると、NexQが回答に使うプロバイダーになります。",
+    "ollama": {
+      "description": "Ollamaによるローカルモデル",
+      "help": "Ollamaを通じて、このPC上でモデルを実行するため、データはPCの外に出ません。Ollamaを実行しておく必要があります。"
+    },
+    "lm_studio": {
+      "description": "LM Studioによるローカルモデル",
+      "help": "LM Studioを通じて、このPC上でモデルを実行するため、データはPCの外に出ません。先にLM Studioのローカルサーバーを起動してください。"
+    },
+    "openai": {
+      "description": "GPT-4o、GPT-4など",
+      "help": "ご自身のAPIキーで、プロンプトをOpenAIに送信します。高品質な回答が得られますが、テキストはこのPCの外に出て、従量課金になります。"
+    },
+    "anthropic": {
+      "description": "Claude Sonnet、Opus、Haiku",
+      "help": "ご自身のAPIキーで、プロンプトをAnthropicに送信します。これは有料のAPIです。上のClaudeサブスクリプションのカードは、代わりにログインを使います。"
+    },
+    "groq": {
+      "description": "超高速の推論",
+      "help": "ご自身のAPIキーで、プロンプトをGroqに送信します。回答が非常に速く、ライブの会議に向いていますが、テキストはこのPCの外に出ます。"
+    },
+    "gemini": {
+      "description": "Gemini Pro、Flash",
+      "help": "ご自身のAPIキーで、プロンプトをGoogle Geminiに送信します。テキストはこのPCの外に出て、従量課金になります。"
+    },
+    "openrouter": {
+      "description": "複数プロバイダーのゲートウェイ",
+      "help": "1つのキーで、多くの企業のモデルを利用できます。料金はモデルごとに異なり、テキストはOpenRouterを経由して、モデルの提供元に送られます。"
+    },
+    "custom": {
+      "description": "独自のエンドポイント",
+      "help": "OpenAIのチャット形式に対応した任意のサーバー（自分でホストしたものなど）です。アドレスと、必要ならトークンを入力します。"
+    }
+  },
+  "viewing": {
+    "line": "{{viewing}}を表示中です。NexQは{{inUse}}を使用しています。",
+    "use": "{{provider}}を使用"
+  },
+  "use": {
+    "button": "AIの回答に{{provider}}を使用",
+    "help": "{{provider}}を、今後の会議でも、NexQが回答に使うプロバイダーにします。フッターのチップも変わります。"
+  },
+  "apiKey": {
+    "title": "APIキー",
+    "label": "APIキー",
+    "description": "システムのキーチェーンに安全に保存されます",
+    "help": "キーはWindowsの資格情報マネージャーに保存され、設定ファイルには保存されません。送信先は{{provider}}のみです。入力ボックスから移動すると保存されます。",
+    "default": "空",
+    "placeholder": "{{provider}}のAPIキーを入力",
+    "show": "APIキーを表示",
+    "hide": "APIキーを非表示"
+  },
+  "custom": {
+    "title": "カスタムプロバイダー",
+    "baseUrl": {
+      "label": "ベースURL",
+      "help": "サーバーのアドレスで、通常は/v1で終わります。チャットのパスはNexQが追加します。",
+      "default": "空"
+    },
+    "authType": {
+      "label": "認証の種類",
+      "help": "サーバーが身元の確認に求める方法です。キーが不要なローカルサーバーでは、「なし」を選びます。",
+      "none": "なし",
+      "bearer": "Bearerトークン",
+      "apiKey": "APIキーのヘッダー"
+    },
+    "token": {
+      "bearerLabel": "トークン",
+      "apiKeyLabel": "APIキー",
+      "help": "システムのキーチェーンに保存され、上のアドレスにのみ送信されます。前後のスペースは取り除かれます。",
+      "bearerPlaceholder": "Bearerトークン…",
+      "apiKeyPlaceholder": "APIキー…"
+    }
+  },
+  "local": {
+    "ollama": "localhost:11434でOllamaが実行されている必要があります",
+    "lmStudio": "localhost:1234でLM Studioが実行されている必要があります"
+  },
+  "connection": {
+    "title": "接続",
+    "success": "接続に成功しました",
+    "failed": "接続に失敗しました",
+    "test": {
+      "label": "接続をテスト",
+      "description": "頼る前に、アドレスとキーを確認します",
+      "button": "接続をテスト",
+      "help": "{{provider}}にごく小さなリクエストを1つ送り、応答するかどうかを確認します。会議のテキストは送信されません。"
+    },
+    "load": {
+      "label": "利用可能なモデル",
+      "description": "プロバイダーが提供するものを問い合わせます",
+      "button": "モデルを読み込む",
+      "help": "{{provider}}が利用できるモデルの一覧を取得し、下で選べるようにします。選択するまで、何も変更されません。"
+    }
+  },
+  "model": {
+    "title": "モデル",
+    "label": "モデル",
+    "help": "回答を書くモデルです。大きいモデルほど回答の質は高くなりますが、遅くなり、コストも高くなります。",
+    "default": "このプロバイダーで最後に使ったもの",
+    "placeholder": "モデルを選択…",
+    "filterEmpty": "一致するモデルはありません",
+    "loading": "モデルを読み込んでいます…",
+    "loadHint": "「モデルを読み込む」をクリックして、利用可能なモデルを取得します",
+    "noTextModels": "テキストモデルが見つかりません",
+    "noChatModels": "チャットモデルが見つかりません（埋め込み専用のモデルは除外されています）",
+    "noModels": "モデルが見つかりません",
+    "loadFailed": "モデルを読み込めませんでした",
+    "optionWithContext": "{{name}}（コンテキスト{{k}}K）"
+  },
+  "toast": {
+    "customApplyFailed": "カスタムエンドポイントを適用できませんでした: {{error}}",
+    "keySaveFailed": "APIキーを保存できませんでした",
+    "switchFailed": "AIプロバイダーを切り替えられませんでした: {{error}}"
+  },
+  "openrouter": {
+    "legend": {
+      "before": "価格は100万",
+      "tokens": "トークン",
+      "after": "あたりです。「ctx」はモデルが一度に読めるテキストの量、「max」は1回の回答で書ける量です。"
+    },
+    "filters": {
+      "search": {
+        "label": "検索",
+        "help": "入力に合わせて、名前、提供元、説明からモデルを探します。",
+        "placeholder": "モデルを検索…"
+      },
+      "sort": {
+        "label": "並べ替え",
+        "help": "下の一覧の順序です。「新しい順」は、新しく公開されたものを先頭に表示します。",
+        "newest": "新しい順",
+        "priceAsc": "価格: 低 → 高",
+        "priceDesc": "価格: 高 → 低",
+        "contextDesc": "コンテキスト: 大 → 小"
+      },
+      "show": {
+        "label": "絞り込み",
+        "help": "オンにした機能を持たないモデルを非表示にします。複数オンにすると、すべてを満たすものだけが残ります。",
+        "none": "フィルターなし"
+      },
+      "free": {
+        "label": "無料のみ",
+        "help": "無料のモデルだけを表示します。無料のモデルは遅いことが多く、レート制限がかかることがあります。"
+      },
+      "tools": {
+        "label": "ツール",
+        "help": "ツールを呼び出せるモデルだけを表示します。NexQが回答中にドキュメントやソースを検索するために必要です。"
+      },
+      "reasoning": {
+        "label": "推論",
+        "help": "回答の前に段階を追って考えるモデルだけを表示します。難しい質問に強い反面、開始が遅くなります。"
+      },
+      "web": {
+        "label": "Web検索",
+        "help": "回答中にWebで調べられるモデルだけを表示します。"
+      }
+    },
+    "activeFilters": {
+      "free": "無料",
+      "tools": "ツール",
+      "reasoning": "推論",
+      "web": "Web検索"
+    },
+    "all": "すべてのモデル",
+    "count_other": "{{count}}個のモデル",
+    "filteredBy": "絞り込み: {{filters}}",
+    "noMatch": "絞り込みに一致するモデルはありません",
+    "reset": "絞り込みをリセット",
+    "resetHelp": "検索、絞り込み、並べ替えをクリアします。",
+    "showMore": "さらに表示（残り{{remaining}}件）",
+    "showMoreHelp": "次の{{count}}個のモデルを一覧に追加します。",
+    "favorites": "★ お気に入り",
+    "recent": {
+      "title": "最近使用",
+      "clear": "すべてクリア",
+      "clearHelp": "この一覧を空にします。使用中のモデルは変わりません。",
+      "useHelp": "{{name}}をもう一度使用します。",
+      "remove": "{{name}}を最近使用から外す",
+      "removeHelp": "{{name}}をこの一覧から外します。"
+    },
+    "card": {
+      "free": "無料",
+      "freeBadge": "無料",
+      "new": "新着",
+      "goodForMeetings": "会議向き",
+      "tools": "ツール",
+      "reasoning": "推論",
+      "web": "Web",
+      "perMillionIn": "/M 入力",
+      "perMillionOut": "/M 出力",
+      "ctx": " ctx",
+      "max": " max",
+      "freePerMeeting": "無料 / 会議",
+      "costPerMeeting": "約${{cost}} / 会議",
+      "useHelp": "{{name}}を回答用のモデルとして使用します。",
+      "favorite": "{{name}}をお気に入りに追加",
+      "unfavorite": "{{name}}をお気に入りから外す",
+      "favoriteHelp": "このモデルを、先頭の「お気に入り」の一覧に固定します。",
+      "unfavoriteHelp": "このモデルを「お気に入り」の一覧から外します。"
+    }
+  }
+}
