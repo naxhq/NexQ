@@ -130,7 +130,7 @@ The **topics** of your notes are also the **chapters** of the meeting. Chapters 
 
 - **In the live transcript**, a chapter shows as a thin rule with its start time and title, in front of the first line said after it started. A topic that gets renamed in the notes is renamed here, and one you delete from the notes disappears from the transcript.
 - **In a saved meeting**, the chapters are marked on the audio waveform as dashed lines, and in the scenario exports they become sections with the lines said in each: **Topics Covered** in Study Notes (Lecture) and **Agenda Items** in Meeting Minutes (Team Meeting). They are saved when the notes finish, at the end of the meeting, so a meeting whose notes were interrupted (NexQ closed in the middle) keeps none.
-- **For other apps**, the `get_meeting` tool of [NexQ in other AI apps](other-ai-apps.md) lists a meeting's chapters with their start and end times.
+- **For other apps**, the `get_meeting` tool of [Connect AI apps](other-ai-apps.md) lists a meeting's chapters with their start and end times.
 
 A chapter ends where the next one begins. If you remove a meeting's transcript with [retention](configuration.md#keeping-recordings-and-transcripts), its chapters stay.
 

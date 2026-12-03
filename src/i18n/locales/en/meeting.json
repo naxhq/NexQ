@@ -186,6 +186,8 @@
     "exportHeading": "# Action Items — {{title}}",
     "confirmReplace_one": "This will replace {{count}} existing action item. Continue?",
     "confirmReplace_other": "This will replace {{count}} existing action items. Continue?",
+    "replaceTitle": "Replace the action items?",
+    "replaceConfirm": "Replace",
     "analyzing": "Analyzing transcript...",
     "extractingHint": "Extracting action items, assignments, and follow-ups",
     "cancel": "Cancel",

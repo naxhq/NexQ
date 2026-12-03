@@ -1,7 +1,7 @@
 // What each side of a meeting does with the Vocabulary, in a form the page can print ("Them: Deepgram
 // Nova-3, 37 keyterms"). Pure: the page passes the saved providers and the usage the backend counted.
 
-import type { AudioMode, STTProviderType, VocabularyUsage } from "./types";
+import type { STTProviderType, VocabularyUsage } from "./types";
 import { DEEPGRAM_MAX_KEYTERMS, WHISPER_PROMPT_TOKENS } from "./vocabulary";
 
 /** One side's line: a translation key under "vocabulary:used.*" and its values. */
@@ -62,13 +62,14 @@ export function sideUse(provider: STTProviderType, deepgramModel: string, usage:
 
 /** The two lines of "Used now". In an in-person meeting only the room is transcribed, by Them's engine. */
 export function usedNow(
-  config: { you: { stt_provider: STTProviderType }; them: { stt_provider: STTProviderType }; audio_mode?: AudioMode } | null,
+  config: { you: { stt_provider: STTProviderType }; them: { stt_provider: STTProviderType } } | null,
   deepgramModel: string,
   usage: VocabularyUsage | null,
+  /** The meeting store's mode, through `skipYouStt` (the saved setup does not carry it). */
+  inPerson = false,
 ): { side: "you" | "them" | "room"; use: SideUse }[] {
   // Before the saved setup has loaded there is nothing to say about the engines.
   if (!config) return [];
-  const inPerson = config.audio_mode === "in_person";
   return [
     { side: "you", use: inPerson ? { key: "used.notTranscribed", values: {} } : sideUse(config.you.stt_provider, deepgramModel, usage) },
     { side: inPerson ? "room" : "them", use: sideUse(config.them.stt_provider, deepgramModel, usage) },

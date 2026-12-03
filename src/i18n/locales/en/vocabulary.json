@@ -9,7 +9,8 @@
     "sides": {
       "you": "You",
       "them": "Them",
-      "room": "Room"
+      "room": "Room",
+      "ai": "AI"
     },
     "ai": "AI answers, summaries and chat",
     "aiDetail": "A short spelling reference: the first {{n}} of {{total}}, about 800 characters.",
@@ -112,6 +113,7 @@
     "importDone_other": "Added {{count}} terms from {{file}}.",
     "readFailed": "Couldn't read {{file}}: {{why}}",
     "loadFailed": "Couldn't read your vocabulary: {{why}}",
+    "notChanged": "Your vocabulary could not be read, so it is not changed. Close this page and open it again.",
     "saveFailed": "Couldn't save your vocabulary: {{why}}"
   },
   "clear": {

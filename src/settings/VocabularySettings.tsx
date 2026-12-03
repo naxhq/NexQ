@@ -17,6 +17,8 @@ import {
 import { usedNow } from "../lib/vocabularyUse";
 import { useConfigStore } from "../stores/configStore";
 import { useWorkspaceStore } from "../stores/workspaceStore";
+import { useMeetingStore } from "../stores/meetingStore";
+import { skipYouStt } from "../lib/audioMode";
 import { useT } from "../i18n";
 import { Button, ConfirmDialog, HelpTip, IconButton, SettingRow, Select, Tooltip } from "../ui";
 import { fieldClass, hintClass } from "../workspace/styles";
@@ -40,6 +42,7 @@ export function VocabularySettings() {
   const workspaces = useWorkspaceStore((s) => s.workspaces);
   const audioConfig = useConfigStore((s) => s.meetingAudioConfig);
   const deepgramModel = useConfigStore((s) => s.deepgramConfig.model);
+  const inPerson = useMeetingStore((s) => skipYouStt(s.audioMode));
   const [scope, setScope] = useState<string>(GLOBAL);
   const [terms, setTerms] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -99,7 +102,7 @@ export function VocabularySettings() {
   const save = useCallback(
     (next: string[]) => {
       if (readFailed.current) {
-        setProblem("Your vocabulary could not be read, so it is not changed. Close this page and open it again.");
+        setProblem(t("notes.notChanged"));
         return;
       }
       const ticket = ++latest.current;
@@ -214,7 +217,7 @@ export function VocabularySettings() {
     [workspaces, t],
   );
 
-  const lines = usedNow(audioConfig, deepgramModel, usage);
+  const lines = usedNow(audioConfig, deepgramModel, usage, inPerson);
 
   return (
     <div className="flex flex-col gap-8">
@@ -235,7 +238,7 @@ export function VocabularySettings() {
               </li>
             ))}
             <li className="ui-body flex items-baseline gap-3">
-              <span className="w-12 shrink-0 font-medium">AI</span>
+              <span className="w-12 shrink-0 font-medium">{t("usedNow.sides.ai")}</span>
               <span className="text-muted-foreground">
                 {usage ? t("usedNow.aiDetail", { n: usage.ai, total: usage.total }) : t("usedNow.aiDetailLoading")}
               </span>

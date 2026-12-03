@@ -21,6 +21,7 @@ import { VocabularySettings } from "./VocabularySettings";
 import { useConfigStore } from "../stores/configStore";
 import { expectHelpOnEveryControl } from "../test/helpCoverage";
 import { useWorkspaceStore } from "../stores/workspaceStore";
+import { useMeetingStore } from "../stores/meetingStore";
 import type { WorkspaceSummary } from "../lib/types";
 
 const usage = (over: Partial<VocabularyUsage> = {}): VocabularyUsage => ({
@@ -63,6 +64,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  useMeetingStore.setState({ audioMode: "online" });
   useWorkspaceStore.setState({ workspaces: useWorkspaceStore.getInitialState().workspaces });
 });
 
@@ -244,12 +246,25 @@ describe("VocabularySettings", () => {
 
   it("says Room for an in-person meeting, where You is not transcribed", async () => {
     backend();
-    useConfigStore.setState({ meetingAudioConfig: setup("parakeet_tdt", "groq_whisper", "in_person") });
+    // The mode lives in the meeting store (the Audio page reads it there), not in the saved setup.
+    useMeetingStore.setState({ audioMode: "in_person" });
+    useConfigStore.setState({ meetingAudioConfig: setup("parakeet_tdt", "groq_whisper") });
     render(<VocabularySettings />);
     const used = await screen.findByTestId("vocabulary-used-now");
     expect(within(used).getByText("Room")).toBeInTheDocument();
+    expect(within(used).queryByText("Them")).toBeNull();
     expect(used).toHaveTextContent("Not transcribed in a meeting in person.");
     expect(used).toHaveTextContent("Groq Whisper: sent as the prompt");
+  });
+
+  it("says You and Them for an online meeting", async () => {
+    backend();
+    useMeetingStore.setState({ audioMode: "online" });
+    useConfigStore.setState({ meetingAudioConfig: setup("parakeet_tdt", "groq_whisper") });
+    render(<VocabularySettings />);
+    const used = await screen.findByTestId("vocabulary-used-now");
+    expect(within(used).getByText("Them")).toBeInTheDocument();
+    expect(within(used).queryByText("Room")).toBeNull();
   });
 
   it("shows the one-time notice for keyterms that did not fit, names them, and goes away for good when dismissed", async () => {
@@ -267,16 +282,15 @@ describe("VocabularySettings", () => {
   it("tells how many keyterms moved even when all of them fit, and dismisses through the store", async () => {
     const user = userEvent.setup();
     backend();
-    const dismissVocabularyMoved = vi.fn();
-    useConfigStore.setState({ vocabularyOverflow: [], vocabularyMoved: 37, dismissVocabularyMoved } as never);
+    useConfigStore.setState({ vocabularyOverflow: [], vocabularyMoved: 37 });
     render(<VocabularySettings />);
     const notice = await screen.findByTestId("vocabulary-overflow");
     expect(notice).toHaveTextContent("37 Deepgram keyterms moved into your Vocabulary");
     expect(notice).toHaveTextContent("now also used by the AI and by engines that take a word list");
     expect(notice).not.toHaveTextContent("did not fit");
     await user.click(within(notice).getByRole("button", { name: "Got it" }));
-    expect(dismissVocabularyMoved).toHaveBeenCalled();
-    useConfigStore.setState({ vocabularyMoved: 0, dismissVocabularyMoved: undefined } as never);
+    expect(useConfigStore.getState().vocabularyMoved).toBe(0);
+    expect(screen.queryByTestId("vocabulary-overflow")).toBeNull();
   });
 
   it("shows no notice when everything fit", async () => {

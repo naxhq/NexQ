@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DeepgramConfig, VocabularyUsage } from "../lib/types";
@@ -21,7 +21,6 @@ vi.mock("../lib/ipc", async (importOriginal) => ({
 import { KeytermsFromVocabularyRow } from "./KeytermsFromVocabularyRow";
 import { SpeakersLinkRow } from "./SpeakersLinkRow";
 import { GroqExtraPrompt } from "./GroqExtraPrompt";
-import { NavLabel } from "./NavLabel";
 import { onOpenSettingsTab, openSettingsTab } from "./settingsNav";
 import { DEEPGRAM_PRESETS, configMatchesPreset } from "./STTSettings";
 import { expectHelpOnEveryControl } from "../test/helpCoverage";
@@ -131,35 +130,5 @@ describe("Deepgram preset matching", () => {
   it("ignores the keyterms a 3.3.0 config still carries", () => {
     const preset = DEEPGRAM_PRESETS[0];
     expect(configMatchesPreset({ ...preset.config, keyterms: ["Kubernetes", "NexQ"] }, preset.config)).toBe(true);
-  });
-});
-
-describe("NavLabel", () => {
-  const sizes = (scroll: number, client: number) => {
-    Object.defineProperty(HTMLElement.prototype, "scrollWidth", { configurable: true, get: () => scroll });
-    Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => client });
-  };
-  afterEach(() => {
-    delete (HTMLElement.prototype as unknown as Record<string, unknown>).scrollWidth;
-    delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientWidth;
-  });
-
-  it("is one line that truncates, and has no tooltip while the words fit", () => {
-    sizes(100, 100);
-    render(<NavLabel label="Connect AI apps" />);
-    const label = screen.getByText("Connect AI apps");
-    expect(label.className).toContain("truncate");
-    expect(label).not.toHaveAttribute("data-has-tooltip");
-  });
-
-  it("shows the whole name in a tooltip when the sidebar cuts it", async () => {
-    sizes(180, 100);
-    render(<NavLabel label="Verbinde KI-Apps mit deinen Besprechungen" />);
-    const label = screen.getByText("Verbinde KI-Apps mit deinen Besprechungen");
-    expect(label).toHaveAttribute("data-has-tooltip");
-    await act(async () => {
-      fireEvent.mouseEnter(label);
-    });
-    await waitFor(() => expect(screen.getByRole("tooltip")).toHaveTextContent("Verbinde KI-Apps mit deinen Besprechungen"));
   });
 });

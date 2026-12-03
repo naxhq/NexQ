@@ -712,6 +712,24 @@ mod tests {
         assert_eq!(deepgram_keyterms("flux-general-en", &[], &v(&["a", "b"])), v(&["a", "b"]));
     }
 
+    /// After the keyterm move a workspace meeting with its own list sends Deepgram the workspace's terms
+    /// first, then the global list, whose top is the moved keyterms. The workspace's own terms still
+    /// come before the moved keyterms.
+    #[test]
+    fn a_workspace_meeting_sends_deepgram_its_own_terms_then_the_moved_keyterms_then_the_global_list() {
+        let conn = db();
+        replace(&conn, None, &v(&["Globex", "Initech"])).unwrap();
+        move_keyterms(&conn, &["Kubernetes", "NexQ"]).unwrap();
+        replace(&conn, Some("ws1"), &v(&["Acme", "Zephyr"])).unwrap();
+        let merged = merged_for_home(&conn, Some("ws1"));
+        assert_eq!(merged, v(&["Acme", "Zephyr", "Kubernetes", "NexQ", "Globex", "Initech"]));
+        // what the Deepgram provider is handed: the saved keyterms are cleared, only the vocabulary remains
+        let sent = deepgram_keyterms("nova-3", &[], &merged);
+        assert_eq!(sent, merged);
+        // a meeting without a workspace list gets the moved keyterms at the top of the global list
+        assert_eq!(deepgram_keyterms("nova-3", &[], &merged_for_home(&conn, None)), v(&["Kubernetes", "NexQ", "Globex", "Initech"]));
+    }
+
     #[test]
     fn deepgram_models_without_keyterms_get_no_vocabulary() {
         let own = v(&["mine"]);

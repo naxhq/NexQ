@@ -97,7 +97,7 @@
   },
   "retention": {
     "term": "Retention",
-    "body": "How long NexQ keeps recordings and transcripts before it removes them. The meeting itself, with its title and summary, stays."
+    "body": "How long NexQ keeps recordings and transcripts before it removes them. The meeting itself, with its title and summary, stays unless you choose to delete the whole meeting."
   },
   "proxy": {
     "term": "Proxy",

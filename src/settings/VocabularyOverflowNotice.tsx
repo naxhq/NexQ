@@ -9,15 +9,6 @@ import { Button, Tooltip } from "../ui";
 const SHOWN = 8;
 
 /**
- * Keys the config store may or may not have yet (a later change adds the moved count and its dismiss
- * action next to `vocabularyOverflow`). Read loosely so the notice works before and after that lands.
- */
-interface MovedKeys {
-  vocabularyMoved?: number;
-  dismissVocabularyMoved?: () => void;
-}
-
-/**
  * The one-time notice after Deepgram keyterms moved into the Vocabulary: how many moved (they are now
  * used by the AI and by every engine that takes a word list) and, when some did not fit, which were
  * left out. Dismissing it forgets both for good. Nothing is shown when nothing moved.
@@ -25,9 +16,9 @@ interface MovedKeys {
 export function VocabularyOverflowNotice() {
   const t = useT("vocabulary");
   const overflow = useConfigStore((s) => s.vocabularyOverflow);
-  const dismissOverflow = useConfigStore((s) => s.dismissVocabularyOverflow);
-  const moved = useConfigStore((s) => (s as unknown as MovedKeys).vocabularyMoved) ?? 0;
-  const dismissMoved = useConfigStore((s) => (s as unknown as MovedKeys).dismissVocabularyMoved);
+  // One dismiss clears both the moved count and the left-out terms.
+  const dismiss = useConfigStore((s) => s.dismissVocabularyOverflow);
+  const moved = useConfigStore((s) => s.vocabularyMoved);
   if (overflow.length === 0 && moved === 0) return null;
 
   const named = overflow.slice(0, SHOWN).join(", ");
@@ -41,11 +32,6 @@ export function VocabularyOverflowNotice() {
     } catch {
       showToast(t("overflow.copyFailed"), "error");
     }
-  };
-
-  const dismiss = () => {
-    dismissMoved?.();
-    dismissOverflow();
   };
 
   return (
