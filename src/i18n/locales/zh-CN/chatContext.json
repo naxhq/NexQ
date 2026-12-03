@@ -1,0 +1,82 @@
+{
+  "section": "上下文",
+  "toggle": "上下文",
+  "toggleLabel": "{{heading}}：{{numbers}}",
+  "nothingYet": "暂无",
+  "heading": {
+    "estimate": "下一个回答会看到什么",
+    "answer": "上一个回答看到了什么",
+    "live": "此回答正在看到什么"
+  },
+  "numbers": "{{used}}/{{budget}}",
+  "estimating": "正在估算",
+  "noEstimate": "无法估算",
+  "strategy": {
+    "full": "所有内容都放得下。",
+    "ladder": "小项目会整个放入，其余部分会按你的问题进行搜索。"
+  },
+  "omitted_other": "有 {{count}} 个较小的项目被略去。",
+  "empty": {
+    "failed": "暂时无法估算。",
+    "estimating": "正在估算将发送的内容。",
+    "idle": "开始输入，即可看到将发送的内容。"
+  },
+  "inspector": {
+    "label": "{{layer}}项目",
+    "close": "关闭",
+    "open": "打开",
+    "pin": "固定",
+    "unpin": "取消固定",
+    "useInChat": "在此聊天中使用",
+    "leaveOut": "在此聊天中不使用",
+    "tokens": "{{tokens}} 个 Token",
+    "tokensPinned": "{{tokens}} 个 Token，已固定",
+    "tokensLeftOut": "{{tokens}} 个 Token，已排除",
+    "tokensPinnedLeftOut": "{{tokens}} 个 Token，已固定，已排除",
+    "tokensDidntFit": "{{tokens}} 个 Token，放不下",
+    "tokensPinnedDidntFit": "{{tokens}} 个 Token，已固定，放不下",
+    "more_other": "另外 {{count}} 个。"
+  },
+  "prefs": {
+    "label": "已固定和已排除",
+    "pinned": "已固定",
+    "leftOut": "已排除",
+    "unpin": "取消固定",
+    "useAgain": "重新使用"
+  },
+  "scope": {
+    "meetingsOff": "会议已关闭",
+    "allMeetings": "所有会议",
+    "meetingsLeftOut": "会议，已排除 {{count}} 个",
+    "dialog": "此聊天可使用的会议",
+    "useMeetings": "使用过去的会议",
+    "useMeetingsDescription": "回答可以参考此工作区的会议。其他工作区的会议永远不会被使用。",
+    "search": "搜索会议",
+    "list": "会议",
+    "untitled": "无标题会议",
+    "loading": "正在加载会议",
+    "loadFailed": "无法加载会议。",
+    "noMatch": "没有匹配的会议。",
+    "noMeetings": "此工作区还没有会议。",
+    "leftOut": "已排除 {{count}} 个",
+    "allUsed": "全部 {{count}} 个均已使用",
+    "showMore": "显示更多",
+    "useAll": "全部重新使用"
+  },
+  "help": {
+    "toggle": "打开或关闭随你的问题发给模型的内容列表，以及它占用 Token 预算的多少。你的选择会被记住。",
+    "open": "打开此项目以便阅读。这不会改变模型看到的内容。",
+    "pin": "在此聊天中始终随你的问题一起发送此项目，即使它不是最匹配的。已固定的项目会占用一部分 Token 预算。",
+    "unpin": "恢复为只在此项目与问题相关时才发送。",
+    "useInChat": "让此聊天重新使用此项目。",
+    "leaveOutMeeting": "不让此聊天使用这场会议。其他聊天仍可使用它。",
+    "leaveOutItem": "不让此聊天把此项目发给模型。其他聊天仍可使用它。",
+    "useAgain": "把此项目恢复原状，这样在与问题相关时会再次被使用。",
+    "scope": "选择此聊天可使用哪些过去的会议。会议越多，回答可能越好，但会占用更多 Token 预算。",
+    "useMeetings": "开启时，此聊天中的回答可以参考此工作区的会议。关闭时，不会向模型发送任何会议文本。",
+    "search": "按会议标题筛选列表。它只缩小列表范围，不会改变被使用的内容。",
+    "meeting": "勾选后，此聊天可使用这场会议。取消勾选则只在此聊天的回答中排除它。",
+    "showMore": "把更多会议加载到列表中。",
+    "useAll": "把你排除的所有会议放回此聊天。"
+  }
+}

@@ -1,0 +1,218 @@
+{
+  "intro": "选择 NexQ 在会议两方各听什么，以及用哪个引擎把它记录下来。",
+  "presets": {
+    "label": "预设",
+    "applied": "已应用预设“{{name}}”",
+    "free": {
+      "name": "免费",
+      "description": "你用 Web Speech（无需密钥，但你的麦克风音频会发送到云服务），对方用本机的 Parakeet TDT（需一次性下载模型）"
+    },
+    "bestQuality": {
+      "name": "最佳质量（在线）",
+      "description": "Deepgram 云端，最快也最准确。你的会议音频会发送给 Deepgram。"
+    },
+    "fullyOffline": {
+      "name": "完全离线",
+      "description": "Sherpa-ONNX：无需联网",
+      "badge": "免费"
+    },
+    "allCloud": {
+      "name": "全部云端",
+      "description": "两方都用 Deepgram"
+    },
+    "localOnly": {
+      "name": "仅本地（Parakeet）",
+      "description": "两方都用 Parakeet TDT，离线且免费（需一次性下载模型）",
+      "badge": "推荐"
+    },
+    "inPerson": {
+      "name": "线下",
+      "description": "两方都使用麦克风输入：你用 Web Speech，第二个麦克风用 Parakeet TDT（需一次性下载模型）"
+    }
+  },
+  "language": {
+    "label": "转录语言",
+    "help": "两方所用的书写语言，除非某一方自行选择语言。自动检测只适用于少数引擎。",
+    "default": "英语（美国）",
+    "and": "和",
+    "defaultOption": "默认：{{language}}",
+    "autoWontWorkOne": "自动检测不适用于：{{sides}}。请查看下方对应的卡片，或选择一种语言。",
+    "autoWontWorkMany": "自动检测不适用于：{{sides}}。请查看下方对应的卡片，或选择一种语言。",
+    "autoMai": "Azure MAI Streaming 默认使用多语言模式，并自动检测语言。",
+    "autoSwitching": "如果说话时会在句中切换语言，请使用 Deepgram Nova-3。"
+  },
+  "party": {
+    "youDescription": "你的麦克风，用于在线会议",
+    "youBadge": "仅限在线会议",
+    "themDescription": "远程一方（在线）或现场麦克风（线下）",
+    "you": "你",
+    "them": "对方",
+    "room": "现场",
+    "defaultDescription": "音频来源与识别",
+    "source": "来源",
+    "sourceHelpYou": "你的声音来自哪里。默认是你的 Windows 默认麦克风。",
+    "sourceLabel": "{{side}}：来源",
+    "stt": "语音转文字",
+    "sttLabel": "{{side}}：语音转文字提供商",
+    "sttProvidersTab": "（STT 提供商）。",
+    "language": "语言",
+    "languageHelp": "这一方所用的书写语言。默认跟随上方的转录语言。",
+    "languageDefault": "与上方相同",
+    "languageLabel": "{{side}}：语言",
+    "overrideTitle": "设备覆盖已生效。",
+    "overrideBody": "{{engine}} 始终使用系统默认麦克风。会议期间，系统默认设备会临时切换为所选设备，并在会议结束时恢复。"
+  },
+  "device": {
+    "loading": "正在加载…",
+    "defaultMic": "默认麦克风",
+    "defaultOutput": "默认输出",
+    "defaultMark": "默认",
+    "microphone": "麦克风",
+    "output": "扬声器或输出设备",
+    "notConnected": "{{name}}（未连接）"
+  },
+  "record": {
+    "label": "录制到文件",
+    "description": "将会议音频保存为 WAV",
+    "help": "把会议的声音与转录文本保存在一起，方便你回听并重新转录。关闭则不保留任何音频。",
+    "on": "已启用音频录制",
+    "off": "已停用音频录制",
+    "failed": "切换录制失败"
+  },
+  "echo": {
+    "label": "回声消除",
+    "description": "去除你的麦克风从扬声器收到的对方声音，避免它被转录成你说的话"
+  },
+  "levels": {
+    "title": "电平",
+    "help": "此电脑上每个麦克风和输出设备的实时音量，方便你看出哪一个在收音。",
+    "refresh": "刷新设备",
+    "refreshHelp": "重新查找麦克风和输出设备，例如在插上耳机之后。",
+    "note": "所有设备，实时显示"
+  },
+  "callout": {
+    "title": "两种用法。",
+    "body": "在线会议中，“你”是你的麦克风，“对方”是此电脑的声音（或某个应用）。线下会议中，一个麦克风收录现场，说话人功能可以为各个声音命名。"
+  },
+  "provider": {
+    "noFallback": "没有可用的备用 STT 引擎。请先配置 API 密钥或下载本地模型。",
+    "moved": "{{engine}} 已移到“{{side}}”。“{{other}}”已改用 {{fallback}}。",
+    "inUse": "使用方：{{side}}",
+    "none": "没有就绪的提供商：请在“STT 密钥”选项卡中配置",
+    "stealPrompt": "一次只能用于一个来源。要切换到这一方吗？另一方将改用 {{fallback}}。",
+    "noEngine": "没有可用的引擎",
+    "switch": "切换",
+    "cancel": "取消"
+  },
+  "listen": {
+    "label": "收听",
+    "description": "对方收听的内容。在会议中更改会立即生效，转录不会中断。",
+    "help": "此电脑的声音是电脑播放的所有声音，NexQ 就是这样听到通话的。单个应用只收听该应用，因此音乐和其他标签页不会混入（需要 Windows 11）。麦克风适用于现场或虚拟线缆。",
+    "pc": "此电脑的声音",
+    "app": "单个应用",
+    "mic": "麦克风",
+    "needsWindows11": "单个应用需要 Windows 11。",
+    "needsWindows11Short": "需要 Windows 11",
+    "inPersonNote": "线下会议不使用此项：现场只有一个麦克风。",
+    "outputLabel": "扬声器或耳机",
+    "appLabel": "应用",
+    "appHelp": "自动查找通话应用会跟随 NexQ 识别到的通话（Zoom、Teams、浏览器标签页），没有通话时则使用所有声音。NexQ 重启后会再次查找该应用。",
+    "micLabel": "麦克风",
+    "micHelp": "承载对方声音的麦克风，例如现场麦克风或虚拟线缆。",
+    "noApps": "没有通话应用在运行，也没有其他应用在播放声音。请先启动应用，然后在此选择它。",
+    "loadingApps": "正在查找应用",
+    "playing": "正在播放",
+    "running": "正在运行",
+    "notRunningShort": "未运行",
+    "callAppAuto": "通话应用，自动查找",
+    "callAppAutoHint": "跟随 NexQ 识别到的通话",
+    "allSound": "此电脑的所有声音",
+    "theApp": "该应用",
+    "only": "仅 {{app}}",
+    "chipMic": "麦克风",
+    "chipCallApp": "通话应用",
+    "chipAll": "所有声音",
+    "descMic": "对方使用麦克风",
+    "descSaved": "正在收听：{{source}}",
+    "descAllNote": "正在收听此电脑的所有声音。{{note}}",
+    "descAll": "正在收听此电脑的所有声音",
+    "descAutoPrefix": "通话应用，自动查找：",
+    "descQuiet": "{{app}} 没有音频",
+    "descClosed": "{{app}} 未运行",
+    "descOnly": "仅收听 {{app}}",
+    "nowMic": "当前：麦克风",
+    "nowSaved": "当前：{{source}}",
+    "nowWaitingCall": "正在查找通话应用",
+    "nowAllWords": "此电脑的所有声音",
+    "nowNoCall": "当前：所有声音，未找到通话",
+    "nowAll": "当前：此电脑的所有声音",
+    "nowClosed": "当前：{{app}} 未运行",
+    "nowQuiet": "当前：仅 {{app}}，但没有声音",
+    "nowOnly": "当前：仅 {{app}}",
+    "noAudioFrom": "{{app}} 没有音频",
+    "notRunning": "{{app}} 未运行",
+    "header": "收听，仅限本次会议",
+    "chipLabel": "对方收听：{{description}}",
+    "popoverLabel": "对方收听的内容",
+    "chipHelp": "对方此刻听到的内容。你可以只为本次会议选择其他来源，设置中保存的选择不会改变。",
+    "appsHeading": "应用",
+    "micNote": "对方使用麦克风。请在“设置 > 音频和设备”中更改。",
+    "useAllSound": "使用此电脑的所有声音",
+    "dismiss": "忽略：{{text}}",
+    "switchFailed": "无法切换音频：{{error}}",
+    "allSoundHint": "此电脑播放的所有内容",
+    "noAppsShort": "没有通话应用在运行，也没有其他应用在播放声音。"
+  },
+  "speakers": {
+    "title": "说话人",
+    "switchLabel": "区分说话人",
+    "switchDescription": "把对方的每个声音依次命名为说话人 1、说话人 2 等。你可以随时重命名它们。你自己的声音始终标为“你”。",
+    "off": "关",
+    "howLabel": "方式",
+    "howHelp": "“最佳可用”会在语音引擎能做到时交给它（Deepgram Nova），否则用此电脑。“仅在此电脑上”绝不询问在线服务。",
+    "best": "最佳可用",
+    "local": "仅在此电脑上",
+    "sideThem": "对方",
+    "sideRoom": "现场",
+    "statusProvider": "{{side}}：由 Deepgram 区分说话人",
+    "statusThisPc": "{{side}}：由此电脑区分",
+    "statusNeedsModel": "需要 {{size}} 的语音模型",
+    "statusDownloading": "正在下载 {{size}} 的语音模型{{percent}}",
+    "statusFailed": "语音模型未能下载完成",
+    "statusReadFailed": "无法检查此电脑上是否有语音模型。",
+    "retryHelp": "再次检查此电脑上是否有语音模型。此操作不会下载任何内容。",
+    "statusOutOfReach": "{{side}}：此引擎在 NexQ 之外收听，所以无法区分声音。请为“{{side}}”选择其他引擎。",
+    "statusLocalOff": "{{side}}：此引擎无法区分说话人",
+    "inPersonNone": "说话人功能已开启，但此引擎暂时还不能区分声音，所以一律标为“现场”。",
+    "download": "下载",
+    "tryAgain": "重试",
+    "cancel": "取消",
+    "downloadHelp": "一次性下载 {{size}} 的语音模型。它在此电脑上运行，不会上传任何内容。",
+    "cancelHelp": "停止下载。在模型到位之前，这一方的说话人功能保持关闭。",
+    "modelLine": "{{name}}，{{license}}，训练数据：{{data}}，约占一个核心的 {{cpu}}"
+  },
+  "setup": {
+    "short": "需要设置",
+    "block": "请下载模型或选择提供商",
+    "blockFor": "{{who}}：{{message}}",
+    "model": "模型未下载",
+    "microphoneOnly": "只能收听麦克风",
+    "sharedMicrophone": "两方不能共用同一个麦克风引擎"
+  },
+  "group": {
+    "device": {
+      "menu": "在此电脑上"
+    },
+    "builtin": {
+      "menu": "内置 · 在线"
+    },
+    "cloud": {
+      "menu": "云"
+    }
+  },
+  "whisper": {
+    "liveNote": "在大多数电脑上可能会滞后。实时转录用 Parakeet 更快。",
+    "tooSlow": "在大多数电脑上不够快，无法用于实时转录",
+    "tinyLabel": "在较快的电脑上也许能跟上"
+  }
+}

@@ -1,0 +1,224 @@
+{
+  "style": {
+    "title": "回答风格",
+    "description": "AI 如何排版和措辞它的回答",
+    "tone": {
+      "label": "语气",
+      "help": "设定 AI 回答的语气，从适合客户通话的“专业”到适合团队同步的“随意”。再次点击已选的语气即可清除。",
+      "default": "无",
+      "options": {
+        "Professional": "专业",
+        "Casual": "随意",
+        "Formal": "正式",
+        "Friendly": "友好",
+        "Direct": "直接"
+      }
+    },
+    "format": {
+      "label": "格式",
+      "help": "回答的排版方式：笔记用项目符号，解释用段落，步骤用编号列表，需要一眼扫过时用单行。再次点击已选的格式即可清除。",
+      "default": "无",
+      "options": {
+        "bullets": "项目符号",
+        "paragraphs": "段落",
+        "numbered": "编号列表",
+        "oneliner": "单行"
+      }
+    },
+    "length": {
+      "label": "长度",
+      "help": "“简短”是 1 到 2 句，“标准”是 3 到 5 句，“详细”则要认真读完。较短的回答在通话中更容易扫读。再次点击已选的长度即可清除。",
+      "default": "无",
+      "options": {
+        "brief": "简短",
+        "standard": "标准",
+        "detailed": "详细"
+      }
+    },
+    "perspective": {
+      "label": "观点",
+      "help": "“仅陈述事实”让回答只限于转录文本和你的文档中的内容。“加上我的看法”会在末尾附上一小段“我的看法”，写出 AI 自己的观点。",
+      "default": "仅陈述事实",
+      "options": {
+        "factual": "仅陈述事实",
+        "add": "加上我的看法"
+      }
+    },
+    "summary": {
+      "label": "已启用",
+      "tone": "{{tone}}语气。",
+      "bullets": "使用项目符号。",
+      "paragraphs": "使用段落。",
+      "numbered": "使用编号列表。",
+      "oneliner": "只写一行。",
+      "brief": "回答简短。",
+      "standard": "回答长度标准。",
+      "detailed": "回答详细。",
+      "opinion": "添加“我的看法”部分，写出 AI 自己的分析。"
+    },
+    "instructions": {
+      "label": "附加指令",
+      "chars": "{{n}} 个字符",
+      "tokens": "约 {{n}} 个 Token",
+      "placeholder": "在上面的预设之外，添加额外的指令…",
+      "help": "添加到每个 AI 提示词中的自由文本：你的角色、需要了解的术语、风格规则。它会让每次回答都消耗 Token，所以请保持简短，如果与某个预设重复就把它清除。",
+      "default": "空"
+    }
+  },
+  "behavior": {
+    "title": "AI 行为",
+    "description": "控制自动化和回答特性",
+    "questionDetection": {
+      "label": "问题检测",
+      "help": "在悬浮窗中把对方的问题显示为卡片，点击其中一张即可获得回答。关闭后会隐藏这些卡片，你仍可以用悬浮窗按钮提问。"
+    },
+    "autoAnswer": {
+      "label": "自动回答",
+      "help": "对方停顿后，自动回答最新检测到的问题（使用 Cartesia 或 Deepgram Flux 时立即回答）。你自己提出任何请求即可接管。",
+      "disabledReason": "请先开启“问题检测”才能使用。"
+    },
+    "temperature": {
+      "label": "温度",
+      "help": "较低的值让回答精确、稳定；较高的值变化更多，适合头脑风暴。大多数会议在 0.3 左右效果不错。",
+      "precise": "精确 0.0",
+      "creative": "创意 1.0"
+    },
+    "cliUnused": "Claude CLI 不使用此项"
+  },
+  "context": {
+    "title": "上下文窗口",
+    "description": "AI 回答时会参考哪些数据",
+    "transcriptWindow": {
+      "label": "转录文本窗口",
+      "help": "AI 回答前会读取最近多少分钟的发言。较短则更快、更聚焦，较长则能让更早的要点保持在视野中。",
+      "value": "{{n}} 分钟",
+      "scaleMin": "1 分钟",
+      "scaleMax": "30 分钟"
+    },
+    "ragChunks": {
+      "label": "RAG 片段",
+      "help": "每次回答使用你文档中的多少段落，在“上下文策略”中统一设定。每个操作可在“覆盖默认值”下单独覆盖它。",
+      "pointer": "在“上下文策略”中设置",
+      "description": "每次查询使用的文档片段数由“上下文策略”中的“检索结果数（top-K）”控制。各操作单独的覆盖设置在每个操作的“覆盖默认值”中。"
+    }
+  },
+  "actions": {
+    "title": "操作",
+    "description": "内置和自定义的 AI 操作模式",
+    "builtIn": "内置（{{n}}）",
+    "custom": "自定义（{{n}}）",
+    "noCustom": "还没有自定义操作",
+    "descriptions": {
+      "Assist": "检测到其他参与者提出问题时自动回应",
+      "WhatToSay": "建议你接下来该说什么，以第一人称写成",
+      "Shorten": "把上一条回答精简成适合口头说出的简短版本",
+      "FollowUp": "建议你可以向其他参与者提出的问题",
+      "Recap": "总结到目前为止的整场会议，包含要点和行动项",
+      "AskQuestion": "你输入一个自由形式的问题，AI 根据上下文回答"
+    },
+    "row": {
+      "help": "在悬浮窗中显示或隐藏此操作。展开它可更改它的提示词和读取的内容。",
+      "visibleLabel": "在悬浮窗中显示{{name}}",
+      "expand": "显示{{name}}的设置",
+      "collapse": "隐藏{{name}}的设置",
+      "expandTip": "打开此操作的设置",
+      "collapseTip": "关闭此操作的设置",
+      "delete": "删除{{name}}",
+      "deleteTip": "删除此自定义操作。此操作无法撤销。"
+    },
+    "prompt": {
+      "label": "系统提示词",
+      "help": "AI 为此操作收到的长期指令。编辑它可以改变此操作的行为；“重置”会恢复内置文本。",
+      "reset": "重置",
+      "resetTip": "恢复内置提示词"
+    },
+    "sources": {
+      "title": "上下文来源",
+      "transcript": {
+        "label": "转录文本",
+        "help": "把最近的对话添加到此操作的提示词中。如果某个操作不应看到会议内容，请把它关闭。"
+      },
+      "ragChunks": {
+        "label": "RAG 片段",
+        "help": "添加你文档中匹配的段落。更多上下文可以提高准确度，但会消耗更多 Token。"
+      },
+      "customInstructions": {
+        "label": "自定义指令",
+        "help": "把你的“附加指令”（在“回答风格”下）添加到此操作的提示词中。"
+      },
+      "detectedQuestion": {
+        "label": "检测到的问题",
+        "help": "添加 NexQ 最近检测到的问题，让回答针对它。"
+      },
+      "webSearch": {
+        "label": "网络搜索",
+        "help": "让 AI 为此操作搜索网络。它可以补充最新的事实，但会让回答更慢。"
+      }
+    },
+    "override": {
+      "title": "覆盖默认值",
+      "openTip": "显示替代此操作全局默认值的设置",
+      "closeTip": "隐藏覆盖设置",
+      "default": "默认",
+      "all": "全部",
+      "window": {
+        "label": "转录文本窗口",
+        "switch": "覆盖转录文本窗口",
+        "help": "只为此操作使用不同的转录文本长度。关闭则使用全局的“转录文本窗口”。",
+        "scaleMax": "30 分钟"
+      },
+      "topK": {
+        "label": "RAG top-K",
+        "switch": "覆盖 RAG top-K",
+        "select": "要检索的片段数",
+        "help": "此操作可使用多少个文档片段。片段越多细节越丰富，但会消耗更多 Token。"
+      },
+      "temperature": {
+        "label": "温度",
+        "switch": "覆盖温度",
+        "help": "只为此操作使用不同的创意程度。关闭则使用全局的“温度”。"
+      }
+    },
+    "new": {
+      "open": "添加自定义操作",
+      "openTip": "创建带有你自己提示词的操作",
+      "name": {
+        "label": "操作名称",
+        "placeholder": "操作名称",
+        "help": "你的操作的简短名称。它也会成为它的模式 ID。"
+      },
+      "prompt": {
+        "label": "系统提示词",
+        "placeholder": "此操作的系统提示词…",
+        "help": "每次运行此操作时，AI 应该做什么，用平实的话写。之后你可以更改。"
+      },
+      "add": "添加",
+      "addTip": "保存此操作并把它添加到列表",
+      "cancel": "取消",
+      "cancelTip": "放弃此操作"
+    }
+  },
+  "preview": {
+    "title": "提示词预览",
+    "subtitle": "{{name}}，{{mode}}模式",
+    "close": "关闭",
+    "closeTip": "关闭预览（Esc）",
+    "systemPrompt": "系统提示词",
+    "empty": "（空）",
+    "tokens": "约 {{n}} 个 Token",
+    "defaultPrompt": "（默认提示词）",
+    "userMessage": "用户消息",
+    "included": "包含的部分",
+    "transcript": "转录文本",
+    "ragChunks": "RAG 片段",
+    "customInstructions": "自定义指令",
+    "detectedQuestion": "检测到的问题",
+    "windowSeconds": "{{n}} 秒窗口",
+    "defaultWindow": "默认窗口",
+    "topK": "top {{k}}",
+    "defaultK": "默认",
+    "total": "预计 Token 总数",
+    "parameters": "参数",
+    "temperature": "温度"
+  }
+}

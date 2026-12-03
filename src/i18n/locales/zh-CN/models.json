@@ -1,0 +1,148 @@
+{
+  "stt": {
+    "speakers": {
+      "label": "区分远程说话人",
+      "description": "现在所有引擎共用一个设置，位于“音频和设备”下的“说话人”。",
+      "help": "把对方的每个人标为说话人 1、2 等。它对所有引擎统一设置，位于“音频和设备”下的“说话人”。",
+      "open": "打开“音频和设备”"
+    },
+    "groqPrompt": {
+      "label": "额外提示词（可选）",
+      "description": "拼写或风格提示，最多约 {{tokens}} 个 Token。你的词汇表会添加在它后面。",
+      "help": "随每次请求发送给 Groq 的提示，例如拼写或主题，使用音频的语言书写。你的词汇表会添加在这段文字之后，两者共用同一个 {{tokens}} Token 的上限。",
+      "default": "空",
+      "placeholder": "例如：NexQ、Tauri、WASAPI、转录…",
+      "count": "约 {{n}} 个 Token（最多 {{max}}）"
+    }
+  },
+  "accuracy": {
+    "heading": "公布的准确度",
+    "notPublished": "未公布",
+    "note": "（{{note}}）"
+  },
+  "details": {
+    "live": "实时",
+    "filesOnly": "仅限文件",
+    "filesOnlyMostPcs": "在大多数电脑上仅限文件",
+    "filesOnlyMostPcsHelp": "{{reason}}。它能很好地读取已录好的录音，而更快的模型更适合跟随会议。",
+    "memoryPerSide": "每方占用 {{size}} 内存",
+    "languagesUnknown": "语言：未知",
+    "languageCount": "{{count}} 种语言",
+    "englishOnly": "仅限英语",
+    "languages": "语言",
+    "licenseHelp": "使用此模型即表示你同意的条款。打开链接即可阅读。",
+    "licenseLabel": "许可证"
+  },
+  "manager": {
+    "loading": "正在加载本地模型…",
+    "addFile": "添加模型文件…",
+    "addFileHelp": "添加 whisper.cpp 模型文件（.bin）。NexQ 会先用一段示例音频测试它，然后保留一份副本。",
+    "addFolder": "添加模型文件夹…",
+    "addFolderHelp": "添加 ONNX 模型文件夹：流式 zipformer、NeMo CTC 或 TDT，或 Nemotron 导出文件。NexQ 会先用一段示例音频测试它。",
+    "notInMeeting": "会议期间不可用：模型要先用一段示例音频测试。",
+    "testing": "正在用一段示例音频测试模型，这可能需要一分钟…",
+    "dismiss": "忽略",
+    "dismissHelp": "隐藏此消息。",
+    "download": "下载",
+    "downloadHelp": "把此模型下载到你的电脑，这样它无需联网也能运行。它会占用所示的磁盘空间。",
+    "cancel": "取消下载",
+    "cancelHelp": "停止下载，不保留任何内容。",
+    "activate": "启用",
+    "activateHelp": "在你的下一场会议中，此引擎使用这个模型。",
+    "delete": "删除模型",
+    "deleteHelp": "从你的磁盘中删除已下载的模型。你以后可以再次下载。",
+    "removeCustom": "移除模型",
+    "removeCustomHelp": "删除 NexQ 创建的副本，不会删除你的原始文件。",
+    "active": "使用中",
+    "yours": "你的",
+    "idle": {
+      "label": "在以下时间后释放内存中的模型",
+      "description": "两场会议之间的空闲时间。会议结束时，会议所用的模型总是会被释放。",
+      "help": "模型在会议后保持加载，这样下一场会议可以快速启动。时间越长占用的内存越多；选择“从不”则保留到你退出为止。"
+    },
+    "ratingAccuracy": "准确度",
+    "ratingAccuracyHelp": "此模型有多准确，以 1 到 5 颗星表示。星越多，文本中的错误越少。",
+    "ratingSpeed": "速度",
+    "ratingSpeedHelp": "此模型运行有多快，以 1 到 5 颗星表示。星越多，越容易跟上。"
+  },
+  "toolbar": {
+    "group": "排序和筛选模型",
+    "sort": "排序",
+    "sortHelp": "为列表排序。“推荐”会把最适合日常使用的选择排在最前。",
+    "language": "语言",
+    "languageHelp": "只显示能转录这种语言的模型。",
+    "use": "用途",
+    "useHelp": "实时模型会在会议进行时同步转录。仅限文件的模型读取已录好的录音。",
+    "any": "任意",
+    "multilingual": "多语言",
+    "all": "实时和仅限文件",
+    "live": "实时",
+    "files": "仅限文件",
+    "downloadedOnly": "仅已下载",
+    "downloadedOnlyHelp": "隐藏尚未在你电脑上的模型。",
+    "noMatch": "没有匹配的模型",
+    "shown": "显示 {{count}} 个",
+    "clear": "清除筛选",
+    "clearHelp": "重新显示所有模型。"
+  },
+  "speed": {
+    "check": "检查此电脑上的速度",
+    "again": "再次检查",
+    "checking": "正在检查…",
+    "help": "在一段 24 秒的示例（LibriSpeech，CC BY 4.0）上运行模型并计时，让你知道它在这里能否跟上实时会议。",
+    "inMeeting": "会议期间不可用：检查会让处理器全速运行。",
+    "busy": "正在检查另一个模型。"
+  },
+  "opus": {
+    "cancel": "取消下载",
+    "cancelHelp": "停止下载，不保留任何内容。",
+    "setActive": "设为当前模型",
+    "setActiveHelp": "在你的下一场会议中使用这个翻译模型。",
+    "download": "下载模型",
+    "downloadHelp": "把这个翻译模型下载到你的电脑，这样它无需联网也能运行。",
+    "delete": "删除模型",
+    "deleteHelp": "从你的磁盘中删除已下载的模型。你以后可以再次下载。",
+    "title": "OPUS-MT 模型",
+    "count": "已下载 {{downloaded}} 个 · 共 {{total}} 个可用",
+    "allLanguages": "所有语言",
+    "fromLanguage": "{{language}} →",
+    "filter": "按源语言筛选",
+    "filterHelp": "只显示以这种语言为起点的翻译模型。",
+    "none": "没有符合此筛选条件的模型。",
+    "loading": "正在加载模型…",
+    "activeBanner": "使用中：{{name}}",
+    "size": "约 {{size}} MB",
+    "downloadFailedFor": "{{model}} 下载失败",
+    "downloadFailed": "下载失败：{{message}}",
+    "unknownError": "未知错误",
+    "deleted": "模型已删除",
+    "deleteFailed": "删除失败：{{error}}",
+    "activated": "模型已启用。翻译会在首次使用时加载。",
+    "activationFailed": "启用失败：{{error}}"
+  },
+  "picker": {
+    "sort": {
+      "recommended": "推荐",
+      "accuracy": "准确度",
+      "speed": "速度",
+      "size": "大小",
+      "name": "名称"
+    },
+    "idle": {
+      "minutes5": "5 分钟",
+      "minutes10": "10 分钟",
+      "minutes30": "30 分钟",
+      "never": "从不"
+    },
+    "filesOnlyReason": "仅限文件：它读取已录好的录音，无法在会议进行时同步跟随。",
+    "speedResult": {
+      "keepsUp": "能跟上实时",
+      "tooSlow": "在这里太慢，无法用于实时",
+      "filesOnly": "仅限文件",
+      "rtf": "RTF {{rtf}}（{{measured}}）",
+      "measured": "{{audio}} 秒音频用时 {{decode}} 秒",
+      "filesFaster": "读取录音比实时快 {{factor}} 倍（RTF {{rtf}}）",
+      "filesSlower": "读取录音比实时慢 {{factor}} 倍（RTF {{rtf}}）"
+    }
+  }
+}
