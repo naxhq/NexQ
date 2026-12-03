@@ -19,6 +19,7 @@ import { applyEdit, invertEdit, newUserId, planDelete } from "../live-notes/edit
 import { diffDocs } from "../live-notes/page";
 import { useMeetingStore } from "./meetingStore";
 import { plainError } from "../lib/plainError";
+import i18n from "../i18n";
 
 /** How long a new or changed line keeps its margin tick. */
 export const FRESH_MS = 4000;
@@ -72,7 +73,7 @@ export function liveMeetingId(): string | null {
   return useMeetingStore.getState().activeMeeting?.id ?? null;
 }
 
-export const NO_LIVE_MEETING = "No meeting is running, so there is nothing to change.";
+const noLiveMeeting = (): string => i18n.t("liveNotes:store.noMeeting");
 
 interface LiveNotesState {
   /** Notes by meeting id (the live one and any past one open in meeting details). */
@@ -122,11 +123,11 @@ interface LiveNotesState {
 
 const pruneTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
-export const NOTES_UNREADABLE = "Live notes couldn't be read. Try again.";
+const notesUnreadable = (): string => i18n.t("liveNotes:store.unreadable");
 
 /** A backend sentence stays; a JavaScript error becomes a plain sentence. */
 function describeError(e: unknown): string {
-  return plainError(e, NOTES_UNREADABLE);
+  return plainError(e, notesUnreadable());
 }
 
 /** A run state that is not one (null, an empty answer): said, never thrown. */
@@ -184,7 +185,7 @@ export const useLiveNotesStore = create<LiveNotesState>((set, get) => {
 
   const applyState = (s: NotetakerState) => {
     if (!isRunState(s)) {
-      set({ error: NOTES_UNREADABLE });
+      set({ error: notesUnreadable() });
       return;
     }
     set((cur) => ({
@@ -196,7 +197,7 @@ export const useLiveNotesStore = create<LiveNotesState>((set, get) => {
   /** The live meeting, or a said reason: a command never does nothing in silence. */
   const needLive = (): string | null => {
     const id = liveMeetingId();
-    if (!id) set({ error: NO_LIVE_MEETING });
+    if (!id) set({ error: noLiveMeeting() });
     return id;
   };
 
@@ -309,7 +310,7 @@ export const useLiveNotesStore = create<LiveNotesState>((set, get) => {
     stop: async () => {
       // Stopping this meeting's notes is "off for now": attempt it, then show the truth.
       const ok = await stopEverything();
-      if (!ok) set({ error: "Could not stop the notes. Try again." });
+      if (!ok) set({ error: i18n.t("liveNotes:store.stopFailed") });
     },
     start: () => onLive((id) => notetakerStart(id)),
     updateNow: async (meetingId) => {
@@ -355,8 +356,8 @@ export const useLiveNotesStore = create<LiveNotesState>((set, get) => {
           truth = null;
         }
         const clean = saved.status === "fulfilled" && stopped.status === "fulfilled" && stopped.value;
-        if (!truth) set({ error: "Could not confirm whether the notes are off. Check again before you rely on it." });
-        else if (!clean || truth.enabled) set({ error: "Notes may still be running. Try turning them off again." });
+        if (!truth) set({ error: i18n.t("liveNotes:store.offUnconfirmed") });
+        else if (!clean || truth.enabled) set({ error: i18n.t("liveNotes:store.mayStillRun") });
         return;
       }
       const before = get().settings;

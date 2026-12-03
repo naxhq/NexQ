@@ -3,8 +3,11 @@
 // live in src/index.css (`--hue-<id>`, light and dark) and reach 4.5:1 on both
 // backgrounds; hues.test.ts checks that.
 
+import i18n from "../i18n";
+
 export interface WorkspaceHue {
   id: string;
+  /** English name for the dev gallery only; screens say hueName(id), which follows the language. */
   name: string;
   /** HSL triplets, as in index.css, for tests and canvas drawing. */
   light: [number, number, number];
@@ -34,5 +37,5 @@ export function hueColor(id: string | null | undefined): string {
 }
 
 export function hueName(id: string | null | undefined): string {
-  return WORKSPACE_HUES.find((h) => h.id === id)?.name ?? "No colour";
+  return i18n.t(isWorkspaceHue(id) ? `common:hues.${id}` : "common:hues.none");
 }

@@ -79,7 +79,8 @@
       "pause": "Pause the recording.",
       "speed": "Click to increase speed",
       "download": "Download recording. Saves a copy of the audio file where you choose."
-    }
+    },
+    "fileFilter": "Audio"
   },
   "colorPicker": {
     "pick": "Pick color",
@@ -263,5 +264,104 @@
       "noteNewer": "NexQ needs a newer Claude Code. Update it, then check the connection."
     },
     "codexApiKey": "This Codex login uses an API key. NexQ needs Codex signed in with your ChatGPT account: run `codex login` and choose Sign in with ChatGPT."
+  },
+  "actionItems": {
+    "none": "No action items found in this meeting",
+    "found_one": "Found {{count}} action item",
+    "found_other": "Found {{count}} action items",
+    "parseFailed": "Couldn't parse action items from AI response. Try again."
+  },
+  "bookmarks": {
+    "notEnoughContent": "This meeting doesn't have enough content to suggest bookmarks. You can add bookmarks manually from the Transcript tab.",
+    "parseFailed": "Couldn't parse bookmark suggestions. Try again."
+  },
+  "detected": {
+    "tooLateToUndo": "Too late to undo. You can end the meeting instead.",
+    "undoFailed": "Couldn't undo the meeting"
+  },
+  "shortcuts": {
+    "saveFailed": "Couldn't finish saving the meeting",
+    "stealthOn": "Hidden from screen share",
+    "stealthOff": "Visible in screen share",
+    "stealthFailed": "Couldn't change screen-share visibility: {{error}}",
+    "captureKeyTaken": "{{key}} is in use by another app, so Capture screen into Ask is off. Choose another key in Settings > General."
+  },
+  "modelDownload": {
+    "unknownError": "Unknown error",
+    "failed": "Download failed: {{error}}"
+  },
+  "sttStatus": {
+    "error": "STT ({{party}}): {{message}}",
+    "connected": "STT: {{provider}} connected ({{party}})"
+  },
+  "transcriptEdit": {
+    "saveFailed": "Couldn't save that change. The line is as it was.",
+    "restoreFailed": "Couldn't restore the original transcript."
+  },
+  "updater": {
+    "unknownError": "Unknown error",
+    "endMeetingBody": "Your meeting will be saved, then NexQ restarts on the new version.",
+    "endMeetingTitle": "End meeting and update?",
+    "endMeetingOk": "End & update",
+    "saveFailed": "Couldn't finish saving the meeting. Update postponed.",
+    "notInstalled": "Update not installed: {{error}}"
+  },
+  "screenshot": {
+    "notAttached": "Couldn't attach the screenshot. Open Ask and try again."
+  },
+  "vocabulary": {
+    "dropped": "Deepgram didn't accept your vocabulary; this meeting runs without it"
+  },
+  "export": {
+    "done": "Exported successfully",
+    "failed": "Export failed — check disk space"
+  },
+  "selection": {
+    "stillTranscribing": "Those lines are still being transcribed. Try again in a moment.",
+    "generateFailed": "Couldn't generate AI response",
+    "notOnScreen": "Those lines are not on screen. Open the transcript to see them."
+  },
+  "postMeeting": {
+    "unknownError": "unknown error",
+    "exportFailed": "Couldn't save '{{title}}' to {{folder}}: {{reason}}",
+    "chooseFolder": "Choose folder",
+    "summaryFailed": "Summary couldn't be written",
+    "tryAgain": "Try again"
+  },
+  "jobs": {
+    "retranscribed": "A new transcript of \"{{title}}\" is ready. Open Versions in the meeting to compare it or use it.",
+    "imported": "Added \"{{title}}\" as a meeting"
+  },
+  "usage": {
+    "neutralAgent": "Subscription AI"
+  },
+  "callLog": {
+    "stalled": "No response yet"
+  },
+  "meeting": {
+    "extraWorkspacesFailed": "Started without the extra workspaces: {{error}}"
+  },
+  "rag": {
+    "ollamaConnected_one": "Ollama connected — {{count}} model available",
+    "ollamaConnected_other": "Ollama connected — {{count}} models available",
+    "ollamaUnreachable": "Ollama is not reachable",
+    "ollamaConnectFailed": "Failed to connect to Ollama",
+    "indexRebuilt": "Index rebuilt successfully",
+    "indexCleared": "Index cleared",
+    "pulling": "Pulling model \"{{model}}\"...",
+    "pulled": "Model \"{{model}}\" pulled successfully",
+    "pullFailed": "Failed to pull model: {{error}}"
+  },
+  "config": {
+    "cliNotApplied": "{{agent}} settings not applied: {{error}}",
+    "aiSettingNotApplied": "Couldn't apply the AI setting: {{error}}",
+    "exportFolderUnusable": "That folder can't be used for exports"
+  },
+  "liveBriefStore": {
+    "noMeeting": "No meeting is running, so there is nothing to change.",
+    "unreadable": "The brief couldn't be read. Try again.",
+    "offUnconfirmed": "Could not confirm whether the brief is off. Check again before you rely on it.",
+    "mayStillRun": "The brief may still be running. Try turning it off again.",
+    "notRunning": "The brief is not running. {{reason}}"
   }
 }

@@ -4,6 +4,7 @@ import type { RowEditing } from "../launcher/meeting-details/TranscriptRow";
 import { getTranscriptEditStatus, reindexMeetingTranscript, restoreTranscriptEdits, setTranscriptLineEdits } from "../lib/ipc";
 import type { TranscriptEditStatus, TranscriptLineEdit, TranscriptSegment } from "../lib/types";
 import { showToast } from "../stores/toastStore";
+import i18n from "../i18n";
 
 /** Search and the AI read the transcript again this long after the last edit. */
 export const REINDEX_AFTER_MS = 2500;
@@ -142,7 +143,7 @@ export function useTranscriptEditing({ meetingId, transcript, setTranscript, ena
       } catch (err) {
         console.error("[transcript] edit failed:", err);
         setTranscript((lines) => applyChanges(lines, before));
-        showToast("Couldn't save that change. The line is as it was.", "error");
+        showToast(i18n.t("app:transcriptEdit.saveFailed"), "error");
       }
     },
     [setTranscript, scheduleReindex],
@@ -203,7 +204,7 @@ export function useTranscriptEditing({ meetingId, transcript, setTranscript, ena
     } catch (err) {
       console.error("[transcript] restore all failed:", err);
       setTranscript(() => before);
-      showToast("Couldn't restore the original transcript.", "error");
+      showToast(i18n.t("app:transcriptEdit.restoreFailed"), "error");
     }
   }, [setTranscript]);
 

@@ -12,6 +12,7 @@ import { onWorkspacesChanged } from "../lib/events";
 import { LIBRARY_DEFAULT, RAIL_DEFAULT } from "../workspace/layout";
 import type { DatabaseProblem } from "../workspace/databaseProblem";
 import { messageOf } from "../lib/plainError";
+import i18n from "../i18n";
 
 export const GENERAL_ID = "general";
 /** A meeting started with a workspace that could not be used has the home `unfiled:<meeting id>` (it names no workspace). */
@@ -197,7 +198,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
           loaded: true,
           unavailable: true,
           database: null,
-          error: status.error ?? "Workspaces could not be set up.",
+          error: status.error ?? i18n.t("workspace:store.setupFailed"),
           openId: GENERAL_ID,
           revision: s.revision + 1,
         }));

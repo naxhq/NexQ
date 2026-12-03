@@ -267,7 +267,7 @@ function AudioPlayerImpl({
       setGainNode(null);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recordingPath]);
+  }, [recordingPath, t]);
 
   // Sync context updates (meetingStartMs, recordingOffsetMs, durationMs)
   useEffect(() => {
@@ -311,7 +311,7 @@ function AudioPlayerImpl({
       const ext = recordingPath.endsWith(".ogg") ? "ogg" : "wav";
       const savePath = await save({
         defaultPath: `meeting-recording.${ext}`,
-        filters: [{ name: "Audio", extensions: [ext] }],
+        filters: [{ name: t("audioPlayer.fileFilter"), extensions: [ext] }],
       });
       if (savePath) {
         await copyFile(recordingPath, savePath);
@@ -319,7 +319,7 @@ function AudioPlayerImpl({
     } catch (err) {
       console.error("Download failed:", err);
     }
-  }, [recordingPath]);
+  }, [recordingPath, t]);
 
   // -------------------------------------------------------------------------
   // Render

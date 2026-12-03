@@ -6,7 +6,7 @@ import { scenarioLabel, useScenarioStore } from "../stores/scenarioStore";
 import { MoveMeetingMenu } from "../workspace/MoveMeetingMenu";
 import { VoiceprintMark } from "../voiceprint";
 import { Trash2, Pencil, Check, X, Star, Pin } from "lucide-react";
-import { KEEP_TOOLTIP } from "../lib/retentionConfig";
+import { keepTooltip } from "../lib/retentionConfig";
 import { Tooltip } from "../ui";
 import { useT } from "../i18n";
 import { KeyActionTip } from "./KeyActionTip";
@@ -214,12 +214,12 @@ export function MeetingCard({
       <p className="ui-meta mt-0.5 flex flex-wrap items-center gap-x-2 text-muted-foreground">
         {isLive && <span className="font-semibold text-success">{t("card.live")}</span>}
         {meeting.keep_forever && (
-          <Tooltip content={KEEP_TOOLTIP}>
+          <Tooltip content={keepTooltip()}>
             <span
               className="inline-flex items-center rounded-sm text-foreground/70 outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
               role="img"
               tabIndex={0}
-              aria-label={t("card.kept", { text: KEEP_TOOLTIP })}
+              aria-label={t("card.kept", { text: keepTooltip() })}
             >
               <Pin className="h-3 w-3" fill="currentColor" aria-hidden="true" />
             </span>

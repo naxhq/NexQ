@@ -54,6 +54,7 @@ import { freshInstallAudioConfig, isFreshInstall, legacyDeviceAudioConfig } from
 import { DEFAULT_UI_LANGUAGE, normalizeUiLanguage, type UiLanguage } from "../lib/uiLanguage";
 import { DEFAULT_STATS_PERIOD, DEFAULT_STATS_SCOPE, normalizeStatsPeriod, normalizeStatsScope } from "../lib/statsPrefs";
 import { setLanguage } from "../i18n/setLanguage";
+import i18n from "../i18n";
 
 const DEFAULT_DEEPGRAM_CONFIG: DeepgramConfig = {
   model: "nova-3",
@@ -119,7 +120,7 @@ function pushCliAgentConfig(kind: CliAgentKind, config: ClaudeCliConfig): void {
     setCliAgentConfig(kind, config).catch((e) => {
       console.warn(`[configStore] Failed to push the ${kind} config:`, e);
       import("./toastStore").then(({ showToast }) =>
-        showToast(`${cliAgentName(kind)} settings not applied: ${e instanceof Error ? e.message : String(e)}`, "error")
+        showToast(i18n.t("app:config.cliNotApplied", { agent: cliAgentName(kind), error: e instanceof Error ? e.message : String(e) }), "error")
       );
     })
   );
@@ -221,7 +222,7 @@ function reapplyIfActive(provider: LLMProviderType): void {
     .catch((e) => {
       console.warn("[configStore] Failed to apply the request options:", e);
       import("./toastStore").then(({ showToast }) =>
-        showToast(`Couldn't apply the AI setting: ${e instanceof Error ? e.message : String(e)}`, "error"),
+        showToast(i18n.t("app:config.aiSettingNotApplied", { error: e instanceof Error ? e.message : String(e) }), "error"),
       );
     });
 }
@@ -1188,7 +1189,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       }
     } catch (err) {
       console.error("Failed to choose the export folder:", err);
-      import("./toastStore").then(({ showToast }) => showToast(typeof err === "string" ? err : "That folder can't be used for exports", "error"));
+      import("./toastStore").then(({ showToast }) => showToast(typeof err === "string" ? err : i18n.t("app:config.exportFolderUnusable"), "error"));
     }
   },
   clearExportFolder: async () => {

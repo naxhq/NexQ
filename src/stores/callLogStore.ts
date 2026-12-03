@@ -1,11 +1,12 @@
 import { create } from "zustand";
 import type { LogEntry, LogEntryStatus, LogFilterKind, StreamUsage } from "../lib/types";
 import { stripThinkTags } from "../lib/utils";
+import i18n from "../i18n";
 
 const MAX_ENTRIES = 100;
 
 /** Shown on an entry that has received nothing for a long time (it can still recover). */
-export const STALLED_MESSAGE = "No response yet";
+export const stalledMessage = (): string => i18n.t("app:callLog.stalled");
 
 /** A stalled entry's placeholder error, cleared once anything arrives. */
 function clearStall(e: LogEntry): Pick<LogEntry, "stalled" | "errorMessage"> {
@@ -101,7 +102,7 @@ export const useCallLogStore = create<CallLogState>((set, get) => ({
       entries: state.entries.map((e) =>
         e.id !== id || e.status !== "sending"
           ? e
-          : { ...e, status: "error" as LogEntryStatus, stalled: true, errorMessage: STALLED_MESSAGE }
+          : { ...e, status: "error" as LogEntryStatus, stalled: true, errorMessage: stalledMessage() }
       ),
     })),
 

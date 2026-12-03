@@ -2,8 +2,9 @@
 // i18n-check: keeps the translation catalogs honest.
 //
 //   node scripts/i18n-check.mjs                    check catalogs, report raw literals (exit 1 on catalog errors)
-//   node scripts/i18n-check.mjs --strict-literals  also exit 1 when any raw literal is left (the string-freeze gate)
+//   node scripts/i18n-check.mjs --strict-literals  also exit 1 when any raw literal or logic string is left (the string-freeze gate)
 //   node scripts/i18n-check.mjs --list             print every raw literal, not just the counts per folder
+//   node scripts/i18n-check.mjs --list-prose        print the sentence-like English candidates too (not part of the gate)
 //   node scripts/i18n-check.mjs --json out.json    write the report as JSON
 //
 // Catalogs (src/i18n/locales/<lang>/<namespace>.json, English is the source):
@@ -13,6 +14,11 @@
 //   - t("ns:key") calls in the code name keys that exist in English
 // Raw literals: text typed straight into a screen (JSX text, aria-label="...", placeholder="...")
 // instead of going through t(). Brand names and code are allowed (scripts/i18n-allowlist.json).
+// Logic strings: English typed into non-JSX code that a person still reads. showToast("..."), the
+// native dialogs (confirm/ask/message/save/open), `error:`/`message:` fields in a store's set(),
+// plainError(e, "..."), module constants like NOTES_UNREADABLE = "...", and string defaults of
+// label/text/title props in src/ui. Text the backend matches on or that goes into an exported file
+// or an LLM prompt stays English and is listed under "logic" in the allowlist, each with a reason.
 
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -337,6 +343,250 @@ export function scanLiterals(files, allow = loadAllowlist()) {
   return hits;
 }
 
+// ---------------------------------------------------------------- logic strings
+
+/** Index after the string/template literal that starts at `i` (a template's ${...} may nest literals). */
+function skipLiteral(src, i) {
+  const q = src[i];
+  for (i++; i < src.length; i++) {
+    const c = src[i];
+    if (c === "\\") i++;
+    else if (q === "`" && c === "$" && src[i + 1] === "{") i = skipBalanced(src, i + 1) - 1;
+    else if (c === q) return i + 1;
+  }
+  return src.length;
+}
+
+/** Index after the (...), [...] or {...} group that starts at `i`, string-aware. */
+function skipBalanced(src, i) {
+  let depth = 0;
+  for (; i < src.length; i++) {
+    const c = src[i];
+    if (c === '"' || c === "'" || c === "`") i = skipLiteral(src, i) - 1;
+    else if (c === "(" || c === "[" || c === "{") depth++;
+    else if ((c === ")" || c === "]" || c === "}") && --depth === 0) return i + 1;
+  }
+  return src.length;
+}
+
+/** The arguments of the call whose "(" is at `open`, split at top-level commas: [{ text, start }]. */
+function callArgs(src, open) {
+  const end = skipBalanced(src, open) - 1;
+  const args = [];
+  let start = open + 1;
+  for (let i = open + 1; i < end; i++) {
+    const c = src[i];
+    if (c === '"' || c === "'" || c === "`") i = skipLiteral(src, i) - 1;
+    else if (c === "(" || c === "[" || c === "{") i = skipBalanced(src, i) - 1;
+    else if (c === ",") {
+      args.push({ text: src.slice(start, i), start });
+      start = i + 1;
+    }
+  }
+  if (src.slice(start, end).trim()) args.push({ text: src.slice(start, end), start });
+  return args;
+}
+
+/**
+ * The string literals an expression can show, skipping what t()/i18n.t() already translate and
+ * literals that are only compared. Template literals come back with each ${...} as "{}".
+ */
+function expressionLiterals(text, base, src) {
+  const out = [];
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"' || c === "'" || c === "`") {
+      const end = skipLiteral(text, i);
+      const raw = text.slice(i + 1, end - 1);
+      const before = text.slice(Math.max(0, i - 12), i);
+      if (!/(?:===?|!==?|\bin|\.includes\(|\.startsWith\(|\.endsWith\()\s*$/.test(before)) {
+        let value = raw;
+        if (c === "`") {
+          value = "";
+          for (let j = 0; j < raw.length; j++) {
+            if (raw[j] === "$" && raw[j + 1] === "{") {
+              value += "{}";
+              j = skipBalanced(raw, j + 1) - 1;
+            } else value += raw[j];
+          }
+        }
+        out.push({ line: lineOf(src, base + i), text: value });
+      }
+      i = end - 1;
+    } else if (/[A-Za-z_$]/.test(c) && !/[\w$]/.test(text[i - 1] ?? "")) {
+      const id = text.slice(i).match(/^[\w$.]+/)[0];
+      i += id.length - 1;
+      // t("...") / i18n.t("...") are translated already: skip their arguments.
+      if (/^(?:i18n\.)?t$/.test(id) && text[i + 1] === "(") i = skipBalanced(text, i + 1) - 1;
+    }
+  }
+  return out;
+}
+
+/** Calls whose string arguments are never shown: translated text, logs, and backend command names. */
+const QUIET_CALL = /^(?:(?:i18n\.)?t|console\.\w+|logToFile|invoke|log\w*|expect|describe|it|test)$/;
+
+/**
+ * Sentence-like string literals in code (not JSX text, not attributes): a capital letter first,
+ * at least three words. Skips arguments of t(), console.*, logToFile and invoke.
+ */
+function proseLiterals(src) {
+  const out = [];
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (c === '"' || c === "'" || c === "`") {
+      // A quote opens a string only after code punctuation: ' in JSX text ("Don't") follows a letter.
+      const before = src.slice(0, i).trimEnd();
+      const prev = before.slice(-1);
+      const attr = prev === "=" && src[i - 1] === "="; // title="x": a JSX attribute (the raw scan owns those)
+      if (!/[=:(,[?|&+{]|\breturn$|\bcase$/.test(prev) && !/(?:\breturn|\bthrow)$/.test(before) || attr) {
+        if (c !== "`") continue;
+      }
+      const end = skipLiteral(src, i);
+      let text = src.slice(i + 1, end - 1);
+      if (c === "`") text = text.replace(/\$\{[^}]*\}/g, "{}");
+      if (/^\p{Lu}/u.test(text) && /\S+\s+\S+\s+\S+/u.test(text) && text.length >= 12 && !/[<>]|=>|^\p{Lu}+_\p{Lu}/u.test(text)) {
+        out.push({ line: lineOf(src, i), text });
+      }
+      i = end - 1;
+    } else if (/[A-Za-z_$]/.test(c) && !/[\w$]/.test(src[i - 1] ?? "")) {
+      const id = src.slice(i).match(/^[\w$.]+/)[0];
+      i += id.length - 1;
+      if (QUIET_CALL.test(id) && src[i + 1] === "(") i = skipBalanced(src, i + 1) - 1;
+    }
+  }
+  return out;
+}
+
+const TEXT_FIELD =/(?<![\w$.])(error|errorMessage|lastError|message|notice|warning|fallback|detail)\s*:\s*(?=[^\s])/g;
+const PROSE_FIELD = /(?<![\w$.])(actionLabel|actionError|message|notice|warning|errorMessage|\w+Error|error|hint|statusText|detail|reason|summary)\s*:\s*(?=["'`])/g;
+const UI_DEFAULT = /(?<![\w$.])(\w*Label|\w*Text|title|placeholder|description|hint|message|label|alt)\s+=\s+(?=["'`])|(?<![\w$.])(\w*Label|\w*Text|title|placeholder|description|hint|label)\s*(?:\?\?|\|\|)\s*(?=["'`])/g;
+const DIALOG_CALL = /(?<![\w$.])(?:window\.)?(confirm|ask|message|alert|save|open)\(/g;
+
+/** English typed into non-JSX code. Returns [{ line, kind, text }]. */
+export function findLogicStrings(source, { file = "" } = {}) {
+  const src = stripComments(source);
+  const found = [];
+  const seen = new Set(); // one text on one line is one hit, whichever rule saw it first
+  const add = (lits, kind) => {
+    for (const l of lits) {
+      if (seen.has(`${l.line}\n${l.text}`)) continue;
+      seen.add(`${l.line}\n${l.text}`);
+      found.push({ line: l.line, kind, text: l.text });
+    }
+  };
+
+  // showToast("...") and toast(...): the first argument is the message.
+  for (const m of src.matchAll(/(?<![\w$])(?:[\w$]+\.)?(showToast|toast)(?:\.(?:error|success|info|warning))?\(/g)) {
+    if (/\bfunction\s*$/.test(src.slice(Math.max(0, m.index - 12), m.index))) continue;
+    const first = callArgs(src, m.index + m[0].length - 1)[0];
+    if (first) add(expressionLiterals(first.text, first.start, src), "toast");
+  }
+
+  // Native dialogs from @tauri-apps/plugin-dialog: text, title, okLabel, cancelLabel, file filter names.
+  if (/@tauri-apps\/plugin-dialog/.test(src)) {
+    for (const m of src.matchAll(DIALOG_CALL)) {
+      for (const a of callArgs(src, m.index + m[0].length - 1)) {
+        if (m[1] === "save" || m[1] === "open") {
+          // Only the dialog's visible text: title and filter names, not extensions or paths.
+          for (const f of a.text.matchAll(/(?<![\w$.])(title|name)\s*:\s*(?=["'`])/g)) {
+            const at = f.index + f[0].length;
+            add(expressionLiterals(a.text.slice(at, skipLiteral(a.text, at)), a.start + at, src), "dialog");
+          }
+        } else add(expressionLiterals(a.text, a.start, src), "dialog");
+      }
+    }
+  }
+
+  // plainError(e, "fallback")
+  for (const m of src.matchAll(/(?<![\w$.])plainError\(/g)) {
+    for (const a of callArgs(src, m.index + m[0].length - 1).slice(1)) add(expressionLiterals(a.text, a.start, src), "fallback");
+  }
+
+  // set({ error: "...", message: "..." }) in a store
+  for (const m of src.matchAll(/(?<![\w$])set\(|\.setState\(|(?<![\w$])setState\(/g)) {
+    const open = m.index + m[0].length - 1;
+    const body = src.slice(open, skipBalanced(src, open));
+    for (const f of body.matchAll(TEXT_FIELD)) {
+      const at = f.index + f[0].length;
+      // The value runs to the next top-level comma or the closing brace.
+      let end = at;
+      for (; end < body.length; end++) {
+        const c = body[end];
+        if (c === '"' || c === "'" || c === "`") end = skipLiteral(body, end) - 1;
+        else if (c === "(" || c === "[" || c === "{") end = skipBalanced(body, end) - 1;
+        else if (c === "," || c === "}" || c === ")") break;
+      }
+      add(expressionLiterals(body.slice(at, end), open + at, src), "state");
+    }
+  }
+
+  // Anywhere: { message: "A sentence.", actionLabel: "Try again" } and setError("A sentence.").
+  // Only text that reads like English (starts with a capital, has a space) to stay clear of ids.
+  const sentence = (l) => /^\p{Lu}/u.test(l.text.trim()) && /\p{L}\s+\p{L}/u.test(l.text.trim());
+  for (const f of src.matchAll(PROSE_FIELD)) {
+    const at = f.index + f[0].length;
+    add(expressionLiterals(src.slice(at, skipLiteral(src, at)), at, src).filter(sentence), "field " + f[1]);
+  }
+  for (const m of src.matchAll(/(?<![\w$.])set(?:Error|Notice|Message|Warning|Problem|Status)\w*\(/g)) {
+    const first = callArgs(src, m.index + m[0].length - 1)[0];
+    if (first) add(expressionLiterals(first.text, first.start, src).filter(sentence), "state");
+  }
+
+  // const SOME_NOTICE = "A sentence.";  (a module constant that is shown later)
+  for (const m of src.matchAll(/^(?:export\s+)?const\s+([A-Z][A-Z0-9_]{2,})\s*(?::\s*string\s*)?=\s*(?=["'`])/gm)) {
+    const at = m.index + m[0].length;
+    const lits = expressionLiterals(src.slice(at, skipLiteral(src, at)), at, src);
+    // A sentence has spaces and starts with a capital; a one-word constant is an id, a lowercase one is CSS or a selector.
+    add(lits.filter((l) => sentence(l) && (l.text.match(/\p{L}{2,}/gu) ?? []).length >= 2 && !/[[\]=<>]/.test(l.text)), "constant " + m[1]);
+  }
+
+  // Any other sentence typed into code (a returned message, a table of descriptions, a thrown Error
+  // that a catch shows): starts with a capital and has at least three words. Listed apart from the
+  // gate, as candidates, because it also sees prompts, fixtures and labels that are not UI text.
+  add(proseLiterals(src), "prose");
+
+  // Default values of label/text/title props in the shared UI: ({ cancelLabel = "Cancel" }) =>
+  if (/^ui\//.test(file)) {
+    for (const m of src.matchAll(UI_DEFAULT)) {
+      const at = m.index + m[0].length;
+      add(expressionLiterals(src.slice(at, skipLiteral(src, at)), at, src), "default " + (m[1] ?? m[2]));
+    }
+  }
+  return found;
+}
+
+/** The text of a logic hit as a person reads it: placeholders and extra spaces gone. */
+const logicText = (h) => h.text.replace(/[{}]/g, " ").replace(/\s+/g, " ").trim();
+
+/** True when a hit is English a person reads: not a brand, a number, an id or a code word. */
+export function isLogicHit(h, allow = loadAllowlist()) {
+  const text = logicText(h);
+  if (!text || isAllowed(text, allow)) return false;
+  return /^(?:default|constant)/.test(h.kind) || !looksLikeCode(text);
+}
+
+/**
+ * Logic strings left in the files after the allowlist ("logic" entries need a reason).
+ * `prose: true` lists the "prose" candidates instead (sentence-like English anywhere in code, a
+ * wider net than the gate: it also sees descriptions, labels and thrown messages).
+ */
+export function scanLogicStrings(files, allow = loadAllowlist(), { prose = false } = {}) {
+  const hits = [];
+  for (const file of files) {
+    const name = rel(file);
+    if ((allow.files ?? []).some((f) => name === f || name.startsWith(f))) continue;
+    const entries = (allow.logic ?? []).filter((e) => name === e.file || name.startsWith(e.file));
+    for (const h of findLogicStrings(readFileSync(file, "utf8"), { file: name })) {
+      if ((h.kind === "prose") !== prose) continue;
+      if (!isLogicHit(h, allow)) continue;
+      if (entries.some((e) => (!e.kind || h.kind.startsWith(e.kind)) && (!e.match || h.text.includes(e.match)))) continue;
+      hits.push({ file: name, line: h.line, kind: h.kind, text: logicText(h) });
+    }
+  }
+  return hits;
+}
+
 // t("ns:key") calls (and t("key") in a file with exactly one useT("ns")) must name keys English has.
 export function findMissingKeyUses(files, catalogs) {
   const en = catalogs.find((c) => c.lang === SOURCE_LANG);
@@ -352,7 +602,12 @@ export function findMissingKeyUses(files, catalogs) {
     const src = stripComments(readFileSync(file, "utf8"));
     const uses = [...src.matchAll(/useT\(\s*["']([a-z]+)["']\s*\)/g)].map((x) => x[1]);
     const only = uses.length === 1 ? uses[0] : null;
-    for (const m of src.matchAll(/(?<![\w.])t\(\s*(["'`])([A-Za-z0-9_.:-]+)\1/g)) {
+    // t("key"), and i18n.t("ns:key") from code outside components (which always names its namespace).
+    for (const m of src.matchAll(/(?<![\w.])t\(\s*(["'`])([A-Za-z0-9_.:-]+)\1|(?<![\w$])i18n\.t\(\s*(["'`])([A-Za-z0-9_.:-]+:[A-Za-z0-9_.:-]+)\3/g)) {
+      if (m[4]) {
+        if (!exists(m[4])) missing.push({ file: rel(file), line: lineOf(src, m.index), key: m[4] });
+        continue;
+      }
       const raw = m[2];
       const full = raw.includes(":") ? raw : only ? `${only}:${raw}` : null;
       if (full && !exists(full)) missing.push({ file: rel(file), line: lineOf(src, m.index), key: full });
@@ -381,6 +636,7 @@ export function main(argv = process.argv.slice(2)) {
   const { problems, coverage } = checkCatalogs(catalogs);
   const uses = findMissingKeyUses(files, catalogs);
   const hits = scanLiterals(files);
+  const logic = scanLogicStrings(files);
 
   console.log("Catalogs");
   for (const [lang, pct] of Object.entries(coverage)) console.log(`  ${lang.padEnd(6)} ${pct}% of English keys`);
@@ -394,10 +650,26 @@ export function main(argv = process.argv.slice(2)) {
   if (list) for (const h of hits) console.log(`  ${h.file}:${h.line} [${h.kind}] ${h.text.slice(0, 90)}`);
   else if (hits.length) console.log("  (run with --list to see each one)");
 
+  const logicFolders = summarize(logic);
+  console.log(`\nLogic strings (toasts, dialogs, store errors, constants, prop defaults): ${logic.length}${logic.length ? ` in ${Object.keys(logicFolders).length} folders` : ""}`);
+  for (const [folder, n] of Object.entries(logicFolders)) console.log(`  ${folder.padEnd(16)} ${n}`);
+  if (list) for (const h of logic) console.log(`  ${h.file}:${h.line} [${h.kind}] ${h.text.slice(0, 90)}`);
+  else if (logic.length) console.log("  (run with --list to see each one)");
+
+  const prose = scanLogicStrings(files, undefined, { prose: true });
+  const proseFolders = summarize(prose);
+  console.log(`\nSentence-like English elsewhere in code (candidates, not part of the gate): ${prose.length}`);
+  for (const [folder, n] of Object.entries(proseFolders)) console.log(`  ${folder.padEnd(16)} ${n}`);
+  if (argv.includes("--list-prose")) for (const h of prose) console.log(`  ${h.file}:${h.line} ${h.text.slice(0, 90)}`);
+  else if (prose.length) console.log("  (run with --list-prose to see each one)");
+
   if (jsonIdx >= 0 && argv[jsonIdx + 1]) {
-    writeFileSync(argv[jsonIdx + 1], JSON.stringify({ coverage, problems, missingKeyUses: uses, rawLiterals: hits, byFolder: folders }, null, 2));
+    writeFileSync(
+      argv[jsonIdx + 1],
+      JSON.stringify({ coverage, problems, missingKeyUses: uses, rawLiterals: hits, byFolder: folders, logicStrings: logic, logicByFolder: logicFolders, proseCandidates: prose }, null, 2),
+    );
   }
-  const failed = problems.length > 0 || uses.length > 0 || (strictLiterals && hits.length > 0);
+  const failed = problems.length > 0 || uses.length > 0 || (strictLiterals && (hits.length > 0 || logic.length > 0));
   return failed ? 1 : 0;
 }
 

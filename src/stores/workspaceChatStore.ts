@@ -25,6 +25,7 @@ import {
 import { showToast } from "./toastStore";
 import { stripHidden } from "../workspace/chat/instructionText";
 import { plainError } from "../lib/plainError";
+import i18n from "../i18n";
 
 // Workspace chat state. One store for the launcher window: streams are held here (not in a
 // component), so leaving the pane never cancels an answer, and two chats can run at once.
@@ -472,7 +473,7 @@ export const useWorkspaceChatStore = create<ChatState>((set, get) => {
         get().selectChat(workspaceId, chat.id);
         return chat.id;
       } catch (e) {
-        showToast(`Couldn't start a chat: ${asText(e)}`, "error");
+        showToast(i18n.t("chat:store.startFailed", { error: asText(e) }), "error");
         return null;
       }
     },
@@ -488,7 +489,7 @@ export const useWorkspaceChatStore = create<ChatState>((set, get) => {
         mutateChat(set, chatId, saved);
       } catch (e) {
         mutateChat(set, chatId, { title: before.title });
-        showToast(`Couldn't rename the chat: ${asText(e)}`, "error");
+        showToast(i18n.t("chat:store.renameFailed", { error: asText(e) }), "error");
       }
     },
 
@@ -500,7 +501,7 @@ export const useWorkspaceChatStore = create<ChatState>((set, get) => {
       try {
         await ipc.deleteWorkspaceChat(chatId);
       } catch (e) {
-        showToast(`Couldn't delete the chat: ${asText(e)}`, "error");
+        showToast(i18n.t("chat:store.deleteFailed", { error: asText(e) }), "error");
         return;
       }
       const ws = chat.workspace_id;
@@ -537,7 +538,7 @@ export const useWorkspaceChatStore = create<ChatState>((set, get) => {
           return true;
         } catch (e) {
           mutateChat(set, chatId, pickKeys(before, Object.keys(patch)));
-          showToast(`Couldn't change the chat: ${asText(e)}`, "error");
+          showToast(i18n.t("chat:store.changeFailed", { error: asText(e) }), "error");
           return false;
         }
       });
@@ -588,7 +589,7 @@ export const useWorkspaceChatStore = create<ChatState>((set, get) => {
       if (!hasPendingWrites(chatId)) return true;
       const results = await Promise.all([...(inflight.get(chatId) ?? [])]);
       if (results.every(Boolean)) return true;
-      showToast("A setting didn't save, so the question wasn't sent. Check it and ask again.", "error");
+      showToast(i18n.t("chat:store.settingNotSaved"), "error");
       return false;
     },
 
@@ -669,7 +670,7 @@ export const useWorkspaceChatStore = create<ChatState>((set, get) => {
         if (timer) clearTimeout(timer);
         stopTimers.delete(t.requestId);
         patchTurn(chatId, t.requestId, (cur) => (cur.status === "stopping" ? { status: before } : {}));
-        showToast(`Couldn't stop the answer: ${asText(e)}`, "error");
+        showToast(i18n.t("chat:store.stopFailed", { error: asText(e) }), "error");
       }
     },
 
@@ -734,7 +735,7 @@ export const useWorkspaceChatStore = create<ChatState>((set, get) => {
           void get().refreshPreview(chatId);
           return true;
         } catch (e) {
-          showToast(`Couldn't change that item: ${asText(e)}`, "error");
+          showToast(i18n.t("chat:store.itemFailed", { error: asText(e) }), "error");
           return false;
         }
       }),
@@ -756,7 +757,7 @@ export const useWorkspaceChatStore = create<ChatState>((set, get) => {
           ok = false;
           // Only this meeting goes back to what it was; it shows as it really is, with the reason.
           apply(included);
-          showToast(`Couldn't ${included ? "use" : "leave out"} that meeting: ${asText(e)}`, "error");
+          showToast(i18n.t(included ? "chat:store.meetingUseFailed" : "chat:store.meetingLeaveOutFailed", { error: asText(e) }), "error");
         }
         // The backend's list is the truth once the last write is done.
         if ((inflight.get(chatId)?.size ?? 0) <= 1) {

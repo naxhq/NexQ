@@ -11,6 +11,7 @@ import { autoExportReady } from "./autoExportConfig";
 import { hasConfiguredLlm, shouldAutoSummarize, spokenSegmentCount, generateSummaryText } from "./autoSummary";
 import { finalTitleInput } from "./meetingTitles";
 import { publishSummarySaved } from "./meetingUpdates";
+import i18n from "../i18n";
 
 /** A short wait after the windows report, so the last writes are on disk. */
 export const SETTLE_MS = 300;
@@ -71,20 +72,20 @@ export interface PostMeetingDeps {
 export function failureReason(err: unknown): string {
   const raw = err instanceof Error ? err.message : typeof err === "string" ? err : "";
   const line = raw.split(/\r?\n/).map((l) => l.trim()).find(Boolean) ?? "";
-  if (!line) return "unknown error";
+  if (!line) return i18n.t("app:postMeeting.unknownError");
   return line.length > 140 ? `${line.slice(0, 137)}...` : line;
 }
 
 export function exportFailedNotice(title: string, folder: string, reason: string): PostMeetingNotice {
   return {
-    message: `Couldn't save '${title}' to ${folder}: ${reason}`,
-    actionLabel: "Choose folder",
+    message: i18n.t("app:postMeeting.exportFailed", { title, folder, reason }),
+    actionLabel: i18n.t("app:postMeeting.chooseFolder"),
     action: "choose_folder",
   };
 }
 
 export function summaryFailedNotice(meetingId: string): PostMeetingNotice {
-  return { message: "Summary couldn't be written", actionLabel: "Try again", action: "retry_summary", meetingId };
+  return { message: i18n.t("app:postMeeting.summaryFailed"), actionLabel: i18n.t("app:postMeeting.tryAgain"), action: "retry_summary", meetingId };
 }
 
 const started = new Set<string>();

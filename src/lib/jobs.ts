@@ -3,6 +3,7 @@
 // postMeeting.ts (summary, AI title, export), so it has a single owner.
 import type { JobView } from "./types";
 import { realPostMeetingDeps, runPostMeeting } from "./postMeeting";
+import i18n from "../i18n";
 
 export interface JobDoneDeps {
   /** The meeting list and the open workspace show what was saved. */
@@ -41,14 +42,14 @@ export async function onJobReported(job: JobView, deps: JobDoneDeps): Promise<bo
   if (job.kind === "retranscribe") {
     if (handled.has(job.id)) return false;
     handled.add(job.id);
-    deps.toast(`A new transcript of "${job.title}" is ready. Open Versions in the meeting to compare it or use it.`);
+    deps.toast(i18n.t("app:jobs.retranscribed", { title: job.title }));
     return true;
   }
   if (job.kind !== "import") return false;
   if (handled.has(job.id)) return false;
   handled.add(job.id);
   deps.refresh();
-  deps.toast(`Added "${job.title}" as a meeting`);
+  deps.toast(i18n.t("app:jobs.imported", { title: job.title }));
   try {
     await deps.postMeeting(job.meeting_id);
   } catch (err) {

@@ -28,7 +28,7 @@ vi.mock("../lib/ipc", () => ({
 }));
 
 import { STALL_TIMEOUT_MS, useCallLogCapture } from "./useCallLogCapture";
-import { STALLED_MESSAGE, useCallLogStore } from "../stores/callLogStore";
+import { stalledMessage, useCallLogStore } from "../stores/callLogStore";
 import { useMeetingStore } from "../stores/meetingStore";
 
 const start = (request_id: string, over: Record<string, unknown> = {}) =>
@@ -118,7 +118,7 @@ describe("useCallLogCapture", () => {
     act(() => vi.advanceTimersByTime(1));
     expect(entry().status).toBe("error");
     expect(entry().stalled).toBe(true);
-    expect(entry().errorMessage).toBe(STALLED_MESSAGE);
+    expect(entry().errorMessage).toBe(stalledMessage());
 
     act(() => handlers.token({ token: "Late", request_id: "r2" }));
     expect(entry().status).toBe("streaming");

@@ -5,6 +5,7 @@
 import type { Meeting, TranscriptSegment, AIScenario, SpeakerIdentity, AutoExportConfig, AutoExportFormat } from "./types";
 import { formatTimestamp, formatDurationLong, getSpeakerLabel, getModeLabel } from "./utils";
 import { showToast } from "../stores/toastStore";
+import i18n from "../i18n";
 import { scenarioLabel, useScenarioStore } from "../stores/scenarioStore";
 import { defaultRemoteSpeakerName, remoteKeyOf } from "./speakerLabels";
 import { meetingBase, relMs } from "./time";
@@ -367,11 +368,11 @@ export async function saveExportFile({ defaultName, extension, filterLabel, cont
     if (!filePath) return false;
     const { writeTextFile } = await import("@tauri-apps/plugin-fs");
     await writeTextFile(filePath, content);
-    showToast("Exported successfully", "success");
+    showToast(i18n.t("app:export.done"), "success");
     return true;
   } catch (err) {
     console.error("[Export] Failed:", err);
-    showToast("Export failed — check disk space", "error");
+    showToast(i18n.t("app:export.failed"), "error");
     return false;
   }
 }

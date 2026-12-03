@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { useMeetingStore } from "../stores/meetingStore";
 import { useToastStore } from "../stores/toastStore";
-import { VOCABULARY_DROPPED_NOTICE, noteVocabularyDropped, resetVocabularyNotice } from "./vocabularyNotice";
+import { vocabularyDroppedNotice, noteVocabularyDropped, resetVocabularyNotice } from "./vocabularyNotice";
 
-const toasts = () => useToastStore.getState().toasts.filter((t) => t.message === VOCABULARY_DROPPED_NOTICE);
+const toasts = () => useToastStore.getState().toasts.filter((t) => t.message === vocabularyDroppedNotice());
 
 beforeEach(() => {
   useToastStore.setState({ toasts: [] });
@@ -18,7 +18,7 @@ describe("the vocabulary-not-used notice", () => {
     noteVocabularyDropped();
     expect(toasts()).toHaveLength(1);
     expect(toasts()[0].type).toBe("info");
-    expect(VOCABULARY_DROPPED_NOTICE).toBe("Deepgram didn't accept your vocabulary; this meeting runs without it");
+    expect(vocabularyDroppedNotice()).toBe("Deepgram didn't accept your vocabulary; this meeting runs without it");
   });
 
   it("comes again in the next meeting", () => {

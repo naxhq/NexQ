@@ -32,6 +32,7 @@ import {
 } from "../talking-points/doc/model";
 import { docToMarkdown } from "../talking-points/doc/markdown";
 import { onWorkspacesChanged } from "../lib/events";
+import i18n from "../i18n";
 
 export type SaveState = "saved" | "dirty" | "saving" | "failed" | "conflict";
 export type ScrollKind = "manual" | "auto" | "voice";
@@ -286,7 +287,7 @@ export const useTalkingPointsStore = create<TalkingPointsState>((set, get) => {
     tombstones.add(id);
     forget(id);
     drop(id);
-    set({ actionError: "That note was deleted in another window." });
+    set({ actionError: i18n.t("talkingPoints:store.noteVanished") });
   };
 
   const upsertNew = (p: TalkingPoint) => {

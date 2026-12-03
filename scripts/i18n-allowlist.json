@@ -66,7 +66,8 @@
     "VAD",
     "int8",
     "Ctrl",
-    "Esc"
+    "Esc",
+    "MAI"
   ],
   "patterns": [
     "^[\\w-]*[._:/\\\\][\\w./:\\\\-]*$",
@@ -78,5 +79,90 @@
     "^interface \\w+",
     "^if \\(.*\\)$"
   ],
-  "files": []
+  "files": [
+    "talking-points/follow/__eval__/"
+  ],
+  "logic": [
+    {
+      "file": "lib/autoAnswer.ts",
+      "match": "Generation already in progress",
+      "reason": "The backend sends exactly this sentence and the app matches on it (String(err).includes(REFUSED))."
+    },
+    {
+      "file": "lib/cliAgents.ts",
+      "match": "Uses a key from this PC",
+      "reason": "The backend sends this as the model description and the app compares against it to group OpenCode models; it is not shown as is."
+    },
+    {
+      "file": "lib/sttLanguages.ts",
+      "match": "Auto-detect doesn",
+      "reason": "Starts the Rust refusal message (AUTO_DETECT_REFUSAL in audio_commands.rs); the app matches on it to split the sentences."
+    },
+    {
+      "file": "lib/sttLanguages.ts",
+      "match": "Choose ",
+      "reason": "Mirrors the sentences Rust sends after that prefix; a test keeps both in step and the parser splits on them."
+    },
+    {
+      "file": "lib/version.ts",
+      "match": "Vahid Alizadeh",
+      "reason": "The author's name, not translated."
+    },
+    {
+      "file": "overlay/sendAsk.ts",
+      "match": "The attached image is the task",
+      "reason": "A question sent to the LLM when the image has no typed text; prompts stay English."
+    },
+    {
+      "file": "talking-points/NoteEditorPane.tsx",
+      "match": "Untitled note",
+      "reason": "Stored as the title of a new note and compared with stored titles, so it must stay the same text."
+    },
+    {
+      "file": "lib/promptTemplates.ts",
+      "kind": "prose",
+      "reason": "The default prompts sent to the LLM; prompts stay English."
+    },
+    {
+      "file": "stores/aiActionsStore.ts",
+      "kind": "prose",
+      "reason": "The default prompts sent to the LLM; prompts stay English."
+    },
+    {
+      "file": "settings/PromptPreviewDialog.tsx",
+      "kind": "prose",
+      "reason": "Previews the prompt text that is sent to the LLM, which stays English."
+    },
+    {
+      "file": "settings/ScenarioSettings.tsx",
+      "kind": "prose",
+      "match": "meeting",
+      "reason": "Example prompt text in a prompt box; prompts stay English."
+    },
+    {
+      "file": "dev/",
+      "kind": "prose",
+      "reason": "Sample data for the layout sweep, a development tool that ships no UI text."
+    },
+    {
+      "file": "live-notes/fixtures.ts",
+      "kind": "prose",
+      "reason": "Sample documents for tests and the layout sweep."
+    },
+    {
+      "file": "components/icons/ProviderLogos.tsx",
+      "kind": "prose",
+      "reason": "SVG path data, not text."
+    },
+    {
+      "file": "hooks/useActionItemsExtraction.ts",
+      "kind": "prose",
+      "reason": "Prompt text sent to the LLM and parser errors the code matches on; not shown."
+    },
+    {
+      "file": "hooks/useBookmarkSuggestions.ts",
+      "kind": "prose",
+      "reason": "Prompt text sent to the LLM and parser errors the code matches on ('No JSON array found'); not shown."
+    }
+  ]
 }

@@ -37,7 +37,6 @@ import { useMeetingStore } from "../stores/meetingStore";
 import { expectHelpOnEveryControl } from "../test/helpCoverage";
 import { expectNoAxeViolations } from "../test/axe";
 import { findTitleAttributes } from "../test/titleAttr";
-import { WHISPER_ENDPOINT_ERROR } from "../lib/whisperApi";
 import { englishText, type Namespace } from "../i18n";
 
 const GROQ_DEFAULT = {
@@ -234,7 +233,7 @@ describe("STT settings: no title attribute, words in the catalog", () => {
 
   it("the catalog says the same as the shared libraries' own catalog words", () => {
     expect(en("settings-stt", "provider.whisper_cpp.description")).toBe(en("audio", "whisper.liveNote"));
-    expect(en("settings-stt", "whisperApi.endpointError")).toBe(WHISPER_ENDPOINT_ERROR);
+    expect(en("settings-stt", "whisperApi.endpointError")).toBe("Endpoint must start with http:// or https:// (for example http://127.0.0.1:8000/v1)");
     expect(en("settings-stt", "setup.body")?.split(". ")[0]).toBe(en("audio", "setup.block"));
     expect(en("settings-stt", "setup.title")).toBe("Needs setup.");
   });

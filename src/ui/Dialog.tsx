@@ -3,6 +3,7 @@ import { cn } from "../lib/utils";
 import { Button, buttonBase } from "./Button";
 import { Portal } from "./portal";
 import { useFocusTrap } from "./useFocusTrap";
+import { useT } from "../i18n";
 
 interface LayerProps {
   open: boolean;
@@ -133,12 +134,13 @@ export function ConfirmDialog({
   title,
   body,
   confirmLabel,
-  cancelLabel = "Cancel",
+  cancelLabel,
   tone = "default",
   onConfirm,
   onCancel,
   children,
 }: ConfirmDialogProps) {
+  const t = useT("common");
   const cancelRef = useRef<HTMLButtonElement | null>(null);
   const confirmRef = useRef<HTMLButtonElement | null>(null);
   return (
@@ -154,7 +156,7 @@ export function ConfirmDialog({
       footer={
         <>
           <Button ref={cancelRef} onClick={onCancel}>
-            {cancelLabel}
+            {cancelLabel ?? t("cancel")}
           </Button>
           <Button ref={confirmRef} variant={tone === "danger" ? "danger" : "primary"} onClick={onConfirm}>
             {confirmLabel}

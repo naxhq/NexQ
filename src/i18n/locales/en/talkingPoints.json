@@ -303,5 +303,8 @@
     "pause": "Stops the note from scrolling by itself.",
     "play": "Scrolls the note by itself, at the speed set in the reading settings.",
     "tick": "Marks this line as said or not said. A tick set from your voice can be undone here."
+  },
+  "store": {
+    "noteVanished": "That note was deleted in another window."
   }
 }
