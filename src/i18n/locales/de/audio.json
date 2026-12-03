@@ -85,10 +85,19 @@
   },
   "levels": {
     "title": "Pegel",
-    "help": "Live-Lautstärke jedes Mikrofons und jeder Ausgabe an diesem PC, damit Sie sehen, welches gerade Ton aufnimmt.",
+    "help": "Live-Lautstärke jedes Geräts und jeder App an diesem PC. Klicken Sie in einer Zeile auf „Ich“ oder „Andere“, um sie für diese Seite zu verwenden.",
     "refresh": "Geräte aktualisieren",
     "refreshHelp": "Sucht erneut nach Mikrofonen und Ausgaben, zum Beispiel nach dem Anschließen eines Headsets.",
-    "note": "Jedes Gerät, live"
+    "devices": "Geräte",
+    "devicesHelp": "Jedes Mikrofon und jede Ausgabe an diesem PC, live. Wählen Sie das Gerät für „Ich“ und das für „Andere“.",
+    "apps": "Apps",
+    "appsHelp": "Apps, die laufen oder Ton wiedergeben. Mit „Andere“ in einer Zeile hören Sie nur diese App.",
+    "youTip": "Dieses Gerät als Quelle für „Ich“ verwenden.",
+    "themTip": "Dieses Gerät für „Andere“ verwenden. Ein Mikrofon wird als Mikrofon gehört, eine Ausgabe als Ton von diesem PC.",
+    "appThemTip": "„Andere“ hört nur diese App.",
+    "chipName": "{{side}}: {{name}}",
+    "autoNote": "„Andere“ folgt der Meeting-App, die NexQ findet.",
+    "noDevices": "Keine Geräte gefunden"
   },
   "callout": {
     "title": "Zwei Arten der Nutzung.",
@@ -107,11 +116,10 @@
   },
   "listen": {
     "label": "Hören auf",
-    "description": "Was „Andere“ hört. Eine Änderung im Meeting gilt sofort, und die Transkription läuft weiter.",
-    "help": "Ton von diesem PC ist alles, was Ihr PC wiedergibt, so hört NexQ ein Gespräch. Eine App hört nur diese App, sodass Musik und andere Tabs draußen bleiben (erfordert Windows 11). Ein Mikrofon ist für einen Raum oder ein virtuelles Kabel.",
-    "pc": "Ton von diesem PC",
+    "help": "Was „Andere“ hört. Eine Änderung im Meeting gilt sofort, und die Transkription läuft weiter.",
+    "pc": "PC-Ton",
     "app": "Eine App",
-    "mic": "Ein Mikrofon",
+    "mic": "Mikrofon",
     "needsWindows11": "Eine App erfordert Windows 11.",
     "needsWindows11Short": "Erfordert Windows 11",
     "inPersonNote": "Wird in einem Meeting vor Ort nicht verwendet: Der Raum ist ein Mikrofon.",
@@ -162,7 +170,10 @@
     "dismiss": "Ausblenden: {{text}}",
     "switchFailed": "Das Audio konnte nicht umgeschaltet werden: {{error}}",
     "allSoundHint": "Alles, was dieser PC wiedergibt",
-    "noAppsShort": "Es läuft keine Meeting-App, und sonst gibt nichts Ton wieder."
+    "noAppsShort": "Es läuft keine Meeting-App, und sonst gibt nichts Ton wieder.",
+    "pcTip": "Alles, was dieser PC wiedergibt, so hört NexQ ein Gespräch. Auch Musik und andere Tabs sind zu hören.",
+    "appTip": "Nur eine App, sodass Musik und andere Tabs draußen bleiben. Erfordert Windows 11.",
+    "micTip": "Ein Mikrofon für die andere Seite, etwa ein Raummikrofon oder ein virtuelles Kabel."
   },
   "speakers": {
     "title": "Sprecher",

@@ -13,6 +13,8 @@ pub mod recording_decode;
 pub mod recording_format;
 pub mod recording_mixer;
 pub mod resampler;
+#[cfg(target_os = "windows")]
+pub mod session_meters;
 pub mod session_monitor;
 pub mod side_swap;
 pub mod system_capture;

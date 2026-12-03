@@ -342,9 +342,20 @@ pub struct AudioApp {
     pub icon: Option<String>,
 }
 
-/// Running known call apps plus apps playing audio, one row per executable,
-/// NexQ left out. Call apps first, then the ones playing, then by name.
-pub fn list_apps(procs: &[ProcInfo], playing_pids: &[u32], own_pid: u32) -> Vec<AudioApp> {
+/// One process's audio session: whether it is making sound right now.
+/// Windows keeps an idle session for every app that has opened an audio stream
+/// and is still running (a browser tab in a call, a paused player).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SessionPid {
+    pub pid: u32,
+    pub active: bool,
+}
+
+/// Every app worth offering, one row per executable, NexQ left out: running call apps, running
+/// browsers (a web call such as Google Meet has no app of its own, so its browser is the app),
+/// and any other app with an audio session, playing or idle. Call apps first, then the ones
+/// playing, then by name.
+pub fn list_apps(procs: &[ProcInfo], sessions: &[SessionPid], own_pid: u32) -> Vec<AudioApp> {
     let own = own_tree(procs, own_pid);
     let mut apps: Vec<AudioApp> = Vec::new();
     let mut add = |exe: &str, playing: bool| {
@@ -363,8 +374,9 @@ pub fn list_apps(procs: &[ProcInfo], playing_pids: &[u32], own_pid: u32) -> Vec<
         }
     };
     for p in procs.iter().filter(|p| !own.contains(&p.pid)) {
-        let playing = playing_pids.contains(&p.pid);
-        if is_known_call_app(&p.exe) || playing {
+        let playing = sessions.iter().any(|s| s.pid == p.pid && s.active);
+        let has_session = sessions.iter().any(|s| s.pid == p.pid);
+        if is_known_call_app(&p.exe) || is_browser(&p.exe) || has_session {
             add(&p.exe, playing);
         }
     }
@@ -375,6 +387,33 @@ pub fn list_apps(procs: &[ProcInfo], playing_pids: &[u32], own_pid: u32) -> Vec<
             .then(a.name.to_lowercase().cmp(&b.name.to_lowercase()))
     });
     apps
+}
+
+/// The live level of one app (event `app_levels`, an array of these).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct AppPeak {
+    pub exe: String,
+    pub level: f32,
+}
+
+/// The loudest level per executable, from one reading of every audio session's meter
+/// (`pid`, peak 0 to 1). An app has several sessions and processes; the meter shows the
+/// loudest, and NexQ itself is left out.
+pub fn app_peaks(readings: &[(u32, f32)], procs: &[ProcInfo], own_pid: u32) -> Vec<AppPeak> {
+    let own = own_tree(procs, own_pid);
+    let mut out: Vec<AppPeak> = Vec::new();
+    for (pid, level) in readings {
+        if own.contains(pid) {
+            continue;
+        }
+        let Some(exe) = procs.iter().find(|p| p.pid == *pid).map(|p| p.exe.as_str()) else { continue };
+        let level = if level.is_finite() { level.clamp(0.0, 1.0) } else { 0.0 };
+        match out.iter_mut().find(|a| a.exe == exe) {
+            Some(existing) => existing.level = existing.level.max(level),
+            None => out.push(AppPeak { exe: exe.to_string(), level }),
+        }
+    }
+    out
 }
 
 // ── Which capture feeds "Them" ──────────────────────────────────────────────
@@ -648,6 +687,16 @@ mod tests {
         Vec::new()
     }
 
+    /// Sessions that are making sound now.
+    fn active(pids: &[u32]) -> Vec<SessionPid> {
+        pids.iter().map(|&pid| SessionPid { pid, active: true }).collect()
+    }
+
+    /// Sessions that are open but quiet.
+    fn idle(pids: &[u32]) -> Vec<SessionPid> {
+        pids.iter().map(|&pid| SessionPid { pid, active: false }).collect()
+    }
+
     const OWN: u32 = 9000;
 
     /// Explorer launched Chrome (100) with renderer children, Zoom (200) with
@@ -801,9 +850,11 @@ mod tests {
         procs.push(p(9002, 9001, "msedge.exe"));
         assert_eq!(pick_root("msedge.exe", &procs, &none, OWN), None);
 
-        let apps = list_apps(&procs, &[9001, 9002, 200], OWN);
+        let apps = list_apps(&procs, &active(&[9001, 9002, 200]), OWN);
         assert!(apps.iter().all(|a| a.exe != "nexq.exe" && a.exe != "msedgewebview2.exe" && a.exe != "msedge.exe"));
-        assert_eq!(apps.len(), 1, "{apps:?}"); // zoom; a browser is listed only while it plays
+        // Zoom, and the user's own Chrome (a running browser is always offered)
+        let names: Vec<&str> = apps.iter().map(|a| a.exe.as_str()).collect();
+        assert_eq!(names, vec!["zoom.exe", "chrome.exe"], "{apps:?}");
     }
 
     #[test]
@@ -812,7 +863,7 @@ mod tests {
         procs.push(p(400, 50, "spotify.exe"));
         procs.push(p(401, 50, "teams.exe"));
         procs.push(p(402, 50, "notepad.exe"));
-        let apps = list_apps(&procs, &[100, 400], OWN);
+        let apps = list_apps(&procs, &active(&[100, 400]), OWN);
         let names: Vec<(&str, bool, bool)> = apps.iter().map(|a| (a.name.as_str(), a.call_app, a.playing)).collect();
         assert_eq!(
             names,
@@ -823,6 +874,71 @@ mod tests {
                 ("Spotify", false, true),
             ]
         );
+    }
+
+    #[test]
+    fn a_browser_in_a_silent_call_is_still_offered() {
+        // Google Meet in Chrome while nobody speaks: its audio session is idle, not playing.
+        let procs = tree();
+        let apps = list_apps(&procs, &idle(&[101]), OWN);
+        let chrome = apps.iter().find(|a| a.exe == "chrome.exe").expect("chrome is offered");
+        assert!(!chrome.playing && !chrome.call_app);
+        assert_eq!(chrome.name, "Google Chrome");
+        // and with no session at all: the browser is running, so it is offered
+        let apps = list_apps(&procs, &[], OWN);
+        assert!(apps.iter().any(|a| a.exe == "chrome.exe"), "{apps:?}");
+    }
+
+    #[test]
+    fn every_known_browser_is_offered_while_it_runs() {
+        for (exe, name) in BROWSER_APPS {
+            let procs = vec![p(50, 4, "explorer.exe"), p(300, 50, exe), p(301, 300, exe), p(OWN, 50, "nexq.exe")];
+            let apps = list_apps(&procs, &[], OWN);
+            assert_eq!(apps.len(), 1, "{exe}: {apps:?}");
+            assert_eq!(apps[0].exe, *exe);
+            assert_eq!(apps[0].name, *name);
+            assert!(is_browser(exe));
+        }
+        for exe in ["chrome.exe", "msedge.exe", "firefox.exe", "brave.exe", "opera.exe", "arc.exe"] {
+            assert!(is_browser(exe), "{exe}");
+        }
+    }
+
+    #[test]
+    fn an_app_with_an_idle_audio_session_is_offered_and_one_without_is_not() {
+        let mut procs = tree();
+        procs.push(p(400, 50, "spotify.exe"));
+        procs.push(p(402, 50, "notepad.exe"));
+        let apps = list_apps(&procs, &idle(&[400]), OWN);
+        let exes: Vec<&str> = apps.iter().map(|a| a.exe.as_str()).collect();
+        assert!(exes.contains(&"spotify.exe"), "{exes:?}");
+        assert!(!exes.contains(&"notepad.exe"), "{exes:?}");
+        assert!(!apps.iter().find(|a| a.exe == "spotify.exe").unwrap().playing);
+        // a session of a process that is gone is not an app
+        let apps = list_apps(&procs, &idle(&[777]), OWN);
+        assert!(apps.iter().all(|a| a.exe != "spotify.exe"));
+    }
+
+    #[test]
+    fn a_process_tree_is_one_row_and_playing_if_any_process_plays() {
+        let apps = list_apps(&tree(), &[SessionPid { pid: 101, active: false }, SessionPid { pid: 102, active: true }], OWN);
+        let chromes: Vec<&AudioApp> = apps.iter().filter(|a| a.exe == "chrome.exe").collect();
+        assert_eq!(chromes.len(), 1);
+        assert!(chromes[0].playing);
+    }
+
+    #[test]
+    fn the_meter_of_an_app_is_its_loudest_process_and_never_nexq() {
+        let procs = tree();
+        let peaks = app_peaks(&[(101, 0.2), (102, 0.6), (200, 0.1), (9001, 0.9), (OWN, 0.8), (555, 0.7)], &procs, OWN);
+        assert_eq!(
+            peaks,
+            vec![AppPeak { exe: "chrome.exe".into(), level: 0.6 }, AppPeak { exe: "zoom.exe".into(), level: 0.1 }]
+        );
+        // a bad reading is silence, an over-range one is full scale
+        let peaks = app_peaks(&[(101, f32::NAN), (200, 7.0)], &procs, OWN);
+        assert_eq!(peaks[0].level, 0.0);
+        assert_eq!(peaks[1].level, 1.0);
     }
 
     #[test]

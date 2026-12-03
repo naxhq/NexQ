@@ -380,6 +380,34 @@ describe("Segmented", () => {
       />
     );
   }
+  it("fill keeps one line and the radio keyboard pattern; a choice's tip is hover help", async () => {
+    const user = userEvent.setup();
+    const Fill = () => {
+      const [v, setV] = useState("a");
+      return (
+        <Segmented
+          fill
+          label="Kind"
+          value={v}
+          onChange={setV}
+          options={[
+            { value: "a", label: "Aa", tip: "About a" },
+            { value: "b", label: "Bb", tip: "About b" },
+          ]}
+        />
+      );
+    };
+    render(<Fill />);
+    const group = screen.getByRole("radiogroup", { name: "Kind" });
+    expect(group.className).toContain("flex-nowrap");
+    expect(group.className).not.toContain("flex-wrap");
+    const radios = within(group).getAllByRole("radio");
+    expect(radios.every((r) => r.hasAttribute("data-has-tooltip"))).toBe(true);
+    radios[0].focus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("radio", { name: "Bb" })).toBeChecked();
+  });
+
   it("is a radio group with one tab stop; arrows move and choose, wrapping", async () => {
     const user = userEvent.setup();
     render(<Host />);

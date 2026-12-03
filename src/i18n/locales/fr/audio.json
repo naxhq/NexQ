@@ -85,10 +85,19 @@
   },
   "levels": {
     "title": "Niveaux",
-    "help": "Volume en direct de chaque microphone et sortie de ce PC, pour voir lequel capte du son.",
+    "help": "Volume en direct de chaque appareil et de chaque application de ce PC. Cliquez sur « Vous » ou « Autres » sur une ligne pour l'utiliser pour ce côté.",
     "refresh": "Actualiser les appareils",
     "refreshHelp": "Recherche à nouveau les microphones et les sorties, par exemple après avoir branché un casque.",
-    "note": "Tous les appareils, en direct"
+    "devices": "Appareils",
+    "devicesHelp": "Tous les microphones et sorties de ce PC, en direct. Choisissez celui de « Vous » et celui d'« Autres ».",
+    "apps": "Applications",
+    "appsHelp": "Applications en cours ou qui produisent du son. Avec « Autres » sur une ligne, vous n'entendez que cette application.",
+    "youTip": "Utiliser cet appareil comme source de « Vous ».",
+    "themTip": "Utiliser cet appareil pour « Autres ». Un microphone est écouté comme microphone, une sortie comme son de ce PC.",
+    "appThemTip": "« Autres » n'écoute que cette application.",
+    "chipName": "{{side}}: {{name}}",
+    "autoNote": "« Autres » suit l'application d'appel que NexQ trouve.",
+    "noDevices": "Aucun appareil trouvé"
   },
   "callout": {
     "title": "Deux façons de l'utiliser.",
@@ -107,11 +116,10 @@
   },
   "listen": {
     "label": "Écouter",
-    "description": "Ce qu'entend l'autre partie. Un changement en réunion s'applique immédiatement, et la transcription continue.",
-    "help": "Le son de ce PC correspond à tout ce que votre PC lit, ce qui permet à NexQ d'entendre un appel. Une application n'entend que cette application, donc la musique et les autres onglets restent exclus (nécessite Windows 11). Un microphone sert pour une salle ou un câble virtuel.",
-    "pc": "Son de ce PC",
-    "app": "Une application",
-    "mic": "Un microphone",
+    "help": "Ce qu'entend l'autre partie. Un changement en réunion s'applique immédiatement, et la transcription continue.",
+    "pc": "Son du PC",
+    "app": "Une appli",
+    "mic": "Micro",
     "needsWindows11": "Une application nécessite Windows 11.",
     "needsWindows11Short": "Nécessite Windows 11",
     "inPersonNote": "Non utilisé dans une réunion en présentiel : la salle est un seul microphone.",
@@ -162,7 +170,10 @@
     "dismiss": "Ignorer : {{text}}",
     "switchFailed": "Impossible de changer l'audio : {{error}}",
     "allSoundHint": "Tout ce que ce PC lit",
-    "noAppsShort": "Aucune application d'appel n'est en cours et rien d'autre ne produit de son."
+    "noAppsShort": "Aucune application d'appel n'est en cours et rien d'autre ne produit de son.",
+    "pcTip": "Tout ce que lit ce PC, ce qui permet à NexQ d'entendre un appel. La musique et les autres onglets sont entendus aussi.",
+    "appTip": "Une seule application, donc la musique et les autres onglets restent exclus. Nécessite Windows 11.",
+    "micTip": "Un microphone pour l'autre partie, comme un microphone de salle ou un câble virtuel."
   },
   "speakers": {
     "title": "Intervenants",

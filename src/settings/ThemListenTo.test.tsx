@@ -83,20 +83,20 @@ describe("ThemListenTo: Listen to, one control for what Them hears", () => {
 
   it("is on screen for the default config, for a config saved on a microphone, and for in-person", async () => {
     const { unmount } = render(<Harness />);
-    expect(radio(/Sound from this PC/)).toBeInTheDocument();
-    expect(checked(/Sound from this PC/)).toBe("true");
+    expect(radio(/PC sound/)).toBeInTheDocument();
+    expect(checked(/PC sound/)).toBe("true");
     unmount();
 
     // The bug: with Them on a microphone the whole "type" card was missing.
     useConfigStore.setState({ meetingAudioConfig: configWith(micThem) });
     const second = render(<Harness />);
-    expect(radio(/Sound from this PC/)).toBeInTheDocument();
-    expect(checked(/A microphone/)).toBe("true");
+    expect(radio(/PC sound/)).toBeInTheDocument();
+    expect(checked(/Mic/)).toBe("true");
     expect(screen.getByRole("combobox", { name: "Microphone" })).toBeInTheDocument();
     second.unmount();
 
     render(<Harness inPerson />);
-    expect(radio(/Sound from this PC/)).toBeInTheDocument();
+    expect(radio(/PC sound/)).toBeInTheDocument();
     expect(radio(/One app/)).toBeDisabled();
     expect(document.body.textContent).toContain("Not used in an in-person meeting");
   });
@@ -147,7 +147,7 @@ describe("ThemListenTo: Listen to, one control for what Them hears", () => {
     await user.click(radio(/One app/));
     await user.click(await screen.findByRole("combobox", { name: "App" }));
     await user.click(within(await screen.findByRole("listbox")).getByRole("option", { name: /Zoom/ }));
-    await user.click(radio(/Sound from this PC/));
+    await user.click(radio(/PC sound/));
 
     // The audio config (the restart trigger) is the very same object: capture keys can't change.
     expect(useConfigStore.getState().meetingAudioConfig).toBe(before);
@@ -169,13 +169,13 @@ describe("ThemListenTo: Listen to, one control for what Them hears", () => {
     expect(screen.getByTestId("them-now").textContent).toBe("Now: Zoom only");
   });
 
-  it("on Windows 10 One app is off with the reason beside it and Sound from this PC keeps working", async () => {
+  it("on Windows 10 One app is off with the reason beside it and PC sound keeps working", async () => {
     ipc.support = { supported: false, reason: "Needs Windows 11" };
     const user = userEvent.setup();
     render(<Harness />);
     await waitFor(() => expect(screen.getAllByText("Needs Windows 11").length).toBeGreaterThan(0));
     expect(radio(/One app/)).toBeDisabled();
-    expect(radio(/Sound from this PC/)).toBeEnabled();
+    expect(radio(/PC sound/)).toBeEnabled();
     await user.click(radio(/One app/));
     expect(useConfigStore.getState().themAudioSource).toEqual({ mode: "all" });
     expect(screen.queryByRole("combobox", { name: "App" })).toBeNull();
@@ -191,5 +191,30 @@ describe("ThemListenTo: Listen to, one control for what Them hears", () => {
     await user.click(combo);
     const row = within(await screen.findByRole("listbox")).getByRole("option", { name: /Webex/ });
     expect(row.textContent).toContain("Not running");
+  });
+
+  it("is one line of short choices with an icon each; the long words are hover help, not a subtitle", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const group = screen.getByRole("radiogroup", { name: "Listen to" });
+    // never wraps, whatever the language: one row of three choices
+    expect(group.className).toContain("flex-nowrap");
+    expect(group.className).not.toContain("flex-wrap");
+    expect(within(group).getAllByRole("radio").map((r) => r.textContent)).toEqual(["PC sound", "One app", "Mic"]);
+    expect(group.querySelectorAll("svg")).toHaveLength(3);
+    // no 2-line subtitle under the label: its text moved into the label's help
+    expect(document.body.textContent).not.toContain("What Them hears. A change in a meeting");
+    await user.click(screen.getByRole("button", { name: "About Listen to" }));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("What Them hears. A change in a meeting applies at once, and transcription keeps running.");
+  });
+
+  it("explains each choice on hover, since the labels are short", async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    for (const r of within(screen.getByRole("radiogroup", { name: "Listen to" })).getAllByRole("radio")) {
+      expect(r).toHaveAttribute("data-has-tooltip");
+    }
+    await user.hover(radio(/Mic/));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/room microphone or a virtual cable/);
   });
 });

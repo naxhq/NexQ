@@ -971,6 +971,14 @@ fn run_device_monitor_loop(app: tauri::AppHandle, stop: Arc<AtomicBool>) {
         // Open capture streams on input devices to enable peak metering
         let input_activators = activate_input_peak_meters();
 
+        // One app's level: each audio session's own meter, summed per executable. About 20 times a
+        // second is smooth enough for a bar and keeps the process list lookups cheap.
+        let mut session_meters = crate::audio::session_meters::SessionMeters::new();
+        let mut procs: Vec<crate::audio::per_app::ProcInfo> = Vec::new();
+        let mut procs_at: Option<std::time::Instant> = None;
+        let own_pid = std::process::id();
+        let mut tick: u32 = 0;
+
         while stop.load(Ordering::SeqCst) {
             // Drain capture buffers to prevent overflow
             for a in &input_activators {
@@ -980,6 +988,21 @@ fn run_device_monitor_loop(app: tauri::AppHandle, stop: Arc<AtomicBool>) {
             let levels = read_all_peaks_raw();
             if !levels.is_empty() {
                 let _ = app.emit("device_levels", &levels);
+            }
+            tick = tick.wrapping_add(1);
+            if tick % 3 == 0 {
+                let readings = session_meters.read();
+                // A pid we have not met means a new process: look at the list again, at most twice a second.
+                let unknown = readings.iter().any(|(pid, _)| !procs.iter().any(|p| p.pid == *pid));
+                let stale = procs_at.is_none_or(|t| t.elapsed() >= std::time::Duration::from_secs(2));
+                if stale || (unknown && procs_at.is_none_or(|t| t.elapsed() >= std::time::Duration::from_millis(500))) {
+                    procs = crate::audio::process_loopback::list_processes();
+                    procs_at = Some(std::time::Instant::now());
+                }
+                let peaks = crate::audio::per_app::app_peaks(&readings, &procs, own_pid);
+                if !peaks.is_empty() {
+                    let _ = app.emit("app_levels", &peaks);
+                }
             }
             std::thread::sleep(std::time::Duration::from_millis(16));
         }
