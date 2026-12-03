@@ -10,7 +10,7 @@ import { create } from "zustand";
 import { getPerAppSupport, getThemSourceStatus, listAudioApps, setThemAudioSource } from "../lib/ipc";
 import { onAudioCaptureStopped, onThemSourceStatus } from "../lib/events";
 import i18n from "../i18n";
-import { ALL_SYSTEM_AUDIO, NEEDS_WINDOWS_11 } from "../lib/themSource";
+import { ALL_SYSTEM_AUDIO, needsWindows11 } from "../lib/themSource";
 import { showToast } from "../stores/toastStore";
 import { useConfigStore } from "../stores/configStore";
 import type { AudioApp, PerAppSupport, ThemAudioSource, ThemSourceStatus } from "../lib/types";
@@ -55,7 +55,7 @@ export function useThemSource(): ThemSource {
     if (!useThemSourceStore.getState().support) {
       getPerAppSupport()
         .then((s) => !cancelled && store.setSupport(s))
-        .catch(() => !cancelled && store.setSupport({ supported: false, reason: NEEDS_WINDOWS_11 }));
+        .catch(() => !cancelled && store.setSupport({ supported: false, reason: needsWindows11() }));
     }
     // A window that opens mid-meeting asks for what it missed.
     getThemSourceStatus()

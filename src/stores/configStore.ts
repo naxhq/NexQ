@@ -50,7 +50,7 @@ import { DEFAULT_AUTO_EXPORT, normalizeAutoExport, savedAutoExport } from "../li
 import { DEFAULT_RETENTION, normalizeRetention } from "../lib/retentionConfig";
 import { ALL_SYSTEM_AUDIO, normalizeThemAudioSource } from "../lib/themSource";
 import { DEFAULT_SPEAKERS, localDiarizationWanted, migrateSpeakers, readSpeakers, withDerivedDiarize } from "../lib/speakers";
-import { freshInstallAudioConfig, isFreshInstall } from "../lib/freshInstall";
+import { freshInstallAudioConfig, isFreshInstall, legacyDeviceAudioConfig } from "../lib/freshInstall";
 import { DEFAULT_UI_LANGUAGE, normalizeUiLanguage, type UiLanguage } from "../lib/uiLanguage";
 import { DEFAULT_STATS_PERIOD, DEFAULT_STATS_SCOPE, normalizeStatsPeriod, normalizeStatsScope } from "../lib/statsPrefs";
 import { setLanguage } from "../i18n/setLanguage";
@@ -1614,22 +1614,9 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       // ONLY run migrations on first load — not when re-entering settings mid-meeting.
       let resolvedMeetingConfig = meetingAudioConfig ?? null;
       if (!alreadyLoaded && !resolvedMeetingConfig && (micDeviceId || systemDeviceId)) {
-        resolvedMeetingConfig = {
-          you: {
-            role: "You",
-            device_id: micDeviceId ?? "default",
-            is_input_device: true,
-            stt_provider: "web_speech",
-          },
-          them: {
-            role: "Them",
-            device_id: systemDeviceId ?? "default",
-            is_input_device: false,
-            stt_provider: "deepgram",
-          },
-          recording_enabled: recordingEnabled ?? false,
-          preset_name: null,
-        };
+        // The saved devices stay. Each side keeps the saved top-level engine when it can run there, else
+        // it starts on this PC: nothing is ever moved to an online engine the person did not pick.
+        resolvedMeetingConfig = legacyDeviceAudioConfig({ micDeviceId, systemDeviceId, sttProvider, recordingEnabled });
         await store.set("meetingAudioConfig", resolvedMeetingConfig);
         console.log("[configStore] Migrated legacy audio config to meetingAudioConfig");
       }
@@ -1662,26 +1649,12 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         console.log("[configStore] Fresh install: created meetingAudioConfig (Parakeet TDT v3 int8 on both sides)");
       }
 
-      // If no meetingAudioConfig was found after all migrations, create a default (first load only)
+      // An older config with no audio config and no saved devices (it has an AI provider or a finished first
+      // run): the same local default as a fresh install, never Web Speech or Deepgram (first load only).
       if (!alreadyLoaded && !resolvedMeetingConfig) {
-        resolvedMeetingConfig = {
-          you: {
-            role: "You",
-            device_id: "default",
-            is_input_device: true,
-            stt_provider: "web_speech",
-          },
-          them: {
-            role: "Them",
-            device_id: "default",
-            is_input_device: false,
-            stt_provider: "deepgram",
-          },
-          recording_enabled: false,
-          preset_name: null,
-        };
+        resolvedMeetingConfig = freshInstallAudioConfig();
         await store.set("meetingAudioConfig", resolvedMeetingConfig);
-        console.log("[configStore] Created default meetingAudioConfig (Web Speech + Deepgram)");
+        console.log("[configStore] Created default meetingAudioConfig (Parakeet TDT v3 int8 on both sides)");
       }
 
       // The missing top-level provider takes the engine of the audio config as it is now resolved (the fresh
@@ -1689,7 +1662,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       // guess from "is this a fresh install": a second window that starts while the first is writing the audio
       // config sees it as saved and would otherwise overwrite the local default with another engine.
       if (!alreadyLoaded && !resolvedSttProvider) {
-        resolvedSttProvider = (resolvedMeetingConfig?.you?.stt_provider ?? "windows_native") as STTProviderType;
+        resolvedSttProvider = (resolvedMeetingConfig?.you?.stt_provider ?? "parakeet_tdt") as STTProviderType;
         await store.set("sttProvider", resolvedSttProvider);
         console.log(`[configStore] Set the missing top-level sttProvider to ${resolvedSttProvider}`);
       }

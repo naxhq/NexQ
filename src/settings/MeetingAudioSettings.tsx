@@ -5,6 +5,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
+import { freshInstallAudioConfig } from "../lib/freshInstall";
 import { skipYouStt } from "../lib/audioMode";
 import {
   AUTO_STT_LANGUAGE,
@@ -235,46 +236,39 @@ export function MeetingAudioSettings() {
   const [deviceLevels, setDeviceLevels] = useState<Record<string, number>>({});
   const [devicePeaks, setDevicePeaks] = useState<Record<string, number>>({});
 
-  const config: MeetingAudioConfig = meetingAudioConfig ?? {
-    you: {
-      role: "You",
-      device_id: micDeviceId ?? "default",
-      is_input_device: true,
-      stt_provider: "web_speech",
-    },
-    them: {
-      role: "Them",
-      device_id: systemDeviceId ?? "default",
-      is_input_device: false,
-      stt_provider: "deepgram",
-    },
-    recording_enabled: recordingEnabled,
-    preset_name: null,
-  };
+  const configLoaded = useConfigStore((s) => s._loaded);
+  // Shown until the saved config is read: the same local default a fresh install gets, never persisted by this render.
+  const config: MeetingAudioConfig = meetingAudioConfig ?? freshInstallAudioConfig({ micDeviceId, systemDeviceId, recordingEnabled });
 
   const autoModels = { deepgram: deepgramModel, whisperCpp: activeWhisperModel, parakeet: activeParakeetModel, ortStreaming: activeOrtStreamingModel };
   // Each side is judged by its own language: its pick, else the shared one.
   const youLanguage = sideLanguage(config.you, sttLanguage);
   const themLanguage = sideLanguage(config.them, sttLanguage);
-  const themLabel = inPerson ? "Room" : "Them";
+  const youName = t("party.you");
+  const themName = t("party.them");
+  const roomName = t("party.room");
+  const themLabel = inPerson ? roomName : themName;
   const sharedLanguageLabel = STT_LANGUAGES.find((l) => l.value === sttLanguage)?.label ?? sttLanguage;
   const sideProblems = (party: PartyAudioConfig, language: string, label: string) =>
     sideLanguageProblems(party, language, autoModels, label);
   // In an in-person meeting only the room microphone ("Them") is transcribed.
-  const youProblems = inPerson ? { auto: null, hint: null } : sideProblems(config.you, youLanguage, "You");
+  const youProblems = inPerson ? { auto: null, hint: null } : sideProblems(config.you, youLanguage, youName);
   const themProblems = sideProblems(config.them, themLanguage, themLabel);
   const youAutoProblem = youProblems.auto;
   const themAutoProblem = themProblems.auto;
   const unsupportedAutoChannels = [
-    youAutoProblem && "You",
+    youAutoProblem && youName,
     themAutoProblem && themLabel,
   ].filter(Boolean) as string[];
 
+  // Only once the saved config has been read, and only if there is truly none: opening settings before the
+  // load finished would otherwise save the placeholder over what is on disk.
   useEffect(() => {
-    if (!meetingAudioConfig) {
+    if (configLoaded && !meetingAudioConfig) {
       setMeetingAudioConfig(config);
     }
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [configLoaded]);
 
   useEffect(() => {
     loadDevices();
@@ -406,7 +400,7 @@ export function MeetingAudioSettings() {
       help={{ body: t("party.sourceHelpYou"), defaultValue: t("device.defaultMic") }}
     >
       <Select
-        label={t("party.sourceLabel", { side: "You" })}
+        label={t("party.sourceLabel", { side: youName })}
         value={youValue}
         disabled={loadingDevices}
         onChange={(value) => {
@@ -483,7 +477,7 @@ export function MeetingAudioSettings() {
       {/* ── Main two-panel: YOU | THEM ── */}
       <div className="grid grid-cols-2 gap-4">
         <PartyPanel
-          label="You"
+          label={youName}
           description={t("party.youDescription")}
           badge={t("party.youBadge")}
           role="you"
@@ -496,19 +490,19 @@ export function MeetingAudioSettings() {
           activeWhisperModel={activeWhisperModel}
           localEngines={localEngines}
           otherPartyProvider={config.them.stt_provider}
-          otherPartyLabel="Them"
+          otherPartyLabel={themName}
           setupIssue={setupIssues.you}
           autoProblem={youAutoProblem}
           languageHint={youProblems.hint}
           // In-person meetings don't transcribe "You": there is nothing to set.
           showLanguage={!inPerson}
-          sideName="You"
+          sideName={youName}
           sharedLanguageLabel={sharedLanguageLabel}
           onChange={(updates) => updateParty("you", updates)}
         />
         <PartyPanel
-          label="Them"
-          labelSuffix={<span className="text-xs font-semibold uppercase tracking-wide text-purple-400">/&nbsp;{t("party.room")}</span>}
+          label={themName}
+          labelSuffix={<span className="text-xs font-semibold uppercase tracking-wide text-purple-400">/&nbsp;{roomName}</span>}
           description={t("party.themDescription")}
           role="them"
           icon={<Volume2 className="h-4 w-4" />}
@@ -520,7 +514,7 @@ export function MeetingAudioSettings() {
           activeWhisperModel={activeWhisperModel}
           localEngines={localEngines}
           otherPartyProvider={config.you.stt_provider}
-          otherPartyLabel="You"
+          otherPartyLabel={youName}
           setupIssue={setupIssues.them}
           autoProblem={themAutoProblem}
           languageHint={themProblems.hint}
@@ -956,8 +950,8 @@ function ProviderSelect({
     showToast(
       t("provider.moved", {
         engine: stealLabel,
-        side: thisRole === "you" ? "You" : "Them",
-        other: otherRole === "you" ? "You" : "Them",
+        side: thisRole === "you" ? t("party.you") : t("party.them"),
+        other: otherRole === "you" ? t("party.you") : t("party.them"),
         fallback: fallbackLabel,
       }),
       "info"

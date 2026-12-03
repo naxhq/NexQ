@@ -11,7 +11,7 @@ export const ALL_SYSTEM_AUDIO: ThemAudioSource = { mode: "all" };
 export const CALL_APP_AUTO: ThemAudioSource = { mode: "call_app_auto" };
 
 /** Shown next to the disabled options when the backend gave no reason. */
-export const NEEDS_WINDOWS_11 = "Needs Windows 11";
+export const needsWindows11 = (): string => tr("listen.needsWindows11Short");
 
 /** What a PC without per-app capture reports until the backend answers. */
 export const PER_APP_UNKNOWN: PerAppSupport = { supported: false, reason: null };
