@@ -396,7 +396,7 @@ export function MeetingAudioSettings() {
       if (language) resolved[side] = { ...resolved[side], language };
     }
     setMeetingAudioConfig(resolved);
-    showToast(`Preset "${preset.name}" applied`, "success");
+    showToast(`Preset "${preset.label ?? preset.name}" applied`, "success");
   }
 
   const allDevices: { device: AudioDevice; group: string }[] = [
@@ -424,7 +424,10 @@ export function MeetingAudioSettings() {
                   : "border-border/30 text-muted-foreground/70 hover:border-border/60 hover:bg-accent/40 hover:text-foreground"
               }`}
             >
-              {preset.name}
+              {preset.label ?? preset.name}
+              {preset.badge && (
+                <span className="ml-1.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-meta font-medium text-primary">{preset.badge}</span>
+              )}
             </button>
           ))}
         </div>
