@@ -24,6 +24,8 @@ import { showToast } from "../stores/toastStore";
 import { useSttSetupStore } from "../stores/sttSetupStore";
 import { whisperLiveLabel, whisperTooSlowForLive } from "../lib/whisperLive";
 import { useMeetingStore } from "../stores/meetingStore";
+import { useT } from "../i18n";
+import { HelpTip, SettingRow, Select, Tooltip } from "../ui";
 import { ModelDetails } from "./ModelDetails";
 import { ModelPickerToolbar } from "./ModelPickerToolbar";
 import { ModelSpeedCheck } from "./ModelSpeedCheck";
@@ -40,6 +42,7 @@ interface LocalModelManagerProps {
 }
 
 export function LocalModelManager({ compact, engineFilter, context = "live" }: LocalModelManagerProps) {
+  const t = useT("models");
   const [engines, setEngines] = useState<LocalSTTEngineInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [importing, setImporting] = useState(false);
@@ -110,7 +113,7 @@ export function LocalModelManager({ compact, engineFilter, context = "live" }: L
     return (
       <div className="flex items-center gap-2 py-4 text-xs text-muted-foreground">
         <Loader2 className="h-3.5 w-3.5 animate-spin" />
-        Loading local models...
+        {t("manager.loading")}
       </div>
     );
   }
@@ -162,42 +165,46 @@ export function LocalModelManager({ compact, engineFilter, context = "live" }: L
       {!compact && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => addModel(false)}
-              disabled={importing || inMeeting || checkRunning}
-              title={
-                inMeeting
-                  ? "Not during a meeting: the model is tested on a sample clip first."
-                  : "Add a whisper.cpp ggml model file (.bin). NexQ tests it on a sample clip, then keeps a copy."
-              }
-              className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-meta font-medium text-primary hover:bg-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {importing ? <Loader2 className="h-3 w-3 animate-spin" /> : <FilePlus2 className="h-3 w-3" />}
-              Add model file…
-            </button>
-            <button
-              type="button"
-              onClick={() => addModel(true)}
-              disabled={importing || inMeeting || checkRunning}
-              title="Add an ONNX model folder: a streaming zipformer, NeMo CTC or TDT, or Nemotron export."
-              className="inline-flex items-center gap-1 rounded-md bg-accent px-2 py-1 text-meta font-medium text-foreground hover:bg-primary/10 hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <FolderPlus className="h-3 w-3" />
-              Add model folder…
-            </button>
+            <Tooltip content={inMeeting ? t("manager.notInMeeting") : t("manager.addFileHelp")}>
+              <span className="inline-flex">
+              <button
+                type="button"
+                onClick={() => addModel(false)}
+                disabled={importing || inMeeting || checkRunning}
+                className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-meta font-medium text-primary hover:bg-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {importing ? <Loader2 className="h-3 w-3 animate-spin" /> : <FilePlus2 className="h-3 w-3" />}
+                {t("manager.addFile")}
+              </button>
+              </span>
+            </Tooltip>
+            <Tooltip content={inMeeting ? t("manager.notInMeeting") : t("manager.addFolderHelp")}>
+              <span className="inline-flex">
+              <button
+                type="button"
+                onClick={() => addModel(true)}
+                disabled={importing || inMeeting || checkRunning}
+                className="inline-flex items-center gap-1 rounded-md bg-accent px-2 py-1 text-meta font-medium text-foreground hover:bg-primary/10 hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <FolderPlus className="h-3 w-3" />
+                {t("manager.addFolder")}
+              </button>
+              </span>
+            </Tooltip>
             {importing && (
               <span className="text-meta text-muted-foreground" role="status">
-                Testing the model on a sample clip, this can take a minute…
+                {t("manager.testing")}
               </span>
             )}
           </div>
           {importError && (
             <div role="alert" className="flex items-start gap-2 rounded-md border border-red-500/30 bg-red-500/5 px-2.5 py-1.5 text-meta text-red-500">
               <span className="min-w-0 flex-1">{importError}</span>
-              <button type="button" onClick={() => setImportError(null)} aria-label="Dismiss" className="shrink-0 hover:text-red-400">
-                <X className="h-3 w-3" />
-              </button>
+              <Tooltip content={t("manager.dismissHelp")}>
+                <button type="button" onClick={() => setImportError(null)} aria-label={t("manager.dismiss")} className="shrink-0 hover:text-red-400">
+                  <X className="h-3 w-3" />
+                </button>
+              </Tooltip>
             </div>
           )}
           <ModelPickerToolbar
@@ -273,21 +280,18 @@ export function LocalModelManager({ compact, engineFilter, context = "live" }: L
       ))}
 
       {!compact && (
-        <label className="flex flex-wrap items-center gap-2 text-meta text-muted-foreground">
-          Free models kept in memory between meetings after
-          <select
-            className="rounded-md border border-border/40 bg-background px-1.5 py-1 text-meta text-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
-            value={idleMinutes}
-            onChange={(e) => setIdleMinutes(Number(e.target.value) as typeof idleMinutes)}
-          >
-            {MODEL_IDLE_CHOICES.map((choice) => (
-              <option key={choice.minutes} value={choice.minutes}>
-                {choice.label}
-              </option>
-            ))}
-          </select>
-          <span>idle. Meeting models are always freed when the meeting ends.</span>
-        </label>
+        <SettingRow
+          label={t("manager.idle.label")}
+          description={t("manager.idle.description")}
+          help={{ body: t("manager.idle.help") }}
+        >
+          <Select
+            label={t("manager.idle.label")}
+            value={String(idleMinutes)}
+            onChange={(v) => setIdleMinutes(Number(v) as typeof idleMinutes)}
+            options={MODEL_IDLE_CHOICES.map((choice) => ({ value: String(choice.minutes), label: choice.label }))}
+          />
+        </SettingRow>
       )}
     </div>
   );
@@ -390,6 +394,7 @@ function ModelRow({
   onDelete: () => void;
   onSetActive: () => void;
 }) {
+  const t = useT("models");
   const sizeLabel = formatSize(model.size_bytes);
   const liveLabel = model.engine === "whisper_cpp" ? whisperLiveLabel(model.id) : null;
 
@@ -408,14 +413,15 @@ function ModelRow({
             <span className="text-xs font-medium text-foreground truncate">
               {compact ? model.id : model.name}
             </span>
+            {/int8/i.test(model.id + model.name) && <HelpTip term="int8" label="int8" />}
             {isActive && (
               <span className="shrink-0 rounded bg-primary/20 px-1.5 py-0.5 text-meta font-semibold text-primary">
-                Active
+                {t("manager.active")}
               </span>
             )}
             {model.custom && (
               <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-meta font-semibold text-foreground/70">
-                Yours
+                {t("manager.yours")}
               </span>
             )}
           </div>
@@ -450,46 +456,56 @@ function ModelRow({
         {/* Actions */}
         <div className="flex items-center gap-1 shrink-0">
           {isDownloading ? (
-            <button
-              onClick={onCancel}
-              className="rounded-md p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-500/10"
-              title="Cancel download"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
+            <Tooltip content={t("manager.cancelHelp")}>
+              <button
+                onClick={onCancel}
+                aria-label={t("manager.cancel")}
+                className="rounded-md p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-500/10"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </Tooltip>
           ) : model.is_downloaded ? (
             <>
               {!isActive && (
-                <button
-                  onClick={onSetActive}
-                  disabled={!!disabledReason}
-                  className="inline-flex items-center gap-1 rounded-md bg-accent px-2 py-1 text-meta font-medium text-foreground hover:bg-primary/10 hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-accent disabled:hover:text-foreground"
-                  title={disabledReason ?? "Set as active model"}
-                >
-                  <CircleDot className="h-3 w-3" />
-                  {compact ? "" : "Activate"}
-                </button>
+                <Tooltip content={disabledReason ?? t("manager.activateHelp")}>
+                  <span className="inline-flex">
+                  <button
+                    onClick={onSetActive}
+                    disabled={!!disabledReason}
+                    aria-label={t("manager.activate")}
+                    className="inline-flex items-center gap-1 rounded-md bg-accent px-2 py-1 text-meta font-medium text-foreground hover:bg-primary/10 hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-accent disabled:hover:text-foreground"
+                  >
+                    <CircleDot className="h-3 w-3" />
+                    {compact ? "" : t("manager.activate")}
+                  </button>
+                  </span>
+                </Tooltip>
               )}
               {isActive && (
                 <CheckCircle className="h-3.5 w-3.5 text-success" />
               )}
-              <button
-                onClick={onDelete}
-                className="rounded-md p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-500/10"
-                title={model.custom ? "Remove this model (deletes the copy NexQ made, not your original)" : "Delete model"}
-                aria-label={model.custom ? "Remove model" : "Delete model"}
-              >
-                <Trash2 className="h-3 w-3" />
-              </button>
+              <Tooltip content={model.custom ? t("manager.removeCustomHelp") : t("manager.deleteHelp")}>
+                <button
+                  onClick={onDelete}
+                  className="rounded-md p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-500/10"
+                  aria-label={model.custom ? t("manager.removeCustom") : t("manager.delete")}
+                >
+                  <Trash2 className="h-3 w-3" />
+                </button>
+              </Tooltip>
             </>
           ) : (
-            <button
-              onClick={onDownload}
-              className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-meta font-medium text-primary hover:bg-primary/20"
-            >
-              <Download className="h-3 w-3" />
-              {compact ? "" : "Download"}
-            </button>
+            <Tooltip content={t("manager.downloadHelp")}>
+              <button
+                onClick={onDownload}
+                aria-label={t("manager.download")}
+                className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-meta font-medium text-primary hover:bg-primary/20"
+              >
+                <Download className="h-3 w-3" />
+                {compact ? "" : t("manager.download")}
+              </button>
+            </Tooltip>
           )}
         </div>
       </div>

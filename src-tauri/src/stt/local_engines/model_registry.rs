@@ -721,6 +721,37 @@ mod tests {
     }
 
     #[test]
+    fn the_frontend_fixture_of_every_models_published_numbers_is_current() {
+        // The model manager's test (src/settings/ModelDetails.test.tsx) lays out every registry model's
+        // numbers from this file, to prove that no model shows the same link twice. If the registry
+        // changes, `NEXQ_UPDATE_FIXTURES=1 cargo test --lib frontend_fixture` rewrites it.
+        // The percent is written with the two decimals the sources state (an f32 would print as 1.9299999...).
+        let two_decimals = |p: f32| format!("{p:.2}").parse::<f64>().unwrap();
+        let current: std::collections::BTreeMap<String, serde_json::Value> = every_model()
+            .into_iter()
+            .map(|m| {
+                let numbers: Vec<serde_json::Value> = m
+                    .info
+                    .as_ref()
+                    .unwrap()
+                    .benchmarks
+                    .iter()
+                    .map(|b| serde_json::json!({ "metric": b.metric, "dataset": b.dataset, "percent": two_decimals(b.percent), "note": b.note, "source": b.source, "source_url": b.source_url }))
+                    .collect();
+                (format!("{}/{}", m.engine, m.model_id), serde_json::Value::Array(numbers))
+            })
+            .collect();
+        let current = serde_json::to_value(&current).unwrap();
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("src").join("settings").join("__fixtures__").join("registry-benchmarks.json");
+        if std::env::var("NEXQ_UPDATE_FIXTURES").is_ok_and(|v| v == "1") {
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, serde_json::to_string_pretty(&current).unwrap() + "\n").unwrap();
+        }
+        let saved: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("the fixture exists")).unwrap();
+        assert_eq!(saved, current, "src/settings/__fixtures__/registry-benchmarks.json is out of date: run with NEXQ_UPDATE_FIXTURES=1");
+    }
+
+    #[test]
     fn the_numbers_are_the_ones_the_sources_state() {
         let wer = |engine, id, dataset: &str| -> f32 {
             get_model(engine, id).unwrap().info.as_ref().unwrap().benchmarks.iter().find(|b| b.dataset == dataset).unwrap().percent

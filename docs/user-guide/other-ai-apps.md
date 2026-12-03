@@ -1,6 +1,6 @@
-# Use NexQ in other AI apps
+# Connect AI apps
 
-You can let another AI app read your meetings. In Claude Desktop, Claude Code, Cursor, Codex or OpenCode you can then ask things like "what did we decide about pricing last week?" or "list the open action items from my meetings with Acme". The app looks the answer up in NexQ.
+Let Claude, Cursor, Codex and others read your meetings. You can let another AI app read your meetings. In Claude Desktop, Claude Code, Cursor, Codex or OpenCode you can then ask things like "what did we decide about pricing last week?" or "list the open action items from my meetings with Acme". The app looks the answer up in NexQ.
 
 This works through an MCP server that comes with NexQ (`nexq.exe --mcp`). You don't run it yourself. The other app starts it when it needs it.
 
@@ -13,7 +13,7 @@ This works through an MCP server that comes with NexQ (`nexq.exe --mcp`). You do
 
 ## Switch it on
 
-1. Open **Settings** (`Ctrl+,`) and go to **Intelligence > Use NexQ in other AI apps**
+1. Open **Settings** (`Ctrl+,`) and go to **Intelligence > Connect AI apps**
 2. Switch on **Let other AI apps read your meetings**
 3. Optional: choose which workspaces they can read (next section)
 4. Add NexQ to your app (see below)
@@ -39,7 +39,7 @@ The page lists the supported apps with their state: **Not added**, **Added**, or
 
 | App | Where the setting lives |
 |-----|-------------------------|
-| Claude Desktop | `%APPDATA%\Claude\claude_desktop_config.json` |
+| Claude Desktop | `%APPDATA%\Claude\claude_desktop_config.json` (the Microsoft Store build: see below) |
 | Claude Code | `.claude.json` in your user folder |
 | Cursor | `.cursor\mcp.json` in your user folder |
 | Codex | `.codex\config.toml` in your user folder |
@@ -60,9 +60,17 @@ If NexQ moves (you reinstall it somewhere else), the state reads **Points to ano
 
 ### Claude Desktop from the Microsoft Store
 
-If you installed Claude Desktop from the Microsoft Store, NexQ does not offer **Add** for it. The row says why and the button stays off. That version keeps its settings in a private folder (`%LOCALAPPDATA%\Packages\Claude_...`), and reports disagree on which of two config files it reads: the one in `%APPDATA%\Claude`, or the redirected copy inside that folder. A change to the wrong one would do nothing and you would not know, so NexQ leaves both alone.
+The Microsoft Store build of Claude Desktop keeps its settings in a private place, and which folder it really reads has differed between builds. So NexQ does not guess. It looks, in this order, at:
 
-To add NexQ there, use **Copy config** under **Any other app**. Then in Claude Desktop open **Settings > Developer > Edit Config** and paste the entry into the file it opens. Restart Claude Desktop afterwards. Claude Desktop installed from the Claude website (not the Store) works with **Add** as above.
+1. `%LOCALAPPDATA%\Claude-Data\claude_...` (named after the Store package)
+2. `%LOCALAPPDATA%\Packages\Claude_...\LocalCache\Roaming\Claude`
+3. `%APPDATA%\Claude`
+
+The first folder that holds Claude's own files (`Local State` or `logs\main.log`) is the one Claude really uses, and that is where **Add** writes, with the same rules as for every other app: the path is shown first, your other settings are kept, a dated copy is saved, adding twice does nothing and **Remove** undoes it. A folder that is only a link (a junction) is never used.
+
+If NexQ finds no such folder, **Add** stays off, the row says why, and you use **Copy config** instead: in Claude Desktop open **Settings > Developer > Edit Config**, paste the entry into the file it opens, and restart Claude Desktop.
+
+Claude Desktop reads its file when it starts. If it is running when you confirm, the confirmation says: **Quit Claude Desktop (tray too), then open it again.** Closing the window is not enough, because Claude stays in the tray. Claude Desktop installed from the Claude website (not the Store) works with **Add** as above.
 
 ## Any other app
 

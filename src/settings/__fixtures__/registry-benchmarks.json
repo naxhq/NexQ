@@ -1,0 +1,273 @@
+{
+  "ort_streaming/nemotron-3.5-asr-streaming-0.6b-560ms": [
+    {
+      "dataset": "FLEURS English (en-US)",
+      "metric": "WER",
+      "note": "560 ms chunks, language given",
+      "percent": 7.99,
+      "source": "Model card",
+      "source_url": "https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b"
+    },
+    {
+      "dataset": "FLEURS, average of 19 languages",
+      "metric": "WER",
+      "note": "560 ms chunks, language given",
+      "percent": 9.12,
+      "source": "Model card",
+      "source_url": "https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b"
+    }
+  ],
+  "ort_streaming/nemotron-speech-streaming-en-0.6b-560ms": [
+    {
+      "dataset": "LibriSpeech test-clean",
+      "metric": "WER",
+      "note": "560 ms chunks",
+      "percent": 2.46,
+      "source": "Model card",
+      "source_url": "https://huggingface.co/nvidia/nemotron-speech-streaming-en-0.6b"
+    },
+    {
+      "dataset": "LibriSpeech test-other",
+      "metric": "WER",
+      "note": "560 ms chunks",
+      "percent": 5.07,
+      "source": "Model card",
+      "source_url": "https://huggingface.co/nvidia/nemotron-speech-streaming-en-0.6b"
+    }
+  ],
+  "ort_streaming/zipformer-en-20M": [
+    {
+      "dataset": "LibriSpeech test-clean",
+      "metric": "WER",
+      "note": "greedy search, 320 ms chunks",
+      "percent": 3.06,
+      "source": "icefall RESULTS",
+      "source_url": "https://github.com/k2-fsa/icefall/blob/master/egs/librispeech/ASR/RESULTS.md"
+    },
+    {
+      "dataset": "LibriSpeech test-other",
+      "metric": "WER",
+      "note": "greedy search, 320 ms chunks",
+      "percent": 7.79,
+      "source": "icefall RESULTS",
+      "source_url": "https://github.com/k2-fsa/icefall/blob/master/egs/librispeech/ASR/RESULTS.md"
+    }
+  ],
+  "ort_streaming/zipformer-en-compact": [
+    {
+      "dataset": "LibriSpeech test-clean",
+      "metric": "WER",
+      "note": "greedy search",
+      "percent": 3.94,
+      "source": "Model card",
+      "source_url": "https://huggingface.co/desh2608/icefall-asr-librispeech-pruned-transducer-stateless7-streaming-small"
+    },
+    {
+      "dataset": "LibriSpeech test-other",
+      "metric": "WER",
+      "note": "greedy search",
+      "percent": 9.79,
+      "source": "Model card",
+      "source_url": "https://huggingface.co/desh2608/icefall-asr-librispeech-pruned-transducer-stateless7-streaming-small"
+    }
+  ],
+  "parakeet_tdt/parakeet-tdt-0.6b-v3-int8": [
+    {
+      "dataset": "LibriSpeech test-clean",
+      "metric": "WER",
+      "note": "",
+      "percent": 1.93,
+      "source": "Model card",
+      "source_url": "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3"
+    },
+    {
+      "dataset": "LibriSpeech test-other",
+      "metric": "WER",
+      "note": "",
+      "percent": 3.59,
+      "source": "Model card",
+      "source_url": "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3"
+    }
+  ],
+  "parakeet_tdt/parakeet-tdt-ctc-110m-int8": [
+    {
+      "dataset": "LibriSpeech test-clean",
+      "metric": "WER",
+      "note": "transducer decoder, greedy",
+      "percent": 2.4,
+      "source": "Model card",
+      "source_url": "https://huggingface.co/nvidia/parakeet-tdt_ctc-110m"
+    },
+    {
+      "dataset": "LibriSpeech test-other",
+      "metric": "WER",
+      "note": "transducer decoder, greedy",
+      "percent": 5.2,
+      "source": "Model card",
+      "source_url": "https://huggingface.co/nvidia/parakeet-tdt_ctc-110m"
+    }
+  ],
+  "sherpa_onnx/sense-voice-small": [
+    {
+      "dataset": "AISHELL-1 test",
+      "metric": "CER",
+      "note": "",
+      "percent": 2.96,
+      "source": "SenseVoice paper, Table 6",
+      "source_url": "https://arxiv.org/abs/2407.04051"
+    },
+    {
+      "dataset": "LibriSpeech test-clean",
+      "metric": "WER",
+      "note": "",
+      "percent": 3.15,
+      "source": "SenseVoice paper, Table 6",
+      "source_url": "https://arxiv.org/abs/2407.04051"
+    }
+  ],
+  "sherpa_onnx/streaming-zipformer-en-20M": [
+    {
+      "dataset": "LibriSpeech test-clean",
+      "metric": "WER",
+      "note": "greedy search, 320 ms chunks",
+      "percent": 3.06,
+      "source": "icefall RESULTS",
+      "source_url": "https://github.com/k2-fsa/icefall/blob/master/egs/librispeech/ASR/RESULTS.md"
+    },
+    {
+      "dataset": "LibriSpeech test-other",
+      "metric": "WER",
+      "note": "greedy search, 320 ms chunks",
+      "percent": 7.79,
+      "source": "icefall RESULTS",
+      "source_url": "https://github.com/k2-fsa/icefall/blob/master/egs/librispeech/ASR/RESULTS.md"
+    }
+  ],
+  "sherpa_onnx/streaming-zipformer-en-compact": [
+    {
+      "dataset": "LibriSpeech test-clean",
+      "metric": "WER",
+      "note": "greedy search",
+      "percent": 3.94,
+      "source": "Model card",
+      "source_url": "https://huggingface.co/desh2608/icefall-asr-librispeech-pruned-transducer-stateless7-streaming-small"
+    },
+    {
+      "dataset": "LibriSpeech test-other",
+      "metric": "WER",
+      "note": "greedy search",
+      "percent": 9.79,
+      "source": "Model card",
+      "source_url": "https://huggingface.co/desh2608/icefall-asr-librispeech-pruned-transducer-stateless7-streaming-small"
+    }
+  ],
+  "sherpa_onnx/streaming-zipformer-multi": [],
+  "whisper_cpp/base": [
+    {
+      "dataset": "LibriSpeech test-clean",
+      "metric": "WER",
+      "note": "greedy decoding",
+      "percent": 5.0,
+      "source": "Whisper paper, Table 8",
+      "source_url": "https://arxiv.org/abs/2212.04356"
+    },
+    {
+      "dataset": "LibriSpeech test-other",
+      "metric": "WER",
+      "note": "greedy decoding",
+      "percent": 12.4,
+      "source": "Whisper paper, Table 8",
+      "source_url": "https://arxiv.org/abs/2212.04356"
+    }
+  ],
+  "whisper_cpp/distil-large-v3": [
+    {
+      "dataset": "LibriSpeech test-clean",
+      "metric": "WER",
+      "note": "",
+      "percent": 2.54,
+      "source": "Open ASR Leaderboard",
+      "source_url": "https://huggingface.co/datasets/hf-audio/open-asr-leaderboard"
+    },
+    {
+      "dataset": "LibriSpeech test-other",
+      "metric": "WER",
+      "note": "",
+      "percent": 5.19,
+      "source": "Open ASR Leaderboard",
+      "source_url": "https://huggingface.co/datasets/hf-audio/open-asr-leaderboard"
+    }
+  ],
+  "whisper_cpp/large-v3-turbo": [
+    {
+      "dataset": "LibriSpeech test-clean",
+      "metric": "WER",
+      "note": "",
+      "percent": 2.1,
+      "source": "Open ASR Leaderboard",
+      "source_url": "https://huggingface.co/datasets/hf-audio/open-asr-leaderboard"
+    },
+    {
+      "dataset": "LibriSpeech test-other",
+      "metric": "WER",
+      "note": "",
+      "percent": 4.24,
+      "source": "Open ASR Leaderboard",
+      "source_url": "https://huggingface.co/datasets/hf-audio/open-asr-leaderboard"
+    }
+  ],
+  "whisper_cpp/medium": [
+    {
+      "dataset": "LibriSpeech test-clean",
+      "metric": "WER",
+      "note": "greedy decoding",
+      "percent": 2.9,
+      "source": "Whisper paper, Table 8",
+      "source_url": "https://arxiv.org/abs/2212.04356"
+    },
+    {
+      "dataset": "LibriSpeech test-other",
+      "metric": "WER",
+      "note": "greedy decoding",
+      "percent": 5.9,
+      "source": "Whisper paper, Table 8",
+      "source_url": "https://arxiv.org/abs/2212.04356"
+    }
+  ],
+  "whisper_cpp/small": [
+    {
+      "dataset": "LibriSpeech test-clean",
+      "metric": "WER",
+      "note": "greedy decoding",
+      "percent": 3.4,
+      "source": "Whisper paper, Table 8",
+      "source_url": "https://arxiv.org/abs/2212.04356"
+    },
+    {
+      "dataset": "LibriSpeech test-other",
+      "metric": "WER",
+      "note": "greedy decoding",
+      "percent": 7.6,
+      "source": "Whisper paper, Table 8",
+      "source_url": "https://arxiv.org/abs/2212.04356"
+    }
+  ],
+  "whisper_cpp/tiny": [
+    {
+      "dataset": "LibriSpeech test-clean",
+      "metric": "WER",
+      "note": "greedy decoding",
+      "percent": 7.6,
+      "source": "Whisper paper, Table 8",
+      "source_url": "https://arxiv.org/abs/2212.04356"
+    },
+    {
+      "dataset": "LibriSpeech test-other",
+      "metric": "WER",
+      "note": "greedy decoding",
+      "percent": 16.9,
+      "source": "Whisper paper, Table 8",
+      "source_url": "https://arxiv.org/abs/2212.04356"
+    }
+  ]
+}

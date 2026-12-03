@@ -13,6 +13,8 @@ import {
   Globe,
 } from "lucide-react";
 import { useModelDownload } from "../hooks/useModelDownload";
+import { useT } from "../i18n";
+import { Tooltip } from "../ui";
 import {
   listOpusMtModels,
   downloadOpusMtModel,
@@ -237,6 +239,7 @@ function ModelRow({
   onDelete: () => void;
   onActivate: () => void;
 }) {
+  const t = useT("models");
   const def = model.definition;
   const sizeMB = Math.round(def.size_bytes / 1_000_000);
 
@@ -275,13 +278,15 @@ function ModelRow({
           <span className="text-meta text-muted-foreground tabular-nums w-8 text-right">
             {Math.round(progress.percent)}%
           </span>
-          <button
-            onClick={onCancel}
-            className="p-0.5 text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
-            title="Cancel download"
-          >
-            <X className="h-3 w-3" />
-          </button>
+          <Tooltip content={t("opus.cancelHelp")}>
+            <button
+              onClick={onCancel}
+              aria-label={t("opus.cancel")}
+              className="p-0.5 text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </Tooltip>
         </div>
       )}
 
@@ -291,40 +296,46 @@ function ModelRow({
           {model.is_active && (
             <span className="inline-flex items-center gap-1 rounded-full border border-success/20 bg-success/10 px-2 py-0.5 text-[10px] font-semibold text-success">
               <CheckCircle className="h-2.5 w-2.5" />
-              Active
+              {t("manager.active")}
             </span>
           )}
 
           {model.is_downloaded && !model.is_active && (
-            <button
-              onClick={onActivate}
-              className="inline-flex items-center gap-1 rounded-md border border-primary/30 bg-primary/5 px-2 py-1 text-[10px] font-medium text-primary hover:bg-primary/10 transition-colors cursor-pointer"
-              title="Set as active model"
-            >
-              <Zap className="h-2.5 w-2.5" />
-              Activate
-            </button>
+            <Tooltip content={t("opus.setActiveHelp")}>
+              <button
+                onClick={onActivate}
+                aria-label={t("opus.setActive")}
+                className="inline-flex items-center gap-1 rounded-md border border-primary/30 bg-primary/5 px-2 py-1 text-[10px] font-medium text-primary hover:bg-primary/10 transition-colors cursor-pointer"
+              >
+                <Zap className="h-2.5 w-2.5" />
+                {t("manager.activate")}
+              </button>
+            </Tooltip>
           )}
 
           {!model.is_downloaded && (
-            <button
-              onClick={onDownload}
-              className="inline-flex items-center gap-1 rounded-md border border-border/50 bg-background px-2 py-1 text-[10px] font-medium text-foreground hover:bg-accent transition-colors cursor-pointer"
-              title="Download model"
-            >
-              <Download className="h-2.5 w-2.5" />
-              Download
-            </button>
+            <Tooltip content={t("opus.downloadHelp")}>
+              <button
+                onClick={onDownload}
+                aria-label={t("opus.download")}
+                className="inline-flex items-center gap-1 rounded-md border border-border/50 bg-background px-2 py-1 text-[10px] font-medium text-foreground hover:bg-accent transition-colors cursor-pointer"
+              >
+                <Download className="h-2.5 w-2.5" />
+                {t("manager.download")}
+              </button>
+            </Tooltip>
           )}
 
           {model.is_downloaded && (
-            <button
-              onClick={onDelete}
-              className="p-1 text-muted-foreground/50 hover:text-destructive transition-colors cursor-pointer"
-              title="Delete model"
-            >
-              <Trash2 className="h-3 w-3" />
-            </button>
+            <Tooltip content={t("opus.deleteHelp")}>
+              <button
+                onClick={onDelete}
+                aria-label={t("opus.delete")}
+                className="p-1 text-muted-foreground/50 hover:text-destructive transition-colors cursor-pointer"
+              >
+                <Trash2 className="h-3 w-3" />
+              </button>
+            </Tooltip>
           )}
         </div>
       )}
