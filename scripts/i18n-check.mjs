@@ -259,7 +259,7 @@ export function findRawLiterals(source) {
         continue;
       }
       if (c === ">") {
-        selfClosing = src[i - 1] === "/";
+        selfClosing = src[i - 1] === "/" && !closing; // a closing fragment is </>, not self-closing
         ok = true;
         break;
       }
