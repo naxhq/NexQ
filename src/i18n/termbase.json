@@ -1,0 +1,3006 @@
+{
+  "_readme": "NexQ translation term base. Read docs/translation.md before editing. One entry per product term: the English term, what it means in this app, and the wording each language must use. A translation of keep means the English word stays.",
+  "version": 1,
+  "languages": [
+    "de",
+    "es",
+    "fr",
+    "pt-BR",
+    "zh-CN",
+    "ja"
+  ],
+  "decisions": {
+    "youThem": {
+      "de": "Ich / Andere",
+      "es": "Tú / Otros",
+      "fr": "Vous / Autres",
+      "pt-BR": "Você / Outros",
+      "zh-CN": "你 / 对方",
+      "ja": "自分 / 相手"
+    }
+  },
+  "doNotTranslate": {
+    "_readme": "Every entry here stays exactly as written, in every language, including capitalisation. If a term entry's English text contains one of these, each translation must contain it too (the vitest test checks this).",
+    "brands": [
+      "NexQ",
+      "Deepgram",
+      "Parakeet",
+      "Whisper",
+      "OpenCode",
+      "Claude Desktop",
+      "Claude Code",
+      "Claude",
+      "Anthropic",
+      "OpenAI",
+      "ChatGPT",
+      "Codex",
+      "Gemini",
+      "Antigravity",
+      "Ollama",
+      "LM Studio",
+      "Groq",
+      "OpenRouter",
+      "Azure",
+      "Cursor",
+      "Copilot",
+      "Flux",
+      "Nova",
+      "Sherpa",
+      "ONNX",
+      "Obsidian",
+      "Zoom",
+      "Microsoft Teams",
+      "Teams",
+      "Google Meet",
+      "Google Calendar",
+      "Outlook",
+      "OBS",
+      "Windows",
+      "Microsoft",
+      "Google",
+      "GitHub",
+      "LibriSpeech",
+      "FLEURS",
+      "WebVTT",
+      "NeMo",
+      "Web Speech",
+      "Windows Speech",
+      "Cartesia",
+      "OPUS-MT"
+    ],
+    "acronyms": [
+      "ICS",
+      "MCP",
+      "API",
+      "CLI",
+      "LLM",
+      "RAG",
+      "STT",
+      "WER",
+      "CER",
+      "RTF",
+      "VAD",
+      "JSON",
+      "Markdown",
+      "CSV",
+      "SRT",
+      "PDF",
+      "URL",
+      "WAV",
+      "MP3",
+      "M4A",
+      "MP4",
+      "HTML",
+      "GPU",
+      "CPU",
+      "int8"
+    ],
+    "keyNames": [
+      "Ctrl",
+      "Alt",
+      "Shift",
+      "Esc",
+      "Enter",
+      "Tab",
+      "Space",
+      "Win",
+      "Del",
+      "F1",
+      "F2",
+      "F3",
+      "F4",
+      "F5",
+      "F6",
+      "F7",
+      "F8",
+      "F9",
+      "F10",
+      "F11",
+      "F12"
+    ],
+    "placeholders": {
+      "rule": "Anything between double curly braces ({{name}}) and inline tags such as <s>...</s> must be copied unchanged. Translate the words around them, never the name inside.",
+      "examples": [
+        "{{name}}",
+        "{{count}}",
+        "{{shortcut}}",
+        "{{provider}}",
+        "{{n}}",
+        "<s>",
+        "</s>"
+      ]
+    },
+    "units": "Units such as s, min, MB, GB and % stay as written unless the language's own convention says otherwise (fr puts a no-break space before %). Numbers and dates go through src/i18n/format.ts, never typed into strings.",
+    "note": "Language names in the language picker stay in their own language (Deutsch, Español, Français, Português (Brasil), 简体中文, 日本語). They are already in src/i18n/languages.ts and are never translated."
+  },
+  "style": {
+    "_all": [
+      "Never use em dashes or en dashes as punctuation. Use a comma, colon, full stop or a new sentence.",
+      "Keep {{placeholders}} and <tags> exactly as in English. Word order may change around them.",
+      "Keep buttons and tab labels short, ideally no longer than the English text plus a third. If a translation is longer, pick a shorter synonym before shortening it with abbreviations.",
+      "One concept, one word: use the term base entry everywhere, in help text, errors and docs as well as labels.",
+      "Do not translate brand, product and model names, acronyms and key names (see doNotTranslate).",
+      "Hover help follows the same rules: plain words, at most two sentences, what it does and the trade-off.",
+      "Generic UI verbs follow the Windows and Microsoft Terminology wording of the language (Save, Cancel, Settings, Download and so on).",
+      "Use a no-break space where a language needs one before a symbol, and never split a number from its unit.",
+      "You, Them and Room are labels. Where they fill {{who}}, {{side}}, {{label}}, {{you}} or {{them}}, write label + colon + text, or quote the label. Never inflect it or make it the subject or object of a sentence (de „Ich“ stummschalten; es \"Silenciar: {{who}}\"). In running text use the other_side entry.",
+      "Built-in AI action names (Assist, Say, Short, F/U, Recap, Ask) translate with action_assist, action_say, action_shorten, action_followup, recap, action_ask. Never copy Short or F/U.",
+      "Speaker means a voice; loudspeakers means the output device. Check every \"speaker\" string against both entries (speaker, loudspeakers)."
+    ],
+    "de": {
+      "name": "Deutsch",
+      "register": "Formal Sie in sentences and help text. Buttons and menu items use the infinitive (Speichern, Öffnen). No Du, no Duzen in error messages.",
+      "casing": "Sentence case for titles, labels and buttons (only the first word and nouns are capitalised, as German spelling requires). No Title Case.",
+      "punctuation": "Use the German quotation marks „...“ in running text. Put a space before % and units (50 %). Decimal comma and thousands dot come from the format helpers, never typed.",
+      "length": "German compounds run long. Prefer a short compound or a verb phrase over a hyphenated chain, and avoid Bindestrich pile-ups in buttons. Target 130 percent of the English length at most.",
+      "gender": "Use generic masculine nouns only when no neutral wording exists, and avoid gender stars and colons (Sprecher, not Sprecher:innen). Prefer rewording (die Person, alle Beteiligten).",
+      "sides": "Labels Ich and Andere. In running text refer to them in quotation marks or rewrite (\"Ihre Seite\" and \"die andere Seite\")."
+    },
+    "es": {
+      "name": "Español",
+      "register": "Neutral international Spanish. Informal tú in sentences and help text (Elige un modelo), infinitive on buttons (Guardar). No vosotros, no voseo, no usted.",
+      "casing": "Sentence case everywhere: only the first word and proper names are capitalised, also in titles and tab names. Weekdays, months and language names are lowercase.",
+      "punctuation": "Always use the opening marks ¿ and ¡. Use a space before % (50 %). Prefer the word PC or equipo over ordenador or computadora to stay neutral. Decimal comma or point follows format helpers.",
+      "length": "Spanish runs about 20 to 25 percent longer than English. Prefer short verbs for buttons (Agregar, not Añadir un elemento).",
+      "gender": "Prefer gender-neutral wording (las personas, quien participa). Avoid @, x and e endings.",
+      "sides": "Labels Tú and Otros. Avoid ellos and ellas."
+    },
+    "fr": {
+      "name": "Français",
+      "register": "Vous in sentences and help text, never tu. Infinitive on buttons (Enregistrer). Calm, direct wording, no exclamation marks.",
+      "casing": "Sentence case everywhere: only the first word and proper names are capitalised. No Title Case, including tab names. Language and day names are lowercase.",
+      "punctuation": "Put a no-break space before ? ! ; : and %, and inside « » guillemets. Use the typographic ellipsis … and straight apostrophes (d'IA) for consistency with the code base. Decimal comma, thousands space, through format helpers.",
+      "length": "French runs about 15 to 25 percent longer than English. Prefer one word for buttons (Annuler, Fermer).",
+      "gender": "Use neutral wording where it reads naturally (la personne, les participants). Avoid point médian forms in UI text.",
+      "sides": "Labels Vous and Autres. Avoid eux."
+    },
+    "pt-BR": {
+      "name": "Português (Brasil)",
+      "register": "Brazilian Portuguese with você, never tu or o senhor. Infinitive on buttons (Salvar, Excluir). Friendly and direct.",
+      "casing": "Sentence case everywhere: only the first word and proper names are capitalised. Day, month and language names are lowercase.",
+      "punctuation": "Use Brazilian spelling and vocabulary (arquivo, tela, aplicativo, equipe, baixar). No space before % (50%); space before other units (5 MB). Decimal comma, thousands dot, through format helpers.",
+      "length": "Portuguese runs about 20 percent longer than English. Prefer short verbs for buttons.",
+      "gender": "Prefer neutral wording (pessoas, quem participa). Avoid @, x and e endings.",
+      "sides": "Labels Você and Outros. Avoid eles and elas."
+    },
+    "zh-CN": {
+      "name": "简体中文",
+      "register": "Simplified Chinese for mainland China. Use 你, never 您, as Windows and Microsoft do. Plain, polite, no exclamation marks. Buttons are verbs or short noun phrases.",
+      "casing": "There is no casing. Keep Latin product names, acronyms and key names in their original casing.",
+      "punctuation": "Use full-width punctuation (，。：；？！（）) and curly quotes “ ”, including full-width parentheses with no space before them (语音转文字（STT）). Put a space between Chinese characters and Latin letters or digits (使用 NexQ 录音, 5 分钟). Use … for the ellipsis.",
+      "length": "Chinese is much shorter than English, so length is rarely a problem. Prefer two to four characters for buttons.",
+      "gender": "Not needed. Prefer 对方 for the other side so number and gender stay open.",
+      "sides": "Labels 你 and 对方."
+    },
+    "ja": {
+      "name": "日本語",
+      "register": "Polite です and ます form in sentences and help text. Do not use あなた: leave the subject out. Buttons and menu items are plain nouns or dictionary-form verbs (保存, 削除, 開く) as in Windows.",
+      "casing": "There is no casing. Keep Latin product names, acronyms and key names in their original casing.",
+      "punctuation": "Use full-width 。 and 、 and 「」 quotation marks. Use full-width parentheses （） with no space before them. No space between Japanese and Latin letters or digits anywhere (このPC, 5分, APIキー, ICSフィード). Use the long vowel mark ー at the end of katakana words, as Microsoft does (フォルダー, サーバー, プロバイダー). Use … for the ellipsis.",
+      "length": "Japanese is shorter than English in most strings but loanwords can be long. Keep buttons to two to six characters.",
+      "gender": "Not needed.",
+      "sides": "Labels 自分 and 相手."
+    }
+  },
+  "terms": [
+    {
+      "id": "you",
+      "en": "You",
+      "pos": "label",
+      "meaning": "The speaker label for your own side of an online meeting: your microphone. Also used in stats and the transcript.",
+      "tr": {
+        "de": "Ich",
+        "es": "Tú",
+        "fr": "Vous",
+        "pt-BR": "Você",
+        "zh-CN": "你",
+        "ja": "自分"
+      },
+      "note": "A label, not a sentence pronoun. de uses Ich because Sie would clash with the formal address and with sie (they). ja avoids あなた. zh uses 你 like Windows does."
+    },
+    {
+      "id": "them",
+      "en": "Them",
+      "pos": "label",
+      "meaning": "The speaker label for the other side of an online meeting: what NexQ hears from the other side (sound from this PC, one app or a microphone), including several remote voices.",
+      "tr": {
+        "de": "Andere",
+        "es": "Otros",
+        "fr": "Autres",
+        "pt-BR": "Outros",
+        "zh-CN": "对方",
+        "ja": "相手"
+      },
+      "note": "Must work for one person or many. Avoid gendered ellos/eux/eles. de Gegenüber was rejected because it reads as a single person."
+    },
+    {
+      "id": "other_side",
+      "en": "the other side",
+      "pos": "phrase",
+      "meaning": "How running text refers to the Them side, so a label never has to work as a noun in a sentence.",
+      "tr": {
+        "de": "die andere Seite",
+        "es": "la otra parte",
+        "fr": "l'autre partie",
+        "pt-BR": "o outro lado",
+        "zh-CN": "对方",
+        "ja": "相手"
+      },
+      "note": "Use this in sentences; keep Them (id them) for the label itself."
+    },
+    {
+      "id": "room",
+      "en": "Room",
+      "pos": "label",
+      "meaning": "The speaker label for an in-person meeting, where one microphone records the whole room.",
+      "tr": {
+        "de": "Raum",
+        "es": "Sala",
+        "fr": "Salle",
+        "pt-BR": "Sala",
+        "zh-CN": "现场",
+        "ja": "会場"
+      }
+    },
+    {
+      "id": "meeting",
+      "en": "Meeting",
+      "pos": "noun",
+      "meaning": "One recorded conversation, saved with its transcript, summary and notes.",
+      "tr": {
+        "de": "Meeting",
+        "es": "Reunión",
+        "fr": "Réunion",
+        "pt-BR": "Reunião",
+        "zh-CN": "会议",
+        "ja": "会議"
+      },
+      "note": "de uses Meeting (das Meeting): shorter, matches Zoom and everyday German, fits interviews and lectures."
+    },
+    {
+      "id": "online_meeting",
+      "en": "Online meeting",
+      "pos": "noun",
+      "meaning": "A meeting with two sides: your microphone (You) and the sound from the PC (Them).",
+      "tr": {
+        "de": "Online-Meeting",
+        "es": "Reunión en línea",
+        "fr": "Réunion en ligne",
+        "pt-BR": "Reunião online",
+        "zh-CN": "在线会议",
+        "ja": "オンライン会議"
+      }
+    },
+    {
+      "id": "in_person_meeting",
+      "en": "In-person meeting",
+      "pos": "noun",
+      "meaning": "A meeting in a room, recorded with one microphone. It has no You or Them.",
+      "tr": {
+        "de": "Meeting vor Ort",
+        "es": "Reunión presencial",
+        "fr": "Réunion en présentiel",
+        "pt-BR": "Reunião presencial",
+        "zh-CN": "线下会议",
+        "ja": "対面の会議"
+      }
+    },
+    {
+      "id": "imported_meeting",
+      "en": "Imported meeting",
+      "pos": "noun",
+      "meaning": "A meeting made from an audio or video recording the person added.",
+      "tr": {
+        "de": "Importiertes Meeting",
+        "es": "Reunión importada",
+        "fr": "Réunion importée",
+        "pt-BR": "Reunião importada",
+        "zh-CN": "导入的会议",
+        "ja": "インポートした会議"
+      }
+    },
+    {
+      "id": "library",
+      "en": "Library",
+      "pos": "noun",
+      "meaning": "The shared store of files, notes, folders and tools that workspaces use. Removing an item from a workspace keeps it here. The meeting list is Meetings.",
+      "tr": {
+        "de": "Bibliothek",
+        "es": "Biblioteca",
+        "fr": "Bibliothèque",
+        "pt-BR": "Biblioteca",
+        "zh-CN": "资料库",
+        "ja": "ライブラリ"
+      }
+    },
+    {
+      "id": "workspace",
+      "en": "Workspace",
+      "pos": "noun",
+      "meaning": "A folder for one project or topic. It keeps its meetings, notes, documents, vocabulary and chats together.",
+      "tr": {
+        "de": "Arbeitsbereich",
+        "es": "Espacio de trabajo",
+        "fr": "Espace de travail",
+        "pt-BR": "Espaço de trabalho",
+        "zh-CN": "工作区",
+        "ja": "ワークスペース"
+      },
+      "note": "Do not use Projekt/Proyecto/Projet: a workspace can be a topic, a class or a client."
+    },
+    {
+      "id": "workspace_chat",
+      "en": "Workspace chat",
+      "pos": "noun",
+      "meaning": "A chat that answers from the meetings and documents of one workspace.",
+      "tr": {
+        "de": "Chat im Arbeitsbereich",
+        "es": "Chat del espacio de trabajo",
+        "fr": "Chat de l'espace de travail",
+        "pt-BR": "Chat do espaço de trabalho",
+        "zh-CN": "工作区聊天",
+        "ja": "ワークスペースのチャット"
+      }
+    },
+    {
+      "id": "chat",
+      "en": "Chat",
+      "pos": "noun",
+      "meaning": "A conversation with the AI about meetings and documents.",
+      "tr": {
+        "de": "Chat",
+        "es": "Chat",
+        "fr": "Chat",
+        "pt-BR": "Chat",
+        "zh-CN": "聊天",
+        "ja": "チャット"
+      }
+    },
+    {
+      "id": "scenario",
+      "en": "Scenario",
+      "pos": "noun",
+      "meaning": "The kind of meeting the AI assumes (team meeting, lecture, interview). It changes the instructions behind answers and summaries.",
+      "tr": {
+        "de": "Szenario",
+        "es": "Escenario",
+        "fr": "Scénario",
+        "pt-BR": "Cenário",
+        "zh-CN": "场景",
+        "ja": "シナリオ"
+      }
+    },
+    {
+      "id": "preset",
+      "en": "Preset",
+      "pos": "noun",
+      "meaning": "A ready-made choice that fills several settings or instructions at once.",
+      "tr": {
+        "de": "Voreinstellung",
+        "es": "Ajuste predefinido",
+        "fr": "Préréglage",
+        "pt-BR": "Predefinição",
+        "zh-CN": "预设",
+        "ja": "プリセット"
+      }
+    },
+    {
+      "id": "context",
+      "en": "Context",
+      "pos": "noun",
+      "meaning": "The material the AI sees besides the transcript: documents, folders, memory and instructions.",
+      "tr": {
+        "de": "Kontext",
+        "es": "Contexto",
+        "fr": "Contexte",
+        "pt-BR": "Contexto",
+        "zh-CN": "上下文",
+        "ja": "コンテキスト"
+      }
+    },
+    {
+      "id": "knowledge",
+      "en": "Knowledge",
+      "pos": "noun",
+      "meaning": "The workspace pill for its documents and folders that the AI can look things up in.",
+      "tr": {
+        "de": "Wissen",
+        "es": "Conocimiento",
+        "fr": "Connaissances",
+        "pt-BR": "Conhecimento",
+        "zh-CN": "知识",
+        "ja": "ナレッジ"
+      }
+    },
+    {
+      "id": "knowledge_base",
+      "en": "Knowledge base",
+      "pos": "noun",
+      "meaning": "The store of documents and folders a workspace can search for answers.",
+      "tr": {
+        "de": "Wissensdatenbank",
+        "es": "Base de conocimiento",
+        "fr": "Base de connaissances",
+        "pt-BR": "Base de conhecimento",
+        "zh-CN": "知识库",
+        "ja": "ナレッジベース"
+      }
+    },
+    {
+      "id": "tools",
+      "en": "Tools",
+      "pos": "noun",
+      "meaning": "The workspace pill for connected tools (such as MCP servers) the AI may use.",
+      "tr": {
+        "de": "Werkzeuge",
+        "es": "Herramientas",
+        "fr": "Outils",
+        "pt-BR": "Ferramentas",
+        "zh-CN": "工具",
+        "ja": "ツール"
+      }
+    },
+    {
+      "id": "documents",
+      "en": "Documents",
+      "pos": "noun",
+      "meaning": "Files the person adds so the AI can look things up in them.",
+      "tr": {
+        "de": "Dokumente",
+        "es": "Documentos",
+        "fr": "Documents",
+        "pt-BR": "Documentos",
+        "zh-CN": "文档",
+        "ja": "ドキュメント"
+      }
+    },
+    {
+      "id": "file",
+      "en": "File",
+      "pos": "noun",
+      "meaning": "A file on the PC.",
+      "tr": {
+        "de": "Datei",
+        "es": "Archivo",
+        "fr": "Fichier",
+        "pt-BR": "Arquivo",
+        "zh-CN": "文件",
+        "ja": "ファイル"
+      }
+    },
+    {
+      "id": "folder",
+      "en": "Folder",
+      "pos": "noun",
+      "meaning": "A folder on the PC.",
+      "tr": {
+        "de": "Ordner",
+        "es": "Carpeta",
+        "fr": "Dossier",
+        "pt-BR": "Pasta",
+        "zh-CN": "文件夹",
+        "ja": "フォルダー"
+      }
+    },
+    {
+      "id": "memory",
+      "en": "Memory",
+      "pos": "noun",
+      "meaning": "Facts and preferences NexQ keeps across meetings so the AI knows them next time.",
+      "tr": {
+        "de": "Gedächtnis",
+        "es": "Memoria",
+        "fr": "Mémoire",
+        "pt-BR": "Memória",
+        "zh-CN": "记忆",
+        "ja": "記憶"
+      },
+      "note": "Not the PC's RAM, see ram_memory."
+    },
+    {
+      "id": "ram_memory",
+      "en": "Memory (RAM)",
+      "pos": "noun",
+      "meaning": "How much of the PC's working memory a model uses.",
+      "tr": {
+        "de": "Arbeitsspeicher",
+        "es": "Memoria",
+        "fr": "Mémoire",
+        "pt-BR": "Memória",
+        "zh-CN": "内存",
+        "ja": "メモリー"
+      }
+    },
+    {
+      "id": "indexed",
+      "en": "Indexed",
+      "pos": "adjective",
+      "meaning": "A document that NexQ has read and split into pieces it can search.",
+      "tr": {
+        "de": "Indiziert",
+        "es": "Indexado",
+        "fr": "Indexé",
+        "pt-BR": "Indexado",
+        "zh-CN": "已索引",
+        "ja": "インデックス済み"
+      }
+    },
+    {
+      "id": "chunks",
+      "en": "Chunks",
+      "pos": "noun",
+      "meaning": "The small pieces a document is cut into so the matching ones can be sent to the AI.",
+      "tr": {
+        "de": "Abschnitte",
+        "es": "Fragmentos",
+        "fr": "Segments",
+        "pt-BR": "Trechos",
+        "zh-CN": "片段",
+        "ja": "チャンク"
+      }
+    },
+    {
+      "id": "embeddings",
+      "en": "Embeddings",
+      "pos": "noun",
+      "meaning": "A number code for the meaning of a text, made on this PC, used to find matching document parts.",
+      "tr": {
+        "de": "keep",
+        "es": "keep",
+        "fr": "keep",
+        "pt-BR": "keep",
+        "zh-CN": "嵌入向量",
+        "ja": "埋め込み"
+      },
+      "note": "Technical word. Latin-script languages keep the English term; zh and ja use the established translation."
+    },
+    {
+      "id": "detection",
+      "en": "Meeting detection",
+      "pos": "noun",
+      "meaning": "NexQ notices that a call app has started a meeting and offers to start recording.",
+      "tr": {
+        "de": "Meeting-Erkennung",
+        "es": "Detección de reuniones",
+        "fr": "Détection des réunions",
+        "pt-BR": "Detecção de reuniões",
+        "zh-CN": "会议检测",
+        "ja": "会議の検出"
+      }
+    },
+    {
+      "id": "calendar",
+      "en": "Calendar",
+      "pos": "noun",
+      "meaning": "The person's calendar, read from an ICS feed, used to show the next meeting.",
+      "tr": {
+        "de": "Kalender",
+        "es": "Calendario",
+        "fr": "Calendrier",
+        "pt-BR": "Calendário",
+        "zh-CN": "日历",
+        "ja": "カレンダー"
+      }
+    },
+    {
+      "id": "ics_feed",
+      "en": "ICS feed",
+      "pos": "noun",
+      "meaning": "A private web address that lists calendar events. NexQ reads it and cannot change the calendar.",
+      "tr": {
+        "de": "ICS-Feed",
+        "es": "Feed ICS",
+        "fr": "Flux ICS",
+        "pt-BR": "Feed ICS",
+        "zh-CN": "ICS 订阅源",
+        "ja": "ICSフィード"
+      },
+      "note": "fr Flux is the usual word for a feed. It is not the Deepgram model Flux, which stays Flux."
+    },
+    {
+      "id": "stats",
+      "en": "Stats",
+      "pos": "noun",
+      "meaning": "The page with hours, pace, when you meet and meeting length over time.",
+      "tr": {
+        "de": "Statistiken",
+        "es": "Estadísticas",
+        "fr": "Statistiques",
+        "pt-BR": "Estatísticas",
+        "zh-CN": "统计",
+        "ja": "統計"
+      }
+    },
+    {
+      "id": "pace",
+      "en": "Pace",
+      "pos": "noun",
+      "meaning": "How fast a side speaks, counted in words per minute.",
+      "tr": {
+        "de": "Sprechtempo",
+        "es": "Ritmo",
+        "fr": "Débit",
+        "pt-BR": "Ritmo",
+        "zh-CN": "语速",
+        "ja": "話す速さ"
+      }
+    },
+    {
+      "id": "words_per_minute",
+      "en": "words per minute",
+      "pos": "noun",
+      "meaning": "The unit of pace.",
+      "tr": {
+        "de": "Wörter pro Minute",
+        "es": "palabras por minuto",
+        "fr": "mots par minute",
+        "pt-BR": "palavras por minuto",
+        "zh-CN": "每分钟字数",
+        "ja": "1分あたりの語数"
+      }
+    },
+    {
+      "id": "retention",
+      "en": "Retention",
+      "pos": "noun",
+      "meaning": "How long NexQ keeps recordings and transcripts before removing them. The meeting itself stays.",
+      "tr": {
+        "de": "Aufbewahrung",
+        "es": "Retención",
+        "fr": "Conservation",
+        "pt-BR": "Retenção",
+        "zh-CN": "保留期限",
+        "ja": "保存期間"
+      }
+    },
+    {
+      "id": "recording",
+      "en": "Recording",
+      "pos": "noun",
+      "meaning": "The saved audio of a meeting.",
+      "tr": {
+        "de": "Aufnahme",
+        "es": "Grabación",
+        "fr": "Enregistrement",
+        "pt-BR": "Gravação",
+        "zh-CN": "录音",
+        "ja": "録音"
+      }
+    },
+    {
+      "id": "import_recording",
+      "en": "Import a recording",
+      "pos": "verb",
+      "meaning": "Make a meeting from an audio or video file the person already has.",
+      "tr": {
+        "de": "Aufnahme importieren",
+        "es": "Importar una grabación",
+        "fr": "Importer un enregistrement",
+        "pt-BR": "Importar uma gravação",
+        "zh-CN": "导入录音",
+        "ja": "録音をインポート"
+      }
+    },
+    {
+      "id": "transcript",
+      "en": "Transcript",
+      "pos": "noun",
+      "meaning": "The written text of what was said, line by line, with who said it.",
+      "tr": {
+        "de": "Transkript",
+        "es": "Transcripción",
+        "fr": "Transcription",
+        "pt-BR": "Transcrição",
+        "zh-CN": "转录文本",
+        "ja": "文字起こし"
+      },
+      "note": "Microsoft Teams uses 听录 in zh-CN. 转录文本 is more widely understood."
+    },
+    {
+      "id": "transcribe",
+      "en": "Transcribe",
+      "pos": "verb",
+      "meaning": "Turn audio into written text.",
+      "tr": {
+        "de": "Transkribieren",
+        "es": "Transcribir",
+        "fr": "Transcrire",
+        "pt-BR": "Transcrever",
+        "zh-CN": "转录",
+        "ja": "文字起こしする"
+      }
+    },
+    {
+      "id": "transcribe_again",
+      "en": "Transcribe again",
+      "pos": "verb",
+      "meaning": "Transcribe the saved recording once more and keep the result as a new transcript version.",
+      "tr": {
+        "de": "Erneut transkribieren",
+        "es": "Transcribir de nuevo",
+        "fr": "Transcrire à nouveau",
+        "pt-BR": "Transcrever novamente",
+        "zh-CN": "重新转录",
+        "ja": "もう一度文字起こしする"
+      }
+    },
+    {
+      "id": "transcript_version",
+      "en": "Transcript version",
+      "pos": "noun",
+      "meaning": "One saved copy of a meeting's transcript. Transcribing again makes a new one.",
+      "tr": {
+        "de": "Transkriptversion",
+        "es": "Versión de la transcripción",
+        "fr": "Version de la transcription",
+        "pt-BR": "Versão da transcrição",
+        "zh-CN": "转录版本",
+        "ja": "文字起こしのバージョン"
+      }
+    },
+    {
+      "id": "transcript_line",
+      "en": "Line",
+      "pos": "noun",
+      "meaning": "One spoken turn in the transcript.",
+      "tr": {
+        "de": "Zeile",
+        "es": "Línea",
+        "fr": "Ligne",
+        "pt-BR": "Linha",
+        "zh-CN": "行",
+        "ja": "行"
+      }
+    },
+    {
+      "id": "partial_text",
+      "en": "Partial text",
+      "pos": "noun",
+      "meaning": "The engine's first guess while someone is still talking. It can change.",
+      "tr": {
+        "de": "Vorläufiger Text",
+        "es": "Texto parcial",
+        "fr": "Texte provisoire",
+        "pt-BR": "Texto parcial",
+        "zh-CN": "临时文本",
+        "ja": "暫定テキスト"
+      }
+    },
+    {
+      "id": "final_text",
+      "en": "Final text",
+      "pos": "noun",
+      "meaning": "Text that is settled once the engine hears a pause.",
+      "tr": {
+        "de": "Endgültiger Text",
+        "es": "Texto final",
+        "fr": "Texte définitif",
+        "pt-BR": "Texto final",
+        "zh-CN": "最终文本",
+        "ja": "確定テキスト"
+      }
+    },
+    {
+      "id": "edited_lines",
+      "en": "Edited lines",
+      "pos": "noun",
+      "meaning": "Lines the person changed by hand. The edit is kept and the original can be restored.",
+      "tr": {
+        "de": "Bearbeitete Zeilen",
+        "es": "Líneas editadas",
+        "fr": "Lignes modifiées",
+        "pt-BR": "Linhas editadas",
+        "zh-CN": "已编辑的行",
+        "ja": "編集した行"
+      }
+    },
+    {
+      "id": "bookmark",
+      "en": "Bookmark",
+      "pos": "noun",
+      "meaning": "A marked moment in the transcript, easy to find again.",
+      "tr": {
+        "de": "Lesezeichen",
+        "es": "Marcador",
+        "fr": "Signet",
+        "pt-BR": "Marcador",
+        "zh-CN": "书签",
+        "ja": "ブックマーク"
+      }
+    },
+    {
+      "id": "summary",
+      "en": "Summary",
+      "pos": "noun",
+      "meaning": "The written summary of a finished meeting.",
+      "tr": {
+        "de": "Zusammenfassung",
+        "es": "Resumen",
+        "fr": "Résumé",
+        "pt-BR": "Resumo",
+        "zh-CN": "摘要",
+        "ja": "要約"
+      }
+    },
+    {
+      "id": "recap",
+      "en": "Recap",
+      "pos": "noun",
+      "meaning": "A quick summary of the meeting so far, asked for during the meeting: topics, decisions and action items.",
+      "tr": {
+        "de": "Rückblick",
+        "es": "Recapitulación",
+        "fr": "Récapitulatif",
+        "pt-BR": "Recapitulação",
+        "zh-CN": "回顾",
+        "ja": "振り返り"
+      },
+      "note": "Different from Summary, which is written after the meeting."
+    },
+    {
+      "id": "live_notes",
+      "en": "Live notes",
+      "pos": "noun",
+      "meaning": "Notes the AI writes while the meeting runs, as topics, decisions, tasks and questions.",
+      "tr": {
+        "de": "Live-Notizen",
+        "es": "Notas en vivo",
+        "fr": "Notes en direct",
+        "pt-BR": "Notas ao vivo",
+        "zh-CN": "实时笔记",
+        "ja": "ライブノート"
+      }
+    },
+    {
+      "id": "notes",
+      "en": "Notes",
+      "pos": "noun",
+      "meaning": "Written notes about a meeting.",
+      "tr": {
+        "de": "Notizen",
+        "es": "Notas",
+        "fr": "Notes",
+        "pt-BR": "Notas",
+        "zh-CN": "笔记",
+        "ja": "ノート"
+      }
+    },
+    {
+      "id": "brief",
+      "en": "Brief",
+      "pos": "noun",
+      "meaning": "The Brief panel: a short fact sheet on the topic being discussed, built during the meeting from what the workspace knows. Live answers use it. Not a summary of the meeting.",
+      "tr": {
+        "de": "Briefing",
+        "es": "Briefing",
+        "fr": "Briefing",
+        "pt-BR": "Briefing",
+        "zh-CN": "简报",
+        "ja": "ブリーフィング"
+      },
+      "note": "Loanword Briefing; never a word for summary (Summary and Recap have their own)."
+    },
+    {
+      "id": "talking_points",
+      "en": "Talking points",
+      "pos": "noun",
+      "meaning": "The points the person wants to cover, tracked against the conversation.",
+      "tr": {
+        "de": "Gesprächspunkte",
+        "es": "Puntos a tratar",
+        "fr": "Points à aborder",
+        "pt-BR": "Pontos de discussão",
+        "zh-CN": "谈话要点",
+        "ja": "話すポイント"
+      }
+    },
+    {
+      "id": "action_item",
+      "en": "Action item",
+      "pos": "noun",
+      "meaning": "A task that someone agreed to do in the meeting.",
+      "tr": {
+        "de": "Aufgabe",
+        "es": "Tarea",
+        "fr": "Tâche",
+        "pt-BR": "Tarefa",
+        "zh-CN": "行动项",
+        "ja": "アクションアイテム"
+      }
+    },
+    {
+      "id": "decision",
+      "en": "Decision",
+      "pos": "noun",
+      "meaning": "Something the meeting decided.",
+      "tr": {
+        "de": "Entscheidung",
+        "es": "Decisión",
+        "fr": "Décision",
+        "pt-BR": "Decisão",
+        "zh-CN": "决定",
+        "ja": "決定"
+      }
+    },
+    {
+      "id": "topic",
+      "en": "Topic",
+      "pos": "noun",
+      "meaning": "A subject covered in the meeting.",
+      "tr": {
+        "de": "Thema",
+        "es": "Tema",
+        "fr": "Sujet",
+        "pt-BR": "Tópico",
+        "zh-CN": "主题",
+        "ja": "トピック"
+      }
+    },
+    {
+      "id": "question",
+      "en": "Question",
+      "pos": "noun",
+      "meaning": "A question asked in the meeting or typed to the AI.",
+      "tr": {
+        "de": "Frage",
+        "es": "Pregunta",
+        "fr": "Question",
+        "pt-BR": "Pergunta",
+        "zh-CN": "问题",
+        "ja": "質問"
+      }
+    },
+    {
+      "id": "answer",
+      "en": "Answer",
+      "pos": "noun",
+      "meaning": "What the AI writes in reply.",
+      "tr": {
+        "de": "Antwort",
+        "es": "Respuesta",
+        "fr": "Réponse",
+        "pt-BR": "Resposta",
+        "zh-CN": "回答",
+        "ja": "回答"
+      }
+    },
+    {
+      "id": "speaker",
+      "en": "Speaker",
+      "pos": "noun",
+      "meaning": "One voice in a meeting.",
+      "tr": {
+        "de": "Sprecher",
+        "es": "Hablante",
+        "fr": "Intervenant",
+        "pt-BR": "Falante",
+        "zh-CN": "说话人",
+        "ja": "話者"
+      },
+      "note": "de: Sprecher is used generically. Do not use gendered pairs or Sprecher:in. A speaker is a voice. The output device is loudspeakers: the Speakers card, \"Tell speakers apart\" and overlay.json:207 are voices; audio.json:117 \"Speakers or headphones\" and wizard.json:261 \"{{count}} speakers\" are loudspeakers."
+    },
+    {
+      "id": "speaker_n",
+      "en": "Speaker {{n}}",
+      "pos": "label",
+      "meaning": "The default name of a remote voice, which the person can rename.",
+      "tr": {
+        "de": "Sprecher {{n}}",
+        "es": "Hablante {{n}}",
+        "fr": "Intervenant {{n}}",
+        "pt-BR": "Falante {{n}}",
+        "zh-CN": "说话人 {{n}}",
+        "ja": "話者 {{n}}"
+      }
+    },
+    {
+      "id": "loudspeakers",
+      "en": "Speakers",
+      "pos": "noun",
+      "meaning": "The PC's output device (loudspeakers or headphones). Not the voices in a meeting, which are speakers (id speaker).",
+      "tr": {
+        "de": "Lautsprecher",
+        "es": "Altavoces",
+        "fr": "Haut-parleurs",
+        "pt-BR": "Alto-falantes",
+        "zh-CN": "扬声器",
+        "ja": "スピーカー"
+      },
+      "note": "Check every speaker string against both entries: audio.json:117 \"Speakers or headphones\" and wizard.json:261 \"{{count}} speakers\" are loudspeakers; the Speakers card, \"Tell speakers apart\" and overlay.json:207 are voices."
+    },
+    {
+      "id": "telling_speakers_apart",
+      "en": "Telling speakers apart",
+      "pos": "noun",
+      "meaning": "The setting that labels each remote voice as Speaker 1, Speaker 2 and so on.",
+      "tr": {
+        "de": "Sprecher unterscheiden",
+        "es": "Distinguir hablantes",
+        "fr": "Distinguer les intervenants",
+        "pt-BR": "Distinguir falantes",
+        "zh-CN": "区分说话人",
+        "ja": "話者を区別"
+      },
+      "note": "The plain wording the UI uses. Use diarization only in technical help."
+    },
+    {
+      "id": "diarization",
+      "en": "Diarization",
+      "pos": "noun",
+      "meaning": "The technical name for telling speakers apart. Use it only in help for experts.",
+      "tr": {
+        "de": "Sprechertrennung",
+        "es": "Diarización",
+        "fr": "Diarisation",
+        "pt-BR": "Diarização",
+        "zh-CN": "说话人分离",
+        "ja": "話者分離"
+      }
+    },
+    {
+      "id": "vocabulary",
+      "en": "Vocabulary",
+      "pos": "noun",
+      "meaning": "The person's list of names and jargon that speech recognition keeps getting wrong.",
+      "tr": {
+        "de": "Vokabular",
+        "es": "Vocabulario",
+        "fr": "Vocabulaire",
+        "pt-BR": "Vocabulário",
+        "zh-CN": "词汇表",
+        "ja": "語彙"
+      }
+    },
+    {
+      "id": "keyterm",
+      "en": "Keyterm",
+      "pos": "noun",
+      "meaning": "One word or name the speech engine is asked to listen for.",
+      "tr": {
+        "de": "Schlüsselbegriff",
+        "es": "Término clave",
+        "fr": "Terme clé",
+        "pt-BR": "Termo-chave",
+        "zh-CN": "关键词",
+        "ja": "キーワード"
+      }
+    },
+    {
+      "id": "stt",
+      "en": "Speech to text (STT)",
+      "pos": "noun",
+      "meaning": "The engine that turns speech into written words. NexQ uses one for You and one for Them.",
+      "tr": {
+        "de": "Spracherkennung (STT)",
+        "es": "Reconocimiento de voz (STT)",
+        "fr": "Reconnaissance vocale (STT)",
+        "pt-BR": "Reconhecimento de fala (STT)",
+        "zh-CN": "语音转文字（STT）",
+        "ja": "音声認識（STT）"
+      },
+      "note": "Keep the acronym STT in brackets."
+    },
+    {
+      "id": "stt_language",
+      "en": "Transcription language",
+      "pos": "noun",
+      "meaning": "The language the speech engine should listen for.",
+      "tr": {
+        "de": "Transkriptionssprache",
+        "es": "Idioma de transcripción",
+        "fr": "Langue de transcription",
+        "pt-BR": "Idioma da transcrição",
+        "zh-CN": "转录语言",
+        "ja": "文字起こしの言語"
+      }
+    },
+    {
+      "id": "engine",
+      "en": "Engine",
+      "pos": "noun",
+      "meaning": "The speech recognition software that does the transcribing.",
+      "tr": {
+        "de": "Engine",
+        "es": "Motor",
+        "fr": "Moteur",
+        "pt-BR": "Mecanismo",
+        "zh-CN": "引擎",
+        "ja": "エンジン"
+      },
+      "note": "de keeps Engine, common in German software. pt-BR mecanismo follows Microsoft."
+    },
+    {
+      "id": "live_model",
+      "en": "Live",
+      "pos": "adjective",
+      "meaning": "A speech model that follows a meeting as it happens.",
+      "tr": {
+        "de": "Live",
+        "es": "En vivo",
+        "fr": "En direct",
+        "pt-BR": "Ao vivo",
+        "zh-CN": "实时",
+        "ja": "ライブ"
+      }
+    },
+    {
+      "id": "files_only",
+      "en": "Files only",
+      "pos": "adjective",
+      "meaning": "A speech model that can only read finished recordings.",
+      "tr": {
+        "de": "Nur Dateien",
+        "es": "Solo archivos",
+        "fr": "Fichiers uniquement",
+        "pt-BR": "Somente arquivos",
+        "zh-CN": "仅限文件",
+        "ja": "ファイル専用"
+      }
+    },
+    {
+      "id": "latency",
+      "en": "Latency",
+      "pos": "noun",
+      "meaning": "The delay between someone speaking and the words appearing.",
+      "tr": {
+        "de": "Latenz",
+        "es": "Latencia",
+        "fr": "Latence",
+        "pt-BR": "Latência",
+        "zh-CN": "延迟",
+        "ja": "遅延"
+      }
+    },
+    {
+      "id": "wer",
+      "en": "Word error rate (WER)",
+      "pos": "noun",
+      "meaning": "The share of words an engine gets wrong on a test recording. Lower is better.",
+      "tr": {
+        "de": "Wortfehlerrate (WER)",
+        "es": "Tasa de error de palabras (WER)",
+        "fr": "Taux d'erreur de mots (WER)",
+        "pt-BR": "Taxa de erro de palavras (WER)",
+        "zh-CN": "词错误率（WER）",
+        "ja": "単語誤り率（WER）"
+      }
+    },
+    {
+      "id": "cer",
+      "en": "Character error rate (CER)",
+      "pos": "noun",
+      "meaning": "Like WER but counted in characters, used for Chinese and Japanese.",
+      "tr": {
+        "de": "Zeichenfehlerrate (CER)",
+        "es": "Tasa de error de caracteres (CER)",
+        "fr": "Taux d'erreur de caractères (CER)",
+        "pt-BR": "Taxa de erro de caracteres (CER)",
+        "zh-CN": "字符错误率（CER）",
+        "ja": "文字誤り率（CER）"
+      }
+    },
+    {
+      "id": "rtf",
+      "en": "Speed (RTF)",
+      "pos": "noun",
+      "meaning": "How long the engine takes compared with the audio. Under 1.0 keeps up with a live meeting.",
+      "tr": {
+        "de": "Geschwindigkeit (RTF)",
+        "es": "Velocidad (RTF)",
+        "fr": "Vitesse (RTF)",
+        "pt-BR": "Velocidade (RTF)",
+        "zh-CN": "速度（RTF）",
+        "ja": "速度（RTF）"
+      }
+    },
+    {
+      "id": "vad",
+      "en": "Voice activity detection (VAD)",
+      "pos": "noun",
+      "meaning": "Finds the parts of the audio where someone speaks and skips silence and noise.",
+      "tr": {
+        "de": "Sprachaktivitätserkennung (VAD)",
+        "es": "Detección de actividad de voz (VAD)",
+        "fr": "Détection d'activité vocale (VAD)",
+        "pt-BR": "Detecção de atividade de voz (VAD)",
+        "zh-CN": "语音活动检测（VAD）",
+        "ja": "音声区間検出（VAD）"
+      }
+    },
+    {
+      "id": "accuracy",
+      "en": "Accuracy",
+      "pos": "noun",
+      "meaning": "How often the transcript is right.",
+      "tr": {
+        "de": "Genauigkeit",
+        "es": "Precisión",
+        "fr": "Précision",
+        "pt-BR": "Precisão",
+        "zh-CN": "准确度",
+        "ja": "精度"
+      }
+    },
+    {
+      "id": "int8",
+      "en": "int8",
+      "pos": "noun",
+      "meaning": "A compressed model that is smaller and faster, slightly less accurate.",
+      "tr": {
+        "de": "keep",
+        "es": "keep",
+        "fr": "keep",
+        "pt-BR": "keep",
+        "zh-CN": "keep",
+        "ja": "keep"
+      },
+      "note": "Technical name, never translated."
+    },
+    {
+      "id": "audio",
+      "en": "Audio",
+      "pos": "noun",
+      "meaning": "Sound, as recorded or played.",
+      "tr": {
+        "de": "Audio",
+        "es": "Audio",
+        "fr": "Audio",
+        "pt-BR": "Áudio",
+        "zh-CN": "音频",
+        "ja": "音声"
+      }
+    },
+    {
+      "id": "microphone",
+      "en": "Microphone",
+      "pos": "noun",
+      "meaning": "The microphone input. It is the You side of an online meeting.",
+      "tr": {
+        "de": "Mikrofon",
+        "es": "Micrófono",
+        "fr": "Microphone",
+        "pt-BR": "Microfone",
+        "zh-CN": "麦克风",
+        "ja": "マイク"
+      }
+    },
+    {
+      "id": "system_sound",
+      "en": "Sound from this PC",
+      "pos": "noun",
+      "meaning": "Everything the PC plays through speakers or headphones. This is how NexQ hears the other side.",
+      "tr": {
+        "de": "Ton von diesem PC",
+        "es": "Sonido de este PC",
+        "fr": "Son de ce PC",
+        "pt-BR": "Som deste PC",
+        "zh-CN": "此电脑的声音",
+        "ja": "このPCの音声"
+      }
+    },
+    {
+      "id": "one_app",
+      "en": "One app",
+      "pos": "noun",
+      "meaning": "Capture the sound of one chosen app instead of the whole PC.",
+      "tr": {
+        "de": "Eine App",
+        "es": "Una aplicación",
+        "fr": "Une application",
+        "pt-BR": "Um aplicativo",
+        "zh-CN": "单个应用",
+        "ja": "特定のアプリ"
+      }
+    },
+    {
+      "id": "call_app",
+      "en": "Call app",
+      "pos": "noun",
+      "meaning": "The app a call runs in, such as Zoom or Teams, chosen for capturing its sound.",
+      "tr": {
+        "de": "Meeting-App",
+        "es": "Aplicación de llamadas",
+        "fr": "Application d'appel",
+        "pt-BR": "Aplicativo de chamada",
+        "zh-CN": "通话应用",
+        "ja": "通話アプリ"
+      }
+    },
+    {
+      "id": "app",
+      "en": "App",
+      "pos": "noun",
+      "meaning": "A program on the PC.",
+      "tr": {
+        "de": "App",
+        "es": "Aplicación",
+        "fr": "Application",
+        "pt-BR": "Aplicativo",
+        "zh-CN": "应用",
+        "ja": "アプリ"
+      }
+    },
+    {
+      "id": "echo_cancellation",
+      "en": "Echo cancellation",
+      "pos": "noun",
+      "meaning": "Removes the speaker sound from the microphone so the other side is not heard twice.",
+      "tr": {
+        "de": "Echounterdrückung",
+        "es": "Cancelación de eco",
+        "fr": "Annulation d'écho",
+        "pt-BR": "Cancelamento de eco",
+        "zh-CN": "回声消除",
+        "ja": "エコーキャンセル"
+      }
+    },
+    {
+      "id": "split_recording",
+      "en": "Split recording",
+      "pos": "noun",
+      "meaning": "Saves the person's voice and the other side on separate channels.",
+      "tr": {
+        "de": "Getrennte Aufnahme",
+        "es": "Grabación dividida",
+        "fr": "Enregistrement séparé",
+        "pt-BR": "Gravação dividida",
+        "zh-CN": "分轨录音",
+        "ja": "分割録音"
+      }
+    },
+    {
+      "id": "device",
+      "en": "Device",
+      "pos": "noun",
+      "meaning": "An audio device such as a microphone or headset.",
+      "tr": {
+        "de": "Gerät",
+        "es": "Dispositivo",
+        "fr": "Appareil",
+        "pt-BR": "Dispositivo",
+        "zh-CN": "设备",
+        "ja": "デバイス"
+      }
+    },
+    {
+      "id": "mute",
+      "en": "Mute",
+      "pos": "verb",
+      "meaning": "Stop sending your microphone to NexQ.",
+      "tr": {
+        "de": "Stummschalten",
+        "es": "Silenciar",
+        "fr": "Couper le son",
+        "pt-BR": "Silenciar",
+        "zh-CN": "静音",
+        "ja": "ミュート"
+      }
+    },
+    {
+      "id": "ai",
+      "en": "AI",
+      "pos": "noun",
+      "meaning": "Artificial intelligence, the assistant that writes answers, summaries and notes.",
+      "tr": {
+        "de": "KI",
+        "es": "IA",
+        "fr": "IA",
+        "pt-BR": "IA",
+        "zh-CN": "AI",
+        "ja": "AI"
+      },
+      "note": "Use the local abbreviation in de, es, fr, pt-BR. zh and ja keep AI."
+    },
+    {
+      "id": "ai_model",
+      "en": "AI model (LLM)",
+      "pos": "noun",
+      "meaning": "The large language model that writes answers, summaries and notes.",
+      "tr": {
+        "de": "KI-Modell (LLM)",
+        "es": "Modelo de IA (LLM)",
+        "fr": "Modèle d'IA (LLM)",
+        "pt-BR": "Modelo de IA (LLM)",
+        "zh-CN": "AI 模型（LLM）",
+        "ja": "AIモデル（LLM）"
+      }
+    },
+    {
+      "id": "model",
+      "en": "Model",
+      "pos": "noun",
+      "meaning": "One specific AI or speech model the person can pick.",
+      "tr": {
+        "de": "Modell",
+        "es": "Modelo",
+        "fr": "Modèle",
+        "pt-BR": "Modelo",
+        "zh-CN": "模型",
+        "ja": "モデル"
+      }
+    },
+    {
+      "id": "provider",
+      "en": "Provider",
+      "pos": "noun",
+      "meaning": "The company or program that supplies a model, such as OpenAI or Ollama.",
+      "tr": {
+        "de": "Anbieter",
+        "es": "Proveedor",
+        "fr": "Fournisseur",
+        "pt-BR": "Provedor",
+        "zh-CN": "提供商",
+        "ja": "プロバイダー"
+      }
+    },
+    {
+      "id": "cli_agent",
+      "en": "CLI agent",
+      "pos": "noun",
+      "meaning": "An AI app installed on the PC that runs in a command window, such as Claude Code. NexQ asks it for answers using the person's own login.",
+      "tr": {
+        "de": "CLI-Agent",
+        "es": "Agente de CLI",
+        "fr": "Agent CLI",
+        "pt-BR": "Agente de CLI",
+        "zh-CN": "CLI 智能体",
+        "ja": "CLIエージェント"
+      }
+    },
+    {
+      "id": "mcp_server",
+      "en": "MCP server",
+      "pos": "noun",
+      "meaning": "A server that lets AI apps connect to tools and data. NexQ can share meetings with apps that support it.",
+      "tr": {
+        "de": "MCP-Server",
+        "es": "Servidor MCP",
+        "fr": "Serveur MCP",
+        "pt-BR": "Servidor MCP",
+        "zh-CN": "MCP 服务器",
+        "ja": "MCPサーバー"
+      }
+    },
+    {
+      "id": "api_key",
+      "en": "API key",
+      "pos": "noun",
+      "meaning": "The secret code a provider gives the person to use its service.",
+      "tr": {
+        "de": "API-Schlüssel",
+        "es": "Clave de API",
+        "fr": "Clé d'API",
+        "pt-BR": "Chave de API",
+        "zh-CN": "API 密钥",
+        "ja": "APIキー"
+      }
+    },
+    {
+      "id": "token",
+      "en": "Tokens",
+      "pos": "noun",
+      "meaning": "The small pieces of text an AI model reads and writes. Providers count and charge by them.",
+      "tr": {
+        "de": "Tokens",
+        "es": "Tokens",
+        "fr": "Jetons",
+        "pt-BR": "Tokens",
+        "zh-CN": "Token",
+        "ja": "トークン"
+      },
+      "note": "fr jetons is the common term in AI texts. zh stays Token: unsure, see docs."
+    },
+    {
+      "id": "prompt",
+      "en": "Prompt",
+      "pos": "noun",
+      "meaning": "The instruction text sent to the AI.",
+      "tr": {
+        "de": "Prompt",
+        "es": "Prompt",
+        "fr": "Prompt",
+        "pt-BR": "Prompt",
+        "zh-CN": "提示词",
+        "ja": "プロンプト"
+      }
+    },
+    {
+      "id": "system_prompt",
+      "en": "System prompt",
+      "pos": "noun",
+      "meaning": "The fixed instructions that tell the AI how to behave.",
+      "tr": {
+        "de": "Systemprompt",
+        "es": "Prompt del sistema",
+        "fr": "Prompt système",
+        "pt-BR": "Prompt do sistema",
+        "zh-CN": "系统提示词",
+        "ja": "システムプロンプト"
+      }
+    },
+    {
+      "id": "instructions",
+      "en": "Instructions",
+      "pos": "noun",
+      "meaning": "Extra instructions the person writes for the AI.",
+      "tr": {
+        "de": "Anweisungen",
+        "es": "Instrucciones",
+        "fr": "Instructions",
+        "pt-BR": "Instruções",
+        "zh-CN": "指令",
+        "ja": "指示"
+      }
+    },
+    {
+      "id": "temperature",
+      "en": "Temperature",
+      "pos": "noun",
+      "meaning": "How varied and creative the AI's wording is. Lower is more predictable.",
+      "tr": {
+        "de": "Temperatur",
+        "es": "Temperatura",
+        "fr": "Température",
+        "pt-BR": "Temperatura",
+        "zh-CN": "温度",
+        "ja": "温度"
+      }
+    },
+    {
+      "id": "effort",
+      "en": "Effort",
+      "pos": "noun",
+      "meaning": "How much thinking a model does before it answers: Low, Medium, High, Max.",
+      "tr": {
+        "de": "Aufwand",
+        "es": "Esfuerzo",
+        "fr": "Effort",
+        "pt-BR": "Esforço",
+        "zh-CN": "思考强度",
+        "ja": "思考レベル"
+      },
+      "note": "Unsure: see docs/translation.md."
+    },
+    {
+      "id": "extended_thinking",
+      "en": "Extended thinking",
+      "pos": "noun",
+      "meaning": "A model mode where it thinks for longer before it answers.",
+      "tr": {
+        "de": "Erweitertes Denken",
+        "es": "Pensamiento extendido",
+        "fr": "Réflexion étendue",
+        "pt-BR": "Pensamento estendido",
+        "zh-CN": "扩展思考",
+        "ja": "拡張思考"
+      }
+    },
+    {
+      "id": "context_window",
+      "en": "Context window",
+      "pos": "noun",
+      "meaning": "How much of the recent meeting the AI reads for an answer.",
+      "tr": {
+        "de": "Kontextfenster",
+        "es": "Ventana de contexto",
+        "fr": "Fenêtre de contexte",
+        "pt-BR": "Janela de contexto",
+        "zh-CN": "上下文窗口",
+        "ja": "コンテキストウィンドウ"
+      }
+    },
+    {
+      "id": "ai_actions",
+      "en": "AI Actions",
+      "pos": "noun",
+      "meaning": "The settings tab and overlay buttons for what the AI does during a meeting: Assist, Say, Shorten, Follow-up, Recap, Ask.",
+      "tr": {
+        "de": "KI-Aktionen",
+        "es": "Acciones de IA",
+        "fr": "Actions IA",
+        "pt-BR": "Ações de IA",
+        "zh-CN": "AI 操作",
+        "ja": "AIアクション"
+      }
+    },
+    {
+      "id": "action_assist",
+      "en": "Assist",
+      "pos": "verb",
+      "meaning": "AI action: answers the latest question or topic.",
+      "tr": {
+        "de": "Helfen",
+        "es": "Ayudar",
+        "fr": "Aider",
+        "pt-BR": "Ajudar",
+        "zh-CN": "协助",
+        "ja": "アシスト"
+      },
+      "note": "Unsure: short imperative for an action button."
+    },
+    {
+      "id": "action_say",
+      "en": "Say",
+      "pos": "verb",
+      "meaning": "AI action: writes what the person could say next, ready to read out.",
+      "tr": {
+        "de": "Sagen",
+        "es": "Decir",
+        "fr": "Dire",
+        "pt-BR": "Dizer",
+        "zh-CN": "说什么",
+        "ja": "発言案"
+      }
+    },
+    {
+      "id": "action_shorten",
+      "en": "Shorten",
+      "pos": "verb",
+      "meaning": "AI action: condenses the answer to something sayable in under 30 seconds.",
+      "tr": {
+        "de": "Kürzen",
+        "es": "Acortar",
+        "fr": "Raccourcir",
+        "pt-BR": "Encurtar",
+        "zh-CN": "精简",
+        "ja": "短くする"
+      }
+    },
+    {
+      "id": "action_followup",
+      "en": "Follow-up",
+      "pos": "noun",
+      "meaning": "AI action: suggests follow-up questions to ask the other side.",
+      "tr": {
+        "de": "Nachfragen",
+        "es": "Seguimiento",
+        "fr": "Suivi",
+        "pt-BR": "Acompanhamento",
+        "zh-CN": "追问",
+        "ja": "追加質問"
+      }
+    },
+    {
+      "id": "action_ask",
+      "en": "Ask",
+      "pos": "verb",
+      "meaning": "AI action: opens a box to type your own question.",
+      "tr": {
+        "de": "Fragen",
+        "es": "Preguntar",
+        "fr": "Demander",
+        "pt-BR": "Perguntar",
+        "zh-CN": "提问",
+        "ja": "質問する"
+      }
+    },
+    {
+      "id": "question_detection",
+      "en": "Question Detection",
+      "pos": "noun",
+      "meaning": "Notices questions in the conversation so the AI can answer them.",
+      "tr": {
+        "de": "Fragenerkennung",
+        "es": "Detección de preguntas",
+        "fr": "Détection des questions",
+        "pt-BR": "Detecção de perguntas",
+        "zh-CN": "问题检测",
+        "ja": "質問の検出"
+      }
+    },
+    {
+      "id": "auto_answer",
+      "en": "Auto-Answer",
+      "pos": "noun",
+      "meaning": "The AI answers detected questions on its own, without the person pressing a button.",
+      "tr": {
+        "de": "Automatische Antwort",
+        "es": "Respuesta automática",
+        "fr": "Réponse automatique",
+        "pt-BR": "Resposta automática",
+        "zh-CN": "自动回答",
+        "ja": "自動回答"
+      }
+    },
+    {
+      "id": "ai_call_log",
+      "en": "AI call log",
+      "pos": "noun",
+      "meaning": "A log of every request NexQ sent to an AI model.",
+      "tr": {
+        "de": "KI-Aufrufprotokoll",
+        "es": "Registro de llamadas de IA",
+        "fr": "Journal des appels IA",
+        "pt-BR": "Registro de chamadas de IA",
+        "zh-CN": "AI 调用日志",
+        "ja": "AI呼び出しログ"
+      }
+    },
+    {
+      "id": "translation",
+      "en": "Translation",
+      "pos": "noun",
+      "meaning": "Translating the transcript or answers into another language.",
+      "tr": {
+        "de": "Übersetzung",
+        "es": "Traducción",
+        "fr": "Traduction",
+        "pt-BR": "Tradução",
+        "zh-CN": "翻译",
+        "ja": "翻訳"
+      }
+    },
+    {
+      "id": "translate",
+      "en": "Translate",
+      "pos": "verb",
+      "meaning": "Translate text into another language.",
+      "tr": {
+        "de": "Übersetzen",
+        "es": "Traducir",
+        "fr": "Traduire",
+        "pt-BR": "Traduzir",
+        "zh-CN": "翻译",
+        "ja": "翻訳する"
+      }
+    },
+    {
+      "id": "language",
+      "en": "Language",
+      "pos": "noun",
+      "meaning": "The language of the app or of the speech.",
+      "tr": {
+        "de": "Sprache",
+        "es": "Idioma",
+        "fr": "Langue",
+        "pt-BR": "Idioma",
+        "zh-CN": "语言",
+        "ja": "言語"
+      }
+    },
+    {
+      "id": "preview",
+      "en": "Preview",
+      "pos": "noun",
+      "meaning": "The badge on languages that are machine translated and not yet reviewed by speakers.",
+      "tr": {
+        "de": "Vorschau",
+        "es": "Versión preliminar",
+        "fr": "Préversion",
+        "pt-BR": "Versão prévia",
+        "zh-CN": "预览",
+        "ja": "プレビュー"
+      }
+    },
+    {
+      "id": "overlay",
+      "en": "Overlay",
+      "pos": "noun",
+      "meaning": "The small always-on-top meeting window with the live transcript and AI answers.",
+      "tr": {
+        "de": "Overlay",
+        "es": "Superposición",
+        "fr": "Overlay",
+        "pt-BR": "Sobreposição",
+        "zh-CN": "悬浮窗",
+        "ja": "オーバーレイ"
+      },
+      "note": "de and fr keep the English word, as most apps do."
+    },
+    {
+      "id": "dashboard",
+      "en": "Dashboard",
+      "pos": "noun",
+      "meaning": "The full NexQ window with the library, settings and stats.",
+      "tr": {
+        "de": "Dashboard",
+        "es": "Panel",
+        "fr": "Tableau de bord",
+        "pt-BR": "Painel",
+        "zh-CN": "仪表板",
+        "ja": "ダッシュボード"
+      }
+    },
+    {
+      "id": "launcher",
+      "en": "Launcher",
+      "pos": "noun",
+      "meaning": "The small window that starts a meeting or an import.",
+      "tr": {
+        "de": "Launcher",
+        "es": "Lanzador",
+        "fr": "Lanceur",
+        "pt-BR": "Lançador",
+        "zh-CN": "启动器",
+        "ja": "ランチャー"
+      }
+    },
+    {
+      "id": "window",
+      "en": "Window",
+      "pos": "noun",
+      "meaning": "An app window.",
+      "tr": {
+        "de": "Fenster",
+        "es": "Ventana",
+        "fr": "Fenêtre",
+        "pt-BR": "Janela",
+        "zh-CN": "窗口",
+        "ja": "ウィンドウ"
+      }
+    },
+    {
+      "id": "hide_from_screen_share",
+      "en": "Hide from screen share",
+      "pos": "verb",
+      "meaning": "Keeps NexQ's windows out of screen sharing and recordings while the person still sees them. Never call it stealth in the UI.",
+      "tr": {
+        "de": "Bei Bildschirmfreigabe ausblenden",
+        "es": "Ocultar al compartir pantalla",
+        "fr": "Masquer lors du partage d'écran",
+        "pt-BR": "Ocultar no compartilhamento de tela",
+        "zh-CN": "共享屏幕时隐藏",
+        "ja": "画面共有で非表示"
+      }
+    },
+    {
+      "id": "screen_share",
+      "en": "Screen share",
+      "pos": "noun",
+      "meaning": "Showing your screen to other people in a call.",
+      "tr": {
+        "de": "Bildschirmfreigabe",
+        "es": "Pantalla compartida",
+        "fr": "Partage d'écran",
+        "pt-BR": "Compartilhamento de tela",
+        "zh-CN": "屏幕共享",
+        "ja": "画面共有"
+      }
+    },
+    {
+      "id": "screenshot",
+      "en": "Screenshot",
+      "pos": "noun",
+      "meaning": "A picture of the screen.",
+      "tr": {
+        "de": "Screenshot",
+        "es": "Captura de pantalla",
+        "fr": "Capture d'écran",
+        "pt-BR": "Captura de tela",
+        "zh-CN": "截图",
+        "ja": "スクリーンショット"
+      }
+    },
+    {
+      "id": "shortcut",
+      "en": "Shortcut",
+      "pos": "noun",
+      "meaning": "A key combination that triggers an action.",
+      "tr": {
+        "de": "Tastenkombination",
+        "es": "Atajo de teclado",
+        "fr": "Raccourci clavier",
+        "pt-BR": "Atalho de teclado",
+        "zh-CN": "快捷键",
+        "ja": "ショートカットキー"
+      }
+    },
+    {
+      "id": "global_shortcut",
+      "en": "Hotkey (works in any app)",
+      "pos": "noun",
+      "meaning": "A shortcut that works even when another app is in front.",
+      "tr": {
+        "de": "Globale Tastenkombination",
+        "es": "Atajo global",
+        "fr": "Raccourci global",
+        "pt-BR": "Atalho global",
+        "zh-CN": "全局快捷键",
+        "ja": "グローバルショートカット"
+      }
+    },
+    {
+      "id": "taskbar",
+      "en": "Taskbar",
+      "pos": "noun",
+      "meaning": "The Windows taskbar.",
+      "tr": {
+        "de": "Taskleiste",
+        "es": "Barra de tareas",
+        "fr": "Barre des tâches",
+        "pt-BR": "Barra de tarefas",
+        "zh-CN": "任务栏",
+        "ja": "タスク バー"
+      },
+      "note": "Follows the Windows term in each language."
+    },
+    {
+      "id": "proxy",
+      "en": "Proxy",
+      "pos": "noun",
+      "meaning": "A server a network uses to reach the internet.",
+      "tr": {
+        "de": "Proxy",
+        "es": "Proxy",
+        "fr": "Proxy",
+        "pt-BR": "Proxy",
+        "zh-CN": "代理",
+        "ja": "プロキシ"
+      }
+    },
+    {
+      "id": "connection",
+      "en": "Connection",
+      "pos": "noun",
+      "meaning": "The link to a provider or service.",
+      "tr": {
+        "de": "Verbindung",
+        "es": "Conexión",
+        "fr": "Connexion",
+        "pt-BR": "Conexão",
+        "zh-CN": "连接",
+        "ja": "接続"
+      }
+    },
+    {
+      "id": "test_connection",
+      "en": "Test connection",
+      "pos": "verb",
+      "meaning": "Checks that NexQ can reach the provider with the entered details.",
+      "tr": {
+        "de": "Verbindung testen",
+        "es": "Probar conexión",
+        "fr": "Tester la connexion",
+        "pt-BR": "Testar conexão",
+        "zh-CN": "测试连接",
+        "ja": "接続をテスト"
+      }
+    },
+    {
+      "id": "log_in",
+      "en": "Log in",
+      "pos": "verb",
+      "meaning": "Sign in to an account.",
+      "tr": {
+        "de": "Anmelden",
+        "es": "Iniciar sesión",
+        "fr": "Se connecter",
+        "pt-BR": "Entrar",
+        "zh-CN": "登录",
+        "ja": "ログイン"
+      }
+    },
+    {
+      "id": "subscription",
+      "en": "Subscription",
+      "pos": "noun",
+      "meaning": "A paid plan with a provider, such as a Claude subscription.",
+      "tr": {
+        "de": "Abonnement",
+        "es": "Suscripción",
+        "fr": "Abonnement",
+        "pt-BR": "Assinatura",
+        "zh-CN": "订阅",
+        "ja": "サブスクリプション"
+      }
+    },
+    {
+      "id": "usage_limit",
+      "en": "Usage limit",
+      "pos": "noun",
+      "meaning": "The most a plan or key lets the person use in a period.",
+      "tr": {
+        "de": "Nutzungslimit",
+        "es": "Límite de uso",
+        "fr": "Limite d'utilisation",
+        "pt-BR": "Limite de uso",
+        "zh-CN": "使用限额",
+        "ja": "使用制限"
+      }
+    },
+    {
+      "id": "limit",
+      "en": "Limit",
+      "pos": "noun",
+      "meaning": "A cap, such as the most AI text one meeting may use.",
+      "tr": {
+        "de": "Limit",
+        "es": "Límite",
+        "fr": "Limite",
+        "pt-BR": "Limite",
+        "zh-CN": "上限",
+        "ja": "上限"
+      }
+    },
+    {
+      "id": "cloud",
+      "en": "Cloud",
+      "pos": "noun",
+      "meaning": "A service that runs on the provider's servers instead of this PC.",
+      "tr": {
+        "de": "Cloud",
+        "es": "Nube",
+        "fr": "Cloud",
+        "pt-BR": "Nuvem",
+        "zh-CN": "云",
+        "ja": "クラウド"
+      }
+    },
+    {
+      "id": "on_this_pc",
+      "en": "On this PC",
+      "pos": "adjective",
+      "meaning": "Runs on this computer. The audio never leaves it.",
+      "tr": {
+        "de": "Auf diesem PC",
+        "es": "En este PC",
+        "fr": "Sur ce PC",
+        "pt-BR": "Neste PC",
+        "zh-CN": "在此电脑上",
+        "ja": "このPC上"
+      }
+    },
+    {
+      "id": "online",
+      "en": "Online",
+      "pos": "adjective",
+      "meaning": "Runs on a company's servers. The audio or text is sent to them.",
+      "tr": {
+        "de": "Online",
+        "es": "En línea",
+        "fr": "En ligne",
+        "pt-BR": "Online",
+        "zh-CN": "在线",
+        "ja": "オンライン"
+      }
+    },
+    {
+      "id": "local",
+      "en": "Local",
+      "pos": "adjective",
+      "meaning": "Stored or run on this PC.",
+      "tr": {
+        "de": "Lokal",
+        "es": "Local",
+        "fr": "Local",
+        "pt-BR": "Local",
+        "zh-CN": "本地",
+        "ja": "ローカル"
+      }
+    },
+    {
+      "id": "free",
+      "en": "Free",
+      "pos": "adjective",
+      "meaning": "No cost.",
+      "tr": {
+        "de": "Kostenlos",
+        "es": "Gratis",
+        "fr": "Gratuit",
+        "pt-BR": "Grátis",
+        "zh-CN": "免费",
+        "ja": "無料"
+      }
+    },
+    {
+      "id": "save",
+      "en": "Save",
+      "pos": "verb",
+      "meaning": "Keep changes.",
+      "tr": {
+        "de": "Speichern",
+        "es": "Guardar",
+        "fr": "Enregistrer",
+        "pt-BR": "Salvar",
+        "zh-CN": "保存",
+        "ja": "保存"
+      }
+    },
+    {
+      "id": "cancel",
+      "en": "Cancel",
+      "pos": "verb",
+      "meaning": "Close without applying changes.",
+      "tr": {
+        "de": "Abbrechen",
+        "es": "Cancelar",
+        "fr": "Annuler",
+        "pt-BR": "Cancelar",
+        "zh-CN": "取消",
+        "ja": "キャンセル"
+      }
+    },
+    {
+      "id": "close",
+      "en": "Close",
+      "pos": "verb",
+      "meaning": "Close a window or panel.",
+      "tr": {
+        "de": "Schließen",
+        "es": "Cerrar",
+        "fr": "Fermer",
+        "pt-BR": "Fechar",
+        "zh-CN": "关闭",
+        "ja": "閉じる"
+      }
+    },
+    {
+      "id": "dismiss",
+      "en": "Dismiss",
+      "pos": "verb",
+      "meaning": "Hide a notice without acting on it.",
+      "tr": {
+        "de": "Ausblenden",
+        "es": "Descartar",
+        "fr": "Ignorer",
+        "pt-BR": "Dispensar",
+        "zh-CN": "忽略",
+        "ja": "閉じる"
+      },
+      "note": "ja has no separate word from Close. Context makes it clear."
+    },
+    {
+      "id": "open",
+      "en": "Open",
+      "pos": "verb",
+      "meaning": "Open a file, window or page.",
+      "tr": {
+        "de": "Öffnen",
+        "es": "Abrir",
+        "fr": "Ouvrir",
+        "pt-BR": "Abrir",
+        "zh-CN": "打开",
+        "ja": "開く"
+      }
+    },
+    {
+      "id": "settings",
+      "en": "Settings",
+      "pos": "noun",
+      "meaning": "The app's settings.",
+      "tr": {
+        "de": "Einstellungen",
+        "es": "Configuración",
+        "fr": "Paramètres",
+        "pt-BR": "Configurações",
+        "zh-CN": "设置",
+        "ja": "設定"
+      }
+    },
+    {
+      "id": "add",
+      "en": "Add",
+      "pos": "verb",
+      "meaning": "Add an item.",
+      "tr": {
+        "de": "Hinzufügen",
+        "es": "Agregar",
+        "fr": "Ajouter",
+        "pt-BR": "Adicionar",
+        "zh-CN": "添加",
+        "ja": "追加"
+      }
+    },
+    {
+      "id": "edit",
+      "en": "Edit",
+      "pos": "verb",
+      "meaning": "Change an item by hand.",
+      "tr": {
+        "de": "Bearbeiten",
+        "es": "Editar",
+        "fr": "Modifier",
+        "pt-BR": "Editar",
+        "zh-CN": "编辑",
+        "ja": "編集"
+      }
+    },
+    {
+      "id": "change",
+      "en": "Change",
+      "pos": "verb",
+      "meaning": "Switch to another value or choice.",
+      "tr": {
+        "de": "Ändern",
+        "es": "Cambiar",
+        "fr": "Changer",
+        "pt-BR": "Alterar",
+        "zh-CN": "更改",
+        "ja": "変更"
+      },
+      "note": "fr uses Changer so it differs from Edit (Modifier)."
+    },
+    {
+      "id": "rename",
+      "en": "Rename",
+      "pos": "verb",
+      "meaning": "Give an item a new name.",
+      "tr": {
+        "de": "Umbenennen",
+        "es": "Cambiar nombre",
+        "fr": "Renommer",
+        "pt-BR": "Renomear",
+        "zh-CN": "重命名",
+        "ja": "名前の変更"
+      }
+    },
+    {
+      "id": "copy",
+      "en": "Copy",
+      "pos": "verb",
+      "meaning": "Copy to the clipboard.",
+      "tr": {
+        "de": "Kopieren",
+        "es": "Copiar",
+        "fr": "Copier",
+        "pt-BR": "Copiar",
+        "zh-CN": "复制",
+        "ja": "コピー"
+      }
+    },
+    {
+      "id": "copy_to_clipboard",
+      "en": "Copy to clipboard",
+      "pos": "verb",
+      "meaning": "Copy text to the clipboard.",
+      "tr": {
+        "de": "In die Zwischenablage kopieren",
+        "es": "Copiar al portapapeles",
+        "fr": "Copier dans le Presse-papiers",
+        "pt-BR": "Copiar para a área de transferência",
+        "zh-CN": "复制到剪贴板",
+        "ja": "クリップボードにコピー"
+      }
+    },
+    {
+      "id": "clone",
+      "en": "Clone",
+      "pos": "verb",
+      "meaning": "Make an editable copy of a scenario or workspace setup.",
+      "tr": {
+        "de": "Duplizieren",
+        "es": "Duplicar",
+        "fr": "Dupliquer",
+        "pt-BR": "Duplicar",
+        "zh-CN": "创建副本",
+        "ja": "複製"
+      }
+    },
+    {
+      "id": "delete",
+      "en": "Delete",
+      "pos": "verb",
+      "meaning": "Remove an item for good.",
+      "tr": {
+        "de": "Löschen",
+        "es": "Eliminar",
+        "fr": "Supprimer",
+        "pt-BR": "Excluir",
+        "zh-CN": "删除",
+        "ja": "削除"
+      }
+    },
+    {
+      "id": "remove",
+      "en": "Remove",
+      "pos": "verb",
+      "meaning": "Take an item out of a list.",
+      "tr": {
+        "de": "Entfernen",
+        "es": "Quitar",
+        "fr": "Retirer",
+        "pt-BR": "Remover",
+        "zh-CN": "移除",
+        "ja": "外す"
+      },
+      "note": "ja uses 外す so Remove (item kept elsewhere) never looks like Delete (削除)."
+    },
+    {
+      "id": "clear",
+      "en": "Clear",
+      "pos": "verb",
+      "meaning": "Empty a field or a list.",
+      "tr": {
+        "de": "Leeren",
+        "es": "Borrar",
+        "fr": "Effacer",
+        "pt-BR": "Limpar",
+        "zh-CN": "清除",
+        "ja": "クリア"
+      }
+    },
+    {
+      "id": "search",
+      "en": "Search",
+      "pos": "verb",
+      "meaning": "Look for something.",
+      "tr": {
+        "de": "Suchen",
+        "es": "Buscar",
+        "fr": "Rechercher",
+        "pt-BR": "Pesquisar",
+        "zh-CN": "搜索",
+        "ja": "検索"
+      }
+    },
+    {
+      "id": "export",
+      "en": "Export",
+      "pos": "verb",
+      "meaning": "Save data as a file.",
+      "tr": {
+        "de": "Exportieren",
+        "es": "Exportar",
+        "fr": "Exporter",
+        "pt-BR": "Exportar",
+        "zh-CN": "导出",
+        "ja": "エクスポート"
+      }
+    },
+    {
+      "id": "import",
+      "en": "Import",
+      "pos": "verb",
+      "meaning": "Bring in data from a file.",
+      "tr": {
+        "de": "Importieren",
+        "es": "Importar",
+        "fr": "Importer",
+        "pt-BR": "Importar",
+        "zh-CN": "导入",
+        "ja": "インポート"
+      }
+    },
+    {
+      "id": "download",
+      "en": "Download",
+      "pos": "verb",
+      "meaning": "Fetch a file or model from the internet.",
+      "tr": {
+        "de": "Herunterladen",
+        "es": "Descargar",
+        "fr": "Télécharger",
+        "pt-BR": "Baixar",
+        "zh-CN": "下载",
+        "ja": "ダウンロード"
+      }
+    },
+    {
+      "id": "install",
+      "en": "Install",
+      "pos": "verb",
+      "meaning": "Install software.",
+      "tr": {
+        "de": "Installieren",
+        "es": "Instalar",
+        "fr": "Installer",
+        "pt-BR": "Instalar",
+        "zh-CN": "安装",
+        "ja": "インストール"
+      }
+    },
+    {
+      "id": "update",
+      "en": "Update",
+      "pos": "verb",
+      "meaning": "Refresh or bring up to date.",
+      "tr": {
+        "de": "Aktualisieren",
+        "es": "Actualizar",
+        "fr": "Mettre à jour",
+        "pt-BR": "Atualizar",
+        "zh-CN": "更新",
+        "ja": "更新"
+      }
+    },
+    {
+      "id": "restart",
+      "en": "Restart",
+      "pos": "verb",
+      "meaning": "Start again.",
+      "tr": {
+        "de": "Neu starten",
+        "es": "Reiniciar",
+        "fr": "Redémarrer",
+        "pt-BR": "Reiniciar",
+        "zh-CN": "重启",
+        "ja": "再起動"
+      }
+    },
+    {
+      "id": "retry",
+      "en": "Try again",
+      "pos": "verb",
+      "meaning": "Run a failed action once more.",
+      "tr": {
+        "de": "Erneut versuchen",
+        "es": "Reintentar",
+        "fr": "Réessayer",
+        "pt-BR": "Tentar novamente",
+        "zh-CN": "重试",
+        "ja": "再試行"
+      }
+    },
+    {
+      "id": "undo",
+      "en": "Undo",
+      "pos": "verb",
+      "meaning": "Take back the last action.",
+      "tr": {
+        "de": "Rückgängig",
+        "es": "Deshacer",
+        "fr": "Annuler",
+        "pt-BR": "Desfazer",
+        "zh-CN": "撤销",
+        "ja": "元に戻す"
+      },
+      "note": "fr Annuler is also Cancel, as in Windows. Context separates them."
+    },
+    {
+      "id": "done",
+      "en": "Done",
+      "pos": "adjective",
+      "meaning": "Finished.",
+      "tr": {
+        "de": "Fertig",
+        "es": "Listo",
+        "fr": "Terminé",
+        "pt-BR": "Concluído",
+        "zh-CN": "完成",
+        "ja": "完了"
+      }
+    },
+    {
+      "id": "start",
+      "en": "Start",
+      "pos": "verb",
+      "meaning": "Begin a meeting, recording or process.",
+      "tr": {
+        "de": "Starten",
+        "es": "Iniciar",
+        "fr": "Démarrer",
+        "pt-BR": "Iniciar",
+        "zh-CN": "开始",
+        "ja": "開始"
+      }
+    },
+    {
+      "id": "stop",
+      "en": "Stop",
+      "pos": "verb",
+      "meaning": "Stop a process.",
+      "tr": {
+        "de": "Beenden",
+        "es": "Detener",
+        "fr": "Arrêter",
+        "pt-BR": "Parar",
+        "zh-CN": "停止",
+        "ja": "停止"
+      }
+    },
+    {
+      "id": "pause",
+      "en": "Pause",
+      "pos": "verb",
+      "meaning": "Hold a process without ending it.",
+      "tr": {
+        "de": "Anhalten",
+        "es": "Pausar",
+        "fr": "Mettre en pause",
+        "pt-BR": "Pausar",
+        "zh-CN": "暂停",
+        "ja": "一時停止"
+      }
+    },
+    {
+      "id": "resume",
+      "en": "Resume",
+      "pos": "verb",
+      "meaning": "Continue after a pause.",
+      "tr": {
+        "de": "Fortsetzen",
+        "es": "Reanudar",
+        "fr": "Reprendre",
+        "pt-BR": "Retomar",
+        "zh-CN": "继续",
+        "ja": "再開"
+      }
+    },
+    {
+      "id": "keep_going",
+      "en": "Keep going",
+      "pos": "verb",
+      "meaning": "Let live notes continue past the limit.",
+      "tr": {
+        "de": "Weitermachen",
+        "es": "Seguir",
+        "fr": "Continuer",
+        "pt-BR": "Continuar",
+        "zh-CN": "继续",
+        "ja": "続ける"
+      }
+    },
+    {
+      "id": "show",
+      "en": "Show",
+      "pos": "verb",
+      "meaning": "Make visible.",
+      "tr": {
+        "de": "Anzeigen",
+        "es": "Mostrar",
+        "fr": "Afficher",
+        "pt-BR": "Mostrar",
+        "zh-CN": "显示",
+        "ja": "表示"
+      }
+    },
+    {
+      "id": "hide",
+      "en": "Hide",
+      "pos": "verb",
+      "meaning": "Make invisible.",
+      "tr": {
+        "de": "Ausblenden",
+        "es": "Ocultar",
+        "fr": "Masquer",
+        "pt-BR": "Ocultar",
+        "zh-CN": "隐藏",
+        "ja": "非表示"
+      }
+    },
+    {
+      "id": "pin",
+      "en": "Pin",
+      "pos": "verb",
+      "meaning": "Keep an item at the top or always in context.",
+      "tr": {
+        "de": "Anheften",
+        "es": "Anclar",
+        "fr": "Épingler",
+        "pt-BR": "Fixar",
+        "zh-CN": "固定",
+        "ja": "固定"
+      }
+    },
+    {
+      "id": "unpin",
+      "en": "Unpin",
+      "pos": "verb",
+      "meaning": "Undo a pin.",
+      "tr": {
+        "de": "Lösen",
+        "es": "Desanclar",
+        "fr": "Désépingler",
+        "pt-BR": "Desafixar",
+        "zh-CN": "取消固定",
+        "ja": "固定解除"
+      }
+    },
+    {
+      "id": "forget",
+      "en": "Forget",
+      "pos": "verb",
+      "meaning": "Remove something from NexQ's memory.",
+      "tr": {
+        "de": "Vergessen",
+        "es": "Olvidar",
+        "fr": "Oublier",
+        "pt-BR": "Esquecer",
+        "zh-CN": "忘记",
+        "ja": "忘れる"
+      }
+    },
+    {
+      "id": "keep",
+      "en": "Keep",
+      "pos": "verb",
+      "meaning": "Keep an item instead of removing it.",
+      "tr": {
+        "de": "Behalten",
+        "es": "Conservar",
+        "fr": "Conserver",
+        "pt-BR": "Manter",
+        "zh-CN": "保留",
+        "ja": "保持"
+      }
+    },
+    {
+      "id": "choose",
+      "en": "Choose",
+      "pos": "verb",
+      "meaning": "Pick from a list.",
+      "tr": {
+        "de": "Auswählen",
+        "es": "Elegir",
+        "fr": "Choisir",
+        "pt-BR": "Escolher",
+        "zh-CN": "选择",
+        "ja": "選択"
+      }
+    },
+    {
+      "id": "back",
+      "en": "Back",
+      "pos": "verb",
+      "meaning": "Go to the previous step or page.",
+      "tr": {
+        "de": "Zurück",
+        "es": "Atrás",
+        "fr": "Retour",
+        "pt-BR": "Voltar",
+        "zh-CN": "返回",
+        "ja": "戻る"
+      }
+    },
+    {
+      "id": "next",
+      "en": "Next",
+      "pos": "verb",
+      "meaning": "Go to the next step.",
+      "tr": {
+        "de": "Weiter",
+        "es": "Siguiente",
+        "fr": "Suivant",
+        "pt-BR": "Avançar",
+        "zh-CN": "下一步",
+        "ja": "次へ"
+      }
+    },
+    {
+      "id": "on",
+      "en": "On",
+      "pos": "adjective",
+      "meaning": "A switch that is turned on.",
+      "tr": {
+        "de": "Ein",
+        "es": "Activado",
+        "fr": "Activé",
+        "pt-BR": "Ativado",
+        "zh-CN": "开",
+        "ja": "オン"
+      }
+    },
+    {
+      "id": "off",
+      "en": "Off",
+      "pos": "adjective",
+      "meaning": "A switch that is turned off.",
+      "tr": {
+        "de": "Aus",
+        "es": "Desactivado",
+        "fr": "Désactivé",
+        "pt-BR": "Desativado",
+        "zh-CN": "关",
+        "ja": "オフ"
+      }
+    },
+    {
+      "id": "default",
+      "en": "Default",
+      "pos": "adjective",
+      "meaning": "What is used unless the person picks something else.",
+      "tr": {
+        "de": "Standard",
+        "es": "Predeterminado",
+        "fr": "Par défaut",
+        "pt-BR": "Padrão",
+        "zh-CN": "默认",
+        "ja": "既定"
+      }
+    },
+    {
+      "id": "recommended",
+      "en": "Recommended",
+      "pos": "adjective",
+      "meaning": "The choice NexQ suggests.",
+      "tr": {
+        "de": "Empfohlen",
+        "es": "Recomendado",
+        "fr": "Recommandé",
+        "pt-BR": "Recomendado",
+        "zh-CN": "推荐",
+        "ja": "推奨"
+      }
+    },
+    {
+      "id": "automatic",
+      "en": "Automatic",
+      "pos": "adjective",
+      "meaning": "NexQ picks.",
+      "tr": {
+        "de": "Automatisch",
+        "es": "Automático",
+        "fr": "Automatique",
+        "pt-BR": "Automático",
+        "zh-CN": "自动",
+        "ja": "自動"
+      }
+    },
+    {
+      "id": "manual",
+      "en": "Manual",
+      "pos": "adjective",
+      "meaning": "The person decides when.",
+      "tr": {
+        "de": "Manuell",
+        "es": "Manual",
+        "fr": "Manuel",
+        "pt-BR": "Manual",
+        "zh-CN": "手动",
+        "ja": "手動"
+      }
+    },
+    {
+      "id": "custom",
+      "en": "Custom",
+      "pos": "adjective",
+      "meaning": "Made by the person, not built in.",
+      "tr": {
+        "de": "Benutzerdefiniert",
+        "es": "Personalizado",
+        "fr": "Personnalisé",
+        "pt-BR": "Personalizado",
+        "zh-CN": "自定义",
+        "ja": "カスタム"
+      }
+    },
+    {
+      "id": "advanced",
+      "en": "Advanced",
+      "pos": "adjective",
+      "meaning": "Options most people can leave alone.",
+      "tr": {
+        "de": "Erweitert",
+        "es": "Avanzado",
+        "fr": "Avancé",
+        "pt-BR": "Avançado",
+        "zh-CN": "高级",
+        "ja": "詳細設定"
+      }
+    },
+    {
+      "id": "general",
+      "en": "General",
+      "pos": "noun",
+      "meaning": "The general settings tab.",
+      "tr": {
+        "de": "Allgemein",
+        "es": "General",
+        "fr": "Général",
+        "pt-BR": "Geral",
+        "zh-CN": "常规",
+        "ja": "全般"
+      }
+    },
+    {
+      "id": "name",
+      "en": "Name",
+      "pos": "noun",
+      "meaning": "The name of an item.",
+      "tr": {
+        "de": "Name",
+        "es": "Nombre",
+        "fr": "Nom",
+        "pt-BR": "Nome",
+        "zh-CN": "名称",
+        "ja": "名前"
+      }
+    },
+    {
+      "id": "title",
+      "en": "Title",
+      "pos": "noun",
+      "meaning": "The title of a meeting.",
+      "tr": {
+        "de": "Titel",
+        "es": "Título",
+        "fr": "Titre",
+        "pt-BR": "Título",
+        "zh-CN": "标题",
+        "ja": "タイトル"
+      }
+    },
+    {
+      "id": "ready",
+      "en": "Ready",
+      "pos": "adjective",
+      "meaning": "Set up and usable.",
+      "tr": {
+        "de": "Bereit",
+        "es": "Listo",
+        "fr": "Prêt",
+        "pt-BR": "Pronto",
+        "zh-CN": "就绪",
+        "ja": "準備完了"
+      }
+    },
+    {
+      "id": "not_installed",
+      "en": "Not installed",
+      "pos": "adjective",
+      "meaning": "Software that is not on this PC.",
+      "tr": {
+        "de": "Nicht installiert",
+        "es": "No instalado",
+        "fr": "Non installé",
+        "pt-BR": "Não instalado",
+        "zh-CN": "未安装",
+        "ja": "未インストール"
+      }
+    },
+    {
+      "id": "needs_setup",
+      "en": "Needs setup",
+      "pos": "adjective",
+      "meaning": "Something must be configured before it works.",
+      "tr": {
+        "de": "Einrichtung erforderlich",
+        "es": "Requiere configuración",
+        "fr": "Configuration requise",
+        "pt-BR": "Requer configuração",
+        "zh-CN": "需要设置",
+        "ja": "設定が必要"
+      }
+    },
+    {
+      "id": "in_progress",
+      "en": "In progress",
+      "pos": "adjective",
+      "meaning": "Running now.",
+      "tr": {
+        "de": "In Bearbeitung",
+        "es": "En curso",
+        "fr": "En cours",
+        "pt-BR": "Em andamento",
+        "zh-CN": "进行中",
+        "ja": "進行中"
+      }
+    },
+    {
+      "id": "paused",
+      "en": "Paused",
+      "pos": "adjective",
+      "meaning": "Held, not ended.",
+      "tr": {
+        "de": "Angehalten",
+        "es": "En pausa",
+        "fr": "En pause",
+        "pt-BR": "Pausado",
+        "zh-CN": "已暂停",
+        "ja": "一時停止中"
+      }
+    },
+    {
+      "id": "stopped",
+      "en": "Stopped",
+      "pos": "adjective",
+      "meaning": "Ended.",
+      "tr": {
+        "de": "Beendet",
+        "es": "Detenido",
+        "fr": "Arrêté",
+        "pt-BR": "Parado",
+        "zh-CN": "已停止",
+        "ja": "停止済み"
+      }
+    },
+    {
+      "id": "detected",
+      "en": "Detected",
+      "pos": "adjective",
+      "meaning": "NexQ found it on its own.",
+      "tr": {
+        "de": "Erkannt",
+        "es": "Detectado",
+        "fr": "Détecté",
+        "pt-BR": "Detectado",
+        "zh-CN": "已检测到",
+        "ja": "検出済み"
+      }
+    },
+    {
+      "id": "checking",
+      "en": "Checking…",
+      "pos": "adjective",
+      "meaning": "A check is running.",
+      "tr": {
+        "de": "Wird überprüft…",
+        "es": "Comprobando…",
+        "fr": "Vérification…",
+        "pt-BR": "Verificando…",
+        "zh-CN": "正在检查…",
+        "ja": "確認しています…"
+      }
+    },
+    {
+      "id": "working",
+      "en": "Working",
+      "pos": "adjective",
+      "meaning": "Busy right now.",
+      "tr": {
+        "de": "Wird ausgeführt",
+        "es": "Trabajando",
+        "fr": "En cours",
+        "pt-BR": "Trabalhando",
+        "zh-CN": "处理中",
+        "ja": "処理中"
+      }
+    },
+    {
+      "id": "interrupted",
+      "en": "Interrupted",
+      "pos": "adjective",
+      "meaning": "Stopped before it finished.",
+      "tr": {
+        "de": "Unterbrochen",
+        "es": "Interrumpido",
+        "fr": "Interrompu",
+        "pt-BR": "Interrompido",
+        "zh-CN": "已中断",
+        "ja": "中断されました"
+      }
+    },
+    {
+      "id": "all",
+      "en": "All",
+      "pos": "adjective",
+      "meaning": "Everything, with no filter.",
+      "tr": {
+        "de": "Alle",
+        "es": "Todos",
+        "fr": "Tous",
+        "pt-BR": "Todos",
+        "zh-CN": "全部",
+        "ja": "すべて"
+      }
+    },
+    {
+      "id": "none",
+      "en": "None",
+      "pos": "adjective",
+      "meaning": "Nothing chosen.",
+      "tr": {
+        "de": "Keine",
+        "es": "Ninguno",
+        "fr": "Aucun",
+        "pt-BR": "Nenhum",
+        "zh-CN": "无",
+        "ja": "なし"
+      }
+    },
+    {
+      "id": "empty",
+      "en": "Empty",
+      "pos": "adjective",
+      "meaning": "Nothing in it yet.",
+      "tr": {
+        "de": "Leer",
+        "es": "Vacío",
+        "fr": "Vide",
+        "pt-BR": "Vazio",
+        "zh-CN": "空",
+        "ja": "空"
+      }
+    }
+  ]
+}
