@@ -1,0 +1,21 @@
+{
+  "needProvider": "Les images fonctionnent avec Claude (abonnement) ou OpenCode. Choisissez-en un dans Paramètres > Fournisseurs LLM.",
+  "blind": "Ce modèle ne peut pas voir les images. Choisissez un autre modèle dans Paramètres > Fournisseurs LLM.",
+  "drops": "OpenCode laisse de côté les images quand son modèle ne gère que le texte.",
+  "textOnlySuffix": " (texte seul)",
+  "tooMany_one": "Vous pouvez joindre jusqu'à {{count}} image",
+  "tooMany_many": "Vous pouvez joindre jusqu'à {{count}} d'images",
+  "tooMany_other": "Vous pouvez joindre jusqu'à {{count}} images",
+  "wrongType": "Seules les images PNG, JPEG, GIF et WebP peuvent être jointes",
+  "tooLarge": "Cette image est trop grande. Collez une zone plus petite.",
+  "ask": {
+    "attachPlaceholder": "Posez une question ou collez une capture d'écran",
+    "placeholder": "Posez une question sur la réunion…",
+    "readFailed": "Impossible de lire l'image",
+    "attached": "Image jointe ({{count}} sur {{max}})",
+    "removed": "Image retirée",
+    "group": "Images jointes",
+    "imageN": "Image jointe {{n}}",
+    "remove": "Retirer l'image {{n}}"
+  }
+}

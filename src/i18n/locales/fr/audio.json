@@ -1,0 +1,218 @@
+{
+  "intro": "Choisissez ce que NexQ entend de chaque côté d'une réunion, et quel moteur le transcrit.",
+  "presets": {
+    "label": "Préréglages",
+    "applied": "Préréglage « {{name}} » appliqué",
+    "free": {
+      "name": "Gratuit",
+      "description": "Web Speech pour vous (sans clé, mais l'audio de votre micro est envoyé à un service cloud), Parakeet TDT sur votre ordinateur pour l'autre partie (téléchargement unique du modèle)"
+    },
+    "bestQuality": {
+      "name": "Meilleure qualité (en ligne)",
+      "description": "Deepgram dans le cloud, le plus rapide et le plus précis. L'audio de votre réunion est envoyé à Deepgram."
+    },
+    "fullyOffline": {
+      "name": "Entièrement hors ligne",
+      "description": "Sherpa-ONNX : aucun accès à Internet nécessaire",
+      "badge": "Gratuit"
+    },
+    "allCloud": {
+      "name": "Tout dans le cloud",
+      "description": "Deepgram pour les deux parties"
+    },
+    "localOnly": {
+      "name": "Local uniquement (Parakeet)",
+      "description": "Parakeet TDT pour les deux parties, hors ligne et gratuit (téléchargement unique du modèle)",
+      "badge": "Recommandé"
+    },
+    "inPerson": {
+      "name": "En présentiel",
+      "description": "Les deux parties utilisent l'entrée micro : Web Speech pour vous, Parakeet TDT pour le second micro (téléchargement unique du modèle)"
+    }
+  },
+  "language": {
+    "label": "Langue de transcription",
+    "help": "La langue dans laquelle les deux côtés sont transcrits, sauf si un côté choisit la sienne. La détection automatique ne fonctionne qu'avec quelques moteurs.",
+    "default": "anglais (États-Unis)",
+    "and": "et",
+    "defaultOption": "Par défaut : {{language}}",
+    "autoWontWorkOne": "Détection automatique impossible pour : {{sides}}. Voir sa carte ci-dessous, ou choisissez une langue.",
+    "autoWontWorkMany": "Détection automatique impossible pour : {{sides}}. Voir leurs cartes ci-dessous, ou choisissez une langue.",
+    "autoMai": "Azure MAI Streaming utilise par défaut le mode multilingue avec détection automatique de la langue.",
+    "autoSwitching": "Pour une parole qui change de langue en pleine phrase, utilisez Deepgram Nova-3."
+  },
+  "party": {
+    "youDescription": "Votre microphone, utilisé dans les réunions en ligne",
+    "youBadge": "Réunions en ligne uniquement",
+    "themDescription": "Partie distante (en ligne) ou microphone de la salle (en présentiel)",
+    "you": "Vous",
+    "them": "Autres",
+    "room": "Salle",
+    "defaultDescription": "Source audio et reconnaissance",
+    "source": "Source",
+    "sourceHelpYou": "D'où vient votre voix. Par défaut, c'est le microphone par défaut de Windows.",
+    "sourceLabel": "Source : {{side}}",
+    "stt": "Reconnaissance vocale",
+    "sttLabel": "Fournisseur de reconnaissance vocale : {{side}}",
+    "sttProvidersTab": "(Fournisseurs STT).",
+    "language": "Langue",
+    "languageHelp": "La langue dans laquelle ce côté est transcrit. Par défaut, elle suit la langue de transcription ci-dessus.",
+    "languageDefault": "Comme ci-dessus",
+    "languageLabel": "Langue : {{side}}",
+    "overrideTitle": "Remplacement d'appareil actif.",
+    "overrideBody": "{{engine}} utilise toujours le micro par défaut du système. Pendant les réunions, votre micro par défaut sera temporairement remplacé par l'appareil sélectionné, puis rétabli à la fin de la réunion."
+  },
+  "device": {
+    "loading": "Chargement…",
+    "defaultMic": "Microphone par défaut",
+    "defaultOutput": "Sortie par défaut",
+    "defaultMark": "Par défaut",
+    "microphone": "Microphone",
+    "output": "Haut-parleurs ou sortie",
+    "notConnected": "{{name}} (non connecté)"
+  },
+  "record": {
+    "label": "Enregistrer dans un fichier",
+    "description": "Enregistrer l'audio de la réunion au format WAV",
+    "help": "Enregistre le son de la réunion à côté de sa transcription, pour pouvoir le réécouter et le transcrire à nouveau. Désactivé : aucun audio n'est conservé.",
+    "on": "Enregistrement audio activé",
+    "off": "Enregistrement audio désactivé",
+    "failed": "Impossible de basculer l'enregistrement"
+  },
+  "echo": {
+    "label": "Annulation d'écho",
+    "description": "Supprime la voix de l'autre partie que votre microphone capte depuis les haut-parleurs, pour qu'elle ne soit pas transcrite comme la vôtre"
+  },
+  "levels": {
+    "title": "Niveaux",
+    "help": "Volume en direct de chaque microphone et sortie de ce PC, pour voir lequel capte du son.",
+    "refresh": "Actualiser les appareils",
+    "refreshHelp": "Recherche à nouveau les microphones et les sorties, par exemple après avoir branché un casque.",
+    "note": "Tous les appareils, en direct"
+  },
+  "callout": {
+    "title": "Deux façons de l'utiliser.",
+    "body": "Dans les réunions en ligne, « Vous » correspond à votre microphone et « Autres » au son de ce PC (ou d'une application). Dans les réunions en présentiel, un microphone capte la salle, et la fonction Intervenants peut nommer les voix."
+  },
+  "provider": {
+    "noFallback": "Aucun moteur STT de secours disponible. Configurez d'abord une clé d'API ou téléchargez un modèle local.",
+    "moved": "{{engine}} a été déplacé vers le côté « {{side}} ». Le côté « {{other}} » est revenu à {{fallback}}.",
+    "inUse": "Utilisé par : {{side}}",
+    "none": "Aucun fournisseur prêt : configurez-en un dans l'onglet Clés STT",
+    "stealPrompt": "ne peut fonctionner que sur une source à la fois. Basculer vers cette partie ? L'autre partie reviendra à {{fallback}}.",
+    "noEngine": "aucun moteur disponible",
+    "switch": "Basculer",
+    "cancel": "Annuler"
+  },
+  "listen": {
+    "label": "Écouter",
+    "description": "Ce qu'entend l'autre partie. Un changement en réunion s'applique immédiatement, et la transcription continue.",
+    "help": "Le son de ce PC correspond à tout ce que votre PC lit, ce qui permet à NexQ d'entendre un appel. Une application n'entend que cette application, donc la musique et les autres onglets restent exclus (nécessite Windows 11). Un microphone sert pour une salle ou un câble virtuel.",
+    "pc": "Son de ce PC",
+    "app": "Une application",
+    "mic": "Un microphone",
+    "needsWindows11": "Une application nécessite Windows 11.",
+    "needsWindows11Short": "Nécessite Windows 11",
+    "inPersonNote": "Non utilisé dans une réunion en présentiel : la salle est un seul microphone.",
+    "outputLabel": "Haut-parleurs ou casque",
+    "appLabel": "Application",
+    "appHelp": "« Application d'appel, détectée automatiquement » suit l'appel que NexQ voit (Zoom, Teams, un onglet de navigateur) et utilise tout le son tant qu'il n'y en a pas. NexQ retrouve l'application à son redémarrage.",
+    "micLabel": "Microphone",
+    "micHelp": "Le microphone qui capte l'autre partie, comme un microphone de salle ou un câble virtuel.",
+    "noApps": "Aucune application d'appel n'est en cours et rien d'autre ne produit de son. Lancez l'application, puis choisissez-la ici.",
+    "loadingApps": "Recherche des applications",
+    "playing": "En lecture",
+    "running": "En cours",
+    "notRunningShort": "Non lancée",
+    "callAppAuto": "Application d'appel, détectée automatiquement",
+    "callAppAutoHint": "Suit l'appel que NexQ voit",
+    "allSound": "Tout le son de ce PC",
+    "theApp": "l'application",
+    "only": "{{app}} uniquement",
+    "chipMic": "Microphone",
+    "chipCallApp": "Application d'appel",
+    "chipAll": "Tout le son",
+    "descMic": "Autres : sur un microphone",
+    "descSaved": "Écoute : {{source}}",
+    "descAllNote": "Écoute tout le son de ce PC. {{note}}",
+    "descAll": "Écoute tout le son de ce PC",
+    "descAutoPrefix": "Application d'appel, détectée automatiquement : ",
+    "descQuiet": "Aucun son de {{app}}",
+    "descClosed": "{{app}} n'est pas en cours d'exécution",
+    "descOnly": "Écoute {{app}} uniquement",
+    "nowMic": "Actuellement : un microphone",
+    "nowSaved": "Actuellement : {{source}}",
+    "nowWaitingCall": "recherche de l'application d'appel",
+    "nowAllWords": "tout le son de ce PC",
+    "nowNoCall": "Actuellement : tout le son, aucun appel trouvé",
+    "nowAll": "Actuellement : tout le son de ce PC",
+    "nowClosed": "Actuellement : {{app}} n'est pas en cours d'exécution",
+    "nowQuiet": "Actuellement : {{app}} uniquement, mais sans son",
+    "nowOnly": "Actuellement : {{app}} uniquement",
+    "noAudioFrom": "Aucun son de {{app}}",
+    "notRunning": "{{app}} n'est pas en cours d'exécution",
+    "header": "Écouter, cette réunion uniquement",
+    "chipLabel": "Autres, source écoutée : {{description}}",
+    "popoverLabel": "Ce qu'écoute l'autre partie",
+    "chipHelp": "Ce qu'entend l'autre partie en ce moment. Choisissez une autre source pour cette réunion uniquement ; votre choix enregistré dans les paramètres reste inchangé.",
+    "appsHeading": "Applications",
+    "micNote": "Autres : sur un microphone. Modifiez-le dans Paramètres, Audio et appareils.",
+    "useAllSound": "Utiliser tout le son de ce PC",
+    "dismiss": "Ignorer : {{text}}",
+    "switchFailed": "Impossible de changer l'audio : {{error}}",
+    "allSoundHint": "Tout ce que ce PC lit",
+    "noAppsShort": "Aucune application d'appel n'est en cours et rien d'autre ne produit de son."
+  },
+  "speakers": {
+    "title": "Intervenants",
+    "switchLabel": "Distinguer les intervenants",
+    "switchDescription": "Nomme chaque voix de l'autre partie Intervenant 1, Intervenant 2, etc. Vous pouvez les renommer à tout moment. Votre propre voix est toujours « Vous ».",
+    "off": "Désactivé",
+    "howLabel": "Méthode",
+    "howHelp": "« Meilleure disponible » laisse le moteur de reconnaissance vocale s'en charger quand il le peut (Deepgram Nova) et utilise ce PC sinon. « Uniquement sur ce PC » ne sollicite jamais un service en ligne.",
+    "best": "Meilleure disponible",
+    "local": "Uniquement sur ce PC",
+    "sideThem": "Autres",
+    "sideRoom": "Salle",
+    "statusProvider": "{{side}} : Deepgram distingue les intervenants",
+    "statusThisPc": "{{side}} : ce PC",
+    "statusNeedsModel": "Nécessite le modèle vocal de {{size}}",
+    "statusDownloading": "Téléchargement du modèle vocal de {{size}}{{percent}}",
+    "statusFailed": "Le téléchargement du modèle vocal ne s'est pas terminé",
+    "statusReadFailed": "Impossible de vérifier si le modèle vocal est présent sur ce PC.",
+    "retryHelp": "Vérifie à nouveau si le modèle vocal est présent sur ce PC. Rien n'est téléchargé par cette action.",
+    "statusOutOfReach": "{{side}} : ce moteur écoute en dehors de NexQ, les voix ne peuvent donc pas être distinguées. Choisissez un autre moteur (côté : {{side}}).",
+    "statusLocalOff": "{{side}} : ce moteur ne peut pas distinguer les intervenants",
+    "inPersonNone": "La distinction des intervenants est activée, mais ce moteur ne sait pas encore distinguer les voix, donc tout est étiqueté « Salle ».",
+    "download": "Télécharger",
+    "tryAgain": "Réessayer",
+    "cancel": "Annuler",
+    "downloadHelp": "Télécharge une fois le modèle vocal de {{size}}. Il s'exécute sur ce PC et rien n'est envoyé en ligne.",
+    "cancelHelp": "Arrête le téléchargement. La distinction des intervenants reste désactivée pour ce côté tant que le modèle n'est pas présent.",
+    "modelLine": "{{name}}, {{license}}, entraîné sur {{data}}, environ {{cpu}} d'un cœur"
+  },
+  "setup": {
+    "short": "Configuration requise",
+    "block": "Téléchargez le modèle ou choisissez un fournisseur",
+    "blockFor": "{{who}} : {{message}}",
+    "model": "Modèle non téléchargé",
+    "microphoneOnly": "N'écoute qu'un microphone",
+    "sharedMicrophone": "Les deux côtés ne peuvent pas partager un même moteur de microphone"
+  },
+  "group": {
+    "device": {
+      "menu": "Sur cet ordinateur"
+    },
+    "builtin": {
+      "menu": "Intégré · en ligne"
+    },
+    "cloud": {
+      "menu": "Cloud"
+    }
+  },
+  "whisper": {
+    "liveNote": "Peut prendre du retard sur la plupart des PC. Parakeet est plus rapide en direct.",
+    "tooSlow": "Trop lent pour le direct sur la plupart des PC",
+    "tinyLabel": "Peut suivre sur les PC rapides"
+  }
+}

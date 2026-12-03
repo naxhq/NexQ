@@ -1,0 +1,323 @@
+{
+  "context": {
+    "units": {
+      "thousand": "{{value}}k",
+      "million": "{{value}}M",
+      "bytes": "{{value}} B",
+      "kilobytes": "{{value}} KB",
+      "megabytes": "{{value}} MB",
+      "ms": "{{value}}ms"
+    },
+    "chunks_one": "{{count}} segment",
+    "chunks_many": "{{count}} de segments",
+    "chunks_other": "{{count}} segments",
+    "tokens_one": "{{count}} jeton",
+    "tokens_many": "{{count}} de jetons",
+    "tokens_other": "{{count}} jetons",
+    "panel": {
+      "title": "Contexte de la réunion",
+      "smartSearchActive": "Recherche intelligente activée",
+      "loaded_one": "Contexte chargé ({{count}} fichier)",
+      "loaded_many": "Contexte chargé ({{count}} de fichiers)",
+      "loaded_other": "Contexte chargé ({{count}} fichiers)"
+    },
+    "instructions": {
+      "label": "Instructions personnalisées",
+      "chars_one": "{{count}} caractère",
+      "chars_many": "{{count}} de caractères",
+      "chars_other": "{{count}} caractères",
+      "approxTokens_one": "~{{count}} jeton",
+      "approxTokens_many": "~{{count}} de jetons",
+      "approxTokens_other": "~{{count}} jetons",
+      "placeholder": "Ajoutez des instructions personnalisées pour les réponses de l'IA…"
+    },
+    "upload": {
+      "choose": "Choisir des fichiers",
+      "adding": "Ajout de fichiers",
+      "hint": "PDF, texte, Markdown ou Word. Vous pouvez aussi les déposer sur cette fenêtre.",
+      "aboutAdding": "À propos de l'ajout de fichiers",
+      "filterName": "Fichiers de contexte",
+      "failed_one": "{{count}} fichier n'a pas pu être lu",
+      "failed_many": "{{count}} de fichiers n'ont pas pu être lus",
+      "failed_other": "{{count}} fichiers n'ont pas pu être lus",
+      "skipped_one": "{{count}} fichier n'est pas au format PDF, texte, Markdown ou Word",
+      "skipped_many": "{{count}} de fichiers ne sont pas au format PDF, texte, Markdown ou Word",
+      "skipped_other": "{{count}} fichiers ne sont pas au format PDF, texte, Markdown ou Word",
+      "pair": "{{first}}, {{second}}",
+      "sentence": "{{text}}.",
+      "nothingAdded": "Rien n'a été ajouté."
+    },
+    "rag": {
+      "approxTokensPerQuery": "~{{k}}k jetons/requête",
+      "rebuild": "Reconstruire",
+      "test": "Tester",
+      "help": {
+        "rebuild": "Tout reconstruire. Relit chaque fichier chargé et reconstruit l'index de recherche, ce qui peut prendre un moment.",
+        "test": "Tester la recherche. Posez une question et voyez quelles parties de vos documents la recherche trouve, et comment l'IA répond à partir d'elles."
+      }
+    },
+    "resource": {
+      "approxTokens": "~{{amount}} jetons",
+      "badge": {
+        "new": "Nouveau",
+        "indexed": "Indexé",
+        "notIndexed": "Non indexé"
+      },
+      "reindex": "Réindexer le fichier",
+      "reindexed": "« {{name}} » réindexé",
+      "reindexFailed": "Impossible de réindexer le fichier. Essayez de le retirer puis de l'ajouter à nouveau",
+      "remove": "Retirer le fichier",
+      "confirmRemove": "Cliquez à nouveau pour confirmer le retrait",
+      "help": {
+        "reindex": "Réindexer le fichier. Relit ce fichier et reconstruit sa partie de l'index de recherche.",
+        "remove": "Retirer le fichier. Retire ce fichier du contexte de la réunion. Cliquez deux fois pour confirmer."
+      }
+    },
+    "budget": {
+      "title": "Budget de jetons",
+      "used": "{{used}} / {{limit}} jetons utilisés ({{percent}} %)",
+      "meter": "Utilisation du budget de jetons",
+      "segment": "{{label}} : ~{{tokens}} jetons",
+      "legend": "{{label}} : ~{{tokens}}"
+    },
+    "test": {
+      "title": "Tester la base de connaissances",
+      "subtitle": "Recherchez dans les documents et obtenez une réponse de l'IA à partir de votre base de connaissances",
+      "close": "Fermer (Esc)",
+      "searchModel": "Modèle de recherche",
+      "llmModel": "Modèle LLM",
+      "noModel": "aucun modèle",
+      "topK": "top-{{count}}",
+      "try": "Essayez :",
+      "templates": {
+        "background": {
+          "label": "Parcours",
+          "query": "Quel est le parcours de formation du candidat ?"
+        },
+        "experience": {
+          "label": "Expérience",
+          "query": "Quelle expérience professionnelle pertinente le candidat a-t-il ?"
+        },
+        "skills": {
+          "label": "Compétences",
+          "query": "Quelles sont les principales compétences techniques du candidat ?"
+        },
+        "strengths": {
+          "label": "Points forts",
+          "query": "Quels sont les principaux points forts du candidat ?"
+        },
+        "summary": {
+          "label": "Résumé",
+          "query": "Faites un bref résumé des documents importés"
+        }
+      },
+      "placeholder": "Posez une question sur vos documents…",
+      "ask": "Demander",
+      "searching": "Recherche…",
+      "generating": "Génération…",
+      "help": {
+        "ask": "Demander. Recherche dans vos documents les parties qui correspondent le mieux, puis demande à l'IA de répondre à partir d'elles. Rien n'est enregistré à partir de ce test."
+      },
+      "errorTitle": "Erreur",
+      "emptyHint": "Posez une question pour rechercher dans vos documents et obtenir une réponse de l'IA",
+      "searchingKnowledgeBase": "Recherche dans la base de connaissances…",
+      "aiAnswer": "Réponse de l'IA",
+      "copyResponse": "Copier la réponse",
+      "thinking": "Réflexion…",
+      "noResults": "Aucun résultat",
+      "noResultsHint": "Essayez une autre requête ou vérifiez que vos documents sont indexés",
+      "retrieved_one": "{{count}} segment récupéré",
+      "retrieved_many": "{{count}} de segments récupérés",
+      "retrieved_other": "{{count}} segments récupérés",
+      "approxTokensTotal_one": "~{{count}} jeton",
+      "approxTokensTotal_many": "~{{count}} de jetons",
+      "approxTokensTotal_other": "~{{count}} jetons",
+      "chunkNumber": "#{{index}}",
+      "chunkTokens": "~{{count}}t",
+      "copyChunk": "Copier le segment"
+    }
+  },
+  "memory": {
+    "kinds": {
+      "person": {
+        "singular": "Personne",
+        "plural": "Personnes"
+      },
+      "decision": {
+        "singular": "Décision",
+        "plural": "Décisions"
+      },
+      "open_item": {
+        "singular": "Point ouvert",
+        "plural": "Points ouverts"
+      },
+      "fact": {
+        "singular": "Fait",
+        "plural": "Faits"
+      },
+      "preference": {
+        "singular": "Préférence",
+        "plural": "Préférences"
+      }
+    },
+    "unsupported": "Introuvable dans la transcription",
+    "forgottenMeanwhile": "Cet élément a été oublié entre-temps et n'a donc pas été enregistré à nouveau.",
+    "form": {
+      "kind": "Type",
+      "title": "Titre",
+      "titlePlaceholder": "Un nom court, comme Priya Shah ou Plafond budgétaire",
+      "text": "À retenir",
+      "cancel": "Annuler",
+      "saving": "Enregistrement",
+      "save": "Enregistrer",
+      "add": "Ajouter"
+    },
+    "provenance": {
+      "addedByYou": "Ajouté par vous",
+      "theMeeting": "la réunion",
+      "from": "Depuis {{title}}",
+      "fromAt": "Depuis {{title}} · {{time}}"
+    },
+    "dialog": {
+      "addTitle": "Ajouter à la mémoire",
+      "editTitle": "Modifier la mémoire",
+      "forget": "Oublier",
+      "edit": "Modifier"
+    },
+    "suggestion": {
+      "reviewed": "Examiné",
+      "reviewedFor": "Examiné : {{title}}",
+      "dismiss": "Ignorer",
+      "edit": "Modifier",
+      "save": "Enregistrer",
+      "couldntDismiss": "Impossible de l'ignorer : {{error}}",
+      "couldntSave": "Impossible de l'enregistrer : {{error}}",
+      "couldntSaveNamed": "Impossible d'enregistrer {{title}} : {{error}}"
+    },
+    "row": {
+      "edit": "Modifier",
+      "forget": "Oublier",
+      "open": "{{title}}, {{kind}}",
+      "actions": "Actions pour {{title}}"
+    },
+    "section": {
+      "title": "Mémoire",
+      "info": "Ce que l'IA doit retenir ici : personnes, décisions, faits et préférences. Utilisé dans les réponses de cet espace de travail, et nulle part ailleurs. Après une réunion, l'IA peut proposer des éléments ; rien n'est conservé tant que vous ne l'avez pas enregistré. Oublier un élément le supprime.",
+      "infoLabel": "À propos de la mémoire",
+      "add": "Ajouter à la mémoire",
+      "reading": "Lecture de la réunion pour repérer ce qui mérite d'être retenu",
+      "suggestFailed": "Impossible d'obtenir des suggestions : {{error}}",
+      "suggestFailedHint": "Vérifiez le modèle d'IA dans les paramètres, puis réessayez depuis la réunion.",
+      "dismiss": "Ignorer",
+      "none": "Rien de nouveau à retenir n'a été trouvé dans cette réunion.",
+      "suggestions": "Suggestions",
+      "suggestionCount_one": "{{count}} suggestion",
+      "suggestionCount_many": "{{count}} de suggestions",
+      "suggestionCount_other": "{{count}} suggestions",
+      "suggestionCountFrom_one": "{{count}} suggestion de {{meeting}}",
+      "suggestionCountFrom_many": "{{count}} de suggestions de {{meeting}}",
+      "suggestionCountFrom_other": "{{count}} suggestions de {{meeting}}",
+      "saveAllReviewed": "Enregistrer les éléments examinés",
+      "saveAllReviewedCount": "Enregistrer les éléments examinés ({{count}})",
+      "loadFailed": "Impossible de charger la mémoire : {{error}}",
+      "empty": "Rien n'a encore été retenu.",
+      "listLabel": "Éléments de la mémoire",
+      "listNoun": "éléments de la mémoire",
+      "suggestAfterMeetings": "Suggérer après les réunions",
+      "aboutSuggesting": "À propos des suggestions après les réunions",
+      "suggestingInfo": "Après une réunion ici, sa transcription est envoyée à {{model}} en 4 appels au maximum (une réunion très longue conserve son début et sa fin). Il propose jusqu'à 8 éléments. Rien n'est conservé tant que vous ne l'avez pas enregistré.",
+      "model": "Modèle",
+      "modelFor": "Modèle pour les suggestions : {{model}}",
+      "changeFailed": "Impossible de le changer : {{error}}",
+      "forgetFailed": "Impossible de l'oublier : {{error}}",
+      "forgetTitle": "Oublier {{title}} ?",
+      "forgetBody": "Il est supprimé de la mémoire de cet espace de travail et l'IA cesse de l'utiliser.",
+      "forgetConfirm": "Oublier",
+      "forgetKeep": "Conserver",
+      "showAllTitle": "Mémoire",
+      "showAllNoun": "mémoire"
+    },
+    "model": {
+      "dialogTitle": "Modèle pour les suggestions de mémoire",
+      "dialogDescription": "Utilisé pour cette suggestion et toutes les suivantes.",
+      "readFailed": "Impossible de lire le modèle des suggestions de mémoire.",
+      "saveFailed": "Impossible d'enregistrer le modèle. Réessayez."
+    },
+    "suggestFromMeeting": {
+      "button": "Suggérer à partir de cette réunion",
+      "reading": "Lecture de la réunion",
+      "fileFirst": "Classez d'abord cette réunion dans un espace de travail.",
+      "model": "Modèle",
+      "modelFor": "Modèle pour les suggestions : {{model}}",
+      "waiting_one": "{{count}} suggestion en attente dans la mémoire de cet espace de travail",
+      "waiting_many": "{{count}} de suggestions en attente dans la mémoire de cet espace de travail",
+      "waiting_other": "{{count}} suggestions en attente dans la mémoire de cet espace de travail",
+      "nothingNew": "Rien de nouveau à retenir n'a été trouvé dans cette réunion",
+      "failed": "Impossible d'obtenir des suggestions : {{error}}"
+    }
+  },
+  "voiceprint": {
+    "units": {
+      "thousand": "{{value}}k",
+      "million": "{{value}}M"
+    },
+    "layers": {
+      "instructions": "Instructions et mémoire",
+      "meetings": "Réunions",
+      "documents": "Documents",
+      "folders": "Dossiers",
+      "conversation": "Conversation"
+    },
+    "legend": {
+      "none": "aucun",
+      "searchedAll": "recherché à la demande · {{available}} au total",
+      "searchedIndexed": "recherché à la demande · {{available}} indexés",
+      "sentSearchedAll": "{{sent}} envoyés · recherché à la demande · {{available}} au total",
+      "sentSearchedIndexed": "{{sent}} envoyés · recherché à la demande · {{available}} indexés"
+    },
+    "context": {
+      "label": "Ce que la réponse a vu",
+      "describeGroup_one": "{{layer}} : {{count}} petit élément, {{tokens}} jetons",
+      "describeGroup_many": "{{layer}} : {{count}} de petits éléments, {{tokens}} jetons",
+      "describeGroup_other": "{{layer}} : {{count}} petits éléments, {{tokens}} jetons",
+      "describeItem": "{{layer}} : {{title}}, {{tokens}} jetons, pertinence {{percent}} pour cent",
+      "describeItemPinned": "{{layer}} : {{title}}, {{tokens}} jetons, pertinence {{percent}} pour cent, épinglé",
+      "summary": "{{used}} jetons utilisés sur {{budget}}",
+      "windowOnly": "Fenêtre du modèle : {{window}}",
+      "windowCut_one": "Fenêtre du modèle : {{window}}, {{count}} trouvé mais coupé",
+      "windowCut_many": "Fenêtre du modèle : {{window}}, {{count}} trouvés mais coupés",
+      "windowCut_other": "Fenêtre du modèle : {{window}}, {{count}} trouvés mais coupés",
+      "viewAsGraph": "Afficher en graphique",
+      "viewAsList": "Afficher en liste",
+      "graphLabel": "Graphique du contexte, une barre par élément. Utilisez les flèches gauche et droite.",
+      "hintTip": "{{layer}} : recherché à la demande, {{tokens}} jetons concernés",
+      "nothingYet": "Rien dans le contexte pour l'instant",
+      "nothingYetDot": "Rien dans le contexte pour l'instant.",
+      "listCaption": "Chaque élément que la réponse a vu ou laissé de côté",
+      "colItem": "Élément",
+      "colLayer": "Couche",
+      "colTokens": "Jetons",
+      "colRelevance": "Pertinence",
+      "colState": "État",
+      "included": "Inclus",
+      "cut": "Coupé",
+      "includedPinned": "Inclus, épinglé",
+      "cutPinned": "Coupé, épinglé",
+      "searchedLabel": "Recherché à la demande",
+      "searchedAll": "{{layer}} : recherché à la demande, {{tokens}} jetons au total",
+      "searchedIndexed": "{{layer}} : recherché à la demande, {{tokens}} jetons indexés"
+    },
+    "meetings": {
+      "groupLabel_one": "{{count}} réunion, de la plus ancienne à la plus récente. Utilisez les flèches gauche et droite.",
+      "groupLabel_many": "{{count}} de réunions, de la plus ancienne à la plus récente. Utilisez les flèches gauche et droite.",
+      "groupLabel_other": "{{count}} réunions, de la plus ancienne à la plus récente. Utilisez les flèches gauche et droite.",
+      "barLabel": "{{title}}, {{date}}, {{length}}",
+      "barTip": "{{date}}, {{length}}",
+      "lengthUnknown": "durée inconnue",
+      "underMinute": "moins d'une minute",
+      "minutes": "{{count}} min",
+      "hours": "{{hours}} h",
+      "hoursMinutes": "{{hours}} h {{minutes}} min"
+    }
+  }
+}

@@ -1,0 +1,500 @@
+{
+  "aiResponse": {
+    "tabsLabel": "Onglets de réponse de l'IA",
+    "current": "Actuelle",
+    "contentLabel": "Contenu de la réponse de l'IA",
+    "historyLabel_one": "Historique, {{count}} réponse",
+    "historyLabel_many": "Historique, {{count}} de réponses",
+    "historyLabel_other": "Historique, {{count}} réponses",
+    "history": "Historique ·",
+    "emptyHint": "Appuyez sur <k>{{key}}</k> pour obtenir l'aide de l'IA",
+    "typeset": {
+      "title": "Texte de l'IA",
+      "smaller": "Texte de l'IA plus petit",
+      "larger": "Texte de l'IA plus grand",
+      "color": "Couleur du texte de l'IA",
+      "lineHeightShort": "Int.",
+      "lineHeightLess": "Réduire l'interligne",
+      "lineHeightMore": "Augmenter l'interligne",
+      "marginLess": "Réduire la marge",
+      "marginMore": "Augmenter la marge",
+      "alignLeft": "Aligner à gauche",
+      "alignCenter": "Centrer",
+      "alignRight": "Aligner à droite",
+      "alignLeftShort": "G",
+      "alignCenterShort": "C",
+      "alignRightShort": "D"
+    },
+    "firstWords": "premiers mots {{time}}",
+    "showLines": "Afficher ces lignes dans la transcription",
+    "about": "À propos de {{lines}}",
+    "copy": "Copier dans le Presse-papiers",
+    "unpin": "Désépingler",
+    "pin": "Épingler la réponse"
+  },
+  "bookmarkPanel": {
+    "empty": "Aucun signet pour l'instant. Faites un clic droit sur une ligne ou appuyez sur B pour la marquer.",
+    "saved": "{{count}} enregistrés",
+    "jumpToLine": "Aller à la ligne",
+    "addNote": "Ajouter une note…",
+    "remove": "Retirer le signet"
+  },
+  "bookmarkToast": {
+    "bookmarked": "Signet ajouté",
+    "addNote": "+ Note",
+    "dismiss": "Ignorer",
+    "notePlaceholder": "Ajouter une note…",
+    "save": "Enregistrer"
+  },
+  "transcriptMenu": {
+    "bookmark": "Signet",
+    "removeBookmark": "Retirer le signet",
+    "addNote": "Ajouter une note",
+    "copyText": "Copier le texte",
+    "help": {
+      "bookmark": "Marque cette ligne pour que vous puissiez la retrouver dans Signets. Appuyez sur B pour marquer la dernière ligne.",
+      "removeBookmark": "Retire le signet de cette ligne."
+    }
+  },
+  "contextScope": {
+    "option": {
+      "default": "Valeur par défaut de l'action",
+      "since_last_any": "Depuis la dernière réponse",
+      "since_last_same": "Depuis la dernière même action",
+      "all": "Toute la réunion",
+      "minutes": "{{minutes}} dernières min"
+    },
+    "hint": {
+      "default": "La fenêtre de transcription propre à chaque action",
+      "defaultAgent": "{{agent}} décide d'après toute la réunion",
+      "since_last_any": "Nouvelles paroles depuis n'importe quelle réponse",
+      "since_last_same": "Nouvelles paroles depuis l'exécution de cette action",
+      "all": "Tout ce qui a été dit jusqu'ici"
+    },
+    "chipLabel": "Portée de la transcription : {{label}}",
+    "chipLabelOnce": "Portée de la transcription : {{label}}, prochaine action seulement",
+    "once": "· une fois",
+    "dialog": "Portée de la transcription",
+    "heading": "Centrer les prochaines réponses sur",
+    "minutesGroup": "Minutes",
+    "lastMinutes": "{{minutes}} dernières minutes",
+    "customMinutes": "Minutes personnalisées ({{min}} à {{max}})",
+    "min": "min",
+    "agentNote": "La session en direct de {{agent}} contient déjà toute la réunion ; chaque requête envoie seulement les nouvelles lignes. Ceci indique seulement où se concentrer.",
+    "settingsNote": "La fenêtre de chaque action se règle dans <s>Paramètres → Actions IA</s>.",
+    "keep": "Conserver pour les prochaines actions",
+    "help": {
+      "chip": "Choisit la part de la réunion que les prochaines réponses prennent en compte. Par défaut, chaque action utilise sa propre fenêtre."
+    }
+  },
+  "dock": {
+    "group": "Panneaux de réunion",
+    "moveMenu": "Déplacer {{title}}",
+    "locked": "La disposition est verrouillée : les panneaux ne peuvent pas être déplacés",
+    "unlock": "Déverrouiller la disposition",
+    "unlocked": "Disposition déverrouillée",
+    "collapse": "Réduire en bandeau",
+    "collapsed": "{{title}} réduit",
+    "hide": "Masquer {{title}}",
+    "hidden": "{{title}} masqué",
+    "expanded": "{{title}} développé",
+    "expand": "Développer le panneau {{panels}}",
+    "tabList": "Panneaux de {{title}}",
+    "tip": {
+      "lockedTitle": "La disposition est verrouillée",
+      "lockedHint": "Cliquez sur le verrou pour l'option de déverrouillage",
+      "dragTitle": "Faire glisser pour déplacer",
+      "dragHint": "Clic droit ou Shift+F10 pour les options"
+    },
+    "dropNote": "Déposez sur une zone en surbrillance pour réorganiser.",
+    "dropNoteCancels": "annule.",
+    "titled": "{{title}} : {{label}}",
+    "overArea": "Passez sur une zone entourée",
+    "moveCancelled": "Déplacement annulé",
+    "tabPosition": "{{title}} : onglet {{n}} sur {{total}}",
+    "resizeGeneric": "Redimensionner les panneaux",
+    "resizeBetween": "Redimensionner {{a}} et {{b}}",
+    "resizePercent": "{{title}} {{percent}} pour cent",
+    "defaultLayoutName": "Disposition",
+    "myLayout": "Ma disposition",
+    "drop": {
+      "noChange": "Aucun changement ici",
+      "panel": "panneau",
+      "reorder": "Réorganiser",
+      "tabIn": "Onglet dans {{name}}",
+      "tabWithOthers": "Onglet avec les autres panneaux (fenêtre trop petite pour diviser)",
+      "tabInSmall": "Onglet dans {{name}} (fenêtre trop petite pour diviser)",
+      "stackedHere": "{{label}} (empilé ici)",
+      "edge": {
+        "left": "Bord gauche de la fenêtre",
+        "right": "Bord droit de la fenêtre",
+        "top": "Bord supérieur de la fenêtre",
+        "bottom": "Bord inférieur de la fenêtre",
+        "center": "Fenêtre"
+      },
+      "side": {
+        "left": "À gauche de {{name}}",
+        "right": "À droite de {{name}}",
+        "top": "Au-dessus de {{name}}",
+        "bottom": "Au-dessous de {{name}}"
+      }
+    },
+    "moveOptions": {
+      "intoTabs": "En onglets avec {{name}}",
+      "tabWith": "Onglet avec {{name}}",
+      "splitLeft": "Séparer vers la gauche",
+      "splitRight": "Séparer vers la droite",
+      "splitTop": "Séparer vers le haut",
+      "splitBottom": "Séparer vers le bas",
+      "edgeLeft": "Bord gauche",
+      "edgeRight": "Bord droit",
+      "edgeTop": "Bord supérieur",
+      "edgeBottom": "Bord inférieur"
+    },
+    "presets": {
+      "classic": "Classique",
+      "focus": "Concentration",
+      "notes": "Notes",
+      "presenter": "Présentateur",
+      "everything": "Tout"
+    },
+    "preview": {
+      "groups_one": "{{count}} groupe de panneaux",
+      "groups_many": "{{count}} de groupes de panneaux",
+      "groups_other": "{{count}} groupes de panneaux"
+    },
+    "menu": {
+      "label": "Disposition",
+      "dragHint": "Faites glisser les panneaux par leurs points",
+      "layouts": "Dispositions",
+      "deleted": "« {{name}} » supprimée",
+      "undo": "Annuler",
+      "yourLayouts": "Vos dispositions",
+      "layoutName": "Nom de la disposition",
+      "rename": "Renommer {{name}}",
+      "delete": "Supprimer {{name}}",
+      "savePlaceholder": "Enregistrer cette disposition sous…",
+      "saveLabel": "Nom de la nouvelle disposition",
+      "save": "Enregistrer",
+      "locked": "Disposition verrouillée",
+      "lock": "Verrouiller la disposition",
+      "reset": "Revenir à Classique",
+      "panels": "Panneaux",
+      "help": {
+        "button": "Ouvre le menu des dispositions : choisissez une disposition, enregistrez la vôtre, et affichez ou masquez des panneaux.",
+        "preset": "Réorganise les panneaux de réunion selon cette disposition. Vos propres dispositions restent enregistrées.",
+        "lock": "Empêche de déplacer ou de redimensionner les panneaux par accident. Appuyez de nouveau pour déverrouiller.",
+        "unlock": "Vous permet de nouveau de déplacer et de redimensionner les panneaux.",
+        "reset": "Remet les panneaux dans la disposition Classique : transcription à gauche, assistant à droite.",
+        "rename": "Change le nom de cette disposition enregistrée.",
+        "delete": "Supprime cette disposition enregistrée. Vous pouvez annuler tant que vous n'avez pas fermé le menu."
+      }
+    }
+  },
+  "opacityIndicator": {
+    "opaque": "{{percent}} % opaque"
+  },
+  "noTranscript": {
+    "title": "Aucune transcription : {{who}}.",
+    "body": "NexQ a entendu {{seconds}} s d'audio, mais {{provider}} n'a renvoyé aucun texte.",
+    "you": "Vous",
+    "them": "Autres",
+    "theProvider": "Le fournisseur",
+    "openDevLog": "Ouvrir le journal de développement",
+    "changeProvider": "Changer de fournisseur",
+    "dismiss": "Ignorer l'avertissement de transcription : {{who}}"
+  },
+  "speakerStats": {
+    "speakers_one": "{{count}} intervenant",
+    "speakers_many": "{{count}} d'intervenants",
+    "speakers_other": "{{count}} intervenants",
+    "none": "Aucun intervenant suivi pour l'instant.",
+    "justNow": "à l'instant",
+    "secondsAgo": "il y a {{count}} s",
+    "minutesAgo": "il y a {{count}} min",
+    "wordsShort": "{{count}} mots",
+    "clickToRename": "{{name}} (cliquer pour renommer)"
+  },
+  "chapter": {
+    "separator": "Chapitre à {{time}} : {{title}}"
+  },
+  "modeButtons": {
+    "ask": "Poser une question",
+    "send": "Envoyer la question",
+    "close": "Fermer la saisie de question",
+    "cancelFailed": "Impossible d'annuler la génération",
+    "generateFailed": "Impossible de générer la réponse de l'IA",
+    "sendFailed": "Impossible d'envoyer la question",
+    "screenshotQueued": "Capture d'écran ajoutée. La zone Demander s'ouvre quand cette réponse est terminée.",
+    "help": {
+      "Assist": "Répond à la dernière question ou au dernier sujet, d'après la transcription récente et vos documents.",
+      "WhatToSay": "Rédige ce que vous pourriez dire ensuite, avec votre propre voix, prêt à être lu à voix haute.",
+      "Shorten": "Condense la réponse en quelque chose que vous pouvez dire en moins de 30 secondes.",
+      "FollowUp": "Suggère deux ou trois questions de suivi que vous pourriez poser aux autres personnes.",
+      "Recap": "Résume la réunion jusqu'ici : sujets, décisions et tâches.",
+      "AskQuestion": "Ouvre une zone où saisir votre propre question. Vous pouvez aussi coller ou joindre une capture d'écran.",
+      "custom": "Lance votre propre action sur la réunion jusqu'ici.",
+      "stop": "Cliquez de nouveau pour arrêter cette réponse.",
+      "send": "Envoie votre question, et les captures d'écran jointes, à l'IA. Appuyez sur Enter pour envoyer.",
+      "close": "Ferme la zone de question sans l'envoyer. Appuyez sur Esc."
+    }
+  },
+  "focusTooltip": {
+    "split": "Centrer sur le panneau IA",
+    "ai": "Centrer sur la transcription",
+    "transcript": "Vue partagée"
+  },
+  "panels": {
+    "transcript": "Transcription",
+    "assistant": "Assistant",
+    "notes": "Notes en direct",
+    "brief": "Briefing",
+    "points": "Points à aborder",
+    "bookmarks": "Signets",
+    "stats": "Statistiques",
+    "calllog": "Journal des appels IA",
+    "devlog": "Journal de développement"
+  },
+  "header": {
+    "recording": "Enregistrement en cours",
+    "rec": "REC",
+    "online": "EN LIGNE",
+    "inPerson": "EN PRÉSENTIEL",
+    "withKey": "{{name}} ({{key}})",
+    "muteYou": "Couper le micro (Vous)",
+    "unmuteYou": "Rétablir le micro (Vous)",
+    "muteThem": "Couper le son de l'autre partie",
+    "unmuteThem": "Rétablir le son de l'autre partie",
+    "more": "Plus d'options d'affichage",
+    "stats": "Statistiques des intervenants",
+    "bookmarks": "Signets",
+    "callLog": "Journal des appels IA",
+    "devLog": "Journal de développement",
+    "menu": {
+      "stats": "Statistiques des intervenants",
+      "bookmarks": "Signets",
+      "callLog": "Journal des appels IA",
+      "devLog": "Journal de développement",
+      "transparency": "Transparence : {{percent}} % (alterner)"
+    },
+    "stealth": {
+      "hiddenName": "Masqué lors du partage d'écran",
+      "visibleName": "Visible dans le partage d'écran",
+      "hiddenAria": "Masqué lors du partage d'écran, cliquer pour afficher ({{shortcut}})",
+      "visibleAria": "Visible dans le partage d'écran, cliquer pour masquer ({{shortcut}})"
+    },
+    "transparency": {
+      "name": "Transparence : {{percent}} %",
+      "aria": "Transparence : {{percent}} % (cliquer pour alterner)"
+    },
+    "settings": "Paramètres",
+    "minimize": {
+      "dashboard": "Réduire dans le tableau de bord",
+      "tray": "Masquer dans la zone de notification",
+      "menuBar": "Masquer dans la barre de menus",
+      "aria": "{{name}} ({{shortcut}} pour le rétablir)"
+    },
+    "translate": "Traduire",
+    "toggleTranslate": "Activer ou désactiver la traduction automatique",
+    "inline": "Sous la ligne",
+    "hover": "Au survol",
+    "translateAll": "Tout traduire",
+    "translating": "Traduction en cours…",
+    "translateAllAria": "Traduire tous les segments précédents de la transcription",
+    "endMeeting": "Terminer la réunion",
+    "end": "Terminer",
+    "help": {
+      "muteYou": "Arrête de transcrire votre microphone. Appuyez de nouveau pour le réactiver.",
+      "unmuteYou": "Reprend la transcription de votre microphone.",
+      "muteThem": "Arrête de transcrire l'audio de l'autre partie. Appuyez de nouveau pour le réactiver.",
+      "unmuteThem": "Reprend la transcription de l'audio de l'autre partie.",
+      "focus": "Passe par trois vues : les deux panneaux côte à côte, le panneau IA seul, puis la transcription seule.",
+      "more": "Ouvre les autres options d'affichage : statistiques des intervenants, signets, journal des appels IA, journal de développement et transparence.",
+      "stats": "Affiche combien chaque personne a parlé dans cette réunion.",
+      "bookmarks": "Affiche les lignes que vous avez marquées. Appuyez sur B pour marquer la dernière ligne.",
+      "callLog": "Affiche chaque requête envoyée à l'IA, avec sa durée et sa taille.",
+      "devLog": "Affiche les messages techniques de l'application. Utile quand quelque chose ne fonctionne pas.",
+      "stealthHidden": "NexQ est masqué lors du partage d'écran et des enregistrements, et vous seul le voyez. Cliquez pour l'afficher de nouveau.",
+      "stealthVisible": "Masque cette fenêtre lors du partage d'écran et des enregistrements, pour que vous seul la voyiez. Cliquez pour l'activer.",
+      "transparency": "Passe par les niveaux de transparence de cette fenêtre. Chaque clic passe au niveau suivant.",
+      "settings": "Ouvre les paramètres. Votre réunion continue et vous y revenez ensuite.",
+      "minimize": "Écarte cette fenêtre sans terminer la réunion.",
+      "minimizeStealth": "Masque cette fenêtre sans afficher le tableau de bord, pour que rien n'apparaisse sur un écran partagé. La réunion continue.",
+      "translate": "Traduit les nouvelles lignes de transcription à mesure qu'elles arrivent. Choisissez Sous la ligne ou Au survol pour décider où les lire.",
+      "inline": "Affiche chaque traduction sous sa ligne.",
+      "hover": "Affiche une traduction quand vous pointez sa ligne.",
+      "translateAll": "Traduit toutes les lignes précédentes de cette réunion, pas seulement les nouvelles.",
+      "end": "Arrête la transcription et l'enregistrement, et enregistre cette réunion dans votre liste de réunions."
+    }
+  },
+  "toasts": {
+    "meetingEnded": "Réunion terminée",
+    "endFailed": "Impossible de terminer la réunion",
+    "alreadyTranslated": "Les {{total}} segments sont déjà traduits",
+    "translatedSome": "{{newlyTranslated}} nouveaux segments traduits ({{alreadyDone}} déjà en cache, {{total}} au total)",
+    "translatedAll": "Les {{total}} segments ont été traduits",
+    "batchFailed": "Échec de la traduction par lot : {{error}}"
+  },
+  "pointsPanel": {
+    "anotherWorkspace": "Un autre espace de travail",
+    "firstNoteTitle": "Points à aborder",
+    "allSaid": "Tout est dit",
+    "leftToSay": "Reste à dire : {{count}}",
+    "untitled": "Note sans titre",
+    "editedForMeeting": "modifiée pour cette réunion",
+    "editNote": "Modifier cette note",
+    "readingSettings": "Paramètres de lecture",
+    "notes": "Notes",
+    "region": "Points à aborder : {{title}}",
+    "readerHelp": "Enter coche la ligne en cours, ou passe au point suggéré. Retour arrière revient après un grand saut. Plus et moins changent la taille du texte. Space lance ou met en pause le défilement automatique.",
+    "saveFailed": "Votre dernière modification n'est pas encore enregistrée. NexQ continue d'essayer.",
+    "empty": "Cette note est vide"
+  },
+  "questions": {
+    "region": "Questions détectées",
+    "cardAnswered": "Question : {{text}}. Réponse donnée",
+    "cardAssist": "Question : {{text}}. Cliquez pour obtenir de l'aide",
+    "listening": "À l'écoute des questions de l'autre partie",
+    "alreadyAnswered": "Déjà répondu",
+    "getAssistance": "Obtenir l'aide de l'IA pour cette question",
+    "answered": "Répondu",
+    "assist": "Aider",
+    "dismiss": "Ignorer la question",
+    "stillRunning": "Une autre réponse est encore en cours",
+    "generateFailed": "Impossible de générer la réponse de l'IA",
+    "help": {
+      "assist": "Répond à cette question d'après la transcription récente. Cliquer sur la question fait la même chose.",
+      "dismiss": "Retire cette question de la liste. Cela n'arrête pas une réponse déjà en cours."
+    }
+  },
+  "responseFormat": {
+    "seconds": "{{value}} s",
+    "noNewTranscript": "aucune nouvelle transcription depuis la dernière réponse",
+    "newLinesSent_one": "{{count}} nouvelle ligne de transcription envoyée",
+    "newLinesSent_many": "{{count}} de nouvelles lignes de transcription envoyées",
+    "newLinesSent_other": "{{count}} nouvelles lignes de transcription envoyées",
+    "lines_one": "{{count}} ligne de transcription",
+    "lines_many": "{{count}} de lignes de transcription",
+    "lines_other": "{{count}} lignes de transcription"
+  },
+  "responseHistory": {
+    "label": "Toutes les réponses",
+    "title": "Toutes les réponses · {{count}}",
+    "close": "Fermer l'historique des réponses",
+    "pinned": "Épinglée"
+  },
+  "responseProgress": {
+    "phase": {
+      "sending": "Envoi…",
+      "waiting": "En attente des premiers mots…",
+      "thinking": "Réflexion…",
+      "writing": "Rédaction…"
+    },
+    "loadingSources": "Chargement de vos sources",
+    "answer": "Réponse",
+    "statusLabel": "{{label}} : {{phase}}"
+  },
+  "selectionBar": {
+    "group": "Lignes de transcription sélectionnées",
+    "placeholder": "Poser une question sur ces lignes",
+    "inputLabel": "Poser une question sur les lignes sélectionnées",
+    "send": "Envoyer la question sur les lignes sélectionnées",
+    "selected": "{{count}} sélectionnées",
+    "modeAria": "{{name}}, sur les lignes sélectionnées",
+    "askAria": "{{name}} : question sur les lignes sélectionnées",
+    "askName": "Demander",
+    "clear": "Effacer la sélection",
+    "help": {
+      "mode": "Lance {{label}} uniquement sur les lignes choisies, pas sur toute la conversation.",
+      "ask": "Ouvre une zone pour poser votre propre question sur les lignes choisies.",
+      "send": "Envoie à l'IA votre question sur les lignes choisies.",
+      "clear": "Désélectionne toutes les lignes et ferme cette barre."
+    }
+  },
+  "sideLanguage": {
+    "default": "Par défaut : {{language}}",
+    "name": "Langue : {{label}}",
+    "summary": "{{name}} : {{language}}",
+    "summaryNotice": "{{name}} : {{language}}. {{text}}",
+    "summaryRestarting": "{{name}} : {{language}}. Redémarrage",
+    "summaryNoticeRestarting": "{{name}} : {{language}}. {{text}}. Redémarrage",
+    "restartingShort": "Redémarrage…",
+    "speaks": "Langue parlée : {{label}}",
+    "restarting": "Redémarrage : {{label}}…"
+  },
+  "transcriptLine": {
+    "selectLine": "Sélectionner la ligne de {{speaker}} à {{time}}",
+    "clickToRename": "Cliquer pour renommer",
+    "confidence": "Confiance : {{percent}} %",
+    "translating": "Traduction en cours…",
+    "bookmarkLine": "Marquer d'un signet la ligne de {{speaker}} à {{time}}",
+    "removeBookmarkLine": "Retirer le signet de {{speaker}} à {{time}}",
+    "help": {
+      "bookmark": "Enregistre cette ligne dans vos signets pour la retrouver. Appuyez sur B pour marquer la dernière ligne.",
+      "removeBookmark": "Retire le signet de cette ligne."
+    }
+  },
+  "statusBar": {
+    "llmTooltip": "LLM : {{provider}} / {{model}}",
+    "youTooltip": "STT, Vous : {{engine}}",
+    "themTooltip": "STT, Autres : {{engine}}",
+    "roomTooltip": "STT, Salle : {{engine}}",
+    "switchFailed": "Impossible de changer de fournisseur d'IA : {{error}}",
+    "speakersDetected_one": "{{count}} intervenant détecté",
+    "speakersDetected_many": "{{count}} d'intervenants détectés",
+    "speakersDetected_other": "{{count}} intervenants détectés",
+    "updateAria": "Voir les nouveautés de v{{version}} et l'installer",
+    "updateReady": "Mise à jour prête · v{{version}}",
+    "whatsNew": "Nouveautés",
+    "mute": "Couper le son : {{who}}",
+    "unmute": "Rétablir le son : {{who}}",
+    "needsSetupAria": "{{tooltip}}. {{short}} : {{reason}}. {{action}}",
+    "needsSetupTip": "{{tooltip}} · {{short}} : {{reason}}. {{action}}.",
+    "loadingProviders": "Chargement des fournisseurs…",
+    "noProviders": "Aucun fournisseur disponible. Configurez-en un dans les paramètres.",
+    "local": "Local",
+    "cloud": "Cloud",
+    "subscription": "Abonnement",
+    "active": "actif",
+    "running": "en cours",
+    "noVerified": "Aucun fournisseur vérifié. Testez d'abord la connexion dans les paramètres.",
+    "use": "Utiliser {{name}}",
+    "using": "{{name}} utilisé",
+    "tiers": "Rapide {{fast}}, Approfondi {{deep}}",
+    "modelHeading": "Modèle : {{provider}}",
+    "loadingModels": "chargement…",
+    "noModels": "Aucun modèle disponible"
+  },
+  "speakerNaming": {
+    "detected": "Nouvel intervenant détecté :",
+    "dismiss": "Ignorer",
+    "dismissHelp": "Ferme cette carte et conserve le nom par défaut.",
+    "nameThis": "Nommer cet intervenant",
+    "placeholder": "p. ex. Professeur Martin",
+    "save": "Enregistrer",
+    "actuallyThis": "En fait, c'est…"
+  },
+  "transcriptPanel": {
+    "capturing": "Capture audio en cours",
+    "capturingHint": "La parole apparaîtra au fur et à mesure de sa détection",
+    "empty": "Démarrez une réunion pour voir la transcription",
+    "searchPlaceholder": "Rechercher dans la transcription…",
+    "search": "Rechercher dans la transcription",
+    "matches_one": "{{count}} résultat",
+    "matches_many": "{{count}} de résultats",
+    "matches_other": "{{count}} résultats",
+    "clearSearch": "Effacer la recherche",
+    "text": "Texte",
+    "smallerText": "Texte de transcription plus petit",
+    "largerText": "Texte de transcription plus grand",
+    "textColor": "Couleur du texte",
+    "translation": "Traduction",
+    "smallerTranslation": "Texte de traduction plus petit",
+    "largerTranslation": "Texte de traduction plus grand",
+    "translationColor": "Couleur de la traduction",
+    "scrollLatest": "Aller au plus récent",
+    "muted": "Son coupé",
+    "level": "Niveau audio : {{who}}",
+    "levels": "Niveaux audio"
+  }
+}
