@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import { Brain, Loader2, MessageSquareQuote, Plus, User } from "lucide-react";
-import { Select, Switch, Button, InfoTip, Dialog, ConfirmDialog, type MenuItemSpec } from "../ui";
+import { Select, Switch, Button, HelpTip, Dialog, ConfirmDialog, type MenuItemSpec } from "../ui";
 import { useMeetingStore } from "../stores/meetingStore";
 import { showToast } from "../stores/toastStore";
 import { useWorkspaceStore } from "../stores/workspaceStore";
@@ -484,9 +484,9 @@ export function MemorySection({ workspaceId }: { workspaceId: string }) {
           onChange={(on) => void update(workspaceId, { suggest_memory: on }).catch((e) => showToast(t("memory.section.changeFailed", { error: messageOf(e) }), "error"))}
           label={t("memory.section.suggestAfterMeetings")}
         />
-        <InfoTip label={t("memory.section.aboutSuggesting")}>
+        <HelpTip label={t("memory.section.aboutSuggesting")}>
           {t("memory.section.suggestingInfo", { model: modelName })}
-        </InfoTip>
+        </HelpTip>
         <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setChoosingModel(true)} aria-label={t("memory.section.modelFor", { model: modelName })} aria-haspopup="dialog">
           {t("memory.section.model")}
         </Button>

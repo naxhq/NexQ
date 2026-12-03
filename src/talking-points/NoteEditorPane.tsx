@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Check, MoreHorizontal } from "lucide-react";
 import type { TalkingPoint } from "../lib/types";
 import { useTalkingPointsStore, type SaveState } from "../stores/talkingPointsStore";
-import { Button, InfoTip, Menu, Switch, Tooltip } from "../ui";
+import { Button, HelpTip, Menu, Switch, Tooltip } from "../ui";
 import { useT } from "../i18n";
+import { DEFAULT_NOTE_TITLE, noteDisplayTitle } from "./noteTitle";
 import { TipBody } from "./TipBody";
 import { LazyRichEditor } from "./editor/LazyRichEditor";
 import type { RichEditorHandle } from "./editor/RichEditor";
@@ -100,7 +101,7 @@ export function SaveBadge({ noteId }: { noteId: string | null }) {
 }
 
 /** The name stored for a note nobody named yet (the store writes the same words). The field shows it as a placeholder. */
-const DEFAULT_TITLE = "Untitled note";
+const DEFAULT_TITLE = DEFAULT_NOTE_TITLE;
 
 /**
  * One note: a row with its title (a plain one-line field), the "Use as AI context" chip and the menu,
@@ -161,7 +162,7 @@ export function NoteEditorPane({ note, autoFocusTitle = false }: { note: Talking
   const trouble = state === "failed" || state === "conflict";
 
   return (
-    <section aria-label={t("pane.editing", { title: note.title })} className="flex min-h-0 flex-1 flex-col gap-3">
+    <section aria-label={t("pane.editing", { title: noteDisplayTitle(note.title, t) })} className="flex min-h-0 flex-1 flex-col gap-3">
       {/* the note's own row: its title, whether the AI may draw on it, and its menu. The title is plain text. */}
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         <input
@@ -199,7 +200,7 @@ export function NoteEditorPane({ note, autoFocusTitle = false }: { note: Talking
             onChange={(v) => void setInContext(note.id, v)}
             label={<span className={cn("font-medium", note.in_context && "text-primary-text")}>{t("pane.useAsContext")}</span>}
           />
-          <InfoTip label={t("pane.contextInfoLabel")}>{t("pane.contextInfo")}</InfoTip>
+          <HelpTip label={t("pane.contextInfoLabel")}>{t("pane.contextInfo")}</HelpTip>
         </div>
         <Menu
           label={t("pane.moreMenu")}
@@ -208,7 +209,7 @@ export function NoteEditorPane({ note, autoFocusTitle = false }: { note: Talking
             {
               id: "export",
               label: t("pane.exportMarkdown"),
-              onSelect: () => void saveExportFile({ defaultName: note.title, extension: "md", filterLabel: "Markdown", content: markdown() }),
+              onSelect: () => void saveExportFile({ defaultName: noteDisplayTitle(note.title, t), extension: "md", filterLabel: "Markdown", content: markdown() }),
             },
             {
               id: "copy",
@@ -259,7 +260,7 @@ export function NoteEditorPane({ note, autoFocusTitle = false }: { note: Talking
             <LazyRichEditor
               docJson={note.doc_json}
               resetKey={`${note.id}:${rev}`}
-              ariaLabel={t("pane.textOf", { title: note.title })}
+              ariaLabel={t("pane.textOf", { title: noteDisplayTitle(note.title, t) })}
               toolbarHost={toolbarHost}
               footerHost={footerHost}
               handleRef={editorRef}

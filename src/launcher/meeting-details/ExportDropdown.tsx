@@ -9,6 +9,7 @@ import {
   getScenarioExportFormat,
 } from "../../lib/export";
 import { Tooltip } from "../../ui";
+import { scenarioDisplayName, useScenarioStore } from "../../stores/scenarioStore";
 import { useT } from "../../i18n";
 import { KeyActionTip } from "../KeyActionTip";
 import { Download, FileText, Subtitles, Braces, ChevronDown, Loader2 } from "lucide-react";
@@ -61,6 +62,7 @@ export function ExportDropdown({ meeting }: ExportDropdownProps) {
     }
   }, []);
 
+  const customScenarios = useScenarioStore((s) => s.customScenarios);
   const scenarioFmt = getScenarioExportFormat(meeting.ai_scenario);
 
   const baseOptions: ExportOption[] = [
@@ -95,7 +97,7 @@ export function ExportDropdown({ meeting }: ExportDropdownProps) {
         ...baseOptions,
         {
           label: scenarioFmt.label,
-          description: t("export.formattedFor", { scenario: meeting.ai_scenario?.replace(/_/g, " ") }),
+          description: t("export.formattedFor", { scenario: scenarioDisplayName(meeting.ai_scenario ?? "", customScenarios) }),
           icon: <Download className="h-3.5 w-3.5" />,
           action: () => exportMeetingScenario(meeting),
           variant: "scenario",

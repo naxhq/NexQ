@@ -282,6 +282,7 @@
     "stopFailed": "Die Antwort konnte nicht beendet werden: {{error}}",
     "itemFailed": "Dieses Element konnte nicht geändert werden: {{error}}",
     "meetingUseFailed": "Dieses Meeting konnte nicht verwendet werden: {{error}}",
-    "meetingLeaveOutFailed": "Dieses Meeting konnte nicht ausgeklammert werden: {{error}}"
+    "meetingLeaveOutFailed": "Dieses Meeting konnte nicht ausgeklammert werden: {{error}}",
+    "toolNotRun": "{{server}}: {{tool}} wurde nicht ausgeführt: {{reason}}"
   }
 }

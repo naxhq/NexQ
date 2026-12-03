@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { createPortal } from "react-dom";
 import { anchorOf, placeBox } from "../ui/portal";
 import { AlertTriangle, Languages } from "lucide-react";
-import { STT_LANGUAGES, SAME_AS_SHARED_LANGUAGE } from "../lib/sttLanguages";
+import { sttLanguageOptions, SAME_AS_SHARED_LANGUAGE } from "../lib/sttLanguages";
 import { languageLabel, languageShortLabel } from "../lib/sideLanguage";
 import { useSideLanguages, type LanguageSide } from "../hooks/useSideLanguages";
 import { useT } from "../i18n";
@@ -31,7 +31,7 @@ export function SideLanguagePicker({ side }: { side: LanguageSide }) {
 
   const options = [
     { value: SAME_AS_SHARED_LANGUAGE, label: t("sideLanguage.default", { language: info?.sharedLabel ?? "" }) },
-    ...STT_LANGUAGES,
+    ...sttLanguageOptions(),
   ];
 
   const close = useCallback((refocus = true) => {

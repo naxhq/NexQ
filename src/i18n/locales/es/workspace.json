@@ -169,7 +169,7 @@
     "saveFailed": "No se pudieron guardar las instrucciones: {{error}}",
     "title": "Instrucciones",
     "info": "Cómo debe trabajar la IA en este espacio de trabajo: quiénes son las personas, en qué centrarse, cómo responder. Las lee antes de cada respuesta aquí.",
-    "infoLabel": "Acerca de las instrucciones",
+    "infoLabel": "las instrucciones",
     "edit": "Editar instrucciones",
     "none": "Todavía no hay.",
     "description": "Cómo debe trabajar la IA en este espacio de trabajo.",
@@ -179,7 +179,6 @@
     "placeholder": "Quiénes son las personas, en qué centrarse, cómo responder."
   },
   "panel": {
-    "about": "Acerca de {{title}}",
     "items": "elementos",
     "showAllLabel": "Mostrar los {{n}} {{noun}}",
     "showAll": "Mostrar los {{n}}",
@@ -291,7 +290,7 @@
     "sheetTitle": "Archivos, carpetas y herramientas",
     "title": "Biblioteca",
     "info": "Archivos, carpetas y herramientas que la IA puede usar en las reuniones y chats de este espacio de trabajo. Quitar uno aquí lo quita solo de este espacio de trabajo; la biblioteca lo conserva.",
-    "infoLabel": "Acerca de la biblioteca",
+    "infoLabel": "la biblioteca",
     "empty": "Todavía no hay nada aquí.",
     "yourFolders": "tus carpetas",
     "removeConfirmTitle": "¿Quitar {{title}} de la biblioteca?",

@@ -57,5 +57,12 @@
     "teal": "青绿",
     "moss": "苔藓绿",
     "stone": "岩灰"
+  },
+  "language": {
+    "autoDetect": "自动检测",
+    "autoShort": "自动"
+  },
+  "llm": {
+    "custom": "自定义"
   }
 }

@@ -10,7 +10,8 @@ import { skipYouStt } from "../lib/audioMode";
 import {
   AUTO_STT_LANGUAGE,
   SAME_AS_SHARED_LANGUAGE,
-  STT_LANGUAGES,
+  sttLanguageName,
+  sttLanguageOptions,
   sideLanguage,
   type SideLanguageHint,
 } from "../lib/sttLanguages";
@@ -250,7 +251,7 @@ export function MeetingAudioSettings() {
   const themName = t("party.them");
   const roomName = t("party.room");
   const themLabel = inPerson ? roomName : themName;
-  const sharedLanguageLabel = STT_LANGUAGES.find((l) => l.value === sttLanguage)?.label ?? sttLanguage;
+  const sharedLanguageLabel = sttLanguageName(sttLanguage);
   const sideProblems = (party: PartyAudioConfig, language: string, label: string) =>
     sideLanguageProblems(party, language, autoModels, label);
   // In an in-person meeting only the room microphone ("Them") is transcribed.
@@ -458,11 +459,11 @@ export function MeetingAudioSettings() {
             label={t("language.label")}
             value={sttLanguage}
             onChange={(value) => setSTTLanguage(value)}
-            options={STT_LANGUAGES.map((l) => ({ value: l.value, label: l.label }))}
+            options={sttLanguageOptions()}
             describedBy={sttLanguage === AUTO_STT_LANGUAGE ? "audio-stt-auto-description" : undefined}
             className="min-w-[10rem]"
           />
-          <HelpTip label={t("language.label")} body={t("language.help")} defaultValue={t("language.default")} />
+          <HelpTip label={t("language.label")} body={t("language.help")} defaultValue={sttLanguageName("en-US")} />
         </div>
       </div>
 
@@ -714,7 +715,7 @@ function PartyPanel({
 
   const languageOptions: SelectOption[] = [
     { value: SAME_AS_SHARED_LANGUAGE, label: t("language.defaultOption", { language: sharedLanguageLabel }) },
-    ...STT_LANGUAGES.map((l) => ({ value: l.value, label: l.label })),
+    ...sttLanguageOptions(),
   ];
 
   return (

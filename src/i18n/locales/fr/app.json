@@ -6,7 +6,10 @@
     "errorOverlay": "Échec du chargement de l'overlay",
     "errorLauncher": "Échec du chargement du lanceur",
     "errorWizard": "Échec du chargement de l'assistant de configuration",
-    "errorSettings": "Échec du chargement des paramètres"
+    "errorSettings": "Échec du chargement des paramètres",
+    "transcriptLinesUnsaved_one": "{{count}} ligne de la transcription n'a pas pu être enregistrée. La réunion est toujours ouverte. Cliquez de nouveau sur Terminer.",
+    "transcriptLinesUnsaved_many": "{{count}} de lignes de la transcription n'ont pas pu être enregistrées. La réunion est toujours ouverte. Cliquez de nouveau sur Terminer.",
+    "transcriptLinesUnsaved_other": "{{count}} lignes de la transcription n'ont pas pu être enregistrées. La réunion est toujours ouverte. Cliquez de nouveau sur Terminer."
   },
   "common": {
     "close": "Fermer",
@@ -326,7 +329,10 @@
     "generateFailed": "Impossible de générer la réponse de l'IA",
     "notOnScreen": "Ces lignes ne sont pas à l'écran. Ouvrez la transcription pour les voir.",
     "tooManyLines": "Vous pouvez sélectionner jusqu'à {{max}} lignes de transcription à la fois. Désélectionnez-en pour en ajouter d'autres.",
-    "tooMuchText": "Ce texte est trop long pour une seule requête. Sélectionnez moins de lignes."
+    "tooMuchText": "Ce texte est trop long pour une seule requête. Sélectionnez moins de lignes.",
+    "selectedLines_one": "{{count}} ligne sélectionnée",
+    "selectedLines_many": "{{count}} de lignes sélectionnées",
+    "selectedLines_other": "{{count}} lignes sélectionnées"
   },
   "postMeeting": {
     "unknownError": "erreur inconnue",
@@ -451,13 +457,13 @@
       "live": "Le résumé automatique et les titres IA s'exécutent désormais pendant et après chaque réunion avec {{provider}}."
     },
     "summary": {
-      "after": "Le résumé automatique s'exécute désormais après chaque réunion avec {{provider}}.",
-      "live": "Le résumé automatique s'exécute désormais après chaque réunion avec {{provider}}."
+      "after": "Le résumé automatique s'exécute désormais après chaque réunion avec {{provider}}."
     },
     "titles": {
       "after": "Les titres IA s'exécutent désormais après chaque réunion avec {{provider}}.",
       "live": "Les titres IA s'exécutent désormais pendant et après chaque réunion avec {{provider}}."
-    }
+    },
+    "settings": "Paramètres"
   },
   "pills": {
     "documents_one": "{{count}} document",

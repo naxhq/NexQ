@@ -237,7 +237,7 @@ export function walk(dir = SRC, out = []) {
   for (const name of readdirSync(dir)) {
     const full = path.join(dir, name);
     if (statSync(full).isDirectory()) {
-      if (["node_modules", "locales", "contracts", "demo", "test"].includes(name)) continue;
+      if (["node_modules", "locales", "contracts", "test"].includes(name)) continue;
       walk(full, out);
     } else if (/\.tsx?$/.test(name) && !/\.(test|spec)\.tsx?$/.test(name) && !/^gallery/.test(name) && !name.endsWith(".d.ts")) {
       out.push(full);
@@ -367,6 +367,14 @@ export function findRawLiterals(source) {
   return found;
 }
 
+/** True when the allowlist leaves a whole file or folder out of the scans ("files" entries are { path, reason }). */
+export function isSkippedFile(name, allow) {
+  return (allow.files ?? []).some((f) => {
+    const path = typeof f === "string" ? f : f.path;
+    return name === path || name.startsWith(path);
+  });
+}
+
 export function loadAllowlist(file = path.join(ROOT, "scripts", "i18n-allowlist.json")) {
   if (!existsSync(file)) return { words: [], patterns: [], files: [] };
   return readJson(file);
@@ -397,7 +405,7 @@ export function scanLiterals(files, allow = loadAllowlist()) {
   for (const file of files) {
     const name = rel(file);
     if (!file.endsWith(".tsx")) continue;
-    if ((allow.files ?? []).some((f) => name === f || name.startsWith(f))) continue;
+    if (isSkippedFile(name, allow)) continue;
     for (const h of findRawLiterals(readFileSync(file, "utf8"))) {
       const text = h.text.replace(/[{}]/g, " ").replace(/\s+/g, " ").trim();
       if (!text || isAllowed(text, allow)) continue;
@@ -512,7 +520,10 @@ function proseLiterals(src) {
       const end = skipLiteral(src, i);
       let text = src.slice(i + 1, end - 1);
       if (c === "`") text = text.replace(/\$\{[^}]*\}/g, "{}");
-      if (/^\p{Lu}/u.test(text) && /\S+\s+\S+\s+\S+/u.test(text) && text.length >= 12 && !/[<>]|=>|^\p{Lu}+_\p{Lu}/u.test(text)) {
+      // A template that starts with a placeholder ("${n} lines could not be saved.") has no capital to
+      // look for: it counts when what is left around the placeholders is still three or more words.
+      const startsWithPlaceholder = c === "`" && /^\{\}/.test(text) && (text.replace(/\{\}/g, " ").match(/\p{L}{2,}/gu) ?? []).length >= 3;
+      if ((/^\p{Lu}/u.test(text) || startsWithPlaceholder) && /\S+\s+\S+\s+\S+/u.test(text) && text.length >= 12 && !/[<>]|=>|^\p{Lu}+_\p{Lu}/u.test(text)) {
         out.push({ line: lineOf(src, i), text });
       }
       i = end - 1;
@@ -526,6 +537,19 @@ function proseLiterals(src) {
 }
 
 const TEXT_FIELD =/(?<![\w$.])(error|errorMessage|lastError|message|notice|warning|fallback|detail)\s*:\s*(?=[^\s])/g;
+// A name shown to a person in an option table or a toast action: { value: "x", label: "Study Notes" }, { label: "Settings", onClick }.
+const LABEL_FIELD = /(?<![\w$.])(label|\w+Label)\s*:\s*(?=["'`])/g;
+// A plural made by hand: `${n} line${n === 1 ? "" : "s"}`, n === 1 ? "line" : "lines". The catalog's plural keys (key_one, key_other) are the way.
+const HAND_PLURAL = /(?:[=!]==?|>)\s*1\s*\?\s*(["'`])([A-Za-z ]*)\1\s*:\s*(["'`])([A-Za-z ]*)\3/g;
+const IRREGULAR_PLURALS = [["is", "are"], ["has", "have"], ["was", "were"], ["this", "these"], ["does", "do"]];
+
+/** True when two words are the singular and plural of one word: "" and "s", "line" and "lines", "is" and "are". */
+export function isPluralPair(a, b) {
+  const x = a.trim().toLowerCase();
+  const y = b.trim().toLowerCase();
+  const one = (s, p) => (s === "" && /^(s|es)$/.test(p)) || p === `${s}s` || p === `${s}es` || (s.endsWith("y") && p === `${s.slice(0, -1)}ies`) || IRREGULAR_PLURALS.some(([i, j]) => i === s && j === p);
+  return one(x, y) || one(y, x);
+}
 const PROSE_FIELD = /(?<![\w$.])(actionLabel|actionError|message|notice|warning|errorMessage|\w+Error|error|hint|statusText|detail|reason|summary)\s*:\s*(?=["'`])/g;
 const UI_DEFAULT = /(?<![\w$.])(\w*Label|\w*Text|title|placeholder|description|hint|message|label|alt)\s+=\s+(?=["'`])|(?<![\w$.])(\w*Label|\w*Text|title|placeholder|description|hint|label)\s*(?:\?\?|\|\|)\s*(?=["'`])/g;
 const DIALOG_CALL = /(?<![\w$.])(?:window\.)?(confirm|ask|message|alert|save|open)\(/g;
@@ -600,6 +624,19 @@ export function findLogicStrings(source, { file = "" } = {}) {
     if (first) add(expressionLiterals(first.text, first.start, src).filter(sentence), "state");
   }
 
+  // { value: "x", label: "Study Notes" } and { label: "Settings", onClick }: a name typed into a table or a toast action.
+  // Any word counts (a one-word "Custom" is English too); brands, ids and numbers are filtered like every other hit.
+  for (const f of src.matchAll(LABEL_FIELD)) {
+    const at = f.index + f[0].length;
+    add(expressionLiterals(src.slice(at, skipLiteral(src, at)), at, src), "label " + f[1]);
+  }
+
+  // `${n} line${n === 1 ? "" : "s"}`: English plural rules do not fit other languages.
+  for (const m of src.matchAll(HAND_PLURAL)) {
+    if (!isPluralPair(m[2], m[4])) continue;
+    add([{ line: lineOf(src, m.index), text: `Hand-made plural in text: ${m[0]}` }], "plural");
+  }
+
   // const SOME_NOTICE = "A sentence.";  (a module constant that is shown later)
   for (const m of src.matchAll(/^(?:export\s+)?const\s+([A-Z][A-Z0-9_]{2,})\s*(?::\s*string\s*)?=\s*(?=["'`])/gm)) {
     const at = m.index + m[0].length;
@@ -642,12 +679,12 @@ export function scanLogicStrings(files, allow = loadAllowlist(), { prose = false
   const hits = [];
   for (const file of files) {
     const name = rel(file);
-    if ((allow.files ?? []).some((f) => name === f || name.startsWith(f))) continue;
+    if (isSkippedFile(name, allow)) continue;
     const entries = (allow.logic ?? []).filter((e) => name === e.file || name.startsWith(e.file));
     for (const h of findLogicStrings(readFileSync(file, "utf8"), { file: name })) {
       if ((h.kind === "prose") !== prose) continue;
       if (!isLogicHit(h, allow)) continue;
-      if (entries.some((e) => (!e.kind || h.kind.startsWith(e.kind)) && (!e.match || h.text.includes(e.match)))) continue;
+      if (entries.some((e) => (!e.kind || h.kind.startsWith(e.kind)) && (!e.match || [].concat(e.match).some((m) => h.text.includes(m))))) continue;
       hits.push({ file: name, line: h.line, kind: h.kind, text: logicText(h) });
     }
   }

@@ -68,7 +68,7 @@
     "titleField": "ノートのタイトル",
     "untitledPlaceholder": "無題のノート",
     "useAsContext": "AIのコンテキストとして使用",
-    "contextInfoLabel": "このノートをAIのコンテキストとして使うことについて",
+    "contextInfoLabel": "このノートをAIのコンテキストとして使うこと",
     "contextInfo": "ライブの回答とワークスペースのチャットで、このノートを参照できます。",
     "moreMenu": "このノートのその他の操作",
     "exportMarkdown": "Markdownとしてエクスポート",
@@ -117,7 +117,7 @@
   "section": {
     "title": "話すポイント",
     "info": "通話中に目の前に置いておきたいノートです。「AIのコンテキストとして使用」をオンにすると、回答にも使われます。",
-    "infoLabel": "話すポイントについて",
+    "infoLabel": "話すポイント",
     "newNote": "新しいノート",
     "loadFailed": "話すポイントを読み込めませんでした: {{error}}",
     "none": "ノートはまだありません。",

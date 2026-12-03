@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { releaseBlockers, statusReport } from "../../scripts/i18n-status.mjs";
+import releaseScript from "../../scripts/release.js?raw";
 import {
   checkCatalogs,
   compareCatalog,
@@ -8,6 +10,8 @@ import {
   isAllowed,
   loadAllowlist,
   loadCatalogs,
+  isSkippedFile,
+  scanLiterals,
   scanLogicStrings,
   tokensOf,
   walk,
@@ -23,6 +27,24 @@ describe("the real catalogs", () => {
 });
 
 describe("the real code", () => {
+  it("has no English typed into JSX text, aria-label, placeholder and the other text attributes", () => {
+    expect(scanLiterals(walk())).toEqual([]);
+  }, 30000);
+
+  it("says why every file or folder the scans skip is skipped", () => {
+    const { files = [] } = loadAllowlist();
+    expect(files.length).toBeGreaterThan(0);
+    for (const entry of files) {
+      expect(typeof entry, JSON.stringify(entry)).toBe("object");
+      const { path, reason } = entry as { path: string; reason: string };
+      expect(path, JSON.stringify(entry)).toBeTruthy();
+      expect(reason?.length ?? 0, JSON.stringify(entry)).toBeGreaterThan(20);
+    }
+    // Demo mode is skipped by an entry with a reason, not by a hidden rule in the walker.
+    expect(isSkippedFile("demo/DemoPicker.tsx", loadAllowlist())).toBe(true);
+    expect(walk().some((f) => /[\\/]demo[\\/]/.test(f))).toBe(true);
+  });
+
   it("has no English typed into toasts, dialogs, store errors, constants or ui defaults", () => {
     expect(scanLogicStrings(walk())).toEqual([]);
   }, 30000);
@@ -120,5 +142,26 @@ describe("raw literal scan", () => {
       // <p>a comment is not text</p>
       export default A;`;
     expect(texts(src)).toEqual([]);
+  });
+});
+
+describe("the release gate", () => {
+  const row = (lang: string, preview: boolean, done: number, total = 100) => ({ lang, name: lang, preview, total, done, percent: Math.round((done / total) * 1000) / 10, byNamespace: {}, termbase: null });
+
+  it("blocks a release when a shipped language or one of the six is missing a single key", () => {
+    // 6999 of 7000 rounds to 100.0 percent, which must still stop the release.
+    const blockers = releaseBlockers([row("de", true, 6999, 7000), row("xx", false, 99), row("ja", true, 100), row("pl", true, 50), row("fr", false, 100)]);
+    expect(blockers.map((b) => b.lang)).toEqual(["de", "xx"]);
+  });
+
+  it("lets another preview language through, and the real catalogs pass", () => {
+    expect(releaseBlockers([row("pl", true, 10)])).toEqual([]);
+    expect(releaseBlockers(statusReport(loadCatalogs()))).toEqual([]);
+  });
+
+  it("is what scripts/release.js checks before it bumps anything", () => {
+    const source = releaseScript;
+    expect(source).toMatch(/releaseBlockers\(statusReport\(loadCatalogs\(\)\)\)/);
+    expect(source.indexOf("releaseBlockers(")).toBeLessThan(source.indexOf('"describe"'));
   });
 });

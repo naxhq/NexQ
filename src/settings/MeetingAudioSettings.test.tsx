@@ -37,7 +37,7 @@ import { AudioSetupStep } from "../components/wizard/AudioSetupStep";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
 import { whisperLiveNote } from "../lib/whisperLive";
-import { STT_LANGUAGES } from "../lib/sttLanguages";
+import { sttLanguageOptions } from "../lib/sttLanguages";
 
 const initialConfig: MeetingAudioConfig = {
   you: { role: "You", device_id: 'Studio: USB "Audio"', is_input_device: true, stt_provider: "deepgram" },
@@ -147,7 +147,7 @@ it("selects Auto-detect and identifies the channel that needs a different STT en
     "Choose Deepgram Nova-3, Parakeet TDT 0.6B v3, Groq Whisper or Whisper API for that side, or pick a language."
   );
 
-  await choose(user, /Transcription language/i, "English \\(US\\)");
+  await choose(user, /Transcription language/i, "American English");
   expect(useConfigStore.getState().sttLanguage).toBe("en-US");
   expect(select()).not.toHaveAccessibleDescription();
   expect(screen.queryByRole("alert")).toBeNull();
@@ -242,12 +242,12 @@ describe("a language for each side", () => {
     const user = userEvent.setup();
     render(<MeetingAudioSettings />);
     for (const name of ["You", "Them"] as const) {
-      expect(side(name)).toHaveTextContent("Default: English (US)");
+      expect(side(name)).toHaveTextContent("Default: American English");
       await user.click(side(name));
       const list = await screen.findByRole("listbox");
       // The shared list, Auto-detect included.
       const labels = within(list).getAllByRole("option").map((o) => o.textContent);
-      expect(labels).toEqual(["Default: English (US)", ...STT_LANGUAGES.map((l) => l.label)]);
+      expect(labels).toEqual(["Default: American English", ...sttLanguageOptions().map((l) => l.label)]);
       await user.keyboard("{Escape}");
     }
     // Showing the pickers saved nothing.
@@ -346,7 +346,7 @@ describe("a language for each side", () => {
 
     // Sides with a language of their own ignore the shared one.
     await pick("You", "Spanish");
-    await pick("Them", "English \\(US\\)");
+    await pick("Them", "American English");
     expect(screen.queryByRole("alert")).toBeNull();
     await act(async () => useConfigStore.setState({ sttLanguage: "uk-UA" }));
     expect(screen.queryByRole("alert")).toBeNull();

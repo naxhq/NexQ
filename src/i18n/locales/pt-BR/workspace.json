@@ -169,7 +169,7 @@
     "saveFailed": "Não foi possível salvar as instruções: {{error}}",
     "title": "Instruções",
     "info": "Como a IA deve trabalhar neste espaço de trabalho: quem são as pessoas, no que focar, como responder. Ela as lê antes de toda resposta aqui.",
-    "infoLabel": "Sobre as instruções",
+    "infoLabel": "as instruções",
     "edit": "Editar instruções",
     "none": "Nenhuma ainda.",
     "description": "Como a IA deve trabalhar neste espaço de trabalho.",
@@ -179,7 +179,6 @@
     "placeholder": "Quem são as pessoas, no que focar, como responder."
   },
   "panel": {
-    "about": "Sobre {{title}}",
     "items": "itens",
     "showAllLabel": "Mostrar todos os {{n}} {{noun}}",
     "showAll": "Mostrar todos os {{n}}",
@@ -291,7 +290,7 @@
     "sheetTitle": "Arquivos, pastas e ferramentas",
     "title": "Biblioteca",
     "info": "Arquivos, pastas e ferramentas que a IA pode usar nas reuniões e nos chats deste espaço de trabalho. Remover um item aqui o remove só deste espaço de trabalho; a biblioteca o mantém.",
-    "infoLabel": "Sobre a biblioteca",
+    "infoLabel": "a biblioteca",
     "empty": "Nada aqui ainda.",
     "yourFolders": "suas pastas",
     "removeConfirmTitle": "Remover {{title}} da biblioteca?",

@@ -149,6 +149,7 @@ How-to: [Workspaces for clients and projects](https://getnexq.com/guides/workspa
 - 12 speech-to-text engines, 10 LLM providers and 5 translation providers. Run everything on your PC, or use your own keys.
 - Use your **Claude** or **ChatGPT (Codex)** subscription with no API key (beta), including personal sources: notes folders and MCP servers.
 - Thinking control per provider, and an AI Call Log with every prompt, latency and token count.
+- **Your language.** NexQ's screens are in English, German, Spanish, French, Brazilian Portuguese, Simplified Chinese and Japanese. The six translations are marked Preview. Pick one in **Settings > General > Language**, and add your own by following [Adding a language](docs/contributing-translations.md).
 
 ### Privacy
 

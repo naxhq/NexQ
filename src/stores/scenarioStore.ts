@@ -212,3 +212,8 @@ export function scenarioLabel(id: string, customScenarios: ScenarioTemplate[]): 
   if (!id.startsWith("custom_")) return id.replace(/_/g, " ");
   return customScenarios.find((s) => s.id === id)?.name ?? "custom scenario";
 }
+
+/** A meeting's scenario as the UI names it: the built-in's translated name, or a custom scenario's own name. */
+export function scenarioDisplayName(id: string, customScenarios: ScenarioTemplate[]): string {
+  return getScenarioById(id)?.name ?? customScenarios.find((s) => s.id === id)?.name ?? id.replace(/_/g, " ");
+}

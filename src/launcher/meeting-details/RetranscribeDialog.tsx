@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { Button, Dialog, Select, Switch } from "../../ui";
-import { STT_LANGUAGES } from "../../lib/sttLanguages";
+import { sttLanguageOptions } from "../../lib/sttLanguages";
 import { listImportProviders, startRetranscribe } from "../../lib/ipc";
 import type { ImportProviderOption, RetranscribeInfo } from "../../lib/types";
 import { messageOf } from "../../lib/plainError";
@@ -9,7 +9,7 @@ import { showToast } from "../../stores/toastStore";
 import { ProviderRadioGroup } from "../import/ProviderRadioGroup";
 import { chooseProvider, optionKey, uploadTargets } from "../import/importForm";
 import { hintClass } from "../../workspace/styles";
-import { useT } from "../../i18n";
+import { intlLocale, useLanguage, useT } from "../../i18n";
 
 interface Props {
   open: boolean;
@@ -73,7 +73,8 @@ export function RetranscribeDialog({ open, onClose, meetingId, info, onStarted }
     };
   }, [open, language]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const languages = useMemo(() => STT_LANGUAGES.map((l) => ({ value: l.value, label: l.label })), []);
+  const uiLanguage = useLanguage();
+  const languages = useMemo(() => sttLanguageOptions(intlLocale(uiLanguage)), [uiLanguage]);
   const them_ = options.find((o) => optionKey(o) === themKey) ?? null;
   const you_ = separate ? options.find((o) => optionKey(o) === youKey) ?? null : them_;
   const nothingUsable = options.length > 0 && options.every((o) => !o.available);

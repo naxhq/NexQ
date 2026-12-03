@@ -83,6 +83,10 @@
         "label": "JSON",
         "description": "结构化数据导出"
       }
+    },
+    "scenarioFormats": {
+      "studyNotes": "学习笔记",
+      "meetingMinutes": "会议纪要"
     }
   },
   "summary": {

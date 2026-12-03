@@ -267,6 +267,7 @@
     "stopFailed": "无法停止回答：{{error}}",
     "itemFailed": "无法更改该项目：{{error}}",
     "meetingUseFailed": "无法使用该会议：{{error}}",
-    "meetingLeaveOutFailed": "无法排除该会议：{{error}}"
+    "meetingLeaveOutFailed": "无法排除该会议：{{error}}",
+    "toolNotRun": "{{server}}：{{tool}} 未运行：{{reason}}"
   }
 }

@@ -187,8 +187,6 @@
   "language": {
     "label": "Transcription language",
     "help": "The language people speak. Both sides use it unless one has its own in Audio & Devices. Auto-detect only works with some engines.",
-    "default": "English (US)",
-    "auto": "Auto-detect",
     "ownNote": "{{side}}: {{language}}, set in Audio & Devices.",
     "themSet": "Them (set in Audio & Devices)",
     "roomSet": "Room (set in Audio & Devices)",

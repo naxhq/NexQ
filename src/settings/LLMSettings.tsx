@@ -22,7 +22,7 @@ import { ProviderCard, type StatusTone } from "./ProviderCard";
 import { SettingsSection } from "./SettingsSection";
 import { requestOptionFields } from "../lib/llmRequestOptions";
 import { useAgentStore } from "../stores/agentStore";
-import { useT } from "../i18n";
+import i18n, { useT } from "../i18n";
 import { Button, IconButton, Select, SettingRow, Tooltip } from "../ui";
 import {
   CheckCircle,
@@ -52,13 +52,13 @@ const PROVIDER_DISPLAY: Record<LLMProviderType, { label: string; requiresKey: bo
   groq: { label: "Groq", requiresKey: true, isLocal: false },
   gemini: { label: "Google Gemini", requiresKey: true, isLocal: false },
   openrouter: { label: "OpenRouter", requiresKey: true, isLocal: false },
-  custom: { label: "Custom", requiresKey: false, isLocal: false },
+  custom: { get label() { return i18n.t("common:llm.custom"); }, requiresKey: false, isLocal: false },
   // Not in ALL_PROVIDERS: it gets its own "Subscription (local CLI)" group.
   // isLocal is false here because that flag drives the local-server hints below.
-  claude_cli: { label: "Claude (subscription)", requiresKey: false, isLocal: false },
+  claude_cli: { get label() { return i18n.t("app:agentChip.cardTitleSubscription", { name: "Claude" }); }, requiresKey: false, isLocal: false },
   // Subscription CLI agents (cards in CliAgentSettings).
-  antigravity_cli: { label: "Antigravity (subscription)", requiresKey: false, isLocal: false },
-  codex_cli: { label: "Codex (subscription)", requiresKey: false, isLocal: false },
+  antigravity_cli: { get label() { return i18n.t("app:agentChip.cardTitleSubscription", { name: "Antigravity" }); }, requiresKey: false, isLocal: false },
+  codex_cli: { get label() { return i18n.t("app:agentChip.cardTitleSubscription", { name: "Codex" }); }, requiresKey: false, isLocal: false },
   opencode_cli: { label: "OpenCode", requiresKey: false, isLocal: false },
 };
 

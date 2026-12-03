@@ -59,7 +59,7 @@ describe("SideLanguagePicker", () => {
         <SideLanguagePicker side="them" />
       </>,
     );
-    expect(chip(/You language: English \(US\)/)).toHaveTextContent("EN-US");
+    expect(chip(/You language: American English/)).toHaveTextContent("EN-US");
     expect(chip(/Them language: French/)).toHaveTextContent("FR-FR");
   });
 
@@ -74,7 +74,7 @@ describe("SideLanguagePicker", () => {
     fireEvent.click(chip(/Them language/));
     expect(screen.getByRole("dialog", { name: "Them language" })).toBeInTheDocument();
     const radios = screen.getAllByRole("radio");
-    expect(radios[0]).toHaveAccessibleName("Default: English (US)");
+    expect(radios[0]).toHaveAccessibleName("Default: American English");
     expect(radios[1]).toHaveAccessibleName("Auto-detect");
     expect(radios[0]).toHaveAttribute("aria-checked", "true");
     expect(document.activeElement).toBe(radios[0]);

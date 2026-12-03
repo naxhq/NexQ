@@ -6,7 +6,8 @@
     "errorOverlay": "オーバーレイを読み込めませんでした",
     "errorLauncher": "ランチャーを読み込めませんでした",
     "errorWizard": "セットアップウィザードを読み込めませんでした",
-    "errorSettings": "設定を読み込めませんでした"
+    "errorSettings": "設定を読み込めませんでした",
+    "transcriptLinesUnsaved_other": "{{count}}行の文字起こしを保存できませんでした。会議はまだ開いています。もう一度「終了」を押してください。"
   },
   "common": {
     "close": "閉じる",
@@ -318,7 +319,8 @@
     "generateFailed": "AIの回答を生成できませんでした",
     "notOnScreen": "これらの行は画面に表示されていません。文字起こしを開いて確認してください。",
     "tooManyLines": "一度に選択できる文字起こしの行は、最大{{max}}行です。追加するには、いくつかを解除してください。",
-    "tooMuchText": "1回のリクエストで送れるテキストの量を超えています。選択する行を減らしてください。"
+    "tooMuchText": "1回のリクエストで送れるテキストの量を超えています。選択する行を減らしてください。",
+    "selectedLines_other": "{{count}}行を選択中"
   },
   "postMeeting": {
     "unknownError": "不明なエラー",
@@ -439,13 +441,13 @@
       "live": "自動要約とAIタイトルは、今後、各会議の最中と後に{{provider}}で実行されます。"
     },
     "summary": {
-      "after": "自動要約は、今後、各会議の後に{{provider}}で実行されます。",
-      "live": "自動要約は、今後、各会議の後に{{provider}}で実行されます。"
+      "after": "自動要約は、今後、各会議の後に{{provider}}で実行されます。"
     },
     "titles": {
       "after": "AIタイトルは、今後、各会議の後に{{provider}}で実行されます。",
       "live": "AIタイトルは、今後、各会議の最中と後に{{provider}}で実行されます。"
-    }
+    },
+    "settings": "設定"
   },
   "pills": {
     "documents_other": "{{count}}件のドキュメント",

@@ -6,7 +6,8 @@
     "errorOverlay": "无法加载悬浮窗",
     "errorLauncher": "无法加载启动器",
     "errorWizard": "无法加载设置向导",
-    "errorSettings": "无法加载设置"
+    "errorSettings": "无法加载设置",
+    "transcriptLinesUnsaved_other": "有 {{count}} 行转录文本未能保存。会议仍处于打开状态。请再次点击“结束”。"
   },
   "common": {
     "close": "关闭",
@@ -318,7 +319,8 @@
     "generateFailed": "无法生成 AI 回复",
     "notOnScreen": "这些行不在屏幕上。请打开转录文本查看。",
     "tooManyLines": "一次最多可选择 {{max}} 行转录文本。请清除一些后再添加。",
-    "tooMuchText": "文字量超出一次请求可承载的范围。请少选几行。"
+    "tooMuchText": "文字量超出一次请求可承载的范围。请少选几行。",
+    "selectedLines_other": "已选择 {{count}} 行"
   },
   "postMeeting": {
     "unknownError": "未知错误",
@@ -439,13 +441,13 @@
       "live": "自动摘要和 AI 标题现在会在每场会议期间及结束后使用 {{provider}} 运行。"
     },
     "summary": {
-      "after": "自动摘要现在会在每场会议结束后使用 {{provider}} 运行。",
-      "live": "自动摘要现在会在每场会议结束后使用 {{provider}} 运行。"
+      "after": "自动摘要现在会在每场会议结束后使用 {{provider}} 运行。"
     },
     "titles": {
       "after": "AI 标题现在会在每场会议结束后使用 {{provider}} 运行。",
       "live": "AI 标题现在会在每场会议期间及结束后使用 {{provider}} 运行。"
-    }
+    },
+    "settings": "设置"
   },
   "pills": {
     "documents_other": "{{count}} 份文档",

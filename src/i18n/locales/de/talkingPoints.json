@@ -69,7 +69,7 @@
     "titleField": "Notiztitel",
     "untitledPlaceholder": "Notiz ohne Titel",
     "useAsContext": "Als KI-Kontext verwenden",
-    "contextInfoLabel": "Zur Verwendung dieser Notiz als KI-Kontext",
+    "contextInfoLabel": "die Verwendung dieser Notiz als KI-Kontext",
     "contextInfo": "Live-Antworten und der Chat im Arbeitsbereich können auf diese Notiz zurückgreifen.",
     "moreMenu": "Mehr zu dieser Notiz",
     "exportMarkdown": "Als Markdown exportieren",
@@ -119,7 +119,7 @@
   "section": {
     "title": "Gesprächspunkte",
     "info": "Notizen, die Sie während eines Gesprächs vor sich haben möchten und auf die Antworten zurückgreifen können, wenn Sie Als KI-Kontext verwenden einschalten.",
-    "infoLabel": "Zu Gesprächspunkten",
+    "infoLabel": "die Gesprächspunkte",
     "newNote": "Neue Notiz",
     "loadFailed": "Die Gesprächspunkte wurden nicht geladen: {{error}}",
     "none": "Noch keine Notizen.",

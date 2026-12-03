@@ -187,8 +187,6 @@
   "language": {
     "label": "Transkriptionssprache",
     "help": "Die Sprache, die gesprochen wird. Beide Seiten verwenden sie, sofern eine nicht unter Audio und Geräte ihre eigene hat. Die automatische Erkennung funktioniert nur mit einigen Engines.",
-    "default": "Englisch (USA)",
-    "auto": "Automatisch erkennen",
     "ownNote": "{{side}}: {{language}}, festgelegt unter Audio und Geräte.",
     "themSet": "„Andere“ (festgelegt unter Audio und Geräte)",
     "roomSet": "„Raum“ (festgelegt unter Audio und Geräte)",

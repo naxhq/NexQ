@@ -33,6 +33,7 @@ export function postMeetingNotice(i: PostMeetingNoticeInput): PostMeetingNotice 
   // Titles also run during the meeting, but only with a cloud or subscription AI.
   const live = i.aiTitles && !isLocalLlm(i.llmProvider, i.customLlmBaseUrl);
   const what = i.autoSummary && i.aiTitles ? "both" : i.autoSummary ? "summary" : "titles";
-  const when = live ? "live" : "after";
+  // Only the titles run during a meeting, so a summary-only notice has no "live" wording.
+  const when = live && what !== "summary" ? "live" : "after";
   return { show: true, message: i18n.t(`app:postMeetingNotice.${what}.${when}`, { provider }) };
 }

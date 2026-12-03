@@ -70,7 +70,7 @@
     "titleField": "Título de la nota",
     "untitledPlaceholder": "Nota sin título",
     "useAsContext": "Usar como contexto de IA",
-    "contextInfoLabel": "Acerca de usar esta nota como contexto de IA",
+    "contextInfoLabel": "usar esta nota como contexto de IA",
     "contextInfo": "Las respuestas en vivo y el chat del espacio de trabajo pueden basarse en esta nota.",
     "moreMenu": "Más opciones de esta nota",
     "exportMarkdown": "Exportar como Markdown",
@@ -121,7 +121,7 @@
   "section": {
     "title": "Puntos a tratar",
     "info": "Notas que quieres tener delante durante una llamada y en las que pueden basarse las respuestas cuando activas Usar como contexto de IA.",
-    "infoLabel": "Acerca de los puntos a tratar",
+    "infoLabel": "los puntos a tratar",
     "newNote": "Nota nueva",
     "loadFailed": "No se cargaron los puntos a tratar: {{error}}",
     "none": "Todavía no hay notas.",

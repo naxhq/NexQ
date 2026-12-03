@@ -297,6 +297,7 @@
     "stopFailed": "Impossible d'arrêter la réponse : {{error}}",
     "itemFailed": "Impossible de modifier cet élément : {{error}}",
     "meetingUseFailed": "Impossible d'utiliser cette réunion : {{error}}",
-    "meetingLeaveOutFailed": "Impossible d'exclure cette réunion : {{error}}"
+    "meetingLeaveOutFailed": "Impossible d'exclure cette réunion : {{error}}",
+    "toolNotRun": "{{server}} : {{tool}} n'a pas été exécuté : {{reason}}"
   }
 }

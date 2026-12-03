@@ -297,6 +297,7 @@
     "stopFailed": "Não foi possível parar a resposta: {{error}}",
     "itemFailed": "Não foi possível alterar esse item: {{error}}",
     "meetingUseFailed": "Não foi possível usar essa reunião: {{error}}",
-    "meetingLeaveOutFailed": "Não foi possível deixar essa reunião de fora: {{error}}"
+    "meetingLeaveOutFailed": "Não foi possível deixar essa reunião de fora: {{error}}",
+    "toolNotRun": "{{server}}: {{tool}} não foi executado: {{reason}}"
   }
 }

@@ -297,6 +297,7 @@
     "stopFailed": "No se pudo detener la respuesta: {{error}}",
     "itemFailed": "No se pudo cambiar ese elemento: {{error}}",
     "meetingUseFailed": "No se pudo usar esa reunión: {{error}}",
-    "meetingLeaveOutFailed": "No se pudo excluir esa reunión: {{error}}"
+    "meetingLeaveOutFailed": "No se pudo excluir esa reunión: {{error}}",
+    "toolNotRun": "{{server}}: {{tool}} no se ejecutó: {{reason}}"
   }
 }

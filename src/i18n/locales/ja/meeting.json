@@ -83,6 +83,10 @@
         "label": "JSON",
         "description": "構造化データのエクスポート"
       }
+    },
+    "scenarioFormats": {
+      "studyNotes": "学習ノート",
+      "meetingMinutes": "議事録"
     }
   },
   "summary": {

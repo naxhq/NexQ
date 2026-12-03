@@ -33,7 +33,6 @@
   "language": {
     "label": "Idioma da transcrição",
     "help": "O idioma em que os dois lados são escritos, a menos que um lado escolha o seu. A detecção automática funciona só com alguns mecanismos.",
-    "default": "Inglês (EUA)",
     "and": "e",
     "defaultOption": "Padrão: {{language}}",
     "autoWontWorkOne": "A detecção automática não funciona para {{sides}}. Veja o cartão dele abaixo ou escolha um idioma.",

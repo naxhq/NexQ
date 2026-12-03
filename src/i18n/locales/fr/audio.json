@@ -33,7 +33,6 @@
   "language": {
     "label": "Langue de transcription",
     "help": "La langue dans laquelle les deux côtés sont transcrits, sauf si un côté choisit la sienne. La détection automatique ne fonctionne qu'avec quelques moteurs.",
-    "default": "anglais (États-Unis)",
     "and": "et",
     "defaultOption": "Par défaut : {{language}}",
     "autoWontWorkOne": "Détection automatique impossible pour : {{sides}}. Voir sa carte ci-dessous, ou choisissez une langue.",

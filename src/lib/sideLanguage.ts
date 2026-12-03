@@ -1,12 +1,13 @@
 // Per-side transcription language, shared by Settings > Audio & Devices and the
 // meeting overlay: one way to store a side's language and one way to judge it.
 
+import i18n from "../i18n";
 import type { MeetingAudioConfig, PartyAudioConfig } from "./types";
 import {
   AUTO_STT_LANGUAGE,
-  STT_LANGUAGES,
   autoDetectProblem,
   sideLanguageHint,
+  sttLanguageName,
   type AutoDetectModels,
   type SideLanguageHint,
 } from "./sttLanguages";
@@ -52,12 +53,12 @@ export function sideNotice(problems: SideProblems): SideLanguageHint | null {
   return problems.auto ? { tone: "warning", text: problems.auto } : problems.hint;
 }
 
-/** "English (US)" for "en-US"; an unknown value is shown as it is. */
+/** "American English" for "en-US" (in the UI language); an unknown value is shown as it is. */
 export function languageLabel(value: string): string {
-  return STT_LANGUAGES.find((l) => l.value === value)?.label ?? value;
+  return sttLanguageName(value);
 }
 
-/** A few characters for a chip: "Auto", "EN-US". */
+/** A few characters for a chip: "Auto" (from the catalog), "EN-US". */
 export function languageShortLabel(value: string): string {
-  return value === AUTO_STT_LANGUAGE ? "Auto" : value.toUpperCase();
+  return value === AUTO_STT_LANGUAGE ? i18n.t("common:language.autoShort") : value.toUpperCase();
 }

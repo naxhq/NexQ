@@ -114,7 +114,7 @@ const LLM_PROVIDER_OPTIONS: {
   { value: "groq", label: "Groq", IconComponent: Zap, requiresKey: true, isLocal: false },
   { value: "gemini", label: "Gemini", IconComponent: Cloud, requiresKey: true, isLocal: false },
   { value: "openrouter", label: "OpenRouter", IconComponent: Globe, requiresKey: true, isLocal: false },
-  { value: "custom", label: "Custom", IconComponent: HardDrive, requiresKey: false, isLocal: false },
+  { value: "custom", get label() { return LLM_LABELS.custom; }, IconComponent: HardDrive, requiresKey: false, isLocal: false },
 ];
 
 function formatModel(model: string): string {

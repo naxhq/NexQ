@@ -85,6 +85,10 @@
         "label": "JSON",
         "description": "Exportación de datos estructurados"
       }
+    },
+    "scenarioFormats": {
+      "studyNotes": "Apuntes de estudio",
+      "meetingMinutes": "Acta de la reunión"
     }
   },
   "summary": {
