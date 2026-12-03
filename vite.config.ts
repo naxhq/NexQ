@@ -11,6 +11,8 @@ export default defineConfig(async () => ({
       "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
+  // Catalogs and other JSON become a string for JSON.parse, which the engine reads faster than an object literal.
+  json: { stringify: true },
   test: {
     environment: "jsdom",
     setupFiles: ["src/test/setup.ts"],
