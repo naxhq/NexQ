@@ -3,6 +3,7 @@
 export { Menu, type MenuItemSpec, type MenuProps, type MenuTriggerProps } from "./Menu";
 export { Select, Combobox, type SelectOption, type SelectProps } from "./Select";
 export { Tooltip, TooltipBubble, TOOLTIP_GRACE_MS, type TooltipProps } from "./Tooltip";
+export { TruncateTip, type TruncateTipProps } from "./TruncateTip";
 export { HelpTip, HELP_HOVER_DELAY_MS, type HelpContent, type HelpTipProps } from "./HelpTip";
 export { Term, type TermProps } from "./Term";
 export { SettingRow, type SettingRowProps, type SettingRowIds } from "./SettingRow";

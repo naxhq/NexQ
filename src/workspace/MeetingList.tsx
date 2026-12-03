@@ -157,11 +157,11 @@ export function MeetingList({
             { value: "everywhere", label: t("meetings.everywhere") },
           ]}
         />
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <p className="ui-meta min-w-0 truncate text-muted-foreground" aria-live="polite">
             {loading && meetings.length === 0 ? t("meetings.loading") : countText}
           </p>
-          <div className="flex shrink-0 items-center gap-0.5">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-0.5">
           <Tooltip content={t("help.addRecording")}>
             <Button variant="ghost" size="sm" onClick={() => showImport()} aria-label={t("meetings.addRecordingLabel")}>
               <FileAudio className="h-3 w-3" aria-hidden="true" />

@@ -230,15 +230,15 @@ export function VocabularySettings() {
             <h2 className="ui-section">{t("usedNow.heading")}</h2>
             <HelpTip label={t("usedNow.heading")} term="vocabulary" body={t("usedNow.help")} className="ml-0.5" />
           </div>
-          <ul className="mt-2 flex flex-col gap-1.5">
+          <ul className="mt-2 grid grid-cols-[max-content_1fr] items-baseline gap-x-3 gap-y-1.5">
             {lines.map(({ side, use }) => (
-              <li key={side} className="ui-body flex items-baseline gap-3">
-                <span className="w-12 shrink-0 font-medium">{t(`usedNow.sides.${side}`)}</span>
+              <li key={side} role="listitem" className="ui-body contents">
+                <span className="font-medium">{t(`usedNow.sides.${side}`)}</span>
                 <span className="text-muted-foreground">{t(use.key, use.values)}</span>
               </li>
             ))}
-            <li className="ui-body flex items-baseline gap-3">
-              <span className="w-12 shrink-0 font-medium">{t("usedNow.sides.ai")}</span>
+            <li role="listitem" className="ui-body contents">
+              <span className="font-medium">{t("usedNow.sides.ai")}</span>
               <span className="text-muted-foreground">
                 {usage ? t("usedNow.aiDetail", { n: usage.ai, total: usage.total }) : t("usedNow.aiDetailLoading")}
               </span>

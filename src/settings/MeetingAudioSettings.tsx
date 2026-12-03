@@ -423,7 +423,7 @@ export function MeetingAudioSettings() {
 
       {/* ── Quick Presets ── */}
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/20 bg-card/40 px-4 py-2.5">
-        <div role="group" aria-label={t("presets.label")} className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+        <div role="group" aria-label={t("presets.label")} className="flex min-w-0 flex-1 basis-72 flex-wrap items-center gap-2">
           <span className="mr-1 shrink-0 text-meta font-semibold uppercase tracking-wider text-muted-foreground/60">
             {t("presets.label")}
           </span>
@@ -480,7 +480,7 @@ export function MeetingAudioSettings() {
       )}
 
       {/* ── Main two-panel: YOU | THEM ── */}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-4">
         <PartyPanel
           label={youName}
           description={t("party.youDescription")}

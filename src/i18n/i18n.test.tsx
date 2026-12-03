@@ -27,8 +27,15 @@ describe("pseudo-locale", () => {
     expect(out).toContain("<0>");
     expect(out).toContain("</0>");
     const plain = "Hello , click now".length;
-    const pad = out.match(/~+/)![0].length;
+    const pad = (out.match(/~/g) ?? []).length;
     expect(pad).toBe(Math.ceil(plain * 0.4));
+  });
+
+  it("breaks a long pad into short runs so it wraps like words instead of overflowing a narrow box", () => {
+    const out = pseudoize("A fairly long label that needs a long pad");
+    const runs = out.slice(out.indexOf(" ~") + 1, -1).split("​");
+    expect(runs.length).toBeGreaterThan(1);
+    for (const run of runs) expect(run).toMatch(/^~{1,6}$/);
   });
 
   it("walks nested catalogs and keeps plural key names", () => {

@@ -80,13 +80,13 @@ export function ProviderCard({
           : "border-border/50 hover:border-border hover:bg-accent/50"
       } ${viewing ? "ring-2 ring-foreground/25 ring-offset-1 ring-offset-card" : ""}`}
     >
-      <div className="flex w-full items-center gap-1.5">
+      <div className="flex w-full min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
         {icon}
-        <span className="text-xs font-medium truncate">{name}</span>
+        <span className="min-w-0 truncate text-xs font-medium">{name}</span>
         {inUse && <InUsePill />}
       </div>
       {detail && (
-        <span className="mt-0.5 text-meta text-muted-foreground line-clamp-1">{detail}</span>
+        <span className="mt-0.5 text-meta text-muted-foreground line-clamp-2">{detail}</span>
       )}
       <span className="mt-1.5 flex w-full items-center gap-1.5 text-meta text-muted-foreground">
         <span
@@ -95,7 +95,7 @@ export function ProviderCard({
           aria-hidden="true"
           className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_DOT_CLASS[status.tone]}`}
         />
-        <span className="truncate">{status.label}</span>
+        <span className="min-w-0 break-words">{status.label}</span>
       </span>
     </button>
   );

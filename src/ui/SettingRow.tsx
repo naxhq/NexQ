@@ -46,11 +46,12 @@ export function SettingRow({ label, description, help, disabledReason, disabled,
       data-help-row=""
       className={cn(
         "group/row flex gap-x-4 gap-y-2 py-2.5",
-        layout === "inline" ? "items-start justify-between" : "flex-col",
+        // The control goes under the text when the row is too narrow for both (a long label, a small window).
+        layout === "inline" ? "flex-wrap items-start justify-between" : "flex-col",
         className,
       )}
     >
-      <div className={cn("min-w-0", layout === "inline" && "flex-1", disabled && "opacity-60")}>
+      <div className={cn("min-w-0", layout === "inline" && "min-w-[12rem] flex-1", disabled && "opacity-60")}>
         <div className="flex items-center">
           <label id={ids.labelId} htmlFor={ids.controlId} className="ui-body min-w-0 text-foreground">
             {label}
@@ -68,7 +69,7 @@ export function SettingRow({ label, description, help, disabledReason, disabled,
           </p>
         )}
       </div>
-      <div className={cn(layout === "inline" && "shrink-0")}>{typeof children === "function" ? children(ids) : children}</div>
+      <div className={cn(layout === "inline" && "max-w-full shrink-0")}>{typeof children === "function" ? children(ids) : children}</div>
     </div>
   );
 }

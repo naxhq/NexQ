@@ -86,9 +86,9 @@ export function SpeakerNamingBanner() {
       {/* Header row */}
       <div className="flex items-center gap-2 mb-2">
         <UserPlus className="h-3.5 w-3.5 shrink-0 text-purple-400" />
-        <span className="text-xs text-muted-foreground/80">
+        <span className="min-w-0 text-xs text-muted-foreground/80">
           {t("speakerNaming.detected")}
-          <span className="ml-1 font-semibold text-purple-400">{defaultName}</span>
+          <span className="ml-1 break-words font-semibold text-purple-400">{defaultName}</span>
         </span>
         <Tooltip content={t("speakerNaming.dismissHelp")}>
           <button
@@ -103,9 +103,9 @@ export function SpeakerNamingBanner() {
       </div>
 
       {/* Two-action row */}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {/* Left: Name this speaker */}
-        <div className="flex-1 rounded-md bg-white/[0.03] border border-white/[0.06] p-2">
+        <div className="min-w-0 flex-1 basis-44 rounded-md bg-white/[0.03] border border-white/[0.06] p-2">
           <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/50 mb-1.5">
             {t("speakerNaming.nameThis")}
           </div>
@@ -130,7 +130,7 @@ export function SpeakerNamingBanner() {
 
         {/* Right: Merge into existing */}
         {mergeTargets.length > 0 && (
-          <div className="flex-1 rounded-md bg-white/[0.03] border border-white/[0.06] p-2">
+          <div className="min-w-0 flex-1 basis-44 rounded-md bg-white/[0.03] border border-white/[0.06] p-2">
             <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/50 mb-1.5">
               {t("speakerNaming.actuallyThis")}
             </div>

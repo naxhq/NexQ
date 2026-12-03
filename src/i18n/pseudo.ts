@@ -21,7 +21,9 @@ export function pseudoize(text: string): string {
     .map((part, i) => (i % 2 === 1 ? part : part.replace(/[A-Za-z]/g, (c) => ACCENTS[c] ?? c)))
     .join("");
   const visible = text.replace(KEEP, "").length;
-  const pad = "~".repeat(Math.ceil(visible * 0.4));
+  // A zero-width space every 6 tildes lets the padding wrap like words do; one unbreakable run would
+  // overflow a narrow box that real (longer) text would simply wrap inside.
+  const pad = (("~".repeat(Math.ceil(visible * 0.4)).match(/.{1,6}/g) ?? []) as string[]).join("​");
   return `[${body}${pad ? ` ${pad}` : ""}]`;
 }
 

@@ -85,7 +85,7 @@ export function CalendarSettings() {
     <div className="space-y-2 rounded-xl border border-border/30 bg-card/50 p-5">
       <div className="flex gap-2.5">
         <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <div>
+        <div className="min-w-0 flex-1">
           <h3 className="text-sm font-medium text-foreground">{t("title")}</h3>
           <p className="mt-0.5 text-xs text-muted-foreground">{t("intro")}</p>
         </div>

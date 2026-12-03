@@ -5,7 +5,7 @@ import { renameMeeting, setMeetingKeep } from "../../lib/ipc";
 import { useMeetingStore } from "../../stores/meetingStore";
 import { showToast } from "../../stores/toastStore";
 import { KEEP_TOOLTIP } from "../../lib/retentionConfig";
-import { Tooltip } from "../../ui";
+import { Tooltip, TruncateTip } from "../../ui";
 import i18n, { useT, useFormat } from "../../i18n";
 import { formatRelativeTime, formatDurationLong } from "../../lib/utils";
 import { MoveMeetingMenu } from "../../workspace/MoveMeetingMenu";
@@ -118,7 +118,7 @@ export function MeetingHeader({
   return (
     <div className="border-b border-border/20">
       {/* Row 1: Back + Title + Layout toggle */}
-      <div className="flex items-center gap-3 px-5 pt-3 pb-1.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-5 pt-3 pb-1.5">
         <Tooltip content={t("header.back")}>
           <button
             onClick={onBack}
@@ -129,7 +129,7 @@ export function MeetingHeader({
           </button>
         </Tooltip>
 
-        <div className="group min-w-0 flex-1">
+        <div className="group min-w-[12rem] flex-1">
           {isEditing ? (
             <div className="flex items-center gap-2">
               <input
@@ -156,11 +156,11 @@ export function MeetingHeader({
             </div>
           ) : (
             <div className="flex items-center gap-2 cursor-pointer" onClick={handleStartEdit}>
-              <h2 className="truncate text-sm font-semibold text-foreground">{meeting.title}</h2>
+              <TruncateTip as="h2" text={meeting.title} className="min-w-0 text-sm font-semibold text-foreground" />
               <Pencil className="h-3.5 w-3.5 shrink-0 text-muted-foreground/30 opacity-0 transition-opacity group-hover:opacity-100" />
             </div>
           )}
-          <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground/50">
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground/50">
             <span>{formatRelativeTime(meeting.start_time)}</span>
             <span>&middot;</span>
             <span>{durationDisplay}</span>
