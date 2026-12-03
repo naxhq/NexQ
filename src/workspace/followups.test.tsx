@@ -42,7 +42,7 @@ describe("meeting rows are one quiet line", () => {
     card(meeting({ audio_mode: "in_person", ai_scenario: "interview", has_summary: true }), { isFavorite: true });
     const row = screen.getByRole("button", { name: /^Meeting:/ });
     expect(row).toHaveTextContent("In person");
-    expect(row).toHaveTextContent("interview");
+    expect(row).toHaveTextContent("Interview");
     expect(row).toHaveTextContent("Summary");
     expect(screen.getByRole("button", { name: "Remove from favorites" })).toHaveAttribute("aria-pressed", "true");
   });

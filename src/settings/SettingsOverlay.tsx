@@ -309,7 +309,7 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
   return (
     <div className="flex h-full w-full bg-background">
       {/* Sidebar */}
-      <aside className="flex w-60 shrink-0 flex-col border-r border-border/30 bg-card/50">
+      <aside className="flex w-64 shrink-0 flex-col border-r border-border/30 bg-card/50">
         {/* Back Button */}
         <div className="flex items-center gap-3 border-b border-border/20 px-4 py-4">
           <Tooltip content={t("nav.backHelp")}>

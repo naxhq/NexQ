@@ -198,7 +198,7 @@ export function MeetingHeader({
         )}
         {stats.speakerBreakdown.map((s) => {
           const Icon = s.speaker === "User" || s.speaker === "Interviewer" ? Mic : Volume2;
-          const label = s.speaker === "User" ? t("header.stats.you") : s.speaker;
+          const label = s.speaker === "User" ? t("header.stats.you") : s.speaker === "Them" || s.speaker === "Interviewer" ? t("header.stats.them") : s.speaker;
           return <Stat key={s.speaker} icon={<Icon className={`h-3.5 w-3.5 ${s.color}`} />} label={label} value={`${s.percentage}%`} />;
         })}
         {stats.aiCount > 0 && (
