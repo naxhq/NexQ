@@ -1,0 +1,39 @@
+   Compiling nexq v3.3.0 (D:\VahidVibeProject\NexQ\.claude\worktrees\agent-aebb54829b884557b\src-tauri)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 58s
+     Running unittests src\lib.rs (D:/cargo-targets/w34-audio\debug\deps\nexq_lib-1acf682157dc562a.exe)
+
+running 31 tests
+test audio::per_app::tests::a_stalled_loop_gets_its_silence_in_bounded_pieces ... ok
+test audio::per_app::tests::a_short_blip_of_not_running_is_never_reported ... ok
+test audio::per_app::tests::an_app_that_closes_is_reported_after_a_moment_and_a_restart_starts_fresh ... ok
+test audio::per_app::tests::an_app_that_goes_quiet_is_reported_once_and_audio_clears_it ... ok
+test audio::per_app::tests::an_app_that_never_made_a_sound_is_silent_after_the_same_wait ... ok
+test audio::per_app::tests::a_browser_in_a_silent_call_is_still_offered ... ok
+test audio::per_app::tests::display_names_come_from_known_apps_else_the_file_name ... ok
+test audio::per_app::tests::a_process_tree_is_one_row_and_playing_if_any_process_plays ... ok
+test audio::per_app::tests::auto_without_a_detected_call_still_finds_a_desktop_call_app_that_plays ... ok
+test audio::per_app::tests::an_app_with_an_idle_audio_session_is_offered_and_one_without_is_not ... ok
+test audio::per_app::tests::every_app_the_detector_recognizes_can_be_captured ... ok
+test audio::per_app::tests::auto_without_a_call_captures_everything_and_says_so ... ok
+test audio::per_app::tests::every_known_browser_is_offered_while_it_runs ... ok
+test audio::per_app::tests::silence_is_filled_by_the_clock_only_while_no_packets_arrive ... ok
+test audio::per_app::tests::a_chosen_app_is_found_by_exe_name_and_reattached_when_it_restarts ... ok
+test audio::per_app::tests::auto_follows_the_detected_call_apps_process ... ok
+test audio::per_app::tests::a_meet_call_with_an_idle_chrome_and_a_playing_edge_attaches_to_edge ... ok
+test audio::per_app::tests::a_web_call_targets_the_browsers_root_process_with_its_tree ... ok
+test audio::per_app::tests::the_browser_the_detector_saw_the_call_in_wins_over_the_order_and_the_audio ... ok
+test audio::per_app::tests::the_full_loopback_is_them_only_when_the_route_says_so ... ok
+test audio::per_app::tests::a_detected_call_whose_app_isnt_running_captures_everything_with_a_note ... ok
+test audio::per_app::tests::all_system_audio_is_the_default_and_a_config_without_it_loads ... ok
+test audio::per_app::tests::the_meter_of_an_app_is_its_loudest_process_and_never_nexq ... ok
+test audio::per_app::tests::with_two_browser_instances_the_one_playing_audio_is_the_root ... ok
+test audio::per_app::tests::per_app_needs_windows_11 ... ok
+test audio::per_app::tests::status_serializes_for_the_frontend ... ok
+test audio::per_app::tests::nexq_is_never_a_target_nor_listed ... ok
+test audio::per_app::tests::the_picker_lists_running_call_apps_then_apps_that_play ... ok
+test audio::per_app::tests::opposite_channels_cancel_in_the_downmix_and_bad_floats_are_silence ... ok
+test audio::per_app::tests::the_conversion_keeps_its_place_across_packets ... ok
+test audio::per_app::tests::a_stereo_f32_packet_becomes_16k_mono ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 2752 filtered out; finished in 0.01s
+

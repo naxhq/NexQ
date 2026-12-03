@@ -62,7 +62,7 @@ pub fn get_per_app_support() -> PerAppSupport {
     per_app::support()
 }
 
-/// Running call apps and apps playing audio now, with icons (NexQ left out).
+/// Running call apps, running browsers and every app with an audio session (playing or idle), with icons (NexQ left out).
 #[command]
 pub async fn list_audio_apps() -> Result<Vec<AudioApp>, String> {
     #[cfg(target_os = "windows")]
@@ -70,7 +70,7 @@ pub async fn list_audio_apps() -> Result<Vec<AudioApp>, String> {
         tokio::task::spawn_blocking(|| {
             use crate::audio::process_loopback as backend;
             let procs = backend::list_processes();
-            let mut apps = per_app::list_apps(&procs, &backend::playing_pids(), std::process::id());
+            let mut apps = per_app::list_apps(&procs, &backend::audio_sessions(), std::process::id());
             for app in &mut apps {
                 app.icon = procs
                     .iter()

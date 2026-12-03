@@ -91,6 +91,13 @@ pub fn playing_pids() -> Vec<u32> {
         .unwrap_or_default()
 }
 
+/// Every process that has an audio session, playing or idle.
+pub fn audio_sessions() -> Vec<per_app::SessionPid> {
+    super::session_monitor::enumerate_audio_sessions()
+        .map(|sessions| sessions.into_iter().map(|s| per_app::SessionPid { pid: s.pid, active: s.is_active }).collect())
+        .unwrap_or_default()
+}
+
 /// The full path of a process's executable.
 pub fn process_exe_path(pid: u32) -> Option<String> {
     use windows::Win32::Foundation::CloseHandle;

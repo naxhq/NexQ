@@ -2,7 +2,6 @@
 // Two panels, You (left) and Them (right), then Speakers, recording, echo cancellation and the levels.
 
 import { useEffect, useState, useCallback, useRef } from "react";
-import { listen } from "@tauri-apps/api/event";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
 import { freshInstallAudioConfig } from "../lib/freshInstall";
@@ -16,15 +15,7 @@ import {
   type SideLanguageHint,
 } from "../lib/sttLanguages";
 import { sideLanguageProblems, updatePartyConfig } from "../lib/sideLanguage";
-import {
-  listAudioDevices,
-  setRecordingEnabled,
-  hasApiKey,
-  listLocalSTTEngines,
-  startDeviceMonitor,
-  stopDeviceMonitor,
-  type DevicePeakLevel,
-} from "../lib/ipc";
+import { listAudioDevices, setRecordingEnabled, hasApiKey, listLocalSTTEngines } from "../lib/ipc";
 import { hasSttCredential } from "../lib/whisperApi";
 import { showToast } from "../stores/toastStore";
 import type {
@@ -39,11 +30,10 @@ import { useSttSetupIssues } from "../hooks/useSttSetupIssues";
 import { sttSetupBlockMessage, sttSetupShort, type SttSetupIssue } from "../lib/sttSetup";
 import { whisperLiveNote } from "../lib/whisperLive";
 import i18n, { useT } from "../i18n";
-import { HelpTip, IconButton, Select, SettingRow, Switch, Tooltip, type SelectOption } from "../ui";
+import { HelpTip, Select, SettingRow, Switch, Tooltip, type SelectOption } from "../ui";
 import {
   Mic,
   Volume2,
-  RefreshCw,
   Monitor,
   Globe,
   HardDrive,
@@ -58,6 +48,12 @@ import {
 import { BUILT_IN_PRESETS, type MeetingPreset, applyPreset } from "./presets";
 import { SpeakersCard } from "./SpeakersCard";
 import { ThemListenTo } from "./ThemListenTo";
+import { AudioLevelsBox } from "./AudioLevelsBox";
+import { changeListenTo } from "./listenTo";
+import { useAudioMeters } from "../hooks/useAudioMeters";
+import { useAudioApps, useThemSource } from "../hooks/useThemSource";
+import { themLevel, youLevel } from "../lib/audioLevels";
+import { Cell } from "./PartyCell";
 
 // STT provider options (whisper_cpp is a live engine: voice-activity detection plus fast passes)
 const STT_OPTIONS: {
@@ -236,8 +232,10 @@ export function MeetingAudioSettings() {
   const deepgramModel = useConfigStore((s) => s.deepgramConfig.model);
   const inPerson = useMeetingStore((s) => skipYouStt(s.audioMode));
 
-  const [deviceLevels, setDeviceLevels] = useState<Record<string, number>>({});
-  const [devicePeaks, setDevicePeaks] = useState<Record<string, number>>({});
+  // Live levels of every device and app (the device monitor runs while this screen is open), and what Them listens to.
+  const { levels, peaks } = useAudioMeters();
+  const { saved: themSource, status: themStatus, perApp } = useThemSource();
+  const { apps, loaded: appsLoaded } = useAudioApps(true);
 
   const configLoaded = useConfigStore((s) => s._loaded);
   // Shown until the saved config is read: the same local default a fresh install gets, never persisted by this render.
@@ -281,36 +279,6 @@ export function MeetingAudioSettings() {
     loadDevices();
     checkApiKeys();
     loadLocalEngines();
-  }, []);
-
-  // Device monitor: runs for the entire component lifetime, independent of recording state.
-  // During recording, audio_level events supplement this with selected-source PCM levels.
-  useEffect(() => {
-    startDeviceMonitor().catch(() => {});
-
-    const unlistenPromise = listen<DevicePeakLevel[]>("device_levels", (event) => {
-      setDeviceLevels((prev) => {
-        const next = { ...prev };
-        for (const { device_id, level } of event.payload) {
-          next[device_id] = level;
-        }
-        return next;
-      });
-      // Track peak per device with slow decay (used for peak markers on bars)
-      setDevicePeaks((prev) => {
-        const next = { ...prev };
-        for (const { device_id, level } of event.payload) {
-          const cur = next[device_id] ?? 0;
-          next[device_id] = level > cur ? level : cur * 0.95;
-        }
-        return next;
-      });
-    });
-
-    return () => {
-      stopDeviceMonitor().catch(() => {});
-      unlistenPromise.then((unlisten) => unlisten());
-    };
   }, []);
 
   async function loadDevices() {
@@ -482,8 +450,8 @@ export function MeetingAudioSettings() {
         </p>
       )}
 
-      {/* ── Main two-panel: YOU | THEM ── */}
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-4">
+      {/* ── Main two-panel: YOU | THEM. The panels share their rows, so the speech-to-text and language rows sit level. ── */}
+      <div className="-mb-4 grid grid-cols-[repeat(auto-fit,minmax(17rem,1fr))] gap-x-4">
         <PartyPanel
           label={youName}
           description={t("party.youDescription")}
@@ -491,9 +459,9 @@ export function MeetingAudioSettings() {
           role="you"
           icon={<Mic className="h-4 w-4" />}
           party={config.you}
-          level={deviceLevels[config.you.device_id] ?? 0}
-          peak={devicePeaks[config.you.device_id] ?? 0}
-          deviceRow={youDeviceRow}
+          level={youLevel(config.you, devices, levels)}
+          peak={youLevel(config.you, devices, peaks)}
+          deviceRow={<Cell row={2} className="pt-2">{youDeviceRow}</Cell>}
           apiKeyStatus={apiKeyStatus}
           activeWhisperModel={activeWhisperModel}
           localEngines={localEngines}
@@ -507,6 +475,7 @@ export function MeetingAudioSettings() {
           sideName={youName}
           sharedLanguageLabel={sharedLanguageLabel}
           disabled={controlsDisabled}
+          meterRow={3}
           onChange={(updates) => updateParty("you", updates)}
         />
         <PartyPanel
@@ -516,8 +485,8 @@ export function MeetingAudioSettings() {
           role="them"
           icon={<Volume2 className="h-4 w-4" />}
           party={config.them}
-          level={deviceLevels[config.them.device_id] ?? 0}
-          peak={devicePeaks[config.them.device_id] ?? 0}
+          level={themLevel({ them: config.them, source: themSource, status: themStatus, devices, apps, levels })}
+          peak={themLevel({ them: config.them, source: themSource, status: themStatus, devices, apps, levels: peaks })}
           deviceRow={<ThemListenTo them={config.them} devices={devices} loadingDevices={loadingDevices} inPerson={inPerson} disabled={controlsDisabled} />}
           apiKeyStatus={apiKeyStatus}
           activeWhisperModel={activeWhisperModel}
@@ -531,6 +500,7 @@ export function MeetingAudioSettings() {
           sideName={themLabel}
           sharedLanguageLabel={sharedLanguageLabel}
           disabled={controlsDisabled}
+          meterRow={4}
           onChange={(updates) => updateParty("them", updates)}
         />
       </div>
@@ -567,44 +537,28 @@ export function MeetingAudioSettings() {
         </div>
       )}
 
-      {/* ── Levels ── */}
-      <div className="flex flex-col rounded-xl border border-border/20 bg-card/40 p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <div className="flex items-center gap-1">
-            <span className="text-xs font-semibold text-foreground">{t("levels.title")}</span>
-            <div className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" aria-hidden="true" />
-            <HelpTip label={t("levels.title")} body={t("levels.help")} />
-          </div>
-          <Tooltip content={t("levels.refreshHelp")}>
-            <IconButton aria-label={t("levels.refresh")} onClick={loadDevices} disabled={loadingDevices}>
-              <RefreshCw className={`h-3 w-3 ${loadingDevices ? "animate-spin" : ""}`} aria-hidden="true" />
-            </IconButton>
-          </Tooltip>
-        </div>
-        <div className="space-y-1.5">
-          {devices.inputs.map((d) => (
-            <DeviceLevelRow
-              key={`in:${d.id}`}
-              name={d.name}
-              icon={<Mic className="h-3 w-3" />}
-              level={deviceLevels[d.id] ?? 0}
-              peak={devicePeaks[d.id] ?? 0}
-              isSelected={d.id === config.you.device_id || d.id === config.them.device_id}
-            />
-          ))}
-          {devices.outputs.map((d) => (
-            <DeviceLevelRow
-              key={`out:${d.id}`}
-              name={d.name}
-              icon={<Volume2 className="h-3 w-3" />}
-              level={deviceLevels[d.id] ?? 0}
-              peak={devicePeaks[d.id] ?? 0}
-              isSelected={d.id === config.you.device_id || d.id === config.them.device_id}
-            />
-          ))}
-        </div>
-        <p className="mt-2 shrink-0 text-meta text-muted-foreground/60">{t("levels.note")}</p>
-      </div>
+      {/* ── Levels: every device and app, live, and which side uses it ── */}
+      <AudioLevelsBox
+        devices={devices}
+        loadingDevices={loadingDevices}
+        onRefresh={loadDevices}
+        config={config}
+        source={themSource}
+        status={themStatus}
+        apps={apps}
+        appsLoaded={appsLoaded}
+        appsReady={perApp.ready && perApp.supported}
+        appsReason={perApp.ready && !perApp.supported ? (perApp.reason ?? t("listen.needsWindows11Short")) : null}
+        levels={levels}
+        peaks={peaks}
+        inPerson={inPerson}
+        disabled={controlsDisabled}
+        youName={youName}
+        themName={themLabel}
+        onYou={(kind, id) => updateParty("you", { device_id: id, is_input_device: kind === "in" })}
+        onThemDevice={(kind, id) => changeListenTo(kind === "in" ? "mic" : "pc", kind === "in" ? { mic: id } : { output: id })}
+        onThemApp={(app) => changeListenTo("app", { app: { mode: "app", exe: app.exe, name: app.name } })}
+      />
 
       {/* ── Info Callout ── */}
       <div className="flex items-start gap-3 rounded-xl border border-border/20 bg-card/40 px-4 py-3">
@@ -642,6 +596,7 @@ function PartyPanel({
   sideName,
   sharedLanguageLabel,
   disabled = false,
+  meterRow,
   onChange,
 }: {
   label: string;
@@ -674,6 +629,8 @@ function PartyPanel({
   sharedLanguageLabel: string;
   /** The saved config is not read yet: nothing here may be changed. */
   disabled?: boolean;
+  /** The row the level bar sits in: 3 under a single source control (You), 4 under two (Them). */
+  meterRow: 3 | 4;
   onChange: (updates: Partial<PartyAudioConfig>) => void;
 }) {
   const t = useT("audio");
@@ -719,10 +676,10 @@ function PartyPanel({
   ];
 
   return (
-    <div className={`flex flex-col rounded-xl border bg-card/40 ${c.border}`}>
+    <div className={`mb-4 grid grid-rows-subgrid row-span-7 rounded-xl border bg-card/40 pb-3 ${c.border}`}>
 
-      {/* ── Header ── */}
-      <div className={`flex items-center gap-3 rounded-t-xl bg-gradient-to-r ${c.headerGrad} to-transparent border-b border-border/20 px-4 py-3`}>
+      {/* ── Header (row 1) ── */}
+      <div style={{ gridRow: 1 }} className={`flex items-center gap-3 rounded-t-xl bg-gradient-to-r ${c.headerGrad} to-transparent border-b border-border/20 px-4 py-3`}>
         <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${c.iconBg}`}>
           <span className={c.iconColor}>{icon}</span>
         </div>
@@ -746,18 +703,17 @@ function PartyPanel({
             )}
             <span className={`relative inline-flex h-2 w-2 rounded-full transition-colors duration-150 ${isActive ? c.dot : "bg-muted-foreground/20"}`} />
           </span>
-          <span className="w-7 text-right text-meta tabular-nums font-medium text-muted-foreground/60">
+          <span data-testid={`party-level-${role}`} className="w-7 text-right text-meta tabular-nums font-medium text-muted-foreground/60">
             {barWidth}%
           </span>
         </div>
       </div>
 
-      {/* ── Body ── */}
-      <div className="flex flex-col gap-2 p-4">
+      {/* The source: rows 2 and 3 (You has one control, Them has two) */}
+      {deviceRow}
 
-        {deviceRow}
-
-        {/* Level bar — gradient zones */}
+      {/* Level bar, gradient zones: right under this side's own source */}
+      <Cell row={meterRow} className="pt-1">
         <div className="relative h-3 overflow-hidden rounded-full bg-muted/20" aria-hidden="true">
           <div
             className="absolute inset-y-0 left-0 rounded-full audio-level-gradient audio-bar-spring"
@@ -770,8 +726,10 @@ function PartyPanel({
             />
           )}
         </div>
+      </Cell>
 
-        {/* STT Provider */}
+      {/* STT Provider (row 5) */}
+      <Cell row={5}>
         <SettingRow label={t("party.stt")} layout="stacked" help={{ term: "stt", defaultValue: undefined }}>
           <ProviderSelect
             ariaLabel={t("party.sttLabel", { side: sideName })}
@@ -785,25 +743,10 @@ function PartyPanel({
             onChange={handleProviderChange}
           />
         </SettingRow>
+      </Cell>
 
-        {party.stt_provider === "whisper_cpp" && (
-          <p data-testid={`whisper-live-note-${role}`} className="text-meta leading-relaxed text-muted-foreground/70">
-            {whisperLiveNote()}
-          </p>
-        )}
-
-        {setupIssue && (
-          <div role="alert" className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2">
-            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" aria-hidden="true" />
-            <p className="text-meta leading-relaxed text-amber-200/80">
-              <span className="font-semibold text-amber-400">{sttSetupShort()}.</span>{" "}
-              {setupIssue.short}. {sttSetupBlockMessage()}
-              {setupIssue.reason === "model" ? ` ${t("party.sttProvidersTab")}` : "."}
-            </p>
-          </div>
-        )}
-
-        {/* Language for this side alone; empty follows the shared transcription language */}
+      {/* Language for this side alone; empty follows the shared transcription language (row 6) */}
+      <Cell row={6}>
         {showLanguage && (
           <SettingRow
             label={t("party.language")}
@@ -819,6 +762,26 @@ function PartyPanel({
               className="w-full"
             />
           </SettingRow>
+        )}
+      </Cell>
+
+      {/* Notes and warnings about this side (row 7) */}
+      <Cell row={7} className="flex flex-col gap-2 pt-1">
+        {party.stt_provider === "whisper_cpp" && (
+          <p data-testid={`whisper-live-note-${role}`} className="text-meta leading-relaxed text-muted-foreground/70">
+            {whisperLiveNote()}
+          </p>
+        )}
+
+        {setupIssue && (
+          <div role="alert" className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" aria-hidden="true" />
+            <p className="text-meta leading-relaxed text-amber-200/80">
+              <span className="font-semibold text-amber-400">{sttSetupShort()}.</span>{" "}
+              {setupIssue.short}. {sttSetupBlockMessage()}
+              {setupIssue.reason === "model" ? ` ${t("party.sttProvidersTab")}` : "."}
+            </p>
+          </div>
         )}
 
         {/* This side's provider can't handle its language well */}
@@ -853,7 +816,7 @@ function PartyPanel({
             </p>
           </div>
         )}
-      </div>
+      </Cell>
     </div>
   );
 }
@@ -1098,49 +1061,6 @@ function ProviderSelect({
           )}
         </div>
       )}
-    </div>
-  );
-}
-
-// ── Device Level Row ──
-
-function DeviceLevelRow({
-  name,
-  icon,
-  level,
-  peak,
-  isSelected,
-}: {
-  name: string;
-  icon: React.ReactNode;
-  level: number;
-  peak: number;
-  isSelected?: boolean;
-}) {
-  const amplified = Math.min(Math.max(level, 0) * 2.5, 1);
-  const scaled = Math.sqrt(amplified);
-
-  return (
-    <div className="flex items-center gap-2">
-      <span className={isSelected ? "text-primary" : "text-muted-foreground/60"} aria-hidden="true">{icon}</span>
-      <span className={`w-28 truncate text-meta ${isSelected ? "font-medium text-foreground" : "text-muted-foreground/60"}`}>
-        {name}
-      </span>
-      <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-muted/20" aria-hidden="true">
-        <div
-          className="absolute inset-y-0 left-0 rounded-full audio-level-gradient audio-bar-spring"
-          style={{ width: `${scaled * 100}%` }}
-        />
-        {peak > 0.005 && (
-          <div
-            className="absolute inset-y-0 w-[2px] rounded-full bg-foreground/30 transition-all duration-150"
-            style={{ left: `${Math.sqrt(Math.min(peak * 2.5, 1)) * 100}%` }}
-          />
-        )}
-      </div>
-      <span className="w-7 text-right text-meta tabular-nums text-muted-foreground/70">
-        {level > 0.005 ? `${Math.round(scaled * 100)}%` : "—"}
-      </span>
     </div>
   );
 }

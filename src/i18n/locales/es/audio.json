@@ -85,10 +85,19 @@
   },
   "levels": {
     "title": "Niveles",
-    "help": "Volumen en vivo de cada micrófono y salida de este PC, para que veas cuál está captando sonido.",
+    "help": "Volumen en vivo de cada dispositivo y aplicación de este PC. Haz clic en «Tú» u «Otros» en una fila para usarla en ese lado.",
     "refresh": "Actualizar dispositivos",
     "refreshHelp": "Vuelve a buscar micrófonos y salidas, por ejemplo después de conectar unos auriculares.",
-    "note": "Todos los dispositivos, en vivo"
+    "devices": "Dispositivos",
+    "devicesHelp": "Todos los micrófonos y salidas de este PC, en vivo. Elige el de «Tú» y el de «Otros».",
+    "apps": "Aplicaciones",
+    "appsHelp": "Aplicaciones en ejecución o que reproducen sonido. Con «Otros» en una fila oyes solo esa aplicación.",
+    "youTip": "Usar este dispositivo como fuente de «Tú».",
+    "themTip": "Usar este dispositivo para «Otros». Un micrófono se oye como micrófono y una salida como sonido de este PC.",
+    "appThemTip": "«Otros» escucha solo esta aplicación.",
+    "chipName": "{{side}}: {{name}}",
+    "autoNote": "«Otros» sigue la aplicación de llamadas que NexQ encuentra.",
+    "noDevices": "No se encontraron dispositivos"
   },
   "callout": {
     "title": "Dos formas de usarlo.",
@@ -107,11 +116,10 @@
   },
   "listen": {
     "label": "Escuchar",
-    "description": "Lo que escucha la otra parte. Si lo cambias durante una reunión, se aplica al instante y la transcripción sigue funcionando.",
-    "help": "Sonido de este PC es todo lo que reproduce tu PC, que es como NexQ oye una llamada. Una aplicación oye solo esa aplicación, así que la música y otras pestañas quedan fuera (requiere Windows 11). Un micrófono sirve para una sala o un cable virtual.",
-    "pc": "Sonido de este PC",
-    "app": "Una aplicación",
-    "mic": "Un micrófono",
+    "help": "Lo que escucha la otra parte. Si lo cambias durante una reunión, se aplica al instante y la transcripción sigue funcionando.",
+    "pc": "Sonido PC",
+    "app": "Una app",
+    "mic": "Micrófono",
     "needsWindows11": "Una aplicación requiere Windows 11.",
     "needsWindows11Short": "Requiere Windows 11",
     "inPersonNote": "No se usa en una reunión presencial: la sala es un solo micrófono.",
@@ -162,7 +170,10 @@
     "dismiss": "Descartar: {{text}}",
     "switchFailed": "No se pudo cambiar el audio: {{error}}",
     "allSoundHint": "Todo lo que reproduce este PC",
-    "noAppsShort": "No hay ninguna aplicación de llamadas en ejecución y nada más está reproduciendo sonido."
+    "noAppsShort": "No hay ninguna aplicación de llamadas en ejecución y nada más está reproduciendo sonido.",
+    "pcTip": "Todo lo que reproduce este PC, que es como NexQ oye una llamada. También se oyen la música y otras pestañas.",
+    "appTip": "Solo una aplicación, así que la música y otras pestañas quedan fuera. Requiere Windows 11.",
+    "micTip": "Un micrófono para la otra parte, como un micrófono de sala o un cable virtual."
   },
   "speakers": {
     "title": "Hablantes",

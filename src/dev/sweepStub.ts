@@ -4,6 +4,8 @@
 //   &label=launcher|overlay   which window this page plays (default launcher)
 //   &wizard=1                 first run not completed (the wizard shows)
 //   &star=1                   five finished meetings, the last one just now (the star card)
+//   &them=pc|app|auto|mic     what Them listens to (Settings > Audio): sound from this PC, Chrome, the call app, a microphone
+//   &you=mic2                 You on the USB microphone instead of the default one
 //   window.__nexqEmit(event, payload)   deliver a Tauri event to the page's listeners
 
 type Json = Record<string, unknown>;
@@ -62,6 +64,24 @@ export function sweepMeeting(id: string): Json {
     action_items: [{ id: "a1", text: "Send the architecture document and the threat model to the reviewer", assignee: "Alexandria Montgomery-Fitzgerald", done: false, created_at: t0 }],
   };
 }
+
+// Settings > Audio: the ids are the device names, as the real backend sends them.
+const SWEEP_INPUTS = [
+  { id: "Microphone Array (Realtek High Definition Audio)", name: "Microphone Array (Realtek High Definition Audio)", is_input: true, is_default: true },
+  { id: "USB Microphone (Blue Yeti)", name: "USB Microphone (Blue Yeti)", is_input: true, is_default: false },
+  { id: "Headset Microphone (WH-1000XM5 Hands-Free)", name: "Headset Microphone (WH-1000XM5 Hands-Free)", is_input: true, is_default: false },
+];
+const SWEEP_OUTPUTS = [
+  { id: "Speakers (Realtek High Definition Audio)", name: "Speakers (Realtek High Definition Audio)", is_input: false, is_default: true },
+  { id: "Headphones (WH-1000XM5 Stereo)", name: "Headphones (WH-1000XM5 Stereo)", is_input: false, is_default: false },
+  { id: "CABLE Input (VB-Audio Virtual Cable)", name: "CABLE Input (VB-Audio Virtual Cable)", is_input: false, is_default: false },
+];
+const SWEEP_APPS = [
+  { exe: "zoom.exe", name: "Zoom", call_app: true, playing: false, icon: null },
+  { exe: "chrome.exe", name: "Google Chrome", call_app: false, playing: true, icon: null },
+  { exe: "msedge.exe", name: "Microsoft Edge", call_app: false, playing: false, icon: null },
+  { exe: "spotify.exe", name: "Spotify", call_app: false, playing: true, icon: null },
+];
 
 const WORKSPACES = [
   { id: "general", name: "General", icon: null, color: null, description: "", include_general: false, keep_separate: false, default_scenario: null, is_default: true, pinned: false, archived: false, sort: 0, meeting_count: 3, chat_count: 0, item_count: 0, last_activity: Date.now() - HOUR, created_at: 1, updated_at: 1 },
@@ -153,10 +173,9 @@ function handler(cmd: string, args: Json, state: { store: Record<string, unknown
     case "get_pending_update":
       return null;
     case "list_audio_devices":
-      return JSON.stringify({
-        inputs: [{ id: "mic1", name: "Microphone Array (Realtek High Definition Audio)", is_input: true, is_default: true }],
-        outputs: [{ id: "out1", name: "Speakers (Realtek High Definition Audio)", is_input: false, is_default: true }],
-      });
+      return JSON.stringify({ inputs: SWEEP_INPUTS, outputs: SWEEP_OUTPUTS });
+    case "get_per_app_support":
+      return { supported: true, reason: null };
     case "list_local_stt_engines":
       return "[]";
     case "get_mcp_status":
@@ -167,8 +186,9 @@ function handler(cmd: string, args: Json, state: { store: Record<string, unknown
           { id: "claude_code", name: "Claude Code", path: "C:\\Users\\x\\.claude.json", file_exists: true, state: "installed", method: "cli", problem: null, problem_kind: null },
         ],
       };
-    case "get_audio_sessions":
     case "list_audio_apps":
+      return SWEEP_APPS;
+    case "get_audio_sessions":
       return [];
     default:
       if (/^plugin:event\|listen/.test(cmd)) return 0;
@@ -186,6 +206,19 @@ export function installSweepStub(): void {
   const label = params.get("label") ?? "launcher";
   const state = { store: { ...SWEEP_STORE } as Record<string, unknown>, star: params.get("star") === "1" };
   if (params.get("wizard") === "1") state.store.firstRunCompleted = false;
+  const them = params.get("them");
+  if (them || params.get("you")) {
+    const youMic = params.get("you") === "mic2" ? SWEEP_INPUTS[1].id : "default";
+    const themMic = them === "mic" ? SWEEP_INPUTS[2].id : "default";
+    state.store.meetingAudioConfig = {
+      you: { role: "You", device_id: youMic, is_input_device: true, stt_provider: "deepgram" },
+      them: { role: "Them", device_id: themMic, is_input_device: them === "mic", stt_provider: "deepgram" },
+      recording_enabled: false,
+      preset_name: null,
+    };
+    if (them === "app") state.store.themAudioSource = { mode: "app", exe: "chrome.exe", name: "Google Chrome" };
+    if (them === "auto") state.store.themAudioSource = { mode: "call_app_auto" };
+  }
   let cb = 0;
   const callbacks = new Map<number, (e: unknown) => void>();
   const listeners = new Map<string, Array<{ id: number; handler: number }>>();
@@ -224,4 +257,18 @@ export function installSweepStub(): void {
     for (const l of listeners.get(event) ?? []) callbacks.get(l.handler)?.({ event, id: l.id, payload });
   };
   w.__nexqStore = state.store;
+  // Settings > Audio: live meters, so the screenshots show the bars moving (device_levels, app_levels).
+  let tick = 0;
+  window.setInterval(() => {
+    tick += 1;
+    const wave = (phase: number, gain: number) => Math.max(0, Math.sin(tick / 6 + phase)) * gain;
+    (w.__nexqEmit as (e: string, p: unknown) => void)(
+      "device_levels",
+      [...SWEEP_INPUTS, ...SWEEP_OUTPUTS].map((d, i) => ({ device_id: d.id, level: wave(i, d.is_input ? 0.25 : 0.12) })),
+    );
+    (w.__nexqEmit as (e: string, p: unknown) => void)(
+      "app_levels",
+      [{ exe: "chrome.exe", level: wave(1, 0.2) }, { exe: "spotify.exe", level: wave(3, 0.3) }, { exe: "zoom.exe", level: 0 }],
+    );
+  }, 100);
 }

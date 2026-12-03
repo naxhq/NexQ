@@ -1,8 +1,10 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
+import { AppWindow, Mic, Monitor } from "lucide-react";
 import { AudioAppIcon } from "../components/AudioAppIcon";
 import { useAudioApps, useThemSource } from "../hooks/useThemSource";
-import { listenToOf, nowLine, planListenTo, sourceEquals, appLabel, CALL_APP_AUTO, type ListenTo } from "../lib/themSource";
-import { updatePartyConfig } from "../lib/sideLanguage";
+import { listenToOf, nowLine, appLabel, CALL_APP_AUTO, type ListenTo } from "../lib/themSource";
+import { changeListenTo } from "./listenTo";
+import { Cell } from "./PartyCell";
 import { useT } from "../i18n";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
@@ -58,20 +60,7 @@ export function ThemListenTo({
   const { apps, loaded } = useAudioApps(choice === "app" && perApp.supported);
   const appsReady = perApp.ready && perApp.supported;
 
-  const change = (to: ListenTo, pick: Parameters<typeof planListenTo>[3] = {}) => {
-    const state = useConfigStore.getState();
-    const current = state.meetingAudioConfig;
-    if (!current) return;
-    const next = planListenTo(current.them, state.themAudioSource, to, pick);
-    // The source first: a running meeting replaces only Them's capture for it, then the device change
-    // (when there is one) restarts the capture. Neither touches the other side's speech-to-text.
-    if (!sourceEquals(next.source, state.themAudioSource)) {
-      state.setThemAudioSource(next.source);
-    }
-    if (next.them.device_id !== current.them.device_id || next.them.is_input_device !== current.them.is_input_device) {
-      state.setMeetingAudioConfig(updatePartyConfig(current, "them", next.them));
-    }
-  };
+  const change = changeListenTo;
 
   const unsupportedReason = perApp.ready && !perApp.supported ? (perApp.reason ?? t("listen.needsWindows11")) : null;
 
@@ -111,32 +100,45 @@ export function ThemListenTo({
     change("app", { app: source });
   };
 
+  // One line at any card width: an icon and a short word each. The longer words are the hover help.
+  const segment = (icon: ReactNode, text: string) => (
+    <>
+      <span aria-hidden="true" className="shrink-0">
+        {icon}
+      </span>
+      <span className="min-w-0 truncate">{text}</span>
+    </>
+  );
   const segments = [
-    { value: "pc" as const, label: t("listen.pc"), disabled },
+    { value: "pc" as const, label: segment(<Monitor className="h-3 w-3" />, t("listen.pc")), tip: t("listen.pcTip"), disabled },
     {
       value: "app" as const,
-      label: t("listen.app"),
+      label: segment(<AppWindow className="h-3 w-3" />, t("listen.app")),
+      tip: t("listen.appTip"),
       disabled: disabled || !appsReady || inPerson,
     },
-    { value: "mic" as const, label: t("listen.mic"), disabled },
+    { value: "mic" as const, label: segment(<Mic className="h-3 w-3" />, t("listen.mic")), tip: t("listen.micTip"), disabled },
   ];
 
   const note = inPerson ? t("listen.inPersonNote") : unsupportedReason;
   const mark = t("device.defaultMark");
   const notConnected = (name: string) => t("device.notConnected", { name });
 
+  // Two rows of the Them card (see Cell): what it listens to, then the one control that goes with it.
   return (
-    <div className="flex flex-col gap-1">
-      <SettingRow
-        label={t("listen.label")}
-        description={t("listen.description")}
-        layout="stacked"
-        disabledReason={note ?? undefined}
-        help={{ title: t("listen.label"), body: t("listen.help"), defaultValue: t("listen.pc") }}
-      >
-        <Segmented<ListenTo> label={t("listen.label")} value={choice} onChange={(to) => change(to)} options={segments} />
-      </SettingRow>
+    <>
+      <Cell row={2} className="pt-2">
+        <SettingRow
+          label={t("listen.label")}
+          layout="stacked"
+          disabledReason={note ?? undefined}
+          help={{ title: t("listen.label"), body: t("listen.help"), defaultValue: t("listen.pc") }}
+        >
+          <Segmented<ListenTo> fill label={t("listen.label")} value={choice} onChange={(to) => change(to)} options={segments} />
+        </SettingRow>
+      </Cell>
 
+      <Cell row={3} className="flex flex-col gap-1">
       {choice === "pc" && (
         <SettingRow label={t("listen.outputLabel")} layout="stacked" help={{ term: "soundFromThisPc" }}>
           <Select
@@ -182,6 +184,7 @@ export function ThemListenTo({
           {nowLine(status, saved, them.is_input_device)}
         </p>
       )}
-    </div>
+      </Cell>
+    </>
   );
 }

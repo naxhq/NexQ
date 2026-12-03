@@ -1313,6 +1313,48 @@
       }
     },
     {
+      "id": "pc_sound_short",
+      "en": "PC sound",
+      "pos": "noun",
+      "meaning": "The short name of Sound from this PC, for a one-line choice (PC sound, One app, Mic). The full name is system_sound.",
+      "tr": {
+        "de": "PC-Ton",
+        "es": "Sonido PC",
+        "fr": "Son du PC",
+        "pt-BR": "Som do PC",
+        "zh-CN": "电脑声音",
+        "ja": "PC音声"
+      }
+    },
+    {
+      "id": "one_app_short",
+      "en": "One app",
+      "pos": "noun",
+      "meaning": "The short name of One app, for a one-line choice (PC sound, One app, Mic). The full name is one_app.",
+      "tr": {
+        "de": "Eine App",
+        "es": "Una app",
+        "fr": "Une appli",
+        "pt-BR": "Um app",
+        "zh-CN": "单个应用",
+        "ja": "特定アプリ"
+      }
+    },
+    {
+      "id": "mic_short",
+      "en": "Mic",
+      "pos": "noun",
+      "meaning": "The short name of a microphone, for a one-line choice (PC sound, One app, Mic). The full name is microphone.",
+      "tr": {
+        "de": "Mikrofon",
+        "es": "Micrófono",
+        "fr": "Micro",
+        "pt-BR": "Microfone",
+        "zh-CN": "麦克风",
+        "ja": "マイク"
+      }
+    },
+    {
       "id": "call_app",
       "en": "Call app",
       "pos": "noun",

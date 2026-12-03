@@ -85,10 +85,19 @@
   },
   "levels": {
     "title": "Levels",
-    "help": "Live volume of every microphone and output on this PC, so you can see which one is picking up sound.",
+    "help": "Live volume of every device and app on this PC. Click You or Them on a row to use it for that side.",
     "refresh": "Refresh devices",
     "refreshHelp": "Look for microphones and outputs again, for example after plugging in a headset.",
-    "note": "Every device, live"
+    "devices": "Devices",
+    "devicesHelp": "Every microphone and output on this PC, live. Pick the one for You and the one for Them.",
+    "apps": "Apps",
+    "appsHelp": "Apps that are running or playing sound. Use Them on a row to hear only that app.",
+    "youTip": "Use this device as the source for You.",
+    "themTip": "Use this device for Them. A microphone is heard as a microphone, an output as sound from this PC.",
+    "appThemTip": "Them listens to only this app.",
+    "chipName": "{{side}}: {{name}}",
+    "autoNote": "Them follows the call app NexQ finds.",
+    "noDevices": "No devices found"
   },
   "callout": {
     "title": "Two ways to use it.",
@@ -107,11 +116,10 @@
   },
   "listen": {
     "label": "Listen to",
-    "description": "What Them hears. Changing it in a meeting applies at once, and transcription keeps running.",
-    "help": "Sound from this PC is everything your PC plays, which is how NexQ hears a call. One app hears only that app, so music and other tabs stay out (needs Windows 11). A microphone is for a room or a virtual cable.",
-    "pc": "Sound from this PC",
+    "help": "What Them hears. A change in a meeting applies at once, and transcription keeps running.",
+    "pc": "PC sound",
     "app": "One app",
-    "mic": "A microphone",
+    "mic": "Mic",
     "needsWindows11": "One app needs Windows 11.",
     "needsWindows11Short": "Needs Windows 11",
     "inPersonNote": "Not used in an in-person meeting: the room is one microphone.",
@@ -162,7 +170,10 @@
     "dismiss": "Dismiss: {{text}}",
     "switchFailed": "Couldn't switch the audio: {{error}}",
     "allSoundHint": "Everything this PC plays",
-    "noAppsShort": "No call app is running and nothing else is playing sound."
+    "noAppsShort": "No call app is running and nothing else is playing sound.",
+    "pcTip": "Everything this PC plays, which is how NexQ hears a call. Music and other tabs are heard too.",
+    "appTip": "Only one app, so music and other tabs stay out. Needs Windows 11.",
+    "micTip": "A microphone for the other side, such as a room microphone or a virtual cable."
   },
   "speakers": {
     "title": "Speakers",

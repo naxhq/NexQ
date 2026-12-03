@@ -155,7 +155,7 @@ describe("Audio & Devices: help on every control and axe (no allowlist)", () => 
     useMeetingStore.setState({ audioMode: "in_person" });
     const { container } = render(<MeetingAudioSettings />);
     await settled();
-    expect(screen.getByText(/Not used in an in-person meeting/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Not used in an in-person meeting/).length).toBeGreaterThan(0);
     await check(container);
   });
 
