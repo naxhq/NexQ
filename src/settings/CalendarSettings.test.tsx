@@ -14,7 +14,13 @@ const ipc = vi.hoisted(() => ({
 vi.mock("../lib/ipc", async (orig) => ({ ...(await orig<typeof import("../lib/ipc")>()), ...ipc }));
 vi.mock("../lib/events", async (orig) => ({ ...(await orig<typeof import("../lib/events")>()), onCalendarUpdated: vi.fn(async () => () => {}) }));
 
-import { CalendarSettings, GOOGLE_STEPS, OUTLOOK_STEPS } from "./CalendarSettings";
+import { CalendarSettings } from "./CalendarSettings";
+import { englishText } from "../i18n";
+import { expectHelpOnEveryControl } from "../test/helpCoverage";
+import { expectNoAxeViolations } from "../test/axe";
+
+const GOOGLE_STEPS = englishText("calendar", "where.google")!;
+const OUTLOOK_STEPS = englishText("calendar", "where.outlook")!;
 
 beforeEach(() => {
   Object.values(ipc).forEach((f) => f.mockReset());
@@ -32,13 +38,31 @@ describe("CalendarSettings", () => {
     expect(OUTLOOK_STEPS).toMatch(/Publish a calendar/);
     expect(screen.getByText(GOOGLE_STEPS)).toBeInTheDocument();
     expect(screen.getByText(OUTLOOK_STEPS)).toBeInTheDocument();
-    expect(screen.getByText(/credential store, not in settings/)).toBeInTheDocument();
-    expect(screen.getByText(/Anyone who has the link/)).toBeInTheDocument();
+    expect(screen.getByText(/Windows Credential Manager, not in settings/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Anyone who has the link/).length).toBeGreaterThan(0);
+  });
+
+  it("has hover help on every control, empty and with a calendar, and no accessibility violations", async () => {
+    const empty = render(<CalendarSettings />);
+    expectHelpOnEveryControl(empty.container);
+    await expectNoAxeViolations(empty.container);
+    empty.unmount();
+    ipc.getCalendarStatus.mockResolvedValue(status([google]));
+    const filled = render(<CalendarSettings />);
+    await screen.findByText("calendar.google.com/…cdef");
+    expectHelpOnEveryControl(filled.container);
+    await expectNoAxeViolations(filled.container);
+  });
+
+  it("names the link field by its label and says the link is a secret in the help", () => {
+    render(<CalendarSettings />);
+    expect(screen.getByRole("textbox", { name: "Calendar link" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "About Calendar link" })).toBeInTheDocument();
   });
 
   it("adds a pasted link, clears the field and shows only the masked form with its status line", async () => {
     render(<CalendarSettings />);
-    const field = screen.getByLabelText("Calendar link");
+    const field = screen.getByRole("textbox", { name: "Calendar link" });
     expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
     const secret = "https://calendar.google.com/calendar/ical/a/private-0123456789abcdef0123456789abcdef/basic.ics";
     fireEvent.change(field, { target: { value: `  ${secret}  ` } });
@@ -53,7 +77,7 @@ describe("CalendarSettings", () => {
   it("shows the reason a link was refused and keeps what was typed", async () => {
     ipc.addCalendarFeed.mockRejectedValue("That link doesn't lead to a calendar");
     render(<CalendarSettings />);
-    const field = screen.getByLabelText("Calendar link") as HTMLInputElement;
+    const field = screen.getByRole("textbox", { name: "Calendar link" }) as HTMLInputElement;
     fireEvent.change(field, { target: { value: "https://example.com/x" } });
     fireEvent.keyDown(field, { key: "Enter" });
     expect(await screen.findByRole("alert")).toHaveTextContent("That link doesn't lead to a calendar");
@@ -83,6 +107,6 @@ describe("CalendarSettings", () => {
     ipc.getCalendarStatus.mockResolvedValue(status(feeds));
     render(<CalendarSettings />);
     expect(await screen.findByText(/up to 5 calendars/)).toBeInTheDocument();
-    expect(screen.getByLabelText("Calendar link")).toBeDisabled();
+    expect(screen.getByRole("textbox", { name: "Calendar link" })).toBeDisabled();
   });
 });

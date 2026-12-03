@@ -512,4 +512,110 @@ mod tests {
         assert!(!is_feed_key("calendar"));
         assert_eq!(feed_key(4), "calendar_feed_4");
     }
+
+    /// A calendar relative to today, in a zone that never changes its clock (Asia/Kolkata, UTC+5:30):
+    /// a daily 10:00 series that began three days ago, with one day removed (EXDATE) and one
+    /// moved to 16:00 (RECURRENCE-ID), so the expected times stay exact whenever the test runs.
+    fn series_calendar() -> &'static str {
+        let day = |k: i64| (Utc::now().date_naive() + Duration::days(k)).format("%Y%m%d").to_string();
+        let (start, skipped, moved) = (day(-3), day(2), day(4));
+        let text = format!(
+            "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n\
+BEGIN:VEVENT\r\nUID:daily\r\nDTSTART;TZID=Asia/Kolkata:{start}T100000\r\nDTEND;TZID=Asia/Kolkata:{start}T103000\r\nRRULE:FREQ=DAILY\r\nEXDATE;TZID=Asia/Kolkata:{skipped}T100000\r\nSUMMARY:Standup\r\nEND:VEVENT\r\n\
+BEGIN:VEVENT\r\nUID:daily\r\nRECURRENCE-ID;TZID=Asia/Kolkata:{moved}T100000\r\nDTSTART;TZID=Asia/Kolkata:{moved}T160000\r\nDTEND;TZID=Asia/Kolkata:{moved}T163000\r\nSUMMARY:Standup (moved)\r\nEND:VEVENT\r\n\
+END:VCALENDAR\r\n"
+        );
+        Box::leak(text.into_boxed_str())
+    }
+
+    #[tokio::test]
+    async fn a_repeating_calendar_in_another_time_zone_with_a_removed_and_a_moved_day_is_read_from_a_local_server() {
+        let server = fetch::test_server::serve(series_calendar(), 200).await;
+        let service = Service::new(Box::new(FakeStore::default()), true);
+        let status = service.add(&server.url).await.unwrap();
+        let now = Utc::now();
+
+        // Expected: 10:00 in Kolkata is 04:30 UTC. The 2nd day ahead is gone and the 4th is at 16:00 (10:30 UTC).
+        let mut expected: Vec<(DateTime<Utc>, String)> = Vec::new();
+        for k in -3..=9 {
+            if k == 2 {
+                continue;
+            }
+            let (hour, minute, title) = if k == 4 { (10, 30, "Standup (moved)") } else { (4, 30, "Standup") };
+            let start = (now.date_naive() + Duration::days(k)).and_hms_opt(hour, minute, 0).unwrap().and_utc();
+            if start < now + Duration::days(DAYS_AFTER) && start + Duration::minutes(30) > now - Duration::days(DAYS_BEFORE) {
+                expected.push((start, title.to_string()));
+            }
+        }
+        let got: Vec<(DateTime<Utc>, String)> = service.events().iter().map(|e| (e.start, e.title.clone())).collect();
+        assert_eq!(got, expected);
+        assert_eq!(status.feeds[0].events, expected.len());
+        assert!(!got.iter().any(|(s, _)| s.date_naive() == (now + Duration::days(2)).date_naive()), "the EXDATE day is not offered");
+        assert!(got.iter().any(|(_, t)| t == "Standup (moved)"), "the moved day is at its new time");
+
+        // Reading it again (the server answers 304) changes nothing.
+        service.refresh().await;
+        assert_eq!(service.events().len(), expected.len());
+        assert_eq!(server.full_downloads.load(std::sync::atomic::Ordering::SeqCst), 1);
+    }
+
+    /// Collects what the app would write to its log: its own lines up to debug, everything else up to info (the
+    /// most the app logs, in diagnostic mode).
+    struct Capture;
+    static CAPTURED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    impl log::Log for Capture {
+        fn enabled(&self, m: &log::Metadata) -> bool {
+            m.level() <= if m.target().starts_with("nexq_lib") { log::Level::Debug } else { log::Level::Info }
+        }
+        fn log(&self, r: &log::Record) {
+            if self.enabled(r.metadata()) {
+                CAPTURED.lock().unwrap().push(format!("{} {}", r.target(), r.args()));
+            }
+        }
+        fn flush(&self) {}
+    }
+
+    #[tokio::test]
+    async fn the_calendar_link_is_in_no_log_line_and_no_error_text_when_it_works_or_fails() {
+        static ONCE: std::sync::Once = std::sync::Once::new();
+        ONCE.call_once(|| {
+            let _ = log::set_logger(&Capture);
+            log::set_max_level(log::LevelFilter::Debug);
+        });
+        let secret = "private-zq7x91Kd0secretToken";
+        let secret_url = |server: &fetch::test_server::Server| server.url.replace("/cal.ics", &format!("/{secret}/basic.ics"));
+        let mut shown = String::new();
+
+        let ok = fetch::test_server::serve(calendar_text(), 200).await;
+        let service = Service::new(Box::new(FakeStore::default()), true);
+        let status = service.add(&secret_url(&ok)).await.unwrap();
+        shown.push_str(&serde_json::to_string(&status).unwrap());
+        service.refresh().await; // answered with 304
+
+        // a revoked link, a page that is not a calendar
+        let gone = fetch::test_server::serve("", 404).await;
+        shown.push_str(&service.add(&secret_url(&gone)).await.unwrap_err());
+        let busy = fetch::test_server::serve("", 503).await;
+        shown.push_str(&service.add(&secret_url(&busy)).await.unwrap_err());
+        let html = fetch::test_server::serve("<html>sign in</html>", 200).await;
+        shown.push_str(&service.add(&secret_url(&html)).await.unwrap_err());
+
+        // the saved link stops answering: the refresh logs and shows the failure
+        let closed = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap().local_addr().unwrap().port();
+        {
+            let mut state = service.lock();
+            state.feeds[0].url = format!("http://127.0.0.1:{closed}/{secret}/basic.ics");
+            state.feeds[0].validators = Validators::default();
+        }
+        service.refresh().await;
+        shown.push_str(&serde_json::to_string(&service.status()).unwrap());
+
+        let logs = CAPTURED.lock().unwrap().clone();
+        assert!(logs.iter().any(|l| l.contains("Calendar:")), "the calendar logs something to look at: {logs:?}");
+        for line in &logs {
+            assert!(!line.contains(secret), "a log line holds the link: {line}");
+            assert!(!line.contains("basic.ics") && !line.contains("http://127.0.0.1"), "a log line holds an address: {line}");
+        }
+        assert!(!shown.contains(secret) && !shown.contains("basic.ics"), "an error or the status shows the link: {shown}");
+    }
 }
