@@ -135,5 +135,10 @@
     "noModel": "このDeepgramのモデルは、キーワードを受け付けません。Nova-3とFluxは受け付けます。キーワードは語彙から取り込まれます。",
     "edit": "語彙を編集",
     "editHelp": "設定の「語彙」を開きます。一覧はそこにあります。"
+  },
+  "engine": {
+    "whisperLocal": "このPC上のWhisper",
+    "zipformerLocal": "このPC上のZipformer",
+    "nemotronLocal": "このPC上のNemotron"
   }
 }

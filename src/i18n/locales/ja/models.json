@@ -63,7 +63,18 @@
     "ratingAccuracy": "精度",
     "ratingAccuracyHelp": "このモデルの精度を、1～5の星で表します。星が多いほど、テキストの間違いが少なくなります。",
     "ratingSpeed": "速度",
-    "ratingSpeedHelp": "このモデルの速さを、1～5の星で表します。星が多いほど、余裕を持って追従できます。"
+    "ratingSpeedHelp": "このモデルの速さを、1～5の星で表します。星が多いほど、余裕を持って追従できます。",
+    "toast": {
+      "activatedModel": "{{engine}}でモデル「{{name}}」を有効にしました",
+      "addedLive": "「{{name}}」（ライブ）を追加しました。会議で使うには、有効にしてください。",
+      "addedFilesOnly": "「{{name}}」（ファイル専用）を追加しました。録音の読み取り用で、ライブでは使用できません。",
+      "deleted": "{{name}}を削除しました",
+      "deleteFailed": "削除に失敗しました: {{error}}",
+      "activated": "{{engine}}で「{{name}}」を有効にしました"
+    },
+    "pickFolderTitle": "ONNXモデルのフォルダーを選択",
+    "pickFileTitle": "whisper.cppのモデルファイルを選択",
+    "whisperFileFilter": "whisper.cppモデル（ggml .bin）"
   },
   "toolbar": {
     "group": "モデルの並べ替えと絞り込み",
