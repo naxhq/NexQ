@@ -193,8 +193,8 @@
   },
   "stealth": {
     "name": "Ocultar al compartir pantalla",
-    "hidden": "Oculto al compartir pantalla: haz clic para mostrar ({{shortcut}})",
-    "visible": "Visible al compartir pantalla: haz clic para ocultar ({{shortcut}})"
+    "hidden": "Oculto al compartir pantalla. Haz clic para mostrar ({{shortcut}})",
+    "visible": "Visible al compartir pantalla. Haz clic para ocultar ({{shortcut}})"
   },
   "view": {
     "startFailed": "No se pudo iniciar la reunión",

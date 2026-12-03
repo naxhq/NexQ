@@ -18,7 +18,9 @@
     },
     "activeDot": "Proveedor activo, {{status}}",
     "opusMt": {
-      "help": "Traduce en este PC con modelos pequeños descargables, uno por cada par de idiomas. Gratis y privado, pero descargas un modelo por cada par que necesites."
+      "help": "Traduce en este PC con modelos pequeños descargables, uno por cada par de idiomas. Gratis y privado, pero descargas un modelo por cada par que necesites.",
+      "offlinePrivate": "Totalmente sin conexión · Privado",
+      "withCounts": "{{models}} modelos · {{languages}} idiomas · Totalmente sin conexión · Privado"
     },
     "llm": {
       "label": "Traducción con LLM",

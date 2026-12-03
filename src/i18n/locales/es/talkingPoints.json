@@ -306,5 +306,11 @@
     "pause": "Impide que la nota se desplace sola.",
     "play": "Desplaza la nota sola, a la velocidad establecida en la configuración de lectura.",
     "tick": "Marca esta línea como dicha o no dicha. Una marca puesta a partir de tu voz se puede deshacer aquí."
+  },
+  "store": {
+    "noteVanished": "Esa nota se eliminó en otra ventana.",
+    "couldNotSave": "No se pudo guardar",
+    "changedElsewhere": "Cambiado en otra ventana",
+    "deletedElsewhere": "Esta nota se eliminó en otra ventana"
   }
 }

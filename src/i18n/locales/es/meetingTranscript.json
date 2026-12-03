@@ -110,7 +110,11 @@
     "onlyInThisRemoved": "Solo en esta versión, quitado:",
     "onlyInOtherRemoved": "Solo en la otra, quitado:",
     "addedPrefix": "Agregado:",
-    "changedPrefix": "Cambiado:"
+    "changedPrefix": "Cambiado:",
+    "noneDiffer": "No difiere ninguna palabra",
+    "header_one": "Difiere {{number}} palabra ({{percent}})",
+    "header_many": "Difieren {{number}} palabras ({{percent}})",
+    "header_other": "Difieren {{number}} palabras ({{percent}})"
   },
   "retranscribe": {
     "title": "Transcribir de nuevo",

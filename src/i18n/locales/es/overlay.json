@@ -189,7 +189,8 @@
         "rename": "Cambia el nombre de este diseño guardado.",
         "delete": "Elimina este diseño guardado. Puedes deshacerlo hasta que cierres el menú."
       }
-    }
+    },
+    "evenedOut": "Paneles igualados"
   },
   "opacityIndicator": {
     "opaque": "{{percent}} % opaco"
@@ -213,7 +214,7 @@
     "secondsAgo": "hace {{count}} s",
     "minutesAgo": "hace {{count}} min",
     "wordsShort": "{{count}} pal.",
-    "clickToRename": "{{name}}: haz clic para cambiar el nombre"
+    "clickToRename": "{{name}} (haz clic para cambiar el nombre)"
   },
   "chapter": {
     "separator": "Capítulo a las {{time}}: {{title}}"
@@ -280,8 +281,8 @@
     "stealth": {
       "hiddenName": "Oculto al compartir pantalla",
       "visibleName": "Visible al compartir pantalla",
-      "hiddenAria": "Oculto al compartir pantalla: haz clic para mostrar ({{shortcut}})",
-      "visibleAria": "Visible al compartir pantalla: haz clic para ocultar ({{shortcut}})"
+      "hiddenAria": "Oculto al compartir pantalla. Haz clic para mostrar ({{shortcut}})",
+      "visibleAria": "Visible al compartir pantalla. Haz clic para ocultar ({{shortcut}})"
     },
     "transparency": {
       "name": "Transparencia: {{percent}} %",
