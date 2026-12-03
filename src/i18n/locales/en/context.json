@@ -254,14 +254,25 @@
       "meetings": "Meetings",
       "documents": "Documents",
       "folders": "Folders",
-      "conversation": "Conversation"
+      "conversation": "Conversation",
+      "tools": "Tools"
     },
     "legend": {
       "none": "none",
       "searchedAll": "searched when you ask · {{available}} in all",
-      "searchedIndexed": "searched when you ask · {{available}} indexed",
+      "searchedIndexed": "{{available}} indexed",
       "sentSearchedAll": "{{sent}} sent · searched when you ask · {{available}} in all",
-      "sentSearchedIndexed": "{{sent}} sent · searched when you ask · {{available}} indexed"
+      "sentSearchedIndexed": "{{sent}} sent · {{available}} indexed",
+      "groupSent": "Always sent",
+      "groupSearched": "Searched when you ask",
+      "groupSentHelp": "Goes to the AI with every question: the instructions, saved memory, notes and files small enough to send whole, and the conversation so far. These count toward the token budget.",
+      "groupSearchedHelp": "Only what matches your question is sent. Meetings, folders and larger notes and files are searched for each question, and a tool is used only when the AI needs it. The dotted boxes show what is there to be found; they use none of the token budget until something is found.",
+      "poolMeetings_one": "{{count}} meeting",
+      "poolMeetings_other": "{{count}} meetings",
+      "poolFolders_one": "{{count}} folder",
+      "poolFolders_other": "{{count}} folders",
+      "poolTools_one": "{{count}} tool",
+      "poolTools_other": "{{count}} tools"
     },
     "context": {
       "label": "What the answer saw",
@@ -291,7 +302,11 @@
       "cutPinned": "Cut, pinned",
       "searchedLabel": "Searched when you ask",
       "searchedAll": "{{layer}}: searched when you ask, {{tokens}} tokens in all",
-      "searchedIndexed": "{{layer}}: searched when you ask, {{tokens}} tokens indexed"
+      "searchedIndexed": "{{layer}}: searched when you ask, {{tokens}} tokens indexed",
+      "hintTipPool": "{{layer}}: searched when you ask, {{pool}}",
+      "searchedPool": "{{layer}}: searched when you ask, {{pool}}",
+      "viewAsListHelp": "Shows every item as a list instead of the graph.",
+      "viewAsGraphHelp": "Goes back to the graph."
     },
     "meetings": {
       "groupLabel_one": "{{count}} meeting, oldest to newest. Use the left and right arrow keys.",
@@ -303,6 +318,14 @@
       "minutes": "{{count}} min",
       "hours": "{{hours}} h",
       "hoursMinutes": "{{hours}} h {{minutes}} min"
+    },
+    "layerHelp": {
+      "instructions": "The workspace instructions and the memory NexQ has saved for it. Sent with every question.",
+      "documents": "Notes you wrote or pasted and files you attached. Small ones are sent whole with every question; larger ones are searched, like folders.",
+      "conversation": "The messages of this chat. Empty until you ask the first question; later turns are sent as they are, and older ones are condensed.",
+      "meetings": "Transcripts and summaries of this workspace's meetings. Searched for each question; only the passages that match are sent.",
+      "folders": "Folders on your PC, indexed so they can be searched. Searched for each question; only the passages that match are sent.",
+      "tools": "Connected tools, such as MCP servers. The AI uses one only when a question needs it; a tool adds nothing to the context until then."
     }
   }
 }

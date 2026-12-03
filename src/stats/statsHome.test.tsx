@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -111,11 +111,26 @@ describe("stats on the home", () => {
     expect(useWorkspaceStore.getState().view).toBe("stats");
   });
 
-  it("shows the card once in the header, as one button with its own help", async () => {
+  it("shows the stats entry once in the header, as one button with its own help", async () => {
     mount({ meetings: 2, seconds: 5400, open_items: 4, any: true, weeks: report.weeks });
     await screen.findByRole("button", { name: /This month/ }, LOAD);
     const card = screen.getAllByRole("button", { name: /This month/ });
     expect(card).toHaveLength(1);
     expect(card[0].closest("[data-has-tooltip]")).not.toBeNull();
+  });
+  it("says the meetings once in the header: the count, the hours of this month and the Stats link on one line, not a card of its own", async () => {
+    mount({ meetings: 2, seconds: 5400, open_items: 4, any: true, weeks: report.weeks });
+    const header = within(await screen.findByRole("banner", {}, LOAD));
+    expect(await header.findByText("1.5 h this month", {}, LOAD)).toBeInTheDocument();
+    expect(header.getAllByText(/^\d+ meetings?$/)).toHaveLength(1);
+    expect(header.getAllByRole("button", { name: /^This month/ })).toHaveLength(1);
+  });
+
+  it("keeps Stats apart from the workspaces in the rail: below a rule, not in the list", async () => {
+    mount({ meetings: 2, seconds: 5400, open_items: 4, any: true, weeks: report.weeks });
+    const row = await screen.findByRole("button", { name: "Stats" }, LOAD);
+    const nav = row.closest("nav") as HTMLElement;
+    expect(within(nav).getByRole("list")).not.toContainElement(row);
+    expect(row.parentElement?.className).toMatch(/border-t/);
   });
 });

@@ -23,7 +23,7 @@ export type WaveSubject = "estimate" | "answer" | "live";
 
 // At rest the wave is a strip: only the bars (hover or focus reads one). The summary line, the
 // readout and the layer legend come with the expanded view.
-const STRIP_ONLY = "[&_section>div:first-child]:hidden [&_[role=status]]:hidden [&_ul]:hidden";
+const STRIP_ONLY = "[&_section>div:first-child]:hidden [&_[role=status]]:hidden [&_ul]:hidden [&_[data-wave-legend]]:hidden";
 
 /**
  * The context wave for the current question, as a 22 px strip over the composer. Click it (or

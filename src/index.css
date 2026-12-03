@@ -727,6 +727,7 @@ select option {
     --layer-documents: var(--hue-teal);
     --layer-folders: var(--hue-moss);
     --layer-conversation: var(--hue-clay);
+    --layer-tools: var(--hue-magenta);
 
     --ui-ease: cubic-bezier(0.22, 1, 0.36, 1);
   }

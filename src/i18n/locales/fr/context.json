@@ -266,14 +266,28 @@
       "meetings": "Réunions",
       "documents": "Documents",
       "folders": "Dossiers",
-      "conversation": "Conversation"
+      "conversation": "Conversation",
+      "tools": "Outils"
     },
     "legend": {
       "none": "aucun",
       "searchedAll": "recherché à la demande · {{available}} au total",
-      "searchedIndexed": "recherché à la demande · {{available}} indexés",
+      "searchedIndexed": "{{available}} indexés",
       "sentSearchedAll": "{{sent}} envoyés · recherché à la demande · {{available}} au total",
-      "sentSearchedIndexed": "{{sent}} envoyés · recherché à la demande · {{available}} indexés"
+      "sentSearchedIndexed": "{{sent}} envoyés · {{available}} indexés",
+      "groupSent": "Toujours envoyé",
+      "groupSearched": "Recherché à la demande",
+      "groupSentHelp": "Part vers l'IA avec chaque question : les instructions, la mémoire enregistrée, les notes et fichiers assez petits pour être envoyés en entier, et la conversation jusqu'ici. Ils comptent dans le budget de jetons.",
+      "groupSearchedHelp": "Seul ce qui correspond à la question est envoyé. Les réunions, les dossiers et les notes et fichiers plus volumineux sont recherchés à chaque question, et un outil n'est utilisé que lorsque l'IA en a besoin. Les cases en pointillés montrent ce qui peut être trouvé ; elles ne consomment pas de budget de jetons tant que rien n'est trouvé.",
+      "poolMeetings_one": "{{count}} réunion",
+      "poolMeetings_many": "{{count}} de réunions",
+      "poolMeetings_other": "{{count}} réunions",
+      "poolFolders_one": "{{count}} dossier",
+      "poolFolders_many": "{{count}} de dossiers",
+      "poolFolders_other": "{{count}} dossiers",
+      "poolTools_one": "{{count}} outil",
+      "poolTools_many": "{{count}} d'outils",
+      "poolTools_other": "{{count}} outils"
     },
     "context": {
       "label": "Ce que la réponse a vu",
@@ -305,7 +319,11 @@
       "cutPinned": "Coupé, épinglé",
       "searchedLabel": "Recherché à la demande",
       "searchedAll": "{{layer}} : recherché à la demande, {{tokens}} jetons au total",
-      "searchedIndexed": "{{layer}} : recherché à la demande, {{tokens}} jetons indexés"
+      "searchedIndexed": "{{layer}} : recherché à la demande, {{tokens}} jetons indexés",
+      "hintTipPool": "{{layer}} : recherché à la demande, {{pool}}",
+      "searchedPool": "{{layer}} : recherché à la demande, {{pool}}",
+      "viewAsListHelp": "Affiche chaque élément en liste au lieu du graphique.",
+      "viewAsGraphHelp": "Revient au graphique."
     },
     "meetings": {
       "groupLabel_one": "{{count}} réunion, de la plus ancienne à la plus récente. Utilisez les flèches gauche et droite.",
@@ -318,6 +336,14 @@
       "minutes": "{{count}} min",
       "hours": "{{hours}} h",
       "hoursMinutes": "{{hours}} h {{minutes}} min"
+    },
+    "layerHelp": {
+      "instructions": "Les instructions de l'espace de travail et la mémoire que NexQ a enregistrée pour lui. Envoyées avec chaque question.",
+      "documents": "Notes écrites ou collées et fichiers joints. Les petits sont envoyés en entier avec chaque question ; les plus volumineux sont recherchés, comme les dossiers.",
+      "conversation": "Les messages de ce chat. Vide jusqu'à la première question ; les échanges suivants sont envoyés tels quels et les plus anciens sont condensés.",
+      "meetings": "Transcriptions et résumés des réunions de cet espace de travail. Recherchés à chaque question ; seuls les passages correspondants sont envoyés.",
+      "folders": "Dossiers de votre PC, indexés pour pouvoir être recherchés. Recherchés à chaque question ; seuls les passages correspondants sont envoyés.",
+      "tools": "Outils connectés, comme les serveurs MCP. L'IA n'en utilise un que lorsqu'une question en a besoin ; d'ici là, un outil n'ajoute rien au contexte."
     }
   }
 }

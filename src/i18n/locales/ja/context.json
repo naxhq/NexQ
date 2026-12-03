@@ -242,14 +242,22 @@
       "meetings": "会議",
       "documents": "ドキュメント",
       "folders": "フォルダー",
-      "conversation": "会話"
+      "conversation": "会話",
+      "tools": "ツール"
     },
     "legend": {
       "none": "なし",
       "searchedAll": "質問時に検索 · 全体で{{available}}",
-      "searchedIndexed": "質問時に検索 · インデックス済み{{available}}",
+      "searchedIndexed": "インデックス済み{{available}}",
       "sentSearchedAll": "{{sent}}送信 · 質問時に検索 · 全体で{{available}}",
-      "sentSearchedIndexed": "{{sent}}送信 · 質問時に検索 · インデックス済み{{available}}"
+      "sentSearchedIndexed": "{{sent}}送信 · インデックス済み{{available}}",
+      "groupSent": "常に送信",
+      "groupSearched": "質問時に検索",
+      "groupSentHelp": "質問のたびにAIへ送られます。指示、保存した記憶、まるごと送れる小さなノートとファイル、これまでの会話です。トークン予算に含まれます。",
+      "groupSearchedHelp": "質問に合うものだけが送られます。会議、フォルダー、大きめのノートやファイルは質問のたびに検索され、ツールはAIが必要としたときだけ使われます。点線の枠は見つかる可能性のあるものを示し、見つかるまでトークン予算は使いません。",
+      "poolMeetings_other": "{{count}}件の会議",
+      "poolFolders_other": "{{count}}個のフォルダー",
+      "poolTools_other": "{{count}}個のツール"
     },
     "context": {
       "label": "回答が参照した内容",
@@ -277,7 +285,11 @@
       "cutPinned": "切り捨て、固定済み",
       "searchedLabel": "質問時に検索",
       "searchedAll": "{{layer}}: 質問時に検索、全体で{{tokens}}トークン",
-      "searchedIndexed": "{{layer}}: 質問時に検索、インデックス済み{{tokens}}トークン"
+      "searchedIndexed": "{{layer}}: 質問時に検索、インデックス済み{{tokens}}トークン",
+      "hintTipPool": "{{layer}}: 質問時に検索、{{pool}}",
+      "searchedPool": "{{layer}}: 質問時に検索、{{pool}}",
+      "viewAsListHelp": "グラフの代わりに、すべての項目をリストで表示します。",
+      "viewAsGraphHelp": "グラフに戻ります。"
     },
     "meetings": {
       "groupLabel_other": "会議{{count}}件（古い順）。左右の矢印キーで移動します。",
@@ -288,6 +300,14 @@
       "minutes": "{{count}}分",
       "hours": "{{hours}}時間",
       "hoursMinutes": "{{hours}}時間{{minutes}}分"
+    },
+    "layerHelp": {
+      "instructions": "ワークスペースの指示と、NexQがそのために保存した記憶です。質問のたびに送られます。",
+      "documents": "書いた、または貼り付けたノートと、添付したファイルです。小さいものは質問のたびにまるごと送られ、大きいものはフォルダーと同じく検索されます。",
+      "conversation": "このチャットのメッセージです。最初の質問までは空で、その後のやり取りはそのまま送られ、古いものは要約されます。",
+      "meetings": "このワークスペースの会議の文字起こしと要約です。質問のたびに検索され、合致する部分だけが送られます。",
+      "folders": "PC上のフォルダーで、検索できるようにインデックスされています。質問のたびに検索され、合致する部分だけが送られます。",
+      "tools": "MCPサーバーなど、接続したツールです。AIは質問に必要なときだけ使い、それまでコンテキストには何も加わりません。"
     }
   }
 }

@@ -1,8 +1,16 @@
 import type { ContextBar, ContextLayer, ContextLayerInfo } from "../lib/types";
 import i18n, { formatNumber } from "../i18n";
 
-/** Drawing order of the five layers (also the legend order). */
-export const CONTEXT_LAYERS: readonly ContextLayer[] = ["instructions", "meetings", "documents", "folders", "conversation"];
+/** Drawing order of the layers. */
+export const CONTEXT_LAYERS: readonly ContextLayer[] = ["instructions", "meetings", "documents", "folders", "conversation", "tools"];
+
+/**
+ * The two kinds of layer, and the legend's two groups. Always sent: the instructions and memory, the notes
+ * and files (small ones go in whole) and the conversation. Searched when you ask: meetings, folders and
+ * tools, of which only what matches the question is sent (a tool only when it is used).
+ */
+export const SENT_LAYERS: readonly ContextLayer[] = ["instructions", "documents", "conversation"];
+export const SEARCHED_LAYERS: readonly ContextLayer[] = ["meetings", "folders", "tools"];
 
 const layerName = (layer: ContextLayer) => i18n.t(`context:voiceprint.layers.${layer}`);
 
@@ -22,6 +30,9 @@ export const CONTEXT_LAYER_NAMES: Record<ContextLayer, string> = {
   },
   get conversation() {
     return layerName("conversation");
+  },
+  get tools() {
+    return layerName("tools");
   },
 };
 
@@ -59,8 +70,10 @@ export interface LayerHint {
   layer: ContextLayer;
   x: number;
   w: number;
-  /** Tokens in scope that the question may find. */
+  /** Tokens in scope that the question may find (0 when only the number of sources is known). */
   available: number;
+  /** How many sources that is. */
+  sources: number;
 }
 
 export interface WaveLayout {
@@ -189,8 +202,10 @@ function hintsOf(info: readonly ContextLayerInfo[], included: readonly ContextBa
   const open = CONTEXT_LAYERS.map((layer) => {
     const i = info.find((l) => l.layer === layer);
     const sent = included.filter((b) => b.layer === layer).reduce((n, b) => n + b.tokens, 0);
-    return i && i.searched && i.available > sent ? { layer, available: i.available - sent } : null;
-  }).filter((h): h is { layer: ContextLayer; available: number } => h !== null);
+    if (!i || !i.searched) return null;
+    // A pool known only by how many sources it has (before a chat measured it) still gets its box.
+    return i.available > sent || (i.available === 0 && i.sources > 0 && sent === 0) ? { layer, available: Math.max(i.available - sent, 0), sources: i.sources } : null;
+  }).filter((h): h is { layer: ContextLayer; available: number; sources: number } => h !== null);
   if (open.length === 0) return [];
   const gap = ITEM_GAP;
   const w = (free.w - gap * (open.length - 1)) / open.length;
@@ -204,6 +219,13 @@ function hintsOf(info: readonly ContextLayerInfo[], included: readonly ContextBa
  */
 export function legendText(layer: ContextLayer, sent: number, info: ContextLayerInfo | undefined): string {
   const none = sent === 0 ? i18n.t("context:voiceprint.legend.none") : formatTokens(sent);
+  if (info?.searched && info.available === 0 && info.sources > 0 && sent === 0) {
+    // Not measured yet (no chat has asked): say how many sources there are, in the same place the sizes go later.
+    const count = info.sources;
+    if (layer === "meetings") return i18n.t("context:voiceprint.legend.poolMeetings", { count });
+    if (layer === "tools") return i18n.t("context:voiceprint.legend.poolTools", { count });
+    return i18n.t("context:voiceprint.legend.poolFolders", { count });
+  }
   if (!info || info.available === 0) return none;
   if (info.searched) {
     const all = layer === "documents";

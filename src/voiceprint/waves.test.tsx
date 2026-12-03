@@ -17,14 +17,20 @@ const BARS: ContextBar[] = [
 ];
 
 describe("ContextWave", () => {
-  it("labels every bar and all five layers", () => {
-    render(<ContextWave bars={BARS} window={128000} budget={24000} />);
+  it("labels every bar and every layer, in the group that says whether it is always sent or searched", () => {
+    const { container } = render(<ContextWave bars={BARS} window={128000} budget={24000} />);
     expect(screen.getByRole("button", { name: /Meetings: Kickoff 3 Nov, 4,200 tokens, relevance 82 percent/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Instructions and memory: Instructions.*pinned/ })).toBeInTheDocument();
-    const legend = within(screen.getByRole("list"));
-    for (const name of ["Instructions and memory", "Meetings", "Documents", "Folders", "Conversation"]) {
+    const legend = within(container.querySelector<HTMLElement>("[data-wave-legend]")!);
+    for (const name of ["Instructions and memory", "Meetings", "Documents", "Folders", "Conversation", "Tools"]) {
       expect(legend.getByRole("button", { name: new RegExp(`^${name}`) })).toBeInTheDocument();
     }
+    const always = within(legend.getByRole("list", { name: "Always sent" }));
+    expect(always.getAllByRole("button").map((b) => b.querySelector("span:nth-of-type(2)")?.textContent)).toEqual(["Instructions and memory", "Documents", "Conversation"]);
+    const searched = within(legend.getByRole("list", { name: "Searched when you ask" }));
+    expect(searched.getAllByRole("button").map((b) => b.querySelector("span:nth-of-type(2)")?.textContent)).toEqual(["Meetings", "Folders", "Tools"]);
+    // an empty layer is still a control the keyboard reaches (it has help), it just does nothing
+    expect(legend.getByRole("button", { name: /^Tools/ })).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByText(/Using 11.1k of 24k tokens/)).toBeInTheDocument();
     expect(screen.getByText(/1 found but cut/)).toBeInTheDocument();
   });
@@ -36,9 +42,9 @@ describe("ContextWave", () => {
       { layer: "folders", available: 1_200_000, sources: 638, searched: true },
     ];
     const { container } = render(<ContextWave bars={BARS} window={200000} budget={60000} used={11400} layers={layers} />);
-    const legend = within(screen.getByRole("list"));
-    expect(legend.getByRole("button", { name: /Folders.*searched when you ask · 1.2M indexed/ })).toBeInTheDocument();
-    expect(legend.getByRole("button", { name: /Meetings.*4.2k sent · searched when you ask/ })).toBeInTheDocument();
+    const legend = within(container.querySelector<HTMLElement>("[data-wave-legend]")!);
+    expect(legend.getByRole("button", { name: /Folders.*1.2M indexed/ })).toBeInTheDocument();
+    expect(legend.getByRole("button", { name: /Meetings.*4.2k sent · 54k indexed/ })).toBeInTheDocument();
     expect(legend.getByRole("button", { name: /Documents\s*6\.1k$/ })).toBeInTheDocument();
     // outlined hints only for the searched layers, and the number in the summary stays what is sent
     expect([...container.querySelectorAll("[data-wave-hint]")].map((e) => e.getAttribute("data-wave-hint"))).toEqual(["meetings", "folders"]);
@@ -75,7 +81,7 @@ describe("ContextWave", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Meetings: Kickoff 3 Nov");
     await user.keyboard("{Enter}");
     expect(onSelect).toHaveBeenCalledWith({ layer: "meetings", bars: [BARS[1]] });
-    await user.click(within(screen.getByRole("list")).getByRole("button", { name: /^Documents/ }));
+    await user.click(within(screen.getByRole("list", { name: "Always sent" })).getByRole("button", { name: /^Documents/ }));
     expect(onSelect).toHaveBeenLastCalledWith({ layer: "documents", bars: [BARS[2]] });
   });
 

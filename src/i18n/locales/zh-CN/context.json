@@ -242,14 +242,22 @@
       "meetings": "会议",
       "documents": "文档",
       "folders": "文件夹",
-      "conversation": "对话"
+      "conversation": "对话",
+      "tools": "工具"
     },
     "legend": {
       "none": "无",
       "searchedAll": "提问时搜索 · 共 {{available}}",
-      "searchedIndexed": "提问时搜索 · 已索引 {{available}}",
+      "searchedIndexed": "已索引 {{available}}",
       "sentSearchedAll": "已发送 {{sent}} · 提问时搜索 · 共 {{available}}",
-      "sentSearchedIndexed": "已发送 {{sent}} · 提问时搜索 · 已索引 {{available}}"
+      "sentSearchedIndexed": "已发送 {{sent}} · 已索引 {{available}}",
+      "groupSent": "始终发送",
+      "groupSearched": "提问时搜索",
+      "groupSentHelp": "每次提问都会发送给 AI：指令、已保存的记忆、小到可以整份发送的笔记和文件，以及到目前为止的对话。它们会占用 Token 预算。",
+      "groupSearchedHelp": "只发送与问题相符的内容。会议、文件夹以及较大的笔记和文件会在每次提问时搜索，工具只有在 AI 需要时才会使用。虚线框表示可以找到的内容；在找到之前，它们不占用 Token 预算。",
+      "poolMeetings_other": "{{count}} 个会议",
+      "poolFolders_other": "{{count}} 个文件夹",
+      "poolTools_other": "{{count}} 个工具"
     },
     "context": {
       "label": "回答看到了什么",
@@ -277,7 +285,11 @@
       "cutPinned": "已截掉，已固定",
       "searchedLabel": "提问时搜索",
       "searchedAll": "{{layer}}：提问时搜索，共 {{tokens}} 个 Token",
-      "searchedIndexed": "{{layer}}：提问时搜索，已索引 {{tokens}} 个 Token"
+      "searchedIndexed": "{{layer}}：提问时搜索，已索引 {{tokens}} 个 Token",
+      "hintTipPool": "{{layer}}：提问时搜索，{{pool}}",
+      "searchedPool": "{{layer}}：提问时搜索，{{pool}}",
+      "viewAsListHelp": "以列表而不是图表显示每个项目。",
+      "viewAsGraphHelp": "返回图表。"
     },
     "meetings": {
       "groupLabel_other": "{{count}} 场会议，从最早到最新。请使用左右方向键。",
@@ -288,6 +300,14 @@
       "minutes": "{{count}} 分钟",
       "hours": "{{hours}} 小时",
       "hoursMinutes": "{{hours}} 小时 {{minutes}} 分钟"
+    },
+    "layerHelp": {
+      "instructions": "工作区的指令，以及 NexQ 为它保存的记忆。每次提问都会发送。",
+      "documents": "你写下或粘贴的笔记以及附加的文件。较小的每次提问都会整份发送；较大的会像文件夹一样被搜索。",
+      "conversation": "此聊天中的消息。在第一次提问之前为空；之后的消息原样发送，较早的会被压缩。",
+      "meetings": "此工作区会议的转录和摘要。每次提问时搜索，只发送匹配的片段。",
+      "folders": "你电脑上的文件夹，已建立索引以便搜索。每次提问时搜索，只发送匹配的片段。",
+      "tools": "已连接的工具，例如 MCP 服务器。只有问题需要时，AI 才会使用；在此之前工具不会向上下文添加任何内容。"
     }
   }
 }

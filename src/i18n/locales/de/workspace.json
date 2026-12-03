@@ -58,10 +58,7 @@
     "instructionsBar": "Anweisungen",
     "label": "Was die KI sehen würde",
     "title": "Kontext",
-    "error": "Der Kontext konnte nicht geschätzt werden: {{error}}",
-    "estimate": "Etwa {{tokens}} Tokens aus den Anweisungen und Dateien. Meetings und das Gespräch kommen dazu, wenn Sie etwas fragen.",
-    "empty": "Noch keine Dateien oder Anweisungen. Die erste Frage zeigt, wie viel vom Fenster der KI sie belegen würde.",
-    "estimating": "Wird geschätzt"
+    "error": "Der Kontext konnte nicht geschätzt werden: {{error}}"
   },
   "help": {
     "clone": "Erstellt eine Kopie der Einrichtung dieses Arbeitsbereichs: Farbe, Anweisungen, Dateien, Ordner und Werkzeuge. Meetings, Chats und Gedächtnis bleiben zurück.",

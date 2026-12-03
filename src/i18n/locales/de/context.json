@@ -254,14 +254,25 @@
       "meetings": "Meetings",
       "documents": "Dokumente",
       "folders": "Ordner",
-      "conversation": "Unterhaltung"
+      "conversation": "Unterhaltung",
+      "tools": "Werkzeuge"
     },
     "legend": {
       "none": "keine",
       "searchedAll": "wird bei Ihrer Frage durchsucht · {{available}} insgesamt",
-      "searchedIndexed": "wird bei Ihrer Frage durchsucht · {{available}} indiziert",
+      "searchedIndexed": "{{available}} indiziert",
       "sentSearchedAll": "{{sent}} gesendet · wird bei Ihrer Frage durchsucht · {{available}} insgesamt",
-      "sentSearchedIndexed": "{{sent}} gesendet · wird bei Ihrer Frage durchsucht · {{available}} indiziert"
+      "sentSearchedIndexed": "{{sent}} gesendet · {{available}} indiziert",
+      "groupSent": "Immer gesendet",
+      "groupSearched": "Wird bei Ihrer Frage durchsucht",
+      "groupSentHelp": "Geht bei jeder Frage an die KI: die Anweisungen, das gespeicherte Gedächtnis, Notizen und Dateien, die klein genug sind, um ganz gesendet zu werden, und das bisherige Gespräch. Sie zählen zum Token-Budget.",
+      "groupSearchedHelp": "Gesendet wird nur, was zu Ihrer Frage passt. Meetings, Ordner sowie größere Notizen und Dateien werden bei jeder Frage durchsucht, und ein Werkzeug wird nur genutzt, wenn die KI es braucht. Die gepunkteten Kästchen zeigen, was gefunden werden kann; sie verbrauchen kein Token-Budget, bis etwas gefunden wird.",
+      "poolMeetings_one": "{{count}} Meeting",
+      "poolMeetings_other": "{{count}} Meetings",
+      "poolFolders_one": "{{count}} Ordner",
+      "poolFolders_other": "{{count}} Ordner",
+      "poolTools_one": "{{count}} Werkzeug",
+      "poolTools_other": "{{count}} Werkzeuge"
     },
     "context": {
       "label": "Was die Antwort gesehen hat",
@@ -291,7 +302,11 @@
       "cutPinned": "Abgeschnitten, angeheftet",
       "searchedLabel": "Wird bei Ihrer Frage durchsucht",
       "searchedAll": "{{layer}}: wird bei Ihrer Frage durchsucht, {{tokens}} Tokens insgesamt",
-      "searchedIndexed": "{{layer}}: wird bei Ihrer Frage durchsucht, {{tokens}} Tokens indiziert"
+      "searchedIndexed": "{{layer}}: wird bei Ihrer Frage durchsucht, {{tokens}} Tokens indiziert",
+      "hintTipPool": "{{layer}}: wird bei Ihrer Frage durchsucht, {{pool}}",
+      "searchedPool": "{{layer}}: wird bei Ihrer Frage durchsucht, {{pool}}",
+      "viewAsListHelp": "Zeigt jeden Eintrag als Liste statt als Diagramm.",
+      "viewAsGraphHelp": "Zurück zum Diagramm."
     },
     "meetings": {
       "groupLabel_one": "{{count}} Meeting, vom ältesten zum neuesten. Verwenden Sie die Pfeiltasten nach links und rechts.",
@@ -303,6 +318,14 @@
       "minutes": "{{count}} min",
       "hours": "{{hours}} h",
       "hoursMinutes": "{{hours}} h {{minutes}} min"
+    },
+    "layerHelp": {
+      "instructions": "Die Anweisungen des Arbeitsbereichs und das Gedächtnis, das NexQ dafür gespeichert hat. Wird mit jeder Frage gesendet.",
+      "documents": "Notizen, die Sie geschrieben oder eingefügt haben, und angehängte Dateien. Kleine werden bei jeder Frage ganz gesendet, größere werden wie Ordner durchsucht.",
+      "conversation": "Die Nachrichten dieses Chats. Leer, bis Sie die erste Frage stellen; spätere Beiträge werden unverändert gesendet, ältere werden verdichtet.",
+      "meetings": "Transkripte und Zusammenfassungen der Meetings dieses Arbeitsbereichs. Werden bei jeder Frage durchsucht; nur passende Abschnitte werden gesendet.",
+      "folders": "Ordner auf Ihrem PC, indiziert, damit sie durchsucht werden können. Werden bei jeder Frage durchsucht; nur passende Abschnitte werden gesendet.",
+      "tools": "Verbundene Werkzeuge, etwa MCP-Server. Die KI nutzt eines nur, wenn eine Frage es braucht; bis dahin trägt ein Werkzeug nichts zum Kontext bei."
     }
   }
 }

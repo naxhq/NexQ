@@ -16,6 +16,7 @@ import { Transcript } from "./Transcript";
 import type { TurnContext } from "./TurnView";
 import { useSelection, type ModelChoice } from "./models";
 import { openCitation, type ChatOpeners } from "./open";
+import { useContextReport } from "../useContextReport";
 
 export interface ChatPaneProps extends ChatOpeners {
   workspaceId: string;
@@ -162,8 +163,10 @@ export function ChatPane({ workspaceId, startAction, topInset = 0, onOpenMeeting
     subject = "estimate";
   } else {
     report = lastAnswerReport;
-    subject = "answer";
+    subject = lastAnswerReport ? "answer" : "estimate";
   }
+  // Always a report: the chat's own, or an estimate from the library, with the same layers either way.
+  const shown = useContextReport(workspaceId, report, chat?.include_meetings !== false);
 
   const empty = !turn && session.messages.length === 0 && (!chatId || session.loaded) && !session.loading;
   const waitingForOther = meetingActive && view.anyBusy && !writing;
@@ -216,22 +219,20 @@ export function ChatPane({ workspaceId, startAction, topInset = 0, onOpenMeeting
 
       {/* The question box never scrolls away: only the Context panel above it scrolls, within its own limit. */}
       <div className="shrink-0 px-5 pb-3 pt-1" data-chat-bottom>
-        {!empty && (
-          <div className="max-h-[min(18rem,38vh)] overflow-y-auto" data-context-scroll>
-            <ContextPanel
-              report={report}
-              subject={subject}
-              estimating={session.previewing}
-              failed={session.previewFailed}
-              workspaceId={workspaceId}
-              chatId={chatId}
-              excluded={session.excluded}
-              itemPrefs={session.itemPrefs}
-              openers={openers}
-              short={short}
-            />
-          </div>
-        )}
+        <div className="max-h-[min(18rem,38vh)] overflow-y-auto" data-context-scroll>
+          <ContextPanel
+            report={shown}
+            subject={subject}
+            estimating={session.previewing}
+            failed={session.previewFailed}
+            workspaceId={workspaceId}
+            chatId={chatId}
+            excluded={session.excluded}
+            itemPrefs={session.itemPrefs}
+            openers={openers}
+            short={short}
+          />
+        </div>
         <Composer
           workspaceId={workspaceId}
           chat={chat}

@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { cn } from "../lib/utils";
 import i18n, { formatNumber, useT } from "../i18n";
-import { Tooltip } from "../ui";
+import { HelpTip, Tooltip } from "../ui";
 import type { ContextBar, ContextLayer, ContextLayerInfo } from "../lib/types";
 import {
   CONTEXT_LAYERS,
   CONTEXT_LAYER_NAMES,
+  SEARCHED_LAYERS,
+  SENT_LAYERS,
   STROKE,
   STROKE_GAP,
   formatTokens,
@@ -130,14 +132,16 @@ export function ContextWave({ bars, window: modelWindow, budget, used, layers, o
           <span className="font-medium text-foreground">{summary}</span>
           <span className="ml-2">{sub}</span>
         </p>
-        <button
-          type="button"
-          aria-pressed={asList}
-          onClick={() => setAsList((v) => !v)}
-          className="ui-meta rounded-md px-1.5 py-0.5 text-muted-foreground underline-offset-2 outline-none ui-focus hover:text-foreground hover:underline"
-        >
-          {asList ? t("voiceprint.context.viewAsGraph") : t("voiceprint.context.viewAsList")}
-        </button>
+        <Tooltip content={t(asList ? "voiceprint.context.viewAsGraphHelp" : "voiceprint.context.viewAsListHelp")}>
+          <button
+            type="button"
+            aria-pressed={asList}
+            onClick={() => setAsList((v) => !v)}
+            className="ui-meta rounded-md px-1.5 py-0.5 text-muted-foreground underline-offset-2 outline-none ui-focus hover:text-foreground hover:underline"
+          >
+            {asList ? t("voiceprint.context.viewAsGraph") : t("voiceprint.context.viewAsList")}
+          </button>
+        </Tooltip>
       </div>
 
       {asList ? (
@@ -161,7 +165,11 @@ export function ContextWave({ bars, window: modelWindow, budget, used, layers, o
             ) : null}
             {/* What a question may still find, outlined and not counted: layers that are searched, not sent. */}
             {hints.map((h) => (
-              <Tooltip key={h.layer} content={t("voiceprint.context.hintTip", { layer: CONTEXT_LAYER_NAMES[h.layer], tokens: formatTokens(h.available) })}>
+              <Tooltip key={h.layer} content={
+                  h.available > 0
+                    ? t("voiceprint.context.hintTip", { layer: CONTEXT_LAYER_NAMES[h.layer], tokens: formatTokens(h.available) })
+                    : t("voiceprint.context.hintTipPool", { layer: CONTEXT_LAYER_NAMES[h.layer], pool: legendText(h.layer, 0, { layer: h.layer, available: 0, sources: h.sources, searched: true }) })
+                }>
                 <div
                   aria-hidden
                   data-wave-hint={h.layer}
@@ -230,33 +238,58 @@ export function ContextWave({ bars, window: modelWindow, budget, used, layers, o
             {readoutSeg ? describe(readoutSeg) : segments.length === 0 ? t("voiceprint.context.nothingYet") : " "}
           </p>
 
-          <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
-            {layout.layers.map((l) => {
-              const info = layers?.find((i) => i.layer === l.layer);
-              const searched = !!info?.searched && info.available > 0;
+          <div data-wave-legend className="mt-1.5 flex flex-wrap gap-x-6 gap-y-2">
+            {([
+              ["sent", SENT_LAYERS],
+              ["searched", SEARCHED_LAYERS],
+            ] as const).map(([group, members]) => {
+              const name = t(group === "sent" ? "voiceprint.legend.groupSent" : "voiceprint.legend.groupSearched");
               return (
-                <li key={l.layer}>
-                  <button
-                    type="button"
-                    disabled={l.count === 0}
-                    onClick={() => select(l.layer, bars.filter((b) => b.layer === l.layer && b.included))}
-                    className={cn(
-                      "ui-meta inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 outline-none ui-focus hover:bg-accent disabled:hover:bg-transparent",
-                      l.count === 0 && !searched && "disabled:opacity-50",
-                    )}
-                  >
+                <div key={group} className="min-w-0">
+                  <p className="ui-meta flex items-center gap-1.5 px-1 font-medium text-foreground">
                     <span
                       aria-hidden
-                      className={cn("h-2 w-2 rounded-[2px]", searched && l.count === 0 && "border border-dashed bg-transparent")}
-                      style={searched && l.count === 0 ? { borderColor: layerColor(l.layer) } : { background: layerColor(l.layer) }}
+                      className={cn("h-2 w-3 rounded-[2px]", group === "sent" ? "bg-foreground/60" : "border border-dashed border-foreground/60")}
                     />
-                    <span>{CONTEXT_LAYER_NAMES[l.layer]}</span>
-                    <span className="text-muted-foreground">{legendText(l.layer, l.tokens, info)}</span>
-                  </button>
-                </li>
+                    {name}
+                    <HelpTip label={name} body={t(group === "sent" ? "voiceprint.legend.groupSentHelp" : "voiceprint.legend.groupSearchedHelp")} />
+                  </p>
+                  <ul aria-label={name} className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5">
+                    {layout.layers
+                      .filter((l) => members.includes(l.layer))
+                      .map((l) => {
+                        const info = layers?.find((i) => i.layer === l.layer);
+                        const empty = l.count === 0;
+                        const dashed = group === "searched" && empty;
+                        return (
+                          <li key={l.layer}>
+                            <Tooltip content={t(`voiceprint.layerHelp.${l.layer}`)}>
+                              <button
+                                type="button"
+                                aria-disabled={empty || undefined}
+                                onClick={() => !empty && select(l.layer, bars.filter((b) => b.layer === l.layer && b.included))}
+                                className={cn(
+                                  "ui-meta inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 outline-none ui-focus",
+                                  empty ? "cursor-default" : "hover:bg-accent",
+                                )}
+                              >
+                                <span
+                                  aria-hidden
+                                  className={cn("h-2 w-2 rounded-[2px]", dashed && "border border-dashed bg-transparent")}
+                                  style={dashed ? { borderColor: layerColor(l.layer) } : { background: layerColor(l.layer) }}
+                                />
+                                <span>{CONTEXT_LAYER_NAMES[l.layer]}</span>
+                                <span className="text-muted-foreground">{legendText(l.layer, l.tokens, info)}</span>
+                              </button>
+                            </Tooltip>
+                          </li>
+                        );
+                      })}
+                  </ul>
+                </div>
               );
             })}
-          </ul>
+          </div>
         </>
       )}
     </section>
@@ -270,7 +303,7 @@ function ContextList({ bars, layers, onSelect }: { bars: ContextBar[]; layers?: 
       CONTEXT_LAYERS.flatMap((layer) => bars.filter((b) => b.layer === layer)),
     [bars],
   );
-  const searched = (layers ?? []).filter((l) => l.searched && l.available > 0);
+  const searched = (layers ?? []).filter((l) => l.searched && (l.available > 0 || l.sources > 0));
   if (rows.length === 0 && searched.length === 0) return <p className="ui-body py-2 text-muted-foreground">{t("voiceprint.context.nothingYetDot")}</p>;
   return (
     <div className="max-h-72 overflow-y-auto">
@@ -309,7 +342,9 @@ function ContextList({ bars, layers, onSelect }: { bars: ContextBar[]; layers?: 
         <ul aria-label={t("voiceprint.context.searchedLabel")} className="ui-meta mt-1.5 space-y-0.5 text-muted-foreground">
           {searched.map((l) => (
             <li key={l.layer}>
-              {t(l.layer === "documents" ? "voiceprint.context.searchedAll" : "voiceprint.context.searchedIndexed", { layer: CONTEXT_LAYER_NAMES[l.layer], tokens: formatTokens(l.available) })}
+              {l.available > 0
+                ? t(l.layer === "documents" ? "voiceprint.context.searchedAll" : "voiceprint.context.searchedIndexed", { layer: CONTEXT_LAYER_NAMES[l.layer], tokens: formatTokens(l.available) })
+                : t("voiceprint.context.searchedPool", { layer: CONTEXT_LAYER_NAMES[l.layer], pool: legendText(l.layer, 0, l) })}
             </li>
           ))}
         </ul>

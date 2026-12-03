@@ -1942,7 +1942,8 @@ export interface WorkspaceIndexProgressEvent {
 // -- Context ladder ------------------------------------------------------------
 
 /** The five layers of what an answer saw, in drawing order. */
-export type ContextLayer = "instructions" | "meetings" | "documents" | "folders" | "conversation";
+/** "tools" never has a bar: connected tools are used when a question needs them, so they only show as a searched layer. */
+export type ContextLayer = "instructions" | "meetings" | "documents" | "folders" | "conversation" | "tools";
 
 /** One item of the context: bar width is `tokens`, height is `relevance`. */
 export interface ContextBar {

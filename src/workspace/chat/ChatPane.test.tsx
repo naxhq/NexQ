@@ -127,7 +127,8 @@ describe("start state", () => {
     expect(await screen.findByRole("heading", { name: "Acme" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Start meeting" })).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: /Pricing review/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Dana/ })).toBeInTheDocument();
+    // Dana is in the questions made from the memory, and a bar of the context strip over the box.
+    expect(screen.getAllByRole("button", { name: /Dana/ }).some((b) => !/^Instructions and memory/.test(b.getAttribute("aria-label") ?? ""))).toBe(true);
     await waitFor(() => expect(screen.getByRole("textbox", { name: /ask about this workspace/i })).toHaveFocus());
   });
 

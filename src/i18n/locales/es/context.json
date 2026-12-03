@@ -266,14 +266,28 @@
       "meetings": "Reuniones",
       "documents": "Documentos",
       "folders": "Carpetas",
-      "conversation": "Conversación"
+      "conversation": "Conversación",
+      "tools": "Herramientas"
     },
     "legend": {
       "none": "ninguno",
       "searchedAll": "se busca al preguntar · {{available}} en total",
-      "searchedIndexed": "se busca al preguntar · {{available}} indexados",
+      "searchedIndexed": "{{available}} indexados",
       "sentSearchedAll": "{{sent}} enviados · se busca al preguntar · {{available}} en total",
-      "sentSearchedIndexed": "{{sent}} enviados · se busca al preguntar · {{available}} indexados"
+      "sentSearchedIndexed": "{{sent}} enviados · {{available}} indexados",
+      "groupSent": "Siempre se envía",
+      "groupSearched": "Se busca al preguntar",
+      "groupSentHelp": "Va a la IA con cada pregunta: las instrucciones, la memoria guardada, las notas y archivos lo bastante pequeños para enviarse completos, y la conversación hasta ahora. Cuentan para el presupuesto de tokens.",
+      "groupSearchedHelp": "Solo se envía lo que coincide con la pregunta. Las reuniones, las carpetas y las notas y archivos más grandes se buscan en cada pregunta, y una herramienta se usa solo cuando la IA la necesita. Los recuadros punteados muestran lo que hay para encontrar; no gastan presupuesto de tokens hasta que se encuentra algo.",
+      "poolMeetings_one": "{{count}} reunión",
+      "poolMeetings_many": "{{count}} de reuniones",
+      "poolMeetings_other": "{{count}} reuniones",
+      "poolFolders_one": "{{count}} carpeta",
+      "poolFolders_many": "{{count}} de carpetas",
+      "poolFolders_other": "{{count}} carpetas",
+      "poolTools_one": "{{count}} herramienta",
+      "poolTools_many": "{{count}} de herramientas",
+      "poolTools_other": "{{count}} herramientas"
     },
     "context": {
       "label": "Lo que vio la respuesta",
@@ -305,7 +319,11 @@
       "cutPinned": "Cortado, anclado",
       "searchedLabel": "Se busca al preguntar",
       "searchedAll": "{{layer}}: se busca al preguntar, {{tokens}} tokens en total",
-      "searchedIndexed": "{{layer}}: se busca al preguntar, {{tokens}} tokens indexados"
+      "searchedIndexed": "{{layer}}: se busca al preguntar, {{tokens}} tokens indexados",
+      "hintTipPool": "{{layer}}: se busca al preguntar, {{pool}}",
+      "searchedPool": "{{layer}}: se busca al preguntar, {{pool}}",
+      "viewAsListHelp": "Muestra cada elemento como lista en lugar del gráfico.",
+      "viewAsGraphHelp": "Vuelve al gráfico."
     },
     "meetings": {
       "groupLabel_one": "{{count}} reunión, de la más antigua a la más reciente. Usa las flechas izquierda y derecha.",
@@ -318,6 +336,14 @@
       "minutes": "{{count}} min",
       "hours": "{{hours}} h",
       "hoursMinutes": "{{hours}} h {{minutes}} min"
+    },
+    "layerHelp": {
+      "instructions": "Las instrucciones del espacio de trabajo y la memoria que NexQ ha guardado para él. Se envían con cada pregunta.",
+      "documents": "Notas escritas o pegadas y archivos adjuntos. Las pequeñas se envían completas con cada pregunta; las más grandes se buscan, como las carpetas.",
+      "conversation": "Los mensajes de este chat. Está vacía hasta la primera pregunta; los turnos siguientes se envían tal cual y los más antiguos se condensan.",
+      "meetings": "Transcripciones y resúmenes de las reuniones de este espacio de trabajo. Se buscan en cada pregunta; solo se envían los pasajes que coinciden.",
+      "folders": "Carpetas del PC, indexadas para poder buscarlas. Se buscan en cada pregunta; solo se envían los pasajes que coinciden.",
+      "tools": "Herramientas conectadas, como servidores MCP. La IA usa una solo cuando una pregunta lo necesita; hasta entonces no añade nada al contexto."
     }
   }
 }

@@ -49,12 +49,11 @@
     "meetingsInHelp": "显示 {{name}} 的会议。"
   },
   "card": {
-    "title": "本月",
-    "see": "查看统计",
     "none": "本月：还没有会议",
     "summary": "本月：{{parts}}",
     "open": "{{text}}。查看统计",
-    "help": "打开此工作区的“统计”页面：时长、“你”和“对方”的语速、开会时间等。"
+    "help": "打开此工作区的“统计”页面：时长、“你”和“对方”的语速、开会时间等。",
+    "link": "统计"
   },
   "scope": {
     "label": "要统计的会议",
@@ -186,5 +185,9 @@
     "some": "{{recordings}}，共 {{size}}",
     "change": "更改录音的保留时长",
     "changeHelp": "打开设置，在那里选择录音和转录文本的保留时长。"
+  },
+  "inline": {
+    "hoursThisMonth": "本月 {{hours}}",
+    "open": "打开此工作区的统计"
   }
 }
