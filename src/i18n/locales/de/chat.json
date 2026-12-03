@@ -272,5 +272,16 @@
     "askAnother": "Stellt dieselbe Frage noch einmal mit einem Modell Ihrer Wahl. Diese Antwort bleibt, wo sie ist.",
     "saveToLibrary": "Speichert diese Antwort als Dokument im Arbeitsbereich, damit spätere Antworten sie nutzen können. Sie können sie vor dem Speichern bearbeiten.",
     "addToInstructions": "Fügt diese Antwort zu den Anweisungen hinzu, denen die KI bei jeder Frage in diesem Arbeitsbereich folgt. Sie prüfen den Text zuerst und können es rückgängig machen."
+  },
+  "store": {
+    "startFailed": "Der Chat konnte nicht gestartet werden: {{error}}",
+    "renameFailed": "Der Chat konnte nicht umbenannt werden: {{error}}",
+    "deleteFailed": "Der Chat konnte nicht gelöscht werden: {{error}}",
+    "changeFailed": "Der Chat konnte nicht geändert werden: {{error}}",
+    "settingNotSaved": "Eine Einstellung wurde nicht gespeichert, daher wurde die Frage nicht gesendet. Prüfen Sie sie und fragen Sie erneut.",
+    "stopFailed": "Die Antwort konnte nicht beendet werden: {{error}}",
+    "itemFailed": "Dieses Element konnte nicht geändert werden: {{error}}",
+    "meetingUseFailed": "Dieses Meeting konnte nicht verwendet werden: {{error}}",
+    "meetingLeaveOutFailed": "Dieses Meeting konnte nicht ausgeklammert werden: {{error}}"
   }
 }

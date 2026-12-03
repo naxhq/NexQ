@@ -129,7 +129,7 @@
     "placeholder": {
       "loading": "Gespeicherte Zugangsdaten werden geprüft…",
       "mai": "API-Schlüssel erneut eingeben, um die aktualisierte Region zu testen",
-      "stored": "Schlüssel gespeichert, zum Ersetzen tippen",
+      "stored": "Schlüssel gespeichert. Zum Ersetzen tippen",
       "optional": "Für lokale Server optional",
       "enter": "API-Schlüssel für {{provider}} eingeben"
     },
@@ -144,10 +144,10 @@
       "testEndpoint": "Klicken Sie auf Speichern und testen, um den Endpunkt zu prüfen"
     },
     "messages": {
-      "keptCreds": "Verbindung fehlgeschlagen, die vorhandenen Zugangsdaten wurden behalten",
-      "notSavedCreds": "Verbindung fehlgeschlagen, Zugangsdaten nicht gespeichert",
-      "success": "Verbindung erfolgreich, der Anbieter ist bereit",
-      "keyNotSaved": "Verbindung fehlgeschlagen, Schlüssel nicht gespeichert",
+      "keptCreds": "Verbindung fehlgeschlagen: Die vorhandenen Zugangsdaten wurden behalten",
+      "notSavedCreds": "Verbindung fehlgeschlagen: Zugangsdaten nicht gespeichert",
+      "success": "Verbindung erfolgreich: Der Anbieter ist bereit",
+      "keyNotSaved": "Verbindung fehlgeschlagen: Schlüssel nicht gespeichert",
       "testFailed": "Test fehlgeschlagen: {{error}}",
       "successDot": "Verbindung erfolgreich. Der Anbieter ist bereit.",
       "connectionFailed": "Verbindung fehlgeschlagen",
@@ -205,8 +205,8 @@
     "button": "Verbindung testen",
     "testing": "Wird getestet...",
     "noModel": "Kein Modell heruntergeladen. Laden Sie zuerst unten ein Modell herunter.",
-    "readyModels_one": "Bereit, {{count}} Modell verfügbar",
-    "readyModels_other": "Bereit, {{count}} Modelle verfügbar",
+    "readyModels_one": "Bereit: {{count}} Modell verfügbar",
+    "readyModels_other": "Bereit: {{count}} Modelle verfügbar",
     "ready": "Bereit",
     "failed": "Verbindung fehlgeschlagen"
   },

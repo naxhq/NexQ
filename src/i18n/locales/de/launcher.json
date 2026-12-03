@@ -191,8 +191,8 @@
   },
   "stealth": {
     "name": "Bei Bildschirmfreigabe ausblenden",
-    "hidden": "Bei Bildschirmfreigabe ausgeblendet, zum Anzeigen klicken ({{shortcut}})",
-    "visible": "Bei Bildschirmfreigabe sichtbar, zum Ausblenden klicken ({{shortcut}})"
+    "hidden": "Bei Bildschirmfreigabe ausgeblendet. Zum Anzeigen klicken ({{shortcut}})",
+    "visible": "Bei Bildschirmfreigabe sichtbar. Zum Ausblenden klicken ({{shortcut}})"
   },
   "view": {
     "startFailed": "Das Meeting konnte nicht gestartet werden",

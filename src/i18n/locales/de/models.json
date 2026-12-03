@@ -63,7 +63,18 @@
     "ratingAccuracy": "Genauigkeit",
     "ratingAccuracyHelp": "Wie genau dieses Modell ist, von 1 bis 5 Sternen. Mehr Sterne bedeuten weniger Fehler im Text.",
     "ratingSpeed": "Geschwindigkeit",
-    "ratingSpeedHelp": "Wie schnell dieses Modell arbeitet, von 1 bis 5 Sternen. Mehr Sterne bedeuten, dass es leichter mithält."
+    "ratingSpeedHelp": "Wie schnell dieses Modell arbeitet, von 1 bis 5 Sternen. Mehr Sterne bedeuten, dass es leichter mithält.",
+    "toast": {
+      "activatedModel": "Modell „{{name}}“ für {{engine}} aktiviert",
+      "addedLive": "„{{name}}“ hinzugefügt (Live). Aktivieren Sie es, um es in Meetings zu verwenden.",
+      "addedFilesOnly": "„{{name}}“ hinzugefügt (Nur Dateien). Es liest Aufnahmen und kann nicht live verwendet werden.",
+      "deleted": "{{name}} gelöscht",
+      "deleteFailed": "Löschen fehlgeschlagen: {{error}}",
+      "activated": "„{{name}}“ für {{engine}} aktiviert"
+    },
+    "pickFolderTitle": "Ordner mit dem ONNX-Modell auswählen",
+    "pickFileTitle": "whisper.cpp-Modelldatei auswählen",
+    "whisperFileFilter": "whisper.cpp-Modell (ggml .bin)"
   },
   "toolbar": {
     "group": "Modelle sortieren und filtern",

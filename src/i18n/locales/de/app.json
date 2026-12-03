@@ -40,7 +40,7 @@
     "note": {
       "notInstalled": "{{product}} ist auf diesem PC nicht installiert",
       "outdated": "{{line}}. {{note}}",
-      "signIn": "Nicht angemeldet, melden Sie sich in den Einstellungen an",
+      "signIn": "Nicht angemeldet: Melden Sie sich in den Einstellungen an",
       "pickModel": "Wählen Sie unter Einstellungen > LLM-Anbieter für jede Stufe ein Modell aus",
       "npmOnly": "Es wurde eine npm-Installation von Claude Code gefunden. NexQ benötigt das native Installationsprogramm."
     },
@@ -79,7 +79,8 @@
       "pause": "Hält die Aufnahme an.",
       "speed": "Klicken, um die Geschwindigkeit zu erhöhen",
       "download": "Aufnahme herunterladen. Speichert eine Kopie der Audiodatei an einem Ort Ihrer Wahl."
-    }
+    },
+    "fileFilter": "Audio"
   },
   "colorPicker": {
     "pick": "Farbe auswählen",
@@ -263,5 +264,292 @@
       "noteNewer": "NexQ benötigt ein neueres Claude Code. Aktualisieren Sie es und prüfen Sie dann die Verbindung."
     },
     "codexApiKey": "Diese Codex-Anmeldung verwendet einen API-Schlüssel. NexQ benötigt Codex, angemeldet mit Ihrem ChatGPT-Konto: Führen Sie `codex login` aus und wählen Sie Sign in with ChatGPT."
+  },
+  "actionItems": {
+    "none": "Im Meeting wurden keine Aufgaben gefunden",
+    "found_one": "{{count}} Aufgabe gefunden",
+    "found_other": "{{count}} Aufgaben gefunden",
+    "parseFailed": "Die Aufgaben aus der KI-Antwort konnten nicht gelesen werden. Versuchen Sie es erneut."
+  },
+  "bookmarks": {
+    "notEnoughContent": "Dieses Meeting hat nicht genug Inhalt für Lesezeichenvorschläge. Sie können Lesezeichen auf der Registerkarte Transkript selbst hinzufügen.",
+    "parseFailed": "Die Lesezeichenvorschläge konnten nicht gelesen werden. Versuchen Sie es erneut."
+  },
+  "detected": {
+    "tooLateToUndo": "Zu spät zum Rückgängigmachen. Sie können das Meeting stattdessen beenden.",
+    "undoFailed": "Das Meeting konnte nicht rückgängig gemacht werden"
+  },
+  "shortcuts": {
+    "saveFailed": "Das Speichern des Meetings konnte nicht abgeschlossen werden",
+    "stealthOn": "Bei Bildschirmfreigabe ausgeblendet",
+    "stealthOff": "Bei Bildschirmfreigabe sichtbar",
+    "stealthFailed": "Die Sichtbarkeit bei Bildschirmfreigabe konnte nicht geändert werden: {{error}}",
+    "captureKeyTaken": "{{key}} wird von einer anderen App verwendet, daher ist „Bildschirm in Fragen aufnehmen“ aus. Wählen Sie unter Einstellungen > Allgemein eine andere Taste."
+  },
+  "modelDownload": {
+    "unknownError": "Unbekannter Fehler",
+    "failed": "Download fehlgeschlagen: {{error}}"
+  },
+  "sttStatus": {
+    "error": "STT ({{party}}): {{message}}",
+    "connected": "STT: {{provider}} verbunden ({{party}})"
+  },
+  "transcriptEdit": {
+    "saveFailed": "Die Änderung konnte nicht gespeichert werden. Die Zeile ist unverändert.",
+    "restoreFailed": "Das ursprüngliche Transkript konnte nicht wiederhergestellt werden."
+  },
+  "updater": {
+    "unknownError": "Unbekannter Fehler",
+    "endMeetingBody": "Ihr Meeting wird gespeichert, danach startet NexQ mit der neuen Version neu.",
+    "endMeetingTitle": "Meeting beenden und aktualisieren?",
+    "endMeetingOk": "Beenden und aktualisieren",
+    "saveFailed": "Das Speichern des Meetings konnte nicht abgeschlossen werden. Das Update wurde verschoben.",
+    "notInstalled": "Update nicht installiert: {{error}}"
+  },
+  "screenshot": {
+    "notAttached": "Der Screenshot konnte nicht angehängt werden. Öffnen Sie das Fragefeld und versuchen Sie es erneut.",
+    "captureFailed": "Der Bildschirm konnte nicht aufgenommen werden"
+  },
+  "vocabulary": {
+    "dropped": "Deepgram hat Ihr Vokabular nicht akzeptiert: Dieses Meeting läuft ohne es"
+  },
+  "export": {
+    "done": "Erfolgreich exportiert",
+    "failed": "Export fehlgeschlagen: Prüfen Sie den Speicherplatz"
+  },
+  "selection": {
+    "stillTranscribing": "Diese Zeilen werden noch transkribiert. Versuchen Sie es gleich noch einmal.",
+    "generateFailed": "Die KI-Antwort konnte nicht erstellt werden",
+    "notOnScreen": "Diese Zeilen sind nicht auf dem Bildschirm. Öffnen Sie das Transkript, um sie zu sehen.",
+    "tooManyLines": "Sie können höchstens {{max}} Transkriptzeilen auf einmal auswählen. Heben Sie einige Auswahlen auf, um weitere hinzuzufügen.",
+    "tooMuchText": "Das ist mehr Text, als eine Anfrage tragen kann. Wählen Sie weniger Zeilen aus."
+  },
+  "postMeeting": {
+    "unknownError": "unbekannter Fehler",
+    "exportFailed": "„{{title}}“ konnte nicht in {{folder}} gespeichert werden: {{reason}}",
+    "chooseFolder": "Ordner auswählen",
+    "summaryFailed": "Die Zusammenfassung konnte nicht geschrieben werden",
+    "tryAgain": "Erneut versuchen"
+  },
+  "jobs": {
+    "retranscribed": "Ein neues Transkript von „{{title}}“ ist fertig. Öffnen Sie im Meeting die Versionen, um es zu vergleichen oder zu verwenden.",
+    "imported": "„{{title}}“ wurde als Meeting hinzugefügt"
+  },
+  "usage": {
+    "neutralAgent": "KI-Abonnement",
+    "costTiny": "<{{amount}}",
+    "duration": {
+      "ms": "{{value}} ms",
+      "seconds": "{{value}} s",
+      "minutes": "{{min}} min",
+      "minutesSeconds": "{{min}} min {{sec}} s"
+    },
+    "lastAnswer": "Letzte Antwort: {{total}} insgesamt",
+    "lastAnswerFirst": "Letzte Antwort: {{total}} insgesamt, erste Wörter nach {{first}}",
+    "ago": {
+      "now": "gerade eben",
+      "seconds": "vor {{value}} s",
+      "minutes": "vor {{value}} min",
+      "hours": "vor {{value}} h"
+    },
+    "promptIn": "{{tokens}} ein",
+    "promptInCached": "{{tokens}} ein ({{cached}} im Cache)",
+    "tokensIn": "ein {{tokens}}",
+    "tokensInCached": "ein {{tokens}} ({{cached}} im Cache)",
+    "tokensOut": "aus {{tokens}}",
+    "tokensOutThinking": "aus {{tokens}} (Denken {{thinking}})",
+    "requests_one": "{{count}} Anfrage",
+    "requests_other": "{{count}} Anfragen",
+    "promptOut": "{{prompt}} / {{out}} aus",
+    "avg": "Ø {{duration}}",
+    "costEstimate": "≈ {{cost}} geschätzt",
+    "costEstimateApi": "≈ {{cost}} geschätzt, über Ihr API-Konto abgerechnet",
+    "costEstimateSubscription": "≈ {{cost}} geschätzt, in Ihrem Abonnement enthalten"
+  },
+  "callLog": {
+    "stalled": "Noch keine Antwort"
+  },
+  "meeting": {
+    "extraWorkspacesFailed": "Ohne die zusätzlichen Arbeitsbereiche gestartet: {{error}}",
+    "openSttSettings": "STT-Einstellungen öffnen",
+    "captureFailed": "Audioaufnahme fehlgeschlagen: {{error}}",
+    "drainFailed": "Azure MAI Streaming konnte das Transkript nicht vollständig abrufen. Das Meeting ist noch offen. Drücken Sie erneut auf „Beenden“.",
+    "closeFailed": "Das Meeting konnte in der Datenbank nicht geschlossen werden. Es ist noch offen. Drücken Sie erneut auf „Beenden“."
+  },
+  "rag": {
+    "ollamaConnected_one": "Ollama verbunden: {{count}} Modell verfügbar",
+    "ollamaConnected_other": "Ollama verbunden: {{count}} Modelle verfügbar",
+    "ollamaUnreachable": "Ollama ist nicht erreichbar",
+    "ollamaConnectFailed": "Die Verbindung zu Ollama ist fehlgeschlagen",
+    "indexRebuilt": "Index erfolgreich neu aufgebaut",
+    "indexCleared": "Index geleert",
+    "pulling": "Modell „{{model}}“ wird geladen…",
+    "pulled": "Modell „{{model}}“ erfolgreich geladen",
+    "pullFailed": "Das Modell konnte nicht geladen werden: {{error}}"
+  },
+  "config": {
+    "cliNotApplied": "Einstellungen für {{agent}} nicht übernommen: {{error}}",
+    "aiSettingNotApplied": "Die KI-Einstellung konnte nicht übernommen werden: {{error}}",
+    "exportFolderUnusable": "Dieser Ordner kann nicht für Exporte verwendet werden"
+  },
+  "liveBriefStore": {
+    "noMeeting": "Es läuft kein Meeting, also gibt es nichts zu ändern.",
+    "unreadable": "Das Briefing konnte nicht gelesen werden. Versuchen Sie es erneut.",
+    "offUnconfirmed": "Es konnte nicht bestätigt werden, ob das Briefing aus ist. Prüfen Sie es erneut, bevor Sie sich darauf verlassen.",
+    "mayStillRun": "Das Briefing läuft möglicherweise noch. Versuchen Sie, es erneut auszuschalten.",
+    "notRunning": "Das Briefing läuft nicht. {{reason}}"
+  },
+  "capture": {
+    "reconnecting": {
+      "you": "Ihr Mikrofon wird wieder verbunden…",
+      "them": "Der Ton der anderen Seite wird wieder verbunden…"
+    },
+    "back": {
+      "you": "Ihr Mikrofon ist wieder da.",
+      "them": "Der Ton der anderen Seite ist wieder da."
+    },
+    "keepsSetup": "Ihr Meeting behält die aktuelle Einrichtung.",
+    "switchFailed": "Die Spracherkennung konnte nicht gewechselt werden: {{error}}",
+    "side": {
+      "you": "Ich",
+      "them": "Andere",
+      "room": "Raum"
+    },
+    "webSpeechAdvice": "Wählen Sie eine Sprache (sie gilt sofort) oder einen anderen Anbieter für „{{side}}“.",
+    "webSpeechStopped": "Transkription beendet für „{{side}}“: Web Speech kann die Sprache nicht erkennen. {{advice}}",
+    "webSpeechNotStarted": "„{{side}}“ wird nicht transkribiert: Web Speech kann die Sprache nicht erkennen. {{advice}}"
+  },
+  "scope": {
+    "chip": {
+      "default": "Standard der Aktion",
+      "sinceLastAny": "Seit der letzten Antwort",
+      "sinceLastSame": "Seit der letzten gleichen",
+      "minutes": "Letzte {{minutes}} min",
+      "all": "Ganzes Meeting"
+    },
+    "hint": {
+      "sinceLastAny": "seit der letzten Antwort",
+      "sinceLastSame": "seit der letzten Aktion „{{action}}“",
+      "minutes": "letzte {{minutes}} min",
+      "all": "ganzes Meeting"
+    },
+    "wholeFirstAnswer": "Ganzes Meeting (erste Antwort)",
+    "sinceLastAction": "Seit der letzten Aktion „{{action}}“",
+    "wholeFirstAction": "Ganzes Meeting (erste Aktion „{{action}}“)"
+  },
+  "postMeetingNotice": {
+    "customServer": "Ihrem eigenen KI-Server",
+    "yourProvider": "Ihrem KI-Anbieter",
+    "both": {
+      "after": "Automatische Zusammenfassung und KI-Titel laufen jetzt nach jedem Meeting mit {{provider}}.",
+      "live": "Automatische Zusammenfassung und KI-Titel laufen jetzt während und nach jedem Meeting mit {{provider}}."
+    },
+    "summary": {
+      "after": "Die automatische Zusammenfassung läuft jetzt nach jedem Meeting mit {{provider}}.",
+      "live": "Die automatische Zusammenfassung läuft jetzt nach jedem Meeting mit {{provider}}."
+    },
+    "titles": {
+      "after": "KI-Titel werden jetzt nach jedem Meeting mit {{provider}} erstellt.",
+      "live": "KI-Titel werden jetzt während und nach jedem Meeting mit {{provider}} erstellt."
+    }
+  },
+  "pills": {
+    "documents_one": "{{count}} Dokument",
+    "documents_other": "{{count}} Dokumente",
+    "notes_one": "{{count}} Notiz",
+    "notes_other": "{{count}} Notizen",
+    "folders_one": "{{count}} Ordner ({{labels}})",
+    "folders_other": "{{count}} Ordner ({{labels}})",
+    "serverTools": "{{label}} ({{allowed}} von {{total}} Werkzeugen)",
+    "knowledge": {
+      "title": "Wissen",
+      "includesOff": "{{includes}}. In den Einstellungen aus: {{labels}}",
+      "on": "Ihre nächste Antwort kann diese nutzen.",
+      "off": "Nichts davon wird mit Ihrer nächsten Antwort gesendet."
+    },
+    "tools": {
+      "title": "Werkzeuge",
+      "on": "Ihre nächste Antwort kann die erlaubten Werkzeuge aufrufen.",
+      "off": "Für Ihre nächste Antwort wird kein Werkzeugserver gestartet."
+    },
+    "limit": {
+      "knowledgeCli": "{{agent}} liest die Dateien der Ordner selbst.",
+      "knowledgeSearch": "Bei diesem Anbieter durchsucht NexQ die Ordner und sendet die am besten passenden Textstellen mit Ihrer Frage.",
+      "tools": "Werkzeuge funktionieren mit einem Abonnement von Claude, Codex oder Antigravity. Wechseln Sie dafür in den Einstellungen den Anbieter."
+    }
+  },
+  "reservedShortcuts": {
+    "startEnd": "Meeting starten / beenden",
+    "switchView": "Zwischen Overlay und Dashboard wechseln",
+    "openSettings": "Einstellungen öffnen",
+    "devLog": "Dev-Protokoll",
+    "demoMode": "Demomodus"
+  },
+  "requestJson": {
+    "notValid": "Kein gültiges JSON: {{reason}}",
+    "notObject": "Muss ein JSON-Objekt sein, zum Beispiel {\"top_p\": 0.9}"
+  },
+  "hotkeys": {
+    "keyCantBeUsed": "Diese Taste kann nicht verwendet werden",
+    "keyOf": "Taste für {{action}}",
+    "names": {
+      "mode_assist": "Helfen",
+      "mode_say": "Sagen",
+      "mode_shorten": "Kürzen",
+      "mode_followup": "Nachfragen",
+      "mode_recap": "Rückblick",
+      "mode_ask": "Fragen",
+      "bookmark": "Lesezeichen hinzufügen",
+      "stats": "Sprecherstatistik",
+      "bookmarks": "Lesezeichenbereich",
+      "mute": "Stummschalten",
+      "notes": "Notizen jetzt aktualisieren",
+      "closePanels": "Geöffnete Bereiche schließen"
+    },
+    "where": {
+      "bookmark": "Overlay, in einem Meeting",
+      "stats": "Overlay, in einem Meeting",
+      "bookmarks": "Overlay, in einem Meeting",
+      "mute": "Overlay, in einem Meeting",
+      "notes": "Meeting-Fenster",
+      "closePanels": "Overlay"
+    },
+    "editing": {
+      "copy": "Kopieren",
+      "paste": "Einfügen",
+      "cut": "Ausschneiden",
+      "selectAll": "Alles auswählen",
+      "undo": "Rückgängig",
+      "redo": "Wiederholen"
+    }
+  },
+  "scenarios": {
+    "builtin": {
+      "team_meeting": {
+        "name": "Team-Meeting",
+        "description": "Verfolgt Entscheidungen, Aufgaben und die Zuordnung zu Sprechern"
+      },
+      "lecture": {
+        "name": "Vorlesung",
+        "description": "Kernkonzepte, Definitionen, Extraktion von Fragen und Antworten"
+      },
+      "interview": {
+        "name": "Interview",
+        "description": "Fragen, Antworten, Nachfragen"
+      },
+      "webinar": {
+        "name": "Webinar",
+        "description": "Präsentationspunkte, Fragen und Antworten des Publikums"
+      },
+      "oral_exam": {
+        "name": "Mündliche Prüfung üben",
+        "description": "Simulierte mündliche Prüfung: Übungsfragen, Rückmeldung zu Ihren Antworten, Wissenslücken"
+      }
+    }
+  },
+  "agentFallback": {
+    "limit": "Nutzungslimit von {{agent}} erreicht",
+    "limitUsing": "Nutzungslimit von {{agent}} erreicht: {{provider}} wird verwendet",
+    "unavailableUsing": "{{agent}} nicht verfügbar ({{reason}}): {{provider}} wird verwendet"
   }
 }

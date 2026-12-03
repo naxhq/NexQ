@@ -202,7 +202,7 @@
     "loading": "Modelle werden geladen…",
     "provider": {
       "label": "Ersatzanbieter",
-      "help": "Eine andere KI, die für Sie antwortet, solange {{name}} es nicht kann, damit das Meeting nicht ohne Hilfe bleibt. Sie braucht eine eigene Einrichtung unter Einstellungen > LLM."
+      "help": "Eine andere KI, die für Sie antwortet, solange {{name}} es nicht kann, damit das Meeting nicht ohne Hilfe bleibt. Sie braucht eine eigene Einrichtung unter Einstellungen > LLM-Anbieter."
     },
     "model": {
       "label": "Ersatzmodell",

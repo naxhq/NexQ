@@ -18,7 +18,9 @@
     },
     "activeDot": "Aktiver Anbieter, {{status}}",
     "opusMt": {
-      "help": "Übersetzt auf diesem PC mit kleinen herunterladbaren Modellen, eines pro Sprachpaar. Kostenlos und privat, aber Sie laden für jedes benötigte Paar ein Modell herunter."
+      "help": "Übersetzt auf diesem PC mit kleinen herunterladbaren Modellen, eines pro Sprachpaar. Kostenlos und privat, aber Sie laden für jedes benötigte Paar ein Modell herunter.",
+      "offlinePrivate": "Komplett offline · Privat",
+      "withCounts": "{{models}} Modelle · {{languages}} Sprachen · Komplett offline · Privat"
     },
     "llm": {
       "label": "LLM-Übersetzung",

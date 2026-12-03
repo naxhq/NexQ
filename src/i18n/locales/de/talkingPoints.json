@@ -303,5 +303,11 @@
     "pause": "Hält an, dass die Notiz von selbst scrollt.",
     "play": "Scrollt die Notiz von selbst, mit der in den Leseeinstellungen festgelegten Geschwindigkeit.",
     "tick": "Markiert diese Zeile als gesagt oder nicht gesagt. Ein anhand Ihrer Stimme gesetzter Haken lässt sich hier rückgängig machen."
+  },
+  "store": {
+    "noteVanished": "Diese Notiz wurde in einem anderen Fenster gelöscht.",
+    "couldNotSave": "Konnte nicht gespeichert werden",
+    "changedElsewhere": "In einem anderen Fenster geändert",
+    "deletedElsewhere": "Diese Notiz wurde in einem anderen Fenster gelöscht"
   }
 }

@@ -106,7 +106,10 @@
     "onlyInThisRemoved": "Nur in dieser Version, entfernt:",
     "onlyInOtherRemoved": "Nur in der anderen, entfernt:",
     "addedPrefix": "Hinzugefügt:",
-    "changedPrefix": "Geändert:"
+    "changedPrefix": "Geändert:",
+    "noneDiffer": "Kein Wort weicht ab",
+    "header_one": "{{number}} Wort weicht ab ({{percent}})",
+    "header_other": "{{number}} Wörter weichen ab ({{percent}})"
   },
   "retranscribe": {
     "title": "Erneut transkribieren",
