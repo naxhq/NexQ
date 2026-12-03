@@ -1874,3 +1874,8 @@ export async function getMeetingStats(scope: string, period: StatsPeriod): Promi
 export async function getStatsLine(scope: string): Promise<StatsLine> {
   return invoke<StatsLine>("get_stats_line", { scope });
 }
+
+/** Tell the Rust side the UI language (tray menu and tooltip text). Returns the code now in effect. */
+export async function setUiLanguage(language: string): Promise<string> {
+  return invoke<string>("set_ui_language", { language });
+}

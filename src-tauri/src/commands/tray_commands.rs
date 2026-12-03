@@ -179,3 +179,31 @@ pub async fn rebuild_tray_menu(
 
     Ok(())
 }
+
+/// The window's UI language changed: the tray menu and tooltip follow it. Only text changes,
+/// a running meeting is not touched. An unknown code means English; returns the code in effect.
+#[command]
+pub async fn set_ui_language(app: AppHandle, language: String) -> Result<String, String> {
+    let applied = crate::tray::catalog::set_language(&language);
+
+    // Take what the tooltip needs, then drop the lock before touching the tray.
+    let (meeting_active, tooltip_text) = {
+        let app_state = app.state::<AppState>();
+        let mgr = app_state.tray_manager.lock().map_err(|e| e.to_string())?;
+        match mgr.as_ref() {
+            Some(m) => (
+                m.meeting_active,
+                Some(tooltip::build_tooltip(m.current_state, m.meeting_start_time, m.is_muted, m.custom_tooltip.as_deref())),
+            ),
+            None => (false, None),
+        }
+    };
+
+    rebuild_tray_menu(app.clone(), meeting_active).await?;
+    if let (Some(text), Some(tray)) = (tooltip_text, app.tray_by_id("main")) {
+        if let Err(e) = tray.set_tooltip(Some(&text)) {
+            log::warn!("Failed to set tray tooltip: {}", e);
+        }
+    }
+    Ok(applied)
+}

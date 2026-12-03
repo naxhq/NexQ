@@ -1,3 +1,4 @@
+use super::catalog::{self, Msg};
 use tauri::{
     menu::{CheckMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem},
     AppHandle, Wry,
@@ -5,8 +6,8 @@ use tauri::{
 
 /// One row of a tray menu.
 pub(crate) enum Entry {
-    /// A clickable item: menu id (handled in lib.rs `on_menu_event`) and label.
-    Item(&'static str, &'static str),
+    /// A clickable item: menu id (handled in lib.rs `on_menu_event`) and label (a catalog message).
+    Item(&'static str, Msg),
     /// "Hide from Screen Share" (stealth mode), checked while it is on.
     ScreenShare,
     Separator,
@@ -17,52 +18,52 @@ use Entry::{Item, ScreenShare, Separator};
 /// Idle: opening the dashboard comes first, since NexQ has no taskbar
 /// button under stealth mode and the tray is the way back to it.
 pub(crate) const IDLE_MENU: &[Entry] = &[
-    Item("open_dashboard", "Open Dashboard"),
-    Item("start_meeting", "Start Meeting"),
+    Item("open_dashboard", Msg::OpenDashboard),
+    Item("start_meeting", Msg::StartMeeting),
     Separator,
-    Item("copy_ai_answer", "Copy Last AI Answer"),
-    Item("copy_action_items", "Copy Action Items"),
-    Item("copy_summary", "Copy Summary"),
-    Item("copy_transcript", "Copy Transcript"),
+    Item("copy_ai_answer", Msg::CopyAiAnswer),
+    Item("copy_action_items", Msg::CopyActionItems),
+    Item("copy_summary", Msg::CopySummary),
+    Item("copy_transcript", Msg::CopyTranscript),
     Separator,
     ScreenShare,
-    Item("bring_windows", "Bring windows to this screen"),
-    Item("settings", "Settings"),
-    Item("quit", "Quit NexQ"),
+    Item("bring_windows", Msg::BringWindows),
+    Item("settings", Msg::Settings),
+    Item("quit", Msg::Quit),
 ];
 
 /// During a meeting: back to the meeting or to the dashboard first.
 pub(crate) const MEETING_MENU: &[Entry] = &[
-    Item("show_overlay", "Show Overlay"),
-    Item("open_dashboard", "Open Dashboard"),
+    Item("show_overlay", Msg::ShowOverlay),
+    Item("open_dashboard", Msg::OpenDashboard),
     Separator,
-    Item("stop_meeting", "Stop Meeting"),
+    Item("stop_meeting", Msg::StopMeeting),
     Separator,
-    Item("toggle_mic", "Mute Microphone"),
-    Item("toggle_system", "Mute System Audio"),
+    Item("toggle_mic", Msg::MuteMicrophone),
+    Item("toggle_system", Msg::MuteSystemAudio),
     Separator,
     ScreenShare,
-    Item("toggle_stealth", "Hide Overlay"),
-    Item("bring_windows", "Bring windows to this screen"),
+    Item("toggle_stealth", Msg::HideOverlay),
+    Item("bring_windows", Msg::BringWindows),
     Separator,
-    Item("copy_ai_answer", "Copy Last AI Answer"),
-    Item("copy_action_items", "Copy Action Items"),
-    Item("copy_summary", "Copy Summary"),
-    Item("copy_transcript", "Copy Transcript"),
+    Item("copy_ai_answer", Msg::CopyAiAnswer),
+    Item("copy_action_items", Msg::CopyActionItems),
+    Item("copy_summary", Msg::CopySummary),
+    Item("copy_transcript", Msg::CopyTranscript),
     Separator,
-    Item("settings", "Settings"),
-    Item("quit", "Quit NexQ"),
+    Item("settings", Msg::Settings),
+    Item("quit", Msg::Quit),
 ];
 
 fn build(app: &AppHandle, layout: &[Entry]) -> Result<Menu<Wry>, tauri::Error> {
     let mut items: Vec<Box<dyn IsMenuItem<Wry>>> = Vec::with_capacity(layout.len());
     for entry in layout {
         items.push(match entry {
-            Item(id, label) => Box::new(MenuItem::with_id(app, *id, *label, true, None::<&str>)?),
+            Item(id, label) => Box::new(MenuItem::with_id(app, *id, catalog::text(*label), true, None::<&str>)?),
             ScreenShare => Box::new(CheckMenuItem::with_id(
                 app,
                 "toggle_screen_share_stealth",
-                "Hide from Screen Share",
+                catalog::text(Msg::HideFromScreenShare),
                 true,
                 crate::commands::stealth_commands::stealth_enabled(),
                 None::<&str>,
