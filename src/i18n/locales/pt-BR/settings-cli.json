@@ -202,7 +202,7 @@
     "loading": "Carregando modelos…",
     "provider": {
       "label": "Provedor alternativo",
-      "help": "Outra IA que responde por você enquanto {{name}} não pode, para a reunião não ficar sem ajuda. Ela precisa da própria configuração em Configurações > LLM."
+      "help": "Outra IA que responde por você enquanto {{name}} não pode, para a reunião não ficar sem ajuda. Ela precisa da própria configuração em Configurações > Provedores de LLM."
     },
     "model": {
       "label": "Modelo alternativo",

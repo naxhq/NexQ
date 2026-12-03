@@ -140,7 +140,20 @@
         "both": "\"Você\" e \"Outros\""
       }
     },
-    "shortcuts": "Atalhos de teclado"
+    "shortcuts": "Atalhos de teclado",
+    "shortcutList": {
+      "during": "Durante a reunião",
+      "global": "Global",
+      "assist": "Acionar a ajuda da IA",
+      "assistAnywhere": "Ajuda de qualquer aplicativo",
+      "startEnd": "Iniciar / encerrar reunião",
+      "say": "Modo Dizer",
+      "shorten": "Modo Encurtar",
+      "followUp": "Modo Acompanhamento",
+      "recap": "Modo Recapitulação",
+      "ask": "Modo Perguntar",
+      "settings": "Abrir configurações"
+    }
   },
   "audio": {
     "title": "Configuração do áudio",

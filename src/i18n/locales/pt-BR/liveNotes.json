@@ -233,5 +233,12 @@
     "zh": "Chinês",
     "ar": "Árabe",
     "hi": "Hindi"
+  },
+  "store": {
+    "noMeeting": "Nenhuma reunião está em andamento, então não há nada para alterar.",
+    "unreadable": "Não foi possível ler as notas ao vivo. Tente de novo.",
+    "stopFailed": "Não foi possível parar as notas. Tente de novo.",
+    "offUnconfirmed": "Não foi possível confirmar se as notas estão desativadas. Verifique de novo antes de confiar nelas.",
+    "mayStillRun": "As notas podem ainda estar em execução. Tente desativá-las de novo."
   }
 }
