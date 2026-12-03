@@ -150,7 +150,9 @@ describe("the Library panel", () => {
     // One short muted line, no paragraph and no row of buttons: the section's Add menu and its "i" do the rest.
     expect(screen.getByRole("button", { name: "About the library" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add a folder" })).toBeNull();
-    expect(await screen.findByText(/The first question shows how much/)).toBeInTheDocument();
+    // The meter is drawn all the same, at 0: no explanation to wait for a first question.
+    expect(await screen.findByText(/Using 0 of 24k tokens/)).toBeInTheDocument();
+    expect(screen.getByText("Nothing in the context yet")).toBeInTheDocument();
   });
 
   it("explains when workspaces are unavailable, and keeps working", async () => {
@@ -257,13 +259,13 @@ describe("a note in the Library", () => {
   it("folds a section and remembers it", async () => {
     backend();
     render(<LibraryPanel workspaceId="acme" />);
-    const fold = await screen.findByRole("button", { name: /^Instructions/ });
+    const fold = await screen.findByRole("button", { name: /^Instructions(?! and memory)/ });
     expect(fold).toHaveAttribute("aria-expanded", "true");
     await userEvent.click(fold);
     expect(fold).toHaveAttribute("aria-expanded", "false");
     cleanup();
     render(<LibraryPanel workspaceId="acme" />);
-    expect(await screen.findByRole("button", { name: /^Instructions/ })).toHaveAttribute("aria-expanded", "false");
+    expect(await screen.findByRole("button", { name: /^Instructions(?! and memory)/ })).toHaveAttribute("aria-expanded", "false");
   });
 });
 

@@ -11,7 +11,7 @@ import { HEADER_ROW } from "./headerCollapse";
 import type { HeaderMode } from "./headerCollapse";
 import type { HeaderParts } from "./useHeaderCollapse";
 import { SWITCHER_SHORTCUT } from "./WorkspaceSwitcher";
-import { StatsCard } from "../stats/StatsCard";
+import { StatsInline } from "../stats/StatsInline";
 import i18n, { useT } from "../i18n";
 import { workspaceDisplayName } from "../lib/displayNames";
 
@@ -253,14 +253,17 @@ export function WorkspaceHeader(p: WorkspaceHeaderProps) {
           {p.wave.length > 0 ? (
             <>
               <MeetingWave meetings={p.wave} hue={workspace.color} onOpen={open} height={30} />
-              <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
-                <Tooltip content={t("header.waveHelp")}>
-                  <span tabIndex={0} className="ui-meta inline-block rounded text-muted-foreground outline-none ui-focus ui-focus-sm">
-                    {t("allWorkspaces.countMeetings", { count: p.total })}
-                  </span>
-                </Tooltip>
-              </div>
-              <StatsCard workspaceId={workspace.id} className="mt-2.5" />
+              <StatsInline
+                workspaceId={workspace.id}
+                className="mt-1"
+                count={
+                  <Tooltip content={t("header.waveHelp")}>
+                    <span tabIndex={0} className="ui-meta inline-block rounded text-muted-foreground outline-none ui-focus ui-focus-sm">
+                      {t("allWorkspaces.countMeetings", { count: p.total })}
+                    </span>
+                  </Tooltip>
+                }
+              />
             </>
           ) : (
             <p className="ui-meta text-muted-foreground">{t("header.noMeetings")}</p>

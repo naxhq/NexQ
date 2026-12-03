@@ -63,10 +63,7 @@
     "instructionsBar": "Instructions",
     "label": "Ce que l'IA verrait",
     "title": "Contexte",
-    "error": "Impossible d'estimer le contexte : {{error}}",
-    "estimate": "Environ {{tokens}} jetons issus des instructions et des fichiers. Les réunions et la conversation s'y ajoutent quand vous posez une question.",
-    "empty": "Aucun fichier ni instruction pour le moment. La première question montre quelle part de la fenêtre de l'IA elle utiliserait.",
-    "estimating": "Estimation"
+    "error": "Impossible d'estimer le contexte : {{error}}"
   },
   "help": {
     "clone": "Crée une copie de la configuration de cet espace de travail : couleur, instructions, fichiers, dossiers et outils. Les réunions, les chats et la mémoire ne sont pas copiés.",

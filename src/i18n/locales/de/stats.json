@@ -54,12 +54,11 @@
     "meetingsInHelp": "Zeigt die Meetings von {{name}}."
   },
   "card": {
-    "title": "Diesen Monat",
-    "see": "Statistiken anzeigen",
     "none": "Diesen Monat: noch keine Meetings",
     "summary": "Diesen Monat: {{parts}}",
     "open": "{{text}}. Statistiken anzeigen",
-    "help": "Öffnet die Statistikseite für diesen Arbeitsbereich: Stunden, Sprechtempo von „Ich“ und „Andere“, wann Sie sich treffen und mehr."
+    "help": "Öffnet die Statistikseite für diesen Arbeitsbereich: Stunden, Sprechtempo von „Ich“ und „Andere“, wann Sie sich treffen und mehr.",
+    "link": "Statistiken"
   },
   "scope": {
     "label": "Zu zählende Meetings",
@@ -191,5 +190,9 @@
     "some": "{{size}} in {{recordings}}",
     "change": "Ändern, wie lange Aufnahmen aufbewahrt werden",
     "changeHelp": "Öffnet die Einstellungen, in denen Sie wählen, wie lange Aufnahmen und Transkripte aufbewahrt werden."
+  },
+  "inline": {
+    "hoursThisMonth": "{{hours}} diesen Monat",
+    "open": "Statistiken für diesen Arbeitsbereich öffnen"
   }
 }

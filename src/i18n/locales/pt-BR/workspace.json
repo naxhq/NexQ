@@ -63,10 +63,7 @@
     "instructionsBar": "Instruções",
     "label": "O que a IA veria",
     "title": "Contexto",
-    "error": "Não foi possível estimar o contexto: {{error}}",
-    "estimate": "Cerca de {{tokens}} tokens das instruções e dos arquivos. As reuniões e a conversa entram quando você pergunta algo.",
-    "empty": "Nenhum arquivo ou instrução ainda. A primeira pergunta mostra quanto da janela da IA ela usaria.",
-    "estimating": "Estimando"
+    "error": "Não foi possível estimar o contexto: {{error}}"
   },
   "help": {
     "clone": "Faz uma cópia da configuração deste espaço de trabalho: cor, instruções, arquivos, pastas e ferramentas. Reuniões, chats e memória ficam para trás.",

@@ -7,7 +7,7 @@ vi.mock("@tauri-apps/plugin-store", () => ({ load: async () => ({ get: async () 
 
 import "../i18n";
 import { StatsView } from "./StatsView";
-import { StatsCard } from "./StatsCard";
+import { StatsInline } from "./StatsInline";
 import { dayText, formatHours, formatSpan, isStatsLine, periodLabel, sharePercent, statsCardText, weekdayName } from "./format";
 import { heatLevel } from "./charts";
 import { paceHeadline, paceRows } from "./PaceChart";
@@ -158,14 +158,18 @@ describe("stats text", () => {
   });
 });
 
-describe("the This month card on the home", () => {
-  it("shows this month with its sparkline and opens the Stats view for the workspace", async () => {
+describe("the stats entry on the home", () => {
+  const count = <span>14 meetings</span>;
+
+  it("says the hours of this month once, with a sparkline, and a Stats link that opens the Stats view for the workspace", async () => {
     mockBackend({ get_stats_line: line() });
     useConfigStore.setState({ statsScope: "all" });
-    render(<StatsCard workspaceId="acme" />);
+    render(<StatsInline workspaceId="acme" count={count} />);
     const button = await screen.findByRole("button", { name: /This month: 14 meetings · 11\.2 h · 9 open action items\. See stats/ });
-    expect(within(button).getByText("This month")).toBeInTheDocument();
-    expect(button.querySelector("svg path")).not.toBeNull();
+    expect(screen.getByText("11.2 h this month")).toBeInTheDocument();
+    expect(screen.getAllByText(/14 meetings/)).toHaveLength(1); // the meetings are said once, by the line
+    expect(within(button).getByText("Stats")).toBeInTheDocument();
+    expect(button.querySelector("svg[width=\"64\"] path")).not.toBeNull();
     expect(button.querySelector("[role=img]")).toBeNull(); // the sentence says it; the drawing is decoration
     await userEvent.click(button);
     expect(useWorkspaceStore.getState().view).toBe("stats");
@@ -174,31 +178,33 @@ describe("the This month card on the home", () => {
 
   it("asks for the open workspace", async () => {
     const backend = mockBackend({ get_stats_line: line({ meetings: 1, seconds: 60, open_items: 0 }) });
-    render(<StatsCard workspaceId="acme" />);
-    await screen.findByRole("button");
+    render(<StatsInline workspaceId="acme" count={count} />);
+    await screen.findByRole("button", { name: /This month/ });
     expect(backend.called("get_stats_line")[0].args).toEqual({ scope: "acme" });
   });
 
   it("copes with an answer from 3.3.0, which has no weeks", async () => {
     mockBackend({ get_stats_line: { meetings: 2, seconds: 600, open_items: 0, any: true } });
-    render(<StatsCard workspaceId="acme" />);
+    const { container } = render(<StatsInline workspaceId="acme" count={count} />);
     expect(await screen.findByRole("button", { name: /This month: 2 meetings/ })).toBeInTheDocument();
+    expect(container.querySelector("svg[width=\"64\"]")).toBeNull();
   });
 
-  it("is not there for a workspace with no meetings, or when it cannot be read", async () => {
+  it("keeps the count and the Stats link for a workspace with no meetings this month, or when the line cannot be read", async () => {
     mockBackend({ get_stats_line: line({ meetings: 0, seconds: 0, open_items: 0, any: false }) });
-    const { container } = render(<StatsCard workspaceId="acme" />);
-    await waitFor(() => expect(container).toBeEmptyDOMElement());
+    render(<StatsInline workspaceId="acme" count={count} />);
+    expect(await screen.findByRole("button", { name: "Open Stats for this workspace" })).toBeInTheDocument();
+    expect(screen.queryByText(/this month/)).toBeNull();
     cleanup();
     mockBackend({ get_stats_line: () => { throw new Error("no database"); } });
-    const second = render(<StatsCard workspaceId="acme" />);
-    await new Promise((r) => setTimeout(r, 20));
-    expect(second.container).toBeEmptyDOMElement();
+    render(<StatsInline workspaceId="acme" count={count} />);
+    expect(await screen.findByRole("button", { name: "Open Stats for this workspace" })).toBeInTheDocument();
+    expect(screen.getByText("14 meetings")).toBeInTheDocument();
     cleanup();
     mockBackend({}); // unknown commands answer []
-    const third = render(<StatsCard workspaceId="acme" />);
-    await new Promise((r) => setTimeout(r, 20));
-    expect(third.container).toBeEmptyDOMElement();
+    render(<StatsInline workspaceId="acme" count={count} />);
+    expect(await screen.findByRole("button", { name: "Open Stats for this workspace" })).toBeInTheDocument();
+    expect(screen.queryByText(/this month/)).toBeNull();
   });
 });
 

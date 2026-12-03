@@ -54,12 +54,11 @@
     "meetingsInHelp": "Shows the meetings of {{name}}."
   },
   "card": {
-    "title": "This month",
-    "see": "See stats",
     "none": "This month: no meetings yet",
     "summary": "This month: {{parts}}",
     "open": "{{text}}. See stats",
-    "help": "Open the Stats page for this workspace: hours, pace for You and Them, when you meet and more."
+    "help": "Open the Stats page for this workspace: hours, pace for You and Them, when you meet and more.",
+    "link": "Stats"
   },
   "scope": {
     "label": "Meetings to count",
@@ -191,5 +190,9 @@
     "some": "{{size}} in {{recordings}}",
     "change": "Change how long recordings are kept",
     "changeHelp": "Open Settings, where you choose how long recordings and transcripts are kept."
+  },
+  "inline": {
+    "hoursThisMonth": "{{hours}} this month",
+    "open": "Open Stats for this workspace"
   }
 }

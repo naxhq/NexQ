@@ -11,7 +11,7 @@ describe("layoutContextBars", () => {
     const l = layoutContextBars([], { budget: 24000, widthPx: 600 });
     expect(l.segments).toEqual([]);
     expect(l.free).toEqual({ x: 0, w: 600, tokens: 24000 });
-    expect(l.layers.map((s) => s.count)).toEqual([0, 0, 0, 0, 0]);
+    expect(l.layers.map((s) => s.count)).toEqual([0, 0, 0, 0, 0, 0]);
   });
 
   it("draws a single item at its share of the budget", () => {
@@ -147,11 +147,22 @@ describe("what is sent against what is searched", () => {
   });
 
   it("the legend says what is sent, what is searched and how much exists", () => {
-    expect(legendText("folders", 0, folders)).toBe("searched when you ask · 1.2M indexed");
-    expect(legendText("meetings", 1600, meetings)).toBe("1.6k sent · searched when you ask · 54k indexed");
+    expect(legendText("folders", 0, folders)).toBe("1.2M indexed");
+    expect(legendText("meetings", 1600, meetings)).toBe("1.6k sent · 54k indexed");
     expect(legendText("documents", 390, docs)).toBe("390");
     expect(legendText("documents", 390, { ...docs, available: 31_000, searched: true })).toBe("390 sent · searched when you ask · 31k in all");
     expect(legendText("instructions", 0, undefined)).toBe("none");
     expect(legendText("folders", 0, undefined)).toBe("none");
+  });
+
+  it("a searched layer nobody has measured yet says how many sources it has, and still gets its box", () => {
+    const pool = (layer: ContextLayerInfo["layer"], sources: number): ContextLayerInfo => ({ layer, available: 0, sources, searched: true });
+    expect(legendText("meetings", 0, pool("meetings", 6))).toBe("6 meetings");
+    expect(legendText("meetings", 0, pool("meetings", 1))).toBe("1 meeting");
+    expect(legendText("folders", 0, pool("folders", 2))).toBe("2 folders");
+    expect(legendText("tools", 0, pool("tools", 3))).toBe("3 tools");
+    expect(legendText("tools", 0, { layer: "tools", available: 0, sources: 0, searched: true })).toBe("none");
+    const l = layoutContextBars([], { budget: 24000, widthPx: 600, layers: [pool("meetings", 6), pool("folders", 2), pool("tools", 1)] });
+    expect(l.hints.map((h) => [h.layer, h.available, h.sources])).toEqual([["meetings", 0, 6], ["folders", 0, 2], ["tools", 0, 1]]);
   });
 });

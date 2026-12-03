@@ -59,12 +59,11 @@
     "meetingsInHelp": "Mostra as reuniões de {{name}}."
   },
   "card": {
-    "title": "Este mês",
-    "see": "Ver estatísticas",
     "none": "Este mês: nenhuma reunião ainda",
     "summary": "Este mês: {{parts}}",
     "open": "{{text}}. Ver estatísticas",
-    "help": "Abre a página de Estatísticas deste espaço de trabalho: horas, ritmo de \"Você\" e \"Outros\", quando você se reúne e mais."
+    "help": "Abre a página de Estatísticas deste espaço de trabalho: horas, ritmo de \"Você\" e \"Outros\", quando você se reúne e mais.",
+    "link": "Estatísticas"
   },
   "scope": {
     "label": "Reuniões a contar",
@@ -196,5 +195,9 @@
     "some": "{{size}} em {{recordings}}",
     "change": "Alterar por quanto tempo as gravações são guardadas",
     "changeHelp": "Abre as Configurações, onde você escolhe por quanto tempo gravações e transcrições são guardadas."
+  },
+  "inline": {
+    "hoursThisMonth": "{{hours}} este mês",
+    "open": "Abrir as estatísticas deste espaço de trabalho"
   }
 }

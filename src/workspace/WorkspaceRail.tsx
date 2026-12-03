@@ -193,23 +193,6 @@ export function WorkspaceRail({
             </Tooltip>
           </div>
         )}
-        <div className="shrink-0 px-2 pb-1">
-          <Tooltip content={t("rail.help")}>
-            <button
-              type="button"
-              data-rove-row
-              onClick={() => setView("stats")}
-              aria-current={view === "stats" ? "page" : undefined}
-              className={cn(
-                "flex w-full items-center gap-2.5 rounded-lg py-1.5 pl-2.5 pr-2.5 text-left outline-none transition-colors ui-focus",
-                view === "stats" ? "bg-accent text-foreground" : "text-foreground/80 hover:bg-accent/60 hover:text-foreground",
-              )}
-            >
-              <BarChart3 className="h-[18px] w-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span className="ui-body min-w-0 flex-1 truncate font-medium">{t("rail.stats")}</span>
-            </button>
-          </Tooltip>
-        </div>
         {archivedCount > 0 && (
           <button
             type="button"
@@ -221,6 +204,24 @@ export function WorkspaceRail({
             {showArchived ? t("workspace:shell.rail.hideArchived") : t("workspace:shell.rail.showArchived", { count: archivedCount })}
           </button>
         )}
+        {/* Not a workspace: its own section under a rule, a plain link without a mark or a count. */}
+        <div className="shrink-0 border-t border-border/70 px-2 py-1.5">
+          <Tooltip content={t("rail.help")}>
+            <button
+              type="button"
+              data-rove-row
+              onClick={() => setView("stats")}
+              aria-current={view === "stats" ? "page" : undefined}
+              className={cn(
+                "ui-meta flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left font-medium outline-none transition-colors ui-focus ui-r-md",
+                view === "stats" ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+              )}
+            >
+              <BarChart3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate">{t("rail.stats")}</span>
+            </button>
+          </Tooltip>
+        </div>
       </nav>
       {open && <MeetingList workspace={open} onOpenMeeting={onOpenMeeting} query={meetingQuery} onQueryChange={onMeetingQuery} />}
     </div>

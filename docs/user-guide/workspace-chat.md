@@ -68,9 +68,16 @@ A meeting's recap is its saved summary when it has one. Otherwise it is a short 
 
 ### See what it saw
 
-**Context** above the box is a strip of bars. Click it to open it. Each bar is one item, its width is its size in tokens and its height is how relevant it is. The layers are **Instructions and memory**, **Meetings**, **Documents**, **Folders** and **Conversation**. Click a layer to see its items. For each one you can **Open** it, **Pin** it, or **Leave out of this chat** (and **Use in this chat** to undo). The panel is titled **What the next answer will see** before you ask and **What the last answer saw** afterwards.
+**Context** above the box is a strip of bars. It is there from the start, even for an empty workspace (it then shows 0 tokens). Click it to open it. Each bar is one item, its width is its size in tokens and its height is how relevant it is. For each layer you can **Open** an item, **Pin** it, or **Leave out of this chat** (and **Use in this chat** to undo). The panel is titled **What the next answer will see** before you ask and **What the last answer saw** afterwards.
 
-The same strip, for the workspace as a whole, is at the bottom of the Library.
+The legend has the same two groups every time, whether or not you have asked anything yet:
+
+- **Always sent** (solid bars): **Instructions and memory**, **Documents** (the notes you pasted and the files you attached; small ones go in whole, pinned ones always) and **Conversation**, which is empty until you ask the first question. These use the token budget.
+- **Searched when you ask** (dotted boxes in the free room): **Meetings**, **Folders** and **Tools**. Only what matches your question is sent, and a tool is used only when the AI needs it, so the dotted boxes use none of the budget until something is found. Before the first question the legend counts them ("3 meetings", "2 folders", "1 tool"); after it, it gives their size in tokens ("9.4k indexed") and what was sent ("1.1k sent · 9.4k indexed"). A note or file too large to go in whole is searched too.
+
+Point at a group or a layer for what it means. Before any chat, the numbers are an estimate made from the workspace's library alone; after one, they are the chat's own.
+
+The same graphic, for the workspace as a whole, is at the bottom of the Library, with the same layers and boxes.
 
 ## Citations
 

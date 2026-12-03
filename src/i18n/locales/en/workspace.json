@@ -58,10 +58,7 @@
     "instructionsBar": "Instructions",
     "label": "What the AI would see",
     "title": "Context",
-    "error": "Couldn't estimate the context: {{error}}",
-    "estimate": "About {{tokens}} tokens from the instructions and files. Meetings and the conversation join in when you ask something.",
-    "empty": "No files or instructions yet. The first question shows how much of the AI's window it would use.",
-    "estimating": "Estimating"
+    "error": "Couldn't estimate the context: {{error}}"
   },
   "help": {
     "clone": "Makes a copy of this workspace's setup: colour, instructions, files, folders and tools. Meetings, chats and memory stay behind.",

@@ -4,6 +4,8 @@
 //   &label=launcher|overlay   which window this page plays (default launcher)
 //   &wizard=1                 first run not completed (the wizard shows)
 //   &star=1                   five finished meetings, the last one just now (the star card)
+//   &ctx=empty|folders|note|both|chat   what the General workspace's library holds, for the Context graphic:
+//                             nothing / folders and a tool / a pasted note / the note and the folders / those plus a chat
 //   window.__nexqEmit(event, payload)   deliver a Tauri event to the page's listeners
 
 type Json = Record<string, unknown>;
@@ -110,7 +112,43 @@ export const SWEEP_STORE: Record<string, unknown> = {
   autoSummaryNoticeShown: true,
 };
 
-function handler(cmd: string, args: Json, state: { store: Record<string, unknown>; star: boolean }): unknown {
+
+// The library of the General workspace for `&ctx=...` (see the header). Without it: no items, one short instruction.
+type CtxMode = "empty" | "folders" | "note" | "both" | "chat";
+const CTX_NOTE = { workspace_id: "general", kind: "document", ref_id: "n1", label: null, name: "Pricing notes", pinned: false, status: "ready", detail: "note", tokens: 640, added_at: 1 };
+const CTX_FOLDERS = [
+  { workspace_id: "general", kind: "folder", ref_id: "f1", label: null, name: "C:\\Work\\Contracts", pinned: false, status: "ready", detail: null, tokens: 1_200_000, added_at: 2 },
+  { workspace_id: "general", kind: "folder", ref_id: "f2", label: null, name: "C:\\Work\\Research", pinned: false, status: "ready", detail: null, tokens: 48_000, added_at: 3 },
+  { workspace_id: "general", kind: "server", ref_id: "s1", label: null, name: "Issue tracker", pinned: false, status: "ready", detail: null, tokens: null, added_at: 4 },
+];
+function ctxLibrary(mode: CtxMode | null): { items: unknown[]; instructions: string } {
+  if (!mode) return { items: [], instructions: "Be concise." };
+  const note = mode === "note" || mode === "both" || mode === "chat";
+  const folders = mode === "folders" || mode === "both" || mode === "chat";
+  return { items: [...(note ? [CTX_NOTE] : []), ...(folders ? CTX_FOLDERS : [])], instructions: mode === "empty" || mode === "folders" ? "" : "Be concise." };
+}
+const CTX_CHAT = { id: "c1", workspace_id: "general", title: "Pricing question", provider: null, model: null, effort: null, depth: "balanced", include_meetings: true, condensed_upto: null, message_count: 2, created_at: 1, updated_at: 2 };
+function ctxReport() {
+  const bar = (id: string, layer: string, title: string, tokens: number, relevance = 0.7) => ({ id, layer, title, tokens, relevance, pinned: false, included: true });
+  return {
+    strategy: "ladder", depth: "balanced", budget: 24_000, window: 128_000, used: 3_050, omitted: 0, notices: [], estimate: false,
+    bars: [
+      bar("instructions:workspace", "instructions", "Instructions", 3, 1),
+      bar("document:n1", "documents", "Pricing notes", 640),
+      bar("meeting:m1", "meetings", "Quarterly planning", 1_100),
+      bar("folder:f1:contract.md", "folders", "contract.md", 900),
+      bar("conversation:chat", "conversation", "Conversation", 360, 1),
+    ],
+    layers: [
+      { layer: "meetings", available: 9_400, sources: 3, searched: true },
+      { layer: "documents", available: 640, sources: 1, searched: false },
+      { layer: "folders", available: 1_248_000, sources: 638, searched: true },
+    ],
+    depth_budgets: { lean: 8_000, balanced: 24_000, deep: 80_000 },
+  };
+}
+
+function handler(cmd: string, args: Json, state: { store: Record<string, unknown>; star: boolean; ctx: CtxMode | null }): unknown {
   switch (cmd) {
     case "plugin:store|load":
       return 1;
@@ -137,7 +175,20 @@ function handler(cmd: string, args: Json, state: { store: Record<string, unknown
     case "get_workspaces_status":
       return { available: true, error: null, db: null };
     case "get_workspace":
-      return { ...(WORKSPACES.find((w) => w.id === args.id) ?? WORKSPACES[1]), items: [], instructions: "Be concise.", memory: [] };
+      return { ...(WORKSPACES.find((w) => w.id === args.id) ?? WORKSPACES[1]), ...(args.id === "general" || !args.id ? ctxLibrary(state.ctx) : { items: [], instructions: "Be concise." }), memory: [] };
+    case "list_workspace_chats":
+      return state.ctx === "chat" ? [CTX_CHAT] : [];
+    case "list_workspace_messages":
+      return state.ctx === "chat"
+        ? [
+            { id: 1, chat_id: "c1", role: "user", content: "What did we agree on pricing?", model: null, citations: [], context: null, input_tokens: 0, output_tokens: 0, created_at: 1 },
+            { id: 2, chat_id: "c1", role: "assistant", content: "The team agreed to keep the current tiers.", model: "gpt-4o", citations: [], context: ctxReport(), input_tokens: 3_050, output_tokens: 20, created_at: 2 },
+          ]
+        : [];
+    case "preview_chat_context":
+      return ctxReport();
+    case "get_context_budget":
+      return { depth: "balanced", budget: 24_000, window: 128_000 };
     case "list_workspace_meetings":
       return { meetings: SWEEP_MEETINGS.slice(0, 2), total: 2 };
     case "count_unfiled_meetings":
@@ -184,7 +235,8 @@ export function installSweepStub(): void {
   if (w.__TAURI_INTERNALS__) return;
   const params = new URLSearchParams(window.location.search);
   const label = params.get("label") ?? "launcher";
-  const state = { store: { ...SWEEP_STORE } as Record<string, unknown>, star: params.get("star") === "1" };
+  const ctx = params.get("ctx");
+  const state = { store: { ...SWEEP_STORE } as Record<string, unknown>, star: params.get("star") === "1", ctx: (["empty", "folders", "note", "both", "chat"].includes(ctx ?? "") ? ctx : null) as CtxMode | null };
   if (params.get("wizard") === "1") state.store.firstRunCompleted = false;
   let cb = 0;
   const callbacks = new Map<number, (e: unknown) => void>();

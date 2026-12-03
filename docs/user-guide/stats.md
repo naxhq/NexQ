@@ -8,8 +8,8 @@ This is not the **Stats** panel inside a running meeting. That panel shows the s
 
 There are two ways in:
 
-- **Stats** in the left rail of the launcher, under your workspaces. When the window is narrow and the rail shrinks to icons, it is the bar-chart icon; its name and what it holds show when you point at it or tab to it.
-- The **This month** card under the meeting bars of a workspace. It shows this month's meetings, hours and open action items, with a small chart of the last 12 weeks, for example "14 meetings · 11.2 h · 9 open action items". The whole card is one button. It is not shown for a workspace with no meetings yet.
+- **Stats** in the left rail of the launcher. It is a plain link under a rule at the bottom of the workspace list, so it is never mistaken for a workspace. When the window is narrow and the rail shrinks to icons, it is the bar-chart icon; its name and what it holds show when you point at it or tab to it.
+- The stats line of a workspace, under the meeting bars of its header: the number of meetings, the hours of this month, a small chart of the last 12 weeks and a **Stats** link, for example "14 meetings · 11.2 h this month". The chart and the link are one button; point at it to read this month's meetings, hours and open action items. For a workspace with no meetings this month, the line is just the count and the **Stats** link.
 
 **Back to** (the workspace name) at the top returns you to the workspace.
 
@@ -17,7 +17,7 @@ There are two ways in:
 
 At the top right, two switches decide what is counted. NexQ remembers both, so the page opens the way you left it:
 
-- **Scope**: the workspace that is open, or **All workspaces**. Opening Stats from a workspace's **This month** card starts on that workspace.
+- **Scope**: the workspace that is open, or **All workspaces**. Opening Stats from a workspace's stats line starts on that workspace.
 - **Period**: **Month**, **Quarter** or **Year**. These are calendar periods that end today: this month so far, this quarter so far (for example "Q4 2026"), or this year so far. Days, weeks and hours follow your own time zone.
 
 Under the hours, a line says what the numbers are for, for example "in 14 meetings, December 2026". With no meetings in the period it says so. The chart of the year and **Recordings on disk** still show. The other sections need at least one meeting in the period.
@@ -64,7 +64,7 @@ The **Speaker stats** panel of the meeting window (the chart button in the heade
 
 | | Stats page | Speaker stats panel |
 |---|---|---|
-| Where | **Stats** in the left rail, or the **This month** card | The meeting window, with `S` |
+| Where | **Stats** in the left rail, or the **Stats** link in a workspace's header | The meeting window, with `S` |
 | Covers | Many meetings, over a month, quarter or year | The one meeting you are in |
 | Shows | Hours, when you meet, length, kinds, who talked, pace, turns, action items, recordings | Each speaker's share, words and last spoken |
 
