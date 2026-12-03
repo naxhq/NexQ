@@ -10,9 +10,25 @@ export { LANGUAGES, SOURCE_LANGUAGE, intlLocale, isKnownLanguage, type LanguageI
 export { useT, useLanguage } from "./useT";
 export { useFormat, formatNumber, formatPercent, formatDate, formatTime, formatDateTime, formatRelative, formatList, formatDuration } from "./format";
 
-// English is in the bundle (it is the source text and the fallback). Other languages are
-// separate chunks, loaded only when someone picks one.
-const english = import.meta.glob("./locales/en/*.json", { eager: true, import: "default" }) as Record<string, object>;
+// English is the source text and the fallback. The namespaces every window needs before its
+// first paint (CORE_NAMESPACES: what App.tsx and the shared UI use) are in the entry chunk. The
+// rest are one small chunk each, loaded by `loadNamespaces` BEFORE the screen that uses them
+// renders (see src/lazyViews.ts), so a raw key never flashes. Other languages are separate
+// chunks too, loaded only when someone picks one. The two brace lists must name the same files;
+// namespaceLoading.test.ts checks that CORE and lazy together are exactly NAMESPACES.
+const coreEnglish = import.meta.glob("./locales/en/{common,help,app}.json", {
+  eager: true,
+  import: "default",
+}) as Record<string, object>;
+const lazyEnglish = import.meta.glob(["./locales/en/*.json", "!./locales/en/{common,help,app}.json"], {
+  import: "default",
+}) as Record<string, () => Promise<object>>;
+// Tests render screens without a lazy loader (and some reset the module registry), so there every
+// English catalog is in at start. The build replaces MODE with a constant and drops this branch.
+const testEnglish: Record<string, object> =
+  import.meta.env?.MODE === "test"
+    ? (import.meta.glob("./locales/en/*.json", { eager: true, import: "default" }) as Record<string, object>)
+    : {};
 const others = import.meta.glob(["./locales/*/*.json", "!./locales/en/*.json"], { import: "default" }) as Record<
   string,
   () => Promise<object>
@@ -22,8 +38,16 @@ function nsOf(path: string): string {
   return path.replace(/^.*\//, "").replace(/\.json$/, "");
 }
 
+/** Namespaces that are in the entry chunk (the app's shell and shared UI). Everything else loads on demand. */
+export const CORE_NAMESPACES: readonly Namespace[] = Object.keys(coreEnglish).map((p) => nsOf(p) as Namespace);
+/** Namespaces that load on demand, with the loader of each (exported for tests). */
+export const LAZY_NAMESPACES: readonly Namespace[] = Object.keys(lazyEnglish).map((p) => nsOf(p) as Namespace);
+
 const resources: Record<string, Record<string, object>> = { [SOURCE_LANGUAGE]: {} };
-for (const [path, data] of Object.entries(english)) resources[SOURCE_LANGUAGE][nsOf(path)] = data;
+for (const [path, data] of Object.entries({ ...coreEnglish, ...testEnglish })) resources[SOURCE_LANGUAGE][nsOf(path)] = data;
+
+// The language the window is switching to (or is in). Namespaces that load later follow it.
+let targetLanguage: string = SOURCE_LANGUAGE;
 
 void i18n.use(initReactI18next).init({
   resources,
@@ -37,25 +61,64 @@ void i18n.use(initReactI18next).init({
   react: { useSuspense: false },
   saveMissing: import.meta.env?.DEV === true,
   missingKeyHandler: (_langs, ns, key) => {
-    if (import.meta.env?.MODE !== "test") console.warn(`[i18n] missing key ${ns}:${key}`);
+    if (!i18n.hasResourceBundle(SOURCE_LANGUAGE, ns)) {
+      // A screen rendered text before its catalog was loaded: people would see the raw key.
+      const message = `[i18n] ${ns}:${key} was used before the "${ns}" catalog was loaded. Await loadNamespaces(["${ns}"]) in the loader of the screen that uses it.`;
+      if (import.meta.env?.MODE === "test") throw new Error(message);
+      console.error(message);
+    } else if (import.meta.env?.MODE !== "test") {
+      console.warn(`[i18n] missing key ${ns}:${key}`);
+    }
   },
 });
 
-/** Add every catalog of `lang` (a bundle per namespace) so changeLanguage finds them. */
-async function loadLanguage(lang: string): Promise<void> {
-  if (lang === SOURCE_LANGUAGE || i18n.hasResourceBundle(lang, DEFAULT_NAMESPACE)) return;
+/** Add the catalog of one namespace in `lang`, if it is not there yet (English must be loaded first). */
+async function ensureCatalog(lang: string, ns: Namespace): Promise<void> {
+  if (lang === SOURCE_LANGUAGE || i18n.hasResourceBundle(lang, ns)) return;
   if (lang === PSEUDO_LOCALE) {
-    for (const ns of NAMESPACES) {
-      i18n.addResourceBundle(lang, ns, pseudoizeTree(resources[SOURCE_LANGUAGE][ns] ?? {}), true, true);
-    }
+    i18n.addResourceBundle(lang, ns, pseudoizeTree(i18n.getResourceBundle(SOURCE_LANGUAGE, ns) ?? {}), true, true);
     return;
   }
-  const prefix = `./locales/${lang}/`;
-  const wanted = Object.entries(others).filter(([path]) => path.startsWith(prefix));
-  const loaded = await Promise.all(wanted.map(async ([path, load]) => [nsOf(path), await load()] as const));
-  for (const [ns, data] of loaded) i18n.addResourceBundle(lang, ns, data, true, true);
-  // A language with no catalogs yet still counts as loaded, so its text falls back to English.
-  if (!i18n.hasResourceBundle(lang, DEFAULT_NAMESPACE)) i18n.addResourceBundle(lang, DEFAULT_NAMESPACE, {}, true, true);
+  const load = others[`./locales/${lang}/${ns}.json`];
+  // A language with no catalog for this namespace yet still counts as loaded, so its text falls back to English.
+  i18n.addResourceBundle(lang, ns, load ? await load() : {}, true, true);
+}
+
+const pending = new Map<Namespace, Promise<void>>();
+
+function loadOne(ns: Namespace): Promise<void> {
+  let job = pending.get(ns);
+  if (!job) {
+    job = (async () => {
+      if (!i18n.hasResourceBundle(SOURCE_LANGUAGE, ns)) {
+        const load = lazyEnglish[`./locales/en/${ns}.json`];
+        i18n.addResourceBundle(SOURCE_LANGUAGE, ns, load ? await load() : {}, true, true);
+      }
+      await ensureCatalog(targetLanguage, ns);
+    })().finally(() => pending.delete(ns));
+    pending.set(ns, job);
+  }
+  return job;
+}
+
+/**
+ * Make sure these catalogs are loaded (English, and the current language too). Call it, and
+ * await it, BEFORE the screen that uses them renders: `useSuspense` is off, so text rendered
+ * early would show raw keys. The lazy view loaders in src/lazyViews.ts do this; the core
+ * namespaces are always there, so naming them is harmless.
+ */
+export async function loadNamespaces(namespaces: readonly Namespace[]): Promise<void> {
+  await Promise.all(namespaces.map(loadOne));
+}
+
+/** Every catalog, for tests and tools that render any screen. */
+export function loadAllNamespaces(): Promise<void> {
+  return loadNamespaces(NAMESPACES);
+}
+
+/** The namespaces whose English catalog is in memory now. */
+export function loadedNamespaces(): Namespace[] {
+  return NAMESPACES.filter((ns) => i18n.hasResourceBundle(SOURCE_LANGUAGE, ns));
 }
 
 /**
@@ -65,7 +128,9 @@ async function loadLanguage(lang: string): Promise<void> {
  */
 export async function setLanguage(lang: string | null | undefined): Promise<void> {
   const next = lang && isKnownLanguage(lang) ? lang : SOURCE_LANGUAGE;
-  await loadLanguage(next);
+  targetLanguage = next;
+  // The namespaces this window has loaded so far. Ones that load later follow `targetLanguage`.
+  await Promise.all(loadedNamespaces().map((ns) => ensureCatalog(next, ns)));
   await i18n.changeLanguage(next);
   if (typeof document !== "undefined") {
     document.documentElement.lang = next === PSEUDO_LOCALE ? "en" : next;
