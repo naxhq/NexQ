@@ -657,6 +657,19 @@ fn a_junction_is_never_followed_into_or_through() {
     assert_eq!(place(&sb), ClaudeDesktopPlace::Store { dir: b, which: StoreFolder::PackageRoaming });
 }
 
+/// Read-only look at this PC's real Claude Desktop (nothing is written):
+/// `cargo test --lib live_claude_desktop -- --ignored --nocapture`.
+#[test]
+#[ignore = "reads the real folders of the PC it runs on"]
+fn live_claude_desktop_on_this_pc() {
+    let env = Env::current();
+    let st = status(App::ClaudeDesktop, &env, &SystemCli, &exe());
+    println!("place: {:?}", env.claude_desktop_place());
+    println!("path: {}", st.path);
+    println!("file_exists: {}  state: {:?}  method: {}", st.file_exists, st.state, st.method);
+    println!("problem: {:?}  problem_kind: {:?}  app_running: {}", st.problem, st.problem_kind, st.app_running);
+}
+
 #[test]
 fn status_says_when_claude_desktop_is_running() {
     struct Running;
