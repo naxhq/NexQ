@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -18,6 +18,7 @@ import {
   SlideOver,
   Switch,
   Tooltip,
+  TOOLTIP_GRACE_MS,
 } from "./index";
 
 afterEach(cleanup);
@@ -240,7 +241,25 @@ describe("Tooltip", () => {
     expect(onMouseEnter).toHaveBeenCalled();
     expect(await screen.findByRole("tooltip")).toBeInTheDocument();
     await user.unhover(screen.getByRole("button"));
-    expect(screen.queryByRole("tooltip")).toBeNull();
+    // A short grace lets the pointer cross onto the bubble (WCAG 1.4.13).
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+  });
+
+  it("stays open while the pointer is on the bubble and closes when it leaves both", async () => {
+    const user = userEvent.setup();
+    render(
+      <Tooltip content="Hold me" delay={0}>
+        <button>Go</button>
+      </Tooltip>,
+    );
+    await user.hover(screen.getByRole("button"));
+    const tip = await screen.findByRole("tooltip");
+    await user.unhover(screen.getByRole("button"));
+    await user.hover(tip);
+    await new Promise((r) => setTimeout(r, TOOLTIP_GRACE_MS + 60));
+    expect(screen.getByRole("tooltip")).toBeInTheDocument();
+    await user.unhover(tip);
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
   });
 });
 

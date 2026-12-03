@@ -2,7 +2,10 @@
 // `title` tooltip or colour input (they can escape hide-from-screen-share).
 export { Menu, type MenuItemSpec, type MenuProps, type MenuTriggerProps } from "./Menu";
 export { Select, Combobox, type SelectOption, type SelectProps } from "./Select";
-export { Tooltip, TooltipBubble, type TooltipProps } from "./Tooltip";
+export { Tooltip, TooltipBubble, TOOLTIP_GRACE_MS, type TooltipProps } from "./Tooltip";
+export { HelpTip, HELP_HOVER_DELAY_MS, type HelpContent, type HelpTipProps } from "./HelpTip";
+export { Term, type TermProps } from "./Term";
+export { SettingRow, type SettingRowProps, type SettingRowIds } from "./SettingRow";
 export { InfoTip, type InfoTipProps } from "./InfoTip";
 export { Button, IconButton, buttonBase, buttonClasses, iconButtonClasses, type ButtonProps, type IconButtonProps, type ButtonVariant, type ButtonSize } from "./Button";
 export { Dialog, ConfirmDialog, ModalLayer, buttonClass, type DialogProps, type ConfirmDialogProps } from "./Dialog";

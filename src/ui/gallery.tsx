@@ -25,6 +25,7 @@ import { ContextWave, MeetingWave, VoiceprintMark } from "../voiceprint";
 import type { ContextBar, ContextLayer } from "../lib/types";
 import { cn } from "../lib/utils";
 import { ChipsBlock, OffersBlock, TextStylesBlock } from "./galleryTalkingPoints";
+import { HelpBlock } from "./galleryHelp";
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -163,6 +164,10 @@ export default function UiGallery() {
         <div className="mt-4">
           <ColorSwatches value={hue} onChange={setHue} />
         </div>
+      </Block>
+
+      <Block title="Help: HelpTip, Term, SettingRow">
+        <HelpBlock />
       </Block>
 
       <Block title="Buttons">
