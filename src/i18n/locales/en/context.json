@@ -265,8 +265,10 @@
       "sentSearchedIndexed": "{{sent}} sent · {{available}} indexed",
       "groupSent": "Always sent",
       "groupSearched": "Searched when you ask",
-      "groupSentHelp": "Goes to the AI with every question: the instructions, saved memory, notes and files small enough to send whole, and the conversation so far. These count toward the token budget.",
-      "groupSearchedHelp": "Only what matches your question is sent. Meetings, folders and larger notes and files are searched for each question, and a tool is used only when the AI needs it. The dotted boxes show what is there to be found; they use none of the token budget until something is found.",
+      "groupSentHelp": "Goes to the AI with every question: the instructions, saved memory, pinned items, notes and files small enough to send whole, the conversation so far and, when the workspace does not all fit, recaps of the 10 newest meetings. When everything fits the token budget, all of it is sent whole, transcripts included. All of this counts toward the token budget.",
+      "groupSearchedHelp": "When the workspace does not all fit, meeting transcripts, folders and larger notes and files are searched for each question, and only what matches is sent. The dotted boxes show what there is to find; they use none of the token budget until something is found. A tool is used only when the AI needs it.",
+      "recapsSent_one": "{{count}} recap sent",
+      "recapsSent_other": "{{count}} recaps sent",
       "poolMeetings_one": "{{count}} meeting",
       "poolMeetings_other": "{{count}} meetings",
       "poolFolders_one": "{{count}} folder",
@@ -281,6 +283,9 @@
       "describeItem": "{{layer}}: {{title}}, {{tokens}} tokens, relevance {{percent}} percent",
       "describeItemPinned": "{{layer}}: {{title}}, {{tokens}} tokens, relevance {{percent}} percent, pinned",
       "summary": "Using {{used}} of {{budget}} tokens",
+      "summaryEstimate": "About {{used}} of {{budget}} tokens (estimate)",
+      "estimateLabel": "Estimate",
+      "estimateHelp": "An estimate from what the workspace holds, until you ask your first question. It leaves out the size of meeting transcripts and recaps and the question itself, so the real count can be higher.",
       "windowOnly": "Model window {{window}}",
       "windowCut_one": "Model window {{window}}, {{count}} found but cut",
       "windowCut_other": "Model window {{window}}, {{count}} found but cut",
@@ -323,8 +328,8 @@
       "instructions": "The workspace instructions and the memory NexQ has saved for it. Sent with every question.",
       "documents": "Notes you wrote or pasted and files you attached. Small ones are sent whole with every question; larger ones are searched, like folders.",
       "conversation": "The messages of this chat. Empty until you ask the first question; later turns are sent as they are, and older ones are condensed.",
-      "meetings": "Transcripts and summaries of this workspace's meetings. Searched for each question; only the passages that match are sent.",
-      "folders": "Folders on your PC, indexed so they can be searched. Searched for each question; only the passages that match are sent.",
+      "meetings": "Meetings of this workspace. When everything fits, whole transcripts are sent; otherwise the recaps of the 10 newest go with every question and the transcripts are searched, so only matching passages are sent.",
+      "folders": "Folders on your PC, indexed so they can be searched. When everything fits they are sent whole; otherwise they are searched for each question and only the passages that match are sent.",
       "tools": "Connected tools, such as MCP servers. The AI uses one only when a question needs it; a tool adds nothing to the context until then."
     }
   }

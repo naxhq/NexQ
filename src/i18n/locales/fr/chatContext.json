@@ -9,11 +9,13 @@
     "live": "Ce que voit cette réponse"
   },
   "numbers": "{{used}} sur {{budget}}",
+  "numbersEstimate": "Environ {{used}} sur {{budget}} (estimation)",
+  "estimateLabel": "Estimation",
   "estimating": "Estimation",
   "noEstimate": "Aucune estimation",
   "strategy": {
-    "full": "Tout ce qui est inclus a tenu.",
-    "ladder": "Les petits éléments sont inclus en entier ; le reste est recherché en fonction de votre question."
+    "full": "Tout l'espace de travail tient, donc tout est envoyé.",
+    "ladder": "Les petits éléments sont inclus en entier, avec les récapitulatifs des 10 réunions les plus récentes ; le reste est recherché en fonction de votre question."
   },
   "omitted_one": "{{count}} élément plus petit a été exclu.",
   "omitted_many": "{{count}} d'éléments plus petits ont été exclus.",
@@ -81,6 +83,7 @@
     "search": "Filtre la liste par titre de réunion. Cela ne fait que réduire la liste, sans changer ce qui est utilisé.",
     "meeting": "Cochez pour permettre à ce chat d'utiliser cette réunion. Décochez pour l'exclure des réponses de ce chat uniquement.",
     "showMore": "Charge d'autres réunions dans la liste.",
-    "useAll": "Remet dans ce chat toutes les réunions que vous aviez exclues."
+    "useAll": "Remet dans ce chat toutes les réunions que vous aviez exclues.",
+    "estimate": "Une estimation de ce que contient l'espace de travail, jusqu'à votre première question. Elle ne compte ni la taille des transcriptions et des récapitulatifs ni la question elle-même, donc le chiffre réel peut être plus élevé."
   }
 }

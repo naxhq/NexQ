@@ -9,11 +9,13 @@
     "live": "What this answer is seeing"
   },
   "numbers": "{{used}} of {{budget}}",
+  "numbersEstimate": "About {{used}} of {{budget}} (estimate)",
+  "estimateLabel": "Estimate",
   "estimating": "Estimating",
   "noEstimate": "No estimate",
   "strategy": {
-    "full": "Everything included fit.",
-    "ladder": "Small items go in whole; the rest is searched for your question."
+    "full": "The whole workspace fits, so all of it is sent.",
+    "ladder": "Small items go in whole, with recaps of the 10 newest meetings; the rest is searched for your question."
   },
   "omitted_one": "{{count}} smaller item was left out.",
   "omitted_other": "{{count}} smaller items were left out.",
@@ -79,6 +81,7 @@
     "search": "Filters the list by meeting title. It only narrows the list, it does not change what is used.",
     "meeting": "Tick to let this chat use this meeting. Untick to leave it out of answers in this chat only.",
     "showMore": "Loads more meetings into the list.",
-    "useAll": "Puts every meeting you left out back into this chat."
+    "useAll": "Puts every meeting you left out back into this chat.",
+    "estimate": "An estimate from what the workspace holds, until you ask your first question. It leaves out the size of meeting transcripts and recaps and the question itself, so the real count can be higher."
   }
 }

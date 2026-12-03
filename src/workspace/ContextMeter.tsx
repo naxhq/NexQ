@@ -54,7 +54,7 @@ export function ContextMeter({ workspaceId }: { workspaceId: string }) {
       <h3 className="ui-section text-foreground">{t("contextMeter.title")}</h3>
       <IndexingNote workspaceId={workspaceId} />
       {state.error && <p className={`${hintClass} text-destructive`}>{t("contextMeter.error", { error: state.error })}</p>}
-      <ContextWave bars={report.bars} window={report.window} budget={report.budget} used={report.used} layers={report.layers} onSelect={setSelection} height={52} />
+      <ContextWave bars={report.bars} window={report.window} budget={report.budget} used={report.used} estimate={report.estimate} layers={report.layers} onSelect={setSelection} height={52} />
       {report.notices.map((n) => (
         <p key={n} className={hintClass}>
           {n}

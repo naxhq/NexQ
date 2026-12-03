@@ -35,6 +35,8 @@ export interface ContextWaveProps {
    * number reads the same as in the composer and the panel; the bars still draw their own tokens.
    */
   used?: number;
+  /** The numbers are an estimate made before the first question (`ContextReport.estimate`): the summary says so. */
+  estimate?: boolean;
   /**
    * What each layer holds in scope (`ContextReport.layers`). A layer that is searched for each question
    * says so in the legend and shows a faint outline in the room left; the outline is never counted as used.
@@ -83,7 +85,7 @@ function useWidth(ref: React.RefObject<HTMLElement | null>, fallback = 640) {
  * room left. Bars move only when the data changes. Everything is also a list
  * ("View as list"), and the bars are reachable with the arrow keys.
  */
-export function ContextWave({ bars, window: modelWindow, budget, used, layers, onSelect, height = 64, className }: ContextWaveProps) {
+export function ContextWave({ bars, window: modelWindow, budget, used, estimate = false, layers, onSelect, height = 64, className }: ContextWaveProps) {
   const t = useT("context");
   const box = useRef<HTMLElement | null>(null);
   const width = useWidth(box);
@@ -120,7 +122,7 @@ export function ContextWave({ bars, window: modelWindow, budget, used, layers, o
     }
   };
 
-  const summary = t("voiceprint.context.summary", { used: formatTokens(used ?? layout.used), budget: formatTokens(budget) });
+  const summary = t(estimate ? "voiceprint.context.summaryEstimate" : "voiceprint.context.summary", { used: formatTokens(used ?? layout.used), budget: formatTokens(budget) });
   const sub = layout.cut.length
     ? t("voiceprint.context.windowCut", { window: formatTokens(modelWindow), count: layout.cut.length })
     : t("voiceprint.context.windowOnly", { window: formatTokens(modelWindow) });
@@ -130,6 +132,11 @@ export function ContextWave({ bars, window: modelWindow, budget, used, layers, o
       <div className="mb-1.5 flex items-baseline justify-between gap-3">
         <p className="ui-meta text-muted-foreground">
           <span className="font-medium text-foreground">{summary}</span>
+          {estimate && (
+            <span className="ml-1 inline-flex align-middle">
+              <HelpTip label={t("voiceprint.context.estimateLabel")} body={t("voiceprint.context.estimateHelp")} />
+            </span>
+          )}
           <span className="ml-2">{sub}</span>
         </p>
         <Tooltip content={t(asList ? "voiceprint.context.viewAsGraphHelp" : "voiceprint.context.viewAsListHelp")}>

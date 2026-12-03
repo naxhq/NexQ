@@ -63,7 +63,10 @@
     "instructionsBar": "Instructions",
     "label": "Ce que l'IA verrait",
     "title": "Contexte",
-    "error": "Impossible d'estimer le contexte : {{error}}"
+    "error": "Impossible d'estimer le contexte : {{error}}",
+    "noticePins": "Les éléments épinglés peuvent utiliser un quart du budget. Certains seraient raccourcis ou laissés de côté.",
+    "noticeMemory": "La mémoire enregistrée est limitée à {{tokens}} jetons. Une partie serait laissée de côté.",
+    "noticeInstructions": "Les instructions de l'espace de travail sont longues ; la fin serait coupée après {{tokens}} jetons."
   },
   "help": {
     "clone": "Crée une copie de la configuration de cet espace de travail : couleur, instructions, fichiers, dossiers et outils. Les réunions, les chats et la mémoire ne sont pas copiés.",

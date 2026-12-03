@@ -265,8 +265,10 @@
       "sentSearchedIndexed": "{{sent}} gesendet · {{available}} indiziert",
       "groupSent": "Immer gesendet",
       "groupSearched": "Wird bei Ihrer Frage durchsucht",
-      "groupSentHelp": "Geht bei jeder Frage an die KI: die Anweisungen, das gespeicherte Gedächtnis, Notizen und Dateien, die klein genug sind, um ganz gesendet zu werden, und das bisherige Gespräch. Sie zählen zum Token-Budget.",
-      "groupSearchedHelp": "Gesendet wird nur, was zu Ihrer Frage passt. Meetings, Ordner sowie größere Notizen und Dateien werden bei jeder Frage durchsucht, und ein Werkzeug wird nur genutzt, wenn die KI es braucht. Die gepunkteten Kästchen zeigen, was gefunden werden kann; sie verbrauchen kein Token-Budget, bis etwas gefunden wird.",
+      "groupSentHelp": "Geht bei jeder Frage an die KI: die Anweisungen, das gespeicherte Gedächtnis, angeheftete Einträge, Notizen und Dateien, die klein genug sind, um ganz gesendet zu werden, das bisherige Gespräch und, wenn nicht der ganze Arbeitsbereich hineinpasst, Rückblicke der 10 neuesten Meetings. Passt alles ins Token-Budget, wird alles ganz gesendet, auch die Transkripte. All das zählt zum Token-Budget.",
+      "groupSearchedHelp": "Passt nicht der ganze Arbeitsbereich hinein, werden Transkripte von Meetings, Ordner sowie größere Notizen und Dateien bei jeder Frage durchsucht, und nur das Passende wird gesendet. Die gepunkteten Kästchen zeigen, was gefunden werden kann; sie verbrauchen kein Token-Budget, bis etwas gefunden wird. Ein Werkzeug wird nur genutzt, wenn die KI es braucht.",
+      "recapsSent_one": "{{count}} Rückblick gesendet",
+      "recapsSent_other": "{{count}} Rückblicke gesendet",
       "poolMeetings_one": "{{count}} Meeting",
       "poolMeetings_other": "{{count}} Meetings",
       "poolFolders_one": "{{count}} Ordner",
@@ -281,6 +283,9 @@
       "describeItem": "{{layer}}: {{title}}, {{tokens}} Tokens, Relevanz {{percent}} Prozent",
       "describeItemPinned": "{{layer}}: {{title}}, {{tokens}} Tokens, Relevanz {{percent}} Prozent, angeheftet",
       "summary": "{{used}} von {{budget}} Tokens in Verwendung",
+      "summaryEstimate": "Etwa {{used}} von {{budget}} Tokens (Schätzung)",
+      "estimateLabel": "Schätzung",
+      "estimateHelp": "Eine Schätzung aus dem Inhalt des Arbeitsbereichs, bis Sie die erste Frage stellen. Die Größe der Meeting-Transkripte und Rückblicke und die Frage selbst fehlen darin, die tatsächliche Zahl kann also höher sein.",
       "windowOnly": "Modellfenster {{window}}",
       "windowCut_one": "Modellfenster {{window}}, {{count}} gefunden, aber abgeschnitten",
       "windowCut_other": "Modellfenster {{window}}, {{count}} gefunden, aber abgeschnitten",
@@ -323,8 +328,8 @@
       "instructions": "Die Anweisungen des Arbeitsbereichs und das Gedächtnis, das NexQ dafür gespeichert hat. Wird mit jeder Frage gesendet.",
       "documents": "Notizen, die Sie geschrieben oder eingefügt haben, und angehängte Dateien. Kleine werden bei jeder Frage ganz gesendet, größere werden wie Ordner durchsucht.",
       "conversation": "Die Nachrichten dieses Chats. Leer, bis Sie die erste Frage stellen; spätere Beiträge werden unverändert gesendet, ältere werden verdichtet.",
-      "meetings": "Transkripte und Zusammenfassungen der Meetings dieses Arbeitsbereichs. Werden bei jeder Frage durchsucht; nur passende Abschnitte werden gesendet.",
-      "folders": "Ordner auf Ihrem PC, indiziert, damit sie durchsucht werden können. Werden bei jeder Frage durchsucht; nur passende Abschnitte werden gesendet.",
+      "meetings": "Meetings dieses Arbeitsbereichs. Passt alles hinein, werden ganze Transkripte gesendet; sonst gehen die Rückblicke der 10 neuesten Meetings bei jeder Frage mit, und die Transkripte werden durchsucht, sodass nur passende Stellen gesendet werden.",
+      "folders": "Ordner auf Ihrem PC, indexiert, damit sie durchsucht werden können. Passt alles hinein, werden sie ganz gesendet; sonst werden sie bei jeder Frage durchsucht, und nur passende Stellen gehen mit.",
       "tools": "Verbundene Werkzeuge, etwa MCP-Server. Die KI nutzt eines nur, wenn eine Frage es braucht; bis dahin trägt ein Werkzeug nichts zum Kontext bei."
     }
   }

@@ -9,11 +9,13 @@
     "live": "Was diese Antwort gerade sieht"
   },
   "numbers": "{{used}} von {{budget}}",
+  "numbersEstimate": "Etwa {{used}} von {{budget}} (Schätzung)",
+  "estimateLabel": "Schätzung",
   "estimating": "Wird geschätzt",
   "noEstimate": "Keine Schätzung",
   "strategy": {
-    "full": "Alles Enthaltene hat gepasst.",
-    "ladder": "Kleine Einträge kommen ganz hinein, der Rest wird nach Ihrer Frage durchsucht."
+    "full": "Der ganze Arbeitsbereich passt hinein, daher wird alles gesendet.",
+    "ladder": "Kleine Einträge kommen ganz hinein, dazu Rückblicke der 10 neuesten Meetings; der Rest wird nach Ihrer Frage durchsucht."
   },
   "omitted_one": "{{count}} kleinerer Eintrag wurde weggelassen.",
   "omitted_other": "{{count}} kleinere Einträge wurden weggelassen.",
@@ -79,6 +81,7 @@
     "search": "Filtert die Liste nach dem Meeting-Titel. Sie schränkt nur die Liste ein und ändert nicht, was verwendet wird.",
     "meeting": "Aktivieren, damit dieser Chat dieses Meeting verwenden kann. Deaktivieren, um es nur aus den Antworten in diesem Chat auszuschließen.",
     "showMore": "Lädt weitere Meetings in die Liste.",
-    "useAll": "Setzt jedes ausgeschlossene Meeting wieder in diesen Chat."
+    "useAll": "Setzt jedes ausgeschlossene Meeting wieder in diesen Chat.",
+    "estimate": "Eine Schätzung aus dem Inhalt des Arbeitsbereichs, bis Sie die erste Frage stellen. Die Größe der Meeting-Transkripte und Rückblicke und die Frage selbst fehlen darin, die tatsächliche Zahl kann also höher sein."
   }
 }

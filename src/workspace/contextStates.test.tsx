@@ -91,7 +91,7 @@ describe("the context graphic in the Library panel, in every state", () => {
   it("is drawn when there is nothing at all: 0 used, every layer listed as none, no boxes for what is searched", async () => {
     setup("empty");
     const { container } = render(<ContextMeter workspaceId="acme" />);
-    expect(await screen.findByText(/Using 0 of 24k tokens/)).toBeInTheDocument();
+    expect(await screen.findByText(/About 0 of 24k tokens [(]estimate[)]/)).toBeInTheDocument();
     for (const n of NAMES) expect(row(container, n)).toBe("none");
     expect(hints(container)).toEqual([]);
     expect(screen.getByText("Nothing in the context yet")).toBeInTheDocument();
@@ -101,7 +101,7 @@ describe("the context graphic in the Library panel, in every state", () => {
   it("with only folders and a tool: nothing is sent, and both are shown as searched when you ask", async () => {
     setup("folders");
     const { container } = render(<ContextMeter workspaceId="acme" />);
-    expect(await screen.findByText(/Using 0 of 24k tokens/)).toBeInTheDocument();
+    expect(await screen.findByText(/About 0 of 24k tokens [(]estimate[)]/)).toBeInTheDocument();
     expect(row(container, "Folders")).toBe("1.2M indexed");
     expect(row(container, "Tools")).toBe("1 tool");
     expect(row(container, "Instructions and memory")).toBe("none");
@@ -114,8 +114,8 @@ describe("the context graphic in the Library panel, in every state", () => {
   it("with only a pasted note: it is sent, and the searched layers are listed as none", async () => {
     setup("note");
     const { container } = render(<ContextMeter workspaceId="acme" />);
-    expect(await screen.findByText(/Using 640 of 24k tokens/)).toBeInTheDocument();
-    expect(row(container, "Documents")).toBe("640");
+    expect(await screen.findByText(/About 664 of 24k tokens [(]estimate[)]/)).toBeInTheDocument();
+    expect(row(container, "Documents")).toBe("664");
     expect(row(container, "Folders")).toBe("none");
     expect(hints(container)).toEqual([]);
   });
@@ -123,10 +123,10 @@ describe("the context graphic in the Library panel, in every state", () => {
   it("with a note and folders: the note is solid, the folders, tools and meetings are dotted", async () => {
     setup("noteAndFolders");
     const { container } = render(<ContextMeter workspaceId="acme" />);
-    expect(await screen.findByText(/Using 740 of 24k tokens/)).toBeInTheDocument(); // 100 for the instructions, 640 for the note
+    expect(await screen.findByText(/About 764 of 24k tokens [(]estimate[)]/)).toBeInTheDocument(); // 100 for the instructions, 640 and a 24 token wrapper for the note
     expect(row(container, "Instructions and memory")).toBe("100");
-    expect(row(container, "Documents")).toBe("640");
-    expect(row(container, "Meetings")).toBe("3 meetings");
+    expect(row(container, "Documents")).toBe("664");
+    expect(row(container, "Meetings")).toBe("3 recaps sent · 3 meetings");
     expect(row(container, "Folders")).toBe("1.2M indexed");
     expect(row(container, "Tools")).toBe("1 tool");
     expect(row(container, "Conversation")).toBe("none");
@@ -161,7 +161,7 @@ describe("the context graphic in the Library panel, in every state", () => {
   it("has hover help on every control of the legend, and the groups say which is always sent and which is searched", async () => {
     setup("noteAndFolders");
     const { container } = render(<ContextMeter workspaceId="acme" />);
-    await screen.findByText(/Using 740 of 24k tokens/);
+    await screen.findByText(/About 764 of 24k tokens [(]estimate[)]/);
     expectHelpOnEveryControl(container, { ignore: '[role="group"] *' });
     expect(screen.getByRole("button", { name: "About Always sent" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "About Searched when you ask" })).toBeInTheDocument();
@@ -179,7 +179,7 @@ describe("the context graphic over the question box, in every state", () => {
     writeWaveOpen(true);
     const { container } = render(<Panel />);
     expect(await screen.findByText("What the next answer will see")).toBeInTheDocument();
-    expect(screen.getByLabelText(/next answer will see: 0 of 24k/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/next answer will see: About 0 of 24k/)).toBeInTheDocument();
     for (const n of NAMES) expect(row(container, n)).toBe("none");
     expect(screen.queryByText(/Start typing to see what would be sent/)).toBeNull();
   });
@@ -188,8 +188,8 @@ describe("the context graphic over the question box, in every state", () => {
     setup("noteAndFolders");
     writeWaveOpen(true);
     const { container } = render(<Panel />);
-    expect(await screen.findByLabelText(/next answer will see: 740 of 24k/)).toBeInTheDocument();
-    expect(row(container, "Documents")).toBe("640");
+    expect(await screen.findByLabelText(/next answer will see: About 764 of 24k/)).toBeInTheDocument();
+    expect(row(container, "Documents")).toBe("664");
     expect(hints(container)).toEqual(["meetings", "folders", "tools"]);
   });
 
@@ -197,7 +197,7 @@ describe("the context graphic over the question box, in every state", () => {
     setup("noteAndFolders");
     writeWaveOpen(false);
     const { container } = render(<Panel />);
-    expect(await screen.findByLabelText(/next answer will see: 740 of 24k/)).toBeInTheDocument();
+    expect(await screen.findByLabelText(/next answer will see: About 764 of 24k/)).toBeInTheDocument();
     expect(hints(container)).toEqual(["meetings", "folders", "tools"]);
     expect(container.querySelector("[data-wave-legend]")).not.toBeNull(); // present, hidden by the strip's CSS
   });
