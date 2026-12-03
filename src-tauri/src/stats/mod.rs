@@ -11,7 +11,7 @@ use crate::db::transcript::{text_sql, visible_sql};
 use crate::live_common::{base_ms, parse_start_ms, rel_ms};
 use chrono::{DateTime, Datelike, Duration, FixedOffset, NaiveDate, Offset, Utc};
 use rusqlite::{params, Connection};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 pub const SPARKLINE_WEEKS: usize = 12;
@@ -77,7 +77,7 @@ impl Scope {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct WeekTotal {
     /// The Monday of the week, "YYYY-MM-DD".
     pub week_start: String,
@@ -85,14 +85,14 @@ pub struct WeekTotal {
     pub meetings: u32,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DayTotal {
     pub date: String,
     pub seconds: i64,
     pub meetings: u32,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct TalkBalance {
     /// Words you said (the mic), the other side said, and lines nobody was matched to.
     pub you_words: u64,
@@ -100,7 +100,7 @@ pub struct TalkBalance {
     pub other_words: u64,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PacePoint {
     pub week_start: String,
     pub wpm: u32,
@@ -108,19 +108,19 @@ pub struct PacePoint {
     pub words: u64,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct FollowThrough {
     pub done: u32,
     pub open: u32,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct RecordingStorage {
     pub count: u32,
     pub bytes: i64,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MeetingStats {
     pub scope: String,
     pub period: String,
@@ -139,6 +139,94 @@ pub struct MeetingStats {
     pub follow: FollowThrough,
     /// All recordings of the scope, whatever the period: it is disk space.
     pub recordings: RecordingStorage,
+
+    // ---- 3.4.0 additions. Each has a default, so a payload (or a test fixture) from 3.3.0 loads
+    // with these empty; the numbers are worked out in `compute` (they are empty until then).
+    /// The pace of the other side (Them, and the remote voices Deepgram or this PC told apart),
+    /// by the same estimator and 30-word minimum as `pace`, which is yours.
+    #[serde(default)]
+    pub them_pace: Vec<PacePoint>,
+    #[serde(default)]
+    pub them_pace_wpm: Option<u32>,
+    /// Words per side in each of the last 12 weeks, oldest first, the weeks of `weeks`.
+    #[serde(default)]
+    pub talk_weeks: Vec<TalkWeek>,
+    /// Turn lengths per side and your longest stretch.
+    #[serde(default)]
+    pub turns: TurnStats,
+    /// When meetings start: weekday by hour, only the cells that had meetings.
+    #[serde(default)]
+    pub when: Vec<WhenCell>,
+    /// How long meetings last.
+    #[serde(default)]
+    pub length: LengthStats,
+    /// Online, in person and imported meetings of the period.
+    #[serde(default)]
+    pub kinds: KindCounts,
+}
+
+/// One week of talk: words by You and by Them (your share is `you / (you + them)`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TalkWeek {
+    /// The Monday of the week, "YYYY-MM-DD".
+    pub week_start: String,
+    pub you_words: u64,
+    pub them_words: u64,
+}
+
+/// Your longest uninterrupted stretch of speaking, and where it was.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct LongestStretch {
+    pub meeting_id: String,
+    pub seconds: i64,
+}
+
+/// A turn is one run of lines by the same side. Lengths are in seconds, by the same rule as pace
+/// (a line lasts until the next begins, never over `MAX_LINE_MS`).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct TurnStats {
+    pub you_turns: u32,
+    pub them_turns: u32,
+    pub you_avg_seconds: Option<f64>,
+    pub them_avg_seconds: Option<f64>,
+    pub longest_you: Option<LongestStretch>,
+}
+
+/// One cell of the "when you meet" grid.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct WhenCell {
+    /// 0 is Monday, 6 is Sunday.
+    pub weekday: u8,
+    /// The start hour in the person's time zone, 0 to 23 (the view groups before 7:00 as Early and from 21:00 as Late).
+    pub hour: u8,
+    pub meetings: u32,
+    pub seconds: i64,
+}
+
+/// Meetings by length, in minutes.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct LengthBuckets {
+    pub under_15: u32,
+    pub from_15_to_30: u32,
+    pub from_30_to_60: u32,
+    pub over_60: u32,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct LengthStats {
+    pub avg_seconds: Option<i64>,
+    pub median_seconds: Option<i64>,
+    pub longest_seconds: Option<i64>,
+    pub longest_meeting_id: Option<String>,
+    pub buckets: LengthBuckets,
+}
+
+/// Meetings by how they came to be: online (two sides), in person (the room), imported (from a recording).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct KindCounts {
+    pub online: u32,
+    pub in_person: u32,
+    pub imported: u32,
 }
 
 /// The quiet line on the home: this calendar month of one scope.
@@ -464,6 +552,14 @@ pub fn compute(conn: &Connection, scope: &Scope, period: Period, tz: impl LocalZ
         pace_wpm: (all_ms > 0).then(|| wpm(all_words, all_ms)),
         follow,
         recordings,
+        // worked out in the stats pass of 3.4.0; empty (as for a payload from 3.3.0) until then
+        them_pace: Vec::new(),
+        them_pace_wpm: None,
+        talk_weeks: Vec::new(),
+        turns: TurnStats::default(),
+        when: Vec::new(),
+        length: LengthStats::default(),
+        kinds: KindCounts::default(),
     })
 }
 

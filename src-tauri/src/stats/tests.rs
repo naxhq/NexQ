@@ -343,3 +343,58 @@ fn a_thousand_meetings_are_read_quickly() {
     compute_line(&c, &Scope::parse("all"), utc(), today()).unwrap();
     assert!(started.elapsed() < std::time::Duration::from_millis(50), "the home line reads no lines");
 }
+
+// ---- 3.4.0 shape: new fields with defaults, and the contract with the webview
+
+/// What the 3.3.0 backend answered: none of the 3.4.0 fields.
+const STATS_3_3_0: &str = r#"{
+  "scope":"all","period":"month","period_start":"2026-12-01","today":"2026-12-02","meetings":1,"seconds":3600,
+  "weeks":[{"week_start":"2026-11-30","seconds":3600,"meetings":1}],"heatmap_from":"2025-12-01",
+  "days":[{"date":"2026-12-01","seconds":3600,"meetings":1}],
+  "talk":{"you_words":70,"them_words":30,"other_words":0},
+  "pace":[{"week_start":"2026-11-30","wpm":120,"words":70}],"pace_wpm":120,
+  "follow":{"done":2,"open":1},"recordings":{"count":0,"bytes":0}
+}"#;
+
+#[test]
+fn a_report_from_3_3_0_loads_with_the_new_fields_empty() {
+    let report: MeetingStats = serde_json::from_str(STATS_3_3_0).expect("a 3.3.0 report still loads");
+    assert_eq!(report.meetings, 1);
+    assert_eq!(report.pace_wpm, Some(120), "what was there is kept");
+    assert!(report.them_pace.is_empty() && report.them_pace_wpm.is_none() && report.talk_weeks.is_empty() && report.when.is_empty());
+    assert_eq!(report.turns, TurnStats::default());
+    assert_eq!(report.length, LengthStats::default());
+    assert_eq!(report.kinds, KindCounts::default());
+    assert!(report.turns.longest_you.is_none() && report.length.longest_meeting_id.is_none());
+}
+
+#[test]
+fn compute_sends_every_new_key_so_the_webview_never_reads_a_missing_one() {
+    let (c, _) = fixture();
+    let report = stats(&c, "all", Period::Month);
+    let json = serde_json::to_value(&report).unwrap();
+    for key in ["them_pace", "them_pace_wpm", "talk_weeks", "turns", "when", "length", "kinds"] {
+        assert!(json.get(key).is_some(), "`{key}` is missing from the report");
+    }
+    for key in ["you_turns", "them_turns", "you_avg_seconds", "them_avg_seconds", "longest_you"] {
+        assert!(json["turns"].get(key).is_some(), "turns.{key}");
+    }
+    for key in ["avg_seconds", "median_seconds", "longest_seconds", "longest_meeting_id", "buckets"] {
+        assert!(json["length"].get(key).is_some(), "length.{key}");
+    }
+    for key in ["under_15", "from_15_to_30", "from_30_to_60", "over_60"] {
+        assert!(json["length"]["buckets"].get(key).is_some(), "length.buckets.{key}");
+    }
+    for key in ["online", "in_person", "imported"] {
+        assert!(json["kinds"].get(key).is_some(), "kinds.{key}");
+    }
+    // a report survives its own round trip
+    let back: MeetingStats = serde_json::from_value(json).unwrap();
+    assert_eq!(back, report);
+}
+
+#[test]
+fn the_stats_result_fits_the_webview_type() {
+    let (c, _) = fixture();
+    crate::assert_contract!("get_meeting_stats_result", stats(&c, "all", Period::Month));
+}

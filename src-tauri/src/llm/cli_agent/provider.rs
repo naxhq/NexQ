@@ -440,6 +440,7 @@ mod tests {
             supports_effort: true,
             effort_levels: vec!["low".into()],
             default_effort: None,
+            takes_images: None,
         }]);
         let models = provider.list_models().await.unwrap();
         assert_eq!(models.len(), 1);
@@ -461,6 +462,7 @@ mod tests {
                 supports_effort: false,
                 effort_levels: vec![],
                 default_effort: None,
+                takes_images: None,
             }]);
             let models = provider.list_models().await.unwrap();
             assert_eq!(models.len(), 1);

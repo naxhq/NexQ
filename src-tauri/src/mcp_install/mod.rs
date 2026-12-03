@@ -241,6 +241,21 @@ pub struct AppStatus {
     pub method: &'static str,
     /// Why the file can't be changed (not valid JSON/TOML), if so.
     pub problem: Option<String>,
+    /// What kind of problem it is, so the page needs no text matching:
+    /// `Unparseable` (the file can't be read or isn't valid) or `StoreUnknown`
+    /// (the Store build of Claude Desktop, whose live config folder is unknown).
+    /// `None` exactly when `problem` is `None`.
+    pub problem_kind: Option<ProblemKind>,
+}
+
+/// The kind of problem an [`AppStatus`] reports (`problem_kind` on the wire).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ProblemKind {
+    /// The app's config file can't be read or isn't valid JSON/TOML: NexQ left it alone.
+    Unparseable,
+    /// The Store build of Claude Desktop: no live config folder was found, so the config is copied by hand.
+    StoreUnknown,
 }
 
 /// What an install or remove did.
@@ -461,6 +476,7 @@ pub fn status(app: App, env: &Env, cli: &dyn Cli, exe: &Path) -> AppStatus {
             state: EntryState::NotInstalled,
             method: "file",
             problem: Some(reason),
+            problem_kind: Some(ProblemKind::StoreUnknown),
         };
     }
     let (text, read_problem) = match read_file(&path) {
@@ -475,6 +491,7 @@ pub fn status(app: App, env: &Env, cli: &dyn Cli, exe: &Path) -> AppStatus {
             Err(e) => (EntryState::NotInstalled, Some(unreadable(&path, &e))),
         },
     };
+    let problem_kind = problem.as_ref().map(|_| ProblemKind::Unparseable);
     AppStatus {
         id: app.id(),
         name: app.name(),
@@ -483,6 +500,7 @@ pub fn status(app: App, env: &Env, cli: &dyn Cli, exe: &Path) -> AppStatus {
         state,
         method: if cli.find(app).is_some() { "cli" } else { "file" },
         problem,
+        problem_kind,
     }
 }
 

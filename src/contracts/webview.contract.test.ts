@@ -75,6 +75,7 @@ const RESULT_TYPES: Record<string, string> = {
   get_next_calendar_event_result: "NextCalendarEvent",
   get_index_status_result: "IndexStatus",
   get_meeting_recap_result: "MeetingRecap",
+  get_meeting_stats_result: "StatsReport",
   list_chat_item_prefs_result: "ItemPref[]",
   list_chat_meeting_prefs_result: "ChatMeetingPref[]",
   list_workspace_chats_result: "WorkspaceChat[]",

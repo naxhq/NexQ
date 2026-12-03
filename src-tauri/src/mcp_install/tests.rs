@@ -132,6 +132,8 @@ fn a_missing_file_is_created_without_a_backup_and_remove_undoes_it() {
     assert!(!sb.path(App::ClaudeDesktop).exists());
     let st = status(App::ClaudeDesktop, &sb.env, &NoCli, &exe());
     assert!(!st.file_exists && st.state == EntryState::NotInstalled && st.problem.is_none());
+    assert_eq!(st.problem_kind, None);
+    assert!(serde_json::to_value(&st).unwrap()["problem_kind"].is_null());
     let change = install(App::ClaudeDesktop, &sb.env, &NoCli, &exe(), "T1").unwrap();
     assert!(change.changed && change.backup.is_none());
     assert_eq!(json_of(&sb.text(App::ClaudeDesktop))["mcpServers"]["nexq"]["command"], EXE);
@@ -166,6 +168,8 @@ fn an_unreadable_file_is_refused_and_left_alone() {
         assert!(remove(app, &sb.env, &NoCli, &exe(), "T2").is_err());
         let st = status(app, &sb.env, &NoCli, &exe());
         assert!(st.problem.is_some());
+        assert_eq!(st.problem_kind, Some(ProblemKind::Unparseable));
+        assert_eq!(serde_json::to_value(&st).unwrap()["problem_kind"], "unparseable");
     }
     let sb = Sandbox::new("badtoml");
     sb.put(App::Codex, "[mcp_servers\ncommand = ");
@@ -413,6 +417,8 @@ fn claude_desktop_from_the_store_is_copy_only() {
     let st = status(App::ClaudeDesktop, &sb.env, &NoCli, &exe());
     assert_eq!(st.state, EntryState::NotInstalled);
     assert_eq!(st.problem.as_deref(), Some(reason.as_str()));
+    assert_eq!(st.problem_kind, Some(ProblemKind::StoreUnknown));
+    assert_eq!(serde_json::to_value(&st).unwrap()["problem_kind"], "store_unknown");
     assert!(install(App::ClaudeDesktop, &sb.env, &NoCli, &exe(), "T1").is_err());
     assert!(remove(App::ClaudeDesktop, &sb.env, &NoCli, &exe(), "T2").is_err());
     assert!(!sb.path(App::ClaudeDesktop).exists(), "no file was created");

@@ -622,7 +622,7 @@ mod tests {
         let versions: Vec<i64> = STEPS.iter().map(|s| s.version).collect();
         let expected: Vec<i64> = (1..=STEPS.len() as i64).map(|n| n + versions[0] - 1).collect();
         assert_eq!(versions, expected, "steps must be listed in order, each version once");
-        assert_eq!(newest_version(), 23, "3.3.0 adds jobs (22) and transcript versions (23) after retention (21)");
+        assert_eq!(newest_version(), 24, "3.3.0 adds jobs (22) and transcript versions (23) after retention (21); 3.4.0 adds the calendar event (24)");
         let names: std::collections::HashSet<&str> = STEPS.iter().map(|s| s.name).collect();
         assert_eq!(names.len(), STEPS.len(), "step names are unique");
     }
@@ -645,8 +645,9 @@ mod tests {
 
         let outcome = run_steps_detailed(&conn, Some(&path), STEPS);
         assert!(outcome.workspaces_ok() && outcome.later.is_empty(), "{:?}", outcome.later);
-        assert_eq!(count(&conn, "PRAGMA user_version"), 23);
+        assert_eq!(count(&conn, "PRAGMA user_version"), 24);
         assert!(table_exists(&conn, "jobs") && table_exists(&conn, "transcript_versions"));
+        assert!(column_exists(&conn, "meetings", "calendar_event").unwrap(), "the calendar step (24) ran too");
         // every meeting has its first version, and its lines belong to it
         assert_eq!(count(&conn, "SELECT COUNT(*) FROM meetings WHERE id NOT IN (SELECT meeting_id FROM transcript_versions WHERE is_active = 1)"), 0);
         assert_eq!(count(&conn, "SELECT COUNT(*) FROM transcript_segments WHERE id = 's1' AND version_id IS NOT NULL"), 1);
