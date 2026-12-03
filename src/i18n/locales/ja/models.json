@@ -1,0 +1,148 @@
+{
+  "stt": {
+    "speakers": {
+      "label": "リモートの話者を区別",
+      "description": "現在は、すべてのエンジンに共通の1つの設定で、「音声とデバイス」の「話者」にあります。",
+      "help": "相手側の各参加者を「話者 1」「話者 2」のように区別して表示します。すべてのエンジンに共通で、「音声とデバイス」の「話者」で1回だけ設定します。",
+      "open": "「音声とデバイス」を開く"
+    },
+    "groqPrompt": {
+      "label": "追加のプロンプト（省略可）",
+      "description": "綴りや文体のヒントを、最大約{{tokens}}トークンまで入力できます。語彙は、この後ろに追加されます。",
+      "help": "綴りやトピックなどのヒントを、音声と同じ言語で、リクエストのたびにGroqに送信します。語彙はこのテキストの後ろに、同じ{{tokens}}トークンの上限内で追加されます。",
+      "default": "空",
+      "placeholder": "例: NexQ、Tauri、WASAPI、文字起こし…",
+      "count": "約{{n}}トークン（最大{{max}}）"
+    }
+  },
+  "accuracy": {
+    "heading": "公表されている精度",
+    "notPublished": "未公表",
+    "note": "（{{note}}）"
+  },
+  "details": {
+    "live": "ライブ",
+    "filesOnly": "ファイル専用",
+    "filesOnlyMostPcs": "ほとんどのPCではファイル専用",
+    "filesOnlyMostPcsHelp": "{{reason}}。録音済みのファイルの読み取りには向いていますが、会議への追従には、より高速なモデルのほうが適しています。",
+    "memoryPerSide": "側ごとに{{size}}のメモリー",
+    "languagesUnknown": "言語: 不明",
+    "languageCount": "{{count}}言語",
+    "englishOnly": "英語のみ",
+    "languages": "言語",
+    "licenseHelp": "このモデルを使用することで同意したことになる条件です。リンクを開いて確認できます。",
+    "licenseLabel": "ライセンス"
+  },
+  "manager": {
+    "loading": "ローカルモデルを読み込んでいます…",
+    "addFile": "モデルファイルを追加…",
+    "addFileHelp": "whisper.cppのモデルファイル（.bin）を追加します。NexQはサンプルクリップでテストしてから、コピーを保持します。",
+    "addFolder": "モデルフォルダーを追加…",
+    "addFolderHelp": "ONNXのモデルフォルダー（ストリーミングzipformer、NeMo CTCまたはTDT、Nemotronのエクスポート）を追加します。NexQは、まずサンプルクリップでテストします。",
+    "notInMeeting": "会議中は使用できません。モデルは、まずサンプルクリップでテストされます。",
+    "testing": "サンプルクリップでモデルをテストしています。1分ほどかかることがあります…",
+    "dismiss": "閉じる",
+    "dismissHelp": "このメッセージを非表示にします。",
+    "download": "ダウンロード",
+    "downloadHelp": "このモデルをPCにダウンロードして、インターネットなしで実行できるようにします。表示されているディスク容量を使用します。",
+    "cancel": "ダウンロードをキャンセル",
+    "cancelHelp": "ダウンロードを停止し、何も保持しません。",
+    "activate": "有効にする",
+    "activateHelp": "次の会議から、このエンジンでこのモデルを使用します。",
+    "delete": "モデルを削除",
+    "deleteHelp": "ダウンロードしたモデルをディスクから削除します。後でもう一度ダウンロードできます。",
+    "removeCustom": "モデルを外す",
+    "removeCustomHelp": "NexQが作成したコピーを削除します。元のファイルは削除されません。",
+    "active": "有効",
+    "yours": "自分で追加",
+    "idle": {
+      "label": "メモリー内のモデルを解放するまでの時間",
+      "description": "会議と会議の間の待機時間です。会議用のモデルは、会議の終了時に必ず解放されます。",
+      "help": "会議の後もモデルを読み込んだままにして、次の会議をすばやく開始できるようにします。長いほどメモリーを多く使い、「解放しない」にすると終了するまで保持します。"
+    },
+    "ratingAccuracy": "精度",
+    "ratingAccuracyHelp": "このモデルの精度を、1～5の星で表します。星が多いほど、テキストの間違いが少なくなります。",
+    "ratingSpeed": "速度",
+    "ratingSpeedHelp": "このモデルの速さを、1～5の星で表します。星が多いほど、余裕を持って追従できます。"
+  },
+  "toolbar": {
+    "group": "モデルの並べ替えと絞り込み",
+    "sort": "並べ替え",
+    "sortHelp": "一覧の順序を決めます。「おすすめ」は、普段使いに最適なものを先頭に表示します。",
+    "language": "言語",
+    "languageHelp": "この言語を文字起こしできるモデルだけを表示します。",
+    "use": "用途",
+    "useHelp": "ライブ用のモデルは、会議の進行に合わせて文字起こしします。ファイル専用のモデルは、録音済みのファイルを読み取ります。",
+    "any": "すべて",
+    "multilingual": "多言語",
+    "all": "ライブとファイル専用",
+    "live": "ライブ",
+    "files": "ファイル専用",
+    "downloadedOnly": "ダウンロード済みのみ",
+    "downloadedOnlyHelp": "まだPCにないモデルを非表示にします。",
+    "noMatch": "一致するモデルはありません",
+    "shown": "{{count}}件を表示",
+    "clear": "絞り込みをクリア",
+    "clearHelp": "すべてのモデルを再び表示します。"
+  },
+  "speed": {
+    "check": "このPCでの速度を確認",
+    "again": "もう一度確認",
+    "checking": "確認しています…",
+    "help": "24秒のサンプル（LibriSpeech、CC BY 4.0）でモデルを実行して時間を計測し、ここでライブの会議に追いつけるかどうかを確認します。",
+    "inMeeting": "会議中は使用できません。確認では、プロセッサーをフルスピードで使います。",
+    "busy": "別のモデルを確認中です。"
+  },
+  "opus": {
+    "cancel": "ダウンロードをキャンセル",
+    "cancelHelp": "ダウンロードを停止し、何も保持しません。",
+    "setActive": "有効なモデルにする",
+    "setActiveHelp": "次の会議から、この翻訳モデルを使用します。",
+    "download": "モデルをダウンロード",
+    "downloadHelp": "この翻訳モデルをPCにダウンロードして、インターネットなしで実行できるようにします。",
+    "delete": "モデルを削除",
+    "deleteHelp": "ダウンロードしたモデルをディスクから削除します。後でもう一度ダウンロードできます。",
+    "title": "OPUS-MTモデル",
+    "count": "{{downloaded}}件ダウンロード済み · {{total}}件利用可能",
+    "allLanguages": "すべての言語",
+    "fromLanguage": "{{language}} →",
+    "filter": "翻訳元の言語で絞り込み",
+    "filterHelp": "この言語から始まる翻訳モデルだけを表示します。",
+    "none": "この絞り込みに該当するモデルはありません。",
+    "loading": "モデルを読み込んでいます…",
+    "activeBanner": "有効: {{name}}",
+    "size": "約{{size}} MB",
+    "downloadFailedFor": "{{model}}のダウンロードに失敗しました",
+    "downloadFailed": "ダウンロードに失敗しました: {{message}}",
+    "unknownError": "不明なエラー",
+    "deleted": "モデルを削除しました",
+    "deleteFailed": "削除に失敗しました: {{error}}",
+    "activated": "モデルを有効にしました。翻訳は、初回の使用時に読み込まれます。",
+    "activationFailed": "有効化に失敗しました: {{error}}"
+  },
+  "picker": {
+    "sort": {
+      "recommended": "おすすめ",
+      "accuracy": "精度",
+      "speed": "速度",
+      "size": "サイズ",
+      "name": "名前"
+    },
+    "idle": {
+      "minutes5": "5分",
+      "minutes10": "10分",
+      "minutes30": "30分",
+      "never": "解放しない"
+    },
+    "filesOnlyReason": "ファイル専用: 録音済みのファイルを読み取るもので、会議の進行にはついていけません。",
+    "speedResult": {
+      "keepsUp": "ライブに追いつけます",
+      "tooSlow": "ここではライブには遅すぎます",
+      "filesOnly": "ファイル専用",
+      "rtf": "RTF {{rtf}}（{{measured}}）",
+      "measured": "音声{{audio}}秒に対して{{decode}}秒",
+      "filesFaster": "録音を、リアルタイムの{{factor}}倍の速さで読み取ります（RTF {{rtf}}）",
+      "filesSlower": "録音の読み取りは、リアルタイムより{{factor}}倍遅くなります（RTF {{rtf}}）"
+    }
+  }
+}

@@ -1,0 +1,233 @@
+{
+  "panel": {
+    "title": "ライブノート",
+    "emptyBeforeMeeting": "会議が始まると、ノートがここに表示されます。",
+    "dismiss": "閉じる",
+    "done": "完了",
+    "settingsTitle": "ライブノートの設定"
+  },
+  "header": {
+    "status": "{{title}}: {{word}}"
+  },
+  "run": {
+    "takingNotes": "ノートを作成中",
+    "checking": "ワークスペースを確認中",
+    "paused": "一時停止中",
+    "stopped": "停止済み",
+    "waitingForYou": "操作待ち",
+    "pressUpdateNow": "「今すぐ更新」を押してください",
+    "on": "オン",
+    "waitingForSpeech": "音声を待っています"
+  },
+  "countdown": {
+    "soon": "まもなく更新",
+    "seconds": "次の更新まで{{n}}秒",
+    "minutes": "次の更新まで{{n}}分"
+  },
+  "notCovered": "対象外: {{from}}から{{to}}まで",
+  "ended": {
+    "heading": {
+      "covered": "完了",
+      "limit": "上限で停止",
+      "error": "エラーで停止",
+      "plan_limit": "使用制限で停止",
+      "paused": "一時停止",
+      "manual": "自動更新されませんでした",
+      "out_of_time": "途中で停止",
+      "stopped": "停止済み",
+      "interrupted": "中断されました",
+      "other_meeting": "別の会議のため停止",
+      "nothing_to_note": "ノートなし"
+    },
+    "sentence": {
+      "covered": "ノートは通話全体を対象にしています。",
+      "limit": "ノートは、設定した上限で停止しました。",
+      "error": "エラーが発生したため、ノートが停止しました。",
+      "plan_limit": "お使いのプランの使用制限に達したため、ノートが停止しました。",
+      "paused": "会議が終了した時点で、ノートは一時停止していました。",
+      "manual": "ノートが手動に設定されていたため、自動では更新されませんでした。",
+      "out_of_time": "最後の更新は時間切れになりました。",
+      "stopped": "ノートを停止しました。",
+      "interrupted": "ノートが完成する前に、NexQが閉じられました。",
+      "other_meeting": "別の会議が始まったため、ノートが停止しました。",
+      "nothing_to_note": "ノートは通話全体を読み取りましたが、書き留める内容はありませんでした。"
+    },
+    "pausedAtEnd": "会議の終了時に一時停止",
+    "howEnded": "ノートが終了した経緯"
+  },
+  "modelLine": {
+    "uses": "{{label}}を使用",
+    "automaticUses": "自動、{{label}}を使用",
+    "automaticChoosing": "自動、モデルを選択中"
+  },
+  "movedOnline": {
+    "notes": "ノートは{{provider}}（オンライン）を使うようになりました。",
+    "brief": "ブリーフィングは{{provider}}（オンライン）を使うようになりました。",
+    "dismiss": "閉じる"
+  },
+  "tokens": {
+    "thousand": "{{n}}k",
+    "million": "{{n}}M",
+    "amount": "{{amount}}トークン",
+    "footer": "{{cap}}トークン中{{used}}",
+    "footerTotal": "{{cap}}トークン中{{used}}、全体で{{total}}を確認",
+    "meter": "ノートで使用したトークン"
+  },
+  "actions": {
+    "updateNow": "今すぐ更新",
+    "resume": "再開",
+    "startAgain": "最初から",
+    "startAgainSr": "ノートを最初からやり直す",
+    "turnOn": "ノートをオンにする",
+    "stop": "停止",
+    "keepGoing": "続ける",
+    "changeModel": "モデルを変更",
+    "tryAgain": "再試行",
+    "updating": "更新しています",
+    "updateNotes": "ノートを更新"
+  },
+  "menu": {
+    "label": "ノートのオプション",
+    "pause": "ノートを一時停止",
+    "copyAll": "すべてMarkdownとしてコピー",
+    "copied": "ノートをコピーしました",
+    "updateAutomatically": "自動で更新",
+    "updateOnAsk": "操作したときだけ更新",
+    "colours": "人物と場所に色を付ける",
+    "settings": "モデル、詳しさ、上限",
+    "stop": "この会議のノートを停止"
+  },
+  "help": {
+    "updateNow": "前回の更新以降に話された内容のノートを書きます。会議ウィンドウでNキーを押しても実行できます。",
+    "notesOptions": "ノートのオプションです。ノートの一時停止、コピー、更新方法の変更、モデルと上限の設定を開くことができます。",
+    "lineOptionsLabel": "この{{type}}のオプション",
+    "lineOptions": "この{{type}}のオプションです。編集、固定、コピー、削除、または文字起こし内の該当箇所への移動ができます。",
+    "undo": "直前の変更を行う前の状態にノートを戻します。"
+  },
+  "capped": {
+    "title": "ノートを続けますか?",
+    "body": "ノートで、設定した上限の{{used}}トークンを使用しました。「続ける」を選ぶと、さらに{{more}}トークン使えます。"
+  },
+  "failed": {
+    "stopped": "ノートが停止しました",
+    "paused": "ノートが一時停止しました",
+    "noAnswer": "モデルが回答できませんでした。"
+  },
+  "missed": {
+    "body": "通話のこの部分は、まだノートにありません。"
+  },
+  "notice": {
+    "title": "更新されませんでした"
+  },
+  "error": {
+    "title": "うまくいきませんでした"
+  },
+  "intro": {
+    "body": "話している間に、会話をトピック、決定、タスク、質問の整ったページにまとめます。選んだモデルに送られるのは文字起こしだけで、ワークスペースの内容は送信されません。",
+    "turnOnFor": "オンにする対象"
+  },
+  "scope": {
+    "meeting": "この会議",
+    "every": "すべての会議"
+  },
+  "empty": {
+    "nothingToNote": "ノートなし",
+    "noNotesTitle": "この会議のノートはありません",
+    "noNotesBody": "会議の実行中に、ライブノートは作成されませんでした。",
+    "nothingYet": "まだありません",
+    "firstNotes": "最初のノートは、約1分間の会話の後に作成されます。"
+  },
+  "undo": {
+    "edit": "編集を元に戻す",
+    "add": "追加を元に戻す",
+    "delete": "削除を元に戻す",
+    "change": "変更を元に戻す",
+    "other": "{{what}}を元に戻す"
+  },
+  "type": {
+    "topic": "トピック",
+    "summary": "要約",
+    "bullet": "ノート",
+    "decision": "決定",
+    "task": "タスク",
+    "question": "質問"
+  },
+  "typeLower": {
+    "topic": "トピック",
+    "summary": "要約",
+    "bullet": "ノート",
+    "decision": "決定",
+    "task": "タスク",
+    "question": "質問"
+  },
+  "row": {
+    "edit": "編集",
+    "pin": "固定",
+    "unpin": "固定解除",
+    "addBelow": "下に行を追加",
+    "copyMarkdown": "Markdownとしてコピー",
+    "jumpTo": "文字起こしの{{clock}}に移動",
+    "deleteTopic": "トピックとその行を削除",
+    "delete": "削除",
+    "pinned": "（固定済み）",
+    "editedBadge": "編集済み",
+    "editedSr": "（編集済み）",
+    "typePrefix": "{{type}}:",
+    "lineOptions": "行のオプション"
+  },
+  "editor": {
+    "editLine": "行を編集",
+    "newLine": "新しい行",
+    "kindOfLine": "行の種類",
+    "save": "保存",
+    "add": "追加",
+    "cancel": "キャンセル",
+    "enterToSave": "Enterで保存"
+  },
+  "page": {
+    "label": "ノート",
+    "earlierLines": "以前の行",
+    "lines": "行",
+    "addOwn": "自分の行を追加",
+    "newLines_other": "新しい行{{count}}件",
+    "showEarlier_other": "以前の行{{count}}件を表示（折りたたみ{{hidden}}件）"
+  },
+  "clipboard": {
+    "copied": "コピーしました",
+    "failed": "コピーできませんでした。テキストを選択して、手動でコピーしてください。"
+  },
+  "settings": {
+    "takeNotes": "ライブノートを作成",
+    "takeNotesHint": "通話の文字起こしだけを、選んだモデルに送信します。ドキュメント、フォルダー、ワークスペースの内容は送信しません。",
+    "turnOnFor": "オンにする対象",
+    "updates": "更新",
+    "updatesAutomatic": "自動",
+    "updatesManual": "手動",
+    "updatesHint": "手動の場合は、「今すぐ更新」を押すか、会議ウィンドウでNキーを押したときに更新されます。",
+    "detail": "詳しさ",
+    "detailBrief": "簡潔",
+    "detailStandard": "標準",
+    "detailDetailed": "詳細",
+    "language": "ノートの言語",
+    "model": "モデル",
+    "limit": "1会議あたりの上限",
+    "limitHint": "上限に達するとノートが一時停止し、続けるかどうかを確認します。",
+    "colours": "人物と場所に色を付ける",
+    "coloursHint": "設定にかかわらず、日付と数字は太字で表示されます。"
+  },
+  "languages": {
+    "meeting": "会議の言語",
+    "en": "英語",
+    "es": "スペイン語",
+    "fr": "フランス語",
+    "de": "ドイツ語",
+    "it": "イタリア語",
+    "pt": "ポルトガル語",
+    "nl": "オランダ語",
+    "ja": "日本語",
+    "ko": "韓国語",
+    "zh": "中国語",
+    "ar": "アラビア語",
+    "hi": "ヒンディー語"
+  }
+}

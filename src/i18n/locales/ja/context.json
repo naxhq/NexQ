@@ -1,0 +1,293 @@
+{
+  "context": {
+    "units": {
+      "thousand": "{{value}}k",
+      "million": "{{value}}M",
+      "bytes": "{{value}} B",
+      "kilobytes": "{{value}} KB",
+      "megabytes": "{{value}} MB",
+      "ms": "{{value}}ms"
+    },
+    "chunks_other": "{{count}}個のチャンク",
+    "tokens_other": "{{count}}トークン",
+    "panel": {
+      "title": "会議のコンテキスト",
+      "smartSearchActive": "スマート検索が有効",
+      "loaded_other": "読み込み済みのコンテキスト（{{count}}ファイル）"
+    },
+    "instructions": {
+      "label": "カスタム指示",
+      "chars_other": "{{count}}文字",
+      "approxTokens_other": "約{{count}}トークン",
+      "placeholder": "AIの回答用のカスタム指示を追加…"
+    },
+    "upload": {
+      "choose": "ファイルを選択",
+      "adding": "ファイルを追加しています",
+      "hint": "PDF、テキスト、Markdown、Wordに対応しています。このウィンドウにドロップすることもできます。",
+      "aboutAdding": "ファイルの追加について",
+      "filterName": "コンテキストのファイル",
+      "failed_other": "{{count}}件を読み取れませんでした",
+      "skipped_other": "{{count}}件は、PDF、テキスト、Markdown、Wordのファイルではありません",
+      "pair": "{{first}}、{{second}}",
+      "sentence": "{{text}}。",
+      "nothingAdded": "何も追加されませんでした。"
+    },
+    "rag": {
+      "approxTokensPerQuery": "1クエリあたり約{{k}}kトークン",
+      "rebuild": "再構築",
+      "test": "テスト",
+      "help": {
+        "rebuild": "すべて再構築します。読み込み済みのすべてのファイルを読み直して、検索インデックスを再構築します。時間がかかることがあります。",
+        "test": "検索をテストします。質問すると、ドキュメントのどの部分が検索で見つかるか、AIがそれをもとにどう回答するかを確認できます。"
+      }
+    },
+    "resource": {
+      "approxTokens": "約{{amount}}トークン",
+      "badge": {
+        "new": "新規",
+        "indexed": "インデックス済み",
+        "notIndexed": "未インデックス"
+      },
+      "reindex": "ファイルを再インデックス",
+      "reindexed": "「{{name}}」を再インデックスしました",
+      "reindexFailed": "ファイルを再インデックスできませんでした。いったん外してから、もう一度追加してください",
+      "remove": "ファイルを外す",
+      "confirmRemove": "もう一度クリックすると、外すことを確定します",
+      "help": {
+        "reindex": "ファイルを再インデックスします。このファイルを読み直して、検索インデックスの該当部分を再構築します。",
+        "remove": "ファイルを外します。このファイルを会議のコンテキストから外します。確定するには2回クリックします。"
+      }
+    },
+    "budget": {
+      "title": "トークン予算",
+      "used": "{{used}} / {{limit}}トークンを使用（{{percent}}%）",
+      "meter": "トークン予算の使用量",
+      "segment": "{{label}}: 約{{tokens}}トークン",
+      "legend": "{{label}}: 約{{tokens}}"
+    },
+    "test": {
+      "title": "ナレッジベースをテスト",
+      "subtitle": "ドキュメントを検索し、ナレッジベースを使ってAIの回答を取得します",
+      "close": "閉じる（Esc）",
+      "searchModel": "検索モデル",
+      "llmModel": "LLMモデル",
+      "noModel": "モデルなし",
+      "topK": "上位{{count}}件",
+      "try": "例:",
+      "templates": {
+        "background": {
+          "label": "経歴",
+          "query": "候補者の学歴は何ですか?"
+        },
+        "experience": {
+          "label": "職務経験",
+          "query": "関連する職務経験は何ですか?"
+        },
+        "skills": {
+          "label": "スキル",
+          "query": "主な技術スキルは何ですか?"
+        },
+        "strengths": {
+          "label": "強み",
+          "query": "主な強みは何ですか?"
+        },
+        "summary": {
+          "label": "要約",
+          "query": "アップロードしたドキュメントの概要を簡単に教えてください"
+        }
+      },
+      "placeholder": "ドキュメントについて質問…",
+      "ask": "質問する",
+      "searching": "検索しています…",
+      "generating": "生成しています…",
+      "help": {
+        "ask": "質問します。ドキュメントから最も一致する部分を検索し、それをもとにAIが回答します。このテストでは何も保存されません。"
+      },
+      "errorTitle": "エラー",
+      "emptyHint": "質問すると、ドキュメントが検索され、AIの回答が表示されます",
+      "searchingKnowledgeBase": "ナレッジベースを検索しています…",
+      "aiAnswer": "AIの回答",
+      "copyResponse": "回答をコピー",
+      "thinking": "考え中…",
+      "noResults": "結果が見つかりません",
+      "noResultsHint": "別のクエリを試すか、ドキュメントがインデックス済みか確認してください",
+      "retrieved_other": "{{count}}個のチャンクを取得しました",
+      "approxTokensTotal_other": "約{{count}}トークン",
+      "chunkNumber": "#{{index}}",
+      "chunkTokens": "約{{count}}t",
+      "copyChunk": "チャンクをコピー"
+    }
+  },
+  "memory": {
+    "kinds": {
+      "person": {
+        "singular": "人物",
+        "plural": "人物"
+      },
+      "decision": {
+        "singular": "決定",
+        "plural": "決定"
+      },
+      "open_item": {
+        "singular": "未解決の項目",
+        "plural": "未解決の項目"
+      },
+      "fact": {
+        "singular": "事実",
+        "plural": "事実"
+      },
+      "preference": {
+        "singular": "好み",
+        "plural": "好み"
+      }
+    },
+    "unsupported": "文字起こしに見当たりません",
+    "forgottenMeanwhile": "この間に忘れられたため、再保存されませんでした。",
+    "form": {
+      "kind": "種類",
+      "title": "タイトル",
+      "titlePlaceholder": "「Priya Shah」「予算の上限」のような短い名前",
+      "text": "記憶する内容",
+      "cancel": "キャンセル",
+      "saving": "保存しています",
+      "save": "保存",
+      "add": "追加"
+    },
+    "provenance": {
+      "addedByYou": "手動で追加",
+      "theMeeting": "会議",
+      "from": "出典: {{title}}",
+      "fromAt": "出典: {{title}} · {{time}}"
+    },
+    "dialog": {
+      "addTitle": "記憶に追加",
+      "editTitle": "記憶を編集",
+      "forget": "忘れる",
+      "edit": "編集"
+    },
+    "suggestion": {
+      "reviewed": "確認済み",
+      "reviewedFor": "確認済み: {{title}}",
+      "dismiss": "閉じる",
+      "edit": "編集",
+      "save": "保存",
+      "couldntDismiss": "閉じられませんでした: {{error}}",
+      "couldntSave": "保存できませんでした: {{error}}",
+      "couldntSaveNamed": "{{title}}を保存できませんでした: {{error}}"
+    },
+    "row": {
+      "edit": "編集",
+      "forget": "忘れる",
+      "open": "{{title}}、{{kind}}",
+      "actions": "{{title}}の操作"
+    },
+    "section": {
+      "title": "記憶",
+      "info": "ここでAIに覚えておいてほしい人物、決定、事実、好みです。このワークスペースの回答にのみ使われ、他では使われません。会議の後に項目を提案できますが、保存するまで何も保持されません。項目を忘れさせると、削除されます。",
+      "infoLabel": "記憶について",
+      "add": "記憶に追加",
+      "reading": "会議から記憶する価値のある内容を探しています",
+      "suggestFailed": "提案を取得できませんでした: {{error}}",
+      "suggestFailedHint": "設定でAIモデルを確認してから、会議からもう一度お試しください。",
+      "dismiss": "閉じる",
+      "none": "その会議には、新しく記憶する内容は見つかりませんでした。",
+      "suggestions": "提案",
+      "suggestionCount_other": "提案{{count}}件",
+      "suggestionCountFrom_other": "{{meeting}}からの提案{{count}}件",
+      "saveAllReviewed": "確認済みをすべて保存",
+      "saveAllReviewedCount": "確認済みをすべて保存（{{count}}）",
+      "loadFailed": "記憶を読み込めませんでした: {{error}}",
+      "empty": "まだ記憶したものはありません。",
+      "listLabel": "記憶の項目",
+      "listNoun": "記憶の項目",
+      "suggestAfterMeetings": "会議の後に提案する",
+      "aboutSuggesting": "会議後の提案について",
+      "suggestingInfo": "ここでの会議が終わると、その文字起こしが最大4回の呼び出しで{{model}}に送られます（非常に長い会議では、最初と最後が使われます）。提案は最大8項目で、保存するまで何も保持されません。",
+      "model": "モデル",
+      "modelFor": "提案用のモデル: {{model}}",
+      "changeFailed": "変更できませんでした: {{error}}",
+      "forgetFailed": "忘れさせられませんでした: {{error}}",
+      "forgetTitle": "{{title}}を忘れますか?",
+      "forgetBody": "このワークスペースの記憶から削除され、AIは使わなくなります。",
+      "forgetConfirm": "忘れる",
+      "forgetKeep": "保持",
+      "showAllTitle": "記憶",
+      "showAllNoun": "記憶"
+    },
+    "model": {
+      "dialogTitle": "記憶の提案に使うモデル",
+      "dialogDescription": "今回とこの先のすべての提案で使われます。",
+      "readFailed": "記憶の提案に使うモデルを読み取れませんでした。",
+      "saveFailed": "モデルを保存できませんでした。もう一度お試しください。"
+    },
+    "suggestFromMeeting": {
+      "button": "この会議から提案",
+      "reading": "会議を読み取っています",
+      "fileFirst": "先にこの会議をワークスペースに入れてください。",
+      "model": "モデル",
+      "modelFor": "提案用のモデル: {{model}}",
+      "waiting_other": "このワークスペースの記憶に、提案が{{count}}件あります",
+      "nothingNew": "この会議には、新しく記憶する内容は見つかりませんでした",
+      "failed": "提案を取得できませんでした: {{error}}"
+    }
+  },
+  "voiceprint": {
+    "units": {
+      "thousand": "{{value}}k",
+      "million": "{{value}}M"
+    },
+    "layers": {
+      "instructions": "指示と記憶",
+      "meetings": "会議",
+      "documents": "ドキュメント",
+      "folders": "フォルダー",
+      "conversation": "会話"
+    },
+    "legend": {
+      "none": "なし",
+      "searchedAll": "質問時に検索 · 全体で{{available}}",
+      "searchedIndexed": "質問時に検索 · インデックス済み{{available}}",
+      "sentSearchedAll": "{{sent}}送信 · 質問時に検索 · 全体で{{available}}",
+      "sentSearchedIndexed": "{{sent}}送信 · 質問時に検索 · インデックス済み{{available}}"
+    },
+    "context": {
+      "label": "回答が参照した内容",
+      "describeGroup_other": "{{layer}}: 小さい項目{{count}}件、{{tokens}}トークン",
+      "describeItem": "{{layer}}: {{title}}、{{tokens}}トークン、関連度{{percent}}%",
+      "describeItemPinned": "{{layer}}: {{title}}、{{tokens}}トークン、関連度{{percent}}%、固定済み",
+      "summary": "{{budget}}トークン中{{used}}トークンを使用",
+      "windowOnly": "モデルのウィンドウ {{window}}",
+      "windowCut_other": "モデルのウィンドウ {{window}}、{{count}}件が見つかりましたが切り捨てられました",
+      "viewAsGraph": "グラフで表示",
+      "viewAsList": "リストで表示",
+      "graphLabel": "コンテキストのグラフ（項目ごとに1本のバー）。左右の矢印キーで移動します。",
+      "hintTip": "{{layer}}: 質問時に検索、対象は{{tokens}}トークン",
+      "nothingYet": "コンテキストにまだ何もありません",
+      "nothingYetDot": "コンテキストにまだ何もありません。",
+      "listCaption": "回答が参照した項目と除外した項目のすべて",
+      "colItem": "項目",
+      "colLayer": "レイヤー",
+      "colTokens": "トークン",
+      "colRelevance": "関連度",
+      "colState": "状態",
+      "included": "含まれる",
+      "cut": "切り捨て",
+      "includedPinned": "含まれる、固定済み",
+      "cutPinned": "切り捨て、固定済み",
+      "searchedLabel": "質問時に検索",
+      "searchedAll": "{{layer}}: 質問時に検索、全体で{{tokens}}トークン",
+      "searchedIndexed": "{{layer}}: 質問時に検索、インデックス済み{{tokens}}トークン"
+    },
+    "meetings": {
+      "groupLabel_other": "会議{{count}}件（古い順）。左右の矢印キーで移動します。",
+      "barLabel": "{{title}}、{{date}}、{{length}}",
+      "barTip": "{{date}}、{{length}}",
+      "lengthUnknown": "長さ不明",
+      "underMinute": "1分未満",
+      "minutes": "{{count}}分",
+      "hours": "{{hours}}時間",
+      "hoursMinutes": "{{hours}}時間{{minutes}}分"
+    }
+  }
+}

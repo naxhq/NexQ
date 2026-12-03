@@ -1,0 +1,212 @@
+{
+  "title": "サブスクリプション（ローカルCLI）",
+  "beta": {
+    "label": "ベータ",
+    "help": "テスト中です。動作しますが、不完全な部分があります。"
+  },
+  "intro": "このPCにある、ご自身のClaude、Antigravity、Codex、OpenCodeのログインを使用します。NexQが認証情報を見ることはありません。",
+  "tile": {
+    "help": "以下に、{{name}}の接続、モデル、フォールバックを表示します。"
+  },
+  "state": {
+    "checking": "確認しています…",
+    "failed": "確認できませんでした",
+    "connected": "接続済み",
+    "api_billed": "APIアカウント",
+    "logged_out": "ログアウト済み",
+    "unknown": "ログイン状態は不明",
+    "not_installed": "未インストール",
+    "npm_only": "ネイティブ版のインストールが必要",
+    "outdated": "更新が必要",
+    "pick_model": "モデルを選択",
+    "limited": "使用制限",
+    "error": "セッションエラー"
+  },
+  "line": {
+    "checking": "{{product}}を探しています…",
+    "failed": "{{product}}を確認できませんでした",
+    "notInstalled": "未インストール",
+    "npmOnly": "Claude Codeのnpm版が見つかりました。NexQにはネイティブ版のインストーラーが必要です。",
+    "pickModel": "ログイン済みです。下で、各レベルのモデルを選択してください。",
+    "unknown": "インストール済みです。ログイン状態は確認できません。",
+    "apiKeyLogin": "APIキーでログイン中です。ChatGPTが必要です",
+    "loggedOut": "未ログイン",
+    "limited": "使用制限に達しました",
+    "stopped": "セッションが停止しました",
+    "google": "Googleでログイン済み",
+    "provider": "プロバイダーにログイン済み",
+    "loggedIn": "ログイン済み",
+    "notSubscription": "サブスクリプションではありません"
+  },
+  "outdated": {
+    "line": "{{product}} {{version}}は古すぎます",
+    "lineNoVersion": "{{product}}は古すぎます",
+    "needsRelease": "OpenCode {{line}}が必要です",
+    "noteRelease": "NexQはOpenCode {{line}}でテストされています。`{{command}}`でインストールしてから、接続を確認してください。",
+    "noteMinimum": "NexQにはClaude Code {{version}}以降が必要です。更新してから、接続を確認してください。",
+    "noteNewer": "NexQにはより新しいClaude Codeが必要です。更新してから、接続を確認してください。",
+    "in": "{{where}}で:",
+    "terminal": "ターミナル"
+  },
+  "result": {
+    "couldntCheckWhy": "確認できませんでした: {{error}}",
+    "couldntCheck": "確認できませんでした",
+    "connected": "✓ 接続済み",
+    "notSubscription": "サブスクリプションではありません",
+    "notLoggedIn": "未ログイン",
+    "loginUnavailable": "ログイン状態は確認できません",
+    "npmOnly": "npm版が見つかりました。NexQにはネイティブ版のインストーラーが必要です。",
+    "updateNeeded": "更新が必要です",
+    "pickModel": "モデルを選択",
+    "notInstalled": "未インストール",
+    "checked": "{{ago}}に確認"
+  },
+  "ago": {
+    "justNow": "たった今",
+    "minutes": "{{count}}分前",
+    "hours": "{{count}}時間前",
+    "days": "{{count}}日前"
+  },
+  "binary": {
+    "version": "v{{version}}",
+    "help": "NexQがこのPC上でプログラムを見つけた場所: {{path}}"
+  },
+  "viewing": {
+    "line": "{{name}}を表示中です。NexQは{{inUse}}を使用しています。",
+    "anotherProvider": "別のプロバイダー",
+    "use": "{{name}}を使用",
+    "useHelp": "{{name}}を、NexQで回答するAIにします。{{name}}がインストールされ、ログインされるまでは、オフのままです。",
+    "switchFailed": "{{name}}に切り替えられませんでした: {{message}}"
+  },
+  "check": {
+    "button": "接続を確認",
+    "busy": "確認しています…",
+    "help": "{{name}}とログインをもう一度探し、モデルの一覧を更新します。"
+  },
+  "install": {
+    "npmNote": "NexQは、npmパッケージではなく、Claude Codeのネイティブアプリを使用します。ネイティブ版のインストーラーでインストールし、1回ログインしてから、接続を確認してください。",
+    "linkHelp": "ブラウザーで{{name}}のインストールページを開きます。",
+    "linkDefault": "{{name}}をインストール",
+    "openFailed": "ブラウザーを開けませんでした: {{message}}"
+  },
+  "login": {
+    "open": "ターミナルを開いてログイン",
+    "help": "{{name}}にログインするターミナルを開きます。NexQは、そこで入力した内容を見ることはありません。",
+    "waiting": "ログインを待っています…",
+    "openFailed": "ターミナルを開けませんでした: {{message}}"
+  },
+  "apiBilled": {
+    "note": "この{{name}}のログインは、サブスクリプションではなくAPIアカウントに課金されます。",
+    "hint": {
+      "claude_cli": "引き続き使用できますが、API料金になります。サブスクリプションを使うには、ターミナルで{{name}}のアカウントにログインしてください（そこで/loginを実行します）。",
+      "codex_cli": "引き続き使用できますが、API料金になります。サブスクリプションを使うには、ターミナルで{{name}}のアカウントにログインし、「Sign in with ChatGPT」を選択してください。",
+      "other": "引き続き使用できますが、API料金になります。サブスクリプションを使うには、ターミナルで{{name}}のアカウントにログインしてください。"
+    }
+  },
+  "codexApiKey": "このCodexのログインはAPIキーを使用しています。NexQには、ChatGPTアカウントでログインしたCodexが必要です。`codex login`を実行し、「Sign in with ChatGPT」を選択してください。",
+  "agents": {
+    "claude_cli": {
+      "loginHint": "ターミナルで1回ログインします。Claudeがそこで起動し、手順を案内します。ログイン情報は、自分とClaudeの間だけで扱われます。",
+      "installHint": "Claude Codeがこのコンピューターにインストールされていません。インストールして、1回ログインしてから、接続を確認してください。",
+      "installLink": "Claude Codeをインストール"
+    },
+    "antigravity_cli": {
+      "loginHint": "ターミナルで1回ログインします。Antigravityがそこで起動し、Googleでのログインを求めます。ログイン情報は、自分とGoogleの間だけで扱われます。",
+      "installHint": "Antigravityがこのコンピューターにインストールされていません。antigravity.googleからインストールし、1回ログインしてから、接続を確認してください。",
+      "installLink": "Antigravityを入手",
+      "effortNote": "Antigravityでは、思考レベルがモデル名に含まれているため、別の思考レベル設定はありません。"
+    },
+    "codex_cli": {
+      "loginHint": "ターミナルで1回ログインします。そこで「Sign in with ChatGPT」を選択します。ログイン情報は、自分とOpenAIの間だけで扱われます。",
+      "installHint": "Codexがこのコンピューターにインストールされていません。`npm i -g @openai/codex`でインストールし、1回ログインしてから、接続を確認してください。"
+    },
+    "opencode_cli": {
+      "loginHint": "ターミナルで1回ログインします。`opencode auth login`を実行して、プロバイダーを選びます。認証情報はOpenCodeが保持します。NexQは、ログインしたプロバイダーのモデルだけを使い、勝手に選ぶことはありません。",
+      "installHint": "OpenCodeがこのコンピューターにインストールされていません。NexQでテスト済みのリリースを（`{{command}}`で）インストールし、`opencode auth login`を1回実行してから、接続を確認してください。",
+      "installLink": "OpenCodeを入手",
+      "effortNote": "OpenCodeでは、各モデルが独自の思考レベルで動作するため、別の思考レベル設定はありません。"
+    }
+  },
+  "models": {
+    "title": "モデル",
+    "appliesNext": "次のセッションから適用",
+    "unavailableClaude": "モデルの一覧を利用できません。標準のモデルを表示しています。",
+    "unavailableOther": "モデルの一覧を利用できません。ログインして、接続を確認してください。",
+    "stale": "モデルの一覧を更新できませんでした。最後に取得したものを表示しています。",
+    "latest": "最新",
+    "pinned": "固定バージョン",
+    "perUseGroup": "{{label}}（従量課金）",
+    "pick": "モデルを選択",
+    "none": "利用できるモデルがありません",
+    "defaultModel": "既定のモデル",
+    "noLongerClaude": "利用できなくなりました",
+    "noLongerPick": "提供されなくなりました。別のモデルを選択してください。",
+    "noLongerUsing": "提供されなくなったため、{{model}}を使用中",
+    "notSupported": "サポート対象外",
+    "effortNone": "このモデルには、思考レベルがありません。",
+    "defaultFirst": "一覧の最初のモデル",
+    "defaultNone": "なし（自分で選択）",
+    "fast": {
+      "model": {
+        "label": "高速モデル",
+        "description": "ライブの回答とすばやいアクション",
+        "help": "会議中の回答と、すばやいアクションを実行するモデルです。小さいモデルのほうが高速です。"
+      },
+      "effort": {
+        "label": "高速モデルの思考レベル",
+        "description": "回答の前にどれだけ考えるか",
+        "help": "高速モデルが回答の前にどれだけ取り組むかです。低いと速く、高いとより慎重になります。"
+      },
+      "thinking": {
+        "label": "高速モデルの拡張思考",
+        "help": "高速モデルが、回答の前に段階を追って推論できるようにします。オフだと最速で応答し、オンだとより深い回答になりますが、少し遅くなります。"
+      }
+    },
+    "deep": {
+      "model": {
+        "label": "高精度モデル",
+        "description": "振り返りと過去の会議",
+        "help": "振り返りと、過去の会議についての質問に使うモデルです。大きいモデルほど、丁寧に読み込みますが、時間がかかります。"
+      },
+      "effort": {
+        "label": "高精度モデルの思考レベル",
+        "description": "回答の前にどれだけ考えるか",
+        "help": "高精度モデルが回答の前にどれだけ取り組むかです。低いと速く、高いとより慎重になります。"
+      },
+      "thinking": {
+        "label": "高精度モデルの拡張思考",
+        "help": "高精度モデルが、回答の前に段階を追って推論できるようにします。オフだと最速で応答し、オンだとより深い回答になりますが、少し遅くなります。"
+      }
+    },
+    "thinkingHint": "オフ: 最速の応答 · オン: より深い推論、やや遅い"
+  },
+  "effort": {
+    "low": "低",
+    "medium": "中",
+    "high": "高",
+    "xhigh": "非常に高",
+    "max": "最大",
+    "ultra": "ウルトラ"
+  },
+  "opencode": {
+    "privacy": "OpenCodeは、会議の内容を一切保持しません。セッションはメモリー内にのみ存在します。",
+    "noProvider": "接続されているプロバイダーがまだありません。`opencode auth login`を実行してから、接続を確認してください。",
+    "connected": "接続済み: {{providers}}。各レベルのモデルを選択してください。NexQが勝手に選ぶことはありません。",
+    "perUseKey": "{{label}}（このPCのキー、従量課金）"
+  },
+  "fallback": {
+    "title": "フォールバック",
+    "description": "{{name}}を利用できないとき（未ログイン、使用制限、クラッシュ）に回答します。",
+    "none": "なし",
+    "firstModel": "プロバイダーの最初のモデル",
+    "loading": "モデルを読み込んでいます…",
+    "provider": {
+      "label": "フォールバックのプロバイダー",
+      "help": "{{name}}が回答できないときに代わりに回答する別のAIで、会議が支援なしにならないようにします。設定の「LLM」で、別途設定が必要です。"
+    },
+    "model": {
+      "label": "フォールバックのモデル",
+      "help": "フォールバックのプロバイダーが使うモデルです。最初のモデルのままにすると、プロバイダーが選びます。"
+    }
+  }
+}

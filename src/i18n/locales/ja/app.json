@@ -1,0 +1,264 @@
+{
+  "app": {
+    "starting": "NexQを起動しています…",
+    "couldntEndMeeting": "会議を終了できませんでした",
+    "errorApp": "NexQでエラーが発生しました",
+    "errorOverlay": "オーバーレイを読み込めませんでした",
+    "errorLauncher": "ランチャーを読み込めませんでした",
+    "errorWizard": "セットアップウィザードを読み込めませんでした",
+    "errorSettings": "設定を読み込めませんでした"
+  },
+  "common": {
+    "close": "閉じる",
+    "copy": "コピー"
+  },
+  "agentChip": {
+    "aria": "AIプロバイダー: {{name}}",
+    "ariaWithState": "AIプロバイダー: {{name}}（{{state}}）",
+    "sessionState": {
+      "starting": "起動中",
+      "ready": "準備完了",
+      "busy": "回答中",
+      "error": "エラー",
+      "closed": "終了"
+    },
+    "label": {
+      "usageLimit": "使用制限",
+      "sessionError": "セッションエラー",
+      "thinking": "考え中…",
+      "starting": "起動中…",
+      "sessionReady": "セッション準備完了",
+      "checking": "確認しています…",
+      "needsNativeInstall": "ネイティブ版のインストールが必要",
+      "notInstalled": "未インストール",
+      "needsUpdate": "更新が必要",
+      "notLoggedIn": "未ログイン",
+      "apiAccount": "APIアカウント",
+      "pickModel": "モデルを選択",
+      "ready": "準備完了"
+    },
+    "note": {
+      "notInstalled": "{{product}}がこのPCにインストールされていません",
+      "outdated": "{{line}}。{{note}}",
+      "signIn": "未ログインです。設定からログインしてください",
+      "pickModel": "設定の「LLMプロバイダー」で、各レベルのモデルを選択してください",
+      "npmOnly": "Claude Codeのnpm版が見つかりました。NexQにはネイティブ版のインストーラーが必要です。"
+    },
+    "login": {
+      "notLoggedIn": "未ログイン",
+      "signedIn": "ログイン済み",
+      "signedInPlan": "ログイン済み · {{plan}}プラン"
+    },
+    "tier": {
+      "fast": "高速",
+      "deep": "高精度"
+    },
+    "thinkingOn": "思考オン",
+    "thinkingOff": "思考オフ",
+    "cardTitleApi": "{{name}}（APIアカウント）",
+    "cardTitleSubscription": "{{name}}（サブスクリプション）",
+    "row": {
+      "requests": "この会議のリクエスト数",
+      "lastRequest": "直近のリクエスト",
+      "avgResponse": "平均応答時間",
+      "firstWords": "最初の応答まで{{duration}}",
+      "tokens": "トークン"
+    },
+    "apiBilled": "この{{name}}のログインは、サブスクリプションではなくAPIアカウントに課金されます。"
+  },
+  "audioPlayer": {
+    "play": "再生",
+    "pause": "一時停止",
+    "volume": "音量",
+    "volumeValue": "音量: {{percent}}%",
+    "cycleSpeed": "再生速度を切り替え",
+    "download": "録音をダウンロード",
+    "processing": "音声を処理しています…",
+    "help": {
+      "play": "録音を再生します。",
+      "pause": "録音を一時停止します。",
+      "speed": "クリックすると速度が上がります",
+      "download": "録音をダウンロードします。音声ファイルのコピーを、選んだ場所に保存します。"
+    }
+  },
+  "colorPicker": {
+    "pick": "色を選択",
+    "custom": "カスタム",
+    "colors": {
+      "White": "ホワイト",
+      "Warm": "ウォーム",
+      "Snow": "スノー",
+      "Cyan": "シアン",
+      "Sky": "スカイ",
+      "Amber": "アンバー",
+      "Orange": "オレンジ",
+      "Emerald": "エメラルド",
+      "Lime": "ライム",
+      "Rose": "ローズ",
+      "Pink": "ピンク",
+      "Lavender": "ラベンダー",
+      "Indigo": "インディゴ",
+      "Peach": "ピーチ",
+      "Teal": "ティール"
+    }
+  },
+  "databaseDamage": {
+    "title": "会議のファイルが一部破損しています",
+    "keepsWorking": "NexQは、このファイルをそのまま使い続けており、何も変更していません。",
+    "copies_other": "会議のコピーが{{count}}件、アプリのデータフォルダーにあります: {{folder}}",
+    "noCopy": "会議のコピーはまだ見つかっていません。ファイルはアプリのデータフォルダーにあります: {{folder}}"
+  },
+  "devLog": {
+    "windowTitle": "NexQ開発ログ",
+    "resize": "開発ログのパネルをリサイズ",
+    "title": "開発ログ",
+    "filterAll": "すべて",
+    "copyAll": "すべてコピー",
+    "clear": "クリア",
+    "openSeparate": "別のウィンドウで開く",
+    "closeEsc": "閉じる（Esc）",
+    "closeLabel": "開発ログを閉じる",
+    "waiting": "音声イベントを待っています…",
+    "noEntries": "{{category}}のエントリはありません"
+  },
+  "errorBoundary": {
+    "title": "問題が発生しました",
+    "unexpected": "予期しないエラーが発生しました。",
+    "retry": "再試行"
+  },
+  "noticeStack": {
+    "label": "通知"
+  },
+  "starPrompt": {
+    "title": "NexQはお役に立っていますか?",
+    "body": "NexQは無料のオープンソースです。GitHubでスターを付けていただくと、他の人が見つけやすくなります。",
+    "thanks": "ありがとうございます。GitHubをブラウザーで開きました。",
+    "openFailed": "ブラウザーを開けませんでした。",
+    "dontShowAgain": "今後は表示しない",
+    "sendFeedback": "フィードバックを送信",
+    "star": "GitHubでスターを付ける"
+  },
+  "storeRecovery": {
+    "holds": {
+      "settings": "設定",
+      "updatePreferences": "更新の設定",
+      "translationSettings": "翻訳の設定"
+    },
+    "restored": "{{what}}のファイルが破損していたため、NexQは最後の正常なコピーに戻しました。",
+    "reset": "{{what}}のファイルが破損しており、正常なコピーもなかったため、既定の状態から開始します。",
+    "kept": "破損したファイルは、{{files}}という名前でアプリのデータフォルダーに保管されています。",
+    "titleRestored": "設定を復元しました",
+    "titleReset": "一部の設定をリセットしました"
+  },
+  "streamLatency": {
+    "thinking": "思考 {{seconds}}秒",
+    "writing": "作成 {{seconds}}秒",
+    "answering": "回答中…"
+  },
+  "toast": {
+    "dismiss": "通知を閉じる",
+    "notifications": "通知"
+  },
+  "selectionToolbar": {
+    "translate": "翻訳する",
+    "copy": "コピー"
+  },
+  "updateToast": {
+    "ready": "NexQ v{{version}}の準備ができました",
+    "installOrQuit": "フッターからインストールできます。インストールしない場合は、終了時にインストールされます。",
+    "install": "フッターからインストールできます。",
+    "whatsNew": "新機能",
+    "dismiss": "閉じる"
+  },
+  "updateDialog": {
+    "loadingNotes": "リリースノートを読み込んでいます",
+    "notesFailed": "この更新のリリースノートを読み込めませんでした。更新はそのままインストールできます。リリースノートはGitHubでも確認できます。",
+    "nothingToCallOut": "小さな改善のみで、特に紹介する新機能はありません。",
+    "showOlder_other": "以前のリリースを{{count}}件表示",
+    "youreOn": "現在のバージョンは{{version}}です",
+    "releasesSince_other": "お使いのバージョン以降のリリース: {{count}}件",
+    "released": "リリース日: {{date}}",
+    "installAndRestart": "インストールして再起動",
+    "restarting": "再起動しています…",
+    "checkingNewer": "新しいバージョンを確認しています…",
+    "gettingVersionPct": "{{version}}を取得しています · {{percent}}%",
+    "gettingVersion": "{{version}}を取得しています…",
+    "gettingLatestPct": "最新版を取得しています · {{percent}}%",
+    "gettingLatest": "最新版を取得しています…",
+    "ready": "更新の準備完了",
+    "fullNotes": "リリースノート全文",
+    "later": "後で",
+    "laterHelp": "NexQの終了時に自動的にインストールされます"
+  },
+  "select": {
+    "choose": "選択",
+    "nothingMatches": "一致する項目はありません",
+    "filter": "絞り込み",
+    "filterLabel": "{{label}}を絞り込み"
+  },
+  "answerLink": {
+    "title": "このリンクをブラウザーで開きますか?",
+    "cancel": "キャンセル",
+    "open": "リンクを開く"
+  },
+  "answerImage": {
+    "withAlt": "［画像: {{alt}}］",
+    "plain": "［画像］"
+  },
+  "models": {
+    "customServer": "カスタムサーバー",
+    "provider": "プロバイダー",
+    "capability": {
+      "tools": "フォルダーとツールを読み取る",
+      "passages": "見つかった文章を使用"
+    },
+    "toolsOff": "このバージョンでは、変更を加えるツールはオフです",
+    "group": {
+      "subscription": "サブスクリプション",
+      "cloud": "クラウド",
+      "local": "このPC上"
+    },
+    "listFailed": "モデルの一覧を読み取れませんでした。",
+    "defaultModel": "既定",
+    "automaticLookupFailed": "自動モデルを検索できませんでした。"
+  },
+  "modelField": {
+    "model": "モデル",
+    "automatic": "自動",
+    "automaticWith": "自動: {{label}}",
+    "defaultModelOf": "{{provider}}の既定のモデル",
+    "chooseAutomatically": "モデルを自動的に選択",
+    "effort": "思考レベル",
+    "defaultEffort": "既定の思考レベル"
+  },
+  "modelPicker": {
+    "filterLabel": "{{label}}を絞り込み",
+    "filterModels": "モデルを絞り込み",
+    "noProvider": "プロバイダーがまだ設定されていません。設定の「LLMプロバイダー」で、キーを追加するかログインしてください。",
+    "capabilityToolsOff": "{{capability}}。{{toolsOff}}",
+    "loading": "モデルを読み込んでいます",
+    "listFailed": "モデルの一覧を取得できませんでした。",
+    "openSettings": "プロバイダーの設定を開く"
+  },
+  "cli": {
+    "effort": {
+      "low": "低",
+      "medium": "中",
+      "high": "高",
+      "xhigh": "非常に高",
+      "max": "最大",
+      "ultra": "ウルトラ"
+    },
+    "noModelPicked": "モデルが選択されていません",
+    "defaultModel": "既定",
+    "outdated": {
+      "line": "{{product}} {{version}}は古すぎます",
+      "lineNoVersion": "{{product}}は古すぎます",
+      "needsRelease": "OpenCode {{line}}が必要です",
+      "noteRelease": "NexQはOpenCode {{line}}でテストされています。`{{command}}`でインストールしてから、接続を確認してください。",
+      "noteMinimum": "NexQにはClaude Code {{version}}以降が必要です。更新してから、接続を確認してください。",
+      "noteNewer": "NexQにはより新しいClaude Codeが必要です。更新してから、接続を確認してください。"
+    },
+    "codexApiKey": "このCodexのログインはAPIキーを使用しています。NexQには、ChatGPTアカウントでログインしたCodexが必要です。`codex login`を実行し、「Sign in with ChatGPT」を選択してください。"
+  }
+}
