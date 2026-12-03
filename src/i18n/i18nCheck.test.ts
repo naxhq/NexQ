@@ -1,0 +1,89 @@
+import { describe, expect, it } from "vitest";
+import {
+  checkCatalogs,
+  compareCatalog,
+  findMissingKeyUses,
+  findRawLiterals,
+  isAllowed,
+  loadAllowlist,
+  loadCatalogs,
+  tokensOf,
+  walk,
+} from "../../scripts/i18n-check.mjs";
+
+describe("the real catalogs", () => {
+  it("have no problems, and every t('ns:key') in the code names an English key", () => {
+    const catalogs = loadCatalogs();
+    const { problems } = checkCatalogs(catalogs);
+    expect(problems).toEqual([]);
+    expect(findMissingKeyUses(walk(), catalogs)).toEqual([]);
+  }, 30000);
+});
+
+describe("catalog comparison", () => {
+  const en = { a: "Hello {{name}}", b: { c: "Save" }, n_one: "{{count}} file", n_other: "{{count}} files" };
+
+  it("reports missing, empty, extra keys and changed placeholders", () => {
+    const de = { a: "Hallo {{nom}}", b: { c: "" }, extra: "x", n_one: "{{count}} Datei", n_other: "{{count}} Dateien" };
+    const kinds = compareCatalog("de", "settings", en, de).map((p) => `${p.kind}:${p.key}`).sort();
+    expect(kinds).toEqual(["empty:b.c", "extra:extra", "placeholders:a"]);
+    expect(compareCatalog("de", "settings", en, {}).map((p) => p.kind)).toContain("missing");
+  });
+
+  it("asks each language for the plural forms it needs", () => {
+    const pl = { a: "Cześć {{name}}", b: { c: "Zapisz" }, n_one: "{{count}} plik", n_other: "{{count}} plików" };
+    const problems = compareCatalog("pl", "settings", en, pl);
+    expect(problems.map((p) => p.kind)).toEqual(["plural"]);
+    expect(problems[0].detail).toMatch(/_few.*_many|_many.*_few/);
+    // Japanese has one form, so _other alone is complete.
+    const ja = { a: "こんにちは {{name}}", b: { c: "保存" }, n_other: "{{count}} 個のファイル" };
+    expect(compareCatalog("ja", "settings", en, ja)).toEqual([]);
+  });
+
+  it("compares placeholders and tags in any order", () => {
+    expect(tokensOf("<0>{{b}}</0> and {{a}}")).toEqual(tokensOf("{{a}} y <0>{{b}}</0>"));
+  });
+});
+
+describe("raw literal scan", () => {
+  const allow = loadAllowlist();
+  const texts = (src: string) =>
+    findRawLiterals(src)
+      .filter((h) => !isAllowed(h.text.replace(/\s+/g, " ").trim(), allow))
+      .map((h) => `${h.kind}: ${h.text.trim()}`);
+
+  it("finds JSX text, text attributes and strings in conditions", () => {
+    const src = `
+      export function A({ on }: { on: boolean }) {
+        return (
+          <div>
+            <button aria-label="Close panel" className="btn">Save changes</button>
+            <p>{t("a.b")}</p>
+            <span>{on ? "Enabled" : "Disabled"}</span>
+          </div>
+        );
+      }`;
+    expect(texts(src)).toEqual([
+      "attr aria-label: Close panel",
+      "text: Save changes",
+      "expression: Enabled",
+      "expression: Disabled",
+    ]);
+  });
+
+  it("ignores t() calls, class names, brand names, numbers, generics and code after the JSX", () => {
+    const src = `
+      const [x, setX] = useState<string>("");
+      export function A() {
+        return (
+          <div className="a b">
+            <b>Deepgram</b> <i>{count}</i> <Kbd>Ctrl</Kbd> 42
+            <span aria-label={t("k")}>{t("other")}</span>
+          </div>
+        );
+      }
+      // <p>a comment is not text</p>
+      export default A;`;
+    expect(texts(src)).toEqual([]);
+  });
+});
