@@ -12,6 +12,8 @@ interface Term {
   meaning: string;
   tr: Record<string, string>;
   note?: string;
+  /** Languages whose wording is still the English placeholder i18n:new put there. */
+  todo?: string[];
 }
 
 interface Termbase {
@@ -91,6 +93,13 @@ describe("termbase.json", () => {
         if (v === KEEP) continue;
         expect(placeholdersOf(v), `${t.id}.${lang}`).toEqual(placeholdersOf(t.en));
       }
+    }
+  });
+
+  it("marks only real languages as todo", () => {
+    for (const t of termbase.terms) {
+      for (const lang of t.todo ?? []) expect(LANGS, `${t.id} todo`).toContain(lang);
+      expect(new Set(t.todo ?? []).size, `${t.id} todo repeats a language`).toBe((t.todo ?? []).length);
     }
   });
 

@@ -10,16 +10,33 @@
 // A key counts as done when the language has a non-empty value for it. A plural key counts once, and a
 // language needs the plural forms of its own grammar (Japanese one, Polish four). English is the source and is always 100%.
 
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadCatalogs, languageProgress } from "./i18n-check.mjs";
 
 const SOURCE_LANG = "en";
+/** How a scaffolded style note starts until a translator writes the real one (see i18n-new.mjs). */
+export const STYLE_TODO = "Fill in before the language leaves preview:";
 
 const round1 = (n) => Math.round(n * 10) / 10;
 
-/** Per language: { lang, name, preview, total, done, percent, byNamespace: { ns: { total, missing } } }. Not English. */
-export function statusReport(catalogs) {
+/**
+ * How much of the term base (src/i18n/termbase.json) a language still has to do: terms marked "todo"
+ * for it (the English wording i18n:new put there) and style notes that still start with STYLE_TODO.
+ */
+export function termbaseProgress(termbase, lang) {
+  const terms = termbase.terms ?? [];
+  const style = termbase.style?.[lang] ?? {};
+  return {
+    total: terms.length,
+    todoTerms: terms.filter((t) => Array.isArray(t.todo) && t.todo.includes(lang)).length,
+    todoStyle: Object.values(style).filter((v) => typeof v === "string" && v.startsWith(STYLE_TODO)).length,
+  };
+}
+
+/** Per language: { lang, name, preview, total, done, percent, byNamespace: { ns: { total, missing } }, termbase }. Not English. */
+export function statusReport(catalogs, termbase = null) {
   const source = catalogs.find((c) => c.lang === SOURCE_LANG);
   if (!source) throw new Error("There is no English catalog (src/i18n/locales/en).");
   return catalogs
@@ -40,6 +57,7 @@ export function statusReport(catalogs) {
         done: total - missingUnits,
         percent: total ? round1(((total - missingUnits) / total) * 100) : 100,
         byNamespace,
+        termbase: termbase ? termbaseProgress(termbase, cat.lang) : null,
       };
     });
 }
@@ -86,10 +104,25 @@ export function formatStatus(report, onlyLang) {
     const gaps = Object.entries(r.byNamespace).filter(([, v]) => v.missing > 0);
     if (!gaps.length) lines.push("  nothing missing");
     for (const [ns, v] of gaps) lines.push(`  ${ns.padEnd(22)} ${String(v.missing).padStart(5)} missing of ${v.total}`);
+    if (r.termbase) {
+      const { todoTerms, todoStyle, total } = r.termbase;
+      lines.push(
+        todoTerms || todoStyle
+          ? `  term base: ${todoTerms} of ${total} terms still English, ${todoStyle} style notes to fill in`
+          : "  term base: done",
+      );
+    }
     lines.push("");
   }
   if (onlyLang) lines.push(`Print the English of one catalog to translate: npm run i18n:missing ${onlyLang} <catalog>`);
   return lines.join("\n").trimEnd();
+}
+
+/** The term base next to the locales folder (src/i18n/termbase.json), or null when there is none. */
+function readTermbase(dir) {
+  const locales = dir ?? path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "i18n", "locales");
+  const file = path.join(locales, "..", "termbase.json");
+  return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
 }
 
 export function main(argv = process.argv.slice(2), log = console.log, dir) {
@@ -102,7 +135,7 @@ export function main(argv = process.argv.slice(2), log = console.log, dir) {
       return 0;
     }
     const lang = argv.find((a) => !a.startsWith("--"));
-    const report = statusReport(catalogs);
+    const report = statusReport(catalogs, readTermbase(dir));
     const text = formatStatus(report, lang);
     log(text);
     return lang && !report.some((r) => r.lang === lang) ? 1 : 0;

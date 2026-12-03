@@ -5,7 +5,7 @@
 //
 // Creates src/i18n/locales/<code>/ with
 //   - language.json (the one place the app, the picker and the checks learn about the language; preview: true)
-//   - one file per English namespace, each just `{}`: i18next shows English for every key a language
+//   - one file per English namespace (tray.json, the tray menu and native dialog text, is one of them), each just `{}`: i18next shows English for every key a language
 //     does not have yet, so a language can be translated a namespace at a time
 // and adds the language to the term base (src/i18n/termbase.json) with the English wording as the
 // starting point, so the term base tests pass until the terms are translated.
@@ -14,6 +14,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { STYLE_TODO } from "./i18n-status.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_REPO = path.resolve(HERE, "..");
@@ -46,7 +47,7 @@ function writeJson(file, data, eol = "\n") {
 }
 
 function termbaseStyle(name, englishName) {
-  const todo = (what) => `Fill in before the language leaves preview: ${what}`;
+  const todo = (what) => `${STYLE_TODO} ${what}`;
   return {
     name,
     register: todo(`how formal ${englishName} text is (you, the polite form, buttons as verbs or nouns).`),
@@ -64,7 +65,12 @@ function addToTermbase(file, code, name, englishName) {
   const tb = JSON.parse(raw);
   if (tb.languages.includes(code)) return false;
   tb.languages.push(code);
-  for (const term of tb.terms) term.tr[code] = term.en;
+  // Every term starts as the English word and is marked "todo" for this language: i18n:status counts the
+  // marked ones. A translator replaces the wording and takes the language out of the term's "todo" list.
+  for (const term of tb.terms) {
+    term.tr[code] = term.en;
+    term.todo = [...(term.todo ?? []), code];
+  }
   const you = tb.terms.find((t) => t.id === "you");
   const them = tb.terms.find((t) => t.id === "them");
   if (tb.decisions?.youThem && you && them) tb.decisions.youThem[code] = `${you.tr[code]} / ${them.tr[code]}`;
@@ -131,7 +137,7 @@ export function main(argv = process.argv.slice(2), log = console.log) {
       repo: typeof args.repo === "string" ? path.resolve(args.repo) : DEFAULT_REPO,
     });
     log(`Created src/i18n/locales/${r.code}/ for ${r.name} (${r.englishName}): language.json and ${r.namespaces.length} empty catalogs.`);
-    if (r.termbase) log(`Added ${r.code} to src/i18n/termbase.json with the English wording. Replace it term by term, and fill in the style block.`);
+    if (r.termbase) log(`Added ${r.code} to src/i18n/termbase.json with the English wording, every term marked "todo". Replace each one, take ${r.code} out of the term's "todo" list, and fill in the style notes (npm run i18n:status ${r.code} counts what is left).`);
     log("");
     log("Next:");
     log(`  1. npm run i18n:status ${r.code}                  see what is left (everything, at first)`);
