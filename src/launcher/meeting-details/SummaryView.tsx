@@ -8,6 +8,9 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { Components } from "react-markdown";
 import { withoutImages } from "../../lib/answerMarkdown";
+import i18n, { useT } from "../../i18n";
+import { Tooltip } from "../../ui";
+import { KeyActionTip } from "../KeyActionTip";
 
 export function stripThinkTags(text: string): string {
   return text
@@ -103,6 +106,7 @@ interface SummaryViewProps {
 }
 
 export function SummaryView({ meeting, generation, onExport }: SummaryViewProps) {
+  const t = useT("meeting");
   const isOtherStreaming = useStreamStore((s) => s.isStreaming);
 
   const handleCopy = useCallback(async () => {
@@ -110,8 +114,8 @@ export function SummaryView({ meeting, generation, onExport }: SummaryViewProps)
     if (text) {
       try {
         await navigator.clipboard.writeText(stripThinkTags(text));
-        showToast("Copied to clipboard", "success");
-      } catch { showToast("Couldn't copy to clipboard", "error"); }
+        showToast(i18n.t("meeting:summary.copied"), "success");
+      } catch { showToast(i18n.t("meeting:summary.copyFailed"), "error"); }
     }
   }, [meeting.summary, generation.streamedContent]);
 
@@ -123,14 +127,14 @@ export function SummaryView({ meeting, generation, onExport }: SummaryViewProps)
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2 text-sm text-primary">
             <Loader2 className="h-4 w-4 animate-spin" />
-            <span className="font-medium">Generating summary...</span>
+            <span className="font-medium">{t("summary.generating")}</span>
           </div>
           <button
             onClick={generation.cancel}
             className="flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs text-muted-foreground/50 hover:bg-secondary hover:text-foreground cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
-            Cancel
+            {t("summary.cancel")}
           </button>
         </div>
         <div>
@@ -150,12 +154,14 @@ export function SummaryView({ meeting, generation, onExport }: SummaryViewProps)
         <div className="rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-2.5 text-sm text-destructive">
           {generation.error}
         </div>
-        <button
-          onClick={generation.generate}
-          className="rounded-xl bg-primary/10 px-4 py-2 text-sm font-medium text-primary hover:bg-primary/20 cursor-pointer"
-        >
-          Regenerate Summary
-        </button>
+        <Tooltip content={<KeyActionTip name={t("summary.regenerate")} effect={t("help.regenerateSummary")} />}>
+          <button
+            onClick={generation.generate}
+            className="rounded-xl bg-primary/10 px-4 py-2 text-sm font-medium text-primary hover:bg-primary/20 cursor-pointer"
+          >
+            {t("summary.regenerate")}
+          </button>
+        </Tooltip>
       </div>
     );
   }
@@ -168,7 +174,7 @@ export function SummaryView({ meeting, generation, onExport }: SummaryViewProps)
         <div className="flex items-center gap-2 px-5 py-2.5 border-b border-border/20">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground/50">
             <Sparkles className="h-3 w-3" />
-            <span>AI Generated</span>
+            <span>{t("summary.aiGenerated")}</span>
           </div>
           <div className="flex-1" />
           <button
@@ -176,15 +182,17 @@ export function SummaryView({ meeting, generation, onExport }: SummaryViewProps)
             className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground/60 hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
           >
             <Copy className="h-3.5 w-3.5" />
-            Copy
+            {t("summary.copy")}
           </button>
-          <button
-            onClick={onExport}
-            className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground/60 hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Export
-          </button>
+          <Tooltip content={<KeyActionTip name={t("summary.export")} effect={t("help.export")} />}>
+            <button
+              onClick={onExport}
+              className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground/60 hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5" />
+              {t("summary.export")}
+            </button>
+          </Tooltip>
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-4">
           <ReactMarkdown remarkPlugins={[remarkGfm]} components={mdComponents}>
@@ -199,16 +207,18 @@ export function SummaryView({ meeting, generation, onExport }: SummaryViewProps)
   return (
     <div className="flex flex-col items-center justify-center py-16">
       <Sparkles className="mb-4 h-8 w-8 text-primary/20" />
-      <p className="mb-1 text-sm font-semibold text-muted-foreground/50">No summary yet</p>
-      <p className="mb-5 text-xs text-muted-foreground/40">Generate an AI summary from the transcript</p>
-      <button
-        onClick={generation.generate}
-        disabled={isOtherStreaming || meeting.transcript.length === 0}
-        className="flex items-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/10 transition-all duration-200 hover:shadow-lg hover:shadow-primary/20 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-      >
-        <Sparkles className="h-4 w-4" />
-        Generate Summary
-      </button>
+      <p className="mb-1 text-sm font-semibold text-muted-foreground/50">{t("summary.none")}</p>
+      <p className="mb-5 text-xs text-muted-foreground/40">{t("summary.noneHint")}</p>
+      <Tooltip content={<KeyActionTip name={t("summary.generate")} effect={t("help.generateSummary")} />}>
+        <button
+          onClick={generation.generate}
+          disabled={isOtherStreaming || meeting.transcript.length === 0}
+          className="flex items-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/10 transition-all duration-200 hover:shadow-lg hover:shadow-primary/20 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+        >
+          <Sparkles className="h-4 w-4" />
+          {t("summary.generate")}
+        </button>
+      </Tooltip>
     </div>
   );
 }

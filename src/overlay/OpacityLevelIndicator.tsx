@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { OPACITY_LEVELS, levelIndex } from "./backing";
+import { useT } from "../i18n";
 
 const SHOWN_MS = 1600;
 
@@ -9,6 +10,7 @@ const SHOWN_MS = 1600;
  * little chip (never see-through) so it reads over whatever is behind the window.
  */
 export function OpacityLevelIndicator({ level, shownAt }: { level: number; shownAt: number }) {
+  const t = useT("overlay");
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     if (!shownAt) return;
@@ -35,7 +37,7 @@ export function OpacityLevelIndicator({ level, shownAt }: { level: number; shown
           />
         ))}
       </span>
-      <span className="tabular-nums">{Math.round(level * 100)}% opaque</span>
+      <span className="tabular-nums">{t("opacityIndicator.opaque", { percent: Math.round(level * 100) })}</span>
     </div>
   );
 }

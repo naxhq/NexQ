@@ -3,6 +3,7 @@ import { cn } from "../lib/utils";
 import { hueColor } from "../ui/hues";
 import { TooltipBubble } from "../ui/Tooltip";
 import { anchorOf, type Anchor } from "../ui/portal";
+import i18n, { formatDate as formatDateWith, useT } from "../i18n";
 
 export interface WaveMeeting {
   id: string;
@@ -31,18 +32,20 @@ const FULL_SHAPE = { pitch: 7, bar: 4 };
 const MINI_SHAPE = { pitch: 5, bar: 3 };
 const MIN_SHARE = 0.22;
 
-function formatDuration(s: number | null): string {
-  if (!s || s <= 0) return "length unknown";
+function formatLength(s: number | null): string {
+  if (!s || s <= 0) return i18n.t("context:voiceprint.meetings.lengthUnknown");
   const m = Math.round(s / 60);
-  if (m < 1) return "under a minute";
-  if (m < 60) return `${m} min`;
-  const h = Math.floor(m / 60);
-  return `${h} h ${m % 60 ? `${m % 60} min` : ""}`.trim();
+  if (m < 1) return i18n.t("context:voiceprint.meetings.underMinute");
+  if (m < 60) return i18n.t("context:voiceprint.meetings.minutes", { count: m });
+  const hours = Math.floor(m / 60);
+  return m % 60
+    ? i18n.t("context:voiceprint.meetings.hoursMinutes", { hours, minutes: m % 60 })
+    : i18n.t("context:voiceprint.meetings.hours", { hours });
 }
 
 function formatDate(d: string): string {
   const t = new Date(d);
-  return Number.isNaN(t.getTime()) ? d : t.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  return Number.isNaN(t.getTime()) ? d : formatDateWith(t, { year: "numeric", month: "short", day: "numeric" });
 }
 
 /** Bar height share: square root of length so a long call does not flatten the rest, with a clear floor. */
@@ -63,7 +66,7 @@ export function monthTicks(dates: string[], minGapBars = 8): Array<{ index: numb
     if (key === lastKey) return;
     lastKey = key;
     if (i - lastIndex < minGapBars) return;
-    const month = t.toLocaleDateString(undefined, { month: "short" });
+    const month = formatDateWith(t, { month: "short" });
     out.push({ index: i, label: t.getMonth() === 0 || out.length === 0 ? `${month} ${t.getFullYear()}` : month });
     lastIndex = i;
   });
@@ -77,6 +80,7 @@ export function monthTicks(dates: string[], minGapBars = 8): Array<{ index: numb
  * hover and focus. Long histories scroll, starting at the newest.
  */
 export function MeetingWave({ meetings, onOpen, hue = null, height = 32, mini = false, className }: MeetingWaveProps) {
+  const t = useT("context");
   const { pitch: PITCH, bar: BAR } = mini ? MINI_SHAPE : FULL_SHAPE;
   const ordered = useMemo(
     () => [...meetings].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()),
@@ -155,7 +159,7 @@ export function MeetingWave({ meetings, onOpen, hue = null, height = 32, mini = 
         <div className="shrink-0">
           <div
             role="group"
-            aria-label={`${ordered.length} meetings, oldest to newest. Use the left and right arrow keys.`}
+            aria-label={t("voiceprint.meetings.groupLabel", { count: ordered.length })}
             onKeyDown={onKey}
             className="flex"
             style={{ height }}
@@ -168,7 +172,7 @@ export function MeetingWave({ meetings, onOpen, hue = null, height = 32, mini = 
                 }}
                 type="button"
                 tabIndex={i === at ? 0 : -1}
-                aria-label={`${m.title}, ${formatDate(m.date)}, ${formatDuration(m.duration_seconds)}`}
+                aria-label={t("voiceprint.meetings.barLabel", { title: m.title, date: formatDate(m.date), length: formatLength(m.duration_seconds) })}
                 onClick={() => onOpen(m.id)}
                 onFocus={(e) => {
                   setFocusIdx(i);
@@ -213,7 +217,7 @@ export function MeetingWave({ meetings, onOpen, hue = null, height = 32, mini = 
         <TooltipBubble anchor={tip.anchor}>
           <span className="block font-medium">{tipMeeting.title}</span>
           <span className="block text-muted-foreground">
-            {formatDate(tipMeeting.date)}, {formatDuration(tipMeeting.duration_seconds)}
+            {t("voiceprint.meetings.barTip", { date: formatDate(tipMeeting.date), length: formatLength(tipMeeting.duration_seconds) })}
           </span>
         </TooltipBubble>
       )}

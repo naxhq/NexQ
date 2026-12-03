@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import {
   type DockAction,
   type Layout,
@@ -64,8 +65,5 @@ export function nextFocus(
   return { mode: "split", actions: [] };
 }
 
-export const FOCUS_TOOLTIP: Record<FocusMode, string> = {
-  split: "Focus AI panel",
-  ai: "Focus Transcript",
-  transcript: "Split view",
-};
+/** What the focus button does next, in the UI language (looked up when drawn). */
+export const focusTooltip = (mode: FocusMode): string => i18n.t(`overlay:focusTooltip.${mode}`);

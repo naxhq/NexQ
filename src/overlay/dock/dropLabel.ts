@@ -1,3 +1,4 @@
+import i18n from "../../i18n";
 import { findStackOf, type Layout, type PanelId, type Zone } from "./layoutTree";
 
 /** Where a drop would land: the same object the highlight is drawn from. */
@@ -13,16 +14,16 @@ export function dropLabel(
   panel: PanelId,
   title: (id: PanelId) => string,
 ): string {
-  if (!to) return "No change here";
-  if (to.target.kind === "edge") {
-    return { left: "Left edge of the window", right: "Right edge of the window", top: "Top edge of the window", bottom: "Bottom edge of the window", center: "Window" }[to.zone];
-  }
+  if (!to) return i18n.t("overlay:dock.drop.noChange");
+  if (to.target.kind === "edge") return i18n.t(`overlay:dock.drop.edge.${to.zone}`);
   const stackId = to.target.stackId;
   const stack = findStackOf(layout.root, panel);
   const stays = targetPanel(layout, to, panel);
-  const name = stays ? title(stays) : "panel";
-  if (to.zone === "center") return stack && stack.id === stackId ? "Reorder" : `Tab in ${name}`;
-  return { left: `Left of ${name}`, right: `Right of ${name}`, top: `Above ${name}`, bottom: `Below ${name}` }[to.zone];
+  const name = stays ? title(stays) : i18n.t("overlay:dock.drop.panel");
+  if (to.zone === "center") {
+    return stack && stack.id === stackId ? i18n.t("overlay:dock.drop.reorder") : i18n.t("overlay:dock.drop.tabIn", { name });
+  }
+  return i18n.t(`overlay:dock.drop.side.${to.zone}`, { name });
 }
 
 function leafById(layout: Layout, id: string) {

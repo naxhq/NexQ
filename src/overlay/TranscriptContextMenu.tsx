@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { useKeepInWindow } from "../ui/portal";
 import { Bookmark, BookmarkX, MessageSquarePlus, Copy } from "lucide-react";
+import { useT } from "../i18n";
+import { Tooltip } from "../ui";
 
 interface TranscriptContextMenuProps {
   x: number;
@@ -15,6 +17,7 @@ interface TranscriptContextMenuProps {
 export function TranscriptContextMenu({
   x, y, isBookmarked, onBookmark, onAddNote, onCopy, onClose,
 }: TranscriptContextMenuProps) {
+  const t = useT("overlay");
   const ref = useRef<HTMLDivElement>(null);
   useKeepInWindow(ref);
 
@@ -51,17 +54,20 @@ export function TranscriptContextMenu({
   const items = [
     {
       icon: isBookmarked ? <BookmarkX className="h-3.5 w-3.5" /> : <Bookmark className="h-3.5 w-3.5" />,
-      label: isBookmarked ? "Remove Bookmark" : "Bookmark",
+      label: isBookmarked ? t("transcriptMenu.removeBookmark") : t("transcriptMenu.bookmark"),
+      help: isBookmarked ? t("transcriptMenu.help.removeBookmark") : t("transcriptMenu.help.bookmark"),
       onClick: () => { onBookmark(); onClose(); },
     },
     {
       icon: <MessageSquarePlus className="h-3.5 w-3.5" />,
-      label: "Add Note",
+      label: t("transcriptMenu.addNote"),
+      help: undefined,
       onClick: () => { onAddNote(); onClose(); },
     },
     {
       icon: <Copy className="h-3.5 w-3.5" />,
-      label: "Copy Text",
+      label: t("transcriptMenu.copyText"),
+      help: undefined,
       onClick: () => { onCopy(); onClose(); },
     },
   ];
@@ -72,16 +78,25 @@ export function TranscriptContextMenu({
       className="fixed z-[9999] w-44 rounded-lg border border-white/10 py-1 shadow-2xl"
       style={{ left: x, top: y, backgroundColor: '#131320' }}
     >
-      {items.map((item) => (
-        <button
-          key={item.label}
-          onClick={item.onClick}
-          className="flex w-full items-center gap-2 px-3 py-1.5 text-xs text-foreground/70 hover:bg-secondary/30 hover:text-foreground cursor-pointer"
-        >
-          <span className="text-muted-foreground/50">{item.icon}</span>
-          {item.label}
-        </button>
-      ))}
+      {items.map((item) => {
+        const button = (
+          <button
+            key={item.label}
+            onClick={item.onClick}
+            className="flex w-full items-center gap-2 px-3 py-1.5 text-xs text-foreground/70 hover:bg-secondary/30 hover:text-foreground cursor-pointer"
+          >
+            <span className="text-muted-foreground/50">{item.icon}</span>
+            {item.label}
+          </button>
+        );
+        return item.help ? (
+          <Tooltip key={item.label} content={item.help}>
+            {button}
+          </Tooltip>
+        ) : (
+          button
+        );
+      })}
     </div>
   );
 }

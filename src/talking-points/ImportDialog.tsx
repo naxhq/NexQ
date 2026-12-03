@@ -3,6 +3,7 @@ import { Dialog, Button } from "../ui";
 import { cn } from "../lib/utils";
 import { markdownTitle, markdownToDoc } from "./doc/markdown";
 import { countWords, docPlainText, type TpDoc } from "./doc/model";
+import { useT } from "../i18n";
 
 interface Props {
   open: boolean;
@@ -14,6 +15,7 @@ const MAX_FILE_BYTES = 2_000_000;
 
 /** Markdown from a file or pasted text becomes a new note. Links turn to text, images and HTML are dropped. */
 export function ImportDialog({ open, onClose, onImport }: Props) {
+  const t = useT("talkingPoints");
   const [text, setText] = useState("");
   const [fileName, setFileName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +37,7 @@ export function ImportDialog({ open, onClose, onImport }: Props) {
   const onFile = async (f: File | undefined) => {
     if (!f) return;
     if (f.size > MAX_FILE_BYTES) {
-      setError("That file is larger than 2 MB. Notes are meant to be read aloud, so keep them shorter.");
+      setError(t("import.tooLarge"));
       return;
     }
     try {
@@ -43,7 +45,7 @@ export function ImportDialog({ open, onClose, onImport }: Props) {
       setFileName(f.name.replace(/\.(md|markdown|txt)$/i, ""));
       setError(null);
     } catch {
-      setError("That file could not be read.");
+      setError(t("import.unreadable"));
     }
   };
 
@@ -52,10 +54,10 @@ export function ImportDialog({ open, onClose, onImport }: Props) {
     setBusy(true);
     try {
       const doc = markdownToDoc(text);
-      await onImport({ title: markdownTitle(text, fileName || "Imported note"), doc });
+      await onImport({ title: markdownTitle(text, fileName || t("import.fallbackTitle")), doc });
       onClose();
     } catch (e) {
-      setError(typeof e === "string" ? e : e instanceof Error ? e.message : "Could not import.");
+      setError(typeof e === "string" ? e : e instanceof Error ? e.message : t("import.failed"));
       setBusy(false);
     }
   };
@@ -64,35 +66,35 @@ export function ImportDialog({ open, onClose, onImport }: Props) {
     <Dialog
       open={open}
       onClose={onClose}
-      title="Import Markdown"
-      description="Paste Markdown or choose a file. Headings, lists, bold and italic are kept; links become text and images are left out."
+      title={t("import.title")}
+      description={t("import.description")}
       initialFocusRef={area}
       dismissible={!busy}
       size="lg"
       footer={
         <>
-          <Button  onClick={onClose} disabled={busy}>
-            Cancel
+          <Button onClick={onClose} disabled={busy}>
+            {t("actions.cancel")}
           </Button>
-          <Button variant="primary"  onClick={() => void submit()} disabled={!text.trim() || busy}>
-            Import as a new note
+          <Button variant="primary" onClick={() => void submit()} disabled={!text.trim() || busy}>
+            {t("import.submit")}
           </Button>
         </>
       }
     >
       <div className="space-y-3">
         <div className="flex items-center gap-3">
-          <Button variant="ghost"  onClick={() => picker.current?.click()}>
-            Choose a file
+          <Button variant="ghost" onClick={() => picker.current?.click()}>
+            {t("import.chooseFile")}
           </Button>
-          <span className="ui-meta min-w-0 truncate text-muted-foreground">{fileName ? `${fileName}` : "Markdown or plain text"}</span>
+          <span className="ui-meta min-w-0 truncate text-muted-foreground">{fileName ? `${fileName}` : t("import.fileHint")}</span>
           <input
             ref={picker}
             type="file"
             accept=".md,.markdown,.txt,text/markdown,text/plain"
             className="sr-only"
             tabIndex={-1}
-            aria-label="Markdown file"
+            aria-label={t("import.fileLabel")}
             onChange={(e) => {
               void onFile(e.target.files?.[0]);
               e.target.value = "";
@@ -103,14 +105,14 @@ export function ImportDialog({ open, onClose, onImport }: Props) {
           ref={area}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          aria-label="Markdown to import"
-          placeholder={"# Opening\n\n- What I want them to remember\n- The one number that matters"}
+          aria-label={t("import.textLabel")}
+          placeholder={t("import.placeholder")}
           rows={10}
           spellCheck={false}
           className="ui-body block max-h-[50vh] w-full resize-y rounded-lg border border-border bg-background p-3 font-[inherit] outline-none ui-focus ui-r-lg"
         />
         <p className="ui-meta text-muted-foreground" aria-live="polite">
-          {words > 0 ? `${words} ${words === 1 ? "word" : "words"} will be imported.` : "Nothing to import yet."}
+          {words > 0 ? t("import.willImport", { count: words }) : t("import.nothing")}
         </p>
         {error && (
           <p role="alert" className="ui-meta text-destructive">

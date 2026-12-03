@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { useLanguage, useT } from "../i18n";
 import { countdownText } from "./runState";
 
 export { runWords, type RunKind, type RunStatusName } from "./runState";
@@ -8,6 +9,7 @@ export { runWords, type RunKind, type RunStatusName } from "./runState";
  * a second, and none while the window is hidden.
  */
 export function Countdown({ deadline }: { deadline: number }) {
+  useLanguage();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     let timer: ReturnType<typeof setInterval> | null = null;
@@ -36,6 +38,7 @@ export function Countdown({ deadline }: { deadline: number }) {
  * when it changes (a separate status region), never as the page updates.
  */
 export function RunStatusHeader({ title, word, note, children }: { title: string; word: string; note?: ReactNode; children?: ReactNode }) {
+  const t = useT("liveNotes");
   return (
     <header className="rs-head">
       <div className="rs-status">
@@ -44,7 +47,7 @@ export function RunStatusHeader({ title, word, note, children }: { title: string
           {word}
           {note && <span className="rs-status-note">, {note}</span>}
         </span>
-        <span role="status" className="rs-sr">{`${title}: ${word}`}</span>
+        <span role="status" className="rs-sr">{t("header.status", { title, word })}</span>
       </div>
       {children}
     </header>

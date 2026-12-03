@@ -18,6 +18,7 @@ import { HardBreak } from "@tiptap/extension-hard-break";
 import { BulletList, ListItem, OrderedList } from "@tiptap/extension-list";
 import { Placeholder, UndoRedo } from "@tiptap/extensions";
 import { COLOR_NAMES, SIZE_STEPS, newBlockId } from "../doc/model";
+import i18n from "../../i18n";
 
 function allowed(list: readonly string[], v: string | null): boolean {
   return !!v && list.includes(v);
@@ -141,7 +142,7 @@ export function createExtensions() {
     OrderedList,
     StrictListItem,
     UndoRedo,
-    Placeholder.configure({ placeholder: "Write what you want to say" }),
+    Placeholder.configure({ placeholder: () => i18n.t("talkingPoints:richEditor.placeholder") }),
     TpColor,
     TpSize,
     BlockId,

@@ -5,6 +5,7 @@
  */
 import type { AudioMode, PointSaid, TranscriptSegment } from "../../lib/types";
 import type { SaidMark } from "../follow";
+import i18n from "../../i18n";
 
 export interface SpeechSink {
   onInterim(text: string, segId: string): unknown;
@@ -84,13 +85,13 @@ export function followAvailability({ audioMode, mutedYou, youEngine }: FollowInp
     return {
       ok: false,
       reason: "in_person",
-      message: "In an in-person meeting only the room is transcribed, so your own voice is not separate.",
+      message: i18n.t("talkingPoints:voice.inPerson"),
     };
   }
-  if (mutedYou) return { ok: false, reason: "muted", message: "Your microphone is muted. Unmute it to follow your voice." };
+  if (mutedYou) return { ok: false, reason: "muted", message: i18n.t("talkingPoints:voice.muted") };
   const e = (youEngine ?? "").trim().toLowerCase();
   if (e === "none" || e === "off" || e === "disabled") {
-    return { ok: false, reason: "no_engine", message: "Your side has no speech engine. Choose one in Settings, under Speech." };
+    return { ok: false, reason: "no_engine", message: i18n.t("talkingPoints:voice.noEngine") };
   }
   return { ok: true };
 }

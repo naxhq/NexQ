@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { Menu, type MenuItemSpec, Button } from "../ui";
+import { Menu, type MenuItemSpec, Button, Tooltip } from "../ui";
+import i18n, { useT } from "../i18n";
 import { VoiceprintMark } from "../voiceprint";
 import { cn } from "../lib/utils";
 import { getMeetingScope } from "../lib/ipc";
@@ -11,8 +12,11 @@ import { borrowBlocker, moveMeetingTo, setBorrowed, syncActiveScope } from "./me
 
 /** What the person is told after a change in a running meeting: one line, both halves of the truth. */
 export function changeNotice(kind: "home" | "add" | "remove", name: string): string {
-  const lead = kind === "home" ? `Answers use ${name} from now on.` : kind === "add" ? `Answers also use ${name} from now on.` : `Answers stop using ${name} from now on.`;
-  return `${lead} What was already said stays in this call.`;
+  return kind === "home"
+    ? i18n.t("workspace:chip.noticeHome", { name })
+    : kind === "add"
+      ? i18n.t("workspace:chip.noticeAdd", { name })
+      : i18n.t("workspace:chip.noticeRemove", { name });
 }
 
 /** Below this width the chip is the mark alone (the header has no room for a name). */
@@ -35,6 +39,7 @@ function useNarrow(): boolean {
  * disabled with the reason.
  */
 export function MeetingWorkspaceChip({ meetingId, className }: { meetingId: string; className?: string }) {
+  const t = useT("workspace");
   const workspaces = useWorkspaceStore((s) => s.workspaces);
   const home = useMeetingStore((s) => (s.activeMeeting?.id === meetingId ? s.activeMeeting.workspace_id : undefined)) ?? GENERAL_ID;
   const borrowed = useMeetingStore((s) => s.activeBorrowed);
@@ -56,16 +61,19 @@ export function MeetingWorkspaceChip({ meetingId, className }: { meetingId: stri
   const unfiled = isUnfiledHome(home);
   const items = useMemo<MenuItemSpec[]>(() => {
     const open = workspaces.filter((w) => !w.archived);
-    const fail = (what: string) => (e: unknown) => showToast(`Couldn't ${what}: ${e instanceof Error ? e.message : String(e)}`, "error");
+    const fail = (what: "move" | "scope") => (e: unknown) => {
+      const error = e instanceof Error ? e.message : String(e);
+      showToast(what === "move" ? t("chip.failMove", { error }) : t("chip.failScope", { error }), "error");
+    };
     const filed: MenuItemSpec[] = open.map((w) => ({
       id: `home-${w.id}`,
-      label: w.id === home ? `Filed in ${w.name}` : `File in ${w.name}`,
+      label: w.id === home ? t("chip.filedIn", { name: w.name }) : t("chip.fileIn", { name: w.name }),
       checked: w.id === home,
       disabled: w.id === home,
       onSelect: () => {
         moveMeetingTo(meetingId, w.id)
           .then(() => showToast(changeNotice("home", w.name), "info"))
-          .catch(fail("move the meeting"));
+          .catch(fail("move"));
       },
     }));
     const also: MenuItemSpec[] = (unfiled ? [] : open)
@@ -75,7 +83,7 @@ export function MeetingWorkspaceChip({ meetingId, className }: { meetingId: stri
         const on = borrowed.includes(w.id);
         return {
           id: `use-${w.id}`,
-          label: `Also use ${w.name}`,
+          label: t("chip.alsoUse", { name: w.name }),
           hint: blocked ?? undefined,
           checked: on,
           // Taking one back is always allowed.
@@ -85,35 +93,37 @@ export function MeetingWorkspaceChip({ meetingId, className }: { meetingId: stri
             const next = on ? borrowed.filter((b) => b !== w.id) : [...borrowed, w.id];
             setBorrowed(meetingId, next)
               .then(() => showToast(changeNotice(on ? "remove" : "add", w.name), "info"))
-              .catch(fail("change what this meeting uses"));
+              .catch(fail("scope"));
           },
         };
       });
     return [...filed, ...also];
-  }, [workspaces, home, borrowed, homeWs, meetingId, unfiled]);
+  }, [workspaces, home, borrowed, homeWs, meetingId, unfiled, t]);
 
-  const name = unfiled ? "No workspace" : homeWs?.name ?? "General";
+  const name = unfiled ? t("chip.noWorkspace") : homeWs?.name ?? t("chip.general");
   const extra = borrowed.length;
 
   return (
     <Menu
-      label="Workspace of this meeting"
+      label={t("chip.label")}
       items={items}
       align="end"
       className={className}
       renderTrigger={(props, state) => (
-        <Button
-          {...props}
-          variant="ghost"
-          size="sm"
-          aria-label={`Workspace: ${name}${extra ? `, also using ${extra}` : ""}`}
-          className={cn("max-w-[11rem] font-normal text-foreground", state.open && "bg-accent")}
-        >
-          <VoiceprintMark id={home} hue={homeWs?.color} size={14} />
-          {!compact && <span className="truncate">{name}</span>}
-          {extra > 0 && <span className="text-muted-foreground">+{extra}</span>}
-          {!compact && <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />}
-        </Button>
+        <Tooltip content={t("help.chip")}>
+          <Button
+            {...props}
+            variant="ghost"
+            size="sm"
+            aria-label={extra ? t("chip.triggerAlso", { name, count: extra }) : t("chip.trigger", { name })}
+            className={cn("max-w-[11rem] font-normal text-foreground", state.open && "bg-accent")}
+          >
+            <VoiceprintMark id={home} hue={homeWs?.color} size={14} />
+            {!compact && <span className="truncate">{name}</span>}
+            {extra > 0 && <span className="text-muted-foreground">+{extra}</span>}
+            {!compact && <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />}
+          </Button>
+        </Tooltip>
       )}
     />
   );

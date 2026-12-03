@@ -1,3 +1,4 @@
+pub mod catalog;
 pub mod state;
 pub mod icons;
 pub mod tooltip;

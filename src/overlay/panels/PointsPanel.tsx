@@ -23,6 +23,7 @@ import { ReaderControls } from "../../talking-points/prompter/ReaderControls";
 import { ReaderOffers } from "../../talking-points/prompter/ReaderOffers";
 import { PanelEmpty } from "../../talking-points/prompter/PanelEmpty";
 import { cn } from "../../lib/utils";
+import { useT } from "../../i18n";
 import "../../talking-points/talkingPoints.css";
 
 function useReducedMotion(): boolean {
@@ -38,6 +39,7 @@ function useReducedMotion(): boolean {
 }
 
 export function PointsPanel() {
+  const t = useT("overlay");
   const meeting = useMeetingStore((s) => s.activeMeeting);
   const audioMode = useMeetingStore((s) => s.audioMode);
   const mutedYou = useConfigStore((s) => s.mutedYou);
@@ -165,7 +167,7 @@ export function PointsPanel() {
     title: n.title,
     text: n.plain_text,
     sort: n.sort,
-    from: own ? undefined : names[n.workspace_id] ?? "Another workspace",
+    from: own ? undefined : names[n.workspace_id] ?? t("pointsPanel.anotherWorkspace"),
   }));
 
   const setMode = (mode: "manual" | "auto" | "voice") => store.getState().setReading({ mode });
@@ -208,7 +210,7 @@ export function PointsPanel() {
   };
 
   const startFirstNote = async () => {
-    const created = await store.getState().create(home, { title: "Talking points" });
+    const created = await store.getState().create(home, { title: t("pointsPanel.firstNoteTitle") });
     if (!created) return;
     store.getState().rememberNote(home, created.id);
     setSelectedId(created.id);
@@ -241,8 +243,8 @@ export function PointsPanel() {
   const saidLabel =
     reading.saidIt && p.totalBlocks > 0 && availability.ok
       ? p.leftToSay === 0
-        ? "All said"
-        : `${p.leftToSay} left to say`
+        ? t("pointsPanel.allSaid")
+        : t("pointsPanel.leftToSay", { count: p.leftToSay })
       : null;
   const state = note ? saveState[note.id] : undefined;
 
@@ -261,14 +263,14 @@ export function PointsPanel() {
             }}
             className="ui-section flex min-w-0 flex-1 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-left outline-none transition-colors hover:bg-accent ui-focus ui-r-lg"
           >
-            <span className="min-w-0 truncate">{note?.title ?? "Untitled note"}</span>
-            {meetingOnly !== undefined && <span className="ui-meta shrink-0 font-normal text-muted-foreground">edited for this meeting</span>}
+            <span className="min-w-0 truncate">{note?.title ?? t("pointsPanel.untitled")}</span>
+            {meetingOnly !== undefined && <span className="ui-meta shrink-0 font-normal text-muted-foreground">{t("pointsPanel.editedForMeeting")}</span>}
             <ChevronDown className={cn("h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150", switcher && "rotate-180")} aria-hidden />
           </button>
-          <Tooltip content={<span className="inline-flex items-center gap-2">Edit this note</span>}>
+          <Tooltip content={t("pointsPanel.editNote")}>
             <button
               type="button"
-              aria-label="Edit this note"
+              aria-label={t("pointsPanel.editNote")}
               onClick={startEditing}
               disabled={!note}
               className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-accent hover:text-foreground ui-focus ui-r-lg disabled:opacity-40"
@@ -276,11 +278,11 @@ export function PointsPanel() {
               <Pencil className="h-4 w-4" aria-hidden />
             </button>
           </Tooltip>
-          <Tooltip content="Reading settings">
+          <Tooltip content={t("pointsPanel.readingSettings")}>
             <button
               type="button"
               ref={settingsBtn}
-              aria-label="Reading settings"
+              aria-label={t("pointsPanel.readingSettings")}
               aria-haspopup="dialog"
               aria-expanded={settings}
               onClick={() => {
@@ -293,7 +295,7 @@ export function PointsPanel() {
             </button>
           </Tooltip>
         </div>
-        <Popover open={switcher} onClose={() => setSwitcher(false)} anchorRef={titleBtn} label="Notes" align="start" prefer="below">
+        <Popover open={switcher} onClose={() => setSwitcher(false)} anchorRef={titleBtn} label={t("pointsPanel.notes")} align="start" prefer="below">
           <Switcher
             notes={switcherNotes}
             recent={recent ?? []}
@@ -305,7 +307,7 @@ export function PointsPanel() {
             }}
           />
         </Popover>
-        <Popover open={settings} onClose={() => setSettings(false)} anchorRef={settingsBtn} label="Reading settings" align="end" prefer="below">
+        <Popover open={settings} onClose={() => setSettings(false)} anchorRef={settingsBtn} label={t("pointsPanel.readingSettings")} align="end" prefer="below">
           <ReadingSettingsPopover
             reading={reading}
             onChange={(patch) => store.getState().setReading(patch)}
@@ -342,7 +344,7 @@ export function PointsPanel() {
             ref={scrollRef}
             role="region"
             tabIndex={0}
-            aria-label={`Talking points: ${note?.title ?? ""}`}
+            aria-label={t("pointsPanel.region", { title: note?.title ?? "" })}
             aria-describedby="tp-reader-help"
             onKeyDown={onKeyDown}
             onScroll={p.onScroll}
@@ -357,7 +359,7 @@ export function PointsPanel() {
             </div>
           </div>
           <span id="tp-reader-help" className="sr-only">
-            Enter ticks the current line, or goes to the suggested point. Backspace returns after a big jump. Plus and minus change the text size. Space plays or pauses auto-scroll.
+            {t("pointsPanel.readerHelp")}
           </span>
           <span aria-hidden className="tp-focus-mark" style={{ top: `calc(${FOCUS_RATIO * 100}% - ${(reading.fontSize * reading.lineSpacing) / 2}px)`, height: reading.fontSize * reading.lineSpacing }} />
           <ReaderOffers p={p} readingMode={reading.mode} />
@@ -365,10 +367,10 @@ export function PointsPanel() {
       )}
       {state === "failed" && !editing && (
         <p className="ui-meta shrink-0 border-t border-border px-3 py-1.5 text-destructive" role="alert">
-          Your last change is not saved yet. It will keep trying.
+          {t("pointsPanel.saveFailed")}
         </p>
       )}
-      {!editing && p.totalBlocks === 0 && <span className="sr-only">This note is empty</span>}
+      {!editing && p.totalBlocks === 0 && <span className="sr-only">{t("pointsPanel.empty")}</span>}
     </div>
   );
 }

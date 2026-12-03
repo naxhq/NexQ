@@ -10,12 +10,13 @@ import { PanelAction, PanelSection } from "../workspace/PanelSection";
 import { KindTile, PanelEmpty, PanelList, PanelRow, ShowAllDialog } from "../workspace/PanelRow";
 import { cn } from "../lib/utils";
 import { onMemoryChanged } from "../lib/events";
-import { MEMORY_KINDS, UNSUPPORTED_TEXT, useMemoryStore, type MemoryRow } from "./memoryStore";
+import { MEMORY_KINDS, unsupportedText, useMemoryStore, type MemoryRow } from "./memoryStore";
 import { displayText, formatClock, memoryLook, oneLine, savedItems } from "./memoryDisplay";
 import { ModelField, describeModel } from "../models/ModelField";
 import { useAutomaticModel } from "../models/useAutomaticModel";
 import { useMemoryModel } from "./useMemoryModel";
 import { messageOf } from "../lib/plainError";
+import { useT } from "../i18n";
 
 export { formatClock };
 
@@ -40,6 +41,7 @@ function MemoryForm({
   /** Where focus starts (a dialog passes its own so the trap opens on the title). */
   titleRef?: MutableRefObject<HTMLInputElement | null>;
 }) {
+  const t = useT("context");
   const [d, setD] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,7 +71,7 @@ function MemoryForm({
       }}
     >
       <Select
-        label="Kind"
+        label={t("memory.form.kind")}
         value={d.kind}
         onChange={(v) => setD({ ...d, kind: v as MemoryKind })}
         options={MEMORY_KINDS.map((k) => ({ value: k.kind, label: k.singular }))}
@@ -79,16 +81,16 @@ function MemoryForm({
         value={d.title}
         onChange={(e) => setD({ ...d, title: e.target.value })}
         maxLength={80}
-        aria-label="Title"
-        placeholder="A short name, like Priya Shah or Budget cap"
+        aria-label={t("memory.form.title")}
+        placeholder={t("memory.form.titlePlaceholder")}
         className={fieldClass}
       />
       <textarea
         value={d.text}
         onChange={(e) => setD({ ...d, text: e.target.value })}
         rows={4}
-        aria-label="What to remember"
-        placeholder="What to remember"
+        aria-label={t("memory.form.text")}
+        placeholder={t("memory.form.text")}
         className={`${fieldClass} resize-y`}
       />
       {error && (
@@ -98,10 +100,10 @@ function MemoryForm({
       )}
       <div className="flex justify-end gap-1.5">
         <Button onClick={onCancel} disabled={busy}>
-          Cancel
+          {t("memory.form.cancel")}
         </Button>
         <Button variant="primary" type="submit" disabled={invalid || busy}>
-          {busy ? "Saving" : saveLabel}
+          {busy ? t("memory.form.saving") : saveLabel}
         </Button>
       </div>
     </form>
@@ -113,19 +115,21 @@ function MemoryForm({
  * the meeting there; something the person typed says "Added by you". Never the stored text, only the chip.
  */
 export function Provenance({ item, onOpened, className }: { item: MemoryRow; onOpened?: () => void; className?: string }) {
+  const t = useT("context");
   const meetings = useMeetingStore((s) => s.recentMeetings);
   const chip = "ui-meta inline-flex max-w-full items-center gap-1 rounded-full border border-border px-2 py-0.5 text-muted-foreground";
   if (!item.source_meeting) {
     return (
       <span className={cn(chip, className)}>
         <User className="h-3 w-3 shrink-0" aria-hidden="true" />
-        Added by you
+        {t("memory.provenance.addedByYou")}
       </span>
     );
   }
   const meetingId = item.source_meeting;
-  const title = meetings.find((m) => m.id === meetingId)?.title ?? "the meeting";
-  const at = item.source_ms != null ? ` · ${formatClock(item.source_ms)}` : "";
+  const title = meetings.find((m) => m.id === meetingId)?.title ?? t("memory.provenance.theMeeting");
+  const label =
+    item.source_ms != null ? t("memory.provenance.fromAt", { title, time: formatClock(item.source_ms) }) : t("memory.provenance.from", { title });
   return (
     <button
       type="button"
@@ -136,10 +140,7 @@ export function Provenance({ item, onOpened, className }: { item: MemoryRow; onO
       className={cn(chip, "outline-none transition-colors hover:bg-accent hover:text-foreground ui-focus ui-focus-pill", className)}
     >
       <MessageSquareQuote className="h-3 w-3 shrink-0" aria-hidden="true" />
-      <span className="truncate">
-        From {title}
-        {at}
-      </span>
+      <span className="truncate">{label}</span>
     </button>
   );
 }
@@ -158,6 +159,7 @@ function MemoryDialog({
   onClose: () => void;
   onForget: (m: MemoryRow) => void;
 }) {
+  const t = useT("context");
   const edit = useMemoryStore((s) => s.edit);
   const add = useMemoryStore((s) => s.add);
   const [editing, setEditing] = useState(mode !== "read");
@@ -166,11 +168,11 @@ function MemoryDialog({
   if (mode === "add" || (editing && item)) {
     const adding = mode === "add";
     return (
-      <Dialog open onClose={onClose} title={adding ? "Add to memory" : "Edit memory"} initialFocusRef={titleRef}>
+      <Dialog open onClose={onClose} title={adding ? t("memory.dialog.addTitle") : t("memory.dialog.editTitle")} initialFocusRef={titleRef}>
         <MemoryForm
           titleRef={titleRef}
           initial={adding || !item ? { kind: "fact", title: "", text: "" } : { kind: item.kind, title: item.title, text: item.text }}
-          saveLabel={adding ? "Add" : "Save"}
+          saveLabel={adding ? t("memory.form.add") : t("memory.form.save")}
           onSave={async (d) => {
             if (adding) await add(workspaceId, d);
             else if (item) await edit(item, d);
@@ -191,10 +193,10 @@ function MemoryDialog({
       footer={
         <>
           <Button variant="ghost" onClick={() => onForget(item)}>
-            Forget
+            {t("memory.dialog.forget")}
           </Button>
           <Button variant="primary" onClick={() => setEditing(true)}>
-            Edit
+            {t("memory.dialog.edit")}
           </Button>
         </>
       }
@@ -213,9 +215,11 @@ function MemoryDialog({
 
 /** A proposed fact: read it, mark it reviewed, edit then save, save, or dismiss. */
 function SuggestionRow({ item, reviewed, onReviewed }: { item: MemoryRow; reviewed: boolean; onReviewed: (on: boolean) => void }) {
+  const t = useT("context");
   const resolve = useMemoryStore((s) => s.resolve);
   const [editing, setEditing] = useState(false);
-  const fail = (what: string) => (e: unknown) => showToast(`Couldn't ${what}: ${messageOf(e)}`, "error");
+  const fail = (key: "memory.suggestion.couldntDismiss" | "memory.suggestion.couldntSave") => (e: unknown) =>
+    showToast(t(key, { error: messageOf(e) }), "error");
   const look = memoryLook(item.kind);
 
   if (editing) {
@@ -223,7 +227,7 @@ function SuggestionRow({ item, reviewed, onReviewed }: { item: MemoryRow; review
       <li>
         <MemoryForm
           initial={{ kind: item.kind, title: item.title, text: item.text }}
-          saveLabel="Save"
+          saveLabel={t("memory.form.save")}
           onSave={async (d) => {
             await resolve(item, "save", d);
           }}
@@ -245,19 +249,19 @@ function SuggestionRow({ item, reviewed, onReviewed }: { item: MemoryRow; review
         <p className="ui-body line-clamp-2 text-muted-foreground">{displayText(item.text)}</p>
         {item.unsupported && (
           <p className="ui-meta mt-0.5 font-medium text-warning" role="note">
-            {UNSUPPORTED_TEXT}
+            {unsupportedText()}
           </p>
         )}
         <Provenance item={item} className="mt-1" />
       </div>
       <div className="mt-1.5 flex items-center justify-between gap-2 pl-8">
         <label className="ui-meta flex cursor-pointer items-center gap-1.5 text-muted-foreground">
-          <input type="checkbox" checked={reviewed} onChange={(e) => onReviewed(e.target.checked)} className="h-3.5 w-3.5 accent-[hsl(var(--primary))]" aria-label={`Reviewed: ${item.title}`} />
-          Reviewed
+          <input type="checkbox" checked={reviewed} onChange={(e) => onReviewed(e.target.checked)} className="h-3.5 w-3.5 accent-[hsl(var(--primary))]" aria-label={t("memory.suggestion.reviewedFor", { title: item.title })} />
+          {t("memory.suggestion.reviewed")}
         </label>
         <span className="flex gap-1">
-          <Button size="sm" onClick={() => void resolve(item, "dismiss").catch(fail("dismiss it"))}>
-            Dismiss
+          <Button size="sm" onClick={() => void resolve(item, "dismiss").catch(fail("memory.suggestion.couldntDismiss"))}>
+            {t("memory.suggestion.dismiss")}
           </Button>
           <Button
             size="sm"
@@ -266,10 +270,10 @@ function SuggestionRow({ item, reviewed, onReviewed }: { item: MemoryRow; review
               setEditing(true);
             }}
           >
-            Edit
+            {t("memory.suggestion.edit")}
           </Button>
-          <Button variant="primary" size="sm" onClick={() => void resolve(item, "save").catch(fail("save it"))}>
-            Save
+          <Button variant="primary" size="sm" onClick={() => void resolve(item, "save").catch(fail("memory.suggestion.couldntSave"))}>
+            {t("memory.suggestion.save")}
           </Button>
         </span>
       </div>
@@ -279,19 +283,20 @@ function SuggestionRow({ item, reviewed, onReviewed }: { item: MemoryRow; review
 
 /** One saved item on the panel's shared row: its tag, its name, one line of its text, and a menu with Edit and Forget. */
 function SavedRow({ item, onOpen, onEdit, onForget }: { item: MemoryRow; onOpen: () => void; onEdit: () => void; onForget: () => void }) {
+  const t = useT("context");
   const look = memoryLook(item.kind);
   const title = displayText(item.title);
   const items: MenuItemSpec[] = [
-    { id: "edit", label: "Edit", onSelect: onEdit },
-    { id: "forget", label: "Forget", danger: true, separatorBefore: true, onSelect: onForget },
+    { id: "edit", label: t("memory.row.edit"), onSelect: onEdit },
+    { id: "forget", label: t("memory.row.forget"), danger: true, separatorBefore: true, onSelect: onForget },
   ];
   return (
     <PanelRow
       look={look}
       title={title}
-      openLabel={`${title}, ${look.word}`}
+      openLabel={t("memory.row.open", { title, kind: look.word })}
       onOpen={onOpen}
-      menuLabel={`Actions for ${title}`}
+      menuLabel={t("memory.row.actions", { title })}
       menuItems={items}
       meta={
         <>
@@ -309,6 +314,7 @@ function SavedRow({ item, onOpen, onEdit, onForget }: { item: MemoryRow; onOpen:
  * is kept until the person saves it. "Forget" really deletes.
  */
 export function MemorySection({ workspaceId }: { workspaceId: string }) {
+  const t = useT("context");
   const items = useMemoryStore((s) => s.byWorkspace[workspaceId]);
   const loadError = useMemoryStore((s) => s.loadError[workspaceId]);
   const suggest = useMemoryStore((s) => s.suggest[workspaceId]);
@@ -364,7 +370,7 @@ export function MemorySection({ workspaceId }: { workspaceId: string }) {
       try {
         await resolve(m, "save");
       } catch (e) {
-        showToast(`Couldn't save ${m.title}: ${messageOf(e)}`, "error");
+        showToast(t("memory.suggestion.couldntSaveNamed", { title: m.title, error: messageOf(e) }), "error");
         break;
       }
     }
@@ -391,43 +397,44 @@ export function MemorySection({ workspaceId }: { workspaceId: string }) {
     <PanelSection
       id="memory"
       icon={Brain}
-      title="Memory"
+      title={t("memory.section.title")}
       count={savedCount}
-      info="What the AI should remember here: people, decisions, facts and preferences. Used in this workspace's answers, and nowhere else. After a meeting it can propose items; nothing is kept until you save it. Forgetting an item deletes it."
-      infoLabel="About memory"
-      action={<PanelAction label="Add to memory" icon={Plus} onClick={() => setDialog({ id: null, mode: "add" })} />}
+      info={t("memory.section.info")}
+      infoLabel={t("memory.section.infoLabel")}
+      action={<PanelAction label={t("memory.section.add")} icon={Plus} onClick={() => setDialog({ id: null, mode: "add" })} />}
       bodyClassName="space-y-2"
     >
       {suggest?.status === "running" && (
         <p role="status" className="ui-meta flex items-center gap-2 text-muted-foreground">
           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-          Reading the meeting for things worth remembering
+          {t("memory.section.reading")}
         </p>
       )}
       {suggest?.status === "failed" && (
         <div role="alert" className="ui-meta text-destructive">
-          <p>Couldn't get suggestions: {suggest.error}</p>
-          <p className={`${hintClass} text-muted-foreground`}>Check the AI model in Settings, then try again from the meeting.</p>
+          <p>{t("memory.section.suggestFailed", { error: suggest.error })}</p>
+          <p className={`${hintClass} text-muted-foreground`}>{t("memory.section.suggestFailedHint")}</p>
           <button type="button" className="mt-1 rounded underline underline-offset-2" onClick={() => clearSuggest(workspaceId)}>
-            Dismiss
+            {t("memory.section.dismiss")}
           </button>
         </div>
       )}
       {suggest?.status === "none" && suggested.length === 0 && (
         <p role="status" className="ui-meta text-muted-foreground">
-          Nothing new to remember was found in that meeting.{" "}
+          {t("memory.section.none")}{" "}
           <button type="button" className="rounded underline underline-offset-2" onClick={() => clearSuggest(workspaceId)}>
-            Dismiss
+            {t("memory.section.dismiss")}
           </button>
         </p>
       )}
 
       {suggested.length > 0 && (
-        <div className="rounded-lg border border-border px-3 py-1" role="group" aria-label="Suggestions">
+        <div className="rounded-lg border border-border px-3 py-1" role="group" aria-label={t("memory.section.suggestions")}>
           <div className="flex items-center justify-between gap-2 pt-1.5">
             <p className="ui-section text-foreground">
-              {suggested.length} {suggested.length === 1 ? "suggestion" : "suggestions"}
-              {fromMeeting ? ` from ${fromMeeting}` : ""}
+              {fromMeeting
+                ? t("memory.section.suggestionCountFrom", { count: suggested.length, meeting: fromMeeting })
+                : t("memory.section.suggestionCount", { count: suggested.length })}
             </p>
             <button
               type="button"
@@ -435,7 +442,7 @@ export function MemorySection({ workspaceId }: { workspaceId: string }) {
               onClick={() => void saveReviewed()}
               className="ui-meta rounded font-semibold underline underline-offset-2 outline-none ui-focus ui-focus-sm disabled:no-underline disabled:opacity-50"
             >
-              Save all reviewed{reviewedItems.length ? ` (${reviewedItems.length})` : ""}
+              {reviewedItems.length ? t("memory.section.saveAllReviewedCount", { count: reviewedItems.length }) : t("memory.section.saveAllReviewed")}
             </button>
           </div>
           <ul className="max-h-72 divide-y divide-border overflow-y-auto overscroll-contain">
@@ -460,13 +467,13 @@ export function MemorySection({ workspaceId }: { workspaceId: string }) {
 
       {loadError && (
         <p role="alert" className="ui-meta text-destructive">
-          Couldn't load memory: {loadError}
+          {t("memory.section.loadFailed", { error: loadError })}
         </p>
       )}
 
-      {savedCount === 0 && suggested.length === 0 && !suggest && !loadError && <PanelEmpty>Nothing remembered yet.</PanelEmpty>}
+      {savedCount === 0 && suggested.length === 0 && !suggest && !loadError && <PanelEmpty>{t("memory.section.empty")}</PanelEmpty>}
       {savedCount > 0 && (
-        <PanelList label="Memory items" noun="memory items" count={savedCount} onShowAll={() => setShowAll(true)}>
+        <PanelList label={t("memory.section.listLabel")} noun={t("memory.section.listNoun")} count={savedCount} onShowAll={() => setShowAll(true)}>
           {saved.map((m) => row(m, false))}
         </PanelList>
       )}
@@ -474,14 +481,14 @@ export function MemorySection({ workspaceId }: { workspaceId: string }) {
       <div className="flex items-center gap-1 pt-0.5">
         <Switch
           checked={!!detail?.suggest_memory}
-          onChange={(on) => void update(workspaceId, { suggest_memory: on }).catch((e) => showToast(`Couldn't change it: ${messageOf(e)}`, "error"))}
-          label="Suggest after meetings"
+          onChange={(on) => void update(workspaceId, { suggest_memory: on }).catch((e) => showToast(t("memory.section.changeFailed", { error: messageOf(e) }), "error"))}
+          label={t("memory.section.suggestAfterMeetings")}
         />
-        <InfoTip label="About suggesting after meetings">
-          {`After a meeting here, its transcript goes to ${modelName} in up to 4 calls (a very long meeting keeps its start and end). It proposes up to 8 items. Nothing is kept until you save it.`}
+        <InfoTip label={t("memory.section.aboutSuggesting")}>
+          {t("memory.section.suggestingInfo", { model: modelName })}
         </InfoTip>
-        <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setChoosingModel(true)} aria-label={`Model for suggestions: ${modelName}`} aria-haspopup="dialog">
-          Model
+        <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setChoosingModel(true)} aria-label={t("memory.section.modelFor", { model: modelName })} aria-haspopup="dialog">
+          {t("memory.section.model")}
         </Button>
       </div>
       {memoryModel.error && (
@@ -490,14 +497,14 @@ export function MemorySection({ workspaceId }: { workspaceId: string }) {
         </p>
       )}
 
-      <Dialog open={choosingModel} onClose={() => setChoosingModel(false)} title="Model for memory suggestions" description="Used for this and every later suggestion.">
-        <ModelField label="Model for memory suggestions" value={memoryModel.value} onChange={(v) => void memoryModel.change(v)} />
+      <Dialog open={choosingModel} onClose={() => setChoosingModel(false)} title={t("memory.model.dialogTitle")} description={t("memory.model.dialogDescription")}>
+        <ModelField label={t("memory.model.dialogTitle")} value={memoryModel.value} onChange={(v) => void memoryModel.change(v)} />
       </Dialog>
       <ShowAllDialog
         open={showAll}
         onClose={() => setShowAll(false)}
-        title="Memory"
-        noun="memory"
+        title={t("memory.section.showAllTitle")}
+        noun={t("memory.section.showAllNoun")}
         items={saved}
         keyOf={(m) => m.id}
         textOf={(m) => `${m.title} ${m.text} ${memoryLook(m.kind).word}`}
@@ -519,14 +526,14 @@ export function MemorySection({ workspaceId }: { workspaceId: string }) {
       <ConfirmDialog
         open={forgetting !== null}
         tone="danger"
-        title={`Forget ${forgetting ? displayText(forgetting.title) : ""}?`}
-        body="It is deleted from this workspace's memory and the AI stops using it."
-        confirmLabel="Forget"
-        cancelLabel="Keep"
+        title={t("memory.section.forgetTitle", { title: forgetting ? displayText(forgetting.title) : "" })}
+        body={t("memory.section.forgetBody")}
+        confirmLabel={t("memory.section.forgetConfirm")}
+        cancelLabel={t("memory.section.forgetKeep")}
         onConfirm={() => {
           const m = forgetting;
           setForgetting(null);
-          if (m) void forget(m).catch((e) => showToast(`Couldn't forget it: ${messageOf(e)}`, "error"));
+          if (m) void forget(m).catch((e) => showToast(t("memory.section.forgetFailed", { error: messageOf(e) }), "error"));
         }}
         onCancel={() => setForgetting(null)}
       />

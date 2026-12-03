@@ -3,6 +3,7 @@ import { ContextWave, formatTokens, CONTEXT_LAYER_NAMES, type ContextSelection }
 import { getContextBudget, listWorkspaceChats, previewChatContext } from "../lib/ipc";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { useWorkspaceChatStore } from "../stores/workspaceChatStore";
+import i18n, { useT } from "../i18n";
 import type { ContextBar, ContextBudget, ContextReport, WorkspaceDetail } from "../lib/types";
 
 /** Used only until the backend has said what the default model gets (or when it cannot). */
@@ -18,7 +19,7 @@ export function libraryEstimate(detail: Pick<WorkspaceDetail, "instructions" | "
   if (!detail) return [];
   const bars: ContextBar[] = [];
   const instr = Math.ceil(detail.instructions.length / 4);
-  if (instr > 0) bars.push({ id: "instructions", layer: "instructions", title: "Instructions", tokens: instr, relevance: 1, pinned: true, included: true });
+  if (instr > 0) bars.push({ id: "instructions", layer: "instructions", title: i18n.t("workspace:contextMeter.instructionsBar"), tokens: instr, relevance: 1, pinned: true, included: true });
   for (const i of detail.items) {
     if (i.kind === "server" || !i.tokens || i.status === "missing" || i.status === "off" || i.status === "error") continue;
     bars.push({
@@ -42,6 +43,7 @@ import { IndexingNote } from "./IndexingNote";
  * estimate; without a chat there is nothing to estimate yet.
  */
 export function ContextMeter({ workspaceId }: { workspaceId: string }) {
+  const t = useT("workspace");
   const revision = useWorkspaceStore((s) => s.revision);
   const detail = useWorkspaceStore((s) => s.details[workspaceId]);
   const [state, setState] = useState<{ report: ContextReport | null; chat: boolean; error: string | null }>({
@@ -89,25 +91,25 @@ export function ContextMeter({ workspaceId }: { workspaceId: string }) {
   const estimate = useMemo(() => libraryEstimate(detail), [detail]);
   const estimated = estimate.reduce((n, b) => n + b.tokens, 0);
   return (
-    <section aria-label="What the AI would see" className="space-y-2">
-      <h3 className="ui-section text-foreground">Context</h3>
+    <section aria-label={t("contextMeter.label")} className="space-y-2">
+      <h3 className="ui-section text-foreground">{t("contextMeter.title")}</h3>
       <IndexingNote workspaceId={workspaceId} />
-      {state.error && <p className={`${hintClass} text-destructive`}>Couldn't estimate the context: {state.error}</p>}
+      {state.error && <p className={`${hintClass} text-destructive`}>{t("contextMeter.error", { error: state.error })}</p>}
       {!report && !state.error && !state.chat && (
         <>
           {estimate.length > 0 ? (
             <>
               <ContextWave bars={estimate} window={fallback?.window ?? ESTIMATE_WINDOW} budget={fallback?.budget ?? ESTIMATE_BUDGET} height={52} />
               <p className={hintClass}>
-                About {formatTokens(estimated)} tokens from the instructions and files. Meetings and the conversation join in when you ask something.
+                {t("contextMeter.estimate", { tokens: formatTokens(estimated) })}
               </p>
             </>
           ) : (
-            <p className={hintClass}>No files or instructions yet. The first question shows how much of the AI's window it would use.</p>
+            <p className={hintClass}>{t("contextMeter.empty")}</p>
           )}
         </>
       )}
-      {!report && !state.error && state.chat && <p className={hintClass}>Estimating</p>}
+      {!report && !state.error && state.chat && <p className={hintClass}>{t("contextMeter.estimating")}</p>}
       {report && (
         <>
           <ContextWave bars={report.bars} window={report.window} budget={report.budget} used={report.used} layers={report.layers} onSelect={setSelection} height={52} />

@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useCallLogStore } from "../stores/callLogStore";
-import { getModeLabel } from "../lib/utils";
+import { Tooltip } from "../ui";
+import { useFormat, useT } from "../i18n";
 import { formatDuration } from "../lib/agentUsage";
 import { entryFirstTokenMs, isClaudeEntry } from "./stats";
 import type { LogEntry, IntelligenceMode } from "../lib/types";
@@ -38,10 +39,10 @@ const MODE_COLORS: Record<
 // -- Context source badges ---------------------------------------------------
 
 const SOURCE_BADGES = [
-  { key: "includeTranscript" as const, label: "T", color: "text-success/70 bg-success/10", title: "Transcript" },
-  { key: "includeRag" as const, label: "R", color: "text-info/70 bg-info/10", title: "Document Excerpts" },
-  { key: "includeInstructions" as const, label: "I", color: "text-warning/70 bg-warning/10", title: "Instructions" },
-  { key: "includeQuestion" as const, label: "Q", color: "text-destructive/70 bg-destructive/10", title: "Question" },
+  { key: "includeTranscript" as const, id: "transcript", color: "text-success/70 bg-success/10" },
+  { key: "includeRag" as const, id: "rag", color: "text-info/70 bg-info/10" },
+  { key: "includeInstructions" as const, id: "instructions", color: "text-warning/70 bg-warning/10" },
+  { key: "includeQuestion" as const, id: "question", color: "text-destructive/70 bg-destructive/10" },
 ];
 
 // -- Compact entry row -------------------------------------------------------
@@ -52,6 +53,8 @@ interface Props {
 }
 
 export function CallLogEntry({ entry, isSelected }: Props) {
+  const t = useT("calllog");
+  const fmt = useFormat();
   const setExpanded = useCallLogStore((s) => s.setExpandedEntry);
   const colors = MODE_COLORS[entry.mode] ?? MODE_COLORS.Assist;
 
@@ -60,11 +63,19 @@ export function CallLogEntry({ entry, isSelected }: Props) {
   }, [entry.id, setExpanded]);
 
   const firstTokenMs = entryFirstTokenMs(entry);
-  const timeStr = new Date(entry.timestamp).toLocaleTimeString([], {
+  const timeStr = fmt.date(entry.timestamp, {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
   });
+  const modeLabel = t(`mode.${entry.mode}`);
+  const modelName = `${entry.provider}/${entry.model.split(":")[0].split("/").pop()}`;
+  const latencyTip =
+    entry.latencyMs == null
+      ? ""
+      : firstTokenMs != null
+        ? t("entry.answeredInFirst", { total: formatDuration(entry.latencyMs), first: formatDuration(firstTokenMs) })
+        : t("entry.answeredIn", { total: formatDuration(entry.latencyMs) });
 
   return (
     <button
@@ -76,40 +87,34 @@ export function CallLogEntry({ entry, isSelected }: Props) {
       }`}
     >
       {/* Status indicator */}
-      <span className="flex shrink-0" title={entry.errorMessage ?? undefined}>
-        <StatusDot status={entry.status} dotColor={colors.dot} />
-      </span>
+      <Tooltip content={entry.errorMessage ?? ""} disabled={!entry.errorMessage}>
+        <span className="flex shrink-0">
+          <StatusDot status={entry.status} dotColor={colors.dot} />
+        </span>
+      </Tooltip>
 
       {/* Mode badge */}
-      <span
-        className={`shrink-0 max-w-[100px] truncate rounded px-1.5 py-0.5 text-xs font-semibold ${colors.badge}`}
-        title={getModeLabel(entry.mode)}
-      >
-        {getModeLabel(entry.mode)}
-      </span>
+      <Tooltip content={modeLabel}>
+        <span className={`shrink-0 max-w-[100px] truncate rounded px-1.5 py-0.5 text-xs font-semibold ${colors.badge}`}>
+          {modeLabel}
+        </span>
+      </Tooltip>
 
       {/* Context source badges */}
       <div className="flex items-center gap-px shrink-0">
-        {SOURCE_BADGES.map(({ key, label, color, title }) =>
+        {SOURCE_BADGES.map(({ key, id, color }) =>
           entry[key] ? (
-            <span
-              key={key}
-              className={`rounded px-1 py-px text-meta font-bold ${color}`}
-              title={title}
-            >
-              {label}
-            </span>
+            <Tooltip key={key} content={t(`source.${id}.name`)}>
+              <span className={`rounded px-1 py-px text-meta font-bold ${color}`}>{t(`source.${id}.letter`)}</span>
+            </Tooltip>
           ) : null
         )}
       </div>
 
       {/* Provider/Model */}
-      <span
-        className="min-w-0 flex-1 max-w-[80px] truncate text-xs text-muted-foreground"
-        title={`${entry.provider}/${entry.model.split(":")[0].split("/").pop()}`}
-      >
-        {entry.provider}/{entry.model.split(":")[0].split("/").pop()}
-      </span>
+      <Tooltip content={modelName}>
+        <span className="min-w-0 flex-1 max-w-[80px] truncate text-xs text-muted-foreground">{modelName}</span>
+      </Tooltip>
 
       {entry.stalled && (
         <span className="shrink-0 text-meta text-destructive/70">{entry.errorMessage}</span>
@@ -117,20 +122,14 @@ export function CallLogEntry({ entry, isSelected }: Props) {
 
       {/* Latency: first words · whole answer */}
       {entry.latencyMs != null && (
-        <span
-          className="shrink-0 text-xs tabular-nums text-muted-foreground/70"
-          title={
-            firstTokenMs != null
-              ? `Answered in ${formatDuration(entry.latencyMs)} — first words after ${formatDuration(firstTokenMs)}`
-              : `Answered in ${formatDuration(entry.latencyMs)}`
-          }
-          data-testid="entry-latency"
-        >
-          {firstTokenMs != null && (
-            <span className="text-muted-foreground/50">{formatDuration(firstTokenMs)} · </span>
-          )}
-          {formatDuration(entry.latencyMs)}
-        </span>
+        <Tooltip content={latencyTip}>
+          <span className="shrink-0 text-xs tabular-nums text-muted-foreground/70" data-testid="entry-latency">
+            {firstTokenMs != null && (
+              <span className="text-muted-foreground/50">{formatDuration(firstTokenMs)} · </span>
+            )}
+            {formatDuration(entry.latencyMs)}
+          </span>
+        </Tooltip>
       )}
 
       {/* Timestamp */}
@@ -140,12 +139,11 @@ export function CallLogEntry({ entry, isSelected }: Props) {
 
       {/* Temperature (Claude ignores it) */}
       {entry.temperature != null && !isClaudeEntry(entry) && (
-        <span
-          className="shrink-0 text-meta tabular-nums text-muted-foreground/50"
-          title={`Temperature: ${entry.temperature}`}
-        >
-          {entry.temperature.toFixed(1)}&deg;
-        </span>
+        <Tooltip content={t("entry.temperature", { value: entry.temperature })}>
+          <span className="shrink-0 text-meta tabular-nums text-muted-foreground/50">
+            {entry.temperature.toFixed(1)}&deg;
+          </span>
+        </Tooltip>
       )}
     </button>
   );

@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import i18n from "../i18n";
 import type { DbBackup, DbProblem, DbProblemKind, RetryOpenResult } from "../lib/types";
 
 // The recovery calls and types of this screen, in one place.
@@ -25,9 +26,19 @@ export function fileNameOf(path: string): string {
   return path.split(/[\\/]/).filter(Boolean).pop() ?? path;
 }
 
+// The words are read when the screen draws (getters), so a language switch shows at once.
+const problemCopy = (kind: DatabaseProblemKind) => ({
+  get title() {
+    return i18n.t(`workspace:dbProblem.kind.${kind}.title`);
+  },
+  get what() {
+    return i18n.t(`workspace:dbProblem.kind.${kind}.what`);
+  },
+});
+
 export const PROBLEM_COPY: Record<DatabaseProblemKind, { title: string; what: string }> = {
-  unreadable: { title: "NexQ couldn't open your meetings", what: "The file that holds them couldn't be read." },
-  newer: { title: "Your meetings were saved by a newer NexQ", what: "This version is older than the one that last used them, so it leaves them alone." },
-  upgrade_failed: { title: "NexQ couldn't finish updating your data", what: "Bringing your meetings up to this version didn't complete." },
-  locked: { title: "Your meetings are in use", what: "Another NexQ or program is using the file right now." },
+  unreadable: problemCopy("unreadable"),
+  newer: problemCopy("newer"),
+  upgrade_failed: problemCopy("upgrade_failed"),
+  locked: problemCopy("locked"),
 };

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useT } from "../../i18n";
 import { EMPTY_SESSION, useWorkspaceChatStore } from "../../stores/workspaceChatStore";
 
 /**
@@ -7,6 +8,7 @@ import { EMPTY_SESSION, useWorkspaceChatStore } from "../../stores/workspaceChat
  * that needs an answer. Errors, a stopped answer and a removed one are announced by their own notes. Two visually hidden live regions; the answer text itself is not one.
  */
 export function ChatAnnouncer({ chatId }: { chatId: string | null }) {
+  const t = useT("chat");
   const turn = useWorkspaceChatStore((s) => (chatId ? (s.sessions[chatId] ?? EMPTY_SESSION).turn : null));
   const messageCount = useWorkspaceChatStore((s) => (chatId ? (s.sessions[chatId] ?? EMPTY_SESSION).messages.length : 0));
   const [polite, setPolite] = useState("");
@@ -22,10 +24,10 @@ export function ChatAnnouncer({ chatId }: { chatId: string | null }) {
 
   useEffect(() => {
     if (status === "waiting" || status === "streaming") {
-      if (!wasBusy.current) setPolite("Answering");
+      if (!wasBusy.current) setPolite(t("announcer.answering"));
       wasBusy.current = true;
     } else if (status === "stopping") {
-      setPolite("Stopping");
+      setPolite(t("announcer.stopping"));
     } else if (status === "stopped" || status === "failed" || status === "removed") {
       // These already speak for themselves: the note on screen is a status or an alert.
       wasBusy.current = false;
@@ -33,7 +35,7 @@ export function ChatAnnouncer({ chatId }: { chatId: string | null }) {
       // The answer ended into a saved message.
       wasBusy.current = false;
       const n = tools.current;
-      setPolite(n > 0 ? `Answer ready. It used ${n} ${n === 1 ? "tool" : "tools"}.` : "Answer ready.");
+      setPolite(n > 0 ? t("announcer.readyWithTools", { count: n }) : t("announcer.ready"));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
@@ -52,7 +54,7 @@ export function ChatAnnouncer({ chatId }: { chatId: string | null }) {
     for (const a of pending) {
       if (asked.current.has(a.approvalId)) continue;
       asked.current.add(a.approvalId);
-      setAssertive(`A tool needs your answer: ${a.tool} on ${a.server}. Allow once or deny.`);
+      setAssertive(t("announcer.toolNeedsAnswer", { tool: a.tool, server: a.server }));
     }
   }, [pending]);
 

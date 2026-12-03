@@ -21,6 +21,7 @@ import {
   preloadForWindow,
 } from "./lazyViews";
 import { showToast } from "./stores/toastStore";
+import i18n, { useT } from "./i18n";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { UpdateReadyToast } from "./components/UpdateToast";
 import { StoreRecoveryNotice } from "./components/StoreRecoveryNotice";
@@ -64,6 +65,7 @@ preloadForWindow();
 const Quiet = ({ children }: { children: React.ReactNode }) => <Suspense fallback={null}>{children}</Suspense>;
 
 function App() {
+  const t = useT("app");
   const currentView = useMeetingStore((s) => s.currentView);
   const isDemoActive = useDemoStore((s) => s.isDemoActive);
   const pickerOpen = useDemoStore((s) => s.pickerOpen);
@@ -411,7 +413,7 @@ function App() {
       useMeetingStore.getState().endMeetingFlow({ everyWindow: true }).catch((err) => {
         console.error("[App] Tray stop meeting failed:", err);
         // The meeting stays open (e.g. transcript lines not saved yet): say why.
-        showToast(err instanceof Error ? err.message : "Couldn't end meeting", "error");
+        showToast(err instanceof Error ? err.message : i18n.t("app:app.couldntEndMeeting"), "error");
       });
     }).then((unlisten) => unlisteners.push(unlisten));
 
@@ -480,7 +482,7 @@ function App() {
             <div className="h-8 w-8 rounded-xl bg-primary/10 flex items-center justify-center">
               <div className="h-3 w-3 rounded-full bg-primary/40 animate-pulse" />
             </div>
-            <div className="text-sm text-muted-foreground">Starting NexQ...</div>
+            <div className="text-sm text-muted-foreground">{t("app.starting")}</div>
           </div>
         )}
       </div>
@@ -496,9 +498,9 @@ function App() {
   if (isOverlayWindow) {
     return (
       <div className="h-screen w-screen overflow-hidden bg-transparent text-foreground">
-        <ErrorBoundary fallbackMessage="NexQ encountered an error">
+        <ErrorBoundary fallbackMessage={t("app.errorApp")}>
           {currentView === "overlay" && (
-            <ErrorBoundary fallbackMessage="Failed to load overlay">
+            <ErrorBoundary fallbackMessage={t("app.errorOverlay")}>
               {/* key on the meeting id → remounts overlay UI per meeting so local
                   state (open panels, tabs, layout mode) does not carry over */}
               <Quiet>
@@ -526,30 +528,30 @@ function App() {
 
   return (
     <div className={`h-screen w-screen overflow-hidden text-foreground ${resolvedView === "overlay" ? "bg-transparent" : "bg-background"}`}>
-      <ErrorBoundary fallbackMessage="NexQ encountered an error">
+      <ErrorBoundary fallbackMessage={t("app.errorApp")}>
         {resolvedView === "overlay" && isDemoActive && (
-          <ErrorBoundary fallbackMessage="Failed to load overlay">
+          <ErrorBoundary fallbackMessage={t("app.errorOverlay")}>
             <Quiet>
               <OverlayLayout key={activeMeetingId || "no-meeting"} />
             </Quiet>
           </ErrorBoundary>
         )}
         {(resolvedView === "launcher" || (resolvedView === "overlay" && !isDemoActive)) && (
-          <ErrorBoundary fallbackMessage="Failed to load launcher">
+          <ErrorBoundary fallbackMessage={t("app.errorLauncher")}>
             <Quiet>
               <LauncherView />
             </Quiet>
           </ErrorBoundary>
         )}
         {resolvedView === "wizard" && (
-          <ErrorBoundary fallbackMessage="Failed to load setup wizard">
+          <ErrorBoundary fallbackMessage={t("app.errorWizard")}>
             <Quiet>
               <FirstRunWizard />
             </Quiet>
           </ErrorBoundary>
         )}
         {resolvedView === "settings" && (
-          <ErrorBoundary fallbackMessage="Failed to load settings">
+          <ErrorBoundary fallbackMessage={t("app.errorSettings")}>
             <Quiet>
               <SettingsOverlay />
             </Quiet>

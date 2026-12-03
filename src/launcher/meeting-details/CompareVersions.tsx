@@ -6,6 +6,7 @@ import type { Speaker, TranscriptVersion, TranscriptVersionLine } from "../../li
 import { compareOnMeetingClock, type ComparedRow, type MarkedWord } from "../../lib/wordDiff";
 import { defaultRemoteSpeakerName } from "../../lib/speakerLabels";
 import { formatTimestamp, getSpeakerLabel } from "../../lib/utils";
+import { useT } from "../../i18n";
 import { versionName } from "./versionText";
 
 /** "User" -> "You", "Them" + tag S2 -> "Speaker 2". */
@@ -20,6 +21,7 @@ function speakerOf(line: TranscriptVersionLine): string {
  * ones underlined, replaced ones underlined with a wave.
  */
 export function MarkedRuns({ words, side }: { words: MarkedWord[]; side: "left" | "right" }) {
+  const t = useT("meetingTranscript");
   const runs: { kind: MarkedWord["kind"]; text: string }[] = [];
   for (const w of words) {
     const last = runs[runs.length - 1];
@@ -36,7 +38,7 @@ export function MarkedRuns({ words, side }: { words: MarkedWord[]; side: "left" 
             <span key={i}>
               {gap}
               <del data-kind="remove" className="rounded-sm bg-destructive/10 px-px text-foreground line-through decoration-destructive decoration-2">
-                <span className="sr-only">Only in {side === "left" ? "this version" : "the other"}, removed: </span>
+                <span className="sr-only">{side === "left" ? t("compare.onlyInThisRemoved") : t("compare.onlyInOtherRemoved")} </span>
                 {run.text}
               </del>
             </span>
@@ -46,7 +48,7 @@ export function MarkedRuns({ words, side }: { words: MarkedWord[]; side: "left" 
             <span key={i}>
               {gap}
               <ins data-kind="add" className="rounded-sm bg-success/15 px-px text-foreground underline decoration-success decoration-2 underline-offset-[3px]">
-                <span className="sr-only">Added: </span>
+                <span className="sr-only">{t("compare.addedPrefix")} </span>
                 {run.text}
               </ins>
             </span>
@@ -55,7 +57,7 @@ export function MarkedRuns({ words, side }: { words: MarkedWord[]; side: "left" 
           <span key={i}>
             {gap}
             <mark data-kind="change" className="rounded-sm bg-warning/15 px-px text-foreground underline decoration-warning decoration-wavy decoration-1 underline-offset-[3px]">
-              <span className="sr-only">Changed: </span>
+              <span className="sr-only">{t("compare.changedPrefix")} </span>
               {run.text}
             </mark>
           </span>
@@ -66,7 +68,8 @@ export function MarkedRuns({ words, side }: { words: MarkedWord[]; side: "left" 
 }
 
 function Cell({ lines, words, side }: { lines: TranscriptVersionLine[]; words: MarkedWord[]; side: "left" | "right" }) {
-  if (lines.length === 0) return <span className="text-muted-foreground">Nothing here</span>;
+  const t = useT("meetingTranscript");
+  if (lines.length === 0) return <span className="text-muted-foreground">{t("compare.nothingHere")}</span>;
   // The speakers of the lines in this stretch, then the words with their marks.
   const speakers = Array.from(new Set(lines.map(speakerOf))).join(", ");
   return (
@@ -100,7 +103,8 @@ export function CompareVersions({ open, onClose, meetingId, meetingStartMs, vers
   const [leftId, setLeftId] = useState<string | null>(startLeft);
   const [rightId, setRightId] = useState<string | null>(startRight);
   const [loaded, setLoaded] = useState<Record<string, TranscriptVersionLine[]>>({});
-  const [error, setError] = useState<string | null>(null);
+  const t = useT("meetingTranscript");
+  const [error, setError] = useState(false);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const rowRefs = useRef<(HTMLTableRowElement | null)[]>([]);
   const captionId = useId();
@@ -123,7 +127,7 @@ export function CompareVersions({ open, onClose, meetingId, meetingStartMs, vers
           if (!cancelled) setLoaded((prev) => ({ ...prev, [id]: lines }));
         })
         .catch(() => {
-          if (!cancelled) setError("Couldn't read one of the transcripts.");
+          if (!cancelled) setError(true);
         });
     }
     return () => {
@@ -135,7 +139,7 @@ export function CompareVersions({ open, onClose, meetingId, meetingStartMs, vers
   const right = rightId ? loaded[rightId] : undefined;
   const comparison = useMemo(() => (left && right ? compareOnMeetingClock(left, right, meetingStartMs) : null), [left, right, meetingStartMs]);
   const differing = useMemo(() => (comparison ? comparison.rows.map((r, i) => (r.diff.differ > 0 ? i : -1)).filter((i) => i >= 0) : []), [comparison]);
-  const options = useMemo(() => versions.map((v) => ({ value: v.id, label: versionName(v), description: v.is_active ? "In use" : undefined })), [versions]);
+  const options = useMemo(() => versions.map((v) => ({ value: v.id, label: versionName(v), description: v.is_active ? t("versions.inUse") : undefined })), [versions, t]);
 
   // Where the last jump went: pressing a button moves focus to the button, so the row is remembered here.
   const cursor = useRef(-1);
@@ -163,47 +167,47 @@ export function CompareVersions({ open, onClose, meetingId, meetingStartMs, vers
     <ModalLayer
       open={open}
       onClose={onClose}
-      title="Compare transcripts"
-      description="The two transcripts are lined up by when things were said. Capitals and punctuation do not count as differences."
+      title={t("compare.title")}
+      description={t("compare.description")}
       placement="center"
       className="h-[min(46rem,100%)] max-w-6xl"
-      footer={<Button onClick={onClose}>Close</Button>}
+      footer={<Button onClick={onClose}>{t("compare.close")}</Button>}
     >
       <div className="flex h-full min-h-0 flex-col gap-3">
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <span className="ui-meta mb-1 block font-medium text-muted-foreground">Left</span>
-            <Select label="Left transcript" value={leftId} onChange={setLeftId} options={options} />
+            <span className="ui-meta mb-1 block font-medium text-muted-foreground">{t("compare.left")}</span>
+            <Select label={t("compare.leftLabel")} value={leftId} onChange={setLeftId} options={options} />
           </div>
           <div>
-            <span className="ui-meta mb-1 block font-medium text-muted-foreground">Right</span>
-            <Select label="Right transcript" value={rightId} onChange={setRightId} options={options} />
+            <span className="ui-meta mb-1 block font-medium text-muted-foreground">{t("compare.right")}</span>
+            <Select label={t("compare.rightLabel")} value={rightId} onChange={setRightId} options={options} />
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <p role="status" data-testid="compare-header" className="ui-section text-foreground">
-            {error ?? (comparison ? comparison.header : leftId && rightId && leftId === rightId ? "These are the same transcript." : "Comparing…")}
+            {error ? t("compare.readFailed") : comparison ? comparison.header : leftId && rightId && leftId === rightId ? t("compare.sameTranscript") : t("compare.comparing")}
           </p>
-          <ul aria-label="How differences are marked" className="ui-meta flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
+          <ul aria-label={t("compare.legend")} className="ui-meta flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
             <li>
-              <del className="rounded-sm bg-destructive/10 px-1 text-foreground line-through decoration-destructive decoration-2">removed</del>
+              <del className="rounded-sm bg-destructive/10 px-1 text-foreground line-through decoration-destructive decoration-2">{t("compare.removed")}</del>
             </li>
             <li>
-              <ins className="rounded-sm bg-success/15 px-1 text-foreground underline decoration-success decoration-2 underline-offset-[3px]">added</ins>
+              <ins className="rounded-sm bg-success/15 px-1 text-foreground underline decoration-success decoration-2 underline-offset-[3px]">{t("compare.added")}</ins>
             </li>
             <li>
-              <mark className="rounded-sm bg-warning/15 px-1 text-foreground underline decoration-warning decoration-wavy decoration-1 underline-offset-[3px]">changed</mark>
+              <mark className="rounded-sm bg-warning/15 px-1 text-foreground underline decoration-warning decoration-wavy decoration-1 underline-offset-[3px]">{t("compare.changed")}</mark>
             </li>
           </ul>
           <div className="ml-auto flex items-center gap-1.5">
             <Button size="sm" onClick={() => jump(-1)} disabled={differing.length === 0}>
               <ArrowUp className="h-3 w-3" aria-hidden="true" />
-              Previous difference
+              {t("compare.previousDifference")}
             </Button>
             <Button size="sm" onClick={() => jump(1)} disabled={differing.length === 0}>
               <ArrowDown className="h-3 w-3" aria-hidden="true" />
-              Next difference
+              {t("compare.nextDifference")}
             </Button>
           </div>
         </div>
@@ -217,12 +221,12 @@ export function CompareVersions({ open, onClose, meetingId, meetingStartMs, vers
         >
           <table className="w-full table-fixed border-collapse text-left">
             <caption id={captionId} className="sr-only">
-              The two transcripts, one row for each stretch of time
+              {t("compare.caption")}
             </caption>
             <thead className="sticky top-0 z-10 bg-popover">
               <tr className="border-b border-border">
                 <th scope="col" className="ui-meta w-16 px-3 py-2 font-medium text-muted-foreground">
-                  Time
+                  {t("compare.time")}
                 </th>
                 <th scope="col" className="ui-meta px-3 py-2 font-medium text-muted-foreground">
                   {versionName(versions.find((v) => v.id === leftId))}
@@ -246,7 +250,7 @@ export function CompareVersions({ open, onClose, meetingId, meetingStartMs, vers
                 >
                   <th scope="row" className="ui-meta px-3 py-2 align-top font-normal tabular-nums text-muted-foreground">
                     {timeOf(row)}
-                    {row.diff.differ > 0 && <span className="sr-only"> (differs)</span>}
+                    {row.diff.differ > 0 && <span className="sr-only"> {t("compare.differs")}</span>}
                   </th>
                   <td className="px-3 py-2">
                     <Cell lines={row.left} words={row.diff.left} side="left" />
@@ -258,7 +262,7 @@ export function CompareVersions({ open, onClose, meetingId, meetingStartMs, vers
               ))}
             </tbody>
           </table>
-          {comparison && comparison.rows.length === 0 && <p className="ui-body p-4 text-muted-foreground">Neither transcript has any lines.</p>}
+          {comparison && comparison.rows.length === 0 && <p className="ui-body p-4 text-muted-foreground">{t("compare.neitherHasLines")}</p>}
         </div>
       </div>
     </ModalLayer>

@@ -6,6 +6,7 @@ import { useMeetingStore } from "../../stores/meetingStore";
 import { showToast } from "../../stores/toastStore";
 import { KEEP_TOOLTIP } from "../../lib/retentionConfig";
 import { Tooltip } from "../../ui";
+import i18n, { useT, useFormat } from "../../i18n";
 import { formatRelativeTime, formatDurationLong } from "../../lib/utils";
 import { MoveMeetingMenu } from "../../workspace/MoveMeetingMenu";
 import { SuggestFromMeeting } from "../../memory/SuggestFromMeeting";
@@ -37,6 +38,8 @@ export function MeetingHeader({
   onBack,
   onTitleChanged,
 }: MeetingHeaderProps) {
+  const t = useT("meeting");
+  const fmt = useFormat();
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(meeting.title);
   const [isSaving, setIsSaving] = useState(false);
@@ -91,7 +94,7 @@ export function MeetingHeader({
     } catch (err) {
       console.error("[MeetingHeader] Couldn't change the pin:", err);
       setKept(!next);
-      showToast(next ? "Couldn't keep this meeting. Try again." : "Couldn't unpin this meeting. Try again.", "error");
+      showToast(i18n.t(next ? "meeting:header.keepFailed" : "meeting:header.unpinFailed"), "error");
     }
   }, [kept, meeting.id, loadRecentMeetings]);
 
@@ -110,19 +113,21 @@ export function MeetingHeader({
 
   const durationDisplay = meeting.duration_seconds
     ? formatDurationLong(meeting.duration_seconds * 1000)
-    : "In progress";
+    : t("header.inProgress");
 
   return (
     <div className="border-b border-border/20">
       {/* Row 1: Back + Title + Layout toggle */}
       <div className="flex items-center gap-3 px-5 pt-3 pb-1.5">
-        <button
-          onClick={onBack}
-          className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground cursor-pointer"
-          aria-label="Go back"
-        >
-          <ArrowLeft className="h-4.5 w-4.5" aria-hidden="true" />
-        </button>
+        <Tooltip content={t("header.back")}>
+          <button
+            onClick={onBack}
+            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground cursor-pointer"
+            aria-label={t("header.back")}
+          >
+            <ArrowLeft className="h-4.5 w-4.5" aria-hidden="true" />
+          </button>
+        </Tooltip>
 
         <div className="group min-w-0 flex-1">
           {isEditing ? (
@@ -138,12 +143,16 @@ export function MeetingHeader({
                 maxLength={200}
                 className="flex-1 rounded-lg border border-primary/30 bg-background px-3 py-1 text-sm font-semibold text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary/20"
               />
-              <button onClick={handleSaveEdit} disabled={isSaving} className="rounded-md p-1.5 text-success hover:bg-success/10 disabled:opacity-50 cursor-pointer" aria-label="Save title">
-                <Check className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <button onClick={handleCancelEdit} className="rounded-md p-1.5 text-muted-foreground hover:bg-secondary cursor-pointer" aria-label="Cancel editing">
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
+              <Tooltip content={t("header.saveTitle")}>
+                <button onClick={handleSaveEdit} disabled={isSaving} className="rounded-md p-1.5 text-success hover:bg-success/10 disabled:opacity-50 cursor-pointer" aria-label={t("header.saveTitle")}>
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </Tooltip>
+              <Tooltip content={t("header.cancelEditing")}>
+                <button onClick={handleCancelEdit} className="rounded-md p-1.5 text-muted-foreground hover:bg-secondary cursor-pointer" aria-label={t("header.cancelEditing")}>
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </Tooltip>
             </div>
           ) : (
             <div className="flex items-center gap-2 cursor-pointer" onClick={handleStartEdit}>
@@ -156,7 +165,7 @@ export function MeetingHeader({
             <span>&middot;</span>
             <span>{durationDisplay}</span>
             <span>&middot;</span>
-            <span>{meeting.transcript.length} segments</span>
+            <span>{t("header.segments", { count: meeting.transcript.length })}</span>
           </div>
         </div>
 
@@ -173,7 +182,7 @@ export function MeetingHeader({
               }`}
             >
               <Pin className="h-3.5 w-3.5" fill={kept ? "currentColor" : "none"} aria-hidden="true" />
-              {kept ? "Kept" : "Keep"}
+              {kept ? t("header.kept") : t("header.keep")}
             </button>
           </Tooltip>
           <MoveMeetingMenu meetingId={meeting.id} currentWorkspaceId={home} variant="button" onMoved={setHome} />
@@ -182,21 +191,21 @@ export function MeetingHeader({
 
       {/* Row 2: Stats bar */}
       <div className="flex items-center gap-3 px-5 pb-2.5 overflow-x-auto">
-        <Stat icon={<Clock className="h-3.5 w-3.5" />} label="Duration" value={stats.durationDisplay} />
-        <Stat icon={<AlignLeft className="h-3.5 w-3.5" />} label="Words" value={stats.wordCount.toLocaleString()} />
+        <Stat icon={<Clock className="h-3.5 w-3.5" />} label={t("header.stats.duration")} value={stats.durationDisplay} />
+        <Stat icon={<AlignLeft className="h-3.5 w-3.5" />} label={t("header.stats.words")} value={fmt.number(stats.wordCount)} />
         {stats.wordsPerMinute > 0 && (
-          <Stat icon={<Zap className="h-3.5 w-3.5" />} label="Pace" value={`${stats.wordsPerMinute}/min`} />
+          <Stat icon={<Zap className="h-3.5 w-3.5" />} label={t("header.stats.pace")} value={t("units.perMinute", { value: stats.wordsPerMinute })} />
         )}
         {stats.speakerBreakdown.map((s) => {
           const Icon = s.speaker === "User" || s.speaker === "Interviewer" ? Mic : Volume2;
-          const label = s.speaker === "User" ? "You" : s.speaker;
+          const label = s.speaker === "User" ? t("header.stats.you") : s.speaker;
           return <Stat key={s.speaker} icon={<Icon className={`h-3.5 w-3.5 ${s.color}`} />} label={label} value={`${s.percentage}%`} />;
         })}
         {stats.aiCount > 0 && (
-          <Stat icon={<Brain className="h-3.5 w-3.5" />} label="AI" value={String(stats.aiCount)} />
+          <Stat icon={<Brain className="h-3.5 w-3.5" />} label={t("header.stats.ai")} value={String(stats.aiCount)} />
         )}
         {stats.avgLatencyMs !== null && (
-          <Stat icon={<Timer className="h-3.5 w-3.5" />} label="Latency" value={`${stats.avgLatencyMs}ms`} />
+          <Stat icon={<Timer className="h-3.5 w-3.5" />} label={t("header.stats.latency")} value={t("units.ms", { ms: stats.avgLatencyMs })} />
         )}
       </div>
     </div>

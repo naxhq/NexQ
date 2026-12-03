@@ -41,4 +41,19 @@ describe("title attributes", () => {
     if (STRICT) expect(Object.values(perFolder).flat()).toEqual([]);
     else expect(total).toBeGreaterThanOrEqual(0);
   });
+
+  // Phase 1 of localization cleaned every folder except settings: these stay at zero.
+  it("has none outside settings (overlay, components, launcher, workspace and the feature folders)", () => {
+    const clean = import.meta.glob(
+      [
+        "/src/{overlay,components,launcher,workspace,live-notes,live-brief,talking-points,calllog,context,memory,voiceprint,meeting-prompt,models}/**/*.tsx",
+        "!/src/**/*.test.tsx",
+      ],
+      { query: "?raw", import: "default", eager: true },
+    ) as Record<string, string>;
+    const left = Object.entries(clean).flatMap(([file, text]) =>
+      findTitleAttributes(text).map((hit) => `${file.slice(5)}:${hit.line} <${hit.tag}>`),
+    );
+    expect(left).toEqual([]);
+  });
 });

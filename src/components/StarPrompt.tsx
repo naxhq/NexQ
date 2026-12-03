@@ -5,11 +5,7 @@ import { useStarPrompt } from "../hooks/useStarPrompt";
 import { useToastStore } from "../stores/toastStore";
 import { NEXQ_NEW_ISSUE_URL, NEXQ_REPO_URL } from "../lib/links";
 import { THANKS_CLOSE_MS } from "../lib/starPrompt";
-
-export const STAR_PROMPT_TITLE = "Is NexQ working for you?";
-export const STAR_PROMPT_BODY = "It's free and open source. A star on GitHub helps other people find it.";
-export const STAR_PROMPT_THANKS = "Thanks. GitHub is open in your browser.";
-export const STAR_PROMPT_OPEN_FAILED = "Couldn't open your browser.";
+import { useT } from "../i18n";
 
 const EXIT_MS = 180;
 /** Sits where the update notice does (bottom-14), a little above the footer. */
@@ -31,11 +27,12 @@ export function StarPrompt() {
 
 /** Height ToastContainer takes in the same corner, so the card can stay above it. */
 function toastStackHeight(): number {
-  const stack = document.querySelector('[aria-label="Notifications"]');
+  const stack = document.querySelector("[data-toast-stack]");
   return stack ? stack.getBoundingClientRect().height : 0;
 }
 
 function StarPromptCard({ onAcknowledge, onClose }: { onAcknowledge: () => void; onClose: () => void }) {
+  const t = useT("app");
   const titleId = useId();
   const [phase, setPhase] = useState<Phase>("ask");
   const [openFailed, setOpenFailed] = useState(false);
@@ -60,10 +57,14 @@ function StarPromptCard({ onAcknowledge, onClose }: { onAcknowledge: () => void;
   // Screen readers: a live region has to exist before its text does.
   useEffect(() => {
     const message =
-      phase === "thanks" ? STAR_PROMPT_THANKS : openFailed ? STAR_PROMPT_OPEN_FAILED : `${STAR_PROMPT_TITLE} ${STAR_PROMPT_BODY}`;
+      phase === "thanks"
+        ? t("starPrompt.thanks")
+        : openFailed
+          ? t("starPrompt.openFailed")
+          : `${t("starPrompt.title")} ${t("starPrompt.body")}`;
     const timer = setTimeout(() => setAnnouncement(message), 120);
     return () => clearTimeout(timer);
-  }, [phase, openFailed]);
+  }, [phase, openFailed, t]);
 
   const dismiss = () => {
     if (leaving) return;
@@ -119,15 +120,15 @@ function StarPromptCard({ onAcknowledge, onClose }: { onAcknowledge: () => void;
 
         {phase === "thanks" ? (
           <p id={titleId} className="text-sm font-semibold text-foreground">
-            {STAR_PROMPT_THANKS}
+            {t("starPrompt.thanks")}
           </p>
         ) : (
           <>
             <h2 id={titleId} className="text-sm font-semibold tracking-tight text-foreground">
-              {STAR_PROMPT_TITLE}
+              {t("starPrompt.title")}
             </h2>
-            <p className="mt-1 text-pretty text-xs leading-relaxed text-muted-foreground">{STAR_PROMPT_BODY}</p>
-            {openFailed && <p className="mt-2 text-xs font-medium text-destructive">{STAR_PROMPT_OPEN_FAILED}</p>}
+            <p className="mt-1 text-pretty text-xs leading-relaxed text-muted-foreground">{t("starPrompt.body")}</p>
+            {openFailed && <p className="mt-2 text-xs font-medium text-destructive">{t("starPrompt.openFailed")}</p>}
 
             <div className="mt-4 flex items-center gap-2">
               <button
@@ -135,14 +136,14 @@ function StarPromptCard({ onAcknowledge, onClose }: { onAcknowledge: () => void;
                 onClick={dismiss}
                 className="-ml-1.5 mr-auto rounded-md px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
               >
-                Don't show again
+                {t("starPrompt.dontShowAgain")}
               </button>
               <button
                 type="button"
                 onClick={onFeedback}
                 className="rounded-lg border border-border/60 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
               >
-                Send feedback
+                {t("starPrompt.sendFeedback")}
               </button>
               <button
                 type="button"
@@ -153,7 +154,7 @@ function StarPromptCard({ onAcknowledge, onClose }: { onAcknowledge: () => void;
                   aria-hidden="true"
                   className="h-3.5 w-3.5 fill-transparent transition-[fill] duration-150 group-hover:fill-current group-focus-visible:fill-current"
                 />
-                Star on GitHub
+                {t("starPrompt.star")}
               </button>
             </div>
           </>

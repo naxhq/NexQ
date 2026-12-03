@@ -1,3 +1,4 @@
+import i18n from "../../i18n";
 import { DEFAULT_PANELS, DockState, Layout, LayoutNode, PanelId, newId, normalizeLayout, panelsOf } from "./layoutTree";
 
 /* ------------------------------------------------------------------ presets */
@@ -11,13 +12,8 @@ export const C = (...k: [Tpl, number][]): Tpl => ({ t: "c", k });
 
 export const PRESET_IDS = ["classic", "focus", "notes", "presenter", "everything"] as const;
 export type PresetId = (typeof PRESET_IDS)[number];
-export const PRESET_NAMES: Record<PresetId, string> = {
-  classic: "Classic",
-  focus: "Focus",
-  notes: "Notes",
-  presenter: "Presenter",
-  everything: "Everything",
-};
+/** The preset's name in the UI language (looked up when drawn, so a language switch shows at once). */
+export const presetName = (id: PresetId): string => i18n.t(`overlay:dock.presets.${id}`);
 
 export const TEMPLATES: Record<PresetId, Tpl> = {
   // Today's window: transcript left, assistant right, equal columns.

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type Keyboard
 import { Check, ChevronDown, Search } from "lucide-react";
 import { Portal, anchorOf, placeBox, useDismiss, useMeasured, type Anchor } from "../ui/portal";
 import { cn } from "../lib/utils";
-import { CAPABILITY_TEXT, GROUP_NAMES, TOOLS_OFF_TEXT, choiceKey, toolsOffInChat, useModelCatalog, type ModelChoice, type ProviderSection } from "./catalog";
+import { useT } from "../i18n";
+import { CAPABILITY_TEXT, GROUP_NAMES, toolsOffText, choiceKey, toolsOffInChat, useModelCatalog, type ModelChoice, type ProviderSection } from "./catalog";
 
 export interface ModelPickerProps {
   /** What is chosen now (null = nothing yet). */
@@ -24,6 +25,7 @@ export interface ModelPickerProps {
  * servers, grouped, filterable, each saying what it can use. Our own listbox (no native select).
  */
 export function ModelPicker({ value, onPick, label, children, buttonClassName, onOpenSettings, disabled, showCapabilities = true }: ModelPickerProps) {
+  const t = useT("app");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -146,19 +148,19 @@ export function ModelPicker({ value, onPick, label, children, buttonClassName, o
                 aria-expanded="true"
                 aria-controls={`${uid}-list`}
                 aria-activedescendant={activeId}
-                aria-label={`Filter ${label.toLowerCase()}`}
+                aria-label={t("modelPicker.filterLabel", { label: label.toLowerCase() })}
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
                   setActive(0);
                 }}
                 onKeyDown={onKey}
-                placeholder="Filter models"
+                placeholder={t("modelPicker.filterModels")}
                 className="ui-body min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground/70"
               />
             </div>
             <div id={`${uid}-list`} role="listbox" aria-label={label} className="min-h-0 flex-1 overflow-y-auto py-1">
-              {visible.length === 0 && <p className="ui-body px-3 py-3 text-muted-foreground">No provider is set up yet. Add a key or sign in under LLM providers in settings.</p>}
+              {visible.length === 0 && <p className="ui-body px-3 py-3 text-muted-foreground">{t("modelPicker.noProvider")}</p>}
               {visible.map((s, i) => (
                 <Section
                   key={s.provider}
@@ -205,6 +207,7 @@ function Section({
   onChoose: (m: ModelChoice) => void;
   onOpenSettings?: () => void;
 }) {
+  const t = useT("app");
   const headId = `${uid}-h-${section.provider}`;
   return (
     <>
@@ -217,16 +220,16 @@ function Section({
         <div id={headId} className="px-3 pb-0.5 pt-1.5">
           <span className="ui-body font-semibold text-foreground">{section.label}</span>
           {showCapabilities && (
-            <span className="ui-meta ml-2 text-muted-foreground">{CAPABILITY_TEXT[section.capability]}{toolsOffInChat(section.provider) ? `. ${TOOLS_OFF_TEXT}` : ""}</span>
+            <span className="ui-meta ml-2 text-muted-foreground">{toolsOffInChat(section.provider) ? t("modelPicker.capabilityToolsOff", { capability: CAPABILITY_TEXT[section.capability], toolsOff: toolsOffText() }) : CAPABILITY_TEXT[section.capability]}</span>
           )}
         </div>
-        {section.loading && <p className="ui-meta px-3 py-1 text-muted-foreground">Loading models</p>}
+        {section.loading && <p className="ui-meta px-3 py-1 text-muted-foreground">{t("modelPicker.loading")}</p>}
         {section.error && (
           <p className="ui-meta px-3 py-1 text-muted-foreground">
-            Couldn't list models.{" "}
+            {t("modelPicker.listFailed")}{" "}
             {onOpenSettings && (
               <button type="button" onClick={onOpenSettings} className="rounded text-foreground underline underline-offset-2 outline-none ui-focus ui-focus-sm">
-                Open provider settings
+                {t("modelPicker.openSettings")}
               </button>
             )}
           </p>

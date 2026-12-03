@@ -10,6 +10,7 @@ import { useWorkspaceStore } from "../stores/workspaceStore";
 import { IconButton, Kbd, Portal, Tooltip, useFocusTrap } from "../ui";
 import { TalkingPointsEditor } from "./TalkingPointsEditor";
 import { SaveBadge } from "./NoteEditorPane";
+import { useT } from "../i18n";
 
 export interface TalkingPointsDialogProps {
   workspaceId: string;
@@ -20,6 +21,7 @@ export interface TalkingPointsDialogProps {
 }
 
 export function TalkingPointsDialog({ workspaceId, open, onClose, initialId = null }: TalkingPointsDialogProps) {
+  const t = useT("talkingPoints");
   const boxRef = useRef<HTMLDivElement | null>(null);
   const titleId = `dialog-title-${useId().replace(/:/g, "")}`;
   const workspaceName = useWorkspaceStore((s) => s.workspaces.find((w) => w.id === workspaceId)?.name ?? "");
@@ -62,7 +64,7 @@ export function TalkingPointsDialog({ workspaceId, open, onClose, initialId = nu
                 </>
               )}
               <h2 id={titleId} className="ui-dialog-title shrink-0">
-                Talking points
+                {t("dialog.title")}
               </h2>
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-3">
@@ -70,11 +72,11 @@ export function TalkingPointsDialog({ workspaceId, open, onClose, initialId = nu
               <Tooltip
                 content={
                   <span className="inline-flex items-center gap-2">
-                    Close <Kbd>Esc</Kbd>
+                    {t("dialog.close")} <Kbd>Esc</Kbd>
                   </span>
                 }
               >
-                <IconButton size="md" aria-label="Close" onClick={onClose}>
+                <IconButton size="md" aria-label={t("dialog.close")} onClick={onClose}>
                   <X className="h-4 w-4" aria-hidden />
                 </IconButton>
               </Tooltip>

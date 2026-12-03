@@ -5,6 +5,7 @@ import { useConfigStore } from "../stores/configStore";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { showToast } from "../stores/toastStore";
 import { lazyNamed } from "../lib/lazyNamed";
+import { useT } from "../i18n";
 
 // Past meetings open in their own chunk.
 const MeetingDetails = lazyNamed(() => import("./meeting-details/MeetingDetailsContainer"), "MeetingDetails");
@@ -13,7 +14,8 @@ import { NEXQ_VERSION, NEXQ_DEVELOPER } from "../lib/version";
 import { ServiceStatusBar } from "../components/ServiceStatusBar";
 import { showMeetingOverlay } from "../lib/windows";
 import { endMeetingFromThisWindow } from "../hooks/useUpdater";
-import { Dialog, Button } from "../ui";
+import { Dialog, Button, Tooltip } from "../ui";
+import { KeyActionTip } from "./KeyActionTip";
 import { WorkspaceActionsProvider } from "../workspace/WorkspaceActions";
 import { WorkspaceHome } from "../workspace/WorkspaceHome";
 import { SkipLinks, useRegionKeys } from "../workspace/regions";
@@ -49,6 +51,7 @@ interface PendingSetup extends MeetingSetupChoice {
  * the workspace that is open.
  */
 export function LauncherView() {
+  const t = useT("launcher");
   const setCurrentView = useMeetingStore((s) => s.setCurrentView);
   const startMeetingFlow = useMeetingStore((s) => s.startMeetingFlow);
   const activeMeeting = useMeetingStore((s) => s.activeMeeting);
@@ -105,7 +108,7 @@ export function LauncherView() {
         await startMeetingFlow(undefined, setup.audioMode, setup.scenario, { workspaceId: setup.workspaceId, borrowed: setup.borrowed });
         showToast(toast, "success");
       } catch (err) {
-        const msg = err instanceof Error ? err.message : "Failed to start meeting";
+        const msg = err instanceof Error ? err.message : t("view.startFailed");
         // A side that needs setup was already told (a toast with a button to the STT settings): say it once.
         if (!(err instanceof SttSetupBlockedError)) {
           setStartError(msg);
@@ -115,7 +118,7 @@ export function LauncherView() {
         setIsStarting(false);
       }
     },
-    [startMeetingFlow],
+    [startMeetingFlow, t],
   );
 
   // Start meeting: the setup dialog always opens first, so what is chosen is never lost.
@@ -131,9 +134,9 @@ export function LauncherView() {
         setShowConflictPrompt(true);
         return;
       }
-      void begin(setup, "Meeting started");
+      void begin(setup, t("view.meetingStarted"));
     },
-    [begin],
+    [begin, t],
   );
 
   const closeConflict = useCallback(() => {
@@ -150,16 +153,16 @@ export function LauncherView() {
     try {
       // The overlay saves its own data: wait until every window has ended it.
       if (!(await endMeetingFromThisWindow())) {
-        throw new Error("Couldn't finish saving the meeting, so the new meeting was not started");
+        throw new Error(t("view.saveFailed"));
       }
       await startMeetingFlow(undefined, setup?.audioMode, setup?.scenario, setup ? { workspaceId: setup.workspaceId, borrowed: setup.borrowed } : undefined);
-      showToast("New meeting started", "success");
+      showToast(t("view.newMeetingStarted"), "success");
     } catch (err) {
-      if (!(err instanceof SttSetupBlockedError)) setStartError(err instanceof Error ? err.message : "Failed to start");
+      if (!(err instanceof SttSetupBlockedError)) setStartError(err instanceof Error ? err.message : t("view.startFailedShort"));
     } finally {
       setIsStarting(false);
     }
-  }, [startMeetingFlow]);
+  }, [startMeetingFlow, t]);
 
   const handleOpenMeeting = useCallback(
     (meetingId: string, atMs?: number | null) => {
@@ -196,19 +199,21 @@ export function LauncherView() {
             >
               <Radio className="h-3 w-3 shrink-0 text-success" aria-hidden="true" />
               <span className="ui-meta truncate font-medium text-foreground">{activeMeeting.title}</span>
-              <span className="ui-meta rounded-full bg-success/20 px-2 py-0.5 font-semibold text-success">Return to meeting</span>
+              <span className="ui-meta rounded-full bg-success/20 px-2 py-0.5 font-semibold text-success">{t("view.returnToMeeting")}</span>
             </button>
           )}
 
           <div className="flex items-center gap-1">
             <LauncherStealthButton />
-            <button
-              onClick={() => setCurrentView("settings")}
-              className="cursor-pointer rounded-lg p-2 text-muted-foreground outline-none transition-colors hover:bg-secondary hover:text-foreground ui-focus ui-r-lg"
-              aria-label={`Settings (${formatShortcut("CmdOrCtrl+,")})`}
-            >
-              <Settings className="h-4 w-4" aria-hidden="true" />
-            </button>
+            <Tooltip content={<KeyActionTip name={t("view.settingsName")} shortcut={formatShortcut("CmdOrCtrl+,")} effect={t("help.settings")} />}>
+              <button
+                onClick={() => setCurrentView("settings")}
+                className="cursor-pointer rounded-lg p-2 text-muted-foreground outline-none transition-colors hover:bg-secondary hover:text-foreground ui-focus ui-r-lg"
+                aria-label={t("view.settings", { shortcut: formatShortcut("CmdOrCtrl+,") })}
+              >
+                <Settings className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </Tooltip>
           </div>
         </header>
 
@@ -233,7 +238,7 @@ export function LauncherView() {
           )}
         </div>
 
-        <footer id="region-footer" data-region tabIndex={-1} aria-label="Status" className="flex items-center justify-between border-t border-border outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60">
+        <footer id="region-footer" data-region tabIndex={-1} aria-label={t("view.status")} className="flex items-center justify-between border-t border-border outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60">
           <ServiceStatusBar />
           <div className="flex shrink-0 items-center gap-2 whitespace-nowrap pr-5 ui-meta text-muted-foreground">
             <span className="hidden min-[900px]:inline">&copy; {new Date().getFullYear()} {NEXQ_DEVELOPER}</span>
@@ -255,13 +260,13 @@ export function LauncherView() {
         <Dialog
           open={showConflictPrompt}
           onClose={closeConflict}
-          title="Meeting in progress"
-          description={`"${activeMeeting?.title ?? "A meeting"}" is still running.`}
+          title={t("view.conflict.title")}
+          description={t("view.conflict.description", { title: activeMeeting?.title ?? t("view.conflict.aMeeting") })}
           size="sm"
           footer={
             <>
               <Button  onClick={closeConflict}>
-                Cancel
+                {t("view.conflict.cancel")}
               </Button>
               <Button
                 
@@ -269,10 +274,10 @@ export function LauncherView() {
                   closeConflict();
                   handleReturnToMeeting();
                 }}>
-                Return to current meeting
+                {t("view.conflict.return")}
               </Button>
               <Button variant="primary"  onClick={handleEndAndStartNew}>
-                End current and start new
+                {t("view.conflict.endAndStart")}
               </Button>
             </>
           }

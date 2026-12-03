@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getIndexStatus } from "../lib/ipc";
+import i18n from "../i18n";
 import { onWorkspaceIndexProgress } from "../lib/events";
 import type { FolderIndexInfo, SkippedFile, WorkspaceItem } from "../lib/types";
 import { JUST_NOW_MS, type IndexProgress } from "./libraryStatus";
@@ -85,5 +86,5 @@ export function skippedByFolder(folders: Array<Pick<WorkspaceItem, "ref_id" | "n
 /** "Still indexing 312 of 540": the words shown next to anything that searches while the index is being built. */
 export function indexingWords(progress: IndexProgress | null): string | null {
   if (!progress || progress.total <= 0) return null;
-  return `Still indexing ${progress.done} of ${progress.total}`;
+  return i18n.t("workspace:indexing.still", { done: progress.done, total: progress.total });
 }

@@ -12,6 +12,9 @@ import { useAIActionsStore } from "../stores/aiActionsStore";
 import { useQuestionStore } from "../stores/questionStore";
 import { showToast } from "../stores/toastStore";
 import type { DetectedQuestion, TranscriptSegment, TranscriptUpdateEvent } from "../lib/types";
+import { useT } from "../i18n";
+import { Tooltip } from "../ui/Tooltip";
+import { ActionTip } from "./ActionTip";
 
 /**
  * Quiet time after the other party's last words before Auto-Trigger answers
@@ -143,6 +146,7 @@ export function QuestionPanel() {
 }
 
 export function QuestionDetector() {
+  const t = useT("overlay");
   const questions = useQuestionStore((s) => s.questions);
   const addQuestion = useQuestionStore((s) => s.addQuestion);
   const justMountedRef = useRef(true);
@@ -222,9 +226,9 @@ export function QuestionDetector() {
     runYourAction("Assist", question.text).catch((err) => {
       // No answer came, so it stays a card to click.
       useQuestionStore.getState().holdBack(question.segmentId, question.text);
-      showToast(String(err).includes(REFUSED) ? "Another answer is still running" : "Couldn't generate AI response", "error");
+      showToast(String(err).includes(REFUSED) ? t("questions.stillRunning") : t("questions.generateFailed"), "error");
     });
-  }, [questions]);
+  }, [questions, t]);
 
   const handleDismiss = useCallback((index: number, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -256,7 +260,7 @@ export function QuestionDetector() {
   const narrow = card.w > 0 && card.w < NARROW_CARD_PX;
 
   return (
-    <div className="flex flex-col gap-2.5" role="region" aria-label="Detected questions">
+    <div className="flex flex-col gap-2.5" role="region" aria-label={t("questions.region")}>
       {/* Latest question — prominent card */}
       <div
         ref={cardRef}
@@ -267,7 +271,7 @@ export function QuestionDetector() {
         onKeyDown={(e) => { if (latest && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); handleAssist(0); } }}
         role={latest ? "button" : undefined}
         tabIndex={latest ? 0 : undefined}
-        aria-label={latest ? `Question: ${latest.text}. ${latest.assisted ? "Answered" : "Click to assist"}` : undefined}
+        aria-label={latest ? t(latest.assisted ? "questions.cardAnswered" : "questions.cardAssist", { text: latest.text }) : undefined}
       >
         <div className="relative mt-0.5 shrink-0" aria-hidden="true">
           <HelpCircle className={`h-5 w-5 transition-colors ${latest ? "text-info" : "text-muted-foreground/50"}`} />
@@ -288,35 +292,39 @@ export function QuestionDetector() {
             </p>
           ) : (
             <p className="text-xs text-muted-foreground/50">
-              Listening for questions from the other party
+              {t("questions.listening")}
             </p>
           )}
         </div>
 
         {latest && (
           <div className={`flex shrink-0 items-center gap-1 ${narrow ? "basis-full justify-end" : ""}`}>
-            <button
-              onClick={(e) => { e.stopPropagation(); handleAssist(0); }}
-              aria-label={latest.assisted ? "Already answered" : "Get AI assistance for this question"}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer ${
-                latest.assisted
-                  ? "bg-success/10 border border-success/20 text-success"
-                  : "bg-info/10 border border-info/20 text-info hover:bg-info/20"
-              }`}
-            >
-              {latest.assisted ? (
-                <><Check className="h-3.5 w-3.5" aria-hidden="true" />Answered</>
-              ) : (
-                <><Sparkles className="h-3.5 w-3.5" aria-hidden="true" />Assist</>
-              )}
-            </button>
-            <button
-              onClick={(e) => handleDismiss(0, e)}
-              aria-label="Dismiss question"
-              className="rounded-lg p-1.5 text-muted-foreground/30 opacity-0 transition-all duration-150 hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100 cursor-pointer"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
+            <Tooltip content={<ActionTip name={t("questions.assist")} help={t("questions.help.assist")} />}>
+              <button
+                onClick={(e) => { e.stopPropagation(); handleAssist(0); }}
+                aria-label={latest.assisted ? t("questions.alreadyAnswered") : t("questions.getAssistance")}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer ${
+                  latest.assisted
+                    ? "bg-success/10 border border-success/20 text-success"
+                    : "bg-info/10 border border-info/20 text-info hover:bg-info/20"
+                }`}
+              >
+                {latest.assisted ? (
+                  <><Check className="h-3.5 w-3.5" aria-hidden="true" />{t("questions.answered")}</>
+                ) : (
+                  <><Sparkles className="h-3.5 w-3.5" aria-hidden="true" />{t("questions.assist")}</>
+                )}
+              </button>
+            </Tooltip>
+            <Tooltip content={<ActionTip name={t("questions.dismiss")} help={t("questions.help.dismiss")} />}>
+              <button
+                onClick={(e) => handleDismiss(0, e)}
+                aria-label={t("questions.dismiss")}
+                className="rounded-lg p-1.5 text-muted-foreground/30 opacity-0 transition-all duration-150 hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100 cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </Tooltip>
           </div>
         )}
       </div>
@@ -338,7 +346,6 @@ export function QuestionDetector() {
                 role="button"
                 tabIndex={0}
                 onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleAssist(realIdx); } }}
-               
               >
                 <div className="shrink-0">
                   {q.assisted ? (
@@ -363,13 +370,15 @@ export function QuestionDetector() {
                 {!q.assisted && (
                   <Sparkles className="h-3 w-3 shrink-0 text-info/0 group-hover/q:text-info/60 transition-colors" />
                 )}
-                <button
-                  onClick={(e) => handleDismiss(realIdx, e)}
-                  aria-label="Dismiss question"
-                  className="rounded p-0.5 text-muted-foreground/0 opacity-0 transition-all duration-150 hover:bg-destructive/10 hover:text-destructive group-hover/q:opacity-100 group-hover/q:text-muted-foreground/30 cursor-pointer"
-                >
-                  <X className="h-3 w-3" />
-                </button>
+                <Tooltip content={t("questions.dismiss")}>
+                  <button
+                    onClick={(e) => handleDismiss(realIdx, e)}
+                    aria-label={t("questions.dismiss")}
+                    className="rounded p-0.5 text-muted-foreground/0 opacity-0 transition-all duration-150 hover:bg-destructive/10 hover:text-destructive group-hover/q:opacity-100 group-hover/q:text-muted-foreground/30 cursor-pointer"
+                  >
+                    <X className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                </Tooltip>
               </div>
             );
           })}

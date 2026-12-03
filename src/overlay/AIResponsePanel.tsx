@@ -24,17 +24,26 @@ import { formatDuration } from "./responseFormat";
 import { SourceChips } from "../sources/SourceChips";
 import { CHIP_BASE, CHIP_OFF } from "./chipStyles";
 import { Tooltip } from "../ui/Tooltip";
+import { Trans } from "react-i18next";
+import { useT } from "../i18n";
 import { revealSelection, selectedLinesLabel } from "../lib/transcriptSelection";
 import { SourceActivityLines, SourceNotices } from "../sources/SourceActivityLines";
 
 /** "current", "resp-<id>" (a history answer) or "pinned-<id>". */
 type TabId = "current" | `resp-${string}` | `pinned-${string}`;
 
+const ALIGN_KEYS = {
+  left: { name: "aiResponse.typeset.alignLeft", short: "aiResponse.typeset.alignLeftShort" },
+  center: { name: "aiResponse.typeset.alignCenter", short: "aiResponse.typeset.alignCenterShort" },
+  right: { name: "aiResponse.typeset.alignRight", short: "aiResponse.typeset.alignRightShort" },
+} as const;
+
 /** Answers shown as tabs next to "Current"; the rest are in History. */
 const PREVIOUS_TABS = 4;
 
 // Sub-PRD 6: Streaming markdown, response history tabs, pin/copy
 export function AIResponsePanel({ short = false }: { short?: boolean } = {}) {
+  const t = useT("overlay");
   const isStreaming = useStreamStore((s) => s.isStreaming);
   const phase = useStreamStore((s) => s.phase);
   const currentContent = useStreamStore((s) => s.currentContent);
@@ -161,9 +170,9 @@ export function AIResponsePanel({ short = false }: { short?: boolean } = {}) {
       {/* Tabs row */}
       {hasTabs && (
         <div className="mb-2 flex shrink-0 items-center gap-1.5 pb-1.5">
-          <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto" role="tablist" aria-label="AI response tabs">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto" role="tablist" aria-label={t("aiResponse.tabsLabel")}>
             <TabButton
-              label="Current"
+              label={t("aiResponse.current")}
               active={activeTab === "current"}
               onClick={() => setActiveTab("current")}
             />
@@ -193,7 +202,7 @@ export function AIResponsePanel({ short = false }: { short?: boolean } = {}) {
               onClick={() => (historyOpen ? closeHistory() : setHistoryOpen(true))}
               aria-expanded={historyOpen}
               aria-haspopup="dialog"
-              aria-label={`History, ${responseHistory.length} ${responseHistory.length === 1 ? "answer" : "answers"}`}
+              aria-label={t("aiResponse.historyLabel", { count: responseHistory.length })}
               className={`flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-meta font-medium transition-colors duration-150 ${
                 historyOpen || openedFromHistory
                   ? "bg-primary/15 text-primary"
@@ -201,7 +210,7 @@ export function AIResponsePanel({ short = false }: { short?: boolean } = {}) {
               }`}
             >
               <History className="h-2.5 w-2.5" aria-hidden="true" />
-              History · <span className="tabular-nums">{responseHistory.length}</span>
+              {t("aiResponse.history")} <span className="tabular-nums">{responseHistory.length}</span>
             </button>
           )}
         </div>
@@ -222,7 +231,7 @@ export function AIResponsePanel({ short = false }: { short?: boolean } = {}) {
           onClose={closeHistory}
         />
       )}
-      <div ref={scrollRef} className="absolute inset-0 overflow-y-auto" role="tabpanel" aria-label="AI response content">
+      <div ref={scrollRef} className="absolute inset-0 overflow-y-auto" role="tabpanel" aria-label={t("aiResponse.contentLabel")}>
         {/* Request in flight: progress, then the words as they arrive */}
         {activeTab === "current" && inFlight && (
           <div className="space-y-2.5" aria-atomic="false">
@@ -291,7 +300,12 @@ export function AIResponsePanel({ short = false }: { short?: boolean } = {}) {
           <div className="flex h-full flex-col items-center justify-center gap-2">
             <Sparkles className="h-5 w-5 text-primary/30" />
             <p className="text-xs text-muted-foreground/50">
-              Press <kbd className="mx-0.5 rounded border border-border/30 bg-secondary/30 px-1.5 py-0.5 font-mono text-meta text-foreground/70">{assistKey}</kbd> for AI assistance
+              <Trans
+                i18nKey="aiResponse.emptyHint"
+                ns="overlay"
+                values={{ key: assistKey }}
+                components={{ k: <kbd className="mx-0.5 rounded border border-border/30 bg-secondary/30 px-1.5 py-0.5 font-mono text-meta text-foreground/70" /> }}
+              />
             </p>
           </div>
         )}
@@ -302,41 +316,54 @@ export function AIResponsePanel({ short = false }: { short?: boolean } = {}) {
       <div className={`flex shrink-0 flex-col gap-1 border-t border-border/10 px-1 pt-1.5 ${short ? "hidden" : ""}`}>
         {/* Row 1: font size + color */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="text-[0.6rem] uppercase tracking-widest text-muted-foreground/40 font-medium">AI Text</span>
+          <span className="text-[0.6rem] uppercase tracking-widest text-muted-foreground/40 font-medium">{t("aiResponse.typeset.title")}</span>
           <div className="flex items-center gap-1">
-            <button onClick={() => setAiResponseFontSize(Math.max(8, aiResponseFontSize - 1))} className="h-5 w-5 flex items-center justify-center rounded text-[0.6rem] text-muted-foreground/50 hover:bg-accent/40 hover:text-foreground/70 transition-colors" aria-label="Smaller AI text">A</button>
+            <Tooltip content={t("aiResponse.typeset.smaller")}>
+              <button onClick={() => setAiResponseFontSize(Math.max(8, aiResponseFontSize - 1))} className="h-5 w-5 flex items-center justify-center rounded text-[0.6rem] text-muted-foreground/50 hover:bg-accent/40 hover:text-foreground/70 transition-colors" aria-label={t("aiResponse.typeset.smaller")}>A</button>
+            </Tooltip>
             <span className="text-[0.6rem] tabular-nums text-muted-foreground/50 w-6 text-center">{aiResponseFontSize}</span>
-            <button onClick={() => setAiResponseFontSize(Math.min(32, aiResponseFontSize + 1))} className="h-5 w-5 flex items-center justify-center rounded text-[0.75rem] font-medium text-muted-foreground/50 hover:bg-accent/40 hover:text-foreground/70 transition-colors" aria-label="Larger AI text">A</button>
+            <Tooltip content={t("aiResponse.typeset.larger")}>
+              <button onClick={() => setAiResponseFontSize(Math.min(32, aiResponseFontSize + 1))} className="h-5 w-5 flex items-center justify-center rounded text-[0.75rem] font-medium text-muted-foreground/50 hover:bg-accent/40 hover:text-foreground/70 transition-colors" aria-label={t("aiResponse.typeset.larger")}>A</button>
+            </Tooltip>
           </div>
-          <ColorPickerButton value={aiResponseTextColor} onChange={setAiResponseTextColor} label="AI text color" />
+          <ColorPickerButton value={aiResponseTextColor} onChange={setAiResponseTextColor} label={t("aiResponse.typeset.color")} />
         </div>
         {/* Row 2: line height + horizontal padding + text align */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {/* Line height */}
           <div className="flex items-center gap-1">
-            <span className="text-[0.6rem] text-muted-foreground/40">LH</span>
-            <button onClick={() => setAiResponseLineHeight(Math.max(1.0, parseFloat((aiResponseLineHeight - 0.1).toFixed(1))))} className="h-5 w-5 flex items-center justify-center rounded text-[0.65rem] text-muted-foreground/50 hover:bg-accent/40 hover:text-foreground/70 transition-colors" aria-label="Decrease line height">−</button>
+            <span className="text-[0.6rem] text-muted-foreground/40">{t("aiResponse.typeset.lineHeightShort")}</span>
+            <Tooltip content={t("aiResponse.typeset.lineHeightLess")}>
+              <button onClick={() => setAiResponseLineHeight(Math.max(1.0, parseFloat((aiResponseLineHeight - 0.1).toFixed(1))))} className="h-5 w-5 flex items-center justify-center rounded text-[0.65rem] text-muted-foreground/50 hover:bg-accent/40 hover:text-foreground/70 transition-colors" aria-label={t("aiResponse.typeset.lineHeightLess")}>−</button>
+            </Tooltip>
             <span className="text-[0.6rem] tabular-nums text-muted-foreground/50 w-6 text-center">{aiResponseLineHeight.toFixed(1)}</span>
-            <button onClick={() => setAiResponseLineHeight(Math.min(3.0, parseFloat((aiResponseLineHeight + 0.1).toFixed(1))))} className="h-5 w-5 flex items-center justify-center rounded text-[0.65rem] text-muted-foreground/50 hover:bg-accent/40 hover:text-foreground/70 transition-colors" aria-label="Increase line height">+</button>
+            <Tooltip content={t("aiResponse.typeset.lineHeightMore")}>
+              <button onClick={() => setAiResponseLineHeight(Math.min(3.0, parseFloat((aiResponseLineHeight + 0.1).toFixed(1))))} className="h-5 w-5 flex items-center justify-center rounded text-[0.65rem] text-muted-foreground/50 hover:bg-accent/40 hover:text-foreground/70 transition-colors" aria-label={t("aiResponse.typeset.lineHeightMore")}>+</button>
+            </Tooltip>
           </div>
           {/* Horizontal padding */}
           <div className="flex items-center gap-1">
             <span className="text-[0.6rem] text-muted-foreground/40">↔</span>
-            <button onClick={() => setAiResponseHPad(Math.max(0, aiResponseHPad - 4))} className="h-5 w-5 flex items-center justify-center rounded text-[0.65rem] text-muted-foreground/50 hover:bg-accent/40 hover:text-foreground/70 transition-colors" aria-label="Decrease margin">−</button>
+            <Tooltip content={t("aiResponse.typeset.marginLess")}>
+              <button onClick={() => setAiResponseHPad(Math.max(0, aiResponseHPad - 4))} className="h-5 w-5 flex items-center justify-center rounded text-[0.65rem] text-muted-foreground/50 hover:bg-accent/40 hover:text-foreground/70 transition-colors" aria-label={t("aiResponse.typeset.marginLess")}>−</button>
+            </Tooltip>
             <span className="text-[0.6rem] tabular-nums text-muted-foreground/50 w-6 text-center">{aiResponseHPad}</span>
-            <button onClick={() => setAiResponseHPad(Math.min(80, aiResponseHPad + 4))} className="h-5 w-5 flex items-center justify-center rounded text-[0.65rem] text-muted-foreground/50 hover:bg-accent/40 hover:text-foreground/70 transition-colors" aria-label="Increase margin">+</button>
+            <Tooltip content={t("aiResponse.typeset.marginMore")}>
+              <button onClick={() => setAiResponseHPad(Math.min(80, aiResponseHPad + 4))} className="h-5 w-5 flex items-center justify-center rounded text-[0.65rem] text-muted-foreground/50 hover:bg-accent/40 hover:text-foreground/70 transition-colors" aria-label={t("aiResponse.typeset.marginMore")}>+</button>
+            </Tooltip>
           </div>
           {/* Text align */}
           <div className="flex items-center gap-0.5 rounded border border-border/20 overflow-hidden">
             {(["left", "center", "right"] as const).map((a) => (
-              <button
-                key={a}
-                onClick={() => setAiResponseAlign(a)}
-                className={`flex h-6 min-w-6 items-center justify-center px-1.5 text-[0.6rem] font-medium transition-colors ui-focus ${aiResponseAlign === a ? "bg-primary/20 text-primary" : "text-muted-foreground/40 hover:text-muted-foreground/70"}`}
-                aria-label={`Align ${a}`}
-              >
-                {a === "left" ? "L" : a === "center" ? "C" : "R"}
-              </button>
+              <Tooltip key={a} content={t(ALIGN_KEYS[a].name)}>
+                <button
+                  onClick={() => setAiResponseAlign(a)}
+                  className={`flex h-6 min-w-6 items-center justify-center px-1.5 text-[0.6rem] font-medium transition-colors ui-focus ${aiResponseAlign === a ? "bg-primary/20 text-primary" : "text-muted-foreground/40 hover:text-muted-foreground/70"}`}
+                  aria-label={t(ALIGN_KEYS[a].name)}
+                >
+                  {t(ALIGN_KEYS[a].short)}
+                </button>
+              </Tooltip>
             ))}
           </div>
         </div>
@@ -384,10 +411,11 @@ function AnswerHeader({
   onCopy: () => void;
   onPin?: () => void;
 }) {
+  const t = useT("overlay");
   const total = response ? response.total_ms || response.latency_ms : null;
   const timing = [
     total ? formatDuration(total) : null,
-    response?.first_token_ms != null ? `first words ${formatDuration(response.first_token_ms)}` : null,
+    response?.first_token_ms != null ? t("aiResponse.firstWords", { time: formatDuration(response.first_token_ms) }) : null,
   ].filter(Boolean).join(" · ");
   return (
     <div className="flex items-center justify-between gap-2">
@@ -397,13 +425,13 @@ function AnswerHeader({
         </span>
         {response?.about && (
           // What the answer was about: the lines picked in the transcript. Press to see them again.
-          <Tooltip content="Show these lines in the transcript">
+          <Tooltip content={t("aiResponse.showLines")}>
             <button
               type="button"
               onClick={() => revealSelection(response.about!.segmentIds)}
               className={`${CHIP_BASE} ${CHIP_OFF} shrink-0`}
             >
-              About {selectedLinesLabel(response.about.count)}
+              {t("aiResponse.about", { lines: selectedLinesLabel(response.about.count) })}
             </button>
           </Tooltip>
         )}
@@ -416,14 +444,14 @@ function AnswerHeader({
       <div className="flex shrink-0 items-center gap-1">
         <ActionButton
           icon={copied ? Check : Copy}
-          title="Copy to clipboard"
+          label={t("aiResponse.copy")}
           onClick={onCopy}
           active={copied}
         />
         {onPin && (
           <ActionButton
             icon={pinned ? PinOff : Pin}
-            title={pinned ? "Unpin" : "Pin response"}
+            label={pinned ? t("aiResponse.unpin") : t("aiResponse.pin")}
             onClick={onPin}
           />
         )}
@@ -468,26 +496,28 @@ function TabButton({
 
 function ActionButton({
   icon: Icon,
-  title,
+  label,
   onClick,
   active,
 }: {
   icon: typeof Copy;
-  title: string;
+  label: string;
   onClick: () => void;
   active?: boolean;
 }) {
   return (
-    <button
-      onClick={onClick}
-      className={`rounded-lg p-1.5 transition-colors duration-150 ${
-        active
-          ? "text-success"
-          : "text-muted-foreground/60 hover:text-muted-foreground hover:bg-accent"
-      }`}
-      aria-label={title}
-    >
-      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-    </button>
+    <Tooltip content={label}>
+      <button
+        onClick={onClick}
+        className={`rounded-lg p-1.5 transition-colors duration-150 ${
+          active
+            ? "text-success"
+            : "text-muted-foreground/60 hover:text-muted-foreground hover:bg-accent"
+        }`}
+        aria-label={label}
+      >
+        <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
+    </Tooltip>
   );
 }

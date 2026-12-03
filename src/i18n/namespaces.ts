@@ -19,6 +19,15 @@ export const NAMESPACES = [
   "stats",
   "calendar",
   "audio",
+  "app",
+  "calllog",
+  "chat",
+  "chatContext",
+  "context",
+  "liveBrief",
+  "liveNotes",
+  "meetingTranscript",
+  "talkingPoints",
 ] as const;
 
 export type Namespace = (typeof NAMESPACES)[number];

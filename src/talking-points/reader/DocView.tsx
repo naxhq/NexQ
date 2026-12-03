@@ -8,6 +8,9 @@ import { Fragment, memo, useMemo, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { sanitizeDoc, type TpBlock, type TpDoc, type TpHeading, type TpInline, type TpListItem, type TpParagraph } from "../doc/model";
 import { cn } from "../../lib/utils";
+import { useT } from "../../i18n";
+import { Tooltip } from "../../ui";
+import { TipBody } from "../TipBody";
 import type { TextStyleId } from "../../stores/talkingPointsStore";
 import { isSpokenAt, type CharRange, type SpokenRanges } from "../prompter/spoken";
 import "../talkingPoints.css";
@@ -87,8 +90,7 @@ function inlineNodes(content: TpInline[] | undefined, struck?: readonly CharRang
 }
 
 function firstWords(content: TpInline[] | undefined): string {
-  const t = (content ?? []).map((n) => (n.type === "text" ? n.text : " ")).join("").trim().split(/\s+/).slice(0, 6).join(" ");
-  return t || "empty line";
+  return (content ?? []).map((n) => (n.type === "text" ? n.text : " ")).join("").trim().split(/\s+/).slice(0, 6).join(" ");
 }
 
 interface BlockProps {
@@ -104,6 +106,7 @@ interface BlockProps {
 }
 
 const Block = memo(function Block({ block, depth, state, ticks, list, struck, onToggleSaid }: BlockProps) {
+  const t = useT("talkingPoints");
   const id = block.attrs.id;
   const auto = state === "autosaid";
   const said = state === "said" || auto;
@@ -120,18 +123,24 @@ const Block = memo(function Block({ block, depth, state, ticks, list, struck, on
   const body = (
     <>
       {ticks && block.type !== "heading" && (
-        <button
-          type="button"
-          data-tp-skip=""
-          tabIndex={-1}
-          aria-pressed={said}
-          data-auto={auto ? "" : undefined}
-          aria-label={`Said it: ${firstWords(block.content)}${auto ? ", heard by voice" : ""}`}
-          onClick={() => onToggleSaid?.(id)}
-          className="tp-tick"
-        >
-          <Check className="h-3 w-3" strokeWidth={3} aria-hidden />
-        </button>
+        <Tooltip content={<TipBody name={t("doc.tickName")} help={t("help.tick")} />}>
+          <button
+            type="button"
+            data-tp-skip=""
+            tabIndex={-1}
+            aria-pressed={said}
+            data-auto={auto ? "" : undefined}
+            aria-label={
+              auto
+                ? t("doc.saidItVoice", { text: firstWords(block.content) || t("doc.emptyLine") })
+                : t("doc.saidIt", { text: firstWords(block.content) || t("doc.emptyLine") })
+            }
+            onClick={() => onToggleSaid?.(id)}
+            className="tp-tick"
+          >
+            <Check className="h-3 w-3" strokeWidth={3} aria-hidden />
+          </button>
+        </Tooltip>
       )}
       {content}
     </>

@@ -3,6 +3,7 @@ import { countUnfiledMeetings, listWorkspaceMeetings } from "../lib/ipc";
 import { useMeetingStore } from "../stores/meetingStore";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import type { MeetingSummary } from "../lib/types";
+import i18n from "../i18n";
 
 /** A meeting that started without a usable workspace is kept at "unfiled:<id>" until someone files it. */
 export const UNFILED_PREFIX = "unfiled:";
@@ -11,7 +12,13 @@ export const UNFILED_ID = "unfiled";
 export const isUnfiledHome = (workspaceId: string | null | undefined): boolean => !!workspaceId && workspaceId.startsWith(UNFILED_PREFIX);
 
 /** What a meeting row shows as its workspace: the real one, or "Not filed". */
-export const NOT_FILED = { id: "unfiled", name: "Not filed", color: null } as const;
+export const NOT_FILED = {
+  id: "unfiled",
+  get name(): string {
+    return i18n.t("workspace:allWorkspaces.notFiled");
+  },
+  color: null,
+};
 
 /** The unfiled ones of a list of meetings, newest first. */
 export function unfiledOf(meetings: MeetingSummary[]): MeetingSummary[] {

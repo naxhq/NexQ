@@ -1,11 +1,15 @@
+import i18n from "../../i18n";
 import type { ContextDepth, DepthBudgets } from "../../lib/types";
 import { formatTokens } from "../../voiceprint";
 
-export const DEPTHS: Array<{ value: ContextDepth; label: string }> = [
-  { value: "lean", label: "Lean" },
-  { value: "balanced", label: "Balanced" },
-  { value: "deep", label: "Deep" },
-];
+/** The depth choices with their names in the current language (read at call time). */
+export function depthOptions(): Array<{ value: ContextDepth; label: string }> {
+  return [
+    { value: "lean", label: i18n.t("chat:depth.label.lean") },
+    { value: "balanced", label: i18n.t("chat:depth.label.balanced") },
+    { value: "deep", label: i18n.t("chat:depth.label.deep") },
+  ];
+}
 
 /**
  * What a depth means, in the budget the chat's model really gets (`ContextReport.depth_budgets`:
@@ -13,12 +17,5 @@ export const DEPTHS: Array<{ value: ContextDepth; label: string }> = [
  */
 export function depthText(depth: ContextDepth, budgets?: DepthBudgets | null): string {
   const n = budgets ? formatTokens(budgets[depth]) : null;
-  switch (depth) {
-    case "lean":
-      return `Quick and cheap. Looks at ${n ? `up to ${n} tokens` : "a small amount"} of your material.`;
-    case "balanced":
-      return `For most questions. ${n ? `Up to ${n} tokens, and it` : "It"} stops when nothing more is relevant.`;
-    default:
-      return `Searches widely${n ? `, up to ${n} tokens` : ""}. Slower, and it costs more.`;
-  }
+  return i18n.t(`chat:depth.text.${depth}.${n ? "withLimit" : "noLimit"}`, { n });
 }

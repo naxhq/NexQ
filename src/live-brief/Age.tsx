@@ -1,12 +1,13 @@
 import { memo, useEffect, useState } from "react";
+import i18n, { useLanguage } from "../i18n";
 
 export function formatAge(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));
-  if (s < 5) return "just now";
-  if (s < 60) return `${s} s ago`;
+  if (s < 5) return i18n.t("liveBrief:age.justNow");
+  if (s < 60) return i18n.t("liveBrief:age.seconds", { n: s });
   const m = Math.floor(s / 60);
-  if (m < 60) return `${m} min ago`;
-  return `${Math.floor(m / 60)} h ago`;
+  if (m < 60) return i18n.t("liveBrief:age.minutes", { n: m });
+  return i18n.t("liveBrief:age.hours", { n: Math.floor(m / 60) });
 }
 
 /**
@@ -14,6 +15,7 @@ export function formatAge(ms: number): string {
  * span, never the sheet around it. Once a minute old it ticks every 15 s.
  */
 export const Age = memo(function Age({ at, now = Date.now }: { at: number; now?: () => number }) {
+  useLanguage();
   const [, tick] = useState(0);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;

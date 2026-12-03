@@ -1,1 +1,237 @@
-{}
+{
+  "container": {
+    "loading": "Loading meeting data...",
+    "notFound": "Meeting not found",
+    "demoNotFound": "Demo meeting not found",
+    "loadFailed": "Failed to load meeting",
+    "goBack": "Go back",
+    "removedByCleanup": "This meeting was removed by the clean-up you set in Settings",
+    "speakerSaveFailed": "Couldn't save the speaker name",
+    "noTranscriptToAsk": "This meeting has no transcript to ask about",
+    "regenerate": {
+      "title": "Regenerate the summary?",
+      "body": "You switched to \"{{label}}\". The summary was written from the transcript you had before.",
+      "confirm": "Regenerate summary",
+      "cancel": "Not now"
+    }
+  },
+  "units": {
+    "ms": "{{ms}}ms",
+    "perMinute": "{{value}}/min"
+  },
+  "header": {
+    "back": "Go back",
+    "saveTitle": "Save title",
+    "cancelEditing": "Cancel editing",
+    "segments_one": "{{count}} segment",
+    "segments_other": "{{count}} segments",
+    "inProgress": "In progress",
+    "keep": "Keep",
+    "kept": "Kept",
+    "keepFailed": "Couldn't keep this meeting. Try again.",
+    "unpinFailed": "Couldn't unpin this meeting. Try again.",
+    "stats": {
+      "duration": "Duration",
+      "words": "Words",
+      "pace": "Pace",
+      "you": "You",
+      "ai": "AI",
+      "latency": "Latency"
+    }
+  },
+  "tabs": {
+    "sections": "Meeting sections",
+    "transcript": "Transcript",
+    "summary": "Summary",
+    "notes": "Notes",
+    "ask": "Ask",
+    "aiLog": "AI Log",
+    "speakers": "Speakers",
+    "actions": "Actions",
+    "bookmarks": "Bookmarks",
+    "aiActions": "AI actions",
+    "ai": "AI",
+    "menu": {
+      "writingSummary": "Writing the summary",
+      "regenerateSummary": "Regenerate summary",
+      "generateSummary": "Generate summary",
+      "findingActions": "Finding action items",
+      "extractActions": "Extract action items",
+      "findingBookmarks": "Finding bookmarks",
+      "suggestBookmarks": "Suggest bookmarks"
+    }
+  },
+  "export": {
+    "button": "Export",
+    "meeting": "Export meeting",
+    "options": "Export options",
+    "exportAs": "Export as",
+    "formattedFor": "Formatted for {{scenario}}",
+    "formats": {
+      "markdown": {
+        "label": "Markdown",
+        "description": "Full transcript + summary"
+      },
+      "srt": {
+        "label": "SRT Subtitles",
+        "description": "Timed subtitle file"
+      },
+      "vtt": {
+        "label": "WebVTT Subtitles",
+        "description": "Timed captions for web players"
+      },
+      "json": {
+        "label": "JSON",
+        "description": "Structured data export"
+      }
+    }
+  },
+  "summary": {
+    "generating": "Generating summary...",
+    "cancel": "Cancel",
+    "regenerate": "Regenerate Summary",
+    "aiGenerated": "AI Generated",
+    "copy": "Copy",
+    "export": "Export",
+    "none": "No summary yet",
+    "noneHint": "Generate an AI summary from the transcript",
+    "generate": "Generate Summary",
+    "copied": "Copied to clipboard",
+    "copyFailed": "Couldn't copy to clipboard"
+  },
+  "notes": {
+    "title": "Notes",
+    "copyAsMarkdown": "Copy as Markdown",
+    "copied": "Notes copied",
+    "saveAsFile": "Save as file",
+    "fileName": "{{title}} notes",
+    "fileNameFallback": "meeting",
+    "markdownFilter": "Markdown",
+    "undo": "Undo {{what}}",
+    "state": "State of the notes",
+    "updating": "Updating",
+    "update": "Update notes",
+    "keepGoing": "Keep going",
+    "notUpdated": "Not updated",
+    "failed": "That did not work",
+    "loading": "Loading the notes",
+    "nothingTitle": "Nothing to note",
+    "noneTitle": "No notes for this meeting",
+    "noneBody": "Turn on live notes in the meeting window and they are saved here, ready to edit and export."
+  },
+  "ask": {
+    "placeholder": "Ask about this meeting…",
+    "label": "Ask about this meeting",
+    "stopAnswer": "Stop answer",
+    "stop": "Stop",
+    "send": "Send question",
+    "waitForTask": "Wait for the current AI task to finish",
+    "hint": "Enter to send · Shift+Enter for a new line",
+    "emptyTitle": "Ask anything about this meeting",
+    "emptyBody": "Questions and answers are saved with the meeting.",
+    "suggestions": {
+      "decided": "What was decided?",
+      "openQuestions": "What are the open questions?",
+      "whoDoesWhat": "Who agreed to do what?"
+    },
+    "loading": "Loading conversation…",
+    "loadError": "Couldn't load earlier questions: {{error}}",
+    "loadingSources": "Loading your sources…",
+    "thinking": "Thinking…",
+    "stopped": "Stopped · not saved",
+    "session": {
+      "starting": "Session starting…",
+      "ready": "Ready",
+      "error": "Session unavailable"
+    }
+  },
+  "aiLog": {
+    "none": "No AI interactions",
+    "askThisMeeting": "Ask this meeting"
+  },
+  "bookmarks": {
+    "none": "No bookmarks yet",
+    "noneHint": "You can add bookmarks from the Transcript tab",
+    "analyzing": "Analyzing...",
+    "suggestAll": "Suggest Bookmarks",
+    "suggest": "Suggest",
+    "count_one": "{{count}} bookmark",
+    "count_other": "{{count}} bookmarks",
+    "aiSuggestions": "AI Suggestions",
+    "acceptAll": "Accept All",
+    "accept": "Accept suggestion",
+    "dismiss": "Dismiss suggestion",
+    "goTo": "Go to this moment in transcript",
+    "notePlaceholder": "Add a note...",
+    "clickToEdit": "Click to edit note",
+    "noNote": "No note — click to add",
+    "editNote": "Edit note",
+    "delete": "Delete bookmark",
+    "updateFailed": "Failed to update bookmark note",
+    "deleteFailed": "Failed to delete bookmark"
+  },
+  "actions": {
+    "doubleClickEdit": "Double-click to edit",
+    "seek": "Seek to this moment",
+    "edit": "Edit",
+    "delete": "Delete",
+    "saveEdit": "Save edit",
+    "cancelEdit": "Cancel edit",
+    "markIncomplete": "Mark incomplete",
+    "markComplete": "Mark complete",
+    "saveFailed": "Failed to save edit",
+    "deleteFailed": "Failed to delete",
+    "reorderFailed": "Failed to reorder",
+    "copiedToast": "Action items copied to clipboard",
+    "exportHeading": "# Action Items — {{title}}",
+    "confirmReplace_one": "This will replace {{count}} existing action item. Continue?",
+    "confirmReplace_other": "This will replace {{count}} existing action items. Continue?",
+    "analyzing": "Analyzing transcript...",
+    "extractingHint": "Extracting action items, assignments, and follow-ups",
+    "cancel": "Cancel",
+    "tryAgain": "Try Again",
+    "completed": "{{done}} of {{total}} completed",
+    "copy": "Copy",
+    "copyTip": "Copy action items to clipboard",
+    "reextract": "Re-extract",
+    "reextractTip": "Re-extract action items",
+    "emptyTitle": "Extract Action Items",
+    "emptyBody": "AI will analyze the full transcript to find action items, assignments, and follow-ups",
+    "extractTip": {
+      "noTranscript": "No transcript",
+      "configureLlm": "Configure LLM",
+      "waitForAi": "Wait for AI",
+      "ready": "Extract action items"
+    }
+  },
+  "recap": {
+    "label": "AI recap",
+    "heading": "AI recap, {{date}}",
+    "delete": "Delete",
+    "dialogTitle": "Delete this recap?",
+    "dialogBody": "It isn't written again for this meeting. Your transcript is not touched.",
+    "dialogConfirm": "Delete recap",
+    "deleteFailed": "Couldn't delete the recap: {{error}}"
+  },
+  "translations": {
+    "title": "Translations",
+    "coverage": "{{done}} / {{total}}",
+    "inline": "Inline",
+    "hover": "Hover",
+    "retranslate": "Retranslate {{n}} mismatched",
+    "hide": "Hide translations",
+    "show": "Show translations"
+  },
+  "help": {
+    "export": "Save this meeting as a Markdown, subtitle or JSON file.",
+    "regenerateSummary": "Write the summary again from the transcript. It replaces the one you have now.",
+    "generateSummary": "Write a summary of this meeting with your AI model.",
+    "aiActions": "Write a summary, find action items or suggest bookmarks, all from the transcript.",
+    "ask": "Send your question about this meeting to your AI model. The answer is saved with the meeting.",
+    "stop": "Stop the answer. What was written so far is not saved.",
+    "bookmarkSuggest": "Ask your AI model to pick the moments worth marking. You choose which ones to keep.",
+    "bookmarkAccept": "Add this moment to your bookmarks.",
+    "bookmarkDismiss": "Remove this suggestion. Nothing is added.",
+    "bookmarkDelete": "Remove this bookmark. The transcript line stays."
+  }
+}

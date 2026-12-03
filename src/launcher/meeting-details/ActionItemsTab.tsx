@@ -9,6 +9,8 @@ import { useAudioPlayerStore } from "../../stores/audioPlayerStore";
 import { formatTimestamp } from "../../lib/utils";
 import { relMs } from "../../lib/time";
 import { isCliAgent } from "../../lib/cliAgents";
+import i18n, { useT } from "../../i18n";
+import { Tooltip } from "../../ui";
 import {
   CheckSquare,
   Square,
@@ -54,6 +56,7 @@ export function ActionItemRow({
   onDragEnd: () => void;
   isDragTarget: boolean;
 }) {
+  const t = useT("meeting");
   const isPlaying = useAudioPlayerStore((s) => s.isPlaying);
   const seekToTimestamp = useAudioPlayerStore((s) => s.seekToTimestamp);
   const [editing, setEditing] = useState(false);
@@ -99,7 +102,7 @@ export function ActionItemRow({
       <button
         onClick={() => onToggle(item.id, !item.completed)}
         className="mt-0.5 shrink-0 text-muted-foreground/50 hover:text-primary transition-colors cursor-pointer"
-        aria-label={item.completed ? "Mark incomplete" : "Mark complete"}
+        aria-label={item.completed ? t("actions.markIncomplete") : t("actions.markComplete")}
       >
         {item.completed ? (
           <CheckSquare className="h-4 w-4 text-success" />
@@ -126,7 +129,7 @@ export function ActionItemRow({
             />
             <button
               onClick={handleSave}
-              aria-label="Save edit"
+              aria-label={t("actions.saveEdit")}
               className="rounded p-0.5 text-success hover:bg-success/10 cursor-pointer"
             >
               <Check className="h-3.5 w-3.5" />
@@ -134,34 +137,36 @@ export function ActionItemRow({
             <button
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => { setEditText(item.text); setEditing(false); }}
-              aria-label="Cancel edit"
+              aria-label={t("actions.cancelEdit")}
               className="rounded p-0.5 text-muted-foreground hover:bg-secondary cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
         ) : (
-          <p
-            onDoubleClick={() => { setEditText(item.text); setEditing(true); }}
-            className={`text-sm leading-relaxed text-foreground/80 cursor-default ${
-              item.completed ? "line-through text-muted-foreground/50" : ""
-            }`}
-            title="Double-click to edit"
-          >
-            {item.text}
-          </p>
+          <Tooltip content={t("actions.doubleClickEdit")}>
+            <p
+              onDoubleClick={() => { setEditText(item.text); setEditing(true); }}
+              className={`text-sm leading-relaxed text-foreground/80 cursor-default ${
+                item.completed ? "line-through text-muted-foreground/50" : ""
+              }`}
+            >
+              {item.text}
+            </p>
+          </Tooltip>
         )}
         {showMeta && !editing && (
           <div className="mt-1 flex items-center gap-2 text-[10px] text-muted-foreground/40">
             {hasTimestamp && (
-              <button
-                type="button"
-                onClick={() => { if (isPlaying) seekToTimestamp(item.timestamp_ms); }}
-                className={`tabular-nums transition-colors ${isPlaying ? "cursor-pointer hover:text-primary" : "cursor-default"}`}
-                title={isPlaying ? "Seek to this moment" : undefined}
-              >
-                {formatTimestamp(relativeMs)}
-              </button>
+              <Tooltip content={t("actions.seek")} disabled={!isPlaying}>
+                <button
+                  type="button"
+                  onClick={() => { if (isPlaying) seekToTimestamp(item.timestamp_ms); }}
+                  className={`tabular-nums transition-colors ${isPlaying ? "cursor-pointer hover:text-primary" : "cursor-default"}`}
+                >
+                  {formatTimestamp(relativeMs)}
+                </button>
+              </Tooltip>
             )}
             {hasTimestamp && hasAssignee && <span>&middot;</span>}
             {hasAssignee && (
@@ -180,20 +185,24 @@ export function ActionItemRow({
       {/* Actions — visible on hover */}
       {!editing && (
         <div className="flex shrink-0 items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-          <button
-            onClick={() => { setEditText(item.text); setEditing(true); }}
-            className="rounded-md p-1 text-muted-foreground/30 hover:text-foreground/60 hover:bg-secondary/30 transition-colors cursor-pointer"
-            title="Edit"
-          >
-            <Pencil className="h-3 w-3" />
-          </button>
-          <button
-            onClick={() => onDelete(item.id)}
-            className="rounded-md p-1 text-muted-foreground/30 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
-            title="Delete"
-          >
-            <Trash2 className="h-3 w-3" />
-          </button>
+          <Tooltip content={t("actions.edit")}>
+            <button
+              onClick={() => { setEditText(item.text); setEditing(true); }}
+              className="rounded-md p-1 text-muted-foreground/30 hover:text-foreground/60 hover:bg-secondary/30 transition-colors cursor-pointer"
+              aria-label={t("actions.edit")}
+            >
+              <Pencil className="h-3 w-3" />
+            </button>
+          </Tooltip>
+          <Tooltip content={t("actions.delete")}>
+            <button
+              onClick={() => onDelete(item.id)}
+              className="rounded-md p-1 text-muted-foreground/30 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
+              aria-label={t("actions.delete")}
+            >
+              <Trash2 className="h-3 w-3" />
+            </button>
+          </Tooltip>
         </div>
       )}
     </div>
@@ -208,6 +217,7 @@ export function ActionItemsTab({
   extraction,
   onItemsUpdated,
 }: ActionItemsTabProps) {
+  const t = useT("meeting");
   const items = meeting.action_items ?? [];
   const meetingStartMs = new Date(meeting.start_time).getTime();
   const isOtherStreaming = useStreamStore((s) => s.isStreaming);
@@ -245,7 +255,7 @@ export function ActionItemsTab({
         const itemsWithMeetingId = updated.map((a) => ({ ...a, meeting_id: meeting.id }));
         await saveMeetingActionItems(meeting.id, JSON.stringify(itemsWithMeetingId));
       } catch {
-        showToast("Failed to save edit", "error");
+        showToast(i18n.t("meeting:actions.saveFailed"), "error");
       }
     },
     [items, meeting.id, onItemsUpdated]
@@ -260,7 +270,7 @@ export function ActionItemsTab({
         await deleteActionItem(itemId);
       } catch {
         onItemsUpdated(prev);
-        showToast("Failed to delete", "error");
+        showToast(i18n.t("meeting:actions.deleteFailed"), "error");
       }
     },
     [items, onItemsUpdated]
@@ -314,7 +324,7 @@ export function ActionItemsTab({
         const itemsWithMeetingId = reordered.map((a) => ({ ...a, meeting_id: meeting.id }));
         await saveMeetingActionItems(meeting.id, JSON.stringify(itemsWithMeetingId));
       } catch {
-        showToast("Failed to reorder", "error");
+        showToast(i18n.t("meeting:actions.reorderFailed"), "error");
       }
     },
     [items, meeting.id, onItemsUpdated]
@@ -331,16 +341,16 @@ export function ActionItemsTab({
     const lines = items.map(
       (item, i) => `${item.completed ? "[x]" : "[ ]"} ${i + 1}. ${item.text}`
     );
-    const text = `# Action Items — ${meeting.title}\n\n${lines.join("\n")}`;
+    const text = `${i18n.t("meeting:actions.exportHeading", { title: meeting.title })}\n\n${lines.join("\n")}`;
     navigator.clipboard.writeText(text);
-    showToast("Action items copied to clipboard", "success");
+    showToast(i18n.t("meeting:actions.copiedToast"), "success");
   }, [items, meeting.title]);
 
   // Re-extract
   const handleReextract = useCallback(() => {
     if (items.length > 0) {
       const confirmed = window.confirm(
-        `This will replace ${items.length} existing action items. Continue?`
+        i18n.t("meeting:actions.confirmReplace", { count: items.length })
       );
       if (!confirmed) return;
     }
@@ -353,11 +363,11 @@ export function ActionItemsTab({
       <div className="flex flex-col items-center justify-center py-16">
         <div className="rounded-xl border border-primary/20 bg-card/30 px-8 py-6 text-center">
           <Loader2 className="mx-auto mb-3 h-6 w-6 animate-spin text-primary" />
-          <p className="mb-1 text-sm font-medium text-foreground/70">Analyzing transcript...</p>
-          <p className="mb-4 text-[11px] text-muted-foreground/40">Extracting action items, assignments, and follow-ups</p>
+          <p className="mb-1 text-sm font-medium text-foreground/70">{t("actions.analyzing")}</p>
+          <p className="mb-4 text-[11px] text-muted-foreground/40">{t("actions.extractingHint")}</p>
           <button onClick={extraction.cancel} className="flex items-center gap-1.5 mx-auto rounded-lg px-3 py-1.5 text-xs text-muted-foreground/50 hover:bg-secondary hover:text-foreground transition-colors cursor-pointer">
             <X className="h-3.5 w-3.5" />
-            Cancel
+            {t("actions.cancel")}
           </button>
         </div>
       </div>
@@ -372,7 +382,7 @@ export function ActionItemsTab({
           {extraction.error}
         </div>
         <button onClick={() => extraction.extract()} className="rounded-xl bg-primary/10 px-4 py-2 text-sm font-medium text-primary hover:bg-primary/20 cursor-pointer">
-          Try Again
+          {t("actions.tryAgain")}
         </button>
       </div>
     );
@@ -385,26 +395,30 @@ export function ActionItemsTab({
         {/* Header bar */}
         <div className="mb-2 flex items-center justify-between px-1">
           <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/40">
-            {completedCount} of {items.length} completed
+            {t("actions.completed", { done: completedCount, total: items.length })}
           </span>
           <div className="flex items-center gap-1">
-            <button
-              onClick={handleExport}
-              className="flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] text-muted-foreground/40 hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
-              title="Copy action items to clipboard"
-            >
-              <Copy className="h-3 w-3" />
-              Copy
-            </button>
-            <button
-              onClick={handleReextract}
-              disabled={isOtherStreaming || extraction.isExtracting}
-              className="flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] text-muted-foreground/40 hover:bg-secondary hover:text-foreground transition-colors disabled:opacity-30 cursor-pointer"
-              title="Re-extract action items"
-            >
-              <RefreshCw className="h-3 w-3" />
-              Re-extract
-            </button>
+            <Tooltip content={t("actions.copyTip")}>
+              <button
+                onClick={handleExport}
+                className="flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] text-muted-foreground/40 hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
+              >
+                <Copy className="h-3 w-3" />
+                {t("actions.copy")}
+              </button>
+            </Tooltip>
+            <Tooltip content={t("actions.reextractTip")}>
+              <span className="inline-flex">
+                <button
+                  onClick={handleReextract}
+                  disabled={isOtherStreaming || extraction.isExtracting}
+                  className="flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] text-muted-foreground/40 hover:bg-secondary hover:text-foreground transition-colors disabled:opacity-30 cursor-pointer"
+                >
+                  <RefreshCw className="h-3 w-3" />
+                  {t("actions.reextract")}
+                </button>
+              </span>
+            </Tooltip>
           </div>
         </div>
 
@@ -450,19 +464,32 @@ export function ActionItemsTab({
   return (
     <div className="flex flex-col items-center justify-center py-16">
       <Sparkles className="mb-4 h-8 w-8 text-primary/20" />
-      <p className="mb-1 text-sm font-semibold text-muted-foreground/50">Extract Action Items</p>
+      <p className="mb-1 text-sm font-semibold text-muted-foreground/50">{t("actions.emptyTitle")}</p>
       <p className="mb-5 max-w-xs text-center text-xs text-muted-foreground/40">
-        AI will analyze the full transcript to find action items, assignments, and follow-ups
+        {t("actions.emptyBody")}
       </p>
-      <button
-        onClick={() => extraction.extract()}
-        disabled={!hasTranscript || !hasLlm || isOtherStreaming}
-        className="flex items-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/10 transition-all duration-200 hover:shadow-lg hover:shadow-primary/20 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-        title={!hasTranscript ? "No transcript" : !hasLlm ? "Configure LLM" : isOtherStreaming ? "Wait for AI" : "Extract action items"}
+      <Tooltip
+        content={
+          !hasTranscript
+            ? t("actions.extractTip.noTranscript")
+            : !hasLlm
+              ? t("actions.extractTip.configureLlm")
+              : isOtherStreaming
+                ? t("actions.extractTip.waitForAi")
+                : t("actions.extractTip.ready")
+        }
       >
-        <Sparkles className="h-4 w-4" />
-        Extract Action Items
-      </button>
+        <span className="inline-flex">
+          <button
+            onClick={() => extraction.extract()}
+            disabled={!hasTranscript || !hasLlm || isOtherStreaming}
+            className="flex items-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/10 transition-all duration-200 hover:shadow-lg hover:shadow-primary/20 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+          >
+            <Sparkles className="h-4 w-4" />
+            {t("actions.emptyTitle")}
+          </button>
+        </span>
+      </Tooltip>
     </div>
   );
 }

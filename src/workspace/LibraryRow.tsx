@@ -1,6 +1,7 @@
 import { Pin } from "lucide-react";
 import { InlineEdit, type MenuItemSpec } from "../ui";
 import { cn } from "../lib/utils";
+import { useT } from "../i18n";
 import type { FolderIndexInfo, WorkspaceItem } from "../lib/types";
 import { itemStatus, itemTitle, type IndexProgress } from "./libraryStatus";
 import { KIND_LOOK, libraryKindOf } from "./libraryKinds";
@@ -46,6 +47,7 @@ export function LibraryRow({
   skipped?: number;
   onShowSkipped?: () => void;
 }) {
+  const t = useT("workspace");
   const status = itemStatus(item, progress, folder);
   const title = itemTitle(item);
   const kind = libraryKindOf(item);
@@ -55,14 +57,14 @@ export function LibraryRow({
   const linkClass = "shrink-0 rounded px-1 font-medium underline underline-offset-2 outline-none hover:text-foreground ui-focus ui-focus-sm";
 
   // The pin is the first menu item, so every action of a row is in one place.
-  const menu: MenuItemSpec[] = [{ id: "pin", label: item.pinned ? "Unpin" : "Pin to the top", onSelect: onTogglePin }, ...menuItems];
+  const menu: MenuItemSpec[] = [{ id: "pin", label: item.pinned ? t("library.unpin") : t("library.pin"), onSelect: onTogglePin }, ...menuItems];
 
   return (
     <PanelRow
       look={look}
       highlighted={highlighted}
       wrapMeta={loud}
-      menuLabel={`Actions for ${title}`}
+      menuLabel={t("allWorkspaces.actionsFor", { name: title })}
       menuItems={menu}
       title={
         <InlineEdit
@@ -73,7 +75,7 @@ export function LibraryRow({
           onCommit={(v) => onRename(v === item.name ? null : v)}
         />
       }
-      trailing={item.pinned ? <Pin className="h-3 w-3 shrink-0 text-muted-foreground" fill="currentColor" aria-label="Pinned" role="img" /> : null}
+      trailing={item.pinned ? <Pin className="h-3 w-3 shrink-0 text-muted-foreground" fill="currentColor" aria-label={t("allWorkspaces.pinned")} role="img" /> : null}
       meta={
         <>
           <span className={cn("shrink-0 font-medium", look.text)}>{look.word}</span>
@@ -82,12 +84,12 @@ export function LibraryRow({
           {renamed && <span className="min-w-0 flex-1 truncate text-muted-foreground">{item.name}</span>}
           {!!skipped && onShowSkipped && (
             <button type="button" onClick={onShowSkipped} aria-haspopup="dialog" className={linkClass}>
-              {skipped} {skipped === 1 ? "file" : "files"} skipped
+              {t("library.skipped", { count: skipped })}
             </button>
           )}
           {item.status === "missing" && onRemove && (
-            <button type="button" onClick={onRemove} className={linkClass} aria-label={`Remove ${title} from this workspace`}>
-              Remove
+            <button type="button" onClick={onRemove} className={linkClass} aria-label={t("library.removeFrom", { title })}>
+              {t("library.remove")}
             </button>
           )}
         </>

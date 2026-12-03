@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "../lib/utils";
+import { useT } from "../i18n";
 import { Portal, anchorOf, placeBox, useDismiss, useMeasured, type Anchor } from "./portal";
 
 export interface SelectOption {
@@ -40,13 +41,14 @@ export function Select({
   onChange,
   options,
   label,
-  placeholder = "Choose",
+  placeholder,
   filterable = false,
   disabled,
   className,
-  emptyText = "Nothing matches",
+  emptyText,
   describedBy,
 }: SelectProps) {
+  const t = useT("app");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -185,7 +187,7 @@ export function Select({
       >
         <span className="flex min-w-0 items-center gap-2">
           {selected?.icon}
-          <span className={cn("truncate", !selected && "text-muted-foreground")}>{selected?.label ?? placeholder}</span>
+          <span className={cn("truncate", !selected && "text-muted-foreground")}>{selected?.label ?? placeholder ?? t("select.choose")}</span>
         </span>
         <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
       </button>
@@ -205,7 +207,7 @@ export function Select({
                   focusRef.current = el;
                 }}
                 role="searchbox"
-                aria-label={`Filter ${label}`}
+                aria-label={t("select.filterLabel", { label })}
                 aria-controls={listId}
                 aria-activedescendant={activeId}
                 value={query}
@@ -214,7 +216,7 @@ export function Select({
                   setActive(0);
                 }}
                 onKeyDown={onKey}
-                placeholder="Filter"
+                placeholder={t("select.filter")}
                 className="ui-body mb-1 h-8 w-full rounded-lg border border-border bg-transparent px-2.5 outline-none ui-focus placeholder:text-muted-foreground"
               />
             )}
@@ -230,7 +232,7 @@ export function Select({
               onKeyDown={filterable ? undefined : onKey}
               className="max-h-64 overflow-y-auto outline-none ui-focus"
             >
-              {shown.length === 0 && <div className="ui-meta px-2.5 py-2 text-muted-foreground">{emptyText}</div>}
+              {shown.length === 0 && <div className="ui-meta px-2.5 py-2 text-muted-foreground">{emptyText ?? t("select.nothingMatches")}</div>}
               {shown.map((o, i) => (
                 <div
                   key={o.value}

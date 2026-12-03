@@ -1,0 +1,138 @@
+{
+  "panel": {
+    "title": "AI Call Log",
+    "close": "Close",
+    "closeEsc": "Close (Esc)",
+    "closeLabel": "Close AI call log",
+    "clearAll": "Clear all",
+    "export": "Export",
+    "exportTranscript": "Export transcript",
+    "exportTranslatedTxt": "Translated transcript (.txt)",
+    "exportBilingualTxt": "Bilingual transcript (.txt)",
+    "exportBilingualMd": "Bilingual transcript (.md)",
+    "copyToClipboard": "Copy to clipboard",
+    "copied": "Copied to clipboard",
+    "exportDownloaded": "Export downloaded",
+    "exportFailed": "Export failed: {{error}}",
+    "translating": "Translating to {{lang}}...",
+    "empty": "No AI calls yet",
+    "noMatch": "No calls match filter",
+    "pickEntry": "Click an entry to view prompt details"
+  },
+  "help": {
+    "export": "Save this meeting's translated or bilingual transcript as a file, or copy it to the clipboard.",
+    "clearAll": "Clear all. Removes every call from this log; the answers in your meeting stay."
+  },
+  "filter": {
+    "all": "All",
+    "assist": "Assist",
+    "say": "Say",
+    "short": "Short",
+    "followUp": "F/U",
+    "recap": "Recap",
+    "ask": "Ask",
+    "errors": "Errors"
+  },
+  "stats": {
+    "calls": "Calls",
+    "avg": "Avg",
+    "avgResponse": "Avg response",
+    "firstWord": "First word",
+    "tokens": "Tokens",
+    "errors": "Errors"
+  },
+  "mode": {
+    "Assist": "Assist",
+    "WhatToSay": "Say",
+    "Shorten": "Short",
+    "FollowUp": "F/U",
+    "Recap": "Recap",
+    "AskQuestion": "Ask",
+    "MeetingSummary": "Summary",
+    "ActionItemsExtraction": "Actions",
+    "BookmarkSuggestions": "Bookmarks",
+    "MeetingAsk": "Ask meeting"
+  },
+  "source": {
+    "transcript": { "letter": "T", "name": "Transcript" },
+    "rag": { "letter": "R", "name": "Document Excerpts" },
+    "instructions": { "letter": "I", "name": "Instructions" },
+    "question": { "letter": "Q", "name": "Question" }
+  },
+  "entry": {
+    "answeredIn": "Answered in {{total}}",
+    "answeredInFirst": "Answered in {{total}} — first words after {{first}}",
+    "temperature": "Temperature: {{value}}"
+  },
+  "usage": {
+    "cached": "{{tokens}} cached",
+    "written": "{{tokens}} written",
+    "in": "{{tokens}} in",
+    "inCached": "{{tokens}} in ({{cache}})",
+    "out": "{{tokens}} out",
+    "outThinking": "{{tokens}} out ({{thinking}} thinking)"
+  },
+  "prompt": {
+    "view": {
+      "structured": "Structured",
+      "raw": "Raw"
+    },
+    "budget": {
+      "actual": "Actual:",
+      "scope": "Scope:",
+      "sessionPrompt": "Session prompt",
+      "sessionPromptNote": "(sent once when the session started)",
+      "sentThisRequest": "Sent this request",
+      "approx": "≈ {{n}}",
+      "tokens": "Tokens:",
+      "system": "System",
+      "transcript": "Transcript",
+      "rag": "RAG",
+      "estimate": "≈ estimate"
+    },
+    "rag": {
+      "chunkCount_one": "{{count}} chunk",
+      "chunkCount_other": "{{count}} chunks",
+      "noneRelevant": "0 relevant",
+      "title": "RAG CHUNKS",
+      "query": "Query:",
+      "chunkOf": "{{source}} (chunk {{index}})",
+      "filtered_one": "{{count}} chunk filtered (below threshold)",
+      "filtered_other": "{{count}} chunks filtered (below threshold)",
+      "noneFound": "No relevant chunks found",
+      "belowThreshold_one": "— {{count}} candidate below threshold",
+      "belowThreshold_other": "— {{count}} candidates below threshold"
+    },
+    "section": {
+      "systemPrompt": "SYSTEM PROMPT",
+      "userMessage": "USER MESSAGE",
+      "response": "RESPONSE",
+      "responseStreaming": "RESPONSE (streaming...)"
+    },
+    "badge": {
+      "system": "System",
+      "response": "Response",
+      "instruction": "Instruction",
+      "modeInstruction": "Mode Instruction",
+      "context": "Context",
+      "documentContext": "Document Context",
+      "segments_one": "{{count}} segment",
+      "segments_other": "{{count}} segments",
+      "transcript": "Transcript",
+      "question": "Question",
+      "confidence": "{{percent}}% confidence",
+      "detected": "Detected",
+      "toShorten": "To Shorten",
+      "section": "Section"
+    },
+    "raw": {
+      "system": "System Message",
+      "user": "User Message",
+      "response": "Response",
+      "streaming": "streaming..."
+    },
+    "empty": "(empty)",
+    "copySection": "Copy section",
+    "copyFailed": "Couldn't copy — try selecting the text manually"
+  }
+}

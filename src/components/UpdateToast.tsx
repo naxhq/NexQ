@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpCircle, X } from "lucide-react";
 import { useUpdaterStore } from "../stores/updaterStore";
 import { openUpdateDialog } from "../hooks/useUpdater";
+import { Tooltip } from "../ui";
+import { useT } from "../i18n";
 
 const AUTO_DISMISS_MS = 12_000;
 
@@ -10,6 +12,7 @@ const AUTO_DISMISS_MS = 12_000;
  * stays as the persistent way in; this only announces it once per version.
  */
 export function UpdateReadyToast() {
+  const t = useT("app");
   const phase = useUpdaterStore((s) => s.phase);
   const version = useUpdaterStore((s) => s.version);
   const autoUpdate = useUpdaterStore((s) => s.autoUpdate);
@@ -49,12 +52,10 @@ export function UpdateReadyToast() {
         <ArrowUpCircle className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-foreground/90">
-            NexQ v{visibleVersion} is ready
+            {t("updateToast.ready", { version: visibleVersion })}
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {autoUpdate
-              ? "Install it from the footer, or it installs when you quit."
-              : "Install it from the footer."}
+            {autoUpdate ? t("updateToast.installOrQuit") : t("updateToast.install")}
           </p>
           <button
             onClick={() => {
@@ -63,16 +64,18 @@ export function UpdateReadyToast() {
             }}
             className="mt-1.5 text-xs font-medium text-primary hover:underline"
           >
-            What's new
+            {t("updateToast.whatsNew")}
           </button>
         </div>
-        <button
-          onClick={() => setVisibleVersion(null)}
-          aria-label="Dismiss"
-          className="shrink-0 rounded p-0.5 text-muted-foreground/60 transition-colors hover:text-foreground"
-        >
-          <X className="h-3.5 w-3.5" />
-        </button>
+        <Tooltip content={t("updateToast.dismiss")}>
+          <button
+            onClick={() => setVisibleVersion(null)}
+            aria-label={t("updateToast.dismiss")}
+            className="shrink-0 rounded p-0.5 text-muted-foreground/60 transition-colors hover:text-foreground"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </Tooltip>
       </div>
     </div>
   );

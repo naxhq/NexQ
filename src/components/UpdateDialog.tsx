@@ -6,6 +6,8 @@ import { releaseNotesUrl, restartToUpdate } from "../hooks/useUpdater";
 import { NEXQ_VERSION } from "../lib/version";
 import { fetchReleaseNotes, formatReleaseDate, type ChangelogRelease } from "../lib/changelog";
 import { releaseWave } from "../lib/releaseWave.mjs";
+import { Tooltip } from "../ui";
+import { useT } from "../i18n";
 
 type Notes =
   | { status: "loading" }
@@ -50,11 +52,12 @@ function ReleaseWave({ version, progress }: { version: string; progress: number 
 const NEWEST_RELEASES_SHOWN = 5;
 
 function ReleaseNotes({ notes, version }: { notes: Notes; version: string }) {
+  const t = useT("app");
   const [showAll, setShowAll] = useState(false);
 
   if (notes.status === "loading") {
     return (
-      <div aria-label="Loading release notes" className="space-y-3 py-1">
+      <div aria-label={t("updateDialog.loadingNotes")} className="space-y-3 py-1">
         <div className="h-3 w-3/4 animate-pulse rounded bg-muted/70" />
         <div className="h-3 w-1/2 animate-pulse rounded bg-muted/70" />
         <div className="h-3 w-2/3 animate-pulse rounded bg-muted/70" />
@@ -65,7 +68,7 @@ function ReleaseNotes({ notes, version }: { notes: Notes; version: string }) {
   if (notes.status === "failed") {
     return (
       <p className="text-sm text-muted-foreground">
-        Couldn't load the notes for this update. You can still install it, or read them on GitHub.
+        {t("updateDialog.notesFailed")}
       </p>
     );
   }
@@ -76,7 +79,7 @@ function ReleaseNotes({ notes, version }: { notes: Notes; version: string }) {
   if (listed.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        Small improvements, with nothing new to call out.
+        {t("updateDialog.nothingToCallOut")}
       </p>
     );
   }
@@ -116,7 +119,7 @@ function ReleaseNotes({ notes, version }: { notes: Notes; version: string }) {
           onClick={() => setShowAll(true)}
           className="text-xs font-medium text-primary transition-colors hover:text-primary/80"
         >
-          Show {hidden} older {hidden === 1 ? "release" : "releases"}
+          {t("updateDialog.showOlder", { count: hidden })}
         </button>
       )}
     </div>
@@ -166,6 +169,7 @@ function ScrollingNotes({ children }: { children: React.ReactNode }) {
  * version in one step and sees the notes for what they actually get.
  */
 export function UpdateDialog() {
+  const t = useT("app");
   const dialogOpen = useUpdaterStore((s) => s.dialogOpen);
   const phase = useUpdaterStore((s) => s.phase);
   const version = useUpdaterStore((s) => s.version);
@@ -211,9 +215,9 @@ export function UpdateDialog() {
   const releases = notes.status === "loaded" ? notes.releases : [];
   const released = formatReleaseDate(releases.find((r) => r.version === version)?.date);
   const facts = [
-    `You're on ${NEXQ_VERSION}`,
-    releases.length > 1 ? `${releases.length} releases since yours` : null,
-    released ? `Released ${released}` : null,
+    t("updateDialog.youreOn", { version: NEXQ_VERSION }),
+    releases.length > 1 ? t("updateDialog.releasesSince", { count: releases.length }) : null,
+    released ? t("updateDialog.released", { date: released }) : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -224,11 +228,17 @@ export function UpdateDialog() {
       ? Math.min(100, Math.round((progress.received / progress.total) * 100))
       : null;
 
-  let installLabel = "Install and restart";
-  if (installing) installLabel = "Restarting…";
-  else if (refresh === "checking") installLabel = "Checking for newer…";
+  let installLabel = t("updateDialog.installAndRestart");
+  if (installing) installLabel = t("updateDialog.restarting");
+  else if (refresh === "checking") installLabel = t("updateDialog.checkingNewer");
   else if (fetching) {
-    installLabel = `Getting ${refreshVersion ?? "the latest"}${pct !== null ? ` · ${pct}%` : "…"}`;
+    installLabel = refreshVersion
+      ? pct !== null
+        ? t("updateDialog.gettingVersionPct", { version: refreshVersion, percent: pct })
+        : t("updateDialog.gettingVersion", { version: refreshVersion })
+      : pct !== null
+        ? t("updateDialog.gettingLatestPct", { percent: pct })
+        : t("updateDialog.gettingLatest");
   }
 
   const handleInstall = async () => {
@@ -256,7 +266,7 @@ export function UpdateDialog() {
       >
         <header className="space-y-4 px-6 pt-6">
           <div>
-            <p className="text-xs font-medium text-primary">Update ready</p>
+            <p className="text-xs font-medium text-primary">{t("updateDialog.ready")}</p>
             <div className="mt-1 flex flex-wrap items-baseline gap-x-3">
               <h2
                 id="update-dialog-version"
@@ -282,17 +292,18 @@ export function UpdateDialog() {
             onClick={() => open(releaseNotesUrl(version)).catch(() => {})}
             className="mr-auto flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
           >
-            Full release notes
+            {t("updateDialog.fullNotes")}
             <ArrowUpRight className="h-3 w-3" />
           </button>
-          <button
-            onClick={() => setDialogOpen(false)}
-            disabled={installing}
-            title={autoUpdate ? "It installs by itself when you quit NexQ" : undefined}
-            className="rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground disabled:opacity-50"
-          >
-            Later
-          </button>
+          <Tooltip content={t("updateDialog.laterHelp")} disabled={!autoUpdate}>
+            <button
+              onClick={() => setDialogOpen(false)}
+              disabled={installing}
+              className="rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground disabled:opacity-50"
+            >
+              {t("updateDialog.later")}
+            </button>
+          </Tooltip>
           <button
             autoFocus
             onClick={handleInstall}

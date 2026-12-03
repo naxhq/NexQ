@@ -1,3 +1,4 @@
+use super::catalog::{self, Msg};
 use std::time::Instant;
 
 /// Format elapsed time as "MM:SS" or "H:MM:SS".
@@ -13,6 +14,10 @@ pub fn format_elapsed(start: Instant) -> String {
     }
 }
 
+fn elapsed_text(meeting_start: Option<Instant>) -> String {
+    meeting_start.map(format_elapsed).unwrap_or_else(|| "00:00".to_string())
+}
+
 /// Build tooltip text based on current state.
 pub fn build_tooltip(
     state: super::TrayState,
@@ -23,42 +28,26 @@ pub fn build_tooltip(
     use super::TrayState;
 
     match state {
-        TrayState::Idle => {
-            if let Some(text) = custom_text {
-                format!("NexQ — Idle · {}", text)
-            } else {
-                "NexQ — Idle".to_string()
-            }
-        }
+        TrayState::Idle => match custom_text {
+            Some(text) => catalog::fmt(Msg::TipIdleWithText, &[("text", text)]),
+            None => catalog::text(Msg::TipIdle),
+        },
         TrayState::Recording => {
-            let elapsed = meeting_start
-                .map(|s| format_elapsed(s))
-                .unwrap_or_else(|| "00:00".to_string());
+            let elapsed = elapsed_text(meeting_start);
             if is_muted {
-                format!("NexQ — Recording (Mic Muted) · {} elapsed", elapsed)
+                catalog::fmt(Msg::TipRecordingMicMuted, &[("elapsed", &elapsed)])
             } else {
-                format!("NexQ — Recording · {} elapsed", elapsed)
+                catalog::fmt(Msg::TipRecording, &[("elapsed", &elapsed)])
             }
         }
-        TrayState::Muted => {
-            let elapsed = meeting_start
-                .map(|s| format_elapsed(s))
-                .unwrap_or_else(|| "00:00".to_string());
-            format!("NexQ — Recording (Mic Muted) · {} elapsed", elapsed)
-        }
+        TrayState::Muted => catalog::fmt(Msg::TipRecordingMicMuted, &[("elapsed", &elapsed_text(meeting_start))]),
         TrayState::Stealth => {
-            let elapsed = meeting_start
-                .map(|s| format_elapsed(s))
-                .unwrap_or_else(|| "00:00".to_string());
-            format!("NexQ — Recording (Overlay Hidden) · {} elapsed", elapsed)
+            catalog::fmt(Msg::TipRecordingOverlayHidden, &[("elapsed", &elapsed_text(meeting_start))])
         }
-        TrayState::AiProcessing => "NexQ — AI Processing...".to_string(),
-        TrayState::Indexing => {
-            if let Some(text) = custom_text {
-                format!("NexQ — {}", text)
-            } else {
-                "NexQ — Indexing files...".to_string()
-            }
-        }
+        TrayState::AiProcessing => catalog::text(Msg::TipAiProcessing),
+        TrayState::Indexing => match custom_text {
+            Some(text) => catalog::fmt(Msg::TipIndexingWithText, &[("text", text)]),
+            None => catalog::text(Msg::TipIndexing),
+        },
     }
 }

@@ -1,0 +1,84 @@
+{
+  "section": "Context",
+  "toggle": "Context",
+  "toggleLabel": "{{heading}}: {{numbers}}",
+  "nothingYet": "nothing yet",
+  "heading": {
+    "estimate": "What the next answer will see",
+    "answer": "What the last answer saw",
+    "live": "What this answer is seeing"
+  },
+  "numbers": "{{used}} of {{budget}}",
+  "estimating": "Estimating",
+  "noEstimate": "No estimate",
+  "strategy": {
+    "full": "Everything included fit.",
+    "ladder": "Small items go in whole; the rest is searched for your question."
+  },
+  "omitted_one": "{{count}} smaller item was left out.",
+  "omitted_other": "{{count}} smaller items were left out.",
+  "empty": {
+    "failed": "The estimate isn't available right now.",
+    "estimating": "Estimating what would be sent.",
+    "idle": "Start typing to see what would be sent."
+  },
+  "inspector": {
+    "label": "{{layer}} items",
+    "close": "Close",
+    "open": "Open",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "useInChat": "Use in this chat",
+    "leaveOut": "Leave out of this chat",
+    "tokens": "{{tokens}} tokens",
+    "tokensPinned": "{{tokens}} tokens, pinned",
+    "tokensLeftOut": "{{tokens}} tokens, left out",
+    "tokensPinnedLeftOut": "{{tokens}} tokens, pinned, left out",
+    "tokensDidntFit": "{{tokens}} tokens, didn't fit",
+    "tokensPinnedDidntFit": "{{tokens}} tokens, pinned, didn't fit",
+    "more_one": "{{count}} more.",
+    "more_other": "{{count}} more."
+  },
+  "prefs": {
+    "label": "Pinned and left out",
+    "pinned": "Pinned",
+    "leftOut": "Left out",
+    "unpin": "Unpin",
+    "useAgain": "Use again"
+  },
+  "scope": {
+    "meetingsOff": "Meetings off",
+    "allMeetings": "All meetings",
+    "meetingsLeftOut": "Meetings, {{count}} left out",
+    "dialog": "Meetings this chat can use",
+    "useMeetings": "Use past meetings",
+    "useMeetingsDescription": "Answers can draw on this workspace's meetings. Meetings of other workspaces are never used.",
+    "search": "Search meetings",
+    "list": "Meetings",
+    "untitled": "Untitled meeting",
+    "loading": "Loading meetings",
+    "loadFailed": "Couldn't load the meetings.",
+    "noMatch": "No meeting matches.",
+    "noMeetings": "No meetings in this workspace yet.",
+    "leftOut": "{{count}} left out",
+    "allUsed": "All {{count}} used",
+    "showMore": "Show more",
+    "useAll": "Use all again"
+  },
+  "help": {
+    "toggle": "Opens or closes the list of what goes to the model with your question, and how much of its token budget it uses. Your choice is remembered.",
+    "open": "Opens this item so you can read it. It does not change what the model sees.",
+    "pin": "Always sends this item with your questions in this chat, even when it is not the best match. A pinned item uses part of the token budget.",
+    "unpin": "Goes back to sending this item only when it is relevant to the question.",
+    "useInChat": "Lets this chat use this item again.",
+    "leaveOutMeeting": "Stops this chat from using this meeting. Other chats can still use it.",
+    "leaveOutItem": "Stops this chat from sending this item to the model. Other chats can still use it.",
+    "useAgain": "Puts this item back as it was, so it is used again when it is relevant to the question.",
+    "scope": "Choose which past meetings this chat can use. More meetings can give better answers but take up more of the token budget.",
+    "useMeetings": "When on, answers in this chat can draw on the meetings of this workspace. When off, no meeting text is sent to the model.",
+    "search": "Filters the list by meeting title. It only narrows the list, it does not change what is used.",
+    "meeting": "Tick to let this chat use this meeting. Untick to leave it out of answers in this chat only.",
+    "showMore": "Loads more meetings into the list.",
+    "useAll": "Puts every meeting you left out back into this chat."
+  }
+}

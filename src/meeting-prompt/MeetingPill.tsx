@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { Trans } from "react-i18next";
 import { UNDO_WINDOW_MS } from "../lib/detectedMeeting";
+import { useT } from "../i18n";
 
 /** Height of the pill, and of its window with the padding around it. */
 export const PILL_WINDOW_HEIGHT = 72;
@@ -39,6 +41,7 @@ const solid =
  * politely (role=status) and never in the way: the window is not activated.
  */
 export function MeetingPill({ phase, appName, endsInMs = 0, meetingAgeMs = 0, onUndo, onOpen, onKeepGoing, onEndNow, onDone }: Props) {
+  const t = useT("launcher");
   const [held, setHeld] = useState(false);
 
   // "Meeting started": goes away on its own. The pointer or the keyboard holds it, for
@@ -94,10 +97,10 @@ export function MeetingPill({ phase, appName, endsInMs = 0, meetingAgeMs = 0, on
   const ending = phase === "ending";
   const announcement =
     phase === "starting"
-      ? `Starting NexQ for ${appName}`
+      ? t("pill.announceStarting", { app: appName })
       : ending
-        ? `${appName} call ended. The meeting ends in ${secondsLeft} seconds unless you keep going.`
-        : `Meeting started in ${appName}`;
+        ? t("pill.announceEnding", { app: appName, count: secondsLeft })
+        : t("pill.announceStarted", { app: appName });
   const total = ending ? 30_000 : STARTED_PILL_MS;
   const fraction = ending ? Math.min(1, Math.max(0, (deadline.current - now) / total)) : left / total;
 
@@ -120,14 +123,12 @@ export function MeetingPill({ phase, appName, endsInMs = 0, meetingAgeMs = 0, on
       </span>
 
       <p className="flex min-w-0 items-baseline gap-1.5 whitespace-nowrap text-[13px] font-semibold" aria-hidden="true">
-        <span>{phase === "starting" ? "Starting" : ending ? "Call ended" : "Meeting started"}</span>
+        <span>{phase === "starting" ? t("pill.starting") : ending ? t("pill.callEnded") : t("pill.started")}</span>
         <span className="font-medium text-muted-foreground/70">
           {ending ? (
-            <>
-              Ending in <span className="tabular-nums">{secondsLeft}</span> s
-            </>
+            <Trans i18nKey="pill.endingIn" ns="launcher" values={{ seconds: secondsLeft }} components={{ n: <span className="tabular-nums" /> }} />
           ) : (
-            <>· {appName}</>
+            t("pill.app", { app: appName })
           )}
         </span>
       </p>
@@ -136,25 +137,25 @@ export function MeetingPill({ phase, appName, endsInMs = 0, meetingAgeMs = 0, on
         <div className="ml-1 flex shrink-0 items-center gap-1">
           {canUndo ? (
             <button type="button" onClick={onUndo} className={ghost}>
-              Undo
+              {t("pill.undo")}
             </button>
           ) : (
             <button type="button" onClick={onEndNow} className={`${ghost} hover:text-destructive`}>
-              End
+              {t("pill.end")}
             </button>
           )}
           <button type="button" onClick={onOpen} className={solid}>
-            Open
+            {t("pill.open")}
           </button>
         </div>
       )}
       {ending && (
         <div className="ml-1 flex shrink-0 items-center gap-1">
           <button type="button" onClick={onEndNow} className={`${ghost} hover:text-destructive`}>
-            End now
+            {t("pill.endNow")}
           </button>
           <button type="button" onClick={onKeepGoing} className={solid}>
-            Keep going
+            {t("pill.keepGoing")}
           </button>
         </div>
       )}

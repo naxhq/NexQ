@@ -1,3 +1,4 @@
+import i18n from "../../i18n";
 import { computeGeometry, type PanelMeta, type Rect } from "./layoutGeometry";
 import { dockReducer } from "./layoutReducer";
 import { dropLabel, targetPanel, type DropTargetLike } from "./dropLabel";
@@ -18,11 +19,11 @@ export function visibleDropLabel(
   size: { w: number; h: number },
   metas: Record<PanelId, PanelMeta>,
 ): string {
-  if (!to) return "No change here";
+  if (!to) return i18n.t("overlay:dock.drop.noChange");
   const base = dropLabel(layout, to, panel, title);
   const state: DockState = { layout, custom: [], customSeq: 0 };
   const next = dockReducer(state, { type: "dock", panel, target: to.target, zone: to.zone });
-  if (next === state) return "No change here";
+  if (next === state) return i18n.t("overlay:dock.drop.noChange");
   const g = computeGeometry(next.layout, size, metas);
   const mine = g.panels[panel];
   if (!mine) return base;
@@ -31,11 +32,10 @@ export function visibleDropLabel(
 
   if (to.target.kind === "edge") {
     const stacked = g.stacks.find((s) => s.id === mine.stackId);
-    if (stacked?.virtual) return "Tab with the other panels (window too small to split)";
+    if (stacked?.virtual) return i18n.t("overlay:dock.drop.tabWithOthers");
     const full = r.w >= inner.w - 2;
     const edge = full ? (r.y <= inner.y + 1 ? "top" : "bottom") : r.x <= inner.x + 1 ? "left" : "right";
-    const words = { left: "Left edge of the window", right: "Right edge of the window", top: "Top edge of the window", bottom: "Bottom edge of the window" } as const;
-    return edge === to.zone ? base : `${words[edge]} (stacked here)`;
+    return edge === to.zone ? base : i18n.t("overlay:dock.drop.stackedHere", { label: i18n.t(`overlay:dock.drop.edge.${edge}`) });
   }
 
   if (to.zone === "center") return base;
@@ -44,11 +44,10 @@ export function visibleDropLabel(
   const a = A ? rectOf(g, A) : null;
   if (!A || !other || !a) return base;
   const name = title(A);
-  if (other.stackId === mine.stackId) return `Tab in ${name} (window too small to split)`;
+  if (other.stackId === mine.stackId) return i18n.t("overlay:dock.drop.tabInSmall", { name });
   const seen =
     r.x + r.w <= a.x + 1 ? "left" : r.x >= a.x + a.w - 1 ? "right" : r.y + r.h <= a.y + 1 ? "top" : r.y >= a.y + a.h - 1 ? "bottom" : null;
   if (!seen) return base;
   if (seen === to.zone) return base;
-  const words = { left: `Left of ${name}`, right: `Right of ${name}`, top: `Above ${name}`, bottom: `Below ${name}` } as const;
-  return `${words[seen]} (stacked here)`;
+  return i18n.t("overlay:dock.drop.stackedHere", { label: i18n.t(`overlay:dock.drop.side.${seen}`, { name }) });
 }

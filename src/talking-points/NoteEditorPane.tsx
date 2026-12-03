@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Check, MoreHorizontal } from "lucide-react";
 import type { TalkingPoint } from "../lib/types";
 import { useTalkingPointsStore, type SaveState } from "../stores/talkingPointsStore";
-import { Button, InfoTip, Menu, Switch } from "../ui";
+import { Button, InfoTip, Menu, Switch, Tooltip } from "../ui";
+import { useT } from "../i18n";
+import { TipBody } from "./TipBody";
 import { LazyRichEditor } from "./editor/LazyRichEditor";
 import type { RichEditorHandle } from "./editor/RichEditor";
 import { docToMarkdown } from "./doc/markdown";
@@ -24,20 +26,21 @@ export function SaveStatus({
   onResolve?: (which: "mine" | "theirs") => void;
   onSeeBoth?: () => void;
 }) {
+  const t = useT("talkingPoints");
   if (state === "conflict") {
     const b = "rounded-md px-1.5 py-0.5 font-medium underline underline-offset-2 outline-none hover:bg-accent ui-focus ui-r-md";
     return (
       <span className="ui-meta inline-flex flex-wrap items-center gap-2 text-destructive" role="alert">
-        Changed in another window.
+        {t("conflict.changed")}
         <button type="button" className={b} onClick={() => onResolve?.("mine")}>
-          Keep mine
+          {t("conflict.keepMine")}
         </button>
         <button type="button" className={b} onClick={() => onResolve?.("theirs")}>
-          Use theirs
+          {t("conflict.useTheirs")}
         </button>
         {onSeeBoth && (
           <button type="button" className={b} onClick={onSeeBoth}>
-            See both
+            {t("conflict.seeBoth")}
           </button>
         )}
       </span>
@@ -46,14 +49,14 @@ export function SaveStatus({
   if (state === "failed") {
     return (
       <span className="ui-meta inline-flex flex-wrap items-center gap-2 text-destructive" role="alert">
-        Not saved{error ? `: ${error}` : ""}. It keeps trying.
+        {error ? t("save.failedWith", { error }) : t("save.failed")}
         <button type="button" onClick={onRetry} className="rounded-md px-1.5 py-0.5 font-medium underline underline-offset-2 outline-none hover:bg-accent ui-focus ui-r-md">
-          Try now
+          {t("save.tryNow")}
         </button>
       </span>
     );
   }
-  const text = state === "saving" ? "Saving…" : state === "dirty" ? "Unsaved changes" : "Saved";
+  const text = state === "saving" ? t("save.saving") : state === "dirty" ? t("save.unsaved") : t("save.saved");
   return (
     <span className="ui-meta text-muted-foreground" role="status" aria-live="polite">
       {text}
@@ -66,10 +69,20 @@ export function SaveStatus({
  * to do about it, is drawn by the note itself (`SaveStatus`); the badge only says that it needs a look.
  */
 export function SaveBadge({ noteId }: { noteId: string | null }) {
+  const t = useT("talkingPoints");
   const state = useTalkingPointsStore((s) => (noteId ? s.saveState[noteId] : undefined));
   if (!noteId) return null;
   const bad = state === "failed" || state === "conflict";
-  const text = state === "saving" ? "Saving…" : state === "dirty" ? "Unsaved changes" : state === "failed" ? "Not saved" : state === "conflict" ? "Needs a look" : "Saved";
+  const text =
+    state === "saving"
+      ? t("save.saving")
+      : state === "dirty"
+        ? t("save.unsaved")
+        : state === "failed"
+          ? t("save.failedShort")
+          : state === "conflict"
+            ? t("save.needsLook")
+            : t("save.saved");
   return (
     <span className={cn("ui-meta inline-flex items-center gap-1.5", bad ? "font-medium text-destructive" : "text-muted-foreground")} role="status" aria-live="polite">
       {state === "saving" ? (
@@ -86,6 +99,7 @@ export function SaveBadge({ noteId }: { noteId: string | null }) {
   );
 }
 
+/** The name stored for a note nobody named yet (the store writes the same words). The field shows it as a placeholder. */
 const DEFAULT_TITLE = "Untitled note";
 
 /**
@@ -95,6 +109,7 @@ const DEFAULT_TITLE = "Untitled note";
  * below, so they stay put while a long note scrolls.
  */
 export function NoteEditorPane({ note, autoFocusTitle = false }: { note: TalkingPoint; autoFocusTitle?: boolean }) {
+  const t = useT("talkingPoints");
   const edit = useTalkingPointsStore((s) => s.edit);
   const retry = useTalkingPointsStore((s) => s.retry);
   const setInContext = useTalkingPointsStore((s) => s.setInContext);
@@ -135,8 +150,8 @@ export function NoteEditorPane({ note, autoFocusTitle = false }: { note: Talking
     () => () => {
       if (!timer.current) return;
       clearTimeout(timer.current);
-      const { title: t, note: n } = latest.current;
-      const clean = cleanTitle(t, DEFAULT_TITLE);
+      const { title: typed, note: n } = latest.current;
+      const clean = cleanTitle(typed, DEFAULT_TITLE);
       if (clean !== n.title) useTalkingPointsStore.getState().edit(n.id, { title: clean });
     },
     [],
@@ -146,7 +161,7 @@ export function NoteEditorPane({ note, autoFocusTitle = false }: { note: Talking
   const trouble = state === "failed" || state === "conflict";
 
   return (
-    <section aria-label={`Editing ${note.title}`} className="flex min-h-0 flex-1 flex-col gap-3">
+    <section aria-label={t("pane.editing", { title: note.title })} className="flex min-h-0 flex-1 flex-col gap-3">
       {/* the note's own row: its title, whether the AI may draw on it, and its menu. The title is plain text. */}
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         <input
@@ -154,8 +169,8 @@ export function NoteEditorPane({ note, autoFocusTitle = false }: { note: Talking
           type="text"
           value={title}
           maxLength={160}
-          aria-label="Note title"
-          placeholder={DEFAULT_TITLE}
+          aria-label={t("pane.titleField")}
+          placeholder={t("pane.untitledPlaceholder")}
           onChange={(e) => {
             setTitle(e.target.value);
             if (timer.current) clearTimeout(timer.current);
@@ -182,22 +197,22 @@ export function NoteEditorPane({ note, autoFocusTitle = false }: { note: Talking
             className="items-center gap-2 [&>button]:mt-0"
             checked={note.in_context}
             onChange={(v) => void setInContext(note.id, v)}
-            label={<span className={cn("font-medium", note.in_context && "text-primary-text")}>Use as AI context</span>}
+            label={<span className={cn("font-medium", note.in_context && "text-primary-text")}>{t("pane.useAsContext")}</span>}
           />
-          <InfoTip label="About using this note as AI context">Live answers and the workspace chat can draw on this note.</InfoTip>
+          <InfoTip label={t("pane.contextInfoLabel")}>{t("pane.contextInfo")}</InfoTip>
         </div>
         <Menu
-          label="More for this note"
+          label={t("pane.moreMenu")}
           align="end"
           items={[
             {
               id: "export",
-              label: "Export as Markdown",
+              label: t("pane.exportMarkdown"),
               onSelect: () => void saveExportFile({ defaultName: note.title, extension: "md", filterLabel: "Markdown", content: markdown() }),
             },
             {
               id: "copy",
-              label: copied ? "Copied" : "Copy Markdown",
+              label: copied ? t("pane.copied") : t("pane.copyMarkdown"),
               onSelect: () => {
                 void navigator.clipboard?.writeText(markdown()).then(() => {
                   setCopied(true);
@@ -207,9 +222,11 @@ export function NoteEditorPane({ note, autoFocusTitle = false }: { note: Talking
             },
           ]}
           renderTrigger={(props) => (
-            <Button variant="ghost" size="sm" {...props} aria-label="More for this note" className="h-9 w-9 shrink-0 px-0">
-              <MoreHorizontal className="h-4 w-4" aria-hidden />
-            </Button>
+            <Tooltip content={<TipBody name={t("pane.moreMenu")} help={t("help.moreMenu")} />}>
+              <Button variant="ghost" size="sm" {...props} aria-label={t("pane.moreMenu")} className="h-9 w-9 shrink-0 px-0">
+                <MoreHorizontal className="h-4 w-4" aria-hidden />
+              </Button>
+            </Tooltip>
           )}
         />
       </div>
@@ -226,14 +243,14 @@ export function NoteEditorPane({ note, autoFocusTitle = false }: { note: Talking
             }}
           />
           {state === "conflict" && both && (
-            <p className="ui-body mt-2 max-h-32 overflow-y-auto whitespace-pre-wrap rounded-lg bg-muted p-2.5" aria-label="Their version">
-              {theirs ? theirs.plain_text || "(empty)" : "Loading their version"}
+            <p className="ui-body mt-2 max-h-32 overflow-y-auto whitespace-pre-wrap rounded-lg bg-muted p-2.5" aria-label={t("conflict.theirVersion")}>
+              {theirs ? theirs.plain_text || t("conflict.empty") : t("conflict.loadingTheirs")}
             </p>
           )}
         </div>
       )}
       {/* the body: its formatting bar on its top edge (it stays while the text scrolls), the text, the count */}
-      <div role="group" aria-label="Note body" data-tp-body="" className="tp-field flex min-h-[14rem] min-w-0 flex-1 flex-col overflow-hidden rounded-xl">
+      <div role="group" aria-label={t("pane.body")} data-tp-body="" className="tp-field flex min-h-[14rem] min-w-0 flex-1 flex-col overflow-hidden rounded-xl">
         <div data-tp-toolbar-dock="" className="tp-body-band shrink-0 border-b border-border">
           <div ref={setToolbarHost} className="min-h-[2.75rem] min-w-0" />
         </div>
@@ -242,7 +259,7 @@ export function NoteEditorPane({ note, autoFocusTitle = false }: { note: Talking
             <LazyRichEditor
               docJson={note.doc_json}
               resetKey={`${note.id}:${rev}`}
-              ariaLabel={`Text of ${note.title}`}
+              ariaLabel={t("pane.textOf", { title: note.title })}
               toolbarHost={toolbarHost}
               footerHost={footerHost}
               handleRef={editorRef}

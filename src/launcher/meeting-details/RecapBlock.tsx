@@ -5,10 +5,10 @@ import { useMeetingStore } from "../../stores/meetingStore";
 import { showToast } from "../../stores/toastStore";
 import { useWorkspaceStore } from "../../stores/workspaceStore";
 import type { MeetingRecap } from "../../lib/types";
-
+import i18n, { useT, formatDate } from "../../i18n";
 /** "12 Nov 2026": the day a recap was written. */
 export function recapDate(created_at: number): string {
-  return new Date(created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return formatDate(created_at, { day: "numeric", month: "short", year: "numeric" }, i18n.language === "en" ? "en-GB" : i18n.language);
 }
 
 /**
@@ -16,6 +16,7 @@ export function recapDate(created_at: number): string {
  * it is not written again. Shows nothing when there is none.
  */
 export function RecapBlock({ meetingId }: { meetingId: string }) {
+  const t = useT("meeting");
   const [recap, setRecap] = useState<MeetingRecap | null>(null);
   const [asking, setAsking] = useState(false);
 
@@ -40,25 +41,25 @@ export function RecapBlock({ meetingId }: { meetingId: string }) {
       void useMeetingStore.getState().loadRecentMeetings();
       void useWorkspaceStore.getState().refresh();
     } catch (e) {
-      showToast(`Couldn't delete the recap: ${e instanceof Error ? e.message : String(e)}`, "error");
+      showToast(i18n.t("meeting:recap.deleteFailed", { error: e instanceof Error ? e.message : String(e) }), "error");
     }
   };
 
   return (
-    <section aria-label="AI recap" className="mx-auto mb-4 max-w-3xl px-6 pt-4">
+    <section aria-label={t("recap.label")} className="mx-auto mb-4 max-w-3xl px-6 pt-4">
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="ui-section text-foreground">AI recap, {recapDate(recap.created_at)}</h3>
+        <h3 className="ui-section text-foreground">{t("recap.heading", { date: recapDate(recap.created_at) })}</h3>
         <Button variant="ghost" size="sm" onClick={() => setAsking(true)}>
-          Delete
+          {t("recap.delete")}
         </Button>
       </div>
       <p className="ui-body ui-measure mt-1 whitespace-pre-wrap text-foreground">{recap.text}</p>
       <ConfirmDialog
         open={asking}
         tone="danger"
-        title="Delete this recap?"
-        body="It isn't written again for this meeting. Your transcript is not touched."
-        confirmLabel="Delete recap"
+        title={t("recap.dialogTitle")}
+        body={t("recap.dialogBody")}
+        confirmLabel={t("recap.dialogConfirm")}
         onConfirm={() => void remove()}
         onCancel={() => setAsking(false)}
       />

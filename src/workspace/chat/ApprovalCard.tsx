@@ -1,6 +1,9 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
-import { Button } from "../../ui";
+import { Trans } from "react-i18next";
+import { Button, Tooltip } from "../../ui";
+import i18n, { useT } from "../../i18n";
+import { KeyActionTip } from "../../launcher/KeyActionTip";
 import { cn } from "../../lib/utils";
 import { APPROVAL_SECONDS, useWorkspaceChatStore, type Approval } from "../../stores/workspaceChatStore";
 
@@ -35,19 +38,32 @@ function useSecondsLeft(approval: Approval): number {
   return Math.max(0, APPROVAL_SECONDS - Math.floor((now - approval.receivedAt) / 1000));
 }
 
-const RESULT: Partial<Record<Approval["state"], string>> = {
-  allowed: "Allowed once.",
-  denied: "Denied.",
-  expired: `No answer in ${APPROVAL_SECONDS} seconds, so it was denied.`,
-  failed: "Your answer didn't arrive in time. The tool was denied.",
-  sending: "Sending your answer.",
-};
+/** What a settled request says, read at render time so a language switch applies. */
+function resultText(state: Approval["state"]): string | undefined {
+  switch (state) {
+    case "allowed":
+    case "denied":
+    case "failed":
+    case "sending":
+      return i18n.t(`chat:approval.result.${state}`);
+    case "expired":
+      return i18n.t("chat:approval.result.expired", { seconds: APPROVAL_SECONDS });
+    default:
+      return undefined;
+  }
+}
 
-const CLOSED: Record<string, string> = {
-  answered: "Answered somewhere else.",
-  timed_out: `No answer in ${APPROVAL_SECONDS} seconds, so it was denied.`,
-  cancelled: "The answer was stopped, so this was not run.",
-};
+function closedText(reason: string): string {
+  switch (reason) {
+    case "answered":
+    case "cancelled":
+      return i18n.t(`chat:approval.closed.${reason}`);
+    case "timed_out":
+      return i18n.t("chat:approval.closed.timed_out", { seconds: APPROVAL_SECONDS });
+    default:
+      return i18n.t("chat:approval.closed.other");
+  }
+}
 
 /**
  * A tool that is not read-only asks first. Shows the server, the tool and the exact arguments,
@@ -56,6 +72,7 @@ const CLOSED: Record<string, string> = {
  * button, so a stray Enter can't allow), and gives it back to the composer when answered.
  */
 export function ApprovalCard({ approval }: { approval: Approval }) {
+  const t = useT("chat");
   const id = useId();
   const card = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(true);
@@ -83,7 +100,7 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
     if (hadFocus) document.querySelector<HTMLElement>("[data-chat-composer]")?.focus();
   };
 
-  const result = (approval.state === "closed" ? (CLOSED[approval.closedReason ?? ""] ?? "This request is closed.") : undefined) ?? RESULT[approval.state] ?? (approval.state === "pending" && left === 0 ? RESULT.expired : undefined);
+  const result = (approval.state === "closed" ? closedText(approval.closedReason ?? "") : undefined) ?? resultText(approval.state) ?? (approval.state === "pending" && left === 0 ? resultText("expired") : undefined);
 
   return (
     <div
@@ -96,10 +113,10 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
       className="rounded-lg border border-border bg-card px-3.5 py-3 outline-none ui-focus ui-r-lg"
     >
       <p id={`${id}-t`} className="ui-section text-foreground">
-        {pending ? "Needs your answer" : "Tool request"}
+        {pending ? t("approval.needsAnswer") : t("approval.toolRequest")}
       </p>
       <p id={`${id}-d`} className="ui-body mt-0.5 text-foreground/90">
-        The model wants to run <span className="font-semibold">{approval.tool}</span> on <span className="font-semibold">{approval.server}</span>.
+        <Trans i18nKey="chat:approval.wantsToRun" values={{ tool: approval.tool, server: approval.server }} components={{ b: <span className="font-semibold" /> }} />
       </p>
       <button
         type="button"
@@ -109,19 +126,19 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
         className="ui-meta mt-2 inline-flex items-center gap-1 rounded text-muted-foreground outline-none hover:text-foreground ui-focus ui-focus-sm"
       >
         <ChevronRight className={cn("h-3 w-3 transition-transform motion-reduce:transition-none", open && "rotate-90")} aria-hidden="true" />
-        {open ? "Hide arguments" : "Show arguments"}
+        {open ? t("approval.hideArguments") : t("approval.showArguments")}
       </button>
       {approval.truncated && (
-        <p className="ui-meta mt-1.5 text-foreground">Not everything is shown: these arguments were cut. Deny it unless you are sure.</p>
+        <p className="ui-meta mt-1.5 text-foreground">{t("approval.truncated")}</p>
       )}
       {approval.redacted && (
-        <p className="ui-meta mt-1.5 text-foreground">Secrets are hidden in these arguments, so this isn't exactly what runs.</p>
+        <p className="ui-meta mt-1.5 text-foreground">{t("approval.redacted")}</p>
       )}
       {open && (
         <pre
           id={`${id}-a`}
           tabIndex={0}
-          aria-label="Exact arguments"
+          aria-label={t("approval.exactArguments")}
           className="ui-meta mt-1.5 max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/60 px-2.5 py-2 text-foreground/90 outline-none ui-focus ui-r-md"
         >
           {prettyArgs(approval.args)}
@@ -130,14 +147,18 @@ export function ApprovalCard({ approval }: { approval: Approval }) {
       <div className="mt-3 flex min-h-8 flex-wrap items-center gap-2">
         {pending || approval.state === "sending" ? (
           <>
-            <Button variant={partial ? "quiet" : "primary"} disabled={!pending} onClick={() => respond(true)}>
-              Allow once
-            </Button>
-            <Button variant={partial ? "primary" : "quiet"} data-deny disabled={!pending} onClick={() => respond(false)}>
-              Deny
-            </Button>
-            <span className="ui-meta ml-auto tabular-nums text-muted-foreground" role="timer" aria-label={`${left} seconds left`}>
-              {approval.state === "sending" ? "Sending" : `Denied automatically in ${left} s`}
+            <Tooltip content={<KeyActionTip name={t("approval.allowOnce")} effect={t("help.approvalAllow")} />}>
+              <Button variant={partial ? "quiet" : "primary"} disabled={!pending} onClick={() => respond(true)}>
+                {t("approval.allowOnce")}
+              </Button>
+            </Tooltip>
+            <Tooltip content={<KeyActionTip name={t("approval.deny")} effect={t("help.approvalDeny")} />}>
+              <Button variant={partial ? "primary" : "quiet"} data-deny disabled={!pending} onClick={() => respond(false)}>
+                {t("approval.deny")}
+              </Button>
+            </Tooltip>
+            <span className="ui-meta ml-auto tabular-nums text-muted-foreground" role="timer" aria-label={t("approval.secondsLeft", { count: left })}>
+              {approval.state === "sending" ? t("approval.sending") : t("approval.deniedIn", { seconds: left })}
             </span>
           </>
         ) : (

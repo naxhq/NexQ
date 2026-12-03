@@ -4,13 +4,15 @@ import { Button, ConfirmDialog, Kbd, Switch } from "../../ui";
 import type { TranscriptEditing } from "../../hooks/useTranscriptEditing";
 import type { TranscriptVersion } from "../../lib/types";
 import { formatShortcut } from "../../lib/shortcutLabel";
+import i18n, { useT } from "../../i18n";
+import { ActionTip } from "./ActionTip";
 
 /** "2 lines edited · 1 line removed". */
 export function editSummary(counts: { edited: number; removed: number }): string {
-  const parts: string[] = [];
-  if (counts.edited > 0) parts.push(`${counts.edited} ${counts.edited === 1 ? "line" : "lines"} edited`);
-  if (counts.removed > 0) parts.push(`${counts.removed} ${counts.removed === 1 ? "line" : "lines"} removed`);
-  return parts.join(" · ");
+  const edited = counts.edited > 0 ? i18n.t("meetingTranscript:editBar.summary.edited", { count: counts.edited }) : "";
+  const removed = counts.removed > 0 ? i18n.t("meetingTranscript:editBar.summary.removed", { count: counts.removed }) : "";
+  if (edited && removed) return i18n.t("meetingTranscript:editBar.summary.join", { first: edited, second: removed });
+  return edited || removed;
 }
 
 interface Props {
@@ -24,6 +26,7 @@ interface Props {
  * and the way to the transcript versions.
  */
 export function TranscriptEditBar({ editing, versions, onOpenVersions }: Props) {
+  const t = useT("meetingTranscript");
   const [asking, setAsking] = useState(false);
   const { counts } = editing;
   const total = counts.edited + counts.removed;
@@ -39,40 +42,50 @@ export function TranscriptEditBar({ editing, versions, onOpenVersions }: Props) 
           {editSummary(counts)}
         </p>
       ) : (
-        canEdit && <p className="ui-meta text-muted-foreground">Hover a line to edit it. Your original is always kept.</p>
+        canEdit && <p className="ui-meta text-muted-foreground">{t("editBar.hint")}</p>
       )}
       <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1.5">
         {total > 0 && (
           <>
-            <Switch checked={editing.showOriginal} onChange={editing.setShowOriginal} label="Show original" />
-            <Button size="sm" variant="ghost" onClick={() => setAsking(true)}>
-              Restore all edits
-            </Button>
+            <ActionTip name={t("editBar.showOriginal")} effect={t("help.showOriginal")}>
+              <span className="inline-flex">
+                <Switch checked={editing.showOriginal} onChange={editing.setShowOriginal} label={t("editBar.showOriginal")} />
+              </span>
+            </ActionTip>
+            <ActionTip name={t("editBar.restoreAll")} effect={t("help.restoreAll")}>
+              <Button size="sm" variant="ghost" onClick={() => setAsking(true)}>
+                {t("editBar.restoreAll")}
+              </Button>
+            </ActionTip>
           </>
         )}
         {canEdit && (
-          <Button size="sm" variant="ghost" onClick={editing.undo} disabled={!editing.canUndo} aria-keyshortcuts="Control+Z">
-            <Undo2 className="h-3 w-3" aria-hidden="true" />
-            Undo
-            <Kbd>{formatShortcut("Ctrl+Z")}</Kbd>
-          </Button>
+          <ActionTip name={t("editBar.undo")} shortcut={formatShortcut("Ctrl+Z")} effect={t("help.undo")}>
+            <Button size="sm" variant="ghost" onClick={editing.undo} disabled={!editing.canUndo} aria-keyshortcuts="Control+Z">
+              <Undo2 className="h-3 w-3" aria-hidden="true" />
+              {t("editBar.undo")}
+              <Kbd>{formatShortcut("Ctrl+Z")}</Kbd>
+            </Button>
+          </ActionTip>
         )}
         {versions.length > 0 && (
-          <Button size="sm" onClick={onOpenVersions}>
-            <History className="h-3 w-3" aria-hidden="true" />
-            Versions
-            <span className="ui-meta text-muted-foreground">
-              {active ? `${active.label}${versions.length > 1 ? ` · ${versions.length}` : ""}` : versions.length}
-            </span>
-          </Button>
+          <ActionTip name={t("editBar.versions")} effect={t("help.versions")}>
+            <Button size="sm" onClick={onOpenVersions}>
+              <History className="h-3 w-3" aria-hidden="true" />
+              {t("editBar.versions")}
+              <span className="ui-meta text-muted-foreground">
+                {active ? (versions.length > 1 ? t("editBar.versionsBadgeMany", { label: active.label, count: versions.length }) : active.label) : versions.length}
+              </span>
+            </Button>
+          </ActionTip>
         )}
       </div>
       <ConfirmDialog
         open={asking}
         tone="danger"
-        title="Restore every original line?"
-        body={`${editSummary(counts)}. All of them go back to what was said. This can't be undone.`}
-        confirmLabel="Restore all edits"
+        title={t("editBar.restoreTitle")}
+        body={t("editBar.restoreBody", { summary: editSummary(counts) })}
+        confirmLabel={t("editBar.restoreAll")}
         onConfirm={() => {
           setAsking(false);
           void editing.restoreAll();
@@ -90,15 +103,18 @@ interface BannerProps {
 
 /** The summary is older than the last edit. Nothing is written again by itself. */
 export function StaleSummaryBanner({ onRegenerate, busy = false }: BannerProps) {
+  const t = useT("meetingTranscript");
   return (
     <div role="status" data-testid="stale-summary-banner" className="mx-1 mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border bg-accent/50 px-3 py-1.5">
-      <p className="ui-body text-foreground">Transcript edited since this summary</p>
+      <p className="ui-body text-foreground">{t("editBar.staleText")}</p>
       <span aria-hidden="true" className="text-muted-foreground">
         ·
       </span>
-      <Button size="sm" variant="ghost" onClick={onRegenerate} disabled={busy}>
-        Regenerate
-      </Button>
+      <ActionTip name={t("editBar.regenerate")} effect={t("help.regenerate")}>
+        <Button size="sm" variant="ghost" onClick={onRegenerate} disabled={busy}>
+          {t("editBar.regenerate")}
+        </Button>
+      </ActionTip>
     </div>
   );
 }

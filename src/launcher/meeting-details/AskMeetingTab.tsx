@@ -11,6 +11,9 @@ import { mdComponents, stripThinkTags } from "./SummaryView";
 import { SourcePills } from "../../sources/SourcePills";
 import { SourceChips } from "../../sources/SourceChips";
 import { SourceActivityLines, SourceNotices } from "../../sources/SourceActivityLines";
+import { useT } from "../../i18n";
+import { Tooltip } from "../../ui";
+import { KeyActionTip } from "../KeyActionTip";
 
 /** Summary markdown styles, with headings and paragraphs sized for a chat answer. */
 const answerMd: Components = withoutImages({
@@ -21,7 +24,7 @@ const answerMd: Components = withoutImages({
   p: ({ children }) => <p className="mb-2.5 text-sm leading-relaxed text-foreground/85 last:mb-0">{children}</p>,
 });
 
-const SUGGESTIONS = ["What was decided?", "What are the open questions?", "Who agreed to do what?"];
+const SUGGESTION_KEYS = ["decided", "openQuestions", "whoDoesWhat"] as const;
 
 /** Distance from the bottom (px) within which new text keeps the view pinned. */
 const PIN_THRESHOLD = 80;
@@ -38,6 +41,7 @@ interface AskMeetingTabProps {
 
 /** "Ask this meeting": a chat about a past meeting, saved with it. */
 export function AskMeetingTab({ chat, meetingId = null, unavailableReason = null, otherTaskRunning = false }: AskMeetingTabProps) {
+  const t = useT("meeting");
   const { items, loading, loadError, isAsking, session, ask, stop } = chat;
   const [draft, setDraft] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -99,10 +103,10 @@ export function AskMeetingTab({ chat, meetingId = null, unavailableReason = null
           {loading && (
             <div className="flex items-center justify-center gap-2 py-16 text-xs text-muted-foreground/60">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              Loading conversation…
+              {t("ask.loading")}
             </div>
           )}
-          {loadError && <p className="text-center text-xs text-destructive/80">Couldn't load earlier questions: {loadError}</p>}
+          {loadError && <p className="text-center text-xs text-destructive/80">{t("ask.loadError", { error: loadError })}</p>}
           {!loading && items.length === 0 && (
             <EmptyState disabled={blocked || isAsking} onPick={submit} />
           )}
@@ -130,37 +134,49 @@ export function AskMeetingTab({ chat, meetingId = null, unavailableReason = null
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={onKeyDown}
-              placeholder={unavailableReason ?? "Ask about this meeting…"}
-              aria-label="Ask about this meeting"
+              placeholder={unavailableReason ?? t("ask.placeholder")}
+              aria-label={t("ask.label")}
               disabled={!!unavailableReason}
               maxLength={4000}
               className="max-h-36 min-h-[28px] flex-1 resize-none bg-transparent py-1 text-sm leading-relaxed text-foreground/90 outline-none focus-visible:outline-none placeholder:text-muted-foreground/45 disabled:cursor-not-allowed"
             />
             {isAsking ? (
-              <button
-                type="button"
-                onClick={stop}
-                aria-label="Stop answer"
-                title="Stop"
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-foreground/10 text-foreground/80 transition-colors duration-150 hover:bg-foreground/15 cursor-pointer"
-              >
-                <Square className="h-3 w-3 fill-current" />
-              </button>
+              <Tooltip content={<KeyActionTip name={t("ask.stop")} effect={t("help.stop")} />}>
+                <button
+                  type="button"
+                  onClick={stop}
+                  aria-label={t("ask.stopAnswer")}
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-foreground/10 text-foreground/80 transition-colors duration-150 hover:bg-foreground/15 cursor-pointer"
+                >
+                  <Square className="h-3 w-3 fill-current" />
+                </button>
+              </Tooltip>
             ) : (
-              <button
-                type="submit"
-                disabled={!canSend}
-                aria-label="Send question"
-                title={otherTaskRunning ? "Wait for the current AI task to finish" : "Send (Enter)"}
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-opacity duration-150 disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
+              <Tooltip
+                content={
+                  otherTaskRunning ? (
+                    t("ask.waitForTask")
+                  ) : (
+                    <KeyActionTip name={t("tabs.ask")} shortcut="Enter" effect={t("help.ask")} />
+                  )
+                }
               >
-                <ArrowUp className="h-3.5 w-3.5" />
-              </button>
+                <span className="inline-flex shrink-0">
+                  <button
+                    type="submit"
+                    disabled={!canSend}
+                    aria-label={t("ask.send")}
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-opacity duration-150 disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    <ArrowUp className="h-3.5 w-3.5" />
+                  </button>
+                </span>
+              </Tooltip>
             )}
           </div>
           <div className="mt-1.5 flex h-4 items-center justify-between px-1 text-[11px] text-muted-foreground/50">
             <SessionLabel state={session?.state ?? null} detail={session?.detail ?? null} />
-            <span className="hidden sm:inline">Enter to send · Shift+Enter for a new line</span>
+            <span className="hidden sm:inline">{t("ask.hint")}</span>
           </div>
         </div>
       </form>
@@ -169,21 +185,22 @@ export function AskMeetingTab({ chat, meetingId = null, unavailableReason = null
 }
 
 function EmptyState({ disabled, onPick }: { disabled: boolean; onPick: (q: string) => void }) {
+  const t = useT("meeting");
   return (
     <div className="flex flex-col items-center py-14 text-center">
       <MessageCircleQuestion className="mb-3 h-7 w-7 text-primary/30" />
-      <p className="text-sm font-medium text-foreground/70">Ask anything about this meeting</p>
-      <p className="mt-1 text-xs text-muted-foreground/50">Questions and answers are saved with the meeting.</p>
+      <p className="text-sm font-medium text-foreground/70">{t("ask.emptyTitle")}</p>
+      <p className="mt-1 text-xs text-muted-foreground/50">{t("ask.emptyBody")}</p>
       <div className="mt-5 flex flex-wrap justify-center gap-1.5">
-        {SUGGESTIONS.map((q) => (
+        {SUGGESTION_KEYS.map((key) => (
           <button
-            key={q}
+            key={key}
             type="button"
             disabled={disabled}
-            onClick={() => onPick(q)}
+            onClick={() => onPick(t(`ask.suggestions.${key}`))}
             className="rounded-full border border-border/30 px-3 py-1 text-xs text-muted-foreground/70 transition-colors duration-150 hover:border-primary/30 hover:text-foreground disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
           >
-            {q}
+            {t(`ask.suggestions.${key}`)}
           </button>
         ))}
       </div>
@@ -206,6 +223,7 @@ function Question({ item }: { item: ChatItem }) {
 }
 
 function Answer({ item, loadingSources }: { item: ChatItem; loadingSources: boolean }) {
+  const t = useT("meeting");
   const text = stripThinkTags(item.content);
   const streaming = item.status === "streaming";
   return (
@@ -219,7 +237,7 @@ function Answer({ item, loadingSources }: { item: ChatItem; loadingSources: bool
       {streaming && !text ? (
         <div className="flex items-center gap-2 text-xs text-muted-foreground/60">
           <Loader2 className="h-3.5 w-3.5 animate-spin text-primary/70" />
-          {item.askedSources && loadingSources ? "Loading your sources…" : "Thinking…"}
+          {item.askedSources && loadingSources ? t("ask.loadingSources") : t("ask.thinking")}
         </div>
       ) : (
         text && (
@@ -236,30 +254,33 @@ function Answer({ item, loadingSources }: { item: ChatItem; loadingSources: bool
           <SourceChips chips={item.chips} />
         </div>
       )}
-      {item.status === "stopped" && <p className="mt-1.5 text-[11px] text-muted-foreground/50">Stopped · not saved</p>}
+      {item.status === "stopped" && <p className="mt-1.5 text-[11px] text-muted-foreground/50">{t("ask.stopped")}</p>}
       {item.error && <p className="mt-1.5 text-xs text-destructive/80">{item.error}</p>}
     </div>
   );
 }
 
 function SessionLabel({ state, detail }: { state: string | null; detail: string | null }) {
+  const t = useT("meeting");
   const label =
     state === "starting"
-      ? "Session starting…"
+      ? t("ask.session.starting")
       : state === "ready"
-        ? "Ready"
+        ? t("ask.session.ready")
         : state === "busy"
-          ? "Thinking…"
+          ? t("ask.thinking")
           : state === "error"
-            ? "Session unavailable"
+            ? t("ask.session.error")
             : null;
   if (!label) return <span />;
   const dot =
     state === "ready" ? "bg-success" : state === "error" ? "bg-destructive" : "bg-warning animate-pulse";
   return (
-    <span className="flex items-center gap-1.5" title={detail ?? undefined}>
-      <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
-      {label}
-    </span>
+    <Tooltip content={detail ?? ""} disabled={!detail}>
+      <span className="flex items-center gap-1.5">
+        <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
+        {label}
+      </span>
+    </Tooltip>
   );
 }
