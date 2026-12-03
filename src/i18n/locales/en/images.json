@@ -1,0 +1,10 @@
+{
+  "needProvider": "Images work with Claude (subscription) or OpenCode. Choose one in Settings > LLM.",
+  "blind": "This model can't see images. Pick another model in Settings > LLM.",
+  "drops": "OpenCode leaves images out when its model is text only.",
+  "textOnlySuffix": " (text only)",
+  "tooMany_one": "You can attach up to {{count}} image",
+  "tooMany_other": "You can attach up to {{count}} images",
+  "wrongType": "Only PNG, JPEG, GIF and WebP images can be attached",
+  "tooLarge": "That image is too large. Paste a smaller area."
+}

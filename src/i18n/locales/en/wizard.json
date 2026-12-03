@@ -206,11 +206,5 @@
     "deepModel": "Deep model",
     "deepModelHelp": "The model for longer, slower answers such as summaries. You pick it; NexQ never chooses one for you.",
     "pickModel": "Pick a model"
-  },
-  "images": {
-    "needProvider": "Images work with Claude (subscription) or OpenCode. Choose one in Settings > LLM.",
-    "blind": "This model can't see images. Pick another model in Settings > LLM.",
-    "drops": "OpenCode leaves images out when its model is text only.",
-    "textOnlySuffix": " (text only)"
   }
 }

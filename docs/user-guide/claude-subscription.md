@@ -45,7 +45,7 @@ When the thing you need help with is only visible on screen (an exercise, a ques
 - If the capture fails (for example the screen is locked or shows protected video), a short message says so.
 - You can attach up to 3 images (PNG, JPEG, GIF or WebP). NexQ shrinks large ones before sending, so a full-screen screenshot works. Click the **x** on a thumbnail to remove it.
 - With an empty box, the image itself is the question: Claude reads it and answers or solves it, rather than describing it.
-- This works only with **Claude (subscription)**. With another provider, NexQ doesn't attach the image and tells you images need Claude. When Claude is unavailable and NexQ would answer with the fallback provider, it asks you to try again or remove the image, instead of answering without it.
+- This works with **Claude (subscription)** and with **OpenCode** when its Fast model reads images (a model that can't is marked "text only" in the list, and NexQ refuses the image). With another provider, NexQ doesn't attach the image and tells you which providers take images. When Claude is unavailable and NexQ would answer with the fallback provider, it asks you to try again or remove the image, instead of answering without it.
 - If the send fails, your text and images stay in the Ask box so you can send again.
 - Images are not replayed if NexQ has to restart the Claude session; only the text is.
 
@@ -96,7 +96,7 @@ On Windows, write the server exactly as its README does, for example `{"command"
 - NexQ never reads your `~/.claude` folder, your credentials, or any tokens. Sign-in happens only in Claude's own tool.
 - NexQ runs the unmodified `claude` program with all tools disabled, in an empty private folder. Claude cannot read your files, run commands, or browse on NexQ's behalf. The one exception is the notes folders and tool servers you add under [Personal sources](#personal-sources): a session that may use them can read those folders and call the tools you switched on, nothing else. What it reads there goes to Anthropic like the transcript does.
 - Claude API environment variables (such as `ANTHROPIC_API_KEY`) are removed from the process, so NexQ never passes an API key to Claude. The session uses whatever account you logged in with: if that login bills an API account rather than a Pro or Max plan, Settings and the footer show "This Claude login bills an API account, not your subscription." (amber, never "Connected"). It still works, at API prices; log in with your Claude account to use your subscription instead.
-- Images you paste or capture into Ask go to Anthropic with your question, like the transcript. A screenshot can include other people's video or documents. NexQ doesn't save them; the AI Log keeps only the text.
+- Images you paste or capture into Ask go with your question, like the transcript, to the company behind the model you chose (Anthropic for Claude, or the provider of your OpenCode model). A screenshot can include other people's video or documents. NexQ doesn't save them; the AI Log keeps only the text.
 - Transcript and context text you send is processed by Anthropic under your Claude account's terms, like any Claude conversation. Choose a local provider (Ollama, local Whisper) if audio and text must stay on your machine.
 
 ## Troubleshooting

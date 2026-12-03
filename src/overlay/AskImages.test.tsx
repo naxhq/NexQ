@@ -18,7 +18,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const IMAGES_NEED_CLAUDE = englishText("wizard", "images.needProvider")!;
+const IMAGES_NEED_CLAUDE = englishText("images", "needProvider")!;
 const CANT_SEE = "This model can't see images. Pick another model in Settings > LLM.";
 const DROPS = "OpenCode leaves images out when its model is text only.";
 
