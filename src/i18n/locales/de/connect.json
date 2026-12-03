@@ -1,0 +1,73 @@
+{
+  "subtitle": "Claude, Cursor, Codex und andere können Ihre Meetings lesen",
+  "intro": "Claude, Cursor, Codex und OpenCode können Ihre Meetings durchsuchen sowie Zusammenfassungen und Transkripte lesen, auch wenn NexQ geschlossen ist. Sie lesen nur, NexQ ändert nichts.",
+  "dataFlow": "Apps, die Sie verbinden, senden das Gelesene an ihren eigenen KI-Dienst.",
+  "loading": "Wird geladen…",
+  "access": {
+    "section": "Anderen KI-Apps das Lesen Ihrer Meetings erlauben",
+    "label": "Anderen KI-Apps das Lesen Ihrer Meetings erlauben",
+    "description": "Aus, bis Sie es einschalten. Solange es aus ist, erhalten diese Apps einen Fehler, der erklärt, wie man es einschaltet.",
+    "help": "Erlaubt Claude, Cursor, Codex und OpenCode, Ihre Meetings über den Meeting-Server von NexQ zu durchsuchen und zu lesen. Sie lesen nur.",
+    "workspaces": "Arbeitsbereiche, die sie lesen können",
+    "workspacesGroup": "Arbeitsbereiche, die andere Apps lesen können",
+    "workspacesHelp": "Wählen Sie alle Arbeitsbereiche oder nur einige. Meetings in anderen Arbeitsbereichen erscheinen für diese Apps überhaupt nicht.",
+    "all": "Alle Arbeitsbereiche",
+    "only": "Nur diese",
+    "lastPicked": "Wählen Sie zuerst einen anderen oder wählen Sie Alle Arbeitsbereiche",
+    "chipHelp": "Ein ausgewählter Arbeitsbereich kann von anderen Apps gelesen werden. Der letzte kann nicht abgewählt werden, denn eine leere Liste würde alle Arbeitsbereiche bedeuten.",
+    "noteOnly": "Nur die ausgewählten Arbeitsbereiche können gelesen werden. Andere Meetings erscheinen überhaupt nicht. Um jeden Zugriff zu beenden, schalten Sie den Schalter aus.",
+    "noteAll": "Jeder Arbeitsbereich kann gelesen werden."
+  },
+  "apps": {
+    "heading": "NexQ zu einer App hinzufügen",
+    "intro": "Jede Schaltfläche zeigt zuerst die Datei und ändert nichts, bis Sie bestätigen. Ihre anderen Einträge bleiben unverändert, und vor der Änderung wird neben der Datei eine Kopie mit Datum gespeichert.",
+    "restart": "Starten Sie die App nach dem Hinzufügen von NexQ neu, damit sie die Änderung übernimmt.",
+    "state": {
+      "installed": "Hinzugefügt",
+      "different": "Verweist auf ein anderes NexQ",
+      "not_installed": "Nicht hinzugefügt"
+    },
+    "rowHelp": "Fügt den Meeting-Server von NexQ zur eigenen Konfigurationsdatei dieser App hinzu oder entfernt ihn wieder. Die Datei wird zuerst angezeigt, und daneben wird eine Kopie mit Datum gespeichert.",
+    "add": "Hinzufügen",
+    "update": "Aktualisieren",
+    "remove": "Entfernen",
+    "addTo": "Zu {{app}} hinzufügen",
+    "updateIn": "{{app}} aktualisieren",
+    "removeFrom": "Aus {{app}} entfernen",
+    "addHelp": "Zeigt zuerst die Konfigurationsdatei. Nichts ändert sich, bis Sie bestätigen.",
+    "updateHelp": "Der Eintrag von NexQ in dieser App startet ein anderes NexQ. Nach Ihrer Bestätigung verweist er auf dieses.",
+    "removeHelp": "Entfernt nach Ihrer Bestätigung nur den Eintrag von NexQ aus der Datei. Ihre anderen Einträge bleiben.",
+    "copyConfigFor": "Konfiguration für {{app}} kopieren",
+    "copyConfig": "Konfiguration kopieren",
+    "copyHelp": "Kopiert das JSON, damit Sie es selbst in diese App einfügen können. Es wird nichts für Sie geschrieben.",
+    "copyAnyHelp": "Kopiert das JSON zum Einfügen in jede App, die MCP-Server aus einer Datei übernimmt. Es wird nichts für Sie geschrieben.",
+    "confirmFor": "Bestätigen für {{app}}",
+    "willAdd": "NexQ trägt sich in <path>{{path}}</path>{{via}} ein. {{fileNote}}",
+    "willRemove": "NexQ entfernt sich aus <path>{{path}}</path>{{via}}. {{fileNote}}",
+    "viaCli": " mit dem eigenen Befehl von {{app}}",
+    "fileExists": "Die Datei in ihrem jetzigen Zustand wird zuerst kopiert.",
+    "fileNew": "Die Datei existiert noch nicht und wird erstellt.",
+    "quitClaude": "Beenden Sie Claude Desktop (auch im Infobereich) und öffnen Sie es dann erneut.",
+    "confirmAdd": "NexQ hinzufügen",
+    "confirmRemove": "NexQ entfernen",
+    "confirmAddHelp": "Schreibt den Eintrag von NexQ in die oben gezeigte Datei, nachdem eine Kopie mit Datum gespeichert wurde.",
+    "confirmRemoveHelp": "Entfernt den Eintrag von NexQ aus der oben gezeigten Datei, nachdem eine Kopie mit Datum gespeichert wurde.",
+    "cancel": "Abbrechen",
+    "cancelHelp": "Schließt dies, ohne etwas zu ändern.",
+    "copyFallback": "Sie können die Konfiguration unten kopieren und selbst hinzufügen."
+  },
+  "change": {
+    "alreadyHas": "{{app}} hat NexQ bereits.",
+    "didNotHave": "{{app}} hatte NexQ nicht.",
+    "added": "NexQ wurde zu {{app}} hinzugefügt.",
+    "removed": "NexQ wurde aus {{app}} entfernt.",
+    "backup": "Die Datei im früheren Zustand ist daneben als {{backup}} gespeichert."
+  },
+  "any": {
+    "heading": "Jede andere App",
+    "intro": "Für eine App, die MCP-Server aus einer JSON-Datei übernimmt, kopieren Sie dies. Es startet <code>{{exe}}</code> mit <code>--mcp</code>."
+  },
+  "copied": "{{what}} kopiert",
+  "copiedConfig": "Konfiguration",
+  "copyFailed": "Kopieren nicht möglich. Markieren Sie den Text und kopieren Sie ihn selbst."
+}

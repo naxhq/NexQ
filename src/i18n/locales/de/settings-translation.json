@@ -1,0 +1,164 @@
+{
+  "banner": {
+    "active": "Aktiv: {{provider}} · {{language}}",
+    "usedFor": "Dieser Anbieter wird für die Transkriptübersetzung verwendet",
+    "connected": "Verbunden"
+  },
+  "provider": {
+    "title": "Übersetzungsanbieter",
+    "local": {
+      "title": "Lokal und offline",
+      "tag": "Kostenlos · Kein API-Schlüssel · Privat",
+      "help": "Diese übersetzen auf diesem PC, Ihr Transkripttext verlässt ihn also nie. Wählen Sie einen und verwenden Sie dann Aktivieren."
+    },
+    "cloud": {
+      "title": "Cloud-Anbieter",
+      "tag": "Erfordert API-Schlüssel",
+      "help": "Diese senden Ihren Transkripttext zum Übersetzen an das genannte Unternehmen. Sie brauchen Ihren eigenen API-Schlüssel, und die kostenlose Stufe hat ein Monatslimit."
+    },
+    "activeDot": "Aktiver Anbieter, {{status}}",
+    "opusMt": {
+      "help": "Übersetzt auf diesem PC mit kleinen herunterladbaren Modellen, eines pro Sprachpaar. Kostenlos und privat, aber Sie laden für jedes benötigte Paar ein Modell herunter."
+    },
+    "llm": {
+      "label": "LLM-Übersetzung",
+      "description": "Verwendet Ihren aktiven LLM-Anbieter",
+      "help": "Bittet Ihren aktiven KI-Anbieter zu übersetzen und braucht daher keinen zusätzlichen Schlüssel. Es verbraucht die Tokens dieses Anbieters, und der Text geht dorthin, wo diese KI läuft."
+    },
+    "microsoft": {
+      "description": "179 Sprachen · 2 Mio. kostenlos/Monat",
+      "help": "Sendet Transkripttext an Microsoft Translator. Braucht einen API-Schlüssel und eine Azure-Region. Die kostenlose Stufe deckt etwa 2 Millionen Zeichen pro Monat."
+    },
+    "google": {
+      "description": "133 Sprachen · 20 $ kostenlos/Monat",
+      "help": "Sendet Transkripttext an Google Translate. Braucht einen API-Schlüssel. Google gibt jeden Monat ein kleines kostenloses Guthaben."
+    },
+    "deepl": {
+      "description": "31 Sprachen · 500 Tsd. kostenlos/Monat",
+      "help": "Sendet Transkripttext an DeepL. Braucht einen API-Schlüssel. Die kostenlose Stufe deckt 500.000 Zeichen pro Monat."
+    }
+  },
+  "badge": {
+    "available": "Verfügbar",
+    "ready": "Bereit",
+    "models_one": "{{count}} Modell",
+    "models_other": "{{count}} Modelle",
+    "noModels": "Keine Modelle",
+    "notReady": "Nicht bereit",
+    "hasKey": "Schlüssel vorhanden",
+    "noKey": "Kein Schlüssel"
+  },
+  "apiKey": {
+    "title": "API-Schlüssel",
+    "label": "API-Schlüssel",
+    "help": "Der Schlüssel, mit dem NexQ diesen Dienst nutzen kann. Er liegt in der Windows-Anmeldeinformationsverwaltung und nicht in der Einstellungsdatei von NexQ.",
+    "stored": "Schlüssel gespeichert, zum Ersetzen tippen",
+    "enter": "API-Schlüssel für {{provider}} eingeben",
+    "show": "API-Schlüssel anzeigen",
+    "hide": "API-Schlüssel ausblenden",
+    "showHelp": "Zeigt oder verbirgt den eingegebenen Schlüssel.",
+    "saveTest": "Speichern und testen",
+    "test": "Verbindung testen",
+    "testHelp": "Speichert den Schlüssel und sendet eine kleine Testanfrage an den Dienst. Ihr aktiver Anbieter wird dadurch nicht gewechselt.",
+    "clear": "Leeren",
+    "clearHelp": "Löscht den gespeicherten Schlüssel aus der Windows-Anmeldeinformationsverwaltung.",
+    "getKey": "Kostenlosen API-Schlüssel holen",
+    "storedSecurely": "API-Schlüssel sicher gespeichert",
+    "enterThenTest": "Geben Sie Ihren Schlüssel ein und klicken Sie auf Speichern und testen"
+  },
+  "region": {
+    "label": "Azure-Region",
+    "description": "Region Ihrer Azure-Translator-Ressource",
+    "help": "Muss zur Region Ihrer Azure-Translator-Ressource passen, sonst werden Anfragen abgelehnt. Verwenden Sie global, wenn Ihre Ressource keine feste Region hat."
+  },
+  "connection": {
+    "title": "Verbindung",
+    "label": "Verbindung testen",
+    "help": "Prüft, ob Ihr aktiver KI-Anbieter übersetzen kann. Es wird nichts gespeichert.",
+    "testHelp": "Sendet eine kleine Testübersetzung über Ihren aktiven KI-Anbieter.",
+    "makeActive": "Aktivieren",
+    "makeActiveHelp": "Verwendet diesen Anbieter für alle neuen Übersetzungen. Frühere Übersetzungen bleiben unverändert.",
+    "setActive": "{{provider}} als aktiven Übersetzungsanbieter festlegen"
+  },
+  "status": {
+    "testing": "Wird getestet...",
+    "testingConnection": "Verbindung wird getestet...",
+    "connectedAvailable": "Verbunden, {{languages}} Sprachen verfügbar ({{ms}} ms)",
+    "connectedLanguages": "Verbunden, {{languages}} Sprachen ({{ms}} ms)",
+    "connectionFailed": "Verbindung fehlgeschlagen",
+    "testFailed": "Test fehlgeschlagen"
+  },
+  "language": {
+    "title": "Sprache",
+    "activateHint": "Aktivieren Sie {{provider}}, um die unterstützten Sprachen zu sehen",
+    "target": {
+      "label": "Zielsprache",
+      "description": "Transkripte in diese Sprache übersetzen",
+      "help": "Die Sprache, in die Ihr Transkript übersetzt wird. Mit OPUS-MT folgt sie dem Modell, das Sie aktivieren."
+    },
+    "source": {
+      "label": "Ausgangssprache",
+      "description": "Die Ausgangssprache automatisch erkennen oder ausdrücklich festlegen",
+      "help": "Die gesprochene Sprache. Die automatische Erkennung funktioniert bei den meisten Meetings. Legen Sie sie selbst fest, wenn kurze oder gemischtsprachige Zeilen falsch erraten werden.",
+      "auto": "Automatisch erkennen (empfohlen)"
+    }
+  },
+  "behavior": {
+    "title": "Verhalten",
+    "selection": {
+      "label": "Symbolleiste zum Übersetzen der Auswahl",
+      "description": "Eine Übersetzen-Schaltfläche anzeigen, wenn Text im Transkript ausgewählt wird",
+      "help": "Eine kleine Schaltfläche erscheint, wenn Sie Transkripttext auswählen, damit Sie nur diesen Teil übersetzen können. Aus: Übersetzen nur über die Meeting-Menüs."
+    },
+    "postMeeting": {
+      "label": "Übersetzungen in der Nachbesprechung anzeigen",
+      "description": "Übersetzungsleiste und zwischengespeicherte Übersetzungen beim Ansehen früherer Meetings anzeigen",
+      "help": "Zeigt die Übersetzungsleiste und alle gespeicherten Übersetzungen, wenn Sie ein früheres Meeting öffnen. Aus: Frühere Meetings zeigen nur den Originaltext."
+    },
+    "cache": {
+      "label": "Übersetzungen zwischenspeichern",
+      "description": "Übersetzten Text lokal speichern, um denselben Inhalt nicht erneut zu übersetzen",
+      "help": "Behält übersetzten Text auf diesem PC, damit dieselbe Zeile nicht noch einmal übersetzt wird. Das spart Zeit und Kontingent, aber alte Übersetzungen werden weiterverwendet, wenn Sie den Anbieter wechseln."
+    }
+  },
+  "lang": {
+    "af": "Afrikaans",
+    "ar": "Arabisch",
+    "bn": "Bengalisch",
+    "bg": "Bulgarisch",
+    "zh": "Chinesisch (vereinfacht)",
+    "zh_TW": "Chinesisch (traditionell)",
+    "cs": "Tschechisch",
+    "da": "Dänisch",
+    "nl": "Niederländisch",
+    "en": "Englisch",
+    "et": "Estnisch",
+    "fa": "Persisch (Farsi)",
+    "fi": "Finnisch",
+    "fr": "Französisch",
+    "de": "Deutsch",
+    "el": "Griechisch",
+    "he": "Hebräisch",
+    "hi": "Hindi",
+    "hu": "Ungarisch",
+    "id": "Indonesisch",
+    "it": "Italienisch",
+    "ja": "Japanisch",
+    "ko": "Koreanisch",
+    "ms": "Malaiisch",
+    "no": "Norwegisch",
+    "pl": "Polnisch",
+    "pt": "Portugiesisch",
+    "ro": "Rumänisch",
+    "ru": "Russisch",
+    "sk": "Slowakisch",
+    "sl": "Slowenisch",
+    "es": "Spanisch",
+    "sv": "Schwedisch",
+    "th": "Thailändisch",
+    "tr": "Türkisch",
+    "uk": "Ukrainisch",
+    "ur": "Urdu",
+    "vi": "Vietnamesisch"
+  }
+}
