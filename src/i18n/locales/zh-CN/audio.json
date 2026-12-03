@@ -98,11 +98,12 @@
     "noFallback": "没有可用的备用 STT 引擎。请先配置 API 密钥或下载本地模型。",
     "moved": "{{engine}} 已移到“{{side}}”。“{{other}}”已改用 {{fallback}}。",
     "inUse": "使用方：{{side}}",
-    "none": "没有就绪的提供商：请在“STT 密钥”选项卡中配置",
+    "none": "没有就绪的提供商：请在“STT 提供商”选项卡中配置",
     "stealPrompt": "一次只能用于一个来源。要切换到这一方吗？另一方将改用 {{fallback}}。",
     "noEngine": "没有可用的引擎",
     "switch": "切换",
-    "cancel": "取消"
+    "cancel": "取消",
+    "parakeetBest": "Parakeet TDT（最佳本地）"
   },
   "listen": {
     "label": "收听",
@@ -214,5 +215,21 @@
     "liveNote": "在大多数电脑上可能会滞后。实时转录用 Parakeet 更快。",
     "tooSlow": "在大多数电脑上不够快，无法用于实时转录",
     "tinyLabel": "在较快的电脑上也许能跟上"
+  },
+  "sttHint": {
+    "parakeetVietnamese": "内置的 Parakeet 模型不支持越南语。请选择多语言 Whisper 模型、Deepgram Nova-3 或 Azure Speech。",
+    "parakeetCtcEnglish": "Parakeet CTC 110M 仅支持英语。如需多语言转录，请选择 Parakeet TDT 0.6B v3。",
+    "parakeetV3": "Parakeet TDT 0.6B v3 仅能转录 25 种欧洲语言。对于此语言，请选择多语言 Whisper 模型、Deepgram Nova-3 或 Azure Speech。",
+    "fluxEnglishOnlyMulti": "Flux 仅能转录英语。对于此语言，请改用 Flux Multilingual 或 Nova-3。",
+    "fluxEnglishOnly": "Flux 仅能转录英语。对于此语言，请改用 Nova-3。",
+    "fluxUkrainian": "转录乌克兰语时，请从 Flux 改用 Nova-3。",
+    "fluxMultiNoCover": "Flux Multilingual 不涵盖此语言。请改用 Nova-3。",
+    "deepgramVietnamese": "请选择支持越南语的 Deepgram 模型，例如 Nova-3。",
+    "nemotronNoCover": "Nemotron 3.5 ASR Streaming 不涵盖此语言。请选择多语言 Whisper 模型、Deepgram Nova-3 或 Azure Speech。",
+    "ortEnglishOnly": "此 ORT Streaming 模型仅支持英语。对于此语言，请选择 Nemotron 3.5 ASR Streaming 或其他提供商。",
+    "sherpaSenseVoice": "此 Sherpa-ONNX 模型不涵盖此语言。请选择 SenseVoice Small，或为此语言选择其他提供商。",
+    "sherpaOther": "此 Sherpa-ONNX 模型不涵盖此语言。请为此语言选择其他提供商。",
+    "whisperEnglishOnly": "Whisper 模型 {{model}} 仅支持英语。对于此语言，请选择多语言 Whisper 模型（Tiny、Base、Small、Medium 或 Large v3 Turbo）。",
+    "cartesia": "Cartesia 仅能转录英语、法语、印地语、日语和西班牙语。请为此语言选择其他提供商。"
   }
 }

@@ -102,7 +102,9 @@
     "onlyInThisRemoved": "仅在此版本中，已移除：",
     "onlyInOtherRemoved": "仅在另一版本中，已移除：",
     "addedPrefix": "已添加：",
-    "changedPrefix": "已更改："
+    "changedPrefix": "已更改：",
+    "noneDiffer": "没有不同的词",
+    "header_other": "{{number}} 个词不同（{{percent}}）"
   },
   "retranscribe": {
     "title": "重新转录",

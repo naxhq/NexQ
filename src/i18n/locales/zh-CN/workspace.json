@@ -492,5 +492,8 @@
     "unavailable": "工作区暂时不可用。所有内容都在“常规”中，NexQ 照常工作。",
     "startHint": "{{mode}}，{{scenario}}",
     "customScenario": "自定义场景"
+  },
+  "store": {
+    "setupFailed": "无法设置工作区。"
   }
 }

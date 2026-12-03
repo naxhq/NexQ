@@ -135,5 +135,10 @@
     "noModel": "此 Deepgram 模型不接受关键词。Nova-3 和 Flux 可以。它们来自你的词汇表。",
     "edit": "编辑词汇表",
     "editHelp": "打开“设置”中的“词汇表”，列表就存放在那里。"
+  },
+  "engine": {
+    "whisperLocal": "此电脑上的 Whisper",
+    "zipformerLocal": "此电脑上的 Zipformer",
+    "nemotronLocal": "此电脑上的 Nemotron"
   }
 }

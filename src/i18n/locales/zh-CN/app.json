@@ -40,7 +40,7 @@
     "note": {
       "notInstalled": "此电脑上未安装 {{product}}",
       "outdated": "{{line}}。{{note}}",
-      "signIn": "未登录：请在设置中登录",
+      "signIn": "未登录：请在“设置”中登录",
       "pickModel": "请在“设置 > LLM 提供商”中为每个档位选择模型",
       "npmOnly": "检测到通过 npm 安装的 Claude Code。NexQ 需要原生安装程序。"
     },
@@ -79,7 +79,8 @@
       "pause": "暂停录音。",
       "speed": "点击以加快速度",
       "download": "下载录音。把音频文件的副本保存到你选择的位置。"
-    }
+    },
+    "fileFilter": "音频"
   },
   "colorPicker": {
     "pick": "选择颜色",
@@ -260,5 +261,286 @@
       "noteNewer": "NexQ 需要更新版本的 Claude Code。请更新它，然后检查连接。"
     },
     "codexApiKey": "此 Codex 登录使用的是 API 密钥。NexQ 需要用你的 ChatGPT 账户登录的 Codex：请运行 `codex login`，并选择“Sign in with ChatGPT”。"
+  },
+  "actionItems": {
+    "none": "此会议中没有找到行动项",
+    "found_other": "找到 {{count}} 个行动项",
+    "parseFailed": "无法从 AI 的回复中解析出行动项，请重试。"
+  },
+  "bookmarks": {
+    "notEnoughContent": "此会议的内容不足，无法建议书签。你可以在“转录文本”选项卡中手动添加书签。",
+    "parseFailed": "无法解析书签建议，请重试。"
+  },
+  "detected": {
+    "tooLateToUndo": "已来不及撤销。你可以改为结束会议。",
+    "undoFailed": "无法撤销该会议"
+  },
+  "shortcuts": {
+    "saveFailed": "无法完成会议的保存",
+    "stealthOn": "已对屏幕共享隐藏",
+    "stealthOff": "屏幕共享中可见",
+    "stealthFailed": "无法更改屏幕共享可见性：{{error}}",
+    "captureKeyTaken": "{{key}} 已被其他应用占用，因此“把屏幕截图放入提问框”已关闭。请在“设置 > 常规”中选择其他按键。"
+  },
+  "modelDownload": {
+    "unknownError": "未知错误",
+    "failed": "下载失败：{{error}}"
+  },
+  "sttStatus": {
+    "error": "STT（{{party}}）：{{message}}",
+    "connected": "STT：{{provider}} 已连接（{{party}}）"
+  },
+  "transcriptEdit": {
+    "saveFailed": "无法保存此更改。该行保持原样。",
+    "restoreFailed": "无法恢复原始转录文本。"
+  },
+  "updater": {
+    "unknownError": "未知错误",
+    "endMeetingBody": "你的会议将被保存，然后 NexQ 会以新版本重新启动。",
+    "endMeetingTitle": "结束会议并更新？",
+    "endMeetingOk": "结束并更新",
+    "saveFailed": "无法完成会议的保存。更新已推迟。",
+    "notInstalled": "更新未安装：{{error}}"
+  },
+  "screenshot": {
+    "notAttached": "无法附加截图。请打开提问框后重试。",
+    "captureFailed": "无法截取屏幕"
+  },
+  "vocabulary": {
+    "dropped": "Deepgram 未接受你的词汇表，此会议将在没有词汇表的情况下进行"
+  },
+  "export": {
+    "done": "导出成功",
+    "failed": "导出失败：请检查磁盘空间"
+  },
+  "selection": {
+    "stillTranscribing": "这些行仍在转录中，请稍后重试。",
+    "generateFailed": "无法生成 AI 回复",
+    "notOnScreen": "这些行不在屏幕上。请打开转录文本查看。",
+    "tooManyLines": "一次最多可选择 {{max}} 行转录文本。请清除一些后再添加。",
+    "tooMuchText": "文字量超出一次请求可承载的范围。请少选几行。"
+  },
+  "postMeeting": {
+    "unknownError": "未知错误",
+    "exportFailed": "无法把“{{title}}”保存到 {{folder}}：{{reason}}",
+    "chooseFolder": "选择文件夹",
+    "summaryFailed": "无法写出摘要",
+    "tryAgain": "重试"
+  },
+  "jobs": {
+    "retranscribed": "“{{title}}”的新转录文本已就绪。请在会议的“版本”中打开它，以便比较或使用。",
+    "imported": "已把“{{title}}”添加为会议"
+  },
+  "usage": {
+    "neutralAgent": "订阅制 AI",
+    "costTiny": "<{{amount}}",
+    "duration": {
+      "ms": "{{value}} 毫秒",
+      "seconds": "{{value}} 秒",
+      "minutes": "{{min}} 分钟",
+      "minutesSeconds": "{{min}} 分 {{sec}} 秒"
+    },
+    "lastAnswer": "上次回答：共 {{total}}",
+    "lastAnswerFirst": "上次回答：共 {{total}}，首字出现于 {{first}} 后",
+    "ago": {
+      "now": "刚刚",
+      "seconds": "{{value}} 秒前",
+      "minutes": "{{value}} 分钟前",
+      "hours": "{{value}} 小时前"
+    },
+    "promptIn": "输入 {{tokens}}",
+    "promptInCached": "输入 {{tokens}}（缓存 {{cached}}）",
+    "tokensIn": "输入 {{tokens}}",
+    "tokensInCached": "输入 {{tokens}}（缓存 {{cached}}）",
+    "tokensOut": "输出 {{tokens}}",
+    "tokensOutThinking": "输出 {{tokens}}（思考 {{thinking}}）",
+    "requests_other": "{{count}} 次请求",
+    "promptOut": "{{prompt}} / 输出 {{out}}",
+    "avg": "平均 {{duration}}",
+    "costEstimate": "约 {{cost}}（估算）",
+    "costEstimateApi": "约 {{cost}}（估算），计入你的 API 账户",
+    "costEstimateSubscription": "约 {{cost}}（估算），已包含在你的订阅中"
+  },
+  "callLog": {
+    "stalled": "尚无响应"
+  },
+  "meeting": {
+    "extraWorkspacesFailed": "已在没有额外工作区的情况下开始：{{error}}",
+    "openSttSettings": "打开 STT 设置",
+    "captureFailed": "音频采集失败：{{error}}",
+    "drainFailed": "Azure MAI Streaming 无法完成转录文本的收尾。会议仍处于打开状态。请再按一次“结束”。",
+    "closeFailed": "无法在数据库中关闭此会议。它仍处于打开状态。请再按一次“结束”。"
+  },
+  "rag": {
+    "ollamaConnected_other": "Ollama 已连接：有 {{count}} 个模型可用",
+    "ollamaUnreachable": "无法连接到 Ollama",
+    "ollamaConnectFailed": "连接 Ollama 失败",
+    "indexRebuilt": "索引已重建",
+    "indexCleared": "索引已清除",
+    "pulling": "正在拉取模型“{{model}}”…",
+    "pulled": "模型“{{model}}”已拉取",
+    "pullFailed": "拉取模型失败：{{error}}"
+  },
+  "config": {
+    "cliNotApplied": "未应用 {{agent}} 的设置：{{error}}",
+    "aiSettingNotApplied": "无法应用 AI 设置：{{error}}",
+    "exportFolderUnusable": "该文件夹无法用于导出"
+  },
+  "liveBriefStore": {
+    "noMeeting": "没有正在进行的会议，所以没有可更改的内容。",
+    "unreadable": "无法读取简报，请重试。",
+    "offUnconfirmed": "无法确认简报是否已关闭。使用前请再检查一次。",
+    "mayStillRun": "简报可能仍在运行。请再试着关闭一次。",
+    "notRunning": "简报没有运行。{{reason}}"
+  },
+  "capture": {
+    "reconnecting": {
+      "you": "正在重新连接你的麦克风…",
+      "them": "正在重新连接对方的音频…"
+    },
+    "back": {
+      "you": "你的麦克风已恢复。",
+      "them": "对方的音频已恢复。"
+    },
+    "keepsSetup": "你的会议保持当前设置。",
+    "switchFailed": "无法切换语音转文字：{{error}}",
+    "side": {
+      "you": "你",
+      "them": "对方",
+      "room": "现场"
+    },
+    "webSpeechAdvice": "请选择一种语言（立即生效），或为“{{side}}”选择其他提供商。",
+    "webSpeechStopped": "已停止转录“{{side}}”：Web Speech 无法检测语言。{{advice}}",
+    "webSpeechNotStarted": "不会转录“{{side}}”：Web Speech 无法检测语言。{{advice}}"
+  },
+  "scope": {
+    "chip": {
+      "default": "操作默认",
+      "sinceLastAny": "自上次回答",
+      "sinceLastSame": "自上次同类",
+      "minutes": "最近 {{minutes}} 分钟",
+      "all": "整场会议"
+    },
+    "hint": {
+      "sinceLastAny": "自上次回答",
+      "sinceLastSame": "自上次“{{action}}”",
+      "minutes": "最近 {{minutes}} 分钟",
+      "all": "整场会议"
+    },
+    "wholeFirstAnswer": "整场会议（首次回答）",
+    "sinceLastAction": "自上次“{{action}}”",
+    "wholeFirstAction": "整场会议（首次“{{action}}”）"
+  },
+  "postMeetingNotice": {
+    "customServer": "你的自定义 AI 服务器",
+    "yourProvider": "你的 AI 提供商",
+    "both": {
+      "after": "自动摘要和 AI 标题现在会在每场会议结束后使用 {{provider}} 运行。",
+      "live": "自动摘要和 AI 标题现在会在每场会议期间及结束后使用 {{provider}} 运行。"
+    },
+    "summary": {
+      "after": "自动摘要现在会在每场会议结束后使用 {{provider}} 运行。",
+      "live": "自动摘要现在会在每场会议结束后使用 {{provider}} 运行。"
+    },
+    "titles": {
+      "after": "AI 标题现在会在每场会议结束后使用 {{provider}} 运行。",
+      "live": "AI 标题现在会在每场会议期间及结束后使用 {{provider}} 运行。"
+    }
+  },
+  "pills": {
+    "documents_other": "{{count}} 份文档",
+    "notes_other": "{{count}} 条笔记",
+    "folders_other": "{{count}} 个文件夹（{{labels}}）",
+    "serverTools": "{{label}}（{{allowed}}/{{total}} 个工具）",
+    "knowledge": {
+      "title": "知识",
+      "includesOff": "{{includes}}。已在“设置”中关闭：{{labels}}",
+      "on": "你的下一个回答可以使用这些内容。",
+      "off": "不会随你的下一个回答发送其中任何内容。"
+    },
+    "tools": {
+      "title": "工具",
+      "on": "你的下一个回答可以调用允许的工具。",
+      "off": "你的下一个回答不会启动任何工具服务器。"
+    },
+    "limit": {
+      "knowledgeCli": "{{agent}} 会自行读取这些文件夹中的文件。",
+      "knowledgeSearch": "使用此提供商时，NexQ 会搜索这些文件夹，并把最匹配的段落连同你的问题一起发送。",
+      "tools": "工具可配合 Claude、Codex 或 Antigravity 订阅使用。请在“设置”中切换提供商以使用它们。"
+    }
+  },
+  "reservedShortcuts": {
+    "startEnd": "开始 / 结束会议",
+    "switchView": "在悬浮窗和仪表板之间切换",
+    "openSettings": "打开设置",
+    "devLog": "开发日志",
+    "demoMode": "演示模式"
+  },
+  "requestJson": {
+    "notValid": "不是有效的 JSON：{{reason}}",
+    "notObject": "必须是 JSON 对象，例如 {\"top_p\": 0.9}"
+  },
+  "hotkeys": {
+    "keyCantBeUsed": "不能使用该按键",
+    "keyOf": "“{{action}}”的按键",
+    "names": {
+      "mode_assist": "协助",
+      "mode_say": "说什么",
+      "mode_shorten": "精简",
+      "mode_followup": "追问",
+      "mode_recap": "回顾",
+      "mode_ask": "提问",
+      "bookmark": "添加书签",
+      "stats": "说话人统计",
+      "bookmarks": "书签面板",
+      "mute": "静音",
+      "notes": "立即更新笔记",
+      "closePanels": "关闭已打开的面板"
+    },
+    "where": {
+      "bookmark": "悬浮窗，会议中",
+      "stats": "悬浮窗，会议中",
+      "bookmarks": "悬浮窗，会议中",
+      "mute": "悬浮窗，会议中",
+      "notes": "会议窗口",
+      "closePanels": "悬浮窗"
+    },
+    "editing": {
+      "copy": "复制",
+      "paste": "粘贴",
+      "cut": "剪切",
+      "selectAll": "全选",
+      "undo": "撤销",
+      "redo": "重做"
+    }
+  },
+  "scenarios": {
+    "builtin": {
+      "team_meeting": {
+        "name": "团队会议",
+        "description": "跟踪决定、行动项和发言归属"
+      },
+      "lecture": {
+        "name": "讲座",
+        "description": "提取关键概念、定义和问答"
+      },
+      "interview": {
+        "name": "面试",
+        "description": "问题、回答和追问"
+      },
+      "webinar": {
+        "name": "网络研讨会",
+        "description": "演示要点和观众问答"
+      },
+      "oral_exam": {
+        "name": "口语考试练习",
+        "description": "模拟口语考试：练习问题、对你回答的反馈，以及知识盲点"
+      }
+    }
+  },
+  "agentFallback": {
+    "limit": "已达到 {{agent}} 的使用限额",
+    "limitUsing": "已达到 {{agent}} 的使用限额：改用 {{provider}}",
+    "unavailableUsing": "{{agent}} 不可用（{{reason}}）：改用 {{provider}}"
   }
 }

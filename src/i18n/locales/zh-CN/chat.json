@@ -257,5 +257,16 @@
     "askAnother": "用你选择的模型再问一次同样的问题。此回答保持原样。",
     "saveToLibrary": "把此回答作为文档保存到工作区，供之后的回答使用。保存前你可以编辑。",
     "addToInstructions": "把此回答添加到 AI 在此工作区每次提问时遵循的指令中。你会先检查文本，也可以撤销。"
+  },
+  "store": {
+    "startFailed": "无法开始聊天：{{error}}",
+    "renameFailed": "无法重命名聊天：{{error}}",
+    "deleteFailed": "无法删除聊天：{{error}}",
+    "changeFailed": "无法更改聊天：{{error}}",
+    "settingNotSaved": "有一项设置未能保存，所以问题没有发送。请检查后再提问。",
+    "stopFailed": "无法停止回答：{{error}}",
+    "itemFailed": "无法更改该项目：{{error}}",
+    "meetingUseFailed": "无法使用该会议：{{error}}",
+    "meetingLeaveOutFailed": "无法排除该会议：{{error}}"
   }
 }
