@@ -66,8 +66,9 @@ export function monthTicks(dates: string[], minGapBars = 8): Array<{ index: numb
     if (key === lastKey) return;
     lastKey = key;
     if (i - lastIndex < minGapBars) return;
-    const month = formatDateWith(t, { month: "short" });
-    out.push({ index: i, label: t.getMonth() === 0 || out.length === 0 ? `${month} ${t.getFullYear()}` : month });
+    // The language orders and joins month and year itself ("Jan 2026", "2026年1月").
+    const withYear = t.getMonth() === 0 || out.length === 0;
+    out.push({ index: i, label: formatDateWith(t, withYear ? { month: "short", year: "numeric" } : { month: "short" }) });
     lastIndex = i;
   });
   return out;

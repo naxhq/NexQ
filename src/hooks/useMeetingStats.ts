@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type { Meeting } from "../lib/types";
 import { effectiveSegments, effectiveText } from "../lib/transcriptText";
 import { useMeetingStore } from "../stores/meetingStore";
+import { formatDuration, useLanguage } from "../i18n";
 
 export interface MeetingStats {
   durationDisplay: string;
@@ -33,19 +34,11 @@ function countWords(text: string): number {
   return cjkCount + remaining.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
 }
 
-function formatStatDuration(seconds: number): string {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = Math.floor(seconds % 60);
-  if (h > 0) return `${h}h ${m}m`;
-  if (m > 0) return `${m}m ${String(s).padStart(2, "0")}s`;
-  return `${s}s`;
-}
-
 export function useMeetingStats(meeting: Meeting | null): MeetingStats {
   const activeMeetingId = useMeetingStore((s) => s.activeMeeting?.id);
   const elapsedMs = useMeetingStore((s) => s.elapsedMs);
   const isActiveMeeting = meeting?.id === activeMeetingId;
+  const lang = useLanguage();
 
   return useMemo(() => {
     if (!meeting) {
@@ -62,7 +55,7 @@ export function useMeetingStats(meeting: Meeting | null): MeetingStats {
     const durationSec = isActiveMeeting
       ? elapsedMs / 1000
       : meeting.duration_seconds ?? 0;
-    const durationDisplay = durationSec > 0 ? formatStatDuration(durationSec) : "—";
+    const durationDisplay = durationSec > 0 ? formatDuration(durationSec, lang) : "—";
 
     // Word counts per speaker
     const speakerWords: Record<string, number> = {};
@@ -100,5 +93,5 @@ export function useMeetingStats(meeting: Meeting | null): MeetingStats {
       aiCount,
       avgLatencyMs,
     };
-  }, [meeting, isActiveMeeting, elapsedMs]);
+  }, [meeting, isActiveMeeting, elapsedMs, lang]);
 }

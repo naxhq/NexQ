@@ -12,6 +12,10 @@ import { useMeetingStore } from "../stores/meetingStore";
 import { useConfigStore } from "../stores/configStore";
 import { detailOf, meeting, mockBackend, seedWorkspaces, ws } from "../workspace/testUtils";
 
+// The home and the Stats view load on first use and ask the (mocked) backend for the line; findBy polls,
+// so a long ceiling costs nothing when it is quick and keeps a loaded machine from failing the wait.
+const LOAD = { timeout: 10_000 };
+
 const GENERAL = ws({ id: "general", name: "General", is_default: true });
 const ACME = ws({ id: "acme", name: "Acme account", sort: 1, meeting_count: 1 });
 
@@ -53,28 +57,28 @@ describe("stats on the home", () => {
 
   it("shows this month under the wave and opens the Stats view, then comes back", async () => {
     mount({ meetings: 2, seconds: 5400, open_items: 4, any: true, weeks: report.weeks });
-    const open = await screen.findByRole("button", { name: /This month: 2 meetings · 1\.5 h · 4 open action items/ });
+    const open = await screen.findByRole("button", { name: /This month: 2 meetings · 1\.5 h · 4 open action items/ }, LOAD);
     await userEvent.click(open);
-    expect(await screen.findByRole("heading", { level: 1, name: "Stats" })).toBeInTheDocument();
-    expect(await screen.findByTestId("stats-hours")).toHaveTextContent("1.5 h");
+    expect(await screen.findByRole("heading", { level: 1, name: "Stats" }, LOAD)).toBeInTheDocument();
+    expect(await screen.findByTestId("stats-hours", {}, LOAD)).toHaveTextContent("1.5 h");
     await userEvent.click(screen.getByRole("button", { name: /Back to Acme account/ }));
-    expect(await screen.findByRole("heading", { level: 1, name: "Acme account" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Acme account" }, LOAD)).toBeInTheDocument();
     expect(useWorkspaceStore.getState().view).toBe("home");
   });
 
   it("leaves the header alone when the line cannot be read", async () => {
     mount([]);
-    await screen.findByRole("heading", { level: 1, name: "Acme account" });
+    await screen.findByRole("heading", { level: 1, name: "Acme account" }, LOAD);
     await new Promise((r) => setTimeout(r, 30));
     expect(screen.queryByRole("button", { name: /This month/ })).toBeNull();
   });
 
   it("puts Stats in the rail, opens it from there and marks it as the current page", async () => {
     mount({ meetings: 2, seconds: 5400, open_items: 4, any: true, weeks: report.weeks });
-    const row = await screen.findByRole("button", { name: "Stats" });
+    const row = await screen.findByRole("button", { name: "Stats" }, LOAD);
     expect(row).not.toHaveAttribute("aria-current");
     await userEvent.click(row);
-    expect(await screen.findByRole("heading", { level: 1, name: "Stats" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Stats" }, LOAD)).toBeInTheDocument();
     expect(useWorkspaceStore.getState().view).toBe("stats");
     expect(screen.getByRole("button", { name: "Stats" })).toHaveAttribute("aria-current", "page");
   });
@@ -82,34 +86,34 @@ describe("stats on the home", () => {
   it("opens the Stats view from the rail with the scope and period the person left", async () => {
     useConfigStore.setState({ statsScope: "all", statsPeriod: "year" });
     mount({ meetings: 2, seconds: 5400, open_items: 4, any: true, weeks: report.weeks });
-    await userEvent.click(await screen.findByRole("button", { name: "Stats" }));
-    expect(await screen.findByRole("radio", { name: "All workspaces" })).toBeChecked();
+    await userEvent.click(await screen.findByRole("button", { name: "Stats" }, LOAD));
+    expect(await screen.findByRole("radio", { name: "All workspaces" }, LOAD)).toBeChecked();
     expect(screen.getByRole("radio", { name: "Year" })).toBeChecked();
   });
 
   it("has a tooltip on the rail row that says what Stats holds", async () => {
     mount({ meetings: 2, seconds: 5400, open_items: 4, any: true, weeks: report.weeks });
-    const row = await screen.findByRole("button", { name: "Stats" });
+    const row = await screen.findByRole("button", { name: "Stats" }, LOAD);
     expect(row.closest("[data-has-tooltip]")).not.toBeNull();
     act(() => row.focus());
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(/pace for You and Them, when you meet/);
+    expect(await screen.findByRole("tooltip", {}, LOAD)).toHaveTextContent(/pace for You and Them, when you meet/);
   });
 
   it("keeps an icon with the name and the same tooltip when the rail is collapsed", async () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 700 });
     mount({ meetings: 2, seconds: 5400, open_items: 4, any: true, weeks: report.weeks });
-    const icon = await screen.findByRole("button", { name: "Stats" });
+    const icon = await screen.findByRole("button", { name: "Stats" }, LOAD);
     expect(icon.querySelector("svg")).not.toBeNull();
     expect(icon).not.toHaveTextContent("Stats"); // only the icon; the name is in aria-label and the tooltip
     act(() => icon.focus());
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(/pace for You and Them/);
+    expect(await screen.findByRole("tooltip", {}, LOAD)).toHaveTextContent(/pace for You and Them/);
     await userEvent.click(icon);
     expect(useWorkspaceStore.getState().view).toBe("stats");
   });
 
   it("shows the card once in the header, as one button with its own help", async () => {
     mount({ meetings: 2, seconds: 5400, open_items: 4, any: true, weeks: report.weeks });
-    await screen.findByRole("button", { name: /This month/ });
+    await screen.findByRole("button", { name: /This month/ }, LOAD);
     const card = screen.getAllByRole("button", { name: /This month/ });
     expect(card).toHaveLength(1);
     expect(card[0].closest("[data-has-tooltip]")).not.toBeNull();

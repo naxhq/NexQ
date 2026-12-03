@@ -108,12 +108,12 @@
     {
       "file": "lib/sttLanguages.ts",
       "match": "Auto-detect doesn",
-      "reason": "Starts the Rust refusal message (AUTO_DETECT_REFUSAL in audio_commands.rs); the app matches on it to split the sentences."
+      "reason": "English mirror of how the Rust refusal message starts (AUTO_DETECT_REFUSAL in audio_commands.rs); the app matches on it to recognise and split that message. The Auto-detect text on the screens comes from the catalog (audio:autoDetect.*)."
     },
     {
       "file": "lib/sttLanguages.ts",
       "match": "Choose ",
-      "reason": "Mirrors the sentences Rust sends after that prefix; a test keeps both in step and the parser splits on them."
+      "reason": "English mirror of the advice sentences Rust sends after that prefix; a test keeps both in step. The advice the screens show comes from the catalog (audio:autoDetect.*)."
     },
     {
       "file": "lib/version.ts",
@@ -320,7 +320,7 @@
       "file": "lib/sttLanguages.ts",
       "kind": "prose",
       "match": "used for",
-      "reason": "A pattern that splits the sentences Rust sends (AUTO_DETECT_REFUSAL); a test keeps both in step. It is parsed, not shown."
+      "reason": "A pattern that splits the English sentences Rust sends (AUTO_DETECT_REFUSAL); a test keeps both in step. Those sentences are shown as Rust wrote them only in the capture warning; the settings screens use the catalog (audio:autoDetect.*)."
     },
     {
       "file": "overlay/QuestionDetector.tsx",

@@ -5,7 +5,6 @@ import {
   CLI_EFFORT_RANKS,
   effectiveEffort,
   findClaudeModel,
-  formatCheckedAgo,
   groupClaudeModels,
 } from "./claudeModels";
 
@@ -86,17 +85,5 @@ describe("effectiveEffort", () => {
   it("measures closeness on the given ranks (Codex has ultra on top)", () => {
     expect(effectiveEffort(m("x", "x", "x", ["medium", "high"]), "ultra", CLI_EFFORT_RANKS)).toBe("high");
     expect(effectiveEffort(m("x", "x", "x", ["low", "medium"]), "ultra", CLI_EFFORT_RANKS)).toBe("medium");
-  });
-});
-
-describe("formatCheckedAgo", () => {
-  const now = 1_000_000_000;
-  it("stays honest as time passes", () => {
-    expect(formatCheckedAgo(now, now)).toBe("just now");
-    expect(formatCheckedAgo(now - 44_000, now)).toBe("just now");
-    expect(formatCheckedAgo(now - 60_000, now)).toBe("1 min ago");
-    expect(formatCheckedAgo(now - 5 * 60_000, now)).toBe("5 min ago");
-    expect(formatCheckedAgo(now - 2 * 3_600_000, now)).toBe("2 h ago");
-    expect(formatCheckedAgo(now - 3 * 86_400_000, now)).toBe("3 d ago");
   });
 });

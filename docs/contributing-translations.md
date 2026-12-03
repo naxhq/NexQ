@@ -77,7 +77,7 @@ Start with the catalogs people see first: `common`, `launcher`, `overlay` and `s
 - **Plurals.** A plural key comes as a family: `files_one`, `files_other`. Give the forms your language needs, not the forms English has. Japanese and Chinese need only `_other`. German, Italian and Spanish need `_one` and `_other` (and some also `_many`). Polish and Russian need `_one`, `_few`, `_many` and `_other`. Arabic needs all six. `npm run i18n:missing <code> <catalog>` lists the exact forms, and `npm run i18n:check` tells you if one is missing. The numbers are formatted for you, so write `{{count}}` and do not type a number.
 - **Dates, numbers and lists** are formatted by the app in the language's own style. Never type them in a translation.
 - **Length.** Buttons and labels have little room. If your wording is much longer than the English, pick a shorter word. Check the screens in step 7.
-- **Tone.** No em dashes or en dashes. Hover help (the small `?` tips) follows the English rules: plain words, at most two sentences.
+- **Tone.** No em dashes or en dashes. Hover help (the small "i" icon tips) follows the English rules: plain words, at most two sentences.
 - **Do not change the English.** If you find a mistake in the English text, fix it in a separate pull request.
 
 ### 5. Use the term base
