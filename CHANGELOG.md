@@ -1,3 +1,57 @@
+# [3.3.0](https://github.com/naxhq/NexQ/compare/v3.2.2...v3.3.0) (2026-12-03)
+
+
+### Bug Fixes
+
+* **audio:** a web call is followed in the browser it was seen in, else the one playing audio ([52178ee](https://github.com/naxhq/NexQ/commit/52178ee6a2a724cd7d95247f1e0c7c24eb2966cd))
+* **audio:** per-app capture covers every app the meeting detector recognizes ([5166c8a](https://github.com/naxhq/NexQ/commit/5166c8a2443412f61b6dd5a8ca00413c7e8ef31b))
+* **detect:** a start waits for a meeting that is still setting up, so two starts at once make one meeting ([ee5eb6b](https://github.com/naxhq/NexQ/commit/ee5eb6bbb793f7fb33611f53d36b2d1a050917dd))
+* **detect:** an Undo that does not delete the meeting lets its summary, title and export run again ([60e5e43](https://github.com/naxhq/NexQ/commit/60e5e43d5471cc80a72afe0f28bde683046455e2))
+* **detect:** Undo after the first minute says it's too late instead of doing nothing ([57c21e4](https://github.com/naxhq/NexQ/commit/57c21e4766afc0b8a171476c5734eab846cb25e0))
+* **import:** an imported meeting is dated from when it was added, so retention counts its age from the import ([2dc4741](https://github.com/naxhq/NexQ/commit/2dc4741a64a64d8f53dfa66f2e76f9d56f907e0d))
+* **import:** one provider list for both dialogs with the radio keyboard pattern; the upload note names every cloud service; the language reason names the language ([c161e20](https://github.com/naxhq/NexQ/commit/c161e2017a56bbf258adba75889a5bc83071ad65))
+* **import:** only files on a drive letter of this PC are taken, whatever the slashes in a network or device path ([df8dd38](https://github.com/naxhq/NexQ/commit/df8dd384006229b8aa1c294ec39080646dd575c2))
+* **import:** the provider list follows the radio keyboard pattern; unambiguous easing class ([302410e](https://github.com/naxhq/NexQ/commit/302410e6c8d92d3b995c74b8bb71572b6ddecffa))
+* **jobs:** an import that finished before the launcher listened still gets its summary, title and export ([1e9008c](https://github.com/naxhq/NexQ/commit/1e9008c4783413e1ecebdfe10abe4a86b7525753))
+* **jobs:** classify the take_finished_jobs command for the workspace guard ([f92a22c](https://github.com/naxhq/NexQ/commit/f92a22c77a9eb199c44e8d173b0adedb8b5e6b6c))
+* **jobs:** reports that arrive while the job list is being read are laid over it, not lost ([a8a1922](https://github.com/naxhq/NexQ/commit/a8a1922c8998c05a8d172879c34e2f0883603474))
+* **jobs:** retention leaves a meeting alone while a job for it waits or runs ([7d4058c](https://github.com/naxhq/NexQ/commit/7d4058ce63899fe3c605d493ca464bede4f62510))
+* **jobs:** retranscribe is local when either side is, one job per meeting, no file path after a job ends; import languages come from the registry ([260a05f](https://github.com/naxhq/NexQ/commit/260a05fcd5404efcab81ff66838e258cacbb6fef))
+* **meeting-prompt:** Undo only in a meeting's first minute, and hover holds the pill for a capped time ([794429b](https://github.com/naxhq/NexQ/commit/794429b888c6d00e95417bf264c7d5e94ac22fc0))
+* **models:** the 2023-06-26 zipformer is 66M parameters, not 20M ([7dfb24f](https://github.com/naxhq/NexQ/commit/7dfb24fb571b51445e578aaae8e040ae015703dc))
+* **models:** whisper models that cannot keep up read Files only on most PCs, matching the live labels ([6024189](https://github.com/naxhq/NexQ/commit/6024189bdd1c23908f7a8c0b05f93e7042cc72e8))
+* **notes:** deleting the last topic clears the chapters saved before when the notes end ([0b69cca](https://github.com/naxhq/NexQ/commit/0b69ccaac56f091c668f23415e68aad09c9e96df))
+* **notes:** the final pass loop no longer trips clippy's while_immutable_condition ([5102e3b](https://github.com/naxhq/NexQ/commit/5102e3bb3a5897cfdf3881c60d8f8066e41fc5b8))
+* **retranscribe:** a failed or stopped job shows its error with Retry and Remove, and Transcribe again comes back after Cancel or Remove ([dde9cfc](https://github.com/naxhq/NexQ/commit/dde9cfc11ef3f76217067b6709c5570c5a802274))
+* **security:** custom model paths stay inside the custom folder, and imports refuse network and device paths ([c9640cf](https://github.com/naxhq/NexQ/commit/c9640cf58ca3291b5cb9f9c10552548c17e06a33))
+* **security:** model file parser refuses bad lengths ([d5fd9dd](https://github.com/naxhq/NexQ/commit/d5fd9ddf6fe8989f95c2b2ec4474faaa1b2ba934))
+* **stats:** a meeting's day uses the time zone offset in force when it was held ([a12144e](https://github.com/naxhq/NexQ/commit/a12144ee3e33fb42ad042ffaab979296058f0c10))
+* **stt:** local live text comes sooner after a soft start: first partial at 300 ms, 150 ms retry after an empty decode, 600 ms between partials ([ca463ca](https://github.com/naxhq/NexQ/commit/ca463ca8e067676145e63f4c5f5782e4a46073e1))
+* **stt:** the Nemotron thread rule uses the session thread count, and the residency test ignores the session counter ([3c3e3f0](https://github.com/naxhq/NexQ/commit/3c3e3f0febb7dd29e0f45899615322da9afe6856))
+* **transcripts:** compare lines versions on the meeting clock, relative or epoch ([7b648de](https://github.com/naxhq/NexQ/commit/7b648de843819ad830f24aca6fffcda1f6c969ea))
+* **ui:** a named settle easing for the workspace chevron, and the import module drops its unused import ([070bbec](https://github.com/naxhq/NexQ/commit/070bbec840ad5e4b1d46e3cbd21e95c124ecf1b0))
+
+
+### Features
+
+* **audio:** capture only the call app for Them ([1cd8287](https://github.com/naxhq/NexQ/commit/1cd8287c422b043fff163c2aeedd47463fc15be8))
+* **detection:** more call apps, a per-app choice, and a pill that ends the meeting with the call ([4e71815](https://github.com/naxhq/NexQ/commit/4e71815ff7d591a45a7c9a7ad23ff9cb7fd17aa1))
+* **import:** turn a recording file into a meeting in the background ([a97770f](https://github.com/naxhq/NexQ/commit/a97770ff6003a6070c6a127d0570345c4519657d))
+* **launcher:** meeting stats ([cb5c765](https://github.com/naxhq/NexQ/commit/cb5c76552f34d7e02c1bd9ea754e79fdc1d15c85))
+* **meetings:** add a meeting from a recording ([7c8792b](https://github.com/naxhq/NexQ/commit/7c8792b2c90767297a877633ceefff0b8788a56b))
+* **meetings:** edit transcripts without losing the original ([03e66f1](https://github.com/naxhq/NexQ/commit/03e66f11ecadd01fce92a7bdfae85f9788564932))
+* **meetings:** transcript versions and re-transcribe ([6792173](https://github.com/naxhq/NexQ/commit/6792173e040dc689e28b856694d84a572d9db96c))
+* **overlay:** live chapters from live notes ([bf941e3](https://github.com/naxhq/NexQ/commit/bf941e32a14d1dfead1331497ffdc4ac107ca42a))
+* **stt:** add your own model file ([34c2a15](https://github.com/naxhq/NexQ/commit/34c2a151f0e5e8bf3e982373fa2cf4561da51ddd))
+* **stt:** free idle models ([3205acb](https://github.com/naxhq/NexQ/commit/3205acb59311a9323eb2fbc04af3cb48c5de0b5c))
+* **stt:** model details and speed check ([bdfb20b](https://github.com/naxhq/NexQ/commit/bdfb20b9043de55e3d60afb1328a7db33e759425))
+* **stt:** Nemotron streaming models for live transcripts ([addc5fd](https://github.com/naxhq/NexQ/commit/addc5fde651b2add7cb577eba7c39530dbdef404))
+* **stt:** sort and filter models ([3ec7415](https://github.com/naxhq/NexQ/commit/3ec7415a92a22f718f096c4be24ca32a8fe6e628))
+
+
+### Performance Improvements
+
+* **import:** Deepgram gets Ogg Opus instead of a WAV copy, and the decode buffer is reserved from the file's length ([cb6ede0](https://github.com/naxhq/NexQ/commit/cb6ede003bad9dac9b113d861140375aeb9d8251))
 ## [3.2.2](https://github.com/naxhq/NexQ/compare/v3.2.1...v3.2.2) (2026-12-01)
 
 
