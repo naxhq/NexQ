@@ -72,7 +72,6 @@ One workspace is the default. It starts as General. Meetings go to it when you s
 - The `Ctrl+M` shortcut
 - The tray icon menu
 - The call detection prompt, unless you pick another workspace there
-- **Start on Login** (Settings > General)
 
 When you press **Start meeting** in the launcher, a setup dialog opens first. It suggests the workspace that is open. From top to bottom it has:
 
