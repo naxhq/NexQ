@@ -9,7 +9,7 @@ import {
   openCliLoginTerminal,
 } from "../../lib/ipc";
 import {
-  CODEX_API_KEY_NOTE,
+  codexApiKeyNote,
   apiBilledNoteFor,
   isApiBilled,
   isApiKeyLogin,
@@ -58,7 +58,6 @@ type ConnectionStatus = "idle" | "testing" | "success" | "error";
 interface ProviderCard {
   type: LLMProviderType;
   label: string;
-  description: string;
   icon: React.ReactNode;
   recommended?: boolean;
   requiresKey: boolean;
@@ -68,7 +67,6 @@ const CLOUD_PROVIDERS: ProviderCard[] = [
   {
     type: "anthropic",
     label: "Anthropic",
-    description: "Claude Sonnet, Opus, Haiku",
     icon: <Brain className="h-5 w-5" />,
     recommended: true,
     requiresKey: true,
@@ -76,14 +74,12 @@ const CLOUD_PROVIDERS: ProviderCard[] = [
   {
     type: "openai",
     label: "OpenAI",
-    description: "GPT-4o, GPT-4, etc.",
     icon: <Sparkles className="h-5 w-5" />,
     requiresKey: true,
   },
   {
     type: "groq",
     label: "Groq",
-    description: "Ultra-fast inference",
     icon: <Zap className="h-5 w-5" />,
     requiresKey: true,
   },
@@ -173,7 +169,7 @@ export function LLMSetupStep({
       await activateLLMProvider(selectedProvider);
     } catch (err) {
       setConnectionStatus("error");
-      setConnectionMessage(err instanceof Error ? err.message : `Couldn't switch to ${cliAgentInfo(selectedProvider).name}`);
+      setConnectionMessage(err instanceof Error ? err.message : t("llm.agent.switchFailed", { name: cliAgentInfo(selectedProvider).name }));
     }
   }
 
@@ -221,15 +217,15 @@ export function LLMSetupStep({
       const success = await testLLMConnection(configJson);
       if (success) {
         setConnectionStatus("success");
-        setConnectionMessage("Connected successfully");
+        setConnectionMessage(t("llm.connected"));
       } else {
         setConnectionStatus("error");
-        setConnectionMessage("Connection failed");
+        setConnectionMessage(t("llm.connectionFailed"));
       }
     } catch (err) {
       setConnectionStatus("error");
       setConnectionMessage(
-        err instanceof Error ? err.message : "Connection failed"
+        err instanceof Error ? err.message : t("llm.connectionFailed")
       );
     }
   }
@@ -241,7 +237,7 @@ export function LLMSetupStep({
       await activateLLMProvider(selectedProvider, { model: modelId, providerConfig: buildProviderConfig() });
     } catch (err) {
       setConnectionStatus("error");
-      setConnectionMessage(err instanceof Error ? err.message : "Couldn't switch provider");
+      setConnectionMessage(err instanceof Error ? err.message : t("llm.switchFailed"));
     }
   }
 
@@ -271,15 +267,17 @@ export function LLMSetupStep({
             <div className="flex items-center gap-2">
               <Server className="h-4 w-4 text-success" />
               <p className="text-sm font-medium text-success">
-                Local LLM Detected
+                {t("llm.localDetected")}
               </p>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
-              {ollamaRunning &&
-                `Ollama is running with ${ollamaModels.length} model${ollamaModels.length !== 1 ? "s" : ""}. `}
-              {lmStudioRunning &&
-                `LM Studio is running with ${lmStudioModels.length} model${lmStudioModels.length !== 1 ? "s" : ""}. `}
-              Your data stays on your machine.
+              {[
+                ollamaRunning && t("llm.ollamaRunning", { count: ollamaModels.length }),
+                lmStudioRunning && t("llm.lmStudioRunning", { count: lmStudioModels.length }),
+                t("llm.dataStaysLocal"),
+              ]
+                .filter(Boolean)
+                .join(" ")}
             </p>
           </div>
         )}
@@ -294,7 +292,7 @@ export function LLMSetupStep({
               {ollamaRunning && (
                 <ProviderButton
                   label="Ollama"
-                  description={`${ollamaModels.length} model${ollamaModels.length !== 1 ? "s" : ""} available`}
+                  description={t("llm.modelsAvailable", { count: ollamaModels.length })}
                   icon={<Server className="h-5 w-5" />}
                   selected={selectedProvider === "ollama"}
                   recommended
@@ -305,7 +303,7 @@ export function LLMSetupStep({
               {lmStudioRunning && (
                 <ProviderButton
                   label="LM Studio"
-                  description={`${lmStudioModels.length} model${lmStudioModels.length !== 1 ? "s" : ""} available`}
+                  description={t("llm.modelsAvailable", { count: lmStudioModels.length })}
                   icon={<Server className="h-5 w-5" />}
                   selected={selectedProvider === "lm_studio"}
                   help={t("llm.help.lm_studio")}
@@ -320,8 +318,8 @@ export function LLMSetupStep({
         {installedAgents.length > 0 && (
           <div className="space-y-2">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {installedAgents.every((a) => a.id === "opencode_cli") ? "Your own provider accounts" : "Subscription"}{" "}
-              <span className="ml-1 normal-case tracking-normal text-warning">Beta</span>
+              {installedAgents.every((a) => a.id === "opencode_cli") ? t("llm.sectionOwnAccounts") : t("llm.sectionSubscription")}{" "}
+              <span className="ml-1 normal-case tracking-normal text-warning">{t("llm.beta")}</span>
             </p>
             {installedAgents.map((a) => {
               const st = agentStatuses[a.id];
@@ -332,13 +330,15 @@ export function LLMSetupStep({
                   description={
                     isOutdated(st)
                       ? needsReleaseLine(st, a.id)
-                        ? `${outdatedLine(st, a.id)}: install ${releaseLineOf(st)?.replace(/\.x$/, "")} to use it`
-                        : `${outdatedLine(st, a.id)}: update it to use it`
+                        ? t("llm.agent.outdatedInstall", { line: outdatedLine(st, a.id), release: releaseLineOf(st)?.replace(/\.x$/, "") })
+                        : t("llm.agent.outdatedUpdate", { line: outdatedLine(st, a.id) })
                       : st?.auth?.logged_in
                         ? a.id === "opencode_cli"
-                          ? "The providers you signed in to in OpenCode"
-                          : `Your ${a.name} login${st.auth.email ? ` (${st.auth.email})` : ""}`
-                        : `${a.id === "claude_cli" ? "Claude Code" : a.name} found — log in to use it`
+                          ? t("llm.agent.loggedInOpencode")
+                          : st.auth.email
+                            ? t("llm.agent.loggedInEmail", { name: a.name, email: st.auth.email })
+                            : t("llm.agent.loggedIn", { name: a.name })
+                        : t("llm.agent.foundLogIn", { name: a.id === "claude_cli" ? "Claude Code" : a.name })
                   }
                   icon={<ProviderLogo id={a.logo} className="h-5 w-5" />}
                   selected={selectedProvider === a.id}
@@ -353,37 +353,35 @@ export function LLMSetupStep({
         {agent && (
           <div className="space-y-3 rounded-xl border border-border/30 bg-secondary/20 px-5 py-4">
             <p className="text-xs text-muted-foreground">
-              {agent.id === "opencode_cli"
-                ? "Uses the provider accounts or keys you gave OpenCode on this PC. NexQ never sees your credentials."
-                : `Uses your own ${agent.name} login on this PC. NexQ never sees your credentials.`}
+              {agent.id === "opencode_cli" ? t("llm.agent.noteOpencode") : t("llm.agent.note", { name: agent.name })}
             </p>
             {agentOutdated && (
               <p className="text-xs font-medium text-warning">
                 {needsReleaseLine(agentStatus, agent.id)
                   ? outdatedNote(agentStatus, agent.id)
-                  : `${outdatedLine(agentStatus, agent.id)}. ${outdatedNote(agentStatus, agent.id)}`}
+                  : t("app:agentChip.note.outdated", { line: outdatedLine(agentStatus, agent.id), note: outdatedNote(agentStatus, agent.id) })}
               </p>
             )}
             {isApiBilled(agentStatus) && !agentOutdated && (
               <p className="text-xs font-medium text-warning">{apiBilledNoteFor(agent.name)}</p>
             )}
             {isApiKeyLogin(agentStatus) && (
-              <p className="text-xs font-medium text-warning">{CODEX_API_KEY_NOTE}</p>
+              <p className="text-xs font-medium text-warning">{codexApiKeyNote()}</p>
             )}
             {agentLoggedIn && agentNeedsPick ? (
               <div className="space-y-2" data-testid="agent-pick-model">
                 <p className="text-xs font-medium text-warning">
-                  Signed in, but not ready: pick a model for each tier. NexQ never picks one for you.
+                  {t("llm.agent.pickTiers")}
                 </p>
                 {agentCatalogEmpty && (agentModelsLoading || !modelsAsked[agent.id]) ? (
                   <p className="flex items-center gap-2 text-xs text-muted-foreground">
                     <Loader2 className="h-3 w-3 animate-spin" />
-                    Loading models…
+                    {t("llm.agent.loadingModels")}
                   </p>
                 ) : agentCatalogEmpty ? (
                   <div className="space-y-2">
                     <p className="text-xs text-muted-foreground">
-                      OpenCode listed no models. {agent.loginHint}
+                      {t("llm.agent.noModels", { hint: t(`settings-cli:agents.${agent.id}.loginHint`) })}
                     </p>
                     <div data-help-row="" className="flex items-center gap-1">
                     <button
@@ -418,7 +416,7 @@ export function LLMSetupStep({
                             {t("llm.pickModel")}
                           </option>
                           {groups.map((g) => (
-                            <optgroup key={g.id} label={g.perUse ? `${g.label} (pay per use)` : g.label}>
+                            <optgroup key={g.id} label={g.perUse ? t("settings-cli:models.perUseGroup", { label: g.label }) : g.label}>
                               {g.models.map((m) => (
                                 <option key={m.value} value={m.value}>
                                   {opencodeModelLabel(m)}
@@ -449,7 +447,7 @@ export function LLMSetupStep({
                 {llmProvider === agent.id && (
                   <span className="flex items-center gap-1 text-xs text-success">
                     <CheckCircle className="h-3 w-3" />
-                    {agent.name} is your AI provider
+                    {t("llm.agent.isYourProvider", { name: agent.name })}
                   </span>
                 )}
                 {connectionStatus === "error" && (
@@ -467,7 +465,7 @@ export function LLMSetupStep({
                     type="button"
                     onClick={() =>
                       openCliLoginTerminal(agent.id).catch((e) =>
-                        showToast(`Couldn't open a terminal: ${e instanceof Error ? e.message : String(e)}`, "error")
+                        showToast(t("settings-cli:login.openFailed", { message: e instanceof Error ? e.message : String(e) }), "error")
                       )
                     }
                     className="inline-flex items-center gap-2 rounded-xl border border-border/40 bg-background px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-accent"
@@ -505,7 +503,7 @@ export function LLMSetupStep({
               <ProviderButton
                 key={p.type}
                 label={p.label}
-                description={p.description}
+                description={t(`llm.cloud.${p.type}`)}
                 icon={p.icon}
                 selected={selectedProvider === p.type}
                 recommended={!hasLocalLLM && p.recommended}
@@ -532,7 +530,7 @@ export function LLMSetupStep({
                 value={apiKey}
                 onChange={(e) => setApiKeyValue(e.target.value)}
                 onBlur={handleSaveApiKey}
-                placeholder={`Enter your ${selectedProvider === "anthropic" ? "Anthropic" : selectedProvider === "openai" ? "OpenAI" : "Groq"} API key`}
+                placeholder={t("llm.apiKeyPlaceholder", { provider: selectedProvider === "anthropic" ? "Anthropic" : selectedProvider === "openai" ? "OpenAI" : "Groq" })}
                 className="w-full rounded-xl border border-border/40 bg-background px-4 py-3 pr-11 text-sm text-foreground placeholder:text-muted-foreground/50 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20"
               />
               <button
@@ -628,7 +626,7 @@ export function LLMSetupStep({
                 <option key={m.id} value={m.id}>
                   {m.name}
                   {m.context_window
-                    ? ` (${Math.round(m.context_window / 1000)}K ctx)`
+                    ? ` ${t("llm.contextSize", { size: Math.round(m.context_window / 1000) })}`
                     : ""}
                 </option>
               ))}
@@ -639,10 +637,8 @@ export function LLMSetupStep({
         {/* Recommendation */}
         <div className="rounded-xl border border-border/20 bg-secondary/20 px-5 py-4">
           <p className="text-xs text-muted-foreground leading-relaxed">
-            <span className="font-medium text-foreground">Tip: </span>
-            {hasLocalLLM
-              ? "For privacy and speed, we recommend using Ollama with llama3.2. Your conversations never leave your machine."
-              : "For the best experience, we recommend Anthropic Claude. For local privacy, install Ollama and run it before starting NexQ."}
+            <span className="font-medium text-foreground">{t("llm.tip")} </span>
+            {hasLocalLLM ? t("llm.tipLocal") : t("llm.tipCloud")}
           </p>
         </div>
       </div>

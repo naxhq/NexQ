@@ -41,11 +41,14 @@ export function ThemListenTo({
   devices,
   loadingDevices,
   inPerson,
+  disabled = false,
 }: {
   them: PartyAudioConfig;
   devices: AudioDeviceList;
   loadingDevices: boolean;
   inPerson: boolean;
+  /** The saved config is not read yet: nothing here may be changed. */
+  disabled?: boolean;
 }) {
   const t = useT("audio");
   const saved = useConfigStore((s) => s.themAudioSource);
@@ -109,13 +112,13 @@ export function ThemListenTo({
   };
 
   const segments = [
-    { value: "pc" as const, label: t("listen.pc") },
+    { value: "pc" as const, label: t("listen.pc"), disabled },
     {
       value: "app" as const,
       label: t("listen.app"),
-      disabled: !appsReady || inPerson,
+      disabled: disabled || !appsReady || inPerson,
     },
-    { value: "mic" as const, label: t("listen.mic") },
+    { value: "mic" as const, label: t("listen.mic"), disabled },
   ];
 
   const note = inPerson ? t("listen.inPersonNote") : unsupportedReason;
@@ -139,7 +142,7 @@ export function ThemListenTo({
           <Select
             label={t("listen.outputLabel")}
             value={them.device_id}
-            disabled={loadingDevices}
+            disabled={loadingDevices || disabled}
             onChange={(output) => change("pc", { output })}
             options={deviceOptions(devices.outputs, them.device_id, t("device.defaultOutput"), notConnected, mark)}
             className="w-full"
@@ -154,7 +157,7 @@ export function ThemListenTo({
             value={appSelected}
             onChange={pickApp}
             options={appOptions}
-            disabled={!appsReady}
+            disabled={disabled || !appsReady}
             emptyText={loaded ? t("listen.noApps") : t("listen.loadingApps")}
             className="w-full"
           />
@@ -166,7 +169,7 @@ export function ThemListenTo({
           <Select
             label={t("listen.micLabel")}
             value={them.device_id}
-            disabled={loadingDevices}
+            disabled={loadingDevices || disabled}
             onChange={(mic) => change("mic", { mic })}
             options={deviceOptions(devices.inputs, them.device_id, t("device.defaultMic"), notConnected, mark)}
             className="w-full"

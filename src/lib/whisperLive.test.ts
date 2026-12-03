@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WHISPER_LIVE_NOTE, whisperLiveLabel } from "./whisperLive";
+import { whisperLiveNote, whisperLiveLabel } from "./whisperLive";
 
 describe("whisperLiveLabel", () => {
   it("keeps tiny as live on fast PCs", () => {
@@ -18,6 +18,6 @@ describe("whisperLiveLabel", () => {
   });
 
   it("has the honest provider note", () => {
-    expect(WHISPER_LIVE_NOTE).toBe("Can lag behind on most PCs. Parakeet is faster for live.");
+    expect(whisperLiveNote()).toBe("Can lag behind on most PCs. Parakeet is faster for live.");
   });
 });

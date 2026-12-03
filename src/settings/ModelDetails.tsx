@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { open } from "@tauri-apps/plugin-shell";
 import type { LocalSTTModelDetails } from "../lib/types";
 import { groupAccuracy } from "../lib/publishedAccuracy";
-import { WHISPER_TOO_SLOW_REASON } from "../lib/whisperLive";
+import { whisperTooSlowReason } from "../lib/whisperLive";
 import { useT } from "../i18n";
 import { HelpTip, Term } from "../ui";
 
@@ -107,7 +107,7 @@ export function ModelDetails({ info, tooSlowForLive = false }: { info: LocalSTTM
         ) : info.live ? (
           <span className="rounded bg-muted px-1.5 py-0.5 font-semibold text-foreground/70">
             {t("details.filesOnlyMostPcs")}
-            <HelpTip label={t("details.filesOnlyMostPcs")} term="liveVsFiles" body={t("details.filesOnlyMostPcsHelp", { reason: WHISPER_TOO_SLOW_REASON })} className="-my-1 ml-0.5" />
+            <HelpTip label={t("details.filesOnlyMostPcs")} term="liveVsFiles" body={t("details.filesOnlyMostPcsHelp", { reason: whisperTooSlowReason() })} className="-my-1 ml-0.5" />
           </span>
         ) : (
           <span className="rounded bg-muted px-1.5 py-0.5 font-semibold text-foreground/70">

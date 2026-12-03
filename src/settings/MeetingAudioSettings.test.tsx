@@ -36,7 +36,7 @@ import { MeetingAudioSettings } from "./MeetingAudioSettings";
 import { AudioSetupStep } from "../components/wizard/AudioSetupStep";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
-import { WHISPER_LIVE_NOTE } from "../lib/whisperLive";
+import { whisperLiveNote } from "../lib/whisperLive";
 import { STT_LANGUAGES } from "../lib/sttLanguages";
 
 const initialConfig: MeetingAudioConfig = {
@@ -56,7 +56,7 @@ async function choose(user: ReturnType<typeof userEvent.setup>, name: string | R
 const initialDeepgramConfig = useConfigStore.getState().deepgramConfig;
 beforeEach(() => {
   savedApiKeys.clear();
-  useConfigStore.setState({ meetingAudioConfig: initialConfig });
+  useConfigStore.setState({ meetingAudioConfig: initialConfig, _loaded: true });
 });
 afterEach(() => {
   cleanup();
@@ -84,7 +84,7 @@ it("tells the person whisper.cpp may lag, on the side that uses it and only ther
     meetingAudioConfig: { ...initialConfig, them: { ...initialConfig.them, stt_provider: "whisper_cpp" } },
   });
   render(<MeetingAudioSettings />);
-  expect(screen.getByTestId("whisper-live-note-them")).toHaveTextContent(WHISPER_LIVE_NOTE);
+  expect(screen.getByTestId("whisper-live-note-them")).toHaveTextContent(whisperLiveNote());
   expect(screen.queryByTestId("whisper-live-note-you")).toBeNull();
 });
 
@@ -151,6 +151,36 @@ it("selects Auto-detect and identifies the channel that needs a different STT en
   expect(useConfigStore.getState().sttLanguage).toBe("en-US");
   expect(select()).not.toHaveAccessibleDescription();
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+describe("the controls wait for the saved settings to load", () => {
+  const gatedControls = () => [
+    ...within(screen.getByRole("group", { name: "Presets" })).getAllByRole("button"),
+    screen.getByRole("combobox", { name: "You source" }),
+    screen.getByRole("button", { name: "You speech-to-text provider" }),
+    screen.getByRole("button", { name: "Them speech-to-text provider" }),
+    screen.getByRole("switch", { name: /record/i }),
+  ];
+
+  it("keeps them disabled until the config is loaded, so an edit cannot overwrite the saved settings", async () => {
+    useConfigStore.setState({ _loaded: false });
+    const save = vi.spyOn(useConfigStore.getState(), "setMeetingAudioConfig");
+    const user = userEvent.setup();
+    render(<MeetingAudioSettings />);
+    const controls = gatedControls();
+    expect(controls.length).toBeGreaterThan(5);
+    for (const control of controls) expect(control).toBeDisabled();
+
+    // Clicking a disabled control does nothing: nothing is saved over the placeholder config.
+    for (const control of controls) await user.click(control);
+    expect(save).not.toHaveBeenCalled();
+    expect(useConfigStore.getState().meetingAudioConfig).toBe(initialConfig);
+
+    act(() => useConfigStore.setState({ _loaded: true }));
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "You source" })).toBeEnabled());
+    for (const control of gatedControls()) expect(control).toBeEnabled();
+    save.mockRestore();
+  });
 });
 
 describe("You: the source is one list of microphones and outputs", () => {

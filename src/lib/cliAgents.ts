@@ -148,17 +148,9 @@ export function cliAgentName(provider: string): string {
   return BY_ID.get(provider)?.name ?? provider;
 }
 
-export const CLI_EFFORT_LABELS: Record<string, string> = {
-  low: "Low",
-  medium: "Medium",
-  high: "High",
-  xhigh: "Extra high",
-  max: "Max",
-  ultra: "Ultra",
-};
-
+/** The name of an effort level ("Low", "Extra high"); a level nobody named stays as the CLI says it. */
 export function cliEffortLabel(effort: string): string {
-  return CLI_EFFORT_LABELS[effort] ?? effort;
+  return i18n.t(`app:cli.effort.${effort}`, { defaultValue: effort });
 }
 
 /**
@@ -190,7 +182,7 @@ function claudeModelLabel(model: string, models?: ClaudeModelInfo[] | null): str
 export function cliModelLabel(kind: CliAgentKind, model: string, models?: ClaudeModelInfo[] | null): string {
   if (kind === "claude_cli") return claudeModelLabel(model, models);
   const info = resolveListedModel(models, model, kind);
-  return info?.display_name || info?.value || model || (kind === "opencode_cli" ? "No model picked" : "Default");
+  return info?.display_name || info?.value || model || (kind === "opencode_cli" ? i18n.t("app:cli.noModelPicked") : i18n.t("app:cli.defaultModel"));
 }
 
 /**

@@ -190,5 +190,29 @@
     "downloadHelp": "Downloads the {{size}} voice model once. It runs on this PC and nothing is uploaded.",
     "cancelHelp": "Stops the download. Speakers stay off for this side until the model is here.",
     "modelLine": "{{name}}, {{license}}, trained on {{data}}, about {{cpu}} of one core"
+  },
+  "setup": {
+    "short": "Needs setup",
+    "block": "Download the model or choose a provider",
+    "blockFor": "{{who}}: {{message}}",
+    "model": "Model not downloaded",
+    "microphoneOnly": "Listens to a microphone only",
+    "sharedMicrophone": "Both sides cannot share one microphone engine"
+  },
+  "group": {
+    "device": {
+      "menu": "On this computer"
+    },
+    "builtin": {
+      "menu": "Built-in · online"
+    },
+    "cloud": {
+      "menu": "Cloud"
+    }
+  },
+  "whisper": {
+    "liveNote": "Can lag behind on most PCs. Parakeet is faster for live.",
+    "tooSlow": "Too slow for live on most PCs",
+    "tinyLabel": "May keep up on fast PCs"
   }
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { englishText } from "../i18n";
 import { STT_GROUPS, sttGroup } from "./sttGroups";
 import { BUILT_IN_PRESETS } from "../settings/presets";
 
@@ -17,7 +18,9 @@ describe("speech engine groups", () => {
   });
 
   it("say that built-in audio goes online", () => {
-    expect(STT_GROUPS.find((g) => g.id === "builtin")?.note).toMatch(/online/i);
+    expect(STT_GROUPS.map((g) => g.id)).toContain("builtin");
+    expect(englishText("settings-stt", "provider.groups.builtin.note")).toMatch(/online/i);
+    expect(englishText("audio", "group.builtin.menu")).toMatch(/online/i);
   });
 
   it("let presets claim private, offline or local only when both sides run on this computer", () => {

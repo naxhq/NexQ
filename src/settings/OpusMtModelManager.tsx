@@ -27,6 +27,7 @@ import type { OpusMtModelStatus } from "../lib/types";
 import { showToast } from "../stores/toastStore";
 
 export function OpusMtModelManager({ onModelsChanged }: { onModelsChanged?: (models?: OpusMtModelStatus[]) => void }) {
+  const t = useT("models");
   const [models, setModels] = useState<OpusMtModelStatus[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterLang, setFilterLang] = useState("all");
@@ -60,21 +61,21 @@ export function OpusMtModelManager({ onModelsChanged }: { onModelsChanged?: (mod
         loadModels();
       } else if (d.status === "error") {
         const modelId = key.replace("opus_mt:", "");
-        showToast(`Download failed for ${modelId}`, "error");
+        showToast(t("opus.downloadFailedFor", { model: modelId }), "error");
       }
     }
-  }, [downloads, loadModels]);
+  }, [downloads, loadModels, t]);
 
   const handleDownload = useCallback(
     async (modelId: string) => {
       try {
         await downloadOpusMtModel(modelId);
       } catch (err: any) {
-        const msg = typeof err === "string" ? err : err?.message ?? "Unknown error";
-        showToast(`Download failed: ${msg}`, "error");
+        const msg = typeof err === "string" ? err : err?.message ?? t("opus.unknownError");
+        showToast(t("opus.downloadFailed", { message: msg }), "error");
       }
     },
-    []
+    [t]
   );
 
   const handleCancel = useCallback(
@@ -92,14 +93,14 @@ export function OpusMtModelManager({ onModelsChanged }: { onModelsChanged?: (mod
     async (modelId: string) => {
       try {
         await deleteOpusMtModel(modelId);
-        showToast("Model deleted", "success");
+        showToast(t("opus.deleted"), "success");
         const fresh = await loadModels();
         onModelsChanged?.(fresh);
       } catch (err: any) {
-        showToast(`Delete failed: ${err}`, "error");
+        showToast(t("opus.deleteFailed", { error: String(err) }), "error");
       }
     },
-    [loadModels]
+    [loadModels, t]
   );
 
   const handleActivate = useCallback(
@@ -116,14 +117,14 @@ export function OpusMtModelManager({ onModelsChanged }: { onModelsChanged?: (mod
           setTargetLang(model.definition.target_lang);
         }
 
-        showToast("Model activated — translation will load on first use", "success");
+        showToast(t("opus.activated"), "success");
         const fresh = await loadModels();
         onModelsChanged?.(fresh);
       } catch (err: any) {
-        showToast(`Activation failed: ${err}`, "error");
+        showToast(t("opus.activationFailed", { error: String(err) }), "error");
       }
     },
-    [loadModels, setStoreProvider]
+    [loadModels, setStoreProvider, t]
   );
 
   // Get unique source languages for filter
@@ -147,7 +148,7 @@ export function OpusMtModelManager({ onModelsChanged }: { onModelsChanged?: (mod
     return (
       <div className="flex items-center gap-2 py-4 text-xs text-muted-foreground">
         <Loader2 className="h-3.5 w-3.5 animate-spin" />
-        Loading models...
+        {t("opus.loading")}
       </div>
     );
   }
@@ -156,24 +157,27 @@ export function OpusMtModelManager({ onModelsChanged }: { onModelsChanged?: (mod
     <div className="rounded-xl border border-border/30 bg-card/50 p-4">
       <div className="flex items-center justify-between mb-3">
         <div>
-          <h3 className="text-sm font-semibold text-primary/80">OPUS-MT Models</h3>
+          <h3 className="text-sm font-semibold text-primary/80">{t("opus.title")}</h3>
           <p className="text-xs text-muted-foreground mt-0.5">
-            {downloadedCount} downloaded · {models.length} available
+            {t("opus.count", { downloaded: downloadedCount, total: models.length })}
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <select
-            value={filterLang}
-            onChange={(e) => setFilterLang(e.target.value)}
-            className="rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs text-foreground focus:border-primary focus:outline-none cursor-pointer"
-          >
-            <option value="all">All Languages</option>
-            {sourceLanguages.map(([code, name]) => (
-              <option key={code} value={code}>
-                {name} →
-              </option>
-            ))}
-          </select>
+          <Tooltip content={t("opus.filterHelp")}>
+            <select
+              value={filterLang}
+              onChange={(e) => setFilterLang(e.target.value)}
+              aria-label={t("opus.filter")}
+              className="rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs text-foreground focus:border-primary focus:outline-none cursor-pointer"
+            >
+              <option value="all">{t("opus.allLanguages")}</option>
+              {sourceLanguages.map(([code, name]) => (
+                <option key={code} value={code}>
+                  {t("opus.fromLanguage", { language: name })}
+                </option>
+              ))}
+            </select>
+          </Tooltip>
         </div>
       </div>
 
@@ -182,7 +186,7 @@ export function OpusMtModelManager({ onModelsChanged }: { onModelsChanged?: (mod
         <div className="mb-3 flex items-center gap-2 rounded-lg border border-success/20 bg-success/5 px-3 py-2">
           <CheckCircle className="h-3.5 w-3.5 text-success shrink-0" />
           <span className="text-xs font-medium text-success">
-            Active: {activeModel.definition.display_name}
+            {t("opus.activeBanner", { name: activeModel.definition.display_name })}
           </span>
         </div>
       )}
@@ -215,7 +219,7 @@ export function OpusMtModelManager({ onModelsChanged }: { onModelsChanged?: (mod
 
       {filteredModels.length === 0 && (
         <p className="py-4 text-center text-xs text-muted-foreground">
-          No models found for this filter.
+          {t("opus.none")}
         </p>
       )}
     </div>
@@ -261,7 +265,7 @@ function ModelRow({
             {def.display_name}
           </p>
           <p className="text-meta text-muted-foreground/60">
-            ~{sizeMB} MB
+            {t("opus.size", { size: sizeMB })}
           </p>
         </div>
       </div>

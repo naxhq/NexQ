@@ -33,10 +33,10 @@ import type {
   PartyAudioConfig,
   STTProviderType,
 } from "../lib/types";
-import { STT_GROUPS, sttGroup, type SttGroupId } from "../lib/sttGroups";
+import { STT_GROUPS, sttGroup, sttGroupMenuLabel, type SttGroupId } from "../lib/sttGroups";
 import { useSttSetupIssues } from "../hooks/useSttSetupIssues";
-import { STT_SETUP_BLOCK_MESSAGE, STT_SETUP_SHORT, type SttSetupIssue } from "../lib/sttSetup";
-import { WHISPER_LIVE_NOTE } from "../lib/whisperLive";
+import { sttSetupBlockMessage, sttSetupShort, type SttSetupIssue } from "../lib/sttSetup";
+import { whisperLiveNote } from "../lib/whisperLive";
 import { useT } from "../i18n";
 import { HelpTip, IconButton, Select, SettingRow, Switch, Tooltip, type SelectOption } from "../ui";
 import {
@@ -261,6 +261,10 @@ export function MeetingAudioSettings() {
     themAutoProblem && themLabel,
   ].filter(Boolean) as string[];
 
+  // Until the saved config is read the controls below show a placeholder: an edit now would be saved over
+  // what is on disk, so they stay disabled (see updateParty).
+  const controlsDisabled = !configLoaded;
+
   // Only once the saved config has been read, and only if there is truly none: opening settings before the
   // load finished would otherwise save the placeholder over what is on disk.
   useEffect(() => {
@@ -402,7 +406,7 @@ export function MeetingAudioSettings() {
       <Select
         label={t("party.sourceLabel", { side: youName })}
         value={youValue}
-        disabled={loadingDevices}
+        disabled={loadingDevices || controlsDisabled}
         onChange={(value) => {
           const [kind, ...rest] = value.split(":");
           updateParty("you", { device_id: rest.join(":"), is_input_device: kind === "in" });
@@ -428,8 +432,9 @@ export function MeetingAudioSettings() {
               <button
                 type="button"
                 onClick={() => handlePresetSelect(preset)}
+                disabled={controlsDisabled}
                 aria-pressed={config.preset_name === preset.name}
-                className={`cursor-pointer rounded-lg border px-3 py-1 text-xs font-medium transition-all duration-150 active:scale-95 ${
+                className={`cursor-pointer rounded-lg border px-3 py-1 text-xs font-medium transition-all duration-150 active:scale-95 disabled:cursor-default disabled:opacity-50 disabled:active:scale-100 ${
                   config.preset_name === preset.name
                     ? "border-primary/50 bg-primary/10 text-primary shadow-sm shadow-primary/10"
                     : "border-border/30 text-muted-foreground/70 hover:border-border/60 hover:bg-accent/40 hover:text-foreground"
@@ -498,6 +503,7 @@ export function MeetingAudioSettings() {
           showLanguage={!inPerson}
           sideName={youName}
           sharedLanguageLabel={sharedLanguageLabel}
+          disabled={controlsDisabled}
           onChange={(updates) => updateParty("you", updates)}
         />
         <PartyPanel
@@ -509,7 +515,7 @@ export function MeetingAudioSettings() {
           party={config.them}
           level={deviceLevels[config.them.device_id] ?? 0}
           peak={devicePeaks[config.them.device_id] ?? 0}
-          deviceRow={<ThemListenTo them={config.them} devices={devices} loadingDevices={loadingDevices} inPerson={inPerson} />}
+          deviceRow={<ThemListenTo them={config.them} devices={devices} loadingDevices={loadingDevices} inPerson={inPerson} disabled={controlsDisabled} />}
           apiKeyStatus={apiKeyStatus}
           activeWhisperModel={activeWhisperModel}
           localEngines={localEngines}
@@ -521,6 +527,7 @@ export function MeetingAudioSettings() {
           showLanguage
           sideName={themLabel}
           sharedLanguageLabel={sharedLanguageLabel}
+          disabled={controlsDisabled}
           onChange={(updates) => updateParty("them", updates)}
         />
       </div>
@@ -539,6 +546,7 @@ export function MeetingAudioSettings() {
             checked={config.recording_enabled}
             onChange={(enabled) => void handleRecordingToggle(enabled)}
             aria-label={t("record.label")}
+            disabled={controlsDisabled}
           />
         </SettingRow>
       </div>
@@ -630,6 +638,7 @@ function PartyPanel({
   showLanguage,
   sideName,
   sharedLanguageLabel,
+  disabled = false,
   onChange,
 }: {
   label: string;
@@ -660,6 +669,8 @@ function PartyPanel({
   sideName: string;
   /** The shared transcription language's name, which the "Default" option stands for. */
   sharedLanguageLabel: string;
+  /** The saved config is not read yet: nothing here may be changed. */
+  disabled?: boolean;
   onChange: (updates: Partial<PartyAudioConfig>) => void;
 }) {
   const t = useT("audio");
@@ -767,13 +778,14 @@ function PartyPanel({
             localEngines={localEngines}
             otherPartyProvider={otherPartyProvider}
             otherPartyLabel={otherPartyLabel}
+            disabled={disabled}
             onChange={handleProviderChange}
           />
         </SettingRow>
 
         {party.stt_provider === "whisper_cpp" && (
           <p data-testid={`whisper-live-note-${role}`} className="text-meta leading-relaxed text-muted-foreground/70">
-            {WHISPER_LIVE_NOTE}
+            {whisperLiveNote()}
           </p>
         )}
 
@@ -781,8 +793,8 @@ function PartyPanel({
           <div role="alert" className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" aria-hidden="true" />
             <p className="text-meta leading-relaxed text-amber-200/80">
-              <span className="font-semibold text-amber-400">{STT_SETUP_SHORT}.</span>{" "}
-              {setupIssue.short}. {STT_SETUP_BLOCK_MESSAGE}
+              <span className="font-semibold text-amber-400">{sttSetupShort()}.</span>{" "}
+              {setupIssue.short}. {sttSetupBlockMessage()}
               {setupIssue.reason === "model" ? ` ${t("party.sttProvidersTab")}` : "."}
             </p>
           </div>
@@ -799,6 +811,7 @@ function PartyPanel({
               label={t("party.languageLabel", { side: sideName })}
               value={party.language ?? SAME_AS_SHARED_LANGUAGE}
               onChange={(value) => onChange({ language: value || undefined })}
+              disabled={disabled}
               options={languageOptions}
               className="w-full"
             />
@@ -852,6 +865,7 @@ function ProviderSelect({
   localEngines,
   otherPartyProvider,
   otherPartyLabel,
+  disabled = false,
   onChange,
 }: {
   ariaLabel: string;
@@ -861,6 +875,7 @@ function ProviderSelect({
   localEngines: LocalSTTEngineInfo[];
   otherPartyProvider: STTProviderType | null;
   otherPartyLabel: string;
+  disabled?: boolean;
   onChange: (val: STTProviderType) => void;
 }) {
   const t = useT("audio");
@@ -980,8 +995,9 @@ function ProviderSelect({
         aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={open}
+        disabled={disabled}
         onClick={() => setOpen(!open)}
-        className={`flex w-full cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-colors ${
+        className={`flex w-full cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-colors disabled:cursor-default disabled:opacity-50 ${
           open
             ? "border-primary bg-background ring-1 ring-primary/20"
             : "border-border/50 bg-background hover:border-border"
@@ -1001,7 +1017,7 @@ function ProviderSelect({
               <div className="flex items-center gap-1.5 border-b border-border/20 bg-muted/30 px-3 py-1.5">
                 <GroupIcon id={group.id} />
                 <span className="text-meta font-semibold uppercase tracking-wider text-muted-foreground">
-                  {group.menuLabel}
+                  {sttGroupMenuLabel(group.id)}
                 </span>
               </div>
               {group.options.map((opt) => {

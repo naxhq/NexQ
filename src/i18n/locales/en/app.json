@@ -41,7 +41,8 @@
       "notInstalled": "{{product}} is not installed on this PC",
       "outdated": "{{line}}. {{note}}",
       "signIn": "Not logged in — sign in from Settings",
-      "pickModel": "Pick a model for each tier in Settings > LLM Providers"
+      "pickModel": "Pick a model for each tier in Settings > LLM Providers",
+      "npmOnly": "Found an npm install of Claude Code. NexQ needs the native installer."
     },
     "login": {
       "notLoggedIn": "Not logged in",
@@ -62,7 +63,8 @@
       "avgResponse": "Average response",
       "firstWords": "first words {{duration}}",
       "tokens": "Tokens"
-    }
+    },
+    "apiBilled": "This {{name}} login bills an API account, not your subscription."
   },
   "audioPlayer": {
     "play": "Play",
@@ -240,5 +242,26 @@
     "loading": "Loading models",
     "listFailed": "Couldn't list models.",
     "openSettings": "Open provider settings"
+  },
+  "cli": {
+    "effort": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "xhigh": "Extra high",
+      "max": "Max",
+      "ultra": "Ultra"
+    },
+    "noModelPicked": "No model picked",
+    "defaultModel": "Default",
+    "outdated": {
+      "line": "{{product}} {{version}} is too old",
+      "lineNoVersion": "{{product}} is too old",
+      "needsRelease": "Needs OpenCode {{line}}",
+      "noteRelease": "NexQ is tested with OpenCode {{line}}. Install it with `{{command}}`, then check the connection.",
+      "noteMinimum": "NexQ needs Claude Code {{version}} or newer. Update it, then check the connection.",
+      "noteNewer": "NexQ needs a newer Claude Code. Update it, then check the connection."
+    },
+    "codexApiKey": "This Codex login uses an API key. NexQ needs Codex signed in with your ChatGPT account: run `codex login` and choose Sign in with ChatGPT."
   }
 }

@@ -475,5 +475,45 @@
     "makeDefaultIsDefault": "New meetings from the shortcut, the tray and call detection start here. Make another workspace the default to change this.",
     "makeDefaultHint": "New meetings from the shortcut, the tray and call detection start here.",
     "unavailable": "Workspaces are not available right now, so changes may not be kept."
+  },
+  "shell": {
+    "note": "Your meetings and files are in General. New workspaces keep their own.",
+    "dismissNote": "Dismiss this note",
+    "railRegion": "Workspaces and meetings",
+    "resizeRail": "Resize the workspace list",
+    "mainRegion": "Chat and meeting",
+    "resizeLibrary": "Resize the library",
+    "libraryRegion": "Library",
+    "librarySheet": "Library of {{name}}",
+    "meetingsSheet": "Meetings in {{name}}",
+    "dropTitle": "Drop to add to {{name}}",
+    "dropHint": "PDF, text, Markdown or Word files",
+    "added_one": "Added {{count}} file to {{name}}",
+    "added_other": "Added {{count}} files to {{name}}",
+    "rail": {
+      "pinned": "Pinned",
+      "nav": "Workspaces",
+      "actionsMenu": "{{name}} actions",
+      "hideArchived": "Hide archived",
+      "showArchived": "Show archived ({{count}})"
+    }
+  },
+  "header": {
+    "breadcrumb": "Breadcrumb",
+    "workspaces": "Workspaces",
+    "switch": "{{name}}, switch workspace ({{shortcut}})",
+    "live": "Live",
+    "edit": "Edit workspace",
+    "library": "Library",
+    "start": "Start meeting",
+    "starting": "Starting",
+    "collapseHelp": "Collapse the header",
+    "expandHelp": "Show the full header",
+    "expand": "Expand the header",
+    "waveHelp": "Each bar is one meeting, as long as it ran.",
+    "noMeetings": "No meetings yet. Each one you hold here becomes a bar.",
+    "unavailable": "Workspaces aren't available right now. Everything is in General, and NexQ works as before.",
+    "startHint": "{{mode}}, {{scenario}}",
+    "customScenario": "custom scenario"
   }
 }

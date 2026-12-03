@@ -12,6 +12,7 @@ import type { HeaderMode } from "./headerCollapse";
 import type { HeaderParts } from "./useHeaderCollapse";
 import { SWITCHER_SHORTCUT } from "./WorkspaceSwitcher";
 import { StatsCard } from "../stats/StatsCard";
+import i18n, { useT } from "../i18n";
 
 /** Column widths (of this pane, not the window) where the header gives something up. */
 export const HEADER_ICONS_BELOW = 700;
@@ -24,19 +25,22 @@ export const BAR_ICONS_BELOW = 940;
 /** "Online, team meeting": what Start will use, said under the button. */
 export function startHint(remembered: { audioMode: string; scenario: string } | null, workspace: WorkspaceSummary): string {
   if (remembered) {
-    const mode = remembered.audioMode === "online" ? "Online" : "In person";
-    const scenario = (workspace.default_scenario ?? remembered.scenario).replace(/^custom_.*/, "custom scenario").replace(/_/g, " ");
-    return `${mode}, ${scenario}`;
+    const mode = i18n.t(remembered.audioMode === "online" ? "workspace:filters.online" : "workspace:filters.in_person");
+    const scenario = (workspace.default_scenario ?? remembered.scenario)
+      .replace(/^custom_.*/, i18n.t("workspace:header.customScenario"))
+      .replace(/_/g, " ");
+    return i18n.t("workspace:header.startHint", { mode, scenario });
   }
   return formatShortcut("CmdOrCtrl+M");
 }
 
 /** One recipe for both Start meeting buttons: md in the bar, lg in the full header. */
 function StartButton({ starting, onStart, small }: { starting: boolean; onStart: () => void; small?: boolean }) {
+  const t = useT("workspace");
   return (
     <Button variant="primary" size={small ? "md" : "lg"} onClick={onStart} disabled={starting} aria-busy={starting}>
       {starting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Play className="h-4 w-4" fill="currentColor" aria-hidden="true" />}
-      {starting ? "Starting" : "Start meeting"}
+      {starting ? t("header.starting") : t("header.start")}
     </Button>
   );
 }
@@ -79,6 +83,7 @@ export interface WorkspaceHeaderProps {
  * Both layers are always there; the one out of view is hidden from the keyboard and screen readers.
  */
 export function WorkspaceHeader(p: WorkspaceHeaderProps) {
+  const t = useT("workspace");
   const remembered = useConfigStore((s) => s.rememberedMeetingSetup);
   const { workspace } = p;
   const iconsOnly = p.width < HEADER_ICONS_BELOW;
@@ -111,11 +116,11 @@ export function WorkspaceHeader(p: WorkspaceHeaderProps) {
   const open = (id: string) => !id.startsWith(AGG_PREFIX) && p.onOpenMeeting(id);
 
   const crumbs = (
-    <nav aria-label="Breadcrumb" className={cn("ui-meta flex min-w-0 items-center gap-1 overflow-hidden text-muted-foreground", p.collapsing ? "shrink" : "flex-1")}>
+    <nav aria-label={t("header.breadcrumb")} className={cn("ui-meta flex min-w-0 items-center gap-1 overflow-hidden text-muted-foreground", p.collapsing ? "shrink" : "flex-1")}>
       {!nameOnly && (
         <>
           <Button variant="ghost" size="sm" onClick={p.onGoAll} className="px-1.5">
-            Workspaces
+            {t("header.workspaces")}
           </Button>
           <span aria-hidden="true" className="shrink-0">
             /
@@ -129,7 +134,7 @@ export function WorkspaceHeader(p: WorkspaceHeaderProps) {
           size="sm"
           onClick={p.onSwitch}
           aria-haspopup="dialog"
-          aria-label={`${workspace.name}, switch workspace (${formatShortcut(SWITCHER_SHORTCUT)})`}
+          aria-label={t("header.switch", { name: workspace.name, shortcut: formatShortcut(SWITCHER_SHORTCUT) })}
           className="min-w-0 shrink overflow-hidden px-1.5 text-foreground"
         >
           <VoiceprintMark id={workspace.id} hue={workspace.color} size={13} />
@@ -147,32 +152,32 @@ export function WorkspaceHeader(p: WorkspaceHeaderProps) {
       {p.live && (
         <span className="ui-meta inline-flex items-center gap-1.5 px-1 text-success">
           <Radio className="h-3 w-3" aria-hidden="true" />
-          {iconsOnly ? <span className="sr-only">Live</span> : "Live"}
+          {iconsOnly ? <span className="sr-only">{t("header.live")}</span> : t("header.live")}
         </span>
       )}
       {iconsOnly ? (
-        <Tooltip content="Edit workspace">
-          <IconButton aria-label="Edit workspace" onClick={p.onEdit}>
+        <Tooltip content={t("header.edit")}>
+          <IconButton aria-label={t("header.edit")} onClick={p.onEdit}>
             <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
           </IconButton>
         </Tooltip>
       ) : (
         <Button variant="ghost" onClick={p.onEdit}>
           <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
-          Edit workspace
+          {t("header.edit")}
         </Button>
       )}
       {p.showLibraryToggle &&
         (iconsOnly ? (
-          <Tooltip content="Library">
-            <IconButton aria-label="Library" onClick={p.onToggleLibrary}>
+          <Tooltip content={t("header.library")}>
+            <IconButton aria-label={t("header.library")} onClick={p.onToggleLibrary}>
               <Library className="h-3.5 w-3.5" aria-hidden="true" />
             </IconButton>
           </Tooltip>
         ) : (
           <Button variant="ghost" onClick={p.onToggleLibrary}>
             <Library className="h-3.5 w-3.5" aria-hidden="true" />
-            Library
+            {t("header.library")}
           </Button>
         ))}
     </div>
@@ -181,9 +186,9 @@ export function WorkspaceHeader(p: WorkspaceHeaderProps) {
   const barTools = renderTools(p.width < BAR_ICONS_BELOW);
 
   const count = (
-    <Tooltip content="Each bar is one meeting, as long as it ran.">
+    <Tooltip content={t("header.waveHelp")}>
       <span tabIndex={0} className="ui-meta inline-block rounded text-muted-foreground outline-none ui-focus ui-focus-sm">
-        {p.total} {p.total === 1 ? "meeting" : "meetings"}
+        {t("allWorkspaces.countMeetings", { count: p.total })}
       </span>
     </Tooltip>
   );
@@ -209,8 +214,8 @@ export function WorkspaceHeader(p: WorkspaceHeaderProps) {
   );
 
   const chevron = p.collapsing && (
-    <Tooltip content={expanded ? "Collapse the header" : "Show the full header"}>
-      <IconButton aria-label={expanded ? "Collapse the header" : "Expand the header"} aria-expanded={expanded} onClick={p.onToggle}>
+    <Tooltip content={expanded ? t("header.collapseHelp") : t("header.expandHelp")}>
+      <IconButton aria-label={expanded ? t("header.collapseHelp") : t("header.expand")} aria-expanded={expanded} onClick={p.onToggle}>
         <ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-200 ease-settle motion-reduce:transition-none", expanded && "rotate-180")} aria-hidden="true" />
       </IconButton>
     </Tooltip>
@@ -245,23 +250,23 @@ export function WorkspaceHeader(p: WorkspaceHeaderProps) {
             <>
               <MeetingWave meetings={p.wave} hue={workspace.color} onOpen={open} height={30} />
               <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
-                <Tooltip content="Each bar is one meeting, as long as it ran.">
+                <Tooltip content={t("header.waveHelp")}>
                   <span tabIndex={0} className="ui-meta inline-block rounded text-muted-foreground outline-none ui-focus ui-focus-sm">
-                    {p.total} {p.total === 1 ? "meeting" : "meetings"}
+                    {t("allWorkspaces.countMeetings", { count: p.total })}
                   </span>
                 </Tooltip>
               </div>
               <StatsCard workspaceId={workspace.id} className="mt-2.5" />
             </>
           ) : (
-            <p className="ui-meta text-muted-foreground">No meetings yet. Each one you hold here becomes a bar.</p>
+            <p className="ui-meta text-muted-foreground">{t("header.noMeetings")}</p>
           )}
         </div>
         {tools}
       </div>
       {p.unavailable && (
         <p className="ui-meta mt-3 rounded-lg bg-accent px-3 py-2 text-foreground" role="note">
-          Workspaces aren't available right now. Everything is in General, and NexQ works as before.
+          {t("header.unavailable")}
         </p>
       )}
     </div>

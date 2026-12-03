@@ -59,7 +59,11 @@
       "label": "Free models kept in memory after",
       "description": "Idle time between meetings. Meeting models are always freed when the meeting ends.",
       "help": "A model stays loaded after a meeting so the next one starts fast. Longer uses more memory; Never keeps it until you quit."
-    }
+    },
+    "ratingAccuracy": "Accuracy",
+    "ratingAccuracyHelp": "How accurate this model is, from 1 to 5 stars. More stars mean fewer mistakes in the text.",
+    "ratingSpeed": "Speed",
+    "ratingSpeedHelp": "How fast this model works, from 1 to 5 stars. More stars mean it keeps up more easily."
   },
   "toolbar": {
     "group": "Sort and filter models",
@@ -97,7 +101,24 @@
     "download": "Download model",
     "downloadHelp": "Downloads this translation model to your PC so it can run without internet.",
     "delete": "Delete model",
-    "deleteHelp": "Deletes the downloaded model from your disk. You can download it again later."
+    "deleteHelp": "Deletes the downloaded model from your disk. You can download it again later.",
+    "title": "OPUS-MT Models",
+    "count": "{{downloaded}} downloaded · {{total}} available",
+    "allLanguages": "All Languages",
+    "fromLanguage": "{{language}} →",
+    "filter": "Filter by source language",
+    "filterHelp": "Shows only the translation models that start from this language.",
+    "none": "No models found for this filter.",
+    "loading": "Loading models...",
+    "activeBanner": "Active: {{name}}",
+    "size": "~{{size}} MB",
+    "downloadFailedFor": "Download failed for {{model}}",
+    "downloadFailed": "Download failed: {{message}}",
+    "unknownError": "Unknown error",
+    "deleted": "Model deleted",
+    "deleteFailed": "Delete failed: {{error}}",
+    "activated": "Model activated. Translation will load on first use.",
+    "activationFailed": "Activation failed: {{error}}"
   },
   "picker": {
     "sort": {

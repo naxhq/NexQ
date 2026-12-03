@@ -180,7 +180,7 @@ describe("LLMSetupStep (first-run wizard)", () => {
     );
     render(<LLMSetupStep ollamaRunning={false} ollamaModels={[]} lmStudioRunning={false} lmStudioModels={[]} />);
     fireEvent.click(await screen.findByRole("button", { name: /^Antigravity/ }));
-    expect(screen.getByText("Antigravity found — log in to use it")).toBeInTheDocument();
+    expect(screen.getByText("Antigravity found. Log in to use it.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Open terminal to log in" }));
     await waitFor(() => expect(ipc.openCliLoginTerminal).toHaveBeenCalledWith("antigravity_cli"));
   });

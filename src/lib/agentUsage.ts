@@ -1,17 +1,16 @@
 // Pure helpers for Claude session status and usage, shared by the footer chip,
 // the AI Log header and the fallback toast.
 
+import i18n from "../i18n";
 import type { AgentSessionStatus, ClaudeCliStatus, SessionUsage } from "./types";
 
 /** Shown wherever a login that bills an API account would read as connected. */
 export function apiBilledNoteFor(agentName: string): string {
-  return `This ${agentName} login bills an API account, not your subscription.`;
+  return i18n.t("app:agentChip.apiBilled", { name: agentName });
 }
 
-export const API_BILLED_NOTE = apiBilledNoteFor("Claude");
-
 /** Shown when only an npm install of Claude Code (`claude.cmd`) was found. */
-export const NPM_ONLY_NOTE = "Found an npm install of Claude Code — NexQ needs the native installer";
+export const npmOnlyNote = (): string => i18n.t("app:agentChip.note.npmOnly");
 
 /** Claude Code is installed but older than NexQ can launch (the backend sets `required_version` only then). */
 export function isOutdated(status: ClaudeCliStatus | undefined | null): boolean {
@@ -57,17 +56,21 @@ export function needsReleaseLine(status: ClaudeCliStatus | undefined | null, kin
 
 /** "Claude Code 2.1.206 is too old" (the version is left out when unknown); "Needs OpenCode 1.19.x". */
 export function outdatedLine(status: ClaudeCliStatus | undefined | null, kind?: string): string {
-  if (needsReleaseLine(status, kind)) return `Needs OpenCode ${releaseLineOf(status)}`;
+  if (needsReleaseLine(status, kind)) return i18n.t("app:cli.outdated.needsRelease", { line: releaseLineOf(status) });
   const version = versionNumber(status?.version);
-  return `Claude Code${version ? ` ${version}` : ""} is too old`;
+  return version
+    ? i18n.t("app:cli.outdated.line", { product: "Claude Code", version })
+    : i18n.t("app:cli.outdated.lineNoVersion", { product: "Claude Code" });
 }
 
 /** What to do about an outdated Claude Code, or an OpenCode release NexQ is not tested with. */
 export function outdatedNote(status: ClaudeCliStatus | undefined | null, kind?: string): string {
   if (needsReleaseLine(status, kind)) {
-    return `NexQ is tested with OpenCode ${releaseLineOf(status)}. Install it with \`${opencodeInstallCommand(status)}\`, then check the connection.`;
+    return i18n.t("app:cli.outdated.noteRelease", { line: releaseLineOf(status), command: opencodeInstallCommand(status) });
   }
-  return `NexQ needs Claude Code ${status?.required_version ?? "a newer version"} or newer. Update it, then check the connection.`;
+  return status?.required_version
+    ? i18n.t("app:cli.outdated.noteMinimum", { version: status.required_version })
+    : i18n.t("app:cli.outdated.noteNewer");
 }
 
 /** A Windows path (drive letter or network share). */
@@ -97,8 +100,7 @@ export function isApiBilled(status: ClaudeCliStatus | undefined | null): boolean
 }
 
 /** Shown where a Codex API-key login would otherwise read as connected. */
-export const CODEX_API_KEY_NOTE =
-  "This Codex login uses an API key. NexQ needs Codex signed in with your ChatGPT account: run `codex login` and choose Sign in with ChatGPT.";
+export const codexApiKeyNote = (): string => i18n.t("app:cli.codexApiKey");
 
 /** Codex is logged in with an API key: not usable (the backend reports it as not logged in, with this method). */
 export function isApiKeyLogin(status: ClaudeCliStatus | undefined | null): boolean {

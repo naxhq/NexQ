@@ -224,7 +224,7 @@ export function AudioSetupStep() {
         {scanResults.length > 0 && (
           <div className="rounded-xl border border-border/40 bg-secondary/20 p-3.5 space-y-1.5">
             <p className="text-meta font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">
-              Scan Results
+              {t("audio.scanResults")}
             </p>
             {scanResults.map((r) => (
               <div
@@ -241,10 +241,10 @@ export function AudioSetupStep() {
                 </span>
                 {r.hasAudio ? (
                   <span className="flex items-center gap-1 text-success">
-                    <CheckCircle className="h-3 w-3" /> Active
+                    <CheckCircle className="h-3 w-3" /> {t("audio.active")}
                   </span>
                 ) : (
-                  <span className="text-muted-foreground/50">Silent</span>
+                  <span className="text-muted-foreground/50">{t("audio.silent")}</span>
                 )}
               </div>
             ))}
@@ -274,19 +274,19 @@ export function AudioSetupStep() {
               {loadingDevices ? t("audio.detecting") : t("audio.defaultMic")}
             </option>
             {devices.inputs.length > 0 && (
-              <optgroup label="Microphones">
+              <optgroup label={t("audio.microphones")}>
                 {devices.inputs.map((d) => (
                   <option key={d.id} value={JSON.stringify([d.is_input, d.id])}>
-                    {d.name}{d.is_default ? " (Default)" : ""}
+                    {d.name}{d.is_default ? ` (${t("audio:device.defaultMark")})` : ""}
                   </option>
                 ))}
               </optgroup>
             )}
             {devices.outputs.length > 0 && (
-              <optgroup label="Speakers / Output">
+              <optgroup label={t("audio.speakersOutput")}>
                 {devices.outputs.map((d) => (
                   <option key={d.id} value={JSON.stringify([d.is_input, d.id])}>
-                    {d.name}{d.is_default ? " (Default)" : ""}
+                    {d.name}{d.is_default ? ` (${t("audio:device.defaultMark")})` : ""}
                   </option>
                 ))}
               </optgroup>
@@ -317,19 +317,19 @@ export function AudioSetupStep() {
               {loadingDevices ? t("audio.detecting") : t("audio.defaultOutput")}
             </option>
             {devices.outputs.length > 0 && (
-              <optgroup label="Speakers / Output">
+              <optgroup label={t("audio.speakersOutput")}>
                 {devices.outputs.map((d) => (
                   <option key={d.id} value={JSON.stringify([d.is_input, d.id])}>
-                    {d.name}{d.is_default ? " (Default)" : ""}
+                    {d.name}{d.is_default ? ` (${t("audio:device.defaultMark")})` : ""}
                   </option>
                 ))}
               </optgroup>
             )}
             {devices.inputs.length > 0 && (
-              <optgroup label="Microphones">
+              <optgroup label={t("audio.microphones")}>
                 {devices.inputs.map((d) => (
                   <option key={d.id} value={JSON.stringify([d.is_input, d.id])}>
-                    {d.name}{d.is_default ? " (Default)" : ""}
+                    {d.name}{d.is_default ? ` (${t("audio:device.defaultMark")})` : ""}
                   </option>
                 ))}
               </optgroup>

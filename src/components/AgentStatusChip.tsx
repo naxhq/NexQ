@@ -12,7 +12,7 @@ import { useAgentStore } from "../stores/agentStore";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingAgentUsage } from "../hooks/useMeetingAgentUsage";
 import {
-  NPM_ONLY_NOTE,
+  npmOnlyNote,
   apiBilledNoteFor,
   avgFirstTokenMs,
   avgLatencyMs,
@@ -99,7 +99,7 @@ function providerState(
 
 function providerNote(kind: CliAgentKind, status: ClaudeCliStatus | undefined, needsModel: boolean): string {
   const product = kind === "claude_cli" ? "Claude Code" : cliAgentInfo(kind).name;
-  if (status && !status.installed) return status.npm_only ? NPM_ONLY_NOTE : i18n.t("app:agentChip.note.notInstalled", { product });
+  if (status && !status.installed) return status.npm_only ? npmOnlyNote() : i18n.t("app:agentChip.note.notInstalled", { product });
   if (isOutdated(status)) return i18n.t("app:agentChip.note.outdated", { line: outdatedLine(status, kind), note: outdatedNote(status, kind) });
   if (status?.auth && !status.auth.logged_in) return i18n.t("app:agentChip.note.signIn");
   if (needsModel) return i18n.t("app:agentChip.note.pickModel");
