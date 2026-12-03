@@ -49,10 +49,10 @@ import { BUILT_IN_PRESETS, type MeetingPreset, applyPreset } from "./presets";
 import { SpeakersCard } from "./SpeakersCard";
 import { ThemListenTo } from "./ThemListenTo";
 import { AudioLevelsBox } from "./AudioLevelsBox";
-import { changeListenTo } from "./listenTo";
+import { changeListenTo, changeThemDevice } from "./listenTo";
 import { useAudioMeters } from "../hooks/useAudioMeters";
 import { useAudioApps, useThemSource } from "../hooks/useThemSource";
-import { themLevel, youLevel } from "../lib/audioLevels";
+import { isSideDevice, isSound, meterFill, themLevel, youLevel } from "../lib/audioLevels";
 import { Cell } from "./PartyCell";
 
 // STT provider options (whisper_cpp is a live engine: voice-activity detection plus fast passes)
@@ -555,8 +555,12 @@ export function MeetingAudioSettings() {
         disabled={controlsDisabled}
         youName={youName}
         themName={themLabel}
-        onYou={(kind, id) => updateParty("you", { device_id: id, is_input_device: kind === "in" })}
-        onThemDevice={(kind, id) => changeListenTo(kind === "in" ? "mic" : "pc", kind === "in" ? { mic: id } : { output: id })}
+        onYou={(kind, id) => {
+          // The device it is on already (a saved "default" included): nothing changes, nothing restarts.
+          if (isSideDevice(config.you, kind, id, devices)) return;
+          updateParty("you", { device_id: id, is_input_device: kind === "in" });
+        }}
+        onThemDevice={(kind, id) => changeThemDevice(kind, id, devices)}
         onThemApp={(app) => changeListenTo("app", { app: { mode: "app", exe: app.exe, name: app.name } })}
       />
 
@@ -636,10 +640,9 @@ function PartyPanel({
   const t = useT("audio");
   const c = PARTY_CONFIG[role];
 
-  // Amplify then sqrt for perceptual sensitivity — 2.5× gain makes typical peaks fill the bar
-  const amplified = Math.min(level * 2.5, 1);
-  const scaledLv = Math.sqrt(amplified);
-  const isActive = level > 0.005;
+  // The same fill as the Levels box (amplified, then a square root).
+  const scaledLv = meterFill(level);
+  const isActive = isSound(level);
   const barWidth = isActive ? Math.min(100, Math.round(scaledLv * 100)) : 0;
 
   function handleProviderChange(newProvider: STTProviderType) {
@@ -719,10 +722,10 @@ function PartyPanel({
             className="absolute inset-y-0 left-0 rounded-full audio-level-gradient audio-bar-spring"
             style={{ width: `${scaledLv * 100}%` }}
           />
-          {peak > 0.005 && (
+          {isSound(peak) && (
             <div
               className="absolute inset-y-0 w-[2px] rounded-full bg-foreground/50 transition-all duration-150"
-              style={{ left: `${Math.sqrt(Math.min(peak * 2.5, 1)) * 100}%` }}
+              style={{ left: `${meterFill(peak) * 100}%` }}
             />
           )}
         </div>

@@ -1,0 +1,15 @@
+Catalogs
+  en     100% of English keys
+  de     100% of English keys
+  es     100% of English keys
+  fr     100% of English keys
+  ja     100% of English keys
+  pt-BR  100% of English keys
+  zh-CN  100% of English keys
+  no problems
+
+Raw literals: 0
+
+Logic strings (toasts, dialogs, store errors, constants, prop defaults): 0
+
+Sentence-like English elsewhere in code (part of the --strict-literals gate; allowlist a sentence only with a reason): 0

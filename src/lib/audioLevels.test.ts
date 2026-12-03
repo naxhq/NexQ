@@ -9,6 +9,7 @@ import {
   applyAppLevels,
   applyDeviceLevels,
   deviceKey,
+  isSideDevice,
   meterFill,
   resolveDeviceId,
   sideDeviceKey,
@@ -76,6 +77,30 @@ describe("what the Levels list highlights (bug: two devices lit with Them on one
     expect(activeSources(config, { mode: "call_app_auto" }, status({ mode: "call_app_auto", state: "all" }), devices).themApp).toBeNull();
     const found = status({ mode: "call_app_auto", state: "capturing", exe: "Teams.exe" });
     expect(activeSources(config, { mode: "call_app_auto" }, found, devices)).toEqual({ you: "in:Array Mic", themDevice: null, themApp: "teams.exe" });
+  });
+
+  it("auto with no call app found lights the output the Them meter reads, and an app once one is followed", () => {
+    const config = { you: you(), them: them("default") };
+    const auto = { mode: "call_app_auto" } as const;
+    const output = { you: "in:Array Mic", themDevice: "out:Speakers", themApp: null };
+    // the backend fell back to all sound
+    expect(activeSources(config, auto, status({ mode: "call_app_auto", state: "all" }), devices)).toEqual(output);
+    // no status yet and no call app running: the meter reads the output (themLevel), so that row lights
+    expect(activeSources(config, auto, null, devices, [app("chrome.exe")])).toEqual(output);
+    expect(themLevel({ devices, levels: { Speakers: 0.3 }, apps: [app("chrome.exe")], status: null, them: them("default"), source: auto })).toBe(0.3);
+    // a call app is running but not followed yet: the meter reads that app, so no device lights
+    expect(activeSources(config, auto, null, devices, [app("zoom.exe", { call_app: true })])).toEqual({ you: "in:Array Mic", themDevice: null, themApp: null });
+    // following one app: only the app
+    const found = status({ mode: "call_app_auto", state: "capturing", exe: "Teams.exe" });
+    expect(activeSources(config, auto, found, devices, [])).toEqual({ you: "in:Array Mic", themDevice: null, themApp: "teams.exe" });
+  });
+
+  it("a side is on a device when the kind and the real id match, a saved default included", () => {
+    expect(isSideDevice(you("default"), "in", "Array Mic", devices)).toBe(true);
+    expect(isSideDevice(you("default"), "in", "USB Mic", devices)).toBe(false);
+    expect(isSideDevice(you("default"), "out", "Array Mic", devices)).toBe(false);
+    expect(isSideDevice(them("default"), "out", "Speakers", devices)).toBe(true);
+    expect(isSideDevice(them("Headset"), "out", "Speakers", devices)).toBe(false);
   });
 
   it("a saved device that is not listed matches no row, and with no devices at all nothing is lit", () => {

@@ -1,0 +1,9 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.73s
+     Running unittests src\lib.rs (D:/cargo-targets/w34-audio-noop\debug\deps\nexq_lib-1acf682157dc562a.exe)
+
+running 2 tests
+test audio::per_app::tests::no_sessions_is_an_empty_list_that_is_still_emitted ... ok
+test prompt_data::generics_and_speed_tests::long_text_is_handled_in_linear_time ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 2782 filtered out; finished in 1.11s
+
