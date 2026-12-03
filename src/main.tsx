@@ -20,6 +20,11 @@ if (import.meta.env.DEV && view === "ui-gallery") {
       </React.StrictMode>
     );
   });
+} else if (import.meta.env.DEV && view === "settings-harness") {
+  // Review page: the Settings screen with stubbed Tauri calls, for screenshots. Dev builds only.
+  import("./settings/harness").then(({ default: SettingsHarness }) => {
+    ReactDOM.createRoot(document.getElementById("root")!).render(<SettingsHarness />);
+  });
 } else if (view === "meeting-prompt") {
   // Meeting detection prompt: its own tiny root, none of the app's hooks
   // (global shortcuts, config sync) run in this window.

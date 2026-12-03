@@ -1,44 +1,50 @@
 import { useCallback, useEffect } from "react";
 import { useConfigStore } from "../stores/configStore";
 import { FolderOpen, Sun, Moon, Monitor } from "lucide-react";
-import type { ThemeMode } from "../lib/types";
-import { Eye } from "lucide-react";
+import type { ThemeMode, AutoExportFormat } from "../lib/types";
+import { normalizeUiLanguage } from "../lib/uiLanguage";
 import { StealthSettings } from "./StealthSettings";
 import { MeetingDetectionSettings } from "./MeetingDetectionSettings";
 import { NetworkSettings } from "./NetworkSettings";
-import { CalendarSettings } from "./CalendarSettings";
 import { RetentionSettings } from "./RetentionSettings";
+import { SettingsSection } from "./SettingsSection";
 import { resetWindowPositions } from "../lib/windowReset";
-import type { AutoExportFormat } from "../lib/types";
+import { LANGUAGES, useT } from "../i18n";
+import { Button, Segmented, Select, SettingRow, Switch } from "../ui";
 
-const EXPORT_FORMAT_LABELS: { id: AutoExportFormat; label: string }[] = [
-  { id: "markdown", label: "Markdown" },
-  { id: "srt", label: "SRT" },
-  { id: "vtt", label: "WebVTT" },
-  { id: "json", label: "JSON" },
-];
+/**
+ * Whether General shows the Language picker. The catalogs of the six preview languages ship in
+ * 3.4.0 only when the translation freeze gate passes; until then the picker stays hidden and the
+ * app is English. Flip this to true to show it.
+ */
+export const LANGUAGE_PICKER_ENABLED = false;
 
-function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+/** General > Language: English by default, the others are previews you opt into. Switching needs no restart. */
+export function LanguageSetting() {
+  const t = useT("settings");
+  const uiLanguage = useConfigStore((s) => s.uiLanguage);
+  const setUiLanguage = useConfigStore((s) => s.setUiLanguage);
   return (
-    <button
-      onClick={() => onChange(!checked)}
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-all duration-200 ${
-        checked ? "bg-primary shadow-[0_0_0_3px_hsl(var(--primary)/0.12)]" : "bg-muted"
-      }`}
+    <SettingRow
+      label={t("general.language.label")}
+      description={t("general.language.description")}
+      help={{ body: t("general.language.help"), defaultValue: "English" }}
     >
-      <span
-        className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-all duration-200 ${
-          checked ? "translate-x-5 scale-[1.05]" : "translate-x-0"
-        }`}
+      <Select
+        label={t("general.language.label")}
+        className="w-52"
+        value={normalizeUiLanguage(uiLanguage)}
+        onChange={(code) => setUiLanguage(normalizeUiLanguage(code))}
+        options={LANGUAGES.map((l) => ({ value: l.code, label: l.preview ? t("general.language.preview", { name: l.name }) : l.name }))}
       />
-    </button>
+    </SettingRow>
   );
 }
 
+const EXPORT_FORMATS: AutoExportFormat[] = ["markdown", "srt", "vtt", "json"];
+
 export function GeneralSettings() {
+  const t = useT("settings");
   const theme = useConfigStore((s) => s.theme);
   const setTheme = useConfigStore((s) => s.setTheme);
   const autoSummary = useConfigStore((s) => s.autoSummary);
@@ -71,293 +77,195 @@ export function GeneralSettings() {
   const handleChangeDataDir = useCallback(async () => {
     try {
       const { open } = await import("@tauri-apps/plugin-dialog");
-      const selected = await open({ directory: true, title: "Select Data Directory" });
+      const selected = await open({ directory: true, title: t("general.dataDir.pickerTitle") });
       if (selected && typeof selected === "string") {
         useConfigStore.getState().setDataDirectory(selected);
       }
     } catch (err) {
       console.error("Failed to open directory picker:", err);
     }
-  }, []);
+  }, [t]);
 
   const themeOptions: { value: ThemeMode; label: string; icon: React.ReactNode }[] = [
-    { value: "dark", label: "Dark", icon: <Moon className="h-3.5 w-3.5" /> },
-    { value: "light", label: "Light", icon: <Sun className="h-3.5 w-3.5" /> },
-    {
-      value: "system",
-      label: "System",
-      icon: <Monitor className="h-3.5 w-3.5" />,
-    },
+    { value: "dark", label: t("general.theme.dark"), icon: <Moon className="h-3.5 w-3.5" aria-hidden /> },
+    { value: "light", label: t("general.theme.light"), icon: <Sun className="h-3.5 w-3.5" aria-hidden /> },
+    { value: "system", label: t("general.theme.system"), icon: <Monitor className="h-3.5 w-3.5" aria-hidden /> },
   ];
+
+  const exportNeedsSetup = !autoExport.folder || autoExport.formats.length === 0;
 
   return (
     <div className="space-y-6">
-      {/* Theme Toggle */}
-      <div className="rounded-xl border border-border/30 bg-card/50 p-5">
-        <div className="flex items-center justify-between">
-          <div>
-            <label className="text-sm font-medium text-foreground">Theme</label>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Choose your preferred appearance
-            </p>
-          </div>
-          <div className="flex rounded-lg border border-border/50 bg-secondary/30 p-0.5">
-            {themeOptions.map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => setTheme(opt.value)}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all duration-150 cursor-pointer ${
-                  theme === opt.value
-                    ? "bg-primary text-primary-foreground shadow-sm shadow-primary/20"
-                    : "text-muted-foreground hover:text-foreground hover:bg-secondary/50 active:scale-95"
-                }`}
-              >
-                {opt.icon}
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
+      <SettingsSection>
+        {LANGUAGE_PICKER_ENABLED && <LanguageSetting />}
+        <SettingRow
+          label={t("general.theme.label")}
+          description={t("general.theme.description")}
+          help={{ body: t("general.theme.help"), defaultValue: t("general.theme.dark") }}
+        >
+          <Segmented
+            label={t("general.theme.label")}
+            value={theme}
+            onChange={setTheme}
+            options={themeOptions.map((o) => ({
+              value: o.value,
+              label: (
+                <span className="inline-flex items-center gap-1.5">
+                  {o.icon}
+                  {o.label}
+                </span>
+              ),
+              ariaLabel: o.label,
+            }))}
+          />
+        </SettingRow>
+      </SettingsSection>
 
-      {/* Stealth mode */}
       <StealthSettings />
 
-      {/* Meeting detection */}
       <MeetingDetectionSettings />
 
-      {/* Calendar (secret ICS links) */}
-      <CalendarSettings />
-
-      {/* Network / proxy */}
       <NetworkSettings />
 
-      {/* Toggle Options */}
-      <div className="rounded-xl border border-border/30 bg-card/50 p-5 space-y-5">
-        <h3 className="text-sm font-semibold text-primary/80">Behavior</h3>
+      <SettingsSection title={t("general.behavior.title")}>
+        <SettingRow
+          label={t("general.autoSummary.label")}
+          description={t("general.autoSummary.description")}
+          help={{ body: t("general.autoSummary.help"), defaultValue: t("common:on") }}
+        >
+          <Switch checked={autoSummary} onChange={setAutoSummary} aria-label={t("general.autoSummary.label")} />
+        </SettingRow>
 
-        {/* Auto-Summary Toggle */}
-        <div className="flex items-center justify-between">
-          <div>
-            <label className="text-sm font-medium text-foreground">
-              Auto-Summary
-            </label>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Generate meeting summary when meeting ends
-            </p>
-          </div>
-          <button
-            onClick={() => setAutoSummary(!autoSummary)}
-            role="switch"
-            aria-checked={autoSummary}
-            aria-label="Toggle auto-summary"
-            className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-all duration-200 ${
-              autoSummary ? "bg-primary shadow-[0_0_0_3px_hsl(var(--primary)/0.12)]" : "bg-muted"
-            }`}
-          >
-            <span
-              className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-all duration-200 ${
-                autoSummary ? "translate-x-5 scale-[1.05]" : "translate-x-0"
-              }`}
-            />
-          </button>
-        </div>
+        <SettingRow
+          label={t("general.aiTitles.label")}
+          description={t("general.aiTitles.description")}
+          help={{ body: t("general.aiTitles.help"), defaultValue: t("common:on") }}
+        >
+          <Switch checked={aiTitles} onChange={setAiTitles} aria-label={t("general.aiTitles.label")} />
+        </SettingRow>
 
-        <div className="h-px bg-border/20" />
+        <SettingRow
+          label={t("general.startOnLogin.label")}
+          description={t("general.startOnLogin.description")}
+          help={{ body: t("general.startOnLogin.help"), defaultValue: t("common:off") }}
+        >
+          <Switch checked={startOnLogin} onChange={setStartOnLogin} aria-label={t("general.startOnLogin.label")} />
+        </SettingRow>
+      </SettingsSection>
 
-        {/* AI titles */}
-        <div className="flex items-center justify-between">
-          <div>
-            <label className="text-sm font-medium text-foreground">
-              AI titles
-            </label>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Name each meeting from what is said. A title you typed is never changed.
-            </p>
-          </div>
-          <Switch checked={aiTitles} onChange={setAiTitles} label="Toggle AI titles" />
-        </div>
-
-        <div className="h-px bg-border/20" />
-
-        {/* Start on Login Toggle */}
-        <div className="flex items-center justify-between">
-          <div>
-            <label className="text-sm font-medium text-foreground">
-              Start on Login
-            </label>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Launch NexQ automatically when you log in
-            </p>
-          </div>
-          <button
-            onClick={() => setStartOnLogin(!startOnLogin)}
-            role="switch"
-            aria-checked={startOnLogin}
-            aria-label="Toggle start on login"
-            className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-all duration-200 ${
-              startOnLogin ? "bg-primary shadow-[0_0_0_3px_hsl(var(--primary)/0.12)]" : "bg-muted"
-            }`}
-          >
-            <span
-              className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-all duration-200 ${
-                startOnLogin ? "translate-x-5 scale-[1.05]" : "translate-x-0"
-              }`}
-            />
-          </button>
-        </div>
-      </div>
-
-      {/* Auto-export */}
-      <div className="rounded-xl border border-border/30 bg-card/50 p-5 space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <label className="text-sm font-medium text-foreground">
-              Save meetings to a folder
-            </label>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              After each meeting, write it to a folder you choose
-            </p>
-          </div>
+      <SettingsSection title={t("general.export.title")}>
+        <SettingRow
+          label={t("general.export.label")}
+          description={t("general.export.description")}
+          help={{ body: t("general.export.help"), defaultValue: t("common:off") }}
+        >
           <Switch
             checked={autoExport.enabled}
             onChange={(enabled) => setAutoExport({ enabled })}
-            label="Toggle saving meetings to a folder"
+            aria-label={t("general.export.label")}
           />
-        </div>
+        </SettingRow>
         {autoExport.enabled && (
           <>
-            <div className="flex items-center gap-2">
-              <div className="flex-1 rounded-lg border border-border/50 bg-secondary/30 px-3.5 py-2.5">
-                <p className="truncate text-xs text-muted-foreground">
-                  {autoExport.folder || "No folder chosen yet"}
-                </p>
+            <SettingRow
+              label={t("general.export.folder.label")}
+              description={exportNeedsSetup && !autoExport.folder ? <span className="text-warning/80">{t("general.export.folder.choose")}</span> : undefined}
+              help={{ body: t("general.export.folder.help") }}
+              layout="stacked"
+            >
+              <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1 rounded-lg border border-border/50 bg-secondary/30 px-3.5 py-2">
+                  <p className="truncate text-xs text-muted-foreground">{autoExport.folder || t("general.export.folder.none")}</p>
+                </div>
+                <Button size="md" onClick={handlePickExportFolder}>
+                  <FolderOpen className="h-3.5 w-3.5" aria-hidden />
+                  {t("general.export.folder.pick")}
+                </Button>
               </div>
-              <button
-                onClick={handlePickExportFolder}
-                className="flex shrink-0 items-center gap-1.5 rounded-lg border border-border/50 bg-secondary/30 px-3.5 py-2.5 text-xs font-medium text-muted-foreground transition-all duration-150 hover:bg-secondary hover:text-foreground cursor-pointer"
-              >
-                <FolderOpen className="h-3.5 w-3.5" />
-                Choose
-              </button>
-            </div>
-            <div>
-              <p className="mb-2 text-xs text-muted-foreground">Formats</p>
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Export formats">
-                {EXPORT_FORMAT_LABELS.map(({ id, label }) => {
+            </SettingRow>
+            <SettingRow
+              label={t("general.export.formats.label")}
+              description={autoExport.folder && autoExport.formats.length === 0 ? <span className="text-warning/80">{t("general.export.formats.pickOne")}</span> : undefined}
+              help={{ body: t("general.export.formats.help"), defaultValue: t("general.export.formats.default") }}
+              layout="stacked"
+            >
+              <div className="flex flex-wrap gap-2" role="group" aria-label={t("general.export.formats.groupLabel")}>
+                {EXPORT_FORMATS.map((id) => {
                   const on = autoExport.formats.includes(id);
                   return (
-                    <button
-                      key={id}
-                      onClick={() => toggleExportFormat(id)}
-                      aria-pressed={on}
-                      className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-all duration-150 cursor-pointer ${
-                        on
-                          ? "border-primary/40 bg-primary/10 text-primary"
-                          : "border-border/50 bg-secondary/30 text-muted-foreground hover:bg-secondary hover:text-foreground"
-                      }`}
-                    >
-                      {label}
-                    </button>
+                    <Button key={id} size="sm" variant={on ? "primary" : "quiet"} aria-pressed={on} onClick={() => toggleExportFormat(id)}>
+                      {t(`general.export.formats.names.${id}`)}
+                    </Button>
                   );
                 })}
               </div>
-              {(!autoExport.folder || autoExport.formats.length === 0) && (
-                <p className="mt-2 text-xs text-warning/80">
-                  {!autoExport.folder ? "Choose a folder to start saving." : "Pick at least one format."}
-                </p>
-              )}
-            </div>
+            </SettingRow>
           </>
         )}
-      </div>
+      </SettingsSection>
 
-      {/* Moved notice */}
-      <div className="rounded-xl border border-info/20 bg-info/5 px-5 py-3">
-        <p className="text-xs text-info/80">
-          Context Window, Question Detection, Auto-Answer, and AI instructions have moved to the <strong className="text-info">AI Actions</strong> tab.
-        </p>
-      </div>
+      <p className="rounded-xl border border-info/20 bg-info/5 px-5 py-3 text-xs text-info/80">{t("general.moved")}</p>
 
-      {/* Overlay Opacity */}
-      <div className="rounded-xl border border-border/30 bg-card/50 p-5">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <Eye className="h-3.5 w-3.5 text-muted-foreground" />
-            <div>
-              <label className="text-sm font-medium text-foreground">Overlay Transparency</label>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                How much of the meeting window you can see through
-              </p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Lower values really show what is behind, panels included. Text keeps a thin outline of the window colour so it stays readable. The eye button in the meeting window steps through 100, 85, 65, 45 and 30%.
-              </p>
-            </div>
-          </div>
-          <span className="text-xs font-mono text-muted-foreground w-10 text-right">
-            {Math.round(overlayOpacity * 100)}%
-          </span>
-        </div>
-        <input
-          type="range"
-          min={0.1}
-          max={1}
-          step={0.01}
-          value={overlayOpacity}
-          onChange={(e) => setOverlayOpacity(parseFloat(e.target.value))}
-          className="w-full h-1.5 rounded-full appearance-none bg-secondary cursor-pointer accent-primary"
-        />
-        <div className="flex justify-between mt-1">
-          <span className="text-[10px] text-muted-foreground/50">Transparent</span>
-          <span className="text-[10px] text-muted-foreground/50">Solid</span>
-        </div>
-      </div>
-
-      {/* Window positions */}
-      <div className="rounded-xl border border-border/30 bg-card/50 p-5">
-        <div className="mb-3">
-          <label className="text-sm font-medium text-foreground">Window positions</label>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            NexQ remembers where each window was for every monitor setup. If a window ended up out of reach, put both back on your main screen.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => void resetWindowPositions("primary")}
-          className="rounded-lg border border-border/50 bg-secondary/30 px-3.5 py-2.5 text-xs font-medium text-muted-foreground transition-all duration-150 hover:bg-secondary hover:text-foreground cursor-pointer"
+      <SettingsSection title={t("general.window.title")}>
+        <SettingRow
+          label={t("general.opacity.label")}
+          description={t("general.opacity.description")}
+          help={{ body: t("general.opacity.help"), defaultValue: "85%" }}
+          layout="stacked"
         >
-          Reset window positions
-        </button>
-      </div>
+          {({ controlId }) => (
+            <div>
+              <div className="flex items-center gap-3">
+                <input
+                  id={controlId}
+                  type="range"
+                  min={0.1}
+                  max={1}
+                  step={0.01}
+                  value={overlayOpacity}
+                  onChange={(e) => setOverlayOpacity(parseFloat(e.target.value))}
+                  className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-secondary accent-primary"
+                />
+                <span className="w-10 shrink-0 text-right font-mono text-xs text-muted-foreground">{Math.round(overlayOpacity * 100)}%</span>
+              </div>
+              <div className="mt-1 flex justify-between">
+                <span className="text-meta text-muted-foreground/60">{t("general.opacity.transparent")}</span>
+                <span className="text-meta text-muted-foreground/60">{t("general.opacity.solid")}</span>
+              </div>
+            </div>
+          )}
+        </SettingRow>
+
+        <SettingRow
+          label={t("general.positions.label")}
+          description={t("general.positions.description")}
+          help={{ body: t("general.positions.help") }}
+        >
+          <Button onClick={() => void resetWindowPositions("primary")}>{t("general.positions.reset")}</Button>
+        </SettingRow>
+      </SettingsSection>
 
       {/* How long recordings and transcripts are kept (next to where they are stored) */}
       <RetentionSettings />
 
-      {/* Data Directory */}
-      <div className="rounded-xl border border-border/30 bg-card/50 p-5">
-        <div className="mb-3">
-          <label className="text-sm font-medium text-foreground">
-            Data Directory
-          </label>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Where meeting data and recordings are stored
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="flex-1 rounded-lg border border-border/50 bg-secondary/30 px-3.5 py-2.5">
-            <p className="truncate text-xs text-muted-foreground">
-              {dataDirectory || "Default app data directory"}
-            </p>
+      <SettingsSection title={t("general.dataDir.title")}>
+        <SettingRow
+          label={t("general.dataDir.label")}
+          description={t("general.dataDir.description")}
+          help={{ body: t("general.dataDir.help"), defaultValue: t("general.dataDir.default") }}
+          layout="stacked"
+        >
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1 rounded-lg border border-border/50 bg-secondary/30 px-3.5 py-2">
+              <p className="truncate text-xs text-muted-foreground">{dataDirectory || t("general.dataDir.default")}</p>
+            </div>
+            <Button onClick={handleChangeDataDir}>
+              <FolderOpen className="h-3.5 w-3.5" aria-hidden />
+              {t("general.dataDir.change")}
+            </Button>
           </div>
-          <button
-            onClick={handleChangeDataDir}
-            className="flex items-center gap-1.5 rounded-lg border border-border/50 bg-secondary/30 px-3.5 py-2.5 text-xs font-medium text-muted-foreground transition-all duration-150 hover:bg-secondary hover:text-foreground hover:-translate-y-px active:translate-y-px active:scale-[0.97] cursor-pointer"
-          >
-            <FolderOpen className="h-3.5 w-3.5" />
-            Change
-          </button>
-        </div>
-      </div>
+        </SettingRow>
+      </SettingsSection>
     </div>
   );
 }

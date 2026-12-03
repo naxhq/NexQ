@@ -49,8 +49,8 @@ describe("RetentionSettings", () => {
     render(<RetentionSettings />);
     expect(screen.getByRole("combobox", { name: "Keep audio recordings" })).toHaveTextContent("Forever");
     expect(screen.getByRole("combobox", { name: "Keep transcripts" })).toHaveTextContent("Forever");
-    const box = screen.getByRole("checkbox", { name: /Delete the whole meeting instead/ });
-    expect(box).not.toBeChecked();
+    const box = screen.getByRole("switch", { name: /Delete the whole meeting instead/ });
+    expect(box).toHaveAttribute("aria-checked", "false");
     expect(box).toBeDisabled();
   });
 
@@ -112,7 +112,7 @@ describe("RetentionSettings", () => {
     ipc.previewRetention.mockResolvedValue({ ...TOTALS, audio_meetings: 0, transcript_meetings: 0, deleted_meetings: 5, deleted_bytes: 3 * 1024 ** 3 });
     const user = userEvent.setup();
     render(<RetentionSettings />);
-    const box = screen.getByRole("checkbox", { name: /Delete the whole meeting instead/ });
+    const box = screen.getByRole("switch", { name: /Delete the whole meeting instead/ });
     expect(box).toBeEnabled();
     await user.click(box);
     const dialog = await screen.findByRole("alertdialog");
@@ -122,7 +122,7 @@ describe("RetentionSettings", () => {
     expect(useConfigStore.getState().retention.deleteMeeting).toBe(true);
 
     ipc.previewRetention.mockClear();
-    fireEvent.click(screen.getByRole("checkbox", { name: /Delete the whole meeting instead/ }));
+    fireEvent.click(screen.getByRole("switch", { name: /Delete the whole meeting instead/ }));
     expect(useConfigStore.getState().retention.deleteMeeting).toBe(false);
     expect(ipc.previewRetention).not.toHaveBeenCalled();
   });

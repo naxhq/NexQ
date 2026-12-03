@@ -1,5 +1,6 @@
 import type { NotetakerSettings } from "../lib/types";
-import { Segmented, Select, Switch } from "../ui";
+import { Segmented, Select, SettingRow, Switch } from "../ui";
+import { useT } from "../i18n";
 import { ModelField } from "../models/ModelField";
 
 export const CAP_CHOICES = [30000, 60000, 120000, 240000, 500000];
@@ -13,30 +14,7 @@ export function formatTokens(n: number): string {
   return String(n);
 }
 
-const LANGUAGES: Array<[string, string]> = [
-  ["meeting", "The meeting's language"],
-  ["en", "English"],
-  ["es", "Spanish"],
-  ["fr", "French"],
-  ["de", "German"],
-  ["it", "Italian"],
-  ["pt", "Portuguese"],
-  ["nl", "Dutch"],
-  ["ja", "Japanese"],
-  ["ko", "Korean"],
-  ["zh", "Chinese"],
-  ["ar", "Arabic"],
-  ["hi", "Hindi"],
-];
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="ui-section">{label}</div>
-      {children}
-    </div>
-  );
-}
+const LANGUAGE_CODES = ["meeting", "en", "es", "fr", "de", "it", "pt", "nl", "ja", "ko", "zh", "ar", "hi"] as const;
 
 /** Every notes setting, in one place (the panel's dialog and the Settings page share it). */
 export function NotesSettingsForm({
@@ -46,81 +24,89 @@ export function NotesSettingsForm({
   settings: NotetakerSettings;
   onChange: (patch: Partial<NotetakerSettings>) => void;
 }) {
+  const t = useT("settings");
   const caps = CAP_CHOICES.includes(settings.cap) ? CAP_CHOICES : [...CAP_CHOICES, settings.cap].sort((a, b) => a - b);
   return (
-    <div className="flex flex-col gap-4">
-      <Switch
-        checked={settings.enabled}
-        onChange={(enabled) => onChange({ enabled })}
-        label="Take live notes"
-        description="Sends only the transcript of the call to the model you choose. Never your documents, folders or workspace."
-      />
+    <div className="flex flex-col divide-y divide-border/20">
+      <SettingRow
+        label={t("liveNotes.enabled.label")}
+        description={t("liveNotes.enabled.description")}
+        help={{ body: t("liveNotes.enabled.help"), defaultValue: t("common:off") }}
+      >
+        <Switch checked={settings.enabled} onChange={(enabled) => onChange({ enabled })} aria-label={t("liveNotes.enabled.label")} />
+      </SettingRow>
       {settings.enabled && (
-        <Field label="Turn on for">
+        <SettingRow label={t("liveNotes.scope.label")} help={{ body: t("liveNotes.scope.help"), defaultValue: t("liveNotes.scope.meeting") }}>
           <Segmented
-            label="Turn on for"
+            label={t("liveNotes.scope.label")}
             value={settings.scope}
             onChange={(scope) => onChange({ scope })}
             options={[
-              { value: "meeting", label: "This meeting" },
-              { value: "every", label: "Every meeting" },
+              { value: "meeting", label: t("liveNotes.scope.meeting") },
+              { value: "every", label: t("liveNotes.scope.every") },
             ]}
           />
-        </Field>
+        </SettingRow>
       )}
-      <Field label="Updates">
+      <SettingRow
+        label={t("liveNotes.updates.label")}
+        description={t("liveNotes.updates.description")}
+        help={{ body: t("liveNotes.updates.help"), defaultValue: t("liveNotes.updates.automatic") }}
+      >
         <Segmented
-          label="Updates"
+          label={t("liveNotes.updates.label")}
           value={settings.update_mode}
           onChange={(update_mode) => onChange({ update_mode })}
           options={[
-            { value: "automatic", label: "Automatic" },
-            { value: "manual", label: "Manual" },
+            { value: "automatic", label: t("liveNotes.updates.automatic") },
+            { value: "manual", label: t("liveNotes.updates.manual") },
           ]}
         />
-        <p className="ui-meta text-muted-foreground">Manual updates when you press Update now or N in the meeting window.</p>
-      </Field>
-      <Field label="Detail">
+      </SettingRow>
+      <SettingRow label={t("liveNotes.detail.label")} help={{ body: t("liveNotes.detail.help"), defaultValue: t("liveNotes.detail.standard") }}>
         <Segmented
-          label="Detail"
+          label={t("liveNotes.detail.label")}
           value={settings.detail}
           onChange={(detail) => onChange({ detail })}
           options={[
-            { value: "brief", label: "Brief" },
-            { value: "standard", label: "Standard" },
-            { value: "detailed", label: "Detailed" },
+            { value: "brief", label: t("liveNotes.detail.brief") },
+            { value: "standard", label: t("liveNotes.detail.standard") },
+            { value: "detailed", label: t("liveNotes.detail.detailed") },
           ]}
         />
-      </Field>
-      <Field label="Language of the notes">
+      </SettingRow>
+      <SettingRow label={t("liveNotes.language.label")} help={{ body: t("liveNotes.language.help"), defaultValue: t("liveNotes.languages.meeting") }}>
         <Select
-          label="Language of the notes"
+          label={t("liveNotes.language.label")}
+          className="w-52"
           value={settings.language}
           onChange={(language) => onChange({ language })}
-          options={LANGUAGES.map(([value, label]) => ({ value, label }))}
+          options={LANGUAGE_CODES.map((value) => ({ value, label: t(`liveNotes.languages.${value}`) }))}
         />
-      </Field>
-      <Field label="Model">
-        <ModelField
-          value={{ provider: settings.provider, model: settings.model, effort: settings.effort }}
-          onChange={(c) => onChange(c)}
-        />
-      </Field>
-      <Field label="Limit per meeting">
+      </SettingRow>
+      <SettingRow label={t("liveNotes.model.label")} help={{ term: "llm", body: t("liveNotes.model.help"), defaultValue: t("liveNotes.model.default") }} layout="stacked">
+        <ModelField value={{ provider: settings.provider, model: settings.model, effort: settings.effort }} onChange={(c) => onChange(c)} />
+      </SettingRow>
+      <SettingRow
+        label={t("liveNotes.cap.label")}
+        description={t("liveNotes.cap.notesDescription")}
+        help={{ term: "tokens", body: t("liveNotes.cap.help"), defaultValue: t("liveNotes.cap.tokens", { amount: "120k" }) }}
+      >
         <Select
-          label="Limit per meeting"
+          label={t("liveNotes.cap.label")}
+          className="w-40"
           value={String(settings.cap)}
           onChange={(v) => onChange({ cap: Number(v) })}
-          options={caps.map((c) => ({ value: String(c), label: `${formatTokens(c)} tokens` }))}
+          options={caps.map((c) => ({ value: String(c), label: t("liveNotes.cap.tokens", { amount: formatTokens(c) }) }))}
         />
-        <p className="ui-meta text-muted-foreground">At the limit, notes pause and ask whether to keep going.</p>
-      </Field>
-      <Switch
-        checked={settings.colors}
-        onChange={(colors) => onChange({ colors })}
-        label="Colour people and places"
-        description="Dates and numbers are set in heavier type either way."
-      />
+      </SettingRow>
+      <SettingRow
+        label={t("liveNotes.colors.label")}
+        description={t("liveNotes.colors.description")}
+        help={{ body: t("liveNotes.colors.help"), defaultValue: t("common:on") }}
+      >
+        <Switch checked={settings.colors} onChange={(colors) => onChange({ colors })} aria-label={t("liveNotes.colors.label")} />
+      </SettingRow>
     </div>
   );
 }

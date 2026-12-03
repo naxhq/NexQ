@@ -1,8 +1,12 @@
-// Confidence highlighting settings — toggle & threshold for low-confidence transcript words.
+// Confidence highlighting settings: toggle and threshold for low-confidence transcript words.
 
 import { useConfigStore } from "../stores/configStore";
+import { useT } from "../i18n";
+import { SettingRow, Switch } from "../ui";
+import { SettingsSection } from "./SettingsSection";
 
 export function ConfidenceSettings() {
+  const t = useT("settings");
   const confidenceHighlightEnabled = useConfigStore((s) => s.confidenceHighlightEnabled);
   const setConfidenceHighlightEnabled = useConfigStore((s) => s.setConfidenceHighlightEnabled);
   const confidenceThreshold = useConfigStore((s) => s.confidenceThreshold);
@@ -11,69 +15,47 @@ export function ConfidenceSettings() {
   const thresholdPercent = Math.round(confidenceThreshold * 100);
 
   return (
-    <div className="rounded-xl border border-border/30 bg-card/50 p-5 space-y-5">
-      <h3 className="text-sm font-semibold text-primary/80">Confidence Highlighting</h3>
+    <SettingsSection title={t("confidence.title")}>
+      <SettingRow
+        label={t("confidence.enabled.label")}
+        description={t("confidence.enabled.description")}
+        help={{ body: t("confidence.enabled.help"), defaultValue: t("common:on") }}
+      >
+        <Switch checked={confidenceHighlightEnabled} onChange={setConfidenceHighlightEnabled} aria-label={t("confidence.enabled.label")} />
+      </SettingRow>
 
-      {/* Toggle */}
-      <div className="flex items-center justify-between">
-        <div>
-          <label className="text-sm font-medium text-foreground">Highlight Low Confidence</label>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Put a dotted underline under text that may be wrong
-          </p>
-        </div>
-        <button
-          onClick={() => setConfidenceHighlightEnabled(!confidenceHighlightEnabled)}
-          role="switch"
-          aria-checked={confidenceHighlightEnabled}
-          aria-label="Toggle confidence highlighting"
-          className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-all duration-200 ${
-            confidenceHighlightEnabled
-              ? "bg-primary shadow-[0_0_0_3px_hsl(var(--primary)/0.12)]"
-              : "bg-muted"
-          }`}
-        >
-          <span
-            className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-all duration-200 ${
-              confidenceHighlightEnabled ? "translate-x-5 scale-[1.05]" : "translate-x-0"
-            }`}
-          />
-        </button>
-      </div>
-
-      {/* Divider */}
-      <div className="h-px bg-border/20" />
-
-      {/* Threshold Slider */}
-      <div className={`transition-opacity duration-200 ${confidenceHighlightEnabled ? "opacity-100" : "opacity-40 pointer-events-none"}`}>
-        <div className="flex items-center justify-between mb-3">
+      <SettingRow
+        label={t("confidence.threshold.label")}
+        description={t("confidence.threshold.description")}
+        help={{ body: t("confidence.threshold.help"), defaultValue: "70%" }}
+        disabled={!confidenceHighlightEnabled}
+        disabledReason={confidenceHighlightEnabled ? undefined : t("confidence.threshold.disabledReason")}
+        layout="stacked"
+      >
+        {({ controlId }) => (
           <div>
-            <label className="text-sm font-medium text-foreground">Confidence Threshold</label>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Words below this score get a dotted underline
-            </p>
+            <div className="flex items-center gap-3">
+              <input
+                id={controlId}
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={confidenceThreshold}
+                onChange={(e) => setConfidenceThreshold(parseFloat(e.target.value))}
+                disabled={!confidenceHighlightEnabled}
+                className="w-full cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-50"
+              />
+              <span className="w-10 shrink-0 text-right text-sm font-semibold tabular-nums text-primary">{thresholdPercent}%</span>
+            </div>
+            <div className="mt-1.5 flex justify-between text-meta text-muted-foreground/60">
+              <span>{t("confidence.threshold.never")}</span>
+              <span>{t("confidence.threshold.half")}</span>
+              <span>{t("confidence.threshold.always")}</span>
+            </div>
           </div>
-          <span className="text-sm font-semibold text-primary tabular-nums">
-            {thresholdPercent}%
-          </span>
-        </div>
-        <input
-          type="range"
-          min={0}
-          max={1}
-          step={0.05}
-          value={confidenceThreshold}
-          onChange={(e) => setConfidenceThreshold(parseFloat(e.target.value))}
-          disabled={!confidenceHighlightEnabled}
-          className="w-full accent-primary cursor-pointer"
-          aria-label="Confidence threshold"
-        />
-        <div className="mt-1.5 flex justify-between text-meta text-muted-foreground/50">
-          <span>0% (never)</span>
-          <span>50%</span>
-          <span>100% (always)</span>
-        </div>
-      </div>
-    </div>
+        )}
+      </SettingRow>
+    </SettingsSection>
   );
 }
