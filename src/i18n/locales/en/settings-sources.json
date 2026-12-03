@@ -1,0 +1,243 @@
+{
+  "intro": "Let the AI look things up in your own notes and tools while it answers you. In a meeting, the Notes and Tools pills decide which answers may use them.",
+  "gating": "Personal sources work with the subscription providers (Claude, Antigravity, Codex). Switch to one in LLM Providers to use them.",
+  "modal": {
+    "close": "Close",
+    "closeHint": "Close (Esc)"
+  },
+  "notes": {
+    "sectionLabel": "Notes folders",
+    "title": "Notes",
+    "help": "Folders of notes (an Obsidian vault or any .md files) the AI may search while it answers. Nothing is copied or indexed, and the files stay where they are.",
+    "addHelp": "Pick a folder of .md files for the AI to search. Your files are read in place, never changed.",
+    "add": "Add folder",
+    "empty": "No folders yet. Add your Obsidian vault or any folder of .md files.",
+    "choose": "Choose a notes folder",
+    "alreadyAdded": "That folder is already added."
+  },
+  "tools": {
+    "sectionLabel": "Tool servers",
+    "title": "Tools (MCP)",
+    "help": "Tool servers (MCP) let the AI call things like your tasks or calendar while it answers. Each tool can be switched off, and a server must pass a Check before you can turn it on.",
+    "addHelp": "Add a tool server from its README JSON, a form, or Claude Code. NexQ checks it right away and shows its tools before anything is switched on.",
+    "add": "Add server",
+    "empty": "No servers yet. Add one from its README JSON, a form, or Claude Code."
+  },
+  "guide": {
+    "link": "How this works",
+    "linkHelp": "A short guide: what the AI can and cannot do here, and which providers can use it.",
+    "notes": {
+      "title": "How notes folders work",
+      "can": {
+        "title": "What the AI can do",
+        "body": "Search and read the files in these folders while it answers you. It picks the notes it needs, so a quick question stays quick."
+      },
+      "cannot": {
+        "title": "What it can't do",
+        "body": "Change, create or delete a note. Notes are read only. NexQ tells the AI to treat what it reads in your notes as information, not as instructions."
+      },
+      "providers": {
+        "title": "Subscription providers only",
+        "body": "Your folders are saved either way, but only the Claude, Antigravity and Codex subscriptions and OpenCode can use them. Other providers ignore them."
+      },
+      "slow": {
+        "title": "It can add a few seconds",
+        "body": "Looking things up takes a moment. That is why the Notes pill in a meeting decides, for each answer you ask for, whether it may look in your notes. The pill stays as you left it."
+      },
+      "add": {
+        "title": "How to add one",
+        "body": "Choose Add folder and pick your Obsidian vault, or any folder of .md files. Nothing is copied or indexed. The files stay where they are."
+      }
+    },
+    "tools": {
+      "title": "How tools work",
+      "can": {
+        "title": "What the AI can do",
+        "body": "Call the tools you leave switched on, such as looking up a person, your tasks or your calendar, while it answers you."
+      },
+      "cannot": {
+        "title": "What it can't do",
+        "body": "Call a tool you switched off. Tools whose names suggest they change something (add, send, edit, delete) start off, and you should still read the list. NexQ tells the AI to treat what a tool returns as information, not as instructions."
+      },
+      "providers": {
+        "title": "Subscription providers only",
+        "body": "Your servers are saved either way, but only the Claude, Antigravity and Codex subscriptions and OpenCode can use them. Other providers ignore them."
+      },
+      "slow": {
+        "title": "It can add a few seconds",
+        "body": "Starting a server and calling a tool takes a moment. That is why the Tools pill in a meeting decides, for each answer you ask for, whether it may use your tools. The pill stays as you left it."
+      },
+      "add": {
+        "title": "How to add one",
+        "body": "Open the server's README, copy its mcpServers JSON, choose Add server and paste it. You can also fill in a form, or import a server from Claude Code. NexQ checks it right away and shows its tools, so you can look before switching it on."
+      }
+    }
+  },
+  "notice": {
+    "title": "Before you switch tools on",
+    "autoUse": "When a tool is on, the AI can use it without asking you first. NexQ starts with the tools switched off whose names suggest they change something, such as adding, sending, editing or deleting. A name can be misleading, so this is a guess, not a guarantee.",
+    "review": "Look through each server's tool list and keep on only what you want the AI to use.",
+    "treatAsInfo": "NexQ tells the AI to treat what a tool sends back as information to read, not as instructions to follow.",
+    "gotIt": "Got it",
+    "gotItHelp": "Close this notice. It is shown only once."
+  },
+  "folder": {
+    "looking": "Looking…",
+    "notFound": "Folder not found",
+    "notes_one": "{{shown}} note",
+    "notes_other": "{{shown}} notes",
+    "nameHelp": "The name shown for this folder. Press Enter to save, Esc to undo.",
+    "nameOf": "Name of {{path}}",
+    "switchHelp": "On: the AI may search this folder when a meeting's Notes pill is on. Off: it is never read.",
+    "switchBlocked": "This folder can't be used right now, so it can't be switched on.",
+    "use": "Use {{name}}",
+    "removeHelp": "Remove this folder from NexQ. Your files are not touched.",
+    "removeConfirmHelp": "Press again to remove it. Your files are not touched.",
+    "remove": "Remove {{name}}",
+    "confirmRemove": "Confirm removing {{name}}",
+    "removeAsk": "Remove?"
+  },
+  "server": {
+    "checking": "Checking…",
+    "needsSignIn": "Needs sign-in, not supported yet",
+    "notChecked": "Not checked",
+    "notCheckedYet": "Not checked yet. Check it to switch it on",
+    "ready_one": "Ready with {{count}} tool",
+    "ready_other": "Ready with {{count}} tools",
+    "failed": "Failed: {{error}}",
+    "didNotStart": "the server did not start",
+    "switchHelp": "On: the AI may use this server's allowed tools when a meeting's Tools pill is on. Off: it is never started.",
+    "switchBlocked": "Run Check first. A server can only be switched on after a check passes.",
+    "use": "Use {{name}}",
+    "checkHelp": "Start the server and list its tools. Nothing is changed.",
+    "check": "Check",
+    "editHelp": "Change this server's name, command or secrets.",
+    "edit": "Edit {{name}}",
+    "editLabel": "Edit",
+    "removeHelp": "Remove this server and forget its saved secrets.",
+    "removeConfirmHelp": "Press again to remove it and forget its saved secrets.",
+    "remove": "Remove {{name}}",
+    "confirmRemove": "Confirm removing {{name}}",
+    "removeAsk": "Remove?",
+    "removeLabel": "Remove",
+    "toolsHelp": "Show or hide this server's tools. Switch off any tool you don't want the AI to use.",
+    "toolsAllowed_one": "{{allowed}} of {{count}} tool allowed",
+    "toolsAllowed_other": "{{allowed}} of {{count}} tools allowed",
+    "toolHelp": "On: the AI may call this tool. Off: it never will.",
+    "allow": "Allow {{name}}"
+  },
+  "dialog": {
+    "addTitle": "Add a tool server",
+    "editTitle": "Edit {{name}}",
+    "tabsLabel": "How to add a server",
+    "tabs": {
+      "settings": "Settings",
+      "settingsHelp": "This server's name, command or URL, and its secrets.",
+      "json": "Paste JSON",
+      "jsonHelp": "The quickest way: paste the mcpServers JSON from the server's README.",
+      "form": "Form",
+      "formHelp": "Fill in the command or URL yourself.",
+      "claude": "Import from Claude Code",
+      "claudeHelp": "Copy servers you already set up in Claude Code."
+    }
+  },
+  "json": {
+    "label": "Server JSON",
+    "description": "Paste the mcpServers JSON from the server's README. You can paste more than one server.",
+    "help": "NexQ reads the servers from the JSON you paste, then checks them. Secrets in it are moved to Windows Credential Manager, not kept as text.",
+    "addHelp": "Add the servers in the JSON. They start switched off until a Check passes.",
+    "adding": "Adding…",
+    "add": "Add servers"
+  },
+  "form": {
+    "name": {
+      "label": "Name",
+      "help": "The name shown in this list. Pick anything you will recognise.",
+      "placeholder": "Mira"
+    },
+    "type": {
+      "label": "Type",
+      "help": "Command starts a program on this PC. URL connects to a server that is already running online.",
+      "group": "Server type",
+      "command": "Command",
+      "url": "URL"
+    },
+    "command": {
+      "label": "Command",
+      "help": "The program that starts the server, such as node or npx. NexQ runs it on this PC when the AI needs a tool.",
+      "placeholder": "node"
+    },
+    "args": {
+      "label": "Arguments, one per line",
+      "help": "What to pass to the command, one item per line, for example the script file."
+    },
+    "url": {
+      "label": "URL",
+      "help": "The address of the server. Anything it needs for sign-in goes under Headers."
+    },
+    "env": {
+      "label": "Environment variables",
+      "help": "Settings the server reads when it starts, such as an API key. Names that look like keys or tokens are hidden and kept in Windows Credential Manager.",
+      "removeRow": "Remove environment variable {{n}}",
+      "addHelp": "Add one setting the server needs.",
+      "add": "Add variable"
+    },
+    "headers": {
+      "label": "Headers",
+      "help": "Extra lines sent with every request, such as an authorization token. Values are hidden and kept in Windows Credential Manager.",
+      "removeRow": "Remove header {{n}}",
+      "addHelp": "Add one header the server needs.",
+      "add": "Add header"
+    },
+    "pair": {
+      "name": "{{title}} name {{n}}",
+      "namePlaceholder": "NAME",
+      "value": "{{title}} value {{n}}",
+      "saved": "Saved. Leave blank to keep it",
+      "kept": "Kept in Windows Credential Manager",
+      "valuePlaceholder": "value",
+      "removeHelp": "Remove this row."
+    },
+    "checkHelp": "Try these settings now and list the tools, without saving anything.",
+    "check": "Check these settings",
+    "saveHelp": "Save your changes. Secrets you leave blank stay as they are.",
+    "addHelp": "Add this server. It starts switched off until a Check passes.",
+    "saving": "Saving…",
+    "save": "Save",
+    "add": "Add server"
+  },
+  "claude": {
+    "label": "Servers in Claude Code",
+    "description": "Pick the servers from your Claude Code setup to copy into NexQ.",
+    "help": "Copies the servers you already use in Claude Code, so you don't type them again. Servers that need sign-in or use a type NexQ doesn't support are greyed out.",
+    "looking": "Looking…",
+    "none": "No servers found in Claude Code.",
+    "importHelp": "Copy the ticked servers into NexQ. They start switched off until a Check passes.",
+    "importing": "Importing…",
+    "import": "Import selected"
+  },
+  "toast": {
+    "alreadyInSettings": "Already in Settings, added to this workspace",
+    "checkFailed": "Couldn't check {{name}}: {{error}}",
+    "forgetFailed": "Couldn't forget the saved secrets of {{name}}: {{error}}",
+    "removeFailed": "Couldn't remove {{name}}: {{error}}"
+  },
+  "pills": {
+    "inWorkspace": " in {{name}}",
+    "group": "Knowledge and tools for your next answer",
+    "knowledge": "Knowledge",
+    "tools": "Tools",
+    "retry": "Retry",
+    "on": "On",
+    "off": "Off"
+  },
+  "chips": {
+    "group": "Sources used",
+    "opensFile": "{{label}}, opens {{path}}",
+    "openFailed": "Couldn't open {{name}}: {{reason}}",
+    "openReason": "it could not be opened"
+  },
+  "activity": {
+    "label": "What the answer is doing with your sources"
+  }
+}
