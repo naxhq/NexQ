@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import raw from "./termbase.json?raw";
-import { LANGUAGES, SOURCE_LANGUAGE } from "./languages";
+import { SOURCE_LANGUAGE } from "./languages";
 
 // The term base (src/i18n/termbase.json) is the one list translators and reviewers use to keep
 // product words the same everywhere. These tests keep the file well formed. See docs/translation.md.
@@ -29,7 +29,14 @@ interface Termbase {
 }
 
 const termbase = JSON.parse(raw) as Termbase;
-const LANGS = LANGUAGES.filter((l) => l.code !== SOURCE_LANGUAGE).map((l) => l.code);
+// The languages are the folders of src/i18n/locales (each has a language.json), the same list the app
+// uses. Adding a language adds a column here: run npm run i18n:new, which adds it to the term base too.
+const languageFiles = import.meta.glob("./locales/*/language.json", { eager: true, import: "default" }) as Record<
+  string,
+  { code: string; name: string }
+>;
+const SHIPPED = Object.values(languageFiles).filter((l) => l.code !== SOURCE_LANGUAGE);
+const LANGS = SHIPPED.map((l) => l.code);
 const KEEP = "keep";
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -39,7 +46,7 @@ const wordRegex = (word: string, flags = "") =>
 const placeholdersOf = (s: string) => (s.match(/\{\{[^}]+\}\}|<\/?[a-z]+>/g) ?? []).sort();
 
 describe("termbase.json", () => {
-  it("parses and lists exactly the shipped non-English languages", () => {
+  it("parses and lists exactly the shipped non-English languages (the language.json folders)", () => {
     expect(termbase.version).toBe(1);
     expect([...termbase.languages].sort()).toEqual([...LANGS].sort());
     expect(termbase.terms.length).toBeGreaterThanOrEqual(100);
@@ -56,7 +63,7 @@ describe("termbase.json", () => {
     }
   });
 
-  it("gives every term a translation in all six languages, and no other language", () => {
+  it("gives every term a translation in every shipped language (one per language.json), and no other language", () => {
     for (const t of termbase.terms) {
       expect(Object.keys(t.tr).sort(), t.id).toEqual([...LANGS].sort());
       for (const lang of LANGS) {
@@ -152,7 +159,7 @@ describe("termbase.json", () => {
     });
 
     it("matches the language names the picker shows", () => {
-      for (const l of LANGUAGES.filter((x) => x.code !== SOURCE_LANGUAGE)) {
+      for (const l of SHIPPED) {
         expect((termbase.style[l.code] as Record<string, string>).name).toBe(l.name);
       }
     });

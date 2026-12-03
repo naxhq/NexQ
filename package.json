@@ -12,6 +12,9 @@
     "release:dry-run": "node scripts/release.js --dry-run",
     "sync-version": "node scripts/sync-version.js",
     "i18n:check": "node scripts/i18n-check.mjs",
+    "i18n:new": "node scripts/i18n-new.mjs",
+    "i18n:status": "node scripts/i18n-status.mjs",
+    "i18n:missing": "node scripts/i18n-status.mjs --missing",
     "test": "vitest run",
     "test:watch": "vitest"
   },

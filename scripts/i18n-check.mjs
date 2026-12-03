@@ -8,7 +8,10 @@
 //   node scripts/i18n-check.mjs --json out.json    write the report as JSON
 //
 // Catalogs (src/i18n/locales/<lang>/<namespace>.json, English is the source):
-//   - every language has every key of English (100%), and nothing English does not have
+//   - a finished language has every key of English (100%), and nothing English does not have.
+//     A preview language (language.json "preview": true) may have fewer: its missing keys are only
+//     listed as a warning, and the app shows them in English. Everything else is checked for every language.
+//   - every language folder has a valid language.json (code, name, englishName, preview, dir)
 //   - placeholders ({{name}}) and tags (<0>..</0>) match English exactly
 //   - plural keys (key_one, key_other, ...) have the forms that language needs (Intl.PluralRules)
 //   - t("ns:key") calls in the code name keys that exist in English
@@ -28,6 +31,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = path.join(ROOT, "src");
 const LOCALES = path.join(SRC, "i18n", "locales");
 const SOURCE_LANG = "en";
+const LANGUAGE_FILE = "language.json";
 const PLURAL_SUFFIXES = ["zero", "one", "two", "few", "many", "other"];
 
 // ---------------------------------------------------------------- catalogs
@@ -48,7 +52,7 @@ export function tokensOf(text) {
   return found.map((t) => t.replace(/\s+/g, "")).sort();
 }
 
-function pluralBase(key) {
+export function pluralBase(key) {
   const m = key.match(/^(.*)_(zero|one|two|few|many|other)$/);
   return m ? { base: m[1], form: m[2] } : null;
 }
@@ -125,43 +129,106 @@ function readJson(file) {
   return JSON.parse(readFileSync(file, "utf8"));
 }
 
-/** Every language folder: { lang, namespaces: { ns: tree } }. English first. */
+/** The language.json of one folder, or null when it is missing or not JSON. */
+function readLanguageInfo(file) {
+  try {
+    return readJson(file);
+  } catch {
+    return null;
+  }
+}
+
+/** Every language folder: { lang, namespaces: { ns: tree }, info }. English first. `info` is its language.json (not a catalog). */
 export function loadCatalogs(dir = LOCALES) {
   const langs = readdirSync(dir).filter((n) => statSync(path.join(dir, n)).isDirectory());
   langs.sort((a, b) => (a === SOURCE_LANG ? -1 : b === SOURCE_LANG ? 1 : a.localeCompare(b)));
   return langs.map((lang) => {
     const namespaces = {};
     for (const f of readdirSync(path.join(dir, lang))) {
-      if (f.endsWith(".json")) namespaces[f.replace(/\.json$/, "")] = readJson(path.join(dir, lang, f));
+      if (f.endsWith(".json") && f !== LANGUAGE_FILE) namespaces[f.replace(/\.json$/, "")] = readJson(path.join(dir, lang, f));
     }
-    return { lang, namespaces };
+    return { lang, namespaces, info: readLanguageInfo(path.join(dir, lang, LANGUAGE_FILE)) };
   });
 }
 
+/** Problems with one language.json: { kind: "language", detail }. */
+export function checkLanguageInfo(lang, info) {
+  const bad = (detail) => ({ lang, kind: "language", ns: LANGUAGE_FILE.replace(/\.json$/, ""), key: "", detail });
+  if (!info || typeof info !== "object") return [bad("language.json is missing or is not valid JSON")];
+  const out = [];
+  if (info.code !== lang) out.push(bad(`"code" must be "${lang}" (the folder name), not ${JSON.stringify(info.code)}`));
+  for (const key of ["name", "englishName"]) {
+    if (typeof info[key] !== "string" || !info[key].trim()) out.push(bad(`"${key}" must be a non-empty string`));
+  }
+  if (typeof info.preview !== "boolean") out.push(bad('"preview" must be true or false'));
+  if (info.dir !== "ltr" && info.dir !== "rtl") out.push(bad('"dir" must be "ltr" or "rtl"'));
+  return out;
+}
+
+/** The English text a translator needs for a missing key (plural forms English lacks use its _other). */
+function sourceTextFor(en, key) {
+  if (en.has(key)) return en.get(key);
+  const p = pluralBase(key);
+  return p ? (en.get(`${p.base}_other`) ?? en.get(`${p.base}_one`) ?? "") : "";
+}
+
+/**
+ * What one language still has to translate: { total, missing: [{ ns, key, en }] }. `total` counts the
+ * English keys (a plural family is one). An empty value counts as not translated, like in the app.
+ */
+export function languageProgress(source, target) {
+  let total = 0;
+  const missing = [];
+  for (const [ns, tree] of Object.entries(source.namespaces)) {
+    const en = flatten(tree);
+    const bases = new Set([...en.keys()].map((k) => pluralBase(k)?.base).filter(Boolean));
+    total += [...en.keys()].filter((k) => !pluralBase(k) || !bases.has(pluralBase(k).base) || k.endsWith("_other")).length;
+    if (target.lang === SOURCE_LANG) continue;
+    for (const p of compareCatalog(target.lang, ns, tree, target.namespaces[ns] ?? {})) {
+      if (p.kind === "missing" || p.kind === "empty") missing.push({ ns, key: p.key, en: sourceTextFor(en, p.key) });
+    }
+  }
+  return { total, missing };
+}
+
+/**
+ * Check every language against English. `problems` fail the build. `warnings` are keys a preview
+ * language has not translated yet (they show in English), so they never fail it. Placeholder, tag,
+ * plural-form and extra-key problems always fail, preview or not.
+ */
 export function checkCatalogs(catalogs) {
   const source = catalogs.find((c) => c.lang === SOURCE_LANG);
-  if (!source) return { problems: [{ lang: SOURCE_LANG, kind: "missing", ns: "*", key: "", detail: "no English catalog" }], coverage: {} };
+  if (!source) return { problems: [{ lang: SOURCE_LANG, kind: "missing", ns: "*", key: "", detail: "no English catalog" }], warnings: [], coverage: {} };
   const problems = [];
+  const warnings = [];
   const coverage = {};
   for (const cat of catalogs) {
-    let have = 0;
-    let total = 0;
+    if ("info" in cat) problems.push(...checkLanguageInfo(cat.lang, cat.info));
+    const lenient = cat.lang !== SOURCE_LANG && cat.info?.preview === true;
     for (const [ns, tree] of Object.entries(source.namespaces)) {
       const target = cat.namespaces[ns] ?? {};
+      const found = [];
       if (!cat.namespaces[ns] && cat.lang !== SOURCE_LANG && flatten(tree).size > 0) {
-        problems.push({ lang: cat.lang, kind: "missing", ns, key: "*", detail: "whole namespace" });
+        found.push({ lang: cat.lang, kind: "missing", ns, key: "*", detail: "whole namespace" });
       }
-      for (const p of compareCatalog(cat.lang, ns, tree, target)) problems.push({ lang: cat.lang, ...p });
-      const keys = [...flatten(tree).keys()];
-      total += keys.length;
-      have += keys.filter((k) => flatten(target).has(k) || (pluralBase(k) && [...flatten(target).keys()].some((t) => t.startsWith(pluralBase(k).base + "_")))).length;
+      for (const p of compareCatalog(cat.lang, ns, tree, target)) found.push({ lang: cat.lang, ...p });
+      for (const p of found) {
+        if (!lenient || (p.kind !== "missing" && p.kind !== "empty")) problems.push(p);
+        else if (p.key !== "*") warnings.push(p); // the "whole namespace" line would only count its keys twice
+      }
     }
     for (const ns of Object.keys(cat.namespaces)) {
       if (!source.namespaces[ns]) problems.push({ lang: cat.lang, kind: "extra", ns, key: "*", detail: "namespace not in English" });
     }
-    coverage[cat.lang] = total ? Math.round((have / total) * 1000) / 10 : 100;
+    const { total, missing } = languageProgress(source, cat);
+    coverage[cat.lang] = total ? Math.round(((total - new Set(missing.map((m) => `${m.ns}:${pluralFamily(m.key)}`)).size) / total) * 1000) / 10 : 100;
   }
-  return { problems, coverage };
+  return { problems, warnings, coverage };
+}
+
+/** The key with a plural suffix taken off, so the forms of one family count once. */
+function pluralFamily(key) {
+  return pluralBase(key)?.base ?? key;
 }
 
 // ---------------------------------------------------------------- code scan
@@ -633,7 +700,7 @@ export function main(argv = process.argv.slice(2)) {
   const jsonIdx = argv.indexOf("--json");
   const catalogs = loadCatalogs();
   const files = walk(SRC);
-  const { problems, coverage } = checkCatalogs(catalogs);
+  const { problems, warnings, coverage } = checkCatalogs(catalogs);
   const uses = findMissingKeyUses(files, catalogs);
   const hits = scanLiterals(files);
   const logic = scanLogicStrings(files);
@@ -641,6 +708,12 @@ export function main(argv = process.argv.slice(2)) {
   console.log("Catalogs");
   for (const [lang, pct] of Object.entries(coverage)) console.log(`  ${lang.padEnd(6)} ${pct}% of English keys`);
   for (const p of problems) console.log(`  ${p.lang} ${p.ns}:${p.key} ${p.kind}${p.detail ? ` (${p.detail})` : ""}`);
+  const notYet = {};
+  for (const w of warnings) notYet[w.lang] = (notYet[w.lang] ?? 0) + 1;
+  for (const [lang, n] of Object.entries(notYet)) {
+    console.log(`  ${lang}: ${n} not translated yet, shown in English (preview language; npm run i18n:status ${lang})`);
+  }
+  if (list) for (const w of warnings) console.log(`  ${w.lang} ${w.ns}:${w.key} not translated yet`);
   for (const u of uses) console.log(`  ${u.file}:${u.line} uses a key English does not have: ${u.key}`);
   if (!problems.length && !uses.length) console.log("  no problems");
 
@@ -666,7 +739,7 @@ export function main(argv = process.argv.slice(2)) {
   if (jsonIdx >= 0 && argv[jsonIdx + 1]) {
     writeFileSync(
       argv[jsonIdx + 1],
-      JSON.stringify({ coverage, problems, missingKeyUses: uses, rawLiterals: hits, byFolder: folders, logicStrings: logic, logicByFolder: logicFolders, proseCandidates: prose }, null, 2),
+      JSON.stringify({ coverage, problems, warnings, missingKeyUses: uses, rawLiterals: hits, byFolder: folders, logicStrings: logic, logicByFolder: logicFolders, proseCandidates: prose }, null, 2),
     );
   }
   const failed = problems.length > 0 || uses.length > 0 || (strictLiterals && (hits.length > 0 || logic.length > 0));
