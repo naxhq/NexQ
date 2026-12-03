@@ -8,6 +8,9 @@ import {
   exportMeetingScenario,
   getScenarioExportFormat,
 } from "../../lib/export";
+import { Tooltip } from "../../ui";
+import { useT } from "../../i18n";
+import { KeyActionTip } from "../KeyActionTip";
 import { Download, FileText, Subtitles, Braces, ChevronDown, Loader2 } from "lucide-react";
 
 interface ExportDropdownProps {
@@ -23,6 +26,7 @@ interface ExportOption {
 }
 
 export function ExportDropdown({ meeting }: ExportDropdownProps) {
+  const t = useT("meeting");
   const [isOpen, setIsOpen] = useState(false);
   const [loadingKey, setLoadingKey] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -61,26 +65,26 @@ export function ExportDropdown({ meeting }: ExportDropdownProps) {
 
   const baseOptions: ExportOption[] = [
     {
-      label: "Markdown",
-      description: "Full transcript + summary",
+      label: t("export.formats.markdown.label"),
+      description: t("export.formats.markdown.description"),
       icon: <FileText className="h-3.5 w-3.5" />,
       action: () => exportMeetingAsMarkdown(meeting),
     },
     {
-      label: "SRT Subtitles",
-      description: "Timed subtitle file",
+      label: t("export.formats.srt.label"),
+      description: t("export.formats.srt.description"),
       icon: <Subtitles className="h-3.5 w-3.5" />,
       action: () => exportMeetingAsSRT(meeting),
     },
     {
-      label: "WebVTT Subtitles",
-      description: "Timed captions for web players",
+      label: t("export.formats.vtt.label"),
+      description: t("export.formats.vtt.description"),
       icon: <Subtitles className="h-3.5 w-3.5" />,
       action: () => exportMeetingAsVTT(meeting),
     },
     {
-      label: "JSON",
-      description: "Structured data export",
+      label: t("export.formats.json.label"),
+      description: t("export.formats.json.description"),
       icon: <Braces className="h-3.5 w-3.5" />,
       action: () => exportMeetingAsJSON(meeting),
     },
@@ -91,7 +95,7 @@ export function ExportDropdown({ meeting }: ExportDropdownProps) {
         ...baseOptions,
         {
           label: scenarioFmt.label,
-          description: `Formatted for ${meeting.ai_scenario?.replace(/_/g, " ")}`,
+          description: t("export.formattedFor", { scenario: meeting.ai_scenario?.replace(/_/g, " ") }),
           icon: <Download className="h-3.5 w-3.5" />,
           action: () => exportMeetingScenario(meeting),
           variant: "scenario",
@@ -103,34 +107,36 @@ export function ExportDropdown({ meeting }: ExportDropdownProps) {
 
   return (
     <div className="relative" ref={dropdownRef}>
+      <Tooltip content={<KeyActionTip name={t("export.button")} effect={t("help.export")} />}>
       <button
         onClick={() => setIsOpen((v) => !v)}
         disabled={isLoading}
         className="flex items-center gap-1.5 rounded-lg border border-border/30 bg-secondary/30 px-3 py-1.5 text-xs font-medium text-foreground/70 transition-all duration-150 hover:bg-secondary/50 hover:text-foreground disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
         aria-haspopup="true"
         aria-expanded={isOpen}
-        aria-label="Export meeting"
+        aria-label={t("export.meeting")}
       >
         {isLoading ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
         ) : (
           <Download className="h-3.5 w-3.5" />
         )}
-        Export
+        {t("export.button")}
         <ChevronDown
           className={`h-3 w-3 transition-transform duration-150 ${isOpen ? "rotate-180" : ""}`}
         />
       </button>
+      </Tooltip>
 
       {isOpen && (
         <div
           className="absolute right-0 top-full z-50 mt-1.5 w-52 overflow-hidden rounded-xl border border-border/30 bg-card shadow-xl shadow-black/20"
           role="menu"
-          aria-label="Export options"
+          aria-label={t("export.options")}
         >
           <div className="px-3 py-2 border-b border-border/20">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/40">
-              Export as
+              {t("export.exportAs")}
             </p>
           </div>
 

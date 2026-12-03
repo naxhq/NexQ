@@ -7,6 +7,9 @@ import { useAudioPlayerStore } from "../../stores/audioPlayerStore";
 import { Bookmark, Trash2, Pencil, Sparkles, Check, X, Loader2 } from "lucide-react";
 import { formatTimestamp, formatRelativeTime } from "../../lib/utils";
 import { relMs } from "../../lib/time";
+import i18n, { useT } from "../../i18n";
+import { Tooltip } from "../../ui";
+import { KeyActionTip } from "../KeyActionTip";
 
 interface BookmarksTabProps {
   meeting: Meeting;
@@ -16,6 +19,7 @@ interface BookmarksTabProps {
 }
 
 export function BookmarksTab({ meeting, onBookmarkUpdated, onNavigateToBookmark, suggestions }: BookmarksTabProps) {
+  const t = useT("meeting");
   const bookmarks = meeting.bookmarks ?? [];
   const meetingStartMs = new Date(meeting.start_time).getTime();
   const hasSuggestions = suggestions && suggestions.suggestions.length > 0;
@@ -25,29 +29,31 @@ export function BookmarksTab({ meeting, onBookmarkUpdated, onNavigateToBookmark,
     return (
       <div className="flex flex-col items-center justify-center py-16 text-muted-foreground/50">
         <Bookmark className="mb-3 h-6 w-6" />
-        <p className="text-xs font-medium">No bookmarks yet</p>
+        <p className="text-xs font-medium">{t("bookmarks.none")}</p>
         <p className="mt-1 text-[11px] text-muted-foreground/40">
-          You can add bookmarks from the Transcript tab
+          {t("bookmarks.noneHint")}
         </p>
         {suggestions && (
-          <button
-            type="button"
-            onClick={suggestions.isSuggesting ? suggestions.cancel : suggestions.suggest}
-            disabled={!canSuggest && !suggestions.isSuggesting}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-dashed border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/10 hover:border-primary/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-          >
-            {suggestions.isSuggesting ? (
-              <>
-                <Loader2 className="h-3 w-3 animate-spin" />
-                Analyzing...
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-3 w-3" />
-                Suggest Bookmarks
-              </>
-            )}
-          </button>
+          <Tooltip content={<KeyActionTip name={t("bookmarks.suggestAll")} effect={t("help.bookmarkSuggest")} />}>
+            <button
+              type="button"
+              onClick={suggestions.isSuggesting ? suggestions.cancel : suggestions.suggest}
+              disabled={!canSuggest && !suggestions.isSuggesting}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-dashed border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/10 hover:border-primary/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            >
+              {suggestions.isSuggesting ? (
+                <>
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  {t("bookmarks.analyzing")}
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-3 w-3" />
+                  {t("bookmarks.suggestAll")}
+                </>
+              )}
+            </button>
+          </Tooltip>
         )}
         {suggestions?.error && (
           suggestions.error.startsWith("info:") ? (
@@ -69,27 +75,29 @@ export function BookmarksTab({ meeting, onBookmarkUpdated, onNavigateToBookmark,
       {/* Top bar with count + suggest button */}
       <div className="mb-2 flex items-center justify-between px-1">
         <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/40">
-          {bookmarks.length} bookmark{bookmarks.length !== 1 ? "s" : ""}
+          {t("bookmarks.count", { count: bookmarks.length })}
         </span>
         {suggestions && (
-          <button
-            type="button"
-            onClick={suggestions.isSuggesting ? suggestions.cancel : suggestions.suggest}
-            disabled={!canSuggest && !suggestions.isSuggesting}
-            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-medium text-primary transition-colors hover:bg-primary/10 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-          >
-            {suggestions.isSuggesting ? (
-              <>
-                <Loader2 className="h-2.5 w-2.5 animate-spin" />
-                Analyzing...
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-2.5 w-2.5" />
-                Suggest
-              </>
-            )}
-          </button>
+          <Tooltip content={<KeyActionTip name={t("bookmarks.suggestAll")} effect={t("help.bookmarkSuggest")} />}>
+            <button
+              type="button"
+              onClick={suggestions.isSuggesting ? suggestions.cancel : suggestions.suggest}
+              disabled={!canSuggest && !suggestions.isSuggesting}
+              className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-medium text-primary transition-colors hover:bg-primary/10 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            >
+              {suggestions.isSuggesting ? (
+                <>
+                  <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                  {t("bookmarks.analyzing")}
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-2.5 w-2.5" />
+                  {t("bookmarks.suggest")}
+                </>
+              )}
+            </button>
+          </Tooltip>
         )}
       </div>
 
@@ -140,6 +148,7 @@ function SuggestionsSection({
   suggestions: BookmarkSuggestionsState;
   meetingStartMs: number;
 }) {
+  const t = useT("meeting");
   return (
     <div className="mb-3 rounded-xl border border-dashed border-primary/25 bg-primary/[0.03] p-2.5">
       {/* Header */}
@@ -147,7 +156,7 @@ function SuggestionsSection({
         <div className="flex items-center gap-1.5">
           <Sparkles className="h-3 w-3 text-primary/60" />
           <span className="text-[10px] font-semibold uppercase tracking-wider text-primary/60">
-            AI Suggestions
+            {t("bookmarks.aiSuggestions")}
           </span>
           <span className="rounded-full bg-primary/10 px-1.5 py-px text-[9px] font-bold text-primary/70">
             {suggestions.suggestions.length}
@@ -159,7 +168,7 @@ function SuggestionsSection({
           className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-medium text-success transition-colors hover:bg-success/10 cursor-pointer"
         >
           <Check className="h-2.5 w-2.5" />
-          Accept All
+          {t("bookmarks.acceptAll")}
         </button>
       </div>
 
@@ -186,22 +195,26 @@ function SuggestionsSection({
 
               {/* Accept / Dismiss buttons */}
               <div className="flex shrink-0 items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                <button
-                  type="button"
-                  onClick={() => suggestions.acceptSuggestion(index)}
-                  className="rounded-md p-1 text-success/60 hover:text-success hover:bg-success/10 transition-colors cursor-pointer"
-                  title="Accept suggestion"
-                >
-                  <Check className="h-3 w-3" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => suggestions.dismissSuggestion(index)}
-                  className="rounded-md p-1 text-muted-foreground/40 hover:text-foreground/60 hover:bg-secondary/30 transition-colors cursor-pointer"
-                  title="Dismiss suggestion"
-                >
-                  <X className="h-3 w-3" />
-                </button>
+                <Tooltip content={<KeyActionTip name={t("bookmarks.accept")} effect={t("help.bookmarkAccept")} />}>
+                  <button
+                    type="button"
+                    onClick={() => suggestions.acceptSuggestion(index)}
+                    className="rounded-md p-1 text-success/60 hover:text-success hover:bg-success/10 transition-colors cursor-pointer"
+                    aria-label={t("bookmarks.accept")}
+                  >
+                    <Check className="h-3 w-3" />
+                  </button>
+                </Tooltip>
+                <Tooltip content={<KeyActionTip name={t("bookmarks.dismiss")} effect={t("help.bookmarkDismiss")} />}>
+                  <button
+                    type="button"
+                    onClick={() => suggestions.dismissSuggestion(index)}
+                    className="rounded-md p-1 text-muted-foreground/40 hover:text-foreground/60 hover:bg-secondary/30 transition-colors cursor-pointer"
+                    aria-label={t("bookmarks.dismiss")}
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </Tooltip>
               </div>
             </div>
           );
@@ -228,6 +241,7 @@ function BookmarkRow({
   onBookmarkUpdated,
   onNavigateToBookmark,
 }: BookmarkRowProps) {
+  const t = useT("meeting");
   const isPlaying = useAudioPlayerStore((s) => s.isPlaying);
   const seekToTimestamp = useAudioPlayerStore((s) => s.seekToTimestamp);
   const [editing, setEditing] = useState(false);
@@ -273,7 +287,7 @@ function BookmarkRow({
       setEditing(false);
     } catch (err) {
       console.error("[BookmarksTab] Failed to update bookmark:", err);
-      showToast("Failed to update bookmark note", "error");
+      showToast(i18n.t("meeting:bookmarks.updateFailed"), "error");
     } finally {
       setSaving(false);
     }
@@ -286,7 +300,7 @@ function BookmarkRow({
       onBookmarkUpdated(updated);
     } catch (err) {
       console.error("[BookmarksTab] Failed to delete bookmark:", err);
-      showToast("Failed to delete bookmark", "error");
+      showToast(i18n.t("meeting:bookmarks.deleteFailed"), "error");
     }
   }, [bookmark.id, allBookmarks, onBookmarkUpdated]);
 
@@ -306,19 +320,20 @@ function BookmarkRow({
   return (
     <div className="group flex items-start gap-2.5 rounded-xl px-3 py-2.5 hover:bg-secondary/20 transition-colors">
       {/* Timestamp chip — clickable */}
-      <button
-        type="button"
-        onClick={() => {
-          onNavigateToBookmark?.(bookmark);
-          if (isPlaying) seekToTimestamp(bookmark.timestamp_ms);
-        }}
-        className="mt-0.5 shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 transition-colors hover:bg-primary/20 cursor-pointer"
-        title="Go to this moment in transcript"
-      >
-        <span className="tabular-nums text-[10px] font-semibold text-primary">
-          {formatTimestamp(relativeMs)}
-        </span>
-      </button>
+      <Tooltip content={t("bookmarks.goTo")}>
+        <button
+          type="button"
+          onClick={() => {
+            onNavigateToBookmark?.(bookmark);
+            if (isPlaying) seekToTimestamp(bookmark.timestamp_ms);
+          }}
+          className="mt-0.5 shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 transition-colors hover:bg-primary/20 cursor-pointer"
+        >
+          <span className="tabular-nums text-[10px] font-semibold text-primary">
+            {formatTimestamp(relativeMs)}
+          </span>
+        </button>
+      </Tooltip>
 
       {/* Content — inline editable note */}
       <div className="min-w-0 flex-1">
@@ -332,21 +347,22 @@ function BookmarkRow({
             onKeyDown={handleKeyDown}
             disabled={saving}
             className="w-full rounded-md border border-border/50 bg-background/50 px-2 py-1 text-xs leading-relaxed text-foreground/80 outline-none focus:border-ring focus:ring-1 focus:ring-primary/20 disabled:opacity-50"
-            placeholder="Add a note..."
+            placeholder={t("bookmarks.notePlaceholder")}
           />
         ) : (
-          <button
-            type="button"
-            onClick={startEditing}
-            className="w-full text-left cursor-pointer rounded-md px-1 py-0.5 -mx-1 transition-colors hover:bg-secondary/30"
-            title="Click to edit note"
-          >
-            {bookmark.note ? (
-              <span className="text-xs leading-relaxed text-foreground/80">{bookmark.note}</span>
-            ) : (
-              <span className="text-xs italic text-muted-foreground/40">No note — click to add</span>
-            )}
-          </button>
+          <Tooltip content={t("bookmarks.clickToEdit")}>
+            <button
+              type="button"
+              onClick={startEditing}
+              className="w-full text-left cursor-pointer rounded-md px-1 py-0.5 -mx-1 transition-colors hover:bg-secondary/30"
+            >
+              {bookmark.note ? (
+                <span className="text-xs leading-relaxed text-foreground/80">{bookmark.note}</span>
+              ) : (
+                <span className="text-xs italic text-muted-foreground/40">{t("bookmarks.noNote")}</span>
+              )}
+            </button>
+          </Tooltip>
         )}
         <p className="mt-0.5 text-[10px] text-muted-foreground/35">
           {formatRelativeTime(bookmark.created_at)}
@@ -356,22 +372,26 @@ function BookmarkRow({
       {/* Actions — visible on hover */}
       {!editing && (
         <div className="flex shrink-0 items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-          <button
-            type="button"
-            onClick={startEditing}
-            className="rounded-md p-1 text-muted-foreground/40 hover:text-foreground/60 hover:bg-secondary/30 transition-colors cursor-pointer"
-            title="Edit note"
-          >
-            <Pencil className="h-3 w-3" />
-          </button>
-          <button
-            type="button"
-            onClick={handleDelete}
-            className="rounded-md p-1 text-muted-foreground/40 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
-            title="Delete bookmark"
-          >
-            <Trash2 className="h-3 w-3" />
-          </button>
+          <Tooltip content={t("bookmarks.editNote")}>
+            <button
+              type="button"
+              onClick={startEditing}
+              className="rounded-md p-1 text-muted-foreground/40 hover:text-foreground/60 hover:bg-secondary/30 transition-colors cursor-pointer"
+              aria-label={t("bookmarks.editNote")}
+            >
+              <Pencil className="h-3 w-3" />
+            </button>
+          </Tooltip>
+          <Tooltip content={<KeyActionTip name={t("bookmarks.delete")} effect={t("help.bookmarkDelete")} />}>
+            <button
+              type="button"
+              onClick={handleDelete}
+              className="rounded-md p-1 text-muted-foreground/40 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer"
+              aria-label={t("bookmarks.delete")}
+            >
+              <Trash2 className="h-3 w-3" />
+            </button>
+          </Tooltip>
         </div>
       )}
     </div>

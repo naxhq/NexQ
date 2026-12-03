@@ -34,6 +34,7 @@ import { VersionsPanel } from "./VersionsPanel";
 import { CompareVersions } from "./CompareVersions";
 import { RetranscribeDialog } from "./RetranscribeDialog";
 import { ConfirmDialog } from "../../ui";
+import i18n, { useT } from "../../i18n";
 import { SummaryView } from "./SummaryView";
 import { AIInteractionLog } from "./AIInteractionLog";
 import { SpeakersTab } from "./SpeakersTab";
@@ -54,6 +55,7 @@ interface MeetingDetailsProps {
 }
 
 export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
+  const t = useT("meeting");
   const [meeting, setMeeting] = useState<Meeting | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -111,7 +113,7 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
       if (demoMeeting) {
         setMeeting(demoMeeting);
       } else {
-        setError("Demo meeting not found");
+        setError(i18n.t("meeting:container.demoNotFound"));
       }
       setLoading(false);
       return;
@@ -121,7 +123,7 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
       const data = await getMeeting(meetingId);
       setMeeting(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load meeting");
+      setError(err instanceof Error ? err.message : i18n.t("meeting:container.loadFailed"));
     } finally {
       setLoading(false);
     }
@@ -467,7 +469,7 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
     },
     onGone: () => {
       if (isDemoActive) return;
-      showToast("This meeting was removed by the clean-up you set in Settings", "info");
+      showToast(i18n.t("meeting:container.removedByCleanup"), "info");
       onBack();
     },
   });
@@ -483,7 +485,7 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
     if (isDemoActive) return;
     renameSpeaker(meetingId, speakerKey, name).catch((err) => {
       console.error("[MeetingDetails] Failed to save the speaker name:", err);
-      showToast("Couldn't save the speaker name", "error");
+      showToast(i18n.t("meeting:container.speakerSaveFailed"), "error");
     });
   }, [meetingId, isDemoActive]);
 
@@ -506,7 +508,7 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2">
         <Loader2 className="h-5 w-5 animate-spin text-primary" />
-        <p className="text-xs text-muted-foreground">Loading meeting data...</p>
+        <p className="text-xs text-muted-foreground">{t("container.loading")}</p>
       </div>
     );
   }
@@ -514,8 +516,8 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
   if (error || !meeting) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2">
-        <p className="text-xs text-red-400">{error || "Meeting not found"}</p>
-        <button onClick={onBack} className="text-xs text-primary hover:underline cursor-pointer">Go back</button>
+        <p className="text-xs text-red-400">{error || t("container.notFound")}</p>
+        <button onClick={onBack} className="text-xs text-primary hover:underline cursor-pointer">{t("container.goBack")}</button>
       </div>
     );
   }
@@ -632,7 +634,7 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
             otherTaskRunning={otherAiBusy}
             unavailableReason={
               meeting.transcript.length === 0 && !meeting.summary
-                ? "This meeting has no transcript to ask about"
+                ? t("container.noTranscriptToAsk")
                 : null
             }
           />
@@ -712,10 +714,10 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
       />
       <ConfirmDialog
         open={offerSummary !== null && !!meeting.summary}
-        title="Regenerate the summary?"
-        body={offerSummary ? `You switched to "${offerSummary.label}". The summary was written from the transcript you had before.` : undefined}
-        confirmLabel="Regenerate summary"
-        cancelLabel="Not now"
+        title={t("container.regenerate.title")}
+        body={offerSummary ? t("container.regenerate.body", { label: offerSummary.label }) : undefined}
+        confirmLabel={t("container.regenerate.confirm")}
+        cancelLabel={t("container.regenerate.cancel")}
         onConfirm={() => {
           setOfferSummary(null);
           setActiveTab("summary");

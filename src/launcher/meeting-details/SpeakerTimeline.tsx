@@ -3,6 +3,7 @@ import type { TranscriptSegment, SpeakerIdentity } from "../../lib/types";
 import { formatTimestamp } from "../../lib/utils";
 import { effectiveText } from "../../lib/transcriptText";
 import { useAudioPlayerStore } from "../../stores/audioPlayerStore";
+import { Tooltip } from "../../ui";
 
 interface SpeakerTimelineProps {
   segments: TranscriptSegment[];
@@ -178,12 +179,11 @@ export function SpeakerTimeline({
           return (
             <div key={speaker.id} className="flex items-center gap-1.5">
               {/* Speaker name */}
-              <span
-                className="w-[60px] shrink-0 truncate text-[10px] font-medium text-muted-foreground/60 text-right"
-                title={speaker.display_name}
-              >
-                {speaker.display_name}
-              </span>
+              <Tooltip content={speaker.display_name}>
+                <span className="w-[60px] shrink-0 truncate text-[10px] font-medium text-muted-foreground/60 text-right">
+                  {speaker.display_name}
+                </span>
+              </Tooltip>
 
               {/* Timeline bar */}
               <div className="relative h-4 flex-1 overflow-hidden rounded-sm bg-secondary/15">
