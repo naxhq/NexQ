@@ -1,0 +1,154 @@
+{
+  "panel": {
+    "title": "Journal des appels IA",
+    "close": "Fermer",
+    "closeEsc": "Fermer (Esc)",
+    "closeLabel": "Fermer le journal des appels IA",
+    "clearAll": "Tout effacer",
+    "export": "Exporter",
+    "exportTranscript": "Exporter la transcription",
+    "exportTranslatedTxt": "Transcription traduite (.txt)",
+    "exportBilingualTxt": "Transcription bilingue (.txt)",
+    "exportBilingualMd": "Transcription bilingue (.md)",
+    "copyToClipboard": "Copier dans le Presse-papiers",
+    "copied": "Copié dans le Presse-papiers",
+    "exportDownloaded": "Exportation téléchargée",
+    "exportFailed": "Échec de l'exportation : {{error}}",
+    "translating": "Traduction en {{lang}}…",
+    "empty": "Aucun appel IA pour l'instant",
+    "noMatch": "Aucun appel ne correspond au filtre",
+    "pickEntry": "Cliquez sur une entrée pour voir les détails du prompt"
+  },
+  "help": {
+    "export": "Enregistre la transcription traduite ou bilingue de cette réunion dans un fichier, ou la copie dans le Presse-papiers.",
+    "clearAll": "Tout effacer. Supprime tous les appels de ce journal ; les réponses de votre réunion restent."
+  },
+  "filter": {
+    "all": "Tous",
+    "assist": "Aider",
+    "say": "Dire",
+    "short": "Raccourcir",
+    "followUp": "Suivi",
+    "recap": "Récapitulatif",
+    "ask": "Demander",
+    "errors": "Erreurs"
+  },
+  "stats": {
+    "calls": "Appels",
+    "avg": "Moy.",
+    "avgResponse": "Réponse moy.",
+    "firstWord": "Premier mot",
+    "tokens": "Jetons",
+    "errors": "Erreurs"
+  },
+  "mode": {
+    "Assist": "Aider",
+    "WhatToSay": "Dire",
+    "Shorten": "Raccourcir",
+    "FollowUp": "Suivi",
+    "Recap": "Récapitulatif",
+    "AskQuestion": "Demander",
+    "MeetingSummary": "Résumé",
+    "ActionItemsExtraction": "Tâches",
+    "BookmarkSuggestions": "Signets",
+    "MeetingAsk": "Question sur la réunion"
+  },
+  "source": {
+    "transcript": {
+      "letter": "T",
+      "name": "Transcription"
+    },
+    "rag": {
+      "letter": "R",
+      "name": "Extraits de documents"
+    },
+    "instructions": {
+      "letter": "I",
+      "name": "Instructions"
+    },
+    "question": {
+      "letter": "Q",
+      "name": "Question"
+    }
+  },
+  "entry": {
+    "answeredIn": "Réponse en {{total}}",
+    "answeredInFirst": "Réponse en {{total}} : premiers mots après {{first}}",
+    "temperature": "Température : {{value}}"
+  },
+  "usage": {
+    "cached": "{{tokens}} en cache",
+    "written": "{{tokens}} écrits",
+    "in": "{{tokens}} en entrée",
+    "inCached": "{{tokens}} en entrée ({{cache}})",
+    "out": "{{tokens}} en sortie",
+    "outThinking": "{{tokens}} en sortie ({{thinking}} de réflexion)"
+  },
+  "prompt": {
+    "view": {
+      "structured": "Structuré",
+      "raw": "Brut"
+    },
+    "budget": {
+      "actual": "Réel :",
+      "scope": "Portée :",
+      "sessionPrompt": "Prompt de session",
+      "sessionPromptNote": "(envoyé une fois au début de la session)",
+      "sentThisRequest": "Envoyé pour cette requête",
+      "approx": "≈ {{n}}",
+      "tokens": "Jetons :",
+      "system": "Système",
+      "transcript": "Transcription",
+      "rag": "RAG",
+      "estimate": "≈ estimation"
+    },
+    "rag": {
+      "chunkCount_one": "{{count}} segment",
+      "chunkCount_many": "{{count}} de segments",
+      "chunkCount_other": "{{count}} segments",
+      "noneRelevant": "0 pertinent",
+      "title": "SEGMENTS RAG",
+      "query": "Requête :",
+      "chunkOf": "{{source}} (segment {{index}})",
+      "filtered_one": "{{count}} segment filtré (sous le seuil)",
+      "filtered_many": "{{count}} de segments filtrés (sous le seuil)",
+      "filtered_other": "{{count}} segments filtrés (sous le seuil)",
+      "noneFound": "Aucun segment pertinent trouvé",
+      "belowThreshold_one": "({{count}} candidat sous le seuil)",
+      "belowThreshold_many": "({{count}} de candidats sous le seuil)",
+      "belowThreshold_other": "({{count}} candidats sous le seuil)"
+    },
+    "section": {
+      "systemPrompt": "PROMPT SYSTÈME",
+      "userMessage": "MESSAGE UTILISATEUR",
+      "response": "RÉPONSE",
+      "responseStreaming": "RÉPONSE (diffusion en cours…)"
+    },
+    "badge": {
+      "system": "Système",
+      "response": "Réponse",
+      "instruction": "Instruction",
+      "modeInstruction": "Instruction de mode",
+      "context": "Contexte",
+      "documentContext": "Contexte des documents",
+      "segments_one": "{{count}} segment",
+      "segments_many": "{{count}} de segments",
+      "segments_other": "{{count}} segments",
+      "transcript": "Transcription",
+      "question": "Question",
+      "confidence": "{{percent}} % de confiance",
+      "detected": "Détecté",
+      "toShorten": "À raccourcir",
+      "section": "Section"
+    },
+    "raw": {
+      "system": "Message système",
+      "user": "Message utilisateur",
+      "response": "Réponse",
+      "streaming": "diffusion en cours…"
+    },
+    "empty": "(vide)",
+    "copySection": "Copier la section",
+    "copyFailed": "Copie impossible, essayez de sélectionner le texte manuellement"
+  }
+}

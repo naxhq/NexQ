@@ -1,0 +1,227 @@
+{
+  "banner": {
+    "inUse": "Utilisé : {{provider}}",
+    "fastDeep": "Rapide : {{fast}} · Approfondi : {{deep}}",
+    "noModel": "aucun modèle sélectionné",
+    "setupHint": "Sélectionnez un fournisseur, testez la connexion et chargez les modèles ci-dessous",
+    "usingThis": "NexQ répond avec ce fournisseur"
+  },
+  "providerCard": {
+    "inUse": "Utilisé",
+    "aria": "{{name}}, {{status}}, {{use}}",
+    "ariaInUse": "utilisé",
+    "ariaNotInUse": "non utilisé"
+  },
+  "status": {
+    "checking": "Vérification…",
+    "ready": "Prêt",
+    "notRunning": "Non démarré",
+    "noKey": "Pas de clé",
+    "notSetUp": "Non configuré"
+  },
+  "providers": {
+    "title": "Fournisseurs d'API et locaux",
+    "description": "Choisissez un fournisseur pour voir ses détails. Cliquez sur « Utiliser » pour en faire celui avec lequel NexQ répond.",
+    "ollama": {
+      "description": "Modèles locaux via Ollama",
+      "help": "Exécute les modèles sur ce PC via Ollama, donc rien ne quitte votre ordinateur. Ollama doit être en cours d'exécution."
+    },
+    "lm_studio": {
+      "description": "Modèles locaux via LM Studio",
+      "help": "Exécute les modèles sur ce PC via LM Studio, donc rien ne quitte votre ordinateur. Démarrez d'abord le serveur local de LM Studio."
+    },
+    "openai": {
+      "description": "GPT-4o, GPT-4, etc.",
+      "help": "Envoie vos prompts à OpenAI avec votre propre clé d'API. Réponses de qualité, mais le texte quitte ce PC et vous payez à l'usage."
+    },
+    "anthropic": {
+      "description": "Claude Sonnet, Opus, Haiku",
+      "help": "Envoie vos prompts à Anthropic avec votre propre clé d'API. C'est l'API payante ; la carte d'abonnement Claude ci-dessus utilise votre connexion à la place."
+    },
+    "groq": {
+      "description": "Inférence ultra-rapide",
+      "help": "Envoie vos prompts à Groq avec votre propre clé d'API. Réponses très rapides, idéales pour les réunions en direct ; le texte quitte ce PC."
+    },
+    "gemini": {
+      "description": "Gemini Pro, Flash",
+      "help": "Envoie vos prompts à Google Gemini avec votre propre clé d'API. Le texte quitte ce PC et vous payez à l'usage."
+    },
+    "openrouter": {
+      "description": "Passerelle multifournisseur",
+      "help": "Une seule clé donne accès aux modèles de nombreuses entreprises. Les prix varient selon le modèle, et le texte passe par OpenRouter avant d'arriver au créateur du modèle."
+    },
+    "custom": {
+      "description": "Votre propre point de terminaison",
+      "help": "Tout serveur qui parle le format de chat OpenAI, comme un serveur que vous hébergez vous-même. Vous indiquez l'adresse et, si besoin, un jeton."
+    }
+  },
+  "viewing": {
+    "line": "Affichage de {{viewing}}. NexQ utilise {{inUse}}.",
+    "use": "Utiliser {{provider}}"
+  },
+  "use": {
+    "button": "Utiliser {{provider}} pour les réponses de l'IA",
+    "help": "Fait de {{provider}} le fournisseur avec lequel NexQ répond, maintenant et dans vos prochaines réunions. La pastille du pied de page change aussi."
+  },
+  "apiKey": {
+    "title": "Clé d'API",
+    "label": "Clé d'API",
+    "description": "Stockée de façon sécurisée dans le trousseau de votre système",
+    "help": "La clé est conservée dans le Gestionnaire d'informations d'identification de Windows, jamais dans un fichier de paramètres, et n'est envoyée qu'à {{provider}}. Elle est enregistrée quand vous quittez le champ.",
+    "default": "Vide",
+    "placeholder": "Saisissez la clé d'API {{provider}}",
+    "show": "Afficher la clé d'API",
+    "hide": "Masquer la clé d'API"
+  },
+  "custom": {
+    "title": "Fournisseur personnalisé",
+    "baseUrl": {
+      "label": "URL de base",
+      "help": "L'adresse de votre serveur, se terminant en général par /v1. NexQ ajoute lui-même le chemin du chat.",
+      "default": "Vide"
+    },
+    "authType": {
+      "label": "Type d'authentification",
+      "help": "La façon dont votre serveur veut savoir qui vous êtes. Choisissez Aucun pour un serveur local qui n'a pas besoin de clé.",
+      "none": "Aucun",
+      "bearer": "Jeton Bearer",
+      "apiKey": "En-tête de clé d'API"
+    },
+    "token": {
+      "bearerLabel": "Jeton",
+      "apiKeyLabel": "Clé d'API",
+      "help": "Stocké dans le trousseau de votre système et envoyé uniquement à l'adresse ci-dessus. Les espaces autour sont supprimés.",
+      "bearerPlaceholder": "Jeton Bearer…",
+      "apiKeyPlaceholder": "Clé d'API…"
+    }
+  },
+  "local": {
+    "ollama": "Nécessite Ollama en cours d'exécution sur localhost:11434",
+    "lmStudio": "Nécessite LM Studio en cours d'exécution sur localhost:1234"
+  },
+  "connection": {
+    "title": "Connexion",
+    "success": "Connexion réussie",
+    "failed": "Échec de la connexion",
+    "test": {
+      "label": "Tester la connexion",
+      "description": "Vérifiez l'adresse et la clé avant de vous y fier",
+      "button": "Tester la connexion",
+      "help": "Envoie une toute petite requête à {{provider}} pour voir s'il répond. Aucun texte de votre réunion n'est envoyé."
+    },
+    "load": {
+      "label": "Modèles disponibles",
+      "description": "Demandez au fournisseur ce qu'il propose",
+      "button": "Charger les modèles",
+      "help": "Récupère la liste des modèles que {{provider}} vous propose, pour que vous puissiez en choisir un ci-dessous. Rien ne change tant que vous n'avez pas choisi."
+    }
+  },
+  "model": {
+    "title": "Modèle",
+    "label": "Modèle",
+    "help": "Le modèle qui rédige les réponses. Les gros modèles répondent mieux mais sont plus lents et coûtent plus cher.",
+    "default": "Le dernier utilisé avec ce fournisseur",
+    "placeholder": "Sélectionnez un modèle…",
+    "filterEmpty": "Aucun modèle ne correspond",
+    "loading": "Chargement des modèles…",
+    "loadHint": "Cliquez sur « Charger les modèles » pour récupérer les modèles disponibles",
+    "noTextModels": "Aucun modèle de texte trouvé",
+    "noChatModels": "Aucun modèle de chat trouvé (modèles d'embeddings uniquement filtrés)",
+    "noModels": "Aucun modèle trouvé",
+    "loadFailed": "Échec du chargement des modèles",
+    "optionWithContext": "{{name}} ({{k}}K ctx)"
+  },
+  "toast": {
+    "customApplyFailed": "Impossible d'appliquer le point de terminaison personnalisé : {{error}}",
+    "keySaveFailed": "Échec de l'enregistrement de la clé d'API",
+    "switchFailed": "Impossible de changer de fournisseur d'IA : {{error}}"
+  },
+  "openrouter": {
+    "legend": {
+      "before": "Les prix s'entendent par million de",
+      "tokens": "jetons",
+      "after": ". « ctx » est la quantité de texte qu'un modèle peut lire d'un coup, « max » la quantité qu'il peut écrire en une réponse."
+    },
+    "filters": {
+      "search": {
+        "label": "Rechercher",
+        "help": "Trouve les modèles par nom, créateur ou description pendant la saisie.",
+        "placeholder": "Rechercher des modèles…"
+      },
+      "sort": {
+        "label": "Trier par",
+        "help": "L'ordre de la liste ci-dessous. Les plus récents d'abord affiche les nouvelles versions en haut.",
+        "newest": "Plus récents d'abord",
+        "priceAsc": "Prix : bas → haut",
+        "priceDesc": "Prix : haut → bas",
+        "contextDesc": "Contexte : haut → bas"
+      },
+      "show": {
+        "label": "Afficher uniquement",
+        "help": "Masque les modèles sans les fonctions que vous activez. Activez-en plusieurs pour les exiger toutes.",
+        "none": "Aucun filtre"
+      },
+      "free": {
+        "label": "Gratuits uniquement",
+        "help": "Uniquement les modèles gratuits. Les modèles gratuits sont souvent plus lents et peuvent être limités en débit."
+      },
+      "tools": {
+        "label": "Outils",
+        "help": "Uniquement les modèles qui peuvent appeler des outils, dont NexQ a besoin pour chercher dans vos documents et vos sources pendant sa réponse."
+      },
+      "reasoning": {
+        "label": "Raisonnement",
+        "help": "Uniquement les modèles qui réfléchissent étape par étape avant de répondre. Meilleurs sur les questions difficiles, plus lents à démarrer."
+      },
+      "web": {
+        "label": "Recherche web",
+        "help": "Uniquement les modèles qui peuvent faire des recherches sur le web pendant leur réponse."
+      }
+    },
+    "activeFilters": {
+      "free": "gratuit",
+      "tools": "outils",
+      "reasoning": "raisonnement",
+      "web": "recherche web"
+    },
+    "all": "Tous les modèles",
+    "count_one": "{{count}} modèle",
+    "count_many": "{{count}} de modèles",
+    "count_other": "{{count}} modèles",
+    "filteredBy": "filtré : {{filters}}",
+    "noMatch": "Aucun modèle ne correspond à vos filtres",
+    "reset": "Réinitialiser les filtres",
+    "resetHelp": "Efface la recherche, les filtres et l'ordre de tri.",
+    "showMore": "Afficher plus ({{remaining}} restants)",
+    "showMoreHelp": "Ajoute les {{count}} modèles suivants à la liste.",
+    "favorites": "★ Favoris",
+    "recent": {
+      "title": "Utilisés récemment",
+      "clear": "Tout effacer",
+      "clearHelp": "Vide cette liste. Cela ne change pas le modèle utilisé.",
+      "useHelp": "Utiliser {{name}} à nouveau.",
+      "remove": "Retirer {{name}} des modèles utilisés récemment",
+      "removeHelp": "Retire {{name}} de cette liste."
+    },
+    "card": {
+      "free": "Gratuit",
+      "freeBadge": "GRATUIT",
+      "new": "NOUVEAU",
+      "goodForMeetings": "Adapté aux réunions",
+      "tools": "outils",
+      "reasoning": "raisonnement",
+      "web": "web",
+      "perMillionIn": "/M en entrée",
+      "perMillionOut": "/M en sortie",
+      "ctx": " ctx",
+      "max": " max",
+      "freePerMeeting": "Gratuit / réunion",
+      "costPerMeeting": "~${{cost}} / réunion",
+      "useHelp": "Utiliser {{name}} comme modèle pour les réponses.",
+      "favorite": "Ajouter {{name}} aux favoris",
+      "unfavorite": "Retirer {{name}} des favoris",
+      "favoriteHelp": "Épingle ce modèle en haut de la liste des favoris.",
+      "unfavoriteHelp": "Retire ce modèle de la liste des favoris."
+    }
+  }
+}

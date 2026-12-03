@@ -1,0 +1,86 @@
+{
+  "section": "Contexte",
+  "toggle": "Contexte",
+  "toggleLabel": "{{heading}} : {{numbers}}",
+  "nothingYet": "rien pour le moment",
+  "heading": {
+    "estimate": "Ce que verra la prochaine réponse",
+    "answer": "Ce qu'a vu la dernière réponse",
+    "live": "Ce que voit cette réponse"
+  },
+  "numbers": "{{used}} sur {{budget}}",
+  "estimating": "Estimation",
+  "noEstimate": "Aucune estimation",
+  "strategy": {
+    "full": "Tout ce qui est inclus a tenu.",
+    "ladder": "Les petits éléments sont inclus en entier ; le reste est recherché en fonction de votre question."
+  },
+  "omitted_one": "{{count}} élément plus petit a été exclu.",
+  "omitted_many": "{{count}} d'éléments plus petits ont été exclus.",
+  "omitted_other": "{{count}} éléments plus petits ont été exclus.",
+  "empty": {
+    "failed": "L'estimation n'est pas disponible pour le moment.",
+    "estimating": "Estimation de ce qui serait envoyé.",
+    "idle": "Commencez à saisir pour voir ce qui serait envoyé."
+  },
+  "inspector": {
+    "label": "Éléments : {{layer}}",
+    "close": "Fermer",
+    "open": "Ouvrir",
+    "pin": "Épingler",
+    "unpin": "Désépingler",
+    "useInChat": "Utiliser dans ce chat",
+    "leaveOut": "Exclure de ce chat",
+    "tokens": "{{tokens}} jetons",
+    "tokensPinned": "{{tokens}} jetons, épinglé",
+    "tokensLeftOut": "{{tokens}} jetons, exclu",
+    "tokensPinnedLeftOut": "{{tokens}} jetons, épinglé, exclu",
+    "tokensDidntFit": "{{tokens}} jetons, n'a pas tenu",
+    "tokensPinnedDidntFit": "{{tokens}} jetons, épinglé, n'a pas tenu",
+    "more_one": "{{count}} de plus.",
+    "more_many": "{{count}} de plus.",
+    "more_other": "{{count}} de plus."
+  },
+  "prefs": {
+    "label": "Épinglés et exclus",
+    "pinned": "Épinglés",
+    "leftOut": "Exclus",
+    "unpin": "Désépingler",
+    "useAgain": "Réutiliser"
+  },
+  "scope": {
+    "meetingsOff": "Réunions désactivées",
+    "allMeetings": "Toutes les réunions",
+    "meetingsLeftOut": "Réunions, exclues : {{count}}",
+    "dialog": "Réunions que ce chat peut utiliser",
+    "useMeetings": "Utiliser les réunions passées",
+    "useMeetingsDescription": "Les réponses peuvent s'appuyer sur les réunions de cet espace de travail. Les réunions des autres espaces de travail ne sont jamais utilisées.",
+    "search": "Rechercher des réunions",
+    "list": "Réunions",
+    "untitled": "Réunion sans titre",
+    "loading": "Chargement des réunions",
+    "loadFailed": "Impossible de charger les réunions.",
+    "noMatch": "Aucune réunion ne correspond.",
+    "noMeetings": "Aucune réunion dans cet espace de travail pour le moment.",
+    "leftOut": "Exclues : {{count}}",
+    "allUsed": "Toutes les {{count}} utilisées",
+    "showMore": "Afficher plus",
+    "useAll": "Tout réutiliser"
+  },
+  "help": {
+    "toggle": "Ouvre ou ferme la liste de ce qui est envoyé au modèle avec votre question, et la part de son budget de jetons qu'elle utilise. Votre choix est mémorisé.",
+    "open": "Ouvre cet élément pour que vous puissiez le lire. Cela ne change pas ce que voit le modèle.",
+    "pin": "Envoie toujours cet élément avec vos questions dans ce chat, même s'il n'est pas la meilleure correspondance. Un élément épinglé utilise une partie du budget de jetons.",
+    "unpin": "Revient à n'envoyer cet élément que lorsqu'il est pertinent pour la question.",
+    "useInChat": "Permet à ce chat d'utiliser à nouveau cet élément.",
+    "leaveOutMeeting": "Empêche ce chat d'utiliser cette réunion. Les autres chats peuvent toujours l'utiliser.",
+    "leaveOutItem": "Empêche ce chat d'envoyer cet élément au modèle. Les autres chats peuvent toujours l'utiliser.",
+    "useAgain": "Remet cet élément comme il était, il est donc utilisé à nouveau quand il est pertinent pour la question.",
+    "scope": "Choisissez quelles réunions passées ce chat peut utiliser. Plus de réunions peuvent donner de meilleures réponses mais occupent plus du budget de jetons.",
+    "useMeetings": "Activé, les réponses de ce chat peuvent s'appuyer sur les réunions de cet espace de travail. Désactivé, aucun texte de réunion n'est envoyé au modèle.",
+    "search": "Filtre la liste par titre de réunion. Cela ne fait que réduire la liste, sans changer ce qui est utilisé.",
+    "meeting": "Cochez pour permettre à ce chat d'utiliser cette réunion. Décochez pour l'exclure des réponses de ce chat uniquement.",
+    "showMore": "Charge d'autres réunions dans la liste.",
+    "useAll": "Remet dans ce chat toutes les réunions que vous aviez exclues."
+  }
+}
