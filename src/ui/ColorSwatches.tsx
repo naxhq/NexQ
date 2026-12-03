@@ -1,7 +1,8 @@
 import { useRef, type KeyboardEvent } from "react";
 import { Check } from "lucide-react";
 import { cn } from "../lib/utils";
-import { WORKSPACE_HUES } from "./hues";
+import { WORKSPACE_HUES, hueName } from "./hues";
+import { useT } from "../i18n";
 
 export interface ColorSwatchesProps {
   /** A hue id from WORKSPACE_HUES, or null for none. */
@@ -18,10 +19,11 @@ export interface ColorSwatchesProps {
  * The chosen one carries a check mark and the name is spoken, so colour is
  * not the only cue. Not a native colour input.
  */
-export function ColorSwatches({ value, onChange, allowNone = true, label = "Workspace colour", className }: ColorSwatchesProps) {
+export function ColorSwatches({ value, onChange, allowNone = true, label, className }: ColorSwatchesProps) {
+  const t = useT("common");
   const choices: Array<{ id: string | null; name: string }> = [
-    ...(allowNone ? [{ id: null, name: "No colour" }] : []),
-    ...WORKSPACE_HUES.map((h) => ({ id: h.id, name: h.name })),
+    ...(allowNone ? [{ id: null, name: hueName(null) }] : []),
+    ...WORKSPACE_HUES.map((h) => ({ id: h.id, name: hueName(h.id) })),
   ];
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
   const at = Math.max(
@@ -52,7 +54,7 @@ export function ColorSwatches({ value, onChange, allowNone = true, label = "Work
   };
 
   return (
-    <div role="radiogroup" aria-label={label} onKeyDown={onKey} className={cn("flex flex-wrap gap-2", className)}>
+    <div role="radiogroup" aria-label={label ?? t("hues.group")} onKeyDown={onKey} className={cn("flex flex-wrap gap-2", className)}>
       {choices.map((c, i) => {
         const on = c.id === value;
         return (

@@ -12,6 +12,7 @@ import { isQuitPending } from "../lib/ipc";
 import { runYourAction } from "../lib/autoAnswer";
 import { TOGGLE_SETTINGS_EVENT, isOverlayVisible, isWindowShown, meetingShortcutAction, showLauncherWindow, showMeetingOverlay, switchShortcutTarget } from "../lib/windows";
 import { endMeetingFromThisWindow } from "./useUpdater";
+import i18n from "../i18n";
 import { showToast } from "../stores/toastStore";
 import { useConfigStore } from "../stores/configStore";
 import { formatShortcut, normalizeAccelerator, reservedShortcutAction, screenCaptureSupported } from "../lib/shortcutLabel";
@@ -32,7 +33,7 @@ async function toggleMeetingFromShortcut(): Promise<void> {
   switch (meetingShortcutAction(hasMeeting, quitPending)) {
     case "end":
       if (!(await endMeetingFromThisWindow())) {
-        showToast("Couldn't finish saving the meeting", "error");
+        showToast(i18n.t("app:shortcuts.saveFailed"), "error");
       }
       break;
     case "start":
@@ -78,9 +79,9 @@ export async function toggleStealthMode(): Promise<void> {
   const enabled = !config.stealthMode;
   try {
     await config.setStealthMode(enabled);
-    showToast(enabled ? "Hidden from screen share" : "Visible in screen share", "info");
+    showToast(i18n.t(enabled ? "app:shortcuts.stealthOn" : "app:shortcuts.stealthOff"), "info");
   } catch (e) {
-    showToast(`Couldn't change screen-share visibility: ${e instanceof Error ? e.message : String(e)}`, "error");
+    showToast(i18n.t("app:shortcuts.stealthFailed", { error: e instanceof Error ? e.message : String(e) }), "error");
   }
 }
 
@@ -90,10 +91,7 @@ const announcedCaptureKeys = new Set<string>();
 function announceCaptureShortcutFailure(key: string): void {
   if (announcedCaptureKeys.has(key)) return;
   announcedCaptureKeys.add(key);
-  showToast(
-    `${formatShortcut(key)} is in use by another app, so Capture screen into Ask is off. Choose another key in Settings > General.`,
-    "warning",
-  );
+  showToast(i18n.t("app:shortcuts.captureKeyTaken", { key: formatShortcut(key) }), "warning");
 }
 
 export function useGlobalShortcut() {

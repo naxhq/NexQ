@@ -4,7 +4,7 @@ import type { MeetingStats } from "../../hooks/useMeetingStats";
 import { renameMeeting, setMeetingKeep } from "../../lib/ipc";
 import { useMeetingStore } from "../../stores/meetingStore";
 import { showToast } from "../../stores/toastStore";
-import { KEEP_TOOLTIP } from "../../lib/retentionConfig";
+import { keepTooltip } from "../../lib/retentionConfig";
 import { Tooltip, TruncateTip } from "../../ui";
 import i18n, { useT, useFormat } from "../../i18n";
 import { formatRelativeTime, formatDurationLong } from "../../lib/utils";
@@ -172,7 +172,7 @@ export function MeetingHeader({
         {/* Where it is filed, and what to remember from it */}
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
           <SuggestFromMeeting meetingId={meeting.id} workspaceId={home} />
-          <Tooltip content={KEEP_TOOLTIP}>
+          <Tooltip content={keepTooltip()}>
             <button
               type="button"
               onClick={() => void toggleKeep()}

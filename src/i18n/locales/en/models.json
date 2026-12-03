@@ -63,7 +63,15 @@
     "ratingAccuracy": "Accuracy",
     "ratingAccuracyHelp": "How accurate this model is, from 1 to 5 stars. More stars mean fewer mistakes in the text.",
     "ratingSpeed": "Speed",
-    "ratingSpeedHelp": "How fast this model works, from 1 to 5 stars. More stars mean it keeps up more easily."
+    "ratingSpeedHelp": "How fast this model works, from 1 to 5 stars. More stars mean it keeps up more easily.",
+    "toast": {
+      "activatedModel": "Model \"{{name}}\" activated for {{engine}}",
+      "addedLive": "Added \"{{name}}\" (Live). Activate it to use it in meetings.",
+      "addedFilesOnly": "Added \"{{name}}\" (Files only). It reads recordings; it cannot be used live.",
+      "deleted": "Deleted {{name}}",
+      "deleteFailed": "Failed to delete: {{error}}",
+      "activated": "Activated \"{{name}}\" for {{engine}}"
+    }
   },
   "toolbar": {
     "group": "Sort and filter models",

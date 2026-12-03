@@ -231,5 +231,12 @@
     "zh": "Chinese",
     "ar": "Arabic",
     "hi": "Hindi"
+  },
+  "store": {
+    "noMeeting": "No meeting is running, so there is nothing to change.",
+    "unreadable": "Live notes couldn't be read. Try again.",
+    "stopFailed": "Could not stop the notes. Try again.",
+    "offUnconfirmed": "Could not confirm whether the notes are off. Check again before you rely on it.",
+    "mayStillRun": "Notes may still be running. Try turning them off again."
   }
 }

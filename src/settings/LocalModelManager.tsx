@@ -101,7 +101,7 @@ export function LocalModelManager({ compact, engineFilter, context = "live" }: L
               if (engine.engine === "whisper_cpp") {
                 setActiveWhisperModel(firstDownloaded.id);
               }
-              showToast(`Model "${firstDownloaded.name}" activated for ${engine.name}`, "success");
+              showToast(t("manager.toast.activatedModel", { name: firstDownloaded.name, engine: engine.name }), "success");
             }
           }
         }
@@ -146,12 +146,7 @@ export function LocalModelManager({ compact, engineFilter, context = "live" }: L
     setImportError(null);
     try {
       const added = await importCustomSTTModel(path);
-      showToast(
-        `Added "${added.name}" (${added.live ? "Live" : "Files only"}). ${
-          added.live ? "Activate it to use it in meetings." : "It reads recordings; it cannot be used live."
-        }`,
-        "success"
-      );
+      showToast(t(added.live ? "manager.toast.addedLive" : "manager.toast.addedFilesOnly", { name: added.name }), "success");
       await loadEngines();
     } catch (err) {
       setImportError(typeof err === "string" ? err : err instanceof Error ? err.message : String(err));
@@ -260,17 +255,17 @@ export function LocalModelManager({ compact, engineFilter, context = "live" }: L
                         setActiveModelForEngine(model.engine, null);
                         if (model.engine === "whisper_cpp") setActiveWhisperModel(null);
                       }
-                      showToast(`Deleted ${model.name}`, "success");
+                      showToast(t("manager.toast.deleted", { name: model.name }), "success");
                       loadEngines();
                     } catch (err) {
-                      showToast(`Failed to delete: ${err}`, "error");
+                      showToast(t("manager.toast.deleteFailed", { error: String(err) }), "error");
                     }
                   }}
                   onSetActive={() => {
                     setActiveModelForEngine(model.engine, model.id);
                     // Keep legacy field in sync for whisper_cpp
                     if (model.engine === "whisper_cpp") setActiveWhisperModel(model.id);
-                    showToast(`Activated "${model.name}" for ${engine.name}`, "success");
+                    showToast(t("manager.toast.activated", { name: model.name, engine: engine.name }), "success");
                   }}
                 />
               );

@@ -515,5 +515,8 @@
     "unavailable": "Workspaces aren't available right now. Everything is in General, and NexQ works as before.",
     "startHint": "{{mode}}, {{scenario}}",
     "customScenario": "custom scenario"
+  },
+  "store": {
+    "setupFailed": "Workspaces could not be set up."
   }
 }

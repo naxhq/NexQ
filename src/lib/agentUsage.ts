@@ -213,7 +213,7 @@ export function formatCostEstimate(u: SessionUsage, apiBilled: boolean | null = 
 }
 
 /** Name used when the agent behind the sessions is not known. */
-export const NEUTRAL_AGENT_LABEL = "Subscription AI";
+export const neutralAgentLabel = (): string => i18n.t("app:usage.neutralAgent");
 
 /**
  * Who the meeting's agent sessions are attributed to. Session rows carry no
@@ -227,7 +227,7 @@ export function usageAttribution(
   agentName: (provider: string) => string,
   isAgent: (provider: string) => boolean,
 ): { label: string; apiBilled: boolean | null } {
-  if (!isAgent(llmProvider)) return { label: NEUTRAL_AGENT_LABEL, apiBilled: null };
+  if (!isAgent(llmProvider)) return { label: neutralAgentLabel(), apiBilled: null };
   return { label: agentName(llmProvider), apiBilled: isApiBilled(statuses[llmProvider]) };
 }
 

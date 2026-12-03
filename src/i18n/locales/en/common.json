@@ -18,5 +18,25 @@
     "ActionItemsExtraction": "Actions",
     "BookmarkSuggestions": "Bookmarks",
     "MeetingAsk": "Ask meeting"
+  },
+  "cancel": "Cancel",
+  "untitled": "Untitled",
+  "nameNeeded": "A name is needed",
+  "renameLabel": "Rename {{label}}",
+  "genericError": "Something went wrong. Try again.",
+  "retention": {
+    "keepTooltip": "Never removed by automatic cleanup"
+  },
+  "hues": {
+    "group": "Workspace colour",
+    "none": "No colour",
+    "violet": "Violet",
+    "orchid": "Orchid",
+    "magenta": "Magenta",
+    "rose": "Rose",
+    "clay": "Clay",
+    "teal": "Teal",
+    "moss": "Moss",
+    "stone": "Stone"
   }
 }

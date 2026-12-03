@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import { onSTTConnectionStatus, type STTConnectionStatusEvent } from "../lib/events";
 import { showToast } from "../stores/toastStore";
+import i18n from "../i18n";
 
 export function useSTTStatus() {
   const connectedRef = useRef<Set<string>>(new Set());
@@ -16,12 +17,12 @@ export function useSTTStatus() {
         console.log("[STT Status]", event);
 
         if (event.status === "error" && event.message) {
-          showToast(`STT (${event.party}): ${event.message}`, "error");
+          showToast(i18n.t("app:sttStatus.error", { party: event.party, message: event.message }), "error");
         } else if (event.status === "connected") {
           const key = `${event.provider}_${event.party}`;
           if (!connectedRef.current.has(key)) {
             connectedRef.current.add(key);
-            showToast(`STT: ${event.provider} connected (${event.party})`, "info");
+            showToast(i18n.t("app:sttStatus.connected", { provider: event.provider, party: event.party }), "info");
           }
         } else if (event.status === "disconnected") {
           const key = `${event.provider}_${event.party}`;

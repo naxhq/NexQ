@@ -269,7 +269,8 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
             const scope = await setMeetingScope(meeting.id, options.borrowed);
             borrowed = scope.borrowed;
           } catch (err) {
-            showToast(`Started without the extra workspaces: ${err instanceof Error ? err.message : String(err)}`, "warning");
+            const { default: i18n } = await import("../i18n");
+            showToast(i18n.t("app:meeting.extraWorkspacesFailed", { error: err instanceof Error ? err.message : String(err) }), "warning");
           }
         }
 

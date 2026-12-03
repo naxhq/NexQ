@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { cn } from "../lib/utils";
+import { useT } from "../i18n";
 
 export interface InlineEditProps {
   value: string;
@@ -24,12 +25,14 @@ export function InlineEdit({
   value,
   onCommit,
   label,
-  placeholder = "Untitled",
+  placeholder: placeholderProp,
   validate,
   allowEmpty = false,
   maxLength = 120,
   className,
 }: InlineEditProps) {
+  const t = useT("common");
+  const placeholder = placeholderProp ?? t("untitled");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +55,7 @@ export function InlineEdit({
     if (save) {
       const next = draft.trim();
       if (!next && !allowEmpty) {
-        setError("A name is needed");
+        setError(t("nameNeeded"));
         return false;
       }
       const problem = validate?.(next) ?? null;
@@ -73,7 +76,7 @@ export function InlineEdit({
       <button
         ref={button}
         type="button"
-        aria-label={`Rename ${label}`}
+        aria-label={t("renameLabel", { label })}
         onClick={() => {
           cancelled.current = false;
           setEditing(true);
@@ -101,7 +104,7 @@ export function InlineEdit({
         ref={input}
         value={draft}
         maxLength={maxLength}
-        aria-label={`Rename ${label}`}
+        aria-label={t("renameLabel", { label })}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errId : undefined}
         placeholder={placeholder}

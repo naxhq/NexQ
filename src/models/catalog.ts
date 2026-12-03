@@ -26,8 +26,6 @@ export const CAPABILITY_TEXT: Record<Capability, string> = {
 
 /** Said where Codex, Antigravity and OpenCode are offered: they can't ask before a tool runs yet. */
 export const toolsOffText = (): string => i18n.t("app:models.toolsOff");
-/** @deprecated English only; use toolsOffText() so the text follows the language. */
-export const TOOLS_OFF_TEXT = "Tools that change things are off with this version";
 
 const GROUP_OF: Record<string, ProviderGroup> = {
   ollama: "local",

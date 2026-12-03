@@ -13,7 +13,7 @@ vi.mock("../../memory/SuggestFromMeeting", () => ({ SuggestFromMeeting: () => nu
 
 import { MeetingHeader } from "./MeetingHeader";
 import { useToastStore } from "../../stores/toastStore";
-import { KEEP_TOOLTIP } from "../../lib/retentionConfig";
+import { keepTooltip } from "../../lib/retentionConfig";
 import type { Meeting } from "../../lib/types";
 import type { MeetingStats } from "../../hooks/useMeetingStats";
 
@@ -44,8 +44,8 @@ describe("the Keep pin", () => {
     expect(keep).not.toHaveAttribute("title");
     for (let i = 0; i < 12 && document.activeElement !== keep; i++) await userEvent.tab();
     expect(keep).toHaveFocus();
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(KEEP_TOOLTIP);
-    expect(KEEP_TOOLTIP).toBe("Never removed by automatic cleanup");
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(keepTooltip());
+    expect(keepTooltip()).toBe("Never removed by automatic cleanup");
   });
 
   it("goes back and says so when saving the choice fails", async () => {

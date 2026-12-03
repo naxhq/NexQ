@@ -11,7 +11,7 @@ import {
   promptTokens,
   formatCostEstimate,
   usageAttribution,
-  NEUTRAL_AGENT_LABEL,
+  neutralAgentLabel,
   isApiKeyLogin,
   isOutdated,
   outdatedLine,
@@ -113,7 +113,7 @@ describe("usageAttribution", () => {
 
   it("is neutral, with no billing claim, while an API provider is active", () => {
     const r = usageAttribution("openai", { claude_cli: apiBilledStatus }, name, isAgent);
-    expect(r).toEqual({ label: NEUTRAL_AGENT_LABEL, apiBilled: null });
+    expect(r).toEqual({ label: neutralAgentLabel(), apiBilled: null });
     expect(formatCostEstimate({ ...EMPTY_USAGE, cost_usd: 0.5 }, r.apiBilled)).toBe("≈ $0.50 estimate");
     expect(formatCostEstimate({ ...EMPTY_USAGE, cost_usd: 0.5 })).toContain("included in your subscription");
   });

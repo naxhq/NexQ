@@ -9,6 +9,7 @@ import { showToast } from "../stores/toastStore";
 import { useMeetingStore } from "../stores/meetingStore";
 import { defaultWorkspaceOf, useWorkspaceStore } from "../stores/workspaceStore";
 import { endMeetingFromThisWindow } from "./useUpdater";
+import i18n from "../i18n";
 
 /** How long a start waits for the meeting before it to finish ending (a new call took over from it). */
 const FREE_WAIT_MS = 10_000;
@@ -87,11 +88,11 @@ export function useDetectedMeetings(enabled: boolean) {
         refresh: () => void useMeetingStore.getState().loadRecentMeetings(),
       }).then((undone) => {
         if (!undone && tooLateToUndo(meetingId, meetingClock)) {
-          showToast("Too late to undo. You can end the meeting instead.", "info");
+          showToast(i18n.t("app:detected.tooLateToUndo"), "info");
         }
       }).catch((err) => {
         console.error("[detectedMeetings] Undo failed:", err);
-        showToast(err instanceof Error ? err.message : "Couldn't undo the meeting", "error");
+        showToast(err instanceof Error ? err.message : i18n.t("app:detected.undoFailed"), "error");
       });
     }).then(keep).catch(() => {});
     onOpenDetectedMeeting(() => void showMeetingOverlay().catch(() => {})).then(keep).catch(() => {});

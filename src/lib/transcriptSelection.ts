@@ -9,6 +9,7 @@ import type { SelectionAbout, TranscriptSegment } from "./types";
 import { runYourAction } from "./autoAnswer";
 import { useTranscriptStore } from "../stores/transcriptStore";
 import { showToast, useToastStore } from "../stores/toastStore";
+import i18n from "../i18n";
 
 /** Most transcript lines one request carries. Mirrors `MAX_SELECTED_LINES` in intelligence/selection.rs. */
 export const MAX_SELECTED_LINES = 40;
@@ -142,14 +143,14 @@ export function askAboutSelection(mode: string, opts: { typed?: string; onFailed
   const transcript = useTranscriptStore.getState();
   const ids = sendableIds(transcript.segments, transcript.selectedSegmentIds);
   if (ids.length === 0) {
-    if (transcript.selectedSegmentIds.length > 0) showToast("Those lines are still being transcribed. Try again in a moment.", "info");
+    if (transcript.selectedSegmentIds.length > 0) showToast(i18n.t("app:selection.stillTranscribing"), "info");
     return false;
   }
   const about: SelectionAbout = { segmentIds: ids, count: selectedBubbleCount(transcript.segments, ids) };
   const typed = opts.typed?.trim() || undefined;
   transcript.clearSelection();
   runYourAction(mode, typed, undefined, about).catch((err) => {
-    showToast(typeof err === "string" && err ? err : err instanceof Error ? err.message : "Couldn't generate AI response", "error");
+    showToast(typeof err === "string" && err ? err : err instanceof Error ? err.message : i18n.t("app:selection.generateFailed"), "error");
     // Nothing was asked: the lines (and the typed words) come back.
     const now = useTranscriptStore.getState();
     if (now.selectedSegmentIds.length === 0) now.setSelectedSegmentIds(ids);
@@ -175,7 +176,7 @@ const FLASH_MS = 1200;
 export function revealSelection(segmentIds: readonly string[]): boolean {
   const lines = linesOnScreen(segmentIds);
   if (lines.length === 0) {
-    showToast("Those lines are not on screen. Open the transcript to see them.", "info");
+    showToast(i18n.t("app:selection.notOnScreen"), "info");
     return false;
   }
   // Reading older lines: the transcript stays where it is until you scroll back down.

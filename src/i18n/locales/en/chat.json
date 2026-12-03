@@ -272,5 +272,16 @@
     "askAnother": "Asks the same question again with a model you pick. This answer stays where it is.",
     "saveToLibrary": "Saves this answer as a document in the workspace, so later answers can use it. You can edit it before it is saved.",
     "addToInstructions": "Adds this answer to the instructions the AI follows in every question of this workspace. You review the text first and can undo it."
+  },
+  "store": {
+    "startFailed": "Couldn't start a chat: {{error}}",
+    "renameFailed": "Couldn't rename the chat: {{error}}",
+    "deleteFailed": "Couldn't delete the chat: {{error}}",
+    "changeFailed": "Couldn't change the chat: {{error}}",
+    "settingNotSaved": "A setting didn't save, so the question wasn't sent. Check it and ask again.",
+    "stopFailed": "Couldn't stop the answer: {{error}}",
+    "itemFailed": "Couldn't change that item: {{error}}",
+    "meetingUseFailed": "Couldn't use that meeting: {{error}}",
+    "meetingLeaveOutFailed": "Couldn't leave out that meeting: {{error}}"
   }
 }

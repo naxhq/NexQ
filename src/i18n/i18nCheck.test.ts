@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   checkCatalogs,
   compareCatalog,
+  findLogicStrings,
   findMissingKeyUses,
   findRawLiterals,
   isAllowed,
   loadAllowlist,
   loadCatalogs,
+  scanLogicStrings,
   tokensOf,
   walk,
 } from "../../scripts/i18n-check.mjs";
@@ -18,6 +20,21 @@ describe("the real catalogs", () => {
     expect(problems).toEqual([]);
     expect(findMissingKeyUses(walk(), catalogs)).toEqual([]);
   }, 30000);
+});
+
+describe("the real code", () => {
+  it("has no English typed into toasts, dialogs, store errors, constants or ui defaults", () => {
+    expect(scanLogicStrings(walk())).toEqual([]);
+  }, 30000);
+
+  it("explains every English string the allowlist keeps", () => {
+    const { logic = [] } = loadAllowlist();
+    expect(logic.length).toBeGreaterThan(0);
+    for (const entry of logic) {
+      expect(entry.file, JSON.stringify(entry)).toBeTruthy();
+      expect(entry.reason?.length ?? 0, JSON.stringify(entry)).toBeGreaterThan(20);
+    }
+  });
 });
 
 describe("catalog comparison", () => {

@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import type { RetentionConfig, RetentionPeriod, RetentionTotals } from "./types";
 
 /** Longest first. A later entry removes things sooner. */
@@ -89,4 +90,4 @@ export function runMessage(t: RetentionTotals, trash: string = trashName()): str
 }
 
 /** Said on the Keep pin, on the meeting page and in the list. */
-export const KEEP_TOOLTIP = "Never removed by automatic cleanup";
+export const keepTooltip = (): string => i18n.t("common:retention.keepTooltip");

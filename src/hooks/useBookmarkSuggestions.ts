@@ -11,6 +11,7 @@ import { pastMeetingIdFor } from "../stores/meetingStore";
 import { useConfigStore } from "../stores/configStore";
 import { assistSegments } from "../lib/assistSegments";
 import { isCliAgent } from "../lib/cliAgents";
+import i18n from "../i18n";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -305,9 +306,9 @@ export function useBookmarkSuggestions(
             const msg = err instanceof Error ? err.message : String(err);
             if (msg.includes("No JSON array found")) {
               // LLM returned prose instead of JSON — meeting too short or nothing to bookmark
-              setError("info:This meeting doesn't have enough content to suggest bookmarks. You can add bookmarks manually from the Transcript tab.");
+              setError("info:" + i18n.t("app:bookmarks.notEnoughContent"));
             } else {
-              setError("Couldn't parse bookmark suggestions. Try again.");
+              setError(i18n.t("app:bookmarks.parseFailed"));
             }
           }
         }
