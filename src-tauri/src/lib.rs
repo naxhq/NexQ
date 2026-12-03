@@ -1,6 +1,7 @@
 pub mod ai_runs;
 pub mod app_paths;
 pub mod audio;
+pub mod calendar;
 pub mod store_guard;
 pub mod commands;
 #[cfg(test)]
@@ -8,6 +9,7 @@ mod contract;
 pub mod context;
 pub mod credentials;
 pub mod db;
+pub mod diarize;
 pub mod import;
 pub mod intelligence;
 pub mod jobs;
@@ -77,10 +79,12 @@ use commands::meeting_chat_commands;
 // == MODULE COMMANDS: settings ==
 use commands::settings_commands;
 // == MODULE COMMANDS: network ==
+use commands::calendar_commands;
 use commands::network_commands;
 // == MODULE COMMANDS: personal sources ==
 use commands::sources_commands;
 // == MODULE COMMANDS: models ==
+use commands::diarization_commands;
 use commands::model_commands;
 // == MODULE COMMANDS: screen capture ==
 use commands::screen_capture_commands;
@@ -718,6 +722,9 @@ pub fn run() {
             // -- Meeting detection (idle until the frontend pushes its settings) --
             meeting_detect::start(app.handle());
 
+            // -- Calendar links (idle while none is added) --
+            calendar::start(app.handle());
+
             // -- Stealth mode saved on: hide windows from capture before the webviews load --
             stealth_commands::restore_on_startup(app.handle());
 
@@ -789,6 +796,8 @@ pub fn run() {
             them_source_commands::set_them_audio_source,
             them_source_commands::sync_them_audio_source,
             them_source_commands::get_them_source_status,
+            diarization_commands::set_local_diarization,
+            diarization_commands::get_speaker_model_status,
             audio_commands::ensure_ipolicy_override,
             // == COMMANDS: stt ==
             stt_commands::set_stt_provider,
@@ -897,6 +906,12 @@ pub fn run() {
             settings_commands::get_config,
             settings_commands::set_config,
             // == COMMANDS: network ==
+            calendar_commands::get_calendar_status,
+            calendar_commands::add_calendar_feed,
+            calendar_commands::remove_calendar_feed,
+            calendar_commands::refresh_calendar,
+            calendar_commands::get_next_calendar_event,
+            calendar_commands::open_calendar_join,
             network_commands::set_proxy_config,
             network_commands::set_proxy_password,
             network_commands::has_proxy_password,

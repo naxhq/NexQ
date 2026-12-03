@@ -44,6 +44,13 @@ function report(over: Partial<StatsReport> = {}): StatsReport {
     pace_wpm: 145,
     follow: { done: 7, open: 3 },
     recordings: { count: 41, bytes: 2.3 * 1024 ** 3 },
+    them_pace: [],
+    them_pace_wpm: null,
+    talk_weeks: [],
+    turns: { you_turns: 0, them_turns: 0, you_avg_seconds: null, them_avg_seconds: null, longest_you: null },
+    when: [],
+    length: { avg_seconds: null, median_seconds: null, longest_seconds: null, longest_meeting_id: null, buckets: { under_15: 0, from_15_to_30: 0, from_30_to_60: 0, over_60: 0 } },
+    kinds: { online: 0, in_person: 0, imported: 0 },
     ...over,
   };
 }

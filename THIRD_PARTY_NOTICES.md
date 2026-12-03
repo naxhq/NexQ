@@ -7,6 +7,7 @@ NexQ is MIT licensed ([LICENSE](LICENSE)). It includes or links the software bel
 | Component | What NexQ uses it for | License | Source |
 |-----------|-----------------------|---------|--------|
 | Silero VAD v5.1.2 | Finds speech and pauses for the local speech engines. The model file is built into NexQ, so nothing is downloaded | MIT | [snakers4/silero-vad](https://github.com/snakers4/silero-vad) |
+| 3D-Speaker CAM++ speaker model (`3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx`, ONNX export from the sherpa-onnx speaker-recognition release) | Tells voices apart for "Tell speakers apart on this PC". About 28 MB, downloaded the first time the setting is turned on and checked against a fixed checksum; it runs through the same ONNX Runtime as the speech models | Apache-2.0 | [modelscope/3D-Speaker](https://github.com/modelscope/3D-Speaker) and [k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models) |
 | libopus | Encodes and decodes the Opus audio of meeting recordings. Built into NexQ through the `libopus_sys` crate | BSD 3-Clause | [opus-codec.org](https://opus-codec.org/) and [xiph/opus](https://github.com/xiph/opus) |
 | LibriSpeech speed-check clip | About 24 seconds of read English speech (two test-clean utterances joined with 0.3 s of silence, no other processing) that NexQ decodes to time a speech model on your PC. Built into NexQ. The recordings are LibriVox readings in the public domain; the corpus is by V. Panayotov, G. Chen, D. Povey and S. Khudanpur ("Librispeech: an ASR corpus based on public domain audio books", ICASSP 2015) | CC BY 4.0 | [openslr.org/12](https://www.openslr.org/12/) and [creativecommons.org/licenses/by/4.0](https://creativecommons.org/licenses/by/4.0/) |
 
@@ -20,7 +21,13 @@ NexQ is MIT licensed ([LICENSE](LICENSE)). It includes or links the software bel
 | `toml_edit` | Adds NexQ to Codex's settings file without changing the rest of the file | MIT or Apache-2.0 | [toml-rs/toml](https://github.com/toml-rs/toml) |
 | `hyper-util` | Reads the system proxy setting and decides which requests use it | MIT | [hyperium/hyper-util](https://github.com/hyperium/hyper-util) |
 | `tokio-socks` | Connects through SOCKS5 proxies | MIT | [sticnarf/tokio-socks](https://github.com/sticnarf/tokio-socks) |
+<<<<<<< HEAD
 | `base64` | Encodes proxy sign-in details and other small pieces of data | MIT or Apache-2.0 | [marshallpierce/rust-base64](https://github.com/marshallpierce/rust-base64) |
+=======
+| `icalendar` | Reads the calendar file behind a calendar link (Google, Outlook) | MIT or Apache-2.0 | [hoodie/icalendar-rs](https://github.com/hoodie/icalendar-rs) |
+| `rrule` | Works out the dates of repeating events | MIT or Apache-2.0 | [fmeringdal/rust-rrule](https://github.com/fmeringdal/rust-rrule) |
+| `chrono-tz` | Time zone rules, so an event shows at the right local time | MIT or Apache-2.0 | [chronotope/chrono-tz](https://github.com/chronotope/chrono-tz) |
+>>>>>>> feat/hp-calendar
 
 ## Rust crates added in 3.3.0
 

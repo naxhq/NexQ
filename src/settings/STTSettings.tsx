@@ -292,7 +292,7 @@ function configMatchesPreset(config: DeepgramConfig, preset: DeepgramConfig): bo
     config.interim_results === preset.interim_results &&
     config.endpointing === preset.endpointing &&
     config.punctuate === preset.punctuate &&
-    config.diarize === preset.diarize &&
+    // diarize follows the Speakers setting, not the preset
     config.profanity_filter === preset.profanity_filter &&
     config.numerals === preset.numerals &&
     config.dictation === preset.dictation &&
@@ -1529,6 +1529,7 @@ function PauseThresholdSetting() {
 function DeepgramAdvancedSettings() {
   const deepgramConfig = useConfigStore((s) => s.deepgramConfig);
   const setDeepgramConfig = useConfigStore((s) => s.setDeepgramConfig);
+  const setSpeakers = useConfigStore((s) => s.setSpeakers);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [keytermInput, setKeytermInput] = useState("");
 
@@ -1764,7 +1765,7 @@ function DeepgramAdvancedSettings() {
                 param="diarize"
                 description="Labels each person on the other side of the call (Speaker 1, 2…). Never applied to your mic."
                 checked={deepgramConfig.diarize}
-                onChange={(v) => updateField("diarize", v)}
+                onChange={(v) => setSpeakers({ enabled: v, localOnly: false })}
               />
             )}
             <DeepgramToggle

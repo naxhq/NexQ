@@ -58,6 +58,138 @@ fn migrate_a_copy_and_check_invariants() {
     println!("foreign_key_violations={fk}");
 }
 
+/// FNV-1a over every value of every row of `sql`, in the order it returns them.
+fn hash_rows(conn: &Connection, sql: &str) -> u64 {
+    use rusqlite::types::ValueRef;
+    let mut h: u64 = 0xcbf29ce484222325;
+    let mut mix = |bytes: &[u8]| {
+        for b in bytes {
+            h ^= *b as u64;
+            h = h.wrapping_mul(0x100000001b3);
+        }
+        h ^= 0xff;
+        h = h.wrapping_mul(0x100000001b3);
+    };
+    let mut stmt = conn.prepare(sql).unwrap();
+    let cols = stmt.column_count();
+    let mut rows = stmt.query([]).unwrap();
+    while let Some(row) = rows.next().unwrap() {
+        for i in 0..cols {
+            match row.get_ref(i).unwrap() {
+                ValueRef::Null => mix(b"\x00null"),
+                ValueRef::Integer(v) => mix(&v.to_le_bytes()),
+                ValueRef::Real(v) => mix(&v.to_le_bytes()),
+                ValueRef::Text(t) => mix(t),
+                ValueRef::Blob(b) => mix(b),
+            }
+        }
+    }
+    h
+}
+
+fn table_exists(conn: &Connection, name: &str) -> bool {
+    one(conn, &format!("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = '{name}'")) == 1
+}
+
+#[derive(Debug, PartialEq)]
+struct Fingerprint {
+    user_version: i64,
+    meetings: i64,
+    segments: i64,
+    versions: i64,
+    /// id, meeting, text, speaker, time of every segment.
+    segment_hash: u64,
+    /// id, title, start, duration, summary of every meeting (the columns every schema has).
+    meeting_hash: u64,
+    integrity: String,
+}
+
+fn fingerprint(conn: &Connection) -> Fingerprint {
+    Fingerprint {
+        user_version: one(conn, "PRAGMA user_version"),
+        meetings: one(conn, "SELECT COUNT(*) FROM meetings"),
+        segments: one(conn, "SELECT COUNT(*) FROM transcript_segments"),
+        versions: if table_exists(conn, "transcript_versions") { one(conn, "SELECT COUNT(*) FROM transcript_versions") } else { 0 },
+        segment_hash: hash_rows(conn, "SELECT id, meeting_id, text, speaker, timestamp_ms FROM transcript_segments ORDER BY id"),
+        meeting_hash: hash_rows(conn, "SELECT id, title, start_time, duration_seconds, summary FROM meetings ORDER BY id"),
+        integrity: conn.query_row("PRAGMA integrity_check", [], |r| r.get::<_, String>(0)).unwrap_or_default(),
+    }
+}
+
+/// Every table, every row, every value, in a stable order: what "a rerun changes nothing" is measured on.
+fn whole_database_hash(conn: &Connection) -> Vec<(String, i64, u64)> {
+    let mut names: Vec<String> = conn
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
+        .unwrap()
+        .query_map([], |r| r.get::<_, String>(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    names.sort();
+    names
+        .into_iter()
+        .map(|t| {
+            let count = one(conn, &format!("SELECT COUNT(*) FROM \"{t}\""));
+            // by rowid where the table has one (virtual and WITHOUT ROWID tables are read in their own order)
+            let ordered = format!("SELECT * FROM \"{t}\" ORDER BY rowid");
+            let sql = if conn.prepare(&ordered).is_ok() { ordered } else { format!("SELECT * FROM \"{t}\"") };
+            let hash = hash_rows(conn, &sql);
+            (t, count, hash)
+        })
+        .collect()
+}
+
+/// Before and after the migrations of this version on a COPY of the real database (`NEXQ_SMOKE_DIR`): same
+/// counts and segment hashes, integrity ok, calendar step in place, and a second run changes nothing at all.
+#[test]
+#[ignore]
+fn migrate_a_copy_and_compare_before_and_after() {
+    let dir = std::path::PathBuf::from(std::env::var("NEXQ_SMOKE_DIR").expect("NEXQ_SMOKE_DIR"));
+    let before = {
+        let c = Connection::open(dir.join("nexq.db")).unwrap();
+        fingerprint(&c)
+    };
+    println!("BEFORE {before:?}");
+
+    let first = {
+        let manager = DatabaseManager::new(dir.clone()).expect("open + migrate");
+        let c = manager.connection();
+        let f = fingerprint(c);
+        println!("AFTER_1 {f:?}");
+        println!("calendar_event_column={}", one(c, "SELECT COUNT(*) FROM pragma_table_info('meetings') WHERE name = 'calendar_event'"));
+        println!("meetings_with_calendar_event={}", one(c, "SELECT COUNT(*) FROM meetings WHERE calendar_event IS NOT NULL"));
+        println!("active_versions={}", one(c, "SELECT COUNT(*) FROM transcript_versions WHERE is_active = 1"));
+        let fk = c.prepare("PRAGMA foreign_key_check").map(|mut s| s.query_map([], |_| Ok(())).map(|r| r.count()).unwrap_or(0)).unwrap_or(0);
+        println!("foreign_key_violations={fk}");
+        let all = whole_database_hash(c);
+        (f, all)
+    };
+
+    let second = {
+        let manager = DatabaseManager::new(dir.clone()).expect("open + migrate again");
+        let c = manager.connection();
+        let f = fingerprint(c);
+        println!("AFTER_2 {f:?}");
+        (f, whole_database_hash(c))
+    };
+
+    // the data is the data: counts, segment hash, meeting hash and integrity do not move
+    assert_eq!(first.0.meetings, before.meetings, "meetings");
+    assert_eq!(first.0.segments, before.segments, "segments");
+    assert_eq!(first.0.segment_hash, before.segment_hash, "segment hash");
+    assert_eq!(first.0.meeting_hash, before.meeting_hash, "meeting hash");
+    assert_eq!(first.0.integrity, "ok");
+    assert!(first.0.versions >= before.versions, "versions only grow (a migration may make the first one)");
+    if before.user_version >= 23 {
+        assert_eq!(first.0.versions, before.versions, "versions: same count when the database already had them");
+    }
+    assert_eq!(first.0.user_version, 24, "the calendar step (24) is the newest");
+    // a second run changes nothing: not one value in any table
+    assert_eq!(first.0, second.0);
+    assert_eq!(first.1, second.1, "a second run changed a table");
+    println!("RESULT same counts, same hashes, integrity ok, second run identical ({} tables compared)", second.1.len());
+}
+
 #[test]
 #[ignore]
 fn decode_a_recording_both_ways() {

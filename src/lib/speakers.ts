@@ -1,0 +1,50 @@
+// "Speakers": one setting for telling the people on the other side apart (3.4.0).
+//
+// It replaces two switches that did not agree: `diarizationEnabled` (a frontend-only flag) and
+// Deepgram's `diarize`. `deepgramConfig.diarize` stays on the wire because the backend reads it, but it
+// is derived from this setting and never edited on its own. The backend only applies it to Them and the
+// Room, never to You (stt/deepgram.rs `diarize_active`).
+import type { DeepgramConfig, MeetingAudioConfig, SpeakersSetting } from "./types";
+
+/** Off until the person turns it on: telling speakers apart is opt-in. */
+export const DEFAULT_SPEAKERS: SpeakersSetting = { enabled: false, localOnly: false };
+
+/** A saved value read as a setting; `null` when there is none (a config saved before 3.4.0). */
+export function readSpeakers(value: unknown): SpeakersSetting | null {
+  if (!value || typeof value !== "object") return null;
+  const v = value as Partial<SpeakersSetting>;
+  return { enabled: v.enabled === true, localOnly: v.localOnly === true };
+}
+
+/**
+ * What `deepgramConfig.diarize` has to be for this setting: on when speakers are on and the person did not
+ * ask for "Only on this PC". Deepgram's own diarization is never asked for when everything stays local.
+ */
+export function deepgramDiarizeFor(speakers: SpeakersSetting): boolean {
+  return speakers.enabled && !speakers.localOnly;
+}
+
+/** The Deepgram config with `diarize` derived from the setting (the only way `diarize` changes). */
+export function withDerivedDiarize(config: DeepgramConfig, speakers: SpeakersSetting): DeepgramConfig {
+  const diarize = deepgramDiarizeFor(speakers);
+  return config.diarize === diarize ? config : { ...config, diarize };
+}
+
+/** Deepgram Nova tells voices apart; Flux (turn detection) does not. */
+export function isDeepgramNova(model: string | undefined): boolean {
+  return !(model ?? "nova-3").toLowerCase().startsWith("flux");
+}
+
+/**
+ * The setting for a config saved before 3.4.0: on when the side that is diarized (Them, or the Room in
+ * person; never You) uses Deepgram Nova and the saved `diarize` was on, else off. `deepgram` absent means
+ * the defaults the backend was running with (Nova-3, diarize on).
+ */
+export function migrateSpeakers(
+  deepgram: Partial<DeepgramConfig> | null | undefined,
+  audio: MeetingAudioConfig | null | undefined,
+): SpeakersSetting {
+  const themUsesNova = audio?.them?.stt_provider === "deepgram" && isDeepgramNova(deepgram?.model);
+  const diarize = deepgram?.diarize ?? true;
+  return { enabled: themUsesNova && diarize === true, localOnly: false };
+}

@@ -216,6 +216,20 @@ pub async fn pump_accumulated(
     signal: &SwapSignal,
     accumulator: &mut SegmentAccumulator,
     pause_threshold: &AtomicU64,
+    on_result: impl FnMut(&TranscriptResult),
+    on_output: impl FnMut(AccumulatorOutput),
+) {
+    pump_accumulated_labelled(rx, signal, accumulator, pause_threshold, None, on_result, on_output).await
+}
+
+/// [`pump_accumulated`] with a labeler that names the speaker of each final
+/// result (local speaker detection) before the accumulator sees it.
+pub async fn pump_accumulated_labelled(
+    rx: &mut mpsc::Receiver<Tagged>,
+    signal: &SwapSignal,
+    accumulator: &mut SegmentAccumulator,
+    pause_threshold: &AtomicU64,
+    labeler: Option<&crate::diarize::live::LineLabeler>,
     mut on_result: impl FnMut(&TranscriptResult),
     mut on_output: impl FnMut(AccumulatorOutput),
 ) {
@@ -224,7 +238,7 @@ pub async fn pump_accumulated(
         tokio::select! {
             biased;
             received = rx.recv() => {
-                let Some(Tagged { generation, result }) = received else { break };
+                let Some(Tagged { generation, mut result }) = received else { break };
                 if generation < current {
                     log::debug!("Dropping a result of an earlier STT provider (generation {generation} < {current})");
                     continue;
@@ -239,6 +253,9 @@ pub async fn pump_accumulated(
                         generation,
                         &mut on_output,
                     );
+                }
+                if let Some(labeler) = labeler {
+                    labeler.label(&mut result).await;
                 }
                 on_result(&result);
                 // Live-update the threshold from settings changes.

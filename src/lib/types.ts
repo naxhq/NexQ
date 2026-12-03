@@ -498,6 +498,11 @@ export interface ClaudeModelInfo {
   effort_levels: string[];
   /** The effort the model uses when none is asked for (Codex reports one); absent otherwise. */
   default_effort?: string;
+  /**
+   * Whether the model reads images, when the agent says so (OpenCode reports it per model).
+   * Absent: the agent does not say, so an image is sent anyway.
+   */
+  takes_images?: boolean;
 }
 
 /** Mirrors Rust `AgentFallbackPayload` (payload of `agent_fallback`). */
@@ -573,13 +578,27 @@ export interface DeepgramConfig {
   /** Endpointing silence threshold in ms (10–5000). null = disabled. */
   endpointing: number | null;
   punctuate: boolean;
-  /** Tell remote speakers apart (diarization; only on the remote party / room audio, never the You mic). */
+  /**
+   * Tell remote speakers apart (diarization; only on the remote party / room audio, never the You mic).
+   * Derived from `SpeakersSetting` (lib/speakers.ts) and set only through it: on when speakers are on
+   * and not "only on this PC".
+   */
   diarize: boolean;
   profanity_filter: boolean;
   numerals: boolean;
   dictation: boolean;
   vad_events: boolean;
   keyterms: string[];
+}
+
+/**
+ * Telling the people on the other side apart (Settings > Audio & Devices > Speakers). Names voices on
+ * Them / the Room as Speaker 1, 2, ...; You is always You. Off by default.
+ */
+export interface SpeakersSetting {
+  enabled: boolean;
+  /** "Only on this PC": never ask an online service (Deepgram gets diarize=false). Default is "Best available". */
+  localOnly: boolean;
 }
 
 // == GROQ CONFIG ==
@@ -718,6 +737,15 @@ export interface WhisperDualPassConfig {
   shortChunkSecs: number;
   longChunkSecs: number;
   pauseSecs: number;
+}
+
+/** The speaker model behind "Tell speakers apart on this PC" (mirrors SpeakerModelStatus in Rust). */
+export interface SpeakerModelStatus {
+  engine: string;
+  model_id: string;
+  display_name: string;
+  size_bytes: number;
+  downloaded: boolean;
 }
 
 export interface ModelDownloadProgress {
@@ -1394,6 +1422,37 @@ export interface ProxyTestResult {
   status: number | null;
   latency_ms: number;
   error: string | null;
+}
+
+/** One calendar link, without its secret (mirrors `FeedStatus` in calendar/mod.rs). */
+export interface CalendarFeedStatus {
+  slot: number;
+  /** The host and the end of the link: `calendar.google.com/…a1b2`. */
+  masked: string;
+  /** When it was last read (RFC 3339), or null before the first read. */
+  last_updated: string | null;
+  /** What went wrong at the last read; the old events stay. */
+  error: string | null;
+  events: number;
+}
+
+/** The calendars added (mirrors `CalendarStatus`). */
+export interface CalendarStatus {
+  feeds: CalendarFeedStatus[];
+  max_feeds: number;
+}
+
+/** The event running now or the next one (mirrors `NextEvent`). Its link is opened by the backend, by `id`. */
+export interface NextCalendarEvent {
+  id: string;
+  title: string;
+  start: string;
+  end: string;
+  in_progress: boolean;
+  has_join: boolean;
+  /** "zoom" | "teams" | "google_meet" | "webex" | ... , or null for a plain link. */
+  join_app: string | null;
+  join_app_name: string | null;
 }
 
 /** A call in progress in another app (mirrors `DetectedMeeting`). */
@@ -2428,7 +2487,15 @@ export interface McpAppStatus {
   method: "cli" | "file";
   /** Why the file can't be changed (not valid JSON or TOML), if so. */
   problem: string | null;
+  /**
+   * What kind of problem `problem` is, so nothing matches on its text: "unparseable" (the file can't be
+   * read or isn't valid) or "store_unknown" (the Store build of Claude Desktop, live config folder not found).
+   * Null exactly when `problem` is null.
+   */
+  problem_kind: McpProblemKind | null;
 }
+
+export type McpProblemKind = "unparseable" | "store_unknown";
 
 export interface McpStatus {
   enabled: boolean;
@@ -2638,6 +2705,58 @@ export interface StatsReport {
   follow: { done: number; open: number };
   /** All recordings of the scope, whatever the period. */
   recordings: { count: number; bytes: number };
+
+  // ---- 3.4.0 additions: empty until the stats pass fills them in (the backend always sends them).
+  /** The other side's pace (Them), by the same estimator as `pace`, which is yours. */
+  them_pace: StatsPacePoint[];
+  them_pace_wpm: number | null;
+  /** Words per side in each of the last 12 weeks, oldest first, the weeks of `weeks`. */
+  talk_weeks: StatsTalkWeek[];
+  turns: StatsTurns;
+  /** When meetings start: weekday by hour, only the cells that had meetings. */
+  when: StatsWhenCell[];
+  length: StatsLength;
+  kinds: StatsKinds;
+}
+
+export interface StatsTalkWeek {
+  week_start: string;
+  you_words: number;
+  them_words: number;
+}
+
+/** A turn is one run of lines by the same side; lengths are in seconds. */
+export interface StatsTurns {
+  you_turns: number;
+  them_turns: number;
+  you_avg_seconds: number | null;
+  them_avg_seconds: number | null;
+  /** Your longest uninterrupted stretch and the meeting it was in. */
+  longest_you: { meeting_id: string; seconds: number } | null;
+}
+
+export interface StatsWhenCell {
+  /** 0 is Monday, 6 is Sunday. */
+  weekday: number;
+  /** The start hour, 0 to 23, in the person's time zone. */
+  hour: number;
+  meetings: number;
+  seconds: number;
+}
+
+export interface StatsLength {
+  avg_seconds: number | null;
+  median_seconds: number | null;
+  longest_seconds: number | null;
+  longest_meeting_id: string | null;
+  /** Meetings by length in minutes. */
+  buckets: { under_15: number; from_15_to_30: number; from_30_to_60: number; over_60: number };
+}
+
+export interface StatsKinds {
+  online: number;
+  in_person: number;
+  imported: number;
 }
 
 /** The quiet line on the launcher home: this month. */

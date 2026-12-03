@@ -392,6 +392,7 @@ pub fn acp_models(models: &[(String, String)]) -> Vec<ClaudeModelInfo> {
             supports_effort: false,
             effort_levels: Vec::new(),
             default_effort: None,
+            takes_images: None,
         })
         .collect()
 }
@@ -408,6 +409,7 @@ pub fn codex_models(models: &[CodexModel]) -> Vec<ClaudeModelInfo> {
             supports_effort: !m.efforts.is_empty(),
             effort_levels: m.efforts.clone(),
             default_effort: Some(m.default_effort.clone()).filter(|e| !e.is_empty()),
+            takes_images: None,
         })
         .collect()
 }

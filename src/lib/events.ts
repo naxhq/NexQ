@@ -420,6 +420,11 @@ export function onAudioCaptureStopped(handler: () => void): Promise<UnlistenFn> 
   return listen("audio_capture_stopped", () => handler());
 }
 
+/** The calendars were read, added or removed: the status and the next event may have changed. */
+export function onCalendarUpdated(handler: () => void): Promise<UnlistenFn> {
+  return listen("calendar_updated", () => handler());
+}
+
 /** Another app started a call (the meeting prompt shows it). */
 export function onMeetingDetected(handler: (info: MeetingPromptInfo) => void): Promise<UnlistenFn> {
   return listen<MeetingPromptInfo>("meeting_detected", (e) => handler(e.payload));

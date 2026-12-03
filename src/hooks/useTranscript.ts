@@ -70,8 +70,8 @@ export function processSpeaker(
     speakerId = segment.speaker_id;
   } else {
     // In-person mode interim without diarization data
-    const diarizationEnabled = useConfigStore.getState().diarizationEnabled;
-    if (diarizationEnabled) {
+    const { speakers, localDiarization, speakerModelReady } = useConfigStore.getState();
+    if (speakers.enabled || (localDiarization && speakerModelReady)) {
       // Pending: diarization will resolve speaker on the final result
       speakerId = "__pending";
     } else {

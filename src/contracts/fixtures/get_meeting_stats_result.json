@@ -1,0 +1,137 @@
+{
+  "days": [
+    {
+      "date": "2026-08-10",
+      "meetings": 1,
+      "seconds": 2700
+    },
+    {
+      "date": "2026-11-05",
+      "meetings": 1,
+      "seconds": 1800
+    },
+    {
+      "date": "2026-12-01",
+      "meetings": 2,
+      "seconds": 4200
+    }
+  ],
+  "follow": {
+    "done": 2,
+    "open": 1
+  },
+  "heatmap_from": "2025-12-01",
+  "kinds": {
+    "imported": 0,
+    "in_person": 0,
+    "online": 0
+  },
+  "length": {
+    "avg_seconds": null,
+    "buckets": {
+      "from_15_to_30": 0,
+      "from_30_to_60": 0,
+      "over_60": 0,
+      "under_15": 0
+    },
+    "longest_meeting_id": null,
+    "longest_seconds": null,
+    "median_seconds": null
+  },
+  "meetings": 2,
+  "pace": [
+    {
+      "week_start": "2026-11-30",
+      "words": 70,
+      "wpm": 105
+    }
+  ],
+  "pace_wpm": 105,
+  "period": "month",
+  "period_start": "2026-12-01",
+  "recordings": {
+    "bytes": 5000,
+    "count": 2
+  },
+  "scope": "all",
+  "seconds": 4200,
+  "talk": {
+    "other_words": 0,
+    "them_words": 30,
+    "you_words": 70
+  },
+  "talk_weeks": [],
+  "them_pace": [],
+  "them_pace_wpm": null,
+  "today": "2026-12-02",
+  "turns": {
+    "longest_you": null,
+    "them_avg_seconds": null,
+    "them_turns": 0,
+    "you_avg_seconds": null,
+    "you_turns": 0
+  },
+  "weeks": [
+    {
+      "meetings": 0,
+      "seconds": 0,
+      "week_start": "2026-09-14"
+    },
+    {
+      "meetings": 0,
+      "seconds": 0,
+      "week_start": "2026-09-21"
+    },
+    {
+      "meetings": 0,
+      "seconds": 0,
+      "week_start": "2026-09-28"
+    },
+    {
+      "meetings": 0,
+      "seconds": 0,
+      "week_start": "2026-10-05"
+    },
+    {
+      "meetings": 0,
+      "seconds": 0,
+      "week_start": "2026-10-12"
+    },
+    {
+      "meetings": 0,
+      "seconds": 0,
+      "week_start": "2026-10-19"
+    },
+    {
+      "meetings": 0,
+      "seconds": 0,
+      "week_start": "2026-10-26"
+    },
+    {
+      "meetings": 1,
+      "seconds": 1800,
+      "week_start": "2026-11-02"
+    },
+    {
+      "meetings": 0,
+      "seconds": 0,
+      "week_start": "2026-11-09"
+    },
+    {
+      "meetings": 0,
+      "seconds": 0,
+      "week_start": "2026-11-16"
+    },
+    {
+      "meetings": 0,
+      "seconds": 0,
+      "week_start": "2026-11-23"
+    },
+    {
+      "meetings": 2,
+      "seconds": 4200,
+      "week_start": "2026-11-30"
+    }
+  ],
+  "when": []
+}

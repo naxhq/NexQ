@@ -21,9 +21,9 @@ function status(over: Partial<McpStatus> = {}): McpStatus {
     exe_path: "C:\NexQ\nexq.exe",
     config_json: '{ "mcpServers": {} }',
     apps: [
-      { id: "claude_desktop", name: "Claude Desktop", path: "C:\Users\a\AppData\Roaming\Claude\claude_desktop_config.json", file_exists: true, state: "not_installed", method: "file", problem: null },
-      { id: "codex", name: "Codex", path: "C:\Users\a\.codex\config.toml", file_exists: true, state: "installed", method: "cli", problem: null },
-      { id: "cursor", name: "Cursor", path: "C:\Users\a\.cursor\mcp.json", file_exists: true, state: "not_installed", method: "file", problem: "not valid JSON" },
+      { id: "claude_desktop", name: "Claude Desktop", path: "C:\Users\a\AppData\Roaming\Claude\claude_desktop_config.json", file_exists: true, state: "not_installed", method: "file", problem: null, problem_kind: null },
+      { id: "codex", name: "Codex", path: "C:\Users\a\.codex\config.toml", file_exists: true, state: "installed", method: "cli", problem: null, problem_kind: null },
+      { id: "cursor", name: "Cursor", path: "C:\Users\a\.cursor\mcp.json", file_exists: true, state: "not_installed", method: "file", problem: "not valid JSON", problem_kind: "unparseable" },
     ],
     ...over,
   };
@@ -100,7 +100,7 @@ describe("Use NexQ in other AI apps", () => {
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     const storeProblem = "Claude Desktop from the Microsoft Store keeps its settings in a private folder. Copy the config and add it yourself.";
     const s = status();
-    s.apps[0] = { ...s.apps[0], problem: storeProblem };
+    s.apps[0] = { ...s.apps[0], problem: storeProblem, problem_kind: "store_unknown" };
     ipc.getMcpStatus.mockResolvedValue(s);
     render(<OtherAppsSettings />);
     const guidance = await screen.findByText(storeProblem);

@@ -6,6 +6,7 @@ import { Eye } from "lucide-react";
 import { StealthSettings } from "./StealthSettings";
 import { MeetingDetectionSettings } from "./MeetingDetectionSettings";
 import { NetworkSettings } from "./NetworkSettings";
+import { CalendarSettings } from "./CalendarSettings";
 import { RetentionSettings } from "./RetentionSettings";
 import { resetWindowPositions } from "../lib/windowReset";
 import type { AutoExportFormat } from "../lib/types";
@@ -124,6 +125,9 @@ export function GeneralSettings() {
 
       {/* Meeting detection */}
       <MeetingDetectionSettings />
+
+      {/* Calendar (secret ICS links) */}
+      <CalendarSettings />
 
       {/* Network / proxy */}
       <NetworkSettings />

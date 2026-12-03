@@ -449,6 +449,37 @@ mod tests {
         assert_eq!(c.duplicates, 1);
     }
 
+    /// 3.4.0 moves the Deepgram keyterms into the top of the global vocabulary (src/lib/vocabularyMove.ts).
+    /// Deepgram must be sent the same terms in the same order before and after: before, `merge(own, vocabulary)`;
+    /// after, `merge([], moved list)`. The vectors are the ones the TypeScript plan is tested against.
+    #[test]
+    fn moving_the_deepgram_keyterms_into_the_vocabulary_sends_deepgram_the_same_terms_in_the_same_order() {
+        let path = crate::contract::fixtures_dir().join("..").join("vectors").join("keyterm_move.json");
+        let vectors: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("vectors")).unwrap();
+        let list = |value: &serde_json::Value| -> Vec<String> { value.as_array().unwrap().iter().map(|t| t.as_str().unwrap().to_string()).collect() };
+        let cases = vectors["cases"].as_array().unwrap();
+        assert!(cases.len() >= 6);
+        for case in cases {
+            let name = case["name"].as_str().unwrap();
+            let (keyterms, global, moved, sent) = (list(&case["keyterms"]), list(&case["global"]), list(&case["terms"]), list(&case["sent"]));
+            // after: the keyterm box is empty and the vocabulary holds the moved list
+            let after = deepgram_keyterms("nova-3", &[], &moved);
+            assert_eq!(after, sent, "{name}: what Deepgram is sent after the move");
+            // before: the terms typed in the Deepgram settings (the ones the vocabulary accepts), then the vocabulary
+            let own = clean_list(&keyterms, &[]).terms;
+            assert_eq!(deepgram_keyterms("nova-3", &own, &global), after, "{name}: the same terms in the same order as before");
+            assert_eq!(deepgram_keyterms("flux-general-en", &own, &global), deepgram_keyterms("flux-general-en", &[], &moved), "{name}: Flux too");
+            // the moved list is what the vocabulary stores
+            let conn = db();
+            assert_eq!(replace(&conn, None, &moved).unwrap(), moved, "{name}");
+            assert_eq!(list_of(&conn), moved, "{name}");
+        }
+    }
+
+    fn list_of(conn: &Connection) -> Vec<String> {
+        list(conn, None)
+    }
+
     #[test]
     fn workspace_terms_come_first_and_repeats_go() {
         let merged = merge(&v(&["Acme", "Zed"]), &v(&["zed", "NexQ", "ACME"]));

@@ -1613,6 +1613,12 @@ mod tests {
         ("them_source_commands", "set_them_audio_source", Exempt("which audio Them listens to, not what a scope may use")),
         ("them_source_commands", "sync_them_audio_source", Exempt("pushes the saved audio source at load, not what a scope may use")),
         ("them_source_commands", "get_them_source_status", Read),
+        ("calendar_commands", "get_calendar_status", Read),
+        ("calendar_commands", "add_calendar_feed", Exempt("a calendar link is read for titles and attendees, not access to anything")),
+        ("calendar_commands", "remove_calendar_feed", Exempt("forgets a calendar link")),
+        ("calendar_commands", "refresh_calendar", Exempt("re-reads the calendar links")),
+        ("calendar_commands", "get_next_calendar_event", Read),
+        ("calendar_commands", "open_calendar_join", Exempt("opens a link of a known event in the browser")),
     ];
 
     fn other_sources() -> Vec<(&'static str, String)> {
@@ -1630,6 +1636,7 @@ mod tests {
             ("import_commands", code(include_str!("import_commands.rs"))),
             ("transcript_commands", code(include_str!("transcript_commands.rs"))),
             ("stats_commands", code(include_str!("stats_commands.rs"))),
+            ("calendar_commands", code(include_str!("calendar_commands.rs"))),
         ]
     }
 

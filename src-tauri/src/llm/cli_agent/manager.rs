@@ -1763,6 +1763,7 @@ mod tests {
             supports_effort: !levels.is_empty(),
             effort_levels: levels.iter().map(|s| s.to_string()).collect(),
             default_effort: None,
+            takes_images: None,
         };
         let cfg = ClaudeCliConfig {
             deep_model: "claude-opus-4-6".into(),
@@ -1793,6 +1794,7 @@ mod tests {
             supports_effort: !levels.is_empty(),
             effort_levels: levels.iter().map(|s| s.to_string()).collect(),
             default_effort: None,
+            takes_images: None,
         }
     }
 

@@ -82,14 +82,17 @@ impl CredentialManager {
         Self::matches_reserved(provider, crate::stt::azure_mai_streaming::ID)
             || Self::matches_reserved(provider, crate::net::PASSWORD_KEY)
             || Self::matches_reserved(provider, crate::export_file::FOLDER_KEY)
+            || crate::calendar::is_feed_key(provider)
     }
 
     /// True when `provider` names an entry only the backend may write or delete:
     /// the proxy password (its own settings commands) and the export folder
-    /// (the folder picker). The IPC key commands refuse both.
+    /// (the folder picker) and the calendar links (the calendar commands). The IPC key
+    /// commands refuse all of them.
     pub fn is_write_protected(provider: &str) -> bool {
         Self::matches_reserved(provider, crate::net::PASSWORD_KEY)
             || Self::matches_reserved(provider, crate::export_file::FOLDER_KEY)
+            || crate::calendar::is_feed_key(provider)
     }
 
     /// Whether `provider` could reach the `reserved` entry. Windows matches
@@ -160,6 +163,19 @@ mod backend_only_tests {
         assert!(!CredentialManager::is_write_protected("deepgram"));
         // the MAI key stays writable by its own settings
         assert!(!CredentialManager::is_write_protected(crate::stt::azure_mai_streaming::ID));
+    }
+
+    #[test]
+    fn calendar_links_are_backend_only_in_every_spelling() {
+        for slot in 0..crate::calendar::MAX_FEEDS {
+            let name = crate::calendar::feed_key(slot);
+            assert_eq!(CredentialManager::checked_name(&name).unwrap(), name, "the name fits the credential rules");
+            for spelling in [name.clone(), name.to_uppercase(), format!(" {name} "), name.replace('c', "C")] {
+                assert!(CredentialManager::is_backend_only(&spelling), "{spelling}");
+                assert!(CredentialManager::is_write_protected(&spelling), "{spelling}");
+            }
+        }
+        assert!(!CredentialManager::is_write_protected("calendar"));
     }
 
     #[test]

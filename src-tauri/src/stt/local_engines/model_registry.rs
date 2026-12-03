@@ -553,9 +553,34 @@ static PARAKEET_TDT_MODELS: &[ModelDefinition] = &[
     },
 ];
 
+/// Engine name of the speaker model. Not in `get_engines()`: it is not a
+/// speech recognizer and must not appear in the speech model pickers; it is
+/// downloaded through the same commands from its own setting.
+pub const SPEAKER_ENGINE: &str = "diarization";
+/// The speaker model "Tell speakers apart on this PC" uses.
+pub const SPEAKER_MODEL_ID: &str = "campplus-en-voxceleb";
+
+/// 3D-Speaker CAM++ speaker embedding (Apache-2.0), ONNX export from the
+/// sherpa-onnx speaker-recognition release.
+static SPEAKER_MODELS: &[ModelDefinition] = &[ModelDefinition {
+    engine: SPEAKER_ENGINE,
+    model_id: SPEAKER_MODEL_ID,
+    display_name: "Speaker model (CAM++, 28 MB)",
+    size_bytes: 29_596_979,
+    download_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx",
+    sha256: "98daf9bcf1c8abf3db374fec4c27a5eda7c58705bb3f180d057b085a72a88bb5",
+    accuracy_rating: 4,
+    speed_rating: 5,
+    is_streaming: false,
+    filename: "3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx",
+    is_archive: false,
+    info: None,
+}];
+
 /// Get all model definitions for a given engine.
 pub fn get_models_for_engine(engine: &str) -> &'static [ModelDefinition] {
     match engine {
+        SPEAKER_ENGINE => SPEAKER_MODELS,
         "whisper_cpp" => WHISPER_CPP_MODELS,
         "sherpa_onnx" => SHERPA_ONNX_MODELS,
         "ort_streaming" => ORT_STREAMING_MODELS,
@@ -716,5 +741,23 @@ mod tests {
         assert_eq!(langs("parakeet_tdt", "parakeet-tdt-0.6b-v3-int8").len(), 25);
         assert!(langs("parakeet_tdt", "parakeet-tdt-ctc-110m-int8").is_empty());
         assert_eq!(langs("sherpa_onnx", "sense-voice-small"), &["zh", "en", "ja", "ko", "yue"]);
+    }
+}
+
+#[cfg(test)]
+mod speaker_model_tests {
+    use super::*;
+
+    #[test]
+    fn the_speaker_model_downloads_like_any_model_but_is_not_a_speech_engine() {
+        let model = get_model(SPEAKER_ENGINE, SPEAKER_MODEL_ID).expect("registered");
+        assert!(!model.is_archive && !model.is_streaming);
+        assert_eq!(model.sha256.len(), 64, "the download is verified");
+        assert!(model.download_url.starts_with("https://github.com/k2-fsa/sherpa-onnx/releases/"));
+        assert!(model.size_bytes < 40_000_000);
+        assert!(
+            get_engines().iter().all(|e| e.engine != SPEAKER_ENGINE),
+            "it must not appear in the speech model pickers"
+        );
     }
 }
