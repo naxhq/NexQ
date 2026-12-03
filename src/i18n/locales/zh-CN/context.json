@@ -51,7 +51,7 @@
       },
       "reindex": "重新索引文件",
       "reindexed": "已重新索引“{{name}}”",
-      "reindexFailed": "无法重新索引文件，请尝试移除后重新添加",
+      "reindexFailed": "无法重新索引文件。请尝试移除后重新添加",
       "remove": "移除文件",
       "confirmRemove": "再次点击以确认移除",
       "help": {

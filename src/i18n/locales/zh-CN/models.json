@@ -63,7 +63,18 @@
     "ratingAccuracy": "准确度",
     "ratingAccuracyHelp": "此模型有多准确，以 1 到 5 颗星表示。星越多，文本中的错误越少。",
     "ratingSpeed": "速度",
-    "ratingSpeedHelp": "此模型运行有多快，以 1 到 5 颗星表示。星越多，越容易跟上。"
+    "ratingSpeedHelp": "此模型运行有多快，以 1 到 5 颗星表示。星越多，越容易跟上。",
+    "toast": {
+      "activatedModel": "已为 {{engine}} 启用模型“{{name}}”",
+      "addedLive": "已添加“{{name}}”（实时）。启用后即可在会议中使用。",
+      "addedFilesOnly": "已添加“{{name}}”（仅限文件）。它只读取录音，不能用于实时转录。",
+      "deleted": "已删除 {{name}}",
+      "deleteFailed": "删除失败：{{error}}",
+      "activated": "已为 {{engine}} 启用“{{name}}”"
+    },
+    "pickFolderTitle": "选择包含 ONNX 模型的文件夹",
+    "pickFileTitle": "选择 whisper.cpp 模型文件",
+    "whisperFileFilter": "whisper.cpp 模型（ggml .bin）"
   },
   "toolbar": {
     "group": "排序和筛选模型",

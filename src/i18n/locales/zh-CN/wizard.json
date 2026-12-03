@@ -140,7 +140,20 @@
         "both": "你和对方"
       }
     },
-    "shortcuts": "键盘快捷键"
+    "shortcuts": "键盘快捷键",
+    "shortcutList": {
+      "during": "会议期间",
+      "global": "全局",
+      "assist": "触发 AI 协助",
+      "assistAnywhere": "在任意应用中协助",
+      "startEnd": "开始 / 结束会议",
+      "say": "“说什么”模式",
+      "shorten": "“精简”模式",
+      "followUp": "“追问”模式",
+      "recap": "“回顾”模式",
+      "ask": "“提问”模式",
+      "settings": "打开设置"
+    }
   },
   "audio": {
     "title": "音频设置",

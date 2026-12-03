@@ -185,7 +185,8 @@
         "rename": "更改这个已保存布局的名称。",
         "delete": "删除这个已保存的布局。关闭菜单之前，你都可以撤销。"
       }
-    }
+    },
+    "evenedOut": "面板已均分"
   },
   "opacityIndicator": {
     "opaque": "不透明度 {{percent}}%"
@@ -207,7 +208,7 @@
     "secondsAgo": "{{count}} 秒前",
     "minutesAgo": "{{count}} 分钟前",
     "wordsShort": "{{count}} 字",
-    "clickToRename": "{{name}}，点击以重命名"
+    "clickToRename": "{{name}}（点击以重命名）"
   },
   "chapter": {
     "separator": "{{time}} 的章节：{{title}}"
@@ -274,8 +275,8 @@
     "stealth": {
       "hiddenName": "已对屏幕共享隐藏",
       "visibleName": "屏幕共享中可见",
-      "hiddenAria": "已对屏幕共享隐藏，点击以显示（{{shortcut}}）",
-      "visibleAria": "屏幕共享中可见，点击以隐藏（{{shortcut}}）"
+      "hiddenAria": "已对屏幕共享隐藏。点击以显示（{{shortcut}}）",
+      "visibleAria": "屏幕共享中可见。点击以隐藏（{{shortcut}}）"
     },
     "transparency": {
       "name": "透明度：{{percent}}%",

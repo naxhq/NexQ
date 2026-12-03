@@ -189,8 +189,8 @@
   },
   "stealth": {
     "name": "共享屏幕时隐藏",
-    "hidden": "已对屏幕共享隐藏，点击以显示（{{shortcut}}）",
-    "visible": "屏幕共享中可见，点击以隐藏（{{shortcut}}）"
+    "hidden": "已对屏幕共享隐藏。点击以显示（{{shortcut}}）",
+    "visible": "屏幕共享中可见。点击以隐藏（{{shortcut}}）"
   },
   "view": {
     "startFailed": "无法开始会议",

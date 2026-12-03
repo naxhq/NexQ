@@ -112,3 +112,34 @@ Notes on the sample:
 - #44: English is The provider, inside a sentence; the Chinese is the bare noun used there.
 - #78: Clone is 创建副本 per the termbase (zh-CN clone).
 - #89: Loose: English is Active (paired with Silent); Chinese says has sound, same sense in the microphone scan.
+
+## Delta (3.4.0, R2-C)
+
+Translated the 271 keys that zh-CN lacked (all `app` runtime messages, usage and duration formats, pills, hotkey names, scenarios, retention text, hues, STT hints, store errors and more) and re-checked the 27 reworded keys: em dashes removed, "Settings > LLM" is now "设置 > LLM 提供商", "STT 密钥" is now "STT 提供商". Settings tab names in running text match `settings:nav.tabs.*`. `app:scenarios.builtin.*` equals `settings:scenarios.builtin.*` and `app:hotkeys.names.*` equals `settings:hotkeys.names.*`. Plural keys use `_other` only.
+
+Spot check: 20 new or changed strings, back-translated from the Chinese alone, then compared with the English.
+
+| # | Key | English | Chinese | Back-translation | Kept |
+|---|-----|---------|---------|------------------|------|
+| 1 | app:actionItems.parseFailed | Couldn't parse action items from AI response. Try again. | 无法从 AI 的回复中解析出行动项，请重试。 | Could not pull action items out of the AI's reply. Please retry. | yes |
+| 2 | app:shortcuts.captureKeyTaken | {{key}} is in use by another app, so Capture screen into Ask is off. Choose another key in Settings > General. | {{key}} 已被其他应用占用，因此“把屏幕截图放入提问框”已关闭。请在“设置 > 常规”中选择其他按键。 | {{key}} is already used by another app, so "put screenshot into the Ask box" is turned off. Pick another key in Settings > General. | yes |
+| 3 | app:selection.tooMuchText | That is more text than one request can carry. Pick fewer lines. | 文字量超出一次请求可承载的范围。请少选几行。 | The amount of text is more than one request can carry. Select a few fewer lines. | yes |
+| 4 | app:usage.lastAnswerFirst | Last answer: {{total}} total, first words after {{first}} | 上次回答：共 {{total}}，首字出现于 {{first}} 后 | Last answer: {{total}} in all, first word appeared after {{first}}. | yes |
+| 5 | app:usage.costEstimateApi | ≈ {{cost}} estimate, billed to your API account | 约 {{cost}}（估算），计入你的 API 账户 | About {{cost}} (estimate), counted on your API account | yes |
+| 6 | app:capture.webSpeechStopped | Stopped transcribing {{side}}: Web Speech can't detect the language. {{advice}} | 已停止转录“{{side}}”：Web Speech 无法检测语言。{{advice}} | Stopped transcribing "{{side}}": Web Speech cannot detect the language. {{advice}} | yes |
+| 7 | app:pills.limit.knowledgeSearch | With this provider NexQ searches the folders and sends the best matching passages with your question. | 使用此提供商时，NexQ 会搜索这些文件夹，并把最匹配的段落连同你的问题一起发送。 | With this provider, NexQ searches these folders and sends the best-matching passages together with your question. | yes |
+| 8 | app:rag.ollamaConnected_other | Ollama connected: {{count}} models available | Ollama 已连接：有 {{count}} 个模型可用 | Ollama connected: {{count}} models available | yes |
+| 9 | audio:sttHint.parakeetV3 | Parakeet TDT 0.6B v3 transcribes 25 European languages only. Choose a multilingual Whisper model, Deepgram Nova-3, or Azure Speech for this language. | Parakeet TDT 0.6B v3 仅能转录 25 种欧洲语言。对于此语言，请选择多语言 Whisper 模型、Deepgram Nova-3 或 Azure Speech。 | Parakeet TDT 0.6B v3 can only transcribe 25 European languages. For this language, choose a multilingual Whisper model, Deepgram Nova-3 or Azure Speech. | yes |
+| 10 | chat:store.settingNotSaved | A setting didn't save, so the question wasn't sent. Check it and ask again. | 有一项设置未能保存，所以问题没有发送。请检查后再提问。 | One setting failed to save, so the question was not sent. Check it and ask again. | yes |
+| 11 | common:retention.willDeleteTranscripts | {{transcripts}} ({{lines}}) will be deleted. The meetings stay with their summary, notes and action items. | {{transcripts}}（{{lines}}）将被删除。会议及其摘要、笔记和行动项会保留。 | {{transcripts}} ({{lines}}) will be deleted. The meetings and their summaries, notes and action items are kept. | yes |
+| 12 | common:hues.clay | Clay | 陶土色 | Clay (terracotta) | yes |
+| 13 | liveNotes:store.mayStillRun | Notes may still be running. Try turning them off again. | 笔记可能仍在运行。请再试着关闭一次。 | The notes may still be running. Try switching them off once more. | yes |
+| 14 | meetingTranscript:compare.header_other | {{number}} words differ ({{percent}}) | {{number}} 个词不同（{{percent}}） | {{number}} words differ ({{percent}}) | yes |
+| 15 | models:manager.toast.addedFilesOnly | Added "{{name}}" (Files only). It reads recordings; it cannot be used live. | 已添加“{{name}}”（仅限文件）。它只读取录音，不能用于实时转录。 | Added "{{name}}" (Files only). It only reads recordings and cannot be used for live transcription. | yes |
+| 16 | overlay:header.stealth.visibleAria | Visible in screen share. Click to hide ({{shortcut}}) | 屏幕共享中可见。点击以隐藏（{{shortcut}}） | Visible in screen share. Click to hide ({{shortcut}}) | yes |
+| 17 | settings-translation:provider.opusMt.withCounts | {{models}} models · {{languages}} langs · Fully offline · Private | {{models}} 个模型 · {{languages}} 种语言 · 完全离线 · 私密 | {{models}} models · {{languages}} languages · fully offline · private | yes |
+| 18 | talkingPoints:store.changedElsewhere | Changed in another window | 已在另一个窗口中更改 | Changed in another window | yes |
+| 19 | wizard:ready.shortcutList.say | What to Say mode | “说什么”模式 | "What to say" mode | yes |
+| 20 | settings-stt:apiKey.messages.keptCreds | Connection failed: existing credentials were kept | 连接失败：已保留现有凭据 | Connection failed: the existing credentials were kept | yes |
+
+Delta score: 20/20 kept (100%). Target 95%.

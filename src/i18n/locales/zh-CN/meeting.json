@@ -162,7 +162,7 @@
     "goTo": "转到转录文本中的这个时刻",
     "notePlaceholder": "添加备注…",
     "clickToEdit": "点击以编辑备注",
-    "noNote": "没有备注，点击添加",
+    "noNote": "没有备注。点击以添加",
     "editNote": "编辑备注",
     "delete": "删除书签",
     "updateFailed": "无法更新书签备注",

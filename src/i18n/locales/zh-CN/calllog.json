@@ -73,7 +73,7 @@
   },
   "entry": {
     "answeredIn": "回答用时 {{total}}",
-    "answeredInFirst": "回答用时 {{total}}，首字出现于 {{first}} 后",
+    "answeredInFirst": "回答用时 {{total}}（首字出现于 {{first}} 后）",
     "temperature": "温度：{{value}}"
   },
   "usage": {
@@ -110,7 +110,7 @@
       "chunkOf": "{{source}}（片段 {{index}}）",
       "filtered_other": "已过滤 {{count}} 个片段（低于阈值）",
       "noneFound": "未找到相关片段",
-      "belowThreshold_other": "另有 {{count}} 个候选低于阈值"
+      "belowThreshold_other": "（另有 {{count}} 个候选低于阈值）"
     },
     "section": {
       "systemPrompt": "系统提示词",
@@ -141,6 +141,6 @@
     },
     "empty": "（空）",
     "copySection": "复制此部分",
-    "copyFailed": "无法复制，请尝试手动选择文本"
+    "copyFailed": "无法复制。请尝试手动选择文本"
   }
 }

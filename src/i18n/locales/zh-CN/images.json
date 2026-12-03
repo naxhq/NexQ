@@ -1,6 +1,6 @@
 {
-  "needProvider": "图片可用于 Claude（订阅）或 OpenCode。请在“设置 > LLM”中选择其一。",
-  "blind": "此模型无法识别图片。请在“设置 > LLM”中选择其他模型。",
+  "needProvider": "图片可用于 Claude（订阅）或 OpenCode。请在“设置 > LLM 提供商”中选择其一。",
+  "blind": "此模型无法识别图片。请在“设置 > LLM 提供商”中选择其他模型。",
   "drops": "OpenCode 的模型只支持文本时，会忽略图片。",
   "textOnlySuffix": " （仅文本）",
   "tooMany_other": "最多可附加 {{count}} 张图片",

@@ -129,7 +129,7 @@
     "placeholder": {
       "loading": "正在检查已保存的凭据…",
       "mai": "请重新输入 API 密钥，以测试更新后的区域",
-      "stored": "密钥已保存，输入新密钥可替换",
+      "stored": "密钥已保存。输入新密钥可替换",
       "optional": "本地服务器可不填",
       "enter": "输入 {{provider}} API 密钥"
     },
@@ -144,10 +144,10 @@
       "testEndpoint": "点击“保存并测试”以检查端点"
     },
     "messages": {
-      "keptCreds": "连接失败，已保留现有凭据",
-      "notSavedCreds": "连接失败，凭据未保存",
-      "success": "连接成功，提供商已就绪",
-      "keyNotSaved": "连接失败，密钥未保存",
+      "keptCreds": "连接失败：已保留现有凭据",
+      "notSavedCreds": "连接失败：凭据未保存",
+      "success": "连接成功：提供商已就绪",
+      "keyNotSaved": "连接失败：密钥未保存",
       "testFailed": "测试失败：{{error}}",
       "successDot": "连接成功。提供商已就绪。",
       "connectionFailed": "连接失败",
@@ -205,7 +205,7 @@
     "button": "测试连接",
     "testing": "正在测试…",
     "noModel": "尚未下载模型。请先在下方下载模型。",
-    "readyModels_other": "就绪，有 {{count}} 个模型可用",
+    "readyModels_other": "就绪：有 {{count}} 个模型可用",
     "ready": "就绪",
     "failed": "连接失败"
   },
