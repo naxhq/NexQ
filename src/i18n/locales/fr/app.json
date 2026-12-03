@@ -79,7 +79,8 @@
       "pause": "Mettre l'enregistrement en pause.",
       "speed": "Cliquez pour augmenter la vitesse",
       "download": "Télécharger l'enregistrement. Enregistre une copie du fichier audio à l'emplacement de votre choix."
-    }
+    },
+    "fileFilter": "Audio"
   },
   "colorPicker": {
     "pick": "Choisir une couleur",
@@ -266,5 +267,298 @@
       "noteNewer": "NexQ nécessite une version plus récente de Claude Code. Mettez-le à jour, puis vérifiez la connexion."
     },
     "codexApiKey": "Cette connexion Codex utilise une clé d'API. NexQ nécessite Codex connecté avec votre compte ChatGPT : exécutez `codex login` et choisissez Sign in with ChatGPT."
+  },
+  "actionItems": {
+    "none": "Aucune tâche trouvée dans cette réunion",
+    "found_one": "{{count}} tâche trouvée",
+    "found_many": "{{count}} de tâches trouvées",
+    "found_other": "{{count}} tâches trouvées",
+    "parseFailed": "Impossible d'analyser les tâches dans la réponse de l'IA. Réessayez."
+  },
+  "bookmarks": {
+    "notEnoughContent": "Cette réunion n'a pas assez de contenu pour suggérer des signets. Vous pouvez en ajouter manuellement depuis l'onglet Transcription.",
+    "parseFailed": "Impossible d'analyser les suggestions de signets. Réessayez."
+  },
+  "detected": {
+    "tooLateToUndo": "Trop tard pour annuler. Vous pouvez terminer la réunion à la place.",
+    "undoFailed": "Impossible d'annuler la réunion"
+  },
+  "shortcuts": {
+    "saveFailed": "Impossible de terminer l'enregistrement de la réunion",
+    "stealthOn": "Masqué lors du partage d'écran",
+    "stealthOff": "Visible dans le partage d'écran",
+    "stealthFailed": "Impossible de changer la visibilité dans le partage d'écran : {{error}}",
+    "captureKeyTaken": "{{key}} est utilisé par une autre application, donc Capturer l'écran dans Demander est désactivé. Choisissez une autre touche dans Paramètres > Général."
+  },
+  "modelDownload": {
+    "unknownError": "Erreur inconnue",
+    "failed": "Échec du téléchargement : {{error}}"
+  },
+  "sttStatus": {
+    "error": "STT ({{party}}) : {{message}}",
+    "connected": "STT : {{provider}} connecté ({{party}})"
+  },
+  "transcriptEdit": {
+    "saveFailed": "Impossible d'enregistrer cette modification. La ligne est restée telle quelle.",
+    "restoreFailed": "Impossible de restaurer la transcription d'origine."
+  },
+  "updater": {
+    "unknownError": "Erreur inconnue",
+    "endMeetingBody": "Votre réunion sera enregistrée, puis NexQ redémarrera avec la nouvelle version.",
+    "endMeetingTitle": "Terminer la réunion et mettre à jour ?",
+    "endMeetingOk": "Terminer et mettre à jour",
+    "saveFailed": "Impossible de terminer l'enregistrement de la réunion. Mise à jour reportée.",
+    "notInstalled": "Mise à jour non installée : {{error}}"
+  },
+  "screenshot": {
+    "notAttached": "Impossible de joindre la capture d'écran. Ouvrez Demander et réessayez.",
+    "captureFailed": "Impossible de capturer l'écran"
+  },
+  "vocabulary": {
+    "dropped": "Deepgram n'a pas accepté votre vocabulaire ; cette réunion se déroule sans lui"
+  },
+  "export": {
+    "done": "Exportation réussie",
+    "failed": "Échec de l'exportation : vérifiez l'espace disque"
+  },
+  "selection": {
+    "stillTranscribing": "Ces lignes sont encore en cours de transcription. Réessayez dans un instant.",
+    "generateFailed": "Impossible de générer la réponse de l'IA",
+    "notOnScreen": "Ces lignes ne sont pas à l'écran. Ouvrez la transcription pour les voir.",
+    "tooManyLines": "Vous pouvez sélectionner jusqu'à {{max}} lignes de transcription à la fois. Désélectionnez-en pour en ajouter d'autres.",
+    "tooMuchText": "Ce texte est trop long pour une seule requête. Sélectionnez moins de lignes."
+  },
+  "postMeeting": {
+    "unknownError": "erreur inconnue",
+    "exportFailed": "Impossible d'enregistrer « {{title}} » dans {{folder}} : {{reason}}",
+    "chooseFolder": "Choisir un dossier",
+    "summaryFailed": "Impossible de rédiger le résumé",
+    "tryAgain": "Réessayer"
+  },
+  "jobs": {
+    "retranscribed": "Une nouvelle transcription de « {{title}} » est prête. Ouvrez Versions dans la réunion pour la comparer ou l'utiliser.",
+    "imported": "Réunion ajoutée : « {{title}} »"
+  },
+  "usage": {
+    "neutralAgent": "IA par abonnement",
+    "costTiny": "<{{amount}}",
+    "duration": {
+      "ms": "{{value}} ms",
+      "seconds": "{{value}} s",
+      "minutes": "{{min}} min",
+      "minutesSeconds": "{{min}} min {{sec}} s"
+    },
+    "lastAnswer": "Dernière réponse : {{total}} au total",
+    "lastAnswerFirst": "Dernière réponse : {{total}} au total, premiers mots après {{first}}",
+    "ago": {
+      "now": "à l'instant",
+      "seconds": "il y a {{value}} s",
+      "minutes": "il y a {{value}} min",
+      "hours": "il y a {{value}} h"
+    },
+    "promptIn": "{{tokens}} en entrée",
+    "promptInCached": "{{tokens}} en entrée ({{cached}} en cache)",
+    "tokensIn": "entrée {{tokens}}",
+    "tokensInCached": "entrée {{tokens}} ({{cached}} en cache)",
+    "tokensOut": "sortie {{tokens}}",
+    "tokensOutThinking": "sortie {{tokens}} (réflexion {{thinking}})",
+    "requests_one": "{{count}} requête",
+    "requests_many": "{{count}} de requêtes",
+    "requests_other": "{{count}} requêtes",
+    "promptOut": "{{prompt}} / {{out}} en sortie",
+    "avg": "moyenne {{duration}}",
+    "costEstimate": "≈ {{cost}} (estimation)",
+    "costEstimateApi": "≈ {{cost}} (estimation), facturé à votre compte API",
+    "costEstimateSubscription": "≈ {{cost}} (estimation), inclus dans votre abonnement"
+  },
+  "callLog": {
+    "stalled": "Aucune réponse pour l'instant"
+  },
+  "meeting": {
+    "extraWorkspacesFailed": "Démarrage sans les espaces de travail supplémentaires : {{error}}",
+    "openSttSettings": "Ouvrir les paramètres STT",
+    "captureFailed": "Échec de la capture audio : {{error}}",
+    "drainFailed": "Azure MAI Streaming n'a pas pu finir de traiter la transcription. La réunion est toujours ouverte. Appuyez de nouveau sur Terminer.",
+    "closeFailed": "La réunion n'a pas pu être fermée dans la base de données. Elle est toujours ouverte. Appuyez de nouveau sur Terminer."
+  },
+  "rag": {
+    "ollamaConnected_one": "Ollama connecté : {{count}} modèle disponible",
+    "ollamaConnected_many": "Ollama connecté : {{count}} de modèles disponibles",
+    "ollamaConnected_other": "Ollama connecté : {{count}} modèles disponibles",
+    "ollamaUnreachable": "Ollama est inaccessible",
+    "ollamaConnectFailed": "Échec de la connexion à Ollama",
+    "indexRebuilt": "Index reconstruit",
+    "indexCleared": "Index vidé",
+    "pulling": "Téléchargement du modèle « {{model}} »…",
+    "pulled": "Modèle « {{model}} » téléchargé",
+    "pullFailed": "Échec du téléchargement du modèle : {{error}}"
+  },
+  "config": {
+    "cliNotApplied": "Paramètres de {{agent}} non appliqués : {{error}}",
+    "aiSettingNotApplied": "Impossible d'appliquer le paramètre d'IA : {{error}}",
+    "exportFolderUnusable": "Ce dossier ne peut pas être utilisé pour les exportations"
+  },
+  "liveBriefStore": {
+    "noMeeting": "Aucune réunion en cours, il n'y a donc rien à modifier.",
+    "unreadable": "Impossible de lire le briefing. Réessayez.",
+    "offUnconfirmed": "Impossible de confirmer que le briefing est désactivé. Vérifiez de nouveau avant de vous y fier.",
+    "mayStillRun": "Le briefing est peut-être encore actif. Essayez de le désactiver à nouveau.",
+    "notRunning": "Le briefing n'est pas actif. {{reason}}"
+  },
+  "capture": {
+    "reconnecting": {
+      "you": "Reconnexion de votre microphone…",
+      "them": "Reconnexion de l'audio de l'autre partie…"
+    },
+    "back": {
+      "you": "Votre microphone est de retour.",
+      "them": "L'audio de l'autre partie est de retour."
+    },
+    "keepsSetup": "Votre réunion garde sa configuration actuelle.",
+    "switchFailed": "Impossible de changer de reconnaissance vocale : {{error}}",
+    "side": {
+      "you": "Vous",
+      "them": "Autres",
+      "room": "Salle"
+    },
+    "webSpeechAdvice": "Choisissez une langue (elle s'applique tout de suite) ou un autre fournisseur pour « {{side}} ».",
+    "webSpeechStopped": "Transcription arrêtée pour « {{side}} » : Web Speech ne peut pas détecter la langue. {{advice}}",
+    "webSpeechNotStarted": "Pas de transcription pour « {{side}} » : Web Speech ne peut pas détecter la langue. {{advice}}"
+  },
+  "scope": {
+    "chip": {
+      "default": "Valeur par défaut de l'action",
+      "sinceLastAny": "Depuis la dernière réponse",
+      "sinceLastSame": "Depuis la dernière du même type",
+      "minutes": "{{minutes}} dernières min",
+      "all": "Toute la réunion"
+    },
+    "hint": {
+      "sinceLastAny": "depuis la dernière réponse",
+      "sinceLastSame": "depuis la dernière action « {{action}} »",
+      "minutes": "{{minutes}} dernières min",
+      "all": "toute la réunion"
+    },
+    "wholeFirstAnswer": "Toute la réunion (première réponse)",
+    "sinceLastAction": "Depuis la dernière action « {{action}} »",
+    "wholeFirstAction": "Toute la réunion (première action « {{action}} »)"
+  },
+  "postMeetingNotice": {
+    "customServer": "votre serveur d'IA personnalisé",
+    "yourProvider": "votre fournisseur d'IA",
+    "both": {
+      "after": "Le résumé automatique et les titres IA s'exécutent désormais après chaque réunion avec {{provider}}.",
+      "live": "Le résumé automatique et les titres IA s'exécutent désormais pendant et après chaque réunion avec {{provider}}."
+    },
+    "summary": {
+      "after": "Le résumé automatique s'exécute désormais après chaque réunion avec {{provider}}.",
+      "live": "Le résumé automatique s'exécute désormais après chaque réunion avec {{provider}}."
+    },
+    "titles": {
+      "after": "Les titres IA s'exécutent désormais après chaque réunion avec {{provider}}.",
+      "live": "Les titres IA s'exécutent désormais pendant et après chaque réunion avec {{provider}}."
+    }
+  },
+  "pills": {
+    "documents_one": "{{count}} document",
+    "documents_many": "{{count}} de documents",
+    "documents_other": "{{count}} documents",
+    "notes_one": "{{count}} note",
+    "notes_many": "{{count}} de notes",
+    "notes_other": "{{count}} notes",
+    "folders_one": "{{count}} dossier ({{labels}})",
+    "folders_many": "{{count}} de dossiers ({{labels}})",
+    "folders_other": "{{count}} dossiers ({{labels}})",
+    "serverTools": "{{label}} ({{allowed}} outils sur {{total}})",
+    "knowledge": {
+      "title": "Connaissances",
+      "includesOff": "{{includes}}. Désactivé dans les paramètres : {{labels}}",
+      "on": "Votre prochaine réponse peut les utiliser.",
+      "off": "Rien de tout cela n'est envoyé avec votre prochaine réponse."
+    },
+    "tools": {
+      "title": "Outils",
+      "on": "Votre prochaine réponse peut appeler les outils autorisés.",
+      "off": "Aucun serveur d'outils ne démarre pour votre prochaine réponse."
+    },
+    "limit": {
+      "knowledgeCli": "{{agent}} lit lui-même les fichiers des dossiers.",
+      "knowledgeSearch": "Avec ce fournisseur, NexQ cherche dans les dossiers et envoie les passages les plus pertinents avec votre question.",
+      "tools": "Les outils fonctionnent avec un abonnement Claude, Codex ou Antigravity. Changez de fournisseur dans les paramètres pour les utiliser."
+    }
+  },
+  "reservedShortcuts": {
+    "startEnd": "Démarrer / terminer la réunion",
+    "switchView": "Basculer entre l'overlay et le tableau de bord",
+    "openSettings": "Ouvrir les paramètres",
+    "devLog": "Journal de développement",
+    "demoMode": "Mode démo"
+  },
+  "requestJson": {
+    "notValid": "JSON non valide : {{reason}}",
+    "notObject": "Doit être un objet JSON, comme {\"top_p\": 0.9}"
+  },
+  "hotkeys": {
+    "keyCantBeUsed": "Cette touche ne peut pas être utilisée",
+    "keyOf": "Touche pour {{action}}",
+    "names": {
+      "mode_assist": "Aider",
+      "mode_say": "Dire",
+      "mode_shorten": "Raccourcir",
+      "mode_followup": "Suivi",
+      "mode_recap": "Récapitulatif",
+      "mode_ask": "Demander",
+      "bookmark": "Ajouter un signet",
+      "stats": "Statistiques des intervenants",
+      "bookmarks": "Panneau des signets",
+      "mute": "Couper le son",
+      "notes": "Mettre à jour les notes maintenant",
+      "closePanels": "Fermer les panneaux ouverts"
+    },
+    "where": {
+      "bookmark": "overlay, en réunion",
+      "stats": "overlay, en réunion",
+      "bookmarks": "overlay, en réunion",
+      "mute": "overlay, en réunion",
+      "notes": "fenêtre de réunion",
+      "closePanels": "overlay"
+    },
+    "editing": {
+      "copy": "Copier",
+      "paste": "Coller",
+      "cut": "Couper",
+      "selectAll": "Tout sélectionner",
+      "undo": "Annuler",
+      "redo": "Rétablir"
+    }
+  },
+  "scenarios": {
+    "builtin": {
+      "team_meeting": {
+        "name": "Réunion d'équipe",
+        "description": "Suit les décisions, les tâches et l'attribution des interventions"
+      },
+      "lecture": {
+        "name": "Cours",
+        "description": "Concepts clés, définitions, extraction des questions-réponses"
+      },
+      "interview": {
+        "name": "Entretien",
+        "description": "Questions, réponses, relances"
+      },
+      "webinar": {
+        "name": "Webinaire",
+        "description": "Points de la présentation, questions-réponses du public"
+      },
+      "oral_exam": {
+        "name": "Entraînement à l'oral",
+        "description": "Examen oral fictif : questions d'entraînement, retours sur vos réponses, lacunes de connaissances"
+      }
+    }
+  },
+  "agentFallback": {
+    "limit": "Limite d'utilisation atteinte pour {{agent}}",
+    "limitUsing": "Limite d'utilisation atteinte pour {{agent}} : passage à {{provider}}",
+    "unavailableUsing": "{{agent}} indisponible ({{reason}}) : passage à {{provider}}"
   }
 }
