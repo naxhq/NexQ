@@ -98,11 +98,12 @@
     "noFallback": "Nenhum mecanismo de STT de reserva disponível. Configure uma chave de API ou baixe um modelo local primeiro.",
     "moved": "{{engine}} passou para {{side}}. {{other}} voltou para {{fallback}}.",
     "inUse": "Em uso por {{side}}",
-    "none": "Nenhum provedor pronto: configure na aba Chaves de STT",
+    "none": "Nenhum provedor pronto: configure na aba Provedores de STT",
     "stealPrompt": "só pode funcionar em uma fonte por vez. Mudar para este lado? O outro lado voltará para {{fallback}}.",
     "noEngine": "nenhum mecanismo disponível",
     "switch": "Mudar",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "parakeetBest": "Parakeet TDT (melhor opção local)"
   },
   "listen": {
     "label": "Ouvir",
@@ -214,5 +215,21 @@
     "liveNote": "Pode atrasar na maioria dos PCs. O Parakeet é mais rápido para uso ao vivo.",
     "tooSlow": "Lento demais para uso ao vivo na maioria dos PCs",
     "tinyLabel": "Pode acompanhar em PCs rápidos"
+  },
+  "sttHint": {
+    "parakeetVietnamese": "Os modelos Parakeet incluídos não oferecem suporte ao vietnamita. Escolha um modelo Whisper multilíngue, o Deepgram Nova-3 ou o Azure Speech.",
+    "parakeetCtcEnglish": "O Parakeet CTC 110M é somente em inglês. Escolha o Parakeet TDT 0.6B v3 para transcrição multilíngue.",
+    "parakeetV3": "O Parakeet TDT 0.6B v3 transcreve apenas 25 idiomas europeus. Para este idioma, escolha um modelo Whisper multilíngue, o Deepgram Nova-3 ou o Azure Speech.",
+    "fluxEnglishOnlyMulti": "O Flux transcreve somente em inglês. Para este idioma, mude para o Flux Multilingual ou o Nova-3.",
+    "fluxEnglishOnly": "O Flux transcreve somente em inglês. Para este idioma, mude para o Nova-3.",
+    "fluxUkrainian": "Para transcrever em ucraniano, mude do Flux para o Nova-3.",
+    "fluxMultiNoCover": "O Flux Multilingual não cobre este idioma. Mude para o Nova-3.",
+    "deepgramVietnamese": "Selecione um modelo do Deepgram que ofereça suporte ao vietnamita, como o Nova-3.",
+    "nemotronNoCover": "O Nemotron 3.5 ASR Streaming não cobre este idioma. Escolha um modelo Whisper multilíngue, o Deepgram Nova-3 ou o Azure Speech.",
+    "ortEnglishOnly": "Este modelo ORT Streaming é somente em inglês. Para este idioma, escolha o Nemotron 3.5 ASR Streaming ou outro provedor.",
+    "sherpaSenseVoice": "Este modelo Sherpa-ONNX não cobre este idioma. Para este idioma, escolha o SenseVoice Small ou outro provedor.",
+    "sherpaOther": "Este modelo Sherpa-ONNX não cobre este idioma. Escolha outro provedor para este idioma.",
+    "whisperEnglishOnly": "O modelo Whisper {{model}} é somente em inglês. Para este idioma, escolha um modelo Whisper multilíngue (Tiny, Base, Small, Medium ou Large v3 Turbo).",
+    "cartesia": "O Cartesia transcreve apenas inglês, francês, hindi, japonês e espanhol. Escolha outro provedor para este idioma."
   }
 }

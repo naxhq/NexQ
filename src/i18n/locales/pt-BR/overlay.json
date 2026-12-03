@@ -189,7 +189,8 @@
         "rename": "Altera o nome deste layout salvo.",
         "delete": "Exclui este layout salvo. Você pode desfazer até fechar o menu."
       }
-    }
+    },
+    "evenedOut": "Painéis igualados"
   },
   "opacityIndicator": {
     "opaque": "{{percent}}% opaco"
@@ -213,7 +214,7 @@
     "secondsAgo": "há {{count}} s",
     "minutesAgo": "há {{count}} min",
     "wordsShort": "{{count}} pal.",
-    "clickToRename": "{{name}}: clique para renomear"
+    "clickToRename": "{{name}} (clique para renomear)"
   },
   "chapter": {
     "separator": "Capítulo em {{time}}: {{title}}"
@@ -280,8 +281,8 @@
     "stealth": {
       "hiddenName": "Oculto no compartilhamento de tela",
       "visibleName": "Visível no compartilhamento de tela",
-      "hiddenAria": "Oculto no compartilhamento de tela: clique para mostrar ({{shortcut}})",
-      "visibleAria": "Visível no compartilhamento de tela: clique para ocultar ({{shortcut}})"
+      "hiddenAria": "Oculto no compartilhamento de tela. Clique para mostrar ({{shortcut}})",
+      "visibleAria": "Visível no compartilhamento de tela. Clique para ocultar ({{shortcut}})"
     },
     "transparency": {
       "name": "Transparência: {{percent}}%",

@@ -111,3 +111,33 @@ Notes on rows where the wording drifted but the meaning held:
 | 98 | workspace:library.removeFromLibrary | Remove from library | Remover da biblioteca | Remove from the library | yes |
 | 99 | workspace:move.moved | Moved to {{name}} | Movida para {{name}} | Moved to {{name}} | yes |
 | 100 | workspace:skip.main | Skip to chat | Ir para o chat | Go to the chat | yes |
+
+
+## Delta (3.4.0 new and changed strings)
+
+Method: 5,405 English keys are now at 100%. 271 keys were added (293 entries counting plural forms) and 27 changed keys were re-checked (17 values updated) against the reworded English (em dashes removed; "Settings > LLM" became "Settings > Provedores de LLM"; the STT tab is now named "Provedores de STT" like the real tab). 20 of the new strings were sampled evenly across the sorted key list and back-translated into English without looking at the English source, then compared.
+
+Score: 20 of 20 kept the meaning (100%). Settings paths in running text now use the real nav labels (Geral, Provedores de LLM, Provedores de STT, Ações de IA). Built-in scenario names and hotkey names in app.json match settings.json word for word.
+
+| # | Key | English | pt-BR | Back-translation | Kept |
+|---|---|---|---|---|---|
+| 1 | app:agentFallback.limitUsing | {{agent}} usage limit reached: using {{provider}} | Limite de uso do {{agent}} atingido: usando {{provider}} | Usage limit of {{agent}} reached: using {{provider}} | yes |
+| 2 | app:capture.webSpeechNotStarted | {{side}} won't be transcribed: Web Speech can't detect the language. {{advice}} | "{{side}}" não será transcrito: o Web Speech não consegue detectar o idioma. {{advice}} | "{{side}}" will not be transcribed: Web Speech cannot detect the language. {{advice}} | yes |
+| 3 | app:hotkeys.names.bookmark | Add bookmark | Adicionar marcador | Add bookmark | yes |
+| 4 | app:liveBriefStore.mayStillRun | The brief may still be running. Try turning it off again. | O briefing pode ainda estar em execução. Tente desativá-lo de novo. | The brief may still be running. Try turning it off again. | yes |
+| 5 | app:pills.limit.tools | Tools work with a Claude, Codex or Antigravity subscription. Switch provider in Settings to use them. | As ferramentas funcionam com uma assinatura do Claude, do Codex ou do Antigravity. Troque de provedor em Configurações para usá-las. | Tools work with a Claude, Codex or Antigravity subscription. Switch provider in Settings to use them. | yes |
+| 6 | app:scope.chip.sinceLastSame | Since last same | Desde a última igual | Since the last same one | yes |
+| 7 | app:postMeetingNotice.both.live | Auto-Summary and AI titles now run during and after each meeting with {{provider}}. | O Resumo automático e os títulos de IA agora são feitos durante e depois de cada reunião com {{provider}}. | Auto Summary and AI titles are now done during and after each meeting with {{provider}}. | yes |
+| 8 | app:rag.ollamaUnreachable | Ollama is not reachable | Não foi possível acessar o Ollama | Could not reach Ollama | yes |
+| 9 | app:scenarios.builtin.lecture.description | Key concepts, definitions, Q&A extraction | Conceitos-chave, definições e extração de perguntas e respostas | Key concepts, definitions and extraction of questions and answers | yes |
+| 10 | app:scope.hint.minutes | last {{minutes}} min | últimos {{minutes}} min | last {{minutes}} min | yes |
+| 11 | app:selection.tooMuchText | That is more text than one request can carry. Pick fewer lines. | Isso é mais texto do que um pedido consegue levar. Escolha menos linhas. | That is more text than one request can carry. Choose fewer lines. | yes |
+| 12 | app:updater.endMeetingTitle | End meeting and update? | Encerrar a reunião e atualizar? | End the meeting and update? | yes |
+| 13 | app:usage.duration.minutesSeconds | {{min}} min {{sec}} s | {{min}} min {{sec}} s | {{min}} min {{sec}} s | yes |
+| 14 | app:usage.tokensOut | out {{tokens}} | saída {{tokens}} | output {{tokens}} | yes |
+| 15 | audio:sttHint.parakeetCtcEnglish | Parakeet CTC 110M is English-only. Choose Parakeet TDT 0.6B v3 for multilingual transcription. | O Parakeet CTC 110M é somente em inglês. Escolha o Parakeet TDT 0.6B v3 para transcrição multilíngue. | Parakeet CTC 110M is English only. Choose Parakeet TDT 0.6B v3 for multilingual transcription. | yes |
+| 16 | chat:store.settingNotSaved | A setting didn't save, so the question wasn't sent. Check it and ask again. | Uma configuração não foi salva, então a pergunta não foi enviada. Verifique e pergunte de novo. | A setting was not saved, so the question was not sent. Check and ask again. | yes |
+| 17 | settings-translation:provider.opusMt.withCounts | {{models}} models · {{languages}} langs · Fully offline · Private | {{models}} modelos · {{languages}} idiomas · Totalmente offline · Privado | {{models}} models · {{languages}} languages · Fully offline · Private | yes |
+| 18 | liveNotes:store.noMeeting | No meeting is running, so there is nothing to change. | Nenhuma reunião está em andamento, então não há nada para alterar. | No meeting is in progress, so there is nothing to change. | yes |
+| 19 | models:manager.toast.addedFilesOnly | Added "{{name}}" (Files only). It reads recordings; it cannot be used live. | "{{name}}" adicionado (Somente arquivos). Ele lê gravações; não pode ser usado ao vivo. | "{{name}}" added (Files only). It reads recordings; it cannot be used live. | yes |
+| 20 | vocabulary:engine.nemotronLocal | Nemotron on this PC | Nemotron neste PC | Nemotron on this PC | yes |

@@ -18,5 +18,52 @@
     "ActionItemsExtraction": "Ações",
     "BookmarkSuggestions": "Marcadores",
     "MeetingAsk": "Perguntar à reunião"
+  },
+  "cancel": "Cancelar",
+  "untitled": "Sem título",
+  "nameNeeded": "É preciso um nome",
+  "renameLabel": "Renomear {{label}}",
+  "genericError": "Algo deu errado. Tente de novo.",
+  "retention": {
+    "keepTooltip": "Nunca removido pela limpeza automática",
+    "trash": {
+      "mac": "Lixeira",
+      "other": "Lixeira"
+    },
+    "count": {
+      "recording_one": "{{n}} gravação",
+      "recording_many": "{{n}} gravações",
+      "recording_other": "{{n}} gravações",
+      "transcript_one": "{{n}} transcrição",
+      "transcript_many": "{{n}} transcrições",
+      "transcript_other": "{{n}} transcrições",
+      "line_one": "{{n}} linha",
+      "line_many": "{{n}} linhas",
+      "line_other": "{{n}} linhas",
+      "meeting_one": "{{n}} reunião",
+      "meeting_many": "{{n}} reuniões",
+      "meeting_other": "{{n}} reuniões"
+    },
+    "willGo": "Isto envia {{recordings}} ({{size}}) para a {{trash}}.",
+    "willDeleteTranscripts": "Isto exclui {{transcripts}} ({{lines}}). As reuniões ficam com o resumo, as notas e as tarefas.",
+    "willDeleteMeetings": "Isto exclui {{meetings}} com as transcrições e as gravações ({{size}}). As gravações vão para a {{trash}}.",
+    "run": {
+      "recordings": "Movido para a {{trash}}: {{recordings}}",
+      "transcripts": "Excluído: {{transcripts}}",
+      "meetings": "Excluído: {{meetings}}",
+      "done": "{{parts}}, como definido em Configurações."
+    }
+  },
+  "hues": {
+    "group": "Cor do espaço de trabalho",
+    "none": "Sem cor",
+    "violet": "Violeta",
+    "orchid": "Orquídea",
+    "magenta": "Magenta",
+    "rose": "Rosa",
+    "clay": "Argila",
+    "teal": "Verde-azulado",
+    "moss": "Musgo",
+    "stone": "Pedra"
   }
 }

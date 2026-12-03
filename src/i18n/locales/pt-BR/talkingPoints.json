@@ -306,5 +306,11 @@
     "pause": "Impede a nota de rolar sozinha.",
     "play": "Rola a nota sozinha, na velocidade definida nas configurações de leitura.",
     "tick": "Marca esta linha como dita ou não dita. Uma marca definida pela sua voz pode ser desfeita aqui."
+  },
+  "store": {
+    "noteVanished": "Essa nota foi excluída em outra janela.",
+    "couldNotSave": "Não foi possível salvar",
+    "changedElsewhere": "Alterada em outra janela",
+    "deletedElsewhere": "Esta nota foi excluída em outra janela"
   }
 }

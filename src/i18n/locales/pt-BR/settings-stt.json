@@ -129,7 +129,7 @@
     "placeholder": {
       "loading": "Verificando credenciais salvas…",
       "mai": "Digite a chave de API de novo para testar a região atualizada",
-      "stored": "Chave guardada: digite para substituir",
+      "stored": "Chave guardada. Digite para substituir",
       "optional": "Opcional para servidores locais",
       "enter": "Digite a chave de API de {{provider}}"
     },

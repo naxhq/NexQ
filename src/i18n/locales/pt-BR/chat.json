@@ -287,5 +287,16 @@
     "askAnother": "Faz a mesma pergunta de novo com um modelo que você escolher. Esta resposta continua onde está.",
     "saveToLibrary": "Salva esta resposta como documento no espaço de trabalho, para que respostas futuras possam usá-la. Você pode editá-la antes de salvar.",
     "addToInstructions": "Adiciona esta resposta às instruções que a IA segue em toda pergunta deste espaço de trabalho. Você revisa o texto antes e pode desfazer."
+  },
+  "store": {
+    "startFailed": "Não foi possível iniciar um chat: {{error}}",
+    "renameFailed": "Não foi possível renomear o chat: {{error}}",
+    "deleteFailed": "Não foi possível excluir o chat: {{error}}",
+    "changeFailed": "Não foi possível alterar o chat: {{error}}",
+    "settingNotSaved": "Uma configuração não foi salva, então a pergunta não foi enviada. Verifique e pergunte de novo.",
+    "stopFailed": "Não foi possível parar a resposta: {{error}}",
+    "itemFailed": "Não foi possível alterar esse item: {{error}}",
+    "meetingUseFailed": "Não foi possível usar essa reunião: {{error}}",
+    "meetingLeaveOutFailed": "Não foi possível deixar essa reunião de fora: {{error}}"
   }
 }

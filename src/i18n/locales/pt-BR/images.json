@@ -1,6 +1,6 @@
 {
-  "needProvider": "As imagens funcionam com o Claude (assinatura) ou o OpenCode. Escolha um em Configurações > LLM.",
-  "blind": "Este modelo não consegue ver imagens. Escolha outro modelo em Configurações > LLM.",
+  "needProvider": "As imagens funcionam com o Claude (assinatura) ou o OpenCode. Escolha um em Configurações > Provedores de LLM.",
+  "blind": "Este modelo não consegue ver imagens. Escolha outro modelo em Configurações > Provedores de LLM.",
   "drops": "O OpenCode deixa as imagens de fora quando o modelo dele só aceita texto.",
   "textOnlySuffix": " (somente texto)",
   "tooMany_one": "Você pode anexar até {{count}} imagem",
