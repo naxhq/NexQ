@@ -4,14 +4,16 @@ import { AlertTriangle, Volume2 } from "lucide-react";
 import { anchorOf, placeBox } from "../ui/portal";
 import { AudioAppIcon } from "../components/AudioAppIcon";
 import { useAudioApps, useThemSource } from "../hooks/useThemSource";
+import { useT } from "../i18n";
+import { useConfigStore } from "../stores/configStore";
 import {
   ALL_SYSTEM_AUDIO,
   CALL_APP_AUTO,
-  NEEDS_WINDOWS_11,
   chipDescription,
   chipLabel,
   sourceEquals,
 } from "../lib/themSource";
+import { Tooltip } from "../ui";
 import type { AudioApp, ThemAudioSource, ThemSourceStatus } from "../lib/types";
 
 const POPOVER_WIDTH = 264;
@@ -45,7 +47,10 @@ function sourceOfStatus(status: ThemSourceStatus | null, saved: ThemAudioSource)
  * Them's capture: transcription and the recording keep running.
  */
 export function ThemSourcePicker() {
+  const t = useT("audio");
   const { saved, status, perApp, switchForMeeting } = useThemSource();
+  // On a microphone there is nothing to switch here: the chip says so and points to Settings.
+  const onMic = useConfigStore((s) => s.meetingAudioConfig?.them.is_input_device ?? false);
   const [open, setOpen] = useState(false);
   const [focusIdx, setFocusIdx] = useState(0);
   const [pos, setPos] = useState<{ top: number; left: number; maxHeight?: number }>({ top: 0, left: 0 });
@@ -58,20 +63,20 @@ export function ThemSourcePicker() {
   // captures everything (no call found) still shows its own mode as chosen.
   const chosen = sourceOfStatus(status, saved);
 
-  const reason = perApp.supported ? undefined : (perApp.reason ?? NEEDS_WINDOWS_11);
+  const reason = perApp.supported ? undefined : (perApp.reason ?? t("listen.needsWindows11"));
   const rows: Row[] = [
-    { key: "all", label: "All system audio", hint: "Everything this PC plays", source: ALL_SYSTEM_AUDIO },
+    { key: "all", label: t("listen.allSound"), hint: t("listen.allSoundHint"), source: ALL_SYSTEM_AUDIO },
     {
       key: "auto",
-      label: "Call app (auto)",
-      hint: reason ?? "Follows the call NexQ detects",
+      label: t("listen.callAppAuto"),
+      hint: reason ?? t("listen.callAppAutoHint"),
       source: CALL_APP_AUTO,
       disabled: !perApp.supported,
     },
     ...apps.map<Row>((app) => ({
       key: `app:${app.exe}`,
       label: app.name,
-      hint: reason ?? (app.playing ? "Playing audio" : undefined),
+      hint: reason ?? (app.playing ? t("listen.playing") : undefined),
       source: { mode: "app", exe: app.exe, name: app.name },
       disabled: !perApp.supported,
       app,
@@ -156,12 +161,13 @@ export function ThemSourcePicker() {
     }
   };
 
-  const quiet = status?.state === "no_audio" || status?.state === "closed";
-  const label = chipLabel(status, saved);
-  const description = chipDescription(status, saved);
+  const quiet = !onMic && (status?.state === "no_audio" || status?.state === "closed");
+  const label = chipLabel(status, saved, onMic);
+  const description = chipDescription(status, saved, onMic);
 
   return (
     <>
+      <Tooltip content={t("listen.chipHelp")}>
       <button
         ref={chipRef}
         type="button"
@@ -176,7 +182,7 @@ export function ThemSourcePicker() {
         }}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`Them audio source: ${description}`}
+        aria-label={t("listen.chipLabel", { description })}
         className={`flex max-w-[8.5rem] shrink-0 cursor-pointer items-center gap-1 rounded-full px-1.5 py-0.5 text-meta font-medium transition-colors duration-150 ${
           open
             ? "bg-accent/50 text-foreground"
@@ -192,23 +198,29 @@ export function ThemSourcePicker() {
         )}
         <span className="truncate">{label}</span>
       </button>
+      </Tooltip>
 
       {open &&
         createPortal(
           <div
             ref={popRef}
             role="dialog"
-            aria-label="Audio source for Them"
+            aria-label={t("listen.popoverLabel")}
             onKeyDown={onPopoverKeyDown}
             style={{ top: pos.top, left: pos.left, width: POPOVER_WIDTH, maxHeight: pos.maxHeight, overflowY: "auto" }}
             className="scope-pop-enter fixed z-50 rounded-xl border border-border/30 bg-popover p-1.5 shadow-2xl"
           >
             <p className="px-2 pb-1 pt-0.5 text-[0.6rem] font-medium uppercase tracking-widest text-muted-foreground/45">
-              Listen to · this meeting only
+              {t("listen.header")}
             </p>
+            {onMic ? (
+              <p role="note" className="px-2 py-1.5 text-meta leading-snug text-muted-foreground/70">
+                {t("listen.micNote")}
+              </p>
+            ) : (
             <div
               role="radiogroup"
-              aria-label="Audio source for Them"
+              aria-label={t("listen.popoverLabel")}
               style={{ maxHeight: MAX_LIST_HEIGHT }}
               className="flex flex-col overflow-y-auto"
             >
@@ -218,7 +230,7 @@ export function ThemSourcePicker() {
                   <div key={row.key}>
                     {idx === FIRST_APP_ROW && (
                       <p className="px-2 pb-0.5 pt-1.5 text-[0.6rem] font-medium uppercase tracking-widest text-muted-foreground/45">
-                        Apps
+                        {t("listen.appsHeading")}
                       </p>
                     )}
                     <button
@@ -259,10 +271,11 @@ export function ThemSourcePicker() {
               })}
               {loaded && apps.length === 0 && (
                 <p className="px-2 py-1.5 text-meta text-muted-foreground/55">
-                  No call app is running and nothing else is playing audio.
+                  {t("listen.noAppsShort")}
                 </p>
               )}
             </div>
+            )}
             {status?.state === "all" && status.note && (
               <p role="note" className="px-2 pt-1.5 text-meta leading-snug text-muted-foreground/70">
                 {status.note}

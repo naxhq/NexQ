@@ -1,7 +1,11 @@
-// What "Them" listens to: all system audio, the call app NexQ sees, or one app.
-// The saved setting, its labels, and the wording of the "no audio" notice.
+// What "Them" listens to: sound from this PC, one app, or a microphone.
+// The saved setting, the words for it, and the one action that changes it.
 
-import type { PerAppSupport, ThemAudioSource, ThemSourceStatus } from "./types";
+import i18n from "../i18n";
+import type { PartyAudioConfig, PerAppSupport, ThemAudioSource, ThemSourceStatus } from "./types";
+
+/** Text in this area's catalog (src/i18n/locales/en/audio.json). */
+const tr = (key: string, options?: Record<string, unknown>): string => i18n.t(key, { ns: "audio", ...options }) as string;
 
 export const ALL_SYSTEM_AUDIO: ThemAudioSource = { mode: "all" };
 export const CALL_APP_AUTO: ThemAudioSource = { mode: "call_app_auto" };
@@ -49,9 +53,9 @@ export function sourceEquals(a: ThemAudioSource, b: ThemAudioSource): boolean {
 export function sourceLabel(source: ThemAudioSource): string {
   switch (source.mode) {
     case "all":
-      return "All system audio";
+      return tr("listen.allSound");
     case "call_app_auto":
-      return "Call app (auto)";
+      return tr("listen.callAppAuto");
     case "app":
       return appLabel(source);
   }
@@ -59,36 +63,103 @@ export function sourceLabel(source: ThemAudioSource): string {
 
 /** The app name a status is about, when it is about one. */
 function statusApp(status: ThemSourceStatus): string {
-  return status.app_name?.trim() || (status.exe ? appNameFromExe(status.exe) : "the app");
+  return status.app_name?.trim() || (status.exe ? appNameFromExe(status.exe) : tr("listen.theApp"));
+}
+
+/** What "Them" is on: the PC's sound, one app, or a microphone. */
+export type ListenTo = "pc" | "app" | "mic";
+
+/** The segment a saved setup shows: a microphone wins, else one app for any per-app mode, else the PC's sound. */
+export function listenToOf(them: Pick<PartyAudioConfig, "is_input_device">, source: ThemAudioSource): ListenTo {
+  if (them.is_input_device) return "mic";
+  return source.mode === "all" ? "pc" : "app";
+}
+
+export interface ListenChoice {
+  /** The microphone to use for "mic" (its id, or "default"). */
+  mic?: string;
+  /** The output device to use for "pc" (its id, or "default"). */
+  output?: string;
+  /** The app to use for "app". */
+  app?: ThemAudioSource;
+}
+
+/**
+ * The one action behind every change in "Listen to": the Them side's device and the source,
+ * together, so they can never disagree (the bug where an app was picked while Them stayed on
+ * a microphone). "pc" and "app" put Them on an output; the output also stays the echo reference
+ * when one app is followed. "mic" keeps the saved source for when the person comes back.
+ */
+export function planListenTo(
+  them: PartyAudioConfig,
+  saved: ThemAudioSource,
+  to: ListenTo,
+  choice: ListenChoice = {},
+): { them: PartyAudioConfig; source: ThemAudioSource } {
+  if (to === "mic") {
+    const device = choice.mic ?? (them.is_input_device ? them.device_id : "default");
+    return { them: { ...them, device_id: device, is_input_device: true }, source: saved };
+  }
+  const output = choice.output ?? (them.is_input_device ? "default" : them.device_id);
+  const onOutput: PartyAudioConfig = { ...them, device_id: output, is_input_device: false };
+  if (to === "pc") return { them: onOutput, source: ALL_SYSTEM_AUDIO };
+  const app = choice.app ?? (saved.mode === "all" ? CALL_APP_AUTO : saved);
+  return { them: onOutput, source: app };
 }
 
 /**
  * Short text for the chip on the Them control: what "Them" listens to right
- * now. A per-app mode that captures everything says so ("All audio"), never
+ * now. A per-app mode that captures everything says so ("All sound"), never
  * pretending to follow an app.
  */
-export function chipLabel(status: ThemSourceStatus | null, saved: ThemAudioSource): string {
-  if (!status) return saved.mode === "app" ? appLabel(saved) : saved.mode === "call_app_auto" ? "Call app" : "All audio";
-  if (status.state === "all") return "All audio";
-  return statusApp(status);
+export function chipLabel(status: ThemSourceStatus | null, saved: ThemAudioSource, mic = false): string {
+  if (mic) return tr("listen.chipMic");
+  if (!status) {
+    if (saved.mode === "app") return tr("listen.only", { app: appLabel(saved) });
+    return saved.mode === "call_app_auto" ? tr("listen.chipCallApp") : tr("listen.chipAll");
+  }
+  if (status.state === "all") return tr("listen.chipAll");
+  return tr("listen.only", { app: statusApp(status) });
 }
 
 /** Where the chip's tooltip and screen-reader text explain it. */
-export function chipDescription(status: ThemSourceStatus | null, saved: ThemAudioSource): string {
-  if (!status) return `Listening to: ${sourceLabel(saved)}`;
+export function chipDescription(status: ThemSourceStatus | null, saved: ThemAudioSource, mic = false): string {
+  if (mic) return tr("listen.descMic");
+  if (!status) return tr("listen.descSaved", { source: sourceLabel(saved) });
   if (status.state === "all") {
-    return status.note ? `Listening to all system audio. ${status.note}` : "Listening to all system audio";
+    return status.note ? tr("listen.descAllNote", { note: status.note }) : tr("listen.descAll");
   }
   const app = statusApp(status);
-  const prefix = status.mode === "call_app_auto" ? "Call app (auto): " : "";
+  const prefix = status.mode === "call_app_auto" ? tr("listen.descAutoPrefix") : "";
   switch (status.state) {
     case "no_audio":
-      return `${prefix}No audio from ${app}`;
+      return prefix + tr("listen.descQuiet", { app });
     case "closed":
-      return `${prefix}${app} isn't running`;
+      return prefix + tr("listen.descClosed", { app });
     default:
-      return `${prefix}Listening to ${app} only`;
+      return prefix + tr("listen.descOnly", { app });
   }
+}
+
+/**
+ * The "Now:" line in a meeting: what Them is hearing this second, in the same words as the setting.
+ * A per-app mode that found no call says so, rather than naming an app.
+ */
+export function nowLine(status: ThemSourceStatus | null, saved: ThemAudioSource, mic: boolean): string {
+  if (mic) return tr("listen.nowMic");
+  if (!status) return tr("listen.nowSaved", { source: nowSavedWords(saved) });
+  if (status.state === "all") {
+    return status.mode === "call_app_auto" ? tr("listen.nowNoCall") : tr("listen.nowAll");
+  }
+  const app = statusApp(status);
+  if (status.state === "closed") return tr("listen.nowClosed", { app });
+  if (status.state === "no_audio") return tr("listen.nowQuiet", { app });
+  return tr("listen.nowOnly", { app });
+}
+
+function nowSavedWords(saved: ThemAudioSource): string {
+  if (saved.mode === "app") return tr("listen.only", { app: appLabel(saved) });
+  return saved.mode === "call_app_auto" ? tr("listen.nowWaitingCall") : tr("listen.nowAllWords");
 }
 
 export interface SourceNotice {
@@ -100,11 +171,14 @@ export interface SourceNotice {
 
 /**
  * The notice for an app that is quiet or closed; null while all is well. It
- * never offers anything by itself: the button beside it switches to all system
- * audio for this meeting.
+ * never offers anything by itself: the button beside it switches to all sound
+ * from this PC for this meeting.
  */
 export function noAudioNotice(status: ThemSourceStatus | null): SourceNotice | null {
   if (!status || (status.state !== "no_audio" && status.state !== "closed")) return null;
   const app = statusApp(status);
-  return { text: `No audio from ${app}`, detail: status.state === "closed" ? `${app} isn't running` : null };
+  return {
+    text: tr("listen.noAudioFrom", { app }),
+    detail: status.state === "closed" ? tr("listen.notRunning", { app }) : null,
+  };
 }
