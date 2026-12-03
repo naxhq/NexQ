@@ -54,14 +54,26 @@
     "MeetingAsk": "Meeting fragen"
   },
   "source": {
-    "transcript": { "letter": "T", "name": "Transkript" },
-    "rag": { "letter": "D", "name": "Dokumentauszüge" },
-    "instructions": { "letter": "A", "name": "Anweisungen" },
-    "question": { "letter": "F", "name": "Frage" }
+    "transcript": {
+      "letter": "T",
+      "name": "Transkript"
+    },
+    "rag": {
+      "letter": "D",
+      "name": "Dokumentauszüge"
+    },
+    "instructions": {
+      "letter": "A",
+      "name": "Anweisungen"
+    },
+    "question": {
+      "letter": "F",
+      "name": "Frage"
+    }
   },
   "entry": {
     "answeredIn": "Beantwortet in {{total}}",
-    "answeredInFirst": "Beantwortet in {{total}}, erste Wörter nach {{first}}",
+    "answeredInFirst": "Beantwortet in {{total}} (erste Wörter nach {{first}})",
     "temperature": "Temperatur: {{value}}"
   },
   "usage": {
@@ -100,8 +112,8 @@
       "filtered_one": "{{count}} Abschnitt herausgefiltert (unter dem Schwellenwert)",
       "filtered_other": "{{count}} Abschnitte herausgefiltert (unter dem Schwellenwert)",
       "noneFound": "Keine relevanten Abschnitte gefunden",
-      "belowThreshold_one": ", {{count}} Kandidat unter dem Schwellenwert",
-      "belowThreshold_other": ", {{count}} Kandidaten unter dem Schwellenwert"
+      "belowThreshold_one": "({{count}} Kandidat unter dem Schwellenwert)",
+      "belowThreshold_other": "({{count}} Kandidaten unter dem Schwellenwert)"
     },
     "section": {
       "systemPrompt": "SYSTEMPROMPT",
@@ -133,6 +145,6 @@
     },
     "empty": "(leer)",
     "copySection": "Abschnitt kopieren",
-    "copyFailed": "Kopieren nicht möglich, markieren Sie den Text von Hand"
+    "copyFailed": "Kopieren nicht möglich. Markieren Sie den Text von Hand."
   }
 }

@@ -58,7 +58,7 @@
       },
       "reindex": "Datei erneut indizieren",
       "reindexed": "„{{name}}“ erneut indiziert",
-      "reindexFailed": "Die Datei konnte nicht erneut indiziert werden, entfernen Sie sie und fügen Sie sie neu hinzu",
+      "reindexFailed": "Die Datei konnte nicht erneut indiziert werden. Entfernen Sie sie und fügen Sie sie neu hinzu.",
       "remove": "Datei entfernen",
       "confirmRemove": "Zum Bestätigen des Entfernens erneut klicken",
       "help": {

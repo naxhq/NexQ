@@ -18,5 +18,48 @@
     "ActionItemsExtraction": "Aufgaben",
     "BookmarkSuggestions": "Lesezeichen",
     "MeetingAsk": "Meeting fragen"
+  },
+  "cancel": "Abbrechen",
+  "untitled": "Ohne Titel",
+  "nameNeeded": "Ein Name ist erforderlich",
+  "renameLabel": "{{label}} umbenennen",
+  "genericError": "Etwas ist schiefgelaufen. Versuchen Sie es erneut.",
+  "retention": {
+    "keepTooltip": "Wird von der automatischen Bereinigung nie entfernt",
+    "trash": {
+      "mac": "Papierkorb",
+      "other": "Papierkorb"
+    },
+    "count": {
+      "recording_one": "{{n}} Aufnahme",
+      "recording_other": "{{n}} Aufnahmen",
+      "transcript_one": "{{n}} Transkript",
+      "transcript_other": "{{n}} Transkripte",
+      "line_one": "{{n}} Zeile",
+      "line_other": "{{n}} Zeilen",
+      "meeting_one": "{{n}} Meeting",
+      "meeting_other": "{{n}} Meetings"
+    },
+    "willGo": "Wird in den {{trash}} verschoben: {{recordings}} ({{size}}).",
+    "willDeleteTranscripts": "Wird gelöscht: {{transcripts}} ({{lines}}). Die Meetings bleiben mit Zusammenfassung, Notizen und Aufgaben erhalten.",
+    "willDeleteMeetings": "Wird gelöscht: {{meetings}} mit Transkripten und Aufnahmen ({{size}}). Aufnahmen werden in den {{trash}} verschoben.",
+    "run": {
+      "recordings": "{{recordings}} in den {{trash}} verschoben",
+      "transcripts": "{{transcripts}} gelöscht",
+      "meetings": "{{meetings}} gelöscht",
+      "done": "{{parts}}, wie in den Einstellungen festgelegt."
+    }
+  },
+  "hues": {
+    "group": "Farbe des Arbeitsbereichs",
+    "none": "Keine Farbe",
+    "violet": "Violett",
+    "orchid": "Orchidee",
+    "magenta": "Magenta",
+    "rose": "Rosé",
+    "clay": "Lehm",
+    "teal": "Petrol",
+    "moss": "Moosgrün",
+    "stone": "Steingrau"
   }
 }

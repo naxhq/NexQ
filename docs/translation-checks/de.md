@@ -119,3 +119,39 @@ Notes for a native reviewer: see the end of this file.
 - app:databaseDamage.copies_one reads "{{count}} Kopie" for the same reason.
 - Engine is kept as a loanword (termbase). Tokens, Chunks (Abschnitte), Embedding-Modell stay technical.
 - Rückblick is the German for the Recap action and the per-workspace recap text.
+
+## Delta (3.4.0, round 2)
+
+Delta translation of the 5405-key catalog: 282 key entries added (including plural forms) and 22 existing values reworded, all German catalogs now at 100%. The reworded keys (em dashes removed, "Settings > LLM Providers", "STT Providers tab") were re-checked and updated. Settings paths in running text now read Einstellungen > LLM-Anbieter, Einstellungen > STT-Anbieter and Einstellungen > Allgemein, matching the nav labels. The built-in scenario names and hotkey names in app.json are identical to settings.json.
+
+Spot check: 20 of the new strings, back-translated from the German alone, without looking at the English. 20 of 20 kept (100%).
+
+| # | Key | German | Back-translation | Kept |
+|---|-----|--------|------------------|------|
+| 1 | `app:actionItems.found_other` | {{count}} Aufgaben gefunden | {{count}} tasks found | yes |
+| 2 | `app:detected.tooLateToUndo` | Zu spät zum Rückgängigmachen. Sie können das Meeting stattdessen beenden. | Too late to undo. You can end the meeting instead. | yes |
+| 3 | `app:shortcuts.captureKeyTaken` | {{key}} wird von einer anderen App verwendet, daher ist „Bildschirm in Fragen aufnehmen“ aus. Wählen Sie unter Einstellungen > Allgemein eine andere Taste. | {{key}} is used by another app, so "Capture screen into Ask" is off. Choose another key under Settings > General. | yes |
+| 4 | `app:updater.endMeetingBody` | Ihr Meeting wird gespeichert, danach startet NexQ mit der neuen Version neu. | Your meeting is saved, then NexQ restarts with the new version. | yes |
+| 5 | `app:selection.tooManyLines` | Sie können höchstens {{max}} Transkriptzeilen auf einmal auswählen. Heben Sie einige Auswahlen auf, um weitere hinzuzufügen. | You can select at most {{max}} transcript lines at once. Deselect some to add more. | yes |
+| 6 | `app:usage.costEstimateApi` | ≈ {{cost}} geschätzt, über Ihr API-Konto abgerechnet | ≈ {{cost}} estimated, billed through your API account | yes |
+| 7 | `app:capture.webSpeechStopped` | Transkription beendet für „{{side}}“: Web Speech kann die Sprache nicht erkennen. {{advice}} | Transcription stopped for "{{side}}": Web Speech cannot detect the language. {{advice}} | yes |
+| 8 | `app:scope.chip.sinceLastSame` | Seit der letzten gleichen | Since the last same one | yes |
+| 9 | `app:postMeetingNotice.both.live` | Automatische Zusammenfassung und KI-Titel laufen jetzt während und nach jedem Meeting mit {{provider}}. | Automatic summary and AI titles now run during and after each meeting with {{provider}}. | yes |
+| 10 | `app:pills.limit.knowledgeSearch` | Bei diesem Anbieter durchsucht NexQ die Ordner und sendet die am besten passenden Textstellen mit Ihrer Frage. | With this provider NexQ searches the folders and sends the best-fitting passages along with your question. | yes |
+| 11 | `audio:sttHint.parakeetV3` | Parakeet TDT 0.6B v3 transkribiert nur 25 europäische Sprachen. Wählen Sie für diese Sprache ein mehrsprachiges Whisper-Modell, Deepgram Nova-3 oder Azure Speech. | Parakeet TDT 0.6B v3 transcribes only 25 European languages. For this language choose a multilingual Whisper model, Deepgram Nova-3 or Azure Speech. | yes |
+| 12 | `chat:store.settingNotSaved` | Eine Einstellung wurde nicht gespeichert, daher wurde die Frage nicht gesendet. Prüfen Sie sie und fragen Sie erneut. | A setting was not saved, so the question was not sent. Check it and ask again. | yes |
+| 13 | `common:retention.willDeleteMeetings` | Wird gelöscht: {{meetings}} mit Transkripten und Aufnahmen ({{size}}). Aufnahmen werden in den {{trash}} verschoben. | Will be deleted: {{meetings}} with transcripts and recordings ({{size}}). Recordings are moved to the {{trash}}. | yes |
+| 14 | `common:hues.clay` | Lehm | Clay (loam) | yes |
+| 15 | `liveNotes:store.mayStillRun` | Die Notizen laufen möglicherweise noch. Versuchen Sie, sie erneut auszuschalten. | The notes may still be running. Try turning them off again. | yes |
+| 16 | `meetingTranscript:compare.header_other` | {{number}} Wörter weichen ab ({{percent}}) | {{number}} words differ ({{percent}}) | yes |
+| 17 | `models:manager.toast.addedFilesOnly` | „{{name}}“ hinzugefügt (Nur Dateien). Es liest Aufnahmen und kann nicht live verwendet werden. | "{{name}}" added (Files only). It reads recordings and cannot be used live. | yes |
+| 18 | `overlay:dock.evenedOut` | Bereiche gleichmäßig verteilt | Panels distributed evenly | yes |
+| 19 | `settings-stt:apiKey.messages.keptCreds` | Verbindung fehlgeschlagen: Die vorhandenen Zugangsdaten wurden behalten | Connection failed: the existing credentials were kept | yes |
+| 20 | `wizard:ready.shortcutList.followUp` | Modus „Nachfragen“ | Mode "Follow-up" | yes |
+
+Notes for a native reviewer (delta):
+
+- `app:scope.chip.sinceLastSame` ("Seit der letzten gleichen") is a short chip text that leaves out the noun (Aktion); a native speaker may prefer a different short form.
+- Usage strings follow the existing calllog wording ("{{tokens}} ein" / "aus", "im Cache"), which reads terse.
+- `common:retention.willGo` and the willDelete strings use "Wird ...: {{count text}}" so singular and plural counts both read correctly; the "done" line joins the run parts with commas.
+- Colour names for workspace hues: Clay = Lehm, Stone = Steingrau, Moss = Moosgrün.

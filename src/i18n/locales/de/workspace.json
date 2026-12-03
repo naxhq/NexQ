@@ -515,5 +515,8 @@
     "unavailable": "Arbeitsbereiche sind gerade nicht verfügbar. Alles ist in Allgemein, und NexQ funktioniert wie zuvor.",
     "startHint": "{{mode}}, {{scenario}}",
     "customScenario": "eigenes Szenario"
+  },
+  "store": {
+    "setupFailed": "Die Arbeitsbereiche konnten nicht eingerichtet werden."
   }
 }

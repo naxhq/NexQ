@@ -140,7 +140,20 @@
         "both": "„Ich“ und „Andere“"
       }
     },
-    "shortcuts": "Tastenkombinationen"
+    "shortcuts": "Tastenkombinationen",
+    "shortcutList": {
+      "during": "Während des Meetings",
+      "global": "Global",
+      "assist": "KI-Hilfe auslösen",
+      "assistAnywhere": "Aus jeder App helfen",
+      "startEnd": "Meeting starten / beenden",
+      "say": "Modus „Sagen“",
+      "shorten": "Modus „Kürzen“",
+      "followUp": "Modus „Nachfragen“",
+      "recap": "Modus „Rückblick“",
+      "ask": "Modus „Fragen“",
+      "settings": "Einstellungen öffnen"
+    }
   },
   "audio": {
     "title": "Audioeinrichtung",

@@ -231,5 +231,12 @@
     "zh": "Chinesisch",
     "ar": "Arabisch",
     "hi": "Hindi"
+  },
+  "store": {
+    "noMeeting": "Es läuft kein Meeting, also gibt es nichts zu ändern.",
+    "unreadable": "Die Live-Notizen konnten nicht gelesen werden. Versuchen Sie es erneut.",
+    "stopFailed": "Die Notizen konnten nicht beendet werden. Versuchen Sie es erneut.",
+    "offUnconfirmed": "Es konnte nicht bestätigt werden, ob die Notizen aus sind. Prüfen Sie es erneut, bevor Sie sich darauf verlassen.",
+    "mayStillRun": "Die Notizen laufen möglicherweise noch. Versuchen Sie, sie erneut auszuschalten."
   }
 }

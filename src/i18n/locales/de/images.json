@@ -1,6 +1,6 @@
 {
-  "needProvider": "Bilder funktionieren mit Claude (Abonnement) oder OpenCode. Wählen Sie unter Einstellungen > LLM einen davon aus.",
-  "blind": "Dieses Modell kann keine Bilder sehen. Wählen Sie unter Einstellungen > LLM ein anderes Modell aus.",
+  "needProvider": "Bilder funktionieren mit Claude (Abonnement) oder OpenCode. Wählen Sie unter Einstellungen > LLM-Anbieter einen davon aus.",
+  "blind": "Dieses Modell kann keine Bilder sehen. Wählen Sie unter Einstellungen > LLM-Anbieter ein anderes Modell aus.",
   "drops": "OpenCode lässt Bilder weg, wenn das Modell nur Text verarbeitet.",
   "textOnlySuffix": " (nur Text)",
   "tooMany_one": "Sie können bis zu {{count}} Bild anhängen",
