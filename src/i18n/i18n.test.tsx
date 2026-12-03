@@ -75,11 +75,14 @@ describe("setLanguage", () => {
     expect(getLanguage()).toBe("en");
   });
 
-  it("a language with no catalog yet shows English text", async () => {
+  it("a key a language does not have yet shows the English text", async () => {
     await setLanguage("de");
     expect(getLanguage()).toBe("de");
     expect(document.documentElement.lang).toBe("de");
-    expect(i18n.t("common:help.learnMore")).toBe("Learn more");
+    i18n.addResource("en", "common", "test.onlyInEnglish", "Only in English");
+    expect(i18n.t("common:test.onlyInEnglish")).toBe("Only in English");
+    expect(i18n.t("common:help.learnMore")).not.toBe("Learn more");
+    await setLanguage("en");
   });
 });
 
