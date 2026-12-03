@@ -1,0 +1,212 @@
+{
+  "title": "Subscription (local CLI)",
+  "beta": {
+    "label": "Beta",
+    "help": "Still being tested. It works, but expect rough edges."
+  },
+  "intro": "Uses your own Claude, Antigravity, Codex or OpenCode sign-in on this PC. NexQ never sees your credentials.",
+  "tile": {
+    "help": "Shows the connection, models and fallback of {{name}} below."
+  },
+  "state": {
+    "checking": "Checking…",
+    "failed": "Couldn't check",
+    "connected": "Connected",
+    "api_billed": "API account",
+    "logged_out": "Logged out",
+    "unknown": "Login state unknown",
+    "not_installed": "Not installed",
+    "npm_only": "Needs native install",
+    "outdated": "Needs update",
+    "pick_model": "Pick a model",
+    "limited": "Usage limit",
+    "error": "Session error"
+  },
+  "line": {
+    "checking": "Looking for {{product}}…",
+    "failed": "Couldn't check for {{product}}",
+    "notInstalled": "Not installed",
+    "npmOnly": "Found an npm install of Claude Code. NexQ needs the native installer.",
+    "pickModel": "Signed in. Pick a model for each tier below.",
+    "unknown": "Installed. Login state unavailable.",
+    "apiKeyLogin": "API key login, needs ChatGPT",
+    "loggedOut": "Not logged in",
+    "limited": "Usage limit reached",
+    "stopped": "The session stopped",
+    "google": "Signed in with Google",
+    "provider": "Signed in to a provider",
+    "loggedIn": "Logged in",
+    "notSubscription": "Not on a subscription"
+  },
+  "outdated": {
+    "line": "{{product}} {{version}} is too old",
+    "lineNoVersion": "{{product}} is too old",
+    "needsRelease": "Needs OpenCode {{line}}",
+    "noteRelease": "NexQ is tested with OpenCode {{line}}. Install it with `{{command}}`, then check the connection.",
+    "noteMinimum": "NexQ needs Claude Code {{version}} or newer. Update it, then check the connection.",
+    "noteNewer": "NexQ needs a newer Claude Code. Update it, then check the connection.",
+    "in": "In {{where}}:",
+    "terminal": "a terminal"
+  },
+  "result": {
+    "couldntCheckWhy": "Couldn't check: {{error}}",
+    "couldntCheck": "Couldn't check",
+    "connected": "✓ Connected",
+    "notSubscription": "Not on your subscription",
+    "notLoggedIn": "Not logged in",
+    "loginUnavailable": "Login state unavailable",
+    "npmOnly": "npm install found. NexQ needs the native installer.",
+    "updateNeeded": "Update needed",
+    "pickModel": "Pick a model",
+    "notInstalled": "Not installed",
+    "checked": "checked {{ago}}"
+  },
+  "ago": {
+    "justNow": "just now",
+    "minutes": "{{count}} min ago",
+    "hours": "{{count}} h ago",
+    "days": "{{count}} d ago"
+  },
+  "binary": {
+    "version": "v{{version}}",
+    "help": "Where NexQ found the program on this PC: {{path}}"
+  },
+  "viewing": {
+    "line": "Viewing {{name}}. NexQ is using {{inUse}}.",
+    "anotherProvider": "another provider",
+    "use": "Use {{name}}",
+    "useHelp": "Makes {{name}} the AI that answers in NexQ. It stays off until {{name}} is installed and logged in.",
+    "switchFailed": "Couldn't switch to {{name}}: {{message}}"
+  },
+  "check": {
+    "button": "Check connection",
+    "busy": "Checking…",
+    "help": "Looks again for {{name}} and your login, and refreshes its model list."
+  },
+  "install": {
+    "npmNote": "NexQ runs Claude Code's native app, not the npm package. Install it with the native installer, log in once, then check the connection.",
+    "linkHelp": "Opens the {{name}} install page in your browser.",
+    "linkDefault": "Install {{name}}",
+    "openFailed": "Couldn't open the browser: {{message}}"
+  },
+  "login": {
+    "open": "Open terminal to log in",
+    "help": "Opens a terminal where you log in to {{name}}. NexQ does not see what you type there.",
+    "waiting": "Waiting for login…",
+    "openFailed": "Couldn't open a terminal: {{message}}"
+  },
+  "apiBilled": {
+    "note": "This {{name}} login bills an API account, not your subscription.",
+    "hint": {
+      "claude_cli": "It still works, at API prices. To use your subscription, log in with your {{name}} account in a terminal (run /login there).",
+      "codex_cli": "It still works, at API prices. To use your subscription, log in with your {{name}} account in a terminal and choose Sign in with ChatGPT.",
+      "other": "It still works, at API prices. To use your subscription, log in with your {{name}} account in a terminal."
+    }
+  },
+  "codexApiKey": "This Codex login uses an API key. NexQ needs Codex signed in with your ChatGPT account: run `codex login` and choose Sign in with ChatGPT.",
+  "agents": {
+    "claude_cli": {
+      "loginHint": "Log in once in a terminal: Claude opens there and walks you through it. Your login stays between you and Claude.",
+      "installHint": "Claude Code isn't installed on this PC. Install it, log in once, then check the connection.",
+      "installLink": "Install Claude Code"
+    },
+    "antigravity_cli": {
+      "loginHint": "Log in once in a terminal: Antigravity opens there and asks you to sign in with Google. Your login stays between you and Google.",
+      "installHint": "Antigravity isn't installed on this PC. Install it from antigravity.google, sign in once, then check the connection.",
+      "installLink": "Get Antigravity",
+      "effortNote": "Antigravity puts the effort level in the model name, so there is no separate effort setting."
+    },
+    "codex_cli": {
+      "loginHint": "Log in once in a terminal: choose Sign in with ChatGPT there. Your login stays between you and OpenAI.",
+      "installHint": "Codex isn't installed on this PC. Install it with `npm i -g @openai/codex`, sign in once, then check the connection."
+    },
+    "opencode_cli": {
+      "loginHint": "Sign in once in a terminal: run `opencode auth login` and pick a provider. Your credentials stay with OpenCode. NexQ only uses models of the providers you signed in to, and never picks one for you.",
+      "installHint": "OpenCode isn't installed on this PC. Install the release NexQ is tested with (`{{command}}`), run `opencode auth login` once, then check the connection.",
+      "installLink": "Get OpenCode",
+      "effortNote": "OpenCode runs each model at its own effort level, so there is no separate effort setting."
+    }
+  },
+  "models": {
+    "title": "Models",
+    "appliesNext": "Applies to the next session",
+    "unavailableClaude": "Model list unavailable. Showing the standard models.",
+    "unavailableOther": "Model list unavailable. Log in and check the connection.",
+    "stale": "Couldn't refresh the model list. Showing the last known one.",
+    "latest": "Latest",
+    "pinned": "Pinned versions",
+    "perUseGroup": "{{label}} (pay per use)",
+    "pick": "Pick a model",
+    "none": "No model available",
+    "defaultModel": "Default model",
+    "noLongerClaude": "No longer available",
+    "noLongerPick": "No longer offered. Pick another model.",
+    "noLongerUsing": "No longer offered, using {{model}}",
+    "notSupported": "Not supported",
+    "effortNone": "This model doesn't take an effort level.",
+    "defaultFirst": "First model in the list",
+    "defaultNone": "None, you pick one",
+    "fast": {
+      "model": {
+        "label": "Fast model",
+        "description": "Live answers and quick actions",
+        "help": "The model that answers while the meeting is going on and runs quick actions. A smaller model is faster."
+      },
+      "effort": {
+        "label": "Fast effort",
+        "description": "How hard it thinks before answering",
+        "help": "How much effort the Fast model puts in before it answers. Lower is quicker, higher is more careful."
+      },
+      "thinking": {
+        "label": "Fast extended thinking",
+        "help": "Lets the Fast model reason step by step before it answers. Off gives the fastest replies; on gives deeper answers, a bit slower."
+      }
+    },
+    "deep": {
+      "model": {
+        "label": "Deep model",
+        "description": "Recaps and past meetings",
+        "help": "The model for recaps and questions about past meetings. A bigger model reads more carefully and takes longer."
+      },
+      "effort": {
+        "label": "Deep effort",
+        "description": "How hard it thinks before answering",
+        "help": "How much effort the Deep model puts in before it answers. Lower is quicker, higher is more careful."
+      },
+      "thinking": {
+        "label": "Deep extended thinking",
+        "help": "Lets the Deep model reason step by step before it answers. Off gives the fastest replies; on gives deeper answers, a bit slower."
+      }
+    },
+    "thinkingHint": "Off: fastest replies · On: deeper reasoning, slower"
+  },
+  "effort": {
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "xhigh": "Extra high",
+    "max": "Max",
+    "ultra": "Ultra"
+  },
+  "opencode": {
+    "privacy": "OpenCode keeps nothing of your meeting: its sessions live in memory only.",
+    "noProvider": "No provider connected yet. Run `opencode auth login`, then check the connection.",
+    "connected": "Connected: {{providers}}. Pick a model for each tier; NexQ never picks one for you.",
+    "perUseKey": "{{label}} (key from this PC, pay per use)"
+  },
+  "fallback": {
+    "title": "Fallback",
+    "description": "Answers while {{name}} is unavailable (not logged in, usage limit, crash).",
+    "none": "None",
+    "firstModel": "Provider's first model",
+    "loading": "Loading models…",
+    "provider": {
+      "label": "Fallback provider",
+      "help": "Another AI that answers for you while {{name}} can't, so the meeting is not left without help. It needs its own setup in Settings > LLM."
+    },
+    "model": {
+      "label": "Fallback model",
+      "help": "The model the fallback provider uses. Leave it on the first model to let the provider choose."
+    }
+  }
+}

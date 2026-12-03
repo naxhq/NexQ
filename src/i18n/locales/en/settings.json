@@ -164,7 +164,7 @@
     "capture": {
       "label": "Capture screen into Ask",
       "description": "During a meeting, attaches the screen your mouse is on to the Ask box. You send it yourself.",
-      "noImages": "Off: this AI can't read images. Use Claude (subscription).",
+      "noImages": "Off: this AI can't read images. Use Claude (subscription) or OpenCode.",
       "help": "Takes a picture of the screen your mouse is on and puts it in the Ask box. Nothing is sent until you press send."
     }
   },

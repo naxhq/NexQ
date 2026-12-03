@@ -248,7 +248,7 @@ export function opencodeModelName(m: ClaudeModelInfo): string {
 /** The name in a model list: a model that is known not to read images says so, so nobody pastes a screenshot into it. */
 export function opencodeModelLabel(m: ClaudeModelInfo): string {
   const name = opencodeModelName(m);
-  return m.takes_images === false ? `${name}${i18n.t("images.textOnlySuffix", { ns: "wizard" })}` : name;
+  return m.takes_images === false ? `${name}${i18n.t("textOnlySuffix", { ns: "images" })}` : name;
 }
 
 /** OpenCode's models grouped by provider, in the order the providers first appear. */

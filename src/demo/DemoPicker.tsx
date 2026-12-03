@@ -5,6 +5,7 @@ import { demoScenarios } from './scenarios';
 import { launchDemo } from './demoEngine';
 import { useMeetingStore } from '../stores/meetingStore';
 import type { DemoScenario } from './scenarios';
+import { Tooltip } from '../ui';
 
 export function DemoPicker() {
   const pickerOpen = useDemoStore((s) => s.pickerOpen);
@@ -95,14 +96,15 @@ export function DemoPicker() {
               Select a scenario for screenshots or recordings
             </p>
           </div>
-          <button
-            onClick={handleClose}
-            className="rounded-lg p-1.5 text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground cursor-pointer"
-            title="Close (Esc)"
-            aria-label="Close demo picker"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <Tooltip content="Close (Esc)">
+            <button
+              onClick={handleClose}
+              className="rounded-lg p-1.5 text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground cursor-pointer"
+              aria-label="Close demo picker"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </Tooltip>
         </div>
 
         {/* Scenario List */}

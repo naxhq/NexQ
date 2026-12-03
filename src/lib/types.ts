@@ -1050,7 +1050,7 @@ export interface GenerateAssistOptions {
   pastMeetingId?: string;
   /** Transcript scope picked by the user; omitted (or `default`) keeps the action's own window. */
   scope?: ResolvedScope | null;
-  /** Images pasted into Ask; only a Claude (subscription) answer can use them. */
+  /** Images pasted into Ask; only Claude (subscription) and OpenCode can carry them (OpenCode drops them for a text-only model). */
   images?: ImageAttachment[];
   /**
    * The Knowledge / Tools pills as they are when the user asks. Leave it out for an

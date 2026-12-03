@@ -19,7 +19,7 @@ These shortcuts are registered system-wide and work regardless of which applicat
 | `Ctrl+,` | Open / Close Settings | Toggles the settings panel |
 | `Ctrl+Shift+H` | Hide from screen share | Turns stealth mode on or off. Change it in Settings > General |
 | `Ctrl+Shift+Space` | Assist from any app | During a meeting, generates AI Assist without switching to NexQ. Stops an automatic answer that's running. Change it in Settings > General |
-| `Ctrl+Shift+S` | Capture screen into Ask | During a meeting with Claude (subscription), attaches a picture of the screen your mouse is on to the Ask box, opens it and puts the cursor there; press Enter to send. Windows only for now. Not used with other providers, so the key stays free for your other apps. Change it in Settings > General |
+| `Ctrl+Shift+S` | Capture screen into Ask | During a meeting with Claude (subscription) or OpenCode, attaches a picture of the screen your mouse is on to the Ask box, opens it and puts the cursor there; press Enter to send. Windows only for now. Not used with other providers, or with an OpenCode model that can't see images, so the key stays free for your other apps. Change it in Settings > General |
 
 ## Meeting Shortcuts
 
@@ -49,7 +49,7 @@ These overlay keys are fixed (they can't be rebound in Settings > Hotkeys) and n
 
 With transcript lines picked (hover a line and click its circle, or `Ctrl`-click it; `Shift`-click for a range), the Assist, What to Say and Follow-Up keys ask about those lines instead of the whole conversation, and `5` opens the question box of the selection bar. See [Ask about lines you pick](interview-copilot.md#ask-about-lines-you-pick).
 
-> In the Ask box, `Ctrl+V` attaches a copied screenshot (Claude subscription only). `Ctrl+Shift+S` captures the screen for you; see [Asking about something on screen](claude-subscription.md#asking-about-something-on-screen). Screenshots can include other people's video or documents and go to Anthropic with your question; NexQ doesn't save them.
+> In the Ask box, `Ctrl+V` attaches a copied screenshot (Claude subscription, or OpenCode with a model that reads images). `Ctrl+Shift+S` captures the screen for you; see [Asking about something on screen](claude-subscription.md#asking-about-something-on-screen). Screenshots can include other people's video or documents and go, with your question, to the company behind the model you chose (Anthropic for Claude, or the provider of your OpenCode model); NexQ doesn't save them.
 
 > **Note:** The number keys (`1`--`5`) work with both the main keyboard and the numpad. They only trigger when no modifier keys (Ctrl, Alt, Meta, Shift) are held, and the same goes for the other action keys.
 

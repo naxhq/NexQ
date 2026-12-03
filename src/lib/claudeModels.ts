@@ -48,10 +48,10 @@ export function isClaudeAlias(value: string): boolean {
   return value !== "default" && !/\d/.test(value);
 }
 
-/** "Sonnet — Sonnet 5.5"; just "Sonnet" when the name adds nothing. */
+/** "Sonnet · Sonnet 5.5"; just "Sonnet" when the name adds nothing. */
 function aliasLabel(m: ClaudeModelInfo): string {
   const name = capitalize(m.value);
-  return m.display_name && m.display_name !== name ? `${name} — ${m.display_name}` : name;
+  return m.display_name && m.display_name !== name ? `${name} · ${m.display_name}` : name;
 }
 
 /** Picker groups: "Latest" (aliases) and "Pinned versions" (the rest), in CLI order. */

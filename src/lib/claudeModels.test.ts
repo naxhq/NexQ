@@ -37,10 +37,10 @@ describe("groupClaudeModels", () => {
   it("puts the aliases under Latest, labelled with what they resolve to, and the rest under Pinned", () => {
     const { latest, pinned } = groupClaudeModels(CATALOG);
     expect(latest.map((o) => [o.value, o.label])).toEqual([
-      ["opus", "Opus — Opus 5.5"],
-      ["fable", "Fable — Fable 5.1"],
-      ["sonnet", "Sonnet — Sonnet 5.5"],
-      ["haiku", "Haiku — Haiku 4.5"],
+      ["opus", "Opus · Opus 5.5"],
+      ["fable", "Fable · Fable 5.1"],
+      ["sonnet", "Sonnet · Sonnet 5.5"],
+      ["haiku", "Haiku · Haiku 4.5"],
     ]);
     expect(pinned.map((o) => [o.value, o.label])).toEqual([
       ["claude-sonnet-5", "Sonnet 5"],

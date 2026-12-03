@@ -32,6 +32,8 @@ export const NAMESPACES = [
   "vocabulary",
   "connect",
   "settings-stt",
+  "images",
+  "settings-cli",
 ] as const;
 
 export type Namespace = (typeof NAMESPACES)[number];

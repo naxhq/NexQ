@@ -5,7 +5,7 @@
 import i18n from "../i18n";
 import type { ClaudeModelInfo, ImageAttachment } from "./types";
 
-const say = (key: string): string => i18n.t(key, { ns: "wizard" });
+const say = (key: string, options?: Record<string, unknown>): string => i18n.t(key, { ns: "images", ...options });
 
 // The backend checks the same limits (`validate_images` in
 // src-tauri/src/llm/cli_agent/protocol.rs): keep the two in step.
@@ -21,7 +21,8 @@ export const MAX_IMAGE_EDGE = 1568;
 export const SEND_AS_IS_BYTES = 1_500_000;
 /** Largest file we try to decode: a sanity limit, before any downscaling. */
 export const MAX_INPUT_BYTES = 25 * 1024 * 1024;
-export const IMAGE_TOO_LARGE = "That image is too large. Paste a smaller area.";
+/** "That image is too large": said in the window's language when it is asked for. */
+export const imageTooLarge = (): string => say("tooLarge");
 
 /**
  * Whether the LLM provider can carry images at all: Claude (subscription) and OpenCode.
@@ -61,26 +62,24 @@ export function canAttachImages(state: ImageProviderState): boolean {
 
 /** Why an image is refused, or `null` when it can be attached. */
 export function imageRefusal(state: ImageProviderState): string | null {
-  if (!providerReadsImages(state.llmProvider)) return say("images.needProvider");
-  if (imageVision(state) === "blind") return say("images.blind");
+  if (!providerReadsImages(state.llmProvider)) return say("needProvider");
+  if (imageVision(state) === "blind") return say("blind");
   return null;
 }
 
 /** The note under attached images: a model that cannot see them, or OpenCode's warning that it drops them. */
 export function imageNote(state: ImageProviderState): { tone: "warning" | "info"; text: string } | null {
   const vision = imageVision(state);
-  if (state.llmProvider === "opencode_cli" && vision === "blind") return { tone: "warning", text: say("images.blind") };
-  if (state.llmProvider === "opencode_cli" && vision === "unknown") return { tone: "info", text: say("images.drops") };
+  if (state.llmProvider === "opencode_cli" && vision === "blind") return { tone: "warning", text: say("blind") };
+  if (state.llmProvider === "opencode_cli" && vision === "unknown") return { tone: "info", text: say("drops") };
   return null;
 }
 
 /** Why `file` can't be attached, or `null` when it can. */
 export function imageProblem(file: { type: string; size: number }, already: number): string | null {
-  if (already >= MAX_IMAGES) return `You can attach up to ${MAX_IMAGES} images`;
-  if (!(ALLOWED_IMAGE_TYPES as readonly string[]).includes(file.type)) {
-    return "Only PNG, JPEG, GIF and WebP images can be attached";
-  }
-  if (file.size > MAX_INPUT_BYTES) return IMAGE_TOO_LARGE;
+  if (already >= MAX_IMAGES) return say("tooMany", { count: MAX_IMAGES });
+  if (!(ALLOWED_IMAGE_TYPES as readonly string[]).includes(file.type)) return say("wrongType");
+  if (file.size > MAX_INPUT_BYTES) return imageTooLarge();
   return null;
 }
 
@@ -145,7 +144,7 @@ export async function prepareImage(file: File): Promise<ImageAttachment> {
       type = "image/jpeg";
     }
     if (!blob) throw new Error("Couldn't read the image");
-    if (base64Length(blob.size) > MAX_IMAGE_BASE64_LEN) throw new Error(IMAGE_TOO_LARGE);
+    if (base64Length(blob.size) > MAX_IMAGE_BASE64_LEN) throw new Error(imageTooLarge());
     return await readImage(new File([blob], "image", { type }));
   } finally {
     bitmap.close?.();
