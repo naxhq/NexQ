@@ -12,6 +12,7 @@ import { MeetingList } from "./MeetingList";
 import { useUnfiledCount } from "./unfiled";
 
 function WorkspaceRow({ workspace, active, onOpen }: { workspace: WorkspaceSummary; active: boolean; onOpen: () => void }) {
+  const t = useT("workspace");
   const actions = useWorkspaceActions();
   return (
     <li data-rove-row className={cn("group relative", workspace.archived && "opacity-70")}>
@@ -26,7 +27,7 @@ function WorkspaceRow({ workspace, active, onOpen }: { workspace: WorkspaceSumma
       >
         <VoiceprintMark id={workspace.id} hue={workspace.color} size={18} />
         <span className={cn("ui-body min-w-0 flex-1 truncate", active ? "font-semibold" : "font-medium")}>{workspace.name}</span>
-        {workspace.pinned && <Pin className="h-3 w-3 shrink-0 text-muted-foreground" aria-label="Pinned" />}
+        {workspace.pinned && <Pin className="h-3 w-3 shrink-0 text-muted-foreground" aria-label={t("shell.rail.pinned")} />}
       </button>
       <span
         className="ui-meta pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 tabular-nums text-muted-foreground transition-opacity group-focus-within:opacity-0 group-hover:opacity-0"
@@ -36,11 +37,11 @@ function WorkspaceRow({ workspace, active, onOpen }: { workspace: WorkspaceSumma
       </span>
       <div className="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 transition-opacity focus-within:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100">
         <Menu
-          label={`${workspace.name} actions`}
+          label={t("shell.rail.actionsMenu", { name: workspace.name })}
           items={actions.menuFor(workspace)}
           align="end"
           renderTrigger={(props) => (
-            <IconButton {...props}  aria-label={`Actions for ${workspace.name}`}>
+            <IconButton {...props}  aria-label={t("allWorkspaces.actionsFor", { name: workspace.name })}>
               <MoreHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
             </IconButton>
           )}
@@ -87,7 +88,7 @@ export function WorkspaceRail({
 
   if (narrow) {
     return (
-      <nav aria-label="Workspaces" className="flex h-full flex-col items-center gap-1 overflow-y-auto py-3">
+      <nav aria-label={t("workspace:shell.rail.nav")} className="flex h-full flex-col items-center gap-1 overflow-y-auto py-3">
         {rows
           .filter((w) => !w.archived)
           .map((w) => {
@@ -144,7 +145,7 @@ export function WorkspaceRail({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <nav ref={setNavEl} aria-label="Workspaces" className="flex max-h-[34%] shrink-0 flex-col border-b border-border">
+      <nav ref={setNavEl} aria-label={t("workspace:shell.rail.nav")} className="flex max-h-[34%] shrink-0 flex-col border-b border-border">
         <div className="flex items-center justify-between px-4 pb-1 pt-3">
           <h2 className="ui-section text-foreground">{t("rail.heading")}</h2>
           <div className="flex items-center gap-0.5">
@@ -216,7 +217,7 @@ export function WorkspaceRail({
             className="ui-meta mx-2 mb-2 flex items-center gap-1.5 rounded-md px-2 py-1 text-left text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground ui-focus ui-r-md"
           >
             <Archive className="h-3 w-3" aria-hidden="true" />
-            {showArchived ? "Hide archived" : `Show archived (${archivedCount})`}
+            {showArchived ? t("workspace:shell.rail.hideArchived") : t("workspace:shell.rail.showArchived", { count: archivedCount })}
           </button>
         )}
       </nav>

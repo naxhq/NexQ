@@ -430,8 +430,8 @@ function ModelRow({
               <span className="text-meta text-muted-foreground">
                 {sizeLabel}
               </span>
-              {!model.custom && <RatingBadge label="Accuracy" value={model.accuracy_rating} max={5} />}
-              {!model.custom && <RatingBadge label="Speed" value={model.speed_rating} max={5} />}
+              {!model.custom && <RatingBadge label={t("manager.ratingAccuracy")} help={t("manager.ratingAccuracyHelp")} value={model.accuracy_rating} max={5} />}
+              {!model.custom && <RatingBadge label={t("manager.ratingSpeed")} help={t("manager.ratingSpeedHelp")} value={model.speed_rating} max={5} />}
               {liveLabel && (
                 <span className="text-meta text-muted-foreground">{liveLabel}</span>
               )}
@@ -535,19 +535,21 @@ function ModelRow({
   );
 }
 
-function RatingBadge({ label, value, max }: { label: string; value: number; max: number }) {
+function RatingBadge({ label, help, value, max }: { label: string; help: string; value: number; max: number }) {
   return (
-    <span className="inline-flex items-center gap-0.5 text-meta text-muted-foreground">
-      {label}:
-      {Array.from({ length: max }, (_, i) => (
-        <Star
-          key={i}
-          className={`h-2 w-2 ${
-            i < value ? "fill-amber-400 text-amber-400" : "text-muted-foreground/50"
-          }`}
-        />
-      ))}
-    </span>
+    <Tooltip content={help}>
+      <span className="inline-flex items-center gap-0.5 text-meta text-muted-foreground">
+        {label}:
+        {Array.from({ length: max }, (_, i) => (
+          <Star
+            key={i}
+            className={`h-2 w-2 ${
+              i < value ? "fill-amber-400 text-amber-400" : "text-muted-foreground/50"
+            }`}
+          />
+        ))}
+      </span>
+    </Tooltip>
   );
 }
 

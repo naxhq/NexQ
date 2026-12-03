@@ -37,9 +37,6 @@ import { useMeetingStore } from "../stores/meetingStore";
 import { expectHelpOnEveryControl } from "../test/helpCoverage";
 import { expectNoAxeViolations } from "../test/axe";
 import { findTitleAttributes } from "../test/titleAttr";
-import { STT_GROUPS } from "../lib/sttGroups";
-import { STT_SETUP_BLOCK_MESSAGE } from "../lib/sttSetup";
-import { WHISPER_LIVE_NOTE } from "../lib/whisperLive";
 import { WHISPER_ENDPOINT_ERROR } from "../lib/whisperApi";
 import { englishText, type Namespace } from "../i18n";
 
@@ -235,14 +232,10 @@ describe("STT settings: no title attribute, words in the catalog", () => {
     }
   });
 
-  it("the catalog keeps the words the shared libraries still carry", () => {
-    for (const group of STT_GROUPS) {
-      expect(en("settings-stt", `provider.groups.${group.id}.label`)).toBe(group.label);
-      expect(en("settings-stt", `provider.groups.${group.id}.note`)).toBe(group.note);
-    }
-    expect(en("settings-stt", "provider.whisper_cpp.description")).toBe(WHISPER_LIVE_NOTE);
+  it("the catalog says the same as the shared libraries' own catalog words", () => {
+    expect(en("settings-stt", "provider.whisper_cpp.description")).toBe(en("audio", "whisper.liveNote"));
     expect(en("settings-stt", "whisperApi.endpointError")).toBe(WHISPER_ENDPOINT_ERROR);
-    expect(en("settings-stt", "setup.body")?.split(". ")[0]).toBe(STT_SETUP_BLOCK_MESSAGE);
+    expect(en("settings-stt", "setup.body")?.split(". ")[0]).toBe(en("audio", "setup.block"));
     expect(en("settings-stt", "setup.title")).toBe("Needs setup.");
   });
 

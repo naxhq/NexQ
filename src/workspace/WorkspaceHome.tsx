@@ -3,6 +3,7 @@ import { FilePlus2, X } from "lucide-react";
 import { SlideOver, IconButton } from "../ui";
 import { useTauriFileDrop, describeAdd } from "../context/FileUpload";
 import { showToast } from "../stores/toastStore";
+import { useT } from "../i18n";
 import { defaultWorkspaceOf, shouldShowGeneralNote, useWorkspaceStore, workspaceById } from "../stores/workspaceStore";
 import { lazyNamed } from "../lib/lazyNamed";
 import { dropOverlayFor, isMediaPath } from "../launcher/import/importForm";
@@ -52,6 +53,7 @@ export function WorkspaceHome({
   onStart: () => void;
   onOpenMeeting: (meetingId: string, atMs?: number | null) => void;
 }) {
+  const t = useT("workspace");
   const box = useRef<HTMLDivElement | null>(null);
   const width = useElementWidth(box);
   const mode = shellModeFor(width);
@@ -87,11 +89,11 @@ export function WorkspaceHome({
         if (paths.length === 0 && skipped.length === 0) return;
         addFilesToWorkspace(paths, open.id).then((r) => {
           const said = describeAdd(r.added, r.failed.length, skipped.length);
-          if (r.added > 0) showToast(`Added ${r.added} ${r.added === 1 ? "file" : "files"} to ${open.name}`, "success");
+          if (r.added > 0) showToast(t("shell.added", { count: r.added, name: open.name }), "success");
           if (said) showToast(said, "warning");
         });
       },
-      [open.id, open.name],
+      [open.id, open.name, t],
     ),
     view === "home",
   );
@@ -123,14 +125,14 @@ export function WorkspaceHome({
     <div ref={box} className="relative flex h-full min-h-0 flex-col" data-shell-mode={mode}>
       {noteVisible && (
         <div role="note" className="ui-body flex items-center justify-between gap-3 border-b border-border bg-accent/50 px-6 py-2 text-foreground">
-          <span>Your meetings and files are in General. New workspaces keep their own.</span>
-          <IconButton onClick={dismissNote} aria-label="Dismiss this note">
+          <span>{t("shell.note")}</span>
+          <IconButton onClick={dismissNote} aria-label={t("shell.dismissNote")}>
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </IconButton>
         </div>
       )}
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        <aside id="region-rail" data-region tabIndex={-1} style={{ width: railPx }} className="shrink-0 overflow-hidden bg-card/40 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60" aria-label="Workspaces and meetings">
+        <aside id="region-rail" data-region tabIndex={-1} style={{ width: railPx }} className="shrink-0 overflow-hidden bg-card/40 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60" aria-label={t("shell.railRegion")}>
           <WorkspaceRail
             narrow={narrow}
             onOpenMeeting={onOpenMeeting}
@@ -140,11 +142,11 @@ export function WorkspaceHome({
           />
         </aside>
         {!narrow && (
-          <ResizeHandle label="Resize the workspace list" value={railWidth} min={RAIL_MIN} max={RAIL_MAX} fallback={RAIL_DEFAULT} grow={1} onChange={setRailWidth} />
+          <ResizeHandle label={t("shell.resizeRail")} value={railWidth} min={RAIL_MIN} max={RAIL_MAX} fallback={RAIL_DEFAULT} grow={1} onChange={setRailWidth} />
         )}
         {narrow && <div className="w-px shrink-0 bg-border" aria-hidden="true" />}
 
-        <main id="region-main" data-region tabIndex={-1} aria-label="Chat and meeting" className="min-h-0 min-w-0 flex-1 overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60">
+        <main id="region-main" data-region tabIndex={-1} aria-label={t("shell.mainRegion")} className="min-h-0 min-w-0 flex-1 overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60">
           {view === "unfiled" ? (
             <UnfiledMeetings onOpenMeeting={onOpenMeeting} />
           ) : view === "stats" ? (
@@ -173,8 +175,8 @@ export function WorkspaceHome({
 
         {mode === "wide" && view === "home" && (
           <>
-            <ResizeHandle label="Resize the library" value={libraryWidth} min={LIBRARY_MIN} max={LIBRARY_MAX} fallback={LIBRARY_DEFAULT} grow={-1} onChange={setLibraryWidth} />
-            <aside id="region-library" data-region tabIndex={-1} style={{ width: libraryWidth }} className="shrink-0 bg-card/40 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60" aria-label="Library">
+            <ResizeHandle label={t("shell.resizeLibrary")} value={libraryWidth} min={LIBRARY_MIN} max={LIBRARY_MAX} fallback={LIBRARY_DEFAULT} grow={-1} onChange={setLibraryWidth} />
+            <aside id="region-library" data-region tabIndex={-1} style={{ width: libraryWidth }} className="shrink-0 bg-card/40 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/60" aria-label={t("shell.libraryRegion")}>
               <LibraryPanel workspaceId={open.id} />
             </aside>
           </>
@@ -182,14 +184,14 @@ export function WorkspaceHome({
       </div>
 
       {mode !== "wide" && (
-        <SlideOver open={sheetOpen && view === "home"} onClose={() => setSheetOpen(false)} title={`Library of ${open.name}`}>
+        <SlideOver open={sheetOpen && view === "home"} onClose={() => setSheetOpen(false)} title={t("shell.librarySheet", { name: open.name })}>
           <div className="-mx-5 -my-3 h-[calc(100vh-7rem)]">
             <LibraryPanel workspaceId={open.id} inSheet />
           </div>
         </SlideOver>
       )}
       {narrow && (
-        <SlideOver side="left" open={meetingsSheet} onClose={() => setMeetingsSheet(false)} title={`Meetings in ${open.name}`}>
+        <SlideOver side="left" open={meetingsSheet} onClose={() => setMeetingsSheet(false)} title={t("shell.meetingsSheet", { name: open.name })}>
           <div className="-mx-5 -my-3 flex h-[calc(100vh-7rem)] flex-col">
             <MeetingList
               workspace={open}
@@ -213,8 +215,8 @@ export function WorkspaceHome({
           className="pointer-events-none absolute inset-2 z-40 flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-primary bg-background/85"
         >
           <FilePlus2 className="h-6 w-6 text-primary" aria-hidden="true" />
-          <p className="ui-section text-foreground">Drop to add to {open.name}</p>
-          <p className="ui-meta text-muted-foreground">PDF, text, Markdown or Word files</p>
+          <p className="ui-section text-foreground">{t("shell.dropTitle", { name: open.name })}</p>
+          <p className="ui-meta text-muted-foreground">{t("shell.dropHint")}</p>
         </div>
       )}
     </div>

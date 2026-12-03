@@ -60,7 +60,7 @@ export const SCREENS = {
       "vocabulary",
     ],
   },
-  wizard: { entry: "components/wizard/FirstRunWizard.tsx", namespaces: ["wizard", "audio", "overlay"] },
+  wizard: { entry: "components/wizard/FirstRunWizard.tsx", namespaces: ["wizard", "audio", "overlay", "settings-cli"] },
   updateDialog: { entry: "components/UpdateDialog.tsx", namespaces: [] },
   starPrompt: { entry: "components/StarPrompt.tsx", namespaces: [] },
   selectionToolbar: { entry: "components/SelectionToolbar.tsx", namespaces: [] },

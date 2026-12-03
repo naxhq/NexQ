@@ -167,7 +167,12 @@
     "speakNow": "Speak now to verify your microphone...",
     "testPrompt": "Press Test audio and speak to check",
     "levelLabel": "Microphone audio level",
-    "mic": "Mic"
+    "mic": "Mic",
+    "scanResults": "Scan Results",
+    "active": "Active",
+    "silent": "Silent",
+    "microphones": "Microphones",
+    "speakersOutput": "Speakers / Output"
   },
   "llm": {
     "title": "AI model",
@@ -205,6 +210,62 @@
     "fastModelHelp": "The model for quick answers while the meeting is going on. You pick it; NexQ never chooses one for you.",
     "deepModel": "Deep model",
     "deepModelHelp": "The model for longer, slower answers such as summaries. You pick it; NexQ never chooses one for you.",
-    "pickModel": "Pick a model"
+    "pickModel": "Pick a model",
+    "localDetected": "Local LLM Detected",
+    "ollamaRunning_one": "Ollama is running with {{count}} model.",
+    "ollamaRunning_other": "Ollama is running with {{count}} models.",
+    "lmStudioRunning_one": "LM Studio is running with {{count}} model.",
+    "lmStudioRunning_other": "LM Studio is running with {{count}} models.",
+    "dataStaysLocal": "Your data stays on your machine.",
+    "modelsAvailable_one": "{{count}} model available",
+    "modelsAvailable_other": "{{count}} models available",
+    "cloud": {
+      "anthropic": "Claude Sonnet, Opus, Haiku",
+      "openai": "GPT-4o, GPT-4, etc.",
+      "groq": "Ultra-fast inference"
+    },
+    "sectionOwnAccounts": "Your own provider accounts",
+    "sectionSubscription": "Subscription",
+    "beta": "Beta",
+    "agent": {
+      "outdatedInstall": "{{line}}: install {{release}} to use it",
+      "outdatedUpdate": "{{line}}: update it to use it",
+      "loggedInOpencode": "The providers you signed in to in OpenCode",
+      "loggedIn": "Your {{name}} login",
+      "loggedInEmail": "Your {{name}} login ({{email}})",
+      "foundLogIn": "{{name}} found. Log in to use it.",
+      "note": "Uses your own {{name}} login on this PC. NexQ never sees your credentials.",
+      "noteOpencode": "Uses the provider accounts or keys you gave OpenCode on this PC. NexQ never sees your credentials.",
+      "pickTiers": "Signed in, but not ready: pick a model for each tier. NexQ never picks one for you.",
+      "loadingModels": "Loading models…",
+      "noModels": "OpenCode listed no models. {{hint}}",
+      "isYourProvider": "{{name}} is your AI provider",
+      "switchFailed": "Couldn't switch to {{name}}"
+    },
+    "apiKeyPlaceholder": "Enter your {{provider}} API key",
+    "connected": "Connected successfully",
+    "connectionFailed": "Connection failed",
+    "switchFailed": "Couldn't switch provider",
+    "contextSize": "({{size}}K ctx)",
+    "tip": "Tip:",
+    "tipLocal": "For privacy and speed, we recommend using Ollama with llama3.2. Your conversations never leave your machine.",
+    "tipCloud": "For the best experience, we recommend Anthropic Claude. For local privacy, install Ollama and run it before starting NexQ."
+  },
+  "welcome": {
+    "title": "Welcome to NexQ",
+    "intro": "Let's get your AI meeting assistant set up. This will only take a minute.",
+    "audioDevices": "Audio Devices",
+    "microphones_one": "{{count}} microphone",
+    "microphones_other": "{{count}} microphones",
+    "speakers_one": "{{count}} speaker",
+    "speakers_other": "{{count}} speakers",
+    "audioSummary": "{{microphones}}, {{speakers}}",
+    "ollama": "Ollama (Local LLM)",
+    "lmStudio": "LM Studio (Local LLM)",
+    "running_one": "Running with {{count}} model",
+    "running_other": "Running with {{count}} models",
+    "notDetected": "Not detected",
+    "localFound": "Local LLM detected! You can use AI features without an internet connection.",
+    "noLocal": "No local LLM found. You can configure a cloud provider in the next steps, or install Ollama later."
   }
 }

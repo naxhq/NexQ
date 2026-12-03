@@ -235,5 +235,22 @@
     "bookmarkAccept": "Add this moment to your bookmarks.",
     "bookmarkDismiss": "Remove this suggestion. Nothing is added.",
     "bookmarkDelete": "Remove this bookmark. The transcript line stays."
+  },
+  "speakersTab": {
+    "saveName": "Save name",
+    "cancel": "Cancel",
+    "rename": "Rename {{name}}",
+    "originally": "Originally {{id}}",
+    "talkTime": "{{time}} talk time",
+    "segments_one": "{{formatted}} segment",
+    "segments_other": "{{formatted}} segments",
+    "words_one": "{{formatted}} word",
+    "words_other": "{{formatted}} words",
+    "microphone": "Microphone",
+    "systemAudio": "System audio",
+    "emptyTitle": "No speaker data",
+    "emptyBody": "Speaker data appears after meetings with diarization",
+    "header_one": "{{count}} Speaker",
+    "header_other": "{{count}} Speakers"
   }
 }
