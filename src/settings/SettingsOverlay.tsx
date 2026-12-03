@@ -239,7 +239,7 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
           role="dialog"
           aria-modal="true"
           aria-label={t("nav.title")}
-          className={`w-[640px] max-h-[520px] flex flex-col rounded-xl border border-border/40 bg-card shadow-2xl shadow-black/20 transition-all duration-200 ${
+          className={`w-[640px] max-w-[calc(100%-1rem)] max-h-[min(520px,calc(100%-1rem))] flex flex-col rounded-xl border border-border/40 bg-card shadow-2xl shadow-black/20 transition-all duration-200 ${
             isVisible
               ? "opacity-100 scale-100 translate-y-0"
               : "opacity-0 scale-[0.97] translate-y-3"
@@ -247,7 +247,7 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
           style={{ transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)" }}
         >
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-border/30 px-5 py-3.5">
+          <div className="flex shrink-0 items-center justify-between border-b border-border/30 px-5 py-3.5">
             <h2 className="text-base font-semibold text-foreground">{t("nav.title")}</h2>
             <div className="flex items-center gap-1">
               <Tooltip content={t("nav.wizardHelp")}>
@@ -272,7 +272,7 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
           </div>
 
           {/* Tab Navigation (horizontal, uses flat list) */}
-          <div className="flex border-b border-border/30 px-2 overflow-x-auto" role="tablist" aria-label={t("nav.navLabel")}>
+          <div className="flex shrink-0 border-b border-border/30 px-2 overflow-x-auto" role="tablist" aria-label={t("nav.navLabel")}>
             {ALL_TABS.map((tab) => (
               <Tooltip key={tab.id} content={<><strong className="block">{tabLabel(tab.id)}</strong>{t(`nav.intros.${tab.id}`)}</>}>
                 <button
@@ -330,7 +330,7 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
             <div key={group.id} className={gi > 0 ? "mt-4" : ""}>
               {/* Group label */}
               <div className="mb-1 px-3 flex items-center gap-2">
-                <span className="text-meta font-semibold uppercase tracking-wider text-muted-foreground/70">
+                <span className="min-w-0 truncate text-meta font-semibold uppercase tracking-wider text-muted-foreground/70">
                   {t(`nav.groups.${group.id}`)}
                 </span>
                 <div className="flex-1 h-px bg-primary/10" />

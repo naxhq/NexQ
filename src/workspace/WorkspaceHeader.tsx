@@ -187,7 +187,7 @@ export function WorkspaceHeader(p: WorkspaceHeaderProps) {
 
   const count = (
     <Tooltip content={t("header.waveHelp")}>
-      <span tabIndex={0} className="ui-meta inline-block rounded text-muted-foreground outline-none ui-focus ui-focus-sm">
+      <span tabIndex={0} className="ui-meta inline-block shrink-0 whitespace-nowrap rounded text-muted-foreground outline-none ui-focus ui-focus-sm">
         {t("allWorkspaces.countMeetings", { count: p.total })}
       </span>
     </Tooltip>
@@ -200,8 +200,10 @@ export function WorkspaceHeader(p: WorkspaceHeaderProps) {
   const barExtras = p.collapsing && (
     <div ref={p.parts.extras} className="flex min-w-0 flex-1 items-center justify-end gap-3" {...away(p.mode === "full")}>
       {showMini && (
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <div className="min-w-0 flex-1">
+        // A row that wraps inside a fixed-height box: the wave and the count either both fit or the one
+        // that does not drops onto a hidden second line, so they never overlap the tools next to them.
+        <div className="flex h-5 min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-2 overflow-hidden">
+          <div className="min-w-[3rem] flex-1">
             <MeetingWave meetings={p.wave} hue={workspace.color} onOpen={open} height={20} mini />
           </div>
           {count}

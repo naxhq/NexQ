@@ -62,7 +62,8 @@ export function Segmented<T extends string = string>({ value, onChange, options,
       role="radiogroup"
       aria-label={label}
       onKeyDown={onKey}
-      className={cn("inline-flex shrink-0 gap-0.5 rounded-lg border border-border bg-[hsl(var(--ui-field))] p-0.5", className)}
+      // Wraps onto a second row (and may shrink in a flex row) rather than run out of its box: longer words in another language.
+      className={cn("inline-flex max-w-full flex-wrap gap-0.5 rounded-lg border border-border bg-[hsl(var(--ui-field))] p-0.5", className)}
     >
       {options.map((o, i) => {
         const on = o.value === value;

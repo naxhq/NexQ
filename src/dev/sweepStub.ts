@@ -1,0 +1,227 @@
+// Review-only: runs the real app in a plain browser with the Tauri bridge answered by fixtures, so
+// every screen can be screenshotted in the pseudo-locale (index.html?stub=1&lang=en-XA).
+// Dev builds only: main.tsx loads this behind import.meta.env.DEV, so it never reaches a release.
+//   &label=launcher|overlay   which window this page plays (default launcher)
+//   &wizard=1                 first run not completed (the wizard shows)
+//   &star=1                   five finished meetings, the last one just now (the star card)
+//   window.__nexqEmit(event, payload)   deliver a Tauri event to the page's listeners
+
+type Json = Record<string, unknown>;
+type Internals = {
+  invoke: (cmd: string, args?: Json) => Promise<unknown>;
+  transformCallback: (cb: (e: unknown) => void) => number;
+  unregisterCallback: (id: number) => void;
+  convertFileSrc: (p: string) => string;
+  metadata: unknown;
+};
+
+const MIN = 60_000;
+const HOUR = 60 * MIN;
+
+function iso(msAgo: number): string {
+  return new Date(Date.now() - msAgo).toISOString();
+}
+
+export const SWEEP_MEETINGS = [
+  { id: "m1", title: "Quarterly planning with the platform and design teams", start_time: iso(2 * HOUR), end_time: iso(HOUR), duration_seconds: 3600, segment_count: 84, has_summary: true, audio_mode: "online", ai_scenario: "team_meeting", workspace_id: "general", speaker_count: 4, keep_forever: true },
+  { id: "m2", title: "Interview: senior backend engineer candidate", start_time: iso(26 * HOUR), end_time: iso(25 * HOUR), duration_seconds: 2700, segment_count: 61, has_summary: true, audio_mode: "online", ai_scenario: "interview", workspace_id: "w1", speaker_count: 2 },
+  { id: "m3", title: "Lecture: distributed systems consensus protocols", start_time: iso(50 * HOUR), end_time: iso(49 * HOUR), duration_seconds: 5400, segment_count: 140, has_summary: false, audio_mode: "in_person", ai_scenario: "lecture", workspace_id: "general", speaker_count: 1 },
+  { id: "m4", title: "Untitled meeting", start_time: iso(120 * HOUR), end_time: iso(119 * HOUR), duration_seconds: 900, segment_count: 12, has_summary: false, workspace_id: "general" },
+];
+
+const SPEAKERS = [
+  { id: "you", display_name: "You", source: "fixed", color: "#4f8cff" },
+  { id: "s1", display_name: "Alexandria Montgomery-Fitzgerald", source: "diarization", color: "#e0a030" },
+  { id: "s2", display_name: "Speaker 2", source: "diarization", color: "#3fb68b" },
+  { id: "s3", display_name: "Bartholomew", source: "fixed", color: "#d25a8f" },
+];
+
+const LINES = [
+  ["you", "Thanks everyone for joining. Let's start with the roadmap for the next quarter and where we stand on the migration."],
+  ["s1", "The migration is about seventy percent done, but the authentication service is blocking the rest of the work until security signs off."],
+  ["s2", "I can take the review this week if somebody sends me the architecture document and the threat model that was drafted in September."],
+  ["s3", "What about the pricing page experiment? Marketing is asking whether we can ship before the end of the month."],
+  ["you", "Let's talk about it after the break. Can you summarise the open risks in two sentences?"],
+  ["s1", "Two risks: the vendor contract renewal and the data residency requirement for customers in the European Union."],
+];
+
+export function sweepMeeting(id: string): Json {
+  const base = SWEEP_MEETINGS.find((m) => m.id === id) ?? SWEEP_MEETINGS[0];
+  const t0 = Date.parse(base.start_time);
+  return {
+    ...base,
+    transcript: LINES.map(([speaker, text], i) => ({
+      id: `seg${i}`, text, speaker: speaker === "you" ? "You" : "Them", speaker_id: speaker, timestamp_ms: t0 + i * 20_000, is_final: true, confidence: 0.95,
+    })),
+    ai_interactions: [],
+    summary: base.has_summary ? "The team agreed to finish the authentication migration first.\n\n- Security review this week\n- Pricing experiment after the break\n- Contract renewal needs a decision" : null,
+    config_snapshot: null,
+    speakers: SPEAKERS,
+    bookmarks: [{ id: "b1", timestamp: t0 + 40_000, label: "Pricing experiment question", segment_id: "seg3" }],
+    topic_sections: [],
+    action_items: [{ id: "a1", text: "Send the architecture document and the threat model to the reviewer", assignee: "Alexandria Montgomery-Fitzgerald", done: false, created_at: t0 }],
+  };
+}
+
+const WORKSPACES = [
+  { id: "general", name: "General", icon: null, color: null, description: "", include_general: false, keep_separate: false, default_scenario: null, is_default: true, pinned: false, archived: false, sort: 0, meeting_count: 3, chat_count: 0, item_count: 0, last_activity: Date.now() - HOUR, created_at: 1, updated_at: 1 },
+  { id: "w1", name: "Engineering hiring pipeline and onboarding", icon: null, color: "teal", description: "Interviews, scorecards and the onboarding checklist for new engineers.", include_general: true, keep_separate: false, default_scenario: "interview", is_default: false, pinned: true, archived: false, sort: 1, meeting_count: 12, chat_count: 3, item_count: 5, last_activity: Date.now() - 3 * HOUR, created_at: 1, updated_at: 1 },
+];
+
+function mondayOf(weeksAgo: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7 * weeksAgo);
+  return d.toISOString().slice(0, 10);
+}
+
+function statsWeeks() {
+  return Array.from({ length: 12 }, (_, i) => ({ week_start: mondayOf(11 - i), seconds: 3600 * ((i * 7) % 9 + 1), meetings: (i * 3) % 7 + 1 }));
+}
+
+function statsReport(scope: string, period: string) {
+  const weeks = statsWeeks();
+  return {
+    scope, period, period_start: mondayOf(4), today: mondayOf(0), meetings: 42, seconds: 126_000, weeks,
+    heatmap_from: mondayOf(11),
+    days: weeks.map((w) => ({ date: w.week_start, seconds: w.seconds, meetings: w.meetings })),
+    talk: { you_words: 41_200, them_words: 58_900, other_words: 3_100 },
+    pace: weeks.map((w, i) => ({ week_start: w.week_start, wpm: 120 + i * 3, words: 2000 + i * 100 })),
+    pace_wpm: 142,
+    follow: { done: 17, open: 9 },
+    recordings: { count: 31, bytes: 1_800_000_000 },
+    them_pace: weeks.map((w, i) => ({ week_start: w.week_start, wpm: 130 + i * 2, words: 3000 + i * 100 })),
+    them_pace_wpm: 151,
+    talk_weeks: weeks.map((w, i) => ({ week_start: w.week_start, you_words: 3000 + i * 200, them_words: 4000 + i * 150 })),
+    turns: { you_turns: 812, them_turns: 790, you_avg_seconds: 14, them_avg_seconds: 21, longest_you: { meeting_id: "m1", seconds: 184 } },
+    when: [0, 1, 2, 3, 4].flatMap((weekday) => [9, 10, 14, 16].map((hour) => ({ weekday, hour, meetings: weekday + hour / 4, seconds: 3600 }))),
+    length: { avg_seconds: 3000, median_seconds: 2700, longest_seconds: 7400, longest_meeting_id: "m3", buckets: { under_15: 5, from_15_to_30: 12, from_30_to_60: 18, over_60: 7 } },
+    kinds: { online: 30, in_person: 9, imported: 3 },
+  };
+}
+
+export const SWEEP_STORE: Record<string, unknown> = {
+  theme: "dark",
+  firstRunCompleted: true,
+  llmProvider: "openai",
+  llmModel: "gpt-4o",
+  sttProvider: "deepgram",
+  sttLanguage: "en-US",
+  verifiedCloudProviders: ["openai", "deepgram"],
+  autoSummaryNoticeShown: true,
+};
+
+function handler(cmd: string, args: Json, state: { store: Record<string, unknown>; star: boolean }): unknown {
+  switch (cmd) {
+    case "plugin:store|load":
+      return 1;
+    case "plugin:store|get": {
+      const key = args.key as string;
+      return [state.store[key], key in state.store];
+    }
+    case "plugin:store|set":
+      state.store[args.key as string] = args.value;
+      return null;
+    case "plugin:store|has":
+      return (args.key as string) in state.store;
+    case "plugin:store|keys":
+      return Object.keys(state.store);
+    case "list_meetings":
+      // &star=1: a fifth meeting that ended a moment ago, which is what makes the star card appear.
+      return JSON.stringify(state.star ? [{ ...SWEEP_MEETINGS[3], id: "m5", title: "Standup", start_time: iso(10 * MIN), end_time: iso(30_000), duration_seconds: 570 }, ...SWEEP_MEETINGS] : SWEEP_MEETINGS);
+    case "search_meetings":
+      return JSON.stringify(SWEEP_MEETINGS);
+    case "get_meeting":
+      return JSON.stringify(sweepMeeting(args.meetingId as string));
+    case "list_workspaces":
+      return WORKSPACES;
+    case "get_workspaces_status":
+      return { available: true, error: null, db: null };
+    case "get_workspace":
+      return { ...(WORKSPACES.find((w) => w.id === args.id) ?? WORKSPACES[1]), items: [], instructions: "Be concise.", memory: [] };
+    case "list_workspace_meetings":
+      return { meetings: SWEEP_MEETINGS.slice(0, 2), total: 2 };
+    case "count_unfiled_meetings":
+      return 0;
+    case "get_next_calendar_event":
+      return { id: "ev1", title: "Weekly product and engineering synchronisation", start: iso(-20 * MIN), end: iso(-80 * MIN), in_progress: false, has_join: true, join_app: "zoom", join_app_name: "Zoom" };
+    case "get_calendar_status":
+      return { feeds: [{ slot: 0, masked: "https://calendar.example.com/ical/…/basic.ics", last_read: Date.now() - 5 * MIN, error: null, count: 14 }] };
+    case "get_stats_line":
+      return { meetings: 4, seconds: 32_400, open_items: 3, any: true, weeks: statsWeeks() };
+    case "get_meeting_stats":
+      return statsReport(args.scope as string, args.period as string);
+    case "get_pending_update":
+      return null;
+    case "list_audio_devices":
+      return JSON.stringify({
+        inputs: [{ id: "mic1", name: "Microphone Array (Realtek High Definition Audio)", is_input: true, is_default: true }],
+        outputs: [{ id: "out1", name: "Speakers (Realtek High Definition Audio)", is_input: false, is_default: true }],
+      });
+    case "list_local_stt_engines":
+      return "[]";
+    case "get_mcp_status":
+      return {
+        enabled: true, workspace_ids: [], exe_path: "C:\\Program Files\\NexQ\\nexq.exe", config_json: "{}",
+        apps: [
+          { id: "claude_desktop", name: "Claude Desktop", path: "C:\\Users\\x\\AppData\\Roaming\\Claude\\claude_desktop_config.json", file_exists: true, state: "not_installed", method: "file", problem: null, problem_kind: null },
+          { id: "claude_code", name: "Claude Code", path: "C:\\Users\\x\\.claude.json", file_exists: true, state: "installed", method: "cli", problem: null, problem_kind: null },
+        ],
+      };
+    case "get_audio_sessions":
+    case "list_audio_apps":
+      return [];
+    default:
+      if (/^plugin:event\|listen/.test(cmd)) return 0;
+      if (/^plugin:event\|/.test(cmd)) return null;
+      if (/^plugin:(window|webview|app|path|os|resources)\|/.test(cmd)) return null;
+      if (/^(list_|get_.*s$)/.test(cmd)) return [];
+      return null;
+  }
+}
+
+export function installSweepStub(): void {
+  const w = window as unknown as Record<string, unknown> & { __TAURI_INTERNALS__?: Internals };
+  if (w.__TAURI_INTERNALS__) return;
+  const params = new URLSearchParams(window.location.search);
+  const label = params.get("label") ?? "launcher";
+  const state = { store: { ...SWEEP_STORE } as Record<string, unknown>, star: params.get("star") === "1" };
+  if (params.get("wizard") === "1") state.store.firstRunCompleted = false;
+  let cb = 0;
+  const callbacks = new Map<number, (e: unknown) => void>();
+  const listeners = new Map<string, Array<{ id: number; handler: number }>>();
+  let nextEventId = 1;
+  w.isTauri = true;
+  w.__TAURI_INTERNALS__ = {
+    invoke: async (cmd, args = {}) => {
+      if (cmd === "plugin:event|listen") {
+        const ev = args.event as string;
+        const list = listeners.get(ev) ?? [];
+        const id = nextEventId++;
+        list.push({ id, handler: args.handler as number });
+        listeners.set(ev, list);
+        return id;
+      }
+      if (cmd === "plugin:event|unlisten") {
+        const ev = args.event as string;
+        listeners.set(ev, (listeners.get(ev) ?? []).filter((l) => l.id !== args.eventId));
+        return null;
+      }
+      return handler(cmd, args, state);
+    },
+    transformCallback: (fn) => {
+      const id = ++cb;
+      callbacks.set(id, fn);
+      return id;
+    },
+    unregisterCallback: (id) => {
+      callbacks.delete(id);
+    },
+    convertFileSrc: (p) => p,
+    metadata: { currentWindow: { label }, currentWebview: { label, windowLabel: label } },
+  };
+  w.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener: () => {} };
+  w.__nexqEmit = (event: string, payload: unknown) => {
+    for (const l of listeners.get(event) ?? []) callbacks.get(l.handler)?.({ event, id: l.id, payload });
+  };
+  w.__nexqStore = state.store;
+}

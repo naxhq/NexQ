@@ -815,9 +815,9 @@ function ProviderCard({
             <span className="sr-only">{activeHint}</span>
           </div>
         )}
-        <div className="mb-1 flex w-full items-center gap-1.5">
+        <div className="mb-1 flex w-full min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
           <ProviderIcon value={value} isSelected={isSelected} />
-          <span className={`text-xs font-medium ${isSelected ? "text-primary" : "text-foreground"}`}>{label}</span>
+          <span className={`min-w-0 break-words text-xs font-medium ${isSelected ? "text-primary" : "text-foreground"}`}>{label}</span>
           <span className={`ml-auto inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[8px] font-semibold tracking-wide ${BADGE_STYLES[badge.variant]}`}>
             {badge.text}
           </span>

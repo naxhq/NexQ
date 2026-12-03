@@ -10,7 +10,7 @@ import { heatLevel, LEVEL_FILL } from "./charts";
 import { formatHours, HOUR_ROWS, meetingsText, rowOfHour, weekdayName, type HourRow, type T } from "./format";
 
 const DAYS = 7;
-const LABEL_W = 44;
+const MIN_LABEL_W = 44;
 const TOP = 18;
 const CELL_H = 18;
 const GAP = 2;
@@ -32,6 +32,12 @@ export function gridOf(cells: StatsWhenCell[]): Map<string, Cell> {
     grid.set(key, e);
   }
   return grid;
+}
+
+/** Room for the row labels at 10px: wide letters (CJK) count full, the rest about 5.6px. The labels come from the language, so the gutter follows them. */
+function labelWidth(labels: string[]): number {
+  const widest = Math.max(0, ...labels.map((l) => [...l].reduce((w, ch) => w + ((ch.codePointAt(0) ?? 0) >= 0x2e80 ? 10 : 5.6), 0)));
+  return Math.max(MIN_LABEL_W, Math.ceil(widest) + 10);
 }
 
 const rowName = (row: HourRow, t: T) => (row === "early" ? t("when.early") : row === "late" ? t("when.late") : t("when.hourLabel", { hour: row }));
@@ -58,6 +64,7 @@ export function WhenGrid({ cells }: { cells: StatsWhenCell[] }) {
   const width = useElementWidth(box);
   const grid = useMemo(() => gridOf(cells), [cells]);
   const max = useMemo(() => Math.max(0, ...[...grid.values()].map((c) => c.meetings)), [grid]);
+  const LABEL_W = useMemo(() => labelWidth(HOUR_ROWS.map((row) => rowName(row, t))), [t]);
   const cellW = Math.max(CELL_MIN_W, Math.min(CELL_MAX_W, Math.floor((width - LABEL_W) / DAYS) - GAP));
   const W = LABEL_W + DAYS * (cellW + GAP);
   const H = TOP + HOUR_ROWS.length * (CELL_H + GAP);
