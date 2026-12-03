@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { Inbox, MoreHorizontal, Pin, Plus, Search } from "lucide-react";
 import { useUnfiledCount } from "./unfiled";
-import { Menu, Select, Switch, Button, IconButton } from "../ui";
+import { Menu, Select, Switch, Button, IconButton, Tooltip } from "../ui";
 import { MeetingWave, VoiceprintMark } from "../voiceprint";
 import { listWorkspaceMeetings } from "../lib/ipc";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { formatRelativeTime, cn } from "../lib/utils";
+import i18n, { useT } from "../i18n";
 import type { MeetingSummary, WorkspaceSummary } from "../lib/types";
 import { useWorkspaceActions } from "./WorkspaceActions";
 import { fieldClass, hintClass } from "./styles";
@@ -32,12 +33,15 @@ export function sortWorkspaces(list: WorkspaceSummary[], sort: WorkspaceSort): W
 }
 
 export function describeActivity(w: Pick<WorkspaceSummary, "last_activity">): string {
-  return w.last_activity ? `Active ${formatRelativeTime(new Date(w.last_activity).toISOString())}` : "No activity yet";
+  return w.last_activity ? i18n.t("workspace:allWorkspaces.activeWhen", { when: formatRelativeTime(new Date(w.last_activity).toISOString()) }) : i18n.t("workspace:allWorkspaces.noActivity");
 }
 
 export function describeCounts(w: Pick<WorkspaceSummary, "meeting_count" | "item_count" | "chat_count">): string {
-  const p = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-  return [p(w.meeting_count, "meeting", "meetings"), p(w.item_count, "file or tool", "files and tools"), p(w.chat_count, "chat", "chats")].join(", ");
+  return [
+    i18n.t("workspace:allWorkspaces.countMeetings", { count: w.meeting_count }),
+    i18n.t("workspace:allWorkspaces.countItems", { count: w.item_count }),
+    i18n.t("workspace:allWorkspaces.countChats", { count: w.chat_count }),
+  ].join(", ");
 }
 
 /** Each workspace's recent meetings, for its wave. Reloads when workspaces change. */
@@ -59,18 +63,18 @@ function useWaves(ids: string[]): Record<string, MeetingSummary[]> {
   return waves;
 }
 
-const SORTS: Array<{ value: WorkspaceSort; label: string }> = [
-  { value: "manual", label: "My order" },
-  { value: "name", label: "Name" },
-  { value: "activity", label: "Last activity" },
-  { value: "meetings", label: "Most meetings" },
-];
-
 /**
  * Every workspace as a typographic index: name and what it is for, its mark,
  * its meetings as a wave, when it was last used. A list, not a grid of cards.
  */
 export function AllWorkspaces({ onOpenMeeting }: { onOpenMeeting: (workspaceId: string, meetingId: string) => void }) {
+  const t = useT("workspace");
+  const sorts: Array<{ value: WorkspaceSort; label: string }> = [
+    { value: "manual", label: t("allWorkspaces.sortManual") },
+    { value: "name", label: t("allWorkspaces.sortName") },
+    { value: "activity", label: t("allWorkspaces.sortActivity") },
+    { value: "meetings", label: t("allWorkspaces.sortMeetings") },
+  ];
   const workspaces = useWorkspaceStore((s) => s.workspaces);
   const openWorkspace = useWorkspaceStore((s) => s.openWorkspace);
   const actions = useWorkspaceActions();
@@ -94,14 +98,14 @@ export function AllWorkspaces({ onOpenMeeting }: { onOpenMeeting: (workspaceId: 
       <div className="mx-auto max-w-4xl px-6 pb-12 pt-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="ui-title text-foreground">Workspaces</h1>
+            <h1 className="ui-title text-foreground">{t("allWorkspaces.title")}</h1>
             <p className="ui-body mt-1 text-muted-foreground">
-              {workspaces.filter((w) => !w.archived).length} {workspaces.filter((w) => !w.archived).length === 1 ? "workspace" : "workspaces"}. Each keeps its meetings, chats and files apart.
+              {t("allWorkspaces.subtitle", { count: workspaces.filter((w) => !w.archived).length })}
             </p>
           </div>
           <Button variant="primary" size="lg" onClick={actions.create} className="gap-1.5">
             <Plus className="h-4 w-4" aria-hidden="true" />
-            New workspace
+            {t("allWorkspaces.newWorkspace")}
           </Button>
         </div>
 
@@ -112,18 +116,18 @@ export function AllWorkspaces({ onOpenMeeting }: { onOpenMeeting: (workspaceId: 
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search workspaces"
-              aria-label="Search workspaces"
+              placeholder={t("allWorkspaces.search")}
+              aria-label={t("allWorkspaces.search")}
               className={cn(fieldClass, "h-9 pl-8")}
             />
           </div>
           <div className="w-44">
-            <Select label="Sort by" value={sort} onChange={(v) => setSort(v as WorkspaceSort)} options={SORTS} />
+            <Select label={t("allWorkspaces.sortBy")} value={sort} onChange={(v) => setSort(v as WorkspaceSort)} options={sorts} />
           </div>
-          {archivedCount > 0 && <Switch checked={showArchived} onChange={setShowArchived} label={`Show archived (${archivedCount})`} />}
+          {archivedCount > 0 && <Switch checked={showArchived} onChange={setShowArchived} label={t("allWorkspaces.showArchived", { n: archivedCount })} />}
         </div>
 
-        <ul className="mt-4 divide-y divide-border border-y border-border" aria-label="All workspaces">
+        <ul className="mt-4 divide-y divide-border border-y border-border" aria-label={t("allWorkspaces.listLabel")}>
           {shown.map((w) => {
             const meetings = waves[w.id] ?? [];
             return (
@@ -139,10 +143,10 @@ export function AllWorkspaces({ onOpenMeeting }: { onOpenMeeting: (workspaceId: 
                       >
                         {w.name}
                       </button>
-                      {w.pinned && <Pin className="h-3 w-3 shrink-0 text-muted-foreground" aria-label="Pinned" />}
-                      {w.is_default && <span className={hintClass}>Default</span>}
-                      {w.keep_separate && <span className={hintClass}>Kept separate</span>}
-                      {w.archived && <span className={hintClass}>Archived</span>}
+                      {w.pinned && <Pin className="h-3 w-3 shrink-0 text-muted-foreground" aria-label={t("allWorkspaces.pinned")} />}
+                      {w.is_default && <span className={hintClass}>{t("allWorkspaces.default")}</span>}
+                      {w.keep_separate && <span className={hintClass}>{t("allWorkspaces.keptSeparate")}</span>}
+                      {w.archived && <span className={hintClass}>{t("allWorkspaces.archived")}</span>}
                     </div>
                     {w.description && <p className="ui-body ui-measure mt-0.5 text-muted-foreground">{w.description}</p>}
                     <p className={`${hintClass} mt-1`}>
@@ -160,13 +164,15 @@ export function AllWorkspaces({ onOpenMeeting }: { onOpenMeeting: (workspaceId: 
                     )}
                   </div>
                   <Menu
-                    label={`${w.name} actions`}
+                    label={t("allWorkspaces.actionsMenu", { name: w.name })}
                     items={actions.menuFor(w, { canMove: sort === "manual" && !w.archived })}
                     align="end"
                     renderTrigger={(props) => (
-                      <IconButton {...props}  aria-label={`Actions for ${w.name}`}>
-                        <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-                      </IconButton>
+                      <Tooltip content={t("help.workspaceActions")}>
+                        <IconButton {...props} aria-label={t("allWorkspaces.actionsFor", { name: w.name })}>
+                          <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                        </IconButton>
+                      </Tooltip>
                     )}
                   />
                 </div>
@@ -183,10 +189,10 @@ export function AllWorkspaces({ onOpenMeeting }: { onOpenMeeting: (workspaceId: 
                     onClick={() => useWorkspaceStore.getState().setView("unfiled")}
                     className="rounded text-left text-[1.0625rem] font-semibold leading-snug text-foreground outline-none hover:underline hover:underline-offset-4 ui-focus ui-focus-sm"
                   >
-                    Not filed
+                    {t("allWorkspaces.notFiled")}
                   </button>
                   <p className={`${hintClass} mt-1`}>
-                    {unfiled} {unfiled === 1 ? "meeting isn't" : "meetings aren't"} in a workspace. File them to bring them home.
+                    {t("allWorkspaces.unfiledNote", { count: unfiled })}
                   </p>
                 </div>
               </div>
@@ -194,8 +200,8 @@ export function AllWorkspaces({ onOpenMeeting }: { onOpenMeeting: (workspaceId: 
           )}
           {shown.length === 0 && (
             <li className="py-10 text-center">
-              <p className="ui-section text-foreground">{query ? "No workspace matches that" : "No workspaces yet"}</p>
-              <p className="ui-body mt-1 text-muted-foreground">{query ? "Try another word." : "Make one for a job, a client or a course."}</p>
+              <p className="ui-section text-foreground">{query ? t("allWorkspaces.noMatch") : t("allWorkspaces.none")}</p>
+              <p className="ui-body mt-1 text-muted-foreground">{query ? t("allWorkspaces.tryAnother") : t("allWorkspaces.makeOne")}</p>
             </li>
           )}
         </ul>

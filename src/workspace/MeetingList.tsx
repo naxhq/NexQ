@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState } from "react";
 import { useRovingRows } from "./roving";
 import { FileAudio, ListFilter, Search, X } from "lucide-react";
-import { Button, ConfirmDialog, IconButton, Menu, Segmented } from "../ui";
+import { Button, ConfirmDialog, IconButton, Menu, Segmented, Tooltip } from "../ui";
+import { useT } from "../i18n";
 import { RecentMeetings } from "../launcher/RecentMeetings";
 import { JobRows } from "../launcher/import/JobRows";
 import { useImportDialog } from "../launcher/import/importDialogStore";
@@ -44,6 +45,7 @@ export function MeetingList({
   query: string;
   onQueryChange: (q: string) => void;
 }) {
+  const t = useT("workspace");
   const [listEl, setListEl] = useState<HTMLDivElement | null>(null);
   useRovingRows(listEl);
   const [scope, setScope] = useState<MeetingScopeChoice>("here");
@@ -78,12 +80,12 @@ export function MeetingList({
       try {
         await deleteMeeting(id);
         await after();
-        showToast("Meeting deleted", "info");
+        showToast(t("meetings.deleted"), "info");
       } catch {
-        showToast("Couldn't delete meeting", "error");
+        showToast(t("meetings.deleteFailed"), "error");
       }
     },
-    [after],
+    [after, t],
   );
 
   const onRename = useCallback(
@@ -91,7 +93,7 @@ export function MeetingList({
       try {
         await renameMeeting(id, title);
       } catch {
-        showToast("Couldn't rename meeting", "error");
+        showToast(t("meetings.renameFailed"), "error");
         return;
       }
       try {
@@ -100,7 +102,7 @@ export function MeetingList({
         /* the rename is saved; the list refreshes next time */
       }
     },
-    [after],
+    [after, t],
   );
 
   const deleteAll = async () => {
@@ -113,7 +115,7 @@ export function MeetingList({
       await after();
       showToast(describeDeleteAll(result), result.failed > 0 ? "warning" : "info");
     } catch (e) {
-      showToast(`Couldn't delete the meetings: ${e instanceof Error ? e.message : String(e)}`, "error");
+      showToast(t("meetings.deleteAllFailed", { error: e instanceof Error ? e.message : String(e) }), "error");
     } finally {
       setDeletingAll(false);
       setConfirmAll(false);
@@ -122,11 +124,11 @@ export function MeetingList({
 
   const everywhere = scope === "everywhere";
   const deleteTargetCount = everywhere ? meetings.length : workspace.meeting_count || total;
-  const countText = `${shown.length} ${shown.length === 1 ? "meeting" : "meetings"}${hasMore ? " so far" : ""}`;
+  const countText = hasMore ? t("meetings.countSoFar", { count: shown.length }) : t("meetings.count", { count: shown.length });
   const emptyForFilter = filter !== "all" && meetings.length > 0;
 
   return (
-    <section aria-label="Meetings" className="flex min-h-0 flex-1 flex-col">
+    <section aria-label={t("meetings.label")} className="flex min-h-0 flex-1 flex-col">
       <div className="space-y-2 px-3 pt-3">
         <div className="relative">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -134,47 +136,51 @@ export function MeetingList({
             type="search"
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
-            placeholder={everywhere ? "Search all meetings" : `Search in ${workspace.name}`}
-            aria-label="Search meetings"
+            placeholder={everywhere ? t("meetings.searchAll") : t("meetings.searchIn", { name: workspace.name })}
+            aria-label={t("meetings.search")}
             className={cn(fieldClass, "h-8 pl-8 pr-8 [&::-webkit-search-cancel-button]:hidden")}
           />
           {query && (
-            <IconButton onClick={() => onQueryChange("")}  aria-label="Clear search" className="absolute right-1 top-1/2 h-6 w-6 -translate-y-1/2">
-              <X className="h-3 w-3" aria-hidden="true" />
-            </IconButton>
+            <Tooltip content={t("meetings.clearSearch")}>
+              <IconButton onClick={() => onQueryChange("")} aria-label={t("meetings.clearSearch")} className="absolute right-1 top-1/2 h-6 w-6 -translate-y-1/2">
+                <X className="h-3 w-3" aria-hidden="true" />
+              </IconButton>
+            </Tooltip>
           )}
         </div>
         <Segmented<MeetingScopeChoice>
-          label="Search in"
+          label={t("meetings.searchInLabel")}
           value={scope}
           onChange={setScope}
           options={[
-            { value: "here", label: "Here" },
-            { value: "everywhere", label: "Everywhere" },
+            { value: "here", label: t("meetings.here") },
+            { value: "everywhere", label: t("meetings.everywhere") },
           ]}
         />
         <div className="flex items-center justify-between gap-2">
           <p className="ui-meta min-w-0 truncate text-muted-foreground" aria-live="polite">
-            {loading && meetings.length === 0 ? "Loading" : countText}
+            {loading && meetings.length === 0 ? t("meetings.loading") : countText}
           </p>
           <div className="flex shrink-0 items-center gap-0.5">
-          <Button variant="ghost" size="sm" onClick={() => showImport()} aria-label="Add a meeting from a recording">
-            <FileAudio className="h-3 w-3" aria-hidden="true" />
-            Add recording
-          </Button>
+          <Tooltip content={t("help.addRecording")}>
+            <Button variant="ghost" size="sm" onClick={() => showImport()} aria-label={t("meetings.addRecordingLabel")}>
+              <FileAudio className="h-3 w-3" aria-hidden="true" />
+              {t("meetings.addRecording")}
+            </Button>
+          </Tooltip>
           <Menu
-            label="Filter meetings"
+            label={t("meetings.filter")}
             align="end"
             items={[
               ...MEETING_FILTERS.map(({ key, label }) => ({
                 id: key,
-                label: key === "all" ? "All meetings" : label,
+                label: key === "all" ? t("meetings.allMeetings") : label,
                 checked: filter === key,
                 onSelect: () => setFilter(key),
               })),
               {
                 id: "delete-all",
-                label: "Delete all meetings",
+                label: t("meetings.deleteAll"),
                 danger: true,
                 separatorBefore: true,
                 disabled: meetings.length === 0,
@@ -182,16 +188,18 @@ export function MeetingList({
               },
             ]}
             renderTrigger={(props, state) => (
-              <Button
-                {...props}
-                variant="ghost"
-                size="sm"
-                aria-label="Filter meetings"
-                className={cn(filter !== "all" && "text-foreground", state.open && "bg-accent text-foreground")}
-              >
-                <ListFilter className="h-3 w-3" aria-hidden="true" />
-                {MEETING_FILTERS.find((f) => f.key === filter)?.label ?? "Filter"}
-              </Button>
+              <Tooltip content={t("help.filterMeetings")}>
+                <Button
+                  {...props}
+                  variant="ghost"
+                  size="sm"
+                  aria-label={t("meetings.filter")}
+                  className={cn(filter !== "all" && "text-foreground", state.open && "bg-accent text-foreground")}
+                >
+                  <ListFilter className="h-3 w-3" aria-hidden="true" />
+                  {MEETING_FILTERS.find((f) => f.key === filter)?.label ?? t("meetings.filterShort")}
+                </Button>
+              </Tooltip>
             )}
           />
           </div>
@@ -202,7 +210,7 @@ export function MeetingList({
         <JobRows />
         {error && !loading && (
           <p role="alert" className="ui-meta px-2 py-2 text-destructive">
-            Couldn't load meetings: {error}
+            {t("meetings.loadFailed", { error })}
           </p>
         )}
         <RecentMeetings
@@ -216,20 +224,20 @@ export function MeetingList({
           workspaces={everywhere ? workspaces : undefined}
           empty={
             query ? (
-              <p className="ui-body text-muted-foreground">{everywhere ? "No meeting matches that." : `Nothing in ${workspace.name} matches that. Try Everywhere.`}</p>
+              <p className="ui-body text-muted-foreground">{everywhere ? t("meetings.noneMatchAll") : t("meetings.noneMatchHere", { name: workspace.name })}</p>
             ) : emptyForFilter ? (
-              <p className="ui-body text-muted-foreground">No meetings match this filter.</p>
+              <p className="ui-body text-muted-foreground">{t("meetings.noneForFilter")}</p>
             ) : (
               <>
-                <p className="ui-section text-foreground">No meetings in {workspace.name} yet</p>
-                <p className="ui-meta mt-1 text-muted-foreground">Start one and it is kept here.</p>
+                <p className="ui-section text-foreground">{t("meetings.noneYet", { name: workspace.name })}</p>
+                <p className="ui-meta mt-1 text-muted-foreground">{t("meetings.startOne")}</p>
               </>
             )
           }
         />
         {hasMore && (
           <Button variant="ghost" size="sm" onClick={loadMore} className="mx-2 mt-2">
-            Show more
+            {t("meetings.showMore")}
           </Button>
         )}
       </div>
@@ -237,9 +245,9 @@ export function MeetingList({
       <ConfirmDialog
         open={confirmAll}
         tone="danger"
-        title={everywhere ? "Delete these meetings?" : `Delete all meetings in ${workspace.name}?`}
-        body={`This permanently deletes ${deleteTargetCount} ${deleteTargetCount === 1 ? "meeting" : "meetings"} and their transcripts. This can't be undone.`}
-        confirmLabel={deletingAll ? "Deleting" : `Delete ${deleteTargetCount} ${deleteTargetCount === 1 ? "meeting" : "meetings"}`}
+        title={everywhere ? t("meetings.deleteTitleAll") : t("meetings.deleteTitleHere", { name: workspace.name })}
+        body={t("meetings.deleteBody", { count: deleteTargetCount })}
+        confirmLabel={deletingAll ? t("meetings.deleting") : t("meetings.deleteConfirm", { count: deleteTargetCount })}
         onConfirm={deleteAll}
         onCancel={() => !deletingAll && setConfirmAll(false)}
       />

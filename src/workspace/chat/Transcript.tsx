@@ -3,6 +3,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import type { WorkspaceMessage } from "../../lib/types";
 import { chatScroll, type AnswerExtras, type Turn } from "../../stores/workspaceChatStore";
 import { cn } from "../../lib/utils";
+import { useT } from "../../i18n";
 import { COLUMN } from "./column";
 import { LiveTurn, SavedTurn, type TurnContext } from "./TurnView";
 
@@ -45,24 +46,25 @@ const NEAR_BOTTOM = 96;
 const FALLBACK_TAIL = 12;
 
 function Marker({ count, expanded, onToggle }: { count: number; expanded: boolean; onToggle: () => void }) {
+  const t = useT("chat");
   return (
     <div className="pb-8">
       <div className="flex items-center gap-3">
         <span className="h-px flex-1 bg-border" aria-hidden="true" />
         <p className="ui-meta text-muted-foreground">
-          Earlier messages condensed{" "}
+          {t("transcript.condensed")}{" "}
           <button
             type="button"
             onClick={onToggle}
             aria-expanded={expanded}
             className="rounded font-medium text-foreground underline underline-offset-2 outline-none ui-focus ui-focus-sm"
           >
-            {expanded ? "Hide originals" : `Show ${count} ${count === 1 ? "original" : "originals"}`}
+            {expanded ? t("transcript.hideOriginals") : t("transcript.showOriginals", { count })}
           </button>
         </p>
         <span className="h-px flex-1 bg-border" aria-hidden="true" />
       </div>
-      {!expanded && <p className="ui-meta mt-1 text-center text-muted-foreground">The model reads a summary of them. Nothing was deleted.</p>}
+      {!expanded && <p className="ui-meta mt-1 text-center text-muted-foreground">{t("transcript.condensedNote")}</p>}
     </div>
   );
 }
@@ -100,6 +102,7 @@ export function Transcript({
   topInset?: number;
   className?: string;
 }) {
+  const t = useT("chat");
   const scroller = useRef<HTMLDivElement | null>(null);
   const stick = useRef(true);
   const restored = useRef<string | null>(null);
@@ -247,14 +250,14 @@ export function Transcript({
         onScroll={onScroll}
         onKeyDown={onKeyDown}
         role="region"
-        aria-label="Conversation"
+        aria-label={t("transcript.region")}
         aria-describedby="ws-chat-keys"
         data-chat-scroll=""
         className="absolute inset-0 overflow-y-auto overscroll-contain px-5 pt-6 [overflow-anchor:none]"
         style={topInset > 0 ? { paddingTop: TOP_PAD + topInset } : undefined}
       >
         <p id="ws-chat-keys" className="sr-only">
-          Alt and the up or down arrow move between answers.
+          {t("transcript.keys")}
         </p>
         {/* Always scrollable by the inset, so a short chat can still be scrolled until the header is condensed. */}
         <div className={cn(COLUMN, "ui-body")} style={topInset > 0 ? { minHeight: `calc(100% + ${topInset}px)` } : undefined}>
@@ -295,7 +298,7 @@ export function Transcript({
           }}
           className="ui-meta absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-border bg-popover px-3 py-1.5 font-medium text-foreground shadow-[0_6px_18px_-8px_rgba(0,0,0,0.5)] outline-none hover:bg-accent ui-focus ui-focus-pill"
         >
-          Jump to the latest
+          {t("transcript.jumpLatest")}
         </button>
       )}
     </div>

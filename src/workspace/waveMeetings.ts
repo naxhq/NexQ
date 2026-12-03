@@ -1,5 +1,6 @@
 import type { MeetingSummary } from "../lib/types";
 import type { WaveMeeting } from "../voiceprint";
+import i18n from "../i18n";
 
 /** How many single meetings the wave draws before older ones are gathered by month. */
 export const WAVE_SINGLES = 60;
@@ -27,7 +28,7 @@ export function waveMeetings(meetings: MeetingSummary[], max = WAVE_SINGLES): Wa
     const total = list.reduce((n, m) => n + (m.duration_seconds ?? 0), 0);
     out.push({
       id: `${AGG_PREFIX}${key}`,
-      title: `${list.length} earlier ${list.length === 1 ? "meeting" : "meetings"}`,
+      title: i18n.t("workspace:wave.earlier", { count: list.length }),
       date: oldest.start_time,
       duration_seconds: total || null,
     });

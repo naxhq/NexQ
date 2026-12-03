@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Dialog, Button } from "../ui";
+import { Dialog, Button, Tooltip } from "../ui";
+import i18n, { formatList, useT } from "../i18n";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { listMemory } from "../lib/ipc";
 import type { WorkspaceSummary } from "../lib/types";
@@ -7,18 +8,16 @@ import { hintClass } from "./styles";
 
 type Choice = "move" | "archive" | "delete";
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
 /** What deleting a workspace would touch, in words ("12 meetings and 2 chats"). */
 export function describeContents(w: Pick<WorkspaceSummary, "meeting_count" | "chat_count">): string {
-  return `${plural(w.meeting_count, "meeting")} and ${plural(w.chat_count, "chat")}`;
+  return formatList([i18n.t("workspace:allWorkspaces.countMeetings", { count: w.meeting_count }), i18n.t("workspace:allWorkspaces.countChats", { count: w.chat_count })]);
 }
 
 /** What the memory of a deleted workspace does: it is deleted with it, and the number is said. */
 export function memoryDeleted(count: number | null): string {
-  if (count === null) return "Its saved memory is deleted with it.";
-  if (count === 0) return "It has no saved memory.";
-  return `Its memory, ${count} ${count === 1 ? "item" : "items"}, is deleted with it.`;
+  if (count === null) return i18n.t("workspace:deleteWorkspace.memoryUnknown");
+  if (count === 0) return i18n.t("workspace:deleteWorkspace.memoryNone");
+  return i18n.t("workspace:deleteWorkspace.memoryCount", { count });
 }
 
 /**
@@ -33,6 +32,7 @@ export function DeleteWorkspaceDialog({
   workspace: WorkspaceSummary | null;
   onClose: (done: boolean) => void;
 }) {
+  const t = useT("workspace");
   const remove = useWorkspaceStore((s) => s.remove);
   const archive = useWorkspaceStore((s) => s.archive);
   const [choice, setChoice] = useState<Choice>("move");
@@ -66,17 +66,18 @@ export function DeleteWorkspaceDialog({
   const options: Array<{ id: Choice; title: string; body: string }> = [
     {
       id: "move",
-      title: "Move to General",
-      body: `${contents} go to General, with its talking points. ${memoryDeleted(memory)} Files stay in your library.`,
+      title: t("deleteWorkspace.moveTitle"),
+      body: t("deleteWorkspace.moveBody", { contents, memory: memoryDeleted(memory) }),
     },
-    { id: "archive", title: "Archive it instead", body: "Hides it from the list. Everything stays, memory included, and you can bring it back." },
+    { id: "archive", title: t("deleteWorkspace.archiveTitle"), body: t("deleteWorkspace.archiveBody") },
     {
       id: "delete",
-      title: "Delete everything in it",
-      body: `Permanently removes ${contents}, its talking points and its memory${memory ? ` (${memory} ${memory === 1 ? "item" : "items"})` : ""}. This can't be undone.`,
+      title: t("deleteWorkspace.deleteTitle"),
+      body: memory ? t("deleteWorkspace.deleteBodyWithMemory", { contents, count: memory }) : t("deleteWorkspace.deleteBody", { contents }),
     },
   ];
-  const confirmLabel = choice === "move" ? "Delete workspace" : choice === "archive" ? "Archive workspace" : "Delete everything";
+  const confirmLabel = choice === "move" ? t("deleteWorkspace.confirmMove") : choice === "archive" ? t("deleteWorkspace.confirmArchive") : t("deleteWorkspace.confirmDelete");
+  const confirmHelp = choice === "move" ? t("help.deleteMove") : choice === "archive" ? t("help.deleteArchive") : t("help.deleteEverything");
 
   const run = async () => {
     setBusy(true);
@@ -95,24 +96,23 @@ export function DeleteWorkspaceDialog({
     <Dialog
       open
       onClose={() => !busy && onClose(false)}
-      title={`Delete ${workspace.name}?`}
-      description="Choose what happens to what is in it."
+      title={t("deleteWorkspace.title", { name: workspace.name })}
+      description={t("deleteWorkspace.description")}
       dismissible={!busy}
       footer={
         <>
-          <Button  onClick={() => onClose(false)} disabled={busy}>
-            Cancel
+          <Button onClick={() => onClose(false)} disabled={busy}>
+            {t("common.cancel")}
           </Button>
-          <Button variant={choice === "delete" ? "danger" : "primary"}
-            
-            onClick={run}
-            disabled={busy}>
-            {busy ? "Working" : confirmLabel}
-          </Button>
+          <Tooltip content={confirmHelp}>
+            <Button variant={choice === "delete" ? "danger" : "primary"} onClick={run} disabled={busy}>
+              {busy ? t("deleteWorkspace.working") : confirmLabel}
+            </Button>
+          </Tooltip>
         </>
       }
     >
-      <div role="radiogroup" aria-label="What happens to what is in it" className="space-y-1">
+      <div role="radiogroup" aria-label={t("deleteWorkspace.groupLabel")} className="space-y-1">
         {options.map((o) => (
           <label
             key={o.id}

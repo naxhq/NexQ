@@ -25,6 +25,7 @@ import { READING, itemTitle, sortItems, type IndexProgress } from "./libraryStat
 import { MemorySection, TalkingPointsSection } from "./slots";
 import { InstructionsBlock } from "./InstructionsBlock";
 import { messageOf } from "../lib/plainError";
+import { useT } from "../i18n";
 import { PanelSection } from "./PanelSection";
 import { PanelEmpty, PanelList, ShowAllDialog } from "./PanelRow";
 import { KIND_LOOK, libraryKindOf } from "./libraryKinds";
@@ -44,6 +45,7 @@ const FromLibraryDialog = lazyNamed(() => import("./LibraryDialogs"), "FromLibra
  * knowledge base actions. Removing a row removes it from this workspace only.
  */
 export function LibraryPanel({ workspaceId, inSheet = false }: { workspaceId: string; inSheet?: boolean }) {
+  const t = useT("workspace");
   const detail = useWorkspaceStore((s) => s.details[workspaceId]);
   const revision = useWorkspaceStore((s) => s.revision);
   const loadDetail = useWorkspaceStore((s) => s.loadDetail);
@@ -93,10 +95,13 @@ export function LibraryPanel({ workspaceId, inSheet = false }: { workspaceId: st
 
   const { byFolder, other: otherSkipped } = useMemo(() => skippedByFolder(items.filter((i) => i.kind === "folder"), skipped), [items, skipped]);
 
-  const act = (what: string, run: () => Promise<unknown>) =>
+  const act = (what: "remove" | "rename" | "pin", run: () => Promise<unknown>) =>
     run()
       .then(() => useWorkspaceStore.getState().refresh())
-      .catch((e) => showToast(`Couldn't ${what}: ${messageOf(e)}`, "error"));
+      .catch((e) => {
+        const error = messageOf(e);
+        showToast(what === "remove" ? t("library.failRemove", { error }) : what === "rename" ? t("library.failRename", { error }) : t("library.failPin", { error }), "error");
+      });
 
   const addFolder = async () => {
     setProblem(null);
@@ -104,24 +109,24 @@ export function LibraryPanel({ workspaceId, inSheet = false }: { workspaceId: st
     if (r.error) setProblem(r.error);
   };
 
-  const removeHere = (i: WorkspaceItem) => act("remove it", () => removeWorkspaceItem(workspaceId, i.kind, i.ref_id));
+  const removeHere = (i: WorkspaceItem) => act("remove", () => removeWorkspaceItem(workspaceId, i.kind, i.ref_id));
 
   const openNote = (i: WorkspaceItem) => setEditingNote({ item: { kind: i.kind, ref_id: i.ref_id, label: i.label }, title: itemTitle(i) });
 
   const rowMenu = (i: WorkspaceItem): MenuItemSpec[] => {
     const menu: MenuItemSpec[] = [];
-    if (libraryKindOf(i) === "note") menu.push({ id: "edit", label: "Edit note", onSelect: () => openNote(i) });
+    if (libraryKindOf(i) === "note") menu.push({ id: "edit", label: t("library.editNote"), onSelect: () => openNote(i) });
     if (i.kind === "document" && contextStrategy === "local_rag") {
       menu.push({
         id: "reindex",
-        label: "Index again",
+        label: t("library.indexAgain"),
         onSelect: () => {
           rebuildFileIndex(i.ref_id)
             .then(() => {
-              showToast(`Indexed ${itemTitle(i)} again`, "success");
+              showToast(t("library.indexedAgain", { title: itemTitle(i) }), "success");
               return useRagStore.getState().refreshIndexStatus();
             })
-            .catch(() => showToast("Couldn't index the file again. Try removing and adding it.", "error"));
+            .catch(() => showToast(t("library.indexAgainFailed"), "error"));
         },
       });
     }
@@ -129,21 +134,21 @@ export function LibraryPanel({ workspaceId, inSheet = false }: { workspaceId: st
     if (i.kind === "folder" && i.status !== "missing") {
       menu.push({
         id: "reindex-folder",
-        label: "Re-index now",
+        label: t("library.reindexNow"),
         onSelect: () => {
           rescanWorkspace(workspaceId)
-            .then(() => showToast(`Indexing ${itemTitle(i)} again`, "success"))
-            .catch(() => showToast("Couldn't start indexing. Try again in a moment.", "error"));
+            .then(() => showToast(t("library.indexingAgain", { title: itemTitle(i) }), "success"))
+            .catch(() => showToast(t("library.indexStartFailed"), "error"));
         },
       });
     }
-    menu.push({ id: "remove", label: "Remove from this workspace", onSelect: () => void removeHere(i) });
+    menu.push({ id: "remove", label: t("library.removeHere"), onSelect: () => void removeHere(i) });
     if (i.kind === "document") {
-      menu.push({ id: "delete", label: "Remove from library", danger: true, separatorBefore: true, onSelect: () => setConfirmLibraryRemove(i) });
+      menu.push({ id: "delete", label: t("library.removeFromLibrary"), danger: true, separatorBefore: true, onSelect: () => setConfirmLibraryRemove(i) });
     } else {
       menu.push({
         id: "settings",
-        label: "Manage in Settings",
+        label: t("library.manage"),
         separatorBefore: true,
         onSelect: () => useMeetingStore.getState().openSettings("personal_sources"),
       });
@@ -164,8 +169,8 @@ export function LibraryPanel({ workspaceId, inSheet = false }: { workspaceId: st
         progress={progress}
         folder={i.kind === "folder" ? folders.get(i.ref_id) : undefined}
         menuItems={rowMenu(i).map((m) => (["edit", "delete", "settings"].includes(m.id) ? { ...m, onSelect: go(m.onSelect) } : m))}
-        onRename={(label) => void act("rename it", () => updateWorkspaceItem(workspaceId, i.kind, i.ref_id, { label }))}
-        onTogglePin={() => void act("change the pin", () => updateWorkspaceItem(workspaceId, i.kind, i.ref_id, { pinned: !i.pinned }))}
+        onRename={(label) => void act("rename", () => updateWorkspaceItem(workspaceId, i.kind, i.ref_id, { label }))}
+        onTogglePin={() => void act("pin", () => updateWorkspaceItem(workspaceId, i.kind, i.ref_id, { pinned: !i.pinned }))}
         onRemove={() => void removeHere(i)}
         highlighted={focus?.kind === i.kind && focus.refId === i.ref_id}
         skipped={i.kind === "folder" ? byFolder.get(i.ref_id)?.length : undefined}
@@ -175,20 +180,20 @@ export function LibraryPanel({ workspaceId, inSheet = false }: { workspaceId: st
   };
 
   const addItems: MenuItemSpec[] = [
-    { id: "files", label: "From the library: files, notes, folders, tools", onSelect: () => setDialog("library") },
-    { id: "folder", label: "Folder", separatorBefore: true, onSelect: () => void addFolder() },
-    { id: "server", label: "Tool (MCP server)", onSelect: () => setDialog("server") },
-    { id: "paste", label: "Paste text as a note", onSelect: () => setDialog("paste") },
+    { id: "files", label: t("library.addFromLibrary"), onSelect: () => setDialog("library") },
+    { id: "folder", label: t("kind.folder"), separatorBefore: true, onSelect: () => void addFolder() },
+    { id: "server", label: t("library.addTool"), onSelect: () => setDialog("server") },
+    { id: "paste", label: t("library.addPaste"), onSelect: () => setDialog("paste") },
   ];
 
   const addMenu = (
     <Menu
-      label="Add to this workspace"
+      label={t("library.addLabel")}
       items={addItems}
       align="end"
       renderTrigger={(props) => (
-        <Tooltip content="Add to this workspace">
-          <IconButton {...props} aria-label="Add to this workspace">
+        <Tooltip content={t("help.addToWorkspace")}>
+          <IconButton {...props} aria-label={t("library.addLabel")}>
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           </IconButton>
         </Tooltip>
@@ -201,7 +206,7 @@ export function LibraryPanel({ workspaceId, inSheet = false }: { workspaceId: st
       <div className="min-h-0 flex-1 overflow-y-auto pb-3">
         {unavailable && (
           <p className="ui-meta m-3 rounded-lg bg-accent px-3 py-2 text-foreground" role="note">
-            Workspaces aren't available right now, so everything is in General and works as before.
+            {t("library.unavailable")}
           </p>
         )}
         {problem && (
@@ -213,28 +218,28 @@ export function LibraryPanel({ workspaceId, inSheet = false }: { workspaceId: st
         <PanelSection
           id="library"
           icon={Library}
-          title={inSheet ? "Files, folders and tools" : "Library"}
-          label="Files, folders and tools"
+          title={inSheet ? t("library.sheetTitle") : t("library.title")}
+          label={t("library.sheetTitle")}
           count={items.length}
-          info="Files, folders and tools the AI can use in this workspace's meetings and chats. Removing one here removes it from this workspace only; the library keeps it."
-          infoLabel="About the library"
+          info={t("library.info")}
+          infoLabel={t("library.infoLabel")}
           action={addMenu}
         >
           {items.length === 0 ? (
-            <PanelEmpty>Nothing here yet.</PanelEmpty>
+            <PanelEmpty>{t("library.empty")}</PanelEmpty>
           ) : (
-            <PanelList label="Library items" noun="library items" count={items.length} onShowAll={() => setShowAll(true)}>
+            <PanelList label={t("library.items")} noun={t("library.itemsNoun")} count={items.length} onShowAll={() => setShowAll(true)}>
               {items.map((i) => libraryRow(i, false))}
             </PanelList>
           )}
           {otherSkipped.length > 0 && (
             <button
               type="button"
-              onClick={() => setSkippedOpen({ title: "your folders", files: otherSkipped })}
+              onClick={() => setSkippedOpen({ title: t("library.yourFolders"), files: otherSkipped })}
               aria-haspopup="dialog"
               className="ui-meta mt-1.5 rounded px-1 text-muted-foreground underline underline-offset-2 outline-none hover:text-foreground ui-focus ui-focus-sm"
             >
-              {otherSkipped.length} {otherSkipped.length === 1 ? "file" : "files"} skipped
+              {t("library.skipped", { count: otherSkipped.length })}
             </button>
           )}
           <FileUpload workspaceId={workspaceId} className="mt-2" compact />
@@ -258,8 +263,8 @@ export function LibraryPanel({ workspaceId, inSheet = false }: { workspaceId: st
       <ShowAllDialog
         open={showAll}
         onClose={() => setShowAll(false)}
-        title="Library"
-        noun="library items"
+        title={t("library.title")}
+        noun={t("library.itemsNoun")}
         items={items}
         keyOf={(i) => `${i.kind}:${i.ref_id}`}
         textOf={(i) => `${itemTitle(i)} ${i.name} ${KIND_LOOK[libraryKindOf(i)].word}`}
@@ -278,14 +283,14 @@ export function LibraryPanel({ workspaceId, inSheet = false }: { workspaceId: st
       <ConfirmDialog
         open={confirmLibraryRemove !== null}
         tone="danger"
-        title={`Remove ${confirmLibraryRemove ? itemTitle(confirmLibraryRemove) : ""} from the library?`}
-        body="It leaves every workspace that uses it, and its index is removed. The file on your disk is not touched."
-        confirmLabel="Remove from library"
+        title={t("library.removeConfirmTitle", { title: confirmLibraryRemove ? itemTitle(confirmLibraryRemove) : "" })}
+        body={t("library.removeConfirmBody")}
+        confirmLabel={t("library.removeFromLibrary")}
         onConfirm={() => {
           const i = confirmLibraryRemove;
           setConfirmLibraryRemove(null);
           if (!i) return;
-          void act("remove it", async () => {
+          void act("remove", async () => {
             await useContextStore.getState().removeFile(i.ref_id);
             if (contextStrategy === "local_rag") await useRagStore.getState().autoRemoveFileIndex(i.ref_id);
           });

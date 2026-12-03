@@ -11,6 +11,7 @@ const DeleteWorkspaceDialog = lazyNamed(() => import("./DeleteWorkspaceDialog"),
 const CloneDialog = lazyNamed(() => import("./CloneDialog"), "CloneDialog");
 import { moveInOrder } from "./order";
 import { messageOf } from "../lib/plainError";
+import i18n from "../i18n";
 
 export interface WorkspaceActions {
   create: () => void;
@@ -33,7 +34,8 @@ export function useWorkspaceActions(): WorkspaceActions {
   return v;
 }
 
-const fail = (what: string, e: unknown) => showToast(`Couldn't ${what}: ${messageOf(e)}`, "error");
+type Failed = "pin" | "archive" | "restore" | "default" | "reorder";
+const fail = (what: Failed, e: unknown) => showToast(i18n.t(`workspace:actions.fail.${what}`, { error: messageOf(e) }), "error");
 
 /** Owns the create/settings, clone and delete dialogs once, for the rail, the switcher and the All workspaces page. */
 export function WorkspaceActionsProvider({ children }: { children: ReactNode }) {
@@ -70,13 +72,13 @@ export function WorkspaceActionsProvider({ children }: { children: ReactNode }) 
       remove: (id) => setDeleting(id),
       togglePin: (id) => {
         const w = workspaceById(useWorkspaceStore.getState().workspaces, id);
-        if (w) useWorkspaceStore.getState().update(id, { pinned: !w.pinned }).catch((e) => fail("change the pin", e));
+        if (w) useWorkspaceStore.getState().update(id, { pinned: !w.pinned }).catch((e) => fail("pin", e));
       },
       archive: (id, archived) => {
-        useWorkspaceStore.getState().archive(id, archived).catch((e) => fail(archived ? "archive it" : "bring it back", e));
+        useWorkspaceStore.getState().archive(id, archived).catch((e) => fail(archived ? "archive" : "restore", e));
       },
       makeDefault: (id) => {
-        useWorkspaceStore.getState().makeDefault(id).catch((e) => fail("change the default", e));
+        useWorkspaceStore.getState().makeDefault(id).catch((e) => fail("default", e));
       },
       move: (id, dir) => {
         const live = useWorkspaceStore.getState().workspaces.filter((w) => !w.archived);
@@ -85,21 +87,21 @@ export function WorkspaceActionsProvider({ children }: { children: ReactNode }) 
       },
       menuFor: (w, opts) => {
         const items: MenuItemSpec[] = [
-          { id: "edit", label: "Settings", onSelect: () => act.edit(w.id) },
-          { id: "pin", label: w.pinned ? "Unpin" : "Pin to the top", onSelect: () => act.togglePin(w.id) },
-          { id: "default", label: "Make default", checked: w.is_default, disabled: w.is_default || w.archived, onSelect: () => act.makeDefault(w.id) },
-          { id: "clone", label: "Clone", onSelect: () => act.clone(w.id) },
+          { id: "edit", label: i18n.t("workspace:actions.settings"), onSelect: () => act.edit(w.id) },
+          { id: "pin", label: w.pinned ? i18n.t("workspace:library.unpin") : i18n.t("workspace:library.pin"), onSelect: () => act.togglePin(w.id) },
+          { id: "default", label: i18n.t("workspace:actions.makeDefault"), checked: w.is_default, disabled: w.is_default || w.archived, onSelect: () => act.makeDefault(w.id) },
+          { id: "clone", label: i18n.t("workspace:actions.clone"), onSelect: () => act.clone(w.id) },
         ];
         if (opts?.canMove) {
           items.push(
-            { id: "up", label: "Move up", separatorBefore: true, onSelect: () => act.move(w.id, -1) },
-            { id: "down", label: "Move down", onSelect: () => act.move(w.id, 1) },
+            { id: "up", label: i18n.t("workspace:actions.moveUp"), separatorBefore: true, onSelect: () => act.move(w.id, -1) },
+            { id: "down", label: i18n.t("workspace:actions.moveDown"), onSelect: () => act.move(w.id, 1) },
           );
         }
         if (w.id !== GENERAL_ID) {
           items.push(
-            { id: "archive", label: w.archived ? "Bring back" : "Archive", separatorBefore: true, disabled: w.is_default && !w.archived, onSelect: () => act.archive(w.id, !w.archived) },
-            { id: "delete", label: "Delete", danger: true, disabled: w.is_default, onSelect: () => act.remove(w.id) },
+            { id: "archive", label: w.archived ? i18n.t("workspace:actions.bringBack") : i18n.t("workspace:actions.archive"), separatorBefore: true, disabled: w.is_default && !w.archived, onSelect: () => act.archive(w.id, !w.archived) },
+            { id: "delete", label: i18n.t("workspace:actions.delete"), danger: true, disabled: w.is_default, onSelect: () => act.remove(w.id) },
           );
         }
         return items;

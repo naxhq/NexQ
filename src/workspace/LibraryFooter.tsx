@@ -1,7 +1,8 @@
 import { Suspense, useEffect, useState } from "react";
 import { CheckCircle2, FlaskConical, Loader2, TriangleAlert, Zap } from "lucide-react";
 import { lazyNamed } from "../lib/lazyNamed";
-import { Button } from "../ui";
+import { Button, Tooltip } from "../ui";
+import { useT } from "../i18n";
 
 const TestSearchDialog = lazyNamed(() => import("../context/TestSearchDialog"), "TestSearchDialog");
 import { getIndexStatus } from "../lib/ipc";
@@ -19,6 +20,7 @@ import type { IndexProgress } from "./libraryStatus";
  * line. Only with the local knowledge base on. Folders keep themselves up to date.
  */
 export function LibraryFooter({ workspaceId, progress }: { workspaceId: string; progress?: IndexProgress | null }) {
+  const t = useT("workspace");
   const contextStrategy = useConfigStore((s) => s.contextStrategy);
   const resources = useContextStore((s) => s.resources);
   const indexStatus = useRagStore((s) => s.indexStatus);
@@ -60,44 +62,49 @@ export function LibraryFooter({ workspaceId, progress }: { workspaceId: string; 
   if (!ragOn && !progress && !recapFailed && !retried) return null;
 
   const hasIndex = (indexStatus?.total_chunks ?? 0) > 0;
-  const label = indexStale ? "Settings changed, rebuild the knowledge base" : !hasIndex ? "Build the knowledge base" : "Update the knowledge base";
+  const label = indexStale ? t("footer.rebuild") : !hasIndex ? t("footer.build") : t("footer.update");
+  const labelHelp = indexStale ? t("help.rebuildIndex") : !hasIndex ? t("help.buildIndex") : t("help.updateIndex");
   const Icon = indexStale ? TriangleAlert : !hasIndex ? Zap : CheckCircle2;
 
   return (
-    <div className="space-y-0.5 border-t border-border px-3 py-1.5" role="group" aria-label="Knowledge base">
+    <div className="space-y-0.5 border-t border-border px-3 py-1.5" role="group" aria-label={t("footer.group")}>
       <div className="px-2.5">
         <IndexingNote workspaceId={workspaceId} progress={progress ?? null} compact />
       </div>
       <RecapRetry workspaceId={workspaceId} failed={recapFailed} onChange={(f) => setRecapFailed(f)} compact />
       {ragOn && rag === "idle" && (
-        <Button variant="ghost" size="sm" onClick={update} className={cn("w-full justify-start", indexStale && "text-warning hover:text-warning")}>
-          <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-          {label}
-        </Button>
+        <Tooltip content={labelHelp}>
+          <Button variant="ghost" size="sm" onClick={update} className={cn("w-full justify-start", indexStale && "text-warning hover:text-warning")}>
+            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+            {label}
+          </Button>
+        </Tooltip>
       )}
       {rag === "updating" && (
         <p role="status" className="ui-body flex items-center gap-2 px-2.5 py-1.5 text-muted-foreground">
           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-          Building the knowledge base
+          {t("footer.building")}
         </p>
       )}
       {rag === "done" && (
         <p role="status" className="ui-body flex items-center gap-2 px-2.5 py-1.5 text-success">
           <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-          Knowledge base updated
+          {t("footer.updated")}
         </p>
       )}
       {ragOn && isAutoIndexing && rag === "idle" && (
         <p role="status" className="ui-meta flex items-center gap-2 px-2.5 text-muted-foreground">
           <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-          Indexing a file
+          {t("footer.indexingFile")}
         </p>
       )}
       {ragOn && hasIndex && rag !== "updating" && (
-        <Button variant="ghost" size="sm" onClick={() => setTesting(true)} className="w-full justify-start">
-          <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
-          Test a search
-        </Button>
+        <Tooltip content={t("help.testSearch")}>
+          <Button variant="ghost" size="sm" onClick={() => setTesting(true)} className="w-full justify-start">
+            <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
+            {t("footer.testSearch")}
+          </Button>
+        </Tooltip>
       )}
       {testing && (
         <Suspense fallback={null}>

@@ -4,6 +4,7 @@ import remarkGfm from "remark-gfm";
 import { noRemoteImages } from "../../lib/answerMarkdown";
 import type { WorkspaceCitation } from "../../lib/types";
 import { Tooltip } from "../../ui";
+import { useT } from "../../i18n";
 import { cn } from "../../lib/utils";
 import { displayTitle } from "./titles";
 import { stripHidden } from "./instructionText";
@@ -31,9 +32,10 @@ export function CitationChip({
   live: boolean;
   onOpen?: OpenCitation;
 }) {
+  const t = useT("chat");
   if (!citation) {
     return live ? (
-      <span className={cn(chipClass, "bg-muted text-muted-foreground")} aria-label={`Source ${tag}`}>
+      <span className={cn(chipClass, "bg-muted text-muted-foreground")} aria-label={t("prose.source", { tag })}>
         {tag}
       </span>
     ) : (
@@ -48,7 +50,7 @@ export function CitationChip({
         <span
           tabIndex={0}
           role="note"
-          aria-label={`Source ${tag}: ${reason}`}
+          aria-label={t("prose.sourceWhere", { tag, where: reason })}
           className={cn(chipClass, "cursor-default bg-muted text-muted-foreground line-through outline-none ui-focus")}
         >
           {tag}
@@ -68,7 +70,7 @@ export function CitationChip({
       <button
         type="button"
         onClick={() => onOpen?.(citation)}
-        aria-label={`Source ${tag}: ${citationWhere(citation)}`}
+        aria-label={t("prose.sourceWhere", { tag, where: citationWhere(citation) })}
         className={cn(
           chipClass,
           "cursor-pointer bg-accent text-foreground/85 outline-none transition-colors hover:bg-accent/70 hover:text-foreground ui-focus",

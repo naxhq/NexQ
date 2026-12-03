@@ -189,7 +189,7 @@ describe("small helpers", () => {
 });
 
 import { vi } from "vitest";
-import { displayTitle, REMOVED_ITEM } from "./titles";
+import { displayTitle, removedItem } from "./titles";
 import { openBar } from "./ContextPanel";
 
 describe("names, never ids", () => {
@@ -201,11 +201,11 @@ describe("names, never ids", () => {
     ["0123456789abcdef0123", undefined],
     ["document:d_8f21c3aa", undefined],
   ])("%j is shown as Removed item", (title, id) => {
-    expect(displayTitle(title, id)).toBe(REMOVED_ITEM);
+    expect(displayTitle(title, id)).toBe(removedItem());
   });
   it("keeps a real name", () => {
     expect(displayTitle("Weekly sync", "m1")).toBe("Weekly sync");
-    expect(displayTitle(null)).toBe(REMOVED_ITEM);
+    expect(displayTitle(null)).toBe(removedItem());
   });
 });
 

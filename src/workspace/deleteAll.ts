@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import { deleteMeeting, deleteWorkspaceMeetings, listWorkspaceMeetings } from "../lib/ipc";
 
 export interface DeleteAllResult {
@@ -69,8 +70,7 @@ export async function deleteAllInWorkspace(workspaceId: string, expected: number
 
 /** One line for the person: exact numbers, never "all deleted" when some were not. */
 export function describeDeleteAll(r: DeleteAllResult): string {
-  const n = (c: number) => `${c} ${c === 1 ? "meeting" : "meetings"}`;
-  if (r.failed === 0 && r.deleted > 0) return `Deleted ${n(r.deleted)}`;
-  if (r.deleted === 0 && r.failed === 0) return "There was nothing to delete";
-  return `Deleted ${r.deleted} of ${n(Math.max(r.expected, r.deleted + r.failed))}. ${r.failed} could not be deleted.`;
+  if (r.failed === 0 && r.deleted > 0) return i18n.t("workspace:deleteAll.deleted", { count: r.deleted });
+  if (r.deleted === 0 && r.failed === 0) return i18n.t("workspace:deleteAll.nothing");
+  return i18n.t("workspace:deleteAll.partial", { deleted: r.deleted, count: Math.max(r.expected, r.deleted + r.failed), failed: r.failed });
 }
