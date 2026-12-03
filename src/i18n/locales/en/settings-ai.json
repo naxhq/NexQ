@@ -1,0 +1,224 @@
+{
+  "style": {
+    "title": "Response Style",
+    "description": "How the AI formats and phrases its answers",
+    "tone": {
+      "label": "Tone",
+      "help": "Sets the voice of AI answers, from Professional for client calls to Casual for team syncs. Click the chosen tone again to clear it.",
+      "default": "None",
+      "options": {
+        "Professional": "Professional",
+        "Casual": "Casual",
+        "Formal": "Formal",
+        "Friendly": "Friendly",
+        "Direct": "Direct"
+      }
+    },
+    "format": {
+      "label": "Format",
+      "help": "How answers are laid out: bullets for notes, paragraphs for explanations, a numbered list for steps, one line to glance at. Click the chosen format again to clear it.",
+      "default": "None",
+      "options": {
+        "bullets": "Bullet Points",
+        "paragraphs": "Paragraphs",
+        "numbered": "Numbered List",
+        "oneliner": "One-liner"
+      }
+    },
+    "length": {
+      "label": "Length",
+      "help": "Brief is 1 to 2 sentences, Standard is 3 to 5, Detailed is a thorough read. Shorter answers are quicker to scan during a call. Click the chosen length again to clear it.",
+      "default": "None",
+      "options": {
+        "brief": "Brief",
+        "standard": "Standard",
+        "detailed": "Detailed"
+      }
+    },
+    "perspective": {
+      "label": "Perspective",
+      "help": "Factual only keeps answers to what is in the transcript and your documents. Add my take appends a short \"My Take\" section with the AI's own view.",
+      "default": "Factual only",
+      "options": {
+        "factual": "Factual only",
+        "add": "Add my take"
+      }
+    },
+    "summary": {
+      "label": "Active",
+      "tone": "{{tone}} tone.",
+      "bullets": "Use bullet points.",
+      "paragraphs": "Use paragraphs.",
+      "numbered": "Use a numbered list.",
+      "oneliner": "Keep it to one line.",
+      "brief": "Brief responses.",
+      "standard": "Standard length responses.",
+      "detailed": "Detailed responses.",
+      "opinion": "Adds a 'My Take' section with the AI's own analysis."
+    },
+    "instructions": {
+      "label": "Additional Instructions",
+      "chars": "{{n}} chars",
+      "tokens": "~{{n}} tokens",
+      "placeholder": "Add extra instructions beyond the presets above...",
+      "help": "Free text added to every AI prompt: your role, terms to know, style rules. It costs tokens on every answer, so keep it short and clear it if it repeats a preset.",
+      "default": "Empty"
+    }
+  },
+  "behavior": {
+    "title": "AI Behavior",
+    "description": "Control automation and response characteristics",
+    "questionDetection": {
+      "label": "Question Detection",
+      "help": "Shows questions from the other side as cards in the overlay; click one to get an answer. Turn it off to hide the cards, you can still ask with the overlay buttons."
+    },
+    "autoAnswer": {
+      "label": "Auto-Answer",
+      "help": "Answers the newest detected question on its own once the other side pauses (right away with Cartesia or Deepgram Flux). Ask for anything yourself to take over.",
+      "disabledReason": "Turn on Question Detection to use this."
+    },
+    "temperature": {
+      "label": "Temperature",
+      "help": "Lower values give precise, steady answers; higher values vary more and suit brainstorming. Most meetings do well around 0.3.",
+      "precise": "Precise 0.0",
+      "creative": "Creative 1.0"
+    },
+    "cliUnused": "Not used with Claude CLI"
+  },
+  "context": {
+    "title": "Context Window",
+    "description": "What data the AI considers when responding",
+    "transcriptWindow": {
+      "label": "Transcript Window",
+      "help": "How many minutes of recent talk the AI reads before answering. Short is faster and focused, long keeps earlier points in view.",
+      "value": "{{n}} min",
+      "scaleMin": "1 min",
+      "scaleMax": "30 min"
+    },
+    "ragChunks": {
+      "label": "RAG Chunks",
+      "help": "How many passages from your documents go into each answer is set once in Context Strategy. Each action can override it under Override Defaults.",
+      "pointer": "Set in Context Strategy",
+      "description": "Document chunks per query are controlled by \"Results to Retrieve (top-K)\" in Context Strategy. Per-action overrides are in each action's Override Defaults."
+    }
+  },
+  "actions": {
+    "title": "Actions",
+    "description": "Built-in and custom AI action modes",
+    "builtIn": "Built-in ({{n}})",
+    "custom": "Custom ({{n}})",
+    "noCustom": "No custom actions yet",
+    "descriptions": {
+      "Assist": "Auto-responds when a question is detected from other participants",
+      "WhatToSay": "Suggests what you should say next, written in first person",
+      "Shorten": "Condenses the last response into a brief, speakable version",
+      "FollowUp": "Suggests questions you could ask the other participants",
+      "Recap": "Summarizes the entire meeting so far with key points and action items",
+      "AskQuestion": "You type a free-form question and the AI answers from context"
+    },
+    "row": {
+      "help": "Shows or hides this action in the overlay. Open it to change its prompt and what it reads.",
+      "visibleLabel": "Show {{name}} in overlay",
+      "expand": "Show settings for {{name}}",
+      "collapse": "Hide settings for {{name}}",
+      "expandTip": "Open this action's settings",
+      "collapseTip": "Close this action's settings",
+      "delete": "Delete {{name}}",
+      "deleteTip": "Delete this custom action. This cannot be undone."
+    },
+    "prompt": {
+      "label": "System Prompt",
+      "help": "The standing instruction the AI gets for this action. Edit it to change what the action does; Reset puts the built-in text back.",
+      "reset": "Reset",
+      "resetTip": "Put the built-in prompt back"
+    },
+    "sources": {
+      "title": "Context Sources",
+      "transcript": {
+        "label": "Transcript",
+        "help": "Adds the recent conversation to this action's prompt. Turn it off for an action that should not see the meeting."
+      },
+      "ragChunks": {
+        "label": "RAG Chunks",
+        "help": "Adds matching passages from your documents. More context can improve accuracy but uses more tokens."
+      },
+      "customInstructions": {
+        "label": "Custom Instructions",
+        "help": "Adds your Additional Instructions (under Response Style) to this action's prompt."
+      },
+      "detectedQuestion": {
+        "label": "Detected Question",
+        "help": "Adds the question NexQ detected most recently, so the answer is aimed at it."
+      },
+      "webSearch": {
+        "label": "Web Search",
+        "help": "Lets the AI search the web for this action. It can add fresh facts but makes answers slower."
+      }
+    },
+    "override": {
+      "title": "Override Defaults",
+      "openTip": "Show the settings that replace the global defaults for this action",
+      "closeTip": "Hide the override settings",
+      "default": "Default",
+      "all": "All",
+      "window": {
+        "label": "Transcript Window",
+        "switch": "Override transcript window",
+        "help": "Uses a different transcript length for this action only. Off means the global Transcript Window applies.",
+        "scaleMax": "30 min"
+      },
+      "topK": {
+        "label": "RAG Top-K",
+        "switch": "Override RAG top-K",
+        "select": "Chunks to retrieve",
+        "help": "How many document chunks this action may use. More chunks give more detail but use more tokens."
+      },
+      "temperature": {
+        "label": "Temperature",
+        "switch": "Override temperature",
+        "help": "Uses a different creativity level for this action only. Off means the global Temperature applies."
+      }
+    },
+    "new": {
+      "open": "Add Custom Action",
+      "openTip": "Create your own action with its own prompt",
+      "name": {
+        "label": "Action name",
+        "placeholder": "Action name",
+        "help": "A short name for your action. It also becomes its mode id."
+      },
+      "prompt": {
+        "label": "System prompt",
+        "placeholder": "System prompt for this action...",
+        "help": "What the AI should do each time this action runs, in plain words. You can change it later."
+      },
+      "add": "Add",
+      "addTip": "Save this action and add it to the list",
+      "cancel": "Cancel",
+      "cancelTip": "Discard this action"
+    }
+  },
+  "preview": {
+    "title": "Prompt Preview",
+    "subtitle": "{{name}}, {{mode}} mode",
+    "close": "Close",
+    "closeTip": "Close the preview (Esc)",
+    "systemPrompt": "System Prompt",
+    "empty": "(empty)",
+    "tokens": "~{{n}} tokens",
+    "defaultPrompt": "(default prompt)",
+    "userMessage": "User Message",
+    "included": "Included Sections",
+    "transcript": "Transcript",
+    "ragChunks": "RAG Chunks",
+    "customInstructions": "Custom Instructions",
+    "detectedQuestion": "Detected Question",
+    "windowSeconds": "{{n}}s window",
+    "defaultWindow": "default window",
+    "topK": "top {{k}}",
+    "defaultK": "default",
+    "total": "Estimated total tokens",
+    "parameters": "Parameters",
+    "temperature": "Temperature"
+  }
+}
