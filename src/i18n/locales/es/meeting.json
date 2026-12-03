@@ -1,0 +1,262 @@
+{
+  "container": {
+    "loading": "Cargando datos de la reunión...",
+    "notFound": "Reunión no encontrada",
+    "demoNotFound": "Reunión de demostración no encontrada",
+    "loadFailed": "No se pudo cargar la reunión",
+    "goBack": "Volver",
+    "removedByCleanup": "Esta reunión se quitó con la limpieza que configuraste en Configuración",
+    "speakerSaveFailed": "No se pudo guardar el nombre del hablante",
+    "noTranscriptToAsk": "Esta reunión no tiene transcripción sobre la que preguntar",
+    "regenerate": {
+      "title": "¿Regenerar el resumen?",
+      "body": "Cambiaste a \"{{label}}\". El resumen se escribió a partir de la transcripción que tenías antes.",
+      "confirm": "Regenerar resumen",
+      "cancel": "Ahora no"
+    }
+  },
+  "units": {
+    "ms": "{{ms}} ms",
+    "perMinute": "{{value}}/min"
+  },
+  "header": {
+    "back": "Volver",
+    "saveTitle": "Guardar título",
+    "cancelEditing": "Cancelar edición",
+    "segments_one": "{{count}} segmento",
+    "segments_many": "{{count}} segmentos",
+    "segments_other": "{{count}} segmentos",
+    "inProgress": "En curso",
+    "keep": "Conservar",
+    "kept": "Conservada",
+    "keepFailed": "No se pudo conservar esta reunión. Inténtalo de nuevo.",
+    "unpinFailed": "No se pudo desanclar esta reunión. Inténtalo de nuevo.",
+    "stats": {
+      "duration": "Duración",
+      "words": "Palabras",
+      "pace": "Ritmo",
+      "you": "Tú",
+      "ai": "IA",
+      "latency": "Latencia"
+    }
+  },
+  "tabs": {
+    "sections": "Secciones de la reunión",
+    "transcript": "Transcripción",
+    "summary": "Resumen",
+    "notes": "Notas",
+    "ask": "Preguntar",
+    "aiLog": "Registro de IA",
+    "speakers": "Hablantes",
+    "actions": "Tareas",
+    "bookmarks": "Marcadores",
+    "aiActions": "Acciones de IA",
+    "ai": "IA",
+    "menu": {
+      "writingSummary": "Escribiendo el resumen",
+      "regenerateSummary": "Regenerar resumen",
+      "generateSummary": "Generar resumen",
+      "findingActions": "Buscando tareas",
+      "extractActions": "Extraer tareas",
+      "findingBookmarks": "Buscando marcadores",
+      "suggestBookmarks": "Sugerir marcadores"
+    }
+  },
+  "export": {
+    "button": "Exportar",
+    "meeting": "Exportar reunión",
+    "options": "Opciones de exportación",
+    "exportAs": "Exportar como",
+    "formattedFor": "Con formato para {{scenario}}",
+    "formats": {
+      "markdown": {
+        "label": "Markdown",
+        "description": "Transcripción completa + resumen"
+      },
+      "srt": {
+        "label": "Subtítulos SRT",
+        "description": "Archivo de subtítulos con tiempos"
+      },
+      "vtt": {
+        "label": "Subtítulos WebVTT",
+        "description": "Subtítulos con tiempos para reproductores web"
+      },
+      "json": {
+        "label": "JSON",
+        "description": "Exportación de datos estructurados"
+      }
+    }
+  },
+  "summary": {
+    "generating": "Generando resumen...",
+    "cancel": "Cancelar",
+    "regenerate": "Regenerar resumen",
+    "aiGenerated": "Generado por IA",
+    "copy": "Copiar",
+    "export": "Exportar",
+    "none": "Todavía no hay resumen",
+    "noneHint": "Genera un resumen con IA a partir de la transcripción",
+    "generate": "Generar resumen",
+    "copied": "Copiado al portapapeles",
+    "copyFailed": "No se pudo copiar al portapapeles"
+  },
+  "notes": {
+    "title": "Notas",
+    "copyAsMarkdown": "Copiar como Markdown",
+    "copied": "Notas copiadas",
+    "saveAsFile": "Guardar como archivo",
+    "fileName": "Notas de {{title}}",
+    "fileNameFallback": "reunión",
+    "markdownFilter": "Markdown",
+    "undo": "Deshacer {{what}}",
+    "state": "Estado de las notas",
+    "updating": "Actualizando",
+    "update": "Actualizar notas",
+    "keepGoing": "Seguir",
+    "notUpdated": "No se actualizó",
+    "failed": "Eso no funcionó",
+    "loading": "Cargando las notas",
+    "nothingTitle": "Nada que anotar",
+    "noneTitle": "No hay notas de esta reunión",
+    "noneBody": "Activa las notas en vivo en la ventana de la reunión y se guardan aquí, listas para editar y exportar."
+  },
+  "ask": {
+    "placeholder": "Pregunta sobre esta reunión…",
+    "label": "Preguntar sobre esta reunión",
+    "stopAnswer": "Detener respuesta",
+    "stop": "Detener",
+    "send": "Enviar pregunta",
+    "waitForTask": "Espera a que termine la tarea de IA actual",
+    "hint": "Enter para enviar · Shift+Enter para una nueva línea",
+    "emptyTitle": "Pregunta lo que quieras sobre esta reunión",
+    "emptyBody": "Las preguntas y respuestas se guardan con la reunión.",
+    "suggestions": {
+      "decided": "¿Qué se decidió?",
+      "openQuestions": "¿Cuáles son las preguntas abiertas?",
+      "whoDoesWhat": "¿Quién se comprometió a hacer qué?"
+    },
+    "loading": "Cargando conversación…",
+    "loadError": "No se pudieron cargar las preguntas anteriores: {{error}}",
+    "loadingSources": "Cargando tus fuentes…",
+    "thinking": "Pensando…",
+    "stopped": "Detenido · no guardado",
+    "session": {
+      "starting": "Iniciando sesión…",
+      "ready": "Listo",
+      "error": "Sesión no disponible"
+    }
+  },
+  "aiLog": {
+    "none": "Sin interacciones con IA",
+    "askThisMeeting": "Preguntar sobre esta reunión"
+  },
+  "bookmarks": {
+    "none": "Todavía no hay marcadores",
+    "noneHint": "Puedes agregar marcadores desde la pestaña Transcripción",
+    "analyzing": "Analizando...",
+    "suggestAll": "Sugerir marcadores",
+    "suggest": "Sugerir",
+    "count_one": "{{count}} marcador",
+    "count_many": "{{count}} marcadores",
+    "count_other": "{{count}} marcadores",
+    "aiSuggestions": "Sugerencias de IA",
+    "acceptAll": "Aceptar todas",
+    "accept": "Aceptar sugerencia",
+    "dismiss": "Descartar sugerencia",
+    "goTo": "Ir a este momento de la transcripción",
+    "notePlaceholder": "Agrega una nota...",
+    "clickToEdit": "Haz clic para editar la nota",
+    "noNote": "Sin nota: haz clic para agregar una",
+    "editNote": "Editar nota",
+    "delete": "Eliminar marcador",
+    "updateFailed": "No se pudo actualizar la nota del marcador",
+    "deleteFailed": "No se pudo eliminar el marcador"
+  },
+  "actions": {
+    "doubleClickEdit": "Haz doble clic para editar",
+    "seek": "Ir a este momento",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "saveEdit": "Guardar edición",
+    "cancelEdit": "Cancelar edición",
+    "markIncomplete": "Marcar como pendiente",
+    "markComplete": "Marcar como completada",
+    "saveFailed": "No se pudo guardar la edición",
+    "deleteFailed": "No se pudo eliminar",
+    "reorderFailed": "No se pudo reordenar",
+    "copiedToast": "Tareas copiadas al portapapeles",
+    "exportHeading": "# Tareas: {{title}}",
+    "confirmReplace_one": "Esto reemplazará {{count}} tarea existente. ¿Continuar?",
+    "confirmReplace_many": "Esto reemplazará {{count}} tareas existentes. ¿Continuar?",
+    "confirmReplace_other": "Esto reemplazará {{count}} tareas existentes. ¿Continuar?",
+    "replaceTitle": "¿Reemplazar las tareas?",
+    "replaceConfirm": "Reemplazar",
+    "analyzing": "Analizando la transcripción...",
+    "extractingHint": "Extrayendo tareas, asignaciones y seguimientos",
+    "cancel": "Cancelar",
+    "tryAgain": "Reintentar",
+    "completed": "{{done}} de {{total}} completadas",
+    "copy": "Copiar",
+    "copyTip": "Copiar las tareas al portapapeles",
+    "reextract": "Extraer de nuevo",
+    "reextractTip": "Extraer las tareas de nuevo",
+    "emptyTitle": "Extraer tareas",
+    "emptyBody": "La IA analizará la transcripción completa para encontrar tareas, asignaciones y seguimientos",
+    "extractTip": {
+      "noTranscript": "Sin transcripción",
+      "configureLlm": "Configura un LLM",
+      "waitForAi": "Espera a la IA",
+      "ready": "Extraer tareas"
+    }
+  },
+  "recap": {
+    "label": "Recapitulación de IA",
+    "heading": "Recapitulación de IA, {{date}}",
+    "delete": "Eliminar",
+    "dialogTitle": "¿Eliminar esta recapitulación?",
+    "dialogBody": "No se vuelve a escribir para esta reunión. Tu transcripción no se toca.",
+    "dialogConfirm": "Eliminar recapitulación",
+    "deleteFailed": "No se pudo eliminar la recapitulación: {{error}}"
+  },
+  "translations": {
+    "title": "Traducciones",
+    "coverage": "{{done}} / {{total}}",
+    "inline": "En línea",
+    "hover": "Al pasar el cursor",
+    "retranslate": "Volver a traducir {{n}} sin coincidencia",
+    "hide": "Ocultar traducciones",
+    "show": "Mostrar traducciones"
+  },
+  "help": {
+    "export": "Guarda esta reunión como archivo Markdown, de subtítulos o JSON.",
+    "regenerateSummary": "Vuelve a escribir el resumen a partir de la transcripción. Reemplaza el actual.",
+    "generateSummary": "Escribe un resumen de esta reunión con tu modelo de IA.",
+    "aiActions": "Escribe un resumen, busca tareas o sugiere marcadores, todo a partir de la transcripción.",
+    "ask": "Envía tu pregunta sobre esta reunión a tu modelo de IA. La respuesta se guarda con la reunión.",
+    "stop": "Detiene la respuesta. Lo escrito hasta ahora no se guarda.",
+    "bookmarkSuggest": "Pide a tu modelo de IA que elija los momentos que vale la pena marcar. Tú decides cuáles conservar.",
+    "bookmarkAccept": "Agrega este momento a tus marcadores.",
+    "bookmarkDismiss": "Quita esta sugerencia. No se agrega nada.",
+    "bookmarkDelete": "Quita este marcador. La línea de la transcripción se conserva."
+  },
+  "speakersTab": {
+    "saveName": "Guardar nombre",
+    "cancel": "Cancelar",
+    "rename": "Cambiar el nombre de {{name}}",
+    "originally": "Originalmente {{id}}",
+    "talkTime": "{{time}} de intervención",
+    "segments_one": "{{formatted}} segmento",
+    "segments_many": "{{formatted}} segmentos",
+    "segments_other": "{{formatted}} segmentos",
+    "words_one": "{{formatted}} palabra",
+    "words_many": "{{formatted}} palabras",
+    "words_other": "{{formatted}} palabras",
+    "microphone": "Micrófono",
+    "systemAudio": "Sonido de este PC",
+    "emptyTitle": "Sin datos de hablantes",
+    "emptyBody": "Los datos de hablantes aparecen en las reuniones con Distinguir hablantes",
+    "header_one": "{{count}} hablante",
+    "header_many": "{{count}} hablantes",
+    "header_other": "{{count}} hablantes"
+  }
+}

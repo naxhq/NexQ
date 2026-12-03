@@ -1,0 +1,224 @@
+{
+  "style": {
+    "title": "Estilo de respuesta",
+    "description": "Cómo da formato y redacta sus respuestas la IA",
+    "tone": {
+      "label": "Tono",
+      "help": "Establece la voz de las respuestas de la IA, desde Profesional para llamadas con clientes hasta Informal para reuniones de equipo. Haz clic de nuevo en el tono elegido para quitarlo.",
+      "default": "Ninguno",
+      "options": {
+        "Professional": "Profesional",
+        "Casual": "Informal",
+        "Formal": "Formal",
+        "Friendly": "Cercano",
+        "Direct": "Directo"
+      }
+    },
+    "format": {
+      "label": "Formato",
+      "help": "Cómo se presentan las respuestas: viñetas para notas, párrafos para explicaciones, una lista numerada para pasos, una línea para echar un vistazo. Haz clic de nuevo en el formato elegido para quitarlo.",
+      "default": "Ninguno",
+      "options": {
+        "bullets": "Viñetas",
+        "paragraphs": "Párrafos",
+        "numbered": "Lista numerada",
+        "oneliner": "Una línea"
+      }
+    },
+    "length": {
+      "label": "Extensión",
+      "help": "Breve son 1 o 2 frases, Estándar son de 3 a 5 y Detallada es una lectura completa. Las respuestas más cortas se leen antes durante una llamada. Haz clic de nuevo en la extensión elegida para quitarla.",
+      "default": "Ninguna",
+      "options": {
+        "brief": "Breve",
+        "standard": "Estándar",
+        "detailed": "Detallada"
+      }
+    },
+    "perspective": {
+      "label": "Perspectiva",
+      "help": "Solo hechos limita las respuestas a lo que hay en la transcripción y en tus documentos. Agregar mi opinión añade una breve sección \"Mi opinión\" con el punto de vista de la propia IA.",
+      "default": "Solo hechos",
+      "options": {
+        "factual": "Solo hechos",
+        "add": "Agregar mi opinión"
+      }
+    },
+    "summary": {
+      "label": "Activo",
+      "tone": "Tono {{tone}}.",
+      "bullets": "Usar viñetas.",
+      "paragraphs": "Usar párrafos.",
+      "numbered": "Usar una lista numerada.",
+      "oneliner": "Limitarse a una línea.",
+      "brief": "Respuestas breves.",
+      "standard": "Respuestas de extensión estándar.",
+      "detailed": "Respuestas detalladas.",
+      "opinion": "Agrega una sección 'Mi opinión' con el análisis propio de la IA."
+    },
+    "instructions": {
+      "label": "Instrucciones adicionales",
+      "chars": "{{n}} caracteres",
+      "tokens": "~{{n}} tokens",
+      "placeholder": "Agrega instrucciones adicionales a las de arriba...",
+      "help": "Texto libre que se agrega a cada prompt de IA: tu rol, términos que conocer, reglas de estilo. Cuesta tokens en cada respuesta, así que mantenlo corto y bórralo si repite algo de un ajuste predefinido.",
+      "default": "Vacío"
+    }
+  },
+  "behavior": {
+    "title": "Comportamiento de la IA",
+    "description": "Controla la automatización y las características de las respuestas",
+    "questionDetection": {
+      "label": "Detección de preguntas",
+      "help": "Muestra las preguntas del otro lado como tarjetas en la superposición; haz clic en una para obtener una respuesta. Desactívala para ocultar las tarjetas; aun así puedes preguntar con los botones de la superposición."
+    },
+    "autoAnswer": {
+      "label": "Respuesta automática",
+      "help": "Responde por sí sola a la pregunta detectada más reciente cuando el otro lado hace una pausa (al instante con Cartesia o Deepgram Flux). Pide cualquier cosa tú mismo para tomar el control.",
+      "disabledReason": "Activa la Detección de preguntas para usar esto."
+    },
+    "temperature": {
+      "label": "Temperatura",
+      "help": "Los valores bajos dan respuestas precisas y estables; los altos varían más y sirven para lluvia de ideas. La mayoría de las reuniones van bien con un valor cercano a 0.3.",
+      "precise": "Preciso 0.0",
+      "creative": "Creativo 1.0"
+    },
+    "cliUnused": "No se usa con Claude CLI"
+  },
+  "context": {
+    "title": "Ventana de contexto",
+    "description": "Qué datos tiene en cuenta la IA al responder",
+    "transcriptWindow": {
+      "label": "Ventana de transcripción",
+      "help": "Cuántos minutos de conversación reciente lee la IA antes de responder. Una ventana corta es más rápida y centrada; una larga mantiene a la vista los puntos anteriores.",
+      "value": "{{n}} min",
+      "scaleMin": "1 min",
+      "scaleMax": "30 min"
+    },
+    "ragChunks": {
+      "label": "Fragmentos RAG",
+      "help": "Cuántos pasajes de tus documentos entran en cada respuesta se establece una sola vez en Estrategia de contexto. Cada acción puede reemplazarlo en Reemplazar valores predeterminados.",
+      "pointer": "Se establece en Estrategia de contexto",
+      "description": "Los fragmentos de documento por consulta se controlan con \"Resultados que recuperar (top-K)\" en Estrategia de contexto. Los reemplazos por acción están en Reemplazar valores predeterminados de cada acción."
+    }
+  },
+  "actions": {
+    "title": "Acciones",
+    "description": "Modos de acción de IA integrados y personalizados",
+    "builtIn": "Integradas ({{n}})",
+    "custom": "Personalizadas ({{n}})",
+    "noCustom": "Todavía no hay acciones personalizadas",
+    "descriptions": {
+      "Assist": "Responde automáticamente cuando se detecta una pregunta de otros participantes",
+      "WhatToSay": "Sugiere lo que deberías decir a continuación, escrito en primera persona",
+      "Shorten": "Condensa la última respuesta en una versión breve y fácil de decir",
+      "FollowUp": "Sugiere preguntas que podrías hacer a los demás participantes",
+      "Recap": "Resume toda la reunión hasta ahora con los puntos clave y las tareas",
+      "AskQuestion": "Escribes una pregunta libre y la IA responde a partir del contexto"
+    },
+    "row": {
+      "help": "Muestra u oculta esta acción en la superposición. Ábrela para cambiar su prompt y lo que lee.",
+      "visibleLabel": "Mostrar {{name}} en la superposición",
+      "expand": "Mostrar la configuración de {{name}}",
+      "collapse": "Ocultar la configuración de {{name}}",
+      "expandTip": "Abrir la configuración de esta acción",
+      "collapseTip": "Cerrar la configuración de esta acción",
+      "delete": "Eliminar {{name}}",
+      "deleteTip": "Elimina esta acción personalizada. No se puede deshacer."
+    },
+    "prompt": {
+      "label": "Prompt del sistema",
+      "help": "La instrucción permanente que recibe la IA para esta acción. Edítala para cambiar lo que hace la acción; Restablecer devuelve el texto integrado.",
+      "reset": "Restablecer",
+      "resetTip": "Devolver el prompt integrado"
+    },
+    "sources": {
+      "title": "Fuentes de contexto",
+      "transcript": {
+        "label": "Transcripción",
+        "help": "Agrega la conversación reciente al prompt de esta acción. Desactívala en una acción que no deba ver la reunión."
+      },
+      "ragChunks": {
+        "label": "Fragmentos RAG",
+        "help": "Agrega pasajes de tus documentos que coinciden. Más contexto puede mejorar la precisión, pero usa más tokens."
+      },
+      "customInstructions": {
+        "label": "Instrucciones personalizadas",
+        "help": "Agrega tus Instrucciones adicionales (en Estilo de respuesta) al prompt de esta acción."
+      },
+      "detectedQuestion": {
+        "label": "Pregunta detectada",
+        "help": "Agrega la pregunta que NexQ detectó más recientemente, para que la respuesta vaya dirigida a ella."
+      },
+      "webSearch": {
+        "label": "Búsqueda web",
+        "help": "Permite que la IA busque en la web para esta acción. Puede aportar datos recientes, pero hace las respuestas más lentas."
+      }
+    },
+    "override": {
+      "title": "Reemplazar valores predeterminados",
+      "openTip": "Mostrar los ajustes que reemplazan los valores globales predeterminados para esta acción",
+      "closeTip": "Ocultar los ajustes de reemplazo",
+      "default": "Predeterminado",
+      "all": "Todo",
+      "window": {
+        "label": "Ventana de transcripción",
+        "switch": "Reemplazar la ventana de transcripción",
+        "help": "Usa una longitud de transcripción distinta solo para esta acción. Desactivado significa que se aplica la Ventana de transcripción global.",
+        "scaleMax": "30 min"
+      },
+      "topK": {
+        "label": "RAG top-K",
+        "switch": "Reemplazar el top-K de RAG",
+        "select": "Fragmentos que recuperar",
+        "help": "Cuántos fragmentos de documento puede usar esta acción. Más fragmentos dan más detalle, pero usan más tokens."
+      },
+      "temperature": {
+        "label": "Temperatura",
+        "switch": "Reemplazar la temperatura",
+        "help": "Usa un nivel de creatividad distinto solo para esta acción. Desactivado significa que se aplica la Temperatura global."
+      }
+    },
+    "new": {
+      "open": "Agregar acción personalizada",
+      "openTip": "Crea tu propia acción con su propio prompt",
+      "name": {
+        "label": "Nombre de la acción",
+        "placeholder": "Nombre de la acción",
+        "help": "Un nombre corto para tu acción. También se convierte en su id de modo."
+      },
+      "prompt": {
+        "label": "Prompt del sistema",
+        "placeholder": "Prompt del sistema para esta acción...",
+        "help": "Lo que debe hacer la IA cada vez que se ejecuta esta acción, en palabras sencillas. Puedes cambiarlo más tarde."
+      },
+      "add": "Agregar",
+      "addTip": "Guarda esta acción y la agrega a la lista",
+      "cancel": "Cancelar",
+      "cancelTip": "Descartar esta acción"
+    }
+  },
+  "preview": {
+    "title": "Vista previa del prompt",
+    "subtitle": "{{name}}, modo {{mode}}",
+    "close": "Cerrar",
+    "closeTip": "Cerrar la vista previa (Esc)",
+    "systemPrompt": "Prompt del sistema",
+    "empty": "(vacío)",
+    "tokens": "~{{n}} tokens",
+    "defaultPrompt": "(prompt predeterminado)",
+    "userMessage": "Mensaje del usuario",
+    "included": "Secciones incluidas",
+    "transcript": "Transcripción",
+    "ragChunks": "Fragmentos RAG",
+    "customInstructions": "Instrucciones personalizadas",
+    "detectedQuestion": "Pregunta detectada",
+    "windowSeconds": "ventana de {{n}} s",
+    "defaultWindow": "ventana predeterminada",
+    "topK": "top {{k}}",
+    "defaultK": "predeterminado",
+    "total": "Total estimado de tokens",
+    "parameters": "Parámetros",
+    "temperature": "Temperatura"
+  }
+}

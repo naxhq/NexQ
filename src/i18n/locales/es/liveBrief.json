@@ -1,0 +1,73 @@
+{
+  "title": "Briefing",
+  "emptyBeforeMeeting": "El briefing aparece aquí cuando empieza una reunión.",
+  "actions": {
+    "refresh": "Actualizar",
+    "resume": "Reanudar",
+    "resumeLabel": "Reanudar el briefing",
+    "startAgain": "Empezar de nuevo",
+    "startAgainSr": "Empezar el briefing de nuevo",
+    "turnOn": "Activar el briefing",
+    "keepGoing": "Seguir",
+    "stop": "Detener",
+    "changeModel": "Cambiar modelo",
+    "tryAgain": "Reintentar",
+    "dismiss": "Descartar",
+    "done": "Listo"
+  },
+  "menu": {
+    "label": "Opciones del briefing",
+    "pause": "Pausar el briefing",
+    "settings": "Modelo y límite",
+    "off": "Desactivar el briefing"
+  },
+  "help": {
+    "refresh": "Crea una hoja nueva con lo que se dijo y lo que el espacio de trabajo sabe del tema.",
+    "briefOptions": "Opciones del briefing. Pausa el briefing, cambia su modelo y límite, o desactívalo."
+  },
+  "capped": {
+    "title": "¿Seguir con el briefing?",
+    "body": "Usó {{used}} tokens, el límite que estableciste. Seguir agrega {{more}} más."
+  },
+  "failed": {
+    "stopped": "El briefing se detuvo",
+    "paused": "El briefing está en pausa",
+    "noAnswer": "El modelo no pudo responder."
+  },
+  "notice": {
+    "title": "No se actualizó"
+  },
+  "error": {
+    "title": "Eso no funcionó"
+  },
+  "intro": {
+    "body": "Mientras hablas, NexQ busca en este espacio de trabajo lo que se sabe del tema y mantiene una hoja breve. Las respuestas en vivo la usan. Envía la transcripción y los pasajes que coinciden al modelo que elegiste."
+  },
+  "sheet": {
+    "finding": "Buscando lo que se sabe del nuevo tema",
+    "listening": "Escuchando para detectar el tema",
+    "hidden": "La hoja anterior está oculta para que las respuestas no la usen.",
+    "first": "La primera hoja llega tras aproximadamente un minuto de conversación.",
+    "noFacts": "Nada en el espacio de trabajo coincide con este tema.",
+    "facts": "Datos sobre este tema",
+    "earlier": "Puntos anteriores ({{n}})",
+    "stale": "Demasiado antigua para las respuestas. Actualiza para volver a usarla.",
+    "fresh": "Las respuestas usan este briefing mientras está reciente.",
+    "openSource": "Abrir fuente: {{title}}"
+  },
+  "dialog": {
+    "title": "Configuración del briefing"
+  },
+  "age": {
+    "justNow": "ahora mismo",
+    "seconds": "hace {{n}} s",
+    "minutes": "hace {{n}} min",
+    "hours": "hace {{n}} h"
+  },
+  "settings": {
+    "model": "Modelo",
+    "limit": "Límite por reunión",
+    "capOption": "{{amount}} tokens",
+    "limitHint": "Al llegar al límite, el briefing se pausa y pregunta si debe seguir."
+  }
+}

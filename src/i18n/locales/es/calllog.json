@@ -1,0 +1,154 @@
+{
+  "panel": {
+    "title": "Registro de llamadas de IA",
+    "close": "Cerrar",
+    "closeEsc": "Cerrar (Esc)",
+    "closeLabel": "Cerrar el registro de llamadas de IA",
+    "clearAll": "Borrar todo",
+    "export": "Exportar",
+    "exportTranscript": "Exportar transcripción",
+    "exportTranslatedTxt": "Transcripción traducida (.txt)",
+    "exportBilingualTxt": "Transcripción bilingüe (.txt)",
+    "exportBilingualMd": "Transcripción bilingüe (.md)",
+    "copyToClipboard": "Copiar al portapapeles",
+    "copied": "Copiado al portapapeles",
+    "exportDownloaded": "Exportación descargada",
+    "exportFailed": "Error al exportar: {{error}}",
+    "translating": "Traduciendo a {{lang}}...",
+    "empty": "Aún no hay llamadas de IA",
+    "noMatch": "Ninguna llamada coincide con el filtro",
+    "pickEntry": "Haz clic en una entrada para ver los detalles del prompt"
+  },
+  "help": {
+    "export": "Guarda la transcripción traducida o bilingüe de esta reunión como archivo, o cópiala al portapapeles.",
+    "clearAll": "Borrar todo. Quita todas las llamadas de este registro; las respuestas de tu reunión se conservan."
+  },
+  "filter": {
+    "all": "Todas",
+    "assist": "Ayudar",
+    "say": "Decir",
+    "short": "Acortar",
+    "followUp": "Seguimiento",
+    "recap": "Recapitulación",
+    "ask": "Preguntar",
+    "errors": "Errores"
+  },
+  "stats": {
+    "calls": "Llamadas",
+    "avg": "Media",
+    "avgResponse": "Respuesta media",
+    "firstWord": "Primera palabra",
+    "tokens": "Tokens",
+    "errors": "Errores"
+  },
+  "mode": {
+    "Assist": "Ayudar",
+    "WhatToSay": "Decir",
+    "Shorten": "Acortar",
+    "FollowUp": "Seguimiento",
+    "Recap": "Recapitulación",
+    "AskQuestion": "Preguntar",
+    "MeetingSummary": "Resumen",
+    "ActionItemsExtraction": "Tareas",
+    "BookmarkSuggestions": "Marcadores",
+    "MeetingAsk": "Consultar reunión"
+  },
+  "source": {
+    "transcript": {
+      "letter": "T",
+      "name": "Transcripción"
+    },
+    "rag": {
+      "letter": "R",
+      "name": "Extractos de documentos"
+    },
+    "instructions": {
+      "letter": "I",
+      "name": "Instrucciones"
+    },
+    "question": {
+      "letter": "P",
+      "name": "Pregunta"
+    }
+  },
+  "entry": {
+    "answeredIn": "Respondido en {{total}}",
+    "answeredInFirst": "Respondido en {{total}}, primeras palabras tras {{first}}",
+    "temperature": "Temperatura: {{value}}"
+  },
+  "usage": {
+    "cached": "{{tokens}} en caché",
+    "written": "{{tokens}} escritos",
+    "in": "{{tokens}} de entrada",
+    "inCached": "{{tokens}} de entrada ({{cache}})",
+    "out": "{{tokens}} de salida",
+    "outThinking": "{{tokens}} de salida ({{thinking}} de pensamiento)"
+  },
+  "prompt": {
+    "view": {
+      "structured": "Estructurada",
+      "raw": "Sin procesar"
+    },
+    "budget": {
+      "actual": "Real:",
+      "scope": "Ámbito:",
+      "sessionPrompt": "Prompt de la sesión",
+      "sessionPromptNote": "(se envía una vez al iniciar la sesión)",
+      "sentThisRequest": "Enviado en esta solicitud",
+      "approx": "≈ {{n}}",
+      "tokens": "Tokens:",
+      "system": "Sistema",
+      "transcript": "Transcripción",
+      "rag": "RAG",
+      "estimate": "≈ estimación"
+    },
+    "rag": {
+      "chunkCount_one": "{{count}} fragmento",
+      "chunkCount_many": "{{count}} fragmentos",
+      "chunkCount_other": "{{count}} fragmentos",
+      "noneRelevant": "0 relevantes",
+      "title": "FRAGMENTOS RAG",
+      "query": "Consulta:",
+      "chunkOf": "{{source}} (fragmento {{index}})",
+      "filtered_one": "{{count}} fragmento filtrado (por debajo del umbral)",
+      "filtered_many": "{{count}} fragmentos filtrados (por debajo del umbral)",
+      "filtered_other": "{{count}} fragmentos filtrados (por debajo del umbral)",
+      "noneFound": "No se encontraron fragmentos relevantes",
+      "belowThreshold_one": ": {{count}} candidato por debajo del umbral",
+      "belowThreshold_many": ": {{count}} candidatos por debajo del umbral",
+      "belowThreshold_other": ": {{count}} candidatos por debajo del umbral"
+    },
+    "section": {
+      "systemPrompt": "PROMPT DEL SISTEMA",
+      "userMessage": "MENSAJE DEL USUARIO",
+      "response": "RESPUESTA",
+      "responseStreaming": "RESPUESTA (en curso...)"
+    },
+    "badge": {
+      "system": "Sistema",
+      "response": "Respuesta",
+      "instruction": "Instrucción",
+      "modeInstruction": "Instrucción del modo",
+      "context": "Contexto",
+      "documentContext": "Contexto del documento",
+      "segments_one": "{{count}} segmento",
+      "segments_many": "{{count}} segmentos",
+      "segments_other": "{{count}} segmentos",
+      "transcript": "Transcripción",
+      "question": "Pregunta",
+      "confidence": "{{percent}} % de confianza",
+      "detected": "Detectada",
+      "toShorten": "Para acortar",
+      "section": "Sección"
+    },
+    "raw": {
+      "system": "Mensaje del sistema",
+      "user": "Mensaje del usuario",
+      "response": "Respuesta",
+      "streaming": "en curso..."
+    },
+    "empty": "(vacío)",
+    "copySection": "Copiar sección",
+    "copyFailed": "No se pudo copiar, intenta seleccionar el texto manualmente"
+  }
+}
