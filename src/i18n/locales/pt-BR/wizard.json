@@ -11,9 +11,9 @@
       "ready": "Pronto"
     },
     "back": "Voltar",
-    "backHelp": "Vá para a etapa anterior a esta. Nada do que você escolheu se perde.",
+    "backHelp": "Volta para a etapa anterior a esta. Nada do que você escolheu se perde.",
     "skip": "Pular",
-    "skipHelp": "Vá para a última etapa e mantenha o que está definido agora. Você pode terminar a configuração depois em Configurações.",
+    "skipHelp": "Vai para a última etapa e mantém o que está definido agora. Você pode terminar a configuração depois em Configurações.",
     "next": "Avançar",
     "nextHelp": "Salva esta etapa e continua."
   },
@@ -30,12 +30,12 @@
       "model": {
         "large": {
           "name": "Parakeet TDT 0.6B v3",
-          "detail": "465 MB, 25 idiomas, o mais preciso",
-          "help": "A melhor precisão que o NexQ oferece neste PC. Precisa de cerca de 750 MB de memória para cada lado enquanto uma reunião roda."
+          "detail": "465 MB, 25 idiomas, o mais preciso",
+          "help": "A melhor precisão que o NexQ oferece neste PC. Precisa de cerca de 750 MB de memória para cada lado enquanto uma reunião roda."
         },
         "small": {
           "name": "Menor: Parakeet 110M",
-          "detail": "Inglês, 100 MB, mais leve",
+          "detail": "Inglês, 100 MB, mais leve",
           "help": "Um quarto do tamanho e só em inglês. Uma boa escolha para um PC antigo ou quando o espaço em disco é pouco."
         }
       },
@@ -71,7 +71,7 @@
     "online": {
       "heading": "Ou envie o áudio a um serviço online",
       "blurb": "Cada um destes envia o som daquele lado aos servidores de uma empresa, e a maioria precisa de conta e de chave.",
-      "headingHelp": "Os serviços online podem ser um pouco mais rápidos ou melhores com alguns sotaques, e você os paga ou usa a cota gratuita deles. Em troca, seu áudio sai deste PC.",
+      "headingHelp": "Os serviços online podem ser um pouco mais rápidos ou melhores com alguns sotaques, e você paga por eles ou usa a cota gratuita deles. Em troca, seu áudio sai deste PC.",
       "you": "\"Você\" (seu microfone)",
       "them": "\"Outros\" (o outro lado)",
       "themNoWebSpeech": "O Web Speech não é oferecido para \"Outros\": ele só escuta um microfone.",
@@ -88,11 +88,11 @@
         },
         "deepgram": {
           "audio": "O áudio vai para o Deepgram, online.",
-          "help": "Reconhecimento de fala em streaming com alta precisão. Precisa da sua chave do Deepgram, cobrada por hora de áudio."
+          "help": "Reconhecimento de fala em streaming com alta precisão. Precisa da sua chave do Deepgram; a cobrança é por hora de áudio."
         },
         "whisper_api": {
           "audio": "O áudio vai para a OpenAI ou para o endereço de servidor que você informar.",
-          "help": "Funciona com a OpenAI ou qualquer servidor compatível, inclusive um que você mesmo mantém. Precisa de uma chave para a OpenAI."
+          "help": "Funciona com a OpenAI ou qualquer servidor compatível, inclusive um mantido por você. Precisa de uma chave para a OpenAI."
         },
         "azure_mai_streaming": {
           "audio": "O áudio vai para o Microsoft Azure, online.",
@@ -126,7 +126,7 @@
     "startBlockedHelp": "Iniciar fica desativado até cada lado ter um mecanismo de fala que consiga rodar. A nota abaixo diz o que falta.",
     "launcher": "Ir para o lançador",
     "launcherHelp": "Termina a configuração e abre a janela principal. De lá você pode iniciar uma reunião.",
-    "resume": "Envie seu currículo para respostas personalizadas",
+    "resume": "Enviar seu currículo para respostas personalizadas",
     "resumeHelp": "Termina a configuração e abre as Configurações para você adicionar seu currículo ou outros documentos.",
     "blocked": {
       "model": "Iniciar fica desativado até o modelo de fala de {{sides}} ser baixado.",
@@ -158,7 +158,7 @@
   "audio": {
     "title": "Configuração do áudio",
     "intro": "Escolha onde o NexQ escuta você e o outro lado.",
-    "smartDetect": "Detectar fontes de forma inteligente",
+    "smartDetect": "Detectar fontes",
     "smartDetectHelp": "Escuta cada dispositivo por um instante e escolhe os que têm som. Só escuta neste PC e não guarda nada.",
     "scanning": "Verificando dispositivos...",
     "youBadge": "Você",
@@ -176,11 +176,11 @@
     "testHeading": "Teste do microfone",
     "test": "Testar áudio",
     "testHelp": "Escuta o seu microfone por cinco segundos e mostra o nível, para você ver que funciona. Nada é salvo nem enviado.",
-    "stop": "Parar ({{seconds}} s)",
+    "stop": "Parar ({{seconds}} s)",
     "speakNow": "Fale agora para verificar o seu microfone...",
     "testPrompt": "Clique em Testar áudio e fale para verificar",
     "levelLabel": "Nível de áudio do microfone",
-    "mic": "Micro.",
+    "mic": "Microfone",
     "scanResults": "Resultados da verificação",
     "active": "Ativo",
     "silent": "Silencioso",
@@ -226,14 +226,14 @@
     "pickModel": "Escolha um modelo",
     "localDetected": "LLM local detectado",
     "ollamaRunning_one": "O Ollama está em execução com {{count}} modelo.",
-    "ollamaRunning_many": "O Ollama está em execução com {{count}} modelos.",
+    "ollamaRunning_many": "O Ollama está em execução com {{count}} de modelos.",
     "ollamaRunning_other": "O Ollama está em execução com {{count}} modelos.",
     "lmStudioRunning_one": "O LM Studio está em execução com {{count}} modelo.",
-    "lmStudioRunning_many": "O LM Studio está em execução com {{count}} modelos.",
+    "lmStudioRunning_many": "O LM Studio está em execução com {{count}} de modelos.",
     "lmStudioRunning_other": "O LM Studio está em execução com {{count}} modelos.",
     "dataStaysLocal": "Seus dados ficam na sua máquina.",
     "modelsAvailable_one": "{{count}} modelo disponível",
-    "modelsAvailable_many": "{{count}} modelos disponíveis",
+    "modelsAvailable_many": "{{count}} de modelos disponíveis",
     "modelsAvailable_other": "{{count}} modelos disponíveis",
     "cloud": {
       "anthropic": "Claude Sonnet, Opus, Haiku",
@@ -272,16 +272,16 @@
     "intro": "Vamos configurar o seu assistente de reunião com IA. Leva só um minuto.",
     "audioDevices": "Dispositivos de áudio",
     "microphones_one": "{{count}} microfone",
-    "microphones_many": "{{count}} microfones",
+    "microphones_many": "{{count}} de microfones",
     "microphones_other": "{{count}} microfones",
     "speakers_one": "{{count}} alto-falante",
-    "speakers_many": "{{count}} alto-falantes",
+    "speakers_many": "{{count}} de alto-falantes",
     "speakers_other": "{{count}} alto-falantes",
     "audioSummary": "{{microphones}}, {{speakers}}",
     "ollama": "Ollama (LLM local)",
     "lmStudio": "LM Studio (LLM local)",
     "running_one": "Em execução com {{count}} modelo",
-    "running_many": "Em execução com {{count}} modelos",
+    "running_many": "Em execução com {{count}} de modelos",
     "running_other": "Em execução com {{count}} modelos",
     "notDetected": "Não detectado",
     "localFound": "LLM local detectado! Você pode usar os recursos de IA sem conexão com a internet.",

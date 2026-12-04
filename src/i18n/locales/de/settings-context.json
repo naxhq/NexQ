@@ -67,7 +67,7 @@
       "button": "Modell laden",
       "pulling": "Wird geladen...",
       "connecting": "Verbindung wird hergestellt...",
-      "help": "Lädt das ausgewählte Embedding-Modell in Ollama. Dafür ist einmal eine Internetverbindung und etwas Speicherplatz nötig."
+      "help": "Lädt das ausgewählte Embedding-Modell in Ollama. Dafür sind einmalig eine Internetverbindung und etwas Speicherplatz nötig."
     }
   },
   "search": {
@@ -76,14 +76,14 @@
       "label": "Abzurufende Ergebnisse (Top-K)",
       "option_one": "{{count}} Abschnitt",
       "option_other": "{{count}} Abschnitte",
-      "help": "Wie viele passende Textstellen mit Ihrer Frage an die KI gehen. Mehr Textstellen decken mehr ab, kosten aber mehr Tokens und antworten etwas langsamer."
+      "help": "Wie viele passende Textstellen mit Ihrer Frage an die KI gehen. Mehr Textstellen decken mehr ab, kosten aber mehr Tokens und verzögern die Antwort etwas."
     },
     "mode": {
       "label": "Suchmodus",
       "hybrid": "Hybrid (empfohlen)",
       "semantic": "Nur semantisch",
       "keyword": "Nur Stichwörter (am schnellsten)",
-      "help": "Hybrid mischt bedeutungsbasierte und Exakt-Wort-Suche und funktioniert bei den meisten Dokumenten am besten. Nur Stichwörter ist am schnellsten, verfehlt aber umformulierte Fragen. Nur semantisch kann exakte Namen verfehlen."
+      "help": "Hybrid kombiniert bedeutungsbasierte Suche und Suche nach exakten Wörtern und funktioniert bei den meisten Dokumenten am besten. Nur Stichwörter ist am schnellsten, übersieht aber umformulierte Fragen. Nur semantisch kann exakte Namen übersehen."
     }
   },
   "index": {
@@ -140,7 +140,7 @@
     "weight": {
       "label": "Semantische Gewichtung",
       "only": "nur hybrid",
-      "readout": "{{semantic}} % semantisch / {{keyword}} % Stichwort",
+      "readout": "{{semantic}} % semantisch / {{keyword}} % Stichwort",
       "low": "0,0 · Stichwort",
       "high": "1,0 · semantisch",
       "help": "Das Gleichgewicht zwischen Bedeutung und exakten Wörtern bei der Hybridsuche. Höher bevorzugt die Bedeutung, niedriger bevorzugt Namen und Codes."
@@ -168,17 +168,17 @@
   },
   "gemini": {
     "title": "Gemini Context Cache",
-    "description": "Laden Sie Ihre Kontextdokumente einmal auf die Server von Gemini hoch. Jede Abfrage überspringt das lokale Embedding ganz, auf Rechnern ohne GPU etwa 3 bis 5 s schneller pro Antwort.",
-    "active": "Aktiv · läuft ab {{time}}",
+    "description": "Laden Sie Ihre Kontextdokumente einmal auf die Server von Gemini hoch. Jede Abfrage überspringt das lokale Embedding ganz, auf Rechnern ohne GPU etwa 3 bis 5 s schneller pro Antwort.",
+    "active": "Aktiv · läuft um {{time}} ab",
     "created": "Cache erstellt, {{tokens}} Tokens zwischengespeichert",
     "cleared": "Gemini-Cache geleert",
     "model": {
       "label": "Modell",
-      "help": "Das Gemini-Modell, das Ihre zwischengespeicherten Dokumente hält. Fragen müssen dasselbe Modell verwenden, um davon zu profitieren."
+      "help": "Das Gemini-Modell, in dem Ihre Dokumente zwischengespeichert werden. Fragen müssen dasselbe Modell verwenden, um davon zu profitieren."
     },
     "ttl": {
       "label": "TTL",
-      "min30": "30 min",
+      "min30": "30 min",
       "hour1": "1 Stunde",
       "hour2": "2 Stunden",
       "hour24": "24 Stunden",
@@ -188,14 +188,14 @@
       "label": "Kontextdokumente zwischenspeichern",
       "description": "Einmal hochladen, damit jede Frage die lokale Suche überspringt.",
       "button": "Cache aus Kontextdokumenten erstellen",
-      "help": "Lädt Ihre Kontextdokumente einmal auf die Server von Google hoch. Sie verlassen diesen PC, verwenden Sie es also nur für Dokumente, die Sie gern senden."
+      "help": "Lädt Ihre Kontextdokumente einmal auf die Server von Google hoch. Sie verlassen diesen PC, verwenden Sie es also nur für Dokumente, die Sie bedenkenlos senden können."
     },
     "cached": {
       "label": "Zwischengespeicherter Kontext",
       "model": "Modell:",
       "tokens": "Zwischengespeicherte Tokens:",
       "clear": "Leeren",
-      "help": "Die Dokumente, die Google gerade für Sie hält. Das Leeren löscht den Cache bei Google, Sie können ihn jederzeit neu erstellen."
+      "help": "Die Dokumente, die Google gerade für Sie speichert. Das Leeren löscht den Cache bei Google, Sie können ihn jederzeit neu erstellen."
     }
   }
 }

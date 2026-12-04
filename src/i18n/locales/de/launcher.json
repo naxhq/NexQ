@@ -43,12 +43,12 @@
   "import": {
     "form": {
       "lengthUnknown": "Länge unbekannt",
-      "hoursMinutes": "{{h}} h {{m}} min",
-      "minutesSeconds": "{{m}} min {{s}} s",
-      "seconds": "{{s}} s",
-      "gb": "{{n}} GB",
-      "mb": "{{n}} MB",
-      "kb": "{{n}} KB"
+      "hoursMinutes": "{{h}} h {{m}} min",
+      "minutesSeconds": "{{m}} min {{s}} s",
+      "seconds": "{{s}} s",
+      "gb": "{{n}} GB",
+      "mb": "{{n}} MB",
+      "kb": "{{n}} KB"
     },
     "errors": {
       "file": "Wählen Sie zuerst eine Aufnahme aus.",
@@ -67,7 +67,7 @@
       "waiting": "Wartet auf den Start",
       "failed": "Das hat nicht geklappt.",
       "interrupted": "Unterbrochen",
-      "interruptedHint": "Unterbrochen · Mit Erneut versuchen neu starten",
+      "interruptedHint": "Unterbrochen · Mit „Erneut versuchen“ neu starten",
       "rowLabel": "{{title}}: {{status}}",
       "retry": "Erneut versuchen",
       "remove": "{{title}} aus der Liste entfernen",
@@ -102,7 +102,7 @@
       "titleError": "{{error}} (bis zu {{max}})",
       "recordedOn": "Aufgenommen am",
       "whenFromFile": "Aus dem Datum in der Datei.",
-      "whenFromSaved": "Aus dem Zeitpunkt, an dem die Datei zuletzt gespeichert wurde. Ändern Sie es, wenn Sie es besser wissen.",
+      "whenFromSaved": "Aus dem Zeitpunkt, an dem die Datei zuletzt gespeichert wurde. Ändern Sie ihn, wenn Sie es besser wissen.",
       "whenFilled": "Aus der Datei übernommen.",
       "workspace": "Arbeitsbereich",
       "language": "Sprache",
@@ -135,7 +135,7 @@
     "summary": "Zusammenfassung",
     "noTranscript": "Keine Transkriptsegmente",
     "noAi": "Keine KI-Interaktionen aufgezeichnet",
-    "latency": "{{ms}} ms",
+    "latency": "{{ms}} ms",
     "noSummary": "Keine Zusammenfassung verfügbar",
     "summariesHint": "Zusammenfassungen werden erstellt, wenn Meetings enden"
   },
@@ -184,10 +184,10 @@
   "setup": {
     "dialog": "Meeting-Einrichtung",
     "title": "Meeting starten",
-    "goesTo": "Kommt zu {{name}}",
+    "goesTo": "Wird in {{name}} abgelegt",
     "configure": "Audiomodus und Szenario festlegen",
     "cancel": "Abbrechen",
-    "archivedNote": "„{{name}}“ ist archiviert, daher kommt dieses Meeting zu {{target}}.",
+    "archivedNote": "„{{name}}“ ist archiviert, daher wird dieses Meeting in {{target}} abgelegt.",
     "defaultWorkspace": "Allgemein",
     "savedPreferences": "Gespeicherte Einstellungen",
     "clearSaved": "Gespeicherte Einstellungen löschen",
@@ -201,7 +201,7 @@
     "workspace": "Arbeitsbereich",
     "noWorkspaceMatch": "Dazu passt kein Arbeitsbereich",
     "alsoUse": "Auch verwenden",
-    "keptSeparate": "{{name}} wird getrennt gehalten und leiht sich daher nichts von den anderen und verleiht auch nichts.",
+    "keptSeparate": "{{name}} bleibt getrennt, nutzt also nichts von den anderen und gibt ihnen nichts ab.",
     "scenario": "Szenario",
     "audioMode": "Audiomodus",
     "onlineHint": "Mikrofon und Systemton",

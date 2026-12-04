@@ -19,7 +19,7 @@
     "description": "自分の声を聞き取るエンジンです。相手側のエンジンは、「音声とデバイス」で選びます。",
     "groups": {
       "device": {
-        "label": "このコンピューター上",
+        "label": "このPC上",
         "note": "無料 · ダウンロード後はオフライン",
         "help": "これらのエンジンはこのPC上で動作するため、音声がPCの外に出ることはありません。モデルを1回ダウンロードすれば、インターネットなしで動作します。"
       },
@@ -66,7 +66,7 @@
     },
     "deepgram": {
       "description": "リアルタイムのストリーミング、最高品質",
-      "help": "音声をDeepgramにストリーミングし、話すのに合わせて単語を受け取ります。ここで最高のライブ品質ですが、APIキーが必要で、分単位で課金されます。"
+      "help": "音声をDeepgramにストリーミングし、話すのに合わせて単語を受け取ります。この中では最高のライブ品質ですが、APIキーが必要で、分単位で課金されます。"
     },
     "whisper_api": {
       "description": "OpenAI、または自分の互換サーバー",
@@ -74,11 +74,11 @@
     },
     "azure_speech": {
       "description": "Azure Cognitive Services",
-      "help": "MicrosoftのAzure Speechサービスです。キーと、Speech resourceのリージョンが必要です。"
+      "help": "MicrosoftのAzure Speechサービスです。キーと、Speechリソースのリージョンが必要です。"
     },
     "azure_mai_streaming": {
       "description": "MAI-Transcribe-2-Streaming · パブリックプレビュー",
-      "help": "MicrosoftのMAI-Transcribe-2ストリーミングモデル（パブリックプレビュー）です。Speech resourceのキーとリージョンが必要で、話者を区別できません。"
+      "help": "MicrosoftのMAI-Transcribe-2ストリーミングモデル（パブリックプレビュー）です。Speechリソースのキーとリージョンが必要で、話者を区別できません。"
     },
     "groq_whisper": {
       "description": "超高速のWhisper推論",
@@ -89,7 +89,7 @@
       "help": "話者が話し終えたことも検知する、CartesiaのInk-2ストリーミングモデルです。キーが必要で、英語、フランス語、ヒンディー語、日本語、スペイン語に対応します。"
     },
     "gigaam": {
-      "description": "ロシア語と英語、リアルタイム、オフライン",
+      "description": "ロシア語と英語、ライブ、オフライン",
       "help": "ロシア語と英語に対応したストリーミングモデルで、このPC上で動作するため、音声はここに留まり、話している間に文字が表示されます。無料ですが、先にモデルをダウンロードする必要があります（約250 MB）。"
     }
   },
@@ -155,17 +155,17 @@
       "testFailed": "テストに失敗しました: {{error}}",
       "successDot": "接続に成功しました。プロバイダーの準備ができました。",
       "connectionFailed": "接続に失敗しました",
-      "chooseRegion": "テストの前に、Speech Resourceのリージョンを選択してください。"
+      "chooseRegion": "テストの前に、Speechリソースのリージョンを選択してください。"
     }
   },
   "region": {
-    "labelMai": "Speech Resourceのリージョン",
+    "labelMai": "Speechリソースのリージョン",
     "labelAzure": "Azureのリージョン",
-    "helpMai": "Speech Resourceを作成したAzureのリージョンです。リージョンが違うと、接続テストが失敗します。",
-    "helpAzure": "Speech resourceのAzureリージョンで、eastusやwesteuropeなどです。リージョンが違うと、接続が失敗します。",
+    "helpMai": "Speechリソースを作成したAzureのリージョンです。リージョンが違うと、接続テストが失敗します。",
+    "helpAzure": "SpeechリソースのAzureリージョンで、eastusやwesteuropeなどです。リージョンが違うと、接続が失敗します。",
     "defaultMai": "スウェーデン中部（swedencentral）",
     "defaultAzure": "eastus",
-    "descriptionMai": "Speech Resourceを作成したリージョンを選びます。APIキーとリージョンは、接続テストに成功した後にのみ保存されます。",
+    "descriptionMai": "Speechリソースを作成したリージョンを選びます。APIキーとリージョンは、接続テストに成功した後にのみ保存されます。",
     "descriptionAzure": "Speech ServicesリソースのAzureリージョン（例: eastus、westeurope、southeastasia）",
     "placeholder": "eastus",
     "option": "{{label}}（{{value}}）",
@@ -179,11 +179,11 @@
     "preview": "パブリックプレビュー",
     "model": "モデル",
     "resource": "必要なリソース",
-    "resourceValue": "Speech Resource",
+    "resourceValue": "Speechリソース",
     "note": "自動検出では、Microsoftの既定の多言語モードを使用します。明示的に指定するには、下で特定の言語を選択してください。話者分離には対応していません。",
     "guide": {
       "label": "セットアップガイド",
-      "description": "Speech Resourceを作成するための、Microsoftの手順です。",
+      "description": "Speechリソースを作成するための、Microsoftの手順です。",
       "help": "このモデルに関するMicrosoftのガイドを、ブラウザーで開きます。",
       "open": "Microsoftの公式ガイド"
     }
@@ -212,8 +212,8 @@
     "failed": "接続に失敗しました"
   },
   "pause": {
-    "label": "改行の間の長さ",
-    "description": "この時間、単語が聞こえなかった後に、新しい文字起こしの行を開始します。すべてのSTTプロバイダーに適用されます。",
+    "label": "改行までの無音時間",
+    "description": "単語が聞こえない状態がこの時間続くと、新しい文字起こしの行を開始します。すべてのSTTプロバイダーに適用されます。",
     "help": "値が小さいと、短い行が増え、大きいと、長い段落になります。すべてのエンジンで共通です。",
     "default": "3.0秒",
     "short": "0.5秒（行が増える）",
@@ -285,7 +285,7 @@
     },
     "interim": {
       "label": "暫定結果",
-      "description": "話している間に、部分的な文字起こしを表示します（低遅延の体感）",
+      "description": "話している間に、部分的な文字起こしを表示します（遅延が少なく感じられます）",
       "help": "誰かが話している途中の単語を表示し、その後に確定します。オフにすると、確定した文だけが表示されます。",
       "default": "オン"
     },

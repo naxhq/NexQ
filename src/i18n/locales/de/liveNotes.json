@@ -15,14 +15,14 @@
     "paused": "Angehalten",
     "stopped": "Beendet",
     "waitingForYou": "Wartet auf Sie",
-    "pressUpdateNow": "Jetzt aktualisieren drücken",
+    "pressUpdateNow": "„Jetzt aktualisieren“ drücken",
     "on": "Ein",
     "waitingForSpeech": "Wartet auf Sprache"
   },
   "countdown": {
     "soon": "wird gleich aktualisiert",
-    "seconds": "nächste Aktualisierung in {{n}} s",
-    "minutes": "nächste Aktualisierung in {{n}} min"
+    "seconds": "nächste Aktualisierung in {{n}} s",
+    "minutes": "nächste Aktualisierung in {{n}} min"
   },
   "notCovered": "Nicht abgedeckt: {{from}} bis {{to}}",
   "ended": {
@@ -106,7 +106,7 @@
   },
   "capped": {
     "title": "Weiter Notizen machen?",
-    "body": "Die Notizen haben {{used}} Tokens verbraucht, das von Ihnen festgelegte Limit. Mit Weitermachen kommen {{more}} weitere hinzu."
+    "body": "Die Notizen haben {{used}} Tokens verbraucht, das von Ihnen festgelegte Limit. Mit „Weitermachen“ kommen {{more}} weitere hinzu."
   },
   "failed": {
     "stopped": "Notizen beendet",
@@ -123,7 +123,7 @@
     "title": "Das hat nicht geklappt"
   },
   "intro": {
-    "body": "Macht aus dem Gespräch während des Sprechens eine übersichtliche Seite mit Themen, Entscheidungen, Aufgaben und Fragen. Es sendet nur das Transkript an das von Ihnen gewählte Modell, nichts aus Ihrem Arbeitsbereich.",
+    "body": "Macht aus dem Gespräch, während Sie sprechen, eine übersichtliche Seite mit Themen, Entscheidungen, Aufgaben und Fragen. Dabei wird nur das Transkript an das von Ihnen gewählte Modell gesendet, nichts aus Ihrem Arbeitsbereich.",
     "turnOnFor": "Einschalten für"
   },
   "scope": {
@@ -205,7 +205,7 @@
     "updates": "Aktualisierungen",
     "updatesAutomatic": "Automatisch",
     "updatesManual": "Manuell",
-    "updatesHint": "Manuell aktualisiert, wenn Sie Jetzt aktualisieren oder im Meeting-Fenster N drücken.",
+    "updatesHint": "Manuell aktualisiert, wenn Sie „Jetzt aktualisieren“ oder im Meeting-Fenster N drücken.",
     "detail": "Detailgrad",
     "detailBrief": "Kurz",
     "detailStandard": "Standard",

@@ -21,8 +21,8 @@
   },
   "countdown": {
     "soon": "atualizando em breve",
-    "seconds": "próxima atualização em {{n}} s",
-    "minutes": "próxima atualização em {{n}} min"
+    "seconds": "próxima atualização em {{n}} s",
+    "minutes": "próxima atualização em {{n}} min"
   },
   "notCovered": "Não coberto: de {{from}} a {{to}}",
   "ended": {
@@ -123,7 +123,7 @@
     "title": "Isso não funcionou"
   },
   "intro": {
-    "body": "Transforma a conversa em uma página organizada de tópicos, decisões, tarefas e perguntas enquanto você fala. Ele envia só a transcrição ao modelo que você escolheu, nada do seu espaço de trabalho.",
+    "body": "Transforma a conversa em uma página organizada de tópicos, decisões, tarefas e perguntas enquanto você fala. O NexQ envia só a transcrição ao modelo que você escolheu, nada do seu espaço de trabalho.",
     "turnOnFor": "Ativar para"
   },
   "scope": {
@@ -133,7 +133,7 @@
   "empty": {
     "nothingToNote": "Nada a anotar",
     "noNotesTitle": "Nenhuma nota para esta reunião",
-    "noNotesBody": "Nenhuma nota ao vivo foi feita enquanto ela rodava.",
+    "noNotesBody": "Nenhuma nota ao vivo foi feita enquanto ela acontecia.",
     "nothingYet": "Nada ainda",
     "firstNotes": "As primeiras notas chegam depois de cerca de um minuto de conversa."
   },
@@ -172,7 +172,7 @@
     "pinned": "(fixado)",
     "editedBadge": "Editado por você",
     "editedSr": "(editado por você)",
-    "typePrefix": "{{type}}:",
+    "typePrefix": "{{type}}: ",
     "lineOptions": "Opções da linha"
   },
   "editor": {
@@ -190,10 +190,10 @@
     "lines": "Linhas",
     "addOwn": "Adicione sua própria linha",
     "newLines_one": "{{count}} linha nova",
-    "newLines_many": "{{count}} linhas novas",
+    "newLines_many": "{{count}} de linhas novas",
     "newLines_other": "{{count}} linhas novas",
     "showEarlier_one": "Mostrar {{count}} linha anterior ({{hidden}} recolhida)",
-    "showEarlier_many": "Mostrar {{count}} linhas anteriores ({{hidden}} recolhidas)",
+    "showEarlier_many": "Mostrar {{count}} de linhas anteriores ({{hidden}} recolhidas)",
     "showEarlier_other": "Mostrar {{count}} linhas anteriores ({{hidden}} recolhidas)"
   },
   "clipboard": {

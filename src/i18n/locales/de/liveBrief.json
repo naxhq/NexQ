@@ -27,7 +27,7 @@
   },
   "capped": {
     "title": "Briefing weiterlaufen lassen?",
-    "body": "Es hat {{used}} Tokens verbraucht, das von Ihnen festgelegte Limit. Mit Weitermachen kommen {{more}} weitere hinzu."
+    "body": "Es hat {{used}} Tokens verbraucht, das von Ihnen festgelegte Limit. Mit „Weitermachen“ kommen {{more}} weitere hinzu."
   },
   "failed": {
     "stopped": "Das Briefing wurde beendet",
@@ -60,9 +60,9 @@
   },
   "age": {
     "justNow": "gerade eben",
-    "seconds": "vor {{n}} s",
-    "minutes": "vor {{n}} min",
-    "hours": "vor {{n}} h"
+    "seconds": "vor {{n}} s",
+    "minutes": "vor {{n}} min",
+    "hours": "vor {{n}} h"
   },
   "settings": {
     "model": "Modell",

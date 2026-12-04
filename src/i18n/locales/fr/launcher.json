@@ -18,25 +18,25 @@
     "addFavorite": "Ajouter aux favoris",
     "open": "Ouvrir la réunion",
     "private": "Privée",
-    "keepOutOfAi": "Garder hors de l'IA",
+    "keepOutOfAi": "Tenir à l'écart de l'IA",
     "allowAi": "Autoriser l'IA",
     "menuLabel": "Actions pour {{title}}",
     "help": {
       "when": "Quand la réunion a commencé.",
       "duration": "La durée de la réunion.",
-      "people": "Personnes qui ont pris la parole : {{count}}.",
+      "people": "Personnes qui ont pris la parole : {{count}}.",
       "live": "Cette réunion est en cours d'enregistrement. Sélectionnez-la pour y revenir.",
       "summary": "Cette réunion a un résumé. Ouvrez-la pour le lire, le copier ou l'exporter.",
       "inPerson": "Enregistrée dans une pièce avec un seul micro, et non un appel sur cet ordinateur.",
-      "private": "Jamais envoyée à l'IA d'elle-même. Si vous lancez une action qui a besoin de l'IA, NexQ demande d'abord. Les conversations de l'espace de travail et les résumés automatiques n'utilisent jamais cette réunion. Faites un clic droit pour autoriser de nouveau l'IA.",
+      "private": "Jamais envoyée automatiquement à l'IA. Si vous lancez une action qui a besoin de l'IA, NexQ demande d'abord. Les conversations de l'espace de travail et les résumés automatiques n'utilisent jamais cette réunion. Faites un clic droit pour autoriser de nouveau l'IA.",
       "summarize": "Rédige le résumé de cette réunion avec votre modèle d'IA, sans l'ouvrir. La transcription est envoyée à ce modèle.",
-      "keepOutOfAi": "Garder cette réunion hors de l'IA. Elle n'est alors jamais envoyée à l'IA d'elle-même, et NexQ demande d'abord si vous lancez une action qui a besoin de l'IA.",
-      "allowAi": "L'IA peut de nouveau utiliser cette réunion : dans les conversations de l'espace de travail, les résumés et les autres applications d'IA.",
+      "keepOutOfAi": "Tenir cette réunion à l'écart de l'IA. Elle n'est alors jamais envoyée automatiquement à l'IA, et NexQ demande d'abord si vous lancez une action qui a besoin de l'IA.",
+      "allowAi": "Permettre à l'IA d'utiliser de nouveau cette réunion : dans les conversations de l'espace de travail, les résumés et les autres applications d'IA.",
       "open": "Ouvre cette réunion avec sa transcription, son résumé et son chat.",
-      "rename": "Change le titre de cette réunion. Appuyez sur Entrée pour enregistrer, ou sur Échap pour annuler.",
+      "rename": "Change le titre de cette réunion. Appuyez sur Enter pour enregistrer, ou sur Esc pour annuler.",
       "addFavorite": "Épingle cette réunion dans vos favoris pour la retrouver vite.",
       "removeFavorite": "Retire cette réunion de vos favoris. La réunion elle-même est conservée.",
-      "keepOutOfAiLive": "Vous pouvez garder une réunion hors de l'IA une fois qu'elle est terminée."
+      "keepOutOfAiLive": "Vous pouvez tenir une réunion à l'écart de l'IA une fois qu'elle est terminée."
     },
     "summarize": "Résumer"
   },
@@ -46,9 +46,9 @@
       "hoursMinutes": "{{h}} h {{m}} min",
       "minutesSeconds": "{{m}} min {{s}} s",
       "seconds": "{{s}} s",
-      "gb": "{{n}} GB",
-      "mb": "{{n}} MB",
-      "kb": "{{n}} KB"
+      "gb": "{{n}} Go",
+      "mb": "{{n}} Mo",
+      "kb": "{{n}} Ko"
     },
     "errors": {
       "file": "Choisissez d'abord un enregistrement.",
@@ -102,7 +102,7 @@
       "titleError": "{{error}} (jusqu'à {{max}})",
       "recordedOn": "Enregistré le",
       "whenFromFile": "D'après la date du fichier.",
-      "whenFromSaved": "D'après la dernière date d'enregistrement du fichier. Changez-la si vous la connaissez mieux.",
+      "whenFromSaved": "D'après la dernière date d'enregistrement du fichier. Changez-la si vous connaissez la date exacte.",
       "whenFilled": "Renseignée d'après le fichier.",
       "workspace": "Espace de travail",
       "language": "Langue",
@@ -114,12 +114,12 @@
     }
   },
   "help": {
-    "delete": "Retire cette réunion, avec sa transcription et son résumé, de ce PC. Une confirmation vous est d'abord demandée.",
+    "delete": "Supprime cette réunion, avec sa transcription et son résumé, de ce PC. Une confirmation vous est d'abord demandée.",
     "import": "Transforme l'enregistrement en réunion passée avec une transcription et un résumé. La transcription s'exécute en arrière-plan, vous pouvez donc continuer à travailler.",
     "promptStart": "Démarre une réunion NexQ portant le nom de cet appel, pour que NexQ commence tout de suite à écouter et à transcrire.",
     "start": "Démarre la réunion avec ces choix : NexQ commence à écouter et à transcrire, et la fenêtre de réunion s'ouvre.",
     "stealth": "Garde NexQ hors du partage d'écran et des enregistrements. Cela retire aussi les fenêtres de la barre des tâches : utilisez ce bouton ou le raccourci clavier pour les faire revenir.",
-    "settings": "Ouvre les paramètres de l'application : audio, reconnaissance vocale, modèles d'IA et plus."
+    "settings": "Ouvre les paramètres de l'application : audio, reconnaissance vocale, modèles d'IA et plus encore."
   },
   "details": {
     "loadFailed": "Impossible de charger la réunion",
@@ -234,7 +234,7 @@
       "aMeeting": "Une réunion",
       "cancel": "Annuler",
       "return": "Revenir à la réunion en cours",
-      "endAndStart": "Terminer la réunion en cours et en démarrer une nouvelle"
+      "endAndStart": "Terminer et en démarrer une nouvelle"
     }
   }
 }

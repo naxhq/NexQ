@@ -3,10 +3,10 @@
     "units": {
       "thousand": "{{value}}k",
       "million": "{{value}}M",
-      "bytes": "{{value}} B",
-      "kilobytes": "{{value}} KB",
-      "megabytes": "{{value}} MB",
-      "ms": "{{value}} ms"
+      "bytes": "{{value}} B",
+      "kilobytes": "{{value}} KB",
+      "megabytes": "{{value}} MB",
+      "ms": "{{value}} ms"
     },
     "chunks_one": "{{count}} Abschnitt",
     "chunks_other": "{{count}} Abschnitte",
@@ -71,7 +71,7 @@
     },
     "budget": {
       "title": "Token-Budget",
-      "used": "{{used}} / {{limit}} Tokens verwendet ({{percent}} %)",
+      "used": "{{used}} / {{limit}} Tokens verwendet ({{percent}} %)",
       "meter": "Verbrauch des Token-Budgets",
       "segment": "{{label}}: ~{{tokens}} Tokens",
       "legend": "{{label}}: ~{{tokens}}"
@@ -84,11 +84,11 @@
       "llmModel": "LLM-Modell",
       "noModel": "kein Modell",
       "topK": "Top {{count}}",
-      "try": "Probieren:",
+      "try": "Beispiele:",
       "templates": {
         "background": {
           "label": "Hintergrund",
-          "query": "Was ist der Bildungshintergrund des Bewerbers?"
+          "query": "Welchen Bildungshintergrund hat die Person?"
         },
         "experience": {
           "label": "Erfahrung",
@@ -104,7 +104,7 @@
         },
         "summary": {
           "label": "Zusammenfassung",
-          "query": "Gib eine kurze Zusammenfassung der hochgeladenen Dokumente"
+          "query": "Die hochgeladenen Dokumente kurz zusammenfassen"
         }
       },
       "placeholder": "Stellen Sie eine Frage zu Ihren Dokumenten...",
@@ -249,7 +249,7 @@
       "waiting_other": "{{count}} Vorschläge warten im Gedächtnis dieses Arbeitsbereichs",
       "nothingNew": "In diesem Meeting wurde nichts Neues zum Merken gefunden",
       "failed": "Vorschläge konnten nicht abgerufen werden: {{error}}",
-      "help": "Liest dieses Meeting mit Ihrem KI-Modell und schlägt Fakten vor, die sich dieser Arbeitsbereich merken soll. Sie warten im Gedächtnis, bis Sie sie speichern oder verwerfen. Ist das Meeting von der KI ferngehalten, fragt NexQ vorher nach.",
+      "help": "Liest dieses Meeting mit Ihrem KI-Modell und schlägt Fakten vor, die sich dieser Arbeitsbereich merken soll. Sie warten im Gedächtnis, bis Sie sie speichern oder ausblenden. Ist das Meeting von der KI ferngehalten, fragt NexQ vorher nach.",
       "modelHelp": "Wählen Sie das KI-Modell, das Meetings für Gedächtnisvorschläge liest."
     }
   },
@@ -294,8 +294,8 @@
       "poolTools_one": "{{count}} Werkzeug",
       "poolTools_other": "{{count}} Werkzeuge",
       "summariesSize": "{{count}} · {{tokens}}",
-      "summariesHelp": "Passt alles hinein, wird alles ganz gesendet. Sonst enthält jede Frage die Anweisungen, das Gedächtnis, angeheftete Einträge, kleine Notizen und die Zusammenfassung jedes Ihrer 10 neuesten Meetings, dazu die Zusammenfassung jedes älteren Meetings, dessen Transkript Wörter aus Ihrer Frage enthält (Stichwortsuche auf diesem PC, ohne KI). Ein Meeting ohne Zusammenfassung sendet stattdessen einen kurzen Auszug aus dem Transkript: Titel, Datum, Schlüsselbegriffe und ein paar Zeilen. Zusammenfassungen belegen höchstens 30 % des verbleibenden Platzes. Heften Sie ein Meeting an, um sein ganzes Transkript zu senden, schließen Sie es aus, um es in diesem Chat zu überspringen, oder markieren Sie es als privat, damit es nie von selbst an die KI gesendet wird.",
-      "listHelp": "Der Abo-Agent beginnt mit dieser Liste: jedes Meeting mit Datei, Datum, Länge und einer Zeile Zusammenfassung. Die vollständigen Transkripte öffnet er selbst, wenn Ihre Frage sie braucht; bis dahin verbrauchen sie nichts vom Token-Budget. Heften Sie ein Meeting an, um sein ganzes Transkript mitzusenden, lassen Sie es weg, um es in diesem Chat zu überspringen, oder markieren Sie es als privat, damit es nie von selbst an die KI gesendet wird."
+      "summariesHelp": "Passt alles hinein, wird alles ganz gesendet. Sonst enthält jede Frage die Anweisungen, das Gedächtnis, angeheftete Einträge, kleine Notizen und die Zusammenfassung jedes Ihrer 10 neuesten Meetings, dazu die Zusammenfassung jedes älteren Meetings, dessen Transkript Wörter aus Ihrer Frage enthält (Stichwortsuche auf diesem PC, ohne KI). Ein Meeting ohne Zusammenfassung sendet stattdessen einen kurzen Auszug aus dem Transkript: Titel, Datum, Schlüsselbegriffe und ein paar Zeilen. Zusammenfassungen belegen höchstens 30 % des verbleibenden Platzes. Heften Sie ein Meeting an, um sein ganzes Transkript zu senden, schließen Sie es aus, um es in diesem Chat zu überspringen, oder markieren Sie es als privat, damit es nie von selbst an die KI gesendet wird.",
+      "listHelp": "Der Abo-Agent beginnt mit dieser Liste: jedes Meeting mit Datei, Datum, Länge und einer Zeile Zusammenfassung. Die vollständigen Transkripte öffnet er selbst, wenn Ihre Frage sie braucht; bis dahin verbrauchen sie nichts vom Token-Budget. Heften Sie ein Meeting an, um sein ganzes Transkript mitzusenden, schließen Sie es aus, um es in diesem Chat zu überspringen, oder markieren Sie es als privat, damit es nie von selbst an die KI gesendet wird."
     },
     "context": {
       "label": "Was die Antwort gesehen hat",
@@ -363,9 +363,9 @@
       "barTip": "{{date}}, {{length}}",
       "lengthUnknown": "Länge unbekannt",
       "underMinute": "unter einer Minute",
-      "minutes": "{{count}} min",
-      "hours": "{{hours}} h",
-      "hoursMinutes": "{{hours}} h {{minutes}} min"
+      "minutes": "{{count}} min",
+      "hours": "{{hours}} h",
+      "hoursMinutes": "{{hours}} h {{minutes}} min"
     },
     "layerHelp": {
       "instructions": "Die Anweisungen des Arbeitsbereichs und das Gedächtnis, das NexQ dafür gespeichert hat. Wird mit jeder Frage gesendet.",
@@ -374,9 +374,9 @@
       "meetings": "Meetings dieses Arbeitsbereichs. Passt alles hinein, werden ganze Transkripte gesendet. Sonst enthält jede Frage die Zusammenfassung der 10 neuesten Meetings und älterer, die passen (bei einem Meeting ohne Zusammenfassung einen kurzen Auszug aus dem Transkript), dazu kommen passende Stellen aus den Transkripten. Als privat markierte Meetings werden nie gesendet.",
       "meetings_agent": "Meetings dieses Arbeitsbereichs. Der Agent beginnt mit einer Liste mit Datum und einer Zeile Zusammenfassung und öffnet die vollständigen Transkripte selbst, wenn Ihre Frage sie braucht. Als privat markierte Meetings werden nie gesendet.",
       "meetings_tools": "Meetings dieses Arbeitsbereichs. Passt alles hinein, werden ganze Transkripte gesendet. Sonst enthält jede Frage die Zusammenfassung der 10 neuesten Meetings und älterer, die passen, dazu passende Stellen aus den Transkripten, und das Modell kann beim Antworten um mehr bitten. Als privat markierte Meetings werden nie gesendet.",
-      "folders": "Ordner auf Ihrem PC, indexiert, damit sie durchsucht werden können. Passt alles hinein, werden sie ganz gesendet; sonst werden sie bei jeder Frage durchsucht, und nur passende Stellen gehen mit.",
+      "folders": "Ordner auf Ihrem PC, indiziert, damit sie durchsucht werden können. Passt alles hinein, werden sie ganz gesendet; sonst werden sie bei jeder Frage durchsucht, und nur passende Stellen gehen mit.",
       "folders_agent": "Ordner auf Ihrem PC. Der Agent durchsucht und liest ihre Dateien selbst, wenn Ihre Frage sie braucht.",
-      "folders_tools": "Ordner auf Ihrem PC, indexiert, damit sie durchsucht werden können. Passt alles hinein, werden sie ganz gesendet; sonst gehen passende Stellen mit, und das Modell kann beim Antworten darum bitten, eine Datei zu öffnen.",
+      "folders_tools": "Ordner auf Ihrem PC, indiziert, damit sie durchsucht werden können. Passt alles hinein, werden sie ganz gesendet; sonst gehen passende Stellen mit, und das Modell kann beim Antworten darum bitten, eine Datei zu öffnen.",
       "tools": "Verbundene Werkzeuge, etwa MCP-Server. Die KI nutzt eines nur, wenn eine Frage es braucht; bis dahin trägt ein Werkzeug nichts zum Kontext bei."
     }
   }

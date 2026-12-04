@@ -1,6 +1,6 @@
 {
   "words_one": "{{count}} palabra",
-  "words_many": "{{count}} palabras",
+  "words_many": "{{count}} de palabras",
   "words_other": "{{count}} palabras",
   "actions": {
     "cancel": "Cancelar",
@@ -109,11 +109,11 @@
     "textLabel": "Markdown que importar",
     "placeholder": "# Apertura\n\n- Lo que quiero que recuerden\n- El único número que importa",
     "willImport_one": "Se importará {{count}} palabra.",
-    "willImport_many": "Se importarán {{count}} palabras.",
+    "willImport_many": "Se importarán {{count}} de palabras.",
     "willImport_other": "Se importarán {{count}} palabras.",
     "nothing": "Todavía no hay nada que importar.",
     "submit": "Importar como nota nueva",
-    "tooLarge": "Ese archivo pesa más de 2 MB. Las notas están pensadas para leerse en voz alta, así que mantenlas más cortas.",
+    "tooLarge": "Ese archivo pesa más de 2 MB. Las notas están pensadas para leerse en voz alta, así que mantenlas más cortas.",
     "unreadable": "No se pudo leer ese archivo.",
     "fallbackTitle": "Nota importada",
     "failed": "No se pudo importar."
@@ -169,14 +169,14 @@
   "richEditor": {
     "placeholder": "Escribe lo que quieres decir",
     "counts_one": "{{count}} palabra, unos {{time}} para decirla",
-    "counts_many": "{{count}} palabras, unos {{time}} para decirlas",
+    "counts_many": "{{count}} de palabras, unos {{time}} para decirlas",
     "counts_other": "{{count}} palabras, unos {{time}} para decirlas"
   },
   "time": {
-    "seconds": "{{n}} s",
-    "minutes": "{{n}} min",
-    "hours": "{{h}} h",
-    "hoursMinutes": "{{h}} h {{m}} min"
+    "seconds": "{{n}} s",
+    "minutes": "{{n}} min",
+    "hours": "{{h}} h",
+    "hoursMinutes": "{{h}} h {{m}} min"
   },
   "panelEmpty": {
     "loading": "Cargando tus notas",
@@ -261,8 +261,8 @@
     },
     "preview": {
       "line1": "Empieza con la noticia",
-      "line2": "Los ingresos suben un 12 %",
-      "line3": "La tasa de abandono bajó al 2 %",
+      "line2": "Los ingresos suben un 12 %",
+      "line3": "La tasa de abandono bajó al 2 %",
       "line4": "Pide el presupuesto"
     }
   },
@@ -289,7 +289,7 @@
   },
   "voice": {
     "inPerson": "En una reunión presencial solo se transcribe la sala, así que tu propia voz no está separada.",
-    "muted": "Tu micrófono está silenciado. Activa su sonido para seguir tu voz.",
+    "muted": "Tu micrófono está silenciado. Actívalo para seguir tu voz.",
     "noEngine": "Tu lado no tiene motor de voz. Elige uno en Configuración, en Proveedores de STT."
   },
   "doc": {

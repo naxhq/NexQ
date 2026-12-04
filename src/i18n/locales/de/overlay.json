@@ -61,13 +61,13 @@
       "since_last_any": "Seit der letzten Antwort",
       "since_last_same": "Seit der letzten gleichen Aktion",
       "all": "Ganzes Meeting",
-      "minutes": "Letzte {{minutes}} min"
+      "minutes": "Letzte {{minutes}} min"
     },
     "hint": {
       "default": "Das eigene Transkriptfenster jeder Aktion",
       "defaultAgent": "{{agent}} entscheidet anhand des ganzen Meetings",
-      "since_last_any": "Neues Gespräch seit einer beliebigen Antwort",
-      "since_last_same": "Neues Gespräch seit dem letzten Lauf dieser Aktion",
+      "since_last_any": "Neu Gesagtes seit der letzten Antwort",
+      "since_last_same": "Neu Gesagtes seit dem letzten Lauf dieser Aktion",
       "all": "Alles, was bisher gesagt wurde"
     },
     "chipLabel": "Transkriptumfang: {{label}}",
@@ -77,9 +77,9 @@
     "heading": "Die nächsten Antworten ausrichten auf",
     "minutesGroup": "Minuten",
     "lastMinutes": "Letzte {{minutes}} Minuten",
-    "customMinutes": "Eigene Minuten ({{min}} bis {{max}})",
+    "customMinutes": "Eigene Minutenzahl ({{min}} bis {{max}})",
     "min": "min",
-    "agentNote": "Die Live-Sitzung von {{agent}} enthält bereits das ganze Meeting, jede Anfrage sendet nur neue Zeilen. Dies sagt nur, worauf es sich konzentrieren soll.",
+    "agentNote": "Die Live-Sitzung von {{agent}} enthält bereits das ganze Meeting, jede Anfrage sendet nur neue Zeilen. Dies legt nur fest, worauf sich die Sitzung konzentrieren soll.",
     "settingsNote": "Das Fenster jeder Aktion wird unter <s>Einstellungen → KI-Aktionen</s> festgelegt.",
     "keep": "Für nächste Aktionen beibehalten",
     "help": {
@@ -180,7 +180,7 @@
       "panels": "Bereiche",
       "help": {
         "button": "Öffnet das Layoutmenü: Wählen Sie ein Layout, speichern Sie ein eigenes und zeigen oder verbergen Sie Bereiche.",
-        "preset": "Ordnet die Meeting-Bereiche in diesem Layout neu an. Ihre eigenen Layouts bleiben gespeichert.",
+        "preset": "Ordnet die Meeting-Bereiche nach diesem Layout neu an. Ihre eigenen Layouts bleiben gespeichert.",
         "lock": "Verhindert, dass Bereiche versehentlich gezogen oder in der Größe geändert werden. Erneut drücken zum Entsperren.",
         "unlock": "Erlaubt wieder, Bereiche zu ziehen und in der Größe zu ändern.",
         "reset": "Stellt die Bereiche im klassischen Layout wieder her: Transkript links, Assistent rechts.",
@@ -191,25 +191,25 @@
     "evenedOut": "Bereiche gleichmäßig verteilt"
   },
   "opacityIndicator": {
-    "opaque": "{{percent}} % deckend"
+    "opaque": "{{percent}} % deckend"
   },
   "noTranscript": {
-    "title": "Kein Transkript von {{who}}.",
-    "body": "NexQ hat {{seconds}} s Audio gehört, aber {{provider}} hat keinen Text zurückgegeben.",
+    "title": "Kein Transkript von „{{who}}“.",
+    "body": "NexQ hat {{seconds}} s Audio gehört, aber {{provider}} hat keinen Text zurückgegeben.",
     "you": "Ich",
     "them": "Andere",
-    "theProvider": "Der Anbieter",
+    "theProvider": "der Anbieter",
     "openDevLog": "Dev-Protokoll öffnen",
     "changeProvider": "Anbieter ändern",
-    "dismiss": "Transkriptwarnung für {{who}} ausblenden"
+    "dismiss": "Transkriptwarnung für „{{who}}“ ausblenden"
   },
   "speakerStats": {
     "speakers_one": "{{count}} Sprecher",
     "speakers_other": "{{count}} Sprecher",
     "none": "Noch keine Sprecher erfasst.",
     "justNow": "gerade eben",
-    "secondsAgo": "vor {{count}} s",
-    "minutesAgo": "vor {{count}} min",
+    "secondsAgo": "vor {{count}} s",
+    "minutesAgo": "vor {{count}} min",
     "wordsShort": "{{count}} W",
     "clickToRename": "{{name}} (zum Umbenennen klicken)"
   },
@@ -223,10 +223,10 @@
     "cancelFailed": "Das Erstellen konnte nicht abgebrochen werden",
     "generateFailed": "Die KI-Antwort konnte nicht erstellt werden",
     "sendFailed": "Die Frage konnte nicht gesendet werden",
-    "screenshotQueued": "Screenshot hinzugefügt. Fragen öffnet sich, wenn diese Antwort fertig ist.",
+    "screenshotQueued": "Screenshot hinzugefügt. „Fragen“ öffnet sich, wenn diese Antwort fertig ist.",
     "help": {
       "Assist": "Beantwortet die letzte Frage oder das letzte Thema anhand des aktuellen Transkripts und Ihrer Dokumente.",
-      "WhatToSay": "Schreibt, was Sie als Nächstes sagen könnten, in Ihrer eigenen Stimme und bereit zum Vorlesen.",
+      "WhatToSay": "Schreibt in Ihren eigenen Worten, was Sie als Nächstes sagen könnten, bereit zum Vorlesen.",
       "Shorten": "Kürzt die Antwort auf etwas, das Sie in unter 30 Sekunden sagen können.",
       "FollowUp": "Schlägt zwei oder drei Nachfragen vor, die Sie den anderen Personen stellen könnten.",
       "Recap": "Fasst das Meeting bisher zusammen: Themen, Entscheidungen und Aufgaben.",
@@ -273,7 +273,7 @@
       "bookmarks": "Lesezeichen",
       "callLog": "KI-Aufrufprotokoll",
       "devLog": "Dev-Protokoll",
-      "transparency": "Transparenz: {{percent}} % (wechseln)"
+      "transparency": "Transparenz: {{percent}} % (wechseln)"
     },
     "stealth": {
       "hiddenName": "Bei Bildschirmfreigabe ausgeblendet",
@@ -282,8 +282,8 @@
       "visibleAria": "Bei Bildschirmfreigabe sichtbar. Zum Ausblenden klicken ({{shortcut}})"
     },
     "transparency": {
-      "name": "Transparenz: {{percent}} %",
-      "aria": "Transparenz: {{percent}} % (zum Wechseln klicken)"
+      "name": "Transparenz: {{percent}} %",
+      "aria": "Transparenz: {{percent}} % (zum Wechseln klicken)"
     },
     "settings": "Einstellungen",
     "minimize": {
@@ -313,12 +313,12 @@
       "callLog": "Zeigt jede an die KI gesendete Anfrage mit Zeitangabe und Größe.",
       "devLog": "Zeigt technische Meldungen der App. Nützlich, wenn etwas nicht funktioniert.",
       "stealthHidden": "NexQ ist bei Bildschirmfreigaben und Aufzeichnungen ausgeblendet, und nur Sie sehen es. Klicken, um es wieder anzuzeigen.",
-      "stealthVisible": "Blendet dieses Fenster bei Bildschirmfreigaben und Aufzeichnungen aus, sodass nur Sie es sehen. Klicken, um es einzuschalten.",
+      "stealthVisible": "Blendet dieses Fenster bei Bildschirmfreigaben und Aufzeichnungen aus, sodass nur Sie es sehen. Klicken, um das Ausblenden einzuschalten.",
       "transparency": "Wechselt durch die Durchsichtigkeitsstufen dieses Fensters. Jeder Klick geht zur nächsten Stufe.",
       "settings": "Öffnet die Einstellungen. Ihr Meeting läuft weiter, und Sie kehren danach dorthin zurück.",
       "minimize": "Schiebt dieses Fenster aus dem Weg, ohne das Meeting zu beenden.",
       "minimizeStealth": "Blendet dieses Fenster aus, ohne das Dashboard zu zeigen, sodass auf einem freigegebenen Bildschirm nichts erscheint. Das Meeting läuft weiter.",
-      "translate": "Übersetzt neue Transkriptzeilen, sobald sie eintreffen. Wählen Sie Inline oder Beim Zeigen, um zu bestimmen, wo Sie sie lesen.",
+      "translate": "Übersetzt neue Transkriptzeilen, sobald sie eintreffen. Wählen Sie „Inline“ oder „Beim Zeigen“, um zu bestimmen, wo Sie sie lesen.",
       "inline": "Zeigt jede Übersetzung unter ihrer Zeile.",
       "hover": "Zeigt eine Übersetzung, wenn Sie auf ihre Zeile zeigen.",
       "translateAll": "Übersetzt jede frühere Zeile dieses Meetings, nicht nur neue.",
@@ -352,7 +352,7 @@
     "region": "Erkannte Fragen",
     "cardAnswered": "Frage: {{text}}. Beantwortet",
     "cardAssist": "Frage: {{text}}. Zum Helfen klicken",
-    "listening": "Es wird auf Fragen der Gegenseite gehört",
+    "listening": "Achtet auf Fragen der anderen Seite",
     "alreadyAnswered": "Bereits beantwortet",
     "getAssistance": "KI-Hilfe für diese Frage holen",
     "answered": "Beantwortet",
@@ -366,7 +366,7 @@
     }
   },
   "responseFormat": {
-    "seconds": "{{value}} s",
+    "seconds": "{{value}} s",
     "noNewTranscript": "kein neues Transkript seit der letzten Antwort",
     "newLinesSent_one": "{{count}} neue Transkriptzeile gesendet",
     "newLinesSent_other": "{{count}} neue Transkriptzeilen gesendet",
@@ -421,7 +421,7 @@
   "transcriptLine": {
     "selectLine": "Zeile von {{speaker}} um {{time}} auswählen",
     "clickToRename": "Zum Umbenennen klicken",
-    "confidence": "Sicherheit: {{percent}} %",
+    "confidence": "Sicherheit: {{percent}} %",
     "translating": "Wird übersetzt...",
     "bookmarkLine": "Lesezeichen für diese Zeile von {{speaker}} um {{time}} setzen",
     "removeBookmarkLine": "Lesezeichen von {{speaker}} um {{time}} entfernen",

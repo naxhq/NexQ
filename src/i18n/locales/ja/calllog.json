@@ -77,12 +77,12 @@
     "temperature": "温度: {{value}}"
   },
   "usage": {
-    "cached": "キャッシュ {{tokens}}",
-    "written": "書き込み {{tokens}}",
-    "in": "入力 {{tokens}}",
-    "inCached": "入力 {{tokens}}（{{cache}}）",
-    "out": "出力 {{tokens}}",
-    "outThinking": "出力 {{tokens}}（思考 {{thinking}}）"
+    "cached": "キャッシュ{{tokens}}",
+    "written": "書き込み{{tokens}}",
+    "in": "入力{{tokens}}",
+    "inCached": "入力{{tokens}}（{{cache}}）",
+    "out": "出力{{tokens}}",
+    "outThinking": "出力{{tokens}}（思考{{thinking}}）"
   },
   "prompt": {
     "view": {
@@ -104,10 +104,10 @@
     },
     "rag": {
       "chunkCount_other": "{{count}}個のチャンク",
-      "noneRelevant": "関連 0件",
+      "noneRelevant": "関連0件",
       "title": "RAGチャンク",
       "query": "クエリ:",
-      "chunkOf": "{{source}}（チャンク {{index}}）",
+      "chunkOf": "{{source}}（チャンク{{index}}）",
       "filtered_other": "{{count}}個のチャンクを除外（しきい値未満）",
       "noneFound": "関連するチャンクが見つかりません",
       "belowThreshold_other": "しきい値未満の候補: {{count}}件"
@@ -128,8 +128,8 @@
       "segments_other": "{{count}}個のセグメント",
       "transcript": "文字起こし",
       "question": "質問",
-      "confidence": "信頼度 {{percent}}%",
-      "detected": "検出",
+      "confidence": "信頼度{{percent}}%",
+      "detected": "検出済み",
       "toShorten": "短縮対象",
       "section": "セクション"
     },

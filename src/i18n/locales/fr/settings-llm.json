@@ -52,7 +52,7 @@
     },
     "custom": {
       "description": "Votre propre point de terminaison",
-      "help": "Tout serveur qui parle le format de chat OpenAI, comme un serveur que vous hébergez vous-même. Vous indiquez l'adresse et, si besoin, un jeton."
+      "help": "Tout serveur qui utilise le format de chat OpenAI, comme un serveur que vous hébergez vous-même. Vous indiquez l'adresse et, si besoin, un jeton."
     }
   },
   "viewing": {
@@ -150,7 +150,7 @@
       },
       "sort": {
         "label": "Trier par",
-        "help": "L'ordre de la liste ci-dessous. Les plus récents d'abord affiche les nouvelles versions en haut.",
+        "help": "L'ordre de la liste ci-dessous. Plus récents d'abord affiche les nouvelles versions en haut.",
         "newest": "Plus récents d'abord",
         "priceAsc": "Prix : bas → haut",
         "priceDesc": "Prix : haut → bas",

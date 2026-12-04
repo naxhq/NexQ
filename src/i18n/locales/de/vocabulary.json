@@ -90,7 +90,7 @@
     "duplicate": "doppelt",
     "invalid": "ungültig",
     "overLimit": "über dem Limit von {{max}}",
-    "rules": "Duplikate ignorieren Großbuchstaben. Leere Begriffe und Begriffe mit mehr als {{max}} Zeichen sind ungültig.",
+    "rules": "Bei Duplikaten wird die Groß- und Kleinschreibung ignoriert. Leere Begriffe und Begriffe mit mehr als {{max}} Zeichen sind ungültig.",
     "nothing": "Nichts hinzuzufügen",
     "confirm_one": "{{count}} Begriff hinzufügen",
     "confirm_other": "{{count}} Begriffe hinzufügen",

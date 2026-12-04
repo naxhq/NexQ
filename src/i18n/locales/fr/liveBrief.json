@@ -68,6 +68,6 @@
     "model": "Modèle",
     "limit": "Limite par réunion",
     "capOption": "{{amount}} jetons",
-    "limitHint": "À la limite, le briefing se met en pause et demande s'il faut continuer."
+    "limitHint": "Une fois la limite atteinte, le briefing se met en pause et demande s'il faut continuer."
   }
 }

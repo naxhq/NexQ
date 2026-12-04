@@ -91,7 +91,7 @@
     "chunks": "チャンクの合計",
     "tokens": "トークンの合計",
     "tokensValue": "約{{k}}k",
-    "lastIndexed": "最終インデックス",
+    "lastIndexed": "最終インデックス日時",
     "never": "なし",
     "progress": "{{done}}/{{total}}ファイル",
     "build": {

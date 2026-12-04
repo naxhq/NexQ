@@ -141,3 +141,48 @@ Score: 20 of 20 kept the meaning (100%). Settings paths in running text now use 
 | 18 | liveNotes:store.noMeeting | No meeting is running, so there is nothing to change. | Nenhuma reunião está em andamento, então não há nada para alterar. | No meeting is in progress, so there is nothing to change. | yes |
 | 19 | models:manager.toast.addedFilesOnly | Added "{{name}}" (Files only). It reads recordings; it cannot be used live. | "{{name}}" adicionado (Somente arquivos). Ele lê gravações; não pode ser usado ao vivo. | "{{name}}" added (Files only). It reads recordings; it cannot be used live. | yes |
 | 20 | vocabulary:engine.nemotronLocal | Nemotron on this PC | Nemotron neste PC | Nemotron on this PC | yes |
+
+
+## Full model review (3.4.0)
+
+Date: 2026-12-04. This is a model review, not a native review: no native speaker was involved. Every key of the Brazilian Portuguese catalogs (6660 keys, 31 catalogs) was read against its English text by an Opus-class reviewer, in six slices of about 1,100 keys each, with the termbase (style, terms, Settings tab labels) next to it. The reviewers checked meaning, termbase and label use, register, plurals, placeholders, untranslated text, punctuation, and the length of tight labels. A reviewer could only change a string that was wrong, unnatural or against the termbase; shared wording and termbase disagreements were collected as doubts and decided centrally.
+
+Result of the review slices: 6660 keys reviewed, 275 keys changed (4.1%). By category: meaning 19, term 16, plural 125, grammar 26, register 7, punctuation 17, length 2, wording 63.
+
+Central consistency pass (a script over the whole language, then a hand check):
+- No-break space between a number or placeholder and its unit (the termbase keeps `50%` without a space): 106 strings.
+- `row.restoreTarget_one` keeps `{{count}}` (checker rule).
+
+Automatic checks after the changes: `node scripts/i18n-check.mjs --strict-literals` reports 0 errors and 100% of the English keys; the Settings tab labels named in running text were checked against `settings:nav.tabs` for every language (no wrong label left; the remaining hits are the same words used as ordinary nouns).
+
+### Ten before and after examples
+
+| # | Key | Category | English | Before | After |
+|---|-----|----------|---------|--------|-------|
+| 1 | `connect:apps.copyHelp` | meaning | Copies the JSON to paste into this app yourself. Nothing is written for you. | Copia o JSON para você colar neste aplicativo. Nada é gravado por você. | Copia o JSON para você colar neste aplicativo. Nada é gravado automaticamente. |
+| 2 | `audio:autoDetect.thisProvider` | term | this speech-to-text provider | este provedor de fala para texto | este provedor de reconhecimento de fala |
+| 3 | `chat:removed.linkReferences_many` | plural | {{count}} link references | {{count}} referências de link | {{count}} de referências de link |
+| 4 | `chatContext:help.search` | grammar | Filters the list by meeting title. It only narrows the list, it does not change what is used. | Filtra a lista pelo título da reunião. Ela só reduz a lista e não muda o que é usado. | Filtra a lista pelo título da reunião. Isso só reduz a lista e não muda o que é usado. |
+| 5 | `help:mcp.body` | wording | A standard way for AI apps to connect to tools and data. NexQ can share your meetings with an AI app that supports it. | Uma forma padrão de aplicativos de IA se conectarem a ferramentas e dados. O NexQ pode compartilhar suas reuniões com um aplicativo de IA que a ofereça. | Uma forma padrão de aplicativos de IA se conectarem a ferramentas e dados. O NexQ pode compartilhar suas reuniões com um aplicativo de IA compatível. |
+| 6 | `audio:party.sourceLabel` | punctuation | {{side}} source | Fonte de {{side}} | Fonte de "{{side}}" |
+| 7 | `settings-ai:actions.new.openTip` | register | Create your own action with its own prompt | Crie sua própria ação com o próprio prompt | Criar sua própria ação, com um prompt próprio |
+| 8 | `settings-context:gemini.create.button` | length | Create Cache from Context Docs | Criar cache a partir dos documentos de contexto | Criar cache dos documentos de contexto |
+| 9 | `models:manager.idle.help` | meaning | A model stays loaded after a meeting so the next one starts fast. Longer uses more memory; Never keeps it until you quit. | Um modelo continua carregado depois de uma reunião para a próxima começar rápido. Mais tempo usa mais memória; Nunca o mantém até você sair. | Um modelo continua carregado depois de uma reunião para a próxima começar rápido. Mais tempo usa mais memória; com Nunca, ele fica carregado até você sair. |
+| 10 | `overlay:sideLanguage.speaks` | term | {{label}} speaks | {{label}} fala | Idioma falado por "{{label}}" |
+
+### What a native speaker should look at first
+
+- "Request" is translated three ways in backend: pedido (ai.*, chat.*), requisição (mcpCheck.*, import.*), solicitação (network.test*). Pick one across the language; suggest solicitação (Microsoft) or requisição for network/API errors.
+- "Try again" / "again" alternates between "novamente" and "de novo" (e.g. app.transcriptLinesUnsaved "Clique em Encerrar novamente" vs meeting.drainFailed "Pressione Encerrar de novo"). Also "Clique em" vs "Pressione" for the same End button. Decide one style centrally.
+- CLI is masculine ("o CLI de {{agent}}", "O Claude CLI"). Brazilian usage and Microsoft docs usually say "a CLI" (interface). Native check; change centrally if agreed.
+- "File a meeting in a workspace" is translated with Arquivar/arquivada across catalogs (backend:workspace.meetingNeedsHome, backend:workspace.meetingNotFiledHere, context:memory.suggestFromMeeting.fileFirst, launcher fileIn, workspace chip.filedIn/fileIn/filed_*, settings detection description). The same verb is the action Arq...
+- `calllog:filter.followUp`: Termbase action_followup "Acompanhamento" (and recap "Recapitulação") are 3-4x the English chips F/U and Recap (calllog filter/mode, common:actionNames). "Acompanhamento" also reads as monitoring, not follow-up questions. Native reviewer could consider "Follow-up" (common loan in pt-BR) or "Seguimento", and "Resumo rápido"/"R...
+- `common:retention.run.transcripts`: "Excluído: {{transcripts}}" and "Movido para a {{trash}}: {{recordings}}" use masculine singular before feminine plural nouns (transcrições, gravações). Label-colon style keeps it readable, but "Excluídas:"/"Movidas" or a neutral "Exclusão concluída:" may read better. Same for retention.run.meetings.
+- Quotation marks are mixed in pt-BR: straight "..." in most strings (e.g. launcher:setup.archivedNote, meetingTranscript:versions.deleteBody) but curly “...” in meeting:container.privateAsk.export.body and meeting:header.aiPrivateFailed. Pick one style for the whole language (Brazilian UI usually uses “ ”) and apply it centrally.
+- Running-text retry is split between 'Tente de novo' (backend 13, app 4, liveNotes store.unreadable/stopFailed...) and 'Tente novamente'. Termbase retry = 'Tentar novamente'; suggest 'Tente novamente' everywhere in one central pass.
+- Most other pt-BR plural _many keys across the catalogs also lack 'de' ({{count}} linhas...). I fixed the 25 in this chunk; the rest should be fixed the same way centrally.
+- 'Devolve/Devolver ... ao padrão/ao texto' is the shared pt-BR rendering of 'puts back/reset' (settings-ai actions.prompt.help and resetTip, settings-context advanced.reset.description and help, settings hotkeys.reset.help and the scenario reset helps, chatContext, liveNotes, meetingTranscript). Native UI usually says 'Restaur...
+- `settings-sources:intro`: EN: intro, guide.notes.slow.body and folder.switchHelp say 'Notes pill', but the meeting pill is titled 'Knowledge' (app.json pills.knowledge.title, settings-sources pills.knowledge). pt-BR copies EN as 'botão Notas'. Once EN is fixed, pt-BR should say 'botão Conhecimento'.
+- 'pill' is rendered as 'botão' in settings-sources (botão Notas, botão Ferramentas). No other pt-BR word for pill exists in the catalogs. Acceptable, but owner may prefer 'seletor' or keep 'botão' everywhere.
+- Shared clash: 'File (a meeting into a workspace)' is translated Arquivar everywhere (workspace.json fileIn, unfiled.*, launcher fileIn, backend, settings detection.startAs.description 'são arquivadas'), but Archive (a workspace) is also Arquivar/Arquivado (workspace.json:345, showArchived). Users cannot tell filing from archi...
+- `meeting:summary.tryAgain`: Summary tab button is 'Tentar de novo' while termbase retry and every other catalog use 'Tentar novamente'. settings:general.autoSummary.help quotes 'Tentar de novo' to match the button, so I left it. Suggest changing the button to 'Tentar novamente' and the help text with it.

@@ -11,10 +11,10 @@
     "countChats_one": "{{count}} chat",
     "countChats_many": "{{count}} de chats",
     "countChats_other": "{{count}} chats",
-    "sortManual": "Mon ordre",
+    "sortManual": "Ordre personnalisé",
     "sortName": "Nom",
     "sortActivity": "Dernière activité",
-    "sortMeetings": "Plus de réunions",
+    "sortMeetings": "Nombre de réunions",
     "title": "Espaces de travail",
     "subtitle_one": "{{count}} espace de travail. Chacun garde à part ses réunions, ses chats et ses fichiers.",
     "subtitle_many": "{{count}} d'espaces de travail. Chacun garde à part ses réunions, ses chats et ses fichiers.",
@@ -46,12 +46,12 @@
   },
   "clone": {
     "title": "Dupliquer {{name}}",
-    "description": "La copie démarre comme un jumeau de la configuration, pas de l'historique.",
+    "description": "La copie reprend la configuration, pas l'historique.",
     "cloning": "Duplication",
     "confirm": "Dupliquer l'espace de travail",
     "copiedLabel": "Ce qui est copié",
     "copiedTitle": "Copié",
-    "copiedBody": "La couleur, la description et les instructions. Aussi Utiliser Général, Garder à part et Démarre comme. Les fichiers, dossiers et outils que vous avez ajoutés, avec vos noms et vos épingles. Les points à aborder.",
+    "copiedBody": "La couleur, la description et les instructions. Les options Utiliser aussi Général, Garder à part et Démarre comme. Les fichiers, dossiers et outils que vous avez ajoutés, avec vos noms et vos épingles. Les points à aborder.",
     "notCopiedLabel": "Ce qui n'est pas copié",
     "notCopiedTitle": "Non copié",
     "notCopiedBody": "Les réunions, les chats et la mémoire. L'autorisation de rechercher dans le texte d'un dossier : autorisez-la à nouveau dans la copie. Elle ne devient pas l'espace par défaut.",
@@ -66,7 +66,7 @@
     "error": "Impossible d'estimer le contexte : {{error}}",
     "noticePins": "Les éléments épinglés peuvent utiliser un quart du budget. Certains seraient raccourcis ou laissés de côté.",
     "noticeMemory": "La mémoire enregistrée est limitée à {{tokens}} jetons. Une partie serait laissée de côté.",
-    "noticeInstructions": "Les instructions de l'espace de travail sont longues ; la fin serait coupée après {{tokens}} jetons.",
+    "noticeInstructions": "Les instructions de l'espace de travail sont longues ; la fin serait coupée après {{tokens}} jetons.",
     "summariesSent": "Résumés de réunions envoyés avec chaque question",
     "summariesSent_agent": "Une liste des réunions envoyée avec chaque question"
   },
@@ -85,7 +85,7 @@
     "filterMeetings": "Filtrer les réunions : toutes, favorites, avec résumé, en ligne ou en présentiel. Supprimer toutes les réunions se trouve aussi dans ce menu.",
     "chip": "Indique dans quel espace de travail cette réunion est classée. Ouvrez-le pour déplacer la réunion ou laisser les réponses utiliser aussi d'autres espaces de travail.",
     "moveMeeting": "Déplacer vers un espace de travail : classe cette réunion dans un autre espace de travail, pour que ses réponses utilisent les fichiers et les instructions de cet espace.",
-    "startMeeting": "Démarrer la réunion : ouvre une réunion dans cet espace de travail avec le mode audio et le scénario utilisés la dernière fois. Raccourci : {{shortcut}}."
+    "startMeeting": "Démarrer la réunion : ouvre une réunion dans cet espace de travail avec le mode audio et le scénario utilisés la dernière fois. Raccourci : {{shortcut}}."
   },
   "dbProblem": {
     "kind": {
@@ -123,7 +123,7 @@
     "details": "Détails : ",
     "restoreTitle": "Restaurer une copie",
     "copiesLabel": "Copies de vos réunions",
-    "noCopies": "Aucune copie n'a été trouvée. Votre propre fichier n'est pas touché et vous pouvez toujours ouvrir son dossier.",
+    "noCopies": "Aucune copie n'a été trouvée. Votre fichier reste intact et vous pouvez toujours ouvrir son dossier.",
     "installNewer": "Installer la version plus récente de NexQ",
     "tryAgain": "Réessayer",
     "openFolder": "Ouvrir le dossier de données",
@@ -139,7 +139,7 @@
       "restart": "Redémarrage",
       "open": "Ouverture",
       "restore": "Restauration",
-      "fresh": "Nouveau départ"
+      "fresh": "Démarrage à vide"
     }
   },
   "deleteWorkspace": {
@@ -186,9 +186,9 @@
     "items": "éléments",
     "showAllLabel": "Afficher les {{n}} {{noun}}",
     "showAll": "Afficher les {{n}}",
-    "search": "Rechercher dans {{noun}}",
+    "search": "Rechercher : {{noun}}",
     "noMatch": "Aucun résultat.",
-    "all": "Tous les {{noun}}"
+    "all": "Liste complète : {{noun}}"
   },
   "kind": {
     "document": "Document",
@@ -203,7 +203,7 @@
     "unreadable": "Illisible",
     "needsSignIn": "Connexion requise",
     "reading": "Lecture de son texte",
-    "indexingOf": "Indexation de {{done}} sur {{total}}",
+    "indexingOf": "Indexation : {{done}} sur {{total}}",
     "indexing": "Indexation",
     "updatedJustNow": "Mis à jour à l'instant",
     "indexedFiles_one": "Indexé · {{count}} fichier",
@@ -232,7 +232,7 @@
     "deleted_many": "{{count}} de réunions supprimées",
     "deleted_other": "{{count}} réunions supprimées",
     "nothing": "Il n'y avait rien à supprimer",
-    "partial_one": "{{deleted}} réunion supprimée sur {{count}}. {{failed}} n'ont pas pu être supprimées.",
+    "partial_one": "{{deleted}} réunion supprimée sur {{count}}. {{failed}} n'a pas pu être supprimée.",
     "partial_many": "{{deleted}} réunions supprimées sur {{count}}. {{failed}} n'ont pas pu être supprimées.",
     "partial_other": "{{deleted}} réunions supprimées sur {{count}}. {{failed}} n'ont pas pu être supprimées."
   },
@@ -254,7 +254,7 @@
     "editTitle": "Modifier la note",
     "addTitle": "Ajouter une note",
     "editDescription": "Chaque espace de travail qui utilise cette note voit la modification.",
-    "addDescription": "Collez des notes, un briefing ou un fil d'e-mails. Il est conservé comme note dans cet espace de travail.",
+    "addDescription": "Collez des notes, un briefing ou un fil d'e-mails. Le texte est conservé comme note dans cet espace de travail.",
     "save": "Enregistrer la note",
     "add": "Ajouter la note",
     "titleLabel": "Titre",
@@ -276,7 +276,7 @@
     "itemsNoun": "éléments de la bibliothèque",
     "failRemove": "Impossible de le retirer : {{error}}",
     "failRename": "Impossible de le renommer : {{error}}",
-    "failPin": "Impossible de changer l'épingle : {{error}}",
+    "failPin": "Impossible de modifier l'épinglage : {{error}}",
     "editNote": "Modifier la note",
     "indexAgain": "Réindexer",
     "indexedAgain": "{{title}} réindexé",
@@ -321,7 +321,7 @@
     "looking": "Consultation de la bibliothèque",
     "allAdded": "Tout ce qui est dans la bibliothèque est déjà dans cet espace de travail.",
     "kindNotIn": "{{kind}}, dans aucun espace de travail",
-    "kindUsedIn": "{{kind}}, utilisé dans {{where}}"
+    "kindUsedIn": "{{kind}}, dans {{where}}"
   },
   "skipped": {
     "title": "Ignorés dans {{folder}}",
@@ -330,7 +330,7 @@
   },
   "actions": {
     "fail": {
-      "pin": "Impossible de changer l'épingle : {{error}}",
+      "pin": "Impossible de modifier l'épinglage : {{error}}",
       "archive": "Impossible de l'archiver : {{error}}",
       "restore": "Impossible de le rétablir : {{error}}",
       "default": "Impossible de changer l'espace par défaut : {{error}}",
@@ -387,11 +387,11 @@
     "deleteConfirm_one": "Supprimer {{count}} réunion",
     "deleteConfirm_many": "Supprimer {{count}} de réunions",
     "deleteConfirm_other": "Supprimer {{count}} réunions",
-    "privateFailed": "Impossible de modifier l'usage de cette réunion par l'IA : {{error}}",
-    "keptOutOfAi": "Cette réunion est gardée hors de l'IA",
+    "privateFailed": "Impossible de modifier l'usage de cette réunion par l'IA : {{error}}",
+    "keptOutOfAi": "Cette réunion est tenue à l'écart de l'IA",
     "allowedForAi": "L'IA peut de nouveau utiliser cette réunion",
     "summaryStarted": "Rédaction du résumé en cours. Il est enregistré avec la réunion.",
-    "summaryFailed": "Impossible de rédiger le résumé : {{error}}"
+    "summaryFailed": "Impossible de rédiger le résumé : {{error}}"
   },
   "chip": {
     "noticeHome": "Les réponses utilisent désormais {{name}}. Ce qui a déjà été dit reste dans cet appel.",
@@ -433,7 +433,7 @@
     "listLabel": "Réunions non classées",
     "fileIn": "Classer dans…",
     "looking": "Recherche",
-    "nothingFound": "Rien trouvé",
+    "nothingFound": "Aucun résultat",
     "allFiled": "Tout est classé",
     "noMatch": "Aucune réunion non classée ne correspond.",
     "everyFiled": "Chaque réunion est dans un espace de travail.",
@@ -460,7 +460,7 @@
     "generalCount_many": "Général a {{count}} de fichiers et d'outils que vous pouvez utiliser ici. Ses réunions et ses chats restent dans Général.",
     "generalCount_other": "Général a {{count}} fichiers et outils que vous pouvez utiliser ici. Ses réunions et ses chats restent dans Général.",
     "nameRequired": "Donnez-lui un nom.",
-    "noPreset": "Aucun préréglage, utiliser le mien",
+    "noPreset": "Aucun préréglage, utiliser mes paramètres habituels",
     "titleGeneral": "Général",
     "titleSettings": "Paramètres de {{name}}",
     "description": "Un espace pour les réunions, les chats et les fichiers d'un travail, d'un client ou d'un cours, gardés à part du reste.",
@@ -471,7 +471,7 @@
     "noColour": "aucune couleur",
     "colour": "Couleur",
     "colourLabel": "Couleur de l'espace de travail",
-    "purpose": "À quoi il sert",
+    "purpose": "Objectif",
     "purposePlaceholder": "Facultatif, une ligne",
     "instructionsPlaceholder": "Comment travailler ici : qui sont les personnes, sur quoi se concentrer, le ton à adopter.",
     "instructionsHint": "Lues dans chaque réunion et chaque chat de cet espace de travail, après vos instructions générales.",
@@ -522,7 +522,7 @@
     "expandHelp": "Afficher l'en-tête complet",
     "expand": "Développer l'en-tête",
     "waveHelp": "Chaque barre représente une réunion, selon sa durée.",
-    "noMeetings": "Aucune réunion pour le moment. Chacune que vous tenez ici devient une barre.",
+    "noMeetings": "Aucune réunion pour le moment. Chaque réunion tenue ici devient une barre.",
     "unavailable": "Les espaces de travail ne sont pas disponibles pour le moment. Tout est dans Général et NexQ fonctionne comme avant.",
     "startHint": "{{mode}}, {{scenario}}",
     "customScenario": "scénario personnalisé"

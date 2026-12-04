@@ -3,7 +3,7 @@
     "speakers": {
       "label": "Distinguer les intervenants distants",
       "description": "Un seul réglage pour tous les moteurs, désormais dans Audio et appareils, sous Intervenants.",
-      "help": "Étiquette chaque personne de l'autre côté comme Intervenant 1, 2 et ainsi de suite. Il se règle une fois pour tous les moteurs, dans Audio et appareils, sous Intervenants.",
+      "help": "Étiquette chaque personne de l'autre partie comme Intervenant 1, 2 et ainsi de suite. Il se règle une fois pour tous les moteurs, dans Audio et appareils, sous Intervenants.",
       "open": "Ouvrir Audio et appareils"
     },
     "groqPrompt": {
@@ -58,7 +58,7 @@
     "idle": {
       "label": "Libérer les modèles de la mémoire après",
       "description": "Temps d'inactivité entre les réunions. Les modèles de réunion sont toujours libérés à la fin de la réunion.",
-      "help": "Un modèle reste chargé après une réunion pour que la suivante démarre vite. Plus long utilise plus de mémoire ; Jamais le garde jusqu'à ce que vous quittiez."
+      "help": "Un modèle reste chargé après une réunion pour que la suivante démarre vite. Un délai plus long utilise plus de mémoire ; Jamais le garde jusqu'à ce que vous quittiez."
     },
     "ratingAccuracy": "Précision",
     "ratingAccuracyHelp": "La précision de ce modèle, de 1 à 5 étoiles. Plus d'étoiles signifie moins d'erreurs dans le texte.",
@@ -122,7 +122,7 @@
     "none": "Aucun modèle trouvé pour ce filtre.",
     "loading": "Chargement des modèles…",
     "activeBanner": "Actif : {{name}}",
-    "size": "~{{size}} MB",
+    "size": "~{{size}} Mo",
     "downloadFailedFor": "Échec du téléchargement de {{model}}",
     "downloadFailed": "Échec du téléchargement : {{message}}",
     "unknownError": "Erreur inconnue",

@@ -4,7 +4,7 @@
     "current": "Actual",
     "contentLabel": "Contenido de la respuesta de IA",
     "historyLabel_one": "Historial, {{count}} respuesta",
-    "historyLabel_many": "Historial, {{count}} respuestas",
+    "historyLabel_many": "Historial, {{count}} de respuestas",
     "historyLabel_other": "Historial, {{count}} respuestas",
     "history": "Historial ·",
     "emptyHint": "Pulsa <k>{{key}}</k> para obtener ayuda de la IA",
@@ -62,7 +62,7 @@
       "since_last_any": "Desde la última respuesta",
       "since_last_same": "Desde la última vez de la misma acción",
       "all": "Toda la reunión",
-      "minutes": "Últimos {{minutes}} min"
+      "minutes": "Últimos {{minutes}} min"
     },
     "hint": {
       "default": "La ventana de transcripción propia de cada acción",
@@ -94,10 +94,10 @@
     "unlock": "Desbloquear diseño",
     "unlocked": "Diseño desbloqueado",
     "collapse": "Contraer a una tira",
-    "collapsed": "{{title}} contraído",
+    "collapsed": "Panel {{title}} contraído",
     "hide": "Ocultar {{title}}",
-    "hidden": "{{title}} oculto",
-    "expanded": "{{title}} expandido",
+    "hidden": "Panel {{title}} oculto",
+    "expanded": "Panel {{title}} expandido",
     "expand": "Expandir el panel {{panels}}",
     "tabList": "Paneles de {{title}}",
     "tip": {
@@ -160,7 +160,7 @@
     },
     "preview": {
       "groups_one": "{{count}} grupo de paneles",
-      "groups_many": "{{count}} grupos de paneles",
+      "groups_many": "{{count}} de grupos de paneles",
       "groups_other": "{{count}} grupos de paneles"
     },
     "menu": {
@@ -193,11 +193,11 @@
     "evenedOut": "Paneles igualados"
   },
   "opacityIndicator": {
-    "opaque": "{{percent}} % opaco"
+    "opaque": "{{percent}} % opaco"
   },
   "noTranscript": {
     "title": "Sin transcripción: {{who}}.",
-    "body": "NexQ ha oído {{seconds}} s de audio, pero {{provider}} no ha devuelto ningún texto.",
+    "body": "NexQ ha oído {{seconds}} s de audio, pero {{provider}} no ha devuelto ningún texto.",
     "you": "Tú",
     "them": "Otros",
     "theProvider": "El proveedor",
@@ -207,17 +207,17 @@
   },
   "speakerStats": {
     "speakers_one": "{{count}} hablante",
-    "speakers_many": "{{count}} hablantes",
+    "speakers_many": "{{count}} de hablantes",
     "speakers_other": "{{count}} hablantes",
-    "none": "Todavía no se sigue a ningún hablante.",
+    "none": "Todavía no hay hablantes registrados.",
     "justNow": "ahora mismo",
-    "secondsAgo": "hace {{count}} s",
-    "minutesAgo": "hace {{count}} min",
+    "secondsAgo": "hace {{count}} s",
+    "minutesAgo": "hace {{count}} min",
     "wordsShort": "{{count}} pal.",
     "clickToRename": "{{name}} (haz clic para cambiar el nombre)"
   },
   "chapter": {
-    "separator": "Capítulo a las {{time}}: {{title}}"
+    "separator": "Capítulo en {{time}}: {{title}}"
   },
   "modeButtons": {
     "ask": "Hacer una pregunta",
@@ -276,7 +276,7 @@
       "bookmarks": "Marcadores",
       "callLog": "Registro de llamadas de IA",
       "devLog": "Registro de desarrollo",
-      "transparency": "Transparencia: {{percent}} % (cambiar)"
+      "transparency": "Transparencia: {{percent}} % (cambiar)"
     },
     "stealth": {
       "hiddenName": "Oculto al compartir pantalla",
@@ -285,8 +285,8 @@
       "visibleAria": "Visible al compartir pantalla. Haz clic para ocultar ({{shortcut}})"
     },
     "transparency": {
-      "name": "Transparencia: {{percent}} %",
-      "aria": "Transparencia: {{percent}} % (haz clic para cambiar)"
+      "name": "Transparencia: {{percent}} %",
+      "aria": "Transparencia: {{percent}} % (haz clic para cambiar)"
     },
     "settings": "Configuración",
     "minimize": {
@@ -297,7 +297,7 @@
     },
     "translate": "Traducir",
     "toggleTranslate": "Activar o desactivar la traducción automática",
-    "inline": "En línea",
+    "inline": "Integrada",
     "hover": "Al pasar el cursor",
     "translateAll": "Traducir todo",
     "translating": "Traduciendo...",
@@ -307,8 +307,8 @@
     "help": {
       "muteYou": "Deja de transcribir tu micrófono. Púlsalo de nuevo para volver a activarlo.",
       "unmuteYou": "Vuelve a transcribir tu micrófono.",
-      "muteThem": "Deja de transcribir el audio del otro lado. Púlsalo de nuevo para volver a activarlo.",
-      "unmuteThem": "Vuelve a transcribir el audio del otro lado.",
+      "muteThem": "Deja de transcribir el audio de la otra parte. Púlsalo de nuevo para volver a activarlo.",
+      "unmuteThem": "Vuelve a transcribir el audio de la otra parte.",
       "focus": "Recorre tres vistas: ambos paneles uno junto a otro, solo el panel de IA y solo la transcripción.",
       "more": "Abre las demás opciones de vista: estadísticas de hablantes, marcadores, registro de llamadas de IA, registro de desarrollo y transparencia.",
       "stats": "Muestra cuánto ha hablado cada persona en esta reunión.",
@@ -321,7 +321,7 @@
       "settings": "Abre Configuración. Tu reunión sigue en marcha y vuelves a ella después.",
       "minimize": "Aparta esta ventana sin finalizar la reunión.",
       "minimizeStealth": "Oculta esta ventana sin mostrar el panel, así que no aparece nada en una pantalla compartida. La reunión sigue en marcha.",
-      "translate": "Traduce las líneas nuevas de la transcripción según llegan. Elige En línea o Al pasar el cursor para decidir dónde las lees.",
+      "translate": "Traduce las líneas nuevas de la transcripción según llegan. Elige Integrada o Al pasar el cursor para decidir dónde las lees.",
       "inline": "Muestra cada traducción bajo su línea.",
       "hover": "Muestra una traducción cuando apuntas a su línea.",
       "translateAll": "Traduce todas las líneas anteriores de esta reunión, no solo las nuevas.",
@@ -340,7 +340,7 @@
     "anotherWorkspace": "Otro espacio de trabajo",
     "firstNoteTitle": "Puntos a tratar",
     "allSaid": "Todo dicho",
-    "leftToSay": "Quedan {{count}} por decir",
+    "leftToSay": "Por decir: {{count}}",
     "untitled": "Nota sin título",
     "editedForMeeting": "editada para esta reunión",
     "editNote": "Editar esta nota",
@@ -369,13 +369,13 @@
     }
   },
   "responseFormat": {
-    "seconds": "{{value}} s",
+    "seconds": "{{value}} s",
     "noNewTranscript": "sin transcripción nueva desde la última respuesta",
     "newLinesSent_one": "{{count}} línea nueva de la transcripción enviada",
-    "newLinesSent_many": "{{count}} líneas nuevas de la transcripción enviadas",
+    "newLinesSent_many": "{{count}} de líneas nuevas de la transcripción enviadas",
     "newLinesSent_other": "{{count}} líneas nuevas de la transcripción enviadas",
     "lines_one": "{{count}} línea de la transcripción",
-    "lines_many": "{{count}} líneas de la transcripción",
+    "lines_many": "{{count}} de líneas de la transcripción",
     "lines_other": "{{count}} líneas de la transcripción"
   },
   "responseHistory": {
@@ -424,12 +424,12 @@
     "restarting": "Reiniciando: {{label}}…"
   },
   "transcriptLine": {
-    "selectLine": "Seleccionar la línea de {{speaker}} a las {{time}}",
+    "selectLine": "Seleccionar la línea de {{speaker}} en {{time}}",
     "clickToRename": "Haz clic para cambiar el nombre",
-    "confidence": "Confianza: {{percent}} %",
+    "confidence": "Confianza: {{percent}} %",
     "translating": "Traduciendo...",
-    "bookmarkLine": "Marcar esta línea de {{speaker}} a las {{time}}",
-    "removeBookmarkLine": "Quitar el marcador de {{speaker}} a las {{time}}",
+    "bookmarkLine": "Marcar esta línea de {{speaker}} en {{time}}",
+    "removeBookmarkLine": "Quitar el marcador de {{speaker}} en {{time}}",
     "help": {
       "bookmark": "Guarda esta línea en tus marcadores para que la encuentres de nuevo. Pulsa B para marcar la última línea.",
       "removeBookmark": "Quita el marcador de esta línea."
@@ -442,7 +442,7 @@
     "roomTooltip": "STT (Sala): {{engine}}",
     "switchFailed": "No se pudo cambiar el proveedor de IA: {{error}}",
     "speakersDetected_one": "{{count}} hablante detectado",
-    "speakersDetected_many": "{{count}} hablantes detectados",
+    "speakersDetected_many": "{{count}} de hablantes detectados",
     "speakersDetected_other": "{{count}} hablantes detectados",
     "updateAria": "Ver las novedades de la v{{version}} e instalarla",
     "updateReady": "Actualización lista · v{{version}}",
@@ -482,7 +482,7 @@
     "searchPlaceholder": "Buscar en la transcripción...",
     "search": "Buscar en la transcripción",
     "matches_one": "{{count}} coincidencia",
-    "matches_many": "{{count}} coincidencias",
+    "matches_many": "{{count}} de coincidencias",
     "matches_other": "{{count}} coincidencias",
     "clearSearch": "Borrar búsqueda",
     "text": "Texto",

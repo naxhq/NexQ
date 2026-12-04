@@ -16,7 +16,7 @@
   },
   "provider": {
     "title": "Mecanismo de reconhecimento de fala",
-    "description": "O mecanismo que ouve você. O outro lado escolhe o mecanismo dele em Áudio e dispositivos.",
+    "description": "O mecanismo que ouve você. O mecanismo do outro lado é escolhido em Áudio e dispositivos.",
     "groups": {
       "device": {
         "label": "Neste computador",
@@ -62,7 +62,7 @@
     },
     "parakeet_tdt": {
       "description": "Melhor precisão, offline, multilíngue",
-      "help": "O modelo Parakeet da NVIDIA rodando neste PC. A escolha no dispositivo mais precisa e mais rápida, e precisa de um download."
+      "help": "O modelo Parakeet da NVIDIA rodando neste PC. É a opção local mais precisa e mais rápida, e requer um download."
     },
     "deepgram": {
       "description": "Streaming em tempo real, melhor qualidade",
@@ -81,7 +81,7 @@
       "help": "O modelo de streaming MAI-Transcribe-2 da Microsoft, em versão prévia pública. Precisa da chave e da região de um recurso do Speech e não distingue falantes."
     },
     "groq_whisper": {
-      "description": "Inferência do Whisper ultrarrápida",
+      "description": "Inferência ultrarrápida do Whisper",
       "help": "O Whisper nos servidores rápidos do Groq, enviado em lotes curtos. Barato e preciso, mas as palavras aparecem alguns segundos depois."
     },
     "cartesia": {
@@ -90,7 +90,7 @@
     },
     "gigaam": {
       "description": "Russo e inglês, ao vivo, offline",
-      "help": "Um modelo de streaming para russo e inglês que roda neste PC, então o áudio fica aqui e as palavras aparecem enquanto se fala. Grátis, mas você baixa o modelo antes (cerca de 250 MB)."
+      "help": "Um modelo de streaming para russo e inglês que roda neste PC, então o áudio fica aqui e as palavras aparecem enquanto se fala. Grátis, mas você baixa o modelo antes (cerca de 250 MB)."
     }
   },
   "models": {
@@ -208,7 +208,7 @@
     "testing": "Testando...",
     "noModel": "Nenhum modelo baixado. Baixe um modelo abaixo primeiro.",
     "readyModels_one": "Pronto: {{count}} modelo disponível",
-    "readyModels_many": "Pronto: {{count}} modelos disponíveis",
+    "readyModels_many": "Pronto: {{count}} de modelos disponíveis",
     "readyModels_other": "Pronto: {{count}} modelos disponíveis",
     "ready": "Pronto",
     "failed": "Falha na conexão"
@@ -217,33 +217,33 @@
     "label": "Duração da pausa para nova linha",
     "description": "Inicia uma nova linha de transcrição depois que nenhuma palavra é ouvida por este tempo. Vale para todos os provedores de STT.",
     "help": "Valores menores geram mais linhas, mais curtas; valores maiores geram parágrafos mais longos. É igual para todos os mecanismos.",
-    "default": "3,0 s",
-    "short": "0,5 s (mais linhas)",
-    "long": "5,0 s (parágrafos mais longos)",
-    "seconds": "{{value}} s"
+    "default": "3,0 s",
+    "short": "0,5 s (mais linhas)",
+    "long": "5,0 s (parágrafos mais longos)",
+    "seconds": "{{value}} s"
   },
   "dualPass": {
     "title": "Ajuste da transcrição",
-    "description": "Dois passos: um passo rápido mostra as palavras na hora e depois um passo de correção as refina. As alterações valem na hora.",
+    "description": "Duas passagens: uma passagem rápida mostra as palavras na hora e depois uma passagem de correção as refina. As alterações valem na hora.",
     "fast": {
-      "label": "Intervalo do passo rápido",
+      "label": "Intervalo da passagem rápida",
       "description": "Menor = palavras mais rápidas, mas menos precisas",
-      "help": "Com que frequência o passo rápido mostra palavras novas. Menor mostra as palavras mais cedo, mas elas ficam menos precisas até o passo de correção firmá-las.",
-      "default": "1,0 s"
+      "help": "Com que frequência a passagem rápida mostra palavras novas. Menor mostra as palavras mais cedo, mas elas ficam menos precisas até a passagem de correção consolidá-las.",
+      "default": "1,0 s"
     },
     "correction": {
       "label": "Intervalo de correção",
       "description": "Maior = mais contexto para a correção",
-      "help": "Quanta fala o passo de correção examina de uma vez. Maior dá mais contexto e um texto melhor, mas as correções chegam mais tarde.",
-      "default": "3,0 s"
+      "help": "Quanta fala a passagem de correção examina de uma vez. Maior dá mais contexto e um texto melhor, mas as correções chegam mais tarde.",
+      "default": "3,0 s"
     },
     "pause": {
       "label": "Pausa para nova linha",
       "description": "Silêncio antes de iniciar uma nova linha de transcrição",
       "help": "Quanto tempo as pessoas precisam ficar em silêncio para as próximas palavras iniciarem uma nova linha, só para o Whisper.cpp.",
-      "default": "1,5 s"
+      "default": "1,5 s"
     },
-    "seconds": "{{value}} s"
+    "seconds": "{{value}} s"
   },
   "deepgram": {
     "title": "Configurações do Deepgram",
@@ -276,7 +276,7 @@
       }
     },
     "flux": {
-      "main": "O Flux avisa o NexQ quando cada pessoa terminou de falar, então a Resposta automática responde na hora em vez de esperar 1,5 s, e pode começar diante de um provável fim.",
+      "main": "O Flux avisa o NexQ quando cada pessoa terminou de falar, então a Resposta automática responde na hora em vez de esperar 1,5 s, e pode começar quando a fala provavelmente terminou.",
       "caveat": "Ele não distingue falantes. O NexQ envia silêncio a ele, então o tempo em silêncio conta no uso do Deepgram. O tempo silenciado não conta: silenciar fecha o stream."
     },
     "smartFormat": {
@@ -288,7 +288,7 @@
     "interim": {
       "label": "Resultados intermediários",
       "description": "Mostra transcrições parciais enquanto você fala (sensação de menor latência)",
-      "help": "Mostra as palavras enquanto alguém ainda está falando e depois as firma. Desative para ver só as frases concluídas.",
+      "help": "Mostra as palavras enquanto alguém ainda está falando e depois as consolida. Desative para ver só as frases concluídas.",
       "default": "Ativados"
     },
     "punctuate": {
@@ -307,16 +307,16 @@
       "label": "Detecção de fim de frase",
       "description": "Quanto tempo de pausa encerra uma frase",
       "help": "Quanto silêncio o Deepgram espera antes de tratar as palavras como uma frase concluída. Menor responde mais rápido, mas pode cortar as pessoas no meio do raciocínio.",
-      "default": "Ativada, 300 ms",
+      "default": "Ativada, 300 ms",
       "off": "Desativada, vale a detecção de fim de frase padrão do servidor",
       "threshold": {
         "label": "Limite de silêncio",
-        "description": "Devolve a transcrição quando esta quantidade de silêncio é detectada. De 10 a 999 ms dá os melhores resultados.",
+        "description": "Devolve a transcrição quando esta quantidade de silêncio é detectada. De 10 a 999 ms dá os melhores resultados.",
         "help": "A duração da pausa que encerra uma frase. Menor é mais rápido e pode dividir frases; maior espera mais e as mantém inteiras.",
-        "default": "300 ms",
-        "fast": "10 ms (rápido)",
-        "slow": "2000 ms (lento)",
-        "ms": "{{value}} ms"
+        "default": "300 ms",
+        "fast": "10 ms (rápido)",
+        "slow": "2000 ms (lento)",
+        "ms": "{{value}} ms"
       }
     },
     "advanced": {
@@ -389,12 +389,12 @@
     },
     "batch": {
       "label": "Duração do lote",
-      "description": "O áudio é coletado por {{secs}} s antes de cada solicitação, então espere cerca de {{min}} a {{max}} s de atraso no total. Mínimo cobrado: 10 s.",
+      "description": "O áudio é coletado por {{secs}} s antes de cada solicitação, então espere cerca de {{min}} a {{max}} s de atraso no total. Mínimo cobrado: 10 s.",
       "help": "Quanto áudio vai ao Groq de uma vez. Menor mostra as palavras mais cedo, mas dá ao Whisper menos contexto; maior é mais lento e mais preciso.",
-      "default": "5,0 s",
-      "fast": "2 s (rápido, menos contexto)",
-      "slow": "15 s (lento, mais contexto)",
-      "seconds": "{{value}} s"
+      "default": "5,0 s",
+      "fast": "2 s (rápido, menos contexto)",
+      "slow": "15 s (lento, mais contexto)",
+      "seconds": "{{value}} s"
     },
     "advanced": {
       "show": "Configurações avançadas",
@@ -434,15 +434,15 @@
     "presets": {
       "default": {
         "label": "Padrão",
-        "description": "Equilibrado: modelo rápido, lotes de 5 s"
+        "description": "Equilibrado: modelo rápido, lotes de 5 s"
       },
       "low_latency": {
         "label": "Baixa latência",
-        "description": "Lotes mais curtos, de 3 s, para um retorno mais rápido"
+        "description": "Lotes mais curtos, de 3 s, para um retorno mais rápido"
       },
       "high_accuracy": {
         "label": "Alta precisão",
-        "description": "Melhor modelo, lotes mais longos, de 8 s, para dar contexto"
+        "description": "Melhor modelo, lotes mais longos, de 8 s, para dar contexto"
       },
       "verbose": {
         "label": "Detalhado",

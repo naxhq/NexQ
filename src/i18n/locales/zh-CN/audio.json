@@ -102,7 +102,7 @@
     "youTip": "将此设备用作“你”的来源。",
     "themTip": "将此设备用于“对方”。麦克风按麦克风收听，输出设备按此电脑的声音收听。",
     "appThemTip": "“对方”只收听此应用。",
-    "chipName": "{{side}}: {{name}}",
+    "chipName": "{{side}}：{{name}}",
     "autoNote": "“对方”跟随 NexQ 找到的通话应用。",
     "noDevices": "未找到设备"
   },
@@ -132,7 +132,7 @@
     "inPersonNote": "线下会议不使用此项：现场只有一个麦克风。",
     "outputLabel": "扬声器或耳机",
     "appLabel": "应用",
-    "appHelp": "自动查找通话应用会跟随 NexQ 识别到的通话（Zoom、Teams、浏览器标签页），没有通话时则使用所有声音。NexQ 重启后会再次查找该应用。",
+    "appHelp": "“通话应用，自动查找”会跟随 NexQ 识别到的通话（Zoom、Teams、浏览器标签页），没有通话时则使用所有声音。NexQ 重启后会再次查找该应用。",
     "micLabel": "麦克风",
     "micHelp": "承载对方声音的麦克风，例如现场麦克风或虚拟线缆。",
     "noApps": "没有通话应用在运行，也没有其他应用在播放声音。请先启动应用，然后在此选择它。",
@@ -188,7 +188,7 @@
     "switchDescription": "把对方的每个声音依次命名为说话人 1、说话人 2 等。你可以随时重命名它们。你自己的声音始终标为“你”。",
     "off": "关",
     "howLabel": "方式",
-    "howHelp": "“最佳可用”会在语音引擎能做到时交给它（Deepgram Nova），否则用此电脑。“仅在此电脑上”绝不询问在线服务。",
+    "howHelp": "“最佳可用”会在语音引擎能做到时交给它（Deepgram Nova），否则用此电脑。“仅在此电脑上”绝不使用在线服务。",
     "best": "最佳可用",
     "local": "仅在此电脑上",
     "sideThem": "对方",
@@ -252,13 +252,13 @@
     "gigaam": "GigaAM Streaming 仅能转录俄语和英语。请为此来源选择俄语或英语，或选择其他提供商。"
   },
   "autoDetect": {
-    "refusal": "自动检测不适用于 {{name}}（用于{{side}}）。{{advice}}",
+    "refusal": "自动检测不适用于 {{name}}（用于“{{side}}”）。{{advice}}",
     "adviceDefault": "请为该方选择 Deepgram Nova-3、Parakeet TDT 0.6B v3、Groq Whisper 或 Whisper API，或选择一种语言。",
     "adviceWhisper": "请选择多语言 Whisper 模型（Tiny、Base、Small、Medium 或 Large v3 Turbo），或选择一种语言。",
     "thisProvider": "此语音转文字提供商",
     "thisModel": "（此模型）",
     "whisperModel": "Whisper 模型 {{model}}",
     "whisperSelected": "所选 Whisper 模型",
-    "notTranscribed": "不会转录{{side}}：{{name}} 无法检测语言。请在“音频和设备”中更改，或选择一种语言。"
+    "notTranscribed": "不会转录“{{side}}”：{{name}} 无法检测语言。请在“音频和设备”中更改，或选择一种语言。"
   }
 }

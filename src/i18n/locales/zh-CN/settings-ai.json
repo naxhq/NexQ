@@ -128,7 +128,7 @@
     },
     "prompt": {
       "label": "系统提示词",
-      "help": "AI 为此操作收到的长期指令。编辑它可以改变此操作的行为；“重置”会恢复内置文本。",
+      "help": "AI 为此操作收到的固定指令。编辑它可以改变此操作的行为；“重置”会恢复内置文本。",
       "reset": "重置",
       "resetTip": "恢复内置提示词"
     },
@@ -185,7 +185,7 @@
       "name": {
         "label": "操作名称",
         "placeholder": "操作名称",
-        "help": "你的操作的简短名称。它也会成为它的模式 ID。"
+        "help": "操作的简短名称，也会用作它的模式 ID。"
       },
       "prompt": {
         "label": "系统提示词",
@@ -200,7 +200,7 @@
   },
   "preview": {
     "title": "提示词预览",
-    "subtitle": "{{name}}，{{mode}}模式",
+    "subtitle": "{{name}}，{{mode}} 模式",
     "close": "关闭",
     "closeTip": "关闭预览（Esc）",
     "systemPrompt": "系统提示词",

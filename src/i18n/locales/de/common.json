@@ -3,7 +3,7 @@
     "about": "Über {{label}}",
     "default": "Standard: {{value}}",
     "learnMore": "Mehr erfahren",
-    "learnMoreAbout": "Mehr erfahren über {{label}}"
+    "learnMoreAbout": "Mehr über {{label}} erfahren"
   },
   "on": "Ein",
   "off": "Aus",

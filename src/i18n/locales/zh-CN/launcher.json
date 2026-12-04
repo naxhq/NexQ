@@ -53,7 +53,7 @@
     "errors": {
       "file": "请先选择一个录音。",
       "when": "请输入录音的日期和时间。",
-      "future": "日期在未来。",
+      "future": "该日期晚于当前时间。",
       "title": "标题超过了 {{max}} 个字符。",
       "workspace": "请选择一个工作区。",
       "language": "请选择录音的语言。",
@@ -73,7 +73,7 @@
       "remove": "从列表中移除 {{title}}",
       "cancel": "取消",
       "progressLabel": "{{title}} 的进度",
-      "listLabel": "进行中的录音"
+      "listLabel": "正在处理的录音"
     },
     "drop": {
       "oneAtATime": "一次只能处理一个录音：已打开第一个。其余的请在它完成后再添加。",
@@ -203,7 +203,7 @@
     "scenario": "场景",
     "audioMode": "音频模式",
     "onlineHint": "麦克风 + 系统音频",
-    "inPersonHint": "仅麦克风，共用现场",
+    "inPersonHint": "仅麦克风，同一房间",
     "recordAudio": "录制音频",
     "recordHint": "保存为文件以便回放",
     "recordAudioLabel": "录制音频",
@@ -219,7 +219,7 @@
     "startFailedShort": "无法开始",
     "meetingStarted": "会议已开始",
     "newMeetingStarted": "新会议已开始",
-    "saveFailed": "无法完成保存会议，因此没有开始新会议",
+    "saveFailed": "会议未能保存完成，因此没有开始新会议",
     "returnToMeeting": "返回会议",
     "settings": "设置（{{shortcut}}）",
     "settingsName": "设置",

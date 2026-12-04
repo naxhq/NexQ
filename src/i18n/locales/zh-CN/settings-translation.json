@@ -28,7 +28,7 @@
       "help": "请你当前的 AI 提供商来翻译，所以无需额外的密钥。它会消耗该提供商的 Token，文本会发送到该 AI 运行的地方。"
     },
     "microsoft": {
-      "description": "179 种语言 · 每月免费 2M",
+      "description": "179 种语言 · 每月免费 200 万字符",
       "help": "把转录文本发送给 Microsoft Translator。需要 API 密钥和 Azure 区域；免费额度每月约 200 万个字符。"
     },
     "google": {
@@ -36,7 +36,7 @@
       "help": "把转录文本发送给 Google Translate。需要 API 密钥；Google 每月提供少量免费额度。"
     },
     "deepl": {
-      "description": "31 种语言 · 每月免费 500K",
+      "description": "31 种语言 · 每月免费 50 万字符",
       "help": "把转录文本发送给 DeepL。需要 API 密钥；免费额度每月 50 万个字符。"
     }
   },

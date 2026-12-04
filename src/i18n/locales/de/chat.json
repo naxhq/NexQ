@@ -9,11 +9,11 @@
     "decided": "Was haben wir in „{{title}}“ entschieden?",
     "promised": "Was habe ich {{name}} versprochen?",
     "stillOpen": "Was ist bei {{title}} noch offen?",
-    "summarize": "Fasse „{{title}}“ in fünf Zeilen zusammen.",
+    "summarize": "„{{title}}“ in fünf Zeilen zusammenfassen.",
     "lastAsked": "Worum hat {{name}} mich zuletzt gebeten?",
-    "cameUp": "Was kam in „{{title}}“ zur Sprache, ohne dass ich nachgehakt habe?",
+    "cameUp": "Welche Punkte aus „{{title}}“ habe ich noch nicht weiterverfolgt?",
     "workspaceFallback": "Arbeitsbereich",
-    "tryAsking": "Probieren Sie eine Frage"
+    "tryAsking": "Beispielfragen"
   },
   "announcer": {
     "answering": "Antwortet",
@@ -29,7 +29,7 @@
   "capabilities": {
     "oneOff": "{{tool}} ist aus",
     "manyOff": "{{count}} Werkzeuge sind aus",
-    "listLabel": "Werkzeuge, die aus sind"
+    "listLabel": "Ausgeschaltete Werkzeuge"
   },
   "removedItem": "Entfernter Eintrag",
   "depth": {
@@ -48,8 +48,8 @@
         "noLimit": "Für die meisten Fragen. Es hört auf, wenn nichts Relevantes mehr kommt."
       },
       "deep": {
-        "withLimit": "Sucht breit, bis zu {{n}} Tokens. Langsamer und teurer.",
-        "noLimit": "Sucht breit. Langsamer und teurer."
+        "withLimit": "Sucht umfassend, bis zu {{n}} Tokens. Langsamer und teurer.",
+        "noLimit": "Sucht umfassend. Langsamer und teurer."
       }
     }
   },
@@ -125,10 +125,10 @@
     "stop": "Beenden",
     "stopping": "Wird beendet",
     "ask": "Fragen",
-    "label": "Zu diesem Arbeitsbereich fragen",
+    "label": "Frage zu diesem Arbeitsbereich",
     "placeholder": "Fragen zu Ihren Meetings, Dokumenten und Notizen",
     "placeholderFollowUp": "Nachfrage stellen",
-    "hint": "Enter sendet. Shift und Enter fügt eine Zeile hinzu.",
+    "hint": "Enter sendet. Shift und Enter fügen eine Zeile hinzu.",
     "meetingRunning": "Ein Meeting läuft. Antworten hier kommen nacheinander an die Reihe, damit Live-Antworten schnell bleiben.",
     "waitingForOther": "Eine andere Antwort wird noch geschrieben. Ihre kann starten, sobald sie fertig ist.",
     "noAskBeforeTool": "{{provider}} kann noch nicht nachfragen, bevor es ein Werkzeug ausführt. {{tools}}; es liest weiterhin Ordner und antwortet aus Ihren Meetings.",
@@ -144,24 +144,24 @@
     "hideArguments": "Argumente ausblenden",
     "showArguments": "Argumente anzeigen",
     "truncated": "Es wird nicht alles angezeigt: Diese Argumente wurden gekürzt. Lehnen Sie ab, wenn Sie nicht sicher sind.",
-    "redacted": "Geheimnisse sind in diesen Argumenten verborgen, daher entspricht dies nicht genau dem, was ausgeführt wird.",
+    "redacted": "Geheime Angaben sind in diesen Argumenten ausgeblendet, daher entspricht dies nicht genau dem, was ausgeführt wird.",
     "exactArguments": "Genaue Argumente",
     "allowOnce": "Einmal zulassen",
     "deny": "Ablehnen",
     "secondsLeft_one": "Noch {{count}} Sekunde",
     "secondsLeft_other": "Noch {{count}} Sekunden",
     "sending": "Wird gesendet",
-    "deniedIn": "Wird in {{seconds}} s automatisch abgelehnt",
+    "deniedIn": "Wird in {{seconds}} s automatisch abgelehnt",
     "result": {
       "allowed": "Einmal zugelassen.",
       "denied": "Abgelehnt.",
-      "expired": "Keine Antwort in {{seconds}} Sekunden, daher wurde abgelehnt.",
+      "expired": "Keine Antwort in {{seconds}} Sekunden, daher wurde die Anfrage abgelehnt.",
       "failed": "Ihre Antwort ist nicht rechtzeitig angekommen. Das Werkzeug wurde abgelehnt.",
       "sending": "Ihre Antwort wird gesendet."
     },
     "closed": {
       "answered": "Anderswo beantwortet.",
-      "timed_out": "Keine Antwort in {{seconds}} Sekunden, daher wurde abgelehnt.",
+      "timed_out": "Keine Antwort in {{seconds}} Sekunden, daher wurde die Anfrage abgelehnt.",
       "cancelled": "Die Antwort wurde beendet, daher wurde dies nicht ausgeführt.",
       "other": "Diese Anfrage ist geschlossen."
     }
@@ -234,8 +234,8 @@
     "tokensIn": "{{amount}} ein",
     "tokensOut": "{{amount}} aus",
     "toolRequests": "Werkzeuganfragen",
-    "didntFit_one": "{{count}} Sache hat nicht gepasst.",
-    "didntFit_other": "{{count}} Sachen haben nicht gepasst.",
+    "didntFit_one": "{{count}} Eintrag hat nicht gepasst.",
+    "didntFit_other": "{{count}} Einträge haben nicht gepasst.",
     "searchDeeper": "Gründlicher suchen",
     "openProviderSettings": "Anbietereinstellungen öffnen",
     "pickAnotherModel": "Anderes Modell auswählen",
@@ -261,8 +261,8 @@
     "total": "{{amount}} Tokens",
     "tokens": "{{amount}} Tokens",
     "listLabel": "Schritte dieser Antwort",
-    "failed": "Hat nicht geklappt",
-    "limit": "Grenze erreicht",
+    "failed": "Fehlgeschlagen",
+    "limit": "Limit erreicht",
     "helpLabel": "die Schritte dieser Antwort",
     "help": "Was diese Antwort selbst getan hat, um weiter zu suchen: die Suchen, die geöffneten Meetings und Dateien und die aufgerufenen Werkzeuge, jeweils mit dem Anteil am Platz des Modells. Ein Abo-Agent liest Ihre Meetings und Ordner selbst. Ein API- oder lokales Modell, das Werkzeuge aufrufen kann, fragt NexQ nach mehr. Andere Modelle bekommen ein per Suche erstelltes Paket, mit zusätzlichen Suchwörtern.",
     "results_one": "{{count}} Treffer",
@@ -295,8 +295,8 @@
     "openingAny": "Eine Datei wird geöffnet",
     "rewrite": "Suchwörter ergänzt: {{target}}",
     "rewriteAny": "Suchwörter ergänzt",
-    "rewriting": "Suchwörter werden überlegt: {{target}}",
-    "rewritingAny": "Suchwörter werden überlegt",
+    "rewriting": "Suchwörter werden ermittelt: {{target}}",
+    "rewritingAny": "Suchwörter werden ermittelt",
     "tool": "{{target}} aufgerufen",
     "toolAny": "Ein Werkzeug aufgerufen",
     "calling": "{{target}} wird aufgerufen",
@@ -309,7 +309,7 @@
   "help": {
     "options": "Legen Sie fest, wie viel von Ihrem Material Antworten betrachten, wie gründlich das Modell denkt und welche Meetings es verwenden darf.",
     "stop": "Beendet das Schreiben der Antwort. Was geschrieben wurde, bleibt hier und wird nicht gespeichert.",
-    "ask": "Sendet Ihre Frage. Die Antwort wird aus den Meetings, Dokumenten und Notizen in diesem Arbeitsbereich geschrieben. Shift und Enter fügt stattdessen eine Zeile hinzu.",
+    "ask": "Sendet Ihre Frage. Die Antwort wird aus den Meetings, Dokumenten und Notizen in diesem Arbeitsbereich geschrieben. Shift und Enter fügen stattdessen eine Zeile hinzu.",
     "approvalAllow": "Lässt das Modell dieses Werkzeug einmal ausführen. Prüfen Sie zuerst die Argumente: Sie erlauben genau das, was angezeigt wird.",
     "approvalDeny": "Lehnt diese Anfrage ab. Das Modell macht ohne das Werkzeug weiter.",
     "chatList": "Öffnet die Liste der Chats in diesem Arbeitsbereich mit Suchen, Umbenennen und Löschen.",
@@ -330,7 +330,7 @@
     "stopFailed": "Die Antwort konnte nicht beendet werden: {{error}}",
     "itemFailed": "Dieses Element konnte nicht geändert werden: {{error}}",
     "meetingUseFailed": "Dieses Meeting konnte nicht verwendet werden: {{error}}",
-    "meetingLeaveOutFailed": "Dieses Meeting konnte nicht ausgeklammert werden: {{error}}",
+    "meetingLeaveOutFailed": "Dieses Meeting konnte nicht ausgeschlossen werden: {{error}}",
     "toolNotRun": "{{server}}: {{tool}} wurde nicht ausgeführt: {{reason}}"
   }
 }

@@ -3,9 +3,9 @@
     "units": {
       "thousand": "{{value}}k",
       "million": "{{value}}M",
-      "bytes": "{{value}} B",
-      "kilobytes": "{{value}} KB",
-      "megabytes": "{{value}} MB",
+      "bytes": "{{value}} o",
+      "kilobytes": "{{value}} Ko",
+      "megabytes": "{{value}} Mo",
       "ms": "{{value}}ms"
     },
     "chunks_one": "{{count}} segment",
@@ -178,8 +178,8 @@
     "provenance": {
       "addedByYou": "Ajouté par vous",
       "theMeeting": "la réunion",
-      "from": "Depuis {{title}}",
-      "fromAt": "Depuis {{title}} · {{time}}"
+      "from": "Provenance : {{title}}",
+      "fromAt": "Provenance : {{title}} · {{time}}"
     },
     "dialog": {
       "addTitle": "Ajouter à la mémoire",
@@ -261,7 +261,7 @@
       "waiting_other": "{{count}} suggestions en attente dans la mémoire de cet espace de travail",
       "nothingNew": "Rien de nouveau à retenir n'a été trouvé dans cette réunion",
       "failed": "Impossible d'obtenir des suggestions : {{error}}",
-      "help": "Lit cette réunion avec votre modèle d'IA et propose des faits à retenir dans cet espace de travail. Ils attendent dans sa Mémoire jusqu'à ce que vous les enregistriez ou les écartiez. Si la réunion est tenue hors de l'IA, NexQ demande d'abord.",
+      "help": "Lit cette réunion avec votre modèle d'IA et propose des faits à retenir dans cet espace de travail. Ils attendent dans sa Mémoire jusqu'à ce que vous les enregistriez ou les ignoriez. Si la réunion est tenue à l'écart de l'IA, NexQ demande d'abord.",
       "modelHelp": "Choisissez le modèle d'IA qui lit les réunions pour les suggestions de mémoire."
     }
   },
@@ -291,14 +291,14 @@
       "sentSearchedIndexed": "{{sent}} envoyés · {{available}} indexés",
       "groupSent": "Toujours envoyé",
       "groupSearched": "Recherché à la demande",
-      "groupSentHelp": "Part vers l'IA avec chaque question : les instructions, la mémoire enregistrée, les éléments épinglés, les petites notes et petits fichiers, la conversation jusqu'ici et, quand l'espace de travail ne tient pas en entier, le résumé de chacune des 10 réunions les plus récentes et des réunions plus anciennes qui correspondent à la question (une réunion sans résumé envoie un court extrait de sa transcription). Si tout tient dans le budget de jetons, tout est envoyé en entier, transcriptions comprises. Tout cela compte dans le budget de jetons.",
-      "groupSentHelp_agent": "Part vers l'agent avec chaque question : les instructions, la mémoire enregistrée, les éléments épinglés, les petites notes et petits fichiers, la conversation jusqu'ici et la liste de vos réunions. Si tout tient dans le budget de jetons, tout est envoyé en entier, transcriptions comprises. Tout cela compte dans le budget de jetons.",
+      "groupSentHelp": "Part vers l'IA avec chaque question : les instructions, la mémoire enregistrée, les éléments épinglés, les petites notes et petits fichiers, la conversation jusqu'ici et, quand l'espace de travail ne tient pas en entier, le résumé de chacune des 10 réunions les plus récentes et des réunions plus anciennes qui correspondent à la question (une réunion sans résumé envoie un court extrait de sa transcription). Si tout tient dans le budget de jetons, tout est envoyé en entier, transcriptions comprises. Tout cela compte dans le budget de jetons.",
+      "groupSentHelp_agent": "Part vers l'agent avec chaque question : les instructions, la mémoire enregistrée, les éléments épinglés, les petites notes et petits fichiers, la conversation jusqu'ici et la liste de vos réunions. Si tout tient dans le budget de jetons, tout est envoyé en entier, transcriptions comprises. Tout cela compte dans le budget de jetons.",
       "groupSearchedHelp": "Quand l'espace de travail ne tient pas en entier, les passages qui correspondent (de courts extraits) des transcriptions de réunions, des dossiers et des notes et fichiers plus volumineux sont recherchés à chaque question, et seuls ceux-là sont envoyés. Les cases en pointillés montrent ce qui peut être trouvé ; elles ne consomment pas de budget de jetons tant que rien n'est trouvé. Un outil n'est utilisé que lorsque l'IA en a besoin.",
-      "groupSearchedHelp_agent": "L'agent trouve cela lui-même. Il lit les transcriptions complètes des réunions et les fichiers de vos dossiers quand votre question en a besoin, et n'utilise un outil que lorsqu'il en a besoin. Les cases en pointillés montrent ce qu'il y a à lire ; elles ne consomment pas de budget de jetons.",
-      "groupSearchedHelp_tools": "Quand l'espace de travail ne tient pas en entier, les passages qui correspondent (de courts extraits) des transcriptions de réunions, des dossiers et des notes et fichiers plus volumineux sont recherchés à chaque question. Le modèle peut aussi demander plus pendant qu'il répond : chercher, lister les réunions, lire des transcriptions et des fichiers entiers. Ce qu'il lit s'ajoute dans le budget de jetons et s'affiche sous la réponse. Un outil n'est utilisé que lorsque l'IA en a besoin.",
-      "transcriptsHelp": "Après les résumés, les transcriptions sont recherchées pour des mots de votre question (une recherche par mots-clés sur ce PC, sans IA), et seuls les passages qui correspondent, de courts extraits, sont envoyés. Tant que rien ne correspond, elles n'occupent aucune place. Quand tout tient, les transcriptions entières sont envoyées à la place. Le nombre indique la quantité de texte indexée.",
+      "groupSearchedHelp_agent": "L'agent trouve cela lui-même. Il lit les transcriptions complètes des réunions et les fichiers de vos dossiers quand votre question en a besoin, et n'utilise un outil que lorsqu'il en a besoin. Les cases en pointillés montrent ce qu'il y a à lire ; elles ne consomment pas de budget de jetons.",
+      "groupSearchedHelp_tools": "Quand l'espace de travail ne tient pas en entier, les passages qui correspondent (de courts extraits) des transcriptions de réunions, des dossiers et des notes et fichiers plus volumineux sont recherchés à chaque question. Le modèle peut aussi demander plus pendant qu'il répond : chercher, lister les réunions, lire des transcriptions et des fichiers entiers. Ce qu'il lit s'ajoute dans le budget de jetons et s'affiche sous la réponse. Un outil n'est utilisé que lorsque l'IA en a besoin.",
+      "transcriptsHelp": "Après les résumés, NexQ cherche dans les transcriptions des mots de votre question (une recherche par mots-clés sur ce PC, sans IA), et seuls les passages qui correspondent, de courts extraits, sont envoyés. Tant que rien ne correspond, elles n'occupent aucune place. Quand tout tient, les transcriptions entières sont envoyées à la place. Le nombre indique la quantité de texte indexée.",
       "transcriptsHelp_agent": "L'agent lit lui-même des transcriptions entières, à partir de fichiers que NexQ prépare pour ce chat, et seulement quand votre question en a besoin. D'ici là, elles n'occupent aucune place. Le nombre indique la quantité de texte indexée.",
-      "transcriptsHelp_tools": "Après les résumés, les transcriptions sont recherchées pour des mots de votre question (une recherche par mots-clés sur ce PC, sans IA), et seuls les passages qui correspondent sont envoyés. Le modèle peut aussi demander une recherche ou une transcription entière pendant qu'il répond ; ce qu'il lit s'ajoute sous la réponse, dans le budget de jetons. Le nombre indique la quantité de texte indexée.",
+      "transcriptsHelp_tools": "Après les résumés, NexQ cherche dans les transcriptions des mots de votre question (une recherche par mots-clés sur ce PC, sans IA), et seuls les passages qui correspondent sont envoyés. Le modèle peut aussi demander une recherche ou une transcription entière pendant qu'il répond ; ce qu'il lit s'ajoute sous la réponse, dans le budget de jetons. Le nombre indique la quantité de texte indexée.",
       "poolMeetings_one": "{{count}} réunion",
       "poolMeetings_many": "{{count}} de réunions",
       "poolMeetings_other": "{{count}} réunions",
@@ -309,8 +309,8 @@
       "poolTools_many": "{{count}} d'outils",
       "poolTools_other": "{{count}} outils",
       "summariesSize": "{{count}} · {{tokens}}",
-      "summariesHelp": "Quand tout tient, tout est envoyé en entier. Sinon, chaque question porte les instructions, la mémoire, les éléments épinglés, les petites notes et le résumé de chacune de vos 10 réunions les plus récentes, plus celui de toute réunion plus ancienne dont la transcription contient des mots de votre question (une recherche par mots-clés sur ce PC, sans IA). Une réunion sans résumé envoie à la place un court extrait de sa transcription : son titre, sa date, ses termes clés et quelques lignes. Les résumés prennent au plus 30 % de la place restante. Épinglez une réunion pour envoyer sa transcription entière, excluez-la pour l'ignorer dans ce chat, ou marquez-la comme privée pour qu'elle ne soit jamais envoyée à l'IA d'elle-même.",
-      "listHelp": "L'agent d'abonnement part de cette liste : chaque réunion avec son fichier, sa date, sa durée et une ligne de son résumé. Il ouvre lui-même les transcriptions complètes quand votre question en a besoin, donc elles ne consomment rien du budget de jetons d'ici là. Épinglez une réunion pour envoyer toute sa transcription, laissez-la de côté pour l'ignorer dans ce chat, ou marquez-la comme privée pour qu'elle ne soit jamais envoyée à l'IA d'elle-même."
+      "summariesHelp": "Quand tout tient, tout est envoyé en entier. Sinon, chaque question porte les instructions, la mémoire, les éléments épinglés, les petites notes et le résumé de chacune de vos 10 réunions les plus récentes, plus celui de toute réunion plus ancienne dont la transcription contient des mots de votre question (une recherche par mots-clés sur ce PC, sans IA). Une réunion sans résumé envoie à la place un court extrait de sa transcription : son titre, sa date, ses termes clés et quelques lignes. Les résumés prennent au plus 30 % de la place restante. Épinglez une réunion pour envoyer sa transcription entière, excluez-la pour l'ignorer dans ce chat, ou marquez-la comme privée pour qu'elle ne soit jamais envoyée à l'IA d'elle-même.",
+      "listHelp": "L'agent par abonnement part de cette liste : chaque réunion avec son fichier, sa date, sa durée et une ligne de son résumé. Il ouvre lui-même les transcriptions complètes quand votre question en a besoin, donc elles ne consomment rien du budget de jetons d'ici là. Épinglez une réunion pour envoyer toute sa transcription, excluez-la pour l'ignorer dans ce chat, ou marquez-la comme privée pour qu'elle ne soit jamais envoyée à l'IA d'elle-même."
     },
     "context": {
       "label": "Ce que la réponse a vu",
@@ -329,7 +329,7 @@
       "viewAsList": "Afficher en liste",
       "graphLabel": "Graphique du contexte, une barre par élément. Utilisez les flèches gauche et droite.",
       "hintTip": "{{layer}} : recherché à la demande, {{tokens}} jetons concernés",
-      "hintTip_agent": "{{layer}} : lu par l'agent lui-même, {{tokens}} jetons concernés",
+      "hintTip_agent": "{{layer}} : lu par l'agent lui-même, {{tokens}} jetons concernés",
       "nothingYet": "Rien dans le contexte pour l'instant",
       "nothingYetDot": "Rien dans le contexte pour l'instant.",
       "listCaption": "Chaque élément que la réponse a vu ou laissé de côté",
@@ -345,11 +345,11 @@
       "searchedLabel": "Recherché à la demande",
       "searchedAll": "{{layer}} : recherché à la demande, {{tokens}} jetons au total",
       "searchedIndexed": "{{layer}} : recherché à la demande, {{tokens}} jetons indexés",
-      "searchedIndexed_agent": "{{layer}} : lu par l'agent lui-même, {{tokens}} jetons indexés",
-      "hintTipPool": "{{layer}} : recherché à la demande, {{pool}}",
-      "hintTipPool_agent": "{{layer}} : lu par l'agent lui-même, {{pool}}",
-      "searchedPool": "{{layer}} : recherché à la demande, {{pool}}",
-      "searchedPool_agent": "{{layer}} : lu par l'agent lui-même, {{pool}}",
+      "searchedIndexed_agent": "{{layer}} : lu par l'agent lui-même, {{tokens}} jetons indexés",
+      "hintTipPool": "{{layer}} : recherché à la demande, {{pool}}",
+      "hintTipPool_agent": "{{layer}} : lu par l'agent lui-même, {{pool}}",
+      "searchedPool": "{{layer}} : recherché à la demande, {{pool}}",
+      "searchedPool_agent": "{{layer}} : lu par l'agent lui-même, {{pool}}",
       "viewAsListHelp": "Affiche chaque élément en liste au lieu du graphique.",
       "viewAsGraphHelp": "Revient au graphique.",
       "nouns": {
@@ -375,7 +375,7 @@
       "privateLine_one": "{{count}} réunion tenue à l'écart de l'IA",
       "privateLine_many": "{{count}} de réunions tenues à l'écart de l'IA",
       "privateLine_other": "{{count}} réunions tenues à l'écart de l'IA",
-      "privateHelp": "Une réunion marquée comme privée n'est jamais envoyée à l'IA d'elle-même. Si vous lancez une action qui a besoin de l'IA, NexQ demande d'abord. Les conversations de l'espace de travail et les résumés automatiques ne l'utilisent jamais. Vous pouvez toujours la trouver avec la recherche sur ce PC. Désactivez-le sur la page de la réunion.",
+      "privateHelp": "Une réunion marquée comme privée n'est jamais envoyée à l'IA d'elle-même. Si vous lancez une action qui a besoin de l'IA, NexQ demande d'abord. Les chats de l'espace de travail et les résumés automatiques ne l'utilisent jamais. Vous pouvez toujours la trouver avec la recherche sur ce PC. Désactivez cette option sur la page de la réunion.",
       "whyMatched": "correspond à votre question",
       "whyRecent": "une des 10 plus récentes"
     },
@@ -393,15 +393,15 @@
     },
     "layerHelp": {
       "instructions": "Les instructions de l'espace de travail et la mémoire que NexQ a enregistrée pour lui. Envoyées avec chaque question.",
-      "documents": "Notes écrites ou collées et fichiers joints. Les petits sont envoyés en entier avec chaque question ; les plus volumineux sont recherchés, comme les dossiers.",
-      "conversation": "Les messages de ce chat. Vide jusqu'à la première question ; les échanges suivants sont envoyés tels quels et les plus anciens sont condensés.",
+      "documents": "Notes écrites ou collées et fichiers joints. Les petits sont envoyés en entier avec chaque question ; les plus volumineux font l'objet d'une recherche, comme les dossiers.",
+      "conversation": "Les messages de ce chat. Vide jusqu'à la première question ; les échanges suivants sont envoyés tels quels et les plus anciens sont condensés.",
       "meetings": "Réunions de cet espace de travail. Quand tout tient, les transcriptions entières sont envoyées. Sinon, chaque question porte le résumé des 10 réunions les plus récentes et des plus anciennes qui correspondent (un court extrait de la transcription pour une réunion sans résumé), et les passages correspondants des transcriptions s'y ajoutent. Les réunions marquées comme privées ne sont jamais envoyées.",
       "meetings_agent": "Réunions de cet espace de travail. L'agent part d'une liste avec leur date et une ligne de résumé, et ouvre lui-même les transcriptions complètes quand votre question en a besoin. Les réunions marquées comme privées ne sont jamais envoyées.",
       "meetings_tools": "Réunions de cet espace de travail. Quand tout tient, les transcriptions entières sont envoyées. Sinon, chaque question porte le résumé des 10 réunions les plus récentes et des plus anciennes qui correspondent, avec les passages correspondants des transcriptions, et le modèle peut demander plus pendant qu'il répond. Les réunions marquées comme privées ne sont jamais envoyées.",
-      "folders": "Dossiers de votre PC, indexés pour pouvoir être recherchés. Si tout tient, ils sont envoyés en entier ; sinon ils sont recherchés à chaque question et seuls les passages correspondants sont envoyés.",
+      "folders": "Dossiers de votre PC, indexés pour la recherche. Si tout tient, ils sont envoyés en entier ; sinon une recherche y est faite à chaque question et seuls les passages correspondants sont envoyés.",
       "folders_agent": "Dossiers de votre PC. L'agent cherche et lit leurs fichiers lui-même quand votre question en a besoin.",
-      "folders_tools": "Dossiers de votre PC, indexés pour pouvoir être recherchés. Si tout tient, ils sont envoyés en entier ; sinon les passages correspondants sont envoyés et le modèle peut demander à ouvrir un fichier pendant qu'il répond.",
-      "tools": "Outils connectés, comme les serveurs MCP. L'IA n'en utilise un que lorsqu'une question en a besoin ; d'ici là, un outil n'ajoute rien au contexte."
+      "folders_tools": "Dossiers de votre PC, indexés pour la recherche. Si tout tient, ils sont envoyés en entier ; sinon les passages correspondants sont envoyés et le modèle peut demander à ouvrir un fichier pendant qu'il répond.",
+      "tools": "Outils connectés, comme les serveurs MCP. L'IA n'en utilise un que lorsqu'une question en a besoin ; d'ici là, un outil n'ajoute rien au contexte."
     }
   }
 }

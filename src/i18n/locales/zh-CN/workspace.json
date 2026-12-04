@@ -1,6 +1,6 @@
 {
   "allWorkspaces": {
-    "activeWhen": "活跃于 {{when}}",
+    "activeWhen": "最近活跃：{{when}}",
     "noActivity": "暂无活动",
     "countMeetings_other": "{{count}} 场会议",
     "countItems_other": "{{count}} 个文件和工具",
@@ -22,7 +22,7 @@
     "archived": "已归档",
     "actionsMenu": "{{name}} 的操作",
     "actionsFor": "{{name}} 的操作",
-    "notFiled": "未归档",
+    "notFiled": "未归入工作区",
     "unfiledNote_other": "有 {{count}} 场会议不在任何工作区中。把它们归入工作区，让它们有个归宿。",
     "noMatch": "没有匹配的工作区",
     "none": "还没有工作区",
@@ -220,7 +220,7 @@
   },
   "filters": {
     "all": "全部",
-    "favorites": "加星标",
+    "favorites": "已加星标",
     "with_summary": "有摘要",
     "online": "在线",
     "in_person": "线下"
@@ -393,15 +393,15 @@
     "intro": "这些会议不在任何工作区中，所以它们没有用到你的任何文件。请把它们逐个或全部归入某个工作区。",
     "fileAllLabel": "全部归入某个工作区",
     "fileAll": "全部归入…",
-    "search": "搜索未归档的会议",
-    "listLabel": "未归档的会议",
+    "search": "搜索未归入工作区的会议",
+    "listLabel": "未归入工作区的会议",
     "fileIn": "归入…",
     "looking": "正在查找",
     "nothingFound": "未找到任何内容",
-    "allFiled": "所有会议都已归档",
-    "noMatch": "没有匹配的未归档会议。",
+    "allFiled": "所有会议都已归入工作区",
+    "noMatch": "没有匹配的未归入工作区会议。",
     "everyFiled": "每场会议都在某个工作区中。",
-    "showMoreLabel": "显示更多未归档的会议"
+    "showMoreLabel": "显示更多未归入工作区的会议"
   },
   "skip": {
     "rail": "跳到工作区和会议",
@@ -421,11 +421,11 @@
   "dialog": {
     "generalNone": "“常规”还没有文件或工具。",
     "generalCount_other": "“常规”中有 {{count}} 个文件和工具可在这里使用。它的会议和聊天仍留在“常规”中。",
-    "nameRequired": "请起个名称。",
+    "nameRequired": "请输入名称。",
     "noPreset": "不使用预设，沿用我平时的设置",
     "titleGeneral": "常规",
     "titleSettings": "{{name}} 的设置",
-    "description": "一个地方，存放某项工作、某位客户或某门课程的会议、聊天和文件，与其余内容分开。",
+    "description": "用于存放某项工作、某位客户或某门课程的会议、聊天和文件，与其他内容分开。",
     "create": "创建工作区",
     "name": "名称",
     "namePlaceholder": "Acme 客户、面试准备、生物学 201",
@@ -443,9 +443,9 @@
     "alsoGeneral": "同时使用“常规”",
     "alsoGeneralOff": "此工作区独立保存时不可用。",
     "keepSeparate": "独立保存",
-    "keepSeparateHint": "双向都不借用其他工作区的内容，也不会混入“常规”。",
-    "makeDefaultIsDefault": "通过快捷键、托盘和通话检测开始的新会议会在这里开始。若要更改，请把另一个工作区设为默认。",
-    "makeDefaultHint": "通过快捷键、托盘和通话检测开始的新会议会在这里开始。",
+    "keepSeparateHint": "阻止与其他工作区相互借用内容，也从不混入“常规”的内容。",
+    "makeDefaultIsDefault": "通过快捷键、托盘和通话检测发起的新会议会在这里开始。若要更改，请把另一个工作区设为默认。",
+    "makeDefaultHint": "通过快捷键、托盘和通话检测发起的新会议会在这里开始。",
     "unavailable": "工作区暂时不可用，所以更改可能无法保存。"
   },
   "shell": {

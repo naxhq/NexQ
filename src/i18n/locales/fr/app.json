@@ -56,7 +56,7 @@
     "title": "Votre fichier de réunions est endommagé",
     "keepsWorking": "NexQ continue de l'utiliser et n'a rien modifié.",
     "copies_one": "{{count}} copie de vos réunions existe dans le dossier de données de l'application : {{folder}}",
-    "copies_many": "{{count}} copies de vos réunions existent dans le dossier de données de l'application : {{folder}}",
+    "copies_many": "{{count}} de copies de vos réunions existent dans le dossier de données de l'application : {{folder}}",
     "copies_other": "{{count}} copies de vos réunions existent dans le dossier de données de l'application : {{folder}}",
     "noCopy": "Aucune copie de vos réunions n'a encore été trouvée. Le fichier se trouve dans le dossier de données de l'application : {{folder}}"
   },
@@ -97,14 +97,14 @@
       "translationSettings": "vos paramètres de traduction"
     },
     "restored": "Le fichier contenant {{what}} était endommagé. NexQ a remis en place la dernière bonne copie.",
-    "reset": "Le fichier contenant {{what}} était endommagé et il n'existait aucune bonne copie, donc ils reviennent aux valeurs par défaut.",
+    "reset": "Le fichier contenant {{what}} était endommagé et il n'existait aucune bonne copie, donc les valeurs par défaut ont été rétablies.",
     "kept": "Le fichier endommagé est conservé dans le dossier de données de l'application sous le nom {{files}}.",
     "titleRestored": "Paramètres restaurés",
     "titleReset": "Certains paramètres ont été réinitialisés"
   },
   "streamLatency": {
-    "thinking": "Réflexion {{seconds}} s",
-    "writing": "Rédaction {{seconds}} s",
+    "thinking": "Réflexion {{seconds}} s",
+    "writing": "Rédaction {{seconds}} s",
     "answering": "Réponse en cours…"
   },
   "toast": {
@@ -114,7 +114,7 @@
   "selectionToolbar": {
     "translate": "Traduire",
     "copy": "Copier",
-    "translateHelp": "Traduit le texte sélectionné avec le service de traduction choisi dans les Paramètres. Si le texte vient d'une réunion tenue hors de l'IA et que le service est en ligne, NexQ demande d'abord."
+    "translateHelp": "Traduit le texte sélectionné avec le service de traduction choisi dans les Paramètres. Si le texte vient d'une réunion tenue à l'écart de l'IA et que le service est en ligne, NexQ demande d'abord."
   },
   "updateToast": {
     "ready": "NexQ v{{version}} est prêt",
@@ -475,7 +475,7 @@
       },
       "oral_exam": {
         "name": "Entraînement à l'oral",
-        "description": "Examen oral fictif : questions d'entraînement, retours sur vos réponses, lacunes de connaissances"
+        "description": "Examen oral blanc : questions d'entraînement, retours sur vos réponses, lacunes de connaissances"
       }
     }
   },

@@ -2,8 +2,8 @@
   "editBar": {
     "hint": "行にカーソルを合わせると編集できます。元の内容は常に保持されます。",
     "summary": {
-      "edited_other": "{{count}}行を編集",
-      "removed_other": "{{count}}行を削除",
+      "edited_other": "{{count}}行を編集済み",
+      "removed_other": "{{count}}行を削除済み",
       "join": "{{first}} · {{second}}"
     },
     "showOriginal": "元の内容を表示",
@@ -17,14 +17,14 @@
     "regenerate": "再生成"
   },
   "row": {
-    "removedCount_other": "{{count}}行を削除",
+    "removedCount_other": "{{count}}行を削除済み",
     "restore": "復元",
     "restoreTarget_other": "この{{count}}行",
     "removedChip": "削除済み",
     "editedHoverEdited": "編集した行です。ポイントすると、編集後のテキストを表示します。",
     "editedHoverOriginal": "編集した行です。ポイントすると、元のテキストを表示します。",
     "tipEditedTo": "編集後: {{text}}",
-    "tipOriginal": "元: {{text}}",
+    "tipOriginal": "元のテキスト: {{text}}",
     "editedMark": "編集済み",
     "translating": "翻訳しています…",
     "translateTo": "{{lang}}に翻訳",
@@ -60,7 +60,7 @@
     "hover": "ホバー",
     "retranslateMismatched": "もう一度翻訳",
     "retranslateMismatchedLabel": "もう一度翻訳（{{count}}）",
-    "hideTranslations": "翻訳を隠す",
+    "hideTranslations": "翻訳を非表示",
     "showTranslations": "翻訳を表示",
     "noteTitle": "ブックマークのメモ",
     "notePlaceholder": "メモを追加…",
@@ -141,7 +141,7 @@
     "meta": "{{when}} · {{size}}",
     "metaEdited": "{{when}} · {{size}} · 編集{{count}}件",
     "jobTitle": "もう一度文字起こししています",
-    "jobStoppedTitle": "もう一度文字起こしが停止しました",
+    "jobStoppedTitle": "もう一度文字起こしする処理が停止しました",
     "jobInterrupted": "中断されました。再試行で再開できます。",
     "jobLabel": "もう一度文字起こし中: {{text}}",
     "retry": "再試行",
@@ -157,10 +157,10 @@
     "deleteConfirm": "文字起こしを削除"
   },
   "help": {
-    "showOriginal": "すべての行を、話された内容のまま表示します。編集内容は一時的に脇に置かれます。オフにすると、編集内容が再び表示されます。",
+    "showOriginal": "すべての行を、話された内容のまま表示します。編集内容は一時的に非表示になります。オフにすると、編集内容が再び表示されます。",
     "restoreAll": "編集した行や削除した行をすべて、話された内容に戻します。この操作は元に戻せません。",
     "undo": "文字起こしへの直前の変更を取り消します。",
-    "versions": "この会議にこれまであったすべての文字起こしを開きます。切り替え、比較、録音のもう一度の文字起こしができます。",
+    "versions": "この会議にこれまであったすべての文字起こしを開きます。切り替えや比較のほか、録音をもう一度文字起こしすることもできます。",
     "regenerate": "現在の文字起こしから要約を書き直します。ボタンを押すまで、何も書き直されません。",
     "editLine": "この行の文章を変更します。Enterで保存、Escでキャンセルし、元の内容は常に保持されます。",
     "restoreLine": "編集を破棄して、この行を話された内容に戻します。",

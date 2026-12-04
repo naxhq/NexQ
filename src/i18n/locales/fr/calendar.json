@@ -4,7 +4,7 @@
   "list": "Calendriers",
   "remove": "Retirer",
   "removeNamed": "Retirer le calendrier {{name}}",
-  "removeHelpLabel": "retirer un calendrier",
+  "removeHelpLabel": "le retrait d'un calendrier",
   "removeHelp": "Oublie ce calendrier et supprime son lien du Gestionnaire d'informations d'identification de Windows. Les réunions déjà nommées d'après lui gardent leur nom.",
   "link": {
     "label": "Lien du calendrier",
@@ -18,7 +18,7 @@
   "refresh": {
     "label": "Rechercher de nouveaux événements",
     "description": "NexQ lit aussi chaque lien de lui-même toutes les 15 minutes.",
-    "button": "Mettre à jour maintenant",
+    "button": "Actualiser",
     "updating": "Mise à jour…",
     "help": "Relit tous les liens de calendrier tout de suite, par exemple après l'ajout d'un événement. Cela utilise vos paramètres réseau et n'envoie rien à votre sujet."
   },

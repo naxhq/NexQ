@@ -41,8 +41,8 @@
         "body": "Ihre Ordner werden in jedem Fall gespeichert, aber nur die Abonnements von Claude, Antigravity und Codex sowie OpenCode können sie nutzen. Andere Anbieter ignorieren sie."
       },
       "slow": {
-        "title": "Es kann einige Sekunden dauern",
-        "body": "Das Nachschlagen braucht einen Moment. Deshalb entscheidet die Schaltfläche Notizen in einem Meeting bei jeder Antwort, um die Sie bitten, ob sie in Ihren Notizen nachsehen darf. Die Schaltfläche bleibt so, wie Sie sie verlassen haben."
+        "title": "Das kann einige Sekunden länger dauern",
+        "body": "Das Nachschlagen braucht einen Moment. Deshalb entscheidet die Schaltfläche Notizen in einem Meeting bei jeder Antwort, um die Sie bitten, ob sie in Ihren Notizen nachsehen darf. Die Schaltfläche bleibt so, wie Sie sie eingestellt haben."
       },
       "add": {
         "title": "So fügen Sie einen hinzu",
@@ -57,15 +57,15 @@
       },
       "cannot": {
         "title": "Was sie nicht kann",
-        "body": "Ein Werkzeug aufrufen, das Sie ausgeschaltet haben. Werkzeuge, deren Namen nahelegen, dass sie etwas ändern (hinzufügen, senden, bearbeiten, löschen), starten ausgeschaltet, und Sie sollten die Liste trotzdem lesen. NexQ weist die KI an, das, was ein Werkzeug zurückgibt, als Information und nicht als Anweisung zu behandeln."
+        "body": "Ein Werkzeug aufrufen, das Sie ausgeschaltet haben. Werkzeuge, deren Namen nahelegen, dass sie etwas ändern (hinzufügen, senden, bearbeiten, löschen), sind zunächst ausgeschaltet, und Sie sollten die Liste trotzdem lesen. NexQ weist die KI an, das, was ein Werkzeug zurückgibt, als Information und nicht als Anweisung zu behandeln."
       },
       "providers": {
         "title": "Nur Abonnement-Anbieter",
         "body": "Ihre Server werden in jedem Fall gespeichert, aber nur die Abonnements von Claude, Antigravity und Codex sowie OpenCode können sie nutzen. Andere Anbieter ignorieren sie."
       },
       "slow": {
-        "title": "Es kann einige Sekunden dauern",
-        "body": "Das Starten eines Servers und das Aufrufen eines Werkzeugs braucht einen Moment. Deshalb entscheidet die Schaltfläche Werkzeuge in einem Meeting bei jeder Antwort, um die Sie bitten, ob sie Ihre Werkzeuge nutzen darf. Die Schaltfläche bleibt so, wie Sie sie verlassen haben."
+        "title": "Das kann einige Sekunden länger dauern",
+        "body": "Das Starten eines Servers und das Aufrufen eines Werkzeugs braucht einen Moment. Deshalb entscheidet die Schaltfläche Werkzeuge in einem Meeting bei jeder Antwort, um die Sie bitten, ob sie Ihre Werkzeuge nutzen darf. Die Schaltfläche bleibt so, wie Sie sie eingestellt haben."
       },
       "add": {
         "title": "So fügen Sie einen hinzu",
@@ -105,7 +105,7 @@
     "ready_one": "Bereit mit {{count}} Werkzeug",
     "ready_other": "Bereit mit {{count}} Werkzeugen",
     "failed": "Fehlgeschlagen: {{error}}",
-    "didNotStart": "der Server wurde nicht gestartet",
+    "didNotStart": "der Server ist nicht gestartet",
     "switchHelp": "Ein: Die KI darf die erlaubten Werkzeuge dieses Servers nutzen, wenn die Schaltfläche Werkzeuge eines Meetings eingeschaltet ist. Aus: Er wird nie gestartet.",
     "switchBlocked": "Führen Sie zuerst die Prüfung aus. Ein Server lässt sich erst einschalten, nachdem eine Prüfung bestanden wurde.",
     "use": "{{name}} verwenden",
@@ -145,7 +145,7 @@
     "label": "Server-JSON",
     "description": "Fügen Sie das mcpServers-JSON aus der README des Servers ein. Sie können mehr als einen Server einfügen.",
     "help": "NexQ liest die Server aus dem eingefügten JSON und prüft sie dann. Geheimnisse darin werden in die Windows-Anmeldeinformationsverwaltung verschoben und nicht als Text behalten.",
-    "addHelp": "Fügt die Server aus dem JSON hinzu. Sie starten ausgeschaltet, bis eine Prüfung bestanden ist.",
+    "addHelp": "Fügt die Server aus dem JSON hinzu. Sie bleiben ausgeschaltet, bis eine Prüfung bestanden ist.",
     "adding": "Wird hinzugefügt…",
     "add": "Server hinzufügen"
   },
@@ -201,7 +201,7 @@
     "checkHelp": "Probiert diese Einstellungen jetzt aus und listet die Werkzeuge auf, ohne etwas zu speichern.",
     "check": "Diese Einstellungen prüfen",
     "saveHelp": "Speichert Ihre Änderungen. Geheimnisse, die Sie leer lassen, bleiben unverändert.",
-    "addHelp": "Fügt diesen Server hinzu. Er startet ausgeschaltet, bis eine Prüfung bestanden ist.",
+    "addHelp": "Fügt diesen Server hinzu. Er bleibt ausgeschaltet, bis eine Prüfung bestanden ist.",
     "saving": "Wird gespeichert…",
     "save": "Speichern",
     "add": "Server hinzufügen"
@@ -212,7 +212,7 @@
     "help": "Kopiert die Server, die Sie bereits in Claude Code nutzen, damit Sie sie nicht noch einmal eintippen. Server, die eine Anmeldung brauchen oder einen von NexQ nicht unterstützten Typ nutzen, sind ausgegraut.",
     "looking": "Wird gesucht…",
     "none": "In Claude Code wurden keine Server gefunden.",
-    "importHelp": "Kopiert die angehakten Server in NexQ. Sie starten ausgeschaltet, bis eine Prüfung bestanden ist.",
+    "importHelp": "Kopiert die angehakten Server in NexQ. Sie bleiben ausgeschaltet, bis eine Prüfung bestanden ist.",
     "importing": "Wird importiert…",
     "import": "Auswahl importieren"
   },

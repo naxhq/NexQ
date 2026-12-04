@@ -44,7 +44,7 @@
     "available": "Disponível",
     "ready": "Pronto",
     "models_one": "{{count}} modelo",
-    "models_many": "{{count}} modelos",
+    "models_many": "{{count}} de modelos",
     "models_other": "{{count}} modelos",
     "noModels": "Sem modelos",
     "notReady": "Não está pronto",
@@ -86,14 +86,14 @@
   "status": {
     "testing": "Testando...",
     "testingConnection": "Testando a conexão...",
-    "connectedAvailable": "Conectado, {{languages}} idiomas disponíveis ({{ms}} ms)",
-    "connectedLanguages": "Conectado, {{languages}} idiomas ({{ms}} ms)",
+    "connectedAvailable": "Conectado, {{languages}} idiomas disponíveis ({{ms}} ms)",
+    "connectedLanguages": "Conectado, {{languages}} idiomas ({{ms}} ms)",
     "connectionFailed": "Falha na conexão",
     "testFailed": "Falha no teste"
   },
   "language": {
     "title": "Idioma",
-    "activateHint": "Ative {{provider}} para ver os idiomas com suporte dele",
+    "activateHint": "Ative {{provider}} para ver os idiomas compatíveis",
     "target": {
       "label": "Idioma de destino",
       "description": "Traduzir as transcrições para este idioma",
@@ -102,7 +102,7 @@
     "source": {
       "label": "Idioma de origem",
       "description": "Detectar o idioma de origem automaticamente ou defini-lo explicitamente",
-      "help": "O idioma que está sendo falado. A detecção automática funciona na maioria das reuniões; defina você mesmo se linhas curtas ou com idiomas misturados forem adivinhadas errado.",
+      "help": "O idioma que está sendo falado. A detecção automática funciona na maioria das reuniões; defina-o manualmente se linhas curtas ou com idiomas misturados forem detectadas incorretamente.",
       "auto": "Detecção automática (recomendado)"
     }
   },

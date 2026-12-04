@@ -2,8 +2,8 @@
   "stt": {
     "speakers": {
       "label": "Sprecher der Gegenseite unterscheiden",
-      "description": "Jetzt eine Einstellung für alle Engines, unter Audio und Geräte, bei Sprecher.",
-      "help": "Beschriftet jede Person auf der anderen Seite als Sprecher 1, 2 und so weiter. Sie wird einmal für alle Engines festgelegt, unter Audio und Geräte, bei Sprecher.",
+      "description": "Jetzt eine Einstellung für alle Engines, unter „Audio und Geräte“, bei „Sprecher“.",
+      "help": "Beschriftet jede Person auf der anderen Seite als Sprecher 1, 2 und so weiter. Die Einstellung gilt für alle Engines und wird unter „Audio und Geräte“ bei „Sprecher“ festgelegt.",
       "open": "Audio und Geräte öffnen"
     },
     "groqPrompt": {
@@ -58,7 +58,7 @@
     "idle": {
       "label": "Modelle im Arbeitsspeicher freigeben nach",
       "description": "Leerlaufzeit zwischen Meetings. Meeting-Modelle werden immer freigegeben, wenn das Meeting endet.",
-      "help": "Ein Modell bleibt nach einem Meeting geladen, damit das nächste schnell startet. Länger braucht mehr Arbeitsspeicher, und Nie behält es, bis Sie beenden."
+      "help": "Ein Modell bleibt nach einem Meeting geladen, damit das nächste schnell startet. Länger braucht mehr Arbeitsspeicher, und „Nie“ behält es, bis Sie NexQ beenden."
     },
     "ratingAccuracy": "Genauigkeit",
     "ratingAccuracyHelp": "Wie genau dieses Modell ist, von 1 bis 5 Sternen. Mehr Sterne bedeuten weniger Fehler im Text.",
@@ -79,11 +79,11 @@
   "toolbar": {
     "group": "Modelle sortieren und filtern",
     "sort": "Sortieren",
-    "sortHelp": "Ordnet die Liste. Empfohlen stellt die besten Alltagsmodelle nach vorn.",
+    "sortHelp": "Ordnet die Liste. „Empfohlen“ stellt die besten Alltagsmodelle nach vorn.",
     "language": "Sprache",
     "languageHelp": "Zeigt nur Modelle, die diese Sprache transkribieren können.",
     "use": "Einsatz",
-    "useHelp": "Live-Modelle folgen einem Meeting, während es stattfindet. Modelle mit Nur Dateien lesen eine fertige Aufnahme.",
+    "useHelp": "Live-Modelle folgen einem Meeting, während es stattfindet. Modelle mit „Nur Dateien“ lesen eine fertige Aufnahme.",
     "any": "Beliebig",
     "multilingual": "Mehrsprachig",
     "all": "Live und Nur Dateien",
@@ -122,7 +122,7 @@
     "none": "Für diesen Filter wurden keine Modelle gefunden.",
     "loading": "Modelle werden geladen...",
     "activeBanner": "Aktiv: {{name}}",
-    "size": "~{{size}} MB",
+    "size": "~{{size}} MB",
     "downloadFailedFor": "Download für {{model}} fehlgeschlagen",
     "downloadFailed": "Download fehlgeschlagen: {{message}}",
     "unknownError": "Unbekannter Fehler",
@@ -151,7 +151,7 @@
       "tooSlow": "Hier zu langsam für Live",
       "filesOnly": "Nur Dateien",
       "rtf": "RTF {{rtf}} ({{measured}})",
-      "measured": "{{decode}} s für {{audio}} s Audio",
+      "measured": "{{decode}} s für {{audio}} s Audio",
       "filesFaster": "Liest eine Aufnahme {{factor}}× schneller als in Echtzeit (RTF {{rtf}})",
       "filesSlower": "Liest eine Aufnahme {{factor}}× langsamer als in Echtzeit (RTF {{rtf}})"
     }
@@ -214,18 +214,18 @@
     "neutralAgent": "KI-Abonnement",
     "costTiny": "<{{amount}}",
     "duration": {
-      "ms": "{{value}} ms",
-      "seconds": "{{value}} s",
-      "minutes": "{{min}} min",
-      "minutesSeconds": "{{min}} min {{sec}} s"
+      "ms": "{{value}} ms",
+      "seconds": "{{value}} s",
+      "minutes": "{{min}} min",
+      "minutesSeconds": "{{min}} min {{sec}} s"
     },
     "lastAnswer": "Letzte Antwort: {{total}} insgesamt",
     "lastAnswerFirst": "Letzte Antwort: {{total}} insgesamt, erste Wörter nach {{first}}",
     "ago": {
       "now": "gerade eben",
-      "seconds": "vor {{value}} s",
-      "minutes": "vor {{value}} min",
-      "hours": "vor {{value}} h"
+      "seconds": "vor {{value}} s",
+      "minutes": "vor {{value}} min",
+      "hours": "vor {{value}} h"
     },
     "promptIn": "{{tokens}} ein",
     "promptInCached": "{{tokens}} ein ({{cached}} im Cache)",

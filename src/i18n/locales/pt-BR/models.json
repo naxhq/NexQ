@@ -56,9 +56,9 @@
     "active": "Ativo",
     "yours": "Seu",
     "idle": {
-      "label": "Liberar modelos gratuitos da memória após",
+      "label": "Liberar modelos da memória após",
       "description": "Tempo ocioso entre reuniões. Os modelos de reunião são sempre liberados quando a reunião termina.",
-      "help": "Um modelo continua carregado depois de uma reunião para a próxima começar rápido. Mais tempo usa mais memória; Nunca o mantém até você sair."
+      "help": "Um modelo continua carregado depois de uma reunião para a próxima começar rápido. Mais tempo usa mais memória; com Nunca, ele fica carregado até você sair."
     },
     "ratingAccuracy": "Precisão",
     "ratingAccuracyHelp": "Quão preciso é este modelo, de 1 a 5 estrelas. Mais estrelas significam menos erros no texto.",
@@ -122,7 +122,7 @@
     "none": "Nenhum modelo encontrado para este filtro.",
     "loading": "Carregando modelos...",
     "activeBanner": "Ativo: {{name}}",
-    "size": "~{{size}} MB",
+    "size": "~{{size}} MB",
     "downloadFailedFor": "Falha no download de {{model}}",
     "downloadFailed": "Falha no download: {{message}}",
     "unknownError": "Erro desconhecido",
@@ -151,7 +151,7 @@
       "tooSlow": "Lento demais para uso ao vivo aqui",
       "filesOnly": "Somente arquivos",
       "rtf": "RTF {{rtf}} ({{measured}})",
-      "measured": "{{decode}} s para {{audio}} s de áudio",
+      "measured": "{{decode}} s para {{audio}} s de áudio",
       "filesFaster": "Lê uma gravação {{factor}}× mais rápido que o tempo real (RTF {{rtf}})",
       "filesSlower": "Lê uma gravação {{factor}}× mais devagar que o tempo real (RTF {{rtf}})"
     }
@@ -214,27 +214,27 @@
     "neutralAgent": "IA por assinatura",
     "costTiny": "<{{amount}}",
     "duration": {
-      "ms": "{{value}} ms",
-      "seconds": "{{value}} s",
-      "minutes": "{{min}} min",
-      "minutesSeconds": "{{min}} min {{sec}} s"
+      "ms": "{{value}} ms",
+      "seconds": "{{value}} s",
+      "minutes": "{{min}} min",
+      "minutesSeconds": "{{min}} min {{sec}} s"
     },
     "lastAnswer": "Última resposta: {{total}} no total",
     "lastAnswerFirst": "Última resposta: {{total}} no total, primeiras palavras após {{first}}",
     "ago": {
-      "now": "agora há pouco",
-      "seconds": "há {{value}} s",
-      "minutes": "há {{value}} min",
-      "hours": "há {{value}} h"
+      "now": "agora mesmo",
+      "seconds": "há {{value}} s",
+      "minutes": "há {{value}} min",
+      "hours": "há {{value}} h"
     },
     "promptIn": "{{tokens}} de entrada",
     "promptInCached": "{{tokens}} de entrada ({{cached}} em cache)",
     "tokensIn": "entrada {{tokens}}",
     "tokensInCached": "entrada {{tokens}} ({{cached}} em cache)",
     "tokensOut": "saída {{tokens}}",
-    "tokensOutThinking": "saída {{tokens}} (pensando {{thinking}})",
+    "tokensOutThinking": "saída {{tokens}} (raciocínio {{thinking}})",
     "requests_one": "{{count}} solicitação",
-    "requests_many": "{{count}} solicitações",
+    "requests_many": "{{count}} de solicitações",
     "requests_other": "{{count}} solicitações",
     "promptOut": "{{prompt}} / {{out}} de saída",
     "avg": "média {{duration}}",

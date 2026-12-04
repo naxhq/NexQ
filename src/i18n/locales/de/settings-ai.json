@@ -4,7 +4,7 @@
     "description": "Wie die KI ihre Antworten formatiert und formuliert",
     "tone": {
       "label": "Ton",
-      "help": "Legt den Ton der KI-Antworten fest, von Professionell für Kundengespräche bis Locker für Team-Abstimmungen. Klicken Sie erneut auf den gewählten Ton, um ihn zu entfernen.",
+      "help": "Legt den Ton der KI-Antworten fest, von „Professionell“ für Kundengespräche bis „Locker“ für Team-Abstimmungen. Klicken Sie erneut auf den gewählten Ton, um ihn zu entfernen.",
       "default": "Keiner",
       "options": {
         "Professional": "Professionell",
@@ -27,7 +27,7 @@
     },
     "length": {
       "label": "Länge",
-      "help": "Kurz sind 1 bis 2 Sätze, Standard sind 3 bis 5, Ausführlich ist eine gründliche Lektüre. Kürzere Antworten lassen sich während eines Gesprächs schneller überfliegen. Klicken Sie erneut auf die gewählte Länge, um sie zu entfernen.",
+      "help": "„Kurz“ sind 1 bis 2 Sätze, „Standard“ sind 3 bis 5, „Ausführlich“ ist eine gründliche Lektüre. Kürzere Antworten lassen sich während eines Gesprächs schneller überfliegen. Klicken Sie erneut auf die gewählte Länge, um sie zu entfernen.",
       "default": "Keine",
       "options": {
         "brief": "Kurz",
@@ -37,7 +37,7 @@
     },
     "perspective": {
       "label": "Perspektive",
-      "help": "Nur Fakten hält Antworten bei dem, was im Transkript und in Ihren Dokumenten steht. Meine Einschätzung hängt einen kurzen Abschnitt „Meine Einschätzung“ mit der eigenen Sicht der KI an.",
+      "help": "„Nur Fakten“ beschränkt Antworten auf das, was im Transkript und in Ihren Dokumenten steht. „Meine Einschätzung hinzufügen“ hängt einen kurzen Abschnitt „Meine Einschätzung“ mit der eigenen Sicht der KI an.",
       "default": "Nur Fakten",
       "options": {
         "factual": "Nur Fakten",
@@ -91,9 +91,9 @@
     "transcriptWindow": {
       "label": "Transkriptfenster",
       "help": "Wie viele Minuten des aktuellen Gesprächs die KI vor dem Antworten liest. Kurz ist schneller und fokussiert, lang hält frühere Punkte im Blick.",
-      "value": "{{n}} min",
-      "scaleMin": "1 min",
-      "scaleMax": "30 min"
+      "value": "{{n}} min",
+      "scaleMin": "1 min",
+      "scaleMax": "30 min"
     },
     "ragChunks": {
       "label": "RAG-Abschnitte",
@@ -114,7 +114,7 @@
       "Shorten": "Kürzt die letzte Antwort auf eine kurze, sprechbare Fassung",
       "FollowUp": "Schlägt Fragen vor, die Sie den anderen Teilnehmern stellen könnten",
       "Recap": "Fasst das gesamte bisherige Meeting mit Kernpunkten und Aufgaben zusammen",
-      "AskQuestion": "Sie tippen eine freie Frage, und die KI antwortet aus dem Kontext"
+      "AskQuestion": "Sie geben eine beliebige Frage ein, und die KI antwortet aus dem Kontext"
     },
     "row": {
       "help": "Zeigt oder verbirgt diese Aktion im Overlay. Öffnen Sie sie, um ihren Prompt und das, was sie liest, zu ändern.",
@@ -128,7 +128,7 @@
     },
     "prompt": {
       "label": "Systemprompt",
-      "help": "Die Dauer-Anweisung, die die KI für diese Aktion erhält. Bearbeiten Sie sie, um zu ändern, was die Aktion tut. Zurücksetzen stellt den integrierten Text wieder her.",
+      "help": "Die feste Anweisung, die die KI für diese Aktion erhält. Bearbeiten Sie sie, um zu ändern, was die Aktion tut. Zurücksetzen stellt den integrierten Text wieder her.",
       "reset": "Zurücksetzen",
       "resetTip": "Den integrierten Prompt wiederherstellen"
     },
@@ -148,7 +148,7 @@
       },
       "detectedQuestion": {
         "label": "Erkannte Frage",
-        "help": "Fügt die zuletzt von NexQ erkannte Frage hinzu, damit die Antwort darauf zielt."
+        "help": "Fügt die zuletzt von NexQ erkannte Frage hinzu, damit die Antwort darauf eingeht."
       },
       "webSearch": {
         "label": "Websuche",
@@ -165,13 +165,13 @@
         "label": "Transkriptfenster",
         "switch": "Transkriptfenster überschreiben",
         "help": "Verwendet nur für diese Aktion eine andere Transkriptlänge. Aus bedeutet, dass das globale Transkriptfenster gilt.",
-        "scaleMax": "30 min"
+        "scaleMax": "30 min"
       },
       "topK": {
         "label": "RAG-Top-K",
         "switch": "RAG-Top-K überschreiben",
         "select": "Abzurufende Abschnitte",
-        "help": "Wie viele Dokumentabschnitte diese Aktion verwenden darf. Mehr Abschnitte geben mehr Details, verbrauchen aber mehr Tokens."
+        "help": "Wie viele Dokumentabschnitte diese Aktion verwenden darf. Mehr Abschnitte liefern mehr Details, verbrauchen aber mehr Tokens."
       },
       "temperature": {
         "label": "Temperatur",
@@ -190,7 +190,7 @@
       "prompt": {
         "label": "Systemprompt",
         "placeholder": "Systemprompt für diese Aktion...",
-        "help": "Was die KI bei jedem Lauf dieser Aktion tun soll, in einfachen Worten. Sie können es später ändern."
+        "help": "Was die KI bei jeder Ausführung dieser Aktion tun soll, in einfachen Worten. Sie können es später ändern."
       },
       "add": "Hinzufügen",
       "addTip": "Diese Aktion speichern und zur Liste hinzufügen",
@@ -213,7 +213,7 @@
     "ragChunks": "RAG-Abschnitte",
     "customInstructions": "Benutzerdefinierte Anweisungen",
     "detectedQuestion": "Erkannte Frage",
-    "windowSeconds": "Fenster von {{n}} s",
+    "windowSeconds": "Fenster von {{n}} s",
     "defaultWindow": "Standardfenster",
     "topK": "Top {{k}}",
     "defaultK": "Standard",

@@ -143,3 +143,47 @@ Spot check: 20 new or changed strings, back-translated from the Chinese alone, t
 | 20 | settings-stt:apiKey.messages.keptCreds | Connection failed: existing credentials were kept | 连接失败：已保留现有凭据 | Connection failed: the existing credentials were kept | yes |
 
 Delta score: 20/20 kept (100%). Target 95%.
+
+
+## Full model review (3.4.0)
+
+Date: 2026-12-04. This is a model review, not a native review: no native speaker was involved. Every key of the Simplified Chinese catalogs (6372 keys, 31 catalogs) was read against its English text by an Opus-class reviewer, in six slices of about 1,100 keys each, with the termbase (style, terms, Settings tab labels) next to it. The reviewers checked meaning, termbase and label use, register, plurals, placeholders, untranslated text, punctuation, and the length of tight labels. A reviewer could only change a string that was wrong, unnatural or against the termbase; shared wording and termbase disagreements were collected as doubts and decided centrally.
+
+Result of the review slices: 6372 keys reviewed, 101 keys changed (1.6%). By category: meaning 7, term 13, grammar 9, punctuation 18, wording 54.
+
+Central consistency pass (a script over the whole language, then a hand check):
+- `未归档` (not archived) used for meetings that are not filed in any workspace became `未归入工作区`, so it no longer clashes with `已归档` (archived workspace): 8 strings.
+
+Automatic checks after the changes: `node scripts/i18n-check.mjs --strict-literals` reports 0 errors and 100% of the English keys; the Settings tab labels named in running text were checked against `settings:nav.tabs` for every language (no wrong label left; the remaining hits are the same words used as ordinary nouns).
+
+### Ten before and after examples
+
+| # | Key | Category | English | Before | After |
+|---|-----|----------|---------|--------|-------|
+| 1 | `help:echoCancellation.body` | meaning | Removes the sound from your speakers out of your microphone, so the other side is not heard twice. It matters most when you do not wear headphones. | 把扬声器的声音从你的麦克风中去除，这样对方就不会听到两遍。不戴耳机时作用最明显。 | 把扬声器的声音从你的麦克风中去除，这样对方的声音就不会被听到两遍。不戴耳机时作用最明显。 |
+| 2 | `backend:mcpCheck.headerMissing` | term | {{server}}: the saved value for the {{name}} header is missing. | {{server}}：{{name}} 标头的已保存值缺失。 | {{server}}：请求头 {{name}} 的已保存值缺失。 |
+| 3 | `chat:start.lastAsked` | grammar | What did {{name}} last ask me for? | {{name}} 上次向我要什么？ | {{name}} 上次向我要了什么？ |
+| 4 | `launcher:import.errors.future` | wording | The date is in the future. | 日期在未来。 | 该日期晚于当前时间。 |
+| 5 | `audio:autoDetect.refusal` | punctuation | Auto-detect doesn't work with {{name}}, used for {{side}}. {{advice}} | 自动检测不适用于 {{name}}（用于{{side}}）。{{advice}} | 自动检测不适用于 {{name}}（用于“{{side}}”）。{{advice}} |
+| 6 | `talkingPoints:conflict.useTheirs` | meaning | Use theirs | 采用对方的 | 采用另一版本 |
+| 7 | `chatContext:strategy.ladder_agent` | term | A subscription agent starts from your instructions, pinned items and a list of your meetings with their dates and a line of summary. It then searches and reads the ful... | 订阅代理从你的说明、固定项目和一份会议列表（含日期和一行摘要）开始。回答之前，它会自行搜索并读取完整的转录文本和你的文件夹。 | 订阅代理从你的指令、固定项目和一份会议列表（含日期和一行摘要）开始。回答之前，它会自行搜索并读取完整的转录文本和你的文件夹。 |
+| 8 | `launcher:view.saveFailed` | grammar | Couldn't finish saving the meeting, so the new meeting was not started | 无法完成保存会议，因此没有开始新会议 | 会议未能保存完成，因此没有开始新会议 |
+| 9 | `settings-stt:whisperApi.endpoint.help` | wording | Where your audio is sent. Leave it empty to use OpenAI; a server on your own network keeps audio off the internet. | 你的音频发送到哪里。留空则使用 OpenAI；使用你自己网络上的服务器可让音频不上互联网。 | 你的音频发送到哪里。留空则使用 OpenAI；使用你自己网络上的服务器可让音频不经过互联网。 |
+| 10 | `overlay:noTranscript.body` | punctuation | NexQ has heard {{seconds}}s of audio, but {{provider}} hasn't returned any text. | NexQ 已听到 {{seconds}} 秒的音频，但没有收到“{{provider}}”返回的任何文本。 | NexQ 已听到 {{seconds}} 秒的音频，但 {{provider}} 尚未返回任何文本。 |
+
+### What a native speaker should look at first
+
+- Spacing around placeholders: the catalog dominantly spaces placeholders from Chinese (1236 vs 66). I left the tight ones whose value is Chinese text ({{what}} in app:storeRecovery.restored/reset, {{label}} in app:select.filterLabel and app:modelPicker.filterLabel), because a space around a Chinese insert renders as 包含 你的设置 的文...
+- `app:scope.chip.default`: 操作默认 for 'Action default' is terse and reads unnatural; the same string is in overlay:contextScope.option.default. Suggest 按操作默认 or 操作默认值, changed in both places together.
+- `app:app.transcriptLinesUnsaved_other`: 'Press End again' is 请再次点击“结束” here but 请再按一次“结束” in app:meeting.drainFailed and app:meeting.closeFailed. Both are fine; pick one wording across the catalog.
+- Agent vs proxy: the catalog uses 代理 for 'agent' (subscription agent, 由代理读取, about 39 hits) but the termbase has cli_agent = CLI 智能体 and proxy = 代理. Two concepts share one word. Suggest 智能体 for every AI agent (订阅智能体, 由智能体读取) and keep 代理 only for the network proxy; needs a central decision.
+- Placeholder spacing: the catalog deliberately leaves no space when the placeholder value is Chinese ({{trash}} 回收站, {{lang}}, {{what}} 配置, {{layer}}, help {{label}}, {{recordings}}/{{meetings}} ending in a Chinese noun). This matches clreq (spaces only next to Latin/digits), so I left them (common:retention.*, calllog:panel.t...
+- `calendar:where.google`: Google Calendar zh-CN UI names: I believe Google uses “我的日历的设置” and “集成日历” (not “我的日历设置”/“整合日历”). A native check against the live Google UI is advised; suggested: 依次选择“设置”，在“我的日历的设置”下选择该日历，再选择“集成日历”。
+- `meeting:notes.undo`: Code passes an internal English label lowercased as {{what}} (NotesTab.tsx:96 uses notes.undo for every case; LiveNotesPanel.tsx:123 for non-standard labels), so zh-CN shows e.g. '撤销 delete'. Map labels to translated keys (undo.edit/add/delete/change) in code.
+- `launcher:prompt.startAs`: 开始为 is a literal 'start as' and reads oddly above a list of meeting types. Suggest 以此类型开始 or 开始类型; left unchanged because the right word depends on the option list.
+- `overlay:contextScope.option.default`: 操作默认 is terse and reads like a noun compound; suggest 按操作默认 (each action's own default).
+- `settings-stt:dualPass.fast.label`: "遍" used as a noun (快速遍间隔, 快速遍, 校正遍 in dualPass.fast.label/help and correction.help) reads awkwardly. Suggest 快速识别间隔 / 快速识别 / 校正识别 across those keys; left unchanged because it is a recurring term.
+- `settings-sources:intro`: EN: intro, guide.notes.slow.body and folder.switchHelp refer to the "Notes pill", but the pill is titled Knowledge (app:pills.knowledge.title, zh 知识). zh follows EN with “笔记”. If EN is changed to Knowledge, zh should use “知识” in those three keys.
+- `settings-cli:outdated.in`: {{where}} is either 终端 or the literal PowerShell, so "在{{where}}中：" renders "在PowerShell中：" without the required space, while adding spaces gives "在 终端 中：". Consider passing a Chinese word for PowerShell too, or rephrasing (e.g. "{{where}}：").
+- `workspace:allWorkspaces.notFiled`: Not filed = 未归档 collides with Archived = 已归档 in the same list (workspace.json, stats.json rail, unfiled list labels). 未归档 reads as 'not archived'. Suggest 未归入工作区 (or short 未分配) across all Not filed keys centrally.
+- `settings:detection.startAs.label`: 开始为 is a calque of 'Start as' (shared with launcher:startAs). It picks a scenario; suggest 起始场景 or 开始时使用, changed centrally in both keys.

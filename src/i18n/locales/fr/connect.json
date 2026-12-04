@@ -6,7 +6,7 @@
   "access": {
     "section": "Laisser d'autres applications d'IA lire vos réunions",
     "label": "Laisser d'autres applications d'IA lire vos réunions",
-    "description": "Désactivé tant que vous ne l'activez pas. Tant qu'il l'est, ces applications reçoivent une erreur qui explique comment l'activer.",
+    "description": "Désactivé tant que vous ne l'activez pas. Tant que l'option est désactivée, ces applications reçoivent une erreur qui explique comment l'activer.",
     "help": "Permet à Claude, Cursor, Codex et OpenCode de rechercher et de lire vos réunions via le serveur de réunions de NexQ. Ils ne font que lire.",
     "workspaces": "Espaces de travail qu'ils peuvent lire",
     "workspacesGroup": "Espaces de travail que les autres applications peuvent lire",

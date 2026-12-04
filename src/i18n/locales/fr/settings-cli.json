@@ -36,7 +36,7 @@
     "google": "Connecté avec Google",
     "provider": "Connecté à un fournisseur",
     "loggedIn": "Connecté",
-    "notSubscription": "Pas sur un abonnement"
+    "notSubscription": "Hors abonnement"
   },
   "outdated": {
     "line": "{{product}} {{version}} est trop ancien",
@@ -52,7 +52,7 @@
     "couldntCheckWhy": "Vérification impossible : {{error}}",
     "couldntCheck": "Vérification impossible",
     "connected": "✓ Connecté",
-    "notSubscription": "Pas sur votre abonnement",
+    "notSubscription": "Hors de votre abonnement",
     "notLoggedIn": "Non connecté",
     "loginUnavailable": "État de connexion indisponible",
     "npmOnly": "Installation npm détectée. NexQ nécessite le programme d'installation natif.",

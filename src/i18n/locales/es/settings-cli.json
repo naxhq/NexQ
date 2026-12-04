@@ -63,8 +63,8 @@
   },
   "ago": {
     "justNow": "ahora mismo",
-    "minutes": "hace {{count}} min",
-    "hours": "hace {{count}} h",
+    "minutes": "hace {{count}} min",
+    "hours": "hace {{count}} h",
     "days": "hace {{count}} d"
   },
   "binary": {

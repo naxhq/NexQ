@@ -15,7 +15,7 @@
     "only": "Somente estes",
     "lastPicked": "Escolha outro primeiro ou selecione Todos os espaços de trabalho",
     "chipHelp": "Um espaço de trabalho escolhido pode ser lido por outros aplicativos. O último não pode ser desmarcado, porque uma lista vazia significaria todos os espaços de trabalho.",
-    "noteOnly": "Só os espaços de trabalho escolhidos podem ser lidos. As outras reuniões nem aparecem. Para encerrar todo o acesso, desative a chave.",
+    "noteOnly": "Só os espaços de trabalho escolhidos podem ser lidos. As outras reuniões nem aparecem. Para encerrar todo o acesso, desative a opção.",
     "noteAll": "Todos os espaços de trabalho podem ser lidos."
   },
   "apps": {
@@ -39,8 +39,8 @@
     "removeHelp": "Remove só a entrada do NexQ do arquivo, depois que você confirmar. Suas outras entradas permanecem.",
     "copyConfigFor": "Copiar configuração do {{app}}",
     "copyConfig": "Copiar configuração",
-    "copyHelp": "Copia o JSON para você colar neste aplicativo. Nada é gravado por você.",
-    "copyAnyHelp": "Copia o JSON para colar em qualquer aplicativo que receba servidores MCP de um arquivo. Nada é gravado por você.",
+    "copyHelp": "Copia o JSON para você colar neste aplicativo. Nada é gravado automaticamente.",
+    "copyAnyHelp": "Copia o JSON para colar em qualquer aplicativo que receba servidores MCP de um arquivo. Nada é gravado automaticamente.",
     "confirmFor": "Confirmar para o {{app}}",
     "willAdd": "O NexQ vai se adicionar a <path>{{path}}</path>{{via}}. {{fileNote}}",
     "willRemove": "O NexQ vai se remover de <path>{{path}}</path>{{via}}. {{fileNote}}",

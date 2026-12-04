@@ -85,7 +85,7 @@
     "looking": "Buscando…",
     "notFound": "Carpeta no encontrada",
     "notes_one": "{{shown}} nota",
-    "notes_many": "{{shown}} notas",
+    "notes_many": "{{shown}} de notas",
     "notes_other": "{{shown}} notas",
     "nameHelp": "El nombre que se muestra para esta carpeta. Pulsa Enter para guardar, Esc para deshacer.",
     "nameOf": "Nombre de {{path}}",
@@ -104,7 +104,7 @@
     "notChecked": "Sin comprobar",
     "notCheckedYet": "Todavía sin comprobar. Compruébalo para activarlo",
     "ready_one": "Listo con {{count}} herramienta",
-    "ready_many": "Listo con {{count}} herramientas",
+    "ready_many": "Listo con {{count}} de herramientas",
     "ready_other": "Listo con {{count}} herramientas",
     "failed": "Error: {{error}}",
     "didNotStart": "el servidor no se inició",
@@ -124,7 +124,7 @@
     "removeLabel": "Quitar",
     "toolsHelp": "Muestra u oculta las herramientas de este servidor. Desactiva las que no quieras que use la IA.",
     "toolsAllowed_one": "{{allowed}} de {{count}} herramienta permitida",
-    "toolsAllowed_many": "{{allowed}} de {{count}} herramientas permitidas",
+    "toolsAllowed_many": "{{allowed}} de {{count}} de herramientas permitidas",
     "toolsAllowed_other": "{{allowed}} de {{count}} herramientas permitidas",
     "toolHelp": "Activado: la IA puede llamar a esta herramienta. Desactivado: nunca lo hará.",
     "allow": "Permitir {{name}}"
@@ -139,7 +139,7 @@
       "json": "Pegar JSON",
       "jsonHelp": "La forma más rápida: pega el JSON de mcpServers del README del servidor.",
       "form": "Formulario",
-      "formHelp": "Rellena tú mismo el comando o la URL.",
+      "formHelp": "Rellena tú el comando o la URL.",
       "claude": "Importar desde Claude Code",
       "claudeHelp": "Copia los servidores que ya configuraste en Claude Code."
     }
@@ -148,7 +148,7 @@
     "label": "JSON del servidor",
     "description": "Pega el JSON de mcpServers del README del servidor. Puedes pegar más de un servidor.",
     "help": "NexQ lee los servidores del JSON que pegas y luego los comprueba. Los secretos que contiene se pasan al Administrador de credenciales de Windows, no se conservan como texto.",
-    "addHelp": "Agrega los servidores del JSON. Empiezan desactivados hasta que supere una comprobación.",
+    "addHelp": "Agrega los servidores del JSON. Empiezan desactivados hasta que superen una comprobación.",
     "adding": "Agregando…",
     "add": "Agregar servidores"
   },

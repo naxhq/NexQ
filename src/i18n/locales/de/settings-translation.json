@@ -25,11 +25,11 @@
     "llm": {
       "label": "LLM-Übersetzung",
       "description": "Verwendet Ihren aktiven LLM-Anbieter",
-      "help": "Bittet Ihren aktiven KI-Anbieter zu übersetzen und braucht daher keinen zusätzlichen Schlüssel. Es verbraucht die Tokens dieses Anbieters, und der Text geht dorthin, wo diese KI läuft."
+      "help": "Lässt Ihren aktiven KI-Anbieter übersetzen und braucht daher keinen zusätzlichen Schlüssel. Es verbraucht die Tokens dieses Anbieters, und der Text geht dorthin, wo diese KI läuft."
     },
     "microsoft": {
       "description": "179 Sprachen · 2 Mio. kostenlos/Monat",
-      "help": "Sendet Transkripttext an Microsoft Translator. Braucht einen API-Schlüssel und eine Azure-Region. Die kostenlose Stufe deckt etwa 2 Millionen Zeichen pro Monat."
+      "help": "Sendet Transkripttext an Microsoft Translator. Braucht einen API-Schlüssel und eine Azure-Region. Die kostenlose Stufe deckt etwa 2 Millionen Zeichen pro Monat ab."
     },
     "google": {
       "description": "133 Sprachen · 20 $ kostenlos/Monat",
@@ -37,7 +37,7 @@
     },
     "deepl": {
       "description": "31 Sprachen · 500 Tsd. kostenlos/Monat",
-      "help": "Sendet Transkripttext an DeepL. Braucht einen API-Schlüssel. Die kostenlose Stufe deckt 500.000 Zeichen pro Monat."
+      "help": "Sendet Transkripttext an DeepL. Braucht einen API-Schlüssel. Die kostenlose Stufe deckt 500.000 Zeichen pro Monat ab."
     }
   },
   "badge": {
@@ -54,7 +54,7 @@
     "title": "API-Schlüssel",
     "label": "API-Schlüssel",
     "help": "Der Schlüssel, mit dem NexQ diesen Dienst nutzen kann. Er liegt in der Windows-Anmeldeinformationsverwaltung und nicht in der Einstellungsdatei von NexQ.",
-    "stored": "Schlüssel gespeichert, zum Ersetzen tippen",
+    "stored": "Schlüssel gespeichert, zum Ersetzen neu eingeben",
     "enter": "API-Schlüssel für {{provider}} eingeben",
     "show": "API-Schlüssel anzeigen",
     "hide": "API-Schlüssel ausblenden",
@@ -85,8 +85,8 @@
   "status": {
     "testing": "Wird getestet...",
     "testingConnection": "Verbindung wird getestet...",
-    "connectedAvailable": "Verbunden, {{languages}} Sprachen verfügbar ({{ms}} ms)",
-    "connectedLanguages": "Verbunden, {{languages}} Sprachen ({{ms}} ms)",
+    "connectedAvailable": "Verbunden, {{languages}} Sprachen verfügbar ({{ms}} ms)",
+    "connectedLanguages": "Verbunden, {{languages}} Sprachen ({{ms}} ms)",
     "connectionFailed": "Verbindung fehlgeschlagen",
     "testFailed": "Test fehlgeschlagen"
   },
@@ -113,7 +113,7 @@
       "help": "Eine kleine Schaltfläche erscheint, wenn Sie Transkripttext auswählen, damit Sie nur diesen Teil übersetzen können. Aus: Übersetzen nur über die Meeting-Menüs."
     },
     "postMeeting": {
-      "label": "Übersetzungen in der Nachbesprechung anzeigen",
+      "label": "Übersetzungen in früheren Meetings anzeigen",
       "description": "Übersetzungsleiste und zwischengespeicherte Übersetzungen beim Ansehen früherer Meetings anzeigen",
       "help": "Zeigt die Übersetzungsleiste und alle gespeicherten Übersetzungen, wenn Sie ein früheres Meeting öffnen. Aus: Frühere Meetings zeigen nur den Originaltext."
     },

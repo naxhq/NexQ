@@ -268,7 +268,7 @@ it("restarts the whole capture after a failed swap, since what runs is unknown",
 
 // Rust's refusal is English; the toast is built again from the catalog, once, in the UI language.
 it.each([
-  ["de", "Die automatische Erkennung funktioniert nicht mit Azure Speech (verwendet für Ich). Ihr Meeting behält die aktuelle Einrichtung."],
+  ["de", "Die automatische Erkennung funktioniert nicht mit Azure Speech (verwendet für „Ich“). Ihr Meeting behält die aktuelle Einrichtung."],
   ["ja", "Azure Speechでは自動検出を使用できません（自分用）。会議は現在の設定のまま続行します。"],
 ])("words a refused switch in %s, without the English text Rust sent", async (language, expected) => {
   await setLanguage(language);
@@ -302,7 +302,7 @@ it("words a refusal for both sides, in the order Rust gave them, each with its o
     await change(both);
     expect(emit).toHaveBeenCalledWith(
       "capture_warning",
-      "Die automatische Erkennung funktioniert nicht mit Azure Speech (verwendet für Ich). Die automatische Erkennung funktioniert nicht mit Web Speech (verwendet für Andere). Ihr Meeting behält die aktuelle Einrichtung.",
+      "Die automatische Erkennung funktioniert nicht mit Azure Speech (verwendet für „Ich“). Die automatische Erkennung funktioniert nicht mit Web Speech (verwendet für „Andere“). Ihr Meeting behält die aktuelle Einrichtung.",
     );
   } finally {
     await setLanguage("en");

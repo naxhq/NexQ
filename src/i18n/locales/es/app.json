@@ -8,7 +8,7 @@
     "errorWizard": "No se pudo cargar el asistente de configuración",
     "errorSettings": "No se pudo cargar la configuración",
     "transcriptLinesUnsaved_one": "No se pudo guardar {{count}} línea de la transcripción. La reunión sigue abierta. Vuelve a pulsar Finalizar.",
-    "transcriptLinesUnsaved_many": "No se pudieron guardar {{count}} líneas de la transcripción. La reunión sigue abierta. Vuelve a pulsar Finalizar.",
+    "transcriptLinesUnsaved_many": "No se pudieron guardar {{count}} de líneas de la transcripción. La reunión sigue abierta. Vuelve a pulsar Finalizar.",
     "transcriptLinesUnsaved_other": "No se pudieron guardar {{count}} líneas de la transcripción. La reunión sigue abierta. Vuelve a pulsar Finalizar."
   },
   "common": {
@@ -19,7 +19,7 @@
     "play": "Reproducir",
     "pause": "Pausar",
     "volume": "Volumen",
-    "volumeValue": "Volumen: {{percent}} %",
+    "volumeValue": "Volumen: {{percent}} %",
     "cycleSpeed": "Cambiar velocidad de reproducción",
     "download": "Descargar grabación",
     "processing": "Procesando audio...",
@@ -56,7 +56,7 @@
     "title": "El archivo de tus reuniones está dañado",
     "keepsWorking": "NexQ sigue funcionando con él y no ha cambiado nada.",
     "copies_one": "Existe {{count}} copia de tus reuniones en la carpeta de datos de la aplicación: {{folder}}",
-    "copies_many": "Existen {{count}} copias de tus reuniones en la carpeta de datos de la aplicación: {{folder}}",
+    "copies_many": "Existen {{count}} de copias de tus reuniones en la carpeta de datos de la aplicación: {{folder}}",
     "copies_other": "Existen {{count}} copias de tus reuniones en la carpeta de datos de la aplicación: {{folder}}",
     "noCopy": "Todavía no se encontró ninguna copia de tus reuniones. El archivo está en la carpeta de datos de la aplicación: {{folder}}"
   },
@@ -103,8 +103,8 @@
     "titleReset": "Se restablecieron algunos ajustes"
   },
   "streamLatency": {
-    "thinking": "Pensando {{seconds}} s",
-    "writing": "Escribiendo {{seconds}} s",
+    "thinking": "Pensando {{seconds}} s",
+    "writing": "Escribiendo {{seconds}} s",
     "answering": "Respondiendo…"
   },
   "toast": {
@@ -114,7 +114,7 @@
   "selectionToolbar": {
     "translate": "Traducir",
     "copy": "Copiar",
-    "translateHelp": "Traduce el texto seleccionado con el servicio de traducción elegido en Ajustes. Si el texto es de una reunión fuera de la IA y el servicio está en línea, NexQ pregunta antes."
+    "translateHelp": "Traduce el texto seleccionado con el servicio de traducción elegido en Configuración. Si el texto es de una reunión fuera de la IA y el servicio está en línea, NexQ pregunta antes."
   },
   "updateToast": {
     "ready": "NexQ v{{version}} está listo",
@@ -128,19 +128,19 @@
     "notesFailed": "No se pudieron cargar las notas de esta actualización. Aun así puedes instalarla o leerlas en GitHub.",
     "nothingToCallOut": "Pequeñas mejoras, sin novedades que destacar.",
     "showOlder_one": "Mostrar {{count}} versión anterior",
-    "showOlder_many": "Mostrar {{count}} versiones anteriores",
+    "showOlder_many": "Mostrar {{count}} de versiones anteriores",
     "showOlder_other": "Mostrar {{count}} versiones anteriores",
     "youreOn": "Tienes la {{version}}",
     "releasesSince_one": "{{count}} versión desde la tuya",
-    "releasesSince_many": "{{count}} versiones desde la tuya",
+    "releasesSince_many": "{{count}} de versiones desde la tuya",
     "releasesSince_other": "{{count}} versiones desde la tuya",
     "released": "Publicada el {{date}}",
     "installAndRestart": "Instalar y reiniciar",
     "restarting": "Reiniciando…",
-    "checkingNewer": "Buscando una versión más reciente…",
-    "gettingVersionPct": "Obteniendo {{version}} · {{percent}} %",
+    "checkingNewer": "Buscando actualizaciones…",
+    "gettingVersionPct": "Obteniendo {{version}} · {{percent}} %",
     "gettingVersion": "Obteniendo {{version}}…",
-    "gettingLatestPct": "Obteniendo la más reciente · {{percent}} %",
+    "gettingLatestPct": "Obteniendo la más reciente · {{percent}} %",
     "gettingLatest": "Obteniendo la más reciente…",
     "ready": "Actualización lista",
     "fullNotes": "Notas completas de la versión",
@@ -222,7 +222,7 @@
   "actionItems": {
     "none": "No se encontraron tareas en esta reunión",
     "found_one": "Se encontró {{count}} tarea",
-    "found_many": "Se encontraron {{count}} tareas",
+    "found_many": "Se encontraron {{count}} de tareas",
     "found_other": "Se encontraron {{count}} tareas",
     "parseFailed": "No se pudieron interpretar las tareas de la respuesta de la IA. Inténtalo de nuevo."
   },
@@ -266,7 +266,7 @@
     "captureFailed": "No se pudo capturar la pantalla"
   },
   "vocabulary": {
-    "dropped": "Deepgram no aceptó tu vocabulario; esta reunión se ejecuta sin él"
+    "dropped": "Deepgram no aceptó tu vocabulario; esta reunión continúa sin él"
   },
   "export": {
     "done": "Exportado correctamente",
@@ -280,7 +280,7 @@
     "tooManyLines": "Puedes elegir hasta {{max}} líneas de la transcripción a la vez. Quita algunas para agregar más.",
     "tooMuchText": "Es más texto del que cabe en una sola solicitud. Elige menos líneas.",
     "selectedLines_one": "{{count}} línea seleccionada",
-    "selectedLines_many": "{{count}} líneas seleccionadas",
+    "selectedLines_many": "{{count}} de líneas seleccionadas",
     "selectedLines_other": "{{count}} líneas seleccionadas"
   },
   "postMeeting": {
@@ -301,12 +301,12 @@
     "extraWorkspacesFailed": "Se inició sin los espacios de trabajo adicionales: {{error}}",
     "openSttSettings": "Abrir configuración de STT",
     "captureFailed": "Error en la captura de audio: {{error}}",
-    "drainFailed": "Azure MAI Streaming no pudo terminar de vaciar la transcripción. La reunión sigue abierta. Pulsa Finalizar de nuevo.",
+    "drainFailed": "Azure MAI Streaming no pudo terminar de entregar el resto de la transcripción. La reunión sigue abierta. Pulsa Finalizar de nuevo.",
     "closeFailed": "No se pudo cerrar la reunión en la base de datos. Sigue abierta. Pulsa Finalizar de nuevo."
   },
   "rag": {
     "ollamaConnected_one": "Ollama conectado: {{count}} modelo disponible",
-    "ollamaConnected_many": "Ollama conectado: {{count}} modelos disponibles",
+    "ollamaConnected_many": "Ollama conectado: {{count}} de modelos disponibles",
     "ollamaConnected_other": "Ollama conectado: {{count}} modelos disponibles",
     "ollamaUnreachable": "No se puede acceder a Ollama",
     "ollamaConnectFailed": "No se pudo conectar con Ollama",
@@ -350,16 +350,16 @@
   },
   "scope": {
     "chip": {
-      "default": "Predeterminado de la acción",
+      "default": "Según la acción",
       "sinceLastAny": "Desde la última respuesta",
       "sinceLastSame": "Desde la última del mismo tipo",
-      "minutes": "Últimos {{minutes}} min",
+      "minutes": "Últimos {{minutes}} min",
       "all": "Toda la reunión"
     },
     "hint": {
       "sinceLastAny": "desde la última respuesta",
       "sinceLastSame": "desde la última acción: {{action}}",
-      "minutes": "últimos {{minutes}} min",
+      "minutes": "últimos {{minutes}} min",
       "all": "toda la reunión"
     },
     "wholeFirstAnswer": "Toda la reunión (primera respuesta)",
@@ -384,13 +384,13 @@
   },
   "pills": {
     "documents_one": "{{count}} documento",
-    "documents_many": "{{count}} documentos",
+    "documents_many": "{{count}} de documentos",
     "documents_other": "{{count}} documentos",
     "notes_one": "{{count}} nota",
-    "notes_many": "{{count}} notas",
+    "notes_many": "{{count}} de notas",
     "notes_other": "{{count}} notas",
     "folders_one": "{{count}} carpeta ({{labels}})",
-    "folders_many": "{{count}} carpetas ({{labels}})",
+    "folders_many": "{{count}} de carpetas ({{labels}})",
     "folders_other": "{{count}} carpetas ({{labels}})",
     "serverTools": "{{label}} ({{allowed}} de {{total}} herramientas)",
     "knowledge": {

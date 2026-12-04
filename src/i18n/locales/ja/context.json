@@ -146,7 +146,7 @@
       }
     },
     "unsupported": "文字起こしに見当たりません",
-    "forgottenMeanwhile": "この間に忘れられたため、再保存されませんでした。",
+    "forgottenMeanwhile": "その間に忘れられたため、再保存されませんでした。",
     "form": {
       "kind": "種類",
       "title": "タイトル",
@@ -214,7 +214,7 @@
       "model": "モデル",
       "modelFor": "提案用のモデル: {{model}}",
       "changeFailed": "変更できませんでした: {{error}}",
-      "forgetFailed": "忘れさせられませんでした: {{error}}",
+      "forgetFailed": "忘れることができませんでした: {{error}}",
       "forgetTitle": "{{title}}を忘れますか?",
       "forgetBody": "このワークスペースの記憶から削除され、AIは使わなくなります。",
       "forgetConfirm": "忘れる",
@@ -262,7 +262,7 @@
       "none": "なし",
       "searchedAll": "質問時に検索 · 全体で{{available}}",
       "searchedIndexed": "インデックス済み{{available}}",
-      "readIndexed": "{{available}} インデックス済み · エージェントが読み取り",
+      "readIndexed": "インデックス済み{{available}} · エージェントが読み取り",
       "sentSearchedAll": "{{sent}}送信 · 質問時に検索 · 全体で{{available}}",
       "sentSearchedIndexed": "{{sent}}送信 · インデックス済み{{available}}",
       "groupSent": "常に送信",
@@ -291,8 +291,8 @@
       "summaryEstimate": "{{budget}}トークン中およそ{{used}}トークン（見積もり）",
       "estimateLabel": "見積もり",
       "estimateHelp": "実際の数が届くまで表示される、ワークスペースの内容からの最初の見積もりです。会議の要約と文字起こし、質問そのものは含まれないため、実際の数はもっと多くなることがあります。",
-      "windowOnly": "モデルのウィンドウ {{window}}",
-      "windowCut_other": "モデルのウィンドウ {{window}}、{{count}}件が見つかりましたが切り捨てられました",
+      "windowOnly": "モデルのウィンドウ{{window}}",
+      "windowCut_other": "モデルのウィンドウ{{window}}、{{count}}件が見つかりましたが切り捨てられました",
       "viewAsGraph": "グラフで表示",
       "viewAsList": "リストで表示",
       "graphLabel": "コンテキストのグラフ（項目ごとに1本のバー）。左右の矢印キーで移動します。",
@@ -328,7 +328,7 @@
         "items_other": "項目{{count}}件",
         "meetingSummaries_other": "会議の要約{{count}}件"
       },
-      "privateLine_other": "{{count}}件の会議をAIに使わせない",
+      "privateLine_other": "AIに使わせない会議{{count}}件",
       "privateHelp": "非公開にした会議は、自動ではAIに送られません。AIが必要な操作を始めるときは、先にNexQが確認します。ワークスペースのチャットと自動の要約は、この会議を使いません。このPCの検索では引き続き見つかります。会議のページでオフにできます。",
       "whyMatched": "質問に合う",
       "whyRecent": "新しい10件のひとつ"

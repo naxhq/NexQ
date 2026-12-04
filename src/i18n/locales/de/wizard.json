@@ -24,18 +24,18 @@
       "heading": "Auf diesem PC (empfohlen)",
       "recommended": "Empfohlen",
       "blurb": "Kostenlos und privat. Ihr Audio verlässt diesen Computer nie. Ein Download, danach funktioniert es offline.",
-      "help": "Parakeet läuft auf Ihrem eigenen Prozessor, also ohne Konto, ohne Schlüssel und ohne Kosten pro Stunde. Dafür gibt es einen einmaligen Download und es braucht während eines Meetings etwas Leistung Ihres PCs.",
+      "help": "Parakeet läuft auf Ihrem eigenen Prozessor, also ohne Konto, ohne Schlüssel und ohne Kosten pro Stunde. Der Nachteil sind ein einmaliger Download und etwas Rechenleistung Ihres PCs während eines Meetings.",
       "modelsLabel": "Zu ladendes Modell",
-      "modelsHelp": "Das größere Modell ist genauer und versteht 25 Sprachen. Das kleinere ist nur Englisch und schont einen älteren PC.",
+      "modelsHelp": "Das größere Modell ist genauer und versteht 25 Sprachen. Das kleinere versteht nur Englisch und schont einen älteren PC.",
       "model": {
         "large": {
           "name": "Parakeet TDT 0.6B v3",
-          "detail": "465 MB, 25 Sprachen, am genauesten",
-          "help": "Die beste Genauigkeit, die NexQ auf diesem PC bietet. Es braucht etwa 750 MB Arbeitsspeicher für jede Seite, solange ein Meeting läuft."
+          "detail": "465 MB, 25 Sprachen, am genauesten",
+          "help": "Die beste Genauigkeit, die NexQ auf diesem PC bietet. Es braucht etwa 750 MB Arbeitsspeicher für jede Seite, solange ein Meeting läuft."
         },
         "small": {
           "name": "Kleiner: Parakeet 110M",
-          "detail": "Englisch, 100 MB, leichter",
+          "detail": "Englisch, 100 MB, leichter",
           "help": "Ein Viertel der Größe und nur Englisch. Eine gute Wahl für einen älteren PC oder wenn der Speicherplatz knapp ist."
         }
       },
@@ -61,7 +61,7 @@
       "download": "{{size}} herunterladen",
       "downloadHelp": "Lädt das Modell einmal aus dem Internet auf diesen PC. Danach braucht es keine Verbindung mehr.",
       "cancel": "Abbrechen",
-      "cancelHelp": "Beendet den Download und löscht den bereits eingetroffenen Teil. Sie können ihn jederzeit neu starten.",
+      "cancelHelp": "Beendet den Download und löscht den bereits heruntergeladenen Teil. Sie können ihn jederzeit neu starten.",
       "retry": "Erneut versuchen",
       "retryHelp": "Startet den Download von vorn.",
       "progress": "{{done}} von {{total}}",
@@ -83,7 +83,7 @@
       "preview": "Öffentliche Vorschau",
       "provider": {
         "web_speech": {
-          "audio": "Das Audio Ihres Mikrofons geht an einen in das Browsermodul eingebauten Online-Sprachdienst.",
+          "audio": "Das Audio Ihres Mikrofons geht an einen in die Browser-Engine eingebauten Online-Sprachdienst.",
           "help": "Kostenlos und ohne Schlüssel, aber nur für Ihr Mikrofon. Ihre Stimme verlässt diesen PC."
         },
         "deepgram": {
@@ -104,7 +104,7 @@
         },
         "cartesia": {
           "audio": "Das Audio geht online an Cartesia.",
-          "help": "Ink-2-Streaming, das jede Zeile dort beendet, wo ein Gedanke endet. Braucht Ihren Cartesia-Schlüssel und berechnet jede Sekunde empfangenes Audio."
+          "help": "Ink-2-Streaming, das jede Zeile dort beendet, wo ein Gedanke endet. Braucht Ihren Cartesia-Schlüssel und berechnet jede Sekunde empfangenen Audios."
         }
       },
       "youBadge": "Ich",
@@ -114,7 +114,7 @@
   "ready": {
     "title": "Alles bereit!",
     "subtitle": "NexQ ist bereit, Ihr KI-Meeting-Assistent zu sein.",
-    "consent": "Prüfen Sie, ob es in Ihrem Gespräch erlaubt ist, und sagen Sie den Leuten, wenn Sie sie transkribieren oder aufnehmen.",
+    "consent": "Prüfen Sie, ob es in Ihrem Gespräch erlaubt ist, und informieren Sie die Beteiligten, wenn Sie sie transkribieren oder aufnehmen.",
     "audioHeading": "Audiokonfiguration",
     "you": "Ich:",
     "them": "Andere:",
@@ -123,15 +123,15 @@
     "needsSetup": "Einrichtung erforderlich",
     "start": "Meeting starten",
     "startHelp": "Startet jetzt Ihr erstes Meeting mit dem oben eingestellten Audio.",
-    "startBlockedHelp": "Start ist aus, bis jede Seite eine Spracherkennungs-Engine hat, die laufen kann. Der Hinweis unten sagt, was fehlt.",
+    "startBlockedHelp": "Start ist deaktiviert, bis jede Seite eine Spracherkennungs-Engine hat, die laufen kann. Der Hinweis unten sagt, was fehlt.",
     "launcher": "Zum Launcher",
     "launcherHelp": "Schließt die Einrichtung ab und öffnet das Hauptfenster. Von dort können Sie ein Meeting starten.",
     "resume": "Lebenslauf für personalisierte Antworten hochladen",
     "resumeHelp": "Schließt die Einrichtung ab und öffnet die Einstellungen, damit Sie Ihren Lebenslauf oder andere Dokumente hinzufügen können.",
     "blocked": {
-      "model": "Start ist aus, bis das Sprachmodell für {{sides}} heruntergeladen ist.",
-      "other": "Start ist aus, bis die Spracherkennungs-Engine für {{sides}} laufen kann.",
-      "downloading": "Das Modell wird heruntergeladen ({{percent}} %). Start wird freigegeben, sobald es fertig ist.",
+      "model": "Start ist deaktiviert, bis das Sprachmodell für {{sides}} heruntergeladen ist.",
+      "other": "Start ist deaktiviert, bis die Spracherkennungs-Engine für {{sides}} laufen kann.",
+      "downloading": "Das Modell wird heruntergeladen ({{percent}} %). Start wird freigegeben, sobald es fertig ist.",
       "fix": "Zurück zum Schritt Spracherkennung",
       "fixHelp": "Öffnet den Schritt Spracherkennung, um das Modell herunterzuladen oder einen Onlinedienst zu wählen.",
       "sides": {
@@ -144,7 +144,7 @@
     "shortcutList": {
       "during": "Während des Meetings",
       "global": "Global",
-      "assist": "KI-Hilfe auslösen",
+      "assist": "„Helfen“ auslösen",
       "assistAnywhere": "Aus jeder App helfen",
       "startEnd": "Meeting starten / beenden",
       "say": "Modus „Sagen“",
@@ -176,11 +176,11 @@
     "testHeading": "Mikrofontest",
     "test": "Audio testen",
     "testHelp": "Hört fünf Sekunden lang auf Ihr Mikrofon und zeigt den Pegel, damit Sie sehen, dass es funktioniert. Nichts wird gespeichert oder gesendet.",
-    "stop": "Beenden ({{seconds}} s)",
+    "stop": "Beenden ({{seconds}} s)",
     "speakNow": "Sprechen Sie jetzt, um Ihr Mikrofon zu prüfen...",
     "testPrompt": "Drücken Sie Audio testen und sprechen Sie zur Prüfung",
     "levelLabel": "Audiopegel des Mikrofons",
-    "mic": "Mikro",
+    "mic": "Mikrofon",
     "scanResults": "Suchergebnisse",
     "active": "Aktiv",
     "silent": "Still",
@@ -211,7 +211,7 @@
     "loadModels": "Modelle laden",
     "loadModelsHelp": "Fragt den Anbieter, welche Modelle Ihr Schlüssel nutzen kann, und listet sie unten auf.",
     "selectModel": "Modell",
-    "selectModelHelp": "Das Modell, das Ihre Fragen beantwortet. Mit der Auswahl wird dieser Anbieter Ihre KI.",
+    "selectModelHelp": "Das Modell, das Ihre Fragen beantwortet. Mit der Auswahl wird dieser Anbieter zu Ihrer KI.",
     "chooseModel": "Modell auswählen...",
     "useAgent": "{{name}} verwenden",
     "useAgentHelp": "Macht {{name}} zu Ihrer KI. Es nutzt die Anmeldung, die Sie dafür bereits auf diesem PC haben.",
@@ -262,7 +262,7 @@
     "contextSize": "({{size}}K ctx)",
     "tip": "Tipp:",
     "tipLocal": "Für Datenschutz und Geschwindigkeit empfehlen wir Ollama mit llama3.2. Ihre Gespräche verlassen Ihren Rechner nie.",
-    "tipCloud": "Für die beste Erfahrung empfehlen wir Anthropic Claude. Für lokalen Datenschutz installieren Sie Ollama und starten es vor NexQ."
+    "tipCloud": "Für die besten Ergebnisse empfehlen wir Anthropic Claude. Für lokalen Datenschutz installieren Sie Ollama und starten Sie es vor NexQ."
   },
   "welcome": {
     "title": "Willkommen bei NexQ",

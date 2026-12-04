@@ -46,7 +46,7 @@
     "title": "Conexión",
     "connected": "Ollama conectado",
     "models_one": "({{count}} modelo)",
-    "models_many": "({{count}} modelos)",
+    "models_many": "({{count}} de modelos)",
     "models_other": "({{count}} modelos)",
     "disconnected": "Ollama desconectado",
     "startOllama": "Inicia Ollama para usar los embeddings",
@@ -64,7 +64,7 @@
     },
     "pull": {
       "label": "Descarga del modelo de embeddings",
-      "description": "Obtén el modelo seleccionado en Ollama.",
+      "description": "Descarga el modelo seleccionado en Ollama.",
       "button": "Descargar modelo",
       "pulling": "Descargando...",
       "connecting": "Conectando...",
@@ -76,7 +76,7 @@
     "topK": {
       "label": "Resultados que recuperar (top-K)",
       "option_one": "{{count}} fragmento",
-      "option_many": "{{count}} fragmentos",
+      "option_many": "{{count}} de fragmentos",
       "option_other": "{{count}} fragmentos",
       "help": "Cuántos pasajes que coinciden van a la IA con tu pregunta. Más pasajes cubren más terreno, pero cuestan más tokens y la respuesta tarda un poco más."
     },
@@ -119,7 +119,7 @@
     "title": "Configuración avanzada",
     "help": "Tamaño de fragmento, solapamiento, umbrales y tamaño de lote. Los valores predeterminados sirven para la mayoría de los documentos.",
     "tokens_one": "{{count}} token",
-    "tokens_many": "{{count}} tokens",
+    "tokens_many": "{{count}} de tokens",
     "tokens_other": "{{count}} tokens",
     "chunkSize": {
       "label": "Tamaño de fragmento",
@@ -143,7 +143,7 @@
     "weight": {
       "label": "Peso semántico",
       "only": "solo híbrida",
-      "readout": "{{semantic}} % semántico / {{keyword}} % palabras clave",
+      "readout": "{{semantic}} % semántico / {{keyword}} % palabras clave",
       "low": "0.0 · palabras clave",
       "high": "1.0 · semántico",
       "help": "El equilibrio entre significado y palabras exactas en la búsqueda Híbrida. Más alto favorece el significado; más bajo favorece nombres y códigos."
@@ -155,7 +155,7 @@
     "batch": {
       "label": "Tamaño de lote",
       "option_one": "{{count}} fragmento por solicitud",
-      "option_many": "{{count}} fragmentos por solicitud",
+      "option_many": "{{count}} de fragmentos por solicitud",
       "option_other": "{{count}} fragmentos por solicitud",
       "help": "Cuántos fragmentos van a Ollama por solicitud al indexar. Los lotes más grandes indexan más rápido, pero usan más memoria; la velocidad de búsqueda no se ve afectada."
     },
@@ -168,11 +168,11 @@
   },
   "meetingNote": {
     "lead": "Durante las reuniones:",
-    "body": "La transcripción en vivo se envía como una ventana de contexto móvil (se configura en la configuración General), no se guarda en el índice RAG. RAG recupera los {{count}} fragmentos más relevantes de tus documentos ya indexados. Ambos se inyectan juntos en el prompt del LLM."
+    "body": "La transcripción en vivo se envía como una ventana de contexto móvil (se configura en la pestaña General), no se guarda en el índice RAG. RAG recupera los {{count}} fragmentos más relevantes de tus documentos ya indexados. Ambos se inyectan juntos en el prompt del LLM."
   },
   "gemini": {
     "title": "Caché de contexto de Gemini",
-    "description": "Sube tus documentos de contexto a los servidores de Gemini una sola vez. Cada consulta omite por completo los embeddings locales, unos 3 a 5 s más rápido por respuesta en equipos sin GPU.",
+    "description": "Sube tus documentos de contexto a los servidores de Gemini una sola vez. Cada consulta omite por completo los embeddings locales, unos 3 a 5 s más rápido por respuesta en equipos sin GPU.",
     "active": "Activa · caduca {{time}}",
     "created": "Caché creada, {{tokens}} tokens en caché",
     "cleared": "Caché de Gemini borrada",
@@ -182,7 +182,7 @@
     },
     "ttl": {
       "label": "TTL",
-      "min30": "30 min",
+      "min30": "30 min",
       "hour1": "1 hora",
       "hour2": "2 horas",
       "hour24": "24 horas",

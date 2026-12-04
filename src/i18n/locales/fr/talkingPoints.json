@@ -54,7 +54,7 @@
   },
   "list": {
     "notes": "Notes",
-    "movedTo": "{{title}} déplacé en position {{position}} sur {{total}}",
+    "movedTo": "{{title}} déplacée en position {{position}} sur {{total}}",
     "duplicate": "Dupliquer",
     "copyToWorkspace": "Copier vers un autre espace de travail",
     "moveUp": "Monter",
@@ -113,7 +113,7 @@
     "willImport_other": "{{count}} mots seront importés.",
     "nothing": "Rien à importer pour l'instant.",
     "submit": "Importer comme nouvelle note",
-    "tooLarge": "Ce fichier dépasse 2 MB. Les notes sont faites pour être lues à voix haute, gardez-les plus courtes.",
+    "tooLarge": "Ce fichier dépasse 2 Mo. Les notes sont faites pour être lues à voix haute, gardez-les plus courtes.",
     "unreadable": "Ce fichier n'a pas pu être lu.",
     "fallbackTitle": "Note importée",
     "failed": "Impossible d'importer."
@@ -211,7 +211,7 @@
   },
   "offers": {
     "goTo": "Aller à : {{text}}",
-    "back": "Revenir où j'étais",
+    "back": "Revenir là où j'étais",
     "resume": "Reprendre",
     "nextPoint": "point suivant"
   },
@@ -257,12 +257,12 @@
     },
     "contrast": {
       "name": "Contraste élevé",
-      "blurb": "Pleine intensité partout, repérée par des traits"
+      "blurb": "Pleine intensité partout, avec des traits comme repères"
     },
     "preview": {
       "line1": "Commencer par la nouvelle",
       "line2": "Le chiffre d'affaires progresse de 12 %",
-      "line3": "Le taux d'attrition passe à 2 %",
+      "line3": "Le taux d'attrition tombe à 2 %",
       "line4": "Demander le budget"
     }
   },
@@ -285,7 +285,7 @@
       "other": "cette langue"
     },
     "rephrased": "Les coches manquent souvent les lignes reformulées en {{name}}.",
-    "missed": "Des coches peuvent être manquées en {{name}}."
+    "missed": "Certaines coches peuvent manquer en {{name}}."
   },
   "voice": {
     "inPerson": "Dans une réunion en présentiel, seule la salle est transcrite, votre propre voix n'est donc pas séparée.",
@@ -294,7 +294,7 @@
   },
   "doc": {
     "saidIt": "Dit : {{text}}",
-    "saidItVoice": "Dit : {{text}}, entendu à la voix",
+    "saidItVoice": "Dit : {{text}}, détecté par la voix",
     "emptyLine": "ligne vide",
     "tickName": "Dit"
   },

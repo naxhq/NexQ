@@ -21,8 +21,8 @@
   },
   "countdown": {
     "soon": "actualizando en breve",
-    "seconds": "próxima actualización en {{n}} s",
-    "minutes": "próxima actualización en {{n}} min"
+    "seconds": "próxima actualización en {{n}} s",
+    "minutes": "próxima actualización en {{n}} min"
   },
   "notCovered": "Sin cubrir: de {{from}} a {{to}}",
   "ended": {
@@ -190,10 +190,10 @@
     "lines": "Líneas",
     "addOwn": "Agrega tu propia línea",
     "newLines_one": "{{count}} línea nueva",
-    "newLines_many": "{{count}} líneas nuevas",
+    "newLines_many": "{{count}} de líneas nuevas",
     "newLines_other": "{{count}} líneas nuevas",
     "showEarlier_one": "Mostrar {{count}} línea anterior ({{hidden}} plegadas)",
-    "showEarlier_many": "Mostrar {{count}} líneas anteriores ({{hidden}} plegadas)",
+    "showEarlier_many": "Mostrar {{count}} de líneas anteriores ({{hidden}} plegadas)",
     "showEarlier_other": "Mostrar {{count}} líneas anteriores ({{hidden}} plegadas)"
   },
   "clipboard": {

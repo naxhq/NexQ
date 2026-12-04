@@ -20,7 +20,7 @@
     "nowIs": "{{action}} : {{keys}}",
     "resetDone": "Raccourcis clavier rétablis par défaut",
     "pressFor": "Appuyez sur une touche pour {{action}}. Esc annule.",
-    "pressKey": "Appuyez sur une touche...",
+    "pressKey": "Appuyez sur une touche…",
     "changeFor": "Changer le raccourci clavier de {{action}}, actuellement {{keys}}",
     "cancel": "Annuler",
     "footer": "Les modifications sont enregistrées automatiquement. Les touches d'action ne se déclenchent pas pendant que vous saisissez du texte.",
@@ -102,7 +102,7 @@
   },
   "retention": {
     "title": "Conservation des enregistrements et des transcriptions",
-    "description": "Rien n'est supprimé tant que vous ne choisissez pas de durée. NexQ vérifie une fois par jour, jamais pendant une réunion. Les réunions que vous épinglez avec Conserver ne sont jamais touchées, pas plus que les copies enregistrées dans votre dossier d'export. Les enregistrements sont déplacés vers {{trash}}.",
+    "description": "Rien n'est supprimé tant que vous ne choisissez pas de durée. NexQ vérifie une fois par jour, jamais pendant une réunion. Les réunions que vous épinglez avec Conserver ne sont jamais touchées, pas plus que les copies enregistrées dans votre dossier d'export. Les enregistrements sont déplacés vers la {{trash}}.",
     "previewFailed": "Impossible de vérifier ce qui serait retiré, rien n'a donc été modifié",
     "periods": {
       "forever": "Toujours",
@@ -114,7 +114,7 @@
     },
     "audio": {
       "label": "Conserver les enregistrements audio",
-      "help": "Durée pendant laquelle l'audio d'une réunion reste sur ce PC. Les anciens enregistrements sont déplacés vers {{trash}}, vous pouvez donc encore en récupérer un."
+      "help": "Durée pendant laquelle l'audio d'une réunion reste sur ce PC. Les anciens enregistrements sont déplacés vers la {{trash}}, vous pouvez donc encore en récupérer un."
     },
     "transcripts": {
       "label": "Conserver les transcriptions",
@@ -122,7 +122,7 @@
     },
     "deleteMeeting": {
       "label": "Supprimer plutôt toute la réunion",
-      "description": "Quand une transcription expire, la réunion part avec elle : résumé, notes, tâches et enregistrement.",
+      "description": "Quand une transcription expire, la réunion est supprimée avec elle : résumé, notes, tâches et enregistrement.",
       "foreverNote": "S'applique lorsque les transcriptions ne sont pas conservées indéfiniment.",
       "help": "Retire toute la réunion quand sa transcription expire, et pas seulement la transcription. Laissez désactivé pour garder le résumé, les notes et les tâches."
     },
@@ -315,7 +315,7 @@
     "autoSummary": {
       "label": "Rédiger un résumé après chaque réunion",
       "description": "NexQ rédige le résumé à la fin d'une réunion. Les réunions très courtes et celles tenues à l'écart de l'IA sont ignorées.",
-      "help": "À la fin d'une réunion, NexQ rédige le même résumé que l'onglet Résumé, avec le modèle d'IA que vous avez choisi, et l'enregistre avec la réunion. La transcription est envoyée à ce modèle : il ne le fait donc jamais pour une réunion tenue à l'écart de l'IA, ni pour une réunion très courte (moins de 2 minutes ou seulement quelques lignes). En cas d'échec, l'onglet Résumé de la réunion affiche l'erreur avec Réessayer. Désactivez cette option pour ne rédiger des résumés que sur demande. Une réunion sans résumé peut toujours être résumée à la main."
+      "help": "À la fin d'une réunion, NexQ rédige le même résumé que l'onglet Résumé, avec le modèle d'IA que vous avez choisi, et l'enregistre avec la réunion. La transcription est envoyée à ce modèle : il ne le fait donc jamais pour une réunion tenue à l'écart de l'IA, ni pour une réunion très courte (moins de 2 minutes ou seulement quelques lignes). En cas d'échec, l'onglet Résumé de la réunion affiche l'erreur avec Réessayer. Désactivez cette option pour ne rédiger des résumés que sur demande. Une réunion sans résumé peut toujours être résumée à la main."
     },
     "aiTitles": {
       "label": "Titres par IA",
@@ -504,7 +504,7 @@
       },
       "oral_exam": {
         "name": "Entraînement à l'oral",
-        "description": "Examen oral fictif : questions d'entraînement, retours sur vos réponses, lacunes de connaissances"
+        "description": "Examen oral blanc : questions d'entraînement, retours sur vos réponses, lacunes de connaissances"
       }
     },
     "custom": {
@@ -520,7 +520,7 @@
       "help": "Crée une copie modifiable du scénario actif, pour que vous puissiez changer ses prompts sans toucher à l'original."
     },
     "create": {
-      "label": "Créer un scénario personnalisé",
+      "label": "Nouveau scénario",
       "help": "Démarre un nouveau scénario de votre cru, avec des prompts de départ simples que vous pouvez modifier."
     },
     "delete": {
@@ -580,7 +580,7 @@
     "presets": {
       "quiet_office": {
         "name": "Bureau calme",
-        "description": "Peu de bruit, sensibilité élevée, capte la parole douce"
+        "description": "Peu de bruit, sensibilité élevée, capte les voix faibles"
       },
       "classroom": {
         "name": "Salle de classe",

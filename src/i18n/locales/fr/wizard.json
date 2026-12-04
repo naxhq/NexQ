@@ -40,13 +40,13 @@
         }
       },
       "usedFor": {
-        "both": "Utilisé pour  « Vous »  et  « Autres ».",
-        "you": "Utilisé pour  « Vous »  uniquement. L'autre partie utilise un service en ligne ci-dessous.",
-        "them": "Utilisé pour  « Autres »  uniquement. Votre côté utilise un service en ligne ci-dessous.",
+        "both": "Utilisé pour « Vous » et « Autres ».",
+        "you": "Utilisé pour « Vous » uniquement. L'autre partie utilise un service en ligne ci-dessous.",
+        "them": "Utilisé pour « Autres » uniquement. Votre côté utilise un service en ligne ci-dessous.",
         "none": "Pas encore utilisé. Les deux côtés utilisent un service en ligne ci-dessous."
       },
       "use": "L'utiliser pour les deux côtés",
-      "useHelp": "Remet  « Vous »  et  « Autres »  sur ce modèle local.",
+      "useHelp": "Remet « Vous » et « Autres » sur ce modèle local.",
       "status": {
         "ready": "Téléchargé et prêt. Fonctionne hors ligne.",
         "needsDownload": "Pas encore téléchargé. Les réunions ne peuvent pas démarrer avec lui tant qu'il ne l'est pas.",
@@ -135,9 +135,9 @@
       "fix": "Retourner à l'étape vocale",
       "fixHelp": "Ouvre l'étape vocale pour télécharger le modèle ou choisir un service en ligne.",
       "sides": {
-        "you": "Vous",
-        "them": "Autres",
-        "both": "Vous et Autres"
+        "you": "« Vous »",
+        "them": "« Autres »",
+        "both": "« Vous » et « Autres »"
       }
     },
     "shortcuts": "Raccourcis clavier",
@@ -159,7 +159,7 @@
     "title": "Configuration audio",
     "intro": "Choisissez où NexQ vous écoute, vous et l'autre partie.",
     "smartDetect": "Détecter les sources automatiquement",
-    "smartDetectHelp": "Écoute chaque appareil un instant et choisit ceux qui émettent du son. Elle n'écoute que sur ce PC et ne conserve rien.",
+    "smartDetectHelp": "Écoute chaque appareil un instant et choisit ceux qui émettent du son. La détection n'écoute que sur ce PC et ne conserve rien.",
     "scanning": "Analyse des appareils…",
     "youBadge": "Vous",
     "themBadge": "Autres",
@@ -196,7 +196,7 @@
     "help": {
       "ollama": "Exécute le modèle sur ce PC via Ollama. Vos questions et le texte de la réunion ne quittent jamais ce PC.",
       "lm_studio": "Exécute le modèle sur ce PC via LM Studio. Vos questions et le texte de la réunion ne quittent jamais ce PC.",
-      "agent": "Utilise le {{name}} déjà présent sur ce PC, avec le compte que vous y avez connecté. NexQ ne voit jamais votre connexion.",
+      "agent": "Utilise le {{name}} déjà présent sur ce PC, avec le compte avec lequel vous vous y êtes connecté. NexQ ne voit jamais vos identifiants.",
       "anthropic": "Envoie vos questions et le texte de la réunion aux serveurs d'Anthropic pour obtenir une réponse. Nécessite votre propre clé d'API Anthropic.",
       "openai": "Envoie vos questions et le texte de la réunion aux serveurs d'OpenAI pour obtenir une réponse. Nécessite votre propre clé d'API OpenAI.",
       "groq": "Envoie vos questions et le texte de la réunion aux serveurs de Groq pour obtenir une réponse. Nécessite votre propre clé d'API Groq."
@@ -207,14 +207,14 @@
     "hideKey": "Masquer la clé d'API",
     "keyStored": "Enregistrée dans le Gestionnaire d'informations d'identification de Windows sur ce PC",
     "test": "Tester la connexion",
-    "testHelp": "Envoie une toute petite requête de test au fournisseur pour vérifier que la clé fonctionne. Rien d'une réunion n'est envoyé.",
+    "testHelp": "Envoie une toute petite requête de test au fournisseur pour vérifier que la clé fonctionne. Aucun contenu de réunion n'est envoyé.",
     "loadModels": "Charger les modèles",
     "loadModelsHelp": "Demande au fournisseur quels modèles votre clé peut utiliser et les liste ci-dessous.",
     "selectModel": "Modèle",
     "selectModelHelp": "Le modèle qui répond à vos questions. En choisir un fait de ce fournisseur votre IA.",
     "chooseModel": "Choisir un modèle…",
     "useAgent": "Utiliser {{name}}",
-    "useAgentHelp": "Fait de {{name}} votre IA. Il utilise la connexion que vous avez déjà pour lui sur ce PC.",
+    "useAgentHelp": "Fait de {{name}} votre IA. Il utilise votre connexion existante sur ce PC.",
     "openTerminal": "Ouvrir un terminal pour se connecter",
     "openTerminalHelp": "Ouvre un terminal où vous vous connectez à {{name}}. NexQ ne voit pas ce que vous y saisissez.",
     "checkAgain": "Vérifier à nouveau",
