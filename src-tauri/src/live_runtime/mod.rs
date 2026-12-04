@@ -37,6 +37,9 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tokio::sync::oneshot;
 
+/// The scope generation of the AI run service for (meeting, is_brief).
+pub type GenerationSeam = Arc<dyn Fn(&str, bool) -> u64 + Send + Sync>;
+
 pub trait Emitter: Send + Sync {
     fn emit(&self, event: &str, payload: Value);
 }
@@ -71,7 +74,7 @@ pub struct Deps {
     /// The id of the running meeting, if any.
     pub live_meeting: Arc<dyn Fn() -> Option<String> + Send + Sync>,
     /// The scope generation of the AI run service for (meeting, is_brief).
-    pub generation: Arc<dyn Fn(&str, bool) -> u64 + Send + Sync>,
+    pub generation: GenerationSeam,
     /// Meetings that are gone: suggestions and saves for them are dropped.
     pub deleted: Arc<Mutex<std::collections::HashSet<String>>>,
     /// A meeting's notes and brief sessions may end.

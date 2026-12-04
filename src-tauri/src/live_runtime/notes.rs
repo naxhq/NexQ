@@ -16,7 +16,7 @@ use crate::live_runtime::db::LiveDb;
 use crate::live_runtime::llm::{LlmFactory, Selection, SwapLlm};
 use crate::live_runtime::settings::NotetakerSettings;
 use crate::live_runtime::state::{snapshot, RunSnapshot, StateInput};
-use crate::live_runtime::Emitter;
+use crate::live_runtime::{Emitter, GenerationSeam};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -81,7 +81,7 @@ pub struct NotesParams {
     /// True while a live answer is generating.
     pub busy: Arc<dyn Fn() -> bool + Send + Sync>,
     /// The AI run service's scope generation for (meeting, is_brief).
-    pub generation: Arc<dyn Fn(&str, bool) -> u64 + Send + Sync>,
+    pub generation: GenerationSeam,
     /// Called once when the actor ends (the registry forgets it, sessions close).
     pub on_exit: Arc<dyn Fn(&str) + Send + Sync>,
     pub tick: Duration,

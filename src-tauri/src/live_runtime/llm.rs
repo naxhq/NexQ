@@ -149,11 +149,14 @@ impl LlmCall for AiRunsLlm {
     }
 }
 
+/// Picks the cheapest model for a provider (None = the app's active one).
+pub type CheapestResolver = Arc<dyn Fn(Option<&str>) -> Option<CheapestChoice> + Send + Sync>;
+
 /// The app's factory: every call goes through `AiRuns`.
 pub struct AiRunsFactory {
     pub runs: Arc<AiRuns>,
     /// "Automatic" for a provider (None = the app's active one); see `cheapest`.
-    pub resolver: Arc<dyn Fn(Option<&str>) -> Option<CheapestChoice> + Send + Sync>,
+    pub resolver: CheapestResolver,
 }
 
 impl AiRunsFactory {
