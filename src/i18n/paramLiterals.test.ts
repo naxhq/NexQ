@@ -1,3 +1,4 @@
+// @ts-ignore node typings are not part of the app's tsconfig
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { stripComments, walk } from "../../scripts/i18n-check.mjs";
