@@ -56,7 +56,9 @@ fn escape_like(text: &str) -> String {
 
 // ---- which meetings are visible -----------------------------------------
 
-const ALLOWED_SQL: &str = "(:ws_all = 1 OR m.workspace_id IN (SELECT value FROM json_each(:ws_list)))";
+/// The workspaces the user allowed, and never a meeting kept out of AI (a database without
+/// that column fails the query: nothing is shown rather than a meeting that may be private).
+const ALLOWED_SQL: &str = "(:ws_all = 1 OR m.workspace_id IN (SELECT value FROM json_each(:ws_list))) AND m.ai_private = 0";
 const EXTRA_SQL: &str = "(:ws IS NULL OR m.workspace_id IN (SELECT w.id FROM workspaces w WHERE w.id = :ws OR lower(w.name) = lower(:ws)))
     AND (:after IS NULL OR substr(m.start_time, 1, 10) >= :after)
     AND (:before IS NULL OR substr(m.start_time, 1, 10) <= :before)";
@@ -625,6 +627,26 @@ mod tests {
         let found = search_meetings(&conn, &only_sales, &json!({ "query": "backlog" })).unwrap();
         assert!(found["results"].as_array().unwrap().is_empty(), "{found}");
         assert!(get_meeting(&conn, &only_sales, &json!({ "id": "m1" })).is_ok());
+    }
+
+    #[test]
+    fn a_meeting_kept_out_of_ai_is_not_listed_searched_or_read_by_any_tool() {
+        let (conn, _, _) = fixture();
+        crate::ai_privacy::set_private(&conn, "m1", true).unwrap();
+        let listed = list_meetings(&conn, &all(), &json!({})).unwrap();
+        assert_eq!(listed["total"], 2);
+        assert!(listed["meetings"].as_array().unwrap().iter().all(|m| m["id"] != "m1"));
+        assert!(get_meeting(&conn, &all(), &json!({ "id": "m1" })).unwrap_err().contains("No meeting"));
+        assert!(get_transcript(&conn, &all(), &json!({ "id": "m1" })).unwrap_err().contains("No meeting"));
+        for query in ["renewal", "Acme", "pricing is high", "10 percent"] {
+            let found = search_meetings(&conn, &all(), &json!({ "query": query })).unwrap();
+            assert!(found["results"].as_array().unwrap().is_empty(), "{query}: {found}");
+        }
+        // the other meetings are still there, and turning the switch off brings it back
+        assert!(get_meeting(&conn, &all(), &json!({ "id": "m2" })).is_ok());
+        crate::ai_privacy::set_private(&conn, "m1", false).unwrap();
+        assert_eq!(list_meetings(&conn, &all(), &json!({})).unwrap()["total"], 3);
+        assert!(get_transcript(&conn, &all(), &json!({ "id": "m1" })).is_ok());
     }
 
     #[test]

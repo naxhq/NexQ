@@ -1,6 +1,6 @@
 // The context graphic says what the backend really sends (src-tauri/src/workspace_search/context_plan.rs):
 // the estimate before a chat follows its rules, says it is an estimate, and the legend text matches.
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -170,12 +170,13 @@ describe("when everything fits, all of it is sent whole", () => {
   });
 });
 
-describe("the recaps of the 10 newest meetings", () => {
-  it("are part of what is sent when the workspace does not all fit, as a count (their sizes come with the first question)", () => {
+describe("the meetings of the library estimate", () => {
+  it("count the meetings only: the recap sizes come from the backend's own preview, so the estimate never guesses a number of recaps", () => {
     const many = libraryContext({ instructions: "", items: [HUGE], meetings: 25 });
-    expect(many.layers.find((l) => l.layer === "meetings")).toEqual({ layer: "meetings", available: 0, sources: 25, searched: true, recaps: 10 });
+    expect(many.layers.find((l) => l.layer === "meetings")).toEqual({ layer: "meetings", available: 0, sources: 25, searched: true });
     const few = libraryContext({ instructions: "", items: [HUGE], meetings: 3 });
-    expect(few.layers.find((l) => l.layer === "meetings")).toMatchObject({ sources: 3, recaps: 3 });
+    expect(few.layers.find((l) => l.layer === "meetings")).toMatchObject({ sources: 3 });
+    expect(few.layers.find((l) => l.layer === "meetings")).not.toHaveProperty("recaps");
     expect(libraryContext({ instructions: "", items: [HUGE], meetings: 0 }).layers.some((l) => l.layer === "meetings")).toBe(false);
   });
 });
@@ -199,12 +200,26 @@ const REPORT: ContextReport = {
 };
 const chat = { id: "c1", workspace_id: "acme", title: "t", provider: null, model: null, effort: null, depth: "balanced", include_meetings: true, condensed_upto: null, created_at: 1, updated_at: 1 };
 
-function setup(items: WorkspaceItem[], opts: { chat?: ContextReport } = {}) {
+/** Ten recaps of different sizes, as the backend's preview names them (`preview_workspace_context`). */
+const RECAP_BARS = [900, 700, 500, 400, 300, 200, 90, 60, 40, 30].map((tokens, i) => ({
+  id: `meeting:m${i}`,
+  layer: "meetings" as const,
+  title: `Sync ${i}`,
+  tokens,
+  relevance: 0.5,
+  pinned: false,
+  included: true,
+  why: "recent" as const,
+}));
+const PREVIEW: ContextReport = { ...REPORT, estimate: true, used: 3_220 + 664, bars: [...REPORT.bars, ...RECAP_BARS] };
+
+function setup(items: WorkspaceItem[], opts: { chat?: ContextReport; preview?: ContextReport } = {}) {
   seedWorkspaces([ACME], "acme");
   useWorkspaceStore.setState({ details: { acme: detailOf(ACME, items, "x".repeat(400)) } });
-  mockBackend({
+  return mockBackend({
     list_workspace_chats: opts.chat ? [chat] : [],
     preview_chat_context: opts.chat ?? REPORT,
+    ...(opts.preview ? { preview_workspace_context: opts.preview } : {}),
     get_context_budget: { depth: "balanced", budget: 24_000, window: 128_000 },
     list_memory: [],
     list_talking_points: [],
@@ -234,8 +249,8 @@ describe("the pre-chat numbers say they are an estimate", () => {
     expect(await screen.findByText("About 764 of 24k tokens (estimate)")).toBeInTheDocument();
     const help = screen.getByRole("button", { name: "About Estimate" });
     await userEvent.click(help);
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(/estimate from what the workspace holds, until you ask your first question/);
-    expect(screen.getByRole("tooltip")).toHaveTextContent(/leaves out the size of meeting transcripts and recaps and the question itself/);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/first estimate from what the workspace holds, shown until the real numbers arrive/);
+    expect(screen.getByRole("tooltip")).toHaveTextContent(/leaves out meeting recaps and transcripts and the question itself/);
     expectHelpOnEveryControl(container, { ignore: '[role="group"] *' });
   });
 
@@ -250,7 +265,7 @@ describe("the pre-chat numbers say they are an estimate", () => {
     expect(await screen.findByLabelText("What the next answer will see: About 764 of 24k (estimate)")).toBeInTheDocument();
     const helps = screen.getAllByRole("button", { name: "About Estimate" });
     await userEvent.click(helps[0]);
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(/until you ask your first question/);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/until the real numbers arrive/);
   });
 
   it("is not there once a question has been asked: the chat's own numbers are exact", async () => {
@@ -269,12 +284,21 @@ describe("the pre-chat numbers say they are an estimate", () => {
 });
 
 describe("the legend says what is really sent", () => {
-  it("names the recaps of the 10 newest meetings (always sent) and the transcripts (searched) as two entries before the first question", async () => {
-    setup([NOTE, FOLDER]);
+  it("names the recaps (always sent) and the transcripts (searched) as two entries before the first question, with the real count and tokens from the backend's preview", async () => {
+    setup([NOTE, FOLDER], { preview: PREVIEW });
+    const { container } = render(<ContextMeter workspaceId="acme" />);
+    await waitFor(() => expect(within(legend(container)).getByRole("button", { name: /^Meeting recaps/ })).toHaveTextContent("10 · 3.2k"));
+    expect(within(legend(container)).getByRole("button", { name: /^Meeting transcripts/ })).toHaveTextContent("9.4k indexed");
+    expect(legend(container).textContent).not.toMatch(/up to/i);
+  });
+
+  it("asks the backend for the preview of the open workspace, and says the meetings only as a count while it loads or fails", async () => {
+    const backend = setup([NOTE, FOLDER]);
     const { container } = render(<ContextMeter workspaceId="acme" />);
     await screen.findByText(/About 764/);
-    expect(within(legend(container)).getByRole("button", { name: /^Meeting recaps/ })).toHaveTextContent("up to 10");
-    expect(within(legend(container)).getByRole("button", { name: /^Meeting transcripts/ })).toHaveTextContent("25 meetings");
+    expect(backend.called("preview_workspace_context")[0]?.args).toMatchObject({ workspaceId: "acme", depth: "balanced" });
+    expect(within(legend(container)).getByRole("button", { name: /^Meeting recaps/ })).toHaveTextContent("25 meetings");
+    expect(legend(container).textContent).not.toMatch(/up to/i);
   });
 
   it("explains it in the group help: recaps when it does not all fit, searched passages, everything whole when it fits", async () => {
@@ -283,11 +307,11 @@ describe("the legend says what is really sent", () => {
     await screen.findByText(/About 764/);
     await userEvent.click(within(legend(container)).getByRole("button", { name: "About Always sent" }));
     const sent = (await screen.findByRole("tooltip")).textContent ?? "";
-    expect(sent).toMatch(/recaps of the 10 newest meetings/);
+    expect(sent).toMatch(/a short recap of each of the 10 newest meetings and of older meetings that match the question/);
     expect(sent).toMatch(/When everything fits the token budget, all of it is sent whole, transcripts included/);
     await userEvent.click(within(legend(container)).getByRole("button", { name: "About Searched when you ask" }));
     const searched = (await screen.findByRole("tooltip")).textContent ?? "";
-    expect(searched).toMatch(/meeting transcripts, folders and larger notes and files are searched for each question, and only what matches is sent/);
+    expect(searched).toMatch(/matching passages \(short parts\) of meeting transcripts, folders and larger notes and files are found for each question, and only those are sent/);
   });
 
   it("is in German: the Rückblicke of the 10 newest meetings, whole transcripts when everything fits", async () => {
@@ -297,17 +321,17 @@ describe("the legend says what is really sent", () => {
     setup([NOTE, FOLDER]);
     const { container } = render(<ContextMeter workspaceId="acme" />);
     await screen.findByText(/Etwa 764 von 24k Tokens \(Schätzung\)/);
-    expect(within(legend(container)).getByRole("button", { name: /^Meeting-Rückblicke/ })).toHaveTextContent("bis zu 10");
+    expect(within(legend(container)).getByRole("button", { name: /^Meeting-Rückblicke/ })).toHaveTextContent("25 Meetings");
     expect(within(legend(container)).getByRole("button", { name: /^Meeting-Transkripte/ })).toHaveTextContent("25 Meetings");
     await userEvent.click(within(legend(container)).getByRole("button", { name: "Über Immer gesendet" }));
     const sent = (await screen.findByRole("tooltip")).textContent ?? "";
-    expect(sent).toContain("Rückblicke der 10 neuesten Meetings");
+    expect(sent).toContain("ein kurzer Rückblick auf jedes der 10 neuesten Meetings");
     expect(sent).toContain("wird alles ganz gesendet, auch die Transkripte");
     await userEvent.click(within(legend(container)).getByRole("button", { name: "Über Wird bei Ihrer Frage durchsucht" }));
     const searched = (await screen.findByRole("tooltip")).textContent ?? "";
-    expect(searched).toContain("Transkripte von Meetings, Ordner sowie größere Notizen und Dateien bei jeder Frage durchsucht");
+    expect(searched).toContain("passende Stellen (kurze Teile) aus Meeting-Transkripten, Ordnern sowie größeren Notizen und Dateien gefunden");
     await userEvent.click(screen.getAllByRole("button", { name: "Über Schätzung" })[0]);
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(/bis Sie die erste Frage stellen/);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/bis die echten Zahlen da sind/);
   });
 
   it("is in Japanese: the 振り返り of the 10 newest meetings, whole transcripts when everything fits", async () => {
@@ -317,16 +341,50 @@ describe("the legend says what is really sent", () => {
     setup([NOTE, FOLDER]);
     const { container } = render(<ContextMeter workspaceId="acme" />);
     await screen.findByText(/24kトークン中およそ764トークン（見積もり）/);
-    expect(within(legend(container)).getByRole("button", { name: /^会議の振り返り(?!について)/ })).toHaveTextContent("最大10件");
+    expect(within(legend(container)).getByRole("button", { name: /^会議の振り返り(?!について)/ })).toHaveTextContent("25件の会議");
     expect(within(legend(container)).getByRole("button", { name: /^会議の文字起こし(?!について)/ })).toHaveTextContent("25件の会議");
     await userEvent.click(within(legend(container)).getByRole("button", { name: "常に送信について" }));
     const sent = (await screen.findByRole("tooltip")).textContent ?? "";
-    expect(sent).toContain("新しい10件の会議の振り返り");
+    expect(sent).toContain("新しい10件の会議と、質問に合う古い会議それぞれの短い振り返り");
     expect(sent).toContain("文字起こしを含めてすべてまるごと送られます");
     await userEvent.click(within(legend(container)).getByRole("button", { name: "質問時に検索について" }));
     const searched = (await screen.findByRole("tooltip")).textContent ?? "";
-    expect(searched).toContain("会議の文字起こし、フォルダー、大きめのノートやファイルが質問のたびに検索され");
+    expect(searched).toContain("会議の文字起こし、フォルダー、大きめのノートやファイルから質問に合う部分（短い抜粋）が質問のたびに見つけられ");
     await userEvent.click(screen.getAllByRole("button", { name: "見積もりについて" })[0]);
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(/最初の質問をするまでは/);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/実際の数が届くまで/);
+  });
+});
+
+describe("meetings kept out of AI", () => {
+  const withPrivate: ContextReport = { ...PREVIEW, private_meetings: [{ id: "mp", title: "Salary talk" }, { id: "mq", title: "Board call" }] };
+
+  it("are named under the legend with a lock line, with hover help, and never as bars", async () => {
+    setup([NOTE, FOLDER], { preview: withPrivate });
+    const { container } = render(<ContextMeter workspaceId="acme" />);
+    const line = await waitFor(() => {
+      const el = container.querySelector<HTMLElement>("[data-private-meetings]");
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    expect(line).toHaveTextContent("2 meetings kept out of AI");
+    await userEvent.click(within(line).getByRole("button", { name: "About Kept out of AI" }));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/never sent to any AI: not in chats, recaps, suggestions or other AI apps/);
+    expect(container.textContent).not.toContain("Salary talk");
+  });
+
+  it("are not shown when no meeting is private", async () => {
+    setup([NOTE, FOLDER], { preview: PREVIEW });
+    const { container } = render(<ContextMeter workspaceId="acme" />);
+    await waitFor(() => expect(within(legend(container)).getByRole("button", { name: /^Meeting recaps/ })).toHaveTextContent("10 · 3.2k"));
+    expect(container.querySelector("[data-private-meetings]")).toBeNull();
+  });
+
+  it("are named in German too", async () => {
+    await act(async () => {
+      await setLanguage("de");
+    });
+    setup([NOTE, FOLDER], { preview: withPrivate });
+    const { container } = render(<ContextMeter workspaceId="acme" />);
+    await waitFor(() => expect(container.querySelector("[data-private-meetings]")).toHaveTextContent("2 Meetings von der KI ferngehalten"));
   });
 });

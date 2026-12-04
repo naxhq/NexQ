@@ -13,6 +13,13 @@
       "body": "Sie haben zu „{{label}}“ gewechselt. Die Zusammenfassung wurde aus dem Transkript geschrieben, das Sie vorher hatten.",
       "confirm": "Zusammenfassung neu erstellen",
       "cancel": "Nicht jetzt"
+    },
+    "privateNoAsk": "Dieses Meeting wird von der KI ferngehalten. Schalten Sie „Von der KI fernhalten“ aus, um Fragen dazu zu stellen.",
+    "privateAsk": {
+      "title": "Dieses private Meeting an die KI senden?",
+      "body": "Dieses Meeting wird von der KI ferngehalten. Wenn Sie fortfahren, wird sein Text einmalig an das gewählte KI-Modell gesendet. Das Meeting bleibt privat.",
+      "confirm": "Einmal senden",
+      "cancel": "Abbrechen"
     }
   },
   "units": {
@@ -38,7 +45,12 @@
       "them": "Andere",
       "ai": "KI",
       "latency": "Latenz"
-    }
+    },
+    "aiPrivate": "Von der KI fernhalten",
+    "aiPrivateTip": "Dieses Meeting nie an eine KI senden",
+    "aiPrivateOnTip": "Von der KI ferngehalten. Klicken, damit die KI dieses Meeting wieder nutzen darf.",
+    "aiPrivateHelp": "Wenn aktiv, werden Transkript, Zusammenfassung und Rückblick dieses Meetings nie an eine KI gesendet: nicht in Chats, Rückblicken, Gedächtnisvorschlägen oder anderen KI-Apps. Auf diesem PC lässt es sich weiterhin durchsuchen. Beim Einschalten wird auch der von der KI geschriebene Rückblick entfernt.",
+    "aiPrivateFailed": "„Von der KI fernhalten“ konnte nicht geändert werden. Versuchen Sie es erneut."
   },
   "tabs": {
     "sections": "Meeting-Bereiche",

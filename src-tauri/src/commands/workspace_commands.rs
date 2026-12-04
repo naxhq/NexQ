@@ -1001,6 +1001,22 @@ pub async fn move_meeting(meeting_id: String, workspace_id: String, state: State
     Ok(())
 }
 
+/// "Keep out of AI": a private meeting is never sent to any model (chats, recaps, suggestions,
+/// the brief, other AI apps). Turning it on ends the sessions that could read it at once.
+#[command]
+pub async fn set_meeting_ai_private(meeting_id: String, private: bool, state: State<'_, AppState>, app: AppHandle) -> Result<(), String> {
+    state.workspace_chat.cancel_recaps(); // a recap in flight must not outlive this change
+    let touched = |conn: &Connection| delete_touch(conn, &meeting_id);
+    let home = change_and_restart(&state, &app, touched, || {
+        let db = state.database.as_ref().ok_or_else(|| "Database not initialized".to_string())?;
+        let db = db.lock().map_err(|e| format!("Failed to lock database: {e}"))?;
+        crate::ai_privacy::set_private(db.connection(), &meeting_id, private)?;
+        Ok(store::home_of(db.connection(), &meeting_id).ok().flatten())
+    })?;
+    emit_changed(&app, home.as_deref());
+    Ok(())
+}
+
 #[command]
 pub async fn list_workspace_meetings(
     id: String,
@@ -1308,7 +1324,7 @@ mod tests {
         "create_workspace", "update_workspace", "clone_workspace", "archive_workspace", "delete_workspace",
         "delete_workspace_meetings",
         "set_default_workspace", "reorder_workspaces", "add_workspace_item", "update_workspace_item",
-        "remove_workspace_item", "remove_library_item", "add_workspace_text", "update_workspace_note", "move_meeting", "set_meeting_scope",
+        "remove_workspace_item", "remove_library_item", "add_workspace_text", "update_workspace_note", "move_meeting", "set_meeting_ai_private", "set_meeting_scope",
         "create_talking_point", "patch_talking_point", "delete_talking_point", "copy_talking_point",
         "reorder_talking_points", "save_point_progress", "save_meeting_point_edit", "create_memory",
         "update_memory", "delete_memory", "resolve_memory",
@@ -1575,6 +1591,7 @@ mod tests {
         ("workspace_chat_commands", "set_chat_item_pref", Must),
         ("workspace_chat_commands", "list_chat_item_prefs", Read),
         ("workspace_chat_commands", "preview_chat_context", Read),
+        ("workspace_chat_commands", "preview_workspace_context", Read),
         ("workspace_chat_commands", "get_context_budget", Read),
         ("workspace_chat_commands", "get_chat_capabilities", Read),
         ("workspace_chat_commands", "ask_workspace", Exempt("a request, not a change of access")),

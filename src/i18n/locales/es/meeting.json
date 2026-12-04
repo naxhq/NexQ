@@ -13,6 +13,13 @@
       "body": "Cambiaste a \"{{label}}\". El resumen se escribió a partir de la transcripción que tenías antes.",
       "confirm": "Regenerar resumen",
       "cancel": "Ahora no"
+    },
+    "privateNoAsk": "Esta reunión está fuera de la IA. Desactiva «Mantener fuera de la IA» para hacerle preguntas.",
+    "privateAsk": {
+      "title": "¿Enviar esta reunión privada a la IA?",
+      "body": "Esta reunión está fuera de la IA. Si continúas, su texto se enviará, solo esta vez, al modelo de IA que elegiste. La reunión sigue siendo privada.",
+      "confirm": "Enviar solo esta vez",
+      "cancel": "Cancelar"
     }
   },
   "units": {
@@ -39,7 +46,12 @@
       "them": "Otros",
       "ai": "IA",
       "latency": "Latencia"
-    }
+    },
+    "aiPrivate": "Mantener fuera de la IA",
+    "aiPrivateTip": "No enviar nunca esta reunión a ninguna IA",
+    "aiPrivateOnTip": "Fuera de la IA. Haz clic para que la IA pueda volver a usar esta reunión.",
+    "aiPrivateHelp": "Si está activado, la transcripción, el resumen y la recapitulación de esta reunión nunca se envían a ninguna IA: ni en chats, recapitulaciones, sugerencias de memoria ni otras aplicaciones de IA. Aun así, puedes buscarla en este PC. Al activarlo también se elimina su recapitulación escrita por la IA.",
+    "aiPrivateFailed": "No se pudo cambiar «Mantener fuera de la IA». Inténtalo de nuevo."
   },
   "tabs": {
     "sections": "Secciones de la reunión",

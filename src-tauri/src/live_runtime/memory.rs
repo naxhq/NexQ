@@ -143,6 +143,10 @@ pub async fn suggest(deps: &Deps, workspace_id: &str, meeting_id: &str, cap: Opt
     if (deps.live_meeting)().as_deref() == Some(meeting_id) {
         return Err("Memory is suggested after the meeting ends".into());
     }
+    // A meeting kept out of AI is never read by a model, not even when a person asks.
+    if deps.db.meeting_ai_private(meeting_id) {
+        return Err(crate::ai_privacy::REFUSAL.into());
+    }
     // A meeting filed in no workspace has nowhere for memory to go: refused before any call.
     if !deps.db.meeting_is_filed(meeting_id) {
         return Err("This meeting is not filed in a workspace. File it in one first, then ask for suggestions.".into());
@@ -187,6 +191,7 @@ pub async fn suggest(deps: &Deps, workspace_id: &str, meeting_id: &str, cap: Opt
         if stop.is_cancelled()
             || (automatic && !deps.db.suggest_flag(workspace_id))
             || deps.db.meeting_home(meeting_id).as_deref() != Some(workspace_id)
+            || deps.db.meeting_ai_private(meeting_id)
             || deps.deleted.lock().unwrap().contains(meeting_id)
         {
             return Ok(Vec::new()); // consent ended: nothing more is sent

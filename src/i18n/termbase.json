@@ -873,6 +873,21 @@
       "note": "Built from the saved summary, or from a local extract. Reuses the wording of recap in each language. Different from Summary and from Transcript."
     },
     {
+      "id": "keep_out_of_ai",
+      "en": "Keep out of AI",
+      "pos": "verb",
+      "meaning": "The per-meeting switch that makes a meeting private: its transcript, summary and recap are never sent to any AI (chats, recaps, suggestions, other AI apps). Plain search on the PC still finds it.",
+      "tr": {
+        "de": "Von der KI fernhalten",
+        "es": "Mantener fuera de la IA",
+        "fr": "Tenir à l'écart de l'IA",
+        "pt-BR": "Manter fora da IA",
+        "zh-CN": "不让 AI 使用",
+        "ja": "AIに使わせない"
+      },
+      "note": "The state reads Kept out of AI (de Von der KI ferngehalten, es Fuera de la IA, fr Tenue à l'écart de l'IA, pt-BR Fora da IA). A meeting in this state is called private in running help text."
+    },
+    {
       "id": "live_notes",
       "en": "Live notes",
       "pos": "noun",

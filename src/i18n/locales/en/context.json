@@ -268,14 +268,13 @@
       "sentSearchedIndexed": "{{sent}} sent · {{available}} indexed",
       "groupSent": "Always sent",
       "groupSearched": "Searched when you ask",
-      "groupSentHelp": "Goes to the AI with every question: the instructions, saved memory, pinned items, notes and files small enough to send whole, the conversation so far and, when the workspace does not all fit, recaps of the 10 newest meetings. When everything fits the token budget, all of it is sent whole, transcripts included. All of this counts toward the token budget.",
-      "groupSearchedHelp": "When the workspace does not all fit, meeting transcripts, folders and larger notes and files are searched for each question, and only what matches is sent. The dotted boxes show what there is to find; they use none of the token budget until something is found. A tool is used only when the AI needs it.",
+      "groupSentHelp": "Goes to the AI with every question: the instructions, saved memory, pinned items, small notes and files, the conversation so far and, when the workspace does not all fit, a short recap of each of the 10 newest meetings and of older meetings that match the question. When everything fits the token budget, all of it is sent whole, transcripts included. All of this counts toward the token budget.",
+      "groupSearchedHelp": "When the workspace does not all fit, matching passages (short parts) of meeting transcripts, folders and larger notes and files are found for each question, and only those are sent. The dotted boxes show what there is to find; they use none of the token budget until something is found. A tool is used only when the AI needs it.",
       "recapsSize": "{{count}} · {{tokens}}",
-      "recapsUpTo": "up to {{count}}",
-      "recapsTip": "A short summary of each of your 10 newest meetings, and of meetings that match the question, sent with every question.",
-      "recapsHelp": "When the workspace is too big to send whole, each question includes a short recap of your 10 newest meetings and of any meeting that matches the question. The full transcripts are searched instead. To control this, pick meetings with the scope picker next to the model, set Lean, Balanced or Deep, or click Meeting recaps and Pin or Leave out a meeting.",
-      "transcriptsTip": "The full text of your meetings. Searched for each question; only the passages that match are sent.",
-      "transcriptsHelp": "The full transcripts of your meetings are searched for each question, and only the passages that match are sent. Until something matches, they use none of the token budget. The number is how much text is indexed.",
+      "recapsTip": "A short recap of each of your 10 newest meetings, and of older meetings that match the question, sent with every question.",
+      "recapsHelp": "When everything fits, all of it is sent whole. When it does not, every question carries the instructions, memory, pinned items, small notes and a short recap of each of your 10 newest meetings, plus a recap of any older meeting whose transcript contains words from your question (a keyword search on this PC, no AI). Recaps take at most 30% of the space left. Pin a meeting to send its whole transcript, leave it out to skip it in this chat, or mark it private to keep it out of AI everywhere.",
+      "transcriptsTip": "The full text of your meetings. Short parts that match your question are sent.",
+      "transcriptsHelp": "After the recaps, the transcripts are searched for words from your question (a keyword search on this PC, no AI), and only the matching passages, which are short parts, are sent. Until something matches, they use none of the space. When everything fits, whole transcripts are sent instead. The number is how much text is indexed.",
       "poolMeetings_one": "{{count}} meeting",
       "poolMeetings_other": "{{count}} meetings",
       "poolFolders_one": "{{count}} folder",
@@ -291,7 +290,7 @@
       "summary": "Using {{used}} of {{budget}} tokens",
       "summaryEstimate": "About {{used}} of {{budget}} tokens (estimate)",
       "estimateLabel": "Estimate",
-      "estimateHelp": "An estimate from what the workspace holds, until you ask your first question. It leaves out the size of meeting transcripts and recaps and the question itself, so the real count can be higher.",
+      "estimateHelp": "A first estimate from what the workspace holds, shown until the real numbers arrive. It leaves out meeting recaps and transcripts and the question itself, so the real count can be higher.",
       "windowOnly": "Model window {{window}}",
       "windowCut_one": "Model window {{window}}, {{count}} found but cut",
       "windowCut_other": "Model window {{window}}, {{count}} found but cut",
@@ -331,7 +330,13 @@
         "instructionItems_other": "{{count}} instruction and memory items",
         "items_one": "{{count}} item",
         "items_other": "{{count}} items"
-      }
+      },
+      "privateLine_one": "{{count}} meeting kept out of AI",
+      "privateLine_other": "{{count}} meetings kept out of AI",
+      "privateLabel": "Kept out of AI",
+      "privateHelp": "A meeting marked private is never sent to any AI: not in chats, recaps, suggestions or other AI apps. You can still find it with the search on this PC. Turn it off on the meeting's own page.",
+      "whyMatched": "matches your question",
+      "whyRecent": "one of the 10 newest"
     },
     "meetings": {
       "groupLabel_one": "{{count}} meeting, oldest to newest. Use the left and right arrow keys.",
@@ -348,7 +353,7 @@
       "instructions": "The workspace instructions and the memory NexQ has saved for it. Sent with every question.",
       "documents": "Notes you wrote or pasted and files you attached. Small ones are sent whole with every question; larger ones are searched, like folders.",
       "conversation": "The messages of this chat. Empty until you ask the first question; later turns are sent as they are, and older ones are condensed.",
-      "meetings": "Meetings of this workspace. When everything fits, whole transcripts are sent; otherwise the recaps of the 10 newest go with every question and the transcripts are searched, so only matching passages are sent.",
+      "meetings": "Meetings of this workspace. When everything fits, whole transcripts are sent. Otherwise every question carries a short recap of the 10 newest meetings and of older ones that match, and matching passages of the transcripts are added. Meetings marked private are never sent.",
       "folders": "Folders on your PC, indexed so they can be searched. When everything fits they are sent whole; otherwise they are searched for each question and only the passages that match are sent.",
       "tools": "Connected tools, such as MCP servers. The AI uses one only when a question needs it; a tool adds nothing to the context until then."
     }

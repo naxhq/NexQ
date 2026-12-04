@@ -5,7 +5,8 @@ import { renameMeeting, setMeetingKeep } from "../../lib/ipc";
 import { useMeetingStore } from "../../stores/meetingStore";
 import { showToast } from "../../stores/toastStore";
 import { keepTooltip } from "../../lib/retentionConfig";
-import { Tooltip, TruncateTip } from "../../ui";
+import { HelpTip, Tooltip, TruncateTip } from "../../ui";
+import { setMeetingAiPrivate, useMeetingAiPrivate } from "../../lib/meetingPrivacy";
 import i18n, { useT, useFormat } from "../../i18n";
 import { formatRelativeTime, formatDurationLong } from "../../lib/utils";
 import { MoveMeetingMenu } from "../../workspace/MoveMeetingMenu";
@@ -23,6 +24,7 @@ import {
   Brain,
   Timer,
   Pin,
+  Lock,
 } from "lucide-react";
 
 interface MeetingHeaderProps {
@@ -47,6 +49,8 @@ export function MeetingHeader({
   useEffect(() => setHome(meeting.workspace_id ?? "general"), [meeting.workspace_id, meeting.id]);
   const [kept, setKept] = useState(meeting.keep_forever === true);
   useEffect(() => setKept(meeting.keep_forever === true), [meeting.keep_forever, meeting.id]);
+  const aiPrivate = useMeetingAiPrivate(meeting);
+  const [savingPrivacy, setSavingPrivacy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const activeMeetingId = useMeetingStore((s) => s.activeMeeting?.id);
   const loadRecentMeetings = useMeetingStore((s) => s.loadRecentMeetings);
@@ -97,6 +101,19 @@ export function MeetingHeader({
       showToast(i18n.t(next ? "meeting:header.keepFailed" : "meeting:header.unpinFailed"), "error");
     }
   }, [kept, meeting.id, loadRecentMeetings]);
+
+  const toggleAiPrivate = useCallback(async () => {
+    if (savingPrivacy) return;
+    setSavingPrivacy(true);
+    try {
+      await setMeetingAiPrivate(meeting.id, !aiPrivate);
+    } catch (err) {
+      console.error("[MeetingHeader] Couldn't change Keep out of AI:", err);
+      showToast(i18n.t("meeting:header.aiPrivateFailed"), "error");
+    } finally {
+      setSavingPrivacy(false);
+    }
+  }, [aiPrivate, meeting.id, savingPrivacy]);
 
   const handleCancelEdit = useCallback(() => {
     setEditTitle(meeting.title);
@@ -185,6 +202,24 @@ export function MeetingHeader({
               {kept ? t("header.kept") : t("header.keep")}
             </button>
           </Tooltip>
+          <span className="inline-flex items-center">
+            <Tooltip content={t(aiPrivate ? "header.aiPrivateOnTip" : "header.aiPrivateTip")}>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={aiPrivate}
+                disabled={savingPrivacy}
+                onClick={() => void toggleAiPrivate()}
+                className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors ui-focus cursor-pointer disabled:opacity-60 ${
+                  aiPrivate ? "bg-primary/10 text-primary hover:bg-primary/15" : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                }`}
+              >
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                {t("header.aiPrivate")}
+              </button>
+            </Tooltip>
+            <HelpTip label={t("header.aiPrivate")} body={t("header.aiPrivateHelp")} />
+          </span>
           <MoveMeetingMenu meetingId={meeting.id} currentWorkspaceId={home} variant="button" onMoved={setHome} />
         </div>
       </div>

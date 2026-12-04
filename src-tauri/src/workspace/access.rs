@@ -262,6 +262,8 @@ pub fn live_parts_from(conn: &Connection, scope: &EffectiveScope, meeting_id: &s
     for row in rows {
         excluded.push(row.map_err(|e| read_err("the meeting choices", e))?);
     }
+    // meetings kept out of AI are not found by the brief either
+    excluded.extend(crate::ai_privacy::private_ids(conn));
     excluded.sort();
     excluded.dedup();
     let memory_text = core_memory(conn, scope)?;

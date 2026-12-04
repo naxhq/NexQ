@@ -15,7 +15,7 @@
   "noEstimate": "Sem estimativa",
   "strategy": {
     "full": "O espaço de trabalho inteiro cabe, então tudo é enviado.",
-    "ladder": "Itens pequenos entram inteiros, junto com as recapitulações das 10 reuniões mais recentes; no restante, busca-se o que serve à sua pergunta."
+    "ladder": "Itens pequenos entram inteiros, junto com uma recapitulação de cada uma das 10 reuniões mais recentes e das mais antigas que correspondem; no restante, busca-se o que serve à sua pergunta."
   },
   "omitted_one": "{{count}} item menor ficou de fora.",
   "omitted_many": "{{count}} itens menores ficaram de fora.",
@@ -29,7 +29,7 @@
     "label": "Itens de {{layer}}",
     "recapsTitle": "Recapitulações de reuniões enviadas com esta pergunta",
     "recapsLabel": "Recapitulações de reuniões enviadas com esta pergunta",
-    "recapsHelp": "Uma recapitulação é um resumo curto de uma reunião. As 10 reuniões mais recentes sempre enviam uma; uma reunião mais antiga envia uma quando corresponde à sua pergunta. Fixe uma reunião para enviá-la sempre, ou deixe-a fora para este chat não usá-la.",
+    "recapsHelp": "Uma recapitulação é um resumo curto de uma reunião. As 10 reuniões mais recentes sempre enviam uma; uma reunião mais antiga envia uma quando a transcrição tem palavras da sua pergunta. Fixe uma reunião para enviar a transcrição inteira, deixe-a fora para ignorá-la neste chat ou marque-a como privada para mantê-la fora da IA.",
     "why": {
       "newest": "recente",
       "matches": "corresponde à sua pergunta"
@@ -48,7 +48,9 @@
     "tokensPinnedDidntFit": "{{tokens}} tokens, fixado, não coube",
     "more_one": "Mais {{count}}.",
     "more_many": "Mais {{count}}.",
-    "more_other": "Mais {{count}}."
+    "more_other": "Mais {{count}}.",
+    "keptOutOfAi": "Fora da IA",
+    "keptOutOfAiHelp": "Esta reunião é privada, então nunca é enviada à IA. Você pode mudar isso na página da reunião."
   },
   "prefs": {
     "label": "Fixados e deixados de fora",

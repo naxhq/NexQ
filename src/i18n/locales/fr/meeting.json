@@ -13,6 +13,13 @@
       "body": "Vous êtes passé à « {{label}} ». Le résumé a été rédigé à partir de la transcription précédente.",
       "confirm": "Régénérer le résumé",
       "cancel": "Pas maintenant"
+    },
+    "privateNoAsk": "Cette réunion est tenue à l'écart de l'IA. Désactivez « Tenir à l'écart de l'IA » pour lui poser des questions.",
+    "privateAsk": {
+      "title": "Envoyer cette réunion privée à l'IA ?",
+      "body": "Cette réunion est tenue à l'écart de l'IA. Si vous continuez, son texte sera envoyé une seule fois au modèle d'IA choisi. La réunion reste privée.",
+      "confirm": "Envoyer cette fois",
+      "cancel": "Annuler"
     }
   },
   "units": {
@@ -39,7 +46,12 @@
       "them": "Autres",
       "ai": "IA",
       "latency": "Latence"
-    }
+    },
+    "aiPrivate": "Tenir à l'écart de l'IA",
+    "aiPrivateTip": "Ne jamais envoyer cette réunion à une IA",
+    "aiPrivateOnTip": "Tenue à l'écart de l'IA. Cliquez pour que l'IA puisse de nouveau utiliser cette réunion.",
+    "aiPrivateHelp": "Quand c'est activé, la transcription, le résumé et le récapitulatif de cette réunion ne sont jamais envoyés à une IA : ni dans les chats, les récapitulatifs, les suggestions de mémoire ni les autres applications d'IA. Vous pouvez toujours la rechercher sur ce PC. L'activer supprime aussi son récapitulatif écrit par l'IA.",
+    "aiPrivateFailed": "Impossible de modifier « Tenir à l'écart de l'IA ». Réessayez."
   },
   "tabs": {
     "sections": "Sections de la réunion",

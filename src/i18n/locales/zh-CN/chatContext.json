@@ -15,7 +15,7 @@
   "noEstimate": "无法估算",
   "strategy": {
     "full": "整个工作区都放得下，所以全部发送。",
-    "ladder": "小项目会整个放入，并附上最近 10 个会议的回顾，其余部分会按你的问题进行搜索。"
+    "ladder": "小项目会整个放入，并附上最近 10 个会议和相符的较早会议的回顾，其余部分会按你的问题进行搜索。"
   },
   "omitted_other": "有 {{count}} 个较小的项目被略去。",
   "empty": {
@@ -27,7 +27,7 @@
     "label": "{{layer}}项目",
     "recapsTitle": "随此问题发送的会议回顾",
     "recapsLabel": "随此问题发送的会议回顾",
-    "recapsHelp": "回顾是对一个会议的简短摘要。最近的 10 个会议始终会发送回顾；较早的会议在与你的问题相符时才会发送。固定某个会议可始终发送它，在此聊天中不使用则不会使用它。",
+    "recapsHelp": "回顾是对一个会议的简短摘要。最近的 10 个会议始终会发送回顾；较早的会议在转录文本含有你问题中的词时才会发送。固定某个会议可发送它的完整转录文本，在此聊天中不使用可跳过它，标为私密则不让 AI 使用它。",
     "why": {
       "newest": "最近",
       "matches": "与你的问题相符"
@@ -44,7 +44,9 @@
     "tokensPinnedLeftOut": "{{tokens}} 个 Token，已固定，已排除",
     "tokensDidntFit": "{{tokens}} 个 Token，放不下",
     "tokensPinnedDidntFit": "{{tokens}} 个 Token，已固定，放不下",
-    "more_other": "另外 {{count}} 个。"
+    "more_other": "另外 {{count}} 个。",
+    "keptOutOfAi": "不让 AI 使用",
+    "keptOutOfAiHelp": "此会议为私密会议，绝不会发送给 AI。可在该会议自己的页面中更改。"
   },
   "prefs": {
     "label": "已固定和已排除",

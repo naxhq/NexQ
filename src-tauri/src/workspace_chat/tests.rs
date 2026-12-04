@@ -2994,3 +2994,107 @@ fn still_indexing_is_not_claimed_once_a_pass_has_finished() {
     assert!(!rig.deps.hub.pass_running());
     assert!(rig.deps.hub.should_kick(Duration::from_secs(30)) && !rig.deps.hub.should_kick(Duration::from_secs(30)), "restarted at most once in a while");
 }
+
+
+// ── Keep out of AI ──────────────────────────────────────────────────────────
+
+fn private_rig() -> Rig {
+    let rig = Rig::new();
+    rig.meeting("m1", "Kestrel planning", 5, &budget_lines());
+    rig.meeting("m-priv", "SECRETTITLE private", 6, &["CANARYPRIVATE Kestrel budget is huge", "more CANARYPRIVATE Kestrel talk"]);
+    rig.index();
+    crate::ai_privacy::set_private(&rig.conn(), "m-priv", true).unwrap();
+    rig
+}
+
+#[tokio::test]
+async fn a_private_meeting_never_reaches_a_chat_not_even_when_pinned_or_asked_for_by_name() {
+    let rig = private_rig();
+    let chat = rig.chat();
+    store::set_item_pref(&rig.conn(), &chat, "meeting", "m-priv", Some("pin")).unwrap();
+    rig.ask(&chat, "What is the Kestrel budget? Is there a huge budget anywhere?").await;
+    let sent = rig.api.sent(0);
+    assert!(sent.contains("Kestrel"), "the other meeting is used");
+    for canary in ["CANARYPRIVATE", "SECRETTITLE", "m-priv"] {
+        assert!(!sent.contains(canary), "{canary} reached the prompt");
+    }
+    // the scope, the CLI files and the search all agree
+    let row = store::require_chat(&rig.conn(), &chat).unwrap();
+    let scope = super::scope_adapter::chat_scope(&rig.conn(), &row).unwrap();
+    assert!(scope.meetings.iter().all(|m| m.id != "m-priv"));
+    assert_eq!(scope.private.iter().map(|m| m.id.as_str()).collect::<Vec<_>>(), ["m-priv"]);
+    let files = super::files::meeting_files(&rig.conn(), &scope.meetings, &Default::default());
+    assert!(files.iter().all(|(_, text)| !text.contains("CANARYPRIVATE")));
+    let wide = crate::workspace_search::SearchScope::with_meetings(["m1", "m-priv"]);
+    let found = crate::workspace_search::search::search(&rig.conn(), &wide, "CANARYPRIVATE Kestrel", &[], 10).unwrap();
+    assert!(found.iter().all(|p| p.ref_id != "m-priv"), "a search never finds a private meeting, whatever the scope says");
+    // the report names it as kept out, and only the report (the screen) does
+    let a = engine::build(&rig.deps, &chat, "Kestrel?", false, None, &[], true).unwrap();
+    assert_eq!(a.report.private_meetings, vec![PrivateMeeting { id: "m-priv".into(), title: "SECRETTITLE private".into() }]);
+    assert!(a.report.bars.iter().all(|b| b.ref_id != "m-priv"));
+    // turned off again, the meeting is back
+    crate::ai_privacy::set_private(&rig.conn(), "m-priv", false).unwrap();
+    let chat2 = rig.chat();
+    rig.ask(&chat2, "What is the Kestrel budget?").await;
+    assert!(rig.api.sent(1).contains("CANARYPRIVATE"));
+}
+
+#[tokio::test]
+async fn a_private_meeting_is_never_recapped_and_its_ai_recap_is_dropped() {
+    let rig = Rig::new();
+    for i in 0..3u32 {
+        rig.meeting(&format!("m{i}"), &format!("Meeting {i}"), 1 + i, &[&format!("Topic number {i} about the lynx programme."), "We agreed the next steps and owners today."]);
+    }
+    rig.index();
+    crate::workspace::store::update_workspace(&rig.conn(), &rig.ws, crate::workspace::types::WorkspacePatch { recaps_with_ai: Some(true), ..Default::default() }).unwrap();
+    for _ in 0..4 {
+        rig.api.push(Step::Text("A short recap of the meeting.".into()));
+    }
+    crate::ai_privacy::set_private(&rig.conn(), "m1", true).unwrap();
+    let made = ops::recap_missing(&rig.deps, &rig.ws, Arc::new(CancelToken::new())).await;
+    assert_eq!(made, 2, "the two others");
+    assert!(rig.api.calls().iter().all(|(msgs, _)| msgs.iter().all(|m| !m.content.contains("Topic number 1"))), "its transcript was never sent");
+    // a recap it already had goes when it turns private
+    crate::ai_privacy::set_private(&rig.conn(), "m1", false).unwrap();
+    rig.api.push(Step::Text("Another recap.".into()));
+    assert_eq!(ops::recap_missing(&rig.deps, &rig.ws, Arc::new(CancelToken::new())).await, 1);
+    let origin = |id: &str| rig.conn().query_row("SELECT origin FROM meeting_cards WHERE meeting_id = ?1", [id], |r| r.get::<_, String>(0)).ok();
+    assert_eq!(origin("m1").as_deref(), Some("ai"));
+    crate::ai_privacy::set_private(&rig.conn(), "m1", true).unwrap();
+    assert_ne!(origin("m1").as_deref(), Some("ai"), "the AI recap is gone (the next index pass writes the plain extract)");
+}
+
+#[tokio::test]
+async fn the_preview_of_a_workspace_without_a_chat_is_what_the_first_empty_question_builds() {
+    let rig = Rig::new();
+    // twelve meetings that do not all fit: the newest ten are recapped
+    let long = "The Kestrel programme budget review continues with plenty of detail about owners, dates and risks. ".repeat(8);
+    for i in 0..12u32 {
+        let lines: Vec<String> = (0..40).map(|n| format!("{long} line {n} of meeting {i}")).collect();
+        let refs: Vec<&str> = lines.iter().map(String::as_str).collect();
+        rig.meeting(&format!("m{i:02}"), &format!("Meeting {i}"), 1 + i, &refs);
+    }
+    rig.index();
+    let preview = engine::build_workspace_preview(&rig.deps, &rig.ws, "balanced", None).unwrap();
+    assert!(preview.report.estimate && preview.report.strategy == "ladder");
+    let chat = rig.chat();
+    let same = engine::build(&rig.deps, &chat, "", false, None, &[], true).unwrap();
+    assert_eq!(preview.report, same.report, "the preview is the chat's own report for an empty question");
+    let recaps: Vec<&ContextBar> = preview.report.bars.iter().filter(|b| b.kind == "meeting" && b.included).collect();
+    assert_eq!(recaps.len(), 10, "exactly the ten newest");
+    assert!(recaps.iter().all(|b| b.tokens > 0 && b.why.as_deref() == Some("recent")));
+    let ids: Vec<&str> = recaps.iter().map(|b| b.ref_id.as_str()).collect();
+    for old in ["m00", "m01"] {
+        assert!(!ids.contains(&old), "{old} is older than the newest ten");
+    }
+    assert_eq!(preview.report.private_meetings, vec![]);
+    // nothing was saved for a chat that does not exist
+    let chats: i64 = rig.conn().query_row("SELECT COUNT(*) FROM workspace_chats", [], |r| r.get(0)).unwrap();
+    assert_eq!(chats, 1, "only the one this test made");
+    // a private meeting is out of the preview and named
+    crate::ai_privacy::set_private(&rig.conn(), "m11", true).unwrap();
+    let again = engine::build_workspace_preview(&rig.deps, &rig.ws, "balanced", None).unwrap();
+    assert!(again.report.bars.iter().all(|b| b.ref_id != "m11"));
+    assert_eq!(again.report.bars.iter().filter(|b| b.kind == "meeting" && b.included).count(), 10, "the next newest takes its place");
+    assert_eq!(again.report.private_meetings.len(), 1);
+}

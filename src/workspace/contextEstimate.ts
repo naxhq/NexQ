@@ -14,8 +14,6 @@ export const MEMORY_TOKEN_CAP = 1_500;
 export const PINNED_SHARE = 0.25;
 /** Small notes and files sent whole before searching: a share of the budget (`WHOLE_SHARE`). */
 export const WHOLE_SHARE = 0.2;
-/** The newest meetings whose recap goes with every question when the workspace does not all fit (`RECENT_CARDS`). */
-export const RECENT_RECAPS = 10;
 /** The small wrapper around every piece of material (`WRAP_OVERHEAD_TOKENS`). */
 export const WRAP_OVERHEAD_TOKENS = 24;
 /** The prompt's fixed framing, and the least a question takes (`fixed_core`, `question_tokens`). */
@@ -102,8 +100,11 @@ const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
  * - When the notes, files and folders all fit what is left, all of it goes whole. A workspace with meetings
  *   is never shown as fitting: their transcripts are not measured until a question is asked.
  * - Otherwise small notes and files go whole, smallest first, up to a fifth of the budget (or what the
- *   fixed parts leave), the recaps of the 10 newest meetings go too, and the rest is searched for the
- *   question: transcripts, folders and larger files.
+ *   fixed parts leave), the recaps of the 10 newest meetings go too (their sizes are only known to the
+ *   backend: see `previewWorkspaceContext`), and the rest is searched for the question: transcripts,
+ *   folders and larger files.
+ *
+ * This is only the fallback while the backend's own preview loads or cannot be had.
  * - The conversation is empty until there is one.
  *
  * A chat's own report replaces the bars and the numbers (see `contextReportFor`), never the structure.
@@ -200,7 +201,7 @@ export function libraryContext(inp: LibraryInputs, budget: number = ESTIMATE_BUD
 
   // what is in scope, and what is searched for each question
   const layers: ContextLayerInfo[] = [];
-  if (meetingsInScope > 0) layers.push({ layer: "meetings", available: 0, sources: meetingsInScope, searched: true, recaps: Math.min(meetingsInScope, RECENT_RECAPS) });
+  if (meetingsInScope > 0) layers.push({ layer: "meetings", available: 0, sources: meetingsInScope, searched: true });
   if (documents.length > 0) layers.push({ layer: "documents", available: documents.reduce((n, d) => n + d.tokens, 0), sources: documents.length, searched: !fits && rest.some((d) => !d.whole) });
   if (folders.length > 0) layers.push({ layer: "folders", available: folders.reduce((n, i) => n + (i.tokens ?? 0), 0), sources: folders.length, searched: !fits });
   const tools = inp.items.filter((i) => i.kind === "server" && usable(i));

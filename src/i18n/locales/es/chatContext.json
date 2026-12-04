@@ -15,7 +15,7 @@
   "noEstimate": "Sin estimación",
   "strategy": {
     "full": "Todo el espacio de trabajo cabe, así que se envía completo.",
-    "ladder": "Los elementos pequeños entran completos, junto con las recapitulaciones de las 10 reuniones más recientes; en el resto se busca lo relacionado con tu pregunta."
+    "ladder": "Los elementos pequeños entran completos, junto con una recapitulación de cada una de las 10 reuniones más recientes y de las más antiguas que coinciden; en el resto se busca lo relacionado con tu pregunta."
   },
   "omitted_one": "Se dejó fuera {{count}} elemento más pequeño.",
   "omitted_many": "Se dejaron fuera {{count}} elementos más pequeños.",
@@ -29,7 +29,7 @@
     "label": "Elementos de {{layer}}",
     "recapsTitle": "Recapitulaciones de reuniones enviadas con esta pregunta",
     "recapsLabel": "Recapitulaciones de reuniones enviadas con esta pregunta",
-    "recapsHelp": "Una recapitulación es un resumen breve de una reunión. Las 10 reuniones más recientes envían una siempre; una reunión más antigua la envía cuando coincide con tu pregunta. Ancla una reunión para enviarla siempre, o déjala fuera para que este chat no la use.",
+    "recapsHelp": "Una recapitulación es un resumen breve de una reunión. Las 10 reuniones más recientes envían una siempre; una reunión más antigua la envía cuando su transcripción contiene palabras de tu pregunta. Ancla una reunión para enviar su transcripción completa, déjala fuera para omitirla en este chat o márcala como privada para mantenerla fuera de la IA.",
     "why": {
       "newest": "reciente",
       "matches": "coincide con tu pregunta"
@@ -48,7 +48,9 @@
     "tokensPinnedDidntFit": "{{tokens}} tokens, anclado, no cabía",
     "more_one": "{{count}} más.",
     "more_many": "{{count}} más.",
-    "more_other": "{{count}} más."
+    "more_other": "{{count}} más.",
+    "keptOutOfAi": "Fuera de la IA",
+    "keptOutOfAiHelp": "Esta reunión es privada, así que nunca se envía a la IA. Puedes cambiarlo en la página de la reunión."
   },
   "prefs": {
     "label": "Anclados y dejados fuera",

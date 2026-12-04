@@ -13,6 +13,13 @@
       "body": "你已切换到“{{label}}”。当前的摘要是根据你之前的转录文本写的。",
       "confirm": "重新生成摘要",
       "cancel": "暂不"
+    },
+    "privateNoAsk": "此会议不让 AI 使用。关闭“不让 AI 使用”后才能就它提问。",
+    "privateAsk": {
+      "title": "把这个私密会议发送给 AI 吗？",
+      "body": "此会议不让 AI 使用。继续的话，它的文本只会这一次发送给你选择的 AI 模型。会议仍为私密。",
+      "confirm": "仅发送这一次",
+      "cancel": "取消"
     }
   },
   "units": {
@@ -37,7 +44,12 @@
       "them": "对方",
       "ai": "AI",
       "latency": "延迟"
-    }
+    },
+    "aiPrivate": "不让 AI 使用",
+    "aiPrivateTip": "绝不把此会议发送给任何 AI",
+    "aiPrivateOnTip": "不让 AI 使用。点击后 AI 可再次使用此会议。",
+    "aiPrivateHelp": "开启后，此会议的转录文本、摘要和回顾绝不会发送给任何 AI：聊天、回顾、记忆建议和其他 AI 应用中都不会。你仍可在此电脑上搜索它。开启时还会删除由 AI 写的回顾。",
+    "aiPrivateFailed": "无法更改“不让 AI 使用”。请重试。"
   },
   "tabs": {
     "sections": "会议分区",

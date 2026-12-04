@@ -10,6 +10,7 @@ import { useConfigStore } from "../../stores/configStore";
 import { useMeetingStats } from "../../hooks/useMeetingStats";
 import { useTranscriptSearch } from "../../hooks/useTranscriptSearch";
 import { useSummaryGeneration } from "../../hooks/useSummaryGeneration";
+import { useMeetingAiPrivate } from "../../lib/meetingPrivacy";
 import { useTranscriptEditing } from "../../hooks/useTranscriptEditing";
 import { useActionItemsExtraction } from "../../hooks/useActionItemsExtraction";
 import { useBookmarkSuggestions } from "../../hooks/useBookmarkSuggestions";
@@ -328,6 +329,16 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
     setMeeting((prev) => (prev ? { ...prev, summary } : prev));
     editing.refreshStatus();
   });
+  // A meeting kept out of AI is never sent to a model on its own: each button asks first.
+  const aiPrivate = useMeetingAiPrivate(meeting);
+  const [askPrivate, setAskPrivate] = useState<(() => void) | null>(null);
+  const askFirst = useCallback(
+    (run: () => void) => {
+      if (aiPrivate) setAskPrivate(() => run);
+      else run();
+    },
+    [aiPrivate],
+  );
   const actionExtraction = useActionItemsExtraction(meeting, (items) => {
     setMeeting((prev) => (prev ? { ...prev, action_items: items } : prev));
   });
@@ -338,6 +349,8 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
         : prev,
     );
   });
+  const guardedSummary = useMemo(() => ({ ...summaryGeneration, generate: async () => askFirst(() => void summaryGeneration.generate()) }), [summaryGeneration, askFirst]);
+  const guardedExtraction = useMemo(() => ({ ...actionExtraction, extract: async () => askFirst(() => void actionExtraction.extract()) }), [actionExtraction, askFirst]);
   // "Ask this meeting" is for finished meetings (not the running one, not demo).
   const showAsk = !isDemoActive && !isActiveMeeting;
   const meetingChat = useMeetingChat(meetingId, {
@@ -366,14 +379,14 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
         if (activeTab === "summary") {
           e.preventDefault();
           if (!summaryGeneration.isGenerating && meeting && !meeting.summary) {
-            summaryGeneration.generate();
+            guardedSummary.generate();
           }
         }
       }
     };
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
-  }, [activeTab, summaryGeneration, meeting]);
+  }, [activeTab, summaryGeneration, guardedSummary, meeting]);
 
   // On-demand translate a single segment
   const handleTranslateSegment = useCallback(async (segmentId: string, text: string) => {
@@ -538,13 +551,13 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
         onGenerateSummary={() => {
           setActiveTab("summary");
           if (!summaryGeneration.isGenerating) {
-            summaryGeneration.generate();
+            guardedSummary.generate();
           }
         }}
         onExtractActions={() => {
           setActiveTab("actions");
           if (!actionExtraction.isExtracting) {
-            actionExtraction.extract();
+            guardedExtraction.extract();
           }
         }}
         onSuggestBookmarks={() => {
@@ -567,7 +580,7 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
           busy={summaryGeneration.isGenerating}
           onRegenerate={() => {
             setActiveTab("summary");
-            if (!summaryGeneration.isGenerating) summaryGeneration.generate();
+            if (!summaryGeneration.isGenerating) guardedSummary.generate();
           }}
         />
       )}
@@ -612,7 +625,7 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
         {activeTab === "summary" && (
           <>
             {!meeting.summary && <RecapBlock meetingId={meetingId} />}
-            <SummaryView meeting={meeting} generation={summaryGeneration} onExport={handleExport} />
+            <SummaryView meeting={meeting} generation={guardedSummary} onExport={handleExport} />
           </>
         )}
         {activeTab === "notes" && (
@@ -633,9 +646,11 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
             meetingId={meetingId}
             otherTaskRunning={otherAiBusy}
             unavailableReason={
-              meeting.transcript.length === 0 && !meeting.summary
-                ? t("container.noTranscriptToAsk")
-                : null
+              aiPrivate
+                ? t("container.privateNoAsk")
+                : meeting.transcript.length === 0 && !meeting.summary
+                  ? t("container.noTranscriptToAsk")
+                  : null
             }
           />
         )}
@@ -659,7 +674,7 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
         {activeTab === "actions" && (
           <ActionItemsTab
             meeting={meeting}
-            extraction={actionExtraction}
+            extraction={guardedExtraction}
             onItemsUpdated={(items) =>
               setMeeting((prev) => (prev ? { ...prev, action_items: items } : prev))
             }
@@ -721,9 +736,22 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
         onConfirm={() => {
           setOfferSummary(null);
           setActiveTab("summary");
-          if (!summaryGeneration.isGenerating) summaryGeneration.generate();
+          if (!summaryGeneration.isGenerating) guardedSummary.generate();
         }}
         onCancel={() => setOfferSummary(null)}
+      />
+      <ConfirmDialog
+        open={askPrivate !== null}
+        title={t("container.privateAsk.title")}
+        body={t("container.privateAsk.body")}
+        confirmLabel={t("container.privateAsk.confirm")}
+        cancelLabel={t("container.privateAsk.cancel")}
+        onConfirm={() => {
+          const run = askPrivate;
+          setAskPrivate(null);
+          run?.();
+        }}
+        onCancel={() => setAskPrivate(null)}
       />
 
       {/* Audio Player — sticky bottom bar */}

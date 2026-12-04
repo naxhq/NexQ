@@ -473,6 +473,14 @@ export async function previewRetention(settings: RetentionConfig): Promise<Reten
   return invoke<RetentionTotals>("preview_retention", { settings });
 }
 
+/**
+ * "Keep out of AI": a private meeting is never sent to any model (chats, recaps, suggestions, the brief, other AI apps).
+ * Prefer `setMeetingAiPrivate` in `lib/meetingPrivacy`, which also updates the screens.
+ */
+export async function setMeetingAiPrivateIpc(meetingId: string, privateMeeting: boolean): Promise<void> {
+  return invoke("set_meeting_ai_private", { meetingId, private: privateMeeting });
+}
+
 /** Pins a meeting ("Keep"): the retention settings never remove or trim it. */
 export async function setMeetingKeep(meetingId: string, keep: boolean): Promise<void> {
   return invoke("set_meeting_keep", { meetingId, keep });
@@ -1634,6 +1642,13 @@ export async function getContextBudget(depth?: ContextDepth): Promise<ContextBud
 /** What this chat's model can use now; `tools_off` says which tools are off and why. */
 export async function getChatCapabilities(chatId: string): Promise<ChatCapabilities> {
   return invoke<ChatCapabilities>("get_chat_capabilities", { chatId });
+}
+/**
+ * What the first question of a workspace with no chat yet would carry: all its meetings, an empty question,
+ * the default model's window. The same report a chat's preview gives, with the real recaps (`why` says why).
+ */
+export async function previewWorkspaceContext(workspaceId: string, depth?: ContextDepth): Promise<ContextReport> {
+  return invoke<ContextReport>("preview_workspace_context", { workspaceId, depth });
 }
 /** The estimate shown before sending. */
 export async function previewChatContext(chatId: string, question?: string): Promise<ContextReport> {

@@ -15,7 +15,7 @@
   "noEstimate": "No estimate",
   "strategy": {
     "full": "The whole workspace fits, so all of it is sent.",
-    "ladder": "Small items go in whole, with recaps of the 10 newest meetings; the rest is searched for your question."
+    "ladder": "Small items go in whole, with a recap of each of the 10 newest meetings and of older ones that match; the rest is searched for your question."
   },
   "omitted_one": "{{count}} smaller item was left out.",
   "omitted_other": "{{count}} smaller items were left out.",
@@ -28,7 +28,7 @@
     "label": "{{layer}} items",
     "recapsTitle": "Meeting recaps sent with this question",
     "recapsLabel": "Meeting recaps sent with this question",
-    "recapsHelp": "A recap is a short summary of one meeting. The 10 newest meetings always send one; an older meeting sends one when it matches your question. Pin a meeting to always send it, or leave it out to stop this chat from using it.",
+    "recapsHelp": "A recap is a short summary of one meeting. The 10 newest meetings always send one; an older meeting sends one when its transcript has words from your question. Pin a meeting to send its whole transcript, leave it out to skip it in this chat, or mark it private to keep it out of AI.",
     "why": {
       "newest": "newest",
       "matches": "matches your question"
@@ -46,7 +46,9 @@
     "tokensDidntFit": "{{tokens}} tokens, didn't fit",
     "tokensPinnedDidntFit": "{{tokens}} tokens, pinned, didn't fit",
     "more_one": "{{count}} more.",
-    "more_other": "{{count}} more."
+    "more_other": "{{count}} more.",
+    "keptOutOfAi": "Kept out of AI",
+    "keptOutOfAiHelp": "This meeting is private, so it is never sent to AI. You can change that on the meeting's own page."
   },
   "prefs": {
     "label": "Pinned and left out",
