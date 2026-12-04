@@ -44,7 +44,7 @@
     "available": "Disponible",
     "ready": "Listo",
     "models_one": "{{count}} modelo",
-    "models_many": "{{count}} modelos",
+    "models_many": "{{count}} de modelos",
     "models_other": "{{count}} modelos",
     "noModels": "Sin modelos",
     "notReady": "No está listo",

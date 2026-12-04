@@ -3,13 +3,13 @@
     "speakers": {
       "label": "Distinguir hablantes remotos",
       "description": "Ahora es un solo ajuste para todos los motores, en Audio y dispositivos, en Hablantes.",
-      "help": "Etiqueta a cada persona del otro lado como Hablante 1, 2 y así sucesivamente. Se establece una vez para todos los motores, en Audio y dispositivos, en Hablantes.",
+      "help": "Etiqueta a cada persona de la otra parte como Hablante 1, 2 y así sucesivamente. Se establece una vez para todos los motores, en Audio y dispositivos, en Hablantes.",
       "open": "Abrir Audio y dispositivos"
     },
     "groqPrompt": {
       "label": "Prompt adicional (opcional)",
       "description": "Pistas de ortografía o estilo, hasta unos {{tokens}} tokens. Tu Vocabulario se agrega después.",
-      "help": "Pistas que se envían a Groq con cada solicitud, como ortografías o el tema, en el idioma del audio. Tu Vocabulario se agrega después de este texto, dentro del mismo límite de {{tokens}} tokens.",
+      "help": "Pistas que se envían a Groq con cada solicitud, como grafías o el tema, en el idioma del audio. Tu Vocabulario se agrega después de este texto, dentro del mismo límite de {{tokens}} tokens.",
       "default": "Vacío",
       "placeholder": "p. ej., NexQ, Tauri, WASAPI, transcripción...",
       "count": "~{{n}} tokens (máx. {{max}})"
@@ -56,7 +56,7 @@
     "active": "Activo",
     "yours": "Tuyo",
     "idle": {
-      "label": "Liberar modelos gratuitos de la memoria tras",
+      "label": "Liberar de la memoria los modelos tras",
       "description": "Tiempo de inactividad entre reuniones. Los modelos de reunión siempre se liberan cuando termina la reunión.",
       "help": "Un modelo sigue cargado después de una reunión para que la siguiente empiece rápido. Más tiempo usa más memoria; Nunca lo mantiene hasta que cierres la aplicación."
     },
@@ -234,7 +234,7 @@
     "tokensOut": "salida {{tokens}}",
     "tokensOutThinking": "salida {{tokens}} (pensamiento {{thinking}})",
     "requests_one": "{{count}} solicitud",
-    "requests_many": "{{count}} solicitudes",
+    "requests_many": "{{count}} de solicitudes",
     "requests_other": "{{count}} solicitudes",
     "promptOut": "{{prompt}} / {{out}} de salida",
     "avg": "media {{duration}}",

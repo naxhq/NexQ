@@ -26,19 +26,19 @@
   },
   "count": {
     "meetings_one": "{{formatted}} reunión",
-    "meetings_many": "{{formatted}} reuniones",
+    "meetings_many": "{{formatted}} de reuniones",
     "meetings_other": "{{formatted}} reuniones",
     "openItems_one": "{{formatted}} tarea pendiente",
-    "openItems_many": "{{formatted}} tareas pendientes",
+    "openItems_many": "{{formatted}} de tareas pendientes",
     "openItems_other": "{{formatted}} tareas pendientes",
     "days_one": "{{count}} día",
-    "days_many": "{{count}} días",
+    "days_many": "{{count}} de días",
     "days_other": "{{count}} días",
     "turns_one": "{{count}} turno",
-    "turns_many": "{{count}} turnos",
+    "turns_many": "{{count}} de turnos",
     "turns_other": "{{count}} turnos",
     "recordings_one": "{{count}} grabación",
-    "recordings_many": "{{count}} grabaciones",
+    "recordings_many": "{{count}} de grabaciones",
     "recordings_other": "{{count}} grabaciones"
   },
   "rail": {
@@ -143,7 +143,7 @@
   "talk": {
     "title": "Quién habló",
     "hint": "Proporción de palabras",
-    "help": "Palabras dichas por \"Tú\" (tu micrófono) y por \"Otros\" (el otro lado y cada voz remota distinguida). Las reuniones presenciales no tienen \"Tú\" ni \"Otros\", así que se dejan fuera.",
+    "help": "Palabras dichas por \"Tú\" (tu micrófono) y por \"Otros\" (la otra parte y cada voz remota distinguida). Las reuniones presenciales no tienen \"Tú\" ni \"Otros\", así que se dejan fuera.",
     "empty": "No hay transcripción que medir en este periodo.",
     "splitLabel": "Proporción de palabras: Tú {{you}} por ciento, Otros {{them}} por ciento.",
     "youShare": "Tú {{pct}} %",

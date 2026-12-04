@@ -102,7 +102,7 @@
   },
   "retention": {
     "title": "Conservar grabaciones y transcripciones",
-    "description": "No se elimina nada salvo que elijas un periodo. NexQ comprueba una vez al día, nunca durante una reunión. Las reuniones que fijas con Conservar nunca se tocan, ni tampoco las copias guardadas en tu carpeta de exportación. Las grabaciones van a la papelera ({{trash}}).",
+    "description": "No se elimina nada salvo que elijas un periodo. NexQ comprueba una vez al día, nunca durante una reunión. Las reuniones que fijas con Conservar nunca se tocan, ni tampoco las copias guardadas en tu carpeta de exportación. Las grabaciones van a la {{trash}}.",
     "previewFailed": "No se pudo comprobar qué se quitaría, así que no se cambió nada",
     "periods": {
       "forever": "Para siempre",
@@ -114,7 +114,7 @@
     },
     "audio": {
       "label": "Conservar las grabaciones de audio",
-      "help": "Cuánto tiempo se queda en este PC el audio de una reunión. Las grabaciones más antiguas van a la papelera ({{trash}}), así que aún puedes recuperarlas."
+      "help": "Cuánto tiempo se queda en este PC el audio de una reunión. Las grabaciones más antiguas van a la {{trash}}, así que aún puedes recuperarlas."
     },
     "transcripts": {
       "label": "Conservar las transcripciones",
@@ -268,7 +268,7 @@
     },
     "startAs": {
       "label": "Iniciar como",
-      "description": "Las reuniones detectadas se archivan en tu espacio de trabajo predeterminado, {{workspace}}, y empiezan con su escenario si lo tiene. Puedes elegir otro espacio de trabajo en el aviso.",
+      "description": "Las reuniones detectadas se guardan en tu espacio de trabajo predeterminado, {{workspace}}, y empiezan con su escenario si lo tiene. Puedes elegir otro espacio de trabajo en el aviso.",
       "help": "El escenario con el que empieza una reunión detectada, que determina cómo ayuda la IA. El escenario propio del espacio de trabajo predeterminado prevalece cuando lo tiene."
     },
     "dismiss": {
@@ -283,7 +283,7 @@
     },
     "check": {
       "label": "Buscar llamadas",
-      "description": "Cada comprobación tarda unos milisegundos. Más a menudo significa que el aviso aparece antes después de que empiece una llamada.",
+      "description": "Cada comprobación tarda unos milisegundos. Comprobar más a menudo hace que el aviso aparezca antes cuando empieza una llamada.",
       "help": "Cada cuánto mira NexQ qué aplicaciones usan el micrófono. Las comprobaciones más rápidas encuentran una llamada antes y casi no cuestan nada.",
       "options": {
         "1": "Cada segundo",
@@ -323,18 +323,18 @@
       "help": "Da a cada reunión un nombre corto tomado de la conversación, en lugar de la fecha. Un título que escribiste tú se deja como está."
     },
     "startOnLogin": {
-      "label": "Iniciar al iniciar sesión",
+      "label": "Abrir al iniciar sesión",
       "description": "Inicia NexQ automáticamente cuando inicias sesión",
       "help": "Abre NexQ en la bandeja cuando inicias sesión en Windows. No se muestra ninguna ventana y nunca empieza a grabar por sí solo."
     },
     "export": {
       "title": "Exportar",
       "label": "Guardar reuniones en una carpeta",
-      "description": "Después de cada reunión, la escribe en una carpeta que elijas",
+      "description": "Después de cada reunión, la guarda en una carpeta que elijas",
       "help": "Escribe una copia de cada reunión terminada en una carpeta que elijas, para aplicaciones de notas o copias de seguridad. La copia se queda aunque la retención quite después la reunión.",
       "folder": {
         "label": "Carpeta",
-        "none": "Todavía no se eligió ninguna carpeta",
+        "none": "Aún no hay carpeta",
         "pick": "Elegir",
         "choose": "Elige una carpeta para empezar a guardar.",
         "help": "Dónde se escriben las copias. NexQ recuerda la carpeta y crea un archivo por formato."
@@ -359,23 +359,23 @@
     },
     "opacity": {
       "label": "Transparencia de la superposición",
-      "description": "Cuánto de la ventana de la reunión puedes ver a través. Los valores bajos muestran de verdad lo que hay detrás, paneles incluidos. El texto conserva un fino contorno del color de la ventana para que siga siendo legible. El botón del ojo de la ventana de la reunión recorre 100, 85, 65, 45 y 30 %.",
+      "description": "Cuánto se ve a través de la ventana de la reunión. Los valores bajos muestran de verdad lo que hay detrás, paneles incluidos. El texto conserva un fino contorno del color de la ventana para que siga siendo legible. El botón del ojo de la ventana de la reunión recorre 100, 85, 65, 45 y 30 %.",
       "help": "Cuánto se transparenta la ventana de la reunión. Más bajo muestra más de lo que hay detrás, pero es más difícil de leer.",
       "transparent": "Transparente",
-      "solid": "Sólida"
+      "solid": "Opaca"
     },
     "positions": {
       "label": "Posiciones de las ventanas",
       "description": "NexQ recuerda dónde estaba cada ventana para cada configuración de monitores. Si una ventana quedó fuera de alcance, devuelve ambas a tu pantalla principal.",
       "help": "Devuelve la ventana principal y la superposición de la reunión a tu pantalla principal. Úsalo cuando una ventana queda fuera de la pantalla tras un cambio de monitor.",
-      "reset": "Restablecer las posiciones de las ventanas"
+      "reset": "Restablecer posiciones"
     },
     "dataDir": {
       "title": "Almacenamiento",
       "label": "Directorio de datos",
       "description": "Dónde se guardan los datos y las grabaciones de las reuniones",
       "help": "La carpeta que contiene tus reuniones, grabaciones y configuración. Cambiarla no mueve los datos existentes.",
-      "default": "Directorio de datos predeterminado de la aplicación",
+      "default": "Directorio de datos predeterminado",
       "change": "Cambiar",
       "pickerTitle": "Seleccionar directorio de datos"
     }
@@ -447,7 +447,7 @@
         "label": "Registro reciente",
         "action": "Copiar el registro reciente",
         "done": "Copiado",
-        "help": "Copia al portapapeles las últimas 400 líneas del registro, listas para pegar en un informe de error. Las claves de API ya están quitadas."
+        "help": "Copia al portapapeles las últimas 400 líneas del registro, listas para pegar en un informe de error. Las claves de API ya se han quitado."
       },
       "verbose": {
         "label": "Registro detallado",
@@ -571,7 +571,7 @@
   "noise": {
     "label": "Entorno de ruido",
     "description": "Afecta sobre todo a las reuniones presenciales",
-    "help": "Ajusta lo sensible que es NexQ a la voz y cuánto ruido de fondo ignora. Elige la sala en la que estás; déjalo en Predeterminado si no estás seguro.",
+    "help": "Ajusta lo sensible que es NexQ a la voz y cuánto ruido de fondo ignora. Elige la sala en la que estás; déjalo en Predeterminado si tienes dudas.",
     "none": {
       "name": "Predeterminado",
       "description": "Sin filtrado de ruido, se usan los valores predeterminados del proveedor"

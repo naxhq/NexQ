@@ -35,8 +35,8 @@
     "help": "El idioma en que se escriben ambos lados, salvo que un lado elija el suyo. La detección automática solo funciona con unos pocos motores.",
     "and": "y",
     "defaultOption": "Predeterminado: {{language}}",
-    "autoWontWorkOne": "La detección automática no funcionará con {{sides}}. Consulta su tarjeta más abajo o elige un idioma.",
-    "autoWontWorkMany": "La detección automática no funcionará con {{sides}}. Consulta sus tarjetas más abajo o elige un idioma.",
+    "autoWontWorkOne": "La detección automática no funcionará para: {{sides}}. Consulta su tarjeta más abajo o elige un idioma.",
+    "autoWontWorkMany": "La detección automática no funcionará para: {{sides}}. Consulta sus tarjetas más abajo o elige un idioma.",
     "autoMai": "Azure MAI Streaming usa de forma predeterminada el modo multilingüe con detección automática del idioma.",
     "autoSwitching": "Para voz que cambia de idioma en mitad de una frase, usa Deepgram Nova-3."
   },
@@ -123,7 +123,7 @@
   },
   "listen": {
     "label": "Escuchar",
-    "help": "Lo que escucha la otra parte. Si lo cambias durante una reunión, se aplica al instante y la transcripción sigue funcionando.",
+    "help": "Lo que NexQ oye de la otra parte. Si lo cambias durante una reunión, se aplica al instante y la transcripción sigue funcionando.",
     "pc": "Sonido PC",
     "app": "Una app",
     "mic": "Micrófono",
@@ -168,9 +168,9 @@
     "noAudioFrom": "Sin audio de {{app}}",
     "notRunning": "{{app}} no se está ejecutando",
     "header": "Escuchar, solo en esta reunión",
-    "chipLabel": "Lo que escucha la otra parte: {{description}}",
-    "popoverLabel": "Lo que escucha la otra parte",
-    "chipHelp": "Lo que oye la otra parte ahora mismo. Elige otra fuente solo para esta reunión; tu elección guardada en Configuración se mantiene.",
+    "chipLabel": "Lo que NexQ oye de la otra parte: {{description}}",
+    "popoverLabel": "Lo que NexQ oye de la otra parte",
+    "chipHelp": "Lo que NexQ oye de la otra parte ahora mismo. Elige otra fuente solo para esta reunión; tu elección guardada en Configuración se mantiene.",
     "appsHeading": "Aplicaciones",
     "micNote": "La otra parte está en un micrófono. Cámbialo en Configuración, Audio y dispositivos.",
     "useAllSound": "Usar todo el sonido de este PC",
@@ -185,7 +185,7 @@
   "speakers": {
     "title": "Hablantes",
     "switchLabel": "Distinguir hablantes",
-    "switchDescription": "Llama Hablante 1, Hablante 2 y así sucesivamente a cada voz del otro lado. Puedes cambiarles el nombre cuando quieras. Tu propia voz siempre es \"Tú\".",
+    "switchDescription": "Etiqueta cada voz de la otra parte como Hablante 1, Hablante 2 y así sucesivamente. Puedes cambiarles el nombre cuando quieras. Tu propia voz siempre es \"Tú\".",
     "off": "Desactivado",
     "howLabel": "Cómo",
     "howHelp": "La mejor disponible deja que lo haga el motor de voz cuando puede (Deepgram Nova) y usa este PC en los demás casos. Solo en este PC nunca consulta a un servicio en línea.",
@@ -216,7 +216,7 @@
     "blockFor": "{{who}}: {{message}}",
     "model": "Modelo no descargado",
     "microphoneOnly": "Solo escucha un micrófono",
-    "sharedMicrophone": "Ambos lados no pueden compartir un mismo motor de micrófono"
+    "sharedMicrophone": "No se puede usar el mismo motor de micrófono para los dos lados"
   },
   "group": {
     "device": {
@@ -252,13 +252,13 @@
     "gigaam": "GigaAM Streaming solo transcribe ruso e inglés. Elige ruso o inglés para esta fuente, o usa otro proveedor."
   },
   "autoDetect": {
-    "refusal": "La detección automática no funciona con {{name}}, usado para {{side}}. {{advice}}",
+    "refusal": "La detección automática no funciona con {{name}}, usado para \"{{side}}\". {{advice}}",
     "adviceDefault": "Elige Deepgram Nova-3, Parakeet TDT 0.6B v3, Groq Whisper o la API de Whisper para ese lado, o elige un idioma.",
     "adviceWhisper": "Elige un modelo Whisper multilingüe (Tiny, Base, Small, Medium o Large v3 Turbo), o elige un idioma.",
-    "thisProvider": "este proveedor de voz a texto",
+    "thisProvider": "este proveedor de reconocimiento de voz",
     "thisModel": "(este modelo)",
     "whisperModel": "el modelo Whisper {{model}}",
     "whisperSelected": "el modelo Whisper seleccionado",
-    "notTranscribed": "{{side}} no se transcribirá: {{name}} no puede detectar el idioma. Cámbialo en Audio y dispositivos o elige un idioma."
+    "notTranscribed": "\"{{side}}\" no se transcribirá: {{name}} no puede detectar el idioma. Cámbialo en Audio y dispositivos o elige un idioma."
   }
 }

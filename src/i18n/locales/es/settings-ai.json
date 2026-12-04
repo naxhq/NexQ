@@ -27,7 +27,7 @@
     },
     "length": {
       "label": "Extensión",
-      "help": "Breve son 1 o 2 frases, Estándar son de 3 a 5 y Detallada es una lectura completa. Las respuestas más cortas se leen antes durante una llamada. Haz clic de nuevo en la extensión elegida para quitarla.",
+      "help": "Breve son 1 o 2 frases, Estándar son de 3 a 5 y Detallada es una lectura completa. Las respuestas más cortas se leen más rápido durante una llamada. Haz clic de nuevo en la extensión elegida para quitarla.",
       "default": "Ninguna",
       "options": {
         "brief": "Breve",
@@ -60,7 +60,7 @@
       "label": "Instrucciones adicionales",
       "chars": "{{n}} caracteres",
       "tokens": "~{{n}} tokens",
-      "placeholder": "Agrega instrucciones adicionales a las de arriba...",
+      "placeholder": "Agrega instrucciones adicionales a los ajustes de arriba...",
       "help": "Texto libre que se agrega a cada prompt de IA: tu rol, términos que conocer, reglas de estilo. Cuesta tokens en cada respuesta, así que mantenlo corto y bórralo si repite algo de un ajuste predefinido.",
       "default": "Vacío"
     }
@@ -70,11 +70,11 @@
     "description": "Controla la automatización y las características de las respuestas",
     "questionDetection": {
       "label": "Detección de preguntas",
-      "help": "Muestra las preguntas del otro lado como tarjetas en la superposición; haz clic en una para obtener una respuesta. Desactívala para ocultar las tarjetas; aun así puedes preguntar con los botones de la superposición."
+      "help": "Muestra las preguntas de la otra parte como tarjetas en la superposición; haz clic en una para obtener una respuesta. Desactívala para ocultar las tarjetas; aun así puedes preguntar con los botones de la superposición."
     },
     "autoAnswer": {
       "label": "Respuesta automática",
-      "help": "Responde por sí sola a la pregunta detectada más reciente cuando el otro lado hace una pausa (al instante con Cartesia o Deepgram Flux). Pide cualquier cosa tú mismo para tomar el control.",
+      "help": "Responde por sí sola a la pregunta detectada más reciente cuando la otra parte hace una pausa (al instante con Cartesia o Deepgram Flux). Pide algo por tu cuenta para tomar el control.",
       "disabledReason": "Activa la Detección de preguntas para usar esto."
     },
     "temperature": {
@@ -128,9 +128,9 @@
     },
     "prompt": {
       "label": "Prompt del sistema",
-      "help": "La instrucción permanente que recibe la IA para esta acción. Edítala para cambiar lo que hace la acción; Restablecer devuelve el texto integrado.",
+      "help": "La instrucción permanente que recibe la IA para esta acción. Edítala para cambiar lo que hace la acción; Restablecer restaura el texto integrado.",
       "reset": "Restablecer",
-      "resetTip": "Devolver el prompt integrado"
+      "resetTip": "Restaurar el prompt integrado"
     },
     "sources": {
       "title": "Fuentes de contexto",

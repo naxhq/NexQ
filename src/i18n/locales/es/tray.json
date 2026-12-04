@@ -19,7 +19,7 @@
   "tipRecording": "NexQ: Grabación · duración {{elapsed}}",
   "tipRecordingMicMuted": "NexQ: Grabación (micrófono silenciado) · duración {{elapsed}}",
   "tipRecordingOverlayHidden": "NexQ: Grabación (superposición oculta) · duración {{elapsed}}",
-  "tipAiProcessing": "NexQ: IA procesando…",
+  "tipAiProcessing": "NexQ: La IA está procesando…",
   "tipIndexing": "NexQ: Indexando archivos…",
   "tipIndexingWithText": "NexQ: {{text}}",
   "dialogAddMeeting": "Agregar una reunión desde una grabación",

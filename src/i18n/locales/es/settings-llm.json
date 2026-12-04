@@ -15,7 +15,7 @@
   "status": {
     "checking": "Comprobando…",
     "ready": "Listo",
-    "notRunning": "No se está ejecutando",
+    "notRunning": "No iniciado",
     "noKey": "Sin clave",
     "notSetUp": "Sin configurar"
   },
@@ -186,7 +186,7 @@
     },
     "all": "Todos los modelos",
     "count_one": "{{count}} modelo",
-    "count_many": "{{count}} modelos",
+    "count_many": "{{count}} de modelos",
     "count_other": "{{count}} modelos",
     "filteredBy": "filtrado: {{filters}}",
     "noMatch": "Ningún modelo coincide con tus filtros",

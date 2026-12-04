@@ -163,14 +163,14 @@
     "labelAzure": "Región de Azure",
     "helpMai": "La región de Azure donde se creó tu recurso de Speech. Una región incorrecta hace fallar la prueba de conexión.",
     "helpAzure": "La región de Azure de tu recurso de Speech, como eastus o westeurope. Una región incorrecta hace fallar la conexión.",
-    "defaultMai": "Suecia central (swedencentral)",
+    "defaultMai": "Centro de Suecia (swedencentral)",
     "defaultAzure": "eastus",
     "descriptionMai": "Elige la región donde se creó tu recurso de Speech. La clave de API y la región se guardan solo después de que la prueba de conexión tenga éxito.",
     "descriptionAzure": "Región de Azure de tu recurso de Speech Services (p. ej., eastus, westeurope, southeastasia)",
     "placeholder": "eastus",
     "option": "{{label}} ({{value}})",
-    "swedencentral": "Suecia central",
-    "centralus": "EE. UU. central",
+    "swedencentral": "Centro de Suecia",
+    "centralus": "Centro de EE. UU.",
     "eastus2": "Este de EE. UU. 2",
     "southeastasia": "Sudeste asiático"
   },
@@ -208,7 +208,7 @@
     "testing": "Probando...",
     "noModel": "No hay ningún modelo descargado. Descarga primero un modelo más abajo.",
     "readyModels_one": "Listo: {{count}} modelo disponible",
-    "readyModels_many": "Listo: {{count}} modelos disponibles",
+    "readyModels_many": "Listo: {{count}} de modelos disponibles",
     "readyModels_other": "Listo: {{count}} modelos disponibles",
     "ready": "Listo",
     "failed": "Error de conexión"
@@ -234,7 +234,7 @@
     "correction": {
       "label": "Intervalo de corrección",
       "description": "Más largo = más contexto para la corrección",
-      "help": "Cuánta voz mira de una vez la pasada de corrección. Más largo le da más contexto y mejor texto, pero las correcciones llegan más tarde.",
+      "help": "Cuánta voz analiza de una vez la pasada de corrección. Más largo le da más contexto y mejor texto, pero las correcciones llegan más tarde.",
       "default": "3.0 s"
     },
     "pause": {
@@ -276,7 +276,7 @@
       }
     },
     "flux": {
-      "main": "Flux avisa a NexQ de cuándo ha terminado de hablar cada hablante, así que la Respuesta automática responde de inmediato en lugar de esperar 1.5 s, y puede empezar ante un final probable.",
+      "main": "Flux avisa a NexQ de cuándo ha terminado cada hablante, así que la Respuesta automática responde de inmediato en lugar de esperar 1.5 s, y puede empezar ante un final probable.",
       "caveat": "No distingue hablantes. NexQ le envía silencio en streaming, así que el tiempo en silencio cuenta para el uso de Deepgram. El tiempo silenciado no: silenciar cierra el flujo."
     },
     "smartFormat": {

@@ -1,7 +1,7 @@
 {
   "wer": {
     "term": "Tasa de error de palabras (WER)",
-    "body": "El porcentaje de palabras que un motor falla en una grabación de prueba. Cuanto más bajo, mejor: un 5 % significa que se equivoca en una palabra de cada 20."
+    "body": "El porcentaje de palabras que un motor falla en una grabación de prueba. Cuanto más bajo, mejor: un 5 % significa que se equivoca en aproximadamente una palabra de cada 20."
   },
   "cer": {
     "term": "Tasa de error de caracteres (CER)",
@@ -25,11 +25,11 @@
   },
   "vad": {
     "term": "Detección de actividad de voz (VAD)",
-    "body": "Encuentra las partes del audio en las que alguien habla y omite el silencio y el ruido. Ahorra trabajo y puede cortar una palabra muy baja."
+    "body": "Encuentra las partes del audio en las que alguien habla y omite el silencio y el ruido. Ahorra trabajo y puede cortar una palabra dicha en voz muy baja."
   },
   "tellingSpeakersApart": {
     "term": "Distinguir hablantes",
-    "body": "Etiqueta cada voz del otro lado como Hablante 1, Hablante 2 y así sucesivamente, y puedes cambiarles el nombre. Tu propia voz siempre es \"Tú\"."
+    "body": "Etiqueta cada voz de la otra parte como Hablante 1, Hablante 2 y así sucesivamente, y puedes cambiarles el nombre. Tu propia voz siempre es \"Tú\"."
   },
   "keyterm": {
     "term": "Término clave",
@@ -41,7 +41,7 @@
   },
   "soundFromThisPc": {
     "term": "Sonido de este PC",
-    "body": "Todo lo que tu PC reproduce por sus altavoces o auriculares, que es como NexQ oye al otro lado de una llamada. Tu micrófono es aparte."
+    "body": "Todo lo que tu PC reproduce por sus altavoces o auriculares, que es como NexQ oye a la otra parte de una llamada. Tu micrófono es aparte."
   },
   "echoCancellation": {
     "term": "Cancelación de eco",
