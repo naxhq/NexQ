@@ -1545,9 +1545,10 @@ pub async fn start_capture_per_party(
     // "Tell speakers apart on this PC": a worker beside the meeting that names
     // who is talking on the remote side (or the room, in person).
     let local_diarizer = if them_stt_provider.is_some() { crate::diarize::session::start_for_meeting(&app) } else { None };
-    let line_labeler = local_diarizer
-        .clone()
-        .map(|d| Arc::new(crate::diarize::live::LineLabeler::new(d, skip_you_stt)));
+    let them_engine_is_local = crate::jobs::store::is_local_provider(Some(them.stt_provider.as_str()));
+    let line_labeler = local_diarizer.clone().map(|d| {
+        Arc::new(crate::diarize::live::LineLabeler::new(d, skip_you_stt).for_local_engine(them_engine_is_local))
+    });
 
     // Emit transcript events from "Them" STT (speaker = "Them")
     // Uses SegmentAccumulator to merge consecutive same-speaker segments
@@ -1692,6 +1693,8 @@ pub async fn start_capture_per_party(
         let mut sys_emit_ctr: u32 = 0;
         let mut mic_chunk_count: u64 = 0;
         let mut system_chunk_count: u64 = 0;
+        // Debug log only: where a span of "Them" sound reaches the speech engine's feed.
+        let mut feed_onset = crate::audio::per_app::OnsetTrace::new();
 
         // Time-based stats — emit only every 120s to reduce dev log noise
         let mut last_mic_stats = std::time::Instant::now();
@@ -1904,6 +1907,18 @@ pub async fn start_capture_per_party(
                 }
                 AudioSource::System | AudioSource::SystemReference => {
                     if !them_muted_flag.load(Ordering::Relaxed) {
+                        if log::log_enabled!(log::Level::Debug) && feed_onset.is_onset(&chunk.pcm_data) {
+                            let now_ms = std::time::SystemTime::now()
+                                .duration_since(std::time::UNIX_EPOCH)
+                                .map(|d| d.as_millis() as u64)
+                                .unwrap_or(0);
+                            log::debug!(
+                                "Them feed: sound starts; captured at {} ms epoch, fed at {} ms ({} ms in the queue)",
+                                chunk.timestamp_ms,
+                                now_ms,
+                                now_ms.saturating_sub(chunk.timestamp_ms)
+                            );
+                        }
                         if let Some(ref diarizer) = loop_diarizer {
                             diarizer.feed(&chunk.pcm_data, chunk.timestamp_ms);
                         }
