@@ -575,6 +575,8 @@ mod tests {
     fn engine(replies: Vec<Result<LlmReply, LlmError>>, results: Vec<Passage>) -> (Eng, FakeClock, Arc<Rec>) {
         let clock = FakeClock::new(1_000_000);
         let rec = Arc::new(Rec::default());
+        // A one-off shape; a named alias would not make it clearer.
+        #[allow(clippy::type_complexity)]
         let search: Box<dyn Fn(&str, u32, usize) -> Vec<Passage> + Send + Sync> = Box::new(move |_q, _t, _m| results.clone());
         let e = BriefEngine::new(Mock::new(replies), clock.clone(), search, "ws:a", BriefConfig::default(), rec.clone(), Arc::new(NullBriefStore));
         (e, clock, rec)
@@ -727,6 +729,8 @@ mod tests {
         let rec = Arc::new(Rec::default());
         let mut cfg = BriefConfig::default();
         cfg.trigger.cap_tokens = 10;
+        // A one-off shape; a named alias would not make it clearer.
+        #[allow(clippy::type_complexity)]
         let search: Box<dyn Fn(&str, u32, usize) -> Vec<Passage> + Send + Sync> = Box::new(|_, _, _| vec![pass("a", "Acme renewed at $1,200 per seat")]);
         let mut e = BriefEngine::new(Mock::new(vec![reply(GOOD)]), clock, search, "s", cfg, rec.clone(), Arc::new(NullBriefStore));
         speak(&mut e, 0, 35);

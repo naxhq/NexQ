@@ -42,6 +42,8 @@ pub fn activity_payload(chat_id: &str, request_id: &str, activity: &SourceActivi
 
 /// Connect the broker and the AI service to the chat's running answers and to
 /// `emit` (the app's event emitter).
+// A one-off shape; a named alias would not make it clearer.
+#[allow(clippy::type_complexity)]
 pub fn wire(
     runs: &Arc<AiRuns>,
     broker: &Arc<WorkspaceApprovals>,

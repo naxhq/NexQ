@@ -349,6 +349,8 @@ pub(crate) fn start_session_in_background(
 /// One try of [`start_session_in_background`]. The generation is read before
 /// the record is built: if the scope restarts in between, the session is not
 /// started from that record and (once) the record is built again.
+// A one-off shape; a named alias would not make it clearer.
+#[allow(clippy::type_complexity)]
 fn start_session_attempt(
     app: &AppHandle,
     key: SessionKey,

@@ -41,8 +41,12 @@ pub struct ChatDeps {
     pub ai: Arc<AiRuns>,
     pub hub: Arc<ChatHub>,
     pub sources: Arc<RwLock<PersonalSourcesConfig>>,
+    // A one-off shape; a named alias would not make it clearer.
+    #[allow(clippy::type_complexity)]
     pub secret: Arc<dyn Fn(&str) -> Option<String> + Send + Sync>,
     pub meeting_active: Arc<dyn Fn() -> bool + Send + Sync>,
+    // A one-off shape; a named alias would not make it clearer.
+    #[allow(clippy::type_complexity)]
     pub emit: Arc<dyn Fn(&str, serde_json::Value) + Send + Sync>,
     pub transcripts: &'static TranscriptRoot,
     pub tools: Arc<dyn ToolPolicy>,

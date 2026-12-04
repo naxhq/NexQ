@@ -150,6 +150,8 @@ pub struct ChatHub {
     session_prov: Mutex<HashMap<String, Provenance>>,
     last_kick: Mutex<Option<std::time::Instant>>,
     /// The session generation (plain, with sources) a chat's session had when it last received a turn.
+    // A one-off shape; a named alias would not make it clearer.
+    #[allow(clippy::type_complexity)]
     session_gen: Mutex<HashMap<String, (Option<u64>, Option<u64>)>>,
     starter: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
     /// The steps of each chat's running answer (searches, files and tools it used).

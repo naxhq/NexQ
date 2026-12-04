@@ -41,6 +41,8 @@ pub async fn get_recording_info(
 
     let conn = db.connection();
 
+    // A one-off shape; a named alias would not make it clearer.
+    #[allow(clippy::type_complexity)]
     let result: rusqlite::Result<(Option<String>, Option<i64>, Option<String>, Option<i64>)> =
         conn.query_row(
             "SELECT recording_path, recording_size, waveform_path, recording_offset_ms \

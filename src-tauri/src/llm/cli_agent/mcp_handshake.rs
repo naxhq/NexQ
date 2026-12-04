@@ -221,6 +221,8 @@ pub fn stricter(a: ToolHints, b: ToolHints) -> ToolHints {
 /// [`MAX_TOOLS`] are kept: nothing is recorded for a tool that is not listed)
 /// and the cursor of the next page. A name that appears twice keeps the
 /// stricter hints.
+// A one-off shape; a named alias would not make it clearer.
+#[allow(clippy::type_complexity)]
 fn tools_page_hinted(
     result: &Value,
     key: &str,

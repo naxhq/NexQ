@@ -158,6 +158,8 @@ async fn spawn(mode: &str) -> ClaudeSession {
 }
 
 /// `on_delta` that appends into the returned buffer.
+// A one-off shape; a named alias would not make it clearer.
+#[allow(clippy::type_complexity)]
 fn collector() -> (Arc<Mutex<String>>, Box<dyn Fn(&str) + Send + Sync>) {
     let buf = Arc::new(Mutex::new(String::new()));
     let sink = buf.clone();
@@ -217,6 +219,8 @@ async fn append_context_returns_without_query() {
 async fn concurrent_asks_are_fifo() {
     let session = spawn("normal").await;
     let order = Arc::new(Mutex::new(Vec::<(u8, String)>::new()));
+    // A one-off shape; a named alias would not make it clearer.
+    #[allow(clippy::type_complexity)]
     let tagged = |tag: u8| -> (Arc<Mutex<String>>, Box<dyn Fn(&str) + Send + Sync>) {
         let buf = Arc::new(Mutex::new(String::new()));
         let (sink, order) = (buf.clone(), order.clone());
@@ -278,6 +282,8 @@ async fn cancel_then_ask_has_no_bleed() {
 }
 
 /// `on_delta` that records every delta, empty ones included.
+// A one-off shape; a named alias would not make it clearer.
+#[allow(clippy::type_complexity)]
 fn recorder() -> (Arc<Mutex<Vec<String>>>, Box<dyn Fn(&str) + Send + Sync>) {
     let seen = Arc::new(Mutex::new(Vec::new()));
     let sink = seen.clone();

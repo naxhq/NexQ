@@ -754,6 +754,8 @@ mod tests {
     use std::cell::RefCell;
 
     /// Fake windows: (fails_when_set_to, current state).
+    // A one-off shape; a named alias would not make it clearer.
+    #[allow(clippy::type_complexity)]
     fn windows(specs: &[(&str, Option<bool>)]) -> Vec<(String, (Option<bool>, RefCell<bool>))> {
         specs
             .iter()

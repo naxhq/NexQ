@@ -61,6 +61,8 @@ struct FakeApi {
     /// Every tool round that was asked.
     tool_log: Mutex<Vec<ToolRequest>>,
     /// Runs when the tool round with this number (1 is the first) is asked, before it answers.
+    // A one-off shape; a named alias would not make it clearer.
+    #[allow(clippy::type_complexity)]
     tool_hook: Mutex<Option<(usize, Arc<dyn Fn() + Send + Sync>)>>,
 }
 
@@ -295,6 +297,8 @@ impl Rig {
         Rig::with_tools(None)
     }
 
+    // A one-off shape; a named alias would not make it clearer.
+    #[allow(clippy::type_complexity)]
     fn with_tools(custom: Option<Box<dyn FnOnce(Arc<AgentSessionManager>) -> Arc<dyn ToolPolicy>>>) -> Rig {
         let dir = temp_dir("chat");
         let db = dir.join("nexq.db");
@@ -1487,10 +1491,14 @@ impl ToolPolicy for RevokeAtLaunch {
 #[tokio::test]
 async fn a_revocation_before_the_prompt_is_sent_builds_the_context_again_without_it() {
     for what in [Revoke::MoveMeeting, Revoke::DeleteMeeting] {
+        // A one-off shape; a named alias would not make it clearer.
+        #[allow(clippy::type_complexity)]
         let hook_cell: Arc<Mutex<Option<Arc<dyn Fn() + Send + Sync>>>> = Arc::default();
         let cell = hook_cell.clone();
         let rig = Rig::with_tools(Some(Box::new(move |cli| {
             let inner = ApprovalToolPolicy::new(cli, Arc::new(WorkspaceApprovals::new()), Arc::default(), Arc::new(|_| ApprovalSupport::Supported));
+            // A one-off shape; a named alias would not make it clearer.
+            #[allow(clippy::type_complexity)]
             struct Late(Arc<Mutex<Option<Arc<dyn Fn() + Send + Sync>>>>);
             impl Late {
                 fn call(&self) {
@@ -1624,6 +1632,8 @@ async fn an_upgraded_database_reports_indexing_from_the_first_moment_until_the_b
 
 #[tokio::test]
 async fn a_revocation_wins_over_a_cancel_a_failure_and_a_timeout() {
+    // A one-off shape; a named alias would not make it clearer.
+    #[allow(clippy::type_complexity)]
     let errors: [(&str, fn() -> LLMError); 3] = [
         ("cancelled", || LLMError::Cancelled),
         ("unavailable", || LLMError::ConnectionFailed("the server went away".into())),
@@ -1749,6 +1759,8 @@ fn the_check_and_the_write_are_one_transaction() {
     assert_eq!(saved[1].citations[0].title, "Deleted meeting", "and the move then took the citation out");
 }
 
+// A one-off shape; a named alias would not make it clearer.
+#[allow(clippy::type_complexity)]
 fn recording_policy(
     cell: Arc<Mutex<Option<Arc<RecBroker>>>>,
     sources: Arc<RwLock<PersonalSourcesConfig>>,

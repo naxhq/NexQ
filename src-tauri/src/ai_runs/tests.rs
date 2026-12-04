@@ -476,6 +476,8 @@ async fn a_missing_key_is_a_typed_error_and_nothing_is_sent() {
 
 #[tokio::test]
 async fn failures_are_typed_and_never_fall_back_to_another_provider() {
+    // A one-off shape; a named alias would not make it clearer.
+    #[allow(clippy::type_complexity)]
     let cases: Vec<(fn() -> LLMError, &str)> = vec![
         (|| LLMError::AuthError("Authentication failed: bad".into()), "no_key"),
         (|| LLMError::ProviderError("Anthropic request failed (429): rate limit exceeded".into()), "rate_limited"),

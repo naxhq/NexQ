@@ -272,6 +272,8 @@ pub struct ContextEnv<'a> {
     pub search: &'a dyn Fn(&str, usize) -> Vec<Passage>,
     /// `(kind, ref_id, sub_ref)` to the full text of a source ("transcript"
     /// with a meeting id for meetings). Only called for the `full` strategy.
+    // A one-off shape; a named alias would not make it clearer.
+    #[allow(clippy::type_complexity)]
     pub load_full: &'a dyn Fn(&str, &str, Option<&str>) -> Option<String>,
 }
 
@@ -1343,6 +1345,8 @@ mod tests {
         }
     }
 
+    // A one-off shape; a named alias would not make it clearer.
+    #[allow(clippy::type_complexity)]
     fn env<'a>(
         search: &'a dyn Fn(&str, usize) -> Vec<Passage>,
         load: &'a dyn Fn(&str, &str, Option<&str>) -> Option<String>,

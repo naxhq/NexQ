@@ -303,8 +303,12 @@ fn reuse_for(status: &CliAgentStatus) -> std::time::Duration {
 
 type Probed = (CliAgentStatus, Option<Vec<ClaudeModelInfo>>);
 
+// A one-off shape; a named alias would not make it clearer.
+#[allow(clippy::type_complexity)]
 fn status_slot(kind: CliAgentKind) -> &'static (tokio::sync::Mutex<()>, std::sync::Mutex<Option<(std::time::Instant, Probed)>>) {
     use std::sync::OnceLock;
+    // A one-off shape; a named alias would not make it clearer.
+    #[allow(clippy::type_complexity)]
     static SLOTS: OnceLock<Vec<(tokio::sync::Mutex<()>, std::sync::Mutex<Option<(std::time::Instant, Probed)>>)>> = OnceLock::new();
     let slots = SLOTS
         .get_or_init(|| (0..CliAgentKind::ALL.len()).map(|_| (tokio::sync::Mutex::new(()), std::sync::Mutex::new(None))).collect());

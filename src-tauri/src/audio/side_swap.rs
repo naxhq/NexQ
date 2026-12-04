@@ -1142,6 +1142,8 @@ mod tests {
         let (you_tx, you_rx) = mpsc::channel(8);
         let (them_tx, them_rx) = mpsc::channel(8);
         let (you_signal, them_signal): (Arc<SwapSignal>, Arc<SwapSignal>) = (Arc::default(), Arc::default());
+        // A one-off shape; a named alias would not make it clearer.
+        #[allow(clippy::type_complexity)]
         let (you_out, them_out): (Arc<Mutex<Vec<(String, bool)>>>, Arc<Mutex<Vec<(String, bool)>>>) =
             (Default::default(), Default::default());
         let you_task = tokio::spawn(run_side(you_rx, you_signal.clone(), you_out.clone()));

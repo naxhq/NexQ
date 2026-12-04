@@ -207,6 +207,8 @@ fn drain(rx: &Notices) -> Vec<ApprovalNotice> {
     out
 }
 
+// A one-off shape; a named alias would not make it clearer.
+#[allow(clippy::type_complexity)]
 fn collector() -> (Arc<Mutex<String>>, Box<dyn Fn(&str) + Send + Sync>) {
     let buf = Arc::new(Mutex::new(String::new()));
     let sink = buf.clone();
