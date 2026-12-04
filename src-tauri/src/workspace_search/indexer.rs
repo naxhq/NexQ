@@ -326,22 +326,44 @@ fn index_meeting_row(conn: &mut Connection, m: &MeetingRow) -> Result<Outcome, S
 /// whose card an upgrade dropped (3.4.0 removed the AI recaps), would otherwise reach the chat with only its
 /// title. A card that is there is left alone (the pass keeps it current). Returns how many were made.
 pub fn ensure_cards(conn: &Connection, meeting_ids: &[String]) -> usize {
-    let mut made = 0;
-    for id in meeting_ids {
-        if matches!(super::cards::get_card(conn, id), Ok(Some(_))) {
-            continue;
-        }
-        let Ok(Some(m)) = meeting_row(conn, id) else { continue };
-        let Ok((count, len)) = meeting_sig(conn, id) else { continue };
+    if meeting_ids.is_empty() {
+        return 0;
+    }
+    // One query finds the meetings (of these) that exist and have no card; ids that are not meetings are not there.
+    let Ok(ids_json) = serde_json::to_string(meeting_ids) else { return 0 };
+    let missing: Vec<MeetingRow> = (|| -> rusqlite::Result<Vec<MeetingRow>> {
+        let mut stmt = conn.prepare(
+            "SELECT m.id, m.title, m.start_time, m.duration_seconds, m.summary FROM meetings m
+             WHERE m.id IN (SELECT value FROM json_each(?1))
+               AND NOT EXISTS (SELECT 1 FROM meeting_cards c WHERE c.meeting_id = m.id)",
+        )?;
+        let rows = stmt.query_map(params![ids_json], |r| {
+            Ok(MeetingRow { id: r.get(0)?, title: r.get(1)?, start_time: r.get(2)?, duration_s: r.get(3)?, summary: r.get(4)? })
+        })?;
+        rows.collect()
+    })()
+    .unwrap_or_default();
+    let mut cards = Vec::with_capacity(missing.len());
+    for m in &missing {
+        let Ok((count, len)) = meeting_sig(conn, &m.id) else { continue };
         let key = card_key(&m.title, m.summary.as_deref(), count, len, m.duration_s);
-        let segs = if m.summary.as_deref().map_or(true, |s| s.trim().is_empty()) { load_segments(conn, id, parse_ms(&m.start_time)).unwrap_or_default() } else { Vec::new() };
-        let card = build_card(
+        let segs = if m.summary.as_deref().map_or(true, |s| s.trim().is_empty()) { load_segments(conn, &m.id, parse_ms(&m.start_time)).unwrap_or_default() } else { Vec::new() };
+        cards.push(build_card(
             &super::cards::CardInput { meeting_id: &m.id, title: &m.title, started_at_ms: parse_ms(&m.start_time), duration_s: m.duration_s, summary: m.summary.as_deref(), lines: &segs },
             &key,
-        );
-        if put_card(conn, &card).is_ok() {
-            made += 1;
-        }
+        ));
+    }
+    if cards.is_empty() {
+        return 0;
+    }
+    // One transaction for all the inserts (a savepoint, so a caller that is already in one is not disturbed).
+    if conn.execute_batch("SAVEPOINT ensure_cards").is_err() {
+        return 0;
+    }
+    let made = cards.iter().filter(|c| put_card(conn, c).is_ok()).count();
+    if conn.execute_batch("RELEASE ensure_cards").is_err() {
+        let _ = conn.execute_batch("ROLLBACK TO ensure_cards; RELEASE ensure_cards");
+        return 0;
     }
     made
 }
@@ -1262,6 +1284,13 @@ mod tests {
         assert!(card(&conn, "m1").recap.contains("narwhal"));
         assert_eq!(card(&conn, "m2").origin, crate::workspace_search::CardOrigin::Summary);
         assert_eq!(ensure_cards(&conn, &ids), 0, "nothing to make the second time");
+        assert_eq!(ensure_cards(&conn, &[]), 0);
+        // a repeated id still makes one card, and a caller already inside a transaction is not disturbed
+        conn.execute("DELETE FROM meeting_cards WHERE meeting_id = 'm2'", []).unwrap();
+        conn.execute_batch("BEGIN").unwrap();
+        assert_eq!(ensure_cards(&conn, &["m2".to_string(), "m2".to_string()]), 1);
+        conn.execute_batch("COMMIT").unwrap();
+        assert!(crate::workspace_search::cards::get_card(&conn, "m2").unwrap().is_some());
         // the next indexing pass keeps them (same key: nothing rebuilt, nothing lost)
         run(&mut conn, &MeetingsOnly);
         assert_eq!(card(&conn, "m1").origin, crate::workspace_search::CardOrigin::Extract);
