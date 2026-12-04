@@ -215,7 +215,7 @@ pub async fn save_answer_to_library(message_id: i64, title: String, text: String
     let (_, workspace_id) = with_conn(&state, |conn| ops::answer_of(conn, message_id))?;
     let id = change_and_restart(&state, &app, |_| Touch::ws(&workspace_id), || {
         let ctx = state.context.as_ref().ok_or_else(|| "Context manager not initialized".to_string())?;
-        let mut ctx = ctx.lock().map_err(|e| format!("Failed to lock context manager: {e}"))?;
+        let mut ctx = crate::context::lock_library(ctx);
         with_conn(&state, |conn| ops::save_answer_as_document(conn, &mut ctx, message_id, &title, &text))
     })?;
     runtime::documents_changed(&state.workspace_chat);

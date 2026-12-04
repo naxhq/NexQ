@@ -187,7 +187,7 @@ fn read_documents_in_background(
                 if let Ok(db) = db_arc.lock() {
                     let _ = workspace::documents::store_text(db.connection(), &doc.id, &text, tokens);
                 }
-                if let Ok(mut ctx) = ctx_arc.lock() {
+                { let mut ctx = crate::context::lock_library(&ctx_arc);
                     ctx.finish_extraction(&doc.id, text);
                 }
             }
@@ -196,7 +196,7 @@ fn read_documents_in_background(
                 if let Ok(db) = db_arc.lock() {
                     let _ = workspace::documents::mark_missing(db.connection(), &doc.id, &e);
                 }
-                if let Ok(mut ctx) = ctx_arc.lock() {
+                { let mut ctx = crate::context::lock_library(&ctx_arc);
                     ctx.mark_missing(&doc.id);
                 }
             }
@@ -363,7 +363,7 @@ pub fn run() {
                     Err(_) => (Vec::new(), Default::default()),
                 };
                 let mut to_read: Vec<context::ContextResource> = Vec::new();
-                if let Ok(mut ctx) = ctx_arc.lock() {
+                { let mut ctx = crate::context::lock_library(&ctx_arc);
                     for db_res in stored {
                         let res = context::ContextResource {
                             id: db_res.id,

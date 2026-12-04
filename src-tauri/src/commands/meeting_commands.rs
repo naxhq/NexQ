@@ -72,7 +72,7 @@ pub(crate) fn held_sources(state: &AppState, scope: &EffectiveScope) -> crate::w
     let resources = state
         .context
         .as_ref()
-        .and_then(|c| c.lock().ok())
+        .map(|c| crate::context::lock_library(c))
         .map(|c| c.list_resources())
         .unwrap_or_default();
     crate::workspace::assist::held(scope, &saved, &resources)
@@ -134,7 +134,7 @@ pub(crate) fn live_session_record_flags(
     let (head, documents, document_rules) = state
         .context
         .as_ref()
-        .and_then(|c| c.lock().ok())
+        .map(|c| crate::context::lock_library(c))
         .map(|c| {
             let (head, documents) = c.assembled_parts_for(&scoped, !no_library);
             (head, documents, c.document_rules_for(&scoped))

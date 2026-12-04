@@ -32,9 +32,7 @@ fn load_context_file_now(file_path: &str, workspace_id: Option<&str>, state: &Ap
         .ok_or_else(|| "Context manager not initialized".to_string())?;
 
     let (resource, text) = {
-        let mut ctx = ctx_mgr
-            .lock()
-            .map_err(|e| format!("Failed to lock context manager: {}", e))?;
+        let mut ctx = crate::context::lock_library(ctx_mgr);
         let resource = ctx.load_file(file_path)?;
         let text = ctx.cached_text(&resource.id).unwrap_or_default();
         (resource, text)
@@ -92,9 +90,7 @@ fn remove_context_file_now(resource_id: &str, state: &AppState) -> Result<(), St
         .ok_or_else(|| "Context manager not initialized".to_string())?;
 
     {
-        let mut ctx = ctx_mgr
-            .lock()
-            .map_err(|e| format!("Failed to lock context manager: {}", e))?;
+        let mut ctx = crate::context::lock_library(ctx_mgr);
         ctx.remove_file(resource_id)?;
     }
 
@@ -122,9 +118,7 @@ pub async fn list_context_resources(
         .as_ref()
         .ok_or_else(|| "Context manager not initialized".to_string())?;
 
-    let ctx = ctx_mgr
-        .lock()
-        .map_err(|e| format!("Failed to lock context manager: {}", e))?;
+    let ctx = crate::context::lock_library(ctx_mgr);
 
     let resources = ctx.list_resources();
 
@@ -142,9 +136,7 @@ pub async fn set_custom_instructions(
         .as_ref()
         .ok_or_else(|| "Context manager not initialized".to_string())?;
 
-    let mut ctx = ctx_mgr
-        .lock()
-        .map_err(|e| format!("Failed to lock context manager: {}", e))?;
+    let mut ctx = crate::context::lock_library(ctx_mgr);
 
     ctx.set_custom_instructions(&instructions);
 
@@ -160,9 +152,7 @@ pub async fn get_token_budget(
         .as_ref()
         .ok_or_else(|| "Context manager not initialized".to_string())?;
 
-    let ctx = ctx_mgr
-        .lock()
-        .map_err(|e| format!("Failed to lock context manager: {}", e))?;
+    let ctx = crate::context::lock_library(ctx_mgr);
 
     // Default model context window: 128k tokens (can be overridden later)
     let model_context_window: u64 = 128_000;
