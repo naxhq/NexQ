@@ -101,6 +101,42 @@ fn epoch_ms() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis() as u64
 }
 
+/// What the segmenter did with each segment, recorded for the real-audio evaluation harness
+/// (`stt/eval_harness.rs`). Test builds only: an empty final sends nothing, so without this
+/// a segment that decoded to nothing could not be seen from the outside.
+#[cfg(test)]
+pub(super) mod trace {
+    use std::sync::Mutex;
+
+    #[derive(Debug, Clone)]
+    pub struct Entry {
+        /// "final" (decoded), "discard" (too little speech, never decoded).
+        pub kind: &'static str,
+        /// Audio time of the segment's first sample and of the last sample decoded, in samples.
+        pub start: u64,
+        pub end: u64,
+        /// The speech detector's samples in the segment.
+        pub speech_samples: u64,
+        /// Ended by the 15 s cap while speech continued.
+        pub continues: bool,
+        /// A partial of this segment had been shown.
+        pub had_partial: bool,
+        /// The final decode ran again (otherwise the last partial's text was reused).
+        pub fresh_decode: bool,
+        pub text_chars: usize,
+    }
+
+    static ENTRIES: Mutex<Vec<Entry>> = Mutex::new(Vec::new());
+
+    pub fn push(entry: Entry) {
+        ENTRIES.lock().unwrap().push(entry);
+    }
+
+    pub fn take() -> Vec<Entry> {
+        std::mem::take(&mut *ENTRIES.lock().unwrap())
+    }
+}
+
 /// The segmenting state machine. Audio goes in through `feed`; recognized text
 /// comes out on `result_tx`. Everything runs on the caller's thread, so there
 /// is at most one decode in flight; audio that arrives meanwhile waits in the
@@ -244,6 +280,17 @@ impl<'a, R: FnMut(&[f32]) -> Result<String, String>> Segmenter<'a, R> {
 
     /// Drops a segment that never had enough speech, keeping the pre-roll.
     fn discard(&mut self) {
+        #[cfg(test)]
+        trace::push(trace::Entry {
+            kind: "discard",
+            start: self.fed_samples.saturating_sub(self.buf.len() as u64),
+            end: self.fed_samples,
+            speech_samples: self.speech_samples as u64,
+            continues: false,
+            had_partial: self.shown_partial.is_some(),
+            fresh_decode: false,
+            text_chars: 0,
+        });
         self.in_segment = false;
         self.speech_samples = 0;
         self.silence_run = 0;
@@ -310,10 +357,23 @@ impl<'a, R: FnMut(&[f32]) -> Result<String, String>> Segmenter<'a, R> {
         let end = self.buf.len() - self.silence_run.saturating_sub(tail).min(self.buf.len());
         let duration = end as u64 * 1000 / SAMPLE_RATE as u64;
         // Nothing new was said since the last decode: its text is the final text.
+        #[cfg(test)]
+        let fresh = !matches!((&self.last_decode_text, self.speech_since_decode), (Some(_), false));
         let text = match (&self.last_decode_text, self.speech_since_decode) {
             (Some(text), false) => text.clone(),
             _ => self.decode(end)?,
         };
+        #[cfg(test)]
+        trace::push(trace::Entry {
+            kind: "final",
+            start: self.fed_samples.saturating_sub(self.buf.len() as u64),
+            end: self.fed_samples.saturating_sub(self.buf.len() as u64) + end as u64,
+            speech_samples: self.speech_samples as u64,
+            continues,
+            had_partial: self.shown_partial.is_some(),
+            fresh_decode: fresh,
+            text_chars: text.chars().count(),
+        });
         if text.is_empty() {
             if self.shown_partial.is_some() {
                 // The partial turned out to be noise: take it off the screen.
