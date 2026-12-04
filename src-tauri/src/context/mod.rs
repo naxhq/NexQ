@@ -40,10 +40,41 @@ pub const STATUS_MISSING: &str = "missing";
 /// Reads a document's text from its copied file.
 pub fn extract_text(file_type: &str, file_path: &str) -> Result<String, String> {
     match file_type {
-        "pdf" => pdf_extractor::extract_text_from_pdf(file_path),
+        "pdf" => guard_pdf_parser(|| pdf_extractor::extract_text_from_pdf(file_path)),
         "txt" | "md" | NOTE_TYPE => file_loader::load_text_file(file_path),
         "docx" => crate::rag::file_processor::extract_docx_text(file_path),
         _ => Ok(String::new()),
+    }
+}
+
+/// Contain an unexpected parser panic before it can unwind through the library mutex.
+fn guard_pdf_parser(
+    parse: impl FnOnce() -> Result<String, String> + std::panic::UnwindSafe,
+) -> Result<String, String> {
+    match std::panic::catch_unwind(parse) {
+        Ok(result) => result,
+        Err(_) => Err("The PDF parser stopped unexpectedly. Try a new export or a text file.".to_string()),
+    }
+}
+
+#[cfg(test)]
+mod parser_boundary_tests {
+    use super::guard_pdf_parser;
+
+    #[test]
+    fn ordinary_parser_result_is_preserved() {
+        assert_eq!(guard_pdf_parser(|| Ok("text".into())).unwrap(), "text");
+        assert_eq!(guard_pdf_parser(|| Err("unreadable".into())).unwrap_err(), "unreadable");
+    }
+
+    #[test]
+    fn synthetic_parser_failure_is_returned_without_unwinding() {
+        let state = std::sync::Mutex::new(());
+        let lock = state.lock().unwrap();
+        let result = guard_pdf_parser(|| panic!("synthetic parser failure"));
+        drop(lock);
+        assert!(state.lock().is_ok());
+        assert_eq!(result.unwrap_err(), "The PDF parser stopped unexpectedly. Try a new export or a text file.");
     }
 }
 
@@ -229,18 +260,7 @@ impl ContextManager {
             .unwrap_or(0);
 
         // Extract text based on file type — clean up copied file on failure
-        let text = match file_type {
-            "pdf" => pdf_extractor::extract_text_from_pdf(
-                dest_path.to_str().unwrap_or(file_path),
-            ),
-            "txt" | "md" => file_loader::load_text_file(
-                dest_path.to_str().unwrap_or(file_path),
-            ),
-            "docx" => crate::rag::file_processor::extract_docx_text(
-                dest_path.to_str().unwrap_or(file_path),
-            ),
-            _ => Ok(String::new()),
-        }
+        let text = extract_text(file_type, dest_path.to_str().unwrap_or(file_path))
         .map_err(|e| {
             let _ = fs::remove_file(&dest_path);
             e
@@ -794,6 +814,35 @@ mod tests {
             m.restore_resource(r, Some((*text).to_string()));
         }
         m
+    }
+
+    #[test]
+    fn imports_ordinary_text_markdown_and_note_into_the_library() {
+        let mut manager = manager_with(&[]);
+        let prefix = format!("nexq-import-{}", Uuid::new_v4());
+        let txt = std::env::temp_dir().join(format!("{prefix}.txt"));
+        let md = std::env::temp_dir().join(format!("{prefix}.md"));
+        fs::write(&txt, "Meeting agenda and decisions").unwrap();
+        fs::write(&md, "# Follow-up\nReview action items").unwrap();
+        let results = [
+            manager.load_file(txt.to_str().unwrap()),
+            manager.load_file(md.to_str().unwrap()),
+            manager.add_note("Practice notes", "Summarize the agenda"),
+        ];
+        let _ = fs::remove_file(&txt);
+        let _ = fs::remove_file(&md);
+        for result in &results {
+            if let Ok(resource) = result {
+                let _ = fs::remove_file(&resource.file_path);
+            }
+        }
+        for (result, file_type) in results.into_iter().zip(["txt", "md", NOTE_TYPE]) {
+            let resource = result.unwrap();
+            assert_eq!(resource.file_type, file_type);
+            assert_eq!(resource.status, STATUS_READY);
+            assert!(resource.token_count > 0);
+        }
+        assert_eq!(manager.list_resources().len(), 3);
     }
 
     fn scoped(ids: &[&str], instructions: &str, points: &[(&str, &str)]) -> ScopedContext {

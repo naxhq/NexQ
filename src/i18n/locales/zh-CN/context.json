@@ -31,7 +31,10 @@
       "skipped_other": "{{count}} 个不是 PDF、文本、Markdown 或 Word 文件",
       "pair": "{{first}}，{{second}}",
       "sentence": "{{text}}。",
-      "nothingAdded": "没有添加任何内容。"
+      "nothingAdded": "没有添加任何内容。",
+      "withHint": "{{summary}}{{hint}}",
+      "restartHint": "资料库需要重新启动。请从托盘菜单退出 NexQ，然后重新打开。",
+      "pdfHint": "PDF 读取器在处理此文件时中断。请重新导出 PDF，或改用文本文件。"
     },
     "rag": {
       "approxTokensPerQuery": "约 {{k}}k Token/次查询",

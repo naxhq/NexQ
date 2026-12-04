@@ -63,14 +63,27 @@ export function useTauriFileDrop(
   return { dragging, paths };
 }
 
+/**
+ * What to do about the first file that could not be read, when the backend's
+ * error is one we know (the backend's messages are English text).
+ */
+function failureHint(firstError?: string): string | null {
+  if (!firstError) return null;
+  if (firstError.includes("poisoned lock")) return i18n.t("context:context.upload.restartHint");
+  if (firstError.includes("PDF parser stopped unexpectedly")) return i18n.t("context:context.upload.pdfHint");
+  return null;
+}
+
 /** Says what a drop or a pick did, in one line (null when nothing needs saying). */
-export function describeAdd(added: number, failed: number, skipped: number): string | null {
+export function describeAdd(added: number, failed: number, skipped: number, firstError?: string): string | null {
   const parts: string[] = [];
   if (failed > 0) parts.push(i18n.t("context:context.upload.failed", { count: failed }));
   if (skipped > 0) parts.push(i18n.t("context:context.upload.skipped", { count: skipped }));
   if (parts.length === 0) return added > 0 ? null : i18n.t("context:context.upload.nothingAdded");
   const text = parts.length === 2 ? i18n.t("context:context.upload.pair", { first: parts[0], second: parts[1] }) : parts[0];
-  return i18n.t("context:context.upload.sentence", { text });
+  const summary = i18n.t("context:context.upload.sentence", { text });
+  const hint = failed > 0 ? failureHint(firstError) : null;
+  return hint ? i18n.t("context:context.upload.withHint", { summary, hint }) : summary;
 }
 
 /**
@@ -97,7 +110,7 @@ export function FileUpload({ workspaceId: given, className, compact = false }: {
       const { ok, skipped } = supportedPaths(paths);
       setBusy(true);
       const result = await addFilesToWorkspace(ok, workspaceId);
-      setMessage(describeAdd(result.added, result.failed.length, skipped.length) ?? (result.failed[0]?.error ?? null));
+      setMessage(describeAdd(result.added, result.failed.length, skipped.length, result.failed[0]?.error));
     } catch (e) {
       setMessage(e instanceof Error ? e.message : String(e));
     } finally {

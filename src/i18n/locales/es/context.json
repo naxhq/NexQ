@@ -45,7 +45,10 @@
       "skipped_other": "{{count}} no son archivos PDF, de texto, Markdown o Word",
       "pair": "{{first}}, {{second}}",
       "sentence": "{{text}}.",
-      "nothingAdded": "No se agregó nada."
+      "nothingAdded": "No se agregó nada.",
+      "withHint": "{{summary}} {{hint}}",
+      "restartHint": "La biblioteca necesita reiniciarse. Sal de NexQ desde el menú de la bandeja y ábrelo de nuevo.",
+      "pdfHint": "El lector de PDF se detuvo con este archivo. Exporta un PDF nuevo o usa un archivo de texto."
     },
     "rag": {
       "approxTokensPerQuery": "~{{k}}k tokens por consulta",
