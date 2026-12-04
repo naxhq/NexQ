@@ -521,10 +521,10 @@ mod visibility_hook {
             unsafe extern "system" fn(HWND, *mut WindowCompositionAttribData) -> i32;
 
         unsafe {
-            let Ok(module) = GetModuleHandleA(PCSTR(b"user32.dll\0".as_ptr())) else {
+            let Ok(module) = GetModuleHandleA(PCSTR(c"user32.dll".as_ptr().cast())) else {
                 return;
             };
-            let Some(proc) = GetProcAddress(module, PCSTR(b"SetWindowCompositionAttribute\0".as_ptr()))
+            let Some(proc) = GetProcAddress(module, PCSTR(c"SetWindowCompositionAttribute".as_ptr().cast()))
             else {
                 return;
             };

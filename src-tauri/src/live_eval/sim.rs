@@ -42,7 +42,7 @@ fn transcript_lines(user: &str) -> Vec<(String, String)> {
             if let Some(rest) = l.strip_prefix('[') {
                 if let Some(end) = rest.find(']') {
                     let text = rest[end + 1..].trim();
-                    let text = text.splitn(2, ": ").nth(1).unwrap_or(text);
+                    let text = text.split_once(": ").map(|x| x.1).unwrap_or(text);
                     out.push((rest[..end].to_string(), text.to_string()));
                 }
             }

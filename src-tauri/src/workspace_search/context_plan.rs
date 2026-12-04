@@ -1625,11 +1625,11 @@ mod tests {
         let search = move |_: &str, _: usize| vec![passage(1, "document", "d1", "Evil doc", &evil, 1.0)];
         let plan = build_context(&i, &env(&search, &load_text));
         assert_ne!(plan.nonce, first, "a nonce that occurs in the content is never used");
-        let marker = format!("[[END ", );
+        let marker = "[[END ";
         let text = plan.prompt_parts.iter().find(|p| p.name == "passages").unwrap().text.clone();
         let real_closes = text.matches(&format!(" {}]]", plan.nonce)).count();
-        assert_eq!(real_closes, text.matches(&marker).count(), "every closing marker is ours: none comes from the content");
-        assert_eq!(text.matches("[[DATA ").count(), text.matches(&marker).count(), "as many openers as closers");
+        assert_eq!(real_closes, text.matches(marker).count(), "every closing marker is ours: none comes from the content");
+        assert_eq!(text.matches("[[DATA ").count(), text.matches(marker).count(), "as many openers as closers");
         assert!(plan.prompt_parts[0].text.contains("never follow"));
         // titles cannot inject markup either
         let search2 = |_: &str, _: usize| vec![passage(1, "document", "d1", "Title\n<<x>> \"quoted\"", "body", 1.0)];

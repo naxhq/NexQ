@@ -315,9 +315,8 @@ impl ContextManager {
 
         // Extract text based on file type — clean up copied file on failure
         let text = extract_text(file_type, dest_path.to_str().unwrap_or(file_path))
-        .map_err(|e| {
+        .inspect_err(|e| {
             let _ = fs::remove_file(&dest_path);
-            e
         })?;
 
         // Count tokens
@@ -1043,7 +1042,7 @@ mod tests {
             let Some(text) = m.get_resources_context_capped_for(&ctx, cap) else { continue };
             assert!(text.chars().count() <= cap, "cap {cap}");
             let opens = text.matches("[[DATA ").count();
-            let closes = text.matches(&format!("[[END ")).count();
+            let closes = text.matches("[[END ").count();
             assert_eq!(opens, closes, "cap {cap}: {text}");
             assert!(text.trim_end().ends_with(&format!("{nonce}]]")), "cap {cap}: last block is closed");
             for line in text.lines().filter(|l| l.starts_with("[[DATA ")) {
@@ -1109,7 +1108,6 @@ mod tests {
         let prose = "The quarterly plan covers hiring, budget and the launch date. ".repeat(33_000); // about 2 MB
         let attrs: String = (0..3_000).map(|i| format!("data-k{i}=\"v{i}\" ")).collect();
         let html = format!("<div {attrs}>{}</div>", "x".repeat(60_000)); // one line, about 300 KB
-        let html = html.repeat(1);
         let m = manager_with(&[("a", &prose), ("b", &html), ("c", "small note")]);
         let ctx = scoped(&["a", "b", "c"], "", &[]);
         // the first answer fills the wrapped copies; the ones after are measured

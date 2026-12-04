@@ -285,7 +285,7 @@ impl GroqWhisperSTT {
             .trim()
             .trim_end_matches(|c: char| ".!?,…".contains(c))
             .trim();
-        HALLUCINATION_PHRASES.iter().any(|&p| trimmed == p)
+        HALLUCINATION_PHRASES.contains(&trimmed)
     }
 
     /// Encode accumulated PCM i16 samples as a WAV byte buffer (16-bit mono 16 kHz).

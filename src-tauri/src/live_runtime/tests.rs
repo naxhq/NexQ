@@ -173,7 +173,7 @@ impl Events {
         self.all.lock().unwrap().iter().filter(|(n, _)| n == name).map(|(_, v)| v.clone()).collect()
     }
     fn last_status(&self, name: &str, meeting: &str) -> Option<Value> {
-        self.of(name).into_iter().filter(|v| v["meeting_id"] == meeting).last()
+        self.of(name).into_iter().filter(|v| v["meeting_id"] == meeting).next_back()
     }
 }
 
@@ -340,7 +340,7 @@ async fn two_meetings_back_to_back_keep_to_themselves() {
     drop(calls);
     // A's notes stay A's
     let a = h.rt.get_notes("A").await.unwrap();
-    assert!(a["blocks"].as_array().unwrap().len() >= 1);
+    assert!(!a["blocks"].as_array().unwrap().is_empty());
     h.rt.on_meeting_end("B");
 }
 

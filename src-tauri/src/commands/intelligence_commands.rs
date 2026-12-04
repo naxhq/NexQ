@@ -2024,7 +2024,7 @@ mod tests {
         assert!(!request_plan(&state, "Shorten", &live, off, &scoped_with_folder()).with_sources());
         // ... and its note uses the current pills, all off when there are none.
         assert_eq!(
-            routing::sources_note_body(None.unwrap_or_default()),
+            routing::sources_note_body(SourceToggles::default()),
             "Knowledge: off. Tools: off. Use only the sources marked on."
         );
         assert_eq!(

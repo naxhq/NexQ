@@ -416,7 +416,7 @@ fn redact_text_of(conn: &Connection, meeting_id: &str, workspace_id: Option<&str
     if has_tables < 2 {
         return Ok(());
     }
-    let like = format!("%{}%", meeting_id.replace('%', "").replace('_', ""));
+    let like = format!("%{}%", meeting_id.replace(['%', '_'], ""));
     let mut stmt = conn
         .prepare(
             "SELECT m.id, m.citations_json, m.context_json, c.workspace_id FROM workspace_messages m

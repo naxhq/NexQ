@@ -505,7 +505,7 @@ fn live_latency_both_sides_local() {
                     let f = raw.iter().find(|x| x.fin && x.t >= e && x.t < next);
                     let (prev, mx) = match p {
                         Some(p) if !lws.is_empty() => {
-                            let prev = lws.iter().filter(|x| x.0 <= p.t).last().map(|x| format!("{:.0}ms (recorded {:.2}s before the partial)", x.1, p.t - x.0)).unwrap_or("-".into());
+                            let prev = lws.iter().filter(|x| x.0 <= p.t).next_back().map(|x| format!("{:.0}ms (recorded {:.2}s before the partial)", x.1, p.t - x.0)).unwrap_or("-".into());
                             let mx = lws.iter().filter(|x| x.0 >= s - 1.0 && x.0 <= p.t).map(|x| x.1).fold(0.0, f64::max);
                             (prev, format!("{mx:.0}ms"))
                         }

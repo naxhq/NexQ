@@ -360,6 +360,7 @@ pub(crate) fn decisions(
 ///   was started for, loses its memory runs;
 /// - a touched workspace that is now archived or gone stops its automatic memory runs;
 ///   one with "suggest memory" off stops its automatic memory runs.
+///
 /// A run queued between a command's first cancel and the commit started with the old
 /// consent, so this runs again after the commit. The runs' own checks also hold.
 pub(crate) fn cancel_after_commit(conn: &Connection, _hub: &crate::workspace_chat::ChatHub, touch: &Touch, meetings: &[String]) {

@@ -231,7 +231,7 @@ pub struct LiveParts {
 
 fn core_memory(conn: &Connection, scope: &EffectiveScope) -> Result<String, String> {
     let mut items = memory::saved_for_scope(conn, scope)?;
-    items.sort_by(|a, b| b.updated_at.cmp(&a.updated_at));
+    items.sort_by_key(|b| std::cmp::Reverse(b.updated_at));
     let mut out = String::new();
     let mut used = 0u32;
     for m in items {

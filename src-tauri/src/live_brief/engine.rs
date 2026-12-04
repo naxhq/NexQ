@@ -659,7 +659,7 @@ mod tests {
             }
         }
         let h = hidden_at.expect("topic change seen");
-        assert!(h >= 240_000 && h <= 330_000, "{h}");
+        assert!((240_000..=330_000).contains(&h), "{h}");
         // the search results never changed, so only the topic change can trigger the second call
         let s = second_call_at.expect("call after topic change");
         assert!(s >= h && s - h <= 60_000, "{s} {h}");

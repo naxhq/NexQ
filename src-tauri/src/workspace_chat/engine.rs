@@ -115,8 +115,8 @@ fn bar_kind(kind: &str) -> &'static str {
     }
 }
 
-/// The ladder's bars: instructions, then one bar per saved memory item (all
-/// in the instructions layer), then the sources.
+// The ladder's bars: instructions, then one bar per saved memory item (all
+// in the instructions layer), then the sources.
 
 /// The name a person knows an item by (not its id).
 fn title_of(conn: &rusqlite::Connection, kind: &str, id: &str) -> String {
@@ -977,7 +977,7 @@ pub(crate) fn sentence_citing(answer: &str, label: &str) -> String {
         if chars[i] == '[' {
             if let Some(close) = chars[i..].iter().position(|c| *c == ']').map(|p| i + p) {
                 let inner: String = chars[i + 1..close].iter().collect();
-                if inner.split(|c: char| c == ',' || c == ';').any(|p| p.trim() == label) {
+                if inner.split([',', ';']).any(|p| p.trim() == label) {
                     let mut start = i;
                     while start > 0 && !is_end(chars[start - 1]) {
                         start -= 1;
