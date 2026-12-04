@@ -48,7 +48,7 @@
     "aiPrivate": "不让 AI 使用",
     "aiPrivateTip": "绝不把此会议发送给任何 AI",
     "aiPrivateOnTip": "不让 AI 使用。点击后 AI 可再次使用此会议。",
-    "aiPrivateHelp": "开启后，此会议的转录文本、摘要和回顾绝不会发送给任何 AI：聊天、回顾、记忆建议和其他 AI 应用中都不会。你仍可在此电脑上搜索它。开启时还会删除由 AI 写的回顾。",
+    "aiPrivateHelp": "开启后，此会议的转录文本、摘要和摘录绝不会发送给任何 AI：聊天、自动摘要、记忆建议和其他 AI 应用中都不会。你仍可在此电脑上搜索它。它的摘要不会自动生成；在“摘要”标签页中会先征求你的同意。",
     "aiPrivateFailed": "无法更改“不让 AI 使用”。请重试。"
   },
   "tabs": {
@@ -110,10 +110,13 @@
     "copy": "复制",
     "export": "导出",
     "none": "还没有摘要",
-    "noneHint": "根据转录文本生成 AI 摘要",
+    "noneHint": "NexQ 会用你的 AI 模型根据转录文本生成摘要",
     "generate": "生成摘要",
     "copied": "已复制到剪贴板",
-    "copyFailed": "无法复制到剪贴板"
+    "copyFailed": "无法复制到剪贴板",
+    "summarize": "生成摘要",
+    "tryAgain": "重试",
+    "autoFailed": "无法生成摘要：{{reason}}"
   },
   "notes": {
     "title": "笔记",
@@ -220,16 +223,6 @@
       "ready": "提取行动项"
     }
   },
-  "recap": {
-    "label": "AI 回顾",
-    "heading": "AI 回顾，{{date}}",
-    "delete": "删除",
-    "dialogTitle": "删除此回顾？",
-    "dialogBody": "这场会议不会再次生成回顾。你的转录文本不受影响。",
-    "dialogConfirm": "删除回顾",
-    "deleteFailed": "无法删除回顾：{{error}}",
-    "note": "NexQ 在后台写的一段简短回顾，让聊天可以用到这场会议。它是只读的。如果需要，可以再撰写完整摘要。"
-  },
   "translations": {
     "title": "翻译",
     "coverage": "{{done}} / {{total}}",
@@ -249,7 +242,8 @@
     "bookmarkSuggest": "请你的 AI 模型挑出值得标记的时刻。保留哪些由你决定。",
     "bookmarkAccept": "把这个时刻添加到你的书签。",
     "bookmarkDismiss": "移除这条建议。不会添加任何内容。",
-    "bookmarkDelete": "移除这个书签。转录文本中的这一行会保留。"
+    "bookmarkDelete": "移除这个书签。转录文本中的这一行会保留。",
+    "tryAgainSummary": "根据转录文本重新生成摘要。不会自动重试。"
   },
   "speakersTab": {
     "saveName": "保存名称",

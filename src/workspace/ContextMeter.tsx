@@ -62,7 +62,7 @@ export function ContextMeter({ workspaceId }: { workspaceId: string }) {
       ))}
       {selection && (
         <p className={`${hintClass} text-foreground`} aria-live="polite">
-          {selection.layer === "meetings" && report.strategy !== "full" ? t("contextMeter.recapsSent") : contextLayerLabel(selection.layer, report.strategy)}: {selection.bars.map((b) => b.title).join(", ")}
+          {selection.layer === "meetings" && report.strategy !== "full" ? t("contextMeter.summariesSent") : contextLayerLabel(selection.layer, report.strategy)}: {selection.bars.map((b) => b.title).join(", ")}
         </p>
       )}
     </section>

@@ -256,9 +256,9 @@
       "folders": "Folders",
       "conversation": "Conversation",
       "tools": "Tools",
-      "meetingRecap": "Meeting recap",
-      "recaps": "Meeting recaps",
-      "transcripts": "Meeting transcripts"
+      "transcripts": "Meeting transcripts",
+      "meetingSummary": "Meeting summary",
+      "summaries": "Meeting summaries"
     },
     "legend": {
       "none": "none",
@@ -268,19 +268,19 @@
       "sentSearchedIndexed": "{{sent}} sent · {{available}} indexed",
       "groupSent": "Always sent",
       "groupSearched": "Searched when you ask",
-      "groupSentHelp": "Goes to the AI with every question: the instructions, saved memory, pinned items, small notes and files, the conversation so far and, when the workspace does not all fit, a short recap of each of the 10 newest meetings and of older meetings that match the question. When everything fits the token budget, all of it is sent whole, transcripts included. All of this counts toward the token budget.",
+      "groupSentHelp": "Goes to the AI with every question: the instructions, saved memory, pinned items, small notes and files, the conversation so far and, when the workspace does not all fit, the summary of each of the 10 newest meetings and of older meetings that match the question (a meeting without a summary sends a short extract of its transcript). When everything fits the token budget, all of it is sent whole, transcripts included. All of this counts toward the token budget.",
       "groupSearchedHelp": "When the workspace does not all fit, matching passages (short parts) of meeting transcripts, folders and larger notes and files are found for each question, and only those are sent. The dotted boxes show what there is to find; they use none of the token budget until something is found. A tool is used only when the AI needs it.",
-      "recapsSize": "{{count}} · {{tokens}}",
-      "recapsTip": "A short recap of each of your 10 newest meetings, and of older meetings that match the question, sent with every question.",
-      "recapsHelp": "When everything fits, all of it is sent whole. When it does not, every question carries the instructions, memory, pinned items, small notes and a short recap of each of your 10 newest meetings, plus a recap of any older meeting whose transcript contains words from your question (a keyword search on this PC, no AI). Recaps take at most 30% of the space left. Pin a meeting to send its whole transcript, leave it out to skip it in this chat, or mark it private to keep it out of AI everywhere.",
       "transcriptsTip": "The full text of your meetings. Short parts that match your question are sent.",
-      "transcriptsHelp": "After the recaps, the transcripts are searched for words from your question (a keyword search on this PC, no AI), and only the matching passages, which are short parts, are sent. Until something matches, they use none of the space. When everything fits, whole transcripts are sent instead. The number is how much text is indexed.",
+      "transcriptsHelp": "After the summaries, the transcripts are searched for words from your question (a keyword search on this PC, no AI), and only the matching passages, which are short parts, are sent. Until something matches, they use none of the space. When everything fits, whole transcripts are sent instead. The number is how much text is indexed.",
       "poolMeetings_one": "{{count}} meeting",
       "poolMeetings_other": "{{count}} meetings",
       "poolFolders_one": "{{count}} folder",
       "poolFolders_other": "{{count}} folders",
       "poolTools_one": "{{count}} tool",
-      "poolTools_other": "{{count}} tools"
+      "poolTools_other": "{{count}} tools",
+      "summariesSize": "{{count}} · {{tokens}}",
+      "summariesTip": "The summary of each of your 10 newest meetings, and of older meetings that match the question, sent with every question. A meeting without a summary sends a short extract of its transcript instead.",
+      "summariesHelp": "When everything fits, all of it is sent whole. When it does not, every question carries the instructions, memory, pinned items, small notes and the summary of each of your 10 newest meetings, plus the summary of any older meeting whose transcript contains words from your question (a keyword search on this PC, no AI). A meeting without a summary sends a short extract of its transcript instead: its title, date, key terms and a few lines. Summaries take at most 30% of the space left. Pin a meeting to send its whole transcript, leave it out to skip it in this chat, or mark it private to keep it out of AI everywhere."
     },
     "context": {
       "label": "What the answer saw",
@@ -290,7 +290,7 @@
       "summary": "Using {{used}} of {{budget}} tokens",
       "summaryEstimate": "About {{used}} of {{budget}} tokens (estimate)",
       "estimateLabel": "Estimate",
-      "estimateHelp": "A first estimate from what the workspace holds, shown until the real numbers arrive. It leaves out meeting recaps and transcripts and the question itself, so the real count can be higher.",
+      "estimateHelp": "A first estimate from what the workspace holds, shown until the real numbers arrive. It leaves out meeting summaries and transcripts and the question itself, so the real count can be higher.",
       "windowOnly": "Model window {{window}}",
       "windowCut_one": "Model window {{window}}, {{count}} found but cut",
       "windowCut_other": "Model window {{window}}, {{count}} found but cut",
@@ -318,8 +318,6 @@
       "viewAsListHelp": "Shows every item as a list instead of the graph.",
       "viewAsGraphHelp": "Goes back to the graph.",
       "nouns": {
-        "meetingRecaps_one": "{{count}} meeting recap",
-        "meetingRecaps_other": "{{count}} meeting recaps",
         "meetings_one": "{{count}} meeting",
         "meetings_other": "{{count}} meetings",
         "documents_one": "{{count}} document",
@@ -329,12 +327,14 @@
         "instructionItems_one": "{{count}} instruction or memory item",
         "instructionItems_other": "{{count}} instruction and memory items",
         "items_one": "{{count}} item",
-        "items_other": "{{count}} items"
+        "items_other": "{{count}} items",
+        "meetingSummaries_one": "{{count}} meeting summary",
+        "meetingSummaries_other": "{{count}} meeting summaries"
       },
       "privateLine_one": "{{count}} meeting kept out of AI",
       "privateLine_other": "{{count}} meetings kept out of AI",
       "privateLabel": "Kept out of AI",
-      "privateHelp": "A meeting marked private is never sent to any AI: not in chats, recaps, suggestions or other AI apps. You can still find it with the search on this PC. Turn it off on the meeting's own page.",
+      "privateHelp": "A meeting marked private is never sent to any AI: not in chats, summaries, suggestions or other AI apps. You can still find it with the search on this PC. Turn it off on the meeting's own page.",
       "whyMatched": "matches your question",
       "whyRecent": "one of the 10 newest"
     },
@@ -353,7 +353,7 @@
       "instructions": "The workspace instructions and the memory NexQ has saved for it. Sent with every question.",
       "documents": "Notes you wrote or pasted and files you attached. Small ones are sent whole with every question; larger ones are searched, like folders.",
       "conversation": "The messages of this chat. Empty until you ask the first question; later turns are sent as they are, and older ones are condensed.",
-      "meetings": "Meetings of this workspace. When everything fits, whole transcripts are sent. Otherwise every question carries a short recap of the 10 newest meetings and of older ones that match, and matching passages of the transcripts are added. Meetings marked private are never sent.",
+      "meetings": "Meetings of this workspace. When everything fits, whole transcripts are sent. Otherwise every question carries the summary of the 10 newest meetings and of older ones that match (a short extract of the transcript for a meeting without a summary), and matching passages of the transcripts are added. Meetings marked private are never sent.",
       "folders": "Folders on your PC, indexed so they can be searched. When everything fits they are sent whole; otherwise they are searched for each question and only the passages that match are sent.",
       "tools": "Connected tools, such as MCP servers. The AI uses one only when a question needs it; a tool adds nothing to the context until then."
     }

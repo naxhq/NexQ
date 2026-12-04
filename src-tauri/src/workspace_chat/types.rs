@@ -71,7 +71,7 @@ pub struct ContextBar {
     pub relevance: f32,
     pub pinned: bool,
     pub included: bool,
-    /// Meeting recaps only: "recent" (one of the newest ten) or "matched" (the question's words are in its
+    /// Meeting summaries only: "recent" (one of the newest ten) or "matched" (the question's words are in its
     /// transcript).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub why: Option<String>,
@@ -220,12 +220,6 @@ pub struct IndexStatus {
     pub passages: i64,
     pub skipped: Vec<SkippedFile>,
     pub last_indexed_at: Option<i64>,
-    /// Meetings of this workspace whose recap the AI wrote (not the meeting's own summary).
-    #[serde(default)]
-    pub ai_recaps: usize,
-    /// Recaps that failed (they are not tried again until the transcript changes or you rescan), with the latest reason.
-    #[serde(default)]
-    pub ai_recaps_failed: RecapFailures,
     /// Each folder of the workspace: its indexed files and when it was last updated.
     #[serde(default)]
     pub folders: Vec<FolderIndexInfo>,
@@ -238,22 +232,6 @@ pub struct IndexProgressEvent {
     pub total: usize,
     pub current: Option<String>,
     pub skipped: usize,
-}
-
-/// The recap the AI wrote for a meeting (get_meeting_recap). The model is null: a recap
-/// does not record which model wrote it.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct MeetingRecap {
-    pub text: String,
-    pub model: Option<String>,
-    pub created_at: i64,
-}
-
-/// Recaps the AI could not write, in short.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-pub struct RecapFailures {
-    pub count: usize,
-    pub reason: Option<String>,
 }
 
 // ── the events of one answer: the emitting code builds these, the contract fixtures too ──

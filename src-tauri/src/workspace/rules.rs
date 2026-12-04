@@ -63,7 +63,6 @@ mod tests {
             include_general,
             keep_separate,
             default_scenario: None,
-            recaps_with_ai: false,
             suggest_memory: false,
             brief_default: false,
             is_default: false,

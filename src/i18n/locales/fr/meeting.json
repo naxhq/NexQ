@@ -50,7 +50,7 @@
     "aiPrivate": "Tenir à l'écart de l'IA",
     "aiPrivateTip": "Ne jamais envoyer cette réunion à une IA",
     "aiPrivateOnTip": "Tenue à l'écart de l'IA. Cliquez pour que l'IA puisse de nouveau utiliser cette réunion.",
-    "aiPrivateHelp": "Quand c'est activé, la transcription, le résumé et le récapitulatif de cette réunion ne sont jamais envoyés à une IA : ni dans les chats, les récapitulatifs, les suggestions de mémoire ni les autres applications d'IA. Vous pouvez toujours la rechercher sur ce PC. L'activer supprime aussi son récapitulatif écrit par l'IA.",
+    "aiPrivateHelp": "Quand c'est activé, la transcription, le résumé et l'extrait de cette réunion ne sont jamais envoyés à une IA : ni dans les chats, les résumés automatiques, les suggestions de mémoire ni les autres applications d'IA. Vous pouvez toujours la rechercher sur ce PC. Son résumé n'est pas rédigé automatiquement ; l'onglet Résumé demande d'abord.",
     "aiPrivateFailed": "Impossible de modifier « Tenir à l'écart de l'IA ». Réessayez."
   },
   "tabs": {
@@ -112,10 +112,13 @@
     "copy": "Copier",
     "export": "Exporter",
     "none": "Pas encore de résumé",
-    "noneHint": "Générez un résumé IA à partir de la transcription",
+    "noneHint": "NexQ rédige un résumé à partir de la transcription avec votre modèle d'IA",
     "generate": "Générer le résumé",
     "copied": "Copié dans le Presse-papiers",
-    "copyFailed": "Impossible de copier dans le Presse-papiers"
+    "copyFailed": "Impossible de copier dans le Presse-papiers",
+    "summarize": "Résumer",
+    "tryAgain": "Réessayer",
+    "autoFailed": "Le résumé n'a pas pu être rédigé : {{reason}}"
   },
   "notes": {
     "title": "Notes",
@@ -226,16 +229,6 @@
       "ready": "Extraire les tâches"
     }
   },
-  "recap": {
-    "label": "Récapitulatif IA",
-    "heading": "Récapitulatif IA, {{date}}",
-    "delete": "Supprimer",
-    "dialogTitle": "Supprimer ce récapitulatif ?",
-    "dialogBody": "Il ne sera pas réécrit pour cette réunion. Votre transcription n'est pas touchée.",
-    "dialogConfirm": "Supprimer le récapitulatif",
-    "deleteFailed": "Impossible de supprimer le récapitulatif : {{error}}",
-    "note": "Un court récapitulatif que NexQ a rédigé en arrière-plan pour que les conversations puissent utiliser cette réunion. Il est en lecture seule. Rédigez un résumé complet si vous en voulez un."
-  },
   "translations": {
     "title": "Traductions",
     "coverage": "{{done}} / {{total}}",
@@ -255,7 +248,8 @@
     "bookmarkSuggest": "Demandez à votre modèle d'IA de repérer les moments à marquer. Vous choisissez ceux à conserver.",
     "bookmarkAccept": "Ajoutez ce moment à vos signets.",
     "bookmarkDismiss": "Retirez cette suggestion. Rien n'est ajouté.",
-    "bookmarkDelete": "Retirez ce signet. La ligne de transcription reste."
+    "bookmarkDelete": "Retirez ce signet. La ligne de transcription reste.",
+    "tryAgainSummary": "Rédige à nouveau le résumé à partir de la transcription. Rien n'est relancé automatiquement."
   },
   "speakersTab": {
     "saveName": "Enregistrer le nom",

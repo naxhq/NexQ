@@ -50,7 +50,7 @@
     "aiPrivate": "Mantener fuera de la IA",
     "aiPrivateTip": "No enviar nunca esta reunión a ninguna IA",
     "aiPrivateOnTip": "Fuera de la IA. Haz clic para que la IA pueda volver a usar esta reunión.",
-    "aiPrivateHelp": "Si está activado, la transcripción, el resumen y la recapitulación de esta reunión nunca se envían a ninguna IA: ni en chats, recapitulaciones, sugerencias de memoria ni otras aplicaciones de IA. Aun así, puedes buscarla en este PC. Al activarlo también se elimina su recapitulación escrita por la IA.",
+    "aiPrivateHelp": "Si está activado, la transcripción, el resumen y el extracto de esta reunión nunca se envían a ninguna IA: ni en chats, resúmenes automáticos, sugerencias de memoria ni otras aplicaciones de IA. Aun así, puedes buscarla en este PC. Su resumen no se escribe solo; la pestaña Resumen pregunta antes.",
     "aiPrivateFailed": "No se pudo cambiar «Mantener fuera de la IA». Inténtalo de nuevo."
   },
   "tabs": {
@@ -112,10 +112,13 @@
     "copy": "Copiar",
     "export": "Exportar",
     "none": "Todavía no hay resumen",
-    "noneHint": "Genera un resumen con IA a partir de la transcripción",
+    "noneHint": "NexQ escribe un resumen a partir de la transcripción con tu modelo de IA",
     "generate": "Generar resumen",
     "copied": "Copiado al portapapeles",
-    "copyFailed": "No se pudo copiar al portapapeles"
+    "copyFailed": "No se pudo copiar al portapapeles",
+    "summarize": "Resumir",
+    "tryAgain": "Intentar de nuevo",
+    "autoFailed": "No se pudo escribir el resumen: {{reason}}"
   },
   "notes": {
     "title": "Notas",
@@ -226,16 +229,6 @@
       "ready": "Extraer tareas"
     }
   },
-  "recap": {
-    "label": "Recapitulación de IA",
-    "heading": "Recapitulación de IA, {{date}}",
-    "delete": "Eliminar",
-    "dialogTitle": "¿Eliminar esta recapitulación?",
-    "dialogBody": "No se vuelve a escribir para esta reunión. Tu transcripción no se toca.",
-    "dialogConfirm": "Eliminar recapitulación",
-    "deleteFailed": "No se pudo eliminar la recapitulación: {{error}}",
-    "note": "Una recapitulación breve que NexQ escribió en segundo plano para que los chats puedan usar esta reunión. Es de solo lectura. Escribe un resumen completo si quieres uno."
-  },
   "translations": {
     "title": "Traducciones",
     "coverage": "{{done}} / {{total}}",
@@ -255,7 +248,8 @@
     "bookmarkSuggest": "Pide a tu modelo de IA que elija los momentos que vale la pena marcar. Tú decides cuáles conservar.",
     "bookmarkAccept": "Agrega este momento a tus marcadores.",
     "bookmarkDismiss": "Quita esta sugerencia. No se agrega nada.",
-    "bookmarkDelete": "Quita este marcador. La línea de la transcripción se conserva."
+    "bookmarkDelete": "Quita este marcador. La línea de la transcripción se conserva.",
+    "tryAgainSummary": "Vuelve a escribir el resumen a partir de la transcripción. Nada se reintenta solo."
   },
   "speakersTab": {
     "saveName": "Guardar nombre",

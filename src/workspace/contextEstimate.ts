@@ -100,7 +100,7 @@ const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
  * - When the notes, files and folders all fit what is left, all of it goes whole. A workspace with meetings
  *   is never shown as fitting: their transcripts are not measured until a question is asked.
  * - Otherwise small notes and files go whole, smallest first, up to a fifth of the budget (or what the
- *   fixed parts leave), the recaps of the 10 newest meetings go too (their sizes are only known to the
+ *   fixed parts leave), the summaries of the 10 newest meetings go too (their sizes are only known to the
  *   backend: see `previewWorkspaceContext`), and the rest is searched for the question: transcripts,
  *   folders and larger files.
  *

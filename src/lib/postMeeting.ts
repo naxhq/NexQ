@@ -1,6 +1,6 @@
 // What the launcher does by itself once a meeting has ended (recorded here, or a recording
 // added as a meeting: lib/jobs.ts calls the same runPostMeeting when its job is done), in order:
-// the summary ("Auto-Summary"), the final AI title ("AI titles"), then the
+// the summary ("Write a summary after each meeting"), the final AI title ("AI titles"), then the
 // automatic export. It lives outside any view, so it keeps going while the user
 // moves around. A step that is off or has nothing to work on is skipped quietly,
 // and so is a failed title. A summary or an export that fails says so once, in a
@@ -8,7 +8,8 @@
 // as pending until all of it has run, so a restart carries on (postMeetingPending).
 import type { AutoExportConfig, Meeting } from "./types";
 import { autoExportReady } from "./autoExportConfig";
-import { hasConfiguredLlm, shouldAutoSummarize, spokenSegmentCount, generateSummaryText } from "./autoSummary";
+import { hasConfiguredLlm, shouldAutoSummarize, spokenSegmentCount, generateSummaryText, takeSummaryFailure, SUMMARY_STOPPED } from "./autoSummary";
+import { useSummaryStatusStore } from "../stores/summaryStatusStore";
 import { finalTitleInput } from "./meetingTitles";
 import { publishSummarySaved } from "./meetingUpdates";
 import i18n from "../i18n";
@@ -147,24 +148,36 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
  * (the notice has been shown).
  */
 async function writeSummary(meeting: Meeting, deps: PostMeetingDeps): Promise<string | null> {
+  const status = useSummaryStatusStore.getState();
+  status.begin(meeting.id);
   deps.startPastSession(meeting.id);
   let summary: string | null = null;
   let saved = false;
+  let reason: string | null = null;
   try {
     summary = await deps.generateSummary(meeting);
+    reason = takeSummaryFailure(meeting.id);
     if (summary) {
       await deps.saveSummary(meeting.id, summary);
       saved = true;
     }
   } catch (err) {
     console.warn("[postMeeting] summary failed:", err);
+    reason = err instanceof Error ? err.message : String(err);
   } finally {
     deps.endPastSession(meeting.id);
   }
   if (!saved || !summary) {
+    // A summary the person stopped is a normal stop: no failure, no notice.
+    if (reason === SUMMARY_STOPPED) {
+      status.finish(meeting.id);
+      return null;
+    }
+    status.fail(meeting.id, failureReason(reason ?? ""));
     deps.notify(summaryFailedNotice(meeting.id));
     return null;
   }
+  status.finish(meeting.id);
   deps.summarySaved(meeting.id, summary);
   deps.refresh();
   return summary;
@@ -175,6 +188,18 @@ export async function retrySummary(meetingId: string, deps: PostMeetingDeps): Pr
   const meeting = await quietly("loading the meeting", () => deps.getMeeting(meetingId));
   if (!meeting) return;
   await writeSummary(meeting, deps);
+}
+
+/**
+ * "Summarize" for one meeting, from its row's menu: the same summary the Summary tab's button makes,
+ * written without opening the meeting. A meeting kept out of AI is never summarized this way (its own
+ * Summary tab asks first). Resolves to the text, or null when nothing was saved.
+ */
+export async function summarizeMeeting(meetingId: string, makeDeps: () => Promise<PostMeetingDeps> = realPostMeetingDeps): Promise<string | null> {
+  const deps = await makeDeps();
+  const meeting = await quietly("loading the meeting", () => deps.getMeeting(meetingId));
+  if (!meeting || meeting.ai_private || meeting.summary?.trim() || spokenSegmentCount(meeting) === 0) return null;
+  return writeSummary(meeting, deps);
 }
 
 export interface RunOptions {
@@ -215,19 +240,21 @@ async function runSteps(meetingId: string, deps: PostMeetingDeps, opts: RunOptio
   const settings = deps.settings();
   const hasLlm = hasConfiguredLlm(settings);
 
-  // 1. summary
+  // 1. summary (never for a meeting kept out of AI, nor a very short one)
   if (shouldAutoSummarize({
     autoSummary: settings.autoSummary,
     hasLlm,
     spokenSegments: spokenSegmentCount(meeting),
     hasSummary: !!meeting.summary?.trim(),
+    aiPrivate: !!meeting.ai_private,
+    durationSeconds: meeting.duration_seconds,
   })) {
     const summary = await writeSummary(meeting, deps);
     if (summary) meeting = { ...meeting, summary };
   }
 
   // 2. final title: from the summary when there is one, else from the transcript
-  if (settings.aiTitles && hasLlm) {
+  if (settings.aiTitles && hasLlm && !meeting.ai_private) {
     const input = finalTitleInput(meeting);
     if (input) {
       const current = meeting;

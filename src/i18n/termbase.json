@@ -858,25 +858,40 @@
       "note": "Different from Summary, which is written after the meeting."
     },
     {
-      "id": "meeting_recap",
-      "en": "Meeting recap",
+      "id": "meeting_summary",
+      "en": "Meeting summary",
       "pos": "noun",
-      "meaning": "The short summary of one meeting that goes with every question in a workspace chat, for the 10 newest meetings and for meetings that match the question, when the whole workspace is too big to send. The full transcripts are searched instead.",
+      "meaning": "The one written summary of a meeting. It goes with every question in a workspace chat, for the 10 newest meetings and for meetings that match the question, when the whole workspace is too big to send. NexQ can write it after the meeting; there is no separate recap.",
       "tr": {
-        "de": "Meeting-Rückblick",
-        "es": "Recapitulación de la reunión",
-        "fr": "Récapitulatif de réunion",
-        "pt-BR": "Recapitulação da reunião",
-        "zh-CN": "会议回顾",
-        "ja": "会議の振り返り"
+        "de": "Meeting-Zusammenfassung",
+        "es": "Resumen de la reunión",
+        "fr": "Résumé de réunion",
+        "pt-BR": "Resumo da reunião",
+        "zh-CN": "会议摘要",
+        "ja": "会議の要約"
       },
-      "note": "Built from the saved summary, or from a local extract. Reuses the wording of recap in each language. Different from Summary and from Transcript."
+      "note": "Reuses the wording of summary in each language. Never recap. Different from Transcript and from Meeting extract."
+    },
+    {
+      "id": "meeting_extract",
+      "en": "Extract",
+      "pos": "noun",
+      "meaning": "What NexQ sends of a meeting that has no summary: a short extract of its transcript with the title, the date, the key terms and a few lines, made on this PC without AI.",
+      "tr": {
+        "de": "Auszug",
+        "es": "Extracto",
+        "fr": "Extrait",
+        "pt-BR": "Extrato",
+        "zh-CN": "摘录",
+        "ja": "抜粋"
+      },
+      "note": "Lowercase in running text (extract, Auszug, extracto, extrait, extrato). Never summary: an extract is not written by the AI."
     },
     {
       "id": "keep_out_of_ai",
       "en": "Keep out of AI",
       "pos": "verb",
-      "meaning": "The per-meeting switch that makes a meeting private: its transcript, summary and recap are never sent to any AI (chats, recaps, suggestions, other AI apps). Plain search on the PC still finds it.",
+      "meaning": "The per-meeting switch that makes a meeting private: its transcript, summary and extract are never sent to any AI (chats, automatic summaries, suggestions, other AI apps). Plain search on the PC still finds it.",
       "tr": {
         "de": "Von der KI fernhalten",
         "es": "Mantener fuera de la IA",

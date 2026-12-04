@@ -17,7 +17,7 @@ describe("commands the launcher sends", () => {
   const cases: Array<[string, () => Promise<unknown>, string, Record<string, unknown>]> = [
     ["list_workspaces", () => ipc.listWorkspaces(), "list_workspaces", {}],
     ["create_workspace", () => ipc.createWorkspace({ name: "A", id: "id-1" }), "create_workspace", { input: { name: "A", id: "id-1" } }],
-    ["update_workspace", () => ipc.updateWorkspace("w", { recaps_with_ai: true }), "update_workspace", { id: "w", patch: { recaps_with_ai: true } }],
+    ["update_workspace", () => ipc.updateWorkspace("w", { suggest_memory: true }), "update_workspace", { id: "w", patch: { suggest_memory: true } }],
     ["delete_workspace", () => ipc.deleteWorkspace("w", "move"), "delete_workspace", { id: "w", mode: "move" }],
     ["clone_workspace", () => ipc.cloneWorkspace("w", "Copy"), "clone_workspace", { id: "w", name: "Copy" }],
     ["delete_workspace_meetings", () => ipc.deleteWorkspaceMeetings("w"), "delete_workspace_meetings", { id: "w" }],
@@ -40,7 +40,6 @@ describe("commands the launcher sends", () => {
     ["update_memory", () => ipc.updateMemory("k", { text: "y" }), "update_memory", { id: "k", patch: { text: "y" } }],
     ["suggest_memory", () => ipc.suggestMemory("w", "m"), "suggest_memory", { workspaceId: "w", meetingId: "m" }],
     ["resolve_memory", () => ipc.resolveMemory("k", "save", { title: "t" }), "resolve_memory", { id: "k", action: "save", patch: { title: "t" } }],
-    ["retry_recaps", () => ipc.retryRecaps("w"), "retry_recaps", { workspaceId: "w" }],
     ["get_index_status", () => ipc.getIndexStatus("w"), "get_index_status", { id: "w" }],
     ["restore_database_copy", () => restoreDatabaseCopy("nexq-1.db"), "restore_database_copy", { name: "nexq-1.db" }],
     ["retry_open_database", () => retryOpenDatabase(), "retry_open_database", {}],

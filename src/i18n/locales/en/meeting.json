@@ -49,7 +49,7 @@
     "aiPrivate": "Keep out of AI",
     "aiPrivateTip": "Never send this meeting to any AI",
     "aiPrivateOnTip": "Kept out of AI. Click to let AI use this meeting again.",
-    "aiPrivateHelp": "When on, this meeting's transcript, summary and recap are never sent to any AI: not in chats, recaps, memory suggestions or other AI apps. You can still search it on this PC. Turning it on also removes its AI-written recap.",
+    "aiPrivateHelp": "When on, this meeting's transcript, summary and extract are never sent to any AI: not in chats, automatic summaries, memory suggestions or other AI apps. You can still search it on this PC. Its summary is not written by itself; the Summary tab asks first.",
     "aiPrivateFailed": "Couldn't change Keep out of AI. Try again."
   },
   "tabs": {
@@ -111,10 +111,13 @@
     "copy": "Copy",
     "export": "Export",
     "none": "No summary yet",
-    "noneHint": "Generate an AI summary from the transcript",
+    "noneHint": "NexQ writes a summary from the transcript with your AI model",
     "generate": "Generate Summary",
     "copied": "Copied to clipboard",
-    "copyFailed": "Couldn't copy to clipboard"
+    "copyFailed": "Couldn't copy to clipboard",
+    "summarize": "Summarize",
+    "tryAgain": "Try again",
+    "autoFailed": "The summary couldn't be written: {{reason}}"
   },
   "notes": {
     "title": "Notes",
@@ -223,16 +226,6 @@
       "ready": "Extract action items"
     }
   },
-  "recap": {
-    "label": "AI recap",
-    "heading": "AI recap, {{date}}",
-    "delete": "Delete",
-    "dialogTitle": "Delete this recap?",
-    "dialogBody": "It isn't written again for this meeting. Your transcript is not touched.",
-    "dialogConfirm": "Delete recap",
-    "deleteFailed": "Couldn't delete the recap: {{error}}",
-    "note": "A short recap NexQ wrote in the background so chats can use this meeting. It is read-only. Write a full summary if you want one."
-  },
   "translations": {
     "title": "Translations",
     "coverage": "{{done}} / {{total}}",
@@ -252,7 +245,8 @@
     "bookmarkSuggest": "Ask your AI model to pick the moments worth marking. You choose which ones to keep.",
     "bookmarkAccept": "Add this moment to your bookmarks.",
     "bookmarkDismiss": "Remove this suggestion. Nothing is added.",
-    "bookmarkDelete": "Remove this bookmark. The transcript line stays."
+    "bookmarkDelete": "Remove this bookmark. The transcript line stays.",
+    "tryAgainSummary": "Write the summary again from the transcript. Nothing is retried by itself."
   },
   "speakersTab": {
     "saveName": "Save name",

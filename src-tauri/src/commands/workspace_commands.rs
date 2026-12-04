@@ -84,7 +84,6 @@ fn detail_of(state: &AppState, id: &str) -> Result<WorkspaceDetail, String> {
     Ok(WorkspaceDetail {
         summary,
         instructions: workspace.instructions,
-        recaps_with_ai: workspace.recaps_with_ai,
         suggest_memory: workspace.suggest_memory,
         brief_enabled: workspace.brief_default,
         items: library::resolve_items(id, &rows, &snapshot(state)),
@@ -105,7 +104,7 @@ pub(crate) struct Touch {
     workspaces: Vec<String>,
     chats_of: Vec<String>,
     meetings: Vec<String>,
-    /// Workspaces whose consent switches (recaps, memory suggestions, archived) may have
+    /// Workspaces whose consent switches (memory suggestions, archived) may have
     /// changed although no session restarts: background runs are checked against them.
     consent: Vec<String>,
     /// The change takes access away whatever the views say (an opt-out): every
@@ -354,38 +353,29 @@ pub(crate) fn decisions(
     out
 }
 
-/// The one rule for background runs tied to consent (recaps, memory suggestions), applied
+/// The one rule for background runs tied to consent (memory suggestions), applied
 /// to every committed change from what it touched, never from what a command says:
 /// - a touched meeting that is gone, or whose home is no longer the workspace a run of it
-///   was started for, loses its memory runs (and a touched meeting stops the recaps);
-/// - a touched workspace that is now archived or gone stops its recaps and automatic
-///   memory runs; one with "suggest memory" off stops its automatic memory runs, one with
-///   "recaps with AI" off stops the recaps.
+///   was started for, loses its memory runs;
+/// - a touched workspace that is now archived or gone stops its automatic memory runs;
+///   one with "suggest memory" off stops its automatic memory runs.
 /// A run queued between a command's first cancel and the commit started with the old
 /// consent, so this runs again after the commit. The runs' own checks also hold.
-pub(crate) fn cancel_after_commit(conn: &Connection, hub: &crate::workspace_chat::ChatHub, touch: &Touch, meetings: &[String]) {
-    let mut stop_recaps = !touch.meetings.is_empty();
+pub(crate) fn cancel_after_commit(conn: &Connection, _hub: &crate::workspace_chat::ChatHub, touch: &Touch, meetings: &[String]) {
     for ws in touch.workspaces.iter().chain(touch.consent.iter()) {
         match store::get_workspace(conn, ws) {
             Ok(w) if !w.archived => {
                 if !w.suggest_memory {
                     crate::live_runtime::memory::cancel_automatic_runs_of(ws);
                 }
-                stop_recaps |= !w.recaps_with_ai;
             }
             // archived, deleted or unreadable
-            _ => {
-                crate::live_runtime::memory::cancel_automatic_runs_of(ws);
-                stop_recaps = true;
-            }
+            _ => crate::live_runtime::memory::cancel_automatic_runs_of(ws),
         }
     }
     for m in meetings.iter().chain(touch.meetings.iter()) {
         let home: Option<String> = conn.query_row("SELECT workspace_id FROM meetings WHERE id = ?1", [m], |r| r.get(0)).ok();
         crate::live_runtime::memory::cancel_runs_where(|meeting, workspace, _| meeting == m && home.as_deref() != Some(workspace));
-    }
-    if stop_recaps {
-        hub.cancel_recaps();
     }
 }
 
@@ -592,11 +582,8 @@ pub async fn update_workspace(
     state: State<'_, AppState>,
     app: AppHandle,
 ) -> Result<WorkspaceDetail, String> {
-    // A name, colour, description, default scenario, recaps or memory switch, pin
+    // A name, colour, description, default scenario, memory switch, pin
     // or brief switch is cosmetic: it never touches a running session.
-    if patch.recaps_with_ai == Some(false) {
-        state.workspace_chat.cancel_recaps(); // a recap in flight must not outlive this change
-    }
     let matters = with_conn(&state, |conn| store::get_workspace(conn, &id)).map_or(true, |cur| workspace_patch_matters(&cur, &patch));
     change_and_restart(&state, &app, |_| Touch::ws_if(matters, &id), || {
         with_conn(&state, |conn| store::update_workspace(conn, &id, patch).map(|_| ()))
@@ -616,7 +603,6 @@ pub async fn clone_workspace(
     state: State<'_, AppState>,
     app: AppHandle,
 ) -> Result<WorkspaceDetail, String> {
-    state.workspace_chat.cancel_recaps(); // a recap in flight must not outlive this change
     let copy = change_and_restart(&state, &app, |_| Touch::none(), || {
         with_conn(&state, |conn| store::clone_workspace(conn, &id, &name, new_id))
     })?;
@@ -626,7 +612,6 @@ pub async fn clone_workspace(
 
 #[command]
 pub async fn archive_workspace(id: String, archived: bool, state: State<'_, AppState>, app: AppHandle) -> Result<(), String> {
-    state.workspace_chat.cancel_recaps(); // a recap in flight must not outlive this change
     change_and_restart(&state, &app, |_| Touch::ws(&id), || {
         with_conn(&state, |conn| store::archive_workspace(conn, &id, archived).map(|_| ()))
     })?;
@@ -636,7 +621,6 @@ pub async fn archive_workspace(id: String, archived: bool, state: State<'_, AppS
 
 #[command]
 pub async fn delete_workspace(id: String, mode: DeleteMode, state: State<'_, AppState>, app: AppHandle) -> Result<(), String> {
-    state.workspace_chat.cancel_recaps(); // a recap in flight must not outlive this change
     if let Some(live) = live_meeting_id(&state) {
         let home = with_conn(&state, |conn| store::home_of(conn, &live)).unwrap_or(None);
         if home.as_deref() == Some(id.as_str()) {
@@ -715,7 +699,6 @@ fn delete_meetings_blocking(
 /// meeting is refused and reported, not deleted.
 #[command]
 pub async fn delete_workspace_meetings(id: String, state: State<'_, AppState>, app: AppHandle) -> Result<DeleteMeetingsReport, String> {
-    state.workspace_chat.cancel_recaps(); // a recap in flight must not outlive this change
     let ids: Vec<String> = with_conn(&state, |conn| {
         let mut stmt = conn
             .prepare("SELECT id FROM meetings WHERE workspace_id = ?1 ORDER BY start_time")
@@ -989,7 +972,6 @@ pub(crate) fn delete_touch(conn: &Connection, meeting_id: &str) -> Touch {
 
 #[command]
 pub async fn move_meeting(meeting_id: String, workspace_id: String, state: State<'_, AppState>, app: AppHandle) -> Result<(), String> {
-    state.workspace_chat.cancel_recaps(); // a recap in flight must not outlive this change
     // The meeting's own sessions, and the chats of the workspace it leaves (read
     // before the change) and of the one it joins (read after): the meeting
     // leaves the first chats' meetings, which is a revocation for them.
@@ -1001,11 +983,10 @@ pub async fn move_meeting(meeting_id: String, workspace_id: String, state: State
     Ok(())
 }
 
-/// "Keep out of AI": a private meeting is never sent to any model (chats, recaps, suggestions,
+/// "Keep out of AI": a private meeting is never sent to any model (chats, summaries, suggestions,
 /// the brief, other AI apps). Turning it on ends the sessions that could read it at once.
 #[command]
 pub async fn set_meeting_ai_private(meeting_id: String, private: bool, state: State<'_, AppState>, app: AppHandle) -> Result<(), String> {
-    state.workspace_chat.cancel_recaps(); // a recap in flight must not outlive this change
     let touched = |conn: &Connection| delete_touch(conn, &meeting_id);
     let home = change_and_restart(&state, &app, touched, || {
         let db = state.database.as_ref().ok_or_else(|| "Database not initialized".to_string())?;
@@ -1474,7 +1455,6 @@ mod tests {
             r##"{"color":"#123456"}"##,
             r#"{"description":"d"}"#,
             r#"{"default_scenario":null}"#,
-            r#"{"recaps_with_ai":true}"#,
             r#"{"suggest_memory":true}"#,
             r#"{"pinned":true}"#,
             r#"{"brief_enabled":true}"#,
@@ -1577,9 +1557,6 @@ mod tests {
         ("sources_commands", "set_personal_sources", Must),
         ("sources_commands", "repair_personal_sources", Must),
         ("workspace_chat_commands", "get_index_status", Read),
-        ("workspace_chat_commands", "get_meeting_recap", Read),
-        ("workspace_chat_commands", "retry_recaps", Exempt("re-runs recaps of material already in scope")),
-        ("workspace_chat_commands", "delete_meeting_recap", Exempt("a recap is derived text, not access to anything")),
         ("workspace_chat_commands", "rescan_workspace", Exempt("re-indexes what is already in scope")),
         ("workspace_chat_commands", "list_workspace_chats", Read),
         ("workspace_chat_commands", "create_workspace_chat", Exempt("a new chat has no session")),

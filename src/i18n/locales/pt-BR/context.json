@@ -268,9 +268,9 @@
       "folders": "Pastas",
       "conversation": "Conversa",
       "tools": "Ferramentas",
-      "meetingRecap": "Recapitulação da reunião",
-      "recaps": "Recapitulações de reuniões",
-      "transcripts": "Transcrições de reuniões"
+      "transcripts": "Transcrições de reuniões",
+      "meetingSummary": "Resumo da reunião",
+      "summaries": "Resumos de reuniões"
     },
     "legend": {
       "none": "nenhum",
@@ -280,13 +280,10 @@
       "sentSearchedIndexed": "{{sent}} enviados · {{available}} indexados",
       "groupSent": "Sempre enviado",
       "groupSearched": "Pesquisado quando você pergunta",
-      "groupSentHelp": "Vai para a IA a cada pergunta: as instruções, a memória salva, os itens fixados, as notas e arquivos pequenos, a conversa até agora e, quando o espaço de trabalho não cabe todo, uma recapitulação curta de cada uma das 10 reuniões mais recentes e das reuniões mais antigas que correspondem à pergunta. Se tudo cabe no orçamento de tokens, tudo é enviado inteiro, com as transcrições. Tudo isso conta para o orçamento de tokens.",
+      "groupSentHelp": "Vai para a IA a cada pergunta: as instruções, a memória salva, os itens fixados, as notas e arquivos pequenos, a conversa até agora e, quando o espaço de trabalho não cabe todo, o resumo de cada uma das 10 reuniões mais recentes e das reuniões mais antigas que correspondem à pergunta (uma reunião sem resumo envia um extrato curto da transcrição). Se tudo cabe no orçamento de tokens, tudo é enviado inteiro, com as transcrições. Tudo isso conta para o orçamento de tokens.",
       "groupSearchedHelp": "Quando o espaço de trabalho não cabe todo, os trechos que correspondem (partes curtas) das transcrições das reuniões, das pastas e das notas e arquivos maiores são pesquisados a cada pergunta, e só esses são enviados. As caixas pontilhadas mostram o que pode ser encontrado; elas não gastam orçamento de tokens até que algo seja encontrado. Uma ferramenta só é usada quando a IA precisa dela.",
-      "recapsSize": "{{count}} · {{tokens}}",
-      "recapsTip": "Uma recapitulação curta de cada uma das suas 10 reuniões mais recentes e das reuniões mais antigas que correspondem à pergunta, enviada a cada pergunta.",
-      "recapsHelp": "Quando tudo cabe, tudo é enviado inteiro. Quando não cabe, cada pergunta leva as instruções, a memória, os itens fixados, as notas pequenas e uma recapitulação curta de cada uma das suas 10 reuniões mais recentes, mais a de qualquer reunião mais antiga cuja transcrição tenha palavras da sua pergunta (uma pesquisa por palavras-chave neste PC, sem IA). As recapitulações ocupam no máximo 30% do espaço que sobra. Fixe uma reunião para enviar a transcrição inteira, deixe-a fora para ignorá-la neste chat ou marque-a como privada para mantê-la fora da IA em todo lugar.",
       "transcriptsTip": "O texto completo das suas reuniões. Os trechos curtos que correspondem à sua pergunta são enviados.",
-      "transcriptsHelp": "Depois das recapitulações, as transcrições são pesquisadas por palavras da sua pergunta (uma pesquisa por palavras-chave neste PC, sem IA), e só os trechos que correspondem, que são partes curtas, são enviados. Enquanto nada corresponder, elas não ocupam espaço. Quando tudo cabe, as transcrições inteiras são enviadas. O número mostra quanto texto está indexado.",
+      "transcriptsHelp": "Depois dos resumos, as transcrições são pesquisadas por palavras da sua pergunta (uma pesquisa por palavras-chave neste PC, sem IA), e só os trechos que correspondem, que são partes curtas, são enviados. Enquanto nada corresponder, elas não ocupam espaço. Quando tudo cabe, as transcrições inteiras são enviadas. O número mostra quanto texto está indexado.",
       "poolMeetings_one": "{{count}} reunião",
       "poolMeetings_many": "{{count}} de reuniões",
       "poolMeetings_other": "{{count}} reuniões",
@@ -295,7 +292,10 @@
       "poolFolders_other": "{{count}} pastas",
       "poolTools_one": "{{count}} ferramenta",
       "poolTools_many": "{{count}} de ferramentas",
-      "poolTools_other": "{{count}} ferramentas"
+      "poolTools_other": "{{count}} ferramentas",
+      "summariesSize": "{{count}} · {{tokens}}",
+      "summariesTip": "O resumo de cada uma das suas 10 reuniões mais recentes e das reuniões mais antigas que correspondem à pergunta, enviado a cada pergunta. Uma reunião sem resumo envia, no lugar, um extrato curto da transcrição.",
+      "summariesHelp": "Quando tudo cabe, tudo é enviado inteiro. Quando não cabe, cada pergunta leva as instruções, a memória, os itens fixados, as notas pequenas e o resumo de cada uma das suas 10 reuniões mais recentes, mais o de qualquer reunião mais antiga cuja transcrição tenha palavras da sua pergunta (uma pesquisa por palavras-chave neste PC, sem IA). Uma reunião sem resumo envia, no lugar, um extrato curto da transcrição: título, data, termos-chave e algumas linhas. Os resumos ocupam no máximo 30% do espaço que sobra. Fixe uma reunião para enviar a transcrição inteira, deixe-a fora para ignorá-la neste chat ou marque-a como privada para mantê-la fora da IA em todo lugar."
     },
     "context": {
       "label": "O que a resposta viu",
@@ -305,7 +305,7 @@
       "summary": "Usando {{used}} de {{budget}} tokens",
       "summaryEstimate": "Cerca de {{used}} de {{budget}} tokens (estimativa)",
       "estimateLabel": "Estimativa",
-      "estimateHelp": "Uma primeira estimativa do que o espaço de trabalho contém, até chegarem os números reais. Ela não inclui as recapitulações e transcrições das reuniões nem a própria pergunta, então o número real pode ser maior.",
+      "estimateHelp": "Uma primeira estimativa do que o espaço de trabalho contém, até chegarem os números reais. Ela não inclui os resumos e as transcrições das reuniões nem a própria pergunta, então o número real pode ser maior.",
       "windowOnly": "Janela do modelo: {{window}}",
       "windowCut_one": "Janela do modelo: {{window}}, {{count}} encontrado, mas cortado",
       "windowCut_many": "Janela do modelo: {{window}}, {{count}} encontrados, mas cortados",
@@ -334,9 +334,6 @@
       "viewAsListHelp": "Mostra cada item como lista em vez do gráfico.",
       "viewAsGraphHelp": "Volta ao gráfico.",
       "nouns": {
-        "meetingRecaps_one": "{{count}} recapitulação de reunião",
-        "meetingRecaps_many": "{{count}} de recapitulações de reuniões",
-        "meetingRecaps_other": "{{count}} recapitulações de reuniões",
         "meetings_one": "{{count}} reunião",
         "meetings_many": "{{count}} de reuniões",
         "meetings_other": "{{count}} reuniões",
@@ -351,13 +348,16 @@
         "instructionItems_other": "{{count}} instruções e itens de memória",
         "items_one": "{{count}} item",
         "items_many": "{{count}} de itens",
-        "items_other": "{{count}} itens"
+        "items_other": "{{count}} itens",
+        "meetingSummaries_one": "{{count}} resumo de reunião",
+        "meetingSummaries_many": "{{count}} de resumos de reuniões",
+        "meetingSummaries_other": "{{count}} resumos de reuniões"
       },
       "privateLine_one": "{{count}} reunião fora da IA",
       "privateLine_many": "{{count}} de reuniões fora da IA",
       "privateLine_other": "{{count}} reuniões fora da IA",
       "privateLabel": "Fora da IA",
-      "privateHelp": "Uma reunião marcada como privada nunca é enviada a nenhuma IA: nem em chats, recapitulações, sugestões ou outros aplicativos de IA. Você ainda pode encontrá-la com a pesquisa deste PC. Desative na página da reunião.",
+      "privateHelp": "Uma reunião marcada como privada nunca é enviada a nenhuma IA: nem em chats, resumos, sugestões ou outros aplicativos de IA. Você ainda pode encontrá-la com a pesquisa deste PC. Desative na página da reunião.",
       "whyMatched": "corresponde à sua pergunta",
       "whyRecent": "uma das 10 mais recentes"
     },
@@ -377,7 +377,7 @@
       "instructions": "As instruções do espaço de trabalho e a memória que o NexQ salvou para ele. Enviadas com cada pergunta.",
       "documents": "Notas escritas ou coladas e arquivos anexados. Os pequenos são enviados inteiros a cada pergunta; os maiores são pesquisados, como as pastas.",
       "conversation": "As mensagens deste chat. Vazia até a primeira pergunta; as trocas seguintes são enviadas como estão e as mais antigas são condensadas.",
-      "meetings": "Reuniões deste espaço de trabalho. Quando tudo cabe, as transcrições inteiras são enviadas. Senão, cada pergunta leva uma recapitulação curta das 10 reuniões mais recentes e das mais antigas que correspondem, e os trechos correspondentes das transcrições são somados. Reuniões marcadas como privadas nunca são enviadas.",
+      "meetings": "Reuniões deste espaço de trabalho. Quando tudo cabe, as transcrições inteiras são enviadas. Senão, cada pergunta leva o resumo das 10 reuniões mais recentes e das mais antigas que correspondem (um extrato curto da transcrição para uma reunião sem resumo), e os trechos correspondentes das transcrições são somados. Reuniões marcadas como privadas nunca são enviadas.",
       "folders": "Pastas do seu PC, indexadas para poderem ser pesquisadas. Se tudo cabe, são enviadas inteiras; se não, são pesquisadas a cada pergunta e só os trechos que correspondem são enviados.",
       "tools": "Ferramentas conectadas, como servidores MCP. A IA só usa uma quando uma pergunta precisa dela; até lá, uma ferramenta não acrescenta nada ao contexto."
     }

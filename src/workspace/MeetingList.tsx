@@ -8,6 +8,7 @@ import { RecentMeetings } from "../launcher/RecentMeetings";
 import { JobRows } from "../launcher/import/JobRows";
 import { deleteMeeting, renameMeeting } from "../lib/ipc";
 import { setMeetingAiPrivate } from "../lib/meetingPrivacy";
+import { summarizeMeeting } from "../lib/postMeeting";
 import { deleteAllInWorkspace, deleteMeetingsById, describeDeleteAll } from "./deleteAll";
 import { useMeetingStore } from "../stores/meetingStore";
 import { showToast } from "../stores/toastStore";
@@ -125,6 +126,24 @@ export function MeetingList({
     [after, t],
   );
 
+  const onSummarize = useCallback(
+    async (id: string) => {
+      showToast(t("meetings.summaryStarted"), "info");
+      try {
+        await summarizeMeeting(id);
+      } catch (e) {
+        showToast(t("meetings.summaryFailed", { error: e instanceof Error ? e.message : String(e) }), "error");
+        return;
+      }
+      try {
+        await after();
+      } catch {
+        /* saved; the list refreshes next time */
+      }
+    },
+    [after, t],
+  );
+
   const deleteAll = async () => {
     setDeletingAll(true);
     try {
@@ -231,6 +250,7 @@ export function MeetingList({
           onDelete={onDelete}
           onRename={onRename}
           onSetPrivate={onSetPrivate}
+          onSummarize={onSummarize}
           favorites={favorites}
           onToggleFavorite={toggleFavorite}
           activeMeetingId={activeMeeting?.id ?? null}

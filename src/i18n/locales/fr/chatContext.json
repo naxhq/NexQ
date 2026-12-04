@@ -15,7 +15,7 @@
   "noEstimate": "Aucune estimation",
   "strategy": {
     "full": "Tout l'espace de travail tient, donc tout est envoyé.",
-    "ladder": "Les petits éléments sont inclus en entier, avec un récapitulatif de chacune des 10 réunions les plus récentes et des plus anciennes qui correspondent ; le reste est recherché en fonction de votre question."
+    "ladder": "Les petits éléments sont inclus en entier. Chacune des 10 réunions les plus récentes, et les plus anciennes qui correspondent, envoie son résumé ou, à défaut, un court extrait de sa transcription. Le reste est recherché en fonction de votre question."
   },
   "omitted_one": "{{count}} élément plus petit a été exclu.",
   "omitted_many": "{{count}} d'éléments plus petits ont été exclus.",
@@ -27,9 +27,6 @@
   },
   "inspector": {
     "label": "Éléments : {{layer}}",
-    "recapsTitle": "Récapitulatifs de réunions envoyés avec cette question",
-    "recapsLabel": "Récapitulatifs de réunions envoyés avec cette question",
-    "recapsHelp": "Un récapitulatif est un court résumé d'une réunion. Les 10 réunions les plus récentes en envoient toujours un ; une réunion plus ancienne en envoie un quand sa transcription contient des mots de votre question. Épinglez une réunion pour envoyer sa transcription entière, excluez-la pour l'ignorer dans ce chat, ou marquez-la comme privée pour que l'IA ne la voie jamais.",
     "why": {
       "newest": "récente",
       "matches": "correspond à votre question"
@@ -50,7 +47,18 @@
     "more_many": "{{count}} de plus.",
     "more_other": "{{count}} de plus.",
     "keptOutOfAi": "Tenue à l'écart de l'IA",
-    "keptOutOfAiHelp": "Cette réunion est privée : elle n'est jamais envoyée à l'IA. Vous pouvez le changer sur la page de la réunion."
+    "keptOutOfAiHelp": "Cette réunion est privée : elle n'est jamais envoyée à l'IA. Vous pouvez le changer sur la page de la réunion.",
+    "summariesTitle": "Résumés de réunions envoyés avec cette question",
+    "summariesLabel": "Résumés de réunions envoyés avec cette question",
+    "summariesHelp": "Chaque réunion envoie son résumé ou, à défaut, un court extrait de sa transcription (titre, date, termes clés et quelques lignes). Les 10 réunions les plus récentes en envoient toujours un ; une réunion plus ancienne en envoie un quand sa transcription contient des mots de votre question. Épinglez une réunion pour envoyer sa transcription entière, excluez-la pour l'ignorer dans ce chat, ou marquez-la comme privée pour que l'IA ne la voie jamais.",
+    "kind": {
+      "summary": "résumé",
+      "extract": "extrait"
+    },
+    "kindHelp": {
+      "summary": "Cette réunion a un résumé, donc son résumé est envoyé.",
+      "extract": "Cette réunion n'a pas de résumé, donc NexQ envoie un court extrait de sa transcription : titre, date, termes clés et quelques lignes. Résumez la réunion pour envoyer un résumé à la place."
+    }
   },
   "prefs": {
     "label": "Épinglés et exclus",
@@ -93,6 +101,6 @@
     "meeting": "Cochez pour permettre à ce chat d'utiliser cette réunion. Décochez pour l'exclure des réponses de ce chat uniquement.",
     "showMore": "Charge d'autres réunions dans la liste.",
     "useAll": "Remet dans ce chat toutes les réunions que vous aviez exclues.",
-    "estimate": "Une estimation de ce que contient l'espace de travail, jusqu'à votre première question. Elle ne compte ni la taille des transcriptions et des récapitulatifs ni la question elle-même, donc le chiffre réel peut être plus élevé."
+    "estimate": "Une estimation de ce que contient l'espace de travail, jusqu'à votre première question. Elle ne compte ni la taille des résumés, des extraits et des transcriptions de réunions ni la question elle-même, donc le chiffre réel peut être plus élevé."
   }
 }

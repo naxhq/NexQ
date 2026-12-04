@@ -67,7 +67,7 @@
     "noticePins": "Los elementos anclados pueden usar un cuarto del presupuesto. Algunos se acortarían o se dejarían fuera.",
     "noticeMemory": "La memoria guardada está limitada a {{tokens}} tokens. Parte de ella se dejaría fuera.",
     "noticeInstructions": "Las instrucciones del espacio de trabajo son largas; el final se cortaría después de {{tokens}} tokens.",
-    "recapsSent": "Recapitulaciones de reuniones enviadas con cada pregunta"
+    "summariesSent": "Resúmenes de reuniones enviados con cada pregunta"
   },
   "help": {
     "clone": "Hace una copia de la configuración de este espacio de trabajo: color, instrucciones, archivos, carpetas y herramientas. Las reuniones, los chats y la memoria se quedan.",
@@ -386,7 +386,9 @@
     "deleteConfirm_other": "Eliminar {{count}} reuniones",
     "privateFailed": "No se pudo cambiar cómo usa la IA esta reunión: {{error}}",
     "keptOutOfAi": "Esta reunión queda fuera de la IA",
-    "allowedForAi": "La IA puede volver a usar esta reunión"
+    "allowedForAi": "La IA puede volver a usar esta reunión",
+    "summaryStarted": "Escribiendo el resumen. Se guarda con la reunión.",
+    "summaryFailed": "No se pudo escribir el resumen: {{error}}"
   },
   "chip": {
     "noticeHome": "A partir de ahora las respuestas usan {{name}}. Lo que ya se dijo se queda en esta llamada.",
@@ -415,13 +417,6 @@
     "looking": "Buscando el archivo",
     "note": "Este archivo se lee de la carpeta de tu Biblioteca. Al abrir la carpeta se muestra en tu explorador de archivos.",
     "revealFailed": "No se pudo abrir la carpeta: {{error}}"
-  },
-  "recap": {
-    "allWritten": "Todas las recapitulaciones están escritas.",
-    "someWritten": "{{written}} escritas, {{left}} siguen sin lograrse.",
-    "failedAgain": "Fallaron de nuevo.",
-    "tryFailed": "No se pudo reintentar: {{error}}",
-    "trying": "Reintentando"
   },
   "unfiled": {
     "filedSome": "Se clasificaron {{done}} en {{name}}. No se pudieron mover {{failed}}.",
@@ -461,17 +456,6 @@
     "generalCount_one": "General tiene {{count}} archivo o herramienta que podrías usar aquí. Sus reuniones y chats se quedan en General.",
     "generalCount_many": "General tiene {{count}} archivos y herramientas que podrías usar aquí. Sus reuniones y chats se quedan en General.",
     "generalCount_other": "General tiene {{count}} archivos y herramientas que podrías usar aquí. Sus reuniones y chats se quedan en General.",
-    "recapsDescription": "Desactivado de forma predeterminada. Cuando termina una reunión aquí, y para hasta 5 reuniones sin recapitulación al abrir este espacio de trabajo, una llamada a la IA escribe una recapitulación breve a partir de la transcripción. Nunca se ejecuta durante una reunión, usa {{model}} y le envía la transcripción de esa reunión. Las reuniones que ya tienen un resumen se dejan como están. Una recapitulación que falló no se reintenta hasta que cambie la transcripción, vuelvas a examinar o elijas Reintentar. El chat lee primero las recapitulaciones cuando busca en muchas reuniones.",
-    "recapFailed_one": "Falló {{count}} recapitulación.",
-    "recapFailed_many": "Fallaron {{count}} recapitulaciones.",
-    "recapFailed_other": "Fallaron {{count}} recapitulaciones.",
-    "recapFailedReason_one": "Falló {{count}} recapitulación: {{reason}}.",
-    "recapFailedReason_many": "Fallaron {{count}} recapitulaciones: {{reason}}.",
-    "recapFailedReason_other": "Fallaron {{count}} recapitulaciones: {{reason}}.",
-    "recapNone": "Ninguna reunión de aquí tiene todavía una recapitulación de IA.",
-    "recapCount_one": "{{count}} reunión tiene una recapitulación de IA.",
-    "recapCount_many": "{{count}} reuniones tienen una recapitulación de IA.",
-    "recapCount_other": "{{count}} reuniones tienen una recapitulación de IA.",
     "nameRequired": "Ponle un nombre.",
     "noPreset": "Sin ajuste preestablecido, usar el habitual",
     "titleGeneral": "General",
@@ -495,9 +479,6 @@
     "alsoGeneralOff": "Desactivado mientras este espacio de trabajo se mantiene separado.",
     "keepSeparate": "Mantener separado",
     "keepSeparateHint": "Impide tomar prestado en ambos sentidos y nunca se mezcla con General.",
-    "recapsLabel": "Preparar recapitulaciones con IA",
-    "modelAutomatic": "el modelo automático, {{label}}",
-    "modelCheapest": "el modelo más económico que configuraste",
     "makeDefaultIsDefault": "Las reuniones nuevas desde el atajo, la bandeja y la detección de llamadas empiezan aquí. Establece otro espacio de trabajo como predeterminado para cambiarlo.",
     "makeDefaultHint": "Las reuniones nuevas desde el atajo, la bandeja y la detección de llamadas empiezan aquí.",
     "unavailable": "Los espacios de trabajo no están disponibles ahora, así que los cambios podrían no conservarse."

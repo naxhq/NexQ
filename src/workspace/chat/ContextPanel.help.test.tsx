@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContextReport, ItemPref } from "../../lib/types";
@@ -10,10 +10,10 @@ vi.mock("../../lib/ipc", async (orig) => ({
   setChatItemPref: vi.fn().mockResolvedValue(undefined),
   setChatMeetingIncluded: vi.fn().mockResolvedValue(undefined),
   listChatItemPrefs: vi.fn().mockResolvedValue([]),
-  // the 10 newest meetings are the recaps that always go: m1 is the newest, "old" the eleventh
+  // the 10 newest meetings send their summary (or an extract) every time: m1 is the newest and has a summary, "old" the eleventh has none
   listWorkspaceMeetings: vi.fn().mockResolvedValue({
     meetings: [
-      { id: "m1", title: "Weekly sync", start_time: "2026-03-01T10:00:00Z" },
+      { id: "m1", title: "Weekly sync", start_time: "2026-03-01T10:00:00Z", has_summary: true },
       ...Array.from({ length: 9 }, (_, i) => ({ id: `n${i}`, title: `Sync ${i}`, start_time: `2026-02-0${i + 1}T10:00:00Z` })),
       { id: "old", title: "Old sync", start_time: "2025-01-01T10:00:00Z" },
     ],
@@ -64,14 +64,21 @@ describe("Context panel help", () => {
 
     await userEvent.setup().click(screen.getByRole("button", { name: /What the next answer will see/ }));
     // Open a layer: one row per item, each with Open, Pin and Leave out.
-    await userEvent.setup().click(screen.getByRole("button", { name: /^2 meeting recaps/ }));
-    const recaps = screen.getByRole("region", { name: "Meeting recaps sent with this question" });
-    // each recap says why it is sent: one of the 10 newest meetings, or the question matched it; and can be pinned or left out
+    await userEvent.setup().click(screen.getByRole("button", { name: /^2 meeting summaries/ }));
+    const recaps = screen.getByRole("region", { name: "Meeting summaries sent with this question" });
+    // each row says why it is sent (one of the 10 newest meetings, or the question matched it) and what is sent (its summary, or an extract when it has none); and can be pinned or left out
     expect(await within(recaps).findByText("matches your question")).toBeInTheDocument();
     expect(within(recaps).getByText("newest")).toBeInTheDocument();
+    const summary = within(recaps).getByText("summary");
+    expect(within(recaps).getByText("extract")).toBeInTheDocument();
+    const hoverer = userEvent.setup();
+    await hoverer.hover(summary);
+    expect(await screen.findByText("This meeting has a summary, so its summary is sent.")).toBeInTheDocument();
+    await hoverer.unhover(summary);
+    await waitFor(() => expect(screen.queryByText("This meeting has a summary, so its summary is sent.")).toBeNull());
     expect(within(recaps).getAllByRole("button", { name: "Pin" })).toHaveLength(2);
     expect(within(recaps).getAllByRole("button", { name: "Leave out of this chat" })).toHaveLength(2);
-    await userEvent.setup().click(within(recaps).getByRole("button", { name: "About Meeting recaps sent with this question" }));
+    await userEvent.setup().click(within(recaps).getByRole("button", { name: "About Meeting summaries sent with this question" }));
     expect(await screen.findByRole("tooltip")).toHaveTextContent(/10 newest meetings always send one/);
 
     expectHelpOnEveryControl(container, {

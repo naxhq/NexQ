@@ -363,8 +363,8 @@ describe("Switch", () => {
   it("is a switch with its state and label, toggled by Space and Enter", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
-    render(<Switch checked={false} onChange={onChange} label="Prepare recaps with AI" description="Uses your model" />);
-    const sw = screen.getByRole("switch", { name: "Prepare recaps with AI" });
+    render(<Switch checked={false} onChange={onChange} label="Write a summary after each meeting" description="Uses your model" />);
+    const sw = screen.getByRole("switch", { name: "Write a summary after each meeting" });
     expect(sw).toHaveAttribute("aria-checked", "false");
     expect(sw).toHaveAccessibleDescription("Uses your model");
     sw.focus();

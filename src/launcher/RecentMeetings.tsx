@@ -18,6 +18,8 @@ interface RecentMeetingsProps {
   workspaces?: WorkspaceSummary[];
   /** Keep a meeting out of AI, or allow it again (the context menu offers it when this is given). */
   onSetPrivate?: (meetingId: string, value: boolean) => void | Promise<void>;
+  /** Write the summary of a meeting that has none (the context menu offers it when this is given). */
+  onSummarize?: (meetingId: string) => void | Promise<void>;
 }
 
 /** Meetings grouped by when they happened: Today, Yesterday, This week, Earlier. */
@@ -32,6 +34,7 @@ export function RecentMeetings({
   empty,
   workspaces,
   onSetPrivate,
+  onSummarize,
 }: RecentMeetingsProps) {
   const t = useT("launcher");
   if (meetings.length === 0) {
@@ -72,6 +75,7 @@ export function RecentMeetings({
                 isLive={meeting.id === activeMeetingId}
                 canMove={!!workspaces && workspaces.length > 1}
                 onSetPrivate={onSetPrivate}
+                onSummarize={onSummarize}
                 workspace={workspaces ? (isUnfiledHome(meeting.workspace_id) ? NOT_FILED : workspaces.find((w) => w.id === (meeting.workspace_id ?? "general"))) : undefined}
               />
             ))}

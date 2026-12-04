@@ -597,10 +597,10 @@ async fn live_on_another_server_or_on_an_api_does_not_hold_a_local_run() {
 async fn notes_and_brief_on_an_api_wait_for_live_but_chat_and_memory_do_not() {
     let r = Arc::new(rig());
     let live = r.gate.enter();
-    for purpose in [AiPurpose::Chat, AiPurpose::Memory, AiPurpose::Recap] {
+    for purpose in [AiPurpose::Chat, AiPurpose::Memory] {
         r.runs.run(req(purpose, "openai", "m", "x"), None).await.unwrap();
     }
-    assert_eq!(r.api.calls().len(), 3, "user-facing runs go through");
+    assert_eq!(r.api.calls().len(), 2, "user-facing runs go through");
 
     let before = r.api.calls().len();
     let task = tokio::spawn({

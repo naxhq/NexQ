@@ -9,7 +9,6 @@
     "live": "En direct",
     "kept": "Conservée. {{text}}",
     "summary": "Résumé",
-    "recap": "Récapitulatif IA",
     "deleteQuestion": "Supprimer ?",
     "confirmDelete": "Confirmer la suppression",
     "cancelDelete": "Annuler la suppression",
@@ -28,10 +27,11 @@
       "people": "Personnes qui ont pris la parole : {{count}}.",
       "live": "Cette réunion est en cours d'enregistrement. Sélectionnez-la pour y revenir.",
       "summary": "Cette réunion a un résumé. Ouvrez-la pour le lire, le copier ou l'exporter.",
-      "recap": "Un court récapitulatif que NexQ a rédigé pour que les conversations puissent utiliser cette réunion. Ouvrez la réunion pour le lire ou rédiger un résumé complet.",
       "inPerson": "Enregistrée dans une pièce avec un seul micro, et non un appel sur cet ordinateur.",
-      "private": "Gardée hors de l'IA. Les conversations de l'espace de travail et les récapitulatifs n'utilisent pas cette réunion. Faites un clic droit pour autoriser de nouveau l'IA."
-    }
+      "private": "Gardée hors de l'IA. Les conversations de l'espace de travail et les résumés automatiques n'utilisent pas cette réunion. Faites un clic droit pour autoriser de nouveau l'IA.",
+      "summarize": "Rédige le résumé de cette réunion avec votre modèle d'IA, sans l'ouvrir. La transcription est envoyée à ce modèle."
+    },
+    "summarize": "Résumer"
   },
   "import": {
     "form": {

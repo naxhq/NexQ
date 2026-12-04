@@ -1100,6 +1100,12 @@ pub async fn generate_assist(
     // An automatic summary of a finished meeting runs beside the user's own
     // questions: it does not take the foreground slot, so none of them is refused.
     let background = background.unwrap_or(false) && mode == "MeetingSummary" && past_meeting_id.is_some();
+    // ... and never for a meeting kept out of AI (its own Summary tab asks first and does not run in the background).
+    if let (true, Some(id)) = (background, past_meeting_id.as_deref()) {
+        if crate::ai_privacy::state_refuses_unattended_summary(&state, true, id) {
+            return Err(crate::ai_privacy::REFUSAL.to_string());
+        }
+    }
     // The user's transcript scope (`scope` names the session scope below).
     let user_scope = scope;
     // Transcript lines the user picked: looked up in the snapshot by id and put in

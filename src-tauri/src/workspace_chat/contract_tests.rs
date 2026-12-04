@@ -190,8 +190,6 @@ fn result_get_index_status() {
         passages: 120,
         skipped: vec![SkippedFile { folder_id: "f1".into(), path: "big.pdf".into(), reason: "Too large to read".into() }],
         last_indexed_at: Some(1_700_000_000_000),
-        ai_recaps: 2,
-        ai_recaps_failed: RecapFailures { count: 1, reason: Some("The model did not answer in time".into()) },
         folders: vec![FolderIndexInfo { folder_id: "f1".into(), files: 638, indexed_at: Some(1_700_000_000_000) }],
     };
     assert_contract!("get_index_status_result", s);
@@ -214,14 +212,7 @@ fn result_chat_crud() {
 }
 
 #[test]
-fn result_meeting_recap() {
-    let r = MeetingRecap { text: "Budget talk. The budget was agreed at 5k.".into(), model: None, created_at: 1_700_000_000_000 };
-    assert_contract!("get_meeting_recap_result", Some(r));
-    assert_contract!("get_meeting_recap_none_result", Option::<MeetingRecap>::None);
-}
-
-#[test]
-fn result_workspace_meeting_rows_say_whether_they_have_a_recap() {
+fn result_workspace_meeting_rows() {
     let row = crate::db::meetings::MeetingSummary {
         id: "m1".into(),
         title: "Planning".into(),
@@ -233,7 +224,6 @@ fn result_workspace_meeting_rows_say_whether_they_have_a_recap() {
         audio_mode: "online".into(),
         ai_scenario: "team_meeting".into(),
         workspace_id: "w1".into(),
-        has_recap: true,
         keep_forever: false,
         ai_private: false,
     };
@@ -282,9 +272,6 @@ fn command_arguments() {
     assert_contract!("count_unfiled_meetings", json!({}));
     // the meetings filed in no workspace: the same list command with the scope id "unfiled"
     assert_contract!("list_workspace_meetings_unfiled", json!({ "id": "unfiled", "query": null, "limit": 50, "offset": 0 }));
-    assert_contract!("retry_recaps", json!({ "workspaceId": "w1" }));
-    assert_contract!("get_meeting_recap", json!({ "meetingId": "m1" }));
-    assert_contract!("delete_meeting_recap", json!({ "meetingId": "m1" }));
     assert_contract!("cancel_workspace_request", json!({ "requestId": "ask-1" }));
     assert_contract!("save_answer_to_library", json!({ "messageId": 5, "title": "Budget decision", "text": "We agreed to cap the budget at 40k." }));
 }

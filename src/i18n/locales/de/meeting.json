@@ -49,7 +49,7 @@
     "aiPrivate": "Von der KI fernhalten",
     "aiPrivateTip": "Dieses Meeting nie an eine KI senden",
     "aiPrivateOnTip": "Von der KI ferngehalten. Klicken, damit die KI dieses Meeting wieder nutzen darf.",
-    "aiPrivateHelp": "Wenn aktiv, werden Transkript, Zusammenfassung und Rückblick dieses Meetings nie an eine KI gesendet: nicht in Chats, Rückblicken, Gedächtnisvorschlägen oder anderen KI-Apps. Auf diesem PC lässt es sich weiterhin durchsuchen. Beim Einschalten wird auch der von der KI geschriebene Rückblick entfernt.",
+    "aiPrivateHelp": "Wenn aktiv, werden Transkript, Zusammenfassung und Auszug dieses Meetings nie an eine KI gesendet: nicht in Chats, automatischen Zusammenfassungen, Gedächtnisvorschlägen oder anderen KI-Apps. Auf diesem PC lässt es sich weiterhin durchsuchen. Seine Zusammenfassung wird nicht von selbst geschrieben; der Tab Zusammenfassung fragt vorher nach.",
     "aiPrivateFailed": "„Von der KI fernhalten“ konnte nicht geändert werden. Versuchen Sie es erneut."
   },
   "tabs": {
@@ -111,10 +111,13 @@
     "copy": "Kopieren",
     "export": "Exportieren",
     "none": "Noch keine Zusammenfassung",
-    "noneHint": "Erstellen Sie eine KI-Zusammenfassung aus dem Transkript",
+    "noneHint": "NexQ schreibt mit Ihrem KI-Modell eine Zusammenfassung aus dem Transkript",
     "generate": "Zusammenfassung erstellen",
     "copied": "In die Zwischenablage kopiert",
-    "copyFailed": "Kopieren in die Zwischenablage nicht möglich"
+    "copyFailed": "Kopieren in die Zwischenablage nicht möglich",
+    "summarize": "Zusammenfassen",
+    "tryAgain": "Erneut versuchen",
+    "autoFailed": "Die Zusammenfassung konnte nicht erstellt werden: {{reason}}"
   },
   "notes": {
     "title": "Notizen",
@@ -223,16 +226,6 @@
       "ready": "Aufgaben extrahieren"
     }
   },
-  "recap": {
-    "label": "KI-Rückblick",
-    "heading": "KI-Rückblick, {{date}}",
-    "delete": "Löschen",
-    "dialogTitle": "Diesen Rückblick löschen?",
-    "dialogBody": "Für dieses Meeting wird er nicht erneut geschrieben. Ihr Transkript bleibt unberührt.",
-    "dialogConfirm": "Rückblick löschen",
-    "deleteFailed": "Der Rückblick konnte nicht gelöscht werden: {{error}}",
-    "note": "Ein kurzer Rückblick, den NexQ im Hintergrund geschrieben hat, damit Chats dieses Meeting nutzen können. Er ist schreibgeschützt. Schreiben Sie eine vollständige Zusammenfassung, wenn Sie eine möchten."
-  },
   "translations": {
     "title": "Übersetzungen",
     "coverage": "{{done}} / {{total}}",
@@ -252,7 +245,8 @@
     "bookmarkSuggest": "Bittet Ihr KI-Modell, die markierenswerten Momente auszuwählen. Sie entscheiden, welche Sie behalten.",
     "bookmarkAccept": "Fügt diesen Moment zu Ihren Lesezeichen hinzu.",
     "bookmarkDismiss": "Entfernt diesen Vorschlag. Es wird nichts hinzugefügt.",
-    "bookmarkDelete": "Entfernt dieses Lesezeichen. Die Transkriptzeile bleibt."
+    "bookmarkDelete": "Entfernt dieses Lesezeichen. Die Transkriptzeile bleibt.",
+    "tryAgainSummary": "Schreibt die Zusammenfassung noch einmal aus dem Transkript. Von selbst wird nichts erneut versucht."
   },
   "speakersTab": {
     "saveName": "Namen speichern",

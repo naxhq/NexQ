@@ -9,16 +9,16 @@ export type ContextStrategy = "full" | "ladder";
 
 /**
  * The legend's two groups, and what each lists. Always sent: the instructions and memory, notes and files
- * (small ones go in whole), the conversation and the recaps of the meetings. Searched when you ask: the
+ * (small ones go in whole), the conversation and the summaries of the meetings. Searched when you ask: the
  * meeting transcripts, folders and tools, of which only what matches the question is sent (a tool only when
  * it is used).
  *
  * Meetings are in both groups, as two entries, because they are both. When the workspace does not all fit,
- * every question carries a recap of the 10 newest meetings and of the meetings that match it (solid, always
+ * every question carries a summary of the 10 newest meetings and of the meetings that match it (solid, always
  * sent), and the full transcripts are searched (dotted, never counted until something matches). When
  * everything fits, the meetings are sent whole and are one entry under Always sent, with nothing to search.
  */
-export type LegendKey = "instructions" | "recaps" | "meetings" | "transcripts" | "documents" | "folders" | "conversation" | "tools";
+export type LegendKey = "instructions" | "summaries" | "meetings" | "transcripts" | "documents" | "folders" | "conversation" | "tools";
 
 export interface LegendEntry {
   key: LegendKey;
@@ -31,7 +31,7 @@ export function legendGroups(strategy: ContextStrategy = "ladder"): { sent: Lege
   return {
     sent: [
       entry("instructions", "instructions"),
-      full ? entry("meetings", "meetings") : entry("recaps", "meetings"),
+      full ? entry("meetings", "meetings") : entry("summaries", "meetings"),
       entry("documents", "documents"),
       entry("conversation", "conversation"),
     ],
@@ -42,29 +42,29 @@ export function legendGroups(strategy: ContextStrategy = "ladder"): { sent: Lege
 const layerName = (layer: ContextLayer) => i18n.t(`context:voiceprint.layers.${layer}`);
 
 /**
- * What a bar of a layer is called. Meetings sent while the question searches are recaps, so one of their bars is a
- * "meeting recap" and not a bare "meeting"; when everything fits they are the meetings themselves, sent whole.
+ * What a bar of a layer is called. Meetings sent while the question searches send summaries, so one of their bars is a
+ * "meeting summary" and not a bare "meeting"; when everything fits they are the meetings themselves, sent whole.
  */
 export function contextLayerLabel(layer: ContextLayer, strategy: ContextStrategy = "ladder"): string {
-  return layer === "meetings" && strategy !== "full" ? i18n.t("context:voiceprint.layers.meetingRecap") : layerName(layer);
+  return layer === "meetings" && strategy !== "full" ? i18n.t("context:voiceprint.layers.meetingSummary") : layerName(layer);
 }
 
-/** The name of a legend entry ("Meeting recaps", "Meeting transcripts", else the layer's own name). */
+/** The name of a legend entry ("Meeting summaries", "Meeting transcripts", else the layer's own name). */
 export function legendLabel(key: LegendKey, layer: ContextLayer): string {
-  if (key === "recaps") return i18n.t("context:voiceprint.layers.recaps");
+  if (key === "summaries") return i18n.t("context:voiceprint.layers.summaries");
   if (key === "transcripts") return i18n.t("context:voiceprint.layers.transcripts");
   return layerName(layer);
 }
 
-/** What a searched layer is called where it says what is searched: for the meetings, their transcripts (their recaps are sent). */
+/** What a searched layer is called where it says what is searched: for the meetings, their transcripts (their summaries are sent). */
 export function searchedLabel(layer: ContextLayer): string {
   return layer === "meetings" ? i18n.t("context:voiceprint.layers.transcripts") : layerName(layer);
 }
 
-/** Several bars of one kind, in plain words: "10 meeting recaps", "3 documents". */
+/** Several bars of one kind, in plain words: "10 meeting summaries", "3 documents". */
 export function groupNoun(layer: ContextLayer, count: number, strategy: ContextStrategy = "ladder"): string {
   const noun =
-    layer === "meetings" ? (strategy === "full" ? "meetings" : "meetingRecaps") : layer === "documents" ? "documents" : layer === "folders" ? "files" : layer === "instructions" ? "instructionItems" : "items";
+    layer === "meetings" ? (strategy === "full" ? "meetings" : "meetingSummaries") : layer === "documents" ? "documents" : layer === "folders" ? "files" : layer === "instructions" ? "instructionItems" : "items";
   return i18n.t(`context:voiceprint.context.nouns.${noun}`, { count });
 }
 
@@ -301,13 +301,13 @@ export function legendText(layer: ContextLayer, sent: number, info: ContextLayer
 }
 
 /**
- * What the legend says of an entry. The meeting recaps say how many and how big; the meeting transcripts say how
+ * What the legend says of an entry. The meeting summaries say how many and how big; the meeting transcripts say how
  * much there is to search ("347k indexed"); every other entry reads as `legendText`.
  */
 export function legendEntryText(key: LegendKey, layer: ContextLayer, sent: number, count: number, info: ContextLayerInfo | undefined): string {
-  if (key === "recaps") {
-    if (count > 0) return i18n.t("context:voiceprint.legend.recapsSize", { count: formatNumber(count), tokens: formatTokens(sent) });
-    // Their sizes are not known yet (the preview is still loading): say how many meetings there are, never a number of recaps.
+  if (key === "summaries") {
+    if (count > 0) return i18n.t("context:voiceprint.legend.summariesSize", { count: formatNumber(count), tokens: formatTokens(sent) });
+    // Their sizes are not known yet (the preview is still loading): say how many meetings there are, never a number of summaries.
     if (info && info.sources > 0) return i18n.t("context:voiceprint.legend.poolMeetings", { count: info.sources });
     return i18n.t("context:voiceprint.legend.none");
   }

@@ -111,7 +111,7 @@ export interface Meeting {
   recording_layout?: RecordingLayout;
   /** Pinned with "Keep": retention never removes or trims it. Sent only when true. */
   keep_forever?: boolean;
-  /** Kept out of AI: never sent to any model (chats, recaps, suggestions, other AI apps). Sent only when true. */
+  /** Kept out of AI: never sent to any model (chats, summaries, suggestions, other AI apps). Sent only when true. */
   ai_private?: boolean;
   /** Set when retention deleted the transcript ("Transcript removed after 1 month"). */
   transcript_removed_note?: string;
@@ -191,8 +191,6 @@ export interface MeetingSummary {
   /** Home workspace ("general" when absent). */
   workspace_id?: string;
   speaker_count?: number;
-  /** An AI-written recap exists (workspace meeting lists only). */
-  has_recap?: boolean;
   /** Pinned with "Keep" (sent only when true). */
   keep_forever?: boolean;
   /** Kept out of AI: never sent to any model (sent only when true). */
@@ -1810,8 +1808,6 @@ export interface WorkspaceItem {
 export interface WorkspaceDetail extends WorkspaceSummary {
   /** Added to the AI instructions after the custom instructions. */
   instructions: string;
-  /** "Prepare recaps with AI" (off by default). */
-  recaps_with_ai: boolean;
   /** "Suggest after meetings" for memory (off by default). */
   suggest_memory: boolean;
   /** The live brief runs in this workspace's meetings (off by default). */
@@ -1835,7 +1831,6 @@ export interface WorkspaceInput {
 
 export type WorkspacePatch = Partial<WorkspaceInput> & {
   pinned?: boolean;
-  recaps_with_ai?: boolean;
   suggest_memory?: boolean;
   brief_enabled?: boolean;
 };
@@ -1926,10 +1921,6 @@ export interface IndexStatus {
   passages: number;
   skipped: SkippedFile[];
   last_indexed_at: number | null;
-  /** Meetings whose recap the AI wrote ("Prepare recaps with AI"); absent from older backends. */
-  ai_recaps?: number;
-  /** Recaps that failed, with the latest short reason; not tried again until the transcript changes or you rescan. */
-  ai_recaps_failed?: { count: number; reason: string | null };
   /** Each folder of the workspace: its indexed files and when it was last updated; absent from older backends. */
   folders?: FolderIndexInfo[];
 }
@@ -1966,7 +1957,7 @@ export interface ContextBar {
   pinned: boolean;
   /** false = found but cut by the budget. */
   included: boolean;
-  /** Meeting recaps only: why this one is sent. "recent" = one of the 10 newest, "matched" = the question's words are in its transcript. */
+  /** Meeting summaries only: why this one is sent. "recent" = one of the 10 newest, "matched" = the question's words are in its transcript. */
   why?: "recent" | "matched";
 }
 
@@ -2459,13 +2450,6 @@ export interface DbProblem {
   /** Where the file is. */
   path: string;
   backups: DbBackup[];
-}
-
-/** get_meeting_recap: the recap the AI wrote for a meeting; model is null when it was not recorded. */
-export interface MeetingRecap {
-  text: string;
-  model: string | null;
-  created_at: number;
 }
 
 // == Vocabulary (src-tauri/src/vocabulary.rs: Usage) ==
