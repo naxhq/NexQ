@@ -1,3 +1,4 @@
+import { backendTextNow } from "./backendMessage";
 import { useToastStore, type ToastType } from "../stores/toastStore";
 import i18n from "../i18n";
 import type { AudioCaptureStatus, CaptureSide } from "./types";
@@ -63,7 +64,7 @@ export function createCaptureStatusHandler(toasts: CaptureToasts = storeToasts) 
         clearTimer(side);
         wasLost[side] = true;
         noticeUp[side] = true;
-        toasts.sticky(stickyKey(side), status.message, "warning");
+        toasts.sticky(stickyKey(side), backendTextNow(status), "warning");
         return;
       }
       case "recovered": {
@@ -73,7 +74,7 @@ export function createCaptureStatusHandler(toasts: CaptureToasts = storeToasts) 
         delete noticeUp[side];
         delete wasLost[side];
         if (status.message) {
-          toasts.show(switchKey(side), status.message, "info");
+          toasts.show(switchKey(side), backendTextNow(status), "info");
         } else if (hadNotice) {
           toasts.show(switchKey(side), backText(side), "info");
         }

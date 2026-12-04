@@ -93,7 +93,7 @@ describe("file import diagnostic messages", () => {
       .toBe("1 couldn't be read. The library needs a restart. Quit NexQ from the tray menu, then open it again.");
   });
   it("suggests a fresh export when the PDF parser stopped", () => {
-    expect(describeAdd(0, 1, 0, "The PDF parser stopped unexpectedly. Try a new export or a text file."))
+    expect(describeAdd(0, 1, 0, { error: "The PDF reader stopped unexpectedly.", code: "library.parserStopped", kind: "PDF" }))
       .toBe("1 couldn't be read. The PDF reader stopped on this file. Export a fresh PDF or use a text file instead.");
   });
   it("adds no hint for an error it does not know, or when nothing failed", () => {

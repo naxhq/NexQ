@@ -5,6 +5,7 @@ import { useContextStore } from "../stores/contextStore";
 import { useRagStore } from "../stores/ragStore";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { messageOf } from "../lib/plainError";
+import { backendMessageOf } from "../lib/backendMessage";
 import i18n from "../i18n";
 
 export const SUPPORTED_EXTENSIONS = ["pdf", "txt", "md", "docx"] as const;
@@ -27,7 +28,8 @@ export function supportedPaths(paths: string[]): { ok: string[]; skipped: string
 
 export interface AddResult {
   added: number;
-  failed: Array<{ path: string; error: string }>;
+  /** `code` and `kind` are the backend's code for the failure ("library.parserStopped") and what it names ("PDF"), when it sent one. */
+  failed: Array<{ path: string; error: string; code?: string; kind?: string }>;
 }
 
 
@@ -48,7 +50,9 @@ export async function addFilesToWorkspace(paths: string[], workspaceId: string):
         void useRagStore.getState().autoIndexFile(resource.id);
       }
     } catch (e) {
-      result.failed.push({ path, error: messageOf(e) });
+      const coded = backendMessageOf(e);
+      const kind = coded?.params.kind;
+      result.failed.push({ path, error: messageOf(e), code: coded?.code, kind: typeof kind === "string" ? kind : undefined });
     }
   }
   if (result.added > 0) await useWorkspaceStore.getState().refresh();

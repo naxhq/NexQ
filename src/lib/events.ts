@@ -212,6 +212,9 @@ export interface STTConnectionStatusEvent {
   party: string;
   status: string; // "connecting", "connected", "error", "disconnected", "reconnecting", "paused" (muted)
   message?: string;
+  /** The code of `message` in the "backend" catalog and its values (see backendMessage.ts), when NexQ worded it. */
+  code?: string;
+  params?: Record<string, unknown>;
 }
 
 export interface STTDebugEvent {

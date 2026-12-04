@@ -4,7 +4,7 @@ import { HelpCircle, Sparkles, Check, Clock, X } from "lucide-react";
 import { onQuestionDetected, onTranscriptFinal, onTranscriptUpdate } from "../lib/events";
 import { runUserAction } from "../lib/userAction";
 import {
-  REFUSED, answerRunning, autoAnswerRunning, decideTurnStep, inTurn, logAutoAnswer, runYourAction, sameQuestion,
+  isRefused, answerRunning, autoAnswerRunning, decideTurnStep, inTurn, logAutoAnswer, runYourAction, sameQuestion,
   stopAutoAnswer,
 } from "../lib/autoAnswer";
 import { useTranscriptStore } from "../stores/transcriptStore";
@@ -98,7 +98,7 @@ function startAutoAnswer(question: DetectedQuestion, segmentId: string | undefin
   const requestId = crypto.randomUUID();
   const done = runUserAction("Assist", question.text, { requestId }).catch((err) => {
     // Refused: an answer started elsewhere in the meantime.
-    if (!String(err).includes(REFUSED)) return;
+    if (!isRefused(err)) return;
     const now = useQuestionStore.getState();
     now.holdBack(segmentId, question.text);
     if (now.autoAnswer?.requestId === requestId) now.setAutoAnswer(null);
@@ -227,7 +227,7 @@ export function QuestionDetector() {
     runYourAction("Assist", question.text).catch((err) => {
       // No answer came, so it stays a card to click.
       useQuestionStore.getState().holdBack(question.segmentId, question.text);
-      showToast(String(err).includes(REFUSED) ? t("questions.stillRunning") : t("questions.generateFailed"), "error");
+      showToast(isRefused(err) ? t("questions.stillRunning") : t("questions.generateFailed"), "error");
     });
   }, [questions, t]);
 

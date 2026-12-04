@@ -102,6 +102,9 @@ export interface Meeting {
   workspace_id?: string;
   /** Only in the answer of `start_meeting`, when the meeting was filed somewhere other than asked. */
   workspace_notice?: string;
+  /** The code of `workspace_notice` in the "backend" catalog and its values. */
+  workspace_notice_code?: string;
+  workspace_notice_params?: Record<string, unknown>;
   speakers?: SpeakerIdentity[];
   bookmarks?: MeetingBookmark[];
   topic_sections?: TopicSection[];
@@ -812,6 +815,9 @@ export interface AudioCaptureStatus {
   state: CaptureState;
   device: string;
   message: string;
+  /** The code of `message` in the "backend" catalog and its values (see backendMessage.ts); absent for a message with none. */
+  code?: string;
+  params?: Record<string, unknown>;
 }
 
 /**
@@ -1448,6 +1454,9 @@ export interface CalendarFeedStatus {
   last_updated: string | null;
   /** What went wrong at the last read; the old events stay. */
   error: string | null;
+  /** The code of `error` in the "backend" catalog and its values, so the line reads in the user's language. */
+  error_code?: string | null;
+  error_params?: Record<string, unknown> | null;
   events: number;
 }
 
@@ -1537,6 +1546,8 @@ export interface UpdateDownloadProgress {
 
 export interface UpdateDownloadFailed {
   message: string;
+  code?: string;
+  params?: Record<string, unknown>;
 }
 
 /** Frontend-only event: updater preferences changed in some window. */

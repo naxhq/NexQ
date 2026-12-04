@@ -67,15 +67,19 @@ export function useTauriFileDrop(
  * What to do about the first file that could not be read, when the backend's
  * error is one we know (the backend's messages are English text).
  */
-function failureHint(firstError?: string): string | null {
-  if (!firstError) return null;
-  if (firstError.includes("poisoned lock")) return i18n.t("context:context.upload.restartHint");
-  if (firstError.includes("PDF parser stopped unexpectedly")) return i18n.t("context:context.upload.pdfHint");
+function failureHint(first?: string | FirstFailure): string | null {
+  if (!first) return null;
+  if (typeof first === "string") return first.includes("poisoned lock") ? i18n.t("context:context.upload.restartHint") : null;
+  if (first.code === "app.busy") return i18n.t("context:context.upload.restartHint");
+  if (first.code === "library.parserStopped" && first.kind === "PDF") return i18n.t("context:context.upload.pdfHint");
   return null;
 }
 
+/** The first file that could not be read: its text and, when the backend sent one, its code (see `AddResult`). */
+type FirstFailure = { error?: string; code?: string; kind?: string };
+
 /** Says what a drop or a pick did, in one line (null when nothing needs saying). */
-export function describeAdd(added: number, failed: number, skipped: number, firstError?: string): string | null {
+export function describeAdd(added: number, failed: number, skipped: number, firstError?: string | FirstFailure): string | null {
   const parts: string[] = [];
   if (failed > 0) parts.push(i18n.t("context:context.upload.failed", { count: failed }));
   if (skipped > 0) parts.push(i18n.t("context:context.upload.skipped", { count: skipped }));
@@ -110,7 +114,7 @@ export function FileUpload({ workspaceId: given, className, compact = false }: {
       const { ok, skipped } = supportedPaths(paths);
       setBusy(true);
       const result = await addFilesToWorkspace(ok, workspaceId);
-      setMessage(describeAdd(result.added, result.failed.length, skipped.length, result.failed[0]?.error));
+      setMessage(describeAdd(result.added, result.failed.length, skipped.length, result.failed[0]));
     } catch (e) {
       setMessage(e instanceof Error ? e.message : String(e));
     } finally {

@@ -13,12 +13,15 @@ import { requestToggles } from "../stores/assistSourcesStore";
 import type { ImageAttachment, SelectionAbout, TurnSignal } from "./types";
 import { useQuestionStore, type AutoAnswerRef } from "../stores/questionStore";
 import { useStreamStore } from "../stores/streamStore";
+import { isBackendCode } from "./backendMessage";
 
 /** Longest wait for a stopped answer to let go before the next one starts. */
 export const RELEASE_WAIT_MS = 2000;
 
-/** What the backend says when another answer is already running. */
-export const REFUSED = "Generation already in progress";
+/** Is this what the backend answers when another answer is already running? (It sends the code, not the words.) */
+export function isRefused(err: unknown): boolean {
+  return isBackendCode(err, "ai.generationRunning");
+}
 
 /** The same words, whatever the punctuation or case ("…first" and "…first?"). */
 export function sameQuestion(a: string | null | undefined, b: string | null | undefined): boolean {

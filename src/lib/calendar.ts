@@ -1,3 +1,4 @@
+import { backendTextNow } from "./backendMessage";
 import i18n from "../i18n";
 import type { CalendarFeedStatus, NextCalendarEvent } from "./types";
 
@@ -13,10 +14,13 @@ function sameDay(a: Date, b: Date): boolean {
 }
 
 /** "Last updated 10:42", or the problem when the last read failed ("Couldn't reach the calendar"). */
-export function feedStatusLine(feed: Pick<CalendarFeedStatus, "last_updated" | "error">): string {
+export function feedStatusLine(feed: Pick<CalendarFeedStatus, "last_updated" | "error" | "error_code" | "error_params">): string {
   const when = feed.last_updated ? new Date(feed.last_updated) : null;
   const updated = when && !Number.isNaN(when.getTime()) ? say("status.updated", { time: clock(when) }) : null;
-  if (feed.error) return updated ? say("status.withError", { error: feed.error, updated }) : feed.error;
+  if (feed.error) {
+    const error = feed.error_code ? backendTextNow({ code: feed.error_code, params: feed.error_params ?? {}, message: feed.error }) : feed.error;
+    return updated ? say("status.withError", { error, updated }) : error;
+  }
   return updated ?? say("status.reading");
 }
 

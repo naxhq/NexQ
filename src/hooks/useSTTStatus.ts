@@ -3,6 +3,7 @@ import type { UnlistenFn } from "@tauri-apps/api/event";
 import { onSTTConnectionStatus, type STTConnectionStatusEvent } from "../lib/events";
 import { showToast } from "../stores/toastStore";
 import i18n from "../i18n";
+import { backendTextNow } from "../lib/backendMessage";
 
 export function useSTTStatus() {
   const connectedRef = useRef<Set<string>>(new Set());
@@ -17,7 +18,7 @@ export function useSTTStatus() {
         console.log("[STT Status]", event);
 
         if (event.status === "error" && event.message) {
-          showToast(i18n.t("app:sttStatus.error", { party: event.party, message: event.message }), "error");
+          showToast(i18n.t("app:sttStatus.error", { party: event.party, message: backendTextNow(event) }), "error");
         } else if (event.status === "connected") {
           const key = `${event.provider}_${event.party}`;
           if (!connectedRef.current.has(key)) {

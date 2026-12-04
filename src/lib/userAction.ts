@@ -20,7 +20,7 @@ export function actionLabel(mode: string): string {
 
 /**
  * Resolves once the answer has finished (or was stopped); rejects when it
- * couldn't start, e.g. "Generation already in progress". `requestId` lets the
+ * couldn't start (the code "ai.generationRunning" when another answer is running). `requestId` lets the
  * caller name the request, to stop exactly this one later.
  */
 export async function runUserAction(

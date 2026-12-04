@@ -96,17 +96,6 @@
   ],
   "logic": [
     {
-      "file": "lib/autoAnswer.ts",
-      "match": "Generation already in progress",
-      "reason": "The backend sends exactly this sentence and the app matches on it (String(err).includes(REFUSED))."
-    },
-    {
-      "file": "context/FileUpload.tsx",
-      "kind": "prose",
-      "match": "PDF parser stopped unexpectedly",
-      "reason": "The backend sends this sentence (guard_pdf_parser in context/mod.rs) and the app matches on it to add the advice from the catalog (context:context.upload.pdfHint); it is not shown as is."
-    },
-    {
       "file": "lib/cliAgents.ts",
       "match": "Uses a key from this PC",
       "reason": "The backend sends this as the model description and the app compares against it to group OpenCode models; it is not shown as is."
