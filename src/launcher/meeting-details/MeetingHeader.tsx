@@ -53,6 +53,8 @@ export function MeetingHeader({
   const [savingPrivacy, setSavingPrivacy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const activeMeetingId = useMeetingStore((s) => s.activeMeeting?.id);
+  // A meeting is kept out of AI after it ends: while it runs, the notes, the brief and Assist work on it.
+  const waitsForEnd = meeting.id === activeMeetingId && !aiPrivate;
   const loadRecentMeetings = useMeetingStore((s) => s.loadRecentMeetings);
 
   useEffect(() => {
@@ -103,7 +105,7 @@ export function MeetingHeader({
   }, [kept, meeting.id, loadRecentMeetings]);
 
   const toggleAiPrivate = useCallback(async () => {
-    if (savingPrivacy) return;
+    if (savingPrivacy || waitsForEnd) return;
     setSavingPrivacy(true);
     try {
       await setMeetingAiPrivate(meeting.id, !aiPrivate);
@@ -113,7 +115,7 @@ export function MeetingHeader({
     } finally {
       setSavingPrivacy(false);
     }
-  }, [aiPrivate, meeting.id, savingPrivacy]);
+  }, [aiPrivate, meeting.id, savingPrivacy, waitsForEnd]);
 
   const handleCancelEdit = useCallback(() => {
     setEditTitle(meeting.title);
@@ -203,14 +205,15 @@ export function MeetingHeader({
             </button>
           </Tooltip>
           <span className="inline-flex items-center">
-            <Tooltip content={t(aiPrivate ? "header.aiPrivateOnTip" : "header.aiPrivateTip")}>
+            <Tooltip content={t(waitsForEnd ? "header.aiPrivateLiveTip" : aiPrivate ? "header.aiPrivateOnTip" : "header.aiPrivateTip")}>
               <button
                 type="button"
                 role="switch"
                 aria-checked={aiPrivate}
+                aria-disabled={waitsForEnd || undefined}
                 disabled={savingPrivacy}
                 onClick={() => void toggleAiPrivate()}
-                className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors ui-focus cursor-pointer disabled:opacity-60 ${
+                className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors ui-focus cursor-pointer disabled:opacity-60 ${waitsForEnd ? "opacity-60" : ""} ${
                   aiPrivate ? "bg-primary/10 text-primary hover:bg-primary/15" : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                 }`}
               >

@@ -2,7 +2,7 @@ import { BookmarkPlus, Loader2 } from "lucide-react";
 import { showToast } from "../stores/toastStore";
 import { cn } from "../lib/utils";
 import { useMemoryStore } from "./memoryStore";
-import { Button, ConfirmDialog, Dialog } from "../ui";
+import { Button, ConfirmDialog, Dialog, Tooltip } from "../ui";
 import { useConfigStore } from "../stores/configStore";
 import { aiSend } from "../lib/privateSend";
 import { useState } from "react";
@@ -40,10 +40,14 @@ export function SuggestFromMeeting({ meetingId, workspaceId = "general", classNa
   if (isUnfiledHome(workspaceId)) {
     return (
       <>
-        <Button variant="ghost" disabled aria-describedby="suggest-unfiled-why" className={cn(className)}>
-          <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
-          {t("memory.suggestFromMeeting.button")}
-        </Button>
+        <Tooltip content={t("memory.suggestFromMeeting.fileFirst")}>
+          <span className="inline-flex">
+            <Button variant="ghost" disabled aria-describedby="suggest-unfiled-why" className={cn(className)}>
+              <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("memory.suggestFromMeeting.button")}
+            </Button>
+          </span>
+        </Tooltip>
         <span id="suggest-unfiled-why" className="sr-only">
           {t("memory.suggestFromMeeting.fileFirst")}
         </span>
@@ -53,13 +57,17 @@ export function SuggestFromMeeting({ meetingId, workspaceId = "general", classNa
 
   return (
     <>
-      <Button variant="ghost" onClick={() => (aiPrivate ? setAsking(true) : void click())} disabled={running} aria-busy={running} className={cn(className)}>
-        {running ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />}
-        {running && mine ? t("memory.suggestFromMeeting.reading") : t("memory.suggestFromMeeting.button")}
-      </Button>
-      <Button variant="ghost" onClick={() => setChoosing(true)} className={cn(className)} aria-label={t("memory.suggestFromMeeting.modelFor", { model: describeModel(model.value) })}>
-        {t("memory.suggestFromMeeting.model")}
-      </Button>
+      <Tooltip content={t("memory.suggestFromMeeting.help")}>
+        <Button variant="ghost" onClick={() => (aiPrivate ? setAsking(true) : void click())} disabled={running} aria-busy={running} className={cn(className)}>
+          {running ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />}
+          {running && mine ? t("memory.suggestFromMeeting.reading") : t("memory.suggestFromMeeting.button")}
+        </Button>
+      </Tooltip>
+      <Tooltip content={t("memory.suggestFromMeeting.modelHelp")}>
+        <Button variant="ghost" onClick={() => setChoosing(true)} className={cn(className)} aria-label={t("memory.suggestFromMeeting.modelFor", { model: describeModel(model.value) })}>
+          {t("memory.suggestFromMeeting.model")}
+        </Button>
+      </Tooltip>
       <ConfirmDialog
         open={asking}
         title={t("meeting:container.privateAsk.ai.title")}

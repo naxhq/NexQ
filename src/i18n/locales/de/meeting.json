@@ -65,8 +65,9 @@
     "aiPrivate": "Von der KI fernhalten",
     "aiPrivateTip": "Wird nie von selbst an die KI gesendet. Wenn Sie etwas starten, das KI braucht, fragt NexQ vorher nach.",
     "aiPrivateOnTip": "Von der KI ferngehalten. Wird nie von selbst an die KI gesendet. Wenn Sie etwas starten, das KI braucht, fragt NexQ vorher nach. Klicken, damit die KI dieses Meeting wieder nutzen darf.",
-    "aiPrivateHelp": "Wird nie von selbst an die KI gesendet. Wenn Sie etwas starten, das KI braucht, fragt NexQ vorher nach. Das gilt für Fragen zum Meeting, seine Zusammenfassung, Aufgaben und Lesezeichen-Vorschläge sowie für das Übersetzen oder das Transkribieren der Aufnahme mit einem Cloud-Dienst. Chats im Arbeitsbereich, automatische Zusammenfassungen, Gedächtnisvorschläge und andere KI-Apps nutzen es nie. Auf diesem PC lässt es sich weiterhin durchsuchen.",
-    "aiPrivateFailed": "„Von der KI fernhalten“ konnte nicht geändert werden. Versuchen Sie es erneut."
+    "aiPrivateHelp": "Wird nie von selbst an die KI gesendet. Wenn Sie etwas starten, das KI braucht, fragt NexQ vorher nach. Das gilt für Fragen zum Meeting, seine Zusammenfassung, Aufgaben, Lesezeichen- und Gedächtnisvorschläge, das Aktualisieren der Notizen sowie für das Übersetzen oder das Transkribieren der Aufnahme mit einem Cloud-Dienst. Auch das Speichern in einem Bibliotheksordner, den Ihre KI-Chats lesen, wird erst nach Rückfrage ausgeführt. Chats im Arbeitsbereich, automatische Zusammenfassungen, automatische Gedächtnisvorschläge und andere KI-Apps nutzen es nie. Auf diesem PC lässt es sich weiterhin durchsuchen.",
+    "aiPrivateFailed": "„Von der KI fernhalten“ konnte nicht geändert werden. Versuchen Sie es erneut.",
+    "aiPrivateLiveTip": "Sie können ein Meeting von der KI fernhalten, sobald es beendet ist."
   },
   "tabs": {
     "sections": "Meeting-Bereiche",
@@ -87,7 +88,12 @@
       "findingActions": "Aufgaben werden gesucht",
       "extractActions": "Aufgaben extrahieren",
       "findingBookmarks": "Lesezeichen werden gesucht",
-      "suggestBookmarks": "Lesezeichen vorschlagen"
+      "suggestBookmarks": "Lesezeichen vorschlagen",
+      "help": {
+        "summary": "Schreibt die Zusammenfassung dieses Meetings mit Ihrem KI-Modell. Das Transkript wird an dieses Modell gesendet.",
+        "actions": "Findet die Aufgaben in diesem Meeting mit Ihrem KI-Modell. Das Transkript wird an dieses Modell gesendet.",
+        "bookmarks": "Schlägt mit Ihrem KI-Modell Lesezeichen für die wichtigen Momente dieses Meetings vor. Das Transkript wird an dieses Modell gesendet."
+      }
     }
   },
   "export": {

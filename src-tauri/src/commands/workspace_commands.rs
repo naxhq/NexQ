@@ -987,6 +987,10 @@ pub async fn move_meeting(meeting_id: String, workspace_id: String, state: State
 /// the brief, other AI apps). Turning it on ends the sessions that could read it at once.
 #[command]
 pub async fn set_meeting_ai_private(meeting_id: String, private: bool, state: State<'_, AppState>, app: AppHandle) -> Result<(), String> {
+    // A meeting is kept out of AI after it ends: while it runs, the notes, the brief and Assist work on it.
+    if crate::ai_privacy::state_refuses_private_while_live(&state, &meeting_id, private) {
+        return Err(crate::ai_privacy::LIVE_REFUSAL.to_string());
+    }
     let touched = |conn: &Connection| delete_touch(conn, &meeting_id);
     let home = change_and_restart(&state, &app, touched, || {
         let db = state.database.as_ref().ok_or_else(|| "Database not initialized".to_string())?;

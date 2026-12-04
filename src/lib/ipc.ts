@@ -1697,8 +1697,9 @@ export async function notetakerStart(meetingId: string): Promise<void> {
 export async function notetakerStop(meetingId: string): Promise<void> {
   return invoke("notetaker_stop", { meetingId });
 }
-export async function notetakerUpdateNow(meetingId: string): Promise<void> {
-  return invoke("notetaker_update_now", { meetingId });
+export async function notetakerUpdateNow(meetingId: string, confirmPrivate?: boolean): Promise<void> {
+  // The yes is sent only after the window asked about a meeting kept out of AI.
+  return invoke("notetaker_update_now", { meetingId, ...(confirmPrivate ? { confirmPrivate: true } : {}) });
 }
 /** "Keep going": adds the same amount to the cap. */
 /** Pause the automatic runs (the meeting goes on). Rejects with the reason when it cannot. */
@@ -1725,8 +1726,8 @@ export async function notetakerDismissMoved(meetingId: string): Promise<void> {
 export async function briefDismissMoved(meetingId: string): Promise<void> {
   return invoke("brief_dismiss_moved", { meetingId });
 }
-export async function notetakerContinue(meetingId: string): Promise<void> {
-  return invoke("notetaker_continue", { meetingId });
+export async function notetakerContinue(meetingId: string, confirmPrivate?: boolean): Promise<void> {
+  return invoke("notetaker_continue", { meetingId, ...(confirmPrivate ? { confirmPrivate: true } : {}) });
 }
 /** The run's true state now (a reopened window reads this, then follows the events). */
 export async function getNotetakerState(meetingId: string): Promise<NotetakerState> {

@@ -372,10 +372,17 @@ impl LiveRuntimes {
     /// "Update now": never a silent no-op. With no actor (after Stop, or never
     /// started) it starts one when it may, or says why it cannot.
     pub fn notetaker_update_now(&self, meeting_id: &str) -> Result<(), String> {
+        self.notetaker_update_now_asked(meeting_id, false)
+    }
+
+    /// [`Self::notetaker_update_now`] as the window calls it: `confirm_private` is true only after the window
+    /// asked about a meeting kept out of AI and the person said yes. Without it a private meeting is refused.
+    pub fn notetaker_update_now_asked(&self, meeting_id: &str, confirm_private: bool) -> Result<(), String> {
+        self.needs_ok(meeting_id, confirm_private)?;
         if !self.notes_alive(meeting_id) {
             if (self.deps.live_meeting)().as_deref() != Some(meeting_id) {
                 // the meeting is over: update from the saved transcript
-                return self.update_ended(meeting_id);
+                return self.update_ended(meeting_id, confirm_private);
             }
             self.notetaker_start(meeting_id)?;
         }
@@ -392,6 +399,14 @@ impl LiveRuntimes {
             return Err("Nothing new to add since the last update".into());
         }
         self.notes_cmd(meeting_id, NotesCmd::Manual);
+        Ok(())
+    }
+
+    /// A meeting kept out of AI is sent to the notes model only after the person said yes in the window.
+    fn needs_ok(&self, meeting_id: &str, confirm_private: bool) -> Result<(), String> {
+        if !confirm_private && self.deps.db.meeting_ai_private(meeting_id) {
+            return Err(crate::ai_privacy::NEEDS_OK.to_string());
+        }
         Ok(())
     }
 
@@ -415,7 +430,8 @@ impl LiveRuntimes {
     /// notes never covered, until it is covered, the limit is reached or a run fails. The limit
     /// applies (the larger of the saved one and the settings'), it is refused while another
     /// meeting is live (it never competes with a live meeting) and says why when it cannot run.
-    fn update_ended(&self, meeting_id: &str) -> Result<(), String> {
+    fn update_ended(&self, meeting_id: &str, confirm_private: bool) -> Result<(), String> {
+        self.needs_ok(meeting_id, confirm_private)?;
         if let Some(live) = (self.deps.live_meeting)() {
             if live != meeting_id {
                 return Err("Another meeting is live right now. Update these notes after it ends".into());
@@ -487,6 +503,13 @@ impl LiveRuntimes {
     }
 
     pub fn notetaker_continue(&self, meeting_id: &str) -> Result<(), String> {
+        self.notetaker_continue_asked(meeting_id, false)
+    }
+
+    /// [`Self::notetaker_continue`] with the person's yes for a meeting kept out of AI (see `notetaker_update_now_asked`).
+    pub fn notetaker_continue_asked(&self, meeting_id: &str, confirm_private: bool) -> Result<(), String> {
+        // refused before the limit is raised, so a "no" changes nothing
+        self.needs_ok(meeting_id, confirm_private)?;
         if self.notes_alive(meeting_id) {
             self.notes_cmd(meeting_id, NotesCmd::KeepGoing);
             return Ok(());
@@ -501,7 +524,7 @@ impl LiveRuntimes {
         let base = self.notetaker_settings().cap;
         let raised = stored.cap.max(base).max(stored.tokens_used) + base;
         self.deps.db.save_notes(meeting_id, &stored.doc, &stored.status, stored.tokens_used, raised)?;
-        self.update_ended(meeting_id)
+        self.update_ended(meeting_id, confirm_private)
     }
 
     /// The person saw the "moved online" line of the notes or the brief.

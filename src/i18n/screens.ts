@@ -63,7 +63,7 @@ export const SCREENS = {
   wizard: { entry: "components/wizard/FirstRunWizard.tsx", namespaces: ["wizard", "audio", "overlay", "settings-cli"] },
   updateDialog: { entry: "components/UpdateDialog.tsx", namespaces: [] },
   starPrompt: { entry: "components/StarPrompt.tsx", namespaces: [] },
-  selectionToolbar: { entry: "components/SelectionToolbar.tsx", namespaces: [] },
+  selectionToolbar: { entry: "components/SelectionToolbar.tsx", namespaces: ["meeting"] },
   resizeHandles: { entry: "overlay/OverlayResizeHandles.tsx", namespaces: [] },
   demoPicker: { entry: "demo/DemoPicker.tsx", namespaces: [] },
   demoBadge: { entry: "demo/DemoBadge.tsx", namespaces: [] },

@@ -1646,6 +1646,44 @@ async fn a_private_meeting_is_read_for_memory_only_when_a_person_asked_and_said_
     assert_eq!(h.fake.count(AiPurpose::Memory), 1);
 }
 
+#[tokio::test]
+async fn update_and_keep_going_on_the_notes_of_a_private_meeting_need_the_yes_of_the_person() {
+    let h = harness();
+    let m = seed_ended(&h, 300);
+    { let c = h.conn.lock().unwrap(); crate::ai_privacy::set_private(&c, &m, true).unwrap(); }
+    let cap_before = h.rt.deps().db.load_notes(&m).unwrap().cap;
+    // without the yes (a call from nowhere, or a window that did not ask): refused, nothing sent, nothing changed
+    assert_eq!(h.rt.notetaker_update_now(&m).unwrap_err(), crate::ai_privacy::NEEDS_OK);
+    assert_eq!(h.rt.notetaker_update_now_asked(&m, false).unwrap_err(), crate::ai_privacy::NEEDS_OK);
+    assert_eq!(h.rt.notetaker_continue(&m).unwrap_err(), crate::ai_privacy::NEEDS_OK);
+    assert_eq!(h.rt.notetaker_continue_asked(&m, false).unwrap_err(), crate::ai_privacy::NEEDS_OK);
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert_eq!(h.fake.count(AiPurpose::Notes), 0, "nothing was sent");
+    assert_eq!(h.rt.deps().db.load_notes(&m).unwrap().cap, cap_before, "a no does not raise the limit");
+    // after the window asked and the person said yes
+    h.rt.notetaker_update_now_asked(&m, true).unwrap();
+    until("the notes model was used", || h.fake.count(AiPurpose::Notes) >= 1).await;
+    // the same for Keep going on an ended meeting that stopped at its limit
+    let h2 = harness();
+    let m2 = seed_ended(&h2, 300);
+    { let c = h2.conn.lock().unwrap(); crate::ai_privacy::set_private(&c, &m2, true).unwrap(); }
+    let doc = h2.rt.deps().db.load_notes(&m2).unwrap().doc;
+    h2.rt.deps().db.save_notes(&m2, &doc, "cap_reached", 120_000, 120_000).unwrap();
+    assert_eq!(h2.rt.notetaker_continue_asked(&m2, false).unwrap_err(), crate::ai_privacy::NEEDS_OK);
+    assert_eq!(h2.rt.deps().db.load_notes(&m2).unwrap().cap, 120_000);
+    h2.rt.notetaker_continue_asked(&m2, true).unwrap();
+    assert!(h2.rt.deps().db.load_notes(&m2).unwrap().cap > 120_000, "the yes raised the limit");
+    until("the notes model was used", || h2.fake.count(AiPurpose::Notes) >= 1).await;
+}
+
+#[tokio::test]
+async fn a_meeting_that_is_not_private_updates_without_any_yes() {
+    let h = harness();
+    let m = seed_ended(&h, 300);
+    h.rt.notetaker_update_now(&m).unwrap();
+    until("the notes model was used", || h.fake.count(AiPurpose::Notes) >= 1).await;
+}
+
 fn set_suggest(h: &H, ws: &str, on: bool) {
     let c = h.conn.lock().unwrap();
     crate::workspace::store::update_workspace(&c, ws, crate::workspace::types::WorkspacePatch { suggest_memory: Some(on), ..Default::default() }).unwrap();

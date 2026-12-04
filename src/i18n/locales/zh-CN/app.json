@@ -163,7 +163,8 @@
   },
   "selectionToolbar": {
     "translate": "翻译",
-    "copy": "复制"
+    "copy": "复制",
+    "translateHelp": "用设置中选定的翻译服务翻译所选文字。如果文字来自不让 AI 使用的会议，且该服务是在线的，NexQ 会先询问。"
   },
   "updateToast": {
     "ready": "NexQ v{{version}} 已就绪",

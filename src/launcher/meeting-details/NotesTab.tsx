@@ -5,7 +5,8 @@ import { NotePage } from "../../live-notes/NotePage";
 import { docToMarkdown } from "../../live-notes/page";
 import { copyText } from "../../live-notes/clipboard";
 import { saveExportFile } from "../../lib/export";
-import { can, endedSentence, endedWords, inFlight, notCoveredText, runWords } from "../../live-notes/runState";
+import { aiSend, type PrivateSend } from "../../lib/privateSend";
+import { useConfigStore } from "../../stores/configStore";import { can, endedSentence, endedWords, inFlight, notCoveredText, runWords } from "../../live-notes/runState";
 import { MovedOnlineLine } from "../../live-notes/MovedOnline";
 import { useMeetingStore } from "../../stores/meetingStore";
 import { useT } from "../../i18n";
@@ -15,10 +16,14 @@ interface NotesTabProps {
   title: string;
   /** Jump to the transcript line spoken at this meeting time (ms). */
   onJump?: (ms: number) => void;
+  /** The meeting is kept out of AI: Update and Keep going send its transcript to the notes model, so they ask first. */
+  aiPrivate?: boolean;
+  /** The container's ask-first window (it names where the text goes); runs `run` at once when the meeting is not private. */
+  askFirst?: (run: () => void, send?: PrivateSend | null) => void;
 }
 
 /** The notes of a meeting, set as a page. Editable; copy or save as Markdown. */
-export function NotesTab({ meetingId, title, onJump }: NotesTabProps) {
+export function NotesTab({ meetingId, title, onJump, aiPrivate = false, askFirst }: NotesTabProps) {
   const t = useT("meeting");
   const store = useLiveNotesStore;
   const { doc, undoStack } = store((s) => s.entries[meetingId] ?? EMPTY_ENTRY);
@@ -28,6 +33,9 @@ export function NotesTab({ meetingId, title, onJump }: NotesTabProps) {
   const live = useMeetingStore((s) => s.activeMeeting?.id === meetingId);
   const error = store((s) => s.error);
   const [loaded, setLoaded] = useState(false);
+  const llmProvider = useConfigStore((s) => s.llmProvider);
+  // The notes model is the one chosen for notes, or the active AI when it is on automatic.
+  const ask = (run: () => void) => (askFirst ? askFirst(run, aiSend(settings?.provider ?? llmProvider)) : run());
 
   useEffect(() => {
     let off: (() => void) | null = null;
@@ -75,7 +83,7 @@ export function NotesTab({ meetingId, title, onJump }: NotesTabProps) {
           type="button"
           className="rs-tool rs-tool-solid"
           disabled={empty}
-          onClick={() => void saveExportFile({ defaultName: t("notes.fileName", { title: title || t("notes.fileNameFallback") }), extension: "md", filterLabel: t("notes.markdownFilter"), content: markdown })}
+          onClick={() => void saveExportFile({ defaultName: t("notes.fileName", { title: title || t("notes.fileNameFallback") }), extension: "md", filterLabel: t("notes.markdownFilter"), content: markdown, aiPrivate })}
         >
           <Download className="h-3 w-3" aria-hidden />
           {t("notes.saveAsFile")}
@@ -99,12 +107,12 @@ export function NotesTab({ meetingId, title, onJump }: NotesTabProps) {
           {!live && (can(run, "update") || can(run, "keep_going") || inFlight(run)) && (
             <div className="rs-notice-actions">
               {(can(run, "update") || inFlight(run)) && (
-                <button type="button" className="rs-tool rs-tool-solid" disabled={inFlight(run)} onClick={() => void store.getState().updateNow(meetingId)}>
+                <button type="button" className="rs-tool rs-tool-solid" disabled={inFlight(run)} onClick={() => ask(() => void store.getState().updateNow(meetingId, aiPrivate))}>
                   {inFlight(run) ? t("notes.updating") : t("notes.update")}
                 </button>
               )}
               {can(run, "keep_going") && (
-                <button type="button" className="rs-tool" onClick={() => void store.getState().keepGoing(meetingId)}>
+                <button type="button" className="rs-tool" onClick={() => ask(() => void store.getState().keepGoing(meetingId, aiPrivate))}>
                   {t("notes.keepGoing")}
                 </button>
               )}

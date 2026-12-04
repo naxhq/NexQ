@@ -187,7 +187,7 @@ describe("MeetingCard status badges", () => {
 
 describe("MeetingCard right-click menu", () => {
   const props = () => ({ onSelect: vi.fn(), onDelete: vi.fn(), onRename: vi.fn(), onToggleFavorite: vi.fn(), onSetPrivate: vi.fn() });
-  function setupMenu(extra: Partial<MeetingSummary> = {}, over: Partial<ReturnType<typeof props> & { onSummarize: () => void }> = {}, isFavorite = false) {
+  function setupMenu(extra: Partial<MeetingSummary> = {}, over: Partial<ReturnType<typeof props> & { onSummarize: () => void; isLive: boolean }> = {}, isFavorite = false) {
     const p = { ...props(), ...over };
     render(
       <>
@@ -239,6 +239,16 @@ describe("MeetingCard right-click menu", () => {
     setupMenu(extra, {}, fav);
     await userEvent.hover(screen.getByRole("menuitem", { name }));
     expect(await screen.findByRole("tooltip")).toHaveTextContent(text);
+  });
+
+  it("waits for the end of a live meeting: Keep out of AI is off and says why", async () => {
+    const { p } = setupMenu({}, { isLive: true });
+    const item = screen.getByRole("menuitem", { name: "Keep out of AI" });
+    expect(item).toHaveAttribute("aria-disabled", "true");
+    await userEvent.hover(item);
+    await waitFor(() => expect(screen.getAllByRole("tooltip").map((x) => x.textContent)).toContain("You can keep a meeting out of AI after it ends."));
+    fireEvent.click(item);
+    expect(p.onSetPrivate).not.toHaveBeenCalled();
   });
 
   it("explains Allow AI on hover", async () => {

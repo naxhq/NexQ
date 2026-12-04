@@ -253,7 +253,9 @@
       "waiting_many": "{{count}} sugestões aguardando na memória deste espaço de trabalho",
       "waiting_other": "{{count}} sugestões aguardando na memória deste espaço de trabalho",
       "nothingNew": "Nada novo para lembrar foi encontrado nesta reunião",
-      "failed": "Não foi possível obter sugestões: {{error}}"
+      "failed": "Não foi possível obter sugestões: {{error}}",
+      "help": "Lê esta reunião com o seu modelo de IA e sugere fatos para lembrar neste espaço de trabalho. Eles ficam esperando na Memória até você salvá-los ou descartá-los. Se a reunião estiver fora da IA, o NexQ pergunta antes.",
+      "modelHelp": "Escolha o modelo de IA que lê as reuniões para as sugestões de memória."
     }
   },
   "voiceprint": {
@@ -303,9 +305,9 @@
       "poolTools_other": "{{count}} ferramentas",
       "summariesSize": "{{count}} · {{tokens}}",
       "summariesTip": "O resumo de cada uma das suas 10 reuniões mais recentes e das reuniões mais antigas que correspondem à pergunta, enviado a cada pergunta. Uma reunião sem resumo envia, no lugar, um extrato curto da transcrição.",
-      "summariesHelp": "Quando tudo cabe, tudo é enviado inteiro. Quando não cabe, cada pergunta leva as instruções, a memória, os itens fixados, as notas pequenas e o resumo de cada uma das suas 10 reuniões mais recentes, mais o de qualquer reunião mais antiga cuja transcrição tenha palavras da sua pergunta (uma pesquisa por palavras-chave neste PC, sem IA). Uma reunião sem resumo envia, no lugar, um extrato curto da transcrição: título, data, termos-chave e algumas linhas. Os resumos ocupam no máximo 30% do espaço que sobra. Fixe uma reunião para enviar a transcrição inteira, deixe-a fora para ignorá-la neste chat ou marque-a como privada para mantê-la fora da IA em todo lugar.",
+      "summariesHelp": "Quando tudo cabe, tudo é enviado inteiro. Quando não cabe, cada pergunta leva as instruções, a memória, os itens fixados, as notas pequenas e o resumo de cada uma das suas 10 reuniões mais recentes, mais o de qualquer reunião mais antiga cuja transcrição tenha palavras da sua pergunta (uma pesquisa por palavras-chave neste PC, sem IA). Uma reunião sem resumo envia, no lugar, um extrato curto da transcrição: título, data, termos-chave e algumas linhas. Os resumos ocupam no máximo 30% do espaço que sobra. Fixe uma reunião para enviar a transcrição inteira, deixe-a fora para ignorá-la neste chat ou marque-a como privada para que nunca seja enviada à IA por conta própria.",
       "listTip": "Uma lista das suas reuniões com a data e uma linha de resumo, enviada a cada pergunta.",
-      "listHelp": "O agente de assinatura começa por esta lista: cada reunião com seu arquivo, data, duração e uma linha do resumo. Ele mesmo abre as transcrições completas quando a sua pergunta precisa delas, então elas não gastam nada do orçamento de tokens até lá. Fixe uma reunião para enviar a transcrição inteira, deixe-a de fora para ignorá-la neste chat ou marque-a como privada para mantê-la fora da IA em todo lugar."
+      "listHelp": "O agente de assinatura começa por esta lista: cada reunião com seu arquivo, data, duração e uma linha do resumo. Ele mesmo abre as transcrições completas quando a sua pergunta precisa delas, então elas não gastam nada do orçamento de tokens até lá. Fixe uma reunião para enviar a transcrição inteira, deixe-a de fora para ignorá-la neste chat ou marque-a como privada para que nunca seja enviada à IA por conta própria."
     },
     "context": {
       "label": "O que a resposta viu",
@@ -367,7 +369,7 @@
       "privateLine_many": "{{count}} de reuniões fora da IA",
       "privateLine_other": "{{count}} reuniões fora da IA",
       "privateLabel": "Fora da IA",
-      "privateHelp": "Uma reunião marcada como privada nunca é enviada a nenhuma IA: nem em chats, resumos, sugestões ou outros aplicativos de IA. Você ainda pode encontrá-la com a pesquisa deste PC. Desative na página da reunião.",
+      "privateHelp": "Uma reunião marcada como privada nunca é enviada à IA por conta própria. Se você iniciar algo que precise de IA, o NexQ pergunta antes. Os chats do espaço de trabalho e os resumos automáticos nunca a usam. Você ainda pode encontrá-la com a pesquisa deste PC. Desative na página da reunião.",
       "whyMatched": "corresponde à sua pergunta",
       "whyRecent": "uma das 10 mais recentes"
     },

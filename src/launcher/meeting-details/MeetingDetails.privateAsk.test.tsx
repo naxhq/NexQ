@@ -97,6 +97,14 @@ describe("a meeting kept out of AI: what you start asks first", () => {
     expect(mocked.called("translate_segments")[0].args).not.toHaveProperty("confirmPrivate");
   });
 
+  it("marks the page of a private meeting, so selecting its text can ask before translating", async () => {
+    await open(true);
+    expect(document.querySelector("[data-ai-private]")).not.toBeNull();
+    cleanup();
+    await open(false);
+    expect(document.querySelector("[data-ai-private]")).toBeNull();
+  });
+
   it("asks nothing for a meeting that is not private", async () => {
     const mocked = await open(false);
     await userEvent.click(screen.getByRole("button", { name: "translate line" }));

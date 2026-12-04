@@ -165,7 +165,8 @@
   },
   "selectionToolbar": {
     "translate": "Übersetzen",
-    "copy": "Kopieren"
+    "copy": "Kopieren",
+    "translateHelp": "Übersetzt den markierten Text mit dem in den Einstellungen gewählten Übersetzungsdienst. Stammt der Text aus einem von der KI ferngehaltenen Meeting und ist der Dienst online, fragt NexQ vorher nach."
   },
   "updateToast": {
     "ready": "NexQ v{{version}} ist bereit",
