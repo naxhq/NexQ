@@ -32,6 +32,10 @@ export interface TruncatedTextProps
   as?: ElementType;
   /** Lines to keep before cutting (1 by default). */
   lines?: 1 | 2 | 3;
+  /** Called with whether the text is cut now (and when that changes), for a caller that shows the full text in its own tip. */
+  onCutChange?: (cut: boolean) => void;
+  /** Draws no tip of its own: the caller's tip (around the whole row, so keyboard focus gets it too) shows the text, using `onCutChange`. */
+  bare?: boolean;
 }
 
 /**
@@ -40,7 +44,7 @@ export interface TruncatedTextProps
  * way (`min-w-0 flex-1`, `max-w-*`): it never sets one. The classes are joined as they are, not merged
  * (tailwind-merge would drop the app's own `text-meta` size next to a text colour).
  */
-export function TruncatedText({ text, as = "span", lines = 1, className, children, innerRef, tip, ...rest }: TruncatedTextProps) {
+export function TruncatedText({ text, as = "span", lines = 1, className, children, innerRef, tip, onCutChange, bare = false, ...rest }: TruncatedTextProps) {
   const ref = useRef<HTMLElement | null>(null);
   const setRef = useCallback(
     (el: HTMLElement | null) => {
@@ -51,6 +55,11 @@ export function TruncatedText({ text, as = "span", lines = 1, className, childre
     [innerRef],
   );
   const [cut, setCut] = useState(false);
+  const onCutChangeRef = useRef(onCutChange);
+  onCutChangeRef.current = onCutChange;
+  useEffect(() => {
+    onCutChangeRef.current?.(cut);
+  }, [cut]);
 
   const measure = useCallback(() => {
     const el = ref.current;
@@ -67,6 +76,7 @@ export function TruncatedText({ text, as = "span", lines = 1, className, childre
   }, [measure, cut]);
 
   const clamp = lines === 1 ? "truncate" : lines === 2 ? "line-clamp-2" : "line-clamp-3";
+  if (bare) return createElement(as, { ...rest, ref: setRef, className: clsx(clamp, className) }, children ?? text);
   return (
     <Tooltip content={tip ? (cut ? <><span className="block">{text}</span><span className="mt-1 block text-muted-foreground">{tip}</span></> : tip) : text} disabled={!cut && !tip}>
       {createElement(as, { ...rest, ref: setRef, className: clsx(clamp, className) }, children ?? text)}

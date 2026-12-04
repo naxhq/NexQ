@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactElement } from "react";
 import { useRovingRows } from "./roving";
 import { Archive, BarChart3, Inbox, LayoutList, MoreHorizontal, Pin, Plus, MessagesSquare } from "lucide-react";
 import { Menu, Tooltip, IconButton } from "../ui";
@@ -21,6 +21,31 @@ function MiniBars({ className }: { className?: string }) {
         <rect key={i} x={i * 4 + 0.5} y={12 - h} width="3" height={h} rx="1" fill="currentColor" />
       ))}
     </svg>
+  );
+}
+
+/**
+ * One tip around a whole rail row (so keyboard focus gets it too). The row's label is a bare `TruncatedText`
+ * that reports whether it is cut: then the tip starts with the full label and adds the help under it, so
+ * only one bubble ever shows.
+ */
+function CutTip({ text, help, children }: { text: string; help: string; children: (onCutChange: (cut: boolean) => void) => ReactElement }) {
+  const [cut, setCut] = useState(false);
+  return (
+    <Tooltip
+      content={
+        cut ? (
+          <>
+            <span className="block">{text}</span>
+            <span className="mt-1 block text-muted-foreground">{help}</span>
+          </>
+        ) : (
+          help
+        )
+      }
+    >
+      {children(setCut)}
+    </Tooltip>
   );
 }
 
@@ -187,7 +212,8 @@ export function WorkspaceRail({
         {unfiled > 0 && (
           // Always in view, not at the end of the scrolling list.
           <div className="shrink-0 px-2 pb-1">
-            <Tooltip content={t("rail.notFiledHelp")}>
+            <CutTip text={t("rail.notFiled")} help={t("rail.notFiledHelp")}>
+            {(onCutChange) => (
             <button
               type="button"
               data-rove-row
@@ -199,10 +225,11 @@ export function WorkspaceRail({
               )}
             >
               <Inbox className="h-[18px] w-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
-              <TruncatedText text={t("rail.notFiled")} className="ui-body min-w-0 flex-1 font-medium" />
+              <TruncatedText bare onCutChange={onCutChange} text={t("rail.notFiled")} className="ui-body min-w-0 flex-1 font-medium" />
               <span className="ui-meta tabular-nums text-muted-foreground">{unfiled}</span>
             </button>
-            </Tooltip>
+            )}
+            </CutTip>
           </div>
         )}
         {archivedCount > 0 && (
@@ -218,7 +245,8 @@ export function WorkspaceRail({
         )}
         {/* Not a workspace: its own section under a rule. An accent icon tile and a few bars, so it is found without being mistaken for one. */}
         <div className="shrink-0 border-t border-border/70 px-2 py-1.5">
-          <Tooltip content={t("rail.help")}>
+          <CutTip text={t("rail.stats")} help={t("rail.help")}>
+            {(onCutChange) => (
             <button
               type="button"
               data-rove-row
@@ -232,10 +260,11 @@ export function WorkspaceRail({
               <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-md bg-primary/15 text-primary transition-colors group-hover/stats:bg-primary/25">
                 <BarChart3 className="h-3 w-3" aria-hidden="true" />
               </span>
-              <TruncatedText text={t("rail.stats")} className="ui-body min-w-0 flex-1 font-medium" />
+              <TruncatedText bare onCutChange={onCutChange} text={t("rail.stats")} className="ui-body min-w-0 flex-1 font-medium" />
               <MiniBars className="text-primary/60 transition-colors group-hover/stats:text-primary" />
             </button>
-          </Tooltip>
+            )}
+          </CutTip>
         </div>
       </nav>
       {open && <MeetingList workspace={open} onOpenMeeting={onOpenMeeting} query={meetingQuery} onQueryChange={onMeetingQuery} />}

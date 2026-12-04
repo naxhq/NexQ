@@ -31,7 +31,11 @@
       "private": "Never sent to AI on its own. If you start something that needs AI, NexQ asks first. Workspace chats and automatic summaries never use this meeting. Right-click it to allow AI again.",
       "summarize": "Write the summary of this meeting with your AI model, without opening it. It sends the transcript to that model.",
       "keepOutOfAi": "Keep this meeting out of AI. It is then never sent to AI on its own, and NexQ asks first if you start something that needs AI.",
-      "allowAi": "Let AI use this meeting again: in workspace chats, summaries and other AI apps."
+      "allowAi": "Let AI use this meeting again: in workspace chats, summaries and other AI apps.",
+      "open": "Opens this meeting: its transcript, summary and chat.",
+      "rename": "Changes the title of this meeting. Press Enter to save, or Escape to cancel.",
+      "addFavorite": "Pins this meeting to your favorites so you can find it quickly.",
+      "removeFavorite": "Takes this meeting out of your favorites. The meeting itself stays."
     },
     "summarize": "Summarize"
   },

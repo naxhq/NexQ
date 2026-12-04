@@ -229,6 +229,18 @@ describe("MeetingCard right-click menu", () => {
     expect(await screen.findByRole("tooltip")).toHaveTextContent(/never sent to AI on its own, and NexQ asks first if you start something that needs AI/);
   });
 
+  it.each([
+    ["Open meeting", {}, false, /transcript, summary and chat/],
+    ["Rename", {}, false, /Changes the title of this meeting/],
+    ["Add to favorites", {}, false, /Pins this meeting to your favorites/],
+    ["Remove from favorites", {}, true, /Takes this meeting out of your favorites/],
+    ["Delete meeting", {}, false, /Removes this meeting with its transcript and summary from this PC/],
+  ] as Array<[string, Partial<MeetingSummary>, boolean, RegExp]>)("explains %s on hover", async (name, extra, fav, text) => {
+    setupMenu(extra, {}, fav);
+    await userEvent.hover(screen.getByRole("menuitem", { name }));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(text);
+  });
+
   it("explains Allow AI on hover", async () => {
     setupMenu({ ai_private: true });
     await userEvent.hover(screen.getByRole("menuitem", { name: "Allow AI" }));

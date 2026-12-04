@@ -31,7 +31,11 @@
       "private": "Nunca se envía a la IA por sí sola. Si inicias algo que necesita IA, NexQ pregunta antes. Los chats del espacio de trabajo y los resúmenes automáticos nunca usan esta reunión. Haz clic derecho para permitir la IA de nuevo.",
       "summarize": "Escribe el resumen de esta reunión con tu modelo de IA, sin abrirla. Envía la transcripción a ese modelo.",
       "keepOutOfAi": "Mantener esta reunión fuera de la IA. Después no se envía nunca a la IA por sí sola, y NexQ pregunta antes si inicias algo que necesita IA.",
-      "allowAi": "La IA puede volver a usar esta reunión: en los chats del espacio de trabajo, los resúmenes y otras aplicaciones de IA."
+      "allowAi": "La IA puede volver a usar esta reunión: en los chats del espacio de trabajo, los resúmenes y otras aplicaciones de IA.",
+      "open": "Abre esta reunión con su transcripción, su resumen y su chat.",
+      "rename": "Cambia el título de esta reunión. Pulsa Intro para guardar o Escape para cancelar.",
+      "addFavorite": "Fija esta reunión en tus favoritos para encontrarla rápido.",
+      "removeFavorite": "Quita esta reunión de tus favoritos. La reunión no se borra."
     },
     "summarize": "Resumir"
   },

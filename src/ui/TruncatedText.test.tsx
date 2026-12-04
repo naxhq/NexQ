@@ -105,6 +105,30 @@ describe("TruncatedText with styled content and help", () => {
     render(<TruncatedText as="button" text="Rename" innerRef={ref} />);
     expect(ref.current).toBe(screen.getByRole("button", { name: "Rename" }));
   });
+
+  it("tells the caller whether the text is cut", () => {
+    layout(300, 100);
+    const seen = vi.fn();
+    render(<TruncatedText text="A much longer title than the box can hold" onCutChange={seen} />);
+    expect(seen).toHaveBeenLastCalledWith(true);
+    cleanup();
+    vi.restoreAllMocks();
+    layout(100, 100);
+    const fits = vi.fn();
+    render(<TruncatedText text="Fits" onCutChange={fits} />);
+    expect(fits).toHaveBeenLastCalledWith(false);
+  });
+
+  it("draws no tip of its own when it is bare (the caller's tip says the text)", () => {
+    layout(300, 100);
+    const seen = vi.fn();
+    render(<TruncatedText bare text="A much longer title than the box can hold" onCutChange={seen} />);
+    fireEvent.mouseEnter(screen.getByText("A much longer title than the box can hold"));
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(screen.getByText("A much longer title than the box can hold").className).toContain("truncate");
+    expect(seen).toHaveBeenLastCalledWith(true);
+  });
 });
 
 describe("Layouts that must not run out of their box", () => {

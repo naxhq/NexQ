@@ -48,7 +48,8 @@ interface MemoryState {
   edit: (item: MemoryRow, patch: { kind: MemoryKind; title: string; text: string }) => Promise<void>;
   forget: (item: MemoryRow) => Promise<void>;
   resolve: (item: MemoryRow, action: "save" | "dismiss", patch?: { kind?: MemoryKind; title?: string; text?: string }) => Promise<void>;
-  runSuggest: (workspaceId: string, meetingId: string) => Promise<void>;
+  /** `confirmPrivate`: the meeting is kept out of AI and the person said yes in the window. */
+  runSuggest: (workspaceId: string, meetingId: string, confirmPrivate?: boolean) => Promise<void>;
   clearSuggest: (workspaceId: string) => void;
 }
 
@@ -113,11 +114,11 @@ export const useMemoryStore = create<MemoryState>((set, get) => ({
     await get().load(item.workspace_id);
   },
 
-  runSuggest: async (workspaceId, meetingId) => {
+  runSuggest: async (workspaceId, meetingId, confirmPrivate) => {
     if (get().suggest[workspaceId]?.status === "running") return;
     set((s) => ({ suggest: { ...s.suggest, [workspaceId]: { status: "running", meetingId } } }));
     try {
-      const found = await suggestMemory(workspaceId, meetingId);
+      const found = await suggestMemory(workspaceId, meetingId, confirmPrivate);
       await get().load(workspaceId);
       const count = Array.isArray(found) ? found.length : 0;
       set((s) => ({ suggest: { ...s.suggest, [workspaceId]: count > 0 ? { status: "done", meetingId, count } : { status: "none", meetingId } } }));
