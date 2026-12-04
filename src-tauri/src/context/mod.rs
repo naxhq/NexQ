@@ -405,9 +405,10 @@ impl ContextManager {
         self.resources.push(resource);
     }
 
-    /// The library was left by a panic, so nothing it kept can be trusted: the kept copies are dropped, and a
-    /// document still `loading` (its reader may be the thing that panicked) becomes `missing`, which the person
-    /// can retry like any unreadable file (a reader that is still running sets it ready when it finishes).
+    /// The library was left by a panic. The documents and their kept copies stay as they are; the only thing
+    /// changed is that a document still `loading` (its reader may be the thing that panicked) becomes `missing`,
+    /// which the person can retry like any unreadable file (a reader that is still running sets it ready when
+    /// it finishes).
     pub fn recover_after_panic(&mut self) {
         self.touched();
         for r in self.resources.iter_mut().filter(|r| r.status == STATUS_LOADING) {
