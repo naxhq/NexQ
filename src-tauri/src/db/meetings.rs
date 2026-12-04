@@ -766,7 +766,9 @@ pub fn save_meeting_speakers(
 }
 
 /// Rename a single speaker within a meeting. A remote speaker tag
-/// ("them:S1") that has no row yet gets one, so its name persists.
+/// ("them:S1") that has no row yet gets one, so its name persists. Any other
+/// speaker that has no row (a meeting or speaker that is gone) is an error:
+/// nothing was renamed, and the caller must not say it was.
 pub fn rename_speaker(
     conn: &Connection,
     meeting_id: &str,
@@ -783,6 +785,8 @@ pub fn rename_speaker(
              VALUES (?1, ?2, ?3, ?4, 'remote_tag')",
             params![Uuid::new_v4().to_string(), meeting_id, speaker_id, new_name],
         )?;
+    } else if updated == 0 {
+        return Err(DatabaseError::NotFound(format!("speaker {speaker_id} of meeting {meeting_id}")));
     }
     Ok(())
 }
@@ -1174,8 +1178,10 @@ mod tests {
         let meeting = create_meeting(&conn, "Sync").unwrap();
         rename_speaker(&conn, &meeting.id, &remote_speaker_id("S1"), "Erin").unwrap();
         rename_speaker(&conn, &meeting.id, &remote_speaker_id("S1"), "Erin K").unwrap();
-        // Other speakers are only renamed when they exist.
-        rename_speaker(&conn, &meeting.id, "speaker_3", "Nobody").unwrap();
+        // Other speakers are only renamed when they exist: a rename that changed nothing is an error.
+        let err = rename_speaker(&conn, &meeting.id, "speaker_3", "Nobody").unwrap_err();
+        assert!(matches!(err, DatabaseError::NotFound(_)), "{err}");
+        assert!(rename_speaker(&conn, "no-such-meeting", "0", "Nobody").is_err());
         let speakers = list_meeting_speakers(&conn, &meeting.id).unwrap();
         assert_eq!(speakers.len(), 1);
         assert_eq!(
