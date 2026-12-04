@@ -94,6 +94,8 @@ pub fn check_launch(
 /// credential id. Takes up to [`CHECK_INIT_TIMEOUT`] (a hung server holds
 /// `system/init` back for [`CHECK_MCP_TIMEOUT_MS`]), then up to
 /// [`super::mcp_diagnose::DIAGNOSE_LIMIT`] more to find the cause.
+// CheckFailure carries the whole diagnosis, and every caller reads it as is; boxing it would only move the cost.
+#[allow(clippy::result_large_err)]
 pub async fn list_server_tools(
     server: &McpServer,
     secret: &(dyn Fn(&str) -> Option<String> + Sync),
@@ -105,6 +107,8 @@ pub async fn list_server_tools(
 /// `destructiveHint`) for tools it listed. The hints come from NexQ's own
 /// handshake, so a Check through the CLI runs one too; if that fails the
 /// hints are simply empty (every tool then asks).
+// CheckFailure carries the whole diagnosis, and every caller reads it as is; boxing it would only move the cost.
+#[allow(clippy::result_large_err)]
 pub async fn list_server_tools_with_hints(
     server: &McpServer,
     secret: &(dyn Fn(&str) -> Option<String> + Sync),

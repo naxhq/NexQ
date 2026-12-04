@@ -244,7 +244,7 @@ mod windows_run {
                 let status = unsafe { RegQueryValueExW(key, &name, None, None, Some(buf.as_mut_ptr()), Some(&mut bytes)) };
                 check(status, "read the login item").map(|_| {
                     let units: Vec<u16> =
-                        buf[..bytes as usize].chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+                        buf[..bytes as usize].as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
                     Some(String::from_utf16_lossy(&units).trim_end_matches('\0').to_string())
                 })
             };

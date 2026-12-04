@@ -316,7 +316,7 @@ mod tests {
 
     /// Runs `audio` through the detector window by window.
     fn classify(vad: &mut dyn Vad, audio: &[f32]) -> Vec<bool> {
-        audio.chunks_exact(WINDOW).map(|w| vad.push_window(w)).collect()
+        audio.as_chunks::<WINDOW>().0.iter().map(|w| vad.push_window(w)).collect()
     }
 
     #[test]
@@ -336,7 +336,7 @@ mod tests {
         let mut seed = 7;
         let mut vad = AdaptiveEnergyVad::new();
         let hiss = noise(WINDOW * 60, dbfs(-45.0), &mut seed);
-        let fixed_threshold_says_speech = hiss.chunks_exact(WINDOW).all(|w| {
+        let fixed_threshold_says_speech = hiss.as_chunks::<WINDOW>().0.iter().all(|w| {
             w.iter().map(|x| x * x).sum::<f32>() / WINDOW as f32 >= 1e-6
         });
         assert!(fixed_threshold_says_speech, "the regression this guards: -45 dBFS hiss is above 1e-6 power");
@@ -421,7 +421,7 @@ mod tests {
         assert_eq!(vad.state_len(), 256, "the LSTM state keeps its shape");
         // The state is carried: the same window right after other audio scores differently from a fresh model.
         let signal = voiced(WINDOW * 40);
-        let probabilities: Vec<f32> = signal.chunks_exact(WINDOW).map(|w| vad.probability(w).unwrap()).collect();
+        let probabilities: Vec<f32> = signal.as_chunks::<WINDOW>().0.iter().map(|w| vad.probability(w).unwrap()).collect();
         assert!(probabilities.iter().all(|p| (0.0..=1.0).contains(p)));
         assert_eq!(vad.state_len(), 256);
         assert!(probabilities.iter().any(|&p| p > 0.0), "inference produced no signal");

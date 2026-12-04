@@ -58,7 +58,7 @@ pub fn search_similar(
 /// Any trailing bytes that don't fill a complete f32 are ignored.
 pub fn bytes_to_f32_vec(bytes: &[u8]) -> Vec<f32> {
     bytes
-        .chunks_exact(4)
+        .as_chunks::<4>().0.iter()
         .map(|chunk| {
             let arr: [u8; 4] = [chunk[0], chunk[1], chunk[2], chunk[3]];
             f32::from_le_bytes(arr)

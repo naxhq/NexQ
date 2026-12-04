@@ -2444,7 +2444,7 @@ mod tests {
             let size = u32::from_le_bytes(wav[pos + 4..pos + 8].try_into().unwrap()) as usize;
             if &wav[pos..pos + 4] == b"data" {
                 let end = (pos + 8 + size).min(wav.len());
-                return wav[pos + 8..end].chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]])).collect();
+                return wav[pos + 8..end].as_chunks::<2>().0.iter().map(|b| i16::from_le_bytes([b[0], b[1]])).collect();
             }
             pos += 8 + size + (size & 1);
         }
