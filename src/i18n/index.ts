@@ -86,7 +86,7 @@ async function ensureCatalog(lang: string, ns: Namespace): Promise<void> {
   // Only the catalog files the build found; a saved language name is a Map key, never a property name.
   const load = otherLoaders.get(`./locales/${lang}/${ns}.json`);
   // A language with no catalog for this namespace yet still counts as loaded, so its text falls back to English.
-  i18n.addResourceBundle(lang, ns, load ? await load() : {}, true, true);
+  i18n.addResourceBundle(lang, ns, typeof load === "function" ? await load() : {}, true, true);
 }
 
 const pending = new Map<Namespace, Promise<void>>();
@@ -97,7 +97,7 @@ function loadOne(ns: Namespace): Promise<void> {
     job = (async () => {
       if (!i18n.hasResourceBundle(SOURCE_LANGUAGE, ns)) {
         const load = lazyEnglishLoaders.get(`./locales/en/${ns}.json`);
-        i18n.addResourceBundle(SOURCE_LANGUAGE, ns, load ? await load() : {}, true, true);
+        i18n.addResourceBundle(SOURCE_LANGUAGE, ns, typeof load === "function" ? await load() : {}, true, true);
       }
       await ensureCatalog(targetLanguage, ns);
     })().finally(() => pending.delete(ns));
