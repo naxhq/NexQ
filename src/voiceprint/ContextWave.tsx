@@ -72,6 +72,11 @@ export interface ContextWaveProps {
   className?: string;
 }
 
+/** A subscription agent reads the folders itself: their hover says so (the "_agent" form of the key), not "searched when you ask". */
+function agentReads(layer: ContextLayer, mode?: ContextMode): "agent" | undefined {
+  return layer === "folders" && mode === "agent" ? "agent" : undefined;
+}
+
 /** What a bar says in plain words, on hover, on focus and to a screen reader: "10 meeting summaries, 1,351 tokens". */
 function describe(seg: WaveSegment, strategy: ContextStrategy, mode?: ContextMode): string {
   const layer = contextLayerLabel(seg.layer, strategy, mode);
@@ -215,8 +220,8 @@ export function ContextWave({ bars, window: modelWindow, budget, used, estimate 
             {hints.map((h) => (
               <Tooltip key={h.layer} content={
                   h.available > 0
-                    ? t("voiceprint.context.hintTip", { layer: searchedLabel(h.layer), tokens: formatTokens(h.available) })
-                    : t("voiceprint.context.hintTipPool", { layer: searchedLabel(h.layer), pool: legendText(h.layer, 0, { layer: h.layer, available: 0, sources: h.sources, searched: true }) })
+                    ? t("voiceprint.context.hintTip", { layer: searchedLabel(h.layer), tokens: formatTokens(h.available), context: agentReads(h.layer, mode) })
+                    : t("voiceprint.context.hintTipPool", { layer: searchedLabel(h.layer), pool: legendText(h.layer, 0, { layer: h.layer, available: 0, sources: h.sources, searched: true }), context: agentReads(h.layer, mode) })
                 }>
                 <div
                   aria-hidden
@@ -471,8 +476,8 @@ function ContextList({ bars, layers, strategy, mode, onSelect }: { bars: Context
           {searched.map((l) => (
             <li key={l.layer}>
               {l.available > 0
-                ? t(l.layer === "documents" ? "voiceprint.context.searchedAll" : "voiceprint.context.searchedIndexed", { layer: searchedLabel(l.layer), tokens: formatTokens(l.available) })
-                : t("voiceprint.context.searchedPool", { layer: searchedLabel(l.layer), pool: legendText(l.layer, 0, l) })}
+                ? t(l.layer === "documents" ? "voiceprint.context.searchedAll" : "voiceprint.context.searchedIndexed", { layer: searchedLabel(l.layer), tokens: formatTokens(l.available), context: agentReads(l.layer, mode) })
+                : t("voiceprint.context.searchedPool", { layer: searchedLabel(l.layer), pool: legendText(l.layer, 0, l), context: agentReads(l.layer, mode) })}
             </li>
           ))}
         </ul>

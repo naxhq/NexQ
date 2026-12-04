@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tauri-apps/plugin-store", () => ({ load: async () => ({ get: async () => undefined, set: async () => {} }) }));
@@ -16,7 +16,7 @@ import { detailOf, item, mockBackend, seedWorkspaces, ws } from "./testUtils";
 const ACME = ws({ id: "acme", name: "Acme", is_default: false, meeting_count: 7 });
 const FOLDER = item({ workspace_id: "acme", kind: "folder", ref_id: "f1", name: "DePaul", tokens: 1_377_184 });
 
-/** What the backend's preview says for a subscription agent: one list of the meetings, and folders the agent reads itself (not searched). */
+/** What the backend's preview says for a subscription agent: one list of the meetings, and folders the agent reads itself (the backend marks them searched: in every ladder mode, as here). */
 const AGENT_PREVIEW: ContextReport = {
   strategy: "ladder",
   depth: "balanced",
@@ -33,7 +33,7 @@ const AGENT_PREVIEW: ContextReport = {
   ],
   layers: [
     { layer: "meetings", available: 412_617, sources: 7, searched: false },
-    { layer: "folders", available: 1_377_184, sources: 679, searched: false },
+    { layer: "folders", available: 1_377_184, sources: 679, searched: true },
   ],
 };
 
@@ -69,6 +69,21 @@ describe("a subscription agent's folders and meetings, before any chat", () => {
     await waitFor(() => expect(rowOf(container, /^Meeting list/)).toContain("417"));
     expect(rowOf(container, /^Folders/)).toContain("1.4M indexed · read by the agent");
     expect(rowOf(container, /^Folders/)).not.toContain("none");
+  });
+
+  it("the folder box says the agent reads it, not that it is searched when you ask", async () => {
+    writeWaveOpen(true);
+    const { container } = render(<Panel />);
+    await waitFor(() => expect(rowOf(container, /^Meeting list/)).toContain("417"));
+    const box = await waitFor(() => {
+      const el = container.querySelector<HTMLElement>('[data-wave-hint="folders"]');
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    fireEvent.mouseEnter(box);
+    const tip = await screen.findByRole("tooltip");
+    expect(tip).toHaveTextContent("read by the agent itself");
+    expect(tip).not.toHaveTextContent("searched when you ask");
   });
 
   it("shows the same words in the Context panel and over the composer: the list, not summaries", async () => {
