@@ -1,0 +1,11 @@
+{
+  "chat_id": "c1",
+  "request_id": "ask-1",
+  "step": {
+    "id": "t3",
+    "kind": "file",
+    "status": "done",
+    "target": "report.pdf",
+    "tokens": 1500
+  }
+}

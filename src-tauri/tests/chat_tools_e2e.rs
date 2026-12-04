@@ -121,6 +121,7 @@ impl Rig {
             &broker,
             Arc::new(move |chat| resolve.lock().unwrap().get(chat).cloned()),
             Arc::new(move |event, payload| sink2.lock().unwrap().push((event.to_string(), payload))),
+            Arc::new(|_chat, step| step),
         );
         let tool = |n: &str, ro: Option<bool>| McpTool {
             name: n.into(),

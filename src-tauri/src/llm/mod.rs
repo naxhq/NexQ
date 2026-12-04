@@ -9,6 +9,7 @@ pub mod openrouter_models;
 pub mod provider;
 pub mod stream_parser;
 pub mod thinking;
+pub mod tool_calls;
 
 use provider::{LLMError, LLMProvider};
 use serde::{Deserialize, Serialize};

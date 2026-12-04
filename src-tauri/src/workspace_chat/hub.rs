@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use super::provenance::Provenance;
+use super::types::ChatStep;
 use crate::ai_runs::AiRuns;
 use crate::llm::cli_agent::command::SourcesLaunch;
 use crate::llm::cli_agent::CliAgentKind;
@@ -151,6 +152,10 @@ pub struct ChatHub {
     /// The session generation (plain, with sources) a chat's session had when it last received a turn.
     session_gen: Mutex<HashMap<String, (Option<u64>, Option<u64>)>>,
     starter: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
+    /// The steps of each chat's running answer (searches, files and tools it used).
+    steps: Mutex<HashMap<String, Vec<ChatStep>>>,
+    /// Per chat: transcripts folder file name to the meeting it holds.
+    file_titles: Mutex<HashMap<String, HashMap<String, String>>>,
 }
 
 impl ChatHub {
@@ -268,6 +273,49 @@ impl ChatHub {
         self.session_gen.lock().unwrap().remove(chat_id);
         self.session_prov.lock().unwrap().remove(chat_id);
         self.fingerprints.lock().unwrap().remove(chat_id);
+        self.steps.lock().unwrap().remove(chat_id);
+        self.file_titles.lock().unwrap().remove(chat_id);
+    }
+
+    // ── steps of the running answer ──
+
+    /// A new answer starts: its steps start empty.
+    pub fn begin_steps(&self, chat_id: &str) {
+        self.steps.lock().unwrap().insert(chat_id.to_string(), Vec::new());
+    }
+
+    /// The names of the files of a chat's transcripts folder, so a file the agent opens shows as
+    /// the meeting it holds (`file name` to `title`).
+    pub fn set_file_titles(&self, chat_id: &str, titles: HashMap<String, String>) {
+        self.file_titles.lock().unwrap().insert(chat_id.to_string(), titles);
+    }
+
+    /// Keeps a step of the running answer (a step with an id already kept replaces it) and returns
+    /// it as the person should see it: a transcript file named by the meeting it holds.
+    pub fn record_step(&self, chat_id: &str, mut step: ChatStep) -> ChatStep {
+        if step.kind == "file" {
+            if let Some(title) = self.file_titles.lock().unwrap().get(chat_id).and_then(|t| t.get(&step.target)) {
+                step.kind = "transcript".into();
+                step.target = super::steps::short(title);
+            }
+        }
+        let mut all = self.steps.lock().unwrap();
+        let list = all.entry(chat_id.to_string()).or_default();
+        match list.iter_mut().find(|s| s.id == step.id) {
+            Some(slot) => *slot = step.clone(),
+            None => list.push(step.clone()),
+        }
+        step
+    }
+
+    /// The steps of the running answer so far.
+    pub fn peek_steps(&self, chat_id: &str) -> Vec<ChatStep> {
+        self.steps.lock().unwrap().get(chat_id).cloned().unwrap_or_default()
+    }
+
+    /// The steps of the answer that just ended (and forget them).
+    pub fn take_steps(&self, chat_id: &str) -> Vec<ChatStep> {
+        self.steps.lock().unwrap().remove(chat_id).unwrap_or_default()
     }
 
     // ── indexer ──

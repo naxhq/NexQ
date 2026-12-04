@@ -51,6 +51,10 @@ fn report() -> ContextReport {
         ],
         depth_budgets: Some(DepthBudgets { lean: 16_000, balanced: 60_000, deep: 120_000 }),
         private_meetings: vec![],
+        steps: vec![
+            ChatStep { id: "t1".into(), kind: "search".into(), target: "budget, funding".into(), count: Some(6), tokens: 820, status: "done".into() },
+            ChatStep { id: "t2".into(), kind: "transcript".into(), target: "AD Meeting".into(), count: None, tokens: 2400, status: "done".into() },
+        ],
     }
 }
 
@@ -114,6 +118,12 @@ fn event_chat_token() {
 #[test]
 fn event_chat_context() {
     assert_contract!("workspace_chat_context", ChatContextEvent { chat_id: "c1".into(), request_id: "ask-1".into(), report: report() });
+}
+
+#[test]
+fn event_chat_step() {
+    let step = ChatStep { id: "t3".into(), kind: "file".into(), target: "report.pdf".into(), count: None, tokens: 1500, status: "done".into() };
+    assert_contract!("workspace_chat_step", ChatStepEvent { chat_id: "c1".into(), request_id: "ask-1".into(), step });
 }
 
 #[test]

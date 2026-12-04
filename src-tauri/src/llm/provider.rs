@@ -512,6 +512,13 @@ pub trait LLMProvider: Send + Sync {
         app_handle: tauri::AppHandle,
         sink: Option<TokenSink>,
     ) -> Result<CompletionStats, LLMError>;
+
+    /// One complete (not streamed) answer that may ask for tools. Providers
+    /// that can call tools implement it (see `tool_calls`); the default says
+    /// the model can't, and the chat falls back to a searched package.
+    async fn tool_completion(&self, _req: &super::tool_calls::ToolRequest) -> Result<super::tool_calls::ToolTurn, LLMError> {
+        Err(LLMError::ProviderError(super::tool_calls::TOOLS_UNSUPPORTED.to_string()))
+    }
 }
 
 #[cfg(test)]

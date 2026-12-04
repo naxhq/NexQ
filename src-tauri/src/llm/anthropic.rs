@@ -246,6 +246,18 @@ impl LLMProvider for AnthropicClient {
         "anthropic"
     }
 
+    async fn tool_completion(&self, req: &super::tool_calls::ToolRequest) -> Result<super::tool_calls::ToolTurn, LLMError> {
+        use super::tool_calls as tc;
+        let body = tc::anthropic_request(req);
+        let request = self
+            .client
+            .post(format!("{}/v1/messages", self.base_url))
+            .header("x-api-key", &self.api_key)
+            .header("anthropic-version", API_VERSION);
+        let (status, text) = tc::send_json(request, &body, &tc::cancel_params(req)).await?;
+        tc::finish("Anthropic", status, &text, tc::anthropic_turn)
+    }
+
     async fn list_models(&self) -> Result<Vec<ModelInfo>, LLMError> {
         Ok(self.fetch_models().await?.unwrap_or_else(Self::fallback_models))
     }

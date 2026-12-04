@@ -24,6 +24,7 @@ use crate::llm::cli_agent::session::AgentError;
 use crate::llm::cli_agent::settings::CliSettings;
 use crate::llm::cli_agent::transcripts::TranscriptRoot;
 use crate::llm::provider::{CancelToken, CompletionStats, GenerationParams, LLMError, LLMMessage, ModelInfo, TokenSink};
+use crate::llm::tool_calls::{ToolCall, ToolRequest, ToolTurn, TOOLS_UNSUPPORTED};
 use crate::llm::ProviderConfig;
 use crate::sources::config::{NotesFolder, PersonalSourcesConfig};
 use crate::workspace::test_support::new_ws;
@@ -49,11 +50,34 @@ struct FakeApi {
     calls: Mutex<Vec<(Vec<LLMMessage>, String)>>,
     steps: Mutex<VecDeque<Step>>,
     window: Mutex<Option<u64>>,
+    /// What the search-terms call (see `rewrite`) was sent; it never takes a step of `steps`.
+    rewrites: Mutex<Vec<String>>,
+    /// What that call answers (None: it fails, as a model with a broken connection would).
+    rewrite_reply: Mutex<Option<String>>,
+    /// The tool rounds a model that calls tools answers, in order (None: it can't call tools).
+    tool_script: Mutex<Option<VecDeque<Result<ToolTurn, LLMError>>>>,
+    /// Every tool round that was asked.
+    tool_log: Mutex<Vec<ToolRequest>>,
 }
 
 impl FakeApi {
     fn new() -> Arc<Self> {
-        Arc::new(Self { calls: Mutex::new(vec![]), steps: Mutex::new(VecDeque::new()), window: Mutex::new(None) })
+        Arc::new(Self {
+            calls: Mutex::new(vec![]),
+            steps: Mutex::new(VecDeque::new()),
+            window: Mutex::new(None),
+            rewrites: Mutex::new(vec![]),
+            rewrite_reply: Mutex::new(None),
+            tool_script: Mutex::new(None),
+            tool_log: Mutex::new(vec![]),
+        })
+    }
+    /// The model can call tools and answers these rounds.
+    fn script_tools(&self, turns: Vec<ToolTurn>) {
+        *self.tool_script.lock().unwrap() = Some(turns.into_iter().map(Ok).collect());
+    }
+    fn tool_requests(&self) -> Vec<ToolRequest> {
+        self.tool_log.lock().unwrap().clone()
     }
     fn push(&self, s: Step) {
         self.steps.lock().unwrap().push_back(s);
@@ -77,6 +101,18 @@ impl ApiBackend for FakeApi {
         params: GenerationParams,
         sink: Option<TokenSink>,
     ) -> Result<CompletionStats, LLMError> {
+        if messages.iter().any(|m| m.role == "system" && m.content.starts_with(super::rewrite::SYSTEM)) {
+            self.rewrites.lock().unwrap().push(messages.iter().map(|m| m.content.clone()).collect::<Vec<_>>().join("\n"));
+            return match self.rewrite_reply.lock().unwrap().clone() {
+                Some(text) => {
+                    if let Some(s) = &sink {
+                        s(&text);
+                    }
+                    Ok(CompletionStats { prompt_tokens: 40, completion_tokens: 8, total_tokens: 48, ..Default::default() })
+                }
+                None => Err(LLMError::ConnectionFailed("no connection".into())),
+            };
+        }
         self.calls.lock().unwrap().push((messages, model));
         let step = self.steps.lock().unwrap().pop_front().unwrap_or_else(|| Step::Text("The budget is 5k [S1] and [S77].".into()));
         match step {
@@ -138,6 +174,14 @@ impl ApiBackend for FakeApi {
 
     async fn ollama_window(&self, _b: &str, _m: &str) -> Option<u64> {
         None
+    }
+
+    async fn tool_round(&self, _config: ProviderConfig, request: ToolRequest) -> Result<ToolTurn, LLMError> {
+        self.tool_log.lock().unwrap().push(request);
+        match self.tool_script.lock().unwrap().as_mut() {
+            Some(script) => script.pop_front().unwrap_or_else(|| Ok(ToolTurn { text: "The budget is 5k.".into(), ..Default::default() })),
+            None => Err(LLMError::ProviderError(TOOLS_UNSUPPORTED.to_string())),
+        }
     }
 }
 
@@ -2327,7 +2371,8 @@ async fn a_resumed_cli_session_that_holds_material_that_left_the_scope_is_ended(
     let chat = store::create_chat(&rig.conn(), &rig.ws, Some("claude_cli"), None, None).unwrap().id;
     rig.ask(&chat, "What about the ibex migration?").await;
     assert!(rig.events_named("workspace_chat_error").is_empty(), "{:?}", rig.events_named("workspace_chat_error"));
-    assert!(rig.events_named("workspace_chat_context")[0]["report"]["bars"].to_string().contains("folder:f-in"), "the folder passage was in the first turn");
+    // the agent reads the folder itself: it is named in the session, and part of what the session holds
+    assert!(rig.deps.hub.session_provenance(&chat).unwrap().ids.iter().any(|k| k.contains("f-in")), "the session can read the folder");
     rig.ask(&chat, "And the Kestrel budget?").await;
     assert_eq!(rig.spawner.spawned.lock().unwrap().len(), 1, "one session so far");
     let held = rig.deps.hub.session_provenance(&chat).expect("the session holds what it was given");

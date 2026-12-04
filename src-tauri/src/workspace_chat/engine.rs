@@ -11,7 +11,7 @@ use std::sync::{Arc, RwLock};
 use futures::FutureExt;
 
 use super::errors::describe;
-use super::files::meeting_files;
+use super::files::{duration_text, meeting_files, EXTRACT_CHARS};
 use super::guard::{atomically, AccessGuard, Reuse, WriteError};
 use super::provenance::Provenance;
 use super::hub::{ChatHub, Permit, ToolContext, ToolPolicy};
@@ -198,6 +198,7 @@ pub fn report_of(plan: &ContextPlan, depth: &str, estimate: bool, extra_notices:
         layers: plan.layers.iter().map(|l| ContextLayerInfo { layer: l.layer.clone(), available: l.available, sources: l.sources, searched: l.searched }).collect(),
         depth_budgets: Some(DepthBudgets { lean: plan.depth_budgets[0], balanced: plan.depth_budgets[1], deep: plan.depth_budgets[2] }),
         private_meetings: Vec::new(),
+        steps: Vec::new(),
     }
 }
 
@@ -212,9 +213,24 @@ pub fn build(
     extra_notices: &[String],
     estimate: bool,
 ) -> Result<Assembled, String> {
+    build_with_terms(deps, chat_id, question, "", deeper, window, extra_notices, estimate)
+}
+
+/// [`build`] with extra search terms (see `rewrite`): the search uses the question's words plus `terms`.
+#[allow(clippy::too_many_arguments)]
+pub fn build_with_terms(
+    deps: &ChatDeps,
+    chat_id: &str,
+    question: &str,
+    terms: &str,
+    deeper: bool,
+    window: Option<usize>,
+    extra_notices: &[String],
+    estimate: bool,
+) -> Result<Assembled, String> {
     let conn = deps.conn()?;
     let row = store::require_chat(&conn, chat_id)?;
-    build_row(deps, &conn, row, true, question, deeper, window, extra_notices, estimate)
+    build_row(deps, &conn, row, true, question, terms, deeper, window, extra_notices, estimate)
 }
 
 /// The chat a workspace would start with: all its meetings, Balanced, no history. Never saved.
@@ -246,7 +262,7 @@ fn default_chat_row(workspace_id: &str, depth: &str) -> ChatRow {
 pub fn build_workspace_preview(deps: &ChatDeps, workspace_id: &str, depth: &str, window: Option<usize>) -> Result<Assembled, String> {
     let conn = deps.conn()?;
     crate::workspace::store::get_workspace(&conn, workspace_id)?;
-    build_row(deps, &conn, default_chat_row(workspace_id, depth), false, "", false, window, &[], true)
+    build_row(deps, &conn, default_chat_row(workspace_id, depth), false, "", "", false, window, &[], true)
 }
 
 /// [`build`] for a chat row. `with_history` is false for a chat that does not exist yet: no earlier
@@ -258,6 +274,7 @@ fn build_row(
     row: ChatRow,
     with_history: bool,
     question: &str,
+    terms: &str,
     deeper: bool,
     window: Option<usize>,
     extra_notices: &[String],
@@ -366,6 +383,14 @@ fn build_row(
     }
     let conversation: Vec<ChatTurn> = messages.iter().map(|m| ChatTurn { role: m.role.clone(), content: m.content.clone() }).collect();
 
+    // A subscription agent reads the meetings and folders itself: it starts from a list, not from keyword passages.
+    let sources_cfg = deps.sources.read().map(|c| c.clone()).unwrap_or_default();
+    let agentic = if is_cli(&selection) {
+        let scoped = ws_runtime::scoped_sources(&sources_cfg, &scope.eff);
+        Some(agentic_of(&scope, &sizes.cards, &scoped, row.chat.include_meetings))
+    } else {
+        None
+    };
     let input = ContextInput {
         question: question.to_string(),
         depth,
@@ -380,9 +405,10 @@ fn build_row(
         conversation,
         condensed: if condensed_ok { row.condensed.clone() } else { None },
         nonce: Some(row.nonce.clone()),
+        agentic,
     };
     let search_error: std::cell::RefCell<Option<String>> = std::cell::RefCell::new(None);
-    let search_fn = |q: &str, n: usize| match search(&conn, &scope.search, q, &[], n) {
+    let search_fn = |q: &str, n: usize| match search(&conn, &scope.search, &search_text(q, terms), &[], n) {
         Ok(found) => found,
         Err(e) => {
             *search_error.borrow_mut() = Some(e);
@@ -401,7 +427,6 @@ fn build_row(
     let history: Vec<LLMMessage> = plan.turns.iter().map(|t| LLMMessage { role: t.role.clone(), content: t.content.clone() }).collect();
 
     let meeting_ids: Vec<String> = scope.meetings.iter().map(|m| m.id.clone()).collect();
-    let sources_cfg = deps.sources.read().map(|c| c.clone()).unwrap_or_default();
     let fingerprint = sha_hex(
         format!(
             "{}|{}|{:?}|{}|{}|{}|{}",
@@ -466,6 +491,48 @@ fn build_row(
     Ok(Assembled { provenance, plan, selection, chat: row, scope, system, user_text, history, report, fingerprint, cards: sizes.cards })
 }
 
+/// What the keyword search looks for: the question's words, then the terms a model added.
+fn search_text(question: &str, terms: &str) -> String {
+    if terms.trim().is_empty() {
+        question.to_string()
+    } else {
+        format!("{question} {terms}")
+    }
+}
+
+/// The meeting list a subscription agent starts from: the same meetings, in the same order
+/// and under the same file names as the folder [`meeting_files`] writes. Private meetings
+/// are never in `scope.meetings`, so they are in neither.
+fn agentic_of(scope: &ChatScope, cards: &HashMap<String, String>, scoped: &PersonalSourcesConfig, include_meetings: bool) -> Agentic {
+    let catalog: Vec<CatalogEntry> = if include_meetings {
+        scope
+            .meetings
+            .iter()
+            .take(super::files::MAX_FILES)
+            .enumerate()
+            .map(|(n, m)| CatalogEntry {
+                meeting_id: m.id.clone(),
+                title: m.title.clone(),
+                file: format!("meeting-{:03}.md", n + 1),
+                date: m
+                    .started_ms
+                    .and_then(chrono::DateTime::from_timestamp_millis)
+                    .map(|d| d.format("%Y-%m-%d").to_string())
+                    .unwrap_or_default(),
+                duration: m.duration_s.filter(|s| *s > 0).map(duration_text).unwrap_or_default(),
+                extract: cards
+                    .get(&m.id)
+                    .map(|c| clean_line(c).chars().take(EXTRACT_CHARS).collect::<String>())
+                    .unwrap_or_default(),
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let folders = scoped.notes_folders.iter().filter(|f| scope.folder_ids.contains(&f.id)).map(|f| f.id.clone()).collect();
+    Agentic { catalog, folders }
+}
+
 struct History {
     kept: Vec<WorkspaceMessage>,
     dropped: usize,
@@ -505,8 +572,23 @@ pub async fn build_blocking(
     extra_notices: &[String],
     estimate: bool,
 ) -> Result<Assembled, String> {
-    let (deps, chat_id, question, notices) = (deps.clone(), chat_id.to_string(), question.to_string(), extra_notices.to_vec());
-    tokio::task::spawn_blocking(move || build(&deps, &chat_id, &question, deeper, window, &notices, estimate))
+    build_blocking_with_terms(deps, chat_id, question, "", deeper, window, extra_notices, estimate).await
+}
+
+/// [`build_with_terms`] off the async workers.
+#[allow(clippy::too_many_arguments)]
+pub async fn build_blocking_with_terms(
+    deps: &Arc<ChatDeps>,
+    chat_id: &str,
+    question: &str,
+    terms: &str,
+    deeper: bool,
+    window: Option<usize>,
+    extra_notices: &[String],
+    estimate: bool,
+) -> Result<Assembled, String> {
+    let (deps, chat_id, question, terms, notices) = (deps.clone(), chat_id.to_string(), question.to_string(), terms.to_string(), extra_notices.to_vec());
+    tokio::task::spawn_blocking(move || build_with_terms(&deps, &chat_id, &question, &terms, deeper, window, &notices, estimate))
         .await
         .map_err(|e| format!("The chat could not prepare this question: {e}"))?
 }
@@ -688,6 +770,11 @@ fn cli_launch(deps: &ChatDeps, a: &Assembled, chat_id: &str) -> (Option<SourcesL
     let base = crate::sources::launch::build_sources_launch(&scoped, &*deps.secret).ok().flatten();
     let want_files = a.chat.chat.include_meetings && !a.scope.meetings.is_empty();
     if want_files {
+        // a file the agent opens is shown by the title of the meeting it holds
+        deps.hub.set_file_titles(
+            chat_id,
+            a.scope.meetings.iter().take(super::files::MAX_FILES).enumerate().map(|(n, m)| (format!("meeting-{:03}.md", n + 1), m.title.clone())).collect(),
+        );
         if deps.transcripts.dir_for(chat_id).is_none() {
             if let Ok(conn) = deps.conn() {
                 let files = meeting_files(&conn, &a.scope.meetings, &a.cards);
@@ -837,7 +924,7 @@ async fn run_ask(deps: Arc<ChatDeps>, permit: Permit, chat_id: String, question:
     drop(permit);
 }
 
-fn emit_event<T: serde::Serialize>(deps: &ChatDeps, name: &str, payload: &T) {
+pub(super) fn emit_event<T: serde::Serialize>(deps: &ChatDeps, name: &str, payload: &T) {
     if let Ok(p) = serde_json::to_value(payload) {
         deps.emit(name, p);
     }
@@ -966,6 +1053,14 @@ async fn answer(deps: &Arc<ChatDeps>, permit: &Permit, chat_id: &str, question: 
         Condensed::Nothing => {}
     }
     let cli = is_cli(&selection);
+    // the steps of this answer start empty (what the agent or the loop does is added as it happens)
+    deps.hub.begin_steps(chat_id);
+    // search terms a model added to the question's words, whether that was tried, and whether
+    // the model turned out not to call tools
+    let mut terms = String::new();
+    let mut rewrite_tried = false;
+    let mut tools_off = false;
+    let mut last_shown: Option<String> = None;
     let scope_key = SessionScope::Workspace(chat_id.to_string());
     let partial = Arc::new(std::sync::Mutex::new(String::new())); // what was shown (cleaned)
     let raw_so_far = Arc::new(std::sync::Mutex::new(String::new())); // what the model sent
@@ -984,10 +1079,30 @@ async fn answer(deps: &Arc<ChatDeps>, permit: &Permit, chat_id: &str, question: 
         } else {
             (None, None)
         };
-        let mut a = match build_blocking(deps, chat_id, question, deeper, window, &notices, false).await {
+        let mut a = match build_blocking_with_terms(deps, chat_id, question, &terms, deeper, window, &notices, false).await {
             Ok(a) => a,
             Err(e) => return fail(e),
         };
+        let ladder = matches!(a.plan.strategy, Strategy::Ladder);
+        let tools_wanted = !cli && ladder && !tools_off && deps.ai.offers_tool_calls(&a.selection);
+        // A model that can't ask for more gets a package built by keyword search, and keywords miss
+        // synonyms: one short call turns the question into search terms first (not for Lean).
+        if !cli && ladder && !tools_wanted && !rewrite_tried && Depth::parse(&a.report.depth) != Depth::Lean {
+            rewrite_tried = true;
+            match super::rewrite::ask(deps, &a.selection, question, &a.chat.nonce, &permit.cancel).await {
+                super::rewrite::Terms::Cancelled => return Outcome::Cancelled(String::new()),
+                super::rewrite::Terms::Found(found, tokens) => {
+                    let count = found.split_whitespace().count();
+                    let step = ChatStep { id: "rewrite".into(), kind: "rewrite".into(), target: super::steps::short(&found), count: Some(count), tokens: tokens as usize, status: "done".into() };
+                    super::agent::emit_step(deps, chat_id, request_id, step);
+                    terms = found;
+                    attempt -= 1;
+                    continue;
+                }
+                // silent: the search uses the question's own words, as before
+                super::rewrite::Terms::None => {}
+            }
+        }
         // From here on, what this answer was built from is watched.
         let guard = match deps.conn() {
             Ok(c) => Arc::new(AccessGuard::new(c, chat_id, a.provenance.clone())),
@@ -1064,7 +1179,12 @@ async fn answer(deps: &Arc<ChatDeps>, permit: &Permit, chat_id: &str, question: 
             started = true;
             emit_event(deps, "workspace_chat_start", &ChatStartEvent { chat_id: chat_id.to_string(), request_id: request_id.to_string(), model: Some(a.selection.model.clone()) });
         }
-        emit_event(deps, "workspace_chat_context", &ChatContextEvent { chat_id: chat_id.to_string(), request_id: request_id.to_string(), report: a.report.clone() });
+        // not again when the same package is built a second time (a model that can't call tools)
+        let shown = serde_json::to_string(&a.report).unwrap_or_default();
+        if last_shown.as_deref() != Some(shown.as_str()) {
+            emit_event(deps, "workspace_chat_context", &ChatContextEvent { chat_id: chat_id.to_string(), request_id: request_id.to_string(), report: a.report.clone() });
+            last_shown = Some(shown);
+        }
         let sink: crate::llm::provider::TokenSink = {
             let (deps, partial, raw_so_far, chat, request) = (deps.clone(), partial.clone(), raw_so_far.clone(), chat_id.to_string(), request_id.to_string());
             let (guard, cancel) = (guard.clone(), permit.cancel.clone());
@@ -1116,7 +1236,23 @@ async fn answer(deps: &Arc<ChatDeps>, permit: &Permit, chat_id: &str, question: 
                 }
             })
         };
-        let result = deps.ai.run(req, Some(sink)).await;
+        let result = if tools_wanted {
+            let env = super::agent::LoopEnv { deps, chat_id, request_id, guard: &guard, cancel: &permit.cancel, sink: &sink };
+            match super::agent::run(&env, &mut a).await {
+                Ok(super::agent::LoopEnd::Done(r)) => Ok(r),
+                Ok(super::agent::LoopEnd::Unsupported) => {
+                    // this model can't call tools: answer from a package built by search (with search terms)
+                    done.store(true, Ordering::SeqCst);
+                    watcher.abort();
+                    tools_off = true;
+                    attempt -= 1;
+                    continue;
+                }
+                Err(e) => Err(e),
+            }
+        } else {
+            deps.ai.run(req, Some(sink)).await
+        };
         done.store(true, Ordering::SeqCst);
         watcher.abort();
         if attempt == 1 && matches!(&result, Err(e) if scope_changed(e)) && !permit.cancel.is_cancelled() && !guard.revoked() {
@@ -1158,7 +1294,8 @@ async fn answer(deps: &Arc<ChatDeps>, permit: &Permit, chat_id: &str, question: 
             let model = if res.model.is_empty() { a.selection.model.clone() } else { res.model.clone() };
             // The last look and the write are one transaction: a revocation either
             // comes first (nothing is written) or after the commit.
-            let report = ContextReport { estimate: false, ..a.report.clone() };
+            // what the answer did (searches, files it opened, the tool loop) is kept with it
+            let report = ContextReport { estimate: false, steps: deps.hub.take_steps(chat_id), ..a.report.clone() };
             let saved = guard.check_and_write(|conn| {
                 store::save_answer_in_tx(
                     conn,
