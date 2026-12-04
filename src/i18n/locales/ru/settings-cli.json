@@ -39,8 +39,8 @@
     "notSubscription": "Не по подписке"
   },
   "outdated": {
-    "line": "{{product}} {{version}} слишком старая версия",
-    "lineNoVersion": "{{product}} слишком старая версия",
+    "line": "{{product}} {{version}}: версия устарела",
+    "lineNoVersion": "{{product}}: версия устарела",
     "needsRelease": "Нужен OpenCode {{line}}",
     "noteRelease": "NexQ проверен с OpenCode {{line}}. Установите его командой `{{command}}`, затем проверьте подключение.",
     "noteMinimum": "NexQ нужен Claude Code {{version}} или новее. Обновите его, затем проверьте подключение.",

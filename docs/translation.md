@@ -56,3 +56,17 @@ The owner approved the current wording. These are the points native speakers sho
 - `brief`: es and fr use the loanword Briefing. Check whether a native word would read better.
 - `split_recording` in ja (分割録音).
 - `call_app` and `one_app`: the wording in every language, because they sit in the per-app audio picker.
+
+### Russian (ru)
+
+For the Russian speakers who review the Preview language:
+
+- `meeting`: Встреча (as Google Meet) or Собрание (as Microsoft Teams)?
+- `transcript`: Расшифровка, or Транскрипт?
+- `settings`: Настройки (Teams, Chrome) or Параметры (Windows)?
+- `speaker`: Спикер. The wizard stepper uses the short «Речь в текст», the page title the full «Преобразование речи в текст».
+- `brief`: Бриф. `recap`: Обзор. `action_followup`: Уточнить.
+- The "Listen to" segment label «Звук» (sound from this PC): short on purpose so the three segments fit, the hover help gives the full text.
+- The overlay's scope chip «Как у действия» (Action default).
+- A live meeting badge is «Идёт», not the term base «Выполняется».
+- The language picker shows «Русский (предварительная версия)».

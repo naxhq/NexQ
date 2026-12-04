@@ -192,7 +192,7 @@
     "configure": "Настроить режим звука и сценарий",
     "cancel": "Отмена",
     "archivedNote": "«{{name}}» в архиве, поэтому встреча попадёт сюда: {{target}}.",
-    "defaultWorkspace": "Общее",
+    "defaultWorkspace": "Общие",
     "savedPreferences": "Сохранённые параметры",
     "clearSaved": "Очистить сохранённые параметры",
     "forget": "Забыть",

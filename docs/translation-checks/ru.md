@@ -1,6 +1,6 @@
 # ru back-check
 
-Method: 40 strings sampled evenly across all 31 namespaces (sorted keys, strings of at least 25 characters with a space, plural forms _few and _many left out). The Russian was read and back-translated into English, then compared with the English source.
+Method: 40 strings sampled evenly across all 32 namespaces (sorted keys, strings of at least 25 characters with a space, plural forms _few and _many left out). The Russian was read and back-translated into English, then compared with the English source.
 
 Score: 40 of 40 kept the meaning after the fixes below (100%). Three of them (rows 11, 26 and 36) only kept it after a rewrite. Target is 95% or more.
 

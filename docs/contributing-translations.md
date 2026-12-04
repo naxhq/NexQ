@@ -25,7 +25,7 @@ src/i18n/locales/
     ...
 ```
 
-- `language.json` is the only place a language is declared. The Language picker in Settings, the checks and the term base tests all read it. There is no list of languages anywhere else.
+- `language.json` is the only place a language is declared. The Language picker in Settings, the checks and the term base tests all read it. There is no other list a contributor has to edit (maintainers add a language to the release lists, see below).
 - Every catalog has the same name and the same keys as the English one. Keys are never translated, only the values.
 - A key you leave out shows the English text. An empty value (`""`) counts as "not translated" too.
 - The files use the i18next JSON v4 layout: nested keys, `{{placeholders}}`, and plural keys that end in `_one`, `_other` and so on.
