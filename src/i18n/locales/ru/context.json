@@ -192,7 +192,7 @@
     },
     "dialog": {
       "addTitle": "Добавить в память",
-      "editTitle": "Изменить память",
+      "editTitle": "Изменить запись в памяти",
       "forget": "Забыть",
       "edit": "Изменить"
     },
@@ -204,7 +204,7 @@
       "save": "Сохранить",
       "couldntDismiss": "Не удалось отклонить: {{error}}",
       "couldntSave": "Не удалось сохранить: {{error}}",
-      "couldntSaveNamed": "Не удалось сохранить {{title}}: {{error}}"
+      "couldntSaveNamed": "Не удалось сохранить «{{title}}»: {{error}}"
     },
     "row": {
       "edit": "Изменить",

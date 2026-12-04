@@ -27,8 +27,8 @@
     "all": "Все",
     "assist": "Помочь",
     "say": "Сказать",
-    "short": "Кратко",
-    "followUp": "Уточн.",
+    "short": "Сократить",
+    "followUp": "Уточнить",
     "recap": "Обзор",
     "ask": "Спросить",
     "errors": "Ошибки"
@@ -36,7 +36,7 @@
   "stats": {
     "calls": "Вызовы",
     "avg": "Ср.",
-    "avgResponse": "Средний ответ",
+    "avgResponse": "Ср. время ответа",
     "firstWord": "Первое слово",
     "tokens": "Токены",
     "errors": "Ошибки"
@@ -44,8 +44,8 @@
   "mode": {
     "Assist": "Помочь",
     "WhatToSay": "Сказать",
-    "Shorten": "Кратко",
-    "FollowUp": "Уточн.",
+    "Shorten": "Сократить",
+    "FollowUp": "Уточнить",
     "Recap": "Обзор",
     "AskQuestion": "Спросить",
     "MeetingSummary": "Сводка",
