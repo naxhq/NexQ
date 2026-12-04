@@ -254,7 +254,7 @@ The first-text times come from a 20-sentence run played at real speed (so a live
 What this means in practice:
 
 - **Orukeet vs Parakeet v3**: on meeting audio Orukeet misses fewer words, produces fewer almost-empty lines and is about 30 % faster. On Russian they are close.
-- **Dropped text**: NexQ cuts a long stretch of speech into pieces of at most 15 seconds. In the 15 such cuts on the two meetings, none lost text for either model. The INT8 files of both models can occasionally write almost nothing for a few seconds of clear speech, whatever the cut. NexQ now decodes such a piece again with a slightly different framing, which cut Parakeet v3's WER by 1.2 and 2.7 points on the two meetings and left Orukeet unchanged. It does not rescue every case, so a missing sentence is still possible.
+- **Dropped text**: NexQ cuts a long stretch of speech into pieces of at most 15 seconds. In the 15 such cuts on the two meetings, none lost text for either model. The INT8 files of both models can occasionally write almost nothing for a few seconds of clear speech, whatever the cut. NexQ now decodes such a piece again with a slightly different framing, which cut Parakeet v3's WER by 1.2 and 0.9 points on the two meetings (measured again on the 3.4.0 code) and left Orukeet unchanged. Only the piece that becomes a final line is decoded again; the live preview is never retried. It does not rescue every case, so a missing sentence is still possible.
 - **GigaAM** is the most accurate model here for Russian, and also did better than the Parakeet models on the one English meeting tested. It works for Russian and English only.
 
 ## Setting Up Cloud Providers (API Keys)
