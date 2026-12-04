@@ -14,12 +14,28 @@
       "confirm": "Zusammenfassung neu erstellen",
       "cancel": "Nicht jetzt"
     },
-    "privateNoAsk": "Dieses Meeting wird von der KI ferngehalten. Schalten Sie „Von der KI fernhalten“ aus, um Fragen dazu zu stellen.",
     "privateAsk": {
-      "title": "Dieses private Meeting an die KI senden?",
-      "body": "Dieses Meeting wird von der KI ferngehalten. Wenn Sie fortfahren, wird sein Text einmalig an das gewählte KI-Modell gesendet. Das Meeting bleibt privat.",
-      "confirm": "Einmal senden",
-      "cancel": "Abbrechen"
+      "cancel": "Abbrechen",
+      "ai": {
+        "title": "Dieses private Meeting an die KI senden?",
+        "body": "Dieses Meeting wird von der KI ferngehalten. Wenn Sie fortfahren, wird sein Text einmalig an {{service}} gesendet. Das Meeting bleibt privat.",
+        "confirm": "Einmal senden"
+      },
+      "translate": {
+        "title": "Dieses private Meeting übersetzen?",
+        "body": "Dieses Meeting wird von der KI ferngehalten. Wenn Sie fortfahren, wird sein Text zum Übersetzen an {{service}} gesendet. Das Meeting bleibt privat.",
+        "confirm": "Übersetzen"
+      },
+      "speech": {
+        "title": "Diese private Aufnahme an einen Cloud-Dienst senden?",
+        "body": "Dieses Meeting wird von der KI ferngehalten. Wenn Sie fortfahren, wird seine Aufnahme zu {{service}} hochgeladen und in Text umgewandelt. Das Meeting bleibt privat.",
+        "confirm": "Hochladen und transkribieren"
+      },
+      "export": {
+        "title": "Dieses private Meeting dort speichern, wo die KI mitlesen kann?",
+        "body": "Dieses Meeting wird von der KI ferngehalten, aber Sie speichern es im Bibliotheksordner „{{service}}“, den Ihre KI-Chats lesen. Alles in der Datei kann an ein KI-Modell gesendet werden.",
+        "confirm": "Hier speichern"
+      }
     }
   },
   "units": {
@@ -47,9 +63,9 @@
       "latency": "Latenz"
     },
     "aiPrivate": "Von der KI fernhalten",
-    "aiPrivateTip": "Dieses Meeting nie an eine KI senden",
-    "aiPrivateOnTip": "Von der KI ferngehalten. Klicken, damit die KI dieses Meeting wieder nutzen darf.",
-    "aiPrivateHelp": "Wenn aktiv, werden Transkript, Zusammenfassung und Auszug dieses Meetings nie an eine KI gesendet: nicht in Chats, automatischen Zusammenfassungen, Gedächtnisvorschlägen oder anderen KI-Apps. Auf diesem PC lässt es sich weiterhin durchsuchen. Seine Zusammenfassung wird nicht von selbst geschrieben; der Tab Zusammenfassung fragt vorher nach.",
+    "aiPrivateTip": "Wird nie von selbst an die KI gesendet. Wenn Sie etwas starten, das KI braucht, fragt NexQ vorher nach.",
+    "aiPrivateOnTip": "Von der KI ferngehalten. Wird nie von selbst an die KI gesendet. Wenn Sie etwas starten, das KI braucht, fragt NexQ vorher nach. Klicken, damit die KI dieses Meeting wieder nutzen darf.",
+    "aiPrivateHelp": "Wird nie von selbst an die KI gesendet. Wenn Sie etwas starten, das KI braucht, fragt NexQ vorher nach. Das gilt für Fragen zum Meeting, seine Zusammenfassung, Aufgaben und Lesezeichen-Vorschläge sowie für das Übersetzen oder das Transkribieren der Aufnahme mit einem Cloud-Dienst. Chats im Arbeitsbereich, automatische Zusammenfassungen, Gedächtnisvorschläge und andere KI-Apps nutzen es nie. Auf diesem PC lässt es sich weiterhin durchsuchen.",
     "aiPrivateFailed": "„Von der KI fernhalten“ konnte nicht geändert werden. Versuchen Sie es erneut."
   },
   "tabs": {

@@ -116,6 +116,57 @@ describe("Transcribe again", () => {
   });
 });
 
+describe("Transcribe again for a meeting kept out of AI", () => {
+  async function pickDeepgram() {
+    await screen.findByRole("radio", { name: /Deepgram/ });
+    await userEvent.click(screen.getByRole("radio", { name: /Deepgram/ }));
+  }
+
+  it("asks first before the recording goes to a cloud service, and starts only on a yes", async () => {
+    const props = mount(MIXED, { aiPrivate: true });
+    await pickDeepgram();
+    await userEvent.click(screen.getByRole("button", { name: "Transcribe again" }));
+    const ask = await screen.findByRole("alertdialog");
+    expect(ask).toHaveTextContent("Send this private recording to a cloud service?");
+    expect(ask).toHaveTextContent("uploaded to Deepgram");
+    expect(ipc.startRetranscribe).not.toHaveBeenCalled();
+    await userEvent.click(within(ask).getByRole("button", { name: "Upload and transcribe" }));
+    await waitFor(() => expect(ipc.startRetranscribe).toHaveBeenCalledTimes(1));
+    expect(ipc.startRetranscribe.mock.calls[0][0]).toMatchObject({ them_provider: "deepgram", confirm_private: true });
+    expect(props.onStarted).toHaveBeenCalled();
+  });
+
+  it("keeps the dialog and its choices when the answer is no", async () => {
+    const props = mount(MIXED, { aiPrivate: true });
+    await pickDeepgram();
+    await userEvent.click(screen.getByRole("button", { name: "Transcribe again" }));
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+    expect(ipc.startRetranscribe).not.toHaveBeenCalled();
+    expect(props.onClose).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(await screen.findByRole("radio", { name: /Deepgram/ })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("asks nothing for a model on this PC, and sends no yes the backend would not need", async () => {
+    mount(MIXED, { aiPrivate: true });
+    await screen.findByRole("radio", { name: /whisper\.cpp/ });
+    await waitFor(() => expect(screen.getByRole("radio", { name: /whisper\.cpp/ })).toHaveAttribute("aria-checked", "true"));
+    await userEvent.click(screen.getByRole("button", { name: "Transcribe again" }));
+    await waitFor(() => expect(ipc.startRetranscribe).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(ipc.startRetranscribe.mock.calls[0][0]).not.toHaveProperty("confirm_private");
+  });
+
+  it("asks nothing for a meeting that is not private, even with a cloud service", async () => {
+    mount(MIXED);
+    await pickDeepgram();
+    await userEvent.click(screen.getByRole("button", { name: "Transcribe again" }));
+    await waitFor(() => expect(ipc.startRetranscribe).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(ipc.startRetranscribe.mock.calls[0][0]).not.toHaveProperty("confirm_private");
+  });
+});
+
 describe("the provider list with the keyboard", () => {
   beforeEach(() => {
     ipc.listImportProviders.mockResolvedValue([

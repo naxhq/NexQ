@@ -83,7 +83,8 @@
     "addRecording": "Adicionar gravação: transforma um arquivo de áudio ou vídeo em uma reunião que você pode ler e consultar.",
     "filterMeetings": "Filtrar reuniões: mostrar todas, com estrela, com resumo, online ou presenciais. Excluir todas as reuniões também está neste menu.",
     "chip": "Mostra em qual espaço de trabalho esta reunião está arquivada. Abra para mover a reunião ou deixar as respostas usarem também outros espaços de trabalho.",
-    "moveMeeting": "Mover para o espaço de trabalho: arquiva esta reunião em outro espaço de trabalho, para as respostas dela usarem os arquivos e as instruções desse espaço."
+    "moveMeeting": "Mover para o espaço de trabalho: arquiva esta reunião em outro espaço de trabalho, para as respostas dela usarem os arquivos e as instruções desse espaço.",
+    "startMeeting": "Iniciar reunião: abre uma reunião neste espaço de trabalho com o modo de áudio e o cenário que você usou da última vez. Atalho: {{shortcut}}."
   },
   "dbProblem": {
     "kind": {

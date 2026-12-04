@@ -25,3 +25,9 @@ export function useMeetingAiPrivate(meeting: { id: string; ai_private?: boolean 
   const now = useMeetingStore((s) => (meeting ? s.aiPrivateNow[meeting.id] : undefined));
   return now ?? isMeetingAiPrivate(meeting);
 }
+
+/** [`useMeetingAiPrivate`] for code outside a component (an export, a background step). */
+export function meetingAiPrivateNow(meeting: { id: string; ai_private?: boolean } | null | undefined): boolean {
+  if (!meeting) return false;
+  return useMeetingStore.getState().aiPrivateNow[meeting.id] ?? isMeetingAiPrivate(meeting);
+}

@@ -50,7 +50,8 @@ export interface MeetingChatState {
   isAsking: boolean;
   /** This meeting's Claude session (Claude CLI only; null when unknown). */
   session: AgentSessionStatus | null;
-  ask: (question: string) => Promise<void>;
+  /** `confirmPrivate`: the person said yes to sending a meeting kept out of AI (the window asked first). */
+  ask: (question: string, opts?: { confirmPrivate?: boolean }) => Promise<void>;
   stop: () => void;
 }
 
@@ -161,7 +162,7 @@ export function useMeetingChat(meetingId: string, { enabled = true, trackSession
   useEffect(() => dropListeners, [dropListeners]);
 
   const ask = useCallback(
-    async (raw: string) => {
+    async (raw: string, opts?: { confirmPrivate?: boolean }) => {
       const question = raw.trim();
       if (!question || !enabled || askingRef.current) return;
       askingRef.current = true;
@@ -234,7 +235,8 @@ export function useMeetingChat(meetingId: string, { enabled = true, trackSession
             if (ours(event.request_id)) finish("error", event.message);
           }),
         );
-        await (sources ? askMeeting(meetingId, question, requestId, sources) : askMeeting(meetingId, question, requestId));
+        if (opts?.confirmPrivate) await askMeeting(meetingId, question, requestId, sources, true);
+        else await (sources ? askMeeting(meetingId, question, requestId, sources) : askMeeting(meetingId, question, requestId));
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         if (finished) {

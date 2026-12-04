@@ -318,7 +318,8 @@
   },
   "export": {
     "done": "Erfolgreich exportiert",
-    "failed": "Export fehlgeschlagen: Prüfen Sie den Speicherplatz"
+    "failed": "Export fehlgeschlagen: Prüfen Sie den Speicherplatz",
+    "privateSkipped": "Dieses Meeting wird von der KI ferngehalten, und Ihre KI-Chats lesen diesen Ordner. Wählen Sie einen anderen Exportordner."
   },
   "selection": {
     "stillTranscribing": "Diese Zeilen werden noch transkribiert. Versuchen Sie es gleich noch einmal.",

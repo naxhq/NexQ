@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { FileText, MoreHorizontal, Pause, Play, RefreshCw } from "lucide-react";
-import { Dialog, Menu, Tooltip, type MenuItemSpec, Button } from "../ui";
+import { Dialog, Menu, Tooltip, TruncatedText, type MenuItemSpec, Button } from "../ui";
 import { useT } from "../i18n";
 import { cn } from "../lib/utils";
 import type { BriefFact } from "../lib/types";
@@ -32,7 +32,7 @@ function SourceChip({ fact }: { fact: BriefFact }) {
   const inner = (
     <>
       <FileText className="mr-1 h-3 w-3 shrink-0" aria-hidden />
-      <span>{src?.title ?? fact.source}</span>
+      <TruncatedText text={src?.title ?? fact.source} className="min-w-0" />
     </>
   );
   if (!src) return <span className="lb-chip">{inner}</span>;

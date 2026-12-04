@@ -2694,6 +2694,8 @@ export interface StartRetranscribeRequest {
   you_model?: string | null;
   them_provider: string;
   them_model?: string | null;
+  /** The person said yes in the window: the meeting is kept out of AI and its recording goes to a cloud service. */
+  confirm_private?: boolean;
 }
 
 // == MEETING STATS ==

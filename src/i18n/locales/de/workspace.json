@@ -78,7 +78,8 @@
     "addRecording": "Aufnahme hinzufügen: macht aus einer Audio- oder Videodatei ein Meeting, das Sie lesen und zu dem Sie Fragen stellen können.",
     "filterMeetings": "Meetings filtern: alle, mit Stern, mit Zusammenfassung, online oder vor Ort anzeigen. Alle Meetings löschen finden Sie ebenfalls in diesem Menü.",
     "chip": "Zeigt, in welchem Arbeitsbereich dieses Meeting abgelegt ist. Öffnen Sie es, um das Meeting zu verschieben oder Antworten auch andere Arbeitsbereiche nutzen zu lassen.",
-    "moveMeeting": "In Arbeitsbereich verschieben: legt dieses Meeting in einem anderen Arbeitsbereich ab, sodass seine Antworten die Dateien und Anweisungen dieses Arbeitsbereichs nutzen."
+    "moveMeeting": "In Arbeitsbereich verschieben: legt dieses Meeting in einem anderen Arbeitsbereich ab, sodass seine Antworten die Dateien und Anweisungen dieses Arbeitsbereichs nutzen.",
+    "startMeeting": "Meeting starten: öffnet ein Meeting in diesem Arbeitsbereich mit dem Audiomodus und dem Szenario, die Sie zuletzt genutzt haben. Tastenkürzel: {{shortcut}}."
   },
   "dbProblem": {
     "kind": {

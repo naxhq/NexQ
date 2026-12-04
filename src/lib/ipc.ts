@@ -953,8 +953,8 @@ export async function translateText(text: string, targetLang: string, sourceLang
   return invoke<TranslationResult>("translate_text", { text, targetLang, sourceLang });
 }
 
-export async function translateSegments(segmentIds: string[], texts: string[], meetingId: string, targetLang: string, sourceLang?: string): Promise<void> {
-  return invoke("translate_segments", { segmentIds, texts, meetingId, targetLang, sourceLang });
+export async function translateSegments(segmentIds: string[], texts: string[], meetingId: string, targetLang: string, sourceLang?: string, confirmPrivate?: boolean): Promise<void> {
+  return invoke("translate_segments", { segmentIds, texts, meetingId, targetLang, sourceLang, ...(confirmPrivate ? { confirmPrivate: true } : {}) });
 }
 
 export async function translateBatch(meetingId: string, targetLang: string): Promise<{ total: number; alreadyDone: number; newlyTranslated: number }> {
@@ -1462,8 +1462,16 @@ export async function askMeeting(
   question: string,
   requestId: string,
   sources?: SourceToggles,
+  /** The person said yes to sending a meeting kept out of AI (the window asked first). */
+  confirmPrivate?: boolean,
 ): Promise<void> {
-  return invoke("ask_meeting", { meetingId, question, requestId, ...(sources ? { sources } : {}) });
+  return invoke("ask_meeting", {
+    meetingId,
+    question,
+    requestId,
+    ...(sources ? { sources } : {}),
+    ...(confirmPrivate ? { confirmPrivate: true } : {}),
+  });
 }
 
 /** The meeting's saved "Ask this meeting" chat, oldest first. */

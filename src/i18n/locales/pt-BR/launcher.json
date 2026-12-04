@@ -28,8 +28,10 @@
       "live": "Esta reunião está sendo gravada agora. Selecione-a para voltar a ela.",
       "summary": "Esta reunião tem um resumo. Abra-a para ler, copiar ou exportar.",
       "inPerson": "Gravada em uma sala com um único microfone, não uma chamada neste computador.",
-      "private": "Mantida fora da IA. Os chats do espaço de trabalho e os resumos automáticos não usam esta reunião. Clique com o botão direito para permitir a IA novamente.",
-      "summarize": "Escreve o resumo desta reunião com o seu modelo de IA, sem abri-la. A transcrição é enviada a esse modelo."
+      "private": "Nunca é enviada à IA por conta própria. Se você iniciar algo que precise de IA, o NexQ pergunta antes. Os chats do espaço de trabalho e os resumos automáticos nunca usam esta reunião. Clique com o botão direito para permitir a IA novamente.",
+      "summarize": "Escreve o resumo desta reunião com o seu modelo de IA, sem abri-la. A transcrição é enviada a esse modelo.",
+      "keepOutOfAi": "Manter esta reunião fora da IA. Ela nunca é enviada à IA por conta própria, e o NexQ pergunta antes se você iniciar algo que precise de IA.",
+      "allowAi": "A IA pode usar esta reunião de novo: nos chats do espaço de trabalho, nos resumos e em outros aplicativos de IA."
     },
     "summarize": "Resumir"
   },

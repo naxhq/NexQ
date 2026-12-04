@@ -176,6 +176,34 @@ pub async fn translate_text(
     })
 }
 
+/// Whether a translation hands the text to another service. Only the offline models and an AI on this PC
+/// (Ollama, LM Studio) keep it here; a custom endpoint, a CLI agent and every cloud service count as sending it out.
+pub(crate) fn translation_sends_out(kind: Option<&TranslationProviderType>, llm: Option<&crate::llm::ProviderType>) -> bool {
+    use crate::llm::ProviderType;
+    match kind {
+        Some(TranslationProviderType::OpusMt) => false,
+        Some(TranslationProviderType::Llm) => !matches!(llm, Some(ProviderType::Ollama | ProviderType::LmStudio)),
+        _ => true,
+    }
+}
+
+/// A private meeting is translated by a service outside this PC only after the person said yes in the window
+/// (`confirmed`); a call without it (live translation, a script) is refused.
+fn refuses_private_in(conn: &rusqlite::Connection, kind: Option<&TranslationProviderType>, llm: Option<&crate::llm::ProviderType>, confirmed: bool, meeting_id: &str) -> bool {
+    translation_sends_out(kind, llm) && crate::ai_privacy::refuses_unconfirmed(conn, confirmed, meeting_id)
+}
+
+/// [`refuses_private_in`] for a command that holds only the app state.
+fn refuses_private_translation(state: &AppState, kind: Option<&TranslationProviderType>, confirmed: bool, meeting_id: &str) -> bool {
+    if confirmed {
+        return false;
+    }
+    let llm = state.llm.as_ref().and_then(|l| l.lock().ok().and_then(|r| r.active_provider_type().cloned()));
+    let Some(db) = state.database.as_ref() else { return false };
+    let Ok(guard) = db.lock() else { return false };
+    refuses_private_in(guard.connection(), kind, llm.as_ref(), confirmed, meeting_id)
+}
+
 #[command]
 pub async fn translate_segments(
     app: AppHandle,
@@ -184,6 +212,7 @@ pub async fn translate_segments(
     meeting_id: String,
     target_lang: Option<String>,
     source_lang: Option<String>,
+    confirm_private: Option<bool>,
 ) -> Result<(), String> {
     let state = app.state::<AppState>();
     let target = target_lang.ok_or("target_lang is required")?;
@@ -193,13 +222,17 @@ pub async fn translate_segments(
         .ok_or("Translation router not initialized")?;
 
     // Clone provider Arc out of lock scope — safe to .await
-    let (provider_arc, provider_name, is_llm) = {
+    let (provider_arc, provider_name, is_llm, kind) = {
         let router = trans_arc.lock().map_err(|_| "Lock poisoned")?;
         let p = router.get_provider().map_err(|e| e.to_string())?;
         let name = p.provider_name().to_string();
-        let is_llm = router.active_type() == Some(&TranslationProviderType::Llm);
-        (p, name, is_llm)
+        let kind = router.active_type().cloned();
+        let is_llm = kind.as_ref() == Some(&TranslationProviderType::Llm);
+        (p, name, is_llm, kind)
     };
+    if refuses_private_translation(&state, kind.as_ref(), confirm_private == Some(true), &meeting_id) {
+        return Err(crate::ai_privacy::NEEDS_OK.to_string());
+    }
 
     for (seg_id, text) in segment_ids.iter().zip(texts.iter()) {
         let translated = if is_llm {
@@ -245,9 +278,16 @@ pub async fn translate_batch(
     app: AppHandle,
     meeting_id: String,
     target_lang: Option<String>,
+    confirm_private: Option<bool>,
 ) -> Result<serde_json::Value, String> {
     let state = app.state::<AppState>();
     let target = target_lang.ok_or("target_lang is required")?;
+    {
+        let kind = state.translation.as_ref().and_then(|t| t.lock().ok().and_then(|r| r.active_type().cloned()));
+        if refuses_private_translation(&state, kind.as_ref(), confirm_private == Some(true), &meeting_id) {
+            return Err(crate::ai_privacy::NEEDS_OK.to_string());
+        }
+    }
 
     // Count total segments and load only untranslated ones (skip already-translated to save API calls)
     let (total, already_done, untranslated): (usize, usize, Vec<(String, String)>) = {
@@ -615,4 +655,38 @@ pub async fn export_translated_transcript(
     }
 
     Ok(output)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::llm::ProviderType;
+
+    #[test]
+    fn only_the_offline_models_and_a_local_ai_keep_the_text_on_this_pc() {
+        assert!(!translation_sends_out(Some(&TranslationProviderType::OpusMt), None));
+        assert!(!translation_sends_out(Some(&TranslationProviderType::Llm), Some(&ProviderType::Ollama)));
+        assert!(!translation_sends_out(Some(&TranslationProviderType::Llm), Some(&ProviderType::LmStudio)));
+        assert!(translation_sends_out(Some(&TranslationProviderType::Llm), Some(&ProviderType::Openai)));
+        assert!(translation_sends_out(Some(&TranslationProviderType::Llm), Some(&ProviderType::ClaudeCli)));
+        assert!(translation_sends_out(Some(&TranslationProviderType::Llm), Some(&ProviderType::Custom)));
+        assert!(translation_sends_out(Some(&TranslationProviderType::Llm), None));
+        for cloud in [TranslationProviderType::Microsoft, TranslationProviderType::Google, TranslationProviderType::Deepl] {
+            assert!(translation_sends_out(Some(&cloud), Some(&ProviderType::Ollama)), "{cloud}");
+        }
+    }
+
+    #[test]
+    fn a_private_meeting_goes_to_a_translation_service_only_with_the_ok_of_the_person() {
+        let conn = crate::workspace::test_support::memory_db();
+        conn.execute("INSERT INTO meetings (id, title, start_time) VALUES ('secret', 'S', '2026-01-01T10:00:00Z')", []).unwrap();
+        crate::ai_privacy::set_private(&conn, "secret", true).unwrap();
+        let refused = |kind: TranslationProviderType, llm: Option<ProviderType>, confirmed: bool| refuses_private_in(&conn, Some(&kind), llm.as_ref(), confirmed, "secret");
+        assert!(refused(TranslationProviderType::Google, None, false), "a cloud translation without the OK (live translation, a script) is refused");
+        assert!(refused(TranslationProviderType::Llm, Some(ProviderType::Openai), false));
+        assert!(!refused(TranslationProviderType::Google, None, true), "the window asked and the person said yes");
+        assert!(!refused(TranslationProviderType::OpusMt, None, false), "an offline model never needs it");
+        assert!(!refused(TranslationProviderType::Llm, Some(ProviderType::Ollama), false), "an AI on this PC never needs it");
+        assert!(!refuses_private_in(&conn, Some(&TranslationProviderType::Google), None, false, "someone-else"), "a meeting that is not private never needs it");
+    }
 }

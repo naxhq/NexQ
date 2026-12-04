@@ -323,7 +323,8 @@
   },
   "export": {
     "done": "Exportado com êxito",
-    "failed": "Falha na exportação: verifique o espaço em disco"
+    "failed": "Falha na exportação: verifique o espaço em disco",
+    "privateSkipped": "Esta reunião está fora da IA, e seus chats de IA leem esta pasta. Escolha outra pasta de exportação."
   },
   "selection": {
     "stillTranscribing": "Essas linhas ainda estão sendo transcritas. Tente de novo em instantes.",

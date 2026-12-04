@@ -14,12 +14,28 @@
       "confirm": "Regenerate summary",
       "cancel": "Not now"
     },
-    "privateNoAsk": "This meeting is kept out of AI. Turn off Keep out of AI to ask questions about it.",
     "privateAsk": {
-      "title": "Send this private meeting to AI?",
-      "body": "This meeting is kept out of AI. If you continue, its text is sent to the AI model you chose, this one time. The meeting stays private.",
-      "confirm": "Send this once",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "ai": {
+        "title": "Send this private meeting to AI?",
+        "body": "This meeting is kept out of AI. If you continue, its text is sent to {{service}} this one time. The meeting stays private.",
+        "confirm": "Send this once"
+      },
+      "translate": {
+        "title": "Translate this private meeting?",
+        "body": "This meeting is kept out of AI. If you continue, its text is sent to {{service}} to be translated. The meeting stays private.",
+        "confirm": "Translate"
+      },
+      "speech": {
+        "title": "Send this private recording to a cloud service?",
+        "body": "This meeting is kept out of AI. If you continue, its recording is uploaded to {{service}} to be turned into text. The meeting stays private.",
+        "confirm": "Upload and transcribe"
+      },
+      "export": {
+        "title": "Save this private meeting where AI can read it?",
+        "body": "This meeting is kept out of AI, but you are saving it into the library folder \"{{service}}\", which your AI chats read. Anything in the file can be sent to an AI model.",
+        "confirm": "Save here"
+      }
     }
   },
   "units": {
@@ -47,9 +63,9 @@
       "latency": "Latency"
     },
     "aiPrivate": "Keep out of AI",
-    "aiPrivateTip": "Never send this meeting to any AI",
-    "aiPrivateOnTip": "Kept out of AI. Click to let AI use this meeting again.",
-    "aiPrivateHelp": "When on, this meeting's transcript, summary and extract are never sent to any AI: not in chats, automatic summaries, memory suggestions or other AI apps. You can still search it on this PC. Its summary is not written by itself; the Summary tab asks first.",
+    "aiPrivateTip": "Never sent to AI on its own. If you start something that needs AI, NexQ asks first.",
+    "aiPrivateOnTip": "Kept out of AI. Never sent to AI on its own. If you start something that needs AI, NexQ asks first. Click to let AI use this meeting again.",
+    "aiPrivateHelp": "Never sent to AI on its own. If you start something that needs AI, NexQ asks first. That covers asking about the meeting, its summary, action items and bookmark suggestions, and translating it or transcribing its recording with a cloud service. Workspace chats, automatic summaries, memory suggestions and other AI apps never use it. You can still search it on this PC.",
     "aiPrivateFailed": "Couldn't change Keep out of AI. Try again."
   },
   "tabs": {

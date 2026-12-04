@@ -78,7 +78,8 @@
     "addRecording": "Add recording: turns an audio or video file into a meeting you can read and ask about.",
     "filterMeetings": "Filter meetings: show all, starred, with a summary, online or in person. Delete all meetings is in this menu too.",
     "chip": "Shows which workspace this meeting is filed in. Open it to move the meeting or let answers also use other workspaces.",
-    "moveMeeting": "Move to workspace: files this meeting in another workspace, so its answers use that workspace's files and instructions."
+    "moveMeeting": "Move to workspace: files this meeting in another workspace, so its answers use that workspace's files and instructions.",
+    "startMeeting": "Start meeting: opens a meeting in this workspace with the audio mode and scenario you used last. Shortcut: {{shortcut}}."
   },
   "dbProblem": {
     "kind": {

@@ -28,8 +28,10 @@
       "live": "Dieses Meeting wird gerade aufgezeichnet. Wählen Sie es aus, um dorthin zurückzukehren.",
       "summary": "Für dieses Meeting gibt es eine Zusammenfassung. Öffnen Sie es, um sie zu lesen, zu kopieren oder zu exportieren.",
       "inPerson": "In einem Raum mit einem Mikrofon aufgenommen, kein Anruf auf diesem Computer.",
-      "private": "Von der KI ferngehalten. Chats im Arbeitsbereich und automatische Zusammenfassungen nutzen dieses Meeting nicht. Mit einem Rechtsklick erlauben Sie die KI wieder.",
-      "summarize": "Schreibt die Zusammenfassung dieses Meetings mit Ihrem KI-Modell, ohne es zu öffnen. Das Transkript wird an dieses Modell gesendet."
+      "private": "Wird nie von selbst an die KI gesendet. Wenn Sie etwas starten, das KI braucht, fragt NexQ vorher nach. Chats im Arbeitsbereich und automatische Zusammenfassungen nutzen dieses Meeting nie. Mit einem Rechtsklick erlauben Sie die KI wieder.",
+      "summarize": "Schreibt die Zusammenfassung dieses Meetings mit Ihrem KI-Modell, ohne es zu öffnen. Das Transkript wird an dieses Modell gesendet.",
+      "keepOutOfAi": "Dieses Meeting von der KI fernhalten. Es wird dann nie von selbst an die KI gesendet, und NexQ fragt vorher nach, wenn Sie etwas starten, das KI braucht.",
+      "allowAi": "Die KI darf dieses Meeting wieder nutzen: in Chats im Arbeitsbereich, Zusammenfassungen und anderen KI-Apps."
     },
     "summarize": "Zusammenfassen"
   },

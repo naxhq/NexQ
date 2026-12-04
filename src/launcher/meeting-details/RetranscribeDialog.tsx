@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState } from "react";
-import { Button, Dialog, Select, Switch } from "../../ui";
+import { Button, ConfirmDialog, Dialog, Select, Switch } from "../../ui";
 import { sttLanguageOptions } from "../../lib/sttLanguages";
 import { listImportProviders, startRetranscribe } from "../../lib/ipc";
 import type { ImportProviderOption, RetranscribeInfo } from "../../lib/types";
@@ -18,6 +18,8 @@ interface Props {
   info: RetranscribeInfo | null;
   /** The job was queued (the versions list shows it while it works). */
   onStarted: () => void;
+  /** The meeting is kept out of AI: a cloud speech service gets its recording only after the person says yes. */
+  aiPrivate?: boolean;
 }
 
 /**
@@ -25,7 +27,7 @@ interface Props {
  * picks (one for each side of a recording that kept them apart). The result is a new transcript beside the
  * old one; nothing changes until the user switches to it.
  */
-export function RetranscribeDialog({ open, onClose, meetingId, info, onStarted }: Props) {
+export function RetranscribeDialog({ open, onClose, meetingId, info, onStarted, aiPrivate = false }: Props) {
   const t = useT("meetingTranscript");
   const sharedLanguage = useConfigStore((s) => s.sttLanguage);
   const saved = useConfigStore((s) => s.importProvider);
@@ -36,6 +38,8 @@ export function RetranscribeDialog({ open, onClose, meetingId, info, onStarted }
   const [youKey, setYouKey] = useState<string | null>(null);
   const [separate, setSeparate] = useState(false);
   const [starting, setStarting] = useState(false);
+  /** The question for a private meeting is open (this dialog waits, hidden, so only one window is on screen). */
+  const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const uid = useId();
 
@@ -46,6 +50,7 @@ export function RetranscribeDialog({ open, onClose, meetingId, info, onStarted }
     setLanguage(sharedLanguage || "auto");
     setSeparate(false);
     setStarting(false);
+    setAsking(false);
     setError(null);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -83,8 +88,14 @@ export function RetranscribeDialog({ open, onClose, meetingId, info, onStarted }
   const uploads = uploadsTo !== "";
   const canStart = !!them_ && !!you_ && !unavailable && !starting;
 
-  const submit = async () => {
+  const submit = () => {
+    if (aiPrivate && uploads) setAsking(true);
+    else void start(false);
+  };
+
+  const start = async (confirmed: boolean) => {
     if (!them_ || !you_) return;
+    setAsking(false);
     setStarting(true);
     setError(null);
     try {
@@ -95,6 +106,7 @@ export function RetranscribeDialog({ open, onClose, meetingId, info, onStarted }
         you_model: you_.model,
         them_provider: them_.id,
         them_model: them_.model,
+        ...(confirmed ? { confirm_private: true } : {}),
       });
       showToast(t("retranscribe.started"), "info");
       onStarted();
@@ -106,8 +118,9 @@ export function RetranscribeDialog({ open, onClose, meetingId, info, onStarted }
   };
 
   return (
+    <>
     <Dialog
-      open={open}
+      open={open && !asking}
       onClose={onClose}
       dismissible={!starting}
       size="lg"
@@ -118,7 +131,7 @@ export function RetranscribeDialog({ open, onClose, meetingId, info, onStarted }
           <Button onClick={onClose} disabled={starting}>
             {t("retranscribe.cancel")}
           </Button>
-          <Button variant="primary" onClick={() => void submit()} disabled={!canStart}>
+          <Button variant="primary" onClick={submit} disabled={!canStart}>
             {t("retranscribe.action")}
           </Button>
         </>
@@ -175,5 +188,15 @@ export function RetranscribeDialog({ open, onClose, meetingId, info, onStarted }
         )}
       </div>
     </Dialog>
+    <ConfirmDialog
+      open={open && asking}
+      title={t("meeting:container.privateAsk.speech.title")}
+      body={t("meeting:container.privateAsk.speech.body", { service: uploadsTo })}
+      confirmLabel={t("meeting:container.privateAsk.speech.confirm")}
+      cancelLabel={t("meeting:container.privateAsk.cancel")}
+      onConfirm={() => void start(true)}
+      onCancel={() => setAsking(false)}
+    />
+    </>
   );
 }

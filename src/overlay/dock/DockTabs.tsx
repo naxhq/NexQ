@@ -1,6 +1,7 @@
 import { useRef, useState, type KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { MoreHorizontal } from "lucide-react";
 import { Tooltip, TooltipBubble } from "../../ui/Tooltip";
+import { TruncatedText } from "../../ui/TruncatedText";
 import { anchorOf } from "../../ui/portal";
 import { DockGrip } from "./DockGrip";
 import type { Geometry, StackGeo } from "./layoutGeometry";
@@ -164,7 +165,7 @@ export function DockTabs({
                         {panels[p]?.icon}
                       </span>
                       <span className="nq-dock-tab-label" data-label={title(p)}>
-                        {title(p)}
+                        <TruncatedText text={title(p)} className="min-w-0 max-w-full" />
                       </span>
                     </button>
                   );

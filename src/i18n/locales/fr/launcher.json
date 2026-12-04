@@ -28,8 +28,10 @@
       "live": "Cette réunion est en cours d'enregistrement. Sélectionnez-la pour y revenir.",
       "summary": "Cette réunion a un résumé. Ouvrez-la pour le lire, le copier ou l'exporter.",
       "inPerson": "Enregistrée dans une pièce avec un seul micro, et non un appel sur cet ordinateur.",
-      "private": "Gardée hors de l'IA. Les conversations de l'espace de travail et les résumés automatiques n'utilisent pas cette réunion. Faites un clic droit pour autoriser de nouveau l'IA.",
-      "summarize": "Rédige le résumé de cette réunion avec votre modèle d'IA, sans l'ouvrir. La transcription est envoyée à ce modèle."
+      "private": "Jamais envoyée à l'IA d'elle-même. Si vous lancez une action qui a besoin de l'IA, NexQ demande d'abord. Les conversations de l'espace de travail et les résumés automatiques n'utilisent jamais cette réunion. Faites un clic droit pour autoriser de nouveau l'IA.",
+      "summarize": "Rédige le résumé de cette réunion avec votre modèle d'IA, sans l'ouvrir. La transcription est envoyée à ce modèle.",
+      "keepOutOfAi": "Garder cette réunion hors de l'IA. Elle n'est alors jamais envoyée à l'IA d'elle-même, et NexQ demande d'abord si vous lancez une action qui a besoin de l'IA.",
+      "allowAi": "L'IA peut de nouveau utiliser cette réunion : dans les conversations de l'espace de travail, les résumés et les autres applications d'IA."
     },
     "summarize": "Résumer"
   },
