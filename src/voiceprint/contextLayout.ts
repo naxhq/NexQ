@@ -282,11 +282,13 @@ function hintsOf(info: readonly ContextLayerInfo[], included: readonly ContextBa
 
 /**
  * What the legend says of a layer. Sent tokens first; a searched layer says so, and what exists.
- * "Folders" with nothing sent reads "searched when you ask, 1.2M indexed", never "none".
+ * "Folders" with nothing sent reads "1.2M indexed" (searched when you ask, or read by the subscription agent
+ * itself), never "none" while something is indexed: a folder is never sent whole, so it is always a pool.
  */
-export function legendText(layer: ContextLayer, sent: number, info: ContextLayerInfo | undefined): string {
+export function legendText(layer: ContextLayer, sent: number, info: ContextLayerInfo | undefined, mode?: ContextMode): string {
   const none = sent === 0 ? i18n.t("context:voiceprint.legend.none") : formatTokens(sent);
-  if (info?.searched && info.available === 0 && info.sources > 0 && sent === 0) {
+  const pooled = !!info && (info.searched || layer === "folders");
+  if (pooled && info.available === 0 && info.sources > 0 && sent === 0) {
     // Not measured yet (no chat has asked): say how many sources there are, in the same place the sizes go later.
     const count = info.sources;
     if (layer === "meetings") return i18n.t("context:voiceprint.legend.poolMeetings", { count });
@@ -294,9 +296,10 @@ export function legendText(layer: ContextLayer, sent: number, info: ContextLayer
     return i18n.t("context:voiceprint.legend.poolFolders", { count });
   }
   if (!info || info.available === 0) return none;
-  if (info.searched) {
+  if (pooled) {
     const all = layer === "documents";
     const available = formatTokens(info.available);
+    if (layer === "folders" && mode === "agent" && sent === 0) return i18n.t("context:voiceprint.legend.readIndexed", { available });
     if (sent > 0) {
       return i18n.t(all ? "context:voiceprint.legend.sentSearchedAll" : "context:voiceprint.legend.sentSearchedIndexed", { sent: formatTokens(sent), available });
     }
@@ -309,7 +312,7 @@ export function legendText(layer: ContextLayer, sent: number, info: ContextLayer
  * What the legend says of an entry. The meeting summaries say how many and how big; the meeting transcripts say how
  * much there is to search ("347k indexed"); every other entry reads as `legendText`.
  */
-export function legendEntryText(key: LegendKey, layer: ContextLayer, sent: number, count: number, info: ContextLayerInfo | undefined): string {
+export function legendEntryText(key: LegendKey, layer: ContextLayer, sent: number, count: number, info: ContextLayerInfo | undefined, mode?: ContextMode): string {
   if (key === "list") return sent > 0 ? formatTokens(sent) : i18n.t("context:voiceprint.legend.none");
   if (key === "summaries") {
     if (count > 0) return i18n.t("context:voiceprint.legend.summariesSize", { count: formatNumber(count), tokens: formatTokens(sent) });
@@ -322,7 +325,7 @@ export function legendEntryText(key: LegendKey, layer: ContextLayer, sent: numbe
     if (info && info.sources > 0) return i18n.t("context:voiceprint.legend.poolMeetings", { count: info.sources });
     return i18n.t("context:voiceprint.legend.none");
   }
-  return legendText(layer, sent, info);
+  return legendText(layer, sent, info, mode);
 }
 
 /** 1,240 -> "1.2k", 24,000 -> "24k". */

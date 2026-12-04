@@ -1051,7 +1051,7 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
         }
         let files: Vec<&MaterialEntry> = input.materials.iter().filter(|m| layer_of(&m.kind) == "folders").collect();
         if !files.is_empty() {
-            layers.push(LayerAvailability { layer: "folders".into(), available: files.iter().map(|m| m.tokens).sum(), sources: files.len(), searched: ladder && input.agentic.as_ref().map_or(true, |a| a.folders.is_empty()) });
+            layers.push(LayerAvailability { layer: "folders".into(), available: files.iter().map(|m| m.tokens).sum(), sources: files.len(), searched: ladder });
         }
     }
     let depth_budgets = [Depth::Lean, Depth::Balanced, Depth::Deep].map(|d| d.budget_for(window, input.free_tokens));
@@ -1734,6 +1734,18 @@ mod tests {
         let plan = build_context(&i, &env(&search, &loader));
         assert_eq!(plan.items.iter().filter(|x| x.kind == "document" && x.ref_id == "doc").count(), 1);
         assert!(plan.items.iter().any(|x| x.kind == "folder"), "the folder passage is found by the question");
+    }
+
+    #[test]
+    fn an_agent_that_reads_the_folders_itself_still_sees_them_with_their_indexed_size() {
+        let mut i = owners_workspace();
+        i.question = String::new();
+        i.agentic = Some(Agentic { catalog: Vec::new(), folders: vec!["depaul".into()] });
+        let plan = build_context(&i, &env(&no_search, &loader));
+        let folders = plan.layers.iter().find(|l| l.layer == "folders").expect("the folders layer is reported for an agent");
+        assert_eq!((folders.available, folders.sources), (40_000, 40));
+        assert!(folders.searched, "the agent finds them itself: they stay a pool the graphic draws, never 'none'");
+        assert!(plan.items.iter().all(|x| x.kind != "folder"), "no keyword passages of a folder the agent reads");
     }
 
     #[test]

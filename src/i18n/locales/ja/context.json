@@ -255,6 +255,7 @@
       "none": "なし",
       "searchedAll": "質問時に検索 · 全体で{{available}}",
       "searchedIndexed": "インデックス済み{{available}}",
+      "readIndexed": "{{available}} インデックス済み · エージェントが読み取り",
       "sentSearchedAll": "{{sent}}送信 · 質問時に検索 · 全体で{{available}}",
       "sentSearchedIndexed": "{{sent}}送信 · インデックス済み{{available}}",
       "groupSent": "常に送信",

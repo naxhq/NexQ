@@ -1,10 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { getContextBudget, previewWorkspaceContext } from "../lib/ipc";
-import type { ContextReport } from "../lib/types";
+import type { ContextMode, ContextReport } from "../lib/types";
 import { useMemoryStore } from "../memory/memoryStore";
 import { useTalkingPointsStore } from "../stores/talkingPointsStore";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { ESTIMATE_BUDGET, ESTIMATE_WINDOW, contextReportFor, libraryContext } from "./contextEstimate";
+
+/**
+ * How the model of a report finds its material. Every place that draws a report names its legend and help from this,
+ * so the box over the composer and the Context panel say the same words for the same report.
+ */
+export function contextModeOf(report: ContextReport | null | undefined, fallback?: ContextMode): ContextMode {
+  return report?.mode ?? fallback ?? "rewrite";
+}
 
 /** What a new chat would be drawn against: asked once, then kept (the model rarely changes in a session). */
 let budgetAsked: Promise<{ budget: number; window: number } | null> | null = null;

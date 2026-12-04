@@ -279,6 +279,7 @@
       "none": "aucun",
       "searchedAll": "recherché à la demande · {{available}} au total",
       "searchedIndexed": "{{available}} indexés",
+      "readIndexed": "{{available}} indexés · lus par l'agent",
       "sentSearchedAll": "{{sent}} envoyés · recherché à la demande · {{available}} au total",
       "sentSearchedIndexed": "{{sent}} envoyés · {{available}} indexés",
       "groupSent": "Toujours envoyé",

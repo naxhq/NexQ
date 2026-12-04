@@ -113,13 +113,16 @@ impl LlmCall for AiRunsLlm {
             run.session_key = scope.clone().map(|s| SessionKey::plain(s, Tier::Fast));
             // A notes session starts over every 25 runs so its history stays small.
             run.recycle_after = if self.purpose == AiPurpose::Notes { Some(25) } else { None };
-            run.expected_generation = Some(expected);
+            // Only a run in a session scope has a generation to be stale against. A run with no
+            // scope (memory) gets a session of its own, closed after it: nothing can restart it.
+            run.expected_generation = scope.as_ref().map(|_| expected);
             run
         };
         let expected = match self.expected.load(Ordering::SeqCst) {
             NO_GENERATION => (self.generation)(),
             g => g,
         };
+        // Without a session scope the run stays out of the generation check altogether.
         let mut result = self.runs.run(build(expected), None).await;
         if let Err(AiRunError::Unavailable { message }) = &result {
             if message.contains("changed while this was starting") {
@@ -176,9 +179,12 @@ impl LlmFactory for AiRunsFactory {
         let cancel = Arc::new(CancelToken::new());
         let expected = Arc::new(AtomicU64::new(NO_GENERATION));
         let (runs, id) = (self.runs.clone(), meeting_id.to_string());
-        let generation: Arc<dyn Fn() -> u64 + Send + Sync> = Arc::new(move || {
-            let scope = if purpose == AiPurpose::Brief { SessionScope::Brief(id.clone()) } else { SessionScope::Notes(id.clone()) };
-            runs.generation(&SessionKey::plain(scope, Tier::Fast))
+        let generation: Arc<dyn Fn() -> u64 + Send + Sync> = Arc::new(move || match purpose {
+            AiPurpose::Notes => runs.generation(&SessionKey::plain(SessionScope::Notes(id.clone()), Tier::Fast)),
+            AiPurpose::Brief => runs.generation(&SessionKey::plain(SessionScope::Brief(id.clone()), Tier::Fast)),
+            // No session scope: nothing to read. (It used to read the notes scope, which a meeting's
+            // end bumps, so every memory run after a meeting looked stale and never ran.)
+            _ => 0,
         });
         let llm = AiRunsLlm { runs: self.runs.clone(), purpose, meeting_id: meeting_id.to_string(), selection, cancel: cancel.clone(), expected: expected.clone(), generation };
         Ok(LlmSlot { llm: Arc::new(llm), cancel, expected })

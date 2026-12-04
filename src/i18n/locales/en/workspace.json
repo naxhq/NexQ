@@ -62,7 +62,8 @@
     "noticePins": "Pinned items may use a quarter of the budget. Some would be shortened or left out.",
     "noticeMemory": "Saved memory is limited to {{tokens}} tokens. Some of it would be left out.",
     "noticeInstructions": "The workspace instructions are long; the end would be cut after {{tokens}} tokens.",
-    "summariesSent": "Meeting summaries sent with every question"
+    "summariesSent": "Meeting summaries sent with every question",
+    "summariesSent_agent": "A list of the meetings sent with every question"
   },
   "help": {
     "clone": "Makes a copy of this workspace's setup: colour, instructions, files, folders and tools. Meetings, chats and memory stay behind.",

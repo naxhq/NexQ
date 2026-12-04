@@ -946,6 +946,32 @@ async fn a_run_built_before_its_scope_restarted_starts_no_session() {
     assert!(r.runs.run(fresh, None).await.is_ok());
 }
 
+#[tokio::test]
+async fn a_memory_run_after_the_meeting_ended_is_not_stale() {
+    use crate::live_common::{LlmCall, LlmRequest};
+    use crate::live_runtime::llm::{AiRunsFactory, LlmFactory, Selection};
+    let r = rig();
+    r.settings.set_active(CliAgentKind::Claude);
+    let runs = Arc::new(AiRuns::with_parts(r.api.clone(), r.cli.clone(), r.gate.clone(), r.configs.clone()));
+    let factory = AiRunsFactory { runs, resolver: Arc::new(|_| None) };
+    let sel = Selection { provider: Some("claude_cli".into()), model: Some("sonnet".into()), effort: None };
+    let request = LlmRequest { system: "SYS".into(), user: "transcript".into(), max_output_tokens: 256, purpose: "memory" };
+    // The meeting ends: its notes scope closes and its generation moves.
+    let slot = factory.make(AiPurpose::Memory, "m1", &sel).unwrap();
+    r.cli.detach_scope(&SessionScope::Notes("m1".into()));
+    r.cli.detach_scope(&SessionScope::Brief("m1".into()));
+    let reply = slot.llm.call(&request).await.expect("memory has no session scope to be stale against");
+    assert!(!reply.text.is_empty());
+    // A slot made after the end (what the automatic run does) works too.
+    let later = factory.make(AiPurpose::Memory, "m1", &sel).unwrap();
+    assert!(later.llm.call(&request).await.is_ok());
+    // A request read at the old generation is still never sent for the scoped purposes.
+    let brief = factory.make(AiPurpose::Brief, "m1", &sel).unwrap();
+    brief.expected.store(0, std::sync::atomic::Ordering::SeqCst);
+    let err = brief.llm.call(&request).await.unwrap_err();
+    assert_eq!(err.code, "scope_changed");
+}
+
 // ---------------------------------------------------------------------------
 // The model lists "Automatic" picks from
 // ---------------------------------------------------------------------------

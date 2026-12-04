@@ -376,7 +376,7 @@ function LegendItem({
         style={dashed ? { borderColor: layerColor(entry.layer) } : { background: layerColor(entry.layer) }}
       />
       <span>{name}</span>
-      <span className="text-muted-foreground">{legendEntryText(entry.key, entry.layer, span.tokens, span.count, info)}</span>
+      <span className="text-muted-foreground">{legendEntryText(entry.key, entry.layer, span.tokens, span.count, info, mode)}</span>
     </button>
   );
   return (

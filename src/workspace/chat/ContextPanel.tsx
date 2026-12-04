@@ -9,6 +9,7 @@ import { readWaveOpen, useWorkspaceChatStore, writeWaveOpen } from "../../stores
 import { cn } from "../../lib/utils";
 import { COLUMN } from "./column";
 import { openItem, openMeeting, type ChatOpeners } from "./open";
+import { contextModeOf } from "../useContextReport";
 import { displayTitle } from "./titles";
 import { TruncatedText } from "../../ui/TruncatedText";
 
@@ -65,7 +66,7 @@ export function ContextPanel({
   mode?: ContextMode;
 }) {
   const t = useT("chatContext");
-  const mode: ContextMode = report?.mode ?? modeOverride ?? "rewrite";
+  const mode: ContextMode = contextModeOf(report, modeOverride);
   // The preview from the backend names its mode; the library's own estimate (made before it arrives) has none.
   const estimateHelp = t(report?.mode ? "help.estimatePreview" : "help.estimate");
   const [wanted, setOpen] = useState(readWaveOpen);

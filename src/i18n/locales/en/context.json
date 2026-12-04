@@ -267,6 +267,7 @@
       "none": "none",
       "searchedAll": "searched when you ask · {{available}} in all",
       "searchedIndexed": "{{available}} indexed",
+      "readIndexed": "{{available}} indexed · read by the agent",
       "sentSearchedAll": "{{sent}} sent · searched when you ask · {{available}} in all",
       "sentSearchedIndexed": "{{sent}} sent · {{available}} indexed",
       "groupSent": "Always sent",
