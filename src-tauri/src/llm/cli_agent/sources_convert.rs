@@ -80,10 +80,15 @@ fn notes_tool_names() -> Vec<String> {
 /// which these CLIs do not have.
 pub fn adapt_system_prompt(prompt: &str, has_notes: bool) -> String {
     let prompt = if has_notes {
-        prompt.replace(
-            crate::sources::launch::NOTES_TOOLS_HINT,
-            "read-only; use the list_notes, search_notes and read_note tools, which are the only way to read them",
-        )
+        prompt
+            .replace(
+                crate::sources::launch::NOTES_TOOLS_HINT,
+                "read-only; use the list_notes, search_notes and read_note tools, which are the only way to read them",
+            )
+            .replace(
+                super::transcripts::TRANSCRIPTS_TOOLS_HINT,
+                "You have the list_notes, search_notes and read_note tools, which are the only way to read them",
+            )
     } else {
         prompt.to_string()
     };
@@ -547,6 +552,18 @@ mod tests {
         assert!(adapted.contains("list_notes, search_notes and read_note") && !adapted.contains("Grep"), "{adapted}");
         assert!(adapted.ends_with(TOOL_RULE));
         assert_eq!(adapt_system_prompt(&text, false), format!("{text}\n\n{TOOL_RULE}"));
+    }
+
+    #[test]
+    fn the_transcripts_text_names_the_notes_tools_for_codex_and_antigravity() {
+        let launch = crate::llm::cli_agent::transcripts::TranscriptRoot::new(std::env::temp_dir().join("nexq-tr-hint-test"));
+        launch.prepare("c", &[]).unwrap();
+        let text = launch.launch_for("c").unwrap().system_prompt_addition;
+        assert!(text.contains("Read, Grep and Glob"), "Claude's wording: {text}");
+        let adapted = adapt_system_prompt(&text, true);
+        assert!(adapted.contains("list_notes, search_notes and read_note") && !adapted.contains("Grep") && !adapted.contains("Glob"), "{adapted}");
+        assert!(adapted.contains("00-README.md") && adapted.ends_with(TOOL_RULE), "{adapted}");
+        launch.remove_all();
     }
 
     #[test]

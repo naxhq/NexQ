@@ -103,6 +103,7 @@ fn refresh_report(env: &LoopEnv, a: &mut Assembled) {
     let mut report = engine::report_of(&a.plan, &depth, a.report.estimate, &[]);
     report.notices = a.report.notices.clone();
     report.private_meetings = std::mem::take(&mut a.report.private_meetings);
+    report.mode = a.report.mode.take();
     report.steps = env.deps.hub.peek_steps(env.chat_id);
     a.report = report;
     emit_event(env.deps, "workspace_chat_context", &ChatContextEvent { chat_id: env.chat_id.to_string(), request_id: env.request_id.to_string(), report: a.report.clone() });
@@ -133,9 +134,10 @@ fn history_messages(a: &Assembled) -> Vec<ToolMsg> {
 pub async fn run(env: &LoopEnv<'_>, a: &mut Assembled) -> Result<LoopEnd, AiRunError> {
     let depth = Depth::parse(&a.report.depth);
     let rounds = rounds_for(depth);
-    // room for what the tools add: the depth's budget, never past what the model's window holds
+    // room for what the tools add: what the depth's budget has left after the starting package (so
+    // the tokens used never pass the budget), never past what the model's window holds
     let window_room = (a.plan.window * 85 / 100).saturating_sub(a.plan.tokens + MAX_ANSWER_TOKENS as usize);
-    let room = a.plan.budget.min(window_room);
+    let room = a.plan.budget.saturating_sub(a.plan.tokens).min(window_room);
     if room < tools::MIN_ROOM * 2 {
         return Ok(LoopEnd::Unsupported);
     }
@@ -206,7 +208,7 @@ pub async fn run(env: &LoopEnv<'_>, a: &mut Assembled) -> Result<LoopEnd, AiRunE
             let kind = kind_of(&call.name);
             push_step(env, ChatStep { id: id.clone(), kind: kind.into(), target: short(&running_target(call)), count: None, tokens: 0, status: "running".into() });
             let out = if i >= MAX_CALLS_PER_ROUND {
-                tools_refusal(kind, "Too many tool calls in one step. Ask for the rest in your next step.")
+                tools::ToolOutput::limit(kind, "", "Too many tool calls in one step. Ask for the rest in your next step.")
             } else {
                 let (deps, call2) = (env.deps.clone(), call.clone());
                 let (tb, out) = tokio::task::spawn_blocking(move || {
@@ -233,7 +235,7 @@ pub async fn run(env: &LoopEnv<'_>, a: &mut Assembled) -> Result<LoopEnd, AiRunE
             a.plan.citations.extend(out.citations.clone());
             let mut step = out.step.clone();
             step.id = id;
-            if out.is_error {
+            if out.is_error && out.step.status != "limit" {
                 step.status = "failed".into();
             }
             push_step(env, step);

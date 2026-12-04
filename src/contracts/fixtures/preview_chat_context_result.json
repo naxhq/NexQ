@@ -113,6 +113,7 @@
       "sources": 638
     }
   ],
+  "mode": "tools",
   "notices": [
     "This conversation continues in an earlier session; that session holds its context."
   ],

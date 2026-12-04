@@ -106,6 +106,7 @@ fn layer_of_bar(layer: &str, kind: &str) -> &'static str {
 fn bar_kind(kind: &str) -> &'static str {
     match kind {
         "transcript" | "meeting" => "meeting",
+        "meeting_list" => "meeting_list",
         "folder" => "folder",
         "talking_point" => "talking_point",
         "memory" => "memory",
@@ -126,9 +127,28 @@ fn title_of(conn: &rusqlite::Connection, kind: &str, id: &str) -> String {
     conn.query_row(sql, [id], |r| r.get::<_, String>(0)).ok().filter(|t| !t.trim().is_empty()).unwrap_or_else(|| fallback.to_string())
 }
 
+/// How an answer finds its material, for the graphic and its help: "plain" (everything fits, or the
+/// search uses the question's own words), "agent" (a subscription agent opens the meetings and folders
+/// itself), "tools" (the model asks NexQ for more while it answers) or "rewrite" (search words the
+/// model suggested are added to the question first; also what a preview expects of a model that can't
+/// call tools, except at Lean depth).
+pub fn mode_of(cli: bool, ladder: bool, tools: bool, rewritten: bool, depth: Depth) -> &'static str {
+    if !ladder {
+        "plain"
+    } else if cli {
+        "agent"
+    } else if tools {
+        "tools"
+    } else if rewritten || depth != Depth::Lean {
+        "rewrite"
+    } else {
+        "plain"
+    }
+}
+
 /// The contract's report of a plan (five layers). Bar ids are
-/// `<kind>:<ref_id>[:<sub_ref>]` with kind in meeting, document, folder,
-/// talking_point, memory, instructions or conversation; several passages of
+/// `<kind>:<ref_id>[:<sub_ref>]` with kind in meeting, meeting_list (the agent's list of meetings),
+/// document, folder, talking_point, memory, instructions or conversation; several passages of
 /// one source make one bar.
 pub fn report_of(plan: &ContextPlan, depth: &str, estimate: bool, extra_notices: &[String]) -> ContextReport {
     let mut bars: Vec<ContextBar> = Vec::new();
@@ -196,6 +216,7 @@ pub fn report_of(plan: &ContextPlan, depth: &str, estimate: bool, extra_notices:
         depth_budgets: Some(DepthBudgets { lean: plan.depth_budgets[0], balanced: plan.depth_budgets[1], deep: plan.depth_budgets[2] }),
         private_meetings: Vec::new(),
         steps: Vec::new(),
+        mode: None,
     }
 }
 
@@ -403,6 +424,8 @@ fn build_row(
         condensed: if condensed_ok { row.condensed.clone() } else { None },
         nonce: Some(row.nonce.clone()),
         agentic,
+        // a model that can ask for more keeps room for what it reads (see `agent::run`)
+        tools_reserve: !is_cli(&selection) && deps.ai.offers_tool_calls(&selection),
     };
     let search_error: std::cell::RefCell<Option<String>> = std::cell::RefCell::new(None);
     let search_fn = |q: &str, n: usize| match super::rewrite::search_all(&conn, &scope.search, q, terms, n) {
@@ -439,9 +462,10 @@ fn build_row(
     );
     let mut report = report_of(&plan, &depth_name, estimate, &extra_notices);
     report.private_meetings = scope.private.iter().map(|m| PrivateMeeting { id: m.id.clone(), title: m.title.clone() }).collect();
+    report.mode = Some(mode_of(is_cli(&selection), matches!(plan.strategy, Strategy::Ladder), input.tools_reserve, false, depth).into());
     // Everything this answer could use, and what the history it was sent rests on.
     let mut provenance = Provenance::new();
-    for it in &plan.items {
+    for it in plan.items.iter().filter(|i| i.kind != "meeting_list") {
         provenance.add(&it.kind, &it.ref_id);
     }
     for m in &plan.memory {
@@ -1088,13 +1112,46 @@ async fn answer(deps: &Arc<ChatDeps>, permit: &Permit, chat_id: &str, question: 
                 super::rewrite::Terms::None => {}
             }
         }
+        // what this answer will actually do to find its material (the graphic and its help follow it)
+        // (a rewrite that was tried and gave no words leaves the question's own words: "plain")
+        let depth_now = if rewrite_tried && terms.is_empty() { Depth::Lean } else { Depth::parse(&a.report.depth) };
+        a.report.mode = Some(mode_of(cli, ladder, tools_wanted, !terms.is_empty(), depth_now).into());
         // From here on, what this answer was built from is watched.
         let guard = match deps.conn() {
             Ok(c) => Arc::new(AccessGuard::new(c, chat_id, a.provenance.clone())),
             Err(e) => return fail(e),
         };
-        // a session built from something that changed starts again
-        let seen = if cli { deps.hub.fingerprint_status(chat_id, &a.fingerprint) } else { super::hub::Seen::First };
+        // what a subscription agent is launched with (the scope's folders and servers, and this chat's
+        // transcripts folder), and the words that tell it where those are
+        let (launch, launch_notes) = if cli {
+            let (d, chat) = (deps.clone(), chat_id.to_string());
+            match tokio::task::spawn_blocking(move || {
+                let r = cli_launch(&d, &a, &chat);
+                (r, a)
+            })
+            .await
+            {
+                Ok((r, a_back)) => {
+                    a = a_back;
+                    r
+                }
+                Err(e) => return fail(format!("The chat could not prepare its session: {e}")),
+            }
+        } else {
+            (None, Vec::new())
+        };
+        let addition = launch.as_ref().map(|l| l.system_prompt_addition.clone()).unwrap_or_default();
+        // a session built from something that changed starts again: that includes those words
+        let seen = if cli {
+            // (the transcripts folder is new each time its session is: its own path is not part of the words' identity)
+            let words = match deps.transcripts.dir_for(chat_id) {
+                Some(dir) => addition.replace(&dir.display().to_string(), "<folder>"),
+                None => addition.clone(),
+            };
+            deps.hub.fingerprint_status(chat_id, &sha_hex(format!("{}|{}", a.fingerprint, sha_hex(words.as_bytes())).as_bytes()))
+        } else {
+            super::hub::Seen::First
+        };
         // claimed only while the session that got the last turn is still the live one
         if seen == super::hub::Seen::Same && deps.hub.session_is_current(chat_id, (gen_plain, gen_sources)) {
             // the session already holds the stable part; this turn sends only what is new
@@ -1110,29 +1167,19 @@ async fn answer(deps: &Arc<ChatDeps>, permit: &Permit, chat_id: &str, question: 
             attempt -= 1;
             continue;
         }
-        let mut req = AiRunRequest::new(AiPurpose::Chat, a.selection.clone(), &a.system, &a.user_text);
+        // the words about where the folders are belong to the session's own prompt (they are the
+        // same on every turn while the session lives)
+        let system = if addition.is_empty() { a.system.clone() } else { format!("{}\n\n{addition}", a.system) };
+        let mut req = AiRunRequest::new(AiPurpose::Chat, a.selection.clone(), &system, &a.user_text);
         let mut messages = a.history.clone();
         messages.push(LLMMessage { role: "user".into(), content: a.user_text.clone() });
         req.messages = messages;
         req.max_output = MAX_ANSWER_TOKENS;
         req.cancel = permit.cancel.clone();
-        req.est_input_tokens = Some(a.plan.tokens as u64 + 200);
+        req.est_input_tokens = Some(a.plan.tokens as u64 + 200 + crate::workspace_search::cjk::estimate_tokens(&addition) as u64);
         let mut capability_notes: Vec<String> = Vec::new();
         if cli {
-            let (launch, notes, a_back) = {
-                let (d, chat) = (deps.clone(), chat_id.to_string());
-                match tokio::task::spawn_blocking(move || {
-                    let (l, n) = cli_launch(&d, &a, &chat);
-                    (l, n, a)
-                })
-                .await
-                {
-                    Ok(t) => t,
-                    Err(e) => return fail(format!("The chat could not prepare its session: {e}")),
-                }
-            };
-            a = a_back;
-            capability_notes = notes;
+            capability_notes = launch_notes;
             let (key, expected) = match &launch {
                 Some(_) => (SessionKey::sources(scope_key.clone(), Tier::Fast), gen_sources),
                 None => (SessionKey::plain(scope_key.clone(), Tier::Fast), gen_plain),

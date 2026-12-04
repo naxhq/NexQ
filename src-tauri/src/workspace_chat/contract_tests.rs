@@ -51,6 +51,7 @@ fn report() -> ContextReport {
         ],
         depth_budgets: Some(DepthBudgets { lean: 16_000, balanced: 60_000, deep: 120_000 }),
         private_meetings: vec![],
+        mode: Some("tools".into()),
         steps: vec![
             ChatStep { id: "t1".into(), kind: "search".into(), target: "budget, funding".into(), count: Some(6), tokens: 820, status: "done".into() },
             ChatStep { id: "t2".into(), kind: "transcript".into(), target: "AD Meeting".into(), count: None, tokens: 2400, status: "done".into() },

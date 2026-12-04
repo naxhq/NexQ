@@ -64,10 +64,23 @@ pub(super) fn transcript_lines(conn: &Connection, meeting_id: &str, started_ms: 
     out
 }
 
+/// The meetings whose card is an extract of the transcript (they have no summary).
+fn extract_cards(conn: &Connection) -> std::collections::HashSet<String> {
+    let mut out = std::collections::HashSet::new();
+    if let Ok(mut stmt) = conn.prepare("SELECT meeting_id FROM meeting_cards WHERE origin = 'extract'") {
+        if let Ok(rows) = stmt.query_map([], |r| r.get::<_, String>(0)) {
+            out.extend(rows.flatten());
+        }
+    }
+    out
+}
+
 /// `(file name, text)` for each meeting plus an index file. File names carry
 /// only a number, never a title.
 pub fn meeting_files(conn: &Connection, meetings: &[HomeMeeting], cards: &HashMap<String, String>) -> Vec<(String, String)> {
     let mut files: Vec<(String, String)> = Vec::new();
+    // a meeting with no summary has a short extract of its transcript instead: the file says which
+    let extracts = extract_cards(conn);
     let mut index = format!("{README_LINE}\n\n# Meetings\n\n");
     for (n, m) in meetings.iter().take(MAX_FILES).enumerate() {
         let name = format!("meeting-{:03}.md", n + 1);
@@ -82,7 +95,8 @@ pub fn meeting_files(conn: &Connection, meetings: &[HomeMeeting], cards: &HashMa
         index.push_str(&format!("- {name}: {title} | {when} | {duration} | {extract}\n"));
         let mut body = format!("{README_LINE}\n\n# {title}\n\nDate: {when}\n");
         if let Some(recap) = cards.get(&m.id).filter(|r| !r.trim().is_empty()) {
-            body.push_str(&format!("\n## Recap\n\n{}\n", neutralise(recap)));
+            let heading = if extracts.contains(&m.id) { "Extract of the transcript" } else { "Summary" };
+            body.push_str(&format!("\n## {heading}\n\n{}\n", neutralise(recap)));
         }
         body.push_str("\n## Transcript\n\n");
         for (speaker, text, ms) in transcript_lines(conn, &m.id, m.started_ms) {
