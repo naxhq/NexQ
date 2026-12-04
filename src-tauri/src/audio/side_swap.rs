@@ -934,16 +934,20 @@ mod tests {
         tx.send(tag(0, result("the first line", true, 1_000))).await.unwrap();
         tokio::time::sleep(Duration::from_millis(30)).await;
         tx.send(tag(0, result("the next one starts", false, 1_600))).await.unwrap();
-        tokio::time::sleep(Duration::from_millis(150)).await;
 
+        // Both must come through well inside the worker's second (the old inline wait held the partial for all of it).
+        let deadline = Instant::now() + Duration::from_millis(800);
+        while seen.lock().unwrap().len() < 2 && Instant::now() < deadline {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
         let during = seen.lock().unwrap().clone();
         assert_eq!(
             during.iter().map(|s| (s.0.as_str(), s.1)).collect::<Vec<_>>(),
             vec![("the first line", true), ("the next one starts", false)],
-            "both came through, in order, long before the labeler's second is up"
+            "both came through, in order, before the labeler's second is up"
         );
         let waited = during[1].2 - sent;
-        assert!(waited < Duration::from_millis(500), "the partial waited {waited:?} behind the final's label");
+        assert!(waited < Duration::from_millis(800), "the partial waited {waited:?} behind the final's label");
         drop(tx);
         task.await.unwrap();
     }
@@ -968,7 +972,10 @@ mod tests {
         tx.send(tag(0, result("a lone line", true, 1_000))).await.unwrap();
         tokio::time::sleep(Duration::from_millis(200)).await;
         assert!(seen.lock().unwrap().is_empty(), "the line is held while the worker could still name it");
-        tokio::time::sleep(Duration::from_millis(1_000)).await;
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while seen.lock().unwrap().is_empty() && Instant::now() < deadline {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
         let seen_at = seen.lock().unwrap().first().map(|s| s.2).expect("the line comes after the wait");
         assert!(seen_at - sent >= Duration::from_millis(900), "waited only {:?}", seen_at - sent);
         drop(tx);

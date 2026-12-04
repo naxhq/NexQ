@@ -441,7 +441,7 @@ fn run_loop(spec: AppCaptureSpec, stop: &AtomicBool) {
             let resolution = per_app::resolve(&source, &procs, &active, call_hint().as_ref(), own_pid);
             // The capture does not read while it looks the app up: a long look is a stall.
             let looked_ms = resolve_started.elapsed().as_millis();
-            if looked_ms >= per_app::PACKET_GAP_LOG_MS as u128 / 2 {
+            if looked_ms >= per_app::PACKET_GAP_LOG_MS as u128 {
                 log::debug!("Them capture: looking for the app took {looked_ms} ms (no packets were read meanwhile)");
             }
             let current_pid = attached.as_ref().map(|a| a.pid);
