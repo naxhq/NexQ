@@ -168,7 +168,7 @@
   },
   "meetingNote": {
     "lead": "Durante as reuniões:",
-    "body": "A transcrição ao vivo é enviada como uma janela de contexto móvel (configurada em Geral), não armazenada no índice de RAG. O RAG recupera os {{count}} trechos mais relevantes dos seus documentos já indexados. Os dois são injetados juntos no prompt do LLM."
+    "body": "A transcrição ao vivo é enviada como uma janela de contexto móvel (configurada em Configurações → Ações de IA), não armazenada no índice de RAG. O RAG recupera os {{count}} trechos mais relevantes dos seus documentos já indexados. Os dois são injetados juntos no prompt do LLM."
   },
   "gemini": {
     "title": "Cache de contexto do Gemini",

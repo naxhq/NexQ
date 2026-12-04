@@ -168,7 +168,7 @@
   },
   "meetingNote": {
     "lead": "Durante las reuniones:",
-    "body": "La transcripción en vivo se envía como una ventana de contexto móvil (se configura en la pestaña General), no se guarda en el índice RAG. RAG recupera los {{count}} fragmentos más relevantes de tus documentos ya indexados. Ambos se inyectan juntos en el prompt del LLM."
+    "body": "La transcripción en vivo se envía como una ventana de contexto móvil (se configura en Configuración → Acciones de IA), no se guarda en el índice RAG. RAG recupera los {{count}} fragmentos más relevantes de tus documentos ya indexados. Ambos se inyectan juntos en el prompt del LLM."
   },
   "gemini": {
     "title": "Caché de contexto de Gemini",

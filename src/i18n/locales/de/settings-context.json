@@ -164,7 +164,7 @@
   },
   "meetingNote": {
     "lead": "Während Meetings:",
-    "body": "Das Live-Transkript wird als gleitendes Kontextfenster gesendet (in den allgemeinen Einstellungen festgelegt) und nicht im RAG-Index gespeichert. RAG ruft die {{count}} relevantesten Abschnitte aus Ihren vorab indizierten Dokumenten ab. Beides wird gemeinsam in den LLM-Prompt eingefügt."
+    "body": "Das Live-Transkript wird als gleitendes Kontextfenster gesendet (unter Einstellungen → KI-Aktionen festgelegt) und nicht im RAG-Index gespeichert. RAG ruft die {{count}} relevantesten Abschnitte aus Ihren vorab indizierten Dokumenten ab. Beides wird gemeinsam in den LLM-Prompt eingefügt."
   },
   "gemini": {
     "title": "Gemini Context Cache",

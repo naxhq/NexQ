@@ -164,7 +164,7 @@
   },
   "meetingNote": {
     "lead": "During meetings:",
-    "body": "The live transcript is sent as a rolling context window (configured in General settings), not stored in the RAG index. RAG retrieves the top-{{count}} relevant chunks from your pre-indexed documents. Both are injected into the LLM prompt together."
+    "body": "The live transcript is sent as a rolling context window (configured in Settings → AI Actions), not stored in the RAG index. RAG retrieves the top-{{count}} relevant chunks from your pre-indexed documents. Both are injected into the LLM prompt together."
   },
   "gemini": {
     "title": "Gemini Context Cache",

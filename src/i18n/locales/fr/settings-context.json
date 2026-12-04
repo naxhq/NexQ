@@ -168,7 +168,7 @@
   },
   "meetingNote": {
     "lead": "Pendant les réunions :",
-    "body": "La transcription en direct est envoyée comme fenêtre de contexte glissante (réglée dans les paramètres généraux), pas stockée dans l'index RAG. Le RAG récupère les {{count}} segments les plus pertinents de vos documents déjà indexés. Les deux sont injectés ensemble dans le prompt du LLM."
+    "body": "La transcription en direct est envoyée comme fenêtre de contexte glissante (réglée dans Paramètres → Actions IA), pas stockée dans l'index RAG. Le RAG récupère les {{count}} segments les plus pertinents de vos documents déjà indexés. Les deux sont injectés ensemble dans le prompt du LLM."
   },
   "gemini": {
     "title": "Gemini Context Cache",
