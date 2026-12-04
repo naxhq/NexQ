@@ -131,7 +131,7 @@ NexQ supports 12 LLM providers. The LLM powers all AI features: Assist, What to 
 
 **Use Antigravity or Codex (subscription, Beta)** the same way if you pay for Google AI or ChatGPT. Install the CLI (Antigravity from antigravity.google, Codex with `npm i -g @openai/codex`), sign in once with the Log in button in Settings > LLM Providers, then pick Fast and Deep models there. NexQ fetches each CLI's current model list every time it starts. Notes folders and MCP servers from Personal Sources work with all three. Antigravity and Codex read your notes only through NexQ's own read-only notes tool, and they can't run commands, write files or search the web. Image attachments need Claude or OpenCode.
 
-On macOS, NexQ also checks `~/.local/bin`, `/opt/homebrew/bin`, and `/usr/local/bin` for Codex. This lets it find standard installations when you open NexQ from Finder or the Dock.
+On macOS, NexQ looks for Codex on your PATH first and then in `~/.local/bin`, `/opt/homebrew/bin` and `/usr/local/bin`, so it also finds a standard install when you open NexQ from Finder or the Dock. An npm install is started through the native Codex program inside its package, so Node does not have to be on the PATH either.
 
 **Use OpenCode (Beta, Windows only)** if you already use [OpenCode](https://opencode.ai) with your own provider accounts or API keys.
 

@@ -224,13 +224,20 @@ pub fn find_npm_claude() -> Option<PathBuf> {
     None
 }
 
-/// A regular file with at least one executable bit set.
-#[cfg(unix)]
+/// A regular file with at least one executable bit set (symlinks are followed).
+/// Windows has no such bit, so there any regular file counts.
 pub(super) fn is_executable_file(p: &Path) -> bool {
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::metadata(p)
-        .map(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-        .unwrap_or(false)
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::metadata(p)
+            .map(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+            .unwrap_or(false)
+    }
+    #[cfg(not(unix))]
+    {
+        p.is_file()
+    }
 }
 
 /// How long the synchronous `--version` probe of the selection may run.
