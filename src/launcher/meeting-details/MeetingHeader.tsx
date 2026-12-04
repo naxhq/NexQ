@@ -111,7 +111,7 @@ export function MeetingHeader({
       await setMeetingAiPrivate(meeting.id, !aiPrivate);
     } catch (err) {
       console.error("[MeetingHeader] Couldn't change Keep out of AI:", err);
-      showToast(i18n.t("meeting:header.aiPrivateFailed"), "error");
+      showToast(i18n.t("meeting:header.aiPrivateFailed", { error: err instanceof Error ? err.message : String(err) }), "error");
     } finally {
       setSavingPrivacy(false);
     }

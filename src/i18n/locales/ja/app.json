@@ -13,60 +13,6 @@
     "close": "閉じる",
     "copy": "コピー"
   },
-  "agentChip": {
-    "aria": "AIプロバイダー: {{name}}",
-    "ariaWithState": "AIプロバイダー: {{name}}（{{state}}）",
-    "sessionState": {
-      "starting": "起動中",
-      "ready": "準備完了",
-      "busy": "回答中",
-      "error": "エラー",
-      "closed": "終了"
-    },
-    "label": {
-      "usageLimit": "使用制限",
-      "sessionError": "セッションエラー",
-      "thinking": "考え中…",
-      "starting": "起動中…",
-      "sessionReady": "セッション準備完了",
-      "checking": "確認しています…",
-      "needsNativeInstall": "ネイティブ版のインストールが必要",
-      "notInstalled": "未インストール",
-      "needsUpdate": "更新が必要",
-      "notLoggedIn": "未ログイン",
-      "apiAccount": "APIアカウント",
-      "pickModel": "モデルを選択",
-      "ready": "準備完了"
-    },
-    "note": {
-      "notInstalled": "{{product}}がこのPCにインストールされていません",
-      "outdated": "{{line}}。{{note}}",
-      "signIn": "未ログインです。設定からログインしてください",
-      "pickModel": "設定の「LLMプロバイダー」で、各レベルのモデルを選択してください",
-      "npmOnly": "Claude Codeのnpm版が見つかりました。NexQにはネイティブ版のインストーラーが必要です。"
-    },
-    "login": {
-      "notLoggedIn": "未ログイン",
-      "signedIn": "ログイン済み",
-      "signedInPlan": "ログイン済み · {{plan}}プラン"
-    },
-    "tier": {
-      "fast": "高速",
-      "deep": "高精度"
-    },
-    "thinkingOn": "思考オン",
-    "thinkingOff": "思考オフ",
-    "cardTitleApi": "{{name}}（APIアカウント）",
-    "cardTitleSubscription": "{{name}}（サブスクリプション）",
-    "row": {
-      "requests": "この会議のリクエスト数",
-      "lastRequest": "直近のリクエスト",
-      "avgResponse": "平均応答時間",
-      "firstWords": "最初の応答まで{{duration}}",
-      "tokens": "トークン"
-    },
-    "apiBilled": "この{{name}}のログインは、サブスクリプションではなくAPIアカウントに課金されます。"
-  },
   "audioPlayer": {
     "play": "再生",
     "pause": "一時停止",
@@ -335,36 +281,6 @@
   "jobs": {
     "retranscribed": "「{{title}}」の新しい文字起こしができました。会議の「バージョン」を開いて、比較または使用できます。",
     "imported": "「{{title}}」を会議として追加しました"
-  },
-  "usage": {
-    "neutralAgent": "サブスクリプションのAI",
-    "costTiny": "<{{amount}}",
-    "duration": {
-      "ms": "{{value}}ミリ秒",
-      "seconds": "{{value}}秒",
-      "minutes": "{{min}}分",
-      "minutesSeconds": "{{min}}分{{sec}}秒"
-    },
-    "lastAnswer": "直前の回答: 合計{{total}}",
-    "lastAnswerFirst": "直前の回答: 合計{{total}}、最初の応答まで{{first}}",
-    "ago": {
-      "now": "たった今",
-      "seconds": "{{value}}秒前",
-      "minutes": "{{value}}分前",
-      "hours": "{{value}}時間前"
-    },
-    "promptIn": "入力{{tokens}}",
-    "promptInCached": "入力{{tokens}}（キャッシュ{{cached}}）",
-    "tokensIn": "入力{{tokens}}",
-    "tokensInCached": "入力{{tokens}}（キャッシュ{{cached}}）",
-    "tokensOut": "出力{{tokens}}",
-    "tokensOutThinking": "出力{{tokens}}（思考{{thinking}}）",
-    "requests_other": "{{count}}件のリクエスト",
-    "promptOut": "{{prompt}} / 出力{{out}}",
-    "avg": "平均{{duration}}",
-    "costEstimate": "概算{{cost}}",
-    "costEstimateApi": "概算{{cost}}、APIアカウントに請求されます",
-    "costEstimateSubscription": "概算{{cost}}、サブスクリプションに含まれます"
   },
   "callLog": {
     "stalled": "まだ応答がありません"

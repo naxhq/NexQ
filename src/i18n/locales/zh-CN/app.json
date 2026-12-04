@@ -13,60 +13,6 @@
     "close": "关闭",
     "copy": "复制"
   },
-  "agentChip": {
-    "aria": "AI 提供商：{{name}}",
-    "ariaWithState": "AI 提供商：{{name}}，{{state}}",
-    "sessionState": {
-      "starting": "正在启动",
-      "ready": "就绪",
-      "busy": "正在回答",
-      "error": "错误",
-      "closed": "已关闭"
-    },
-    "label": {
-      "usageLimit": "使用限额",
-      "sessionError": "会话错误",
-      "thinking": "思考中…",
-      "starting": "正在启动…",
-      "sessionReady": "会话就绪",
-      "checking": "正在检查…",
-      "needsNativeInstall": "需要原生安装",
-      "notInstalled": "未安装",
-      "needsUpdate": "需要更新",
-      "notLoggedIn": "未登录",
-      "apiAccount": "API 账户",
-      "pickModel": "选择模型",
-      "ready": "就绪"
-    },
-    "note": {
-      "notInstalled": "此电脑上未安装 {{product}}",
-      "outdated": "{{line}}。{{note}}",
-      "signIn": "未登录：请在“设置”中登录",
-      "pickModel": "请在“设置 > LLM 提供商”中为每个档位选择模型",
-      "npmOnly": "检测到通过 npm 安装的 Claude Code。NexQ 需要原生安装程序。"
-    },
-    "login": {
-      "notLoggedIn": "未登录",
-      "signedIn": "已登录",
-      "signedInPlan": "已登录 · {{plan}} 套餐"
-    },
-    "tier": {
-      "fast": "快速",
-      "deep": "深度"
-    },
-    "thinkingOn": "思考已开启",
-    "thinkingOff": "思考已关闭",
-    "cardTitleApi": "{{name}}（API 账户）",
-    "cardTitleSubscription": "{{name}}（订阅）",
-    "row": {
-      "requests": "本次会议的请求数",
-      "lastRequest": "上一次请求",
-      "avgResponse": "平均响应",
-      "firstWords": "首字 {{duration}}",
-      "tokens": "Token"
-    },
-    "apiBilled": "此 {{name}} 登录按 API 账户计费，而不是按你的订阅。"
-  },
   "audioPlayer": {
     "play": "播放",
     "pause": "暂停",
@@ -335,36 +281,6 @@
   "jobs": {
     "retranscribed": "“{{title}}”的新转录文本已就绪。请在会议的“版本”中打开它，以便比较或使用。",
     "imported": "已把“{{title}}”添加为会议"
-  },
-  "usage": {
-    "neutralAgent": "订阅制 AI",
-    "costTiny": "<{{amount}}",
-    "duration": {
-      "ms": "{{value}} 毫秒",
-      "seconds": "{{value}} 秒",
-      "minutes": "{{min}} 分钟",
-      "minutesSeconds": "{{min}} 分 {{sec}} 秒"
-    },
-    "lastAnswer": "上次回答：共 {{total}}",
-    "lastAnswerFirst": "上次回答：共 {{total}}，首字出现于 {{first}} 后",
-    "ago": {
-      "now": "刚刚",
-      "seconds": "{{value}} 秒前",
-      "minutes": "{{value}} 分钟前",
-      "hours": "{{value}} 小时前"
-    },
-    "promptIn": "输入 {{tokens}}",
-    "promptInCached": "输入 {{tokens}}（缓存 {{cached}}）",
-    "tokensIn": "输入 {{tokens}}",
-    "tokensInCached": "输入 {{tokens}}（缓存 {{cached}}）",
-    "tokensOut": "输出 {{tokens}}",
-    "tokensOutThinking": "输出 {{tokens}}（思考 {{thinking}}）",
-    "requests_other": "{{count}} 次请求",
-    "promptOut": "{{prompt}} / 输出 {{out}}",
-    "avg": "平均 {{duration}}",
-    "costEstimate": "约 {{cost}}（估算）",
-    "costEstimateApi": "约 {{cost}}（估算），计入你的 API 账户",
-    "costEstimateSubscription": "约 {{cost}}（估算），已包含在你的订阅中"
   },
   "callLog": {
     "stalled": "尚无响应"

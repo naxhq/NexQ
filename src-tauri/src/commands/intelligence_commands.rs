@@ -1082,6 +1082,20 @@ pub(crate) async fn stateless_provider(
     }
 }
 
+/// The "Keep out of AI" rule for a request about a finished meeting (`past_meeting_id`): refused for the background
+/// (its own Summary tab asks first and does not run there), and for a click only with the person's yes
+/// (`confirmed`, sent after the window asked). A meeting that is not private, or no meeting at all, is never refused.
+pub(crate) fn private_assist_gate(state: &AppState, past_meeting_id: Option<&str>, background: bool, confirmed: bool) -> Result<(), String> {
+    let Some(id) = past_meeting_id.filter(|id| !id.is_empty()) else { return Ok(()) };
+    if crate::ai_privacy::state_refuses_unattended_summary(state, background, id) {
+        return Err(crate::ai_privacy::REFUSAL.to_string());
+    }
+    if crate::ai_privacy::state_refuses_unconfirmed(state, confirmed, id) {
+        return Err(crate::ai_privacy::NEEDS_OK.to_string());
+    }
+    Ok(())
+}
+
 #[command]
 pub async fn generate_assist(
     mode: String,
@@ -1094,18 +1108,15 @@ pub async fn generate_assist(
     sources: Option<SourceToggles>,
     selected_segment_ids: Option<Vec<String>>,
     background: Option<bool>,
+    confirm_private: Option<bool>,
     app_handle: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
     // An automatic summary of a finished meeting runs beside the user's own
     // questions: it does not take the foreground slot, so none of them is refused.
     let background = background.unwrap_or(false) && mode == "MeetingSummary" && past_meeting_id.is_some();
-    // ... and never for a meeting kept out of AI (its own Summary tab asks first and does not run in the background).
-    if let (true, Some(id)) = (background, past_meeting_id.as_deref()) {
-        if crate::ai_privacy::state_refuses_unattended_summary(&state, true, id) {
-            return Err(crate::ai_privacy::REFUSAL.to_string());
-        }
-    }
+    // A meeting kept out of AI: never in the background, and for the person's own click only after the window asked.
+    private_assist_gate(&state, past_meeting_id.as_deref(), background, confirm_private == Some(true))?;
     // The user's transcript scope (`scope` names the session scope below).
     let user_scope = scope;
     // Transcript lines the user picked: looked up in the snapshot by id and put in
@@ -1811,6 +1822,24 @@ mod tests {
         assert!(!model_ready("", None));
         assert!(model_ready("", Some(&ProviderType::CodexCli)));
         assert!(model_ready("", Some(&ProviderType::AntigravityCli)));
+    }
+
+    #[test]
+    fn a_request_about_a_private_meeting_needs_the_yes_of_the_person_and_never_runs_in_the_background() {
+        use crate::ai_privacy::{NEEDS_OK, REFUSAL};
+        let state = crate::ai_privacy::test_state_with_meetings();
+        // a click without the yes (every kind of request: summary, action items, bookmarks): refused
+        assert_eq!(private_assist_gate(&state, Some("secret"), false, false), Err(NEEDS_OK.to_string()));
+        // the window asked and the person said yes
+        assert_eq!(private_assist_gate(&state, Some("secret"), false, true), Ok(()));
+        // in the background nothing goes out, even with a yes
+        assert_eq!(private_assist_gate(&state, Some("secret"), true, true), Err(REFUSAL.to_string()));
+        assert_eq!(private_assist_gate(&state, Some("secret"), true, false), Err(REFUSAL.to_string()));
+        // a meeting that is not private, an empty id and a live request (no past meeting) are never refused
+        assert_eq!(private_assist_gate(&state, Some("open"), false, false), Ok(()));
+        assert_eq!(private_assist_gate(&state, Some("open"), true, false), Ok(()));
+        assert_eq!(private_assist_gate(&state, Some(""), false, false), Ok(()));
+        assert_eq!(private_assist_gate(&state, None, false, false), Ok(()));
     }
 
     #[test]

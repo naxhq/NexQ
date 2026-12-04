@@ -55,8 +55,8 @@
     "summariesTitle_agent": "Lista de reuniones enviada con esta pregunta",
     "summariesLabel": "Resúmenes de reuniones enviados con esta pregunta",
     "summariesLabel_agent": "Lista de reuniones enviada con esta pregunta",
-    "summariesHelp": "Cada reunión envía su resumen o, si no tiene, un extracto breve de su transcripción (título, fecha, términos clave y unas pocas líneas). Las 10 reuniones más recientes envían uno siempre; una reunión más antigua lo envía cuando su transcripción contiene palabras de tu pregunta. Ancla una reunión para enviar su transcripción completa, déjala fuera para omitirla en este chat o márcala como privada para mantenerla fuera de la IA.",
-    "summariesHelp_agent": "Cada reunión aparece en la lista con su fecha, su duración y una línea de su resumen. La transcripción completa es un archivo que el agente abre por sí mismo cuando tu pregunta lo necesita. Fija una reunión para enviar su transcripción completa desde el principio, déjala fuera para omitirla en este chat o márcala como privada para que no llegue a la IA.",
+    "summariesHelp": "Cada reunión envía su resumen o, si no tiene, un extracto breve de su transcripción (título, fecha, términos clave y unas pocas líneas). Las 10 reuniones más recientes envían uno siempre; una reunión más antigua lo envía cuando su transcripción contiene palabras de tu pregunta. Ancla una reunión para enviar su transcripción completa, déjala fuera para omitirla en este chat o márcala como privada para que nunca se envíe a la IA por sí sola.",
+    "summariesHelp_agent": "Cada reunión aparece en la lista con su fecha, su duración y una línea de su resumen. La transcripción completa es un archivo que el agente abre por sí mismo cuando tu pregunta lo necesita. Fija una reunión para enviar su transcripción completa desde el principio, déjala fuera para omitirla en este chat o márcala como privada para que nunca se envíe a la IA por sí sola.",
     "kind": {
       "summary": "resumen",
       "extract": "extracto"

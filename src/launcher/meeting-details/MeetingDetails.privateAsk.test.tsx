@@ -42,6 +42,7 @@ const backend = (aiPrivate: boolean) =>
     get_agent_sessions: [],
     translate_segments: null,
     ask_meeting: null,
+    generate_assist: null,
   });
 
 beforeEach(() => {
@@ -103,6 +104,46 @@ describe("a meeting kept out of AI: what you start asks first", () => {
     cleanup();
     await open(false);
     expect(document.querySelector("[data-ai-private]")).toBeNull();
+  });
+
+  it("asks before the Bookmarks tab suggests bookmarks, and sends the yes to the backend", async () => {
+    const mocked = await open(true);
+    await userEvent.click(screen.getByRole("tab", { name: /^Bookmarks/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Suggest Bookmarks" }));
+    const ask = await screen.findByRole("alertdialog");
+    expect(ask).toHaveTextContent("Send this private meeting to AI?");
+    expect(mocked.called("generate_assist")).toHaveLength(0);
+    await userEvent.click(within(ask).getByRole("button", { name: "Send this once" }));
+    await waitFor(() => expect(mocked.called("generate_assist")).toHaveLength(1));
+    expect(mocked.called("generate_assist")[0].args).toMatchObject({ mode: "BookmarkSuggestions", pastMeetingId: "m1", confirmPrivate: true });
+  });
+
+  it("asks before the Summary tab writes a summary, and sends the yes to the backend", async () => {
+    const mocked = await open(true);
+    await userEvent.click(screen.getByRole("button", { name: "AI actions" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Generate summary" }));
+    const ask = await screen.findByRole("alertdialog");
+    expect(mocked.called("generate_assist")).toHaveLength(0);
+    await userEvent.click(within(ask).getByRole("button", { name: "Send this once" }));
+    await waitFor(() => expect(mocked.called("generate_assist")).toHaveLength(1));
+    expect(mocked.called("generate_assist")[0].args).toMatchObject({ mode: "MeetingSummary", pastMeetingId: "m1", confirmPrivate: true });
+  });
+
+  it("sends nothing from the Bookmarks tab on a no", async () => {
+    const mocked = await open(true);
+    await userEvent.click(screen.getByRole("tab", { name: /^Bookmarks/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Suggest Bookmarks" }));
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+    expect(mocked.called("generate_assist")).toHaveLength(0);
+  });
+
+  it("asks nothing from the Bookmarks tab for a meeting that is not private, and sends no yes", async () => {
+    const mocked = await open(false);
+    await userEvent.click(screen.getByRole("tab", { name: /^Bookmarks/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Suggest Bookmarks" }));
+    await waitFor(() => expect(mocked.called("generate_assist")).toHaveLength(1));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(mocked.called("generate_assist")[0].args).not.toHaveProperty("confirmPrivate");
   });
 
   it("asks nothing for a meeting that is not private", async () => {

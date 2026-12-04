@@ -14,60 +14,6 @@
     "close": "Schließen",
     "copy": "Kopieren"
   },
-  "agentChip": {
-    "aria": "KI-Anbieter: {{name}}",
-    "ariaWithState": "KI-Anbieter: {{name}}, {{state}}",
-    "sessionState": {
-      "starting": "startet",
-      "ready": "bereit",
-      "busy": "antwortet",
-      "error": "Fehler",
-      "closed": "geschlossen"
-    },
-    "label": {
-      "usageLimit": "Nutzungslimit",
-      "sessionError": "Sitzungsfehler",
-      "thinking": "Denkt nach…",
-      "starting": "Wird gestartet…",
-      "sessionReady": "Sitzung bereit",
-      "checking": "Wird überprüft…",
-      "needsNativeInstall": "Native Installation erforderlich",
-      "notInstalled": "Nicht installiert",
-      "needsUpdate": "Update erforderlich",
-      "notLoggedIn": "Nicht angemeldet",
-      "apiAccount": "API-Konto",
-      "pickModel": "Modell auswählen",
-      "ready": "Bereit"
-    },
-    "note": {
-      "notInstalled": "{{product}} ist auf diesem PC nicht installiert",
-      "outdated": "{{line}}. {{note}}",
-      "signIn": "Nicht angemeldet: Melden Sie sich in den Einstellungen an",
-      "pickModel": "Wählen Sie unter Einstellungen > LLM-Anbieter für jede Stufe ein Modell aus",
-      "npmOnly": "Es wurde eine npm-Installation von Claude Code gefunden. NexQ benötigt das native Installationsprogramm."
-    },
-    "login": {
-      "notLoggedIn": "Nicht angemeldet",
-      "signedIn": "Angemeldet",
-      "signedInPlan": "Angemeldet · Tarif {{plan}}"
-    },
-    "tier": {
-      "fast": "Schnell",
-      "deep": "Gründlich"
-    },
-    "thinkingOn": "Denken ein",
-    "thinkingOff": "Denken aus",
-    "cardTitleApi": "{{name}} (API-Konto)",
-    "cardTitleSubscription": "{{name}} (Abonnement)",
-    "row": {
-      "requests": "Anfragen in diesem Meeting",
-      "lastRequest": "Letzte Anfrage",
-      "avgResponse": "Durchschnittliche Antwortzeit",
-      "firstWords": "erste Wörter {{duration}}",
-      "tokens": "Tokens"
-    },
-    "apiBilled": "Diese Anmeldung bei {{name}} wird über ein API-Konto abgerechnet, nicht über Ihr Abonnement."
-  },
   "audioPlayer": {
     "play": "Wiedergeben",
     "pause": "Anhalten",
@@ -341,37 +287,6 @@
   "jobs": {
     "retranscribed": "Ein neues Transkript von „{{title}}“ ist fertig. Öffnen Sie im Meeting die Versionen, um es zu vergleichen oder zu verwenden.",
     "imported": "„{{title}}“ wurde als Meeting hinzugefügt"
-  },
-  "usage": {
-    "neutralAgent": "KI-Abonnement",
-    "costTiny": "<{{amount}}",
-    "duration": {
-      "ms": "{{value}} ms",
-      "seconds": "{{value}} s",
-      "minutes": "{{min}} min",
-      "minutesSeconds": "{{min}} min {{sec}} s"
-    },
-    "lastAnswer": "Letzte Antwort: {{total}} insgesamt",
-    "lastAnswerFirst": "Letzte Antwort: {{total}} insgesamt, erste Wörter nach {{first}}",
-    "ago": {
-      "now": "gerade eben",
-      "seconds": "vor {{value}} s",
-      "minutes": "vor {{value}} min",
-      "hours": "vor {{value}} h"
-    },
-    "promptIn": "{{tokens}} ein",
-    "promptInCached": "{{tokens}} ein ({{cached}} im Cache)",
-    "tokensIn": "ein {{tokens}}",
-    "tokensInCached": "ein {{tokens}} ({{cached}} im Cache)",
-    "tokensOut": "aus {{tokens}}",
-    "tokensOutThinking": "aus {{tokens}} (Denken {{thinking}})",
-    "requests_one": "{{count}} Anfrage",
-    "requests_other": "{{count}} Anfragen",
-    "promptOut": "{{prompt}} / {{out}} aus",
-    "avg": "Ø {{duration}}",
-    "costEstimate": "≈ {{cost}} geschätzt",
-    "costEstimateApi": "≈ {{cost}} geschätzt, über Ihr API-Konto abgerechnet",
-    "costEstimateSubscription": "≈ {{cost}} geschätzt, in Ihrem Abonnement enthalten"
   },
   "callLog": {
     "stalled": "Noch keine Antwort"

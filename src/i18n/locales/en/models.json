@@ -155,5 +155,90 @@
       "filesFaster": "Reads a recording {{factor}}× faster than real time (RTF {{rtf}})",
       "filesSlower": "Reads a recording {{factor}}× slower than real time (RTF {{rtf}})"
     }
+  },
+  "agentChip": {
+    "aria": "AI provider: {{name}}",
+    "ariaWithState": "AI provider: {{name}}, {{state}}",
+    "sessionState": {
+      "starting": "starting",
+      "ready": "ready",
+      "busy": "answering",
+      "error": "error",
+      "closed": "closed"
+    },
+    "label": {
+      "usageLimit": "Usage limit",
+      "sessionError": "Session error",
+      "thinking": "Thinking…",
+      "starting": "Starting…",
+      "sessionReady": "Session ready",
+      "checking": "Checking…",
+      "needsNativeInstall": "Needs native install",
+      "notInstalled": "Not installed",
+      "needsUpdate": "Needs update",
+      "notLoggedIn": "Not logged in",
+      "apiAccount": "API account",
+      "pickModel": "Pick a model",
+      "ready": "Ready"
+    },
+    "note": {
+      "notInstalled": "{{product}} is not installed on this PC",
+      "outdated": "{{line}}. {{note}}",
+      "signIn": "Not logged in: sign in from Settings",
+      "pickModel": "Pick a model for each tier in Settings > LLM Providers",
+      "npmOnly": "Found an npm install of Claude Code. NexQ needs the native installer."
+    },
+    "login": {
+      "notLoggedIn": "Not logged in",
+      "signedIn": "Signed in",
+      "signedInPlan": "Signed in · {{plan}} plan"
+    },
+    "tier": {
+      "fast": "Fast",
+      "deep": "Deep"
+    },
+    "thinkingOn": "thinking on",
+    "thinkingOff": "thinking off",
+    "cardTitleApi": "{{name}} (API account)",
+    "cardTitleSubscription": "{{name}} (subscription)",
+    "row": {
+      "requests": "Requests this meeting",
+      "lastRequest": "Last request",
+      "avgResponse": "Average response",
+      "firstWords": "first words {{duration}}",
+      "tokens": "Tokens"
+    },
+    "apiBilled": "This {{name}} login bills an API account, not your subscription."
+  },
+  "usage": {
+    "neutralAgent": "Subscription AI",
+    "costTiny": "<{{amount}}",
+    "duration": {
+      "ms": "{{value}} ms",
+      "seconds": "{{value}} s",
+      "minutes": "{{min}} min",
+      "minutesSeconds": "{{min}} min {{sec}} s"
+    },
+    "lastAnswer": "Last answer: {{total}} total",
+    "lastAnswerFirst": "Last answer: {{total}} total, first words after {{first}}",
+    "ago": {
+      "now": "just now",
+      "seconds": "{{value}} s ago",
+      "minutes": "{{value}} min ago",
+      "hours": "{{value}} h ago"
+    },
+    "promptIn": "{{tokens}} in",
+    "promptInCached": "{{tokens}} in ({{cached}} cached)",
+    "tokensIn": "in {{tokens}}",
+    "tokensInCached": "in {{tokens}} ({{cached}} cached)",
+    "tokensOut": "out {{tokens}}",
+    "tokensOutThinking": "out {{tokens}} (thinking {{thinking}})",
+    "requests_one": "{{count}} request",
+    "requests_other": "{{count}} requests",
+    "promptOut": "{{prompt}} / {{out}} out",
+    "avg": "avg {{duration}}",
+    "costEstimate": "≈ {{cost}} estimate",
+    "costEstimateApi": "≈ {{cost}} estimate, billed to your API account",
+    "costEstimateSubscription": "≈ {{cost}} estimate, included in your subscription"
   }
 }

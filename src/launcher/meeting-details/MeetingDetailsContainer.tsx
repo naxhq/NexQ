@@ -357,7 +357,7 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
         : prev,
     );
   });
-  const guardedSummary = useMemo(() => ({ ...summaryGeneration, generate: async () => askFirst(() => void summaryGeneration.generate()) }), [summaryGeneration, askFirst]);
+  const guardedSummary = useMemo(() => ({ ...summaryGeneration, generate: async () => askFirst(() => void summaryGeneration.generate(aiPrivate ? { confirmPrivate: true } : undefined)) }), [summaryGeneration, askFirst, aiPrivate]);
   // A summary NexQ writes without this view (after the meeting, or from the meeting's menu): shown here as
   // being written, or as the normal error state with Try again when it failed. Nothing retries by itself.
   const outside = useSummaryStatus(meetingId);
@@ -376,7 +376,8 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
     }
     return guardedSummary;
   }, [meeting?.summary, guardedSummary, outside.writing, outside.failure, meetingId]);
-  const guardedExtraction = useMemo(() => ({ ...actionExtraction, extract: async () => askFirst(() => void actionExtraction.extract()) }), [actionExtraction, askFirst]);
+  const guardedExtraction = useMemo(() => ({ ...actionExtraction, extract: async () => askFirst(() => void actionExtraction.extract(aiPrivate ? { confirmPrivate: true } : undefined)) }), [actionExtraction, askFirst, aiPrivate]);
+  const guardedBookmarks = useMemo(() => ({ ...bookmarkSuggestions, suggest: async () => askFirst(() => void bookmarkSuggestions.suggest(aiPrivate ? { confirmPrivate: true } : undefined)) }), [bookmarkSuggestions, askFirst, aiPrivate]);
   // "Ask this meeting" is for finished meetings (not the running one, not demo).
   const showAsk = !isDemoActive && !isActiveMeeting;
   const meetingChat = useMeetingChat(meetingId, {
@@ -612,7 +613,7 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
         onSuggestBookmarks={() => {
           setActiveTab("bookmarks");
           if (!bookmarkSuggestions.isSuggesting) {
-            askFirst(() => bookmarkSuggestions.suggest());
+            void guardedBookmarks.suggest();
           }
         }}
         isSummaryGenerating={summaryGeneration.isGenerating}
@@ -739,7 +740,7 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
               setScrollToSegmentIndex(idx >= 0 ? idx : null);
               setActiveTab("transcript");
             }}
-            suggestions={bookmarkSuggestions}
+            suggestions={guardedBookmarks}
           />
         )}
       </div>

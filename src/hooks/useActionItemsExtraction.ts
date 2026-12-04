@@ -10,7 +10,7 @@ import { useMeetingStore, pastMeetingIdFor } from "../stores/meetingStore";
 import { useConfigStore } from "../stores/configStore";
 import { assistSegments } from "../lib/assistSegments";
 import { showToast } from "../stores/toastStore";
-import type { Meeting, ActionItem } from "../lib/types";
+import type { Meeting, ActionItem, PrivateRunOptions } from "../lib/types";
 import { isCliAgent } from "../lib/cliAgents";
 import i18n from "../i18n";
 
@@ -92,7 +92,7 @@ function parseActionItemsJSON(raw: string): ActionItem[] {
 export interface ActionItemsExtractionState {
   isExtracting: boolean;
   error: string | null;
-  extract: () => Promise<void>;
+  extract: (opts?: PrivateRunOptions) => Promise<void>;
   cancel: () => void;
 }
 
@@ -115,7 +115,7 @@ export function useActionItemsExtraction(
     };
   }, []);
 
-  const extract = useCallback(async () => {
+  const extract = useCallback(async (opts?: PrivateRunOptions) => {
     if (!meeting || isExtracting) return;
 
     setIsExtracting(true);
@@ -218,6 +218,7 @@ export function useActionItemsExtraction(
         requestId,
         transcriptSegments: segments,
         pastMeetingId: pastMeetingIdFor(meeting),
+        confirmPrivate: opts?.confirmPrivate === true,
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);

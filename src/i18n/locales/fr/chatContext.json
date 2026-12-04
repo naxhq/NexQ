@@ -55,8 +55,8 @@
     "summariesTitle_agent": "Liste des réunions envoyée avec cette question",
     "summariesLabel": "Résumés de réunions envoyés avec cette question",
     "summariesLabel_agent": "Liste des réunions envoyée avec cette question",
-    "summariesHelp": "Chaque réunion envoie son résumé ou, à défaut, un court extrait de sa transcription (titre, date, termes clés et quelques lignes). Les 10 réunions les plus récentes en envoient toujours un ; une réunion plus ancienne en envoie un quand sa transcription contient des mots de votre question. Épinglez une réunion pour envoyer sa transcription entière, excluez-la pour l'ignorer dans ce chat, ou marquez-la comme privée pour que l'IA ne la voie jamais.",
-    "summariesHelp_agent": "Chaque réunion figure dans la liste avec sa date, sa durée et une ligne de son résumé. La transcription complète est un fichier que l'agent ouvre lui-même quand votre question en a besoin. Épinglez une réunion pour envoyer d'emblée sa transcription entière, laissez-la de côté pour l'ignorer dans ce chat, ou marquez-la comme privée pour qu'elle n'aille jamais à l'IA.",
+    "summariesHelp": "Chaque réunion envoie son résumé ou, à défaut, un court extrait de sa transcription (titre, date, termes clés et quelques lignes). Les 10 réunions les plus récentes en envoient toujours un ; une réunion plus ancienne en envoie un quand sa transcription contient des mots de votre question. Épinglez une réunion pour envoyer sa transcription entière, excluez-la pour l'ignorer dans ce chat, ou marquez-la comme privée pour qu'elle ne soit jamais envoyée à l'IA d'elle-même.",
+    "summariesHelp_agent": "Chaque réunion figure dans la liste avec sa date, sa durée et une ligne de son résumé. La transcription complète est un fichier que l'agent ouvre lui-même quand votre question en a besoin. Épinglez une réunion pour envoyer d'emblée sa transcription entière, laissez-la de côté pour l'ignorer dans ce chat, ou marquez-la comme privée pour qu'elle ne soit jamais envoyée à l'IA d'elle-même.",
     "kind": {
       "summary": "résumé",
       "extract": "extrait"

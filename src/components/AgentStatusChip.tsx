@@ -68,12 +68,12 @@ function sessionState(sessions: AgentSessionStatus[]): { state: AgentChipState; 
   if (errors.length > 0) {
     // A real fault outranks a limit on the other tier.
     return errors.every(isRateLimited)
-      ? { state: "limited", label: i18n.t("app:agentChip.label.usageLimit") }
-      : { state: "error", label: i18n.t("app:agentChip.label.sessionError") };
+      ? { state: "limited", label: i18n.t("models:agentChip.label.usageLimit") }
+      : { state: "error", label: i18n.t("models:agentChip.label.sessionError") };
   }
-  if (sessions.some((s) => s.state === "busy")) return { state: "busy", label: i18n.t("app:agentChip.label.thinking") };
-  if (sessions.some((s) => s.state === "starting")) return { state: "starting", label: i18n.t("app:agentChip.label.starting") };
-  return { state: "ready", label: i18n.t("app:agentChip.label.sessionReady") };
+  if (sessions.some((s) => s.state === "busy")) return { state: "busy", label: i18n.t("models:agentChip.label.thinking") };
+  if (sessions.some((s) => s.state === "starting")) return { state: "starting", label: i18n.t("models:agentChip.label.starting") };
+  return { state: "ready", label: i18n.t("models:agentChip.label.sessionReady") };
 }
 
 function providerState(
@@ -82,39 +82,39 @@ function providerState(
   kind: CliAgentKind,
   needsModel: boolean,
 ): { state: AgentChipState; label: string } {
-  if (!status) return { state: "idle", label: statusError ? "" : i18n.t("app:agentChip.label.checking") };
+  if (!status) return { state: "idle", label: statusError ? "" : i18n.t("models:agentChip.label.checking") };
   if (!status.installed) {
-    return { state: "attention", label: status.npm_only ? i18n.t("app:agentChip.label.needsNativeInstall") : i18n.t("app:agentChip.label.notInstalled") };
+    return { state: "attention", label: status.npm_only ? i18n.t("models:agentChip.label.needsNativeInstall") : i18n.t("models:agentChip.label.notInstalled") };
   }
   if (isOutdated(status)) {
-    return { state: "attention", label: needsReleaseLine(status, kind) ? outdatedLine(status, kind) : i18n.t("app:agentChip.label.needsUpdate") };
+    return { state: "attention", label: needsReleaseLine(status, kind) ? outdatedLine(status, kind) : i18n.t("models:agentChip.label.needsUpdate") };
   }
   if (!status.auth) return { state: "idle", label: "" };
-  if (!status.auth.logged_in) return { state: "attention", label: i18n.t("app:agentChip.label.notLoggedIn") };
+  if (!status.auth.logged_in) return { state: "attention", label: i18n.t("models:agentChip.label.notLoggedIn") };
   // Usable, but never green: it doesn't use the subscription.
-  if (isApiBilled(status)) return { state: "attention", label: i18n.t("app:agentChip.label.apiAccount") };
+  if (isApiBilled(status)) return { state: "attention", label: i18n.t("models:agentChip.label.apiAccount") };
   // OpenCode runs only a model the user picked.
-  if (needsModel) return { state: "attention", label: i18n.t("app:agentChip.label.pickModel") };
-  return { state: "ready", label: i18n.t("app:agentChip.label.ready") };
+  if (needsModel) return { state: "attention", label: i18n.t("models:agentChip.label.pickModel") };
+  return { state: "ready", label: i18n.t("models:agentChip.label.ready") };
 }
 
 function providerNote(kind: CliAgentKind, status: ClaudeCliStatus | undefined, needsModel: boolean): string {
   const product = kind === "claude_cli" ? "Claude Code" : cliAgentInfo(kind).name;
-  if (status && !status.installed) return status.npm_only ? npmOnlyNote() : i18n.t("app:agentChip.note.notInstalled", { product });
-  if (isOutdated(status)) return i18n.t("app:agentChip.note.outdated", { line: outdatedLine(status, kind), note: outdatedNote(status, kind) });
-  if (status?.auth && !status.auth.logged_in) return i18n.t("app:agentChip.note.signIn");
-  if (needsModel) return i18n.t("app:agentChip.note.pickModel");
+  if (status && !status.installed) return status.npm_only ? npmOnlyNote() : i18n.t("models:agentChip.note.notInstalled", { product });
+  if (isOutdated(status)) return i18n.t("models:agentChip.note.outdated", { line: outdatedLine(status, kind), note: outdatedNote(status, kind) });
+  if (status?.auth && !status.auth.logged_in) return i18n.t("models:agentChip.note.signIn");
+  if (needsModel) return i18n.t("models:agentChip.note.pickModel");
   return "";
 }
 
 /** "Signed in · Max plan" / "Not logged in" / "" when unknown. */
 function loginLine(status: ClaudeCliStatus | undefined): string {
   if (!status?.installed || !status.auth) return "";
-  if (!status.auth.logged_in) return i18n.t("app:agentChip.login.notLoggedIn");
+  if (!status.auth.logged_in) return i18n.t("models:agentChip.login.notLoggedIn");
   const plan = status.auth.subscription_type;
   return plan
-    ? i18n.t("app:agentChip.login.signedInPlan", { plan: `${plan.charAt(0).toUpperCase()}${plan.slice(1)}` })
-    : i18n.t("app:agentChip.login.signedIn");
+    ? i18n.t("models:agentChip.login.signedInPlan", { plan: `${plan.charAt(0).toUpperCase()}${plan.slice(1)}` })
+    : i18n.t("models:agentChip.login.signedIn");
 }
 
 interface TierRow {
@@ -173,7 +173,7 @@ function HoverCard({
   apiBilled: boolean;
   models?: ClaudeModelInfo[];
 }) {
-  const t = useT("app");
+  const t = useT("models");
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 15_000);
@@ -256,7 +256,7 @@ export function AgentStatusChip({
   onClick?: () => void;
   pickerOpen?: boolean;
 }) {
-  const t = useT("app");
+  const t = useT("models");
   const agent = cliAgentInfo(kind);
   const status = useAgentStore((s) => s.statuses[kind]);
   const statusError = useAgentStore((s) => s.statusErrors[kind]);

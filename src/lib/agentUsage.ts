@@ -6,11 +6,11 @@ import type { AgentSessionStatus, ClaudeCliStatus, SessionUsage } from "./types"
 
 /** Shown wherever a login that bills an API account would read as connected. */
 export function apiBilledNoteFor(agentName: string): string {
-  return i18n.t("app:agentChip.apiBilled", { name: agentName });
+  return i18n.t("models:agentChip.apiBilled", { name: agentName });
 }
 
 /** Shown when only an npm install of Claude Code (`claude.cmd`) was found. */
-export const npmOnlyNote = (): string => i18n.t("app:agentChip.note.npmOnly");
+export const npmOnlyNote = (): string => i18n.t("models:agentChip.note.npmOnly");
 
 /** Claude Code is installed but older than NexQ can launch (the backend sets `required_version` only then). */
 export function isOutdated(status: ClaudeCliStatus | undefined | null): boolean {
@@ -109,7 +109,7 @@ export function formatTokens(n: number): string {
 const dollars = (usd: number): string => formatNumber(usd, { style: "currency", currency: "USD" });
 
 export function formatCost(usd: number): string {
-  if (usd > 0 && usd < 0.005) return i18n.t("app:usage.costTiny", { amount: dollars(0.01) });
+  if (usd > 0 && usd < 0.005) return i18n.t("models:usage.costTiny", { amount: dollars(0.01) });
   return dollars(usd);
 }
 
@@ -135,35 +135,35 @@ export function promptTokens(u: Pick<SessionUsage, "input_tokens" | "cache_read_
 /** "850 ms" / "1.2 s" / "31 s" / "2 min 5 s" */
 export function formatDuration(ms: number): string {
   if (!Number.isFinite(ms) || ms < 0) return "—";
-  if (ms < 1000) return i18n.t("app:usage.duration.ms", { value: formatNumber(Math.round(ms)) });
+  if (ms < 1000) return i18n.t("models:usage.duration.ms", { value: formatNumber(Math.round(ms)) });
   const s = ms / 1000;
   if (s < 10) {
     const one = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
-    return i18n.t("app:usage.duration.seconds", { value: formatNumber(Math.round(s * 10) / 10, one) });
+    return i18n.t("models:usage.duration.seconds", { value: formatNumber(Math.round(s * 10) / 10, one) });
   }
-  if (s < 60) return i18n.t("app:usage.duration.seconds", { value: formatNumber(Math.round(s)) });
+  if (s < 60) return i18n.t("models:usage.duration.seconds", { value: formatNumber(Math.round(s)) });
   const m = Math.floor(s / 60);
   const rest = Math.round(s - m * 60);
   return rest > 0
-    ? i18n.t("app:usage.duration.minutesSeconds", { min: formatNumber(m), sec: formatNumber(rest) })
-    : i18n.t("app:usage.duration.minutes", { min: formatNumber(m) });
+    ? i18n.t("models:usage.duration.minutesSeconds", { min: formatNumber(m), sec: formatNumber(rest) })
+    : i18n.t("models:usage.duration.minutes", { min: formatNumber(m) });
 }
 
 /** "Last answer: 1.2 s total, first words after 600 ms" */
 export function lastAnswerTooltip(latencyMs: number, firstTokenMs: number | null): string {
   return firstTokenMs != null
-    ? i18n.t("app:usage.lastAnswerFirst", { total: formatDuration(latencyMs), first: formatDuration(firstTokenMs) })
-    : i18n.t("app:usage.lastAnswer", { total: formatDuration(latencyMs) });
+    ? i18n.t("models:usage.lastAnswerFirst", { total: formatDuration(latencyMs), first: formatDuration(firstTokenMs) })
+    : i18n.t("models:usage.lastAnswer", { total: formatDuration(latencyMs) });
 }
 
 /** "just now" / "40 s ago" / "2 min ago" / "3 h ago" */
 export function formatAgo(atMs: number, nowMs: number): string {
   const s = Math.max(0, Math.round((nowMs - atMs) / 1000));
-  if (s < 10) return i18n.t("app:usage.ago.now");
-  if (s < 60) return i18n.t("app:usage.ago.seconds", { value: formatNumber(s) });
+  if (s < 10) return i18n.t("models:usage.ago.now");
+  if (s < 60) return i18n.t("models:usage.ago.seconds", { value: formatNumber(s) });
   const m = Math.floor(s / 60);
-  if (m < 60) return i18n.t("app:usage.ago.minutes", { value: formatNumber(m) });
-  return i18n.t("app:usage.ago.hours", { value: formatNumber(Math.floor(m / 60)) });
+  if (m < 60) return i18n.t("models:usage.ago.minutes", { value: formatNumber(m) });
+  return i18n.t("models:usage.ago.hours", { value: formatNumber(Math.floor(m / 60)) });
 }
 
 /** Average wall time per answered request (ms), or null before the first one. */
@@ -180,8 +180,8 @@ export function avgFirstTokenMs(u: SessionUsage): number | null {
 export function formatPromptTokens(u: Pick<SessionUsage, "input_tokens" | "cache_read_tokens" | "cache_write_tokens">): string {
   const cached = u.cache_read_tokens ?? 0;
   return cached > 0
-    ? i18n.t("app:usage.promptInCached", { tokens: formatTokens(promptTokens(u)), cached: formatTokens(cached) })
-    : i18n.t("app:usage.promptIn", { tokens: formatTokens(promptTokens(u)) });
+    ? i18n.t("models:usage.promptInCached", { tokens: formatTokens(promptTokens(u)), cached: formatTokens(cached) })
+    : i18n.t("models:usage.promptIn", { tokens: formatTokens(promptTokens(u)) });
 }
 
 /** "in 45,210 (38,000 cached) · out 1,240 (thinking 300)" */
@@ -189,22 +189,22 @@ export function formatTokenUsage(u: SessionUsage): string {
   const cached = u.cache_read_tokens ?? 0;
   const thinking = u.thinking_tokens ?? 0;
   const tokensIn = cached > 0
-    ? i18n.t("app:usage.tokensInCached", { tokens: formatTokens(promptTokens(u)), cached: formatTokens(cached) })
-    : i18n.t("app:usage.tokensIn", { tokens: formatTokens(promptTokens(u)) });
+    ? i18n.t("models:usage.tokensInCached", { tokens: formatTokens(promptTokens(u)), cached: formatTokens(cached) })
+    : i18n.t("models:usage.tokensIn", { tokens: formatTokens(promptTokens(u)) });
   const tokensOut = thinking > 0
-    ? i18n.t("app:usage.tokensOutThinking", { tokens: formatTokens(u.output_tokens), thinking: formatTokens(thinking) })
-    : i18n.t("app:usage.tokensOut", { tokens: formatTokens(u.output_tokens) });
+    ? i18n.t("models:usage.tokensOutThinking", { tokens: formatTokens(u.output_tokens), thinking: formatTokens(thinking) })
+    : i18n.t("models:usage.tokensOut", { tokens: formatTokens(u.output_tokens) });
   return `${tokensIn} · ${tokensOut}`;
 }
 
 /** "3 requests · 45,210 in (38,000 cached) / 1,240 out · avg 1.4 s" */
 export function formatUsageSummary(u: SessionUsage): string {
   const parts = [
-    i18n.t("app:usage.requests", { count: u.requests }),
-    i18n.t("app:usage.promptOut", { prompt: formatPromptTokens(u), out: formatTokens(u.output_tokens) }),
+    i18n.t("models:usage.requests", { count: u.requests }),
+    i18n.t("models:usage.promptOut", { prompt: formatPromptTokens(u), out: formatTokens(u.output_tokens) }),
   ];
   const avg = avgLatencyMs(u);
-  if (avg != null) parts.push(i18n.t("app:usage.avg", { duration: formatDuration(avg) }));
+  if (avg != null) parts.push(i18n.t("models:usage.avg", { duration: formatDuration(avg) }));
   return parts.join(" · ");
 }
 
@@ -214,12 +214,12 @@ export function formatUsageSummary(u: SessionUsage): string {
  */
 export function formatCostEstimate(u: SessionUsage, apiBilled: boolean | null = false): string {
   const cost = formatCost(u.cost_usd);
-  if (apiBilled === null) return i18n.t("app:usage.costEstimate", { cost });
-  return i18n.t(apiBilled ? "app:usage.costEstimateApi" : "app:usage.costEstimateSubscription", { cost });
+  if (apiBilled === null) return i18n.t("models:usage.costEstimate", { cost });
+  return i18n.t(apiBilled ? "models:usage.costEstimateApi" : "models:usage.costEstimateSubscription", { cost });
 }
 
 /** Name used when the agent behind the sessions is not known. */
-export const neutralAgentLabel = (): string => i18n.t("app:usage.neutralAgent");
+export const neutralAgentLabel = (): string => i18n.t("models:usage.neutralAgent");
 
 /**
  * Who the meeting's agent sessions are attributed to. Session rows carry no

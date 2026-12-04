@@ -1072,6 +1072,16 @@ export interface GenerateAssistOptions {
    * not refused). Honoured only for `MeetingSummary` with `pastMeetingId`.
    */
   background?: boolean;
+  /**
+   * The person said yes in the window that asked about a meeting kept out of AI. The backend refuses a request
+   * about a private `pastMeetingId` without it (and refuses it in the background even with it).
+   */
+  confirmPrivate?: boolean;
+}
+
+/** What a meeting action (summary, action items, bookmarks) is run with after the window asked about a private meeting. */
+export interface PrivateRunOptions {
+  confirmPrivate?: boolean;
 }
 
 /** What a request was about, when the user picked transcript lines for it. */

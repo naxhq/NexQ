@@ -6,7 +6,7 @@ import {
   onStreamError,
 } from "../lib/events";
 import { addMeetingBookmark, generateAssist } from "../lib/ipc";
-import type { Meeting, MeetingBookmark } from "../lib/types";
+import type { Meeting, MeetingBookmark, PrivateRunOptions } from "../lib/types";
 import { pastMeetingIdFor } from "../stores/meetingStore";
 import { useConfigStore } from "../stores/configStore";
 import { assistSegments } from "../lib/assistSegments";
@@ -26,7 +26,7 @@ export interface BookmarkSuggestion {
 export interface BookmarkSuggestionsState {
   isSuggesting: boolean;
   suggestions: BookmarkSuggestion[];
-  suggest: () => Promise<void>;
+  suggest: (opts?: PrivateRunOptions) => Promise<void>;
   cancel: () => void;
   acceptSuggestion: (index: number) => void;
   dismissSuggestion: (index: number) => void;
@@ -258,7 +258,7 @@ export function useBookmarkSuggestions(
     setSuggestions([]);
   }, [meeting, suggestions, onBookmarkAccepted]);
 
-  const suggest = useCallback(async () => {
+  const suggest = useCallback(async (opts?: PrivateRunOptions) => {
     if (!meeting || isSuggesting) return;
 
     setIsSuggesting(true);
@@ -344,6 +344,7 @@ export function useBookmarkSuggestions(
         requestId,
         transcriptSegments: segments,
         pastMeetingId: pastMeetingIdFor(meeting),
+        confirmPrivate: opts?.confirmPrivate === true,
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);

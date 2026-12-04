@@ -37,7 +37,7 @@ export function BookmarksTab({ meeting, onBookmarkUpdated, onNavigateToBookmark,
           <Tooltip content={<KeyActionTip name={t("bookmarks.suggestAll")} effect={t("help.bookmarkSuggest")} />}>
             <button
               type="button"
-              onClick={suggestions.isSuggesting ? suggestions.cancel : suggestions.suggest}
+              onClick={() => (suggestions.isSuggesting ? suggestions.cancel() : void suggestions.suggest())}
               disabled={!canSuggest && !suggestions.isSuggesting}
               className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-dashed border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/10 hover:border-primary/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
@@ -81,7 +81,7 @@ export function BookmarksTab({ meeting, onBookmarkUpdated, onNavigateToBookmark,
           <Tooltip content={<KeyActionTip name={t("bookmarks.suggestAll")} effect={t("help.bookmarkSuggest")} />}>
             <button
               type="button"
-              onClick={suggestions.isSuggesting ? suggestions.cancel : suggestions.suggest}
+              onClick={() => (suggestions.isSuggesting ? suggestions.cancel() : void suggestions.suggest())}
               disabled={!canSuggest && !suggestions.isSuggesting}
               className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-medium text-primary transition-colors hover:bg-primary/10 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >

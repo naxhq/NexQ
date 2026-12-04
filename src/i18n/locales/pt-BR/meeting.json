@@ -67,7 +67,7 @@
     "aiPrivateTip": "Nunca é enviada à IA por conta própria. Se você iniciar algo que precise de IA, o NexQ pergunta antes.",
     "aiPrivateOnTip": "Fora da IA. Nunca é enviada à IA por conta própria. Se você iniciar algo que precise de IA, o NexQ pergunta antes. Clique para a IA poder usar esta reunião de novo.",
     "aiPrivateHelp": "Nunca é enviada à IA por conta própria. Se você iniciar algo que precise de IA, o NexQ pergunta antes. Isso inclui perguntar sobre a reunião, o resumo, as tarefas, as sugestões de marcadores e de memória, atualizar as notas, e traduzi-la ou transcrever a gravação com um serviço na nuvem. Salvá-la em uma pasta da biblioteca que seus chats de IA leem também pergunta antes. Os chats do espaço de trabalho, os resumos automáticos, as sugestões de memória automáticas e outros aplicativos de IA nunca a usam. Você ainda pode pesquisá-la neste PC.",
-    "aiPrivateFailed": "Não foi possível alterar “Manter fora da IA”. Tente de novo.",
+    "aiPrivateFailed": "Não foi possível alterar “Manter fora da IA”: {{error}}",
     "aiPrivateLiveTip": "Você pode manter uma reunião fora da IA depois que ela terminar."
   },
   "tabs": {
