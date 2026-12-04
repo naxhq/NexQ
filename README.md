@@ -64,7 +64,7 @@ It transcribes both sides of a call live and answers from your own notes, with l
 - **Answers in the moment.** Questions are caught as they are asked. Press one key, or turn on Auto-Answer, and the answer streams in, grounded in your notes, slides or other files.
 - **A workspace for each piece of work.** Keep a client's meetings, files, notes and memory together and apart from everything else. Ask across all of it afterwards, with sources.
 - **Yours to run.** Free, MIT licensed, no account and no usage caps. No bot joins your call. Use fully offline engines or the cloud providers you pick.
-- **Bring your own models.** 12 speech-to-text engines and 10 LLM providers, including your existing Claude or ChatGPT subscription.
+- **Bring your own models.** 13 speech-to-text engines and 10 LLM providers, including your existing Claude or ChatGPT subscription.
 - **Private notes while you present.** Hide from screen share (off by default) leaves the overlay out of screen shares and recordings, and off the taskbar or Dock. See [Use it responsibly](#use-it-responsibly).
 
 ## What's new in 3.0
@@ -146,7 +146,7 @@ How-to: [Workspaces for clients and projects](https://getnexq.com/guides/workspa
 
 ### Your AI
 
-- 12 speech-to-text engines, 10 LLM providers and 5 translation providers. Run everything on your PC, or use your own keys.
+- 13 speech-to-text engines, 10 LLM providers and 5 translation providers. Run everything on your PC, or use your own keys.
 - Use your **Claude** or **ChatGPT (Codex)** subscription with no API key (beta), including personal sources: notes folders and MCP servers.
 - Thinking control per provider, and an AI Call Log with every prompt, latency and token count.
 - **Your language.** NexQ's screens are in English, German, Spanish, French, Brazilian Portuguese, Simplified Chinese and Japanese. The six translations are marked Preview. Pick one in **Settings > General > Language**, and add your own by following [Adding a language](docs/contributing-translations.md).
@@ -228,7 +228,7 @@ Audio is captured on your machine. What leaves it depends on the engines you pic
 
 | | Runs on your device | Cloud |
 |---|---|---|
-| **Speech-to-text (12)** | Parakeet TDT, Sherpa-ONNX, ORT Streaming, Whisper.cpp (Files only on most PCs, except Tiny) | Deepgram, Groq Whisper, Whisper API, Azure Speech, Azure MAI Streaming (public preview), Cartesia, Web Speech (no key, mic only), Windows Speech (no key, Windows, mic only) |
+| **Speech-to-text (13)** | Parakeet TDT, Sherpa-ONNX, ORT Streaming, GigaAM (Russian and English), Whisper.cpp (Files only on most PCs, except Tiny) | Deepgram, Groq Whisper, Whisper API, Azure Speech, Azure MAI Streaming (public preview), Cartesia, Web Speech (no key, mic only), Windows Speech (no key, Windows, mic only) |
 | **LLM (10)** | Ollama, LM Studio | OpenAI, Anthropic, Google Gemini, Groq, OpenRouter, any custom endpoint, and, with no API key (beta): Claude through your Pro or Max plan (Claude Code CLI), Codex through your ChatGPT plan |
 | **Translation (5)** | OPUS-MT (offline) | DeepL, Google, Microsoft, or any LLM you configured |
 
