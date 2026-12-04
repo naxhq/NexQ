@@ -163,7 +163,8 @@
   },
   "selectionToolbar": {
     "translate": "翻訳する",
-    "copy": "コピー"
+    "copy": "コピー",
+    "translateHelp": "設定で選んだ翻訳サービスで、選択したテキストを翻訳します。AIに使わせない設定の会議のテキストで、サービスがオンラインの場合は、先にNexQが確認します。"
   },
   "updateToast": {
     "ready": "NexQ v{{version}}の準備ができました",

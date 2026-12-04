@@ -35,7 +35,8 @@
       "open": "打开这场会议，查看转录文本、摘要和聊天。",
       "rename": "修改这场会议的标题。按 Enter 保存，按 Esc 取消。",
       "addFavorite": "把这场会议加入收藏，方便快速找到。",
-      "removeFavorite": "把这场会议从收藏中移除。会议本身会保留。"
+      "removeFavorite": "把这场会议从收藏中移除。会议本身会保留。",
+      "keepOutOfAiLive": "会议结束后，你可以让它不被 AI 使用。"
     },
     "summarize": "生成摘要"
   },

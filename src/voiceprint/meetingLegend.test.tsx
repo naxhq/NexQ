@@ -106,7 +106,7 @@ describe("the help on the meeting entries", () => {
     expect(help).toMatch(/instructions, memory, pinned items, small notes and the summary of each of your 10 newest meetings/);
     expect(help).toMatch(/older meeting whose transcript contains words from your question \(a keyword search on this PC, no AI\)/);
     expect(help).toMatch(/at most 30% of the space left/);
-    expect(help).toMatch(/Pin a meeting to send its whole transcript, leave it out to skip it in this chat, or mark it private to keep it out of AI everywhere/);
+    expect(help).toMatch(/Pin a meeting to send its whole transcript, leave it out to skip it in this chat, or mark it private so it is never sent to AI on its own/);
     // plain words, no search-engine jargon
     expect(help).not.toMatch(/BM25|FTS|up to \d/);
   });

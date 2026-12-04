@@ -35,7 +35,8 @@
       "open": "Öffnet dieses Meeting mit Transkript, Zusammenfassung und Chat.",
       "rename": "Ändert den Titel dieses Meetings. Mit Enter speichern, mit Escape abbrechen.",
       "addFavorite": "Merkt dieses Meeting als Favorit vor, damit Sie es schnell wiederfinden.",
-      "removeFavorite": "Entfernt dieses Meeting aus Ihren Favoriten. Das Meeting selbst bleibt erhalten."
+      "removeFavorite": "Entfernt dieses Meeting aus Ihren Favoriten. Das Meeting selbst bleibt erhalten.",
+      "keepOutOfAiLive": "Sie können ein Meeting von der KI fernhalten, sobald es beendet ist."
     },
     "summarize": "Zusammenfassen"
   },

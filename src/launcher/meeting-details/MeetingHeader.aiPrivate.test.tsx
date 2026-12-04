@@ -49,7 +49,29 @@ describe("the Keep out of AI switch", () => {
     expect(sw).toHaveFocus();
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Never sent to AI on its own. If you start something that needs AI, NexQ asks first.");
     await userEvent.click(screen.getByRole("button", { name: "About Keep out of AI" }));
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(/Never sent to AI on its own\. If you start something that needs AI, NexQ asks first\. That covers asking about the meeting.*Workspace chats, automatic summaries, memory suggestions and other AI apps never use it/);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/Never sent to AI on its own\. If you start something that needs AI, NexQ asks first\. That covers asking about the meeting.*updating its notes.*Workspace chats, automatic summaries, automatic memory suggestions and other AI apps never use it/);
+  });
+
+  it("waits for the end of a live meeting: the switch does nothing and says so", async () => {
+    useMeetingStore.setState({ activeMeeting: { id: "m1" } as never });
+    render(<MeetingHeader meeting={meeting} stats={stats} onBack={() => {}} onTitleChanged={() => {}} />);
+    const sw = screen.getByRole("switch", { name: "Keep out of AI" });
+    expect(sw).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(sw);
+    expect(setMeetingAiPrivateIpc).not.toHaveBeenCalled();
+    expect(sw).toHaveAttribute("aria-checked", "false");
+    await userEvent.hover(sw);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("You can keep a meeting out of AI after it ends.");
+    useMeetingStore.setState({ activeMeeting: null });
+  });
+
+  it("lets a meeting that is already private be turned off even while it is live", async () => {
+    setMeetingAiPrivateIpc.mockResolvedValue(undefined);
+    useMeetingStore.setState({ activeMeeting: { id: "m1" } as never });
+    render(<MeetingHeader meeting={{ ...meeting, ai_private: true } as Meeting} stats={stats} onBack={() => {}} onTitleChanged={() => {}} />);
+    fireEvent.click(screen.getByRole("switch", { name: "Keep out of AI" }));
+    await waitFor(() => expect(setMeetingAiPrivateIpc).toHaveBeenCalledWith("m1", false));
+    useMeetingStore.setState({ activeMeeting: null });
   });
 
   it("turns it on in the backend, shows it on, and turns it off again", async () => {

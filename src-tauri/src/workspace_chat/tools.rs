@@ -182,6 +182,29 @@ fn cut_tokens(text: &str, max: usize) -> String {
     }
 }
 
+/// `line` in pieces that each estimate at most `budget` tokens, cut by the token estimate and not by a fixed number
+/// of characters (a line of CJK text holds more tokens per character than a line of Latin text).
+fn chunk_by_tokens(line: &str, budget: usize) -> Vec<String> {
+    let budget = budget.max(1);
+    let chars: Vec<char> = line.chars().collect();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < chars.len() {
+        // Latin text holds up to 4 characters per token: start there and shrink until the estimate fits
+        let mut n = (budget * 4).min(chars.len() - i).max(1);
+        loop {
+            let piece: String = chars[i..i + n].iter().collect();
+            if n == 1 || estimate_tokens(&piece) <= budget {
+                out.push(piece);
+                i += n;
+                break;
+            }
+            n = (n * 9 / 10).min(n - 1).max(1);
+        }
+    }
+    out
+}
+
 /// `text` in parts of at most `max` tokens, on line edges where it can.
 pub fn split_parts(text: &str, max: usize) -> Vec<String> {
     let mut parts: Vec<String> = Vec::new();
@@ -190,9 +213,8 @@ pub fn split_parts(text: &str, max: usize) -> Vec<String> {
     for line in text.split('\n') {
         let t = estimate_tokens(line) + 1;
         let pieces: Vec<String> = if t > max {
-            // a single huge line: cut it by characters
-            let chars: Vec<char> = line.chars().collect();
-            chars.chunks((max * 3).max(1)).map(|c| c.iter().collect()).collect()
+            // a single huge line: cut it by tokens (each piece, with its line break, fits in `max`)
+            chunk_by_tokens(line, max.saturating_sub(1))
         } else {
             vec![line.to_string()]
         };
@@ -448,8 +470,13 @@ impl ToolBox {
         let mut used = 0usize;
         let mut next: Option<i64> = None;
         for (speaker, line, ms) in &selected {
-            let l = format!("[{}] {}: {}\n", mmss(*ms), clean_line(speaker), line.trim().replace('\n', " "));
-            let t = estimate_tokens(&l);
+            let mut l = format!("[{}] {}: {}\n", mmss(*ms), clean_line(speaker), line.trim().replace('\n', " "));
+            let mut t = estimate_tokens(&l);
+            if t > room {
+                // one line longer than the room (a long one-line CJK transcript): clamp it by tokens, never past the room
+                l = format!("{}\n", cut_tokens(&l, room.saturating_sub(2).max(1)));
+                t = estimate_tokens(&l);
+            }
             if used + t > room && used > 0 {
                 next = Some(*ms);
                 break;
@@ -596,6 +623,26 @@ mod tests {
         assert_eq!(parts.concat().matches("line ").count(), 200, "nothing is lost");
         let huge = "word ".repeat(5_000);
         assert!(split_parts(&huge, 200).iter().all(|p| estimate_tokens(p) <= 260));
+    }
+
+    #[test]
+    fn a_one_line_cjk_file_is_split_into_parts_that_never_pass_the_room() {
+        let cjk = "会议记录内容很长".repeat(2_000); // one line, no breaks
+        for max in [50usize, 120, 400] {
+            let parts = split_parts(&cjk, max);
+            assert!(parts.len() > 1);
+            assert!(parts.iter().all(|p| estimate_tokens(p) <= max), "max {max}: {:?}", parts.iter().map(|p| estimate_tokens(p)).max());
+            assert_eq!(parts.concat().replace('\n', "").chars().count(), cjk.chars().count(), "nothing is lost");
+        }
+    }
+
+    #[test]
+    fn a_text_cut_by_tokens_stays_inside_the_room_for_cjk_too() {
+        let cjk = "会议记录内容很长".repeat(500);
+        for max in [10usize, 60, 300] {
+            let cut = cut_tokens(&cjk, max);
+            assert!(estimate_tokens(&cut) <= max + 1, "max {max}");
+        }
     }
 
     #[test]

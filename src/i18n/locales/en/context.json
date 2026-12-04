@@ -241,7 +241,9 @@
       "waiting_one": "{{count}} suggestion waiting in this workspace's memory",
       "waiting_other": "{{count}} suggestions waiting in this workspace's memory",
       "nothingNew": "Nothing new to remember was found in this meeting",
-      "failed": "Couldn't get suggestions: {{error}}"
+      "failed": "Couldn't get suggestions: {{error}}",
+      "help": "Reads this meeting with your AI model and suggests facts to remember in this workspace. They wait in its Memory until you save or dismiss them. If the meeting is kept out of AI, NexQ asks first.",
+      "modelHelp": "Choose the AI model that reads meetings for memory suggestions."
     }
   },
   "voiceprint": {
@@ -288,9 +290,9 @@
       "poolTools_other": "{{count}} tools",
       "summariesSize": "{{count}} · {{tokens}}",
       "summariesTip": "The summary of each of your 10 newest meetings, and of older meetings that match the question, sent with every question. A meeting without a summary sends a short extract of its transcript instead.",
-      "summariesHelp": "When everything fits, all of it is sent whole. When it does not, every question carries the instructions, memory, pinned items, small notes and the summary of each of your 10 newest meetings, plus the summary of any older meeting whose transcript contains words from your question (a keyword search on this PC, no AI). A meeting without a summary sends a short extract of its transcript instead: its title, date, key terms and a few lines. Summaries take at most 30% of the space left. Pin a meeting to send its whole transcript, leave it out to skip it in this chat, or mark it private to keep it out of AI everywhere.",
+      "summariesHelp": "When everything fits, all of it is sent whole. When it does not, every question carries the instructions, memory, pinned items, small notes and the summary of each of your 10 newest meetings, plus the summary of any older meeting whose transcript contains words from your question (a keyword search on this PC, no AI). A meeting without a summary sends a short extract of its transcript instead: its title, date, key terms and a few lines. Summaries take at most 30% of the space left. Pin a meeting to send its whole transcript, leave it out to skip it in this chat, or mark it private so it is never sent to AI on its own.",
       "listTip": "A list of your meetings with their dates and a line of summary, sent with every question.",
-      "listHelp": "The subscription agent starts from this list: every meeting with its file, date, length and a line of its summary. It opens the full transcripts itself when your question needs them, so they use none of the token budget until then. Pin a meeting to send its whole transcript, leave it out to skip it in this chat, or mark it private to keep it out of AI everywhere."
+      "listHelp": "The subscription agent starts from this list: every meeting with its file, date, length and a line of its summary. It opens the full transcripts itself when your question needs them, so they use none of the token budget until then. Pin a meeting to send its whole transcript, leave it out to skip it in this chat, or mark it private so it is never sent to AI on its own."
     },
     "context": {
       "label": "What the answer saw",
@@ -344,7 +346,7 @@
       "privateLine_one": "{{count}} meeting kept out of AI",
       "privateLine_other": "{{count}} meetings kept out of AI",
       "privateLabel": "Kept out of AI",
-      "privateHelp": "A meeting marked private is never sent to any AI: not in chats, summaries, suggestions or other AI apps. You can still find it with the search on this PC. Turn it off on the meeting's own page.",
+      "privateHelp": "A meeting marked private is never sent to AI on its own. If you start something that needs AI, NexQ asks first. Workspace chats and automatic summaries never use it. You can still find it with the search on this PC. Turn it off on the meeting's own page.",
       "whyMatched": "matches your question",
       "whyRecent": "one of the 10 newest"
     },

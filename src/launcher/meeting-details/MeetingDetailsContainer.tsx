@@ -584,7 +584,8 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
   }
 
   return (
-    <div className="flex h-full flex-col">
+    // The mark lets the text selection toolbar know a selection comes from a meeting kept out of AI.
+    <div className="flex h-full flex-col" data-ai-private={aiPrivate ? "true" : undefined}>
       <MeetingHeader
         meeting={meeting}
         stats={stats}
@@ -679,6 +680,8 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
           <NotesTab
             meetingId={meeting.id}
             title={meeting.title}
+            aiPrivate={aiPrivate}
+            askFirst={askFirst}
             onJump={(ms) => {
               const seg = segmentAt(meeting.transcript, ms, new Date(meeting.start_time).getTime());
               const idx = seg ? meeting.transcript.indexOf(seg) : -1;

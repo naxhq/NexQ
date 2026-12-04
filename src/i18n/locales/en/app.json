@@ -165,7 +165,8 @@
   },
   "selectionToolbar": {
     "translate": "Translate",
-    "copy": "Copy"
+    "copy": "Copy",
+    "translateHelp": "Translates the selected text with the translation service chosen in Settings. If the text is from a meeting kept out of AI and the service is online, NexQ asks first."
   },
   "updateToast": {
     "ready": "NexQ v{{version}} is ready",

@@ -40,13 +40,13 @@ export function MeetingTabBar({ activeTab, setActiveTab, meeting, onGenerateSumm
   const noTranscript = meeting.transcript.length === 0;
   const aiItems: MenuItemSpec[] = [];
   if (onGenerateSummary) {
-    aiItems.push({ id: "summary", label: isSummaryGenerating ? t("tabs.menu.writingSummary") : meeting.summary ? t("tabs.menu.regenerateSummary") : t("tabs.menu.generateSummary"), disabled: isSummaryGenerating || noTranscript, onSelect: onGenerateSummary });
+    aiItems.push({ id: "summary", label: isSummaryGenerating ? t("tabs.menu.writingSummary") : meeting.summary ? t("tabs.menu.regenerateSummary") : t("tabs.menu.generateSummary"), help: t("tabs.menu.help.summary"), disabled: isSummaryGenerating || noTranscript, onSelect: onGenerateSummary });
   }
   if (onExtractActions) {
-    aiItems.push({ id: "actions", label: isActionsExtracting ? t("tabs.menu.findingActions") : t("tabs.menu.extractActions"), disabled: isActionsExtracting || noTranscript, onSelect: onExtractActions });
+    aiItems.push({ id: "actions", label: isActionsExtracting ? t("tabs.menu.findingActions") : t("tabs.menu.extractActions"), help: t("tabs.menu.help.actions"), disabled: isActionsExtracting || noTranscript, onSelect: onExtractActions });
   }
   if (onSuggestBookmarks) {
-    aiItems.push({ id: "bookmarks", label: isBookmarksSuggesting ? t("tabs.menu.findingBookmarks") : t("tabs.menu.suggestBookmarks"), disabled: isBookmarksSuggesting || noTranscript, onSelect: onSuggestBookmarks });
+    aiItems.push({ id: "bookmarks", label: isBookmarksSuggesting ? t("tabs.menu.findingBookmarks") : t("tabs.menu.suggestBookmarks"), help: t("tabs.menu.help.bookmarks"), disabled: isBookmarksSuggesting || noTranscript, onSelect: onSuggestBookmarks });
   }
   const aiBusy = !!(isSummaryGenerating || isActionsExtracting || isBookmarksSuggesting);
 

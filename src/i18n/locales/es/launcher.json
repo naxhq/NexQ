@@ -35,7 +35,8 @@
       "open": "Abre esta reunión con su transcripción, su resumen y su chat.",
       "rename": "Cambia el título de esta reunión. Pulsa Intro para guardar o Escape para cancelar.",
       "addFavorite": "Fija esta reunión en tus favoritos para encontrarla rápido.",
-      "removeFavorite": "Quita esta reunión de tus favoritos. La reunión no se borra."
+      "removeFavorite": "Quita esta reunión de tus favoritos. La reunión no se borra.",
+      "keepOutOfAiLive": "Puedes mantener una reunión fuera de la IA cuando termine."
     },
     "summarize": "Resumir"
   },

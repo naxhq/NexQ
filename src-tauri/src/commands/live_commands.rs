@@ -25,8 +25,8 @@ pub async fn notetaker_stop(meeting_id: String) -> Result<(), String> {
 }
 
 #[command]
-pub async fn notetaker_update_now(meeting_id: String) -> Result<(), String> {
-    rt()?.notetaker_update_now(&meeting_id)
+pub async fn notetaker_update_now(meeting_id: String, confirm_private: Option<bool>) -> Result<(), String> {
+    rt()?.notetaker_update_now_asked(&meeting_id, confirm_private == Some(true))
 }
 
 /// Pause the automatic runs (the meeting goes on). Refused with a reason when notes are not running.
@@ -59,8 +59,8 @@ pub async fn get_automatic_model(provider: Option<String>) -> Result<Option<crat
 }
 
 #[command]
-pub async fn notetaker_continue(meeting_id: String) -> Result<(), String> {
-    rt()?.notetaker_continue(&meeting_id)
+pub async fn notetaker_continue(meeting_id: String, confirm_private: Option<bool>) -> Result<(), String> {
+    rt()?.notetaker_continue_asked(&meeting_id, confirm_private == Some(true))
 }
 
 #[command]

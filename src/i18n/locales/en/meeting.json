@@ -65,8 +65,9 @@
     "aiPrivate": "Keep out of AI",
     "aiPrivateTip": "Never sent to AI on its own. If you start something that needs AI, NexQ asks first.",
     "aiPrivateOnTip": "Kept out of AI. Never sent to AI on its own. If you start something that needs AI, NexQ asks first. Click to let AI use this meeting again.",
-    "aiPrivateHelp": "Never sent to AI on its own. If you start something that needs AI, NexQ asks first. That covers asking about the meeting, its summary, action items and bookmark suggestions, and translating it or transcribing its recording with a cloud service. Workspace chats, automatic summaries, memory suggestions and other AI apps never use it. You can still search it on this PC.",
-    "aiPrivateFailed": "Couldn't change Keep out of AI. Try again."
+    "aiPrivateHelp": "Never sent to AI on its own. If you start something that needs AI, NexQ asks first. That covers asking about the meeting, its summary, action items, bookmark and memory suggestions, updating its notes, and translating it or transcribing its recording with a cloud service. Saving it into a library folder your AI chats read asks too. Workspace chats, automatic summaries, automatic memory suggestions and other AI apps never use it. You can still search it on this PC.",
+    "aiPrivateFailed": "Couldn't change Keep out of AI. Try again.",
+    "aiPrivateLiveTip": "You can keep a meeting out of AI after it ends."
   },
   "tabs": {
     "sections": "Meeting sections",
@@ -87,7 +88,12 @@
       "findingActions": "Finding action items",
       "extractActions": "Extract action items",
       "findingBookmarks": "Finding bookmarks",
-      "suggestBookmarks": "Suggest bookmarks"
+      "suggestBookmarks": "Suggest bookmarks",
+      "help": {
+        "summary": "Writes the summary of this meeting with your AI model. It sends the transcript to that model.",
+        "actions": "Finds the action items in this meeting with your AI model. It sends the transcript to that model.",
+        "bookmarks": "Suggests bookmarks for the key moments of this meeting with your AI model. It sends the transcript to that model."
+      }
     }
   },
   "export": {

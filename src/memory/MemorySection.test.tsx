@@ -282,6 +282,16 @@ describe("Suggest from this meeting", () => {
     await waitFor(() => expect(useMemoryStore.getState().suggest.acme).toMatchObject({ status: "done", count: 2 }));
   });
 
+  it("explains both buttons on hover", async () => {
+    mockBackend({ suggest_memory: [], list_memory: [] });
+    render(<SuggestFromMeeting meetingId="hp" workspaceId="acme" />);
+    await userEvent.hover(screen.getByRole("button", { name: "Suggest from this meeting" }));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/suggests facts to remember in this workspace.*NexQ asks first/);
+    await userEvent.unhover(screen.getByRole("button", { name: "Suggest from this meeting" }));
+    await userEvent.hover(screen.getByRole("button", { name: /Model for suggestions/ }));
+    await waitFor(() => expect(screen.getByRole("tooltip")).toHaveTextContent(/Choose the AI model that reads meetings for memory suggestions/));
+  });
+
   it("for a meeting kept out of AI asks first, and sends the yes with the request", async () => {
     const b = mockBackend({ suggest_memory: [], list_memory: [] });
     render(<SuggestFromMeeting meetingId="hp" workspaceId="acme" aiPrivate />);

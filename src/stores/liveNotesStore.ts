@@ -100,12 +100,12 @@ interface LiveNotesState {
   stop: () => Promise<void>;
   start: () => Promise<void>;
   /** For the live meeting, or for the ended meeting the panel or tab shows (it runs on the saved transcript). */
-  updateNow: (meetingId?: string) => Promise<void>;
+  updateNow: (meetingId?: string, confirmPrivate?: boolean) => Promise<void>;
   /** Pause this meeting's notes (they can be resumed); `stop` ends them for the meeting. */
   pause: () => Promise<void>;
   resume: () => Promise<void>;
   tryAgain: () => Promise<void>;
-  keepGoing: (meetingId?: string) => Promise<void>;
+  keepGoing: (meetingId?: string, confirmPrivate?: boolean) => Promise<void>;
   /** The "moved to an online provider" line has been seen. */
   dismissMoved: (meetingId: string) => Promise<void>;
   patchSettings: (patch: Partial<NotetakerSettings>) => Promise<void>;
@@ -313,12 +313,12 @@ export const useLiveNotesStore = create<LiveNotesState>((set, get) => {
       if (!ok) set({ error: i18n.t("liveNotes:store.stopFailed") });
     },
     start: () => onLive((id) => notetakerStart(id)),
-    updateNow: async (meetingId) => {
+    updateNow: async (meetingId, confirmPrivate) => {
       const id = meetingId ?? needLive();
       if (!id) return;
       set({ error: null, notice: null });
       try {
-        await notetakerUpdateNow(id);
+        await notetakerUpdateNow(id, confirmPrivate);
       } catch (e) {
         // "Nothing new yet" and other refusals come with a reason: say it, it is not a failure.
         set({ notice: describeError(e) });
@@ -334,12 +334,12 @@ export const useLiveNotesStore = create<LiveNotesState>((set, get) => {
         fail(e);
       }
     },
-    keepGoing: async (meetingId) => {
+    keepGoing: async (meetingId, confirmPrivate) => {
       const id = meetingId ?? needLive();
       if (!id) return;
       set({ error: null });
       try {
-        await notetakerContinue(id);
+        await notetakerContinue(id, confirmPrivate);
       } catch (e) {
         fail(e);
       }

@@ -167,7 +167,8 @@
   },
   "selectionToolbar": {
     "translate": "Traduzir",
-    "copy": "Copiar"
+    "copy": "Copiar",
+    "translateHelp": "Traduz o texto selecionado com o serviço de tradução escolhido nas Configurações. Se o texto for de uma reunião fora da IA e o serviço for online, o NexQ pergunta antes."
   },
   "updateToast": {
     "ready": "O NexQ v{{version}} está pronto",

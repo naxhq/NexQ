@@ -368,7 +368,7 @@ describe("meetings kept out of AI", () => {
     });
     expect(line).toHaveTextContent("2 meetings kept out of AI");
     await userEvent.click(within(line).getByRole("button", { name: "About Kept out of AI" }));
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(/never sent to any AI: not in chats, summaries, suggestions or other AI apps/);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/never sent to AI on its own\. If you start something that needs AI, NexQ asks first/);
     expect(container.textContent).not.toContain("Salary talk");
   });
 

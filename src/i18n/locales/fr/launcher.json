@@ -35,7 +35,8 @@
       "open": "Ouvre cette réunion avec sa transcription, son résumé et son chat.",
       "rename": "Change le titre de cette réunion. Appuyez sur Entrée pour enregistrer, ou sur Échap pour annuler.",
       "addFavorite": "Épingle cette réunion dans vos favoris pour la retrouver vite.",
-      "removeFavorite": "Retire cette réunion de vos favoris. La réunion elle-même est conservée."
+      "removeFavorite": "Retire cette réunion de vos favoris. La réunion elle-même est conservée.",
+      "keepOutOfAiLive": "Vous pouvez garder une réunion hors de l'IA une fois qu'elle est terminée."
     },
     "summarize": "Résumer"
   },

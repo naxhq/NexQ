@@ -231,7 +231,9 @@ export function MeetingCard({
             {
               id: "private",
               label: isPrivate ? t("card.allowAi") : t("card.keepOutOfAi"),
-              help: isPrivate ? t("card.help.allowAi") : t("card.help.keepOutOfAi"),
+              // a meeting is kept out of AI after it ends
+              disabled: isLive && !isPrivate,
+              help: isLive && !isPrivate ? t("card.help.keepOutOfAiLive") : isPrivate ? t("card.help.allowAi") : t("card.help.keepOutOfAi"),
               onSelect: () => void onSetPrivate(meeting.id, !isPrivate),
             } satisfies MenuItemSpec,
           ]

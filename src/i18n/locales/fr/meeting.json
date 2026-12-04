@@ -66,8 +66,9 @@
     "aiPrivate": "Tenir à l'écart de l'IA",
     "aiPrivateTip": "Jamais envoyée à l'IA d'elle-même. Si vous lancez une action qui a besoin de l'IA, NexQ demande d'abord.",
     "aiPrivateOnTip": "Tenue à l'écart de l'IA. Jamais envoyée à l'IA d'elle-même. Si vous lancez une action qui a besoin de l'IA, NexQ demande d'abord. Cliquez pour que l'IA puisse de nouveau utiliser cette réunion.",
-    "aiPrivateHelp": "Jamais envoyée à l'IA d'elle-même. Si vous lancez une action qui a besoin de l'IA, NexQ demande d'abord. Cela couvre les questions sur la réunion, son résumé, ses actions et les suggestions de signets, ainsi que sa traduction ou la transcription de son enregistrement avec un service cloud. Les conversations de l'espace de travail, les résumés automatiques, les suggestions de mémoire et les autres applications d'IA ne l'utilisent jamais. Vous pouvez toujours la rechercher sur ce PC.",
-    "aiPrivateFailed": "Impossible de modifier « Tenir à l'écart de l'IA ». Réessayez."
+    "aiPrivateHelp": "Jamais envoyée à l'IA d'elle-même. Si vous lancez une action qui a besoin de l'IA, NexQ demande d'abord. Cela couvre les questions sur la réunion, son résumé, ses actions, les suggestions de signets et de mémoire, la mise à jour de ses notes, ainsi que sa traduction ou la transcription de son enregistrement avec un service cloud. L'enregistrer dans un dossier de la bibliothèque que lisent vos conversations d'IA demande aussi d'abord. Les conversations de l'espace de travail, les résumés automatiques, les suggestions de mémoire automatiques et les autres applications d'IA ne l'utilisent jamais. Vous pouvez toujours la rechercher sur ce PC.",
+    "aiPrivateFailed": "Impossible de modifier « Tenir à l'écart de l'IA ». Réessayez.",
+    "aiPrivateLiveTip": "Vous pouvez garder une réunion hors de l'IA une fois qu'elle est terminée."
   },
   "tabs": {
     "sections": "Sections de la réunion",
@@ -88,7 +89,12 @@
       "findingActions": "Recherche des tâches",
       "extractActions": "Extraire les tâches",
       "findingBookmarks": "Recherche des signets",
-      "suggestBookmarks": "Suggérer des signets"
+      "suggestBookmarks": "Suggérer des signets",
+      "help": {
+        "summary": "Rédige le résumé de cette réunion avec votre modèle d'IA. La transcription est envoyée à ce modèle.",
+        "actions": "Trouve les actions de cette réunion avec votre modèle d'IA. La transcription est envoyée à ce modèle.",
+        "bookmarks": "Propose des signets pour les moments clés de cette réunion avec votre modèle d'IA. La transcription est envoyée à ce modèle."
+      }
     }
   },
   "export": {

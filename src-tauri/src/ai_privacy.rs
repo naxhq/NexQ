@@ -60,6 +60,15 @@ pub fn state_refuses_unconfirmed(state: &crate::state::AppState, confirmed: bool
 /// What a command says when it refuses to give a private meeting to an AI.
 pub const REFUSAL: &str = "This meeting is kept out of AI. Turn off \"Keep out of AI\" for the meeting first.";
 
+/// What the switch says while the meeting is still running: a meeting is kept out of AI after it ends, so the notes,
+/// the brief and Assist never run on a private meeting.
+pub const LIVE_REFUSAL: &str = "You can keep a meeting out of AI after it ends.";
+
+/// [`LIVE_REFUSAL`] applies when the meeting is the one running now and the switch is being turned on.
+pub fn state_refuses_private_while_live(state: &crate::state::AppState, meeting_id: &str, private: bool) -> bool {
+    private && state.live_meeting.lock().map(|m| m.as_ref().is_some_and(|m| m.id == meeting_id)).unwrap_or(true)
+}
+
 /// The ids of every private meeting (empty when the column is not there).
 pub fn private_ids(conn: &Connection) -> HashSet<String> {
     let Ok(mut stmt) = conn.prepare("SELECT id FROM meetings WHERE ai_private = 1") else { return HashSet::new() };
@@ -183,6 +192,18 @@ mod tests {
         assert!(!state_refuses_unconfirmed(&state, true, "secret"));
         assert!(!state_refuses_unconfirmed(&state, false, "open"));
         assert!(!state_refuses_unconfirmed(&crate::state::AppState::new(), false, "secret"), "no meetings file: nothing is private");
+    }
+
+    #[test]
+    fn a_meeting_cannot_be_marked_private_while_it_is_live_but_can_be_afterwards() {
+        let state = test_state_with_meetings();
+        assert!(!state_refuses_private_while_live(&state, "open", true), "nothing is live");
+        *state.live_meeting.lock().unwrap() = Some(crate::state::LiveMeeting { id: "open".into(), start_ms: 0 });
+        assert!(state_refuses_private_while_live(&state, "open", true), "the live meeting");
+        assert!(!state_refuses_private_while_live(&state, "open", false), "turning it off is always allowed");
+        assert!(!state_refuses_private_while_live(&state, "secret", true), "another meeting, not live");
+        *state.live_meeting.lock().unwrap() = None;
+        assert!(!state_refuses_private_while_live(&state, "open", true), "after it ends");
     }
 
     #[test]
