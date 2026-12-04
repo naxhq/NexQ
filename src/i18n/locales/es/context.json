@@ -270,7 +270,8 @@
       "tools": "Herramientas",
       "transcripts": "Transcripciones de reuniones",
       "meetingSummary": "Resumen de la reunión",
-      "summaries": "Resúmenes de reuniones"
+      "summaries": "Resúmenes de reuniones",
+      "list": "Lista de reuniones"
     },
     "legend": {
       "none": "ninguno",
@@ -281,9 +282,16 @@
       "groupSent": "Siempre se envía",
       "groupSearched": "Se busca al preguntar",
       "groupSentHelp": "Va a la IA con cada pregunta: las instrucciones, la memoria guardada, los elementos anclados, las notas y archivos pequeños, la conversación hasta ahora y, cuando el espacio de trabajo no cabe entero, el resumen de cada una de las 10 reuniones más recientes y de las reuniones más antiguas que coinciden con la pregunta (una reunión sin resumen envía un extracto breve de su transcripción). Si todo cabe en el presupuesto de tokens, se envía todo completo, con las transcripciones incluidas. Todo esto cuenta para el presupuesto de tokens.",
+      "groupSentHelp_agent": "Va al agente con cada pregunta: las instrucciones, la memoria guardada, los elementos anclados, las notas y archivos pequeños, la conversación hasta ahora y la lista de tus reuniones. Si todo cabe en el presupuesto de tokens, se envía todo completo, con las transcripciones incluidas. Todo esto cuenta para el presupuesto de tokens.",
       "groupSearchedHelp": "Cuando el espacio de trabajo no cabe entero, en cada pregunta se buscan los pasajes que coinciden (partes cortas) de las transcripciones de reuniones, las carpetas y las notas y archivos más grandes, y solo se envían esos. Los recuadros punteados muestran lo que hay para encontrar; no gastan presupuesto de tokens hasta que se encuentra algo. Una herramienta se usa solo cuando la IA la necesita.",
+      "groupSearchedHelp_agent": "Esto lo encuentra el agente por sí mismo. Lee las transcripciones completas de las reuniones y los archivos de tus carpetas cuando tu pregunta los necesita, y usa una herramienta solo cuando la necesita. Los recuadros punteados muestran lo que hay para leer; no gastan presupuesto de tokens.",
+      "groupSearchedHelp_tools": "Cuando el espacio de trabajo no cabe entero, en cada pregunta se buscan los pasajes que coinciden (partes cortas) de las transcripciones de reuniones, las carpetas y las notas y archivos más grandes. El modelo también puede pedir más mientras responde: buscar, listar reuniones, leer transcripciones y archivos enteros. Lo que lee se suma dentro del presupuesto de tokens y se muestra debajo de la respuesta. Una herramienta se usa solo cuando la IA la necesita.",
       "transcriptsTip": "El texto completo de tus reuniones. Se envían las partes cortas que coinciden con tu pregunta.",
+      "transcriptsTip_agent": "El texto completo de tus reuniones. El agente abre una cuando tu pregunta la necesita.",
+      "transcriptsTip_tools": "El texto completo de tus reuniones. Se envían las partes que coinciden y el modelo puede pedir más.",
       "transcriptsHelp": "Después de los resúmenes, se buscan en las transcripciones palabras de tu pregunta (una búsqueda por palabras clave en este PC, sin IA) y solo se envían los pasajes que coinciden, es decir, partes cortas. Mientras nada coincida, no ocupan nada de espacio. Cuando todo cabe, se envían las transcripciones completas. El número indica cuánto texto está indexado.",
+      "transcriptsHelp_agent": "El agente lee transcripciones enteras por sí mismo, desde archivos que NexQ prepara para este chat, y solo cuando tu pregunta las necesita. Hasta entonces no ocupan nada de espacio. El número indica cuánto texto está indexado.",
+      "transcriptsHelp_tools": "Después de los resúmenes, se buscan en las transcripciones palabras de tu pregunta (una búsqueda por palabras clave en este PC, sin IA) y solo se envían los pasajes que coinciden. El modelo también puede pedir una búsqueda o una transcripción entera mientras responde; lo que lee se suma debajo de la respuesta, dentro del presupuesto de tokens. El número indica cuánto texto está indexado.",
       "poolMeetings_one": "{{count}} reunión",
       "poolMeetings_many": "{{count}} de reuniones",
       "poolMeetings_other": "{{count}} reuniones",
@@ -295,7 +303,9 @@
       "poolTools_other": "{{count}} herramientas",
       "summariesSize": "{{count}} · {{tokens}}",
       "summariesTip": "El resumen de cada una de tus 10 reuniones más recientes y de las reuniones más antiguas que coinciden con la pregunta, enviado con cada pregunta. Una reunión sin resumen envía en su lugar un extracto breve de su transcripción.",
-      "summariesHelp": "Cuando todo cabe, se envía todo completo. Cuando no, cada pregunta lleva las instrucciones, la memoria, los elementos anclados, las notas pequeñas y el resumen de cada una de tus 10 reuniones más recientes, más el de cualquier reunión más antigua cuya transcripción contenga palabras de tu pregunta (una búsqueda por palabras clave en este PC, sin IA). Una reunión sin resumen envía en su lugar un extracto breve de su transcripción: su título, fecha, términos clave y unas pocas líneas. Los resúmenes ocupan como máximo el 30 % del espacio restante. Ancla una reunión para enviar su transcripción completa, déjala fuera para omitirla en este chat o márcala como privada para mantenerla fuera de la IA en todas partes."
+      "summariesHelp": "Cuando todo cabe, se envía todo completo. Cuando no, cada pregunta lleva las instrucciones, la memoria, los elementos anclados, las notas pequeñas y el resumen de cada una de tus 10 reuniones más recientes, más el de cualquier reunión más antigua cuya transcripción contenga palabras de tu pregunta (una búsqueda por palabras clave en este PC, sin IA). Una reunión sin resumen envía en su lugar un extracto breve de su transcripción: su título, fecha, términos clave y unas pocas líneas. Los resúmenes ocupan como máximo el 30 % del espacio restante. Ancla una reunión para enviar su transcripción completa, déjala fuera para omitirla en este chat o márcala como privada para mantenerla fuera de la IA en todas partes.",
+      "listTip": "Una lista de tus reuniones con su fecha y una línea de resumen, enviada con cada pregunta.",
+      "listHelp": "El agente de suscripción empieza con esta lista: cada reunión con su archivo, fecha, duración y una línea de su resumen. Abre por sí mismo las transcripciones completas cuando tu pregunta las necesita, así que no gastan nada del presupuesto de tokens hasta entonces. Ancla una reunión para enviar su transcripción entera, déjala fuera para omitirla en este chat o márcala como privada para que la IA no la use en ningún sitio."
     },
     "context": {
       "label": "Lo que vio la respuesta",
@@ -378,7 +388,11 @@
       "documents": "Notas escritas o pegadas y archivos adjuntos. Las pequeñas se envían completas con cada pregunta; las más grandes se buscan, como las carpetas.",
       "conversation": "Los mensajes de este chat. Está vacía hasta la primera pregunta; los turnos siguientes se envían tal cual y los más antiguos se condensan.",
       "meetings": "Reuniones de este espacio de trabajo. Cuando todo cabe, se envían las transcripciones completas. Si no, cada pregunta lleva el resumen de las 10 reuniones más recientes y de las más antiguas que coinciden (un extracto breve de la transcripción para una reunión sin resumen), y se añaden los pasajes de las transcripciones que coinciden. Las reuniones marcadas como privadas no se envían nunca.",
+      "meetings_agent": "Reuniones de este espacio de trabajo. El agente empieza con una lista con su fecha y una línea de resumen, y abre por sí mismo las transcripciones completas cuando tu pregunta las necesita. Las reuniones marcadas como privadas no se envían nunca.",
+      "meetings_tools": "Reuniones de este espacio de trabajo. Cuando todo cabe, se envían las transcripciones completas. Si no, cada pregunta lleva el resumen de las 10 reuniones más recientes y de las más antiguas que coinciden, con los pasajes de las transcripciones que coinciden, y el modelo puede pedir más mientras responde. Las reuniones marcadas como privadas no se envían nunca.",
       "folders": "Carpetas de tu PC, indexadas para poder buscar en ellas. Si todo cabe, se envían completas; si no, se buscan en cada pregunta y solo se envían los pasajes que coinciden.",
+      "folders_agent": "Carpetas de tu PC. El agente busca y lee sus archivos por sí mismo cuando tu pregunta lo necesita.",
+      "folders_tools": "Carpetas de tu PC, indexadas para poder buscar en ellas. Si todo cabe, se envían completas; si no, se envían los pasajes que coinciden y el modelo puede pedir que se abra un archivo mientras responde.",
       "tools": "Herramientas conectadas, como servidores MCP. La IA usa una solo cuando una pregunta lo necesita; hasta entonces no añade nada al contexto."
     }
   }

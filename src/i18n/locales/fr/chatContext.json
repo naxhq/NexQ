@@ -15,11 +15,10 @@
   "noEstimate": "Aucune estimation",
   "strategy": {
     "full": "Tout l'espace de travail tient, donc tout est envoyé.",
-    "ladder": {
-      "tools": "Un agent d'abonnement part de vos instructions, des éléments épinglés et d'une liste de vos réunions avec leur date et une ligne de résumé. Il cherche et lit ensuite lui-même les transcriptions complètes et vos dossiers avant de répondre.",
-      "ask": "Ce modèle part des résumés des 10 réunions les plus récentes et de ce qui correspond à votre question. Il peut demander plus pendant qu'il répond : chercher, lister les réunions et lire des transcriptions et des fichiers entiers. Chaque étape est affichée sous la réponse.",
-      "passages": "Les petits éléments sont inclus en entier. Chacune des 10 réunions les plus récentes, et les plus anciennes qui correspondent, envoie son résumé ou, à défaut, un court extrait de sa transcription. Le reste est recherché avec votre question et les mots proches que le modèle suggère."
-    }
+    "ladder": "Les petits éléments sont inclus en entier. Chacune des 10 réunions les plus récentes, et les plus anciennes qui correspondent, envoie son résumé ou, à défaut, un court extrait de sa transcription. Le reste est recherché avec votre question et les mots proches que le modèle suggère.",
+    "ladder_agent": "Un agent d'abonnement part de vos instructions, des éléments épinglés et d'une liste de vos réunions avec leur date et une ligne de résumé. Il cherche et lit ensuite lui-même les transcriptions complètes et vos dossiers avant de répondre.",
+    "ladder_tools": "Ce modèle part des résumés des 10 réunions les plus récentes et de ce qui correspond à votre question. Il peut demander plus pendant qu'il répond : chercher, lister les réunions et lire des transcriptions et des fichiers entiers. Chaque étape est affichée sous la réponse.",
+    "ladder_plain": "Les petits éléments sont inclus en entier. Chacune des 10 réunions les plus récentes, et les plus anciennes qui correspondent, envoie son résumé ou, à défaut, un court extrait de sa transcription. Le reste est recherché avec les mots de votre question."
   },
   "omitted_one": "{{count}} élément plus petit a été exclu.",
   "omitted_many": "{{count}} d'éléments plus petits ont été exclus.",
@@ -53,12 +52,11 @@
     "keptOutOfAi": "Tenue à l'écart de l'IA",
     "keptOutOfAiHelp": "Cette réunion est privée : elle n'est jamais envoyée à l'IA. Vous pouvez le changer sur la page de la réunion.",
     "summariesTitle": "Résumés de réunions envoyés avec cette question",
+    "summariesTitle_agent": "Liste des réunions envoyée avec cette question",
     "summariesLabel": "Résumés de réunions envoyés avec cette question",
-    "summariesHelp": {
-      "tools": "Chaque réunion figure dans la liste avec sa date, sa durée et une ligne de son résumé. La transcription complète est un fichier que l'agent ouvre lui-même quand votre question en a besoin. Épinglez une réunion pour envoyer d'emblée sa transcription entière, laissez-la de côté pour l'ignorer dans ce chat, ou marquez-la comme privée pour qu'elle n'aille jamais à l'IA.",
-      "ask": "Chaque réunion envoie son résumé ou, à défaut, un court extrait de sa transcription (titre, date, termes clés et quelques lignes). Les 10 réunions les plus récentes en envoient toujours un ; une réunion plus ancienne en envoie un quand sa transcription contient des mots de votre question. Épinglez une réunion pour envoyer sa transcription entière, excluez-la pour l'ignorer dans ce chat, ou marquez-la comme privée pour que l'IA ne la voie jamais.",
-      "passages": "Chaque réunion envoie son résumé ou, à défaut, un court extrait de sa transcription (titre, date, termes clés et quelques lignes). Les 10 réunions les plus récentes en envoient toujours un ; une réunion plus ancienne en envoie un quand sa transcription contient des mots de votre question. Épinglez une réunion pour envoyer sa transcription entière, excluez-la pour l'ignorer dans ce chat, ou marquez-la comme privée pour que l'IA ne la voie jamais."
-    },
+    "summariesLabel_agent": "Liste des réunions envoyée avec cette question",
+    "summariesHelp": "Chaque réunion envoie son résumé ou, à défaut, un court extrait de sa transcription (titre, date, termes clés et quelques lignes). Les 10 réunions les plus récentes en envoient toujours un ; une réunion plus ancienne en envoie un quand sa transcription contient des mots de votre question. Épinglez une réunion pour envoyer sa transcription entière, excluez-la pour l'ignorer dans ce chat, ou marquez-la comme privée pour que l'IA ne la voie jamais.",
+    "summariesHelp_agent": "Chaque réunion figure dans la liste avec sa date, sa durée et une ligne de son résumé. La transcription complète est un fichier que l'agent ouvre lui-même quand votre question en a besoin. Épinglez une réunion pour envoyer d'emblée sa transcription entière, laissez-la de côté pour l'ignorer dans ce chat, ou marquez-la comme privée pour qu'elle n'aille jamais à l'IA.",
     "kind": {
       "summary": "résumé",
       "extract": "extrait"
@@ -109,6 +107,7 @@
     "meeting": "Cochez pour permettre à ce chat d'utiliser cette réunion. Décochez pour l'exclure des réponses de ce chat uniquement.",
     "showMore": "Charge d'autres réunions dans la liste.",
     "useAll": "Remet dans ce chat toutes les réunions que vous aviez exclues.",
-    "estimate": "Une estimation de ce que contient l'espace de travail, jusqu'à votre première question. Elle ne compte ni la taille des résumés, des extraits et des transcriptions de réunions ni la question elle-même, donc le chiffre réel peut être plus élevé."
+    "estimate": "Une estimation de ce que contient l'espace de travail, jusqu'à votre première question. Elle ne compte ni la taille des résumés, des extraits et des transcriptions de réunions ni la question elle-même, donc le chiffre réel peut être plus élevé.",
+    "estimatePreview": "Un aperçu de ce dont la prochaine réponse part, fait à partir de ce que contient ce chat et de ce que vous avez saisi jusqu'ici. Le chiffre réel peut différer : il suit votre question finale, et ce que le modèle consulte pendant qu'il répond s'y ajoute."
   }
 }

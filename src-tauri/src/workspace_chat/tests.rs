@@ -2164,7 +2164,8 @@ async fn a_follow_up_inherits_what_the_answer_it_was_built_on_rested_on() {
     rig.api.push(Step::Text("MARKTWO budget answer".into()));
     rig.ask(&chat, "What is the Kestrel budget?").await;
     let ctx = rig.events_named("workspace_chat_context");
-    assert!(!ctx[1]["report"]["bars"].to_string().contains("meeting:m00"), "the second plan did not use the old meeting");
+    // (the first answer first tried to ask for more and fell back, which shows as two events: the second answer's is the last)
+    assert!(!ctx.last().unwrap()["report"]["bars"].to_string().contains("meeting:m00"), "the second plan did not use the old meeting");
     let a = engine::build(&rig.deps, &chat, "next?", false, None, &[], true).unwrap();
     assert!(a.history.iter().any(|m| m.content.contains("MARKONE")) && a.history.iter().any(|m| m.content.contains("MARKTWO")));
     // the old meeting leaves: the first answer and the follow-up both go

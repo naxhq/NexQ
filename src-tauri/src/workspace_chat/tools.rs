@@ -105,6 +105,14 @@ pub struct ToolOutput {
 }
 
 impl ToolOutput {
+    /// A call refused because a limit was reached (room, calls in one step): it tells the model so,
+    /// and shows as "limit reached" rather than as something that didn't work.
+    pub fn limit(kind: &str, target: &str, message: &str) -> ToolOutput {
+        let mut out = ToolOutput::error(kind, target, message);
+        out.step.status = "limit".into();
+        out
+    }
+
     fn error(kind: &str, target: &str, message: &str) -> ToolOutput {
         ToolOutput {
             content: message.to_string(),
@@ -277,7 +285,7 @@ impl ToolBox {
     }
 
     fn out_of_room(&self, kind: &str, target: &str) -> ToolOutput {
-        ToolOutput::error(kind, target, "There is no room left in this answer for more reading. Answer now with what you have.")
+        ToolOutput::limit(kind, target, "There is no room left in this answer for more reading. Answer now with what you have.")
     }
 
     fn finish(&mut self, kind: &str, target: &str, count: Option<usize>, content: String, reads: Vec<(String, String)>, items: Vec<ContextItem>, citations: Vec<Citation>) -> ToolOutput {
@@ -514,19 +522,26 @@ impl ToolBox {
             return ToolOutput::error("summary", id, "That meeting is not part of this chat. Use list_meetings or search for the meetings you can read.");
         };
         let Some(room) = self.room_for(1_500) else { return self.out_of_room("summary", &m.title) };
-        let text = cards_of(conn)
-            .remove(&m.id)
-            .filter(|t| !t.trim().is_empty())
-            .or_else(|| conn.query_row("SELECT summary FROM meetings WHERE id = ?1", [&m.id], |r| r.get::<_, Option<String>>(0)).ok().flatten().filter(|t| !t.trim().is_empty()));
-        let Some(text) = text else {
+        // the saved card is the summary, or a short extract of the transcript when there is none
+        let card: Option<(String, bool)> = conn
+            .query_row("SELECT recap, origin FROM meeting_cards WHERE meeting_id = ?1", [&m.id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+            .ok()
+            .filter(|(t, _)| !t.trim().is_empty())
+            .map(|(t, origin)| (t, origin == "extract"))
+            .or_else(|| {
+                conn.query_row("SELECT summary FROM meetings WHERE id = ?1", [&m.id], |r| r.get::<_, Option<String>>(0)).ok().flatten().filter(|t| !t.trim().is_empty()).map(|t| (t, false))
+            });
+        let Some((text, is_extract)) = card else {
             return ToolOutput::error("summary", &m.title, "This meeting has no summary. Read its transcript instead.");
         };
+        let kind = if is_extract { "extract" } else { "summary" };
         let text = cut_tokens(&text, room);
         let mut cites = Vec::new();
         let label = self.label_for("meeting", &m.id, &None, &m.title, None, &mut cites);
-        let content = self.block(&label, "meeting", &m.title, &date_of(m.started_ms), "", &text);
+        let note = if is_extract { "This meeting has no summary. This is a short extract of its transcript (title, date, key terms, a few lines); read the transcript for detail.\n" } else { "" };
+        let content = format!("{note}{}", self.block(&label, "meeting", &m.title, &date_of(m.started_ms), "", &text));
         let reads = vec![("meeting".to_string(), m.id.clone())];
-        let mut out = self.finish("summary", &m.title, None, content, reads, vec![], cites);
+        let mut out = self.finish(kind, &m.title, None, content, reads, vec![], cites);
         out.items = vec![self.item("meeting", &m.id, &None, &m.title, None, out.step.tokens, &label, &text)];
         out
     }

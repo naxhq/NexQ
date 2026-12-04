@@ -1943,7 +1943,7 @@ export type ContextLayer = "instructions" | "meetings" | "documents" | "folders"
 /** One item of the context: bar width is `tokens`, height is `relevance`. */
 export interface ContextBar {
   id: string;
-  /** What the item is: meeting, document, folder, talking_point, memory, instructions, conversation. Absent from reports saved by older versions. */
+  /** What the item is: meeting, meeting_list (the agent's list of meetings), document, folder, talking_point, memory, instructions, conversation. Absent from reports saved by older versions. */
   kind?: string;
   /** The item's id (a meeting, document, folder, talking point or memory id). */
   ref_id?: string;
@@ -2001,14 +2001,24 @@ export interface ContextReport {
   private_meetings?: PrivateMeeting[];
   /** What the answer did to look further: searches, files it opened, tool calls. Absent when it did none. */
   steps?: ChatStep[];
+  /**
+   * How the answer finds its material: "agent" (a subscription agent opens the meetings and folders
+   * itself), "tools" (the model asks for more while it answers), "rewrite" (search words were added to
+   * the question) or "plain" (everything fits, or the question's own words are searched). Absent from
+   * older reports and from the library's own estimate.
+   */
+  mode?: ContextMode;
 }
+
+/** How an answer finds its material (see `ContextReport.mode`). */
+export type ContextMode = "agent" | "tools" | "rewrite" | "plain";
 
 /** One thing an answer did while it worked (see `ContextReport.steps`). */
 export interface ChatStep {
   /** Stable for the answer: a step first "running" is later sent again as "done" or "failed". */
   id: string;
   /**
-   * search, list, transcript, file, summary, rewrite (search terms made), or tool (a call to a
+   * search, list, transcript, file, summary, extract (a meeting with no summary), rewrite (search terms made), or tool (a call to a
    * connected tool; its `target` is "Server: tool").
    */
   kind: "search" | "list" | "transcript" | "file" | "summary" | "rewrite" | "tool" | string;
@@ -2018,7 +2028,8 @@ export interface ChatStep {
   count?: number | null;
   /** Tokens the step added to what the answer rests on. */
   tokens: number;
-  status: "running" | "done" | "failed";
+  /** "limit": refused because the answer reached a limit (its room, or too many calls at once). */
+  status: "running" | "done" | "failed" | "limit";
 }
 
 /** A meeting marked "Keep out of AI". */
