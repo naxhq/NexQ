@@ -94,7 +94,7 @@ fn eval_ort_wav() {
 fn speech_span_ms(samples: &[i16]) -> Option<(u64, u64)> {
     let mut vad = crate::stt::vad::create();
     let (mut first, mut last) = (None, 0);
-    for (i, window) in samples.chunks_exact(crate::stt::vad::WINDOW).enumerate() {
+    for (i, window) in samples.as_chunks::<{ crate::stt::vad::WINDOW }>().0.iter().enumerate() {
         let window: Vec<f32> = window.iter().map(|&s| s as f32 / 32768.0).collect();
         if vad.push_window(&window) {
             let at = ((i + 1) * crate::stt::vad::WINDOW * 1000 / RATE) as u64;
