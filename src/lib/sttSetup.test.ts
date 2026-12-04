@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STT_SETUP_BLOCK_MESSAGE, SttSetupBlockedError, modelReady, sttSetupBlockText, sttSetupIssues } from "./sttSetup";
+import { sttSetupBlockMessage, SttSetupBlockedError, modelReady, sttSetupBlockText, sttSetupIssues } from "./sttSetup";
 import type { LocalSTTEngineInfo, MeetingAudioConfig, PartyAudioConfig, STTProviderType } from "./types";
 
 const engine = (id: string, downloaded: boolean): LocalSTTEngineInfo => ({
@@ -73,8 +73,15 @@ describe("sttSetupIssues", () => {
 
   it("names the sides in the refusal", () => {
     const issues = sttSetupIssues(cfg("whisper_cpp", "whisper_cpp"), [engine("whisper_cpp", false)]);
-    expect(sttSetupBlockText(issues)).toBe(`You and Them: ${STT_SETUP_BLOCK_MESSAGE}`);
-    expect(new SttSetupBlockedError(issues).message).toBe(`You and Them: ${STT_SETUP_BLOCK_MESSAGE}`);
-    expect(sttSetupBlockText({ them: issues.them }, "in_person")).toBe(`Room: ${STT_SETUP_BLOCK_MESSAGE}`);
+    expect(sttSetupBlockText(issues)).toBe(`You and Them: ${sttSetupBlockMessage()}`);
+    expect(new SttSetupBlockedError(issues).message).toBe(`You and Them: ${sttSetupBlockMessage()}`);
+    expect(sttSetupBlockText({ them: issues.them }, "in_person")).toBe(`Room: ${sttSetupBlockMessage()}`);
   });
+});
+
+
+it("blocks a meeting when GigaAM is missing and allows it once installed", () => {
+  const config = cfg("gigaam", "gigaam");
+  expect(sttSetupIssues(config, [engine("gigaam", false)])).toMatchObject({ you: { reason: "model" }, them: { reason: "model" } });
+  expect(sttSetupIssues(config, [engine("gigaam", true)])).toEqual({});
 });

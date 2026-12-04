@@ -1,0 +1,359 @@
+{
+  "context": {
+    "units": {
+      "thousand": "{{value}}k",
+      "million": "{{value}}M",
+      "bytes": "{{value}} B",
+      "kilobytes": "{{value}} KB",
+      "megabytes": "{{value}} MB",
+      "ms": "{{value}}ms"
+    },
+    "chunks_other": "{{count}}個のチャンク",
+    "tokens_other": "{{count}}トークン",
+    "panel": {
+      "title": "会議のコンテキスト",
+      "smartSearchActive": "スマート検索が有効",
+      "loaded_other": "読み込み済みのコンテキスト（{{count}}ファイル）"
+    },
+    "instructions": {
+      "label": "カスタム指示",
+      "chars_other": "{{count}}文字",
+      "approxTokens_other": "約{{count}}トークン",
+      "placeholder": "AIの回答用のカスタム指示を追加…"
+    },
+    "upload": {
+      "choose": "ファイルを選択",
+      "adding": "ファイルを追加しています",
+      "hint": "PDF、テキスト、Markdown、Wordに対応しています。このウィンドウにドロップすることもできます。",
+      "aboutAdding": "ファイルの追加",
+      "filterName": "コンテキストのファイル",
+      "failed_other": "{{count}}件を読み取れませんでした",
+      "skipped_other": "{{count}}件は、PDF、テキスト、Markdown、Wordのファイルではありません",
+      "pair": "{{first}}、{{second}}",
+      "sentence": "{{text}}。",
+      "nothingAdded": "何も追加されませんでした。",
+      "withHint": "{{summary}}{{hint}}",
+      "restartHint": "ライブラリを再起動する必要があります。トレイのメニューからNexQを終了し、もう一度開いてください。",
+      "pdfHint": "PDFリーダーがこのファイルで停止しました。PDFを書き出し直すか、テキストファイルを使ってください。"
+    },
+    "rag": {
+      "approxTokensPerQuery": "1クエリあたり約{{k}}kトークン",
+      "rebuild": "再構築",
+      "test": "テスト",
+      "help": {
+        "rebuild": "すべて再構築します。読み込み済みのすべてのファイルを読み直して、検索インデックスを再構築します。時間がかかることがあります。",
+        "test": "検索をテストします。質問すると、ドキュメントのどの部分が検索で見つかるか、AIがそれをもとにどう回答するかを確認できます。"
+      }
+    },
+    "resource": {
+      "approxTokens": "約{{amount}}トークン",
+      "badge": {
+        "new": "新規",
+        "indexed": "インデックス済み",
+        "notIndexed": "未インデックス"
+      },
+      "reindex": "ファイルを再インデックス",
+      "reindexed": "「{{name}}」を再インデックスしました",
+      "reindexFailed": "ファイルを再インデックスできませんでした。いったん外してから、もう一度追加してください",
+      "remove": "ファイルを外す",
+      "confirmRemove": "もう一度クリックすると、外すことを確定します",
+      "help": {
+        "reindex": "ファイルを再インデックスします。このファイルを読み直して、検索インデックスの該当部分を再構築します。",
+        "remove": "ファイルを外します。このファイルを会議のコンテキストから外します。確定するには2回クリックします。"
+      }
+    },
+    "budget": {
+      "title": "トークン予算",
+      "used": "{{used}} / {{limit}}トークンを使用（{{percent}}%）",
+      "meter": "トークン予算の使用量",
+      "segment": "{{label}}: 約{{tokens}}トークン",
+      "legend": "{{label}}: 約{{tokens}}"
+    },
+    "test": {
+      "title": "ナレッジベースをテスト",
+      "subtitle": "ドキュメントを検索し、ナレッジベースを使ってAIの回答を取得します",
+      "close": "閉じる（Esc）",
+      "searchModel": "検索モデル",
+      "llmModel": "LLMモデル",
+      "noModel": "モデルなし",
+      "topK": "上位{{count}}件",
+      "try": "例：",
+      "templates": {
+        "background": {
+          "label": "経歴",
+          "query": "候補者の学歴は何ですか？"
+        },
+        "experience": {
+          "label": "職務経験",
+          "query": "関連する職務経験は何ですか？"
+        },
+        "skills": {
+          "label": "スキル",
+          "query": "主な技術スキルは何ですか？"
+        },
+        "strengths": {
+          "label": "強み",
+          "query": "主な強みは何ですか？"
+        },
+        "summary": {
+          "label": "要約",
+          "query": "アップロードしたドキュメントの概要を簡単に教えてください"
+        }
+      },
+      "placeholder": "ドキュメントについて質問…",
+      "ask": "質問する",
+      "searching": "検索しています…",
+      "generating": "生成しています…",
+      "help": {
+        "ask": "質問します。ドキュメントから最も一致する部分を検索し、それをもとにAIが回答します。このテストでは何も保存されません。"
+      },
+      "errorTitle": "エラー",
+      "emptyHint": "質問すると、ドキュメントが検索され、AIの回答が表示されます",
+      "searchingKnowledgeBase": "ナレッジベースを検索しています…",
+      "aiAnswer": "AIの回答",
+      "copyResponse": "回答をコピー",
+      "thinking": "考え中…",
+      "noResults": "結果が見つかりません",
+      "noResultsHint": "別のクエリを試すか、ドキュメントがインデックス済みか確認してください",
+      "retrieved_other": "{{count}}個のチャンクを取得しました",
+      "approxTokensTotal_other": "約{{count}}トークン",
+      "chunkNumber": "#{{index}}",
+      "chunkTokens": "約{{count}}t",
+      "copyChunk": "チャンクをコピー"
+    }
+  },
+  "memory": {
+    "kinds": {
+      "person": {
+        "singular": "人物",
+        "plural": "人物"
+      },
+      "decision": {
+        "singular": "決定",
+        "plural": "決定"
+      },
+      "open_item": {
+        "singular": "未解決の項目",
+        "plural": "未解決の項目"
+      },
+      "fact": {
+        "singular": "事実",
+        "plural": "事実"
+      },
+      "preference": {
+        "singular": "好み",
+        "plural": "好み"
+      }
+    },
+    "unsupported": "文字起こしに見当たりません",
+    "forgottenMeanwhile": "その間に忘れられたため、再保存されませんでした。",
+    "form": {
+      "kind": "種類",
+      "title": "タイトル",
+      "titlePlaceholder": "「Priya Shah」「予算の上限」のような短い名前",
+      "text": "記憶する内容",
+      "cancel": "キャンセル",
+      "saving": "保存しています",
+      "save": "保存",
+      "add": "追加"
+    },
+    "provenance": {
+      "addedByYou": "手動で追加",
+      "theMeeting": "会議",
+      "from": "出典：{{title}}",
+      "fromAt": "出典：{{title}} · {{time}}"
+    },
+    "dialog": {
+      "addTitle": "記憶に追加",
+      "editTitle": "記憶を編集",
+      "forget": "忘れる",
+      "edit": "編集"
+    },
+    "suggestion": {
+      "reviewed": "確認済み",
+      "reviewedFor": "確認済み：{{title}}",
+      "dismiss": "閉じる",
+      "edit": "編集",
+      "save": "保存",
+      "couldntDismiss": "閉じられませんでした：{{error}}",
+      "couldntSave": "保存できませんでした：{{error}}",
+      "couldntSaveNamed": "{{title}}を保存できませんでした：{{error}}"
+    },
+    "row": {
+      "edit": "編集",
+      "forget": "忘れる",
+      "open": "{{title}}、{{kind}}",
+      "actions": "{{title}}の操作"
+    },
+    "section": {
+      "title": "記憶",
+      "info": "ここでAIに覚えておいてほしい人物、決定、事実、好みです。このワークスペースの回答にのみ使われ、他では使われません。会議の後に項目を提案できますが、保存するまで何も保持されません。項目を忘れさせると、削除されます。",
+      "infoLabel": "記憶",
+      "add": "記憶に追加",
+      "reading": "会議から記憶する価値のある内容を探しています",
+      "suggestFailed": "提案を取得できませんでした：{{error}}",
+      "suggestFailedHint": "設定でAIモデルを確認してから、会議からもう一度お試しください。",
+      "autoFailed": "{{meeting}}の後の自動提案がうまくいきませんでした",
+      "autoFailedAbout": "失敗した自動提案",
+      "autoFailedInfo": "会議後の提案がオンのとき、NexQは会議のあとで自動的に項目を提案します。前回の試行は表示された理由で失敗し、何も追加されていません。会議から自分で提案を依頼することもできます。このお知らせは、次回以降の自動提案が成功すると消えます。",
+      "autoFailedDismissHelp": "このお知らせを閉じます。次の自動提案が失敗したときだけ、また表示されます。",
+      "dismiss": "閉じる",
+      "none": "その会議には、新しく記憶する内容は見つかりませんでした。",
+      "suggestions": "提案",
+      "suggestionCount_other": "提案{{count}}件",
+      "suggestionCountFrom_other": "{{meeting}}からの提案{{count}}件",
+      "saveAllReviewed": "確認済みをすべて保存",
+      "saveAllReviewedCount": "確認済みをすべて保存（{{count}}）",
+      "loadFailed": "記憶を読み込めませんでした：{{error}}",
+      "empty": "まだ記憶したものはありません。",
+      "listLabel": "記憶の項目",
+      "listNoun": "記憶の項目",
+      "suggestAfterMeetings": "会議の後に提案する",
+      "aboutSuggesting": "会議後の提案",
+      "suggestingInfo": "ここでの会議が終わると、その文字起こしが最大4回の呼び出しで{{model}}に送られます（非常に長い会議では、最初と最後が使われます）。提案は最大8項目で、保存するまで何も保持されません。",
+      "model": "モデル",
+      "modelFor": "提案用のモデル：{{model}}",
+      "changeFailed": "変更できませんでした：{{error}}",
+      "forgetFailed": "忘れることができませんでした：{{error}}",
+      "forgetTitle": "{{title}}を忘れますか？",
+      "forgetBody": "このワークスペースの記憶から削除され、AIは使わなくなります。",
+      "forgetConfirm": "忘れる",
+      "forgetKeep": "保持",
+      "showAllTitle": "記憶",
+      "showAllNoun": "記憶"
+    },
+    "model": {
+      "dialogTitle": "記憶の提案に使うモデル",
+      "dialogDescription": "今回とこの先のすべての提案で使われます。",
+      "readFailed": "記憶の提案に使うモデルを読み取れませんでした。",
+      "saveFailed": "モデルを保存できませんでした。もう一度お試しください。"
+    },
+    "suggestFromMeeting": {
+      "button": "この会議から提案",
+      "reading": "会議を読み取っています",
+      "fileFirst": "先にこの会議をワークスペースに入れてください。",
+      "model": "モデル",
+      "modelFor": "提案用のモデル：{{model}}",
+      "waiting_other": "このワークスペースの記憶に、提案が{{count}}件あります",
+      "nothingNew": "この会議には、新しく記憶する内容は見つかりませんでした",
+      "failed": "提案を取得できませんでした：{{error}}",
+      "help": "AIモデルでこの会議を読み、このワークスペースで覚えておく内容を提案します。提案は、保存するか却下するまでワークスペースの記憶に残ります。会議がAIに使わせない設定なら、先にNexQが確認します。",
+      "modelHelp": "記憶の提案のために会議を読むAIモデルを選びます。"
+    }
+  },
+  "voiceprint": {
+    "units": {
+      "thousand": "{{value}}k",
+      "million": "{{value}}M"
+    },
+    "layers": {
+      "instructions": "指示と記憶",
+      "meetings": "会議",
+      "documents": "ドキュメント",
+      "folders": "フォルダー",
+      "conversation": "会話",
+      "tools": "ツール",
+      "transcripts": "会議の文字起こし",
+      "meetingSummary": "会議の要約",
+      "summaries": "会議の要約",
+      "list": "会議一覧"
+    },
+    "legend": {
+      "none": "なし",
+      "searchedAll": "質問時に検索 · 全体で{{available}}",
+      "searchedIndexed": "インデックス済み{{available}}",
+      "readIndexed": "インデックス済み{{available}} · エージェントが読み取り",
+      "sentSearchedAll": "{{sent}}送信 · 質問時に検索 · 全体で{{available}}",
+      "sentSearchedIndexed": "{{sent}}送信 · インデックス済み{{available}}",
+      "groupSent": "常に送信",
+      "groupSearched": "質問時に検索",
+      "groupSentHelp": "質問のたびにAIへ送られます。指示、保存した記憶、固定した項目、小さなノートとファイル、これまでの会話、そしてワークスペース全体が収まらないときは、新しい10件の会議と、質問に合う古い会議それぞれの要約です（要約がない会議は、文字起こしの短い抜粋を送ります）。すべてがトークン予算に収まるときは、文字起こしを含めてすべてまるごと送られます。これらはトークン予算に含まれます。",
+      "groupSentHelp_agent": "質問のたびにエージェントへ送られます。指示、保存した記憶、固定した項目、小さなノートとファイル、これまでの会話、そして会議の一覧です。すべてがトークン予算に収まるときは、文字起こしを含めてすべてまるごと送られます。これらはトークン予算に含まれます。",
+      "groupSearchedHelp": "ワークスペース全体が収まらないときは、会議の文字起こし、フォルダー、大きめのノートやファイルから質問に合う部分（短い抜粋）が質問のたびに見つけられ、それだけが送られます。点線の枠は見つかる可能性のあるものを示し、見つかるまでトークン予算は使いません。ツールはAIが必要としたときだけ使われます。",
+      "groupSearchedHelp_agent": "これらはエージェントが自分で見つけます。質問に必要なときに、会議の文字起こし全体とフォルダーのファイルを読み、ツールも必要なときだけ使います。点線の枠は読めるものを示し、トークン予算は使いません。",
+      "groupSearchedHelp_tools": "ワークスペース全体が収まらないときは、会議の文字起こし、フォルダー、大きめのノートやファイルから質問に合う部分（短い抜粋）が質問のたびに見つけられます。モデルは回答中にさらに求めることもできます。検索、会議の一覧、文字起こし全体やファイルの読み取りです。読んだ分はトークン予算の範囲で加わり、回答の下に表示されます。ツールはAIが必要としたときだけ使われます。",
+      "transcriptsHelp": "要約のあと、質問の言葉で文字起こしが検索され（このPCでのキーワード検索で、AIは使いません）、合う部分、つまり短い抜粋だけが送られます。何かが合うまで、空きは使いません。すべてが収まるときは、代わりに文字起こし全体が送られます。数字はインデックス済みの文章量です。",
+      "transcriptsHelp_agent": "エージェントは、NexQがこのチャット用に用意したファイルから、質問に必要なときだけ文字起こし全体を自分で読みます。それまでは空きを使いません。数字はインデックス済みの文章量です。",
+      "transcriptsHelp_tools": "要約のあと、質問の言葉で文字起こしが検索され（このPCでのキーワード検索で、AIは使いません）、合う部分だけが送られます。モデルは回答中に検索や文字起こし全体を求めることもでき、読んだ分はトークン予算の範囲で回答の下に加わります。数字はインデックス済みの文章量です。",
+      "poolMeetings_other": "{{count}}件の会議",
+      "poolFolders_other": "{{count}}個のフォルダー",
+      "poolTools_other": "{{count}}個のツール",
+      "summariesSize": "{{count}} · {{tokens}}",
+      "summariesHelp": "すべてが収まるときは、すべてまるごと送られます。収まらないときは、質問のたびに、指示、記憶、固定した項目、小さなノート、新しい10件の会議それぞれの要約が付きます。古い会議でも、文字起こしに質問の言葉が含まれていれば要約が付きます（このPCでのキーワード検索で、AIは使いません）。要約がない会議は、代わりに文字起こしの短い抜粋（タイトル、日付、キーワード、数行）を送ります。要約は残りの空きの30%までです。会議を固定すると文字起こし全体を送り、このチャットから除外するとその会議を使わず、非公開にすると自動ではAIに送られません。",
+      "listHelp": "サブスクリプションのエージェントは、この一覧から始めます。各会議のファイル、日付、長さ、要約1行が載っています。質問に必要なときは、文字起こし全体を自分で開くので、それまではトークン予算を使いません。会議を固定すると文字起こし全体を送り、除外するとこのチャットでは使わず、非公開にすると自動ではAIに送られません。"
+    },
+    "context": {
+      "label": "回答が参照した内容",
+      "describeGroup": "{{what}}、{{tokens}}トークン",
+      "describeItem": "{{layer}}: {{title}}、{{tokens}}トークン、関連度{{percent}}%",
+      "describeItemPinned": "{{layer}}: {{title}}、{{tokens}}トークン、関連度{{percent}}%、固定済み",
+      "summary": "{{budget}}トークン中{{used}}トークンを使用",
+      "summaryEstimate": "{{budget}}トークン中およそ{{used}}トークン（見積もり）",
+      "estimateLabel": "見積もり",
+      "estimateHelp": "実際の数が届くまで表示される、ワークスペースの内容からの最初の見積もりです。会議の要約と文字起こし、質問そのものは含まれないため、実際の数はもっと多くなることがあります。",
+      "windowOnly": "モデルのウィンドウ{{window}}",
+      "windowCut_other": "モデルのウィンドウ{{window}}、{{count}}件が見つかりましたが切り捨てられました",
+      "viewAsGraph": "グラフで表示",
+      "viewAsList": "リストで表示",
+      "graphLabel": "コンテキストのグラフ（項目ごとに1本のバー）。左右の矢印キーで移動します。",
+      "hintTip": "{{layer}}: 質問時に検索、対象は{{tokens}}トークン",
+      "hintTip_agent": "{{layer}}: エージェントが自分で読み取り、対象は{{tokens}}トークン",
+      "nothingYet": "コンテキストにまだ何もありません",
+      "nothingYetDot": "コンテキストにまだ何もありません。",
+      "listCaption": "回答が参照した項目と除外した項目のすべて",
+      "colItem": "項目",
+      "colLayer": "レイヤー",
+      "colTokens": "トークン",
+      "colRelevance": "関連度",
+      "colState": "状態",
+      "included": "含まれる",
+      "cut": "切り捨て",
+      "includedPinned": "含まれる、固定済み",
+      "cutPinned": "切り捨て、固定済み",
+      "searchedLabel": "質問時に検索",
+      "searchedAll": "{{layer}}: 質問時に検索、全体で{{tokens}}トークン",
+      "searchedIndexed": "{{layer}}: 質問時に検索、インデックス済み{{tokens}}トークン",
+      "searchedIndexed_agent": "{{layer}}: エージェントが自分で読み取り、インデックス済み{{tokens}}トークン",
+      "hintTipPool": "{{layer}}: 質問時に検索、{{pool}}",
+      "hintTipPool_agent": "{{layer}}: エージェントが自分で読み取り、{{pool}}",
+      "searchedPool": "{{layer}}: 質問時に検索、{{pool}}",
+      "searchedPool_agent": "{{layer}}: エージェントが自分で読み取り、{{pool}}",
+      "viewAsListHelp": "グラフの代わりに、すべての項目をリストで表示します。",
+      "viewAsGraphHelp": "グラフに戻ります。",
+      "nouns": {
+        "meetings_other": "会議{{count}}件",
+        "documents_other": "ドキュメント{{count}}件",
+        "files_other": "フォルダーのファイル{{count}}件",
+        "instructionItems_other": "指示と記憶の項目{{count}}件",
+        "items_other": "項目{{count}}件",
+        "meetingSummaries_other": "会議の要約{{count}}件"
+      },
+      "privateLine_other": "AIに使わせない会議{{count}}件",
+      "privateHelp": "非公開にした会議は、自動ではAIに送られません。AIが必要な操作を始めるときは、先にNexQが確認します。ワークスペースのチャットと自動の要約は、この会議を使いません。このPCの検索では引き続き見つかります。会議のページでオフにできます。",
+      "whyMatched": "質問に合う",
+      "whyRecent": "新しい10件のひとつ"
+    },
+    "meetings": {
+      "groupLabel_other": "会議{{count}}件（古い順）。左右の矢印キーで移動します。",
+      "barLabel": "{{title}}、{{date}}、{{length}}",
+      "barTip": "{{date}}、{{length}}",
+      "lengthUnknown": "長さ不明",
+      "underMinute": "1分未満",
+      "minutes": "{{count}}分",
+      "hours": "{{hours}}時間",
+      "hoursMinutes": "{{hours}}時間{{minutes}}分"
+    },
+    "layerHelp": {
+      "instructions": "ワークスペースの指示と、NexQがそのために保存した記憶です。質問のたびに送られます。",
+      "documents": "書いた、または貼り付けたノートと、添付したファイルです。小さいものは質問のたびにまるごと送られ、大きいものはフォルダーと同じく検索されます。",
+      "conversation": "このチャットのメッセージです。最初の質問までは空で、その後のやり取りはそのまま送られ、古いものは要約されます。",
+      "meetings": "このワークスペースの会議です。すべてが収まるときは、文字起こし全体が送られます。収まらないときは、質問のたびに新しい10件の会議と、質問に合う古い会議の要約が付き（要約がない会議は文字起こしの短い抜粋）、文字起こしの合う部分も加わります。非公開の会議は送られません。",
+      "meetings_agent": "このワークスペースの会議です。エージェントは日付と要約1行つきの一覧から始め、質問に必要なときに文字起こし全体を自分で開きます。非公開の会議は送られません。",
+      "meetings_tools": "このワークスペースの会議です。すべてが収まるときは、文字起こし全体が送られます。収まらないときは、質問のたびに新しい10件の会議と、質問に合う古い会議の要約が付き、文字起こしの合う部分も加わります。モデルは回答中にさらに求めることもできます。非公開の会議は送られません。",
+      "folders": "PC上のフォルダーで、検索できるようにインデックスされています。すべて収まるときはまるごと送られ、収まらないときは質問のたびに検索されて合う部分だけが送られます。",
+      "folders_agent": "PC上のフォルダーです。質問に必要なとき、エージェントがそのファイルを自分で検索して読みます。",
+      "folders_tools": "PC上のフォルダーで、検索できるようにインデックスされています。すべて収まるときはまるごと送られ、収まらないときは合う部分が送られ、モデルは回答中にファイルを開くよう求めることもできます。",
+      "tools": "MCPサーバーなど、接続したツールです。AIは質問に必要なときだけ使い、それまでコンテキストには何も加わりません。"
+    }
+  }
+}

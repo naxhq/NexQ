@@ -86,10 +86,12 @@ impl DatabaseManager {
 /// began is finished first; the file is looked at without changing it; and if it
 /// can't be used (damaged, newer, in use, or its upgrade fails) nothing is
 /// created, upgraded or overwritten. The app then runs without it and says why.
+// The problem carries the whole recovery note, and every caller reads it as is; boxing it would only move the cost.
+#[allow(clippy::result_large_err)]
 pub fn open_or_problem(app_data_dir: PathBuf) -> Result<DatabaseManager, health::DbProblem> {
     use health::{problem, ProblemKind};
     if let Err(e) = std::fs::create_dir_all(&app_data_dir) {
-        return Err(problem(ProblemKind::Locked, format!("The data folder can't be used: {e}."), &app_data_dir));
+        return Err(problem(ProblemKind::Locked, crate::user_error::UserError::because("database.dataFolderUnusable", e), &app_data_dir));
     }
     if let Err(e) = health::resume_pending(&app_data_dir) {
         return Err(problem(ProblemKind::Unreadable, e, &app_data_dir));
@@ -103,7 +105,7 @@ pub fn open_or_problem(app_data_dir: PathBuf) -> Result<DatabaseManager, health:
         integrity::check_soon();
     }
     DatabaseManager::new(app_data_dir.clone())
-        .map_err(|e| problem(ProblemKind::UpgradeFailed, format!("Bringing your meetings up to date didn't finish: {e}"), &app_data_dir))
+        .map_err(|e| problem(ProblemKind::UpgradeFailed, crate::user_error::UserError::because("database.upgradeFailed", e), &app_data_dir))
 }
 
 /// A read-only connection to the database file at `path` (WAL, busy timeout).
@@ -214,9 +216,9 @@ mod open_tests {
     #[test]
     fn a_normal_start_opens_and_puts_nothing_aside() {
         let d = dir("normal");
-        let first = open_or_problem(d.clone()).ok().expect("a first start opens");
+        let first = open_or_problem(d.clone()).expect("a first start opens");
         drop(first);
-        let again = open_or_problem(d.clone()).ok().expect("and so does the next one");
+        let again = open_or_problem(d.clone()).expect("and so does the next one");
         drop(again);
         assert!(!names(&d).iter().any(|n| n.contains(".damaged-") || n.contains("pending-restore") || n.contains("restore-tmp")), "{:?}", names(&d));
         let _ = std::fs::remove_dir_all(d);
@@ -237,7 +239,7 @@ mod open_tests {
             r#"{"action":"restore","source":"nexq-before-workspaces.db","stamp":5,"phase":"aside"}"#,
         )
         .unwrap();
-        let mgr = open_or_problem(d.clone()).ok().expect("the start finishes the restore and opens it");
+        let mgr = open_or_problem(d.clone()).expect("the start finishes the restore and opens it");
         let n: i64 = mgr.connection().query_row("SELECT COUNT(*) FROM meetings", [], |r| r.get(0)).unwrap();
         assert_eq!(n, 1, "the restored meetings, not an empty database");
         assert_eq!(std::fs::read(d.join("nexq.db.damaged-5")).unwrap(), b"damaged");

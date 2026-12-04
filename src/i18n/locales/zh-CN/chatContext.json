@@ -1,0 +1,109 @@
+{
+  "section": "上下文",
+  "toggle": "上下文",
+  "toggleLabel": "{{heading}}：{{numbers}}",
+  "nothingYet": "暂无",
+  "heading": {
+    "estimate": "下一个回答会看到什么",
+    "answer": "上一个回答看到了什么",
+    "live": "此回答正在看到什么"
+  },
+  "numbers": "{{used}}/{{budget}}",
+  "numbersEstimate": "约 {{used}}/{{budget}}（估算）",
+  "estimateLabel": "估算",
+  "estimating": "正在估算",
+  "noEstimate": "无法估算",
+  "strategy": {
+    "full": "整个工作区都放得下，所以全部发送。",
+    "ladder": "小项目会整个放入。最近 10 个会议和相符的较早会议会发送各自的摘要；没有摘要的会议则发送转录文本的简短摘录。其余部分会用你的问题和模型建议的相关词进行搜索。",
+    "ladder_agent": "订阅代理从你的指令、固定项目和一份会议列表（含日期和一行摘要）开始。回答之前，它会自行搜索并读取完整的转录文本和你的文件夹。",
+    "ladder_tools": "此模型从最近 10 个会议的摘要和与你的问题相符的内容开始。作答时它可以索取更多：搜索、列出会议，以及读取完整的转录文本和文件。每一步都会显示在回答下方。",
+    "ladder_plain": "小项目会整个放入。最近 10 个会议和相符的较早会议会发送各自的摘要；没有摘要的会议则发送转录文本的简短摘录。其余部分会用你的问题中的词进行搜索。"
+  },
+  "omitted_other": "有 {{count}} 个较小的项目被略去。",
+  "empty": {
+    "failed": "暂时无法估算。",
+    "estimating": "正在估算将发送的内容。",
+    "idle": "开始输入，即可看到将发送的内容。"
+  },
+  "inspector": {
+    "label": "{{layer}}项目",
+    "why": {
+      "newest": "最近",
+      "matches": "与你的问题相符"
+    },
+    "close": "关闭",
+    "open": "打开",
+    "pin": "固定",
+    "unpin": "取消固定",
+    "useInChat": "在此聊天中使用",
+    "leaveOut": "在此聊天中不使用",
+    "tokens": "{{tokens}} 个 Token",
+    "tokensPinned": "{{tokens}} 个 Token，已固定",
+    "tokensLeftOut": "{{tokens}} 个 Token，已排除",
+    "tokensPinnedLeftOut": "{{tokens}} 个 Token，已固定，已排除",
+    "tokensDidntFit": "{{tokens}} 个 Token，放不下",
+    "tokensPinnedDidntFit": "{{tokens}} 个 Token，已固定，放不下",
+    "more_other": "另外 {{count}} 个。",
+    "keptOutOfAi": "不让 AI 使用",
+    "keptOutOfAiHelp": "此会议为私密会议，工作区聊天绝不会使用它。可在该会议自己的页面中更改。",
+    "summariesTitle": "随此问题发送的会议摘要",
+    "summariesTitle_agent": "随此问题发送的会议列表",
+    "summariesLabel": "随此问题发送的会议摘要",
+    "summariesLabel_agent": "随此问题发送的会议列表",
+    "summariesHelp": "每个会议会发送它的摘要；没有摘要的会议则发送转录文本的简短摘录（标题、日期、关键词和几行内容）。最近的 10 个会议始终会发送；较早的会议在转录文本含有你问题中的词时才会发送。固定某个会议可发送它的完整转录文本，在此聊天中不使用可跳过它，标为私密则不会自动发送给 AI。",
+    "summariesHelp_agent": "每个会议都会列出日期、时长和一行摘要。完整的转录文本是一个文件，在你的问题需要时由代理自行打开。固定会议可一开始就发送其完整转录文本，排除会议可在此聊天中跳过它，标为私密则不会自动发送给 AI。",
+    "kind": {
+      "summary": "摘要",
+      "extract": "摘录"
+    },
+    "kindHelp": {
+      "summary": "这场会议有摘要，所以会发送它的摘要。",
+      "extract": "这场会议没有摘要，所以 NexQ 会发送它转录文本的简短摘录：标题、日期、关键词和几行内容。为会议生成摘要后，就会改为发送摘要。"
+    }
+  },
+  "prefs": {
+    "label": "已固定和已排除",
+    "pinned": "已固定",
+    "leftOut": "已排除",
+    "unpin": "取消固定",
+    "useAgain": "重新使用"
+  },
+  "scope": {
+    "meetingsOff": "会议已关闭",
+    "allMeetings": "所有会议",
+    "meetingsLeftOut": "会议，已排除 {{count}} 个",
+    "dialog": "此聊天可使用的会议",
+    "useMeetings": "使用过去的会议",
+    "useMeetingsDescription": "回答可以参考此工作区的会议。其他工作区的会议永远不会被使用。",
+    "search": "搜索会议",
+    "list": "会议",
+    "untitled": "无标题会议",
+    "loading": "正在加载会议",
+    "loadFailed": "无法加载会议。",
+    "noMatch": "没有匹配的会议。",
+    "noMeetings": "此工作区还没有会议。",
+    "leftOut": "已排除 {{count}} 个",
+    "allUsed": "全部 {{count}} 个均已使用",
+    "showMore": "显示更多",
+    "useAll": "全部重新使用"
+  },
+  "help": {
+    "toggle": "打开或关闭一个列表，显示随你的问题发给模型的内容，以及它们占用了多少 Token 预算。你的选择会被记住。",
+    "open": "打开此项目以便阅读。这不会改变模型看到的内容。",
+    "pin": "在此聊天中始终随你的问题一起发送此项目，即使它不是最匹配的。已固定的项目会占用一部分 Token 预算。",
+    "unpin": "恢复为只在此项目与问题相关时才发送。",
+    "useInChat": "让此聊天重新使用此项目。",
+    "leaveOutMeeting": "不让此聊天使用这场会议。其他聊天仍可使用它。",
+    "leaveOutItem": "不让此聊天把此项目发给模型。其他聊天仍可使用它。",
+    "useAgain": "把此项目恢复原状，这样在与问题相关时会再次被使用。",
+    "scope": "选择此聊天可使用哪些过去的会议。会议越多，回答可能越好，但会占用更多 Token 预算。",
+    "useMeetings": "开启时，此聊天中的回答可以参考此工作区的会议。关闭时，不会向模型发送任何会议文本。",
+    "search": "按会议标题筛选列表。它只缩小列表范围，不会改变被使用的内容。",
+    "meeting": "勾选后，此聊天可使用这场会议。取消勾选则只在此聊天的回答中排除它。",
+    "showMore": "把更多会议加载到列表中。",
+    "useAll": "把你排除的所有会议放回此聊天。",
+    "estimate": "在你提出第一个问题之前，这是根据工作区内容做出的估算。其中不含会议摘要、摘录和转录文本的大小，也不含问题本身，因此实际数字可能更高。",
+    "estimatePreview": "根据此聊天的内容和你目前输入的文字，预览下一个回答的起点。实际数字可能不同：它取决于你最终提出的问题，回答期间模型查阅的内容也会计入。"
+  }
+}

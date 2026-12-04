@@ -1,0 +1,278 @@
+{
+  "chrome": {
+    "setup": "设置",
+    "stepOf": "第 {{current}} 步，共 {{total}} 步",
+    "stepName": "第 {{n}} 步：{{name}}",
+    "steps": {
+      "welcome": "欢迎",
+      "audio": "音频",
+      "stt": "语音转文字",
+      "llm": "AI 模型",
+      "ready": "就绪"
+    },
+    "back": "返回",
+    "backHelp": "回到上一步。你已选的内容不会丢失。",
+    "skip": "跳过",
+    "skipHelp": "跳到最后一步，并保留当前的设置。你可以稍后在设置中完成其余设置。",
+    "next": "下一步",
+    "nextHelp": "保存这一步并继续。"
+  },
+  "stt": {
+    "title": "语音转文字",
+    "intro": "选择把会议音频转成文字的位置。除非你在下方选择在线服务，否则不会向网上发送任何内容。",
+    "local": {
+      "heading": "在此电脑上（推荐）",
+      "recommended": "推荐",
+      "blurb": "免费且私密。你的音频不会离开这台电脑。下载一次，之后即可离线使用。",
+      "help": "Parakeet 在你自己的处理器上运行，所以无需账户、无需密钥，也没有按小时计费的费用。代价是需要一次性下载，并且会议期间会占用你电脑的一部分性能。",
+      "modelsLabel": "要下载的模型",
+      "modelsHelp": "较大的模型更准确，并且支持 25 种语言。较小的模型仅支持英语，在较旧的电脑上更轻量。",
+      "model": {
+        "large": {
+          "name": "Parakeet TDT 0.6B v3",
+          "detail": "465 MB，25 种语言，最准确",
+          "help": "NexQ 在此电脑上能提供的最高准确度。会议进行时，每一方大约需要 750 MB 内存。"
+        },
+        "small": {
+          "name": "较小：Parakeet 110M",
+          "detail": "英语，100 MB，更轻量",
+          "help": "体积只有四分之一，仅支持英语。适合较旧的电脑，或磁盘空间紧张时选用。"
+        }
+      },
+      "usedFor": {
+        "both": "用于“你”和“对方”。",
+        "you": "仅用于“你”。“对方”已设为下方的在线服务。",
+        "them": "仅用于“对方”。“你”已设为下方的在线服务。",
+        "none": "尚未使用。两方都已设为下方的在线服务。"
+      },
+      "use": "两方都使用它",
+      "useHelp": "把“你”和“对方”都切换回这个在此电脑上运行的模型。",
+      "status": {
+        "ready": "已下载并就绪。可离线使用。",
+        "needsDownload": "尚未下载。下载完成之前，无法用它开始会议。",
+        "starting": "正在开始下载…",
+        "verifying": "正在检查下载内容…",
+        "extracting": "正在解压…",
+        "cancelling": "正在取消…",
+        "cancelled": "下载已取消。没有保留任何内容。",
+        "failed": "下载未完成。请检查你的网络连接，然后重试。",
+        "failedReason": "下载未完成：{{reason}}"
+      },
+      "download": "下载 {{size}}",
+      "downloadHelp": "从互联网把模型下载到此电脑一次。之后无需联网。",
+      "cancel": "取消",
+      "cancelHelp": "停止下载并删除已下载的部分。你随时可以重新开始。",
+      "retry": "重试",
+      "retryHelp": "从头重新开始下载。",
+      "progress": "{{done}}/{{total}}",
+      "progressLabel": "下载进度",
+      "keepsGoing": "你可以继续下一步。下载会继续进行，完成后“开始”按钮会解锁。"
+    },
+    "online": {
+      "heading": "或者把音频发送到在线服务",
+      "blurb": "这些服务都会把那一方的声音发送到某家公司的服务器，并且大多需要账户和密钥。",
+      "headingHelp": "在线服务可能稍快一些，或对某些口音效果更好，你需要向它们付费，或使用它们的免费额度。代价是你的音频会离开这台电脑。",
+      "you": "你（你的麦克风）",
+      "them": "对方（另一方）",
+      "themNoWebSpeech": "“对方”不提供 Web Speech：它只能收听麦克风。",
+      "keyOk": "API 密钥已保存",
+      "keyMissing": "缺少 API 密钥",
+      "needsKey": "{{name}} 需要 API 密钥。请在“设置 > STT 提供商”中添加。或者使用上方“在此电脑上”的选项，它不需要密钥。",
+      "needsKeyMai": "{{name}} 需要经过测试的 API 密钥和语音资源区域。请在“设置 > STT 提供商”中设置这两项。或者使用上方“在此电脑上”的选项，它不需要密钥。",
+      "free": "免费",
+      "preview": "公开预览版",
+      "provider": {
+        "web_speech": {
+          "audio": "你的麦克风音频会发送到浏览器引擎内置的在线语音服务。",
+          "help": "免费且无需密钥，但只适用于你的麦克风。你的声音会离开这台电脑。"
+        },
+        "deepgram": {
+          "audio": "音频会发送到 Deepgram（在线）。",
+          "help": "流式语音转文字，准确度高。需要你的 Deepgram 密钥，按音频小时数计费。"
+        },
+        "whisper_api": {
+          "audio": "音频会发送到 OpenAI，或你输入的服务器地址。",
+          "help": "适用于 OpenAI 或任何兼容的服务器，包括你自己运行的服务器。使用 OpenAI 需要密钥。"
+        },
+        "azure_mai_streaming": {
+          "audio": "音频会发送到 Microsoft Azure（在线）。",
+          "help": "Microsoft 的 MAI-Transcribe-2-Streaming 模型，处于公开预览阶段。需要密钥和语音资源区域。"
+        },
+        "groq_whisper": {
+          "audio": "音频会发送到 Groq（在线）。",
+          "help": "速度非常快的 Whisper。需要你的 Groq 密钥；它按短片段工作，所以文字出现的时间比流式服务稍晚。"
+        },
+        "cartesia": {
+          "audio": "音频会发送到 Cartesia（在线）。",
+          "help": "在一个想法结束的地方结束每一行的 Ink-2 流式模型。需要你的 Cartesia 密钥，并对它收到的每一秒音频计费。"
+        }
+      },
+      "youBadge": "你",
+      "themBadge": "对方"
+    }
+  },
+  "ready": {
+    "title": "一切就绪。",
+    "subtitle": "NexQ 已准备好成为你的 AI 会议助手。",
+    "consent": "请确认你的通话允许这样做，并在转录或录制他人时告知相关的人。",
+    "audioHeading": "音频配置",
+    "you": "你：",
+    "them": "对方：",
+    "onThisPc": "{{name}}，在此电脑上",
+    "online": "{{name}}，在线",
+    "needsSetup": "需要设置",
+    "start": "开始会议",
+    "startHelp": "立即用上面设置的音频开始你的第一场会议。",
+    "startBlockedHelp": "在每一方都有可运行的语音引擎之前，“开始”不可用。下方的提示会说明缺少什么。",
+    "launcher": "前往启动器",
+    "launcherHelp": "完成设置并打开主窗口。你可以从那里开始会议。",
+    "resume": "上传你的简历，获得个性化回答",
+    "resumeHelp": "完成设置，然后打开“设置”，以便添加你的简历或其他文档。",
+    "blocked": {
+      "model": "在下载好“{{sides}}”的语音模型之前，无法开始。",
+      "other": "在“{{sides}}”的语音引擎可以运行之前，无法开始。",
+      "downloading": "模型正在下载（{{percent}}%）。完成后“开始”会解锁。",
+      "fix": "回到语音步骤",
+      "fixHelp": "打开语音步骤，下载模型或选择在线服务。",
+      "sides": {
+        "you": "你",
+        "them": "对方",
+        "both": "你和对方"
+      }
+    },
+    "shortcuts": "键盘快捷键",
+    "shortcutList": {
+      "during": "会议期间",
+      "global": "全局",
+      "assist": "触发 AI 协助",
+      "assistAnywhere": "在任意应用中协助",
+      "startEnd": "开始 / 结束会议",
+      "say": "“说什么”模式",
+      "shorten": "“精简”模式",
+      "followUp": "“追问”模式",
+      "recap": "“回顾”模式",
+      "ask": "“提问”模式",
+      "settings": "打开设置"
+    }
+  },
+  "audio": {
+    "title": "音频设置",
+    "intro": "选择 NexQ 收听你和对方的位置。",
+    "smartDetect": "智能检测来源",
+    "smartDetectHelp": "对每个设备各听一会儿，并选出有声音的设备。它只在此电脑上收听，不保留任何内容。",
+    "scanning": "正在扫描设备…",
+    "youBadge": "你",
+    "themBadge": "对方",
+    "source": "音频来源",
+    "youSourceLabel": "你的音频来源",
+    "youSourceHelp": "收录你自己声音的麦克风。对大多数人来说，默认麦克风就是正确的选择。",
+    "themSourceLabel": "对方的音频来源",
+    "themSourceHelp": "其他人的声音来自哪里。默认输出可以采集电脑播放的声音，例如通话，无需麦克风。",
+    "detecting": "正在检测设备…",
+    "defaultMic": "默认麦克风",
+    "defaultOutput": "默认输出（环回）",
+    "refresh": "刷新设备",
+    "refreshHelp": "重新查找麦克风和扬声器，例如在插上耳机之后。",
+    "testHeading": "麦克风测试",
+    "test": "测试音频",
+    "testHelp": "收听你的麦克风五秒钟并显示电平，让你看到它是否正常。不会保存或发送任何内容。",
+    "stop": "停止（{{seconds}} 秒）",
+    "speakNow": "请现在说话以验证你的麦克风…",
+    "testPrompt": "点击“测试音频”并说话进行检查",
+    "levelLabel": "麦克风音频电平",
+    "mic": "麦克风",
+    "scanResults": "扫描结果",
+    "active": "有声音",
+    "silent": "无声音",
+    "microphones": "麦克风",
+    "speakersOutput": "扬声器 / 输出"
+  },
+  "llm": {
+    "title": "AI 模型",
+    "intro": "选择在会议期间回答你问题的 AI。",
+    "localProviders": "在此电脑上",
+    "cloudProviders": "在线提供商",
+    "recommended": "推荐",
+    "help": {
+      "ollama": "通过 Ollama 在此电脑上运行模型。你的问题和会议文本不会离开这台电脑。",
+      "lm_studio": "通过 LM Studio 在此电脑上运行模型。你的问题和会议文本不会离开这台电脑。",
+      "agent": "使用此电脑上已有的 {{name}}，以及你在那里登录的账户。NexQ 看不到你的登录信息。",
+      "anthropic": "把你的问题和会议文本发送到 Anthropic 的服务器以获得回答。需要你自己的 Anthropic API 密钥。",
+      "openai": "把你的问题和会议文本发送到 OpenAI 的服务器以获得回答。需要你自己的 OpenAI API 密钥。",
+      "groq": "把你的问题和会议文本发送到 Groq 的服务器以获得回答。需要你自己的 Groq API 密钥。"
+    },
+    "apiKey": "API 密钥",
+    "apiKeyHelp": "你在此提供商的密钥。NexQ 把它保存在此电脑的 Windows 凭据管理器中，并且只发送给该提供商。",
+    "showKey": "显示 API 密钥",
+    "hideKey": "隐藏 API 密钥",
+    "keyStored": "保存在此电脑的 Windows 凭据管理器中",
+    "test": "测试连接",
+    "testHelp": "向提供商发送一个很小的测试请求，检查密钥是否有效。不会发送会议中的任何内容。",
+    "loadModels": "加载模型",
+    "loadModelsHelp": "询问提供商你的密钥可以使用哪些模型，并在下方列出。",
+    "selectModel": "模型",
+    "selectModelHelp": "回答你问题的模型。选择一个模型，就会让此提供商成为你的 AI。",
+    "chooseModel": "选择模型…",
+    "useAgent": "使用 {{name}}",
+    "useAgentHelp": "让 {{name}} 成为你的 AI。它使用你在此电脑上已有的登录信息。",
+    "openTerminal": "打开终端以登录",
+    "openTerminalHelp": "打开一个终端，让你登录 {{name}}。NexQ 看不到你在其中输入的内容。",
+    "checkAgain": "再次检查",
+    "checkAgainHelp": "重新查找 {{name}} 和你的登录，例如在你登录之后。",
+    "fastModel": "快速模型",
+    "fastModelHelp": "会议进行时用于快速回答的模型。由你选择；NexQ 绝不会替你选择。",
+    "deepModel": "深度模型",
+    "deepModelHelp": "用于摘要等更长、更慢的回答的模型。由你选择；NexQ 绝不会替你选择。",
+    "pickModel": "选择模型",
+    "localDetected": "检测到本地 LLM",
+    "ollamaRunning_other": "Ollama 正在运行，有 {{count}} 个模型。",
+    "lmStudioRunning_other": "LM Studio 正在运行，有 {{count}} 个模型。",
+    "dataStaysLocal": "你的数据保留在你的电脑上。",
+    "modelsAvailable_other": "有 {{count}} 个模型可用",
+    "cloud": {
+      "anthropic": "Claude Sonnet、Opus、Haiku",
+      "openai": "GPT-4o、GPT-4 等",
+      "groq": "超高速推理"
+    },
+    "sectionOwnAccounts": "你自己的提供商账户",
+    "sectionSubscription": "订阅",
+    "beta": "测试版",
+    "agent": {
+      "outdatedInstall": "{{line}}：请安装 {{release}} 才能使用",
+      "outdatedUpdate": "{{line}}：请更新后再使用",
+      "loggedInOpencode": "你在 OpenCode 中登录的提供商",
+      "loggedIn": "你的 {{name}} 登录信息",
+      "loggedInEmail": "你的 {{name}} 登录信息（{{email}}）",
+      "foundLogIn": "已找到 {{name}}。请登录后使用。",
+      "note": "使用你在此电脑上的 {{name}} 登录信息。NexQ 永远看不到你的凭据。",
+      "noteOpencode": "使用你在此电脑上提供给 OpenCode 的提供商账户或密钥。NexQ 永远看不到你的凭据。",
+      "pickTiers": "已登录，但尚未就绪：请为每个档位选择模型。NexQ 绝不会替你选择。",
+      "loadingModels": "正在加载模型…",
+      "noModels": "OpenCode 没有列出任何模型。{{hint}}",
+      "isYourProvider": "{{name}} 是你的 AI 提供商",
+      "switchFailed": "无法切换到 {{name}}"
+    },
+    "apiKeyPlaceholder": "输入你的 {{provider}} API 密钥",
+    "connected": "连接成功",
+    "connectionFailed": "连接失败",
+    "switchFailed": "无法切换提供商",
+    "contextSize": "（{{size}}K 上下文）",
+    "tip": "提示：",
+    "tipLocal": "为了隐私和速度，我们建议使用 Ollama 搭配 llama3.2。你的对话永远不会离开你的电脑。",
+    "tipCloud": "为了获得最佳体验，我们建议使用 Anthropic Claude。若要本地保护隐私，请安装 Ollama，并在启动 NexQ 之前运行它。"
+  },
+  "welcome": {
+    "title": "欢迎使用 NexQ",
+    "intro": "我们来设置你的 AI 会议助手，只需一分钟。",
+    "audioDevices": "音频设备",
+    "microphones_other": "{{count}} 个麦克风",
+    "speakers_other": "{{count}} 个扬声器",
+    "audioSummary": "{{microphones}}，{{speakers}}",
+    "ollama": "Ollama（本地 LLM）",
+    "lmStudio": "LM Studio（本地 LLM）",
+    "running_other": "正在运行，有 {{count}} 个模型",
+    "notDetected": "未检测到",
+    "localFound": "检测到本地 LLM。你无需联网即可使用 AI 功能。",
+    "noLocal": "未找到本地 LLM。你可以在接下来的步骤中配置云提供商，或稍后安装 Ollama。"
+  }
+}

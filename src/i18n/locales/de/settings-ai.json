@@ -1,0 +1,224 @@
+{
+  "style": {
+    "title": "Antwortstil",
+    "description": "Wie die KI ihre Antworten formatiert und formuliert",
+    "tone": {
+      "label": "Ton",
+      "help": "Legt den Ton der KI-Antworten fest, von „Professionell“ für Kundengespräche bis „Locker“ für Team-Abstimmungen. Klicken Sie erneut auf den gewählten Ton, um ihn zu entfernen.",
+      "default": "Keiner",
+      "options": {
+        "Professional": "Professionell",
+        "Casual": "Locker",
+        "Formal": "Förmlich",
+        "Friendly": "Freundlich",
+        "Direct": "Direkt"
+      }
+    },
+    "format": {
+      "label": "Format",
+      "help": "Wie Antworten aufgebaut sind: Aufzählungen für Notizen, Absätze für Erklärungen, eine nummerierte Liste für Schritte, eine Zeile zum schnellen Überblick. Klicken Sie erneut auf das gewählte Format, um es zu entfernen.",
+      "default": "Keines",
+      "options": {
+        "bullets": "Aufzählungspunkte",
+        "paragraphs": "Absätze",
+        "numbered": "Nummerierte Liste",
+        "oneliner": "Einzeiler"
+      }
+    },
+    "length": {
+      "label": "Länge",
+      "help": "„Kurz“ sind 1 bis 2 Sätze, „Standard“ sind 3 bis 5, „Ausführlich“ ist eine gründliche Lektüre. Kürzere Antworten lassen sich während eines Gesprächs schneller überfliegen. Klicken Sie erneut auf die gewählte Länge, um sie zu entfernen.",
+      "default": "Keine",
+      "options": {
+        "brief": "Kurz",
+        "standard": "Standard",
+        "detailed": "Ausführlich"
+      }
+    },
+    "perspective": {
+      "label": "Perspektive",
+      "help": "„Nur Fakten“ beschränkt Antworten auf das, was im Transkript und in Ihren Dokumenten steht. „Meine Einschätzung hinzufügen“ hängt einen kurzen Abschnitt „Meine Einschätzung“ mit der eigenen Sicht der KI an.",
+      "default": "Nur Fakten",
+      "options": {
+        "factual": "Nur Fakten",
+        "add": "Meine Einschätzung hinzufügen"
+      }
+    },
+    "summary": {
+      "label": "Aktiv",
+      "tone": "Ton: {{tone}}.",
+      "bullets": "Aufzählungspunkte verwenden.",
+      "paragraphs": "Absätze verwenden.",
+      "numbered": "Nummerierte Liste verwenden.",
+      "oneliner": "Auf eine Zeile beschränken.",
+      "brief": "Kurze Antworten.",
+      "standard": "Antworten in Standardlänge.",
+      "detailed": "Ausführliche Antworten.",
+      "opinion": "Fügt einen Abschnitt „Meine Einschätzung“ mit der eigenen Analyse der KI hinzu."
+    },
+    "instructions": {
+      "label": "Zusätzliche Anweisungen",
+      "chars": "{{n}} Zeichen",
+      "tokens": "~{{n}} Tokens",
+      "placeholder": "Fügen Sie über die Voreinstellungen oben hinaus zusätzliche Anweisungen hinzu…",
+      "help": "Freier Text, der jedem KI-Prompt hinzugefügt wird: Ihre Rolle, bekannte Begriffe, Stilregeln. Er kostet bei jeder Antwort Tokens, halten Sie ihn also kurz und löschen Sie ihn, wenn er eine Voreinstellung wiederholt.",
+      "default": "Leer"
+    }
+  },
+  "behavior": {
+    "title": "KI-Verhalten",
+    "description": "Automatisierung und Antworteigenschaften steuern",
+    "questionDetection": {
+      "label": "Fragenerkennung",
+      "help": "Zeigt Fragen der anderen Seite als Karten im Overlay an. Klicken Sie auf eine, um eine Antwort zu erhalten. Schalten Sie sie aus, um die Karten auszublenden, Sie können weiterhin mit den Overlay-Schaltflächen fragen."
+    },
+    "autoAnswer": {
+      "label": "Automatische Antwort",
+      "help": "Beantwortet die neueste erkannte Frage von selbst, sobald die andere Seite pausiert (sofort mit Cartesia oder Deepgram Flux). Fragen Sie selbst etwas, um zu übernehmen.",
+      "disabledReason": "Schalten Sie die Fragenerkennung ein, um dies zu nutzen."
+    },
+    "temperature": {
+      "label": "Temperatur",
+      "help": "Niedrigere Werte liefern präzise, gleichmäßige Antworten, höhere variieren mehr und eignen sich für Brainstorming. Die meisten Meetings kommen mit etwa 0,3 gut zurecht.",
+      "precise": "Präzise 0,0",
+      "creative": "Kreativ 1,0"
+    },
+    "cliUnused": "Wird mit Claude CLI nicht verwendet"
+  },
+  "context": {
+    "title": "Kontextfenster",
+    "description": "Welche Daten die KI beim Antworten berücksichtigt",
+    "transcriptWindow": {
+      "label": "Transkriptfenster",
+      "help": "Wie viele Minuten des aktuellen Gesprächs die KI vor dem Antworten liest. Kurz ist schneller und fokussiert, lang hält frühere Punkte im Blick.",
+      "value": "{{n}} min",
+      "scaleMin": "1 min",
+      "scaleMax": "30 min"
+    },
+    "ragChunks": {
+      "label": "RAG-Abschnitte",
+      "help": "Wie viele Textstellen aus Ihren Dokumenten in jede Antwort einfließen, wird einmal unter Kontextstrategie festgelegt. Jede Aktion kann das unter Standardwerte überschreiben ändern.",
+      "pointer": "Unter Kontextstrategie festgelegt",
+      "description": "Die Dokumentabschnitte pro Abfrage werden durch „Abzurufende Ergebnisse (Top-K)“ unter Kontextstrategie gesteuert. Überschreibungen pro Aktion finden Sie bei Standardwerte überschreiben der jeweiligen Aktion."
+    }
+  },
+  "actions": {
+    "title": "Aktionen",
+    "description": "Integrierte und benutzerdefinierte KI-Aktionsmodi",
+    "builtIn": "Integriert ({{n}})",
+    "custom": "Benutzerdefiniert ({{n}})",
+    "noCustom": "Noch keine benutzerdefinierten Aktionen",
+    "descriptions": {
+      "Assist": "Antwortet automatisch, wenn eine Frage anderer Teilnehmer erkannt wird",
+      "WhatToSay": "Schlägt vor, was Sie als Nächstes sagen sollten, in der ersten Person formuliert",
+      "Shorten": "Kürzt die letzte Antwort auf eine kurze, sprechbare Fassung",
+      "FollowUp": "Schlägt Fragen vor, die Sie den anderen Teilnehmern stellen könnten",
+      "Recap": "Fasst das gesamte bisherige Meeting mit Kernpunkten und Aufgaben zusammen",
+      "AskQuestion": "Sie geben eine beliebige Frage ein, und die KI antwortet aus dem Kontext"
+    },
+    "row": {
+      "help": "Zeigt oder verbirgt diese Aktion im Overlay. Öffnen Sie sie, um ihren Prompt und das, was sie liest, zu ändern.",
+      "visibleLabel": "{{name}} im Overlay anzeigen",
+      "expand": "Einstellungen für {{name}} anzeigen",
+      "collapse": "Einstellungen für {{name}} ausblenden",
+      "expandTip": "Einstellungen dieser Aktion öffnen",
+      "collapseTip": "Einstellungen dieser Aktion schließen",
+      "delete": "{{name}} löschen",
+      "deleteTip": "Diese benutzerdefinierte Aktion löschen. Das kann nicht rückgängig gemacht werden."
+    },
+    "prompt": {
+      "label": "Systemprompt",
+      "help": "Die feste Anweisung, die die KI für diese Aktion erhält. Bearbeiten Sie sie, um zu ändern, was die Aktion tut. Zurücksetzen stellt den integrierten Text wieder her.",
+      "reset": "Zurücksetzen",
+      "resetTip": "Den integrierten Prompt wiederherstellen"
+    },
+    "sources": {
+      "title": "Kontextquellen",
+      "transcript": {
+        "label": "Transkript",
+        "help": "Fügt das aktuelle Gespräch zum Prompt dieser Aktion hinzu. Schalten Sie es für eine Aktion aus, die das Meeting nicht sehen soll."
+      },
+      "ragChunks": {
+        "label": "RAG-Abschnitte",
+        "help": "Fügt passende Textstellen aus Ihren Dokumenten hinzu. Mehr Kontext kann die Genauigkeit verbessern, verbraucht aber mehr Tokens."
+      },
+      "customInstructions": {
+        "label": "Benutzerdefinierte Anweisungen",
+        "help": "Fügt Ihre zusätzlichen Anweisungen (unter Antwortstil) zum Prompt dieser Aktion hinzu."
+      },
+      "detectedQuestion": {
+        "label": "Erkannte Frage",
+        "help": "Fügt die zuletzt von NexQ erkannte Frage hinzu, damit die Antwort darauf eingeht."
+      },
+      "webSearch": {
+        "label": "Websuche",
+        "help": "Lässt die KI für diese Aktion im Web suchen. Das kann aktuelle Fakten ergänzen, macht Antworten aber langsamer."
+      }
+    },
+    "override": {
+      "title": "Standardwerte überschreiben",
+      "openTip": "Die Einstellungen anzeigen, die die globalen Standardwerte für diese Aktion ersetzen",
+      "closeTip": "Die Überschreibungseinstellungen ausblenden",
+      "default": "Standard",
+      "all": "Alle",
+      "window": {
+        "label": "Transkriptfenster",
+        "switch": "Transkriptfenster überschreiben",
+        "help": "Verwendet nur für diese Aktion eine andere Transkriptlänge. Aus bedeutet, dass das globale Transkriptfenster gilt.",
+        "scaleMax": "30 min"
+      },
+      "topK": {
+        "label": "RAG-Top-K",
+        "switch": "RAG-Top-K überschreiben",
+        "select": "Abzurufende Abschnitte",
+        "help": "Wie viele Dokumentabschnitte diese Aktion verwenden darf. Mehr Abschnitte liefern mehr Details, verbrauchen aber mehr Tokens."
+      },
+      "temperature": {
+        "label": "Temperatur",
+        "switch": "Temperatur überschreiben",
+        "help": "Verwendet nur für diese Aktion eine andere Kreativitätsstufe. Aus bedeutet, dass die globale Temperatur gilt."
+      }
+    },
+    "new": {
+      "open": "Benutzerdefinierte Aktion hinzufügen",
+      "openTip": "Eine eigene Aktion mit eigenem Prompt erstellen",
+      "name": {
+        "label": "Aktionsname",
+        "placeholder": "Aktionsname",
+        "help": "Ein kurzer Name für Ihre Aktion. Er wird auch zu ihrer Modus-ID."
+      },
+      "prompt": {
+        "label": "Systemprompt",
+        "placeholder": "Systemprompt für diese Aktion…",
+        "help": "Was die KI bei jeder Ausführung dieser Aktion tun soll, in einfachen Worten. Sie können es später ändern."
+      },
+      "add": "Hinzufügen",
+      "addTip": "Diese Aktion speichern und zur Liste hinzufügen",
+      "cancel": "Abbrechen",
+      "cancelTip": "Diese Aktion verwerfen"
+    }
+  },
+  "preview": {
+    "title": "Prompt-Vorschau",
+    "subtitle": "{{name}}, Modus {{mode}}",
+    "close": "Schließen",
+    "closeTip": "Vorschau schließen (Esc)",
+    "systemPrompt": "Systemprompt",
+    "empty": "(leer)",
+    "tokens": "~{{n}} Tokens",
+    "defaultPrompt": "(Standardprompt)",
+    "userMessage": "Benutzernachricht",
+    "included": "Enthaltene Abschnitte",
+    "transcript": "Transkript",
+    "ragChunks": "RAG-Abschnitte",
+    "customInstructions": "Benutzerdefinierte Anweisungen",
+    "detectedQuestion": "Erkannte Frage",
+    "windowSeconds": "Fenster von {{n}} s",
+    "defaultWindow": "Standardfenster",
+    "topK": "Top {{k}}",
+    "defaultK": "Standard",
+    "total": "Geschätzte Tokens insgesamt",
+    "parameters": "Parameter",
+    "temperature": "Temperatur"
+  }
+}

@@ -1,0 +1,203 @@
+{
+  "title": "Estatísticas",
+  "back": "Voltar para {{name}}",
+  "counting": "Contando…",
+  "noMeetings": "Nenhuma reunião neste período. O gráfico abaixo ainda mostra o ano.",
+  "how": "Como é contado",
+  "openMeeting": "Abrir essa reunião",
+  "openMeetingHelp": "Abre a reunião de onde vem este número.",
+  "error": {
+    "unreadable": "Não foi possível ler as estatísticas."
+  },
+  "side": {
+    "you": "Você",
+    "them": "Outros"
+  },
+  "table": {
+    "weekHead": "Semana iniciada em",
+    "none": "nenhuma"
+  },
+  "unit": {
+    "hours": "{{value}} h",
+    "minutes": "{{value}} min",
+    "seconds": "{{value}} s",
+    "minutesSeconds": "{{minutes}} min {{seconds}} s",
+    "hoursMinutes": "{{hours}} h {{minutes}} min"
+  },
+  "count": {
+    "meetings_one": "{{formatted}} reunião",
+    "meetings_many": "{{formatted}} de reuniões",
+    "meetings_other": "{{formatted}} reuniões",
+    "openItems_one": "{{formatted}} tarefa em aberto",
+    "openItems_many": "{{formatted}} de tarefas em aberto",
+    "openItems_other": "{{formatted}} tarefas em aberto",
+    "days_one": "{{count}} dia",
+    "days_many": "{{count}} de dias",
+    "days_other": "{{count}} dias",
+    "turns_one": "{{count}} vez de fala",
+    "turns_many": "{{count}} de vezes de fala",
+    "turns_other": "{{count}} vezes de fala",
+    "recordings_one": "{{count}} gravação",
+    "recordings_many": "{{count}} de gravações",
+    "recordings_other": "{{count}} gravações"
+  },
+  "rail": {
+    "stats": "Estatísticas",
+    "help": "Suas reuniões ao longo do tempo: horas, ritmo de \"Você\" e \"Outros\", quando você se reúne, duração das reuniões e mais.",
+    "heading": "Espaços de trabalho",
+    "seeAll": "Ver todos",
+    "seeAllHelp": "Abre a lista de todos os espaços de trabalho com suas reuniões e a última atividade.",
+    "new": "Novo espaço de trabalho",
+    "newHelp": "Cria um espaço de trabalho para agrupar reuniões, com contexto e vocabulário próprios.",
+    "notFiled": "Sem espaço",
+    "notFiledCount": "Sem espaço, {{count}}",
+    "notFiledHelp": "Reuniões que ainda não estão em nenhum espaço de trabalho, para você movê-las para um.",
+    "all": "Todos os espaços de trabalho",
+    "allHelp": "Abre a lista de todos os espaços de trabalho.",
+    "general": "Geral",
+    "meetingsIn": "Reuniões em {{name}}",
+    "meetingsInHelp": "Mostra as reuniões de {{name}}."
+  },
+  "card": {
+    "none": "Este mês: nenhuma reunião ainda",
+    "summary": "Este mês: {{parts}}",
+    "open": "{{text}}. Ver estatísticas",
+    "help": "Abre a página de Estatísticas deste espaço de trabalho: horas, ritmo de \"Você\" e \"Outros\", quando você se reúne e mais.",
+    "link": "Estatísticas"
+  },
+  "scope": {
+    "label": "Reuniões a contar",
+    "workspace": "Este espaço de trabalho: {{name}}",
+    "all": "Todos os espaços de trabalho",
+    "help": "Conta só o espaço de trabalho aberto ou todos os espaços de trabalho. O NexQ lembra da sua escolha."
+  },
+  "period": {
+    "label": "Período",
+    "month": "Mês",
+    "quarter": "Trimestre",
+    "year": "Ano",
+    "quarterLabel": "{{quarter}}º tri de {{year}}",
+    "help": "O mês, trimestre ou ano do calendário até hoje. Os gráficos que mostram 12 semanas ou um ano não mudam com isso."
+  },
+  "hours": {
+    "in": "em {{meetings}}, {{period}}",
+    "last12": "Últimas 12 semanas"
+  },
+  "sparkline": {
+    "none": "Horas em reuniões por semana nas últimas 12 semanas: nenhuma reunião.",
+    "summary": "Horas em reuniões por semana nas últimas 12 semanas: {{total}} no total. A semana mais cheia começou em {{week}}, com {{busiest}}.",
+    "caption": "Horas em reuniões, por semana",
+    "weekHead": "Semana iniciada em",
+    "timeHead": "Tempo em reuniões",
+    "row": "{{time}}, {{meetings}}"
+  },
+  "year": {
+    "title": "Tempo de reunião por dia",
+    "hint": "Cada quadrado é um dia; quanto mais escuro, mais tempo em reuniões.",
+    "help": "Cada quadrado é um dia dos últimos 12 meses, sombreado pelo tempo gasto em reuniões naquele dia. Não muda com o período.",
+    "cell": "{{day}}: {{meetings}}, {{time}}",
+    "cellNone": "{{day}}: nenhuma reunião",
+    "summary": "Tempo de reunião por dia no último ano: {{meetings}} em {{days}}. Mova-se entre os dias com as setas do teclado.",
+    "summaryNone": "Tempo de reunião por dia no último ano: nenhuma reunião.",
+    "less": "Menos",
+    "more": "Mais"
+  },
+  "when": {
+    "title": "Quando você se reúne",
+    "help": "Cada quadrado é um dia da semana e a hora em que uma reunião começou, no seu fuso horário. Inícios antes das 7h ficam em Cedo e inícios a partir das 21h ficam em Tarde.",
+    "early": "Cedo",
+    "late": "Tarde",
+    "hourLabel": "{{hour}}h",
+    "spanEarly": "antes das 7h",
+    "spanLate": "21h ou mais tarde",
+    "spanHour": "{{from}}h a {{to}}h",
+    "where": "{{day}}, {{span}}",
+    "cell": "{{where}}: {{meetings}}, {{time}}",
+    "cellNone": "{{where}}: nenhuma reunião",
+    "summary": "Quando as reuniões começam, por dia da semana e hora: {{meetings}}. A maioria é em {{day}}, {{span}}. Mova-se entre os quadrados com as setas do teclado.",
+    "summaryNone": "Quando as reuniões começam, por dia da semana e hora: nenhuma reunião."
+  },
+  "length": {
+    "title": "Duração das reuniões",
+    "help": "A duração é o tempo registrado de cada reunião; uma reunião sem duração registrada fica de fora. Os grupos são menos de 15 minutos, de 15 a menos de 30, de 30 a 60 e mais de 60.",
+    "empty": "Nenhuma reunião neste período tem duração registrada.",
+    "average": "Média",
+    "median": "Mediana",
+    "longest": "Mais longa",
+    "barsLabel": "Reuniões por duração",
+    "bucket": {
+      "under15": "Menos de 15 min",
+      "to30": "15 a 30 min",
+      "to60": "30 a 60 min",
+      "over60": "Mais de 60 min"
+    }
+  },
+  "kinds": {
+    "title": "Tipos de reunião",
+    "help": "As reuniões online têm dois lados, as reuniões presenciais gravam a sala e as reuniões importadas vêm de uma gravação que você adicionou.",
+    "barsLabel": "Reuniões por tipo",
+    "online": "Online",
+    "inPerson": "Presencial",
+    "imported": "Importada"
+  },
+  "talk": {
+    "title": "Quem falou",
+    "hint": "Parcela de palavras",
+    "help": "Palavras ditas por \"Você\" (seu microfone) e por \"Outros\" (o outro lado e todas as vozes remotas distinguidas). As reuniões presenciais não têm \"Você\" nem \"Outros\", então ficam de fora.",
+    "empty": "Nenhuma transcrição para medir neste período.",
+    "splitLabel": "Parcela de palavras: \"Você\" {{you}} por cento, \"Outros\" {{them}} por cento.",
+    "youShare": "Você: {{pct}}%",
+    "themShare": "Outros: {{pct}}%",
+    "weeksTitle": "Sua parcela das palavras, semana a semana",
+    "weeksNone": "Sua parcela das palavras por semana nas últimas 12 semanas: nenhuma transcrição.",
+    "weeksSummary": "Sua parcela das palavras por semana nas últimas 12 semanas: entre {{low}} e {{high}} por cento, {{last}} por cento na semana de {{week}}.",
+    "weeksCaption": "Sua parcela das palavras, por semana",
+    "shareHead": "Sua parcela",
+    "halfMark": "a linha tracejada é a metade"
+  },
+  "pace": {
+    "title": "Ritmo",
+    "hint": "Estimado a partir de quando as linhas começam",
+    "help": "Palavras por minuto, calculadas do mesmo jeito para \"Você\" e \"Outros\": uma linha dura até a próxima começar, dentro de limites. Uma reunião só conta para um lado quando esse lado disse pelo menos 30 palavras nela.",
+    "empty": "Ainda não há fala suficiente neste período. O ritmo precisa de uma reunião em que um lado disse pelo menos 30 palavras.",
+    "headlineBoth": "Você: {{you}} · Outros: {{them}} palavras por minuto",
+    "headlineYou": "Você: {{you}} palavras por minuto",
+    "headlineThem": "Outros: {{them}} palavras por minuto",
+    "chartNone": "Ritmo de fala: ainda não há fala suficiente.",
+    "chartOne": "Ritmo de fala na semana de {{week}}: {{sides}} palavras por minuto.",
+    "chartMany": "Ritmo de fala ao longo do tempo, em palavras por minuto: na semana de {{from}}, {{start}}; na semana de {{to}}, {{end}}.",
+    "sideYou": "Você: {{wpm}}",
+    "sideThem": "Outros: {{wpm}}",
+    "tableCaption": "Ritmo de fala, por semana",
+    "youHead": "Você (palavras por minuto)",
+    "themHead": "Outros (palavras por minuto)"
+  },
+  "turns": {
+    "title": "Vezes de fala",
+    "help": "Uma vez de fala é uma sequência de linhas de um lado antes de o outro lado falar. A duração é medida como o ritmo, e a última linha de uma reunião não tem nada depois dela para comparar.",
+    "empty": "Nenhuma vez de fala para medir neste período.",
+    "barsLabel": "Duração média das vezes de fala",
+    "row": "{{length}} em média, {{turns}}",
+    "longest": "Seu trecho mais longo: {{length}}."
+  },
+  "follow": {
+    "title": "Conclusão das tarefas",
+    "help": "As tarefas das reuniões deste período, concluídas ou ainda em aberto.",
+    "empty": "Nenhuma tarefa neste período.",
+    "label": "Tarefas: {{done}} de {{total}} concluídas, {{open}} ainda em aberto.",
+    "done": "{{count}} concluídas",
+    "open": "{{count}} em aberto"
+  },
+  "storage": {
+    "title": "Gravações no disco",
+    "help": "Todas as gravações guardadas destas reuniões, de qualquer período, e o espaço que ocupam.",
+    "none": "Nenhuma gravação guardada.",
+    "some": "{{size}} em {{recordings}}",
+    "change": "Alterar por quanto tempo as gravações são guardadas",
+    "changeHelp": "Abre as Configurações, onde você escolhe por quanto tempo gravações e transcrições são guardadas."
+  },
+  "inline": {
+    "hoursThisMonth": "{{hours}} este mês",
+    "open": "Abrir as estatísticas deste espaço de trabalho"
+  }
+}

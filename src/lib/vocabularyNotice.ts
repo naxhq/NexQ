@@ -1,7 +1,8 @@
 import { useMeetingStore } from "../stores/meetingStore";
 import { showToast } from "../stores/toastStore";
+import i18n from "../i18n";
 
-export const VOCABULARY_DROPPED_NOTICE = "Deepgram didn't accept your vocabulary; this meeting runs without it";
+export const vocabularyDroppedNotice = (): string => i18n.t("app:vocabulary.dropped");
 
 /** The meeting the notice was last shown for (none when it is not showing). */
 let shownFor: string | null = null;
@@ -15,7 +16,7 @@ export function noteVocabularyDropped(): void {
   const key = activeMeeting?.id ?? (isRecording ? "live" : "idle");
   if (shownFor === key) return;
   shownFor = key;
-  showToast(VOCABULARY_DROPPED_NOTICE, "info");
+  showToast(vocabularyDroppedNotice(), "info");
 }
 
 /** Forget the shown meeting (a new meeting is a new notice). */

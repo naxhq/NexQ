@@ -1,0 +1,73 @@
+{
+  "title": "简报",
+  "emptyBeforeMeeting": "会议开始后，简报会显示在这里。",
+  "actions": {
+    "refresh": "刷新",
+    "resume": "继续",
+    "resumeLabel": "继续简报",
+    "startAgain": "重新开始",
+    "startAgainSr": "重新开始简报",
+    "turnOn": "开启简报",
+    "keepGoing": "继续",
+    "stop": "停止",
+    "changeModel": "更改模型",
+    "tryAgain": "重试",
+    "dismiss": "忽略",
+    "done": "完成"
+  },
+  "menu": {
+    "label": "简报选项",
+    "pause": "暂停简报",
+    "settings": "模型和上限",
+    "off": "关闭简报"
+  },
+  "help": {
+    "refresh": "根据刚才说的内容，以及工作区中相关的已知信息，生成一份新的简报页。",
+    "briefOptions": "简报选项。暂停简报、更改它的模型和上限，或将其关闭。"
+  },
+  "capped": {
+    "title": "要让简报继续吗？",
+    "body": "它已用掉 {{used}} 个 Token，达到你设定的上限。选择“继续”会再增加 {{more}} 个。"
+  },
+  "failed": {
+    "stopped": "简报已停止",
+    "paused": "简报已暂停",
+    "noAnswer": "模型无法回答。"
+  },
+  "notice": {
+    "title": "未刷新"
+  },
+  "error": {
+    "title": "没有成功"
+  },
+  "intro": {
+    "body": "你说话时，NexQ 会在此工作区中查找与话题相关的已知信息，并整理成一份简短的简报页，实时回答会用到它。它会把转录文本和匹配的段落发送给你选择的模型。"
+  },
+  "sheet": {
+    "finding": "正在查找新话题的已知信息",
+    "listening": "正在识别话题",
+    "hidden": "旧的简报页已隐藏，回答不会使用它。",
+    "first": "说上大约一分钟后，会出现第一份简报页。",
+    "noFacts": "工作区中没有与此话题匹配的内容。",
+    "facts": "关于此话题的事实",
+    "earlier": "更早的要点（{{n}}）",
+    "stale": "太旧，回答不会使用。刷新后可再次使用。",
+    "fresh": "简报在保持最新期间，回答会使用它。",
+    "openSource": "打开来源：{{title}}"
+  },
+  "dialog": {
+    "title": "简报设置"
+  },
+  "age": {
+    "justNow": "刚刚",
+    "seconds": "{{n}} 秒前",
+    "minutes": "{{n}} 分钟前",
+    "hours": "{{n}} 小时前"
+  },
+  "settings": {
+    "model": "模型",
+    "limit": "每场会议的上限",
+    "capOption": "{{amount}} 个 Token",
+    "limitHint": "达到上限时，简报会暂停并询问是否继续。"
+  }
+}

@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { Plus } from "lucide-react";
 import type { NoteBlockType, NoteDoc } from "../lib/types";
 import { cn } from "../lib/utils";
+import { useT } from "../i18n";
 import { BlockEditor, NoteBlockRow, type RowActions } from "./NoteBlockRow";
 import { WINDOW_STEP, buildSections, formatClock, topicTime, windowSections, type Section } from "./page";
 import "./liveNotes.css";
@@ -41,6 +42,7 @@ const prefersCalm = () => typeof window !== "undefined" && !!window.matchMedia?.
 
 /** The notes as a set page: topics with a time rule, lead lines, marked items. */
 export function NotePage({ doc, colors, editable, fresh, arrivals, follow = false, jump, actions, windowSize = WINDOW_STEP, className }: NotePageProps) {
+  const t = useT("liveNotes");
   const scroller = useRef<HTMLDivElement | null>(null);
   const atBottom = useRef(true);
   const [unseen, setUnseen] = useState(0);
@@ -59,12 +61,12 @@ export function NotePage({ doc, colors, editable, fresh, arrivals, follow = fals
     const say = () => {
       if (!scroller.current?.parentElement?.contains(document.activeElement)) return;
       lastSpoken.current = Date.now();
-      setSpoken(`${unseen} new ${unseen === 1 ? "line" : "lines"}`);
+      setSpoken(t("page.newLines", { count: unseen }));
     };
     const wait = Math.max(0, ANNOUNCE_EVERY_MS - (Date.now() - lastSpoken.current));
-    const t = setTimeout(say, wait);
-    return () => clearTimeout(t);
-  }, [unseen]);
+    const timer = setTimeout(say, wait);
+    return () => clearTimeout(timer);
+  }, [unseen, t]);
 
   const sections = useMemo(() => buildSections(doc.blocks), [doc.blocks]);
   const { shown, hidden } = useMemo(() => windowSections(sections, limit), [sections, limit]);
@@ -182,9 +184,9 @@ export function NotePage({ doc, colors, editable, fresh, arrivals, follow = fals
     const key = s.topic?.id ?? `loose-${i}`;
     const draftAtTop = !!draft?.after && (draft.after === s.topic?.id || s.lead.some((b) => b.id === draft.after));
     return (
-      <section key={key} className="ln-topic" aria-label={s.topic ? undefined : "Earlier lines"} data-topic={s.topic?.id}>
+      <section key={key} className="ln-topic" aria-label={s.topic ? undefined : t("page.earlierLines")} data-topic={s.topic?.id}>
         {s.topic && clock && (jump && time != null ? (
-          <button type="button" className="ln-time" tabIndex={tabId === s.topic.id ? 0 : -1} onClick={() => jump(time)} aria-label={`Jump to ${clock} in the transcript`}>
+          <button type="button" className="ln-time" tabIndex={tabId === s.topic.id ? 0 : -1} onClick={() => jump(time)} aria-label={t("row.jumpTo", { clock })}>
             {clock}
           </button>
         ) : (
@@ -217,7 +219,7 @@ export function NotePage({ doc, colors, editable, fresh, arrivals, follow = fals
           />
         ))}
         {(s.items.length > 0 || draftAtTop) && (
-          <ul className="ln-list" aria-label={s.topic ? undefined : "Lines"}>
+          <ul className="ln-list" aria-label={s.topic ? undefined : t("page.lines")}>
             {draftAtTop && renderDraftFor(draft!.after!)}
             {s.items.map((b) => (
               <Fragment key={b.id}>
@@ -248,13 +250,13 @@ export function NotePage({ doc, colors, editable, fresh, arrivals, follow = fals
         onScroll={onScroll}
         onKeyDown={onKeyDown}
         role="region"
-        aria-label="Notes"
+        aria-label={t("page.label")}
         data-testid="note-scroll"
       >
         <div className={cn("ln-page", !colors && "ln-plain")}>
           {hidden > 0 && (
             <button type="button" className="rs-tool rs-tool-solid mb-2 ml-1" onClick={() => setLimit((n) => n + windowSize)}>
-              Show {Math.min(hidden, windowSize)} earlier {Math.min(hidden, windowSize) === 1 ? "line" : "lines"} ({hidden} folded)
+              {t("page.showEarlier", { count: Math.min(hidden, windowSize), hidden })}
             </button>
           )}
           {shown.map(renderSection)}
@@ -265,7 +267,7 @@ export function NotePage({ doc, colors, editable, fresh, arrivals, follow = fals
               onClick={() => setDraft({ after: lastBlock?.id ?? null, parent: lastTopic?.id ?? null, type: "bullet" })}
             >
               <Plus className="h-3 w-3" aria-hidden />
-              Add your own line
+              {t("page.addOwn")}
             </button>
           )}
           {draft && draft.after === null && (
@@ -293,7 +295,7 @@ export function NotePage({ doc, colors, editable, fresh, arrivals, follow = fals
             setUnseen(0);
           }}
         >
-          {unseen} new {unseen === 1 ? "line" : "lines"}
+          {t("page.newLines", { count: unseen })}
         </button>
       )}
       {/* Spoken rarely: a count at most every 30 s, and only while focus is in the page. */}

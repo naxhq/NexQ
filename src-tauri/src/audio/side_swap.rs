@@ -216,15 +216,39 @@ pub async fn pump_accumulated(
     signal: &SwapSignal,
     accumulator: &mut SegmentAccumulator,
     pause_threshold: &AtomicU64,
+    on_result: impl FnMut(&TranscriptResult),
+    on_output: impl FnMut(AccumulatorOutput),
+) {
+    pump_accumulated_labelled(rx, signal, accumulator, pause_threshold, None, on_result, on_output).await
+}
+
+/// [`pump_accumulated`] with a labeler that names the speaker of each final
+/// result (local speaker detection) before the accumulator sees it.
+///
+/// The labeler never delays a partial. A final waits for the speaker worker
+/// (up to a second). With a local engine a result that arrives behind it in the
+/// meantime ends that wait: the final is named from what the worker has settled
+/// so far, then goes on, and the result behind it follows at once, in order. A
+/// cloud engine streams interims constantly, so its finals keep the full wait
+/// (see `LineLabeler::ends_wait_early`).
+pub async fn pump_accumulated_labelled(
+    rx: &mut mpsc::Receiver<Tagged>,
+    signal: &SwapSignal,
+    accumulator: &mut SegmentAccumulator,
+    pause_threshold: &AtomicU64,
+    labeler: Option<&crate::diarize::live::LineLabeler>,
     mut on_result: impl FnMut(&TranscriptResult),
     mut on_output: impl FnMut(AccumulatorOutput),
 ) {
     let mut current = 0u32;
+    // Results that arrived while a final waited for its label.
+    let mut held: std::collections::VecDeque<Tagged> = std::collections::VecDeque::new();
     loop {
+        let from_held = held.pop_front();
         tokio::select! {
             biased;
-            received = rx.recv() => {
-                let Some(Tagged { generation, result }) = received else { break };
+            received = async { match from_held { Some(t) => Some(t), None => rx.recv().await } } => {
+                let Some(Tagged { generation, mut result }) = received else { break };
                 if generation < current {
                     log::debug!("Dropping a result of an earlier STT provider (generation {generation} < {current})");
                     continue;
@@ -239,6 +263,24 @@ pub async fn pump_accumulated(
                         generation,
                         &mut on_output,
                     );
+                }
+                if let Some(labeler) = labeler {
+                    if result.is_final {
+                        if labeler.ends_wait_early() {
+                            let mut waiting = Box::pin(labeler.label(&mut result));
+                            let behind = tokio::select! {
+                                _ = &mut waiting => None,
+                                next = rx.recv() => Some(next),
+                            };
+                            drop(waiting);
+                            if let Some(next) = behind {
+                                labeler.label_without_waiting(&mut result);
+                                held.extend(next);
+                            }
+                        } else {
+                            labeler.label(&mut result).await;
+                        }
+                    }
                 }
                 on_result(&result);
                 // Live-update the threshold from settings changes.
@@ -867,6 +909,117 @@ mod tests {
         assert_eq!(got[1].2, 1_800_000_000_000, "epoch stamp unchanged");
     }
 
+    // ---- the speaker labeler stays off the result path
+
+    /// Runs a labelled transcript task over a channel; the results it saw, with when.
+    fn labelled_task(
+        mut rx: mpsc::Receiver<Tagged>,
+        labeler: crate::diarize::live::LineLabeler,
+        seen: Arc<Mutex<Vec<(String, bool, Instant)>>>,
+    ) -> JoinHandle<()> {
+        tokio::spawn(async move {
+            let pause = AtomicU64::new(60_000);
+            let mut acc = SegmentAccumulator::new(60_000);
+            let signal = SwapSignal::default();
+            pump_accumulated_labelled(&mut rx, &signal, &mut acc, &pause, Some(&labeler), move |r| {
+                seen.lock().unwrap().push((r.text.clone(), r.is_final, Instant::now()));
+            }, |_| {})
+            .await;
+        })
+    }
+
+    #[tokio::test]
+    async fn a_partial_is_never_held_up_by_the_speaker_labeler_with_a_local_engine() {
+        // A worker that has settled nothing: its final waits the full second for it.
+        let labeler = crate::diarize::live::lagging_labeler_for_test(0, true);
+        let (tx, rx) = mpsc::channel(8);
+        let seen: Arc<Mutex<Vec<(String, bool, Instant)>>> = Default::default();
+        let task = labelled_task(rx, labeler, seen.clone());
+
+        let sent = Instant::now();
+        tx.send(tag(0, result("the first line", true, 1_000))).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(30)).await;
+        tx.send(tag(0, result("the next one starts", false, 1_600))).await.unwrap();
+
+        // Both must come through well inside the worker's second (the old inline wait held the partial for all of it).
+        let deadline = Instant::now() + Duration::from_millis(800);
+        while seen.lock().unwrap().len() < 2 && Instant::now() < deadline {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        let during = seen.lock().unwrap().clone();
+        assert_eq!(
+            during.iter().map(|s| (s.0.as_str(), s.1)).collect::<Vec<_>>(),
+            vec![("the first line", true), ("the next one starts", false)],
+            "both came through, in order, before the labeler's second is up"
+        );
+        let waited = during[1].2 - sent;
+        assert!(waited < Duration::from_millis(800), "the partial waited {waited:?} behind the final's label");
+        drop(tx);
+        task.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_cloud_engines_final_keeps_the_full_wait_however_many_interims_follow() {
+        // Deepgram streams interims all the time: an interim behind the final must
+        // not cut the wait short, or no line would ever be named by the worker.
+        let labeler = crate::diarize::live::lagging_labeler_for_test(0, false);
+        let (tx, rx) = mpsc::channel(8);
+        let seen: Arc<Mutex<Vec<(String, bool, Instant)>>> = Default::default();
+        let task = labelled_task(rx, labeler, seen.clone());
+
+        let sent = Instant::now();
+        tx.send(tag(0, result("the first line", true, 1_000))).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(30)).await;
+        tx.send(tag(0, result("the next one starts", false, 1_600))).await.unwrap();
+
+        tokio::time::sleep(Duration::from_millis(400)).await;
+        assert!(seen.lock().unwrap().is_empty(), "the final is still waiting for the worker, and the interim is behind it");
+
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while seen.lock().unwrap().len() < 2 && Instant::now() < deadline {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        let got = seen.lock().unwrap().clone();
+        assert_eq!(
+            got.iter().map(|s| (s.0.as_str(), s.1)).collect::<Vec<_>>(),
+            vec![("the first line", true), ("the next one starts", false)],
+            "both come after the wait, in order"
+        );
+        assert!(got[0].2 - sent >= Duration::from_millis(900), "the final waited only {:?}", got[0].2 - sent);
+        drop(tx);
+        task.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_partial_goes_through_without_a_wait_even_when_the_worker_lags() {
+        let labeler = crate::diarize::live::lagging_labeler_for_test(0, false);
+        let mut partial = result("still talking", false, 50_000);
+        let started = Instant::now();
+        labeler.label(&mut partial).await;
+        assert!(started.elapsed() < Duration::from_millis(50), "labelling a partial waited {:?}", started.elapsed());
+        assert_eq!(partial.speaker_tag, None, "a partial is never named");
+    }
+
+    #[tokio::test]
+    async fn a_final_with_nothing_behind_it_still_waits_for_the_worker() {
+        let labeler = crate::diarize::live::lagging_labeler_for_test(0, true);
+        let (tx, rx) = mpsc::channel(8);
+        let seen: Arc<Mutex<Vec<(String, bool, Instant)>>> = Default::default();
+        let task = labelled_task(rx, labeler, seen.clone());
+        let sent = Instant::now();
+        tx.send(tag(0, result("a lone line", true, 1_000))).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert!(seen.lock().unwrap().is_empty(), "the line is held while the worker could still name it");
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while seen.lock().unwrap().is_empty() && Instant::now() < deadline {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        let seen_at = seen.lock().unwrap().first().map(|s| s.2).expect("the line comes after the wait");
+        assert!(seen_at - sent >= Duration::from_millis(900), "waited only {:?}", seen_at - sent);
+        drop(tx);
+        task.await.unwrap();
+    }
+
     // ---- the open line of a swapped side
 
     /// Run a side's transcript task over a channel until it is closed; returns its outputs.
@@ -989,7 +1142,8 @@ mod tests {
         let (you_tx, you_rx) = mpsc::channel(8);
         let (them_tx, them_rx) = mpsc::channel(8);
         let (you_signal, them_signal): (Arc<SwapSignal>, Arc<SwapSignal>) = (Arc::default(), Arc::default());
-        let (you_out, them_out): (Arc<Mutex<Vec<(String, bool)>>>, Arc<Mutex<Vec<(String, bool)>>>) =
+        type Out = Arc<Mutex<Vec<(String, bool)>>>;
+        let (you_out, them_out): (Out, Out) =
             (Default::default(), Default::default());
         let you_task = tokio::spawn(run_side(you_rx, you_signal.clone(), you_out.clone()));
         let them_task = tokio::spawn(run_side(them_rx, them_signal.clone(), them_out.clone()));

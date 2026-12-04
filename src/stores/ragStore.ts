@@ -19,6 +19,7 @@ import {
 } from "../lib/ipc";
 import { useConfigStore } from "./configStore";
 import { showToast } from "./toastStore";
+import i18n from "../i18n";
 
 interface IndexProgress {
   status: string;
@@ -161,12 +162,9 @@ export const useRagStore = create<RagState>((set) => ({
       const status = await testOllamaEmbeddingConnection();
       set({ ollamaStatus: status, error: null, isCheckingConnection: false });
       if (status.connected) {
-        showToast(
-          `Ollama connected — ${status.models.length} model${status.models.length !== 1 ? "s" : ""} available`,
-          "success"
-        );
+        showToast(i18n.t("app:rag.ollamaConnected", { count: status.models.length }), "success");
       } else {
-        showToast("Ollama is not reachable", "error");
+        showToast(i18n.t("app:rag.ollamaUnreachable"), "error");
       }
     } catch (e) {
       set({
@@ -174,7 +172,7 @@ export const useRagStore = create<RagState>((set) => ({
         error: e instanceof Error ? e.message : String(e),
         isCheckingConnection: false,
       });
-      showToast("Failed to connect to Ollama", "error");
+      showToast(i18n.t("app:rag.ollamaConnectFailed"), "error");
     }
   },
 
@@ -182,7 +180,7 @@ export const useRagStore = create<RagState>((set) => ({
     try {
       set({ isIndexing: true, error: null });
       await ipcRebuildRagIndex();
-      showToast("Index rebuilt successfully", "success");
+      showToast(i18n.t("app:rag.indexRebuilt"), "success");
       set({ indexStale: false, sourcesChangedSinceBuild: false });
     } catch (e) {
       console.error("[ragStore] Failed to rebuild index:", e);
@@ -200,7 +198,7 @@ export const useRagStore = create<RagState>((set) => ({
       set({ error: null });
       await ipcClearRagIndex();
       set({ indexStatus: null, indexStale: false, sourcesChangedSinceBuild: false });
-      showToast("Index cleared", "info");
+      showToast(i18n.t("app:rag.indexCleared"), "info");
       useRagStore.getState().refreshIndexStatus();
     } catch (e) {
       console.error("[ragStore] Failed to clear index:", e);
@@ -213,18 +211,18 @@ export const useRagStore = create<RagState>((set) => ({
   pullModel: async (model: string) => {
     try {
       set({ isPullingModel: true, error: null });
-      showToast(`Pulling model "${model}"...`, "info");
+      showToast(i18n.t("app:rag.pulling", { model }), "info");
       await ipcPullEmbeddingModel(model);
       // Success: isPullingModel will be set false by the event listener on "complete"
       // But if the IPC resolves before the event fires, set it here too
-      showToast(`Model "${model}" pulled successfully`, "success");
+      showToast(i18n.t("app:rag.pulled", { model }), "success");
       set({ isPullingModel: false, pullProgress: null });
       // Refresh connection status to reflect newly available model
       useRagStore.getState().checkOllamaStatus();
     } catch (e) {
       console.error("[ragStore] Failed to pull model:", e);
       const msg = e instanceof Error ? e.message : String(e);
-      showToast(`Failed to pull model: ${msg}`, "error");
+      showToast(i18n.t("app:rag.pullFailed", { error: msg }), "error");
       set({
         isPullingModel: false,
         pullProgress: null,

@@ -11,13 +11,12 @@ import {
   promptTokens,
   formatCostEstimate,
   usageAttribution,
-  NEUTRAL_AGENT_LABEL,
+  neutralAgentLabel,
   isApiKeyLogin,
   isOutdated,
   outdatedLine,
   needsReleaseLine,
   opencodeInstallCommand,
-  opencodeInstallHint,
   outdatedNote,
   updateCommand,
   updateShell,
@@ -113,7 +112,7 @@ describe("usageAttribution", () => {
 
   it("is neutral, with no billing claim, while an API provider is active", () => {
     const r = usageAttribution("openai", { claude_cli: apiBilledStatus }, name, isAgent);
-    expect(r).toEqual({ label: NEUTRAL_AGENT_LABEL, apiBilled: null });
+    expect(r).toEqual({ label: neutralAgentLabel(), apiBilled: null });
     expect(formatCostEstimate({ ...EMPTY_USAGE, cost_usd: 0.5 }, r.apiBilled)).toBe("≈ $0.50 estimate");
     expect(formatCostEstimate({ ...EMPTY_USAGE, cost_usd: 0.5 })).toContain("included in your subscription");
   });
@@ -166,7 +165,6 @@ describe("outdated Claude Code", () => {
     expect(opencodeInstallCommand(opencode)).toBe("npm i -g opencode-ai@1.19");
     expect(opencodeInstallCommand({ ...opencode, required_version: "1.21.x" })).toBe("npm i -g opencode-ai@1.21");
     expect(opencodeInstallCommand({ ...base, installed: false, required_version: null, tested_release: "1.22.x" })).toBe("npm i -g opencode-ai@1.22");
-    expect(opencodeInstallHint({ ...base, installed: false, required_version: null, tested_release: "1.19.x" })).toContain("`npm i -g opencode-ai@1.19`");
     expect(outdatedNote(opencode)).toBe(
       "NexQ is tested with OpenCode 1.19.x. Install it with `npm i -g opencode-ai@1.19`, then check the connection.",
     );
@@ -185,6 +183,6 @@ describe("outdated Claude Code", () => {
     expect(updateCommand("C:\\Users\\O'Brien\\claude.exe")).toBe("& 'C:\\Users\\O''Brien\\claude.exe' update");
     expect(updateCommand("/Users/O'Brien/claude")).toBe("'/Users/O'\\''Brien/claude' update");
     expect(updateShell("\\\\server\\tools\\claude.exe")).toBe("PowerShell");
-    expect(updateShell("/usr/local/bin/claude")).toBe("a terminal");
+    expect(updateShell("/usr/local/bin/claude")).toBe("terminal");
   });
 });

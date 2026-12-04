@@ -1,0 +1,290 @@
+{
+  "chrome": {
+    "setup": "Configuración inicial",
+    "stepOf": "Paso {{current}} de {{total}}",
+    "stepName": "Paso {{n}}: {{name}}",
+    "steps": {
+      "welcome": "Bienvenida",
+      "audio": "Audio",
+      "stt": "Reconocimiento de voz",
+      "llm": "Modelo de IA",
+      "ready": "Listo"
+    },
+    "back": "Atrás",
+    "backHelp": "Vuelve al paso anterior a este. No se pierde nada de lo que elegiste.",
+    "skip": "Omitir",
+    "skipHelp": "Salta al último paso y conserva lo que está establecido ahora. Puedes terminar la configuración más tarde en Configuración.",
+    "next": "Siguiente",
+    "nextHelp": "Guarda este paso y continúa."
+  },
+  "stt": {
+    "title": "Reconocimiento de voz",
+    "intro": "Elige dónde se convierte en texto el audio de tus reuniones. No se envía nada a internet salvo que elijas abajo un servicio en línea.",
+    "local": {
+      "heading": "En este PC (recomendado)",
+      "recommended": "Recomendado",
+      "blurb": "Gratis y privado. Tu audio nunca sale de este equipo. Una descarga y luego funciona sin conexión.",
+      "help": "Parakeet se ejecuta en tu propio procesador, así que no hay cuenta, ni clave, ni coste por hora. A cambio hay una descarga única y algo de la potencia de tu PC durante una reunión.",
+      "modelsLabel": "Modelo que descargar",
+      "modelsHelp": "El modelo más grande es más preciso y entiende 25 idiomas. El más pequeño es solo para inglés y más ligero en un PC antiguo.",
+      "model": {
+        "large": {
+          "name": "Parakeet TDT 0.6B v3",
+          "detail": "465 MB, 25 idiomas, el más preciso",
+          "help": "La mejor precisión que ofrece NexQ en este PC. Necesita unos 750 MB de memoria por cada lado mientras dura una reunión."
+        },
+        "small": {
+          "name": "Más pequeño: Parakeet 110M",
+          "detail": "Inglés, 100 MB, más ligero",
+          "help": "Una cuarta parte del tamaño y solo para inglés. Una buena opción para un PC antiguo o cuando el espacio en disco es escaso."
+        }
+      },
+      "usedFor": {
+        "both": "Se usa para \"Tú\" y \"Otros\".",
+        "you": "Se usa solo para \"Tú\". \"Otros\" está establecido en un servicio en línea más abajo.",
+        "them": "Se usa solo para \"Otros\". \"Tú\" está establecido en un servicio en línea más abajo.",
+        "none": "Todavía no se usa. Ambos lados están establecidos en un servicio en línea más abajo."
+      },
+      "use": "Usarlo para ambos lados",
+      "useHelp": "Vuelve a poner \"Tú\" y \"Otros\" en este modelo del PC.",
+      "status": {
+        "ready": "Descargado y listo. Funciona sin conexión.",
+        "needsDownload": "Todavía no se descargó. Las reuniones no pueden empezar con él hasta que se descargue.",
+        "starting": "Iniciando la descarga…",
+        "verifying": "Comprobando la descarga…",
+        "extracting": "Descomprimiendo…",
+        "cancelling": "Cancelando…",
+        "cancelled": "Se canceló la descarga. No se conservó nada.",
+        "failed": "La descarga no terminó. Comprueba tu conexión a internet y vuelve a intentarlo.",
+        "failedReason": "La descarga no terminó: {{reason}}"
+      },
+      "download": "Descargar {{size}}",
+      "downloadHelp": "Descarga el modelo una vez de internet a este PC. Después no necesita conexión.",
+      "cancel": "Cancelar",
+      "cancelHelp": "Detiene la descarga y elimina la parte que llegó. Puedes volver a empezarla cuando quieras.",
+      "retry": "Reintentar",
+      "retryHelp": "Vuelve a iniciar la descarga desde el principio.",
+      "progress": "{{done}} de {{total}}",
+      "progressLabel": "Progreso de la descarga",
+      "keepsGoing": "Puedes pasar al siguiente paso. La descarga sigue en marcha e Iniciar se desbloquea cuando termine."
+    },
+    "online": {
+      "heading": "O envía el audio a un servicio en línea",
+      "blurb": "Cada uno de estos envía el sonido de ese lado a los servidores de una empresa, y la mayoría necesita una cuenta y una clave.",
+      "headingHelp": "Los servicios en línea pueden ser algo más rápidos o mejores con algunos acentos, y les pagas o usas su cuota gratuita. A cambio, tu audio sale de este PC.",
+      "you": "Tú (tu micrófono)",
+      "them": "Otros (la otra parte)",
+      "themNoWebSpeech": "Web Speech no se ofrece para \"Otros\": solo escucha un micrófono.",
+      "keyOk": "Clave de API guardada",
+      "keyMissing": "Falta la clave de API",
+      "needsKey": "{{name}} necesita una clave de API. Agrégala en Configuración > Proveedores de STT. O usa la opción En este PC de arriba, que no necesita ninguna.",
+      "needsKeyMai": "{{name}} necesita una clave de API probada y la región del recurso de Speech. Establece ambas en Configuración > Proveedores de STT. O usa la opción En este PC de arriba, que no necesita ninguna.",
+      "free": "Gratis",
+      "preview": "Versión preliminar pública",
+      "provider": {
+        "web_speech": {
+          "audio": "El audio de tu micrófono va a un servicio de voz en línea integrado en el motor del navegador.",
+          "help": "Gratis y sin clave, pero solo para tu micrófono. Tu voz sale de este PC."
+        },
+        "deepgram": {
+          "audio": "El audio va a Deepgram, en línea.",
+          "help": "Reconocimiento de voz en streaming con gran precisión. Necesita tu clave de Deepgram y se factura por hora de audio."
+        },
+        "whisper_api": {
+          "audio": "El audio va a OpenAI o a la dirección de servidor que indiques.",
+          "help": "Funciona con OpenAI o con cualquier servidor compatible, incluido uno que ejecutes tú. Necesita una clave para OpenAI."
+        },
+        "azure_mai_streaming": {
+          "audio": "El audio va a Microsoft Azure, en línea.",
+          "help": "El modelo MAI-Transcribe-2-Streaming de Microsoft, en versión preliminar pública. Necesita una clave y una región de recurso de Speech."
+        },
+        "groq_whisper": {
+          "audio": "El audio va a Groq, en línea.",
+          "help": "Whisper muy rápido. Necesita tu clave de Groq; funciona en trozos cortos, así que las líneas llegan un poco más tarde que con los servicios de streaming."
+        },
+        "cartesia": {
+          "audio": "El audio va a Cartesia, en línea.",
+          "help": "Streaming Ink-2 que termina cada línea donde termina una idea. Necesita tu clave de Cartesia y factura cada segundo de audio que recibe."
+        }
+      },
+      "youBadge": "Tú",
+      "themBadge": "Otros"
+    }
+  },
+  "ready": {
+    "title": "¡Todo listo!",
+    "subtitle": "NexQ está listo para ser tu asistente de reuniones con IA.",
+    "consent": "Comprueba que esté permitido en tu llamada e informa a las personas cuando las transcribas o las grabes.",
+    "audioHeading": "Configuración de audio",
+    "you": "Tú:",
+    "them": "Otros:",
+    "onThisPc": "{{name}}, en este PC",
+    "online": "{{name}}, en línea",
+    "needsSetup": "Requiere configuración",
+    "start": "Iniciar reunión",
+    "startHelp": "Inicia ahora tu primera reunión con el audio establecido arriba.",
+    "startBlockedHelp": "Iniciar está desactivado hasta que cada lado tenga un motor de voz que pueda ejecutarse. La nota de abajo dice qué falta.",
+    "launcher": "Ir al lanzador",
+    "launcherHelp": "Termina la configuración y abre la ventana principal. Desde allí puedes iniciar una reunión.",
+    "resume": "Sube tu currículum para obtener respuestas personalizadas",
+    "resumeHelp": "Termina la configuración y abre Configuración para que puedas agregar tu currículum u otros documentos.",
+    "blocked": {
+      "model": "Iniciar está desactivado hasta que se descargue el modelo de voz de {{sides}}.",
+      "other": "Iniciar está desactivado hasta que pueda ejecutarse el motor de voz de {{sides}}.",
+      "downloading": "El modelo se está descargando ({{percent}} %). Iniciar se desbloquea cuando termine.",
+      "fix": "Volver al paso de voz",
+      "fixHelp": "Abre el paso de voz para descargar el modelo o elegir un servicio en línea.",
+      "sides": {
+        "you": "\"Tú\"",
+        "them": "\"Otros\"",
+        "both": "\"Tú\" y \"Otros\""
+      }
+    },
+    "shortcuts": "Atajos de teclado",
+    "shortcutList": {
+      "during": "Durante la reunión",
+      "global": "Global",
+      "assist": "Activar la acción Ayudar",
+      "assistAnywhere": "Ayudar desde cualquier aplicación",
+      "startEnd": "Iniciar o finalizar reunión",
+      "say": "Modo Qué decir",
+      "shorten": "Modo Acortar",
+      "followUp": "Modo Seguimiento",
+      "recap": "Modo Recapitulación",
+      "ask": "Modo Preguntar",
+      "settings": "Abrir configuración"
+    }
+  },
+  "audio": {
+    "title": "Configuración de audio",
+    "intro": "Elige dónde escucha NexQ tu voz y la de la otra parte.",
+    "smartDetect": "Detectar fuentes",
+    "smartDetectHelp": "Escucha cada dispositivo un momento y elige los que tienen sonido. Solo escucha en este PC y no conserva nada.",
+    "scanning": "Examinando dispositivos…",
+    "youBadge": "Tú",
+    "themBadge": "Otros",
+    "source": "Fuente de audio",
+    "youSourceLabel": "Tu fuente de audio",
+    "youSourceHelp": "El micrófono que capta tu propia voz. El micrófono predeterminado es lo adecuado para la mayoría.",
+    "themSourceLabel": "La fuente de audio de la otra parte",
+    "themSourceHelp": "De dónde vienen las voces de las demás personas. La salida predeterminada capta el sonido que reproduce tu PC, como una llamada, sin micrófono.",
+    "detecting": "Detectando dispositivos…",
+    "defaultMic": "Micrófono predeterminado",
+    "defaultOutput": "Salida predeterminada (loopback)",
+    "refresh": "Actualizar dispositivos",
+    "refreshHelp": "Vuelve a buscar micrófonos y altavoces, por ejemplo después de conectar unos auriculares.",
+    "testHeading": "Prueba del micrófono",
+    "test": "Probar audio",
+    "testHelp": "Escucha tu micrófono durante cinco segundos y muestra el nivel, para que veas que funciona. No se guarda ni se envía nada.",
+    "stop": "Detener ({{seconds}} s)",
+    "speakNow": "Habla ahora para verificar tu micrófono…",
+    "testPrompt": "Pulsa Probar audio y habla para comprobar",
+    "levelLabel": "Nivel de audio del micrófono",
+    "mic": "Micrófono",
+    "scanResults": "Resultados del análisis",
+    "active": "Activo",
+    "silent": "Sin sonido",
+    "microphones": "Micrófonos",
+    "speakersOutput": "Altavoces / salida"
+  },
+  "llm": {
+    "title": "Modelo de IA",
+    "intro": "Elige la IA que responde a tus preguntas durante una reunión.",
+    "localProviders": "En este PC",
+    "cloudProviders": "Proveedores en línea",
+    "recommended": "Recomendado",
+    "help": {
+      "ollama": "Ejecuta el modelo en este PC con Ollama. Tus preguntas y el texto de la reunión nunca salen de este PC.",
+      "lm_studio": "Ejecuta el modelo en este PC con LM Studio. Tus preguntas y el texto de la reunión nunca salen de este PC.",
+      "agent": "Usa el {{name}} que ya está en este PC, con la cuenta con la que iniciaste sesión allí. NexQ nunca ve tu inicio de sesión.",
+      "anthropic": "Envía tus preguntas y el texto de la reunión a los servidores de Anthropic para obtener una respuesta. Necesita tu propia clave de API de Anthropic.",
+      "openai": "Envía tus preguntas y el texto de la reunión a los servidores de OpenAI para obtener una respuesta. Necesita tu propia clave de API de OpenAI.",
+      "groq": "Envía tus preguntas y el texto de la reunión a los servidores de Groq para obtener una respuesta. Necesita tu propia clave de API de Groq."
+    },
+    "apiKey": "Clave de API",
+    "apiKeyHelp": "Tu clave de este proveedor. NexQ la guarda en el Administrador de credenciales de Windows de este PC y solo la envía a ese proveedor.",
+    "showKey": "Mostrar clave de API",
+    "hideKey": "Ocultar clave de API",
+    "keyStored": "Guardada en el Administrador de credenciales de Windows de este PC",
+    "test": "Probar conexión",
+    "testHelp": "Envía una solicitud de prueba mínima al proveedor para comprobar que la clave funciona. No se envía nada de una reunión.",
+    "loadModels": "Cargar modelos",
+    "loadModelsHelp": "Pregunta al proveedor qué modelos puede usar tu clave y los enumera más abajo.",
+    "selectModel": "Modelo",
+    "selectModelHelp": "El modelo que responde a tus preguntas. Al elegir uno, este proveedor pasa a ser tu IA.",
+    "chooseModel": "Elige un modelo…",
+    "useAgent": "Usar {{name}}",
+    "useAgentHelp": "Convierte a {{name}} en tu IA. Usa el inicio de sesión que ya tienes para él en este PC.",
+    "openTerminal": "Abrir terminal para iniciar sesión",
+    "openTerminalHelp": "Abre una terminal donde inicias sesión en {{name}}. NexQ no ve lo que escribes allí.",
+    "checkAgain": "Comprobar de nuevo",
+    "checkAgainHelp": "Vuelve a buscar {{name}} y tu inicio de sesión, por ejemplo después de iniciar sesión.",
+    "fastModel": "Modelo rápido",
+    "fastModelHelp": "El modelo para respuestas rápidas mientras la reunión está en marcha. Lo eliges tú; NexQ nunca elige uno por ti.",
+    "deepModel": "Modelo profundo",
+    "deepModelHelp": "El modelo para respuestas más largas y lentas, como los resúmenes. Lo eliges tú; NexQ nunca elige uno por ti.",
+    "pickModel": "Elige un modelo",
+    "localDetected": "LLM local detectado",
+    "ollamaRunning_one": "Ollama se está ejecutando con {{count}} modelo.",
+    "ollamaRunning_many": "Ollama se está ejecutando con {{count}} de modelos.",
+    "ollamaRunning_other": "Ollama se está ejecutando con {{count}} modelos.",
+    "lmStudioRunning_one": "LM Studio se está ejecutando con {{count}} modelo.",
+    "lmStudioRunning_many": "LM Studio se está ejecutando con {{count}} de modelos.",
+    "lmStudioRunning_other": "LM Studio se está ejecutando con {{count}} modelos.",
+    "dataStaysLocal": "Tus datos se quedan en tu equipo.",
+    "modelsAvailable_one": "{{count}} modelo disponible",
+    "modelsAvailable_many": "{{count}} de modelos disponibles",
+    "modelsAvailable_other": "{{count}} modelos disponibles",
+    "cloud": {
+      "anthropic": "Claude Sonnet, Opus, Haiku",
+      "openai": "GPT-4o, GPT-4, etc.",
+      "groq": "Inferencia ultrarrápida"
+    },
+    "sectionOwnAccounts": "Tus propias cuentas de proveedor",
+    "sectionSubscription": "Suscripción",
+    "beta": "Beta",
+    "agent": {
+      "outdatedInstall": "{{line}}: instala {{release}} para usarlo",
+      "outdatedUpdate": "{{line}}: actualízalo para usarlo",
+      "loggedInOpencode": "Los proveedores en los que iniciaste sesión en OpenCode",
+      "loggedIn": "Tu inicio de sesión de {{name}}",
+      "loggedInEmail": "Tu inicio de sesión de {{name}} ({{email}})",
+      "foundLogIn": "Se encontró {{name}}. Inicia sesión para usarlo.",
+      "note": "Usa tu propio inicio de sesión de {{name}} en este PC. NexQ nunca ve tus credenciales.",
+      "noteOpencode": "Usa las cuentas de proveedor o las claves que diste a OpenCode en este PC. NexQ nunca ve tus credenciales.",
+      "pickTiers": "Sesión iniciada, pero no está listo: elige un modelo para cada nivel. NexQ nunca elige uno por ti.",
+      "loadingModels": "Cargando modelos…",
+      "noModels": "OpenCode no enumeró ningún modelo. {{hint}}",
+      "isYourProvider": "{{name}} es tu proveedor de IA",
+      "switchFailed": "No se pudo cambiar a {{name}}"
+    },
+    "apiKeyPlaceholder": "Escribe tu clave de API de {{provider}}",
+    "connected": "Conectado correctamente",
+    "connectionFailed": "Error de conexión",
+    "switchFailed": "No se pudo cambiar de proveedor",
+    "contextSize": "({{size}}K ctx)",
+    "tip": "Consejo:",
+    "tipLocal": "Para privacidad y velocidad, recomendamos usar Ollama con llama3.2. Tus conversaciones nunca salen de tu equipo.",
+    "tipCloud": "Para la mejor experiencia, recomendamos Anthropic Claude. Para privacidad local, instala Ollama y ejecútalo antes de iniciar NexQ."
+  },
+  "welcome": {
+    "title": "Te damos la bienvenida a NexQ",
+    "intro": "Vamos a configurar tu asistente de reuniones con IA. Solo llevará un minuto.",
+    "audioDevices": "Dispositivos de audio",
+    "microphones_one": "{{count}} micrófono",
+    "microphones_many": "{{count}} de micrófonos",
+    "microphones_other": "{{count}} micrófonos",
+    "speakers_one": "{{count}} altavoz",
+    "speakers_many": "{{count}} de altavoces",
+    "speakers_other": "{{count}} altavoces",
+    "audioSummary": "{{microphones}}, {{speakers}}",
+    "ollama": "Ollama (LLM local)",
+    "lmStudio": "LM Studio (LLM local)",
+    "running_one": "En ejecución con {{count}} modelo",
+    "running_many": "En ejecución con {{count}} de modelos",
+    "running_other": "En ejecución con {{count}} modelos",
+    "notDetected": "No detectado",
+    "localFound": "¡LLM local detectado! Puedes usar las funciones de IA sin conexión a internet.",
+    "noLocal": "No se encontró ningún LLM local. Puedes configurar un proveedor en la nube en los pasos siguientes o instalar Ollama más tarde."
+  }
+}

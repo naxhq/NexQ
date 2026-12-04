@@ -1,0 +1,198 @@
+{
+  "title": "Stats",
+  "back": "Back to {{name}}",
+  "counting": "Counting…",
+  "noMeetings": "No meetings in this period. The chart below still shows the year.",
+  "how": "How it's counted",
+  "openMeeting": "Open that meeting",
+  "openMeetingHelp": "Open the meeting this figure comes from.",
+  "error": {
+    "unreadable": "The stats could not be read."
+  },
+  "side": {
+    "you": "You",
+    "them": "Them"
+  },
+  "table": {
+    "weekHead": "Week beginning",
+    "none": "none"
+  },
+  "unit": {
+    "hours": "{{value}} h",
+    "minutes": "{{value}} min",
+    "seconds": "{{value}} s",
+    "minutesSeconds": "{{minutes}} min {{seconds}} s",
+    "hoursMinutes": "{{hours}} h {{minutes}} min"
+  },
+  "count": {
+    "meetings_one": "{{formatted}} meeting",
+    "meetings_other": "{{formatted}} meetings",
+    "openItems_one": "{{formatted}} open action item",
+    "openItems_other": "{{formatted}} open action items",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "turns_one": "{{count}} turn",
+    "turns_other": "{{count}} turns",
+    "recordings_one": "{{count}} recording",
+    "recordings_other": "{{count}} recordings"
+  },
+  "rail": {
+    "stats": "Stats",
+    "help": "Your meetings over time: hours, pace for You and Them, when you meet, meeting length and more.",
+    "heading": "Workspaces",
+    "seeAll": "See all",
+    "seeAllHelp": "Opens the list of every workspace with its meetings and last activity.",
+    "new": "New workspace",
+    "newHelp": "Creates a workspace to group meetings, with its own context and vocabulary.",
+    "notFiled": "Not filed",
+    "notFiledCount": "Not filed, {{count}}",
+    "notFiledHelp": "Meetings that are not in any workspace yet, so you can move them into one.",
+    "all": "All workspaces",
+    "allHelp": "Opens the list of every workspace.",
+    "general": "General",
+    "meetingsIn": "Meetings in {{name}}",
+    "meetingsInHelp": "Shows the meetings of {{name}}."
+  },
+  "card": {
+    "none": "This month: no meetings yet",
+    "summary": "This month: {{parts}}",
+    "open": "{{text}}. See stats",
+    "help": "Open the Stats page for this workspace: hours, pace for You and Them, when you meet and more.",
+    "link": "Stats"
+  },
+  "scope": {
+    "label": "Meetings to count",
+    "workspace": "This workspace: {{name}}",
+    "all": "All workspaces",
+    "help": "Count the open workspace only, or every workspace. NexQ remembers your choice."
+  },
+  "period": {
+    "label": "Period",
+    "month": "Month",
+    "quarter": "Quarter",
+    "year": "Year",
+    "quarterLabel": "Q{{quarter}} {{year}}",
+    "help": "The calendar month, quarter or year up to today. The charts that show 12 weeks or a year do not change with it."
+  },
+  "hours": {
+    "in": "in {{meetings}}, {{period}}",
+    "last12": "Last 12 weeks"
+  },
+  "sparkline": {
+    "none": "Hours in meetings per week over the last 12 weeks: no meetings.",
+    "summary": "Hours in meetings per week over the last 12 weeks: {{total}} in all. The busiest week began {{week}} with {{busiest}}.",
+    "caption": "Hours in meetings, by week",
+    "weekHead": "Week beginning",
+    "timeHead": "Time in meetings",
+    "row": "{{time}}, {{meetings}}"
+  },
+  "year": {
+    "title": "Meeting time by day",
+    "hint": "Each square is a day; the darker, the more time in meetings.",
+    "help": "Each square is one day of the last 12 months, shaded by the time spent in meetings that day. It does not change with the period.",
+    "cell": "{{day}}: {{meetings}}, {{time}}",
+    "cellNone": "{{day}}: no meetings",
+    "summary": "Meeting time per day over the last year: {{meetings}} on {{days}}. Move between days with the arrow keys.",
+    "summaryNone": "Meeting time per day over the last year: no meetings.",
+    "less": "Less",
+    "more": "More"
+  },
+  "when": {
+    "title": "When you meet",
+    "help": "Each square is a weekday and the hour a meeting started, in your own time zone. Starts before 7:00 are in Early and starts from 21:00 are in Late.",
+    "early": "Early",
+    "late": "Late",
+    "hourLabel": "{{hour}}:00",
+    "spanEarly": "before 7:00",
+    "spanLate": "21:00 or later",
+    "spanHour": "{{from}}:00 to {{to}}:00",
+    "where": "{{day}}, {{span}}",
+    "cell": "{{where}}: {{meetings}}, {{time}}",
+    "cellNone": "{{where}}: no meetings",
+    "summary": "When meetings start, by weekday and hour: {{meetings}}. The most are on {{day}}, {{span}}. Move between squares with the arrow keys.",
+    "summaryNone": "When meetings start, by weekday and hour: no meetings."
+  },
+  "length": {
+    "title": "Meeting length",
+    "help": "Length is the time recorded for each meeting; a meeting with no length on record is left out. The groups are under 15 minutes, 15 to under 30, 30 up to 60, and over 60.",
+    "empty": "No meeting in this period has a length on record.",
+    "average": "Average",
+    "median": "Median",
+    "longest": "Longest",
+    "barsLabel": "Meetings by length",
+    "bucket": {
+      "under15": "Under 15 min",
+      "to30": "15 to 30 min",
+      "to60": "30 to 60 min",
+      "over60": "Over 60 min"
+    }
+  },
+  "kinds": {
+    "title": "Kinds of meeting",
+    "help": "Online meetings have two sides, in person meetings record the room, and imported meetings come from a recording you added.",
+    "barsLabel": "Meetings by kind",
+    "online": "Online",
+    "inPerson": "In person",
+    "imported": "Imported"
+  },
+  "talk": {
+    "title": "Who talked",
+    "hint": "Share of words",
+    "help": "Words said by You (your microphone) and by Them (the other side, and every remote voice told apart). Meetings held in person have no You or Them, so they are left out.",
+    "empty": "No transcript to measure in this period.",
+    "splitLabel": "Share of words: You {{you}} percent, Them {{them}} percent.",
+    "youShare": "You {{pct}}%",
+    "themShare": "Them {{pct}}%",
+    "weeksTitle": "Your share of the words, week by week",
+    "weeksNone": "Your share of the words by week over the last 12 weeks: no transcripts.",
+    "weeksSummary": "Your share of the words by week over the last 12 weeks: between {{low}} and {{high}} percent, {{last}} percent in the week of {{week}}.",
+    "weeksCaption": "Your share of the words, by week",
+    "shareHead": "Your share",
+    "halfMark": "dashed line is half"
+  },
+  "pace": {
+    "title": "Pace",
+    "hint": "Estimated from when lines begin",
+    "help": "Words per minute, worked out the same way for You and Them: a line lasts until the next one begins, within limits. A meeting counts for a side only when that side said at least 30 words in it.",
+    "empty": "Not enough speech in this period yet. A pace needs a meeting where a side said at least 30 words.",
+    "headlineBoth": "You {{you}} · Them {{them}} words per minute",
+    "headlineYou": "You {{you}} words per minute",
+    "headlineThem": "Them {{them}} words per minute",
+    "chartNone": "Speaking pace: not enough speech yet.",
+    "chartOne": "Speaking pace in the week of {{week}}: {{sides}} words per minute.",
+    "chartMany": "Speaking pace over time, in words per minute: in the week of {{from}}, {{start}}; in the week of {{to}}, {{end}}.",
+    "sideYou": "You {{wpm}}",
+    "sideThem": "Them {{wpm}}",
+    "tableCaption": "Speaking pace, by week",
+    "youHead": "You (words per minute)",
+    "themHead": "Them (words per minute)"
+  },
+  "turns": {
+    "title": "Turns",
+    "help": "A turn is a run of lines by one side before the other side speaks. Its length is measured like pace, and the last line of a meeting has nothing after it to measure against.",
+    "empty": "No turns to measure in this period.",
+    "barsLabel": "Average turn length",
+    "row": "{{length}} on average, {{turns}}",
+    "longest": "Your longest stretch: {{length}}."
+  },
+  "follow": {
+    "title": "Follow-through",
+    "help": "The action items of the meetings in this period, done or still open.",
+    "empty": "No action items in this period.",
+    "label": "Action items: {{done}} of {{total}} done, {{open}} still open.",
+    "done": "{{count}} done",
+    "open": "{{count}} open"
+  },
+  "storage": {
+    "title": "Recordings on disk",
+    "help": "Every recording kept for these meetings, whatever the period, and the space they take.",
+    "none": "No recordings kept.",
+    "some": "{{size}} in {{recordings}}",
+    "change": "Change how long recordings are kept",
+    "changeHelp": "Open Settings, where you choose how long recordings and transcripts are kept."
+  },
+  "inline": {
+    "hoursThisMonth": "{{hours}} this month",
+    "open": "Open Stats for this workspace"
+  }
+}

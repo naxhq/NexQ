@@ -5,6 +5,7 @@
 import type { CliLogoId } from "../components/icons/ProviderLogos";
 import { CLAUDE_EFFORT_VALUES, CLI_EFFORT_RANKS, effectiveEffort, findClaudeModel, isClaudeAlias } from "./claudeModels";
 import { isMacPlatform } from "./shortcutLabel";
+import i18n from "../i18n";
 import type { ClaudeCliConfig, ClaudeModelInfo, CliAgentKind } from "./types";
 
 export interface CliAgentInfo {
@@ -15,17 +16,10 @@ export interface CliAgentInfo {
   logo: CliLogoId;
   /** Has an effort level per tier. Antigravity bakes effort into its model names. */
   supportsEffort: boolean;
-  /** Said under the models when there is no effort setting. */
-  effortNote?: string;
   /** Has the extended thinking switch (Claude only). */
   supportsThinking: boolean;
-  /** Said when the user is logged out: how the login works. */
-  loginHint: string;
-  /** Said when the CLI is not installed. */
-  installHint: string;
-  /** Where to get it, when there is a page for that. */
+  /** Where to get it, when there is a page for that. The words around it are in the settings-cli catalog (agents.<id>.*). */
   installUrl?: string;
-  installLinkLabel?: string;
   /** Mirrors Rust `ClaudeCliConfig::default_for(kind)`. */
   defaultConfig: ClaudeCliConfig;
 }
@@ -65,11 +59,7 @@ const ALL_CLI_AGENTS: CliAgentInfo[] = [
     logo: "claude_cli",
     supportsEffort: true,
     supportsThinking: true,
-    loginHint:
-      "Log in once in a terminal: Claude opens there and walks you through it. Your login stays between you and Claude.",
-    installHint: "Claude Code isn't installed on this PC. Install it, log in once, then check the connection.",
     installUrl: CLAUDE_INSTALL_URL,
-    installLinkLabel: "Install Claude Code",
     defaultConfig: BASE_CONFIG,
   },
   {
@@ -77,14 +67,8 @@ const ALL_CLI_AGENTS: CliAgentInfo[] = [
     name: "Antigravity",
     logo: "antigravity_cli",
     supportsEffort: false,
-    effortNote: "Antigravity puts the effort level in the model name, so there is no separate effort setting.",
     supportsThinking: false,
-    loginHint:
-      "Log in once in a terminal: Antigravity opens there and asks you to sign in with Google. Your login stays between you and Google.",
-    installHint:
-      "Antigravity isn't installed on this PC. Install it from antigravity.google, sign in once, then check the connection.",
     installUrl: ANTIGRAVITY_INSTALL_URL,
-    installLinkLabel: "Get Antigravity",
     defaultConfig: {
       ...BASE_CONFIG,
       fast_model: "gemini-3.8-flash-low",
@@ -98,10 +82,6 @@ const ALL_CLI_AGENTS: CliAgentInfo[] = [
     logo: "codex_cli",
     supportsEffort: true,
     supportsThinking: false,
-    loginHint:
-      "Log in once in a terminal: choose Sign in with ChatGPT there. Your login stays between you and OpenAI.",
-    installHint:
-      "Codex isn't installed on this PC. Install it with `npm i -g @openai/codex`, sign in once, then check the connection.",
     defaultConfig: { ...BASE_CONFIG, fast_model: "", deep_model: "", deep_thinking: false },
   },
   {
@@ -109,15 +89,9 @@ const ALL_CLI_AGENTS: CliAgentInfo[] = [
     name: "OpenCode",
     logo: "opencode_cli",
     supportsEffort: false,
-    effortNote: "OpenCode runs each model at its own effort level, so there is no separate effort setting.",
     supportsThinking: false,
-    loginHint:
-      "Sign in once in a terminal: run `opencode auth login` and pick a provider. Your credentials stay with OpenCode. NexQ only uses models of the providers you signed in to, and never picks one for you.",
-    // The release to install comes from the backend's status (`opencodeInstallHint`), not from here.
-    installHint:
-      "OpenCode isn't installed on this PC. Install the release NexQ is tested with, run `opencode auth login` once, then check the connection.",
+    // The release to install comes from the backend's status (`opencodeInstallCommand`), not from here.
     installUrl: OPENCODE_INSTALL_URL,
-    installLinkLabel: "Get OpenCode",
     defaultConfig: { ...BASE_CONFIG, fast_model: "", deep_model: "", deep_thinking: false },
   },
 ];
@@ -147,17 +121,9 @@ export function cliAgentName(provider: string): string {
   return BY_ID.get(provider)?.name ?? provider;
 }
 
-export const CLI_EFFORT_LABELS: Record<string, string> = {
-  low: "Low",
-  medium: "Medium",
-  high: "High",
-  xhigh: "Extra high",
-  max: "Max",
-  ultra: "Ultra",
-};
-
+/** The name of an effort level ("Low", "Extra high"); a level nobody named stays as the CLI says it. */
 export function cliEffortLabel(effort: string): string {
-  return CLI_EFFORT_LABELS[effort] ?? effort;
+  return i18n.t(`app:cli.effort.${effort}`, { defaultValue: effort });
 }
 
 /**
@@ -189,7 +155,7 @@ function claudeModelLabel(model: string, models?: ClaudeModelInfo[] | null): str
 export function cliModelLabel(kind: CliAgentKind, model: string, models?: ClaudeModelInfo[] | null): string {
   if (kind === "claude_cli") return claudeModelLabel(model, models);
   const info = resolveListedModel(models, model, kind);
-  return info?.display_name || info?.value || model || (kind === "opencode_cli" ? "No model picked" : "Default");
+  return info?.display_name || info?.value || model || (kind === "opencode_cli" ? i18n.t("app:cli.noModelPicked") : i18n.t("app:cli.defaultModel"));
 }
 
 /**
@@ -242,6 +208,12 @@ function displayProvider(m: ClaudeModelInfo): string | null {
 export function opencodeModelName(m: ClaudeModelInfo): string {
   const at = (m.display_name ?? "").indexOf("/");
   return (at > 0 ? m.display_name.slice(at + 1) : m.display_name) || m.value;
+}
+
+/** The name in a model list: a model that is known not to read images says so, so nobody pastes a screenshot into it. */
+export function opencodeModelLabel(m: ClaudeModelInfo): string {
+  const name = opencodeModelName(m);
+  return m.takes_images === false ? `${name}${i18n.t("textOnlySuffix", { ns: "images" })}` : name;
 }
 
 /** OpenCode's models grouped by provider, in the order the providers first appear. */

@@ -25,6 +25,8 @@ use crate::db::transcript_versions::{self, NewLine, NewVersion};
 use crate::import::transcribe::{FileProvider, Transcribed};
 use crate::import::{Check, ProviderChoice};
 use crate::jobs::engine::{query, JobCtx, JobDb, JobError};
+use crate::jobs::phase;
+use crate::user_error::UserError;
 
 /// The label of a version whose speakers were matched by time.
 pub const LABEL_MATCHED: &str = "Speakers matched by time";
@@ -63,7 +65,7 @@ pub trait RetranscribeHost: Send + Sync {
     /// The names and terms of the workspace (and the global list), for the providers that take them.
     fn vocabulary(&self, workspace_id: Option<&str>) -> Vec<String>;
     /// The provider to run: the app resolves the choice from what is set up.
-    fn provider(&self, choice: &ProviderChoice, language: &str, vocabulary: &[String]) -> Result<FileProvider, String>;
+    fn provider(&self, choice: &ProviderChoice, language: &str, vocabulary: &[String]) -> Result<FileProvider, UserError>;
     /// The saved recording as one buffer per channel.
     fn decode(&self, path: &Path) -> Result<RecordingPcm, String>;
     /// Speech-to-text of one buffer (16 kHz mono).
@@ -81,15 +83,15 @@ struct Facts {
     original: Vec<speakers::OriginalLine>,
 }
 
-fn load_facts(conn: &rusqlite::Connection, meeting_id: &str) -> Result<Facts, String> {
+fn load_facts(conn: &rusqlite::Connection, meeting_id: &str) -> Result<Facts, UserError> {
     let (start_time, recording, offset, workspace): (String, Option<String>, Option<i64>, Option<String>) = conn
         .query_row(
             "SELECT start_time, recording_path, recording_offset_ms, workspace_id FROM meetings WHERE id = ?1",
             rusqlite::params![meeting_id],
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
         )
-        .map_err(|_| "This meeting is not there any more.".to_string())?;
-    let lines = crate::db::transcript::final_lines(conn, meeting_id).map_err(|e| format!("Could not read the transcript: {e}"))?;
+        .map_err(|_| UserError::new("meeting.gone"))?;
+    let lines = crate::db::transcript::final_lines(conn, meeting_id).map_err(UserError::db_read)?;
     let start = crate::live_common::parse_start_ms(&start_time);
     let base = crate::live_common::base_ms(start, lines.iter().map(|l| l.timestamp_ms));
     let offset_ms = offset.unwrap_or(0);
@@ -177,7 +179,7 @@ pub fn label_for(layout: RecordingLayout, you: &ProviderChoice, them: &ProviderC
 }
 
 fn bad_settings() -> JobError {
-    JobError::Failed("This job's settings could not be read. Start it again from the meeting.".to_string())
+    JobError::Failed(UserError::new("retranscribe.jobSettings"))
 }
 
 /// Runs one `retranscribe` job to the end. Returns the meeting's id.
@@ -185,24 +187,22 @@ pub fn run_retranscribe(host: &dyn RetranscribeHost, ctx: &JobCtx) -> Result<Str
     let params: RetranscribeParams = serde_json::from_value(ctx.job.params.clone()).map_err(|_| bad_settings())?;
     ctx.check()?;
 
-    let facts = query(host.db().as_ref(), |c| load_facts(c, &params.meeting_id)).ok_or_else(|| JobError::Failed("The meetings file is not open.".to_string()))?.map_err(JobError::Failed)?;
-    let recording = facts.recording.clone().filter(|p| p.is_file()).ok_or_else(|| JobError::Failed("The recording of this meeting is gone, so its transcript can not be made again.".to_string()))?;
+    let facts = query(host.db().as_ref(), |c| load_facts(c, &params.meeting_id)).ok_or_else(|| JobError::Failed(UserError::db_not_ready()))?.map_err(JobError::Failed)?;
+    let recording = facts.recording.clone().filter(|p| p.is_file()).ok_or_else(|| JobError::Failed(UserError::new("retranscribe.recordingGone")))?;
 
     // The providers first: a missing key or model is found before an hour of audio is read.
     let vocabulary = host.vocabulary(facts.workspace_id.as_deref());
     let them_provider = host.provider(&params.them, &params.language, &vocabulary).map_err(JobError::Failed)?;
 
-    ctx.progress(0.0, "Reading the recording");
-    let pcm = host.decode(&recording).map_err(JobError::Failed)?;
+    ctx.progress(0.0, phase::READING_RECORDING);
+    let pcm = host.decode(&recording).map_err(|e| JobError::Failed(UserError::because("retranscribe.recordingUnreadable", e)))?;
     ctx.check()?;
     if pcm.is_empty() {
-        return Err(JobError::Failed("The recording is empty.".to_string()));
+        return Err(JobError::Failed(UserError::new("retranscribe.recordingEmpty")));
     }
-    ctx.progress(READ_SHARE, "Reading the recording");
+    ctx.progress(READ_SHARE, phase::READING_RECORDING);
 
     let start_ms = crate::live_common::parse_start_ms(&facts.start_time).unwrap_or(0);
-    let uploads = |p: &FileProvider| p.sends_audio_away();
-    let phase = |p: &FileProvider| if uploads(p) { "Transcribing in the cloud" } else { "Transcribing" };
 
     let (lines, label) = match (pcm.you(), pcm.them()) {
         (Some(you_samples), Some(them_samples)) => {
@@ -219,7 +219,7 @@ pub fn run_retranscribe(host: &dyn RetranscribeHost, ctx: &JobCtx) -> Result<Str
                 ctx.check()?;
                 let from = READ_SHARE + TRANSCRIBE_SHARE * (done / total);
                 let span = TRANSCRIBE_SHARE * (samples.len() as f64 / total);
-                let name = phase(provider);
+                let name = phase::TRANSCRIBING;
                 ctx.progress(from, name);
                 let out = host.transcribe(provider, samples, &params.language, &vocabulary, &|| ctx.check(), &|f| ctx.progress(from + f.clamp(0.0, 1.0) * span, name))?;
                 lines.extend(new_lines(side, &out, start_ms, facts.offset_ms));
@@ -230,7 +230,7 @@ pub fn run_retranscribe(host: &dyn RetranscribeHost, ctx: &JobCtx) -> Result<Str
         _ => {
             // One track: one stream, then the speakers come from the transcript it replaces.
             let samples = pcm.mixed();
-            let name = phase(&them_provider);
+            let name = phase::TRANSCRIBING;
             ctx.progress(READ_SHARE, name);
             let out = host.transcribe(&them_provider, &samples, &params.language, &vocabulary, &|| ctx.check(), &|f| ctx.progress(READ_SHARE + f.clamp(0.0, 1.0) * TRANSCRIBE_SHARE, name))?;
             (matched_lines(&out, &facts.original, start_ms, facts.offset_ms), label_for(RecordingLayout::Mixed, &params.you, &params.them))
@@ -240,19 +240,19 @@ pub fn run_retranscribe(host: &dyn RetranscribeHost, ctx: &JobCtx) -> Result<Str
     let mut lines = lines;
     lines.sort_by_key(|l| l.timestamp_ms);
     if lines.is_empty() {
-        return Err(JobError::Failed("No speech was found in this recording. If it is quiet or in another language, try the language or the provider again.".to_string()));
+        return Err(JobError::Failed(UserError::new("import.noSpeech")));
     }
 
     // The last moment to stop: from here on the version is made.
     ctx.check()?;
-    ctx.progress(0.97, "Saving the transcript");
+    ctx.progress(0.97, phase::SAVING_TRANSCRIPT);
     let language = (params.language != "auto").then_some(params.language.as_str());
     let new = NewVersion { meeting_id: &params.meeting_id, label: &label, provider: Some(&params.them.id), model: params.them.model.as_deref(), language };
     query(host.db().as_ref(), |c| transcript_versions::add_retranscribed(c, &new, &lines))
-        .ok_or_else(|| JobError::Failed("The meetings file is not open.".to_string()))?
-        .map_err(JobError::Failed)?;
+        .ok_or_else(|| JobError::Failed(UserError::db_not_ready()))?
+        .map_err(|e| JobError::Failed(UserError::db_write(e)))?;
     host.version_saved(&params.meeting_id);
-    ctx.progress(1.0, "Done");
+    ctx.progress(1.0, phase::DONE);
     Ok(params.meeting_id)
 }
 

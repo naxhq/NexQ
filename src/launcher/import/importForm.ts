@@ -2,6 +2,44 @@
 // count as media, where a drop goes, what the dialog accepts, and the words of a job row.
 import type { ImportProviderChoice, ImportProviderOption, JobView, MediaInfo } from "../../lib/types";
 import { supportedPaths } from "../../workspace/addMaterial";
+import i18n, { formatList, formatNumber, formatPercent } from "../../i18n";
+import { backendTextNow } from "../../lib/backendMessage";
+
+const tl = (key: string, options?: Record<string, unknown>) => String(i18n.t(`launcher:${key}` as never, options as never));
+
+/** A language code ("ja") as a name in the UI language ("Japanese", "Japanisch"). */
+function languageNameOf(code: string): string {
+  try {
+    return new Intl.DisplayNames([i18n.language || "en"], { type: "language" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/**
+ * A text the backend sends as English plus, when it has one, a code of backend.json and its values: in the language
+ * of the window, or the English text when there is no code. The backend names a language in English and gives its
+ * code too (`languageCode`, `coversCode`); the window names it from the code.
+ */
+export function codedText(text: string | null | undefined, code?: string | null, params?: Record<string, unknown> | null): string {
+  if (!code) return text ?? "";
+  const values: Record<string, unknown> = { ...(params ?? {}) };
+  for (const [name, codeName] of [["language", "languageCode"], ["covers", "coversCode"]] as const) {
+    const named = values[codeName];
+    if (typeof named === "string" && named !== "") values[name] = languageNameOf(named);
+  }
+  return backendTextNow({ code, params: values, message: text ?? "" });
+}
+
+/** What a provider offers, in the language of the window ("Stays on this PC. 150 MB on disk."). */
+export function providerDetail(option: ImportProviderOption): string {
+  return codedText(option.detail, option.detail_code, option.detail_params);
+}
+
+/** Why a provider can not be used now, in the language of the window (null when it can). */
+export function providerReason(option: ImportProviderOption): string | null {
+  return option.unavailable_reason == null ? null : codedText(option.unavailable_reason, option.unavailable_code, option.unavailable_params);
+}
 
 /** Audio and video extensions. Mirrors `MEDIA_EXTENSIONS` in src-tauri/src/import/decode.rs. */
 export const MEDIA_EXTENSIONS = [
@@ -44,20 +82,20 @@ export function dropOverlayFor(paths: string[]): "meeting" | "documents" | null 
 
 /** 1 h 02 min, 12 min 05 s, 45 s. */
 export function formatDuration(ms: number | null | undefined): string {
-  if (ms == null || !Number.isFinite(ms) || ms < 0) return "Length unknown";
+  if (ms == null || !Number.isFinite(ms) || ms < 0) return tl("import.form.lengthUnknown");
   const total = Math.round(ms / 1000);
   const h = Math.floor(total / 3600);
   const m = Math.floor((total % 3600) / 60);
   const s = total % 60;
-  if (h > 0) return `${h} h ${String(m).padStart(2, "0")} min`;
-  if (m > 0) return `${m} min ${String(s).padStart(2, "0")} s`;
-  return `${s} s`;
+  if (h > 0) return tl("import.form.hoursMinutes", { h, m: String(m).padStart(2, "0") });
+  if (m > 0) return tl("import.form.minutesSeconds", { m, s: String(s).padStart(2, "0") });
+  return tl("import.form.seconds", { s });
 }
 
 export function formatSize(bytes: number): string {
-  if (bytes >= 1_000_000_000) return `${(bytes / 1e9).toFixed(1)} GB`;
-  if (bytes >= 1_000_000) return `${Math.round(bytes / 1e6)} MB`;
-  return `${Math.max(1, Math.round(bytes / 1000))} KB`;
+  if (bytes >= 1_000_000_000) return tl("import.form.gb", { n: formatNumber(bytes / 1e9, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }) });
+  if (bytes >= 1_000_000) return tl("import.form.mb", { n: formatNumber(Math.round(bytes / 1e6), { useGrouping: false }) });
+  return tl("import.form.kb", { n: formatNumber(Math.max(1, Math.round(bytes / 1000)), { useGrouping: false }) });
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -93,15 +131,15 @@ export const MAX_TITLE = 200;
 /** What is wrong with the form, field by field (empty: it can be started). */
 export function validateImport(form: ImportForm, now: Date = new Date()): ImportErrors {
   const errors: ImportErrors = {};
-  if (!form.info) errors.file = "Choose a recording first.";
+  if (!form.info) errors.file = tl("import.errors.file");
   const iso = fromLocalInput(form.when);
-  if (!iso) errors.when = "Enter the date and time of the recording.";
-  else if (new Date(iso).getTime() > now.getTime() + 24 * 3600 * 1000) errors.when = "The date is in the future.";
-  if (form.title.trim().length > MAX_TITLE) errors.title = `The title is longer than ${MAX_TITLE} characters.`;
-  if (!form.workspaceId) errors.workspace = "Pick a workspace.";
-  if (!form.language) errors.language = "Pick the language of the recording.";
-  if (!form.provider) errors.provider = "Pick how to transcribe it.";
-  else if (!form.provider.available) errors.provider = form.provider.unavailable_reason ?? "That option is not available.";
+  if (!iso) errors.when = tl("import.errors.when");
+  else if (new Date(iso).getTime() > now.getTime() + 24 * 3600 * 1000) errors.when = tl("import.errors.future");
+  if (form.title.trim().length > MAX_TITLE) errors.title = tl("import.errors.title", { max: MAX_TITLE });
+  if (!form.workspaceId) errors.workspace = tl("import.errors.workspace");
+  if (!form.language) errors.language = tl("import.errors.language");
+  if (!form.provider) errors.provider = tl("import.errors.provider");
+  else if (!form.provider.available) errors.provider = providerReason(form.provider) ?? tl("import.errors.unavailable");
   return errors;
 }
 
@@ -129,16 +167,15 @@ export function jobStatusText(job: JobView): string {
   const percent = Math.round(Math.min(1, Math.max(0, job.progress)) * 100);
   switch (job.status) {
     case "running": {
-      const phase = job.phase ?? "Working";
-      const shown = phase === "Transcribing in the cloud" ? "Transcribing" : phase;
-      return `${shown}… ${percent}%`;
+      const phase = job.phase ? codedText(job.phase, job.phase_code) : tl("import.job.working");
+      return tl("import.job.progress", { phase, percent: formatPercent(percent / 100) });
     }
     case "queued":
-      return job.waiting ?? "Waiting to start";
+      return job.waiting ? codedText(job.waiting, job.waiting_code) : tl("import.job.waiting");
     case "failed":
-      return job.error ?? "It did not work.";
+      return job.error ? codedText(job.error, job.error_code, job.error_params) : tl("import.job.failed");
     case "interrupted":
-      return "Interrupted";
+      return tl("import.job.interrupted");
     default:
       return "";
   }
@@ -160,5 +197,5 @@ export function uploadTargets(options: Array<ImportProviderOption | null | undef
   for (const o of options) {
     if (o?.uploads && !names.includes(providerName(o))) names.push(providerName(o));
   }
-  return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return names.length <= 1 ? (names[0] ?? "") : formatList(names);
 }

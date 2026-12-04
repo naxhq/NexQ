@@ -1,0 +1,407 @@
+{
+  "context": {
+    "units": {
+      "thousand": "{{value}}k",
+      "million": "{{value}}M",
+      "bytes": "{{value}} B",
+      "kilobytes": "{{value}} KB",
+      "megabytes": "{{value}} MB",
+      "ms": "{{value}} ms"
+    },
+    "chunks_one": "{{count}} fragmento",
+    "chunks_many": "{{count}} de fragmentos",
+    "chunks_other": "{{count}} fragmentos",
+    "tokens_one": "{{count}} token",
+    "tokens_many": "{{count}} de tokens",
+    "tokens_other": "{{count}} tokens",
+    "panel": {
+      "title": "Contexto de la reunión",
+      "smartSearchActive": "Búsqueda inteligente activa",
+      "loaded_one": "Contexto cargado ({{count}} archivo)",
+      "loaded_many": "Contexto cargado ({{count}} de archivos)",
+      "loaded_other": "Contexto cargado ({{count}} archivos)"
+    },
+    "instructions": {
+      "label": "Instrucciones personalizadas",
+      "chars_one": "{{count}} carácter",
+      "chars_many": "{{count}} de caracteres",
+      "chars_other": "{{count}} caracteres",
+      "approxTokens_one": "~{{count}} token",
+      "approxTokens_many": "~{{count}} de tokens",
+      "approxTokens_other": "~{{count}} tokens",
+      "placeholder": "Agrega instrucciones personalizadas para las respuestas de la IA…"
+    },
+    "upload": {
+      "choose": "Elegir archivos",
+      "adding": "Agregando archivos",
+      "hint": "PDF, texto, Markdown o Word. También puedes soltarlos en esta ventana.",
+      "aboutAdding": "agregar archivos",
+      "filterName": "Archivos de contexto",
+      "failed_one": "No se pudo leer {{count}}",
+      "failed_many": "No se pudieron leer {{count}}",
+      "failed_other": "No se pudieron leer {{count}}",
+      "skipped_one": "{{count}} no es un archivo PDF, de texto, Markdown o Word",
+      "skipped_many": "{{count}} no son archivos PDF, de texto, Markdown o Word",
+      "skipped_other": "{{count}} no son archivos PDF, de texto, Markdown o Word",
+      "pair": "{{first}}, {{second}}",
+      "sentence": "{{text}}.",
+      "nothingAdded": "No se agregó nada.",
+      "withHint": "{{summary}} {{hint}}",
+      "restartHint": "La biblioteca necesita reiniciarse. Sal de NexQ desde el menú de la bandeja y ábrelo de nuevo.",
+      "pdfHint": "El lector de PDF se detuvo con este archivo. Exporta un PDF nuevo o usa un archivo de texto."
+    },
+    "rag": {
+      "approxTokensPerQuery": "~{{k}}k tokens por consulta",
+      "rebuild": "Reconstruir",
+      "test": "Probar",
+      "help": {
+        "rebuild": "Reconstruir todo. Vuelve a leer todos los archivos cargados y reconstruye el índice de búsqueda, lo que puede tardar un rato.",
+        "test": "Probar búsqueda. Haz una pregunta y mira qué fragmentos de tus documentos encuentra la búsqueda y cómo responde la IA a partir de ellos."
+      }
+    },
+    "resource": {
+      "approxTokens": "~{{amount}} tokens",
+      "badge": {
+        "new": "Nuevo",
+        "indexed": "Indexado",
+        "notIndexed": "No indexado"
+      },
+      "reindex": "Volver a indexar el archivo",
+      "reindexed": "\"{{name}}\" se indexó de nuevo",
+      "reindexFailed": "No se pudo volver a indexar el archivo. Intenta quitarlo y agregarlo de nuevo",
+      "remove": "Quitar archivo",
+      "confirmRemove": "Haz clic de nuevo para confirmar que quieres quitarlo",
+      "help": {
+        "reindex": "Volver a indexar el archivo. Vuelve a leer este archivo y reconstruye su parte del índice de búsqueda.",
+        "remove": "Quitar archivo. Saca este archivo del contexto de la reunión. Haz clic dos veces para confirmar."
+      }
+    },
+    "budget": {
+      "title": "Presupuesto de tokens",
+      "used": "{{used}} / {{limit}} tokens usados ({{percent}} %)",
+      "meter": "Uso del presupuesto de tokens",
+      "segment": "{{label}}: ~{{tokens}} tokens",
+      "legend": "{{label}}: ~{{tokens}}"
+    },
+    "test": {
+      "title": "Probar la base de conocimiento",
+      "subtitle": "Busca en los documentos y obtén una respuesta de IA con tu base de conocimiento",
+      "close": "Cerrar (Esc)",
+      "searchModel": "Modelo de búsqueda",
+      "llmModel": "Modelo LLM",
+      "noModel": "sin modelo",
+      "topK": "top-{{count}}",
+      "try": "Prueba:",
+      "templates": {
+        "background": {
+          "label": "Formación",
+          "query": "¿Cuál es la formación académica de la persona candidata?"
+        },
+        "experience": {
+          "label": "Experiencia",
+          "query": "¿Qué experiencia laboral relevante tiene?"
+        },
+        "skills": {
+          "label": "Habilidades",
+          "query": "¿Cuáles son sus principales habilidades técnicas?"
+        },
+        "strengths": {
+          "label": "Puntos fuertes",
+          "query": "¿Cuáles son sus principales puntos fuertes?"
+        },
+        "summary": {
+          "label": "Resumen",
+          "query": "Haz un breve resumen de los documentos subidos"
+        }
+      },
+      "placeholder": "Haz una pregunta sobre tus documentos…",
+      "ask": "Preguntar",
+      "searching": "Buscando…",
+      "generating": "Generando…",
+      "help": {
+        "ask": "Preguntar. Busca en tus documentos los fragmentos que mejor coinciden y luego hace que la IA responda a partir de ellos. De esta prueba no se guarda nada."
+      },
+      "errorTitle": "Error",
+      "emptyHint": "Haz una pregunta para buscar en tus documentos y obtener una respuesta de IA",
+      "searchingKnowledgeBase": "Buscando en la base de conocimiento…",
+      "aiAnswer": "Respuesta de IA",
+      "copyResponse": "Copiar respuesta",
+      "thinking": "Pensando…",
+      "noResults": "No se encontraron resultados",
+      "noResultsHint": "Prueba otra consulta o comprueba que tus documentos estén indexados",
+      "retrieved_one": "{{count}} fragmento recuperado",
+      "retrieved_many": "{{count}} de fragmentos recuperados",
+      "retrieved_other": "{{count}} fragmentos recuperados",
+      "approxTokensTotal_one": "~{{count}} token",
+      "approxTokensTotal_many": "~{{count}} de tokens",
+      "approxTokensTotal_other": "~{{count}} tokens",
+      "chunkNumber": "#{{index}}",
+      "chunkTokens": "~{{count}}t",
+      "copyChunk": "Copiar fragmento"
+    }
+  },
+  "memory": {
+    "kinds": {
+      "person": {
+        "singular": "Persona",
+        "plural": "Personas"
+      },
+      "decision": {
+        "singular": "Decisión",
+        "plural": "Decisiones"
+      },
+      "open_item": {
+        "singular": "Asunto pendiente",
+        "plural": "Asuntos pendientes"
+      },
+      "fact": {
+        "singular": "Dato",
+        "plural": "Datos"
+      },
+      "preference": {
+        "singular": "Preferencia",
+        "plural": "Preferencias"
+      }
+    },
+    "unsupported": "No se encontró en la transcripción",
+    "forgottenMeanwhile": "Esto se olvidó mientras tanto, así que no se guardó de nuevo.",
+    "form": {
+      "kind": "Tipo",
+      "title": "Título",
+      "titlePlaceholder": "Un nombre corto, como Priya Shah o Tope de presupuesto",
+      "text": "Qué recordar",
+      "cancel": "Cancelar",
+      "saving": "Guardando",
+      "save": "Guardar",
+      "add": "Agregar"
+    },
+    "provenance": {
+      "addedByYou": "Agregado por ti",
+      "theMeeting": "la reunión",
+      "from": "De {{title}}",
+      "fromAt": "De {{title}} · {{time}}"
+    },
+    "dialog": {
+      "addTitle": "Agregar a la memoria",
+      "editTitle": "Editar memoria",
+      "forget": "Olvidar",
+      "edit": "Editar"
+    },
+    "suggestion": {
+      "reviewed": "Revisado",
+      "reviewedFor": "Revisado: {{title}}",
+      "dismiss": "Descartar",
+      "edit": "Editar",
+      "save": "Guardar",
+      "couldntDismiss": "No se pudo descartar: {{error}}",
+      "couldntSave": "No se pudo guardar: {{error}}",
+      "couldntSaveNamed": "No se pudo guardar {{title}}: {{error}}"
+    },
+    "row": {
+      "edit": "Editar",
+      "forget": "Olvidar",
+      "open": "{{title}}, {{kind}}",
+      "actions": "Acciones de {{title}}"
+    },
+    "section": {
+      "title": "Memoria",
+      "info": "Lo que la IA debe recordar aquí: personas, decisiones, datos y preferencias. Se usa en las respuestas de este espacio de trabajo y en ningún otro sitio. Después de una reunión puede proponer elementos; no se conserva nada hasta que lo guardes. Olvidar un elemento lo elimina.",
+      "infoLabel": "la memoria",
+      "add": "Agregar a la memoria",
+      "reading": "Leyendo la reunión en busca de cosas que valga la pena recordar",
+      "suggestFailed": "No se pudieron obtener sugerencias: {{error}}",
+      "suggestFailedHint": "Comprueba el modelo de IA en Configuración y vuelve a intentarlo desde la reunión.",
+      "autoFailed": "Las sugerencias automáticas después de {{meeting}} no funcionaron",
+      "autoFailedAbout": "las sugerencias automáticas fallidas",
+      "autoFailedInfo": "NexQ sugiere elementos de memoria por sí mismo después de una reunión cuando está activado sugerir después de las reuniones. El último intento falló por el motivo indicado y no se agregó nada. Aun así, puedes pedir sugerencias manualmente desde la reunión. Esta nota desaparece cuando un intento automático posterior funciona.",
+      "autoFailedDismissHelp": "Oculta esta nota. Solo vuelve si falla otro intento automático.",
+      "dismiss": "Descartar",
+      "none": "No se encontró nada nuevo que recordar en esa reunión.",
+      "suggestions": "Sugerencias",
+      "suggestionCount_one": "{{count}} sugerencia",
+      "suggestionCount_many": "{{count}} de sugerencias",
+      "suggestionCount_other": "{{count}} sugerencias",
+      "suggestionCountFrom_one": "{{count}} sugerencia de {{meeting}}",
+      "suggestionCountFrom_many": "{{count}} de sugerencias de {{meeting}}",
+      "suggestionCountFrom_other": "{{count}} sugerencias de {{meeting}}",
+      "saveAllReviewed": "Guardar todo lo revisado",
+      "saveAllReviewedCount": "Guardar todo lo revisado ({{count}})",
+      "loadFailed": "No se pudo cargar la memoria: {{error}}",
+      "empty": "Todavía no se recuerda nada.",
+      "listLabel": "Elementos de la memoria",
+      "listNoun": "elementos de la memoria",
+      "suggestAfterMeetings": "Sugerir después de las reuniones",
+      "aboutSuggesting": "sugerir después de las reuniones",
+      "suggestingInfo": "Después de una reunión aquí, su transcripción se envía a {{model}} en hasta 4 llamadas (una reunión muy larga conserva su inicio y su final). Propone hasta 8 elementos. No se conserva nada hasta que lo guardes.",
+      "model": "Modelo",
+      "modelFor": "Modelo para sugerencias: {{model}}",
+      "changeFailed": "No se pudo cambiar: {{error}}",
+      "forgetFailed": "No se pudo olvidar: {{error}}",
+      "forgetTitle": "¿Olvidar {{title}}?",
+      "forgetBody": "Se elimina de la memoria de este espacio de trabajo y la IA deja de usarlo.",
+      "forgetConfirm": "Olvidar",
+      "forgetKeep": "Conservar",
+      "showAllTitle": "Memoria",
+      "showAllNoun": "memoria"
+    },
+    "model": {
+      "dialogTitle": "Modelo para las sugerencias de memoria",
+      "dialogDescription": "Se usa para esta sugerencia y para todas las posteriores.",
+      "readFailed": "No se pudo leer el modelo de las sugerencias de memoria.",
+      "saveFailed": "No se pudo guardar el modelo. Inténtalo de nuevo."
+    },
+    "suggestFromMeeting": {
+      "button": "Sugerir a partir de esta reunión",
+      "reading": "Leyendo la reunión",
+      "fileFirst": "Clasifica primero esta reunión en un espacio de trabajo.",
+      "model": "Modelo",
+      "modelFor": "Modelo para sugerencias: {{model}}",
+      "waiting_one": "{{count}} sugerencia esperando en la memoria de este espacio de trabajo",
+      "waiting_many": "{{count}} de sugerencias esperando en la memoria de este espacio de trabajo",
+      "waiting_other": "{{count}} sugerencias esperando en la memoria de este espacio de trabajo",
+      "nothingNew": "No se encontró nada nuevo que recordar en esta reunión",
+      "failed": "No se pudieron obtener sugerencias: {{error}}",
+      "help": "Lee esta reunión con tu modelo de IA y sugiere datos para recordar en este espacio de trabajo. Esperan en su Memoria hasta que los guardes o los descartes. Si la reunión está fuera de la IA, NexQ pregunta antes.",
+      "modelHelp": "Elige el modelo de IA que lee las reuniones para las sugerencias de memoria."
+    }
+  },
+  "voiceprint": {
+    "units": {
+      "thousand": "{{value}}k",
+      "million": "{{value}}M"
+    },
+    "layers": {
+      "instructions": "Instrucciones y memoria",
+      "meetings": "Reuniones",
+      "documents": "Documentos",
+      "folders": "Carpetas",
+      "conversation": "Conversación",
+      "tools": "Herramientas",
+      "transcripts": "Transcripciones de reuniones",
+      "meetingSummary": "Resumen de la reunión",
+      "summaries": "Resúmenes de reuniones",
+      "list": "Lista de reuniones"
+    },
+    "legend": {
+      "none": "ninguno",
+      "searchedAll": "se busca al preguntar · {{available}} en total",
+      "searchedIndexed": "{{available}} indexados",
+      "readIndexed": "{{available}} indexados · los lee el agente",
+      "sentSearchedAll": "{{sent}} enviados · se busca al preguntar · {{available}} en total",
+      "sentSearchedIndexed": "{{sent}} enviados · {{available}} indexados",
+      "groupSent": "Siempre se envía",
+      "groupSearched": "Se busca al preguntar",
+      "groupSentHelp": "Va a la IA con cada pregunta: las instrucciones, la memoria guardada, los elementos anclados, las notas y archivos pequeños, la conversación hasta ahora y, cuando el espacio de trabajo no cabe entero, el resumen de cada una de las 10 reuniones más recientes y de las reuniones más antiguas que coinciden con la pregunta (una reunión sin resumen envía un extracto breve de su transcripción). Si todo cabe en el presupuesto de tokens, se envía todo completo, con las transcripciones incluidas. Todo esto cuenta para el presupuesto de tokens.",
+      "groupSentHelp_agent": "Va al agente con cada pregunta: las instrucciones, la memoria guardada, los elementos anclados, las notas y archivos pequeños, la conversación hasta ahora y la lista de tus reuniones. Si todo cabe en el presupuesto de tokens, se envía todo completo, con las transcripciones incluidas. Todo esto cuenta para el presupuesto de tokens.",
+      "groupSearchedHelp": "Cuando el espacio de trabajo no cabe entero, en cada pregunta se buscan los pasajes que coinciden (partes cortas) de las transcripciones de reuniones, las carpetas y las notas y archivos más grandes, y solo se envían esos. Los recuadros punteados muestran lo que hay para encontrar; no gastan presupuesto de tokens hasta que se encuentra algo. Una herramienta se usa solo cuando la IA la necesita.",
+      "groupSearchedHelp_agent": "Esto lo encuentra el agente por sí mismo. Lee las transcripciones completas de las reuniones y los archivos de tus carpetas cuando tu pregunta los necesita, y usa una herramienta solo cuando la necesita. Los recuadros punteados muestran lo que hay para leer; no gastan presupuesto de tokens.",
+      "groupSearchedHelp_tools": "Cuando el espacio de trabajo no cabe entero, en cada pregunta se buscan los pasajes que coinciden (partes cortas) de las transcripciones de reuniones, las carpetas y las notas y archivos más grandes. El modelo también puede pedir más mientras responde: buscar, listar reuniones, leer transcripciones y archivos enteros. Lo que lee se suma dentro del presupuesto de tokens y se muestra debajo de la respuesta. Una herramienta se usa solo cuando la IA la necesita.",
+      "transcriptsHelp": "Después de los resúmenes, se buscan en las transcripciones palabras de tu pregunta (una búsqueda por palabras clave en este PC, sin IA) y solo se envían los pasajes que coinciden, es decir, partes cortas. Mientras nada coincida, no ocupan nada de espacio. Cuando todo cabe, se envían las transcripciones completas. El número indica cuánto texto está indexado.",
+      "transcriptsHelp_agent": "El agente lee transcripciones enteras por sí mismo, desde archivos que NexQ prepara para este chat, y solo cuando tu pregunta las necesita. Hasta entonces no ocupan nada de espacio. El número indica cuánto texto está indexado.",
+      "transcriptsHelp_tools": "Después de los resúmenes, se buscan en las transcripciones palabras de tu pregunta (una búsqueda por palabras clave en este PC, sin IA) y solo se envían los pasajes que coinciden. El modelo también puede pedir una búsqueda o una transcripción entera mientras responde; lo que lee se suma debajo de la respuesta, dentro del presupuesto de tokens. El número indica cuánto texto está indexado.",
+      "poolMeetings_one": "{{count}} reunión",
+      "poolMeetings_many": "{{count}} de reuniones",
+      "poolMeetings_other": "{{count}} reuniones",
+      "poolFolders_one": "{{count}} carpeta",
+      "poolFolders_many": "{{count}} de carpetas",
+      "poolFolders_other": "{{count}} carpetas",
+      "poolTools_one": "{{count}} herramienta",
+      "poolTools_many": "{{count}} de herramientas",
+      "poolTools_other": "{{count}} herramientas",
+      "summariesSize": "{{count}} · {{tokens}}",
+      "summariesHelp": "Cuando todo cabe, se envía todo completo. Cuando no, cada pregunta lleva las instrucciones, la memoria, los elementos anclados, las notas pequeñas y el resumen de cada una de tus 10 reuniones más recientes, más el de cualquier reunión más antigua cuya transcripción contenga palabras de tu pregunta (una búsqueda por palabras clave en este PC, sin IA). Una reunión sin resumen envía en su lugar un extracto breve de su transcripción: su título, fecha, términos clave y unas pocas líneas. Los resúmenes ocupan como máximo el 30 % del espacio restante. Ancla una reunión para enviar su transcripción completa, déjala fuera para omitirla en este chat o márcala como privada para que nunca se envíe a la IA por sí sola.",
+      "listHelp": "El agente de suscripción empieza con esta lista: cada reunión con su archivo, fecha, duración y una línea de su resumen. Abre por sí mismo las transcripciones completas cuando tu pregunta las necesita, así que no gastan nada del presupuesto de tokens hasta entonces. Ancla una reunión para enviar su transcripción entera, déjala fuera para omitirla en este chat o márcala como privada para que nunca se envíe a la IA por sí sola."
+    },
+    "context": {
+      "label": "Lo que vio la respuesta",
+      "describeGroup": "{{what}}, {{tokens}} tokens",
+      "describeItem": "{{layer}}: {{title}}, {{tokens}} tokens, relevancia {{percent}} por ciento",
+      "describeItemPinned": "{{layer}}: {{title}}, {{tokens}} tokens, relevancia {{percent}} por ciento, anclado",
+      "summary": "Usando {{used}} de {{budget}} tokens",
+      "summaryEstimate": "Unos {{used}} de {{budget}} tokens (estimación)",
+      "estimateLabel": "Estimación",
+      "estimateHelp": "Una primera estimación de lo que contiene el espacio de trabajo, hasta que lleguen las cifras reales. No incluye los resúmenes ni las transcripciones de reuniones, ni la pregunta misma, así que la cifra real puede ser mayor.",
+      "windowOnly": "Ventana del modelo {{window}}",
+      "windowCut_one": "Ventana del modelo {{window}}, {{count}} encontrado pero cortado",
+      "windowCut_many": "Ventana del modelo {{window}}, {{count}} encontrados pero cortados",
+      "windowCut_other": "Ventana del modelo {{window}}, {{count}} encontrados pero cortados",
+      "viewAsGraph": "Ver como gráfico",
+      "viewAsList": "Ver como lista",
+      "graphLabel": "Gráfico de contexto, una barra por elemento. Usa las flechas izquierda y derecha.",
+      "hintTip": "{{layer}}: se busca al preguntar, {{tokens}} tokens en el ámbito",
+      "hintTip_agent": "{{layer}}: lo lee el propio agente, {{tokens}} tokens en el ámbito",
+      "nothingYet": "Todavía no hay nada en el contexto",
+      "nothingYetDot": "Todavía no hay nada en el contexto.",
+      "listCaption": "Todos los elementos que la respuesta vio o dejó fuera",
+      "colItem": "Elemento",
+      "colLayer": "Capa",
+      "colTokens": "Tokens",
+      "colRelevance": "Relevancia",
+      "colState": "Estado",
+      "included": "Incluido",
+      "cut": "Cortado",
+      "includedPinned": "Incluido, anclado",
+      "cutPinned": "Cortado, anclado",
+      "searchedLabel": "Se busca al preguntar",
+      "searchedAll": "{{layer}}: se busca al preguntar, {{tokens}} tokens en total",
+      "searchedIndexed": "{{layer}}: se busca al preguntar, {{tokens}} tokens indexados",
+      "searchedIndexed_agent": "{{layer}}: lo lee el propio agente, {{tokens}} tokens indexados",
+      "hintTipPool": "{{layer}}: se busca al preguntar, {{pool}}",
+      "hintTipPool_agent": "{{layer}}: lo lee el propio agente, {{pool}}",
+      "searchedPool": "{{layer}}: se busca al preguntar, {{pool}}",
+      "searchedPool_agent": "{{layer}}: lo lee el propio agente, {{pool}}",
+      "viewAsListHelp": "Muestra cada elemento como lista en lugar del gráfico.",
+      "viewAsGraphHelp": "Vuelve al gráfico.",
+      "nouns": {
+        "meetings_one": "{{count}} reunión",
+        "meetings_many": "{{count}} de reuniones",
+        "meetings_other": "{{count}} reuniones",
+        "documents_one": "{{count}} documento",
+        "documents_many": "{{count}} de documentos",
+        "documents_other": "{{count}} documentos",
+        "files_one": "{{count}} archivo de carpeta",
+        "files_many": "{{count}} de archivos de carpetas",
+        "files_other": "{{count}} archivos de carpetas",
+        "instructionItems_one": "{{count}} instrucción o elemento de memoria",
+        "instructionItems_many": "{{count}} de instrucciones y elementos de memoria",
+        "instructionItems_other": "{{count}} instrucciones y elementos de memoria",
+        "items_one": "{{count}} elemento",
+        "items_many": "{{count}} de elementos",
+        "items_other": "{{count}} elementos",
+        "meetingSummaries_one": "{{count}} resumen de reunión",
+        "meetingSummaries_many": "{{count}} de resúmenes de reuniones",
+        "meetingSummaries_other": "{{count}} resúmenes de reuniones"
+      },
+      "privateLine_one": "{{count}} reunión fuera de la IA",
+      "privateLine_many": "{{count}} de reuniones fuera de la IA",
+      "privateLine_other": "{{count}} reuniones fuera de la IA",
+      "privateHelp": "Una reunión marcada como privada nunca se envía a la IA por sí sola. Si inicias algo que necesita IA, NexQ pregunta antes. Los chats del espacio de trabajo y los resúmenes automáticos nunca la usan. Aun así, puedes encontrarla con la búsqueda de este PC. Desactívalo en la página de la reunión.",
+      "whyMatched": "coincide con tu pregunta",
+      "whyRecent": "una de las 10 más recientes"
+    },
+    "meetings": {
+      "groupLabel_one": "{{count}} reunión, de la más antigua a la más reciente. Usa las flechas izquierda y derecha.",
+      "groupLabel_many": "{{count}} de reuniones, de la más antigua a la más reciente. Usa las flechas izquierda y derecha.",
+      "groupLabel_other": "{{count}} reuniones, de la más antigua a la más reciente. Usa las flechas izquierda y derecha.",
+      "barLabel": "{{title}}, {{date}}, {{length}}",
+      "barTip": "{{date}}, {{length}}",
+      "lengthUnknown": "duración desconocida",
+      "underMinute": "menos de un minuto",
+      "minutes": "{{count}} min",
+      "hours": "{{hours}} h",
+      "hoursMinutes": "{{hours}} h {{minutes}} min"
+    },
+    "layerHelp": {
+      "instructions": "Las instrucciones del espacio de trabajo y la memoria que NexQ ha guardado para él. Se envían con cada pregunta.",
+      "documents": "Notas escritas o pegadas y archivos adjuntos. Las pequeñas se envían completas con cada pregunta; las más grandes se buscan, como las carpetas.",
+      "conversation": "Los mensajes de este chat. No hay ninguno hasta la primera pregunta; los turnos recientes se envían tal cual y los más antiguos se condensan.",
+      "meetings": "Reuniones de este espacio de trabajo. Cuando todo cabe, se envían las transcripciones completas. Si no, cada pregunta lleva el resumen de las 10 reuniones más recientes y de las más antiguas que coinciden (un extracto breve de la transcripción para una reunión sin resumen), y se añaden los pasajes de las transcripciones que coinciden. Las reuniones marcadas como privadas no se envían nunca.",
+      "meetings_agent": "Reuniones de este espacio de trabajo. El agente empieza con una lista con su fecha y una línea de resumen, y abre por sí mismo las transcripciones completas cuando tu pregunta las necesita. Las reuniones marcadas como privadas no se envían nunca.",
+      "meetings_tools": "Reuniones de este espacio de trabajo. Cuando todo cabe, se envían las transcripciones completas. Si no, cada pregunta lleva el resumen de las 10 reuniones más recientes y de las más antiguas que coinciden, con los pasajes de las transcripciones que coinciden, y el modelo puede pedir más mientras responde. Las reuniones marcadas como privadas no se envían nunca.",
+      "folders": "Carpetas de tu PC, indexadas para poder buscar en ellas. Si todo cabe, se envían completas; si no, se buscan en cada pregunta y solo se envían los pasajes que coinciden.",
+      "folders_agent": "Carpetas de tu PC. El agente busca y lee sus archivos por sí mismo cuando tu pregunta lo necesita.",
+      "folders_tools": "Carpetas de tu PC, indexadas para poder buscar en ellas. Si todo cabe, se envían completas; si no, se envían los pasajes que coinciden y el modelo puede pedir que se abra un archivo mientras responde.",
+      "tools": "Herramientas conectadas, como servidores MCP. La IA usa una solo cuando una pregunta lo necesita; hasta entonces no añade nada al contexto."
+    }
+  }
+}

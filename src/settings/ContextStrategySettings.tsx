@@ -10,6 +10,9 @@ import {
   type GeminiCacheInfo,
 } from "../lib/ipc";
 import { showToast } from "../stores/toastStore";
+import { formatDateTime, formatNumber, formatTime, useT } from "../i18n";
+import { Button, SettingRow, Select, Tooltip } from "../ui";
+import { SettingsSection } from "./SettingsSection";
 import {
   Database,
   Cloud,
@@ -24,22 +27,16 @@ import {
   Loader2,
   CheckCircle2,
   AlertTriangle,
-  HelpCircle,
-  X,
-  Zap,
-  Target,
-  Gauge,
   FlameKindling,
 } from "lucide-react";
+import { TruncatedText } from "../ui/TruncatedText";
 
 // ─── Preset Definitions ───────────────────────────────────────────────────────
+// Names and descriptions are in the catalog under presets.<id>.
 const PRESETS = [
   {
     id: "fastest",
-    label: "Fastest",
     ms: "~10ms",
-    icon: Zap,
-    description: "Keyword-only search, no embedding needed at query time",
     config: {
       search_mode: "keyword",
       top_k: 3,
@@ -53,10 +50,7 @@ const PRESETS = [
   },
   {
     id: "faster",
-    label: "Faster",
     ms: "~80ms",
-    icon: Gauge,
-    description: "Hybrid search with small embedding model",
     config: {
       search_mode: "hybrid",
       top_k: 3,
@@ -70,10 +64,7 @@ const PRESETS = [
   },
   {
     id: "default",
-    label: "Default",
     ms: "~200ms",
-    icon: Target,
-    description: "Best balance of speed and accuracy",
     config: {
       search_mode: "hybrid",
       top_k: 5,
@@ -87,10 +78,7 @@ const PRESETS = [
   },
   {
     id: "accurate",
-    label: "Accurate",
     ms: "~350ms",
-    icon: Target,
-    description: "More results, finer chunks, better coverage",
     config: {
       search_mode: "hybrid",
       top_k: 10,
@@ -104,10 +92,7 @@ const PRESETS = [
   },
   {
     id: "most_accurate",
-    label: "Most Accurate",
     ms: "~600ms",
-    icon: Target,
-    description: "High-dimensional model, fine chunks, maximum context",
     config: {
       search_mode: "hybrid",
       top_k: 15,
@@ -136,130 +121,6 @@ function getActivePresetId(config: RagConfig): string | null {
   return null;
 }
 
-// ─── Help Content ─────────────────────────────────────────────────────────────
-const HELP: Record<string, { title: string; body: string }> = {
-  embedding_model: {
-    title: "Embedding Model",
-    body: `Converts documents and your query into vectors for semantic search. Runs locally via Ollama.
-
-• nomic-embed-text (768d) — best balance of quality and speed, ~150ms/query ✓ default
-• mxbai-embed-large (1024d) — highest quality embeddings, ~250ms/query, requires more RAM
-• all-minilm (384d) — fastest (~60ms/query), good for simple documents
-
-⚠ Changing model invalidates the entire index — full rebuild required.`,
-  },
-  top_k: {
-    title: "Results to Retrieve (top-K)",
-    body: `How many document chunks are injected into the LLM prompt alongside your question.
-
-• 3 chunks  → ~300–600 tokens context, fastest LLM response
-• 5 chunks  → ~600–1000 tokens, good balance ✓ default
-• 10 chunks → ~1200–2000 tokens, better coverage for multi-part questions
-• 15–20     → best for large documents with scattered information
-
-More chunks = higher LLM token cost + slightly longer generation time.
-Inference latency impact: ~+50ms per 5 additional chunks (LLM input).`,
-  },
-  search_mode: {
-    title: "Search Mode",
-    body: `How the top-K relevant chunks are found from the index:
-
-• Hybrid (recommended) — fuses semantic + keyword scores via RRF
-  Best quality, handles both vague ("explain their background") and
-  exact queries ("Agency: State of Michigan"). ~150–250ms search time.
-
-• Semantic Only — pure embedding similarity (cosine distance)
-  Good for conceptual/paraphrased questions. ~150–250ms.
-  Exact terms may not match if not semantically related.
-
-• Keyword Only — BM25 exact text matching (no embedding at query time)
-  Fastest: ~5–15ms search. Best for names, codes, exact phrases.
-  Fails for conceptual questions or paraphrasing.`,
-  },
-  chunk_size: {
-    title: "Chunk Size (tokens)",
-    body: `How many tokens each indexed document segment contains.
-
-• Small (128–256) — precise retrieval, more chunks, specific context
-  Good for Q&A on dense technical docs. More chunks = slightly slower search.
-
-• Medium (512) — good balance ✓ default
-  Works well for resumes, job descriptions, notes.
-
-• Large (1024–2048) — more narrative context per chunk, fewer total chunks
-  Good for prose documents. Risk: relevant detail buried inside large chunk.
-
-Latency impact at query time: minimal (cosine scan is O(n), ~1ms per 1000 chunks).
-Indexing time impact: smaller chunks = more embeddings = longer initial build.
-
-⚠ Requires full index rebuild after changing.`,
-  },
-  chunk_overlap: {
-    title: "Chunk Overlap (tokens)",
-    body: `How many tokens are repeated between adjacent chunks to avoid
-cutting sentences or ideas at boundaries.
-
-• 0       — no overlap, fastest indexing, may miss boundary context
-• 32–64   — recommended, prevents most boundary split issues ✓ default (64)
-• 128–256 — high continuity for narrative text, increases index size
-             and indexing time proportionally
-
-Example: with chunk_size=512 and overlap=64, every chunk shares
-64 tokens with the previous one, so a key sentence near a boundary
-appears in two chunks and is more likely to be retrieved.
-
-⚠ Requires full index rebuild after changing.`,
-  },
-  similarity_threshold: {
-    title: "Similarity Threshold",
-    body: `Minimum relevance score to include a chunk in results.
-
-IMPORTANT: This only meaningfully applies to Semantic Only mode.
-In Hybrid mode, scores are RRF-fused (max ~0.016) so setting this
-above 0.0 will filter ALL results. Keep at 0.0–0.1 for Hybrid.
-
-For Semantic Only (cosine similarity, range 0–1):
-• 0.0–0.1 — return everything (low quality bar)
-• 0.3     — filters weakly related chunks ✓ default for semantic
-• 0.5+    — strict, may miss some relevant content
-
-Accuracy impact: higher threshold = fewer but more precise results.
-Latency impact: none (filtering happens after search).`,
-  },
-  semantic_weight: {
-    title: "Semantic Weight (Hybrid mode)",
-    body: `In Hybrid mode, controls the balance between semantic and keyword
-scores during Reciprocal Rank Fusion (RRF).
-
-Formula: score = w_sem/(60+rank_sem) + (1-w_sem)/(60+rank_kw)
-
-• 0.3 — favor keyword matching (exact terms, names, IDs)
-• 0.7 — favor semantic understanding ✓ default
-• 1.0 — pure semantic (equivalent to Semantic Only mode)
-• 0.0 — pure keyword (equivalent to Keyword Only mode)
-
-Recommendation:
-• Technical docs with exact terms → 0.4–0.5
-• Narrative docs, resumes, essays → 0.7–0.8
-• Unknown content type → keep at 0.7
-
-Has no effect in Semantic Only or Keyword Only modes.`,
-  },
-  batch_size: {
-    title: "Embedding Batch Size",
-    body: `How many text chunks are sent to Ollama per embedding API call
-during the index build phase.
-
-• 8–16  — safe for low-memory machines (<4GB RAM)
-• 32    — good balance, ~2–3x faster than batch=8 ✓ default
-• 64    — fastest indexing, needs ~1–2GB extra RAM for the batch
-
-Does NOT affect search latency — only initial index build time.
-
-For 60 chunks at batch=32: ~2 Ollama calls vs ~8 calls at batch=8.`,
-  },
-};
-
 // ─── Default Config ───────────────────────────────────────────────────────────
 const DEFAULT_RAG_CONFIG: RagConfig = {
   enabled: true,
@@ -284,67 +145,35 @@ const MODEL_DIMS: Record<string, number> = {
 };
 
 const EMBEDDING_MODELS = [
-  { id: "nomic-embed-text", label: "nomic-embed-text (768d)", dims: 768 },
-  { id: "mxbai-embed-large", label: "mxbai-embed-large (1024d)", dims: 1024 },
-  { id: "all-minilm", label: "all-minilm (384d)", dims: 384 },
+  { value: "nomic-embed-text", label: "nomic-embed-text (768d)" },
+  { value: "mxbai-embed-large", label: "mxbai-embed-large (1024d)" },
+  { value: "all-minilm", label: "all-minilm (384d)" },
+];
+
+const TOP_K_VALUES = [3, 5, 7, 10, 15, 20];
+const BATCH_SIZES = [8, 16, 32, 64];
+const GEMINI_MODELS = ["gemini-2.0-flash-001", "gemini-1.5-flash-001", "gemini-1.5-pro-001"];
+const GEMINI_TTLS: Array<{ value: number; key: string }> = [
+  { value: 1800, key: "gemini.ttl.min30" },
+  { value: 3600, key: "gemini.ttl.hour1" },
+  { value: 7200, key: "gemini.ttl.hour2" },
+  { value: 86400, key: "gemini.ttl.hour24" },
 ];
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-function HelpButton({
-  id,
-  activeId,
-  onToggle,
-}: {
-  id: string;
-  activeId: string | null;
-  onToggle: (id: string | null) => void;
-}) {
-  const isOpen = activeId === id;
-  return (
-    <button
-      type="button"
-      onClick={(e) => { e.stopPropagation(); onToggle(isOpen ? null : id); }}
-      className={`inline-flex items-center justify-center rounded-full border transition-colors ${
-        isOpen
-          ? "border-primary/40 bg-primary/10 text-primary"
-          : "border-border/30 text-muted-foreground/60 hover:border-border/60 hover:text-muted-foreground"
-      } h-[18px] w-[18px]`}
-      title="Show explanation"
-    >
-      {isOpen ? <X className="h-2.5 w-2.5" /> : <HelpCircle className="h-2.5 w-2.5" />}
-    </button>
-  );
-}
-
-function HelpPanel({ id }: { id: string }) {
-  const content = HELP[id];
-  if (!content) return null;
-  return (
-    <div className="mt-2 rounded-lg border border-primary/20 bg-primary/5 px-3.5 py-3 space-y-1">
-      <p className="text-xs font-semibold text-primary/80">{content.title}</p>
-      <p className="text-xs text-muted-foreground leading-relaxed whitespace-pre-line">
-        {content.body}
-      </p>
-    </div>
-  );
-}
-
-function SectionHelp({ id, activeId, onToggle }: { id: string; activeId: string | null; onToggle: (id: string | null) => void }) {
-  return (
-    <div className="flex items-center gap-2">
-      <HelpButton id={id} activeId={activeId} onToggle={onToggle} />
-    </div>
-  );
-}
-
 function RebuildBadge({ show }: { show: boolean }) {
+  const t = useT("settings-context");
   if (!show) return null;
   return (
     <span className="rounded-full bg-amber-500/10 px-1.5 py-0.5 text-meta font-medium text-amber-500">
-      rebuild
+      {t("badge.rebuild")}
     </span>
   );
+}
+
+function OnlyBadge({ children }: { children: string }) {
+  return <span className="rounded-full bg-muted/60 px-1.5 py-0.5 text-meta text-muted-foreground/60">{children}</span>;
 }
 
 function formatBytes(bytes: number): string {
@@ -355,8 +184,57 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
+/** A slider with its current value above and its two ends below. */
+function RangeField({
+  id,
+  value,
+  min,
+  max,
+  step,
+  readout,
+  low,
+  high,
+  onChange,
+  onCommit,
+}: {
+  id: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  readout: string;
+  low: string;
+  high: string;
+  onChange: (v: number) => void;
+  onCommit: () => void;
+}) {
+  return (
+    <div>
+      <div className="mb-1 text-right font-mono text-xs text-muted-foreground">{readout}</div>
+      <input
+        id={id}
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        onMouseUp={onCommit}
+        onTouchEnd={onCommit}
+        onKeyUp={onCommit}
+        className="w-full accent-primary"
+      />
+      <div className="flex justify-between text-meta text-muted-foreground/60">
+        <span>{low}</span>
+        <span>{high}</span>
+      </div>
+    </div>
+  );
+}
+
 // ─── Main Component ───────────────────────────────────────────────────────────
 export function ContextStrategySettings() {
+  const t = useT("settings-context");
   const contextStrategy = useConfigStore((s) => s.contextStrategy);
   const setContextStrategy = useConfigStore((s) => s.setContextStrategy);
 
@@ -383,7 +261,6 @@ export function ContextStrategySettings() {
   const [confirmClear, setConfirmClear] = useState(false);
   const [confirmRebuild, setConfirmRebuild] = useState(false);
   const [localConfig, setLocalConfig] = useState<RagConfig>(DEFAULT_RAG_CONFIG);
-  const [openHelp, setOpenHelp] = useState<string | null>(null);
 
   useRagEvents();
 
@@ -488,10 +365,6 @@ export function ContextStrategySettings() {
     saveRagConfig(config);
   };
 
-  const toggleHelp = useCallback((id: string | null) => {
-    setOpenHelp((prev) => (prev === id ? null : id));
-  }, []);
-
   const selectedModelAvailable = ollamaStatus?.connected
     ? ollamaStatus.models.some(
         (m) =>
@@ -503,111 +376,125 @@ export function ContextStrategySettings() {
   const totalChunks = indexStatus?.total_chunks ?? 0;
   const hasIndex = totalChunks > 0;
   const activePresetId = getActivePresetId(localConfig);
+  const pullPercent =
+    pullProgress && pullProgress.total > 0 ? Math.round((pullProgress.completed / pullProgress.total) * 100) : null;
+
+  const strategyCard = (active: boolean, tone: "primary" | "orange") =>
+    `relative flex flex-col items-start rounded-xl border p-4 text-left transition-all duration-150 ui-focus outline-none ${
+      active
+        ? tone === "primary"
+          ? "border-primary bg-primary/5 ring-1 ring-primary/20"
+          : "border-orange-400/60 bg-orange-400/5 ring-1 ring-orange-400/20"
+        : "border-border/50 hover:border-border hover:bg-accent/50"
+    }`;
 
   return (
     <div className="space-y-6">
       {/* ── Strategy Selector ── */}
-      <div className="grid grid-cols-2 gap-3">
-        <button
-          onClick={() => handleStrategyChange("local_rag")}
-          className={`relative flex flex-col items-start rounded-xl border p-4 text-left transition-all duration-150 ${
-            contextStrategy === "local_rag"
-              ? "border-primary bg-primary/5 ring-1 ring-primary/20"
-              : "border-border/50 hover:border-border hover:bg-accent/50"
-          }`}
+      <SettingsSection>
+        <SettingRow
+          label={t("strategy.label")}
+          description={t("strategy.description")}
+          help={{ body: t("strategy.help") }}
+          layout="stacked"
         >
-          <div className="flex items-center gap-2">
-            <Database className="h-4 w-4 text-primary" />
-            <span className="text-sm font-medium text-foreground">Local RAG</span>
-          </div>
-          <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed">
-            Embed documents locally via Ollama, hybrid semantic+keyword search
-          </p>
-        </button>
+          <div role="radiogroup" aria-label={t("strategy.label")} className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={contextStrategy === "local_rag"}
+              onClick={() => handleStrategyChange("local_rag")}
+              className={strategyCard(contextStrategy === "local_rag", "primary")}
+            >
+              <div className="flex items-center gap-2">
+                <Database className="h-4 w-4 text-primary" />
+                <span className="text-sm font-medium text-foreground">{t("strategy.localRag.title")}</span>
+              </div>
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{t("strategy.localRag.description")}</p>
+            </button>
 
-        <button
-          onClick={() => handleStrategyChange("gemini_cache")}
-          className={`relative flex flex-col items-start rounded-xl border p-4 text-left transition-all duration-150 ${
-            contextStrategy === "gemini_cache"
-              ? "border-orange-400/60 bg-orange-400/5 ring-1 ring-orange-400/20"
-              : "border-border/50 hover:border-border hover:bg-accent/50"
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            <Cloud className="h-4 w-4 text-orange-400" />
-            <span className="text-sm font-medium text-foreground">Gemini Context Cache</span>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={contextStrategy === "gemini_cache"}
+              onClick={() => handleStrategyChange("gemini_cache")}
+              className={strategyCard(contextStrategy === "gemini_cache", "orange")}
+            >
+              <div className="flex items-center gap-2">
+                <Cloud className="h-4 w-4 text-orange-400" />
+                <span className="text-sm font-medium text-foreground">{t("strategy.geminiCache.title")}</span>
+              </div>
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{t("strategy.geminiCache.description")}</p>
+            </button>
           </div>
-          <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed">
-            Cache docs in Gemini once — skip local embedding entirely
-          </p>
-        </button>
-      </div>
+        </SettingRow>
+      </SettingsSection>
 
       {contextStrategy === "local_rag" && (
         <>
           {/* ── Quick Presets ── */}
-          <div className="rounded-xl border border-border/30 bg-card/50 p-4">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-semibold text-primary/80">Quick Presets</h3>
-              <p className="text-meta text-muted-foreground/60">
-                Expected search latency per query
-              </p>
-            </div>
-            <div className="grid grid-cols-5 gap-2">
-              {PRESETS.map((preset) => {
-                const isActive = activePresetId === preset.id;
-                return (
-                  <button
-                    key={preset.id}
-                    onClick={() => applyPreset(preset)}
-                    title={preset.description}
-                    className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-2.5 text-center transition-all ${
-                      isActive
-                        ? "border-primary bg-primary/10 ring-1 ring-primary/20"
-                        : "border-border/30 bg-background hover:border-border/60 hover:bg-accent/40"
-                    }`}
-                  >
-                    <span className={`text-xs font-semibold ${isActive ? "text-primary" : "text-foreground"}`}>
-                      {preset.label}
-                    </span>
-                    <span className={`rounded-full px-1.5 py-0.5 text-meta font-medium font-mono ${
-                      isActive ? "bg-primary/20 text-primary" : "bg-muted/50 text-muted-foreground"
-                    }`}>
-                      {preset.ms}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <p className="mt-2.5 text-meta text-muted-foreground/70 leading-relaxed">
-              Latency = query embedding + chunk search. Fastest uses keyword-only (no embedding).
-              Accurate presets produce smaller chunks and retrieve more — requires index rebuild.
-            </p>
-          </div>
+          <SettingsSection title={t("presets.title")} description={t("presets.subtitle")}>
+            <SettingRow
+              label={t("presets.label")}
+              help={{ body: t("presets.help"), defaultValue: t("presets.default.label") }}
+              layout="stacked"
+            >
+              <div>
+                <div role="group" aria-label={t("presets.label")} className="grid grid-cols-5 gap-2">
+                  {PRESETS.map((preset) => {
+                    const isActive = activePresetId === preset.id;
+                    return (
+                      <Tooltip key={preset.id} content={t(`presets.${preset.id}.description`)}>
+                        <button
+                          type="button"
+                          aria-pressed={isActive}
+                          onClick={() => applyPreset(preset)}
+                          className={`ui-focus flex flex-col items-center gap-1 rounded-lg border px-2 py-2.5 text-center outline-none transition-all ${
+                            isActive
+                              ? "border-primary bg-primary/10 ring-1 ring-primary/20"
+                              : "border-border/30 bg-background hover:border-border/60 hover:bg-accent/40"
+                          }`}
+                        >
+                          <span className={`text-xs font-semibold ${isActive ? "text-primary" : "text-foreground"}`}>
+                            {t(`presets.${preset.id}.label`)}
+                          </span>
+                          <span
+                            className={`rounded-full px-1.5 py-0.5 font-mono text-meta font-medium ${
+                              isActive ? "bg-primary/20 text-primary" : "bg-muted/50 text-muted-foreground"
+                            }`}
+                          >
+                            {preset.ms}
+                          </span>
+                        </button>
+                      </Tooltip>
+                    );
+                  })}
+                </div>
+                <p className="mt-2.5 text-meta leading-relaxed text-muted-foreground/70">{t("presets.note")}</p>
+              </div>
+            </SettingRow>
+          </SettingsSection>
 
           {/* ── Connection ── */}
-          <div className="rounded-xl border border-border/30 bg-card/50 p-5">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-semibold text-primary/80">Connection</h3>
-            </div>
-            <div className="space-y-4">
-              {/* Ollama status */}
+          <SettingsSection title={t("connection.title")}>
+            {/* Ollama status */}
+            <div className="space-y-2">
               <div className="flex items-center gap-3">
                 {ollamaStatus?.connected ? (
                   <>
                     <div className="h-2.5 w-2.5 rounded-full bg-success" />
                     <Wifi className="h-3.5 w-3.5 text-success" />
-                    <span className="text-xs text-success">Ollama Connected</span>
+                    <span className="text-xs text-success">{t("connection.connected")}</span>
                     <span className="text-meta text-muted-foreground">
-                      ({ollamaStatus.models.length} model{ollamaStatus.models.length !== 1 ? "s" : ""})
+                      {t("connection.models", { count: ollamaStatus.models.length })}
                     </span>
                   </>
                 ) : (
                   <>
                     <div className="h-2.5 w-2.5 rounded-full bg-red-500" />
                     <WifiOff className="h-3.5 w-3.5 text-red-500" />
-                    <span className="text-xs text-red-500">Ollama Disconnected</span>
-                    <span className="text-meta text-muted-foreground/60">— start Ollama to use embedding</span>
+                    <span className="text-xs text-red-500">{t("connection.disconnected")}</span>
+                    <span className="text-meta text-muted-foreground/60">{t("connection.startOllama")}</span>
                   </>
                 )}
               </div>
@@ -617,184 +504,157 @@ export function ContextStrategySettings() {
                   {selectedModelAvailable ? (
                     <>
                       <CheckCircle2 className="h-3.5 w-3.5 text-success" />
-                      <span className="text-success">{localConfig.embedding_model} available</span>
+                      <span className="text-success">{t("connection.modelAvailable", { model: localConfig.embedding_model })}</span>
                     </>
                   ) : (
                     <>
                       <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
-                      <span className="text-amber-500">
-                        {localConfig.embedding_model} not found — pull it below
-                      </span>
+                      <span className="text-amber-500">{t("connection.modelMissing", { model: localConfig.embedding_model })}</span>
                     </>
                   )}
                 </div>
               )}
+            </div>
 
-              {/* Embedding model */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-                    Embedding Model
-                    <HelpButton id="embedding_model" activeId={openHelp} onToggle={toggleHelp} />
-                  </label>
-                  <RebuildBadge show={hasIndex && localConfig.embedding_model !== (ragConfig?.embedding_model ?? "nomic-embed-text")} />
-                </div>
-                {openHelp === "embedding_model" && <HelpPanel id="embedding_model" />}
-                <select
-                  value={localConfig.embedding_model}
-                  onChange={(e) => handleSelectChange("embedding_model", e.target.value)}
-                  className="w-full rounded-lg border border-border/50 bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20 mt-1.5"
-                >
-                  {EMBEDDING_MODELS.map((m) => (
-                    <option key={m.id} value={m.id}>{m.label}</option>
-                  ))}
-                </select>
-              </div>
+            <SettingRow
+              label={t("connection.embeddingModel.label")}
+              description={
+                hasIndex && localConfig.embedding_model !== (ragConfig?.embedding_model ?? "nomic-embed-text") ? (
+                  <RebuildBadge show />
+                ) : undefined
+              }
+              help={{ term: "embeddings", body: t("connection.embeddingModel.help"), defaultValue: "nomic-embed-text (768d)" }}
+            >
+              <Select
+                value={localConfig.embedding_model}
+                onChange={(v) => handleSelectChange("embedding_model", v)}
+                options={EMBEDDING_MODELS}
+                label={t("connection.embeddingModel.label")}
+                className="w-56"
+              />
+            </SettingRow>
 
-              {/* Buttons */}
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={checkOllamaStatus}
-                  disabled={isCheckingConnection}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border/50 bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {isCheckingConnection ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wifi className="h-3.5 w-3.5" />}
-                  Test Connection
-                </button>
-                <button
-                  onClick={() => pullModel(localConfig.embedding_model)}
-                  disabled={isPullingModel}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border/50 bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {isPullingModel ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-                  {isPullingModel ? "Pulling..." : "Pull Model"}
-                </button>
-              </div>
+            <SettingRow
+              label={t("connection.test.label")}
+              description={t("connection.test.description")}
+              help={{ body: t("connection.test.help") }}
+            >
+              <Button onClick={checkOllamaStatus} disabled={isCheckingConnection}>
+                {isCheckingConnection ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wifi className="h-3.5 w-3.5" />}
+                {t("connection.test.button")}
+              </Button>
+            </SettingRow>
 
-              {isPullingModel && (
-                <div className="space-y-1.5 rounded-lg border border-border/20 bg-background/50 p-3">
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span className="flex items-center gap-1.5">
-                      <Loader2 className="h-3 w-3 animate-spin text-primary" />
-                      {pullProgress?.status || "Connecting..."}
-                    </span>
-                    {pullProgress && pullProgress.total > 0 && (
-                      <span className="font-mono">
-                        {Math.round((pullProgress.completed / pullProgress.total) * 100)}%
-                        <span className="text-muted-foreground/70 ml-1">
-                          ({formatBytes(pullProgress.completed)} / {formatBytes(pullProgress.total)})
-                        </span>
-                      </span>
-                    )}
-                  </div>
+            <SettingRow
+              label={t("connection.pull.label")}
+              description={t("connection.pull.description")}
+              help={{ body: t("connection.pull.help") }}
+            >
+              <Button onClick={() => pullModel(localConfig.embedding_model)} disabled={isPullingModel}>
+                {isPullingModel ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                {isPullingModel ? t("connection.pull.pulling") : t("connection.pull.button")}
+              </Button>
+            </SettingRow>
+
+            {isPullingModel && (
+              <div className="space-y-1.5 rounded-lg border border-border/20 bg-background/50 p-3">
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span className="flex items-center gap-1.5">
+                    <Loader2 className="h-3 w-3 animate-spin text-primary" />
+                    {pullProgress?.status || t("connection.pull.connecting")}
+                  </span>
                   {pullProgress && pullProgress.total > 0 && (
-                    <div className="h-1.5 rounded-full bg-muted/40">
-                      <div
-                        className="h-full rounded-full bg-primary transition-all"
-                        style={{ width: `${Math.round((pullProgress.completed / pullProgress.total) * 100)}%` }}
-                      />
-                    </div>
+                    <span className="font-mono">
+                      {pullPercent}%
+                      <span className="ml-1 text-muted-foreground/70">
+                        ({formatBytes(pullProgress.completed)} / {formatBytes(pullProgress.total)})
+                      </span>
+                    </span>
                   )}
                 </div>
-              )}
-            </div>
-          </div>
+                {pullProgress && pullProgress.total > 0 && (
+                  <div className="h-1.5 rounded-full bg-muted/40">
+                    <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${pullPercent}%` }} />
+                  </div>
+                )}
+              </div>
+            )}
+          </SettingsSection>
 
           {/* ── Search Settings ── */}
-          <div className="rounded-xl border border-border/30 bg-card/50 p-5">
-            <h3 className="mb-3 text-sm font-semibold text-primary/80">Search Settings</h3>
-            <div className="grid grid-cols-2 gap-4">
-              {/* top-K */}
-              <div>
-                <div className="flex items-center gap-1.5 mb-1.5">
-                  <label className="text-xs font-medium text-foreground">
-                    Results to Retrieve (top-K)
-                  </label>
-                  <HelpButton id="top_k" activeId={openHelp} onToggle={toggleHelp} />
-                </div>
-                {openHelp === "top_k" && (
-                  <div className="col-span-2 mb-2"><HelpPanel id="top_k" /></div>
-                )}
-                <select
-                  value={localConfig.top_k}
-                  onChange={(e) => handleSelectChange("top_k", Number(e.target.value))}
-                  className="w-full rounded-lg border border-border/50 bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20"
-                >
-                  {[3, 5, 7, 10, 15, 20].map((v) => (
-                    <option key={v} value={v}>{v} chunks</option>
-                  ))}
-                </select>
-              </div>
+          <SettingsSection title={t("search.title")}>
+            <SettingRow
+              label={t("search.topK.label")}
+              help={{ term: "tokens", body: t("search.topK.help"), defaultValue: t("search.topK.option", { count: 5 }) }}
+            >
+              <Select
+                value={String(localConfig.top_k)}
+                onChange={(v) => handleSelectChange("top_k", Number(v))}
+                options={TOP_K_VALUES.map((v) => ({ value: String(v), label: t("search.topK.option", { count: v }) }))}
+                label={t("search.topK.label")}
+                className="w-40"
+              />
+            </SettingRow>
 
-              {/* Search mode */}
-              <div>
-                <div className="flex items-center gap-1.5 mb-1.5">
-                  <label className="text-xs font-medium text-foreground">Search Mode</label>
-                  <HelpButton id="search_mode" activeId={openHelp} onToggle={toggleHelp} />
-                </div>
-                <select
-                  value={localConfig.search_mode}
-                  onChange={(e) => handleSelectChange("search_mode", e.target.value)}
-                  className="w-full rounded-lg border border-border/50 bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20"
-                >
-                  <option value="hybrid">Hybrid (recommended)</option>
-                  <option value="semantic">Semantic Only</option>
-                  <option value="keyword">Keyword Only (fastest)</option>
-                </select>
-              </div>
-            </div>
-            {/* Help panels for search settings (full width) */}
-            {openHelp === "search_mode" && <div className="mt-3"><HelpPanel id="search_mode" /></div>}
-          </div>
+            <SettingRow
+              label={t("search.mode.label")}
+              help={{ body: t("search.mode.help"), defaultValue: t("search.mode.hybrid") }}
+            >
+              <Select
+                value={localConfig.search_mode}
+                onChange={(v) => handleSelectChange("search_mode", v)}
+                options={[
+                  { value: "hybrid", label: t("search.mode.hybrid") },
+                  { value: "semantic", label: t("search.mode.semantic") },
+                  { value: "keyword", label: t("search.mode.keyword") },
+                ]}
+                label={t("search.mode.label")}
+                className="w-56"
+              />
+            </SettingRow>
+          </SettingsSection>
 
           {/* ── Index Status ── */}
-          <div className={`rounded-xl border bg-card/50 p-5 ${
-            indexStale ? "border-amber-500/40 ring-1 ring-amber-500/10" : "border-border/30"
-          }`}>
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-semibold text-primary/80">Index Status</h3>
-              {indexStale && (
+          <SettingsSection
+            title={t("index.title")}
+            className={indexStale ? "border-amber-500/40 ring-1 ring-amber-500/10" : undefined}
+            action={
+              indexStale ? (
                 <div className="flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2.5 py-1 text-meta font-medium text-amber-500">
                   <AlertTriangle className="h-3 w-3" />
-                  Settings Changed — Rebuild Required
+                  {t("index.stale")}
                 </div>
-              )}
-            </div>
-
+              ) : undefined
+            }
+          >
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="rounded-lg bg-accent/20 px-3 py-2.5">
-                <span className="text-muted-foreground">Files indexed</span>
+                <span className="text-muted-foreground">{t("index.files")}</span>
                 <p className="mt-0.5 text-sm font-medium text-foreground">
                   {indexStatus?.indexed_files ?? 0} / {indexStatus?.total_files ?? 0}
                 </p>
               </div>
               <div className="rounded-lg bg-accent/20 px-3 py-2.5">
-                <span className="text-muted-foreground">Total chunks</span>
+                <span className="text-muted-foreground">{t("index.chunks")}</span>
+                <p className="mt-0.5 text-sm font-medium text-foreground">{indexStatus?.total_chunks ?? 0}</p>
+              </div>
+              <div className="rounded-lg bg-accent/20 px-3 py-2.5">
+                <span className="text-muted-foreground">{t("index.tokens")}</span>
                 <p className="mt-0.5 text-sm font-medium text-foreground">
-                  {indexStatus?.total_chunks ?? 0}
+                  {indexStatus?.total_tokens ? t("index.tokensValue", { k: formatNumber(Math.round(indexStatus.total_tokens / 1000)) }) : "0"}
                 </p>
               </div>
               <div className="rounded-lg bg-accent/20 px-3 py-2.5">
-                <span className="text-muted-foreground">Total tokens</span>
-                <p className="mt-0.5 text-sm font-medium text-foreground">
-                  {indexStatus?.total_tokens ? `~${Math.round(indexStatus.total_tokens / 1000)}k` : "0"}
-                </p>
-              </div>
-              <div className="rounded-lg bg-accent/20 px-3 py-2.5">
-                <span className="text-muted-foreground">Last indexed</span>
-                <p className="mt-0.5 text-sm font-medium text-foreground truncate">
-                  {indexStatus?.last_indexed_at
-                    ? new Date(indexStatus.last_indexed_at).toLocaleString()
-                    : "Never"}
-                </p>
+                <span className="text-muted-foreground">{t("index.lastIndexed")}</span>
+                <TruncatedText as="p" text={indexStatus?.last_indexed_at ? formatDateTime(indexStatus.last_indexed_at) : t("index.never")} className="mt-0.5 text-sm font-medium text-foreground" />
               </div>
             </div>
 
             {isIndexing && indexProgress && (
-              <div className="mt-3 space-y-1.5">
+              <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                   <span>{indexProgress.status}</span>
-                  <span>{indexProgress.filesDone}/{indexProgress.filesTotal} files</span>
+                  <span>{t("index.progress", { done: indexProgress.filesDone, total: indexProgress.filesTotal })}</span>
                 </div>
                 <div className="h-1.5 rounded-full bg-muted/40">
                   <div
@@ -809,203 +669,206 @@ export function ContextStrategySettings() {
               </div>
             )}
 
-            <div className="mt-4 flex items-center gap-2">
-              <button
+            <SettingRow
+              label={t("index.build.label")}
+              description={t("index.build.description")}
+              help={{ body: t("index.build.help") }}
+            >
+              <Button
                 onClick={handleRebuild}
                 disabled={isIndexing}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                  indexStale
-                    ? "border-amber-500/40 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20"
-                    : "border-border/50 bg-background text-foreground hover:bg-accent"
-                }`}
+                className={indexStale ? "!bg-amber-500/10 !text-amber-400 hover:!bg-amber-500/20" : undefined}
               >
                 {isIndexing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
-                {confirmRebuild ? "Confirm Rebuild" : indexStale ? "Rebuild Required" : hasIndex ? "Rebuild Index" : "Build Index"}
-              </button>
-              <button
+                {confirmRebuild
+                  ? t("index.build.confirm")
+                  : indexStale
+                    ? t("index.build.required")
+                    : hasIndex
+                      ? t("index.build.rebuild")
+                      : t("index.build.build")}
+              </Button>
+            </SettingRow>
+
+            <SettingRow
+              label={t("index.clear.label")}
+              description={t("index.clear.description")}
+              help={{ body: t("index.clear.help") }}
+            >
+              <Button
                 onClick={handleClearIndex}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-4 py-2 text-sm font-medium transition-colors ${
-                  confirmClear
-                    ? "border-destructive/50 bg-destructive/10 text-destructive hover:bg-destructive/20"
-                    : "border-border/50 bg-background text-foreground hover:bg-accent"
-                }`}
+                variant={confirmClear ? "danger" : "quiet"}
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                {confirmClear ? "Confirm Clear" : "Clear Index"}
-              </button>
-            </div>
-          </div>
+                {confirmClear ? t("index.clear.confirm") : t("index.clear.button")}
+              </Button>
+            </SettingRow>
+          </SettingsSection>
 
           {/* ── Advanced Settings ── */}
-          <div className="rounded-xl border border-border/30 bg-card/50">
-            <button
-              onClick={() => setAdvancedOpen(!advancedOpen)}
-              className="flex w-full items-center justify-between px-5 py-3.5 text-sm font-semibold text-primary/80 transition-colors hover:bg-accent/20"
-            >
-              <span>Advanced Settings</span>
-              {advancedOpen
-                ? <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                : <ChevronRight className="h-4 w-4 text-muted-foreground" />
-              }
-            </button>
+          <section className="rounded-xl border border-border/30 bg-card/50">
+            <Tooltip content={t("advanced.help")}>
+              <button
+                type="button"
+                aria-expanded={advancedOpen}
+                onClick={() => setAdvancedOpen(!advancedOpen)}
+                className="ui-focus flex w-full items-center justify-between rounded-xl px-5 py-3.5 text-sm font-semibold text-primary/80 outline-none transition-colors hover:bg-accent/20"
+              >
+                <span>{t("advanced.title")}</span>
+                {advancedOpen
+                  ? <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                  : <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                }
+              </button>
+            </Tooltip>
 
             {advancedOpen && (
-              <div className="border-t border-border/20 px-5 py-4 space-y-5">
-
-                {/* Chunk Size */}
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-medium text-foreground flex items-center gap-1.5">
-                      Chunk Size
-                      <HelpButton id="chunk_size" activeId={openHelp} onToggle={toggleHelp} />
-                      <RebuildBadge show={hasIndex && localConfig.chunk_size !== (ragConfig?.chunk_size ?? 512)} />
-                    </label>
-                    <span className="text-xs text-muted-foreground font-mono">{localConfig.chunk_size} tokens</span>
-                  </div>
-                  {openHelp === "chunk_size" && <HelpPanel id="chunk_size" />}
-                  <input
-                    type="range" min={128} max={2048} step={64}
-                    value={localConfig.chunk_size}
-                    onChange={(e) => updateField("chunk_size", Number(e.target.value))}
-                    onMouseUp={handleFieldBlur} onTouchEnd={handleFieldBlur}
-                    className="w-full accent-primary mt-1.5"
-                  />
-                  <div className="flex justify-between text-meta text-muted-foreground/60">
-                    <span>128 — precise</span><span>2048 — broad</span>
-                  </div>
-                </div>
-
-                {/* Chunk Overlap */}
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-medium text-foreground flex items-center gap-1.5">
-                      Chunk Overlap
-                      <HelpButton id="chunk_overlap" activeId={openHelp} onToggle={toggleHelp} />
-                      <RebuildBadge show={hasIndex && localConfig.chunk_overlap !== (ragConfig?.chunk_overlap ?? 64)} />
-                    </label>
-                    <span className="text-xs text-muted-foreground font-mono">{localConfig.chunk_overlap} tokens</span>
-                  </div>
-                  {openHelp === "chunk_overlap" && <HelpPanel id="chunk_overlap" />}
-                  <input
-                    type="range" min={0} max={512} step={16}
-                    value={localConfig.chunk_overlap}
-                    onChange={(e) => updateField("chunk_overlap", Number(e.target.value))}
-                    onMouseUp={handleFieldBlur} onTouchEnd={handleFieldBlur}
-                    className="w-full accent-primary mt-1.5"
-                  />
-                  <div className="flex justify-between text-meta text-muted-foreground/60">
-                    <span>0 — no overlap</span><span>512 — max continuity</span>
-                  </div>
-                </div>
-
-                {/* Similarity Threshold */}
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-medium text-foreground flex items-center gap-1.5">
-                      Similarity Threshold
-                      <HelpButton id="similarity_threshold" activeId={openHelp} onToggle={toggleHelp} />
-                      {localConfig.search_mode !== "semantic" && (
-                        <span className="rounded-full bg-muted/60 px-1.5 py-0.5 text-meta text-muted-foreground/60">
-                          semantic only
-                        </span>
-                      )}
-                    </label>
-                    <span className="text-xs text-muted-foreground font-mono">{localConfig.similarity_threshold.toFixed(2)}</span>
-                  </div>
-                  {openHelp === "similarity_threshold" && <HelpPanel id="similarity_threshold" />}
-                  <input
-                    type="range" min={0} max={0.9} step={0.05}
-                    value={localConfig.similarity_threshold}
-                    onChange={(e) => updateField("similarity_threshold", Number(e.target.value))}
-                    onMouseUp={handleFieldBlur} onTouchEnd={handleFieldBlur}
-                    className="w-full accent-primary mt-1.5"
-                  />
-                  <div className="flex justify-between text-meta text-muted-foreground/60">
-                    <span>0.0 — include all</span><span>0.9 — strict</span>
-                  </div>
-                </div>
-
-                {/* Semantic Weight */}
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-medium text-foreground flex items-center gap-1.5">
-                      Semantic Weight
-                      <HelpButton id="semantic_weight" activeId={openHelp} onToggle={toggleHelp} />
-                      {localConfig.search_mode !== "hybrid" && (
-                        <span className="rounded-full bg-muted/60 px-1.5 py-0.5 text-meta text-muted-foreground/60">
-                          hybrid only
-                        </span>
-                      )}
-                    </label>
-                    <span className="text-xs text-muted-foreground font-mono">
-                      {Math.round(localConfig.semantic_weight * 100)}% semantic / {Math.round((1 - localConfig.semantic_weight) * 100)}% keyword
-                    </span>
-                  </div>
-                  {openHelp === "semantic_weight" && <HelpPanel id="semantic_weight" />}
-                  <input
-                    type="range" min={0} max={1} step={0.05}
-                    value={localConfig.semantic_weight}
-                    onChange={(e) => updateField("semantic_weight", Number(e.target.value))}
-                    onMouseUp={handleFieldBlur} onTouchEnd={handleFieldBlur}
-                    className="w-full accent-primary mt-1.5"
-                  />
-                  <div className="flex justify-between text-meta text-muted-foreground/60">
-                    <span>0.0 — keyword</span><span>1.0 — semantic</span>
-                  </div>
-                </div>
-
-                {/* Ollama URL */}
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-foreground">
-                    Ollama URL
-                  </label>
-                  <input
-                    type="text"
-                    value={localConfig.ollama_url}
-                    onChange={(e) => updateField("ollama_url", e.target.value)}
-                    onBlur={handleFieldBlur}
-                    placeholder="http://localhost:11434"
-                    className="w-full rounded-lg border border-border/50 bg-background px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/50 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20"
-                  />
-                </div>
-
-                {/* Batch Size */}
-                <div>
-                  <div className="flex items-center gap-1.5 mb-1.5">
-                    <label className="text-xs font-medium text-foreground">Batch Size</label>
-                    <HelpButton id="batch_size" activeId={openHelp} onToggle={toggleHelp} />
-                  </div>
-                  {openHelp === "batch_size" && <HelpPanel id="batch_size" />}
-                  <select
-                    value={localConfig.batch_size}
-                    onChange={(e) => handleSelectChange("batch_size", Number(e.target.value))}
-                    className="w-full rounded-lg border border-border/50 bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20 mt-1"
-                  >
-                    {[8, 16, 32, 64].map((v) => (
-                      <option key={v} value={v}>{v} chunks/request</option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Reset */}
-                <button
-                  onClick={handleResetDefaults}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border/50 bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+              <div className="divide-y divide-border/20 border-t border-border/20 px-5 [&>*]:py-3">
+                <SettingRow
+                  label={t("advanced.chunkSize.label")}
+                  description={
+                    hasIndex && localConfig.chunk_size !== (ragConfig?.chunk_size ?? 512) ? <RebuildBadge show /> : undefined
+                  }
+                  help={{ term: "tokens", body: t("advanced.chunkSize.help"), defaultValue: t("advanced.tokens", { count: 512 }) }}
+                  layout="stacked"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Reset to Defaults
-                </button>
+                  {({ controlId }) => (
+                    <RangeField
+                      id={controlId}
+                      value={localConfig.chunk_size}
+                      min={128}
+                      max={2048}
+                      step={64}
+                      readout={t("advanced.tokens", { count: localConfig.chunk_size })}
+                      low={t("advanced.chunkSize.low")}
+                      high={t("advanced.chunkSize.high")}
+                      onChange={(v) => updateField("chunk_size", v)}
+                      onCommit={handleFieldBlur}
+                    />
+                  )}
+                </SettingRow>
+
+                <SettingRow
+                  label={t("advanced.overlap.label")}
+                  description={
+                    hasIndex && localConfig.chunk_overlap !== (ragConfig?.chunk_overlap ?? 64) ? <RebuildBadge show /> : undefined
+                  }
+                  help={{ body: t("advanced.overlap.help"), defaultValue: t("advanced.tokens", { count: 64 }) }}
+                  layout="stacked"
+                >
+                  {({ controlId }) => (
+                    <RangeField
+                      id={controlId}
+                      value={localConfig.chunk_overlap}
+                      min={0}
+                      max={512}
+                      step={16}
+                      readout={t("advanced.tokens", { count: localConfig.chunk_overlap })}
+                      low={t("advanced.overlap.low")}
+                      high={t("advanced.overlap.high")}
+                      onChange={(v) => updateField("chunk_overlap", v)}
+                      onCommit={handleFieldBlur}
+                    />
+                  )}
+                </SettingRow>
+
+                <SettingRow
+                  label={t("advanced.threshold.label")}
+                  description={localConfig.search_mode !== "semantic" ? <OnlyBadge>{t("advanced.threshold.only")}</OnlyBadge> : undefined}
+                  help={{ body: t("advanced.threshold.help"), defaultValue: "0.30" }}
+                  layout="stacked"
+                >
+                  {({ controlId }) => (
+                    <RangeField
+                      id={controlId}
+                      value={localConfig.similarity_threshold}
+                      min={0}
+                      max={0.9}
+                      step={0.05}
+                      readout={localConfig.similarity_threshold.toFixed(2)}
+                      low={t("advanced.threshold.low")}
+                      high={t("advanced.threshold.high")}
+                      onChange={(v) => updateField("similarity_threshold", v)}
+                      onCommit={handleFieldBlur}
+                    />
+                  )}
+                </SettingRow>
+
+                <SettingRow
+                  label={t("advanced.weight.label")}
+                  description={localConfig.search_mode !== "hybrid" ? <OnlyBadge>{t("advanced.weight.only")}</OnlyBadge> : undefined}
+                  help={{ body: t("advanced.weight.help"), defaultValue: t("advanced.weight.readout", { semantic: 70, keyword: 30 }) }}
+                  layout="stacked"
+                >
+                  {({ controlId }) => (
+                    <RangeField
+                      id={controlId}
+                      value={localConfig.semantic_weight}
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      readout={t("advanced.weight.readout", {
+                        semantic: Math.round(localConfig.semantic_weight * 100),
+                        keyword: Math.round((1 - localConfig.semantic_weight) * 100),
+                      })}
+                      low={t("advanced.weight.low")}
+                      high={t("advanced.weight.high")}
+                      onChange={(v) => updateField("semantic_weight", v)}
+                      onCommit={handleFieldBlur}
+                    />
+                  )}
+                </SettingRow>
+
+                <SettingRow
+                  label={t("advanced.url.label")}
+                  help={{ body: t("advanced.url.help"), defaultValue: "http://localhost:11434" }}
+                  layout="stacked"
+                >
+                  {({ controlId }) => (
+                    <input
+                      id={controlId}
+                      type="text"
+                      value={localConfig.ollama_url}
+                      onChange={(e) => updateField("ollama_url", e.target.value)}
+                      onBlur={handleFieldBlur}
+                      placeholder="http://localhost:11434"
+                      className="ui-field ui-focus w-full rounded-lg px-3.5 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground/50"
+                    />
+                  )}
+                </SettingRow>
+
+                <SettingRow
+                  label={t("advanced.batch.label")}
+                  help={{ body: t("advanced.batch.help"), defaultValue: t("advanced.batch.option", { count: 32 }) }}
+                >
+                  <Select
+                    value={String(localConfig.batch_size)}
+                    onChange={(v) => handleSelectChange("batch_size", Number(v))}
+                    options={BATCH_SIZES.map((v) => ({ value: String(v), label: t("advanced.batch.option", { count: v }) }))}
+                    label={t("advanced.batch.label")}
+                    className="w-48"
+                  />
+                </SettingRow>
+
+                <SettingRow
+                  label={t("advanced.reset.label")}
+                  description={t("advanced.reset.description")}
+                  help={{ body: t("advanced.reset.help") }}
+                >
+                  <Button onClick={handleResetDefaults}>
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    {t("advanced.reset.button")}
+                  </Button>
+                </SettingRow>
               </div>
             )}
-          </div>
+          </section>
 
           {/* ── How it works during meetings ── */}
           <div className="rounded-xl border border-border/20 bg-accent/10 px-4 py-3">
-            <p className="text-xs text-muted-foreground/70 leading-relaxed">
-              <span className="font-semibold text-foreground/70">During meetings: </span>
-              The live transcript is sent as a rolling context window (configured in General settings),
-              not stored in the RAG index. RAG retrieves the top-{localConfig.top_k} relevant chunks
-              from your pre-indexed documents. Both are injected into the LLM prompt together.
+            <p className="text-xs leading-relaxed text-muted-foreground/70">
+              <span className="font-semibold text-foreground/70">{t("meetingNote.lead")} </span>
+              {t("meetingNote.body", { count: localConfig.top_k })}
             </p>
           </div>
         </>
@@ -1018,6 +881,7 @@ export function ContextStrategySettings() {
 
 // ─── Gemini Context Cache Panel ───────────────────────────────────────────────
 function GeminiCachePanel() {
+  const t = useT("settings-context");
   const contextStrategy = useConfigStore((s) => s.contextStrategy);
   const [cache, setCache] = useState<GeminiCacheInfo | null>(null);
   const [loading, setLoading] = useState(false);
@@ -1036,7 +900,7 @@ function GeminiCachePanel() {
     try {
       const info = await createGeminiContextCache(model, ttl);
       setCache(info);
-      showToast(`Cache created — ${info.total_token_count.toLocaleString()} tokens cached`, "success");
+      showToast(t("gemini.created", { tokens: formatNumber(info.total_token_count) }), "success");
     } catch (e: any) {
       showToast(String(e), "error");
     } finally {
@@ -1049,7 +913,7 @@ function GeminiCachePanel() {
     try {
       await deleteGeminiContextCache();
       setCache(null);
-      showToast("Gemini cache cleared", "success");
+      showToast(t("gemini.cleared"), "success");
     } catch (e: any) {
       showToast(String(e), "error");
     } finally {
@@ -1057,82 +921,80 @@ function GeminiCachePanel() {
     }
   }
 
-  const expireLabel = cache
-    ? new Date(cache.expire_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    : null;
+  const expireLabel = cache ? formatTime(cache.expire_time) : null;
 
   return (
-    <div className="rounded-xl border border-border/30 bg-card/50 p-5 space-y-4">
-      <div className="flex items-center gap-2">
-        <FlameKindling className="h-4 w-4 text-orange-400" />
-        <h3 className="text-sm font-semibold text-foreground">Gemini Context Cache</h3>
-        {cache && (
-          <span className="ml-auto flex items-center gap-1 rounded-full bg-green-500/15 px-2 py-0.5 text-xs font-medium text-green-400">
-            <CheckCircle2 className="h-3 w-3" /> Active · expires {expireLabel}
+    <SettingsSection
+      title={t("gemini.title")}
+      description={t("gemini.description")}
+      action={
+        cache ? (
+          <span className="flex items-center gap-1 rounded-full bg-green-500/15 px-2 py-0.5 text-xs font-medium text-green-400">
+            <CheckCircle2 className="h-3 w-3" /> {t("gemini.active", { time: expireLabel })}
           </span>
-        )}
-      </div>
-
-      <p className="text-xs text-muted-foreground leading-relaxed">
-        Upload your context documents to Gemini's servers once. Each query skips local
-        embedding entirely — <span className="text-foreground/80 font-medium">~3-5s faster per response</span> on
-        CPU-only machines.
-      </p>
-
+        ) : (
+          <FlameKindling className="h-4 w-4 text-orange-400" aria-hidden="true" />
+        )
+      }
+    >
       {!cache ? (
-        <div className="flex flex-col gap-3">
-          <div className="flex gap-2">
-            <div className="flex-1">
-              <label className="mb-1 block text-xs text-muted-foreground">Model</label>
-              <select
-                value={model}
-                onChange={(e) => setModel(e.target.value)}
-                className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
-              >
-                <option value="gemini-2.0-flash-001">gemini-2.0-flash-001</option>
-                <option value="gemini-1.5-flash-001">gemini-1.5-flash-001</option>
-                <option value="gemini-1.5-pro-001">gemini-1.5-pro-001</option>
-              </select>
-            </div>
-            <div className="w-28">
-              <label className="mb-1 block text-xs text-muted-foreground">TTL</label>
-              <select
-                value={ttl}
-                onChange={(e) => setTtl(Number(e.target.value))}
-                className="w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
-              >
-                <option value={1800}>30 min</option>
-                <option value={3600}>1 hour</option>
-                <option value={7200}>2 hours</option>
-                <option value={86400}>24 hours</option>
-              </select>
-            </div>
-          </div>
-          <button
-            onClick={handleCreate}
-            disabled={loading}
-            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+        <>
+          <SettingRow
+            label={t("gemini.model.label")}
+            help={{ body: t("gemini.model.help"), defaultValue: "gemini-2.0-flash-001" }}
           >
-            {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Cloud className="h-3.5 w-3.5" />}
-            Create Cache from Context Docs
-          </button>
-        </div>
+            <Select
+              value={model}
+              onChange={setModel}
+              options={GEMINI_MODELS.map((m) => ({ value: m, label: m }))}
+              label={t("gemini.model.label")}
+              className="w-56"
+            />
+          </SettingRow>
+          <SettingRow
+            label={t("gemini.ttl.label")}
+            help={{ body: t("gemini.ttl.help"), defaultValue: t("gemini.ttl.hour1") }}
+          >
+            <Select
+              value={String(ttl)}
+              onChange={(v) => setTtl(Number(v))}
+              options={GEMINI_TTLS.map((o) => ({ value: String(o.value), label: t(o.key) }))}
+              label={t("gemini.ttl.label")}
+              className="w-40"
+            />
+          </SettingRow>
+          <SettingRow
+            label={t("gemini.create.label")}
+            description={t("gemini.create.description")}
+            help={{ body: t("gemini.create.help") }}
+          >
+            <Button variant="primary" onClick={handleCreate} disabled={loading}>
+              {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Cloud className="h-3.5 w-3.5" />}
+              {t("gemini.create.button")}
+            </Button>
+          </SettingRow>
+        </>
       ) : (
-        <div className="flex items-center justify-between rounded-lg border border-border/30 bg-background/50 px-4 py-3">
-          <div className="text-xs text-muted-foreground space-y-0.5">
-            <p><span className="text-foreground/70 font-medium">Model:</span> {cache.model.replace("models/", "")}</p>
-            <p><span className="text-foreground/70 font-medium">Tokens cached:</span> {cache.total_token_count.toLocaleString()}</p>
-          </div>
-          <button
-            onClick={handleDelete}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border/50 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-red-500/50 hover:text-red-400 disabled:opacity-50"
-          >
+        <SettingRow
+          label={t("gemini.cached.label")}
+          description={
+            <span className="block space-y-0.5">
+              <span className="block">
+                <span className="font-medium text-foreground/70">{t("gemini.cached.model")}</span> {cache.model.replace("models/", "")}
+              </span>
+              <span className="block">
+                <span className="font-medium text-foreground/70">{t("gemini.cached.tokens")}</span> {formatNumber(cache.total_token_count)}
+              </span>
+            </span>
+          }
+          help={{ term: "tokens", body: t("gemini.cached.help") }}
+        >
+          <Button onClick={handleDelete} disabled={loading}>
             {loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
-            Clear
-          </button>
-        </div>
+            {t("gemini.cached.clear")}
+          </Button>
+        </SettingRow>
       )}
-    </div>
+    </SettingsSection>
   );
 }

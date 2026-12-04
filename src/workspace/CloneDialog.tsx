@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Dialog, Button } from "../ui";
+import { Dialog, Button, Tooltip } from "../ui";
 import { useWorkspaceStore } from "../stores/workspaceStore";
+import { useT } from "../i18n";
+import { workspaceDisplayName } from "../lib/displayNames";
 import type { WorkspaceDetail, WorkspaceSummary } from "../lib/types";
 import { fieldClass, hintClass, labelClass } from "./styles";
 
@@ -12,6 +14,7 @@ export function CloneDialog({
   workspace: WorkspaceSummary | null;
   onClose: (created?: WorkspaceDetail) => void;
 }) {
+  const t = useT("workspace");
   const clone = useWorkspaceStore((s) => s.clone);
   const workspaces = useWorkspaceStore((s) => s.workspaces);
   const [name, setName] = useState("");
@@ -21,7 +24,7 @@ export function CloneDialog({
 
   useEffect(() => {
     if (workspace) {
-      setName(`${workspace.name} copy`);
+      setName(t("clone.defaultName", { name: workspaceDisplayName(workspace, t) }));
       setBusy(false);
       setError(null);
     }
@@ -29,7 +32,7 @@ export function CloneDialog({
 
   if (!workspace) return null;
   const trimmed = name.trim();
-  const clash = workspaces.some((w) => w.name.trim().toLowerCase() === trimmed.toLowerCase());
+  const clash = workspaces.some((w) => [w.name, workspaceDisplayName(w, t)].some((n) => n.trim().toLowerCase() === trimmed.toLowerCase()));
   const invalid = !trimmed || clash;
 
   const run = async () => {
@@ -48,19 +51,21 @@ export function CloneDialog({
     <Dialog
       open
       onClose={() => !busy && onClose()}
-      title={`Clone ${workspace.name}`}
-      description="The copy starts as a twin of the setup, not of the history."
+      title={t("clone.title", { name: workspaceDisplayName(workspace, t) })}
+      description={t("clone.description")}
       size="sm"
       dismissible={!busy}
       initialFocusRef={input}
       footer={
         <>
           <Button  onClick={() => onClose()} disabled={busy}>
-            Cancel
+            {t("common.cancel")}
           </Button>
-          <Button variant="primary"  onClick={run} disabled={invalid || busy}>
-            {busy ? "Cloning" : "Clone workspace"}
-          </Button>
+          <Tooltip content={t("help.clone")}>
+            <Button variant="primary" onClick={run} disabled={invalid || busy}>
+              {busy ? t("clone.cloning") : t("clone.confirm")}
+            </Button>
+          </Tooltip>
         </>
       }
     >
@@ -71,24 +76,24 @@ export function CloneDialog({
         }}
       >
         <div className="mb-4 space-y-3">
-          <section aria-label="What is copied">
-            <h3 className="ui-section text-foreground">Copied</h3>
+          <section aria-label={t("clone.copiedLabel")}>
+            <h3 className="ui-section text-foreground">{t("clone.copiedTitle")}</h3>
             <p className="ui-body text-muted-foreground">
-              Colour, description and instructions. Also use General, Keep separate and Starts as. The files, folders and tools you added, with your names and pins. Talking points.
+              {t("clone.copiedBody")}
             </p>
           </section>
-          <section aria-label="What is not copied">
-            <h3 className="ui-section text-foreground">Not copied</h3>
+          <section aria-label={t("clone.notCopiedLabel")}>
+            <h3 className="ui-section text-foreground">{t("clone.notCopiedTitle")}</h3>
             <p className="ui-body text-muted-foreground">
-              Meetings, chats and memory. Permission to search a folder's text: allow it again in the copy. It doesn't become the default.
+              {t("clone.notCopiedBody")}
             </p>
           </section>
         </div>
         <label htmlFor="ws-clone-name" className={labelClass}>
-          Name of the copy
+          {t("clone.nameLabel")}
         </label>
         <input id="ws-clone-name" ref={input} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} className={fieldClass} />
-        {clash && trimmed && <p className={`${hintClass} mt-1 text-destructive`}>Another workspace already has this name.</p>}
+        {clash && trimmed && <p className={`${hintClass} mt-1 text-destructive`}>{t("clone.nameClash")}</p>}
         {error && (
           <p role="alert" className="ui-body mt-2 text-destructive">
             {error}

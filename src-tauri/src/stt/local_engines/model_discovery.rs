@@ -4,6 +4,7 @@
 // files regardless of naming convention. Handles both canonical names
 // (encoder.onnx) and epoch-based names (encoder-epoch-99-avg-1.onnx).
 
+use crate::user_error::UserError;
 use std::path::{Path, PathBuf};
 
 /// Discovered model file paths.
@@ -20,16 +21,13 @@ pub struct ModelFiles {
 /// Looks for files matching `*encoder*.onnx`, `*decoder*.onnx`, `*joiner*.onnx`,
 /// and `tokens.txt`. Searches the top level first, then one directory deeper
 /// (archives often have a nested subdirectory).
-pub fn discover_model_files(model_dir: &Path) -> Result<ModelFiles, String> {
+pub fn discover_model_files(model_dir: &Path) -> Result<ModelFiles, UserError> {
     if !model_dir.is_dir() {
-        return Err(format!(
-            "Model directory does not exist: {}",
-            model_dir.display()
-        ));
+        return Err(UserError::new("model.dirMissing").with("path", model_dir.display().to_string()));
     }
 
     let entries: Vec<_> = std::fs::read_dir(model_dir)
-        .map_err(|e| format!("Cannot read model dir: {}", e))?
+        .map_err(|e| UserError::because("model.dirUnreadable", e))?
         .filter_map(|e| e.ok())
         .collect();
 
@@ -82,10 +80,10 @@ pub fn discover_model_files(model_dir: &Path) -> Result<ModelFiles, String> {
     }
 
     Ok(ModelFiles {
-        encoder: encoder.ok_or("No *encoder*.onnx found in model directory")?,
-        decoder: decoder.ok_or("No *decoder*.onnx found in model directory")?,
-        joiner: joiner.ok_or("No *joiner*.onnx found in model directory")?,
-        tokens: tokens.ok_or("No tokens.txt found in model directory")?,
+        encoder: encoder.ok_or_else(|| UserError::new("model.noEncoderFile"))?,
+        decoder: decoder.ok_or_else(|| UserError::new("model.noDecoderFile"))?,
+        joiner: joiner.ok_or_else(|| UserError::new("model.noJoinerFile"))?,
+        tokens: tokens.ok_or_else(|| UserError::new("model.noTokensFile"))?,
     })
 }
 
@@ -101,12 +99,9 @@ pub struct OfflineModelFiles {
 ///
 /// Looks for `model.int8.onnx` (preferred) or `model.onnx`, plus `tokens.txt`.
 /// Used by SenseVoice, Parakeet TDT (NeMo CTC), and other non-streaming architectures.
-pub fn discover_offline_model_files(model_dir: &Path) -> Result<OfflineModelFiles, String> {
+pub fn discover_offline_model_files(model_dir: &Path) -> Result<OfflineModelFiles, UserError> {
     if !model_dir.is_dir() {
-        return Err(format!(
-            "Model directory does not exist: {}",
-            model_dir.display()
-        ));
+        return Err(UserError::new("model.dirMissing").with("path", model_dir.display().to_string()));
     }
 
     let mut model: Option<PathBuf> = None;
@@ -151,8 +146,8 @@ pub fn discover_offline_model_files(model_dir: &Path) -> Result<OfflineModelFile
     }
 
     Ok(OfflineModelFiles {
-        model: model.ok_or("No model.onnx or model.int8.onnx found in model directory")?,
-        tokens: tokens.ok_or("No tokens.txt found in model directory")?,
+        model: model.ok_or_else(|| UserError::new("model.noModelFile"))?,
+        tokens: tokens.ok_or_else(|| UserError::new("model.noTokensFile"))?,
     })
 }
 

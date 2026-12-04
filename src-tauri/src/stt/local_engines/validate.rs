@@ -6,6 +6,8 @@
 use serde::Serialize;
 use std::path::Path;
 
+use crate::user_error::UserError;
+
 /// ~24 s of read English speech: two LibriSpeech test-clean utterances (CC BY 4.0, read from
 /// public-domain LibriVox books), joined with 0.3 s of silence. See THIRD_PARTY_NOTICES.md.
 static CLIP_WAV: &[u8] = include_bytes!("../../../resources/speed_check_clip.wav");
@@ -33,9 +35,9 @@ pub struct ClipRun {
 
 impl ClipRun {
     /// Real-time factor: decoding time over audio time (below 1 is faster than real time).
-    pub fn rtf(&self) -> Result<f64, String> {
+    pub fn rtf(&self) -> Result<f64, UserError> {
         if self.audio_secs <= 0.0 || !self.decode_secs.is_finite() {
-            return Err("The speed check produced no timing".to_string());
+            return Err(UserError::new("model.speedNoTiming"));
         }
         Ok(self.decode_secs / self.audio_secs)
     }
@@ -78,13 +80,12 @@ pub fn run_clip(path: &Path, samples: &[i16]) -> Result<ClipRun, String> {
     }
 }
 
-/// Decodes the short clip and says whether the model produced text.
-pub fn check_decodes(path: &Path) -> Result<ClipRun, String> {
-    let run = run_clip(path, &validation_clip())?;
+/// Decodes the short clip and says whether the model produced text. The caller adds `kind` (what is being
+/// added, "NeMo CTC") to the error with `.with("kind", ..)`.
+pub fn check_decodes(path: &Path) -> Result<ClipRun, UserError> {
+    let run = run_clip(path, &validation_clip()).map_err(|reason| UserError::because("model.importRejected", reason))?;
     if run.text.trim().is_empty() {
-        return Err("The model loaded but wrote nothing for the test clip (clear English speech). \
-                    It may expect another input format or language, or the file may be damaged."
-            .to_string());
+        return Err(UserError::new("model.importNoText"));
     }
     Ok(run)
 }
@@ -126,7 +127,7 @@ pub struct SpeedCheck {
 }
 
 impl SpeedCheck {
-    pub fn from_run(engine: &str, model_id: &str, live_capable: bool, run: &ClipRun) -> Result<Self, String> {
+    pub fn from_run(engine: &str, model_id: &str, live_capable: bool, run: &ClipRun) -> Result<Self, UserError> {
         let rtf = run.rtf()?;
         Ok(Self {
             engine: engine.to_string(),
@@ -165,6 +166,27 @@ mod tests {
         assert!((8.0..9.0).contains(&secs), "{secs}");
         assert!(speed_clip().len() > short.len() * 2);
         assert!(short[..SAMPLE_RATE / 2].iter().all(|&s| s == 0), "silence in front");
+    }
+
+    /// Loads a downloaded model folder and decodes the bundled clip, as "Check speed on this PC" does,
+    /// first the whole clip and then pieces of it of 7, 10, 14 and 18 seconds:
+    /// `NEXQ_SMOKE_MODEL_DIR=<folder> NEXQ_REQUIRE_ORT=1 cargo test --lib a_downloaded_model_decodes -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "needs a downloaded model"]
+    fn a_downloaded_model_decodes_the_bundled_clip() {
+        let Some(dir) = std::env::var_os("NEXQ_SMOKE_MODEL_DIR") else {
+            return;
+        };
+        let run = run_clip(Path::new(&dir), &speed_clip()).expect("the model decodes the clip");
+        println!("whole clip, {} s of speech in {:.2} s (load {:.2} s): {}", run.audio_secs, run.decode_secs, run.load_secs, run.text);
+        assert!(!run.text.trim().is_empty());
+        let clip = bundled_clip();
+        let from = ((FIRST_UTTERANCE_SECS + 0.3) * SAMPLE_RATE as f64) as usize;
+        for secs in [7.0, 10.0, 14.0, 18.0] {
+            let end = (from + (secs * SAMPLE_RATE as f64) as usize).min(clip.len());
+            let run = run_clip(Path::new(&dir), &with_padding(&clip[from..end])).expect("the model decodes the piece");
+            println!("second utterance, first {secs} s: {}", run.text);
+        }
     }
 
     #[test]

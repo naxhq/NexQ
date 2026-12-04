@@ -56,7 +56,9 @@ fn escape_like(text: &str) -> String {
 
 // ---- which meetings are visible -----------------------------------------
 
-const ALLOWED_SQL: &str = "(:ws_all = 1 OR m.workspace_id IN (SELECT value FROM json_each(:ws_list)))";
+/// The workspaces the user allowed, and never a meeting kept out of AI (a database without
+/// that column fails the query: nothing is shown rather than a meeting that may be private).
+const ALLOWED_SQL: &str = "(:ws_all = 1 OR m.workspace_id IN (SELECT value FROM json_each(:ws_list))) AND m.ai_private = 0";
 const EXTRA_SQL: &str = "(:ws IS NULL OR m.workspace_id IN (SELECT w.id FROM workspaces w WHERE w.id = :ws OR lower(w.name) = lower(:ws)))
     AND (:after IS NULL OR substr(m.start_time, 1, 10) >= :after)
     AND (:before IS NULL OR substr(m.start_time, 1, 10) <= :before)";
@@ -458,6 +460,15 @@ pub fn get_meeting(conn: &Connection, access: &Access, args: &Value) -> Result<V
         )
         .unwrap_or(0);
 
+    // the calendar event the meeting started from (attendees as the calendar lists them; no join link: it can carry a passcode)
+    let calendar = crate::calendar::apply::read_event(conn, &id).map(|e| {
+        json!({
+            "event": e.title,
+            "attendees": e.attendees.iter().map(|a| json!({ "name": a.name, "email": a.email, "organizer": a.organizer })).collect::<Vec<_>>(),
+            "call_app": e.join.as_ref().and_then(|j| j.app.clone()),
+        })
+    });
+
     Ok(json!({
         "id": id,
         "title": title,
@@ -473,6 +484,7 @@ pub fn get_meeting(conn: &Connection, access: &Access, args: &Value) -> Result<V
         "notes": notes,
         "speakers": speakers,
         "transcript_lines": lines,
+        "calendar": calendar,
         "data_note": DATA_NOTE,
     }))
 }
@@ -618,6 +630,26 @@ mod tests {
     }
 
     #[test]
+    fn a_meeting_kept_out_of_ai_is_not_listed_searched_or_read_by_any_tool() {
+        let (conn, _, _) = fixture();
+        crate::ai_privacy::set_private(&conn, "m1", true).unwrap();
+        let listed = list_meetings(&conn, &all(), &json!({})).unwrap();
+        assert_eq!(listed["total"], 2);
+        assert!(listed["meetings"].as_array().unwrap().iter().all(|m| m["id"] != "m1"));
+        assert!(get_meeting(&conn, &all(), &json!({ "id": "m1" })).unwrap_err().contains("No meeting"));
+        assert!(get_transcript(&conn, &all(), &json!({ "id": "m1" })).unwrap_err().contains("No meeting"));
+        for query in ["renewal", "Acme", "pricing is high", "10 percent"] {
+            let found = search_meetings(&conn, &all(), &json!({ "query": query })).unwrap();
+            assert!(found["results"].as_array().unwrap().is_empty(), "{query}: {found}");
+        }
+        // the other meetings are still there, and turning the switch off brings it back
+        assert!(get_meeting(&conn, &all(), &json!({ "id": "m2" })).is_ok());
+        crate::ai_privacy::set_private(&conn, "m1", false).unwrap();
+        assert_eq!(list_meetings(&conn, &all(), &json!({})).unwrap()["total"], 3);
+        assert!(get_transcript(&conn, &all(), &json!({ "id": "m1" })).is_ok());
+    }
+
+    #[test]
     fn search_finds_titles_summaries_and_transcript_lines() {
         let (conn, _, _) = fixture();
         let by_title = search_meetings(&conn, &all(), &json!({ "query": "sprint" })).unwrap();
@@ -680,6 +712,7 @@ mod tests {
         assert_eq!(m["speakers"].as_array().unwrap().len(), 2);
         assert_eq!(m["transcript_lines"], 3);
         assert!(m["data_note"].as_str().unwrap().contains("data"));
+        assert!(m["calendar"].is_null(), "a meeting that did not start from an event says nothing about one");
         // A meeting with nothing extra still answers.
         let bare = get_meeting(&conn, &all(), &json!({ "id": "m3" })).unwrap();
         assert!(bare["notes"].is_null() && bare["action_items"].as_array().unwrap().is_empty());

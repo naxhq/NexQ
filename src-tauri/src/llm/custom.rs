@@ -342,6 +342,17 @@ impl LLMProvider for CustomClient {
         "custom"
     }
 
+    /// Tools go to the OpenAI-compatible `/chat/completions` only: an
+    /// endpoint that is just Ollama-native answers "can't call tools" and the
+    /// chat uses its searched package.
+    async fn tool_completion(&self, req: &super::tool_calls::ToolRequest) -> Result<super::tool_calls::ToolTurn, LLMError> {
+        use super::tool_calls as tc;
+        let body = tc::openai_request(req, self.options.extra_request().as_ref());
+        let request = self.apply_auth(self.client.post(format!("{}/chat/completions", self.config.base_url)));
+        let (status, text) = tc::send_json(request, &body, &tc::cancel_params(req)).await?;
+        tc::finish("Custom endpoint", status, &text, tc::openai_turn)
+    }
+
     async fn list_models(&self) -> Result<Vec<ModelInfo>, LLMError> {
         // Try OpenAI-compatible /models endpoint
         let url = format!("{}/models", self.config.base_url);

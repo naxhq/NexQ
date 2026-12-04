@@ -1,0 +1,154 @@
+{
+  "panel": {
+    "title": "Registro de chamadas de IA",
+    "close": "Fechar",
+    "closeEsc": "Fechar (Esc)",
+    "closeLabel": "Fechar o registro de chamadas de IA",
+    "clearAll": "Limpar tudo",
+    "export": "Exportar",
+    "exportTranscript": "Exportar transcrição",
+    "exportTranslatedTxt": "Transcrição traduzida (.txt)",
+    "exportBilingualTxt": "Transcrição bilíngue (.txt)",
+    "exportBilingualMd": "Transcrição bilíngue (.md)",
+    "copyToClipboard": "Copiar para a área de transferência",
+    "copied": "Copiado para a área de transferência",
+    "exportDownloaded": "Exportação baixada",
+    "exportFailed": "Falha na exportação: {{error}}",
+    "translating": "Traduzindo para {{lang}}…",
+    "empty": "Nenhuma chamada de IA ainda",
+    "noMatch": "Nenhuma chamada corresponde ao filtro",
+    "pickEntry": "Clique em uma entrada para ver os detalhes do prompt"
+  },
+  "help": {
+    "export": "Salva a transcrição traduzida ou bilíngue desta reunião como arquivo, ou a copia para a área de transferência.",
+    "clearAll": "Limpar tudo. Remove todas as chamadas deste registro; as respostas na sua reunião permanecem."
+  },
+  "filter": {
+    "all": "Todas",
+    "assist": "Ajudar",
+    "say": "Dizer",
+    "short": "Encurtar",
+    "followUp": "Acompanhamento",
+    "recap": "Recapitulação",
+    "ask": "Perguntar",
+    "errors": "Erros"
+  },
+  "stats": {
+    "calls": "Chamadas",
+    "avg": "Média",
+    "avgResponse": "Resposta média",
+    "firstWord": "Primeira palavra",
+    "tokens": "Tokens",
+    "errors": "Erros"
+  },
+  "mode": {
+    "Assist": "Ajudar",
+    "WhatToSay": "Dizer",
+    "Shorten": "Encurtar",
+    "FollowUp": "Acompanhamento",
+    "Recap": "Recapitulação",
+    "AskQuestion": "Perguntar",
+    "MeetingSummary": "Resumo",
+    "ActionItemsExtraction": "Ações",
+    "BookmarkSuggestions": "Marcadores",
+    "MeetingAsk": "Perguntar à reunião"
+  },
+  "source": {
+    "transcript": {
+      "letter": "T",
+      "name": "Transcrição"
+    },
+    "rag": {
+      "letter": "D",
+      "name": "Trechos de documentos"
+    },
+    "instructions": {
+      "letter": "I",
+      "name": "Instruções"
+    },
+    "question": {
+      "letter": "P",
+      "name": "Pergunta"
+    }
+  },
+  "entry": {
+    "answeredIn": "Respondido em {{total}}",
+    "answeredInFirst": "Respondido em {{total}} (primeiras palavras após {{first}})",
+    "temperature": "Temperatura: {{value}}"
+  },
+  "usage": {
+    "cached": "{{tokens}} em cache",
+    "written": "{{tokens}} gravados",
+    "in": "{{tokens}} de entrada",
+    "inCached": "{{tokens}} de entrada ({{cache}})",
+    "out": "{{tokens}} de saída",
+    "outThinking": "{{tokens}} de saída ({{thinking}} de raciocínio)"
+  },
+  "prompt": {
+    "view": {
+      "structured": "Estruturado",
+      "raw": "Bruto"
+    },
+    "budget": {
+      "actual": "Real:",
+      "scope": "Escopo:",
+      "sessionPrompt": "Prompt da sessão",
+      "sessionPromptNote": "(enviado uma vez quando a sessão começou)",
+      "sentThisRequest": "Enviado nesta solicitação",
+      "approx": "≈ {{n}}",
+      "tokens": "Tokens:",
+      "system": "Sistema",
+      "transcript": "Transcrição",
+      "rag": "RAG",
+      "estimate": "≈ estimativa"
+    },
+    "rag": {
+      "chunkCount_one": "{{count}} trecho",
+      "chunkCount_many": "{{count}} de trechos",
+      "chunkCount_other": "{{count}} trechos",
+      "noneRelevant": "0 relevantes",
+      "title": "TRECHOS DE RAG",
+      "query": "Consulta:",
+      "chunkOf": "{{source}} (trecho {{index}})",
+      "filtered_one": "{{count}} trecho filtrado (abaixo do limite)",
+      "filtered_many": "{{count}} de trechos filtrados (abaixo do limite)",
+      "filtered_other": "{{count}} trechos filtrados (abaixo do limite)",
+      "noneFound": "Nenhum trecho relevante encontrado",
+      "belowThreshold_one": "({{count}} candidato abaixo do limite)",
+      "belowThreshold_many": "({{count}} de candidatos abaixo do limite)",
+      "belowThreshold_other": "({{count}} candidatos abaixo do limite)"
+    },
+    "section": {
+      "systemPrompt": "PROMPT DO SISTEMA",
+      "userMessage": "MENSAGEM DO USUÁRIO",
+      "response": "RESPOSTA",
+      "responseStreaming": "RESPOSTA (transmitindo…)"
+    },
+    "badge": {
+      "system": "Sistema",
+      "response": "Resposta",
+      "instruction": "Instrução",
+      "modeInstruction": "Instrução do modo",
+      "context": "Contexto",
+      "documentContext": "Contexto do documento",
+      "segments_one": "{{count}} segmento",
+      "segments_many": "{{count}} de segmentos",
+      "segments_other": "{{count}} segmentos",
+      "transcript": "Transcrição",
+      "question": "Pergunta",
+      "confidence": "{{percent}}% de confiança",
+      "detected": "Detectado",
+      "toShorten": "Para encurtar",
+      "section": "Seção"
+    },
+    "raw": {
+      "system": "Mensagem do sistema",
+      "user": "Mensagem do usuário",
+      "response": "Resposta",
+      "streaming": "transmitindo…"
+    },
+    "empty": "(vazio)",
+    "copySection": "Copiar seção",
+    "copyFailed": "Não foi possível copiar. Tente selecionar o texto manualmente"
+  }
+}

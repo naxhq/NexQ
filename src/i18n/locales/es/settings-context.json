@@ -1,0 +1,205 @@
+{
+  "badge": {
+    "rebuild": "reconstruir"
+  },
+  "strategy": {
+    "label": "Estrategia de contexto",
+    "description": "Cómo llegan tus documentos a la IA durante una reunión.",
+    "help": "RAG local busca en tus documentos en este PC y envía solo las mejores coincidencias; Caché de contexto de Gemini los sube a Google una sola vez. Si no eliges ninguna, NexQ envía los documentos completos.",
+    "localRag": {
+      "title": "RAG local",
+      "description": "Genera embeddings de los documentos en local con Ollama, con búsqueda híbrida semántica y por palabras clave"
+    },
+    "geminiCache": {
+      "title": "Caché de contexto de Gemini",
+      "description": "Guarda los documentos en Gemini una vez y omite por completo los embeddings locales"
+    }
+  },
+  "presets": {
+    "title": "Ajustes predefinidos rápidos",
+    "subtitle": "Latencia de búsqueda esperada por consulta",
+    "label": "Ajuste predefinido de búsqueda",
+    "help": "Establece de una vez el modo de búsqueda, el número de resultados, el tamaño de fragmento y el modelo de embeddings. Los ajustes más rápidos responden antes; los precisos encuentran más, pero pueden requerir una reconstrucción.",
+    "note": "Latencia = embedding de la consulta + búsqueda de fragmentos. El más rápido usa solo palabras clave (sin embeddings). Los ajustes precisos generan fragmentos más pequeños y recuperan más, lo que requiere reconstruir el índice.",
+    "fastest": {
+      "label": "Más rápido",
+      "description": "Búsqueda solo por palabras clave, sin embeddings en el momento de la consulta"
+    },
+    "faster": {
+      "label": "Rápido",
+      "description": "Búsqueda híbrida con un modelo de embeddings pequeño"
+    },
+    "default": {
+      "label": "Predeterminado",
+      "description": "El mejor equilibrio entre velocidad y precisión"
+    },
+    "accurate": {
+      "label": "Preciso",
+      "description": "Más resultados, fragmentos más finos, mejor cobertura"
+    },
+    "most_accurate": {
+      "label": "Más preciso",
+      "description": "Modelo de alta dimensión, fragmentos finos, contexto máximo"
+    }
+  },
+  "connection": {
+    "title": "Conexión",
+    "connected": "Ollama conectado",
+    "models_one": "({{count}} modelo)",
+    "models_many": "({{count}} de modelos)",
+    "models_other": "({{count}} modelos)",
+    "disconnected": "Ollama desconectado",
+    "startOllama": "Inicia Ollama para usar los embeddings",
+    "modelAvailable": "{{model}} disponible",
+    "modelMissing": "{{model}} no encontrado, descárgalo más abajo",
+    "embeddingModel": {
+      "label": "Modelo de embeddings",
+      "help": "Convierte tus documentos y cada pregunta en códigos numéricos para que NexQ pueda compararlos, con Ollama en este PC. Cambiarlo implica reconstruir el índice."
+    },
+    "test": {
+      "label": "Conexión con Ollama",
+      "description": "Comprueba que Ollama se está ejecutando y es accesible.",
+      "button": "Probar conexión",
+      "help": "Comprueba que Ollama se está ejecutando y responde. Los embeddings los genera Ollama en este PC, así que no se envía nada en línea."
+    },
+    "pull": {
+      "label": "Descarga del modelo de embeddings",
+      "description": "Descarga el modelo seleccionado en Ollama.",
+      "button": "Descargar modelo",
+      "pulling": "Descargando…",
+      "connecting": "Conectando…",
+      "help": "Descarga el modelo de embeddings seleccionado en Ollama. Necesita conexión a internet una vez y algo de espacio en disco."
+    }
+  },
+  "search": {
+    "title": "Configuración de búsqueda",
+    "topK": {
+      "label": "Resultados que recuperar (top-K)",
+      "option_one": "{{count}} fragmento",
+      "option_many": "{{count}} de fragmentos",
+      "option_other": "{{count}} fragmentos",
+      "help": "Cuántos pasajes que coinciden van a la IA con tu pregunta. Más pasajes cubren más terreno, pero cuestan más tokens y la respuesta tarda un poco más."
+    },
+    "mode": {
+      "label": "Modo de búsqueda",
+      "hybrid": "Híbrida (recomendada)",
+      "semantic": "Solo semántica",
+      "keyword": "Solo palabras clave (la más rápida)",
+      "help": "Híbrida combina la búsqueda por significado y por palabras exactas, y funciona mejor con la mayoría de los documentos. Solo palabras clave es la más rápida, pero no encuentra preguntas reformuladas; solo semántica puede pasar por alto nombres exactos."
+    }
+  },
+  "index": {
+    "title": "Estado del índice",
+    "stale": "La configuración cambió: hay que reconstruir",
+    "files": "Archivos indexados",
+    "chunks": "Total de fragmentos",
+    "tokens": "Total de tokens",
+    "tokensValue": "~{{k}}k",
+    "lastIndexed": "Última indexación",
+    "never": "Nunca",
+    "progress": "{{done}}/{{total}} archivos",
+    "build": {
+      "label": "Indexar tus documentos",
+      "description": "Lee los documentos y los prepara para la búsqueda.",
+      "confirm": "Confirmar reconstrucción",
+      "required": "Reconstrucción necesaria",
+      "rebuild": "Reconstruir índice",
+      "build": "Crear índice",
+      "help": "Vuelve a leer tus documentos y actualiza el índice de búsqueda. Es necesario después de cambiar el modelo de embeddings, el tamaño de fragmento o el solapamiento."
+    },
+    "clear": {
+      "label": "Borrar el índice",
+      "description": "Quita todo lo que se indexó. Tus archivos se quedan como están.",
+      "button": "Borrar índice",
+      "confirm": "Confirmar borrado",
+      "help": "Elimina el índice de búsqueda, así que no se buscará en los documentos hasta que lo crees de nuevo. Tus archivos originales no se tocan."
+    }
+  },
+  "advanced": {
+    "title": "Configuración avanzada",
+    "help": "Tamaño de fragmento, solapamiento, umbrales y tamaño de lote. Los valores predeterminados sirven para la mayoría de los documentos.",
+    "tokens_one": "{{count}} token",
+    "tokens_many": "{{count}} de tokens",
+    "tokens_other": "{{count}} tokens",
+    "chunkSize": {
+      "label": "Tamaño de fragmento",
+      "low": "128 · preciso",
+      "high": "2048 · amplio",
+      "help": "Cuántos tokens contiene cada pieza indexada. Las piezas pequeñas son más precisas y las grandes conservan más contexto; cambiarlo requiere reconstruir."
+    },
+    "overlap": {
+      "label": "Solapamiento de fragmentos",
+      "low": "0 · sin solapamiento",
+      "high": "512 · continuidad máxima",
+      "help": "Tokens que se repiten entre piezas vecinas para que una idea no se corte en el borde. Más solapamiento da un índice más grande; cambiarlo requiere reconstruir."
+    },
+    "threshold": {
+      "label": "Umbral de similitud",
+      "only": "solo semántica",
+      "low": "0.0 · incluir todo",
+      "high": "0.9 · estricto",
+      "help": "La puntuación de coincidencia mínima que necesita un pasaje para usarse. Solo se aplica a la búsqueda Solo semántica; mantenla baja en Híbrida."
+    },
+    "weight": {
+      "label": "Peso semántico",
+      "only": "solo híbrida",
+      "readout": "{{semantic}} % semántico / {{keyword}} % palabras clave",
+      "low": "0.0 · palabras clave",
+      "high": "1.0 · semántico",
+      "help": "El equilibrio entre significado y palabras exactas en la búsqueda Híbrida. Más alto favorece el significado; más bajo favorece nombres y códigos."
+    },
+    "url": {
+      "label": "URL de Ollama",
+      "help": "Dónde se ejecuta Ollama. Cámbiala solo si Ollama usa otro puerto o se ejecuta en otro equipo."
+    },
+    "batch": {
+      "label": "Tamaño de lote",
+      "option_one": "{{count}} fragmento por solicitud",
+      "option_many": "{{count}} de fragmentos por solicitud",
+      "option_other": "{{count}} fragmentos por solicitud",
+      "help": "Cuántos fragmentos van a Ollama por solicitud al indexar. Los lotes más grandes indexan más rápido, pero usan más memoria; la velocidad de búsqueda no se ve afectada."
+    },
+    "reset": {
+      "label": "Valores predeterminados de búsqueda",
+      "description": "Devuelve todos los ajustes de búsqueda a sus valores predeterminados.",
+      "button": "Restablecer valores predeterminados",
+      "help": "Devuelve a sus valores predeterminados los ajustes de fragmentación, búsqueda y Ollama. Tus documentos y el índice se conservan, pero puede que necesites reconstruir."
+    }
+  },
+  "meetingNote": {
+    "lead": "Durante las reuniones:",
+    "body": "La transcripción en vivo se envía como una ventana de contexto móvil (se configura en Configuración → Acciones de IA), no se guarda en el índice RAG. RAG recupera los {{count}} fragmentos más relevantes de tus documentos ya indexados. Ambos se inyectan juntos en el prompt del LLM."
+  },
+  "gemini": {
+    "title": "Caché de contexto de Gemini",
+    "description": "Sube tus documentos de contexto a los servidores de Gemini una sola vez. Cada consulta omite por completo los embeddings locales, unos 3 a 5 s más rápido por respuesta en equipos sin GPU.",
+    "active": "Activa · caduca {{time}}",
+    "created": "Caché creada, {{tokens}} tokens en caché",
+    "cleared": "Caché de Gemini borrada",
+    "model": {
+      "label": "Modelo",
+      "help": "El modelo de Gemini que guardará tus documentos en caché. Las preguntas deben usar el mismo modelo para aprovecharlo."
+    },
+    "ttl": {
+      "label": "TTL",
+      "min30": "30 min",
+      "hour1": "1 hora",
+      "hour2": "2 horas",
+      "hour24": "24 horas",
+      "help": "Cuánto tiempo conserva Google la caché. Pasado ese tiempo, tienes que crearla de nuevo."
+    },
+    "create": {
+      "label": "Guardar en caché tus documentos de contexto",
+      "description": "Súbelos una vez para que cada pregunta omita la búsqueda local.",
+      "button": "Crear caché con los documentos de contexto",
+      "help": "Sube tus documentos de contexto a los servidores de Google una sola vez. Salen de este PC, así que úsalo solo con documentos que no te importe enviar."
+    },
+    "cached": {
+      "label": "Contexto en caché",
+      "model": "Modelo:",
+      "tokens": "Tokens en caché:",
+      "clear": "Borrar",
+      "help": "Los documentos que Google guarda ahora mismo para ti. Borrar elimina la caché en Google; puedes crearla de nuevo cuando quieras."
+    }
+  }
+}

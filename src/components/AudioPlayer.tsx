@@ -11,6 +11,8 @@ import { useAudioPlayerStore } from "@/stores/audioPlayerStore";
 import { WaveformCanvas } from "@/components/WaveformCanvas";
 import { connectPlaybackGraph, downmixGain, type PlaybackGraph } from "@/lib/playbackGraph";
 import type { WaveformData, MeetingBookmark, TopicSection, RecordingLayout } from "@/lib/types";
+import { Tooltip } from "@/ui";
+import { useT } from "@/i18n";
 
 // ---------------------------------------------------------------------------
 // Utility helpers
@@ -131,6 +133,7 @@ function AudioPlayerImpl({
   bookmarks = NO_BOOKMARKS,
   topicSections = NO_TOPIC_SECTIONS,
 }: AudioPlayerProps) {
+  const t = useT("app");
   const audioRef = useRef<HTMLAudioElement>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const sourceNodeRef = useRef<MediaElementAudioSourceNode | null>(null);
@@ -264,7 +267,7 @@ function AudioPlayerImpl({
       setGainNode(null);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recordingPath]);
+  }, [recordingPath, t]);
 
   // Sync context updates (meetingStartMs, recordingOffsetMs, durationMs)
   useEffect(() => {
@@ -308,7 +311,7 @@ function AudioPlayerImpl({
       const ext = recordingPath.endsWith(".ogg") ? "ogg" : "wav";
       const savePath = await save({
         defaultPath: `meeting-recording.${ext}`,
-        filters: [{ name: "Audio", extensions: [ext] }],
+        filters: [{ name: t("audioPlayer.fileFilter"), extensions: [ext] }],
       });
       if (savePath) {
         await copyFile(recordingPath, savePath);
@@ -316,7 +319,7 @@ function AudioPlayerImpl({
     } catch (err) {
       console.error("Download failed:", err);
     }
-  }, [recordingPath]);
+  }, [recordingPath, t]);
 
   // -------------------------------------------------------------------------
   // Render
@@ -330,15 +333,17 @@ function AudioPlayerImpl({
       <audio ref={audioRef} preload="metadata" className="hidden" />
 
       {/* Play / Pause button */}
-      <button
-        onClick={toggle}
-        className="flex-shrink-0 w-[30px] h-[30px] rounded-full flex items-center justify-center
-          text-muted-foreground hover:text-foreground hover:bg-primary/15 active:bg-primary/25
-          transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-        aria-label={isPlaying ? "Pause" : "Play"}
-      >
-        {isPlaying ? <PauseIcon /> : <PlayIcon />}
-      </button>
+      <Tooltip content={isPlaying ? t("audioPlayer.help.pause") : t("audioPlayer.help.play")}>
+        <button
+          onClick={toggle}
+          className="flex-shrink-0 w-[30px] h-[30px] rounded-full flex items-center justify-center
+            text-muted-foreground hover:text-foreground hover:bg-primary/15 active:bg-primary/25
+            transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          aria-label={isPlaying ? t("audioPlayer.pause") : t("audioPlayer.play")}
+        >
+          {isPlaying ? <PauseIcon /> : <PlayIcon />}
+        </button>
+      </Tooltip>
 
       {/* Current time */}
       <span className="flex-shrink-0 text-[10px] font-semibold tabular-nums text-muted-foreground w-[36px] text-right">
@@ -381,48 +386,51 @@ function AudioPlayerImpl({
           {volume > 0 && <path d="M7.5 3.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" strokeWidth="1" />}
           {volume > 1 && <path d="M9 2a5 5 0 0 1 0 8" fill="none" stroke="currentColor" strokeWidth="1" />}
         </svg>
-        <input
-          type="range"
-          min="0"
-          max="200"
-          value={Math.round(volume * 100)}
-          onChange={(e) => setVolume(Number(e.target.value) / 100)}
-          className="w-16 h-1 accent-primary cursor-pointer opacity-60 hover:opacity-100 transition-opacity"
-          title={`Volume: ${Math.round(volume * 100)}%`}
-          aria-label="Volume"
-        />
+        <Tooltip content={t("audioPlayer.volumeValue", { percent: Math.round(volume * 100) })}>
+          <input
+            type="range"
+            min="0"
+            max="200"
+            value={Math.round(volume * 100)}
+            onChange={(e) => setVolume(Number(e.target.value) / 100)}
+            className="w-16 h-1 accent-primary cursor-pointer opacity-60 hover:opacity-100 transition-opacity"
+            aria-label={t("audioPlayer.volume")}
+          />
+        </Tooltip>
         <span className="text-[8px] text-muted-foreground/40 tabular-nums w-[26px]">
           {Math.round(volume * 100)}%
         </span>
       </div>
 
       {/* Speed pill */}
-      <button
-        onClick={() => cycleSpeed("up")}
-        className="flex-shrink-0 text-[10px] font-semibold
-          bg-foreground/10 hover:bg-foreground/15 active:bg-foreground/20
-          px-1.5 py-0.5 rounded transition-colors duration-150
-          text-muted-foreground hover:text-foreground
-          focus:outline-none focus-visible:ring-1 focus-visible:ring-white/20"
-        aria-label="Cycle playback speed"
-        title="Click to increase speed"
-      >
-        {playbackSpeed}x
-      </button>
+      <Tooltip content={t("audioPlayer.help.speed")}>
+        <button
+          onClick={() => cycleSpeed("up")}
+          className="flex-shrink-0 text-[10px] font-semibold
+            bg-foreground/10 hover:bg-foreground/15 active:bg-foreground/20
+            px-1.5 py-0.5 rounded transition-colors duration-150
+            text-muted-foreground hover:text-foreground
+            focus:outline-none focus-visible:ring-1 focus-visible:ring-white/20"
+          aria-label={t("audioPlayer.cycleSpeed")}
+        >
+          {playbackSpeed}x
+        </button>
+      </Tooltip>
 
       {/* Download button */}
-      <button
-        onClick={handleDownload}
-        className="flex-shrink-0 flex items-center justify-center w-6 h-6 rounded
-          text-muted-foreground hover:text-foreground
-          hover:bg-foreground/10 active:bg-foreground/15
-          transition-colors duration-150
-          focus:outline-none focus-visible:ring-1 focus-visible:ring-white/20"
-        aria-label="Download recording"
-        title="Download recording"
-      >
-        <DownloadIcon />
-      </button>
+      <Tooltip content={t("audioPlayer.help.download")}>
+        <button
+          onClick={handleDownload}
+          className="flex-shrink-0 flex items-center justify-center w-6 h-6 rounded
+            text-muted-foreground hover:text-foreground
+            hover:bg-foreground/10 active:bg-foreground/15
+            transition-colors duration-150
+            focus:outline-none focus-visible:ring-1 focus-visible:ring-white/20"
+          aria-label={t("audioPlayer.download")}
+        >
+          <DownloadIcon />
+        </button>
+      </Tooltip>
 
       {/* File size */}
       <span className="flex-shrink-0 text-[9px] text-muted-foreground/30 tabular-nums">
@@ -441,6 +449,7 @@ function AudioPlayerImpl({
 export const AudioPlayer = memo(AudioPlayerImpl);
 
 export function AudioPlayerSkeleton() {
+  const t = useT("app");
   return (
     <div className="border-t border-border/10 bg-card/95 backdrop-blur-xl px-5 py-2.5 flex items-center gap-3 select-none">
       {/* Play button placeholder */}
@@ -459,7 +468,7 @@ export function AudioPlayerSkeleton() {
 
       {/* Processing label */}
       <span className="flex-shrink-0 text-[10px] text-muted-foreground/40 animate-pulse">
-        Processing audio...
+        {t("audioPlayer.processing")}
       </span>
     </div>
   );

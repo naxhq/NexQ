@@ -22,6 +22,9 @@ use nexq_lib::llm::provider::CancelToken;
 use nexq_lib::sources::config::{McpServer, McpTool};
 use std::path::PathBuf;
 use std::sync::{mpsc, Arc, Mutex};
+
+/// A callback that receives each line the session reports.
+type Sink = Box<dyn Fn(&str) + Send + Sync>;
 use std::time::{Duration, Instant};
 
 const SERVER_PY: &str = r#"
@@ -207,7 +210,7 @@ fn drain(rx: &Notices) -> Vec<ApprovalNotice> {
     out
 }
 
-fn collector() -> (Arc<Mutex<String>>, Box<dyn Fn(&str) + Send + Sync>) {
+fn collector() -> (Arc<Mutex<String>>, Sink) {
     let buf = Arc::new(Mutex::new(String::new()));
     let sink = buf.clone();
     (buf, Box::new(move |d: &str| sink.lock().unwrap().push_str(d)))

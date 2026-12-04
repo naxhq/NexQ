@@ -18,3 +18,25 @@ pub mod runner;
 pub mod store;
 
 pub use store::{Job, JobKind, JobStatus};
+
+/// What a running job reports as its phase: the code of a text in `backend.json`, so the window shows it in the
+/// user's language (`JobView::phase_code`). A handler passes one of these to `JobCtx::progress`.
+pub mod phase {
+    pub const READING_FILE: &str = "job.phaseReadingFile";
+    pub const READING_RECORDING: &str = "job.phaseReadingRecording";
+    pub const TRANSCRIBING: &str = "job.phaseTranscribing";
+    pub const SAVING_MEETING: &str = "job.phaseSavingMeeting";
+    pub const SAVING_TRANSCRIPT: &str = "job.phaseSavingTranscript";
+    pub const DONE: &str = "job.phaseDone";
+    /// Why a queued job has not started.
+    pub const WAITING_FOR_MEETING: &str = "job.waitingForMeeting";
+
+    #[cfg(test)]
+    #[test]
+    fn every_phase_has_its_text() {
+        let empty = serde_json::Map::new();
+        for code in [READING_FILE, READING_RECORDING, TRANSCRIBING, SAVING_MEETING, SAVING_TRANSCRIPT, DONE, WAITING_FOR_MEETING] {
+            assert!(crate::user_error::english(code, &empty).is_some(), "{code} is not in en/backend.json");
+        }
+    }
+}

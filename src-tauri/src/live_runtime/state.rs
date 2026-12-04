@@ -10,7 +10,19 @@
 //! pause, resume, keep_going, try_again, start.
 
 use crate::live_common::{PauseReason, RunState};
+use crate::user_error::UserError;
 use serde::Serialize;
+use serde_json::{Map, Value};
+
+/// A sentence the window shows in its own language: `{text, code, params}` as three fields
+/// (`reason`, `reason_code`, `reason_params`). Text a provider wrote stays text with no code.
+fn said(e: Option<UserError>) -> (Option<String>, Option<String>, Map<String, Value>) {
+    match e {
+        Some(e) if !e.code.is_empty() => (Some(e.message), Some(e.code), e.params),
+        Some(e) => (Some(e.message), None, Map::new()),
+        None => (None, None, Map::new()),
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct ModelLabel {
@@ -25,6 +37,22 @@ pub struct ModelLabel {
 pub struct Ended {
     pub kind: String,
     pub detail: Option<String>,
+    /// Set when `detail` is one of NexQ's own sentences (not a provider's text): see `reason_code`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail_code: Option<String>,
+    #[serde(skip_serializing_if = "Map::is_empty")]
+    pub detail_params: Map<String, Value>,
+}
+
+impl Ended {
+    pub fn new(kind: String, detail: Option<String>) -> Self {
+        let known = detail.as_deref().map(UserError::from).filter(|e| !e.code.is_empty());
+        let (detail_code, detail_params) = match known {
+            Some(e) => (Some(e.code), e.params),
+            None => (None, Map::new()),
+        };
+        Ended { kind, detail, detail_code, detail_params }
+    }
 }
 
 /// Automatic moved from a local model to an online provider: shown once, until dismissed.
@@ -46,6 +74,11 @@ pub struct RunSnapshot {
     pub meeting_id: String,
     pub status: &'static str,
     pub reason: Option<String>,
+    /// With `reason`: the code and values of NexQ's own sentence (the window shows it in its own language).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason_code: Option<String>,
+    #[serde(skip_serializing_if = "Map::is_empty")]
+    pub reason_params: Map<String, Value>,
     pub error_kind: Option<String>,
     pub can: Vec<&'static str>,
     pub tokens_used: u64,
@@ -67,7 +100,7 @@ pub struct StateInput {
     pub tokens_used: u64,
     pub total_tokens: u64,
     pub cap: u64,
-    pub last_error: Option<String>,
+    pub last_error: Option<UserError>,
     pub error_code: &'static str,
     pub finished: bool,
     pub user_stopped: bool,
@@ -80,9 +113,16 @@ pub struct StateInput {
     pub ended: Option<(String, Option<String>)>,
     pub moved_online: Option<MovedOnline>,
     pub next_in_ms: Option<u64>,
-    pub final_note: Option<String>,
-    pub stop_reason: Option<String>,
+    pub final_note: Option<UserError>,
+    pub stop_reason: Option<UserError>,
     pub model: Option<ModelLabel>,
+}
+
+impl RunSnapshot {
+    /// Set the reason (and its code), or clear it.
+    pub fn say(&mut self, reason: Option<UserError>) {
+        (self.reason, self.reason_code, self.reason_params) = said(reason);
+    }
 }
 
 fn kind_of(code: &str, plan_limit: bool) -> Option<String> {
@@ -94,7 +134,7 @@ fn kind_of(code: &str, plan_limit: bool) -> Option<String> {
 
 pub fn snapshot(i: &StateInput) -> RunSnapshot {
     let mut error_kind = None;
-    let (status, reason, can): (&'static str, Option<String>, Vec<&'static str>) = if i.finished {
+    let (status, reason, can): (&'static str, Option<UserError>, Vec<&'static str>) = if i.finished {
         ("finished", i.final_note.clone(), {
             let mut can = Vec::new();
             if i.not_covered.is_some() {
@@ -109,17 +149,17 @@ pub fn snapshot(i: &StateInput) -> RunSnapshot {
         ("off", i.stop_reason.clone(), vec!["start"])
     } else {
         match i.state {
-            RunState::CapReached => ("capped", Some("The token cap for this meeting was reached".to_string()), vec!["keep_going"]),
+            RunState::CapReached => ("capped", Some(UserError::new("live.capReached")), vec!["keep_going"]),
             RunState::Paused(PauseReason::User) => ("paused", None, vec!["resume", "update"]),
             RunState::Paused(PauseReason::PlanLimit) => {
                 error_kind = kind_of(i.error_code, true);
-                ("paused", Some(i.last_error.clone().unwrap_or_else(|| "The plan's usage limit was reached".into())), vec!["try_again"])
+                ("paused", Some(i.last_error.clone().unwrap_or_else(|| UserError::new("live.planLimit"))), vec!["try_again"])
             }
             RunState::Paused(PauseReason::Failures) => {
                 error_kind = kind_of(i.error_code, false);
-                ("error", Some(match i.last_error.as_deref().map(str::trim).filter(|e| !e.is_empty()) {
-                    Some(e) => format!("Three runs in a row failed: {e}"),
-                    None => "Three runs in a row failed and the model gave no reason. Try again runs it once more".to_string(),
+                ("error", Some(match i.last_error.as_ref().filter(|e| !e.message.trim().is_empty()) {
+                    Some(e) => UserError::because("live.threeFailed", e.message.trim()),
+                    None => UserError::new("live.threeFailedNoReason"),
                 }), vec!["try_again", "update"])
             }
             RunState::Running => {
@@ -129,7 +169,7 @@ pub fn snapshot(i: &StateInput) -> RunSnapshot {
                 if i.in_flight {
                     ("running", i.last_error.clone(), vec!["pause"])
                 } else if i.manual_mode {
-                    ("on", Some("Manual: it updates when you press Update now".to_string()), vec!["pause", "update"])
+                    ("on", Some(UserError::new("live.manualMode")), vec!["pause", "update"])
                 } else if !i.started {
                     ("waiting", i.last_error.clone(), vec!["pause", "update"])
                 } else {
@@ -140,10 +180,13 @@ pub fn snapshot(i: &StateInput) -> RunSnapshot {
         }
     };
     let next_in_ms = if status == "on" || status == "waiting" { i.next_in_ms } else { None };
+    let (reason, reason_code, reason_params) = said(reason);
     RunSnapshot {
         meeting_id: i.meeting_id.clone(),
         status,
         reason,
+        reason_code,
+        reason_params,
         error_kind,
         can,
         tokens_used: i.tokens_used,
@@ -152,20 +195,23 @@ pub fn snapshot(i: &StateInput) -> RunSnapshot {
         next_in_ms,
         model: i.model.clone(),
         not_covered: if status == "finished" { i.not_covered.map(|(from_ms, to_ms)| NotCovered { from_ms, to_ms }) } else { None },
-        ended: if status == "finished" { i.ended.clone().map(|(kind, detail)| Ended { kind, detail }) } else { None },
+        ended: if status == "finished" { i.ended.clone().map(|(kind, detail)| Ended::new(kind, detail)) } else { None },
         moved_online: i.moved_online.clone(),
     }
 }
 
 /// The state of a feature that has no actor (never started, stopped, or after a restart).
-pub fn idle_snapshot(meeting_id: &str, stored_status: Option<&str>, tokens_used: u64, cap: u64, reason: Option<String>, model: Option<ModelLabel>, not_covered: Option<(u64, u64)>, ended: Option<(String, Option<String>)>, over_cap: bool) -> RunSnapshot {
+// Every argument is a separate input; a parameter struct would only restate them.
+#[allow(clippy::too_many_arguments)]
+pub fn idle_snapshot(meeting_id: &str, stored_status: Option<&str>, tokens_used: u64, cap: u64, reason: Option<UserError>, model: Option<ModelLabel>, not_covered: Option<(u64, u64)>, ended: Option<(String, Option<String>)>, over_cap: bool) -> RunSnapshot {
     let (status, can): (&'static str, Vec<&'static str>) = match stored_status {
         Some("done") if not_covered.is_some() => ("finished", if over_cap { vec!["update", "keep_going"] } else { vec!["update"] }),
         Some("done") => ("finished", vec![]),
         Some("cap_reached") => ("capped", vec!["keep_going"]),
         _ => ("off", vec!["start"]),
     };
-    RunSnapshot { meeting_id: meeting_id.to_string(), status, reason, error_kind: None, can, tokens_used, total_tokens: 0, cap, next_in_ms: None, model, not_covered: if status == "finished" { not_covered.map(|(from_ms, to_ms)| NotCovered { from_ms, to_ms }) } else { None }, ended: if status == "finished" { ended.map(|(kind, detail)| Ended { kind, detail }) } else { None }, moved_online: None }
+    let (reason, reason_code, reason_params) = said(reason);
+    RunSnapshot { meeting_id: meeting_id.to_string(), status, reason, reason_code, reason_params, error_kind: None, can, tokens_used, total_tokens: 0, cap, next_in_ms: None, model, not_covered: if status == "finished" { not_covered.map(|(from_ms, to_ms)| NotCovered { from_ms, to_ms }) } else { None }, ended: if status == "finished" { ended.map(|(kind, detail)| Ended::new(kind, detail)) } else { None }, moved_online: None }
 }
 
 #[cfg(test)]
@@ -218,11 +264,11 @@ mod tests {
         i.state = RunState::CapReached;
         assert_eq!((snapshot(&i).status, snapshot(&i).can), ("capped", vec!["keep_going"]));
         i.state = RunState::Paused(PauseReason::PlanLimit);
-        i.last_error = Some("Usage limit reached".into());
+        i.last_error = Some(UserError::from("Usage limit reached"));
         let s = snapshot(&i);
         assert_eq!((s.status, s.error_kind.as_deref(), s.reason.as_deref(), s.can), ("paused", Some("plan_limit"), Some("Usage limit reached"), vec!["try_again"]));
         i.state = RunState::Paused(PauseReason::Failures);
-        i.last_error = Some("no key".into());
+        i.last_error = Some(UserError::from("no key"));
         i.error_code = "no_key";
         let s = snapshot(&i);
         assert_eq!((s.status, s.error_kind.as_deref(), s.can), ("error", Some("no_key"), vec!["try_again", "update"]));
@@ -238,10 +284,13 @@ mod tests {
         i.started = true;
         let s = snapshot(&i);
         assert_eq!((s.status, s.can.contains(&"update"), s.next_in_ms), ("on", true, Some(12_000)));
+        assert_eq!(s.reason_code.as_deref(), Some("live.manualMode"));
         assert!(s.reason.unwrap().contains("Update now"));
         i.finished = true;
         i.not_covered = Some((60_000, 120_000));
-        i.final_note = Some("Notes were on manual. Not covered: 02:00 to 40:00".into());
+        i.final_note = Some(
+            UserError::new("live.finalNote").with_error("lead", &UserError::new("live.finalManual")).with("from", "02:00").with("to", "40:00"),
+        );
         let s = snapshot(&i);
         assert_eq!((s.status, s.can), ("finished", vec!["update"]));
     }

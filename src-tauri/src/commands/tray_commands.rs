@@ -1,4 +1,5 @@
 use tauri::{command, AppHandle, Manager};
+use crate::user_error::UserError;
 use crate::state::AppState;
 use crate::tray::{TrayState, tooltip};
 use std::time::Instant;
@@ -8,10 +9,10 @@ use std::time::Instant;
 pub async fn set_tray_state(
     app: AppHandle,
     state: TrayState,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let app_state = app.state::<AppState>();
-    let mut mgr = app_state.tray_manager.lock().map_err(|e| e.to_string())?;
-    let manager = mgr.as_mut().ok_or("TrayManager not initialized")?;
+    let mut mgr = app_state.tray_manager.lock().map_err(|_| UserError::busy())?;
+    let manager = mgr.as_mut().ok_or_else(UserError::not_ready)?;
 
     // Cancel pulse timer if leaving recording state
     if manager.current_state == TrayState::Recording && state != TrayState::Recording {
@@ -66,7 +67,7 @@ pub async fn set_tray_state(
         });
         // Need to re-acquire lock to store handle
         drop(mgr);
-        let mut mgr = app_state.tray_manager.lock().map_err(|e| e.to_string())?;
+        let mut mgr = app_state.tray_manager.lock().map_err(|_| UserError::busy())?;
         if let Some(ref mut m) = *mgr {
             m.pulse_timer = Some(handle);
         }
@@ -80,10 +81,10 @@ pub async fn set_tray_state(
 pub async fn set_tray_tooltip(
     app: AppHandle,
     text: String,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let app_state = app.state::<AppState>();
-    let mut mgr = app_state.tray_manager.lock().map_err(|e| e.to_string())?;
-    let manager = mgr.as_mut().ok_or("TrayManager not initialized")?;
+    let mut mgr = app_state.tray_manager.lock().map_err(|_| UserError::busy())?;
+    let manager = mgr.as_mut().ok_or_else(UserError::not_ready)?;
 
     manager.custom_tooltip = if text.is_empty() { None } else { Some(text) };
 
@@ -94,7 +95,7 @@ pub async fn set_tray_tooltip(
         manager.custom_tooltip.as_deref(),
     );
     if let Some(tray) = app.tray_by_id("main") {
-        tray.set_tooltip(Some(&tooltip_text)).map_err(|e| e.to_string())?;
+        tray.set_tooltip(Some(&tooltip_text)).map_err(UserError::internal)?;
     }
 
     Ok(())
@@ -105,13 +106,13 @@ pub async fn set_tray_tooltip(
 pub async fn set_meeting_start_time(
     app: AppHandle,
     started: bool,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let app_state = app.state::<AppState>();
     let tray_mgr = app_state.tray_manager.clone();
 
     {
-        let mut mgr = tray_mgr.lock().map_err(|e| e.to_string())?;
-        let manager = mgr.as_mut().ok_or("TrayManager not initialized")?;
+        let mut mgr = tray_mgr.lock().map_err(|_| UserError::busy())?;
+        let manager = mgr.as_mut().ok_or_else(UserError::not_ready)?;
 
         if started {
             manager.meeting_start_time = Some(Instant::now());
@@ -151,7 +152,7 @@ pub async fn set_meeting_start_time(
         }
     });
 
-    let mut mgr = tray_mgr.lock().map_err(|e| e.to_string())?;
+    let mut mgr = tray_mgr.lock().map_err(|_| UserError::busy())?;
     if let Some(ref mut m) = *mgr {
         m.tooltip_timer = Some(handle);
     }
@@ -164,11 +165,11 @@ pub async fn set_meeting_start_time(
 pub async fn rebuild_tray_menu(
     app: AppHandle,
     meeting_active: bool,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let menu = if meeting_active {
-        crate::tray::menu::build_meeting_menu(&app).map_err(|e| e.to_string())?
+        crate::tray::menu::build_meeting_menu(&app).map_err(UserError::internal)?
     } else {
-        crate::tray::menu::build_idle_menu(&app).map_err(|e| e.to_string())?
+        crate::tray::menu::build_idle_menu(&app).map_err(UserError::internal)?
     };
 
     if let Some(tray) = app.tray_by_id("main") {
@@ -178,4 +179,32 @@ pub async fn rebuild_tray_menu(
     }
 
     Ok(())
+}
+
+/// The window's UI language changed: the tray menu and tooltip follow it. Only text changes,
+/// a running meeting is not touched. An unknown code means English; returns the code in effect.
+#[command]
+pub async fn set_ui_language(app: AppHandle, language: String) -> Result<String, UserError> {
+    let applied = crate::tray::catalog::set_language(&language);
+
+    // Take what the tooltip needs, then drop the lock before touching the tray.
+    let (meeting_active, tooltip_text) = {
+        let app_state = app.state::<AppState>();
+        let mgr = app_state.tray_manager.lock().map_err(|_| UserError::busy())?;
+        match mgr.as_ref() {
+            Some(m) => (
+                m.meeting_active,
+                Some(tooltip::build_tooltip(m.current_state, m.meeting_start_time, m.is_muted, m.custom_tooltip.as_deref())),
+            ),
+            None => (false, None),
+        }
+    };
+
+    rebuild_tray_menu(app.clone(), meeting_active).await?;
+    if let (Some(text), Some(tray)) = (tooltip_text, app.tray_by_id("main")) {
+        if let Err(e) = tray.set_tooltip(Some(&text)) {
+            log::warn!("Failed to set tray tooltip: {}", e);
+        }
+    }
+    Ok(applied)
 }

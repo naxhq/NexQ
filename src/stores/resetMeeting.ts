@@ -9,6 +9,7 @@
 // `meetingStore` itself is handled by the callers (they set activeMeeting etc.).
 
 import type { AudioMode } from "../lib/types";
+import { chooseSpeakerMethod, methodNamesSpeakers } from "../lib/speakerMethod";
 import { useConfigStore } from "./configStore";
 import { useSpeakerStore } from "./speakerStore";
 
@@ -67,8 +68,9 @@ export async function resetMeetingScopedStores(): Promise<void> {
 }
 
 /**
- * Set up the speaker store for a new meeting: You/Them online; in person,
- * diarized speakers when the room's STT separates them, else a single Room.
+ * Set up the speaker store for a new meeting: You/Them online; in person, named speakers when the Room's
+ * engine (or this PC) tells voices apart, else a single Room. In person only the room microphone is
+ * transcribed, and it is the Them side's engine, so that engine decides (never the You engine).
  * Returns false when in-person speech can't be told apart.
  */
 export function initMeetingSpeakers(mode: AudioMode): boolean {
@@ -77,11 +79,15 @@ export function initMeetingSpeakers(mode: AudioMode): boolean {
     return true;
   }
   const config = useConfigStore.getState();
-  const provider = config.meetingAudioConfig?.you?.stt_provider ?? config.sttProvider;
-  // Deepgram's Flux models detect turns but don't tell speakers apart.
-  const fluxRoom = provider === "deepgram" && config.deepgramConfig.model.startsWith("flux-");
-  const hasDiarization =
-    config.diarizationEnabled && ["deepgram", "azure_speech"].includes(provider) && !fluxRoom;
+  const roomProvider = config.meetingAudioConfig?.them?.stt_provider ?? config.sttProvider;
+  const method = chooseSpeakerMethod({
+    enabled: config.speakers.enabled,
+    localOnly: config.speakers.localOnly,
+    provider: roomProvider,
+    deepgramModel: config.deepgramConfig.model,
+    modelReady: config.speakerModelReady,
+  });
+  const hasDiarization = methodNamesSpeakers(method);
   useSpeakerStore.getState().initForInPerson(hasDiarization);
   return hasDiarization;
 }

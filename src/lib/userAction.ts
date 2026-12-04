@@ -6,22 +6,21 @@
 
 import { generateAssist } from "./ipc";
 import { resolveScope, DEFAULT_CONTEXT_SCOPE } from "./contextScope";
-import { getModeLabel } from "./utils";
-import type { ImageAttachment, IntelligenceMode, SelectionAbout, SourceToggles } from "./types";
+import { actionNameForMode } from "./actionNames";
+import i18n from "../i18n";
+import type { ImageAttachment, SelectionAbout, SourceToggles } from "./types";
 import { useConfigStore } from "../stores/configStore";
 import { useStreamStore } from "../stores/streamStore";
 import { useAIActionsStore } from "../stores/aiActionsStore";
 
-/** The name the action row shows for `mode` ("F/U", a custom action's name...). */
+/** The name the action row shows for `mode` ("F/U", a custom action's name...), in the interface language. */
 export function actionLabel(mode: string): string {
-  const actions = useAIActionsStore.getState().configs.actions;
-  const cfg = actions[mode] ?? Object.values(actions).find((a) => a.mode === mode);
-  return cfg?.name || getModeLabel(mode as IntelligenceMode) || mode;
+  return actionNameForMode(useAIActionsStore.getState().configs.actions, mode, i18n.t.bind(i18n));
 }
 
 /**
  * Resolves once the answer has finished (or was stopped); rejects when it
- * couldn't start, e.g. "Generation already in progress". `requestId` lets the
+ * couldn't start (the code "ai.generationRunning" when another answer is running). `requestId` lets the
  * caller name the request, to stop exactly this one later.
  */
 export async function runUserAction(

@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -18,6 +18,7 @@ import {
   SlideOver,
   Switch,
   Tooltip,
+  TOOLTIP_GRACE_MS,
 } from "./index";
 
 afterEach(cleanup);
@@ -228,6 +229,25 @@ describe("Tooltip", () => {
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
+  it("Escape closes only the tooltip, not the dialog around it", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <Dialog open onClose={onClose} title="Around">
+        <Tooltip content="Search deeper">
+          <button>Deeper</button>
+        </Tooltip>
+      </Dialog>,
+    );
+    screen.getByRole("button", { name: "Deeper" }).focus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Search deeper");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it("shows after a short delay on hover and keeps the child's own handlers", async () => {
     const user = userEvent.setup();
     const onMouseEnter = vi.fn();
@@ -240,7 +260,36 @@ describe("Tooltip", () => {
     expect(onMouseEnter).toHaveBeenCalled();
     expect(await screen.findByRole("tooltip")).toBeInTheDocument();
     await user.unhover(screen.getByRole("button"));
-    expect(screen.queryByRole("tooltip")).toBeNull();
+    // A short grace lets the pointer cross onto the bubble (WCAG 1.4.13).
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+  });
+
+  it("stays open while the pointer is on the bubble and closes when it leaves both", async () => {
+    // Fake timers that also follow the clock, so the grace period is stepped, not waited for under load.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      render(
+        <Tooltip content="Hold me" delay={0}>
+          <button>Go</button>
+        </Tooltip>,
+      );
+      await user.hover(screen.getByRole("button"));
+      const tip = await screen.findByRole("tooltip");
+      await user.unhover(screen.getByRole("button"));
+      await user.hover(tip);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(TOOLTIP_GRACE_MS + 60);
+      });
+      expect(screen.getByRole("tooltip")).toBeInTheDocument();
+      await user.unhover(tip);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(TOOLTIP_GRACE_MS + 60);
+      });
+      await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -333,8 +382,8 @@ describe("Switch", () => {
   it("is a switch with its state and label, toggled by Space and Enter", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
-    render(<Switch checked={false} onChange={onChange} label="Prepare recaps with AI" description="Uses your model" />);
-    const sw = screen.getByRole("switch", { name: "Prepare recaps with AI" });
+    render(<Switch checked={false} onChange={onChange} label="Write a summary after each meeting" description="Uses your model" />);
+    const sw = screen.getByRole("switch", { name: "Write a summary after each meeting" });
     expect(sw).toHaveAttribute("aria-checked", "false");
     expect(sw).toHaveAccessibleDescription("Uses your model");
     sw.focus();
@@ -361,6 +410,34 @@ describe("Segmented", () => {
       />
     );
   }
+  it("fill keeps one line and the radio keyboard pattern; a choice's tip is hover help", async () => {
+    const user = userEvent.setup();
+    const Fill = () => {
+      const [v, setV] = useState("a");
+      return (
+        <Segmented
+          fill
+          label="Kind"
+          value={v}
+          onChange={setV}
+          options={[
+            { value: "a", label: "Aa", tip: "About a" },
+            { value: "b", label: "Bb", tip: "About b" },
+          ]}
+        />
+      );
+    };
+    render(<Fill />);
+    const group = screen.getByRole("radiogroup", { name: "Kind" });
+    expect(group.className).toContain("flex-nowrap");
+    expect(group.className).not.toContain("flex-wrap");
+    const radios = within(group).getAllByRole("radio");
+    expect(radios.every((r) => r.hasAttribute("data-has-tooltip"))).toBe(true);
+    radios[0].focus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("radio", { name: "Bb" })).toBeChecked();
+  });
+
   it("is a radio group with one tab stop; arrows move and choose, wrapping", async () => {
     const user = userEvent.setup();
     render(<Host />);

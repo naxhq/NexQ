@@ -5,10 +5,15 @@
 import type { Meeting, TranscriptSegment, AIScenario, SpeakerIdentity, AutoExportConfig, AutoExportFormat } from "./types";
 import { formatTimestamp, formatDurationLong, getSpeakerLabel, getModeLabel } from "./utils";
 import { showToast } from "../stores/toastStore";
+import i18n from "../i18n";
 import { scenarioLabel, useScenarioStore } from "../stores/scenarioStore";
 import { defaultRemoteSpeakerName, remoteKeyOf } from "./speakerLabels";
 import { meetingBase, relMs } from "./time";
 import { effectiveSegments, effectiveText } from "./transcriptText";
+import { meetingAiPrivateNow } from "./meetingPrivacy";
+import { libraryFolderOf } from "./privateSend";
+import { useSourcesStore } from "../stores/sourcesStore";
+import { usePrivateExportStore } from "../stores/privateExportStore";
 
 /** The saved lines an export carries, read through the one transcript accessor. */
 function transcriptOf(meeting: Pick<Meeting, "transcript">): TranscriptSegment[] {
@@ -332,6 +337,7 @@ export function exportMeetingMinutes(meeting: Meeting): string {
 // ── Scenario-specific export registry ────────────────────────────────────────
 
 interface ScenarioExportFormat {
+  /** The name of the format in the UI language (the menu item, the save dialog's filter and file name). The file's own text stays English, like every other export. */
   label: string;
   extension: string;
   fn: (meeting: Meeting) => string;
@@ -340,9 +346,9 @@ interface ScenarioExportFormat {
 export function getScenarioExportFormat(scenario: AIScenario | undefined): ScenarioExportFormat | null {
   switch (scenario) {
     case "lecture":
-      return { label: "Study Notes", extension: "md", fn: exportStudyNotes };
+      return { label: i18n.t("meeting:export.scenarioFormats.studyNotes"), extension: "md", fn: exportStudyNotes };
     case "team_meeting":
-      return { label: "Meeting Minutes", extension: "md", fn: exportMeetingMinutes };
+      return { label: i18n.t("meeting:export.scenarioFormats.meetingMinutes"), extension: "md", fn: exportMeetingMinutes };
     default:
       return null;
   }
@@ -355,9 +361,11 @@ interface SaveOptions {
   extension: string;
   filterLabel: string;
   content: string;
+  /** The meeting is kept out of AI: a file that lands in a library folder the AI chats read is saved only after the person says yes. */
+  aiPrivate?: boolean;
 }
 
-export async function saveExportFile({ defaultName, extension, filterLabel, content }: SaveOptions): Promise<boolean> {
+export async function saveExportFile({ defaultName, extension, filterLabel, content, aiPrivate }: SaveOptions): Promise<boolean> {
   try {
     const { save } = await import("@tauri-apps/plugin-dialog");
     const filePath = await save({
@@ -365,13 +373,17 @@ export async function saveExportFile({ defaultName, extension, filterLabel, cont
       filters: [{ name: filterLabel, extensions: [extension] }],
     });
     if (!filePath) return false;
+    if (aiPrivate) {
+      const folder = libraryFolderOf(filePath, useSourcesStore.getState().config.notes_folders);
+      if (folder && !(await usePrivateExportStore.getState().ask(folder.label))) return false;
+    }
     const { writeTextFile } = await import("@tauri-apps/plugin-fs");
     await writeTextFile(filePath, content);
-    showToast("Exported successfully", "success");
+    showToast(i18n.t("app:export.done"), "success");
     return true;
   } catch (err) {
     console.error("[Export] Failed:", err);
-    showToast("Export failed — check disk space", "error");
+    showToast(i18n.t("app:export.failed"), "error");
     return false;
   }
 }
@@ -384,6 +396,7 @@ export async function exportMeetingAsMarkdown(meeting: Meeting): Promise<boolean
     extension: "md",
     filterLabel: "Markdown",
     content: exportToMarkdown(meeting),
+    aiPrivate: meetingAiPrivateNow(meeting),
   });
 }
 
@@ -392,8 +405,9 @@ export async function exportMeetingAsSRT(meeting: Meeting): Promise<boolean> {
   return saveExportFile({
     defaultName: meeting.title,
     extension: "srt",
-    filterLabel: "SRT Subtitles",
+    filterLabel: i18n.t("meeting:export.formats.srt.label"),
     content: exportToSRT(transcriptOf(meeting), startMs, meeting.speakers),
+    aiPrivate: meetingAiPrivateNow(meeting),
   });
 }
 
@@ -401,8 +415,9 @@ export async function exportMeetingAsVTT(meeting: Meeting): Promise<boolean> {
   return saveExportFile({
     defaultName: meeting.title,
     extension: "vtt",
-    filterLabel: "WebVTT Subtitles",
+    filterLabel: i18n.t("meeting:export.formats.vtt.label"),
     content: exportToVTT(transcriptOf(meeting), meetingStartMs(meeting), meeting.speakers),
+    aiPrivate: meetingAiPrivateNow(meeting),
   });
 }
 
@@ -412,6 +427,7 @@ export async function exportMeetingAsJSON(meeting: Meeting): Promise<boolean> {
     extension: "json",
     filterLabel: "JSON",
     content: exportToJSON(meeting),
+    aiPrivate: meetingAiPrivateNow(meeting),
   });
 }
 
@@ -423,6 +439,7 @@ export async function exportMeetingScenario(meeting: Meeting): Promise<boolean> 
     extension: fmt.extension,
     filterLabel: fmt.label,
     content: fmt.fn(meeting),
+    aiPrivate: meetingAiPrivateNow(meeting),
   });
 }
 

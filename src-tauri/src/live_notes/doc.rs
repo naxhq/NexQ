@@ -121,7 +121,7 @@ impl NoteDoc {
     /// range saved at the end for notes that predate the coverage fields.
     pub fn uncovered_in(&self, line_times: &[u64]) -> Option<(u64, u64)> {
         let Some(start) = self.started_at else { return self.uncovered };
-        let missed = line_times.iter().copied().filter(|t| *t >= start && self.covered_to.map_or(true, |c| *t > c));
+        let missed = line_times.iter().copied().filter(|t| *t >= start && self.covered_to.is_none_or(|c| *t > c));
         let (mut lo, mut hi, mut any) = (u64::MAX, 0u64, false);
         for t in missed {
             lo = lo.min(t);

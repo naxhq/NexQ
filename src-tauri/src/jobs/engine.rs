@@ -12,6 +12,9 @@ use std::sync::{Arc, Mutex};
 
 use rusqlite::Connection;
 use serde::Serialize;
+use serde_json::{Map, Value};
+
+use crate::user_error::UserError;
 
 use super::store::{self, is_local_provider, Job, JobKind, JobStatus};
 
@@ -52,25 +55,31 @@ pub fn query<R>(db: &dyn JobDb, f: impl FnOnce(&Connection) -> R) -> Option<R> {
 }
 
 /// Why a handler stopped without a result.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum JobError {
     /// The user cancelled it.
     Cancelled,
     /// A meeting started and the job uses a model on this PC: it goes back to the queue.
     Yield,
-    /// It failed, with the reason to show.
-    Failed(String),
+    /// It failed, with the reason to show (a code the window translates, or plain English text).
+    Failed(UserError),
 }
 
 impl From<String> for JobError {
     fn from(message: String) -> Self {
-        JobError::Failed(message)
+        JobError::Failed(UserError::from(message))
     }
 }
 
 impl From<&str> for JobError {
     fn from(message: &str) -> Self {
-        JobError::Failed(message.to_string())
+        JobError::Failed(UserError::from(message))
+    }
+}
+
+impl From<UserError> for JobError {
+    fn from(error: UserError) -> Self {
+        JobError::Failed(error)
     }
 }
 
@@ -97,7 +106,7 @@ impl JobCtx {
         Ok(())
     }
 
-    /// Progress of the whole job (0.0 to 1.0) and what is happening ("Transcribing").
+    /// Progress of the whole job (0.0 to 1.0) and what is happening: one of the codes of `jobs::phase`.
     pub fn progress(&self, fraction: f64, phase: &str) {
         (self.report)(&self.job, fraction, Some(phase));
     }
@@ -128,13 +137,21 @@ pub struct JobView {
     pub status: JobStatus,
     pub progress: f64,
     pub provider: Option<String>,
+    /// Why it failed, in English.
     pub error: Option<String>,
+    /// The code of `error` in `backend.json` (the window shows the text in its language), when it has one.
+    pub error_code: Option<String>,
+    pub error_params: Option<Map<String, Value>>,
     pub created_at: String,
     pub updated_at: String,
-    /// What is happening now ("Reading the file", "Transcribing").
+    /// What is happening now ("Reading the file", "Transcribing"), in English.
     pub phase: Option<String>,
-    /// Why a queued job has not started ("Waiting for your meeting to end").
+    /// The code of `phase` in `backend.json`.
+    pub phase_code: Option<String>,
+    /// Why a queued job has not started ("Waiting for your meeting to end"), in English.
     pub waiting: Option<String>,
+    /// The code of `waiting` in `backend.json`.
+    pub waiting_code: Option<String>,
     /// What to call it in a list: the title given, else the file's name.
     pub title: String,
     /// It runs on this PC (a cloud job sends the audio to its provider).
@@ -147,12 +164,22 @@ fn title_of(job: &Job) -> String {
     if let Some(t) = given {
         return t.to_string();
     }
+    // No title and no file name: empty, and the window says "Recording" in its language.
     job.params
         .get("source_path")
         .and_then(|p| p.as_str())
         .and_then(|p| std::path::Path::new(p).file_stem())
         .map(|s| s.to_string_lossy().to_string())
-        .unwrap_or_else(|| "Recording".to_string())
+        .unwrap_or_default()
+}
+
+/// The English text of a phase or waiting code, and the code when the catalog has it. Anything else (a test's own
+/// word) is shown as it is.
+fn coded_text(code: &str) -> (String, Option<String>) {
+    match crate::user_error::english(code, &Map::new()) {
+        Some(text) => (text, Some(code.to_string())),
+        None => (code.to_string(), None),
+    }
 }
 
 /// The handler of one job kind: the job in, the meeting it made (or works on) out.
@@ -171,6 +198,9 @@ struct Shared {
 impl Shared {
     fn view(&self, job: &Job) -> JobView {
         let phase = self.phases.lock().ok().and_then(|p| p.get(&job.id).cloned());
+        let phase = if job.status == JobStatus::Running { phase.map(|p| coded_text(&p)) } else { None };
+        let waiting = store::waiting_reason(job, (self.live)()).map(coded_text);
+        let error = job.error.as_deref().map(store::decode_error);
         JobView {
             id: job.id.clone(),
             kind: job.kind,
@@ -178,11 +208,15 @@ impl Shared {
             status: job.status,
             progress: job.progress,
             provider: job.provider.clone(),
-            error: job.error.clone(),
+            error: error.as_ref().map(|e| e.message.clone()),
+            error_code: error.as_ref().map(|e| e.code.clone()).filter(|c| !c.is_empty()),
+            error_params: error.filter(|e| !e.code.is_empty() && !e.params.is_empty()).map(|e| e.params),
             created_at: job.created_at.clone(),
             updated_at: job.updated_at.clone(),
-            phase: if job.status == JobStatus::Running { phase } else { None },
-            waiting: store::waiting_reason(job, (self.live)()).map(str::to_string),
+            phase_code: phase.as_ref().and_then(|(_, code)| code.clone()),
+            phase: phase.map(|(text, _)| text),
+            waiting_code: waiting.as_ref().and_then(|(_, code)| code.clone()),
+            waiting: waiting.map(|(text, _)| text),
             title: title_of(job),
             local: is_local_provider(job.provider.as_deref()),
             workspace_id: job.params.get("workspace_id").and_then(|w| w.as_str()).map(str::to_string),
@@ -282,20 +316,20 @@ impl Engine {
     }
 
     /// Adds a job and tells the windows. The caller wakes the runner.
-    pub fn enqueue(&self, kind: JobKind, provider: Option<&str>, params: &serde_json::Value) -> Result<Job, String> {
+    pub fn enqueue(&self, kind: JobKind, provider: Option<&str>, params: &serde_json::Value) -> Result<Job, UserError> {
         let job = query(self.db(), |c| store::enqueue(c, kind, provider, params))
-            .ok_or_else(|| "The meetings file is not open".to_string())?
-            .map_err(|e| format!("Could not queue the job: {e}"))?;
+            .ok_or_else(UserError::db_not_ready)?
+            .map_err(UserError::db_write)?;
         (self.shared.emit)(&self.view(&job));
         Ok(job)
     }
 
     /// Like `enqueue` for a job on a saved meeting: refused (`Ok(None)`) while one of the
     /// same kind is already open for it. The check and the insert are one transaction.
-    pub fn enqueue_for_meeting(&self, kind: JobKind, provider: Option<&str>, params: &serde_json::Value, meeting_id: &str) -> Result<Option<Job>, String> {
+    pub fn enqueue_for_meeting(&self, kind: JobKind, provider: Option<&str>, params: &serde_json::Value, meeting_id: &str) -> Result<Option<Job>, UserError> {
         let job = query(self.db(), |c| store::enqueue_for_meeting(c, kind, provider, params, meeting_id))
-            .ok_or_else(|| "The meetings file is not open".to_string())?
-            .map_err(|e| format!("Could not queue the job: {e}"))?;
+            .ok_or_else(UserError::db_not_ready)?
+            .map_err(UserError::db_write)?;
         if let Some(job) = &job {
             (self.shared.emit)(&self.view(job));
         }
@@ -381,7 +415,7 @@ impl Engine {
             report: Arc::new(move |job, fraction, phase| shared.report(job, fraction, phase)),
         };
         let outcome = catch_unwind(AssertUnwindSafe(|| (self.handler)(&ctx)))
-            .unwrap_or_else(|_| Err(JobError::Failed("NexQ hit an unexpected problem while working on this.".to_string())));
+            .unwrap_or_else(|_| Err(JobError::Failed(UserError::new("job.unexpected"))));
         // A cancel that arrived as the work failed counts as a cancel.
         let outcome = match outcome {
             Err(JobError::Failed(_)) if flag.load(Ordering::SeqCst) => Err(JobError::Cancelled),
@@ -396,7 +430,7 @@ impl Engine {
             Ok(meeting_id) => store::mark_done(c, &id, meeting_id),
             Err(JobError::Cancelled) => store::mark_cancelled(c, &id),
             Err(JobError::Yield) => store::mark_yielded(c, &id),
-            Err(JobError::Failed(reason)) => store::mark_failed(c, &id, reason),
+            Err(JobError::Failed(reason)) => store::mark_failed(c, &id, &store::encode_error(reason)),
         });
         self.shared.announce(&id);
         if let Ok(mut phases) = self.shared.phases.lock() {

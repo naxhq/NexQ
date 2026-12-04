@@ -33,8 +33,10 @@ use crate::stt::deepgram_flux::{self, FluxMessage, FluxTurns};
 use crate::stt::provider::{diarized_speaker_id, STTProviderType, STTProvider, TranscriptResult};
 
 /// All configurable Deepgram streaming parameters.
-/// Serialized to/from JSON for the IPC boundary.
+/// Serialized to/from JSON for the IPC boundary. A saved config can lack fields (an older or
+/// partly saved one): each missing field takes its default.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
 pub struct DeepgramConfig {
     /// Model to use: "nova-3", "nova-2", "nova", "enhanced", "base",
     /// "whisper-large", "whisper-medium", "whisper-small", "whisper-tiny", "whisper-base"
@@ -127,6 +129,37 @@ pub struct ConnectionStatusEvent {
     pub party: String,
     pub status: String, // "connecting", "connected", "error", "disconnected", "reconnecting", "paused" (muted)
     pub message: Option<String>,
+    /// The code of `message` in `backend.json` and its values, when the message is one NexQ words itself.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub params: Option<serde_json::Map<String, serde_json::Value>>,
+}
+
+impl ConnectionStatusEvent {
+    pub fn new(provider: &str, party: &str, status: &str, message: Option<String>) -> Self {
+        let coded = message.as_deref().map(crate::user_error::UserError::from).filter(|e| !e.code.is_empty());
+        Self {
+            provider: provider.to_string(),
+            party: party.to_string(),
+            status: status.to_string(),
+            message,
+            params: coded.as_ref().map(|e| e.params.clone()).filter(|p| !p.is_empty()),
+            code: coded.map(|e| e.code),
+        }
+    }
+
+    /// A status whose message is the coded `error` (the window words it in its own language).
+    pub fn with_error(provider: &str, party: &str, status: &str, error: &crate::user_error::UserError) -> Self {
+        Self {
+            provider: provider.to_string(),
+            party: party.to_string(),
+            status: status.to_string(),
+            message: Some(error.message.clone()),
+            code: Some(error.code.clone()).filter(|code| !code.is_empty()),
+            params: Some(error.params.clone()).filter(|params| !params.is_empty()),
+        }
+    }
 }
 
 /// Sample rate of the audio sent to Deepgram (`sample_rate=16000`, mono).
@@ -294,6 +327,12 @@ struct DeepgramWord {
     speaker: Option<u32>,
 }
 
+impl Default for DeepgramSTT {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl DeepgramSTT {
     pub fn new() -> Self {
         Self {
@@ -433,15 +472,33 @@ impl DeepgramSTT {
         message: Option<String>,
     ) {
         if let Some(ref handle) = app_handle {
-            let event = ConnectionStatusEvent {
-                provider: "deepgram".to_string(),
-                party: party.to_string(),
-                status: status.to_string(),
-                message,
-            };
+            let event = ConnectionStatusEvent::new("deepgram", party, status, message);
             if let Err(e) = tauri::Emitter::emit(handle, "stt_connection_status", &event) {
                 log::warn!("DeepgramSTT: Failed to emit status event: {}", e);
             }
+        }
+    }
+
+    /// Emit an error status whose message is a coded `UserError`.
+    fn emit_error(app_handle: &Option<tauri::AppHandle>, party: &str, error: &crate::user_error::UserError) {
+        if let Some(ref handle) = app_handle {
+            let event = ConnectionStatusEvent::with_error("deepgram", party, "error", error);
+            if let Err(e) = tauri::Emitter::emit(handle, "stt_connection_status", &event) {
+                log::warn!("DeepgramSTT: Failed to emit status event: {}", e);
+            }
+        }
+    }
+
+    /// Why connecting to Deepgram failed for good: the key is refused, the account is rate limited, or the connection failed.
+    fn connect_failure(error: &(dyn std::error::Error + 'static)) -> crate::user_error::UserError {
+        use crate::user_error::UserError;
+        let text = error.to_string();
+        if text.contains("401") || text.contains("Unauthorized") {
+            UserError::new("stt.keyRejected").with("provider", "Deepgram")
+        } else if text.contains("429") {
+            UserError::new("stt.rateLimited").with("provider", "Deepgram")
+        } else {
+            UserError::because("stt.connectFailed", text).with("provider", "Deepgram")
         }
     }
 
@@ -603,6 +660,8 @@ impl DeepgramSTT {
 
     /// Spawn the combined reader + keepalive + reconnect task.
     /// Tracks seen speaker IDs and emits `speaker_detected` events for new ones.
+    // Every argument is a separate input; a parameter struct would only restate them.
+    #[allow(clippy::too_many_arguments)]
     fn spawn_reader_task(
         mut read_half: futures::stream::SplitStream<
             WebSocketStream<MaybeTlsStream<TcpStream>>,
@@ -848,7 +907,7 @@ impl STTProvider for DeepgramSTT {
         self.pending_samples = 0;
 
         if self.api_key.is_empty() {
-            return Err("Deepgram API key not configured. Get a free API key at https://console.deepgram.com/signup.".into());
+            return Err(crate::user_error::UserError::new("stt.keyMissing").with("provider", "Deepgram").into());
         }
         if self.paused {
             // Flux, muted from the start: connect on the first unmute, not now.
@@ -881,21 +940,10 @@ impl STTProvider for DeepgramSTT {
                     retry_count += 1;
                     if retry_count > max_retries {
                         self.connection_state.store(3, Ordering::SeqCst);
-                        Self::emit_status(
-                            &self.app_handle,
-                            &self.party,
-                            "error",
-                            Some(format!("Failed after {} retries: {}", max_retries, e)),
-                        );
-
-                        // Provide specific error messages
-                        let err_str = e.to_string();
-                        if err_str.contains("401") || err_str.contains("Unauthorized") {
-                            return Err("Invalid Deepgram API key. Please check your key at https://console.deepgram.com/".into());
-                        } else if err_str.contains("429") {
-                            return Err("Deepgram rate limit exceeded. Please wait a moment and try again.".into());
-                        }
-                        return Err(format!("Failed to connect to Deepgram after {} retries: {}", max_retries, e).into());
+                        // The key refused, the rate limit or the connection that failed, as one coded message
+                        let failure = Self::connect_failure(e.as_ref());
+                        Self::emit_error(&self.app_handle, &self.party, &failure);
+                        return Err(failure.into());
                     }
 
                     let backoff = Duration::from_secs(
@@ -1020,7 +1068,7 @@ impl STTProvider for DeepgramSTT {
 
     async fn test_connection(&self) -> Result<bool, Box<dyn std::error::Error + Send + Sync>> {
         if self.api_key.is_empty() {
-            return Err("No API key configured. Get a free key at https://console.deepgram.com/signup".into());
+            return Err(crate::user_error::UserError::new("stt.keyMissing").with("provider", "Deepgram").into());
         }
 
         log::info!("DeepgramSTT: Testing connection...");
@@ -1039,15 +1087,15 @@ impl STTProvider for DeepgramSTT {
             log::info!("DeepgramSTT: Connection test passed");
             Ok(true)
         } else if status.as_u16() == 401 {
-            Err("Invalid API key. Please check your Deepgram API key.".into())
+            Err(crate::user_error::UserError::new("stt.keyRejected").with("provider", "Deepgram").into())
         } else if status.as_u16() == 429 {
-            Err("Rate limited. Please wait a moment and try again.".into())
+            Err(crate::user_error::UserError::new("stt.rateLimited").with("provider", "Deepgram").into())
         } else {
             log::warn!(
                 "DeepgramSTT: Connection test failed with status {}",
                 status
             );
-            Err(format!("Connection test failed with status {}", status).into())
+            Err(crate::user_error::UserError::because("stt.connectionTestFailed", format!("HTTP {}", status)).into())
         }
     }
 
@@ -1416,6 +1464,27 @@ mod tests {
     use super::*;
     use crate::stt::provider::TurnSignal;
 
+    /// A saved config, whole (v3.1.0, v3.3.0) or partial, parses: a missing field takes its default.
+    /// The same values the frontend loads (src/contracts/vectors/deepgram_config_saved.json).
+    #[test]
+    fn saved_configs_parse_whole_or_partial() {
+        let path = crate::contract::fixtures_dir().join("..").join("vectors").join("deepgram_config_saved.json");
+        let vectors: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("vectors")).unwrap();
+        let cases = vectors["cases"].as_array().unwrap();
+        assert!(cases.len() >= 5);
+        for case in cases {
+            let name = case["name"].as_str().unwrap();
+            let config: DeepgramConfig = serde_json::from_value(case["saved"].clone()).unwrap_or_else(|e| panic!("{name}: {e}"));
+            let expect = &case["expect"];
+            assert_eq!(config.model, expect["model"].as_str().unwrap(), "{name}: model");
+            assert_eq!(config.endpointing.map(i64::from), expect["endpointing"].as_i64(), "{name}: endpointing");
+            assert_eq!(config.diarize, expect["diarize"].as_bool().unwrap(), "{name}: diarize");
+            assert_eq!(config.vad_events, expect["vad_events"].as_bool().unwrap(), "{name}: vad_events");
+            let keyterms: Vec<&str> = expect["keyterms"].as_array().unwrap().iter().map(|t| t.as_str().unwrap()).collect();
+            assert_eq!(config.keyterms, keyterms, "{name}: keyterms");
+        }
+    }
+
     #[test]
     fn keyterms_are_percent_encoded_so_no_term_breaks_the_url() {
         assert_eq!(encode_query_value("turn detection"), "turn%20detection");
@@ -1688,6 +1757,15 @@ mod tests {
     }
 
     #[test]
+    fn flux_never_asks_deepgram_to_tell_speakers_apart() {
+        // Flux can't; the voice model on this PC does it for that engine instead.
+        let mut them = DeepgramSTT::new();
+        them.set_party("Them");
+        them.set_config(DeepgramConfig { model: "flux-general-en".to_string(), diarize: true, ..DeepgramConfig::default() });
+        assert!(!them.build_ws_url().contains("diarize"));
+    }
+
+    #[test]
     fn nova_three_auto_detection_uses_deepgrams_multilingual_mode() {
         let mut provider = DeepgramSTT::new();
         provider.set_language("auto");
@@ -1948,6 +2026,8 @@ mod tests {
     /// Flux has no KeepAlive and needs audio to find a turn's end: while no
     /// audio is fed (idle loopback), silence goes out at about real-time pace.
     #[tokio::test]
+    // The handshake callback's Err type (ErrorResponse) is fixed by tokio-tungstenite.
+    #[allow(clippy::result_large_err)]
     async fn flux_fills_gaps_with_silence_and_sends_no_keepalive() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
@@ -2364,7 +2444,7 @@ mod tests {
             let size = u32::from_le_bytes(wav[pos + 4..pos + 8].try_into().unwrap()) as usize;
             if &wav[pos..pos + 4] == b"data" {
                 let end = (pos + 8 + size).min(wav.len());
-                return wav[pos + 8..end].chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]])).collect();
+                return wav[pos + 8..end].as_chunks::<2>().0.iter().map(|b| i16::from_le_bytes([b[0], b[1]])).collect();
             }
             pos += 8 + size + (size & 1);
         }

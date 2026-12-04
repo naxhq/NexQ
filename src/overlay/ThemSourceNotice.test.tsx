@@ -67,7 +67,7 @@ describe("ThemSourceNotice", () => {
     emit("them_source_status", status({ state: "no_audio" }));
     const notice = screen.getByRole("status");
     expect(notice.textContent).toContain("No audio from Zoom");
-    fireEvent.click(screen.getByRole("button", { name: "Use all system audio" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use all sound from this PC" }));
     await waitFor(() => expect(ipc.setThemAudioSource).toHaveBeenCalledWith({ mode: "all" }, true));
   });
 

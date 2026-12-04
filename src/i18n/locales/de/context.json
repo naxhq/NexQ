@@ -1,0 +1,383 @@
+{
+  "context": {
+    "units": {
+      "thousand": "{{value}}k",
+      "million": "{{value}}M",
+      "bytes": "{{value}} B",
+      "kilobytes": "{{value}} KB",
+      "megabytes": "{{value}} MB",
+      "ms": "{{value}} ms"
+    },
+    "chunks_one": "{{count}} Abschnitt",
+    "chunks_other": "{{count}} Abschnitte",
+    "tokens_one": "{{count}} Token",
+    "tokens_other": "{{count}} Tokens",
+    "panel": {
+      "title": "Meeting-Kontext",
+      "smartSearchActive": "Intelligente Suche aktiv",
+      "loaded_one": "Geladener Kontext ({{count}} Datei)",
+      "loaded_other": "Geladener Kontext ({{count}} Dateien)"
+    },
+    "instructions": {
+      "label": "Benutzerdefinierte Anweisungen",
+      "chars_one": "{{count}} Zeichen",
+      "chars_other": "{{count}} Zeichen",
+      "approxTokens_one": "~{{count}} Token",
+      "approxTokens_other": "~{{count}} Tokens",
+      "placeholder": "Benutzerdefinierte Anweisungen für KI-Antworten hinzufügen…"
+    },
+    "upload": {
+      "choose": "Dateien auswählen",
+      "adding": "Dateien werden hinzugefügt",
+      "hint": "PDF, Text, Markdown oder Word. Sie können sie auch auf dieses Fenster ziehen.",
+      "aboutAdding": "das Hinzufügen von Dateien",
+      "filterName": "Kontextdateien",
+      "failed_one": "{{count}} konnte nicht gelesen werden",
+      "failed_other": "{{count}} konnten nicht gelesen werden",
+      "skipped_one": "{{count}} ist keine PDF-, Text-, Markdown- oder Word-Datei",
+      "skipped_other": "{{count}} sind keine PDF-, Text-, Markdown- oder Word-Dateien",
+      "pair": "{{first}}, {{second}}",
+      "sentence": "{{text}}.",
+      "nothingAdded": "Es wurde nichts hinzugefügt.",
+      "withHint": "{{summary}} {{hint}}",
+      "restartHint": "Die Bibliothek muss neu gestartet werden. Beenden Sie NexQ über das Infobereichsmenü und öffnen Sie es erneut.",
+      "pdfHint": "Der PDF-Leser ist bei dieser Datei abgebrochen. Exportieren Sie die PDF neu oder verwenden Sie stattdessen eine Textdatei."
+    },
+    "rag": {
+      "approxTokensPerQuery": "~{{k}}k Tokens/Abfrage",
+      "rebuild": "Neu aufbauen",
+      "test": "Testen",
+      "help": {
+        "rebuild": "Alle neu aufbauen. Liest jede geladene Datei noch einmal und baut den Suchindex neu auf, was eine Weile dauern kann.",
+        "test": "Suche testen. Stellen Sie eine Frage und sehen Sie, welche Teile Ihrer Dokumente die Suche findet und wie die KI daraus antwortet."
+      }
+    },
+    "resource": {
+      "approxTokens": "~{{amount}} Tokens",
+      "badge": {
+        "new": "Neu",
+        "indexed": "Indiziert",
+        "notIndexed": "Nicht indiziert"
+      },
+      "reindex": "Datei erneut indizieren",
+      "reindexed": "„{{name}}“ erneut indiziert",
+      "reindexFailed": "Die Datei konnte nicht erneut indiziert werden. Entfernen Sie sie und fügen Sie sie neu hinzu.",
+      "remove": "Datei entfernen",
+      "confirmRemove": "Zum Bestätigen des Entfernens erneut klicken",
+      "help": {
+        "reindex": "Datei erneut indizieren. Liest diese Datei noch einmal und baut ihren Teil des Suchindex neu auf.",
+        "remove": "Datei entfernen. Nimmt diese Datei aus dem Meeting-Kontext. Zum Bestätigen zweimal klicken."
+      }
+    },
+    "budget": {
+      "title": "Token-Budget",
+      "used": "{{used}} / {{limit}} Tokens verwendet ({{percent}} %)",
+      "meter": "Verbrauch des Token-Budgets",
+      "segment": "{{label}}: ~{{tokens}} Tokens",
+      "legend": "{{label}}: ~{{tokens}}"
+    },
+    "test": {
+      "title": "Wissensdatenbank testen",
+      "subtitle": "Dokumente durchsuchen und eine KI-Antwort aus Ihrer Wissensdatenbank erhalten",
+      "close": "Schließen (Esc)",
+      "searchModel": "Suchmodell",
+      "llmModel": "LLM-Modell",
+      "noModel": "kein Modell",
+      "topK": "Top {{count}}",
+      "try": "Beispiele:",
+      "templates": {
+        "background": {
+          "label": "Hintergrund",
+          "query": "Welchen Bildungshintergrund hat die Person?"
+        },
+        "experience": {
+          "label": "Erfahrung",
+          "query": "Welche relevante Berufserfahrung hat die Person?"
+        },
+        "skills": {
+          "label": "Fähigkeiten",
+          "query": "Was sind die wichtigsten technischen Fähigkeiten?"
+        },
+        "strengths": {
+          "label": "Stärken",
+          "query": "Was sind die größten Stärken?"
+        },
+        "summary": {
+          "label": "Zusammenfassung",
+          "query": "Die hochgeladenen Dokumente kurz zusammenfassen"
+        }
+      },
+      "placeholder": "Stellen Sie eine Frage zu Ihren Dokumenten…",
+      "ask": "Fragen",
+      "searching": "Suche läuft…",
+      "generating": "Wird erstellt…",
+      "help": {
+        "ask": "Fragen. Durchsucht Ihre Dokumente nach den am besten passenden Teilen und lässt die KI daraus antworten. Von diesem Test wird nichts gespeichert."
+      },
+      "errorTitle": "Fehler",
+      "emptyHint": "Stellen Sie eine Frage, um Ihre Dokumente zu durchsuchen und eine KI-Antwort zu erhalten",
+      "searchingKnowledgeBase": "Wissensdatenbank wird durchsucht…",
+      "aiAnswer": "KI-Antwort",
+      "copyResponse": "Antwort kopieren",
+      "thinking": "Denkt nach…",
+      "noResults": "Keine Ergebnisse gefunden",
+      "noResultsHint": "Versuchen Sie eine andere Abfrage oder prüfen Sie, ob Ihre Dokumente indiziert sind",
+      "retrieved_one": "{{count}} Abschnitt abgerufen",
+      "retrieved_other": "{{count}} Abschnitte abgerufen",
+      "approxTokensTotal_one": "~{{count}} Token",
+      "approxTokensTotal_other": "~{{count}} Tokens",
+      "chunkNumber": "#{{index}}",
+      "chunkTokens": "~{{count}} T",
+      "copyChunk": "Abschnitt kopieren"
+    }
+  },
+  "memory": {
+    "kinds": {
+      "person": {
+        "singular": "Person",
+        "plural": "Personen"
+      },
+      "decision": {
+        "singular": "Entscheidung",
+        "plural": "Entscheidungen"
+      },
+      "open_item": {
+        "singular": "Offener Punkt",
+        "plural": "Offene Punkte"
+      },
+      "fact": {
+        "singular": "Fakt",
+        "plural": "Fakten"
+      },
+      "preference": {
+        "singular": "Präferenz",
+        "plural": "Präferenzen"
+      }
+    },
+    "unsupported": "Im Transkript nicht gefunden",
+    "forgottenMeanwhile": "Dies wurde in der Zwischenzeit vergessen und deshalb nicht erneut gespeichert.",
+    "form": {
+      "kind": "Art",
+      "title": "Titel",
+      "titlePlaceholder": "Ein kurzer Name, etwa Priya Shah oder Budgetgrenze",
+      "text": "Was gemerkt werden soll",
+      "cancel": "Abbrechen",
+      "saving": "Wird gespeichert",
+      "save": "Speichern",
+      "add": "Hinzufügen"
+    },
+    "provenance": {
+      "addedByYou": "Von Ihnen hinzugefügt",
+      "theMeeting": "dem Meeting",
+      "from": "Aus {{title}}",
+      "fromAt": "Aus {{title}} · {{time}}"
+    },
+    "dialog": {
+      "addTitle": "Zum Gedächtnis hinzufügen",
+      "editTitle": "Gedächtniseintrag bearbeiten",
+      "forget": "Vergessen",
+      "edit": "Bearbeiten"
+    },
+    "suggestion": {
+      "reviewed": "Geprüft",
+      "reviewedFor": "Geprüft: {{title}}",
+      "dismiss": "Ausblenden",
+      "edit": "Bearbeiten",
+      "save": "Speichern",
+      "couldntDismiss": "Das Ausblenden war nicht möglich: {{error}}",
+      "couldntSave": "Das Speichern war nicht möglich: {{error}}",
+      "couldntSaveNamed": "{{title}} konnte nicht gespeichert werden: {{error}}"
+    },
+    "row": {
+      "edit": "Bearbeiten",
+      "forget": "Vergessen",
+      "open": "{{title}}, {{kind}}",
+      "actions": "Aktionen für {{title}}"
+    },
+    "section": {
+      "title": "Gedächtnis",
+      "info": "Was die KI hier im Gedächtnis behalten soll: Personen, Entscheidungen, Fakten und Präferenzen. Es wird in den Antworten dieses Arbeitsbereichs verwendet und nirgendwo sonst. Nach einem Meeting kann sie Einträge vorschlagen, und nichts bleibt erhalten, bis Sie es speichern. Das Vergessen eines Eintrags löscht ihn.",
+      "infoLabel": "das Gedächtnis",
+      "add": "Zum Gedächtnis hinzufügen",
+      "reading": "Das Meeting wird nach Merkenswertem durchsucht",
+      "suggestFailed": "Vorschläge konnten nicht abgerufen werden: {{error}}",
+      "suggestFailedHint": "Prüfen Sie das KI-Modell in den Einstellungen und versuchen Sie es dann im Meeting erneut.",
+      "autoFailed": "Die automatischen Vorschläge nach {{meeting}} haben nicht funktioniert",
+      "autoFailedAbout": "die fehlgeschlagenen automatischen Vorschläge",
+      "autoFailedInfo": "NexQ schlägt nach einem Meeting von selbst Einträge vor, wenn Vorschläge nach Meetings eingeschaltet sind. Der letzte Versuch ist aus dem angezeigten Grund fehlgeschlagen, und es wurde nichts hinzugefügt. Sie können die Vorschläge weiterhin selbst im Meeting anfordern. Dieser Hinweis verschwindet, sobald ein späterer automatischer Versuch gelingt.",
+      "autoFailedDismissHelp": "Blendet diesen Hinweis aus. Er kommt nur wieder, wenn ein weiterer automatischer Versuch fehlschlägt.",
+      "dismiss": "Ausblenden",
+      "none": "In diesem Meeting wurde nichts Neues zum Merken gefunden.",
+      "suggestions": "Vorschläge",
+      "suggestionCount_one": "{{count}} Vorschlag",
+      "suggestionCount_other": "{{count}} Vorschläge",
+      "suggestionCountFrom_one": "{{count}} Vorschlag aus {{meeting}}",
+      "suggestionCountFrom_other": "{{count}} Vorschläge aus {{meeting}}",
+      "saveAllReviewed": "Alle geprüften speichern",
+      "saveAllReviewedCount": "Alle geprüften speichern ({{count}})",
+      "loadFailed": "Das Gedächtnis konnte nicht geladen werden: {{error}}",
+      "empty": "Noch nichts gemerkt.",
+      "listLabel": "Gedächtniseinträge",
+      "listNoun": "Gedächtniseinträge",
+      "suggestAfterMeetings": "Nach Meetings vorschlagen",
+      "aboutSuggesting": "Vorschläge nach Meetings",
+      "suggestingInfo": "Nach einem Meeting hier geht sein Transkript in bis zu 4 Aufrufen an {{model}} (ein sehr langes Meeting behält Anfang und Ende). Es schlägt bis zu 8 Einträge vor. Nichts bleibt erhalten, bis Sie es speichern.",
+      "model": "Modell",
+      "modelFor": "Modell für Vorschläge: {{model}}",
+      "changeFailed": "Die Änderung war nicht möglich: {{error}}",
+      "forgetFailed": "Das Vergessen war nicht möglich: {{error}}",
+      "forgetTitle": "{{title}} vergessen?",
+      "forgetBody": "Der Eintrag wird aus dem Gedächtnis dieses Arbeitsbereichs gelöscht, und die KI verwendet ihn nicht mehr.",
+      "forgetConfirm": "Vergessen",
+      "forgetKeep": "Behalten",
+      "showAllTitle": "Gedächtnis",
+      "showAllNoun": "Gedächtnis"
+    },
+    "model": {
+      "dialogTitle": "Modell für Gedächtnisvorschläge",
+      "dialogDescription": "Wird für diesen und jeden späteren Vorschlag verwendet.",
+      "readFailed": "Das Modell für Gedächtnisvorschläge konnte nicht gelesen werden.",
+      "saveFailed": "Das Modell konnte nicht gespeichert werden. Versuchen Sie es erneut."
+    },
+    "suggestFromMeeting": {
+      "button": "Aus diesem Meeting vorschlagen",
+      "reading": "Das Meeting wird gelesen",
+      "fileFirst": "Legen Sie dieses Meeting zuerst in einem Arbeitsbereich ab.",
+      "model": "Modell",
+      "modelFor": "Modell für Vorschläge: {{model}}",
+      "waiting_one": "{{count}} Vorschlag wartet im Gedächtnis dieses Arbeitsbereichs",
+      "waiting_other": "{{count}} Vorschläge warten im Gedächtnis dieses Arbeitsbereichs",
+      "nothingNew": "In diesem Meeting wurde nichts Neues zum Merken gefunden",
+      "failed": "Vorschläge konnten nicht abgerufen werden: {{error}}",
+      "help": "Liest dieses Meeting mit Ihrem KI-Modell und schlägt Fakten vor, die sich dieser Arbeitsbereich merken soll. Sie warten im Gedächtnis, bis Sie sie speichern oder ausblenden. Ist das Meeting von der KI ferngehalten, fragt NexQ vorher nach.",
+      "modelHelp": "Wählen Sie das KI-Modell, das Meetings für Gedächtnisvorschläge liest."
+    }
+  },
+  "voiceprint": {
+    "units": {
+      "thousand": "{{value}}k",
+      "million": "{{value}}M"
+    },
+    "layers": {
+      "instructions": "Anweisungen und Gedächtnis",
+      "meetings": "Meetings",
+      "documents": "Dokumente",
+      "folders": "Ordner",
+      "conversation": "Unterhaltung",
+      "tools": "Werkzeuge",
+      "transcripts": "Meeting-Transkripte",
+      "meetingSummary": "Meeting-Zusammenfassung",
+      "summaries": "Meeting-Zusammenfassungen",
+      "list": "Meeting-Liste"
+    },
+    "legend": {
+      "none": "keine",
+      "searchedAll": "wird bei Ihrer Frage durchsucht · {{available}} insgesamt",
+      "searchedIndexed": "{{available}} indiziert",
+      "readIndexed": "{{available}} indiziert · vom Agenten gelesen",
+      "sentSearchedAll": "{{sent}} gesendet · wird bei Ihrer Frage durchsucht · {{available}} insgesamt",
+      "sentSearchedIndexed": "{{sent}} gesendet · {{available}} indiziert",
+      "groupSent": "Immer gesendet",
+      "groupSearched": "Wird bei Ihrer Frage durchsucht",
+      "groupSentHelp": "Geht bei jeder Frage an die KI: die Anweisungen, das gespeicherte Gedächtnis, angeheftete Einträge, kleine Notizen und Dateien, das bisherige Gespräch und, wenn nicht der ganze Arbeitsbereich hineinpasst, die Zusammenfassung jedes der 10 neuesten Meetings und älterer Meetings, die zur Frage passen (ein Meeting ohne Zusammenfassung sendet einen kurzen Auszug aus dem Transkript). Passt alles ins Token-Budget, wird alles ganz gesendet, auch die Transkripte. All das zählt zum Token-Budget.",
+      "groupSentHelp_agent": "Geht bei jeder Frage an den Agenten: die Anweisungen, das gespeicherte Gedächtnis, angeheftete Einträge, kleine Notizen und Dateien, das bisherige Gespräch und die Liste Ihrer Meetings. Passt alles ins Token-Budget, wird alles ganz gesendet, auch die Transkripte. All das zählt zum Token-Budget.",
+      "groupSearchedHelp": "Passt nicht der ganze Arbeitsbereich hinein, werden bei jeder Frage passende Stellen (kurze Teile) aus Meeting-Transkripten, Ordnern sowie größeren Notizen und Dateien gefunden, und nur diese werden gesendet. Die gepunkteten Kästchen zeigen, was gefunden werden kann; sie verbrauchen kein Token-Budget, bis etwas gefunden wird. Ein Werkzeug wird nur genutzt, wenn die KI es braucht.",
+      "groupSearchedHelp_agent": "Das findet der Agent selbst. Er liest die vollständigen Meeting-Transkripte und die Dateien Ihrer Ordner, wenn Ihre Frage sie braucht, und nutzt ein Werkzeug nur, wenn er es braucht. Die gepunkteten Kästchen zeigen, was es zu lesen gibt; sie verbrauchen kein Token-Budget.",
+      "groupSearchedHelp_tools": "Passt nicht der ganze Arbeitsbereich hinein, werden bei jeder Frage passende Stellen (kurze Teile) aus Meeting-Transkripten, Ordnern sowie größeren Notizen und Dateien gefunden. Das Modell kann beim Antworten auch um mehr bitten: suchen, Meetings auflisten, ganze Transkripte und Dateien lesen. Was es liest, kommt im Rahmen des Token-Budgets hinzu und wird unter der Antwort angezeigt. Ein Werkzeug wird nur genutzt, wenn die KI es braucht.",
+      "transcriptsHelp": "Nach den Zusammenfassungen werden die Transkripte nach Wörtern aus Ihrer Frage durchsucht (Stichwortsuche auf diesem PC, ohne KI), und nur die passenden Stellen, also kurze Teile, werden gesendet. Solange nichts passt, belegen sie keinen Platz. Passt alles hinein, werden stattdessen ganze Transkripte gesendet. Die Zahl zeigt, wie viel Text indiziert ist.",
+      "transcriptsHelp_agent": "Der Agent liest ganze Transkripte selbst, aus Dateien, die NexQ für diesen Chat vorbereitet, und nur wenn Ihre Frage sie braucht. Bis dahin belegen sie keinen Platz. Die Zahl zeigt, wie viel Text indiziert ist.",
+      "transcriptsHelp_tools": "Nach den Zusammenfassungen werden die Transkripte nach Wörtern aus Ihrer Frage durchsucht (Stichwortsuche auf diesem PC, ohne KI), und nur die passenden Stellen werden gesendet. Das Modell kann beim Antworten auch um eine Suche oder ein ganzes Transkript bitten; was es liest, kommt im Rahmen des Token-Budgets unter der Antwort hinzu. Die Zahl zeigt, wie viel Text indiziert ist.",
+      "poolMeetings_one": "{{count}} Meeting",
+      "poolMeetings_other": "{{count}} Meetings",
+      "poolFolders_one": "{{count}} Ordner",
+      "poolFolders_other": "{{count}} Ordner",
+      "poolTools_one": "{{count}} Werkzeug",
+      "poolTools_other": "{{count}} Werkzeuge",
+      "summariesSize": "{{count}} · {{tokens}}",
+      "summariesHelp": "Passt alles hinein, wird alles ganz gesendet. Sonst enthält jede Frage die Anweisungen, das Gedächtnis, angeheftete Einträge, kleine Notizen und die Zusammenfassung jedes Ihrer 10 neuesten Meetings, dazu die Zusammenfassung jedes älteren Meetings, dessen Transkript Wörter aus Ihrer Frage enthält (Stichwortsuche auf diesem PC, ohne KI). Ein Meeting ohne Zusammenfassung sendet stattdessen einen kurzen Auszug aus dem Transkript: Titel, Datum, Schlüsselbegriffe und ein paar Zeilen. Zusammenfassungen belegen höchstens 30 % des verbleibenden Platzes. Heften Sie ein Meeting an, um sein ganzes Transkript zu senden, schließen Sie es aus, um es in diesem Chat zu überspringen, oder markieren Sie es als privat, damit es nie von selbst an die KI gesendet wird.",
+      "listHelp": "Der Abo-Agent beginnt mit dieser Liste: jedes Meeting mit Datei, Datum, Länge und einer Zeile Zusammenfassung. Die vollständigen Transkripte öffnet er selbst, wenn Ihre Frage sie braucht; bis dahin verbrauchen sie nichts vom Token-Budget. Heften Sie ein Meeting an, um sein ganzes Transkript mitzusenden, schließen Sie es aus, um es in diesem Chat zu überspringen, oder markieren Sie es als privat, damit es nie von selbst an die KI gesendet wird."
+    },
+    "context": {
+      "label": "Was die Antwort gesehen hat",
+      "describeGroup": "{{what}}, {{tokens}} Tokens",
+      "describeItem": "{{layer}}: {{title}}, {{tokens}} Tokens, Relevanz {{percent}} Prozent",
+      "describeItemPinned": "{{layer}}: {{title}}, {{tokens}} Tokens, Relevanz {{percent}} Prozent, angeheftet",
+      "summary": "{{used}} von {{budget}} Tokens in Verwendung",
+      "summaryEstimate": "Etwa {{used}} von {{budget}} Tokens (Schätzung)",
+      "estimateLabel": "Schätzung",
+      "estimateHelp": "Eine erste Schätzung aus dem Inhalt des Arbeitsbereichs, bis die echten Zahlen da sind. Meeting-Zusammenfassungen, Transkripte und die Frage selbst fehlen darin, die tatsächliche Zahl kann also höher sein.",
+      "windowOnly": "Modellfenster {{window}}",
+      "windowCut_one": "Modellfenster {{window}}, {{count}} gefunden, aber abgeschnitten",
+      "windowCut_other": "Modellfenster {{window}}, {{count}} gefunden, aber abgeschnitten",
+      "viewAsGraph": "Als Diagramm anzeigen",
+      "viewAsList": "Als Liste anzeigen",
+      "graphLabel": "Kontextdiagramm, ein Balken pro Eintrag. Verwenden Sie die Pfeiltasten nach links und rechts.",
+      "hintTip": "{{layer}}: wird bei Ihrer Frage durchsucht, {{tokens}} Tokens im Umfang",
+      "hintTip_agent": "{{layer}}: wird vom Agenten selbst gelesen, {{tokens}} Tokens im Umfang",
+      "nothingYet": "Noch nichts im Kontext",
+      "nothingYetDot": "Noch nichts im Kontext.",
+      "listCaption": "Jeder Eintrag, den die Antwort gesehen oder ausgelassen hat",
+      "colItem": "Eintrag",
+      "colLayer": "Ebene",
+      "colTokens": "Tokens",
+      "colRelevance": "Relevanz",
+      "colState": "Status",
+      "included": "Enthalten",
+      "cut": "Abgeschnitten",
+      "includedPinned": "Enthalten, angeheftet",
+      "cutPinned": "Abgeschnitten, angeheftet",
+      "searchedLabel": "Wird bei Ihrer Frage durchsucht",
+      "searchedAll": "{{layer}}: wird bei Ihrer Frage durchsucht, {{tokens}} Tokens insgesamt",
+      "searchedIndexed": "{{layer}}: wird bei Ihrer Frage durchsucht, {{tokens}} Tokens indiziert",
+      "searchedIndexed_agent": "{{layer}}: wird vom Agenten selbst gelesen, {{tokens}} Tokens indiziert",
+      "hintTipPool": "{{layer}}: wird bei Ihrer Frage durchsucht, {{pool}}",
+      "hintTipPool_agent": "{{layer}}: wird vom Agenten selbst gelesen, {{pool}}",
+      "searchedPool": "{{layer}}: wird bei Ihrer Frage durchsucht, {{pool}}",
+      "searchedPool_agent": "{{layer}}: wird vom Agenten selbst gelesen, {{pool}}",
+      "viewAsListHelp": "Zeigt jeden Eintrag als Liste statt als Diagramm.",
+      "viewAsGraphHelp": "Zurück zum Diagramm.",
+      "nouns": {
+        "meetings_one": "{{count}} Meeting",
+        "meetings_other": "{{count}} Meetings",
+        "documents_one": "{{count}} Dokument",
+        "documents_other": "{{count}} Dokumente",
+        "files_one": "{{count}} Ordnerdatei",
+        "files_other": "{{count}} Ordnerdateien",
+        "instructionItems_one": "{{count}} Anweisung oder Gedächtniseintrag",
+        "instructionItems_other": "{{count}} Anweisungen und Gedächtniseinträge",
+        "items_one": "{{count}} Eintrag",
+        "items_other": "{{count}} Einträge",
+        "meetingSummaries_one": "{{count}} Meeting-Zusammenfassung",
+        "meetingSummaries_other": "{{count}} Meeting-Zusammenfassungen"
+      },
+      "privateLine_one": "{{count}} Meeting von der KI ferngehalten",
+      "privateLine_other": "{{count}} Meetings von der KI ferngehalten",
+      "privateHelp": "Ein als privat markiertes Meeting wird nie von selbst an die KI gesendet. Wenn Sie etwas starten, das KI braucht, fragt NexQ vorher nach. Chats im Arbeitsbereich und automatische Zusammenfassungen nutzen es nie. Mit der Suche auf diesem PC finden Sie es weiterhin. Auf der Seite des Meetings können Sie es wieder ausschalten.",
+      "whyMatched": "passt zu Ihrer Frage",
+      "whyRecent": "eines der 10 neuesten"
+    },
+    "meetings": {
+      "groupLabel_one": "{{count}} Meeting, vom ältesten zum neuesten. Verwenden Sie die Pfeiltasten nach links und rechts.",
+      "groupLabel_other": "{{count}} Meetings, vom ältesten zum neuesten. Verwenden Sie die Pfeiltasten nach links und rechts.",
+      "barLabel": "{{title}}, {{date}}, {{length}}",
+      "barTip": "{{date}}, {{length}}",
+      "lengthUnknown": "Länge unbekannt",
+      "underMinute": "unter einer Minute",
+      "minutes": "{{count}} min",
+      "hours": "{{hours}} h",
+      "hoursMinutes": "{{hours}} h {{minutes}} min"
+    },
+    "layerHelp": {
+      "instructions": "Die Anweisungen des Arbeitsbereichs und das Gedächtnis, das NexQ dafür gespeichert hat. Wird mit jeder Frage gesendet.",
+      "documents": "Notizen, die Sie geschrieben oder eingefügt haben, und angehängte Dateien. Kleine werden bei jeder Frage ganz gesendet, größere werden wie Ordner durchsucht.",
+      "conversation": "Die Nachrichten dieses Chats. Leer, bis Sie die erste Frage stellen; spätere Beiträge werden unverändert gesendet, ältere werden verdichtet.",
+      "meetings": "Meetings dieses Arbeitsbereichs. Passt alles hinein, werden ganze Transkripte gesendet. Sonst enthält jede Frage die Zusammenfassung der 10 neuesten Meetings und älterer, die passen (bei einem Meeting ohne Zusammenfassung einen kurzen Auszug aus dem Transkript), dazu kommen passende Stellen aus den Transkripten. Als privat markierte Meetings werden nie gesendet.",
+      "meetings_agent": "Meetings dieses Arbeitsbereichs. Der Agent beginnt mit einer Liste mit Datum und einer Zeile Zusammenfassung und öffnet die vollständigen Transkripte selbst, wenn Ihre Frage sie braucht. Als privat markierte Meetings werden nie gesendet.",
+      "meetings_tools": "Meetings dieses Arbeitsbereichs. Passt alles hinein, werden ganze Transkripte gesendet. Sonst enthält jede Frage die Zusammenfassung der 10 neuesten Meetings und älterer, die passen, dazu passende Stellen aus den Transkripten, und das Modell kann beim Antworten um mehr bitten. Als privat markierte Meetings werden nie gesendet.",
+      "folders": "Ordner auf Ihrem PC, indiziert, damit sie durchsucht werden können. Passt alles hinein, werden sie ganz gesendet; sonst werden sie bei jeder Frage durchsucht, und nur passende Stellen gehen mit.",
+      "folders_agent": "Ordner auf Ihrem PC. Der Agent durchsucht und liest ihre Dateien selbst, wenn Ihre Frage sie braucht.",
+      "folders_tools": "Ordner auf Ihrem PC, indiziert, damit sie durchsucht werden können. Passt alles hinein, werden sie ganz gesendet; sonst gehen passende Stellen mit, und das Modell kann beim Antworten darum bitten, eine Datei zu öffnen.",
+      "tools": "Verbundene Werkzeuge, etwa MCP-Server. Die KI nutzt eines nur, wenn eine Frage es braucht; bis dahin trägt ein Werkzeug nichts zum Kontext bei."
+    }
+  }
+}

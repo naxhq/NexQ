@@ -26,6 +26,7 @@ import {
 import { markdownToDoc } from "../doc/markdown";
 import { outsideTextProps } from "./pasteFilter";
 import { cn } from "../../lib/utils";
+import { useT } from "../../i18n";
 import "../talkingPoints.css";
 
 export interface RichEditorHandle {
@@ -73,6 +74,7 @@ export default function RichEditor({
   wpm = DEFAULT_WPM,
   handleRef,
 }: RichEditorProps) {
+  const t = useT("talkingPoints");
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
   const [counts, setCounts] = useState(() => countWords(docPlainText(parseDoc(docJson))));
@@ -143,7 +145,7 @@ export default function RichEditor({
   if (!editor) return null;
   const countsLine = (
     <p className={cn("ui-meta text-muted-foreground", footerHost === undefined && "mt-3")} aria-live="off">
-      {counts} {counts === 1 ? "word" : "words"}, about {speakingTime(counts, wpm)} to say
+      {t("richEditor.counts", { count: counts, time: speakingTime(counts, wpm) })}
     </p>
   );
   const bar = <FormatToolbar editor={editor as Editor} compact={compact} />;

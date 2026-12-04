@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Handler = (payload: unknown) => void;
@@ -72,7 +72,10 @@ describe("StreamLatency (footer)", () => {
     });
     const el = screen.getByTestId("stream-latency");
     expect(el).toHaveTextContent("31 s");
-    expect(el).toHaveAttribute("title", "Last answer: 31 s total, first words after 640 ms");
+    // The first-word time is in the hover tip (not a native title).
+    fireEvent.mouseEnter(el);
+    act(() => vi.advanceTimersByTime(400));
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Last answer: 31 s total, first words after 640 ms");
   });
 
   it("formats a quick answer in ms and ignores past-meeting streams", async () => {

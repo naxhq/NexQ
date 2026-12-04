@@ -20,6 +20,8 @@ import { useMeetingStore } from "../stores/meetingStore";
 import { showToast } from "../stores/toastStore";
 import { meetingEndRoute } from "../lib/windows";
 import { compareVersions } from "../lib/changelog";
+import i18n from "../i18n";
+import { backendTextNow } from "../lib/backendMessage";
 import {
   checkForUpdate,
   downloadUpdate,
@@ -61,7 +63,7 @@ export function releaseNotesUrl(version: string): string {
 function errorMessage(err: unknown): string {
   if (typeof err === "string") return err;
   if (err instanceof Error) return err.message;
-  return "Unknown error";
+  return i18n.t("app:updater.unknownError");
 }
 
 function settingsStore() {
@@ -288,19 +290,16 @@ async function installAfterEndingMeeting(): Promise<void> {
   }
   if (!inDemo && useMeetingStore.getState().activeMeeting) {
     const { confirm } = await import("@tauri-apps/plugin-dialog");
-    const ok = await confirm(
-      "Your meeting will be saved, then NexQ restarts on the new version.",
-      {
-        title: "End meeting and update?",
-        kind: "warning",
-        okLabel: "End & update",
-        cancelLabel: "Cancel",
-      },
-    );
+    const ok = await confirm(i18n.t("app:updater.endMeetingBody"), {
+      title: i18n.t("app:updater.endMeetingTitle"),
+      kind: "warning",
+      okLabel: i18n.t("app:updater.endMeetingOk"),
+      cancelLabel: i18n.t("common:cancel"),
+    });
     if (!ok) return cancelled();
 
     if (!(await endMeetingInAllWindows())) {
-      showToast("Couldn't finish saving the meeting. Update postponed.", "error");
+      showToast(i18n.t("app:updater.saveFailed"), "error");
       return cancelled();
     }
   }
@@ -308,7 +307,7 @@ async function installAfterEndingMeeting(): Promise<void> {
   try {
     await installUpdateNow();
   } catch (err) {
-    showToast(`Update not installed: ${errorMessage(err)}`, "error");
+    showToast(i18n.t("app:updater.notInstalled", { error: errorMessage(err) }), "error");
     cancelled();
   }
 }
@@ -375,7 +374,7 @@ export function useUpdater(): void {
 
     onUpdateDownloadFailed((e) => {
       if (useUpdaterStore.getState().phase === "downloading") {
-        useUpdaterStore.getState().failDownload(e.message);
+        useUpdaterStore.getState().failDownload(backendTextNow(e));
       }
     }).then(keep);
 

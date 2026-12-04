@@ -1,11 +1,21 @@
 // Sort and filter controls above the local model list. The choice is remembered (configStore).
 
-import { SORT_KEYS, SORT_LABELS, isDefaultPrefs, languageCodes } from "../lib/modelPicker";
+import { SORT_KEYS, isDefaultPrefs, languageCodes, sortLabel } from "../lib/modelPicker";
+import { useT } from "../i18n";
+import { HelpTip, Select, Switch, Tooltip } from "../ui";
 import { languageNames } from "./ModelDetails";
 import type { LocalSTTModelInfo, ModelAvailability, ModelPickerPrefs, ModelSortKey } from "../lib/types";
 
-const selectClass =
-  "rounded-md border border-border/40 bg-background px-1.5 py-1 text-meta text-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-primary";
+/** A label with its help, and the control under it, in one cell of the toolbar. */
+function Cell({ label, help, children }: { label: string; help: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-1 text-meta text-muted-foreground" data-help-row="">
+      <span>{label}</span>
+      <HelpTip label={label} body={help} />
+      {children}
+    </div>
+  );
+}
 
 export function ModelPickerToolbar({
   models,
@@ -20,6 +30,7 @@ export function ModelPickerToolbar({
   /** How many models the current filters leave. */
   shown: number;
 }) {
+  const t = useT("models");
   const codes = languageCodes(models);
   const names = languageNames(codes);
   const languages = codes
@@ -32,64 +43,56 @@ export function ModelPickerToolbar({
   const filtered = !isDefaultPrefs({ ...prefs, sort: "recommended" });
 
   return (
-    <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5" role="group" aria-label="Sort and filter models">
-      <label className="flex items-center gap-1 text-meta text-muted-foreground">
-        Sort
-        <select
-          className={selectClass}
+    <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5" role="group" aria-label={t("toolbar.group")}>
+      <Cell label={t("toolbar.sort")} help={t("toolbar.sortHelp")}>
+        <Select
+          label={t("toolbar.sort")}
           value={prefs.sort}
-          onChange={(e) => onChange({ sort: e.target.value as ModelSortKey })}
-        >
-          {SORT_KEYS.map((key) => (
-            <option key={key} value={key}>
-              {SORT_LABELS[key]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex items-center gap-1 text-meta text-muted-foreground">
-        Language
-        <select className={selectClass} value={prefs.language} onChange={(e) => onChange({ language: e.target.value })}>
-          <option value="any">Any</option>
-          <option value="multilingual">Multilingual</option>
-          {languages.map((lang) => (
-            <option key={lang.code} value={lang.code}>
-              {lang.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex items-center gap-1 text-meta text-muted-foreground">
-        Use
-        <select
-          className={selectClass}
-          value={prefs.availability}
-          onChange={(e) => onChange({ availability: e.target.value as ModelAvailability })}
-        >
-          <option value="all">Live and Files only</option>
-          <option value="live">Live</option>
-          <option value="files">Files only</option>
-        </select>
-      </label>
-      <label className="flex items-center gap-1 text-meta text-muted-foreground">
-        <input
-          type="checkbox"
-          checked={prefs.downloadedOnly}
-          onChange={(e) => onChange({ downloadedOnly: e.target.checked })}
+          onChange={(v) => onChange({ sort: v as ModelSortKey })}
+          options={SORT_KEYS.map((key) => ({ value: key, label: sortLabel(key) }))}
         />
-        Downloaded only
-      </label>
+      </Cell>
+      <Cell label={t("toolbar.language")} help={t("toolbar.languageHelp")}>
+        <Select
+          label={t("toolbar.language")}
+          value={prefs.language}
+          onChange={(v) => onChange({ language: v })}
+          filterable
+          options={[
+            { value: "any", label: t("toolbar.any") },
+            { value: "multilingual", label: t("toolbar.multilingual") },
+            ...languages.map((lang) => ({ value: lang.code, label: lang.name })),
+          ]}
+        />
+      </Cell>
+      <Cell label={t("toolbar.use")} help={t("toolbar.useHelp")}>
+        <Select
+          label={t("toolbar.use")}
+          value={prefs.availability}
+          onChange={(v) => onChange({ availability: v as ModelAvailability })}
+          options={[
+            { value: "all", label: t("toolbar.all") },
+            { value: "live", label: t("toolbar.live") },
+            { value: "files", label: t("toolbar.files") },
+          ]}
+        />
+      </Cell>
+      <Cell label={t("toolbar.downloadedOnly")} help={t("toolbar.downloadedOnlyHelp")}>
+        <Switch checked={prefs.downloadedOnly} onChange={(v) => onChange({ downloadedOnly: v })} aria-label={t("toolbar.downloadedOnly")} />
+      </Cell>
       {filtered && (
         <span className="text-meta text-muted-foreground" role="status">
-          {shown === 0 ? "No model matches" : `${shown} shown`}
+          {shown === 0 ? t("toolbar.noMatch") : t("toolbar.shown", { count: shown })}
           {" · "}
-          <button
-            type="button"
-            className="underline decoration-dotted underline-offset-2 hover:text-foreground"
-            onClick={() => onChange({ language: "any", availability: "all", downloadedOnly: false })}
-          >
-            Clear filters
-          </button>
+          <Tooltip content={t("toolbar.clearHelp")}>
+            <button
+              type="button"
+              className="underline decoration-dotted underline-offset-2 hover:text-foreground"
+              onClick={() => onChange({ language: "any", availability: "all", downloadedOnly: false })}
+            >
+              {t("toolbar.clear")}
+            </button>
+          </Tooltip>
         </span>
       )}
     </div>

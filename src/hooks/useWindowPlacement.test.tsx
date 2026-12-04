@@ -70,6 +70,13 @@ vi.mock("@tauri-apps/api/window", () => {
   };
 });
 
+// Whether this run was started by the Windows login item (the backend answers it).
+const startedHidden = vi.hoisted(() => ({ value: false }));
+vi.mock("../lib/ipc", async (orig) => ({
+  ...(await orig<typeof import("../lib/ipc")>()),
+  launchedHidden: async () => startedHidden.value,
+}));
+
 import { useWindowPlacement, flushWindowPlacement, resetPlacementMemory } from "./useWindowPlacement";
 import { useConfigStore } from "../stores/configStore";
 import { setupKey, areaOf, sanitizeSetups } from "../lib/windowPlacement";
@@ -156,6 +163,18 @@ describe("useWindowPlacement", () => {
     expect(win.show).toHaveBeenCalledTimes(1);
     // Placed before shown.
     expect(win.setSize.mock.invocationCallOrder[0]).toBeLessThan(win.show.mock.invocationCallOrder[0]);
+  });
+
+  it("a start from the login item restores the launcher but leaves it hidden in the tray", async () => {
+    startedHidden.value = true;
+    try {
+      renderHook(() => useWindowPlacement("launcher"));
+      await settle();
+      expect(win.size).toEqual({ width: 1180, height: 740 });
+      expect(win.show).not.toHaveBeenCalled();
+    } finally {
+      startedHidden.value = false;
+    }
   });
 
   it("never shows the overlay itself", async () => {

@@ -11,10 +11,19 @@
 use super::AiRuns;
 use crate::llm::cli_agent::approval::WorkspaceApprovals;
 use crate::sources::activity::SourceActivity;
+use crate::workspace_chat::types::{ChatStep, EventEmitter, StrLookup};
 use std::sync::Arc;
 
 /// Event name of a chat's tool activity line.
 pub const ACTIVITY_EVENT: &str = "workspace_chat_activity";
+
+/// Event name of a step of a chat's running answer (a search, a transcript or file it opened, a tool it called).
+pub const STEP_EVENT: &str = "workspace_chat_step";
+
+/// The wire payload of `workspace_chat_step` (what the store's `step` handler reads).
+pub fn step_payload(chat_id: &str, request_id: &str, step: &ChatStep) -> serde_json::Value {
+    serde_json::json!({ "chat_id": chat_id, "request_id": request_id, "step": serde_json::to_value(step).unwrap_or_default() })
+}
 
 /// The wire payload of `automatic_model_updated`: a provider's model list arrived, so
 /// what "Automatic" means for it may have changed (ask `get_automatic_model` again).
@@ -33,11 +42,15 @@ pub fn activity_payload(chat_id: &str, request_id: &str, activity: &SourceActivi
 
 /// Connect the broker and the AI service to the chat's running answers and to
 /// `emit` (the app's event emitter).
+// A one-off shape; a named alias would not make it clearer.
+#[allow(clippy::type_complexity)]
 pub fn wire(
     runs: &Arc<AiRuns>,
     broker: &Arc<WorkspaceApprovals>,
-    request_of: Arc<dyn Fn(&str) -> Option<String> + Send + Sync>,
-    emit: Arc<dyn Fn(&str, serde_json::Value) + Send + Sync>,
+    request_of: StrLookup,
+    emit: EventEmitter,
+    // keeps a step of the running answer and returns it as it is shown (see `ChatHub::record_step`)
+    record_step: Arc<dyn Fn(&str, ChatStep) -> ChatStep + Send + Sync>,
 ) {
     let told = emit.clone();
     runs.set_models_updated(Arc::new(move |provider| {
@@ -45,6 +58,13 @@ pub fn wire(
     }));
     let resolve = request_of.clone();
     broker.set_ask_resolver(Arc::new(move |chat| resolve(chat)));
+    let (steps_emit, steps_request) = (emit.clone(), request_of.clone());
+    runs.set_chat_steps(Arc::new(move |chat, step| {
+        if let Some(request_id) = steps_request(chat) {
+            let step = record_step(chat, step);
+            steps_emit(STEP_EVENT, step_payload(chat, &request_id, &step));
+        }
+    }));
     runs.set_chat_activity(Arc::new(move |chat, activity| {
         if let Some(request_id) = request_of(chat) {
             emit(ACTIVITY_EVENT, activity_payload(chat, &request_id, &activity));
@@ -64,6 +84,8 @@ mod tests {
             label: "Notes: set_flag".into(),
             chip: Some(SourceChip { kind: SourceKind::Tool, label: "Notes: set_flag".into(), path: None }),
             chip_only: false,
+            code: None,
+            params: None,
         };
         crate::assert_contract!("workspace_chat_activity", activity_payload("c1", "ask-1", &activity));
     }
@@ -77,6 +99,8 @@ mod tests {
             label: long.clone(),
             chip: Some(SourceChip { kind: SourceKind::Notes, label: long, path: Some("C:\\Users\\me\\AppData\\chat-transcripts\\1-abc\\m.txt".into()) }),
             chip_only: false,
+            code: None,
+            params: None,
         });
         assert!(line.label.chars().count() <= 80 && line.label.ends_with('…'));
         let chip = line.chip.unwrap();

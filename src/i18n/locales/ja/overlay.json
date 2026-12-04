@@ -1,0 +1,487 @@
+{
+  "aiResponse": {
+    "tabsLabel": "AI回答のタブ",
+    "current": "現在",
+    "contentLabel": "AI回答の内容",
+    "historyLabel_other": "履歴、回答{{count}}件",
+    "history": "履歴 ·",
+    "emptyHint": "AIのサポートを使うには<k>{{key}}</k>を押します",
+    "typeset": {
+      "title": "AIテキスト",
+      "smaller": "AIテキストを小さくする",
+      "larger": "AIテキストを大きくする",
+      "color": "AIテキストの色",
+      "lineHeightShort": "行間",
+      "lineHeightLess": "行間を狭くする",
+      "lineHeightMore": "行間を広くする",
+      "marginLess": "余白を狭くする",
+      "marginMore": "余白を広くする",
+      "alignLeft": "左揃え",
+      "alignCenter": "中央揃え",
+      "alignRight": "右揃え",
+      "alignLeftShort": "左",
+      "alignCenterShort": "中",
+      "alignRightShort": "右"
+    },
+    "firstWords": "最初の応答まで{{time}}",
+    "showLines": "これらの行を文字起こしで表示",
+    "about": "{{lines}}について",
+    "copy": "クリップボードにコピー",
+    "unpin": "固定解除",
+    "pin": "回答を固定"
+  },
+  "bookmarkPanel": {
+    "empty": "ブックマークはまだありません。行を右クリックするか、Bキーを押すとブックマークできます。",
+    "saved": "{{count}}件保存済み",
+    "jumpToLine": "行に移動",
+    "addNote": "メモを追加…",
+    "remove": "ブックマークを外す"
+  },
+  "bookmarkToast": {
+    "bookmarked": "ブックマークしました",
+    "addNote": "+ メモ",
+    "dismiss": "閉じる",
+    "notePlaceholder": "メモを追加…",
+    "save": "保存"
+  },
+  "transcriptMenu": {
+    "bookmark": "ブックマーク",
+    "removeBookmark": "ブックマークを外す",
+    "addNote": "メモを追加",
+    "copyText": "テキストをコピー",
+    "help": {
+      "bookmark": "この行に印を付け、「ブックマーク」から見つけられるようにします。Bキーを押すと、最新の行をブックマークします。",
+      "removeBookmark": "この行からブックマークを外します。"
+    }
+  },
+  "contextScope": {
+    "option": {
+      "default": "アクションの既定",
+      "since_last_any": "前回の回答以降",
+      "since_last_same": "前回の同じアクション以降",
+      "all": "会議全体",
+      "minutes": "直近{{minutes}}分"
+    },
+    "hint": {
+      "default": "アクションごとの文字起こしの範囲",
+      "defaultAgent": "{{agent}}が会議全体から判断します",
+      "since_last_any": "どの回答よりも後の新しい発言",
+      "since_last_same": "このアクションの実行以降の新しい発言",
+      "all": "これまでに話されたすべて"
+    },
+    "chipLabel": "文字起こしの範囲：{{label}}",
+    "chipLabelOnce": "文字起こしの範囲：{{label}}（次のアクションのみ）",
+    "once": " · 1回のみ",
+    "dialog": "文字起こしの範囲",
+    "heading": "次の回答で重視する範囲",
+    "minutesGroup": "分",
+    "lastMinutes": "直近{{minutes}}分",
+    "customMinutes": "カスタム（{{min}}～{{max}}分）",
+    "min": "分",
+    "agentNote": "{{agent}}のライブセッションは会議全体をすでに保持しており、リクエストごとに新しい行だけが送信されます。この設定は、重視する範囲を伝えるだけです。",
+    "settingsNote": "各アクションの範囲は、<s>設定 → AIアクション</s>で設定します。",
+    "keep": "次のアクションでも維持",
+    "help": {
+      "chip": "次の回答が、会議のどこまでを参照するかを選びます。既定では、アクションごとに固有の範囲が使われます。"
+    }
+  },
+  "dock": {
+    "group": "会議のパネル",
+    "moveMenu": "{{title}}を移動",
+    "locked": "レイアウトがロックされています。パネルは移動できません",
+    "unlock": "レイアウトのロックを解除",
+    "unlocked": "レイアウトのロックを解除しました",
+    "collapse": "ストリップに折りたたむ",
+    "collapsed": "{{title}}を折りたたみました",
+    "hide": "{{title}}を非表示",
+    "hidden": "{{title}}を非表示にしました",
+    "expanded": "{{title}}を展開しました",
+    "expand": "{{panels}}パネルを展開",
+    "tabList": "{{title}}のパネル",
+    "tip": {
+      "lockedTitle": "レイアウトはロックされています",
+      "lockedHint": "ロックをクリックすると、ロック解除の項目が表示されます",
+      "dragTitle": "ドラッグして移動",
+      "dragHint": "右クリックまたはShift+F10でオプションを表示"
+    },
+    "dropNote": "ハイライトされた領域にドロップして並べ替えます。",
+    "dropNoteCancels": "で取り消せます。",
+    "titled": "{{title}}: {{label}}",
+    "overArea": "枠線で示された領域の上に移動してください",
+    "moveCancelled": "移動をキャンセルしました",
+    "tabPosition": "{{title}}: タブ{{n}}/{{total}}",
+    "resizeGeneric": "パネルのサイズを変更",
+    "resizeBetween": "{{a}}と{{b}}のサイズを変更",
+    "resizePercent": "{{title}} {{percent}}%",
+    "defaultLayoutName": "レイアウト",
+    "myLayout": "マイレイアウト",
+    "drop": {
+      "noChange": "ここでは変更なし",
+      "panel": "パネル",
+      "reorder": "並べ替え",
+      "tabIn": "{{name}}のタブに追加",
+      "tabWithOthers": "他のパネルとタブにまとめる（ウィンドウが小さく分割できません）",
+      "tabInSmall": "{{name}}のタブに追加（ウィンドウが小さく分割できません）",
+      "stackedHere": "{{label}}（ここに重ねる）",
+      "edge": {
+        "left": "ウィンドウの左端",
+        "right": "ウィンドウの右端",
+        "top": "ウィンドウの上端",
+        "bottom": "ウィンドウの下端",
+        "center": "ウィンドウ"
+      },
+      "side": {
+        "left": "{{name}}の左",
+        "right": "{{name}}の右",
+        "top": "{{name}}の上",
+        "bottom": "{{name}}の下"
+      }
+    },
+    "moveOptions": {
+      "intoTabs": "{{name}}とタブにまとめる",
+      "tabWith": "{{name}}とタブにする",
+      "splitLeft": "左に分割",
+      "splitRight": "右に分割",
+      "splitTop": "上に分割",
+      "splitBottom": "下に分割",
+      "edgeLeft": "左端",
+      "edgeRight": "右端",
+      "edgeTop": "上端",
+      "edgeBottom": "下端"
+    },
+    "presets": {
+      "classic": "クラシック",
+      "focus": "集中",
+      "notes": "ノート",
+      "presenter": "発表者",
+      "everything": "すべて"
+    },
+    "preview": {
+      "groups_other": "パネルグループ{{count}}個"
+    },
+    "menu": {
+      "label": "レイアウト",
+      "dragHint": "ドットをドラッグして、パネルを移動します",
+      "layouts": "レイアウト",
+      "deleted": "「{{name}}」を削除しました",
+      "undo": "元に戻す",
+      "yourLayouts": "自分のレイアウト",
+      "layoutName": "レイアウト名",
+      "rename": "{{name}}の名前を変更",
+      "delete": "{{name}}を削除",
+      "savePlaceholder": "このレイアウトに名前を付けて保存…",
+      "saveLabel": "新しいレイアウトの名前",
+      "save": "保存",
+      "locked": "レイアウトをロック中",
+      "lock": "レイアウトをロック",
+      "reset": "クラシックにリセット",
+      "panels": "パネル",
+      "help": {
+        "button": "レイアウトのメニューを開きます。レイアウトの選択、自分のレイアウトの保存、パネルの表示と非表示ができます。",
+        "preset": "会議のパネルを、このレイアウトに並べ替えます。自分のレイアウトは保存されたままです。",
+        "lock": "パネルが誤ってドラッグされたり、サイズが変わったりしないようにします。もう一度押すとロックを解除します。",
+        "unlock": "パネルを、再びドラッグしてサイズ変更できるようにします。",
+        "reset": "パネルをクラシックのレイアウトに戻します。左に文字起こし、右にアシスタントを配置します。",
+        "rename": "この保存済みレイアウトの名前を変更します。",
+        "delete": "この保存済みレイアウトを削除します。メニューを閉じるまでは、元に戻せます。"
+      }
+    },
+    "evenedOut": "パネルを均等にしました"
+  },
+  "opacityIndicator": {
+    "opaque": "不透明度{{percent}}%"
+  },
+  "noTranscript": {
+    "title": "{{who}}: 文字起こしがありません。",
+    "body": "NexQは{{seconds}}秒分の音声を聞き取りましたが、{{provider}}からテキストが返されていません。",
+    "you": "自分",
+    "them": "相手",
+    "theProvider": "プロバイダー",
+    "openDevLog": "開発ログを開く",
+    "changeProvider": "プロバイダーを変更",
+    "dismiss": "{{who}}: 文字起こしの警告を閉じる"
+  },
+  "speakerStats": {
+    "speakers_other": "話者{{count}}人",
+    "none": "話者はまだ追跡されていません。",
+    "justNow": "たった今",
+    "secondsAgo": "{{count}}秒前",
+    "minutesAgo": "{{count}}分前",
+    "wordsShort": "{{count}}語",
+    "clickToRename": "{{name}}（クリックで名前を変更）"
+  },
+  "chapter": {
+    "separator": "{{time}}の章：{{title}}"
+  },
+  "modeButtons": {
+    "ask": "質問する",
+    "send": "質問を送信",
+    "close": "質問の入力を閉じる",
+    "cancelFailed": "生成をキャンセルできませんでした",
+    "generateFailed": "AIの回答を生成できませんでした",
+    "sendFailed": "質問を送信できませんでした",
+    "screenshotQueued": "スクリーンショットを追加しました。この回答が終わると、質問の入力が開きます。",
+    "help": {
+      "Assist": "最新の質問やトピックに、直近の文字起こしとドキュメントを使って回答します。",
+      "WhatToSay": "次に言える内容を、自分の言葉で、そのまま読み上げられる形で書きます。",
+      "Shorten": "回答を、30秒以内で話せる長さに要約します。",
+      "FollowUp": "相手側に聞ける、2～3個の追加質問を提案します。",
+      "Recap": "これまでの会議の、トピック、決定、アクションアイテムをまとめます。",
+      "AskQuestion": "自分の質問を入力するボックスを開きます。スクリーンショットを貼り付けたり、添付したりすることもできます。",
+      "custom": "これまでの会議に対して、自分のアクションを実行します。",
+      "stop": "もう一度クリックすると、この回答を停止します。",
+      "send": "質問と、添付したスクリーンショットをAIに送信します。Enterキーで送信します。",
+      "close": "送信せずに、質問ボックスを閉じます。Escキーでも閉じられます。"
+    }
+  },
+  "focusTooltip": {
+    "split": "AIパネルを拡大",
+    "ai": "文字起こしを拡大",
+    "transcript": "分割表示"
+  },
+  "panels": {
+    "transcript": "文字起こし",
+    "assistant": "アシスタント",
+    "notes": "ライブノート",
+    "brief": "ブリーフィング",
+    "points": "話すポイント",
+    "bookmarks": "ブックマーク",
+    "stats": "統計",
+    "calllog": "AI呼び出しログ",
+    "devlog": "開発ログ"
+  },
+  "header": {
+    "recording": "録音中",
+    "rec": "REC",
+    "online": "オンライン",
+    "inPerson": "対面",
+    "withKey": "{{name}}（{{key}}）",
+    "muteYou": "マイクをミュート（自分）",
+    "unmuteYou": "マイクのミュートを解除（自分）",
+    "muteThem": "ミュート：相手",
+    "unmuteThem": "ミュート解除：相手",
+    "more": "その他の表示オプション",
+    "stats": "話者の統計",
+    "bookmarks": "ブックマーク",
+    "callLog": "AI呼び出しログ",
+    "devLog": "開発ログ",
+    "menu": {
+      "stats": "話者の統計",
+      "bookmarks": "ブックマーク",
+      "callLog": "AI呼び出しログ",
+      "devLog": "開発ログ",
+      "transparency": "透明度：{{percent}}%（クリックで切り替え）"
+    },
+    "stealth": {
+      "hiddenName": "画面共有で非表示",
+      "visibleName": "画面共有で表示",
+      "hiddenAria": "画面共有で非表示中。クリックで表示（{{shortcut}}）",
+      "visibleAria": "画面共有で表示中。クリックで非表示（{{shortcut}}）"
+    },
+    "transparency": {
+      "name": "透明度：{{percent}}%",
+      "aria": "透明度：{{percent}}%（クリックで切り替え）"
+    },
+    "settings": "設定",
+    "minimize": {
+      "dashboard": "ダッシュボードに最小化",
+      "tray": "トレイに隠す",
+      "menuBar": "メニュー バーに隠す",
+      "aria": "{{name}}（{{shortcut}}で戻す）"
+    },
+    "translate": "翻訳する",
+    "toggleTranslate": "自動翻訳を切り替え",
+    "inline": "インライン",
+    "hover": "ホバー",
+    "translateAll": "すべて翻訳",
+    "translating": "翻訳しています…",
+    "translateAllAria": "過去の文字起こしのセグメントをすべて翻訳",
+    "endMeeting": "会議を終了",
+    "end": "終了",
+    "help": {
+      "muteYou": "マイクの文字起こしを停止します。もう一度押すと再開します。",
+      "unmuteYou": "マイクの文字起こしを再開します。",
+      "muteThem": "相手側の音声の文字起こしを停止します。もう一度押すと再開します。",
+      "unmuteThem": "相手側の音声の文字起こしを再開します。",
+      "focus": "3つの表示を順に切り替えます。2つのパネルを並べた表示、AIパネルのみ、文字起こしのみの順です。",
+      "more": "その他の表示オプションを開きます。話者の統計、ブックマーク、AI呼び出しログ、開発ログ、透明度があります。",
+      "stats": "この会議で、それぞれがどれだけ話したかを表示します。",
+      "bookmarks": "ブックマークした行を表示します。Bキーを押すと、最新の行をブックマークします。",
+      "callLog": "AIに送信したすべてのリクエストを、所要時間とサイズとともに表示します。",
+      "devLog": "アプリの技術的なメッセージを表示します。うまく動かないときに役立ちます。",
+      "stealthHidden": "NexQは画面共有や録画に映らず、自分だけに表示されています。クリックすると、再び表示します。",
+      "stealthVisible": "このウィンドウを画面共有や録画に映らないようにし、自分だけに表示します。クリックするとオンになります。",
+      "transparency": "このウィンドウの透け具合を段階的に切り替えます。クリックするたびに、次の段階に進みます。",
+      "settings": "設定を開きます。会議は実行されたままで、後で戻ってこられます。",
+      "minimize": "会議を終了せずに、このウィンドウを脇に移動します。",
+      "minimizeStealth": "ダッシュボードを表示せずに、このウィンドウを隠します。共有画面には何も表示されません。会議は実行されたままです。",
+      "translate": "新しい文字起こしの行を、届くたびに翻訳します。「インライン」または「ホバー」で、翻訳を読む場所を選べます。",
+      "inline": "各翻訳を、その行の下に表示します。",
+      "hover": "行をポイントしたときに、翻訳を表示します。",
+      "translateAll": "新しい行だけでなく、この会議のこれまでのすべての行を翻訳します。",
+      "end": "文字起こしと録音を停止し、この会議を会議の一覧に保存します。"
+    }
+  },
+  "toasts": {
+    "meetingEnded": "会議を終了しました",
+    "endFailed": "会議を終了できませんでした",
+    "alreadyTranslated": "{{total}}個のセグメントすべてが翻訳済みです",
+    "translatedSome": "新しいセグメント{{newlyTranslated}}個を翻訳しました（キャッシュ済み{{alreadyDone}}個、合計{{total}}個）",
+    "translatedAll": "{{total}}個のセグメントすべてを翻訳しました",
+    "batchFailed": "一括翻訳に失敗しました：{{error}}"
+  },
+  "pointsPanel": {
+    "anotherWorkspace": "別のワークスペース",
+    "firstNoteTitle": "話すポイント",
+    "allSaid": "すべて話しました",
+    "leftToSay": "残り{{count}}件",
+    "untitled": "無題のノート",
+    "editedForMeeting": "この会議用に編集済み",
+    "editNote": "このノートを編集",
+    "readingSettings": "表示設定",
+    "notes": "ノート",
+    "region": "話すポイント：{{title}}",
+    "readerHelp": "Enterキーで現在の行にチェックを付けるか、提案されたポイントに移動します。大きく移動した後は、Backspaceキーで戻ります。プラスとマイナスのキーで、文字サイズを変更します。スペースキーで、自動スクロールの再生と一時停止を切り替えます。",
+    "saveFailed": "最後の変更はまだ保存されていません。保存を再試行し続けます。",
+    "empty": "このノートは空です"
+  },
+  "questions": {
+    "region": "検出された質問",
+    "cardAnswered": "質問：{{text}}。回答済み",
+    "cardAssist": "質問：{{text}}。クリックしてアシスト",
+    "listening": "相手側からの質問を待っています",
+    "alreadyAnswered": "回答済み",
+    "getAssistance": "この質問についてAIのサポートを受ける",
+    "answered": "回答済み",
+    "assist": "アシスト",
+    "dismiss": "質問を閉じる",
+    "stillRunning": "別の回答がまだ実行中です",
+    "generateFailed": "AIの回答を生成できませんでした",
+    "help": {
+      "assist": "直近の文字起こしを使って、この質問に回答します。質問をクリックしても同じことができます。",
+      "dismiss": "この質問を一覧から外します。すでに実行中の回答は停止しません。"
+    }
+  },
+  "responseFormat": {
+    "seconds": "{{value}}秒",
+    "noNewTranscript": "前回の回答以降、新しい文字起こしはありません",
+    "newLinesSent_other": "新しい文字起こしの行を{{count}}行送信しました",
+    "lines_other": "文字起こしの行{{count}}行"
+  },
+  "responseHistory": {
+    "label": "すべての回答",
+    "title": "すべての回答 · {{count}}",
+    "close": "回答履歴を閉じる",
+    "pinned": "固定済み"
+  },
+  "responseProgress": {
+    "phase": {
+      "sending": "送信しています…",
+      "waiting": "最初の応答を待っています…",
+      "thinking": "考え中…",
+      "writing": "作成中…"
+    },
+    "loadingSources": "ソースを読み込んでいます",
+    "answer": "回答",
+    "statusLabel": "{{label}}: {{phase}}"
+  },
+  "selectionBar": {
+    "group": "選択した文字起こしの行",
+    "placeholder": "これらの行について質問",
+    "inputLabel": "選択した行について質問",
+    "send": "選択した行についての質問を送信",
+    "selected": "{{count}}件選択中",
+    "modeAria": "選択した行について：{{name}}",
+    "askAria": "選択した行について{{name}}",
+    "askName": "質問する",
+    "clear": "選択を解除",
+    "help": {
+      "mode": "会話全体ではなく、選んだ行だけを対象に「{{label}}」を実行します。",
+      "ask": "選んだ行について、自分の質問を入力するボックスを開きます。",
+      "send": "選んだ行についての質問を、AIに送信します。",
+      "clear": "すべての行の選択を解除して、このバーを閉じます。"
+    }
+  },
+  "sideLanguage": {
+    "default": "既定：{{language}}",
+    "name": "言語：{{label}}",
+    "summary": "{{name}}: {{language}}",
+    "summaryNotice": "{{name}}: {{language}}。{{text}}",
+    "summaryRestarting": "{{name}}: {{language}}。再起動中",
+    "summaryNoticeRestarting": "{{name}}: {{language}}。{{text}}。再起動中",
+    "restartingShort": "再起動中…",
+    "speaks": "話す言語：{{label}}",
+    "restarting": "再起動中：{{label}}…"
+  },
+  "transcriptLine": {
+    "selectLine": "{{time}}の{{speaker}}の行を選択",
+    "clickToRename": "クリックして名前を変更",
+    "confidence": "信頼度：{{percent}}%",
+    "translating": "翻訳しています…",
+    "bookmarkLine": "{{time}}の{{speaker}}の行をブックマーク",
+    "removeBookmarkLine": "{{time}}の{{speaker}}のブックマークを外す",
+    "help": {
+      "bookmark": "この行をブックマークに保存して、後で見つけられるようにします。Bキーを押すと、最新の行をブックマークします。",
+      "removeBookmark": "この行からブックマークを外します。"
+    }
+  },
+  "statusBar": {
+    "llmTooltip": "LLM: {{provider}} / {{model}}",
+    "youTooltip": "STT（自分）：{{engine}}",
+    "themTooltip": "STT（相手）：{{engine}}",
+    "roomTooltip": "STT（会場）：{{engine}}",
+    "switchFailed": "AIプロバイダーを切り替えられませんでした：{{error}}",
+    "speakersDetected_other": "話者を{{count}}人検出しました",
+    "updateAria": "v{{version}}の新機能を確認してインストール",
+    "updateReady": "更新の準備完了 · v{{version}}",
+    "whatsNew": "新機能",
+    "mute": "ミュート：{{who}}",
+    "unmute": "ミュート解除：{{who}}",
+    "needsSetupAria": "{{tooltip}}。{{short}}: {{reason}}。{{action}}",
+    "needsSetupTip": "{{tooltip}} · {{short}}: {{reason}}。{{action}}。",
+    "loadingProviders": "プロバイダーを読み込んでいます…",
+    "noProviders": "利用できるプロバイダーがありません。設定でプロバイダーを構成してください。",
+    "local": "ローカル",
+    "cloud": "クラウド",
+    "subscription": "サブスクリプション",
+    "active": "有効",
+    "running": "実行中",
+    "noVerified": "確認済みのプロバイダーがありません。先に設定で接続をテストしてください。",
+    "use": "{{name}}を使用",
+    "using": "{{name}}を使用中",
+    "tiers": "高速：{{fast}}、高精度：{{deep}}",
+    "modelHeading": "モデル：{{provider}}",
+    "loadingModels": "読み込み中…",
+    "noModels": "利用できるモデルがありません"
+  },
+  "speakerNaming": {
+    "detected": "新しい話者を検出しました：",
+    "dismiss": "閉じる",
+    "dismissHelp": "このカードを閉じて、既定の名前のままにします。",
+    "nameThis": "この話者に名前を付ける",
+    "placeholder": "例：山田教授",
+    "save": "保存",
+    "actuallyThis": "実際は次の人です…"
+  },
+  "transcriptPanel": {
+    "capturing": "音声を取得しています",
+    "capturingHint": "音声が検出されると、文字がここに表示されます",
+    "empty": "会議を開始すると、文字起こしが表示されます",
+    "searchPlaceholder": "文字起こしを検索…",
+    "search": "文字起こしを検索",
+    "matches_other": "一致{{count}}件",
+    "clearSearch": "検索をクリア",
+    "text": "テキスト",
+    "smallerText": "文字起こしのテキストを小さくする",
+    "largerText": "文字起こしのテキストを大きくする",
+    "textColor": "テキストの色",
+    "translation": "翻訳",
+    "smallerTranslation": "翻訳のテキストを小さくする",
+    "largerTranslation": "翻訳のテキストを大きくする",
+    "translationColor": "翻訳の色",
+    "scrollLatest": "最新までスクロール",
+    "muted": "ミュート中",
+    "level": "音声レベル：{{who}}",
+    "levels": "音声レベル"
+  }
+}

@@ -15,6 +15,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::resampler::StreamResampler;
 use super::AudioSource;
+use crate::user_error::UserError;
 
 /// First Windows build whose process loopback captures a process tree.
 pub const MIN_PROCESS_LOOPBACK_BUILD: u32 = 20348;
@@ -72,13 +73,24 @@ pub fn normalize_exe(exe: &str) -> String {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct PerAppSupport {
     pub supported: bool,
+    /// The English text of why not.
     pub reason: Option<String>,
+    /// The code of `reason` in `backend.json`, so the window shows it in its own language.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason_code: Option<String>,
+}
+
+impl PerAppSupport {
+    fn unsupported(code: &str) -> Self {
+        let reason = UserError::new(code);
+        Self { supported: false, reason: Some(reason.message), reason_code: Some(reason.code) }
+    }
 }
 
 pub fn support_for_build(build: Option<u32>) -> PerAppSupport {
     match build {
-        Some(b) if b >= MIN_PROCESS_LOOPBACK_BUILD => PerAppSupport { supported: true, reason: None },
-        _ => PerAppSupport { supported: false, reason: Some("Needs Windows 11".to_string()) },
+        Some(b) if b >= MIN_PROCESS_LOOPBACK_BUILD => PerAppSupport { supported: true, reason: None, reason_code: None },
+        _ => PerAppSupport::unsupported("audio.perAppNeedsWindows11"),
     }
 }
 
@@ -90,14 +102,11 @@ pub fn support() -> PerAppSupport {
     }
     #[cfg(target_os = "macos")]
     {
-        PerAppSupport {
-            supported: false,
-            reason: Some("Per-app audio isn't available on macOS yet".to_string()),
-        }
+        PerAppSupport::unsupported("audio.perAppNotOnMac")
     }
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
-        PerAppSupport { supported: false, reason: Some("Per-app audio needs Windows 11".to_string()) }
+        PerAppSupport::unsupported("audio.perAppNeedsWindows11")
     }
 }
 
@@ -245,11 +254,11 @@ pub fn pick_root(exe: &str, procs: &[ProcInfo], active_pids: &dyn Fn() -> Vec<u3
 }
 
 /// What a source means right now.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Resolution {
     /// Capture everything. `note` says why when a per-app mode fell back
     /// (no call to follow); the label shows it, it is never silent.
-    All { note: Option<String> },
+    All { note: Option<UserError> },
     /// Capture this process and its tree.
     Attach { pid: u32, exe: String, name: String },
     /// The chosen app isn't running: nothing is captured (silence by the
@@ -285,7 +294,7 @@ pub fn resolve(
                     }
                 }
                 return Resolution::All {
-                    note: Some(format!("{} isn't running here, so all system audio is captured", call.app_name)),
+                    note: Some(UserError::new("audio.themNoteAppNotRunning").with("app", call.app_name.as_str())),
                 };
             }
             // No detected call (detection off, or none yet): a desktop call app
@@ -300,7 +309,7 @@ pub fn resolve(
                     }
                 }
             }
-            Resolution::All { note: Some("No call detected, so all system audio is captured".to_string()) }
+            Resolution::All { note: Some(UserError::new("audio.themNoteNoCall")) }
         }
     }
 }
@@ -342,9 +351,20 @@ pub struct AudioApp {
     pub icon: Option<String>,
 }
 
-/// Running known call apps plus apps playing audio, one row per executable,
-/// NexQ left out. Call apps first, then the ones playing, then by name.
-pub fn list_apps(procs: &[ProcInfo], playing_pids: &[u32], own_pid: u32) -> Vec<AudioApp> {
+/// One process's audio session: whether it is making sound right now.
+/// Windows keeps an idle session for every app that has opened an audio stream
+/// and is still running (a browser tab in a call, a paused player).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SessionPid {
+    pub pid: u32,
+    pub active: bool,
+}
+
+/// Every app worth offering, one row per executable, NexQ left out: running call apps, running
+/// browsers (a web call such as Google Meet has no app of its own, so its browser is the app),
+/// and any other app with an audio session, playing or idle. Call apps first, then the ones
+/// playing, then by name.
+pub fn list_apps(procs: &[ProcInfo], sessions: &[SessionPid], own_pid: u32) -> Vec<AudioApp> {
     let own = own_tree(procs, own_pid);
     let mut apps: Vec<AudioApp> = Vec::new();
     let mut add = |exe: &str, playing: bool| {
@@ -363,8 +383,9 @@ pub fn list_apps(procs: &[ProcInfo], playing_pids: &[u32], own_pid: u32) -> Vec<
         }
     };
     for p in procs.iter().filter(|p| !own.contains(&p.pid)) {
-        let playing = playing_pids.contains(&p.pid);
-        if is_known_call_app(&p.exe) || playing {
+        let playing = sessions.iter().any(|s| s.pid == p.pid && s.active);
+        let has_session = sessions.iter().any(|s| s.pid == p.pid);
+        if is_known_call_app(&p.exe) || is_browser(&p.exe) || has_session {
             add(&p.exe, playing);
         }
     }
@@ -375,6 +396,33 @@ pub fn list_apps(procs: &[ProcInfo], playing_pids: &[u32], own_pid: u32) -> Vec<
             .then(a.name.to_lowercase().cmp(&b.name.to_lowercase()))
     });
     apps
+}
+
+/// The live level of one app (event `app_levels`, an array of these).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct AppPeak {
+    pub exe: String,
+    pub level: f32,
+}
+
+/// The loudest level per executable, from one reading of every audio session's meter
+/// (`pid`, peak 0 to 1). An app has several sessions and processes; the meter shows the
+/// loudest, and NexQ itself is left out.
+pub fn app_peaks(readings: &[(u32, f32)], procs: &[ProcInfo], own_pid: u32) -> Vec<AppPeak> {
+    let own = own_tree(procs, own_pid);
+    let mut out: Vec<AppPeak> = Vec::new();
+    for (pid, level) in readings {
+        if own.contains(pid) {
+            continue;
+        }
+        let Some(exe) = procs.iter().find(|p| p.pid == *pid).map(|p| p.exe.as_str()) else { continue };
+        let level = if level.is_finite() { level.clamp(0.0, 1.0) } else { 0.0 };
+        match out.iter_mut().find(|a| a.exe == exe) {
+            Some(existing) => existing.level = existing.level.max(level),
+            None => out.push(AppPeak { exe: exe.to_string(), level }),
+        }
+    }
+    out
 }
 
 // ── Which capture feeds "Them" ──────────────────────────────────────────────
@@ -480,7 +528,7 @@ impl PcmConverter {
     pub fn process(&mut self, bytes: &[u8]) -> Vec<i16> {
         let usable = bytes.len() - bytes.len() % BYTES_PER_FRAME;
         let interleaved: Vec<i16> = bytes[..usable]
-            .chunks_exact(4)
+            .as_chunks::<4>().0.iter()
             .map(|b| {
                 let v = f32::from_le_bytes([b[0], b[1], b[2], b[3]]);
                 // NaN and infinities from a misbehaving driver become silence.
@@ -494,6 +542,118 @@ impl PcmConverter {
 
 pub fn peak(samples: &[i16]) -> i16 {
     samples.iter().map(|s| s.saturating_abs()).max().unwrap_or(0)
+}
+
+// ── Timing traces (debug log only) ──────────────────────────────────────────
+
+/// A gap between two packets longer than this is logged when it happens.
+pub const PACKET_GAP_LOG_MS: u64 = 40;
+
+/// What the capture saw over a stretch of packets.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PacketReport {
+    pub packets: u32,
+    pub frames: u64,
+    /// Packets flagged silent (the data is zeros).
+    pub silent: u32,
+    /// Packets flagged as following lost data.
+    pub discontinuities: u32,
+    /// Longest wait between two packets.
+    pub max_gap_ms: u64,
+    /// How late the worst packet was against the device clock, compared with the
+    /// stream's best (0 when the device gives no timestamps). A capture or delivery stall
+    /// shows up here; a player that started late does not.
+    pub lateness_spread_ms: u64,
+}
+
+/// Packet arrival against the device clock. Pure: the caller supplies the times
+/// (µs on any monotonic clock; the packet's device position in 100 ns units),
+/// so a stall can be told from a quiet app without touching the hardware.
+#[derive(Debug, Default)]
+pub struct PacketTiming {
+    /// (local µs, device 100 ns) of the first packet with a device timestamp.
+    origin: Option<(u64, u64)>,
+    last_at_us: Option<u64>,
+    report: PacketReport,
+    /// The least late any packet has been since the start: what "on time" is for this stream.
+    late_floor_us: Option<i64>,
+    /// The latest packet of the current report.
+    late_max_us: Option<i64>,
+}
+
+impl PacketTiming {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// One packet read at `now_us`. Returns the wait since the previous packet when it
+    /// is longer than [`PACKET_GAP_LOG_MS`].
+    pub fn packet(&mut self, now_us: u64, frames: u32, device_100ns: u64, silent: bool, discontinuity: bool) -> Option<u64> {
+        let gap_ms = self.last_at_us.map(|last| now_us.saturating_sub(last) / 1000);
+        self.last_at_us = Some(now_us);
+        self.report.packets += 1;
+        self.report.frames += frames as u64;
+        self.report.silent += silent as u32;
+        self.report.discontinuities += discontinuity as u32;
+        if device_100ns != 0 {
+            let (origin_us, origin_dev) = *self.origin.get_or_insert((now_us, device_100ns));
+            let late = (now_us as i64 - origin_us as i64) - (device_100ns.saturating_sub(origin_dev) / 10) as i64;
+            self.late_floor_us = Some(self.late_floor_us.map_or(late, |m| m.min(late)));
+            self.late_max_us = Some(self.late_max_us.map_or(late, |m| m.max(late)));
+        }
+        let gap_ms = gap_ms?;
+        self.report.max_gap_ms = self.report.max_gap_ms.max(gap_ms);
+        (gap_ms > PACKET_GAP_LOG_MS).then_some(gap_ms)
+    }
+
+    /// The report since the last call; the next one starts empty. The device-clock
+    /// origin is kept, so lateness stays comparable across reports.
+    pub fn take_report(&mut self) -> PacketReport {
+        let spread_us = match (self.late_floor_us, self.late_max_us) {
+            (Some(floor), Some(max)) => (max - floor).max(0) as u64,
+            _ => 0,
+        };
+        self.late_max_us = None;
+        PacketReport { lateness_spread_ms: spread_us / 1000, ..std::mem::take(&mut self.report) }
+    }
+}
+
+/// Finds where a span of sound starts in a stream of chunks: the first loud
+/// chunk after a quiet stretch. Logged at the capture and at the speech engine's
+/// feed, with each side's wall clock, so a late start can be placed.
+#[derive(Debug)]
+pub struct OnsetTrace {
+    quiet_samples: usize,
+}
+
+/// A chunk is sound when its peak is above this (about -30 dBFS).
+const ONSET_PEAK: i16 = 1000;
+/// Quiet for this long (16 kHz samples) before a loud chunk makes it a new span.
+const ONSET_QUIET_SAMPLES: usize = 16_000 / 2;
+
+impl OnsetTrace {
+    pub fn new() -> Self {
+        // The first sound of a stream counts as a start.
+        Self { quiet_samples: ONSET_QUIET_SAMPLES }
+    }
+
+    /// True when `pcm` is the first loud chunk after half a second of quiet.
+    pub fn is_onset(&mut self, pcm: &[i16]) -> bool {
+        if peak(pcm) > ONSET_PEAK {
+            let onset = self.quiet_samples >= ONSET_QUIET_SAMPLES;
+            self.quiet_samples = 0;
+            onset
+        } else {
+            self.quiet_samples = self.quiet_samples.saturating_add(pcm.len());
+            false
+        }
+    }
+}
+
+impl Default for OnsetTrace {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 // ── When to tell the user ───────────────────────────────────────────────────
@@ -573,15 +733,29 @@ pub struct ThemSourceStatus {
     pub state: String,
     pub app_name: Option<String>,
     pub exe: Option<String>,
-    /// Why a per-app mode captures everything ("No call detected").
+    /// Why a per-app mode captures everything ("No call detected"), in English.
     pub note: Option<String>,
+    /// The code of `note` in `backend.json` and its values, so the window shows it in its own language.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub note_code: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub note_params: Option<serde_json::Map<String, serde_json::Value>>,
     /// The source was chosen for this meeting only (the quick switcher).
     pub meeting_only: bool,
 }
 
 impl ThemSourceStatus {
-    pub fn all(mode: &str, note: Option<String>) -> Self {
-        Self { mode: mode.into(), state: "all".into(), app_name: None, exe: None, note, meeting_only: false }
+    pub fn all(mode: &str, note: Option<UserError>) -> Self {
+        Self {
+            mode: mode.into(),
+            state: "all".into(),
+            app_name: None,
+            exe: None,
+            note_code: note.as_ref().map(|n| n.code.clone()).filter(|code| !code.is_empty()),
+            note_params: note.as_ref().map(|n| n.params.clone()).filter(|params| !params.is_empty()),
+            note: note.map(|n| n.message),
+            meeting_only: false,
+        }
     }
 
     pub fn app(mode: &str, state: &str, name: &str, exe: &str) -> Self {
@@ -591,6 +765,8 @@ impl ThemSourceStatus {
             app_name: Some(name.into()),
             exe: Some(exe.into()),
             note: None,
+            note_code: None,
+            note_params: None,
             meeting_only: false,
         }
     }
@@ -648,6 +824,16 @@ mod tests {
         Vec::new()
     }
 
+    /// Sessions that are making sound now.
+    fn active(pids: &[u32]) -> Vec<SessionPid> {
+        pids.iter().map(|&pid| SessionPid { pid, active: true }).collect()
+    }
+
+    /// Sessions that are open but quiet.
+    fn idle(pids: &[u32]) -> Vec<SessionPid> {
+        pids.iter().map(|&pid| SessionPid { pid, active: false }).collect()
+    }
+
     const OWN: u32 = 9000;
 
     /// Explorer launched Chrome (100) with renderer children, Zoom (200) with
@@ -697,7 +883,7 @@ mod tests {
     #[test]
     fn auto_without_a_call_captures_everything_and_says_so() {
         match resolve(&auto(), &tree(), &none, None, OWN) {
-            Resolution::All { note } => assert!(note.unwrap().contains("No call detected")),
+            Resolution::All { note } => assert!(note.unwrap().message.contains("No call detected")),
             other => panic!("{other:?}"),
         }
     }
@@ -721,7 +907,11 @@ mod tests {
         }
         let no_browser: Vec<ProcInfo> = tree().into_iter().filter(|p| p.exe != "chrome.exe").collect();
         match resolve(&auto(), &no_browser, &none, Some(&call("webex", "Webex")), OWN) {
-            Resolution::All { note } => assert!(note.unwrap().contains("Webex")),
+            Resolution::All { note } => {
+                let note = note.unwrap();
+                assert_eq!(note.code, "audio.themNoteAppNotRunning");
+                assert!(note.message.contains("Webex"));
+            }
             other => panic!("{other:?}"),
         }
     }
@@ -801,9 +991,11 @@ mod tests {
         procs.push(p(9002, 9001, "msedge.exe"));
         assert_eq!(pick_root("msedge.exe", &procs, &none, OWN), None);
 
-        let apps = list_apps(&procs, &[9001, 9002, 200], OWN);
+        let apps = list_apps(&procs, &active(&[9001, 9002, 200]), OWN);
         assert!(apps.iter().all(|a| a.exe != "nexq.exe" && a.exe != "msedgewebview2.exe" && a.exe != "msedge.exe"));
-        assert_eq!(apps.len(), 1, "{apps:?}"); // zoom; a browser is listed only while it plays
+        // Zoom, and the user's own Chrome (a running browser is always offered)
+        let names: Vec<&str> = apps.iter().map(|a| a.exe.as_str()).collect();
+        assert_eq!(names, vec!["zoom.exe", "chrome.exe"], "{apps:?}");
     }
 
     #[test]
@@ -812,7 +1004,7 @@ mod tests {
         procs.push(p(400, 50, "spotify.exe"));
         procs.push(p(401, 50, "teams.exe"));
         procs.push(p(402, 50, "notepad.exe"));
-        let apps = list_apps(&procs, &[100, 400], OWN);
+        let apps = list_apps(&procs, &active(&[100, 400]), OWN);
         let names: Vec<(&str, bool, bool)> = apps.iter().map(|a| (a.name.as_str(), a.call_app, a.playing)).collect();
         assert_eq!(
             names,
@@ -823,6 +1015,83 @@ mod tests {
                 ("Spotify", false, true),
             ]
         );
+    }
+
+    #[test]
+    fn a_browser_in_a_silent_call_is_still_offered() {
+        // Google Meet in Chrome while nobody speaks: its audio session is idle, not playing.
+        let procs = tree();
+        let apps = list_apps(&procs, &idle(&[101]), OWN);
+        let chrome = apps.iter().find(|a| a.exe == "chrome.exe").expect("chrome is offered");
+        assert!(!chrome.playing && !chrome.call_app);
+        assert_eq!(chrome.name, "Google Chrome");
+        // and with no session at all: the browser is running, so it is offered
+        let apps = list_apps(&procs, &[], OWN);
+        assert!(apps.iter().any(|a| a.exe == "chrome.exe"), "{apps:?}");
+    }
+
+    #[test]
+    fn every_known_browser_is_offered_while_it_runs() {
+        for (exe, name) in BROWSER_APPS {
+            let procs = vec![p(50, 4, "explorer.exe"), p(300, 50, exe), p(301, 300, exe), p(OWN, 50, "nexq.exe")];
+            let apps = list_apps(&procs, &[], OWN);
+            assert_eq!(apps.len(), 1, "{exe}: {apps:?}");
+            assert_eq!(apps[0].exe, *exe);
+            assert_eq!(apps[0].name, *name);
+            assert!(is_browser(exe));
+        }
+        for exe in ["chrome.exe", "msedge.exe", "firefox.exe", "brave.exe", "opera.exe", "arc.exe"] {
+            assert!(is_browser(exe), "{exe}");
+        }
+    }
+
+    #[test]
+    fn an_app_with_an_idle_audio_session_is_offered_and_one_without_is_not() {
+        let mut procs = tree();
+        procs.push(p(400, 50, "spotify.exe"));
+        procs.push(p(402, 50, "notepad.exe"));
+        let apps = list_apps(&procs, &idle(&[400]), OWN);
+        let exes: Vec<&str> = apps.iter().map(|a| a.exe.as_str()).collect();
+        assert!(exes.contains(&"spotify.exe"), "{exes:?}");
+        assert!(!exes.contains(&"notepad.exe"), "{exes:?}");
+        assert!(!apps.iter().find(|a| a.exe == "spotify.exe").unwrap().playing);
+        // a session of a process that is gone is not an app
+        let apps = list_apps(&procs, &idle(&[777]), OWN);
+        assert!(apps.iter().all(|a| a.exe != "spotify.exe"));
+    }
+
+    #[test]
+    fn a_process_tree_is_one_row_and_playing_if_any_process_plays() {
+        let apps = list_apps(&tree(), &[SessionPid { pid: 101, active: false }, SessionPid { pid: 102, active: true }], OWN);
+        let chromes: Vec<&AudioApp> = apps.iter().filter(|a| a.exe == "chrome.exe").collect();
+        assert_eq!(chromes.len(), 1);
+        assert!(chromes[0].playing);
+    }
+
+    #[test]
+    fn the_meter_of_an_app_is_its_loudest_process_and_never_nexq() {
+        let procs = tree();
+        let peaks = app_peaks(&[(101, 0.2), (102, 0.6), (200, 0.1), (9001, 0.9), (OWN, 0.8), (555, 0.7)], &procs, OWN);
+        assert_eq!(
+            peaks,
+            vec![AppPeak { exe: "chrome.exe".into(), level: 0.6 }, AppPeak { exe: "zoom.exe".into(), level: 0.1 }]
+        );
+        // a bad reading is silence, an over-range one is full scale
+        let peaks = app_peaks(&[(101, f32::NAN), (200, 7.0)], &procs, OWN);
+        assert_eq!(peaks[0].level, 0.0);
+        assert_eq!(peaks[1].level, 1.0);
+    }
+
+    #[test]
+    fn no_sessions_is_an_empty_list_that_is_still_emitted() {
+        // The monitor emits `app_levels` on every tick, this empty list included, so the meters in
+        // Settings fall to 0 when the last audio session ends instead of freezing on the last reading.
+        let procs = tree();
+        assert!(app_peaks(&[], &procs, OWN).is_empty());
+        // sessions of NexQ itself and of processes not in the list count as none
+        assert!(app_peaks(&[(OWN, 0.8), (9001, 0.9)], &procs, OWN).is_empty());
+        // and serialize as an empty array, which the frontend turns into silence for every app
+        assert_eq!(serde_json::to_string(&app_peaks(&[], &procs, OWN)).unwrap(), "[]");
     }
 
     #[test]
@@ -840,7 +1109,8 @@ mod tests {
         assert!(!support_for_build(Some(20347)).supported);
         assert!(support_for_build(Some(20348)).supported);
         assert!(support_for_build(Some(26100)).supported);
-        assert_eq!(support_for_build(Some(19045)).reason.as_deref(), Some("Needs Windows 11"));
+        assert_eq!(support_for_build(Some(19045)).reason.as_deref(), Some("Needs Windows 11."));
+        assert_eq!(support_for_build(Some(19045)).reason_code.as_deref(), Some("audio.perAppNeedsWindows11"));
         assert_eq!(support_for_build(Some(22631)).reason, None);
     }
 
@@ -880,6 +1150,53 @@ mod tests {
         let mut clock = SilenceClock::new(0);
         assert_eq!(clock.due(5_000), 500 * 16, "at most half a second per call");
         assert_eq!(clock.due(5_000), 500 * 16);
+    }
+
+    #[test]
+    fn packet_timing_reports_a_stall_and_tells_it_from_a_quiet_app() {
+        let mut t = PacketTiming::new();
+        // Steady 10 ms packets, device clock in step with ours.
+        for i in 0..50u64 {
+            assert_eq!(t.packet(i * 10_000, 480, 1_000_000 + i * 100_000, false, false), None);
+        }
+        let steady = t.take_report();
+        assert_eq!((steady.packets, steady.frames, steady.max_gap_ms, steady.lateness_spread_ms), (50, 50 * 480, 10, 0));
+        // The next packet comes 120 ms late: it carries the device time it should have had.
+        assert_eq!(t.packet(50 * 10_000 + 110_000, 480, 1_000_000 + 50 * 100_000, false, true), Some(120));
+        let stalled = t.take_report();
+        assert_eq!((stalled.discontinuities, stalled.max_gap_ms), (1, 120));
+        assert_eq!(stalled.lateness_spread_ms, 110, "late against the device clock: a capture stall");
+        // A player that starts late sends nothing for a while, then packets on time again: no lateness.
+        let mut t = PacketTiming::new();
+        t.packet(0, 480, 5_000_000, true, false);
+        t.packet(2_000_000, 480, 5_000_000 + 20_000_000, false, false);
+        assert_eq!(t.take_report().lateness_spread_ms, 0, "the device clock moved with ours");
+    }
+
+    #[test]
+    fn packet_timing_without_device_timestamps_still_counts() {
+        let mut t = PacketTiming::new();
+        t.packet(0, 480, 0, true, false);
+        assert_eq!(t.packet(30_000, 480, 0, false, false), None, "30 ms is not a stall");
+        let r = t.take_report();
+        assert_eq!((r.packets, r.silent, r.max_gap_ms, r.lateness_spread_ms), (2, 1, 30, 0));
+    }
+
+    #[test]
+    fn an_onset_is_the_first_loud_chunk_after_half_a_second_of_quiet() {
+        let mut trace = OnsetTrace::new();
+        let loud = vec![5_000i16; 160];
+        let quiet = vec![10i16; 160];
+        assert!(trace.is_onset(&loud), "the first sound of a stream");
+        assert!(!trace.is_onset(&loud), "still the same span");
+        for _ in 0..4 {
+            assert!(!trace.is_onset(&quiet));
+        }
+        assert!(!trace.is_onset(&loud), "40 ms of quiet is a breath, not a pause");
+        for _ in 0..50 {
+            trace.is_onset(&quiet);
+        }
+        assert!(trace.is_onset(&loud), "after 500 ms of quiet");
     }
 
     #[test]

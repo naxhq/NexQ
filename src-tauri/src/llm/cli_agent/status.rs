@@ -30,6 +30,7 @@ use super::models::{probe_models as claude_probe_models, ClaudeModelInfo};
 use super::protocol::AgentErrorKind;
 use super::session::AgentError;
 use super::CliAgentKind;
+use crate::user_error::UserError;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
@@ -244,6 +245,31 @@ pub(super) async fn opencode_probe(program: PathBuf) -> Result<Vec<(String, Stri
     opencode_probe_for(program, version.as_deref()).await
 }
 
+/// Which OpenCode models read images, from `opencode models --verbose` (nothing is sent to a
+/// model). Run in the probe's own environment, so it sees the same providers and none of the
+/// user's config, and keeps its sessions in memory. Best effort: when it cannot be run or read
+/// the answer is empty and every model "does not say".
+pub(super) async fn opencode_image_support(program: &std::path::Path) -> std::collections::HashMap<String, bool> {
+    let launch = super::spawner::opencode_probe_launch(program.to_path_buf());
+    let mut cmd = tokio::process::Command::new(program);
+    cmd.args(["models", "--verbose"]).kill_on_drop(true).current_dir(std::env::temp_dir());
+    cmd.stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+    // The provider keys stay (OpenCode takes the user's own that way); only its config switches go.
+    for key in &launch.env_remove {
+        cmd.env_remove(key);
+    }
+    for (key, value) in &launch.env_set {
+        cmd.env(key, value);
+    }
+    #[cfg(windows)]
+    cmd.creation_flags(0x0800_0000);
+    let out = match tokio::time::timeout(super::codex::launch::PROBE_TIMEOUT, cmd.output()).await {
+        Ok(Ok(out)) if out.status.success() => out,
+        _ => return Default::default(),
+    };
+    super::acp::opencode::parse_image_support(&String::from_utf8_lossy(&out.stdout))
+}
+
 /// `--version` of a binary.
 pub(super) async fn version_of(program: &std::path::Path, prefix_args: &[String]) -> Option<String> {
     let (ok, stdout, _) = run_probe(program, prefix_args, &["--version"]).await?;
@@ -276,10 +302,12 @@ fn reuse_for(status: &CliAgentStatus) -> std::time::Duration {
 }
 
 type Probed = (CliAgentStatus, Option<Vec<ClaudeModelInfo>>);
+/// The lock that serializes a probe and the last result with its time.
+type Slot = (tokio::sync::Mutex<()>, std::sync::Mutex<Option<(std::time::Instant, Probed)>>);
 
-fn status_slot(kind: CliAgentKind) -> &'static (tokio::sync::Mutex<()>, std::sync::Mutex<Option<(std::time::Instant, Probed)>>) {
+fn status_slot(kind: CliAgentKind) -> &'static Slot {
     use std::sync::OnceLock;
-    static SLOTS: OnceLock<Vec<(tokio::sync::Mutex<()>, std::sync::Mutex<Option<(std::time::Instant, Probed)>>)>> = OnceLock::new();
+    static SLOTS: OnceLock<Vec<Slot>> = OnceLock::new();
     let slots = SLOTS
         .get_or_init(|| (0..CliAgentKind::ALL.len()).map(|_| (tokio::sync::Mutex::new(()), std::sync::Mutex::new(None))).collect());
     &slots[match kind {
@@ -371,7 +399,12 @@ pub async fn cli_agent_status(kind: CliAgentKind) -> (CliAgentStatus, Option<Vec
                     log::warn!("OpenCode login probe failed: {e}");
                 }
             }
-            (version, auth, probe.ok().map(|m| opencode_catalog(&m, &signed_in)))
+            // Which models read images: asked only once the probe worked (so the version is a tested one).
+            let images = match &probe {
+                Ok(models) if models.iter().any(|(id, _)| !super::acp::opencode::is_opencode_hosted(id)) => opencode_image_support(&program).await,
+                _ => Default::default(),
+            };
+            (version, auth, probe.ok().map(|m| opencode_catalog(&m, &signed_in, &images)))
         }
     };
     let required_version = required_version_for(kind, version.as_deref());
@@ -392,6 +425,7 @@ pub fn acp_models(models: &[(String, String)]) -> Vec<ClaudeModelInfo> {
             supports_effort: false,
             effort_levels: Vec::new(),
             default_effort: None,
+            takes_images: None,
         })
         .collect()
 }
@@ -408,44 +442,47 @@ pub fn codex_models(models: &[CodexModel]) -> Vec<ClaudeModelInfo> {
             supports_effort: !m.efforts.is_empty(),
             effort_levels: m.efforts.clone(),
             default_effort: Some(m.default_effort.clone()).filter(|e| !e.is_empty()),
+            takes_images: None,
         })
         .collect()
 }
 
 /// The models the CLI offers (no model call). Antigravity needs a signed-in
 /// agent (the list comes with the session).
-pub async fn fetch_models(kind: CliAgentKind) -> Result<Vec<ClaudeModelInfo>, String> {
+pub async fn fetch_models(kind: CliAgentKind) -> Result<Vec<ClaudeModelInfo>, UserError> {
+    let agent = kind.short_name();
+    let not_installed = || UserError::new("cliAgent.notInstalled").with("agent", agent);
+    let failed = |reason: String| UserError::because("cliAgent.modelListFailed", reason).with("agent", agent);
     // A Claude that is too old is not launched, not even for the list.
     if kind == CliAgentKind::Claude {
         match tokio::task::spawn_blocking(find_current_claude).await {
-            Ok(Err(ClaudeBinaryError::TooOld(message))) => return Err(message),
-            Ok(Ok(program)) => return claude_probe_models(&program).await,
-            _ => return Err(format!("{} CLI is not installed", kind.short_name())),
+            Ok(Err(ClaudeBinaryError::TooOld(message))) => return Err(super::detect::outdated_error(&message)),
+            Ok(Ok(program)) => return claude_probe_models(&program).await.map_err(failed),
+            _ => return Err(not_installed()),
         }
     }
     let (program, prefix_args) = tokio::task::spawn_blocking(move || find_binary(kind))
         .await
         .ok()
         .flatten()
-        .ok_or_else(|| format!("{} CLI is not installed", kind.short_name()))?;
+        .ok_or_else(not_installed)?;
     match kind {
         CliAgentKind::Claude => unreachable!("handled above"),
-        CliAgentKind::Codex => codex_probe_models(&program, &prefix_args).await.map(|m| codex_models(&m)),
+        CliAgentKind::Codex => codex_probe_models(&program, &prefix_args).await.map(|m| codex_models(&m)).map_err(failed),
         CliAgentKind::Antigravity => acp_probe_models(program, antigravity_args())
             .await
             .map(|m| acp_models(&m))
-            .map_err(|e| e.to_string()),
+            .map_err(|e| failed(e.to_string())),
         // The models come with the status call (one probe per check, not one per question).
         CliAgentKind::OpenCode => {
             let (status, models) = cli_agent_status_cached(kind, false).await;
             if let Some(line) = status.required_version {
-                return Err(format!(
-                    "OpenCode {} is not a release NexQ is tested with. Install {line}: {}",
-                    status.version.unwrap_or_default(),
-                    super::acp::opencode::install_command()
-                ));
+                return Err(UserError::new("cliAgent.notTested")
+                    .with("agent", agent)
+                    .with("release", line)
+                    .with("command", super::acp::opencode::install_command()));
             }
-            models.ok_or_else(|| "OpenCode did not list its models".to_string())
+            models.ok_or_else(|| UserError::new("cliAgent.noModelList"))
         }
     }
 }

@@ -28,6 +28,7 @@ use super::manager::{
 };
 use super::protocol::{AgentErrorKind, ImageAttachment, TurnResult};
 use super::session::AgentError;
+use crate::user_error::UserError;
 use crate::context::token_counter::count_tokens;
 use crate::llm::provider::{CancelToken, LLMProvider};
 use crate::llm::{ProviderConfig, ProviderType};
@@ -46,13 +47,15 @@ pub const PRELOAD_MESSAGE_CHARS: usize = 100_000;
 /// After a context overflow the session restarts with its preload and only
 /// the most recent deltas that fit in this many characters (~30k tokens).
 pub const REPLAY_TAIL_CHARS: usize = 120_000;
-/// How often an unavailable Claude is re-probed.
+/// How often an unavailable CLI agent is re-probed.
 pub const HEALTH_PROBE_INTERVAL: Duration = Duration::from_secs(60);
-/// A rate-limited Claude is not re-probed before this (the login probe
-/// succeeds while the usage limit still holds).
+/// A rate-limited CLI agent is not re-probed before this (the login probe
+/// succeeds while the usage limit still holds). Also what a spent allowance
+/// (a usage cap) waits, for every agent: see [`HealthTracker::mark_capped`].
 pub const RATE_LIMIT_BACKOFF: Duration = Duration::from_secs(15 * 60);
-/// The same for OpenCode, whose limits are a provider's per-minute and per-day
-/// allowances rather than a plan's usage window: it is tried again sooner.
+/// What an OpenCode rate limit waits instead: its limits are a provider's per-minute
+/// allowances rather than a plan's usage window, so it is tried again sooner. A usage cap
+/// is not one of them and waits [`RATE_LIMIT_BACKOFF`].
 pub const OPENCODE_RATE_LIMIT_BACKOFF: Duration = Duration::from_secs(2 * 60);
 
 /// How long a rate-limited `kind` is left alone before it is probed again.
@@ -217,27 +220,24 @@ impl SourcesCooldown {
     /// `None`: try the with-sources session `key`. `Some(text)`: don't, answer
     /// on the plain session and show this notice (the failure's reason, and
     /// when the next try is).
-    pub fn gate(&self, key: &SessionKey, now: Instant) -> Option<String> {
+    pub fn gate(&self, key: &SessionKey, now: Instant) -> Option<UserError> {
         let failure = self.failures.lock().unwrap().get(key).cloned()?;
         let wait = (failure.at + self.cooldown).saturating_duration_since(now);
         let when = if wait.is_zero() {
-            "Trying again now.".to_string()
+            UserError::new("sources.tryingNow")
         } else if wait < Duration::from_secs(60) {
-            "Trying again in under a minute.".to_string()
+            UserError::new("sources.tryingSoon")
         } else {
-            format!("Trying again in {} min.", wait.as_secs().div_ceil(60))
+            UserError::new("sources.tryingInMinutes").with("minutes", wait.as_secs().div_ceil(60))
         };
-        Some(format!(
-            "Your sources couldn't be loaded, so this answer didn't use them. {}. {when}",
-            failure.reason.trim_end_matches('.')
-        ))
+        Some(UserError::new("sources.cooldownNotice").with("reason", failure.reason.trim_end_matches('.')).with_error("when", &when))
     }
 
     /// The routing decision of a request for `key`, as `run_session_assist`
     /// takes it: `None` to go on with `key`, or `Some((plain key, notice))` when
     /// `key` is a with-sources session still cooling down after a failure, so
     /// the plain session answers and the notice says why.
-    pub fn plain_instead(&self, key: &SessionKey, now: Instant) -> Option<(SessionKey, String)> {
+    pub fn plain_instead(&self, key: &SessionKey, now: Instant) -> Option<(SessionKey, UserError)> {
         if !key.with_sources {
             return None;
         }
@@ -328,7 +328,7 @@ struct HealthState {
     /// When it became unavailable.
     since: Instant,
     /// How long a rate limit is left alone, when it is not the agent's usual
-    /// ([`rate_limit_backoff`]): an OpenCode usage cap waits the long one.
+    /// ([`rate_limit_backoff`]): a usage cap waits the full [`RATE_LIMIT_BACKOFF`].
     backoff: Option<Duration>,
     /// The outage was announced with `agent_fallback`; cleared only by a
     /// successful Claude turn, so a flapping outage toasts once.
@@ -863,6 +863,8 @@ fn retire(manager: &AgentSessionManager, key: &SessionKey) {
 ///   back so its segments go with the next request.
 /// - A full context resets the session to its preload plus a short replay
 ///   tail ([`AskFailure::ContextFull`]).
+// Every argument is a separate input; a parameter struct would only restate them.
+#[allow(clippy::too_many_arguments)]
 pub async fn ask_meeting_session(
     manager: &AgentSessionManager,
     sessions: &MeetingSessions,
@@ -1474,11 +1476,11 @@ mod tests {
         assert!(is_restartable(&AgentError::Cli(AgentErrorKind::NotLoggedIn, "x".into())));
         assert!(is_restartable(&AgentError::Cli(AgentErrorKind::RateLimited, "x".into())));
         // OpenCode ended a turn on a spent allowance: a new session meets the same cap.
-        let cap = "OpenCode could not get an answer from the model: Free usage limit reached.";
-        assert!(!is_restartable(&AgentError::Cli(AgentErrorKind::RateLimited, cap.into())));
+        let cap = crate::llm::cli_agent::acp::opencode::no_answer_error("OpenCode", "Free usage limit reached.");
+        assert!(!is_restartable(&AgentError::Cli(AgentErrorKind::RateLimited, cap)));
         // A rate limit that outlasted the grace is retried like any other (and waits 2 minutes).
-        let slow = "OpenCode could not get an answer from the model: Rate limit reached ... try again in 20s";
-        assert!(is_restartable(&AgentError::Cli(AgentErrorKind::RateLimited, slow.into())));
+        let slow = crate::llm::cli_agent::acp::opencode::no_answer_error("OpenCode", "Rate limit reached ... try again in 20s");
+        assert!(is_restartable(&AgentError::Cli(AgentErrorKind::RateLimited, slow)));
         assert!(!is_restartable(&AgentError::Cli(AgentErrorKind::Other, "refused".into())));
         assert!(!is_restartable(&AgentError::Cli(AgentErrorKind::ContextOverflow, "x".into())));
         assert!(!is_restartable(&AgentError::Spawn("not installed".into())));
@@ -1576,7 +1578,7 @@ mod tests {
         let mut cursor = DeltaCursor::default();
         cursor.take_new(&finals);
         let final_b = Seg { text: "What about the budget?".into(), speaker: "Them".into(), ..interim[0].clone() };
-        assert_eq!(cursor.take_new(&[final_b.clone()]), vec![final_b], "whole line, unmarked");
+        assert_eq!(cursor.take_new(std::slice::from_ref(&final_b)), vec![final_b], "whole line, unmarked");
     }
 
     #[test]
@@ -2397,12 +2399,12 @@ mod tests {
         let t0 = Instant::now();
         assert_eq!(cd.gate(&key, t0), None);
         cd.fail(&key, "Mira didn't start", t0);
-        let text = cd.gate(&key, t0 + Duration::from_secs(20)).unwrap();
+        let text = cd.gate(&key, t0 + Duration::from_secs(20)).unwrap().message;
         assert!(text.contains("didn't use them") && text.contains("Mira didn't start"), "{text}");
         assert!(text.ends_with("Trying again in 2 min."), "{text}");
         assert!(!text.contains(" s."), "{text}");
-        assert!(cd.gate(&key, t0 + Duration::from_secs(100)).unwrap().ends_with("Trying again in under a minute."));
-        assert!(cd.gate(&key, t0 + Duration::from_secs(130)).unwrap().ends_with("Trying again now."));
+        assert!(cd.gate(&key, t0 + Duration::from_secs(100)).unwrap().message.ends_with("Trying again in under a minute."));
+        assert!(cd.gate(&key, t0 + Duration::from_secs(130)).unwrap().message.ends_with("Trying again now."));
         cd.clear();
         assert_eq!(cd.gate(&key, t0), None);
     }
@@ -2467,7 +2469,7 @@ mod tests {
                 }
                 Some((instead, notice)) => {
                     assert_eq!(instead, plain, "the plain session of the same scope and tier answers");
-                    notices.push(notice);
+                    notices.push(notice.message);
                     ask(&manager, &sessions, &instead, &[seg("a", 0)]).await.unwrap();
                 }
             }

@@ -188,7 +188,7 @@ impl STTProvider for BrokenEngine {
 async fn an_engine_that_cannot_start_fails_with_its_reason() {
     let (samples, spans) = audio();
     let JobError::Failed(message) = drive_streaming(Box::new(BrokenEngine), &samples, &spans, fast(), &no_stop, &|_| {}).await.unwrap_err() else { panic!() };
-    assert!(message.contains("Could not start the speech model") && message.contains("no encoder"), "{message}");
+    assert!(message.message.contains("Could not start the speech model") && message.message.contains("no encoder"), "{message}");
 }
 
 #[test]
@@ -210,7 +210,7 @@ fn the_offline_program_is_called_with_flags_for_its_model_and_the_text_is_read_b
 fn whisper_stops_early_with_a_clear_reason_when_the_model_is_missing() {
     let err = whisper_cpp(Path::new("C:/no/such/ggml-tiny.bin"), &[0; 16_000], "en", "", &no_stop, &|_| {}).unwrap_err();
     let JobError::Failed(message) = err else { panic!() };
-    assert!(message.contains("Could not load the Whisper model"), "{message}");
+    assert!(message.message.contains("Could not load the Whisper model"), "{message}");
 }
 
 #[test]

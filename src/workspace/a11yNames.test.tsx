@@ -175,12 +175,17 @@ describe("the Start dialog behaves like a dialog", () => {
     const dialog = await screen.findByRole("dialog", { name: "Meeting setup" });
     expect(dialog.contains(document.activeElement)).toBe(true);
     expect(document.activeElement).not.toBe(screen.getByRole("button", { name: "Cancel" }));
-    for (let i = 0; i < 40; i++) {
-      await userEvent.tab();
+    // One full turn each way plus a few over the edge is enough to prove the trap; a fixed 40 presses
+    // each way took seconds and went past the test timeout on a loaded machine.
+    const stops = dialog.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])').length;
+    const turn = stops + 3;
+    const keys = userEvent.setup({ delay: null });
+    for (let i = 0; i < turn; i++) {
+      await keys.tab();
       expect(dialog.contains(document.activeElement)).toBe(true);
     }
-    for (let i = 0; i < 40; i++) {
-      await userEvent.tab({ shift: true });
+    for (let i = 0; i < turn; i++) {
+      await keys.tab({ shift: true });
       expect(dialog.contains(document.activeElement)).toBe(true);
     }
     await userEvent.keyboard("{Escape}");

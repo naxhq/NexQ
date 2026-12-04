@@ -4,6 +4,7 @@ import type { SourceActivity, WorkspaceCitation, WorkspaceMessage } from "../../
 import type { AnswerExtras, Turn } from "../../stores/workspaceChatStore";
 import { Button, buttonClasses } from "../../ui";
 import { useMeetingStore } from "../../stores/meetingStore";
+import i18n, { useT } from "../../i18n";
 import { cn } from "../../lib/utils";
 import type { ModelChoice } from "./models";
 import { classifyChatError } from "./errors";
@@ -11,10 +12,12 @@ import { citationKindName, citationWhere } from "./citations";
 import { Prose, type OpenCitation } from "./Prose";
 import { ApprovalCard } from "./ApprovalCard";
 import { ReportNotices, withoutSessionNote } from "./ReportNotices";
+import { StepTrace, stepLabel } from "./StepTrace";
 import { stripHidden } from "./instructionText";
 import { AnswerActions } from "./AnswerActions";
 import { ModelPicker, PickerCaret } from "./ModelPicker";
 import { formatTokens } from "../../voiceprint";
+import { TruncatedText } from "../../ui/TruncatedText";
 
 export interface TurnContext {
   workspaceId: string;
@@ -43,6 +46,7 @@ function latestLabel(activity: SourceActivity[]): string | null {
 }
 
 function Notices({ activity }: { activity: SourceActivity[] }) {
+  const t = useT("chat");
   const notices = activity.filter((a) => a.kind === "notice").map((a) => a.label);
   if (notices.length === 0) return null;
   return (
@@ -57,7 +61,7 @@ function Notices({ activity }: { activity: SourceActivity[] }) {
               onClick={() => useMeetingStore.getState().openSettings("personal_sources")}
               className="rounded font-medium text-foreground underline underline-offset-2 outline-none ui-focus ui-focus-sm"
             >
-              Open Personal Sources
+              {t("turn.openPersonalSources")}
             </button>
           )}
         </p>
@@ -76,6 +80,7 @@ function SourcesDisclosure({
   activity: SourceActivity[];
   onOpen: OpenCitation;
 }) {
+  const t = useT("chat");
   const [open, setOpen] = useState(false);
   const id = useId();
   const did = activity.filter((a) => a.kind !== "notice" && a.label);
@@ -91,12 +96,12 @@ function SourcesDisclosure({
         className="ui-meta inline-flex items-center gap-1 rounded text-muted-foreground outline-none transition-colors hover:text-foreground ui-focus ui-focus-sm"
       >
         <ChevronRight className={cn("h-3 w-3 transition-transform motion-reduce:transition-none", open && "rotate-90")} aria-hidden="true" />
-        {count > 0 ? `${count} ${count === 1 ? "source" : "sources"}` : "What it looked at"}
+        {count > 0 ? t("turn.sources", { count }) : t("turn.whatItLookedAt")}
       </button>
       {open && (
         <div id={id} className="ui-fade-in ui-measure mt-1.5">
           {count > 0 && (
-            <ol aria-label="Sources" className="space-y-1.5">
+            <ol aria-label={t("turn.sourcesLabel")} className="space-y-1.5">
               {citations.map((c) => (
                 <li key={c.tag} className="flex gap-2">
                   <span className="ui-meta w-6 shrink-0 pt-0.5 font-semibold tabular-nums text-muted-foreground">{c.tag}</span>
@@ -105,16 +110,16 @@ function SourcesDisclosure({
                     onClick={() => onOpen(c)}
                     className="min-w-0 flex-1 rounded text-left outline-none ui-focus ui-focus-sm"
                   >
-                    <span className="ui-body block truncate text-foreground underline-offset-2 hover:underline">{citationWhere(c)}</span>
+                    <TruncatedText text={citationWhere(c)} className="ui-body block text-foreground underline-offset-2 hover:underline" />
                     <span className="ui-meta block text-muted-foreground">{citationKindName(c)}</span>
-                    {c.snippet && <span className="ui-meta mt-0.5 line-clamp-2 block text-foreground/75">{c.snippet}</span>}
+                    {c.snippet && <TruncatedText text={c.snippet} lines={2} className="ui-meta mt-0.5 block text-foreground/75" />}
                   </button>
                 </li>
               ))}
             </ol>
           )}
           {did.length > 0 && (
-            <ul aria-label="What it did" className={cn("space-y-0.5", count > 0 && "mt-2")}>
+            <ul aria-label={t("turn.whatItDid")} className={cn("space-y-0.5", count > 0 && "mt-2")}>
               {did.map((a, i) => (
                 <li key={i} className="ui-meta text-muted-foreground">
                   {a.label}
@@ -130,9 +135,9 @@ function SourcesDisclosure({
 
 function tokenLine(m: WorkspaceMessage): string {
   const parts: string[] = [];
-  if (m.input_tokens > 0) parts.push(`${formatTokens(m.input_tokens)} in`);
-  if (m.output_tokens > 0) parts.push(`${formatTokens(m.output_tokens)} out`);
-  return parts.join(", ");
+  if (m.input_tokens > 0) parts.push(i18n.t("chat:turn.tokensIn", { amount: formatTokens(m.input_tokens) }));
+  if (m.output_tokens > 0) parts.push(i18n.t("chat:turn.tokensOut", { amount: formatTokens(m.output_tokens) }));
+  return parts.join(i18n.t("chat:list.separator"));
 }
 
 /** "3 things didn't fit." with the way to look deeper. */
@@ -157,11 +162,12 @@ export const SavedTurn = memo(function SavedTurn({
   total: number;
   ctx: TurnContext;
 }) {
+  const t = useT("chat");
   const qid = useId();
   const last = index === total - 1;
   const missed = answer ? leftOut(answer) : 0;
   const canDeeper = !!answer && answer.context?.depth !== "deep";
-  const meta = answer ? [answer.model, tokenLine(answer)].filter(Boolean).join(", ") : "";
+  const meta = answer ? [answer.model, tokenLine(answer)].filter(Boolean).join(t("list.separator")) : "";
   return (
     <article
       data-turn={index}
@@ -174,7 +180,7 @@ export const SavedTurn = memo(function SavedTurn({
         <>
           <Prose text={answer.content} citations={answer.citations} onOpenCitation={ctx.onOpenCitation} className="mt-2" />
           {extras && extras.approvals.length > 0 && (
-            <ul aria-label="Tool requests" className="mt-3 space-y-2">
+            <ul aria-label={t("turn.toolRequests")} className="mt-3 space-y-2">
               {extras.approvals.map((a) => (
                 <li key={a.approvalId}>
                   <ApprovalCard approval={a} />
@@ -182,13 +188,14 @@ export const SavedTurn = memo(function SavedTurn({
               ))}
             </ul>
           )}
+          <StepTrace steps={answer.context?.steps ?? []} live={false} />
           <SourcesDisclosure citations={answer.citations} activity={extras?.activity ?? []} onOpen={ctx.onOpenCitation} />
           {/* a tool that was refused keeps its line (and the way to fix it) after the answer is saved */}
           <Notices activity={extras?.activity ?? []} />
           <ReportNotices notices={withoutSessionNote(answer.context?.notices)} />
           {missed > 0 && (
             <p className="ui-meta mt-2 text-muted-foreground">
-              {missed} {missed === 1 ? "thing" : "things"} didn't fit.{" "}
+              {t("turn.didntFit", { count: missed })}{" "}
               {canDeeper && question && (
                 <button
                   type="button"
@@ -196,7 +203,7 @@ export const SavedTurn = memo(function SavedTurn({
                   onClick={() => ctx.onAsk(question.content, { deeper: true })}
                   className="rounded font-medium text-foreground underline underline-offset-2 outline-none ui-focus ui-focus-sm disabled:opacity-50"
                 >
-                  Search deeper
+                  {t("turn.searchDeeper")}
                 </button>
               )}
             </p>
@@ -219,6 +226,7 @@ export const SavedTurn = memo(function SavedTurn({
 
 /** The failure, in place: what happened, the real message, and what to do. */
 function ErrorBlock({ error, turn, ctx }: { error: string; turn: Turn; ctx: TurnContext }) {
+  const t = useT("chat");
   const info = classifyChatError(error, turn.errorKind);
   return (
     <div role="alert" className="mt-3 rounded-lg border border-destructive/50 bg-destructive/10 px-3.5 py-3">
@@ -228,23 +236,23 @@ function ErrorBlock({ error, turn, ctx }: { error: string; turn: Turn; ctx: Turn
         {info.fixes.map((fix) =>
           fix === "settings" ? (
             <Button key={fix} onClick={ctx.onOpenSettings}>
-              Open provider settings
+              {t("turn.openProviderSettings")}
             </Button>
           ) : fix === "model" ? (
             <ModelPicker
               key={fix}
               value={ctx.current}
-              label="Pick another model"
+              label={t("turn.pickAnotherModel")}
               onPick={(choice) => ctx.onAsk(turn.question, { choice, deeper: turn.deeper })}
               onOpenSettings={ctx.onOpenSettings}
               buttonClassName={buttonClasses("quiet", "md")}
             >
-              Pick another model
+              {t("turn.pickAnotherModel")}
               <PickerCaret />
             </ModelPicker>
           ) : (
             <Button key={fix} onClick={() => ctx.onAsk(turn.question, { deeper: turn.deeper })}>
-              Try again
+              {t("pane.tryAgain")}
             </Button>
           ),
         )}
@@ -255,24 +263,26 @@ function ErrorBlock({ error, turn, ctx }: { error: string; turn: Turn; ctx: Turn
 
 /** The answer being written, or the one that stopped or failed. It stays below the saved ones. */
 export function LiveTurn({ turn, ctx, onDismiss }: { turn: Turn; ctx: TurnContext; onDismiss: () => void }) {
+  const t = useT("chat");
   const qid = useId();
   const active = turn.status === "waiting" || turn.status === "streaming" || turn.status === "stopping";
-  const doing = latestLabel(turn.activity);
+  const runningStep = [...turn.steps].reverse().find((s) => s.status === "running");
+  const doing = latestLabel(turn.activity) ?? (runningStep ? stepLabel(t, runningStep) : null);
   const reading = turn.report ? turn.report.bars.filter((b) => b.included).length : 0;
   const status =
     turn.status === "stopping"
-      ? "Stopping"
+      ? t("turn.status.stopping")
       : turn.status === "stopped"
-        ? "Stopped. What was written is kept here, not saved."
+        ? t("turn.status.stopped")
         : turn.status === "failed"
           ? ""
-          : (doing ?? (turn.text ? "Writing" : reading > 0 ? `Reading ${reading} ${reading === 1 ? "item" : "items"}` : "Starting"));
+          : (doing ?? (turn.text ? t("turn.status.writing") : reading > 0 ? t("turn.status.reading", { count: reading }) : t("turn.status.starting")));
   return (
     <article data-turn="live" tabIndex={-1} aria-labelledby={qid} aria-busy={active} className="rounded-md outline-none">
       <Question id={qid} text={turn.question} />
       {turn.text && <Prose text={turn.text} citations={[]} live={active} onOpenCitation={ctx.onOpenCitation} className="mt-2" />}
       {turn.approvals.length > 0 && (
-        <ul aria-label="Tool requests" className="mt-3 space-y-2">
+        <ul aria-label={t("turn.toolRequests")} className="mt-3 space-y-2">
           {turn.approvals.map((a) => (
             <li key={a.approvalId}>
               <ApprovalCard approval={a} />
@@ -280,16 +290,17 @@ export function LiveTurn({ turn, ctx, onDismiss }: { turn: Turn; ctx: TurnContex
           ))}
         </ul>
       )}
+      <StepTrace steps={turn.steps} live={active} />
       <Notices activity={turn.activity} />
       <ReportNotices notices={withoutSessionNote(turn.report?.notices)} />
       {turn.status === "failed" && turn.error !== null && <ErrorBlock error={turn.error} turn={turn} ctx={ctx} />}
       {turn.status === "removed" && (
         <p role="status" className="ui-body mt-2 text-muted-foreground">
           {turn.removedBecause === "deleted"
-            ? "Something this answer used was deleted, so it was stopped."
+            ? t("turn.removed.deleted")
             : turn.removedBecause === "moved"
-              ? "Something this answer used was moved out of this workspace, so it was stopped."
-              : "Something this answer used is no longer available here, so it was stopped."}
+              ? t("turn.removed.moved")
+              : t("turn.removed.gone")}
         </p>
       )}
       {turn.status !== "failed" && turn.status !== "removed" && (
@@ -303,11 +314,11 @@ export function LiveTurn({ turn, ctx, onDismiss }: { turn: Turn; ctx: TurnContex
         <div className="-ml-2 mt-1 flex gap-1">
           {(turn.status === "stopped" || turn.status === "removed") && (
             <Button variant="ghost" size="sm" onClick={() => ctx.onAsk(turn.question, { deeper: turn.deeper })} className="ui-meta">
-              Ask again
+              {t("turn.askAgain")}
             </Button>
           )}
           <Button variant="ghost" size="sm" onClick={onDismiss} className="ui-meta">
-            Dismiss
+            {t("turn.dismiss")}
           </Button>
         </div>
       )}

@@ -1,0 +1,243 @@
+{
+  "panel": {
+    "title": "Live notes",
+    "emptyBeforeMeeting": "Notes appear here once a meeting has started.",
+    "dismiss": "Dismiss",
+    "done": "Done",
+    "settingsTitle": "Live notes settings"
+  },
+  "header": {
+    "status": "{{title}}: {{word}}"
+  },
+  "run": {
+    "takingNotes": "Taking notes",
+    "checking": "Checking the workspace",
+    "paused": "Paused",
+    "stopped": "Stopped",
+    "waitingForYou": "Waiting for you",
+    "pressUpdateNow": "press Update now",
+    "on": "On",
+    "waitingForSpeech": "Waiting for speech"
+  },
+  "countdown": {
+    "soon": "updating soon",
+    "seconds": "next update in {{n}} s",
+    "minutes": "next update in {{n}} min"
+  },
+  "notCovered": "Not covered: {{from}} to {{to}}",
+  "ended": {
+    "heading": {
+      "covered": "Finished",
+      "limit": "Stopped at the limit",
+      "error": "Stopped by an error",
+      "plan_limit": "Stopped by a usage limit",
+      "paused": "Paused",
+      "manual": "Not updated automatically",
+      "out_of_time": "Stopped early",
+      "stopped": "Stopped",
+      "interrupted": "Interrupted",
+      "other_meeting": "Stopped for another meeting",
+      "nothing_to_note": "Nothing to note"
+    },
+    "sentence": {
+      "covered": "The notes cover the whole call.",
+      "limit": "The notes stopped at the limit you set.",
+      "error": "The notes stopped because of an error.",
+      "plan_limit": "The notes stopped because your plan's usage limit was reached.",
+      "paused": "The notes were paused when the meeting ended.",
+      "manual": "The notes were on manual, so they were not updated by themselves.",
+      "out_of_time": "The last update ran out of time.",
+      "stopped": "You stopped the notes.",
+      "interrupted": "NexQ was closed before the notes were finished.",
+      "other_meeting": "The notes stopped because another meeting started.",
+      "nothing_to_note": "The notes read the whole call and found nothing to write down."
+    },
+    "pausedAtEnd": "Paused when the meeting ended",
+    "howEnded": "How the notes ended"
+  },
+  "modelLine": {
+    "uses": "Uses {{label}}",
+    "automaticUses": "Automatic, uses {{label}}",
+    "automaticChoosing": "Automatic, choosing a model"
+  },
+  "movedOnline": {
+    "notes": "Notes now use {{provider}} (online).",
+    "brief": "The brief now uses {{provider}} (online).",
+    "dismiss": "Dismiss"
+  },
+  "tokens": {
+    "thousand": "{{n}}k",
+    "million": "{{n}}M",
+    "amount": "{{amount}} tokens",
+    "footer": "{{used}} of {{cap}} tokens",
+    "footerTotal": "{{used}} of {{cap}} tokens, {{total}} seen in all",
+    "meter": "Notes tokens used"
+  },
+  "actions": {
+    "updateNow": "Update now",
+    "resume": "Resume",
+    "startAgain": "Start again",
+    "startAgainSr": "Start notes again",
+    "turnOn": "Turn on notes",
+    "stop": "Stop",
+    "keepGoing": "Keep going",
+    "changeModel": "Change model",
+    "tryAgain": "Try again",
+    "updating": "Updating",
+    "updateNotes": "Update notes"
+  },
+  "menu": {
+    "label": "Notes options",
+    "pause": "Pause notes",
+    "copyAll": "Copy all as Markdown",
+    "copied": "Notes copied",
+    "updateAutomatically": "Update automatically",
+    "updateOnAsk": "Update only when I ask",
+    "colours": "Colour people and places",
+    "settings": "Model, detail and limit",
+    "stop": "Stop notes for this meeting"
+  },
+  "help": {
+    "updateNow": "Writes the notes for what was said since the last update. You can also press N in the meeting window.",
+    "notesOptions": "Notes options. Pause the notes, copy them, change how updates run, or open the model and limit settings.",
+    "lineOptionsLabel": "Options for this {{type}}",
+    "lineOptions": "Options for this {{type}}. Edit, pin, copy or delete it, or jump to its place in the transcript.",
+    "undo": "Puts the notes back the way they were before your last change."
+  },
+  "capped": {
+    "title": "Keep taking notes?",
+    "body": "The notes used {{used}} tokens, the limit you set. Keep going adds {{more}} more."
+  },
+  "failed": {
+    "stopped": "Notes stopped",
+    "paused": "Notes paused",
+    "noAnswer": "The model could not answer."
+  },
+  "missed": {
+    "body": "That part of the call is not in the notes yet."
+  },
+  "notice": {
+    "title": "Not updated"
+  },
+  "error": {
+    "title": "That did not work"
+  },
+  "intro": {
+    "body": "Turns the conversation into a tidy page of topics, decisions, tasks and questions while you talk. It sends only the transcript to your chosen model, nothing from your workspace.",
+    "turnOnFor": "Turn on for"
+  },
+  "scope": {
+    "meeting": "This meeting",
+    "every": "Every meeting"
+  },
+  "empty": {
+    "nothingToNote": "Nothing to note",
+    "noNotesTitle": "No notes for this meeting",
+    "noNotesBody": "No live notes were taken while it ran.",
+    "nothingYet": "Nothing yet",
+    "firstNotes": "The first notes come after about a minute of talk."
+  },
+  "undo": {
+    "edit": "Undo edit",
+    "add": "Undo add",
+    "delete": "Undo delete",
+    "change": "Undo change",
+    "pin": "Undo pin",
+    "unpin": "Undo unpin"
+  },
+  "type": {
+    "topic": "Topic",
+    "summary": "Summary",
+    "bullet": "Note",
+    "decision": "Decision",
+    "task": "Task",
+    "question": "Question"
+  },
+  "typeLower": {
+    "topic": "topic",
+    "summary": "summary",
+    "bullet": "note",
+    "decision": "decision",
+    "task": "task",
+    "question": "question"
+  },
+  "row": {
+    "edit": "Edit",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "addBelow": "Add a line below",
+    "copyMarkdown": "Copy as Markdown",
+    "jumpTo": "Jump to {{clock}} in the transcript",
+    "deleteTopic": "Delete topic and its lines",
+    "delete": "Delete",
+    "pinned": "(pinned)",
+    "editedBadge": "Edited by you",
+    "editedSr": "(edited by you)",
+    "typePrefix": "{{type}}: ",
+    "lineOptions": "Line options"
+  },
+  "editor": {
+    "editLine": "Edit line",
+    "newLine": "New line",
+    "kindOfLine": "Kind of line",
+    "save": "Save",
+    "add": "Add",
+    "cancel": "Cancel",
+    "enterToSave": "Enter to save"
+  },
+  "page": {
+    "label": "Notes",
+    "earlierLines": "Earlier lines",
+    "lines": "Lines",
+    "addOwn": "Add your own line",
+    "newLines_one": "{{count}} new line",
+    "newLines_other": "{{count}} new lines",
+    "showEarlier_one": "Show {{count}} earlier line ({{hidden}} folded)",
+    "showEarlier_other": "Show {{count}} earlier lines ({{hidden}} folded)"
+  },
+  "clipboard": {
+    "copied": "Copied",
+    "failed": "Could not copy. Select the text and copy it instead."
+  },
+  "settings": {
+    "takeNotes": "Take live notes",
+    "takeNotesHint": "Sends only the transcript of the call to the model you choose. Never your documents, folders or workspace.",
+    "turnOnFor": "Turn on for",
+    "updates": "Updates",
+    "updatesAutomatic": "Automatic",
+    "updatesManual": "Manual",
+    "updatesHint": "Manual updates when you press Update now or N in the meeting window.",
+    "detail": "Detail",
+    "detailBrief": "Brief",
+    "detailStandard": "Standard",
+    "detailDetailed": "Detailed",
+    "language": "Language of the notes",
+    "model": "Model",
+    "limit": "Limit per meeting",
+    "limitHint": "At the limit, notes pause and ask whether to keep going.",
+    "colours": "Colour people and places",
+    "coloursHint": "Dates and numbers are set in heavier type either way."
+  },
+  "languages": {
+    "meeting": "The meeting's language",
+    "en": "English",
+    "es": "Spanish",
+    "fr": "French",
+    "de": "German",
+    "it": "Italian",
+    "pt": "Portuguese",
+    "nl": "Dutch",
+    "ja": "Japanese",
+    "ko": "Korean",
+    "zh": "Chinese",
+    "ar": "Arabic",
+    "hi": "Hindi"
+  },
+  "store": {
+    "noMeeting": "No meeting is running, so there is nothing to change.",
+    "unreadable": "Live notes couldn't be read. Try again.",
+    "stopFailed": "Could not stop the notes. Try again.",
+    "offUnconfirmed": "Could not confirm whether the notes are off. Check again before you rely on it.",
+    "mayStillRun": "Notes may still be running. Try turning them off again."
+  }
+}

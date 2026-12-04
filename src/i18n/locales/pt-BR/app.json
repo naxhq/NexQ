@@ -1,0 +1,486 @@
+{
+  "app": {
+    "starting": "Iniciando o NexQ…",
+    "couldntEndMeeting": "Não foi possível encerrar a reunião",
+    "errorApp": "O NexQ encontrou um erro",
+    "errorOverlay": "Falha ao carregar a sobreposição",
+    "errorLauncher": "Falha ao carregar o lançador",
+    "errorWizard": "Falha ao carregar o assistente de configuração",
+    "errorSettings": "Falha ao carregar as configurações",
+    "transcriptLinesUnsaved_one": "{{count}} linha da transcrição não pôde ser salva. A reunião continua aberta. Clique em Encerrar novamente.",
+    "transcriptLinesUnsaved_many": "{{count}} de linhas da transcrição não puderam ser salvas. A reunião continua aberta. Clique em Encerrar novamente.",
+    "transcriptLinesUnsaved_other": "{{count}} linhas da transcrição não puderam ser salvas. A reunião continua aberta. Clique em Encerrar novamente."
+  },
+  "common": {
+    "close": "Fechar",
+    "copy": "Copiar"
+  },
+  "audioPlayer": {
+    "play": "Reproduzir",
+    "pause": "Pausar",
+    "volume": "Volume",
+    "volumeValue": "Volume: {{percent}}%",
+    "cycleSpeed": "Alternar velocidade de reprodução",
+    "download": "Baixar gravação",
+    "processing": "Processando áudio…",
+    "help": {
+      "play": "Reproduz a gravação.",
+      "pause": "Pausa a gravação.",
+      "speed": "Clique para aumentar a velocidade",
+      "download": "Baixar gravação. Salva uma cópia do arquivo de áudio onde você escolher."
+    },
+    "fileFilter": "Áudio"
+  },
+  "colorPicker": {
+    "pick": "Escolher cor",
+    "custom": "personalizada",
+    "colors": {
+      "White": "Branco",
+      "Warm": "Quente",
+      "Snow": "Neve",
+      "Cyan": "Ciano",
+      "Sky": "Céu",
+      "Amber": "Âmbar",
+      "Orange": "Laranja",
+      "Emerald": "Esmeralda",
+      "Lime": "Lima",
+      "Rose": "Rosa",
+      "Pink": "Rosa-claro",
+      "Lavender": "Lavanda",
+      "Indigo": "Índigo",
+      "Peach": "Pêssego",
+      "Teal": "Verde-azulado"
+    }
+  },
+  "databaseDamage": {
+    "title": "O arquivo das suas reuniões tem alguns danos",
+    "keepsWorking": "O NexQ continua funcionando com ele e não alterou nada.",
+    "copies_one": "Existe {{count}} cópia das suas reuniões na pasta de dados do aplicativo: {{folder}}",
+    "copies_many": "Existem {{count}} de cópias das suas reuniões na pasta de dados do aplicativo: {{folder}}",
+    "copies_other": "Existem {{count}} cópias das suas reuniões na pasta de dados do aplicativo: {{folder}}",
+    "noCopy": "Nenhuma cópia das suas reuniões foi encontrada ainda. O arquivo está na pasta de dados do aplicativo: {{folder}}"
+  },
+  "devLog": {
+    "windowTitle": "Log de desenvolvimento do NexQ",
+    "resize": "Redimensionar o painel do log de desenvolvimento",
+    "title": "Log de desenvolvimento",
+    "filterAll": "tudo",
+    "copyAll": "Copiar tudo",
+    "clear": "Limpar",
+    "openSeparate": "Abrir em janela separada",
+    "closeEsc": "Fechar (Esc)",
+    "closeLabel": "Fechar o log de desenvolvimento",
+    "waiting": "Aguardando eventos de fala…",
+    "noEntries": "Nenhuma entrada de {{category}}"
+  },
+  "errorBoundary": {
+    "title": "Algo deu errado",
+    "unexpected": "Ocorreu um erro inesperado.",
+    "retry": "Tentar novamente"
+  },
+  "noticeStack": {
+    "label": "Avisos"
+  },
+  "starPrompt": {
+    "title": "O NexQ está funcionando para você?",
+    "body": "É gratuito e de código aberto. Uma estrela no GitHub ajuda outras pessoas a encontrá-lo.",
+    "thanks": "Obrigado. O GitHub está aberto no seu navegador.",
+    "openFailed": "Não foi possível abrir o navegador.",
+    "dontShowAgain": "Não mostrar novamente",
+    "sendFeedback": "Enviar feedback",
+    "star": "Dar estrela no GitHub"
+  },
+  "storeRecovery": {
+    "holds": {
+      "settings": "suas configurações",
+      "updatePreferences": "suas preferências de atualização",
+      "translationSettings": "suas configurações de tradução"
+    },
+    "restored": "O arquivo com {{what}} estava danificado. O NexQ restaurou a última cópia boa.",
+    "reset": "O arquivo com {{what}} estava danificado e não havia uma cópia boa, então voltaram aos padrões.",
+    "kept": "O arquivo danificado foi mantido na pasta de dados do aplicativo como {{files}}.",
+    "titleRestored": "Configurações restauradas",
+    "titleReset": "Algumas configurações foram redefinidas"
+  },
+  "streamLatency": {
+    "thinking": "Pensando {{seconds}} s",
+    "writing": "Escrevendo {{seconds}} s",
+    "answering": "Respondendo…"
+  },
+  "toast": {
+    "dismiss": "Dispensar notificação",
+    "notifications": "Notificações"
+  },
+  "selectionToolbar": {
+    "translate": "Traduzir",
+    "copy": "Copiar",
+    "translateHelp": "Traduz o texto selecionado com o serviço de tradução escolhido nas Configurações. Se o texto for de uma reunião fora da IA e o serviço for online, o NexQ pergunta antes."
+  },
+  "updateToast": {
+    "ready": "O NexQ v{{version}} está pronto",
+    "installOrQuit": "Instale pelo rodapé ou ele será instalado quando você sair.",
+    "install": "Instale pelo rodapé.",
+    "whatsNew": "Novidades",
+    "dismiss": "Dispensar"
+  },
+  "updateDialog": {
+    "loadingNotes": "Carregando notas da versão",
+    "notesFailed": "Não foi possível carregar as notas desta atualização. Você ainda pode instalá-la ou ler as notas no GitHub.",
+    "nothingToCallOut": "Pequenas melhorias, sem novidades a destacar.",
+    "showOlder_one": "Mostrar {{count}} versão mais antiga",
+    "showOlder_many": "Mostrar {{count}} de versões mais antigas",
+    "showOlder_other": "Mostrar {{count}} versões mais antigas",
+    "youreOn": "Você está na versão {{version}}",
+    "releasesSince_one": "{{count}} versão desde a sua",
+    "releasesSince_many": "{{count}} de versões desde a sua",
+    "releasesSince_other": "{{count}} versões desde a sua",
+    "released": "Lançada em {{date}}",
+    "installAndRestart": "Instalar e reiniciar",
+    "restarting": "Reiniciando…",
+    "checkingNewer": "Verificando se há versão mais nova…",
+    "gettingVersionPct": "Obtendo a {{version}} · {{percent}}%",
+    "gettingVersion": "Obtendo a {{version}}…",
+    "gettingLatestPct": "Obtendo a mais recente · {{percent}}%",
+    "gettingLatest": "Obtendo a mais recente…",
+    "ready": "Atualização pronta",
+    "fullNotes": "Notas completas da versão",
+    "later": "Depois",
+    "laterHelp": "Ela é instalada sozinha quando você sair do NexQ"
+  },
+  "select": {
+    "choose": "Escolher",
+    "nothingMatches": "Nada corresponde",
+    "filter": "Filtrar",
+    "filterLabel": "Filtrar {{label}}"
+  },
+  "answerLink": {
+    "title": "Abrir este link no navegador?",
+    "cancel": "Cancelar",
+    "open": "Abrir link"
+  },
+  "answerImage": {
+    "withAlt": "[Imagem: {{alt}}]",
+    "plain": "[Imagem]"
+  },
+  "models": {
+    "customServer": "Servidor personalizado",
+    "provider": "Provedor",
+    "capability": {
+      "tools": "Lê suas reuniões e pastas por conta própria",
+      "ask": "Pode pedir mais do seu material",
+      "passages": "Usa trechos encontrados pela busca"
+    },
+    "toolsOff": "Ferramentas que alteram coisas ficam desativadas nesta versão",
+    "group": {
+      "subscription": "Assinaturas",
+      "cloud": "Nuvem",
+      "local": "Neste computador"
+    },
+    "listFailed": "Não foi possível ler a lista de modelos.",
+    "defaultModel": "Padrão",
+    "automaticLookupFailed": "Não foi possível consultar o modelo automático."
+  },
+  "modelField": {
+    "model": "Modelo",
+    "automatic": "Automático",
+    "automaticWith": "Automático: {{label}}",
+    "defaultModelOf": "{{provider}}, o modelo padrão dele",
+    "chooseAutomatically": "Escolher o modelo automaticamente",
+    "effort": "Esforço",
+    "defaultEffort": "Esforço padrão"
+  },
+  "modelPicker": {
+    "filterModels": "Filtrar modelos",
+    "noProvider": "Nenhum provedor foi configurado ainda. Adicione uma chave ou entre com sua conta em Provedores de LLM, nas configurações.",
+    "capabilityToolsOff": "{{capability}}. {{toolsOff}}",
+    "loading": "Carregando modelos",
+    "listFailed": "Não foi possível listar os modelos.",
+    "openSettings": "Abrir configurações de provedores"
+  },
+  "cli": {
+    "effort": {
+      "low": "Baixo",
+      "medium": "Médio",
+      "high": "Alto",
+      "xhigh": "Muito alto",
+      "max": "Máximo",
+      "ultra": "Ultra"
+    },
+    "noModelPicked": "Nenhum modelo escolhido",
+    "defaultModel": "Padrão",
+    "outdated": {
+      "line": "O {{product}} {{version}} é muito antigo",
+      "lineNoVersion": "O {{product}} é muito antigo",
+      "needsRelease": "Requer o OpenCode {{line}}",
+      "noteRelease": "O NexQ é testado com o OpenCode {{line}}. Instale-o com `{{command}}` e depois verifique a conexão.",
+      "noteMinimum": "O NexQ precisa do Claude Code {{version}} ou mais recente. Atualize-o e depois verifique a conexão.",
+      "noteNewer": "O NexQ precisa de um Claude Code mais novo. Atualize-o e depois verifique a conexão."
+    },
+    "codexApiKey": "Este login do Codex usa uma chave de API. O NexQ precisa do Codex conectado com sua conta do ChatGPT: execute `codex login` e escolha \"Sign in with ChatGPT\"."
+  },
+  "actionItems": {
+    "none": "Nenhuma tarefa encontrada nesta reunião",
+    "found_one": "{{count}} tarefa encontrada",
+    "found_many": "{{count}} de tarefas encontradas",
+    "found_other": "{{count}} tarefas encontradas",
+    "parseFailed": "Não foi possível ler as tarefas da resposta da IA. Tente de novo."
+  },
+  "bookmarks": {
+    "notEnoughContent": "Esta reunião não tem conteúdo suficiente para sugerir marcadores. Você pode adicionar marcadores manualmente na aba Transcrição.",
+    "parseFailed": "Não foi possível ler as sugestões de marcadores. Tente de novo."
+  },
+  "detected": {
+    "tooLateToUndo": "Tarde demais para desfazer. Você pode encerrar a reunião.",
+    "undoFailed": "Não foi possível desfazer a reunião"
+  },
+  "shortcuts": {
+    "saveFailed": "Não foi possível terminar de salvar a reunião",
+    "stealthOn": "Oculto no compartilhamento de tela",
+    "stealthOff": "Visível no compartilhamento de tela",
+    "stealthFailed": "Não foi possível alterar a visibilidade no compartilhamento de tela: {{error}}",
+    "captureKeyTaken": "{{key}} está em uso por outro aplicativo, então Capturar a tela para Perguntar está desativado. Escolha outra tecla em Configurações > Geral."
+  },
+  "modelDownload": {
+    "unknownError": "Erro desconhecido",
+    "failed": "Falha no download: {{error}}"
+  },
+  "sttStatus": {
+    "error": "STT ({{party}}): {{message}}",
+    "connected": "STT: {{provider}} conectado ({{party}})"
+  },
+  "transcriptEdit": {
+    "saveFailed": "Não foi possível salvar essa alteração. A linha continua como estava.",
+    "restoreFailed": "Não foi possível restaurar a transcrição original."
+  },
+  "updater": {
+    "unknownError": "Erro desconhecido",
+    "endMeetingBody": "Sua reunião será salva e depois o NexQ reinicia na nova versão.",
+    "endMeetingTitle": "Encerrar a reunião e atualizar?",
+    "endMeetingOk": "Encerrar e atualizar",
+    "saveFailed": "Não foi possível terminar de salvar a reunião. Atualização adiada.",
+    "notInstalled": "Atualização não instalada: {{error}}"
+  },
+  "screenshot": {
+    "notAttached": "Não foi possível anexar a captura de tela. Abra Perguntar e tente de novo.",
+    "captureFailed": "Não foi possível capturar a tela"
+  },
+  "vocabulary": {
+    "dropped": "O Deepgram não aceitou o seu vocabulário; esta reunião continua sem ele"
+  },
+  "export": {
+    "done": "Exportado com êxito",
+    "failed": "Falha na exportação: verifique o espaço em disco",
+    "privateSkipped": "Esta reunião está fora da IA, e seus chats de IA leem esta pasta. Escolha outra pasta de exportação."
+  },
+  "selection": {
+    "stillTranscribing": "Essas linhas ainda estão sendo transcritas. Tente de novo em instantes.",
+    "generateFailed": "Não foi possível gerar a resposta da IA",
+    "notOnScreen": "Essas linhas não estão na tela. Abra a transcrição para vê-las.",
+    "tooManyLines": "Você pode escolher até {{max}} linhas da transcrição por vez. Limpe algumas para adicionar mais.",
+    "tooMuchText": "Isso é mais texto do que um pedido consegue levar. Escolha menos linhas.",
+    "selectedLines_one": "{{count}} linha selecionada",
+    "selectedLines_many": "{{count}} de linhas selecionadas",
+    "selectedLines_other": "{{count}} linhas selecionadas"
+  },
+  "postMeeting": {
+    "unknownError": "erro desconhecido",
+    "exportFailed": "Não foi possível salvar \"{{title}}\" em {{folder}}: {{reason}}",
+    "chooseFolder": "Escolher pasta",
+    "summaryFailed": "Não foi possível escrever o resumo",
+    "tryAgain": "Tentar novamente"
+  },
+  "jobs": {
+    "retranscribed": "Uma nova transcrição de \"{{title}}\" está pronta. Abra Versões na reunião para compará-la ou usá-la.",
+    "imported": "Reunião adicionada: \"{{title}}\""
+  },
+  "callLog": {
+    "stalled": "Ainda sem resposta"
+  },
+  "meeting": {
+    "extraWorkspacesFailed": "Iniciada sem os espaços de trabalho extras: {{error}}",
+    "openSttSettings": "Abrir as configurações de STT",
+    "captureFailed": "Falha na captura de áudio: {{error}}",
+    "drainFailed": "O Azure MAI Streaming não conseguiu terminar de processar a transcrição. A reunião continua aberta. Pressione Encerrar de novo.",
+    "closeFailed": "Não foi possível fechar a reunião no banco de dados. Ela continua aberta. Pressione Encerrar de novo."
+  },
+  "rag": {
+    "ollamaConnected_one": "Ollama conectado: {{count}} modelo disponível",
+    "ollamaConnected_many": "Ollama conectado: {{count}} de modelos disponíveis",
+    "ollamaConnected_other": "Ollama conectado: {{count}} modelos disponíveis",
+    "ollamaUnreachable": "Não foi possível acessar o Ollama",
+    "ollamaConnectFailed": "Falha ao conectar ao Ollama",
+    "indexRebuilt": "Índice recriado com êxito",
+    "indexCleared": "Índice limpo",
+    "pulling": "Baixando o modelo \"{{model}}\"…",
+    "pulled": "Modelo \"{{model}}\" baixado com êxito",
+    "pullFailed": "Falha ao baixar o modelo: {{error}}"
+  },
+  "config": {
+    "cliNotApplied": "Configurações de {{agent}} não aplicadas: {{error}}",
+    "aiSettingNotApplied": "Não foi possível aplicar a configuração de IA: {{error}}",
+    "exportFolderUnusable": "Essa pasta não pode ser usada para exportações"
+  },
+  "liveBriefStore": {
+    "noMeeting": "Nenhuma reunião está em andamento, então não há nada para alterar.",
+    "unreadable": "Não foi possível ler o briefing. Tente de novo.",
+    "offUnconfirmed": "Não foi possível confirmar se o briefing está desativado. Verifique de novo antes de confiar nele.",
+    "mayStillRun": "O briefing pode ainda estar em execução. Tente desativá-lo de novo.",
+    "notRunning": "O briefing não está em execução. {{reason}}"
+  },
+  "capture": {
+    "reconnecting": {
+      "you": "Reconectando o seu microfone…",
+      "them": "Reconectando o áudio do outro lado…"
+    },
+    "back": {
+      "you": "O seu microfone voltou.",
+      "them": "O áudio do outro lado voltou."
+    },
+    "keepsSetup": "Sua reunião continua com a configuração atual.",
+    "switchFailed": "Não foi possível trocar o reconhecimento de fala: {{error}}",
+    "side": {
+      "you": "Você",
+      "them": "Outros",
+      "room": "Sala"
+    },
+    "webSpeechAdvice": "Escolha um idioma (vale na hora) ou outro provedor para \"{{side}}\".",
+    "webSpeechStopped": "A transcrição de \"{{side}}\" parou: o Web Speech não consegue detectar o idioma. {{advice}}",
+    "webSpeechNotStarted": "\"{{side}}\" não será transcrito: o Web Speech não consegue detectar o idioma. {{advice}}"
+  },
+  "scope": {
+    "chip": {
+      "default": "Padrão da ação",
+      "sinceLastAny": "Desde a última resposta",
+      "sinceLastSame": "Desde a última igual",
+      "minutes": "Últimos {{minutes}} min",
+      "all": "Reunião inteira"
+    },
+    "hint": {
+      "sinceLastAny": "desde a última resposta",
+      "sinceLastSame": "desde a última ação: {{action}}",
+      "minutes": "últimos {{minutes}} min",
+      "all": "reunião inteira"
+    },
+    "wholeFirstAnswer": "Reunião inteira (primeira resposta)",
+    "sinceLastAction": "Desde a última ação: {{action}}",
+    "wholeFirstAction": "Reunião inteira (primeira ação: {{action}})"
+  },
+  "postMeetingNotice": {
+    "customServer": "seu servidor de IA personalizado",
+    "yourProvider": "seu provedor de IA",
+    "both": {
+      "after": "O Resumo automático e os títulos de IA agora são feitos depois de cada reunião com {{provider}}.",
+      "live": "O Resumo automático e os títulos de IA agora são feitos durante e depois de cada reunião com {{provider}}."
+    },
+    "summary": {
+      "after": "O Resumo automático agora é feito depois de cada reunião com {{provider}}."
+    },
+    "titles": {
+      "after": "Os títulos de IA agora são feitos depois de cada reunião com {{provider}}.",
+      "live": "Os títulos de IA agora são feitos durante e depois de cada reunião com {{provider}}."
+    },
+    "settings": "Configurações"
+  },
+  "pills": {
+    "documents_one": "{{count}} documento",
+    "documents_many": "{{count}} de documentos",
+    "documents_other": "{{count}} documentos",
+    "notes_one": "{{count}} nota",
+    "notes_many": "{{count}} de notas",
+    "notes_other": "{{count}} notas",
+    "folders_one": "{{count}} pasta ({{labels}})",
+    "folders_many": "{{count}} de pastas ({{labels}})",
+    "folders_other": "{{count}} pastas ({{labels}})",
+    "serverTools": "{{label}} ({{allowed}} de {{total}} ferramentas)",
+    "knowledge": {
+      "title": "Conhecimento",
+      "includesOff": "{{includes}}. Desativado em Configurações: {{labels}}",
+      "on": "Sua próxima resposta pode usar esse conteúdo.",
+      "off": "Nada disso é enviado com a sua próxima resposta."
+    },
+    "tools": {
+      "title": "Ferramentas",
+      "on": "Sua próxima resposta pode chamar as ferramentas permitidas.",
+      "off": "Nenhum servidor de ferramentas é iniciado para a sua próxima resposta."
+    },
+    "limit": {
+      "knowledgeCli": "{{agent}} lê os arquivos das pastas por conta própria.",
+      "knowledgeSearch": "Com este provedor, o NexQ pesquisa nas pastas e envia os trechos mais relevantes junto com a sua pergunta.",
+      "tools": "As ferramentas funcionam com uma assinatura do Claude, do Codex ou do Antigravity. Troque de provedor em Configurações para usá-las."
+    }
+  },
+  "reservedShortcuts": {
+    "startEnd": "Iniciar / encerrar reunião",
+    "switchView": "Alternar entre sobreposição e painel",
+    "openSettings": "Abrir configurações",
+    "devLog": "Log de desenvolvimento",
+    "demoMode": "Modo de demonstração"
+  },
+  "requestJson": {
+    "notValid": "JSON inválido: {{reason}}",
+    "notObject": "Precisa ser um objeto JSON, como {\"top_p\": 0.9}"
+  },
+  "hotkeys": {
+    "keyCantBeUsed": "Essa tecla não pode ser usada",
+    "keyOf": "Tecla de {{action}}",
+    "names": {
+      "mode_assist": "Ajudar",
+      "mode_say": "Dizer",
+      "mode_shorten": "Encurtar",
+      "mode_followup": "Acompanhamento",
+      "mode_recap": "Recapitulação",
+      "mode_ask": "Perguntar",
+      "bookmark": "Adicionar marcador",
+      "stats": "Estatísticas de falantes",
+      "bookmarks": "Painel de marcadores",
+      "mute": "Silenciar",
+      "notes": "Atualizar notas agora",
+      "closePanels": "Fechar painéis abertos"
+    },
+    "where": {
+      "bookmark": "sobreposição, em uma reunião",
+      "stats": "sobreposição, em uma reunião",
+      "bookmarks": "sobreposição, em uma reunião",
+      "mute": "sobreposição, em uma reunião",
+      "notes": "janela da reunião",
+      "closePanels": "sobreposição"
+    },
+    "editing": {
+      "copy": "Copiar",
+      "paste": "Colar",
+      "cut": "Recortar",
+      "selectAll": "Selecionar tudo",
+      "undo": "Desfazer",
+      "redo": "Refazer"
+    }
+  },
+  "scenarios": {
+    "builtin": {
+      "team_meeting": {
+        "name": "Reunião de equipe",
+        "description": "Acompanha decisões, tarefas e atribuição de falantes"
+      },
+      "lecture": {
+        "name": "Aula",
+        "description": "Conceitos-chave, definições e extração de perguntas e respostas"
+      },
+      "interview": {
+        "name": "Entrevista",
+        "description": "Perguntas, respostas e acompanhamentos"
+      },
+      "webinar": {
+        "name": "Webinar",
+        "description": "Pontos da apresentação e perguntas e respostas do público"
+      },
+      "oral_exam": {
+        "name": "Prática de prova oral",
+        "description": "Prova oral simulada: perguntas de prática, feedback sobre suas respostas e lacunas de conhecimento"
+      }
+    }
+  },
+  "agentFallback": {
+    "limit": "Limite de uso do {{agent}} atingido",
+    "limitUsing": "Limite de uso do {{agent}} atingido: usando {{provider}}",
+    "unavailableUsing": "{{agent}} indisponível ({{reason}}): usando {{provider}}"
+  }
+}

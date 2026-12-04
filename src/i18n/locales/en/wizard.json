@@ -1,0 +1,284 @@
+{
+  "chrome": {
+    "setup": "Setup",
+    "stepOf": "Step {{current}} of {{total}}",
+    "stepName": "Step {{n}}: {{name}}",
+    "steps": {
+      "welcome": "Welcome",
+      "audio": "Audio",
+      "stt": "Speech to text",
+      "llm": "AI model",
+      "ready": "Ready"
+    },
+    "back": "Back",
+    "backHelp": "Go to the step before this one. Nothing you picked is lost.",
+    "skip": "Skip",
+    "skipHelp": "Jump to the last step and keep what is set now. You can finish setup later in Settings.",
+    "next": "Next",
+    "nextHelp": "Save this step and go on."
+  },
+  "stt": {
+    "title": "Speech to text",
+    "intro": "Choose where your meeting audio is turned into text. Nothing is sent online unless you pick an online service below.",
+    "local": {
+      "heading": "On this PC (recommended)",
+      "recommended": "Recommended",
+      "blurb": "Free and private. Your audio never leaves this computer. One download, then it works offline.",
+      "help": "Parakeet runs on your own processor, so there is no account, no key and no cost per hour. The trade-off is a one-time download and some of your PC's power during a meeting.",
+      "modelsLabel": "Model to download",
+      "modelsHelp": "The larger model is more accurate and understands 25 languages. The smaller one is English only and lighter on an older PC.",
+      "model": {
+        "large": {
+          "name": "Parakeet TDT 0.6B v3",
+          "detail": "465 MB, 25 languages, most accurate",
+          "help": "The best accuracy NexQ offers on this PC. It needs about 750 MB of memory for each side while a meeting runs."
+        },
+        "small": {
+          "name": "Smaller: Parakeet 110M",
+          "detail": "English, 100 MB, lighter",
+          "help": "A quarter of the size and English only. A good choice for an older PC or when disk space is tight."
+        }
+      },
+      "usedFor": {
+        "both": "Used for You and Them.",
+        "you": "Used for You only. Them is set to an online service below.",
+        "them": "Used for Them only. You is set to an online service below.",
+        "none": "Not used yet. Both sides are set to an online service below."
+      },
+      "use": "Use it for both sides",
+      "useHelp": "Switch You and Them back to this on-PC model.",
+      "status": {
+        "ready": "Downloaded and ready. Works offline.",
+        "needsDownload": "Not downloaded yet. Meetings cannot start on it until it is.",
+        "starting": "Starting the download…",
+        "verifying": "Checking the download…",
+        "extracting": "Unpacking…",
+        "cancelling": "Cancelling…",
+        "cancelled": "The download was cancelled. Nothing was kept.",
+        "failed": "The download did not finish. Check your internet connection, then try again.",
+        "failedReason": "The download did not finish: {{reason}}"
+      },
+      "download": "Download {{size}}",
+      "downloadHelp": "Download the model once from the internet to this PC. After that it needs no connection.",
+      "cancel": "Cancel",
+      "cancelHelp": "Stop the download and delete the part that came in. You can start it again any time.",
+      "retry": "Try again",
+      "retryHelp": "Start the download again from the beginning.",
+      "progress": "{{done}} of {{total}}",
+      "progressLabel": "Download progress",
+      "keepsGoing": "You can go on to the next step. The download keeps running, and Start unlocks when it is done."
+    },
+    "online": {
+      "heading": "Or send audio to an online service",
+      "blurb": "Each of these sends the sound of that side to a company's servers, and most need an account and a key.",
+      "headingHelp": "Online services can be a little faster or better with some accents, and you pay them or use their free allowance. The trade-off is that your audio leaves this PC.",
+      "you": "You (your microphone)",
+      "them": "Them (the other side)",
+      "themNoWebSpeech": "Web Speech is not offered for Them: it only listens to a microphone.",
+      "keyOk": "API key saved",
+      "keyMissing": "API key missing",
+      "needsKey": "{{name}} needs an API key. Add it in Settings > STT Providers. Or use the on this PC option above, which needs none.",
+      "needsKeyMai": "{{name}} needs a tested API key and Speech Resource region. Set both in Settings > STT Providers. Or use the on this PC option above, which needs none.",
+      "free": "Free",
+      "preview": "Public Preview",
+      "provider": {
+        "web_speech": {
+          "audio": "Your microphone audio goes to an online speech service built into the browser engine.",
+          "help": "Free and needs no key, but only for your microphone. Your voice leaves this PC."
+        },
+        "deepgram": {
+          "audio": "Audio goes to Deepgram, online.",
+          "help": "Streaming speech to text with high accuracy. Needs your Deepgram key, billed by the hour of audio."
+        },
+        "whisper_api": {
+          "audio": "Audio goes to OpenAI, or to the server address you enter.",
+          "help": "Works with OpenAI or any compatible server, including one you run yourself. Needs a key for OpenAI."
+        },
+        "azure_mai_streaming": {
+          "audio": "Audio goes to Microsoft Azure, online.",
+          "help": "Microsoft's MAI-Transcribe-2-Streaming model, in public preview. Needs a key and a Speech Resource region."
+        },
+        "groq_whisper": {
+          "audio": "Audio goes to Groq, online.",
+          "help": "Very fast Whisper. Needs your Groq key; it works in short chunks, so lines arrive a little later than with streaming services."
+        },
+        "cartesia": {
+          "audio": "Audio goes to Cartesia, online.",
+          "help": "Ink-2 streaming that ends each line where a thought ends. Needs your Cartesia key and bills every second of audio it receives."
+        }
+      },
+      "youBadge": "You",
+      "themBadge": "Them"
+    }
+  },
+  "ready": {
+    "title": "You're all set!",
+    "subtitle": "NexQ is ready to be your AI meeting assistant.",
+    "consent": "Check that it's allowed in your call, and tell people when you transcribe or record them.",
+    "audioHeading": "Audio configuration",
+    "you": "You:",
+    "them": "Them:",
+    "onThisPc": "{{name}}, on this PC",
+    "online": "{{name}}, online",
+    "needsSetup": "Needs setup",
+    "start": "Start meeting",
+    "startHelp": "Start your first meeting now with the audio set above.",
+    "startBlockedHelp": "Start is off until each side has a speech engine that can run. The note below says what is missing.",
+    "launcher": "Go to launcher",
+    "launcherHelp": "Finish setup and open the main window. You can start a meeting from there.",
+    "resume": "Upload your resume for personalized responses",
+    "resumeHelp": "Finish setup and open Settings so you can add your resume or other documents.",
+    "blocked": {
+      "model": "Start is off until the speech model for {{sides}} is downloaded.",
+      "other": "Start is off until the speech engine for {{sides}} can run.",
+      "downloading": "The model is downloading ({{percent}}%). Start unlocks when it finishes.",
+      "fix": "Go back to the speech step",
+      "fixHelp": "Open the speech step to download the model or pick an online service.",
+      "sides": {
+        "you": "You",
+        "them": "Them",
+        "both": "You and Them"
+      }
+    },
+    "shortcuts": "Keyboard shortcuts",
+    "shortcutList": {
+      "during": "During meeting",
+      "global": "Global",
+      "assist": "Trigger AI Assist",
+      "assistAnywhere": "Assist from any app",
+      "startEnd": "Start / End meeting",
+      "say": "What to Say mode",
+      "shorten": "Shorten mode",
+      "followUp": "Follow-up mode",
+      "recap": "Recap mode",
+      "ask": "Ask Question mode",
+      "settings": "Open Settings"
+    }
+  },
+  "audio": {
+    "title": "Audio setup",
+    "intro": "Choose where NexQ listens for you and for the other side.",
+    "smartDetect": "Smart detect sources",
+    "smartDetectHelp": "Listens to each device for a moment and picks the ones with sound. It only listens on this PC and keeps nothing.",
+    "scanning": "Scanning devices…",
+    "youBadge": "You",
+    "themBadge": "Them",
+    "source": "Audio source",
+    "youSourceLabel": "Your audio source",
+    "youSourceHelp": "The microphone that picks up your own voice. The default microphone is right for most people.",
+    "themSourceLabel": "The other side's audio source",
+    "themSourceHelp": "Where the other people's voices come from. The default output captures the sound your PC plays, such as a call, without a microphone.",
+    "detecting": "Detecting devices…",
+    "defaultMic": "Default microphone",
+    "defaultOutput": "Default output (loopback)",
+    "refresh": "Refresh devices",
+    "refreshHelp": "Look for microphones and speakers again, for example after you plug in a headset.",
+    "testHeading": "Microphone test",
+    "test": "Test audio",
+    "testHelp": "Listens to your microphone for five seconds and shows the level, so you can see it works. Nothing is saved or sent.",
+    "stop": "Stop ({{seconds}}s)",
+    "speakNow": "Speak now to verify your microphone…",
+    "testPrompt": "Press Test audio and speak to check",
+    "levelLabel": "Microphone audio level",
+    "mic": "Mic",
+    "scanResults": "Scan Results",
+    "active": "Active",
+    "silent": "Silent",
+    "microphones": "Microphones",
+    "speakersOutput": "Speakers / Output"
+  },
+  "llm": {
+    "title": "AI model",
+    "intro": "Choose the AI that answers your questions during a meeting.",
+    "localProviders": "On this PC",
+    "cloudProviders": "Online providers",
+    "recommended": "Recommended",
+    "help": {
+      "ollama": "Runs the model on this PC through Ollama. Your questions and the meeting text never leave this PC.",
+      "lm_studio": "Runs the model on this PC through LM Studio. Your questions and the meeting text never leave this PC.",
+      "agent": "Uses the {{name}} already on this PC, with the account you signed in with there. NexQ never sees your sign-in.",
+      "anthropic": "Sends your questions and the meeting text to Anthropic's servers to get an answer. Needs your own Anthropic API key.",
+      "openai": "Sends your questions and the meeting text to OpenAI's servers to get an answer. Needs your own OpenAI API key.",
+      "groq": "Sends your questions and the meeting text to Groq's servers to get an answer. Needs your own Groq API key."
+    },
+    "apiKey": "API key",
+    "apiKeyHelp": "Your key for this provider. NexQ keeps it in the Windows Credential Manager on this PC and sends it only to that provider.",
+    "showKey": "Show API key",
+    "hideKey": "Hide API key",
+    "keyStored": "Stored in the Windows Credential Manager on this PC",
+    "test": "Test connection",
+    "testHelp": "Sends one tiny test request to the provider to check that the key works. Nothing from a meeting is sent.",
+    "loadModels": "Load models",
+    "loadModelsHelp": "Asks the provider which models your key can use and lists them below.",
+    "selectModel": "Model",
+    "selectModelHelp": "The model that answers your questions. Choosing one makes this provider your AI.",
+    "chooseModel": "Choose a model…",
+    "useAgent": "Use {{name}}",
+    "useAgentHelp": "Makes {{name}} your AI. It uses the login you already have for it on this PC.",
+    "openTerminal": "Open terminal to log in",
+    "openTerminalHelp": "Opens a terminal where you sign in to {{name}}. NexQ does not see what you type there.",
+    "checkAgain": "Check again",
+    "checkAgainHelp": "Looks again for {{name}} and your sign-in, for example after you log in.",
+    "fastModel": "Fast model",
+    "fastModelHelp": "The model for quick answers while the meeting is going on. You pick it; NexQ never chooses one for you.",
+    "deepModel": "Deep model",
+    "deepModelHelp": "The model for longer, slower answers such as summaries. You pick it; NexQ never chooses one for you.",
+    "pickModel": "Pick a model",
+    "localDetected": "Local LLM Detected",
+    "ollamaRunning_one": "Ollama is running with {{count}} model.",
+    "ollamaRunning_other": "Ollama is running with {{count}} models.",
+    "lmStudioRunning_one": "LM Studio is running with {{count}} model.",
+    "lmStudioRunning_other": "LM Studio is running with {{count}} models.",
+    "dataStaysLocal": "Your data stays on your machine.",
+    "modelsAvailable_one": "{{count}} model available",
+    "modelsAvailable_other": "{{count}} models available",
+    "cloud": {
+      "anthropic": "Claude Sonnet, Opus, Haiku",
+      "openai": "GPT-4o, GPT-4, etc.",
+      "groq": "Ultra-fast inference"
+    },
+    "sectionOwnAccounts": "Your own provider accounts",
+    "sectionSubscription": "Subscription",
+    "beta": "Beta",
+    "agent": {
+      "outdatedInstall": "{{line}}: install {{release}} to use it",
+      "outdatedUpdate": "{{line}}: update it to use it",
+      "loggedInOpencode": "The providers you signed in to in OpenCode",
+      "loggedIn": "Your {{name}} login",
+      "loggedInEmail": "Your {{name}} login ({{email}})",
+      "foundLogIn": "{{name}} found. Log in to use it.",
+      "note": "Uses your own {{name}} login on this PC. NexQ never sees your credentials.",
+      "noteOpencode": "Uses the provider accounts or keys you gave OpenCode on this PC. NexQ never sees your credentials.",
+      "pickTiers": "Signed in, but not ready: pick a model for each tier. NexQ never picks one for you.",
+      "loadingModels": "Loading models…",
+      "noModels": "OpenCode listed no models. {{hint}}",
+      "isYourProvider": "{{name}} is your AI provider",
+      "switchFailed": "Couldn't switch to {{name}}"
+    },
+    "apiKeyPlaceholder": "Enter your {{provider}} API key",
+    "connected": "Connected successfully",
+    "connectionFailed": "Connection failed",
+    "switchFailed": "Couldn't switch provider",
+    "contextSize": "({{size}}K ctx)",
+    "tip": "Tip:",
+    "tipLocal": "For privacy and speed, we recommend using Ollama with llama3.2. Your conversations never leave your machine.",
+    "tipCloud": "For the best experience, we recommend Anthropic Claude. For local privacy, install Ollama and run it before starting NexQ."
+  },
+  "welcome": {
+    "title": "Welcome to NexQ",
+    "intro": "Let's get your AI meeting assistant set up. This will only take a minute.",
+    "audioDevices": "Audio Devices",
+    "microphones_one": "{{count}} microphone",
+    "microphones_other": "{{count}} microphones",
+    "speakers_one": "{{count}} speaker",
+    "speakers_other": "{{count}} speakers",
+    "audioSummary": "{{microphones}}, {{speakers}}",
+    "ollama": "Ollama (Local LLM)",
+    "lmStudio": "LM Studio (Local LLM)",
+    "running_one": "Running with {{count}} model",
+    "running_other": "Running with {{count}} models",
+    "notDetected": "Not detected",
+    "localFound": "Local LLM detected! You can use AI features without an internet connection.",
+    "noLocal": "No local LLM found. You can configure a cloud provider in the next steps, or install Ollama later."
+  }
+}

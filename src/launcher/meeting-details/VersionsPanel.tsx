@@ -7,15 +7,18 @@ import { openJobsOf, useJobStore } from "../../stores/jobStore";
 import { messageOf } from "../../lib/plainError";
 import { showToast } from "../../stores/toastStore";
 import { jobStatusText } from "../import/importForm";
-import { shortWhen, versionOrigin, versionSize } from "./versionText";
+import { useT } from "../../i18n";
+import { ActionTip } from "./ActionTip";
+import { retranscribeReason, shortWhen, versionOrigin, versionSize } from "./versionText";
 
 /** One transcribe-again job as it stands: working (Cancel), waiting (Cancel), or stopped (the reason, Retry, Remove). */
 function AgainJobRow({ job, onCancel, onRetry, onDismiss }: { job: JobView; onCancel: () => void; onRetry: () => void; onDismiss: () => void }) {
+  const t = useT("meetingTranscript");
   const stopped = job.status === "failed" || job.status === "interrupted";
   const running = job.status === "running";
-  const text = stopped && job.status === "interrupted" ? "Interrupted. Retry to start it again." : jobStatusText(job);
+  const text = stopped && job.status === "interrupted" ? t("versions.jobInterrupted") : jobStatusText(job);
   return (
-    <div data-testid="again-job" className="rounded-lg border border-border px-3 py-2" aria-label={`Transcribing again: ${text}`}>
+    <div data-testid="again-job" className="rounded-lg border border-border px-3 py-2" aria-label={t("versions.jobLabel", { text })}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="ui-section flex items-center gap-2 text-foreground">
@@ -26,7 +29,7 @@ function AgainJobRow({ job, onCancel, onRetry, onDismiss }: { job: JobView; onCa
             ) : (
               <Clock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
             )}
-            {stopped ? "Transcribing again stopped" : "Transcribing again"}
+            {stopped ? t("versions.jobStoppedTitle") : t("versions.jobTitle")}
           </p>
           <p className="ui-meta text-muted-foreground" role={stopped ? "alert" : "status"} aria-live={running ? "off" : "polite"}>
             {text}
@@ -37,15 +40,15 @@ function AgainJobRow({ job, onCancel, onRetry, onDismiss }: { job: JobView; onCa
             <>
               <Button size="sm" onClick={onRetry}>
                 <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                Retry
+                {t("versions.retry")}
               </Button>
               <Button size="sm" variant="ghost" onClick={onDismiss}>
-                Remove
+                {t("versions.remove")}
               </Button>
             </>
           ) : (
             <Button size="sm" variant="ghost" onClick={onCancel}>
-              Cancel
+              {t("versions.cancel")}
             </Button>
           )}
         </div>
@@ -73,6 +76,7 @@ interface Props {
  * compare, delete (never the one in use), or make a new one from the recording.
  */
 export function VersionsPanel({ open, onClose, meetingId, versions, onVersions, onSwitched, onCompare, info, onTranscribeAgain }: Props) {
+  const t = useT("meetingTranscript");
   const jobs = useJobStore((s) => s.jobs);
   const cancelJob = useJobStore((s) => s.cancel);
   const retryJob = useJobStore((s) => s.retry);
@@ -114,19 +118,21 @@ export function VersionsPanel({ open, onClose, meetingId, versions, onVersions, 
       <SlideOver
         open={open}
         onClose={onClose}
-        title="Transcript versions"
-        description="Every transcript this meeting has had. Search, summaries and exports use the one in use."
-        footer={<Button onClick={onClose}>Close</Button>}
+        title={t("versions.panelTitle")}
+        description={t("versions.panelDescription")}
+        footer={<Button onClick={onClose}>{t("versions.close")}</Button>}
       >
         <div className="space-y-3">
           <div>
-            <Button variant="primary" onClick={onTranscribeAgain} disabled={!info?.available}>
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              Transcribe again
-            </Button>
-            {info && !info.available && info.reason && (
+            <ActionTip name={t("retranscribe.action")} effect={t("help.retranscribe")}>
+              <Button variant="primary" onClick={onTranscribeAgain} disabled={!info?.available}>
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                {t("retranscribe.action")}
+              </Button>
+            </ActionTip>
+            {retranscribeReason(info) && (
               <p data-testid="retranscribe-reason" className="ui-meta mt-1.5 text-muted-foreground">
-                {info.reason}
+                {retranscribeReason(info)}
               </p>
             )}
           </div>
@@ -135,7 +141,7 @@ export function VersionsPanel({ open, onClose, meetingId, versions, onVersions, 
             <AgainJobRow key={job.id} job={job} onCancel={() => void cancelJob(job.id)} onRetry={() => void retryJob(job.id)} onDismiss={() => void dismissJob(job.id)} />
           ))}
 
-          <ul className="space-y-2" aria-label="Transcript versions">
+          <ul className="space-y-2" aria-label={t("versions.panelTitle")}>
             {versions.map((v) => (
               <li key={v.id} data-testid="version-row" className="rounded-lg border border-border px-3 py-2.5">
                 <div className="flex items-start justify-between gap-2">
@@ -143,46 +149,49 @@ export function VersionsPanel({ open, onClose, meetingId, versions, onVersions, 
                   {v.is_active && (
                     <span className="ui-meta inline-flex shrink-0 items-center gap-1 rounded-md bg-success/15 px-1.5 py-0.5 font-medium text-success">
                       <Check className="h-3 w-3" aria-hidden="true" />
-                      In use
+                      {t("versions.inUse")}
                     </span>
                   )}
                 </div>
                 <p className="ui-meta text-muted-foreground">{versionOrigin(v)}</p>
                 <p className="ui-meta text-muted-foreground">
-                  {shortWhen(v.created_at)} · {versionSize(v)}
-                  {v.edited_count > 0 ? ` · ${v.edited_count} edited` : ""}
+                  {v.edited_count > 0
+                    ? t("versions.metaEdited", { when: shortWhen(v.created_at), size: versionSize(v), count: v.edited_count })
+                    : t("versions.meta", { when: shortWhen(v.created_at), size: versionSize(v) })}
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                   {!v.is_active && (
                     <Button size="sm" variant="primary" onClick={() => void use(v)} disabled={busy !== null}>
-                      Use this transcript
+                      {t("versions.useThis")}
                     </Button>
                   )}
                   {!v.is_active && active && (
-                    <Button size="sm" onClick={() => onCompare(active.id, v.id)}>
-                      <GitCompare className="h-3 w-3" aria-hidden="true" />
-                      Compare with the one in use
-                    </Button>
+                    <ActionTip name={t("versions.compareWithActive")} effect={t("help.compare")}>
+                      <Button size="sm" onClick={() => onCompare(active.id, v.id)}>
+                        <GitCompare className="h-3 w-3" aria-hidden="true" />
+                        {t("versions.compareWithActive")}
+                      </Button>
+                    </ActionTip>
                   )}
                   {!v.is_active && (
-                    <Button size="sm" variant="ghost" onClick={() => setDeleting(v)} disabled={busy !== null} aria-label={`Delete the transcript ${v.label}`}>
+                    <Button size="sm" variant="ghost" onClick={() => setDeleting(v)} disabled={busy !== null} aria-label={t("versions.deleteLabel", { label: v.label })}>
                       <Trash2 className="h-3 w-3" aria-hidden="true" />
-                      Delete
+                      {t("versions.delete")}
                     </Button>
                   )}
                 </div>
               </li>
             ))}
-            {versions.length === 0 && <li className="ui-body text-muted-foreground">This meeting has no saved transcript yet.</li>}
+            {versions.length === 0 && <li className="ui-body text-muted-foreground">{t("versions.empty")}</li>}
           </ul>
         </div>
       </SlideOver>
       <ConfirmDialog
         open={deleting !== null}
         tone="danger"
-        title="Delete this transcript?"
-        body={deleting ? `"${deleting.label}" and any edits made to it are removed for good. The recording and the transcript in use are not touched.` : undefined}
-        confirmLabel="Delete transcript"
+        title={t("versions.deleteTitle")}
+        body={deleting ? t("versions.deleteBody", { label: deleting.label }) : undefined}
+        confirmLabel={t("versions.deleteConfirm")}
         onConfirm={() => void remove()}
         onCancel={() => setDeleting(null)}
       />

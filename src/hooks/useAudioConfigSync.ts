@@ -7,13 +7,14 @@
 // - pendingConfigRef: set immediately to prevent duplicate debounce scheduling
 
 import { useEffect, useRef, useState } from "react";
+import i18n from "../i18n";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
 import { useDevLogStore } from "../stores/devLogStore";
 import { useTranscriptStore } from "../stores/transcriptStore";
 import { setPartyLanguage, startCapturePerParty } from "../lib/ipc";
 import { skipYouStt } from "../lib/audioMode";
-import { AUTO_DETECT_REFUSAL_PREFIX, autoDetectRefusalSentences } from "../lib/sttLanguages";
+import { isAutoDetectRefusal, joinSentences, localizedRefusalSentences } from "../lib/captureWarnings";
 import { captureKey, languageOnlyChange, overrideKey, type AppliedAudioConfig } from "../lib/audioConfigKeys";
 import { useCaptureSyncStore } from "../stores/captureSyncStore";
 
@@ -126,7 +127,7 @@ export function useAudioConfigSync() {
           } catch (err) {
             const msg = err instanceof Error ? err.message : String(err);
             // A refusal would be the same for a full swap, and nothing was stopped.
-            if (msg.startsWith(AUTO_DETECT_REFUSAL_PREFIX)) throw err;
+            if (isAutoDetectRefusal(err)) throw err;
             log("warn", "config", `One-side restart failed (${msg}) — restarting the whole capture`);
           }
         }
@@ -150,19 +151,22 @@ export function useAudioConfigSync() {
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         log("error", "config", `Hot-swap FAILED: ${msg}`);
-        // Rust says "Auto-detect doesn't work with ..." before it stops anything, so the
+        // Rust refuses Auto-detect (a stt.autoDetect.refused* code) before it stops anything, so the
         // old capture is still running: keep appliedConfigRef on it, and switching back
         // to that config won't restart capture. Any other failure may have stopped the
         // capture, so mark it unknown (undefined) and let the next change retry.
-        const refused = msg.startsWith(AUTO_DETECT_REFUSAL_PREFIX);
+        const refused = isAutoDetectRefusal(err);
         if (!refused) {
           appliedConfigRef.current = undefined;
           appliedSnapshotRef.current = null;
         }
         pendingConfigRef.current = null;
         const warning = refused
-          ? `${autoDetectRefusalSentences(msg).join(" ") || msg} Your meeting keeps its current setup.`
-          : `Couldn't switch speech-to-text: ${msg}`;
+          ? joinSentences([
+              joinSentences(localizedRefusalSentences(err, latestConfig)) || msg,
+              i18n.t("app:capture.keepsSetup"),
+            ])
+          : i18n.t("app:capture.switchFailed", { error: msg });
         import("@tauri-apps/api/event")
           .then(({ emit }) => emit("capture_warning", warning))
           .catch(() => {});

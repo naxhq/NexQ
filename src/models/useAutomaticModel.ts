@@ -4,6 +4,7 @@ import { getAutomaticModel } from "../lib/ipc";
 import { plainError } from "../lib/plainError";
 import { onAutomaticModelUpdated } from "../lib/events";
 import { useConfigStore } from "../stores/configStore";
+import i18n from "../i18n";
 
 /**
  * What "Automatic" means right now, from the backend ("OpenAI · gpt-5-nano (cheapest)"),
@@ -36,7 +37,7 @@ export function useAutomaticModel(provider: string | null): { model: AutomaticMo
     let alive = true;
     getAutomaticModel(provider)
       .then((m) => alive && setState({ model: m, error: null }))
-      .catch((e) => alive && setState({ model: null, error: plainError(e, "Could not look up the automatic model.") }));
+      .catch((e) => alive && setState({ model: null, error: plainError(e, i18n.t("app:models.automaticLookupFailed")) }));
     return () => {
       alive = false;
     };

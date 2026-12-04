@@ -325,7 +325,7 @@ mod tests {
             |block: &[i16]| {
                 assert_eq!(block.len() % 2, 0, "interleaved frames");
                 self.max_block = self.max_block.max(block.len() / 2);
-                for frame in block.chunks_exact(2) {
+                for frame in block.as_chunks::<2>().0 {
                     self.mic.push(frame[0]);
                     self.sys.push(frame[1]);
                     self.out.push((frame[0] as i32 + frame[1] as i32).clamp(-32768, 32767) as i16);

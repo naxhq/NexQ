@@ -115,7 +115,7 @@ describe("AgentStatusChip", () => {
     await act(async () => setSessions(session()));
     const tip = cardText();
     expect(tip).toContain("in 12,345 · out 678");
-    expect(tip).toContain("≈ $0.12 estimate — included in your subscription");
+    expect(tip).toContain("≈ $0.12 estimate, included in your subscription");
     expect(tip).toContain("Haiku · Low · thinking off");
   });
 
@@ -165,7 +165,7 @@ describe("AgentStatusChip", () => {
     expect(text).toContain("2 min ago · 1.2 s");
     expect(text).toContain("1.4 s · first words 600 ms");
     expect(text).toContain("in 45,210 (38,000 cached) · out 1,240 (thinking 300)");
-    expect(text).toContain("≈ $0.31 estimate — included in your subscription");
+    expect(text).toContain("≈ $0.31 estimate, included in your subscription");
 
     // Escape hides it; leaving and coming back shows it again.
     fireEvent.keyDown(chip, { key: "Escape" });

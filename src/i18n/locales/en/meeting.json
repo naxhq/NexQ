@@ -1,0 +1,287 @@
+{
+  "container": {
+    "loading": "Loading meeting data…",
+    "notFound": "Meeting not found",
+    "demoNotFound": "Demo meeting not found",
+    "loadFailed": "Failed to load meeting",
+    "goBack": "Go back",
+    "removedByCleanup": "This meeting was removed by the clean-up you set in Settings",
+    "speakerSaveFailed": "Couldn't save the speaker name",
+    "noTranscriptToAsk": "This meeting has no transcript to ask about",
+    "regenerate": {
+      "title": "Regenerate the summary?",
+      "body": "You switched to \"{{label}}\". The summary was written from the transcript you had before.",
+      "confirm": "Regenerate summary",
+      "cancel": "Not now"
+    },
+    "privateAsk": {
+      "cancel": "Cancel",
+      "ai": {
+        "title": "Send this private meeting to AI?",
+        "body": "This meeting is kept out of AI. If you continue, its text is sent to {{service}} this one time. The meeting stays private.",
+        "confirm": "Send this once"
+      },
+      "translate": {
+        "title": "Translate this private meeting?",
+        "body": "This meeting is kept out of AI. If you continue, its text is sent to {{service}} to be translated. The meeting stays private.",
+        "confirm": "Translate"
+      },
+      "speech": {
+        "title": "Send this private recording to a cloud service?",
+        "body": "This meeting is kept out of AI. If you continue, its recording is uploaded to {{service}} to be turned into text. The meeting stays private.",
+        "confirm": "Upload and transcribe"
+      },
+      "export": {
+        "title": "Save this private meeting where AI can read it?",
+        "body": "This meeting is kept out of AI, but you are saving it into the library folder \"{{service}}\", which your AI chats read. Anything in the file can be sent to an AI model.",
+        "confirm": "Save here"
+      }
+    }
+  },
+  "units": {
+    "ms": "{{ms}}ms",
+    "perMinute": "{{value}}/min"
+  },
+  "header": {
+    "back": "Go back",
+    "saveTitle": "Save title",
+    "cancelEditing": "Cancel editing",
+    "segments_one": "{{count}} segment",
+    "segments_other": "{{count}} segments",
+    "inProgress": "In progress",
+    "keep": "Keep",
+    "kept": "Kept",
+    "keepFailed": "Couldn't keep this meeting. Try again.",
+    "unpinFailed": "Couldn't unpin this meeting. Try again.",
+    "stats": {
+      "duration": "Duration",
+      "words": "Words",
+      "pace": "Pace",
+      "you": "You",
+      "them": "Them",
+      "ai": "AI",
+      "latency": "Latency"
+    },
+    "aiPrivate": "Keep out of AI",
+    "aiPrivateHelp": "Never sent to AI on its own. If you start something that needs AI, NexQ asks first. That covers asking about the meeting, its summary, action items, bookmark and memory suggestions, updating its notes, and translating it or transcribing its recording with a cloud service. Saving it into a library folder your AI chats read asks too. Workspace chats, automatic summaries, automatic memory suggestions and other AI apps never use it. You can still search it on this PC.",
+    "aiPrivateFailed": "Couldn't change Keep out of AI: {{error}}",
+    "aiPrivateLiveTip": "You can keep a meeting out of AI after it ends."
+  },
+  "tabs": {
+    "sections": "Meeting sections",
+    "transcript": "Transcript",
+    "summary": "Summary",
+    "notes": "Notes",
+    "ask": "Ask",
+    "aiLog": "AI Log",
+    "speakers": "Speakers",
+    "actions": "Actions",
+    "bookmarks": "Bookmarks",
+    "aiActions": "AI actions",
+    "ai": "AI",
+    "menu": {
+      "writingSummary": "Writing the summary",
+      "regenerateSummary": "Regenerate summary",
+      "generateSummary": "Generate summary",
+      "findingActions": "Finding action items",
+      "extractActions": "Extract action items",
+      "findingBookmarks": "Finding bookmarks",
+      "suggestBookmarks": "Suggest bookmarks",
+      "help": {
+        "summary": "Writes the summary of this meeting with your AI model. It sends the transcript to that model.",
+        "actions": "Finds the action items in this meeting with your AI model. It sends the transcript to that model.",
+        "bookmarks": "Suggests bookmarks for the key moments of this meeting with your AI model. It sends the transcript to that model."
+      }
+    }
+  },
+  "export": {
+    "button": "Export",
+    "meeting": "Export meeting",
+    "options": "Export options",
+    "exportAs": "Export as",
+    "formattedFor": "Formatted for {{scenario}}",
+    "formats": {
+      "markdown": {
+        "label": "Markdown",
+        "description": "Full transcript + summary"
+      },
+      "srt": {
+        "label": "SRT Subtitles",
+        "description": "Timed subtitle file"
+      },
+      "vtt": {
+        "label": "WebVTT Subtitles",
+        "description": "Timed captions for web players"
+      },
+      "json": {
+        "label": "JSON",
+        "description": "Structured data export"
+      }
+    },
+    "scenarioFormats": {
+      "studyNotes": "Study Notes",
+      "meetingMinutes": "Meeting Minutes"
+    }
+  },
+  "summary": {
+    "generating": "Generating summary…",
+    "cancel": "Cancel",
+    "regenerate": "Regenerate Summary",
+    "aiGenerated": "AI Generated",
+    "copy": "Copy",
+    "export": "Export",
+    "none": "No summary yet",
+    "noneHint": "NexQ writes a summary from the transcript with your AI model",
+    "generate": "Generate Summary",
+    "copied": "Copied to clipboard",
+    "copyFailed": "Couldn't copy to clipboard",
+    "summarize": "Summarize",
+    "tryAgain": "Try again",
+    "autoFailed": "The summary couldn't be written: {{reason}}"
+  },
+  "notes": {
+    "title": "Notes",
+    "copyAsMarkdown": "Copy as Markdown",
+    "copied": "Notes copied",
+    "saveAsFile": "Save as file",
+    "fileName": "{{title}} notes",
+    "fileNameFallback": "meeting",
+    "markdownFilter": "Markdown",
+    "state": "State of the notes",
+    "updating": "Updating",
+    "update": "Update notes",
+    "keepGoing": "Keep going",
+    "notUpdated": "Not updated",
+    "failed": "That did not work",
+    "loading": "Loading the notes",
+    "nothingTitle": "Nothing to note",
+    "noneTitle": "No notes for this meeting",
+    "noneBody": "Turn on live notes in the meeting window and they are saved here, ready to edit and export."
+  },
+  "ask": {
+    "placeholder": "Ask about this meeting…",
+    "label": "Ask about this meeting",
+    "stopAnswer": "Stop answer",
+    "stop": "Stop",
+    "send": "Send question",
+    "waitForTask": "Wait for the current AI task to finish",
+    "hint": "Enter to send · Shift+Enter for a new line",
+    "emptyTitle": "Ask anything about this meeting",
+    "emptyBody": "Questions and answers are saved with the meeting.",
+    "suggestions": {
+      "decided": "What was decided?",
+      "openQuestions": "What are the open questions?",
+      "whoDoesWhat": "Who agreed to do what?"
+    },
+    "loading": "Loading conversation…",
+    "loadError": "Couldn't load earlier questions: {{error}}",
+    "loadingSources": "Loading your sources…",
+    "thinking": "Thinking…",
+    "stopped": "Stopped · not saved",
+    "session": {
+      "starting": "Session starting…",
+      "ready": "Ready",
+      "error": "Session unavailable"
+    }
+  },
+  "aiLog": {
+    "none": "No AI interactions",
+    "askThisMeeting": "Ask this meeting"
+  },
+  "bookmarks": {
+    "none": "No bookmarks yet",
+    "noneHint": "You can add bookmarks from the Transcript tab",
+    "analyzing": "Analyzing…",
+    "suggestAll": "Suggest Bookmarks",
+    "suggest": "Suggest",
+    "count_one": "{{count}} bookmark",
+    "count_other": "{{count}} bookmarks",
+    "aiSuggestions": "AI Suggestions",
+    "acceptAll": "Accept All",
+    "accept": "Accept suggestion",
+    "dismiss": "Dismiss suggestion",
+    "goTo": "Go to this moment in transcript",
+    "notePlaceholder": "Add a note…",
+    "clickToEdit": "Click to edit note",
+    "noNote": "No note. Click to add",
+    "editNote": "Edit note",
+    "delete": "Delete bookmark",
+    "updateFailed": "Failed to update bookmark note",
+    "deleteFailed": "Failed to delete bookmark"
+  },
+  "actions": {
+    "doubleClickEdit": "Double-click to edit",
+    "seek": "Seek to this moment",
+    "edit": "Edit",
+    "delete": "Delete",
+    "saveEdit": "Save edit",
+    "cancelEdit": "Cancel edit",
+    "markIncomplete": "Mark incomplete",
+    "markComplete": "Mark complete",
+    "saveFailed": "Failed to save edit",
+    "deleteFailed": "Failed to delete",
+    "reorderFailed": "Failed to reorder",
+    "copiedToast": "Action items copied to clipboard",
+    "exportHeading": "# Action Items: {{title}}",
+    "confirmReplace_one": "This will replace {{count}} existing action item. Continue?",
+    "confirmReplace_other": "This will replace {{count}} existing action items. Continue?",
+    "replaceTitle": "Replace the action items?",
+    "replaceConfirm": "Replace",
+    "analyzing": "Analyzing transcript…",
+    "extractingHint": "Extracting action items, assignments, and follow-ups",
+    "cancel": "Cancel",
+    "tryAgain": "Try Again",
+    "completed": "{{done}} of {{total}} completed",
+    "copy": "Copy",
+    "copyTip": "Copy action items to clipboard",
+    "reextract": "Re-extract",
+    "reextractTip": "Re-extract action items",
+    "emptyTitle": "Extract Action Items",
+    "emptyBody": "AI will analyze the full transcript to find action items, assignments, and follow-ups",
+    "extractTip": {
+      "noTranscript": "No transcript",
+      "configureLlm": "Configure LLM",
+      "waitForAi": "Wait for AI",
+      "ready": "Extract action items"
+    }
+  },
+  "translations": {
+    "title": "Translations",
+    "coverage": "{{done}} / {{total}}",
+    "inline": "Inline",
+    "hover": "Hover",
+    "retranslate": "Retranslate {{n}} mismatched",
+    "hide": "Hide translations",
+    "show": "Show translations"
+  },
+  "help": {
+    "export": "Save this meeting as a Markdown, subtitle or JSON file.",
+    "regenerateSummary": "Write the summary again from the transcript. It replaces the one you have now.",
+    "generateSummary": "Write a summary of this meeting with your AI model.",
+    "aiActions": "Write a summary, find action items or suggest bookmarks, all from the transcript.",
+    "ask": "Send your question about this meeting to your AI model. The answer is saved with the meeting.",
+    "stop": "Stop the answer. What was written so far is not saved.",
+    "bookmarkSuggest": "Ask your AI model to pick the moments worth marking. You choose which ones to keep.",
+    "bookmarkAccept": "Add this moment to your bookmarks.",
+    "bookmarkDismiss": "Remove this suggestion. Nothing is added.",
+    "bookmarkDelete": "Remove this bookmark. The transcript line stays.",
+    "tryAgainSummary": "Write the summary again from the transcript. Nothing is retried by itself."
+  },
+  "speakersTab": {
+    "saveName": "Save name",
+    "cancel": "Cancel",
+    "rename": "Rename {{name}}",
+    "originally": "Originally {{id}}",
+    "talkTime": "{{time}} talk time",
+    "segments_one": "{{formatted}} segment",
+    "segments_other": "{{formatted}} segments",
+    "words_one": "{{formatted}} word",
+    "words_other": "{{formatted}} words",
+    "microphone": "Microphone",
+    "systemAudio": "System audio",
+    "emptyTitle": "No speaker data",
+    "emptyBody": "Speaker data appears after meetings with diarization",
+    "header_one": "{{count}} Speaker",
+    "header_other": "{{count}} Speakers"
+  }
+}

@@ -63,7 +63,7 @@ impl Cli for NoCli {
     fn find(&self, _: App) -> Option<(PathBuf, Vec<String>)> {
         None
     }
-    fn run(&self, _: &(PathBuf, Vec<String>), _: &[String]) -> Result<(), String> {
+    fn run(&self, _: &(PathBuf, Vec<String>), _: &[String]) -> Result<(), CliFailed> {
         panic!("no CLI should run")
     }
 }
@@ -132,6 +132,8 @@ fn a_missing_file_is_created_without_a_backup_and_remove_undoes_it() {
     assert!(!sb.path(App::ClaudeDesktop).exists());
     let st = status(App::ClaudeDesktop, &sb.env, &NoCli, &exe());
     assert!(!st.file_exists && st.state == EntryState::NotInstalled && st.problem.is_none());
+    assert_eq!(st.problem_kind, None);
+    assert!(serde_json::to_value(&st).unwrap()["problem_kind"].is_null());
     let change = install(App::ClaudeDesktop, &sb.env, &NoCli, &exe(), "T1").unwrap();
     assert!(change.changed && change.backup.is_none());
     assert_eq!(json_of(&sb.text(App::ClaudeDesktop))["mcpServers"]["nexq"]["command"], EXE);
@@ -160,12 +162,14 @@ fn an_unreadable_file_is_refused_and_left_alone() {
         let broken = "{ \"mcpServers\": { \"a\": ";
         sb.put(app, broken);
         let err = install(app, &sb.env, &NoCli, &exe(), "T1").unwrap_err();
-        assert!(err.contains("Copy the config"), "{err}");
+        assert!(err.is("mcp.unreadable") && err.message.contains("Copy the config"), "{err}");
         assert_eq!(sb.text(app), broken);
         assert!(sb.backups(app).is_empty());
         assert!(remove(app, &sb.env, &NoCli, &exe(), "T2").is_err());
         let st = status(app, &sb.env, &NoCli, &exe());
         assert!(st.problem.is_some());
+        assert_eq!(st.problem_kind, Some(ProblemKind::Unparseable));
+        assert_eq!(serde_json::to_value(&st).unwrap()["problem_kind"], "unparseable");
     }
     let sb = Sandbox::new("badtoml");
     sb.put(App::Codex, "[mcp_servers\ncommand = ");
@@ -284,10 +288,10 @@ impl Cli for FakeCli {
         (app == self.app).then(|| (PathBuf::from("fake-cli"), Vec::new()))
     }
 
-    fn run(&self, _: &(PathBuf, Vec<String>), args: &[String]) -> Result<(), String> {
+    fn run(&self, _: &(PathBuf, Vec<String>), args: &[String]) -> Result<(), CliFailed> {
         self.calls.borrow_mut().push(args.to_vec());
         if self.fail {
-            return Err("boom".into());
+            return Err(CliFailed::Output("boom".into()));
         }
         let old = std::fs::read_to_string(&self.path).unwrap_or_default();
         let adding = args.get(1).map(String::as_str) == Some("add");
@@ -354,7 +358,7 @@ fn a_failing_cli_or_one_that_changes_nothing_is_an_error_and_the_backup_is_kept(
     let mut cli = FakeCli::new(App::ClaudeCode, sb.path(App::ClaudeCode));
     cli.fail = true;
     let err = install(App::ClaudeCode, &sb.env, &cli, &exe(), "T1").unwrap_err();
-    assert!(err.contains("boom"), "{err}");
+    assert!(err.is("mcp.appRejected") && err.message.contains("boom"), "{err}");
     assert_eq!(sb.text(App::ClaudeCode), "{ \"a\": 1 }");
     assert_eq!(sb.backups(App::ClaudeCode).len(), 1);
 
@@ -364,11 +368,11 @@ fn a_failing_cli_or_one_that_changes_nothing_is_an_error_and_the_backup_is_kept(
         fn find(&self, app: App) -> Option<(PathBuf, Vec<String>)> {
             (app == App::ClaudeCode).then(|| (PathBuf::from("x"), Vec::new()))
         }
-        fn run(&self, _: &(PathBuf, Vec<String>), _: &[String]) -> Result<(), String> {
+        fn run(&self, _: &(PathBuf, Vec<String>), _: &[String]) -> Result<(), CliFailed> {
             Ok(())
         }
     }
-    assert!(install(App::ClaudeCode, &sb.env, &Silent, &exe(), "T2").unwrap_err().contains("doesn't show the change"));
+    assert!(install(App::ClaudeCode, &sb.env, &Silent, &exe(), "T2").unwrap_err().is("mcp.noChange"));
 }
 
 #[test]
@@ -395,27 +399,301 @@ fn app_ids_round_trip() {
     assert_eq!(App::from_id("vim"), None);
 }
 
+// ---- Claude Desktop from the Microsoft Store -----------------------------
+
+const PACKAGE: &str = "Claude_pzs8sxrjxfjjc";
+
+impl Sandbox {
+    fn local(&self) -> PathBuf {
+        self.dir.join("local")
+    }
+
+    /// The Store package folder, as installed.
+    fn store_package(&self) -> PathBuf {
+        let p = self.local().join("Packages").join(PACKAGE);
+        std::fs::create_dir_all(&p).unwrap();
+        p
+    }
+
+    /// Candidate A, with Claude's runtime files (`Local State`, `logs\main.log`) in it.
+    fn claude_data(&self, folder: &str) -> PathBuf {
+        let p = self.local().join("Claude-Data").join(folder);
+        self.live(&p);
+        p
+    }
+
+    /// Candidate B.
+    fn package_roaming(&self) -> PathBuf {
+        let p = self.store_package().join("LocalCache").join("Roaming").join("Claude");
+        self.live(&p);
+        p
+    }
+
+    /// Candidate C.
+    fn roaming(&self) -> PathBuf {
+        let p = self.dir.join("appdata").join("Claude");
+        self.live(&p);
+        p
+    }
+
+    /// Claude's own files, as a Claude that has run there leaves them.
+    fn live(&self, dir: &Path) {
+        std::fs::create_dir_all(dir.join("logs")).unwrap();
+        std::fs::write(dir.join("Local State"), "{}").unwrap();
+        std::fs::write(dir.join("logs").join("main.log"), "started\n").unwrap();
+    }
+}
+
+fn place(sb: &Sandbox) -> ClaudeDesktopPlace {
+    sb.env.claude_desktop_place()
+}
+
+fn config_in(dir: &Path) -> PathBuf {
+    dir.join("claude_desktop_config.json")
+}
+
+/// A directory junction (no administrator rights needed), or false when the shell can't make one.
+#[cfg(windows)]
+fn junction(link: &Path, target: &Path) -> bool {
+    std::fs::create_dir_all(link.parent().unwrap()).unwrap();
+    std::process::Command::new("cmd")
+        .args(["/C", "mklink", "/J"])
+        .arg(link)
+        .arg(target)
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false)
+}
+
 #[test]
-fn claude_desktop_from_the_store_is_copy_only() {
-    let sb = Sandbox::new("msix");
-    // not installed from the Store: edited as before
+fn package_names_must_look_like_a_claude_package_family_name() {
+    assert!(is_claude_package_name("Claude_pzs8sxrjxfjjc"));
+    for bad in ["Claude_", "Claude_PZS8", "claude_pzs8", "Claude_pzs8-x", "Claude_pzs8 x", "ClaudeX_pzs8", "Claude_..", "Claude_a\\b", "Microsoft.Claude_abc"] {
+        assert!(!is_claude_package_name(bad), "{bad}");
+    }
+}
+
+#[test]
+fn only_claude_desktop_counts_as_the_running_app_not_claude_code() {
+    assert!(is_claude_desktop_exe("C:\\Program Files\\WindowsApps\\Claude_1.2.3.0_x64__pzs8sxrjxfjjc\\app\\claude.exe"));
+    assert!(is_claude_desktop_exe("C:\\Users\\a\\AppData\\Local\\AnthropicClaude\\app-0.9.0\\Claude.exe"));
+    assert!(!is_claude_desktop_exe("C:\\Users\\a\\.local\\bin\\claude.exe"));
+    assert!(!is_claude_desktop_exe("C:\\Users\\a\\AppData\\Roaming\\npm\\claude.exe"));
+    assert!(!is_claude_desktop_exe("C:\\Program Files\\WindowsApps\\Claude_1.2.3.0_x64__pzs8sxrjxfjjc\\app\\other.exe"));
+}
+
+#[test]
+fn a_regular_install_keeps_using_appdata_claude_with_no_runtime_check() {
+    let sb = Sandbox::new("regular");
+    // Another Store app's package is not Claude's.
+    std::fs::create_dir_all(sb.local().join("Packages").join("Microsoft.Other_abc")).unwrap();
+    assert_eq!(place(&sb), ClaudeDesktopPlace::Regular(sb.dir.join("appdata").join("Claude")));
     assert!(sb.env.manual_only_reason(App::ClaudeDesktop).is_none());
-    let packages = sb.dir.join("local").join("Packages");
-    std::fs::create_dir_all(packages.join("Microsoft.Other_abc")).unwrap();
-    assert!(sb.env.manual_only_reason(App::ClaudeDesktop).is_none(), "another package is not Claude");
+    assert_eq!(sb.path(App::ClaudeDesktop), config_in(&sb.dir.join("appdata").join("Claude")));
+    // Neither the file nor Claude's files have to exist: the config is created, as before.
+    assert!(install(App::ClaudeDesktop, &sb.env, &NoCli, &exe(), "T1").unwrap().changed);
+    assert!(sb.path(App::ClaudeDesktop).is_file());
+    assert!(remove(App::ClaudeDesktop, &sb.env, &NoCli, &exe(), "T2").unwrap().changed);
+}
 
-    std::fs::create_dir_all(packages.join("Claude_pzs8sxrjxfjjc")).unwrap();
+#[test]
+fn the_store_build_writes_where_claude_keeps_its_data_candidate_a() {
+    let sb = Sandbox::new("store-a");
+    sb.store_package();
+    // Folder names compare without letter case (this one is as the user's disk shows it, lowercase).
+    let dir = sb.claude_data("claude_pzs8sxrjxfjjc");
+    let original = "{\n  \"preferences\": { \"theme\": \"dark\" }\n}\n";
+    std::fs::write(config_in(&dir), original).unwrap();
+
+    assert!(matches!(place(&sb), ClaudeDesktopPlace::Store { which: StoreFolder::ClaudeData, .. }));
+    assert_eq!(sb.path(App::ClaudeDesktop), config_in(&dir));
+    let st = status(App::ClaudeDesktop, &sb.env, &NoCli, &exe());
+    assert_eq!((st.problem.as_ref(), st.problem_kind), (None, None));
+    assert_eq!(st.state, EntryState::NotInstalled);
+    assert!(st.file_exists);
+
+    let change = install(App::ClaudeDesktop, &sb.env, &NoCli, &exe(), "T1").unwrap();
+    assert!(change.changed && change.backup.is_some(), "{change:?}");
+    let v = json_of(&sb.text(App::ClaudeDesktop));
+    assert_eq!(v["preferences"]["theme"], "dark", "Claude's own settings stay");
+    assert_eq!(v["mcpServers"]["nexq"]["args"][0], MCP_ARG);
+    assert_eq!(sb.backups(App::ClaudeDesktop).len(), 1);
+    assert_eq!(std::fs::read_to_string(change.backup.unwrap()).unwrap(), original);
+
+    // Twice: nothing changes. Remove: NexQ's entry goes and Claude's settings stay.
+    assert!(!install(App::ClaudeDesktop, &sb.env, &NoCli, &exe(), "T2").unwrap().changed);
+    assert!(remove(App::ClaudeDesktop, &sb.env, &NoCli, &exe(), "T3").unwrap().changed);
+    let after = json_of(&sb.text(App::ClaudeDesktop));
+    assert!(after.get("mcpServers").is_none_or(|m| m.get("nexq").is_none()));
+    assert_eq!(after["preferences"]["theme"], "dark");
+    // Nothing was created in the other candidates.
+    assert!(!sb.dir.join("appdata").join("Claude").exists());
+    assert!(!sb.local().join("Packages").join(PACKAGE).join("LocalCache").exists());
+}
+
+#[test]
+fn the_package_roaming_folder_is_candidate_b() {
+    let sb = Sandbox::new("store-b");
+    let dir = sb.package_roaming();
+    assert!(matches!(place(&sb), ClaudeDesktopPlace::Store { which: StoreFolder::PackageRoaming, .. }));
+    assert_eq!(sb.path(App::ClaudeDesktop), config_in(&dir));
+    assert!(install(App::ClaudeDesktop, &sb.env, &NoCli, &exe(), "T1").unwrap().changed);
+    assert!(config_in(&dir).is_file());
+    assert!(!sb.dir.join("appdata").join("Claude").exists(), "C was not touched");
+}
+
+#[test]
+fn appdata_claude_is_candidate_c_when_it_holds_claudes_files() {
+    let sb = Sandbox::new("store-c");
+    sb.store_package();
+    let dir = sb.roaming();
+    assert!(matches!(place(&sb), ClaudeDesktopPlace::Store { which: StoreFolder::Roaming, .. }));
+    assert!(install(App::ClaudeDesktop, &sb.env, &NoCli, &exe(), "T1").unwrap().changed);
+    assert!(config_in(&dir).is_file());
+}
+
+#[test]
+fn the_first_live_candidate_wins_and_a_folder_without_runtime_files_is_skipped() {
+    let sb = Sandbox::new("store-order");
+    sb.store_package();
+    // A exists but Claude has not run there (only an old config): not live.
+    let a = sb.local().join("Claude-Data").join(PACKAGE);
+    std::fs::create_dir_all(&a).unwrap();
+    std::fs::write(config_in(&a), "{}").unwrap();
+    let b = sb.package_roaming();
+    let c = sb.roaming();
+    assert_eq!(place(&sb), ClaudeDesktopPlace::Store { dir: b.clone(), which: StoreFolder::PackageRoaming });
+    // Now A is live as well: A wins over B and C.
+    sb.live(&a);
+    assert!(matches!(place(&sb), ClaudeDesktopPlace::Store { which: StoreFolder::ClaudeData, .. }));
+    // Only `logs\main.log` is enough, and only `Local State` is enough.
+    std::fs::remove_file(a.join("Local State")).unwrap();
+    assert!(matches!(place(&sb), ClaudeDesktopPlace::Store { which: StoreFolder::ClaudeData, .. }));
+    std::fs::remove_file(a.join("logs").join("main.log")).unwrap();
+    assert_eq!(place(&sb), ClaudeDesktopPlace::Store { dir: b.clone(), which: StoreFolder::PackageRoaming });
+    std::fs::remove_dir_all(&b).unwrap();
+    assert_eq!(place(&sb), ClaudeDesktopPlace::Store { dir: c, which: StoreFolder::Roaming });
+}
+
+#[test]
+fn a_store_build_with_no_live_folder_is_copy_only_and_nothing_is_written() {
+    let sb = Sandbox::new("store-none");
+    sb.store_package();
+    // Empty candidates: folders with no Claude files do not count.
+    std::fs::create_dir_all(sb.local().join("Claude-Data").join(PACKAGE)).unwrap();
+    std::fs::create_dir_all(sb.dir.join("appdata").join("Claude")).unwrap();
+    assert!(matches!(place(&sb), ClaudeDesktopPlace::StoreUnknown { .. }));
+
     let reason = sb.env.manual_only_reason(App::ClaudeDesktop).unwrap();
-    assert!(reason.contains("Microsoft Store") && reason.contains("Copy the config"), "{reason}");
+    assert!(reason.is("mcp.storeUnknown") && reason.message.contains("Microsoft Store") && reason.message.contains("Copy the config"), "{reason}");
     assert!(sb.env.manual_only_reason(App::Cursor).is_none(), "only Claude Desktop is affected");
-
-    // status says why, and install and remove touch nothing
     let st = status(App::ClaudeDesktop, &sb.env, &NoCli, &exe());
     assert_eq!(st.state, EntryState::NotInstalled);
-    assert_eq!(st.problem.as_deref(), Some(reason.as_str()));
+    assert_eq!(st.problem.as_deref(), Some(reason.message.as_str()));
+    assert_eq!(st.problem_code.as_deref(), Some("mcp.storeUnknown"));
+    assert_eq!(st.problem_kind, Some(ProblemKind::StoreUnknown));
+    assert_eq!(serde_json::to_value(&st).unwrap()["problem_kind"], "store_unknown");
     assert!(install(App::ClaudeDesktop, &sb.env, &NoCli, &exe(), "T1").is_err());
     assert!(remove(App::ClaudeDesktop, &sb.env, &NoCli, &exe(), "T2").is_err());
     assert!(!sb.path(App::ClaudeDesktop).exists(), "no file was created");
-    // the other apps still install
+    assert!(!sb.local().join("Claude-Data").join(PACKAGE).join("claude_desktop_config.json").exists());
+    // The other apps still install.
     assert!(install(App::Cursor, &sb.env, &NoCli, &exe(), "T3").unwrap().changed);
 }
+
+#[test]
+fn a_package_with_a_name_that_only_looks_like_claude_is_not_the_store_build() {
+    let sb = Sandbox::new("store-name");
+    std::fs::create_dir_all(sb.local().join("Packages").join("Claude_PZS8SXRJXFJJC")).unwrap();
+    std::fs::create_dir_all(sb.local().join("Packages").join("Claude_x-y")).unwrap();
+    assert!(matches!(place(&sb), ClaudeDesktopPlace::Regular(_)));
+}
+
+#[cfg(windows)]
+#[test]
+fn a_junction_is_never_followed_into_or_through() {
+    // The live folder is really somewhere else (here: a real folder with Claude's files); a junction
+    // named like Claude's candidate points at it. It must not be trusted.
+    let elsewhere = Sandbox::new("junction-target");
+    let outside = elsewhere.dir.join("victim");
+    elsewhere.live(&outside);
+
+    // Candidate A is a junction.
+    let sb = Sandbox::new("junction-a");
+    sb.store_package();
+    if !junction(&sb.local().join("Claude-Data").join(PACKAGE), &outside) {
+        eprintln!("mklink /J is not available here, skipping");
+        return;
+    }
+    assert!(matches!(place(&sb), ClaudeDesktopPlace::StoreUnknown { .. }), "{:?}", place(&sb));
+    assert!(install(App::ClaudeDesktop, &sb.env, &NoCli, &exe(), "T1").is_err());
+    assert!(!config_in(&outside).exists(), "nothing was written through the junction");
+
+    // A junction in the middle of candidate B's path (LocalCache).
+    let sb = Sandbox::new("junction-b");
+    let pkg = sb.store_package();
+    let real = elsewhere.dir.join("cache");
+    elsewhere.live(&real.join("Roaming").join("Claude"));
+    assert!(junction(&pkg.join("LocalCache"), &real));
+    assert!(matches!(place(&sb), ClaudeDesktopPlace::StoreUnknown { .. }));
+    assert!(!config_in(&real.join("Roaming").join("Claude")).exists());
+
+    // Candidate C is a junction, B and A are absent: still not used.
+    let sb = Sandbox::new("junction-c");
+    sb.store_package();
+    assert!(junction(&sb.dir.join("appdata").join("Claude"), &outside));
+    assert!(matches!(place(&sb), ClaudeDesktopPlace::StoreUnknown { .. }));
+
+    // The package folder itself is a junction: it is not a Store install at all, so the regular rules apply.
+    let sb = Sandbox::new("junction-pkg");
+    assert!(junction(&sb.local().join("Packages").join(PACKAGE), &outside));
+    assert!(sb.env.claude_desktop_msix().is_none());
+    assert!(matches!(place(&sb), ClaudeDesktopPlace::Regular(_)));
+
+    // A live candidate beside a rejected one is still found (the rejected one is skipped, not fatal).
+    let sb = Sandbox::new("junction-skip");
+    sb.store_package();
+    assert!(junction(&sb.local().join("Claude-Data").join(PACKAGE), &outside));
+    let b = sb.package_roaming();
+    assert_eq!(place(&sb), ClaudeDesktopPlace::Store { dir: b, which: StoreFolder::PackageRoaming });
+}
+
+/// Read-only look at this PC's real Claude Desktop (nothing is written):
+/// `cargo test --lib live_claude_desktop -- --ignored --nocapture`.
+#[test]
+#[ignore = "reads the real folders of the PC it runs on"]
+fn live_claude_desktop_on_this_pc() {
+    let env = Env::current();
+    let st = status(App::ClaudeDesktop, &env, &SystemCli, &exe());
+    println!("place: {:?}", env.claude_desktop_place());
+    println!("path: {}", st.path);
+    println!("file_exists: {}  state: {:?}  method: {}", st.file_exists, st.state, st.method);
+    println!("problem: {:?}  problem_kind: {:?}  app_running: {}", st.problem, st.problem_kind, st.app_running);
+}
+
+#[test]
+fn status_says_when_claude_desktop_is_running() {
+    struct Running;
+    impl Cli for Running {
+        fn is_running(&self, app: App) -> bool {
+            app == App::ClaudeDesktop
+        }
+        fn find(&self, _: App) -> Option<(PathBuf, Vec<String>)> {
+            None
+        }
+        fn run(&self, _: &(PathBuf, Vec<String>), _: &[String]) -> Result<(), CliFailed> {
+            unreachable!()
+        }
+    }
+    let sb = Sandbox::new("running");
+    sb.store_package();
+    sb.claude_data(PACKAGE);
+    assert!(status(App::ClaudeDesktop, &sb.env, &Running, &exe()).app_running);
+    assert!(!status(App::Cursor, &sb.env, &Running, &exe()).app_running);
+    assert!(!status(App::ClaudeDesktop, &sb.env, &NoCli, &exe()).app_running);
+    // Also reported when the config can only be copied.
+    let none = Sandbox::new("running-none");
+    none.store_package();
+    assert!(status(App::ClaudeDesktop, &none.env, &Running, &exe()).app_running);
+}
+

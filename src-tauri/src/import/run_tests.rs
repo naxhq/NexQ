@@ -42,8 +42,8 @@ impl ImportHost for FakeHost {
     fn vocabulary(&self, _workspace_id: Option<&str>) -> Vec<String> {
         vec!["NexQ".to_string()]
     }
-    fn provider(&self, choice: &ProviderChoice, language: &str, vocabulary: &[String]) -> Result<FileProvider, String> {
-        let base = self.mock.clone().ok_or("Add a key in Settings first.")?;
+    fn provider(&self, choice: &ProviderChoice, language: &str, vocabulary: &[String]) -> Result<FileProvider, UserError> {
+        let base = self.mock.clone().ok_or_else(|| UserError::new("import.needKey").with("service", "Deepgram"))?;
         match choice.id.as_str() {
             "deepgram" => Ok(FileProvider::Deepgram(DeepgramRequest { base_url: base, api_key: "k".into(), model: "nova-3".into(), language: language.into(), keyterms: vocabulary.to_vec() })),
             _ => Ok(FileProvider::Whisper(WhisperRequest {
@@ -161,7 +161,7 @@ async fn a_recording_becomes_a_past_meeting_with_speakers_and_audio() {
     assert_eq!(mock.count(), 1);
     assert!(mock.request(0).target.contains("keyterm=NexQ"));
     let seen = reports.lock().unwrap().clone();
-    assert!(seen.iter().any(|(_, p)| p == "Reading the file") && seen.iter().any(|(_, p)| p == "Transcribing in the cloud") && seen.iter().any(|(_, p)| p == "Saving the meeting"), "{seen:?}");
+    assert!(seen.iter().any(|(_, p)| p == "job.phaseReadingFile") && seen.iter().any(|(_, p)| p == "job.phaseTranscribing") && seen.iter().any(|(_, p)| p == "job.phaseSavingMeeting"), "{seen:?}");
     assert!(seen.windows(2).all(|w| w[0].0 <= w[1].0 + 1e-9), "progress never goes back: {seen:?}");
     assert_eq!(seen.last().unwrap().0, 1.0);
 }
@@ -210,7 +210,8 @@ async fn a_missing_file_a_missing_key_and_silence_each_fail_in_words_and_make_no
     let h = host.clone();
     let err = tokio::task::spawn_blocking(move || run_import(h.as_ref(), &c)).await.unwrap().unwrap_err();
     let JobError::Failed(m) = err else { panic!() };
-    assert!(m.starts_with("The file is not there any more"), "{m}");
+    assert_eq!(m.code, "import.sourceGone");
+    assert!(m.message.starts_with("The file is not there any more"), "{m}");
 
     // Nothing was heard.
     let quiet = host.dir.join("quiet.wav");
@@ -218,7 +219,8 @@ async fn a_missing_file_a_missing_key_and_silence_each_fail_in_words_and_make_no
     let (c, ..) = ctx(job_for(&host, params(&quiet, "deepgram"), "deepgram"));
     let h = host.clone();
     let JobError::Failed(m) = tokio::task::spawn_blocking(move || run_import(h.as_ref(), &c)).await.unwrap().unwrap_err() else { panic!() };
-    assert!(m.starts_with("No speech was found"), "{m}");
+    assert_eq!(m.code, "import.noSpeech");
+    assert!(m.message.starts_with("No speech was found"), "{m}");
 
     // The provider is not set up: found before the file is read.
     let offline = Arc::new(FakeHost::new("nokey", None));
@@ -227,7 +229,7 @@ async fn a_missing_file_a_missing_key_and_silence_each_fail_in_words_and_make_no
     let (c, _, _, reports) = ctx(job_for(&offline, params(&file, "deepgram"), "deepgram"));
     let h = offline.clone();
     let JobError::Failed(m) = tokio::task::spawn_blocking(move || run_import(h.as_ref(), &c)).await.unwrap().unwrap_err() else { panic!() };
-    assert_eq!(m, "Add a key in Settings first.");
+    assert_eq!(m.code, "import.needKey");
     assert!(reports.lock().unwrap().is_empty(), "nothing was read");
 
     assert_eq!(meeting_count(&host), 0);
@@ -242,7 +244,7 @@ async fn a_file_that_is_not_audio_fails_with_the_decoders_reason() {
     let (c, ..) = ctx(job_for(&host, params(&file, "deepgram"), "deepgram"));
     let h = host.clone();
     let JobError::Failed(m) = tokio::task::spawn_blocking(move || run_import(h.as_ref(), &c)).await.unwrap().unwrap_err() else { panic!() };
-    assert!(m.contains("does not recognize") || m.contains("Could not read"), "{m}");
+    assert!(m.code == "import.notRecognized" || m.code == "import.cannotReadFile", "{m}");
     assert_eq!(meeting_count(&host), 0);
 }
 
@@ -293,5 +295,6 @@ fn a_job_with_unreadable_settings_says_so() {
     let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
     let _guard = rt.enter();
     let JobError::Failed(m) = run_import(&host, &c).unwrap_err() else { panic!() };
-    assert!(m.contains("settings could not be read"), "{m}");
+    assert_eq!(m.code, "import.jobSettings");
+    assert!(m.message.contains("settings could not be read"), "{m}");
 }

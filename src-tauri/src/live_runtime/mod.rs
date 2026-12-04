@@ -29,12 +29,16 @@ use crate::live_runtime::db::{LiveDb, LiveScope};
 use crate::live_runtime::llm::LlmFactory;
 use crate::live_runtime::notes::{NoteEdit, NotesCmd, NotesHandle, NotesParams};
 use crate::live_runtime::settings::{merge, BriefSettings, MemorySettings, NotetakerSettings, BRIEF_KEY, MEMORY_KEY, NOTETAKER_KEY};
+use crate::user_error::UserError;
 use serde_json::Value;
 use std::collections::HashMap;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tokio::sync::oneshot;
+
+/// The scope generation of the AI run service for (meeting, is_brief).
+pub type GenerationSeam = Arc<dyn Fn(&str, bool) -> u64 + Send + Sync>;
 
 pub trait Emitter: Send + Sync {
     fn emit(&self, event: &str, payload: Value);
@@ -70,7 +74,7 @@ pub struct Deps {
     /// The id of the running meeting, if any.
     pub live_meeting: Arc<dyn Fn() -> Option<String> + Send + Sync>,
     /// The scope generation of the AI run service for (meeting, is_brief).
-    pub generation: Arc<dyn Fn(&str, bool) -> u64 + Send + Sync>,
+    pub generation: GenerationSeam,
     /// Meetings that are gone: suggestions and saves for them are dropped.
     pub deleted: Arc<Mutex<std::collections::HashSet<String>>>,
     /// A meeting's notes and brief sessions may end.
@@ -113,6 +117,11 @@ pub fn init(rt: Arc<LiveRuntimes>) {
 pub const NOTES_MODES: &[&str] = &["Recap", "FollowUp"];
 /// Most tokens of the notes outline an answer carries.
 const ANSWER_NOTES_TOKENS: u32 = 700;
+/// How long after a meeting ends the automatic AI runs hold back: the memory suggestions here, and the summary
+/// and final title in the launcher (`AUTO_AI_GRACE_MS` in `src/lib/postMeeting.ts` must match). A meeting can be
+/// kept out of AI only after it ends, so this is the person's time to do it. Each run reads the switch again
+/// right before it sends anything.
+pub const AUTO_AI_GRACE: Duration = Duration::from_secs(30);
 pub const ANSWER_MODES: &[&str] = &["Assist", "WhatToSay", "Shorten", "FollowUp", "Recap", "AskQuestion"];
 
 impl LiveRuntimes {
@@ -149,11 +158,11 @@ impl LiveRuntimes {
 
     /// Merges a patch atomically, saves, tells the webview, and, when turned off,
     /// stops every active run (one in flight included).
-    pub fn patch_notetaker(&self, patch: &Value) -> Result<NotetakerSettings, String> {
+    pub fn patch_notetaker(&self, patch: &Value) -> Result<NotetakerSettings, UserError> {
         let (merged, stop): (NotetakerSettings, Vec<tokio::sync::mpsc::UnboundedSender<NotesCmd>>) = {
             let mut g = self.inner.lock().unwrap();
             let merged = merge(&g.notetaker, patch)?;
-            self.deps.db.kv_set(NOTETAKER_KEY, &serde_json::to_string(&merged).map_err(|e| e.to_string())?)?;
+            self.deps.db.kv_set(NOTETAKER_KEY, &serde_json::to_string(&merged).map_err(UserError::internal)?).map_err(UserError::db_write)?;
             let turning_off = g.notetaker.enabled && !merged.enabled;
             g.notetaker = merged.clone();
             let stop = if turning_off { g.notes.values().map(|h| h.tx.clone()).collect() } else { Vec::new() };
@@ -177,17 +186,17 @@ impl LiveRuntimes {
     }
 
     /// Which model proposes memory (shared by the button and auto-suggest).
-    pub fn patch_memory(&self, patch: &Value) -> Result<MemorySettings, String> {
+    pub fn patch_memory(&self, patch: &Value) -> Result<MemorySettings, UserError> {
         let _g = self.inner.lock().unwrap();
         let merged = merge(&self.memory_settings(), patch)?;
-        self.deps.db.kv_set(MEMORY_KEY, &serde_json::to_string(&merged).map_err(|e| e.to_string())?)?;
+        self.deps.db.kv_set(MEMORY_KEY, &serde_json::to_string(&merged).map_err(UserError::internal)?).map_err(UserError::db_write)?;
         drop(_g);
         self.deps.emitter.emit("memory_settings_changed", serde_json::to_value(&merged).unwrap_or(Value::Null));
         Ok(merged)
     }
 
     /// The brief's model settings. (Whether it runs is the workspace's switch, not a setting here.)
-    pub fn patch_brief(&self, patch: &Value) -> Result<BriefSettings, String> {
+    pub fn patch_brief(&self, patch: &Value) -> Result<BriefSettings, UserError> {
         // an older caller may still send `enabled`: it means nothing any more
         let mut patch = patch.clone();
         if let Some(o) = patch.as_object_mut() {
@@ -196,7 +205,7 @@ impl LiveRuntimes {
         let merged = {
             let mut g = self.inner.lock().unwrap();
             let merged = merge(&g.brief, &patch)?;
-            self.deps.db.kv_set(BRIEF_KEY, &serde_json::to_string(&merged).map_err(|e| e.to_string())?)?;
+            self.deps.db.kv_set(BRIEF_KEY, &serde_json::to_string(&merged).map_err(UserError::internal)?).map_err(UserError::db_write)?;
             g.brief = merged.clone();
             for h in g.briefs.values() {
                 let _ = h.tx.send(BriefCmd::Reconfigure(merged.clone()));
@@ -309,19 +318,19 @@ impl LiveRuntimes {
         })
     }
 
-    fn require_live(&self, meeting_id: &str) -> Result<(), String> {
+    fn require_live(&self, meeting_id: &str) -> Result<(), UserError> {
         match (self.deps.live_meeting)() {
             Some(id) if id == meeting_id => Ok(()),
-            _ => Err("This works only in the meeting that is running".to_string()),
+            _ => Err(UserError::new("live.onlyRunningMeeting")),
         }
     }
 
-    pub fn notetaker_start(&self, meeting_id: &str) -> Result<(), String> {
+    pub fn notetaker_start(&self, meeting_id: &str) -> Result<(), UserError> {
         self.require_live(meeting_id)?;
         let settings = {
             let g = self.inner.lock().unwrap();
             if !g.notetaker.enabled {
-                return Err("Live notes are turned off".into());
+                return Err(UserError::new("live.notesOff"));
             }
             if let Some(h) = g.notes.get(meeting_id).filter(|h| !h.finished.load(Ordering::SeqCst)) {
                 // start / try again on a paused or failed actor: it runs again with the current settings
@@ -371,11 +380,18 @@ impl LiveRuntimes {
 
     /// "Update now": never a silent no-op. With no actor (after Stop, or never
     /// started) it starts one when it may, or says why it cannot.
-    pub fn notetaker_update_now(&self, meeting_id: &str) -> Result<(), String> {
+    pub fn notetaker_update_now(&self, meeting_id: &str) -> Result<(), UserError> {
+        self.notetaker_update_now_asked(meeting_id, false)
+    }
+
+    /// [`Self::notetaker_update_now`] as the window calls it: `confirm_private` is true only after the window
+    /// asked about a meeting kept out of AI and the person said yes. Without it a private meeting is refused.
+    pub fn notetaker_update_now_asked(&self, meeting_id: &str, confirm_private: bool) -> Result<(), UserError> {
+        self.needs_ok(meeting_id, confirm_private)?;
         if !self.notes_alive(meeting_id) {
             if (self.deps.live_meeting)().as_deref() != Some(meeting_id) {
                 // the meeting is over: update from the saved transcript
-                return self.update_ended(meeting_id);
+                return self.update_ended(meeting_id, confirm_private);
             }
             self.notetaker_start(meeting_id)?;
         }
@@ -389,9 +405,17 @@ impl LiveRuntimes {
             .map(|h| h.queued.load(Ordering::SeqCst) == 0 && !h.has_new.load(Ordering::SeqCst))
             .unwrap_or(true);
         if nothing_new {
-            return Err("Nothing new to add since the last update".into());
+            return Err(UserError::new("live.nothingNew"));
         }
         self.notes_cmd(meeting_id, NotesCmd::Manual);
+        Ok(())
+    }
+
+    /// A meeting kept out of AI is sent to the notes model only after the person said yes in the window.
+    fn needs_ok(&self, meeting_id: &str, confirm_private: bool) -> Result<(), UserError> {
+        if !confirm_private && self.deps.db.meeting_ai_private(meeting_id) {
+            return Err(UserError::from(crate::ai_privacy::NEEDS_OK));
+        }
         Ok(())
     }
 
@@ -415,24 +439,25 @@ impl LiveRuntimes {
     /// notes never covered, until it is covered, the limit is reached or a run fails. The limit
     /// applies (the larger of the saved one and the settings'), it is refused while another
     /// meeting is live (it never competes with a live meeting) and says why when it cannot run.
-    fn update_ended(&self, meeting_id: &str) -> Result<(), String> {
+    fn update_ended(&self, meeting_id: &str, confirm_private: bool) -> Result<(), UserError> {
+        self.needs_ok(meeting_id, confirm_private)?;
         if let Some(live) = (self.deps.live_meeting)() {
             if live != meeting_id {
-                return Err("Another meeting is live right now. Update these notes after it ends".into());
+                return Err(UserError::new("live.otherMeetingLive"));
             }
         }
         // asked for by the person on notes that exist: it does not need the live switch ("this meeting" turns it off at the end)
         let settings = self.notetaker_settings();
         let Some(stored) = self.deps.db.load_notes(meeting_id) else {
-            return Err("There are no notes for this meeting".into());
+            return Err(UserError::new("live.noNotes"));
         };
         let Some((from, to)) = self.ended_uncovered(meeting_id, &stored) else {
-            return Err("Nothing new to add since the last update".into());
+            return Err(UserError::new("live.nothingNew"));
         };
         let mut stored = stored;
         let limit = stored.cap.max(settings.cap);
         if limit > 0 && stored.tokens_used >= limit {
-            return Err("The token limit for this meeting was reached. Press Keep going to raise it and update".into());
+            return Err(UserError::new("live.limitReached"));
         }
         stored.cap = limit;
         let (lines, _) = self.deps.db.meeting_lines(meeting_id);
@@ -442,7 +467,7 @@ impl LiveRuntimes {
             .map(|l| TranscriptLine { ms: l.ms, speaker: l.speaker, text: l.text })
             .collect();
         if preload.is_empty() {
-            return Err("The saved transcript has nothing in the part that was not covered".into());
+            return Err(UserError::new("live.nothingInGap"));
         }
         let on_exit = self.exit_closure();
         let handle = notes::spawn(NotesParams {
@@ -466,9 +491,9 @@ impl LiveRuntimes {
         Ok(())
     }
 
-    pub fn notetaker_pause(&self, meeting_id: &str) -> Result<(), String> {
+    pub fn notetaker_pause(&self, meeting_id: &str) -> Result<(), UserError> {
         if !self.notes_alive(meeting_id) {
-            return Err("Live notes are not running in this meeting".into());
+            return Err(UserError::new("live.notesNotRunning"));
         }
         self.notes_cmd(meeting_id, NotesCmd::Pause);
         Ok(())
@@ -476,7 +501,7 @@ impl LiveRuntimes {
 
     /// Resume works from every state: a paused or failed actor runs again, a
     /// stopped one is started.
-    pub fn notetaker_resume(&self, meeting_id: &str) -> Result<(), String> {
+    pub fn notetaker_resume(&self, meeting_id: &str) -> Result<(), UserError> {
         if self.notes_alive(meeting_id) {
             self.notes_cmd(meeting_id, NotesCmd::TryAgain);
             self.notes_cmd(meeting_id, NotesCmd::Resume);
@@ -486,22 +511,29 @@ impl LiveRuntimes {
         }
     }
 
-    pub fn notetaker_continue(&self, meeting_id: &str) -> Result<(), String> {
+    pub fn notetaker_continue(&self, meeting_id: &str) -> Result<(), UserError> {
+        self.notetaker_continue_asked(meeting_id, false)
+    }
+
+    /// [`Self::notetaker_continue`] with the person's yes for a meeting kept out of AI (see `notetaker_update_now_asked`).
+    pub fn notetaker_continue_asked(&self, meeting_id: &str, confirm_private: bool) -> Result<(), UserError> {
+        // refused before the limit is raised, so a "no" changes nothing
+        self.needs_ok(meeting_id, confirm_private)?;
         if self.notes_alive(meeting_id) {
             self.notes_cmd(meeting_id, NotesCmd::KeepGoing);
             return Ok(());
         }
         // an ended meeting that stopped at the limit: one press raises it and covers what is left
         if (self.deps.live_meeting)().as_deref() == Some(meeting_id) {
-            return Err("Live notes are not running in this meeting".into());
+            return Err(UserError::new("live.notesNotRunning"));
         }
         let Some(stored) = self.deps.db.load_notes(meeting_id) else {
-            return Err("There are no notes for this meeting".into());
+            return Err(UserError::new("live.noNotes"));
         };
         let base = self.notetaker_settings().cap;
         let raised = stored.cap.max(base).max(stored.tokens_used) + base;
         self.deps.db.save_notes(meeting_id, &stored.doc, &stored.status, stored.tokens_used, raised)?;
-        self.update_ended(meeting_id)
+        self.update_ended(meeting_id, confirm_private)
     }
 
     /// The person saw the "moved online" line of the notes or the brief.
@@ -558,9 +590,9 @@ impl LiveRuntimes {
             })
         };
         let reason = if let Some((from, to)) = not_covered {
-            Some(format!("Not covered: {} to {}", crate::live_common::fmt_clock(from), crate::live_common::fmt_clock(to)))
+            Some(UserError::new("live.notCovered").with("from", crate::live_common::fmt_clock(from)).with("to", crate::live_common::fmt_clock(to)))
         } else if !settings.enabled {
-            Some("Live notes are turned off".to_string())
+            Some(UserError::new("live.notesOff"))
         } else {
             None
         };
@@ -569,11 +601,11 @@ impl LiveRuntimes {
         if ended && stored.is_none() {
             // a meeting that never had notes says so; nothing can be started on it
             snap.can.clear();
-            snap.reason = Some("No live notes were taken in this meeting".to_string());
+            snap.say(Some(UserError::new("live.noNotesTaken")));
         } else if no_speech {
             snap.status = "off";
             snap.can.clear();
-            snap.reason = Some("Nothing was said in this meeting".to_string());
+            snap.say(Some(UserError::new("live.nothingSaid")));
         }
         serde_json::to_value(snap).unwrap_or(Value::Null)
     }
@@ -593,7 +625,7 @@ impl LiveRuntimes {
     }
 
     /// A user edit: through the running actor when there is one, else on the saved notes.
-    pub async fn edit_notes(&self, meeting_id: &str, edit: NoteEdit) -> Result<Value, String> {
+    pub async fn edit_notes(&self, meeting_id: &str, edit: NoteEdit) -> Result<Value, UserError> {
         let tx = self.inner.lock().unwrap().notes.get(meeting_id).filter(|h| !h.finished.load(Ordering::SeqCst)).map(|h| h.tx.clone());
         if let Some(tx) = tx {
             let (r, rx) = oneshot::channel();
@@ -610,7 +642,7 @@ impl LiveRuntimes {
         };
         let had_topics = doc.blocks.iter().any(|b| b.kind == crate::live_notes::doc::BlockKind::Topic);
         notes::apply_edit(&mut doc, &edit)?;
-        self.deps.db.save_notes(meeting_id, &doc, &status, used, cap)?;
+        self.deps.db.save_notes(meeting_id, &doc, &status, used, cap).map_err(UserError::db_write)?;
         // a renamed, added or deleted Topic block is a renamed, added or deleted chapter of the saved meeting
         let chapters = crate::live_notes::chapters::chapters_of(&doc, meeting_id, true);
         if had_topics || !chapters.is_empty() {
@@ -623,7 +655,7 @@ impl LiveRuntimes {
 
     // ---------------------------------------------------------------- brief
 
-    pub fn brief_start(&self, meeting_id: &str) -> Result<(), String> {
+    pub fn brief_start(&self, meeting_id: &str) -> Result<(), UserError> {
         self.require_live(meeting_id)?;
         let settings = {
             let g = self.inner.lock().unwrap();
@@ -635,10 +667,10 @@ impl LiveRuntimes {
             }
             g.brief.clone()
         };
-        let mut scope = self.deps.db.scope_result(meeting_id).map_err(|e| format!("The brief cannot start: {e}"))?;
+        let mut scope = self.deps.db.scope_result(meeting_id).map_err(|e| UserError::because("live.briefCannotStart", e))?;
         scope.generation = (self.deps.generation)(meeting_id, true);
         if !scope.brief_enabled {
-            return Err("The brief is off in this workspace".into());
+            return Err(UserError::new("live.briefOff"));
         }
         let on_exit = self.exit_closure();
         let still: Arc<dyn Fn(&LiveScope) -> bool + Send + Sync> = Arc::new(move |s: &LiveScope| s.brief_enabled);
@@ -676,7 +708,7 @@ impl LiveRuntimes {
     }
 
     /// "Refresh": never a silent no-op (it starts the brief when it may, or says why not).
-    pub fn brief_refresh(&self, meeting_id: &str) -> Result<(), String> {
+    pub fn brief_refresh(&self, meeting_id: &str) -> Result<(), UserError> {
         if !self.brief_alive(meeting_id) {
             self.brief_start(meeting_id)?;
         }
@@ -684,15 +716,15 @@ impl LiveRuntimes {
         Ok(())
     }
 
-    pub fn brief_pause(&self, meeting_id: &str) -> Result<(), String> {
+    pub fn brief_pause(&self, meeting_id: &str) -> Result<(), UserError> {
         if !self.brief_alive(meeting_id) {
-            return Err("The brief is not running in this meeting".into());
+            return Err(UserError::new("live.briefNotRunning"));
         }
         self.brief_cmd(meeting_id, BriefCmd::Pause);
         Ok(())
     }
 
-    pub fn brief_resume(&self, meeting_id: &str) -> Result<(), String> {
+    pub fn brief_resume(&self, meeting_id: &str) -> Result<(), UserError> {
         if self.brief_alive(meeting_id) {
             self.brief_cmd(meeting_id, BriefCmd::TryAgain);
             self.brief_cmd(meeting_id, BriefCmd::Resume);
@@ -702,9 +734,9 @@ impl LiveRuntimes {
         }
     }
 
-    pub fn brief_continue(&self, meeting_id: &str) -> Result<(), String> {
+    pub fn brief_continue(&self, meeting_id: &str) -> Result<(), UserError> {
         if !self.brief_alive(meeting_id) {
-            return Err("The brief is not running in this meeting".into());
+            return Err(UserError::new("live.briefNotRunning"));
         }
         self.brief_cmd(meeting_id, BriefCmd::KeepGoing);
         Ok(())
@@ -723,9 +755,9 @@ impl LiveRuntimes {
         let settings = self.brief_settings();
         let stored = self.deps.db.load_brief(meeting_id);
         let reason = match self.deps.db.scope_result(meeting_id) {
-            Ok(s) if !s.brief_enabled => Some("The brief is off in this workspace".to_string()),
+            Ok(s) if !s.brief_enabled => Some(UserError::new("live.briefOff")),
             Ok(_) => None,
-            Err(e) => Some(format!("The brief cannot run: {e}")),
+            Err(e) => Some(UserError::because("live.briefCannotRun", e)),
         };
         let (status, used, cap) = stored.as_ref().map(|s| (Some(s.status.clone()), s.tokens_used, s.cap)).unwrap_or((None, 0, settings.cap));
         let model = self.model_label(&llm::Selection { provider: settings.provider.clone(), model: settings.model.clone(), effort: settings.effort.clone() });
@@ -793,7 +825,7 @@ impl LiveRuntimes {
             (self.deps.close_sessions)(meeting_id.to_string());
         }
         // memory suggestions come only after the meeting, and only where the workspace asked for them
-        memory::auto_suggest_after(Arc::new(self.deps.clone()), meeting_id.to_string(), Duration::from_secs(5));
+        memory::auto_suggest_after(Arc::new(self.deps.clone()), meeting_id.to_string(), AUTO_AI_GRACE);
         if scope_meeting {
             // "This meeting" ends with the meeting: off for the next one (running actors are left alone).
             let mut g = self.inner.lock().unwrap();

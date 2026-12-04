@@ -4,7 +4,8 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { addFilesToWorkspace, supportedPaths } from "../workspace/addMaterial";
 import { cn } from "../lib/utils";
 import { useWorkspaceStore } from "../stores/workspaceStore";
-import { InfoTip } from "../ui";
+import { HelpTip } from "../ui";
+import i18n, { useT } from "../i18n";
 
 /** `paths`: what is being dragged over the window (Tauri says so when the drag enters it). */
 type DragState = { dragging: boolean; paths: string[] };
@@ -62,12 +63,31 @@ export function useTauriFileDrop(
   return { dragging, paths };
 }
 
+/**
+ * What to do about the first file that could not be read, when the backend's
+ * error is one we know (by its code).
+ */
+function failureHint(first?: string | FirstFailure): string | null {
+  // A plain string has no code, so no hint: the hints follow the code of the error, never its English text.
+  if (!first || typeof first === "string") return null;
+  if (first.code === "app.busy") return i18n.t("context:context.upload.restartHint");
+  if (first.code === "library.parserStopped" && first.kind === "PDF") return i18n.t("context:context.upload.pdfHint");
+  return null;
+}
+
+/** The first file that could not be read: its text and, when the backend sent one, its code (see `AddResult`). */
+type FirstFailure = { error?: string; code?: string; kind?: string };
+
 /** Says what a drop or a pick did, in one line (null when nothing needs saying). */
-export function describeAdd(added: number, failed: number, skipped: number): string | null {
+export function describeAdd(added: number, failed: number, skipped: number, firstError?: string | FirstFailure): string | null {
   const parts: string[] = [];
-  if (failed > 0) parts.push(`${failed} couldn't be read`);
-  if (skipped > 0) parts.push(`${skipped} ${skipped === 1 ? "isn't" : "aren't"} a PDF, text, Markdown or Word file`);
-  return parts.length ? parts.join(", ") + "." : added > 0 ? null : "Nothing was added.";
+  if (failed > 0) parts.push(i18n.t("context:context.upload.failed", { count: failed }));
+  if (skipped > 0) parts.push(i18n.t("context:context.upload.skipped", { count: skipped }));
+  if (parts.length === 0) return added > 0 ? null : i18n.t("context:context.upload.nothingAdded");
+  const text = parts.length === 2 ? i18n.t("context:context.upload.pair", { first: parts[0], second: parts[1] }) : parts[0];
+  const summary = i18n.t("context:context.upload.sentence", { text });
+  const hint = failed > 0 ? failureHint(firstError) : null;
+  return hint ? i18n.t("context:context.upload.withHint", { summary, hint }) : summary;
 }
 
 /**
@@ -76,6 +96,7 @@ export function describeAdd(added: number, failed: number, skipped: number): str
  * (see `useTauriFileDrop`, wired where the window's content lives).
  */
 export function FileUpload({ workspaceId: given, className, compact = false }: { workspaceId?: string; className?: string; compact?: boolean }) {
+  const t = useT("context");
   const openId = useWorkspaceStore((s) => s.openId);
   const workspaceId = given ?? openId;
   const [busy, setBusy] = useState(false);
@@ -86,20 +107,20 @@ export function FileUpload({ workspaceId: given, className, compact = false }: {
     try {
       const selected = await open({
         multiple: true,
-        filters: [{ name: "Context files", extensions: ["pdf", "txt", "md", "docx"] }],
+        filters: [{ name: t("context.upload.filterName"), extensions: ["pdf", "txt", "md", "docx"] }],
       });
       if (!selected) return;
       const paths = Array.isArray(selected) ? selected : [selected];
       const { ok, skipped } = supportedPaths(paths);
       setBusy(true);
       const result = await addFilesToWorkspace(ok, workspaceId);
-      setMessage(describeAdd(result.added, result.failed.length, skipped.length) ?? (result.failed[0]?.error ?? null));
+      setMessage(describeAdd(result.added, result.failed.length, skipped.length, result.failed[0]));
     } catch (e) {
       setMessage(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
-  }, [workspaceId]);
+  }, [workspaceId, t]);
 
   useEffect(() => {
     if (!message) return;
@@ -107,7 +128,7 @@ export function FileUpload({ workspaceId: given, className, compact = false }: {
     return () => clearTimeout(t);
   }, [message]);
 
-  const hint = "PDF, text, Markdown or Word. You can also drop them on this window.";
+  const hint = t("context.upload.hint");
   return (
     <div className={cn("w-full", className)}>
       <div className={compact ? "flex items-center gap-1" : undefined}>
@@ -123,11 +144,11 @@ export function FileUpload({ workspaceId: given, className, compact = false }: {
         >
           {busy ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" /> : <FilePlus2 className="h-4 w-4 shrink-0" aria-hidden="true" />}
           <span className="min-w-0">
-            <span className="block font-medium text-foreground">{busy ? "Adding files" : "Choose files"}</span>
+            <span className="block font-medium text-foreground">{busy ? t("context.upload.adding") : t("context.upload.choose")}</span>
             {!compact && <span className="ui-meta block">{hint}</span>}
           </span>
         </button>
-        {compact && <InfoTip label="About adding files">{hint}</InfoTip>}
+        {compact && <HelpTip label={t("context.upload.aboutAdding")}>{hint}</HelpTip>}
       </div>
       {message && (
         <p role="status" className="ui-meta mt-1.5 text-muted-foreground">

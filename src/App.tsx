@@ -21,6 +21,7 @@ import {
   preloadForWindow,
 } from "./lazyViews";
 import { showToast } from "./stores/toastStore";
+import i18n, { useT } from "./i18n";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { UpdateReadyToast } from "./components/UpdateToast";
 import { StoreRecoveryNotice } from "./components/StoreRecoveryNotice";
@@ -50,6 +51,7 @@ import { logToFile } from "./lib/logger";
 import { shouldToastMaterial } from "./workspace/materialNotice";
 import { noteVocabularyDropped } from "./lib/vocabularyNotice";
 import { emitOverlayMeetingReady, onWorkspaceMaterialUnavailable, onAudioCaptureStatus, onAudioCaptureStopped, onCaptureWarning, onSTTVocabularyDropped, onOverlayMeetingReady, onStealthModeChanged, onMeetingTitleChanged } from "./lib/events";
+import { backendTextNow } from "./lib/backendMessage";
 import { usePostMeeting } from "./hooks/usePostMeeting";
 import { useLiveMeetingTitle } from "./hooks/useLiveMeetingTitle";
 import { usePostMeetingNotice } from "./hooks/usePostMeetingNotice";
@@ -64,6 +66,7 @@ preloadForWindow();
 const Quiet = ({ children }: { children: React.ReactNode }) => <Suspense fallback={null}>{children}</Suspense>;
 
 function App() {
+  const t = useT("app");
   const currentView = useMeetingStore((s) => s.currentView);
   const isDemoActive = useDemoStore((s) => s.isDemoActive);
   const pickerOpen = useDemoStore((s) => s.pickerOpen);
@@ -267,7 +270,7 @@ function App() {
     let gone = false;
     onWorkspaceMaterialUnavailable((e) => {
       const running = !!useMeetingStore.getState().activeMeeting;
-      if (shouldToastMaterial(windowLabel, running, e.meeting_id)) showToast(e.message, "warning");
+      if (shouldToastMaterial(windowLabel, running, e.meeting_id)) showToast(backendTextNow(e), "warning");
     })
       .then((fn) => (gone ? fn() : (unlisten = fn)))
       .catch(() => {});
@@ -411,7 +414,7 @@ function App() {
       useMeetingStore.getState().endMeetingFlow({ everyWindow: true }).catch((err) => {
         console.error("[App] Tray stop meeting failed:", err);
         // The meeting stays open (e.g. transcript lines not saved yet): say why.
-        showToast(err instanceof Error ? err.message : "Couldn't end meeting", "error");
+        showToast(err instanceof Error ? err.message : i18n.t("app:app.couldntEndMeeting"), "error");
       });
     }).then((unlisten) => unlisteners.push(unlisten));
 
@@ -441,8 +444,9 @@ function App() {
       }).catch(() => {});
     }).then((unlisten) => unlisteners.push(unlisten));
 
-    onCaptureWarning((message) => {
-      showToast(message, "warning");
+    onCaptureWarning((warning) => {
+      // A warning of the backend has a code the window translates; the others are text the windows made.
+      showToast(backendTextNow(warning), "warning");
     }).then((unlisten) => unlisteners.push(unlisten));
 
     onSTTVocabularyDropped(() => noteVocabularyDropped()).then((unlisten) => unlisteners.push(unlisten));
@@ -480,7 +484,7 @@ function App() {
             <div className="h-8 w-8 rounded-xl bg-primary/10 flex items-center justify-center">
               <div className="h-3 w-3 rounded-full bg-primary/40 animate-pulse" />
             </div>
-            <div className="text-sm text-muted-foreground">Starting NexQ...</div>
+            <div className="text-sm text-muted-foreground">{t("app.starting")}</div>
           </div>
         )}
       </div>
@@ -496,9 +500,9 @@ function App() {
   if (isOverlayWindow) {
     return (
       <div className="h-screen w-screen overflow-hidden bg-transparent text-foreground">
-        <ErrorBoundary fallbackMessage="NexQ encountered an error">
+        <ErrorBoundary fallbackMessage={t("app.errorApp")}>
           {currentView === "overlay" && (
-            <ErrorBoundary fallbackMessage="Failed to load overlay">
+            <ErrorBoundary fallbackMessage={t("app.errorOverlay")}>
               {/* key on the meeting id → remounts overlay UI per meeting so local
                   state (open panels, tabs, layout mode) does not carry over */}
               <Quiet>
@@ -526,30 +530,30 @@ function App() {
 
   return (
     <div className={`h-screen w-screen overflow-hidden text-foreground ${resolvedView === "overlay" ? "bg-transparent" : "bg-background"}`}>
-      <ErrorBoundary fallbackMessage="NexQ encountered an error">
+      <ErrorBoundary fallbackMessage={t("app.errorApp")}>
         {resolvedView === "overlay" && isDemoActive && (
-          <ErrorBoundary fallbackMessage="Failed to load overlay">
+          <ErrorBoundary fallbackMessage={t("app.errorOverlay")}>
             <Quiet>
               <OverlayLayout key={activeMeetingId || "no-meeting"} />
             </Quiet>
           </ErrorBoundary>
         )}
         {(resolvedView === "launcher" || (resolvedView === "overlay" && !isDemoActive)) && (
-          <ErrorBoundary fallbackMessage="Failed to load launcher">
+          <ErrorBoundary fallbackMessage={t("app.errorLauncher")}>
             <Quiet>
               <LauncherView />
             </Quiet>
           </ErrorBoundary>
         )}
         {resolvedView === "wizard" && (
-          <ErrorBoundary fallbackMessage="Failed to load setup wizard">
+          <ErrorBoundary fallbackMessage={t("app.errorWizard")}>
             <Quiet>
               <FirstRunWizard />
             </Quiet>
           </ErrorBoundary>
         )}
         {resolvedView === "settings" && (
-          <ErrorBoundary fallbackMessage="Failed to load settings">
+          <ErrorBoundary fallbackMessage={t("app.errorSettings")}>
             <Quiet>
               <SettingsOverlay />
             </Quiet>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { CliAgentKind, ClaudeModelInfo, ModelInfo, WorkspaceChat } from "../lib/types";
+import type { CliAgentKind, ClaudeModelInfo, ContextMode, ModelInfo, WorkspaceChat } from "../lib/types";
 import { CLI_AGENTS, cliAgentInfo, cliEffectiveEffort, cliModelLabel, isCliAgent, resolveListedModel } from "../lib/cliAgents";
 import { STATIC_CLAUDE_MODELS, findClaudeModel } from "../lib/claudeModels";
 import { isOutdated } from "../lib/agentUsage";
@@ -8,18 +8,31 @@ import { useConfigStore } from "../stores/configStore";
 import { useAgentStore } from "../stores/agentStore";
 import { PROVIDER_LABELS, providerLabel } from "./labels";
 import { plainError } from "../lib/plainError";
+import i18n from "../i18n";
 
 export type ProviderGroup = "subscription" | "cloud" | "local";
-/** What an answer can use: folders and tools (CLI agents) or only the passages found for it. */
-export type Capability = "tools" | "passages";
+/**
+ * What an answer can use. "tools": a subscription agent reads meetings, folders and tools itself.
+ * "ask": an API or local model that can call tools asks NexQ for more of the meetings and files.
+ * "passages": any other model gets a package of passages found by search.
+ */
+export type Capability = "tools" | "ask" | "passages";
 
+// Getters: read when drawn, so a language switch shows in the next render.
 export const CAPABILITY_TEXT: Record<Capability, string> = {
-  tools: "Reads folders and tools",
-  passages: "Uses found passages",
+  get tools() {
+    return i18n.t("app:models.capability.tools");
+  },
+  get ask() {
+    return i18n.t("app:models.capability.ask");
+  },
+  get passages() {
+    return i18n.t("app:models.capability.passages");
+  },
 };
 
 /** Said where Codex, Antigravity and OpenCode are offered: they can't ask before a tool runs yet. */
-export const TOOLS_OFF_TEXT = "Tools that change things are off with this version";
+export const toolsOffText = (): string => i18n.t("app:models.toolsOff");
 
 const GROUP_OF: Record<string, ProviderGroup> = {
   ollama: "local",
@@ -44,15 +57,27 @@ const GROUP_OF: Record<string, ProviderGroup> = {
 export const isLlmApiProvider = (provider: string): boolean => provider in GROUP_OF && !isCliAgent(provider) && provider !== "custom";
 
 export const GROUP_NAMES: Record<ProviderGroup, string> = {
-  subscription: "Subscriptions",
-  cloud: "Cloud",
-  local: "On this computer",
+  get subscription() {
+    return i18n.t("app:models.group.subscription");
+  },
+  get cloud() {
+    return i18n.t("app:models.group.cloud");
+  },
+  get local() {
+    return i18n.t("app:models.group.local");
+  },
 };
 
 const EMBEDDING = ["embed", "all-minilm", "nomic-embed", "bge-", "text-embedding", "snowflake-arctic", "jina-embedding"];
 
 export { PROVIDER_LABELS, providerLabel };
-export const capabilityOf = (provider: string): Capability => (isCliAgent(provider) ? "tools" : "passages");
+/** The API and local providers whose models can call tools (the chat then lets them ask for more). */
+const TOOL_CALLING_PROVIDERS = new Set(["anthropic", "openai", "groq", "openrouter", "lm_studio", "custom", "ollama"]);
+export const capabilityOf = (provider: string): Capability =>
+  isCliAgent(provider) ? "tools" : TOOL_CALLING_PROVIDERS.has(provider) ? "ask" : "passages";
+
+/** What an answer of a model of this kind does to find its material, before a report says so (`ContextReport.mode`). */
+export const modeOfCapability = (cap: Capability): ContextMode => (cap === "tools" ? "agent" : cap === "ask" ? "tools" : "rewrite");
 
 export interface ModelChoice {
   provider: string;
@@ -102,7 +127,7 @@ async function loadApi(provider: string): Promise<void> {
         .map((m) => ({ provider, model: m.id, label: m.name || m.id, efforts: [], window: m.context_window ?? null }));
       apiCache.set(provider, { at: Date.now(), models, error: null });
     } catch (e) {
-      apiCache.set(provider, { at: Date.now(), models: [], error: plainError(e, "The list of models could not be read.") });
+      apiCache.set(provider, { at: Date.now(), models: [], error: plainError(e, i18n.t("app:models.listFailed")) });
     } finally {
       inflight.delete(provider);
     }
@@ -135,7 +160,7 @@ function cliSection(kind: CliAgentKind, listed: ClaudeModelInfo[] | undefined, c
     models.push({
       provider: kind,
       model: currentModel ?? "",
-      label: currentModel ? cliModelLabel(kind, currentModel) : "Default",
+      label: currentModel ? cliModelLabel(kind, currentModel) : i18n.t("app:models.defaultModel"),
       efforts: [],
       window: null,
     });

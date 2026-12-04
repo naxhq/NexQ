@@ -1,0 +1,126 @@
+{
+  "wer": {
+    "term": "Word error rate (WER)",
+    "body": "The share of words an engine gets wrong on a test recording. Lower is better: 5% means about 1 word in 20 is wrong."
+  },
+  "cer": {
+    "term": "Character error rate (CER)",
+    "body": "Like word error rate, but counted in characters. It is used for languages such as Chinese and Japanese, where words are not separated by spaces."
+  },
+  "speed": {
+    "term": "Speed (RTF)",
+    "body": "How long the engine takes compared with the audio. 0.2 means one minute of audio takes about 12 seconds; anything under 1.0 keeps up with a live meeting."
+  },
+  "liveVsFiles": {
+    "term": "Live and Files only",
+    "body": "A live model follows a meeting as it happens. A Files only model reads a finished recording, so use it for imports and Transcribe again."
+  },
+  "partialFinal": {
+    "term": "Partial and final text",
+    "body": "Partial text is the engine's first guess while you are still talking, and it can change. Final text is settled once the engine hears a pause."
+  },
+  "latency": {
+    "term": "Latency",
+    "body": "The delay between someone speaking and the words showing up. Lower is better for live answers."
+  },
+  "vad": {
+    "term": "Voice activity detection (VAD)",
+    "body": "Finds the parts of the audio where someone is speaking and skips silence and noise. It saves work, and it can cut off a very quiet word."
+  },
+  "tellingSpeakersApart": {
+    "term": "Telling speakers apart",
+    "body": "Labels each voice on the other side as Speaker 1, Speaker 2 and so on, and you can rename them. Your own voice is always You."
+  },
+  "keyterm": {
+    "term": "Keyterm",
+    "body": "A word or name you ask the speech engine to listen for, such as a product or a colleague's name. It helps the engine spell it right."
+  },
+  "vocabulary": {
+    "term": "Vocabulary",
+    "body": "Your list of names and jargon that speech recognition keeps getting wrong. NexQ sends it to every engine that can use it, and to the AI."
+  },
+  "soundFromThisPc": {
+    "term": "Sound from this PC",
+    "body": "Everything your PC plays through its speakers or headphones, which is how NexQ hears the other side of a call. Your microphone is separate."
+  },
+  "echoCancellation": {
+    "term": "Echo cancellation",
+    "body": "Removes the sound from your speakers out of your microphone, so the other side is not heard twice. It matters most when you do not wear headphones."
+  },
+  "int8": {
+    "term": "int8",
+    "body": "A compressed version of a model that is smaller and faster. It is usually a hair less accurate than the full-size one."
+  },
+  "memoryPerSide": {
+    "term": "Memory per side",
+    "body": "How much memory the model uses for each side that runs it. If You and Them both use it, expect to need twice as much."
+  },
+  "onPcVsOnline": {
+    "term": "On this PC and online",
+    "body": "On this PC means your audio never leaves your computer. Online means it is sent to the company that runs the service."
+  },
+  "stt": {
+    "term": "Speech to text (STT)",
+    "body": "The engine that turns what people say into written words. NexQ uses one for You and one for Them."
+  },
+  "llm": {
+    "term": "AI model (LLM)",
+    "body": "The large language model that writes answers, summaries and notes. You choose which one NexQ talks to."
+  },
+  "rag": {
+    "term": "Your documents",
+    "body": "Files you add so the AI can look things up in them while it answers. NexQ searches them on this PC and sends only the matching parts."
+  },
+  "embeddings": {
+    "term": "Embeddings",
+    "body": "A number code for the meaning of a piece of text, made on this PC. It lets NexQ find the parts of your documents that fit a question."
+  },
+  "mcp": {
+    "term": "MCP",
+    "body": "A standard way for AI apps to connect to tools and data. NexQ can share your meetings with an AI app that supports it."
+  },
+  "cliAgent": {
+    "term": "CLI agent",
+    "body": "An AI app you installed that runs in a command window, such as Claude Code. NexQ asks it for answers using your own login."
+  },
+  "workspace": {
+    "term": "Workspace",
+    "body": "A folder for one project or topic. It keeps its meetings, notes, documents and vocabulary together."
+  },
+  "transcriptVersion": {
+    "term": "Transcript version",
+    "body": "One saved copy of a meeting's transcript. Transcribing again makes a new version and leaves the old one as it was."
+  },
+  "editedLines": {
+    "term": "Edited lines",
+    "body": "Lines you changed by hand. NexQ keeps your edit, and you can show the original or restore it."
+  },
+  "retention": {
+    "term": "Retention",
+    "body": "How long NexQ keeps recordings and transcripts before it removes them. The meeting itself, with its title and summary, stays unless you choose to delete the whole meeting."
+  },
+  "proxy": {
+    "term": "Proxy",
+    "body": "A server your network uses to reach the internet. Set one only if your work or school network requires it."
+  },
+  "icsFeed": {
+    "term": "ICS feed",
+    "body": "A private web address that lists your calendar events. NexQ reads it to show your next meeting and cannot change your calendar."
+  },
+  "hideFromScreenShare": {
+    "term": "Hide from screen share",
+    "body": "Keeps NexQ's windows out of screen sharing and recordings. You still see them."
+  },
+  "splitRecording": {
+    "term": "Split recording",
+    "body": "Saves your voice and the other side on separate channels in the recording, so they stay apart when you play it or transcribe it again."
+  },
+  "librispeechFleurs": {
+    "term": "LibriSpeech and FLEURS",
+    "body": "Public sets of test recordings that engines are scored on. LibriSpeech is English audiobooks; FLEURS covers many languages."
+  },
+  "tokens": {
+    "term": "Tokens",
+    "body": "The small pieces of text an AI model reads and writes, roughly three quarters of a word each. Providers count and charge by them."
+  }
+}

@@ -24,9 +24,10 @@ use symphonia::core::probe::Hint;
 
 use crate::audio::recording_format::{OpusHead, SAMPLE_RATE};
 use crate::audio::resampler::StreamResampler;
+use crate::user_error::UserError;
 
-/// What NexQ reads, for the message when it can not read a file.
-pub const SUPPORTED_FORMATS: &str = "WAV, MP3, AAC/M4A, ALAC, FLAC, Ogg Vorbis and Opus, and the audio of MP4, MKV and WebM video";
+/// What NexQ reads, for the message when it can not read a file (a list: the sentence around it is the catalog's).
+pub const SUPPORTED_FORMATS: &str = "WAV, MP3, AAC/M4A, ALAC, FLAC, Ogg Vorbis, Opus, MP4, MKV, WebM";
 
 /// Extensions the file picker and the drop target accept as media (audio or video).
 pub const MEDIA_EXTENSIONS: &[&str] = &[
@@ -41,24 +42,18 @@ pub const MAX_DURATION_SECS: u64 = 6 * 3600;
 const MAX_OPUS_FRAME: usize = 1920;
 
 /// Why a file could not be read.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum DecodeError {
     /// The user cancelled.
     Cancelled,
-    /// A reason to show.
-    Failed(String),
+    /// A reason to show (a coded message the window translates).
+    Failed(UserError),
 }
 
-impl DecodeError {
-    fn failed(message: impl Into<String>) -> Self {
-        DecodeError::Failed(message.into())
-    }
-}
-
-impl From<DecodeError> for String {
+impl From<DecodeError> for UserError {
     fn from(e: DecodeError) -> Self {
         match e {
-            DecodeError::Cancelled => "Cancelled".to_string(),
+            DecodeError::Cancelled => UserError::raw("Cancelled"),
             DecodeError::Failed(m) => m,
         }
     }
@@ -96,7 +91,12 @@ pub struct DecodedAudio {
 pub type OnProgress<'a> = &'a mut dyn FnMut(Option<f64>) -> bool;
 
 fn unsupported_codec(name: &str) -> DecodeError {
-    DecodeError::failed(format!("NexQ can not read {name} audio yet. It reads {SUPPORTED_FORMATS}."))
+    // `describe_codec` says "an unknown" or "an unrecognized" for a codec it has no name for.
+    if name.starts_with("an ") {
+        DecodeError::Failed(UserError::new("import.codecUnknown").with("formats", SUPPORTED_FORMATS))
+    } else {
+        DecodeError::Failed(UserError::new("import.codecUnsupported").with("codec", name).with("formats", SUPPORTED_FORMATS))
+    }
 }
 
 fn codec_name(codec: symphonia::core::codecs::CodecType) -> String {
@@ -141,7 +141,7 @@ struct Opened {
 }
 
 fn open(path: &Path) -> Result<Opened, DecodeError> {
-    let file = File::open(path).map_err(|e| DecodeError::failed(format!("Could not open the file: {e}")))?;
+    let file = File::open(path).map_err(|e| DecodeError::Failed(UserError::because("import.cannotReadFile", e)))?;
     let stream = MediaSourceStream::new(Box::new(file), Default::default());
     let mut hint = Hint::new();
     if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
@@ -150,8 +150,8 @@ fn open(path: &Path) -> Result<Opened, DecodeError> {
     let mut probed = symphonia::default::get_probe()
         .format(&hint, stream, &FormatOptions { enable_gapless: true, ..FormatOptions::default() }, &MetadataOptions::default())
         .map_err(|e| match e {
-            SymError::Unsupported(_) => DecodeError::failed(format!("NexQ does not recognize this file. It reads {SUPPORTED_FORMATS}.")),
-            other => DecodeError::failed(format!("Could not read the file: {other}")),
+            SymError::Unsupported(_) => DecodeError::Failed(UserError::new("import.notRecognized").with("formats", SUPPORTED_FORMATS)),
+            other => DecodeError::Failed(UserError::because("import.cannotReadFile", other)),
         })?;
     let mut tags_date = None;
     if let Some(meta) = probed.metadata.get() {
@@ -277,16 +277,16 @@ fn pick_track(format: &dyn FormatReader) -> Result<(u32, CodecParameters, bool),
     let audio = tracks
         .iter()
         .find(|t| t.codec_params.sample_rate.is_some() || t.codec_params.channels.is_some())
-        .ok_or_else(|| DecodeError::failed("There is no audio in this file."))?;
+        .ok_or_else(|| DecodeError::Failed(UserError::new("import.noAudioTrack")))?;
     let has_video = tracks.len() > 1;
     Ok((audio.id, audio.codec_params.clone(), has_video))
 }
 
 /// Reads what the dialog shows about a file, without decoding it.
 pub fn probe(path: &Path) -> Result<MediaInfo, DecodeError> {
-    let meta = std::fs::metadata(path).map_err(|e| DecodeError::failed(format!("Could not open the file: {e}")))?;
+    let meta = std::fs::metadata(path).map_err(|e| DecodeError::Failed(UserError::because("import.cannotReadFile", e)))?;
     if !meta.is_file() {
-        return Err(DecodeError::failed("That is not a file."));
+        return Err(DecodeError::Failed(UserError::new("import.notAFile")));
     }
     let opened = open(path)?;
     let (_, params, has_video) = pick_track(opened.format.as_ref())?;
@@ -325,13 +325,13 @@ struct OpusPackets {
 
 impl OpusPackets {
     fn new(extra_data: &[u8]) -> Result<Self, DecodeError> {
-        let head = OpusHead::parse(extra_data).map_err(|e| DecodeError::failed(format!("This Opus audio can not be read: {e}")))?;
+        let head = OpusHead::parse(extra_data).map_err(|e| DecodeError::Failed(UserError::because("import.opusUnreadable", e)))?;
         let mut error = 0i32;
         let decoder = unsafe {
             opus_multistream_decoder_create(SAMPLE_RATE as i32, head.channels as i32, head.streams as i32, head.coupled as i32, head.mapping.as_ptr(), &mut error)
         };
         if decoder.is_null() || error != OPUS_OK as i32 {
-            return Err(DecodeError::failed(format!("Could not start the Opus decoder (error {error})")));
+            return Err(DecodeError::Failed(UserError::because("import.opusDecoder", format!("error {error}"))));
         }
         Ok(Self {
             decoder,
@@ -352,7 +352,7 @@ impl OpusPackets {
     fn decode(&mut self, packet: &[u8]) -> Result<Vec<i16>, DecodeError> {
         let got = unsafe { opus_multistream_decode(self.decoder, packet.as_ptr(), packet.len() as i32, self.frame.as_mut_ptr(), MAX_OPUS_FRAME as i32, 0) };
         if got < 0 {
-            return Err(DecodeError::failed(format!("Opus decode error {got}")));
+            return Err(DecodeError::Failed(UserError::because("import.opusDecoder", format!("error {got}"))));
         }
         let mut out = self.frame[..got as usize * self.channels].to_vec();
         if self.skip > 0 {
@@ -392,7 +392,7 @@ impl Sink {
         let converted = self.resampler.process(interleaved);
         self.out.extend_from_slice(&converted);
         if self.out.len() > self.limit {
-            return Err(DecodeError::failed(format!("This recording is longer than {} hours, which is more than NexQ takes in at once.", MAX_DURATION_SECS / 3600)));
+            return Err(DecodeError::Failed(UserError::new("import.tooLong").with("hours", MAX_DURATION_SECS / 3600)));
         }
         Ok(())
     }
@@ -413,7 +413,7 @@ pub fn decode_file(path: &Path, on_progress: OnProgress<'_>) -> Result<DecodedAu
     let mut opus = None;
     let mut sink;
     if is_opus {
-        let extra = params.extra_data.as_deref().ok_or_else(|| DecodeError::failed("This Opus audio has no header."))?;
+        let extra = params.extra_data.as_deref().ok_or_else(|| DecodeError::Failed(UserError::new("import.opusNoHeader")))?;
         let packets = OpusPackets::new(extra)?;
         sink = Sink::new(SAMPLE_RATE, packets.channels as u16, expected);
         opus = Some(packets);
@@ -447,7 +447,7 @@ pub fn decode_file(path: &Path, on_progress: OnProgress<'_>) -> Result<DecodedAu
             Err(e) => {
                 // A file cut short ends where it ends: keep what was read.
                 if sink.out.is_empty() {
-                    return Err(DecodeError::failed(format!("Could not read the file: {e}")));
+                    return Err(DecodeError::Failed(UserError::because("import.cannotReadFile", e)));
                 }
                 log::warn!("import: the file ended with an error after {} samples: {e}", sink.out.len());
                 break;
@@ -477,7 +477,7 @@ pub fn decode_file(path: &Path, on_progress: OnProgress<'_>) -> Result<DecodedAu
                     sink.push(buf.samples())?;
                 }
                 Err(SymError::DecodeError(_)) | Err(SymError::IoError(_)) => continue, // a damaged packet
-                Err(e) => return Err(DecodeError::failed(format!("Could not decode the audio: {e}"))),
+                Err(e) => return Err(DecodeError::Failed(UserError::because("import.decodeFailed", e))),
             }
         }
 
@@ -496,7 +496,7 @@ pub fn decode_file(path: &Path, on_progress: OnProgress<'_>) -> Result<DecodedAu
     }
     let duration_ms = sink.out.len() as u64 * 1000 / SAMPLE_RATE as u64;
     if sink.out.is_empty() {
-        return Err(DecodeError::failed("There is no sound in this file."));
+        return Err(DecodeError::Failed(UserError::new("import.noSound")));
     }
     Ok(DecodedAudio { samples: sink.out, duration_ms })
 }

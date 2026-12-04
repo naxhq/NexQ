@@ -1,0 +1,73 @@
+{
+  "subtitle": "Deja que Claude, Cursor, Codex y otros lean tus reuniones",
+  "intro": "Claude, Cursor, Codex y OpenCode pueden buscar en tus reuniones, leer resúmenes y leer transcripciones, incluso con NexQ cerrado. Solo leen; NexQ no cambia nada.",
+  "dataFlow": "Las aplicaciones que conectes envían lo que leen a su propio servicio de IA.",
+  "loading": "Cargando…",
+  "access": {
+    "section": "Permitir que otras aplicaciones de IA lean tus reuniones",
+    "label": "Permitir que otras aplicaciones de IA lean tus reuniones",
+    "description": "Desactivado hasta que lo actives. Mientras lo está, esas aplicaciones reciben un error que explica cómo activarlo.",
+    "help": "Permite que Claude, Cursor, Codex y OpenCode busquen y lean tus reuniones a través del servidor de reuniones de NexQ. Solo leen.",
+    "workspaces": "Espacios de trabajo que pueden leer",
+    "workspacesGroup": "Espacios de trabajo que otras aplicaciones pueden leer",
+    "workspacesHelp": "Elige todos los espacios de trabajo o solo algunos. Las reuniones de los demás espacios de trabajo no aparecen en absoluto para estas aplicaciones.",
+    "all": "Todos los espacios de trabajo",
+    "only": "Solo estos",
+    "lastPicked": "Elige primero otro o selecciona Todos los espacios de trabajo",
+    "chipHelp": "Otras aplicaciones pueden leer un espacio de trabajo elegido. No se puede quitar el último, porque una lista vacía significaría todos los espacios de trabajo.",
+    "noteOnly": "Solo se pueden leer los espacios de trabajo elegidos. Las demás reuniones no aparecen en absoluto. Para detener todo el acceso, desactiva el interruptor.",
+    "noteAll": "Se pueden leer todos los espacios de trabajo."
+  },
+  "apps": {
+    "heading": "Agregar NexQ a una aplicación",
+    "intro": "Cada botón muestra primero el archivo y no cambia nada hasta que confirmes. Tus otras entradas se quedan como están y, antes del cambio, se guarda junto al archivo una copia con fecha.",
+    "restart": "Reinicia la aplicación después de agregar NexQ para que aplique el cambio.",
+    "state": {
+      "installed": "Agregado",
+      "different": "Apunta a otro NexQ",
+      "not_installed": "No agregado"
+    },
+    "rowHelp": "Agrega el servidor de reuniones de NexQ al archivo de configuración de esta aplicación, o lo quita de nuevo. Primero se muestra el archivo y se guarda junto a él una copia con fecha.",
+    "add": "Agregar",
+    "update": "Actualizar",
+    "remove": "Quitar",
+    "addTo": "Agregar a {{app}}",
+    "updateIn": "Actualizar {{app}}",
+    "removeFrom": "Quitar de {{app}}",
+    "addHelp": "Muestra primero el archivo de configuración. No cambia nada hasta que confirmes.",
+    "updateHelp": "La entrada de NexQ en esta aplicación inicia otro NexQ. Esto hace que apunte a este, después de que confirmes.",
+    "removeHelp": "Quita del archivo solo la entrada de NexQ, después de que confirmes. Tus otras entradas se quedan.",
+    "copyConfigFor": "Copiar configuración para {{app}}",
+    "copyConfig": "Copiar configuración",
+    "copyHelp": "Copia el JSON para que lo pegues tú en esta aplicación. No se escribe nada por ti.",
+    "copyAnyHelp": "Copia el JSON para pegarlo en cualquier aplicación que tome servidores MCP de un archivo. No se escribe nada por ti.",
+    "confirmFor": "Confirmar para {{app}}",
+    "willAdd": "NexQ se agregará a <path>{{path}}</path>{{via}}. {{fileNote}}",
+    "willRemove": "NexQ se quitará de <path>{{path}}</path>{{via}}. {{fileNote}}",
+    "viaCli": " con el propio comando de {{app}}",
+    "fileExists": "Antes se copia el archivo tal como está ahora.",
+    "fileNew": "El archivo todavía no existe y se creará.",
+    "quitClaude": "Cierra Claude Desktop (también en la bandeja) y ábrelo de nuevo.",
+    "confirmAdd": "Agregar NexQ",
+    "confirmRemove": "Quitar NexQ",
+    "confirmAddHelp": "Escribe la entrada de NexQ en el archivo mostrado arriba, después de guardar una copia con fecha.",
+    "confirmRemoveHelp": "Quita la entrada de NexQ del archivo mostrado arriba, después de guardar una copia con fecha.",
+    "cancel": "Cancelar",
+    "cancelHelp": "Cierra esto sin cambiar nada.",
+    "copyFallback": "Puedes copiar la configuración de abajo y agregarla tú."
+  },
+  "change": {
+    "alreadyHas": "{{app}} ya tiene NexQ.",
+    "didNotHave": "{{app}} no tenía NexQ.",
+    "added": "NexQ agregado a {{app}}.",
+    "removed": "NexQ quitado de {{app}}.",
+    "backup": "El archivo tal como estaba se guardó junto a él como {{backup}}."
+  },
+  "any": {
+    "heading": "Cualquier otra aplicación",
+    "intro": "Para una aplicación que toma servidores MCP de un archivo JSON, copia esto. Inicia <code>{{exe}}</code> con <code>--mcp</code>."
+  },
+  "copied": "{{what}} copiada",
+  "copiedConfig": "Configuración",
+  "copyFailed": "No se pudo copiar. Selecciona el texto y cópialo tú."
+}

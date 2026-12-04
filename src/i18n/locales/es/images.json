@@ -1,0 +1,21 @@
+{
+  "needProvider": "Las imágenes funcionan con Claude (suscripción) u OpenCode. Elige uno en Configuración > Proveedores de LLM.",
+  "blind": "Este modelo no puede ver imágenes. Elige otro modelo en Configuración > Proveedores de LLM.",
+  "drops": "OpenCode omite las imágenes cuando su modelo solo admite texto.",
+  "textOnlySuffix": " (solo texto)",
+  "tooMany_one": "Puedes adjuntar hasta {{count}} imagen",
+  "tooMany_many": "Puedes adjuntar hasta {{count}} de imágenes",
+  "tooMany_other": "Puedes adjuntar hasta {{count}} imágenes",
+  "wrongType": "Solo se pueden adjuntar imágenes PNG, JPEG, GIF y WebP",
+  "tooLarge": "Esa imagen es demasiado grande. Pega un área más pequeña.",
+  "ask": {
+    "attachPlaceholder": "Pregunta o pega una captura de pantalla",
+    "placeholder": "Pregunta sobre la reunión…",
+    "readFailed": "No se pudo leer la imagen",
+    "attached": "Imagen adjunta ({{count}} de {{max}})",
+    "removed": "Imagen quitada",
+    "group": "Imágenes adjuntas",
+    "imageN": "Imagen adjunta {{n}}",
+    "remove": "Quitar imagen {{n}}"
+  }
+}

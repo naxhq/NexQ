@@ -37,9 +37,9 @@ impl RetranscribeHost for FakeHost {
     fn vocabulary(&self, _workspace_id: Option<&str>) -> Vec<String> {
         Vec::new()
     }
-    fn provider(&self, choice: &ProviderChoice, _language: &str, _vocabulary: &[String]) -> Result<FileProvider, String> {
+    fn provider(&self, choice: &ProviderChoice, _language: &str, _vocabulary: &[String]) -> Result<FileProvider, UserError> {
         if choice.id == "no_key" {
-            return Err("Add a key in Settings first.".to_string());
+            return Err(UserError::new("import.needKey").with("service", "Deepgram"));
         }
         Ok(FileProvider::WhisperCpp { model_path: PathBuf::from(&choice.id) })
     }
@@ -237,14 +237,14 @@ fn without_a_recording_it_stops_with_a_reason_and_makes_no_version() {
     let host = FakeHost::new(split(YOU, THEM, 16_000), vec![]);
     meeting(&host, &temp("gone"), false, 0, &[]);
     let err = run(&host, "whisper_cpp", "whisper_cpp").unwrap_err();
-    assert!(matches!(&err, JobError::Failed(m) if m.contains("recording of this meeting is gone")), "{err:?}");
+    assert!(matches!(&err, JobError::Failed(m) if m.code == "retranscribe.recordingGone" && m.message.contains("recording of this meeting is gone")), "{err:?}");
     assert_eq!(versions(&host).len(), 1);
 
     // the file was deleted from disk after the meeting was saved
     let host = FakeHost::new(split(YOU, THEM, 16_000), vec![]);
     let file = meeting(&host, &temp("deleted"), true, 0, &[]);
     std::fs::remove_file(file).unwrap();
-    assert!(matches!(run(&host, "whisper_cpp", "whisper_cpp"), Err(JobError::Failed(m)) if m.contains("gone")));
+    assert!(matches!(run(&host, "whisper_cpp", "whisper_cpp"), Err(JobError::Failed(m)) if m.message.contains("gone")));
 }
 
 #[test]
@@ -252,14 +252,14 @@ fn a_provider_that_is_not_set_up_is_said_before_the_recording_is_read() {
     let host = FakeHost::new(split(YOU, THEM, 16_000), vec![]);
     meeting(&host, &temp("nokey"), true, 0, &[]);
     *host.pcm.lock().unwrap() = Err("must not be read".to_string());
-    assert_eq!(run(&host, "no_key", "no_key"), Err(JobError::Failed("Add a key in Settings first.".to_string())));
+    assert_eq!(run(&host, "no_key", "no_key"), Err(JobError::Failed(UserError::new("import.needKey").with("service", "Deepgram"))));
 }
 
 #[test]
 fn a_recording_without_speech_fails_and_leaves_the_meeting_alone() {
     let host = FakeHost::new(split(YOU, THEM, 16_000), vec![(YOU, said(vec![])), (THEM, said(vec![line(0, 100, "   ", None)]))]);
     meeting(&host, &temp("nospeech"), true, 0, &[]);
-    assert!(matches!(run(&host, "whisper_cpp", "whisper_cpp"), Err(JobError::Failed(m)) if m.contains("No speech")));
+    assert!(matches!(run(&host, "whisper_cpp", "whisper_cpp"), Err(JobError::Failed(m)) if m.message.contains("No speech")));
     assert_eq!(versions(&host).len(), 1);
 }
 
@@ -282,7 +282,7 @@ fn progress_only_moves_forward_and_ends_done() {
     run_retranscribe(&host, &ctx).unwrap();
     let seen = reports.lock().unwrap();
     assert!(seen.windows(2).all(|w| w[0].0 <= w[1].0 + 1e-9), "{seen:?}");
-    assert_eq!(seen.last().unwrap(), &(1.0, "Done".to_string()));
+    assert_eq!(seen.last().unwrap(), &(1.0, "job.phaseDone".to_string()));
 }
 
 #[test]

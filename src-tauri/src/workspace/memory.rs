@@ -2,6 +2,7 @@
 //! are only proposals until saved. Memory is data, never instructions, and
 //! reaches another workspace only through the scope (borrowed or General).
 
+use crate::user_error::UserError;
 use rusqlite::{params, Connection, OptionalExtension, Row};
 
 use super::scope::EffectiveScope;
@@ -9,10 +10,6 @@ use super::store::{get_workspace, now_ms, touch};
 use super::types::{MemoryCreate, MemoryItem, MemoryPatch, MemoryUpdate, MEMORY_KINDS, MEMORY_STATUSES, NOT_FOUND};
 
 const COLUMNS: &str = "id, workspace_id, kind, title, text, source_meeting, source_ms, status, created_at, updated_at, unsupported";
-
-fn err(what: &str, e: rusqlite::Error) -> String {
-    format!("{what}: {e}")
-}
 
 fn read_item(row: &Row<'_>) -> rusqlite::Result<MemoryItem> {
     Ok(MemoryItem {
@@ -30,35 +27,35 @@ fn read_item(row: &Row<'_>) -> rusqlite::Result<MemoryItem> {
     })
 }
 
-fn check_kind(kind: &str) -> Result<(), String> {
-    if MEMORY_KINDS.contains(&kind) { Ok(()) } else { Err(format!("Unknown memory kind: {kind}")) }
+fn check_kind(kind: &str) -> Result<(), UserError> {
+    if MEMORY_KINDS.contains(&kind) { Ok(()) } else { Err(UserError::internal(format!("unknown memory kind {kind}"))) }
 }
 
-fn check_status(status: &str) -> Result<(), String> {
-    if MEMORY_STATUSES.contains(&status) { Ok(()) } else { Err(format!("Unknown memory status: {status}")) }
+fn check_status(status: &str) -> Result<(), UserError> {
+    if MEMORY_STATUSES.contains(&status) { Ok(()) } else { Err(UserError::internal(format!("unknown memory status {status}"))) }
 }
 
 /// One item.
-pub fn get_memory(conn: &Connection, id: &str) -> Result<Option<MemoryItem>, String> {
+pub fn get_memory(conn: &Connection, id: &str) -> Result<Option<MemoryItem>, UserError> {
     conn.query_row(&format!("SELECT {COLUMNS} FROM workspace_memory WHERE id = ?1"), params![id], read_item)
         .optional()
-        .map_err(|e| err("Couldn't read the memory", e))
+        .map_err(UserError::db_read)
 }
 
 /// The saved and suggested items of a workspace, newest first (dismissed ones stay hidden).
-pub fn list_memory(conn: &Connection, workspace_id: &str) -> Result<Vec<MemoryItem>, String> {
+pub fn list_memory(conn: &Connection, workspace_id: &str) -> Result<Vec<MemoryItem>, UserError> {
     let mut stmt = conn
         .prepare(&format!(
             "SELECT {COLUMNS} FROM workspace_memory
              WHERE workspace_id = ?1 AND status != 'dismissed' ORDER BY updated_at DESC, id"
         ))
-        .map_err(|e| err("Couldn't read the memory", e))?;
-    let rows = stmt.query_map(params![workspace_id], read_item).map_err(|e| err("Couldn't read the memory", e))?;
-    rows.collect::<Result<Vec<_>, _>>().map_err(|e| err("Couldn't read the memory", e))
+        .map_err(UserError::db_read)?;
+    let rows = stmt.query_map(params![workspace_id], read_item).map_err(UserError::db_read)?;
+    rows.collect::<Result<Vec<_>, _>>().map_err(UserError::db_read)
 }
 
 /// Creates an item under a new id (a deleted id never comes back through here).
-pub fn create_memory(conn: &Connection, input: MemoryCreate) -> Result<MemoryItem, String> {
+pub fn create_memory(conn: &Connection, input: MemoryCreate) -> Result<MemoryItem, UserError> {
     get_workspace(conn, &input.workspace_id)?;
     check_kind(&input.kind)?;
     if let Some(m) = input.source_meeting.as_deref() {
@@ -66,13 +63,13 @@ pub fn create_memory(conn: &Connection, input: MemoryCreate) -> Result<MemoryIte
         // home, a missing meeting, an unfiled one or a missing workspace all refuse.
         match crate::workspace::store::home_of(conn, m) {
             Ok(Some(home)) if home == input.workspace_id => {}
-            _ => return Err("This meeting is not filed in this workspace".to_string()),
+            _ => return Err(UserError::new("workspace.meetingNotFiledHere")),
         }
     }
     let status = input.status.unwrap_or_else(|| "saved".to_string());
     check_status(&status)?;
     if input.text.trim().is_empty() && input.title.trim().is_empty() {
-        return Err("Write what to remember".to_string());
+        return Err(UserError::new("workspace.memoryNeedsText"));
     }
     let id = uuid::Uuid::new_v4().to_string();
     let now = now_ms();
@@ -81,15 +78,15 @@ pub fn create_memory(conn: &Connection, input: MemoryCreate) -> Result<MemoryIte
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9, ?10)",
         params![id, input.workspace_id, input.kind, crate::prompt_data::strip_hidden(input.title.trim()).trim(), crate::prompt_data::strip_hidden(input.text.trim()).trim(), input.source_meeting, input.source_ms, status, now, input.unsupported as i64],
     )
-    .map_err(|e| err("Couldn't save the memory", e))?;
+    .map_err(UserError::db_write)?;
     touch(conn, &input.workspace_id);
-    get_memory(conn, &id)?.ok_or_else(|| "The memory was not saved".to_string())
+    get_memory(conn, &id)?.ok_or_else(|| UserError::new("workspace.memoryNotSaved"))
 }
 
 /// Changes the fields present of an item that exists; a missing (forgotten)
 /// id fails with `not_found` and is never recreated.
-pub fn update_memory(conn: &Connection, id: &str, update: MemoryUpdate) -> Result<MemoryItem, String> {
-    let mut item = get_memory(conn, id)?.ok_or_else(|| NOT_FOUND.to_string())?;
+pub fn update_memory(conn: &Connection, id: &str, update: MemoryUpdate) -> Result<MemoryItem, UserError> {
+    let mut item = get_memory(conn, id)?.ok_or_else(|| UserError::from(NOT_FOUND))?;
     if let Some(kind) = update.kind {
         check_kind(&kind)?;
         item.kind = kind;
@@ -105,31 +102,31 @@ pub fn update_memory(conn: &Connection, id: &str, update: MemoryUpdate) -> Resul
         item.text = crate::prompt_data::strip_hidden(text.trim()).trim().to_string();
     }
     if item.text.is_empty() && item.title.is_empty() {
-        return Err("Write what to remember".to_string());
+        return Err(UserError::new("workspace.memoryNeedsText"));
     }
     conn.execute(
         "UPDATE workspace_memory SET kind = ?2, title = ?3, text = ?4, status = ?5, updated_at = ?6 WHERE id = ?1",
         params![id, item.kind, item.title, item.text, item.status, now_ms()],
     )
-    .map_err(|e| err("Couldn't save the memory", e))?;
+    .map_err(UserError::db_write)?;
     touch(conn, &item.workspace_id);
-    get_memory(conn, id)?.ok_or_else(|| NOT_FOUND.to_string())
+    get_memory(conn, id)?.ok_or_else(|| UserError::from(NOT_FOUND))
 }
 
 /// Forgets an item.
-pub fn delete_memory(conn: &Connection, id: &str) -> Result<(), String> {
+pub fn delete_memory(conn: &Connection, id: &str) -> Result<(), UserError> {
     conn.execute("DELETE FROM workspace_memory WHERE id = ?1", params![id])
         .map(|_| ())
-        .map_err(|e| err("Couldn't forget the memory", e))
+        .map_err(UserError::db_write)
 }
 
 /// Approves (`save`) or dismisses a suggestion, with the user's edits.
-pub fn resolve_memory(conn: &Connection, id: &str, action: &str, patch: Option<MemoryPatch>) -> Result<MemoryItem, String> {
-    let mut item = get_memory(conn, id)?.ok_or_else(|| NOT_FOUND.to_string())?;
+pub fn resolve_memory(conn: &Connection, id: &str, action: &str, patch: Option<MemoryPatch>) -> Result<MemoryItem, UserError> {
+    let mut item = get_memory(conn, id)?.ok_or_else(|| UserError::from(NOT_FOUND))?;
     let status = match action {
         "save" => "saved",
         "dismiss" => "dismissed",
-        other => return Err(format!("Unknown memory action: {other}")),
+        other => return Err(UserError::internal(format!("unknown memory action {other}"))),
     };
     if let Some(patch) = patch {
         if let Some(kind) = patch.kind {
@@ -147,23 +144,23 @@ pub fn resolve_memory(conn: &Connection, id: &str, action: &str, patch: Option<M
         "UPDATE workspace_memory SET kind = ?2, title = ?3, text = ?4, status = ?5, updated_at = ?6 WHERE id = ?1",
         params![id, item.kind, item.title, item.text, status, now_ms()],
     )
-    .map_err(|e| err("Couldn't update the memory", e))?;
+    .map_err(UserError::db_write)?;
     touch(conn, &item.workspace_id);
-    get_memory(conn, id)?.ok_or_else(|| "The memory was not saved".to_string())
+    get_memory(conn, id)?.ok_or_else(|| UserError::new("workspace.memoryNotSaved"))
 }
 
 /// The saved memory of every workspace in the scope, home first.
-pub fn saved_for_scope(conn: &Connection, scope: &EffectiveScope) -> Result<Vec<MemoryItem>, String> {
-    let ids = serde_json::to_string(&scope.material_workspaces).map_err(|e| e.to_string())?;
+pub fn saved_for_scope(conn: &Connection, scope: &EffectiveScope) -> Result<Vec<MemoryItem>, UserError> {
+    let ids = serde_json::to_string(&scope.material_workspaces).map_err(UserError::internal)?;
     let mut stmt = conn
         .prepare(&format!(
             "SELECT {COLUMNS} FROM workspace_memory
              WHERE status = 'saved' AND workspace_id IN (SELECT value FROM json_each(?1))
              ORDER BY updated_at DESC, id"
         ))
-        .map_err(|e| err("Couldn't read the memory", e))?;
-    let rows = stmt.query_map(params![ids], read_item).map_err(|e| err("Couldn't read the memory", e))?;
-    let mut items = rows.collect::<Result<Vec<_>, _>>().map_err(|e| err("Couldn't read the memory", e))?;
+        .map_err(UserError::db_read)?;
+    let rows = stmt.query_map(params![ids], read_item).map_err(UserError::db_read)?;
+    let mut items = rows.collect::<Result<Vec<_>, _>>().map_err(UserError::db_read)?;
     items.sort_by_key(|i| i.workspace_id != scope.home);
     Ok(items)
 }
@@ -247,8 +244,8 @@ mod tests {
         delete_memory(&conn, &approved.id).unwrap();
         assert!(list_memory(&conn, &a).unwrap().is_empty());
         // A late save of the forgotten item fails and does not resurrect it.
-        assert_eq!(update_memory(&conn, &approved.id, MemoryUpdate::default()), Err("not_found".to_string()));
-        assert_eq!(resolve_memory(&conn, &approved.id, "save", None), Err("not_found".to_string()));
+        assert_eq!(update_memory(&conn, &approved.id, MemoryUpdate::default()), Err(UserError::from("not_found")));
+        assert_eq!(resolve_memory(&conn, &approved.id, "save", None), Err(UserError::from("not_found")));
         assert!(list_memory(&conn, &a).unwrap().is_empty());
     }
 

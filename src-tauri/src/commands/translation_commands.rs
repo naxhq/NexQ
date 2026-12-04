@@ -1,6 +1,7 @@
 // src-tauri/src/commands/translation_commands.rs
 use tauri::{command, AppHandle, Emitter};
 use crate::state::AppState;
+use crate::user_error::UserError;
 use crate::translation::{
     TranslationProviderType, TranslationResult, ConnectionStatus, Language,
     DetectedLanguage,
@@ -12,16 +13,16 @@ pub async fn set_translation_provider(
     app: AppHandle,
     provider: String,
     region: Option<String>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let state = app.state::<AppState>();
 
     // Load credentials from CredentialManager into the router
     if let Some(ref cred_arc) = state.credentials {
         if let Ok(cred) = cred_arc.lock() {
             let trans_arc = state.translation.as_ref()
-                .ok_or("Translation router not initialized")?;
+                .ok_or_else(UserError::not_ready)?;
             let mut router = trans_arc.lock()
-                .map_err(|_| "Translation lock poisoned".to_string())?;
+                .map_err(|_| UserError::busy())?;
 
             if let Ok(Some(key)) = cred.get_key("translation_microsoft") {
                 router.set_microsoft_credentials(key, region.clone());
@@ -41,16 +42,16 @@ pub async fn set_translation_provider(
         "deepl" => TranslationProviderType::Deepl,
         "opus-mt" => TranslationProviderType::OpusMt,
         "llm" => TranslationProviderType::Llm,
-        other => return Err(format!("Unknown translation provider: {}", other)),
+        other => return Err(UserError::internal(format!("Unknown translation provider: {}", other))),
     };
 
     let trans_arc = state.translation.as_ref()
-        .ok_or("Translation router not initialized")?;
+        .ok_or_else(UserError::not_ready)?;
     let mut router = trans_arc.lock()
-        .map_err(|_| "Translation lock poisoned".to_string())?;
+        .map_err(|_| UserError::busy())?;
 
-    router.set_provider(provider_type)
-        .map_err(|e| e.to_string())
+    router.set_provider(provider_type)?;
+    Ok(())
 }
 
 /// Update the backend's default target/source language for translation.
@@ -60,12 +61,12 @@ pub async fn set_translation_languages(
     app: AppHandle,
     target_lang: String,
     source_lang: Option<String>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let state = app.state::<AppState>();
     let trans_arc = state.translation.as_ref()
-        .ok_or("Translation router not initialized")?;
+        .ok_or_else(UserError::not_ready)?;
     let mut router = trans_arc.lock()
-        .map_err(|_| "Translation lock poisoned".to_string())?;
+        .map_err(|_| UserError::busy())?;
 
     router.set_default_target_lang(target_lang.clone());
     router.set_default_source_lang(source_lang.clone());
@@ -79,21 +80,21 @@ pub async fn translate_text(
     text: String,
     target_lang: String,
     source_lang: Option<String>,
-) -> Result<TranslationResult, String> {
+) -> Result<TranslationResult, UserError> {
     let state = app.state::<AppState>();
     let trans_arc = state.translation.as_ref()
-        .ok_or("Translation router not initialized")?;
+        .ok_or_else(UserError::not_ready)?;
 
     let target = target_lang;
     let source = source_lang.filter(|s| !s.is_empty() && s != "auto");
 
     // Check cache first, then clone Arc<dyn Provider> BEFORE dropping lock
     let (cached_result, provider_arc, provider_name) = {
-        let router = trans_arc.lock().map_err(|_| "Lock poisoned")?;
+        let router = trans_arc.lock().map_err(|_| UserError::busy())?;
         if let Some(cached) = router.cache().get(&text, &target) {
             (Some(cached.to_string()), None, router.active_provider_name())
         } else {
-            let p = router.get_provider().map_err(|e| e.to_string())?;
+            let p = router.get_provider()?;
             let name = p.provider_name().to_string();
             (None, Some(p), name)
         }
@@ -117,7 +118,7 @@ pub async fn translate_text(
     // Handle LLM provider specially — construct a translation prompt
     // and route through LLMRouter instead of the marker trait
     let is_llm = {
-        let router = trans_arc.lock().map_err(|_| "Lock poisoned")?;
+        let router = trans_arc.lock().map_err(|_| UserError::busy())?;
         router.active_type() == Some(&crate::translation::TranslationProviderType::Llm)
     };
 
@@ -138,15 +139,18 @@ pub async fn translate_text(
                         Ok(t) => parts.push(t),
                         Err(e) => {
                             // Track consecutive failures
-                            let mut router = trans_arc.lock().map_err(|_| "Lock poisoned")?;
+                            let mut router = trans_arc.lock().map_err(|_| UserError::busy())?;
                             let count = router.record_failure();
                             if count >= 3 {
+                                let paused = UserError::new("translation.paused");
                                 let _ = app.emit("translation_error", serde_json::json!({
-                                    "error": "Translation paused — connection issue",
+                                    "error": paused.message,
+                                    "message": paused.message,
+                                    "code": paused.code,
                                     "consecutive_failures": count,
                                 }));
                             }
-                            return Err(e.to_string());
+                            return Err(e.into());
                         }
                     }
                 }
@@ -154,7 +158,7 @@ pub async fn translate_text(
         }
         // Reset failure counter on success
         {
-            let mut router = trans_arc.lock().map_err(|_| "Lock poisoned")?;
+            let mut router = trans_arc.lock().map_err(|_| UserError::busy())?;
             router.reset_failures();
         }
         parts.join("")
@@ -162,7 +166,7 @@ pub async fn translate_text(
 
     // Cache the result
     {
-        let mut router = trans_arc.lock().map_err(|_| "Lock poisoned")?;
+        let mut router = trans_arc.lock().map_err(|_| UserError::busy())?;
         router.cache_mut().insert(&text, &target, translated.clone());
     }
 
@@ -176,6 +180,39 @@ pub async fn translate_text(
     })
 }
 
+/// Whether a translation hands the text to another service. Only the offline models and an AI on this PC
+/// (Ollama, LM Studio) keep it here; a custom endpoint, a CLI agent and every cloud service count as sending it out.
+pub(crate) fn translation_sends_out(kind: Option<&TranslationProviderType>, llm: Option<&crate::llm::ProviderType>) -> bool {
+    use crate::llm::ProviderType;
+    match kind {
+        Some(TranslationProviderType::OpusMt) => false,
+        Some(TranslationProviderType::Llm) => !matches!(llm, Some(ProviderType::Ollama | ProviderType::LmStudio)),
+        _ => true,
+    }
+}
+
+/// A private meeting is translated by a service outside this PC only after the person said yes in the window
+/// (`confirmed`); a call without it (live translation, a script) is refused.
+fn refuses_private_in(conn: &rusqlite::Connection, kind: Option<&TranslationProviderType>, llm: Option<&crate::llm::ProviderType>, confirmed: bool, meeting_id: &str) -> bool {
+    translation_sends_out(kind, llm) && crate::ai_privacy::refuses_unconfirmed(conn, confirmed, meeting_id)
+}
+
+/// The check `translate_segments` and `translate_batch` make before any text leaves: the active translation
+/// provider and AI are read from the app state, and a private meeting without the person's yes is refused.
+pub(crate) fn private_translation_gate(state: &AppState, confirmed: bool, meeting_id: &str) -> Result<(), UserError> {
+    if confirmed {
+        return Ok(());
+    }
+    let kind = state.translation.as_ref().and_then(|t| t.lock().ok().and_then(|r| r.active_type().cloned()));
+    let llm = state.llm.as_ref().and_then(|l| l.lock().ok().and_then(|r| r.active_provider_type().cloned()));
+    let Some(db) = state.database.as_ref() else { return Ok(()) };
+    let Ok(guard) = db.lock() else { return Ok(()) };
+    if refuses_private_in(guard.connection(), kind.as_ref(), llm.as_ref(), confirmed, meeting_id) {
+        return Err(UserError::new("privacy.needsOk"));
+    }
+    Ok(())
+}
+
 #[command]
 pub async fn translate_segments(
     app: AppHandle,
@@ -184,29 +221,30 @@ pub async fn translate_segments(
     meeting_id: String,
     target_lang: Option<String>,
     source_lang: Option<String>,
-) -> Result<(), String> {
+    confirm_private: Option<bool>,
+) -> Result<(), UserError> {
     let state = app.state::<AppState>();
-    let target = target_lang.ok_or("target_lang is required")?;
+    let target = target_lang.ok_or_else(|| UserError::internal("target_lang is required"))?;
     let source = source_lang.as_deref();
 
     let trans_arc = state.translation.as_ref()
-        .ok_or("Translation router not initialized")?;
+        .ok_or_else(UserError::not_ready)?;
 
     // Clone provider Arc out of lock scope — safe to .await
     let (provider_arc, provider_name, is_llm) = {
-        let router = trans_arc.lock().map_err(|_| "Lock poisoned")?;
-        let p = router.get_provider().map_err(|e| e.to_string())?;
+        let router = trans_arc.lock().map_err(|_| UserError::busy())?;
+        let p = router.get_provider()?;
         let name = p.provider_name().to_string();
         let is_llm = router.active_type() == Some(&TranslationProviderType::Llm);
         (p, name, is_llm)
     };
+    private_translation_gate(&state, confirm_private == Some(true), &meeting_id)?;
 
     for (seg_id, text) in segment_ids.iter().zip(texts.iter()) {
         let translated = if is_llm {
             translate_via_llm(&app, text, source, &target).await?
         } else {
-            provider_arc.translate(text, source, &target).await
-                .map_err(|e| e.to_string())?
+            provider_arc.translate(text, source, &target).await?
         };
 
         // Save to DB
@@ -230,7 +268,7 @@ pub async fn translate_segments(
             segment_id: Some(seg_id.clone()),
             original_text: text.clone(),
             translated_text: translated,
-            source_lang: source.as_deref().unwrap_or("auto").to_string(),
+            source_lang: source.unwrap_or("auto").to_string(),
             target_lang: target.clone(),
             provider: provider_name.clone(),
         };
@@ -245,14 +283,16 @@ pub async fn translate_batch(
     app: AppHandle,
     meeting_id: String,
     target_lang: Option<String>,
-) -> Result<serde_json::Value, String> {
+    confirm_private: Option<bool>,
+) -> Result<serde_json::Value, UserError> {
     let state = app.state::<AppState>();
-    let target = target_lang.ok_or("target_lang is required")?;
+    let target = target_lang.ok_or_else(|| UserError::internal("target_lang is required"))?;
+    private_translation_gate(&state, confirm_private == Some(true), &meeting_id)?;
 
     // Count total segments and load only untranslated ones (skip already-translated to save API calls)
     let (total, already_done, untranslated): (usize, usize, Vec<(String, String)>) = {
-        let db_arc = state.database.as_ref().ok_or("DB not initialized")?;
-        let db = db_arc.lock().map_err(|_| "DB lock poisoned")?;
+        let db_arc = state.database.as_ref().ok_or_else(UserError::db_not_ready)?;
+        let db = db_arc.lock().map_err(|_| UserError::busy())?;
 
         let total = db.connection().query_row(
             &format!(
@@ -261,11 +301,11 @@ pub async fn translate_batch(
             ),
             [&meeting_id],
             |row| row.get::<_, i64>(0),
-        ).map_err(|e| e.to_string())? as usize;
+        ).map_err(UserError::db_read)? as usize;
 
         let already_done = crate::db::translation::count_meeting_translations(
             db.connection(), &meeting_id, &target,
-        ).map_err(|e| e.to_string())?;
+        ).map_err(UserError::db_read)?;
 
         let mut stmt = db.connection().prepare(&format!(
             "SELECT ts.id, {text} FROM transcript_segments ts
@@ -277,12 +317,12 @@ pub async fn translate_batch(
              ORDER BY ts.timestamp_ms",
             text = crate::db::transcript::text_sql_for(db.connection(), "ts"),
             visible = crate::db::transcript::visible_sql_for(db.connection(), "ts"),
-        )).map_err(|e| e.to_string())?;
+        )).map_err(UserError::db_read)?;
         let rows = stmt.query_map([&meeting_id, &target], |row| {
             Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
-        }).map_err(|e| e.to_string())?
+        }).map_err(UserError::db_read)?
         .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| e.to_string())?;
+        .map_err(UserError::db_read)?;
 
         (total, already_done, rows)
     };
@@ -314,9 +354,9 @@ pub async fn translate_batch(
 
     let (provider_arc, provider_name, is_llm) = {
         let trans_arc = state.translation.as_ref()
-            .ok_or("Translation router not initialized")?;
-        let router = trans_arc.lock().map_err(|_| "Lock poisoned")?;
-        let p = router.get_provider().map_err(|e| e.to_string())?;
+            .ok_or_else(UserError::not_ready)?;
+        let router = trans_arc.lock().map_err(|_| UserError::busy())?;
+        let p = router.get_provider()?;
         let is_llm = router.active_type() == Some(&TranslationProviderType::Llm);
         (p, router.active_provider_name(), is_llm)
     };
@@ -333,8 +373,7 @@ pub async fn translate_batch(
             }
             results
         } else {
-            provider_arc.translate_batch(&texts, None, &target).await
-                .map_err(|e| e.to_string())?
+            provider_arc.translate_batch(&texts, None, &target).await?
         };
 
         // Save each translation
@@ -381,47 +420,47 @@ pub async fn translate_batch(
 pub async fn detect_language(
     app: AppHandle,
     text: String,
-) -> Result<DetectedLanguage, String> {
+) -> Result<DetectedLanguage, UserError> {
     let state = app.state::<AppState>();
     let trans_arc = state.translation.as_ref()
-        .ok_or("Translation router not initialized")?;
+        .ok_or_else(UserError::not_ready)?;
     let provider_arc = {
-        let router = trans_arc.lock().map_err(|_| "Lock poisoned")?;
-        router.get_provider().map_err(|e| e.to_string())?
+        let router = trans_arc.lock().map_err(|_| UserError::busy())?;
+        router.get_provider()?
         // lock dropped here
     };
-    provider_arc.detect_language(&text).await.map_err(|e| e.to_string())
+    Ok(provider_arc.detect_language(&text).await?)
 }
 
 #[command]
 pub async fn test_translation_connection(
     app: AppHandle,
     _provider: String,
-) -> Result<ConnectionStatus, String> {
+) -> Result<ConnectionStatus, UserError> {
     let state = app.state::<AppState>();
     let trans_arc = state.translation.as_ref()
-        .ok_or("Translation router not initialized")?;
+        .ok_or_else(UserError::not_ready)?;
     let provider_arc = {
-        let router = trans_arc.lock().map_err(|_| "Lock poisoned")?;
-        router.get_provider().map_err(|e| e.to_string())?
+        let router = trans_arc.lock().map_err(|_| UserError::busy())?;
+        router.get_provider()?
         // lock dropped here
     };
-    provider_arc.test_connection().await.map_err(|e| e.to_string())
+    Ok(provider_arc.test_connection().await?)
 }
 
 #[command]
 pub async fn get_translation_languages(
     app: AppHandle,
-) -> Result<Vec<Language>, String> {
+) -> Result<Vec<Language>, UserError> {
     let state = app.state::<AppState>();
     let trans_arc = state.translation.as_ref()
-        .ok_or("Translation router not initialized")?;
+        .ok_or_else(UserError::not_ready)?;
     let provider_arc = {
-        let router = trans_arc.lock().map_err(|_| "Lock poisoned")?;
-        router.get_provider().map_err(|e| e.to_string())?
+        let router = trans_arc.lock().map_err(|_| UserError::busy())?;
+        router.get_provider()?
         // lock dropped here
     };
-    provider_arc.supported_languages().await.map_err(|e| e.to_string())
+    Ok(provider_arc.supported_languages().await?)
 }
 
 #[command]
@@ -429,14 +468,14 @@ pub async fn get_meeting_translations(
     app: AppHandle,
     meeting_id: String,
     target_lang: String,
-) -> Result<Vec<TranslationResult>, String> {
+) -> Result<Vec<TranslationResult>, UserError> {
     let state = app.state::<AppState>();
-    let db_arc = state.database.as_ref().ok_or("DB not initialized")?;
-    let db = db_arc.lock().map_err(|_| "DB lock poisoned")?;
+    let db_arc = state.database.as_ref().ok_or_else(UserError::db_not_ready)?;
+    let db = db_arc.lock().map_err(|_| UserError::busy())?;
 
     let rows = crate::db::translation::get_meeting_translations(
         db.connection(), &meeting_id, &target_lang
-    ).map_err(|e| e.to_string())?;
+    ).map_err(UserError::db_read)?;
 
     Ok(rows.into_iter().map(|r| TranslationResult {
         segment_id: Some(r.segment_id),
@@ -452,14 +491,14 @@ pub async fn get_meeting_translations(
 pub async fn get_all_meeting_translations(
     app: AppHandle,
     meeting_id: String,
-) -> Result<Vec<TranslationResult>, String> {
+) -> Result<Vec<TranslationResult>, UserError> {
     let state = app.state::<AppState>();
-    let db_arc = state.database.as_ref().ok_or("DB not initialized")?;
-    let db = db_arc.lock().map_err(|_| "DB lock poisoned")?;
+    let db_arc = state.database.as_ref().ok_or_else(UserError::db_not_ready)?;
+    let db = db_arc.lock().map_err(|_| UserError::busy())?;
 
     let rows = crate::db::translation::get_all_meeting_translations(
         db.connection(), &meeting_id
-    ).map_err(|e| e.to_string())?;
+    ).map_err(UserError::db_read)?;
 
     Ok(rows.into_iter().map(|r| TranslationResult {
         segment_id: Some(r.segment_id),
@@ -482,9 +521,9 @@ async fn translate_via_llm(
     text: &str,
     source: Option<&str>,
     target: &str,
-) -> Result<String, String> {
+) -> Result<String, UserError> {
     let state = app.state::<AppState>();
-    let llm_arc = state.llm.as_ref().ok_or("LLM router not initialized")?;
+    let llm_arc = state.llm.as_ref().ok_or_else(UserError::not_ready)?;
 
     let src_label = source.unwrap_or("the detected language");
     let prompt = format!(
@@ -499,12 +538,12 @@ async fn translate_via_llm(
     }];
 
     let provider_arc = {
-        let router = llm_arc.lock().map_err(|_| "LLM lock poisoned")?;
-        router.get_provider().map_err(|e| format!("LLM not configured: {}", e))?
+        let router = llm_arc.lock().map_err(|_| UserError::busy())?;
+        router.get_provider().map_err(|e| UserError::because("ai.noActiveProvider", e))?
     };
 
     let model = {
-        let router = llm_arc.lock().map_err(|_| "LLM lock poisoned")?;
+        let router = llm_arc.lock().map_err(|_| UserError::busy())?;
         router.active_model().to_string()
     };
 
@@ -528,15 +567,15 @@ async fn translate_via_llm(
     ).await;
 
     // Check for errors
-    result.map_err(|e| format!("LLM translation failed: {}", e))?;
+    result.map_err(|e| UserError::because("translation.llmFailed", e))?;
 
     // Extract collected text
     let collected = buffer.lock()
-        .map_err(|_| "Buffer lock poisoned".to_string())?
+        .map_err(|_| UserError::busy())?
         .clone();
 
     if collected.is_empty() {
-        return Err("LLM returned empty translation".to_string());
+        return Err(UserError::new("translation.llmEmpty"));
     }
 
     Ok(collected)
@@ -548,10 +587,10 @@ pub async fn export_translated_transcript(
     meeting_id: String,
     target_lang: String,
     format: String,
-) -> Result<String, String> {
+) -> Result<String, UserError> {
     let state = app.state::<AppState>();
-    let db_arc = state.database.as_ref().ok_or("DB not initialized")?;
-    let db = db_arc.lock().map_err(|_| "DB lock poisoned")?;
+    let db_arc = state.database.as_ref().ok_or_else(UserError::db_not_ready)?;
+    let db = db_arc.lock().map_err(|_| UserError::busy())?;
 
     // Load segments
     let mut seg_stmt = db.connection().prepare(&format!(
@@ -559,7 +598,7 @@ pub async fn export_translated_transcript(
          WHERE ts.meeting_id = ?1 AND ts.is_final = 1 AND {visible} ORDER BY ts.timestamp_ms",
         text = crate::db::transcript::text_sql_for(db.connection(), "ts"),
         visible = crate::db::transcript::visible_sql_for(db.connection(), "ts"),
-    )).map_err(|e| e.to_string())?;
+    )).map_err(UserError::db_read)?;
 
     let segments: Vec<(String, String, String, i64)> = seg_stmt
         .query_map([&meeting_id], |row| {
@@ -570,14 +609,14 @@ pub async fn export_translated_transcript(
                 row.get::<_, i64>(3)?,
             ))
         })
-        .map_err(|e| e.to_string())?
+        .map_err(UserError::db_read)?
         .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| e.to_string())?;
+        .map_err(UserError::db_read)?;
 
     // Load translations
     let translations = crate::db::translation::get_meeting_translations(
         db.connection(), &meeting_id, &target_lang
-    ).map_err(|e| e.to_string())?;
+    ).map_err(UserError::db_read)?;
 
     let trans_map: std::collections::HashMap<String, String> = translations
         .into_iter()
@@ -611,8 +650,63 @@ pub async fn export_translated_transcript(
                 output.push_str(&format!("> _{}_\n\n", translated));
             }
         }
-        _ => return Err(format!("Unknown export format: {}", format)),
+        _ => return Err(UserError::internal(format!("Unknown export format: {}", format))),
     }
 
     Ok(output)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::llm::ProviderType;
+
+    #[test]
+    fn only_the_offline_models_and_a_local_ai_keep_the_text_on_this_pc() {
+        assert!(!translation_sends_out(Some(&TranslationProviderType::OpusMt), None));
+        assert!(!translation_sends_out(Some(&TranslationProviderType::Llm), Some(&ProviderType::Ollama)));
+        assert!(!translation_sends_out(Some(&TranslationProviderType::Llm), Some(&ProviderType::LmStudio)));
+        assert!(translation_sends_out(Some(&TranslationProviderType::Llm), Some(&ProviderType::Openai)));
+        assert!(translation_sends_out(Some(&TranslationProviderType::Llm), Some(&ProviderType::ClaudeCli)));
+        assert!(translation_sends_out(Some(&TranslationProviderType::Llm), Some(&ProviderType::Custom)));
+        assert!(translation_sends_out(Some(&TranslationProviderType::Llm), None));
+        for cloud in [TranslationProviderType::Microsoft, TranslationProviderType::Google, TranslationProviderType::Deepl] {
+            assert!(translation_sends_out(Some(&cloud), Some(&ProviderType::Ollama)), "{cloud}");
+        }
+    }
+
+    fn state_translating_with(kind: TranslationProviderType) -> AppState {
+        let mut state = crate::ai_privacy::test_state_with_meetings();
+        let mut router = crate::translation::TranslationRouter::new();
+        router.set_google_credentials("key".into());
+        router.set_provider(kind).unwrap();
+        state.translation = Some(std::sync::Arc::new(std::sync::Mutex::new(router)));
+        state
+    }
+
+    /// `translate_segments` and `translate_batch` both start with this gate, before any text leaves.
+    #[test]
+    fn translate_segments_and_translate_batch_refuse_a_private_meeting_without_confirm_private() {
+        let cloud = state_translating_with(TranslationProviderType::Google);
+        assert_eq!(private_translation_gate(&cloud, false, "secret"), Err(UserError::new("privacy.needsOk")));
+        assert_eq!(private_translation_gate(&cloud, true, "secret"), Ok(()), "the window asked and the person said yes");
+        assert_eq!(private_translation_gate(&cloud, false, "open"), Ok(()), "a meeting that is not private");
+        // an offline model keeps the text on this PC
+        let offline = state_translating_with(TranslationProviderType::OpusMt);
+        assert_eq!(private_translation_gate(&offline, false, "secret"), Ok(()));
+    }
+
+    #[test]
+    fn a_private_meeting_goes_to_a_translation_service_only_with_the_ok_of_the_person() {
+        let conn = crate::workspace::test_support::memory_db();
+        conn.execute("INSERT INTO meetings (id, title, start_time) VALUES ('secret', 'S', '2026-01-01T10:00:00Z')", []).unwrap();
+        crate::ai_privacy::set_private(&conn, "secret", true).unwrap();
+        let refused = |kind: TranslationProviderType, llm: Option<ProviderType>, confirmed: bool| refuses_private_in(&conn, Some(&kind), llm.as_ref(), confirmed, "secret");
+        assert!(refused(TranslationProviderType::Google, None, false), "a cloud translation without the OK (live translation, a script) is refused");
+        assert!(refused(TranslationProviderType::Llm, Some(ProviderType::Openai), false));
+        assert!(!refused(TranslationProviderType::Google, None, true), "the window asked and the person said yes");
+        assert!(!refused(TranslationProviderType::OpusMt, None, false), "an offline model never needs it");
+        assert!(!refused(TranslationProviderType::Llm, Some(ProviderType::Ollama), false), "an AI on this PC never needs it");
+        assert!(!refuses_private_in(&conn, Some(&TranslationProviderType::Google), None, false, "someone-else"), "a meeting that is not private never needs it");
+    }
 }

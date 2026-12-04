@@ -12,10 +12,11 @@ import { isQuitPending } from "../lib/ipc";
 import { runYourAction } from "../lib/autoAnswer";
 import { TOGGLE_SETTINGS_EVENT, isOverlayVisible, isWindowShown, meetingShortcutAction, showLauncherWindow, showMeetingOverlay, switchShortcutTarget } from "../lib/windows";
 import { endMeetingFromThisWindow } from "./useUpdater";
+import i18n from "../i18n";
 import { showToast } from "../stores/toastStore";
 import { useConfigStore } from "../stores/configStore";
 import { formatShortcut, normalizeAccelerator, reservedShortcutAction, screenCaptureSupported } from "../lib/shortcutLabel";
-import { providerReadsImages } from "../lib/imageAttachments";
+import { canAttachImages } from "../lib/imageAttachments";
 import { forwardChordToEditor, keyBelongsToFocusedControl, modeForKeyEvent } from "../lib/hotkeys";
 import { captureScreenIntoAsk } from "../lib/screenCapture";
 import { askAboutSelection, SELECTION_MODES } from "../lib/transcriptSelection";
@@ -32,7 +33,7 @@ async function toggleMeetingFromShortcut(): Promise<void> {
   switch (meetingShortcutAction(hasMeeting, quitPending)) {
     case "end":
       if (!(await endMeetingFromThisWindow())) {
-        showToast("Couldn't finish saving the meeting", "error");
+        showToast(i18n.t("app:shortcuts.saveFailed"), "error");
       }
       break;
     case "start":
@@ -78,9 +79,9 @@ export async function toggleStealthMode(): Promise<void> {
   const enabled = !config.stealthMode;
   try {
     await config.setStealthMode(enabled);
-    showToast(enabled ? "Hidden from screen share" : "Visible in screen share", "info");
+    showToast(i18n.t(enabled ? "app:shortcuts.stealthOn" : "app:shortcuts.stealthOff"), "info");
   } catch (e) {
-    showToast(`Couldn't change screen-share visibility: ${e instanceof Error ? e.message : String(e)}`, "error");
+    showToast(i18n.t("app:shortcuts.stealthFailed", { error: e instanceof Error ? e.message : String(e) }), "error");
   }
 }
 
@@ -90,17 +91,16 @@ const announcedCaptureKeys = new Set<string>();
 function announceCaptureShortcutFailure(key: string): void {
   if (announcedCaptureKeys.has(key)) return;
   announcedCaptureKeys.add(key);
-  showToast(
-    `${formatShortcut(key)} is in use by another app, so Capture screen into Ask is off. Choose another key in Settings > General.`,
-    "warning",
-  );
+  showToast(i18n.t("app:shortcuts.captureKeyTaken", { key: formatShortcut(key) }), "warning");
 }
 
 export function useGlobalShortcut() {
   const stealthShortcut = useConfigStore((s) => s.stealthShortcut);
+  // A plain string, so the effect below re-runs only when the set really changes.
+  const globalShortcutsOff = useConfigStore((s) => s.globalShortcutsOff.join("|"));
   const assistShortcut = useConfigStore((s) => s.assistShortcut);
   const captureShortcut = useConfigStore((s) => s.captureShortcut);
-  const canReadImages = useConfigStore((s) => providerReadsImages(s.llmProvider));
+  const canReadImages = useConfigStore((s) => canAttachImages(s));
   const meetingActive = useMeetingStore((s) => !!s.activeMeeting);
 
   // Assist from any app (Space only works while the overlay has focus). Held
@@ -244,7 +244,10 @@ export function useGlobalShortcut() {
         },
       ];
 
+      const off = globalShortcutsOff ? globalShortcutsOff.split("|") : [];
       for (const { key, handler } of defs) {
+        // Turned off in Settings > Hotkeys: the key stays with the other apps.
+        if (off.includes(key)) continue;
         // The launcher holds these two keys; the overlay gets Settings by event.
         if ((key === "CmdOrCtrl+M" || key === "CmdOrCtrl+,") && !isLauncher) continue;
         try {
@@ -264,7 +267,7 @@ export function useGlobalShortcut() {
         unregister(s).catch(() => {});
       });
     };
-  }, []);
+  }, [globalShortcutsOff]);
 
   // Overlay window: the launcher passes on Ctrl+, while the overlay is showing.
   useEffect(() => {

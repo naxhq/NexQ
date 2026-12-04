@@ -57,13 +57,14 @@ interface SttProvider {
   note?: string;
 }
 
-// The 12 speech engines, in the order the app's STT settings group them.
+// The 13 speech engines, in the order the app's STT settings group them.
 export const STT_PROVIDERS: SttProvider[] = [
   { name: 'Parakeet', where: 'device' },
   { name: 'Sherpa-ONNX', where: 'device' },
   // docs/user-guide/ai-providers.md STT table ("Nemotron streaming (under ORT Streaming)"): a model of this provider, so no entry of its own.
   { name: 'ORT Streaming', where: 'device', note: 'Includes Nemotron streaming, English or 28 languages.' },
   { name: 'Whisper.cpp', where: 'device', note: 'Transcribes recordings only, not live calls.' },
+  { name: 'GigaAM', where: 'device', note: 'Streaming Russian and English.' },
   { name: 'Windows Speech', where: 'cloud-nokey', note: 'No key, but the audio goes to Microsoft’s online speech service. Windows only, and only your side (the microphone).' },
   { name: 'Web Speech', where: 'cloud-nokey', note: 'No key, but the audio goes to a cloud service. Your side (the microphone) only.' },
   { name: 'Deepgram', where: 'cloud' },
@@ -107,7 +108,7 @@ export const TRANSLATION_PROVIDERS: { name: string; where: 'cloud' | 'device' | 
   { name: 'OPUS-MT', where: 'device', note: 'Offline models you download once.' },
 ];
 
-/** The headline numbers, counted from the lists above so they cannot drift (the README says 12 and 10). */
+/** The headline numbers, counted from the lists above so they cannot drift (the README says 13 and 10). */
 export const COUNTS = {
   stt: STT_PROVIDERS.length,
   llm: LLM_PROVIDERS.length,

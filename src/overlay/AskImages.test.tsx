@@ -1,6 +1,8 @@
 import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AskImageChips, IMAGES_NEED_CLAUDE, askPlaceholder, useAskImages } from "./AskImages";
+import { AskImageChips, askPlaceholder, useAskImages } from "./AskImages";
+import { englishText } from "../i18n";
+import type { ClaudeModelInfo } from "../lib/types";
 import { MAX_IMAGES } from "../lib/imageAttachments";
 import { useConfigStore } from "../stores/configStore";
 import { useToastStore } from "../stores/toastStore";
@@ -16,6 +18,30 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const IMAGES_NEED_CLAUDE = englishText("images", "needProvider")!;
+const CANT_SEE = "This model can't see images. Pick another model in Settings > LLM Providers.";
+const DROPS = "OpenCode leaves images out when its model is text only.";
+
+const model = (value: string, takes_images?: boolean): ClaudeModelInfo => ({
+  value,
+  resolved_model: value,
+  display_name: value,
+  description: "",
+  supports_effort: false,
+  effort_levels: [],
+  ...(takes_images === undefined ? {} : { takes_images }),
+});
+
+/** OpenCode as the AI, with its Fast model and the catalog entry that says whether it sees images. */
+function useOpenCode(fast: string, catalog: ClaudeModelInfo[]) {
+  const configs = useConfigStore.getState().cliAgentConfigs;
+  useConfigStore.setState({
+    llmProvider: "opencode_cli",
+    cliAgentConfigs: { ...configs, opencode_cli: { ...configs.opencode_cli, fast_model: fast } },
+    cliAgentModels: { opencode_cli: catalog },
+  });
+}
+
 const png = (name: string) => new File([name], `${name}.png`, { type: "image/png" });
 
 /** A paste event whose clipboard holds `files` and, optionally, text. */
@@ -27,6 +53,47 @@ function paste(files: File[], text = "") {
   };
   return { event: { clipboardData, preventDefault } as unknown as React.ClipboardEvent, preventDefault };
 }
+
+describe("useAskImages with OpenCode", () => {
+  it("attaches an image for a model that sees images, with no note", async () => {
+    useOpenCode("anthropic/claude-sonnet", [model("anthropic/claude-sonnet", true)]);
+    const { result } = renderHook(() => useAskImages());
+    expect(result.current.canAttach).toBe(true);
+    expect(result.current.note).toBeNull();
+    await act(async () => result.current.onPaste(paste([png("a")]).event));
+    await waitFor(() => expect(result.current.images).toHaveLength(1));
+  });
+
+  it("refuses a paste for a model that can't see images, before anything is sent", async () => {
+    useOpenCode("deepseek/deepseek-chat", [model("deepseek/deepseek-chat", false)]);
+    const { result } = renderHook(() => useAskImages());
+    expect(result.current.canAttach).toBe(false);
+    expect(askPlaceholder(result.current.canAttach)).toBe("Ask about the meeting…");
+    await act(async () => result.current.onPaste(paste([png("a")]).event));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(result.current.images).toHaveLength(0);
+    expect(useToastStore.getState().toasts).toEqual([expect.objectContaining({ message: CANT_SEE, type: "warning" })]);
+  });
+
+  it("attaches when the model does not say, and notes that OpenCode drops images for a text-only model", async () => {
+    useOpenCode("some/unlisted", [model("other/model", true)]);
+    const { result } = renderHook(() => useAskImages());
+    expect(result.current.canAttach).toBe(true);
+    expect(result.current.note).toEqual({ tone: "info", text: DROPS });
+    await act(async () => result.current.onPaste(paste([png("a")]).event));
+    await waitFor(() => expect(result.current.images).toHaveLength(1));
+    expect(useToastStore.getState().toasts).toHaveLength(0);
+  });
+
+  it("shows the note under the attached images, as a warning when the model is blind", () => {
+    const { rerender } = render(<AskImageChips images={[]} onRemove={() => {}} note={{ tone: "info", text: DROPS }} />);
+    expect(screen.queryByText(DROPS)).toBeNull(); // nothing attached yet: nothing to warn about
+    rerender(<AskImageChips images={[{ media_type: "image/png", data: "AAAA" }]} onRemove={() => {}} note={{ tone: "info", text: DROPS }} />);
+    expect(screen.getByText(DROPS)).toBeInTheDocument();
+    rerender(<AskImageChips images={[{ media_type: "image/png", data: "AAAA" }]} onRemove={() => {}} note={{ tone: "warning", text: CANT_SEE }} />);
+    expect(screen.getByText(CANT_SEE)).toHaveClass("text-warning");
+  });
+});
 
 describe("useAskImages", () => {
   it("attaches a pasted screenshot and takes over the paste", async () => {
@@ -70,7 +137,7 @@ describe("useAskImages", () => {
   it("mentions screenshots in the placeholder only when images can be attached", () => {
     expect(askPlaceholder(true)).toBe("Ask or paste a screenshot");
     expect(askPlaceholder(true).length).toBeLessThanOrEqual(26);
-    expect(askPlaceholder(false)).toBe("Ask about the meeting...");
+    expect(askPlaceholder(false)).toBe("Ask about the meeting…");
   });
 
   it("lets text through when the clipboard has text and a picture (Excel, Word, web)", async () => {

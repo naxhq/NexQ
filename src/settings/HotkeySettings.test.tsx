@@ -57,19 +57,19 @@ it("refuses a key another action already has, and keeps listening", async () => 
   });
   expect(store.getState().hotkeys.mode_say).toBe("1");
   expect(store.getState().hotkeys.mode_shorten).toBe("2");
-  expect(screen.getByText("Press a key...")).toBeTruthy();
+  expect(screen.getByText("Press a key…")).toBeTruthy();
 });
 
 it("Tab ends the recording, moves focus on and changes nothing", async () => {
   const store = await mount();
   fireEvent.click(row("What to Say"));
-  expect(screen.getByText("Press a key...")).toBeTruthy();
+  expect(screen.getByText("Press a key…")).toBeTruthy();
   const tab = new KeyboardEvent("keydown", { code: "Tab", cancelable: true });
   await act(async () => {
     window.dispatchEvent(tab);
   });
   expect(tab.defaultPrevented).toBe(false);
-  expect(screen.queryByText("Press a key...")).toBeNull();
+  expect(screen.queryByText("Press a key…")).toBeNull();
   expect(store.getState().hotkeys.mode_say).toBe("1");
 });
 
@@ -80,7 +80,7 @@ it("refuses the editing keys such as Ctrl+C and keeps listening", async () => {
     window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyC", ctrlKey: true }));
   });
   expect(store.getState().hotkeys.mode_say).toBe("1");
-  expect(screen.getByText("Press a key...")).toBeTruthy();
+  expect(screen.getByText("Press a key…")).toBeTruthy();
 });
 
 it("announces the recording to screen readers", async () => {
@@ -113,7 +113,7 @@ it("lists the capture shortcut and treats its key as taken where capturing is su
     window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyS", ctrlKey: true, shiftKey: true }));
   });
   expect(store.getState().hotkeys.mode_say).toBe("1");
-  expect(screen.getByText("Press a key...")).toBeTruthy();
+  expect(screen.getByText("Press a key…")).toBeTruthy();
 });
 
 it("on macOS neither lists the capture shortcut nor treats its key as taken", async () => {
@@ -125,4 +125,44 @@ it("on macOS neither lists the capture shortcut nor treats its key as taken", as
     window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyS", ctrlKey: true, shiftKey: true }));
   });
   expect(store.getState().hotkeys.mode_say).toBe("Ctrl+Shift+S");
+});
+
+it("the system-wide keys have switches that are saved for every window", async () => {
+  const store = await mount();
+  const ctrlB = () => screen.getByRole("switch", { name: "Ctrl+B in every app" });
+  expect(ctrlB().getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(ctrlB());
+  expect(store.getState().globalShortcutsOff).toEqual(["CmdOrCtrl+B"]);
+  await vi.waitFor(() => expect(saved.get("globalShortcutsOff")).toEqual(["CmdOrCtrl+B"]));
+  expect(ctrlB().getAttribute("aria-checked")).toBe("false");
+  // An off key is struck through, so it reads as given back.
+  expect(screen.getByText("Switch between overlay and dashboard (any app)").closest("[data-help-row]")?.className).toContain("line-through");
+  fireEvent.click(ctrlB());
+  expect(store.getState().globalShortcutsOff).toEqual([]);
+  // Keys that are not system-wide have no switch.
+  expect(screen.getAllByRole("switch")).toHaveLength(3);
+});
+
+it("a saved off key is read back on load", async () => {
+  saved.set("globalShortcutsOff", ["CmdOrCtrl+M"]);
+  const store = await mount();
+  await act(async () => { await store.getState().loadConfig(); });
+  expect(store.getState().globalShortcutsOff).toEqual(["CmdOrCtrl+M"]);
+  expect(screen.getByRole("switch", { name: "Ctrl+M in every app" }).getAttribute("aria-checked")).toBe("false");
+  expect(screen.getByRole("switch", { name: "Ctrl+B in every app" }).getAttribute("aria-checked")).toBe("true");
+});
+
+it("a config saved by 3.3.0 has no off list: every system-wide key stays on", async () => {
+  // Nothing under globalShortcutsOff, as in an old config.json. A damaged value is ignored too.
+  const store = await mount();
+  await act(async () => { await store.getState().loadConfig(); });
+  expect(store.getState().globalShortcutsOff).toEqual([]);
+  for (const keys of ["Ctrl+M", "Ctrl+B", "Ctrl+,"]) {
+    expect(screen.getByRole("switch", { name: `${keys} in every app` }).getAttribute("aria-checked")).toBe("true");
+  }
+  cleanup();
+  saved.set("globalShortcutsOff", "CmdOrCtrl+B");
+  const again = await mount();
+  await act(async () => { await again.getState().loadConfig(); });
+  expect(again.getState().globalShortcutsOff).toEqual([]);
 });

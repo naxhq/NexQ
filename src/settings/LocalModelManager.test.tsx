@@ -1,8 +1,9 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocalSTTEngineInfo, LocalSTTModelInfo, SpeedCheckResult } from "../lib/types";
 import type * as IPC from "../lib/ipc";
+import { expectHelpOnEveryControl } from "../test/helpCoverage";
 
 const ipc = vi.hoisted(() => ({
   list: vi.fn(),
@@ -69,6 +70,11 @@ function engines(...models: LocalSTTModelInfo[]): LocalSTTEngineInfo[] {
 }
 
 const rows = () => screen.getAllByTestId("model-details").map((el) => el.closest("div.rounded-lg") as HTMLElement);
+/** The kit Select is a combobox button with a popup list: open it, then pick the option. */
+async function choose(name: string | RegExp, option: string) {
+  await userEvent.click(screen.getByRole("combobox", { name }));
+  await userEvent.click(await screen.findByRole("option", { name: option }));
+}
 const names = () => rows().map((row) => within(row).getAllByText(/./)[0].textContent);
 
 beforeEach(() => {
@@ -94,27 +100,27 @@ describe("sort and filter", () => {
   it("sorts as asked and remembers the choice", async () => {
     render(<LocalModelManager />);
     await screen.findByText("Small English");
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Sort" }), "size");
+    await choose("Sort", "Size");
     expect(names()).toEqual(["Small English", "NeMo Files Model", "mine", "Big Multilingual"]);
     await waitFor(() => expect(saved.get("modelPickerPrefs")).toMatchObject({ sort: "size" }));
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Sort" }), "name");
+    await choose("Sort", "Name");
     expect(names()).toEqual(["Big Multilingual", "mine", "NeMo Files Model", "Small English"]);
   });
 
   it("filters by Live / Files only, by language (Multilingual and a language) and downloaded only", async () => {
     render(<LocalModelManager />);
     await screen.findByText("Small English");
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Use" }), "files");
+    await choose("Use", "Files only");
     expect(names()).toEqual(["NeMo Files Model"]);
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Use" }), "all");
+    await choose("Use", "Live and Files only");
 
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Language" }), "multilingual");
+    await choose("Language", "Multilingual");
     expect(names()).toEqual(["Big Multilingual", "NeMo Files Model"]);
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Language" }), "ja");
+    await choose("Language", "Japanese");
     expect(names()).toEqual(["Big Multilingual"]);
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Language" }), "any");
+    await choose("Language", "Any");
 
-    await userEvent.click(screen.getByRole("checkbox", { name: "Downloaded only" }));
+    await userEvent.click(screen.getByRole("switch", { name: "Downloaded only" }));
     expect(names()).not.toContain("Big Multilingual");
     expect(screen.getByRole("status")).toHaveTextContent("3 shown");
     await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
@@ -126,8 +132,8 @@ describe("sort and filter", () => {
     render(<LocalModelManager />);
     await screen.findByText("Small English");
     expect(names()).toEqual(["mine", "Small English"]);
-    expect(screen.getByRole("combobox", { name: "Sort" })).toHaveValue("name");
-    expect(screen.getByRole("checkbox", { name: "Downloaded only" })).toBeChecked();
+    expect(screen.getByRole("combobox", { name: "Sort" })).toHaveTextContent("Name");
+    expect(screen.getByRole("switch", { name: "Downloaded only" })).toBeChecked();
   });
 });
 
@@ -203,7 +209,7 @@ describe("adding your own model", () => {
     const row = rows().find((r) => within(r).queryByText("mine"))!;
     expect(within(row).getByText("Yours")).toBeInTheDocument();
     expect(within(row).getByText("Languages: Unknown")).toBeInTheDocument();
-    expect(within(row).getByText("Published accuracy: not published")).toBeInTheDocument();
+    expect(within(row).getByTestId("model-accuracy")).toHaveTextContent(/Published accuracy.*not published/);
     await userEvent.click(within(row).getByRole("button", { name: "Remove model" }));
     await waitFor(() => expect(ipc.remove).toHaveBeenCalledWith("ort_streaming", "custom-whisper-ml-mine-abc123"));
   });
@@ -215,7 +221,7 @@ describe("benchmark details", () => {
     await screen.findByText("Big Multilingual");
     const row = rows().find((r) => within(r).queryByText("Big Multilingual"))!;
     const accuracy = within(row).getByTestId("model-accuracy");
-    expect(accuracy).toHaveTextContent("WER 2.1% on LibriSpeech test-clean (greedy)");
+    expect(accuracy).toHaveTextContent("WER 2.1% LibriSpeech clean (greedy) · Model card");
     expect(within(accuracy).getByRole("link", { name: "Model card" })).toHaveAttribute("href", "https://example.com/card");
     expect(within(row).getByText("1.5 GB memory per side")).toBeInTheDocument();
   });
@@ -272,9 +278,19 @@ describe("check speed on this PC", () => {
     await screen.findByText("Small English");
     const button = within(smallRow()).getByRole("button", { name: "Check speed on this PC" });
     expect(button).toBeDisabled();
-    expect(button).toHaveAttribute("title", expect.stringContaining("Not during a meeting"));
+    expect(button.parentElement).toHaveAttribute("data-has-tooltip");
+    fireEvent.mouseEnter(button.parentElement!);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Not during a meeting");
     const sense = rows().find((r) => within(r).queryByText("SenseVoice"))!;
     expect(within(sense).queryByRole("button", { name: /Check speed/ })).toBeNull();
+  });
+});
+
+describe("help on every control", () => {
+  it("each button, switch, list and link of the model manager has hover help or is a known name", async () => {
+    const { container } = render(<LocalModelManager />);
+    await screen.findByText("Small English");
+    expectHelpOnEveryControl(container, { allow: [/^Model card$/, /^MIT$/, /^Unknown$/] });
   });
 });
 
@@ -283,9 +299,10 @@ describe("free idle models", () => {
     render(<LocalModelManager />);
     await screen.findByText("Small English");
     const select = screen.getByRole("combobox", { name: /Free models kept in memory/ });
-    expect(select).toHaveValue("10");
-    expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["5 minutes", "10 minutes", "30 minutes", "Never"]);
-    await userEvent.selectOptions(select, "0");
+    expect(select).toHaveTextContent("10 minutes");
+    await userEvent.click(select);
+    expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual(["5 minutes", "10 minutes", "30 minutes", "Never"]);
+    await userEvent.click(screen.getByRole("option", { name: "Never" }));
     expect(useConfigStore.getState().modelIdleMinutes).toBe(0);
     await waitFor(() => expect(saved.get("modelIdleMinutes")).toBe(0));
     await waitFor(() => expect(ipc.idle).toHaveBeenCalledWith(0));

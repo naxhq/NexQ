@@ -17,6 +17,7 @@
 //! ([`CaptureOpener`]) and the time ([`Clock`]) are injected, so tests drive it
 //! without hardware or waiting.
 
+use crate::user_error::UserError;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender};
 use std::sync::Arc;
@@ -72,6 +73,11 @@ pub struct CaptureStatus {
     pub state: CaptureState,
     pub device: String,
     pub message: String,
+    /// The code of `message` in `backend.json` and its values: the window shows the text in its own language.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub code: String,
+    #[serde(skip_serializing_if = "serde_json::Map::is_empty")]
+    pub params: serde_json::Map<String, serde_json::Value>,
 }
 
 /// Where a side's statuses go (the app emits them as events).
@@ -412,11 +418,11 @@ impl<O: CaptureOpener, C: Clock> Supervisor<O, C> {
                     Some((start, attempts)) => {
                         let due = (now + backoff(attempts)).min(start + GIVE_UP_AFTER);
                         self.phase = Phase::Pending { due, outage_start: start, attempt: attempts };
-                        self.emit(CaptureState::Recovering, self.device.clone(), String::new());
+                        self.emit(CaptureState::Recovering, self.device.clone(), UserError::raw(""));
                     }
                     None => {
                         self.phase = Phase::Pending { due: now + REBUILD_DEBOUNCE, outage_start: now, attempt: 0 };
-                        self.emit(CaptureState::Recovering, self.device.clone(), String::new());
+                        self.emit(CaptureState::Recovering, self.device.clone(), UserError::raw(""));
                     }
                 }
             }
@@ -561,7 +567,7 @@ impl<O: CaptureOpener, C: Clock> Supervisor<O, C> {
                 self.counters.rebuilds.fetch_add(1, Ordering::Relaxed);
                 log::info!("{label}: back on '{device}' after being lost");
                 let mut message = recovered_message(self.kind, &self.device_id, &before, &device);
-                if message.is_empty() {
+                if message.message.is_empty() {
                     message = back_message(self.kind, &device);
                 }
                 self.emit(CaptureState::Recovered, device, message);
@@ -585,11 +591,11 @@ impl<O: CaptureOpener, C: Clock> Supervisor<O, C> {
 
     /// Report a status, unless the side is stopping: what is still queued from
     /// before Stop must not show up after it.
-    fn emit(&self, state: CaptureState, device: String, message: String) {
+    fn emit(&self, state: CaptureState, device: String, message: UserError) {
         if self.stopping() {
             return;
         }
-        (self.sink)(CaptureStatus { side: self.kind.side(), state, device, message });
+        (self.sink)(CaptureStatus { side: self.kind.side(), state, device, message: message.message, code: message.code, params: message.params });
     }
 }
 
@@ -599,53 +605,49 @@ fn backoff(attempt: usize) -> Duration {
 
 /// What to tell the user after a reconnect: nothing when the device is the
 /// same, otherwise which device is now in use.
-fn recovered_message(kind: CaptureKind, device_id: &str, before: &str, now: &str) -> String {
+fn recovered_message(kind: CaptureKind, device_id: &str, before: &str, now: &str) -> UserError {
     if now == before {
-        return String::new();
+        return UserError::raw("");
     }
     // The chosen device is gone and the default stands in for it.
     let stand_in = !is_default_id(device_id) && now != device_id;
-    match (kind, stand_in) {
-        (CaptureKind::Mic, true) => format!("Your microphone disconnected. Using {now} for now."),
-        (CaptureKind::Mic, false) => format!("Now using {now} as your microphone."),
-        (CaptureKind::Output, true) => {
-            format!("The speakers or headphones you hear the call on disconnected. Listening on {now} instead.")
-        }
-        (CaptureKind::Output, false) => format!("Now listening on {now} for the other side."),
-        (CaptureKind::InputThem, _) => format!("Now capturing the other side from {now}."),
-        (CaptureKind::Dual, _) => format!("Now using {now} for you and the other side."),
-    }
+    let code = match (kind, stand_in) {
+        (CaptureKind::Mic, true) => "audio.recoveredMicStandIn",
+        (CaptureKind::Mic, false) => "audio.recoveredMic",
+        (CaptureKind::Output, true) => "audio.recoveredOutputStandIn",
+        (CaptureKind::Output, false) => "audio.recoveredOutput",
+        (CaptureKind::InputThem, _) => "audio.recoveredThem",
+        (CaptureKind::Dual, _) => "audio.recoveredDual",
+    };
+    UserError::new(code).with("device", now)
 }
 
 /// After "lost", the device is back on the same one: always worth a line.
-fn back_message(kind: CaptureKind, device: &str) -> String {
-    match kind {
-        CaptureKind::Mic => format!("{device} is back as your microphone."),
-        CaptureKind::Output => format!("{device} is back. Listening for the other side again."),
-        CaptureKind::InputThem => format!("{device} is back. Capturing the other side again."),
-        CaptureKind::Dual => format!("{device} is back for you and the other side."),
-    }
+fn back_message(kind: CaptureKind, device: &str) -> UserError {
+    let code = match kind {
+        CaptureKind::Mic => "audio.backMic",
+        CaptureKind::Output => "audio.backOutput",
+        CaptureKind::InputThem => "audio.backThem",
+        CaptureKind::Dual => "audio.backDual",
+    };
+    UserError::new(code).with("device", device)
 }
 
-fn lost_message(kind: CaptureKind, permission_denied: bool) -> String {
+fn lost_message(kind: CaptureKind, permission_denied: bool) -> UserError {
     let system = if cfg!(target_os = "macos") { "macOS" } else { "Windows" };
     if permission_denied {
-        return match kind {
-            CaptureKind::Output => format!(
-                "{system} privacy settings are blocking NexQ from capturing the call's audio. Allow it in {system} settings and NexQ reconnects."
-            ),
-            _ => format!(
-                "{system} privacy settings are blocking your microphone. Allow microphone access for NexQ in {system} settings and NexQ reconnects."
-            ),
+        let code = match kind {
+            CaptureKind::Output => "audio.lostPermissionOutput",
+            _ => "audio.lostPermissionMic",
         };
+        return UserError::new(code).with("system", system);
     }
-    match kind {
-        CaptureKind::Mic => "Your microphone disconnected. NexQ reconnects it when it's back, or pick another microphone in Audio & Devices.",
-        CaptureKind::Output => "The speakers or headphones you hear the call on disconnected. NexQ reconnects them when they're back, or pick another device in Audio & Devices.",
-        CaptureKind::InputThem => "The device the other side comes in on disconnected. NexQ reconnects it when it's back, or pick another device in Audio & Devices.",
-        CaptureKind::Dual => "Your shared input device disconnected. NexQ reconnects it when it's back, or pick another device in Audio & Devices.",
-    }
-    .to_string()
+    UserError::new(match kind {
+        CaptureKind::Mic => "audio.lostMic",
+        CaptureKind::Output => "audio.lostOutput",
+        CaptureKind::InputThem => "audio.lostThem",
+        CaptureKind::Dual => "audio.lostDual",
+    })
 }
 
 /// A running side: its thread and the channel that reaches it.
@@ -1520,7 +1522,7 @@ pub(crate) mod tests {
 
     #[test]
     fn each_kind_words_its_messages_for_what_it_captures() {
-        let lost = |kind| lost_message(kind, false);
+        let lost = |kind| lost_message(kind, false).message;
         assert_eq!(
             lost(CaptureKind::Mic),
             "Your microphone disconnected. NexQ reconnects it when it's back, or pick another microphone in Audio & Devices."
@@ -1537,19 +1539,19 @@ pub(crate) mod tests {
             lost(CaptureKind::Dual),
             "Your shared input device disconnected. NexQ reconnects it when it's back, or pick another device in Audio & Devices."
         );
-        assert_eq!(back_message(CaptureKind::Output, "Speakers"), "Speakers is back. Listening for the other side again.");
-        assert_eq!(back_message(CaptureKind::InputThem, "Cable"), "Cable is back. Capturing the other side again.");
-        assert_eq!(back_message(CaptureKind::Dual, "Cable"), "Cable is back for you and the other side.");
+        assert_eq!(back_message(CaptureKind::Output, "Speakers").message, "Speakers is back. Listening for the other side again.");
+        assert_eq!(back_message(CaptureKind::InputThem, "Cable").message, "Cable is back. Capturing the other side again.");
+        assert_eq!(back_message(CaptureKind::Dual, "Cable").message, "Cable is back for you and the other side.");
         assert_eq!(
-            recovered_message(CaptureKind::Output, "Speakers", "Speakers", "Headphones"),
+            recovered_message(CaptureKind::Output, "Speakers", "Speakers", "Headphones").message,
             "The speakers or headphones you hear the call on disconnected. Listening on Headphones instead."
         );
         assert_eq!(
-            recovered_message(CaptureKind::InputThem, "Cable", "Cable", "Cable 2"),
+            recovered_message(CaptureKind::InputThem, "Cable", "Cable", "Cable 2").message,
             "Now capturing the other side from Cable 2."
         );
         assert_eq!(
-            recovered_message(CaptureKind::Dual, "Cable", "Cable", "Cable 2"),
+            recovered_message(CaptureKind::Dual, "Cable", "Cable", "Cable 2").message,
             "Now using Cable 2 for you and the other side."
         );
     }
@@ -1620,6 +1622,8 @@ pub(crate) mod tests {
             state: CaptureState::Recovering,
             device: "Speakers".into(),
             message: String::new(),
+            code: String::new(),
+            params: Default::default(),
         };
         assert_eq!(
             serde_json::to_value(&status).unwrap(),

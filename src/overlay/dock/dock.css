@@ -433,11 +433,11 @@
     transform: none;
   }
 }
-/* A narrow strip keeps the grip and cuts the label. */
+/* A narrow strip keeps the grip and cuts the label: the text inside is a TruncatedText (ellipsis, full name on hover). */
 .nq-dock-tab-label {
   min-width: 0;
+  max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* ---- while dragging ---- */

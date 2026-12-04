@@ -1,0 +1,398 @@
+
+ RUN  v5.1.2 D:/VahidVibeProject/NexQ/.claude/worktrees/agent-afac936f507e99100
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+ ❯ src/talking-points/TalkingPointsEditor.test.tsx (42 tests | 1 failed) 15803ms
+   ❯ the notes list (8)
+     × lists the notes with word counts and opens the first one 1577ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Error: [i18n] stats:title was used before the "stats" catalog was loaded. Await loadNamespaces(["stats"]) in the loader of the screen that uses it.
+    at Object.missingKeyHandler (D:/VahidVibeProject/NexQ/.claude/worktrees/agent-afac936f507e99100/src/i18n/index.ts:68:51)
+    at send (file:///D:/VahidVibeProject/NexQ/.claude/worktrees/agent-afac936f507e99100/node_modules/i18next/dist/esm/i18next.js:710:26)
+    at Translator.translate (file:///D:/VahidVibeProject/NexQ/.claude/worktrees/agent-afac936f507e99100/node_modules/i18next/dist/esm/i18next.js:729:13)
+    at I18n.t (file:///D:/VahidVibeProject/NexQ/.claude/worktrees/agent-afac936f507e99100/node_modules/i18next/dist/esm/i18next.js:2322:28)
+    at fixedT (file:///D:/VahidVibeProject/NexQ/.claude/worktrees/agent-afac936f507e99100/node_modules/i18next/dist/esm/i18next.js:2306:19)
+    at Probe (D:/VahidVibeProject/NexQ/.claude/worktrees/agent-afac936f507e99100/src/i18n/namespaceLoading.test.tsx:80:16)
+    at renderWithHooks (D:\VahidVibeProject\NexQ\.claude\worktrees\agent-afac936f507e99100\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (D:\VahidVibeProject\NexQ\.claude\worktrees\agent-afac936f507e99100\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (D:\VahidVibeProject\NexQ\.claude\worktrees\agent-afac936f507e99100\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (D:\VahidVibeProject\NexQ\.claude\worktrees\agent-afac936f507e99100\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+Error: [i18n] stats:title was used before the "stats" catalog was loaded. Await loadNamespaces(["stats"]) in the loader of the screen that uses it.
+    at Object.missingKeyHandler (D:/VahidVibeProject/NexQ/.claude/worktrees/agent-afac936f507e99100/src/i18n/index.ts:68:51)
+    at send (file:///D:/VahidVibeProject/NexQ/.claude/worktrees/agent-afac936f507e99100/node_modules/i18next/dist/esm/i18next.js:710:26)
+    at Translator.translate (file:///D:/VahidVibeProject/NexQ/.claude/worktrees/agent-afac936f507e99100/node_modules/i18next/dist/esm/i18next.js:729:13)
+    at I18n.t (file:///D:/VahidVibeProject/NexQ/.claude/worktrees/agent-afac936f507e99100/node_modules/i18next/dist/esm/i18next.js:2322:28)
+    at fixedT (file:///D:/VahidVibeProject/NexQ/.claude/worktrees/agent-afac936f507e99100/node_modules/i18next/dist/esm/i18next.js:2306:19)
+    at Probe (D:/VahidVibeProject/NexQ/.claude/worktrees/agent-afac936f507e99100/src/i18n/namespaceLoading.test.tsx:80:16)
+    at renderWithHooks (D:\VahidVibeProject\NexQ\.claude\worktrees\agent-afac936f507e99100\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (D:\VahidVibeProject\NexQ\.claude\worktrees\agent-afac936f507e99100\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (D:\VahidVibeProject\NexQ\.claude\worktrees\agent-afac936f507e99100\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (D:\VahidVibeProject\NexQ\.claude\worktrees\agent-afac936f507e99100\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/talking-points/TalkingPointsEditor.test.tsx > the notes list > lists the notes with word counts and opens the first one
+TestingLibraryElementError: Unable to find role="textbox" and name "Text of Opening"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"flex min-h-0 flex-1 gap-4"[39m
+    [36m>[39m
+      [36m<aside[39m
+        [33maria-label[39m=[32m"All notes"[39m
+        [33mclass[39m=[32m"min-h-0 w-full shrink-0 flex-col gap-2 sm:flex sm:w-64 flex"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex items-center gap-1.5"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"ui-body ui-focus inline-flex select-none items-center justify-center whitespace-nowrap font-medium outline-none transition-colors duration-150 disabled:pointer-events-none ui-r-lg h-8 rounded-lg px-3.5 ui-solid flex-1 gap-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"lucide lucide-plus h-3.5 w-3.5"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"24"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"24"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M5 12h14"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M12 5v14"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+            [0mNew note[0m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"Import Markdown"[39m
+            [33mclass[39m=[32m"ui-body ui-focus inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap font-medium outline-none transition-colors duration-150 disabled:pointer-events-none gap-0 px-0 ui-r-lg h-8 w-8 rounded-lg ui-field text-foreground disabled:text-muted-foreground"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"lucide lucide-file-up h-4 w-4"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"24"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"24"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M14 2v5a1 1 0 0 0 1 1h5"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M12 12v6"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m15 15-3-3-3 3"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33maria-expanded[39m=[32m"false"[39m
+          [33maria-haspopup[39m=[32m"menu"[39m
+          [33maria-label[39m=[32m"Sort notes: Manual order"[39m
+          [33mclass[39m=[32m"ui-meta ui-focus ui-r-md -mt-0.5 inline-flex h-7 w-fit items-center gap-1.5 rounded-md px-2 font-medium text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [36m<svg[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"lucide lucide-arrow-down-up h-3.5 w-3.5"[39m
+            [33mfill[39m=[32m"none"[39m
+            [33mheight[39m=[32m"24"[39m
+            [33mstroke[39m=[32m"currentColor"[39m
+            [33mstroke-linecap[39m=[32m"round"[39m
+            [33mstroke-linejoin[39m=[32m"round"[39m
+            [33mstroke-width[39m=[32m"2"[39m
+            [33mviewBox[39m=[32m"0 0 24 24"[39m
+            [33mwidth[39m=[32m"24"[39m
+            [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+          [36m>[39m
+            [36m<path[39m
+              [33md[39m=[32m"m3 16 4 4 4-4"[39m
+            [36m/>[39m
+            [36m<path[39m
+              [33md[39m=[32m"M7 20V4"[39m
+            [36m/>[39m
+            [36m<path[39m
+              [33md[39m=[32m"m21 8-4-4-4 4"[39m
+            [36m/>[39m
+            [36m<path[39m
+              [33md[39m=[32m"M17 4v16"[39m
+            [36m/>[39m
+          [36m</svg>[39m
+          [0mManual order[0m
+        [36m</button>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"-mr-1 min-h-0 flex-1 overflow-y-auto pr-1"[39m
+        [36m>[39m
+          [36m<ul[39m
+            [33maria-label[39m=[32m"Notes"[39m
+            [33mclass[39m=[32m"relative space-y-0.5"[39m
+            [33mrole[39m=[32m"list"[39m
+          [36m>[39m
+            [36m<li[39m
+              [33mclass[39m=[32m"group relative flex items-center rounded-lg transition-colors bg-accent"[39m
+              [33mdata-note-id[39m=[32m"a"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"pointer-events-none absolute bottom-2 left-0 top-2 w-0.5 rounded-full bg-primary"[39m
+              [36m/>[39m
+              [36m<button[39m
+                [33maria-label[39m=[32m"Reorder Opening. Press the up or down arrow, or drag."[39m
+                [33mclass[39m=[32m"absolute inset-y-0 left-0 z-10 inline-flex w-4 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground outline-none transition-opacity duration-150 hover:text-foreground focus-visible:text-foreground focus-visible:opacity-100 ui-focus ui-r-md active:cursor-grabbing opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-60"[39m
+                [33mdata-has-tooltip[39m=[32m""[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-grip-vertical h-4 w-4"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-line...
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"flex min-h-0 flex-1 gap-4"[39m
+    [36m>[39m
+      [36m<aside[39m
+        [33maria-label[39m=[32m"All notes"[39m
+        [33mclass[39m=[32m"min-h-0 w-full shrink-0 flex-col gap-2 sm:flex sm:w-64 flex"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex items-center gap-1.5"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"ui-body ui-focus inline-flex select-none items-center justify-center whitespace-nowrap font-medium outline-none transition-colors duration-150 disabled:pointer-events-none ui-r-lg h-8 rounded-lg px-3.5 ui-solid flex-1 gap-1"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"lucide lucide-plus h-3.5 w-3.5"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"24"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"24"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M5 12h14"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M12 5v14"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+            [0mNew note[0m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"Import Markdown"[39m
+            [33mclass[39m=[32m"ui-body ui-focus inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap font-medium outline-none transition-colors duration-150 disabled:pointer-events-none gap-0 px-0 ui-r-lg h-8 w-8 rounded-lg ui-field text-foreground disabled:text-muted-foreground"[39m
+            [33mdata-has-tooltip[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mclass[39m=[32m"lucide lucide-file-up h-4 w-4"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"24"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"24"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M14 2v5a1 1 0 0 0 1 1h5"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M12 12v6"[39m
+              [36m/>[39m
+              [36m<path[39m
+                [33md[39m=[32m"m15 15-3-3-3 3"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33maria-expanded[39m=[32m"false"[39m
+          [33maria-haspopup[39m=[32m"menu"[39m
+          [33maria-label[39m=[32m"Sort notes: Manual order"[39m
+          [33mclass[39m=[32m"ui-meta ui-focus ui-r-md -mt-0.5 inline-flex h-7 w-fit items-center gap-1.5 rounded-md px-2 font-medium text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [36m<svg[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"lucide lucide-arrow-down-up h-3.5 w-3.5"[39m
+            [33mfill[39m=[32m"none"[39m
+            [33mheight[39m=[32m"24"[39m
+            [33mstroke[39m=[32m"currentColor"[39m
+            [33mstroke-linecap[39m=[32m"round"[39m
+            [33mstroke-linejoin[39m=[32m"round"[39m
+            [33mstroke-width[39m=[32m"2"[39m
+            [33mviewBox[39m=[32m"0 0 24 24"[39m
+            [33mwidth[39m=[32m"24"[39m
+            [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+          [36m>[39m
+            [36m<path[39m
+              [33md[39m=[32m"m3 16 4 4 4-4"[39m
+            [36m/>[39m
+            [36m<path[39m
+              [33md[39m=[32m"M7 20V4"[39m
+            [36m/>[39m
+            [36m<path[39m
+              [33md[39m=[32m"m21 8-4-4-4 4"[39m
+            [36m/>[39m
+            [36m<path[39m
+              [33md[39m=[32m"M17 4v16"[39m
+            [36m/>[39m
+          [36m</svg>[39m
+          [0mManual order[0m
+        [36m</button>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"-mr-1 min-h-0 flex-1 overflow-y-auto pr-1"[39m
+        [36m>[39m
+          [36m<ul[39m
+            [33maria-label[39m=[32m"Notes"[39m
+            [33mclass[39m=[32m"relative space-y-0.5"[39m
+            [33mrole[39m=[32m"list"[39m
+          [36m>[39m
+            [36m<li[39m
+              [33mclass[39m=[32m"group relative flex items-center rounded-lg transition-colors bg-accent"[39m
+              [33mdata-note-id[39m=[32m"a"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"pointer-events-none absolute bottom-2 left-0 top-2 w-0.5 rounded-full bg-primary"[39m
+              [36m/>[39m
+              [36m<button[39m
+                [33maria-label[39m=[32m"Reorder Opening. Press the up or down arrow, or drag."[39m
+                [33mclass[39m=[32m"absolute inset-y-0 left-0 z-10 inline-flex w-4 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground outline-none transition-opacity duration-150 hover:text-foreground focus-visible:text-foreground focus-visible:opacity-100 ui-focus ui-r-md active:cursor-grabbing opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-60"[39m
+                [33mdata-has-tooltip[39m=[32m""[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"lucide lucide-grip-vertical h-4 w-4"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mheight[39m=[32m"24"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-line...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/talking-points/TalkingPointsEditor.test.tsx:117:25
+    115|     expect(within(list).getAllByRole("listitem")).toHaveLength(3);
+    116|     expect(within(list).getByText("4 words")).toBeInTheDocument();
+    117|     expect(await screen.findByRole("textbox", { name: "Text of Opening…
+       |                         ^
+    118|     expect(screen.getByLabelText("Note title")).toHaveValue("Opening");
+    119|     expect(within(list).getByRole("button", { name: /^Opening/ })).toH…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 370 passed | 1 skipped (372)
+      Tests  1 failed | 5265 passed | 2 skipped (5268)
+   Start at  17:30:30
+   Duration  65.89s (environment 42%, tests 20%, transform 19%, setup 9%, import 8%, worker 1%)
+
+Environment  jsdom was created 372 times · 758.49s total, 42% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

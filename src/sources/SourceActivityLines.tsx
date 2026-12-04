@@ -1,18 +1,17 @@
 import { Info } from "lucide-react";
+import { useT } from "../i18n";
+import { TruncatedText } from "../ui";
 
 /** The last few things an answer did with your sources, as quiet lines that fade in. */
 export function SourceActivityLines({ lines, max = 3 }: { lines: string[]; max?: number }) {
+  const t = useT("settings-sources");
   if (lines.length === 0) return null;
   const shown = lines.slice(-max);
   return (
-    <ul className="space-y-0.5 pl-3.5" aria-live="polite" aria-label="What the answer is doing with your sources">
+    <ul className="space-y-0.5 pl-3.5" aria-live="polite" aria-label={t("activity.label")}>
       {shown.map((line, i) => (
-        <li
-          key={`${lines.length - shown.length + i}-${line}`}
-          className="progress-phase-enter truncate text-meta text-muted-foreground"
-          title={line}
-        >
-          {line}
+        <li key={`${lines.length - shown.length + i}-${line}`} className="progress-phase-enter text-meta text-muted-foreground">
+          <TruncatedText text={line} tabIndex={0} className="block rounded outline-none ui-focus" />
         </li>
       ))}
     </ul>

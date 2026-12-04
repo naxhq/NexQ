@@ -1,0 +1,47 @@
+{
+  "title": "Calendário",
+  "intro": "Cole o link secreto de um calendário. Quando uma reunião começa, o NexQ usa o nome do evento e lembra quem foi convidado, e a tela inicial mostra sua próxima reunião com um botão Participar. O NexQ lê o link a cada 15 minutos pelas suas configurações de rede. Sem login, sem lembretes, e nada mais sai do seu computador. O link fica guardado no Gerenciador de Credenciais do Windows, não nas configurações.",
+  "list": "Calendários",
+  "remove": "Remover",
+  "removeNamed": "Remover o calendário {{name}}",
+  "removeHelpLabel": "remover um calendário",
+  "removeHelp": "Esquece este calendário e exclui o link dele do Gerenciador de Credenciais do Windows. As reuniões que já receberam nome dele mantêm os nomes.",
+  "link": {
+    "label": "Link do calendário",
+    "description": "O endereço ICS secreto do seu calendário.",
+    "full": "Você pode adicionar até {{max}} calendários. Remova um para adicionar outro.",
+    "help": "O endereço secreto (um link ICS) de um calendário. O NexQ o lê para dar nome às suas reuniões e mostrar a próxima. Quem tem o link pode ler esse calendário, por isso o NexQ o guarda no Gerenciador de Credenciais do Windows e nunca o mostra de novo, só uma forma curta e mascarada.",
+    "default": "Nenhum calendário"
+  },
+  "add": "Adicionar",
+  "adding": "Adicionando…",
+  "refresh": {
+    "label": "Verificar novos eventos",
+    "description": "O NexQ também lê cada link sozinho a cada 15 minutos.",
+    "button": "Atualizar agora",
+    "updating": "Atualizando…",
+    "help": "Lê todos os links de calendário de novo agora, por exemplo depois de você adicionar um evento. Usa suas configurações de rede e não envia nada sobre você."
+  },
+  "where": {
+    "summary": "Onde encontro o link?",
+    "googleName": "Google Calendar.",
+    "google": "Abra o Google Calendar na web. Configurações, depois o calendário em Configurações dos meus calendários, depois Integrar calendário. Copie o Endereço secreto no formato iCal.",
+    "outlookName": "Outlook.",
+    "outlook": "Abra o Outlook na web. Configurações, Calendário, Calendários compartilhados, Publicar um calendário. Escolha o calendário e Pode exibir todos os detalhes, selecione Publicar e copie o link ICS. Algumas organizações desativam a publicação.",
+    "secret": "Quem tem o link pode ler esse calendário, então não o compartilhe. Se ele vazar, redefina-o nas configurações do calendário e cole o novo aqui."
+  },
+  "status": {
+    "updated": "Última atualização: {{time}}",
+    "reading": "Lendo o calendário…",
+    "withError": "{{error}}. {{updated}}"
+  },
+  "next": {
+    "now": "Agora",
+    "next": "Próxima",
+    "untitled": "Evento sem título",
+    "until": "até {{time}}",
+    "at": "às {{time}}",
+    "tomorrowAt": "amanhã às {{time}}",
+    "dayAt": "{{day}} às {{time}}"
+  }
+}

@@ -1,0 +1,146 @@
+{
+  "panel": {
+    "title": "AI 调用日志",
+    "close": "关闭",
+    "closeEsc": "关闭（Esc）",
+    "closeLabel": "关闭 AI 调用日志",
+    "clearAll": "全部清除",
+    "export": "导出",
+    "exportTranscript": "导出转录文本",
+    "exportTranslatedTxt": "翻译后的转录文本（.txt）",
+    "exportBilingualTxt": "双语转录文本（.txt）",
+    "exportBilingualMd": "双语转录文本（.md）",
+    "copyToClipboard": "复制到剪贴板",
+    "copied": "已复制到剪贴板",
+    "exportDownloaded": "已下载导出文件",
+    "exportFailed": "导出失败：{{error}}",
+    "translating": "正在翻译为{{lang}}…",
+    "empty": "还没有 AI 调用",
+    "noMatch": "没有符合筛选条件的调用",
+    "pickEntry": "点击一条记录以查看提示词详情"
+  },
+  "help": {
+    "export": "把本次会议翻译后的转录文本或双语转录文本保存为文件，或复制到剪贴板。",
+    "clearAll": "全部清除。从此日志中移除所有调用，会议中的回答会保留。"
+  },
+  "filter": {
+    "all": "全部",
+    "assist": "协助",
+    "say": "说什么",
+    "short": "精简",
+    "followUp": "追问",
+    "recap": "回顾",
+    "ask": "提问",
+    "errors": "错误"
+  },
+  "stats": {
+    "calls": "调用",
+    "avg": "平均",
+    "avgResponse": "平均响应",
+    "firstWord": "首字",
+    "tokens": "Token",
+    "errors": "错误"
+  },
+  "mode": {
+    "Assist": "协助",
+    "WhatToSay": "说什么",
+    "Shorten": "精简",
+    "FollowUp": "追问",
+    "Recap": "回顾",
+    "AskQuestion": "提问",
+    "MeetingSummary": "摘要",
+    "ActionItemsExtraction": "行动项",
+    "BookmarkSuggestions": "书签",
+    "MeetingAsk": "询问会议"
+  },
+  "source": {
+    "transcript": {
+      "letter": "转",
+      "name": "转录文本"
+    },
+    "rag": {
+      "letter": "文",
+      "name": "文档摘录"
+    },
+    "instructions": {
+      "letter": "指",
+      "name": "指令"
+    },
+    "question": {
+      "letter": "问",
+      "name": "问题"
+    }
+  },
+  "entry": {
+    "answeredIn": "回答用时 {{total}}",
+    "answeredInFirst": "回答用时 {{total}}（首字出现于 {{first}} 后）",
+    "temperature": "温度：{{value}}"
+  },
+  "usage": {
+    "cached": "缓存 {{tokens}}",
+    "written": "写入 {{tokens}}",
+    "in": "输入 {{tokens}}",
+    "inCached": "输入 {{tokens}}（{{cache}}）",
+    "out": "输出 {{tokens}}",
+    "outThinking": "输出 {{tokens}}（思考 {{thinking}}）"
+  },
+  "prompt": {
+    "view": {
+      "structured": "结构化",
+      "raw": "原始"
+    },
+    "budget": {
+      "actual": "实际：",
+      "scope": "范围：",
+      "sessionPrompt": "会话提示词",
+      "sessionPromptNote": "（会话开始时发送一次）",
+      "sentThisRequest": "本次请求已发送",
+      "approx": "≈ {{n}}",
+      "tokens": "Token：",
+      "system": "系统",
+      "transcript": "转录文本",
+      "rag": "RAG",
+      "estimate": "≈ 估算"
+    },
+    "rag": {
+      "chunkCount_other": "{{count}} 个片段",
+      "noneRelevant": "0 个相关",
+      "title": "RAG 片段",
+      "query": "查询：",
+      "chunkOf": "{{source}}（片段 {{index}}）",
+      "filtered_other": "已过滤 {{count}} 个片段（低于阈值）",
+      "noneFound": "未找到相关片段",
+      "belowThreshold_other": "（另有 {{count}} 个候选低于阈值）"
+    },
+    "section": {
+      "systemPrompt": "系统提示词",
+      "userMessage": "用户消息",
+      "response": "回应",
+      "responseStreaming": "回应（流式传输中…）"
+    },
+    "badge": {
+      "system": "系统",
+      "response": "回应",
+      "instruction": "指令",
+      "modeInstruction": "模式指令",
+      "context": "上下文",
+      "documentContext": "文档上下文",
+      "segments_other": "{{count}} 段",
+      "transcript": "转录文本",
+      "question": "问题",
+      "confidence": "置信度 {{percent}}%",
+      "detected": "已检测到",
+      "toShorten": "待精简",
+      "section": "部分"
+    },
+    "raw": {
+      "system": "系统消息",
+      "user": "用户消息",
+      "response": "回应",
+      "streaming": "流式传输中…"
+    },
+    "empty": "（空）",
+    "copySection": "复制此部分",
+    "copyFailed": "无法复制。请尝试手动选择文本"
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "title": "Briefing",
+  "emptyBeforeMeeting": "Das Briefing erscheint hier, sobald ein Meeting begonnen hat.",
+  "actions": {
+    "refresh": "Aktualisieren",
+    "resume": "Fortsetzen",
+    "resumeLabel": "Briefing fortsetzen",
+    "startAgain": "Neu starten",
+    "startAgainSr": "Briefing neu starten",
+    "turnOn": "Briefing einschalten",
+    "keepGoing": "Weitermachen",
+    "stop": "Beenden",
+    "changeModel": "Modell ändern",
+    "tryAgain": "Erneut versuchen",
+    "dismiss": "Ausblenden",
+    "done": "Fertig"
+  },
+  "menu": {
+    "label": "Briefing-Optionen",
+    "pause": "Briefing anhalten",
+    "settings": "Modell und Limit",
+    "off": "Briefing ausschalten"
+  },
+  "help": {
+    "refresh": "Erstellt ein neues Blatt aus dem, was gesagt wurde und was der Arbeitsbereich dazu weiß.",
+    "briefOptions": "Briefing-Optionen. Halten Sie das Briefing an, ändern Sie sein Modell und Limit oder schalten Sie es aus."
+  },
+  "capped": {
+    "title": "Briefing weiterlaufen lassen?",
+    "body": "Es hat {{used}} Tokens verbraucht, das von Ihnen festgelegte Limit. Mit „Weitermachen“ kommen {{more}} weitere hinzu."
+  },
+  "failed": {
+    "stopped": "Das Briefing wurde beendet",
+    "paused": "Das Briefing wurde angehalten",
+    "noAnswer": "Das Modell konnte nicht antworten."
+  },
+  "notice": {
+    "title": "Nicht aktualisiert"
+  },
+  "error": {
+    "title": "Das hat nicht geklappt"
+  },
+  "intro": {
+    "body": "Während Sie sprechen, durchsucht NexQ diesen Arbeitsbereich nach dem, was zum Thema bekannt ist, und führt ein kurzes Blatt. Live-Antworten nutzen es. Dabei werden das Transkript und die passenden Textstellen an das von Ihnen gewählte Modell gesendet."
+  },
+  "sheet": {
+    "finding": "Bekanntes zum neuen Thema wird gesucht",
+    "listening": "Es wird auf das Thema gewartet",
+    "hidden": "Das alte Blatt ist ausgeblendet, damit Antworten es nicht verwenden.",
+    "first": "Das erste Blatt entsteht nach etwa einer Minute Gespräch.",
+    "noFacts": "Im Arbeitsbereich passt nichts zu diesem Thema.",
+    "facts": "Fakten zu diesem Thema",
+    "earlier": "Frühere Punkte ({{n}})",
+    "stale": "Zu alt für Antworten. Aktualisieren Sie es, um es wieder zu nutzen.",
+    "fresh": "Antworten nutzen dieses Briefing, solange es aktuell ist.",
+    "openSource": "Quelle öffnen: {{title}}"
+  },
+  "dialog": {
+    "title": "Briefing-Einstellungen"
+  },
+  "age": {
+    "justNow": "gerade eben",
+    "seconds": "vor {{n}} s",
+    "minutes": "vor {{n}} min",
+    "hours": "vor {{n}} h"
+  },
+  "settings": {
+    "model": "Modell",
+    "limit": "Limit pro Meeting",
+    "capOption": "{{amount}} Tokens",
+    "limitHint": "Am Limit hält das Briefing an und fragt, ob es weitermachen soll."
+  }
+}

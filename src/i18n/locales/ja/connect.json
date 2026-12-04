@@ -1,0 +1,73 @@
+{
+  "subtitle": "Claude、Cursor、Codexなどに会議を読ませる",
+  "intro": "Claude、Cursor、Codex、OpenCodeは、NexQを閉じていても、会議の検索、要約の閲覧、文字起こしの閲覧ができます。読み取るだけで、NexQは何も変更しません。",
+  "dataFlow": "接続したアプリは、読み取った内容を各自のAIサービスに送信します。",
+  "loading": "読み込み中…",
+  "access": {
+    "section": "他のAIアプリに会議を読ませる",
+    "label": "他のAIアプリに会議を読ませる",
+    "description": "オンにするまではオフです。オフの間、これらのアプリには、オンにする方法を示すエラーが表示されます。",
+    "help": "Claude、Cursor、Codex、OpenCodeが、NexQの会議サーバーを通じて会議を検索・閲覧できるようにします。読み取りのみです。",
+    "workspaces": "読み取れるワークスペース",
+    "workspacesGroup": "他のアプリが読み取れるワークスペース",
+    "workspacesHelp": "すべてのワークスペース、または一部だけを選べます。他のワークスペースの会議は、これらのアプリにはまったく表示されません。",
+    "all": "すべてのワークスペース",
+    "only": "選んだものだけ",
+    "lastPicked": "先に別のワークスペースを選ぶか、「すべてのワークスペース」を選択してください",
+    "chipHelp": "選んだワークスペースは、他のアプリから読み取れます。最後の1つは選択を外せません。一覧が空だと、すべてのワークスペースを意味してしまうためです。",
+    "noteOnly": "選んだワークスペースだけが読み取れます。他の会議はまったく表示されません。すべてのアクセスを止めるには、スイッチをオフにしてください。",
+    "noteAll": "すべてのワークスペースを読み取れます。"
+  },
+  "apps": {
+    "heading": "アプリにNexQを追加",
+    "intro": "各ボタンは、まずファイルを表示し、確認するまで何も変更しません。他の項目はそのまま残り、変更前にファイルの日付付きコピーが隣に保存されます。",
+    "restart": "NexQを追加した後は、変更が反映されるようにアプリを再起動してください。",
+    "state": {
+      "installed": "追加済み",
+      "different": "別のNexQを指しています",
+      "not_installed": "未追加"
+    },
+    "rowHelp": "NexQの会議サーバーを、このアプリ自身の設定ファイルに追加するか、ファイルから外します。ファイルが先に表示され、日付付きコピーが隣に保存されます。",
+    "add": "追加",
+    "update": "更新",
+    "remove": "外す",
+    "addTo": "{{app}}に追加",
+    "updateIn": "{{app}}を更新",
+    "removeFrom": "{{app}}から外す",
+    "addHelp": "まず設定ファイルを表示します。確認するまで何も変更しません。",
+    "updateHelp": "このアプリのNexQの項目は、別のNexQを起動します。確認後、この項目をこのNexQに向け直します。",
+    "removeHelp": "確認後、ファイルからNexQの項目だけを外します。他の項目はそのまま残ります。",
+    "copyConfigFor": "{{app}}用の設定をコピー",
+    "copyConfig": "設定をコピー",
+    "copyHelp": "このアプリに自分で貼り付けるJSONをコピーします。書き込みは行われません。",
+    "copyAnyHelp": "ファイルからMCPサーバーを読み込むアプリに貼り付けるJSONをコピーします。書き込みは行われません。",
+    "confirmFor": "{{app}}の確認",
+    "willAdd": "NexQを<path>{{path}}</path>に追加します{{via}}。{{fileNote}}",
+    "willRemove": "NexQを<path>{{path}}</path>から外します{{via}}。{{fileNote}}",
+    "viaCli": "（{{app}}自身のコマンドを使用）",
+    "fileExists": "現在のファイルが先にコピーされます。",
+    "fileNew": "ファイルはまだ存在しないため、新しく作成されます。",
+    "quitClaude": "Claude Desktopを（トレイからも）終了し、もう一度開いてください。",
+    "confirmAdd": "NexQを追加",
+    "confirmRemove": "NexQを外す",
+    "confirmAddHelp": "日付付きコピーを保存してから、上に表示したファイルにNexQの項目を書き込みます。",
+    "confirmRemoveHelp": "日付付きコピーを保存してから、上に表示したファイルからNexQの項目を外します。",
+    "cancel": "キャンセル",
+    "cancelHelp": "何も変更せずに閉じます。",
+    "copyFallback": "下の設定をコピーして、自分で追加できます。"
+  },
+  "change": {
+    "alreadyHas": "{{app}}にはすでにNexQがあります。",
+    "didNotHave": "{{app}}にはNexQがありませんでした。",
+    "added": "{{app}}にNexQを追加しました。",
+    "removed": "{{app}}からNexQを外しました。",
+    "backup": "変更前のファイルは、{{backup}}として隣に保存されています。"
+  },
+  "any": {
+    "heading": "その他のアプリ",
+    "intro": "JSONファイルからMCPサーバーを読み込むアプリでは、これをコピーします。<code>{{exe}}</code>を<code>--mcp</code>付きで起動します。"
+  },
+  "copied": "{{what}}をコピーしました",
+  "copiedConfig": "設定",
+  "copyFailed": "コピーできませんでした。テキストを選択して、手動でコピーしてください。"
+}

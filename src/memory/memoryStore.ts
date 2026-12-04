@@ -3,19 +3,34 @@ import { createMemory, type MemoryCreate, deleteMemory, listMemory, resolveMemor
 import { onMemoryChanged } from "../lib/events";
 import type { MemoryItem, MemoryKind } from "../lib/types";
 import { messageOf } from "../lib/plainError";
+import i18n from "../i18n";
 
 /** A suggestion may carry a flag from the check against the transcript. */
 export type MemoryRow = MemoryItem;
 
+const kindEntry = (kind: MemoryKind) => ({
+  kind,
+  // Read at render time, so they follow the UI language.
+  get plural() {
+    return i18n.t(`context:memory.kinds.${kind}.plural`);
+  },
+  get singular() {
+    return i18n.t(`context:memory.kinds.${kind}.singular`);
+  },
+});
+
 export const MEMORY_KINDS: ReadonlyArray<{ kind: MemoryKind; plural: string; singular: string }> = [
-  { kind: "person", plural: "People", singular: "Person" },
-  { kind: "decision", plural: "Decisions", singular: "Decision" },
-  { kind: "open_item", plural: "Open items", singular: "Open item" },
-  { kind: "fact", plural: "Facts", singular: "Fact" },
-  { kind: "preference", plural: "Preferences", singular: "Preference" },
+  kindEntry("person"),
+  kindEntry("decision"),
+  kindEntry("open_item"),
+  kindEntry("fact"),
+  kindEntry("preference"),
 ];
 
-export const UNSUPPORTED_TEXT = "Not found in the transcript";
+/** The note on a suggestion the transcript does not back up (read when shown, in the current language). */
+export function unsupportedText(): string {
+  return i18n.t("context:memory.unsupported");
+}
 
 export type SuggestState =
   | { status: "running"; meetingId: string }
@@ -33,7 +48,8 @@ interface MemoryState {
   edit: (item: MemoryRow, patch: { kind: MemoryKind; title: string; text: string }) => Promise<void>;
   forget: (item: MemoryRow) => Promise<void>;
   resolve: (item: MemoryRow, action: "save" | "dismiss", patch?: { kind?: MemoryKind; title?: string; text?: string }) => Promise<void>;
-  runSuggest: (workspaceId: string, meetingId: string) => Promise<void>;
+  /** `confirmPrivate`: the meeting is kept out of AI and the person said yes in the window. */
+  runSuggest: (workspaceId: string, meetingId: string, confirmPrivate?: boolean) => Promise<void>;
   clearSuggest: (workspaceId: string) => void;
 }
 
@@ -82,7 +98,7 @@ export const useMemoryStore = create<MemoryState>((set, get) => ({
       await updateMemory(item.id, { kind: patch.kind, title: patch.title.trim(), text: patch.text.trim() });
     } catch (e) {
       // A forgotten id fails instead of coming back; the list catches up through `memory_changed`.
-      if (/not_found/i.test(messageOf(e))) throw new Error("This was forgotten in the meantime, so it was not saved again.");
+      if (/not_found/i.test(messageOf(e))) throw new Error(i18n.t("context:memory.forgottenMeanwhile"));
       throw e;
     }
     await get().load(item.workspace_id);
@@ -98,11 +114,11 @@ export const useMemoryStore = create<MemoryState>((set, get) => ({
     await get().load(item.workspace_id);
   },
 
-  runSuggest: async (workspaceId, meetingId) => {
+  runSuggest: async (workspaceId, meetingId, confirmPrivate) => {
     if (get().suggest[workspaceId]?.status === "running") return;
     set((s) => ({ suggest: { ...s.suggest, [workspaceId]: { status: "running", meetingId } } }));
     try {
-      const found = await suggestMemory(workspaceId, meetingId);
+      const found = await suggestMemory(workspaceId, meetingId, confirmPrivate);
       await get().load(workspaceId);
       const count = Array.isArray(found) ? found.length : 0;
       set((s) => ({ suggest: { ...s.suggest, [workspaceId]: count > 0 ? { status: "done", meetingId, count } : { status: "none", meetingId } } }));

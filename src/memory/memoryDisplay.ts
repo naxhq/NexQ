@@ -1,19 +1,23 @@
 import { CircleDashed, Gavel, Lightbulb, SlidersHorizontal, User } from "lucide-react";
 import type { MemoryItem, MemoryKind } from "../lib/types";
 import type { KindLook } from "../workspace/libraryKinds";
+import i18n from "../i18n";
 
 /*
  * What a remembered item is, as a small tag: an icon and its word in the kind's colour. Like the Library's kinds, one
  * neutral (a fact: the common case) and a few restrained accents that each mean one thing: rose for a person, blue for
  * a decision, violet for a preference, amber for something still open. Text tokens only, so they hold 4.5:1 in both
  * themes (see `lib/contrast.test.ts`); the tile is the same colour at 12%; the word always sits beside the icon.
+ * `word` is a getter: it is translated when it is read (at render time), so a language switch shows at once.
  */
+const kindWord = (kind: MemoryKind) => i18n.t(`context:memory.kinds.${kind}.singular`);
+
 export const MEMORY_LOOK: Record<MemoryKind, KindLook> = {
-  person: { word: "Person", Icon: User, text: "text-rose-500", tile: "bg-[hsl(var(--rose-text)/0.12)]" },
-  decision: { word: "Decision", Icon: Gavel, text: "text-primary", tile: "bg-[hsl(var(--primary-text)/0.12)]" },
-  open_item: { word: "Open item", Icon: CircleDashed, text: "text-warning", tile: "bg-[hsl(var(--warning-text)/0.12)]" },
-  fact: { word: "Fact", Icon: Lightbulb, text: "text-muted-foreground", tile: "bg-muted" },
-  preference: { word: "Preference", Icon: SlidersHorizontal, text: "text-violet-500", tile: "bg-[hsl(var(--violet-text)/0.12)]" },
+  person: { get word() { return kindWord("person"); }, Icon: User, text: "text-rose-500", tile: "bg-[hsl(var(--rose-text)/0.12)]" },
+  decision: { get word() { return kindWord("decision"); }, Icon: Gavel, text: "text-primary", tile: "bg-[hsl(var(--primary-text)/0.12)]" },
+  open_item: { get word() { return kindWord("open_item"); }, Icon: CircleDashed, text: "text-warning", tile: "bg-[hsl(var(--warning-text)/0.12)]" },
+  fact: { get word() { return kindWord("fact"); }, Icon: Lightbulb, text: "text-muted-foreground", tile: "bg-muted" },
+  preference: { get word() { return kindWord("preference"); }, Icon: SlidersHorizontal, text: "text-violet-500", tile: "bg-[hsl(var(--violet-text)/0.12)]" },
 };
 
 export function memoryLook(kind: MemoryKind): KindLook {

@@ -3,6 +3,11 @@ import type { TranscriptSegment, SpeakerIdentity } from "../../lib/types";
 import { formatTimestamp } from "../../lib/utils";
 import { effectiveText } from "../../lib/transcriptText";
 import { useAudioPlayerStore } from "../../stores/audioPlayerStore";
+import { useT } from "../../i18n";
+import { speakerDisplayName } from "../../lib/displayNames";
+import { effectiveSpeakerKey } from "../../lib/speakerLabels";
+import { TooltipBubble, type Anchor } from "../../ui";
+import { TruncatedText } from "../../ui/TruncatedText";
 
 interface SpeakerTimelineProps {
   segments: TranscriptSegment[];
@@ -38,11 +43,11 @@ export function SpeakerTimeline({
   meetingDurationMs,
   onSegmentClick,
 }: SpeakerTimelineProps) {
+  const t = useT("meeting");
   const isPlaying = useAudioPlayerStore((s) => s.isPlaying);
   const seekToTimestamp = useAudioPlayerStore((s) => s.seekToTimestamp);
   const [tooltip, setTooltip] = useState<{
-    x: number;
-    y: number;
+    anchor: Anchor;
     timestamp: string;
     text: string;
   } | null>(null);
@@ -57,9 +62,8 @@ export function SpeakerTimeline({
     for (let i = 0; i < segments.length; i++) {
       const seg = segments[i];
       if (seg.hidden) continue; // a removed line has no place on the timeline
-      // Normalise key to match speaker IDs: "User"→"you", "Them"→"them"
-      const key = seg.speaker_id
-        || (seg.speaker === "User" ? "you" : seg.speaker === "Them" ? "them" : seg.speaker);
+      // The same key the speaker rows use: "you", "them", a diarized id, or a tagged voice ("them:S2")
+      const key = effectiveSpeakerKey(seg);
 
       if (!map.has(key)) map.set(key, []);
 
@@ -120,14 +124,12 @@ export function SpeakerTimeline({
 
   const handleBlockHover = useCallback(
     (e: React.MouseEvent, block: SegmentBlock) => {
-      const rect = containerRef.current?.getBoundingClientRect();
-      if (!rect) return;
+      const rect = e.currentTarget.getBoundingClientRect();
       const elapsedMs = Math.max(0, block.timestampMs - meetingStartMs);
       const preview =
         block.text.length > 50 ? block.text.slice(0, 50) + "..." : block.text;
       setTooltip({
-        x: e.clientX - rect.left,
-        y: e.clientY - rect.top,
+        anchor: { left: e.clientX, right: e.clientX, width: 0, top: rect.top, bottom: rect.bottom, height: rect.height },
         timestamp: formatTimestamp(elapsedMs),
         text: preview,
       });
@@ -151,21 +153,12 @@ export function SpeakerTimeline({
 
   return (
     <div ref={containerRef} className="relative border-b border-border/10 px-3 pb-2 pt-1.5">
-      {/* Tooltip */}
+      {/* The shared hover bubble, above the block under the pointer */}
       {tooltip && (
-        <div
-          className="pointer-events-none absolute z-30 -translate-x-1/2"
-          style={{ left: tooltip.x, top: tooltip.y - 32 }}
-        >
-          <div className="rounded-md border border-border/30 bg-card px-2 py-1 shadow-lg backdrop-blur-md">
-            <span className="text-[10px] font-bold tabular-nums text-foreground">
-              {tooltip.timestamp}
-            </span>
-            <span className="ml-1.5 text-[10px] text-muted-foreground/60 max-w-[200px] truncate inline-block align-bottom">
-              {tooltip.text}
-            </span>
-          </div>
-        </div>
+        <TooltipBubble anchor={tooltip.anchor}>
+          <span className="font-semibold tabular-nums text-foreground">{tooltip.timestamp}</span>
+          <span className="ml-1.5 text-muted-foreground">{tooltip.text}</span>
+        </TooltipBubble>
       )}
 
       {/* Timeline rows */}
@@ -174,16 +167,12 @@ export function SpeakerTimeline({
           const color =
             speaker.color || FALLBACK_COLORS[speakerIdx % FALLBACK_COLORS.length];
           const blocks = speakerSegments.get(speaker.id) ?? [];
+          const shownName = speakerDisplayName(speaker.display_name, t, speaker.id);
 
           return (
             <div key={speaker.id} className="flex items-center gap-1.5">
               {/* Speaker name */}
-              <span
-                className="w-[60px] shrink-0 truncate text-[10px] font-medium text-muted-foreground/60 text-right"
-                title={speaker.display_name}
-              >
-                {speaker.display_name}
-              </span>
+              <TruncatedText text={shownName} className="w-[60px] shrink-0 text-[10px] font-medium text-muted-foreground/60 text-right" />
 
               {/* Timeline bar */}
               <div className="relative h-4 flex-1 overflow-hidden rounded-sm bg-secondary/15">

@@ -3,11 +3,12 @@
 // is attached or dropped); nothing is saved or logged.
 
 import { captureScreenUnderCursor } from "./ipc";
-import { providerReadsImages } from "./imageAttachments";
+import { canAttachImages } from "./imageAttachments";
 import { showMeetingOverlay } from "./windows";
 import { showToast } from "../stores/toastStore";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
+import i18n from "../i18n";
 
 /**
  * Window event: a captured screenshot is waiting for the Ask box (see
@@ -20,7 +21,7 @@ export const SCREENSHOT_EVENT = "nexq:screenshot-captured";
 /** How long a screenshot waits for an Ask box that isn't on screen yet. */
 export const PENDING_SCREENSHOT_MS = 30_000;
 
-export const SCREENSHOT_NOT_ATTACHED = "Couldn't attach the screenshot. Open Ask and try again.";
+export const screenshotNotAttached = (): string => i18n.t("app:screenshot.notAttached");
 
 const pending: Array<{ file: File; at: number; timer: ReturnType<typeof setTimeout> }> = [];
 
@@ -56,12 +57,12 @@ function dropPending(file: File): boolean {
  */
 export function deliverScreenshot(file: File): void {
   const timer = setTimeout(() => {
-    if (dropPending(file)) showToast(SCREENSHOT_NOT_ATTACHED, "error");
+    if (dropPending(file)) showToast(screenshotNotAttached(), "error");
   }, PENDING_SCREENSHOT_MS);
   pending.push({ file, at: Date.now(), timer });
   const event = new Event(SCREENSHOT_EVENT, { cancelable: true });
   window.dispatchEvent(event);
-  if (!event.defaultPrevented && dropPending(file)) showToast(SCREENSHOT_NOT_ATTACHED, "error");
+  if (!event.defaultPrevented && dropPending(file)) showToast(screenshotNotAttached(), "error");
 }
 
 /**
@@ -90,7 +91,7 @@ useMeetingStore.subscribe((state, previous) => {
 /** The sentence to show for a failed capture. */
 export function captureErrorText(error: unknown): string {
   const text = typeof error === "string" ? error : error instanceof Error ? error.message : "";
-  return text.trim() || "Couldn't capture the screen";
+  return text.trim() || i18n.t("app:screenshot.captureFailed");
 }
 
 let capturing = false;
@@ -107,12 +108,12 @@ export async function captureScreenIntoAsk(): Promise<void> {
   if (capturing) return;
   const meetingId = useMeetingStore.getState().activeMeeting?.id;
   // The shortcut is registered only for these, but a press can race the change.
-  if (!meetingId || !providerReadsImages(useConfigStore.getState().llmProvider)) return;
+  if (!meetingId || !canAttachImages(useConfigStore.getState())) return;
   // The meeting ended or changed, or the AI no longer reads images, while we waited:
   // whatever came back belongs to a state the user has left. Drop it quietly.
   const stale = () =>
     useMeetingStore.getState().activeMeeting?.id !== meetingId ||
-    !providerReadsImages(useConfigStore.getState().llmProvider);
+    !canAttachImages(useConfigStore.getState());
   capturing = true;
   try {
     let png: ArrayBuffer;

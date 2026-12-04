@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { languageOnlyChange, type AppliedAudioConfig } from "./audioConfigKeys";
+import { captureKey, languageOnlyChange, type AppliedAudioConfig } from "./audioConfigKeys";
 import type { MeetingAudioConfig } from "./types";
 
 const cfg: MeetingAudioConfig = {
@@ -43,10 +43,34 @@ it("is null when anything but a language differs", () => {
   expect(languageOnlyChange(running, recording)).toBeNull();
 });
 
+it("a change of only the preset's name is no change to the capture", () => {
+  expect(captureKey({ ...cfg, preset_name: "Balanced" }, "en-US")).toBe(captureKey(cfg, "en-US"));
+  expect(captureKey({ ...cfg, preset_name: "Balanced" }, "en-US")).toBe(captureKey({ ...cfg, preset_name: null }, "en-US"));
+  // anything else still is one
+  expect(captureKey({ ...cfg, recording_enabled: false }, "en-US")).not.toBe(captureKey(cfg, "en-US"));
+});
+
+it("a language-only change is still language-only when a preset was active (any edit clears its name)", () => {
+  const withPreset = { cfg: { ...cfg, preset_name: "Balanced" }, shared: "en-US" };
+  // updatePartyConfig stores preset_name: null with every edit
+  const edited = { cfg: { ...cfg, preset_name: null, them: { ...cfg.them, language: "es-ES" } }, shared: "en-US" };
+  expect(languageOnlyChange(withPreset, edited)).toBe("them");
+  // with nothing else changed, the name alone is no language change
+  expect(languageOnlyChange(withPreset, { cfg, shared: "en-US" })).toBeNull();
+});
+
 it("is null when both sides' languages change", () => {
   const both = {
     cfg: { ...cfg, you: { ...cfg.you, language: "fr-FR" }, them: { ...cfg.them, language: "es-ES" } },
     shared: "en-US",
   };
   expect(languageOnlyChange(running, both)).toBeNull();
+});
+
+
+it("restarts capture when the GigaAM interval changes", () => {
+  const initial: MeetingAudioConfig = { ...cfg, you: { ...cfg.you, stt_provider: "gigaam" } };
+  const changed: MeetingAudioConfig = { ...initial, you: { ...initial.you, gigaam_context_ms: 640 } };
+  expect(captureKey(initial, "ru-RU")).not.toBe(captureKey(changed, "ru-RU"));
+  expect(languageOnlyChange({ cfg: initial, shared: "ru-RU" }, { cfg: changed, shared: "ru-RU" })).toBeNull();
 });

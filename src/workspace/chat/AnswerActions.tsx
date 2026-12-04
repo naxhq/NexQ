@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { BookmarkPlus, Check, Copy, ListPlus, RefreshCw } from "lucide-react";
-import { Dialog, Button, buttonClasses } from "../../ui";
+import { Dialog, Button, Tooltip, buttonClasses } from "../../ui";
+import i18n, { formatNumber, useT } from "../../i18n";
+import { KeyActionTip } from "../../launcher/KeyActionTip";
 import { addAnswerToInstructions, saveAnswerToLibrary } from "../../lib/ipc";
 import type { WorkspaceMessage } from "../../lib/types";
 import { showToast } from "../../stores/toastStore";
@@ -19,7 +21,7 @@ export function plainAnswer(content: string): string {
 
 function titleFrom(question: string): string {
   const one = question.replace(/\s+/g, " ").trim();
-  return one.length > 60 ? `${one.slice(0, 59).trimEnd()}…` : one || "Chat answer";
+  return one.length > 60 ? `${one.slice(0, 59).trimEnd()}…` : one || i18n.t("chat:answer.defaultTitle");
 }
 
 /**
@@ -43,6 +45,7 @@ export function AnswerActions({
   onRetryWith: (choice: ModelChoice) => void;
   onOpenSettings: () => void;
 }) {
+  const t = useT("chat");
   const [copied, setCopied] = useState(false);
   const [saving, setSaving] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
@@ -56,37 +59,48 @@ export function AnswerActions({
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setCopied(false), 1600);
     } catch {
-      showToast("Couldn't copy. Select the text and copy it instead.", "error");
+      showToast(t("answer.copyFailed"), "error");
     }
   };
 
   return (
     <>
       <div className="-ml-2 mt-1 flex flex-wrap items-center gap-x-0.5">
-        <Button variant="ghost" size="sm" onClick={() => void copy()}>
-          {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
-          <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
-        </Button>
-        <ModelPicker
-          value={current}
-          label="Ask again with another model"
-          onPick={onRetryWith}
-          onOpenSettings={onOpenSettings}
-          disabled={busy}
-          buttonClassName={buttonClasses("ghost", "sm")}
-        >
-          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-          Ask another model
-          <PickerCaret />
-        </ModelPicker>
-        <Button variant="ghost" size="sm" onClick={() => setSaving(true)} disabled={message.id < 0}>
-          <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
-          Save to library
-        </Button>
-        <Button variant="ghost" size="sm" onClick={() => setAddOpen(true)} disabled={message.id < 0}>
-          <ListPlus className="h-3.5 w-3.5" aria-hidden="true" />
-          Add to instructions
-        </Button>
+        <Tooltip content={<KeyActionTip name={t("answer.copy")} effect={t("help.copy")} />}>
+          <Button variant="ghost" size="sm" onClick={() => void copy()}>
+            {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+            <span aria-live="polite">{copied ? t("answer.copied") : t("answer.copy")}</span>
+          </Button>
+        </Tooltip>
+        {/* The picker draws its own button, so the tip sits on a wrapper (hover only). */}
+        <Tooltip content={<KeyActionTip name={t("answer.askAnother")} effect={t("help.askAnother")} />} disabled={busy}>
+          <span className="inline-flex">
+            <ModelPicker
+              value={current}
+              label={t("answer.askAgain")}
+              onPick={onRetryWith}
+              onOpenSettings={onOpenSettings}
+              disabled={busy}
+              buttonClassName={buttonClasses("ghost", "sm")}
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("answer.askAnother")}
+              <PickerCaret />
+            </ModelPicker>
+          </span>
+        </Tooltip>
+        <Tooltip content={<KeyActionTip name={t("answer.saveToLibrary")} effect={t("help.saveToLibrary")} />}>
+          <Button variant="ghost" size="sm" onClick={() => setSaving(true)} disabled={message.id < 0}>
+            <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
+            {t("answer.saveToLibrary")}
+          </Button>
+        </Tooltip>
+        <Tooltip content={<KeyActionTip name={t("answer.addToInstructions")} effect={t("help.addToInstructions")} />}>
+          <Button variant="ghost" size="sm" onClick={() => setAddOpen(true)} disabled={message.id < 0}>
+            <ListPlus className="h-3.5 w-3.5" aria-hidden="true" />
+            {t("answer.addToInstructions")}
+          </Button>
+        </Tooltip>
       </div>
       {saving && <SaveDialog messageId={message.id} initial={titleFrom(question)} answer={message.content} onClose={() => setSaving(false)} />}
       <AddToInstructions open={addOpen} workspaceId={workspaceId} messageId={message.id} text={plainAnswer(message.content)} onClose={() => setAddOpen(false)} />
@@ -101,6 +115,7 @@ export function AnswerActions({
  * what was shown is what is stored.
  */
 function SaveDialog({ messageId, initial, answer, onClose }: { messageId: number; initial: string; answer: string; onClose: () => void }) {
+  const t = useT("chat");
   const [title, setTitle] = useState(initial);
   const [text, setText] = useState(() => sanitizeDocumentText(answer));
   const [busy, setBusy] = useState(false);
@@ -113,10 +128,13 @@ function SaveDialog({ messageId, initial, answer, onClose }: { messageId: number
     if (clean !== text) {
       const hidden = hiddenCount(text);
       setText(clean);
+      const cap = formatNumber(DOCUMENT_CAP);
       setError(
         hidden > 0
-          ? `Removed ${hidden} hidden ${hidden === 1 ? "character" : "characters"}${Array.from(text).length - hidden > DOCUMENT_CAP ? ` and everything after ${DOCUMENT_CAP.toLocaleString()} characters` : ""}. Read it again, then save.`
-          : `Cut at ${DOCUMENT_CAP.toLocaleString()} characters. Read it again, then save.`,
+          ? Array.from(text).length - hidden > DOCUMENT_CAP
+            ? t("save.removedHiddenAndCut", { count: hidden, cap })
+            : t("save.removedHidden", { count: hidden })
+          : t("save.cutAt", { cap }),
       );
       return;
     }
@@ -124,7 +142,7 @@ function SaveDialog({ messageId, initial, answer, onClose }: { messageId: number
     setError(null);
     try {
       await saveAnswerToLibrary(messageId, name, text);
-      showToast("Saved to the library as a document.", "success");
+      showToast(t("save.saved"), "success");
       onClose();
     } catch (e) {
       setError(plainError(e));
@@ -135,24 +153,24 @@ function SaveDialog({ messageId, initial, answer, onClose }: { messageId: number
     <Dialog
       open
       onClose={onClose}
-      title="Save this answer to the library"
-      description="It becomes a document in this workspace, so later answers can use it. What you see below is what is saved, as it is: code, links and HTML are kept, and only hidden characters are removed."
+      title={t("save.title")}
+      description={t("save.description")}
       size="lg"
       initialFocusRef={input}
       dismissible={!busy}
       footer={
         <>
           <Button onClick={onClose} disabled={busy}>
-            Cancel
+            {t("dialog.cancel")}
           </Button>
           <Button variant="primary" onClick={() => void save()} disabled={busy || !title.trim() || !text.trim()}>
-            {busy ? "Saving" : "Save"}
+            {busy ? t("save.saving") : t("save.save")}
           </Button>
         </>
       }
     >
       <label className="ui-section mb-1.5 block text-foreground" htmlFor="ws-save-title">
-        Document name
+        {t("save.documentName")}
       </label>
       <input
         id="ws-save-title"
@@ -163,7 +181,7 @@ function SaveDialog({ messageId, initial, answer, onClose }: { messageId: number
         className="ui-body w-full rounded-lg border border-input bg-background px-3 py-2 text-foreground outline-none ui-focus ui-r-lg"
       />
       <label className="ui-section mb-1.5 mt-3 block text-foreground" htmlFor="ws-save-text">
-        Text to save
+        {t("save.textToSave")}
       </label>
       <textarea
         id="ws-save-text"
@@ -176,7 +194,7 @@ function SaveDialog({ messageId, initial, answer, onClose }: { messageId: number
         className="ui-body max-h-[45vh] w-full resize-y overflow-y-auto rounded-lg border border-input bg-background px-3 py-2 text-foreground outline-none ui-focus ui-r-lg"
       />
       <p className="ui-meta mt-1 text-right tabular-nums text-muted-foreground">
-        {text.length.toLocaleString()} characters.
+        {t("save.length", { length: formatNumber(text.length) })}
       </p>
       {error && (
         <p role="alert" className="ui-body mt-2 text-destructive">
@@ -206,6 +224,7 @@ function AddToInstructions({ open, workspaceId, messageId, text, onClose }: { op
  * sent until it is reviewed again. Undo puts the instructions back right after.
  */
 function AddToInstructionsDialog({ workspaceId, messageId, preview, onClose }: { workspaceId: string; messageId: number; preview: string; onClose: () => void }) {
+  const t = useT("chat");
   const [text, setText] = useState(preview);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -217,7 +236,7 @@ function AddToInstructionsDialog({ workspaceId, messageId, preview, onClose }: {
     if (clean !== text) {
       const removed = describeRemoved(text);
       setText(clean);
-      setError(`Removed: ${removed.length ? removed.join(", ") : "extra spaces"}. Read it again, then add it.`);
+      setError(t("instructions.removed", { what: removed.length ? removed.join(t("list.separator")) : t("instructions.extraSpaces") }));
       return;
     }
     setBusy(true);
@@ -241,7 +260,7 @@ function AddToInstructionsDialog({ workspaceId, messageId, preview, onClose }: {
     setError(null);
     try {
       await useWorkspaceStore.getState().update(workspaceId, { instructions: done.before });
-      showToast("Taken out of the instructions again.", "success");
+      showToast(t("instructions.undone"), "success");
       onClose();
     } catch (e) {
       setError(plainError(e));
@@ -252,8 +271,8 @@ function AddToInstructionsDialog({ workspaceId, messageId, preview, onClose }: {
     <Dialog
       open
       onClose={onClose}
-      title={done ? "Added to the instructions" : "Add this to the instructions?"}
-      description="These words become instructions the AI follows in every question of this workspace. Edit them, and keep only what you want it to obey."
+      title={done ? t("instructions.titleDone") : t("instructions.title")}
+      description={t("instructions.description")}
       size="lg"
       initialFocusRef={field}
       dismissible={!busy}
@@ -261,26 +280,26 @@ function AddToInstructionsDialog({ workspaceId, messageId, preview, onClose }: {
         done ? (
           <>
             <Button onClick={() => void undo()} disabled={busy}>
-              Undo
+              {t("instructions.undo")}
             </Button>
             <Button variant="primary" onClick={onClose} disabled={busy}>
-              Done
+              {t("instructions.done")}
             </Button>
           </>
         ) : (
           <>
             <Button onClick={onClose} disabled={busy}>
-              Cancel
+              {t("dialog.cancel")}
             </Button>
             <Button variant="primary" onClick={() => void confirm()} disabled={busy || !text.trim()}>
-              {busy ? "Adding" : "Add to instructions"}
+              {busy ? t("instructions.adding") : t("answer.addToInstructions")}
             </Button>
           </>
         )
       }
     >
       <label htmlFor="ws-add-instr" className="ui-section mb-1.5 block text-foreground">
-        Text to add
+        {t("instructions.textToAdd")}
       </label>
       <textarea
         id="ws-add-instr"
@@ -296,7 +315,7 @@ function AddToInstructionsDialog({ workspaceId, messageId, preview, onClose }: {
         className="ui-body max-h-[50vh] w-full resize-y overflow-y-auto rounded-lg border border-input bg-background px-3 py-2 text-foreground outline-none ui-focus ui-r-lg"
       />
       <p className="ui-meta mt-1 text-right tabular-nums text-muted-foreground">
-        {text.length.toLocaleString()} of {INSTRUCTION_CAP.toLocaleString()} characters. Plain text only: links, images and HTML are not kept.
+        {t("instructions.length", { length: formatNumber(text.length), cap: formatNumber(INSTRUCTION_CAP) })}
       </p>
       {error && (
         <p role="alert" className="ui-body mt-2 text-destructive">

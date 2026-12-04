@@ -1,9 +1,4 @@
 {
-  "ai_recaps": 2,
-  "ai_recaps_failed": {
-    "count": 1,
-    "reason": "The model did not answer in time"
-  },
   "done": 3,
   "folders": [
     {
@@ -18,7 +13,8 @@
     {
       "folder_id": "f1",
       "path": "big.pdf",
-      "reason": "Too large to read"
+      "reason": "Over 2 MB.",
+      "reason_code": "index.skipTooBig"
     }
   ],
   "state": "indexing",

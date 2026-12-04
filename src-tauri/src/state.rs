@@ -37,22 +37,12 @@ pub struct PendingRecording {
 
 /// Active scenario prompts pushed from the frontend when a meeting starts.
 /// The intelligence pipeline reads these instead of hardcoded prompt_templates.
+#[derive(Default)]
 pub struct ActiveScenario {
     pub system_prompt: String,
     pub summary_prompt: String,
     pub question_detection_prompt: String,
     pub speaker_context: String,
-}
-
-impl Default for ActiveScenario {
-    fn default() -> Self {
-        Self {
-            system_prompt: String::new(),
-            summary_prompt: String::new(),
-            question_detection_prompt: String::new(),
-            speaker_context: String::new(),
-        }
-    }
 }
 
 /// Central application state managed by Tauri.
@@ -82,9 +72,10 @@ pub struct AppState {
     /// Universal pause threshold for transcript line-breaking (ms).
     /// Read lock-free by the system STT task; written by the settings IPC.
     pub pause_threshold_ms: Arc<AtomicU64>,
-    /// Stop signal for the Live Monitor background thread.
-    /// true = thread is running (keep looping); false = thread should stop.
-    pub device_monitor_running: Arc<AtomicBool>,
+    /// Which Live Monitor run is current. Every start and every stop moves it on; a monitor thread
+    /// keeps going only while it still holds the current number, so a stale thread or start can't
+    /// bring a stopped monitor back.
+    pub device_monitor_run: Arc<AtomicU64>,
     /// Per-party mute flags — when true, audio is NOT forwarded to the STT engine.
     /// Audio levels + recording continue unaffected.
     pub you_muted: Arc<AtomicBool>,
@@ -94,6 +85,13 @@ pub struct AppState {
     pub echo_cancellation: Arc<AtomicBool>,
     /// Which audio "Them" listens to: all system audio or one app (audio::per_app).
     pub them_source: Arc<Mutex<crate::audio::per_app::ThemSourceState>>,
+    /// "Tell speakers apart on this PC" (off until the user turns it on).
+    /// Read when capture starts: a meeting keeps the choice it began with.
+    pub local_diarization: Arc<AtomicBool>,
+    /// The running meeting's speaker worker (with the meeting's id), until
+    /// `end_meeting` takes it for the pass after the meeting. A hot-swap of
+    /// the capture keeps it, so speaker numbers hold for the whole meeting.
+    pub live_diarizer: Arc<Mutex<Option<crate::diarize::session::MeetingDiarizer>>>,
     /// Original default capture endpoint ID saved before IPolicyConfig override.
     /// Set when Web Speech / Windows Speech uses a non-default device; restored on stop.
     pub original_default_device: Arc<Mutex<Option<String>>>,
@@ -202,6 +200,12 @@ pub struct LiveMeeting {
     pub start_ms: i64,
 }
 
+impl Default for AppState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl AppState {
     pub fn new() -> Self {
         let cli_settings = Arc::new(CliSettings::new());
@@ -222,11 +226,13 @@ impl AppState {
             whisper_config: Arc::new(RwLock::new(DualPassConfig::default())),
             shared_groq_config: Arc::new(RwLock::new(GroqConfig::default())),
             pause_threshold_ms: Arc::new(AtomicU64::new(3000)),
-            device_monitor_running: Arc::new(AtomicBool::new(false)),
+            device_monitor_run: Arc::new(AtomicU64::new(0)),
             you_muted: Arc::new(AtomicBool::new(false)),
             them_muted: Arc::new(AtomicBool::new(false)),
             echo_cancellation: Arc::new(AtomicBool::new(true)),
             them_source: Arc::new(Mutex::new(Default::default())),
+            local_diarization: Arc::new(AtomicBool::new(false)),
+            live_diarizer: Arc::new(Mutex::new(None)),
             original_default_device: Arc::new(Mutex::new(None)),
             ipolicy_target_endpoint: Arc::new(Mutex::new(None)),
             active_scenario: Arc::new(RwLock::new(ActiveScenario::default())),
@@ -275,3 +281,15 @@ impl AppState {
 // Safety: AppState is only accessed through Tauri's managed state with proper synchronization
 unsafe impl Send for AppState {}
 unsafe impl Sync for AppState {}
+
+#[cfg(test)]
+mod diarization_state_tests {
+    use super::*;
+
+    #[test]
+    fn local_speaker_detection_starts_off_with_no_worker() {
+        let state = AppState::new();
+        assert!(!state.local_diarization.load(std::sync::atomic::Ordering::Relaxed));
+        assert!(state.live_diarizer.lock().unwrap().is_none());
+    }
+}

@@ -1,0 +1,227 @@
+{
+  "banner": {
+    "inUse": "Em uso: {{provider}}",
+    "fastDeep": "Rápido: {{fast}} · Profundo: {{deep}}",
+    "noModel": "nenhum modelo selecionado",
+    "setupHint": "Selecione um provedor, teste a conexão e carregue os modelos abaixo",
+    "usingThis": "O NexQ responde com este provedor"
+  },
+  "providerCard": {
+    "inUse": "Em uso",
+    "aria": "{{name}}, {{status}}, {{use}}",
+    "ariaInUse": "em uso",
+    "ariaNotInUse": "não está em uso"
+  },
+  "status": {
+    "checking": "Verificando…",
+    "ready": "Pronto",
+    "notRunning": "Não está em execução",
+    "noKey": "Sem chave",
+    "notSetUp": "Não configurado"
+  },
+  "providers": {
+    "title": "Provedores de API e locais",
+    "description": "Escolha um provedor para ver os detalhes. Clique em \"Usar\" para fazer dele o provedor com que o NexQ responde.",
+    "ollama": {
+      "description": "Modelos locais via Ollama",
+      "help": "Executa modelos neste PC pelo Ollama, então nada sai do seu computador. O Ollama precisa estar em execução."
+    },
+    "lm_studio": {
+      "description": "Modelos locais via LM Studio",
+      "help": "Executa modelos neste PC pelo LM Studio, então nada sai do seu computador. Inicie primeiro o servidor local do LM Studio."
+    },
+    "openai": {
+      "description": "GPT-4o, GPT-4 etc.",
+      "help": "Envia seus prompts à OpenAI com a sua própria chave de API. Respostas fortes, mas o texto sai deste PC e você paga por uso."
+    },
+    "anthropic": {
+      "description": "Claude Sonnet, Opus, Haiku",
+      "help": "Envia seus prompts à Anthropic com a sua própria chave de API. Esta é a API paga; o cartão de assinatura do Claude acima usa o seu login."
+    },
+    "groq": {
+      "description": "Inferência ultrarrápida",
+      "help": "Envia seus prompts ao Groq com a sua própria chave de API. Respostas muito rápidas, o que combina com reuniões ao vivo; o texto sai deste PC."
+    },
+    "gemini": {
+      "description": "Gemini Pro, Flash",
+      "help": "Envia seus prompts ao Google Gemini com a sua própria chave de API. O texto sai deste PC e você paga por uso."
+    },
+    "openrouter": {
+      "description": "Gateway de vários provedores",
+      "help": "Uma chave que dá acesso a modelos de muitas empresas. Os preços variam por modelo, e o texto passa pelo OpenRouter até o fabricante do modelo."
+    },
+    "custom": {
+      "description": "Seu próprio endpoint",
+      "help": "Qualquer servidor que fale o formato de chat da OpenAI, como um que você hospeda. Você informa o endereço e, se precisar, um token."
+    }
+  },
+  "viewing": {
+    "line": "Exibindo {{viewing}}. O NexQ está usando {{inUse}}.",
+    "use": "Usar {{provider}}"
+  },
+  "use": {
+    "button": "Usar {{provider}} nas respostas de IA",
+    "help": "Faz de {{provider}} o provedor com que o NexQ responde, agora e nas próximas reuniões. O chip do rodapé também muda."
+  },
+  "apiKey": {
+    "title": "Chave de API",
+    "label": "Chave de API",
+    "description": "Guardada com segurança no chaveiro do seu sistema",
+    "help": "A chave fica no Gerenciador de Credenciais do Windows, nunca em um arquivo de configurações, e é enviada só a {{provider}}. Ela é salva quando você sai do campo.",
+    "default": "Vazio",
+    "placeholder": "Digite a chave de API de {{provider}}",
+    "show": "Mostrar chave de API",
+    "hide": "Ocultar chave de API"
+  },
+  "custom": {
+    "title": "Provedor personalizado",
+    "baseUrl": {
+      "label": "URL base",
+      "help": "O endereço do seu servidor, geralmente terminando em /v1. O NexQ adiciona o caminho do chat sozinho.",
+      "default": "Vazio"
+    },
+    "authType": {
+      "label": "Tipo de autenticação",
+      "help": "Como o seu servidor quer saber quem você é. Escolha Nenhuma para um servidor local que não precisa de chave.",
+      "none": "Nenhuma",
+      "bearer": "Token Bearer",
+      "apiKey": "Cabeçalho de chave de API"
+    },
+    "token": {
+      "bearerLabel": "Token",
+      "apiKeyLabel": "Chave de API",
+      "help": "Guardado no chaveiro do seu sistema e enviado só ao endereço acima. Espaços ao redor são removidos.",
+      "bearerPlaceholder": "Token Bearer…",
+      "apiKeyPlaceholder": "Chave de API…"
+    }
+  },
+  "local": {
+    "ollama": "Requer o Ollama em execução em localhost:11434",
+    "lmStudio": "Requer o LM Studio em execução em localhost:1234"
+  },
+  "connection": {
+    "title": "Conexão",
+    "success": "Conectado com sucesso",
+    "failed": "Falha na conexão",
+    "test": {
+      "label": "Testar conexão",
+      "description": "Confira o endereço e a chave antes de depender deles",
+      "button": "Testar conexão",
+      "help": "Envia uma solicitação minúscula a {{provider}} para ver se ele responde. Nenhum texto da sua reunião é enviado."
+    },
+    "load": {
+      "label": "Modelos disponíveis",
+      "description": "Pergunte ao provedor o que ele oferece",
+      "button": "Carregar modelos",
+      "help": "Busca a lista de modelos que {{provider}} oferece a você, para você escolher um abaixo. Nada muda até você escolher."
+    }
+  },
+  "model": {
+    "title": "Modelo",
+    "label": "Modelo",
+    "help": "O modelo que escreve as respostas. Modelos maiores respondem melhor, mas são mais lentos e custam mais.",
+    "default": "O último usado com este provedor",
+    "placeholder": "Selecione um modelo…",
+    "filterEmpty": "Nenhum modelo corresponde",
+    "loading": "Carregando modelos…",
+    "loadHint": "Clique em \"Carregar modelos\" para buscar os modelos disponíveis",
+    "noTextModels": "Nenhum modelo de texto encontrado",
+    "noChatModels": "Nenhum modelo de chat encontrado (modelos só de embeddings foram filtrados)",
+    "noModels": "Nenhum modelo encontrado",
+    "loadFailed": "Falha ao carregar os modelos",
+    "optionWithContext": "{{name}} (ctx {{k}} mil)"
+  },
+  "toast": {
+    "customApplyFailed": "Não foi possível aplicar o endpoint personalizado: {{error}}",
+    "keySaveFailed": "Falha ao salvar a chave de API",
+    "switchFailed": "Não foi possível trocar o provedor de IA: {{error}}"
+  },
+  "openrouter": {
+    "legend": {
+      "before": "Os preços são por milhão de",
+      "tokens": "tokens",
+      "after": ". \"ctx\" é quanto texto um modelo consegue ler de uma vez, \"máx.\" quanto ele consegue escrever em uma resposta."
+    },
+    "filters": {
+      "search": {
+        "label": "Pesquisar",
+        "help": "Encontra modelos por nome, fabricante ou descrição enquanto você digita.",
+        "placeholder": "Pesquisar modelos…"
+      },
+      "sort": {
+        "label": "Ordenar por",
+        "help": "A ordem da lista abaixo. Mais recentes primeiro mostra os lançamentos novos no topo.",
+        "newest": "Mais recentes primeiro",
+        "priceAsc": "Preço: menor → maior",
+        "priceDesc": "Preço: maior → menor",
+        "contextDesc": "Contexto: maior → menor"
+      },
+      "show": {
+        "label": "Mostrar só",
+        "help": "Oculta os modelos sem os recursos que você ativar. Ative vários para exigir todos.",
+        "none": "Sem filtro"
+      },
+      "free": {
+        "label": "Só gratuitos",
+        "help": "Só modelos que não custam nada. Modelos gratuitos costumam ser mais lentos e podem ter limite de uso."
+      },
+      "tools": {
+        "label": "Ferramentas",
+        "help": "Só modelos que podem chamar ferramentas, o que o NexQ precisa para pesquisar seus documentos e fontes enquanto responde."
+      },
+      "reasoning": {
+        "label": "Raciocínio",
+        "help": "Só modelos que raciocinam passo a passo antes de responder. Melhores em perguntas difíceis, mais lentos para começar."
+      },
+      "web": {
+        "label": "Pesquisa na web",
+        "help": "Só modelos que podem consultar a web enquanto respondem."
+      }
+    },
+    "activeFilters": {
+      "free": "gratuitos",
+      "tools": "ferramentas",
+      "reasoning": "raciocínio",
+      "web": "pesquisa na web"
+    },
+    "all": "Todos os modelos",
+    "count_one": "{{count}} modelo",
+    "count_many": "{{count}} de modelos",
+    "count_other": "{{count}} modelos",
+    "filteredBy": "filtrado: {{filters}}",
+    "noMatch": "Nenhum modelo corresponde aos seus filtros",
+    "reset": "Redefinir filtros",
+    "resetHelp": "Limpa a pesquisa, os filtros e a ordem.",
+    "showMore": "Mostrar mais ({{remaining}} restantes)",
+    "showMoreHelp": "Adiciona os próximos {{count}} modelos à lista.",
+    "favorites": "★ Favoritos",
+    "recent": {
+      "title": "Usados recentemente",
+      "clear": "Limpar tudo",
+      "clearHelp": "Esvazia esta lista. Isso não muda o modelo em uso.",
+      "useHelp": "Usar {{name}} de novo.",
+      "remove": "Remover {{name}} dos usados recentemente",
+      "removeHelp": "Tira {{name}} desta lista."
+    },
+    "card": {
+      "free": "Grátis",
+      "freeBadge": "GRÁTIS",
+      "new": "NOVO",
+      "goodForMeetings": "Bom para reuniões",
+      "tools": "ferramentas",
+      "reasoning": "raciocínio",
+      "web": "web",
+      "perMillionIn": "/mi entrada",
+      "perMillionOut": "/mi saída",
+      "ctx": " ctx",
+      "max": " máx.",
+      "freePerMeeting": "Grátis / reunião",
+      "costPerMeeting": "~US${{cost}} / reunião",
+      "useHelp": "Usar {{name}} como o modelo das respostas.",
+      "favorite": "Adicionar {{name}} aos favoritos",
+      "unfavorite": "Remover {{name}} dos favoritos",
+      "favoriteHelp": "Fixa este modelo na lista de Favoritos no topo.",
+      "unfavoriteHelp": "Tira este modelo da lista de Favoritos."
+    }
+  }
+}

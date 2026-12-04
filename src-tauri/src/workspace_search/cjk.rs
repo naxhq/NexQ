@@ -99,7 +99,7 @@ pub fn split_sentences(text: &str) -> Vec<&str> {
     while let Some((i, c)) = it.next() {
         let end_here = match c {
             '\n' | '。' | '！' | '？' => true,
-            '.' | '!' | '?' => it.peek().map_or(true, |&(_, n)| n.is_whitespace()),
+            '.' | '!' | '?' => it.peek().is_none_or(|&(_, n)| n.is_whitespace()),
             _ => false,
         };
         if end_here {

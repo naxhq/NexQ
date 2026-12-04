@@ -1,0 +1,203 @@
+{
+  "title": "Statistiques",
+  "back": "Retour à {{name}}",
+  "counting": "Calcul…",
+  "noMeetings": "Aucune réunion sur cette période. Le graphique ci-dessous montre quand même l'année.",
+  "how": "Comment c'est compté",
+  "openMeeting": "Ouvrir cette réunion",
+  "openMeetingHelp": "Ouvre la réunion d'où vient ce chiffre.",
+  "error": {
+    "unreadable": "Impossible de lire les statistiques."
+  },
+  "side": {
+    "you": "Vous",
+    "them": "Autres"
+  },
+  "table": {
+    "weekHead": "Semaine commençant le",
+    "none": "aucun"
+  },
+  "unit": {
+    "hours": "{{value}} h",
+    "minutes": "{{value}} min",
+    "seconds": "{{value}} s",
+    "minutesSeconds": "{{minutes}} min {{seconds}} s",
+    "hoursMinutes": "{{hours}} h {{minutes}} min"
+  },
+  "count": {
+    "meetings_one": "{{formatted}} réunion",
+    "meetings_many": "{{formatted}} de réunions",
+    "meetings_other": "{{formatted}} réunions",
+    "openItems_one": "{{formatted}} tâche ouverte",
+    "openItems_many": "{{formatted}} de tâches ouvertes",
+    "openItems_other": "{{formatted}} tâches ouvertes",
+    "days_one": "{{count}} jour",
+    "days_many": "{{count}} de jours",
+    "days_other": "{{count}} jours",
+    "turns_one": "{{count}} tour de parole",
+    "turns_many": "{{count}} de tours de parole",
+    "turns_other": "{{count}} tours de parole",
+    "recordings_one": "{{count}} enregistrement",
+    "recordings_many": "{{count}} d'enregistrements",
+    "recordings_other": "{{count}} enregistrements"
+  },
+  "rail": {
+    "stats": "Statistiques",
+    "help": "Vos réunions dans le temps : heures, débit pour « Vous » et « Autres », quand vous vous réunissez, durée des réunions, et plus encore.",
+    "heading": "Espaces de travail",
+    "seeAll": "Tout voir",
+    "seeAllHelp": "Ouvre la liste de tous les espaces de travail avec leurs réunions et leur dernière activité.",
+    "new": "Nouvel espace de travail",
+    "newHelp": "Crée un espace de travail pour regrouper des réunions, avec son propre contexte et son propre vocabulaire.",
+    "notFiled": "Non classées",
+    "notFiledCount": "Non classées, {{count}}",
+    "notFiledHelp": "Les réunions qui ne sont pas encore dans un espace de travail, pour que vous puissiez les y déplacer.",
+    "all": "Tous les espaces de travail",
+    "allHelp": "Ouvre la liste de tous les espaces de travail.",
+    "general": "Général",
+    "meetingsIn": "Réunions dans {{name}}",
+    "meetingsInHelp": "Affiche les réunions de {{name}}."
+  },
+  "card": {
+    "none": "Ce mois-ci : aucune réunion pour l'instant",
+    "summary": "Ce mois-ci : {{parts}}",
+    "open": "{{text}}. Voir les statistiques",
+    "help": "Ouvre la page Statistiques de cet espace de travail : heures, débit pour « Vous » et « Autres », quand vous vous réunissez, et plus encore.",
+    "link": "Statistiques"
+  },
+  "scope": {
+    "label": "Réunions à compter",
+    "workspace": "Cet espace de travail : {{name}}",
+    "all": "Tous les espaces de travail",
+    "help": "Compter uniquement l'espace de travail ouvert, ou tous les espaces de travail. NexQ retient votre choix."
+  },
+  "period": {
+    "label": "Période",
+    "month": "Mois",
+    "quarter": "Trimestre",
+    "year": "Année",
+    "quarterLabel": "T{{quarter}} {{year}}",
+    "help": "Le mois civil, le trimestre ou l'année jusqu'à aujourd'hui. Les graphiques sur 12 semaines ou sur une année ne changent pas avec ce réglage."
+  },
+  "hours": {
+    "in": "sur {{meetings}}, {{period}}",
+    "last12": "12 dernières semaines"
+  },
+  "sparkline": {
+    "none": "Heures en réunion par semaine sur les 12 dernières semaines : aucune réunion.",
+    "summary": "Heures en réunion par semaine sur les 12 dernières semaines : {{total}} au total. La semaine la plus chargée a commencé le {{week}} avec {{busiest}}.",
+    "caption": "Heures en réunion, par semaine",
+    "weekHead": "Semaine commençant le",
+    "timeHead": "Temps en réunion",
+    "row": "{{time}}, {{meetings}}"
+  },
+  "year": {
+    "title": "Temps en réunion par jour",
+    "hint": "Chaque carré est un jour ; plus il est foncé, plus il y a de temps en réunion.",
+    "help": "Chaque carré représente un jour des 12 derniers mois, nuancé selon le temps passé en réunion ce jour-là. Il ne change pas avec la période.",
+    "cell": "{{day}} : {{meetings}}, {{time}}",
+    "cellNone": "{{day}} : aucune réunion",
+    "summary": "Temps en réunion par jour sur la dernière année : {{meetings}} sur {{days}}. Passez d'un jour à l'autre avec les touches fléchées.",
+    "summaryNone": "Temps en réunion par jour sur la dernière année : aucune réunion.",
+    "less": "Moins",
+    "more": "Plus"
+  },
+  "when": {
+    "title": "Quand vous vous réunissez",
+    "help": "Chaque carré est un jour de la semaine et l'heure à laquelle une réunion a commencé, dans votre fuseau horaire. Les débuts avant 7 h sont dans Tôt et ceux à partir de 21 h dans Tard.",
+    "early": "Tôt",
+    "late": "Tard",
+    "hourLabel": "{{hour}} h",
+    "spanEarly": "avant 7 h",
+    "spanLate": "21 h ou plus tard",
+    "spanHour": "de {{from}} h à {{to}} h",
+    "where": "{{day}}, {{span}}",
+    "cell": "{{where}} : {{meetings}}, {{time}}",
+    "cellNone": "{{where}} : aucune réunion",
+    "summary": "Quand les réunions commencent, par jour de la semaine et heure : {{meetings}}. Le plus grand nombre a lieu le {{day}}, {{span}}. Passez d'un carré à l'autre avec les touches fléchées.",
+    "summaryNone": "Quand les réunions commencent, par jour de la semaine et heure : aucune réunion."
+  },
+  "length": {
+    "title": "Durée des réunions",
+    "help": "La durée est le temps enregistré pour chaque réunion ; une réunion sans durée enregistrée est exclue. Les groupes sont : moins de 15 minutes, de 15 à moins de 30, de 30 à 60, et plus de 60.",
+    "empty": "Aucune réunion de cette période n'a de durée enregistrée.",
+    "average": "Moyenne",
+    "median": "Médiane",
+    "longest": "La plus longue",
+    "barsLabel": "Réunions par durée",
+    "bucket": {
+      "under15": "Moins de 15 min",
+      "to30": "15 à 30 min",
+      "to60": "30 à 60 min",
+      "over60": "Plus de 60 min"
+    }
+  },
+  "kinds": {
+    "title": "Types de réunion",
+    "help": "Les réunions en ligne ont deux côtés, les réunions en présentiel sont enregistrées dans la pièce, et les réunions importées viennent d'un enregistrement que vous avez ajouté.",
+    "barsLabel": "Réunions par type",
+    "online": "En ligne",
+    "inPerson": "En présentiel",
+    "imported": "Importées"
+  },
+  "talk": {
+    "title": "Qui a parlé",
+    "hint": "Part des mots",
+    "help": "Mots dits par « Vous » (votre microphone) et par « Autres » (l'autre partie, et chaque voix distante identifiée). Les réunions en présentiel n'ont ni « Vous » ni « Autres », elles sont donc exclues.",
+    "empty": "Aucune transcription à mesurer sur cette période.",
+    "splitLabel": "Part des mots : Vous {{you}} pour cent, Autres {{them}} pour cent.",
+    "youShare": "Vous {{pct}} %",
+    "themShare": "Autres {{pct}} %",
+    "weeksTitle": "Votre part des mots, semaine par semaine",
+    "weeksNone": "Votre part des mots par semaine sur les 12 dernières semaines : aucune transcription.",
+    "weeksSummary": "Votre part des mots par semaine sur les 12 dernières semaines : entre {{low}} et {{high}} pour cent, {{last}} pour cent la semaine du {{week}}.",
+    "weeksCaption": "Votre part des mots, par semaine",
+    "shareHead": "Votre part",
+    "halfMark": "la ligne en pointillés marque la moitié"
+  },
+  "pace": {
+    "title": "Débit",
+    "hint": "Estimé à partir du début des lignes",
+    "help": "Mots par minute, calculés de la même façon pour « Vous » et « Autres » : une ligne dure jusqu'au début de la suivante, dans certaines limites. Une réunion compte pour un côté seulement quand ce côté y a dit au moins 30 mots.",
+    "empty": "Pas encore assez de parole sur cette période. Un débit demande une réunion où un côté a dit au moins 30 mots.",
+    "headlineBoth": "Vous {{you}} · Autres {{them}} mots par minute",
+    "headlineYou": "Vous {{you}} mots par minute",
+    "headlineThem": "Autres {{them}} mots par minute",
+    "chartNone": "Débit de parole : pas encore assez de parole.",
+    "chartOne": "Débit de parole la semaine du {{week}} : {{sides}} mots par minute.",
+    "chartMany": "Débit de parole dans le temps, en mots par minute : la semaine du {{from}}, {{start}} ; la semaine du {{to}}, {{end}}.",
+    "sideYou": "Vous {{wpm}}",
+    "sideThem": "Autres {{wpm}}",
+    "tableCaption": "Débit de parole, par semaine",
+    "youHead": "Vous (mots par minute)",
+    "themHead": "Autres (mots par minute)"
+  },
+  "turns": {
+    "title": "Tours de parole",
+    "help": "Un tour de parole est une suite de lignes d'un côté avant que l'autre côté ne parle. Sa durée se mesure comme le débit, et la dernière ligne d'une réunion n'a rien après elle pour la mesurer.",
+    "empty": "Aucun tour de parole à mesurer sur cette période.",
+    "barsLabel": "Durée moyenne des tours de parole",
+    "row": "{{length}} en moyenne, {{turns}}",
+    "longest": "Votre plus longue intervention : {{length}}."
+  },
+  "follow": {
+    "title": "Suivi des tâches",
+    "help": "Les tâches des réunions de cette période, terminées ou encore ouvertes.",
+    "empty": "Aucune tâche sur cette période.",
+    "label": "Tâches : {{done}} sur {{total}} terminées, {{open}} encore ouvertes.",
+    "done": "{{count}} terminées",
+    "open": "{{count}} ouvertes"
+  },
+  "storage": {
+    "title": "Enregistrements sur le disque",
+    "help": "Tous les enregistrements conservés pour ces réunions, quelle que soit la période, et l'espace qu'ils occupent.",
+    "none": "Aucun enregistrement conservé.",
+    "some": "{{size}} dans {{recordings}}",
+    "change": "Modifier la durée de conservation des enregistrements",
+    "changeHelp": "Ouvre les paramètres, où vous choisissez combien de temps les enregistrements et les transcriptions sont conservés."
+  },
+  "inline": {
+    "hoursThisMonth": "{{hours}} ce mois-ci",
+    "open": "Ouvrir les statistiques de cet espace de travail"
+  }
+}

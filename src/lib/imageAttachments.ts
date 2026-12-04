@@ -2,7 +2,10 @@
 // base64 and sent with the question. Mirrors Rust
 // `cli_agent::protocol::ImageAttachment`.
 
-import type { ImageAttachment } from "./types";
+import i18n from "../i18n";
+import type { ClaudeModelInfo, ImageAttachment } from "./types";
+
+const say = (key: string, options?: Record<string, unknown>): string => i18n.t(key, { ns: "images", ...options });
 
 // The backend checks the same limits (`validate_images` in
 // src-tauri/src/llm/cli_agent/protocol.rs): keep the two in step.
@@ -18,23 +21,65 @@ export const MAX_IMAGE_EDGE = 1568;
 export const SEND_AS_IS_BYTES = 1_500_000;
 /** Largest file we try to decode: a sanity limit, before any downscaling. */
 export const MAX_INPUT_BYTES = 25 * 1024 * 1024;
-export const IMAGE_TOO_LARGE = "That image is too large. Paste a smaller area.";
+/** "That image is too large": said in the window's language when it is asked for. */
+export const imageTooLarge = (): string => say("tooLarge");
 
 /**
- * Whether the LLM provider can read images. Only Claude (subscription) can;
- * pasting an image and the screen-capture shortcut both depend on this.
+ * Whether the LLM provider can carry images at all: Claude (subscription) and OpenCode.
+ * Pasting an image and the screen-capture shortcut both depend on this. OpenCode also
+ * depends on its model, see `imageVision`.
  */
 export function providerReadsImages(provider: string): boolean {
-  return provider === "claude_cli";
+  return provider === "claude_cli" || provider === "opencode_cli";
+}
+
+/** What the chosen model does with an image: reads it, cannot, or nobody says (OpenCode drops it for a text-only model). */
+export type ImageVision = "reads" | "blind" | "unknown";
+
+/** The part of the saved settings that decides it (the config store satisfies this). */
+export interface ImageProviderState {
+  llmProvider: string;
+  cliAgentConfigs?: Partial<Record<string, { fast_model?: string }>>;
+  cliAgentModels?: Partial<Record<string, ClaudeModelInfo[]>>;
+}
+
+/**
+ * Claude reads images. OpenCode runs many models: the one that answers a live question is the
+ * Fast model, and its catalog says (`takes_images`) whether it sees images. No answer: unknown.
+ */
+export function imageVision(state: ImageProviderState): ImageVision {
+  if (state.llmProvider === "claude_cli") return "reads";
+  if (state.llmProvider !== "opencode_cli") return "blind";
+  const fast = state.cliAgentConfigs?.opencode_cli?.fast_model;
+  const takes = state.cliAgentModels?.opencode_cli?.find((m) => m.value === fast)?.takes_images;
+  return takes === true ? "reads" : takes === false ? "blind" : "unknown";
+}
+
+/** Whether an image may be attached now: the provider carries images and its model is not known to be blind. */
+export function canAttachImages(state: ImageProviderState): boolean {
+  return providerReadsImages(state.llmProvider) && imageVision(state) !== "blind";
+}
+
+/** Why an image is refused, or `null` when it can be attached. */
+export function imageRefusal(state: ImageProviderState): string | null {
+  if (!providerReadsImages(state.llmProvider)) return say("needProvider");
+  if (imageVision(state) === "blind") return say("blind");
+  return null;
+}
+
+/** The note under attached images: a model that cannot see them, or OpenCode's warning that it drops them. */
+export function imageNote(state: ImageProviderState): { tone: "warning" | "info"; text: string } | null {
+  const vision = imageVision(state);
+  if (state.llmProvider === "opencode_cli" && vision === "blind") return { tone: "warning", text: say("blind") };
+  if (state.llmProvider === "opencode_cli" && vision === "unknown") return { tone: "info", text: say("drops") };
+  return null;
 }
 
 /** Why `file` can't be attached, or `null` when it can. */
 export function imageProblem(file: { type: string; size: number }, already: number): string | null {
-  if (already >= MAX_IMAGES) return `You can attach up to ${MAX_IMAGES} images`;
-  if (!(ALLOWED_IMAGE_TYPES as readonly string[]).includes(file.type)) {
-    return "Only PNG, JPEG, GIF and WebP images can be attached";
-  }
-  if (file.size > MAX_INPUT_BYTES) return IMAGE_TOO_LARGE;
+  if (already >= MAX_IMAGES) return say("tooMany", { count: MAX_IMAGES });
+  if (!(ALLOWED_IMAGE_TYPES as readonly string[]).includes(file.type)) return say("wrongType");
+  if (file.size > MAX_INPUT_BYTES) return imageTooLarge();
   return null;
 }
 
@@ -84,7 +129,7 @@ export async function prepareImage(file: File): Promise<ImageAttachment> {
   try {
     bitmap = await createImageBitmap(file);
   } catch {
-    throw new Error("Couldn't read the image");
+    throw new Error(say("ask.readFailed"));
   }
   try {
     const { width, height } = fitWithin(bitmap.width, bitmap.height);
@@ -98,8 +143,8 @@ export async function prepareImage(file: File): Promise<ImageAttachment> {
       blob = await encode(bitmap, width, height, "image/jpeg", 0.9);
       type = "image/jpeg";
     }
-    if (!blob) throw new Error("Couldn't read the image");
-    if (base64Length(blob.size) > MAX_IMAGE_BASE64_LEN) throw new Error(IMAGE_TOO_LARGE);
+    if (!blob) throw new Error(say("ask.readFailed"));
+    if (base64Length(blob.size) > MAX_IMAGE_BASE64_LEN) throw new Error(imageTooLarge());
     return await readImage(new File([blob], "image", { type }));
   } finally {
     bitmap.close?.();
@@ -137,12 +182,12 @@ export function imageFilesFrom(data: DataTransfer | null): File[] {
 export function readImage(file: File): Promise<ImageAttachment> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(reader.error ?? new Error("Couldn't read the image"));
+    reader.onerror = () => reject(reader.error ?? new Error(say("ask.readFailed")));
     reader.onload = () => {
       const url = String(reader.result ?? "");
       const comma = url.indexOf(",");
       if (comma < 0) {
-        reject(new Error("Couldn't read the image"));
+        reject(new Error(say("ask.readFailed")));
         return;
       }
       resolve({ media_type: file.type, data: url.slice(comma + 1) });

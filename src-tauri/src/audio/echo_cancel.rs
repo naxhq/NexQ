@@ -104,7 +104,7 @@ impl EchoCanceller {
         self.mic.extend_from_slice(samples);
         let frames = self.mic.len().saturating_sub(HOLD_BACK) / FRAME;
         let mut out = vec![0i16; frames * FRAME];
-        for (i, cleaned) in out.chunks_exact_mut(FRAME).enumerate() {
+        for (i, cleaned) in out.as_chunks_mut::<FRAME>().0.iter_mut().enumerate() {
             let reference = self.next_reference();
             let mut unused = [0i16; FRAME];
             let _ = self.apm.process_render_i16(&reference, &mut unused);

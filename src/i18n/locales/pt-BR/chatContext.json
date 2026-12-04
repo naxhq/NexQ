@@ -1,0 +1,113 @@
+{
+  "section": "Contexto",
+  "toggle": "Contexto",
+  "toggleLabel": "{{heading}}: {{numbers}}",
+  "nothingYet": "nada ainda",
+  "heading": {
+    "estimate": "O que a próxima resposta verá",
+    "answer": "O que a última resposta viu",
+    "live": "O que esta resposta está vendo"
+  },
+  "numbers": "{{used}} de {{budget}}",
+  "numbersEstimate": "Cerca de {{used}} de {{budget}} (estimativa)",
+  "estimateLabel": "Estimativa",
+  "estimating": "Estimando",
+  "noEstimate": "Sem estimativa",
+  "strategy": {
+    "full": "O espaço de trabalho inteiro cabe, então tudo é enviado.",
+    "ladder": "Itens pequenos entram inteiros. Cada uma das 10 reuniões mais recentes, e as mais antigas que correspondem, envia o seu resumo ou, se não tiver, um extrato curto da transcrição. O restante é buscado com a sua pergunta e com as palavras relacionadas que o modelo sugere.",
+    "ladder_agent": "Um agente de assinatura começa com suas instruções, os itens fixados e uma lista das suas reuniões com a data e uma linha de resumo. Depois ele mesmo busca e lê as transcrições completas e suas pastas antes de responder.",
+    "ladder_tools": "Este modelo começa com os resumos das 10 reuniões mais recentes e com o que combina com a sua pergunta. Ele pode pedir mais enquanto responde: buscar, listar reuniões e ler transcrições e arquivos inteiros. Cada etapa aparece sob a resposta.",
+    "ladder_plain": "Itens pequenos entram inteiros. Cada uma das 10 reuniões mais recentes, e as mais antigas que correspondem, envia o seu resumo ou, se não tiver, um extrato curto da transcrição. O restante é buscado com as palavras da sua pergunta."
+  },
+  "omitted_one": "{{count}} item menor ficou de fora.",
+  "omitted_many": "{{count}} de itens menores ficaram de fora.",
+  "omitted_other": "{{count}} itens menores ficaram de fora.",
+  "empty": {
+    "failed": "A estimativa não está disponível no momento.",
+    "estimating": "Estimando o que seria enviado.",
+    "idle": "Comece a digitar para ver o que seria enviado."
+  },
+  "inspector": {
+    "label": "Itens de {{layer}}",
+    "why": {
+      "newest": "mais recente",
+      "matches": "corresponde à sua pergunta"
+    },
+    "close": "Fechar",
+    "open": "Abrir",
+    "pin": "Fixar",
+    "unpin": "Desafixar",
+    "useInChat": "Usar neste chat",
+    "leaveOut": "Deixar fora deste chat",
+    "tokens": "{{tokens}} tokens",
+    "tokensPinned": "{{tokens}} tokens, fixado",
+    "tokensLeftOut": "{{tokens}} tokens, deixado de fora",
+    "tokensPinnedLeftOut": "{{tokens}} tokens, fixado, deixado de fora",
+    "tokensDidntFit": "{{tokens}} tokens, não coube",
+    "tokensPinnedDidntFit": "{{tokens}} tokens, fixado, não coube",
+    "more_one": "Mais {{count}}.",
+    "more_many": "Mais {{count}}.",
+    "more_other": "Mais {{count}}.",
+    "keptOutOfAi": "Fora da IA",
+    "keptOutOfAiHelp": "Esta reunião é privada, então os chats do espaço de trabalho nunca a usam. Você pode mudar isso na página da reunião.",
+    "summariesTitle": "Resumos de reuniões enviados com esta pergunta",
+    "summariesTitle_agent": "Lista de reuniões enviada com esta pergunta",
+    "summariesLabel": "Resumos de reuniões enviados com esta pergunta",
+    "summariesLabel_agent": "Lista de reuniões enviada com esta pergunta",
+    "summariesHelp": "Cada reunião envia o seu resumo ou, se não tiver, um extrato curto da transcrição (título, data, termos-chave e algumas linhas). As 10 reuniões mais recentes sempre enviam um; uma reunião mais antiga envia um quando a transcrição tem palavras da sua pergunta. Fixe uma reunião para enviar a transcrição inteira, deixe-a de fora para ignorá-la neste chat ou marque-a como privada para que nunca seja enviada à IA por conta própria.",
+    "summariesHelp_agent": "Cada reunião aparece na lista com a data, a duração e uma linha do resumo. A transcrição completa é um arquivo que o agente abre por conta própria quando a sua pergunta precisa. Fixe uma reunião para enviar a transcrição inteira desde o início, deixe-a de fora para ignorá-la neste chat ou marque-a como privada para que nunca seja enviada à IA por conta própria.",
+    "kind": {
+      "summary": "resumo",
+      "extract": "extrato"
+    },
+    "kindHelp": {
+      "summary": "Esta reunião tem um resumo, então o resumo dela é enviado.",
+      "extract": "Esta reunião não tem resumo, então o NexQ envia um extrato curto da transcrição: título, data, termos-chave e algumas linhas. Resuma a reunião para enviar um resumo no lugar."
+    }
+  },
+  "prefs": {
+    "label": "Fixados e deixados de fora",
+    "pinned": "Fixados",
+    "leftOut": "Deixados de fora",
+    "unpin": "Desafixar",
+    "useAgain": "Usar de novo"
+  },
+  "scope": {
+    "meetingsOff": "Reuniões desativadas",
+    "allMeetings": "Todas as reuniões",
+    "meetingsLeftOut": "Reuniões, {{count}} deixadas de fora",
+    "dialog": "Reuniões que este chat pode usar",
+    "useMeetings": "Usar reuniões anteriores",
+    "useMeetingsDescription": "As respostas podem usar as reuniões deste espaço de trabalho. Reuniões de outros espaços de trabalho nunca são usadas.",
+    "search": "Pesquisar reuniões",
+    "list": "Reuniões",
+    "untitled": "Reunião sem título",
+    "loading": "Carregando reuniões",
+    "loadFailed": "Não foi possível carregar as reuniões.",
+    "noMatch": "Nenhuma reunião corresponde.",
+    "noMeetings": "Ainda não há reuniões neste espaço de trabalho.",
+    "leftOut": "{{count}} deixadas de fora",
+    "allUsed": "Todas as {{count}} em uso",
+    "showMore": "Mostrar mais",
+    "useAll": "Usar todas de novo"
+  },
+  "help": {
+    "toggle": "Abre ou fecha a lista do que vai ao modelo com sua pergunta e quanto do orçamento de tokens ela usa. Sua escolha é lembrada.",
+    "open": "Abre este item para você ler. Isso não muda o que o modelo vê.",
+    "pin": "Sempre envia este item com suas perguntas neste chat, mesmo quando não é a melhor correspondência. Um item fixado usa parte do orçamento de tokens.",
+    "unpin": "Volta a enviar este item só quando ele for relevante para a pergunta.",
+    "useInChat": "Deixa este chat usar este item de novo.",
+    "leaveOutMeeting": "Impede que este chat use esta reunião. Outros chats ainda podem usá-la.",
+    "leaveOutItem": "Impede que este chat envie este item ao modelo. Outros chats ainda podem usá-lo.",
+    "useAgain": "Restaura este item como estava, para que seja usado de novo quando for relevante para a pergunta.",
+    "scope": "Escolha quais reuniões anteriores este chat pode usar. Mais reuniões podem dar respostas melhores, mas ocupam mais do orçamento de tokens.",
+    "useMeetings": "Quando ativado, as respostas deste chat podem usar as reuniões deste espaço de trabalho. Quando desativado, nenhum texto de reunião é enviado ao modelo.",
+    "search": "Filtra a lista pelo título da reunião. Isso só reduz a lista e não muda o que é usado.",
+    "meeting": "Marque para deixar este chat usar esta reunião. Desmarque para deixá-la de fora das respostas só neste chat.",
+    "showMore": "Carrega mais reuniões na lista.",
+    "useAll": "Coloca de volta neste chat todas as reuniões que você deixou de fora.",
+    "estimate": "Uma estimativa do que o espaço de trabalho contém, até você fazer a primeira pergunta. Ela não inclui o tamanho dos resumos, dos extratos e das transcrições das reuniões nem a própria pergunta, então o número real pode ser maior.",
+    "estimatePreview": "Uma prévia do ponto de partida da próxima resposta, feita com o que este chat contém e o que você digitou até agora. O número real pode variar: ele segue a sua pergunta final, e o que o modelo consulta enquanto responde é somado."
+  }
+}

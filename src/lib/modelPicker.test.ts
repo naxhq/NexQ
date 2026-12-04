@@ -12,6 +12,10 @@ import {
   liveDisabledReason,
   normalizeIdleMinutes,
   normalizePickerPrefs,
+  MODEL_IDLE_MINUTES,
+  SORT_KEYS,
+  idleLabel,
+  sortLabel,
   sortModels,
 } from "./modelPicker";
 import type { LocalSTTModelInfo, ModelPickerPrefs } from "./types";
@@ -193,5 +197,21 @@ describe("whisper.cpp models that cannot keep up live", () => {
     expect(ids(filterModels(list, prefs("files")))).toEqual(["small"]);
     const order = ids(sortModels(list, "recommended"));
     expect(order[order.length - 1]).toBe("small");
+  });
+});
+
+describe("labels come from the catalog", () => {
+  it("names each sort and idle choice, and follows the language", async () => {
+    const { setLanguage } = await import("../i18n");
+    expect(SORT_KEYS.map(sortLabel)).toEqual(["Recommended", "Accuracy", "Speed", "Size", "Name"]);
+    expect(MODEL_IDLE_MINUTES.map(idleLabel)).toEqual(["5 minutes", "10 minutes", "30 minutes", "Never"]);
+    await setLanguage("en-XA");
+    try {
+      expect(sortLabel("size")).not.toBe("Size");
+      expect(describeSpeed({ audio_secs: 10, decode_secs: 1, rtf: 0.1, verdict: "keeps_up_live" }).headline).not.toBe("Keeps up live");
+    } finally {
+      await setLanguage("en");
+    }
+    expect(sortLabel("size")).toBe("Size");
   });
 });

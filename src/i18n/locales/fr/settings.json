@@ -1,0 +1,745 @@
+{
+  "shortcut": {
+    "reset": "Réinitialiser",
+    "pressKeys": "Appuyez sur les touches…",
+    "recordingLabel": "Appuyez sur le nouveau raccourci, ou sur Esc pour annuler",
+    "changeLabel": "Changer le raccourci clavier, actuellement {{keys}}",
+    "alreadyUsed": "{{keys}} est déjà utilisé par « {{action}} »",
+    "set": "Raccourci défini sur {{keys}}"
+  },
+  "hotkeys": {
+    "title": "Raccourcis clavier",
+    "description": "Ces touches lancent les actions IA pendant une réunion lorsqu'une fenêtre NexQ est active. Cliquez sur un raccourci, puis appuyez sur la nouvelle touche. Esc annule.",
+    "reset": {
+      "label": "Rétablir les valeurs par défaut",
+      "aria": "Rétablir tous les raccourcis clavier par défaut",
+      "help": "Remet les six touches d'action sur leurs touches d'origine. Les raccourcis de la section Général ne changent pas."
+    },
+    "badKey": "Cette touche ne peut pas être utilisée. Essayez une lettre, un chiffre, Space, une touche F ou une flèche.",
+    "alreadyUsed": "{{keys}} est déjà utilisé par « {{action}} »",
+    "nowIs": "{{action}} : {{keys}}",
+    "resetDone": "Raccourcis clavier rétablis par défaut",
+    "pressFor": "Appuyez sur une touche pour {{action}}. Esc annule.",
+    "pressKey": "Appuyez sur une touche…",
+    "changeFor": "Changer le raccourci clavier de {{action}}, actuellement {{keys}}",
+    "cancel": "Annuler",
+    "footer": "Les modifications sont enregistrées automatiquement. Les touches d'action ne se déclenchent pas pendant que vous saisissez du texte. Une touche marquée « toute application » est retirée aux autres applications tant que NexQ s'exécute. Désactivez-la pour la leur rendre.",
+    "names": {
+      "mode_assist": "Aider",
+      "mode_say": "Dire",
+      "mode_shorten": "Raccourcir",
+      "mode_followup": "Suivi",
+      "mode_recap": "Récapitulatif",
+      "mode_ask": "Demander",
+      "assistAnyApp": "Aider depuis n'importe quelle application",
+      "capture": "Capturer l'écran dans Demander",
+      "stealth": "Masquer lors du partage d'écran",
+      "settings": "Ouvrir les paramètres",
+      "bookmark": "Ajouter un signet",
+      "stats": "Statistiques des intervenants",
+      "bookmarks": "Panneau des signets",
+      "mute": "Couper le son",
+      "notes": "Mettre à jour les notes maintenant",
+      "closePanels": "Fermer les panneaux ouverts"
+    },
+    "where": {
+      "bookmark": "overlay, en réunion",
+      "stats": "overlay, en réunion",
+      "bookmarks": "overlay, en réunion",
+      "mute": "overlay, en réunion",
+      "notes": "fenêtre de réunion",
+      "closePanels": "overlay"
+    },
+    "actions": {
+      "mode_assist": {
+        "description": "Répondre à ce qui vient d'être dit.",
+        "help": "Demande à l'IA la réponse qui convient à la conversation en cours. Fonctionne lorsqu'une fenêtre NexQ est active."
+      },
+      "mode_say": {
+        "description": "Suggérer les mots à dire ensuite.",
+        "help": "Rédige une réponse que vous pourriez dire à voix haute, d'après les dernières lignes. C'est une suggestion : vous gardez la maîtrise de ce que vous dites."
+      },
+      "mode_shorten": {
+        "description": "Raccourcir la dernière réponse.",
+        "help": "Reformule la dernière réponse en moins de mots. Pratique quand vous devez répondre vite."
+      },
+      "mode_followup": {
+        "description": "Suggérer une question de suivi.",
+        "help": "Suggère une question à poser ensuite, d'après la conversation jusqu'ici."
+      },
+      "mode_recap": {
+        "description": "Résumer la réunion jusqu'ici.",
+        "help": "Donne un court récapitulatif de ce qui a été dit jusqu'à présent. Il utilise uniquement la transcription, pas vos documents."
+      },
+      "mode_ask": {
+        "description": "Saisir votre propre question.",
+        "help": "Ouvre la zone Demander pour saisir une question destinée à l'IA. Enter l'envoie."
+      }
+    },
+    "other": {
+      "title": "Autres raccourcis",
+      "description": "Ces touches sont définies ailleurs ou fixes. Elles sont listées à titre d'information.",
+      "fixedHelp": "Touche fixe, qui ne peut pas être modifiée ici.",
+      "assistAnyApp": "Aider depuis n'importe quelle application (à changer dans Général)",
+      "assistAnyAppHelp": "Demande une réponse sans passer à NexQ. À changer dans Général, sous Masquer lors du partage d'écran.",
+      "capture": "Capturer l'écran dans Demander (à changer dans Général)",
+      "captureHelp": "Joint l'écran où se trouve la souris à la zone Demander. À changer dans Général.",
+      "stealth": "Masquer lors du partage d'écran (à changer dans Général)",
+      "stealthHelp": "Affiche ou masque NexQ dans le partage d'écran et les enregistrements, depuis n'importe quelle application. À changer dans Général.",
+      "startEnd": "Démarrer / terminer la réunion (toute application)",
+      "startEndHelp": "Démarre une réunion, ou termine celle en cours, depuis n'importe quelle application. Si vous la désactivez, les autres applications retrouvent {{keys}}.",
+      "switchView": "Basculer entre l'overlay et le tableau de bord (toute application)",
+      "switchViewHelp": "Passe du petit overlay de réunion à la fenêtre complète. Si vous la désactivez, les autres applications retrouvent {{keys}}, qui met par exemple le texte en gras dans Word.",
+      "settings": "Ouvrir les paramètres (toute application)",
+      "switchAria": "{{keys}} dans toutes les applications",
+      "where": "{{action}} ({{where}})",
+      "bookmarkHelp": "Marque ce moment de la réunion pour le retrouver plus tard.",
+      "statsHelp": "Affiche qui a parlé, et combien, jusqu'ici.",
+      "bookmarksHelp": "Ouvre la liste des moments que vous avez marqués.",
+      "muteHelp": "Coupe ou rétablit votre microphone pour NexQ. Les autres personnes de l'appel ne sont pas concernées.",
+      "notesHelp": "Demande aux notes en direct de se mettre à jour tout de suite, sans attendre.",
+      "closePanelsHelp": "Ferme les panneaux ouverts et revient à la transcription.",
+      "settingsHelp": "Ouvre cet écran de paramètres depuis n'importe où dans NexQ. Si vous la désactivez, les autres applications retrouvent {{keys}}."
+    }
+  },
+  "retention": {
+    "title": "Conservation des enregistrements et des transcriptions",
+    "description": "Rien n'est supprimé tant que vous ne choisissez pas de durée. NexQ vérifie une fois par jour, jamais pendant une réunion. Les réunions que vous épinglez avec Conserver ne sont jamais touchées, pas plus que les copies enregistrées dans votre dossier d'export. Les enregistrements sont déplacés vers la {{trash}}.",
+    "previewFailed": "Impossible de vérifier ce qui serait retiré, rien n'a donc été modifié",
+    "periods": {
+      "forever": "Toujours",
+      "1y": "1 an",
+      "3m": "3 mois",
+      "1m": "1 mois",
+      "1w": "1 semaine",
+      "1d": "1 jour"
+    },
+    "audio": {
+      "label": "Conserver les enregistrements audio",
+      "help": "Durée pendant laquelle l'audio d'une réunion reste sur ce PC. Les anciens enregistrements sont déplacés vers la {{trash}}, vous pouvez donc encore en récupérer un."
+    },
+    "transcripts": {
+      "label": "Conserver les transcriptions",
+      "help": "Durée de conservation de la transcription écrite d'une réunion. Une durée plus courte libère de l'espace, mais ne peut plus être annulée une fois la transcription disparue."
+    },
+    "deleteMeeting": {
+      "label": "Supprimer plutôt toute la réunion",
+      "description": "Quand une transcription expire, la réunion est supprimée avec elle : résumé, notes, tâches et enregistrement.",
+      "foreverNote": "S'applique lorsque les transcriptions ne sont pas conservées indéfiniment.",
+      "help": "Retire toute la réunion quand sa transcription expire, et pas seulement la transcription. Laissez désactivé pour garder le résumé, les notes et les tâches."
+    },
+    "confirm": {
+      "titleSave": "Enregistrer cette durée ?",
+      "titleRemove": "Retirer ce qui est plus ancien ?",
+      "save": "Enregistrer",
+      "saveAndRemove": "Enregistrer et retirer",
+      "summary": "Enregistrements : {{audio}}. Transcriptions : {{transcripts}}.",
+      "summary_wholeMeeting": "Enregistrements : {{audio}}. Transcriptions : {{transcripts}}, avec suppression de toute la réunion.",
+      "nothingYet": "Rien n'est encore aussi ancien, donc rien n'est retiré pour l'instant. Les éléments plus anciens seront retirés à partir de la prochaine vérification quotidienne.",
+      "willRemove": "NexQ retirera ceci lors de sa prochaine vérification quotidienne, puis de nouveau au fil du temps :",
+      "listLabel": "Ce qui sera retiré"
+    }
+  },
+  "stealth": {
+    "names": {
+      "assist": "Aider",
+      "capture": "Capturer l'écran dans Demander",
+      "stealth": "Masquer lors du partage d'écran"
+    },
+    "toggleFailed": "Impossible de changer la visibilité dans le partage d'écran : {{error}}",
+    "hide": {
+      "label": "Masquer lors du partage d'écran",
+      "description": "NexQ reste affiché sur votre écran, mais n'apparaît pas dans le partage d'écran, les enregistrements ni les captures d'écran (Zoom, Teams, Meet, OBS et autres). Utilisez-le uniquement là où c'est autorisé.",
+      "help": "Masque les fenêtres de NexQ aux yeux des autres, alors que vous continuez à les voir. Fonctionne avec la plupart des outils de partage d'écran et d'enregistrement.",
+      "unsupported": "Non disponible sur cet ordinateur."
+    },
+    "shortcut": {
+      "label": "Raccourci clavier",
+      "description": "Fonctionne depuis n'importe quelle application. Aussi dans le menu de la zone de notification et l'overlay de réunion.",
+      "help": "La touche qui active et désactive Masquer lors du partage d'écran depuis n'importe quelle application. Choisissez-en une qu'aucun autre programme n'utilise."
+    },
+    "assist": {
+      "label": "Aider depuis n'importe quelle application",
+      "description": "Pendant une réunion, demande une réponse sans passer à NexQ. Space ne fonctionne que dans l'overlay.",
+      "help": "Demande une réponse à l'IA pendant qu'une autre application est au premier plan, pour ne jamais changer de fenêtre en pleine conversation."
+    },
+    "capture": {
+      "label": "Capturer l'écran dans Demander",
+      "description": "Pendant une réunion, joint l'écran où se trouve la souris à la zone Demander. Vous l'envoyez vous-même.",
+      "noImages": "Désactivé : cette IA ne peut pas lire les images. Utilisez Claude (abonnement) ou OpenCode.",
+      "help": "Prend une capture de l'écran où se trouve la souris et la place dans la zone Demander. Rien n'est envoyé tant que vous n'appuyez pas sur Envoyer."
+    }
+  },
+  "network": {
+    "title": "Réseau",
+    "description": "La manière dont NexQ joint les services d'IA, de reconnaissance vocale et de traduction. Les applications locales comme Ollama et LM Studio n'utilisent jamais de proxy.",
+    "webViewNote": "Web Speech, Azure MAI Streaming et les notes de mise à jour s'exécutent dans la vue web de l'application. Ils suivent uniquement les paramètres de proxy de Windows, quel que soit le mode choisi ici.",
+    "mode": {
+      "label": "Mode proxy",
+      "system": "Système",
+      "none": "Aucun proxy",
+      "manual": "Manuel",
+      "systemNote": "Utilise le proxy de vos paramètres système et de HTTPS_PROXY, HTTP_PROXY et NO_PROXY. Les scripts de configuration automatique du proxy (PAC, WPAD) ne sont pas pris en charge : utilisez Manuel et saisissez l'adresse du proxy.",
+      "noneNote": "Se connecte directement, sans tenir compte d'un éventuel proxy de cet ordinateur.",
+      "manualNote": "Envoie le trafic d'IA, de reconnaissance vocale et de traduction par le proxy ci-dessous.",
+      "help": "Un proxy est un serveur par lequel votre réseau fait passer le trafic Internet. Système suit les paramètres de ce PC, ce qui convient à la plupart des gens."
+    },
+    "url": {
+      "label": "Adresse du proxy",
+      "description": "http, https ou socks5. Sans préfixe, http est utilisé.",
+      "help": "L'adresse de votre serveur proxy, par exemple proxy.company.com:8080. Elle est appliquée quand vous quittez le champ.",
+      "placeholder": "http://proxy.company.com:8080"
+    },
+    "user": {
+      "label": "Nom d'utilisateur (facultatif)",
+      "none": "Aucun",
+      "help": "Nécessaire seulement si votre proxy demande de se connecter. Sinon, laissez vide."
+    },
+    "password": {
+      "label": "Mot de passe",
+      "description": "Le mot de passe est conservé dans le magasin d'informations d'identification du système, pas dans les paramètres.",
+      "help": "Enregistré dans le Gestionnaire d'informations d'identification de Windows quand vous quittez le champ, jamais dans le fichier de paramètres de NexQ. NexQ ne peut pas vous le réafficher.",
+      "saved": "Enregistré. Saisissez pour remplacer",
+      "remove": "Retirer le mot de passe enregistré",
+      "saveFailed": "Impossible d'enregistrer le mot de passe : {{error}}",
+      "removeFailed": "Impossible de retirer le mot de passe : {{error}}"
+    },
+    "bypass": {
+      "label": "Ne pas utiliser le proxy pour (facultatif)",
+      "none": "Rien",
+      "description": "Séparez par des virgules. Les noms d'hôte, *.domaine, adresses IP et plages fonctionnent.",
+      "help": "Adresses que NexQ joint directement, sans le proxy, comme les serveurs de votre entreprise. Tout le reste passe toujours par le proxy.",
+      "placeholder": "intranet.company.com, *.internal, 10.0.0.0/8"
+    },
+    "test": {
+      "label": "Tester la connexion",
+      "testing": "Test en cours…",
+      "help": "Applique ce que vous avez saisi, puis envoie une requête de test comme le fait NexQ. Elle indique si cela a fonctionné, et à quelle vitesse.",
+      "okDirect": "Connecté directement en {{ms}} ms.",
+      "okVia": "Connecté via {{via}} en {{ms}} ms.",
+      "failed": "La connexion a échoué."
+    }
+  },
+  "thinking": {
+    "label": "Réflexion",
+    "description": "Désactivé, les réponses arrivent plus vite. Tous les modèles ne le prennent pas en charge ; NexQ bascule automatiquement.",
+    "help": "Permet à un modèle de raisonnement de réfléchir avant de répondre. Plus de réflexion peut donner de meilleures réponses, mais prend plus de temps et coûte plus cher.",
+    "options": {
+      "auto": "Auto",
+      "off": "Désactivé",
+      "low": "Faible",
+      "high": "Élevée"
+    },
+    "advanced": "Avancé : JSON de requête supplémentaire",
+    "advancedHelp": "Affiche un champ pour des paramètres supplémentaires envoyés avec chaque requête à cette IA. La plupart des gens n'en ont jamais besoin.",
+    "json": {
+      "label": "JSON de requête supplémentaire",
+      "description": "Un objet JSON fusionné dans chaque requête après les champs propres à NexQ.",
+      "ollamaNote": "« options » est fusionné clé par clé.",
+      "ignored": "« model », « messages » et « stream » sont ignorés.",
+      "invalid": "{{error}}. Rien n'est envoyé tant que ce n'est pas corrigé.",
+      "help": "Options supplémentaires pour cette IA, comme une taille de contexte plus grande. Seul un JSON valide est enregistré ou envoyé ; laissez vide pour ne rien envoyer en plus.",
+      "empty": "Vide",
+      "placeholder": "{\"top_p\": 0.9}",
+      "placeholderOllama": "{\"options\": {\"num_ctx\": 8192}}"
+    }
+  },
+  "detection": {
+    "unsupported": "Disponible sous Windows pour l'instant ; la prise en charge de macOS arrive.",
+    "policy": {
+      "ask": "Demander",
+      "auto": "Démarrage auto",
+      "autoAria": "Démarrer automatiquement",
+      "off": "Ne pas demander"
+    },
+    "enabled": {
+      "label": "Détecter les réunions",
+      "description": "Quand un appel démarre dans l'une de ces applications, une petite invite propose de démarrer NexQ, avec le nom de l'appel. NexQ vérifie seulement quelle application utilise votre microphone ; il n'écoute jamais avant que vous ne démarriez.",
+      "help": "Surveille quelles applications utilisent votre microphone et propose de démarrer une réunion quand une application d'appel le fait. Il n'enregistre ni n'écoute jamais avant que vous ne disiez de démarrer."
+    },
+    "apps": {
+      "label": "Quand un appel démarre dans",
+      "groupLabel": "Que faire pour chaque application",
+      "description": "Demander affiche l'invite. Démarrage auto lance une réunion sans demander, et Ne pas demander ignore l'application. Les applications de messagerie sont par défaut sur Ne pas demander, car l'appel y est une fonction secondaire. Les appels dans le navigateur sont reconnus à partir de l'onglet actif.",
+      "help": "Choisissez par application : Demander affiche une invite, Démarrage auto lance tout de suite une réunion, Ne pas demander ignore l'application. Les applications de réunion sont sur Demander et celles de messagerie sur Ne pas demander."
+    },
+    "endWhenCallEnds": {
+      "label": "Terminer la réunion à la fin de l'appel",
+      "description": "Uniquement pour une réunion démarrée à partir d'un appel détecté, jamais pour une réunion manuelle ou en présentiel. Un avis décompte d'abord 30 secondes, et Continuer l'annule.",
+      "help": "Termine la réunion à votre place quand l'application d'appel cesse d'utiliser le microphone. Un avis de 30 secondes vous permet de la poursuivre."
+    },
+    "startAs": {
+      "label": "Démarrer comme",
+      "description": "Les réunions détectées sont classées dans votre espace de travail par défaut, {{workspace}}, et démarrent avec son scénario s'il en a un. Vous pouvez choisir un autre espace de travail dans l'invite.",
+      "help": "Le scénario avec lequel démarre une réunion détectée, qui détermine la façon dont l'IA vous aide. Le scénario de l'espace de travail par défaut l'emporte s'il en a un."
+    },
+    "dismiss": {
+      "label": "Masquer l'invite après",
+      "help": "Durée pendant laquelle l'invite de démarrage attend avant de disparaître d'elle-même. Jusqu'à la fin de l'appel la laisse affichée pendant tout l'appel.",
+      "options": {
+        "0": "Jusqu'à la fin de l'appel",
+        "30": "30 secondes",
+        "60": "1 minute",
+        "120": "2 minutes"
+      }
+    },
+    "check": {
+      "label": "Rechercher les appels",
+      "description": "Chaque vérification prend quelques millisecondes. Plus elles sont fréquentes, plus l'invite apparaît tôt après le début d'un appel.",
+      "help": "La fréquence à laquelle NexQ regarde quelles applications utilisent le microphone. Des vérifications plus rapides trouvent un appel plus tôt et ne coûtent presque rien.",
+      "options": {
+        "1": "Toutes les secondes",
+        "2": "Toutes les 2 secondes",
+        "3": "Toutes les 3 secondes",
+        "5": "Toutes les 5 secondes",
+        "10": "Toutes les 10 secondes"
+      }
+    }
+  },
+  "general": {
+    "language": {
+      "label": "Langue",
+      "description": "La langue des écrans propres à NexQ. L'anglais est la langue par défaut.",
+      "help": "Change les textes des écrans de NexQ, tout de suite, sans redémarrage. Les langues marquées Préversion sont traduites automatiquement et pas encore relues ; le texte des licences et de la confidentialité reste en anglais.",
+      "preview": "{{name}} (préversion)"
+    },
+    "theme": {
+      "label": "Thème",
+      "description": "Choisissez l'apparence que vous préférez",
+      "help": "Sombre, clair, ou suivre Windows. Cela ne change que les couleurs.",
+      "dark": "Sombre",
+      "light": "Clair",
+      "system": "Système"
+    },
+    "behavior": {
+      "title": "Comportement"
+    },
+    "autoSummary": {
+      "label": "Rédiger un résumé après chaque réunion",
+      "description": "NexQ rédige le résumé à la fin d'une réunion. Les réunions très courtes et celles tenues à l'écart de l'IA sont ignorées.",
+      "help": "À la fin d'une réunion, NexQ rédige le même résumé que l'onglet Résumé, avec le modèle d'IA que vous avez choisi, et l'enregistre avec la réunion. La transcription est envoyée à ce modèle : il ne le fait donc jamais pour une réunion tenue à l'écart de l'IA, ni pour une réunion très courte (moins de 2 minutes ou seulement quelques lignes). En cas d'échec, l'onglet Résumé de la réunion affiche l'erreur avec Réessayer. Désactivez cette option pour ne rédiger des résumés que sur demande. Une réunion sans résumé peut toujours être résumée à la main."
+    },
+    "aiTitles": {
+      "label": "Titres par IA",
+      "description": "Nomme chaque réunion d'après ce qui est dit. Un titre que vous avez saisi n'est jamais modifié.",
+      "help": "Donne à chaque réunion un nom court tiré de la conversation, à la place de la date. Un titre que vous avez saisi vous-même est laissé tel quel."
+    },
+    "startOnLogin": {
+      "label": "Démarrer à l'ouverture de session",
+      "description": "Lancer NexQ automatiquement à l'ouverture de votre session",
+      "help": "Ouvre NexQ dans la zone de notification quand vous ouvrez votre session Windows. Aucune fenêtre ne s'affiche, et NexQ ne démarre jamais l'enregistrement de lui-même."
+    },
+    "export": {
+      "title": "Exporter",
+      "label": "Enregistrer les réunions dans un dossier",
+      "description": "Après chaque réunion, l'écrire dans un dossier de votre choix",
+      "help": "Écrit une copie de chaque réunion terminée dans un dossier que vous choisissez, pour des applications de notes ou des sauvegardes. La copie reste même si la conservation retire ensuite la réunion.",
+      "folder": {
+        "label": "Dossier",
+        "none": "Aucun dossier choisi pour l'instant",
+        "pick": "Choisir",
+        "choose": "Choisissez un dossier pour commencer à enregistrer.",
+        "help": "L'endroit où les copies sont écrites. NexQ mémorise le dossier et crée un fichier par format."
+      },
+      "formats": {
+        "label": "Formats",
+        "groupLabel": "Formats d'export",
+        "pickOne": "Choisissez au moins un format.",
+        "default": "Markdown",
+        "help": "Les types de fichier à écrire. Markdown sert à la lecture, SRT et WebVTT sont des fichiers de sous-titres, JSON conserve chaque champ.",
+        "names": {
+          "markdown": "Markdown",
+          "srt": "SRT",
+          "vtt": "WebVTT",
+          "json": "JSON"
+        }
+      }
+    },
+    "moved": "La fenêtre de contexte, la détection des questions, la réponse automatique et les instructions de l'IA ont été déplacées dans l'onglet Actions IA.",
+    "window": {
+      "title": "Fenêtres"
+    },
+    "opacity": {
+      "label": "Transparence de l'overlay",
+      "description": "La part de la fenêtre de réunion à travers laquelle vous voyez. Des valeurs plus basses montrent réellement ce qui se trouve derrière, panneaux compris. Le texte garde un fin contour de la couleur de la fenêtre pour rester lisible. Le bouton en forme d'œil dans la fenêtre de réunion passe par 100, 85, 65, 45 et 30 %.",
+      "help": "Le degré de transparence de la fenêtre de réunion. Plus bas, on voit mieux ce qui se trouve derrière, mais c'est plus difficile à lire.",
+      "transparent": "Transparent",
+      "solid": "Opaque"
+    },
+    "positions": {
+      "label": "Positions des fenêtres",
+      "description": "NexQ mémorise l'emplacement de chaque fenêtre pour chaque configuration d'écrans. Si une fenêtre est hors de portée, replacez les deux sur votre écran principal.",
+      "help": "Replace la fenêtre principale et l'overlay de réunion sur votre écran principal. À utiliser quand une fenêtre est hors écran après un changement d'écran.",
+      "reset": "Réinitialiser les positions des fenêtres"
+    },
+    "dataDir": {
+      "title": "Stockage",
+      "label": "Dossier de données",
+      "description": "L'endroit où sont stockés les données de réunion et les enregistrements",
+      "help": "Le dossier qui contient vos réunions, enregistrements et paramètres. Le changer ne déplace pas les données existantes.",
+      "default": "Dossier de données par défaut de l'application",
+      "change": "Changer",
+      "pickerTitle": "Sélectionner le dossier de données"
+    }
+  },
+  "about": {
+    "tagline": "Assistant IA pour réunions et copilote d'entretien en temps réel",
+    "chips": {
+      "tauri": "Tauri 2",
+      "stack": "React + Rust",
+      "platform": "Windows x64"
+    },
+    "facts": {
+      "buildDate": "Date de build",
+      "developer": "Développeur",
+      "architecture": "Architecture",
+      "architectureValue": "x86_64",
+      "license": "Licence",
+      "licenseValue": "MIT"
+    },
+    "updates": {
+      "title": "Mises à jour",
+      "help": "Indique si cette copie de NexQ est la plus récente et vous laisse vérifier manuellement. Les mises à jour sont téléchargées depuis GitHub et vérifiées avec la signature de NexQ avant leur installation.",
+      "justNow": "à l'instant",
+      "lastChecked": "Dernière vérification : {{when}}",
+      "notChecked": "Pas encore vérifié",
+      "upToDate": "Vous êtes à jour",
+      "checking": "Recherche de mises à jour…",
+      "connecting": "Connexion à GitHub",
+      "downloading": "Téléchargement de la mise à jour",
+      "downloadingVersion": "Téléchargement de v{{version}}",
+      "inBackground": "En arrière-plan",
+      "ready": "v{{version}} prête à installer",
+      "installsOnQuit": "S'installe quand vous quittez NexQ",
+      "openToInstall": "Ouvrez-la pour l'installer",
+      "downloadFailed": "Échec du téléchargement",
+      "checkFailed": "Échec de la recherche de mises à jour",
+      "unknownError": "Erreur inconnue",
+      "available": "v{{version}} disponible",
+      "autoOff": "Les mises à jour automatiques sont désactivées",
+      "check": "Rechercher des mises à jour",
+      "checkHelp": "Demande à GitHub s'il existe une version plus récente. Rien n'est installé tant que vous ne le décidez pas, ou tant que vous ne quittez pas avec les mises à jour automatiques activées.",
+      "whatsNew": "Nouveautés",
+      "whatsNewHelp": "Affiche ce qui a changé dans la nouvelle version, avec le bouton pour l'installer.",
+      "retry": "Réessayer",
+      "retryHelp": "Relance le téléchargement.",
+      "download": "Télécharger",
+      "downloadHelp": "Télécharge la nouvelle version maintenant. Elle s'installe quand vous quittez NexQ, ou depuis la fenêtre Nouveautés.",
+      "skip": {
+        "label": "Ignorer cette version",
+        "action": "Ignorer cette version",
+        "help": "Cesse de proposer cette version. Vous serez prévenu quand une version plus récente sortira."
+      },
+      "auto": {
+        "label": "Mises à jour automatiques",
+        "description": "Télécharger en arrière-plan et installer à la fermeture",
+        "help": "Télécharge discrètement les nouvelles versions et les installe quand vous quittez NexQ, jamais en pleine réunion. Désactivez pour ne mettre à jour que quand vous le décidez."
+      }
+    },
+    "diagnostics": {
+      "title": "Diagnostics",
+      "description": "NexQ conserve un journal sur cet ordinateur pour aider à diagnostiquer les problèmes. Les clés d'API sont retirées automatiquement ; joignez-le quand vous signalez un problème.",
+      "copyFailed": "Impossible de copier le journal : {{error}}",
+      "folder": {
+        "label": "Dossier des journaux",
+        "open": "Ouvrir le dossier des journaux",
+        "help": "Ouvre dans l'Explorateur le dossier qui contient les fichiers journaux de NexQ."
+      },
+      "copy": {
+        "label": "Journal récent",
+        "action": "Copier le journal récent",
+        "done": "Copié",
+        "help": "Copie les 400 dernières lignes du journal dans le Presse-papiers, prêtes à coller dans un rapport de bogue. Les clés d'API sont déjà retirées."
+      },
+      "verbose": {
+        "label": "Journalisation détaillée",
+        "description": "Enregistre plus de détails pendant que vous reproduisez un problème. Désactivez-la ensuite.",
+        "help": "Écrit plus de détails dans le journal pour repérer plus facilement un problème. Le journal grossit plus vite : désactivez cette option quand vous avez terminé."
+      }
+    },
+    "links": {
+      "github": {
+        "label": "GitHub",
+        "help": "Ouvre la page du projet NexQ sur GitHub dans votre navigateur."
+      },
+      "changelog": {
+        "label": "Journal des modifications",
+        "help": "Ouvre la liste de ce qui a changé dans chaque version."
+      },
+      "issue": {
+        "label": "Signaler un problème",
+        "help": "Ouvre le formulaire de GitHub pour signaler un bogue ou demander une fonctionnalité."
+      },
+      "docs": {
+        "label": "Documentation",
+        "help": "Ouvre le guide de l'utilisateur dans votre navigateur."
+      }
+    },
+    "footer": "NexQ est une application de bureau ouverte. Tout le traitement peut s'exécuter en local avec Ollama ou LM Studio, ou se connecter en option à des fournisseurs d'IA dans le cloud.",
+    "licenses": {
+      "label": "Licences open source",
+      "help": "Ouvre la liste des projets open source utilisés par NexQ et de leurs licences."
+    }
+  },
+  "scenarios": {
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "modified": "Modifié",
+    "customBadge": "Personnalisé",
+    "customSuffix": "{{name}} (personnalisé)",
+    "builtin": {
+      "team_meeting": {
+        "name": "Réunion d'équipe",
+        "description": "Suit les décisions, les tâches et l'attribution des interventions"
+      },
+      "lecture": {
+        "name": "Cours",
+        "description": "Concepts clés, définitions, extraction des questions-réponses"
+      },
+      "interview": {
+        "name": "Entretien",
+        "description": "Questions, réponses, relances"
+      },
+      "webinar": {
+        "name": "Webinaire",
+        "description": "Points de la présentation, questions-réponses du public"
+      },
+      "oral_exam": {
+        "name": "Entraînement à l'oral",
+        "description": "Examen oral blanc : questions d'entraînement, retours sur vos réponses, lacunes de connaissances"
+      }
+    },
+    "custom": {
+      "description": "Scénario personnalisé"
+    },
+    "active": {
+      "label": "Scénario actif",
+      "description": "Détermine comment l'IA interprète le contexte de la réunion",
+      "help": "Le type de réunion que l'IA suppose. Il change les instructions qui guident les réponses en direct, les résumés et la détection des questions."
+    },
+    "clone": {
+      "label": "Dupliquer",
+      "help": "Crée une copie modifiable du scénario actif, pour que vous puissiez changer ses prompts sans toucher à l'original."
+    },
+    "create": {
+      "label": "Nouveau scénario",
+      "help": "Démarre un nouveau scénario de votre cru, avec des prompts de départ simples que vous pouvez modifier."
+    },
+    "delete": {
+      "aria": "Supprimer ce scénario personnalisé",
+      "help": "Supprime ce scénario personnalisé. Les scénarios intégrés ne peuvent pas être supprimés."
+    },
+    "resetAll": {
+      "label": "Tout réinitialiser",
+      "help": "Remet chaque prompt de ce scénario sur le texte d'origine de NexQ."
+    },
+    "form": {
+      "cloneLabel": "Dupliquer le scénario sous le nom :",
+      "createLabel": "Nom du nouveau scénario :",
+      "cloneHelp": "Le nom de la copie. Vous pourrez la renommer plus tard en modifiant le scénario personnalisé.",
+      "createHelp": "Le nom affiché dans la liste des scénarios et dans la fenêtre de démarrage.",
+      "placeholder": "p. ex. Appel commercial, Réunion en tête-à-tête",
+      "clone": "Dupliquer",
+      "create": "Créer",
+      "copyName": "{{name}} (copie)"
+    },
+    "prompts": {
+      "title": "Prompts",
+      "resetHelp": "Remet ce prompt sur le texte d'origine de NexQ.",
+      "resetAria": "Rétablir {{prompt}} par défaut",
+      "editHelp": "Ouvre ce prompt pour le modifier. Les changements s'appliquent à la prochaine réponse.",
+      "editAria": "Modifier {{prompt}}",
+      "showHelp": "Affiche le texte actuel de ce prompt.",
+      "hideHelp": "Masque le texte de ce prompt.",
+      "showAria": "Afficher {{prompt}}",
+      "hideAria": "Masquer {{prompt}}",
+      "system_prompt": {
+        "label": "Prompt système",
+        "description": "Instructions sur le rôle et le comportement de l'IA pendant la réunion",
+        "help": "Indique à l'IA qui elle est et comment répondre pendant ce type de réunion. Un prompt plus clair donne des réponses plus cohérentes."
+      },
+      "summary_prompt": {
+        "label": "Prompt de résumé",
+        "description": "Structure et angle des résumés d'après-réunion",
+        "help": "Détermine ce que contient le résumé après la réunion et comment il est présenté."
+      },
+      "question_detection_prompt": {
+        "label": "Détection des questions",
+        "description": "Règles pour détecter les questions dans la transcription et les hiérarchiser",
+        "help": "Les règles que l'IA suit pour repérer les questions dans la conversation et décider lesquelles comptent."
+      }
+    }
+  },
+  "noise": {
+    "label": "Environnement sonore",
+    "description": "Concerne surtout les réunions en présentiel",
+    "help": "Règle la sensibilité de NexQ à la parole et la quantité de bruit de fond qu'il ignore. Choisissez la pièce où vous êtes ; laissez Par défaut en cas de doute.",
+    "none": {
+      "name": "Par défaut",
+      "description": "Aucun filtrage du bruit, valeurs par défaut du fournisseur"
+    },
+    "summary": "{{name}} : sensibilité à la parole {{vad}} %, seuil de bruit {{gate}} dB",
+    "presets": {
+      "quiet_office": {
+        "name": "Bureau calme",
+        "description": "Peu de bruit, sensibilité élevée, capte les voix faibles"
+      },
+      "classroom": {
+        "name": "Salle de classe",
+        "description": "Bruit modéré, tolérant à l'écho, gère les bruits de chaises et les bavardages"
+      },
+      "conference_hall": {
+        "name": "Salle de conférence",
+        "description": "Beaucoup de bruit, filtrage agressif, grandes salles et réverbération"
+      },
+      "cafe": {
+        "name": "Café / espace ouvert",
+        "description": "Bruit variable, sensibilité équilibrée, musique et conversations à proximité"
+      }
+    }
+  },
+  "liveNotes": {
+    "notesTitle": "Notes en direct",
+    "notesDescription": "Une page soignée de sujets, de décisions, de tâches et de questions, rédigée pendant que vous parlez.",
+    "briefTitle": "Briefing",
+    "briefDescription": "Une courte fiche de ce que l'espace de travail sait sur le sujet, tenue à jour pour les réponses en direct. Activez-la par espace de travail depuis le panneau Briefing.",
+    "enabled": {
+      "label": "Prendre des notes en direct",
+      "description": "Envoie uniquement la transcription de l'appel au modèle que vous choisissez. Jamais vos documents, dossiers ni votre espace de travail.",
+      "help": "Rédige des notes pendant la réunion. Seule la transcription de l'appel est envoyée à l'IA que vous choisissez, et rien d'autre venant de votre PC."
+    },
+    "scope": {
+      "label": "Activer pour",
+      "meeting": "Cette réunion",
+      "every": "Chaque réunion",
+      "help": "Indique si les notes en direct démarrent pour la réunion en cours seulement, ou pour chaque réunion à partir de maintenant."
+    },
+    "updates": {
+      "label": "Mises à jour",
+      "automatic": "Automatique",
+      "manual": "Manuel",
+      "description": "Mises à jour manuelles quand vous appuyez sur Mettre à jour maintenant ou sur N dans la fenêtre de réunion.",
+      "help": "Automatique garde les notes à jour pendant la réunion. Manuel ne les met à jour que sur votre demande, ce qui consomme moins d'IA."
+    },
+    "detail": {
+      "label": "Niveau de détail",
+      "brief": "Bref",
+      "standard": "Standard",
+      "detailed": "Détaillé",
+      "help": "La quantité de contenu dans les notes. Détaillé est plus long et consomme davantage de la limite de l'IA."
+    },
+    "language": {
+      "label": "Langue des notes",
+      "help": "La langue dans laquelle les notes sont rédigées. Par défaut, elle suit la langue parlée pendant la réunion."
+    },
+    "languages": {
+      "meeting": "La langue de la réunion",
+      "en": "anglais",
+      "es": "espagnol",
+      "fr": "français",
+      "de": "allemand",
+      "it": "italien",
+      "pt": "portugais",
+      "nl": "néerlandais",
+      "ja": "japonais",
+      "ko": "coréen",
+      "zh": "chinois",
+      "ar": "arabe",
+      "hi": "hindi"
+    },
+    "model": {
+      "label": "Modèle",
+      "default": "Automatique",
+      "help": "L'IA qui rédige les notes. Automatique choisit un modèle pour vous ; un modèle dans le cloud envoie la transcription à ce fournisseur."
+    },
+    "briefModel": {
+      "help": "L'IA qui rédige le briefing. Automatique choisit un modèle pour vous ; un modèle dans le cloud envoie ce que l'espace de travail sait à ce fournisseur."
+    },
+    "cap": {
+      "label": "Limite par réunion",
+      "tokens": "{{amount}} jetons",
+      "notesDescription": "À la limite, les notes se mettent en pause et demandent s'il faut continuer.",
+      "briefDescription": "À la limite, le briefing se met en pause et demande s'il faut continuer.",
+      "help": "La quantité maximale de texte d'IA qu'une réunion peut utiliser pour les notes. Cela rend le coût prévisible.",
+      "briefHelp": "La quantité maximale de texte d'IA qu'une réunion peut utiliser pour le briefing. Cela rend le coût prévisible."
+    },
+    "colors": {
+      "label": "Colorer les personnes et les lieux",
+      "description": "Les dates et les nombres sont de toute façon affichés en caractères plus gras.",
+      "help": "Met en couleur les noms de personnes et de lieux pour les repérer facilement dans les notes."
+    }
+  },
+  "nav": {
+    "title": "Paramètres",
+    "navLabel": "Navigation des paramètres",
+    "back": "Retour",
+    "backAria": "Retour au lanceur",
+    "backHelp": "Quitte les paramètres et revient là où vous étiez.",
+    "wizard": "Lancer l'assistant de configuration",
+    "wizardAria": "Lancer l'assistant de configuration",
+    "wizardHelp": "Rouvre l'assistant de premier lancement pour choisir votre microphone, la reconnaissance vocale et l'IA. Vos paramètres actuels restent tant que vous ne les changez pas.",
+    "closeAria": "Fermer les paramètres",
+    "closeHelp": "Fermer les paramètres (Esc).",
+    "groups": {
+      "meeting": "Réunion",
+      "providers": "Fournisseurs",
+      "intelligence": "Intelligence",
+      "system": "Système"
+    },
+    "tabs": {
+      "meeting_audio": "Audio et appareils",
+      "vocabulary": "Vocabulaire",
+      "calendar": "Calendrier",
+      "llm": "Fournisseurs LLM",
+      "stt": "Fournisseurs STT",
+      "translation": "Traduction",
+      "ai_actions": "Actions IA",
+      "context_strategy": "Stratégie de contexte",
+      "personal_sources": "Sources personnelles",
+      "live_notes": "Notes en direct et briefing",
+      "other_apps": "Connecter des applications d'IA",
+      "scenarios": "Scénarios IA",
+      "noise_presets": "Préréglages de bruit",
+      "confidence": "Confiance",
+      "hotkeys": "Raccourcis clavier",
+      "general": "Général",
+      "about": "À propos"
+    },
+    "intros": {
+      "meeting_audio": "Choisissez ce que NexQ écoute de chaque côté d'un appel.",
+      "vocabulary": "Apprenez à NexQ les noms et les termes que vos réunions utilisent.",
+      "calendar": "Affichez vos prochaines réunions en ajoutant un lien de calendrier.",
+      "llm": "Choisissez l'IA qui répond aux questions et rédige les résumés.",
+      "stt": "Choisissez les moteurs de reconnaissance vocale qui transforment l'audio en texte.",
+      "translation": "Traduisez la transcription pendant que les gens parlent.",
+      "ai_actions": "Définissez comment l'IA rédige ses réponses et quelles actions elle propose.",
+      "context_strategy": "Décidez comment vos documents parviennent à l'IA.",
+      "personal_sources": "Laissez l'IA lire vos dossiers de notes et vos outils connectés.",
+      "live_notes": "Des notes et un briefing qui se mettent à jour pendant que vous parlez.",
+      "other_apps": "Laissez Claude, Cursor, Codex et d'autres lire vos réunions.",
+      "scenarios": "Choisissez le type de réunion et modifiez ses instructions.",
+      "noise_presets": "Adaptez NexQ à la pièce où vous êtes.",
+      "confidence": "Marquez les mots dont la transcription n'est pas sûre.",
+      "hotkeys": "Les touches qui lancent les actions IA pendant une réunion.",
+      "general": "Apparence, confidentialité, stockage et comportement au quotidien.",
+      "about": "Version, mises à jour et aide."
+    }
+  },
+  "confidence": {
+    "title": "Mise en évidence de la confiance",
+    "enabled": {
+      "label": "Mettre en évidence la faible confiance",
+      "description": "Souligner en pointillés le texte qui peut être faux",
+      "help": "Souligne les mots dont le moteur de reconnaissance n'était pas sûr, pour que vous sachiez où revérifier. Cela ne change que l'aspect de la transcription."
+    },
+    "threshold": {
+      "label": "Seuil de confiance",
+      "description": "Les mots sous ce score sont soulignés en pointillés",
+      "help": "Le degré de certitude que le moteur doit avoir pour qu'un mot ne soit pas marqué. Une valeur plus haute souligne plus de mots ; une valeur plus basse seulement les douteux.",
+      "disabledReason": "Activez la mise en évidence pour changer ceci.",
+      "never": "0 % (jamais)",
+      "half": "50 %",
+      "always": "100 % (toujours)"
+    }
+  }
+}

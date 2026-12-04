@@ -1,0 +1,311 @@
+{
+  "words_other": "{{count}}語",
+  "actions": {
+    "cancel": "キャンセル",
+    "tryAgain": "再試行"
+  },
+  "dialog": {
+    "title": "話すポイント",
+    "close": "閉じる"
+  },
+  "editor": {
+    "loading": "話すポイントを読み込んでいます",
+    "loadFailed": "話すポイントを読み込めませんでした",
+    "importMarkdown": "Markdownをインポート",
+    "allNotes": "すべてのノート",
+    "newNote": "新しいノート",
+    "searchNotes": "ノートを検索",
+    "sortNotes": "ノートを並べ替え",
+    "sortButton": "ノートを並べ替え：{{sort}}",
+    "noMatch": "「{{query}}」に一致するノートはありません。",
+    "emptyTitle": "最初の話すポイントを書きましょう",
+    "emptyBody": "通話中に、話したい内容を目の前に置けます。",
+    "writeNote": "ノートを書く",
+    "copyTitle": "別のワークスペースにコピー",
+    "copyDescription": "「{{title}}」のコピーを、選んだワークスペースに追加します。元のノートはここに残ります。",
+    "copyNote": "ノートをコピー",
+    "noOtherWorkspace": "他のワークスペースはまだありません。",
+    "workspace": "ワークスペース",
+    "chooseWorkspace": "ワークスペースを選択"
+  },
+  "delete": {
+    "title": "「{{title}}」を削除しますか？",
+    "titleFallback": "ノートを削除",
+    "body": "ワークスペースからこのノートを削除します。このノートを使った会議は、保存した内容をそのまま保持します。",
+    "confirm": "ノートを削除"
+  },
+  "sort": {
+    "menu": {
+      "manual": "手動の順序（ドラッグ）",
+      "newest": "新しい順",
+      "oldest": "古い順",
+      "edited": "最近編集した順",
+      "az": "A～Z順"
+    },
+    "short": {
+      "manual": "手動の順序",
+      "newest": "新しい順",
+      "oldest": "古い順",
+      "edited": "最近編集した順",
+      "az": "A～Z順"
+    }
+  },
+  "list": {
+    "notes": "ノート",
+    "movedTo": "{{title}}を{{total}}件中{{position}}番目に移動しました",
+    "duplicate": "複製",
+    "copyToWorkspace": "別のワークスペースにコピー",
+    "moveUp": "上へ移動",
+    "moveDown": "下へ移動",
+    "delete": "削除",
+    "reorder": "{{title}}を並べ替えます。上下の矢印キーを押すか、ドラッグしてください。",
+    "actionsFor": "{{title}}の操作",
+    "aiContext": "AIコンテキスト",
+    "reorderName": "並べ替え"
+  },
+  "pane": {
+    "editing": "{{title}}を編集中",
+    "titleField": "ノートのタイトル",
+    "untitledPlaceholder": "無題のノート",
+    "useAsContext": "AIのコンテキストとして使用",
+    "contextInfoLabel": "このノートをAIのコンテキストとして使うこと",
+    "contextInfo": "ライブの回答とワークスペースのチャットで、このノートを参照できます。",
+    "moreMenu": "このノートのその他の操作",
+    "exportMarkdown": "Markdownとしてエクスポート",
+    "copyMarkdown": "Markdownをコピー",
+    "copied": "コピーしました",
+    "body": "ノートの本文",
+    "textOf": "{{title}}のテキスト",
+    "opening": "エディターを開いています"
+  },
+  "save": {
+    "saving": "保存しています…",
+    "unsaved": "未保存の変更があります",
+    "saved": "保存済み",
+    "failed": "保存されていません。保存を再試行し続けます。",
+    "failedWith": "保存されていません：{{error}}。保存を再試行し続けます。",
+    "failedShort": "未保存",
+    "needsLook": "確認が必要です",
+    "tryNow": "今すぐ再試行"
+  },
+  "conflict": {
+    "changed": "別のウィンドウで変更されました。",
+    "keepMine": "この内容を保持",
+    "useTheirs": "別ウィンドウの内容を使用",
+    "seeBoth": "両方を表示",
+    "theirVersion": "別ウィンドウのバージョン",
+    "loadingTheirs": "別ウィンドウのバージョンを読み込んでいます",
+    "empty": "（空）",
+    "promptBody": "この編集を始めた後に、ノートが別のウィンドウで変更されました。何も上書きされていません。"
+  },
+  "import": {
+    "title": "Markdownをインポート",
+    "description": "Markdownを貼り付けるか、ファイルを選択します。見出し、リスト、太字、斜体は保持されます。リンクはテキストになり、画像は除外されます。",
+    "chooseFile": "ファイルを選択",
+    "fileHint": "Markdownまたはプレーンテキスト",
+    "fileLabel": "Markdownファイル",
+    "textLabel": "インポートするMarkdown",
+    "placeholder": "# 冒頭\n\n- 覚えてほしいこと\n- 重要な1つの数字",
+    "willImport_other": "{{count}}語をインポートします。",
+    "nothing": "インポートする内容はまだありません。",
+    "submit": "新しいノートとしてインポート",
+    "tooLarge": "そのファイルは2 MBを超えています。ノートは読み上げるためのものなので、もっと短くしてください。",
+    "unreadable": "そのファイルを読み取れませんでした。",
+    "fallbackTitle": "インポートしたノート",
+    "failed": "インポートできませんでした。"
+  },
+  "section": {
+    "title": "話すポイント",
+    "info": "通話中に目の前に置いておきたいノートです。「AIのコンテキストとして使用」をオンにすると、回答にも使われます。",
+    "infoLabel": "話すポイント",
+    "newNote": "新しいノート",
+    "loadFailed": "話すポイントを読み込めませんでした：{{error}}",
+    "none": "ノートはまだありません。",
+    "notes": "ノート",
+    "noun": "ノート",
+    "kind": "ノート",
+    "open": "開く",
+    "useAsContext": "AIのコンテキストとして使用",
+    "duplicate": "複製",
+    "delete": "削除",
+    "actionsFor": "{{title}}の操作",
+    "aiContext": "AIコンテキスト"
+  },
+  "toolbar": {
+    "label": "テキストの書式",
+    "bold": "太字",
+    "italic": "斜体",
+    "underline": "下線",
+    "heading1": "見出し1",
+    "heading2": "見出し2",
+    "heading3": "見出し3",
+    "bulletList": "箇条書き",
+    "numberedList": "番号付きリスト",
+    "colour": "色",
+    "colourGroup": "テキストの色",
+    "clear": "クリア",
+    "size": "サイズ",
+    "sizeGroup": "テキストのサイズ",
+    "undo": "元に戻す",
+    "redo": "やり直し",
+    "colours": {
+      "blue": "青",
+      "green": "緑",
+      "amber": "アンバー",
+      "red": "赤",
+      "violet": "紫",
+      "quiet": "淡色"
+    },
+    "sizes": {
+      "small": "小",
+      "normal": "標準",
+      "large": "大",
+      "xlarge": "特大"
+    }
+  },
+  "richEditor": {
+    "placeholder": "話したい内容を書きましょう",
+    "counts_other": "{{count}}語、話すのに約{{time}}"
+  },
+  "time": {
+    "seconds": "{{n}}秒",
+    "minutes": "{{n}}分",
+    "hours": "{{h}}時間",
+    "hoursMinutes": "{{h}}時間{{m}}分"
+  },
+  "panelEmpty": {
+    "loading": "ノートを読み込んでいます",
+    "loadFailed": "ノートを読み込めませんでした",
+    "title": "最初の話すポイントを書きましょう",
+    "body": "話したい内容を目の前に置いておけます。NexQは声を追って、話した内容にチェックを付けられます。",
+    "write": "ノートを書く"
+  },
+  "promptEditor": {
+    "edit": "{{title}}を編集",
+    "onlyThisMeeting": "この会議のみ",
+    "saveToWorkspace": "ワークスペースに保存",
+    "couldNotSave": "保存できませんでした",
+    "couldNotSaveDot": "保存できませんでした。"
+  },
+  "reader": {
+    "howMoves": "ノートの動き方",
+    "manual": "手動",
+    "auto": "自動",
+    "voice": "自分の声",
+    "followVoice": "自分の声に追従",
+    "followVoiceUnavailable": "「自分の声に追従」は利用できません。{{message}}",
+    "pause": "一時停止",
+    "play": "再生",
+    "pauseAuto": "自動スクロールを一時停止",
+    "startAuto": "自動スクロールを開始",
+    "wpm": "1分あたり{{wpm}}語",
+    "following": "追従中",
+    "unsure": "聞き取り中",
+    "lost": "位置を見失いました。スクロールして教えてください。",
+    "paused": "待機中"
+  },
+  "offers": {
+    "goTo": "移動：{{text}}",
+    "back": "元の位置に戻る",
+    "resume": "再開",
+    "nextPoint": "次のポイント"
+  },
+  "settings": {
+    "textSize": "テキストのサイズ",
+    "decreaseTextSize": "テキストのサイズを小さくする",
+    "increaseTextSize": "テキストのサイズを大きくする",
+    "pixels": "{{n}}ピクセル",
+    "lineSpacing": "行間",
+    "decreaseLineSpacing": "行間を狭くする",
+    "increaseLineSpacing": "行間を広くする",
+    "timesTextSize": "テキストサイズの{{n}}倍",
+    "speed": "速度",
+    "decreaseSpeed": "速度を下げる",
+    "increaseSpeed": "速度を上げる",
+    "wpmValue": "1分あたり{{n}}語",
+    "speedNote": "速度は1分あたりの語数で、自動スクロールに使われます。",
+    "tickSaid": "話した内容にチェックを付ける",
+    "tickSaidDefault": "話した行は控えめな表示になります。チェックをクリックすると変更できます。",
+    "suggest": "現在位置を提案",
+    "suggestHint": "別のポイントに移ったとき、自動で動かずに、移動を提案します。",
+    "textStyle": "テキストのスタイル",
+    "textStyleHint": "進むにつれて、行がどう見えるか：残りの行、通過した行、話した行です。"
+  },
+  "textStyle": {
+    "selected": "選択中",
+    "card": "{{name}}。{{blurb}}",
+    "classic": {
+      "name": "クラシック",
+      "blurb": "通過した行が薄くなります"
+    },
+    "checked": {
+      "name": "チェック済み",
+      "blurb": "話した内容が緑の取り消し線で示されます"
+    },
+    "highlight": {
+      "name": "ハイライト",
+      "blurb": "今いる行に、控えめな印を付けます"
+    },
+    "focus": {
+      "name": "フォーカス",
+      "blurb": "現在の行が目立ち、他の行は控えめになります"
+    },
+    "contrast": {
+      "name": "ハイコントラスト",
+      "blurb": "すべてをはっきり表示し、線で印を付けます"
+    },
+    "preview": {
+      "line1": "ニュースから始める",
+      "line2": "売上が12%増加",
+      "line3": "解約率が2%に低下",
+      "line4": "予算を求める"
+    }
+  },
+  "switcher": {
+    "find": "ノートを探す",
+    "notes": "ノート",
+    "noMatch": "一致するノートはありません。"
+  },
+  "language": {
+    "names": {
+      "en": "英語",
+      "fr": "フランス語",
+      "es": "スペイン語",
+      "pt": "ポルトガル語",
+      "de": "ドイツ語",
+      "ar": "アラビア語",
+      "ja": "日本語",
+      "zh": "中国語",
+      "ko": "韓国語",
+      "other": "この言語"
+    },
+    "rephrased": "{{name}}では、言い換えた行にチェックが付かないことがよくあります。",
+    "missed": "{{name}}では、チェックが付かない場合があります。"
+  },
+  "voice": {
+    "inPerson": "対面の会議では会場だけが文字起こしされるため、自分の声は区別されません。",
+    "muted": "マイクがミュートされています。声に追従するには、ミュートを解除してください。",
+    "noEngine": "自分側に音声認識エンジンがありません。設定の「STTプロバイダー」で選択してください。"
+  },
+  "doc": {
+    "saidIt": "話しました：{{text}}",
+    "saidItVoice": "話しました：{{text}}（声で検出）",
+    "emptyLine": "空の行",
+    "tickName": "話した"
+  },
+  "help": {
+    "importMarkdown": "Markdownファイルまたは貼り付けたテキストから、新しいノートを作成します。",
+    "reorder": "ドラッグしてこのノートを移動するか、上下の矢印キーを使います。順序は、手動の並べ替えのときにのみ適用されます。",
+    "rowActions": "このノートを複製、別のワークスペースにコピー、移動、または削除します。",
+    "moreMenu": "このノートをMarkdownとしてエクスポートするか、クリップボードにコピーします。",
+    "pause": "ノートが自動でスクロールしないようにします。",
+    "play": "読み上げの設定で指定した速度で、ノートを自動でスクロールします。",
+    "tick": "この行を、話した、または話していないとして記録します。声から付けたチェックは、ここで取り消せます。"
+  },
+  "store": {
+    "noteVanished": "そのノートは、別のウィンドウで削除されました。",
+    "couldNotSave": "保存できませんでした",
+    "changedElsewhere": "別のウィンドウで変更されました",
+    "deletedElsewhere": "このノートは、別のウィンドウで削除されました"
+  }
+}

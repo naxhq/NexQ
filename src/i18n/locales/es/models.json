@@ -1,0 +1,245 @@
+{
+  "stt": {
+    "speakers": {
+      "label": "Distinguir hablantes remotos",
+      "description": "Ahora es un solo ajuste para todos los motores, en Audio y dispositivos, en Hablantes.",
+      "help": "Etiqueta a cada persona de la otra parte como Hablante 1, 2 y así sucesivamente. Se establece una vez para todos los motores, en Audio y dispositivos, en Hablantes.",
+      "open": "Abrir Audio y dispositivos"
+    },
+    "groqPrompt": {
+      "label": "Prompt adicional (opcional)",
+      "description": "Pistas de ortografía o estilo, hasta unos {{tokens}} tokens. Tu Vocabulario se agrega después.",
+      "help": "Pistas que se envían a Groq con cada solicitud, como grafías o el tema, en el idioma del audio. Tu Vocabulario se agrega después de este texto, dentro del mismo límite de {{tokens}} tokens.",
+      "default": "Vacío",
+      "placeholder": "p. ej., NexQ, Tauri, WASAPI, transcripción…",
+      "count": "~{{n}} tokens (máx. {{max}})"
+    }
+  },
+  "accuracy": {
+    "heading": "Precisión publicada",
+    "notPublished": "no publicada",
+    "note": "({{note}})"
+  },
+  "details": {
+    "live": "En vivo",
+    "filesOnly": "Solo archivos",
+    "filesOnlyMostPcs": "Solo archivos en la mayoría de los PC",
+    "filesOnlyMostPcsHelp": "{{reason}}. Lee bien una grabación terminada; un modelo más rápido sigue mejor una reunión.",
+    "memoryPerSide": "{{size}} de memoria por lado",
+    "languagesUnknown": "Idiomas: desconocidos",
+    "languageCount": "{{count}} idiomas",
+    "englishOnly": "Solo inglés",
+    "languages": "Idiomas",
+    "licenseHelp": "Los términos que aceptas al usar este modelo. Abre el enlace para leerlos.",
+    "licenseLabel": "Licencia"
+  },
+  "manager": {
+    "loading": "Cargando modelos locales…",
+    "addFile": "Agregar archivo de modelo…",
+    "addFileHelp": "Agrega un archivo de modelo de whisper.cpp (.bin). NexQ lo prueba con un clip de muestra y luego guarda una copia.",
+    "addFolder": "Agregar carpeta de modelo…",
+    "addFolderHelp": "Agrega una carpeta de modelo ONNX: un zipformer de streaming, NeMo CTC o TDT, o una exportación de Nemotron. NexQ lo prueba antes con un clip de muestra.",
+    "notInMeeting": "No durante una reunión: el modelo se prueba antes con un clip de muestra.",
+    "testing": "Probando el modelo con un clip de muestra, puede tardar un minuto…",
+    "dismiss": "Descartar",
+    "dismissHelp": "Oculta este mensaje.",
+    "download": "Descargar",
+    "downloadHelp": "Descarga este modelo a tu PC para que funcione sin internet. Usa el espacio en disco indicado.",
+    "cancel": "Cancelar descarga",
+    "cancelHelp": "Detiene la descarga y no conserva nada.",
+    "activate": "Activar",
+    "activateHelp": "Usa este modelo para este motor en tu próxima reunión.",
+    "delete": "Eliminar modelo",
+    "deleteHelp": "Elimina el modelo descargado de tu disco. Puedes descargarlo de nuevo más tarde.",
+    "removeCustom": "Quitar modelo",
+    "removeCustomHelp": "Elimina la copia que hizo NexQ, no tu archivo original.",
+    "active": "Activo",
+    "yours": "Tuyo",
+    "idle": {
+      "label": "Liberar de la memoria los modelos tras",
+      "description": "Tiempo de inactividad entre reuniones. Los modelos de reunión siempre se liberan cuando termina la reunión.",
+      "help": "Un modelo sigue cargado después de una reunión para que la siguiente empiece rápido. Más tiempo usa más memoria; Nunca lo mantiene hasta que cierres la aplicación."
+    },
+    "ratingAccuracy": "Precisión",
+    "ratingAccuracyHelp": "Qué tan preciso es este modelo, de 1 a 5 estrellas. Más estrellas significan menos errores en el texto.",
+    "ratingSpeed": "Velocidad",
+    "ratingSpeedHelp": "Qué tan rápido trabaja este modelo, de 1 a 5 estrellas. Más estrellas significan que sigue el ritmo con más facilidad.",
+    "toast": {
+      "activatedModel": "Modelo \"{{name}}\" activado para {{engine}}",
+      "addedLive": "Se agregó \"{{name}}\" (En vivo). Actívalo para usarlo en reuniones.",
+      "addedFilesOnly": "Se agregó \"{{name}}\" (Solo archivos). Lee grabaciones; no se puede usar en vivo.",
+      "deleted": "Se eliminó {{name}}",
+      "deleteFailed": "No se pudo eliminar: {{error}}",
+      "activated": "Se activó \"{{name}}\" para {{engine}}"
+    },
+    "pickFolderTitle": "Elige la carpeta con el modelo ONNX",
+    "pickFileTitle": "Elige un archivo de modelo de whisper.cpp",
+    "whisperFileFilter": "Modelo de whisper.cpp (ggml .bin)"
+  },
+  "toolbar": {
+    "group": "Ordenar y filtrar modelos",
+    "sort": "Ordenar",
+    "sortHelp": "Ordena la lista. Recomendado pone primero las mejores opciones para el día a día.",
+    "language": "Idioma",
+    "languageHelp": "Muestra solo los modelos que pueden transcribir este idioma.",
+    "use": "Uso",
+    "useHelp": "Los modelos En vivo siguen una reunión mientras ocurre. Los modelos Solo archivos leen una grabación terminada.",
+    "any": "Cualquiera",
+    "multilingual": "Multilingüe",
+    "all": "En vivo y Solo archivos",
+    "live": "En vivo",
+    "files": "Solo archivos",
+    "downloadedOnly": "Solo descargados",
+    "downloadedOnlyHelp": "Oculta los modelos que todavía no están en tu PC.",
+    "noMatch": "Ningún modelo coincide",
+    "shown": "{{count}} mostrados",
+    "clear": "Borrar filtros",
+    "clearHelp": "Vuelve a mostrar todos los modelos."
+  },
+  "speed": {
+    "check": "Comprobar la velocidad en este PC",
+    "again": "Comprobar de nuevo",
+    "checking": "Comprobando…",
+    "help": "Ejecuta el modelo con una muestra de 24 segundos (LibriSpeech, CC BY 4.0) y mide el tiempo, para que sepas si sigue el ritmo de una reunión en vivo aquí.",
+    "inMeeting": "No durante una reunión: la comprobación usa el procesador a plena velocidad.",
+    "busy": "Se está comprobando otro modelo."
+  },
+  "opus": {
+    "cancel": "Cancelar descarga",
+    "cancelHelp": "Detiene la descarga y no conserva nada.",
+    "setActive": "Establecer como modelo activo",
+    "setActiveHelp": "Usa este modelo de traducción en tu próxima reunión.",
+    "download": "Descargar modelo",
+    "downloadHelp": "Descarga este modelo de traducción a tu PC para que funcione sin internet.",
+    "delete": "Eliminar modelo",
+    "deleteHelp": "Elimina el modelo descargado de tu disco. Puedes descargarlo de nuevo más tarde.",
+    "title": "Modelos OPUS-MT",
+    "count": "{{downloaded}} descargados · {{total}} disponibles",
+    "allLanguages": "Todos los idiomas",
+    "fromLanguage": "{{language}} →",
+    "filter": "Filtrar por idioma de origen",
+    "filterHelp": "Muestra solo los modelos de traducción que parten de este idioma.",
+    "none": "No se encontraron modelos para este filtro.",
+    "loading": "Cargando modelos…",
+    "activeBanner": "Activo: {{name}}",
+    "size": "~{{size}} MB",
+    "downloadFailedFor": "Error de descarga de {{model}}",
+    "downloadFailed": "Error de descarga: {{message}}",
+    "unknownError": "Error desconocido",
+    "deleted": "Modelo eliminado",
+    "deleteFailed": "Error al eliminar: {{error}}",
+    "activated": "Modelo activado. La traducción se cargará en el primer uso.",
+    "activationFailed": "Error de activación: {{error}}"
+  },
+  "picker": {
+    "sort": {
+      "recommended": "Recomendado",
+      "accuracy": "Precisión",
+      "speed": "Velocidad",
+      "size": "Tamaño",
+      "name": "Nombre"
+    },
+    "idle": {
+      "minutes5": "5 minutos",
+      "minutes10": "10 minutos",
+      "minutes30": "30 minutos",
+      "never": "Nunca"
+    },
+    "filesOnlyReason": "Solo archivos: lee una grabación terminada y no puede seguir una reunión mientras ocurre.",
+    "speedResult": {
+      "keepsUp": "Sigue el ritmo en vivo",
+      "tooSlow": "Demasiado lento para el modo en vivo aquí",
+      "filesOnly": "Solo archivos",
+      "rtf": "RTF {{rtf}} ({{measured}})",
+      "measured": "{{decode}} s para {{audio}} s de audio",
+      "filesFaster": "Lee una grabación {{factor}}× más rápido que el tiempo real (RTF {{rtf}})",
+      "filesSlower": "Lee una grabación {{factor}}× más lento que el tiempo real (RTF {{rtf}})"
+    }
+  },
+  "agentChip": {
+    "aria": "Proveedor de IA: {{name}}",
+    "ariaWithState": "Proveedor de IA: {{name}}, {{state}}",
+    "sessionState": {
+      "starting": "iniciando",
+      "ready": "listo",
+      "busy": "respondiendo",
+      "error": "error",
+      "closed": "cerrado"
+    },
+    "label": {
+      "usageLimit": "Límite de uso",
+      "sessionError": "Error de sesión",
+      "thinking": "Pensando…",
+      "starting": "Iniciando…",
+      "sessionReady": "Sesión lista",
+      "checking": "Comprobando…",
+      "needsNativeInstall": "Requiere instalación nativa",
+      "notInstalled": "No instalado",
+      "needsUpdate": "Requiere actualización",
+      "notLoggedIn": "Sin iniciar sesión",
+      "apiAccount": "Cuenta de API",
+      "pickModel": "Elige un modelo",
+      "ready": "Listo"
+    },
+    "note": {
+      "notInstalled": "{{product}} no está instalado en este PC",
+      "outdated": "{{line}}. {{note}}",
+      "signIn": "Sin iniciar sesión: inicia sesión desde Configuración",
+      "pickModel": "Elige un modelo para cada nivel en Configuración > Proveedores de LLM",
+      "npmOnly": "Se encontró una instalación de Claude Code con npm. NexQ necesita el instalador nativo."
+    },
+    "login": {
+      "notLoggedIn": "Sin iniciar sesión",
+      "signedIn": "Sesión iniciada",
+      "signedInPlan": "Sesión iniciada · plan {{plan}}"
+    },
+    "tier": {
+      "fast": "Rápido",
+      "deep": "Profundo"
+    },
+    "thinkingOn": "pensamiento activado",
+    "thinkingOff": "pensamiento desactivado",
+    "cardTitleApi": "{{name}} (cuenta de API)",
+    "cardTitleSubscription": "{{name}} (suscripción)",
+    "row": {
+      "requests": "Solicitudes en esta reunión",
+      "lastRequest": "Última solicitud",
+      "avgResponse": "Respuesta media",
+      "firstWords": "primeras palabras {{duration}}",
+      "tokens": "Tokens"
+    },
+    "apiBilled": "Este inicio de sesión de {{name}} se factura a una cuenta de API, no a tu suscripción."
+  },
+  "usage": {
+    "neutralAgent": "IA por suscripción",
+    "costTiny": "<{{amount}}",
+    "duration": {
+      "ms": "{{value}} ms",
+      "seconds": "{{value}} s",
+      "minutes": "{{min}} min",
+      "minutesSeconds": "{{min}} min {{sec}} s"
+    },
+    "lastAnswer": "Última respuesta: {{total}} en total",
+    "lastAnswerFirst": "Última respuesta: {{total}} en total, primeras palabras tras {{first}}",
+    "ago": {
+      "now": "ahora mismo",
+      "seconds": "hace {{value}} s",
+      "minutes": "hace {{value}} min",
+      "hours": "hace {{value}} h"
+    },
+    "promptIn": "{{tokens}} de entrada",
+    "promptInCached": "{{tokens}} de entrada ({{cached}} en caché)",
+    "tokensIn": "entrada {{tokens}}",
+    "tokensInCached": "entrada {{tokens}} ({{cached}} en caché)",
+    "tokensOut": "salida {{tokens}}",
+    "tokensOutThinking": "salida {{tokens}} (pensamiento {{thinking}})",
+    "requests_one": "{{count}} solicitud",
+    "requests_many": "{{count}} de solicitudes",
+    "requests_other": "{{count}} solicitudes",
+    "promptOut": "{{prompt}} / {{out}} de salida",
+    "avg": "media {{duration}}",
+    "costEstimate": "≈ {{cost}} estimado",
+    "costEstimateApi": "≈ {{cost}} estimado, facturado a tu cuenta de API",
+    "costEstimateSubscription": "≈ {{cost}} estimado, incluido en tu suscripción"
+  }
+}

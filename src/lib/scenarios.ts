@@ -1,10 +1,15 @@
+import i18n from "../i18n";
 import type { ScenarioTemplate } from "./types";
 
 export const BUILT_IN_SCENARIOS: ScenarioTemplate[] = [
   {
     id: "team_meeting",
-    name: "Team Meeting",
-    description: "Tracks decisions, action items, speaker attribution",
+    get name() {
+      return i18n.t("app:scenarios.builtin.team_meeting.name");
+    },
+    get description() {
+      return i18n.t("app:scenarios.builtin.team_meeting.description");
+    },
     system_prompt: `You are an AI assistant in a team meeting. Your role:
 - Track decisions made and who made them
 - Identify action items and who they are assigned to
@@ -29,8 +34,12 @@ Items that were discussed but not resolved.`,
   },
   {
     id: "lecture",
-    name: "Lecture",
-    description: "Key concepts, definitions, Q&A extraction",
+    get name() {
+      return i18n.t("app:scenarios.builtin.lecture.name");
+    },
+    get description() {
+      return i18n.t("app:scenarios.builtin.lecture.description");
+    },
     system_prompt: `You are an AI assistant in a lecture or class session. Your role:
 - Identify the primary speaker (highest talk time) as the lecturer/presenter
 - Extract key concepts, definitions, and examples
@@ -54,8 +63,12 @@ Questions asked by audience members and the lecturer's responses.`,
   },
   {
     id: "interview",
-    name: "Interview",
-    description: "Questions, responses, follow-ups",
+    get name() {
+      return i18n.t("app:scenarios.builtin.interview.name");
+    },
+    get description() {
+      return i18n.t("app:scenarios.builtin.interview.description");
+    },
     system_prompt: `You are an AI assistant in an interview. Your role:
 - Track questions asked by the interviewer
 - Summarize candidate responses
@@ -79,8 +92,12 @@ Objective observations about the conversation flow.`,
   },
   {
     id: "webinar",
-    name: "Webinar",
-    description: "Presentation points, audience Q&A",
+    get name() {
+      return i18n.t("app:scenarios.builtin.webinar.name");
+    },
+    get description() {
+      return i18n.t("app:scenarios.builtin.webinar.description");
+    },
     system_prompt: `You are an AI assistant in a webinar or presentation. Your role:
 - Track the presentation structure and key points
 - Separate presenter content from audience Q&A
@@ -101,8 +118,12 @@ Audience questions and presenter responses.`,
   {
     // The id stays "oral_exam" so saved settings and past meetings still find it.
     id: "oral_exam",
-    name: "Oral Exam Practice",
-    description: "Mock oral exam: practice questions, feedback on your answers, knowledge gaps",
+    get name() {
+      return i18n.t("app:scenarios.builtin.oral_exam.name");
+    },
+    get description() {
+      return i18n.t("app:scenarios.builtin.oral_exam.description");
+    },
     system_prompt: `You are an expert academic coach helping a student practice for an oral exam or viva voce. Someone is playing the examiner in a mock session: a study partner, a tutor or the student reading practice questions aloud. This is rehearsal, not a graded exam.
 
 Your role:
@@ -146,8 +167,8 @@ export function getDefaultScenario(): ScenarioTemplate {
 }
 
 export const NOISE_PRESETS = [
-  { id: "quiet_office", name: "Quiet Office", vad_sensitivity: 0.8, noise_gate_db: -40, description: "Low noise, high sensitivity — catches soft speech" },
-  { id: "classroom", name: "Classroom", vad_sensitivity: 0.5, noise_gate_db: -30, description: "Moderate noise, echo tolerant — handles shuffling, chatter" },
-  { id: "conference_hall", name: "Conference Hall", vad_sensitivity: 0.3, noise_gate_db: -25, description: "High noise, aggressive filtering — large rooms, reverb" },
-  { id: "cafe", name: "Café / Open Space", vad_sensitivity: 0.4, noise_gate_db: -28, description: "Variable noise, balanced sensitivity — music, conversations nearby" },
+  { id: "quiet_office", vad_sensitivity: 0.8, noise_gate_db: -40 },
+  { id: "classroom", vad_sensitivity: 0.5, noise_gate_db: -30 },
+  { id: "conference_hall", vad_sensitivity: 0.3, noise_gate_db: -25 },
+  { id: "cafe", vad_sensitivity: 0.4, noise_gate_db: -28 },
 ] as const;

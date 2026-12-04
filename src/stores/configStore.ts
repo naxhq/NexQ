@@ -26,6 +26,8 @@ import type {
   AutoExportConfig,
   RetentionConfig,
   ImportProviderChoice,
+  SpeakersSetting,
+  StatsPeriod,
   ModelIdleMinutes,
   ModelPickerPrefs,
 } from "../lib/types";
@@ -47,6 +49,13 @@ import {
 import { DEFAULT_AUTO_EXPORT, normalizeAutoExport, savedAutoExport } from "../lib/autoExportConfig";
 import { DEFAULT_RETENTION, normalizeRetention } from "../lib/retentionConfig";
 import { ALL_SYSTEM_AUDIO, normalizeThemAudioSource } from "../lib/themSource";
+import { DEFAULT_SPEAKERS, localDiarizationWanted, migrateSpeakers, readSpeakers, withDerivedDiarize } from "../lib/speakers";
+import { freshInstallAudioConfig, isFreshInstall, legacyDeviceAudioConfig } from "../lib/freshInstall";
+import { DEFAULT_UI_LANGUAGE, normalizeUiLanguage, type UiLanguage } from "../lib/uiLanguage";
+import { DEFAULT_STATS_PERIOD, DEFAULT_STATS_SCOPE, normalizeStatsPeriod, normalizeStatsScope } from "../lib/statsPrefs";
+import { setLanguage } from "../i18n/setLanguage";
+import i18n from "../i18n";
+import { plainError } from "../lib/plainError";
 
 const DEFAULT_DEEPGRAM_CONFIG: DeepgramConfig = {
   model: "nova-3",
@@ -54,7 +63,8 @@ const DEFAULT_DEEPGRAM_CONFIG: DeepgramConfig = {
   interim_results: true,
   endpointing: 300,
   punctuate: true,
-  diarize: true,
+  // Derived from `speakers` (off by default), never edited on its own (see lib/speakers.ts).
+  diarize: false,
   profanity_filter: false,
   numerals: false,
   dictation: false,
@@ -111,7 +121,7 @@ function pushCliAgentConfig(kind: CliAgentKind, config: ClaudeCliConfig): void {
     setCliAgentConfig(kind, config).catch((e) => {
       console.warn(`[configStore] Failed to push the ${kind} config:`, e);
       import("./toastStore").then(({ showToast }) =>
-        showToast(`${cliAgentName(kind)} settings not applied: ${e instanceof Error ? e.message : String(e)}`, "error")
+        showToast(i18n.t("app:config.cliNotApplied", { agent: cliAgentName(kind), error: e instanceof Error ? e.message : String(e) }), "error")
       );
     })
   );
@@ -213,7 +223,7 @@ function reapplyIfActive(provider: LLMProviderType): void {
     .catch((e) => {
       console.warn("[configStore] Failed to apply the request options:", e);
       import("./toastStore").then(({ showToast }) =>
-        showToast(`Couldn't apply the AI setting: ${e instanceof Error ? e.message : String(e)}`, "error"),
+        showToast(i18n.t("app:config.aiSettingNotApplied", { error: e instanceof Error ? e.message : String(e) }), "error"),
       );
     });
 }
@@ -238,6 +248,20 @@ function pushThemAudioSource(source: ThemAudioSource, sync: boolean): void {
     (sync ? syncThemAudioSource(source) : setThemAudioSource(source, false)).catch((e) =>
       console.warn("[configStore] Failed to apply the audio source for Them:", e),
     ),
+  );
+}
+
+/** Whether the backend runs the voice model on this PC: it reads this when a meeting starts. */
+function pushLocalDiarization(state: {
+  speakers: SpeakersSetting;
+  meetingAudioConfig: MeetingAudioConfig | null;
+  sttProvider: string;
+  deepgramConfig: DeepgramConfig;
+}): void {
+  const provider = state.meetingAudioConfig?.them?.stt_provider ?? state.sttProvider;
+  const wanted = localDiarizationWanted(state.speakers, provider, state.deepgramConfig.model);
+  import("../lib/ipc").then(({ setLocalDiarization }) =>
+    setLocalDiarization(wanted).catch((e) => console.warn("[configStore] Failed to update speakers on the backend:", e)),
   );
 }
 
@@ -290,6 +314,91 @@ export async function persistValue(key: string, value: unknown): Promise<void> {
     await store.set(key, value);
   } catch (err) {
     console.error(`[configStore] Failed to persist "${key}":`, err);
+  }
+}
+
+function cleanStringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((x): x is string => typeof x === "string") : [];
+}
+
+let keytermMove: Promise<void> | null = null;
+
+/** Two config objects hold the same keys with the same values (key order does not matter). */
+function sameKeys(a: object, b: object): boolean {
+  const left = Object.entries(a);
+  const right = b as Record<string, unknown>;
+  return left.length === Object.keys(b).length && left.every(([k, v]) => JSON.stringify(v) === JSON.stringify(right[k]));
+}
+
+function cleanCount(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
+
+/** The union of two keyterm lists without regard to case, the first spelling kept. */
+function unionTerms(a: readonly string[], b: readonly string[]): string[] {
+  const seen = new Set<string>();
+  return [...a, ...b].filter((t) => {
+    const key = t.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/**
+ * One vocabulary (3.4.0): the Deepgram keyterms move to the top of the global Vocabulary. The backend
+ * reads and replaces the list in ONE transaction (`move_keyterms_to_vocabulary`) and fails when it cannot
+ * read it, so a failed read never becomes an empty list written over the person's own terms. Only after
+ * that succeeds are the results (`vocabularyOverflow`, `vocabularyMoved`) saved, THEN the keyterms cleared
+ * from the Deepgram config, and the `vocabularyMerged` marker written last. A failure at any point leaves
+ * the keyterms where they were (the backend keeps sending them) and the next load tries again; running it
+ * twice changes nothing more. It also runs when the marker is set but keyterms are back in the config
+ * (written by something that predates the move), so none is ever stranded.
+ */
+export function moveKeytermsToVocabulary(): Promise<void> {
+  keytermMove ??= runKeytermMove().finally(() => {
+    keytermMove = null;
+  });
+  return keytermMove;
+}
+
+async function runKeytermMove(): Promise<void> {
+  try {
+    const store = await getStore();
+    // What is saved is the truth: another window may have moved them a moment ago.
+    const savedDeepgram = await store.get<Partial<DeepgramConfig>>("deepgramConfig");
+    const keyterms = cleanStringList(savedDeepgram?.keyterms);
+    if (keyterms.length === 0 && (await store.get<boolean>("vocabularyMerged")) === true) {
+      // Nothing to move and done before. The other window may have written the notice: read it.
+      useConfigStore.setState({
+        vocabularyMerged: true,
+        vocabularyOverflow: cleanStringList(await store.get<unknown>("vocabularyOverflow")),
+        vocabularyMoved: cleanCount(await store.get<unknown>("vocabularyMoved")),
+      });
+      return;
+    }
+    if (keyterms.length > 0) {
+      const { moveKeytermsToVocabulary: moveInBackend, updateDeepgramConfig } = await import("../lib/ipc");
+      const done = await moveInBackend(keyterms);
+      // A notice not yet dismissed keeps what it said; a second batch adds to it (never double counted:
+      // the same keyterms moved again give the same count).
+      const overflow = unionTerms(cleanStringList(await store.get<unknown>("vocabularyOverflow")), done.overflow);
+      const moved = Math.max(cleanCount(await store.get<unknown>("vocabularyMoved")), cleanCount(done.moved));
+      // The notice first, the keyterms cleared after: a crash between the two leaves the keyterms to be
+      // moved again (a no-op), never a cleared config with no notice.
+      await store.set("vocabularyOverflow", overflow);
+      await store.set("vocabularyMoved", moved);
+      const cleared = { ...useConfigStore.getState().deepgramConfig, keyterms: [] };
+      await store.set("deepgramConfig", cleared);
+      useConfigStore.setState({ deepgramConfig: cleared, vocabularyOverflow: overflow, vocabularyMoved: moved });
+      updateDeepgramConfig(cleared).catch((e) => console.warn("[configStore] Failed to send the Deepgram config after the keyterm move:", e));
+      console.log(`[configStore] Moved ${done.moved} Deepgram keyterms into the vocabulary${done.overflow.length ? `, ${done.overflow.length} did not fit` : ""}`);
+    }
+    await store.set("vocabularyMerged", true);
+    useConfigStore.setState({ vocabularyMerged: true });
+  } catch (e) {
+    // The meetings file may not be open yet: the keyterms stay in the Deepgram config and are sent as before.
+    console.warn("[configStore] The Deepgram keyterms were not moved into the vocabulary yet:", e);
   }
 }
 
@@ -391,9 +500,29 @@ interface ConfigState {
   rememberedMeetingSetup: { audioMode: AudioMode; scenario: AIScenario } | null;
   /** The transcription provider last used to add a meeting from a recording (null: the default is offered). */
   importProvider: ImportProviderChoice | null;
-  diarizationEnabled: boolean;
+  /**
+   * Telling speakers apart (Them / the Room; You is always You). `deepgramConfig.diarize` is derived from it,
+   * so change it only through `setSpeakers`. Replaces the older `diarizationEnabled`, which is no longer read.
+   */
+  speakers: SpeakersSetting;
+  /**
+   * The Deepgram keyterms were moved into the global Vocabulary (3.4.0, once). Until then the
+   * keyterms stay in `deepgramConfig.keyterms` and the backend sends them as before.
+   */
+  vocabularyMerged: boolean;
+  /** Keyterms the move could not store (list full, or unusable text); shown once, then dismissed. */
+  vocabularyOverflow: string[];
+  /** How many keyterms the move put in the Vocabulary, for the one-time notice ("N moved, now also used by ..."); 0 when none. */
+  vocabularyMoved: number;
+  /** Language of NexQ's own screens ("en" by default, even on a Windows that is not English). */
+  uiLanguage: UiLanguage;
+  /** The Stats view's last scope ("all" or a workspace id) and period. */
+  statsScope: string;
+  statsPeriod: StatsPeriod;
   /** Remove the other side's voice that "You" picks up from the speakers. */
   echoCancellation: boolean;
+  /** The speaker model is on this PC (not saved: asked of the backend). */
+  speakerModelReady: boolean;
   noisePreset: string | null;
   confidenceThreshold: number;
   confidenceHighlightEnabled: boolean;
@@ -447,6 +576,8 @@ interface ConfigState {
   stealthMode: boolean;
   /** Global shortcut that toggles stealth mode. */
   stealthShortcut: string;
+  /** Fixed system-wide shortcuts (Ctrl+M, Ctrl+B, Ctrl+,) the person turned off, as accelerators. */
+  globalShortcutsOff: string[];
   assistShortcut: string;
   /** Global shortcut that captures the screen under the pointer into Ask. */
   captureShortcut: string;
@@ -549,8 +680,15 @@ interface ConfigState {
   setVerifiedCloudProviders: (providers: string[]) => void;
   setRememberedMeetingSetup: (setup: { audioMode: AudioMode; scenario: AIScenario } | null) => void;
   setImportProvider: (choice: ImportProviderChoice | null) => void;
-  setDiarizationEnabled: (enabled: boolean) => void;
+  /** Changes the speakers setting and derives `deepgramConfig.diarize` from it (saved and sent to the backend). */
+  setSpeakers: (patch: Partial<SpeakersSetting>) => void;
+  /** The notice about the moved keyterms was shown (what did not fit, how many moved): forget both. */
+  dismissVocabularyOverflow: () => void;
+  setUiLanguage: (language: UiLanguage) => void;
+  setStatsScope: (scope: string) => void;
+  setStatsPeriod: (period: StatsPeriod) => void;
   setEchoCancellation: (enabled: boolean) => void;
+  setSpeakerModelReady: (ready: boolean) => void;
   setNoisePreset: (preset: string | null) => void;
   setConfidenceThreshold: (threshold: number) => void;
   setConfidenceHighlightEnabled: (enabled: boolean) => void;
@@ -587,6 +725,8 @@ interface ConfigState {
   /** Record a stealth change the backend already applied (tray toggle). */
   stealthModeApplied: (enabled: boolean) => void;
   setStealthShortcut: (shortcut: string) => void;
+  /** Turn one fixed system-wide shortcut on or off (persisted, every window follows). */
+  setGlobalShortcutOn: (shortcut: string, on: boolean) => void;
   setAssistShortcut: (shortcut: string) => void;
   setCaptureShortcut: (shortcut: string) => void;
   /** Replace the meeting detection settings (persisted + pushed to the backend). */
@@ -658,8 +798,15 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
   hotkeys: DEFAULT_HOTKEYS,
   rememberedMeetingSetup: null,
   importProvider: null,
-  diarizationEnabled: true,
+  speakers: DEFAULT_SPEAKERS,
+  vocabularyMerged: false,
+  vocabularyOverflow: [],
+  vocabularyMoved: 0,
+  uiLanguage: DEFAULT_UI_LANGUAGE,
+  statsScope: DEFAULT_STATS_SCOPE,
+  statsPeriod: DEFAULT_STATS_PERIOD,
   echoCancellation: true,
+  speakerModelReady: false,
   noisePreset: null,
   confidenceThreshold: 0.7,
   confidenceHighlightEnabled: true,
@@ -691,6 +838,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
   trayStealthEnabled: true,
   stealthMode: false,
   stealthShortcut: DEFAULT_STEALTH_SHORTCUT,
+  globalShortcutsOff: [],
   assistShortcut: DEFAULT_ASSIST_SHORTCUT,
   captureShortcut: DEFAULT_CAPTURE_SHORTCUT,
   meetingDetection: DEFAULT_MEETING_DETECTION,
@@ -872,6 +1020,8 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
     persistValue("micDeviceId", config.you.device_id || null);
     persistValue("systemDeviceId", config.them.device_id || null);
     persistValue("recordingEnabled", config.recording_enabled);
+    // A side's engine decides who tells speakers apart.
+    pushLocalDiarization(get());
   },
   saveCustomPreset: (name) => {
     const state = useConfigStore.getState();
@@ -970,9 +1120,12 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         .catch((e) => console.warn("[configStore] Failed to update whisper dual-pass config:", e))
     );
   },
-  setDeepgramConfig: (config) => {
+  setDeepgramConfig: (rawConfig) => {
+    // `diarize` follows the Speakers setting whatever the caller passes.
+    const config = withDerivedDiarize(rawConfig, get().speakers);
     set({ deepgramConfig: config });
     persistValue("deepgramConfig", config);
+    pushLocalDiarization(get());
     // Apply immediately to Rust backend
     import("../lib/ipc").then(({ updateDeepgramConfig }) =>
       updateDeepgramConfig(config)
@@ -1042,7 +1195,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       }
     } catch (err) {
       console.error("Failed to choose the export folder:", err);
-      import("./toastStore").then(({ showToast }) => showToast(typeof err === "string" ? err : "That folder can't be used for exports", "error"));
+      import("./toastStore").then(({ showToast }) => showToast(plainError(err, i18n.t("app:config.exportFolderUnusable")), "error"));
     }
   },
   clearExportFolder: async () => {
@@ -1061,6 +1214,16 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
   setStartOnLogin: (enabled) => {
     set({ startOnLogin: enabled });
     persistValue("startOnLogin", enabled);
+    // The backend adds or removes the Windows login item (it also re-applies the saved value at each start).
+    import("../lib/ipc")
+      .then(({ setLoginItem }) => setLoginItem(enabled))
+      .catch((e) => {
+        console.warn("[configStore] Failed to change the login item:", e);
+        if (useConfigStore.getState().startOnLogin === enabled) {
+          set({ startOnLogin: !enabled });
+          persistValue("startOnLogin", !enabled);
+        }
+      });
   },
   setDataDirectory: (dir) => {
     set({ dataDirectory: dir });
@@ -1087,9 +1250,40 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
     set({ importProvider: choice });
     persistValue("importProvider", choice);
   },
-  setDiarizationEnabled: (enabled) => {
-    set({ diarizationEnabled: enabled });
-    persistValue("diarizationEnabled", enabled);
+  setSpeakers: (patch) => {
+    const speakers: SpeakersSetting = { ...get().speakers, ...patch };
+    const deepgramConfig = withDerivedDiarize(get().deepgramConfig, speakers);
+    set({ speakers, deepgramConfig });
+    persistValue("speakers", speakers);
+    pushLocalDiarization(get());
+    // The backend reads `diarize` from this config (and applies it to Them / the Room only).
+    persistValue("deepgramConfig", deepgramConfig);
+    import("../lib/ipc").then(({ updateDeepgramConfig }) =>
+      updateDeepgramConfig(deepgramConfig)
+        .catch((e) => console.warn("[configStore] Failed to update Deepgram config:", e))
+    );
+  },
+  dismissVocabularyOverflow: () => {
+    // One notice: what did not fit and how many moved are dismissed together.
+    set({ vocabularyOverflow: [], vocabularyMoved: 0 });
+    persistValue("vocabularyOverflow", []);
+    persistValue("vocabularyMoved", 0);
+  },
+  setUiLanguage: (language) => {
+    const uiLanguage = normalizeUiLanguage(language);
+    set({ uiLanguage });
+    persistValue("uiLanguage", uiLanguage);
+    setLanguage(uiLanguage);
+  },
+  setStatsScope: (scope) => {
+    const statsScope = normalizeStatsScope(scope);
+    set({ statsScope });
+    persistValue("statsScope", statsScope);
+  },
+  setStatsPeriod: (period) => {
+    const statsPeriod = normalizeStatsPeriod(period);
+    set({ statsPeriod });
+    persistValue("statsPeriod", statsPeriod);
   },
   setEchoCancellation: (enabled) => {
     set({ echoCancellation: enabled });
@@ -1100,6 +1294,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         .catch((e) => console.warn("[configStore] Failed to update echo cancellation:", e))
     );
   },
+  setSpeakerModelReady: (ready) => set({ speakerModelReady: ready }),
   setNoisePreset: (preset) => {
     set({ noisePreset: preset });
     persistValue("noisePreset", preset);
@@ -1245,6 +1440,12 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
     set({ stealthShortcut: shortcut });
     persistValue("stealthShortcut", shortcut);
   },
+  setGlobalShortcutOn: (shortcut, on) => {
+    const off = get().globalShortcutsOff.filter((k) => k !== shortcut);
+    if (!on) off.push(shortcut);
+    set({ globalShortcutsOff: off });
+    persistValue("globalShortcutsOff", off);
+  },
   setAssistShortcut: (shortcut) => {
     set({ assistShortcut: shortcut });
     persistValue("assistShortcut", shortcut);
@@ -1333,7 +1534,14 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       const activeModelPerEngine = await store.get<Record<string, string>>("activeModelPerEngine");
       const rememberedMeetingSetup = await store.get<{ audioMode: AudioMode; scenario: AIScenario } | null>("rememberedMeetingSetup");
       const importProvider = await store.get<ImportProviderChoice | null>("importProvider");
-      const diarizationEnabled = await store.get<boolean>("diarizationEnabled");
+      // 3.4.0 keys: a config saved before them has none of these (see the migrations below).
+      const savedSpeakers = readSpeakers(await store.get<unknown>("speakers"));
+      const vocabularyMergedSaved = (await store.get<boolean>("vocabularyMerged")) === true;
+      const vocabularyOverflowSaved = cleanStringList(await store.get<unknown>("vocabularyOverflow"));
+      const vocabularyMovedSaved = cleanCount(await store.get<unknown>("vocabularyMoved"));
+      const uiLanguage = normalizeUiLanguage(await store.get<unknown>("uiLanguage"));
+      const statsScope = normalizeStatsScope(await store.get<unknown>("statsScope"));
+      const statsPeriod = normalizeStatsPeriod(await store.get<unknown>("statsPeriod"));
       const echoCancellation = await store.get<boolean>("echoCancellation");
       const noisePreset = await store.get<string | null>("noisePreset");
       const confidenceThreshold = await store.get<number>("confidenceThreshold");
@@ -1365,6 +1573,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       const trayAutoDetectMeeting = await store.get<boolean>("trayAutoDetectMeeting");
       const trayStealthEnabled = await store.get<boolean>("trayStealthEnabled");
       const stealthShortcut = await store.get<string>("stealthShortcut");
+      const globalShortcutsOff = await store.get<string[]>("globalShortcutsOff");
       const assistShortcut = await store.get<string>("assistShortcut");
       const captureShortcut = await store.get<string>("captureShortcut");
       const stealthMode = await store.get<boolean>("stealthMode");
@@ -1418,27 +1627,20 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         ...(storedAgentModels && typeof storedAgentModels === "object" ? storedAgentModels : {}),
       });
 
+      // Nothing saved at all: a fresh install. It starts on this PC (Parakeet on both sides, "needs setup"
+      // until the model is downloaded). A saved config, however old, never gets this.
+      const freshInstall =
+        !alreadyLoaded &&
+        isFreshInstall({ meetingAudioConfig, micDeviceId, systemDeviceId, sttProvider, llmProvider, firstRunCompleted });
+
       // Auto-migrate: if no meetingAudioConfig exists but old fields do,
       // build a MeetingAudioConfig from legacy fields.
       // ONLY run migrations on first load — not when re-entering settings mid-meeting.
       let resolvedMeetingConfig = meetingAudioConfig ?? null;
       if (!alreadyLoaded && !resolvedMeetingConfig && (micDeviceId || systemDeviceId)) {
-        resolvedMeetingConfig = {
-          you: {
-            role: "You",
-            device_id: micDeviceId ?? "default",
-            is_input_device: true,
-            stt_provider: "web_speech",
-          },
-          them: {
-            role: "Them",
-            device_id: systemDeviceId ?? "default",
-            is_input_device: false,
-            stt_provider: "deepgram",
-          },
-          recording_enabled: recordingEnabled ?? false,
-          preset_name: null,
-        };
+        // The saved devices stay. Each side keeps the saved top-level engine when it can run there, else
+        // it starts on this PC: nothing is ever moved to an online engine the person did not pick.
+        resolvedMeetingConfig = legacyDeviceAudioConfig({ micDeviceId, systemDeviceId, sttProvider, recordingEnabled });
         await store.set("meetingAudioConfig", resolvedMeetingConfig);
         console.log("[configStore] Migrated legacy audio config to meetingAudioConfig");
       }
@@ -1463,39 +1665,56 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
 
       // The top-level provider is only a default for configs that never had one, and that default is local.
       let resolvedSttProvider = sttProvider;
-      if (!alreadyLoaded && !resolvedSttProvider) {
-        resolvedSttProvider = "windows_native" as STTProviderType;
-        await store.set("sttProvider", resolvedSttProvider);
-        console.log("[configStore] Set the missing top-level sttProvider to windows_native");
+      // A fresh install: both sides on this PC. Nothing is downloaded or sent anywhere until the person says so.
+      // Written before the top-level provider: a window that sees that one finds this one too.
+      if (freshInstall && !resolvedMeetingConfig) {
+        resolvedMeetingConfig = freshInstallAudioConfig();
+        await store.set("meetingAudioConfig", resolvedMeetingConfig);
+        console.log("[configStore] Fresh install: created meetingAudioConfig (Parakeet TDT v3 int8 on both sides)");
       }
 
-      // If no meetingAudioConfig was found after all migrations, create a default (first load only)
+      // An older config with no audio config and no saved devices (it has an AI provider or a finished first
+      // run): the same local default as a fresh install, never Web Speech or Deepgram (first load only).
       if (!alreadyLoaded && !resolvedMeetingConfig) {
-        resolvedMeetingConfig = {
-          you: {
-            role: "You",
-            device_id: "default",
-            is_input_device: true,
-            stt_provider: "web_speech",
-          },
-          them: {
-            role: "Them",
-            device_id: "default",
-            is_input_device: false,
-            stt_provider: "deepgram",
-          },
-          recording_enabled: false,
-          preset_name: null,
-        };
+        resolvedMeetingConfig = freshInstallAudioConfig();
         await store.set("meetingAudioConfig", resolvedMeetingConfig);
-        console.log("[configStore] Created default meetingAudioConfig (Web Speech + Deepgram)");
+        console.log("[configStore] Created default meetingAudioConfig (Parakeet TDT v3 int8 on both sides)");
       }
+
+      // The missing top-level provider takes the engine of the audio config as it is now resolved (the fresh
+      // install's, a legacy one, the default one, or the one another window created a moment ago), never a
+      // guess from "is this a fresh install": a second window that starts while the first is writing the audio
+      // config sees it as saved and would otherwise overwrite the local default with another engine.
+      if (!alreadyLoaded && !resolvedSttProvider) {
+        resolvedSttProvider = (resolvedMeetingConfig?.you?.stt_provider ?? "parakeet_tdt") as STTProviderType;
+        await store.set("sttProvider", resolvedSttProvider);
+        console.log(`[configStore] Set the missing top-level sttProvider to ${resolvedSttProvider}`);
+      }
+
+      // Speakers (3.4.0). A config saved before it has no key: it is on when the diarized side (Them, or the
+      // Room) used Deepgram Nova with diarize on, else off. Saved once, so the next load reads it as saved.
+      // `deepgramConfig.diarize` is derived from it from then on (the backend still reads that field).
+      // Two windows that start together both migrate; the setting is read again just before it is written, so
+      // the one that finished first (or a change the person made meanwhile) is never overwritten.
+      const migratedSpeakers = savedSpeakers ?? (alreadyLoaded ? get().speakers : migrateSpeakers(deepgramConfig, resolvedMeetingConfig));
+      const otherWindowSpeakers = !alreadyLoaded && !savedSpeakers ? readSpeakers(await store.get<unknown>("speakers")) : null;
+      const speakers = otherWindowSpeakers ?? migratedSpeakers;
+      if (!alreadyLoaded && !savedSpeakers && !otherWindowSpeakers) {
+        await store.set("speakers", speakers);
+        console.log(`[configStore] Speakers setting created from the saved Deepgram diarize: ${speakers.enabled ? "on" : "off"}`);
+      }
+      // A saved config can lack fields (an older or partly saved one): it is completed with the defaults before
+      // anything is pushed to the backend, and saved complete when that changed it (as the other window's
+      // key-change path always did).
+      const completeDeepgram = deepgramConfig != null ? { ...DEFAULT_DEEPGRAM_CONFIG, ...deepgramConfig } : DEFAULT_DEEPGRAM_CONFIG;
+      const effectiveDeepgram = withDerivedDiarize(completeDeepgram, speakers);
+      if (deepgramConfig != null && !sameKeys(effectiveDeepgram, deepgramConfig)) await store.set("deepgramConfig", effectiveDeepgram);
 
       set((state) => ({
         ...state,
         _loaded: true,
         ...(theme != null && { theme }),
-        ...(sttProvider != null && { sttProvider }),
+        ...(resolvedSttProvider != null && { sttProvider: resolvedSttProvider }),
         ...(sttLanguage != null && { sttLanguage }),
         ...(llmProvider != null && { llmProvider }),
         ...(llmModel != null && { llmModel }),
@@ -1528,13 +1747,19 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         ...(whisperDualPass != null && { whisperDualPass }),
         ...(contextStrategy != null && { contextStrategy }),
         ...(verifiedCloudProviders != null && { verifiedCloudProviders }),
-        ...(deepgramConfig != null && { deepgramConfig }),
+        deepgramConfig: effectiveDeepgram,
+        speakers,
+        vocabularyMerged: vocabularyMergedSaved,
+        vocabularyOverflow: vocabularyOverflowSaved,
+        vocabularyMoved: vocabularyMovedSaved,
+        uiLanguage,
+        statsScope,
+        statsPeriod,
         ...(groqConfig != null && { groqConfig }),
         ...(pauseThresholdMs != null && { pauseThresholdMs }),
         ...(rememberedMeetingSetup !== undefined && { rememberedMeetingSetup: rememberedMeetingSetup ?? null }),
         // A config saved before this setting has no key: nothing is remembered, the default is offered.
         ...(importProvider != null && typeof importProvider.id === "string" && { importProvider: { id: importProvider.id, model: importProvider.model ?? null } }),
-        ...(diarizationEnabled != null && { diarizationEnabled }),
         ...(echoCancellation != null && { echoCancellation }),
         ...(noisePreset !== undefined && { noisePreset: noisePreset ?? null }),
         ...(confidenceThreshold != null && { confidenceThreshold }),
@@ -1569,6 +1794,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         ...(trayAutoDetectMeeting != null && { trayAutoDetectMeeting }),
         ...(trayStealthEnabled != null && { trayStealthEnabled }),
         ...(stealthShortcut != null && { stealthShortcut }),
+        ...(Array.isArray(globalShortcutsOff) && { globalShortcutsOff }),
         ...(assistShortcut != null && { assistShortcut }),
         ...(captureShortcut != null && { captureShortcut }),
         ...(stealthMode != null && { stealthMode }),
@@ -1617,8 +1843,24 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         if (val != null) set({ activeModelPerEngine: val });
       });
       store.onKeyChange<DeepgramConfig>("deepgramConfig", (val) => {
-        if (val != null) set({ deepgramConfig: { ...DEFAULT_DEEPGRAM_CONFIG, ...val } });
+        if (val != null) set({ deepgramConfig: withDerivedDiarize({ ...DEFAULT_DEEPGRAM_CONFIG, ...val }, get().speakers) });
       });
+      store.onKeyChange<unknown>("speakers", (val) => {
+        const next = readSpeakers(val);
+        if (next) set((s) => ({ speakers: next, deepgramConfig: withDerivedDiarize(s.deepgramConfig, next) }));
+      });
+      store.onKeyChange<unknown>("uiLanguage", (val) => {
+        // The language chosen in one window reaches the others at once, no restart.
+        const next = normalizeUiLanguage(val);
+        set({ uiLanguage: next });
+        setLanguage(next);
+      });
+      store.onKeyChange<unknown>("vocabularyMerged", (val) => {
+        if (val === true) set({ vocabularyMerged: true });
+      });
+      // The notice written by the window that moved the keyterms (and its dismissal) reaches the others.
+      store.onKeyChange<unknown>("vocabularyOverflow", (val) => set({ vocabularyOverflow: cleanStringList(val) }));
+      store.onKeyChange<unknown>("vocabularyMoved", (val) => set({ vocabularyMoved: cleanCount(val) }));
       store.onKeyChange<STTProviderType>("sttProvider", (val) => {
         if (val != null) set({ sttProvider: val });
       });
@@ -1708,6 +1950,9 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       store.onKeyChange<string>("stealthShortcut", (val) => {
         if (val != null) set({ stealthShortcut: val });
       });
+      store.onKeyChange<string[]>("globalShortcutsOff", (val) => {
+        if (Array.isArray(val)) set({ globalShortcutsOff: val });
+      });
       store.onKeyChange<string>("assistShortcut", (val) => {
         if (val != null) set({ assistShortcut: val });
       });
@@ -1769,11 +2014,18 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       );
 
       // Sync persisted Deepgram config to Rust backend on startup.
-      const loadedDgConfig = deepgramConfig ?? DEFAULT_DEEPGRAM_CONFIG;
+      const loadedDgConfig = effectiveDeepgram;
       import("../lib/ipc").then(({ updateDeepgramConfig }) =>
         updateDeepgramConfig(loadedDgConfig)
           .catch((e) => console.warn("[configStore] Failed to sync Deepgram config on load:", e))
       );
+
+      // The language of NexQ's own screens.
+      setLanguage(uiLanguage);
+
+      // One vocabulary: the Deepgram keyterms move into the global list, once (retried next load if it fails).
+      // It also runs when the marker is set but keyterms are in the config again (nothing is stranded).
+      if (!vocabularyMergedSaved || cleanStringList(effectiveDeepgram.keyterms).length > 0) void moveKeytermsToVocabulary();
 
       // Sync persisted Groq config to Rust backend on startup.
       const loadedGroqConfig = groqConfig ?? DEFAULT_GROQ_CONFIG;
@@ -1793,6 +2045,20 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       import("../lib/ipc").then(({ setEchoCancellation }) =>
         setEchoCancellation(echoCancellation ?? true)
           .catch((e) => console.warn("[configStore] Failed to sync echo cancellation on load:", e))
+      );
+
+      // Tell the backend whether speakers are on (it runs the voice model for a side whose engine can't do it).
+      pushLocalDiarization({
+        speakers,
+        meetingAudioConfig: resolvedMeetingConfig,
+        sttProvider: get().sttProvider,
+        deepgramConfig: effectiveDeepgram,
+      });
+
+      import("../lib/ipc").then(({ getSpeakerModelStatus }) =>
+        getSpeakerModelStatus()
+          .then((status) => set({ speakerModelReady: status.downloaded }))
+          .catch(() => {})
       );
 
       // Sync every CLI agent's config to the backend (it starts with the

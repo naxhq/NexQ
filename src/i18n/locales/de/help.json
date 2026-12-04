@@ -1,0 +1,126 @@
+{
+  "wer": {
+    "term": "Wortfehlerrate (WER)",
+    "body": "Der Anteil der Wörter, die eine Engine bei einer Testaufnahme falsch erkennt. Niedriger ist besser: 5 % bedeutet, dass etwa 1 von 20 Wörtern falsch ist."
+  },
+  "cer": {
+    "term": "Zeichenfehlerrate (CER)",
+    "body": "Wie die Wortfehlerrate, aber in Zeichen gezählt. Sie wird für Sprachen wie Chinesisch und Japanisch verwendet, in denen Wörter nicht durch Leerzeichen getrennt sind."
+  },
+  "speed": {
+    "term": "Geschwindigkeit (RTF)",
+    "body": "Wie lange die Engine im Vergleich zum Audio braucht. 0,2 bedeutet, dass eine Minute Audio etwa 12 Sekunden dauert. Alles unter 1,0 hält mit einem Live-Meeting Schritt."
+  },
+  "liveVsFiles": {
+    "term": "Live und „Nur Dateien“",
+    "body": "Ein Live-Modell folgt einem Meeting, während es stattfindet. Ein „Nur Dateien“-Modell liest eine fertige Aufnahme, nutzen Sie es also für Importe und „Erneut transkribieren“."
+  },
+  "partialFinal": {
+    "term": "Vorläufiger und endgültiger Text",
+    "body": "Vorläufiger Text ist der erste Versuch der Engine, während Sie noch sprechen, und er kann sich ändern. Endgültiger Text steht fest, sobald die Engine eine Pause hört."
+  },
+  "latency": {
+    "term": "Latenz",
+    "body": "Die Verzögerung zwischen dem Sprechen und dem Erscheinen der Wörter. Niedriger ist besser für Live-Antworten."
+  },
+  "vad": {
+    "term": "Sprachaktivitätserkennung (VAD)",
+    "body": "Findet die Stellen im Audio, an denen jemand spricht, und überspringt Stille und Geräusche. Das spart Arbeit, kann aber ein sehr leises Wort abschneiden."
+  },
+  "tellingSpeakersApart": {
+    "term": "Sprecher unterscheiden",
+    "body": "Beschriftet jede Stimme auf der anderen Seite als Sprecher 1, Sprecher 2 und so weiter, und Sie können sie umbenennen. Ihre eigene Stimme ist immer „Ich“."
+  },
+  "keyterm": {
+    "term": "Schlüsselbegriff",
+    "body": "Ein Wort oder Name, auf den die Spracherkennung besonders achten soll, etwa ein Produkt oder der Name eines Kollegen. So schreibt die Engine ihn richtig."
+  },
+  "vocabulary": {
+    "term": "Vokabular",
+    "body": "Ihre Liste von Namen und Fachwörtern, die die Spracherkennung immer wieder falsch versteht. NexQ sendet sie an jede Engine, die sie nutzen kann, und an die KI."
+  },
+  "soundFromThisPc": {
+    "term": "Ton von diesem PC",
+    "body": "Alles, was Ihr PC über Lautsprecher oder Kopfhörer wiedergibt. So hört NexQ die andere Seite eines Gesprächs. Ihr Mikrofon ist davon getrennt."
+  },
+  "echoCancellation": {
+    "term": "Echounterdrückung",
+    "body": "Entfernt den Ton Ihrer Lautsprecher aus Ihrem Mikrofon, damit die andere Seite nicht doppelt zu hören ist. Sie ist am wichtigsten, wenn Sie keine Kopfhörer tragen."
+  },
+  "int8": {
+    "term": "int8",
+    "body": "Eine komprimierte Version eines Modells, die kleiner und schneller ist. Sie ist meist etwas ungenauer als die volle Version."
+  },
+  "memoryPerSide": {
+    "term": "Arbeitsspeicher pro Seite",
+    "body": "Wie viel Arbeitsspeicher das Modell für jede Seite braucht, die es nutzt. Nutzen „Ich“ und „Andere“ es beide, brauchen Sie doppelt so viel."
+  },
+  "onPcVsOnline": {
+    "term": "Auf diesem PC und online",
+    "body": "Auf diesem PC bedeutet, dass Ihr Audio Ihren Computer nie verlässt. Online bedeutet, dass es an das Unternehmen gesendet wird, das den Dienst betreibt."
+  },
+  "stt": {
+    "term": "Spracherkennung (STT)",
+    "body": "Die Engine, die das Gesprochene in geschriebene Wörter umwandelt. NexQ verwendet eine für „Ich“ und eine für „Andere“."
+  },
+  "llm": {
+    "term": "KI-Modell (LLM)",
+    "body": "Das große Sprachmodell, das Antworten, Zusammenfassungen und Notizen schreibt. Sie wählen, mit welchem NexQ arbeitet."
+  },
+  "rag": {
+    "term": "Ihre Dokumente",
+    "body": "Dateien, die Sie hinzufügen, damit die KI beim Antworten darin nachschlagen kann. NexQ durchsucht sie auf diesem PC und sendet nur die passenden Teile."
+  },
+  "embeddings": {
+    "term": "Embeddings",
+    "body": "Ein Zahlencode für die Bedeutung eines Textstücks, der auf diesem PC erstellt wird. So findet NexQ die Teile Ihrer Dokumente, die zu einer Frage passen."
+  },
+  "mcp": {
+    "term": "MCP",
+    "body": "Ein Standard, mit dem KI-Apps sich mit Werkzeugen und Daten verbinden. NexQ kann Ihre Meetings mit einer KI-App teilen, die ihn unterstützt."
+  },
+  "cliAgent": {
+    "term": "CLI-Agent",
+    "body": "Eine von Ihnen installierte KI-App, die in einem Befehlsfenster läuft, etwa Claude Code. NexQ fragt sie mit Ihrer eigenen Anmeldung nach Antworten."
+  },
+  "workspace": {
+    "term": "Arbeitsbereich",
+    "body": "Ein Ordner für ein Projekt oder Thema. Er hält seine Meetings, Notizen, Dokumente und sein Vokabular zusammen."
+  },
+  "transcriptVersion": {
+    "term": "Transkriptversion",
+    "body": "Eine gespeicherte Kopie des Transkripts eines Meetings. Erneutes Transkribieren erzeugt eine neue Version und lässt die alte unverändert."
+  },
+  "editedLines": {
+    "term": "Bearbeitete Zeilen",
+    "body": "Zeilen, die Sie von Hand geändert haben. NexQ behält Ihre Änderung, und Sie können das Original anzeigen oder wiederherstellen."
+  },
+  "retention": {
+    "term": "Aufbewahrung",
+    "body": "Wie lange NexQ Aufnahmen und Transkripte aufbewahrt, bevor es sie entfernt. Das Meeting selbst mit Titel und Zusammenfassung bleibt erhalten, außer Sie löschen das ganze Meeting."
+  },
+  "proxy": {
+    "term": "Proxy",
+    "body": "Ein Server, über den Ihr Netzwerk das Internet erreicht. Richten Sie einen nur ein, wenn Ihr Firmen- oder Schulnetzwerk es verlangt."
+  },
+  "icsFeed": {
+    "term": "ICS-Feed",
+    "body": "Eine private Webadresse, die Ihre Kalendertermine auflistet. NexQ liest sie, um Ihr nächstes Meeting anzuzeigen, und kann Ihren Kalender nicht ändern."
+  },
+  "hideFromScreenShare": {
+    "term": "Bei Bildschirmfreigabe ausblenden",
+    "body": "Hält die Fenster von NexQ aus Bildschirmfreigaben und Aufzeichnungen heraus. Sie selbst sehen sie weiterhin."
+  },
+  "splitRecording": {
+    "term": "Getrennte Aufnahme",
+    "body": "Speichert Ihre Stimme und die andere Seite auf getrennten Kanälen der Aufnahme, damit sie beim Abspielen oder erneuten Transkribieren getrennt bleiben."
+  },
+  "librispeechFleurs": {
+    "term": "LibriSpeech und FLEURS",
+    "body": "Öffentliche Sammlungen von Testaufnahmen, an denen Engines bewertet werden. LibriSpeech sind englische Hörbücher, FLEURS deckt viele Sprachen ab."
+  },
+  "tokens": {
+    "term": "Tokens",
+    "body": "Die kleinen Textstücke, die ein KI-Modell liest und schreibt, etwa drei Viertel eines Wortes pro Token. Anbieter zählen sie und rechnen danach ab."
+  }
+}

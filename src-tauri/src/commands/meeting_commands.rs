@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use crate::user_error::UserError;
 use std::sync::atomic::Ordering;
 
 use tauri::{command, AppHandle, Manager, State};
@@ -39,11 +40,11 @@ pub(crate) fn current_sources_launch(
     scope: &EffectiveScope,
     folders: bool,
     servers: bool,
-) -> Result<Option<SourcesLaunch>, String> {
+) -> Result<Option<SourcesLaunch>, UserError> {
     let saved = state
         .personal_sources
         .read()
-        .map_err(|_| "Couldn't read your sources".to_string())?
+        .map_err(|_| UserError::new("sources.readFailed"))?
         .clone();
     let cfg = crate::workspace::assist::session_sources(&saved, scope, folders, servers);
     build_sources_launch(&cfg, &crate::commands::sources_commands::saved_secret)
@@ -57,9 +58,9 @@ fn with_sources_record(
     mut record: SessionRecord,
     scope: &EffectiveScope,
     key: &SessionKey,
-) -> Result<SessionRecord, String> {
+) -> Result<SessionRecord, UserError> {
     let launch = current_sources_launch(state, scope, !key.no_library, !key.no_tools)?
-        .ok_or_else(|| "No personal sources are enabled".to_string())?;
+        .ok_or_else(|| UserError::new("sources.noneEnabled"))?;
     record.system_prompt = format!("{}\n\n{}", record.system_prompt, launch.system_prompt_addition);
     record.sources = Some(launch);
     Ok(record)
@@ -72,7 +73,7 @@ pub(crate) fn held_sources(state: &AppState, scope: &EffectiveScope) -> crate::w
     let resources = state
         .context
         .as_ref()
-        .and_then(|c| c.lock().ok())
+        .map(|c| crate::context::lock_library(c))
         .map(|c| c.list_resources())
         .unwrap_or_default();
     crate::workspace::assist::held(scope, &saved, &resources)
@@ -134,7 +135,7 @@ pub(crate) fn live_session_record_flags(
     let (head, documents, document_rules) = state
         .context
         .as_ref()
-        .and_then(|c| c.lock().ok())
+        .map(|c| crate::context::lock_library(c))
         .map(|c| {
             let (head, documents) = c.assembled_parts_for(&scoped, !no_library);
             (head, documents, c.document_rules_for(&scoped))
@@ -170,7 +171,7 @@ pub(crate) fn live_session_record_flags(
         ..SessionRecord::default()
     };
     if with_sources {
-        with_sources_record(state, record, &scoped.scope, &key)
+        with_sources_record(state, record, &scoped.scope, &key).map_err(|e| e.message)
     } else {
         Ok(record)
     }
@@ -190,16 +191,16 @@ pub(crate) struct PastMeetingContext {
     pub chat: Vec<MeetingChatMessage>,
 }
 
-pub(crate) fn past_meeting_context(state: &AppState, meeting_id: &str) -> Result<PastMeetingContext, String> {
+pub(crate) fn past_meeting_context(state: &AppState, meeting_id: &str) -> Result<PastMeetingContext, UserError> {
     let db = state
         .database
         .as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
     let db = db
         .lock()
-        .map_err(|e| format!("Failed to lock database: {}", e))?;
+        .map_err(|_| UserError::busy())?;
     let meeting = meetings::get_meeting(db.connection(), meeting_id)
-        .map_err(|e| format!("Failed to load meeting: {}", e))?;
+        .map_err(UserError::db_read)?;
     let names: HashMap<String, String> = meetings::list_meeting_speakers(db.connection(), meeting_id)
         .unwrap_or_default()
         .into_iter()
@@ -274,7 +275,7 @@ pub(crate) fn past_session_record_flags(
         ..SessionRecord::default()
     };
     if with_sources {
-        with_sources_record(state, record, &scoped.scope, &key)
+        with_sources_record(state, record, &scoped.scope, &key).map_err(|e| e.message)
     } else {
         Ok(record)
     }
@@ -348,6 +349,8 @@ pub(crate) fn start_session_in_background(
 /// One try of [`start_session_in_background`]. The generation is read before
 /// the record is built: if the scope restarts in between, the session is not
 /// started from that record and (once) the record is built again.
+// A one-off shape; a named alias would not make it clearer.
+#[allow(clippy::type_complexity)]
 fn start_session_attempt(
     app: &AppHandle,
     key: SessionKey,
@@ -479,7 +482,7 @@ fn retry_sources_key(app: &AppHandle, key: SessionKey) {
 /// The user asked to try the sources again (from the error state): forget the
 /// failure and restart the with-sources sessions now.
 #[command]
-pub fn retry_sources_session(app: AppHandle) -> Result<(), String> {
+pub fn retry_sources_session(app: AppHandle) -> Result<(), UserError> {
     restart_sources_sessions(&app);
     Ok(())
 }
@@ -602,7 +605,7 @@ pub(crate) fn restart_chat_sessions(app: &AppHandle, chat_ids: Vec<String>) {
 }
 
 fn live_meeting_is(state: &AppState, meeting_id: &str) -> bool {
-    state.live_meeting.lock().ok().map_or(false, |m| m.as_ref().map_or(false, |m| m.id == meeting_id))
+    state.live_meeting.lock().ok().is_some_and(|m| m.as_ref().is_some_and(|m| m.id == meeting_id))
 }
 
 /// A meeting that no longer exists: every session of it ends and nothing
@@ -652,6 +655,10 @@ pub async fn start_past_meeting_session(
     let Some(kind) = routing::active_cli_kind(&state) else {
         return Ok(());
     };
+    // the session preloads the summary and the transcript: never for a meeting kept out of AI
+    if crate::ai_privacy::state_is_private(&state, &meeting_id) {
+        return Ok(());
+    }
     let scope = SessionScope::Past(meeting_id.clone());
     let cfg = state.cli_settings.config(kind);
     let key = SessionKey::plain(scope.clone(), tier_for("MeetingSummary", &scope, &cfg));
@@ -677,18 +684,18 @@ pub async fn save_meeting_ai_interactions(
     meeting_id: String,
     ai_interactions_json: String,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let db = state
         .database
         .as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     let db = db
         .lock()
-        .map_err(|e| format!("Failed to lock database: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     let ai_interactions: serde_json::Value = serde_json::from_str(&ai_interactions_json)
-        .map_err(|e| format!("Failed to parse AI interactions: {}", e))?;
+        .map_err(UserError::internal)?;
 
     let update = MeetingUpdate {
         title: None,
@@ -705,7 +712,7 @@ pub async fn save_meeting_ai_interactions(
     };
 
     meetings::update_meeting(db.connection(), &meeting_id, &update)
-        .map_err(|e| format!("Failed to save AI interactions: {}", e))
+        .map_err(UserError::db_write)
 }
 
 #[command]
@@ -714,20 +721,17 @@ pub async fn start_meeting(
     workspace_id: Option<String>,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<String, String> {
+) -> Result<String, UserError> {
     // Before anything starts (audio, recording): no database, no meeting, and a
     // sentence that says why. The page calls this before it opens the microphone.
     let db = state.database.as_ref().ok_or_else(|| match &state.db_problem {
-        Some(problem) => format!(
-            "NexQ can't start a meeting because it can't open its meetings file. {}",
-            problem.message
-        ),
-        None => "NexQ can't start a meeting: the meetings file isn't open yet.".to_string(),
+        Some(problem) => UserError::new("meeting.cannotStartFileProblem").with("reason", problem.message.as_str()),
+        None => UserError::new("meeting.cannotStartFileClosed"),
     })?;
 
     let db = db
         .lock()
-        .map_err(|e| format!("Failed to lock database: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     let title = title.unwrap_or_else(|| {
         format!(
@@ -739,11 +743,14 @@ pub async fn start_meeting(
     // A requested workspace that is unknown or archived falls back to the default one, and
     // the response says so (`workspace_notice`): a meeting always starts when the database
     // is open. The meeting and its home are created in one transaction: no orphan row.
-    let (meeting, workspace_notice) = create_meeting_filed(db.connection(), &title, workspace_id.as_deref(), crate::workspace::available())?;
+    let (mut meeting, workspace_notice) = create_meeting_filed(db.connection(), &title, workspace_id.as_deref(), crate::workspace::available())?;
     // every title a meeting starts with is a placeholder (a default or a detected call's name)
     crate::meeting_title::mark_title_source(db.connection(), &meeting.id, crate::meeting_title::AUTO);
+    // a calendar event that is on now (or about to start) names the meeting and lists its attendees
+    if let Some(event_title) = crate::calendar::apply_on_start(db.connection(), &meeting.id) {
+        meeting.title = event_title;
+    }
     state.meeting_active.store(true, Ordering::SeqCst);
-    state.workspace_chat.cancel_recaps(); // recaps never run in a meeting
 
     // Clear per-meeting state so the new meeting starts fresh.
     // The intelligence buffer and last detected question persist across
@@ -809,7 +816,7 @@ pub(crate) fn create_meeting_filed(
     title: &str,
     requested: Option<&str>,
     workspaces: bool,
-) -> Result<(meetings::Meeting, Option<String>), String> {
+) -> Result<(meetings::Meeting, Option<UserError>), UserError> {
     use crate::workspace::meetings as ws_meetings;
     use crate::workspace::store::StartHome;
     if !workspaces {
@@ -826,8 +833,8 @@ pub(crate) fn create_meeting_filed(
         Err(first) => {
             log::warn!("The meeting could not be filed in {home}: {first}");
             if asked {
-                let note = "That workspace couldn't be used, so this meeting is not filed in a workspace and uses none of their material. Pick one from the island to file it";
-                return ws_meetings::create_meeting_unfiled(conn, title).map(|m| (m, Some(note.to_string()))).map_err(|_| first);
+                let note = UserError::new("workspace.startUnusable").place("No workspace", "workspace:chip.noWorkspace");
+                return ws_meetings::create_meeting_unfiled(conn, title).map(|m| (m, Some(note))).map_err(|_| first);
             }
             let general = crate::workspace::types::GENERAL_ID;
             let last_resorts: &[Option<&str>] = if home == general { &[None] } else { &[Some(general), None] };
@@ -843,12 +850,17 @@ pub(crate) fn create_meeting_filed(
 
 /// The JSON `start_meeting` answers with: the meeting, plus `workspace_notice` only when it
 /// was filed somewhere other than asked.
-pub(crate) fn meeting_response(meeting: &meetings::Meeting, notice: Option<String>) -> Result<String, String> {
-    let mut value = serde_json::to_value(meeting).map_err(|e| format!("Failed to serialize meeting: {}", e))?;
+pub(crate) fn meeting_response(meeting: &meetings::Meeting, notice: Option<UserError>) -> Result<String, UserError> {
+    let mut value = serde_json::to_value(meeting).map_err(UserError::internal)?;
     if let (Some(text), Some(obj)) = (notice, value.as_object_mut()) {
-        obj.insert("workspace_notice".to_string(), serde_json::Value::String(text));
+        // The English sentence stays as `workspace_notice`; the code and values let the window say it in its own language.
+        obj.insert("workspace_notice".to_string(), serde_json::Value::String(text.message.clone()));
+        if !text.code.is_empty() {
+            obj.insert("workspace_notice_code".to_string(), serde_json::Value::String(text.code.clone()));
+            obj.insert("workspace_notice_params".to_string(), serde_json::Value::Object(text.params.clone()));
+        }
     }
-    serde_json::to_string(&value).map_err(|e| format!("Failed to serialize meeting: {}", e))
+    serde_json::to_string(&value).map_err(UserError::internal)
 }
 
 #[command]
@@ -856,7 +868,7 @@ pub async fn end_meeting(
     meeting_id: String,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     state.meeting_active.store(false, Ordering::SeqCst);
     if let Ok(mut live) = state.live_meeting.lock() {
         if live.as_ref().map(|m| m.id == meeting_id).unwrap_or(true) {
@@ -893,22 +905,21 @@ pub async fn end_meeting(
         tauri::async_runtime::spawn(async move { ai.close_meeting(&id).await });
     }
     crate::workspace_chat::runtime::meeting_ended(&state.workspace_chat, &meeting_id);
-    crate::workspace_chat::runtime::recaps_after_meeting(&app, &state, &meeting_id);
 
     let db_arc = state
         .database
         .as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?
+        .ok_or_else(UserError::db_not_ready)?
         .clone();
 
     let (meeting_start_time, end_time, duration_seconds) = {
         let db = db_arc
             .lock()
-            .map_err(|e| format!("Failed to lock database: {}", e))?;
+            .map_err(|_| UserError::busy())?;
 
         // Get the meeting to calculate duration + extract start_time for offset calc
         let meeting = meetings::get_meeting(db.connection(), &meeting_id)
-            .map_err(|e| format!("Failed to get meeting: {}", e))?;
+            .map_err(UserError::db_read)?;
 
         let end_time = chrono::Utc::now().to_rfc3339();
 
@@ -936,10 +947,13 @@ pub async fn end_meeting(
         };
 
         meetings::update_meeting(db.connection(), &meeting_id, &update)
-            .map_err(|e| format!("Failed to end meeting: {}", e))?;
+            .map_err(UserError::db_write)?;
 
         (meeting.start_time, end_time, duration_seconds)
     };
+
+    // Local speaker detection: a second look at who is who, in the background.
+    crate::diarize::session::after_meeting(&app, &meeting_id);
 
     // ── Post-meeting recording pipeline ───────────────────────────────────────
     // Take the pending recording info stored by stop_capture (if any).
@@ -948,7 +962,7 @@ pub async fn end_meeting(
         let mut lock = state
             .pending_recording
             .lock()
-            .map_err(|_| "Pending recording lock poisoned".to_string())?;
+            .map_err(|_| UserError::busy())?;
         lock.take()
     };
 
@@ -1001,43 +1015,43 @@ pub async fn list_meetings(
     limit: Option<u32>,
     offset: Option<u32>,
     state: State<'_, AppState>,
-) -> Result<String, String> {
+) -> Result<String, UserError> {
     let db = state
         .database
         .as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     let db = db
         .lock()
-        .map_err(|e| format!("Failed to lock database: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     let limit = limit.unwrap_or(50);
     let offset = offset.unwrap_or(0);
 
     let summaries = meetings::list_meetings(db.connection(), limit, offset)
-        .map_err(|e| format!("Failed to list meetings: {}", e))?;
+        .map_err(UserError::db_read)?;
 
-    serde_json::to_string(&summaries).map_err(|e| format!("Failed to serialize meetings: {}", e))
+    serde_json::to_string(&summaries).map_err(UserError::internal)
 }
 
 #[command]
 pub async fn get_meeting(
     meeting_id: String,
     state: State<'_, AppState>,
-) -> Result<String, String> {
+) -> Result<String, UserError> {
     let db = state
         .database
         .as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     let db = db
         .lock()
-        .map_err(|e| format!("Failed to lock database: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     let meeting = meetings::get_meeting(db.connection(), &meeting_id)
-        .map_err(|e| format!("Failed to get meeting: {}", e))?;
+        .map_err(UserError::db_read)?;
 
-    serde_json::to_string(&meeting).map_err(|e| format!("Failed to serialize meeting: {}", e))
+    serde_json::to_string(&meeting).map_err(UserError::internal)
 }
 
 #[command]
@@ -1045,13 +1059,12 @@ pub async fn delete_meeting(
     meeting_id: String,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     use crate::commands::workspace_commands::{change_and_restart, delete_touch};
-    state.workspace_chat.cancel_recaps(); // a recap in flight must not outlive this change
     let db = state
         .database
         .as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     // Its notes and brief stop first and save nothing (a save never recreates a row anyway).
     if let Some(rt) = crate::live_runtime::global() {
@@ -1061,16 +1074,16 @@ pub async fn delete_meeting(
     // (cached translations, notes, brief, search passages, borrowed ...). Its
     // sessions end and the chats of its workspace stop using it (a change of
     // access like any other).
-    let files = change_and_restart(&state, &app, |conn| delete_touch(conn, &meeting_id), || {
+    let files = change_and_restart::<_, UserError>(&state, &app, |conn| delete_touch(conn, &meeting_id), || {
         let db = db
             .lock()
-            .map_err(|e| format!("Failed to lock database: {}", e))?;
+            .map_err(|_| UserError::busy())?;
         let tx = db
             .connection()
             .unchecked_transaction()
-            .map_err(|e| format!("Failed to delete meeting: {}", e))?;
+            .map_err(UserError::db_write)?;
         let files = crate::workspace::purge::purge_meeting(&tx, &meeting_id)?;
-        tx.commit().map_err(|e| format!("Failed to delete meeting: {}", e))?;
+        tx.commit().map_err(UserError::db_write)?;
         Ok(files)
     })?;
     // Then the recording and waveform, only if they are in NexQ's recordings folder.
@@ -1086,20 +1099,20 @@ pub async fn delete_meeting(
 pub async fn search_meetings(
     query: String,
     state: State<'_, AppState>,
-) -> Result<String, String> {
+) -> Result<String, UserError> {
     let db = state
         .database
         .as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     let db = db
         .lock()
-        .map_err(|e| format!("Failed to lock database: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     let results = meetings::search_meetings(db.connection(), &query)
-        .map_err(|e| format!("Failed to search meetings: {}", e))?;
+        .map_err(UserError::db_read)?;
 
-    serde_json::to_string(&results).map_err(|e| format!("Failed to serialize results: {}", e))
+    serde_json::to_string(&results).map_err(UserError::internal)
 }
 
 #[command]
@@ -1107,15 +1120,15 @@ pub async fn rename_meeting(
     meeting_id: String,
     new_title: String,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let db = state
         .database
         .as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     let db = db
         .lock()
-        .map_err(|e| format!("Failed to lock database: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     let update = MeetingUpdate {
         title: Some(new_title),
@@ -1132,7 +1145,7 @@ pub async fn rename_meeting(
     };
 
     meetings::update_meeting(db.connection(), &meeting_id, &update)
-        .map_err(|e| format!("Failed to rename meeting: {}", e))?;
+        .map_err(UserError::db_write)?;
     // the user's own title: the AI never replaces it
     crate::meeting_title::mark_title_source(db.connection(), &meeting_id, crate::meeting_title::USER);
     Ok(())
@@ -1149,7 +1162,7 @@ pub async fn suggest_meeting_title(
     current_title: Option<String>,
     state: State<'_, AppState>,
     app: AppHandle,
-) -> Result<Option<String>, String> {
+) -> Result<Option<String>, UserError> {
     crate::meeting_title::suggest(&app, &state, &meeting_id, &kind, &text, current_title.as_deref().unwrap_or("")).await
 }
 
@@ -1176,7 +1189,7 @@ pub struct ExportFolderInfo {
 
 /// The export folder kept by the backend.
 #[command]
-pub async fn get_export_folder() -> Result<ExportFolderInfo, String> {
+pub async fn get_export_folder() -> Result<ExportFolderInfo, UserError> {
     let folder = crate::export_file::load_folder(&crate::export_file::CredentialFolderStore).ok().map(|p| p.to_string_lossy().to_string());
     Ok(ExportFolderInfo { folder })
 }
@@ -1185,17 +1198,19 @@ pub async fn get_export_folder() -> Result<ExportFolderInfo, String> {
 /// webview can't name a folder itself. Refuses system and NexQ data folders, hidden
 /// (dot) folders and network or device paths. Returns the folder, or null when cancelled.
 #[command]
-pub async fn pick_export_folder(app: AppHandle) -> Result<Option<String>, String> {
+pub async fn pick_export_folder(app: AppHandle) -> Result<Option<String>, UserError> {
     use tauri_plugin_dialog::DialogExt;
     let protected = export_protected(&app);
     let dialog_app = app.clone();
+    // The picker is the operating system's own window: its title follows the app's language.
+    let title = crate::tray::catalog::text(crate::tray::catalog::Msg::DialogExportFolder);
     let picked = tokio::task::spawn_blocking(move || {
-        dialog_app.dialog().file().set_title("Choose a folder for exported meetings").blocking_pick_folder()
+        dialog_app.dialog().file().set_title(title).blocking_pick_folder()
     })
     .await
-    .map_err(|e| format!("The folder picker failed: {e}"))?;
+    .map_err(|e| UserError::because("export.pickerFailed", e))?;
     let Some(picked) = picked else { return Ok(None) };
-    let picked = picked.into_path().map_err(|e| format!("Can't use that folder: {e}"))?;
+    let picked = picked.into_path().map_err(|e| UserError::because("export.pickedUnusable", e))?;
     let folder = crate::export_file::choose_folder(&picked, &protected)?;
     crate::export_file::save_folder(&crate::export_file::CredentialFolderStore, &folder)?;
     Ok(Some(folder.to_string_lossy().to_string()))
@@ -1203,8 +1218,8 @@ pub async fn pick_export_folder(app: AppHandle) -> Result<Option<String>, String
 
 /// Forgets the export folder: nothing is written until one is picked again.
 #[command]
-pub async fn clear_export_folder() -> Result<(), String> {
-    crate::export_file::clear_folder(&crate::export_file::CredentialFolderStore)
+pub async fn clear_export_folder() -> Result<(), UserError> {
+    Ok(crate::export_file::clear_folder(&crate::export_file::CredentialFolderStore)?)
 }
 
 /// Writes an automatic export into the folder the backend keeps (`pick_export_folder`),
@@ -1219,7 +1234,7 @@ pub async fn write_export_file(
     extension: String,
     content: String,
     app: AppHandle,
-) -> Result<String, String> {
+) -> Result<String, UserError> {
     let protected = export_protected(&app);
     let folder = crate::export_file::load_folder(&crate::export_file::CredentialFolderStore)?;
     crate::export_file::write_export(&folder, &protected, &stem, &extension, &content)
@@ -1231,15 +1246,15 @@ pub async fn update_meeting_summary(
     meeting_id: String,
     summary: String,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let db = state
         .database
         .as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     let db = db
         .lock()
-        .map_err(|e| format!("Failed to lock database: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     let update = MeetingUpdate {
         title: None,
@@ -1256,7 +1271,7 @@ pub async fn update_meeting_summary(
     };
 
     meetings::update_meeting(db.connection(), &meeting_id, &update)
-        .map_err(|e| format!("Failed to update meeting summary: {}", e))
+        .map_err(UserError::db_write)
 }
 
 #[command]
@@ -1264,19 +1279,19 @@ pub async fn append_transcript_segment(
     meeting_id: String,
     segment: String,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let db = state
         .database
         .as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     let db = db
         .lock()
-        .map_err(|e| format!("Failed to lock database: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     // Parse the frontend segment (which may lack meeting_id and created_at)
     let partial: serde_json::Value = serde_json::from_str(&segment)
-        .map_err(|e| format!("Failed to parse transcript segment: {}", e))?;
+        .map_err(UserError::internal)?;
 
     let full_segment = TranscriptSegment {
         id: partial["id"].as_str().unwrap_or("unknown").to_string(),
@@ -1293,7 +1308,7 @@ pub async fn append_transcript_segment(
     };
 
     meetings::append_transcript_segment(db.connection(), &meeting_id, &full_segment)
-        .map_err(|e| format!("Failed to append transcript segment: {}", e))
+        .map_err(UserError::db_write)
 }
 
 // ── In-person meeting mode commands ─────────────────────────────────────────
@@ -1303,21 +1318,21 @@ pub async fn save_meeting_speakers(
     meeting_id: String,
     speakers_json: String,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let db = state
         .database
         .as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     let db = db
         .lock()
-        .map_err(|e| format!("Failed to lock database: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     let speakers: Vec<MeetingSpeaker> = serde_json::from_str(&speakers_json)
-        .map_err(|e| format!("Failed to parse speakers JSON: {}", e))?;
+        .map_err(UserError::internal)?;
 
     meetings::save_meeting_speakers(db.connection(), &meeting_id, &speakers)
-        .map_err(|e| format!("Failed to save meeting speakers: {}", e))
+        .map_err(UserError::db_write)
 }
 
 #[command]
@@ -1325,42 +1340,42 @@ pub async fn save_meeting_bookmarks(
     meeting_id: String,
     bookmarks_json: String,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let db = state
         .database
         .as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     let db = db
         .lock()
-        .map_err(|e| format!("Failed to lock database: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     let bookmarks: Vec<MeetingBookmark> = serde_json::from_str(&bookmarks_json)
-        .map_err(|e| format!("Failed to parse bookmarks JSON: {}", e))?;
+        .map_err(UserError::internal)?;
 
     meetings::save_meeting_bookmarks(db.connection(), &meeting_id, &bookmarks)
-        .map_err(|e| format!("Failed to save meeting bookmarks: {}", e))
+        .map_err(UserError::db_write)
 }
 
 #[command]
 pub async fn add_meeting_bookmark(
     bookmark_json: String,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let db = state
         .database
         .as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     let db = db
         .lock()
-        .map_err(|e| format!("Failed to lock database: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     let bookmark: MeetingBookmark = serde_json::from_str(&bookmark_json)
-        .map_err(|e| format!("Failed to parse bookmark JSON: {}", e))?;
+        .map_err(UserError::internal)?;
 
     meetings::add_meeting_bookmark(db.connection(), &bookmark)
-        .map_err(|e| format!("Failed to add bookmark: {}", e))
+        .map_err(UserError::db_write)
 }
 
 #[command]
@@ -1368,36 +1383,36 @@ pub async fn update_meeting_bookmark(
     bookmark_id: String,
     note: Option<String>,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let db = state
         .database
         .as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     let db = db
         .lock()
-        .map_err(|e| format!("Failed to lock database: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     meetings::update_meeting_bookmark_note(db.connection(), &bookmark_id, note.as_deref())
-        .map_err(|e| format!("Failed to update bookmark: {}", e))
+        .map_err(UserError::db_write)
 }
 
 #[command]
 pub async fn delete_meeting_bookmark(
     bookmark_id: String,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let db = state
         .database
         .as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     let db = db
         .lock()
-        .map_err(|e| format!("Failed to lock database: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     meetings::delete_meeting_bookmark(db.connection(), &bookmark_id)
-        .map_err(|e| format!("Failed to delete bookmark: {}", e))
+        .map_err(UserError::db_write)
 }
 
 #[command]
@@ -1405,21 +1420,21 @@ pub async fn save_meeting_action_items(
     meeting_id: String,
     items_json: String,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let db = state
         .database
         .as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     let db = db
         .lock()
-        .map_err(|e| format!("Failed to lock database: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     let items: Vec<MeetingActionItem> = serde_json::from_str(&items_json)
-        .map_err(|e| format!("Failed to parse action items JSON: {}", e))?;
+        .map_err(UserError::internal)?;
 
     meetings::save_meeting_action_items(db.connection(), &meeting_id, &items)
-        .map_err(|e| format!("Failed to save meeting action items: {}", e))
+        .map_err(UserError::db_write)
 }
 
 #[command]
@@ -1427,36 +1442,36 @@ pub async fn update_action_item(
     item_id: String,
     completed: bool,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let db = state
         .database
         .as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     let db = db
         .lock()
-        .map_err(|e| format!("Failed to lock database: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     meetings::update_action_item_completed(db.connection(), &item_id, completed)
-        .map_err(|e| format!("Failed to update action item: {}", e))
+        .map_err(UserError::db_write)
 }
 
 #[command]
 pub async fn delete_action_item(
     item_id: String,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let db = state
         .database
         .as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     let db = db
         .lock()
-        .map_err(|e| format!("Failed to lock database: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     meetings::delete_action_item(db.connection(), &item_id)
-        .map_err(|e| format!("Failed to delete action item: {}", e))
+        .map_err(UserError::db_write)
 }
 
 #[command]
@@ -1464,21 +1479,21 @@ pub async fn save_meeting_topic_sections(
     meeting_id: String,
     sections_json: String,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let db = state
         .database
         .as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     let db = db
         .lock()
-        .map_err(|e| format!("Failed to lock database: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     let sections: Vec<MeetingTopicSection> = serde_json::from_str(&sections_json)
-        .map_err(|e| format!("Failed to parse topic sections JSON: {}", e))?;
+        .map_err(UserError::internal)?;
 
     meetings::save_meeting_topic_sections(db.connection(), &meeting_id, &sections)
-        .map_err(|e| format!("Failed to save meeting topic sections: {}", e))
+        .map_err(UserError::db_write)
 }
 
 #[command]
@@ -1487,22 +1502,22 @@ pub async fn update_meeting_mode(
     audio_mode: String,
     ai_scenario: String,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let db = state
         .database
         .as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     let db = db
         .lock()
-        .map_err(|e| format!("Failed to lock database: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     db.connection()
         .execute(
             "UPDATE meetings SET audio_mode = ?1, ai_scenario = ?2 WHERE id = ?3",
             rusqlite::params![audio_mode, ai_scenario, meeting_id],
         )
-        .map_err(|e| format!("Failed to update meeting mode: {}", e))?;
+        .map_err(UserError::db_write)?;
 
     Ok(())
 }
@@ -1513,18 +1528,18 @@ pub async fn rename_speaker(
     speaker_id: String,
     new_name: String,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let db = state
         .database
         .as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
+        .ok_or_else(UserError::db_not_ready)?;
 
     let db = db
         .lock()
-        .map_err(|e| format!("Failed to lock database: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     meetings::rename_speaker(db.connection(), &meeting_id, &speaker_id, &new_name)
-        .map_err(|e| format!("Failed to rename speaker: {}", e))
+        .map_err(UserError::db_write)
 }
 
 #[cfg(test)]
@@ -1544,7 +1559,7 @@ mod tests {
         .unwrap();
         let (m, notice) = create_meeting_filed(&conn, "A", Some(&ws), true).unwrap();
         assert!(crate::workspace::types::is_unfiled(&m.workspace_id), "not General: {}", m.workspace_id);
-        assert!(notice.unwrap().contains("not filed in a workspace"));
+        assert!(notice.unwrap().message.contains("not filed in a workspace"));
     }
 
     #[test]
@@ -1587,7 +1602,7 @@ mod tests {
             let (m, notice) = create_meeting_filed(&conn, title, Some(&asked), true).unwrap();
             assert!(crate::workspace::types::is_unfiled(&m.workspace_id), "{title}: {}", m.workspace_id);
             let notice = notice.unwrap();
-            assert!(notice.contains("not filed in a workspace") && notice.contains("island"), "{notice}");
+            assert!(notice.message.contains("not filed in a workspace") && notice.message.contains("button to file it"), "{notice}");
             let scope = scope_for(&conn, ScopeOwner::Meeting(&m.id)).unwrap();
             assert!(scope.material_workspaces.is_empty() && scope.document_ids.is_empty() && scope.folder_ids.is_empty());
             assert!(scope.talking_point_ids.is_empty() && scope.instructions.is_empty() && !scope.unrestricted);
@@ -1614,7 +1629,7 @@ mod tests {
         let (b, _) = create_meeting_filed(&conn, "B", Some("gone"), true).unwrap();
         assert_ne!(a.workspace_id, b.workspace_id);
         let err = crate::workspace::meetings::set_meeting_scope(&conn, &a.id, &["general".to_string()]).unwrap_err();
-        assert!(err.contains("File this meeting in a workspace first"));
+        assert!(err.is("workspace.meetingNeedsHome"));
         assert!(crate::workspace::meetings::set_meeting_scope(&conn, &a.id, &[]).is_ok());
         assert!(crate::workspace::access::live_parts(&conn, &a.id).is_some(), "a live meeting without a home can still run its notes");
     }

@@ -13,6 +13,7 @@ use crate::llm::cli_agent::command::SourcesLaunch;
 use crate::llm::cli_agent::manager::AgentSessionManager;
 use crate::llm::cli_agent::CliAgentKind;
 use crate::sources::config::{McpServer, PersonalSourcesConfig};
+use crate::workspace_search::Notice;
 
 /// Where a chat's approvals are registered (the session manager in the app).
 pub trait ApprovalRegistry: Send + Sync {
@@ -65,14 +66,14 @@ impl ApprovalToolPolicy {
                 notes: if policy.ask_tools().is_empty() {
                     vec![]
                 } else {
-                    vec!["Tools that can change things ask you first (Allow once or Deny).".into()]
+                    vec![Notice::coded("chat.noteToolsAsk")]
                 },
             },
             ApprovalSupport::Unsupported(reason) => {
                 let off: Vec<ToolOff> = policy.ask_tools().into_iter().map(|tool| ToolOff { tool, reason: reason.clone() }).collect();
                 let mut notes = Vec::new();
                 if !off.is_empty() {
-                    notes.push(format!("{} tool(s) that could change things are off in this chat. {reason}", off.len()));
+                    notes.push(Notice::coded("chat.noteToolsOff").with("number", off.len()).with("reason", reason.as_str()));
                 }
                 ChatCapabilities { can_ask: false, tools_off: off, notes }
             }
@@ -201,7 +202,7 @@ mod tests {
         assert!(!reg[0].policy.tools.contains_key(&("other".to_string(), "delete_all".to_string())));
         let caps = p.describe(&ctx, &[]);
         assert!(caps.can_ask && caps.tools_off.is_empty());
-        assert!(caps.notes[0].contains("ask you first"));
+        assert!(caps.notes[0].code() == "chat.noteToolsAsk");
     }
 
     #[test]
@@ -221,7 +222,7 @@ mod tests {
         assert!(!caps.can_ask);
         assert_eq!(caps.tools_off.len(), 2);
         assert!(caps.tools_off.iter().all(|t| t.reason.contains("Codex can't ask yet.")));
-        assert!(caps.notes[0].contains("off in this chat"));
+        assert!(caps.notes[0].code() == "chat.noteToolsOff");
     }
 
     #[test]

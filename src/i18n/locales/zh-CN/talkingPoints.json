@@ -1,0 +1,311 @@
+{
+  "words_other": "{{count}} 字",
+  "actions": {
+    "cancel": "取消",
+    "tryAgain": "重试"
+  },
+  "dialog": {
+    "title": "谈话要点",
+    "close": "关闭"
+  },
+  "editor": {
+    "loading": "正在加载谈话要点",
+    "loadFailed": "谈话要点未能加载",
+    "importMarkdown": "导入 Markdown",
+    "allNotes": "所有笔记",
+    "newNote": "新建笔记",
+    "searchNotes": "搜索笔记",
+    "sortNotes": "为笔记排序",
+    "sortButton": "为笔记排序：{{sort}}",
+    "noMatch": "没有笔记匹配“{{query}}”。",
+    "emptyTitle": "写下你的第一份谈话要点",
+    "emptyBody": "你想说的话，通话时就在眼前。",
+    "writeNote": "写一条笔记",
+    "copyTitle": "复制到另一个工作区",
+    "copyDescription": "会把“{{title}}”的一份副本添加到你选择的工作区。原件保留在这里。",
+    "copyNote": "复制笔记",
+    "noOtherWorkspace": "还没有其他工作区。",
+    "workspace": "工作区",
+    "chooseWorkspace": "选择工作区"
+  },
+  "delete": {
+    "title": "删除“{{title}}”？",
+    "titleFallback": "删除笔记",
+    "body": "这会把笔记从工作区中移除。用过它的会议会保留它们当时保存的内容。",
+    "confirm": "删除笔记"
+  },
+  "sort": {
+    "menu": {
+      "manual": "手动排序（拖动）",
+      "newest": "最新优先",
+      "oldest": "最早优先",
+      "edited": "最近编辑",
+      "az": "按名称 A 到 Z"
+    },
+    "short": {
+      "manual": "手动排序",
+      "newest": "最新优先",
+      "oldest": "最早优先",
+      "edited": "最近编辑",
+      "az": "按名称 A 到 Z"
+    }
+  },
+  "list": {
+    "notes": "笔记",
+    "movedTo": "{{title}} 已移到第 {{position}} 位，共 {{total}} 条",
+    "duplicate": "创建副本",
+    "copyToWorkspace": "复制到另一个工作区",
+    "moveUp": "上移",
+    "moveDown": "下移",
+    "delete": "删除",
+    "reorder": "重新排序 {{title}}。按上或下方向键，或拖动。",
+    "actionsFor": "{{title}} 的操作",
+    "aiContext": "AI 上下文",
+    "reorderName": "重新排序"
+  },
+  "pane": {
+    "editing": "正在编辑 {{title}}",
+    "titleField": "笔记标题",
+    "untitledPlaceholder": "无标题笔记",
+    "useAsContext": "用作 AI 上下文",
+    "contextInfoLabel": "把此笔记用作 AI 上下文",
+    "contextInfo": "实时回答和工作区聊天可以参考这条笔记。",
+    "moreMenu": "此笔记的更多操作",
+    "exportMarkdown": "导出为 Markdown",
+    "copyMarkdown": "复制 Markdown",
+    "copied": "已复制",
+    "body": "笔记正文",
+    "textOf": "{{title}} 的文本",
+    "opening": "正在打开编辑器"
+  },
+  "save": {
+    "saving": "正在保存…",
+    "unsaved": "有未保存的更改",
+    "saved": "已保存",
+    "failed": "未保存。将继续尝试。",
+    "failedWith": "未保存：{{error}}。将继续尝试。",
+    "failedShort": "未保存",
+    "needsLook": "需要查看",
+    "tryNow": "立即重试"
+  },
+  "conflict": {
+    "changed": "已在另一个窗口中更改。",
+    "keepMine": "保留我的",
+    "useTheirs": "采用另一版本",
+    "seeBoth": "查看两者",
+    "theirVersion": "另一窗口的版本",
+    "loadingTheirs": "正在加载另一窗口的版本",
+    "empty": "（空）",
+    "promptBody": "自你开始这次编辑以来，这条笔记在另一个窗口中被更改过。没有任何内容被覆盖。"
+  },
+  "import": {
+    "title": "导入 Markdown",
+    "description": "粘贴 Markdown 或选择一个文件。标题、列表、粗体和斜体会保留；链接会变成文本，图片会被略去。",
+    "chooseFile": "选择文件",
+    "fileHint": "Markdown 或纯文本",
+    "fileLabel": "Markdown 文件",
+    "textLabel": "要导入的 Markdown",
+    "placeholder": "# 开场\n\n- 我希望他们记住的内容\n- 唯一重要的数字",
+    "willImport_other": "将导入 {{count}} 字。",
+    "nothing": "暂无可导入的内容。",
+    "submit": "导入为新笔记",
+    "tooLarge": "该文件大于 2 MB。笔记是用来朗读的，所以请保持简短。",
+    "unreadable": "无法读取该文件。",
+    "fallbackTitle": "导入的笔记",
+    "failed": "无法导入。"
+  },
+  "section": {
+    "title": "谈话要点",
+    "info": "通话时放在你面前的笔记。开启“用作 AI 上下文”后，回答也可以参考它们。",
+    "infoLabel": "谈话要点",
+    "newNote": "新建笔记",
+    "loadFailed": "谈话要点未能加载：{{error}}",
+    "none": "还没有笔记。",
+    "notes": "笔记",
+    "noun": "笔记",
+    "kind": "笔记",
+    "open": "打开",
+    "useAsContext": "用作 AI 上下文",
+    "duplicate": "创建副本",
+    "delete": "删除",
+    "actionsFor": "{{title}} 的操作",
+    "aiContext": "AI 上下文"
+  },
+  "toolbar": {
+    "label": "文本格式",
+    "bold": "粗体",
+    "italic": "斜体",
+    "underline": "下划线",
+    "heading1": "标题 1",
+    "heading2": "标题 2",
+    "heading3": "标题 3",
+    "bulletList": "项目符号列表",
+    "numberedList": "编号列表",
+    "colour": "颜色",
+    "colourGroup": "文本颜色",
+    "clear": "清除",
+    "size": "大小",
+    "sizeGroup": "文本大小",
+    "undo": "撤销",
+    "redo": "重做",
+    "colours": {
+      "blue": "蓝色",
+      "green": "绿色",
+      "amber": "琥珀色",
+      "red": "红色",
+      "violet": "紫罗兰色",
+      "quiet": "淡色"
+    },
+    "sizes": {
+      "small": "小",
+      "normal": "正常",
+      "large": "大",
+      "xlarge": "特大"
+    }
+  },
+  "richEditor": {
+    "placeholder": "写下你想说的话",
+    "counts_other": "{{count}} 字，说完约需 {{time}}"
+  },
+  "time": {
+    "seconds": "{{n}} 秒",
+    "minutes": "{{n}} 分钟",
+    "hours": "{{h}} 小时",
+    "hoursMinutes": "{{h}} 小时 {{m}} 分钟"
+  },
+  "panelEmpty": {
+    "loading": "正在加载你的笔记",
+    "loadFailed": "你的笔记未能加载",
+    "title": "写下你的第一份谈话要点",
+    "body": "把你想说的话放在面前。NexQ 可以跟随你的声音，并勾掉你已经讲过的内容。",
+    "write": "写一条笔记"
+  },
+  "promptEditor": {
+    "edit": "编辑 {{title}}",
+    "onlyThisMeeting": "仅限本场会议",
+    "saveToWorkspace": "保存到工作区",
+    "couldNotSave": "无法保存",
+    "couldNotSaveDot": "无法保存。"
+  },
+  "reader": {
+    "howMoves": "笔记的滚动方式",
+    "manual": "手动",
+    "auto": "自动",
+    "voice": "我的声音",
+    "followVoice": "跟随我的声音",
+    "followVoiceUnavailable": "跟随我的声音，不可用。{{message}}",
+    "pause": "暂停",
+    "play": "播放",
+    "pauseAuto": "暂停自动滚动",
+    "startAuto": "开始自动滚动",
+    "wpm": "每分钟 {{wpm}} 字",
+    "following": "正在跟随你",
+    "unsure": "正在聆听",
+    "lost": "跟丢了位置。请滚动让我知道。",
+    "paused": "等你继续"
+  },
+  "offers": {
+    "goTo": "跳到：{{text}}",
+    "back": "回到我刚才的位置",
+    "resume": "继续",
+    "nextPoint": "下一个要点"
+  },
+  "settings": {
+    "textSize": "文字大小",
+    "decreaseTextSize": "减小文字大小",
+    "increaseTextSize": "增大文字大小",
+    "pixels": "{{n}} 像素",
+    "lineSpacing": "行距",
+    "decreaseLineSpacing": "减小行距",
+    "increaseLineSpacing": "增大行距",
+    "timesTextSize": "文字大小的 {{n}} 倍",
+    "speed": "速度",
+    "decreaseSpeed": "减慢速度",
+    "increaseSpeed": "加快速度",
+    "wpmValue": "每分钟 {{n}} 字",
+    "speedNote": "速度以每分钟字数计，供自动滚动使用。",
+    "tickSaid": "勾掉我说过的内容",
+    "tickSaidDefault": "你说完的行会自动归位。点击勾号可更改。",
+    "suggest": "提示我所在的位置",
+    "suggestHint": "当你转到另一个要点时，提供跳转选项，而不是自行移动。",
+    "textStyle": "文字样式",
+    "textStyleHint": "你讲到哪里时各行的样子：剩下的、已经过去的、已经说过的。"
+  },
+  "textStyle": {
+    "selected": "已选中",
+    "card": "{{name}}。{{blurb}}",
+    "classic": {
+      "name": "经典",
+      "blurb": "经过的行会逐渐变淡"
+    },
+    "checked": {
+      "name": "已勾选",
+      "blurb": "你说过的内容会用绿色划掉"
+    },
+    "highlight": {
+      "name": "高亮",
+      "blurb": "在你所在的行上加一道淡淡的标记"
+    },
+    "focus": {
+      "name": "聚焦",
+      "blurb": "当前行突出显示，其余部分淡化"
+    },
+    "contrast": {
+      "name": "高对比度",
+      "blurb": "所有文字都不淡化，改用线条标记"
+    },
+    "preview": {
+      "line1": "以新闻开场",
+      "line2": "收入增长 12%",
+      "line3": "流失率降至 2%",
+      "line4": "申请预算"
+    }
+  },
+  "switcher": {
+    "find": "查找笔记",
+    "notes": "笔记",
+    "noMatch": "没有匹配的笔记。"
+  },
+  "language": {
+    "names": {
+      "en": "英语",
+      "fr": "法语",
+      "es": "西班牙语",
+      "pt": "葡萄牙语",
+      "de": "德语",
+      "ar": "阿拉伯语",
+      "ja": "日语",
+      "zh": "中文",
+      "ko": "韩语",
+      "other": "这种语言"
+    },
+    "rephrased": "在{{name}}中，换了说法的行常常无法被自动勾选。",
+    "missed": "在{{name}}中，可能会漏掉勾选。"
+  },
+  "voice": {
+    "inPerson": "线下会议中只转录现场，所以你自己的声音没有被单独分出来。",
+    "muted": "你的麦克风已静音。请取消静音以跟随你的声音。",
+    "noEngine": "你这一方没有语音引擎。请在“设置”的“STT 提供商”中选择一个。"
+  },
+  "doc": {
+    "saidIt": "已说过：{{text}}",
+    "saidItVoice": "已说过：{{text}}，通过声音识别",
+    "emptyLine": "空行",
+    "tickName": "已说过"
+  },
+  "help": {
+    "importMarkdown": "把 Markdown 文件或粘贴的文本变成新笔记。",
+    "reorder": "拖动以移动这条笔记，或使用上下方向键。该顺序只适用于手动排序。",
+    "rowActions": "创建副本、复制到另一个工作区、移动或删除这条笔记。",
+    "moreMenu": "把这条笔记导出为 Markdown，或复制到剪贴板。",
+    "pause": "让笔记停止自行滚动。",
+    "play": "按阅读设置中设定的速度，让笔记自行滚动。",
+    "tick": "把这一行标记为已说或未说。由你的声音设置的勾号可以在这里撤销。"
+  },
+  "store": {
+    "noteVanished": "该笔记已在另一个窗口中删除。",
+    "couldNotSave": "无法保存",
+    "changedElsewhere": "已在另一个窗口中更改",
+    "deletedElsewhere": "此笔记已在另一个窗口中删除"
+  }
+}

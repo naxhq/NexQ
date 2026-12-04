@@ -1,0 +1,355 @@
+{
+  "pane": {
+    "region": "Chat do espaço de trabalho",
+    "chatsLoadFailed": "Não foi possível carregar os chats: {{error}}",
+    "chatOpenFailed": "Não foi possível abrir este chat: {{error}}",
+    "tryAgain": "Tentar novamente"
+  },
+  "start": {
+    "decided": "O que decidimos em \"{{title}}\"?",
+    "promised": "O que prometi a {{name}}?",
+    "stillOpen": "O que ainda está em aberto em {{title}}?",
+    "summarize": "Resuma \"{{title}}\" em cinco linhas.",
+    "lastAsked": "O que {{name}} me pediu por último?",
+    "cameUp": "O que surgiu em \"{{title}}\" que eu não acompanhei?",
+    "workspaceFallback": "Espaço de trabalho",
+    "tryAsking": "Experimente perguntar"
+  },
+  "announcer": {
+    "answering": "Respondendo",
+    "stopping": "Parando",
+    "ready": "Resposta pronta.",
+    "readyWithTools_one": "Resposta pronta. Ela usou {{count}} ferramenta.",
+    "readyWithTools_many": "Resposta pronta. Ela usou {{count}} de ferramentas.",
+    "readyWithTools_other": "Resposta pronta. Ela usou {{count}} ferramentas.",
+    "toolNeedsAnswer": "Uma ferramenta precisa da sua resposta: {{tool}} em {{server}}. Permitir uma vez ou negar."
+  },
+  "notices": {
+    "label": "Observações sobre esta resposta"
+  },
+  "capabilities": {
+    "oneOff": "{{tool}} está desativada",
+    "manyOff": "{{count}} ferramentas estão desativadas",
+    "listLabel": "Ferramentas desativadas"
+  },
+  "removedItem": "Item removido",
+  "depth": {
+    "label": {
+      "lean": "Enxuta",
+      "balanced": "Equilibrada",
+      "deep": "Profunda"
+    },
+    "text": {
+      "lean": {
+        "withLimit": "Rápida e barata. Examina até {{n}} tokens do seu material.",
+        "noLimit": "Rápida e barata. Examina uma pequena quantidade do seu material."
+      },
+      "balanced": {
+        "withLimit": "Para a maioria das perguntas. Até {{n}} tokens, e para quando nada mais é relevante.",
+        "noLimit": "Para a maioria das perguntas. Para quando nada mais é relevante."
+      },
+      "deep": {
+        "withLimit": "Pesquisa amplamente, até {{n}} tokens. Mais lenta e custa mais.",
+        "noLimit": "Pesquisa amplamente. Mais lenta e custa mais."
+      }
+    }
+  },
+  "citation": {
+    "at": "{{title}} em {{time}}",
+    "kind": {
+      "meeting": "Reunião",
+      "document": "Documento",
+      "folder": "Arquivo da pasta",
+      "talkingPoint": "Ponto de discussão"
+    }
+  },
+  "errors": {
+    "noDetails": "Nenhum detalhe foi informado.",
+    "title": {
+      "auth": "O provedor não aceitou o seu login",
+      "model": "Este modelo não está disponível",
+      "limit": "O provedor está limitando as solicitações",
+      "window": "A pergunta e o material dela não cabem neste modelo",
+      "offline": "Não foi possível acessar o modelo",
+      "busy": "Outra resposta ainda está em andamento",
+      "preempted": "Uma resposta ao vivo teve prioridade",
+      "other": "A resposta falhou"
+    }
+  },
+  "removed": {
+    "hiddenCharacters_one": "{{count}} caractere oculto",
+    "hiddenCharacters_many": "{{count}} de caracteres ocultos",
+    "hiddenCharacters_other": "{{count}} caracteres ocultos",
+    "sourceTags_one": "{{count}} tag de fonte",
+    "sourceTags_many": "{{count}} de tags de fonte",
+    "sourceTags_other": "{{count}} tags de fonte",
+    "htmlComments_one": "{{count}} comentário HTML",
+    "htmlComments_many": "{{count}} de comentários HTML",
+    "htmlComments_other": "{{count}} comentários HTML",
+    "htmlTags_one": "{{count}} tag HTML",
+    "htmlTags_many": "{{count}} de tags HTML",
+    "htmlTags_other": "{{count}} tags HTML",
+    "linkReferenceLines_one": "{{count}} linha de referência de link",
+    "linkReferenceLines_many": "{{count}} de linhas de referência de link",
+    "linkReferenceLines_other": "{{count}} linhas de referência de link",
+    "linkReferences_one": "{{count}} referência de link",
+    "linkReferences_many": "{{count}} de referências de link",
+    "linkReferences_other": "{{count}} referências de link",
+    "imageAddress": "o endereço da imagem {{address}}",
+    "linkAddress": "o endereço do link {{address}}",
+    "moreAddresses_one": "mais {{count}} endereço",
+    "moreAddresses_many": "mais {{count}} de endereços",
+    "moreAddresses_other": "mais {{count}} endereços",
+    "afterCap": "tudo depois de {{cap}} caracteres"
+  },
+  "transcript": {
+    "condensed": "Mensagens anteriores condensadas",
+    "hideOriginals": "Ocultar originais",
+    "showOriginals_one": "Mostrar {{count}} original",
+    "showOriginals_many": "Mostrar {{count}} de originais",
+    "showOriginals_other": "Mostrar {{count}} originais",
+    "condensedNote": "O modelo lê um resumo delas. Nada foi excluído.",
+    "region": "Conversa",
+    "keys": "Alt e a seta para cima ou para baixo navegam entre as respostas.",
+    "jumpLatest": "Ir para a mais recente"
+  },
+  "list": {
+    "separator": ", "
+  },
+  "options": {
+    "name": "Opções de resposta",
+    "triggerLabel": "Opções de resposta: {{summary}}",
+    "summary": "{{depth}}, {{scope}}",
+    "howMuch": "Quanto examinar"
+  },
+  "composer": {
+    "depth": "Profundidade",
+    "effort": "Esforço",
+    "effortColon": "Esforço:",
+    "model": "Modelo",
+    "defaultModel": "Padrão",
+    "estimate": "Cerca de {{used}} tokens de {{budget}}",
+    "estimating": "Estimando",
+    "noEstimate": "Sem estimativa",
+    "stop": "Parar",
+    "stopping": "Parando",
+    "ask": "Perguntar",
+    "label": "Pergunte sobre este espaço de trabalho",
+    "placeholder": "Pergunte sobre suas reuniões, documentos e notas",
+    "placeholderFollowUp": "Faça uma pergunta de acompanhamento",
+    "hint": "Enter envia. Shift e Enter adicionam uma linha.",
+    "meetingRunning": "Uma reunião está em andamento. As respostas aqui se alternam, uma de cada vez, para que as respostas ao vivo continuem rápidas.",
+    "waitingForOther": "Outra resposta ainda está sendo escrita. A sua poderá sair quando ela terminar.",
+    "noAskBeforeTool": "O {{provider}} ainda não consegue perguntar antes de executar uma ferramenta. {{tools}}; ele ainda lê pastas e responde com base nas suas reuniões.",
+    "passagesOnly": "O {{provider}} não consegue abrir pastas, usar ferramentas nem pedir mais. Ele responde com base nos trechos encontrados nas suas reuniões e documentos, buscados com as palavras da sua pergunta e palavras relacionadas.",
+    "askMore": "O {{provider}} começa com uma seleção das suas reuniões e arquivos e pode pedir mais enquanto responde: ele pode buscar, ler transcrições inteiras e abrir arquivos. Não consegue abrir pastas nem usar ferramentas (servidores MCP).",
+    "smallWindow": "A janela deste modelo é pequena ({{window}} tokens), então as respostas veem menos do seu material.",
+    "depthHint": "{{depth}}: {{text}}"
+  },
+  "approval": {
+    "needsAnswer": "Precisa da sua resposta",
+    "toolRequest": "Solicitação de ferramenta",
+    "wantsToRun": "O modelo quer executar <b>{{tool}}</b> em <b>{{server}}</b>.",
+    "hideArguments": "Ocultar argumentos",
+    "showArguments": "Mostrar argumentos",
+    "truncated": "Nem tudo é mostrado: estes argumentos foram cortados. Negue, a menos que tenha certeza.",
+    "redacted": "Segredos estão ocultos nestes argumentos, então isto não é exatamente o que será executado.",
+    "exactArguments": "Argumentos exatos",
+    "allowOnce": "Permitir uma vez",
+    "deny": "Negar",
+    "secondsLeft_one": "Resta {{count}} segundo",
+    "secondsLeft_many": "Restam {{count}} de segundos",
+    "secondsLeft_other": "Restam {{count}} segundos",
+    "sending": "Enviando",
+    "deniedIn": "Negado automaticamente em {{seconds}} s",
+    "result": {
+      "allowed": "Permitido uma vez.",
+      "denied": "Negado.",
+      "expired": "Sem resposta em {{seconds}} segundos, então foi negado.",
+      "failed": "Sua resposta não chegou a tempo. A ferramenta foi negada.",
+      "sending": "Enviando sua resposta."
+    },
+    "closed": {
+      "answered": "Respondido em outro lugar.",
+      "timed_out": "Sem resposta em {{seconds}} segundos, então foi negado.",
+      "cancelled": "A resposta foi interrompida, então isto não foi executado.",
+      "other": "Esta solicitação foi encerrada."
+    }
+  },
+  "switcher": {
+    "newChat": "Novo chat",
+    "chatName": "nome do chat",
+    "chats": "Chats",
+    "chatsWithCount": "Chats ({{total}})",
+    "search": "Pesquisar chats",
+    "rename": "Renomear {{title}}",
+    "delete": "Excluir {{title}}",
+    "renameName": "Renomear chat",
+    "deleteName": "Excluir chat",
+    "writing": "Escrevendo uma resposta",
+    "noMatch": "Nenhum chat corresponde.",
+    "none": "Nenhum chat ainda.",
+    "deleteTitle": "Excluir este chat?",
+    "deleteBody": "\"{{title}}\" e as respostas dele serão excluídos. Isso não pode ser desfeito.",
+    "deleteConfirm": "Excluir chat"
+  },
+  "dialog": {
+    "cancel": "Cancelar"
+  },
+  "answer": {
+    "defaultTitle": "Resposta do chat",
+    "copyFailed": "Não foi possível copiar. Selecione o texto e copie.",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "askAgain": "Perguntar de novo com outro modelo",
+    "askAnother": "Perguntar a outro modelo",
+    "saveToLibrary": "Salvar na biblioteca",
+    "addToInstructions": "Adicionar às instruções"
+  },
+  "save": {
+    "removedHidden_one": "{{count}} caractere oculto removido. Leia de novo e depois salve.",
+    "removedHidden_many": "{{count}} de caracteres ocultos removidos. Leia de novo e depois salve.",
+    "removedHidden_other": "{{count}} caracteres ocultos removidos. Leia de novo e depois salve.",
+    "removedHiddenAndCut_one": "{{count}} caractere oculto removido, e tudo depois de {{cap}} caracteres. Leia de novo e depois salve.",
+    "removedHiddenAndCut_many": "{{count}} de caracteres ocultos removidos, e tudo depois de {{cap}} caracteres. Leia de novo e depois salve.",
+    "removedHiddenAndCut_other": "{{count}} caracteres ocultos removidos, e tudo depois de {{cap}} caracteres. Leia de novo e depois salve.",
+    "cutAt": "Cortado em {{cap}} caracteres. Leia de novo e depois salve.",
+    "saved": "Salvo na biblioteca como documento.",
+    "title": "Salvar esta resposta na biblioteca",
+    "description": "Ela vira um documento neste espaço de trabalho, para que respostas futuras possam usá-la. O que você vê abaixo é o que será salvo, do jeito que está: código, links e HTML são mantidos, e só os caracteres ocultos são removidos.",
+    "saving": "Salvando",
+    "save": "Salvar",
+    "documentName": "Nome do documento",
+    "textToSave": "Texto a salvar",
+    "length": "{{length}} caracteres."
+  },
+  "instructions": {
+    "removed": "Removido: {{what}}. Leia de novo e depois adicione.",
+    "extraSpaces": "espaços extras",
+    "undone": "Retirado das instruções novamente.",
+    "title": "Adicionar isto às instruções?",
+    "titleDone": "Adicionado às instruções",
+    "description": "Estas palavras viram instruções que a IA segue em toda pergunta deste espaço de trabalho. Edite-as e mantenha só o que você quer que ela obedeça.",
+    "undo": "Desfazer",
+    "done": "Concluído",
+    "adding": "Adicionando",
+    "textToAdd": "Texto a adicionar",
+    "length": "{{length}} de {{cap}} caracteres. Somente texto simples: links, imagens e HTML não são mantidos."
+  },
+  "turn": {
+    "openPersonalSources": "Abrir Fontes pessoais",
+    "sources_one": "{{count}} fonte",
+    "sources_many": "{{count}} de fontes",
+    "sources_other": "{{count}} fontes",
+    "whatItLookedAt": "O que ela examinou",
+    "sourcesLabel": "Fontes",
+    "whatItDid": "O que ela fez",
+    "tokensIn": "{{amount}} de entrada",
+    "tokensOut": "{{amount}} de saída",
+    "toolRequests": "Solicitações de ferramenta",
+    "didntFit_one": "{{count}} item não coube.",
+    "didntFit_many": "{{count}} de itens não couberam.",
+    "didntFit_other": "{{count}} itens não couberam.",
+    "searchDeeper": "Pesquisar mais a fundo",
+    "openProviderSettings": "Abrir configurações de provedores",
+    "pickAnotherModel": "Escolher outro modelo",
+    "askAgain": "Perguntar de novo",
+    "dismiss": "Dispensar",
+    "status": {
+      "stopping": "Parando",
+      "stopped": "Interrompido. O que foi escrito fica aqui, mas não é salvo.",
+      "writing": "Escrevendo",
+      "reading_one": "Lendo {{count}} item",
+      "reading_many": "Lendo {{count}} de itens",
+      "reading_other": "Lendo {{count}} itens",
+      "starting": "Iniciando"
+    },
+    "removed": {
+      "deleted": "Algo que esta resposta usou foi excluído, então ela foi interrompida.",
+      "moved": "Algo que esta resposta usou foi movido para fora deste espaço de trabalho, então ela foi interrompida.",
+      "gone": "Algo que esta resposta usou não está mais disponível aqui, então ela foi interrompida."
+    }
+  },
+  "steps": {
+    "title_one": "{{count}} etapa",
+    "title_many": "{{count}} de etapas",
+    "title_other": "{{count}} etapas",
+    "total": "{{amount}} tokens",
+    "tokens": "{{amount}} tokens",
+    "listLabel": "Etapas desta resposta",
+    "failed": "Não funcionou",
+    "limit": "Limite atingido",
+    "helpLabel": "as etapas desta resposta",
+    "help": "O que esta resposta fez por conta própria para procurar mais: as buscas que fez, as reuniões e os arquivos que abriu e as ferramentas que chamou, com quanto do espaço do modelo cada um usou. Um agente de assinatura lê suas reuniões e pastas por conta própria. Um modelo de API ou local que sabe chamar ferramentas pede mais ao NexQ. Os outros modelos recebem um pacote montado pela busca, com palavras de busca extras.",
+    "results_one": "{{count}} resultado",
+    "results_many": "{{count}} de resultados",
+    "results_other": "{{count}} resultados",
+    "meetings_one": "{{count}} reunião",
+    "meetings_many": "{{count}} de reuniões",
+    "meetings_other": "{{count}} reuniões",
+    "words_one": "{{count}} palavra",
+    "words_many": "{{count}} de palavras",
+    "words_other": "{{count}} palavras",
+    "search": "Buscou \"{{target}}\"",
+    "searchAny": "Buscou nas suas reuniões e arquivos",
+    "searching": "Buscando \"{{target}}\"",
+    "searchingAny": "Buscando nas suas reuniões e arquivos",
+    "list": "Listou as reuniões",
+    "listFiltered": "Listou as reuniões que combinam com \"{{target}}\"",
+    "listing": "Listando as reuniões",
+    "listingFiltered": "Listando as reuniões que combinam com \"{{target}}\"",
+    "transcript": "Leu a transcrição de {{target}}",
+    "transcriptAny": "Leu uma transcrição",
+    "readingTranscript": "Lendo a transcrição de {{target}}",
+    "readingTranscriptAny": "Lendo uma transcrição",
+    "summary": "Leu o resumo de {{target}}",
+    "summaryAny": "Leu um resumo",
+    "readingSummary": "Lendo o resumo de {{target}}",
+    "readingSummaryAny": "Lendo um resumo",
+    "extract": "Leu o extrato de {{target}}",
+    "readingExtract": "Lendo o extrato de {{target}}",
+    "file": "Abriu {{target}}",
+    "fileAny": "Abriu um arquivo",
+    "opening": "Abrindo {{target}}",
+    "openingAny": "Abrindo um arquivo",
+    "rewrite": "Acrescentou palavras de busca: {{target}}",
+    "rewriteAny": "Acrescentou palavras de busca",
+    "rewriting": "Pensando em palavras de busca: {{target}}",
+    "rewritingAny": "Pensando em palavras de busca",
+    "tool": "Chamou {{target}}",
+    "toolAny": "Chamou uma ferramenta",
+    "calling": "Chamando {{target}}",
+    "callingAny": "Chamando uma ferramenta"
+  },
+  "prose": {
+    "source": "Fonte {{tag}}",
+    "sourceWhere": "Fonte {{tag}}: {{where}}"
+  },
+  "help": {
+    "options": "Escolha quanto do seu material as respostas examinam, o quanto o modelo raciocina e quais reuniões ele pode usar.",
+    "stop": "Interrompe a escrita da resposta. O que foi escrito fica aqui e não é salvo.",
+    "ask": "Envia sua pergunta. A resposta é escrita com base nas reuniões, documentos e notas deste espaço de trabalho. Shift e Enter adicionam uma linha.",
+    "approvalAllow": "Deixa o modelo executar esta ferramenta uma vez. Confira os argumentos antes: você está permitindo exatamente o que é mostrado.",
+    "approvalDeny": "Recusa esta solicitação. O modelo continua sem executar a ferramenta.",
+    "chatList": "Abre a lista de chats deste espaço de trabalho, com pesquisa, renomeação e exclusão.",
+    "newChat": "Inicia um chat vazio neste espaço de trabalho. Seus outros chats são mantidos.",
+    "renameChat": "Altera o nome deste chat. As respostas dele permanecem como estão.",
+    "deleteChat": "Exclui este chat e as respostas dele. Você precisa confirmar antes.",
+    "copy": "Copia a resposta como texto simples, sem as tags de fonte.",
+    "askAnother": "Faz a mesma pergunta de novo com um modelo que você escolher. Esta resposta continua onde está.",
+    "saveToLibrary": "Salva esta resposta como documento no espaço de trabalho, para que respostas futuras possam usá-la. Você pode editá-la antes de salvar.",
+    "addToInstructions": "Adiciona esta resposta às instruções que a IA segue em toda pergunta deste espaço de trabalho. Você revisa o texto antes e pode desfazer."
+  },
+  "store": {
+    "startFailed": "Não foi possível iniciar um chat: {{error}}",
+    "renameFailed": "Não foi possível renomear o chat: {{error}}",
+    "deleteFailed": "Não foi possível excluir o chat: {{error}}",
+    "changeFailed": "Não foi possível alterar o chat: {{error}}",
+    "settingNotSaved": "Uma configuração não foi salva, então a pergunta não foi enviada. Verifique e pergunte de novo.",
+    "stopFailed": "Não foi possível parar a resposta: {{error}}",
+    "itemFailed": "Não foi possível alterar esse item: {{error}}",
+    "meetingUseFailed": "Não foi possível usar essa reunião: {{error}}",
+    "meetingLeaveOutFailed": "Não foi possível deixar essa reunião de fora: {{error}}",
+    "toolNotRun": "{{server}}: {{tool}} não foi executado: {{reason}}"
+  }
+}

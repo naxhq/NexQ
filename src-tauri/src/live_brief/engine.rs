@@ -427,7 +427,7 @@ impl<L: LlmCall, C: Clock, S: LocalSearch> BriefEngine<L, C, S> {
                     }
                     None => {
                         self.trigger.end_err(LlmErrorKind::Failed, counted);
-                        let msg = "The model's answer could not be used as a brief".to_string();
+                        let msg = crate::user_error::UserError::new("live.answerUnreadableBrief").message;
                         self.last_error = Some(msg.clone());
                         BriefOutcome {
                             reason: p.reason,
@@ -524,6 +524,8 @@ impl<L: LlmCall, C: Clock, S: LocalSearch> BriefEngine<L, C, S> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    type SearchFn = Box<dyn Fn(&str, u32, usize) -> Vec<Passage> + Send + Sync>;
     use crate::live_common::FakeClock;
     use async_trait::async_trait;
     use std::sync::Mutex;
@@ -555,7 +557,7 @@ mod tests {
 
     const GOOD: &str = r#"{"now":"Acme pricing","facts":[{"text":"Acme pays $1,200 per seat","source":"P1"},{"text":"Globex pays $900","source":"P1"}],"earlier":["Intro"]}"#;
 
-    type Eng = BriefEngine<Mock, FakeClock, Box<dyn Fn(&str, u32, usize) -> Vec<Passage> + Send + Sync>>;
+    type Eng = BriefEngine<Mock, FakeClock, SearchFn>;
 
     #[derive(Default)]
     struct Rec {
@@ -575,7 +577,7 @@ mod tests {
     fn engine(replies: Vec<Result<LlmReply, LlmError>>, results: Vec<Passage>) -> (Eng, FakeClock, Arc<Rec>) {
         let clock = FakeClock::new(1_000_000);
         let rec = Arc::new(Rec::default());
-        let search: Box<dyn Fn(&str, u32, usize) -> Vec<Passage> + Send + Sync> = Box::new(move |_q, _t, _m| results.clone());
+        let search: SearchFn = Box::new(move |_q, _t, _m| results.clone());
         let e = BriefEngine::new(Mock::new(replies), clock.clone(), search, "ws:a", BriefConfig::default(), rec.clone(), Arc::new(NullBriefStore));
         (e, clock, rec)
     }
@@ -659,7 +661,7 @@ mod tests {
             }
         }
         let h = hidden_at.expect("topic change seen");
-        assert!(h >= 240_000 && h <= 330_000, "{h}");
+        assert!((240_000..=330_000).contains(&h), "{h}");
         // the search results never changed, so only the topic change can trigger the second call
         let s = second_call_at.expect("call after topic change");
         assert!(s >= h && s - h <= 60_000, "{s} {h}");
@@ -727,7 +729,7 @@ mod tests {
         let rec = Arc::new(Rec::default());
         let mut cfg = BriefConfig::default();
         cfg.trigger.cap_tokens = 10;
-        let search: Box<dyn Fn(&str, u32, usize) -> Vec<Passage> + Send + Sync> = Box::new(|_, _, _| vec![pass("a", "Acme renewed at $1,200 per seat")]);
+        let search: SearchFn = Box::new(|_, _, _| vec![pass("a", "Acme renewed at $1,200 per seat")]);
         let mut e = BriefEngine::new(Mock::new(vec![reply(GOOD)]), clock, search, "s", cfg, rec.clone(), Arc::new(NullBriefStore));
         speak(&mut e, 0, 35);
         assert!(e.tick().await.call.unwrap().cap_reached);

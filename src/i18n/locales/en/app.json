@@ -1,0 +1,476 @@
+{
+  "app": {
+    "starting": "Starting NexQ…",
+    "couldntEndMeeting": "Couldn't end meeting",
+    "errorApp": "NexQ encountered an error",
+    "errorOverlay": "Failed to load overlay",
+    "errorLauncher": "Failed to load launcher",
+    "errorWizard": "Failed to load setup wizard",
+    "errorSettings": "Failed to load settings",
+    "transcriptLinesUnsaved_one": "{{count}} transcript line could not be saved. The meeting is still open. Press End again.",
+    "transcriptLinesUnsaved_other": "{{count}} transcript lines could not be saved. The meeting is still open. Press End again."
+  },
+  "common": {
+    "close": "Close",
+    "copy": "Copy"
+  },
+  "audioPlayer": {
+    "play": "Play",
+    "pause": "Pause",
+    "volume": "Volume",
+    "volumeValue": "Volume: {{percent}}%",
+    "cycleSpeed": "Cycle playback speed",
+    "download": "Download recording",
+    "processing": "Processing audio…",
+    "help": {
+      "play": "Play the recording.",
+      "pause": "Pause the recording.",
+      "speed": "Click to increase speed",
+      "download": "Download recording. Saves a copy of the audio file where you choose."
+    },
+    "fileFilter": "Audio"
+  },
+  "colorPicker": {
+    "pick": "Pick color",
+    "custom": "custom",
+    "colors": {
+      "White": "White",
+      "Warm": "Warm",
+      "Snow": "Snow",
+      "Cyan": "Cyan",
+      "Sky": "Sky",
+      "Amber": "Amber",
+      "Orange": "Orange",
+      "Emerald": "Emerald",
+      "Lime": "Lime",
+      "Rose": "Rose",
+      "Pink": "Pink",
+      "Lavender": "Lavender",
+      "Indigo": "Indigo",
+      "Peach": "Peach",
+      "Teal": "Teal"
+    }
+  },
+  "databaseDamage": {
+    "title": "Your meetings file has some damage",
+    "keepsWorking": "NexQ keeps working with it and has changed nothing.",
+    "copies_one": "A copy of your meetings exists in the app data folder: {{folder}}",
+    "copies_other": "{{count}} copies of your meetings exist in the app data folder: {{folder}}",
+    "noCopy": "No copy of your meetings was found yet. The file is in the app data folder: {{folder}}"
+  },
+  "devLog": {
+    "windowTitle": "NexQ Dev Log",
+    "resize": "Resize dev log panel",
+    "title": "Dev Log",
+    "filterAll": "all",
+    "copyAll": "Copy all",
+    "clear": "Clear",
+    "openSeparate": "Open in separate window",
+    "closeEsc": "Close (Esc)",
+    "closeLabel": "Close Dev Log",
+    "waiting": "Waiting for speech events…",
+    "noEntries": "No {{category}} entries"
+  },
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "unexpected": "An unexpected error occurred.",
+    "retry": "Retry"
+  },
+  "noticeStack": {
+    "label": "Notices"
+  },
+  "starPrompt": {
+    "title": "Is NexQ working for you?",
+    "body": "It's free and open source. A star on GitHub helps other people find it.",
+    "thanks": "Thanks. GitHub is open in your browser.",
+    "openFailed": "Couldn't open your browser.",
+    "dontShowAgain": "Don't show again",
+    "sendFeedback": "Send feedback",
+    "star": "Star on GitHub"
+  },
+  "storeRecovery": {
+    "holds": {
+      "settings": "your settings",
+      "updatePreferences": "your update preferences",
+      "translationSettings": "your translation settings"
+    },
+    "restored": "The file with {{what}} was damaged. NexQ put back the last good copy.",
+    "reset": "The file with {{what}} was damaged and there was no good copy, so they start from the defaults.",
+    "kept": "The damaged file is kept in the app data folder as {{files}}.",
+    "titleRestored": "Settings restored",
+    "titleReset": "Some settings were reset"
+  },
+  "streamLatency": {
+    "thinking": "Thinking {{seconds}} s",
+    "writing": "Writing {{seconds}} s",
+    "answering": "Answering…"
+  },
+  "toast": {
+    "dismiss": "Dismiss notification",
+    "notifications": "Notifications"
+  },
+  "selectionToolbar": {
+    "translate": "Translate",
+    "copy": "Copy",
+    "translateHelp": "Translates the selected text with the translation service chosen in Settings. If the text is from a meeting kept out of AI and the service is online, NexQ asks first."
+  },
+  "updateToast": {
+    "ready": "NexQ v{{version}} is ready",
+    "installOrQuit": "Install it from the footer, or it installs when you quit.",
+    "install": "Install it from the footer.",
+    "whatsNew": "What's new",
+    "dismiss": "Dismiss"
+  },
+  "updateDialog": {
+    "loadingNotes": "Loading release notes",
+    "notesFailed": "Couldn't load the notes for this update. You can still install it, or read them on GitHub.",
+    "nothingToCallOut": "Small improvements, with nothing new to call out.",
+    "showOlder_one": "Show {{count}} older release",
+    "showOlder_other": "Show {{count}} older releases",
+    "youreOn": "You're on {{version}}",
+    "releasesSince_one": "{{count}} release since yours",
+    "releasesSince_other": "{{count}} releases since yours",
+    "released": "Released {{date}}",
+    "installAndRestart": "Install and restart",
+    "restarting": "Restarting…",
+    "checkingNewer": "Checking for newer…",
+    "gettingVersionPct": "Getting {{version}} · {{percent}}%",
+    "gettingVersion": "Getting {{version}}…",
+    "gettingLatestPct": "Getting the latest · {{percent}}%",
+    "gettingLatest": "Getting the latest…",
+    "ready": "Update ready",
+    "fullNotes": "Full release notes",
+    "later": "Later",
+    "laterHelp": "It installs by itself when you quit NexQ"
+  },
+  "select": {
+    "choose": "Choose",
+    "nothingMatches": "Nothing matches",
+    "filter": "Filter",
+    "filterLabel": "Filter {{label}}"
+  },
+  "answerLink": {
+    "title": "Open this link in your browser?",
+    "cancel": "Cancel",
+    "open": "Open link"
+  },
+  "answerImage": {
+    "withAlt": "[Image: {{alt}}]",
+    "plain": "[Image]"
+  },
+  "models": {
+    "customServer": "Custom server",
+    "provider": "Provider",
+    "capability": {
+      "tools": "Reads your meetings and folders itself",
+      "ask": "Can ask for more of your material",
+      "passages": "Uses passages found by search"
+    },
+    "toolsOff": "Tools that change things are off with this version",
+    "group": {
+      "subscription": "Subscriptions",
+      "cloud": "Cloud",
+      "local": "On this computer"
+    },
+    "listFailed": "The list of models could not be read.",
+    "defaultModel": "Default",
+    "automaticLookupFailed": "Could not look up the automatic model."
+  },
+  "modelField": {
+    "model": "Model",
+    "automatic": "Automatic",
+    "automaticWith": "Automatic: {{label}}",
+    "defaultModelOf": "{{provider}}, its default model",
+    "chooseAutomatically": "Choose the model automatically",
+    "effort": "Effort",
+    "defaultEffort": "Default effort"
+  },
+  "modelPicker": {
+    "filterModels": "Filter models",
+    "noProvider": "No provider is set up yet. Add a key or sign in under LLM providers in settings.",
+    "capabilityToolsOff": "{{capability}}. {{toolsOff}}",
+    "loading": "Loading models",
+    "listFailed": "Couldn't list models.",
+    "openSettings": "Open provider settings"
+  },
+  "cli": {
+    "effort": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "xhigh": "Extra high",
+      "max": "Max",
+      "ultra": "Ultra"
+    },
+    "noModelPicked": "No model picked",
+    "defaultModel": "Default",
+    "outdated": {
+      "line": "{{product}} {{version}} is too old",
+      "lineNoVersion": "{{product}} is too old",
+      "needsRelease": "Needs OpenCode {{line}}",
+      "noteRelease": "NexQ is tested with OpenCode {{line}}. Install it with `{{command}}`, then check the connection.",
+      "noteMinimum": "NexQ needs Claude Code {{version}} or newer. Update it, then check the connection.",
+      "noteNewer": "NexQ needs a newer Claude Code. Update it, then check the connection."
+    },
+    "codexApiKey": "This Codex login uses an API key. NexQ needs Codex signed in with your ChatGPT account: run `codex login` and choose Sign in with ChatGPT."
+  },
+  "actionItems": {
+    "none": "No action items found in this meeting",
+    "found_one": "Found {{count}} action item",
+    "found_other": "Found {{count}} action items",
+    "parseFailed": "Couldn't parse action items from AI response. Try again."
+  },
+  "bookmarks": {
+    "notEnoughContent": "This meeting doesn't have enough content to suggest bookmarks. You can add bookmarks manually from the Transcript tab.",
+    "parseFailed": "Couldn't parse bookmark suggestions. Try again."
+  },
+  "detected": {
+    "tooLateToUndo": "Too late to undo. You can end the meeting instead.",
+    "undoFailed": "Couldn't undo the meeting"
+  },
+  "shortcuts": {
+    "saveFailed": "Couldn't finish saving the meeting",
+    "stealthOn": "Hidden from screen share",
+    "stealthOff": "Visible in screen share",
+    "stealthFailed": "Couldn't change screen-share visibility: {{error}}",
+    "captureKeyTaken": "{{key}} is in use by another app, so Capture screen into Ask is off. Choose another key in Settings > General."
+  },
+  "modelDownload": {
+    "unknownError": "Unknown error",
+    "failed": "Download failed: {{error}}"
+  },
+  "sttStatus": {
+    "error": "STT ({{party}}): {{message}}",
+    "connected": "STT: {{provider}} connected ({{party}})"
+  },
+  "transcriptEdit": {
+    "saveFailed": "Couldn't save that change. The line is as it was.",
+    "restoreFailed": "Couldn't restore the original transcript."
+  },
+  "updater": {
+    "unknownError": "Unknown error",
+    "endMeetingBody": "Your meeting will be saved, then NexQ restarts on the new version.",
+    "endMeetingTitle": "End meeting and update?",
+    "endMeetingOk": "End & update",
+    "saveFailed": "Couldn't finish saving the meeting. Update postponed.",
+    "notInstalled": "Update not installed: {{error}}"
+  },
+  "screenshot": {
+    "notAttached": "Couldn't attach the screenshot. Open Ask and try again.",
+    "captureFailed": "Couldn't capture the screen"
+  },
+  "vocabulary": {
+    "dropped": "Deepgram didn't accept your vocabulary; this meeting runs without it"
+  },
+  "export": {
+    "done": "Exported successfully",
+    "failed": "Export failed: check disk space",
+    "privateSkipped": "This meeting is kept out of AI, and your AI chats read this folder. Choose another export folder."
+  },
+  "selection": {
+    "stillTranscribing": "Those lines are still being transcribed. Try again in a moment.",
+    "generateFailed": "Couldn't generate AI response",
+    "notOnScreen": "Those lines are not on screen. Open the transcript to see them.",
+    "tooManyLines": "You can pick up to {{max}} transcript lines at a time. Clear some to add more.",
+    "tooMuchText": "That is more text than one request can carry. Pick fewer lines.",
+    "selectedLines_one": "{{count}} selected line",
+    "selectedLines_other": "{{count}} selected lines"
+  },
+  "postMeeting": {
+    "unknownError": "unknown error",
+    "exportFailed": "Couldn't save '{{title}}' to {{folder}}: {{reason}}",
+    "chooseFolder": "Choose folder",
+    "summaryFailed": "Summary couldn't be written",
+    "tryAgain": "Try again"
+  },
+  "jobs": {
+    "retranscribed": "A new transcript of \"{{title}}\" is ready. Open Versions in the meeting to compare it or use it.",
+    "imported": "Added \"{{title}}\" as a meeting"
+  },
+  "callLog": {
+    "stalled": "No response yet"
+  },
+  "meeting": {
+    "extraWorkspacesFailed": "Started without the extra workspaces: {{error}}",
+    "openSttSettings": "Open STT settings",
+    "captureFailed": "Audio capture failed: {{error}}",
+    "drainFailed": "Azure MAI Streaming could not finish draining the transcript. The meeting is still open. Press End again.",
+    "closeFailed": "The meeting could not be closed in the database. It is still open. Press End again."
+  },
+  "rag": {
+    "ollamaConnected_one": "Ollama connected: {{count}} model available",
+    "ollamaConnected_other": "Ollama connected: {{count}} models available",
+    "ollamaUnreachable": "Ollama is not reachable",
+    "ollamaConnectFailed": "Failed to connect to Ollama",
+    "indexRebuilt": "Index rebuilt successfully",
+    "indexCleared": "Index cleared",
+    "pulling": "Pulling model \"{{model}}\"…",
+    "pulled": "Model \"{{model}}\" pulled successfully",
+    "pullFailed": "Failed to pull model: {{error}}"
+  },
+  "config": {
+    "cliNotApplied": "{{agent}} settings not applied: {{error}}",
+    "aiSettingNotApplied": "Couldn't apply the AI setting: {{error}}",
+    "exportFolderUnusable": "That folder can't be used for exports"
+  },
+  "liveBriefStore": {
+    "noMeeting": "No meeting is running, so there is nothing to change.",
+    "unreadable": "The brief couldn't be read. Try again.",
+    "offUnconfirmed": "Could not confirm whether the brief is off. Check again before you rely on it.",
+    "mayStillRun": "The brief may still be running. Try turning it off again.",
+    "notRunning": "The brief is not running. {{reason}}"
+  },
+  "capture": {
+    "reconnecting": {
+      "you": "Reconnecting your microphone…",
+      "them": "Reconnecting the other side's audio…"
+    },
+    "back": {
+      "you": "Your microphone is back.",
+      "them": "The other side's audio is back."
+    },
+    "keepsSetup": "Your meeting keeps its current setup.",
+    "switchFailed": "Couldn't switch speech-to-text: {{error}}",
+    "side": {
+      "you": "You",
+      "them": "Them",
+      "room": "Room"
+    },
+    "webSpeechAdvice": "Pick a language (it applies right away) or choose another provider for {{side}}.",
+    "webSpeechStopped": "Stopped transcribing {{side}}: Web Speech can't detect the language. {{advice}}",
+    "webSpeechNotStarted": "{{side}} won't be transcribed: Web Speech can't detect the language. {{advice}}"
+  },
+  "scope": {
+    "chip": {
+      "default": "Action default",
+      "sinceLastAny": "Since last answer",
+      "sinceLastSame": "Since last same",
+      "minutes": "Last {{minutes}} min",
+      "all": "Whole meeting"
+    },
+    "hint": {
+      "sinceLastAny": "since last answer",
+      "sinceLastSame": "since last {{action}}",
+      "minutes": "last {{minutes}} min",
+      "all": "whole meeting"
+    },
+    "wholeFirstAnswer": "Whole meeting (first answer)",
+    "sinceLastAction": "Since last {{action}}",
+    "wholeFirstAction": "Whole meeting (first {{action}})"
+  },
+  "postMeetingNotice": {
+    "customServer": "your custom AI server",
+    "yourProvider": "your AI provider",
+    "both": {
+      "after": "Auto-Summary and AI titles now run after each meeting with {{provider}}.",
+      "live": "Auto-Summary and AI titles now run during and after each meeting with {{provider}}."
+    },
+    "summary": {
+      "after": "Auto-Summary now runs after each meeting with {{provider}}."
+    },
+    "titles": {
+      "after": "AI titles now run after each meeting with {{provider}}.",
+      "live": "AI titles now run during and after each meeting with {{provider}}."
+    },
+    "settings": "Settings"
+  },
+  "pills": {
+    "documents_one": "{{count}} document",
+    "documents_other": "{{count}} documents",
+    "notes_one": "{{count}} note",
+    "notes_other": "{{count}} notes",
+    "folders_one": "{{count}} folder ({{labels}})",
+    "folders_other": "{{count}} folders ({{labels}})",
+    "serverTools": "{{label}} ({{allowed}} of {{total}} tools)",
+    "knowledge": {
+      "title": "Knowledge",
+      "includesOff": "{{includes}}. Off in Settings: {{labels}}",
+      "on": "Your next answer can use these.",
+      "off": "Nothing from them is sent with your next answer."
+    },
+    "tools": {
+      "title": "Tools",
+      "on": "Your next answer can call the allowed tools.",
+      "off": "No tool server starts for your next answer."
+    },
+    "limit": {
+      "knowledgeCli": "{{agent}} reads the folders' files itself.",
+      "knowledgeSearch": "With this provider NexQ searches the folders and sends the best matching passages with your question.",
+      "tools": "Tools work with a Claude, Codex or Antigravity subscription. Switch provider in Settings to use them."
+    }
+  },
+  "reservedShortcuts": {
+    "startEnd": "Start / end meeting",
+    "switchView": "Switch between overlay and dashboard",
+    "openSettings": "Open settings",
+    "devLog": "Dev log",
+    "demoMode": "Demo mode"
+  },
+  "requestJson": {
+    "notValid": "Not valid JSON: {{reason}}",
+    "notObject": "Must be a JSON object, like {\"top_p\": 0.9}"
+  },
+  "hotkeys": {
+    "keyCantBeUsed": "That key can't be used",
+    "keyOf": "{{action}} key",
+    "names": {
+      "mode_assist": "Assist",
+      "mode_say": "What to Say",
+      "mode_shorten": "Shorten",
+      "mode_followup": "Follow-Up",
+      "mode_recap": "Recap",
+      "mode_ask": "Ask Question",
+      "bookmark": "Add bookmark",
+      "stats": "Speaker stats",
+      "bookmarks": "Bookmarks panel",
+      "mute": "Mute",
+      "notes": "Update notes now",
+      "closePanels": "Close open panels"
+    },
+    "where": {
+      "bookmark": "overlay, in a meeting",
+      "stats": "overlay, in a meeting",
+      "bookmarks": "overlay, in a meeting",
+      "mute": "overlay, in a meeting",
+      "notes": "meeting window",
+      "closePanels": "overlay"
+    },
+    "editing": {
+      "copy": "Copy",
+      "paste": "Paste",
+      "cut": "Cut",
+      "selectAll": "Select all",
+      "undo": "Undo",
+      "redo": "Redo"
+    }
+  },
+  "scenarios": {
+    "builtin": {
+      "team_meeting": {
+        "name": "Team Meeting",
+        "description": "Tracks decisions, action items, speaker attribution"
+      },
+      "lecture": {
+        "name": "Lecture",
+        "description": "Key concepts, definitions, Q&A extraction"
+      },
+      "interview": {
+        "name": "Interview",
+        "description": "Questions, responses, follow-ups"
+      },
+      "webinar": {
+        "name": "Webinar",
+        "description": "Presentation points, audience Q&A"
+      },
+      "oral_exam": {
+        "name": "Oral Exam Practice",
+        "description": "Mock oral exam: practice questions, feedback on your answers, knowledge gaps"
+      }
+    }
+  },
+  "agentFallback": {
+    "limit": "{{agent}} usage limit reached",
+    "limitUsing": "{{agent}} usage limit reached: using {{provider}}",
+    "unavailableUsing": "{{agent}} unavailable ({{reason}}): using {{provider}}"
+  }
+}

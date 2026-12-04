@@ -311,11 +311,10 @@ fn files_holding(dir: &std::path::Path, needle: &str, found: &mut Vec<std::path:
         let path = entry.path();
         if path.is_dir() {
             files_holding(&path, needle, found);
-        } else if entry.metadata().map(|m| m.len() < 400_000_000).unwrap_or(false) {
-            if std::fs::read(&path).map(|bytes| bytes.windows(needle.len()).any(|w| w == needle.as_bytes())).unwrap_or(false) {
+        } else if entry.metadata().map(|m| m.len() < 400_000_000).unwrap_or(false)
+            && std::fs::read(&path).map(|bytes| bytes.windows(needle.len()).any(|w| w == needle.as_bytes())).unwrap_or(false) {
                 found.push(path);
             }
-        }
     }
 }
 

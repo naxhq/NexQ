@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ALLOWED_IMAGE_TYPES,
-  IMAGE_TOO_LARGE,
+  imageTooLarge,
   MAX_IMAGES,
   MAX_IMAGE_BASE64_LEN,
   MAX_IMAGE_EDGE,
@@ -11,6 +11,10 @@ import {
   fitWithin,
   imageFilesFrom,
   providerReadsImages,
+  canAttachImages,
+  imageNote,
+  imageRefusal,
+  imageVision,
   imageProblem,
   prepareImage,
   previewSrc,
@@ -27,7 +31,7 @@ describe("imageProblem", () => {
   it("refuses other types, big files and a fourth image", () => {
     expect(imageProblem({ type: "image/bmp", size: 10 }, 0)).toMatch(/PNG, JPEG/);
     expect(imageProblem({ type: "application/pdf", size: 10 }, 0)).toMatch(/PNG, JPEG/);
-    expect(imageProblem({ type: "image/png", size: MAX_INPUT_BYTES + 1 }, 0)).toBe(IMAGE_TOO_LARGE);
+    expect(imageProblem({ type: "image/png", size: MAX_INPUT_BYTES + 1 }, 0)).toBe(imageTooLarge());
     // A 4K screenshot is bigger than 5 MB as a file but shrinks to fit.
     expect(imageProblem({ type: "image/png", size: 8 * 1024 * 1024 }, 0)).toBeNull();
     expect(imageProblem({ type: "image/png", size: 10 }, MAX_IMAGES)).toMatch(/up to 3/);
@@ -152,7 +156,7 @@ describe("prepareImage", () => {
 
   it("refuses an image that is still too big after shrinking", async () => {
     stubCanvas(4000, 3000, () => 4_000_000);
-    await expect(prepareImage(file(9_000_000))).rejects.toThrow(IMAGE_TOO_LARGE);
+    await expect(prepareImage(file(9_000_000))).rejects.toThrow(imageTooLarge());
   });
 
   it("refuses a file the browser can't decode", async () => {
@@ -175,10 +179,58 @@ describe("clipboardHasText", () => {
 });
 
 describe("providerReadsImages", () => {
-  it("is true only for Claude (subscription)", () => {
+  it("is true only for Claude (subscription) and OpenCode", () => {
     expect(providerReadsImages("claude_cli")).toBe(true);
-    for (const other of ["openai", "anthropic", "ollama", "groq", "custom", ""]) {
+    expect(providerReadsImages("opencode_cli")).toBe(true);
+    for (const other of ["openai", "anthropic", "ollama", "groq", "custom", "codex_cli", "antigravity_cli", ""]) {
       expect(providerReadsImages(other)).toBe(false);
     }
+  });
+});
+
+describe("images with OpenCode: the Fast model decides", () => {
+  const entry = (value: string, takes_images?: boolean) => ({
+    value,
+    resolved_model: value,
+    display_name: value,
+    description: "",
+    supports_effort: false,
+    effort_levels: [],
+    ...(takes_images === undefined ? {} : { takes_images }),
+  });
+  const state = (fast: string, catalog: ReturnType<typeof entry>[]) => ({
+    llmProvider: "opencode_cli",
+    cliAgentConfigs: { opencode_cli: { fast_model: fast } },
+    cliAgentModels: { opencode_cli: catalog },
+  });
+
+  it("reads, can't see, or unknown, from takes_images", () => {
+    expect(imageVision(state("a/x", [entry("a/x", true)]))).toBe("reads");
+    expect(imageVision(state("a/x", [entry("a/x", false)]))).toBe("blind");
+    expect(imageVision(state("a/x", [entry("a/x")]))).toBe("unknown");
+    expect(imageVision(state("a/x", [entry("b/y", false)]))).toBe("unknown");
+    expect(imageVision(state("", []))).toBe("unknown");
+    expect(imageVision({ llmProvider: "claude_cli" })).toBe("reads");
+    expect(imageVision({ llmProvider: "openai" })).toBe("blind");
+  });
+
+  it("only a model known to be blind stops an attachment", () => {
+    expect(canAttachImages(state("a/x", [entry("a/x", false)]))).toBe(false);
+    expect(canAttachImages(state("a/x", [entry("a/x", true)]))).toBe(true);
+    expect(canAttachImages(state("a/x", []))).toBe(true);
+    expect(canAttachImages({ llmProvider: "openai" })).toBe(false);
+  });
+
+  it("says why, in the plain words", () => {
+    expect(imageRefusal(state("a/x", [entry("a/x", false)]))).toBe("This model can't see images. Pick another model in Settings > LLM Providers.");
+    expect(imageRefusal({ llmProvider: "openai" })).toMatch(/Claude \(subscription\) or OpenCode/);
+    expect(imageRefusal(state("a/x", [entry("a/x", true)]))).toBeNull();
+  });
+
+  it("notes that OpenCode drops images for a text-only model, only when it is not known", () => {
+    expect(imageNote(state("a/x", [entry("a/x")]))).toEqual({ tone: "info", text: "OpenCode leaves images out when its model is text only." });
+    expect(imageNote(state("a/x", [entry("a/x", true)]))).toBeNull();
+    expect(imageNote(state("a/x", [entry("a/x", false)]))?.tone).toBe("warning");
+    expect(imageNote({ llmProvider: "claude_cli" })).toBeNull();
   });
 });

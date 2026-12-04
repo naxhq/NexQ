@@ -27,6 +27,7 @@ use tokio::sync::mpsc;
 
 use crate::audio::AudioChunk;
 use crate::stt::provider::{STTProvider, STTProviderType, TranscriptResult};
+use crate::user_error::UserError;
 
 /// Sample rate expected by the audio pipeline (16 kHz mono).
 const SAMPLE_RATE: u32 = 16000;
@@ -159,6 +160,12 @@ pub struct GroqWhisperSTT {
     accumulator_tx: Option<mpsc::Sender<AccumulatorMsg>>,
 }
 
+impl Default for GroqWhisperSTT {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl GroqWhisperSTT {
     pub fn new() -> Self {
         Self {
@@ -284,7 +291,7 @@ impl GroqWhisperSTT {
             .trim()
             .trim_end_matches(|c: char| ".!?,…".contains(c))
             .trim();
-        HALLUCINATION_PHRASES.iter().any(|&p| trimmed == p)
+        HALLUCINATION_PHRASES.contains(&trimmed)
     }
 
     /// Encode accumulated PCM i16 samples as a WAV byte buffer (16-bit mono 16 kHz).
@@ -482,7 +489,7 @@ impl STTProvider for GroqWhisperSTT {
 
         if self.api_key.is_empty() {
             self.emit_debug("error", "API key not configured — cannot start");
-            return Err("Groq API key not configured".into());
+            return Err(UserError::new("stt.keyMissing").with("provider", "Groq").into());
         }
 
         let config = self.current_config();
@@ -619,7 +626,7 @@ impl STTProvider for GroqWhisperSTT {
         if self.chunks_fed == 1 {
             self.emit_debug("info", "First audio chunk received");
         }
-        if self.chunks_fed % 500 == 0 {
+        if self.chunks_fed.is_multiple_of(500) {
             let config = self.current_config();
             let buf_secs = self.audio_buffer.len() as f32 / SAMPLE_RATE as f32;
             self.emit_debug(
@@ -823,7 +830,7 @@ impl STTProvider for GroqWhisperSTT {
 
     async fn test_connection(&self) -> Result<bool, Box<dyn std::error::Error + Send + Sync>> {
         if self.api_key.is_empty() {
-            return Err("No API key configured".into());
+            return Err(UserError::new("stt.keyMissing").with("provider", "Groq").into());
         }
 
         log::info!("GroqWhisperSTT: Testing connection...");

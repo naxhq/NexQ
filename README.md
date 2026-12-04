@@ -64,7 +64,7 @@ It transcribes both sides of a call live and answers from your own notes, with l
 - **Answers in the moment.** Questions are caught as they are asked. Press one key, or turn on Auto-Answer, and the answer streams in, grounded in your notes, slides or other files.
 - **A workspace for each piece of work.** Keep a client's meetings, files, notes and memory together and apart from everything else. Ask across all of it afterwards, with sources.
 - **Yours to run.** Free, MIT licensed, no account and no usage caps. No bot joins your call. Use fully offline engines or the cloud providers you pick.
-- **Bring your own models.** 12 speech-to-text engines and 10 LLM providers, including your existing Claude or ChatGPT subscription.
+- **Bring your own models.** 13 speech-to-text engines and 10 LLM providers, including your existing Claude or ChatGPT subscription.
 - **Private notes while you present.** Hide from screen share (off by default) leaves the overlay out of screen shares and recordings, and off the taskbar or Dock. See [Use it responsibly](#use-it-responsibly).
 
 ## What's new in 3.0
@@ -113,7 +113,7 @@ The first launch opens a short setup. You can skip it; everything below is also 
 
 NexQ updates itself in the background and installs when you quit, never in the middle of a meeting. Updates are signed (Ed25519).
 
-Guides: [Getting started](docs/user-guide/getting-started.md) · [Workspaces](docs/user-guide/workspaces.md) · [Workspace chat](docs/user-guide/workspace-chat.md) · [Talking points](docs/user-guide/talking-points.md) · [Live notes and the brief](docs/user-guide/live-notes-and-brief.md) · [Memory](docs/user-guide/memory.md) · [The Library](docs/user-guide/library.md) · [Meeting window layout](docs/user-guide/meeting-layout.md) · [Choosing providers](docs/user-guide/ai-providers.md) · [Audio setup](docs/user-guide/audio-setup.md) · [Vocabulary](docs/user-guide/vocabulary.md) · [Use NexQ in other AI apps](docs/user-guide/other-ai-apps.md) · [Interview copilot](docs/user-guide/interview-copilot.md) · [Lecture assistant](docs/user-guide/lecture-assistant.md) · [Meeting detection](docs/user-guide/meeting-detection.md) · [Add a meeting from a recording](docs/user-guide/import-recordings.md) · [Edit transcripts](docs/user-guide/edit-transcripts.md) · [Transcript versions and compare](docs/user-guide/transcript-versions.md) · [Stats](docs/user-guide/stats.md) · [Claude subscription](docs/user-guide/claude-subscription.md) · [Configuration](docs/user-guide/configuration.md) · [Troubleshooting](docs/user-guide/troubleshooting.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+Guides: [Getting started](docs/user-guide/getting-started.md) · [Workspaces](docs/user-guide/workspaces.md) · [Workspace chat](docs/user-guide/workspace-chat.md) · [Talking points](docs/user-guide/talking-points.md) · [Live notes and the brief](docs/user-guide/live-notes-and-brief.md) · [Memory](docs/user-guide/memory.md) · [The Library](docs/user-guide/library.md) · [Meeting window layout](docs/user-guide/meeting-layout.md) · [Choosing providers](docs/user-guide/ai-providers.md) · [Audio setup](docs/user-guide/audio-setup.md) · [Vocabulary](docs/user-guide/vocabulary.md) · [Connect AI apps](docs/user-guide/other-ai-apps.md) · [Calendar](docs/user-guide/calendar.md) · [Interview copilot](docs/user-guide/interview-copilot.md) · [Lecture assistant](docs/user-guide/lecture-assistant.md) · [Meeting detection](docs/user-guide/meeting-detection.md) · [Add a meeting from a recording](docs/user-guide/import-recordings.md) · [Edit transcripts](docs/user-guide/edit-transcripts.md) · [Transcript versions and compare](docs/user-guide/transcript-versions.md) · [Stats](docs/user-guide/stats.md) · [Claude subscription](docs/user-guide/claude-subscription.md) · [Configuration](docs/user-guide/configuration.md) · [Troubleshooting](docs/user-guide/troubleshooting.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 How-to: [Workspaces for clients and projects](https://getnexq.com/guides/workspaces-for-clients-and-projects/) · [Ask across your meetings](https://getnexq.com/guides/workspace-chat-with-sources/) · [Talking points that follow your voice](https://getnexq.com/guides/talking-points-that-follow-your-voice/) · [Live notes and the brief](https://getnexq.com/guides/live-notes-and-meeting-brief/) · [Memory](https://getnexq.com/guides/meeting-memory/) · [The Library, Knowledge and Tools](https://getnexq.com/guides/library-knowledge-and-tools/) · [Transcribe both sides of a call](https://getnexq.com/guides/transcribe-both-sides-of-a-call/) · [Local transcription on Windows](https://getnexq.com/guides/local-call-transcription-windows/) · [Transcribe calls on a Mac](https://getnexq.com/guides/transcribe-calls-on-a-mac/) · [Ollama or LM Studio in a call](https://getnexq.com/guides/ollama-lm-studio-meeting-assistant/) · [Your own Whisper server](https://getnexq.com/guides/own-whisper-server/) · [Translate a call live](https://getnexq.com/guides/live-call-translation/) · [NexQ next to Meetily, anarlog, Otter and Granola](https://getnexq.com/guides/open-source-otter-granola-alternative/)
 
@@ -146,9 +146,10 @@ How-to: [Workspaces for clients and projects](https://getnexq.com/guides/workspa
 
 ### Your AI
 
-- 12 speech-to-text engines, 10 LLM providers and 5 translation providers. Run everything on your PC, or use your own keys.
+- 13 speech-to-text engines, 10 LLM providers and 5 translation providers. Run everything on your PC, or use your own keys.
 - Use your **Claude** or **ChatGPT (Codex)** subscription with no API key (beta), including personal sources: notes folders and MCP servers.
 - Thinking control per provider, and an AI Call Log with every prompt, latency and token count.
+- **Your language.** NexQ's screens are in English, German, Spanish, French, Brazilian Portuguese, Simplified Chinese and Japanese. The six translations are marked Preview. Pick one in **Settings > General > Language**, and add your own by following [Adding a language](docs/contributing-translations.md).
 
 ### Privacy
 
@@ -227,7 +228,7 @@ Audio is captured on your machine. What leaves it depends on the engines you pic
 
 | | Runs on your device | Cloud |
 |---|---|---|
-| **Speech-to-text (12)** | Parakeet TDT, Sherpa-ONNX, ORT Streaming, Whisper.cpp (Files only on most PCs, except Tiny) | Deepgram, Groq Whisper, Whisper API, Azure Speech, Azure MAI Streaming (public preview), Cartesia, Web Speech (no key, mic only), Windows Speech (no key, Windows, mic only) |
+| **Speech-to-text (13)** | Parakeet TDT, Sherpa-ONNX, ORT Streaming, GigaAM (Russian and English), Whisper.cpp (Files only on most PCs, except Tiny) | Deepgram, Groq Whisper, Whisper API, Azure Speech, Azure MAI Streaming (public preview), Cartesia, Web Speech (no key, mic only), Windows Speech (no key, Windows, mic only) |
 | **LLM (10)** | Ollama, LM Studio | OpenAI, Anthropic, Google Gemini, Groq, OpenRouter, any custom endpoint, and, with no API key (beta): Claude through your Pro or Max plan (Claude Code CLI), Codex through your ChatGPT plan |
 | **Translation (5)** | OPUS-MT (offline) | DeepL, Google, Microsoft, or any LLM you configured |
 
@@ -261,7 +262,7 @@ Details: [The Library](docs/user-guide/library.md) and the [Claude subscription 
 - **Nothing leaves your machine unless you use a cloud provider.** The defaults are: Web Speech for your mic and Deepgram for the other side. A local speech engine on both sides plus a local LLM works offline.
 - **Your data stays on disk you control.** Meetings, transcripts, recordings, models, memory and the search indexes live in the app data folder (`%APPDATA%\com.nexq.app` on Windows, `~/Library/Application Support/com.nexq.app` on macOS).
 - **Workspaces keep material apart.** A meeting or chat reads only its own workspace, plus General or workspaces you chose to also use. **Keep separate** makes a workspace unusable by any other. Other workspaces' meetings and chats are never included.
-- **Searching happens on your PC.** Indexing your files and meetings for the workspace chat and the brief sends nothing anywhere. The one exception is **Prepare recaps with AI**, which is off by default and sends one meeting's transcript at a time to a model.
+- **Searching happens on your PC.** Indexing your files and meetings for the workspace chat and the brief sends nothing anywhere. The one exception is **Write a summary after each meeting**, which sends one meeting's transcript to your model when the meeting ends (never for a meeting you keep out of AI, and you can switch it off).
 - **Live notes, the brief and memory suggestions** use the model you pick for them, so the transcript goes to that provider. With Ollama or LM Studio on your PC it stays there. Live notes and the brief are off until you turn them on.
 - **Secrets go to the OS credential store.** Windows Credential Manager or the macOS Keychain.
 - **No telemetry or analytics.** Besides the providers you configure and the models you download, NexQ only contacts GitHub, to check for signed updates and show release notes.
@@ -335,7 +336,7 @@ Setup details, debugging and logs are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.
 
 ## Contributing
 
-Bug reports, docs, translations, new providers and macOS testing are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and look for [`good first issue`](https://github.com/naxhq/NexQ/labels/good%20first%20issue) and [`help wanted`](https://github.com/naxhq/NexQ/labels/help%20wanted). Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Ideas and priorities live in [feature requests](https://github.com/naxhq/NexQ/issues/new?template=feature_request.yml) and [Discussions](https://github.com/naxhq/NexQ/discussions).
+Bug reports, docs, [translations](docs/contributing-translations.md), new providers and macOS testing are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and look for [`good first issue`](https://github.com/naxhq/NexQ/labels/good%20first%20issue) and [`help wanted`](https://github.com/naxhq/NexQ/labels/help%20wanted). Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Ideas and priorities live in [feature requests](https://github.com/naxhq/NexQ/issues/new?template=feature_request.yml) and [Discussions](https://github.com/naxhq/NexQ/discussions).
 
 ## Community and support
 

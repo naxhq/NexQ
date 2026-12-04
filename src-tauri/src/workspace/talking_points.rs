@@ -1,6 +1,7 @@
 //! Talking points: the user's own formatted notes, their "this meeting only"
 //! edits and what was said per meeting. No AI here.
 
+use crate::user_error::UserError;
 use rusqlite::{params, Connection, OptionalExtension, Row};
 use serde_json::Value;
 
@@ -11,10 +12,6 @@ use super::types::{
 };
 
 const COLUMNS: &str = "id, workspace_id, title, doc_json, markdown, plain_text, in_context, sort, created_at, updated_at";
-
-fn err(what: &str, e: rusqlite::Error) -> String {
-    format!("{what}: {e}")
-}
 
 fn read_point(row: &Row<'_>) -> rusqlite::Result<TalkingPoint> {
     let doc: String = row.get(3)?;
@@ -60,19 +57,19 @@ pub fn plain_text_of_doc(doc: &Value) -> String {
 }
 
 /// The talking points of a workspace in the user's order.
-pub fn list_talking_points(conn: &Connection, workspace_id: &str) -> Result<Vec<TalkingPoint>, String> {
+pub fn list_talking_points(conn: &Connection, workspace_id: &str) -> Result<Vec<TalkingPoint>, UserError> {
     let mut stmt = conn
         .prepare(&format!("SELECT {COLUMNS} FROM talking_points WHERE workspace_id = ?1 ORDER BY sort, created_at"))
-        .map_err(|e| err("Couldn't read the talking points", e))?;
-    let rows = stmt.query_map(params![workspace_id], read_point).map_err(|e| err("Couldn't read the talking points", e))?;
-    rows.collect::<Result<Vec<_>, _>>().map_err(|e| err("Couldn't read the talking points", e))
+        .map_err(UserError::db_read)?;
+    let rows = stmt.query_map(params![workspace_id], read_point).map_err(UserError::db_read)?;
+    rows.collect::<Result<Vec<_>, _>>().map_err(UserError::db_read)
 }
 
 /// One talking point.
-pub fn get_talking_point(conn: &Connection, id: &str) -> Result<Option<TalkingPoint>, String> {
+pub fn get_talking_point(conn: &Connection, id: &str) -> Result<Option<TalkingPoint>, UserError> {
     conn.query_row(&format!("SELECT {COLUMNS} FROM talking_points WHERE id = ?1"), params![id], read_point)
         .optional()
-        .map_err(|e| err("Couldn't read the talking point", e))
+        .map_err(UserError::db_read)
 }
 
 fn plain_from(doc_json: &str) -> String {
@@ -87,7 +84,7 @@ fn insert_point(
     markdown: &str,
     plain_text: &str,
     in_context: bool,
-) -> Result<TalkingPoint, String> {
+) -> Result<TalkingPoint, UserError> {
     get_workspace(conn, workspace_id)?;
     // A person's own note is stored exactly as typed (joiners, spacing and all). Hidden characters are taken out where text
     // enters a prompt (`prompt_data`) and on paste from outside in the editor, never when saving.
@@ -101,9 +98,9 @@ fn insert_point(
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9)",
         params![id, workspace_id, title, doc_json, markdown, plain_text, in_context, sort, now],
     )
-    .map_err(|e| err("Couldn't create the talking point", e))?;
+    .map_err(UserError::db_write)?;
     touch(conn, workspace_id);
-    get_talking_point(conn, &id)?.ok_or_else(|| "The talking point was not saved".to_string())
+    get_talking_point(conn, &id)?.ok_or_else(|| UserError::new("workspace.pointNotSaved"))
 }
 
 /// Creates a talking point with a new id, its content and "use as AI context"
@@ -113,7 +110,7 @@ pub fn create_talking_point(
     workspace_id: &str,
     title: Option<String>,
     content: TalkingContent,
-) -> Result<TalkingPoint, String> {
+) -> Result<TalkingPoint, UserError> {
     let doc = content.doc_json.filter(|d| !d.trim().is_empty()).unwrap_or_else(|| "{}".to_string());
     let plain = content.plain_text.unwrap_or_else(|| plain_from(&doc));
     insert_point(
@@ -138,8 +135,8 @@ pub fn patch_talking_point(
     id: &str,
     patch: TalkingPointPatch,
     expected_updated_at: Option<i64>,
-) -> Result<TalkingPoint, String> {
-    let point = get_talking_point(conn, id)?.ok_or_else(|| NOT_FOUND.to_string())?;
+) -> Result<TalkingPoint, UserError> {
+    let point = get_talking_point(conn, id)?.ok_or_else(|| UserError::from(NOT_FOUND))?;
     let content_changes = patch.title.is_some()
         || patch.doc_json.is_some()
         || patch.markdown.is_some()
@@ -147,7 +144,7 @@ pub fn patch_talking_point(
     // A change to the writing must say which version it was made from: without a revision it could overwrite
     // a save from another window without anyone being told, so it is refused like a stale one.
     if content_changes && expected_updated_at != Some(point.updated_at) {
-        return Err(CONFLICT.to_string());
+        return Err(UserError::from(CONFLICT));
     }
     let doc = patch.doc_json.clone().filter(|d| !d.trim().is_empty()).unwrap_or(point.doc_json.clone());
     let plain = match (&patch.plain_text, &patch.doc_json) {
@@ -170,34 +167,34 @@ pub fn patch_talking_point(
             if content_changes { now_ms().max(point.updated_at + 1) } else { point.updated_at }
         ],
     )
-    .map_err(|e| err("Couldn't save the talking point", e))?;
+    .map_err(UserError::db_write)?;
     touch(conn, &point.workspace_id);
-    get_talking_point(conn, id)?.ok_or_else(|| NOT_FOUND.to_string())
+    get_talking_point(conn, id)?.ok_or_else(|| UserError::from(NOT_FOUND))
 }
 
 /// Deletes a talking point with its per-meeting edits and progress.
-pub fn delete_talking_point(conn: &Connection, id: &str) -> Result<(), String> {
-    let tx = crate::db::immediate_tx(conn).map_err(|e| err("Couldn't delete", e))?;
+pub fn delete_talking_point(conn: &Connection, id: &str) -> Result<(), UserError> {
+    let tx = crate::db::immediate_tx(conn).map_err(UserError::db_write)?;
     for sql in [
         "DELETE FROM talking_point_edits WHERE point_id = ?1",
         "DELETE FROM talking_point_progress WHERE point_id = ?1",
         "DELETE FROM talking_points WHERE id = ?1",
     ] {
-        tx.execute(sql, params![id]).map_err(|e| err("Couldn't delete the talking point", e))?;
+        tx.execute(sql, params![id]).map_err(UserError::db_write)?;
     }
-    super::purge::purge_search_rows(&tx, "talking_point", id)?;
-    tx.commit().map_err(|e| err("Couldn't delete the talking point", e))
+    super::purge::purge_search_rows(&tx, "talking_point", id).map_err(UserError::db_write)?;
+    tx.commit().map_err(UserError::db_write)
 }
 
 /// A copy of a point in another workspace (or the same one).
-pub fn copy_talking_point(conn: &Connection, id: &str, workspace_id: &str) -> Result<TalkingPoint, String> {
-    let source = get_talking_point(conn, id)?.ok_or_else(|| "This talking point no longer exists".to_string())?;
+pub fn copy_talking_point(conn: &Connection, id: &str, workspace_id: &str) -> Result<TalkingPoint, UserError> {
+    let source = get_talking_point(conn, id)?.ok_or_else(|| UserError::new("workspace.pointGone"))?;
     insert_point(conn, workspace_id, &source.title, &source.doc_json, &source.markdown, &source.plain_text, source.in_context)
 }
 
 /// Puts a workspace's points in the order of `ids`.
-pub fn reorder_talking_points(conn: &Connection, workspace_id: &str, ids: &[String]) -> Result<(), String> {
-    let tx = crate::db::immediate_tx(conn).map_err(|e| err("Couldn't reorder", e))?;
+pub fn reorder_talking_points(conn: &Connection, workspace_id: &str, ids: &[String]) -> Result<(), UserError> {
+    let tx = crate::db::immediate_tx(conn).map_err(UserError::db_write)?;
     let mut order = ids.to_vec();
     for point in list_talking_points(&tx, workspace_id)? {
         if !order.contains(&point.id) {
@@ -206,13 +203,13 @@ pub fn reorder_talking_points(conn: &Connection, workspace_id: &str, ids: &[Stri
     }
     for (index, id) in order.iter().enumerate() {
         tx.execute("UPDATE talking_points SET sort = ?3 WHERE id = ?1 AND workspace_id = ?2", params![id, workspace_id, index as i64])
-            .map_err(|e| err("Couldn't reorder", e))?;
+            .map_err(UserError::db_write)?;
     }
-    tx.commit().map_err(|e| err("Couldn't reorder", e))
+    tx.commit().map_err(UserError::db_write)
 }
 
 /// Copies every point of `from` into `to` (cloning a workspace).
-pub fn copy_all(conn: &Connection, from: &str, to: &str) -> Result<(), String> {
+pub fn copy_all(conn: &Connection, from: &str, to: &str) -> Result<(), UserError> {
     for point in list_talking_points(conn, from)? {
         copy_talking_point(conn, &point.id, to)?;
     }
@@ -220,23 +217,23 @@ pub fn copy_all(conn: &Connection, from: &str, to: &str) -> Result<(), String> {
 }
 
 /// Moves every point of `from` to `to` (deleting a workspace with "move").
-pub fn move_all(conn: &Connection, from: &str, to: &str) -> Result<(), String> {
+pub fn move_all(conn: &Connection, from: &str, to: &str) -> Result<(), UserError> {
     conn.execute("UPDATE talking_points SET workspace_id = ?2 WHERE workspace_id = ?1", params![from, to])
         .map(|_| ())
-        .map_err(|e| err("Couldn't move the talking points", e))
+        .map_err(UserError::db_write)
 }
 
 /// Deletes every point of a workspace with its edits and progress.
-pub fn delete_all(conn: &Connection, workspace_id: &str) -> Result<(), String> {
+pub fn delete_all(conn: &Connection, workspace_id: &str) -> Result<(), UserError> {
     for point in list_talking_points(conn, workspace_id)? {
-        super::purge::purge_search_rows(conn, "talking_point", &point.id)?;
+        super::purge::purge_search_rows(conn, "talking_point", &point.id).map_err(UserError::db_write)?;
     }
     for sql in [
         "DELETE FROM talking_point_edits WHERE point_id IN (SELECT id FROM talking_points WHERE workspace_id = ?1)",
         "DELETE FROM talking_point_progress WHERE point_id IN (SELECT id FROM talking_points WHERE workspace_id = ?1)",
         "DELETE FROM talking_points WHERE workspace_id = ?1",
     ] {
-        conn.execute(sql, params![workspace_id]).map_err(|e| err("Couldn't delete the talking points", e))?;
+        conn.execute(sql, params![workspace_id]).map_err(UserError::db_write)?;
     }
     Ok(())
 }
@@ -244,7 +241,7 @@ pub fn delete_all(conn: &Connection, workspace_id: &str) -> Result<(), String> {
 // ── Per meeting ──────────────────────────────────────────────────────────────
 
 /// What was said of a point in a meeting; None when nothing was saved.
-pub fn get_point_progress(conn: &Connection, meeting_id: &str, point_id: &str) -> Result<Option<PointProgress>, String> {
+pub fn get_point_progress(conn: &Connection, meeting_id: &str, point_id: &str) -> Result<Option<PointProgress>, UserError> {
     let said: Option<String> = conn
         .query_row(
             "SELECT said_json FROM talking_point_progress WHERE meeting_id = ?1 AND point_id = ?2",
@@ -252,7 +249,7 @@ pub fn get_point_progress(conn: &Connection, meeting_id: &str, point_id: &str) -
             |row| row.get(0),
         )
         .optional()
-        .map_err(|e| err("Couldn't read the progress", e))?;
+        .map_err(UserError::db_read)?;
     Ok(said.map(|text| PointProgress {
         meeting_id: meeting_id.to_string(),
         point_id: point_id.to_string(),
@@ -261,30 +258,30 @@ pub fn get_point_progress(conn: &Connection, meeting_id: &str, point_id: &str) -
 }
 
 /// Saves what was said of a point in a meeting.
-pub fn save_point_progress(conn: &Connection, meeting_id: &str, point_id: &str, said: &[PointSaid]) -> Result<(), String> {
-    let text = serde_json::to_string(said).map_err(|e| e.to_string())?;
+pub fn save_point_progress(conn: &Connection, meeting_id: &str, point_id: &str, said: &[PointSaid]) -> Result<(), UserError> {
+    let text = serde_json::to_string(said).map_err(UserError::internal)?;
     conn.execute(
         "INSERT INTO talking_point_progress (meeting_id, point_id, said_json) VALUES (?1, ?2, ?3)
          ON CONFLICT(meeting_id, point_id) DO UPDATE SET said_json = excluded.said_json",
         params![meeting_id, point_id, text],
     )
     .map(|_| ())
-    .map_err(|e| err("Couldn't save the progress", e))
+    .map_err(UserError::db_write)
 }
 
 /// The "this meeting only" version of a point (TipTap JSON text), if the user made one.
-pub fn get_meeting_point_edit(conn: &Connection, meeting_id: &str, point_id: &str) -> Result<Option<String>, String> {
+pub fn get_meeting_point_edit(conn: &Connection, meeting_id: &str, point_id: &str) -> Result<Option<String>, UserError> {
     conn.query_row(
         "SELECT doc_json FROM talking_point_edits WHERE meeting_id = ?1 AND point_id = ?2",
         params![meeting_id, point_id],
         |row| row.get(0),
     )
     .optional()
-    .map_err(|e| err("Couldn't read the edit", e))
+    .map_err(UserError::db_read)
 }
 
 /// Saves the "this meeting only" version of a point; `None` goes back to the saved one.
-pub fn save_meeting_point_edit(conn: &Connection, meeting_id: &str, point_id: &str, doc: Option<&str>) -> Result<(), String> {
+pub fn save_meeting_point_edit(conn: &Connection, meeting_id: &str, point_id: &str, doc: Option<&str>) -> Result<(), UserError> {
     match doc {
         Some(doc) => conn.execute(
             "INSERT INTO talking_point_edits (meeting_id, point_id, doc_json) VALUES (?1, ?2, ?3)
@@ -297,7 +294,7 @@ pub fn save_meeting_point_edit(conn: &Connection, meeting_id: &str, point_id: &s
         ),
     }
     .map(|_| ())
-    .map_err(|e| err("Couldn't save the edit", e))
+    .map_err(UserError::db_write)
 }
 
 /// A talking point as the AI gets it: its title and plain text.
@@ -309,7 +306,7 @@ pub struct PointText {
 
 /// The plain text of the scope's context-flagged talking points, using the
 /// meeting's own edit of a point where there is one.
-pub fn context_texts(conn: &Connection, meeting_id: Option<&str>, scope: &EffectiveScope) -> Result<Vec<PointText>, String> {
+pub fn context_texts(conn: &Connection, meeting_id: Option<&str>, scope: &EffectiveScope) -> Result<Vec<PointText>, UserError> {
     let mut out = Vec::new();
     for id in &scope.talking_point_ids {
         let Some(point) = get_talking_point(conn, id)? else { continue };
@@ -451,12 +448,12 @@ mod tests {
         let point = make(&conn, &a, "T", "base", true);
         let body = |t: &str| TalkingPointPatch { doc_json: Some(doc(t).to_string()), ..Default::default() };
         // no revision at all: refused, the stored note is untouched
-        assert_eq!(patch_talking_point(&conn, &point.id, body("blind overwrite"), None), Err(CONFLICT.to_string()));
+        assert_eq!(patch_talking_point(&conn, &point.id, body("blind overwrite"), None), Err(UserError::from(CONFLICT)));
         assert!(!get_talking_point(&conn, &point.id).unwrap().unwrap().plain_text.contains("blind"));
         // another window saves first
         let theirs = patch_talking_point(&conn, &point.id, body("their edit"), Some(point.updated_at)).unwrap();
         // a save made from the version before theirs is refused too
-        assert_eq!(patch_talking_point(&conn, &point.id, body("my edit from the old version"), Some(point.updated_at)), Err(CONFLICT.to_string()));
+        assert_eq!(patch_talking_point(&conn, &point.id, body("my edit from the old version"), Some(point.updated_at)), Err(UserError::from(CONFLICT)));
         assert!(get_talking_point(&conn, &point.id).unwrap().unwrap().plain_text.contains("their edit"));
         // from their version it goes through
         assert!(patch_talking_point(&conn, &point.id, body("merged"), Some(theirs.updated_at)).is_ok());
@@ -471,9 +468,9 @@ mod tests {
         let point = make(&conn, &a, "Gone", "text", true);
         delete_talking_point(&conn, &point.id).unwrap();
         let late = patch_talking_point(&conn, &point.id, TalkingPointPatch { title: Some("x".into()), ..Default::default() }, None);
-        assert_eq!(late, Err("not_found".to_string()));
+        assert_eq!(late, Err(UserError::from("not_found")));
         assert!(get_talking_point(&conn, &point.id).unwrap().is_none());
-        assert_eq!(patch_talking_point(&conn, "never-existed", TalkingPointPatch::default(), None), Err("not_found".to_string()));
+        assert_eq!(patch_talking_point(&conn, "never-existed", TalkingPointPatch::default(), None), Err(UserError::from("not_found")));
     }
 
     #[test]
@@ -484,7 +481,7 @@ mod tests {
         let newer = patch_talking_point(&conn, &point.id, TalkingPointPatch { markdown: Some("v2".into()), ..Default::default() }, Some(point.updated_at)).unwrap();
         // A second writer still holding the first version.
         let stale = patch_talking_point(&conn, &point.id, TalkingPointPatch { markdown: Some("v3".into()), ..Default::default() }, Some(point.updated_at));
-        assert_eq!(stale, Err("conflict".to_string()));
+        assert_eq!(stale, Err(UserError::from("conflict")));
         assert_eq!(get_talking_point(&conn, &point.id).unwrap().unwrap().markdown, "v2");
         // in_context changes only when present, never conflicts, and leaves the version.
         let toggled = patch_talking_point(&conn, &point.id, TalkingPointPatch { in_context: Some(false), ..Default::default() }, Some(point.updated_at)).unwrap();

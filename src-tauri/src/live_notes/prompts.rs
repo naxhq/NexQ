@@ -149,6 +149,6 @@ mod tests {
 
     #[test]
     fn versions_exist() {
-        assert!(NOTES_PROMPT_VERSION >= 1 && NOTES_SCHEMA_VERSION >= 1);
+        const { assert!(NOTES_PROMPT_VERSION >= 1 && NOTES_SCHEMA_VERSION >= 1) };
     }
 }

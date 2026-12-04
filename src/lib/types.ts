@@ -3,6 +3,8 @@
 // All types mirror Rust structs. Other sub-PRDs IMPORT from here only.
 // ============================================================================
 
+import type { Notice } from "./codedText";
+
 // == AUDIO TYPES ==
 
 export type AudioSource = "Mic" | "System" | "SystemReference" | "Room";
@@ -102,6 +104,9 @@ export interface Meeting {
   workspace_id?: string;
   /** Only in the answer of `start_meeting`, when the meeting was filed somewhere other than asked. */
   workspace_notice?: string;
+  /** The code of `workspace_notice` in the "backend" catalog and its values. */
+  workspace_notice_code?: string;
+  workspace_notice_params?: Record<string, unknown>;
   speakers?: SpeakerIdentity[];
   bookmarks?: MeetingBookmark[];
   topic_sections?: TopicSection[];
@@ -111,6 +116,8 @@ export interface Meeting {
   recording_layout?: RecordingLayout;
   /** Pinned with "Keep": retention never removes or trims it. Sent only when true. */
   keep_forever?: boolean;
+  /** Kept out of AI: never sent to any model (chats, summaries, suggestions, other AI apps). Sent only when true. */
+  ai_private?: boolean;
   /** Set when retention deleted the transcript ("Transcript removed after 1 month"). */
   transcript_removed_note?: string;
   /** Set when retention moved the recording to the trash ("Recording removed after 1 week"). */
@@ -189,10 +196,10 @@ export interface MeetingSummary {
   /** Home workspace ("general" when absent). */
   workspace_id?: string;
   speaker_count?: number;
-  /** An AI-written recap exists (workspace meeting lists only). */
-  has_recap?: boolean;
   /** Pinned with "Keep" (sent only when true). */
   keep_forever?: boolean;
+  /** Kept out of AI: never sent to any model (sent only when true). */
+  ai_private?: boolean;
 }
 
 // == SPEAKER TYPES ==
@@ -498,6 +505,11 @@ export interface ClaudeModelInfo {
   effort_levels: string[];
   /** The effort the model uses when none is asked for (Codex reports one); absent otherwise. */
   default_effort?: string;
+  /**
+   * Whether the model reads images, when the agent says so (OpenCode reports it per model).
+   * Absent: the agent does not say, so an image is sent anyway.
+   */
+  takes_images?: boolean;
 }
 
 /** Mirrors Rust `AgentFallbackPayload` (payload of `agent_fallback`). */
@@ -556,6 +568,9 @@ export interface AgentSessionStatus {
    * so its tools aren't available"). `null` when all is in.
    */
   sources_notice: string | null;
+  /** The code and values of `sources_notice` (a key of the backend catalog), so it shows in the user's language. */
+  sources_notice_code?: string | null;
+  sources_notice_params?: Record<string, unknown> | null;
   /** Cumulative usage of the whole scope (all tiers). */
   usage: SessionUsage;
 }
@@ -573,13 +588,27 @@ export interface DeepgramConfig {
   /** Endpointing silence threshold in ms (10–5000). null = disabled. */
   endpointing: number | null;
   punctuate: boolean;
-  /** Tell remote speakers apart (diarization; only on the remote party / room audio, never the You mic). */
+  /**
+   * Tell remote speakers apart (diarization; only on the remote party / room audio, never the You mic).
+   * Derived from `SpeakersSetting` (lib/speakers.ts) and set only through it: on when speakers are on
+   * and not "only on this PC".
+   */
   diarize: boolean;
   profanity_filter: boolean;
   numerals: boolean;
   dictation: boolean;
   vad_events: boolean;
   keyterms: string[];
+}
+
+/**
+ * Telling the people on the other side apart (Settings > Audio & Devices > Speakers). Names voices on
+ * Them / the Room as Speaker 1, 2, ...; You is always You. Off by default.
+ */
+export interface SpeakersSetting {
+  enabled: boolean;
+  /** "Only on this PC": never ask an online service (Deepgram gets diarize=false). Default is "Best available". */
+  localOnly: boolean;
 }
 
 // == GROQ CONFIG ==
@@ -612,6 +641,7 @@ export type STTProviderType =
   | "groq_whisper"
   | "cartesia"
   | "web_speech"
+  | "gigaam"
   | "sherpa_onnx"
   | "ort_streaming"
   | "windows_native"
@@ -619,7 +649,7 @@ export type STTProviderType =
 
 // == LOCAL STT ENGINE TYPES ==
 
-export type LocalSTTEngine = "whisper_cpp" | "sherpa_onnx" | "ort_streaming" | "parakeet_tdt" | "moonshine";
+export type LocalSTTEngine = "gigaam" | "whisper_cpp" | "sherpa_onnx" | "ort_streaming" | "parakeet_tdt" | "moonshine";
 
 export interface LocalSTTModelInfo {
   id: string;
@@ -720,6 +750,15 @@ export interface WhisperDualPassConfig {
   pauseSecs: number;
 }
 
+/** The speaker model behind "Tell speakers apart on this PC" (mirrors SpeakerModelStatus in Rust). */
+export interface SpeakerModelStatus {
+  engine: string;
+  model_id: string;
+  display_name: string;
+  size_bytes: number;
+  downloaded: boolean;
+}
+
 export interface ModelDownloadProgress {
   engine: string;
   model_id: string;
@@ -727,6 +766,10 @@ export interface ModelDownloadProgress {
   total_bytes: number;
   percent: number;
   status: "downloading" | "verifying" | "extracting" | "complete" | "error" | "cancelled";
+  /** Why a download failed (status "error"): the English text, its code in backend.json and the values. */
+  message?: string;
+  code?: string;
+  params?: Record<string, unknown>;
 }
 
 export interface STTProviderConfig {
@@ -746,6 +789,8 @@ export interface PartyAudioConfig {
   is_input_device: boolean;
   stt_provider: STTProviderType;
   local_model_id?: string;
+  /** GigaAM streaming chunk duration for this audio source; defaults to 160 ms. */
+  gigaam_context_ms?: 160 | 320 | 640;
   /**
    * Transcription language for this side only (an STT_LANGUAGES value, "auto"
    * included). Absent means the shared transcription language, as in configs
@@ -779,6 +824,9 @@ export interface AudioCaptureStatus {
   state: CaptureState;
   device: string;
   message: string;
+  /** The code of `message` in the "backend" catalog and its values (see backendMessage.ts); absent for a message with none. */
+  code?: string;
+  params?: Record<string, unknown>;
 }
 
 /**
@@ -795,6 +843,8 @@ export type ThemAudioSource =
 export interface PerAppSupport {
   supported: boolean;
   reason: string | null;
+  /** The code of `reason` in the backend catalog: the window shows it in its own language. */
+  reason_code?: string | null;
 }
 
 /** A row of the app picker (Rust `AudioApp`): a running call app or an app playing audio. */
@@ -818,6 +868,9 @@ export interface ThemSourceStatus {
   app_name: string | null;
   exe: string | null;
   note: string | null;
+  /** The code and values of `note` in the backend catalog: the window shows it in its own language. */
+  note_code?: string | null;
+  note_params?: Record<string, unknown> | null;
   /** The source was chosen for this meeting only (the quick switcher). */
   meeting_only: boolean;
 }
@@ -1022,7 +1075,7 @@ export interface GenerateAssistOptions {
   pastMeetingId?: string;
   /** Transcript scope picked by the user; omitted (or `default`) keeps the action's own window. */
   scope?: ResolvedScope | null;
-  /** Images pasted into Ask; only a Claude (subscription) answer can use them. */
+  /** Images pasted into Ask; only Claude (subscription) and OpenCode can carry them (OpenCode drops them for a text-only model). */
   images?: ImageAttachment[];
   /**
    * The Knowledge / Tools pills as they are when the user asks. Leave it out for an
@@ -1042,6 +1095,16 @@ export interface GenerateAssistOptions {
    * not refused). Honoured only for `MeetingSummary` with `pastMeetingId`.
    */
   background?: boolean;
+  /**
+   * The person said yes in the window that asked about a meeting kept out of AI. The backend refuses a request
+   * about a private `pastMeetingId` without it (and refuses it in the background even with it).
+   */
+  confirmPrivate?: boolean;
+}
+
+/** What a meeting action (summary, action items, bookmarks) is run with after the window asked about a private meeting. */
+export interface PrivateRunOptions {
+  confirmPrivate?: boolean;
 }
 
 /** What a request was about, when the user picked transcript lines for it. */
@@ -1300,6 +1363,9 @@ export interface TranslationConnectionStatus {
   language_count: number;
   response_ms: number;
   error?: string;
+  /** The code of `error` in the "backend" catalog and its values, so the line reads in the user's language. */
+  error_code?: string | null;
+  error_params?: Record<string, unknown> | null;
 }
 
 export interface BatchTranslationProgress {
@@ -1394,6 +1460,43 @@ export interface ProxyTestResult {
   status: number | null;
   latency_ms: number;
   error: string | null;
+  /** The code of `error` in the backend catalog (with its values), so it shows in the user's language. */
+  error_code?: string | null;
+  error_params?: Record<string, unknown> | null;
+}
+
+/** One calendar link, without its secret (mirrors `FeedStatus` in calendar/mod.rs). */
+export interface CalendarFeedStatus {
+  slot: number;
+  /** The host and the end of the link: `calendar.google.com/…a1b2`. */
+  masked: string;
+  /** When it was last read (RFC 3339), or null before the first read. */
+  last_updated: string | null;
+  /** What went wrong at the last read; the old events stay. */
+  error: string | null;
+  /** The code of `error` in the "backend" catalog and its values, so the line reads in the user's language. */
+  error_code?: string | null;
+  error_params?: Record<string, unknown> | null;
+  events: number;
+}
+
+/** The calendars added (mirrors `CalendarStatus`). */
+export interface CalendarStatus {
+  feeds: CalendarFeedStatus[];
+  max_feeds: number;
+}
+
+/** The event running now or the next one (mirrors `NextEvent`). Its link is opened by the backend, by `id`. */
+export interface NextCalendarEvent {
+  id: string;
+  title: string;
+  start: string;
+  end: string;
+  in_progress: boolean;
+  has_join: boolean;
+  /** "zoom" | "teams" | "google_meet" | "webex" | ... , or null for a plain link. */
+  join_app: string | null;
+  join_app_name: string | null;
 }
 
 /** A call in progress in another app (mirrors `DetectedMeeting`). */
@@ -1439,6 +1542,8 @@ export interface StealthSupport {
   supported: boolean;
   /** Caveat to show next to the toggle, if any. */
   note: string | null;
+  /** The code of `note` in the backend catalog, so it shows in the user's language. */
+  note_code?: string | null;
 }
 
 export interface RecentMeeting {
@@ -1463,6 +1568,8 @@ export interface UpdateDownloadProgress {
 
 export interface UpdateDownloadFailed {
   message: string;
+  code?: string;
+  params?: Record<string, unknown>;
 }
 
 /** Frontend-only event: updater preferences changed in some window. */
@@ -1587,7 +1694,14 @@ export interface McpTool {
 export interface McpCheckStatus {
   ok: boolean;
   tool_count: number;
+  /** Why the check failed, in English. */
   error: string | null;
+  /** The code of `error` in the backend catalog, and its values; a status saved by an older version has none. */
+  error_code?: string | null;
+  error_params?: Record<string, unknown> | null;
+  /** What a look at the server alone found, shown after the reason (also a code). */
+  cause_code?: string | null;
+  cause_params?: Record<string, unknown> | null;
   checked_at_ms: number;
 }
 
@@ -1625,6 +1739,8 @@ export interface NotesFolderInfo {
   truncated: boolean;
   /** Why this folder can't be a notes folder (a whole drive, NexQ's private files, the user's home). */
   problem: string | null;
+  /** The code of `problem`, already turned into `problem` in the user's language by `inspectNotesFolder`. */
+  problem_code?: string | null;
 }
 
 /** One name/value row of the server form (an env var or an HTTP header). */
@@ -1657,6 +1773,9 @@ export interface ClaudeCodeMcpServer {
   needs_sign_in: boolean;
   /** Why it can't be imported at all (SSE, a malformed entry). */
   unsupported: string | null;
+  /** The code and values of `unsupported`; `listClaudeCodeMcpServers` already turns them into `unsupported`. */
+  unsupported_code?: string | null;
+  unsupported_params?: Record<string, unknown> | null;
 }
 
 /** Mirrors Rust `sources::activity::SourceKind`. */
@@ -1677,6 +1796,9 @@ export interface SourceActivity {
   chip: SourceChip | null;
   /** Only the chip is new: the tool call it belongs to ended well. No line of its own. */
   chip_only?: boolean;
+  /** The code and values of `label` (a key of the backend catalog); `label` is then the English text. */
+  code?: string | null;
+  params?: Record<string, unknown> | null;
 }
 
 /**
@@ -1747,8 +1869,6 @@ export interface WorkspaceItem {
 export interface WorkspaceDetail extends WorkspaceSummary {
   /** Added to the AI instructions after the custom instructions. */
   instructions: string;
-  /** "Prepare recaps with AI" (off by default). */
-  recaps_with_ai: boolean;
   /** "Suggest after meetings" for memory (off by default). */
   suggest_memory: boolean;
   /** The live brief runs in this workspace's meetings (off by default). */
@@ -1772,7 +1892,6 @@ export interface WorkspaceInput {
 
 export type WorkspacePatch = Partial<WorkspaceInput> & {
   pinned?: boolean;
-  recaps_with_ai?: boolean;
   suggest_memory?: boolean;
   brief_enabled?: boolean;
 };
@@ -1840,8 +1959,10 @@ export interface Passage {
 
 export interface SkippedFile {
   path: string;
-  /** "too large", "secret-looking name", "hidden", "limit reached" ... */
+  /** "Over 2 MB.", "Looks like a secret." ... (English; `reason_code` and `reason_params` say it in the user's language). */
   reason: string;
+  reason_code?: string;
+  reason_params?: Record<string, unknown>;
   /** The Library folder it belongs to, when the backend says so (else matched by path). */
   folder_id?: string | null;
 }
@@ -1863,10 +1984,6 @@ export interface IndexStatus {
   passages: number;
   skipped: SkippedFile[];
   last_indexed_at: number | null;
-  /** Meetings whose recap the AI wrote ("Prepare recaps with AI"); absent from older backends. */
-  ai_recaps?: number;
-  /** Recaps that failed, with the latest short reason; not tried again until the transcript changes or you rescan. */
-  ai_recaps_failed?: { count: number; reason: string | null };
   /** Each folder of the workspace: its indexed files and when it was last updated; absent from older backends. */
   folders?: FolderIndexInfo[];
 }
@@ -1883,12 +2000,13 @@ export interface WorkspaceIndexProgressEvent {
 // -- Context ladder ------------------------------------------------------------
 
 /** The five layers of what an answer saw, in drawing order. */
-export type ContextLayer = "instructions" | "meetings" | "documents" | "folders" | "conversation";
+/** "tools" never has a bar: connected tools are used when a question needs them, so they only show as a searched layer. */
+export type ContextLayer = "instructions" | "meetings" | "documents" | "folders" | "conversation" | "tools";
 
 /** One item of the context: bar width is `tokens`, height is `relevance`. */
 export interface ContextBar {
   id: string;
-  /** What the item is: meeting, document, folder, talking_point, memory, instructions, conversation. Absent from reports saved by older versions. */
+  /** What the item is: meeting, meeting_list (the agent's list of meetings), document, folder, talking_point, memory, instructions, conversation. Absent from reports saved by older versions. */
   kind?: string;
   /** The item's id (a meeting, document, folder, talking point or memory id). */
   ref_id?: string;
@@ -1902,6 +2020,8 @@ export interface ContextBar {
   pinned: boolean;
   /** false = found but cut by the budget. */
   included: boolean;
+  /** Meeting summaries only: why this one is sent. "recent" = one of the 10 newest, "matched" = the question's words are in its transcript. */
+  why?: "recent" | "matched";
 }
 
 export type ContextDepth = "lean" | "balanced" | "deep";
@@ -1928,8 +2048,8 @@ export interface ContextReport {
   bars: ContextBar[];
   /** Items left out (not drawn individually when small). */
   omitted: number;
-  /** "Earlier messages condensed", window under 8k, pinned cut ... */
-  notices: string[];
+  /** "Earlier messages condensed", window under 8k, pinned cut ... (a bare string in a report saved by an older version). */
+  notices: Notice[];
   /** true = estimate before sending, false = what was sent. */
   estimate: boolean;
   /**
@@ -1940,6 +2060,45 @@ export interface ContextReport {
   layers?: ContextLayerInfo[];
   /** The budget of every depth for this chat's model (absent in reports saved by older versions). */
   depth_budgets?: DepthBudgets | null;
+  /** Meetings kept out of AI: never in this context, listed so the graphic can say so. */
+  private_meetings?: PrivateMeeting[];
+  /** What the answer did to look further: searches, files it opened, tool calls. Absent when it did none. */
+  steps?: ChatStep[];
+  /**
+   * How the answer finds its material: "agent" (a subscription agent opens the meetings and folders
+   * itself), "tools" (the model asks for more while it answers), "rewrite" (search words were added to
+   * the question) or "plain" (everything fits, or the question's own words are searched). Absent from
+   * older reports and from the library's own estimate.
+   */
+  mode?: ContextMode;
+}
+
+/** How an answer finds its material (see `ContextReport.mode`). */
+export type ContextMode = "agent" | "tools" | "rewrite" | "plain";
+
+/** One thing an answer did while it worked (see `ContextReport.steps`). */
+export interface ChatStep {
+  /** Stable for the answer: a step first "running" is later sent again as "done" or "failed". */
+  id: string;
+  /**
+   * search, list, transcript, file, summary, extract (a meeting with no summary), rewrite (search terms made), or tool (a call to a
+   * connected tool; its `target` is "Server: tool").
+   */
+  kind: "search" | "list" | "transcript" | "file" | "summary" | "rewrite" | "tool" | string;
+  /** What it was about: the words searched, a meeting's or file's name, a tool. May be empty. */
+  target: string;
+  /** How many results, meetings or terms; absent when it has no count. */
+  count?: number | null;
+  /** Tokens the step added to what the answer rests on. */
+  tokens: number;
+  /** "limit": refused because the answer reached a limit (its room, or too many calls at once). */
+  status: "running" | "done" | "failed" | "limit";
+}
+
+/** A meeting marked "Keep out of AI". */
+export interface PrivateMeeting {
+  id: string;
+  title: string;
 }
 
 /** What one layer holds in scope (`ContextReport.layers`). Documents include notes and talking points. */
@@ -2034,6 +2193,10 @@ export interface WorkspaceChatActivityEvent extends WorkspaceChatEventBase {
 export interface WorkspaceChatContextEvent extends WorkspaceChatEventBase {
   report: ContextReport;
 }
+/** `workspace_chat_step`: one step of the answer, sent as it starts and again when it ends. */
+export interface WorkspaceChatStepEvent extends WorkspaceChatEventBase {
+  step: ChatStep;
+}
 export interface WorkspaceChatEndEvent extends WorkspaceChatEventBase {
   message: WorkspaceMessage;
   cancelled: boolean;
@@ -2043,6 +2206,9 @@ export type WorkspaceChatErrorKind = "no_key" | "rate_limited" | "unavailable" |
 
 export interface WorkspaceChatErrorEvent extends WorkspaceChatEventBase {
   error: string;
+  /** When `error` is a message NexQ wrote: its code and values, to show it in the user's language (see `backendTextNow`). */
+  code?: string;
+  params?: Record<string, unknown>;
   error_kind?: WorkspaceChatErrorKind;
   /** With `access_changed`: "deleted" (a meeting or file was deleted) or "moved" (taken out of this chat). */
   error_detail?: "deleted" | "moved";
@@ -2073,7 +2239,7 @@ export interface ChatCapabilities {
   /** This CLI can ask the user before it runs a tool. It does NOT say whether the chat can run: Codex, Antigravity, API and local models are false and chat normally. */
   can_ask: boolean;
   tools_off: Array<{ tool: string; reason: string }>;
-  notes: string[];
+  notes: Notice[];
 }
 
 /** `workspace_chat_approval`: a tool that is not read-only asks first (auto-denied after 60 s). */
@@ -2137,6 +2303,9 @@ export type EndedKind = "covered" | "limit" | "error" | "plan_limit" | "paused" 
 export interface RunEnded {
   kind: EndedKind;
   detail: string | null;
+  /** With `detail`, when it is a sentence NexQ wrote (not a provider's text). */
+  detail_code?: string;
+  detail_params?: Record<string, unknown>;
 }
 
 /** The notes or brief moved to another provider (an online one) while the meeting ran. */
@@ -2188,6 +2357,9 @@ export interface NotetakerState {
   total_tokens: number;
   /** Why it paused or stopped (plan limit ...); the final pass adds "Not covered: mm:ss to mm:ss". */
   reason: string | null;
+  /** With `reason`, when it is a sentence NexQ wrote (a provider's own text has none): read it with `codedField`. */
+  reason_code?: string;
+  reason_params?: Record<string, unknown>;
   error_kind: string | null;
   can: RunAction[];
   model: RunModel | null;
@@ -2248,6 +2420,8 @@ export interface BriefState {
   next_in_ms: number | null;
   total_tokens: number;
   reason: string | null;
+  reason_code?: string;
+  reason_params?: Record<string, unknown>;
   error_kind: string | null;
   can: RunAction[];
   model: RunModel | null;
@@ -2281,6 +2455,17 @@ export interface MemorySettings {
   provider: string | null;
   model: string | null;
   effort: string | null;
+}
+
+/** Why the last automatic memory suggestion run of a workspace failed (`get_memory_auto_failure`). */
+export interface MemoryAutoFailure {
+  meeting_id: string;
+  reason: string;
+  /** With `reason`, when it is a sentence NexQ wrote: read it with `codedField`. */
+  reason_code?: string;
+  reason_params?: Record<string, unknown>;
+  /** RFC 3339. */
+  at: string;
 }
 
 export interface MemoryItem {
@@ -2382,19 +2567,25 @@ export interface DbIntegrityFinding {
 export interface DbProblem {
   kind: DbProblemKind;
   message: string;
+  /** The code and values of `message` in backend.json (absent for text the backend only has in English). */
+  message_code?: string;
+  message_params?: Record<string, unknown>;
   /** Where the file is. */
   path: string;
   backups: DbBackup[];
 }
 
-/** get_meeting_recap: the recap the AI wrote for a meeting; model is null when it was not recorded. */
-export interface MeetingRecap {
-  text: string;
-  model: string | null;
-  created_at: number;
-}
-
 // == Vocabulary (src-tauri/src/vocabulary.rs: Usage) ==
+
+/** What the one-time move of the Deepgram keyterms did (Rust `KeytermMove`, command `move_keyterms_to_vocabulary`). */
+export interface KeytermMove {
+  /** The whole global list afterwards: the keyterms first, then the terms it already had. */
+  terms: string[];
+  /** How many keyterms are now in the list (the ones that were already there count). */
+  moved: number;
+  /** Keyterms that could not be stored, in their order (list full, empty, too long, unreadable). */
+  overflow: string[];
+}
 
 /** What each provider takes of the terms a meeting would use. */
 export interface VocabularyUsage {
@@ -2428,7 +2619,20 @@ export interface McpAppStatus {
   method: "cli" | "file";
   /** Why the file can't be changed (not valid JSON or TOML), if so. */
   problem: string | null;
+  /** The code of `problem` in the backend catalog, and its values. */
+  problem_code?: string | null;
+  problem_params?: Record<string, unknown> | null;
+  /**
+   * What kind of problem `problem` is, so nothing matches on its text: "unparseable" (the file can't be
+   * read or isn't valid) or "store_unknown" (the Store build of Claude Desktop, live config folder not found).
+   * Null exactly when `problem` is null.
+   */
+  problem_kind: McpProblemKind | null;
+  /** The app is running now (asked of Claude Desktop only); the confirm step then says to quit it first. */
+  app_running?: boolean;
 }
+
+export type McpProblemKind = "unparseable" | "store_unknown";
 
 export interface McpStatus {
   enabled: boolean;
@@ -2462,14 +2666,19 @@ export interface JobView {
   /** 0 to 1. */
   progress: number;
   provider: string | null;
+  /** Why it failed, in English. `error_code` and `error_params` name the same text in backend.json. */
   error: string | null;
+  error_code?: string | null;
+  error_params?: Record<string, unknown> | null;
   created_at: string;
   updated_at: string;
-  /** What is happening now ("Reading the file", "Transcribing"). */
+  /** What is happening now ("Reading the file", "Transcribing"), in English; `phase_code` names it in backend.json. */
   phase: string | null;
-  /** Why a queued job has not started ("Waiting for your meeting to end"). */
+  phase_code?: string | null;
+  /** Why a queued job has not started ("Waiting for your meeting to end"); `waiting_code` names it in backend.json. */
   waiting: string | null;
-  /** The title given, else the file's name. */
+  waiting_code?: string | null;
+  /** The title given, else the file's name (empty when there is neither: the window says "Recording"). */
   title: string;
   /** It runs on this PC; a cloud job sends the audio to its provider. */
   local: boolean;
@@ -2505,6 +2714,11 @@ export interface ImportProviderOption {
   available: boolean;
   unavailable_reason: string | null;
   is_default: boolean;
+  /** The codes and values of `detail` and `unavailable_reason` in backend.json, so the window shows them in its language. */
+  detail_code?: string;
+  detail_params?: Record<string, unknown>;
+  unavailable_code?: string | null;
+  unavailable_params?: Record<string, unknown> | null;
 }
 
 /** The provider last used to add a meeting from a recording (saved in the settings). */
@@ -2579,6 +2793,8 @@ export interface TranscriptEditStatus {
 export interface RetranscribeInfo {
   available: boolean;
   reason: string | null;
+  reason_code?: string | null;
+  reason_params?: Record<string, unknown> | null;
   /** "split" (You and Them separately) or "mixed" (one track; speakers are matched by time). */
   layout: string;
   running_job: string | null;
@@ -2592,6 +2808,8 @@ export interface StartRetranscribeRequest {
   you_model?: string | null;
   them_provider: string;
   them_model?: string | null;
+  /** The person said yes in the window: the meeting is kept out of AI and its recording goes to a cloud service. */
+  confirm_private?: boolean;
 }
 
 // == MEETING STATS ==
@@ -2638,6 +2856,58 @@ export interface StatsReport {
   follow: { done: number; open: number };
   /** All recordings of the scope, whatever the period. */
   recordings: { count: number; bytes: number };
+
+  // ---- 3.4.0 additions: empty until the stats pass fills them in (the backend always sends them).
+  /** The other side's pace (Them), by the same estimator as `pace`, which is yours. */
+  them_pace: StatsPacePoint[];
+  them_pace_wpm: number | null;
+  /** Words per side in each of the last 12 weeks, oldest first, the weeks of `weeks`. */
+  talk_weeks: StatsTalkWeek[];
+  turns: StatsTurns;
+  /** When meetings start: weekday by hour, only the cells that had meetings. */
+  when: StatsWhenCell[];
+  length: StatsLength;
+  kinds: StatsKinds;
+}
+
+export interface StatsTalkWeek {
+  week_start: string;
+  you_words: number;
+  them_words: number;
+}
+
+/** A turn is one run of lines by the same side; lengths are in seconds. */
+export interface StatsTurns {
+  you_turns: number;
+  them_turns: number;
+  you_avg_seconds: number | null;
+  them_avg_seconds: number | null;
+  /** Your longest uninterrupted stretch and the meeting it was in. */
+  longest_you: { meeting_id: string; seconds: number } | null;
+}
+
+export interface StatsWhenCell {
+  /** 0 is Monday, 6 is Sunday. */
+  weekday: number;
+  /** The start hour, 0 to 23, in the person's time zone. */
+  hour: number;
+  meetings: number;
+  seconds: number;
+}
+
+export interface StatsLength {
+  avg_seconds: number | null;
+  median_seconds: number | null;
+  longest_seconds: number | null;
+  longest_meeting_id: string | null;
+  /** Meetings by length in minutes. */
+  buckets: { under_15: number; from_15_to_30: number; from_30_to_60: number; over_60: number };
+}
+
+export interface StatsKinds {
+  online: number;
+  in_person: number;
+  imported: number;
 }
 
 /** The quiet line on the launcher home: this month. */
@@ -2647,4 +2917,6 @@ export interface StatsLine {
   open_items: number;
   /** The scope has any meeting at all. */
   any: boolean;
+  /** The last 12 weeks, oldest first, for the sparkline of the home card. */
+  weeks: StatsWeek[];
 }

@@ -5,10 +5,13 @@ import { useMeetingScenarios, useScenarioStore } from "../stores/scenarioStore";
 import { MODE_COLORS } from "../lib/speakerColors";
 import { readableOn, useIsLight } from "../lib/themeText";
 import { defaultWorkspaceOf, useWorkspaceStore, workspaceById } from "../stores/workspaceStore";
+import { workspaceDisplayName } from "../lib/displayNames";
 import { borrowBlocker } from "../workspace/meetingScope";
 import { pickScenario } from "../workspace/scenarioOrder";
 import { VoiceprintMark } from "../voiceprint";
-import { Combobox, useFocusTrap } from "../ui";
+import { Combobox, Tooltip, useFocusTrap } from "../ui";
+import { useT } from "../i18n";
+import { KeyActionTip } from "./KeyActionTip";
 
 /** Past this many workspaces the picker is a searchable field, not a row of chips. */
 export const MANY_WORKSPACES = 6;
@@ -39,11 +42,15 @@ interface MeetingSetupModalProps {
 }
 
 export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: MeetingSetupModalProps) {
+  const t = useT("launcher");
   const workspaces = useWorkspaceStore((s) => s.workspaces);
   // Never start in an archived workspace: the default one is selected, and the dialog says so.
   const requested = workspaceById(workspaces, workspaceId);
   const startWorkspace = requested && !requested.archived ? requested.id : defaultWorkspaceOf(workspaces).id;
-  const archivedNote = requested?.archived ? `"${requested.name}" is archived, so this meeting goes to ${workspaceById(workspaces, startWorkspace)?.name ?? "General"}.` : null;
+  const startTarget = workspaceById(workspaces, startWorkspace);
+  const archivedNote = requested?.archived
+    ? t("setup.archivedNote", { name: workspaceDisplayName(requested, t), target: startTarget ? workspaceDisplayName(startTarget, t) : t("setup.defaultWorkspace") })
+    : null;
   const [homeId, setHomeId] = useState(startWorkspace);
   const [borrowed, setBorrowed] = useState<string[]>([]);
   // A scenario picked here beats the workspace's own; until then the workspace decides.
@@ -79,7 +86,7 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
     if (!open) return;
     initialRef.current =
       backdropRef.current?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"], button[aria-pressed="true"]') ??
-      backdropRef.current?.querySelector<HTMLElement>('button:not([aria-label="Cancel"])') ??
+      backdropRef.current?.querySelector<HTMLElement>("button:not([data-setup-cancel])") ??
       null;
   }, [open, isExpanded]);
   useFocusTrap(backdropRef, open, initialRef);
@@ -158,6 +165,7 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
   const onlineColors = { ...MODE_COLORS.online, text: readableOn(MODE_COLORS.online.text, themeMode, 5.6) };
   const inPersonColors = { ...MODE_COLORS.in_person, text: readableOn(MODE_COLORS.in_person.text, themeMode, 5.6) };
   const activeMode = audioMode === "online" ? onlineColors : inPersonColors;
+  const startTip = <KeyActionTip name={t("setup.title")} effect={t("help.start")} />;
 
   return (
     <div
@@ -166,7 +174,7 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
       className="fixed inset-0 z-50 flex items-center justify-center bg-background/70"
       role="dialog"
       aria-modal="true"
-      aria-label="Meeting setup"
+      aria-label={t("setup.dialog")}
     >
       <div className="flex max-h-[calc(100vh-2rem)] w-[420px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-border/40 bg-popover shadow-2xl">
 
@@ -183,19 +191,22 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
               }
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-foreground">Start Meeting</h2>
+              <h2 className="text-sm font-semibold text-foreground">{t("setup.title")}</h2>
               <p className="text-[11px] text-muted-foreground/60 leading-tight">
-                {home ? `Goes to ${home.name}` : "Configure audio mode and scenario"}
+                {home ? t("setup.goesTo", { name: workspaceDisplayName(home, t) }) : t("setup.configure")}
               </p>
             </div>
           </div>
-          <button
-            onClick={onCancel}
-            className="rounded-lg p-1.5 text-muted-foreground/50 transition-colors hover:bg-accent hover:text-foreground cursor-pointer"
-            aria-label="Cancel"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <Tooltip content={t("setup.cancel")}>
+            <button
+              onClick={onCancel}
+              data-setup-cancel=""
+              className="rounded-lg p-1.5 text-muted-foreground/50 transition-colors hover:bg-accent hover:text-foreground cursor-pointer"
+              aria-label={t("setup.cancel")}
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </Tooltip>
         </div>
 
         {/* ── COMPACT VIEW (remembered, not expanded) ── */}
@@ -205,16 +216,17 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
             <div className="rounded-xl border border-border/30 bg-secondary/20 px-4 py-3 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-medium text-muted-foreground/70">
-                  Saved preferences
+                  {t("setup.savedPreferences")}
                 </span>
-                <button
-                  onClick={handleForget}
-                  className="flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] text-muted-foreground/50 transition-colors hover:text-destructive hover:bg-destructive/10 cursor-pointer"
-                  title="Clear saved preferences"
-                >
-                  <RotateCcw className="h-2.5 w-2.5" />
-                  Forget
-                </button>
+                <Tooltip content={t("setup.clearSaved")}>
+                  <button
+                    onClick={handleForget}
+                    className="flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] text-muted-foreground/50 transition-colors hover:text-destructive hover:bg-destructive/10 cursor-pointer"
+                  >
+                    <RotateCcw className="h-2.5 w-2.5" />
+                    {t("setup.forget")}
+                  </button>
+                </Tooltip>
               </div>
               <div className="flex items-center gap-3">
                 {/* Audio mode badge */}
@@ -226,7 +238,7 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
                     ? <Monitor className="h-3 w-3" />
                     : <Mic className="h-3 w-3" />
                   }
-                  {audioMode === "online" ? "Online" : "In-Person"}
+                  {audioMode === "online" ? t("setup.online") : t("setup.inPerson")}
                 </span>
                 {/* Workspace */}
                 {home &&
@@ -234,17 +246,17 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
                     <button
                       type="button"
                       onClick={() => setIsExpanded(true)}
-                      aria-label={`Workspace: ${home.name}. Change`}
+                      aria-label={t("setup.workspaceChange", { name: workspaceDisplayName(home, t) })}
                       className="flex cursor-pointer items-center gap-1.5 rounded-full border border-border/40 px-2.5 py-1 text-xs font-medium text-foreground/80 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/60"
                     >
                       <VoiceprintMark id={home.id} hue={home.color} size={11} />
-                      {home.name}
-                      <span className="text-muted-foreground">Change</span>
+                      {workspaceDisplayName(home, t)}
+                      <span className="text-muted-foreground">{t("setup.change")}</span>
                     </button>
                   ) : (
                     <span className="flex items-center gap-1.5 rounded-full border border-border/30 px-2.5 py-1 text-xs font-medium text-foreground/80">
                       <VoiceprintMark id={home.id} hue={home.color} size={11} />
-                      {home.name}
+                      {workspaceDisplayName(home, t)}
                     </span>
                   ))}
                 {/* Scenario badge */}
@@ -255,27 +267,29 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
                 {recordingEnabled && (
                   <span className="flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-semibold text-destructive ring-1 ring-destructive/20">
                     <span className="h-1 w-1 rounded-full bg-destructive animate-pulse" />
-                    REC
+                    {t("setup.rec")}
                   </span>
                 )}
               </div>
             </div>
 
             {/* Big start button */}
-            <button
-              onClick={handleStart}
-              className="group w-full flex items-center justify-center gap-2.5 rounded-xl bg-primary py-3.5 font-semibold text-white shadow-md shadow-primary/20 transition-all duration-150 hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/30 hover:-translate-y-px active:translate-y-px active:scale-[0.98] cursor-pointer"
-            >
-              <Play className="h-4 w-4 ml-0.5" fill="white" />
-              <span className="text-sm">Start Meeting</span>
-            </button>
+            <Tooltip content={startTip}>
+              <button
+                onClick={handleStart}
+                className="group w-full flex items-center justify-center gap-2.5 rounded-xl bg-primary py-3.5 font-semibold text-white shadow-md shadow-primary/20 transition-all duration-150 hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/30 hover:-translate-y-px active:translate-y-px active:scale-[0.98] cursor-pointer"
+              >
+                <Play className="h-4 w-4 ml-0.5" fill="white" />
+                <span className="text-sm">{t("setup.title")}</span>
+              </button>
+            </Tooltip>
 
             {/* Change settings link */}
             <button
               onClick={() => setIsExpanded(true)}
               className="w-full text-center text-xs text-muted-foreground/60 hover:text-muted-foreground transition-colors cursor-pointer"
             >
-              Change settings
+              {t("setup.changeSettings")}
             </button>
           </div>
         ) : (
@@ -286,7 +300,7 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
             {selectable.length > 1 && (
               <div>
                 <p id="setup-workspace-label" className="mb-2.5 text-xs font-semibold text-foreground/80">
-                  Workspace
+                  {t("setup.workspace")}
                 </p>
                 {archivedNote && (
                   <p className="mb-2 text-xs text-muted-foreground" role="note">
@@ -296,11 +310,11 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
                 {selectable.length > MANY_WORKSPACES ? (
                   // Many workspaces: one searchable field, so the dialog does not grow with them.
                   <Combobox
-                    label="Workspace"
+                    label={t("setup.workspace")}
                     value={homeId}
                     onChange={changeHome}
-                    options={selectable.map((w) => ({ value: w.id, label: w.name }))}
-                    emptyText="No workspace matches that"
+                    options={selectable.map((w) => ({ value: w.id, label: workspaceDisplayName(w, t) }))}
+                    emptyText={t("setup.noWorkspaceMatch")}
                   />
                 ) : (
                 <div role="radiogroup" aria-labelledby="setup-workspace-label" className="flex flex-wrap gap-1.5">
@@ -316,17 +330,17 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
                       }`}
                     >
                       <VoiceprintMark id={w.id} hue={w.color} size={12} />
-                      {w.name}
+                      {workspaceDisplayName(w, t)}
                     </button>
                   ))}
                 </div>
                 )}
                 {selectable.length > 1 && (
                   <fieldset className="mt-3">
-                    <legend className="mb-1.5 text-xs font-medium text-muted-foreground">Also use</legend>
+                    <legend className="mb-1.5 text-xs font-medium text-muted-foreground">{t("setup.alsoUse")}</legend>
                     {home?.keep_separate ? (
                       // One line, not one disabled row per workspace.
-                      <p className="text-xs text-muted-foreground">{home.name} is kept separate, so it neither borrows from nor lends to the others.</p>
+                      <p className="text-xs text-muted-foreground">{t("setup.keptSeparate", { name: workspaceDisplayName(home, t) })}</p>
                     ) : (
                     <div className="max-h-28 space-y-1 overflow-y-auto pr-1">
                       {selectable
@@ -343,7 +357,7 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
                                 onChange={() => setBorrowed((cur) => (on ? cur.filter((b) => b !== w.id) : [...cur, w.id]))}
                                 className="h-3.5 w-3.5 accent-[hsl(var(--primary))]"
                               />
-                              <span className="text-foreground/80">{w.name}</span>
+                              <span className="text-foreground/80">{workspaceDisplayName(w, t)}</span>
                               {blocked && <span className="text-meta text-muted-foreground">{blocked}</span>}
                             </label>
                           );
@@ -358,7 +372,7 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
             {/* ── Scenario Picker ── */}
             <div>
               <p className="mb-2.5 text-xs font-semibold text-foreground/80">
-                Scenario
+                {t("setup.scenario")}
               </p>
               <div className="relative">
                 <button
@@ -401,7 +415,7 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
             {/* ── Audio Mode Cards ── */}
             <div>
               <p className="mb-2.5 text-xs font-semibold text-foreground/80">
-                Audio mode
+                {t("setup.audioMode")}
               </p>
               <div className="grid grid-cols-2 gap-2.5">
                 {/* Online card */}
@@ -435,10 +449,10 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
                     <div className={`text-xs font-semibold ${audioMode === "online" ? "" : "text-foreground/80"}`}
                       style={audioMode === "online" ? { color: onlineColors.text } : undefined}
                     >
-                      Online
+                      {t("setup.online")}
                     </div>
                     <div className="text-[10px] text-muted-foreground/60 leading-tight mt-0.5">
-                      Mic + system audio
+                      {t("setup.onlineHint")}
                     </div>
                   </div>
                 </button>
@@ -475,10 +489,10 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
                       className={`text-xs font-semibold ${audioMode === "in_person" ? "" : "text-foreground/80"}`}
                       style={audioMode === "in_person" ? { color: inPersonColors.text } : undefined}
                     >
-                      In-Person
+                      {t("setup.inPerson")}
                     </div>
                     <div className="text-[10px] text-muted-foreground/60 leading-tight mt-0.5">
-                      Mic only, shared room
+                      {t("setup.inPersonHint")}
                     </div>
                   </div>
                 </button>
@@ -498,16 +512,16 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
                     : "bg-muted-foreground/30"
                 }`} />
                 <div>
-                  <p className="text-xs font-semibold text-foreground/80">Record Audio</p>
+                  <p className="text-xs font-semibold text-foreground/80">{t("setup.recordAudio")}</p>
                   <p className="text-[10px] text-muted-foreground/60 leading-tight mt-0.5">
-                    Save as file for playback
+                    {t("setup.recordHint")}
                   </p>
                 </div>
               </div>
               <label className="relative inline-flex cursor-pointer items-center">
                 <input
                   type="checkbox"
-                  aria-label="Record audio"
+                  aria-label={t("setup.recordAudioLabel")}
                   checked={recordingEnabled}
                   onChange={async (e) => {
                     const enabled = e.target.checked;
@@ -540,19 +554,21 @@ export function MeetingSetupModal({ open, onStart, onCancel, workspaceId }: Meet
                 : <Square className="h-4 w-4 text-muted-foreground/50 shrink-0 group-hover:text-foreground transition-colors" />
               }
               <span className="text-xs text-muted-foreground/70 group-hover:text-foreground transition-colors">
-                Remember these settings for next time
+                {t("setup.remember")}
               </span>
             </button>
 
             {/* ── Action buttons ── */}
             <div className="flex flex-col gap-2 pt-1">
-              <button
-                onClick={handleStart}
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-primary py-3 font-semibold text-white shadow-md shadow-primary/20 transition-all duration-150 hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/30 hover:-translate-y-px active:translate-y-px active:scale-[0.98] cursor-pointer"
-              >
-                <Play className="h-4 w-4 ml-0.5" fill="white" />
-                <span className="text-sm">Start Meeting</span>
-              </button>
+              <Tooltip content={startTip}>
+                <button
+                  onClick={handleStart}
+                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-primary py-3 font-semibold text-white shadow-md shadow-primary/20 transition-all duration-150 hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/30 hover:-translate-y-px active:translate-y-px active:scale-[0.98] cursor-pointer"
+                >
+                  <Play className="h-4 w-4 ml-0.5" fill="white" />
+                  <span className="text-sm">{t("setup.title")}</span>
+                </button>
+              </Tooltip>
             </div>
             </div>
           </>

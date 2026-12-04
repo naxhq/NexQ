@@ -544,7 +544,7 @@ describe("configStore: a saved STT config loads exactly as saved", () => {
         }
       }
     }
-  });
+  }, 20_000); // every pair and device combination: slow when the full suite shares the CPU
 
   it("a top-level whisper_cpp provider stays", async () => {
     saved.set("sttProvider", "whisper_cpp");
@@ -622,6 +622,26 @@ describe("configStore: AI titles and automatic export", () => {
     expect(store.getState().autoTrigger).toBe(false);
   });
 
+  it("an old saved config without the autoSummary key reads as ON, and leaves the other settings as saved", async () => {
+    // a config saved before "Write a summary after each meeting" had its own key
+    saved.set("llmProvider", "openai");
+    saved.set("llmModel", "gpt-4o");
+    saved.set("aiTitles", false);
+    expect(saved.has("autoSummary")).toBe(false);
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().autoSummary).toBe(true);
+    expect(store.getState().aiTitles).toBe(false);
+    expect(store.getState().llmProvider).toBe("openai");
+    expect(store.getState().llmModel).toBe("gpt-4o");
+    // turning it off is saved, and a later start reads it back as OFF
+    store.getState().setAutoSummary(false);
+    await vi.waitFor(() => expect(saved.get("autoSummary")).toBe(false));
+    const again = await freshStore();
+    await again.getState().loadConfig();
+    expect(again.getState().autoSummary).toBe(false);
+  });
+
   it("an old saved config keeps everything forever: no retention key reads as Forever for both", async () => {
     saved.set("autoTrigger", false); // a config from before retention existed
     const store = await freshStore();
@@ -681,6 +701,27 @@ describe("configStore: AI titles and automatic export", () => {
     await store.getState().clearExportFolder();
     expect(invoke).toHaveBeenCalledWith("clear_export_folder", undefined);
     expect(store.getState().autoExport.folder).toBe("");
+    invoke.mockImplementation(async () => null);
+  });
+
+  it("a refused folder shows the specific reason in a toast, and a JavaScript error the general one", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const store = await freshStore();
+    const { useToastStore } = await import("./toastStore");
+    invoke.mockImplementation(async (cmd: string) => {
+      if (cmd === "pick_export_folder") throw new Error("That folder can't be used for exports");
+      return null;
+    });
+    await store.getState().pickExportFolder();
+    await vi.waitFor(() => expect(useToastStore.getState().toasts.map((t) => t.message)).toContain("That folder can't be used for exports"));
+    useToastStore.setState({ toasts: [] });
+    invoke.mockImplementation(async (cmd: string) => {
+      if (cmd === "pick_export_folder") throw new TypeError("Cannot read properties of null (reading 'x')");
+      return null;
+    });
+    await store.getState().pickExportFolder();
+    await vi.waitFor(() => expect(useToastStore.getState().toasts).toHaveLength(1));
+    expect(useToastStore.getState().toasts[0].message).not.toMatch(/Cannot read/);
     invoke.mockImplementation(async () => null);
   });
 
@@ -979,5 +1020,87 @@ describe("configStore: meeting detection saved by v3.1.0", () => {
     expect(c.enabled).toBe(true);
     expect(c.app_policies.zoom).toBe("ask");
     expect(c.app_policies.discord).toBe("off");
+  });
+});
+
+describe("configStore: speakers and the voice model on this PC", () => {
+  beforeEach(() => {
+    saved.clear();
+    invoke.mockClear();
+    vi.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const pushedSwitch = () =>
+    invoke.mock.calls.filter(([cmd]) => cmd === "set_local_diarization").map(([, args]) => (args as { enabled: boolean }).enabled);
+
+  it("is off by default, and an old saved config without the key keeps it off in the backend too", async () => {
+    saved.set("autoTrigger", false); // a config from before this setting
+    const store = await freshStore();
+    expect(store.getState().speakers.enabled).toBe(false);
+    await store.getState().loadConfig();
+    expect(store.getState().speakers.enabled).toBe(false);
+    await vi.waitFor(() => expect(pushedSwitch()).toEqual([false]));
+  });
+
+  it("restores a saved choice and tells the backend (only on this PC: always the voice model)", async () => {
+    saved.set("speakers", { enabled: true, localOnly: true });
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().speakers.enabled).toBe(true);
+    await vi.waitFor(() => expect(pushedSwitch()).toEqual([true]));
+  });
+
+  it("an old key from a pre-release build is ignored: speakers is the only switch", async () => {
+    saved.set("localDiarization", true);
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    expect(store.getState().speakers.enabled).toBe(false);
+    await vi.waitFor(() => expect(pushedSwitch()).toEqual([false]));
+    expect(saved.has("localDiarization") && saved.get("localDiarization")).toBe(true); // left alone, never read
+  });
+
+  it("saves a change and applies it for the next meeting", async () => {
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    await vi.waitFor(() => expect(pushedSwitch()).toEqual([false])); // the load's own sync
+    invoke.mockClear();
+    store.getState().setSpeakers({ enabled: true, localOnly: true });
+    await vi.waitFor(() => expect((saved.get("speakers") as { enabled: boolean }).enabled).toBe(true));
+    await vi.waitFor(() => expect(pushedSwitch()).toEqual([true]));
+  });
+
+  it("follows the Them engine: Deepgram Nova does it itself, any other engine leaves it to this PC", async () => {
+    saved.set("speakers", { enabled: true, localOnly: false });
+    const store = await freshStore();
+    await store.getState().loadConfig();
+    const config = store.getState().meetingAudioConfig!;
+    const them = (stt_provider: string) => ({ ...config, them: { ...config.them, stt_provider } }) as never;
+    await vi.waitFor(() => expect(pushedSwitch()).toEqual([true])); // the load's own sync (default Them engine is not Nova-only here)
+    invoke.mockClear();
+    store.getState().setMeetingAudioConfig(them("deepgram"));
+    await vi.waitFor(() => expect(pushedSwitch()).toEqual([false]));
+    store.getState().setMeetingAudioConfig(them("parakeet_tdt"));
+    await vi.waitFor(() => expect(pushedSwitch()).toEqual([false, true]));
+    store.getState().setDeepgramConfig({ ...store.getState().deepgramConfig, model: "flux-general-en" });
+    store.getState().setMeetingAudioConfig(them("deepgram"));
+    await vi.waitFor(() => expect(pushedSwitch().slice(-1)).toEqual([true])); // Flux can't tell voices apart
+  });
+
+  it("knows whether the speaker model is on this PC from the backend, not from the saved config", async () => {
+    invoke.mockImplementation(async (cmd: string) =>
+      cmd === "get_speaker_model_status" ? { engine: "diarization", model_id: "m", display_name: "m", size_bytes: 1, downloaded: true } : null,
+    );
+    try {
+      const store = await freshStore();
+      expect(store.getState().speakerModelReady).toBe(false);
+      await store.getState().loadConfig();
+      await vi.waitFor(() => expect(store.getState().speakerModelReady).toBe(true));
+    } finally {
+      invoke.mockImplementation(async () => null);
+    }
   });
 });

@@ -68,7 +68,7 @@ impl Notes {
     /// (`sources::launch::folder_problem`). The second value says why each
     /// other one was left out.
     pub fn open(dirs: &[PathBuf]) -> (Notes, Vec<String>) {
-        Self::open_with(dirs, &|p| crate::sources::launch::folder_problem(p))
+        Self::open_with(dirs, &|p| crate::sources::launch::folder_problem(p).map(|e| e.message))
     }
 
     /// [`open`](Self::open) with the folder check passed in (tests).

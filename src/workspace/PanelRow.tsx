@@ -1,11 +1,13 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MoreHorizontal } from "lucide-react";
-import { Dialog, IconButton, Menu, type MenuItemSpec } from "../ui";
+import { Dialog, IconButton, Menu, Tooltip, type MenuItemSpec } from "../ui";
 import { cn } from "../lib/utils";
+import { useT } from "../i18n";
 import { LIBRARY_LIST_MAX_REM, SHOW_ALL_FROM } from "./layout";
 import { useRovingRows } from "./roving";
 import { fieldClass } from "./styles";
 import type { KindLook } from "./libraryKinds";
+import { TruncatedText } from "../ui/TruncatedText";
 
 /** The small tile with a kind's icon in its colour. Never the only cue: the kind's word sits in the row's meta line. */
 export function KindTile({ look }: { look: KindLook }) {
@@ -87,12 +89,16 @@ export function PanelRow({
               aria-haspopup="dialog"
               className="ui-focus ui-r-md block w-full min-w-0 rounded-md text-left outline-none"
             >
-              <span className="ui-body block truncate px-1 font-medium leading-5 text-foreground">{title}</span>
+              {typeof title === "string" ? (
+                <TruncatedText text={title} className="ui-body block px-1 font-medium leading-5 text-foreground" />
+              ) : (
+                <span className="ui-body block overflow-hidden px-1 font-medium leading-5 text-foreground">{title}</span>
+              )}
               <span className={metaLine}>{meta}</span>
             </button>
           ) : (
             <>
-              <div className="min-w-0 truncate">{title}</div>
+              {typeof title === "string" ? <TruncatedText as="div" text={title} className="min-w-0" /> : <div className="min-w-0">{title}</div>}
               <p className={metaLine}>{meta}</p>
             </>
           )}
@@ -103,13 +109,15 @@ export function PanelRow({
           items={menuItems}
           align="end"
           renderTrigger={(props) => (
-            <IconButton
-              {...props}
-              aria-label={menuLabel}
-              className="opacity-0 transition-opacity focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100 [@media(hover:none)]:opacity-100"
-            >
-              <MoreHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-            </IconButton>
+            <Tooltip content={menuLabel}>
+              <IconButton
+                {...props}
+                aria-label={menuLabel}
+                className="opacity-0 transition-opacity focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100 [@media(hover:none)]:opacity-100"
+              >
+                <MoreHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+              </IconButton>
+            </Tooltip>
           )}
         />
       </div>
@@ -140,6 +148,7 @@ export function PanelList({
   maxRem?: number | null;
   children: ReactNode;
 }) {
+  const t = useT("workspace");
   const [el, setEl] = useState<HTMLDivElement | null>(null);
   useRovingRows(el);
   return (
@@ -154,10 +163,10 @@ export function PanelList({
           type="button"
           onClick={onShowAll}
           aria-haspopup="dialog"
-          aria-label={`Show all ${count} ${noun ?? "items"}`}
+          aria-label={t("panel.showAllLabel", { n: count, noun: noun ?? t("panel.items") })}
           className="ui-meta mt-1 rounded-md px-1.5 py-0.5 font-medium text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground ui-focus ui-focus-sm"
         >
-          Show all {count}
+          {t("panel.showAll", { n: count })}
         </button>
       )}
     </>
@@ -186,6 +195,7 @@ export function ShowAllDialog<T>({
   keyOf: (item: T) => string;
   renderRow: (item: T) => ReactNode;
 }) {
+  const t = useT("workspace");
   const [query, setQuery] = useState("");
   useEffect(() => {
     if (!open) setQuery("");
@@ -202,15 +212,15 @@ export function ShowAllDialog<T>({
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          aria-label={`Search ${noun}`}
-          placeholder={`Search ${noun}`}
+          aria-label={t("panel.search", { noun })}
+          placeholder={t("panel.search", { noun })}
           className={cn(fieldClass, "h-8")}
         />
       </div>
       {shown.length === 0 ? (
-        <PanelEmpty>Nothing matches that.</PanelEmpty>
+        <PanelEmpty>{t("panel.noMatch")}</PanelEmpty>
       ) : (
-        <PanelList label={`All ${noun}`} count={shown.length} maxRem={null}>
+        <PanelList label={t("panel.all", { noun })} count={shown.length} maxRem={null}>
           {shown.map((i) => (
             <Fragment key={keyOf(i)}>{renderRow(i)}</Fragment>
           ))}

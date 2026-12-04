@@ -1,0 +1,205 @@
+{
+  "badge": {
+    "rebuild": "reconstruire"
+  },
+  "strategy": {
+    "label": "Stratégie de contexte",
+    "description": "Comment vos documents parviennent à l'IA pendant une réunion.",
+    "help": "Le RAG local cherche dans vos documents sur ce PC et n'envoie que les meilleurs résultats ; Gemini Context Cache les envoie une fois à Google. Si aucun des deux n'est choisi, NexQ envoie les documents en entier.",
+    "localRag": {
+      "title": "RAG local",
+      "description": "Génère les embeddings des documents en local via Ollama, recherche hybride sémantique et par mots-clés"
+    },
+    "geminiCache": {
+      "title": "Gemini Context Cache",
+      "description": "Met les documents en cache dans Gemini une seule fois, sans aucun embedding local"
+    }
+  },
+  "presets": {
+    "title": "Préréglages rapides",
+    "subtitle": "Latence de recherche attendue par requête",
+    "label": "Préréglage de recherche",
+    "help": "Règle en une fois le mode de recherche, le nombre de résultats, la taille des segments et le modèle d'embeddings. Les préréglages rapides répondent plus vite, les précis trouvent plus mais peuvent exiger une reconstruction.",
+    "note": "Latence = embedding de la requête + recherche de segments. Le plus rapide utilise la recherche par mots-clés seule (sans embedding). Les préréglages précis produisent des segments plus petits et en récupèrent plus, ce qui exige une reconstruction de l'index.",
+    "fastest": {
+      "label": "Le plus rapide",
+      "description": "Recherche par mots-clés seule, aucun embedding nécessaire à la requête"
+    },
+    "faster": {
+      "label": "Plus rapide",
+      "description": "Recherche hybride avec un petit modèle d'embeddings"
+    },
+    "default": {
+      "label": "Par défaut",
+      "description": "Meilleur équilibre entre vitesse et précision"
+    },
+    "accurate": {
+      "label": "Précis",
+      "description": "Plus de résultats, segments plus fins, meilleure couverture"
+    },
+    "most_accurate": {
+      "label": "Le plus précis",
+      "description": "Modèle à grande dimension, segments fins, contexte maximal"
+    }
+  },
+  "connection": {
+    "title": "Connexion",
+    "connected": "Ollama connecté",
+    "models_one": "({{count}} modèle)",
+    "models_many": "({{count}} de modèles)",
+    "models_other": "({{count}} modèles)",
+    "disconnected": "Ollama déconnecté",
+    "startOllama": "Démarrez Ollama pour utiliser les embeddings",
+    "modelAvailable": "{{model}} disponible",
+    "modelMissing": "{{model}} introuvable, téléchargez-le ci-dessous",
+    "embeddingModel": {
+      "label": "Modèle d'embeddings",
+      "help": "Transforme vos documents et chaque question en codes numériques pour que NexQ puisse les faire correspondre, avec Ollama sur ce PC. Le changer impose de reconstruire l'index."
+    },
+    "test": {
+      "label": "Connexion à Ollama",
+      "description": "Vérifiez qu'Ollama est en cours d'exécution et accessible.",
+      "button": "Tester la connexion",
+      "help": "Vérifie qu'Ollama fonctionne et répond. Les embeddings sont créés par Ollama sur ce PC, donc rien n'est envoyé en ligne."
+    },
+    "pull": {
+      "label": "Téléchargement du modèle d'embeddings",
+      "description": "Récupérez le modèle sélectionné dans Ollama.",
+      "button": "Télécharger le modèle",
+      "pulling": "Téléchargement…",
+      "connecting": "Connexion…",
+      "help": "Télécharge le modèle d'embeddings sélectionné dans Ollama. Cela demande une connexion internet une fois et un peu d'espace disque."
+    }
+  },
+  "search": {
+    "title": "Paramètres de recherche",
+    "topK": {
+      "label": "Résultats à récupérer (top-K)",
+      "option_one": "{{count}} segment",
+      "option_many": "{{count}} de segments",
+      "option_other": "{{count}} segments",
+      "help": "Le nombre de passages correspondants envoyés à l'IA avec votre question. Plus de passages couvrent plus de terrain mais coûtent plus de jetons et ralentissent un peu la réponse."
+    },
+    "mode": {
+      "label": "Mode de recherche",
+      "hybrid": "Hybride (recommandé)",
+      "semantic": "Sémantique uniquement",
+      "keyword": "Mots-clés uniquement (le plus rapide)",
+      "help": "L'hybride combine la recherche par le sens et par les mots exacts et convient le mieux à la plupart des documents. Mots-clés uniquement est le plus rapide mais rate les questions reformulées ; sémantique uniquement peut rater les noms exacts."
+    }
+  },
+  "index": {
+    "title": "État de l'index",
+    "stale": "Paramètres modifiés : reconstruction requise",
+    "files": "Fichiers indexés",
+    "chunks": "Segments au total",
+    "tokens": "Jetons au total",
+    "tokensValue": "~{{k}}k",
+    "lastIndexed": "Dernière indexation",
+    "never": "Jamais",
+    "progress": "{{done}}/{{total}} fichiers",
+    "build": {
+      "label": "Indexer vos documents",
+      "description": "NexQ lit les documents et les prépare pour la recherche.",
+      "confirm": "Confirmer la reconstruction",
+      "required": "Reconstruction requise",
+      "rebuild": "Reconstruire l'index",
+      "build": "Créer l'index",
+      "help": "Relit vos documents et met à jour l'index de recherche. Nécessaire après un changement du modèle d'embeddings, de la taille des segments ou du chevauchement."
+    },
+    "clear": {
+      "label": "Effacer l'index",
+      "description": "Supprimez tout ce qui a été indexé. Vos fichiers restent tels quels.",
+      "button": "Effacer l'index",
+      "confirm": "Confirmer l'effacement",
+      "help": "Supprime l'index de recherche, donc les documents ne sont plus interrogés tant que vous ne le recréez pas. Vos fichiers d'origine ne sont pas touchés."
+    }
+  },
+  "advanced": {
+    "title": "Paramètres avancés",
+    "help": "Taille des segments, chevauchement, seuils et taille des lots. Les valeurs par défaut conviennent à la plupart des documents.",
+    "tokens_one": "{{count}} jeton",
+    "tokens_many": "{{count}} de jetons",
+    "tokens_other": "{{count}} jetons",
+    "chunkSize": {
+      "label": "Taille des segments",
+      "low": "128 · précis",
+      "high": "2048 · large",
+      "help": "Le nombre de jetons que contient chaque morceau indexé. Les petits morceaux sont plus précis, les grands gardent plus de contexte ; le modifier impose une reconstruction."
+    },
+    "overlap": {
+      "label": "Chevauchement des segments",
+      "low": "0 · aucun chevauchement",
+      "high": "512 · continuité maximale",
+      "help": "Les jetons répétés entre morceaux voisins pour qu'une idée ne soit pas coupée au bord. Plus de chevauchement donne un index plus gros ; le modifier impose une reconstruction."
+    },
+    "threshold": {
+      "label": "Seuil de similarité",
+      "only": "sémantique uniquement",
+      "low": "0,0 · tout inclure",
+      "high": "0,9 · strict",
+      "help": "Le score de correspondance minimal qu'un passage doit atteindre pour être utilisé. Il ne s'applique qu'au mode Sémantique uniquement ; gardez-le bas en mode hybride."
+    },
+    "weight": {
+      "label": "Poids sémantique",
+      "only": "hybride uniquement",
+      "readout": "{{semantic}} % sémantique / {{keyword}} % mots-clés",
+      "low": "0,0 · mots-clés",
+      "high": "1,0 · sémantique",
+      "help": "L'équilibre entre le sens et les mots exacts dans la recherche hybride. Plus haut favorise le sens, plus bas favorise les noms et les codes."
+    },
+    "url": {
+      "label": "URL d'Ollama",
+      "help": "L'endroit où Ollama s'exécute. Ne la changez que si Ollama utilise un autre port ou tourne sur un autre ordinateur."
+    },
+    "batch": {
+      "label": "Taille des lots",
+      "option_one": "{{count}} segment/requête",
+      "option_many": "{{count}} de segments/requête",
+      "option_other": "{{count}} segments/requête",
+      "help": "Le nombre de segments envoyés à Ollama par requête pendant l'indexation. Les gros lots indexent plus vite mais utilisent plus de mémoire ; la vitesse de recherche n'est pas affectée."
+    },
+    "reset": {
+      "label": "Valeurs par défaut de la recherche",
+      "description": "Remettez chaque paramètre de recherche à sa valeur par défaut.",
+      "button": "Rétablir les valeurs par défaut",
+      "help": "Remet les paramètres de segmentation, de recherche et d'Ollama à leurs valeurs par défaut. Vos documents et l'index restent, mais une reconstruction peut être nécessaire."
+    }
+  },
+  "meetingNote": {
+    "lead": "Pendant les réunions :",
+    "body": "La transcription en direct est envoyée comme fenêtre de contexte glissante (réglée dans Paramètres → Actions IA), pas stockée dans l'index RAG. Le RAG récupère les {{count}} segments les plus pertinents de vos documents déjà indexés. Les deux sont injectés ensemble dans le prompt du LLM."
+  },
+  "gemini": {
+    "title": "Gemini Context Cache",
+    "description": "Envoyez vos documents de contexte une seule fois sur les serveurs de Gemini. Chaque requête évite totalement les embeddings locaux, soit environ 3 à 5 s de gain par réponse sur les machines qui n'ont qu'un CPU.",
+    "active": "Actif · expire à {{time}}",
+    "created": "Cache créé, {{tokens}} jetons mis en cache",
+    "cleared": "Cache Gemini effacé",
+    "model": {
+      "label": "Modèle",
+      "help": "Le modèle Gemini qui conservera vos documents en cache. Les questions doivent utiliser le même modèle pour en profiter."
+    },
+    "ttl": {
+      "label": "TTL",
+      "min30": "30 min",
+      "hour1": "1 heure",
+      "hour2": "2 heures",
+      "hour24": "24 heures",
+      "help": "La durée pendant laquelle Google conserve le cache. Ensuite, vous le recréez."
+    },
+    "create": {
+      "label": "Mettre vos documents de contexte en cache",
+      "description": "Envoyez-les une seule fois pour que chaque question évite la recherche locale.",
+      "button": "Créer le cache à partir des documents de contexte",
+      "help": "Envoie vos documents de contexte une seule fois sur les serveurs de Google. Ils quittent ce PC, donc n'utilisez cette option que pour des documents que vous acceptez d'envoyer."
+    },
+    "cached": {
+      "label": "Contexte en cache",
+      "model": "Modèle :",
+      "tokens": "Jetons en cache :",
+      "clear": "Effacer",
+      "help": "Les documents que Google conserve actuellement pour vous. Effacer supprime le cache chez Google ; vous pouvez le recréer à tout moment."
+    }
+  }
+}

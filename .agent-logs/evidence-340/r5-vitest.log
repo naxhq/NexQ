@@ -1,0 +1,100 @@
+
+ RUN  v5.1.2 D:/VahidVibeProject/NexQ/.claude/worktrees/agent-a9421be5d76d6a9ec
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Error: [i18n] stats:title was used before the "stats" catalog was loaded. Await loadNamespaces(["stats"]) in the loader of the screen that uses it.
+    at Object.missingKeyHandler (D:/VahidVibeProject/NexQ/.claude/worktrees/agent-a9421be5d76d6a9ec/src/i18n/index.ts:68:51)
+    at send (file:///D:/VahidVibeProject/NexQ/.claude/worktrees/agent-a9421be5d76d6a9ec/node_modules/i18next/dist/esm/i18next.js:710:26)
+    at Translator.translate (file:///D:/VahidVibeProject/NexQ/.claude/worktrees/agent-a9421be5d76d6a9ec/node_modules/i18next/dist/esm/i18next.js:729:13)
+    at I18n.t (file:///D:/VahidVibeProject/NexQ/.claude/worktrees/agent-a9421be5d76d6a9ec/node_modules/i18next/dist/esm/i18next.js:2322:28)
+    at fixedT (file:///D:/VahidVibeProject/NexQ/.claude/worktrees/agent-a9421be5d76d6a9ec/node_modules/i18next/dist/esm/i18next.js:2306:19)
+    at Probe (D:/VahidVibeProject/NexQ/.claude/worktrees/agent-a9421be5d76d6a9ec/src/i18n/namespaceLoading.test.tsx:80:16)
+    at renderWithHooks (D:\VahidVibeProject\NexQ\.claude\worktrees\agent-a9421be5d76d6a9ec\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (D:\VahidVibeProject\NexQ\.claude\worktrees\agent-a9421be5d76d6a9ec\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (D:\VahidVibeProject\NexQ\.claude\worktrees\agent-a9421be5d76d6a9ec\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (D:\VahidVibeProject\NexQ\.claude\worktrees\agent-a9421be5d76d6a9ec\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+Error: [i18n] stats:title was used before the "stats" catalog was loaded. Await loadNamespaces(["stats"]) in the loader of the screen that uses it.
+    at Object.missingKeyHandler (D:/VahidVibeProject/NexQ/.claude/worktrees/agent-a9421be5d76d6a9ec/src/i18n/index.ts:68:51)
+    at send (file:///D:/VahidVibeProject/NexQ/.claude/worktrees/agent-a9421be5d76d6a9ec/node_modules/i18next/dist/esm/i18next.js:710:26)
+    at Translator.translate (file:///D:/VahidVibeProject/NexQ/.claude/worktrees/agent-a9421be5d76d6a9ec/node_modules/i18next/dist/esm/i18next.js:729:13)
+    at I18n.t (file:///D:/VahidVibeProject/NexQ/.claude/worktrees/agent-a9421be5d76d6a9ec/node_modules/i18next/dist/esm/i18next.js:2322:28)
+    at fixedT (file:///D:/VahidVibeProject/NexQ/.claude/worktrees/agent-a9421be5d76d6a9ec/node_modules/i18next/dist/esm/i18next.js:2306:19)
+    at Probe (D:/VahidVibeProject/NexQ/.claude/worktrees/agent-a9421be5d76d6a9ec/src/i18n/namespaceLoading.test.tsx:80:16)
+    at renderWithHooks (D:\VahidVibeProject\NexQ\.claude\worktrees\agent-a9421be5d76d6a9ec\node_modules\react-dom\cjs\react-dom.development.js:15486:18)
+    at mountIndeterminateComponent (D:\VahidVibeProject\NexQ\.claude\worktrees\agent-a9421be5d76d6a9ec\node_modules\react-dom\cjs\react-dom.development.js:20103:13)
+    at beginWork (D:\VahidVibeProject\NexQ\.claude\worktrees\agent-a9421be5d76d6a9ec\node_modules\react-dom\cjs\react-dom.development.js:21626:16)
+    at HTMLUnknownElement.callCallback (D:\VahidVibeProject\NexQ\.claude\worktrees\agent-a9421be5d76d6a9ec\node_modules\react-dom\cjs\react-dom.development.js:4164:14)
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+
+ Test Files  366 passed | 1 skipped (367)
+      Tests  5177 passed | 2 skipped (5179)
+   Start at  05:37:29
+   Duration  32.32s (environment 46%, tests 28%, setup 10%, import 9%, transform 7%, worker 1%)
+
+Environment  jsdom was created 367 times · 398.02s total, 46% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

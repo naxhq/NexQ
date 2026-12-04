@@ -7,6 +7,8 @@ import { checkLocalModelSpeed } from "../lib/ipc";
 import { describeSpeed } from "../lib/modelPicker";
 import type { SpeedCheckResult } from "../lib/types";
 import { useMeetingStore } from "../stores/meetingStore";
+import { useT } from "../i18n";
+import { Term, Tooltip } from "../ui";
 
 export function ModelSpeedCheck({
   engine,
@@ -20,15 +22,16 @@ export function ModelSpeedCheck({
   busyElsewhere?: boolean;
   onBusyChange?: (busy: boolean) => void;
 }) {
+  const t = useT("models");
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<SpeedCheckResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const inMeeting = useMeetingStore((s) => s.activeMeeting !== null || s.meetingStarting);
 
   const blockedReason = inMeeting
-    ? "Not during a meeting: the check uses the processor at full speed."
+    ? t("speed.inMeeting")
     : busyElsewhere
-      ? "Another model is being checked."
+      ? t("speed.busy")
       : null;
 
   async function run() {
@@ -53,21 +56,24 @@ export function ModelSpeedCheck({
   return (
     <div className="mt-1 text-meta" data-testid="model-speed-check">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-        <button
-          type="button"
-          onClick={run}
-          disabled={running || blockedReason !== null}
-          title={blockedReason ?? "Runs the model on a 24-second sample (LibriSpeech, CC BY 4.0) and times it"}
-          className="inline-flex items-center gap-1 rounded-md bg-accent px-2 py-1 font-medium text-foreground hover:bg-primary/10 hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {running ? <Loader2 className="h-3 w-3 animate-spin" /> : <Gauge className="h-3 w-3" />}
-          {running ? "Checking…" : result ? "Check again" : "Check speed on this PC"}
-        </button>
+        <Tooltip content={blockedReason ?? t("speed.help")}>
+          <span className="inline-flex">
+          <button
+            type="button"
+            onClick={run}
+            disabled={running || blockedReason !== null}
+            className="inline-flex items-center gap-1 rounded-md bg-accent px-2 py-1 font-medium text-foreground hover:bg-primary/10 hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {running ? <Loader2 className="h-3 w-3 animate-spin" /> : <Gauge className="h-3 w-3" />}
+            {running ? t("speed.checking") : result ? t("speed.again") : t("speed.check")}
+            </button>
+          </span>
+        </Tooltip>
         {blockedReason && !running && <span className="text-muted-foreground">{blockedReason}</span>}
         {words && (
           <span role="status">
             <span className={`font-semibold ${tone}`}>{words.headline}</span>
-            <span className="text-muted-foreground"> · {words.detail}</span>
+            <span className="text-muted-foreground"> · {withRtfTerm(words.detail)}</span>
           </span>
         )}
       </div>
@@ -77,5 +83,18 @@ export function ModelSpeedCheck({
         </p>
       )}
     </div>
+  );
+}
+
+/** "RTF 0.20 (...)": the RTF word explains itself. */
+function withRtfTerm(detail: string) {
+  const at = detail.indexOf("RTF");
+  if (at < 0) return detail;
+  return (
+    <>
+      {detail.slice(0, at)}
+      <Term id="speed">RTF</Term>
+      {detail.slice(at + 3)}
+    </>
   );
 }

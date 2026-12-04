@@ -11,7 +11,6 @@ import { RecentMeetings } from "../launcher/RecentMeetings";
 import { SuggestFromMeeting } from "../memory/SuggestFromMeeting";
 import { MemorySection } from "../memory/MemorySection";
 import { isUnfiledHome, unfiledOf } from "./unfiled";
-import { recapFailureLine, recapsDescription } from "./WorkspaceDialog";
 import { useMeetingStore } from "../stores/meetingStore";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { loadFixture } from "../contracts/loadFixture";
@@ -159,7 +158,8 @@ describe("the backend shape: listed as unfiled, counted, searched and paged", ()
     useWorkspaceStore.setState({ view: "unfiled" });
     mount();
     const list = await screen.findByRole("list", { name: "Meetings that are not filed" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(50);
+    // The list appears before the first page lands: wait for the page, not for the empty list.
+    await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(50));
     expect(within(list).getAllByRole("listitem")[0].textContent).toContain("Loose 0");
     await userEvent.click(screen.getByRole("button", { name: "Show more meetings that are not filed" }));
     await waitFor(() => expect(within(screen.getByRole("list", { name: "Meetings that are not filed" })).getAllByRole("listitem")).toHaveLength(60));
@@ -168,21 +168,7 @@ describe("the backend shape: listed as unfiled, counted, searched and paged", ()
   });
 });
 
-describe("honest recap and memory texts", () => {
-  it("says what failed, with the latest reason, and nothing when nothing did", () => {
-    expect(recapFailureLine({ count: 3, reason: "no key" })).toBe("3 recaps failed: no key.");
-    expect(recapFailureLine({ count: 1, reason: null })).toBe("1 recap failed.");
-    expect(recapFailureLine({ count: 0, reason: "x" })).toBeNull();
-    expect(recapFailureLine(undefined)).toBeNull();
-  });
-
-  it("the recap text names the model it is given and says failed ones are not retried", () => {
-    const t = recapsDescription("the automatic model, Claude Haiku (cheapest)");
-    expect(t).toMatch(/uses the automatic model, Claude Haiku \(cheapest\), and sends/);
-    expect(t).toMatch(/not tried again until the transcript changes, you rescan, or you choose Try again/);
-    expect(t).not.toMatch(/\(the automatic/);
-  });
-
+describe("honest memory texts", () => {
   it("the memory text says up to 4 calls and up to 8 items, with the label the backend gave", async () => {
     mockBackend({
       list_memory: [],

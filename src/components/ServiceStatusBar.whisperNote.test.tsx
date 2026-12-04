@@ -21,7 +21,7 @@ vi.mock("@tauri-apps/plugin-store", () => ({
 import { ServiceStatusBar } from "./ServiceStatusBar";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
-import { WHISPER_LIVE_NOTE } from "../lib/whisperLive";
+import { whisperLiveNote } from "../lib/whisperLive";
 
 const config: MeetingAudioConfig = {
   you: { role: "You", device_id: "mic", is_input_device: true, stt_provider: "deepgram" },
@@ -40,6 +40,6 @@ describe("the speech-to-text quick switcher in the footer", () => {
   it("says whisper.cpp may lag, where the engine is chosen", async () => {
     render(<ServiceStatusBar compact />);
     fireEvent.click(screen.getByRole("button", { name: /^Your STT/ }));
-    expect(await screen.findByText(WHISPER_LIVE_NOTE)).toBeInTheDocument();
+    expect(await screen.findByText(whisperLiveNote())).toBeInTheDocument();
   });
 });

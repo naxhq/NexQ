@@ -1,0 +1,144 @@
+{
+  "intro": "名前、専門用語、社内用語です。音声認識はこれらを優先し、AIも自分と同じ綴りで書きます。変更は次の会議から反映されます。",
+  "loading": "読み込み中",
+  "terms_other": "{{count}}語",
+  "usedNow": {
+    "heading": "現在の使用状況",
+    "help": "会議の各側が、選んだエンジンでこの一覧をどう使うかを示します。エンジンは「STTプロバイダー」で変更します。",
+    "sides": {
+      "you": "自分",
+      "them": "相手",
+      "room": "会場",
+      "ai": "AI"
+    },
+    "ai": "AIの回答、要約、チャット",
+    "aiDetail": "綴りの簡単な参照用に、{{total}}語のうち最初の{{n}}語（約800文字）を使います。",
+    "aiDetailLoading": "綴りの簡単な参照用に、約800文字を使います。"
+  },
+  "used": {
+    "deepgram_other": "{{engine}}: キーワード{{count}}個（最初の{{max}}個）。",
+    "deepgramNoList": "{{engine}}にはキーワードがありません。「STTプロバイダー」で、Nova-3またはFluxを選択してください。",
+    "whisper": "{{engine}}: プロンプトとして送信、{{total}}語のうち{{n}}語（約{{tokens}}トークン）。",
+    "noList": "{{engine}}は、単語の一覧を使えません。",
+    "notTranscribed": "対面の会議では、文字起こしされません。"
+  },
+  "providers": {
+    "heading": "すべてのプロバイダー",
+    "summary": "各プロバイダーが一覧から何を受け取るか",
+    "intro": "各プロバイダーが一覧から受け取る内容です（一覧の先頭にある語から順に使われます）。",
+    "deepgramName": "Deepgram（Nova-3とFlux）",
+    "deepgramDetail": "最初の{{max}}個を使用します。",
+    "deepgramDetailCount": "最初の{{max}}個を使用します。全{{total}}個のうち{{n}}個です。",
+    "deepgramNoList": "使用中のDeepgramのモデルには、キーワードがありません。「STTプロバイダー」で、Nova-3またはFluxを選択してください。",
+    "groqName": "Groq WhisperとOpenAI互換のWhisper",
+    "groqDetail": "プロンプトとして、約{{tokens}}トークンを送信します。追加のプロンプトのテキストが先で、その後に一覧が続きます。",
+    "groqDetailCount": "プロンプトとして、約{{tokens}}トークン（{{total}}語のうち{{n}}語）を送信します。追加のプロンプトのテキストが先で、その後に一覧が続きます。",
+    "whisperName": "ローカルのWhisper（whisper.cpp）",
+    "whisperDetail": "開始時のプロンプトとして、約{{tokens}}トークンを送信します。",
+    "whisperDetailCount": "開始時のプロンプトとして、約{{tokens}}トークン（{{total}}語のうち{{n}}語）を送信します。",
+    "aiName": "AIの回答、要約、チャット",
+    "unsupported": "非対応",
+    "azure": "Azure Speech",
+    "azureWhy": "音声認識のWeb APIに、フレーズ一覧がありません",
+    "mai": "Azure MAI Transcribe",
+    "maiWhy": "フレーズ一覧を受け付けません",
+    "cartesia": "Cartesia",
+    "cartesiaWhy": "単語の一覧を受け付けません",
+    "local": "ローカルのストリーミングモデル（Zipformer、Nemotron、Parakeet、Sherpa）",
+    "localWhy": "優先する語を指定できません",
+    "webSpeech": "Web Speech",
+    "webSpeechWhy": "ブラウザーの音声エンジンは、ここでは一覧を受け付けません",
+    "windows": "Windows Speech",
+    "windowsWhy": "Windowsのエンジンは、ここでは一覧を受け付けません"
+  },
+  "scope": {
+    "label": "一覧",
+    "select": "語彙の一覧",
+    "help": "ワークスペースには、独自の語を設定できます。それらはすべての会議用の語より先に使われるため、エンジンが先に優先します。",
+    "every": "すべての会議",
+    "everyDescription": "どこでも使われ、ワークスペース独自の語の後に使われます",
+    "workspaceDescription": "このワークスペースの会議で、最初に使われます",
+    "hintGlobal": "これらの語は、すべての会議で使われます。ワークスペースには独自の語を追加でき、それらが先に使われます。",
+    "hintWorkspace": "このワークスペースの会議用の語です。すべての会議用の語より先に使われます。"
+  },
+  "add": {
+    "label": "語を追加",
+    "help": "聞き間違えられる名前、製品、フレーズです。Enterを押すと追加されます。複数行を貼り付けると、複数の語を追加できます。",
+    "placeholder": "名前、製品、フレーズ",
+    "button": "追加",
+    "buttonHelp": "入力した内容をこの一覧に追加します。大文字と小文字を区別せず、重複はスキップされます。",
+    "hint": "Enterを押すと追加されます。複数行を貼り付けると、複数の語を追加できます。1語あたり最大{{max}}文字です。"
+  },
+  "list": {
+    "label": "語",
+    "help": "この一覧のすべての語です。語の×を選ぶと外せます。エンジンが一部しか受け付けない場合は、一覧の先頭にある語から順に使われます。",
+    "empty": "語はまだありません。聞き間違えられる名前や単語（人名、製品名、略語）を追加してください。",
+    "remove": "{{term}}を外す",
+    "importCsv": "CSVをインポート",
+    "importHelp": "1行に1語のCSVを読み取り、先にプレビューを表示します。確認するまで、何も追加されません。",
+    "exportCsv": "CSVをエクスポート",
+    "exportHelp": "この一覧を、語の列を持つCSVファイルとして保存します。Excelで正しく開けます。",
+    "removeAll": "すべて外す",
+    "removeAllHelp": "確認後に、この一覧を空にします。後でもう一度CSVをインポートできます。",
+    "chooseFile": "インポートするCSVファイルを選択"
+  },
+  "preview": {
+    "label": "インポートのプレビュー",
+    "toAdd": "追加",
+    "duplicate": "重複",
+    "invalid": "無効",
+    "overLimit": "上限{{max}}超過",
+    "rules": "重複では、大文字と小文字の違いは無視されます。空の語と、{{max}}文字を超える語は無効です。",
+    "nothing": "追加するものはありません",
+    "confirm_other": "{{count}}語を追加",
+    "confirmHelp": "上に表示した語を、この一覧に追加します。",
+    "cancel": "キャンセル",
+    "cancelHelp": "何も追加せずに、プレビューを閉じます。"
+  },
+  "notes": {
+    "added_other": "{{count}}語を追加しました",
+    "duplicates_other": "重複{{count}}件をスキップしました",
+    "invalid_other": "無効な語が{{count}}件あります（空、または{{max}}文字超）",
+    "overLimit_other": "収まらなかった語が{{count}}件あります（1つの一覧には{{max}}語まで）",
+    "tooLong": "語は最大{{max}}文字です。",
+    "unreadable": "その語には、使用できない文字が含まれています。",
+    "importDone_other": "{{file}}から{{count}}語を追加しました。",
+    "readFailed": "{{file}}を読み取れませんでした：{{why}}",
+    "loadFailed": "語彙を読み取れませんでした：{{why}}",
+    "notChanged": "語彙を読み取れなかったため、変更されていません。このページを閉じて、もう一度開いてください。",
+    "saveFailed": "語彙を保存できませんでした：{{why}}"
+  },
+  "clear": {
+    "title": "すべての語を外しますか？",
+    "bodyGlobal": "すべての会議用の一覧が空になります。後でもう一度CSVをインポートできます。",
+    "bodyWorkspace": "このワークスペースの一覧が空になります。後でもう一度CSVをインポートできます。",
+    "confirm": "すべて外す"
+  },
+  "overflow": {
+    "title": "一部のDeepgramのキーワードが収まりませんでした",
+    "movedTitle_other": "Deepgramのキーワード{{count}}個を、語彙に移しました",
+    "movedBody": "これらは、AIと、単語の一覧を受け付けるエンジンでも使われるようになりました。",
+    "body_other": "Deepgramのキーワードは語彙に移され、1つの一覧には{{max}}語まで入ります。キーワード{{count}}個が収まらず、除外されました：{{terms}}",
+    "andMore": "ほか{{count}}件",
+    "copy": "コピー",
+    "copyHelp": "除外された語を、1行に1語でコピーします。ワークスペースの一覧に追加できます。",
+    "copied": "コピーしました",
+    "copyFailed": "コピーできませんでした。テキストを選択して、手動でコピーしてください。",
+    "dismiss": "了解",
+    "dismissHelp": "この通知を、これ以降は非表示にします。除外された語は、除外されたままです。"
+  },
+  "keytermsRow": {
+    "label": "キーワード",
+    "help": "Deepgramは、これらの単語やフレーズを優先します。語彙から取り込まれるため、1つの一覧がすべてのエンジンとAIで使われます。",
+    "from_other": "キーワードは語彙から取り込まれます：{{count}}個を送信（最初の{{max}}個）。",
+    "fromLoading": "キーワードは語彙から取り込まれます（最初の{{max}}個）。",
+    "noModel": "このDeepgramのモデルは、キーワードを受け付けません。Nova-3とFluxは受け付けます。キーワードは語彙から取り込まれます。",
+    "edit": "語彙を編集",
+    "editHelp": "設定の「語彙」を開きます。一覧はそこにあります。"
+  },
+  "engine": {
+    "whisperLocal": "このPC上のWhisper",
+    "zipformerLocal": "このPC上のZipformer",
+    "nemotronLocal": "このPC上のNemotron"
+  }
+}

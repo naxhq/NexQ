@@ -1,6 +1,9 @@
 import { VoiceprintMark } from "../voiceprint";
 import { cn } from "../lib/utils";
 import type { WorkspaceSummary } from "../lib/types";
+import { useT } from "../i18n";
+import { workspaceDisplayName } from "../lib/displayNames";
+import { TruncatedText } from "../ui/TruncatedText";
 
 /** The mark always sits beside the name (it is decoration for assistive tech, the name carries the meaning). */
 export function WorkspaceName({
@@ -14,10 +17,11 @@ export function WorkspaceName({
   className?: string;
   nameClassName?: string;
 }) {
+  const t = useT("workspace");
   return (
     <span className={cn("flex min-w-0 items-center gap-2", className)}>
       <VoiceprintMark id={workspace.id} hue={workspace.color} size={size} />
-      <span className={cn("truncate", nameClassName)}>{workspace.name}</span>
+      <TruncatedText text={workspaceDisplayName(workspace, t)} className={cn("", nameClassName)} />
     </span>
   );
 }

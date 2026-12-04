@@ -1,6 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { cn } from "../../lib/utils";
+import { useT } from "../../i18n";
+import { TruncatedText } from "../../ui/TruncatedText";
 
 export interface SwitcherNote {
   id: string;
@@ -41,6 +43,7 @@ interface Props {
 
 /** Type to filter, arrows to move, Enter to open, Escape to close. A combobox over a listbox. */
 export function Switcher({ notes, recent, currentId, onPick, onClose }: Props) {
+  const t = useT("talkingPoints");
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -96,17 +99,17 @@ export function Switcher({ notes, recent, currentId, onPick, onClose }: Props) {
           aria-expanded="true"
           aria-controls={listId}
           aria-activedescendant={ranked.length ? optionId(active) : undefined}
-          aria-label="Find a note"
+          aria-label={t("switcher.find")}
           autoComplete="off"
           spellCheck={false}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Find a note"
+          placeholder={t("switcher.find")}
           className="ui-body h-9 min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
         />
       </div>
-      <div id={listId} role="listbox" aria-label="Notes" className="max-h-56 overflow-y-auto p-1">
-        {ranked.length === 0 && <p className="ui-body px-3 py-3 text-muted-foreground">No note matches that.</p>}
+      <div id={listId} role="listbox" aria-label={t("switcher.notes")} className="max-h-56 overflow-y-auto p-1">
+        {ranked.length === 0 && <p className="ui-body px-3 py-3 text-muted-foreground">{t("switcher.noMatch")}</p>}
         {ranked.map((n, i) => (
           <div
             key={n.id}
@@ -121,7 +124,7 @@ export function Switcher({ notes, recent, currentId, onPick, onClose }: Props) {
               i === active && "bg-accent",
             )}
           >
-            <span className={cn("min-w-0 truncate", n.id === currentId && "font-semibold")}>{n.title}</span>
+            <TruncatedText text={n.title} className={cn("min-w-0", n.id === currentId &&"font-semibold")} />
             {n.from && <span className="ui-meta shrink-0 text-muted-foreground">{n.from}</span>}
           </div>
         ))}

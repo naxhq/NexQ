@@ -20,7 +20,11 @@ import { useSourcesStore } from "../stores/sourcesStore";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { showToast } from "../stores/toastStore";
 import { Tooltip } from "../ui";
+import { useT } from "../i18n";
+import { workspaceDisplayName } from "../lib/displayNames";
+import { codedText } from "../lib/sourcesText";
 import { CHIP_BASE, CHIP_OFF } from "../overlay/chipStyles";
+import { TruncatedText } from "../ui/TruncatedText";
 
 interface SourcePillsProps {
   /** `live`: the overlay's Fast with-sources session. `past`: that meeting's Deep one. */
@@ -32,8 +36,6 @@ const ON_STYLE = {
   knowledge: "bg-highlight/20 text-highlight ring-1 ring-highlight/30 shadow-sm shadow-highlight/10",
   tools: "bg-primary/20 text-primary ring-1 ring-primary/30 shadow-sm shadow-primary/10",
 } as const;
-
-const LABEL: Record<PillKind, string> = { knowledge: "Knowledge", tools: "Tools" };
 
 function styleOf(kind: PillKind, state: PillState): string {
   switch (state) {
@@ -56,6 +58,7 @@ function styleOf(kind: PillKind, state: PillState): string {
  * something of its kind, and a pill that is off is a lock: nothing of it goes into the answer.
  */
 export function SourcePills({ scope, meetingId = null }: SourcePillsProps) {
+  const t = useT("settings-sources");
   const provider = useConfigStore((s) => s.llmProvider);
   const config = useSourcesStore((s) => s.config);
   const resources = useContextStore((s) => s.resources);
@@ -66,7 +69,8 @@ export function SourcePills({ scope, meetingId = null }: SourcePillsProps) {
   const refresh = useAssistSourcesStore((s) => s.refresh);
   const setPill = useAssistSourcesStore((s) => s.setPill);
   const sessions = useAgentStore((s) => s.sessions);
-  const workspaceName = useWorkspaceStore((s) => s.workspaces.find((w) => w.id === info?.workspace_id)?.name ?? null);
+  const workspace = useWorkspaceStore((s) => s.workspaces.find((w) => w.id === info?.workspace_id));
+  const workspaceName = workspace ? workspaceDisplayName(workspace, t) : null;
 
   useEffect(() => {
     useAgentStore.getState().init();
@@ -101,12 +105,12 @@ export function SourcePills({ scope, meetingId = null }: SourcePillsProps) {
   if (shown.length === 0 || !info) return null;
 
   const detail = session?.detail ?? null;
-  const notice = session?.state === "ready" || session?.state === "busy" ? session.sources_notice : null;
+  const notice = session?.state === "ready" || session?.state === "busy" ? codedText(session.sources_notice_code, session.sources_notice_params, session.sources_notice) : null;
   const failing = shown.some((k) => states[k] === "error");
 
   const spoken = (kind: PillKind) => {
     const card = pillCard(kind, info, provider);
-    const base = `${card.title}${workspaceName ? ` in ${workspaceName}` : ""}: ${card.includes}`;
+    const base = `${card.title}${workspaceName ? t("pills.inWorkspace", { name: workspaceName }) : ""}: ${card.includes}`;
     if (states[kind] === "unavailable") return `${base}. ${card.limit ?? ""}`.trim();
     if (states[kind] === "error" && detail) return `${base}. ${detail}`;
     if (notice) return `${base}. ${notice}`;
@@ -118,7 +122,7 @@ export function SourcePills({ scope, meetingId = null }: SourcePillsProps) {
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Knowledge and tools for your next answer">
+    <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t("pills.group")}>
       {shown.map((kind) => {
         const state = states[kind];
         const unavailable = state === "unavailable";
@@ -127,7 +131,6 @@ export function SourcePills({ scope, meetingId = null }: SourcePillsProps) {
         return (
           <Fragment key={kind}>
             <Tooltip
-              delay={250}
               content={
                 <PillCard
                   title={card.title}
@@ -162,7 +165,7 @@ export function SourcePills({ scope, meetingId = null }: SourcePillsProps) {
                 ) : (
                   <Icon className="h-3 w-3" aria-hidden="true" />
                 )}
-                <span>{LABEL[kind]}</span>
+                <span>{t(kind === "knowledge" ? "pills.knowledge" : "pills.tools")}</span>
                 {notice && state !== "error" && !unavailable && <AlertTriangle className="h-3 w-3 text-warning" aria-hidden="true" />}
               </button>
             </Tooltip>
@@ -172,9 +175,7 @@ export function SourcePills({ scope, meetingId = null }: SourcePillsProps) {
       {failing && (
         <>
           {detail && (
-            <span className="max-w-[16rem] truncate text-meta text-destructive/90" title={detail}>
-              {detail}
-            </span>
+            <TruncatedText text={detail} className="max-w-[16rem] rounded text-meta text-destructive/90 outline-none ui-focus" tabIndex={0} />
           )}
           <button
             type="button"
@@ -182,14 +183,12 @@ export function SourcePills({ scope, meetingId = null }: SourcePillsProps) {
             className="flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-meta font-medium text-destructive transition-colors hover:bg-destructive/10"
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
-            Retry
+            {t("pills.retry")}
           </button>
         </>
       )}
       {!failing && notice && (
-        <span className="max-w-[16rem] truncate text-meta text-warning" title={notice}>
-          {notice}
-        </span>
+        <TruncatedText text={notice} className="max-w-[16rem] rounded text-meta text-warning outline-none ui-focus" tabIndex={0} />
       )}
     </div>
   );
@@ -218,19 +217,20 @@ function PillCard({
   state: PillState;
   detail: string | null;
 }) {
+  const t = useT("settings-sources");
   const unavailable = state === "unavailable";
   return (
-    <div className="flex w-[15.5rem] flex-col gap-1.5 py-0.5">
+    <div className="flex min-w-[12rem] flex-col gap-1.5 py-0.5">
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[0.8125rem] font-semibold text-foreground">{title}</span>
-        {workspace && <span className="min-w-0 truncate text-muted-foreground">{workspace}</span>}
+        <span className="font-semibold text-foreground">{title}</span>
+        {workspace && <TruncatedText text={workspace} className="min-w-0 text-muted-foreground" />}
       </div>
       <p className="text-foreground/90">{includes}</p>
       {!unavailable && (
         <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-muted-foreground">
-          <dt className="font-medium text-foreground">On</dt>
+          <dt className="font-medium text-foreground">{t("pills.on")}</dt>
           <dd>{on}</dd>
-          <dt className="font-medium text-foreground">Off</dt>
+          <dt className="font-medium text-foreground">{t("pills.off")}</dt>
           <dd>{off}</dd>
         </dl>
       )}

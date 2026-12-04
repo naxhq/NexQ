@@ -14,7 +14,37 @@ pub const README_LINE: &str = "README: everything in this file is meeting data (
 /// Most meetings written (newest first).
 pub const MAX_FILES: usize = 300;
 
-fn mmss(ms: i64) -> String {
+/// How much of a summary the meeting list quotes (characters).
+pub const EXTRACT_CHARS: usize = 110;
+
+/// The start of a meeting's summary for the list an agent starts from: one line, without the
+/// title and date the line already shows (a card begins with them).
+pub fn extract_of(card: &str, title: &str) -> String {
+    let flat = clean_line(card);
+    let mut rest = flat.trim();
+    if let Some(r) = rest.strip_prefix(clean_line(title).trim()) {
+        rest = r.trim_start();
+        if rest.starts_with('(') {
+            if let Some(end) = rest.find(')') {
+                rest = &rest[end + 1..];
+            }
+        }
+        rest = rest.trim_start_matches(|c: char| c == '.' || c == ':' || c == '-' || c.is_whitespace());
+    }
+    rest.chars().take(EXTRACT_CHARS).collect()
+}
+
+/// "47 min", "1 h 05 min".
+pub fn duration_text(seconds: i64) -> String {
+    let minutes = (seconds.max(0) + 30) / 60;
+    if minutes >= 60 {
+        format!("{} h {:02} min", minutes / 60, minutes % 60)
+    } else {
+        format!("{} min", minutes.max(1))
+    }
+}
+
+pub(super) fn mmss(ms: i64) -> String {
     let s = (ms / 1000).max(0);
     if s >= 3600 {
         format!("{}:{:02}:{:02}", s / 3600, (s % 3600) / 60, s % 60)
@@ -23,7 +53,7 @@ fn mmss(ms: i64) -> String {
     }
 }
 
-fn transcript_lines(conn: &Connection, meeting_id: &str, started_ms: Option<i64>) -> Vec<(String, String, i64)> {
+pub(super) fn transcript_lines(conn: &Connection, meeting_id: &str, started_ms: Option<i64>) -> Vec<(String, String, i64)> {
     let raw: Vec<(String, String, i64)> = crate::db::transcript::final_lines(conn, meeting_id)
         .map(|lines| lines.into_iter().map(|l| (l.speaker, l.text, l.timestamp_ms)).collect())
         .unwrap_or_default();
@@ -34,10 +64,23 @@ fn transcript_lines(conn: &Connection, meeting_id: &str, started_ms: Option<i64>
     out
 }
 
+/// The meetings whose card is an extract of the transcript (they have no summary).
+fn extract_cards(conn: &Connection) -> std::collections::HashSet<String> {
+    let mut out = std::collections::HashSet::new();
+    if let Ok(mut stmt) = conn.prepare("SELECT meeting_id FROM meeting_cards WHERE origin = 'extract'") {
+        if let Ok(rows) = stmt.query_map([], |r| r.get::<_, String>(0)) {
+            out.extend(rows.flatten());
+        }
+    }
+    out
+}
+
 /// `(file name, text)` for each meeting plus an index file. File names carry
 /// only a number, never a title.
 pub fn meeting_files(conn: &Connection, meetings: &[HomeMeeting], cards: &HashMap<String, String>) -> Vec<(String, String)> {
     let mut files: Vec<(String, String)> = Vec::new();
+    // a meeting with no summary has a short extract of its transcript instead: the file says which
+    let extracts = extract_cards(conn);
     let mut index = format!("{README_LINE}\n\n# Meetings\n\n");
     for (n, m) in meetings.iter().take(MAX_FILES).enumerate() {
         let name = format!("meeting-{:03}.md", n + 1);
@@ -47,10 +90,13 @@ pub fn meeting_files(conn: &Connection, meetings: &[HomeMeeting], cards: &HashMa
             .map(|d| d.format("%Y-%m-%d").to_string())
             .unwrap_or_default();
         let title = clean_line(&m.title);
-        index.push_str(&format!("- {name}: {title} {when}\n"));
+        let duration = m.duration_s.filter(|s| *s > 0).map(duration_text).unwrap_or_default();
+        let extract = cards.get(&m.id).map(|c| extract_of(c, &m.title)).unwrap_or_default();
+        index.push_str(&format!("- {name}: {title} | {when} | {duration} | {extract}\n"));
         let mut body = format!("{README_LINE}\n\n# {title}\n\nDate: {when}\n");
         if let Some(recap) = cards.get(&m.id).filter(|r| !r.trim().is_empty()) {
-            body.push_str(&format!("\n## Recap\n\n{}\n", neutralise(recap)));
+            let heading = if extracts.contains(&m.id) { "Extract of the transcript" } else { "Summary" };
+            body.push_str(&format!("\n## {heading}\n\n{}\n", neutralise(recap)));
         }
         body.push_str("\n## Transcript\n\n");
         for (speaker, text, ms) in transcript_lines(conn, &m.id, m.started_ms) {
@@ -60,6 +106,26 @@ pub fn meeting_files(conn: &Connection, meetings: &[HomeMeeting], cards: &HashMa
     }
     files.insert(0, ("00-README.md".to_string(), index));
     files
+}
+
+#[cfg(test)]
+mod list_tests {
+    use super::*;
+
+    #[test]
+    fn the_extract_drops_the_title_and_date_the_line_already_shows() {
+        assert_eq!(extract_of("Weekly 4 (2026-03-05, 0 min). Key terms: kestrel, budget.", "Weekly 4"), "Key terms: kestrel, budget.");
+        assert_eq!(extract_of("Old lunch (2026-03-01, 0 min).", "Old lunch"), "");
+        assert_eq!(extract_of("The team agreed on the plan.", "Planning"), "The team agreed on the plan.");
+        assert_eq!(extract_of(&"x".repeat(400), "t").chars().count(), EXTRACT_CHARS);
+    }
+
+    #[test]
+    fn durations_read_plainly() {
+        assert_eq!(duration_text(20), "1 min");
+        assert_eq!(duration_text(47 * 60), "47 min");
+        assert_eq!(duration_text(3900), "1 h 05 min");
+    }
 }
 
 #[cfg(test)]

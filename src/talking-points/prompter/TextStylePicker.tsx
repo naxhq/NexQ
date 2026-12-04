@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { TextStyleId } from "../../stores/talkingPointsStore";
 import { cn } from "../../lib/utils";
-import { FRAME_MS, PREVIEW_FRAMES, PREVIEW_LINES, STILL_FRAME, TEXT_STYLES, type TextStylePreset } from "./textStyles";
+import { FRAME_MS, PREVIEW_FRAMES, STILL_FRAME, TEXT_STYLES, previewLines, textStyleBlurb, textStyleName, type TextStylePreset } from "./textStyles";
+import { useT } from "../../i18n";
 import "../talkingPoints.css";
 
 function prefersReducedMotion(): boolean {
@@ -14,6 +15,7 @@ function prefersReducedMotion(): boolean {
 
 /** A small box that draws four lines in the preset and, while `playing`, walks them through the states. */
 function Preview({ id, playing }: { id: TextStyleId; playing: boolean }) {
+  useT("talkingPoints"); // the sample lines follow the language
   const [frame, setFrame] = useState(STILL_FRAME);
   useEffect(() => {
     if (!playing || prefersReducedMotion()) {
@@ -34,7 +36,7 @@ function Preview({ id, playing }: { id: TextStyleId; playing: boolean }) {
       data-dim="on"
       data-style={id}
     >
-      {PREVIEW_LINES.map((text, i) => (
+      {previewLines().map((text, i) => (
         <p key={i} data-block-id={`p${i}`} data-state={states[i]}>
           {text}
         </p>
@@ -51,6 +53,9 @@ function Card({ preset, selected, focusable, onPick, onKeyDown, setRef }: {
   onKeyDown: (e: React.KeyboardEvent) => void;
   setRef: (el: HTMLButtonElement | null) => void;
 }) {
+  const t = useT("talkingPoints");
+  const name = textStyleName(preset.id);
+  const blurb = textStyleBlurb(preset.id);
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
   return (
@@ -59,7 +64,7 @@ function Card({ preset, selected, focusable, onPick, onKeyDown, setRef }: {
       type="button"
       role="radio"
       aria-checked={selected}
-      aria-label={`${preset.name}. ${preset.blurb}`}
+      aria-label={t("textStyle.card", { name, blurb })}
       tabIndex={focusable ? 0 : -1}
       onClick={onPick}
       onKeyDown={onKeyDown}
@@ -75,16 +80,17 @@ function Card({ preset, selected, focusable, onPick, onKeyDown, setRef }: {
     >
       <Preview id={preset.id} playing={hover || focus} />
       <span className="flex items-center gap-1.5">
-        <span className="ui-body font-medium text-foreground">{preset.name}</span>
-        {selected && <span className="ui-meta text-primary-text">Selected</span>}
+        <span className="ui-body font-medium text-foreground">{name}</span>
+        {selected && <span className="ui-meta text-primary-text">{t("textStyle.selected")}</span>}
       </span>
-      <span className="ui-meta text-muted-foreground">{preset.blurb}</span>
+      <span className="ui-meta text-muted-foreground">{blurb}</span>
     </button>
   );
 }
 
 /** Five cards, one choice. Arrow keys move between them; hovering or focusing a card plays its preview. */
 export function TextStylePicker({ value, onChange }: { value: TextStyleId; onChange: (id: TextStyleId) => void }) {
+  const t = useT("talkingPoints");
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const index = Math.max(0, TEXT_STYLES.findIndex((s) => s.id === value));
   const move = (to: number) => {
@@ -93,7 +99,7 @@ export function TextStylePicker({ value, onChange }: { value: TextStyleId; onCha
     refs.current[n]?.focus();
   };
   return (
-    <div role="radiogroup" aria-label="Text style" className="grid grid-cols-2 gap-2">
+    <div role="radiogroup" aria-label={t("settings.textStyle")} className="grid grid-cols-2 gap-2">
       {TEXT_STYLES.map((p, i) => (
         <Card
           key={p.id}

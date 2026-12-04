@@ -21,9 +21,14 @@ import { MeetingPill, PILL_WINDOW_HEIGHT } from "./MeetingPill";
 import { composeMeetingTitle } from "../lib/meetingTitle";
 import { useMeetingScenarios, useScenarioStore } from "../stores/scenarioStore";
 import { defaultWorkspaceOf, useWorkspaceStore } from "../stores/workspaceStore";
+import { workspaceDisplayName } from "../lib/displayNames";
 import { pickScenario } from "../workspace/scenarioOrder";
 import { VoiceprintMark } from "../voiceprint";
 import type { AIScenario, IslandPill, MeetingPromptInfo } from "../lib/types";
+import { useT } from "../i18n";
+import { Tooltip } from "../ui";
+import { KeyActionTip } from "../launcher/KeyActionTip";
+import { TruncatedText } from "../ui/TruncatedText";
 
 /** Window height with the card alone, and with the meeting-type menu open below it. */
 export const PROMPT_HEIGHT = 104;
@@ -49,6 +54,7 @@ export function MeetingPrompt({
   /** The meeting-type menu opened or closed (the window makes room for it). */
   onMenuToggle?: (open: boolean) => void;
 }) {
+  const t = useT("launcher");
   const { meeting } = info;
   const [title, setTitle] = useState(meeting.title ?? "");
   const workspaces = useWorkspaceStore((s) => s.workspaces);
@@ -69,11 +75,11 @@ export function MeetingPrompt({
   const workspaceRef = useRef<HTMLButtonElement>(null);
   const options: Array<{ id: string; name: string; description: string }> =
     menu === "workspace"
-      ? choices.map((w) => ({ id: w.id, name: w.name, description: w.description }))
+      ? choices.map((w) => ({ id: w.id, name: workspaceDisplayName(w, t), description: w.description }))
       : scenarios.map((sc) => ({ id: sc.id, name: sc.name, description: sc.description }));
   const selectedId = menu === "workspace" ? workspace.id : scenario;
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const scenarioName = scenarios.find((s) => s.id === scenario)?.name ?? "Meeting";
+  const scenarioName = scenarios.find((s) => s.id === scenario)?.name ?? t("prompt.meeting");
 
   const start = useCallback(() => {
     const name = composeMeetingTitle(title.trim() || meeting.app_name);
@@ -160,36 +166,38 @@ export function MeetingPrompt({
       >
         <div
           role="dialog"
-          aria-label={`${meeting.app_name} meeting detected`}
+          aria-label={t("prompt.detected", { app: meeting.app_name })}
           className="dark meeting-prompt-enter relative w-full overflow-hidden rounded-[18px] border border-white/10 bg-[hsl(228_22%_9%/0.96)] text-foreground shadow-[0_10px_30px_-8px_rgba(0,0,0,0.6)] backdrop-blur-xl"
         >
-          <button
-            type="button"
-            onClick={onDismiss}
-            aria-label="Dismiss"
-            className="absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full text-muted-foreground/60 transition-colors hover:bg-white/10 hover:text-foreground cursor-pointer"
-          >
-            <X className="h-3 w-3" />
-          </button>
+          <Tooltip content={t("prompt.dismiss")}>
+            <button
+              type="button"
+              onClick={onDismiss}
+              aria-label={t("prompt.dismiss")}
+              className="absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full text-muted-foreground/60 transition-colors hover:bg-white/10 hover:text-foreground cursor-pointer"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </Tooltip>
 
           <div className="flex items-center gap-3 py-3 pl-8 pr-3">
             <img src="/nexq-icon.png" alt="" className="h-9 w-9 shrink-0 rounded-xl" />
             <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-1.5 truncate whitespace-nowrap text-[11px] font-medium text-muted-foreground">
+              <p className="flex items-center gap-1.5 overflow-hidden whitespace-nowrap text-[11px] font-medium text-muted-foreground">
                 <span className="relative flex h-1.5 w-1.5 shrink-0" aria-hidden="true">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60 motion-reduce:hidden" />
                   <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-success" />
                 </span>
-                <span className="truncate">
-                  {meeting.app_name} meeting detected
-                  <span className="text-muted-foreground/50">, {scenarioName}</span>
-                </span>
+                <TruncatedText text={`${t("prompt.detected", { app: meeting.app_name })}${t("prompt.scenarioSuffix", { name: scenarioName })}`} className="min-w-0">
+                  {t("prompt.detected", { app: meeting.app_name })}
+                  <span className="text-muted-foreground/50">{t("prompt.scenarioSuffix", { name: scenarioName })}</span>
+                </TruncatedText>
               </p>
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder={`Name this meeting (${meeting.app_name})`}
-                aria-label="Meeting name"
+                placeholder={t("prompt.namePlaceholder", { app: meeting.app_name })}
+                aria-label={t("prompt.nameLabel")}
                 maxLength={120}
                 className="mt-0.5 w-full truncate bg-transparent text-sm font-semibold text-foreground placeholder:font-medium placeholder:text-muted-foreground/50 focus:outline-none"
               />
@@ -197,21 +205,23 @@ export function MeetingPrompt({
 
             {/* Split button: Start, and the meeting type behind the chevron */}
             <div className="flex shrink-0 items-stretch overflow-hidden rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/30">
-              <button
-                type="button"
-                onClick={start}
-                className="flex items-center gap-1.5 py-2 pl-3.5 pr-3 text-xs font-semibold transition-all duration-150 hover:brightness-110 active:scale-[0.97] cursor-pointer"
-              >
-                <Play className="h-3 w-3 fill-current" aria-hidden="true" />
-                Start NexQ
-              </button>
+              <Tooltip content={<KeyActionTip name={t("prompt.start")} shortcut="Enter" effect={t("help.promptStart")} />}>
+                <button
+                  type="button"
+                  onClick={start}
+                  className="flex items-center gap-1.5 py-2 pl-3.5 pr-3 text-xs font-semibold transition-all duration-150 hover:brightness-110 active:scale-[0.97] cursor-pointer"
+                >
+                  <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+                  {t("prompt.start")}
+                </button>
+              </Tooltip>
               <button
                 ref={chevronRef}
                 type="button"
                 onClick={() => (menu === "scenario" ? closeMenu() : openMenu("scenario"))}
                 aria-haspopup="listbox"
                 aria-expanded={menu === "scenario"}
-                aria-label={`Meeting type: ${scenarioName}`}
+                aria-label={t("prompt.meetingTypeIs", { name: scenarioName })}
                 className={`flex w-7 items-center justify-center border-l border-primary-foreground/20 transition-colors cursor-pointer ${
                   menu === "scenario" ? "bg-black/15" : "hover:bg-black/10"
                 }`}
@@ -232,15 +242,15 @@ export function MeetingPrompt({
                 onClick={() => (menu === "workspace" ? closeMenu() : openMenu("workspace"))}
                 aria-haspopup="listbox"
                 aria-expanded={menu === "workspace"}
-                aria-label={`Workspace: ${workspace.name}`}
+                aria-label={t("prompt.workspaceIs", { name: workspaceDisplayName(workspace, t) })}
                 className="flex max-w-[9rem] shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground outline-none transition-colors hover:bg-white/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
               >
                 <VoiceprintMark id={workspace.id} hue={workspace.color} size={11} />
-                <span className="truncate">{workspace.name}</span>
+                <TruncatedText text={workspaceDisplayName(workspace, t)} />
                 <ChevronDown className="h-3 w-3 shrink-0" aria-hidden="true" />
               </button>
             )}
-            <p className="truncate text-[10px] text-muted-foreground/45">Let everyone know the meeting is being transcribed.</p>
+            <TruncatedText as="p" text={t("prompt.notice")} className="text-[10px] text-muted-foreground/45" />
           </div>
 
           {total > 0 && (
@@ -253,11 +263,11 @@ export function MeetingPrompt({
         {menuOpen && (
           <div
             role="listbox"
-            aria-label={menu === "workspace" ? "Workspace" : "Meeting type"}
+            aria-label={menu === "workspace" ? t("prompt.workspace") : t("prompt.meetingType")}
             className="dark scope-pop-enter absolute right-0 top-full z-10 mt-1.5 max-h-[288px] w-64 overflow-y-auto rounded-2xl border border-white/10 bg-[hsl(228_22%_9%/0.97)] p-1.5 shadow-[0_14px_36px_-10px_rgba(0,0,0,0.7)] backdrop-blur-xl"
           >
             <p className="px-2.5 pb-1 pt-1 text-[11px] font-medium text-muted-foreground/60">
-              {menu === "workspace" ? "File this meeting in" : "Start as"}
+              {menu === "workspace" ? t("prompt.fileIn") : t("prompt.startAs")}
             </p>
             {options.map((s, idx) => {
               const selected = s.id === selectedId;
@@ -284,7 +294,7 @@ export function MeetingPrompt({
                     <span className={`block text-xs ${selected ? "font-semibold text-foreground" : "font-medium text-foreground/85"}`}>
                       {s.name}
                     </span>
-                    <span className="block truncate text-[10px] text-muted-foreground/55">{s.description}</span>
+                    <TruncatedText text={s.description} className="block text-[10px] text-muted-foreground/55" />
                   </span>
                 </button>
               );

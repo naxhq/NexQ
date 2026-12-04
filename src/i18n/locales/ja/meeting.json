@@ -1,0 +1,281 @@
+{
+  "container": {
+    "loading": "会議データを読み込んでいます…",
+    "notFound": "会議が見つかりません",
+    "demoNotFound": "デモの会議が見つかりません",
+    "loadFailed": "会議を読み込めませんでした",
+    "goBack": "戻る",
+    "removedByCleanup": "この会議は、設定で指定したクリーンアップによって削除されました",
+    "speakerSaveFailed": "話者名を保存できませんでした",
+    "noTranscriptToAsk": "この会議には、質問の対象となる文字起こしがありません",
+    "regenerate": {
+      "title": "要約を再生成しますか？",
+      "body": "「{{label}}」に切り替えました。要約は、切り替え前の文字起こしから作成されています。",
+      "confirm": "要約を再生成",
+      "cancel": "今はしない"
+    },
+    "privateAsk": {
+      "cancel": "キャンセル",
+      "ai": {
+        "title": "この非公開の会議をAIに送りますか？",
+        "body": "この会議はAIに使わせない設定です。続けると、{{service}}に今回だけ文章が送られます。会議は非公開のままです。",
+        "confirm": "今回だけ送る"
+      },
+      "translate": {
+        "title": "この非公開の会議を翻訳しますか？",
+        "body": "この会議はAIに使わせない設定です。続けると、翻訳のために{{service}}へ文章が送られます。会議は非公開のままです。",
+        "confirm": "翻訳する"
+      },
+      "speech": {
+        "title": "この非公開の録音をクラウドサービスに送りますか？",
+        "body": "この会議はAIに使わせない設定です。続けると、録音が{{service}}にアップロードされ、文字に変換されます。会議は非公開のままです。",
+        "confirm": "アップロードして文字起こし"
+      },
+      "export": {
+        "title": "この非公開の会議を、AIが読める場所に保存しますか？",
+        "body": "この会議はAIに使わせない設定ですが、AIチャットが読むライブラリのフォルダー「{{service}}」に保存しようとしています。ファイルの内容は、AIモデルに送られることがあります。",
+        "confirm": "ここに保存"
+      }
+    }
+  },
+  "units": {
+    "ms": "{{ms}}ms",
+    "perMinute": "{{value}}/分"
+  },
+  "header": {
+    "back": "戻る",
+    "saveTitle": "タイトルを保存",
+    "cancelEditing": "編集をキャンセル",
+    "segments_other": "{{count}}個のセグメント",
+    "inProgress": "進行中",
+    "keep": "保持",
+    "kept": "保持済み",
+    "keepFailed": "この会議を保持できませんでした。もう一度お試しください。",
+    "unpinFailed": "この会議の固定を解除できませんでした。もう一度お試しください。",
+    "stats": {
+      "duration": "時間",
+      "words": "語数",
+      "pace": "話す速さ",
+      "you": "自分",
+      "them": "相手",
+      "ai": "AI",
+      "latency": "遅延"
+    },
+    "aiPrivate": "AIに使わせない",
+    "aiPrivateHelp": "自動ではAIに送られません。AIが必要な操作を始めるときは、先にNexQが確認します。会議についての質問、要約、アクションアイテム、ブックマークと記憶の提案、ノートの更新のほか、クラウドサービスでの翻訳や録音の文字起こしが対象です。AIチャットが読むライブラリのフォルダーへの保存も、先に確認します。ワークスペースのチャット、自動の要約、自動の記憶提案、ほかのAIアプリは、この会議を使いません。このPCでは引き続き検索できます。",
+    "aiPrivateFailed": "「AIに使わせない」を変更できませんでした：{{error}}",
+    "aiPrivateLiveTip": "会議が終わってから、AIに使わせない設定にできます。"
+  },
+  "tabs": {
+    "sections": "会議のセクション",
+    "transcript": "文字起こし",
+    "summary": "要約",
+    "notes": "ノート",
+    "ask": "質問",
+    "aiLog": "AIログ",
+    "speakers": "話者",
+    "actions": "アクション",
+    "bookmarks": "ブックマーク",
+    "aiActions": "AIアクション",
+    "ai": "AI",
+    "menu": {
+      "writingSummary": "要約を作成中",
+      "regenerateSummary": "要約を再生成",
+      "generateSummary": "要約を生成",
+      "findingActions": "アクションアイテムを検索中",
+      "extractActions": "アクションアイテムを抽出",
+      "findingBookmarks": "ブックマークを検索中",
+      "suggestBookmarks": "ブックマークを提案",
+      "help": {
+        "summary": "AIモデルでこの会議の要約を書きます。文字起こしがそのモデルに送られます。",
+        "actions": "AIモデルでこの会議のアクションアイテムを見つけます。文字起こしがそのモデルに送られます。",
+        "bookmarks": "AIモデルでこの会議の重要な場面のブックマークを提案します。文字起こしがそのモデルに送られます。"
+      }
+    }
+  },
+  "export": {
+    "button": "エクスポート",
+    "meeting": "会議をエクスポート",
+    "options": "エクスポートのオプション",
+    "exportAs": "エクスポート形式",
+    "formattedFor": "{{scenario}}向けの形式",
+    "formats": {
+      "markdown": {
+        "label": "Markdown",
+        "description": "文字起こし全文と要約"
+      },
+      "srt": {
+        "label": "SRT字幕",
+        "description": "タイミング付きの字幕ファイル"
+      },
+      "vtt": {
+        "label": "WebVTT字幕",
+        "description": "Webプレーヤー向けのタイミング付きキャプション"
+      },
+      "json": {
+        "label": "JSON",
+        "description": "構造化データのエクスポート"
+      }
+    },
+    "scenarioFormats": {
+      "studyNotes": "学習ノート",
+      "meetingMinutes": "議事録"
+    }
+  },
+  "summary": {
+    "generating": "要約を生成しています…",
+    "cancel": "キャンセル",
+    "regenerate": "要約を再生成",
+    "aiGenerated": "AI生成",
+    "copy": "コピー",
+    "export": "エクスポート",
+    "none": "要約はまだありません",
+    "noneHint": "NexQがAIモデルで文字起こしから要約を書きます",
+    "generate": "要約を生成",
+    "copied": "クリップボードにコピーしました",
+    "copyFailed": "クリップボードにコピーできませんでした",
+    "summarize": "要約する",
+    "tryAgain": "再試行",
+    "autoFailed": "要約を書けませんでした：{{reason}}"
+  },
+  "notes": {
+    "title": "ノート",
+    "copyAsMarkdown": "Markdownとしてコピー",
+    "copied": "ノートをコピーしました",
+    "saveAsFile": "ファイルとして保存",
+    "fileName": "{{title}}のノート",
+    "fileNameFallback": "会議",
+    "markdownFilter": "Markdown",
+    "state": "ノートの状態",
+    "updating": "更新しています",
+    "update": "ノートを更新",
+    "keepGoing": "続ける",
+    "notUpdated": "更新されませんでした",
+    "failed": "うまくいきませんでした",
+    "loading": "ノートを読み込んでいます",
+    "nothingTitle": "ノートなし",
+    "noneTitle": "この会議のノートはありません",
+    "noneBody": "会議ウィンドウでライブノートをオンにすると、ここに保存され、編集やエクスポートができます。"
+  },
+  "ask": {
+    "placeholder": "この会議について質問…",
+    "label": "この会議について質問",
+    "stopAnswer": "回答を停止",
+    "stop": "停止",
+    "send": "質問を送信",
+    "waitForTask": "現在のAIタスクが終わるまでお待ちください",
+    "hint": "Enterで送信 · Shift+Enterで改行",
+    "emptyTitle": "この会議について何でも質問できます",
+    "emptyBody": "質問と回答は、会議とともに保存されます。",
+    "suggestions": {
+      "decided": "何が決まりましたか？",
+      "openQuestions": "未解決の質問は何ですか？",
+      "whoDoesWhat": "誰が何をすることに同意しましたか？"
+    },
+    "loading": "会話を読み込んでいます…",
+    "loadError": "以前の質問を読み込めませんでした：{{error}}",
+    "loadingSources": "ソースを読み込んでいます…",
+    "thinking": "考え中…",
+    "stopped": "停止しました · 保存されていません",
+    "session": {
+      "starting": "セッションを起動しています…",
+      "ready": "準備完了",
+      "error": "セッションを利用できません"
+    }
+  },
+  "aiLog": {
+    "none": "AIとのやり取りはありません",
+    "askThisMeeting": "この会議に質問"
+  },
+  "bookmarks": {
+    "none": "ブックマークはまだありません",
+    "noneHint": "「文字起こし」タブからブックマークを追加できます",
+    "analyzing": "分析しています…",
+    "suggestAll": "ブックマークを提案",
+    "suggest": "提案",
+    "count_other": "ブックマーク{{count}}件",
+    "aiSuggestions": "AIの提案",
+    "acceptAll": "すべて承認",
+    "accept": "提案を承認",
+    "dismiss": "提案を閉じる",
+    "goTo": "文字起こしのこの位置に移動",
+    "notePlaceholder": "メモを追加…",
+    "clickToEdit": "クリックしてメモを編集",
+    "noNote": "メモなし。クリックして追加",
+    "editNote": "メモを編集",
+    "delete": "ブックマークを削除",
+    "updateFailed": "ブックマークのメモを更新できませんでした",
+    "deleteFailed": "ブックマークを削除できませんでした"
+  },
+  "actions": {
+    "doubleClickEdit": "ダブルクリックして編集",
+    "seek": "この位置に移動",
+    "edit": "編集",
+    "delete": "削除",
+    "saveEdit": "編集を保存",
+    "cancelEdit": "編集をキャンセル",
+    "markIncomplete": "未完了にする",
+    "markComplete": "完了にする",
+    "saveFailed": "編集を保存できませんでした",
+    "deleteFailed": "削除できませんでした",
+    "reorderFailed": "並べ替えられませんでした",
+    "copiedToast": "アクションアイテムをクリップボードにコピーしました",
+    "exportHeading": "# アクションアイテム：{{title}}",
+    "confirmReplace_other": "既存のアクションアイテム{{count}}件が置き換えられます。続行しますか？",
+    "replaceTitle": "アクションアイテムを置き換えますか？",
+    "replaceConfirm": "置き換える",
+    "analyzing": "文字起こしを分析しています…",
+    "extractingHint": "アクションアイテム、担当、フォローアップを抽出しています",
+    "cancel": "キャンセル",
+    "tryAgain": "再試行",
+    "completed": "{{total}}件中{{done}}件が完了",
+    "copy": "コピー",
+    "copyTip": "アクションアイテムをクリップボードにコピー",
+    "reextract": "再抽出",
+    "reextractTip": "アクションアイテムを再抽出",
+    "emptyTitle": "アクションアイテムを抽出",
+    "emptyBody": "AIが文字起こし全体を分析して、アクションアイテム、担当、フォローアップを見つけます",
+    "extractTip": {
+      "noTranscript": "文字起こしなし",
+      "configureLlm": "LLMを設定",
+      "waitForAi": "AIの処理が終わるまでお待ちください",
+      "ready": "アクションアイテムを抽出"
+    }
+  },
+  "translations": {
+    "title": "翻訳",
+    "coverage": "{{done}} / {{total}}",
+    "inline": "インライン",
+    "hover": "ホバー",
+    "retranslate": "不一致の{{n}}件を再翻訳",
+    "hide": "翻訳を非表示",
+    "show": "翻訳を表示"
+  },
+  "help": {
+    "export": "この会議を、Markdown、字幕、またはJSONのファイルとして保存します。",
+    "regenerateSummary": "文字起こしから要約を書き直します。現在の要約は置き換えられます。",
+    "generateSummary": "AIモデルでこの会議の要約を作成します。",
+    "aiActions": "文字起こしから、要約の作成、アクションアイテムの検索、ブックマークの提案を行います。",
+    "ask": "この会議についての質問をAIモデルに送信します。回答は会議とともに保存されます。",
+    "stop": "回答を停止します。ここまでに書かれた内容は保存されません。",
+    "bookmarkSuggest": "印を付ける価値のある場面を、AIモデルに選んでもらいます。どれを残すかは自分で選べます。",
+    "bookmarkAccept": "この場面をブックマークに追加します。",
+    "bookmarkDismiss": "この提案を削除します。何も追加されません。",
+    "bookmarkDelete": "このブックマークを削除します。文字起こしの行は残ります。",
+    "tryAgainSummary": "文字起こしからもう一度要約を書きます。自動で再試行されることはありません。"
+  },
+  "speakersTab": {
+    "saveName": "名前を保存",
+    "cancel": "キャンセル",
+    "rename": "{{name}}の名前を変更",
+    "originally": "元の名前：{{id}}",
+    "talkTime": "発話時間{{time}}",
+    "segments_other": "{{formatted}}個のセグメント",
+    "words_other": "{{formatted}}語",
+    "microphone": "マイク",
+    "systemAudio": "このPCの音声",
+    "emptyTitle": "話者データなし",
+    "emptyBody": "話者データは、話者分離を使った会議の後に表示されます",
+    "header_other": "話者{{count}}人"
+  }
+}

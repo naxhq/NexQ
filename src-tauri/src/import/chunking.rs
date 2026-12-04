@@ -117,7 +117,7 @@ pub fn split_for_upload(samples: &[i16], max_bytes: usize) -> Vec<Span> {
 pub fn speech_windows(samples: &[i16], vad: &mut dyn Vad) -> Vec<bool> {
     let mut flags = Vec::with_capacity(samples.len() / WINDOW + 1);
     let mut window = [0f32; WINDOW];
-    for chunk in samples.chunks_exact(WINDOW) {
+    for chunk in samples.as_chunks::<WINDOW>().0 {
         for (w, &s) in window.iter_mut().zip(chunk) {
             *w = s as f32 / 32768.0;
         }

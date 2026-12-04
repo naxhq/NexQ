@@ -1,0 +1,201 @@
+{
+  "badge": {
+    "rebuild": "Neuaufbau"
+  },
+  "strategy": {
+    "label": "Kontextstrategie",
+    "description": "Wie Ihre Dokumente während eines Meetings zur KI gelangen.",
+    "help": "Lokales RAG durchsucht Ihre Dokumente auf diesem PC und sendet nur die besten Treffer. Gemini Context Cache lädt sie einmal zu Google hoch. Ist keines von beiden gewählt, sendet NexQ die Dokumente vollständig.",
+    "localRag": {
+      "title": "Lokales RAG",
+      "description": "Dokumente lokal über Ollama einbetten, hybride semantische und Stichwortsuche"
+    },
+    "geminiCache": {
+      "title": "Gemini Context Cache",
+      "description": "Dokumente einmal in Gemini zwischenspeichern, lokales Einbetten ganz überspringen"
+    }
+  },
+  "presets": {
+    "title": "Schnelle Voreinstellungen",
+    "subtitle": "Erwartete Suchlatenz pro Abfrage",
+    "label": "Suchvoreinstellung",
+    "help": "Legt Suchmodus, Ergebnisanzahl, Abschnittsgröße und Embedding-Modell in einem Schritt fest. Schnellere Voreinstellungen antworten früher, genaue finden mehr, brauchen aber eventuell einen Neuaufbau.",
+    "note": "Latenz = Abfrage-Embedding + Abschnittssuche. Am schnellsten nutzt nur Stichwörter (kein Embedding). Genaue Voreinstellungen erzeugen kleinere Abschnitte und rufen mehr ab, was einen Neuaufbau des Index erfordert.",
+    "fastest": {
+      "label": "Am schnellsten",
+      "description": "Nur Stichwortsuche, bei der Abfrage ist kein Embedding nötig"
+    },
+    "faster": {
+      "label": "Schneller",
+      "description": "Hybride Suche mit kleinem Embedding-Modell"
+    },
+    "default": {
+      "label": "Standard",
+      "description": "Beste Balance aus Geschwindigkeit und Genauigkeit"
+    },
+    "accurate": {
+      "label": "Genau",
+      "description": "Mehr Ergebnisse, feinere Abschnitte, bessere Abdeckung"
+    },
+    "most_accurate": {
+      "label": "Am genauesten",
+      "description": "Hochdimensionales Modell, feine Abschnitte, maximaler Kontext"
+    }
+  },
+  "connection": {
+    "title": "Verbindung",
+    "connected": "Ollama verbunden",
+    "models_one": "({{count}} Modell)",
+    "models_other": "({{count}} Modelle)",
+    "disconnected": "Ollama getrennt",
+    "startOllama": "Starten Sie Ollama, um Embeddings zu nutzen",
+    "modelAvailable": "{{model}} verfügbar",
+    "modelMissing": "{{model}} nicht gefunden, laden Sie es unten herunter",
+    "embeddingModel": {
+      "label": "Embedding-Modell",
+      "help": "Wandelt Ihre Dokumente und jede Frage mit Ollama auf diesem PC in Zahlencodes um, damit NexQ sie abgleichen kann. Eine Änderung erfordert einen Neuaufbau des Index."
+    },
+    "test": {
+      "label": "Ollama-Verbindung",
+      "description": "Prüfen, ob Ollama läuft und erreichbar ist.",
+      "button": "Verbindung testen",
+      "help": "Prüft, ob Ollama läuft und antwortet. Embeddings werden von Ollama auf diesem PC erstellt, daher wird nichts online gesendet."
+    },
+    "pull": {
+      "label": "Download des Embedding-Modells",
+      "description": "Das ausgewählte Modell in Ollama laden.",
+      "button": "Modell laden",
+      "pulling": "Wird geladen…",
+      "connecting": "Verbindung wird hergestellt…",
+      "help": "Lädt das ausgewählte Embedding-Modell in Ollama. Dafür sind einmalig eine Internetverbindung und etwas Speicherplatz nötig."
+    }
+  },
+  "search": {
+    "title": "Sucheinstellungen",
+    "topK": {
+      "label": "Abzurufende Ergebnisse (Top-K)",
+      "option_one": "{{count}} Abschnitt",
+      "option_other": "{{count}} Abschnitte",
+      "help": "Wie viele passende Textstellen mit Ihrer Frage an die KI gehen. Mehr Textstellen decken mehr ab, kosten aber mehr Tokens und verzögern die Antwort etwas."
+    },
+    "mode": {
+      "label": "Suchmodus",
+      "hybrid": "Hybrid (empfohlen)",
+      "semantic": "Nur semantisch",
+      "keyword": "Nur Stichwörter (am schnellsten)",
+      "help": "Hybrid kombiniert bedeutungsbasierte Suche und Suche nach exakten Wörtern und funktioniert bei den meisten Dokumenten am besten. Nur Stichwörter ist am schnellsten, übersieht aber umformulierte Fragen. Nur semantisch kann exakte Namen übersehen."
+    }
+  },
+  "index": {
+    "title": "Indexstatus",
+    "stale": "Einstellungen geändert: Neuaufbau erforderlich",
+    "files": "Indizierte Dateien",
+    "chunks": "Abschnitte insgesamt",
+    "tokens": "Tokens insgesamt",
+    "tokensValue": "~{{k}}k",
+    "lastIndexed": "Zuletzt indiziert",
+    "never": "Nie",
+    "progress": "{{done}}/{{total}} Dateien",
+    "build": {
+      "label": "Dokumente indizieren",
+      "description": "Die Dokumente lesen und für die Suche vorbereiten.",
+      "confirm": "Neuaufbau bestätigen",
+      "required": "Neuaufbau erforderlich",
+      "rebuild": "Index neu aufbauen",
+      "build": "Index aufbauen",
+      "help": "Liest Ihre Dokumente erneut und aktualisiert den Suchindex. Nötig, nachdem Sie Embedding-Modell, Abschnittsgröße oder Überlappung geändert haben."
+    },
+    "clear": {
+      "label": "Index leeren",
+      "description": "Alles Indizierte entfernen. Ihre Dateien bleiben unverändert.",
+      "button": "Index leeren",
+      "confirm": "Leeren bestätigen",
+      "help": "Löscht den Suchindex, sodass Dokumente nicht durchsucht werden, bis Sie ihn neu aufbauen. Ihre Originaldateien bleiben unberührt."
+    }
+  },
+  "advanced": {
+    "title": "Erweiterte Einstellungen",
+    "help": "Abschnittsgröße, Überlappung, Schwellenwerte und Stapelgröße. Die Standardwerte passen für die meisten Dokumente.",
+    "tokens_one": "{{count}} Token",
+    "tokens_other": "{{count}} Tokens",
+    "chunkSize": {
+      "label": "Abschnittsgröße",
+      "low": "128 · präzise",
+      "high": "2048 · breit",
+      "help": "Wie viele Tokens jedes indizierte Stück enthält. Kleine Stücke sind präziser, große behalten mehr Kontext. Eine Änderung erfordert einen Neuaufbau."
+    },
+    "overlap": {
+      "label": "Abschnittsüberlappung",
+      "low": "0 · keine Überlappung",
+      "high": "512 · maximale Kontinuität",
+      "help": "Tokens, die zwischen benachbarten Stücken wiederholt werden, damit ein Gedanke nicht am Rand abgeschnitten wird. Mehr Überlappung macht einen größeren Index. Eine Änderung erfordert einen Neuaufbau."
+    },
+    "threshold": {
+      "label": "Ähnlichkeitsschwelle",
+      "only": "nur semantisch",
+      "low": "0,0 · alles einbeziehen",
+      "high": "0,9 · streng",
+      "help": "Die niedrigste Trefferbewertung, die eine Textstelle braucht, um verwendet zu werden. Sie gilt nur für die rein semantische Suche, halten Sie sie bei Hybrid niedrig."
+    },
+    "weight": {
+      "label": "Semantische Gewichtung",
+      "only": "nur hybrid",
+      "readout": "{{semantic}} % semantisch / {{keyword}} % Stichwort",
+      "low": "0,0 · Stichwort",
+      "high": "1,0 · semantisch",
+      "help": "Das Gleichgewicht zwischen Bedeutung und exakten Wörtern bei der Hybridsuche. Höher bevorzugt die Bedeutung, niedriger bevorzugt Namen und Codes."
+    },
+    "url": {
+      "label": "Ollama-URL",
+      "help": "Wo Ollama läuft. Ändern Sie sie nur, wenn Ollama einen anderen Port nutzt oder auf einem anderen Computer läuft."
+    },
+    "batch": {
+      "label": "Stapelgröße",
+      "option_one": "{{count}} Abschnitt/Anfrage",
+      "option_other": "{{count}} Abschnitte/Anfrage",
+      "help": "Wie viele Abschnitte beim Indizieren pro Anfrage an Ollama gehen. Größere Stapel indizieren schneller, brauchen aber mehr Arbeitsspeicher. Die Suchgeschwindigkeit bleibt unberührt."
+    },
+    "reset": {
+      "label": "Suchstandards",
+      "description": "Jede Sucheinstellung auf ihren Standardwert zurücksetzen.",
+      "button": "Auf Standard zurücksetzen",
+      "help": "Setzt Einstellungen für Abschnitte, Suche und Ollama auf ihre Standardwerte zurück. Ihre Dokumente und der Index bleiben, aber ein Neuaufbau kann nötig sein."
+    }
+  },
+  "meetingNote": {
+    "lead": "Während Meetings:",
+    "body": "Das Live-Transkript wird als gleitendes Kontextfenster gesendet (unter Einstellungen → KI-Aktionen festgelegt) und nicht im RAG-Index gespeichert. RAG ruft die {{count}} relevantesten Abschnitte aus Ihren vorab indizierten Dokumenten ab. Beides wird gemeinsam in den LLM-Prompt eingefügt."
+  },
+  "gemini": {
+    "title": "Gemini Context Cache",
+    "description": "Laden Sie Ihre Kontextdokumente einmal auf die Server von Gemini hoch. Jede Abfrage überspringt das lokale Embedding ganz, auf Rechnern ohne GPU etwa 3 bis 5 s schneller pro Antwort.",
+    "active": "Aktiv · läuft um {{time}} ab",
+    "created": "Cache erstellt, {{tokens}} Tokens zwischengespeichert",
+    "cleared": "Gemini-Cache geleert",
+    "model": {
+      "label": "Modell",
+      "help": "Das Gemini-Modell, in dem Ihre Dokumente zwischengespeichert werden. Fragen müssen dasselbe Modell verwenden, um davon zu profitieren."
+    },
+    "ttl": {
+      "label": "TTL",
+      "min30": "30 min",
+      "hour1": "1 Stunde",
+      "hour2": "2 Stunden",
+      "hour24": "24 Stunden",
+      "help": "Wie lange Google den Cache behält. Danach erstellen Sie ihn erneut."
+    },
+    "create": {
+      "label": "Kontextdokumente zwischenspeichern",
+      "description": "Einmal hochladen, damit jede Frage die lokale Suche überspringt.",
+      "button": "Cache aus Kontextdokumenten erstellen",
+      "help": "Lädt Ihre Kontextdokumente einmal auf die Server von Google hoch. Sie verlassen diesen PC, verwenden Sie es also nur für Dokumente, die Sie bedenkenlos senden können."
+    },
+    "cached": {
+      "label": "Zwischengespeicherter Kontext",
+      "model": "Modell:",
+      "tokens": "Zwischengespeicherte Tokens:",
+      "clear": "Leeren",
+      "help": "Die Dokumente, die Google gerade für Sie speichert. Das Leeren löscht den Cache bei Google, Sie können ihn jederzeit neu erstellen."
+    }
+  }
+}

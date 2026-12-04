@@ -1,11 +1,14 @@
 // What the model picker shows under a local model besides size and ratings:
 // whether it is live, what it needs in memory, which languages it covers and
-// its licence (with a link to the licence text).
+// its licence (with a link to the licence text), and the published accuracy.
 
 import type { ReactNode } from "react";
 import { open } from "@tauri-apps/plugin-shell";
 import type { LocalSTTModelDetails } from "../lib/types";
-import { WHISPER_TOO_SLOW_REASON } from "../lib/whisperLive";
+import { groupAccuracy } from "../lib/publishedAccuracy";
+import { whisperTooSlowReason } from "../lib/whisperLive";
+import { useT } from "../i18n";
+import { HelpTip, Term } from "../ui";
 
 /** "Spanish", "Japanese": language names in the app's language; the code itself when the browser does not know it. */
 export function languageNames(codes: string[], locale?: string): string[] {
@@ -45,33 +48,52 @@ function ExternalLink({ href, children }: { href: string; children: ReactNode })
   );
 }
 
-/** "WER 1.93% on LibriSpeech test-clean (greedy decoding), Model card". */
+/**
+ * "Published accuracy" (with the WER explanation), then one line per source with one link:
+ * "WER 1.93% LibriSpeech clean · 3.59% LibriSpeech other · Model card".
+ */
 export function PublishedAccuracy({ info }: { info: LocalSTTModelDetails }) {
-  const numbers = info.benchmarks ?? [];
-  if (numbers.length === 0) {
+  const t = useT("models");
+  const lines = groupAccuracy(info.benchmarks ?? []);
+  const heading = (
+    <span className="font-medium text-foreground/80">
+      <Term id="wer">{t("accuracy.heading")}</Term>
+    </span>
+  );
+  if (lines.length === 0) {
     return (
       <div data-testid="model-accuracy" className="text-meta text-muted-foreground">
-        Published accuracy: not published
+        {heading}: {t("accuracy.notPublished")}
       </div>
     );
   }
   return (
-    <ul data-testid="model-accuracy" className="space-y-0.5 text-meta text-muted-foreground">
-      {numbers.map((wer) => (
-        <li key={`${wer.dataset}-${wer.source_url}-${wer.percent}`}>
-          <span className="font-medium text-foreground/80">
-            {wer.metric} {wer.percent}%
-          </span>{" "}
-          on {wer.dataset}
-          {wer.note ? ` (${wer.note})` : ""},{" "}
-          <ExternalLink href={wer.source_url}>{wer.source}</ExternalLink>
-        </li>
-      ))}
-    </ul>
+    <div data-testid="model-accuracy" className="text-meta text-muted-foreground">
+      {heading}
+      <ul className="space-y-0.5">
+        {lines.map((line) => (
+          <li key={line.url}>
+            {line.parts.map((part, i) => (
+              <span key={`${part.dataset}-${i}`}>
+                {i > 0 && " · "}
+                {part.metric === "CER" ? <Term id="cer">CER</Term> : part.metric}
+                {part.metric ? " " : ""}
+                <span className="font-medium text-foreground/80">{part.percent}%</span> {part.dataset}
+                {part.note ? ` ${t("accuracy.note", { note: part.note })}` : ""}
+              </span>
+            ))}
+            {line.sharedNote ? ` ${t("accuracy.note", { note: line.sharedNote })}` : ""}
+            {" · "}
+            <ExternalLink href={line.url}>{line.source}</ExternalLink>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
 export function ModelDetails({ info, tooSlowForLive = false }: { info: LocalSTTModelDetails; tooSlowForLive?: boolean }) {
+  const t = useT("models");
   const languagesKnown = info.languages_known !== false;
   const multilingual = languagesKnown && info.languages.length > 0;
   const estimated = (info.ram_source ?? "").toLowerCase().startsWith("estimated");
@@ -79,38 +101,54 @@ export function ModelDetails({ info, tooSlowForLive = false }: { info: LocalSTTM
     <div className="mt-0.5 space-y-0.5 text-meta text-muted-foreground" data-testid="model-details">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
         {info.live && !tooSlowForLive ? (
-          <span className="rounded bg-success/15 px-1.5 py-0.5 font-semibold text-success">Live</span>
+          <span className="rounded bg-success/15 px-1.5 py-0.5 font-semibold text-success">
+            <Term id="liveVsFiles">{t("details.live")}</Term>
+          </span>
         ) : info.live ? (
-          <span
-            className="rounded bg-muted px-1.5 py-0.5 font-semibold text-foreground/70"
-            title={`${WHISPER_TOO_SLOW_REASON}. It reads a finished recording well; a faster model follows a meeting better.`}
-          >
-            Files only on most PCs
+          <span className="rounded bg-muted px-1.5 py-0.5 font-semibold text-foreground/70">
+            {t("details.filesOnlyMostPcs")}
+            <HelpTip label={t("details.filesOnlyMostPcs")} term="liveVsFiles" body={t("details.filesOnlyMostPcsHelp", { reason: whisperTooSlowReason() })} className="-my-1 ml-0.5" />
           </span>
         ) : (
-          <span
-            className="rounded bg-muted px-1.5 py-0.5 font-semibold text-foreground/70"
-            title="It reads a finished recording; it cannot follow a meeting as it happens."
-          >
-            Files only
+          <span className="rounded bg-muted px-1.5 py-0.5 font-semibold text-foreground/70">
+            <Term id="liveVsFiles">{t("details.filesOnly")}</Term>
           </span>
         )}
-        <span title={info.ram_source}>
+        <span>
           {estimated ? "~" : ""}
-          {formatRam(info.ram_mb)} memory per side
+          {t("details.memoryPerSide", { size: formatRam(info.ram_mb) })}
+          <HelpTip
+            label={t("details.memoryPerSide", { size: formatRam(info.ram_mb) })}
+            body={<MemoryHelp source={info.ram_source} />}
+            className="-my-1 ml-0.5"
+          />
         </span>
         <span>
-          {!languagesKnown ? "Languages: Unknown" : multilingual ? `${info.languages.length} languages` : "English only"}
+          {!languagesKnown ? t("details.languagesUnknown") : multilingual ? t("details.languageCount", { count: info.languages.length }) : t("details.englishOnly")}
         </span>
-        {info.license_url ? <ExternalLink href={info.license_url}>{info.license}</ExternalLink> : <span>{info.license}</span>}
+        <span>
+          {info.license_url ? <ExternalLink href={info.license_url}>{info.license}</ExternalLink> : info.license}
+          <HelpTip label={t("details.licenseLabel")} body={t("details.licenseHelp")} className="-my-1 ml-0.5" />
+        </span>
       </div>
       {multilingual && (
         <details>
-          <summary className="cursor-pointer select-none hover:text-foreground">Languages</summary>
+          <summary className="cursor-pointer select-none hover:text-foreground">{t("details.languages")}</summary>
           <p className="mt-0.5">{languageNames(info.languages).join(", ")}</p>
         </details>
       )}
       <PublishedAccuracy info={info} />
     </div>
+  );
+}
+
+/** The glossary line on memory, then where this model's figure comes from. */
+function MemoryHelp({ source }: { source?: string }) {
+  const tHelp = useT("help");
+  return (
+    <>
+      {tHelp("memoryPerSide.body")}
+      {source ? <span className="mt-1 block">{source}.</span> : null}
+    </>
   );
 }

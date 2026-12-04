@@ -1,15 +1,17 @@
 use std::collections::HashMap;
 use std::path::Path;
 
+use crate::user_error::UserError;
+
 type CharMap = HashMap<u8, char>;
 
 /// Extract text from a PDF.
 /// 1) pdf_extract (fast, handles most PDFs)
 /// 2) lopdf fallback with full font encoding resolution (handles Type1 + custom encoding vectors)
-pub fn extract_text_from_pdf(file_path: &str) -> Result<String, String> {
+pub fn extract_text_from_pdf(file_path: &str) -> Result<String, UserError> {
     let path = Path::new(file_path);
     if !path.exists() {
-        return Err(format!("PDF file not found: {}", file_path));
+        return Err(UserError::new("library.fileNotFound").with("path", file_path));
     }
 
     match pdf_extract::extract_text(path) {
@@ -27,12 +29,7 @@ pub fn extract_text_from_pdf(file_path: &str) -> Result<String, String> {
 
     extract_with_lopdf(file_path).and_then(|text| {
         if text.trim().is_empty() {
-            Err(
-                "PDF has no extractable text. It may be a scanned/image-based PDF \
-                 (no text layer) or use an unsupported font encoding. \
-                 Try converting to .txt first."
-                    .to_string(),
-            )
+            Err(UserError::new("library.pdfNoText"))
         } else {
             Ok(text)
         }
@@ -41,14 +38,14 @@ pub fn extract_text_from_pdf(file_path: &str) -> Result<String, String> {
 
 // ── lopdf fallback ────────────────────────────────────────────────────────────
 
-fn extract_with_lopdf(file_path: &str) -> Result<String, String> {
+fn extract_with_lopdf(file_path: &str) -> Result<String, UserError> {
     let doc = lopdf::Document::load(file_path)
-        .map_err(|e| format!("lopdf failed to load PDF: {}", e))?;
+        .map_err(|e| UserError::because("library.pdfUnreadable", e))?;
     extract_lopdf_doc(&doc)
 }
 
 /// Text of an already loaded document (bounded: 2,000 pages, 4 M characters).
-fn extract_lopdf_doc(doc: &lopdf::Document) -> Result<String, String> {
+fn extract_lopdf_doc(doc: &lopdf::Document) -> Result<String, UserError> {
     use lopdf::content::Content;
 
     let mut full_text = String::new();
@@ -99,8 +96,8 @@ fn extract_lopdf_doc(doc: &lopdf::Document) -> Result<String, String> {
                 "Td" | "TD" | "T*" if in_text => {
                     if !page_text.ends_with('\n') { page_text.push(' '); }
                 }
-                "Tm" if in_text => {
-                    if !page_text.ends_with('\n') { page_text.push('\n'); }
+                "Tm" if in_text && !page_text.ends_with('\n') => {
+                    page_text.push('\n');
                 }
                 _ => {}
             }
@@ -448,14 +445,14 @@ fn glyph_name_to_char(name: &str) -> Option<char> {
     })
 }
 
+/// PDFs for tests, here and in the library's own tests.
 #[cfg(test)]
-mod tests {
-    use super::*;
+pub(crate) mod tests_support {
     use lopdf::content::{Content, Operation};
     use lopdf::{dictionary, Document, Object, Stream};
 
     /// One-page PDF with a Type1 Helvetica font and two text runs.
-    fn write_sample_pdf(path: &Path) {
+    pub(crate) fn sample_doc() -> Document {
         let mut doc = Document::with_version("1.5");
         let pages_id = doc.new_object_id();
         let font_id = doc.add_object(dictionary! {
@@ -500,7 +497,36 @@ mod tests {
         );
         let catalog_id = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id });
         doc.trailer.set("Root", catalog_id);
-        doc.save(path).unwrap();
+        doc
+    }
+
+    /// The sample page behind a password: an /Encrypt entry for the standard handler whose
+    /// owner and user entries match no password we could try, so the text can't be read.
+    pub(crate) fn encrypted_pdf_bytes() -> Vec<u8> {
+        let mut doc = sample_doc();
+        let entry = |byte: u8| Object::String(vec![byte; 32], lopdf::StringFormat::Hexadecimal);
+        let encrypt = doc.add_object(dictionary! {
+            "Filter" => "Standard",
+            "V" => 1,
+            "R" => 2,
+            "O" => entry(0x4f),
+            "U" => entry(0x55),
+            "P" => -4,
+        });
+        doc.trailer.set("Encrypt", encrypt);
+        doc.trailer.set("ID", vec![Object::string_literal("nexq-test-id"), Object::string_literal("nexq-test-id")]);
+        let mut bytes = Vec::new();
+        doc.save_to(&mut bytes).unwrap();
+        bytes
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn write_sample_pdf(path: &Path) {
+        tests_support::sample_doc().save(path).unwrap();
     }
 
     fn sample_path(name: &str) -> std::path::PathBuf {
@@ -519,6 +545,17 @@ mod tests {
     }
 
     #[test]
+    fn ordinary_pdf_extracts_through_context_boundary() {
+        let path = sample_path("context-boundary");
+        write_sample_pdf(&path);
+        let result = super::super::extract_text("pdf", path.to_str().unwrap());
+        let _ = std::fs::remove_file(&path);
+        let text = result.unwrap();
+        assert!(text.contains("Hello NexQ"));
+        assert!(text.contains("upgrade"));
+    }
+
+    #[test]
     fn extracts_text_with_lopdf_fallback() {
         let path = sample_path("fallback");
         write_sample_pdf(&path);
@@ -532,6 +569,30 @@ mod tests {
     #[test]
     fn missing_file_is_an_error() {
         assert!(extract_text_from_pdf("Z:/definitely/not/here.pdf").is_err());
+    }
+
+    #[test]
+    fn damaged_and_encrypted_pdfs_are_errors_through_the_context_boundary() {
+        let whole = {
+            let mut bytes = Vec::new();
+            tests_support::sample_doc().save_to(&mut bytes).unwrap();
+            bytes
+        };
+        let cases: [(&str, Vec<u8>); 5] = [
+            ("garbage", b"definitely not a pdf".to_vec()),
+            ("empty", Vec::new()),
+            ("header-only", b"%PDF-1.5\n".to_vec()),
+            ("cut-in-half", whole[..whole.len() / 2].to_vec()),
+            ("encrypted", tests_support::encrypted_pdf_bytes()),
+        ];
+        for (name, bytes) in cases {
+            let path = sample_path(name);
+            std::fs::write(&path, bytes).unwrap();
+            let result = super::super::extract_text("pdf", path.to_str().unwrap());
+            let _ = std::fs::remove_file(&path);
+            let error = result.expect_err(name);
+            assert!(!error.message.trim().is_empty(), "{name}: the error says nothing");
+        }
     }
 }
 
@@ -567,14 +628,14 @@ impl PdfLimits {
 
 /// Rejects a PDF whose streams would inflate beyond [`MAX_PDF_INFLATED`] (a
 /// decompression bomb). Streams are inflated into a counter, never kept.
-fn check_pdf_streams(doc: &lopdf::Document, limits: &PdfLimits) -> Result<(), String> {
+fn check_pdf_streams(doc: &lopdf::Document, limits: &PdfLimits) -> Result<(), UserError> {
     use std::io::Read;
     // counted before any page or stream is touched
     if doc.objects.len() > limits.max_objects {
-        return Err("This PDF has too many parts".to_string());
+        return Err(UserError::new("library.pdfTooComplex"));
     }
     if doc.get_pages().len() > limits.max_pages {
-        return Err("This PDF has too many pages".to_string());
+        return Err(UserError::new("library.pdfTooManyPages"));
     }
     let mut total = 0u64;
     for obj in doc.objects.values() {
@@ -592,7 +653,7 @@ fn check_pdf_streams(doc: &lopdf::Document, limits: &PdfLimits) -> Result<(), St
             total += n;
         }
         if total > limits.max_inflated {
-            return Err("This PDF expands to too much data when opened".to_string());
+            return Err(UserError::new("library.pdfTooBig"));
         }
     }
     Ok(())
@@ -600,8 +661,8 @@ fn check_pdf_streams(doc: &lopdf::Document, limits: &PdfLimits) -> Result<(), St
 
 /// Text of a PDF held in memory. Bounded: streams are checked first, the
 /// work has a deadline, and the text is cut at `max_chars`.
-pub fn extract_text_from_pdf_bytes(bytes: &[u8], max_chars: usize) -> Result<String, String> {
-    let doc = lopdf::Document::load_mem(bytes).map_err(|e| format!("Could not read this PDF: {e}"))?;
+pub fn extract_text_from_pdf_bytes(bytes: &[u8], max_chars: usize) -> Result<String, UserError> {
+    let doc = lopdf::Document::load_mem(bytes).map_err(|e| UserError::because("library.pdfUnreadable", e))?;
     let limits = PdfLimits::for_size(bytes.len());
     check_pdf_streams(&doc, &limits)?;
     let data = bytes.to_vec();
@@ -613,14 +674,14 @@ pub fn extract_text_from_pdf_bytes(bytes: &[u8], max_chars: usize) -> Result<Str
                 Ok(t) if !t.trim().is_empty() => Ok(t.trim().to_string()),
                 _ => extract_lopdf_doc(&doc),
             }));
-            let _ = tx.send(attempt.unwrap_or_else(|_| Err("Could not read this PDF".to_string())));
+            let _ = tx.send(attempt.unwrap_or_else(|_| Err(UserError::new("library.parserStopped").with("kind", "PDF"))));
         })
-        .map_err(|e| e.to_string())?;
+        .map_err(UserError::internal)?;
     let text = rx
         .recv_timeout(limits.deadline)
-        .map_err(|_| "Reading this PDF took too long".to_string())??;
+        .map_err(|_| UserError::new("library.pdfTooSlow"))??;
     if text.trim().is_empty() {
-        return Err("PDF has no extractable text".to_string());
+        return Err(UserError::new("library.pdfNoText"));
     }
     Ok(crate::workspace_search::cjk::truncate_chars(&text, max_chars))
 }
@@ -649,7 +710,7 @@ mod bytes_tests {
         let mut dict = lopdf::Dictionary::new();
         dict.set("Filter", lopdf::Object::Name(b"FlateDecode".to_vec()));
         doc.add_object(lopdf::Stream::new(dict, bomb));
-        assert!(check_pdf_streams(&doc, &PdfLimits::for_size(1000)).unwrap_err().contains("too much"));
+        assert!(check_pdf_streams(&doc, &PdfLimits::for_size(1000)).unwrap_err().message.contains("too much"));
     }
 
     #[test]
@@ -659,7 +720,7 @@ mod bytes_tests {
             doc.add_object(lopdf::Object::Integer(1));
         }
         assert!(check_pdf_streams(&doc, &PdfLimits::for_size(1000)).is_ok());
-        assert!(check_pdf_streams(&doc, &PdfLimits::for_size(PdfLimits::BIG_FILE + 1)).unwrap_err().contains("too many parts"));
+        assert!(check_pdf_streams(&doc, &PdfLimits::for_size(PdfLimits::BIG_FILE + 1)).unwrap_err().code == "library.pdfTooComplex");
         let small = PdfLimits::for_size(1000);
         let big = PdfLimits::for_size(6 * 1024 * 1024);
         assert!(big.max_pages < small.max_pages && big.max_inflated < small.max_inflated && big.deadline < small.deadline);

@@ -16,6 +16,8 @@ pub struct TranslationRow {
 }
 
 /// Upsert a translation (insert or replace if segment+lang already exists).
+// Every argument is a separate input; a parameter struct would only restate them.
+#[allow(clippy::too_many_arguments)]
 pub fn save_translation(
     conn: &Connection,
     segment_id: &str,
@@ -123,7 +125,7 @@ pub fn get_segment_translation(
             created_at: row.get(8)?,
         })
     })?;
-    Ok(rows.next().transpose()?)
+    rows.next().transpose()
 }
 
 /// Delete all translations for a meeting.

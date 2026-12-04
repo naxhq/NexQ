@@ -11,7 +11,10 @@ use std::path::Path;
 use std::time::Duration;
 
 use rusqlite::{Connection, OpenFlags};
+use serde::ser::SerializeStruct;
 use serde::{Deserialize, Serialize};
+
+use crate::user_error::UserError;
 
 pub const DB_NAME: &str = "nexq.db";
 const MARKER: &str = "nexq.db.pending-restore";
@@ -40,13 +43,65 @@ pub struct BackupInfo {
     pub meetings: Option<i64>,
 }
 
+/// Why the database did not open, as a message. It is sent as the English text (`message`) and, when the
+/// text has a code, as `message_code` and `message_params`, so the window shows it in its language.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ProblemText(pub UserError);
+
+impl ProblemText {
+    /// The English text.
+    pub fn as_str(&self) -> &str {
+        &self.0.message
+    }
+}
+
+impl From<UserError> for ProblemText {
+    fn from(error: UserError) -> Self {
+        ProblemText(error)
+    }
+}
+
+impl From<&str> for ProblemText {
+    fn from(text: &str) -> Self {
+        ProblemText(UserError::raw(text))
+    }
+}
+
+impl From<String> for ProblemText {
+    fn from(text: String) -> Self {
+        ProblemText(UserError::raw(text))
+    }
+}
+
+impl std::fmt::Display for ProblemText {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
 /// The database did not open: why, where it is, and what can be restored.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct DbProblem {
     pub kind: ProblemKind,
-    pub message: String,
+    pub message: ProblemText,
     pub path: String,
     pub backups: Vec<BackupInfo>,
+}
+
+impl Serialize for DbProblem {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let coded = !self.message.0.code.is_empty();
+        let mut out = serializer.serialize_struct("DbProblem", if coded { 6 } else { 4 })?;
+        out.serialize_field("kind", &self.kind)?;
+        out.serialize_field("message", self.message.as_str())?;
+        if coded {
+            out.serialize_field("message_code", &self.message.0.code)?;
+            out.serialize_field("message_params", &self.message.0.params)?;
+        }
+        out.serialize_field("path", &self.path)?;
+        out.serialize_field("backups", &self.backups)?;
+        out.end()
+    }
 }
 
 /// The version number of the newest schema step this build knows.
@@ -65,7 +120,7 @@ fn map_sqlite(e: &rusqlite::Error) -> ProblemKind {
 /// file at least as long as the page count it records.
 #[cfg(test)]
 fn header_problem(path: &Path, len: u64) -> Option<String> {
-    header_check(path, len).err().map(|e| e.1)
+    header_check(path, len).err().map(|e| e.1.message)
 }
 
 /// Plain words for why a file could not be read (no "Uncategorized", no OS codes).
@@ -83,21 +138,32 @@ pub fn plain_io(e: &std::io::Error) -> String {
     }
 }
 
+/// Why a file could not be read, in plain words (no "Uncategorized", no OS codes), as a coded message.
+fn read_failed(e: &std::io::Error) -> UserError {
+    use std::io::ErrorKind::*;
+    match (e.raw_os_error(), e.kind()) {
+        (Some(32) | Some(33), _) => UserError::new("database.readInUse"),
+        (_, PermissionDenied) => UserError::new("database.readDenied"),
+        (_, NotFound) => UserError::new("database.readMissing"),
+        _ => UserError::because("database.readOther", plain_io(e)),
+    }
+}
+
 /// [`header_problem`] with the kind: only a clean read that comes up short or wrong is
 /// `Unreadable`. Any other failure to read (a sharing violation, a permission error, a
 /// device error) says nothing about the file, so it is `Locked`.
-fn header_check(path: &Path, len: u64) -> Result<(), (ProblemKind, String)> {
+fn header_check(path: &Path, len: u64) -> Result<(), (ProblemKind, UserError)> {
     let mut head = [0u8; 100];
-    let mut file = fs::File::open(path).map_err(|e| (ProblemKind::Locked, format!("The file can't be read: {}.", plain_io(&e))))?;
+    let mut file = fs::File::open(path).map_err(|e| (ProblemKind::Locked, read_failed(&e)))?;
     if let Err(e) = file.read_exact(&mut head) {
         return Err(if e.kind() == std::io::ErrorKind::UnexpectedEof {
-            (ProblemKind::Unreadable, "The file is too short to be a database.".to_string())
+            (ProblemKind::Unreadable, UserError::new("database.tooShort"))
         } else {
-            (ProblemKind::Locked, format!("The file can't be read: {}.", plain_io(&e)))
+            (ProblemKind::Locked, read_failed(&e))
         });
     }
     if &head[..16] != MAGIC {
-        return Err((ProblemKind::Unreadable, "The file is not an SQLite database.".to_string()));
+        return Err((ProblemKind::Unreadable, UserError::new("database.notSqlite")));
     }
     let page_size = match u16::from_be_bytes([head[16], head[17]]) {
         1 => 65_536u64,
@@ -112,7 +178,7 @@ fn header_check(path: &Path, len: u64) -> Result<(), (ProblemKind, String)> {
         .map(|m| m.len() > 0)
         .unwrap_or(false);
     if !has_wal && current && pages > 0 && len < pages * page_size {
-        return Err((ProblemKind::Unreadable, "The file is cut short: part of it is missing.".to_string()));
+        return Err((ProblemKind::Unreadable, UserError::new("database.cutShort")));
     }
     Ok(())
 }
@@ -139,34 +205,31 @@ pub fn open_needs_early_check(path: &Path) -> bool {
 
 /// Looks at the file without changing it: `Ok` when it is absent (a first
 /// start), empty, or an SQLite database this build can use.
-pub fn probe(path: &Path) -> Result<(), (ProblemKind, String)> {
+pub fn probe(path: &Path) -> Result<(), (ProblemKind, UserError)> {
     let meta = match fs::metadata(path) {
         Ok(m) => m,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(e) => return Err((ProblemKind::Locked, format!("The file can't be read: {e}."))),
+        Err(e) => return Err((ProblemKind::Locked, read_failed(&e))),
     };
     if meta.len() == 0 {
         // A first start that stopped early, unless there were meetings before.
         let had_meetings = path.parent().map(|d| list_backups(d).iter().any(|b| b.meetings.unwrap_or(0) > 0)).unwrap_or(false);
         if had_meetings {
-            return Err((ProblemKind::Unreadable, "The file is empty.".to_string()));
+            return Err((ProblemKind::Unreadable, UserError::new("database.empty")));
         }
         return Ok(());
     }
     header_check(path, meta.len())?;
     let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX)
-        .map_err(|e| (map_sqlite(&e), format!("The database can't be opened: {e}.")))?;
-    conn.busy_timeout(PROBE_WAIT).map_err(|e| (map_sqlite(&e), e.to_string()))?;
+        .map_err(|e| (map_sqlite(&e), UserError::because("database.cannotOpen", e)))?;
+    conn.busy_timeout(PROBE_WAIT).map_err(|e| (map_sqlite(&e), UserError::because("database.cannotRead", &e)))?;
     let version: i64 = conn
         .query_row("PRAGMA user_version", [], |r| r.get(0))
-        .map_err(|e| (map_sqlite(&e), format!("The database can't be read: {e}.")))?;
+        .map_err(|e| (map_sqlite(&e), UserError::because("database.cannotRead", &e)))?;
     conn.query_row("SELECT COUNT(*) FROM sqlite_master", [], |r| r.get::<_, i64>(0))
-        .map_err(|e| (map_sqlite(&e), format!("The database can't be read: {e}.")))?;
+        .map_err(|e| (map_sqlite(&e), UserError::because("database.cannotRead", &e)))?;
     if version > top_version() {
-        return Err((
-            ProblemKind::Newer,
-            format!("Your meetings were saved by a newer NexQ (data version {version}; this one understands up to {})", top_version()),
-        ));
+        return Err((ProblemKind::Newer, UserError::new("database.newer").with("version", version).with("supported", top_version())));
     }
     Ok(())
 }
@@ -223,8 +286,8 @@ pub fn list_backups(dir: &Path) -> Vec<BackupInfo> {
 }
 
 /// What the app shows for a database that did not open.
-pub fn problem(kind: ProblemKind, message: String, dir: &Path) -> DbProblem {
-    DbProblem { kind, message, path: dir.join(DB_NAME).to_string_lossy().to_string(), backups: list_backups(dir) }
+pub fn problem(kind: ProblemKind, message: impl Into<ProblemText>, dir: &Path) -> DbProblem {
+    DbProblem { kind, message: message.into(), path: dir.join(DB_NAME).to_string_lossy().to_string(), backups: list_backups(dir) }
 }
 
 // ── Recovery: put aside, then restore or start new ───────────────────────────
@@ -253,9 +316,9 @@ fn aside_name(stamp: u64, suffix: &str) -> String {
 /// Restores from the copy `name`, which must be one the app lists. The old
 /// files are put aside, not deleted. Finishing is idempotent (see
 /// [`resume_pending`]); the app restarts afterwards.
-pub fn restore_copy(dir: &Path, name: &str, stamp: u64, kind: ProblemKind) -> Result<(), String> {
+pub fn restore_copy(dir: &Path, name: &str, stamp: u64, kind: ProblemKind) -> Result<(), UserError> {
     if !list_backups(dir).iter().any(|b| b.name == name) {
-        return Err("That copy is not one NexQ can restore from".to_string());
+        return Err(UserError::new("recovery.notACopy"));
     }
     still_needed(dir, kind)?;
     write_marker(dir, &Pending { action: "restore".into(), source: Some(name.to_string()), stamp, phase: planned() })?;
@@ -264,35 +327,33 @@ pub fn restore_copy(dir: &Path, name: &str, stamp: u64, kind: ProblemKind) -> Re
 
 /// Looks at the file again right before a destructive choice: a database that opens now (and
 /// was not failing its upgrade) or one another program holds is left alone.
-fn still_needed(dir: &Path, kind: ProblemKind) -> Result<(), String> {
+fn still_needed(dir: &Path, kind: ProblemKind) -> Result<(), UserError> {
     match probe(&dir.join(DB_NAME)) {
-        Ok(()) if kind != ProblemKind::UpgradeFailed => {
-            Err("Your meetings file opens fine now, so nothing was changed. Restart NexQ.".to_string())
-        }
-        Err((ProblemKind::Locked, why)) => Err(format!("Another program is using the meetings file, so nothing was changed. Close it and try again. ({why})")),
+        Ok(()) if kind != ProblemKind::UpgradeFailed => Err(UserError::new("recovery.opensFine")),
+        Err((ProblemKind::Locked, _)) => Err(UserError::new("recovery.heldByOther")),
         _ => Ok(()),
     }
 }
 
 /// Puts the old files aside and lets the next start make an empty database.
-pub fn start_new(dir: &Path, stamp: u64, kind: ProblemKind) -> Result<(), String> {
+pub fn start_new(dir: &Path, stamp: u64, kind: ProblemKind) -> Result<(), UserError> {
     still_needed(dir, kind)?;
     write_marker(dir, &Pending { action: "new".into(), source: None, stamp, phase: planned() })?;
     run_pending(dir, None, false).map(|_| ())
 }
 
-fn write_marker(dir: &Path, pending: &Pending) -> Result<(), String> {
+fn write_marker(dir: &Path, pending: &Pending) -> Result<(), UserError> {
     if dir.join(MARKER).exists() {
-        return Err("An earlier recovery is still being finished. Restart NexQ".to_string());
+        return Err(UserError::new("recovery.earlierPending"));
     }
-    let text = serde_json::to_string(pending).map_err(|e| e.to_string())?;
-    crate::store_guard::write_atomic(&dir.join(MARKER), text.as_bytes()).map_err(|e| format!("Couldn't start the recovery: {e}"))
+    let text = serde_json::to_string(pending).map_err(UserError::internal)?;
+    crate::store_guard::write_atomic(&dir.join(MARKER), text.as_bytes()).map_err(|e| UserError::because("recovery.startFailed", e))
 }
 
 /// Finishes a recovery a previous run began (or this one just recorded):
 /// every step checks what is already done, so it can be run again after a stop
 /// anywhere. Returns whether there was one.
-pub fn resume_pending(dir: &Path) -> Result<bool, String> {
+pub fn resume_pending(dir: &Path) -> Result<bool, UserError> {
     run_pending(dir, None, true)
 }
 
@@ -303,7 +364,7 @@ fn rewrite_marker(dir: &Path, pending: &Pending) -> Result<(), String> {
 
 /// Steps of a recovery, numbered so a test can stop after one (10 + n: after the nth file of step 1).
 /// `startup`: a note found at a start, from an earlier run.
-fn run_pending(dir: &Path, stop_after: Option<u8>, startup: bool) -> Result<bool, String> {
+fn run_pending(dir: &Path, stop_after: Option<u8>, startup: bool) -> Result<bool, UserError> {
     let marker = dir.join(MARKER);
     let Ok(text) = fs::read_to_string(&marker) else { return Ok(false) };
     let pending: Pending = match serde_json::from_str(&text) {
@@ -312,7 +373,7 @@ fn run_pending(dir: &Path, stop_after: Option<u8>, startup: bool) -> Result<bool
             // Notes are written whole, so nothing was begun under this one.
             // It is put aside, or every later start would stop here.
             log::error!("The recovery note can't be read: {e}");
-            fs::rename(&marker, dir.join(format!("{MARKER}.bad-{}", stamp_now()))).map_err(|e| format!("Couldn't put the recovery note aside: {e}"))?;
+            fs::rename(&marker, dir.join(format!("{MARKER}.bad-{}", stamp_now()))).map_err(|e| UserError::because("recovery.noteAsideFailed", e))?;
             return Ok(false);
         }
     };
@@ -334,21 +395,19 @@ fn run_pending(dir: &Path, stop_after: Option<u8>, startup: bool) -> Result<bool
             if from.exists() && !to.exists() {
                 if let Err(e) = fs::rename(&from, &to) {
                     let restored = rollback(dir, &pending);
-                    return Err(format!(
-                        "Couldn't put {DB_NAME}{suffix} aside ({}). Nothing was changed.{}",
-                        plain_io(&e),
-                        if restored { "" } else { " Some files could not be put back; they are kept as nexq.db.damaged-*." }
-                    ));
+                    let code = if restored { "recovery.asideFailed" } else { "recovery.asideFailedKept" };
+                    return Err(UserError::new(code).with("file", format!("{DB_NAME}{suffix}")).with("reason", plain_io(&e)));
                 }
             }
             if stopped(10 + n as u8) {
-                return Err("stopped".into());
+                return Err(UserError::raw("stopped"));
             }
         }
         // From here the recovery is the user's decision carried out: a later start may finish it.
         if let Err(e) = rewrite_marker(dir, &Pending { phase: "aside".into(), ..pending.clone() }) {
             let restored = rollback(dir, &pending);
-            return Err(format!("Couldn't record the recovery ({e}). Nothing was changed.{}", if restored { "" } else { " Some files are kept as nexq.db.damaged-*." }));
+            let code = if restored { "recovery.recordFailed" } else { "recovery.recordFailedKept" };
+            return Err(UserError::new(code).with("reason", e.to_string()));
         }
     } else if !main_aside.exists() {
         // The note says the old files are aside but they are not: it is not ours to continue.
@@ -357,36 +416,36 @@ fn run_pending(dir: &Path, stop_after: Option<u8>, startup: bool) -> Result<bool
         return Ok(false);
     }
     if stopped(1) {
-        return Err("stopped".into());
+        return Err(UserError::raw("stopped"));
     }
     if pending.action == "restore" {
         let target = dir.join(DB_NAME);
         if !target.exists() {
-            let source = pending.source.as_deref().ok_or("The recovery note names no copy")?;
+            let source = pending.source.as_deref().ok_or_else(|| UserError::new("recovery.noCopyNamed"))?;
             let tmp = dir.join(RESTORE_TMP);
             let _ = fs::remove_file(&tmp);
             // 2. A whole, consistent copy next to its destination.
             if let Err(e) = copy_whole(&dir.join(source), &tmp) {
                 let _ = fs::remove_file(&tmp);
                 rollback(dir, &pending);
-                return Err(format!("Couldn't restore from {source}: {e}"));
+                return Err(UserError::new("recovery.restoreFailed").with("source", source).with("reason", e));
             }
             if stopped(2) {
-                return Err("stopped".into());
+                return Err(UserError::raw("stopped"));
             }
             // 3. Into place in one step.
             if let Err(e) = fs::rename(&tmp, &target) {
                 let _ = fs::remove_file(&tmp);
                 rollback(dir, &pending);
-                return Err(format!("Couldn't put the copy in place ({}). The old files were put back.", plain_io(&e)));
+                return Err(UserError::new("recovery.placeFailed").with("reason", plain_io(&e)));
             }
             if stopped(3) {
-                return Err("stopped".into());
+                return Err(UserError::raw("stopped"));
             }
         }
     }
     // 4. Done.
-    fs::remove_file(&marker).map_err(|e| format!("Couldn't finish the recovery: {e}"))?;
+    fs::remove_file(&marker).map_err(|e| UserError::because("recovery.finishFailed", e))?;
     Ok(true)
 }
 
@@ -397,12 +456,8 @@ fn rollback(dir: &Path, pending: &Pending) -> bool {
     for suffix in ["", "-wal", "-shm"] {
         let from = dir.join(aside_name(pending.stamp, suffix));
         let to = dir.join(format!("{DB_NAME}{suffix}"));
-        if from.exists() {
-            if to.exists() {
-                all = false;
-            } else if fs::rename(&from, &to).is_err() {
-                all = false;
-            }
+        if from.exists() && (to.exists() || fs::rename(&from, &to).is_err()) {
+            all = false;
         }
     }
     let _ = fs::remove_file(dir.join(RESTORE_TMP));
@@ -507,7 +562,7 @@ mod tests {
         fs::write(&path, &whole[..whole.len() / 2]).unwrap();
         let (kind, why) = probe(&path).unwrap_err();
         assert_eq!(kind, ProblemKind::Unreadable);
-        assert!(why.contains("cut short"), "{why}");
+        assert!(why.message.contains("cut short"), "{why}");
         // None of this changed the file or made another one.
         assert_eq!(fs::read(&path).unwrap().len(), whole.len() / 2);
         assert_eq!(names(&d), vec![DB_NAME]);
@@ -522,7 +577,7 @@ mod tests {
         let before = fs::read(&path).unwrap();
         let (kind, why) = probe(&path).unwrap_err();
         assert_eq!(kind, ProblemKind::Newer);
-        assert!(why.contains("newer NexQ"));
+        assert!(why.message.contains("newer NexQ"));
         assert_eq!(fs::read(&path).unwrap(), before);
         make_db(&d.join("ok.db"), 1, top_version());
         assert!(probe(&d.join("ok.db")).is_ok(), "the same version is fine");
@@ -764,8 +819,8 @@ mod tests {
         let held = hold(&d.join(DB_NAME));
         let (kind, why) = probe(&d.join(DB_NAME)).unwrap_err();
         assert_eq!(kind, ProblemKind::Locked, "{why}");
-        assert!(!why.contains("too short") && !why.contains("Uncategorized"), "{why}");
-        assert!(why.contains("another program"), "plain words: {why}");
+        assert!(!why.message.contains("too short") && !why.message.contains("Uncategorized"), "{why}");
+        assert!(why.message.contains("another program"), "plain words: {why}");
         for kind in [ProblemKind::Locked, ProblemKind::Unreadable] {
             assert!(start_new(&d, 5, kind).is_err());
             assert!(restore_copy(&d, "nexq-before-workspaces.db", 5, kind).is_err());
@@ -784,7 +839,7 @@ mod tests {
             fs::write(d.join("nexq.db-shm"), b"shm").unwrap();
             let held = hold(&d.join(format!("{DB_NAME}{held_suffix}")));
             let err = start_new(&d, 9, ProblemKind::Unreadable).unwrap_err();
-            assert!(err.contains("Nothing was changed"), "{err}");
+            assert!(err.message.contains("Nothing was changed"), "{err}");
             drop(held);
             untouched(&d, b"damaged main");
             assert_eq!(fs::read(d.join("nexq.db-wal")).unwrap(), b"wal", "held {held_suffix}");
@@ -803,7 +858,7 @@ mod tests {
         // the copy named in the note is gone when the restore wants it
         write_marker(&d, &Pending { action: "restore".into(), source: Some("nexq-gone.db".into()), stamp: 3, phase: planned() }).unwrap();
         let err = run_pending(&d, None, false).unwrap_err();
-        assert!(err.contains("Couldn't restore"), "{err}");
+        assert!(err.message.contains("Couldn't restore"), "{err}");
         untouched(&d, b"damaged main");
         assert_eq!(fs::read(d.join("nexq.db-wal")).unwrap(), b"wal");
         assert!(!d.join(RESTORE_TMP).exists());
@@ -864,7 +919,7 @@ mod tests {
         make_db(&d.join("nexq-before-workspaces.db"), 2, 8);
         let before = fs::read(d.join(DB_NAME)).unwrap();
         let err = start_new(&d, 6, ProblemKind::Unreadable).unwrap_err();
-        assert!(err.contains("opens fine now"), "{err}");
+        assert!(err.message.contains("opens fine now"), "{err}");
         assert!(restore_copy(&d, "nexq-before-workspaces.db", 6, ProblemKind::Unreadable).is_err());
         untouched(&d, &before);
         // A file that opens but whose upgrade failed is exactly what a restore is for.
@@ -888,7 +943,7 @@ mod tests {
     #[test]
     fn io_failures_are_said_in_plain_words() {
         assert_eq!(plain_io(&std::io::Error::from_raw_os_error(32)), "it is open in another program");
-        let other = std::io::Error::new(std::io::ErrorKind::Other, "disk said no");
+        let other = std::io::Error::other("disk said no");
         assert_eq!(plain_io(&other), "disk said no");
         assert!(!plain_io(&std::io::Error::from(std::io::ErrorKind::TimedOut)).contains("os error"));
     }

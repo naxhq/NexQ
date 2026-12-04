@@ -1,0 +1,336 @@
+{
+  "pane": {
+    "region": "Chat im Arbeitsbereich",
+    "chatsLoadFailed": "Die Chats konnten nicht geladen werden: {{error}}",
+    "chatOpenFailed": "Dieser Chat konnte nicht geöffnet werden: {{error}}",
+    "tryAgain": "Erneut versuchen"
+  },
+  "start": {
+    "decided": "Was haben wir in „{{title}}“ entschieden?",
+    "promised": "Was habe ich {{name}} versprochen?",
+    "stillOpen": "Was ist bei {{title}} noch offen?",
+    "summarize": "„{{title}}“ in fünf Zeilen zusammenfassen.",
+    "lastAsked": "Worum hat {{name}} mich zuletzt gebeten?",
+    "cameUp": "Welche Punkte aus „{{title}}“ habe ich noch nicht weiterverfolgt?",
+    "workspaceFallback": "Arbeitsbereich",
+    "tryAsking": "Beispielfragen"
+  },
+  "announcer": {
+    "answering": "Antwortet",
+    "stopping": "Wird beendet",
+    "ready": "Antwort bereit.",
+    "readyWithTools_one": "Antwort bereit. Es wurde {{count}} Werkzeug verwendet.",
+    "readyWithTools_other": "Antwort bereit. Es wurden {{count}} Werkzeuge verwendet.",
+    "toolNeedsAnswer": "Ein Werkzeug braucht Ihre Antwort: {{tool}} auf {{server}}. Einmal zulassen oder ablehnen."
+  },
+  "notices": {
+    "label": "Hinweise zu dieser Antwort"
+  },
+  "capabilities": {
+    "oneOff": "{{tool}} ist aus",
+    "manyOff": "{{count}} Werkzeuge sind aus",
+    "listLabel": "Ausgeschaltete Werkzeuge"
+  },
+  "removedItem": "Entfernter Eintrag",
+  "depth": {
+    "label": {
+      "lean": "Schlank",
+      "balanced": "Ausgewogen",
+      "deep": "Gründlich"
+    },
+    "text": {
+      "lean": {
+        "withLimit": "Schnell und günstig. Betrachtet bis zu {{n}} Tokens Ihres Materials.",
+        "noLimit": "Schnell und günstig. Betrachtet eine kleine Menge Ihres Materials."
+      },
+      "balanced": {
+        "withLimit": "Für die meisten Fragen. Bis zu {{n}} Tokens, und es hört auf, wenn nichts Relevantes mehr kommt.",
+        "noLimit": "Für die meisten Fragen. Es hört auf, wenn nichts Relevantes mehr kommt."
+      },
+      "deep": {
+        "withLimit": "Sucht umfassend, bis zu {{n}} Tokens. Langsamer und teurer.",
+        "noLimit": "Sucht umfassend. Langsamer und teurer."
+      }
+    }
+  },
+  "citation": {
+    "at": "{{title}} bei {{time}}",
+    "kind": {
+      "meeting": "Meeting",
+      "document": "Dokument",
+      "folder": "Datei aus Ordner",
+      "talkingPoint": "Gesprächspunkt"
+    }
+  },
+  "errors": {
+    "noDetails": "Es wurden keine Details angegeben.",
+    "title": {
+      "auth": "Der Anbieter hat Ihre Anmeldung nicht akzeptiert",
+      "model": "Dieses Modell ist nicht verfügbar",
+      "limit": "Der Anbieter begrenzt die Anfragen",
+      "window": "Die Frage und ihr Material passen nicht in dieses Modell",
+      "offline": "Das Modell war nicht erreichbar",
+      "busy": "Eine andere Antwort läuft noch",
+      "preempted": "Eine Live-Antwort hatte Vorrang",
+      "other": "Die Antwort ist fehlgeschlagen"
+    }
+  },
+  "removed": {
+    "hiddenCharacters_one": "{{count}} verstecktes Zeichen",
+    "hiddenCharacters_other": "{{count}} versteckte Zeichen",
+    "sourceTags_one": "{{count}} Quellen-Tag",
+    "sourceTags_other": "{{count}} Quellen-Tags",
+    "htmlComments_one": "{{count}} HTML-Kommentar",
+    "htmlComments_other": "{{count}} HTML-Kommentare",
+    "htmlTags_one": "{{count}} HTML-Tag",
+    "htmlTags_other": "{{count}} HTML-Tags",
+    "linkReferenceLines_one": "{{count}} Linkverweiszeile",
+    "linkReferenceLines_other": "{{count}} Linkverweiszeilen",
+    "linkReferences_one": "{{count}} Linkverweis",
+    "linkReferences_other": "{{count}} Linkverweise",
+    "imageAddress": "die Bildadresse {{address}}",
+    "linkAddress": "die Linkadresse {{address}}",
+    "moreAddresses_one": "{{count}} weitere Adresse",
+    "moreAddresses_other": "{{count}} weitere Adressen",
+    "afterCap": "alles nach {{cap}} Zeichen"
+  },
+  "transcript": {
+    "condensed": "Frühere Nachrichten verdichtet",
+    "hideOriginals": "Originale ausblenden",
+    "showOriginals_one": "{{count}} Original anzeigen",
+    "showOriginals_other": "{{count}} Originale anzeigen",
+    "condensedNote": "Das Modell liest eine Zusammenfassung davon. Nichts wurde gelöscht.",
+    "region": "Unterhaltung",
+    "keys": "Alt und die Pfeiltasten nach oben oder unten wechseln zwischen Antworten.",
+    "jumpLatest": "Zur neuesten springen"
+  },
+  "list": {
+    "separator": ", "
+  },
+  "options": {
+    "name": "Antwortoptionen",
+    "triggerLabel": "Antwortoptionen: {{summary}}",
+    "summary": "{{depth}}, {{scope}}",
+    "howMuch": "Wie viel betrachtet werden soll"
+  },
+  "composer": {
+    "depth": "Tiefe",
+    "effort": "Aufwand",
+    "effortColon": "Aufwand:",
+    "model": "Modell",
+    "defaultModel": "Standard",
+    "estimate": "Etwa {{used}} Tokens von {{budget}}",
+    "estimating": "Wird geschätzt",
+    "noEstimate": "Keine Schätzung",
+    "stop": "Beenden",
+    "stopping": "Wird beendet",
+    "ask": "Fragen",
+    "label": "Frage zu diesem Arbeitsbereich",
+    "placeholder": "Fragen zu Ihren Meetings, Dokumenten und Notizen",
+    "placeholderFollowUp": "Nachfrage stellen",
+    "hint": "Enter sendet. Shift und Enter fügen eine Zeile hinzu.",
+    "meetingRunning": "Ein Meeting läuft. Antworten hier kommen nacheinander an die Reihe, damit Live-Antworten schnell bleiben.",
+    "waitingForOther": "Eine andere Antwort wird noch geschrieben. Ihre kann starten, sobald sie fertig ist.",
+    "noAskBeforeTool": "{{provider}} kann noch nicht nachfragen, bevor es ein Werkzeug ausführt. {{tools}}; es liest weiterhin Ordner und antwortet aus Ihren Meetings.",
+    "passagesOnly": "{{provider}} kann keine Ordner öffnen, keine Werkzeuge verwenden und nicht nach mehr fragen. Es antwortet aus den Textstellen, die in Ihren Meetings und Dokumenten gefunden wurden, gesucht mit den Wörtern Ihrer Frage und verwandten Wörtern.",
+    "askMore": "{{provider}} beginnt mit einer Auswahl Ihrer Meetings und Dateien und kann beim Antworten nach mehr fragen: Es kann suchen, ganze Transkripte lesen und Dateien öffnen. Ordner öffnen oder Werkzeuge (MCP-Server) verwenden kann es nicht.",
+    "smallWindow": "Das Fenster dieses Modells ist klein ({{window}} Tokens), daher sehen Antworten weniger von Ihrem Material.",
+    "depthHint": "{{depth}}: {{text}}"
+  },
+  "approval": {
+    "needsAnswer": "Braucht Ihre Antwort",
+    "toolRequest": "Werkzeuganfrage",
+    "wantsToRun": "Das Modell möchte <b>{{tool}}</b> auf <b>{{server}}</b> ausführen.",
+    "hideArguments": "Argumente ausblenden",
+    "showArguments": "Argumente anzeigen",
+    "truncated": "Es wird nicht alles angezeigt: Diese Argumente wurden gekürzt. Lehnen Sie ab, wenn Sie nicht sicher sind.",
+    "redacted": "Geheime Angaben sind in diesen Argumenten ausgeblendet, daher entspricht dies nicht genau dem, was ausgeführt wird.",
+    "exactArguments": "Genaue Argumente",
+    "allowOnce": "Einmal zulassen",
+    "deny": "Ablehnen",
+    "secondsLeft_one": "Noch {{count}} Sekunde",
+    "secondsLeft_other": "Noch {{count}} Sekunden",
+    "sending": "Wird gesendet",
+    "deniedIn": "Wird in {{seconds}} s automatisch abgelehnt",
+    "result": {
+      "allowed": "Einmal zugelassen.",
+      "denied": "Abgelehnt.",
+      "expired": "Keine Antwort in {{seconds}} Sekunden, daher wurde die Anfrage abgelehnt.",
+      "failed": "Ihre Antwort ist nicht rechtzeitig angekommen. Das Werkzeug wurde abgelehnt.",
+      "sending": "Ihre Antwort wird gesendet."
+    },
+    "closed": {
+      "answered": "Anderswo beantwortet.",
+      "timed_out": "Keine Antwort in {{seconds}} Sekunden, daher wurde die Anfrage abgelehnt.",
+      "cancelled": "Die Antwort wurde beendet, daher wurde dies nicht ausgeführt.",
+      "other": "Diese Anfrage ist geschlossen."
+    }
+  },
+  "switcher": {
+    "newChat": "Neuer Chat",
+    "chatName": "Chatname",
+    "chats": "Chats",
+    "chatsWithCount": "Chats ({{total}})",
+    "search": "Chats durchsuchen",
+    "rename": "{{title}} umbenennen",
+    "delete": "{{title}} löschen",
+    "renameName": "Chat umbenennen",
+    "deleteName": "Chat löschen",
+    "writing": "Eine Antwort wird geschrieben",
+    "noMatch": "Kein Chat passt.",
+    "none": "Noch keine Chats.",
+    "deleteTitle": "Diesen Chat löschen?",
+    "deleteBody": "„{{title}}“ und seine Antworten werden gelöscht. Das kann nicht rückgängig gemacht werden.",
+    "deleteConfirm": "Chat löschen"
+  },
+  "dialog": {
+    "cancel": "Abbrechen"
+  },
+  "answer": {
+    "defaultTitle": "Chat-Antwort",
+    "copyFailed": "Kopieren nicht möglich. Markieren Sie den Text und kopieren Sie ihn stattdessen.",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "askAgain": "Mit anderem Modell erneut fragen",
+    "askAnother": "Anderes Modell fragen",
+    "saveToLibrary": "In Bibliothek speichern",
+    "addToInstructions": "Zu Anweisungen hinzufügen"
+  },
+  "save": {
+    "removedHidden_one": "{{count}} verstecktes Zeichen entfernt. Lesen Sie es noch einmal und speichern Sie dann.",
+    "removedHidden_other": "{{count}} versteckte Zeichen entfernt. Lesen Sie es noch einmal und speichern Sie dann.",
+    "removedHiddenAndCut_one": "{{count}} verstecktes Zeichen und alles nach {{cap}} Zeichen entfernt. Lesen Sie es noch einmal und speichern Sie dann.",
+    "removedHiddenAndCut_other": "{{count}} versteckte Zeichen und alles nach {{cap}} Zeichen entfernt. Lesen Sie es noch einmal und speichern Sie dann.",
+    "cutAt": "Nach {{cap}} Zeichen abgeschnitten. Lesen Sie es noch einmal und speichern Sie dann.",
+    "saved": "Als Dokument in der Bibliothek gespeichert.",
+    "title": "Diese Antwort in der Bibliothek speichern",
+    "description": "Sie wird zu einem Dokument in diesem Arbeitsbereich, damit spätere Antworten sie nutzen können. Was Sie unten sehen, wird so gespeichert, wie es ist: Code, Links und HTML bleiben erhalten, nur versteckte Zeichen werden entfernt.",
+    "saving": "Wird gespeichert",
+    "save": "Speichern",
+    "documentName": "Dokumentname",
+    "textToSave": "Zu speichernder Text",
+    "length": "{{length}} Zeichen."
+  },
+  "instructions": {
+    "removed": "Entfernt: {{what}}. Lesen Sie es noch einmal und fügen Sie es dann hinzu.",
+    "extraSpaces": "zusätzliche Leerzeichen",
+    "undone": "Wieder aus den Anweisungen entfernt.",
+    "title": "Dies zu den Anweisungen hinzufügen?",
+    "titleDone": "Zu den Anweisungen hinzugefügt",
+    "description": "Diese Wörter werden zu Anweisungen, denen die KI bei jeder Frage in diesem Arbeitsbereich folgt. Bearbeiten Sie sie und behalten Sie nur, was sie befolgen soll.",
+    "undo": "Rückgängig",
+    "done": "Fertig",
+    "adding": "Wird hinzugefügt",
+    "textToAdd": "Hinzuzufügender Text",
+    "length": "{{length}} von {{cap}} Zeichen. Nur reiner Text: Links, Bilder und HTML bleiben nicht erhalten."
+  },
+  "turn": {
+    "openPersonalSources": "Persönliche Quellen öffnen",
+    "sources_one": "{{count}} Quelle",
+    "sources_other": "{{count}} Quellen",
+    "whatItLookedAt": "Was betrachtet wurde",
+    "sourcesLabel": "Quellen",
+    "whatItDid": "Was getan wurde",
+    "tokensIn": "{{amount}} ein",
+    "tokensOut": "{{amount}} aus",
+    "toolRequests": "Werkzeuganfragen",
+    "didntFit_one": "{{count}} Eintrag hat nicht gepasst.",
+    "didntFit_other": "{{count}} Einträge haben nicht gepasst.",
+    "searchDeeper": "Gründlicher suchen",
+    "openProviderSettings": "Anbietereinstellungen öffnen",
+    "pickAnotherModel": "Anderes Modell auswählen",
+    "askAgain": "Erneut fragen",
+    "dismiss": "Ausblenden",
+    "status": {
+      "stopping": "Wird beendet",
+      "stopped": "Beendet. Was geschrieben wurde, bleibt hier erhalten, ohne gespeichert zu sein.",
+      "writing": "Schreibt",
+      "reading_one": "Liest {{count}} Eintrag",
+      "reading_other": "Liest {{count}} Einträge",
+      "starting": "Wird gestartet"
+    },
+    "removed": {
+      "deleted": "Etwas, das diese Antwort nutzte, wurde gelöscht, daher wurde sie beendet.",
+      "moved": "Etwas, das diese Antwort nutzte, wurde aus diesem Arbeitsbereich verschoben, daher wurde sie beendet.",
+      "gone": "Etwas, das diese Antwort nutzte, ist hier nicht mehr verfügbar, daher wurde sie beendet."
+    }
+  },
+  "steps": {
+    "title_one": "{{count}} Schritt",
+    "title_other": "{{count}} Schritte",
+    "total": "{{amount}} Tokens",
+    "tokens": "{{amount}} Tokens",
+    "listLabel": "Schritte dieser Antwort",
+    "failed": "Fehlgeschlagen",
+    "limit": "Limit erreicht",
+    "helpLabel": "die Schritte dieser Antwort",
+    "help": "Was diese Antwort selbst getan hat, um weiter zu suchen: die Suchen, die geöffneten Meetings und Dateien und die aufgerufenen Werkzeuge, jeweils mit dem Anteil am Platz des Modells. Ein Abo-Agent liest Ihre Meetings und Ordner selbst. Ein API- oder lokales Modell, das Werkzeuge aufrufen kann, fragt NexQ nach mehr. Andere Modelle bekommen ein per Suche erstelltes Paket, mit zusätzlichen Suchwörtern.",
+    "results_one": "{{count}} Treffer",
+    "results_other": "{{count}} Treffer",
+    "meetings_one": "{{count}} Meeting",
+    "meetings_other": "{{count}} Meetings",
+    "words_one": "{{count}} Wort",
+    "words_other": "{{count}} Wörter",
+    "search": "Gesucht nach „{{target}}“",
+    "searchAny": "Meetings und Dateien durchsucht",
+    "searching": "Suche nach „{{target}}“",
+    "searchingAny": "Meetings und Dateien werden durchsucht",
+    "list": "Meetings aufgelistet",
+    "listFiltered": "Meetings zu „{{target}}“ aufgelistet",
+    "listing": "Meetings werden aufgelistet",
+    "listingFiltered": "Meetings zu „{{target}}“ werden aufgelistet",
+    "transcript": "Transkript von {{target}} gelesen",
+    "transcriptAny": "Ein Transkript gelesen",
+    "readingTranscript": "Transkript von {{target}} wird gelesen",
+    "readingTranscriptAny": "Ein Transkript wird gelesen",
+    "summary": "Zusammenfassung von {{target}} gelesen",
+    "summaryAny": "Eine Zusammenfassung gelesen",
+    "readingSummary": "Zusammenfassung von {{target}} wird gelesen",
+    "readingSummaryAny": "Eine Zusammenfassung wird gelesen",
+    "extract": "Auszug aus {{target}} gelesen",
+    "readingExtract": "Auszug aus {{target}} wird gelesen",
+    "file": "{{target}} geöffnet",
+    "fileAny": "Eine Datei geöffnet",
+    "opening": "{{target}} wird geöffnet",
+    "openingAny": "Eine Datei wird geöffnet",
+    "rewrite": "Suchwörter ergänzt: {{target}}",
+    "rewriteAny": "Suchwörter ergänzt",
+    "rewriting": "Suchwörter werden ermittelt: {{target}}",
+    "rewritingAny": "Suchwörter werden ermittelt",
+    "tool": "{{target}} aufgerufen",
+    "toolAny": "Ein Werkzeug aufgerufen",
+    "calling": "{{target}} wird aufgerufen",
+    "callingAny": "Ein Werkzeug wird aufgerufen"
+  },
+  "prose": {
+    "source": "Quelle {{tag}}",
+    "sourceWhere": "Quelle {{tag}}: {{where}}"
+  },
+  "help": {
+    "options": "Legen Sie fest, wie viel von Ihrem Material Antworten betrachten, wie gründlich das Modell denkt und welche Meetings es verwenden darf.",
+    "stop": "Beendet das Schreiben der Antwort. Was geschrieben wurde, bleibt hier und wird nicht gespeichert.",
+    "ask": "Sendet Ihre Frage. Die Antwort wird aus den Meetings, Dokumenten und Notizen in diesem Arbeitsbereich geschrieben. Shift und Enter fügen stattdessen eine Zeile hinzu.",
+    "approvalAllow": "Lässt das Modell dieses Werkzeug einmal ausführen. Prüfen Sie zuerst die Argumente: Sie erlauben genau das, was angezeigt wird.",
+    "approvalDeny": "Lehnt diese Anfrage ab. Das Modell macht ohne das Werkzeug weiter.",
+    "chatList": "Öffnet die Liste der Chats in diesem Arbeitsbereich mit Suchen, Umbenennen und Löschen.",
+    "newChat": "Startet einen leeren Chat in diesem Arbeitsbereich. Ihre anderen Chats bleiben erhalten.",
+    "renameChat": "Ändert den Namen dieses Chats. Seine Antworten bleiben unverändert.",
+    "deleteChat": "Löscht diesen Chat und seine Antworten. Sie werden vorher um Bestätigung gebeten.",
+    "copy": "Kopiert die Antwort als reinen Text, ohne die Quellen-Tags.",
+    "askAnother": "Stellt dieselbe Frage noch einmal mit einem Modell Ihrer Wahl. Diese Antwort bleibt, wo sie ist.",
+    "saveToLibrary": "Speichert diese Antwort als Dokument im Arbeitsbereich, damit spätere Antworten sie nutzen können. Sie können sie vor dem Speichern bearbeiten.",
+    "addToInstructions": "Fügt diese Antwort zu den Anweisungen hinzu, denen die KI bei jeder Frage in diesem Arbeitsbereich folgt. Sie prüfen den Text zuerst und können es rückgängig machen."
+  },
+  "store": {
+    "startFailed": "Der Chat konnte nicht gestartet werden: {{error}}",
+    "renameFailed": "Der Chat konnte nicht umbenannt werden: {{error}}",
+    "deleteFailed": "Der Chat konnte nicht gelöscht werden: {{error}}",
+    "changeFailed": "Der Chat konnte nicht geändert werden: {{error}}",
+    "settingNotSaved": "Eine Einstellung wurde nicht gespeichert, daher wurde die Frage nicht gesendet. Prüfen Sie sie und fragen Sie erneut.",
+    "stopFailed": "Die Antwort konnte nicht beendet werden: {{error}}",
+    "itemFailed": "Dieses Element konnte nicht geändert werden: {{error}}",
+    "meetingUseFailed": "Dieses Meeting konnte nicht verwendet werden: {{error}}",
+    "meetingLeaveOutFailed": "Dieses Meeting konnte nicht ausgeschlossen werden: {{error}}",
+    "toolNotRun": "{{server}}: {{tool}} wurde nicht ausgeführt: {{reason}}"
+  }
+}

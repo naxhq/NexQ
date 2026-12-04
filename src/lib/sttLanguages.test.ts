@@ -1,16 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { setLanguage } from "../i18n";
 import type { STTProviderType } from "./types";
 import cases from "./autoDetectCases.json";
 import {
-  AUTO_DETECT_ADVICE,
-  AUTO_DETECT_REFUSAL_PREFIX,
-  AUTO_DETECT_WHISPER_ADVICE,
   FLUX_MULTI_LANGUAGES,
   NEMOTRON_35_LANGUAGES,
   autoDetectModelFor,
   DEEPGRAM_MODEL_LABELS,
   WHISPER_MODEL_LABELS,
-  autoDetectRefusalSentences,
   STT_LANGUAGES,
   autoDetectProblem,
   cartesiaSupportsLanguage,
@@ -23,36 +20,33 @@ import {
  * autoDetectCases.json is the provider/model table the Rust side checks too
  * (`supports_auto_language`, in src-tauri/src/commands/audio_commands.rs).
  */
-const AUTO_DETECT_CASES = cases.cases as { provider: STTProviderType; model: string; supported: boolean; name?: string }[];
+const AUTO_DETECT_CASES = cases.cases as {
+  provider: STTProviderType;
+  model: string;
+  supported: boolean;
+  name?: string;
+  whisperModel?: string;
+}[];
 
 describe("autoDetectCases.json (shared with Rust)", () => {
-  it.each(AUTO_DETECT_CASES)("$provider / $model", ({ provider, model, supported, name }) => {
+  it.each(AUTO_DETECT_CASES)("$provider / $model", ({ provider, model, supported, name, whisperModel }) => {
     expect(supportsSTTAutoDetection(provider, model)).toBe(supported);
     const problem = autoDetectProblem({ provider, localModel: model || undefined }, { deepgram: model }, "You");
     if (supported) {
       expect(problem).toBeNull();
     } else {
       expect(problem).not.toBeNull();
-      expect(problem!.startsWith(`${AUTO_DETECT_REFUSAL_PREFIX} ${name}, used for You. `)).toBe(true);
+      // The refusal names a Whisper model by its label ("the base.en Whisper model"), any other provider by its name.
+      const shown = whisperModel ? `the ${whisperModel} Whisper model` : name;
+      expect(problem!.startsWith(`Auto-detect doesn't work with ${shown}, used for You. `)).toBe(true);
     }
   });
 });
 
-describe("refusal wording (shared with Rust)", () => {
-  it("uses the wording in autoDetectCases.json", () => {
-    expect(AUTO_DETECT_REFUSAL_PREFIX).toBe(cases.refusalPrefix);
-    expect(AUTO_DETECT_ADVICE).toBe(cases.advice);
-    expect(AUTO_DETECT_WHISPER_ADVICE).toBe(cases.whisperAdvice);
+describe("model labels (shared with Rust)", () => {
+  it("uses the labels in autoDetectCases.json", () => {
     expect(DEEPGRAM_MODEL_LABELS).toEqual(cases.deepgramLabels);
     expect(WHISPER_MODEL_LABELS).toEqual(cases.whisperLabels);
-  });
-
-  it("picks the sentences naming each refused side out of a joined refusal", () => {
-    const joined = `${autoDetectProblem({ provider: "web_speech" }, {}, "You")} ${autoDetectProblem({ provider: "whisper_cpp", localModel: "ggml-base.en.bin" }, {}, "Room")}`;
-    expect(autoDetectRefusalSentences(joined)).toEqual([
-      "Auto-detect doesn't work with Web Speech, used for You.",
-      "Auto-detect doesn't work with the base.en Whisper model, used for Room.",
-    ]);
   });
 });
 
@@ -169,6 +163,13 @@ describe("sideLanguageHint", () => {
     ).toMatch(/English-only/);
   });
 
+  it("treats Orukeet like Parakeet TDT v3: same 25 languages, named in the warning", () => {
+    const orukeet = { provider: "parakeet_tdt" as const, localModel: "orukeet-v0.1.0-int8" };
+    expect(sideLanguageHint(orukeet, "fr-FR", none)).toBeNull();
+    expect(sideLanguageHint(orukeet, "ja-JP", none)?.text).toMatch(/^Orukeet transcribes 25 European languages/);
+    expect(supportsSTTAutoDetection("parakeet_tdt", "orukeet-v0.1.0-int8")).toBe(true);
+  });
+
   it("warns when Flux (English) is given another language, and Flux Multilingual isn't", () => {
     expect(sideLanguageHint({ provider: "deepgram" }, "es-ES", { deepgram: "flux-general-en" })?.text).toMatch(
       /English only/,
@@ -267,4 +268,51 @@ describe("Nemotron 3.5 ASR Streaming (ORT Streaming, many languages)", () => {
     expect(sideLanguageHint(nemotron, "th-TH", {})?.tone).toBe("warning");
     expect(sideLanguageHint(nemotron, "auto", {})).toBeNull();
   });
+});
+
+describe("autoDetectProblem in the UI language", () => {
+  afterEach(async () => {
+    await setLanguage("en");
+  });
+
+  it("is in English by default, with the advice", () => {
+    expect(autoDetectProblem({ provider: "azure_speech" }, {}, "You")).toBe(
+      "Auto-detect doesn't work with Azure Speech, used for You. Choose Deepgram Nova-3, Parakeet TDT 0.6B v3, Groq Whisper or Whisper API for that side, or pick a language.",
+    );
+  });
+
+  it("is in German, with the side label and advice from the catalog", async () => {
+    await setLanguage("de");
+    expect(autoDetectProblem({ provider: "azure_speech" }, {}, "Ich")).toBe(
+      "Die automatische Erkennung funktioniert nicht mit Azure Speech (verwendet für „Ich“). Wählen Sie für diese Seite Deepgram Nova-3, Parakeet TDT 0.6B v3, Groq Whisper oder die Whisper-API aus, oder wählen Sie eine Sprache.",
+    );
+    expect(autoDetectProblem({ provider: "whisper_cpp", localModel: "ggml-base.en.bin" }, {}, "Andere")).toContain(
+      "Wählen Sie ein mehrsprachiges Whisper-Modell",
+    );
+    expect(autoDetectProblem({ provider: "deepgram" }, { deepgram: "nova-2" }, "Andere")).toContain("Deepgram Nova 2");
+  });
+
+  it("is in Japanese, with the side label and advice from the catalog", async () => {
+    await setLanguage("ja");
+    expect(autoDetectProblem({ provider: "azure_speech" }, {}, "自分")).toBe(
+      "Azure Speechでは自動検出を使用できません（自分用）。その側には、Deepgram Nova-3、Parakeet TDT 0.6B v3、Groq Whisper、Whisper APIのいずれかを選択するか、言語を選択してください。",
+    );
+    expect(autoDetectProblem({ provider: "azure_speech" }, {}, "自分", { advice: false })).toBe(
+      "Azure Speechでは自動検出を使用できません（自分用）。",
+    );
+    expect(autoDetectProblem({ provider: "whisper_cpp", localModel: "ggml-base.en.bin" }, {}, "相手")).toContain("多言語のWhisperモデル");
+  });
+
+  it("is null for a provider that can detect the language", async () => {
+    await setLanguage("de");
+    expect(autoDetectProblem({ provider: "deepgram" }, { deepgram: "nova-3" }, "Ich")).toBeNull();
+  });
+});
+
+it("GigaAM supports Russian and English, and warns about other languages", () => {
+  const side = { provider: "gigaam" as const };
+  for (const language of ["ru-RU", "en-US", "en-GB"]) {
+    expect(sideLanguageHint(side, language, {})).toBeNull();
+  }
+  expect(sideLanguageHint(side, "de-DE", {})?.text).toMatch(/Russian and English/);
 });

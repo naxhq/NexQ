@@ -13,6 +13,7 @@ use uuid::Uuid;
 use super::FileSegment;
 use crate::db::meetings::{self, MeetingSpeaker, TranscriptSegment};
 use crate::meeting_title;
+use crate::user_error::UserError;
 
 /// What a new imported meeting is made from.
 pub struct NewImport<'a> {
@@ -44,7 +45,7 @@ fn tag_of(speaker: Option<u32>) -> String {
 }
 
 /// Creates the meeting with its lines and speakers. Returns its id. Nothing is left behind on failure.
-pub fn create_imported_meeting(conn: &Connection, new: &NewImport<'_>, lines: &[FileSegment]) -> Result<String, String> {
+pub fn create_imported_meeting(conn: &Connection, new: &NewImport<'_>, lines: &[FileSegment]) -> Result<String, UserError> {
     let (title, typed) = title_for(new.title, new.file_stem);
     let (meeting, _notice) = crate::commands::meeting_commands::create_meeting_filed(conn, &title, new.workspace_id, new.workspaces)?;
     let id = meeting.id.clone();
@@ -59,8 +60,8 @@ pub fn create_imported_meeting(conn: &Connection, new: &NewImport<'_>, lines: &[
     }
 }
 
-fn fill(conn: &Connection, id: &str, new: &NewImport<'_>, typed_title: bool, lines: &[FileSegment]) -> Result<(), String> {
-    let db_err = |what: &str, e: rusqlite::Error| format!("Could not save the meeting ({what}): {e}");
+fn fill(conn: &Connection, id: &str, new: &NewImport<'_>, typed_title: bool, lines: &[FileSegment]) -> Result<(), UserError> {
+    let db_err = |_what: &str, e: rusqlite::Error| UserError::db_write(e);
     let start_ms = new.start_time.timestamp_millis();
     let end_time = new.start_time + chrono::Duration::milliseconds(new.duration_ms as i64);
 
@@ -105,7 +106,7 @@ fn fill(conn: &Connection, id: &str, new: &NewImport<'_>, typed_title: bool, lin
             speaker_tag: Some(tag),
             ..Default::default()
         };
-        meetings::append_transcript_segment(&tx, id, &segment).map_err(|e| format!("Could not save the meeting (transcript): {e}"))?;
+        meetings::append_transcript_segment(&tx, id, &segment).map_err(UserError::db_write)?;
     }
 
     // Speakers: a number each; a lone speaker is "Speaker", ready to be renamed.
@@ -128,7 +129,7 @@ fn fill(conn: &Connection, id: &str, new: &NewImport<'_>, typed_title: bool, lin
             }
         })
         .collect();
-    meetings::save_meeting_speakers(&tx, id, &speakers).map_err(|e| format!("Could not save the meeting (speakers): {e}"))?;
+    meetings::save_meeting_speakers(&tx, id, &speakers).map_err(UserError::db_write)?;
     tx.commit().map_err(|e| db_err("commit", e))?;
     Ok(())
 }
@@ -261,7 +262,7 @@ mod tests {
         conn.execute_batch("CREATE TRIGGER refuse_lines BEFORE INSERT ON transcript_segments BEGIN SELECT RAISE(ABORT, 'disk full'); END;").unwrap();
         let before: i64 = conn.query_row("SELECT COUNT(*) FROM meetings", [], |r| r.get(0)).unwrap();
         let err = create_imported_meeting(&conn, &new(None, None), &[line(0, 1000, "Hi", None)]).unwrap_err();
-        assert!(err.contains("transcript") && err.contains("disk full"), "{err}");
+        assert!(err.message.contains("disk full"), "{err}");
         let after: i64 = conn.query_row("SELECT COUNT(*) FROM meetings", [], |r| r.get(0)).unwrap();
         assert_eq!(before, after, "the meeting made first was removed again");
     }

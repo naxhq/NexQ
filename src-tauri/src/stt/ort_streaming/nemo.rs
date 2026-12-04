@@ -1,4 +1,4 @@
-use super::segmenter::{argmax, decode_tokens, segment_loop};
+use super::segmenter::{argmax, decode_tokens, looks_collapsed, segment_loop_with_pass, SegmenterConfig};
 use super::{AudioMessage, TranscriptResult};
 use ort::session::Session;
 use ort::value::{DynValue, Tensor, TensorRef, ValueType};
@@ -167,6 +167,11 @@ fn recognize(
         let logits = joiner.run(ort::inputs![encoder_tensor, &prediction.embedding]).map_err(|e| format!("NeMo joiner: {e}"))?;
         let (_, values) = logits[0].try_extract_tensor::<f32>().map_err(|e| e.to_string())?;
         let (token, skip) = tdt_step(values, blank + 1, blank, tokens_this_frame)?;
+        #[cfg(test)]
+        if std::env::var_os("NEXQ_EVAL_TRACE").is_some() {
+            let raw_skip = argmax(&values[blank + 1..]);
+            eprintln!("t={t} token={token} skip={skip} raw_skip={raw_skip} valid={valid}");
+        }
         if token != blank {
             tokens.push(token as i64);
             prediction = predict(decoder, token as i32, &prediction.states)?;
@@ -178,6 +183,8 @@ fn recognize(
     Ok(decode_tokens(&tokens, vocab))
 }
 
+// Every argument is a separate input; a parameter struct would only restate them.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn run(
     encoder: &mut Session, decoder: &mut Session, joiner: &mut Session,
     vocab: &HashMap<i64, String>, language: &str, stop: &AtomicBool,
@@ -189,21 +196,271 @@ pub(super) fn run(
     let blank: usize = metadata.custom("vocab_size").ok_or("NeMo encoder missing vocab_size")?.parse().map_err(|e| format!("NeMo vocab_size: {e}"))?;
     if metadata.custom("feat_dim").as_deref() != Some("128")
         || metadata.custom("normalize_type").as_deref() != Some("per_feature")
-        || metadata.custom("url").map_or(true, |url| !url.contains("tdt"))
+        || metadata.custom("url").is_none_or(|url| !url.contains("tdt"))
         || vocab.get(&(blank as i64)).map(String::as_str) != Some("<blk>") {
         return Err("Unsupported NeMo TDT feature or vocabulary contract".into());
     }
     drop(metadata);
     debug("info", "NeMo TDT: offline channel-major encoder, per-feature normalized 128-bin Slaney mel, recurrent decoder, five durations");
     let features = Features::new(128);
-    segment_loop(stop, audio_rx, result_tx, segment, language, |samples| {
-        crate::stt::lat_probe::timed(|| recognize(encoder, decoder, joiner, &features, samples, vocab, blank))
+    let retry = retry_mode();
+    let cfg = SegmenterConfig { redecode_collapsed_partial: retry == Retry::FinalsOnly, ..SegmenterConfig::default() };
+    segment_loop_with_pass(stop, audio_rx, result_tx, segment, language, cfg, |samples, final_pass| {
+        crate::stt::lat_probe::timed(|| {
+            recognize_robust(samples, final_pass, retry, |piece| {
+                #[cfg(test)]
+                super::segmenter::trace::count_call();
+                recognize(encoder, decoder, joiner, &features, piece, vocab, blank)
+            })
+        })
     })
+}
+
+/// When a collapsed decode is tried again (see `recognize_robust`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(not(test), allow(dead_code))]
+enum Retry {
+    /// Never: one decode per segment, partial or final.
+    Off,
+    /// Every decode, partials included (up to three model runs each).
+    Everything,
+    /// Only the decode that becomes a final line; partials run once.
+    FinalsOnly,
+}
+
+/// What the app does: only the decode that becomes a final line is tried again. A partial is shown
+/// for under a second and replaced, and retrying it tripled the p95 decode time (2.5 to 3 times) on
+/// audio that a weak voice detector let through (music, typing, babble), for no gain in the final text.
+const RETRY: Retry = Retry::FinalsOnly;
+
+/// The app's mode; the evaluation harness overrides it with `NEXQ_EVAL_RETRY=off|all|final`.
+fn retry_mode() -> Retry {
+    #[cfg(test)]
+    match std::env::var("NEXQ_EVAL_RETRY").as_deref() {
+        Ok("off") => return Retry::Off,
+        Ok("all") => return Retry::Everything,
+        Ok("final") => return Retry::FinalsOnly,
+        _ => {}
+    }
+    RETRY
+}
+
+/// How a piece of audio is framed for a second attempt: seconds of quiet in front and behind, and the
+/// size of the noise that quiet is made of, in 16-bit steps (0 is digital silence).
+const RETRY_FRAMINGS: [(f64, f64, f32); 2] = [(0.3, 0.3, 4.0), (0.5, 1.0, 0.0)];
+
+fn framed(samples: &[f32], front_secs: f64, back_secs: f64, noise_steps: f32) -> Vec<f32> {
+    let mut seed = 1u32;
+    let mut quiet = |secs: f64| -> Vec<f32> {
+        (0..(secs * 16_000.0) as usize)
+            .map(|_| {
+                seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                ((seed >> 8) as f32 / 16_777_216.0 * 2.0 - 1.0) * noise_steps / 32_768.0
+            })
+            .collect()
+    };
+    let mut out = quiet(front_secs);
+    out.extend_from_slice(samples);
+    out.extend(quiet(back_secs));
+    out
+}
+
+/// Decodes a segment, and decodes it again with a little quiet around it when the first decode came
+/// back nearly empty for a long piece of audio.
+///
+/// The int8 Parakeet TDT graphs (Parakeet v3, Orukeet) sometimes write almost nothing for a whole
+/// segment of clear speech: the encoder output is blank in every frame. The same audio shifted by a
+/// few hundred milliseconds or framed with a short stretch of quiet usually decodes fine, so the
+/// second attempt rarely repeats the failure. Measured by NexQ on the bundled clip; see
+/// docs/user-guide/ai-providers.md. Whatever attempt wrote the most words wins.
+fn recognize_robust(
+    samples: &[f32], final_pass: bool, retry: Retry, mut decode: impl FnMut(&[f32]) -> Result<String, String>,
+) -> Result<String, String> {
+    let mut best = decode(samples)?;
+    let collapsed = |text: &str| looks_collapsed(text, samples.len());
+    let may_retry = match retry {
+        Retry::Off => false,
+        Retry::Everything => true,
+        Retry::FinalsOnly => final_pass,
+    };
+    if !may_retry || !collapsed(&best) {
+        return Ok(best);
+    }
+    for (front, back, noise) in RETRY_FRAMINGS {
+        let Ok(text) = decode(&framed(samples, front, back, noise)) else { continue };
+        // A real recovery writes a sentence; one or two words could be the model making something up.
+        let words = text.split_whitespace().count();
+        if words >= 3 && words > best.split_whitespace().count() {
+            best = text;
+        }
+        if !collapsed(&best) {
+            break;
+        }
+    }
+    Ok(best)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Decodes pieces of a recording of several lengths with the same code the app runs on one
+    /// segment, to see whether a model's output depends on how long the piece is (the 15 s cut).
+    /// `NEXQ_EVAL_MODEL_DIR=<folder> NEXQ_EVAL_WAV=<16 kHz mono wav> NEXQ_EVAL_AT_S=<start second>
+    /// NEXQ_EVAL_LENGTHS_S=10,14,15,16 NEXQ_REQUIRE_ORT=1 cargo test --release --lib eval_decode_pieces
+    /// -- --ignored --nocapture`. Prints, per length, the number of words written and the text.
+    #[test]
+    #[ignore = "needs a downloaded model and a recording"]
+    fn eval_decode_pieces() {
+        let (Some(dir), Some(wav)) = (std::env::var_os("NEXQ_EVAL_MODEL_DIR"), std::env::var_os("NEXQ_EVAL_WAV")) else {
+            return;
+        };
+        let dir = std::path::PathBuf::from(dir);
+        let at: f64 = std::env::var("NEXQ_EVAL_AT_S").ok().and_then(|v| v.parse().ok()).unwrap_or(0.0);
+        let lengths: Vec<f64> = std::env::var("NEXQ_EVAL_LENGTHS_S")
+            .unwrap_or_else(|_| "10,14,15".into())
+            .split(',')
+            .filter_map(|v| v.trim().parse().ok())
+            .collect();
+        let files = crate::stt::local_engines::model_discovery::discover_model_files(&dir).unwrap();
+        crate::ort_runtime::ensure_loaded().unwrap();
+        let mut encoder = super::super::load_ort_session_with_threads(&files.encoder, 4).unwrap();
+        let mut decoder = super::super::load_ort_session_with_threads(&files.decoder, 4).unwrap();
+        let mut joiner = super::super::load_ort_session_with_threads(&files.joiner, 4).unwrap();
+        let vocab = super::super::load_tokens(&files.tokens).unwrap();
+        let blank: usize = encoder.metadata().unwrap().custom("vocab_size").unwrap().parse().unwrap();
+        let mut reader = hound::WavReader::open(wav).unwrap();
+        let samples: Vec<f32> = reader.samples::<i16>().map(|s| s.unwrap() as f32 / 32768.0).collect();
+        let features = Features::new(128);
+        let from = (at * 16_000.0) as usize;
+        for secs in lengths {
+            let to = (from + (secs * 16_000.0) as usize).min(samples.len());
+            let mut piece = samples[from..to].to_vec();
+            // Optional: noise of +/- this many 16-bit steps added first, to see how much the output depends on near-constant channels.
+            if let Some(lsb) = std::env::var("NEXQ_EVAL_DITHER_LSB").ok().and_then(|v| v.parse::<f32>().ok()) {
+                let mut seed = 12345u32;
+                for x in piece.iter_mut() {
+                    seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                    *x += ((seed >> 8) as f32 / 16_777_216.0 * 2.0 - 1.0) * lsb / 32768.0;
+                }
+            }
+            // Optional: this many seconds of quiet (zeros, or noise of +/- NEXQ_EVAL_PAD_NOISE_LSB steps) in front and behind.
+            let secs_env = |name: &str| std::env::var(name).ok().and_then(|v| v.parse::<f64>().ok()).unwrap_or(0.0);
+            let noise = secs_env("NEXQ_EVAL_PAD_NOISE_LSB") as f32;
+            let pad = |seconds: f64, seed: u32| -> Vec<f32> {
+                let mut seed = seed;
+                (0..(seconds * 16_000.0) as usize)
+                    .map(|_| {
+                        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                        ((seed >> 8) as f32 / 16_777_216.0 * 2.0 - 1.0) * noise / 32768.0
+                    })
+                    .collect()
+            };
+            let mut padded = pad(secs_env("NEXQ_EVAL_PAD_FRONT_S"), 1);
+            padded.extend_from_slice(&piece);
+            padded.extend(pad(secs_env("NEXQ_EVAL_PAD_BACK_S"), 2));
+            let piece = padded;
+            let text = recognize(&mut encoder, &mut decoder, &mut joiner, &features, &piece, &vocab, blank).unwrap();
+            let (frames, raw) = features.extract(&piece, false);
+            let stds: Vec<f64> = raw
+                .chunks_exact(frames)
+                .map(|c| {
+                    let mean = c.iter().map(|&x| x as f64).sum::<f64>() / frames as f64;
+                    (c.iter().map(|&x| (x as f64 - mean).powi(2)).sum::<f64>() / (frames - 1) as f64).sqrt()
+                })
+                .collect();
+            let low = stds.iter().filter(|&&s| s < 0.1).count();
+            let min_std = stds.iter().cloned().fold(f64::MAX, f64::min);
+            println!("[{at:.1} s + {secs:.1} s] {} words (channels with std < 0.1: {low}, min std {min_std:.4}): {text}", text.split_whitespace().count());
+        }
+    }
+
+    fn seconds(secs: f64) -> Vec<f32> {
+        vec![0.1; (secs * 16_000.0) as usize]
+    }
+
+    #[test]
+    fn a_decode_that_wrote_a_sentence_is_not_repeated() {
+        let mut calls = 0;
+        let text = recognize_robust(&seconds(10.0), true, Retry::Everything, |_| {
+            calls += 1;
+            Ok("one two three four five six seven eight nine ten".into())
+        })
+        .unwrap();
+        assert_eq!((calls, text.as_str()), (1, "one two three four five six seven eight nine ten"));
+    }
+
+    #[test]
+    fn a_collapsed_decode_is_retried_with_quiet_around_the_audio_and_the_better_text_wins() {
+        let audio = seconds(15.0);
+        let mut lengths = Vec::new();
+        let text = recognize_robust(&audio, true, Retry::Everything, |piece| {
+            lengths.push(piece.len());
+            Ok(if lengths.len() == 1 { "and to be".into() } else { "god as a direct consequence of the sin which man thus punished had given her a lovely child".into() })
+        })
+        .unwrap();
+        assert!(text.starts_with("god as a direct"));
+        assert_eq!(lengths.len(), 2, "the first retry fixed it, so there is no second");
+        assert_eq!(lengths[1], audio.len() + 9_600, "0.3 s in front and behind");
+    }
+
+    #[test]
+    fn when_every_attempt_collapses_the_longest_text_is_kept_after_three_decodes_at_most() {
+        let mut calls = 0;
+        let text = recognize_robust(&seconds(15.0), true, Retry::Everything, |_| {
+            calls += 1;
+            Ok(["a b", "", "a b c d"][calls - 1].to_string())
+        })
+        .unwrap();
+        assert_eq!((calls, text.as_str()), (3, "a b c d"));
+    }
+
+    #[test]
+    fn short_audio_and_one_or_two_made_up_words_are_never_retried_or_taken() {
+        let mut calls = 0;
+        assert_eq!(recognize_robust(&seconds(3.0), true, Retry::Everything, |_| { calls += 1; Ok(String::new()) }).unwrap(), "");
+        assert_eq!(calls, 1);
+        let mut calls = 0;
+        let text = recognize_robust(&seconds(8.0), true, Retry::Everything, |_| { calls += 1; Ok(if calls == 1 { String::new() } else { "thank you".into() }) }).unwrap();
+        assert_eq!((calls, text.as_str()), (3, ""), "two words from the padded audio are not a recovery");
+    }
+
+    #[test]
+    fn with_finals_only_a_partial_decodes_once_and_a_five_second_final_up_to_three_times() {
+        let count = |final_pass: bool, retry: Retry| {
+            let mut calls = 0;
+            let text = recognize_robust(&seconds(5.0), final_pass, retry, |_| { calls += 1; Ok(String::new()) }).unwrap();
+            assert_eq!(text, "");
+            calls
+        };
+        assert_eq!(count(false, Retry::FinalsOnly), 1, "a partial is never retried");
+        assert_eq!(count(true, Retry::FinalsOnly), 3, "a final retries twice");
+        assert_eq!(count(false, Retry::Everything), 3);
+        assert_eq!(count(true, Retry::Off), 1);
+        assert_eq!(count(false, Retry::Off), 1);
+    }
+
+    #[test]
+    fn a_final_that_recovers_on_the_first_retry_stops_there() {
+        let mut calls = 0;
+        let text = recognize_robust(&seconds(5.0), true, Retry::FinalsOnly, |_| {
+            calls += 1;
+            Ok(if calls == 1 { String::new() } else { "this is a whole sentence of speech".into() })
+        })
+        .unwrap();
+        assert_eq!((calls, text.as_str()), (2, "this is a whole sentence of speech"));
+    }
+
+    #[test]
+    fn a_failed_retry_keeps_the_first_text() {
+        let mut calls = 0;
+        let text = recognize_robust(&seconds(8.0), true, Retry::Everything, |_| {
+            calls += 1;
+            if calls == 1 { Ok("hello there".into()) } else { Err("boom".into()) }
+        })
+        .unwrap();
+        assert_eq!(text, "hello there");
+    }
 
     #[test]
     fn encoder_channels_are_gathered_at_one_time_step() {

@@ -2,6 +2,8 @@
 // retried briefly; the caller keeps the meeting open if lines remain unsaved,
 // so the transcript is never cleared before it reached the database.
 
+import i18n from "../i18n";
+
 export async function saveSegmentsWithRetry<T>(
   segments: T[],
   save: (segment: T) => Promise<void>,
@@ -31,7 +33,5 @@ export async function saveSegmentsWithRetry<T>(
 }
 
 export function unsavedTranscriptError(failed: number): Error {
-  return new Error(
-    `${failed} transcript line${failed === 1 ? "" : "s"} could not be saved. The meeting is still open — press End again.`
-  );
+  return new Error(i18n.t("app:app.transcriptLinesUnsaved", { count: failed }));
 }

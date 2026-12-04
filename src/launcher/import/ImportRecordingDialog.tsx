@@ -1,18 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FileAudio, Loader2 } from "lucide-react";
-import { Button, Dialog, Select } from "../../ui";
-import { STT_LANGUAGES } from "../../lib/sttLanguages";
+import { Button, Dialog, Select, Tooltip } from "../../ui";
+import { intlLocale, useLanguage, useT } from "../../i18n";
+import { KeyActionTip } from "../KeyActionTip";
+import { sttLanguageOptions } from "../../lib/sttLanguages";
 import { listImportProviders, pickMediaFile, probeMediaFile, startImport } from "../../lib/ipc";
 import { messageOf } from "../../lib/plainError";
 import { useConfigStore } from "../../stores/configStore";
 import { showToast } from "../../stores/toastStore";
 import { defaultWorkspaceOf, useWorkspaceStore, workspaceById } from "../../stores/workspaceStore";
+import { workspaceDisplayName } from "../../lib/displayNames";
 import { cn } from "../../lib/utils";
 import { fieldClass, hintClass, labelClass } from "../../workspace/styles";
 import type { ImportProviderOption, MediaInfo } from "../../lib/types";
 import { useImportDialog } from "./importDialogStore";
 import { ProviderRadioGroup } from "./ProviderRadioGroup";
 import { chooseProvider, formatDuration, formatSize, fromLocalInput, hasErrors, MAX_TITLE, optionKey, toLocalInput, uploadTargets, validateImport } from "./importForm";
+import { TruncatedText } from "../../ui/TruncatedText";
 
 /**
  * "Add a meeting from a recording": the file, when it was recorded, a title, the workspace,
@@ -20,6 +24,7 @@ import { chooseProvider, formatDuration, formatSize, fromLocalInput, hasErrors, 
  * meetings list shows it); the meeting appears when the job is done.
  */
 export function ImportRecordingDialog() {
+  const t = useT("launcher");
   const { open, path: openedWith, hide } = useImportDialog();
   const workspaces = useWorkspaceStore((s) => s.workspaces);
   const sharedLanguage = useConfigStore((s) => s.sttLanguage);
@@ -129,7 +134,7 @@ export function ImportRecordingDialog() {
         model: provider.model,
       });
       setImportProvider({ id: provider.id, model: provider.model });
-      showToast("Adding the recording. You can follow it in the meetings list.", "info");
+      showToast(t("import.dialog.added"), "info");
       hide();
     } catch (e) {
       setStartError(messageOf(e));
@@ -137,8 +142,9 @@ export function ImportRecordingDialog() {
     }
   };
 
-  const languages = useMemo(() => STT_LANGUAGES.map((l) => ({ value: l.value, label: l.label })), []);
-  const workspaceOptions = useMemo(() => choosable.map((w) => ({ value: w.id, label: w.name })), [choosable]);
+  const uiLanguage = useLanguage();
+  const languages = useMemo(() => sttLanguageOptions(intlLocale(uiLanguage)), [uiLanguage]);
+  const workspaceOptions = useMemo(() => choosable.map((w) => ({ value: w.id, label: workspaceDisplayName(w, t) })), [choosable, t]);
   const nothingUsable = options.length > 0 && options.every((o) => !o.available);
 
   return (
@@ -146,45 +152,47 @@ export function ImportRecordingDialog() {
       open={open}
       onClose={() => !starting && hide()}
       dismissible={!starting}
-      title="Add a meeting from a recording"
-      description="A recording from your phone or another app becomes a past meeting, with a transcript, a summary and the audio."
+      title={t("import.dialog.title")}
+      description={t("import.dialog.description")}
       size="lg"
       initialFocusRef={chooseRef}
       footer={
         <>
           <Button onClick={hide} disabled={starting}>
-            Cancel
+            {t("import.dialog.cancel")}
           </Button>
-          <Button variant="primary" onClick={submit} disabled={starting || probing || !info} aria-busy={starting}>
-            {starting && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-            Add meeting
-          </Button>
+          <Tooltip content={<KeyActionTip name={t("import.dialog.add")} effect={t("help.import")} />}>
+            <Button variant="primary" onClick={submit} disabled={starting || probing || !info} aria-busy={starting}>
+              {starting && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+              {t("import.dialog.add")}
+            </Button>
+          </Tooltip>
         </>
       }
     >
       <div className="space-y-4">
-        <section aria-label="Recording">
+        <section aria-label={t("import.dialog.recording")}>
           {info ? (
             <div className="flex items-start gap-3 rounded-xl border border-border bg-card/50 px-3 py-2.5">
               <FileAudio className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
               <div className="min-w-0 flex-1">
-                <p className="ui-section truncate text-foreground">{info.file_name}</p>
+                <TruncatedText as="p" text={info.file_name} className="ui-section text-foreground" />
                 <p className={hintClass}>
                   {formatDuration(info.duration_ms)} · {info.format} · {info.codec}
-                  {info.has_video ? " · audio of a video" : ""} · {formatSize(info.size_bytes)}
+                  {info.has_video ? t("import.dialog.audioOfVideo") : ""} · {formatSize(info.size_bytes)}
                 </p>
               </div>
               <Button size="sm" onClick={choose} ref={chooseRef}>
-                Change
+                {t("import.dialog.change")}
               </Button>
             </div>
           ) : (
             <div className="rounded-xl border border-dashed border-border px-3 py-4 text-center">
               <Button onClick={choose} ref={chooseRef} disabled={probing} aria-busy={probing}>
                 {probing ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <FileAudio className="h-3.5 w-3.5" aria-hidden="true" />}
-                {probing ? "Reading the file" : "Choose a recording"}
+                {probing ? t("import.dialog.reading") : t("import.dialog.choose")}
               </Button>
-              <p className={cn(hintClass, "mt-2")}>Audio or video: MP3, M4A, WAV, FLAC, Ogg, Opus, MP4, MKV, WebM. You can also drop a file on the window.</p>
+              <p className={cn(hintClass, "mt-2")}>{t("import.dialog.formats")}</p>
             </div>
           )}
           {(fileError || shown.file) && (
@@ -197,30 +205,30 @@ export function ImportRecordingDialog() {
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="import-title" className={labelClass}>
-              Title <span className="font-normal text-muted-foreground">(optional)</span>
+              {t("import.dialog.titleLabel")} <span className="font-normal text-muted-foreground">{t("import.dialog.optional")}</span>
             </label>
             <input
               id="import-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder={info ? info.file_name.replace(/\.[^.]+$/, "") : "The name of the file"}
+              placeholder={info ? info.file_name.replace(/\.[^.]+$/, "") : t("import.dialog.titlePlaceholder")}
               className={fieldClass}
               aria-invalid={!!shown.title}
               aria-describedby={shown.title ? "import-title-error" : undefined}
             />
             {shown.title && (
               <p id="import-title-error" role="alert" className="ui-meta mt-1 text-destructive">
-                {shown.title} (up to {MAX_TITLE})
+                {t("import.dialog.titleError", { error: shown.title, max: MAX_TITLE })}
               </p>
             )}
           </div>
           <div>
             <label htmlFor="import-when" className={labelClass}>
-              Recorded on
+              {t("import.dialog.recordedOn")}
             </label>
             <input id="import-when" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className={fieldClass} aria-invalid={!!shown.when} aria-describedby="import-when-hint" />
             <p id="import-when-hint" className={cn(hintClass, "mt-1")}>
-              {info ? (info.recorded_at_source === "metadata" ? "From the date in the file." : "From when the file was last saved. Change it if you know better.") : "Filled in from the file."}
+              {info ? (info.recorded_at_source === "metadata" ? t("import.dialog.whenFromFile") : t("import.dialog.whenFromSaved")) : t("import.dialog.whenFilled")}
             </p>
             {shown.when && (
               <p role="alert" className="ui-meta mt-1 text-destructive">
@@ -229,8 +237,8 @@ export function ImportRecordingDialog() {
             )}
           </div>
           <div>
-            <span className={labelClass}>Workspace</span>
-            <Select label="Workspace" value={workspaceId || null} onChange={setWorkspaceId} options={workspaceOptions} filterable={workspaceOptions.length > 6} />
+            <span className={labelClass}>{t("import.dialog.workspace")}</span>
+            <Select label={t("import.dialog.workspace")} value={workspaceId || null} onChange={setWorkspaceId} options={workspaceOptions} filterable={workspaceOptions.length > 6} />
             {shown.workspace && (
               <p role="alert" className="ui-meta mt-1 text-destructive">
                 {shown.workspace}
@@ -238,8 +246,8 @@ export function ImportRecordingDialog() {
             )}
           </div>
           <div>
-            <span className={labelClass}>Language</span>
-            <Select label="Language of the recording" value={language} onChange={setLanguage} options={languages} filterable />
+            <span className={labelClass}>{t("import.dialog.language")}</span>
+            <Select label={t("import.dialog.languageOf")} value={language} onChange={setLanguage} options={languages} filterable />
             {shown.language && (
               <p role="alert" className="ui-meta mt-1 text-destructive">
                 {shown.language}
@@ -249,17 +257,17 @@ export function ImportRecordingDialog() {
         </div>
 
         <fieldset className="min-w-0">
-          <legend className={labelClass}>Transcribe with</legend>
-          <ProviderRadioGroup name="Transcribe with" options={options} value={providerKey} onChange={setProviderKey} />
-          {nothingUsable && <p className={cn(hintClass, "mt-1.5")}>Nothing is set up to transcribe a file yet. Add a key for a cloud service, or download a model, in Settings.</p>}
+          <legend className={labelClass}>{t("import.dialog.transcribeWith")}</legend>
+          <ProviderRadioGroup name={t("import.dialog.transcribeWith")} options={options} value={providerKey} onChange={setProviderKey} />
+          {nothingUsable && <p className={cn(hintClass, "mt-1.5")}>{t("import.dialog.nothingSetUp")}</p>}
           {provider?.uploads && (
             <p role="note" className="ui-meta mt-2 rounded-lg bg-accent/60 px-3 py-2 text-foreground">
-              Your audio is sent to {uploadTargets([provider])} to be transcribed. Pick a model on this PC to keep it here.
+              {t("import.dialog.sentTo", { names: uploadTargets([provider]) })}
             </p>
           )}
           {provider && !provider.uploads && (
             <p role="note" className={cn(hintClass, "mt-2")}>
-              The audio stays on this PC. A long recording can take a while, and it waits while a meeting is running.
+              {t("import.dialog.staysHere")}
             </p>
           )}
           {shown.provider && (

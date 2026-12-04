@@ -5,6 +5,7 @@
 
 use crate::sources::config::{McpServer, McpTransport};
 use crate::sources::mcp_json::{credential_id, header_credential_id};
+use crate::user_error::UserError;
 use super::command::{configure_command, sandbox_dir};
 use super::process_tree::ProcessTree;
 use std::io::BufRead;
@@ -25,14 +26,14 @@ pub const DIAGNOSE_LIMIT: Duration = Duration::from_secs(DIAGNOSE_WAIT.as_secs()
 pub async fn diagnose_start(
     server: &McpServer,
     secret: &(dyn Fn(&str) -> Option<String> + Sync),
-) -> Option<String> {
+) -> Option<UserError> {
     tokio::time::timeout(DIAGNOSE_LIMIT, diagnose_inner(server, secret)).await.ok().flatten()
 }
 
 async fn diagnose_inner(
     server: &McpServer,
     secret: &(dyn Fn(&str) -> Option<String> + Sync),
-) -> Option<String> {
+) -> Option<UserError> {
     match &server.transport {
         McpTransport::Stdio { command, args } => {
             let mut env: Vec<(String, String)> = Vec::new();
@@ -137,7 +138,7 @@ pub fn diagnose_stdio(
     env: &[(String, String)],
     secrets: &[String],
     wait: Duration,
-) -> Option<String> {
+) -> Option<UserError> {
     let path = env.iter().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| std::ffi::OsString::from(v));
     let mut cmd = Command::new(resolve_command(command, path.as_deref()));
     configure_command(&mut cmd, &sandbox_dir());
@@ -148,7 +149,7 @@ pub fn diagnose_stdio(
         .stderr(Stdio::piped());
     let mut child = match cmd.spawn() {
         Ok(child) => child,
-        Err(e) => return Some(redact(&format!("It couldn't start {command}: {e}."), secrets)),
+        Err(e) => return Some(UserError::because("mcpCheck.causeStartFailed", redact(&e.to_string(), secrets)).with("command", redact(command, secrets))),
     };
     let mut tree = Some(ProcessTree::adopt(&child));
     let (tx, rx) = std::sync::mpsc::channel::<String>();
@@ -188,21 +189,21 @@ pub fn diagnose_stdio(
     drop(tree); // a server that stopped by itself: ends what it left behind
     let last = lines.iter().rev().find(|l| !l.trim().is_empty()).map(|l| redact(l, secrets));
     match (exited, last) {
-        (Some(status), Some(line)) => {
-            Some(format!("It stopped right away{}. Its last message: {line}", code_text(status)))
-        }
-        (Some(status), None) => Some(format!("It stopped right away{}, without saying why.", code_text(status))),
-        (None, Some(line)) => Some(format!("Its last message: {line}")),
+        (Some(status), Some(line)) => Some(match status.code() {
+            Some(code) => UserError::new("mcpCheck.stoppedWithMessageCode").with("exitCode", code).with("line", line),
+            None => UserError::new("mcpCheck.stoppedWithMessage").with("line", line),
+        }),
+        (Some(status), None) => Some(match status.code() {
+            Some(code) => UserError::new("mcpCheck.stoppedSilentlyCode").with("exitCode", code),
+            None => UserError::new("mcpCheck.stoppedSilently"),
+        }),
+        (None, Some(line)) => Some(UserError::new("mcpCheck.lastMessage").with("line", line)),
         (None, None) => None,
     }
 }
 
-fn code_text(status: std::process::ExitStatus) -> String {
-    status.code().map(|c| format!(" (exit code {c})")).unwrap_or_default()
-}
-
 /// Ask the URL what an MCP client asks first and report a refusal.
-pub async fn diagnose_http(url: &str, headers: &[(String, String)], secrets: &[String]) -> Option<String> {
+pub async fn diagnose_http(url: &str, headers: &[(String, String)], secrets: &[String]) -> Option<UserError> {
     // No redirects: the headers (saved secrets) go only to the URL that was saved.
     let client = crate::net::builder()
         .timeout(DIAGNOSE_WAIT)
@@ -223,12 +224,10 @@ pub async fn diagnose_http(url: &str, headers: &[(String, String)], secrets: &[S
     match req.send().await {
         Ok(resp) if resp.status().is_success() => None,
         Ok(resp) if resp.status().is_redirection() => {
-            Some("The server answered with a redirect; use the final URL.".to_string())
+            Some(UserError::new("mcpCheck.redirect"))
         }
         Ok(resp) => {
-            let status = resp.status();
-            let reason = status.canonical_reason().map(|r| format!(" {r}")).unwrap_or_default();
-            Some(format!("The server answered {}{reason}.", status.as_u16()))
+            Some(UserError::new("mcpCheck.causeAnswered").with("status", resp.status().as_u16()))
         }
         Err(e) => {
             let e = e.without_url();
@@ -238,7 +237,7 @@ pub async fn diagnose_http(url: &str, headers: &[(String, String)], secrets: &[S
                 text = format!("{text}: {inner}");
                 source = inner.source();
             }
-            Some(redact(&format!("It couldn't be reached: {text}"), secrets))
+            Some(UserError::because("mcpCheck.causeUnreachable", redact(&text, secrets)))
         }
     }
 }
@@ -272,7 +271,7 @@ mod tests {
             }
         });
         let cause = diagnose_http(&url, &[("Authorization".into(), "Bearer abc".into())], &[]).await.unwrap();
-        assert!(cause.contains("redirect"), "{cause}");
+        assert!(cause.is("mcpCheck.redirect"), "{}", cause.message);
     }
 
     #[test]
@@ -300,14 +299,14 @@ mod tests {
         );
         let cause =
             diagnose_stdio(&cmd, &args, &[], &["s3cret-value".to_string()], Duration::from_secs(5)).unwrap();
-        assert!(cause.contains("exit code 3") && cause.contains("token *** is wrong"), "{cause}");
-        assert!(!cause.contains("s3cret-value") && !cause.contains("starting"), "{cause}");
+        assert!(cause.is("mcpCheck.stoppedWithMessageCode") && cause.message.contains("exit code 3") && cause.message.contains("token *** is wrong"), "{}", cause.message);
+        assert!(!cause.message.contains("s3cret-value") && !cause.message.contains("starting"), "{}", cause.message);
     }
 
     #[test]
     fn a_missing_command_says_it_couldnt_start() {
         let cause = diagnose_stdio("nexq-no-such-command-xyz", &[], &[], &[], Duration::from_secs(1)).unwrap();
-        assert!(cause.contains("couldn't start nexq-no-such-command-xyz"), "{cause}");
+        assert!(cause.is("mcpCheck.causeStartFailed") && cause.message.contains("couldn't start nexq-no-such-command-xyz"), "{}", cause.message);
     }
 
     #[test]
@@ -370,7 +369,7 @@ mod tests {
         let started = Instant::now();
         let cause = diagnose_stdio("cmd", &args, &[], &[], Duration::from_secs(5)).unwrap();
         assert!(started.elapsed() < Duration::from_secs(4), "took {:?}", started.elapsed());
-        assert!(cause.contains("exit code 2"), "{cause}");
+        assert!(cause.message.contains("exit code 2"), "{}", cause.message);
         assert_eq!(wait_until_no_pings(41), 0, "ping survived");
     }
 
@@ -395,7 +394,7 @@ exit 4
         assert_eq!(resolve_command("fakenpx.cmd", Some(&path)), PathBuf::from("fakenpx.cmd"));
         let env = vec![("PATH".to_string(), path.to_string_lossy().into_owned())];
         let cause = diagnose_stdio("fakenpx", &[], &env, &[], Duration::from_secs(5)).unwrap();
-        assert!(cause.contains("exit code 4") && cause.contains("from the shim"), "{cause}");
+        assert!(cause.message.contains("exit code 4") && cause.message.contains("from the shim"), "{}", cause.message);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -413,13 +412,15 @@ exit 4
                 .await;
         });
         let cause = diagnose_http(&url, &[("Authorization".into(), "Bearer tok-123".into())], &["Bearer tok-123".into()]).await;
-        assert_eq!(cause.as_deref(), Some("The server answered 401 Unauthorized."));
+        let cause = cause.unwrap();
+        assert!(cause.is("mcpCheck.causeAnswered"), "{}", cause.message);
+        assert_eq!(cause.message, "The server answered 401.");
     }
 
     #[tokio::test]
     async fn a_server_that_cannot_be_reached_says_so_without_its_url() {
         let cause = diagnose_http("http://127.0.0.1:1/mcp?token=hunter22", &[], &["hunter22".into()]).await.unwrap();
-        assert!(cause.starts_with("It couldn't be reached"), "{cause}");
-        assert!(!cause.contains("hunter22"), "{cause}");
+        assert!(cause.is("mcpCheck.causeUnreachable") && cause.message.starts_with("It couldn't be reached"), "{}", cause.message);
+        assert!(!cause.message.contains("hunter22"), "{}", cause.message);
     }
 }

@@ -1,4 +1,5 @@
 use std::ffi::OsStr;
+use crate::user_error::UserError;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
@@ -91,13 +92,13 @@ fn build_updater(app: &AppHandle, installer_arg: Option<&str>) -> tauri_plugin_u
 /// Returns `Some(UpdateInfo)` if a newer version is available, or `None` if the
 /// app is already up-to-date.
 #[command]
-pub async fn check_for_update(app: AppHandle) -> Result<Option<UpdateInfo>, String> {
-    let updater = build_updater(&app, None).map_err(|e| format!("Failed to get updater: {}", e))?;
+pub async fn check_for_update(app: AppHandle) -> Result<Option<UpdateInfo>, UserError> {
+    let updater = build_updater(&app, None).map_err(|e| UserError::because("update.setupFailed", e))?;
 
     let update = updater
         .check()
         .await
-        .map_err(|e| format!("Failed to check for update: {}", e))?;
+        .map_err(|e| UserError::because("update.checkFailed", e))?;
 
     Ok(update.as_ref().map(UpdateInfo::from_update))
 }
@@ -112,28 +113,28 @@ pub async fn check_for_update(app: AppHandle) -> Result<Option<UpdateInfo>, Stri
 pub async fn download_update(
     app: AppHandle,
     state: State<'_, AppState>,
-) -> Result<UpdateInfo, String> {
+) -> Result<UpdateInfo, UserError> {
     if state.update_downloading.swap(true, Ordering::SeqCst) {
-        return Err("An update download is already in progress".to_string());
+        return Err(UserError::new("update.downloadRunning"));
     }
     let result = download_into_pending(&app, &state).await;
     state.update_downloading.store(false, Ordering::SeqCst);
     if let Err(message) = &result {
         let _ = app.emit(
             "update_download_failed",
-            serde_json::json!({ "message": message }),
+            serde_json::json!({ "message": message.message, "code": message.code, "params": message.params }),
         );
     }
     result
 }
 
-async fn download_into_pending(app: &AppHandle, state: &AppState) -> Result<UpdateInfo, String> {
-    let updater = build_updater(app, None).map_err(|e| format!("Failed to get updater: {}", e))?;
+async fn download_into_pending(app: &AppHandle, state: &AppState) -> Result<UpdateInfo, UserError> {
+    let updater = build_updater(app, None).map_err(|e| UserError::because("update.setupFailed", e))?;
     let update = updater
         .check()
         .await
-        .map_err(|e| format!("Failed to check for update: {}", e))?
-        .ok_or_else(|| "No update available".to_string())?;
+        .map_err(|e| UserError::because("update.checkFailed", e))?
+        .ok_or_else(|| UserError::new("update.none"))?;
     let info = UpdateInfo::from_update(&update);
 
     // Already downloaded this version — nothing to do.
@@ -160,7 +161,7 @@ async fn download_into_pending(app: &AppHandle, state: &AppState) -> Result<Upda
             || {},
         )
         .await
-        .map_err(|e| format!("Failed to download update: {}", e))?;
+        .map_err(|e| UserError::because("update.downloadFailed", e))?;
 
     log::info!("Update v{} downloaded ({} bytes)", info.version, bytes.len());
     let quit_update = quit_variant(app, &info.version).await;
@@ -168,7 +169,7 @@ async fn download_into_pending(app: &AppHandle, state: &AppState) -> Result<Upda
     *state
         .pending_update
         .lock()
-        .map_err(|e| format!("Failed to lock pending update: {}", e))? = Some(PendingUpdate {
+        .map_err(|_| UserError::busy())? = Some(PendingUpdate {
         update,
         quit_update,
         bytes,
@@ -201,11 +202,11 @@ async fn quit_variant(app: &AppHandle, version: &str) -> Option<Update> {
 
 /// The downloaded update waiting to be installed, if any.
 #[command]
-pub async fn get_pending_update(state: State<'_, AppState>) -> Result<Option<UpdateInfo>, String> {
+pub async fn get_pending_update(state: State<'_, AppState>) -> Result<Option<UpdateInfo>, UserError> {
     let pending = state
         .pending_update
         .lock()
-        .map_err(|e| format!("Failed to lock pending update: {}", e))?;
+        .map_err(|_| UserError::busy())?;
     Ok(pending.as_ref().map(|p| p.info.clone()))
 }
 
@@ -220,12 +221,12 @@ pub async fn get_pending_update(state: State<'_, AppState>) -> Result<Option<Upd
 /// Refuses while a meeting is active, or if the recording is still saving
 /// after the wait.
 #[command]
-pub async fn install_update_now(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+pub async fn install_update_now(app: AppHandle, state: State<'_, AppState>) -> Result<(), UserError> {
     if state.meeting_active.load(Ordering::SeqCst) {
-        return Err("End the meeting before updating".to_string());
+        return Err(UserError::new("update.endMeetingFirst"));
     }
     if !wait_for_recordings(&state, RECORDING_WAIT_LIMIT).await {
-        return Err("Still saving the last recording — try again in a moment".to_string());
+        return Err(UserError::new("update.savingRecording"));
     }
     install_pending(&state, InstallFor::Restart)?;
     // macOS replaces the app bundle in place and returns: relaunch it.
@@ -259,14 +260,14 @@ enum InstallFor {
     Quit,
 }
 
-fn install_pending(state: &AppState, why: InstallFor) -> Result<(), String> {
+fn install_pending(state: &AppState, why: InstallFor) -> Result<(), UserError> {
     let pending = state
         .pending_update
         .lock()
-        .map_err(|e| format!("Failed to lock pending update: {}", e))?;
+        .map_err(|_| UserError::busy())?;
     let p = pending
         .as_ref()
-        .ok_or_else(|| "No downloaded update to install".to_string())?;
+        .ok_or_else(|| UserError::new("update.nothingDownloaded"))?;
 
     let update = match why {
         InstallFor::Quit => p.quit_update.as_ref().unwrap_or(&p.update),
@@ -279,7 +280,7 @@ fn install_pending(state: &AppState, why: InstallFor) -> Result<(), String> {
     // before the process exits.
     update
         .install(&p.bytes)
-        .map_err(|e| format!("Failed to install update: {}", e))
+        .map_err(|e| UserError::because("update.installFailed", e))
 }
 
 /// True while a quit is deferred waiting for a recording to finish saving.

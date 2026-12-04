@@ -126,6 +126,8 @@ fn check_contract(
     })
 }
 
+// Every argument is a separate input; a parameter struct would only restate them.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn run(
     encoder: &mut Session, vocab: &HashMap<i64, String>, language: &str, stop: &AtomicBool,
     audio_rx: &std::sync::mpsc::Receiver<AudioMessage>,

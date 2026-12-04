@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  AUTO_AI_GRACE_MS,
   discardPostMeeting,
   exportFailedNotice,
   failureReason,
@@ -7,6 +8,7 @@ import {
   restorePostMeeting,
   resumePendingPostMeetings,
   retrySummary,
+  graceLeftMs,
   runPostMeeting,
   type PostMeetingDeps,
   type PostMeetingSettings,
@@ -14,6 +16,8 @@ import {
 import type { Meeting, TranscriptSegment } from "./types";
 
 const line = (text: string): TranscriptSegment => ({ id: text, text, speaker: "User", timestamp_ms: 0, is_final: true, confidence: 1 });
+/** Enough spoken lines for a summary to be worth writing (a very short meeting gets none by itself). */
+const SPOKEN = ["We should move the launch to March", "Agreed, the build is not ready", "Marketing needs two more weeks", "Then we ship on the first of March"].map(line);
 
 const meeting = (over: Partial<Meeting> = {}): Meeting => ({
   id: "m1",
@@ -21,7 +25,7 @@ const meeting = (over: Partial<Meeting> = {}): Meeting => ({
   start_time: "2026-11-30T14:05:00Z",
   end_time: "2026-11-30T14:35:00Z",
   duration_seconds: 1800,
-  transcript: [line("We should move the launch to March")],
+  transcript: SPOKEN,
   ai_interactions: [],
   summary: null,
   config_snapshot: null,
@@ -99,7 +103,7 @@ describe("after a meeting ends", () => {
     const { deps } = setup({ autoSummary: false });
     await runPostMeeting("m1", deps);
     expect(deps.generateSummary).not.toHaveBeenCalled();
-    expect(deps.suggestTitle).toHaveBeenCalledWith("m1", "transcript", "You: We should move the launch to March", "Meeting 2026-11-30 14:05");
+    expect(deps.suggestTitle).toHaveBeenCalledWith("m1", "transcript", expect.stringContaining("You: We should move the launch to March"), "Meeting 2026-11-30 14:05");
   });
 
   it("does not touch the model without one configured, and keeps today's behavior", async () => {
@@ -120,6 +124,45 @@ describe("after a meeting ends", () => {
     await runPostMeeting("m1", done.deps);
     expect(done.deps.generateSummary).not.toHaveBeenCalled();
     expect(done.deps.suggestTitle).toHaveBeenCalledWith("m1", "summary", "Already written", expect.any(String));
+  });
+
+  it("never writes a summary or sends the transcript for a meeting kept out of AI", async () => {
+    const { deps } = setup({}, meeting({ ai_private: true }));
+    await runPostMeeting("m1", deps);
+    expect(deps.generateSummary).not.toHaveBeenCalled();
+    expect(deps.saveSummary).not.toHaveBeenCalled();
+    // the title step would send the transcript too: it is skipped for a private meeting (the backend refuses it as well)
+    expect(deps.suggestTitle).not.toHaveBeenCalled();
+  });
+
+  it("waits before the automatic AI steps, and a meeting kept out of AI during the wait is skipped by both", async () => {
+    const { deps, state } = setup();
+    vi.mocked(deps.sleep).mockImplementation(async (ms) => {
+      // the person switches "Keep out of AI" on while the run waits
+      if (ms === AUTO_AI_GRACE_MS) state.current = { ...state.current, ai_private: true };
+    });
+    await runPostMeeting("m1", deps);
+    expect(deps.sleep).toHaveBeenCalledWith(AUTO_AI_GRACE_MS);
+    expect(AUTO_AI_GRACE_MS).toBeGreaterThanOrEqual(30_000);
+    expect(deps.generateSummary).not.toHaveBeenCalled();
+    expect(deps.suggestTitle).not.toHaveBeenCalled();
+  });
+
+  it("does not wait when no automatic AI step would run", async () => {
+    const { deps } = setup({ autoSummary: false, aiTitles: false });
+    await runPostMeeting("m1", deps);
+    expect(deps.sleep).not.toHaveBeenCalledWith(AUTO_AI_GRACE_MS);
+  });
+
+  it("writes no summary for a very short meeting (under two minutes, or only a few lines)", async () => {
+    const quick = setup({}, meeting({ duration_seconds: 45 }));
+    await runPostMeeting("m1", quick.deps);
+    expect(quick.deps.generateSummary).not.toHaveBeenCalled();
+
+    resetPostMeeting();
+    const brief = setup({}, meeting({ transcript: SPOKEN.slice(0, 2) }));
+    await runPostMeeting("m1", brief.deps);
+    expect(brief.deps.generateSummary).not.toHaveBeenCalled();
   });
 
   it("does not title when AI titles are off, and does not export when export is off or has no folder", async () => {
@@ -288,6 +331,47 @@ describe("a restart in the middle", () => {
     expect(deps.generateSummary).toHaveBeenCalledTimes(1);
     expect(deps.exportMeeting).toHaveBeenCalledTimes(1);
     expect(deps.clearPending).toHaveBeenCalledWith("m1");
+  });
+
+  it("a resumed run waits out the rest of the wait counted from the end of the meeting, and re-reads the meeting", async () => {
+    const { deps, state } = setup();
+    vi.mocked(deps.pendingIds).mockResolvedValue(["m1"]);
+    // ended 10 s ago: 20 s are left
+    deps.now = () => Date.parse("2026-11-30T14:35:10Z");
+    vi.mocked(deps.sleep).mockImplementation(async () => {
+      // the person keeps the meeting out of AI during the wait
+      state.current = { ...state.current, ai_private: true };
+    });
+    await resumePendingPostMeetings(deps);
+    expect(deps.sleep).toHaveBeenCalledWith(20_000);
+    expect(deps.generateSummary).not.toHaveBeenCalled();
+    expect(deps.suggestTitle).not.toHaveBeenCalled();
+  });
+
+  it("a resumed run does not wait when the wait is over, or for a meeting that needs no AI step", async () => {
+    const over = setup();
+    vi.mocked(over.deps.pendingIds).mockResolvedValue(["m1"]);
+    over.deps.now = () => Date.parse("2026-11-30T14:35:31Z");
+    await resumePendingPostMeetings(over.deps);
+    expect(over.deps.sleep).not.toHaveBeenCalled();
+    expect(over.deps.generateSummary).toHaveBeenCalledTimes(1);
+
+    resetPostMeeting();
+    const off = setup({ autoSummary: false, aiTitles: false });
+    vi.mocked(off.deps.pendingIds).mockResolvedValue(["m1"]);
+    off.deps.now = () => Date.parse("2026-11-30T14:35:01Z");
+    await resumePendingPostMeetings(off.deps);
+    expect(off.deps.sleep).not.toHaveBeenCalled();
+  });
+
+  it("how much of the wait is left", () => {
+    const m = meeting();
+    const end = Date.parse("2026-11-30T14:35:00Z");
+    expect(graceLeftMs(m, end)).toBe(AUTO_AI_GRACE_MS);
+    expect(graceLeftMs(m, end + 12_000)).toBe(AUTO_AI_GRACE_MS - 12_000);
+    expect(graceLeftMs(m, end + 60_000)).toBe(0);
+    expect(graceLeftMs(m, end - 60_000)).toBe(AUTO_AI_GRACE_MS);
+    expect(graceLeftMs(meeting({ end_time: "not a date" }), end)).toBe(AUTO_AI_GRACE_MS);
   });
 
   it("records the export once it is written, and not when it fails", async () => {

@@ -1,0 +1,113 @@
+{
+  "section": "Contexto",
+  "toggle": "Contexto",
+  "toggleLabel": "{{heading}}: {{numbers}}",
+  "nothingYet": "todavía nada",
+  "heading": {
+    "estimate": "Lo que verá la próxima respuesta",
+    "answer": "Lo que vio la última respuesta",
+    "live": "Lo que está viendo esta respuesta"
+  },
+  "numbers": "{{used}} de {{budget}}",
+  "numbersEstimate": "Unos {{used}} de {{budget}} (estimación)",
+  "estimateLabel": "Estimación",
+  "estimating": "Estimando",
+  "noEstimate": "Sin estimación",
+  "strategy": {
+    "full": "Todo el espacio de trabajo cabe, así que se envía completo.",
+    "ladder": "Los elementos pequeños entran completos. Cada una de las 10 reuniones más recientes, y las más antiguas que coinciden, envía su resumen o, si no tiene, un extracto breve de su transcripción. El resto se busca con tu pregunta y con las palabras relacionadas que sugiere el modelo.",
+    "ladder_agent": "Un agente de suscripción empieza con tus instrucciones, los elementos anclados y una lista de tus reuniones con su fecha y una línea de resumen. Después busca y lee por sí mismo las transcripciones completas y tus carpetas antes de responder.",
+    "ladder_tools": "Este modelo empieza con los resúmenes de las 10 reuniones más recientes y lo que coincide con tu pregunta. Puede pedir más mientras responde: buscar, listar reuniones y leer transcripciones y archivos completos. Cada paso se muestra bajo la respuesta.",
+    "ladder_plain": "Los elementos pequeños entran completos. Cada una de las 10 reuniones más recientes, y las más antiguas que coinciden, envía su resumen o, si no tiene, un extracto breve de su transcripción. El resto se busca con las palabras de tu pregunta."
+  },
+  "omitted_one": "Se dejó fuera {{count}} elemento más pequeño.",
+  "omitted_many": "Se dejaron fuera {{count}} de elementos más pequeños.",
+  "omitted_other": "Se dejaron fuera {{count}} elementos más pequeños.",
+  "empty": {
+    "failed": "La estimación no está disponible en este momento.",
+    "estimating": "Estimando lo que se enviaría.",
+    "idle": "Empieza a escribir para ver lo que se enviaría."
+  },
+  "inspector": {
+    "label": "Elementos de {{layer}}",
+    "why": {
+      "newest": "reciente",
+      "matches": "coincide con tu pregunta"
+    },
+    "close": "Cerrar",
+    "open": "Abrir",
+    "pin": "Anclar",
+    "unpin": "Desanclar",
+    "useInChat": "Usar en este chat",
+    "leaveOut": "Dejar fuera de este chat",
+    "tokens": "{{tokens}} tokens",
+    "tokensPinned": "{{tokens}} tokens, anclado",
+    "tokensLeftOut": "{{tokens}} tokens, dejado fuera",
+    "tokensPinnedLeftOut": "{{tokens}} tokens, anclado, dejado fuera",
+    "tokensDidntFit": "{{tokens}} tokens, no cabía",
+    "tokensPinnedDidntFit": "{{tokens}} tokens, anclado, no cabía",
+    "more_one": "{{count}} más.",
+    "more_many": "{{count}} más.",
+    "more_other": "{{count}} más.",
+    "keptOutOfAi": "Fuera de la IA",
+    "keptOutOfAiHelp": "Esta reunión es privada, así que los chats del espacio de trabajo nunca la usan. Puedes cambiarlo en la página de la reunión.",
+    "summariesTitle": "Resúmenes de reuniones enviados con esta pregunta",
+    "summariesTitle_agent": "Lista de reuniones enviada con esta pregunta",
+    "summariesLabel": "Resúmenes de reuniones enviados con esta pregunta",
+    "summariesLabel_agent": "Lista de reuniones enviada con esta pregunta",
+    "summariesHelp": "Cada reunión envía su resumen o, si no tiene, un extracto breve de su transcripción (título, fecha, términos clave y unas pocas líneas). Las 10 reuniones más recientes envían uno siempre; una reunión más antigua lo envía cuando su transcripción contiene palabras de tu pregunta. Ancla una reunión para enviar su transcripción completa, déjala fuera para omitirla en este chat o márcala como privada para que nunca se envíe a la IA por sí sola.",
+    "summariesHelp_agent": "Cada reunión aparece en la lista con su fecha, su duración y una línea de su resumen. La transcripción completa es un archivo que el agente abre por sí mismo cuando tu pregunta lo necesita. Ancla una reunión para enviar su transcripción completa desde el principio, déjala fuera para omitirla en este chat o márcala como privada para que nunca se envíe a la IA por sí sola.",
+    "kind": {
+      "summary": "resumen",
+      "extract": "extracto"
+    },
+    "kindHelp": {
+      "summary": "Esta reunión tiene un resumen, así que se envía su resumen.",
+      "extract": "Esta reunión no tiene resumen, así que NexQ envía un extracto breve de su transcripción: título, fecha, términos clave y unas pocas líneas. Resume la reunión para enviar un resumen en su lugar."
+    }
+  },
+  "prefs": {
+    "label": "Anclados y dejados fuera",
+    "pinned": "Anclado",
+    "leftOut": "Dejado fuera",
+    "unpin": "Desanclar",
+    "useAgain": "Usar de nuevo"
+  },
+  "scope": {
+    "meetingsOff": "Reuniones desactivadas",
+    "allMeetings": "Todas las reuniones",
+    "meetingsLeftOut": "Reuniones, {{count}} dejadas fuera",
+    "dialog": "Reuniones que puede usar este chat",
+    "useMeetings": "Usar reuniones anteriores",
+    "useMeetingsDescription": "Las respuestas pueden basarse en las reuniones de este espacio de trabajo. Las reuniones de otros espacios de trabajo nunca se usan.",
+    "search": "Buscar reuniones",
+    "list": "Reuniones",
+    "untitled": "Reunión sin título",
+    "loading": "Cargando reuniones",
+    "loadFailed": "No se pudieron cargar las reuniones.",
+    "noMatch": "Ninguna reunión coincide.",
+    "noMeetings": "Todavía no hay reuniones en este espacio de trabajo.",
+    "leftOut": "{{count}} dejadas fuera",
+    "allUsed": "Se usan las {{count}}",
+    "showMore": "Mostrar más",
+    "useAll": "Usar todas de nuevo"
+  },
+  "help": {
+    "toggle": "Abre o cierra la lista de lo que se envía al modelo con tu pregunta y cuánto de su presupuesto de tokens usa. Tu elección se recuerda.",
+    "open": "Abre este elemento para que lo leas. No cambia lo que ve el modelo.",
+    "pin": "Envía siempre este elemento con tus preguntas en este chat, aunque no sea la mejor coincidencia. Un elemento anclado usa parte del presupuesto de tokens.",
+    "unpin": "Vuelve a enviar este elemento solo cuando es relevante para la pregunta.",
+    "useInChat": "Permite que este chat vuelva a usar este elemento.",
+    "leaveOutMeeting": "Impide que este chat use esta reunión. Otros chats pueden seguir usándola.",
+    "leaveOutItem": "Impide que este chat envíe este elemento al modelo. Otros chats pueden seguir usándolo.",
+    "useAgain": "Deja este elemento como estaba, para que se use de nuevo cuando sea relevante para la pregunta.",
+    "scope": "Elige qué reuniones anteriores puede usar este chat. Más reuniones pueden dar mejores respuestas, pero ocupan más del presupuesto de tokens.",
+    "useMeetings": "Si está activado, las respuestas de este chat pueden basarse en las reuniones de este espacio de trabajo. Si está desactivado, no se envía texto de reuniones al modelo.",
+    "search": "Filtra la lista por título de reunión. Solo reduce la lista, no cambia lo que se usa.",
+    "meeting": "Marca la casilla para que este chat use esta reunión. Desmárcala para dejarla fuera de las respuestas solo en este chat.",
+    "showMore": "Carga más reuniones en la lista.",
+    "useAll": "Devuelve a este chat todas las reuniones que dejaste fuera.",
+    "estimate": "Una estimación de lo que contiene el espacio de trabajo, hasta que hagas tu primera pregunta. No incluye el tamaño de los resúmenes, los extractos ni las transcripciones de las reuniones, ni la pregunta misma, así que la cifra real puede ser mayor.",
+    "estimatePreview": "Una vista previa de lo que la próxima respuesta tiene al empezar, hecha con lo que contiene este chat y lo que has escrito hasta ahora. La cifra real puede variar: depende de tu pregunta final, y se suma lo que el modelo consulte mientras responde."
+  }
+}

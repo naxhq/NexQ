@@ -1,0 +1,76 @@
+{
+  "help": {
+    "about": "关于{{label}}",
+    "default": "默认：{{value}}",
+    "learnMore": "了解更多",
+    "learnMoreAbout": "了解更多：{{label}}"
+  },
+  "on": "开",
+  "off": "关",
+  "actionNames": {
+    "Assist": "协助",
+    "WhatToSay": "说什么",
+    "Shorten": "精简",
+    "FollowUp": "追问",
+    "Recap": "回顾",
+    "AskQuestion": "提问",
+    "MeetingSummary": "摘要",
+    "ActionItemsExtraction": "行动项",
+    "BookmarkSuggestions": "书签",
+    "MeetingAsk": "询问会议",
+    "custom": "自定义操作"
+  },
+  "cancel": "取消",
+  "untitled": "无标题",
+  "nameNeeded": "需要填写名称",
+  "renameLabel": "重命名{{label}}",
+  "genericError": "出了点问题，请重试。",
+  "retention": {
+    "keepTooltip": "自动清理不会将其删除",
+    "trash": {
+      "mac": "废纸篓",
+      "other": "回收站"
+    },
+    "count": {
+      "recording_other": "{{n}} 个录音",
+      "transcript_other": "{{n}} 份转录文本",
+      "line_other": "{{n}} 行",
+      "meeting_other": "{{n}} 场会议"
+    },
+    "willGo": "{{recordings}}（{{size}}）将移到{{trash}}。",
+    "willDeleteTranscripts": "{{transcripts}}（{{lines}}）将被删除。会议及其摘要、笔记和行动项会保留。",
+    "willDeleteMeetings": "{{meetings}}将连同其转录文本和录音（{{size}}）一起删除。录音会移到{{trash}}。",
+    "run": {
+      "recordings": "{{recordings}}已移到{{trash}}",
+      "transcripts": "{{transcripts}}已删除",
+      "meetings": "{{meetings}}已删除",
+      "done": "{{parts}}，按“设置”中的设定执行。"
+    }
+  },
+  "hues": {
+    "group": "工作区颜色",
+    "none": "无颜色",
+    "violet": "紫罗兰",
+    "orchid": "兰花紫",
+    "magenta": "品红",
+    "rose": "玫瑰红",
+    "clay": "陶土色",
+    "teal": "青绿",
+    "moss": "苔藓绿",
+    "stone": "岩灰"
+  },
+  "language": {
+    "autoDetect": "自动检测",
+    "autoShort": "自动"
+  },
+  "llm": {
+    "custom": "自定义"
+  },
+  "contextMenu": {
+    "label": "菜单",
+    "cut": "剪切",
+    "copy": "复制",
+    "paste": "粘贴",
+    "selectAll": "全选"
+  }
+}

@@ -2,6 +2,12 @@
 
 NexQ supports multiple STT and LLM providers, configurable audio devices, and local RAG for document context. All settings are accessible via **Settings** (`Ctrl+,`).
 
+## Help on every setting
+
+Every setting in Settings has a small **i** button after its name. Hover it for a moment, or press Tab to reach it, to read what the setting does, the trade-off, and its default. Click it (or press Enter or Space) to keep the note open; Esc, a second click, or a click elsewhere closes it. The note moves with you, so you can point at it to follow a "Learn more" link.
+
+Each page also starts with a one-line summary under its title, and hovering a name in the left list shows the same line. Actions such as **Test connection**, **Reset window positions** or **Copy recent log** show their effect when you hover them. Nothing in Settings uses the plain browser tooltip, so the notes stay hidden from screen sharing together with the rest of NexQ when Hide from screen share is on.
+
 ## General Settings
 
 ![General Settings panel](../../website/public/screenshots/Setting/Setting-General.png)
@@ -9,12 +15,14 @@ NexQ supports multiple STT and LLM providers, configurable audio devices, and lo
 The General settings panel controls app-wide behavior and preferences. Here you can configure:
 
 - **App behavior** -- startup options, system tray behavior, and window preferences
+- **Language** -- pick the language of NexQ's own screens under **Settings > General > Language**. English is the default, even on a Windows in another language. German, Spanish, French, Brazilian Portuguese, Simplified Chinese and Japanese are there too, each marked **Preview**. Preview means the translation was made by machine and a native speaker has not reviewed it yet, so some wording may be off. Switching takes effect at once, needs no restart and never touches a running meeting. License and privacy text stays in English. This is not the language you speak in a meeting: that is the transcription language under [Audio & Devices](audio-setup.md). To fix a translation or add a language, see [Adding a language](../contributing-translations.md)
 - **Theme and appearance** -- light/dark mode and visual customization. A theme change reaches the open meeting window at once. The default transcript and answer text colours follow the theme, so they stay readable in the light theme; a colour you picked yourself is used as chosen
+- **Start on Login** -- on Windows, opens NexQ in the system tray when you sign in. No window shows, meeting detection runs as usual, and NexQ never starts recording by itself. Click the tray icon, or **Open** in its menu, to see the dashboard. It starts at your sign-in only (this Windows user, no administrator rights) and always uses the NexQ you currently have installed, so an update or a move needs no change. Turn the switch off, or uninstall NexQ, and the entry is removed. You can also turn it off in Task Manager > Startup apps
 - **Update preferences** -- NexQ downloads updates quietly in the background and shows an "Update ready" button in the footer. Click it to see what's new and install when convenient, or it installs when you quit (never during a meeting). You always get the newest version, even if several came out since your last update. Turn this off under Settings > About > Automatic updates
 - **Window positions** -- NexQ remembers where the dashboard and the meeting window were, for each set of monitors. **Reset window positions** puts both back on your main screen (see [Meeting Window Layout](meeting-layout.md))
 - **Data management** -- storage location and cleanup options
 
-Five more settings in **Settings > General** have their own sections below: [Network](#network-and-proxy), [Auto-Summary](#auto-summary), [AI titles](#ai-titles), [Save a copy after each meeting](#save-a-copy-after-each-meeting) and [Keeping recordings and transcripts](#keeping-recordings-and-transcripts). Names and jargon that speech recognition keeps getting wrong go in [Vocabulary](vocabulary.md). To let Claude, Cursor or Codex read your meetings, see [Use NexQ in other AI apps](other-ai-apps.md).
+**Calendar** has its own page, **Settings > Calendar**, in the Meeting group of the list on the left. Five more settings in **Settings > General** have their own sections below: [Network](#network-and-proxy), [Write a summary after each meeting](#write-a-summary-after-each-meeting), [AI titles](#ai-titles), [Save a copy after each meeting](#save-a-copy-after-each-meeting) and [Keeping recordings and transcripts](#keeping-recordings-and-transcripts). Names and jargon that speech recognition keeps getting wrong go in [Vocabulary](vocabulary.md). To let Claude, Cursor or Codex read your meetings, see [Connect AI apps](other-ai-apps.md).
 
 ### Network and proxy
 
@@ -41,22 +49,25 @@ Things to know:
 - The proxy applies to what NexQ itself sends: AI, speech and translation services, the subscription tools it starts, and the update download
 - Three things run inside the app's web view and follow the Windows proxy setting only, whatever you choose here: **Web Speech**, **Azure MAI Streaming** and the "what's new" notes in the update dialog. If those fail behind a proxy, set the proxy in Windows (Settings > Network & internet > Proxy)
 
-### Auto-Summary
+### Write a summary after each meeting
 
-When **Auto-Summary** is on (the default), NexQ writes the summary itself a moment after a meeting ends. It uses the AI provider you set up under **LLM Providers**, with the same request as the Summary tab. A subscription tool such as Claude counts as a provider.
+When **Write a summary after each meeting** is on (the default), NexQ writes the summary itself a moment after a meeting ends. It uses the AI provider you set up under **LLM Providers**, with the same model and request as the Summary tab. A subscription tool such as Claude counts as a provider. An old saved setting without this switch reads as on.
 
 It is skipped, quietly, when:
 
 - no AI provider is set up
+- the meeting is **kept out of AI**: its transcript is never sent to a model, so its summary is not written by itself (its Summary tab asks first)
+- the meeting was very short: under 2 minutes, or only a few spoken lines
 - nothing was said in the meeting
 - the meeting already has a summary (it never overwrites one)
-- the summary takes longer than 5 minutes or fails. NexQ then shows a notice, **Summary couldn't be written**, with a **Try again** button that runs just the summary step. You can also open the meeting and use the Summary tab
+
+If it takes longer than 5 minutes or fails, the meeting's Summary tab shows the usual error with **Try again**, and you also get a notice, **Summary couldn't be written**. Nothing retries by itself. A meeting without a summary can always be summarized by hand: right-click it in a list and choose **Summarize**, or use the Summary tab. Old meetings are never summarized in bulk.
 
 The summary is stored with the meeting, so it also goes into the copy saved to a folder (see below). Turn the switch off if you would rather write summaries only when you ask.
 
 #### After you upgrade to 3.2.0
 
-In earlier versions **Auto-Summary** and **AI titles** showed as on but did not run. In 3.2.0 they do. If you upgraded and have an AI provider set up, NexQ tells you once, in a short notice (for example "Auto-Summary and AI titles now run during and after each meeting with Claude."), that they now run with that provider. With a local AI (Ollama, LM Studio or a custom server on your own machine) the notice says "after each meeting" only, because live titles need a cloud or subscription AI. The notice does not appear on a new install, when both switches are off, or when no AI provider is set up. A meeting also gets a live title while it runs (about 3 and 10 minutes in, with a cloud or subscription AI; see [AI titles](#ai-titles)). Switch either one off in **Settings > General** if you would rather not.
+In earlier versions the automatic summary and **AI titles** showed as on but did not run. In 3.2.0 they do. If you upgraded and have an AI provider set up, NexQ tells you once, in a short notice (for example "Auto-Summary and AI titles now run during and after each meeting with Claude."), that they now run with that provider. With a local AI (Ollama, LM Studio or a custom server on your own machine) the notice says "after each meeting" only, because live titles need a cloud or subscription AI. The notice does not appear on a new install, when both switches are off, or when no AI provider is set up. A meeting also gets a live title while it runs (about 3 and 10 minutes in, with a cloud or subscription AI; see [AI titles](#ai-titles)). Switch either one off in **Settings > General** if you would rather not.
 
 ### AI titles
 
@@ -119,6 +130,14 @@ Rules:
 ![STT Providers settings panel](../../website/public/screenshots/Setting/Setting-STT%20Providers.png)
 
 NexQ uses a two-party audio model: **"You"** (microphone) and **"Them"** (system audio) each have independent STT providers, devices, and mute controls. See the [AI Providers Guide](ai-providers.md) for a detailed comparison of all STT providers and help choosing the right one.
+
+**How the tab works.** Pick an engine from the three groups: **On this computer** (free, offline after a download), **Built-in** (free and no key, but your microphone audio goes online) and **Cloud** (needs an API key). The tab opens on the engine you use for "You"; "Them" is set in Settings > Audio & Devices. Hover (or Tab to) the small **i** beside any engine, setting or switch to read what it does, the trade-off and its default. Below the engine picker you will see, for the engine you picked:
+
+- **API key.** Saved in Windows Credential Manager. **Save & Test** checks the key and saves it only if the check passes; **Clear** deletes it. Whisper API also has an **Endpoint** and a **Model** for your own OpenAI-compatible server, and then the key is optional.
+- **Deepgram and Groq cards.** A **Preset** row (it shows **Custom** once you change a setting), the model, the main settings, and an **Advanced Settings** bar with the rest. Deepgram's speaker labels are one setting for every engine, in Audio & Devices under Speakers, and its keyterms come from your [Vocabulary](vocabulary.md).
+- **New Line Pause Duration.** How long a silence starts a new transcript line. It is shared by every engine; Whisper.cpp also has its own **Transcription Tuning** timings.
+- **Transcription language.** Shared by both sides unless one has its own language in Audio & Devices. The tab warns when the engine cannot detect or transcribe the language you picked.
+- **Test connection.** For engines that need no key. It checks that the engine can start and, for local engines, that a model is downloaded.
 
 ### Web Speech API (Built-in)
 
@@ -346,7 +365,7 @@ NexQ supports loading documents (PDF, TXT, MD, DOCX) as context for AI responses
 
 ## Workspaces
 
-Meetings, chats and files are kept in [workspaces](workspaces.md). Most workspace options are on the workspace itself: open it and use **Edit workspace** (name, colour, instructions for the AI, the scenario it starts as, **Also use General**, **Keep separate**, **Make default** and **Prepare recaps with AI**) and the **Library** (documents, folders, tools, talking points and memory). Settings keeps the global parts:
+Meetings, chats and files are kept in [workspaces](workspaces.md). Most workspace options are on the workspace itself: open it and use **Edit workspace** (name, colour, instructions for the AI, the scenario it starts as, **Also use General**, **Keep separate** and **Make default**) and the **Library** (documents, folders, tools, talking points and memory). Settings keeps the global parts:
 
 - **Settings > Personal Sources**: the list of notes folders and tools, their on and off switches, tool permissions and secret values
 - **Settings > Context Strategy**: how documents reach live answers ([Using Context Intelligence](rag-context.md))
@@ -397,7 +416,7 @@ A higher threshold marks more words. The setting only changes the transcript dis
 Settings > Hotkeys lists the in-meeting keys and the other shortcuts NexQ uses.
 
 - **Rebindable here** -- Assist (`Space`) and the five action keys: What to Say (`1`), Shorten (`2`), Follow-Up (`3`), Recap (`4`) and Ask Question (`5`). Click a binding and press the new key. Reset to Defaults brings the originals back
-- **Fixed** -- `Ctrl+M` (start or end a meeting), `Ctrl+B` (overlay or dashboard), `Ctrl+,` (Settings), and in the overlay `Escape`, `B`, `S`, `K`, `M` and `N` (update the live notes). These are listed in the editor but can't be changed
+- **Fixed** -- `Ctrl+M` (start or end a meeting), `Ctrl+B` (overlay or dashboard), `Ctrl+,` (Settings), and in the overlay `Escape`, `B`, `S`, `K`, `M` and `N` (update the live notes). These are listed in the editor but can't be changed. Ctrl+M, Ctrl+B and Ctrl+, work in every app while NexQ runs; each has a switch that turns it off and gives the key back to other apps (Ctrl+B is bold in Word, for example)
 - **Changed in General** -- Assist from any app, Capture screen into Ask and Hide from screen share. Their keys are set in Settings > General and shown in Hotkeys for reference
 
 See [Keyboard Shortcuts](keyboard-shortcuts.md) for the full reference and what each key does.

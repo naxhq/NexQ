@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { setLanguage } from "../i18n";
 import type { Meeting } from "../lib/types";
 import { useMeetingStore } from "../stores/meetingStore";
 import { useMeetingStats } from "./useMeetingStats";
@@ -65,6 +66,41 @@ describe("useMeetingStats", () => {
     act(() => useMeetingStore.setState({ elapsedMs: 120_000 }));
     expect(result.current.wordCount).toBe(6);
     expect(result.current.wordsPerMinute).toBe(3);
+  });
+
+  describe("the header duration follows the UI language", () => {
+    afterEach(async () => {
+      await setLanguage("en");
+    });
+
+    const withDuration = (seconds: number): Meeting => ({ ...meetingWithText("a b"), duration_seconds: seconds });
+    const shown = (seconds: number) => renderHook(() => useMeetingStats(withDuration(seconds))).result.current.durationDisplay;
+
+    it("shows hours and minutes with the English short units", () => {
+      expect(shown(120)).toBe("2 min");
+      expect(shown(3725)).toBe("1 hr 2 min");
+    });
+
+    it("uses German units", async () => {
+      await setLanguage("de");
+      expect(shown(120)).toBe("2 Min.");
+      expect(shown(3725)).toBe("1 Std., 2 Min.");
+    });
+
+    it("uses the Japanese units, not hr or min", async () => {
+      await setLanguage("ja");
+      expect(shown(120)).toBe("2 分");
+      expect(shown(3725)).toBe("1 時間2 分");
+    });
+
+    it("re-renders in the new language when it changes", async () => {
+      const { result } = renderHook(() => useMeetingStats(withDuration(3725)));
+      expect(result.current.durationDisplay).toBe("1 hr 2 min");
+      await act(async () => {
+        await setLanguage("ja");
+      });
+      expect(result.current.durationDisplay).toBe("1 時間2 分");
+    });
   });
 
   it("keeps empty meetings at zero", () => {

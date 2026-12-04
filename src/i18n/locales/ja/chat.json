@@ -1,0 +1,317 @@
+{
+  "pane": {
+    "region": "ワークスペースのチャット",
+    "chatsLoadFailed": "チャットを読み込めませんでした：{{error}}",
+    "chatOpenFailed": "このチャットを開けませんでした：{{error}}",
+    "tryAgain": "再試行"
+  },
+  "start": {
+    "decided": "「{{title}}」で何を決めましたか？",
+    "promised": "{{name}}に何を約束しましたか？",
+    "stillOpen": "{{title}}で未解決のことは何ですか？",
+    "summarize": "「{{title}}」を5行で要約してください。",
+    "lastAsked": "{{name}}から最後に何を頼まれましたか？",
+    "cameUp": "「{{title}}」で出た話題のうち、まだフォローアップしていないものは何ですか？",
+    "workspaceFallback": "ワークスペース",
+    "tryAsking": "質問の例"
+  },
+  "announcer": {
+    "answering": "回答中",
+    "stopping": "停止中",
+    "ready": "回答の準備ができました。",
+    "readyWithTools_other": "回答の準備ができました。ツールを{{count}}個使用しました。",
+    "toolNeedsAnswer": "ツールが確認を求めています：{{server}}の{{tool}}。1回だけ許可するか、拒否してください。"
+  },
+  "notices": {
+    "label": "この回答に関する注記"
+  },
+  "capabilities": {
+    "oneOff": "{{tool}}はオフです",
+    "manyOff": "{{count}}個のツールがオフです",
+    "listLabel": "オフのツール"
+  },
+  "removedItem": "削除された項目",
+  "depth": {
+    "label": {
+      "lean": "軽量",
+      "balanced": "バランス",
+      "deep": "徹底"
+    },
+    "text": {
+      "lean": {
+        "withLimit": "手早く低コストで済みます。資料のうち最大{{n}}トークン分を参照します。",
+        "noLimit": "手早く低コストで済みます。資料のうち少量を参照します。"
+      },
+      "balanced": {
+        "withLimit": "ほとんどの質問に向いています。最大{{n}}トークンまで参照し、関連するものがなくなると止まります。",
+        "noLimit": "ほとんどの質問に向いています。関連するものがなくなると止まります。"
+      },
+      "deep": {
+        "withLimit": "最大{{n}}トークンまで幅広く検索します。時間がかかり、コストも高くなります。",
+        "noLimit": "幅広く検索します。時間がかかり、コストも高くなります。"
+      }
+    }
+  },
+  "citation": {
+    "at": "{{title}}（{{time}}）",
+    "kind": {
+      "meeting": "会議",
+      "document": "ドキュメント",
+      "folder": "フォルダーのファイル",
+      "talkingPoint": "話すポイント"
+    }
+  },
+  "errors": {
+    "noDetails": "詳細は示されませんでした。",
+    "title": {
+      "auth": "プロバイダーがログインを受け付けませんでした",
+      "model": "このモデルは利用できません",
+      "limit": "プロバイダーがリクエストを制限しています",
+      "window": "質問と資料がこのモデルに収まりません",
+      "offline": "モデルに接続できませんでした",
+      "busy": "別の回答がまだ実行中です",
+      "preempted": "ライブの回答が優先されました",
+      "other": "回答に失敗しました"
+    }
+  },
+  "removed": {
+    "hiddenCharacters_other": "非表示文字{{count}}個",
+    "sourceTags_other": "ソースタグ{{count}}個",
+    "htmlComments_other": "HTMLコメント{{count}}個",
+    "htmlTags_other": "HTMLタグ{{count}}個",
+    "linkReferenceLines_other": "リンク参照行{{count}}行",
+    "linkReferences_other": "リンク参照{{count}}個",
+    "imageAddress": "画像のアドレス {{address}}",
+    "linkAddress": "リンクのアドレス {{address}}",
+    "moreAddresses_other": "ほか{{count}}件のアドレス",
+    "afterCap": "{{cap}}文字以降のすべて"
+  },
+  "transcript": {
+    "condensed": "以前のメッセージを要約しました",
+    "hideOriginals": "元のメッセージを隠す",
+    "showOriginals_other": "元のメッセージを{{count}}件表示",
+    "condensedNote": "モデルはその要約を読みます。削除されたものはありません。",
+    "region": "会話",
+    "keys": "Altキーと上下の矢印キーで、回答間を移動します。",
+    "jumpLatest": "最新に移動"
+  },
+  "list": {
+    "separator": "、"
+  },
+  "options": {
+    "name": "回答オプション",
+    "triggerLabel": "回答オプション：{{summary}}",
+    "summary": "{{depth}}、{{scope}}",
+    "howMuch": "参照する量"
+  },
+  "composer": {
+    "depth": "深さ",
+    "effort": "思考レベル",
+    "effortColon": "思考レベル：",
+    "model": "モデル",
+    "defaultModel": "既定",
+    "estimate": "{{budget}}トークン中、約{{used}}トークン",
+    "estimating": "見積もり中",
+    "noEstimate": "見積もりなし",
+    "stop": "停止",
+    "stopping": "停止中",
+    "ask": "質問する",
+    "label": "このワークスペースについて質問",
+    "placeholder": "会議、ドキュメント、ノートについて質問",
+    "placeholderFollowUp": "追加の質問をする",
+    "hint": "Enterで送信、Shift+Enterで改行します。",
+    "meetingRunning": "会議が進行中です。ライブの回答を速く保つため、ここでの回答は1つずつ順番に処理されます。",
+    "waitingForOther": "別の回答を作成中です。終わり次第、こちらの回答が始まります。",
+    "noAskBeforeTool": "{{provider}}は、まだツールの実行前に確認を求められません。{{tools}}。ただし、フォルダーの読み取りと会議に基づく回答は行えます。",
+    "passagesOnly": "{{provider}}は、フォルダーを開くことも、ツールを使うことも、追加の資料を求めることもできません。質問の言葉と関連する言葉で検索し、会議とドキュメントから見つかった文章に基づいて回答します。",
+    "askMore": "{{provider}}は、会議とファイルの一部から始め、回答しながら追加の資料を求められます。検索したり、文字起こし全体を読んだり、ファイルを開いたりできます。フォルダーを開いたりツール（MCPサーバー）を使ったりはできません。",
+    "smallWindow": "このモデルのコンテキストウィンドウは小さい（{{window}}トークン）ため、回答が参照できる資料が少なくなります。",
+    "depthHint": "{{depth}}: {{text}}"
+  },
+  "approval": {
+    "needsAnswer": "確認が必要です",
+    "toolRequest": "ツールのリクエスト",
+    "wantsToRun": "モデルが<b>{{server}}</b>の<b>{{tool}}</b>を実行しようとしています。",
+    "hideArguments": "引数を隠す",
+    "showArguments": "引数を表示",
+    "truncated": "すべては表示されていません。これらの引数は途中で切り捨てられています。確信がない場合は、拒否してください。",
+    "redacted": "これらの引数ではシークレットが隠されているため、実際に実行される内容とは完全には一致しません。",
+    "exactArguments": "引数の全文",
+    "allowOnce": "1回だけ許可",
+    "deny": "拒否",
+    "secondsLeft_other": "残り{{count}}秒",
+    "sending": "送信しています",
+    "deniedIn": "{{seconds}}秒後に自動的に拒否されます",
+    "result": {
+      "allowed": "1回だけ許可しました。",
+      "denied": "拒否しました。",
+      "expired": "{{seconds}}秒間応答がなかったため、拒否されました。",
+      "failed": "応答が間に合いませんでした。ツールは拒否されました。",
+      "sending": "応答を送信しています。"
+    },
+    "closed": {
+      "answered": "別の場所で応答済みです。",
+      "timed_out": "{{seconds}}秒間応答がなかったため、拒否されました。",
+      "cancelled": "回答が停止されたため、実行されませんでした。",
+      "other": "このリクエストは終了しました。"
+    }
+  },
+  "switcher": {
+    "newChat": "新しいチャット",
+    "chatName": "チャット名",
+    "chats": "チャット",
+    "chatsWithCount": "チャット（{{total}}）",
+    "search": "チャットを検索",
+    "rename": "{{title}}の名前を変更",
+    "delete": "{{title}}を削除",
+    "renameName": "チャットの名前を変更",
+    "deleteName": "チャットを削除",
+    "writing": "回答を作成中",
+    "noMatch": "一致するチャットはありません。",
+    "none": "チャットはまだありません。",
+    "deleteTitle": "このチャットを削除しますか？",
+    "deleteBody": "「{{title}}」とその回答が削除されます。この操作は元に戻せません。",
+    "deleteConfirm": "チャットを削除"
+  },
+  "dialog": {
+    "cancel": "キャンセル"
+  },
+  "answer": {
+    "defaultTitle": "チャットの回答",
+    "copyFailed": "コピーできませんでした。テキストを選択して、手動でコピーしてください。",
+    "copy": "コピー",
+    "copied": "コピーしました",
+    "askAgain": "別のモデルでもう一度質問",
+    "askAnother": "別のモデルに質問",
+    "saveToLibrary": "ライブラリに保存",
+    "addToInstructions": "指示に追加"
+  },
+  "save": {
+    "removedHidden_other": "非表示文字を{{count}}個削除しました。もう一度確認してから保存してください。",
+    "removedHiddenAndCut_other": "非表示文字を{{count}}個と、{{cap}}文字以降のすべてを削除しました。もう一度確認してから保存してください。",
+    "cutAt": "{{cap}}文字で切り捨てました。もう一度確認してから保存してください。",
+    "saved": "ドキュメントとしてライブラリに保存しました。",
+    "title": "この回答をライブラリに保存",
+    "description": "このワークスペースのドキュメントになるため、以降の回答で使えます。下に表示されている内容がそのまま保存されます。コード、リンク、HTMLは保持され、非表示文字のみが削除されます。",
+    "saving": "保存しています",
+    "save": "保存",
+    "documentName": "ドキュメント名",
+    "textToSave": "保存するテキスト",
+    "length": "{{length}}文字。"
+  },
+  "instructions": {
+    "removed": "削除したもの：{{what}}。もう一度確認してから追加してください。",
+    "extraSpaces": "余分なスペース",
+    "undone": "指示から取り除きました。",
+    "title": "これを指示に追加しますか？",
+    "titleDone": "指示に追加しました",
+    "description": "この文章は、このワークスペースのすべての質問でAIが従う指示になります。内容を編集し、従わせたいものだけを残してください。",
+    "undo": "元に戻す",
+    "done": "完了",
+    "adding": "追加しています",
+    "textToAdd": "追加するテキスト",
+    "length": "{{length}}文字（上限{{cap}}文字）。プレーンテキストのみです。リンク、画像、HTMLは保持されません。"
+  },
+  "turn": {
+    "openPersonalSources": "個人ソースを開く",
+    "sources_other": "ソース{{count}}件",
+    "whatItLookedAt": "参照したもの",
+    "sourcesLabel": "ソース",
+    "whatItDid": "実行したこと",
+    "tokensIn": "入力{{amount}}",
+    "tokensOut": "出力{{amount}}",
+    "toolRequests": "ツールのリクエスト",
+    "didntFit_other": "収まらなかったものが{{count}}件あります。",
+    "searchDeeper": "さらに深く検索",
+    "openProviderSettings": "プロバイダーの設定を開く",
+    "pickAnotherModel": "別のモデルを選択",
+    "askAgain": "もう一度質問",
+    "dismiss": "閉じる",
+    "status": {
+      "stopping": "停止中",
+      "stopped": "停止しました。作成済みの内容はここに残りますが、保存はされません。",
+      "writing": "作成中",
+      "reading_other": "{{count}}件の項目を読み取り中",
+      "starting": "起動中"
+    },
+    "removed": {
+      "deleted": "この回答で使用したものが削除されたため、回答を停止しました。",
+      "moved": "この回答で使用したものがこのワークスペースの外に移動されたため、回答を停止しました。",
+      "gone": "この回答で使用したものがここで利用できなくなったため、回答を停止しました。"
+    }
+  },
+  "steps": {
+    "title_other": "{{count}}ステップ",
+    "total": "{{amount}}トークン",
+    "tokens": "{{amount}}トークン",
+    "listLabel": "この回答のステップ",
+    "failed": "うまくいきませんでした",
+    "limit": "上限に達しました",
+    "helpLabel": "この回答のステップ",
+    "help": "この回答がさらに調べるために自分で行ったことです。実行した検索、開いた会議とファイル、呼び出したツールと、それぞれがモデルのコンテキストウィンドウをどれだけ使ったかを示します。サブスクリプションのエージェントは会議とフォルダーを自分で読みます。ツールを呼び出せるAPIモデルやローカルモデルはNexQに追加を求めます。それ以外のモデルには、検索で作ったまとまりを、追加の検索語つきで渡します。",
+    "results_other": "{{count}}件の結果",
+    "meetings_other": "{{count}}件の会議",
+    "words_other": "{{count}}語",
+    "search": "「{{target}}」を検索しました",
+    "searchAny": "会議とファイルを検索しました",
+    "searching": "「{{target}}」を検索中",
+    "searchingAny": "会議とファイルを検索中",
+    "list": "会議を一覧にしました",
+    "listFiltered": "「{{target}}」に合う会議を一覧にしました",
+    "listing": "会議を一覧にしています",
+    "listingFiltered": "「{{target}}」に合う会議を一覧にしています",
+    "transcript": "{{target}}の文字起こしを読みました",
+    "transcriptAny": "文字起こしを読みました",
+    "readingTranscript": "{{target}}の文字起こしを読んでいます",
+    "readingTranscriptAny": "文字起こしを読んでいます",
+    "summary": "{{target}}の要約を読みました",
+    "summaryAny": "要約を読みました",
+    "readingSummary": "{{target}}の要約を読んでいます",
+    "readingSummaryAny": "要約を読んでいます",
+    "extract": "{{target}}の抜粋を読みました",
+    "readingExtract": "{{target}}の抜粋を読んでいます",
+    "file": "{{target}}を開きました",
+    "fileAny": "ファイルを開きました",
+    "opening": "{{target}}を開いています",
+    "openingAny": "ファイルを開いています",
+    "rewrite": "検索語を追加しました：{{target}}",
+    "rewriteAny": "検索語を追加しました",
+    "rewriting": "検索語を考えています：{{target}}",
+    "rewritingAny": "検索語を考えています",
+    "tool": "{{target}}を呼び出しました",
+    "toolAny": "ツールを呼び出しました",
+    "calling": "{{target}}を呼び出しています",
+    "callingAny": "ツールを呼び出しています"
+  },
+  "prose": {
+    "source": "ソース{{tag}}",
+    "sourceWhere": "ソース{{tag}}: {{where}}"
+  },
+  "help": {
+    "options": "回答が参照する資料の量、モデルの思考の深さ、使用できる会議を選びます。",
+    "stop": "回答の作成を停止します。作成済みの内容はここに残りますが、保存はされません。",
+    "ask": "質問を送信します。回答は、このワークスペースの会議、ドキュメント、ノートから作成されます。Shift+Enterで、送信せずに改行できます。",
+    "approvalAllow": "モデルがこのツールを1回だけ実行できるようにします。許可するのは表示されている内容そのものなので、先に引数を確認してください。",
+    "approvalDeny": "このリクエストを拒否します。モデルは、ツールを実行せずに続行します。",
+    "chatList": "このワークスペースのチャットの一覧を開きます。検索、名前の変更、削除ができます。",
+    "newChat": "このワークスペースに空のチャットを作成します。他のチャットは残ります。",
+    "renameChat": "このチャットの名前を変更します。回答はそのまま残ります。",
+    "deleteChat": "このチャットと回答を削除します。先に確認が表示されます。",
+    "copy": "ソースタグを除いたプレーンテキストとして、回答をコピーします。",
+    "askAnother": "選んだモデルで同じ質問をもう一度行います。この回答はそのまま残ります。",
+    "saveToLibrary": "この回答をワークスペースのドキュメントとして保存します。以降の回答で使えるようになります。保存前に編集できます。",
+    "addToInstructions": "この回答を、このワークスペースのすべての質問でAIが従う指示に追加します。先にテキストを確認でき、元に戻すこともできます。"
+  },
+  "store": {
+    "startFailed": "チャットを開始できませんでした：{{error}}",
+    "renameFailed": "チャットの名前を変更できませんでした：{{error}}",
+    "deleteFailed": "チャットを削除できませんでした：{{error}}",
+    "changeFailed": "チャットを変更できませんでした：{{error}}",
+    "settingNotSaved": "設定が保存されなかったため、質問は送信されませんでした。設定を確認して、もう一度質問してください。",
+    "stopFailed": "回答を停止できませんでした：{{error}}",
+    "itemFailed": "その項目を変更できませんでした：{{error}}",
+    "meetingUseFailed": "その会議を使用できませんでした：{{error}}",
+    "meetingLeaveOutFailed": "その会議を除外できませんでした：{{error}}",
+    "toolNotRun": "{{server}}: {{tool}}は実行されませんでした：{{reason}}"
+  }
+}

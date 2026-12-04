@@ -63,6 +63,8 @@ export interface ControllerOptions {
   options: PlacementOptions;
   /** Show the window after the first restore, so it never opens at the default size and then moves. */
   showAfterRestore?: boolean;
+  /** Asked once the restore is done: true keeps the window hidden (a start from the login item stays in the tray). */
+  keepHidden?: () => Promise<boolean>;
   /** False: only learn the current monitor setup (a second start in the same page, e.g. after demo mode). */
   restoreFirst?: boolean;
   saveDelayMs?: number;
@@ -292,7 +294,8 @@ export function startPlacement(c: ControllerOptions): PlacementController {
     } else await restore();
     // Nothing was saved or restored (a fresh install, the overlay): the place it opened at is the normal one.
     if (!lastNormal) await captureNormal();
-    if (c.showAfterRestore && !stopped) {
+    const hidden = c.showAfterRestore && c.keepHidden ? await c.keepHidden().catch(() => false) : false;
+    if (c.showAfterRestore && !hidden && !stopped) {
       await win.show().catch(() => {});
       if (pendingMaximize) {
         pendingMaximize = false;

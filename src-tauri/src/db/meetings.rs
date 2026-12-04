@@ -52,6 +52,9 @@ pub struct Meeting {
     /// Pinned with "Keep": never removed or trimmed by the retention settings.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub keep_forever: bool,
+    /// Kept out of AI: never sent to a model (see `ai_privacy`). Sent only when true.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ai_private: bool,
     /// "Transcript removed after 1 month": set when retention deleted the transcript.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transcript_removed_note: Option<String>,
@@ -114,12 +117,12 @@ pub struct MeetingSummary {
     /// The workspace the meeting is filed in.
     #[serde(default = "general_workspace")]
     pub workspace_id: String,
-    /// An AI-written recap exists for it (the workspace list fills this in).
-    #[serde(default)]
-    pub has_recap: bool,
     /// Pinned with "Keep" (sent only when true).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub keep_forever: bool,
+    /// Kept out of AI (sent only when true).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ai_private: bool,
 }
 
 /// Marks the pinned meetings of a list (one indexed query). Without the column
@@ -254,6 +257,7 @@ pub fn create_meeting(conn: &Connection, title: &str) -> Result<Meeting, Databas
         workspace_id: general_workspace(),
         recording_layout: None,
         keep_forever: false,
+        ai_private: false,
         transcript_removed_note: None,
         recording_removed_note: None,
     })
@@ -297,6 +301,7 @@ pub fn get_meeting(conn: &Connection, id: &str) -> Result<Meeting, DatabaseError
                 workspace_id: general_workspace(),
                 recording_layout: None,
                 keep_forever: false,
+                ai_private: false,
                 transcript_removed_note: None,
                 recording_removed_note: None,
             })
@@ -324,6 +329,7 @@ pub fn get_meeting(conn: &Connection, id: &str) -> Result<Meeting, DatabaseError
         meeting.transcript_removed_note = flags.transcript_removed_note;
         meeting.recording_removed_note = flags.recording_removed_note;
     }
+    meeting.ai_private = crate::ai_privacy::is_private(conn, id);
     if !segments.is_empty() {
         meeting.transcript = serde_json::to_value(&segments).unwrap_or(serde_json::json!([]));
     }
@@ -383,8 +389,8 @@ pub fn list_meetings(
             audio_mode: row.get::<_, String>(7).unwrap_or_else(|_| "online".to_string()),
             ai_scenario: row.get::<_, String>(8).unwrap_or_else(|_| "team_meeting".to_string()),
             workspace_id: general_workspace(),
-            has_recap: false,
             keep_forever: false,
+            ai_private: false,
         })
     })?;
 
@@ -394,6 +400,7 @@ pub fn list_meetings(
     }
     fill_workspace_ids(conn, &mut results);
     fill_keep_flags(conn, &mut results);
+    crate::ai_privacy::fill_flags(conn, &mut results);
     Ok(results)
 }
 
@@ -592,8 +599,8 @@ pub fn search_meetings(
             audio_mode: row.get::<_, String>(7).unwrap_or_else(|_| "online".to_string()),
             ai_scenario: row.get::<_, String>(8).unwrap_or_else(|_| "team_meeting".to_string()),
             workspace_id: general_workspace(),
-            has_recap: false,
             keep_forever: false,
+            ai_private: false,
         })
     })?;
 
@@ -603,6 +610,7 @@ pub fn search_meetings(
     }
     fill_workspace_ids(conn, &mut results);
     fill_keep_flags(conn, &mut results);
+    crate::ai_privacy::fill_flags(conn, &mut results);
     Ok(results)
 }
 
@@ -758,7 +766,9 @@ pub fn save_meeting_speakers(
 }
 
 /// Rename a single speaker within a meeting. A remote speaker tag
-/// ("them:S1") that has no row yet gets one, so its name persists.
+/// ("them:S1") that has no row yet gets one, so its name persists. Any other
+/// speaker that has no row (a meeting or speaker that is gone) is an error:
+/// nothing was renamed, and the caller must not say it was.
 pub fn rename_speaker(
     conn: &Connection,
     meeting_id: &str,
@@ -775,6 +785,8 @@ pub fn rename_speaker(
              VALUES (?1, ?2, ?3, ?4, 'remote_tag')",
             params![Uuid::new_v4().to_string(), meeting_id, speaker_id, new_name],
         )?;
+    } else if updated == 0 {
+        return Err(DatabaseError::NotFound(format!("speaker {speaker_id} of meeting {meeting_id}")));
     }
     Ok(())
 }
@@ -1166,13 +1178,103 @@ mod tests {
         let meeting = create_meeting(&conn, "Sync").unwrap();
         rename_speaker(&conn, &meeting.id, &remote_speaker_id("S1"), "Erin").unwrap();
         rename_speaker(&conn, &meeting.id, &remote_speaker_id("S1"), "Erin K").unwrap();
-        // Other speakers are only renamed when they exist.
-        rename_speaker(&conn, &meeting.id, "speaker_3", "Nobody").unwrap();
+        // Other speakers are only renamed when they exist: a rename that changed nothing is an error.
+        let err = rename_speaker(&conn, &meeting.id, "speaker_3", "Nobody").unwrap_err();
+        assert!(matches!(err, DatabaseError::NotFound(_)), "{err}");
+        assert!(rename_speaker(&conn, "no-such-meeting", "0", "Nobody").is_err());
         let speakers = list_meeting_speakers(&conn, &meeting.id).unwrap();
         assert_eq!(speakers.len(), 1);
         assert_eq!(
             (speakers[0].speaker_id.as_str(), speakers[0].display_name.as_str(), speakers[0].source.as_str()),
             ("them:S1", "Erin K", "remote_tag")
+        );
+    }
+
+    #[test]
+    fn renaming_a_saved_speaker_of_a_past_meeting_persists_and_stays_in_that_meeting() {
+        let conn = db();
+        // A finished meeting: its speakers were saved when it ended (a diarized person next to the fixed sides).
+        let saved = |meeting_id: &str, speaker_id: &str, name: &str, source: &str| MeetingSpeaker {
+            id: Uuid::new_v4().to_string(),
+            meeting_id: meeting_id.to_string(),
+            speaker_id: speaker_id.to_string(),
+            display_name: name.to_string(),
+            source: source.to_string(),
+            color: None,
+            segment_count: 3,
+            word_count: 12,
+            talk_time_ms: 4000,
+        };
+        let past = create_meeting(&conn, "Past").unwrap();
+        let other = create_meeting(&conn, "Other").unwrap();
+        for m in [&past, &other] {
+            save_meeting_speakers(
+                &conn,
+                &m.id,
+                &[saved(&m.id, "you", "You", "fixed"), saved(&m.id, "0", "Speaker 1", "diarization")],
+            )
+            .unwrap();
+        }
+
+        rename_speaker(&conn, &past.id, "0", "Erin").unwrap();
+
+        let names = |id: &str| {
+            let mut v: Vec<(String, String)> = list_meeting_speakers(&conn, id)
+                .unwrap()
+                .into_iter()
+                .map(|s| (s.speaker_id, s.display_name))
+                .collect();
+            v.sort();
+            v
+        };
+        assert_eq!(names(&past.id), vec![("0".into(), "Erin".into()), ("you".into(), "You".into())]);
+        // The same speaker id in another meeting is left alone, and the stats of the renamed row are kept.
+        assert_eq!(names(&other.id), vec![("0".into(), "Speaker 1".into()), ("you".into(), "You".into())]);
+        let kept = list_meeting_speakers(&conn, &past.id).unwrap().into_iter().find(|s| s.speaker_id == "0").unwrap();
+        assert_eq!((kept.source.as_str(), kept.word_count, kept.talk_time_ms), ("diarization", 12, 4000));
+    }
+
+    #[test]
+    fn renaming_a_tagged_voice_of_a_past_meeting_persists_next_to_its_saved_speakers() {
+        let conn = db();
+        let past = create_meeting(&conn, "Past call").unwrap();
+        let row = |speaker_id: &str, name: &str, source: &str| MeetingSpeaker {
+            id: Uuid::new_v4().to_string(),
+            meeting_id: past.id.clone(),
+            speaker_id: speaker_id.to_string(),
+            display_name: name.to_string(),
+            source: source.to_string(),
+            color: None,
+            segment_count: 0,
+            word_count: 0,
+            talk_time_ms: 0,
+        };
+        // Saved when the call ended: the built-in sides and S1 (named earlier); S2 has no row yet.
+        save_meeting_speakers(
+            &conn,
+            &past.id,
+            &[row("you", "You", "fixed"), row("them", "Them", "fixed"), row("them:S1", "Erin", "remote_tag")],
+        )
+        .unwrap();
+
+        rename_speaker(&conn, &past.id, &remote_speaker_id("S2"), "Mia").unwrap(); // new row
+        rename_speaker(&conn, &past.id, &remote_speaker_id("S1"), "Erin K").unwrap(); // existing row
+
+        let mut names: Vec<(String, String, String)> = list_meeting_speakers(&conn, &past.id)
+            .unwrap()
+            .into_iter()
+            .map(|s| (s.speaker_id, s.display_name, s.source))
+            .collect();
+        names.sort();
+        let t = |a: &str, b: &str, c: &str| (a.to_string(), b.to_string(), c.to_string());
+        assert_eq!(
+            names,
+            vec![
+                t("them", "Them", "fixed"),
+                t("them:S1", "Erin K", "remote_tag"),
+                t("them:S2", "Mia", "remote_tag"),
+                t("you", "You", "fixed"),
+            ]
         );
     }
 

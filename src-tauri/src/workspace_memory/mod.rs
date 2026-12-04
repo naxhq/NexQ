@@ -265,7 +265,7 @@ fn items_from_value(v: &Value) -> Option<Vec<RawItem>> {
 fn items_from_lines(raw: &str) -> Vec<RawItem> {
     raw.lines()
         .filter_map(|l| {
-            let parts: Vec<&str> = l.trim().trim_start_matches(|c| c == '-' || c == '*' || c == '•').trim().split('|').map(|p| p.trim()).collect();
+            let parts: Vec<&str> = l.trim().trim_start_matches(['-', '*', '•']).trim().split('|').map(|p| p.trim()).collect();
             if parts.len() < 3 {
                 return None;
             }

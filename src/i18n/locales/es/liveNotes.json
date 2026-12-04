@@ -1,0 +1,245 @@
+{
+  "panel": {
+    "title": "Notas en vivo",
+    "emptyBeforeMeeting": "Las notas aparecen aquí cuando empieza una reunión.",
+    "dismiss": "Descartar",
+    "done": "Listo",
+    "settingsTitle": "Configuración de las notas en vivo"
+  },
+  "header": {
+    "status": "{{title}}: {{word}}"
+  },
+  "run": {
+    "takingNotes": "Tomando notas",
+    "checking": "Revisando el espacio de trabajo",
+    "paused": "En pausa",
+    "stopped": "Detenido",
+    "waitingForYou": "Esperando a que actúes",
+    "pressUpdateNow": "pulsa Actualizar ahora",
+    "on": "Activado",
+    "waitingForSpeech": "Esperando voz"
+  },
+  "countdown": {
+    "soon": "actualizando en breve",
+    "seconds": "próxima actualización en {{n}} s",
+    "minutes": "próxima actualización en {{n}} min"
+  },
+  "notCovered": "Sin cubrir: de {{from}} a {{to}}",
+  "ended": {
+    "heading": {
+      "covered": "Terminado",
+      "limit": "Detenido en el límite",
+      "error": "Detenido por un error",
+      "plan_limit": "Detenido por un límite de uso",
+      "paused": "En pausa",
+      "manual": "No se actualizó automáticamente",
+      "out_of_time": "Detenido antes de tiempo",
+      "stopped": "Detenido",
+      "interrupted": "Interrumpido",
+      "other_meeting": "Detenido por otra reunión",
+      "nothing_to_note": "Nada que anotar"
+    },
+    "sentence": {
+      "covered": "Las notas cubren toda la llamada.",
+      "limit": "Las notas se detuvieron en el límite que estableciste.",
+      "error": "Las notas se detuvieron por un error.",
+      "plan_limit": "Las notas se detuvieron porque se alcanzó el límite de uso de tu plan.",
+      "paused": "Las notas estaban en pausa cuando terminó la reunión.",
+      "manual": "Las notas estaban en modo manual, así que no se actualizaron solas.",
+      "out_of_time": "La última actualización se quedó sin tiempo.",
+      "stopped": "Detuviste las notas.",
+      "interrupted": "NexQ se cerró antes de que terminaran las notas.",
+      "other_meeting": "Las notas se detuvieron porque empezó otra reunión.",
+      "nothing_to_note": "Las notas leyeron toda la llamada y no encontraron nada que anotar."
+    },
+    "pausedAtEnd": "En pausa cuando terminó la reunión",
+    "howEnded": "Cómo terminaron las notas"
+  },
+  "modelLine": {
+    "uses": "Usa {{label}}",
+    "automaticUses": "Automático, usa {{label}}",
+    "automaticChoosing": "Automático, eligiendo un modelo"
+  },
+  "movedOnline": {
+    "notes": "Las notas ahora usan {{provider}} (en línea).",
+    "brief": "El briefing ahora usa {{provider}} (en línea).",
+    "dismiss": "Descartar"
+  },
+  "tokens": {
+    "thousand": "{{n}}k",
+    "million": "{{n}}M",
+    "amount": "{{amount}} tokens",
+    "footer": "{{used}} de {{cap}} tokens",
+    "footerTotal": "{{used}} de {{cap}} tokens, {{total}} vistos en total",
+    "meter": "Tokens de notas usados"
+  },
+  "actions": {
+    "updateNow": "Actualizar ahora",
+    "resume": "Reanudar",
+    "startAgain": "Empezar de nuevo",
+    "startAgainSr": "Empezar las notas de nuevo",
+    "turnOn": "Activar las notas",
+    "stop": "Detener",
+    "keepGoing": "Seguir",
+    "changeModel": "Cambiar modelo",
+    "tryAgain": "Reintentar",
+    "updating": "Actualizando",
+    "updateNotes": "Actualizar notas"
+  },
+  "menu": {
+    "label": "Opciones de las notas",
+    "pause": "Pausar las notas",
+    "copyAll": "Copiar todo como Markdown",
+    "copied": "Notas copiadas",
+    "updateAutomatically": "Actualizar automáticamente",
+    "updateOnAsk": "Actualizar solo cuando lo pida",
+    "colours": "Colorear personas y lugares",
+    "settings": "Modelo, detalle y límite",
+    "stop": "Detener las notas de esta reunión"
+  },
+  "help": {
+    "updateNow": "Escribe las notas de lo que se dijo desde la última actualización. También puedes pulsar N en la ventana de la reunión.",
+    "notesOptions": "Opciones de las notas. Pausa las notas, cópialas, cambia cómo se actualizan o abre la configuración de modelo y límite.",
+    "lineOptionsLabel": "Opciones de la línea: {{type}}",
+    "lineOptions": "Opciones de la línea ({{type}}). Edítala, ánclala, cópiala o elimínala, o salta a su lugar en la transcripción.",
+    "undo": "Devuelve las notas a como estaban antes de tu último cambio."
+  },
+  "capped": {
+    "title": "¿Seguir tomando notas?",
+    "body": "Las notas usaron {{used}} tokens, el límite que estableciste. Seguir agrega {{more}} más."
+  },
+  "failed": {
+    "stopped": "Las notas se detuvieron",
+    "paused": "Las notas están en pausa",
+    "noAnswer": "El modelo no pudo responder."
+  },
+  "missed": {
+    "body": "Esa parte de la llamada todavía no está en las notas."
+  },
+  "notice": {
+    "title": "No se actualizó"
+  },
+  "error": {
+    "title": "Eso no funcionó"
+  },
+  "intro": {
+    "body": "Convierte la conversación en una página ordenada de temas, decisiones, tareas y preguntas mientras hablas. Solo envía la transcripción al modelo que elegiste, nada de tu espacio de trabajo.",
+    "turnOnFor": "Activar para"
+  },
+  "scope": {
+    "meeting": "Esta reunión",
+    "every": "Todas las reuniones"
+  },
+  "empty": {
+    "nothingToNote": "Nada que anotar",
+    "noNotesTitle": "No hay notas de esta reunión",
+    "noNotesBody": "No se tomaron notas en vivo mientras duró.",
+    "nothingYet": "Todavía nada",
+    "firstNotes": "Las primeras notas llegan tras aproximadamente un minuto de conversación."
+  },
+  "undo": {
+    "edit": "Deshacer edición",
+    "add": "Deshacer adición",
+    "delete": "Deshacer eliminación",
+    "change": "Deshacer cambio",
+    "pin": "Deshacer anclado",
+    "unpin": "Deshacer desanclado"
+  },
+  "type": {
+    "topic": "Tema",
+    "summary": "Resumen",
+    "bullet": "Nota",
+    "decision": "Decisión",
+    "task": "Tarea",
+    "question": "Pregunta"
+  },
+  "typeLower": {
+    "topic": "tema",
+    "summary": "resumen",
+    "bullet": "nota",
+    "decision": "decisión",
+    "task": "tarea",
+    "question": "pregunta"
+  },
+  "row": {
+    "edit": "Editar",
+    "pin": "Anclar",
+    "unpin": "Desanclar",
+    "addBelow": "Agregar una línea debajo",
+    "copyMarkdown": "Copiar como Markdown",
+    "jumpTo": "Ir a {{clock}} en la transcripción",
+    "deleteTopic": "Eliminar el tema y sus líneas",
+    "delete": "Eliminar",
+    "pinned": "(anclada)",
+    "editedBadge": "Editada por ti",
+    "editedSr": "(editada por ti)",
+    "typePrefix": "{{type}}: ",
+    "lineOptions": "Opciones de la línea"
+  },
+  "editor": {
+    "editLine": "Editar línea",
+    "newLine": "Nueva línea",
+    "kindOfLine": "Tipo de línea",
+    "save": "Guardar",
+    "add": "Agregar",
+    "cancel": "Cancelar",
+    "enterToSave": "Enter para guardar"
+  },
+  "page": {
+    "label": "Notas",
+    "earlierLines": "Líneas anteriores",
+    "lines": "Líneas",
+    "addOwn": "Agrega tu propia línea",
+    "newLines_one": "{{count}} línea nueva",
+    "newLines_many": "{{count}} de líneas nuevas",
+    "newLines_other": "{{count}} líneas nuevas",
+    "showEarlier_one": "Mostrar {{count}} línea anterior ({{hidden}} plegadas)",
+    "showEarlier_many": "Mostrar {{count}} de líneas anteriores ({{hidden}} plegadas)",
+    "showEarlier_other": "Mostrar {{count}} líneas anteriores ({{hidden}} plegadas)"
+  },
+  "clipboard": {
+    "copied": "Copiado",
+    "failed": "No se pudo copiar. Selecciona el texto y cópialo."
+  },
+  "settings": {
+    "takeNotes": "Tomar notas en vivo",
+    "takeNotesHint": "Solo envía la transcripción de la llamada al modelo que elijas. Nunca tus documentos, carpetas ni espacio de trabajo.",
+    "turnOnFor": "Activar para",
+    "updates": "Actualizaciones",
+    "updatesAutomatic": "Automáticas",
+    "updatesManual": "Manuales",
+    "updatesHint": "Las actualizaciones manuales se hacen al pulsar Actualizar ahora o N en la ventana de la reunión.",
+    "detail": "Detalle",
+    "detailBrief": "Breve",
+    "detailStandard": "Estándar",
+    "detailDetailed": "Detallado",
+    "language": "Idioma de las notas",
+    "model": "Modelo",
+    "limit": "Límite por reunión",
+    "limitHint": "Al llegar al límite, las notas se pausan y preguntan si deben seguir.",
+    "colours": "Colorear personas y lugares",
+    "coloursHint": "Las fechas y los números se muestran en negrita de todos modos."
+  },
+  "languages": {
+    "meeting": "El idioma de la reunión",
+    "en": "inglés",
+    "es": "español",
+    "fr": "francés",
+    "de": "alemán",
+    "it": "italiano",
+    "pt": "portugués",
+    "nl": "neerlandés",
+    "ja": "japonés",
+    "ko": "coreano",
+    "zh": "chino",
+    "ar": "árabe",
+    "hi": "hindi"
+  },
+  "store": {
+    "noMeeting": "No hay ninguna reunión en curso, así que no hay nada que cambiar.",
+    "unreadable": "No se pudieron leer las notas en vivo. Inténtalo de nuevo.",
+    "stopFailed": "No se pudieron detener las notas. Inténtalo de nuevo.",
+    "offUnconfirmed": "No se pudo confirmar si las notas están desactivadas. Compruébalo de nuevo antes de fiarte de ello.",
+    "mayStillRun": "Puede que las notas sigan en ejecución. Prueba a desactivarlas de nuevo."
+  }
+}

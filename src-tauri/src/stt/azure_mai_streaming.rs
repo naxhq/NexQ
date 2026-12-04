@@ -54,16 +54,14 @@ struct Config {
 }
 
 impl Config {
-    fn new(key: &str, region: &str, language: &str) -> Result<Self, String> {
+    fn new(key: &str, region: &str, language: &str) -> Result<Self, crate::user_error::UserError> {
         let key = key.trim();
         if key.is_empty() {
-            return Err("Add an Azure Speech resource key in Settings → STT Providers.".into());
+            return Err(crate::user_error::UserError::new("stt.maiKeyMissing"));
         }
         let region = region.trim().to_ascii_lowercase();
         if !REGIONS.contains(&region.as_str()) {
-            return Err(
-                "Choose a supported Azure MAI Streaming region in Settings → STT Providers.".into(),
-            );
+            return Err(crate::user_error::UserError::new("stt.maiRegionUnsupported"));
         }
         Ok(Self {
             key: key.to_owned(),
@@ -117,14 +115,18 @@ pub enum Failure {
 }
 
 impl Failure {
-    fn message(&self) -> &'static str {
-        match self {
-            Self::Credentials => "Azure rejected the Speech resource key or region. Make sure they match and that key authentication is enabled.",
-            Self::Model => "Azure rejected MAI-Transcribe-2-Streaming. Check the Speech resource region and model availability.",
-            Self::Network => "Azure MAI Streaming could not reach the Speech service. Check the connection to Azure and try again.",
-            Self::Launcher => "The NexQ launcher stopped responding to Azure MAI Streaming. Reopen the launcher or restart capture.",
-            Self::Sdk => "Azure MAI Streaming could not start or finish a Speech SDK session.",
-        }
+    fn error(&self) -> crate::user_error::UserError {
+        crate::user_error::UserError::new(match self {
+            Self::Credentials => "stt.maiCredentials",
+            Self::Model => "stt.maiModel",
+            Self::Network => "stt.maiNetwork",
+            Self::Launcher => "stt.maiLauncher",
+            Self::Sdk => "stt.maiSdk",
+        })
+    }
+
+    fn message(&self) -> String {
+        self.error().message
     }
 }
 
@@ -143,13 +145,13 @@ pub struct MaiBridge {
 }
 
 impl MaiBridge {
-    fn link(&self, id: Uuid) -> Result<Arc<Link>, String> {
+    fn link(&self, id: Uuid) -> Result<Arc<Link>, crate::user_error::UserError> {
         self.sessions
             .lock()
             .unwrap()
             .get(&id)
             .cloned()
-            .ok_or_else(|| "Azure MAI Streaming session is closed".into())
+            .ok_or_else(|| crate::user_error::UserError::new("stt.maiSessionClosed"))
     }
 }
 
@@ -168,12 +170,10 @@ impl Session {
         app: &AppHandle,
         config: Config,
         probe: bool,
-    ) -> Result<(Self, mpsc::Sender<Vec<u8>>), String> {
+    ) -> Result<(Self, mpsc::Sender<Vec<u8>>), crate::user_error::UserError> {
         let bridge = app.state::<MaiBridge>();
         let host_slot = bridge.host.lock().unwrap();
-        let host = host_slot.clone().ok_or(
-            "Azure MAI Streaming SDK is unavailable in the launcher. Restart NexQ and try again.",
-        )?;
+        let host = host_slot.clone().ok_or_else(|| Failure::Launcher.error())?;
         let host_generation = bridge.host_generation.load(Ordering::Relaxed);
         drop(host_slot);
         let id = Uuid::new_v4();
@@ -200,7 +200,7 @@ impl Session {
             host_generation,
         };
         host.send(request)
-            .map_err(|_| "Azure MAI Streaming SDK is unavailable in the launcher")?;
+            .map_err(|_| Failure::Launcher.error())?;
         Ok((session, pcm_tx))
     }
 }
@@ -216,11 +216,11 @@ impl Drop for Session {
     }
 }
 
-fn require_launcher(window: &WebviewWindow) -> Result<(), String> {
+fn require_launcher(window: &WebviewWindow) -> Result<(), crate::user_error::UserError> {
     if window.label() == "launcher" {
         Ok(())
     } else {
-        Err("Azure MAI Streaming SDK is only available in the launcher".into())
+        Err(crate::user_error::UserError::new("stt.maiLauncherOnly"))
     }
 }
 
@@ -229,7 +229,7 @@ pub fn azure_mai_register(
     window: WebviewWindow,
     bridge: State<'_, MaiBridge>,
     channel: Channel<Start>,
-) -> Result<(), String> {
+) -> Result<(), crate::user_error::UserError> {
     require_launcher(&window)?;
     let mut host = bridge.host.lock().unwrap();
     *host = Some(channel);
@@ -242,7 +242,7 @@ pub async fn azure_mai_read(
     window: WebviewWindow,
     bridge: State<'_, MaiBridge>,
     id: Uuid,
-) -> Result<Response, String> {
+) -> Result<Response, crate::user_error::UserError> {
     require_launcher(&window)?;
     let link = bridge.link(id)?;
     *link.last_read.lock().unwrap() = Some(Instant::now());
@@ -270,14 +270,14 @@ pub async fn azure_mai_event(
     bridge: State<'_, MaiBridge>,
     id: Uuid,
     event: SdkEvent,
-) -> Result<(), String> {
+) -> Result<(), crate::user_error::UserError> {
     require_launcher(&window)?;
     bridge
         .link(id)?
         .events
         .send(event)
         .await
-        .map_err(|_| "Azure MAI Streaming session is closed".into())
+        .map_err(|_| crate::user_error::UserError::new("stt.maiSessionClosed"))
 }
 
 #[tauri::command]
@@ -285,10 +285,10 @@ pub async fn azure_mai_token(
     window: WebviewWindow,
     bridge: State<'_, MaiBridge>,
     id: Uuid,
-) -> Result<String, String> {
+) -> Result<String, crate::user_error::UserError> {
     require_launcher(&window)?;
     let config = &bridge.link(id)?.config;
-    let mut key = reqwest::header::HeaderValue::from_str(&config.key).map_err(|_| "credentials")?;
+    let mut key = reqwest::header::HeaderValue::from_str(&config.key).map_err(|_| Failure::Credentials.error())?;
     key.set_sensitive(true);
     // Microsoft's documented browser SDK flow: exchange the regional Speech
     // resource key for a short-lived token. This is not a transcription REST call.
@@ -296,7 +296,7 @@ pub async fn azure_mai_token(
         .redirect(reqwest::redirect::Policy::none())
         .timeout(Duration::from_secs(8))
         .build()
-        .map_err(|_| "sdk")?
+        .map_err(|_| Failure::Sdk.error())?
         .post(format!(
             "https://{}.api.cognitive.microsoft.com/sts/v1.0/issueToken",
             config.region
@@ -305,12 +305,12 @@ pub async fn azure_mai_token(
         .header("Content-Type", "application/x-www-form-urlencoded")
         .send()
         .await
-        .map_err(|_| "network")?;
+        .map_err(|_| Failure::Network.error())?;
     match response.status().as_u16() {
-        200 => response.text().await.map_err(|_| "network".into()),
-        401 | 403 => Err("credentials".into()),
-        429 | 500..=599 => Err("network".into()),
-        _ => Err("credentials".into()),
+        200 => response.text().await.map_err(|_| Failure::Network.error()),
+        401 | 403 => Err(Failure::Credentials.error()),
+        429 | 500..=599 => Err(Failure::Network.error()),
+        _ => Err(Failure::Credentials.error()),
     }
 }
 
@@ -319,34 +319,35 @@ pub async fn test_azure_mai_connection(
     app: AppHandle,
     key: String,
     region: String,
-) -> Result<bool, String> {
+) -> Result<bool, crate::user_error::UserError> {
     probe(&app, Config::new(&key, &region, "auto")?).await
 }
 
-async fn probe(app: &AppHandle, config: Config) -> Result<bool, String> {
+async fn probe(app: &AppHandle, config: Config) -> Result<bool, crate::user_error::UserError> {
     let (mut session, _pcm) = Session::open(app, config, true)?;
     timeout(PROBE_LIMIT, async {
         while let Some(event) = session.events.recv().await {
             match event {
                 SdkEvent::Verified => return Ok(true),
-                SdkEvent::Failed { reason } => return Err(reason.message().into()),
+                SdkEvent::Failed { reason } => return Err(reason.error()),
                 SdkEvent::Closed => break,
                 _ => (),
             }
         }
-        Err(Failure::Sdk.message().into())
+        Err(Failure::Sdk.error())
     })
     .await
-    .map_err(|_| Failure::Network.message().to_owned())?
+    .map_err(|_| Failure::Network.error())?
 }
 
 fn status(app: &AppHandle, party: &str, state: &str, message: Option<&str>) {
-    let _ = app.emit(
-        "stt_connection_status",
-        serde_json::json!({
-            "provider": ID, "party": party, "status": state, "message": message
-        }),
-    );
+    let mut event = serde_json::json!({
+        "provider": ID, "party": party, "status": state, "message": message
+    });
+    if let Some(text) = message {
+        crate::user_error::tag_event(&mut event, text);
+    }
+    let _ = app.emit("stt_connection_status", event);
 }
 
 /// After a retryable failure, decide whether to reconnect now. The first call
@@ -407,7 +408,7 @@ async fn collect(
                     if stale && !new_host {
                         retry.store(true, Ordering::Relaxed);
                     }
-                    status(&session.app, &party, "reconnecting", Some(Failure::Launcher.message()));
+                    status(&session.app, &party, "reconnecting", Some(Failure::Launcher.message().as_str()));
                     break;
                 }
                 continue;
@@ -419,7 +420,7 @@ async fn collect(
                 &session.app,
                 &party,
                 "reconnecting",
-                Some(Failure::Network.message()),
+                Some(Failure::Network.message().as_str()),
             ),
             SdkEvent::Transcript {
                 text,
@@ -467,7 +468,7 @@ async fn collect(
                     &session.app,
                     &party,
                     if again { "reconnecting" } else { "error" },
-                    Some(reason.message()),
+                    Some(reason.message().as_str()),
                 );
                 break;
             }
@@ -538,7 +539,7 @@ impl AzureMaiSTT {
         &mut self,
         config: Config,
         tx: mpsc::Sender<TranscriptResult>,
-    ) -> Result<(), String> {
+    ) -> Result<(), crate::user_error::UserError> {
         let (session, pcm) = Session::open(&self.app, config, false)?;
         self.host_generation = session.host_generation;
         status(&self.app, &self.party, "connecting", None);
@@ -629,7 +630,7 @@ impl STTProvider for AzureMaiSTT {
                     // The launcher may still be coming back: try again after the
                     // next backoff step rather than leaving this side dead.
                     self.retry.store(true, Ordering::Relaxed);
-                    status(&self.app, &self.party, "error", Some(&error));
+                    status(&self.app, &self.party, "error", Some(&error.message));
                     return Err(error.into());
                 }
             }

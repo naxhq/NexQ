@@ -122,6 +122,12 @@ pub struct IntelligenceEngine {
     action_configs: AllActionConfigs,
 }
 
+impl Default for IntelligenceEngine {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl IntelligenceEngine {
     pub fn new() -> Self {
         Self {
@@ -211,6 +217,8 @@ impl IntelligenceEngine {
     ///
     /// This is called from the Tauri command layer. The LLMRouter and ContextManager
     /// are passed in because they live in AppState under separate locks.
+    // Every argument is a separate input; a parameter struct would only restate them.
+    #[allow(clippy::too_many_arguments)]
     pub async fn generate_assist(
         system_prompt: &str,
         mode: &str,

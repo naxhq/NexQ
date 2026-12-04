@@ -1,0 +1,126 @@
+{
+  "wer": {
+    "term": "Taxa de erro de palavras (WER)",
+    "body": "A parcela de palavras que um mecanismo erra em uma gravação de teste. Quanto menor, melhor: 5% significa cerca de 1 palavra errada em cada 20."
+  },
+  "cer": {
+    "term": "Taxa de erro de caracteres (CER)",
+    "body": "Como a taxa de erro de palavras, mas contada em caracteres. É usada em idiomas como chinês e japonês, em que as palavras não são separadas por espaços."
+  },
+  "speed": {
+    "term": "Velocidade (RTF)",
+    "body": "Quanto tempo o mecanismo leva em comparação com o áudio. 0,2 significa que um minuto de áudio leva cerca de 12 segundos; qualquer valor abaixo de 1,0 acompanha uma reunião ao vivo."
+  },
+  "liveVsFiles": {
+    "term": "Ao vivo e Somente arquivos",
+    "body": "Um modelo ao vivo acompanha uma reunião enquanto ela acontece. Um modelo Somente arquivos lê uma gravação já pronta, então use-o para importações e Transcrever novamente."
+  },
+  "partialFinal": {
+    "term": "Texto parcial e texto final",
+    "body": "O texto parcial é o primeiro palpite do mecanismo enquanto você ainda fala, e pode mudar. O texto final se firma quando o mecanismo ouve uma pausa."
+  },
+  "latency": {
+    "term": "Latência",
+    "body": "O atraso entre alguém falar e as palavras aparecerem. Quanto menor, melhor para respostas ao vivo."
+  },
+  "vad": {
+    "term": "Detecção de atividade de voz (VAD)",
+    "body": "Encontra os trechos do áudio em que alguém está falando e ignora silêncio e ruído. Economiza trabalho, mas pode cortar uma palavra muito baixa."
+  },
+  "tellingSpeakersApart": {
+    "term": "Distinguir falantes",
+    "body": "Identifica cada voz do outro lado como Falante 1, Falante 2 e assim por diante, e você pode renomeá-las. Sua própria voz é sempre \"Você\"."
+  },
+  "keyterm": {
+    "term": "Termo-chave",
+    "body": "Uma palavra ou nome que você pede ao mecanismo de fala para reconhecer, como um produto ou o nome de um colega. Ajuda o mecanismo a escrever certo."
+  },
+  "vocabulary": {
+    "term": "Vocabulário",
+    "body": "Sua lista de nomes e jargões que o reconhecimento de fala insiste em errar. O NexQ a envia a todo mecanismo que puder usá-la, e também à IA."
+  },
+  "soundFromThisPc": {
+    "term": "Som deste PC",
+    "body": "Tudo o que o seu PC reproduz pelos alto-falantes ou fones de ouvido, que é como o NexQ ouve o outro lado de uma chamada. Seu microfone é separado."
+  },
+  "echoCancellation": {
+    "term": "Cancelamento de eco",
+    "body": "Remove do microfone o som dos seus alto-falantes, para o outro lado não ser ouvido duas vezes. É mais importante quando você não usa fones de ouvido."
+  },
+  "int8": {
+    "term": "int8",
+    "body": "Uma versão compactada de um modelo, menor e mais rápida. Costuma ser um pouco menos precisa que a versão completa."
+  },
+  "memoryPerSide": {
+    "term": "Memória por lado",
+    "body": "Quanto de memória o modelo usa para cada lado que o executa. Se \"Você\" e \"Outros\" usam o modelo, espere precisar do dobro."
+  },
+  "onPcVsOnline": {
+    "term": "Neste PC e online",
+    "body": "Neste PC significa que seu áudio nunca sai do computador. Online significa que ele é enviado à empresa que opera o serviço."
+  },
+  "stt": {
+    "term": "Reconhecimento de fala (STT)",
+    "body": "O mecanismo que transforma o que as pessoas dizem em texto. O NexQ usa um para \"Você\" e outro para \"Outros\"."
+  },
+  "llm": {
+    "term": "Modelo de IA (LLM)",
+    "body": "O modelo de linguagem grande que escreve respostas, resumos e notas. Você escolhe com qual o NexQ conversa."
+  },
+  "rag": {
+    "term": "Seus documentos",
+    "body": "Arquivos que você adiciona para a IA consultar enquanto responde. O NexQ os pesquisa neste PC e envia apenas as partes correspondentes."
+  },
+  "embeddings": {
+    "term": "Embeddings",
+    "body": "Um código numérico do significado de um trecho de texto, gerado neste PC. Ele permite que o NexQ encontre as partes dos seus documentos que combinam com uma pergunta."
+  },
+  "mcp": {
+    "term": "MCP",
+    "body": "Uma forma padrão de aplicativos de IA se conectarem a ferramentas e dados. O NexQ pode compartilhar suas reuniões com um aplicativo de IA compatível."
+  },
+  "cliAgent": {
+    "term": "Agente de CLI",
+    "body": "Um aplicativo de IA instalado por você que roda em uma janela de comando, como o Claude Code. O NexQ pede respostas a ele usando o seu próprio login."
+  },
+  "workspace": {
+    "term": "Espaço de trabalho",
+    "body": "Uma pasta para um projeto ou assunto. Ela mantém juntos as reuniões, notas, documentos e vocabulário."
+  },
+  "transcriptVersion": {
+    "term": "Versão da transcrição",
+    "body": "Uma cópia salva da transcrição de uma reunião. Transcrever novamente cria uma nova versão e deixa a antiga como estava."
+  },
+  "editedLines": {
+    "term": "Linhas editadas",
+    "body": "Linhas que você alterou à mão. O NexQ guarda sua edição, e você pode mostrar o original ou restaurá-lo."
+  },
+  "retention": {
+    "term": "Retenção",
+    "body": "Por quanto tempo o NexQ guarda gravações e transcrições antes de removê-las. A reunião em si, com título e resumo, permanece, a menos que você escolha excluí-la por completo."
+  },
+  "proxy": {
+    "term": "Proxy",
+    "body": "Um servidor que sua rede usa para acessar a internet. Configure um só se a rede do seu trabalho ou escola exigir."
+  },
+  "icsFeed": {
+    "term": "Feed ICS",
+    "body": "Um endereço web privado que lista os eventos do seu calendário. O NexQ o lê para mostrar sua próxima reunião e não pode alterar seu calendário."
+  },
+  "hideFromScreenShare": {
+    "term": "Ocultar no compartilhamento de tela",
+    "body": "Mantém as janelas do NexQ fora do compartilhamento de tela e das gravações. Você continua vendo as janelas."
+  },
+  "splitRecording": {
+    "term": "Gravação dividida",
+    "body": "Salva sua voz e o outro lado em canais separados na gravação, para que fiquem separados ao reproduzir ou transcrever novamente."
+  },
+  "librispeechFleurs": {
+    "term": "LibriSpeech e FLEURS",
+    "body": "Conjuntos públicos de gravações de teste usados para pontuar mecanismos. O LibriSpeech tem audiolivros em inglês; o FLEURS abrange muitos idiomas."
+  },
+  "tokens": {
+    "term": "Tokens",
+    "body": "Os pequenos pedaços de texto que um modelo de IA lê e escreve, cerca de três quartos de uma palavra cada. Os provedores contam e cobram por eles."
+  }
+}

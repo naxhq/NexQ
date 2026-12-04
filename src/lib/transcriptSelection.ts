@@ -9,6 +9,7 @@ import type { SelectionAbout, TranscriptSegment } from "./types";
 import { runYourAction } from "./autoAnswer";
 import { useTranscriptStore } from "../stores/transcriptStore";
 import { showToast, useToastStore } from "../stores/toastStore";
+import i18n from "../i18n";
 
 /** Most transcript lines one request carries. Mirrors `MAX_SELECTED_LINES` in intelligence/selection.rs. */
 export const MAX_SELECTED_LINES = 40;
@@ -54,9 +55,9 @@ export function selectedBubbleCount(segments: TranscriptSegment[], selectedIds: 
   return transcriptBubbles(segments, selectedIds).filter((b) => bubbleIds(b).some((id) => selected.has(id))).length;
 }
 
-/** "3 selected lines", "1 selected line". */
+/** "3 selected lines", "1 selected line" (a plural in the catalog, so each language uses its own forms). */
 export function selectedLinesLabel(count: number): string {
-  return `${count} selected ${count === 1 ? "line" : "lines"}`;
+  return i18n.t("app:selection.selectedLines", { count });
 }
 
 export type PickKind =
@@ -118,8 +119,8 @@ const CAP_TOAST_KEY = "transcript-selection-cap";
 /** The message for a refused pick. */
 export function refusedMessage(refused: "lines" | "chars"): string {
   return refused === "lines"
-    ? `You can pick up to ${MAX_SELECTED_LINES} transcript lines at a time. Clear some to add more.`
-    : "That is more text than one request can carry. Pick fewer lines.";
+    ? i18n.t("app:selection.tooManyLines", { max: MAX_SELECTED_LINES })
+    : i18n.t("app:selection.tooMuchText");
 }
 
 /** Tells the user a pick was refused (one toast at a time). */
@@ -142,14 +143,14 @@ export function askAboutSelection(mode: string, opts: { typed?: string; onFailed
   const transcript = useTranscriptStore.getState();
   const ids = sendableIds(transcript.segments, transcript.selectedSegmentIds);
   if (ids.length === 0) {
-    if (transcript.selectedSegmentIds.length > 0) showToast("Those lines are still being transcribed. Try again in a moment.", "info");
+    if (transcript.selectedSegmentIds.length > 0) showToast(i18n.t("app:selection.stillTranscribing"), "info");
     return false;
   }
   const about: SelectionAbout = { segmentIds: ids, count: selectedBubbleCount(transcript.segments, ids) };
   const typed = opts.typed?.trim() || undefined;
   transcript.clearSelection();
   runYourAction(mode, typed, undefined, about).catch((err) => {
-    showToast(typeof err === "string" && err ? err : err instanceof Error ? err.message : "Couldn't generate AI response", "error");
+    showToast(typeof err === "string" && err ? err : err instanceof Error ? err.message : i18n.t("app:selection.generateFailed"), "error");
     // Nothing was asked: the lines (and the typed words) come back.
     const now = useTranscriptStore.getState();
     if (now.selectedSegmentIds.length === 0) now.setSelectedSegmentIds(ids);
@@ -175,7 +176,7 @@ const FLASH_MS = 1200;
 export function revealSelection(segmentIds: readonly string[]): boolean {
   const lines = linesOnScreen(segmentIds);
   if (lines.length === 0) {
-    showToast("Those lines are not on screen. Open the transcript to see them.", "info");
+    showToast(i18n.t("app:selection.notOnScreen"), "info");
     return false;
   }
   // Reading older lines: the transcript stays where it is until you scroll back down.

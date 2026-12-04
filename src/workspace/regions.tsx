@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useT } from "../i18n";
 
 /** The launcher's regions, in reading order: set `data-region` (and `id`, `tabIndex={-1}`, a name) on each. */
 export const REGION = "[data-region]";
@@ -32,20 +33,22 @@ export function useRegionKeys(): void {
   }, []);
 }
 
-const LINKS = [
-  { id: "region-rail", label: "Skip to workspaces and meetings" },
-  { id: "region-main", label: "Skip to chat" },
-  { id: "region-library", label: "Skip to Library" },
-];
+const LINK_IDS = ["region-rail", "region-main", "region-library"] as const;
 
 /**
  * The first stops on the page: they appear when focused and jump to a region, so the Library or the chat is
  * a few keys away instead of every meeting in between.
  */
 export function SkipLinks() {
+  const t = useT("workspace");
+  const links = [
+    { id: LINK_IDS[0], label: t("skip.rail") },
+    { id: LINK_IDS[1], label: t("skip.main") },
+    { id: LINK_IDS[2], label: t("skip.library") },
+  ];
   return (
-    <nav aria-label="Skip links" className="contents">
-      {LINKS.map((l) => (
+    <nav aria-label={t("skip.label")} className="contents">
+      {links.map((l) => (
         <a
           key={l.id}
           href={`#${l.id}`}

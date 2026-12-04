@@ -1,0 +1,383 @@
+{
+  "context": {
+    "units": {
+      "thousand": "{{value}}k",
+      "million": "{{value}}M",
+      "bytes": "{{value}} B",
+      "kilobytes": "{{value}} KB",
+      "megabytes": "{{value}} MB",
+      "ms": "{{value}}ms"
+    },
+    "chunks_one": "{{count}} chunk",
+    "chunks_other": "{{count}} chunks",
+    "tokens_one": "{{count}} token",
+    "tokens_other": "{{count}} tokens",
+    "panel": {
+      "title": "Meeting Context",
+      "smartSearchActive": "Smart Search Active",
+      "loaded_one": "Loaded Context ({{count}} file)",
+      "loaded_other": "Loaded Context ({{count}} files)"
+    },
+    "instructions": {
+      "label": "Custom Instructions",
+      "chars_one": "{{count}} char",
+      "chars_other": "{{count}} chars",
+      "approxTokens_one": "~{{count}} token",
+      "approxTokens_other": "~{{count}} tokens",
+      "placeholder": "Add custom instructions for AI responses…"
+    },
+    "upload": {
+      "choose": "Choose files",
+      "adding": "Adding files",
+      "hint": "PDF, text, Markdown or Word. You can also drop them on this window.",
+      "aboutAdding": "adding files",
+      "filterName": "Context files",
+      "failed_one": "{{count}} couldn't be read",
+      "failed_other": "{{count}} couldn't be read",
+      "skipped_one": "{{count}} isn't a PDF, text, Markdown or Word file",
+      "skipped_other": "{{count}} aren't a PDF, text, Markdown or Word file",
+      "pair": "{{first}}, {{second}}",
+      "sentence": "{{text}}.",
+      "nothingAdded": "Nothing was added.",
+      "withHint": "{{summary}} {{hint}}",
+      "restartHint": "The library needs a restart. Quit NexQ from the tray menu, then open it again.",
+      "pdfHint": "The PDF reader stopped on this file. Export a fresh PDF or use a text file instead."
+    },
+    "rag": {
+      "approxTokensPerQuery": "~{{k}}k tokens/query",
+      "rebuild": "Rebuild",
+      "test": "Test",
+      "help": {
+        "rebuild": "Rebuild All. Reads every loaded file again and rebuilds the search index, which can take a while.",
+        "test": "Test Search. Ask a question and see which pieces of your documents the search finds and how the AI answers from them."
+      }
+    },
+    "resource": {
+      "approxTokens": "~{{amount}} tokens",
+      "badge": {
+        "new": "New",
+        "indexed": "Indexed",
+        "notIndexed": "Not Indexed"
+      },
+      "reindex": "Re-index file",
+      "reindexed": "Re-indexed \"{{name}}\"",
+      "reindexFailed": "Couldn't re-index file. Try removing and re-adding it",
+      "remove": "Remove file",
+      "confirmRemove": "Click again to confirm removal",
+      "help": {
+        "reindex": "Re-index file. Reads this file again and rebuilds its part of the search index.",
+        "remove": "Remove file. Takes this file out of the meeting context. Click twice to confirm."
+      }
+    },
+    "budget": {
+      "title": "Token Budget",
+      "used": "{{used}} / {{limit}} tokens used ({{percent}}%)",
+      "meter": "Token budget usage",
+      "segment": "{{label}}: ~{{tokens}} tokens",
+      "legend": "{{label}}: ~{{tokens}}"
+    },
+    "test": {
+      "title": "Test Knowledge Base",
+      "subtitle": "Search documents + get AI answer using your knowledge base",
+      "close": "Close (Esc)",
+      "searchModel": "Search model",
+      "llmModel": "LLM model",
+      "noModel": "no model",
+      "topK": "top-{{count}}",
+      "try": "Try:",
+      "templates": {
+        "background": {
+          "label": "Background",
+          "query": "What is the candidate's educational background?"
+        },
+        "experience": {
+          "label": "Experience",
+          "query": "What relevant work experience do they have?"
+        },
+        "skills": {
+          "label": "Skills",
+          "query": "What are their key technical skills?"
+        },
+        "strengths": {
+          "label": "Strengths",
+          "query": "What are their main strengths?"
+        },
+        "summary": {
+          "label": "Summary",
+          "query": "Give a brief summary of the uploaded documents"
+        }
+      },
+      "placeholder": "Ask a question about your documents…",
+      "ask": "Ask",
+      "searching": "Searching…",
+      "generating": "Generating…",
+      "help": {
+        "ask": "Ask. Searches your documents for the best matching pieces, then has the AI answer from them. Nothing is saved from this test."
+      },
+      "errorTitle": "Error",
+      "emptyHint": "Ask a question to search your documents and get an AI answer",
+      "searchingKnowledgeBase": "Searching knowledge base…",
+      "aiAnswer": "AI Answer",
+      "copyResponse": "Copy response",
+      "thinking": "Thinking…",
+      "noResults": "No results found",
+      "noResultsHint": "Try a different query or check that your documents are indexed",
+      "retrieved_one": "{{count}} chunk retrieved",
+      "retrieved_other": "{{count}} chunks retrieved",
+      "approxTokensTotal_one": "~{{count}} token",
+      "approxTokensTotal_other": "~{{count}} tokens",
+      "chunkNumber": "#{{index}}",
+      "chunkTokens": "~{{count}}t",
+      "copyChunk": "Copy chunk"
+    }
+  },
+  "memory": {
+    "kinds": {
+      "person": {
+        "singular": "Person",
+        "plural": "People"
+      },
+      "decision": {
+        "singular": "Decision",
+        "plural": "Decisions"
+      },
+      "open_item": {
+        "singular": "Open item",
+        "plural": "Open items"
+      },
+      "fact": {
+        "singular": "Fact",
+        "plural": "Facts"
+      },
+      "preference": {
+        "singular": "Preference",
+        "plural": "Preferences"
+      }
+    },
+    "unsupported": "Not found in the transcript",
+    "forgottenMeanwhile": "This was forgotten in the meantime, so it was not saved again.",
+    "form": {
+      "kind": "Kind",
+      "title": "Title",
+      "titlePlaceholder": "A short name, like Priya Shah or Budget cap",
+      "text": "What to remember",
+      "cancel": "Cancel",
+      "saving": "Saving",
+      "save": "Save",
+      "add": "Add"
+    },
+    "provenance": {
+      "addedByYou": "Added by you",
+      "theMeeting": "the meeting",
+      "from": "From {{title}}",
+      "fromAt": "From {{title}} · {{time}}"
+    },
+    "dialog": {
+      "addTitle": "Add to memory",
+      "editTitle": "Edit memory",
+      "forget": "Forget",
+      "edit": "Edit"
+    },
+    "suggestion": {
+      "reviewed": "Reviewed",
+      "reviewedFor": "Reviewed: {{title}}",
+      "dismiss": "Dismiss",
+      "edit": "Edit",
+      "save": "Save",
+      "couldntDismiss": "Couldn't dismiss it: {{error}}",
+      "couldntSave": "Couldn't save it: {{error}}",
+      "couldntSaveNamed": "Couldn't save {{title}}: {{error}}"
+    },
+    "row": {
+      "edit": "Edit",
+      "forget": "Forget",
+      "open": "{{title}}, {{kind}}",
+      "actions": "Actions for {{title}}"
+    },
+    "section": {
+      "title": "Memory",
+      "info": "What the AI should remember here: people, decisions, facts and preferences. Used in this workspace's answers, and nowhere else. After a meeting it can propose items; nothing is kept until you save it. Forgetting an item deletes it.",
+      "infoLabel": "memory",
+      "add": "Add to memory",
+      "reading": "Reading the meeting for things worth remembering",
+      "suggestFailed": "Couldn't get suggestions: {{error}}",
+      "suggestFailedHint": "Check the AI model in Settings, then try again from the meeting.",
+      "autoFailed": "Automatic suggestions after {{meeting}} did not work",
+      "autoFailedAbout": "the failed automatic suggestions",
+      "autoFailedInfo": "NexQ suggests memory items by itself after a meeting when suggesting after meetings is on. The last try failed for the reason shown, and nothing was added. You can still ask for suggestions from the meeting yourself. This note goes away when a later automatic try works.",
+      "autoFailedDismissHelp": "Hides this note. It comes back only if another automatic try fails.",
+      "dismiss": "Dismiss",
+      "none": "Nothing new to remember was found in that meeting.",
+      "suggestions": "Suggestions",
+      "suggestionCount_one": "{{count}} suggestion",
+      "suggestionCount_other": "{{count}} suggestions",
+      "suggestionCountFrom_one": "{{count}} suggestion from {{meeting}}",
+      "suggestionCountFrom_other": "{{count}} suggestions from {{meeting}}",
+      "saveAllReviewed": "Save all reviewed",
+      "saveAllReviewedCount": "Save all reviewed ({{count}})",
+      "loadFailed": "Couldn't load memory: {{error}}",
+      "empty": "Nothing remembered yet.",
+      "listLabel": "Memory items",
+      "listNoun": "memory items",
+      "suggestAfterMeetings": "Suggest after meetings",
+      "aboutSuggesting": "suggesting after meetings",
+      "suggestingInfo": "After a meeting here, its transcript goes to {{model}} in up to 4 calls (a very long meeting keeps its start and end). It proposes up to 8 items. Nothing is kept until you save it.",
+      "model": "Model",
+      "modelFor": "Model for suggestions: {{model}}",
+      "changeFailed": "Couldn't change it: {{error}}",
+      "forgetFailed": "Couldn't forget it: {{error}}",
+      "forgetTitle": "Forget {{title}}?",
+      "forgetBody": "It is deleted from this workspace's memory and the AI stops using it.",
+      "forgetConfirm": "Forget",
+      "forgetKeep": "Keep",
+      "showAllTitle": "Memory",
+      "showAllNoun": "memory"
+    },
+    "model": {
+      "dialogTitle": "Model for memory suggestions",
+      "dialogDescription": "Used for this and every later suggestion.",
+      "readFailed": "Couldn't read the model for memory suggestions.",
+      "saveFailed": "Couldn't save the model. Try again."
+    },
+    "suggestFromMeeting": {
+      "button": "Suggest from this meeting",
+      "reading": "Reading the meeting",
+      "fileFirst": "File this meeting in a workspace first.",
+      "model": "Model",
+      "modelFor": "Model for suggestions: {{model}}",
+      "waiting_one": "{{count}} suggestion waiting in this workspace's memory",
+      "waiting_other": "{{count}} suggestions waiting in this workspace's memory",
+      "nothingNew": "Nothing new to remember was found in this meeting",
+      "failed": "Couldn't get suggestions: {{error}}",
+      "help": "Reads this meeting with your AI model and suggests facts to remember in this workspace. They wait in its Memory until you save or dismiss them. If the meeting is kept out of AI, NexQ asks first.",
+      "modelHelp": "Choose the AI model that reads meetings for memory suggestions."
+    }
+  },
+  "voiceprint": {
+    "units": {
+      "thousand": "{{value}}k",
+      "million": "{{value}}M"
+    },
+    "layers": {
+      "instructions": "Instructions and memory",
+      "meetings": "Meetings",
+      "documents": "Documents",
+      "folders": "Folders",
+      "conversation": "Conversation",
+      "tools": "Tools",
+      "transcripts": "Meeting transcripts",
+      "meetingSummary": "Meeting summary",
+      "summaries": "Meeting summaries",
+      "list": "Meeting list"
+    },
+    "legend": {
+      "none": "none",
+      "searchedAll": "searched when you ask · {{available}} in all",
+      "searchedIndexed": "{{available}} indexed",
+      "readIndexed": "{{available}} indexed · read by the agent",
+      "sentSearchedAll": "{{sent}} sent · searched when you ask · {{available}} in all",
+      "sentSearchedIndexed": "{{sent}} sent · {{available}} indexed",
+      "groupSent": "Always sent",
+      "groupSearched": "Searched when you ask",
+      "groupSentHelp": "Goes to the AI with every question: the instructions, saved memory, pinned items, small notes and files, the conversation so far and, when the workspace does not all fit, the summary of each of the 10 newest meetings and of older meetings that match the question (a meeting without a summary sends a short extract of its transcript). When everything fits the token budget, all of it is sent whole, transcripts included. All of this counts toward the token budget.",
+      "groupSentHelp_agent": "Goes to the agent with every question: the instructions, saved memory, pinned items, small notes and files, the conversation so far and the list of your meetings. When everything fits the token budget, all of it is sent whole, transcripts included. All of this counts toward the token budget.",
+      "groupSearchedHelp": "When the workspace does not all fit, matching passages (short parts) of meeting transcripts, folders and larger notes and files are found for each question, and only those are sent. The dotted boxes show what there is to find; they use none of the token budget until something is found. A tool is used only when the AI needs it.",
+      "groupSearchedHelp_agent": "The agent finds these itself. It reads the full meeting transcripts and the files of your folders when your question needs them, and uses a tool only when it needs it. The dotted boxes show what there is to read; they use none of the token budget.",
+      "groupSearchedHelp_tools": "When the workspace does not all fit, matching passages (short parts) of meeting transcripts, folders and larger notes and files are found for each question. The model can also ask for more while it answers: search, list meetings, read whole transcripts and files. What it reads is added within the token budget and shown under the answer. A tool is used only when the AI needs it.",
+      "transcriptsHelp": "After the summaries, the transcripts are searched for words from your question (a keyword search on this PC, no AI), and only the matching passages, which are short parts, are sent. Until something matches, they use none of the space. When everything fits, whole transcripts are sent instead. The number is how much text is indexed.",
+      "transcriptsHelp_agent": "The agent reads whole transcripts itself, from files NexQ prepares for this chat, and only when your question needs them. Until then they use none of the space. The number is how much text is indexed.",
+      "transcriptsHelp_tools": "After the summaries, the transcripts are searched for words from your question (a keyword search on this PC, no AI), and only the matching passages are sent. The model can also ask for a search or a whole transcript while it answers; what it reads is added under the answer, within the token budget. The number is how much text is indexed.",
+      "poolMeetings_one": "{{count}} meeting",
+      "poolMeetings_other": "{{count}} meetings",
+      "poolFolders_one": "{{count}} folder",
+      "poolFolders_other": "{{count}} folders",
+      "poolTools_one": "{{count}} tool",
+      "poolTools_other": "{{count}} tools",
+      "summariesSize": "{{count}} · {{tokens}}",
+      "summariesHelp": "When everything fits, all of it is sent whole. When it does not, every question carries the instructions, memory, pinned items, small notes and the summary of each of your 10 newest meetings, plus the summary of any older meeting whose transcript contains words from your question (a keyword search on this PC, no AI). A meeting without a summary sends a short extract of its transcript instead: its title, date, key terms and a few lines. Summaries take at most 30% of the space left. Pin a meeting to send its whole transcript, leave it out to skip it in this chat, or mark it private so it is never sent to AI on its own.",
+      "listHelp": "The subscription agent starts from this list: every meeting with its file, date, length and a line of its summary. It opens the full transcripts itself when your question needs them, so they use none of the token budget until then. Pin a meeting to send its whole transcript, leave it out to skip it in this chat, or mark it private so it is never sent to AI on its own."
+    },
+    "context": {
+      "label": "What the answer saw",
+      "describeGroup": "{{what}}, {{tokens}} tokens",
+      "describeItem": "{{layer}}: {{title}}, {{tokens}} tokens, relevance {{percent}} percent",
+      "describeItemPinned": "{{layer}}: {{title}}, {{tokens}} tokens, relevance {{percent}} percent, pinned",
+      "summary": "Using {{used}} of {{budget}} tokens",
+      "summaryEstimate": "About {{used}} of {{budget}} tokens (estimate)",
+      "estimateLabel": "Estimate",
+      "estimateHelp": "A first estimate from what the workspace holds, shown until the real numbers arrive. It leaves out meeting summaries and transcripts and the question itself, so the real count can be higher.",
+      "windowOnly": "Model window {{window}}",
+      "windowCut_one": "Model window {{window}}, {{count}} found but cut",
+      "windowCut_other": "Model window {{window}}, {{count}} found but cut",
+      "viewAsGraph": "View as graph",
+      "viewAsList": "View as list",
+      "graphLabel": "Context graph, one bar per item. Use the left and right arrow keys.",
+      "hintTip": "{{layer}}: searched when you ask, {{tokens}} tokens in scope",
+      "hintTip_agent": "{{layer}}: read by the agent itself, {{tokens}} tokens in scope",
+      "nothingYet": "Nothing in the context yet",
+      "nothingYetDot": "Nothing in the context yet.",
+      "listCaption": "Every item the answer saw or left out",
+      "colItem": "Item",
+      "colLayer": "Layer",
+      "colTokens": "Tokens",
+      "colRelevance": "Relevance",
+      "colState": "State",
+      "included": "Included",
+      "cut": "Cut",
+      "includedPinned": "Included, pinned",
+      "cutPinned": "Cut, pinned",
+      "searchedLabel": "Searched when you ask",
+      "searchedAll": "{{layer}}: searched when you ask, {{tokens}} tokens in all",
+      "searchedIndexed": "{{layer}}: searched when you ask, {{tokens}} tokens indexed",
+      "searchedIndexed_agent": "{{layer}}: read by the agent itself, {{tokens}} tokens indexed",
+      "hintTipPool": "{{layer}}: searched when you ask, {{pool}}",
+      "hintTipPool_agent": "{{layer}}: read by the agent itself, {{pool}}",
+      "searchedPool": "{{layer}}: searched when you ask, {{pool}}",
+      "searchedPool_agent": "{{layer}}: read by the agent itself, {{pool}}",
+      "viewAsListHelp": "Shows every item as a list instead of the graph.",
+      "viewAsGraphHelp": "Goes back to the graph.",
+      "nouns": {
+        "meetings_one": "{{count}} meeting",
+        "meetings_other": "{{count}} meetings",
+        "documents_one": "{{count}} document",
+        "documents_other": "{{count}} documents",
+        "files_one": "{{count}} folder file",
+        "files_other": "{{count}} folder files",
+        "instructionItems_one": "{{count}} instruction or memory item",
+        "instructionItems_other": "{{count}} instruction and memory items",
+        "items_one": "{{count}} item",
+        "items_other": "{{count}} items",
+        "meetingSummaries_one": "{{count}} meeting summary",
+        "meetingSummaries_other": "{{count}} meeting summaries"
+      },
+      "privateLine_one": "{{count}} meeting kept out of AI",
+      "privateLine_other": "{{count}} meetings kept out of AI",
+      "privateHelp": "A meeting marked private is never sent to AI on its own. If you start something that needs AI, NexQ asks first. Workspace chats and automatic summaries never use it. You can still find it with the search on this PC. Turn it off on the meeting's own page.",
+      "whyMatched": "matches your question",
+      "whyRecent": "one of the 10 newest"
+    },
+    "meetings": {
+      "groupLabel_one": "{{count}} meeting, oldest to newest. Use the left and right arrow keys.",
+      "groupLabel_other": "{{count}} meetings, oldest to newest. Use the left and right arrow keys.",
+      "barLabel": "{{title}}, {{date}}, {{length}}",
+      "barTip": "{{date}}, {{length}}",
+      "lengthUnknown": "length unknown",
+      "underMinute": "under a minute",
+      "minutes": "{{count}} min",
+      "hours": "{{hours}} h",
+      "hoursMinutes": "{{hours}} h {{minutes}} min"
+    },
+    "layerHelp": {
+      "instructions": "The workspace instructions and the memory NexQ has saved for it. Sent with every question.",
+      "documents": "Notes you wrote or pasted and files you attached. Small ones are sent whole with every question; larger ones are searched, like folders.",
+      "conversation": "The messages of this chat. Empty until you ask the first question; later turns are sent as they are, and older ones are condensed.",
+      "meetings": "Meetings of this workspace. When everything fits, whole transcripts are sent. Otherwise every question carries the summary of the 10 newest meetings and of older ones that match (a short extract of the transcript for a meeting without a summary), and matching passages of the transcripts are added. Meetings marked private are never sent.",
+      "meetings_agent": "Meetings of this workspace. The agent starts from a list of them with their dates and a line of summary, and opens the full transcripts itself when your question needs them. Meetings marked private are never sent.",
+      "meetings_tools": "Meetings of this workspace. When everything fits, whole transcripts are sent. Otherwise every question carries the summary of the 10 newest meetings and of older ones that match, with matching passages of the transcripts, and the model can ask for more while it answers. Meetings marked private are never sent.",
+      "folders": "Folders on your PC, indexed so they can be searched. When everything fits they are sent whole; otherwise they are searched for each question and only the passages that match are sent.",
+      "folders_agent": "Folders on your PC. The agent searches and reads their files itself when your question needs them.",
+      "folders_tools": "Folders on your PC, indexed so they can be searched. When everything fits they are sent whole; otherwise matching passages are sent and the model can ask to open a file while it answers.",
+      "tools": "Connected tools, such as MCP servers. The AI uses one only when a question needs it; a tool adds nothing to the context until then."
+    }
+  }
+}

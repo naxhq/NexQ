@@ -5,7 +5,8 @@ import { setPartyLanguage, startCapturePerParty, stopCapture } from "../lib/ipc"
 import type { MeetingAudioConfig } from "../lib/types";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
-import { autoDetectProblem } from "../lib/sttLanguages";
+import { BackendError } from "../lib/backendMessage";
+import { setLanguage } from "../i18n";
 import { useAudioConfigSync } from "./useAudioConfigSync";
 
 vi.mock("../lib/ipc", async (importOriginal) => ({
@@ -19,8 +20,12 @@ vi.mock("@tauri-apps/api/event", async (importOriginal) => ({
   emit: vi.fn(async () => {}),
 }));
 
-// What Rust sends back for a refused swap, built the way the settings screens word it.
-const REFUSAL = autoDetectProblem({ provider: "azure_speech" }, {}, "You")!;
+// What Rust sends back for a refused swap: a code and the side (the text is only its English fallback).
+const REFUSAL = new BackendError({
+  code: "stt.autoDetect.refused",
+  params: { name: "Azure Speech", side: "You" },
+  message: "Auto-detect doesn't work with Azure Speech, used for You. Choose Deepgram Nova-3 for that side, or pick a language.",
+});
 
 const config: MeetingAudioConfig = {
   you: { role: "You", device_id: "default", is_input_device: true, stt_provider: "deepgram" },
@@ -230,9 +235,12 @@ it("falls back to the whole capture when the one-side restart fails, or does not
 
 it("keeps the running config when Rust refuses Auto-detect for the side", async () => {
   vi.mocked(setPartyLanguage).mockRejectedValueOnce(REFUSAL);
+  // The side the refusal names runs on Azure Speech, which can't detect the language.
+  const onAzure = { ...config, you: { ...config.you, stt_provider: "azure_speech" as const } };
+  useConfigStore.setState({ meetingAudioConfig: onAzure });
   renderHook(() => useAudioConfigSync());
 
-  await change({ ...config, you: { ...config.you, language: "auto" } });
+  await change({ ...onAzure, you: { ...onAzure.you, language: "auto" } });
   expect(setPartyLanguage).toHaveBeenCalledTimes(1);
   expect(startCapturePerParty).not.toHaveBeenCalled(); // a full swap would only be refused again
   expect(emit).toHaveBeenCalledWith(
@@ -241,7 +249,7 @@ it("keeps the running config when Rust refuses Auto-detect for the side", async 
   );
 
   // Back to what is still running: nothing to restart.
-  await change(config);
+  await change(onAzure);
   expect(setPartyLanguage).toHaveBeenCalledTimes(1);
   expect(startCapturePerParty).not.toHaveBeenCalled();
 });
@@ -256,4 +264,47 @@ it("restarts the whole capture after a failed swap, since what runs is unknown",
   await change(spanishThem);
   expect(setPartyLanguage).not.toHaveBeenCalled();
   expect(startCapturePerParty).toHaveBeenCalledTimes(2);
+});
+
+// Rust's refusal is English; the toast is built again from the catalog, once, in the UI language.
+it.each([
+  ["de", "Die automatische Erkennung funktioniert nicht mit Azure Speech (verwendet für „Ich“). Ihr Meeting behält die aktuelle Einrichtung."],
+  ["ja", "Azure Speechでは自動検出を使用できません（自分用）。会議は現在の設定のまま続行します。"],
+])("words a refused switch in %s, without the English text Rust sent", async (language, expected) => {
+  await setLanguage(language);
+  try {
+    vi.mocked(startCapturePerParty).mockRejectedValueOnce(REFUSAL);
+    renderHook(() => useAudioConfigSync());
+
+    await change(changed);
+    expect(emit).toHaveBeenCalledWith("capture_warning", expected);
+    expect(vi.mocked(emit).mock.calls.flat().join(" ")).not.toContain("Auto-detect doesn't work");
+  } finally {
+    await setLanguage("en");
+  }
+});
+
+it("words a refusal for both sides, in the order Rust gave them, each with its own provider", async () => {
+  await setLanguage("de");
+  try {
+    const both: MeetingAudioConfig = {
+      ...changed,
+      them: { ...changed.them, stt_provider: "web_speech" },
+    };
+    const rust = new BackendError({
+      code: "stt.autoDetect.refusedBoth",
+      params: { side: "You", otherSide: "Them" },
+      message: "Auto-detect doesn't work with the speech-to-text providers chosen for You and Them.",
+    });
+    vi.mocked(startCapturePerParty).mockRejectedValueOnce(rust);
+    renderHook(() => useAudioConfigSync());
+
+    await change(both);
+    expect(emit).toHaveBeenCalledWith(
+      "capture_warning",
+      "Die automatische Erkennung funktioniert nicht mit Azure Speech (verwendet für „Ich“). Die automatische Erkennung funktioniert nicht mit Web Speech (verwendet für „Andere“). Ihr Meeting behält die aktuelle Einrichtung.",
+    );
+  } finally {
+    await setLanguage("en");
+  }
 });

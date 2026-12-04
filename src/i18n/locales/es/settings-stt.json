@@ -1,0 +1,453 @@
+{
+  "setup": {
+    "title": "Requiere configuración.",
+    "body": "Descarga el modelo o elige un proveedor. Una reunión no empezará hasta que cada lado pueda funcionar.",
+    "item": "{{side}} ({{provider}}): {{issue}}",
+    "side": {
+      "you": "Tú",
+      "them": "Otros",
+      "room": "Sala"
+    },
+    "reason": {
+      "model": "Modelo no descargado",
+      "microphone_only": "Solo escucha un micrófono",
+      "shared_microphone": "Ambos lados no pueden compartir un mismo motor de micrófono"
+    }
+  },
+  "provider": {
+    "title": "Motor de reconocimiento de voz",
+    "description": "El motor que te escucha. La otra parte elige su motor en Audio y dispositivos.",
+    "groups": {
+      "device": {
+        "label": "En este equipo",
+        "note": "Gratis · Sin conexión tras la descarga",
+        "help": "Estos motores se ejecutan en este PC, así que tu audio nunca sale de él. Descargas un modelo una vez y luego funcionan sin internet."
+      },
+      "builtin": {
+        "label": "Integrados",
+        "note": "Gratis · Sin clave · El audio va a internet",
+        "help": "Vienen con tu sistema y no necesitan clave, pero envían el audio de tu micrófono a internet. Nunca oyen a la otra parte."
+      },
+      "cloud": {
+        "label": "Nube",
+        "note": "Requiere clave de API",
+        "help": "Estos envían tu audio a la empresa que los ofrece y necesitan una clave de API. Suelen ser los más precisos y los factura esa empresa."
+      }
+    },
+    "badge": {
+      "ready": "Listo",
+      "noKey": "Sin clave",
+      "noModel": "Sin modelo",
+      "notTested": "Sin probar"
+    },
+    "web_speech": {
+      "description": "Voz del navegador, solo tu micrófono",
+      "help": "Usa el reconocimiento de voz integrado en el motor del navegador, solo para tu micrófono. Gratis y sin nada que configurar, pero el audio va a internet."
+    },
+    "windows_native": {
+      "description": "Voz en línea de Microsoft, solo tu micrófono",
+      "help": "Usa el reconocimiento de voz de Windows, solo para tu micrófono. Gratis y sin clave, pero el audio va a internet."
+    },
+    "sherpa_onnx": {
+      "description": "Streaming local, sin conexión, gratis",
+      "help": "Modelos de streaming pequeños que se ejecutan en este PC, así que el audio se queda aquí. Rápidos y gratis, pero antes tienes que descargar un modelo."
+    },
+    "ort_streaming": {
+      "description": "Streaming local, sin conexión, gratis",
+      "help": "Modelos de streaming que se ejecutan en este PC con ONNX Runtime. Gratis y sin conexión una vez descargado un modelo."
+    },
+    "whisper_cpp": {
+      "description": "Puede ir retrasado en la mayoría de los PC. Parakeet es más rápido para el modo en vivo.",
+      "help": "Los modelos Whisper de OpenAI ejecutándose en este PC. Precisos, pero los modelos más grandes pueden ir por detrás de una reunión en vivo en la mayoría de los PC."
+    },
+    "parakeet_tdt": {
+      "description": "La mejor precisión, sin conexión, multilingüe",
+      "help": "El modelo Parakeet de NVIDIA ejecutándose en este PC. La opción local más precisa y rápida, y necesita una descarga."
+    },
+    "deepgram": {
+      "description": "Streaming en tiempo real, la mejor calidad",
+      "help": "Envía tu audio a Deepgram y recibe las palabras mientras la gente habla. La mejor calidad en vivo de aquí, pero necesita una clave de API y se factura por minuto."
+    },
+    "whisper_api": {
+      "description": "OpenAI o tu propio servidor compatible",
+      "help": "Envía el audio en trozos cortos a OpenAI o a un servidor tuyo que funcione igual. OpenAI necesita una clave; tu propio servidor puede no necesitar ninguna."
+    },
+    "azure_speech": {
+      "description": "Azure Cognitive Services",
+      "help": "El servicio Azure Speech de Microsoft. Necesita una clave y la región de tu recurso de Speech."
+    },
+    "azure_mai_streaming": {
+      "description": "MAI-Transcribe-2-Streaming · Versión preliminar pública",
+      "help": "El modelo de streaming MAI-Transcribe-2 de Microsoft, en versión preliminar pública. Necesita la clave y la región de un recurso de Speech, y no puede distinguir hablantes."
+    },
+    "groq_whisper": {
+      "description": "Inferencia de Whisper ultrarrápida",
+      "help": "Whisper en los servidores rápidos de Groq, enviado en lotes cortos. Barato y preciso, pero las palabras aparecen con unos segundos de retraso."
+    },
+    "cartesia": {
+      "description": "Streaming Ink-2 con detección de turnos",
+      "help": "El modelo de streaming Ink-2 de Cartesia, que además detecta cuándo termina de hablar alguien. Necesita una clave y cubre inglés, francés, hindi, japonés y español."
+    },
+    "gigaam": {
+      "description": "Ruso e inglés, en vivo, sin conexión",
+      "help": "Un modelo de streaming para ruso e inglés que se ejecuta en este PC, así que el audio se queda aquí y las palabras aparecen mientras se habla. Gratis, pero antes tienes que descargar el modelo (unos 250 MB)."
+    }
+  },
+  "models": {
+    "title": "Modelos de {{provider}}",
+    "description": "Descarga un modelo y luego haz clic en Activar para habilitar este proveedor."
+  },
+  "whisperApi": {
+    "title": "Servidor",
+    "endpoint": {
+      "label": "Punto de conexión",
+      "description": "Cualquier servidor de transcripción compatible con OpenAI, por ejemplo un servidor local de faster-whisper. Déjalo vacío para OpenAI.",
+      "help": "Adónde se envía tu audio. Déjalo vacío para usar OpenAI; un servidor de tu propia red mantiene el audio fuera de internet.",
+      "default": "https://api.openai.com/v1",
+      "placeholder": "https://api.openai.com/v1"
+    },
+    "model": {
+      "label": "Modelo",
+      "description": "El nombre del modelo que espera tu servidor. Déjalo vacío para whisper-1.",
+      "help": "Qué modelo debe usar el servidor. Los servidores difieren, así que usa el nombre que indique el tuyo; OpenAI usa whisper-1.",
+      "default": "whisper-1",
+      "placeholder": "whisper-1"
+    },
+    "endpointError": "El punto de conexión debe empezar por http:// o https:// (por ejemplo http://127.0.0.1:8000/v1)",
+    "needKey": "Escribe tu clave de API de OpenAI o establece un punto de conexión para tu propio servidor.",
+    "insecure": "Este punto de conexión usa http:// en otra máquina, así que la clave se envía sin cifrar."
+  },
+  "apiKey": {
+    "label": "Clave de API",
+    "labelOptional": "Clave de API de este servidor (opcional)",
+    "help": "Tu clave de este proveedor. Se guarda en el Administrador de credenciales de Windows de este PC, y Guardar y probar la comprueba antes de guardarla.",
+    "helpOptional": "Solo hace falta si tu servidor la pide. Se guarda en el Administrador de credenciales de Windows de este PC.",
+    "default": "Sin establecer",
+    "show": "Mostrar clave de API",
+    "hide": "Ocultar clave de API",
+    "showHelp": "Muestra u oculta la clave mientras la escribes.",
+    "saveTest": "Guardar y probar",
+    "saveTestHelp": "Comprueba la clave con el proveedor y la guarda solo si la comprobación se supera.",
+    "clear": "Borrar",
+    "clearHelp": "Elimina la clave guardada de este PC.",
+    "placeholder": {
+      "loading": "Comprobando las credenciales guardadas…",
+      "mai": "Vuelve a escribir la clave de API para probar la región actualizada",
+      "stored": "Clave guardada. Escribe para reemplazarla",
+      "optional": "Opcional para servidores locales",
+      "enter": "Escribe la clave de API de {{provider}}"
+    },
+    "status": {
+      "loading": "Comprobando las credenciales guardadas…",
+      "testing": "Probando la conexión…",
+      "maiStored": "Clave de API configurada y guardada de forma segura",
+      "storedUntested": "Clave de API guardada de forma segura",
+      "verified": "Clave de API verificada y guardada de forma segura",
+      "maiReenter": "Vuelve a escribir la clave de API guardada para probar la región actualizada. Las credenciales existentes se siguen usando hasta que la prueba tenga éxito.",
+      "enterThenTest": "Escribe tu clave y haz clic en Guardar y probar",
+      "testEndpoint": "Haz clic en Guardar y probar para comprobar el punto de conexión"
+    },
+    "messages": {
+      "keptCreds": "Error de conexión: se conservaron las credenciales existentes",
+      "notSavedCreds": "Error de conexión: no se guardaron las credenciales",
+      "success": "Conexión correcta: el proveedor está listo",
+      "keyNotSaved": "Error de conexión: no se guardó la clave",
+      "testFailed": "Error en la prueba: {{error}}",
+      "successDot": "Conexión correcta. El proveedor está listo.",
+      "connectionFailed": "Error de conexión",
+      "chooseRegion": "Elige una región del recurso de Speech antes de probar."
+    }
+  },
+  "region": {
+    "labelMai": "Región del recurso de Speech",
+    "labelAzure": "Región de Azure",
+    "helpMai": "La región de Azure donde se creó tu recurso de Speech. Una región incorrecta hace fallar la prueba de conexión.",
+    "helpAzure": "La región de Azure de tu recurso de Speech, como eastus o westeurope. Una región incorrecta hace fallar la conexión.",
+    "defaultMai": "Centro de Suecia (swedencentral)",
+    "defaultAzure": "eastus",
+    "descriptionMai": "Elige la región donde se creó tu recurso de Speech. La clave de API y la región se guardan solo después de que la prueba de conexión tenga éxito.",
+    "descriptionAzure": "Región de Azure de tu recurso de Speech Services (p. ej., eastus, westeurope, southeastasia)",
+    "placeholder": "eastus",
+    "option": "{{label}} ({{value}})",
+    "swedencentral": "Centro de Suecia",
+    "centralus": "Centro de EE. UU.",
+    "eastus2": "Este de EE. UU. 2",
+    "southeastasia": "Sudeste asiático"
+  },
+  "mai": {
+    "title": "Azure MAI Streaming",
+    "preview": "Versión preliminar pública",
+    "model": "Modelo",
+    "resource": "Recurso necesario",
+    "resourceValue": "Recurso de Speech",
+    "note": "La detección automática usa el modo multilingüe predeterminado de Microsoft. Elige un idioma concreto más abajo para enviarlo de forma explícita. No se admite la distinción de hablantes.",
+    "guide": {
+      "label": "Guía de configuración",
+      "description": "Los pasos de Microsoft para crear un recurso de Speech.",
+      "help": "Abre en tu navegador la guía de Microsoft sobre este modelo.",
+      "open": "Guía oficial de Microsoft"
+    }
+  },
+  "language": {
+    "label": "Idioma de transcripción",
+    "help": "El idioma que habla la gente. Ambos lados lo usan salvo que uno tenga el suyo en Audio y dispositivos. La detección automática solo funciona con algunos motores.",
+    "ownNote": "{{side}}: {{language}}, establecido en Audio y dispositivos.",
+    "themSet": "Otros (establecido en Audio y dispositivos)",
+    "roomSet": "Sala (establecido en Audio y dispositivos)",
+    "autoMai": "MAI-Transcribe-2-Streaming usa de forma predeterminada el modo multilingüe con detección automática del idioma.",
+    "autoNova3": "Nova-3 puede transcribir varios idiomas dentro de la misma frase.",
+    "autoOther": "Para voz que cambia de idioma en mitad de una frase, usa Deepgram Nova-3.",
+    "cartesia": "Cartesia detecta por sí solo inglés, francés, hindi, japonés y español."
+  },
+  "connection": {
+    "title": "Conexión",
+    "label": "Probar conexión",
+    "description": "Comprueba que este motor está listo para escuchar.",
+    "help": "Comprueba que el motor puede iniciarse y, en los motores locales, que hay un modelo descargado. No cambia ningún ajuste.",
+    "button": "Probar conexión",
+    "testing": "Probando…",
+    "noModel": "No hay ningún modelo descargado. Descarga primero un modelo más abajo.",
+    "readyModels_one": "Listo: {{count}} modelo disponible",
+    "readyModels_many": "Listo: {{count}} de modelos disponibles",
+    "readyModels_other": "Listo: {{count}} modelos disponibles",
+    "ready": "Listo",
+    "failed": "Error de conexión"
+  },
+  "pause": {
+    "label": "Duración de la pausa para línea nueva",
+    "description": "Empieza una línea de transcripción nueva cuando no se oyen palabras durante este tiempo. Se aplica a todos los proveedores de STT.",
+    "help": "Los valores bajos crean más líneas y más cortas; los altos crean párrafos más largos. Es igual para todos los motores.",
+    "default": "3.0 s",
+    "short": "0.5 s (más líneas)",
+    "long": "5.0 s (párrafos más largos)",
+    "seconds": "{{value}} s"
+  },
+  "dualPass": {
+    "title": "Ajuste de la transcripción",
+    "description": "Doble pasada: una pasada rápida muestra las palabras al instante y luego una pasada de corrección las afina. Los cambios se aplican al instante.",
+    "fast": {
+      "label": "Intervalo de la pasada rápida",
+      "description": "Más corto = palabras más rápidas pero menos precisas",
+      "help": "Con qué frecuencia muestra palabras nuevas la pasada rápida. Más corto muestra las palabras antes, pero son menos precisas hasta que la pasada de corrección las asienta.",
+      "default": "1.0 s"
+    },
+    "correction": {
+      "label": "Intervalo de corrección",
+      "description": "Más largo = más contexto para la corrección",
+      "help": "Cuánta voz analiza de una vez la pasada de corrección. Más largo le da más contexto y mejor texto, pero las correcciones llegan más tarde.",
+      "default": "3.0 s"
+    },
+    "pause": {
+      "label": "Pausa para línea nueva",
+      "description": "Silencio antes de empezar una línea de transcripción nueva",
+      "help": "Cuánto tiempo debe guardar silencio la gente antes de que las siguientes palabras empiecen una línea nueva, solo para Whisper.cpp.",
+      "default": "1.5 s"
+    },
+    "seconds": "{{value}} s"
+  },
+  "deepgram": {
+    "title": "Configuración de Deepgram",
+    "custom": "Personalizado",
+    "perMin": "${{price}}/min",
+    "preset": {
+      "label": "Ajuste predefinido",
+      "help": "Aplica una combinación ya preparada de los ajustes de abajo. Si cambias alguno después, se muestra Personalizado.",
+      "default": "Predeterminado",
+      "custom": "Tu propia combinación de los ajustes de abajo."
+    },
+    "model": {
+      "label": "Modelo",
+      "help": "Qué modelo de Deepgram te transcribe. Los modelos más nuevos son más precisos y algunos cuestan un poco más; los modelos Flux además detectan cuándo termina de hablar alguien.",
+      "default": "Nova 3",
+      "option": "{{description}} · {{price}}",
+      "desc": {
+        "nova-3": "La mejor precisión, el modelo más reciente",
+        "flux-general-en": "Sabe cuándo termina de hablar alguien, así que la Respuesta automática responde al instante (inglés)",
+        "flux-general-multi": "Detección de turnos en 10 idiomas",
+        "nova-2": "Gran precisión, muy usado",
+        "nova": "Generación anterior",
+        "enhanced": "Alta precisión, conservador",
+        "base": "El más rápido y económico",
+        "whisper-large": "OpenAI Whisper large",
+        "whisper-medium": "OpenAI Whisper medium",
+        "whisper-small": "OpenAI Whisper small",
+        "whisper-tiny": "El Whisper más pequeño y rápido",
+        "whisper-base": "OpenAI Whisper base"
+      }
+    },
+    "flux": {
+      "main": "Flux avisa a NexQ de cuándo ha terminado cada hablante, así que la Respuesta automática responde de inmediato en lugar de esperar 1.5 s, y puede empezar ante un final probable.",
+      "caveat": "No distingue hablantes. NexQ le envía silencio en streaming, así que el tiempo en silencio cuenta para el uso de Deepgram. El tiempo silenciado no: silenciar cierra el flujo."
+    },
+    "smartFormat": {
+      "label": "Formato inteligente",
+      "description": "Da formato a fechas, horas y números, y agrega saltos de párrafo",
+      "help": "Ordena la transcripción: fechas, horas, números y párrafos. Se lee mejor y puede agregar un pequeño retraso.",
+      "default": "Desactivado"
+    },
+    "interim": {
+      "label": "Resultados provisionales",
+      "description": "Muestra transcripciones parciales mientras hablas (da sensación de menor latencia)",
+      "help": "Muestra las palabras mientras alguien sigue hablando y luego las asienta. Desactívalo para ver solo las frases terminadas.",
+      "default": "Activado"
+    },
+    "punctuate": {
+      "label": "Puntuación",
+      "description": "Agrega puntuación y mayúsculas a la transcripción",
+      "help": "Agrega puntuación y letras mayúsculas. Desactívalo para obtener palabras sin más, que aparecen un poco antes.",
+      "default": "Activado"
+    },
+    "vad": {
+      "label": "Eventos de VAD",
+      "description": "Emite eventos cuando empieza o termina la voz (mejora la detección del final de frase)",
+      "help": "Permite que Deepgram avise a NexQ de cuándo empieza y termina la voz, lo que ayuda a encontrar el final de una frase.",
+      "default": "Activado"
+    },
+    "endpointing": {
+      "label": "Final de frase (endpointing)",
+      "description": "Cuánto dura una pausa que termina una frase",
+      "help": "Cuánto silencio espera Deepgram antes de tratar las palabras como una frase terminada. Más corto responde antes, pero puede cortar a la gente a mitad de una idea.",
+      "default": "Activado, 300 ms",
+      "off": "Desactivado, se usa el final de frase predeterminado del servidor",
+      "threshold": {
+        "label": "Umbral de silencio",
+        "description": "Devuelve la transcripción cuando se detecta este tiempo de silencio. De 10 a 999 ms da los mejores resultados.",
+        "help": "La duración de pausa que termina una frase. Más bajo es más rápido y puede partir frases; más alto espera más y las mantiene enteras.",
+        "default": "300 ms",
+        "fast": "10 ms (rápido)",
+        "slow": "2000 ms (lento)",
+        "ms": "{{value}} ms"
+      }
+    },
+    "advanced": {
+      "show": "Configuración avanzada",
+      "help": "Muestra u oculta las opciones de Deepgram que rara vez hacen falta."
+    },
+    "numerals": {
+      "label": "Numerales",
+      "description": "Convierte los números hablados en dígitos (\"novecientos\" → \"900\")",
+      "help": "Escribe los números hablados como dígitos, así \"novecientos\" pasa a ser 900. Bueno para cifras y fechas, menos natural para palabras cotidianas como \"uno\".",
+      "default": "Desactivado"
+    },
+    "profanity": {
+      "label": "Filtro de palabras soeces",
+      "description": "Quita las palabras soeces de la transcripción",
+      "help": "Oculta las palabrotas de la transcripción. Actívalo si el texto se comparte o se muestra a otras personas.",
+      "default": "Desactivado"
+    },
+    "dictation": {
+      "label": "Dictado",
+      "description": "Da formato a los comandos de puntuación hablados (\"punto\" → \".\")",
+      "help": "Convierte la puntuación hablada, como \"coma\", en el propio signo. Déjalo desactivado salvo que dictes así.",
+      "default": "Desactivado"
+    },
+    "presets": {
+      "default": {
+        "label": "Predeterminado",
+        "description": "Ajustes equilibrados para la mayoría de las reuniones"
+      },
+      "low_latency": {
+        "label": "Baja latencia",
+        "description": "La respuesta más rápida, con el mínimo de posprocesamiento"
+      },
+      "high_accuracy": {
+        "label": "Alta precisión",
+        "description": "La mejor calidad de transcripción, con formato inteligente"
+      },
+      "meeting_mode": {
+        "label": "Reunión",
+        "description": "Detección de hablantes, salida con formato"
+      },
+      "economy": {
+        "label": "Económico",
+        "description": "Modelo Nova 2, menor coste"
+      }
+    }
+  },
+  "groq": {
+    "title": "Configuración de Groq Whisper",
+    "custom": "Personalizado",
+    "preset": {
+      "label": "Ajuste predefinido",
+      "help": "Aplica una combinación ya preparada de los ajustes de abajo. Si cambias alguno después, se muestra Personalizado.",
+      "default": "Predeterminado",
+      "custom": "Tu propia combinación de los ajustes de abajo."
+    },
+    "model": {
+      "label": "Modelo",
+      "help": "Qué modelo de Whisper ejecuta Groq. Large v3 es el más preciso; Turbo es más rápido y barato a cambio de algo menos de precisión.",
+      "default": "Whisper Large v3 Turbo",
+      "whisper-large-v3": {
+        "label": "Whisper Large v3",
+        "description": "La mayor precisión, más de 99 idiomas"
+      },
+      "whisper-large-v3-turbo": {
+        "label": "Whisper Large v3 Turbo",
+        "description": "Rápido y barato, la mejor relación calidad-precio"
+      },
+      "cost": "{{description}} · ${{cost}}/h · {{speed}} en tiempo real"
+    },
+    "batch": {
+      "label": "Duración del lote",
+      "description": "El audio se acumula durante {{secs}} s antes de cada solicitud, así que espera un retraso total de entre {{min}} y {{max}} s. Mínimo facturado: 10 s.",
+      "help": "Cuánto audio va a Groq de una vez. Más corto muestra las palabras antes, pero da menos contexto a Whisper; más largo es más lento y más preciso.",
+      "default": "5.0 s",
+      "fast": "2 s (rápido, menos contexto)",
+      "slow": "15 s (lento, más contexto)",
+      "seconds": "{{value}} s"
+    },
+    "advanced": {
+      "show": "Configuración avanzada",
+      "help": "Muestra u oculta las opciones de Groq que rara vez hacen falta."
+    },
+    "temperature": {
+      "label": "Temperatura",
+      "description": "Los valores bajos dan resultados más uniformes. Se recomienda 0 para transcribir.",
+      "help": "Cuánto puede variar Whisper sus suposiciones. 0 es lo más uniforme y lo mejor para transcribir; los valores más altos pueden inventar palabras.",
+      "default": "0",
+      "low": "0 (determinista)",
+      "high": "1 (creativo)"
+    },
+    "format": {
+      "label": "Formato de respuesta",
+      "help": "Lo que devuelve Groq. JSON detallado agrega marcas de tiempo y datos de confianza; Texto son solo las palabras.",
+      "default": "JSON",
+      "json": "JSON",
+      "verbose_json": "JSON detallado",
+      "text": "Texto",
+      "descriptionVerbose": "Incluye marcas de tiempo de segmentos y palabras, puntuaciones de confianza y probabilidad de ausencia de voz",
+      "descriptionText": "Solo salida de texto sin formato, sin metadatos",
+      "descriptionJson": "JSON estándar con campo de texto"
+    },
+    "segment": {
+      "label": "Marcas de tiempo de segmentos",
+      "description": "Incluye la hora de inicio y fin de cada segmento",
+      "help": "Agrega la hora de inicio y fin de cada tramo de voz. Con cada solicitud vuelven algunos datos más.",
+      "default": "Desactivado"
+    },
+    "word": {
+      "label": "Marcas de tiempo de palabras",
+      "description": "Incluye la hora de inicio y fin de cada palabra",
+      "help": "Agrega la hora de inicio y fin de cada palabra. Da la sincronización más fina y devuelve más datos.",
+      "default": "Desactivado"
+    },
+    "presets": {
+      "default": {
+        "label": "Predeterminado",
+        "description": "Equilibrado: modelo rápido, lotes de 5 s"
+      },
+      "low_latency": {
+        "label": "Baja latencia",
+        "description": "Lotes más cortos de 3 s para una respuesta más rápida"
+      },
+      "high_accuracy": {
+        "label": "Alta precisión",
+        "description": "El mejor modelo, lotes más largos de 8 s para dar contexto"
+      },
+      "verbose": {
+        "label": "Detallado",
+        "description": "Marcas de tiempo de palabras + datos de segmentos"
+      }
+    }
+  }
+}

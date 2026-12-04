@@ -21,6 +21,7 @@ fn bar(kind: &str, ref_id: &str, sub_ref: Option<&str>, layer: &str) -> ContextB
         relevance: 0.5,
         pinned: kind == "document",
         included: true,
+        why: None,
     }
 }
 
@@ -41,7 +42,11 @@ fn report() -> ContextReport {
             bar("conversation", "chat", None, "conversation"),
         ],
         omitted: 2,
-        notices: vec!["This conversation continues in an earlier session; that session holds its context.".into()],
+        notices: vec![
+            // a note with a code (the window shows it in its own language), and one saved before notes had codes
+            crate::workspace_search::Notice::coded("chat.noteSessionHolds").with("tokens", 1200),
+            "This conversation continues in an earlier session; that session holds its context.".into(),
+        ],
         estimate: true,
         layers: vec![
             ContextLayerInfo { layer: "meetings".into(), available: 9_400, sources: 3, searched: true },
@@ -49,6 +54,12 @@ fn report() -> ContextReport {
             ContextLayerInfo { layer: "folders".into(), available: 1_200_000, sources: 638, searched: true },
         ],
         depth_budgets: Some(DepthBudgets { lean: 16_000, balanced: 60_000, deep: 120_000 }),
+        private_meetings: vec![],
+        mode: Some("tools".into()),
+        steps: vec![
+            ChatStep { id: "t1".into(), kind: "search".into(), target: "budget, funding".into(), count: Some(6), tokens: 820, status: "done".into() },
+            ChatStep { id: "t2".into(), kind: "transcript".into(), target: "AD Meeting".into(), count: None, tokens: 2400, status: "done".into() },
+        ],
     }
 }
 
@@ -115,6 +126,12 @@ fn event_chat_context() {
 }
 
 #[test]
+fn event_chat_step() {
+    let step = ChatStep { id: "t3".into(), kind: "file".into(), target: "report.pdf".into(), count: None, tokens: 1500, status: "done".into() };
+    assert_contract!("workspace_chat_step", ChatStepEvent { chat_id: "c1".into(), request_id: "ask-1".into(), step });
+}
+
+#[test]
 fn event_chat_end() {
     let m = message(5, "assistant", "It was agreed [S1].", vec![citation("S1", "folder", "f1", Some("notes/plan.md"), None)], Some(report()));
     assert_contract!("workspace_chat_end", ChatEndEvent { chat_id: "c1".into(), request_id: "ask-1".into(), message: m, cancelled: false });
@@ -127,7 +144,9 @@ fn event_chat_error() {
         ChatErrorEvent {
             chat_id: "c1".into(),
             request_id: "ask-1".into(),
-            error: super::guard::STOPPED_MOVED.into(),
+            error: super::guard::stopped("moved").message,
+            code: "chat.stoppedMoved".into(),
+            params: Default::default(),
             error_kind: "access_changed".into(),
             error_detail: Some("moved".into()),
         }
@@ -176,10 +195,8 @@ fn result_get_index_status() {
         done: 3,
         total: 10,
         passages: 120,
-        skipped: vec![SkippedFile { folder_id: "f1".into(), path: "big.pdf".into(), reason: "Too large to read".into() }],
+        skipped: vec![SkippedFile { folder_id: "f1".into(), path: "big.pdf".into(), reason: "Over 2 MB.".into(), reason_code: "index.skipTooBig".into(), reason_params: Default::default() }],
         last_indexed_at: Some(1_700_000_000_000),
-        ai_recaps: 2,
-        ai_recaps_failed: RecapFailures { count: 1, reason: Some("The model did not answer in time".into()) },
         folders: vec![FolderIndexInfo { folder_id: "f1".into(), files: 638, indexed_at: Some(1_700_000_000_000) }],
     };
     assert_contract!("get_index_status_result", s);
@@ -202,14 +219,7 @@ fn result_chat_crud() {
 }
 
 #[test]
-fn result_meeting_recap() {
-    let r = MeetingRecap { text: "Budget talk. The budget was agreed at 5k.".into(), model: None, created_at: 1_700_000_000_000 };
-    assert_contract!("get_meeting_recap_result", Some(r));
-    assert_contract!("get_meeting_recap_none_result", Option::<MeetingRecap>::None);
-}
-
-#[test]
-fn result_workspace_meeting_rows_say_whether_they_have_a_recap() {
+fn result_workspace_meeting_rows() {
     let row = crate::db::meetings::MeetingSummary {
         id: "m1".into(),
         title: "Planning".into(),
@@ -221,8 +231,8 @@ fn result_workspace_meeting_rows_say_whether_they_have_a_recap() {
         audio_mode: "online".into(),
         ai_scenario: "team_meeting".into(),
         workspace_id: "w1".into(),
-        has_recap: true,
         keep_forever: false,
+        ai_private: false,
     };
     assert_contract!("list_workspace_meetings_result", crate::workspace::types::WorkspaceMeetingPage { meetings: vec![row], total: 1 });
 }
@@ -258,6 +268,8 @@ fn command_arguments() {
     assert_contract!("set_chat_item_pref", json!({ "chatId": "c1", "kind": "document", "refId": "d1", "pref": "pin" }));
     assert_contract!("list_chat_item_prefs", json!({ "chatId": "c1" }));
     assert_contract!("preview_chat_context", json!({ "chatId": "c1", "question": "What was agreed?" }));
+    assert_contract!("preview_workspace_context", json!({ "workspaceId": "w1", "depth": "balanced" }));
+    assert_contract!("set_meeting_ai_private", json!({ "meetingId": "m1", "private": true }));
     assert_contract!("get_context_budget", json!({ "depth": "balanced" }));
     assert_contract!("get_chat_capabilities", json!({ "chatId": "c1" }));
     assert_contract!("ask_workspace", json!({ "chatId": "c1", "question": "What was agreed?", "requestId": "ask-1", "deeper": false }));
@@ -267,9 +279,6 @@ fn command_arguments() {
     assert_contract!("count_unfiled_meetings", json!({}));
     // the meetings filed in no workspace: the same list command with the scope id "unfiled"
     assert_contract!("list_workspace_meetings_unfiled", json!({ "id": "unfiled", "query": null, "limit": 50, "offset": 0 }));
-    assert_contract!("retry_recaps", json!({ "workspaceId": "w1" }));
-    assert_contract!("get_meeting_recap", json!({ "meetingId": "m1" }));
-    assert_contract!("delete_meeting_recap", json!({ "meetingId": "m1" }));
     assert_contract!("cancel_workspace_request", json!({ "requestId": "ask-1" }));
     assert_contract!("save_answer_to_library", json!({ "messageId": 5, "title": "Budget decision", "text": "We agreed to cap the budget at 40k." }));
 }

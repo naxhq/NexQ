@@ -1,3 +1,4 @@
+import i18n from "../../i18n";
 import type { WorkspaceCitation } from "../../lib/types";
 import { displayTitle } from "./titles";
 
@@ -38,20 +39,20 @@ export function formatMs(ms: number): string {
 /** Where a citation points, in words: "Weekly sync at 12:41", "Pricing.pdf". */
 export function citationWhere(c: WorkspaceCitation): string {
   const title = displayTitle(c.title, c.ref_id);
-  if (c.kind === "transcript") return c.start_ms != null ? `${title} at ${formatMs(c.start_ms)}` : title;
+  if (c.kind === "transcript") return c.start_ms != null ? i18n.t("chat:citation.at", { title, time: formatMs(c.start_ms) }) : title;
   return title;
 }
 
 export function citationKindName(c: WorkspaceCitation): string {
   switch (c.kind) {
     case "transcript":
-      return "Meeting";
+      return i18n.t("chat:citation.kind.meeting");
     case "document":
-      return "Document";
+      return i18n.t("chat:citation.kind.document");
     case "folder":
-      return "Folder file";
+      return i18n.t("chat:citation.kind.folder");
     default:
-      return "Talking point";
+      return i18n.t("chat:citation.kind.talkingPoint");
   }
 }
 

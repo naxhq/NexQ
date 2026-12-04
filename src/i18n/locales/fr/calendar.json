@@ -1,0 +1,47 @@
+{
+  "title": "Calendrier",
+  "intro": "Collez le lien secret d'un calendrier. Quand une réunion démarre, NexQ la nomme d'après l'événement et mémorise qui était invité, et l'écran d'accueil affiche votre prochaine réunion avec un bouton Rejoindre. NexQ lit le lien toutes les 15 minutes, selon vos paramètres réseau. Pas de connexion, pas de rappels, et rien d'autre ne quitte votre ordinateur. Le lien est conservé dans le Gestionnaire d'informations d'identification de Windows, pas dans les paramètres.",
+  "list": "Calendriers",
+  "remove": "Retirer",
+  "removeNamed": "Retirer le calendrier {{name}}",
+  "removeHelpLabel": "le retrait d'un calendrier",
+  "removeHelp": "Oublie ce calendrier et supprime son lien du Gestionnaire d'informations d'identification de Windows. Les réunions déjà nommées d'après lui gardent leur nom.",
+  "link": {
+    "label": "Lien du calendrier",
+    "description": "L'adresse ICS secrète de votre calendrier.",
+    "full": "Vous pouvez ajouter jusqu'à {{max}} calendriers. Retirez-en un pour en ajouter un autre.",
+    "help": "L'adresse secrète (un lien ICS) d'un calendrier. NexQ la lit pour nommer vos réunions et afficher la prochaine. Toute personne qui a le lien peut lire ce calendrier : NexQ le conserve donc dans le Gestionnaire d'informations d'identification de Windows et ne l'affiche plus jamais, seulement une courte forme masquée.",
+    "default": "Aucun calendrier"
+  },
+  "add": "Ajouter",
+  "adding": "Ajout…",
+  "refresh": {
+    "label": "Rechercher de nouveaux événements",
+    "description": "NexQ lit aussi chaque lien de lui-même toutes les 15 minutes.",
+    "button": "Actualiser",
+    "updating": "Mise à jour…",
+    "help": "Relit tous les liens de calendrier tout de suite, par exemple après l'ajout d'un événement. Cela utilise vos paramètres réseau et n'envoie rien à votre sujet."
+  },
+  "where": {
+    "summary": "Où trouver le lien ?",
+    "googleName": "Google Calendar.",
+    "google": "Ouvrez Google Calendar sur le web. Paramètres, puis le calendrier sous Paramètres de mes calendriers, puis Intégrer le calendrier. Copiez l'Adresse secrète au format iCal.",
+    "outlookName": "Outlook.",
+    "outlook": "Ouvrez Outlook sur le web. Paramètres, Calendrier, Calendriers partagés, Publier un calendrier. Choisissez le calendrier et Peut afficher tous les détails, sélectionnez Publier, puis copiez le lien ICS. Certaines organisations désactivent la publication.",
+    "secret": "Toute personne qui a le lien peut lire ce calendrier : gardez-le pour vous. S'il fuite, réinitialisez-le dans les paramètres du calendrier et collez le nouveau ici."
+  },
+  "status": {
+    "updated": "Dernière mise à jour : {{time}}",
+    "reading": "Lecture du calendrier…",
+    "withError": "{{error}}. {{updated}}"
+  },
+  "next": {
+    "now": "Maintenant",
+    "next": "Suivant",
+    "untitled": "Événement sans titre",
+    "until": "jusqu'à {{time}}",
+    "at": "à {{time}}",
+    "tomorrowAt": "demain à {{time}}",
+    "dayAt": "{{day}} à {{time}}"
+  }
+}

@@ -1,0 +1,745 @@
+{
+  "shortcut": {
+    "reset": "Zurücksetzen",
+    "pressKeys": "Tasten drücken…",
+    "recordingLabel": "Drücken Sie die neue Tastenkombination oder Esc zum Abbrechen",
+    "changeLabel": "Tastenkombination ändern, derzeit {{keys}}",
+    "alreadyUsed": "{{keys}} wird bereits von „{{action}}“ verwendet",
+    "set": "Tastenkombination auf {{keys}} festgelegt"
+  },
+  "hotkeys": {
+    "title": "Tastenkombinationen",
+    "description": "Diese Tasten führen während eines Meetings KI-Aktionen aus, solange ein NexQ-Fenster im Fokus ist. Klicken Sie auf eine Belegung und drücken Sie dann die neue Taste. Esc bricht ab.",
+    "reset": {
+      "label": "Auf Standard zurücksetzen",
+      "aria": "Alle Hotkeys auf Standard zurücksetzen",
+      "help": "Setzt alle sechs Aktionstasten auf ihre ursprünglichen Tasten zurück. Tastenkombinationen unter Allgemein werden nicht geändert."
+    },
+    "badKey": "Diese Taste kann nicht verwendet werden. Versuchen Sie einen Buchstaben, eine Ziffer, Space, eine F-Taste oder eine Pfeiltaste.",
+    "alreadyUsed": "{{keys}} wird bereits von „{{action}}“ verwendet",
+    "nowIs": "{{action}} ist jetzt {{keys}}",
+    "resetDone": "Hotkeys auf Standard zurückgesetzt",
+    "pressFor": "Drücken Sie eine Taste für {{action}}. Esc bricht ab.",
+    "pressKey": "Taste drücken…",
+    "changeFor": "Hotkey für {{action}} ändern, derzeit {{keys}}",
+    "cancel": "Abbrechen",
+    "footer": "Änderungen werden automatisch gespeichert. Aktionstasten reagieren nicht, während Sie in ein Textfeld tippen. Eine Taste mit „jede App“ wird allen anderen Apps weggenommen, solange NexQ läuft. Mit dem Ausschalten bekommen die anderen Apps sie zurück.",
+    "names": {
+      "mode_assist": "Helfen",
+      "mode_say": "Sagen",
+      "mode_shorten": "Kürzen",
+      "mode_followup": "Nachfragen",
+      "mode_recap": "Rückblick",
+      "mode_ask": "Fragen",
+      "assistAnyApp": "Aus jeder App helfen",
+      "capture": "Bildschirm in Fragen aufnehmen",
+      "stealth": "Bei Bildschirmfreigabe ausblenden",
+      "settings": "Einstellungen öffnen",
+      "bookmark": "Lesezeichen hinzufügen",
+      "stats": "Sprecherstatistik",
+      "bookmarks": "Lesezeichenbereich",
+      "mute": "Stummschalten",
+      "notes": "Notizen jetzt aktualisieren",
+      "closePanels": "Geöffnete Bereiche schließen"
+    },
+    "where": {
+      "bookmark": "Overlay, in einem Meeting",
+      "stats": "Overlay, in einem Meeting",
+      "bookmarks": "Overlay, in einem Meeting",
+      "mute": "Overlay, in einem Meeting",
+      "notes": "Meeting-Fenster",
+      "closePanels": "Overlay"
+    },
+    "actions": {
+      "mode_assist": {
+        "description": "Beantwortet, was gerade gesagt wurde.",
+        "help": "Bittet die KI um die Antwort, die gerade zum Gespräch passt. Es funktioniert, solange ein NexQ-Fenster im Fokus ist."
+      },
+      "mode_say": {
+        "description": "Schlägt die nächsten Worte vor.",
+        "help": "Schreibt eine Antwort, die Sie laut sagen könnten, anhand der letzten Zeilen. Es ist ein Vorschlag, Sie behalten also die Kontrolle darüber, was Sie sagen."
+      },
+      "mode_shorten": {
+        "description": "Kürzt die letzte Antwort.",
+        "help": "Schreibt die letzte Antwort mit weniger Wörtern um. Gut, wenn Sie schnell antworten müssen."
+      },
+      "mode_followup": {
+        "description": "Schlägt eine Nachfrage vor.",
+        "help": "Schlägt eine Frage vor, die Sie als Nächstes stellen können, anhand des bisherigen Gesprächs."
+      },
+      "mode_recap": {
+        "description": "Fasst das bisherige Meeting zusammen.",
+        "help": "Gibt einen kurzen Rückblick auf das bisher Gesagte. Es nutzt nur das Transkript, nicht Ihre Dokumente."
+      },
+      "mode_ask": {
+        "description": "Lässt Sie eine eigene Frage eingeben.",
+        "help": "Öffnet das Fragefeld, damit Sie eine Frage an die KI eingeben können. Enter sendet sie."
+      }
+    },
+    "other": {
+      "title": "Weitere Tastenkombinationen",
+      "description": "Diese Tasten werden anderswo festgelegt oder sind fest, daher sind sie zur Orientierung aufgelistet.",
+      "fixedHelp": "Eine feste Taste, die hier nicht geändert werden kann.",
+      "assistAnyApp": "Aus jeder App helfen (unter Allgemein ändern)",
+      "assistAnyAppHelp": "Fordert eine Antwort an, ohne zu NexQ zu wechseln. Ändern Sie sie unter Allgemein bei „Bei Bildschirmfreigabe ausblenden“.",
+      "capture": "Bildschirm in Fragen aufnehmen (unter Allgemein ändern)",
+      "captureHelp": "Hängt den Bildschirm, auf dem Ihre Maus ist, an das Fragefeld an. Ändern Sie es unter Allgemein.",
+      "stealth": "Bei Bildschirmfreigabe ausblenden (unter Allgemein ändern)",
+      "stealthHelp": "Zeigt oder verbirgt NexQ in Bildschirmfreigaben und Aufzeichnungen, aus jeder App. Ändern Sie es unter Allgemein.",
+      "startEnd": "Meeting starten / beenden (jede App)",
+      "startEndHelp": "Startet ein Meeting oder beendet das laufende, aus jeder App. Wenn Sie das ausschalten, bekommen andere Apps {{keys}} zurück.",
+      "switchView": "Zwischen Overlay und Dashboard wechseln (jede App)",
+      "switchViewHelp": "Wechselt zwischen dem kleinen Meeting-Overlay und dem vollständigen Fenster. Wenn Sie das ausschalten, bekommen andere Apps {{keys}} zurück, etwa Word, wo es Text fett macht.",
+      "settings": "Einstellungen öffnen (jede App)",
+      "switchAria": "{{keys}} in jeder App",
+      "where": "{{action}} ({{where}})",
+      "bookmarkHelp": "Markiert diesen Moment des Meetings, damit Sie ihn später wiederfinden.",
+      "statsHelp": "Zeigt, wer bisher wie viel gesprochen hat.",
+      "bookmarksHelp": "Öffnet die Liste der Momente, die Sie markiert haben.",
+      "muteHelp": "Schaltet Ihr Mikrofon für NexQ stumm oder hebt die Stummschaltung auf. Andere Personen im Gespräch sind nicht betroffen.",
+      "notesHelp": "Fordert die Live-Notizen auf, sich sofort zu aktualisieren, statt zu warten.",
+      "closePanelsHelp": "Schließt jeden geöffneten Bereich und geht zurück zum Transkript.",
+      "settingsHelp": "Öffnet diese Einstellungen von überall in NexQ. Wenn Sie das ausschalten, bekommen andere Apps {{keys}} zurück."
+    }
+  },
+  "retention": {
+    "title": "Aufnahmen und Transkripte aufbewahren",
+    "description": "Nichts wird gelöscht, außer Sie wählen einen Zeitraum. NexQ prüft einmal täglich, nie während eines Meetings. Meetings, die Sie mit Behalten anheften, bleiben immer unberührt, ebenso Kopien in Ihrem Exportordner. Aufnahmen kommen in den {{trash}}.",
+    "previewFailed": "Es konnte nicht geprüft werden, was entfernt würde, daher wurde nichts geändert",
+    "periods": {
+      "forever": "Für immer",
+      "1y": "1 Jahr",
+      "3m": "3 Monate",
+      "1m": "1 Monat",
+      "1w": "1 Woche",
+      "1d": "1 Tag"
+    },
+    "audio": {
+      "label": "Audioaufnahmen aufbewahren",
+      "help": "Wie lange das Audio eines Meetings auf diesem PC bleibt. Ältere Aufnahmen kommen in den {{trash}}, Sie können eine also noch zurückholen."
+    },
+    "transcripts": {
+      "label": "Transkripte aufbewahren",
+      "help": "Wie lange das geschriebene Transkript eines Meetings aufbewahrt wird. Ein kürzerer Zeitraum schafft Platz, lässt sich aber nicht rückgängig machen, sobald das Transkript weg ist."
+    },
+    "deleteMeeting": {
+      "label": "Stattdessen das ganze Meeting löschen",
+      "description": "Wenn ein Transkript abläuft, wird das Meeting mitgelöscht: Zusammenfassung, Notizen, Aufgaben und Aufnahme.",
+      "foreverNote": "Gilt, wenn Transkripte nicht für immer aufbewahrt werden.",
+      "help": "Entfernt das gesamte Meeting, wenn sein Transkript abläuft, nicht nur das Transkript. Lassen Sie es aus, um Zusammenfassung, Notizen und Aufgaben zu behalten."
+    },
+    "confirm": {
+      "titleSave": "Diesen Zeitraum speichern?",
+      "titleRemove": "Alles entfernen, was älter ist?",
+      "save": "Speichern",
+      "saveAndRemove": "Speichern und entfernen",
+      "summary": "Aufnahmen: {{audio}}. Transkripte: {{transcripts}}.",
+      "summary_wholeMeeting": "Aufnahmen: {{audio}}. Transkripte: {{transcripts}}, das ganze Meeting wird gelöscht.",
+      "nothingYet": "Noch nichts ist so alt, daher wird jetzt nichts entfernt. Ältere Einträge werden ab der nächsten täglichen Prüfung entfernt.",
+      "willRemove": "NexQ entfernt dies bei der nächsten täglichen Prüfung und erneut, wenn Dinge älter werden:",
+      "listLabel": "Was entfernt wird"
+    }
+  },
+  "stealth": {
+    "names": {
+      "assist": "Helfen",
+      "capture": "Bildschirm in Fragen aufnehmen",
+      "stealth": "Bei Bildschirmfreigabe ausblenden"
+    },
+    "toggleFailed": "Die Sichtbarkeit bei Bildschirmfreigabe konnte nicht geändert werden: {{error}}",
+    "hide": {
+      "label": "Bei Bildschirmfreigabe ausblenden",
+      "description": "NexQ bleibt auf Ihrem Bildschirm, erscheint aber nicht in Bildschirmfreigaben, Aufzeichnungen oder Screenshots (Zoom, Teams, Meet, OBS und andere). Nutzen Sie es nur dort, wo das erlaubt ist.",
+      "help": "Verbirgt die Fenster von NexQ vor den Blicken anderer, während Sie sie weiter sehen. Es funktioniert mit den meisten Tools für Bildschirmfreigabe und Aufzeichnung.",
+      "unsupported": "Auf diesem Computer nicht verfügbar."
+    },
+    "shortcut": {
+      "label": "Tastenkombination",
+      "description": "Funktioniert aus jeder App. Auch im Infobereichsmenü und im Meeting-Overlay.",
+      "help": "Die Taste, die Bei Bildschirmfreigabe ausblenden aus jeder App ein- und ausschaltet. Wählen Sie eine, die kein anderes Programm verwendet."
+    },
+    "assist": {
+      "label": "Aus jeder App helfen",
+      "description": "Fordert während eines Meetings eine Antwort an, ohne zu NexQ zu wechseln. Space funktioniert nur im Overlay.",
+      "help": "Bittet die KI um eine Antwort, während eine andere App im Vordergrund ist, sodass Sie mitten im Gespräch nie das Fenster wechseln."
+    },
+    "capture": {
+      "label": "Bildschirm in Fragen aufnehmen",
+      "description": "Hängt während eines Meetings den Bildschirm, auf dem Ihre Maus ist, an das Fragefeld an. Sie senden es selbst.",
+      "noImages": "Aus: Diese KI kann keine Bilder lesen. Verwenden Sie Claude (Abonnement) oder OpenCode.",
+      "help": "Macht ein Bild des Bildschirms, auf dem Ihre Maus ist, und legt es ins Fragefeld. Es wird nichts gesendet, bis Sie auf Senden drücken."
+    }
+  },
+  "network": {
+    "title": "Netzwerk",
+    "description": "Wie NexQ KI-, Sprach- und Übersetzungsdienste erreicht. Lokale Apps wie Ollama und LM Studio verwenden nie einen Proxy.",
+    "webViewNote": "Web Speech, Azure MAI Streaming und die Update-Hinweise laufen in der Webansicht der App. Sie folgen nur den Windows-Proxyeinstellungen, welchen Modus Sie hier auch wählen.",
+    "mode": {
+      "label": "Proxymodus",
+      "system": "System",
+      "none": "Kein Proxy",
+      "manual": "Manuell",
+      "systemNote": "Verwendet den Proxy aus Ihren Systemeinstellungen und aus HTTPS_PROXY, HTTP_PROXY und NO_PROXY. Skripte zur automatischen Proxykonfiguration (PAC, WPAD) werden nicht unterstützt: Verwenden Sie Manuell und geben Sie die Proxyadresse ein.",
+      "noneNote": "Verbindet direkt und ignoriert jeden Proxy auf diesem Computer.",
+      "manualNote": "Leitet KI-, Sprach- und Übersetzungsverkehr über den Proxy unten.",
+      "help": "Ein Proxy ist ein Server, über den Ihr Netzwerk Internetverkehr leitet. System folgt den Einstellungen dieses PCs, was für die meisten richtig ist."
+    },
+    "url": {
+      "label": "Proxyadresse",
+      "description": "http, https oder socks5. Ohne Präfix wird http verwendet.",
+      "help": "Die Adresse Ihres Proxyservers, zum Beispiel proxy.company.com:8080. Sie wird angewendet, wenn Sie das Feld verlassen.",
+      "placeholder": "http://proxy.company.com:8080"
+    },
+    "user": {
+      "label": "Benutzername (optional)",
+      "none": "Keiner",
+      "help": "Nur nötig, wenn Ihr Proxy eine Anmeldung verlangt. Lassen Sie es sonst leer."
+    },
+    "password": {
+      "label": "Kennwort",
+      "description": "Das Kennwort liegt im Anmeldeinformationsspeicher des Systems, nicht in den Einstellungen.",
+      "help": "Wird in der Windows-Anmeldeinformationsverwaltung gespeichert, wenn Sie das Feld verlassen, nie in der Einstellungsdatei von NexQ. NexQ kann es Ihnen nicht wieder anzeigen.",
+      "saved": "Gespeichert. Zum Ersetzen eingeben",
+      "remove": "Gespeichertes Kennwort entfernen",
+      "saveFailed": "Das Kennwort konnte nicht gespeichert werden: {{error}}",
+      "removeFailed": "Das Kennwort konnte nicht entfernt werden: {{error}}"
+    },
+    "bypass": {
+      "label": "Proxy überspringen für (optional)",
+      "none": "Nichts",
+      "description": "Mit Kommas trennen. Hostnamen, *.domain, IP-Adressen und Bereiche funktionieren.",
+      "help": "Adressen, die NexQ direkt ohne Proxy erreicht, etwa Firmenserver. Alles andere läuft weiter über den Proxy.",
+      "placeholder": "intranet.company.com, *.internal, 10.0.0.0/8"
+    },
+    "test": {
+      "label": "Verbindung testen",
+      "testing": "Wird getestet…",
+      "help": "Wendet Ihre Eingabe an und führt dann eine Testanfrage so aus, wie NexQ es tut. Es zeigt, ob es funktioniert hat und wie schnell.",
+      "okDirect": "Direkt verbunden in {{ms}} ms.",
+      "okVia": "Über {{via}} verbunden in {{ms}} ms.",
+      "failed": "Die Verbindung ist fehlgeschlagen."
+    }
+  },
+  "thinking": {
+    "label": "Denken",
+    "description": "Aus antwortet schneller. Nicht jedes Modell unterstützt es, NexQ passt die Einstellung dann automatisch an.",
+    "help": "Lässt ein Schlussfolgerungsmodell vor dem Antworten nachdenken. Mehr Denken kann bessere Antworten liefern, dauert aber länger und kostet mehr.",
+    "options": {
+      "auto": "Auto",
+      "off": "Aus",
+      "low": "Niedrig",
+      "high": "Hoch"
+    },
+    "advanced": "Erweitert: zusätzliches Anfrage-JSON",
+    "advancedHelp": "Zeigt ein Feld für zusätzliche Einstellungen, die mit jeder Anfrage an diese KI gesendet werden. Die meisten brauchen es nie.",
+    "json": {
+      "label": "Zusätzliches Anfrage-JSON",
+      "description": "Ein JSON-Objekt, das nach den eigenen Feldern von NexQ in jede Anfrage eingefügt wird.",
+      "ollamaNote": "„options“ wird Schlüssel für Schlüssel zusammengeführt.",
+      "ignored": "„model“, „messages“ und „stream“ werden ignoriert.",
+      "invalid": "{{error}}. Es wird nichts gesendet, bis es behoben ist.",
+      "help": "Zusätzliche Optionen für diese KI, etwa eine größere Kontextgröße. Nur gültiges JSON wird gespeichert oder gesendet. Lassen Sie es leer, um nichts Zusätzliches zu senden.",
+      "empty": "Leer",
+      "placeholder": "{\"top_p\": 0.9}",
+      "placeholderOllama": "{\"options\": {\"num_ctx\": 8192}}"
+    }
+  },
+  "detection": {
+    "unsupported": "Vorerst unter Windows verfügbar, die Unterstützung für macOS kommt.",
+    "policy": {
+      "ask": "Fragen",
+      "auto": "Automatisch starten",
+      "autoAria": "Automatisch starten",
+      "off": "Nicht fragen"
+    },
+    "enabled": {
+      "label": "Meetings erkennen",
+      "description": "Wenn in einer dieser Apps ein Anruf beginnt, bietet eine kleine Meldung an, NexQ zu starten, benannt nach dem Anruf. NexQ prüft nur, welche App Ihr Mikrofon nutzt, und hört nie zu, bis Sie starten.",
+      "help": "Beobachtet, welche Apps Ihr Mikrofon nutzen, und bietet an, ein Meeting zu starten, wenn eine Meeting-App es tut. Es nimmt nie auf und hört nie zu, bevor Sie starten."
+    },
+    "apps": {
+      "label": "Wenn ein Anruf beginnt in",
+      "groupLabel": "Was für jede App zu tun ist",
+      "description": "Fragen zeigt die Meldung. Automatisch starten beginnt ein Meeting ohne Nachfrage, und Nicht fragen lässt die App in Ruhe. Chat-Apps stehen standardmäßig auf Nicht fragen, da ein Anruf dort eine Nebenfunktion ist. Browser-Anrufe werden am aktiven Tab erkannt.",
+      "help": "Wählen Sie pro App: Fragen zeigt eine Meldung, Automatisch starten beginnt sofort ein Meeting, Nicht fragen ignoriert die App. Meeting-Apps stehen auf Fragen und Chat-Apps auf Nicht fragen."
+    },
+    "endWhenCallEnds": {
+      "label": "Meeting beenden, wenn der Anruf endet",
+      "description": "Nur für ein Meeting, das aus einem erkannten Anruf gestartet wurde, nie für ein manuelles oder eines vor Ort. Ein Hinweis zählt zuerst 30 Sekunden herunter, und Weitermachen bricht ihn ab.",
+      "help": "Beendet das Meeting für Sie, wenn die Meeting-App das Mikrofon nicht mehr nutzt. Während eines Hinweises von 30 Sekunden können Sie es weiterlaufen lassen."
+    },
+    "startAs": {
+      "label": "Starten als",
+      "description": "Erkannte Meetings werden in Ihrem Standard-Arbeitsbereich {{workspace}} abgelegt und starten mit dessen Szenario, falls es eines hat. In der Meldung können Sie einen anderen Arbeitsbereich wählen.",
+      "help": "Das Szenario, mit dem ein erkanntes Meeting startet und das bestimmt, wie die KI hilft. Das eigene Szenario des Standard-Arbeitsbereichs hat Vorrang, falls es eines hat."
+    },
+    "dismiss": {
+      "label": "Meldung ausblenden nach",
+      "help": "Wie lange die Startmeldung wartet, bevor sie von selbst verschwindet. Mit „Bis der Anruf endet“ bleibt sie während des ganzen Anrufs sichtbar.",
+      "options": {
+        "0": "Bis der Anruf endet",
+        "30": "30 Sekunden",
+        "60": "1 Minute",
+        "120": "2 Minuten"
+      }
+    },
+    "check": {
+      "label": "Nach Anrufen suchen",
+      "description": "Jede Prüfung dauert einige Millisekunden. Häufiger bedeutet, dass die Meldung nach Beginn eines Anrufs früher erscheint.",
+      "help": "Wie oft NexQ nachsieht, welche Apps das Mikrofon nutzen. Schnellere Prüfungen finden einen Anruf früher und kosten fast nichts.",
+      "options": {
+        "1": "Jede Sekunde",
+        "2": "Alle 2 Sekunden",
+        "3": "Alle 3 Sekunden",
+        "5": "Alle 5 Sekunden",
+        "10": "Alle 10 Sekunden"
+      }
+    }
+  },
+  "general": {
+    "language": {
+      "label": "Sprache",
+      "description": "Die Sprache der Benutzeroberfläche von NexQ. Englisch ist der Standard.",
+      "help": "Ändert die Texte der Benutzeroberfläche von NexQ sofort und ohne Neustart. Sprachen mit der Kennzeichnung Vorschau sind maschinell übersetzt und noch nicht geprüft. Lizenz- und Datenschutztexte bleiben auf Englisch.",
+      "preview": "{{name}} (Vorschau)"
+    },
+    "theme": {
+      "label": "Design",
+      "description": "Wählen Sie Ihr bevorzugtes Erscheinungsbild",
+      "help": "Dunkel, hell oder wie Windows. Es ändert nur Farben.",
+      "dark": "Dunkel",
+      "light": "Hell",
+      "system": "System"
+    },
+    "behavior": {
+      "title": "Verhalten"
+    },
+    "autoSummary": {
+      "label": "Nach jedem Meeting eine Zusammenfassung schreiben",
+      "description": "NexQ schreibt die Zusammenfassung, wenn ein Meeting endet. Sehr kurze Meetings und von der KI ferngehaltene Meetings werden übersprungen.",
+      "help": "Wenn ein Meeting endet, schreibt NexQ mit Ihrem gewählten KI-Modell dieselbe Zusammenfassung wie die Registerkarte Zusammenfassung und speichert sie beim Meeting. Dabei wird das Transkript an dieses Modell gesendet, deshalb geschieht das nie bei einem von der KI ferngehaltenen Meeting und nie bei einem sehr kurzen (unter 2 Minuten oder mit nur wenigen Zeilen). Schlägt es fehl, zeigt die Registerkarte Zusammenfassung des Meetings den Fehler mit Erneut versuchen. Schalten Sie es aus, um Zusammenfassungen nur auf Ihren Wunsch zu schreiben. Ein Meeting ohne Zusammenfassung lässt sich jederzeit von Hand zusammenfassen."
+    },
+    "aiTitles": {
+      "label": "KI-Titel",
+      "description": "Jedes Meeting nach dem Gesagten benennen. Ein von Ihnen eingegebener Titel wird nie geändert.",
+      "help": "Gibt jedem Meeting einen kurzen Namen aus dem Gespräch statt des Datums. Ein Titel, den Sie selbst eingegeben haben, bleibt unberührt."
+    },
+    "startOnLogin": {
+      "label": "Bei Anmeldung starten",
+      "description": "NexQ automatisch starten, wenn Sie sich anmelden",
+      "help": "Öffnet NexQ im Infobereich, wenn Sie sich bei Windows anmelden. Es wird kein Fenster angezeigt, und NexQ startet nie von selbst eine Aufnahme."
+    },
+    "export": {
+      "title": "Export",
+      "label": "Meetings in einem Ordner speichern",
+      "description": "Nach jedem Meeting in einen von Ihnen gewählten Ordner schreiben",
+      "help": "Schreibt eine Kopie jedes beendeten Meetings in einen Ordner Ihrer Wahl, für Notiz-Apps oder Sicherungen. Die Kopie bleibt, auch wenn die Aufbewahrung das Meeting später entfernt.",
+      "folder": {
+        "label": "Ordner",
+        "none": "Noch kein Ordner gewählt",
+        "pick": "Auswählen",
+        "choose": "Wählen Sie einen Ordner, um mit dem Speichern zu beginnen.",
+        "help": "Wohin die Kopien geschrieben werden. NexQ merkt sich den Ordner und erstellt eine Datei pro Format."
+      },
+      "formats": {
+        "label": "Formate",
+        "groupLabel": "Exportformate",
+        "pickOne": "Wählen Sie mindestens ein Format.",
+        "default": "Markdown",
+        "help": "Welche Dateitypen geschrieben werden. Markdown ist zum Lesen, SRT und WebVTT sind Untertiteldateien, JSON behält jedes Feld.",
+        "names": {
+          "markdown": "Markdown",
+          "srt": "SRT",
+          "vtt": "WebVTT",
+          "json": "JSON"
+        }
+      }
+    },
+    "moved": "Kontextfenster, Fragenerkennung, Automatische Antwort und KI-Anweisungen sind auf die Registerkarte KI-Aktionen verschoben worden.",
+    "window": {
+      "title": "Fenster"
+    },
+    "opacity": {
+      "label": "Overlay-Transparenz",
+      "description": "Wie stark Sie durch das Meeting-Fenster hindurchsehen können. Niedrigere Werte zeigen wirklich, was dahinter ist, Bereiche eingeschlossen. Text behält eine dünne Kontur in der Fensterfarbe, damit er lesbar bleibt. Die Augen-Schaltfläche im Meeting-Fenster schaltet der Reihe nach durch 100, 85, 65, 45 und 30 %.",
+      "help": "Wie durchsichtig das Meeting-Fenster ist. Niedriger zeigt mehr von dem, was dahinter liegt, ist aber schwerer zu lesen.",
+      "transparent": "Transparent",
+      "solid": "Deckend"
+    },
+    "positions": {
+      "label": "Fensterpositionen",
+      "description": "NexQ merkt sich, wo jedes Fenster bei jeder Monitorkonfiguration war. Falls ein Fenster außer Reichweite geraten ist, holen Sie beide auf Ihren Hauptbildschirm zurück.",
+      "help": "Verschiebt das Hauptfenster und das Meeting-Overlay zurück auf Ihren Hauptbildschirm. Verwenden Sie es, wenn ein Fenster nach einer Monitoränderung außerhalb des Bildschirms liegt.",
+      "reset": "Fensterpositionen zurücksetzen"
+    },
+    "dataDir": {
+      "title": "Speicher",
+      "label": "Datenverzeichnis",
+      "description": "Wo Meeting-Daten und Aufnahmen gespeichert werden",
+      "help": "Der Ordner, der Ihre Meetings, Aufnahmen und Einstellungen enthält. Eine Änderung verschiebt vorhandene Daten nicht.",
+      "default": "Standard-Datenverzeichnis der App",
+      "change": "Ändern",
+      "pickerTitle": "Datenverzeichnis auswählen"
+    }
+  },
+  "about": {
+    "tagline": "KI-Meeting-Assistent und Echtzeit-Copilot für Interviews",
+    "chips": {
+      "tauri": "Tauri 2",
+      "stack": "React + Rust",
+      "platform": "Windows x64"
+    },
+    "facts": {
+      "buildDate": "Build-Datum",
+      "developer": "Entwickler",
+      "architecture": "Architektur",
+      "architectureValue": "x86_64",
+      "license": "Lizenz",
+      "licenseValue": "MIT"
+    },
+    "updates": {
+      "title": "Updates",
+      "help": "Zeigt, ob diese Kopie von NexQ die neueste ist, und lässt Sie von Hand prüfen. Updates werden von GitHub heruntergeladen und vor der Installation anhand der Signatur von NexQ geprüft.",
+      "justNow": "gerade eben",
+      "lastChecked": "Zuletzt geprüft: {{when}}",
+      "notChecked": "Noch nicht geprüft",
+      "upToDate": "Sie sind auf dem neuesten Stand",
+      "checking": "Suche nach Updates…",
+      "connecting": "Verbindung zu GitHub wird hergestellt",
+      "downloading": "Update wird heruntergeladen",
+      "downloadingVersion": "v{{version}} wird heruntergeladen",
+      "inBackground": "Im Hintergrund",
+      "ready": "v{{version}} bereit zur Installation",
+      "installsOnQuit": "Wird beim Beenden von NexQ installiert",
+      "openToInstall": "Öffnen Sie es zum Installieren",
+      "downloadFailed": "Download fehlgeschlagen",
+      "checkFailed": "Updateprüfung fehlgeschlagen",
+      "unknownError": "Unbekannter Fehler",
+      "available": "v{{version}} verfügbar",
+      "autoOff": "Automatische Updates sind aus",
+      "check": "Nach Updates suchen",
+      "checkHelp": "Fragt GitHub, ob eine neuere Version existiert. Es wird nichts installiert, bevor Sie es veranlassen oder NexQ bei eingeschalteten automatischen Updates beenden.",
+      "whatsNew": "Neuigkeiten",
+      "whatsNewHelp": "Zeigt, was sich in der neuen Version geändert hat, mit der Schaltfläche zum Installieren.",
+      "retry": "Erneut versuchen",
+      "retryHelp": "Versucht den Download noch einmal.",
+      "download": "Herunterladen",
+      "downloadHelp": "Lädt die neue Version jetzt herunter. Sie wird beim Beenden von NexQ oder über das Fenster Neuigkeiten installiert.",
+      "skip": {
+        "label": "Diese Version überspringen",
+        "action": "Diese Version überspringen",
+        "help": "Bietet diese Version nicht mehr an. Sie werden wieder informiert, wenn eine neuere erscheint."
+      },
+      "auto": {
+        "label": "Automatische Updates",
+        "description": "Im Hintergrund herunterladen und beim Beenden installieren",
+        "help": "Lädt neue Versionen unauffällig herunter und installiert sie beim Beenden von NexQ, nie mitten in einem Meeting. Schalten Sie es aus, um nur dann zu aktualisieren, wenn Sie es wählen."
+      }
+    },
+    "diagnostics": {
+      "title": "Diagnose",
+      "description": "NexQ führt auf diesem Computer ein Protokoll, um Probleme zu diagnostizieren. API-Schlüssel werden automatisch entfernt. Hängen Sie es an, wenn Sie ein Problem melden.",
+      "copyFailed": "Das Protokoll konnte nicht kopiert werden: {{error}}",
+      "folder": {
+        "label": "Protokollordner",
+        "open": "Protokollordner öffnen",
+        "help": "Öffnet den Ordner mit den Protokolldateien von NexQ im Explorer."
+      },
+      "copy": {
+        "label": "Aktuelles Protokoll",
+        "action": "Aktuelles Protokoll kopieren",
+        "done": "Kopiert",
+        "help": "Kopiert die letzten 400 Zeilen des Protokolls in die Zwischenablage, bereit zum Einfügen in einen Fehlerbericht. API-Schlüssel sind bereits entfernt."
+      },
+      "verbose": {
+        "label": "Ausführliche Protokollierung",
+        "description": "Zeichnet mehr Details auf, während Sie ein Problem nachstellen. Schalten Sie es danach aus.",
+        "help": "Schreibt mehr Details ins Protokoll, damit ein Problem leichter zu finden ist. Das Protokoll wächst schneller, schalten Sie es also aus, wenn Sie fertig sind."
+      }
+    },
+    "links": {
+      "github": {
+        "label": "GitHub",
+        "help": "Öffnet die Projektseite von NexQ auf GitHub in Ihrem Browser."
+      },
+      "changelog": {
+        "label": "Änderungsprotokoll",
+        "help": "Öffnet die Liste dessen, was sich in jeder Version geändert hat."
+      },
+      "issue": {
+        "label": "Problem melden",
+        "help": "Öffnet das Formular von GitHub, um einen Fehler zu melden oder eine Funktion zu wünschen."
+      },
+      "docs": {
+        "label": "Dokumentation",
+        "help": "Öffnet das Benutzerhandbuch in Ihrem Browser."
+      }
+    },
+    "footer": "NexQ ist eine offene Desktop-Anwendung. Die gesamte Verarbeitung kann lokal mit Ollama oder LM Studio laufen, oder Sie verbinden optional Cloud-KI-Anbieter.",
+    "licenses": {
+      "label": "Open-Source-Lizenzen",
+      "help": "Öffnet die Liste der Open-Source-Projekte, die NexQ nutzt, und ihrer Lizenzen."
+    }
+  },
+  "scenarios": {
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "modified": "Geändert",
+    "customBadge": "Benutzerdefiniert",
+    "customSuffix": "{{name}} (benutzerdefiniert)",
+    "builtin": {
+      "team_meeting": {
+        "name": "Team-Meeting",
+        "description": "Verfolgt Entscheidungen, Aufgaben und die Zuordnung zu Sprechern"
+      },
+      "lecture": {
+        "name": "Vorlesung",
+        "description": "Kernkonzepte, Definitionen, Extraktion von Fragen und Antworten"
+      },
+      "interview": {
+        "name": "Interview",
+        "description": "Fragen, Antworten, Nachfragen"
+      },
+      "webinar": {
+        "name": "Webinar",
+        "description": "Präsentationspunkte, Fragen und Antworten des Publikums"
+      },
+      "oral_exam": {
+        "name": "Mündliche Prüfung üben",
+        "description": "Simulierte mündliche Prüfung: Übungsfragen, Rückmeldung zu Ihren Antworten, Wissenslücken"
+      }
+    },
+    "custom": {
+      "description": "Benutzerdefiniertes Szenario"
+    },
+    "active": {
+      "label": "Aktives Szenario",
+      "description": "Bestimmt, wie die KI den Meeting-Kontext deutet",
+      "help": "Die Art von Meeting, von der die KI ausgeht. Sie ändert die Anweisungen hinter Live-Antworten, Zusammenfassungen und der Fragenerkennung."
+    },
+    "clone": {
+      "label": "Duplizieren",
+      "help": "Erstellt eine bearbeitbare Kopie des aktiven Szenarios, damit Sie seine Prompts ändern können, ohne das Original anzutasten."
+    },
+    "create": {
+      "label": "Benutzerdefiniert erstellen",
+      "help": "Startet ein neues eigenes Szenario mit einfachen Start-Prompts, die Sie bearbeiten können."
+    },
+    "delete": {
+      "aria": "Dieses benutzerdefinierte Szenario löschen",
+      "help": "Löscht dieses benutzerdefinierte Szenario. Integrierte Szenarien können nicht gelöscht werden."
+    },
+    "resetAll": {
+      "label": "Alle zurücksetzen",
+      "help": "Setzt jeden Prompt dieses Szenarios auf den ursprünglichen Text von NexQ zurück."
+    },
+    "form": {
+      "cloneLabel": "Szenario duplizieren als:",
+      "createLabel": "Name des neuen Szenarios:",
+      "cloneHelp": "Der Name der Kopie. Sie können sie später durch Bearbeiten des benutzerdefinierten Szenarios umbenennen.",
+      "createHelp": "Der Name, der in der Szenarioliste und im Startfenster angezeigt wird.",
+      "placeholder": "z. B. Verkaufsgespräch, Einzelgespräch",
+      "clone": "Duplizieren",
+      "create": "Erstellen",
+      "copyName": "{{name}} (Kopie)"
+    },
+    "prompts": {
+      "title": "Prompts",
+      "resetHelp": "Setzt diesen Prompt auf den ursprünglichen Text von NexQ zurück.",
+      "resetAria": "{{prompt}} auf Standard zurücksetzen",
+      "editHelp": "Öffnet diesen Prompt zum Bearbeiten. Änderungen gelten für die nächste Antwort.",
+      "editAria": "{{prompt}} bearbeiten",
+      "showHelp": "Zeigt den aktuellen Text dieses Prompts.",
+      "hideHelp": "Verbirgt den Text dieses Prompts.",
+      "showAria": "{{prompt}} anzeigen",
+      "hideAria": "{{prompt}} ausblenden",
+      "system_prompt": {
+        "label": "Systemprompt",
+        "description": "Anweisungen für die Rolle und das Verhalten der KI während des Meetings",
+        "help": "Sagt der KI, wer sie ist und wie sie in dieser Art von Meeting antworten soll. Ein klarerer Prompt liefert gleichmäßigere Antworten."
+      },
+      "summary_prompt": {
+        "label": "Zusammenfassungsprompt",
+        "description": "Struktur und Schwerpunkt der Zusammenfassungen nach dem Meeting",
+        "help": "Bestimmt, was die Zusammenfassung nach dem Meeting enthält und wie sie aufgebaut ist."
+      },
+      "question_detection_prompt": {
+        "label": "Fragenerkennung",
+        "description": "Regeln zum Erkennen und Priorisieren von Fragen aus dem Transkript",
+        "help": "Regeln, denen die KI folgt, um Fragen im Gespräch zu erkennen und zu entscheiden, welche wichtig sind."
+      }
+    }
+  },
+  "noise": {
+    "label": "Geräuschumgebung",
+    "description": "Betrifft vor allem Meetings vor Ort",
+    "help": "Stellt ein, wie empfindlich NexQ auf Sprache reagiert und wie viel Hintergrundgeräusch es ignoriert. Wählen Sie den Raum, in dem Sie sind. Lassen Sie es bei Standard, wenn Sie unsicher sind.",
+    "none": {
+      "name": "Standard",
+      "description": "Keine Geräuschfilterung, Standardwerte des Anbieters"
+    },
+    "summary": "{{name}}: Sprachempfindlichkeit {{vad}} %, Rauschsperre {{gate}} dB",
+    "presets": {
+      "quiet_office": {
+        "name": "Ruhiges Büro",
+        "description": "Geringer Geräuschpegel, hohe Empfindlichkeit, erfasst leise Sprache"
+      },
+      "classroom": {
+        "name": "Klassenzimmer",
+        "description": "Mäßiger Geräuschpegel, echotolerant, kommt mit Scharren und Gemurmel zurecht"
+      },
+      "conference_hall": {
+        "name": "Konferenzsaal",
+        "description": "Hoher Geräuschpegel, aggressive Filterung, große Räume und Hall"
+      },
+      "cafe": {
+        "name": "Café / Großraum",
+        "description": "Wechselnder Geräuschpegel, ausgewogene Empfindlichkeit, Musik und Gespräche in der Nähe"
+      }
+    }
+  },
+  "liveNotes": {
+    "notesTitle": "Live-Notizen",
+    "notesDescription": "Eine übersichtliche Seite mit Themen, Entscheidungen, Aufgaben und Fragen, geschrieben, während Sie sprechen.",
+    "briefTitle": "Briefing",
+    "briefDescription": "Ein kurzer Überblick über das, was der Arbeitsbereich zum Thema weiß, für Live-Antworten aktuell gehalten. Schalten Sie das Briefing pro Arbeitsbereich im Briefing-Bereich ein.",
+    "enabled": {
+      "label": "Live-Notizen machen",
+      "description": "Sendet nur das Transkript des Gesprächs an das von Ihnen gewählte Modell. Niemals Ihre Dokumente, Ordner oder Ihren Arbeitsbereich.",
+      "help": "Schreibt Notizen, während das Meeting läuft. Nur das Transkript des Gesprächs geht an die von Ihnen gewählte KI, sonst nichts von Ihrem PC."
+    },
+    "scope": {
+      "label": "Einschalten für",
+      "meeting": "Dieses Meeting",
+      "every": "Jedes Meeting",
+      "help": "Ob Live-Notizen nur für das aktuelle Meeting starten oder ab jetzt für jedes Meeting."
+    },
+    "updates": {
+      "label": "Aktualisierungen",
+      "automatic": "Automatisch",
+      "manual": "Manuell",
+      "description": "Manuell aktualisiert, wenn Sie Jetzt aktualisieren oder im Meeting-Fenster N drücken.",
+      "help": "Automatisch hält die Notizen auf dem neuesten Stand, während das Meeting läuft. Manuell aktualisiert nur auf Ihre Anfrage und braucht weniger von der KI."
+    },
+    "detail": {
+      "label": "Detailgrad",
+      "brief": "Kurz",
+      "standard": "Standard",
+      "detailed": "Ausführlich",
+      "help": "Wie viel in die Notizen kommt. Ausführlich ist länger und verbraucht mehr vom Limit der KI."
+    },
+    "language": {
+      "label": "Sprache der Notizen",
+      "help": "Die Sprache, in der die Notizen geschrieben werden. Standardmäßig folgt sie der im Meeting gesprochenen Sprache."
+    },
+    "languages": {
+      "meeting": "Sprache des Meetings",
+      "en": "Englisch",
+      "es": "Spanisch",
+      "fr": "Französisch",
+      "de": "Deutsch",
+      "it": "Italienisch",
+      "pt": "Portugiesisch",
+      "nl": "Niederländisch",
+      "ja": "Japanisch",
+      "ko": "Koreanisch",
+      "zh": "Chinesisch",
+      "ar": "Arabisch",
+      "hi": "Hindi"
+    },
+    "model": {
+      "label": "Modell",
+      "default": "Automatisch",
+      "help": "Welche KI die Notizen schreibt. Automatisch wählt ein Modell für Sie. Ein Cloud-Modell sendet das Transkript an diesen Anbieter."
+    },
+    "briefModel": {
+      "help": "Welche KI das Briefing schreibt. Automatisch wählt ein Modell für Sie. Ein Cloud-Modell sendet, was der Arbeitsbereich weiß, an diesen Anbieter."
+    },
+    "cap": {
+      "label": "Limit pro Meeting",
+      "tokens": "{{amount}} Tokens",
+      "notesDescription": "Ist das Limit erreicht, halten die Notizen an und fragen, ob sie weitermachen sollen.",
+      "briefDescription": "Ist das Limit erreicht, hält das Briefing an und fragt, ob es weitermachen soll.",
+      "help": "Die maximale Menge an KI-Text, die ein Meeting für Notizen verwenden darf. So bleiben die Kosten vorhersehbar.",
+      "briefHelp": "Die maximale Menge an KI-Text, die ein Meeting für das Briefing verwenden darf. So bleiben die Kosten vorhersehbar."
+    },
+    "colors": {
+      "label": "Personen und Orte farbig hervorheben",
+      "description": "Datumsangaben und Zahlen werden in jedem Fall in kräftigerer Schrift gesetzt.",
+      "help": "Hebt Namen von Personen und Orten farbig hervor, damit sie in den Notizen leicht zu erkennen sind."
+    }
+  },
+  "nav": {
+    "title": "Einstellungen",
+    "navLabel": "Navigation der Einstellungen",
+    "back": "Zurück",
+    "backAria": "Zurück zum Launcher",
+    "backHelp": "Verlässt die Einstellungen und geht dorthin zurück, wo Sie waren.",
+    "wizard": "Einrichtungsassistenten ausführen",
+    "wizardAria": "Einrichtungsassistenten ausführen",
+    "wizardHelp": "Öffnet den Assistenten für den ersten Start erneut, um Mikrofon, Spracherkennung und KI auszuwählen. Ihre aktuellen Einstellungen bleiben, bis Sie sie ändern.",
+    "closeAria": "Einstellungen schließen",
+    "closeHelp": "Einstellungen schließen (Esc).",
+    "groups": {
+      "meeting": "Meeting",
+      "providers": "Anbieter",
+      "intelligence": "Intelligenz",
+      "system": "System"
+    },
+    "tabs": {
+      "meeting_audio": "Audio und Geräte",
+      "vocabulary": "Vokabular",
+      "calendar": "Kalender",
+      "llm": "LLM-Anbieter",
+      "stt": "STT-Anbieter",
+      "translation": "Übersetzung",
+      "ai_actions": "KI-Aktionen",
+      "context_strategy": "Kontextstrategie",
+      "personal_sources": "Persönliche Quellen",
+      "live_notes": "Live-Notizen und Briefing",
+      "other_apps": "KI-Apps verbinden",
+      "scenarios": "KI-Szenarien",
+      "noise_presets": "Geräusch-Voreinstellungen",
+      "confidence": "Sicherheit",
+      "hotkeys": "Hotkeys",
+      "general": "Allgemein",
+      "about": "Info"
+    },
+    "intros": {
+      "meeting_audio": "Legen Sie fest, was NexQ auf jeder Seite eines Anrufs hört.",
+      "vocabulary": "Bringen Sie NexQ die Namen und Begriffe bei, die Ihre Meetings verwenden.",
+      "calendar": "Zeigen Sie Ihre kommenden Meetings an, indem Sie einen Kalenderlink hinzufügen.",
+      "llm": "Wählen Sie die KI, die Fragen beantwortet und Zusammenfassungen schreibt.",
+      "stt": "Wählen Sie die Spracherkennungs-Engines, die Audio in Wörter umwandeln.",
+      "translation": "Übersetzen Sie das Transkript, während gesprochen wird.",
+      "ai_actions": "Legen Sie fest, wie die KI ihre Antworten schreibt und welche Aktionen sie anbietet.",
+      "context_strategy": "Legen Sie fest, wie Ihre Dokumente zur KI gelangen.",
+      "personal_sources": "Lassen Sie die KI Ihre Notizordner und verbundenen Werkzeuge lesen.",
+      "live_notes": "Notizen und ein Briefing, die sich aktualisieren, während Sie sprechen.",
+      "other_apps": "Lassen Sie Claude, Cursor, Codex und andere Ihre Meetings lesen.",
+      "scenarios": "Wählen Sie die Art des Meetings und bearbeiten Sie seine Anweisungen.",
+      "noise_presets": "Passen Sie NexQ an den Raum an, in dem Sie sind.",
+      "confidence": "Markieren Sie Wörter, bei denen sich das Transkript unsicher ist.",
+      "hotkeys": "Tasten, die während eines Meetings KI-Aktionen ausführen.",
+      "general": "Erscheinungsbild, Datenschutz, Speicher und alltägliches Verhalten.",
+      "about": "Version, Updates und Hilfe."
+    }
+  },
+  "confidence": {
+    "title": "Hervorhebung nach Sicherheit",
+    "enabled": {
+      "label": "Geringe Sicherheit hervorheben",
+      "description": "Text, der falsch sein könnte, gepunktet unterstreichen",
+      "help": "Unterstreicht Wörter, bei denen sich die Spracherkennung unsicher war, damit Sie wissen, wo Sie nachprüfen sollten. Es ändert nur das Aussehen des Transkripts."
+    },
+    "threshold": {
+      "label": "Sicherheitsschwelle",
+      "description": "Wörter unter diesem Wert werden gepunktet unterstrichen",
+      "help": "Wie sicher sich die Engine sein muss, damit ein Wort unmarkiert bleibt. Ein höherer Wert unterstreicht mehr Wörter, ein niedrigerer nur die zweifelhaften.",
+      "disabledReason": "Schalten Sie die Hervorhebung ein, um dies zu ändern.",
+      "never": "0 % (nie)",
+      "half": "50 %",
+      "always": "100 % (immer)"
+    }
+  }
+}

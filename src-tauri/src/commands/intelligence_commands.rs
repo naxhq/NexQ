@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use crate::user_error::UserError;
 use tauri::{command, AppHandle, Emitter, State};
 
 use crate::intelligence::action_config::{AllActionConfigs, InstructionPresets};
@@ -175,11 +176,11 @@ async fn retrieve_rag(
     // via Ollama *before* touching the index, so an empty index still cost
     // 1–2 embed round trips (and possibly an Ollama model swap) on every
     // Assist/Ask before the LLM call started. If the status query fails, search anyway.
-    let has_indexed_chunks = state.database.as_ref().map_or(false, |db| {
+    let has_indexed_chunks = state.database.as_ref().is_some_and(|db| {
         db.lock()
             .ok()
             .and_then(|guard| rag::RagManager::get_status(guard.connection()).ok())
-            .map_or(true, |status| status.total_chunks > 0)
+            .is_none_or(|status| status.total_chunks > 0)
     });
 
     if !(has_question || has_transcript) || !has_indexed_chunks {
@@ -507,7 +508,7 @@ impl ToolChips {
 /// The activity line shown when a with-sources attempt fell back to the plain
 /// session.
 pub(crate) fn sources_failure_notice(reason: &str) -> SourceActivity {
-    notice(format!("Your sources couldn't be loaded, so this answer didn't use them. {reason}"))
+    notice(UserError::because("sources.failedNotice", reason))
 }
 
 /// The activity line shown when an answer that asked for sources was written
@@ -515,7 +516,7 @@ pub(crate) fn sources_failure_notice(reason: &str) -> SourceActivity {
 /// meeting open to hold a Claude session. It names no cause because this path
 /// can't tell which one it was.
 pub(crate) fn sources_unavailable_notice() -> SourceActivity {
-    notice("Your sources weren't used for this answer. They only work in a meeting with a subscription provider (Claude, Antigravity or Codex) or OpenCode.")
+    notice(UserError::new("sources.unavailableNotice"))
 }
 
 /// Does `err`, from a with-sources session, mean its sources could not start
@@ -533,14 +534,18 @@ pub(crate) fn is_sources_start_failure(err: &AgentError) -> bool {
 }
 
 /// Why a request with images can't be answered statelessly: another provider
-/// is active (it can't take images; of the CLI agents only Claude does), or it
-/// is Claude but its session isn't available for this request (outage,
-/// fallback, meeting too long).
+/// is active (it can't take images; of the CLI agents only Claude and OpenCode
+/// do), or it is one of those two but its session isn't available for this
+/// request (outage, fallback, meeting too long).
 pub(crate) fn images_refusal(active: Option<&ProviderType>) -> &'static str {
-    if active == Some(&ProviderType::ClaudeCli) {
-        "Claude can't read images right now. Try again in a moment, or remove the image and ask again."
-    } else {
-        "Images work only with Claude (subscription). Choose it in Settings > LLM, or remove the image and ask again."
+    match active {
+        Some(ProviderType::ClaudeCli) => {
+            "Claude can't read images right now. Try again in a moment, or remove the image and ask again."
+        }
+        Some(ProviderType::OpenCodeCli) => {
+            "OpenCode can't take images right now. Try again in a moment, or remove the image and ask again."
+        }
+        _ => "Images work with Claude (subscription) or OpenCode. Choose one in Settings > LLM, or remove the image and ask again.",
     }
 }
 
@@ -1078,7 +1083,23 @@ pub(crate) async fn stateless_provider(
     }
 }
 
+/// The "Keep out of AI" rule for a request about a finished meeting (`past_meeting_id`): refused for the background
+/// (its own Summary tab asks first and does not run there), and for a click only with the person's yes
+/// (`confirmed`, sent after the window asked). A meeting that is not private, or no meeting at all, is never refused.
+pub(crate) fn private_assist_gate(state: &AppState, past_meeting_id: Option<&str>, background: bool, confirmed: bool) -> Result<(), String> {
+    let Some(id) = past_meeting_id.filter(|id| !id.is_empty()) else { return Ok(()) };
+    if crate::ai_privacy::state_refuses_unattended_summary(state, background, id) {
+        return Err(crate::ai_privacy::REFUSAL.to_string());
+    }
+    if crate::ai_privacy::state_refuses_unconfirmed(state, confirmed, id) {
+        return Err(crate::ai_privacy::NEEDS_OK.to_string());
+    }
+    Ok(())
+}
+
 #[command]
+// Every argument is a separate input; a parameter struct would only restate them.
+#[allow(clippy::too_many_arguments)]
 pub async fn generate_assist(
     mode: String,
     custom_question: Option<String>,
@@ -1090,12 +1111,15 @@ pub async fn generate_assist(
     sources: Option<SourceToggles>,
     selected_segment_ids: Option<Vec<String>>,
     background: Option<bool>,
+    confirm_private: Option<bool>,
     app_handle: AppHandle,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     // An automatic summary of a finished meeting runs beside the user's own
     // questions: it does not take the foreground slot, so none of them is refused.
     let background = background.unwrap_or(false) && mode == "MeetingSummary" && past_meeting_id.is_some();
+    // A meeting kept out of AI: never in the background, and for the person's own click only after the window asked.
+    private_assist_gate(&state, past_meeting_id.as_deref(), background, confirm_private == Some(true))?;
     // The user's transcript scope (`scope` names the session scope below).
     let user_scope = scope;
     // Transcript lines the user picked: looked up in the snapshot by id and put in
@@ -1121,10 +1145,10 @@ pub async fn generate_assist(
         let intel = state
             .intelligence
             .as_ref()
-            .ok_or_else(|| "Intelligence engine not initialized".to_string())?;
+            .ok_or_else(UserError::not_ready)?;
         let engine = intel
             .lock()
-            .map_err(|e| format!("Failed to lock intelligence engine: {}", e))?;
+            .map_err(|_| UserError::busy())?;
 
         // The guard releases the engine on every exit path (early returns included),
         // and only once this function, and so `stream_completion`, has finished.
@@ -1133,7 +1157,7 @@ pub async fn generate_assist(
             crate::intelligence::Claim::Background(engine.begin_background_generation(&request_id))
         } else {
             crate::intelligence::Claim::Foreground(
-                engine.begin_generation(&request_id).ok_or_else(|| "Generation already in progress".to_string())?,
+                engine.begin_generation(&request_id).ok_or_else(|| UserError::new("ai.generationRunning"))?,
             )
         };
 
@@ -1279,7 +1303,7 @@ pub async fn generate_assist(
             SessionOutcome::Done(result) => {
                 // Release the engine only now that the stream has fully stopped.
                 drop(generation_guard);
-                return result.map(|_| ());
+                return result.map(|_| ()).map_err(UserError::from);
             }
             // `run_session_assist` already fell back; kept for completeness.
             SessionOutcome::Stateless | SessionOutcome::SourcesFailed(_) => route = Route::Stateless,
@@ -1328,7 +1352,7 @@ pub async fn generate_assist(
             &message,
         );
         drop(generation_guard);
-        return Err(message);
+        return Err(UserError::from(message));
     }
 
     // Determine transcript window: per-action override or global default,
@@ -1362,7 +1386,7 @@ pub async fn generate_assist(
     } else {
         // Legacy fallback: read from backend buffer
         let intel = state.intelligence.as_ref()
-            .ok_or_else(|| "Intelligence engine not initialized".to_string())?;
+            .ok_or_else(UserError::not_ready)?;
         let engine = intel.lock().map_err(|e| e.to_string())?;
         if window_seconds == 0 {
             engine.get_all_transcript()
@@ -1475,7 +1499,7 @@ pub async fn generate_assist(
     // the attached documents directly so the AI still has the meeting context.
     if rag_wanted && rag.context_text.is_empty() {
         let cap = if small { DOC_FALLBACK_SMALL_CHARS } else { DOC_FALLBACK_CHARS };
-        let docs = state.context.as_ref().and_then(|c| c.lock().ok()).and_then(|c| c.documents_context_capped_for(&scoped, cap));
+        let docs = state.context.as_ref().map(|c| crate::context::lock_library(c)).and_then(|c| c.documents_context_capped_for(&scoped, cap));
         if let Some(docs) = docs {
             rag.context_text = docs;
         }
@@ -1495,7 +1519,7 @@ pub async fn generate_assist(
     let points_text = state
         .context
         .as_ref()
-        .and_then(|c| c.lock().ok())
+        .map(|c| crate::context::lock_library(c))
         .and_then(|c| c.points_context_capped_for(&scoped, POINTS_PROMPT_CHARS))
         .unwrap_or_default();
 
@@ -1561,7 +1585,7 @@ pub async fn generate_assist(
     // Release the engine only now that the stream has fully stopped.
     drop(generation_guard);
 
-    result
+    result.map_err(UserError::from)
 }
 
 /// Stops the answer being generated. With `request_id`, only that answer: if
@@ -1571,15 +1595,15 @@ pub async fn cancel_generation(
     request_id: Option<String>,
     app_handle: AppHandle,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let intel = state
         .intelligence
         .as_ref()
-        .ok_or_else(|| "Intelligence engine not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
 
     let engine = intel
         .lock()
-        .map_err(|e| format!("Failed to lock intelligence engine: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     // Only sets the flag: providers stop at the next chunk and the generation guard is
     // released when `generate_assist` returns. The cancelled end event is emitted here so
@@ -1610,15 +1634,15 @@ pub async fn cancel_generation(
 pub async fn set_auto_trigger(
     enabled: bool,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let intel = state
         .intelligence
         .as_ref()
-        .ok_or_else(|| "Intelligence engine not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
 
     let engine = intel
         .lock()
-        .map_err(|e| format!("Failed to lock intelligence engine: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     engine.set_auto_trigger(enabled);
     log::info!("Auto-trigger set to: {}", enabled);
@@ -1629,15 +1653,15 @@ pub async fn set_auto_trigger(
 pub async fn set_context_window_seconds(
     seconds: u64,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let intel = state
         .intelligence
         .as_ref()
-        .ok_or_else(|| "Intelligence engine not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
 
     let mut engine = intel
         .lock()
-        .map_err(|e| format!("Failed to lock intelligence engine: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     engine.set_context_window(seconds);
     log::info!("Context window set to: {}s", seconds);
@@ -1654,15 +1678,15 @@ pub async fn push_transcript(
     is_final: bool,
     app_handle: AppHandle,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let intel = state
         .intelligence
         .as_ref()
-        .ok_or_else(|| "Intelligence engine not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
 
     let mut engine = intel
         .lock()
-        .map_err(|e| format!("Failed to lock intelligence engine: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     // Clone text and speaker before they are moved into push_transcript
     let text_clone = text.clone();
@@ -1707,18 +1731,18 @@ pub async fn push_transcript(
 pub async fn update_action_configs(
     configs_json: String,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let configs: AllActionConfigs = serde_json::from_str(&configs_json)
-        .map_err(|e| format!("Failed to parse action configs: {}", e))?;
+        .map_err(|e| UserError::because("ai.actionConfigsInvalid", e))?;
 
     let intel = state
         .intelligence
         .as_ref()
-        .ok_or_else(|| "Intelligence engine not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
 
     let mut engine = intel
         .lock()
-        .map_err(|e| format!("Failed to lock intelligence engine: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     // Also sync global defaults to intelligence engine settings
     engine.set_auto_trigger(configs.global_defaults.auto_trigger);
@@ -1738,9 +1762,9 @@ pub async fn set_active_scenario(
     summary_prompt: String,
     question_detection_prompt: String,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let mut scenario = state.active_scenario.write()
-        .map_err(|e| format!("Failed to lock active scenario: {}", e))?;
+        .map_err(|_| UserError::busy())?;
     scenario.system_prompt = system_prompt;
     scenario.summary_prompt = summary_prompt;
     scenario.question_detection_prompt = question_detection_prompt;
@@ -1755,9 +1779,9 @@ pub async fn set_active_scenario(
 pub async fn update_speaker_context(
     speaker_context: String,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let mut scenario = state.active_scenario.write()
-        .map_err(|e| format!("Failed to lock active scenario: {}", e))?;
+        .map_err(|_| UserError::busy())?;
     scenario.speaker_context = speaker_context;
     log::info!("Speaker context updated (len={})", scenario.speaker_context.len());
     Ok(())
@@ -1767,19 +1791,19 @@ pub async fn update_speaker_context(
 #[command]
 pub async fn get_action_configs(
     state: State<'_, AppState>,
-) -> Result<String, String> {
+) -> Result<String, UserError> {
     let intel = state
         .intelligence
         .as_ref()
-        .ok_or_else(|| "Intelligence engine not initialized".to_string())?;
+        .ok_or_else(UserError::not_ready)?;
 
     let engine = intel
         .lock()
-        .map_err(|e| format!("Failed to lock intelligence engine: {}", e))?;
+        .map_err(|_| UserError::busy())?;
 
     let configs = engine.get_action_configs();
     serde_json::to_string(configs)
-        .map_err(|e| format!("Failed to serialize action configs: {}", e))
+        .map_err(UserError::internal)
 }
 
 /// The meeting-view actions (summary, action items, bookmark suggestions)
@@ -1804,6 +1828,24 @@ mod tests {
     }
 
     #[test]
+    fn a_request_about_a_private_meeting_needs_the_yes_of_the_person_and_never_runs_in_the_background() {
+        use crate::ai_privacy::{NEEDS_OK, REFUSAL};
+        let state = crate::ai_privacy::test_state_with_meetings();
+        // a click without the yes (every kind of request: summary, action items, bookmarks): refused
+        assert_eq!(private_assist_gate(&state, Some("secret"), false, false), Err(NEEDS_OK.to_string()));
+        // the window asked and the person said yes
+        assert_eq!(private_assist_gate(&state, Some("secret"), false, true), Ok(()));
+        // in the background nothing goes out, even with a yes
+        assert_eq!(private_assist_gate(&state, Some("secret"), true, true), Err(REFUSAL.to_string()));
+        assert_eq!(private_assist_gate(&state, Some("secret"), true, false), Err(REFUSAL.to_string()));
+        // a meeting that is not private, an empty id and a live request (no past meeting) are never refused
+        assert_eq!(private_assist_gate(&state, Some("open"), false, false), Ok(()));
+        assert_eq!(private_assist_gate(&state, Some("open"), true, false), Ok(()));
+        assert_eq!(private_assist_gate(&state, Some(""), false, false), Ok(()));
+        assert_eq!(private_assist_gate(&state, None, false, false), Ok(()));
+    }
+
+    #[test]
     fn meeting_view_actions_default_to_whole_meeting() {
         assert_eq!(default_window_seconds("MeetingSummary", None, 300), 0);
         assert_eq!(default_window_seconds("ActionItemsExtraction", None, 300), 0);
@@ -1814,12 +1856,13 @@ mod tests {
 
     #[test]
     fn images_refusal_names_the_provider_problem() {
-        assert!(images_refusal(Some(&ProviderType::Openai)).starts_with("Images work only with Claude"));
-        assert!(images_refusal(None).starts_with("Images work only with Claude"));
+        assert!(images_refusal(Some(&ProviderType::Openai)).starts_with("Images work with Claude (subscription) or OpenCode"));
+        assert!(images_refusal(None).starts_with("Images work with Claude (subscription) or OpenCode"));
         assert!(images_refusal(Some(&ProviderType::ClaudeCli)).starts_with("Claude can't read images right now"));
-        // Antigravity and Codex sessions never take images: the Claude-only message.
+        assert!(images_refusal(Some(&ProviderType::OpenCodeCli)).starts_with("OpenCode can't take images right now"));
+        // Antigravity and Codex sessions never take images: they get the "which providers" message.
         for other in [ProviderType::AntigravityCli, ProviderType::CodexCli] {
-            assert!(images_refusal(Some(&other)).starts_with("Images work only with Claude"));
+            assert!(images_refusal(Some(&other)).starts_with("Images work with Claude (subscription) or OpenCode"));
         }
     }
 
@@ -1983,11 +2026,11 @@ mod tests {
         assert!(!request_plan(&state, "Shorten", &live, off, &scoped_with_folder()).with_sources());
         // ... and its note uses the current pills, all off when there are none.
         assert_eq!(
-            routing::sources_note_body(None.unwrap_or_default()),
+            routing::sources_note_body(SourceToggles::default()),
             "Knowledge: off. Tools: off. Use only the sources marked on."
         );
         assert_eq!(
-            routing::sources_note_body(on.unwrap_or_default()),
+            routing::sources_note_body(SourceToggles { library: true, tools: false }),
             "Knowledge: on. Tools: off. Use only the sources marked on."
         );
     }

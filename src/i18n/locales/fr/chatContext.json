@@ -1,0 +1,113 @@
+{
+  "section": "Contexte",
+  "toggle": "Contexte",
+  "toggleLabel": "{{heading}} : {{numbers}}",
+  "nothingYet": "rien pour le moment",
+  "heading": {
+    "estimate": "Ce que verra la prochaine réponse",
+    "answer": "Ce qu'a vu la dernière réponse",
+    "live": "Ce que voit cette réponse"
+  },
+  "numbers": "{{used}} sur {{budget}}",
+  "numbersEstimate": "Environ {{used}} sur {{budget}} (estimation)",
+  "estimateLabel": "Estimation",
+  "estimating": "Estimation",
+  "noEstimate": "Aucune estimation",
+  "strategy": {
+    "full": "Tout l'espace de travail tient, donc tout est envoyé.",
+    "ladder": "Les petits éléments sont inclus en entier. Chacune des 10 réunions les plus récentes, et les plus anciennes qui correspondent, envoie son résumé ou, à défaut, un court extrait de sa transcription. Dans le reste, NexQ cherche votre question et les mots proches que le modèle suggère.",
+    "ladder_agent": "Un agent par abonnement part de vos instructions, des éléments épinglés et d'une liste de vos réunions avec leur date et une ligne de résumé. Il cherche et lit ensuite lui-même les transcriptions complètes et vos dossiers avant de répondre.",
+    "ladder_tools": "Ce modèle part des résumés des 10 réunions les plus récentes et de ce qui correspond à votre question. Il peut demander plus pendant qu'il répond : chercher, lister les réunions et lire des transcriptions et des fichiers entiers. Chaque étape est affichée sous la réponse.",
+    "ladder_plain": "Les petits éléments sont inclus en entier. Chacune des 10 réunions les plus récentes, et les plus anciennes qui correspondent, envoie son résumé ou, à défaut, un court extrait de sa transcription. Dans le reste, NexQ cherche les mots de votre question."
+  },
+  "omitted_one": "{{count}} élément plus petit a été exclu.",
+  "omitted_many": "{{count}} d'éléments plus petits ont été exclus.",
+  "omitted_other": "{{count}} éléments plus petits ont été exclus.",
+  "empty": {
+    "failed": "L'estimation n'est pas disponible pour le moment.",
+    "estimating": "Estimation de ce qui serait envoyé.",
+    "idle": "Commencez à saisir pour voir ce qui serait envoyé."
+  },
+  "inspector": {
+    "label": "Éléments : {{layer}}",
+    "why": {
+      "newest": "récente",
+      "matches": "correspond à votre question"
+    },
+    "close": "Fermer",
+    "open": "Ouvrir",
+    "pin": "Épingler",
+    "unpin": "Désépingler",
+    "useInChat": "Utiliser dans ce chat",
+    "leaveOut": "Exclure de ce chat",
+    "tokens": "{{tokens}} jetons",
+    "tokensPinned": "{{tokens}} jetons, épinglé",
+    "tokensLeftOut": "{{tokens}} jetons, exclu",
+    "tokensPinnedLeftOut": "{{tokens}} jetons, épinglé, exclu",
+    "tokensDidntFit": "{{tokens}} jetons, n'a pas tenu",
+    "tokensPinnedDidntFit": "{{tokens}} jetons, épinglé, n'a pas tenu",
+    "more_one": "{{count}} de plus.",
+    "more_many": "{{count}} de plus.",
+    "more_other": "{{count}} de plus.",
+    "keptOutOfAi": "Tenue à l'écart de l'IA",
+    "keptOutOfAiHelp": "Cette réunion est privée : les chats de l'espace de travail ne l'utilisent jamais. Vous pouvez le changer sur la page de la réunion.",
+    "summariesTitle": "Résumés de réunions envoyés avec cette question",
+    "summariesTitle_agent": "Liste des réunions envoyée avec cette question",
+    "summariesLabel": "Résumés de réunions envoyés avec cette question",
+    "summariesLabel_agent": "Liste des réunions envoyée avec cette question",
+    "summariesHelp": "Chaque réunion envoie son résumé ou, à défaut, un court extrait de sa transcription (titre, date, termes clés et quelques lignes). Les 10 réunions les plus récentes en envoient toujours un ; une réunion plus ancienne en envoie un quand sa transcription contient des mots de votre question. Épinglez une réunion pour envoyer sa transcription entière, excluez-la pour l'ignorer dans ce chat, ou marquez-la comme privée pour qu'elle ne soit jamais envoyée à l'IA d'elle-même.",
+    "summariesHelp_agent": "Chaque réunion figure dans la liste avec sa date, sa durée et une ligne de son résumé. La transcription complète est un fichier que l'agent ouvre lui-même quand votre question en a besoin. Épinglez une réunion pour envoyer d'emblée sa transcription entière, excluez-la pour l'ignorer dans ce chat, ou marquez-la comme privée pour qu'elle ne soit jamais envoyée à l'IA d'elle-même.",
+    "kind": {
+      "summary": "résumé",
+      "extract": "extrait"
+    },
+    "kindHelp": {
+      "summary": "Cette réunion a un résumé, donc son résumé est envoyé.",
+      "extract": "Cette réunion n'a pas de résumé, donc NexQ envoie un court extrait de sa transcription : titre, date, termes clés et quelques lignes. Résumez la réunion pour envoyer un résumé à la place."
+    }
+  },
+  "prefs": {
+    "label": "Épinglés et exclus",
+    "pinned": "Épinglés",
+    "leftOut": "Exclus",
+    "unpin": "Désépingler",
+    "useAgain": "Réutiliser"
+  },
+  "scope": {
+    "meetingsOff": "Réunions désactivées",
+    "allMeetings": "Toutes les réunions",
+    "meetingsLeftOut": "Réunions, exclues : {{count}}",
+    "dialog": "Réunions que ce chat peut utiliser",
+    "useMeetings": "Utiliser les réunions passées",
+    "useMeetingsDescription": "Les réponses peuvent s'appuyer sur les réunions de cet espace de travail. Les réunions des autres espaces de travail ne sont jamais utilisées.",
+    "search": "Rechercher des réunions",
+    "list": "Réunions",
+    "untitled": "Réunion sans titre",
+    "loading": "Chargement des réunions",
+    "loadFailed": "Impossible de charger les réunions.",
+    "noMatch": "Aucune réunion ne correspond.",
+    "noMeetings": "Aucune réunion dans cet espace de travail pour le moment.",
+    "leftOut": "Exclues : {{count}}",
+    "allUsed": "Toutes utilisées ({{count}})",
+    "showMore": "Afficher plus",
+    "useAll": "Tout réutiliser"
+  },
+  "help": {
+    "toggle": "Ouvre ou ferme la liste de ce qui est envoyé au modèle avec votre question, et la part de son budget de jetons qu'elle utilise. Votre choix est mémorisé.",
+    "open": "Ouvre cet élément pour que vous puissiez le lire. Cela ne change pas ce que voit le modèle.",
+    "pin": "Envoie toujours cet élément avec vos questions dans ce chat, même s'il n'est pas la meilleure correspondance. Un élément épinglé utilise une partie du budget de jetons.",
+    "unpin": "Revient à n'envoyer cet élément que lorsqu'il est pertinent pour la question.",
+    "useInChat": "Permet à ce chat d'utiliser à nouveau cet élément.",
+    "leaveOutMeeting": "Empêche ce chat d'utiliser cette réunion. Les autres chats peuvent toujours l'utiliser.",
+    "leaveOutItem": "Empêche ce chat d'envoyer cet élément au modèle. Les autres chats peuvent toujours l'utiliser.",
+    "useAgain": "Remet cet élément comme il était, il est donc utilisé à nouveau quand il est pertinent pour la question.",
+    "scope": "Choisissez quelles réunions passées ce chat peut utiliser. Plus de réunions peuvent donner de meilleures réponses mais occupent plus du budget de jetons.",
+    "useMeetings": "Activé, les réponses de ce chat peuvent s'appuyer sur les réunions de cet espace de travail. Désactivé, aucun texte de réunion n'est envoyé au modèle.",
+    "search": "Filtre la liste par titre de réunion. Cela ne fait que réduire la liste, sans changer ce qui est utilisé.",
+    "meeting": "Cochez pour permettre à ce chat d'utiliser cette réunion. Décochez pour l'exclure des réponses de ce chat uniquement.",
+    "showMore": "Charge d'autres réunions dans la liste.",
+    "useAll": "Remet dans ce chat toutes les réunions que vous aviez exclues.",
+    "estimate": "Une estimation de ce que contient l'espace de travail, jusqu'à votre première question. Elle ne compte ni la taille des résumés, des extraits et des transcriptions de réunions ni la question elle-même, donc le chiffre réel peut être plus élevé.",
+    "estimatePreview": "Un aperçu de ce dont la prochaine réponse part, fait à partir de ce que contient ce chat et de ce que vous avez saisi jusqu'ici. Le chiffre réel peut différer : il suit votre question finale, et ce que le modèle consulte pendant qu'il répond s'y ajoute."
+  }
+}

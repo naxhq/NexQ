@@ -1,0 +1,9 @@
+
+ RUN  v5.1.2 D:/VahidVibeProject/NexQ/.claude/worktrees/agent-afac936f507e99100
+
+
+ Test Files  2 passed (2)
+      Tests  40 passed (40)
+   Start at  17:29:55
+   Duration  1.65s (transform 38%, environment 33%, import 12%, tests 10%, setup 6%)
+

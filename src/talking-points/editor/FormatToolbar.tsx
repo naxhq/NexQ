@@ -3,7 +3,8 @@ import type { Editor } from "@tiptap/core";
 import { Bold, Heading1, Heading2, Heading3, Italic, List, ListOrdered, Palette, Redo2, Type, Underline, Undo2 } from "lucide-react";
 import { Kbd, Tooltip } from "../../ui";
 import { cn } from "../../lib/utils";
-import { COLOR_LABELS, COLOR_NAMES, SIZE_LABELS, type TpColorName, type TpSizeStep } from "../doc/model";
+import { COLOR_NAMES, type TpColorName, type TpSizeStep } from "../doc/model";
+import { useT } from "../../i18n";
 
 type Pop = "color" | "size" | null;
 
@@ -53,6 +54,7 @@ function useEditorTick(editor: Editor): number {
  * there, never following the caret. Buttons keep the selection (mouse down does not move focus).
  */
 export function FormatToolbar({ editor, compact }: Props) {
+  const t = useT("talkingPoints");
   useEditorTick(editor);
   const [pop, setPop] = useState<Pop>(null);
   const [roving, setRoving] = useState(0);
@@ -97,6 +99,35 @@ export function FormatToolbar({ editor, compact }: Props) {
     }
   };
 
+  const colourLabel = (n: TpColorName): string => {
+    switch (n) {
+      case "blue":
+        return t("toolbar.colours.blue");
+      case "green":
+        return t("toolbar.colours.green");
+      case "amber":
+        return t("toolbar.colours.amber");
+      case "red":
+        return t("toolbar.colours.red");
+      case "violet":
+        return t("toolbar.colours.violet");
+      default:
+        return t("toolbar.colours.quiet");
+    }
+  };
+  const sizeLabel = (s: TpSizeStep | "normal"): string => {
+    switch (s) {
+      case "small":
+        return t("toolbar.sizes.small");
+      case "large":
+        return t("toolbar.sizes.large");
+      case "xlarge":
+        return t("toolbar.sizes.xlarge");
+      default:
+        return t("toolbar.sizes.normal");
+    }
+  };
+
   let idx = 0;
   const reg = (el: HTMLButtonElement | null, i: number) => {
     items.current[i] = el;
@@ -136,7 +167,7 @@ export function FormatToolbar({ editor, compact }: Props) {
   return (
     <div
       role="toolbar"
-      aria-label="Text formatting"
+      aria-label={t("toolbar.label")}
       aria-orientation="horizontal"
       // Keep the caret in the text when a button is pressed; keyboard focus still reaches the bar.
       onMouseDown={(e) => {
@@ -149,30 +180,30 @@ export function FormatToolbar({ editor, compact }: Props) {
         compact ? "mb-2 rounded-lg border border-border bg-popover p-0.5" : "px-3 py-1.5",
       )}
     >
-      {make("Bold", "Ctrl B", <Bold className={ic} />, editor.isActive("bold"), () => run((c) => c.toggleBold()))}
-      {make("Italic", "Ctrl I", <Italic className={ic} />, editor.isActive("italic"), () => run((c) => c.toggleItalic()))}
-      {make("Underline", "Ctrl U", <Underline className={ic} />, editor.isActive("underline"), () => run((c) => c.toggleUnderline()))}
+      {make(t("toolbar.bold"), "Ctrl B", <Bold className={ic} />, editor.isActive("bold"), () => run((c) => c.toggleBold()))}
+      {make(t("toolbar.italic"), "Ctrl I", <Italic className={ic} />, editor.isActive("italic"), () => run((c) => c.toggleItalic()))}
+      {make(t("toolbar.underline"), "Ctrl U", <Underline className={ic} />, editor.isActive("underline"), () => run((c) => c.toggleUnderline()))}
       {sep("s1")}
-      {make("Heading 1", "Ctrl Alt 1", <Heading1 className={ic} />, editor.isActive("heading", { level: 1 }), () => run((c) => c.toggleHeading({ level: 1 })))}
-      {make("Heading 2", "Ctrl Alt 2", <Heading2 className={ic} />, editor.isActive("heading", { level: 2 }), () => run((c) => c.toggleHeading({ level: 2 })))}
-      {make("Heading 3", "Ctrl Alt 3", <Heading3 className={ic} />, editor.isActive("heading", { level: 3 }), () => run((c) => c.toggleHeading({ level: 3 })))}
+      {make(t("toolbar.heading1"), "Ctrl Alt 1", <Heading1 className={ic} />, editor.isActive("heading", { level: 1 }), () => run((c) => c.toggleHeading({ level: 1 })))}
+      {make(t("toolbar.heading2"), "Ctrl Alt 2", <Heading2 className={ic} />, editor.isActive("heading", { level: 2 }), () => run((c) => c.toggleHeading({ level: 2 })))}
+      {make(t("toolbar.heading3"), "Ctrl Alt 3", <Heading3 className={ic} />, editor.isActive("heading", { level: 3 }), () => run((c) => c.toggleHeading({ level: 3 })))}
       {sep("s2")}
-      {make("Bullet list", "Ctrl Shift 8", <List className={ic} />, editor.isActive("bulletList"), () => run((c) => c.toggleBulletList()))}
-      {make("Numbered list", "Ctrl Shift 7", <ListOrdered className={ic} />, editor.isActive("orderedList"), () => run((c) => c.toggleOrderedList()))}
+      {make(t("toolbar.bulletList"), "Ctrl Shift 8", <List className={ic} />, editor.isActive("bulletList"), () => run((c) => c.toggleBulletList()))}
+      {make(t("toolbar.numberedList"), "Ctrl Shift 7", <ListOrdered className={ic} />, editor.isActive("orderedList"), () => run((c) => c.toggleOrderedList()))}
       {sep("s3")}
       <span className="relative inline-flex">
-        {make("Colour", undefined, <Palette className={ic} />, curColor !== null, () => setPop(pop === "color" ? null : "color"), false, { expanded: pop === "color" })}
+        {make(t("toolbar.colour"), undefined, <Palette className={ic} />, curColor !== null, () => setPop(pop === "color" ? null : "color"), false, { expanded: pop === "color" })}
         {pop === "color" && (
           <div
             role="group"
-            aria-label="Text colour"
+            aria-label={t("toolbar.colourGroup")}
             className="absolute left-0 top-full z-30 mt-1 flex items-center gap-1 rounded-lg border border-border bg-popover p-1.5 shadow-md"
           >
             {COLOR_NAMES.map((n) => (
               <button
                 key={n}
                 type="button"
-                aria-label={COLOR_LABELS[n]}
+                aria-label={colourLabel(n)}
                 aria-pressed={curColor === n}
                 onClick={() => {
                   run((c) => (curColor === n ? c.unsetMark("tpColor") : c.setMark("tpColor", { name: n })));
@@ -193,17 +224,17 @@ export function FormatToolbar({ editor, compact }: Props) {
               }}
               className="ui-meta ml-1 rounded-md px-1.5 py-1 text-muted-foreground outline-none hover:bg-accent ui-focus ui-r-md"
             >
-              Clear
+              {t("toolbar.clear")}
             </button>
           </div>
         )}
       </span>
       <span className="relative inline-flex">
-        {make("Size", undefined, <Type className={ic} />, curSize !== null, () => setPop(pop === "size" ? null : "size"), false, { expanded: pop === "size" })}
+        {make(t("toolbar.size"), undefined, <Type className={ic} />, curSize !== null, () => setPop(pop === "size" ? null : "size"), false, { expanded: pop === "size" })}
         {pop === "size" && (
           <div
             role="group"
-            aria-label="Text size"
+            aria-label={t("toolbar.sizeGroup")}
             className="absolute left-0 top-full z-30 mt-1 flex flex-col rounded-lg border border-border bg-popover p-1 shadow-md"
           >
             {(["small", "normal", "large", "xlarge"] as const).map((s) => {
@@ -222,7 +253,7 @@ export function FormatToolbar({ editor, compact }: Props) {
                     on && "font-semibold",
                   )}
                 >
-                  {SIZE_LABELS[s]}
+                  {sizeLabel(s)}
                 </button>
               );
             })}
@@ -230,8 +261,8 @@ export function FormatToolbar({ editor, compact }: Props) {
         )}
       </span>
       {sep("s4")}
-      {make("Undo", "Ctrl Z", <Undo2 className={ic} />, undefined, () => run((c) => c.undo()), !editor.can().undo())}
-      {make("Redo", "Ctrl Shift Z", <Redo2 className={ic} />, undefined, () => run((c) => c.redo()), !editor.can().redo())}
+      {make(t("toolbar.undo"), "Ctrl Z", <Undo2 className={ic} />, undefined, () => run((c) => c.undo()), !editor.can().undo())}
+      {make(t("toolbar.redo"), "Ctrl Shift Z", <Redo2 className={ic} />, undefined, () => run((c) => c.redo()), !editor.can().redo())}
     </div>
   );
 }

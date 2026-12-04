@@ -1,5 +1,5 @@
 import { EmptyState, Button } from "../../ui";
-import { cn } from "../../lib/utils";
+import { useT } from "../../i18n";
 
 /** What the panel shows before there is a note: loading, a failed load, or the first-note invitation. */
 export function PanelEmpty({
@@ -13,21 +13,22 @@ export function PanelEmpty({
   onRetry: () => void;
   onStart: () => void;
 }) {
+  const t = useT("talkingPoints");
   if (loading) {
     return (
       <div className="ui-body p-4 text-muted-foreground" role="status">
-        Loading your notes
+        {t("panelEmpty.loading")}
       </div>
     );
   }
   if (error) {
     return (
       <EmptyState
-        title="Your notes did not load"
+        title={t("panelEmpty.loadFailed")}
         body={error}
         action={
-          <Button variant="primary"  onClick={onRetry}>
-            Try again
+          <Button variant="primary" onClick={onRetry}>
+            {t("actions.tryAgain")}
           </Button>
         }
       />
@@ -36,11 +37,11 @@ export function PanelEmpty({
   return (
     <div className="flex h-full items-center">
       <EmptyState
-        title="Write your first talking points"
-        body="Keep what you want to say in front of you. NexQ can follow your voice and tick off what you have covered."
+        title={t("panelEmpty.title")}
+        body={t("panelEmpty.body")}
         action={
-          <Button variant="primary"  onClick={onStart}>
-            Write a note
+          <Button variant="primary" onClick={onStart}>
+            {t("panelEmpty.write")}
           </Button>
         }
       />

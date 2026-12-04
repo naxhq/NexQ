@@ -10,7 +10,6 @@ import { FromLibraryDialog, usedIn } from "./LibraryDialogs";
 import { readableName } from "./libraryStatus";
 import { skippedByFolder } from "./indexStatus";
 import { AGG_PREFIX, WAVE_SINGLES, waveMeetings } from "./waveMeetings";
-import { recapCountLine, recapsDescription } from "./WorkspaceDialog";
 import { useConfigStore } from "../stores/configStore";
 import { useContextStore } from "../stores/contextStore";
 import { useMeetingStore } from "../stores/meetingStore";
@@ -29,64 +28,38 @@ beforeEach(() => {
 });
 afterEach(() => cleanup());
 
-describe("F23 Prepare recaps with AI", () => {
+describe("one Summary concept: Edit workspace has no recap setting", () => {
   function Opener() {
     const a = useWorkspaceActions();
     return <button onClick={() => a.edit("acme")}>edit</button>;
   }
-  const open = async (detail = detailOf(ACME, [], "")) => {
-    const b = mockBackend({ get_workspace: detail, update_workspace: detail, list_workspaces: [GEN, ACME, BIO], get_automatic_model: { provider: "claude_cli", model: "haiku", effort: null, label: "Claude Haiku (cheapest)" } });
+  const open = async (status?: Record<string, unknown>) => {
+    mockBackend({
+      get_workspace: detailOf(ACME, [], ""),
+      list_workspaces: [GEN, ACME, BIO],
+      ...(status ? { get_index_status: status } : {}),
+    });
     render(
       <WorkspaceActionsProvider>
         <Opener />
       </WorkspaceActionsProvider>,
     );
     await userEvent.click(screen.getByText("edit"));
-    const dialog = await screen.findByRole("dialog", { name: /Settings for Acme/ });
-    return { b, dialog };
+    return screen.findByRole("dialog", { name: /Settings for Acme/ });
   };
 
-  it("is off by default, says the model, what is sent and where a recap shows", async () => {
-    const { dialog } = await open();
-    const sw = within(dialog).getByRole("switch", { name: /Prepare recaps with AI/ });
-    await waitFor(() => expect(sw).toBeEnabled());
-    expect(sw).toHaveAttribute("aria-checked", "false");
-    expect(await within(dialog).findByText(/one AI call writes a short recap from the transcript/)).toBeInTheDocument();
-    expect(within(dialog).getByText(/for up to 5 meetings without one when this workspace opens/)).toBeInTheDocument();
-    expect(within(dialog).getByText(/It never runs during a meeting, uses the automatic model, Claude Haiku \(cheapest\), and sends/)).toBeInTheDocument();
-    expect(within(dialog).getByText(/sends that meeting's transcript to it/)).toBeInTheDocument();
-    expect(within(dialog).getByText(/Meetings that already have a summary are left alone/)).toBeInTheDocument();
-    expect(within(dialog).getByText(/Chat reads recaps first/)).toBeInTheDocument();
-    expect(recapsDescription("x")).not.toMatch(/context estimate/);
+  it("has no switch to prepare recaps with AI, and no word about recaps", async () => {
+    const dialog = await open();
+    await within(dialog).findByRole("button", { name: "Save" });
+    expect(within(dialog).queryByRole("switch", { name: /recap/i })).toBeNull();
+    expect(dialog.textContent).not.toMatch(/recap/i);
   });
 
-  it("turns on and is saved with the workspace, and shows on when it already was", async () => {
-    const { b, dialog } = await open();
-    const sw = within(dialog).getByRole("switch", { name: /Prepare recaps with AI/ });
-    await waitFor(() => expect(sw).toBeEnabled());
-    await userEvent.click(sw);
-    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(b.called("update_workspace")[0]?.args.patch).toMatchObject({ recaps_with_ai: true }));
-    cleanup();
-    const on = { ...detailOf(ACME, [], ""), recaps_with_ai: true };
-    const again = await open(on);
-    await waitFor(() => expect(within(again.dialog).getByRole("switch", { name: /Prepare recaps with AI/ })).toHaveAttribute("aria-checked", "true"));
-  });
-
-  it("is not offered while creating (there is nothing to recap yet)", async () => {
-    mockBackend();
-    function NewOne() {
-      const a = useWorkspaceActions();
-      return <button onClick={a.create}>new</button>;
-    }
-    render(
-      <WorkspaceActionsProvider>
-        <NewOne />
-      </WorkspaceActionsProvider>,
-    );
-    await userEvent.click(screen.getByText("new"));
-    const dialog = await screen.findByRole("dialog", { name: "New workspace" });
-    expect(within(dialog).queryByRole("switch", { name: /Prepare recaps/ })).toBeNull();
+  it("shows no AI recap count, even when an older backend still sends one", async () => {
+    const dialog = await open({ workspace_id: "acme", state: "idle", done: 0, total: 0, passages: 0, skipped: [], last_indexed_at: null, ai_recaps: 4, ai_recaps_failed: { count: 3, reason: "no key" } });
+    await within(dialog).findByRole("button", { name: "Save" });
+    expect(dialog.textContent).not.toMatch(/recap/i);
+    expect(within(dialog).queryByRole("status")).toBeNull();
   });
 });
 
@@ -248,48 +221,5 @@ describe("the Start dialog keeps its buttons in view", () => {
     expect(screen.getByRole("group", { name: "Also use" }).querySelector(".max-h-28")).not.toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Start Meeting" }));
     expect(onStart).toHaveBeenCalledWith("online", expect.any(String), { workspaceId: "w17", borrowed: [] });
-  });
-});
-
-
-describe("the AI recap count in Edit workspace", () => {
-  function Opener() {
-    const a = useWorkspaceActions();
-    return <button onClick={() => a.edit("acme")}>edit</button>;
-  }
-  const open = async (status: Record<string, unknown>) => {
-    mockBackend({ get_workspace: detailOf(ACME, [], ""), list_workspaces: [GEN, ACME, BIO], get_index_status: status });
-    render(
-      <WorkspaceActionsProvider>
-        <Opener />
-      </WorkspaceActionsProvider>,
-    );
-    await userEvent.click(screen.getByText("edit"));
-    return screen.findByRole("dialog", { name: /Settings for Acme/ });
-  };
-  const base = { workspace_id: "acme", state: "idle", done: 0, total: 0, passages: 0, skipped: [], last_indexed_at: null };
-
-  it("says how many meetings have one, in the singular and the plural", async () => {
-    let dialog = await open({ ...base, ai_recaps: 12 });
-    expect(await within(dialog).findByText("12 meetings have an AI recap.")).toBeInTheDocument();
-    cleanup();
-    dialog = await open({ ...base, ai_recaps: 1 });
-    expect(await within(dialog).findByText("1 meeting has an AI recap.")).toBeInTheDocument();
-    cleanup();
-    dialog = await open({ ...base, ai_recaps: 0 });
-    expect(await within(dialog).findByText("No meeting here has an AI recap yet.")).toBeInTheDocument();
-  });
-
-  it("shows failed recaps with the latest reason, and says so politely", async () => {
-    const dialog = await open({ ...base, ai_recaps: 4, ai_recaps_failed: { count: 3, reason: "no key" } });
-    expect(await within(dialog).findByText("4 meetings have an AI recap.")).toBeInTheDocument();
-    expect(await within(dialog).findByRole("status")).toHaveTextContent("3 recaps failed: no key.");
-  });
-
-  it("says nothing about a count an older backend does not give", async () => {
-    const dialog = await open(base);
-    await within(dialog).findByRole("switch", { name: /Prepare recaps with AI/ });
-    expect(within(dialog).queryByText(/AI recap\./)).toBeNull();
-    expect(recapCountLine(undefined)).toBeNull();
   });
 });

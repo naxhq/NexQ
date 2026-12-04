@@ -4,6 +4,7 @@
 
 use crate::ai_runs::AiPurpose;
 use crate::live_common::{estimate_tokens, similarity};
+use crate::user_error::UserError;
 use crate::live_notes::prompts::OutputLanguage;
 use crate::live_runtime::llm::Selection;
 use crate::live_runtime::{LiveRuntimes, Deps};
@@ -132,24 +133,56 @@ fn merge(all: Vec<Proposal>) -> Vec<Proposal> {
 }
 
 impl LiveRuntimes {
+    /// The last automatic suggestion run of the workspace that failed (None when the last one worked or it was dismissed).
+    pub fn memory_auto_failure(&self, workspace_id: &str) -> Option<AutoFailure> {
+        auto_failure(self.deps(), workspace_id)
+    }
+
+    /// The person dismissed the notice about a failed automatic run.
+    pub fn dismiss_memory_auto_failure(&self, workspace_id: &str) {
+        clear_auto_failure(self.deps(), workspace_id);
+    }
+
     /// `suggest_memory(workspaceId, meetingId)`: only after the meeting ended.
-    pub async fn suggest_memory(&self, workspace_id: &str, meeting_id: &str) -> Result<Vec<MemoryItem>, String> {
+    pub async fn suggest_memory(&self, workspace_id: &str, meeting_id: &str) -> Result<Vec<MemoryItem>, UserError> {
         suggest(self.deps(), workspace_id, meeting_id, None).await
+    }
+
+    /// [`Self::suggest_memory`] for the person's own click: a meeting kept out of AI is read only when
+    /// `confirm_private` says the window asked first and they said yes.
+    pub async fn suggest_memory_asked(&self, workspace_id: &str, meeting_id: &str, confirm_private: bool) -> Result<Vec<MemoryItem>, UserError> {
+        suggest_with(self.deps(), workspace_id, meeting_id, None, confirm_private).await
     }
 }
 
 /// `cap`: the most tokens the calls may send (automatic runs follow the notes cap; a person asking is not capped).
-pub async fn suggest(deps: &Deps, workspace_id: &str, meeting_id: &str, cap: Option<u64>) -> Result<Vec<MemoryItem>, String> {
+pub async fn suggest(deps: &Deps, workspace_id: &str, meeting_id: &str, cap: Option<u64>) -> Result<Vec<MemoryItem>, UserError> {
+    suggest_with(deps, workspace_id, meeting_id, cap, false).await
+}
+
+/// Whether a meeting kept out of AI may be read for memory: only a person asking (no `cap`) who said yes in the window.
+fn private_allowed(cap: Option<u64>, confirm_private: bool) -> bool {
+    cap.is_none() && confirm_private
+}
+
+/// [`suggest`] with the person's yes for a meeting kept out of AI. An automatic run (`cap` set) never reads one.
+pub async fn suggest_with(deps: &Deps, workspace_id: &str, meeting_id: &str, cap: Option<u64>, confirm_private: bool) -> Result<Vec<MemoryItem>, UserError> {
     if (deps.live_meeting)().as_deref() == Some(meeting_id) {
-        return Err("Memory is suggested after the meeting ends".into());
+        return Err(UserError::new("live.memoryAfterEnd"));
+    }
+    // A meeting kept out of AI is read by a model only when a person asked and said yes in the window; the
+    // automatic run after a meeting never reads one.
+    if deps.db.meeting_ai_private(meeting_id) && !private_allowed(cap, confirm_private) {
+        let refusal = if cap.is_some() { crate::ai_privacy::REFUSAL } else { crate::ai_privacy::NEEDS_OK };
+        return Err(UserError::from(refusal));
     }
     // A meeting filed in no workspace has nowhere for memory to go: refused before any call.
     if !deps.db.meeting_is_filed(meeting_id) {
-        return Err("This meeting is not filed in a workspace. File it in one first, then ask for suggestions.".into());
+        return Err(UserError::new("live.memoryNotFiled"));
     }
     // The workspace asked about must be the meeting's home, now and again when saving.
     if deps.db.meeting_home(meeting_id).as_deref() != Some(workspace_id) {
-        return Err("This meeting does not belong to that workspace".into());
+        return Err(UserError::new("live.memoryWrongWorkspace"));
     }
     // A run nobody asked for (`cap` is set) needs the workspace's switch on when each
     // call is sent and again when its result is saved; a person asking is consent enough.
@@ -170,14 +203,14 @@ pub async fn suggest(deps: &Deps, workspace_id: &str, meeting_id: &str, cap: Opt
     let stop = slot.stop_token();
     let _registered = register_run(meeting_id, workspace_id, automatic, stop.clone());
     let mut proposals: Vec<Proposal> = Vec::new();
-    let mut last_err: Option<String> = None;
+    let mut last_err: Option<UserError> = None;
     let mut ok_calls = 0;
     let mut sent: u64 = 0;
     for chunk in chunk_lines(&lines, CHUNK_TOKENS, MAX_CHUNKS) {
         let chunk_tokens: u64 = chunk.iter().map(|l| u64::from(estimate_tokens(&l.text)) + 8).sum();
         if let Some(cap) = cap {
             if sent + chunk_tokens > cap {
-                last_err = Some("The token cap for automatic runs was reached, so some of the meeting was not read".into());
+                last_err = Some(UserError::new("live.memoryCapReached"));
                 break;
             }
         }
@@ -187,6 +220,7 @@ pub async fn suggest(deps: &Deps, workspace_id: &str, meeting_id: &str, cap: Opt
         if stop.is_cancelled()
             || (automatic && !deps.db.suggest_flag(workspace_id))
             || deps.db.meeting_home(meeting_id).as_deref() != Some(workspace_id)
+            || (deps.db.meeting_ai_private(meeting_id) && !private_allowed(cap, confirm_private))
             || deps.deleted.lock().unwrap().contains(meeting_id)
         {
             return Ok(Vec::new()); // consent ended: nothing more is sent
@@ -206,7 +240,7 @@ pub async fn suggest(deps: &Deps, workspace_id: &str, meeting_id: &str, cap: Opt
             }
             Err(e) => {
                 let stop = e.code == "no_provider";
-                last_err = Some(e.message);
+                last_err = Some(UserError::because("live.memoryFailed", e.message));
                 if stop {
                     break;
                 }
@@ -217,7 +251,7 @@ pub async fn suggest(deps: &Deps, workspace_id: &str, meeting_id: &str, cap: Opt
         return Ok(Vec::new()); // cancelled because consent ended: the result is dropped
     }
     if ok_calls == 0 {
-        return Err(last_err.unwrap_or_else(|| "The suggestion failed".into()));
+        return Err(last_err.unwrap_or_else(|| UserError::new("live.memoryFailedPlain")));
     }
     if deps.deleted.lock().unwrap().contains(meeting_id) {
         return Ok(Vec::new());
@@ -243,6 +277,82 @@ pub async fn suggest(deps: &Deps, workspace_id: &str, meeting_id: &str, cap: Opt
     Ok(stored)
 }
 
+/// Why the last automatic suggestion run of a workspace failed, kept so the Memory page can say so
+/// (the run happens with nobody looking).
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct AutoFailure {
+    pub meeting_id: String,
+    /// What went wrong, in English.
+    pub reason: String,
+    /// With `reason`: the code and values of NexQ's own sentence (the window shows it in its own
+    /// language; a provider's words stay in a value). Absent from failures saved by older versions.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub reason_code: String,
+    #[serde(default, skip_serializing_if = "serde_json::Map::is_empty")]
+    pub reason_params: serde_json::Map<String, serde_json::Value>,
+    /// When it failed (RFC 3339).
+    pub at: String,
+}
+
+/// The longest reason kept (a provider can answer with a page of text).
+const AUTO_FAILURE_REASON_CHARS: usize = 300;
+
+fn auto_failure_key(workspace_id: &str) -> String {
+    format!("memory_auto_failure:{workspace_id}")
+}
+
+/// The last automatic run of this workspace that failed, until a later automatic run works or the person dismisses it.
+pub fn auto_failure(deps: &Deps, workspace_id: &str) -> Option<AutoFailure> {
+    deps.db.kv_get(&auto_failure_key(workspace_id)).and_then(|j| serde_json::from_str(&j).ok())
+}
+
+fn record_auto_failure(deps: &Deps, workspace_id: &str, meeting_id: &str, reason: &UserError) {
+    // a provider can answer with a page of text: its words are cut (as a value when the sentence is NexQ's own)
+    let cut = |s: &str| -> String { s.trim().chars().take(AUTO_FAILURE_REASON_CHARS).collect() };
+    let reason = if reason.code.is_empty() {
+        UserError::raw(cut(&reason.message))
+    } else {
+        reason.params.iter().fold(UserError::new(&reason.code), |e, (k, v)| match v {
+            serde_json::Value::String(s) => e.with(k, cut(s)),
+            other => e.with(k, other.clone()),
+        })
+    };
+    let f = AutoFailure {
+        meeting_id: meeting_id.to_string(),
+        reason: reason.message,
+        reason_code: reason.code,
+        reason_params: reason.params,
+        at: chrono::Utc::now().to_rfc3339(),
+    };
+    if let Ok(j) = serde_json::to_string(&f) {
+        if deps.db.kv_set(&auto_failure_key(workspace_id), &j).is_ok() {
+            deps.emitter.emit("memory_changed", json!({"workspace_id": workspace_id}));
+        }
+    }
+}
+
+/// Forgets the recorded failure (the person dismissed it, or a later automatic run worked).
+pub fn clear_auto_failure(deps: &Deps, workspace_id: &str) {
+    if auto_failure(deps, workspace_id).is_some() && deps.db.kv_set(&auto_failure_key(workspace_id), "").is_ok() {
+        deps.emitter.emit("memory_changed", json!({"workspace_id": workspace_id}));
+    }
+}
+
+/// What an automatic run does with its result: a failure is logged as a warning and kept for the Memory page;
+/// a run that worked clears an older failure. A meeting kept out of AI is a decision, not a failure.
+fn finish_auto_run(deps: &Deps, workspace_id: &str, meeting_id: &str, result: Result<Vec<MemoryItem>, UserError>) {
+    match result {
+        Ok(_) => clear_auto_failure(deps, workspace_id),
+        Err(e) if e.is("privacy.refusal") || e.is("privacy.needsOk") => {
+            log::info!("Automatic memory suggestions skipped a meeting kept out of AI");
+        }
+        Err(e) => {
+            log::warn!("Automatic memory suggestions failed for meeting {meeting_id}: {e}");
+            record_auto_failure(deps, workspace_id, meeting_id, &e);
+        }
+    }
+}
+
 /// After a meeting: suggest on its own when the workspace turned it on.
 pub fn auto_suggest_after(deps: Arc<Deps>, meeting_id: String, delay: std::time::Duration) {
     tokio::spawn(async move {
@@ -257,9 +367,8 @@ pub fn auto_suggest_after(deps: Arc<Deps>, meeting_id: String, delay: std::time:
             .and_then(|j| serde_json::from_str::<crate::live_runtime::settings::NotetakerSettings>(&j).ok())
             .map(|n| n.cap)
             .unwrap_or(crate::live_runtime::settings::DEFAULT_CAP);
-        if let Err(e) = suggest(&deps, &home, &meeting_id, Some(cap)).await {
-            log::info!("Automatic memory suggestions failed: {e}");
-        }
+        let result = suggest(&deps, &home, &meeting_id, Some(cap)).await;
+        finish_auto_run(&deps, &home, &meeting_id, result);
     });
 }
 

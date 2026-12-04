@@ -342,7 +342,7 @@ mod tests {
     }
 
     fn checked(ok: bool) -> Option<McpCheckStatus> {
-        Some(McpCheckStatus { ok, tool_count: 1, error: None, checked_at_ms: 1 })
+        Some(McpCheckStatus { ok, tool_count: 1, checked_at_ms: 1, ..Default::default() })
     }
 
     #[test]
@@ -412,7 +412,7 @@ mod tests {
     fn a_server_with_nothing_to_compare_never_matches() {
         let empty = stdio("a", "k", "  ", &[]);
         assert!(empty.identity().is_none());
-        assert!(find_duplicate(&empty, &[empty.clone()]).is_none());
+        assert!(find_duplicate(&empty, std::slice::from_ref(&empty)).is_none());
         assert!(find_duplicate(&stdio("a", "k", "node", &[]), &[stdio("a", "k", "node", &[])]).is_none(), "never itself");
     }
 

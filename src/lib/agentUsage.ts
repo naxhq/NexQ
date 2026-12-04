@@ -1,17 +1,16 @@
 // Pure helpers for Claude session status and usage, shared by the footer chip,
 // the AI Log header and the fallback toast.
 
+import i18n, { formatNumber } from "../i18n";
 import type { AgentSessionStatus, ClaudeCliStatus, SessionUsage } from "./types";
 
 /** Shown wherever a login that bills an API account would read as connected. */
 export function apiBilledNoteFor(agentName: string): string {
-  return `This ${agentName} login bills an API account, not your subscription.`;
+  return i18n.t("models:agentChip.apiBilled", { name: agentName });
 }
 
-export const API_BILLED_NOTE = apiBilledNoteFor("Claude");
-
 /** Shown when only an npm install of Claude Code (`claude.cmd`) was found. */
-export const NPM_ONLY_NOTE = "Found an npm install of Claude Code — NexQ needs the native installer";
+export const npmOnlyNote = (): string => i18n.t("models:agentChip.note.npmOnly");
 
 /** Claude Code is installed but older than NexQ can launch (the backend sets `required_version` only then). */
 export function isOutdated(status: ClaudeCliStatus | undefined | null): boolean {
@@ -39,11 +38,6 @@ export function opencodeInstallCommand(status: ClaudeCliStatus | undefined | nul
   return spec ? `npm i -g opencode-ai@${spec}` : "npm i -g opencode-ai";
 }
 
-/** What the not-installed screens say about OpenCode: the tested release, then sign in. */
-export function opencodeInstallHint(status: ClaudeCliStatus | undefined | null): string {
-  return `OpenCode isn't installed on this PC. Install the release NexQ is tested with (\`${opencodeInstallCommand(status)}\`), run \`opencode auth login\` once, then check the connection.`;
-}
-
 /**
  * Claude Code reports the oldest version it needs (`2.1.328`); OpenCode the release
  * line it is tested with (`1.19.x`), because a newer one is refused too. The status
@@ -57,17 +51,21 @@ export function needsReleaseLine(status: ClaudeCliStatus | undefined | null, kin
 
 /** "Claude Code 2.1.206 is too old" (the version is left out when unknown); "Needs OpenCode 1.19.x". */
 export function outdatedLine(status: ClaudeCliStatus | undefined | null, kind?: string): string {
-  if (needsReleaseLine(status, kind)) return `Needs OpenCode ${releaseLineOf(status)}`;
+  if (needsReleaseLine(status, kind)) return i18n.t("app:cli.outdated.needsRelease", { line: releaseLineOf(status) });
   const version = versionNumber(status?.version);
-  return `Claude Code${version ? ` ${version}` : ""} is too old`;
+  return version
+    ? i18n.t("app:cli.outdated.line", { product: "Claude Code", version })
+    : i18n.t("app:cli.outdated.lineNoVersion", { product: "Claude Code" });
 }
 
 /** What to do about an outdated Claude Code, or an OpenCode release NexQ is not tested with. */
 export function outdatedNote(status: ClaudeCliStatus | undefined | null, kind?: string): string {
   if (needsReleaseLine(status, kind)) {
-    return `NexQ is tested with OpenCode ${releaseLineOf(status)}. Install it with \`${opencodeInstallCommand(status)}\`, then check the connection.`;
+    return i18n.t("app:cli.outdated.noteRelease", { line: releaseLineOf(status), command: opencodeInstallCommand(status) });
   }
-  return `NexQ needs Claude Code ${status?.required_version ?? "a newer version"} or newer. Update it, then check the connection.`;
+  return status?.required_version
+    ? i18n.t("app:cli.outdated.noteMinimum", { version: status.required_version })
+    : i18n.t("app:cli.outdated.noteNewer");
 }
 
 /** A Windows path (drive letter or network share). */
@@ -75,9 +73,9 @@ function isWindowsPath(path: string): boolean {
   return /^[A-Za-z]:[\\/]|^\\\\/.test(path);
 }
 
-/** Where the update command is typed. */
-export function updateShell(binaryPath: string): string {
-  return isWindowsPath(binaryPath) ? "PowerShell" : "a terminal";
+/** Where the update command is typed: "PowerShell" (a program name) or "terminal" (the caller says it in words). */
+export function updateShell(binaryPath: string): "PowerShell" | "terminal" {
+  return isWindowsPath(binaryPath) ? "PowerShell" : "terminal";
 }
 
 /**
@@ -97,23 +95,22 @@ export function isApiBilled(status: ClaudeCliStatus | undefined | null): boolean
 }
 
 /** Shown where a Codex API-key login would otherwise read as connected. */
-export const CODEX_API_KEY_NOTE =
-  "This Codex login uses an API key. NexQ needs Codex signed in with your ChatGPT account: run `codex login` and choose Sign in with ChatGPT.";
+export const codexApiKeyNote = (): string => i18n.t("app:cli.codexApiKey");
 
 /** Codex is logged in with an API key: not usable (the backend reports it as not logged in, with this method). */
 export function isApiKeyLogin(status: ClaudeCliStatus | undefined | null): boolean {
   return status?.auth?.auth_method === "api_key" && !status.auth.logged_in;
 }
 
-const NUMBER = new Intl.NumberFormat("en-US");
-
 export function formatTokens(n: number): string {
-  return NUMBER.format(Math.round(n));
+  return formatNumber(Math.round(n));
 }
 
+const dollars = (usd: number): string => formatNumber(usd, { style: "currency", currency: "USD" });
+
 export function formatCost(usd: number): string {
-  if (usd > 0 && usd < 0.005) return "<$0.01";
-  return `$${usd.toFixed(2)}`;
+  if (usd > 0 && usd < 0.005) return i18n.t("models:usage.costTiny", { amount: dollars(0.01) });
+  return dollars(usd);
 }
 
 export const EMPTY_USAGE: SessionUsage = {
@@ -138,29 +135,35 @@ export function promptTokens(u: Pick<SessionUsage, "input_tokens" | "cache_read_
 /** "850 ms" / "1.2 s" / "31 s" / "2 min 5 s" */
 export function formatDuration(ms: number): string {
   if (!Number.isFinite(ms) || ms < 0) return "—";
-  if (ms < 1000) return `${Math.round(ms)} ms`;
+  if (ms < 1000) return i18n.t("models:usage.duration.ms", { value: formatNumber(Math.round(ms)) });
   const s = ms / 1000;
-  if (s < 10) return `${(Math.round(s * 10) / 10).toFixed(1)} s`;
-  if (s < 60) return `${Math.round(s)} s`;
+  if (s < 10) {
+    const one = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+    return i18n.t("models:usage.duration.seconds", { value: formatNumber(Math.round(s * 10) / 10, one) });
+  }
+  if (s < 60) return i18n.t("models:usage.duration.seconds", { value: formatNumber(Math.round(s)) });
   const m = Math.floor(s / 60);
   const rest = Math.round(s - m * 60);
-  return rest > 0 ? `${m} min ${rest} s` : `${m} min`;
+  return rest > 0
+    ? i18n.t("models:usage.duration.minutesSeconds", { min: formatNumber(m), sec: formatNumber(rest) })
+    : i18n.t("models:usage.duration.minutes", { min: formatNumber(m) });
 }
 
 /** "Last answer: 1.2 s total, first words after 600 ms" */
 export function lastAnswerTooltip(latencyMs: number, firstTokenMs: number | null): string {
-  const total = `Last answer: ${formatDuration(latencyMs)} total`;
-  return firstTokenMs != null ? `${total}, first words after ${formatDuration(firstTokenMs)}` : total;
+  return firstTokenMs != null
+    ? i18n.t("models:usage.lastAnswerFirst", { total: formatDuration(latencyMs), first: formatDuration(firstTokenMs) })
+    : i18n.t("models:usage.lastAnswer", { total: formatDuration(latencyMs) });
 }
 
 /** "just now" / "40 s ago" / "2 min ago" / "3 h ago" */
 export function formatAgo(atMs: number, nowMs: number): string {
   const s = Math.max(0, Math.round((nowMs - atMs) / 1000));
-  if (s < 10) return "just now";
-  if (s < 60) return `${s} s ago`;
+  if (s < 10) return i18n.t("models:usage.ago.now");
+  if (s < 60) return i18n.t("models:usage.ago.seconds", { value: formatNumber(s) });
   const m = Math.floor(s / 60);
-  if (m < 60) return `${m} min ago`;
-  return `${Math.floor(m / 60)} h ago`;
+  if (m < 60) return i18n.t("models:usage.ago.minutes", { value: formatNumber(m) });
+  return i18n.t("models:usage.ago.hours", { value: formatNumber(Math.floor(m / 60)) });
 }
 
 /** Average wall time per answered request (ms), or null before the first one. */
@@ -176,27 +179,32 @@ export function avgFirstTokenMs(u: SessionUsage): number | null {
 /** "45,210 in (38,000 cached)": every prompt token, and how many came from the cache. */
 export function formatPromptTokens(u: Pick<SessionUsage, "input_tokens" | "cache_read_tokens" | "cache_write_tokens">): string {
   const cached = u.cache_read_tokens ?? 0;
-  return `${formatTokens(promptTokens(u))} in${cached > 0 ? ` (${formatTokens(cached)} cached)` : ""}`;
+  return cached > 0
+    ? i18n.t("models:usage.promptInCached", { tokens: formatTokens(promptTokens(u)), cached: formatTokens(cached) })
+    : i18n.t("models:usage.promptIn", { tokens: formatTokens(promptTokens(u)) });
 }
 
 /** "in 45,210 (38,000 cached) · out 1,240 (thinking 300)" */
 export function formatTokenUsage(u: SessionUsage): string {
   const cached = u.cache_read_tokens ?? 0;
   const thinking = u.thinking_tokens ?? 0;
-  return (
-    `in ${formatTokens(promptTokens(u))}${cached > 0 ? ` (${formatTokens(cached)} cached)` : ""}` +
-    ` · out ${formatTokens(u.output_tokens)}${thinking > 0 ? ` (thinking ${formatTokens(thinking)})` : ""}`
-  );
+  const tokensIn = cached > 0
+    ? i18n.t("models:usage.tokensInCached", { tokens: formatTokens(promptTokens(u)), cached: formatTokens(cached) })
+    : i18n.t("models:usage.tokensIn", { tokens: formatTokens(promptTokens(u)) });
+  const tokensOut = thinking > 0
+    ? i18n.t("models:usage.tokensOutThinking", { tokens: formatTokens(u.output_tokens), thinking: formatTokens(thinking) })
+    : i18n.t("models:usage.tokensOut", { tokens: formatTokens(u.output_tokens) });
+  return `${tokensIn} · ${tokensOut}`;
 }
 
 /** "3 requests · 45,210 in (38,000 cached) / 1,240 out · avg 1.4 s" */
 export function formatUsageSummary(u: SessionUsage): string {
   const parts = [
-    `${u.requests} request${u.requests === 1 ? "" : "s"}`,
-    `${formatPromptTokens(u)} / ${formatTokens(u.output_tokens)} out`,
+    i18n.t("models:usage.requests", { count: u.requests }),
+    i18n.t("models:usage.promptOut", { prompt: formatPromptTokens(u), out: formatTokens(u.output_tokens) }),
   ];
   const avg = avgLatencyMs(u);
-  if (avg != null) parts.push(`avg ${formatDuration(avg)}`);
+  if (avg != null) parts.push(i18n.t("models:usage.avg", { duration: formatDuration(avg) }));
   return parts.join(" · ");
 }
 
@@ -205,13 +213,13 @@ export function formatUsageSummary(u: SessionUsage): string {
  * ran the sessions is unknown, so no billing claim is made.
  */
 export function formatCostEstimate(u: SessionUsage, apiBilled: boolean | null = false): string {
-  const estimate = `≈ ${formatCost(u.cost_usd)} estimate`;
-  if (apiBilled === null) return estimate;
-  return `${estimate} — ${apiBilled ? "billed to your API account" : "included in your subscription"}`;
+  const cost = formatCost(u.cost_usd);
+  if (apiBilled === null) return i18n.t("models:usage.costEstimate", { cost });
+  return i18n.t(apiBilled ? "models:usage.costEstimateApi" : "models:usage.costEstimateSubscription", { cost });
 }
 
 /** Name used when the agent behind the sessions is not known. */
-export const NEUTRAL_AGENT_LABEL = "Subscription AI";
+export const neutralAgentLabel = (): string => i18n.t("models:usage.neutralAgent");
 
 /**
  * Who the meeting's agent sessions are attributed to. Session rows carry no
@@ -225,7 +233,7 @@ export function usageAttribution(
   agentName: (provider: string) => string,
   isAgent: (provider: string) => boolean,
 ): { label: string; apiBilled: boolean | null } {
-  if (!isAgent(llmProvider)) return { label: NEUTRAL_AGENT_LABEL, apiBilled: null };
+  if (!isAgent(llmProvider)) return { label: neutralAgentLabel(), apiBilled: null };
   return { label: agentName(llmProvider), apiBilled: isApiBilled(statuses[llmProvider]) };
 }
 

@@ -3,12 +3,14 @@ import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markd
 import remarkGfm from "remark-gfm";
 import { noRemoteImages } from "../../lib/answerMarkdown";
 import type { WorkspaceCitation } from "../../lib/types";
-import { Tooltip } from "../../ui";
+import { BubbleText, BubbleTitle, Tooltip } from "../../ui";
+import { useT } from "../../i18n";
 import { cn } from "../../lib/utils";
 import { displayTitle } from "./titles";
 import { stripHidden } from "./instructionText";
 import { rehypeStripHidden } from "./stripHiddenRehype";
 import { CITE_SCHEME, citationKindName, citationWhere, findCitation, linkCitations } from "./citations";
+import { TruncatedText } from "../../ui/TruncatedText";
 
 export type OpenCitation = (citation: WorkspaceCitation) => void;
 
@@ -31,9 +33,10 @@ export function CitationChip({
   live: boolean;
   onOpen?: OpenCitation;
 }) {
+  const t = useT("chat");
   if (!citation) {
     return live ? (
-      <span className={cn(chipClass, "bg-muted text-muted-foreground")} aria-label={`Source ${tag}`}>
+      <span className={cn(chipClass, "bg-muted text-muted-foreground")} aria-label={t("prose.source", { tag })}>
         {tag}
       </span>
     ) : (
@@ -44,11 +47,11 @@ export function CitationChip({
   if (!citation.ref_id) {
     const reason = citation.snippet || displayTitle(citation.title, citation.ref_id);
     return (
-      <Tooltip content={<span className="block max-w-[16rem] text-foreground">{reason}</span>} delay={200}>
+      <Tooltip content={reason}>
         <span
           tabIndex={0}
           role="note"
-          aria-label={`Source ${tag}: ${reason}`}
+          aria-label={t("prose.sourceWhere", { tag, where: reason })}
           className={cn(chipClass, "cursor-default bg-muted text-muted-foreground line-through outline-none ui-focus")}
         >
           {tag}
@@ -57,18 +60,18 @@ export function CitationChip({
     );
   }
   const tip = (
-    <span className="block max-w-[16rem]">
-      <span className="block font-semibold text-foreground">{citationWhere(citation)}</span>
-      <span className="block text-muted-foreground">{citationKindName(citation)}</span>
-      {citation.snippet && <span className="mt-1 line-clamp-3 block text-foreground/80">{citation.snippet}</span>}
-    </span>
+    <>
+      <BubbleTitle>{citationWhere(citation)}</BubbleTitle>
+      <BubbleText muted>{citationKindName(citation)}</BubbleText>
+      {citation.snippet && <TruncatedText text={citation.snippet} lines={3} className="mt-1 block text-foreground/80" />}
+    </>
   );
   return (
-    <Tooltip content={tip} delay={200}>
+    <Tooltip content={tip}>
       <button
         type="button"
         onClick={() => onOpen?.(citation)}
-        aria-label={`Source ${tag}: ${citationWhere(citation)}`}
+        aria-label={t("prose.sourceWhere", { tag, where: citationWhere(citation) })}
         className={cn(
           chipClass,
           "cursor-pointer bg-accent text-foreground/85 outline-none transition-colors hover:bg-accent/70 hover:text-foreground ui-focus",

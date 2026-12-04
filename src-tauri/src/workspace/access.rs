@@ -231,7 +231,7 @@ pub struct LiveParts {
 
 fn core_memory(conn: &Connection, scope: &EffectiveScope) -> Result<String, String> {
     let mut items = memory::saved_for_scope(conn, scope)?;
-    items.sort_by(|a, b| b.updated_at.cmp(&a.updated_at));
+    items.sort_by_key(|b| std::cmp::Reverse(b.updated_at));
     let mut out = String::new();
     let mut used = 0u32;
     for m in items {
@@ -262,6 +262,8 @@ pub fn live_parts_from(conn: &Connection, scope: &EffectiveScope, meeting_id: &s
     for row in rows {
         excluded.push(row.map_err(|e| read_err("the meeting choices", e))?);
     }
+    // meetings kept out of AI are not found by the brief either
+    excluded.extend(crate::ai_privacy::private_ids(conn));
     excluded.sort();
     excluded.dedup();
     let memory_text = core_memory(conn, scope)?;
@@ -375,7 +377,7 @@ mod tests {
         conn.execute("INSERT INTO talking_points (id, workspace_id, title, in_context, created_at, updated_at) VALUES ('p', ?1, 't', 1, 0, 0)", params![a]).unwrap();
         assert_eq!(kind_after(&conn, "m", || { conn.execute("UPDATE talking_points SET plain_text = 'edited' WHERE id = 'p'", []).unwrap(); }), Kind::Edit);
         let b = new_ws(&conn, "B", false, false);
-        assert_eq!(kind_after(&conn, "m", || { set_meeting_scope(&conn, "m", &[b.clone()]).unwrap(); }), Kind::Grant, "a borrow added");
+        assert_eq!(kind_after(&conn, "m", || { set_meeting_scope(&conn, "m", std::slice::from_ref(&b)).unwrap(); }), Kind::Grant, "a borrow added");
     }
 
     #[test]
@@ -387,7 +389,7 @@ mod tests {
         file(&conn, &a, "document", "d1");
         file(&conn, "general", "document", "dg");
         conn.execute("INSERT INTO talking_points (id, workspace_id, title, in_context, created_at, updated_at) VALUES ('p', ?1, 't', 1, 0, 0)", params![a]).unwrap();
-        set_meeting_scope(&conn, "m", &[b.clone()]).unwrap();
+        set_meeting_scope(&conn, "m", std::slice::from_ref(&b)).unwrap();
         let mem = crate::workspace::memory::create_memory(
             &conn,
             MemoryCreate { workspace_id: a.clone(), kind: "fact".into(), title: "t".into(), text: "x".into(), source_meeting: None, source_ms: None, status: None, unsupported: false },

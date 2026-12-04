@@ -1,3 +1,5 @@
+import i18n, { formatNumber } from "../../i18n";
+
 // Text that becomes standing instructions is plain text: no HTML, no link or image targets or titles,
 // no reference definitions, no hidden, control or bidi characters. The same rules live in Rust
 // (`sanitize_instruction_text` in workspace_chat/ops.rs); both are checked against
@@ -157,11 +159,16 @@ export function stripHidden(text: string): string {
 }
 
 function onePass(raw: string, cap: number): string {
-  let t = stripHidden(raw.replace(/\r\n?/g, "\n"));
+  let t = stripHidden(raw.replace(/\r\n?/g, "\n")).replace(/\s?\[S\d+(?:\s*,\s*S\d+)*\]/g, "");
+  // Comments and tags go until none is left: removing one can join the pieces of another
+  // ("<scr<b>ipt>"). A comment that is never closed runs to the end, as in a browser. Every
+  // round that changes the text makes it shorter, so this ends.
+  let before: string;
+  do {
+    before = t;
+    t = t.replace(/<!--[\s\S]*?(?:-->|$)/g, "").replace(/<\/?[a-zA-Z][^>]*>/g, "");
+  } while (t !== before);
   t = t
-    .replace(/\s?\[S\d+(?:\s*,\s*S\d+)*\]/g, "")
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<\/?[a-zA-Z][^>]*>/g, "")
     .replace(/^[ \t]{0,3}\[[^\]\n]+\]:[ \t]*\S.*$/gm, "")
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
@@ -204,36 +211,35 @@ export function hiddenCount(raw: string): number {
   return Array.from(raw).length - Array.from(stripHidden(raw)).length;
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const shorten = (s: string) => (s.length > 60 ? `${s.slice(0, 59)}…` : s);
 
 /** Exactly what `sanitizeInstructionText` would take out of `raw`, in words ("2 HTML tags", "the link address https://..."). */
 export function describeRemoved(raw: string): string[] {
   const out: string[] = [];
   const hidden = hiddenCount(raw);
-  if (hidden > 0) out.push(plural(hidden, "hidden character", "hidden characters"));
+  if (hidden > 0) out.push(i18n.t("chat:removed.hiddenCharacters", { count: hidden }));
   let t = stripHidden(raw.replace(/\r\n?/g, "\n"));
-  const count = (re: RegExp, one: string, many: string) => {
+  const count = (re: RegExp, key: string) => {
     const n = (t.match(re) ?? []).length;
-    if (n > 0) out.push(plural(n, one, many));
+    if (n > 0) out.push(i18n.t(`chat:removed.${key}`, { count: n }));
     t = t.replace(re, "");
   };
-  count(/\s?\[S\d+(?:\s*,\s*S\d+)*\]/g, "source tag", "source tags");
-  count(/<!--[\s\S]*?-->/g, "HTML comment", "HTML comments");
-  count(/<\/?[a-zA-Z][^>]*>/g, "HTML tag", "HTML tags");
-  count(/^[ \t]{0,3}\[[^\]\n]+\]:[ \t]*\S.*$/gm, "link reference line", "link reference lines");
+  count(/\s?\[S\d+(?:\s*,\s*S\d+)*\]/g, "sourceTags");
+  count(/<!--[\s\S]*?-->/g, "htmlComments");
+  count(/<\/?[a-zA-Z][^>]*>/g, "htmlTags");
+  count(/^[ \t]{0,3}\[[^\]\n]+\]:[ \t]*\S.*$/gm, "linkReferenceLines");
   const addresses: string[] = [];
   t = t.replace(/!\[([^\]]*)\]\(([^)]*)\)/g, (_m, alt: string, url: string) => {
-    if (url.trim()) addresses.push(`the image address ${shorten(url.trim())}`);
+    if (url.trim()) addresses.push(i18n.t("chat:removed.imageAddress", { address: shorten(url.trim()) }));
     return alt;
   });
   t = t.replace(/\[([^\]]+)\]\(([^)]*)\)/g, (_m, text: string, url: string) => {
-    if (url.trim()) addresses.push(`the link address ${shorten(url.trim())}`);
+    if (url.trim()) addresses.push(i18n.t("chat:removed.linkAddress", { address: shorten(url.trim()) }));
     return text;
   });
   out.push(...addresses.slice(0, 3));
-  if (addresses.length > 3) out.push(`${addresses.length - 3} more addresses`);
-  count(/\[([^\]]+)\]\[[^\]]*\]/g, "link reference", "link references");
-  if (Array.from(t.trim()).length > INSTRUCTION_CAP) out.push(`everything after ${INSTRUCTION_CAP.toLocaleString()} characters`);
+  if (addresses.length > 3) out.push(i18n.t("chat:removed.moreAddresses", { count: addresses.length - 3 }));
+  count(/\[([^\]]+)\]\[[^\]]*\]/g, "linkReferences");
+  if (Array.from(t.trim()).length > INSTRUCTION_CAP) out.push(i18n.t("chat:removed.afterCap", { cap: formatNumber(INSTRUCTION_CAP) }));
   return out;
 }

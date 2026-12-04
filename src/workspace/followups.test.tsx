@@ -10,7 +10,7 @@ import { MeetingSetupModal } from "../launcher/MeetingSetupModal";
 import { MiddlePane } from "./MiddlePane";
 import { WorkspaceActionsProvider, useWorkspaceActions } from "./WorkspaceActions";
 import { LibraryRow } from "./LibraryRow";
-import { libraryEstimate } from "./ContextMeter";
+import { libraryContext } from "./contextEstimate";
 import { changeNotice } from "./MeetingWorkspaceChip";
 import { collectWorkspaceMeetingIds, deleteAllInWorkspace, describeDeleteAll } from "./deleteAll";
 import { formatMeetingWhen } from "./meetingGroups";
@@ -42,7 +42,7 @@ describe("meeting rows are one quiet line", () => {
     card(meeting({ audio_mode: "in_person", ai_scenario: "interview", has_summary: true }), { isFavorite: true });
     const row = screen.getByRole("button", { name: /^Meeting:/ });
     expect(row).toHaveTextContent("In person");
-    expect(row).toHaveTextContent("interview");
+    expect(row).toHaveTextContent("Interview");
     expect(row).toHaveTextContent("Summary");
     expect(screen.getByRole("button", { name: "Remove from favorites" })).toHaveAttribute("aria-pressed", "true");
   });
@@ -258,17 +258,23 @@ describe("library row details", () => {
 });
 
 describe("pieces", () => {
-  it("estimates a first answer from instructions and readable files only", () => {
-    const bars = libraryEstimate({
+  it("estimates a first answer from the instructions and the readable notes and files, and lists the rest as searched", () => {
+    const { bars, layers } = libraryContext({
       instructions: "x".repeat(400),
       items: [item({ tokens: 500 }), item({ ref_id: "g", status: "missing", tokens: 900 }), item({ ref_id: "s", kind: "server", tokens: 50 }), item({ ref_id: "f", kind: "folder", tokens: 300 })],
+      meetings: 3,
     });
     expect(bars.map((b) => [b.layer, b.tokens])).toEqual([
       ["instructions", 100],
-      ["documents", 500],
-      ["folders", 300],
+      ["documents", 524],
     ]);
-    expect(libraryEstimate(undefined)).toEqual([]);
+    expect(layers.map((l) => [l.layer, l.available, l.sources, l.searched])).toEqual([
+      ["meetings", 0, 3, true],
+      ["documents", 500, 1, false],
+      ["folders", 300, 1, true],
+      ["tools", 0, 1, true],
+    ]);
+    expect(libraryContext({ instructions: "", items: [] })).toEqual({ bars: [], layers: [], strategy: "ladder", notices: [] });
   });
 
   it("tells the person what a change in a running meeting does, in one line", () => {

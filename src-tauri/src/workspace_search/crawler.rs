@@ -51,6 +51,43 @@ pub struct SkippedFile {
     pub reason: String,
 }
 
+/// The reason a file was skipped or failed (saved in English with the index), as a message the window
+/// can show in its own language. A reason this version does not know stays plain text.
+pub fn explain_skip(reason: &str) -> crate::user_error::UserError {
+    use crate::user_error::UserError;
+    let reason = reason.trim();
+    let code = match reason {
+        "too many folders; the rest is not indexed" => "index.skipTooManyFolders",
+        "link or junction; not followed" => "index.skipLink",
+        "looks like a secret" => "index.skipSecret",
+        "folder looks like it holds secrets" => "index.skipSecretFolder",
+        "too deep" => "index.skipTooDeep",
+        "over 2 MB" => "index.skipTooBig",
+        "resolves outside the folder" => "index.skipOutside",
+        "folder has more than 5,000 files; the rest is not indexed" => "index.skipTooManyFiles",
+        "could not read this PDF" => "index.skipPdf",
+        "could not read this Word file" => "index.skipWord",
+        "looks like a binary file" => "index.skipBinary",
+        "could not read this file" | "error" => "index.skipFile",
+        "not a regular file" => "index.skipNotRegular",
+        "being read" => "index.skipBeingRead",
+        _ => "",
+    };
+    if !code.is_empty() {
+        return UserError::new(code);
+    }
+    if let Some(why) = reason.strip_prefix("folder not readable: ") {
+        return UserError::because("index.skipFolderNotReadable", why);
+    }
+    if let Some(why) = reason.strip_prefix("not readable: ") {
+        return UserError::because("index.skipNotReadable", why);
+    }
+    if let Some(ext) = reason.strip_prefix("unsupported type .") {
+        return UserError::new("index.skipUnsupported").with("extension", ext);
+    }
+    UserError::raw(reason)
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct CrawlResult {
     pub files: Vec<CrawlFile>,
@@ -292,13 +329,30 @@ pub fn still_allowed(canon_root: &Path, rel: &str, opts: &CrawlOptions) -> bool 
         }
     }
     let ext = path.extension().and_then(|e| e.to_str()).map(|e| e.to_lowercase()).unwrap_or_default();
-    SUPPORTED_EXTENSIONS.contains(&ext.as_str()) && fs::canonicalize(&path).map_or(false, |c| c.starts_with(canon_root))
+    SUPPORTED_EXTENSIONS.contains(&ext.as_str()) && fs::canonicalize(&path).is_ok_and(|c| c.starts_with(canon_root))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::workspace_search::test_support::temp_dir;
+
+    #[test]
+    fn a_stored_skip_reason_becomes_a_code_the_window_can_translate() {
+        let big = explain_skip("over 2 MB");
+        assert!(big.is("index.skipTooBig"));
+        assert_eq!(big.message, "Over 2 MB.");
+        let unsupported = explain_skip("unsupported type .xyz");
+        assert!(unsupported.is("index.skipUnsupported"));
+        assert_eq!(unsupported.params.get("extension").and_then(|v| v.as_str()), Some("xyz"));
+        let unreadable = explain_skip("not readable: access denied");
+        assert!(unreadable.is("index.skipNotReadable"));
+        assert!(unreadable.message.contains("access denied"));
+        // text this version does not know stays as it was saved
+        let other = explain_skip("something new");
+        assert_eq!(other.code, "");
+        assert_eq!(other.message, "something new");
+    }
 
     fn write(root: &Path, rel: &str, body: &str) {
         let p = root.join(rel);

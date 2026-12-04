@@ -5,6 +5,7 @@ import { useWorkspaceStore } from "../../stores/workspaceStore";
 import { useWorkspaceChatStore } from "../../stores/workspaceChatStore";
 import type { ContextDepth, ContextReport, WorkspaceCitation } from "../../lib/types";
 import { cn } from "../../lib/utils";
+import { useT } from "../../i18n";
 import { COLUMN } from "./column";
 import { ChatAnnouncer } from "./ChatAnnouncer";
 import { ChatSwitcher } from "./ChatSwitcher";
@@ -13,8 +14,9 @@ import { ContextPanel, type WaveSubject } from "./ContextPanel";
 import { ExampleQuestions, StartHeading, useExamples } from "./StartState";
 import { Transcript } from "./Transcript";
 import type { TurnContext } from "./TurnView";
-import { useSelection, type ModelChoice } from "./models";
+import { capabilityOf, modeOfCapability, useSelection, type ModelChoice } from "./models";
 import { openCitation, type ChatOpeners } from "./open";
+import { useContextReport } from "../useContextReport";
 
 export interface ChatPaneProps extends ChatOpeners {
   workspaceId: string;
@@ -32,6 +34,7 @@ const openProviderSettings = () => useMeetingStore.getState().openSettings("llm"
  * (the store holds them), two chats can write at once, and nothing fails silently.
  */
 export function ChatPane({ workspaceId, startAction, topInset = 0, onOpenMeeting, onOpenItem, className }: ChatPaneProps) {
+  const t = useT("chat");
   const store = useWorkspaceChatStore;
   const root = useRef<HTMLDivElement | null>(null);
   const [wide, setWide] = useState(true);
@@ -160,22 +163,24 @@ export function ChatPane({ workspaceId, startAction, topInset = 0, onOpenMeeting
     subject = "estimate";
   } else {
     report = lastAnswerReport;
-    subject = "answer";
+    subject = lastAnswerReport ? "answer" : "estimate";
   }
+  // Always a report: the chat's own, or an estimate from the library, with the same layers either way.
+  const shown = useContextReport(workspaceId, report, chat?.include_meetings !== false);
 
   const empty = !turn && session.messages.length === 0 && (!chatId || session.loaded) && !session.loading;
   const waitingForOther = meetingActive && view.anyBusy && !writing;
 
   return (
-    <div ref={root} className={cn("flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background", className)} data-workspace-chat role="region" aria-label="Workspace chat">
+    <div ref={root} className={cn("flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background", className)} data-workspace-chat role="region" aria-label={t("pane.region")}>
       <ChatAnnouncer chatId={chatId} />
       <ChatSwitcher workspaceId={workspaceId} chats={view.chats} chat={chat} busyIds={busyList} />
 
       {view.error && (
         <div role="alert" className={cn(COLUMN, "ui-body flex items-center gap-3 px-5 py-2 text-foreground")}>
-          <span className="min-w-0 flex-1">Couldn't load the chats: {view.error}</span>
+          <span className="min-w-0 flex-1">{t("pane.chatsLoadFailed", { error: view.error })}</span>
           <button type="button" onClick={() => void store.getState().loadChats(workspaceId)} className="ui-meta rounded px-2 py-1 font-medium underline underline-offset-2 outline-none ui-focus ui-focus-sm">
-            Try again
+            {t("pane.tryAgain")}
           </button>
         </div>
       )}
@@ -191,9 +196,9 @@ export function ChatPane({ workspaceId, startAction, topInset = 0, onOpenMeeting
         </div>
       ) : session.loadError ? (
         <div role="alert" className={cn(COLUMN, "ui-body flex-1 px-5 py-6 text-foreground")}>
-          Couldn't open this chat: {session.loadError}{" "}
+          {t("pane.chatOpenFailed", { error: session.loadError })}{" "}
           <button type="button" onClick={() => chatId && void store.getState().loadMessages(chatId)} className="rounded font-medium underline underline-offset-2 outline-none ui-focus ui-focus-sm">
-            Try again
+            {t("pane.tryAgain")}
           </button>
         </div>
       ) : chatId ? (
@@ -214,22 +219,21 @@ export function ChatPane({ workspaceId, startAction, topInset = 0, onOpenMeeting
 
       {/* The question box never scrolls away: only the Context panel above it scrolls, within its own limit. */}
       <div className="shrink-0 px-5 pb-3 pt-1" data-chat-bottom>
-        {!empty && (
-          <div className="max-h-[min(18rem,38vh)] overflow-y-auto" data-context-scroll>
-            <ContextPanel
-              report={report}
-              subject={subject}
-              estimating={session.previewing}
-              failed={session.previewFailed}
-              workspaceId={workspaceId}
-              chatId={chatId}
-              excluded={session.excluded}
-              itemPrefs={session.itemPrefs}
-              openers={openers}
-              short={short}
-            />
-          </div>
-        )}
+        <div className="max-h-[min(18rem,38vh)] overflow-y-auto" data-context-scroll>
+          <ContextPanel
+            report={shown}
+            subject={subject}
+            estimating={session.previewing}
+            failed={session.previewFailed}
+            workspaceId={workspaceId}
+            chatId={chatId}
+            excluded={session.excluded}
+            itemPrefs={session.itemPrefs}
+            openers={openers}
+            short={short}
+            mode={modeOfCapability(capabilityOf(selection.provider))}
+          />
+        </div>
         <Composer
           workspaceId={workspaceId}
           chat={chat}

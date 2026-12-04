@@ -1,15 +1,20 @@
+import "./dev/sweepInstall";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import "./index.css";
 import { installFrontendLogging } from "./lib/logger";
 import { registerAzureMaiSdk } from "./lib/azureMaiBridge";
+import { loadScreen } from "./i18n/screens";
+import { installContextMenu } from "./ui/installContextMenu";
 
 // Check if this window was opened as a detached DevLog view
 const params = new URLSearchParams(window.location.search);
 const view = params.get("view");
 
 installFrontendLogging();
+// No WebView menu in any window; the app draws its own (see ui/appContextMenu.ts).
+installContextMenu();
 
 if (import.meta.env.DEV && view === "ui-gallery") {
   // Review page for the UI kit. Dev builds only: the branch is removed from release bundles.
@@ -20,10 +25,15 @@ if (import.meta.env.DEV && view === "ui-gallery") {
       </React.StrictMode>
     );
   });
+} else if (import.meta.env.DEV && view === "settings-harness") {
+  // Review page: the Settings screen with stubbed Tauri calls, for screenshots. Dev builds only.
+  loadScreen("settings", import("./settings/harness")).then(({ default: SettingsHarness }) => {
+    ReactDOM.createRoot(document.getElementById("root")!).render(<SettingsHarness />);
+  });
 } else if (view === "meeting-prompt") {
   // Meeting detection prompt: its own tiny root, none of the app's hooks
   // (global shortcuts, config sync) run in this window.
-  import("./meeting-prompt/MeetingPrompt").then(({ MeetingPromptWindow }) => {
+  loadScreen("meetingPrompt", import("./meeting-prompt/MeetingPrompt")).then(({ MeetingPromptWindow }) => {
     ReactDOM.createRoot(document.getElementById("root")!).render(
       <React.StrictMode>
         <MeetingPromptWindow />

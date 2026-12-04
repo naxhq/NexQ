@@ -64,6 +64,7 @@ const RAM_ESTIMATED: &str = "Estimated from the model files (about 1.3 times the
 const LIC_MIT: (&str, &str) = ("MIT", "https://opensource.org/license/mit");
 const LIC_APACHE: (&str, &str) = ("Apache-2.0", "https://www.apache.org/licenses/LICENSE-2.0");
 const LIC_CC_BY: (&str, &str) = ("CC-BY-4.0", "https://creativecommons.org/licenses/by/4.0/");
+const LIC_CC_BY_SA: (&str, &str) = ("CC-BY-SA-4.0", "https://creativecommons.org/licenses/by-sa/4.0/");
 
 const WHISPER_PAPER: &str = "Whisper paper, Table 8";
 const WHISPER_PAPER_URL: &str = "https://arxiv.org/abs/2212.04356";
@@ -154,6 +155,16 @@ static PARAKEET_110M_WER: &[PublishedWer] = &[
     wer("LibriSpeech test-clean", 2.4, "transducer decoder, greedy", "Model card", PARAKEET_110M_URL),
     wer("LibriSpeech test-other", 5.2, "transducer decoder, greedy", "Model card", PARAKEET_110M_URL),
 ];
+const ORUKEET_URL: &str = "https://huggingface.co/oruk/orukeet";
+static ORUKEET_WER: &[PublishedWer] = &[
+    wer("FLEURS test, 25 languages pooled", 9.85, "self-reported, not independently verified", "Model card", ORUKEET_URL),
+    wer("FLEURS English (en_us) test", 3.82, "self-reported, not independently verified", "Model card", ORUKEET_URL),
+];
+const GIGAAM_URL: &str = "https://huggingface.co/ai-sage/GigaAM-v4";
+static GIGAAM_WER: &[PublishedWer] = &[
+    wer("Russian test sets, average of 9", 5.99, "full-context model, not the streaming export", "Model card", GIGAAM_URL),
+    wer("Open ASR Leaderboard public subset, English average", 8.49, "640 ms streaming, full-precision model", "Model card", GIGAAM_URL),
+];
 static NEMOTRON_EN_WER: &[PublishedWer] = &[
     wer("LibriSpeech test-clean", 2.46, "560 ms chunks", "Model card", NEMOTRON_EN_URL),
     wer("LibriSpeech test-other", 5.07, "560 ms chunks", "Model card", NEMOTRON_EN_URL),
@@ -171,7 +182,7 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
         display_name: "Whisper Tiny (75 MB)",
         size_bytes: 75_000_000,
         download_url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin",
-        sha256: "",
+        sha256: "be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21",
         accuracy_rating: 2,
         speed_rating: 5,
         is_streaming: false,
@@ -193,7 +204,7 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
         display_name: "Whisper Base (142 MB)",
         size_bytes: 142_000_000,
         download_url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin",
-        sha256: "",
+        sha256: "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
         accuracy_rating: 3,
         speed_rating: 4,
         is_streaming: false,
@@ -215,7 +226,7 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
         display_name: "Whisper Small (488 MB)",
         size_bytes: 488_000_000,
         download_url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin",
-        sha256: "",
+        sha256: "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b",
         accuracy_rating: 4,
         speed_rating: 3,
         is_streaming: false,
@@ -237,7 +248,7 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
         display_name: "Whisper Medium (1.5 GB)",
         size_bytes: 1_500_000_000,
         download_url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-medium.bin",
-        sha256: "",
+        sha256: "6c14d5adee5f86394037b4e4e8b59f1673b6cee10e3cf0b11bbdbee79c156208",
         accuracy_rating: 4,
         speed_rating: 2,
         is_streaming: false,
@@ -256,10 +267,11 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
     ModelDefinition {
         engine: "whisper_cpp",
         model_id: "distil-large-v3",
-        display_name: "Distil Whisper Large v3 (809 MB)",
-        size_bytes: 809_000_000,
-        download_url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-distil-large-v3.bin",
-        sha256: "",
+        display_name: "Distil Whisper Large v3 (1.5 GB)",
+        size_bytes: 1_519_521_155,
+        // ggerganov/whisper.cpp doesn't host this file; the distil-whisper team publishes it.
+        download_url: "https://huggingface.co/distil-whisper/distil-large-v3-ggml/resolve/main/ggml-distil-large-v3.bin",
+        sha256: "2883a11b90fb10ed592d826edeaee7d2929bf1ab985109fe9e1e7b4d2b69a298",
         accuracy_rating: 5,
         speed_rating: 3,
         is_streaming: false,
@@ -281,7 +293,7 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
         display_name: "Whisper Large v3 Turbo (1.6 GB)",
         size_bytes: 1_600_000_000,
         download_url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin",
-        sha256: "",
+        sha256: "1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69",
         accuracy_rating: 5,
         speed_rating: 2,
         is_streaming: false,
@@ -313,7 +325,7 @@ static SHERPA_ONNX_MODELS: &[ModelDefinition] = &[
         display_name: "English (66M params)",
         size_bytes: 310_414_022, // actual: 296 MB
         download_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-en-2023-06-26.tar.bz2",
-        sha256: "",
+        sha256: "639e25b578e9e997131402199419c13a941f8e4e198e2da1ce57dbf5cf401282",
         accuracy_rating: 3,
         speed_rating: 5,
         is_streaming: true,
@@ -335,7 +347,7 @@ static SHERPA_ONNX_MODELS: &[ModelDefinition] = &[
         display_name: "English Compact (20M params, balanced)",
         size_bytes: 127_887_156, // actual: 122 MB
         download_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17.tar.bz2",
-        sha256: "",
+        sha256: "9c559283e8498d3fe95913c79ca1cb454bb26281ac2b102b41306c7d752765d9",
         accuracy_rating: 4,
         speed_rating: 4,
         is_streaming: true,
@@ -357,7 +369,7 @@ static SHERPA_ONNX_MODELS: &[ModelDefinition] = &[
         display_name: "Chinese/Multilingual (zh-hans, NOT English)",
         size_bytes: 310_380_628, // actual: 296 MB
         download_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-multi-zh-hans-2023-12-12.tar.bz2",
-        sha256: "",
+        sha256: "865308b30fba262182225f7e55ebb02a092566fe25dd6a78ec9dfeb7425dc7ba",
         accuracy_rating: 3,
         speed_rating: 3,
         is_streaming: true,
@@ -376,10 +388,10 @@ static SHERPA_ONNX_MODELS: &[ModelDefinition] = &[
     ModelDefinition {
         engine: "sherpa_onnx",
         model_id: "sense-voice-small",
-        display_name: "SenseVoice Small (Multilingual, ~200 MB, <80ms)",
-        size_bytes: 227_000_000, // actual: ~217 MB compressed
+        display_name: "SenseVoice Small (Multilingual, 1 GB, <80ms)",
+        size_bytes: 1_047_870_769, // the archive carries model.onnx and model.int8.onnx; the int8 one is loaded
         download_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17.tar.bz2",
-        sha256: "",
+        sha256: "f6b2a72ebcb1ac7a764d4cfccd886e6bcb2a95c4657c2199d0ba95ed4b9ea71a",
         accuracy_rating: 4,
         speed_rating: 5,
         is_streaming: false,
@@ -406,7 +418,7 @@ static ORT_STREAMING_MODELS: &[ModelDefinition] = &[
         display_name: "Zipformer English (66M params)",
         size_bytes: 310_414_022, // actual: 296 MB
         download_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-en-2023-06-26.tar.bz2",
-        sha256: "",
+        sha256: "639e25b578e9e997131402199419c13a941f8e4e198e2da1ce57dbf5cf401282",
         accuracy_rating: 3,
         speed_rating: 5,
         is_streaming: true,
@@ -428,7 +440,7 @@ static ORT_STREAMING_MODELS: &[ModelDefinition] = &[
         display_name: "Zipformer English (20M params, compact)",
         size_bytes: 127_887_156, // actual: 122 MB
         download_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17.tar.bz2",
-        sha256: "",
+        sha256: "9c559283e8498d3fe95913c79ca1cb454bb26281ac2b102b41306c7d752765d9",
         accuracy_rating: 4,
         speed_rating: 4,
         is_streaming: true,
@@ -513,7 +525,7 @@ static PARAKEET_TDT_MODELS: &[ModelDefinition] = &[
         display_name: "Parakeet TDT 0.6B v3 (int8, best accuracy)",
         size_bytes: 487_587_840, // 465 MB
         download_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2",
-        sha256: "",
+        sha256: "1495e91b59d7fc53ddca91f3431758ec99f8fa253fdb0e1e851be0f72b14b0f9",
         accuracy_rating: 5,
         speed_rating: 3,
         is_streaming: false,
@@ -522,11 +534,40 @@ static PARAKEET_TDT_MODELS: &[ModelDefinition] = &[
         info: Some(ModelInfo {
             license: LIC_CC_BY.0,
             license_url: LIC_CC_BY.1,
-            ram_mb: 750,
+            // Peak working set of the real pipeline over a 17 minute meeting, 4 threads (1197 MB, rounded).
+            ram_mb: 1200,
             live: true,
             languages: PARAKEET_V3_LANGUAGES,
-            ram_source: RAM_ESTIMATED,
+            ram_source: RAM_MEASURED,
             benchmarks: PARAKEET_V3_WER,
+        }),
+    },
+    // Orukeet: Oruk's multilingual fine-tune of Parakeet TDT 0.6B v3 (same
+    // 25 languages, same sherpa-onnx transducer layout). Weights are
+    // CC-BY-SA-4.0, see https://huggingface.co/oruk/orukeet. The URL is
+    // pinned to a full commit and the archive to its SHA-256 (the value the
+    // repository's own manifest and Hugging Face's LFS record also give).
+    ModelDefinition {
+        engine: "parakeet_tdt",
+        model_id: "orukeet-v0.1.0-int8",
+        display_name: "Orukeet v0.1.0 (int8, Parakeet fine-tune)",
+        size_bytes: 486_807_585, // 464 MB
+        download_url: "https://huggingface.co/oruk/orukeet/resolve/55a984d46f68323301837194ce647c702f55facc/onnx/sherpa-onnx-orukeet-v0.1.0-int8.tar.bz2",
+        sha256: "f9191f30178cc9122ce2f023bf9fefafc822028307b0efa4caff645ba3fe8d0a",
+        accuracy_rating: 5,
+        speed_rating: 3,
+        is_streaming: false,
+        filename: "sherpa-onnx-orukeet-v0.1.0-int8",
+        is_archive: true,
+        info: Some(ModelInfo {
+            license: LIC_CC_BY_SA.0,
+            license_url: LIC_CC_BY_SA.1,
+            // Peak working set of the real pipeline over a 17 minute meeting, 4 threads (1194 MB, rounded).
+            ram_mb: 1200,
+            live: true,
+            languages: PARAKEET_V3_LANGUAGES,
+            ram_source: RAM_MEASURED,
+            benchmarks: ORUKEET_WER,
         }),
     },
     ModelDefinition {
@@ -535,7 +576,7 @@ static PARAKEET_TDT_MODELS: &[ModelDefinition] = &[
         display_name: "Parakeet CTC 110M (int8, fast & lightweight)",
         size_bytes: 104_857_600, // 100 MB
         download_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet_tdt_ctc_110m-en-36000-int8.tar.bz2",
-        sha256: "",
+        sha256: "17f945007b52ccd8b7200ffc7c5652e9e8e961dfdf479cefcabd06cf5703630b",
         accuracy_rating: 4,
         speed_rating: 5,
         is_streaming: false,
@@ -553,9 +594,64 @@ static PARAKEET_TDT_MODELS: &[ModelDefinition] = &[
     },
 ];
 
+/// Engine name of the speaker model. Not in `get_engines()`: it is not a
+/// speech recognizer and must not appear in the speech model pickers; it is
+/// downloaded through the same commands from its own setting.
+pub const SPEAKER_ENGINE: &str = "diarization";
+/// The speaker model "Tell speakers apart on this PC" uses.
+pub const SPEAKER_MODEL_ID: &str = "campplus-en-voxceleb";
+
+/// 3D-Speaker CAM++ speaker embedding (Apache-2.0), ONNX export from the
+/// sherpa-onnx speaker-recognition release.
+static SPEAKER_MODELS: &[ModelDefinition] = &[ModelDefinition {
+    engine: SPEAKER_ENGINE,
+    model_id: SPEAKER_MODEL_ID,
+    display_name: "Speaker model (CAM++, 28 MB)",
+    size_bytes: 29_596_979,
+    download_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx",
+    sha256: "98daf9bcf1c8abf3db374fec4c27a5eda7c58705bb3f180d057b085a72a88bb5",
+    accuracy_rating: 4,
+    speed_rating: 5,
+    is_streaming: false,
+    filename: "3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx",
+    is_archive: false,
+    info: None,
+}];
+
+/// The one GigaAM model. The export is a repackaging of ai-sage/GigaAM-v4 (MIT) by a third-party
+/// account; the URL is pinned to a full commit and the archive to its SHA-256, and the five files
+/// inside are checked again when it is unpacked.
+pub const GIGAAM_MODEL_ID: &str = "gigaam-v4-stream-int8";
+
+pub const GIGAAM_MODELS: &[ModelDefinition] = &[ModelDefinition {
+    engine: "gigaam",
+    model_id: GIGAAM_MODEL_ID,
+    display_name: "GigaAM v4 Streaming INT8 (Russian and English, live)",
+    size_bytes: 250_695_680,
+    download_url: "https://huggingface.co/Tdhdcd/gigaam-v4-rnnt-stream-int8-onnx/resolve/8bfa195d60dac36259ad86d1a5ac0e2d9e1a0bad/gigaam-v4-rnnt-stream-int8.tar",
+    sha256: "819f8f3bf414c6316543119b3658c8d30d5eac038205f961d08c19518ade13a5",
+    accuracy_rating: 4,
+    speed_rating: 4,
+    is_streaming: true,
+    filename: "gigaam-v4-stream-int8",
+    is_archive: true,
+    info: Some(ModelInfo {
+        license: LIC_MIT.0,
+        license_url: "https://github.com/salute-developers/GigaAM/blob/main/LICENSE",
+        // Peak working set while streaming 50 minutes of Russian at 160, 320 and 640 ms (354 to 543 MB).
+        ram_mb: 545,
+        live: true,
+        languages: &["ru", "en"],
+        ram_source: RAM_MEASURED,
+        benchmarks: GIGAAM_WER,
+    }),
+}];
+
 /// Get all model definitions for a given engine.
 pub fn get_models_for_engine(engine: &str) -> &'static [ModelDefinition] {
     match engine {
+        SPEAKER_ENGINE => SPEAKER_MODELS,
+        "gigaam" => GIGAAM_MODELS,
         "whisper_cpp" => WHISPER_CPP_MODELS,
         "sherpa_onnx" => SHERPA_ONNX_MODELS,
         "ort_streaming" => ORT_STREAMING_MODELS,
@@ -582,6 +678,7 @@ pub struct EngineInfo {
 /// Get all available engine metadata.
 pub fn get_engines() -> Vec<EngineInfo> {
     vec![
+        EngineInfo { engine: "gigaam", name: "GigaAM Streaming", description: "GigaAM v4 streaming INT8 for Russian and English." },
         EngineInfo {
             engine: "whisper_cpp",
             name: "Whisper.cpp",
@@ -648,7 +745,7 @@ mod tests {
 
     #[test]
     fn model_ids_are_unique_within_an_engine() {
-        for engine in ["whisper_cpp", "sherpa_onnx", "ort_streaming", "parakeet_tdt"] {
+        for engine in ["gigaam", "whisper_cpp", "sherpa_onnx", "ort_streaming", "parakeet_tdt"] {
             let models = get_models_for_engine(engine);
             for (i, a) in models.iter().enumerate() {
                 assert!(models[i + 1..].iter().all(|b| b.model_id != a.model_id), "{engine}/{}", a.model_id);
@@ -657,10 +754,67 @@ mod tests {
     }
 
     fn every_model() -> Vec<&'static ModelDefinition> {
-        ["whisper_cpp", "sherpa_onnx", "ort_streaming", "parakeet_tdt"]
+        ["gigaam", "whisper_cpp", "sherpa_onnx", "ort_streaming", "parakeet_tdt"]
             .iter()
             .flat_map(|engine| get_models_for_engine(engine).iter())
             .collect()
+    }
+
+    #[test]
+    fn models_from_a_third_party_repository_are_pinned_to_a_commit_and_a_checksum() {
+        // GigaAM and Orukeet come from repositories NexQ does not control, so the URL names one
+        // 40-character commit (a branch or a short hash could change under us) and the archive
+        // has a SHA-256 that the download is checked against before anything is unpacked.
+        for (engine, id) in [("gigaam", GIGAAM_MODEL_ID), ("parakeet_tdt", "orukeet-v0.1.0-int8")] {
+            let model = get_model(engine, id).unwrap_or_else(|| panic!("{engine}/{id}"));
+            assert!(model.download_url.starts_with("https://huggingface.co/"), "{id}");
+            let commit = model.download_url.split("/resolve/").nth(1).and_then(|rest| rest.split('/').next()).unwrap_or("");
+            assert!(commit.len() == 40 && commit.chars().all(|c| c.is_ascii_hexdigit()), "{id}: {commit}");
+            assert!(model.sha256.len() == 64 && model.sha256.chars().all(|c| c.is_ascii_hexdigit()), "{id}");
+            assert!(model.is_archive);
+        }
+    }
+
+    #[test]
+    fn gigaam_and_orukeet_say_their_licence_languages_and_numbers() {
+        let giga = get_model("gigaam", GIGAAM_MODEL_ID).unwrap();
+        let info = giga.info.as_ref().unwrap();
+        assert!(giga.is_streaming && info.live);
+        assert_eq!((info.license, info.languages), ("MIT", &["ru", "en"][..]));
+        assert!(info.benchmarks.iter().all(|b| b.source_url == "https://huggingface.co/ai-sage/GigaAM-v4"));
+        let oruk = get_model("parakeet_tdt", "orukeet-v0.1.0-int8").unwrap();
+        let info = oruk.info.as_ref().unwrap();
+        assert_eq!(info.license, "CC-BY-SA-4.0", "share-alike: the licence has to be said");
+        assert_eq!(info.languages, PARAKEET_V3_LANGUAGES);
+        assert!(!info.benchmarks.is_empty() && info.benchmarks.iter().all(|b| b.note.contains("self-reported")));
+    }
+
+    #[test]
+    fn the_memory_of_parakeet_orukeet_and_gigaam_is_what_nexq_measured() {
+        // Peak working set of the real pipeline in a release build (scripts/stt-eval); the earlier
+        // estimates (750 and 330 MB) were too low.
+        for (engine, id, mb) in [("parakeet_tdt", "parakeet-tdt-0.6b-v3-int8", 1200), ("parakeet_tdt", "orukeet-v0.1.0-int8", 1200), ("gigaam", GIGAAM_MODEL_ID, 545)] {
+            let info = get_model(engine, id).unwrap().info.as_ref().unwrap();
+            assert_eq!((info.ram_mb, info.ram_source), (mb, RAM_MEASURED), "{id}");
+        }
+    }
+
+    #[test]
+    fn every_download_has_a_sha256_that_agrees_for_a_shared_download() {
+        let models = every_model();
+        for model in &models {
+            let sha = model.sha256;
+            assert!(
+                sha.len() == 64 && sha.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)),
+                "{}: not a lowercase SHA-256: {sha:?}",
+                model.model_id
+            );
+            for other in &models {
+                if other.download_url == model.download_url {
+                    assert_eq!(other.sha256, sha, "{} and {} share a download", model.model_id, other.model_id);
+                }
+            }
+        }
     }
 
     #[test]
@@ -696,6 +850,37 @@ mod tests {
     }
 
     #[test]
+    fn the_frontend_fixture_of_every_models_published_numbers_is_current() {
+        // The model manager's test (src/settings/ModelDetails.test.tsx) lays out every registry model's
+        // numbers from this file, to prove that no model shows the same link twice. If the registry
+        // changes, `NEXQ_UPDATE_FIXTURES=1 cargo test --lib frontend_fixture` rewrites it.
+        // The percent is written with the two decimals the sources state (an f32 would print as 1.9299999...).
+        let two_decimals = |p: f32| format!("{p:.2}").parse::<f64>().unwrap();
+        let current: std::collections::BTreeMap<String, serde_json::Value> = every_model()
+            .into_iter()
+            .map(|m| {
+                let numbers: Vec<serde_json::Value> = m
+                    .info
+                    .as_ref()
+                    .unwrap()
+                    .benchmarks
+                    .iter()
+                    .map(|b| serde_json::json!({ "metric": b.metric, "dataset": b.dataset, "percent": two_decimals(b.percent), "note": b.note, "source": b.source, "source_url": b.source_url }))
+                    .collect();
+                (format!("{}/{}", m.engine, m.model_id), serde_json::Value::Array(numbers))
+            })
+            .collect();
+        let current = serde_json::to_value(&current).unwrap();
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("src").join("settings").join("__fixtures__").join("registry-benchmarks.json");
+        if std::env::var("NEXQ_UPDATE_FIXTURES").is_ok_and(|v| v == "1") {
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(&path, serde_json::to_string_pretty(&current).unwrap() + "\n").unwrap();
+        }
+        let saved: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("the fixture exists")).unwrap();
+        assert_eq!(saved, current, "src/settings/__fixtures__/registry-benchmarks.json is out of date: run with NEXQ_UPDATE_FIXTURES=1");
+    }
+
+    #[test]
     fn the_numbers_are_the_ones_the_sources_state() {
         let wer = |engine, id, dataset: &str| -> f32 {
             get_model(engine, id).unwrap().info.as_ref().unwrap().benchmarks.iter().find(|b| b.dataset == dataset).unwrap().percent
@@ -716,5 +901,23 @@ mod tests {
         assert_eq!(langs("parakeet_tdt", "parakeet-tdt-0.6b-v3-int8").len(), 25);
         assert!(langs("parakeet_tdt", "parakeet-tdt-ctc-110m-int8").is_empty());
         assert_eq!(langs("sherpa_onnx", "sense-voice-small"), &["zh", "en", "ja", "ko", "yue"]);
+    }
+}
+
+#[cfg(test)]
+mod speaker_model_tests {
+    use super::*;
+
+    #[test]
+    fn the_speaker_model_downloads_like_any_model_but_is_not_a_speech_engine() {
+        let model = get_model(SPEAKER_ENGINE, SPEAKER_MODEL_ID).expect("registered");
+        assert!(!model.is_archive && !model.is_streaming);
+        assert_eq!(model.sha256.len(), 64, "the download is verified");
+        assert!(model.download_url.starts_with("https://github.com/k2-fsa/sherpa-onnx/releases/"));
+        assert!(model.size_bytes < 40_000_000);
+        assert!(
+            get_engines().iter().all(|e| e.engine != SPEAKER_ENGINE),
+            "it must not appear in the speech model pickers"
+        );
     }
 }

@@ -1,0 +1,76 @@
+{
+  "help": {
+    "about": "{{label}}について",
+    "default": "既定：{{value}}",
+    "learnMore": "詳細を見る",
+    "learnMoreAbout": "{{label}}の詳細を見る"
+  },
+  "on": "オン",
+  "off": "オフ",
+  "actionNames": {
+    "Assist": "アシスト",
+    "WhatToSay": "発言案",
+    "Shorten": "短くする",
+    "FollowUp": "追加質問",
+    "Recap": "振り返り",
+    "AskQuestion": "質問する",
+    "MeetingSummary": "要約",
+    "ActionItemsExtraction": "アクション",
+    "BookmarkSuggestions": "ブックマーク",
+    "MeetingAsk": "会議に質問",
+    "custom": "カスタムアクション"
+  },
+  "cancel": "キャンセル",
+  "untitled": "無題",
+  "nameNeeded": "名前を入力してください",
+  "renameLabel": "{{label}}の名前を変更",
+  "genericError": "問題が発生しました。もう一度お試しください。",
+  "retention": {
+    "keepTooltip": "自動クリーンアップでは削除されません",
+    "trash": {
+      "mac": "ゴミ箱",
+      "other": "ごみ箱"
+    },
+    "count": {
+      "recording_other": "{{n}}件の録音",
+      "transcript_other": "{{n}}件の文字起こし",
+      "line_other": "{{n}}行",
+      "meeting_other": "{{n}}件の会議"
+    },
+    "willGo": "{{recordings}}（{{size}}）は、{{trash}}に移動されます。",
+    "willDeleteTranscripts": "{{transcripts}}（{{lines}}）が削除されます。会議は、要約、ノート、アクションアイテムとともに残ります。",
+    "willDeleteMeetings": "{{meetings}}が、文字起こしと録音（{{size}}）とともに削除されます。録音は{{trash}}に移動されます。",
+    "run": {
+      "recordings": "{{recordings}}を{{trash}}に移動しました",
+      "transcripts": "{{transcripts}}を削除しました",
+      "meetings": "{{meetings}}を削除しました",
+      "done": "{{parts}}。設定に従って実行しました。"
+    }
+  },
+  "hues": {
+    "group": "ワークスペースの色",
+    "none": "色なし",
+    "violet": "バイオレット",
+    "orchid": "オーキッド",
+    "magenta": "マゼンタ",
+    "rose": "ローズ",
+    "clay": "クレイ",
+    "teal": "ティール",
+    "moss": "モス",
+    "stone": "ストーン"
+  },
+  "language": {
+    "autoDetect": "自動検出",
+    "autoShort": "自動"
+  },
+  "llm": {
+    "custom": "カスタム"
+  },
+  "contextMenu": {
+    "label": "メニュー",
+    "cut": "切り取り",
+    "copy": "コピー",
+    "paste": "貼り付け",
+    "selectAll": "すべて選択"
+  }
+}

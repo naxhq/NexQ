@@ -1,0 +1,158 @@
+{
+  "panel": {
+    "title": "Журнал вызовов ИИ",
+    "close": "Закрыть",
+    "closeEsc": "Закрыть (Esc)",
+    "closeLabel": "Закрыть журнал вызовов ИИ",
+    "clearAll": "Очистить всё",
+    "export": "Экспортировать",
+    "exportTranscript": "Экспортировать расшифровку",
+    "exportTranslatedTxt": "Переведённая расшифровка (.txt)",
+    "exportBilingualTxt": "Двуязычная расшифровка (.txt)",
+    "exportBilingualMd": "Двуязычная расшифровка (.md)",
+    "copyToClipboard": "Копировать в буфер обмена",
+    "copied": "Скопировано в буфер обмена",
+    "exportDownloaded": "Экспорт скачан",
+    "exportFailed": "Не удалось экспортировать: {{error}}",
+    "translating": "Перевод на язык: {{lang}}…",
+    "empty": "Вызовов ИИ пока нет",
+    "noMatch": "Нет вызовов, подходящих под фильтр",
+    "pickEntry": "Выберите запись, чтобы увидеть сведения о промпте"
+  },
+  "help": {
+    "export": "Сохраняет переведённую или двуязычную расшифровку этой встречи в файл или копирует её в буфер обмена.",
+    "clearAll": "Очищает журнал: убирает из него все вызовы, а ответы в вашей встрече остаются."
+  },
+  "filter": {
+    "all": "Все",
+    "assist": "Помочь",
+    "say": "Сказать",
+    "short": "Сократить",
+    "followUp": "Уточнить",
+    "recap": "Обзор",
+    "ask": "Спросить",
+    "errors": "Ошибки"
+  },
+  "stats": {
+    "calls": "Вызовы",
+    "avg": "Ср.",
+    "avgResponse": "Ср. время ответа",
+    "firstWord": "Первое слово",
+    "tokens": "Токены",
+    "errors": "Ошибки"
+  },
+  "mode": {
+    "Assist": "Помочь",
+    "WhatToSay": "Сказать",
+    "Shorten": "Сократить",
+    "FollowUp": "Уточнить",
+    "Recap": "Обзор",
+    "AskQuestion": "Спросить",
+    "MeetingSummary": "Сводка",
+    "ActionItemsExtraction": "Задачи",
+    "BookmarkSuggestions": "Закладки",
+    "MeetingAsk": "Спросить о встрече"
+  },
+  "source": {
+    "transcript": {
+      "letter": "Р",
+      "name": "Расшифровка"
+    },
+    "rag": {
+      "letter": "Ф",
+      "name": "Фрагменты документов"
+    },
+    "instructions": {
+      "letter": "И",
+      "name": "Инструкции"
+    },
+    "question": {
+      "letter": "В",
+      "name": "Вопрос"
+    }
+  },
+  "entry": {
+    "answeredIn": "Ответ за {{total}}",
+    "answeredInFirst": "Ответ за {{total}} (первые слова через {{first}})",
+    "temperature": "Температура: {{value}}"
+  },
+  "usage": {
+    "cached": "{{tokens}} из кэша",
+    "written": "{{tokens}} записано",
+    "in": "{{tokens}} на входе",
+    "inCached": "{{tokens}} на входе ({{cache}})",
+    "out": "{{tokens}} на выходе",
+    "outThinking": "{{tokens}} на выходе ({{thinking}} на размышление)"
+  },
+  "prompt": {
+    "view": {
+      "structured": "Структура",
+      "raw": "Как есть"
+    },
+    "budget": {
+      "actual": "Фактически:",
+      "scope": "Охват:",
+      "sessionPrompt": "Промпт сеанса",
+      "sessionPromptNote": "(отправлен один раз при запуске сеанса)",
+      "sentThisRequest": "Отправлено в этом запросе",
+      "approx": "≈ {{n}}",
+      "tokens": "Токены:",
+      "system": "Система",
+      "transcript": "Расшифровка",
+      "rag": "RAG",
+      "estimate": "≈ оценка"
+    },
+    "rag": {
+      "chunkCount_one": "{{count}} фрагмент",
+      "chunkCount_few": "{{count}} фрагмента",
+      "chunkCount_many": "{{count}} фрагментов",
+      "chunkCount_other": "{{count}} фрагмента",
+      "noneRelevant": "0 подходящих",
+      "title": "ФРАГМЕНТЫ RAG",
+      "query": "Запрос:",
+      "chunkOf": "{{source}} (фрагмент {{index}})",
+      "filtered_one": "{{count}} фрагмент отсеян (ниже порога)",
+      "filtered_few": "{{count}} фрагмента отсеяно (ниже порога)",
+      "filtered_many": "{{count}} фрагментов отсеяно (ниже порога)",
+      "filtered_other": "{{count}} фрагмента отсеяно (ниже порога)",
+      "noneFound": "Подходящих фрагментов не найдено",
+      "belowThreshold_one": "({{count}} кандидат ниже порога)",
+      "belowThreshold_few": "({{count}} кандидата ниже порога)",
+      "belowThreshold_many": "({{count}} кандидатов ниже порога)",
+      "belowThreshold_other": "({{count}} кандидата ниже порога)"
+    },
+    "section": {
+      "systemPrompt": "СИСТЕМНЫЙ ПРОМПТ",
+      "userMessage": "СООБЩЕНИЕ ПОЛЬЗОВАТЕЛЯ",
+      "response": "ОТВЕТ",
+      "responseStreaming": "ОТВЕТ (потоковая передача…)"
+    },
+    "badge": {
+      "system": "Система",
+      "response": "Ответ",
+      "instruction": "Инструкция",
+      "modeInstruction": "Инструкция режима",
+      "context": "Контекст",
+      "documentContext": "Контекст документов",
+      "segments_one": "{{count}} фрагмент",
+      "segments_few": "{{count}} фрагмента",
+      "segments_many": "{{count}} фрагментов",
+      "segments_other": "{{count}} фрагмента",
+      "transcript": "Расшифровка",
+      "question": "Вопрос",
+      "confidence": "уверенность {{percent}} %",
+      "detected": "Обнаружено",
+      "toShorten": "Для сокращения",
+      "section": "Раздел"
+    },
+    "raw": {
+      "system": "Системное сообщение",
+      "user": "Сообщение пользователя",
+      "response": "Ответ",
+      "streaming": "потоковая передача…"
+    },
+    "empty": "(пусто)",
+    "copySection": "Копировать раздел",
+    "copyFailed": "Не удалось скопировать. Попробуйте выделить текст вручную"
+  }
+}

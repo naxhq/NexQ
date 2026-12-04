@@ -63,7 +63,7 @@ NexQ records the audio playing through your selected output device, including Zo
 ### Configuration
 
 1. Open Settings > Audio
-2. Under **"Them" (System Audio)**, select the output device your meeting app plays audio through
+2. Under **"Them"**, leave **Listen to** on **PC sound** and select the output device your meeting app plays audio through
 3. Click **Test** -- the meter should respond when remote participants speak or when any audio plays through that device
 
 ### Which Output Device to Select
@@ -76,41 +76,53 @@ Select the device that your conferencing app (Zoom, Teams, etc.) uses for audio 
 
 You can verify by playing audio through your meeting app and checking that the "Them" level meter in NexQ responds.
 
-## Listen to One App Instead of Everything
+## Listen to: what "Them" hears
 
-By default "Them" is everything your PC plays through the output you chose: the call, but also music, a video in another tab and notification sounds. If those end up in the transcript, let "Them" listen to one app only.
-
-This needs **Windows 11 (build 20348 or later)**. On an older Windows the choices are dimmed with **Needs Windows 11**, and on macOS they say per-app audio isn't available yet. It is also only offered when "Them" is an output device, and not for an in-person meeting.
-
-### Choose the app
-
-1. Open **Settings > Audio**. Under the "Them" device, find **Audio from the other side**.
-2. Pick one of three choices:
+In **Settings > Audio & Devices**, the "Them" card has one **Listen to** row. It is always there, one line of three short choices, and it holds everything about what "Them" hears. Hover a choice, or the **i** next to **Listen to**, for the longer explanation:
 
 | Choice | What "Them" hears |
 |---|---|
-| **All system audio** | Everything the PC plays. This is the default, and the right choice if you are unsure. |
-| **Call app (auto)** | Only the app NexQ sees the call in: Zoom, Teams, or the browser a Google Meet runs in. NexQ uses [meeting detection](meeting-detection.md) to find it, so it follows the call you are in now. While no call is found it captures all system audio and says so, so the first words of a call are not missed. |
-| **A specific app** | One app that you pick from a list. |
+| **PC sound** (sound from this PC) | Everything your PC plays through the output you pick (speakers or headphones). This is the default and how NexQ hears a call. |
+| **One app** | Only the app you pick from the list, so music, a video in another tab and notification sounds stay out. |
+| **Mic** (a microphone) | A microphone you pick, for a room or a virtual cable. It is not the sound your PC plays: a microphone hears the air in the room. |
 
-3. With **A specific app**, pick the app from the list. It shows the call apps NexQ knows (every app listed in [meeting detection](meeting-detection.md)) that are running, and any other app playing audio now, each with its icon and **Playing audio**, **Running** or **Not running**. NexQ itself is never listed. Start the app first if it isn't there.
+The cards line up: the **Speech to text** and **Language** rows sit level across "You" and "Them", and each card's level bar sits right under its own source.
+
+Picking one choice sets everything that goes with it, so the device and the app can never disagree. Choosing **One app** while "Them" was on a microphone moves "Them" to that app right away, and an app picked with no meeting running is the one the next meetings use.
+
+### One app
+
+This needs **Windows 11 (build 20348 or later)**. On an older Windows **One app** is dimmed with **Needs Windows 11** beside it, and **PC sound** keeps working. On macOS per-app audio isn't available yet. It isn't used in an in-person meeting either: the room is one microphone.
+
+Pick the app from the **App** list. The first row, **Call app, found automatically**, follows the call NexQ sees (Zoom, Teams, or the browser a Google Meet runs in, using [meeting detection](meeting-detection.md)) and uses all sound while there is no call, so the first words of a call are not missed. Below it are the call apps that are running, every browser that is running (Chrome, Edge, Firefox, Brave, Opera, Vivaldi and Arc, so a Google Meet in Chrome is one click away even while nobody is talking), and any other app that has opened an audio stream, each with its icon and **Playing** or **Running**. If your saved app is closed, it stays in the list as **Not running**. NexQ itself is never listed. Start the app first if it isn't there.
 
 Your choice is saved. NexQ remembers the app by its program name, not by a running copy, so it finds it again after the app restarts or after you restart NexQ. A browser is captured as a whole: every tab and window of it, not only the call.
 
+With a local speech engine, the first live words of a "Them" sentence can take a little longer with **One app**. In tests most first words showed after about 0.5 seconds, and the slowest 1 in 20 after about 1.0 to 1.3 seconds, against about 0.9 seconds when the same audio was read from a file. This is the same as in 3.3.0, and the finished line comes about 1 second after the speaker pauses, as before.
+
 ### Switch in a meeting
 
-The choice applies at once, and only "Them" is changed: transcription and the recording keep running. During a meeting, a small chip beside the "Them" control shows what it listens to. Click it to switch to **All system audio**, **Call app (auto)** or any listed app. A switch made there lasts for this meeting only and does not change your saved setting. Changing the setting in Settings while a meeting runs applies at once and replaces the choice you made in the meeting.
+The choice applies at once, and only "Them" is changed: transcription keeps running and nothing restarts. During a meeting a line under the row says what "Them" hears now (for example **Now: Zoom only**), and a small chip in the meeting window shows the same words. Click the chip to switch for this meeting only; your saved setting stays. Changing the setting in Settings while a meeting runs applies at once and replaces the choice you made in the meeting. If "Them" is on a microphone the chip says so and points to Settings.
 
 ### If the app is quiet or not running
 
 - If the app has made no sound for about 15 seconds, the meeting window shows **No audio from Zoom** (with the app's own name).
 - If it isn't running, the notice says **Zoom isn't running** as well, a few seconds after it closed. "Them" stays silent until it starts again, and NexQ attaches to it by itself when it does.
-- The notice has **Use all system audio**, which switches this meeting to all audio, and an X to dismiss it. It goes away when sound returns.
-- NexQ never switches to all audio on its own, so music can't slip into your transcript without your say.
+- The notice has **Use all sound from this PC**, which switches this meeting to all sound, and an X to dismiss it. It goes away when sound returns.
+- NexQ never switches to all sound on its own, so music can't slip into your transcript without your say.
 
 ### Echo cancellation
 
-Echo cancellation still uses all system audio, whichever you choose. Your microphone stays clean even if "Them" listens to one app. See [Echo or Feedback](#echo-or-feedback).
+Echo cancellation still uses all sound from this PC, whichever you choose. Your microphone stays clean even if "Them" listens to one app. It is off the card when "Them" is a microphone. See [Echo or Feedback](#echo-or-feedback).
+
+### Levels
+
+The **Levels** box (formerly Live Monitor) shows live meters, so you can see that the right device or app is making sound, before a meeting and during one. It has the refresh button at the top right and two lists:
+
+- **Devices** (left): every microphone and output on this PC with a live meter. Each row has a small **You | Them** toggle. **You** makes that device the source for "You". **Them** makes it the source for "Them": a microphone sets **Listen to** to **Mic**, an output sets it to **PC sound** on that output.
+- **Apps** (right): the apps that are running or playing sound, browsers included, each with a live meter and a **Them** toggle. **Them** sets **Listen to** to **One app** with that app. While "Them" follows **Call app, found automatically**, a line says so and the app being followed is marked once a call is found.
+
+The boxes and the cards above always agree: change one and the other follows. Only what is really in use is marked, each with a check and the side's name: "You" on its device, and "Them" on its microphone, on its output (PC sound) or on its app. With **One app**, the output you used before is not marked, because it only carries the echo reference. The "Them" level bar on the card follows the app's own meter in that case, even if the app plays on another output.
 
 ## Transcription on macOS
 
@@ -125,6 +137,27 @@ Parakeet shows words as you speak, as live partials that settle into a line. A l
 ## Language for Each Side
 
 Each card in **Settings > Audio & Devices** has a **Language** menu. It starts on **Default**, which follows the transcription language; pick another to transcribe that side (You, Them, or Room) in its own language, for example you in English and the others in Spanish. See [A different language for each side](ai-providers.md#a-different-language-for-each-side).
+
+## Speakers
+
+**Settings > Audio & Devices > Speakers** has one switch, **Tell speakers apart** (off by default). It names the people on the other side of a call, or in the room at an in-person meeting, as **Speaker 1**, **Speaker 2** and so on. Your own voice is always **You**. There is no second speaker switch in the speech settings: this one drives both ways of doing it.
+
+Under the switch, **How** picks who does the work:
+
+- **Best available**: Deepgram does it when "Them" (or the Room) uses Deepgram Nova. For every other engine, including Deepgram Flux, Groq and the local engines, NexQ's own voice model on this PC does it.
+- **Only on this PC**: never asks an online service; the voice model on this PC does it for every engine.
+
+A line under it says what happens for "Them" now, for example **Them: Deepgram tells speakers apart**, **Them: this PC**, or **Needs the 30 MB voice model** with a **Download** button. Turning the switch on for a side this PC handles downloads the model once. The two are never combined on one side, so Deepgram's own result is never changed. If NexQ cannot check whether the voice model is on your PC, the line says so and a **Try again** button asks again (it downloads nothing).
+
+A setup with no saved speech engine (a new install, or an old one that never picked) starts on this PC: Parakeet on both sides, shown as **Needs setup** until you download the model or pick another engine. NexQ never starts on Web Speech or an online engine you did not choose.
+
+The voice model is CAM++ (Apache-2.0, trained on VoxCeleb) and costs about 4% of one core. It runs on your PC: no audio leaves it. It cannot be used with Web Speech or Windows speech, which listen outside NexQ; the line says so.
+
+- Rename a speaker on a transcript line. The name sticks for the whole meeting.
+- When the meeting ends, NexQ looks at the whole meeting once more and joins speakers it first told apart by mistake. A speaker you renamed is never joined to another.
+- Two people talking at once, very short answers ("yes", "right") and similar voices are the hard cases: expect a line now and then under the wrong speaker.
+- Your own microphone ("You") is never analysed in an online meeting. In an in-person meeting everyone is on the room microphone, so every voice is, and the engine used is the one set for "Them" (shown as Room).
+- Meetings you already have are not changed.
 
 ## Recording
 

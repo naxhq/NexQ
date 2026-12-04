@@ -18,6 +18,8 @@ import {
 import { onBriefSettingsChanged, onBriefSheet, onBriefState } from "../lib/events";
 import { useMeetingStore } from "./meetingStore";
 import { plainError } from "../lib/plainError";
+import { codedField } from "../lib/codedText";
+import i18n from "../i18n";
 
 export const DEFAULT_BRIEF_SETTINGS: BriefSettings = {
   provider: null,
@@ -82,11 +84,11 @@ interface LiveBriefState {
   clearError: () => void;
 }
 
-export const BRIEF_UNREADABLE = "The brief couldn't be read. Try again.";
+const briefUnreadable = (): string => i18n.t("app:liveBriefStore.unreadable");
 
 /** A backend sentence stays; a JavaScript error becomes a plain sentence. */
 function describeError(e: unknown): string {
-  return plainError(e, BRIEF_UNREADABLE);
+  return plainError(e, briefUnreadable());
 }
 
 const isRunState = (s: unknown): s is BriefState => !!s && typeof s === "object" && typeof (s as BriefState).meeting_id === "string" && typeof (s as BriefState).status === "string";
@@ -105,14 +107,14 @@ export const useLiveBriefStore = create<LiveBriefState>((set, get) => {
   const onLive = (fn: (id: string) => Promise<void>) => () => {
     const id = liveMeetingId();
     if (!id) {
-      set({ error: "No meeting is running, so there is nothing to change." });
+      set({ error: i18n.t("app:liveBriefStore.noMeeting") });
       return Promise.resolve();
     }
     return guard(() => fn(id));
   };
   const applyState = (s: BriefState) => {
     if (!isRunState(s)) {
-      set({ error: BRIEF_UNREADABLE });
+      set({ error: briefUnreadable() });
       return;
     }
     set({ run: s, deadline: typeof s.next_in_ms === "number" ? Date.now() + s.next_in_ms : null });
@@ -219,8 +221,8 @@ export const useLiveBriefStore = create<LiveBriefState>((set, get) => {
       ]);
       const truth = await rereadWorkspace();
       const failed = results.some((r) => r.status === "rejected");
-      if (truth === null && ws) set({ workspaceEnabled: null, error: "Could not confirm whether the brief is off. Check again before you rely on it." });
-      else if (failed || truth) set({ error: "The brief may still be running. Try turning it off again." });
+      if (truth === null && ws) set({ workspaceEnabled: null, error: i18n.t("app:liveBriefStore.offUnconfirmed") });
+      else if (failed || truth) set({ error: i18n.t("app:liveBriefStore.mayStillRun") });
     },
     pause: onLive((id) => briefPause(id)),
     resume: onLive(async (id) => {
@@ -238,13 +240,13 @@ export const useLiveBriefStore = create<LiveBriefState>((set, get) => {
     refresh: async () => {
       const id = liveMeetingId();
       if (!id) {
-        set({ error: "No meeting is running, so there is nothing to change." });
+        set({ error: i18n.t("app:liveBriefStore.noMeeting") });
         return;
       }
       // Pressed while it is stopped or paused: say why at once; the backend may say more.
       const run = get().run;
       const stuck = run && ["error", "paused", "capped"].includes(run.status);
-      set({ error: null, notice: stuck ? `The brief is not running. ${run.reason ?? ""}`.trim() : null });
+      set({ error: null, notice: stuck ? i18n.t("app:liveBriefStore.notRunning", { reason: codedField(run, "reason") }).trim() : null });
       try {
         await briefRefresh(id);
       } catch (e) {

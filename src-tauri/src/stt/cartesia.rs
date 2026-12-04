@@ -41,6 +41,7 @@ use tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
 use crate::audio::AudioChunk;
 use crate::stt::deepgram::ConnectionStatusEvent;
 use crate::stt::provider::{STTProvider, STTProviderType, TranscriptResult, TurnSignal};
+use crate::user_error::UserError;
 
 type CartesiaSocket = WebSocketStream<MaybeTlsStream<TcpStream>>;
 
@@ -120,19 +121,39 @@ fn silence_samples_for(idle: Duration) -> usize {
 #[derive(Debug)]
 enum ConnectError {
     /// Cartesia rejected the key (HTTP 401/403): retrying won't help.
-    Auth(String),
+    Auth(UserError),
+    /// Anything else, as the reason of "Couldn't connect to Cartesia".
     Other(String),
 }
 
 impl std::fmt::Display for ConnectError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            ConnectError::Auth(msg) | ConnectError::Other(msg) => f.write_str(msg),
+            ConnectError::Auth(error) => f.write_str(&error.message),
+            ConnectError::Other(reason) => f.write_str(reason),
         }
     }
 }
 
 impl std::error::Error for ConnectError {}
+
+impl From<ConnectError> for UserError {
+    fn from(error: ConnectError) -> Self {
+        match error {
+            ConnectError::Auth(error) => error,
+            ConnectError::Other(reason) => connect_failed(reason),
+        }
+    }
+}
+
+/// "Couldn't connect to Cartesia: <reason>".
+fn connect_failed(reason: impl std::fmt::Display) -> UserError {
+    UserError::because("stt.connectFailed", reason).with("provider", "Cartesia")
+}
+
+fn key_missing() -> UserError {
+    UserError::new("stt.keyMissing").with("provider", "Cartesia")
+}
 
 /// A message from Cartesia. Every message also carries `request_id`.
 #[derive(Debug, Deserialize, PartialEq)]
@@ -325,6 +346,12 @@ pub struct CartesiaSTT {
     resume_hold: Vec<i16>,
 }
 
+impl Default for CartesiaSTT {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl CartesiaSTT {
     pub fn new() -> Self {
         Self {
@@ -377,14 +404,19 @@ impl CartesiaSTT {
         stt
     }
 
+    /// An error status whose message is a coded `UserError`.
+    fn emit_error(&self, error: &UserError) {
+        if let Some(ref handle) = self.app_handle {
+            let event = ConnectionStatusEvent::with_error("cartesia", &self.party, "error", error);
+            if let Err(e) = tauri::Emitter::emit(handle, "stt_connection_status", &event) {
+                log::warn!("CartesiaSTT: Failed to emit status event: {}", e);
+            }
+        }
+    }
+
     fn emit_status(&self, status: &str, message: Option<String>) {
         if let Some(ref handle) = self.app_handle {
-            let event = ConnectionStatusEvent {
-                provider: "cartesia".to_string(),
-                party: self.party.clone(),
-                status: status.to_string(),
-                message,
-            };
+            let event = ConnectionStatusEvent::new("cartesia", &self.party, status, message);
             if let Err(e) = tauri::Emitter::emit(handle, "stt_connection_status", &event) {
                 log::warn!("CartesiaSTT: Failed to emit status event: {}", e);
             }
@@ -395,23 +427,23 @@ impl CartesiaSTT {
     async fn connect(api_key: &str, url: &str) -> Result<CartesiaSocket, ConnectError> {
         let mut request = url
             .into_client_request()
-            .map_err(|e| ConnectError::Other(format!("Invalid Cartesia URL: {}", e)))?;
+            .map_err(|e| ConnectError::Other(format!("invalid URL: {}", e)))?;
         let key = HeaderValue::from_str(api_key)
-            .map_err(|_| ConnectError::Auth("The Cartesia API key contains invalid characters".to_string()))?;
+            .map_err(|_| ConnectError::Auth(UserError::new("stt.cartesiaKeyInvalid")))?;
         request.headers_mut().insert("X-API-Key", key);
 
         match tokio::time::timeout(CONNECT_TIMEOUT, crate::net::ws::connect(request)).await {
-            Err(_) => Err(ConnectError::Other("Cartesia didn't answer within 10 s".to_string())),
+            Err(_) => Err(ConnectError::Other("no answer within 10 s".to_string())),
             Ok(Ok((socket, _response))) => Ok(socket),
             Ok(Err(tokio_tungstenite::tungstenite::Error::Http(response))) => {
                 let code = response.status().as_u16();
                 if code == 401 || code == 403 {
-                    Err(ConnectError::Auth(format!("Cartesia rejected the API key (HTTP {})", code)))
+                    Err(ConnectError::Auth(UserError::new("stt.keyRejected").with("provider", "Cartesia")))
                 } else {
-                    Err(ConnectError::Other(format!("Cartesia refused the connection (HTTP {})", code)))
+                    Err(ConnectError::Other(format!("refused the connection (HTTP {})", code)))
                 }
             }
-            Ok(Err(e)) => Err(ConnectError::Other(format!("Couldn't connect to Cartesia: {}", e))),
+            Ok(Err(e)) => Err(ConnectError::Other(e.to_string())),
         }
     }
 
@@ -503,8 +535,8 @@ impl CartesiaSTT {
 
     /// The reader or the writer has stopped: the connection is gone.
     fn session_ended(&self) -> bool {
-        self.reader_task.as_ref().map_or(true, |t| t.is_finished())
-            || self.audio_tx.as_ref().map_or(true, |tx| tx.is_closed())
+        self.reader_task.as_ref().is_none_or(|t| t.is_finished())
+            || self.audio_tx.as_ref().is_none_or(|tx| tx.is_closed())
     }
 
     /// Drop the dead connection, keep its open turn, and reconnect from
@@ -549,10 +581,10 @@ impl CartesiaSTT {
                     self.install_session(socket, result_tx);
                     return;
                 }
-                Some(Ok(Err(ConnectError::Auth(msg)))) => {
-                    log::warn!("CartesiaSTT: {} ({}); not reconnecting", msg, self.party);
+                Some(Ok(Err(ConnectError::Auth(error)))) => {
+                    log::warn!("CartesiaSTT: {} ({}); not reconnecting", error.message, self.party);
                     self.reconnect_blocked = true;
-                    self.emit_status("error", Some(msg));
+                    self.emit_error(&error);
                     return;
                 }
                 Some(Ok(Err(e))) => log::warn!("CartesiaSTT: reconnect failed ({}): {}", self.party, e),
@@ -602,12 +634,7 @@ fn spawn_reader_task(
                                 fatal_error.store(true, Ordering::SeqCst);
                             }
                             if let Some(ref handle) = app_handle {
-                                let event = ConnectionStatusEvent {
-                                    provider: "cartesia".to_string(),
-                                    party: party.clone(),
-                                    status: "error".to_string(),
-                                    message: Some(format!("{}: {}", title, message)),
-                                };
+                                let event = ConnectionStatusEvent::new("cartesia", &party, "error", Some(format!("{}: {}", title, message)));
                                 let _ = tauri::Emitter::emit(handle, "stt_connection_status", &event);
                             }
                         }
@@ -715,7 +742,7 @@ impl STTProvider for CartesiaSTT {
             return Err("Stream already active".into());
         }
         if self.api_key.is_empty() {
-            return Err("Cartesia API key not configured. Add it in Settings → STT.".into());
+            return Err(key_missing().into());
         }
         if let Some(task) = self.reconnect_task.take() {
             task.abort();
@@ -740,9 +767,9 @@ impl STTProvider for CartesiaSTT {
                 log::info!("CartesiaSTT: stream started ({})", self.party);
                 Ok(())
             }
-            Err(ConnectError::Auth(msg)) => {
-                self.emit_status("error", Some(msg.clone()));
-                Err(msg.into())
+            Err(ConnectError::Auth(error)) => {
+                self.emit_error(&error);
+                Err(error.into())
             }
             Err(e) => {
                 // Network trouble at the start: keep the party and connect in
@@ -838,9 +865,9 @@ impl STTProvider for CartesiaSTT {
 
     async fn test_connection(&self) -> Result<bool, Box<dyn std::error::Error + Send + Sync>> {
         if self.api_key.is_empty() {
-            return Err("No Cartesia API key configured".into());
+            return Err(key_missing().into());
         }
-        let mut socket = Self::connect(&self.api_key, &build_ws_url(&self.base_url)).await?;
+        let mut socket = Self::connect(&self.api_key, &build_ws_url(&self.base_url)).await.map_err(UserError::from)?;
         // Wait for `connected` without sending audio, so the test costs nothing.
         let outcome = tokio::time::timeout(CONNECT_TIMEOUT, async {
             while let Some(message) = socket.next().await {
@@ -848,16 +875,16 @@ impl STTProvider for CartesiaSTT {
                     Ok(Message::Text(text)) => match ServerEvent::parse(&text) {
                         Some(ServerEvent::Connected { .. }) => return Ok(()),
                         Some(ServerEvent::Error { title, message, .. }) => {
-                            return Err(format!("Cartesia: {}: {}", title, message));
+                            return Err(format!("{}: {}", title, message));
                         }
                         _ => {}
                     },
                     Ok(Message::Close(_)) => break,
-                    Err(e) => return Err(format!("Cartesia connection failed: {}", e)),
+                    Err(e) => return Err(e.to_string()),
                     _ => {}
                 }
             }
-            Err("Cartesia closed the connection".to_string())
+            Err("it closed the connection".to_string())
         })
         .await;
         let _ = socket.close(None).await;
@@ -866,8 +893,8 @@ impl STTProvider for CartesiaSTT {
                 log::info!("CartesiaSTT: connection test passed");
                 Ok(true)
             }
-            Ok(Err(e)) => Err(e.into()),
-            Err(_) => Err("Cartesia didn't confirm the session within 10 s".into()),
+            Ok(Err(e)) => Err(connect_failed(e).into()),
+            Err(_) => Err(connect_failed("no confirmation of the session within 10 s").into()),
         }
     }
 
@@ -934,6 +961,8 @@ mod tests {
     /// The handshake carries the key header and the query, audio arrives in
     /// order, and stop sends the close command and returns the last turn.
     #[tokio::test]
+    // The handshake callback's Err type (ErrorResponse) is fixed by tokio-tungstenite.
+    #[allow(clippy::result_large_err)]
     async fn streams_audio_and_returns_the_last_turn_on_stop() {
         let (listener, url) = local_server().await;
         let (seen_tx, mut seen_rx) = mpsc::channel::<String>(16);
@@ -1045,10 +1074,12 @@ mod tests {
         });
         let stt = CartesiaSTT::for_endpoint("test-key", &url);
         let err = stt.test_connection().await.unwrap_err().to_string();
-        assert_eq!(err, "Cartesia: Bad Request: Unsupported model");
+        assert_eq!(err, "Couldn't connect to Cartesia: Bad Request: Unsupported model");
     }
 
     #[tokio::test]
+    // The handshake callback's Err type (ErrorResponse) is fixed by tokio-tungstenite.
+    #[allow(clippy::result_large_err)]
     async fn a_rejected_key_fails_without_streaming() {
         let (listener, url) = local_server().await;
         tokio::spawn(async move {
@@ -1063,8 +1094,10 @@ mod tests {
             }
         });
         let mut stt = CartesiaSTT::for_endpoint("wrong-key", &url);
-        let err = stt.test_connection().await.unwrap_err().to_string();
-        assert_eq!(err, "Cartesia rejected the API key (HTTP 401)");
+        let err = stt.test_connection().await.unwrap_err();
+        let coded = crate::stt::user_error_of(err.as_ref());
+        assert_eq!(coded.code, "stt.keyRejected");
+        assert_eq!(coded.params["provider"], "Cartesia");
         let (tx, _rx) = mpsc::channel(16);
         assert!(stt.start_stream(tx).await.is_err());
         assert!(!stt.is_streaming);
@@ -1074,7 +1107,7 @@ mod tests {
     async fn no_key_means_no_connection_attempt() {
         let mut stt = CartesiaSTT::new();
         let (tx, _rx) = mpsc::channel(16);
-        assert!(stt.start_stream(tx).await.unwrap_err().to_string().contains("API key not configured"));
+        assert!(stt.start_stream(tx).await.unwrap_err().to_string().contains("Add your Cartesia API key"));
         assert!(stt.test_connection().await.is_err());
     }
 
@@ -1486,7 +1519,7 @@ mod tests {
             let size = u32::from_le_bytes(wav[pos + 4..pos + 8].try_into().unwrap()) as usize;
             if &wav[pos..pos + 4] == b"data" {
                 let end = (pos + 8 + size).min(wav.len());
-                return wav[pos + 8..end].chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]])).collect();
+                return wav[pos + 8..end].as_chunks::<2>().0.iter().map(|b| i16::from_le_bytes([b[0], b[1]])).collect();
             }
             pos += 8 + size + (size & 1);
         }

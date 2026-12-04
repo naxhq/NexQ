@@ -22,6 +22,12 @@ pub struct TranscriptBuffer {
     max_segments: usize,
 }
 
+impl Default for TranscriptBuffer {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl TranscriptBuffer {
     pub fn new() -> Self {
         Self {

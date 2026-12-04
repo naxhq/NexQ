@@ -8,6 +8,9 @@ import {
   stopAudioTest,
 } from "../../lib/ipc";
 import { useAudioLevel } from "../../hooks/useAudioLevel";
+import { freshInstallAudioConfig } from "../../lib/freshInstall";
+import { useT } from "../../i18n";
+import { HelpTip } from "../../ui";
 import type { AudioDevice, AudioDeviceList, MeetingAudioConfig } from "../../lib/types";
 import {
   Mic,
@@ -18,8 +21,10 @@ import {
   Loader2,
   Wand2,
 } from "lucide-react";
+import { TruncatedText } from "../../ui/TruncatedText";
 
 export function AudioSetupStep() {
+  const t = useT("wizard");
   const {
     meetingAudioConfig,
     setMeetingAudioConfig,
@@ -45,21 +50,12 @@ export function AudioSetupStep() {
   const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Build working config
+  // (There is always a saved config by now. If there were not, the start is on this PC, never an online engine.)
+  const fallback = freshInstallAudioConfig();
   const config: MeetingAudioConfig = meetingAudioConfig ?? {
-    you: {
-      role: "You",
-      device_id: micDeviceId ?? "default",
-      is_input_device: true,
-      stt_provider: "web_speech",
-    },
-    them: {
-      role: "Them",
-      device_id: systemDeviceId ?? "default",
-      is_input_device: false,
-      stt_provider: "deepgram",
-    },
-    recording_enabled: false,
-    preset_name: null,
+    ...fallback,
+    you: { ...fallback.you, device_id: micDeviceId ?? "default" },
+    them: { ...fallback.them, device_id: systemDeviceId ?? "default" },
   };
 
   // Load devices on mount
@@ -197,37 +193,39 @@ export function AudioSetupStep() {
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 shadow-md shadow-primary/10">
           <Mic className="h-7 w-7 text-primary" />
         </div>
-        <h2 className="text-2xl font-bold text-foreground">Audio Setup</h2>
-        <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-          Choose audio sources for you and the other party.
-        </p>
+        <h2 className="text-2xl font-bold text-foreground">{t("audio.title")}</h2>
+        <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{t("audio.intro")}</p>
       </div>
 
       <div className="w-full max-w-lg space-y-5">
         {/* Smart Scan Button */}
-        <button
-          onClick={handleSmartScan}
-          disabled={isScanning || loadingDevices}
-          className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-primary/30 bg-primary/5 px-5 py-3 text-sm font-semibold text-primary shadow-sm transition-all hover:bg-primary/10 hover:shadow-md disabled:opacity-50"
-        >
-          {isScanning ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Scanning devices...
-            </>
-          ) : (
-            <>
-              <Wand2 className="h-4 w-4" />
-              Smart Detect Sources
-            </>
-          )}
-        </button>
+        <div data-help-row="" className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={handleSmartScan}
+            disabled={isScanning || loadingDevices}
+            className="ui-focus flex w-full items-center justify-center gap-2.5 rounded-xl border border-primary/30 bg-primary/5 px-5 py-3 text-sm font-semibold text-primary shadow-sm outline-none transition-all hover:bg-primary/10 hover:shadow-md disabled:opacity-50"
+          >
+            {isScanning ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                {t("audio.scanning")}
+              </>
+            ) : (
+              <>
+                <Wand2 className="h-4 w-4" aria-hidden="true" />
+                {t("audio.smartDetect")}
+              </>
+            )}
+          </button>
+          <HelpTip label={t("audio.smartDetect")} body={t("audio.smartDetectHelp")} />
+        </div>
 
         {/* Scan Results */}
         {scanResults.length > 0 && (
           <div className="rounded-xl border border-border/40 bg-secondary/20 p-3.5 space-y-1.5">
             <p className="text-meta font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">
-              Scan Results
+              {t("audio.scanResults")}
             </p>
             {scanResults.map((r) => (
               <div
@@ -239,15 +237,13 @@ export function AudioSetupStep() {
                 ) : (
                   <Volume2 className="h-3 w-3 text-muted-foreground" />
                 )}
-                <span className="flex-1 truncate text-foreground">
-                  {r.device.name}
-                </span>
+                <TruncatedText text={r.device.name} className="flex-1 text-foreground" />
                 {r.hasAudio ? (
                   <span className="flex items-center gap-1 text-success">
-                    <CheckCircle className="h-3 w-3" /> Active
+                    <CheckCircle className="h-3 w-3" /> {t("audio.active")}
                   </span>
                 ) : (
-                  <span className="text-muted-foreground/50">Silent</span>
+                  <span className="text-muted-foreground/50">{t("audio.silent")}</span>
                 )}
               </div>
             ))}
@@ -255,14 +251,16 @@ export function AudioSetupStep() {
         )}
 
         {/* YOUR Source */}
-        <div className="space-y-2.5">
-          <label className="flex items-center gap-2.5 text-sm font-medium text-foreground">
+        <div data-help-row="" className="space-y-2.5">
+          <div className="flex items-center gap-2.5 text-sm font-medium text-foreground">
             <span className="rounded-lg bg-primary/10 px-2 py-1 text-meta font-semibold uppercase tracking-wide text-primary">
-              You
+              {t("audio.youBadge")}
             </span>
-            Audio Source
-          </label>
+            <label htmlFor="wizard-you-source">{t("audio.source")}</label>
+            <HelpTip label={t("audio.youSourceLabel")} body={t("audio.youSourceHelp")} />
+          </div>
           <select
+            id="wizard-you-source"
             value={JSON.stringify([config.you.is_input_device, config.you.device_id])}
             onChange={(e) => {
               const [isInput, deviceId]: [boolean, string] = JSON.parse(e.target.value);
@@ -272,22 +270,22 @@ export function AudioSetupStep() {
             className="w-full rounded-xl border border-border/40 bg-background px-4 py-3 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20"
           >
             <option value={JSON.stringify([true, "default"])}>
-              {loadingDevices ? "Detecting devices..." : "Default microphone"}
+              {loadingDevices ? t("audio.detecting") : t("audio.defaultMic")}
             </option>
             {devices.inputs.length > 0 && (
-              <optgroup label="Microphones">
+              <optgroup label={t("audio.microphones")}>
                 {devices.inputs.map((d) => (
                   <option key={d.id} value={JSON.stringify([d.is_input, d.id])}>
-                    {d.name}{d.is_default ? " (Default)" : ""}
+                    {d.name}{d.is_default ? ` (${t("audio:device.defaultMark")})` : ""}
                   </option>
                 ))}
               </optgroup>
             )}
             {devices.outputs.length > 0 && (
-              <optgroup label="Speakers / Output">
+              <optgroup label={t("audio.speakersOutput")}>
                 {devices.outputs.map((d) => (
                   <option key={d.id} value={JSON.stringify([d.is_input, d.id])}>
-                    {d.name}{d.is_default ? " (Default)" : ""}
+                    {d.name}{d.is_default ? ` (${t("audio:device.defaultMark")})` : ""}
                   </option>
                 ))}
               </optgroup>
@@ -296,14 +294,16 @@ export function AudioSetupStep() {
         </div>
 
         {/* THEIR Source */}
-        <div className="space-y-2.5">
-          <label className="flex items-center gap-2.5 text-sm font-medium text-foreground">
+        <div data-help-row="" className="space-y-2.5">
+          <div className="flex items-center gap-2.5 text-sm font-medium text-foreground">
             <span className="rounded-lg bg-muted px-2 py-1 text-meta font-semibold uppercase tracking-wide text-muted-foreground">
-              Them
+              {t("audio.themBadge")}
             </span>
-            Audio Source
-          </label>
+            <label htmlFor="wizard-them-source">{t("audio.source")}</label>
+            <HelpTip label={t("audio.themSourceLabel")} body={t("audio.themSourceHelp")} />
+          </div>
           <select
+            id="wizard-them-source"
             value={JSON.stringify([config.them.is_input_device, config.them.device_id])}
             onChange={(e) => {
               const [isInput, deviceId]: [boolean, string] = JSON.parse(e.target.value);
@@ -313,22 +313,22 @@ export function AudioSetupStep() {
             className="w-full rounded-xl border border-border/40 bg-background px-4 py-3 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20"
           >
             <option value={JSON.stringify([false, "default"])}>
-              {loadingDevices ? "Detecting devices..." : "Default output (loopback)"}
+              {loadingDevices ? t("audio.detecting") : t("audio.defaultOutput")}
             </option>
             {devices.outputs.length > 0 && (
-              <optgroup label="Speakers / Output">
+              <optgroup label={t("audio.speakersOutput")}>
                 {devices.outputs.map((d) => (
                   <option key={d.id} value={JSON.stringify([d.is_input, d.id])}>
-                    {d.name}{d.is_default ? " (Default)" : ""}
+                    {d.name}{d.is_default ? ` (${t("audio:device.defaultMark")})` : ""}
                   </option>
                 ))}
               </optgroup>
             )}
             {devices.inputs.length > 0 && (
-              <optgroup label="Microphones">
+              <optgroup label={t("audio.microphones")}>
                 {devices.inputs.map((d) => (
                   <option key={d.id} value={JSON.stringify([d.is_input, d.id])}>
-                    {d.name}{d.is_default ? " (Default)" : ""}
+                    {d.name}{d.is_default ? ` (${t("audio:device.defaultMark")})` : ""}
                   </option>
                 ))}
               </optgroup>
@@ -337,49 +337,55 @@ export function AudioSetupStep() {
         </div>
 
         {/* Refresh */}
-        <button
-          onClick={loadDevices}
-          disabled={loadingDevices}
-          className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-        >
-          <RefreshCw className={`h-3 w-3 ${loadingDevices ? "animate-spin" : ""}`} />
-          Refresh devices
-        </button>
+        <div data-help-row="" className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={loadDevices}
+            disabled={loadingDevices}
+            className="ui-focus inline-flex items-center gap-1.5 rounded text-xs text-muted-foreground outline-none hover:text-foreground"
+          >
+            <RefreshCw className={`h-3 w-3 ${loadingDevices ? "animate-spin" : ""}`} aria-hidden="true" />
+            {t("audio.refresh")}
+          </button>
+          <HelpTip label={t("audio.refresh")} body={t("audio.refreshHelp")} />
+        </div>
 
         {/* Live Audio Test */}
         <div className="rounded-xl border border-border/40 bg-secondary/20 p-5">
           <div className="mb-4 flex items-center justify-between">
-            <p className="text-sm font-semibold text-foreground">
-              Microphone Test
-            </p>
+            <p className="text-sm font-semibold text-foreground">{t("audio.testHeading")}</p>
+            <div data-help-row="" className="flex items-center gap-1">
             <button
+              type="button"
               onClick={handleLiveTest}
               disabled={!config.you.device_id}
               className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition-all ${
                 isTestingAudio
                   ? "bg-destructive/10 text-destructive hover:bg-destructive/20"
                   : "bg-primary/10 text-primary hover:bg-primary/20"
-              } disabled:cursor-not-allowed disabled:opacity-50`}
+              } ui-focus outline-none disabled:cursor-not-allowed disabled:opacity-50`}
             >
               {isTestingAudio ? (
                 <>
                   <div className="h-2 w-2 animate-pulse rounded-full bg-destructive" />
-                  Stop ({testCountdown}s)
+                  {t("audio.stop", { seconds: testCountdown })}
                 </>
               ) : (
-                "Test Audio"
+                t("audio.test")
               )}
             </button>
+            <HelpTip label={t("audio.test")} body={t("audio.testHelp")} />
+            </div>
           </div>
 
           {/* Level Meter */}
           <div className="space-y-2">
             <div className="flex items-center gap-2">
-              <span className="w-8 text-xs text-muted-foreground">Mic</span>
+              <span className="w-8 text-xs text-muted-foreground">{t("audio.mic")}</span>
               <div
                 className="relative h-4 flex-1 overflow-hidden rounded-full bg-muted"
                 role="meter"
-                aria-label="Microphone audio level"
+                aria-label={t("audio.levelLabel")}
                 aria-valuenow={Math.round(micLevel * 100)}
                 aria-valuemin={0}
                 aria-valuemax={100}
@@ -408,8 +414,8 @@ export function AudioSetupStep() {
 
             <p className="text-center text-xs text-muted-foreground">
               {isTestingAudio
-                ? "Speak now to verify your microphone..."
-                : 'Click "Test Audio" and speak to check'}
+                ? t("audio.speakNow")
+                : t("audio.testPrompt")}
             </p>
           </div>
         </div>

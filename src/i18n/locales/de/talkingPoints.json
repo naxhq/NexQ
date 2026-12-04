@@ -1,0 +1,314 @@
+{
+  "words_one": "{{count}} Wort",
+  "words_other": "{{count}} Wörter",
+  "actions": {
+    "cancel": "Abbrechen",
+    "tryAgain": "Erneut versuchen"
+  },
+  "dialog": {
+    "title": "Gesprächspunkte",
+    "close": "Schließen"
+  },
+  "editor": {
+    "loading": "Gesprächspunkte werden geladen",
+    "loadFailed": "Die Gesprächspunkte konnten nicht geladen werden",
+    "importMarkdown": "Markdown importieren",
+    "allNotes": "Alle Notizen",
+    "newNote": "Neue Notiz",
+    "searchNotes": "Notizen durchsuchen",
+    "sortNotes": "Notizen sortieren",
+    "sortButton": "Notizen sortieren: {{sort}}",
+    "noMatch": "Keine Notiz passt zu „{{query}}“.",
+    "emptyTitle": "Schreiben Sie Ihre ersten Gesprächspunkte",
+    "emptyBody": "Was Sie sagen möchten, während eines Gesprächs vor Augen.",
+    "writeNote": "Notiz schreiben",
+    "copyTitle": "In einen anderen Arbeitsbereich kopieren",
+    "copyDescription": "Eine Kopie von „{{title}}“ wird dem gewählten Arbeitsbereich hinzugefügt. Das Original bleibt hier.",
+    "copyNote": "Notiz kopieren",
+    "noOtherWorkspace": "Es gibt noch keinen anderen Arbeitsbereich.",
+    "workspace": "Arbeitsbereich",
+    "chooseWorkspace": "Arbeitsbereich auswählen"
+  },
+  "delete": {
+    "title": "„{{title}}“ löschen?",
+    "titleFallback": "Notiz löschen",
+    "body": "Dies entfernt die Notiz aus dem Arbeitsbereich. Meetings, die sie verwendet haben, behalten, was sie gespeichert haben.",
+    "confirm": "Notiz löschen"
+  },
+  "sort": {
+    "menu": {
+      "manual": "Manuelle Reihenfolge (ziehen)",
+      "newest": "Neueste zuerst",
+      "oldest": "Älteste zuerst",
+      "edited": "Zuletzt bearbeitet",
+      "az": "A bis Z"
+    },
+    "short": {
+      "manual": "Manuelle Reihenfolge",
+      "newest": "Neueste zuerst",
+      "oldest": "Älteste zuerst",
+      "edited": "Zuletzt bearbeitet",
+      "az": "A bis Z"
+    }
+  },
+  "list": {
+    "notes": "Notizen",
+    "movedTo": "{{title}} an Position {{position}} von {{total}} verschoben",
+    "duplicate": "Duplizieren",
+    "copyToWorkspace": "In einen anderen Arbeitsbereich kopieren",
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten",
+    "delete": "Löschen",
+    "reorder": "{{title}} neu anordnen. Drücken Sie die Pfeiltaste nach oben oder unten oder ziehen Sie.",
+    "actionsFor": "Aktionen für {{title}}",
+    "aiContext": "KI-Kontext",
+    "reorderName": "Neu anordnen"
+  },
+  "pane": {
+    "editing": "{{title}} wird bearbeitet",
+    "titleField": "Notiztitel",
+    "untitledPlaceholder": "Notiz ohne Titel",
+    "useAsContext": "Als KI-Kontext verwenden",
+    "contextInfoLabel": "die Verwendung dieser Notiz als KI-Kontext",
+    "contextInfo": "Live-Antworten und der Chat im Arbeitsbereich können auf diese Notiz zurückgreifen.",
+    "moreMenu": "Weitere Aktionen für diese Notiz",
+    "exportMarkdown": "Als Markdown exportieren",
+    "copyMarkdown": "Markdown kopieren",
+    "copied": "Kopiert",
+    "body": "Notiztext",
+    "textOf": "Text von {{title}}",
+    "opening": "Der Editor wird geöffnet"
+  },
+  "save": {
+    "saving": "Wird gespeichert…",
+    "unsaved": "Nicht gespeicherte Änderungen",
+    "saved": "Gespeichert",
+    "failed": "Nicht gespeichert. Es wird weiter versucht.",
+    "failedWith": "Nicht gespeichert: {{error}}. Es wird weiter versucht.",
+    "failedShort": "Nicht gespeichert",
+    "needsLook": "Bitte prüfen",
+    "tryNow": "Jetzt versuchen"
+  },
+  "conflict": {
+    "changed": "In einem anderen Fenster geändert.",
+    "keepMine": "Meine behalten",
+    "useTheirs": "Die andere verwenden",
+    "seeBoth": "Beide ansehen",
+    "theirVersion": "Die andere Version",
+    "loadingTheirs": "Die andere Version wird geladen",
+    "empty": "(leer)",
+    "promptBody": "Die Notiz wurde in einem anderen Fenster geändert, seit Sie diese Bearbeitung begonnen haben. Es wurde nichts überschrieben."
+  },
+  "import": {
+    "title": "Markdown importieren",
+    "description": "Fügen Sie Markdown ein oder wählen Sie eine Datei. Überschriften, Listen, Fett und Kursiv bleiben erhalten. Links werden zu Text, und Bilder werden weggelassen.",
+    "chooseFile": "Datei auswählen",
+    "fileHint": "Markdown oder reiner Text",
+    "fileLabel": "Markdown-Datei",
+    "textLabel": "Zu importierendes Markdown",
+    "placeholder": "# Einstieg\n\n- Was sie sich merken sollen\n- Die eine Zahl, die zählt",
+    "willImport_one": "{{count}} Wort wird importiert.",
+    "willImport_other": "{{count}} Wörter werden importiert.",
+    "nothing": "Noch nichts zu importieren.",
+    "submit": "Als neue Notiz importieren",
+    "tooLarge": "Diese Datei ist größer als 2 MB. Notizen sind zum Vorlesen gedacht, halten Sie sie daher kürzer.",
+    "unreadable": "Diese Datei konnte nicht gelesen werden.",
+    "fallbackTitle": "Importierte Notiz",
+    "failed": "Der Import war nicht möglich."
+  },
+  "section": {
+    "title": "Gesprächspunkte",
+    "info": "Notizen, die Sie während eines Gesprächs vor sich haben möchten und auf die Antworten zurückgreifen können, wenn Sie „Als KI-Kontext verwenden“ einschalten.",
+    "infoLabel": "die Gesprächspunkte",
+    "newNote": "Neue Notiz",
+    "loadFailed": "Die Gesprächspunkte konnten nicht geladen werden: {{error}}",
+    "none": "Noch keine Notizen.",
+    "notes": "Notizen",
+    "noun": "Notizen",
+    "kind": "Notiz",
+    "open": "Öffnen",
+    "useAsContext": "Als KI-Kontext verwenden",
+    "duplicate": "Duplizieren",
+    "delete": "Löschen",
+    "actionsFor": "Aktionen für {{title}}",
+    "aiContext": "KI-Kontext"
+  },
+  "toolbar": {
+    "label": "Textformatierung",
+    "bold": "Fett",
+    "italic": "Kursiv",
+    "underline": "Unterstrichen",
+    "heading1": "Überschrift 1",
+    "heading2": "Überschrift 2",
+    "heading3": "Überschrift 3",
+    "bulletList": "Aufzählung",
+    "numberedList": "Nummerierte Liste",
+    "colour": "Farbe",
+    "colourGroup": "Textfarbe",
+    "clear": "Zurücksetzen",
+    "size": "Größe",
+    "sizeGroup": "Textgröße",
+    "undo": "Rückgängig",
+    "redo": "Wiederholen",
+    "colours": {
+      "blue": "Blau",
+      "green": "Grün",
+      "amber": "Bernstein",
+      "red": "Rot",
+      "violet": "Violett",
+      "quiet": "Dezent"
+    },
+    "sizes": {
+      "small": "Klein",
+      "normal": "Normal",
+      "large": "Groß",
+      "xlarge": "Sehr groß"
+    }
+  },
+  "richEditor": {
+    "placeholder": "Schreiben Sie, was Sie sagen möchten",
+    "counts_one": "{{count}} Wort, etwa {{time}} Sprechzeit",
+    "counts_other": "{{count}} Wörter, etwa {{time}} Sprechzeit"
+  },
+  "time": {
+    "seconds": "{{n}} s",
+    "minutes": "{{n}} min",
+    "hours": "{{h}} h",
+    "hoursMinutes": "{{h}} h {{m}} min"
+  },
+  "panelEmpty": {
+    "loading": "Ihre Notizen werden geladen",
+    "loadFailed": "Ihre Notizen konnten nicht geladen werden",
+    "title": "Schreiben Sie Ihre ersten Gesprächspunkte",
+    "body": "Haben Sie vor Augen, was Sie sagen möchten. NexQ kann Ihrer Stimme folgen und abhaken, was Sie behandelt haben.",
+    "write": "Notiz schreiben"
+  },
+  "promptEditor": {
+    "edit": "{{title}} bearbeiten",
+    "onlyThisMeeting": "Nur dieses Meeting",
+    "saveToWorkspace": "Im Arbeitsbereich speichern",
+    "couldNotSave": "Speichern nicht möglich",
+    "couldNotSaveDot": "Speichern nicht möglich."
+  },
+  "reader": {
+    "howMoves": "Wie sich die Notiz bewegt",
+    "manual": "Manuell",
+    "auto": "Auto",
+    "voice": "Meine Stimme",
+    "followVoice": "Meiner Stimme folgen",
+    "followVoiceUnavailable": "Meiner Stimme folgen, nicht verfügbar. {{message}}",
+    "pause": "Anhalten",
+    "play": "Wiedergeben",
+    "pauseAuto": "Automatisches Scrollen anhalten",
+    "startAuto": "Automatisches Scrollen starten",
+    "wpm": "{{wpm}} Wörter pro Minute",
+    "following": "Folgt Ihnen",
+    "unsure": "Hört zu",
+    "lost": "Stelle verloren. Scrollen Sie dorthin, um sie zu zeigen.",
+    "paused": "Wartet auf Sie"
+  },
+  "offers": {
+    "goTo": "Gehe zu: {{text}}",
+    "back": "Zurück zur vorherigen Stelle",
+    "resume": "Fortsetzen",
+    "nextPoint": "nächster Punkt"
+  },
+  "settings": {
+    "textSize": "Textgröße",
+    "decreaseTextSize": "Textgröße verringern",
+    "increaseTextSize": "Textgröße erhöhen",
+    "pixels": "{{n}} Pixel",
+    "lineSpacing": "Zeilenabstand",
+    "decreaseLineSpacing": "Zeilenabstand verringern",
+    "increaseLineSpacing": "Zeilenabstand erhöhen",
+    "timesTextSize": "{{n}}-fache Textgröße",
+    "speed": "Geschwindigkeit",
+    "decreaseSpeed": "Geschwindigkeit verringern",
+    "increaseSpeed": "Geschwindigkeit erhöhen",
+    "wpmValue": "{{n}} Wörter pro Minute",
+    "speedNote": "Die Geschwindigkeit wird in Wörtern pro Minute angegeben und vom automatischen Scrollen verwendet.",
+    "tickSaid": "Gesagtes abhaken",
+    "tickSaidDefault": "Zeilen treten zurück, sobald Sie sie sagen. Klicken Sie auf einen Haken, um ihn zu ändern.",
+    "suggest": "Vorschlagen, wo ich bin",
+    "suggestHint": "Wenn Sie zu einem anderen Punkt abschweifen, wird ein Sprung angeboten, statt von selbst weiterzugehen.",
+    "textStyle": "Textstil",
+    "textStyleHint": "Wie Zeilen im Verlauf aussehen: was übrig ist, was Sie hinter sich haben, was Sie gesagt haben."
+  },
+  "textStyle": {
+    "selected": "Ausgewählt",
+    "card": "{{name}}. {{blurb}}",
+    "classic": {
+      "name": "Klassisch",
+      "blurb": "Zeilen verblassen, wenn Sie sie passieren"
+    },
+    "checked": {
+      "name": "Abgehakt",
+      "blurb": "Was Sie gesagt haben, wird grün durchgestrichen"
+    },
+    "highlight": {
+      "name": "Hervorhebung",
+      "blurb": "Eine sanfte Markierung auf der aktuellen Zeile"
+    },
+    "focus": {
+      "name": "Fokus",
+      "blurb": "Die aktuelle Zeile hebt sich ab, der Rest tritt zurück"
+    },
+    "contrast": {
+      "name": "Hoher Kontrast",
+      "blurb": "Überall volle Stärke, durch Linien markiert"
+    },
+    "preview": {
+      "line1": "Mit den Neuigkeiten beginnen",
+      "line2": "Umsatz um 12 % gestiegen",
+      "line3": "Kündigungsrate auf 2 % gesunken",
+      "line4": "Nach dem Budget fragen"
+    }
+  },
+  "switcher": {
+    "find": "Notiz suchen",
+    "notes": "Notizen",
+    "noMatch": "Keine Notiz passt dazu."
+  },
+  "language": {
+    "names": {
+      "en": "Englisch",
+      "fr": "Französisch",
+      "es": "Spanisch",
+      "pt": "Portugiesisch",
+      "de": "Deutsch",
+      "ar": "Arabisch",
+      "ja": "Japanisch",
+      "zh": "Chinesisch",
+      "ko": "Koreanisch",
+      "other": "dieser Sprache"
+    },
+    "rephrased": "In {{name}} werden umformulierte Zeilen oft nicht abgehakt.",
+    "missed": "In {{name}} werden Zeilen eventuell nicht abgehakt."
+  },
+  "voice": {
+    "inPerson": "In einem Meeting vor Ort wird nur der Raum transkribiert, daher ist Ihre eigene Stimme nicht getrennt.",
+    "muted": "Ihr Mikrofon ist stummgeschaltet. Heben Sie die Stummschaltung auf, um Ihrer Stimme zu folgen.",
+    "noEngine": "Für Ihre Seite ist keine Spracherkennungs-Engine eingerichtet. Wählen Sie in den Einstellungen unter STT-Anbieter eine aus."
+  },
+  "doc": {
+    "saidIt": "Gesagt: {{text}}",
+    "saidItVoice": "Gesagt: {{text}}, an der Stimme erkannt",
+    "emptyLine": "leere Zeile",
+    "tickName": "Gesagt"
+  },
+  "help": {
+    "importMarkdown": "Macht aus einer Markdown-Datei oder eingefügtem Text eine neue Notiz.",
+    "reorder": "Ziehen Sie, um diese Notiz zu verschieben, oder verwenden Sie die Pfeiltasten nach oben und unten. Die Reihenfolge gilt nur für die manuelle Sortierung.",
+    "rowActions": "Diese Notiz duplizieren, in einen anderen Arbeitsbereich kopieren, verschieben oder löschen.",
+    "moreMenu": "Diese Notiz als Markdown exportieren oder in die Zwischenablage kopieren.",
+    "pause": "Hält das automatische Scrollen der Notiz an.",
+    "play": "Scrollt die Notiz von selbst, mit der in den Leseeinstellungen festgelegten Geschwindigkeit.",
+    "tick": "Markiert diese Zeile als gesagt oder nicht gesagt. Ein anhand Ihrer Stimme gesetzter Haken lässt sich hier rückgängig machen."
+  },
+  "store": {
+    "noteVanished": "Diese Notiz wurde in einem anderen Fenster gelöscht.",
+    "couldNotSave": "Speichern nicht möglich",
+    "changedElsewhere": "In einem anderen Fenster geändert",
+    "deletedElsewhere": "Diese Notiz wurde in einem anderen Fenster gelöscht"
+  }
+}

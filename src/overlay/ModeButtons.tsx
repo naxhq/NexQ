@@ -1,4 +1,7 @@
 import { Tooltip } from "../ui/Tooltip";
+import { useT } from "../i18n";
+import { actionDisplayName } from "../lib/actionNames";
+import { ActionTip } from "./ActionTip";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStreamStore } from "../stores/streamStore";
 import { useAIActionsStore } from "../stores/aiActionsStore";
@@ -7,6 +10,7 @@ import { useMeetingStore } from "../stores/meetingStore";
 import { cancelGeneration } from "../lib/ipc";
 import { runYourAction, useAutoAnswerRunning } from "../lib/autoAnswer";
 import { AskImageChips, askPlaceholder, useAskImages } from "./AskImages";
+import { imageRefusal } from "../lib/imageAttachments";
 import { SCREENSHOT_EVENT, takePendingScreenshots } from "../lib/screenCapture";
 import { sendAsk } from "./sendAsk";
 import { DEFAULT_CONTEXT_SCOPE, scopeHint } from "../lib/contextScope";
@@ -44,6 +48,7 @@ export const MODE_ICONS: Record<string, typeof Sparkles> = {
 const BUILT_IN_ORDER = ["Assist", "WhatToSay", "Shorten", "FollowUp", "Recap", "AskQuestion"];
 
 export function ModeButtons() {
+  const t = useT("overlay");
   const currentMode = useStreamStore((s) => s.currentMode);
   const streaming = useStreamStore((s) => s.isStreaming);
   // A clicked action awaiting its start counts as running.
@@ -79,7 +84,7 @@ export function ModeButtons() {
       if (cfg && cfg.visible) {
         result.push({
           mode: cfg.mode,
-          label: cfg.name,
+          label: actionDisplayName(cfg, t),
           shortcut: modeHotkey(modeKey as IntelligenceMode, hotkeys),
           icon: MODE_ICONS[modeKey] || Wand2,
           isCustom: false,
@@ -92,7 +97,7 @@ export function ModeButtons() {
       if (!cfg.isBuiltIn && cfg.visible) {
         result.push({
           mode: cfg.mode,
-          label: cfg.name,
+          label: actionDisplayName(cfg, t),
           shortcut: "",
           icon: Wand2,
           isCustom: true,
@@ -101,13 +106,13 @@ export function ModeButtons() {
     }
 
     return result;
-  }, [actions, hotkeys]);
+  }, [actions, hotkeys, t]);
 
   const handleClick = useCallback(
     (mode: string) => {
       if (isStreaming) {
         if (streaming && currentMode === mode) {
-          cancelGeneration().catch(() => showToast("Couldn't cancel generation", "error"));
+          cancelGeneration().catch(() => showToast(t("modeButtons.cancelFailed"), "error"));
           return;
         }
         if (locked) return;
@@ -119,9 +124,9 @@ export function ModeButtons() {
       }
       // Picked transcript lines are the subject, like when the action's key is pressed.
       if ((SELECTION_MODES as readonly string[]).includes(mode) && askAboutSelection(mode)) return;
-      runYourAction(mode).catch((err) => showToast(err instanceof Error ? err.message : "Couldn't generate AI response", "error"));
+      runYourAction(mode).catch((err) => showToast(err instanceof Error ? err.message : t("modeButtons.generateFailed"), "error"));
     },
-    [isStreaming, locked, streaming, currentMode]
+    [isStreaming, locked, streaming, currentMode, t]
   );
 
   const {
@@ -129,6 +134,7 @@ export function ModeButtons() {
     sending: askSending,
     setSending: setAskSending,
     canAttach: canAttachImage,
+    note: askImageNote,
     announcement: askAnnouncement,
     onPaste: onAskPaste,
     attach: attachAskImages,
@@ -164,14 +170,14 @@ export function ModeButtons() {
       // A refused screenshot (no free slot, wrong provider) is explained by the
       // attach itself; only an accepted one is announced.
       const accepted = attachAskImages(files);
-      if (accepted && lockedRef.current) showToast("Screenshot added. Ask opens when this answer finishes.", "info");
+      if (accepted && lockedRef.current) showToast(t("modeButtons.screenshotQueued"), "info");
       wantsFocus.current = true;
       setFocusAsk((n) => n + 1);
     };
     take();
     window.addEventListener(SCREENSHOT_EVENT, take);
     return () => window.removeEventListener(SCREENSHOT_EVENT, take);
-  }, [attachAskImages]);
+  }, [attachAskImages, t]);
   useEffect(() => {
     // Waits for the Ask box to exist (it is hidden while an answer runs).
     if (wantsFocus.current && askInputRef.current) {
@@ -184,10 +190,16 @@ export function ModeButtons() {
     if (locked) return;
     // A screenshot taken while this request is on its way is not part of it.
     const carried = askSending ? [] : askImages;
+    // The model may have changed since the image was attached: say so before sending, not after.
+    const refusal = carried.length > 0 ? imageRefusal(useConfigStore.getState()) : null;
+    if (refusal) {
+      showToast(refusal, "warning");
+      return;
+    }
     const sent = sendAsk({
       typed: askInputText,
       images: carried,
-      fallbackError: "Couldn't send question",
+      fallbackError: t("modeButtons.sendFailed"),
       onSending: setAskSending,
       onSent: () => removeSentImages(carried),
       // A failed send keeps the typed text and the images, to send again.
@@ -196,7 +208,7 @@ export function ModeButtons() {
     if (!sent) return;
     setAskInputText("");
     setAskInputVisible(false);
-  }, [askInputText, askImages, askSending, locked, removeSentImages, setAskSending]);
+  }, [askInputText, askImages, askSending, locked, removeSentImages, setAskSending, t]);
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -206,8 +218,13 @@ export function ModeButtons() {
           const isAskActive = mode === "AskQuestion" && askInputVisible && !isStreaming;
           const hint = scopeHint(contextScope, label);
           const name = hint ? `${label} · ${hint}` : label;
+          const help = isActive
+            ? t("modeButtons.help.stop")
+            : isCustom
+              ? t("modeButtons.help.custom")
+              : t(`modeButtons.help.${mode}`, { defaultValue: t("modeButtons.help.custom") });
           return (
-            <Tooltip key={mode} content={shortcut ? `${name} (${shortcut})` : name}>
+            <Tooltip key={mode} content={<ActionTip name={name} shortcut={shortcut} help={help} />}>
             <button
               onClick={() => handleClick(mode)}
               disabled={locked && !isActive}
@@ -247,7 +264,7 @@ export function ModeButtons() {
             }
           }}
         >
-          <AskImageChips images={askSending ? [] : askImages} onRemove={removeAskImage} announcement={askAnnouncement} />
+          <AskImageChips images={askSending ? [] : askImages} onRemove={removeAskImage} announcement={askAnnouncement} note={askImageNote} />
           <div className="flex items-center gap-1.5">
           <input
             ref={askInputRef}
@@ -261,26 +278,30 @@ export function ModeButtons() {
               if (e.key === "Escape") { e.preventDefault(); setAskInputVisible(false); }
             }}
             placeholder={askPlaceholder(canAttachImage)}
-            aria-label="Ask a question"
+            aria-label={t("modeButtons.ask")}
             autoFocus
             maxLength={2000}
             className="flex-1 min-w-0 bg-transparent text-xs text-foreground/90 placeholder:text-muted-foreground/50 outline-none"
           />
-          <button
-            onClick={handleAskSubmit}
-            disabled={!askInputText.trim() && (askImages.length === 0 || askSending)}
-            className="rounded-md p-1 text-info/60 hover:bg-info/10 hover:text-info disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-            aria-label="Send question"
-          >
-            <Send className="h-3 w-3" aria-hidden="true" />
-          </button>
-          <button
-            onClick={() => setAskInputVisible(false)}
-            className="rounded-md p-1 text-muted-foreground/60 hover:bg-accent hover:text-muted-foreground transition-colors"
-            aria-label="Close question input"
-          >
-            <X className="h-3 w-3" aria-hidden="true" />
-          </button>
+          <Tooltip content={<ActionTip name={t("modeButtons.send")} shortcut="Enter" help={t("modeButtons.help.send")} />}>
+            <button
+              onClick={handleAskSubmit}
+              disabled={!askInputText.trim() && (askImages.length === 0 || askSending)}
+              className="rounded-md p-1 text-info/60 hover:bg-info/10 hover:text-info disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              aria-label={t("modeButtons.send")}
+            >
+              <Send className="h-3 w-3" aria-hidden="true" />
+            </button>
+          </Tooltip>
+          <Tooltip content={<ActionTip name={t("modeButtons.close")} shortcut="Esc" help={t("modeButtons.help.close")} />}>
+            <button
+              onClick={() => setAskInputVisible(false)}
+              className="rounded-md p-1 text-muted-foreground/60 hover:bg-accent hover:text-muted-foreground transition-colors"
+              aria-label={t("modeButtons.close")}
+            >
+              <X className="h-3 w-3" aria-hidden="true" />
+            </button>
+          </Tooltip>
           </div>
         </div>
       )}

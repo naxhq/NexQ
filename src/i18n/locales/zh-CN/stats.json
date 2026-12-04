@@ -1,0 +1,193 @@
+{
+  "title": "统计",
+  "back": "返回 {{name}}",
+  "counting": "正在统计…",
+  "noMeetings": "此期间没有会议。下方的图表仍显示全年情况。",
+  "how": "统计方式",
+  "openMeeting": "打开那场会议",
+  "openMeetingHelp": "打开这个数字所来自的会议。",
+  "error": {
+    "unreadable": "无法读取统计数据。"
+  },
+  "side": {
+    "you": "你",
+    "them": "对方"
+  },
+  "table": {
+    "weekHead": "周起始日",
+    "none": "无"
+  },
+  "unit": {
+    "hours": "{{value}} 小时",
+    "minutes": "{{value}} 分钟",
+    "seconds": "{{value}} 秒",
+    "minutesSeconds": "{{minutes}} 分钟 {{seconds}} 秒",
+    "hoursMinutes": "{{hours}} 小时 {{minutes}} 分钟"
+  },
+  "count": {
+    "meetings_other": "{{formatted}} 场会议",
+    "openItems_other": "{{formatted}} 个未完成的行动项",
+    "days_other": "{{count}} 天",
+    "turns_other": "{{count}} 个发言轮次",
+    "recordings_other": "{{count}} 段录音"
+  },
+  "rail": {
+    "stats": "统计",
+    "help": "你的会议随时间变化的情况：时长、“你”和“对方”的语速、开会时间、会议长度等。",
+    "heading": "工作区",
+    "seeAll": "查看全部",
+    "seeAllHelp": "打开所有工作区的列表，包括它们的会议和最近活动。",
+    "new": "新建工作区",
+    "newHelp": "创建一个用来归类会议的工作区，带有它自己的上下文和词汇表。",
+    "notFiled": "未归入工作区",
+    "notFiledCount": "未归入工作区，{{count}}",
+    "notFiledHelp": "尚未归入任何工作区的会议，方便你把它们移到某个工作区。",
+    "all": "所有工作区",
+    "allHelp": "打开所有工作区的列表。",
+    "general": "常规",
+    "meetingsIn": "{{name}} 中的会议",
+    "meetingsInHelp": "显示 {{name}} 的会议。"
+  },
+  "card": {
+    "none": "本月：还没有会议",
+    "summary": "本月：{{parts}}",
+    "open": "{{text}}。查看统计",
+    "help": "打开此工作区的“统计”页面：时长、“你”和“对方”的语速、开会时间等。",
+    "link": "统计"
+  },
+  "scope": {
+    "label": "要统计的会议",
+    "workspace": "此工作区：{{name}}",
+    "all": "所有工作区",
+    "help": "只统计当前打开的工作区，或统计所有工作区。NexQ 会记住你的选择。"
+  },
+  "period": {
+    "label": "时间段",
+    "month": "月",
+    "quarter": "季度",
+    "year": "年",
+    "quarterLabel": "{{year}} 年第 {{quarter}} 季度",
+    "help": "到今天为止的日历月、季度或年。显示 12 周或一年的图表不随它变化。"
+  },
+  "hours": {
+    "in": "来自 {{meetings}}，{{period}}",
+    "last12": "最近 12 周"
+  },
+  "sparkline": {
+    "none": "最近 12 周每周的会议小时数：没有会议。",
+    "summary": "最近 12 周每周的会议小时数：共 {{total}}。最忙的一周始于 {{week}}，共 {{busiest}}。",
+    "caption": "按周统计的会议小时数",
+    "weekHead": "周起始日",
+    "timeHead": "会议时间",
+    "row": "{{time}}，{{meetings}}"
+  },
+  "year": {
+    "title": "按天统计的会议时间",
+    "hint": "每个方块是一天；颜色越深，开会时间越长。",
+    "help": "每个方块是最近 12 个月中的一天，按当天的会议时间着色。它不随时间段变化。",
+    "cell": "{{day}}：{{meetings}}，{{time}}",
+    "cellNone": "{{day}}：没有会议",
+    "summary": "过去一年按天统计的会议时间：{{days}}共 {{meetings}}。请用方向键在各天之间移动。",
+    "summaryNone": "过去一年按天统计的会议时间：没有会议。",
+    "less": "较少",
+    "more": "较多"
+  },
+  "when": {
+    "title": "开会时间",
+    "help": "每个方块是一个星期几和会议开始的小时，按你自己的时区计算。7:00 之前开始的归入“早”，21:00 及之后开始的归入“晚”。",
+    "early": "早",
+    "late": "晚",
+    "hourLabel": "{{hour}}:00",
+    "spanEarly": "7:00 之前",
+    "spanLate": "21:00 或更晚",
+    "spanHour": "{{from}}:00 至 {{to}}:00",
+    "where": "{{day}}，{{span}}",
+    "cell": "{{where}}：{{meetings}}，{{time}}",
+    "cellNone": "{{where}}：没有会议",
+    "summary": "按星期几和小时统计的会议开始时间：{{meetings}}。最多的是在 {{day}}，{{span}}。请用方向键在各个方块之间移动。",
+    "summaryNone": "按星期几和小时统计的会议开始时间：没有会议。"
+  },
+  "length": {
+    "title": "会议长度",
+    "help": "长度是每场会议录下的时间；没有时长记录的会议不计入。分组为不到 15 分钟、15 到不足 30 分钟、30 到 60 分钟，以及超过 60 分钟。",
+    "empty": "此期间没有任何会议有时长记录。",
+    "average": "平均",
+    "median": "中位数",
+    "longest": "最长",
+    "barsLabel": "按长度统计的会议",
+    "bucket": {
+      "under15": "不到 15 分钟",
+      "to30": "15 到 30 分钟",
+      "to60": "30 到 60 分钟",
+      "over60": "超过 60 分钟"
+    }
+  },
+  "kinds": {
+    "title": "会议类型",
+    "help": "在线会议有两方，线下会议录制现场，导入的会议来自你添加的录音。",
+    "barsLabel": "按类型统计的会议",
+    "online": "在线",
+    "inPerson": "线下",
+    "imported": "已导入"
+  },
+  "talk": {
+    "title": "谁在说话",
+    "hint": "字数占比",
+    "help": "“你”（你的麦克风）和“对方”（对方一侧，以及区分出的每个远程声音）所说的字数。线下会议没有“你”和“对方”，因此不计入。",
+    "empty": "此期间没有可统计的转录文本。",
+    "splitLabel": "字数占比：你 {{you}}%，对方 {{them}}%。",
+    "youShare": "你 {{pct}}%",
+    "themShare": "对方 {{pct}}%",
+    "weeksTitle": "你每周的字数占比",
+    "weeksNone": "最近 12 周每周你的字数占比：没有转录文本。",
+    "weeksSummary": "最近 12 周每周你的字数占比：在 {{low}}% 到 {{high}}% 之间，{{week}} 那一周为 {{last}}%。",
+    "weeksCaption": "你按周的字数占比",
+    "shareHead": "你的占比",
+    "halfMark": "虚线表示一半"
+  },
+  "pace": {
+    "title": "语速",
+    "hint": "根据各行开始的时间估算",
+    "help": "每分钟字数，对“你”和“对方”采用相同的算法：每一行持续到下一行开始，但有时长上限。只有某一方在会议中至少说了 30 个字，这场会议才计入这一方。",
+    "empty": "此期间的语音还不够多。要计算语速，需要某一方在一场会议中至少说了 30 个字。",
+    "headlineBoth": "你 {{you}} · 对方 {{them}}，每分钟字数",
+    "headlineYou": "你 {{you}}，每分钟字数",
+    "headlineThem": "对方 {{them}}，每分钟字数",
+    "chartNone": "说话语速：语音还不够多。",
+    "chartOne": "{{week}} 那一周的说话语速：{{sides}}，每分钟字数。",
+    "chartMany": "说话语速随时间的变化，每分钟字数：{{from}} 那一周为 {{start}}；{{to}} 那一周为 {{end}}。",
+    "sideYou": "你 {{wpm}}",
+    "sideThem": "对方 {{wpm}}",
+    "tableCaption": "按周统计的说话语速",
+    "youHead": "你（每分钟字数）",
+    "themHead": "对方（每分钟字数）"
+  },
+  "turns": {
+    "title": "发言轮次",
+    "help": "一个发言轮次是一方在另一方开口之前连续说的若干行。它的长度按语速的算法测量，而会议的最后一行后面没有可参照的内容。",
+    "empty": "此期间没有可统计的发言轮次。",
+    "barsLabel": "平均发言轮次长度",
+    "row": "平均 {{length}}，{{turns}}",
+    "longest": "你最长的一段：{{length}}。"
+  },
+  "follow": {
+    "title": "跟进情况",
+    "help": "此期间各场会议的行动项，已完成或仍未完成。",
+    "empty": "此期间没有行动项。",
+    "label": "行动项：已完成 {{done}}/{{total}}，仍有 {{open}} 项未完成。",
+    "done": "已完成 {{count}}",
+    "open": "未完成 {{count}}"
+  },
+  "storage": {
+    "title": "磁盘上的录音",
+    "help": "这些会议保留的所有录音（不论时间段）以及它们占用的空间。",
+    "none": "没有保留的录音。",
+    "some": "{{recordings}}，共 {{size}}",
+    "change": "更改录音的保留时长",
+    "changeHelp": "打开设置，在那里选择录音和转录文本的保留时长。"
+  },
+  "inline": {
+    "hoursThisMonth": "本月 {{hours}}",
+    "open": "打开此工作区的统计"
+  }
+}

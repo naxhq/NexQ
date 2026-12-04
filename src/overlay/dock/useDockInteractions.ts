@@ -1,5 +1,6 @@
 // Pointer and keyboard interaction of the dock: live drag geometry, drop preview, tab and
 // separator handling. Moved out of Dock.tsx unchanged; Dock owns the state it works on.
+import i18n from "../../i18n";
 import {
   useCallback,
   useRef,
@@ -214,8 +215,8 @@ export function useDockInteractions(ctx: InteractionCtx) {
         const over = x >= 0 && y >= 0 && x < g.size.w && y < g.size.h;
         const label = over
           ? visibleDropLabel(layout, hit ? { target: hit.target, zone: hit.zone } : null, d.panel, title, g.size, metas)
-          : "Move over an outlined area";
-        lastSaid.current = `${title(d.panel)}: ${label}`;
+          : i18n.t("overlay:dock.overArea");
+        lastSaid.current = i18n.t("overlay:dock.titled", { title: title(d.panel), label });
         say(lastSaid.current);
         if (ghostDoRef.current) ghostDoRef.current.textContent = label;
         if (ghostRef.current) {
@@ -282,7 +283,7 @@ export function useDockInteractions(ctx: InteractionCtx) {
       root?.setAttribute("data-hit", "false");
       root?.setAttribute("data-note", showNote ? "true" : "false");
       if (ghostNameRef.current) ghostNameRef.current.textContent = title(d.panel);
-      if (ghostDoRef.current) ghostDoRef.current.textContent = "Move over an outlined area";
+      if (ghostDoRef.current) ghostDoRef.current.textContent = i18n.t("overlay:dock.overArea");
       if (ghostIconRef.current) {
         const icon = (e.currentTarget as HTMLElement).querySelector("[data-tab-icon]");
         ghostIconRef.current.innerHTML = icon?.innerHTML ?? "";
@@ -295,7 +296,7 @@ export function useDockInteractions(ctx: InteractionCtx) {
       watchCancel(() => {
         cancelAnimationFrame(scrollRaf.current);
         endDrag(false);
-        say("Move cancelled");
+        say(i18n.t("overlay:dock.moveCancelled"));
       });
     }
     updateTabDrag(e, d);
@@ -352,7 +353,7 @@ export function useDockInteractions(ctx: InteractionCtx) {
       const to = e.key === "ArrowLeft" ? i - 1 : i + 1;
       if (to >= 0 && to < st.panels.length) {
         focusTabAfter(panel);
-        act({ type: "reorder", panel, index: to }, `${title(panel)}: tab ${to + 1} of ${st.panels.length}`);
+        act({ type: "reorder", panel, index: to }, i18n.t("overlay:dock.tabPosition", { title: title(panel), n: to + 1, total: st.panels.length }));
       }
     } else if (e.key === "ArrowLeft") go(i - 1);
     else if (e.key === "ArrowRight") go(i + 1);
@@ -367,10 +368,10 @@ export function useDockInteractions(ctx: InteractionCtx) {
   /* ---- separators ---- */
   const sepName = (sep: SepGeo) => {
     const n = findNode(layout.root, sep.splitId);
-    if (!n || n.kind !== "split") return "Resize panels";
+    if (!n || n.kind !== "split") return i18n.t("overlay:dock.resizeGeneric");
     const a = panelsOf(n.children[sep.index])[0];
     const b = panelsOf(n.children[sep.index + 1])[0];
-    return `Resize ${title(a)} and ${title(b)}`;
+    return i18n.t("overlay:dock.resizeBetween", { a: title(a), b: title(b) });
   };
 
   const sepPointerDown = (e: ReactPointerEvent<HTMLElement>, sep: SepGeo) => {
@@ -435,7 +436,7 @@ export function useDockInteractions(ctx: InteractionCtx) {
     else if (e.key === "Home") delta = b.min;
     else if (e.key === "End") delta = b.max;
     else if (e.key === "Enter") {
-      act({ type: "equalize", splitId: sep.splitId, index: sep.index }, "Panels evened out");
+      act({ type: "equalize", splitId: sep.splitId, index: sep.index }, i18n.t("overlay:dock.evenedOut"));
       e.preventDefault();
       return;
     } else return;
@@ -445,7 +446,7 @@ export function useDockInteractions(ctx: InteractionCtx) {
     const a = n && n.kind === "split" ? panelsOf(n.children[sep.index])[0] : "";
     act(
       { type: "resize", splitId: sep.splitId, sizes: res.sizes },
-      `${title(a)} ${Math.round(((res.pos - sep.span[0]) / Math.max(1, sep.span[1] - sep.span[0])) * 100)} percent`,
+      i18n.t("overlay:dock.resizePercent", { title: title(a), percent: Math.round(((res.pos - sep.span[0]) / Math.max(1, sep.span[1] - sep.span[0])) * 100) }),
     );
   };
 

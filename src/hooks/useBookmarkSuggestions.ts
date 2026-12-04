@@ -1,16 +1,17 @@
 import { useState, useCallback, useRef, useEffect } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../lib/invoke";
 import {
   onStreamToken,
   onStreamEnd,
   onStreamError,
 } from "../lib/events";
 import { addMeetingBookmark, generateAssist } from "../lib/ipc";
-import type { Meeting, MeetingBookmark } from "../lib/types";
+import type { Meeting, MeetingBookmark, PrivateRunOptions } from "../lib/types";
 import { pastMeetingIdFor } from "../stores/meetingStore";
 import { useConfigStore } from "../stores/configStore";
 import { assistSegments } from "../lib/assistSegments";
 import { isCliAgent } from "../lib/cliAgents";
+import i18n from "../i18n";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -25,7 +26,7 @@ export interface BookmarkSuggestion {
 export interface BookmarkSuggestionsState {
   isSuggesting: boolean;
   suggestions: BookmarkSuggestion[];
-  suggest: () => Promise<void>;
+  suggest: (opts?: PrivateRunOptions) => Promise<void>;
   cancel: () => void;
   acceptSuggestion: (index: number) => void;
   dismissSuggestion: (index: number) => void;
@@ -257,7 +258,7 @@ export function useBookmarkSuggestions(
     setSuggestions([]);
   }, [meeting, suggestions, onBookmarkAccepted]);
 
-  const suggest = useCallback(async () => {
+  const suggest = useCallback(async (opts?: PrivateRunOptions) => {
     if (!meeting || isSuggesting) return;
 
     setIsSuggesting(true);
@@ -305,9 +306,9 @@ export function useBookmarkSuggestions(
             const msg = err instanceof Error ? err.message : String(err);
             if (msg.includes("No JSON array found")) {
               // LLM returned prose instead of JSON — meeting too short or nothing to bookmark
-              setError("info:This meeting doesn't have enough content to suggest bookmarks. You can add bookmarks manually from the Transcript tab.");
+              setError("info:" + i18n.t("app:bookmarks.notEnoughContent"));
             } else {
-              setError("Couldn't parse bookmark suggestions. Try again.");
+              setError(i18n.t("app:bookmarks.parseFailed"));
             }
           }
         }
@@ -343,6 +344,7 @@ export function useBookmarkSuggestions(
         requestId,
         transcriptSegments: segments,
         pastMeetingId: pastMeetingIdFor(meeting),
+        confirmPrivate: opts?.confirmPrivate === true,
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);

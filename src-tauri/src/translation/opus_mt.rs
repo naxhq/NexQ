@@ -69,6 +69,12 @@ impl crate::idle_unload::IdleResource for LoadedHandle {
 unsafe impl Send for OpusMtTranslator {}
 unsafe impl Sync for OpusMtTranslator {}
 
+impl Default for OpusMtTranslator {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl OpusMtTranslator {
     pub fn new() -> Self {
         Self {
@@ -102,13 +108,12 @@ fn ensure_loaded_blocking(
     loaded: &StdMutex<Option<(String, LoadedModel)>>,
     models_dir: &Option<PathBuf>,
     active_model_id: Option<&str>,
-) -> Result<(), String> {
-    let model_id = active_model_id
-        .ok_or("No OPUS-MT model activated. Activate a model in Settings → Translation.")?;
+) -> Result<(), TranslationError> {
+    let model_id = active_model_id.ok_or_else(|| TranslationError::Coded(UserError::new("translation.noOfflineModelActive")))?;
 
     // Check if already loaded
     {
-        let guard = loaded.lock().map_err(|_| "Model lock error".to_string())?;
+        let guard = loaded.lock().map_err(|_| TranslationError::Coded(UserError::busy()))?;
         if let Some((loaded_id, _)) = guard.as_ref() {
             if loaded_id == model_id {
                 return Ok(());
@@ -117,7 +122,7 @@ fn ensure_loaded_blocking(
     }
 
     let models_dir = models_dir.as_ref()
-        .ok_or("OPUS-MT models directory not configured")?;
+        .ok_or_else(|| TranslationError::Coded(UserError::new("translation.offlineModelsMissing")))?;
 
     let model_dir = models_dir.join(model_id);
     let encoder_path = model_dir.join("encoder_model.onnx");
@@ -125,15 +130,15 @@ fn ensure_loaded_blocking(
     let tokenizer_path = model_dir.join("tokenizer.json");
 
     if !encoder_path.exists() || !decoder_path.exists() || !tokenizer_path.exists() {
-        return Err(format!("Model files missing in {}", model_dir.display()));
+        return Err(TranslationError::Coded(UserError::new("translation.offlineModelFilesMissing")));
     }
 
     log::info!("Loading OPUS-MT encoder: {}", encoder_path.display());
-    let encoder = load_onnx_session(&encoder_path)?;
+    let encoder = load_onnx_session(&encoder_path).map_err(TranslationError::Failed)?;
     log_session_io("Encoder", &encoder);
 
     log::info!("Loading OPUS-MT decoder: {}", decoder_path.display());
-    let decoder = load_onnx_session(&decoder_path)?;
+    let decoder = load_onnx_session(&decoder_path).map_err(TranslationError::Failed)?;
     log_session_io("Decoder", &decoder);
 
     // Discover decoder inputs: find past_key_values and use_cache_branch
@@ -154,7 +159,7 @@ fn ensure_loaded_blocking(
     let (num_heads, head_dim) = read_model_config(&config_path);
 
     log::info!("Loading OPUS-MT tokenizer: {}", tokenizer_path.display());
-    let tokenizer = load_tokenizer(&tokenizer_path)?;
+    let tokenizer = load_tokenizer(&tokenizer_path).map_err(TranslationError::Failed)?;
 
     let (eos_token_id, decoder_start_token_id) = extract_special_tokens(&tokenizer);
 
@@ -166,7 +171,7 @@ fn ensure_loaded_blocking(
     log::info!("OPUS-MT model ready: {} (eos={}, dec_start={}, prefix={:?}, heads={}, head_dim={})",
         model_id, eos_token_id, decoder_start_token_id, target_prefix, num_heads, head_dim);
 
-    let mut guard = loaded.lock().map_err(|_| "Model lock error".to_string())?;
+    let mut guard = loaded.lock().map_err(|_| TranslationError::Coded(UserError::busy()))?;
     *guard = Some((model_id.to_string(), LoadedModel {
         encoder, decoder, tokenizer, eos_token_id, decoder_start_token_id,
         target_prefix, past_kv_names, num_heads, head_dim, has_use_cache_branch,
@@ -206,14 +211,13 @@ impl TranslationProvider for OpusMtTranslator {
             ensure_loaded_blocking(loaded_ref, &models_dir, active_model_id.as_deref())?;
 
             let mut guard = loaded_ref.lock()
-                .map_err(|_| "Model lock error during inference".to_string())?;
+                .map_err(|_| TranslationError::Coded(UserError::busy()))?;
             let (_, model) = guard.as_mut()
-                .ok_or_else(|| "Model unloaded during inference".to_string())?;
-            translate_blocking(&text_owned, model)
+                .ok_or_else(|| TranslationError::Failed("Model unloaded during inference".to_string()))?;
+            translate_blocking(&text_owned, model).map_err(TranslationError::Failed)
         })
         .await
-        .map_err(|e| TranslationError::Failed(format!("Inference task failed: {}", e)))?
-        .map_err(|e| TranslationError::Failed(e))?;
+        .map_err(|e| TranslationError::Failed(format!("Inference task failed: {}", e)))??;
 
         if let Some(idle) = &self.idle {
             idle.touch(IDLE_NAME);
@@ -222,9 +226,7 @@ impl TranslationProvider for OpusMtTranslator {
     }
 
     async fn detect_language(&self, _text: &str) -> Result<DetectedLanguage, TranslationError> {
-        Err(TranslationError::NotConfigured(
-            "Language detection requires a cloud provider".into(),
-        ))
+        Err(TranslationError::Coded(UserError::new("translation.detectNeedsCloud")))
     }
 
     async fn supported_languages(&self) -> Result<Vec<Language>, TranslationError> {
@@ -254,21 +256,11 @@ impl TranslationProvider for OpusMtTranslator {
 
     async fn test_connection(&self) -> Result<ConnectionStatus, TranslationError> {
         let Some(dir) = &self.models_dir else {
-            return Ok(ConnectionStatus {
-                connected: false,
-                language_count: 0,
-                response_ms: 0,
-                error: Some("Models directory not configured".into()),
-            });
+            return Ok(ConnectionStatus::failed(UserError::new("translation.offlineModelsMissing"), 0));
         };
 
         if !dir.exists() {
-            return Ok(ConnectionStatus {
-                connected: false,
-                language_count: 0,
-                response_ms: 0,
-                error: Some("Models directory not found".into()),
-            });
+            return Ok(ConnectionStatus::failed(UserError::new("translation.offlineModelsMissing"), 0));
         }
 
         let model_count = opus_mt_registry::all_models()
@@ -282,24 +274,16 @@ impl TranslationProvider for OpusMtTranslator {
             .count();
 
         if model_count == 0 {
-            return Ok(ConnectionStatus {
-                connected: false,
-                language_count: 0,
-                response_ms: 0,
-                error: Some("No models downloaded".into()),
-            });
+            return Ok(ConnectionStatus::failed(UserError::new("translation.noOfflineModels"), 0));
         }
 
         let has_loaded = self.loaded.lock()
             .map(|g| g.is_some())
             .unwrap_or(false);
 
-        Ok(ConnectionStatus {
-            connected: has_loaded || self.active_model_id.is_some(),
-            language_count: model_count,
-            response_ms: 0,
-            error: None,
-        })
+        let mut status = ConnectionStatus::working(model_count, 0);
+        status.connected = has_loaded || self.active_model_id.is_some();
+        Ok(status)
     }
 }
 
@@ -353,7 +337,7 @@ fn read_model_config(config_path: &std::path::Path) -> (usize, usize) {
         if let Ok(json) = serde_json::from_str::<serde_json::Value>(&raw) {
             let d_model = json.get("d_model").and_then(|v| v.as_u64()).unwrap_or(512) as usize;
             let num_heads = json.get("decoder_attention_heads").and_then(|v| v.as_u64()).unwrap_or(8) as usize;
-            let head_dim = if num_heads > 0 { d_model / num_heads } else { 64 };
+            let head_dim = d_model.checked_div(num_heads).unwrap_or(64);
             return (num_heads, head_dim);
         }
     }
@@ -474,7 +458,7 @@ fn translate_blocking(text: &str, model: &mut LoadedModel) -> Result<String, Str
             ndarray::ArrayD::zeros(ndarray::IxDyn(&[1, model.num_heads, 0, model.head_dim]))
         }).collect();
 
-        for (name, arr) in model.past_kv_names.iter().zip(empty_kv_vecs.into_iter()) {
+        for (name, arr) in model.past_kv_names.iter().zip(empty_kv_vecs) {
             let tensor = ort::value::Tensor::from_array(arr)
                 .map_err(|e| format!("past_kv tensor '{}': {}", name, e))?;
             decoder_inputs.push((name.clone().into(), tensor.into()));

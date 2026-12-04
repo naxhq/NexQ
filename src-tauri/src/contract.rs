@@ -134,9 +134,8 @@ mod tests {
     /// filed somewhere other than asked (a meeting always starts).
     #[test]
     fn start_meeting_result_with_a_workspace_notice() {
-        let mut meeting = crate::db::meetings::create_meeting(&rusqlite::Connection::open_in_memory().map(|c| {
+        let mut meeting = crate::db::meetings::create_meeting(&rusqlite::Connection::open_in_memory().inspect(|c| {
             c.execute_batch("CREATE TABLE meetings (id TEXT PRIMARY KEY, title TEXT, start_time TEXT, end_time TEXT, duration_seconds INTEGER, transcript TEXT, ai_interactions TEXT, summary TEXT, config_snapshot TEXT, workspace_id TEXT)").unwrap();
-            c
         }).unwrap(), "Weekly sync").unwrap();
         meeting.id = "m1".into();
         meeting.start_time = "2026-11-25T10:00:00+00:00".into();

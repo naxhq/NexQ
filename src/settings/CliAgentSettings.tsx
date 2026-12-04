@@ -1,39 +1,27 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 import { open } from "@tauri-apps/plugin-shell";
 import { ExternalLink, Loader2, RefreshCw, Terminal } from "lucide-react";
 import {
-  CODEX_API_KEY_NOTE,
-  NPM_ONLY_NOTE,
-  apiBilledNoteFor,
-  isApiKeyLogin,
   isOutdated,
   isRateLimited,
-  outdatedLine,
-  outdatedNote,
-  updateCommand,
-  updateShell,
   needsReleaseLine,
   opencodeInstallCommand,
-  opencodeInstallHint,
+  updateCommand,
+  updateShell,
+  isApiKeyLogin,
 } from "../lib/agentUsage";
 import { getApiKey, listModels, openCliLoginTerminal } from "../lib/ipc";
 import { ProviderLogo } from "../components/icons/ProviderLogos";
-import {
-  CLAUDE_EFFORT_VALUES,
-  STATIC_CLAUDE_MODELS,
-  findClaudeModel,
-  formatCheckedAgo,
-  groupClaudeModels,
-} from "../lib/claudeModels";
+import { CLAUDE_EFFORT_VALUES, STATIC_CLAUDE_MODELS, findClaudeModel, groupClaudeModels } from "../lib/claudeModels";
 import {
   CLI_AGENTS,
   cliAgentInfo,
   cliEffectiveEffort,
-  cliEffortLabel,
+  cliModelLabel,
   effortRanks,
   resolveListedModel,
   agentNeedsModel,
-  opencodeModelName,
+  opencodeModelLabel,
   opencodeProviderGroups,
   type CliAgentInfo,
 } from "../lib/cliAgents";
@@ -41,7 +29,24 @@ import type { AgentSessionStatus, ClaudeCliConfig, ClaudeModelInfo, CliAgentKind
 import { isSessionRunning, useAgentStore } from "../stores/agentStore";
 import { CLI_FALLBACK_PROVIDERS, useConfigStore } from "../stores/configStore";
 import { showToast } from "../stores/toastStore";
-import { ProviderCard, type StatusTone } from "./ProviderCard";
+import { useT } from "../i18n";
+import { Button, Select, SettingRow, Switch, Tooltip, type SelectOption } from "../ui";
+import { ProviderCard } from "./ProviderCard";
+import {
+  STATE_TONE,
+  checkResult,
+  checkedAgo,
+  effortName,
+  installHint,
+  outdatedLine,
+  outdatedNote,
+  rowLabel,
+  statusLine,
+  type ConnectionState,
+  type SessionIssue,
+  type T,
+} from "./cliAgentCopy";
+import { TruncatedText } from "../ui/TruncatedText";
 
 const FALLBACK_LABELS: Record<string, string> = {
   ollama: "Ollama",
@@ -53,30 +58,11 @@ const FALLBACK_LABELS: Record<string, string> = {
   openrouter: "OpenRouter",
 };
 
-/** What the status line calls the program ("Claude Code"; the others by their own name). */
-function productName(kind: CliAgentKind): string {
-  return kind === "claude_cli" ? "Claude Code" : cliAgentInfo(kind).name;
-}
-
-type ConnectionState =
-  | "checking"
-  | "failed"
-  | "connected"
-  | "api_billed"
-  | "logged_out"
-  | "not_installed"
-  | "npm_only"
-  | "outdated"
-  | "pick_model"
-  | "unknown"
-  | "limited"
-  | "error";
-
-/** A session of the agent in use that stopped: a usage limit, or a fault. */
-interface SessionIssue {
-  kind: "limited" | "error" | "pick_model";
-  detail: string;
-}
+/** The two model tiers of an agent and the config fields each one saves. */
+const TIERS = [
+  { id: "fast", model: "fast_model", effort: "fast_effort", thinking: "fast_thinking" },
+  { id: "deep", model: "deep_model", effort: "deep_effort", thinking: "deep_thinking" },
+] as const;
 
 /** The first failed plain session, as the card shows it. */
 function sessionIssueOf(sessions: AgentSessionStatus[]): SessionIssue | null {
@@ -106,122 +92,6 @@ function connectionState(
   return issue ? issue.kind : "connected";
 }
 
-// Color carries the state: green ok, amber needs the user, neutral absent.
-const STATE_TONE: Record<ConnectionState, StatusTone> = {
-  checking: "checking",
-  failed: "warn",
-  connected: "ok",
-  api_billed: "warn",
-  logged_out: "warn",
-  unknown: "warn",
-  not_installed: "neutral",
-  npm_only: "warn",
-  outdated: "warn",
-  pick_model: "warn",
-  limited: "warn",
-  error: "warn",
-};
-
-function planLabel(plan: string | null): string | null {
-  if (!plan) return null;
-  return plan.charAt(0).toUpperCase() + plan.slice(1);
-}
-
-/** Short state shown on the provider row. */
-const ROW_LABEL: Record<ConnectionState, string> = {
-  checking: "Checking…",
-  failed: "Couldn't check",
-  connected: "Connected",
-  api_billed: "API account",
-  logged_out: "Logged out",
-  unknown: "Login state unknown",
-  not_installed: "Not installed",
-  npm_only: "Needs native install",
-  outdated: "Needs update",
-  pick_model: "Pick a model",
-  limited: "Usage limit",
-  error: "Session error",
-};
-
-/** Full state line of the details panel. */
-function statusLine(
-  kind: CliAgentKind,
-  state: ConnectionState,
-  status: CliAgentStatus | undefined,
-  issue: SessionIssue | null,
-): string {
-  switch (state) {
-    case "checking":
-      return `Looking for ${productName(kind)}…`;
-    case "failed":
-      return `Couldn't check for ${productName(kind)}`;
-    case "not_installed":
-      return "Not installed";
-    case "npm_only":
-      return NPM_ONLY_NOTE;
-    case "outdated":
-      return outdatedLine(status, kind);
-    case "pick_model":
-      return "Signed in. Pick a model for each tier below.";
-    case "unknown":
-      return "Installed — login state unavailable";
-    case "logged_out":
-      return isApiKeyLogin(status) ? "API key login, needs ChatGPT" : "Not logged in";
-    case "limited":
-    case "error":
-      return issue?.detail || (state === "limited" ? "Usage limit reached" : "The session stopped");
-    case "connected":
-    case "api_billed": {
-      const auth = status?.auth;
-      const who =
-        auth?.email ??
-        (auth?.auth_method === "google"
-          ? "Signed in with Google"
-          : auth?.auth_method === "opencode"
-            ? "Signed in to a provider"
-            : "Logged in");
-      return state === "api_billed"
-        ? [who, "Not on a subscription"].join(" · ")
-        : [who, planLabel(auth?.subscription_type ?? null)].filter(Boolean).join(" · ");
-    }
-  }
-}
-
-/** Outcome of the last check, shown next to Check connection; color only where it means something. */
-function checkResult(
-  state: ConnectionState,
-  error: string | undefined,
-  status?: CliAgentStatus,
-  kind?: CliAgentKind,
-): { text: string; className: string } | null {
-  if (state === "checking") return null;
-  // The last check itself failed: say so, not the state an earlier check found.
-  if (error) return { text: `Couldn't check: ${error}`, className: "text-warning" };
-  switch (state) {
-    case "connected":
-    case "limited":
-    case "error":
-      return { text: "✓ Connected", className: "text-success" };
-    case "api_billed":
-      return { text: "Not on your subscription", className: "text-warning" };
-    case "logged_out":
-      return { text: "Not logged in", className: "text-warning" };
-    case "unknown":
-      return { text: "Login state unavailable", className: "text-warning" };
-    case "npm_only":
-      return { text: "npm install found — needs the native installer", className: "text-warning" };
-    case "outdated":
-      // An OpenCode newer than the tested line is not "too old": it needs that line.
-      return { text: needsReleaseLine(status, kind) ? outdatedLine(status, kind) : "Update needed", className: "text-warning" };
-    case "pick_model":
-      return { text: "Pick a model", className: "text-warning" };
-    case "not_installed":
-      return { text: "Not installed", className: "text-muted-foreground" };
-    case "failed":
-      return { text: "Couldn't check", className: "text-warning" };
-  }
-}
-
 /** Current time, re-read every `ms` so relative times stay honest. */
 function useNow(ms: number): number {
   const [now, setNow] = useState(() => Date.now());
@@ -236,11 +106,14 @@ function useNow(ms: number): number {
 const LOGIN_POLL_MS = 4000;
 const LOGIN_POLL_TRIES = 30;
 
-const SELECT_CLASS =
-  "rounded-lg border border-border/50 bg-background px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50";
-
-const BUTTON_CLASS =
-  "inline-flex items-center gap-1.5 rounded-lg border border-border/50 bg-background px-3.5 py-2 text-sm font-medium text-foreground transition-all duration-150 hover:bg-accent hover:-translate-y-px active:translate-y-px active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:active:scale-100 cursor-pointer";
+/** A hover tip for a button that can be disabled (a disabled button gets no pointer events of its own). */
+function Hint({ content, children }: { content: string; children: ReactElement }) {
+  return (
+    <Tooltip content={content}>
+      <span className="inline-flex">{children}</span>
+    </Tooltip>
+  );
+}
 
 /** The agent's status as the store has it, plus the state derived from it. */
 function useAgentConnection(kind: CliAgentKind, active: boolean) {
@@ -275,6 +148,7 @@ interface CliAgentSettingsProps {
  * shows its connection, models and fallback.
  */
 export function CliAgentSettings({ selectedProvider, activeProvider, inUseLabel, onSelect }: CliAgentSettingsProps) {
+  const t = useT("settings-cli");
   const refreshStatus = useAgentStore((s) => s.refreshStatus);
   const initAgentStore = useAgentStore((s) => s.init);
 
@@ -300,14 +174,14 @@ export function CliAgentSettings({ selectedProvider, activeProvider, inUseLabel,
   return (
     <div className="rounded-xl border border-border/30 bg-card/50 p-5">
       <div className="flex items-center gap-2">
-        <h3 className="text-sm font-semibold text-primary/80">Subscription (local CLI)</h3>
-        <span className="rounded-full border border-warning/30 bg-warning/10 px-1.5 py-0.5 text-meta font-semibold uppercase tracking-wider text-warning">
-          Beta
-        </span>
+        <h3 className="text-sm font-semibold text-primary/80">{t("title")}</h3>
+        <Tooltip content={t("beta.help")}>
+          <span className="rounded-full border border-warning/30 bg-warning/10 px-1.5 py-0.5 text-meta font-semibold uppercase tracking-wider text-warning">
+            {t("beta.label")}
+          </span>
+        </Tooltip>
       </div>
-      <p className="mt-1 text-xs text-muted-foreground">
-        Uses your own Claude, Antigravity, Codex or OpenCode sign-in on this PC. NexQ never sees your credentials.
-      </p>
+      <p className="mt-1 text-xs text-muted-foreground">{t("intro")}</p>
 
       <div className={`mt-4 grid gap-2.5 ${CLI_AGENTS.length > 3 ? "grid-cols-2" : "grid-cols-3"}`}>
         {CLI_AGENTS.map((agent) => (
@@ -344,8 +218,10 @@ function AgentTile({
   viewing: boolean;
   onSelect: () => void;
 }) {
+  const t = useT("settings-cli");
   const { state, status } = useAgentConnection(agent.id, active);
-  const label = state === "outdated" && needsReleaseLine(status, agent.id) ? outdatedLine(status) : ROW_LABEL[state];
+  const label =
+    state === "outdated" && needsReleaseLine(status, agent.id) ? outdatedLine(t, status) : rowLabel(t, state);
   return (
     <ProviderCard
       name={agent.name}
@@ -354,6 +230,7 @@ function AgentTile({
       inUse={active}
       viewing={viewing}
       onClick={onSelect}
+      help={t("tile.help", { name: agent.name })}
       dotTestId={`${agent.name.toLowerCase()}-status-dot`}
       dotState={state}
     />
@@ -369,6 +246,7 @@ function AgentDetails({
   active: boolean;
   inUseLabel?: string;
 }) {
+  const t = useT("settings-cli");
   const kind = agent.id;
   const { status, checking, state, issue } = useAgentConnection(kind, active);
   const [awaitingLogin, setAwaitingLogin] = useState(false);
@@ -379,7 +257,7 @@ function AgentDetails({
   const statusError = useAgentStore((s) => s.statusErrors[kind]);
   const modelsRefreshing = useAgentStore((s) => !!s.modelsRefreshing[kind]);
   const now = useNow(15_000);
-  const result = checkResult(state, statusError, status, kind);
+  const result = checkResult(t, state, statusError, status, kind);
   // A check covers both the connection and the model list.
   const busy = checking || modelsRefreshing;
 
@@ -402,7 +280,7 @@ function AgentDetails({
     try {
       await useConfigStore.getState().activateLLMProvider(kind);
     } catch (e) {
-      showToast(`Couldn't switch to ${agent.name}: ${e instanceof Error ? e.message : String(e)}`, "error");
+      showToast(t("viewing.switchFailed", { name: agent.name, message: e instanceof Error ? e.message : String(e) }), "error");
     } finally {
       setActivating(false);
     }
@@ -435,31 +313,36 @@ function AgentDetails({
       await openCliLoginTerminal(kind);
       setAwaitingLogin(true);
     } catch (e) {
-      showToast(`Couldn't open a terminal: ${e instanceof Error ? e.message : String(e)}`, "error");
+      showToast(t("login.openFailed", { message: e instanceof Error ? e.message : String(e) }), "error");
     }
   };
 
   const openInstallPage = (url: string) =>
     open(url).catch((err) =>
-      showToast(`Couldn't open the browser: ${err instanceof Error ? err.message : String(err)}`, "error"),
+      showToast(t("install.openFailed", { message: err instanceof Error ? err.message : String(err) }), "error"),
     );
+
+  const versionLine = [status?.version && t("binary.version", { version: status.version }), status?.binary_path]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <div className="mt-4 space-y-4 border-t border-border/20 pt-4">
       {!active && (
         <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3">
           <p className="text-xs text-muted-foreground">
-            Viewing {agent.name}. NexQ is using {inUseLabel ?? "another provider"}.
+            {t("viewing.line", { name: agent.name, inUse: inUseLabel ?? t("viewing.anotherProvider") })}
           </p>
-          <button
-            type="button"
-            onClick={handleActivate}
-            disabled={unusable || activating}
-            className={`${BUTTON_CLASS} shrink-0 border-primary/30 text-primary`}
-          >
-            {activating && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            Use {agent.name}
-          </button>
+          <Hint content={t("viewing.useHelp", { name: agent.name })}>
+            <Button
+              onClick={handleActivate}
+              disabled={unusable || activating}
+              className="shrink-0 border border-primary/30 text-primary hover:bg-primary/10"
+            >
+              {activating && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {t("viewing.use", { name: agent.name })}
+            </Button>
+          </Hint>
         </div>
       )}
 
@@ -470,29 +353,32 @@ function AgentDetails({
             <p
               className={`text-xs font-medium ${state === "limited" || state === "error" || state === "outdated" ? "text-warning" : "text-foreground"}`}
             >
-              {statusLine(kind, state, status, issue)}
+              {statusLine(t, kind, state, status, issue)}
             </p>
             {status?.installed && (
-              <p className="mt-0.5 truncate font-mono text-meta text-muted-foreground/70" title={status.binary_path ?? undefined}>
-                {[status.version && `v${status.version}`, status.binary_path].filter(Boolean).join(" — ")}
-              </p>
+              <TruncatedText as="p" text={versionLine} tip={status.binary_path ? t("binary.help", { path: status.binary_path }) : undefined} className="mt-0.5 font-mono text-meta text-muted-foreground/70" />
             )}
           </div>
           <div className="flex shrink-0 items-center gap-3">
             {!busy && result && checkedAt !== undefined && (
-              <span
+              <TruncatedText
+                text={`${result.text} · ${t("result.checked", { ago: checkedAgo(t, checkedAt, Math.max(now, checkedAt)) })}`}
                 role="status"
-                className={`max-w-[16rem] truncate text-meta ${result.className}`}
-                title={result.text}
+                className={`max-w-[16rem] text-meta ${result.className}`}
               >
                 {result.text}
-                <span className="text-muted-foreground"> · checked {formatCheckedAgo(checkedAt, Math.max(now, checkedAt))}</span>
-              </span>
+                <span className="text-muted-foreground">
+                  {" · "}
+                  {t("result.checked", { ago: checkedAgo(t, checkedAt, Math.max(now, checkedAt)) })}
+                </span>
+              </TruncatedText>
             )}
-            <button type="button" onClick={handleCheck} disabled={busy} className={BUTTON_CLASS}>
-              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
-              {busy ? "Checking…" : "Check connection"}
-            </button>
+            <Hint content={t("check.help", { name: agent.name })}>
+              <Button onClick={handleCheck} disabled={busy}>
+                {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+                {busy ? t("check.busy") : t("check.button")}
+              </Button>
+            </Hint>
           </div>
         </div>
 
@@ -503,37 +389,37 @@ function AgentDetails({
             }`}
           >
             <p className="text-xs text-muted-foreground">
-              {state === "npm_only"
-                ? "NexQ runs Claude Code's native app, not the npm package. Install it with the native installer, log in once, then check the connection."
-                : kind === "opencode_cli"
-                  ? opencodeInstallHint(status)
-                  : agent.installHint}
+              {state === "npm_only" ? t("install.npmNote") : installHint(t, kind, status)}
             </p>
             {agent.installUrl && (
-              <a
-                href={agent.installUrl}
-                target="_blank"
-                rel="noreferrer"
-                onClick={(e) => {
-                  e.preventDefault();
-                  void openInstallPage(agent.installUrl as string);
-                }}
-                className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-              >
-                {agent.installLinkLabel ?? `Install ${agent.name}`}
-                <ExternalLink className="h-3 w-3" />
-              </a>
+              <Tooltip content={t("install.linkHelp", { name: agent.name })}>
+                <a
+                  href={agent.installUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    void openInstallPage(agent.installUrl as string);
+                  }}
+                  className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                >
+                  {t(`agents.${kind}.installLink`, { defaultValue: t("install.linkDefault", { name: agent.name }) })}
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </Tooltip>
             )}
           </div>
         )}
 
         {state === "outdated" && status && (
           <div className="mt-3 rounded-lg border border-warning/20 bg-warning/5 px-4 py-3">
-            <p className="text-xs text-muted-foreground">{outdatedNote(status, kind)}</p>
+            <p className="text-xs text-muted-foreground">{outdatedNote(t, status, kind)}</p>
             {(needsReleaseLine(status, kind) || status.binary_path) && (
               <>
                 <p className="mt-2 text-meta text-muted-foreground">
-                  {`In ${needsReleaseLine(status, kind) ? "a terminal" : updateShell(status.binary_path ?? "")}:`}
+                  {t("outdated.in", {
+                    where: needsReleaseLine(status, kind) ? t("outdated.terminal") : shellName(t, status.binary_path ?? ""),
+                  })}
                 </p>
                 <code
                   data-testid="update-command"
@@ -551,18 +437,18 @@ function AgentDetails({
             {state === "api_billed" ? (
               <ApiBilledNote kind={kind} />
             ) : isApiKeyLogin(status) ? (
-              <p className="text-xs font-medium text-warning">{CODEX_API_KEY_NOTE}</p>
+              <p className="text-xs font-medium text-warning">{t("codexApiKey")}</p>
             ) : (
-              <p className="text-xs text-muted-foreground">{agent.loginHint}</p>
+              <p className="text-xs text-muted-foreground">{t(`agents.${kind}.loginHint`)}</p>
             )}
             <div className="mt-2.5 flex items-center gap-3">
-              <button type="button" onClick={handleOpenLogin} className={BUTTON_CLASS}>
-                <Terminal className="h-3.5 w-3.5" />
-                Open terminal to log in
-              </button>
-              {awaitingLogin && (
-                <span className="text-meta text-muted-foreground">Waiting for login…</span>
-              )}
+              <Hint content={t("login.help", { name: agent.name })}>
+                <Button onClick={handleOpenLogin}>
+                  <Terminal className="h-3.5 w-3.5" />
+                  {t("login.open")}
+                </Button>
+              </Hint>
+              {awaitingLogin && <span className="text-meta text-muted-foreground">{t("login.waiting")}</span>}
             </div>
           </div>
         )}
@@ -574,19 +460,20 @@ function AgentDetails({
   );
 }
 
+/** Where the update command is typed: PowerShell on a Windows path, else "a terminal". */
+function shellName(t: T, binaryPath: string): string {
+  const shell = updateShell(binaryPath);
+  return shell === "PowerShell" ? shell : t("outdated.terminal");
+}
+
 function ApiBilledNote({ kind }: { kind: CliAgentKind }) {
+  const t = useT("settings-cli");
   const name = cliAgentInfo(kind).name;
+  const hint = kind === "claude_cli" || kind === "codex_cli" ? kind : "other";
   return (
     <>
-      <p className="text-xs font-medium text-warning">{apiBilledNoteFor(name)}</p>
-      <p className="mt-1 text-xs text-muted-foreground">
-        It still works, at API prices. To use your subscription, log in with your {name} account
-        {kind === "claude_cli"
-          ? " in a terminal (run /login there)."
-          : kind === "codex_cli"
-            ? " in a terminal and choose Sign in with ChatGPT."
-            : " in a terminal."}
-      </p>
+      <p className="text-xs font-medium text-warning">{t("apiBilled.note", { name })}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{t(`apiBilled.hint.${hint}`, { name })}</p>
     </>
   );
 }
@@ -596,7 +483,13 @@ function modelsFor(kind: CliAgentKind, catalog: ClaudeModelInfo[] | undefined): 
   return catalog ?? (kind === "claude_cli" ? STATIC_CLAUDE_MODELS : []);
 }
 
+/** A group's name in a model list: shown, never chosen. */
+function heading(value: string, label: string): SelectOption {
+  return { value: `group:${value}`, label, disabled: true };
+}
+
 function ModelSettings({ agent, active }: { agent: CliAgentInfo; active: boolean }) {
+  const t = useT("settings-cli");
   const kind = agent.id;
   const config = useConfigStore((s) => s.cliAgentConfigs[kind]);
   const setAgentConfig = useConfigStore((s) => s.setCliAgentConfig);
@@ -618,15 +511,10 @@ function ModelSettings({ agent, active }: { agent: CliAgentInfo; active: boolean
     setChanged(true);
   };
 
-  const rows = [
-    { tier: "Fast", hint: "Live answers and quick actions", model: "fast_model", effort: "fast_effort", thinking: "fast_thinking" },
-    { tier: "Deep", hint: "Recaps and past meetings", model: "deep_model", effort: "deep_effort", thinking: "deep_thinking" },
-  ] as const;
-
   // Picking a model whose effort levels don't include the saved one saves a
   // level it takes (its own default where it names one), so what is saved is
   // what runs.
-  const pickModel = (row: (typeof rows)[number], value: string) => {
+  const pickModel = (row: (typeof TIERS)[number], value: string) => {
     const next = findClaudeModel(models, value);
     const patch: Partial<ClaudeCliConfig> = { [row.model]: value };
     if (agent.supportsEffort && next && next.supports_effort && !next.effort_levels.includes(config[row.effort])) {
@@ -641,38 +529,79 @@ function ModelSettings({ agent, active }: { agent: CliAgentInfo; active: boolean
   const isOpenCode = kind === "opencode_cli";
   const openCodeGroups = isOpenCode ? opencodeProviderGroups(models) : [];
 
+  /** The model list of the picker, with the group names as headings the pick skips. */
+  const modelOptions = (saved: string, info: ClaudeModelInfo | undefined, listed: boolean): SelectOption[] => {
+    if (isClaude) {
+      const out: SelectOption[] = [];
+      if (!listed) out.push({ value: saved, label: info?.display_name || saved });
+      const grouped = pinned.length > 0;
+      if (grouped) out.push(heading("latest", t("models.latest")));
+      out.push(...latest.map((o) => ({ value: o.value, label: o.label })));
+      if (grouped) {
+        out.push(heading("pinned", t("models.pinned")));
+        out.push(...pinned.map((o) => ({ value: o.value, label: o.label })));
+      }
+      return out;
+    }
+    if (isOpenCode) {
+      // Nothing is chosen until the user picks: the first listed model never runs on its own.
+      const out: SelectOption[] = [];
+      if (!info) out.push({ value: "", label: models.length === 0 ? t("models.none") : t("models.pick"), disabled: true });
+      for (const g of openCodeGroups) {
+        out.push(heading(g.id, g.perUse ? t("models.perUseGroup", { label: g.label }) : g.label));
+        out.push(...g.models.map((m) => ({ value: m.value, label: opencodeModelLabel(m) })));
+      }
+      return out;
+    }
+    if (models.length === 0) return [{ value: saved, label: saved || t("models.defaultModel") }];
+    return models.map((m) => ({ value: m.value, label: m.display_name || m.value }));
+  };
+
+  /** What a tier starts as, for the help bubble. */
+  const defaultModel = (tier: "fast" | "deep"): string => {
+    const saved = agent.defaultConfig[tier === "fast" ? "fast_model" : "deep_model"];
+    if (!saved) return isOpenCode ? t("models.defaultNone") : t("models.defaultFirst");
+    return cliModelLabel(kind, saved, models);
+  };
+
   return (
     <div>
       <div className="flex items-baseline justify-between">
-        <h4 className="text-xs font-semibold text-foreground">Models</h4>
+        <h4 className="text-xs font-semibold text-foreground">{t("models.title")}</h4>
         {changed && sessionRunning ? (
-          <span className="text-meta text-muted-foreground">Applies to the next session</span>
+          <span className="text-meta text-muted-foreground">{t("models.appliesNext")}</span>
         ) : (
           modelsError && (
-            <span className="text-meta text-muted-foreground" title={modelsError}>
-              {catalog === undefined
-                ? isClaude
-                  ? "Model list unavailable — showing the standard models"
-                  : "Model list unavailable — log in and check the connection"
-                : "Couldn't refresh model list — showing last known"}
-            </span>
+            <Tooltip content={modelsError}>
+              <span className="text-meta text-muted-foreground">
+                {catalog === undefined
+                  ? isClaude
+                    ? t("models.unavailableClaude")
+                    : t("models.unavailableOther")
+                  : t("models.stale")}
+              </span>
+            </Tooltip>
           )
         )}
       </div>
       {isOpenCode && (
         <p className="mt-1 text-meta text-muted-foreground" data-testid="opencode-privacy">
-          OpenCode keeps nothing of your meeting: its sessions live in memory only.
+          {t("opencode.privacy")}
         </p>
       )}
       {isOpenCode && (
         <p className="mt-1 text-meta text-muted-foreground" data-testid="opencode-providers">
           {openCodeGroups.length === 0
-            ? "No provider connected yet. Run `opencode auth login`, then check the connection."
-            : `Connected: ${openCodeGroups.map((g) => (g.perUse ? `${g.label} (key from this PC, pay per use)` : g.label)).join(", ")}. Pick a model for each tier; NexQ never picks one for you.`}
+            ? t("opencode.noProvider")
+            : t("opencode.connected", {
+                providers: openCodeGroups
+                  .map((g) => (g.perUse ? t("opencode.perUseKey", { label: g.label }) : g.label))
+                  .join(", "),
+              })}
         </p>
       )}
       <div className="mt-2 space-y-2">
-        {rows.map((row) => {
+        {TIERS.map((row) => {
           const saved = config[row.model];
           // Claude passes its aliases through; the others run the first listed model when the saved one is gone.
           const info = isClaude ? findClaudeModel(models, saved) : resolveListedModel(models, saved, kind);
@@ -691,151 +620,100 @@ function ModelSettings({ agent, active }: { agent: CliAgentInfo; active: boolean
           const effort = cliEffectiveEffort(kind, info, config[row.effort]) ?? "";
           const selectValue = isClaude ? saved : isOpenCode ? (info?.value ?? "") : (info?.value ?? saved);
           return (
-            <div key={row.tier} className="flex items-start gap-3">
-              <div className="w-40 shrink-0 pt-0.5">
-                <p className="text-xs font-medium text-foreground">{row.tier}</p>
-                <p className="text-meta text-muted-foreground/70">{row.hint}</p>
-              </div>
-              <div className="min-w-0 flex-1">
-                <select
-                  aria-label={`${row.tier} model`}
-                  value={selectValue}
-                  title={info?.description || undefined}
-                  onChange={(e) => pickModel(row, e.target.value)}
-                  className={`${SELECT_CLASS} w-full ${unavailable ? "border-warning/50" : ""}`}
+            <div key={row.id} className="divide-y divide-border/20 rounded-lg border border-border/30 px-3">
+              <SettingRow
+                label={t(`models.${row.id}.model.label`)}
+                description={t(`models.${row.id}.model.description`)}
+                help={{ body: t(`models.${row.id}.model.help`), defaultValue: defaultModel(row.id) }}
+              >
+                {({ describedBy }) => (
+                  <div className="w-64 max-w-full">
+                    <Tooltip content={info?.description ?? ""} disabled={!info?.description}>
+                      <span className="block">
+                        <Select
+                          label={t(`models.${row.id}.model.label`)}
+                          value={selectValue}
+                          options={modelOptions(saved, info, listed)}
+                          onChange={(value) => pickModel(row, value)}
+                          describedBy={describedBy}
+                          className={`w-full ${unavailable ? "border-warning/50" : ""}`}
+                        />
+                      </span>
+                    </Tooltip>
+                    {!isClaude && info?.description && (
+                      <p className="mt-1 text-meta text-muted-foreground" data-testid={`${row.model}-note`}>
+                        {info.description}
+                      </p>
+                    )}
+                    {unavailable && (
+                      <p className="mt-1 text-meta text-warning">
+                        {isClaude
+                          ? t("models.noLongerClaude")
+                          : isOpenCode
+                            ? t("models.noLongerPick")
+                            : t("models.noLongerUsing", { model: info?.display_name || info?.value })}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </SettingRow>
+              {agent.supportsEffort && (
+                <SettingRow
+                  label={t(`models.${row.id}.effort.label`)}
+                  description={t(`models.${row.id}.effort.description`)}
+                  help={{
+                    body: t(`models.${row.id}.effort.help`),
+                    defaultValue: effortName(t, agent.defaultConfig[row.effort]),
+                  }}
+                  disabled={noEffort}
+                  disabledReason={noEffort ? t("models.effortNone") : undefined}
                 >
-                  {isClaude ? (
-                    <>
-                      {!listed && <option value={saved}>{info?.display_name || saved}</option>}
-                      <optgroup label="Latest">
-                        {latest.map((o) => (
-                          <option key={o.value} value={o.value}>
-                            {o.label}
-                          </option>
-                        ))}
-                      </optgroup>
-                      {pinned.length > 0 && (
-                        <optgroup label="Pinned versions">
-                          {pinned.map((o) => (
-                            <option key={o.value} value={o.value}>
-                              {o.label}
-                            </option>
-                          ))}
-                        </optgroup>
-                      )}
-                    </>
-                  ) : isOpenCode ? (
-                    <>
-                      {/* Nothing is chosen until the user picks: the first listed model never runs on its own. */}
-                      {!info && (
-                        <option value="" disabled>
-                          {models.length === 0 ? "No model available" : "Pick a model"}
-                        </option>
-                      )}
-                      {openCodeGroups.map((g) => (
-                        <optgroup key={g.id} label={g.perUse ? `${g.label} (pay per use)` : g.label}>
-                          {g.models.map((m) => (
-                            <option key={m.value} value={m.value}>
-                              {opencodeModelName(m)}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ))}
-                    </>
-                  ) : models.length === 0 ? (
-                    <option value={saved}>{saved || "Default model"}</option>
-                  ) : (
-                    models.map((m) => (
-                      <option key={m.value} value={m.value}>
-                        {m.display_name || m.value}
-                      </option>
-                    ))
+                  {({ describedBy }) => (
+                    <Select
+                      label={t(`models.${row.id}.effort.label`)}
+                      value={effort}
+                      disabled={noEffort}
+                      options={
+                        noEffort
+                          ? [{ value: "", label: t("models.notSupported") }]
+                          : levels.map((level) => ({ value: level, label: effortName(t, level) }))
+                      }
+                      onChange={(value) => update({ [row.effort]: value })}
+                      describedBy={describedBy}
+                      className="w-36"
+                    />
                   )}
-                </select>
-                {!isClaude && info?.description && (
-                  <p className="mt-1 text-meta text-muted-foreground" data-testid={`${row.model}-note`}>
-                    {info.description}
-                  </p>
-                )}
-                {unavailable && (
-                  <p className="mt-1 text-meta text-warning">
-                    {isClaude
-                      ? "No longer available"
-                      : isOpenCode
-                        ? "No longer offered. Pick another model."
-                        : `No longer offered — using ${info?.display_name || info?.value}`}
-                  </p>
-                )}
-                {agent.supportsThinking && (
-                  <ThinkingToggle
-                    tier={row.tier}
+                </SettingRow>
+              )}
+              {agent.supportsThinking && (
+                <SettingRow
+                  label={t(`models.${row.id}.thinking.label`)}
+                  description={t("models.thinkingHint")}
+                  help={{
+                    body: t(`models.${row.id}.thinking.help`),
+                    defaultValue: agent.defaultConfig[row.thinking] ? t("common:on") : t("common:off"),
+                  }}
+                >
+                  <Switch
+                    aria-label={t(`models.${row.id}.thinking.label`)}
                     checked={config[row.thinking]}
                     onChange={(on) => update({ [row.thinking]: on })}
                   />
-                )}
-              </div>
-              {agent.supportsEffort && (
-                <select
-                  aria-label={`${row.tier} effort`}
-                  value={effort}
-                  disabled={noEffort}
-                  title={noEffort ? "This model doesn't take an effort level" : undefined}
-                  onChange={(e) => update({ [row.effort]: e.target.value })}
-                  className={`${SELECT_CLASS} w-36`}
-                >
-                  {noEffort ? (
-                    <option value="">Not supported</option>
-                  ) : (
-                    levels.map((level) => (
-                      <option key={level} value={level}>
-                        {cliEffortLabel(level)}
-                      </option>
-                    ))
-                  )}
-                </select>
+                </SettingRow>
               )}
             </div>
           );
         })}
       </div>
-      {!agent.supportsEffort && agent.effortNote && (
-        <p className="mt-2 text-meta text-muted-foreground/70">{agent.effortNote}</p>
+      {!agent.supportsEffort && t(`agents.${kind}.effortNote`, { defaultValue: "" }) !== "" && (
+        <p className="mt-2 text-meta text-muted-foreground/70">{t(`agents.${kind}.effortNote`)}</p>
       )}
     </div>
   );
 }
 
-/** Per-tier extended thinking: off answers fastest, on reasons more first. */
-function ThinkingToggle({ tier, checked, onChange }: { tier: string; checked: boolean; onChange: (on: boolean) => void }) {
-  const hintId = `claude-thinking-hint-${tier.toLowerCase()}`;
-  return (
-    <div className="mt-2 flex items-center gap-2.5">
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-label={`${tier} extended thinking`}
-        aria-describedby={hintId}
-        onClick={() => onChange(!checked)}
-        className={`relative h-4 w-7 shrink-0 cursor-pointer rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
-          checked ? "bg-primary" : "bg-muted"
-        }`}
-      >
-        <span
-          className={`absolute left-0.5 top-0.5 h-3 w-3 rounded-full bg-white shadow-sm transition-transform duration-200 ${
-            checked ? "translate-x-3" : "translate-x-0"
-          }`}
-        />
-      </button>
-      <span className="text-xs text-foreground">Extended thinking</span>
-      <span id={hintId} className="truncate text-meta text-muted-foreground/70">
-        Off: fastest replies · On: deeper reasoning, slower
-      </span>
-    </div>
-  );
-}
-
 function FallbackSettings({ agent }: { agent: CliAgentInfo }) {
+  const t = useT("settings-cli");
   const kind = agent.id;
   const config = useConfigStore((s) => s.cliAgentConfigs[kind]);
   const lastModelByProvider = useConfigStore((s) => s.lastModelByProvider);
@@ -875,41 +753,44 @@ function FallbackSettings({ agent }: { agent: CliAgentInfo }) {
 
   return (
     <div>
-      <h4 className="text-xs font-semibold text-foreground">Fallback</h4>
-      <p className="mt-0.5 text-meta text-muted-foreground/70">
-        Answers while {agent.name} is unavailable (not logged in, usage limit, crash).
-      </p>
-      <div className="mt-2 flex items-center gap-3">
-        <select
-          aria-label="Fallback provider"
-          value={provider ?? ""}
-          onChange={(e) => {
-            const next = e.target.value || null;
-            setFallback(kind, next, next ? lastModelByProvider[next] ?? null : null);
-          }}
-          className={`${SELECT_CLASS} flex-1`}
+      <h4 className="text-xs font-semibold text-foreground">{t("fallback.title")}</h4>
+      <p className="mt-0.5 text-meta text-muted-foreground/70">{t("fallback.description", { name: agent.name })}</p>
+      <div className="mt-2 divide-y divide-border/20 rounded-lg border border-border/30 px-3">
+        <SettingRow
+          label={t("fallback.provider.label")}
+          help={{ body: t("fallback.provider.help", { name: agent.name }), defaultValue: t("fallback.none") }}
         >
-          <option value="">None</option>
-          {CLI_FALLBACK_PROVIDERS.map((p) => (
-            <option key={p} value={p}>
-              {FALLBACK_LABELS[p] ?? p}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Fallback model"
-          value={config.fallback_model ?? ""}
+          <Select
+            label={t("fallback.provider.label")}
+            value={provider ?? ""}
+            onChange={(value) => {
+              const next = value || null;
+              setFallback(kind, next, next ? lastModelByProvider[next] ?? null : null);
+            }}
+            options={[
+              { value: "", label: t("fallback.none") },
+              ...CLI_FALLBACK_PROVIDERS.map((p) => ({ value: p, label: FALLBACK_LABELS[p] ?? p })),
+            ]}
+            className="w-56"
+          />
+        </SettingRow>
+        <SettingRow
+          label={t("fallback.model.label")}
+          help={{ body: t("fallback.model.help"), defaultValue: t("fallback.firstModel") }}
           disabled={!provider}
-          onChange={(e) => setFallback(kind, provider, e.target.value || null)}
-          className={`${SELECT_CLASS} flex-1`}
         >
-          <option value="">{loading ? "Loading models…" : "Provider's first model"}</option>
-          {modelOptions.map((m) => (
-            <option key={m} value={m}>
-              {m}
-            </option>
-          ))}
-        </select>
+          <Select
+            label={t("fallback.model.label")}
+            value={config.fallback_model ?? ""}
+            disabled={!provider}
+            onChange={(value) => setFallback(kind, provider, value || null)}
+            options={[
+              { value: "", label: loading ? t("fallback.loading") : t("fallback.firstModel") },
+              ...modelOptions.map((m) => ({ value: m, label: m })),
+            ]}
+            className="w-56"
+          />
+        </SettingRow>
       </div>
     </div>
   );

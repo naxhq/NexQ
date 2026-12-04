@@ -1,0 +1,19 @@
+{
+  "needProvider": "图片可用于 Claude（订阅）或 OpenCode。请在“设置 > LLM 提供商”中选择其一。",
+  "blind": "此模型无法识别图片。请在“设置 > LLM 提供商”中选择其他模型。",
+  "drops": "OpenCode 的模型只支持文本时，会忽略图片。",
+  "textOnlySuffix": "（仅文本）",
+  "tooMany_other": "最多可附加 {{count}} 张图片",
+  "wrongType": "只能附加 PNG、JPEG、GIF 和 WebP 图片",
+  "tooLarge": "图片太大。请粘贴较小的区域。",
+  "ask": {
+    "attachPlaceholder": "提问或粘贴截图",
+    "placeholder": "询问有关会议的问题…",
+    "readFailed": "无法读取图片",
+    "attached": "已附加图片（{{count}}/{{max}}）",
+    "removed": "已移除图片",
+    "group": "已附加的图片",
+    "imageN": "已附加的图片 {{n}}",
+    "remove": "移除图片 {{n}}"
+  }
+}

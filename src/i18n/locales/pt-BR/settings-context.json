@@ -1,0 +1,205 @@
+{
+  "badge": {
+    "rebuild": "recriar"
+  },
+  "strategy": {
+    "label": "Estratégia de contexto",
+    "description": "Como seus documentos chegam à IA durante uma reunião.",
+    "help": "O RAG local pesquisa seus documentos neste PC e envia só as melhores correspondências; o Cache de contexto do Gemini os envia ao Google uma vez. Sem nenhum dos dois, o NexQ envia os documentos inteiros.",
+    "localRag": {
+      "title": "RAG local",
+      "description": "Gera embeddings dos documentos localmente via Ollama, com pesquisa híbrida semântica + palavras-chave"
+    },
+    "geminiCache": {
+      "title": "Cache de contexto do Gemini",
+      "description": "Guarda os documentos em cache no Gemini uma vez e dispensa totalmente os embeddings locais"
+    }
+  },
+  "presets": {
+    "title": "Predefinições rápidas",
+    "subtitle": "Latência de pesquisa esperada por consulta",
+    "label": "Predefinição de pesquisa",
+    "help": "Define o modo de pesquisa, o número de resultados, o tamanho dos trechos e o modelo de embeddings de uma vez. As predefinições mais rápidas respondem antes; as precisas encontram mais, mas podem exigir recriar o índice.",
+    "note": "Latência = embedding da consulta + pesquisa de trechos. A mais rápida usa só palavras-chave (sem embedding). As predefinições precisas geram trechos menores e recuperam mais, o que exige recriar o índice.",
+    "fastest": {
+      "label": "Mais rápida",
+      "description": "Pesquisa só por palavras-chave, sem precisar de embedding na hora da consulta"
+    },
+    "faster": {
+      "label": "Rápida",
+      "description": "Pesquisa híbrida com modelo de embeddings pequeno"
+    },
+    "default": {
+      "label": "Padrão",
+      "description": "O melhor equilíbrio entre velocidade e precisão"
+    },
+    "accurate": {
+      "label": "Precisa",
+      "description": "Mais resultados, trechos mais finos, melhor cobertura"
+    },
+    "most_accurate": {
+      "label": "Mais precisa",
+      "description": "Modelo de alta dimensionalidade, trechos finos, contexto máximo"
+    }
+  },
+  "connection": {
+    "title": "Conexão",
+    "connected": "Ollama conectado",
+    "models_one": "({{count}} modelo)",
+    "models_many": "({{count}} de modelos)",
+    "models_other": "({{count}} modelos)",
+    "disconnected": "Ollama desconectado",
+    "startOllama": "Inicie o Ollama para usar embeddings",
+    "modelAvailable": "{{model}} disponível",
+    "modelMissing": "{{model}} não encontrado, baixe-o abaixo",
+    "embeddingModel": {
+      "label": "Modelo de embeddings",
+      "help": "Transforma seus documentos e cada pergunta em códigos numéricos para o NexQ poder compará-los, usando o Ollama neste PC. Alterá-lo exige recriar o índice."
+    },
+    "test": {
+      "label": "Conexão com o Ollama",
+      "description": "Verifique se o Ollama está em execução e acessível.",
+      "button": "Testar conexão",
+      "help": "Verifica se o Ollama está em execução e respondendo. Os embeddings são gerados pelo Ollama neste PC, então nada é enviado online."
+    },
+    "pull": {
+      "label": "Download do modelo de embeddings",
+      "description": "Baixe o modelo selecionado para o Ollama.",
+      "button": "Baixar modelo",
+      "pulling": "Baixando…",
+      "connecting": "Conectando…",
+      "help": "Baixa o modelo de embeddings selecionado para o Ollama. Precisa de conexão com a internet uma vez e de algum espaço em disco."
+    }
+  },
+  "search": {
+    "title": "Configurações de pesquisa",
+    "topK": {
+      "label": "Resultados a recuperar (top-K)",
+      "option_one": "{{count}} trecho",
+      "option_many": "{{count}} de trechos",
+      "option_other": "{{count}} trechos",
+      "help": "Quantos trechos correspondentes vão para a IA junto com a sua pergunta. Mais trechos cobrem mais assunto, mas custam mais tokens e deixam a resposta um pouco mais lenta."
+    },
+    "mode": {
+      "label": "Modo de pesquisa",
+      "hybrid": "Híbrido (recomendado)",
+      "semantic": "Somente semântico",
+      "keyword": "Somente palavras-chave (mais rápido)",
+      "help": "O híbrido mistura pesquisa por significado e por palavras exatas e funciona melhor para a maioria dos documentos. Somente palavras-chave é o mais rápido, mas perde perguntas reformuladas; somente semântico pode perder nomes exatos."
+    }
+  },
+  "index": {
+    "title": "Status do índice",
+    "stale": "Configurações alteradas: é preciso recriar",
+    "files": "Arquivos indexados",
+    "chunks": "Total de trechos",
+    "tokens": "Total de tokens",
+    "tokensValue": "~{{k}} mil",
+    "lastIndexed": "Última indexação",
+    "never": "Nunca",
+    "progress": "{{done}}/{{total}} arquivos",
+    "build": {
+      "label": "Indexar seus documentos",
+      "description": "Lê os documentos e os prepara para a pesquisa.",
+      "confirm": "Confirmar recriação",
+      "required": "Recriação necessária",
+      "rebuild": "Recriar índice",
+      "build": "Criar índice",
+      "help": "Lê seus documentos de novo e atualiza o índice de pesquisa. É necessário depois de alterar o modelo de embeddings, o tamanho do trecho ou a sobreposição."
+    },
+    "clear": {
+      "label": "Limpar o índice",
+      "description": "Remove tudo o que foi indexado. Seus arquivos continuam como estão.",
+      "button": "Limpar índice",
+      "confirm": "Confirmar limpeza",
+      "help": "Exclui o índice de pesquisa, então os documentos não são pesquisados até você criá-lo de novo. Seus arquivos originais não são afetados."
+    }
+  },
+  "advanced": {
+    "title": "Configurações avançadas",
+    "help": "Tamanho do trecho, sobreposição, limites e tamanho do lote. Os padrões servem para a maioria dos documentos.",
+    "tokens_one": "{{count}} token",
+    "tokens_many": "{{count}} de tokens",
+    "tokens_other": "{{count}} tokens",
+    "chunkSize": {
+      "label": "Tamanho do trecho",
+      "low": "128 · preciso",
+      "high": "2048 · amplo",
+      "help": "Quantos tokens cada parte indexada tem. Partes pequenas são mais precisas, grandes mantêm mais contexto; alterar exige recriar."
+    },
+    "overlap": {
+      "label": "Sobreposição de trechos",
+      "low": "0 · sem sobreposição",
+      "high": "512 · continuidade máxima",
+      "help": "Tokens repetidos entre partes vizinhas para que uma ideia não seja cortada na borda. Mais sobreposição deixa o índice maior; alterar exige recriar."
+    },
+    "threshold": {
+      "label": "Limite de similaridade",
+      "only": "somente semântico",
+      "low": "0,0 · incluir tudo",
+      "high": "0,9 · rigoroso",
+      "help": "A menor pontuação de correspondência que um trecho precisa para ser usado. Só vale para a pesquisa Somente semântico; mantenha baixo no Híbrido."
+    },
+    "weight": {
+      "label": "Peso semântico",
+      "only": "somente híbrido",
+      "readout": "{{semantic}}% semântico / {{keyword}}% palavras-chave",
+      "low": "0,0 · palavras-chave",
+      "high": "1,0 · semântico",
+      "help": "O equilíbrio entre significado e palavras exatas na pesquisa híbrida. Mais alto favorece o significado, mais baixo favorece nomes e códigos."
+    },
+    "url": {
+      "label": "URL do Ollama",
+      "help": "Onde o Ollama está em execução. Altere só se o Ollama usar outra porta ou rodar em outro computador."
+    },
+    "batch": {
+      "label": "Tamanho do lote",
+      "option_one": "{{count}} trecho/solicitação",
+      "option_many": "{{count}} de trechos/solicitação",
+      "option_other": "{{count}} trechos/solicitação",
+      "help": "Quantos trechos vão ao Ollama por solicitação durante a indexação. Lotes maiores indexam mais rápido, mas usam mais memória; a velocidade da pesquisa não muda."
+    },
+    "reset": {
+      "label": "Padrões de pesquisa",
+      "description": "Devolve toda configuração de pesquisa ao padrão.",
+      "button": "Redefinir para os padrões",
+      "help": "Devolve as configurações de divisão em trechos, pesquisa e Ollama aos padrões. Seus documentos e o índice permanecem, mas pode ser preciso recriar."
+    }
+  },
+  "meetingNote": {
+    "lead": "Durante as reuniões:",
+    "body": "A transcrição ao vivo é enviada como uma janela de contexto móvel (configurada em Configurações → Ações de IA), não armazenada no índice de RAG. O RAG recupera os {{count}} trechos mais relevantes dos seus documentos já indexados. Os dois são injetados juntos no prompt do LLM."
+  },
+  "gemini": {
+    "title": "Cache de contexto do Gemini",
+    "description": "Envie seus documentos de contexto aos servidores do Gemini uma vez. Cada consulta dispensa totalmente os embeddings locais, cerca de 3 a 5 s mais rápido por resposta em máquinas só com CPU.",
+    "active": "Ativo · expira em {{time}}",
+    "created": "Cache criado, {{tokens}} tokens em cache",
+    "cleared": "Cache do Gemini limpo",
+    "model": {
+      "label": "Modelo",
+      "help": "O modelo do Gemini que guardará seus documentos em cache. As perguntas precisam usar o mesmo modelo para se beneficiar."
+    },
+    "ttl": {
+      "label": "TTL",
+      "min30": "30 min",
+      "hour1": "1 hora",
+      "hour2": "2 horas",
+      "hour24": "24 horas",
+      "help": "Por quanto tempo o Google mantém o cache. Depois disso, você o cria de novo."
+    },
+    "create": {
+      "label": "Colocar seus documentos de contexto em cache",
+      "description": "Envie-os uma vez para que toda pergunta dispense a pesquisa local.",
+      "button": "Criar cache dos documentos de contexto",
+      "help": "Envia seus documentos de contexto uma vez aos servidores do Google. Eles saem deste PC, então use só para documentos que você aceita enviar."
+    },
+    "cached": {
+      "label": "Contexto em cache",
+      "model": "Modelo:",
+      "tokens": "Tokens em cache:",
+      "clear": "Limpar",
+      "help": "Os documentos que o Google está guardando para você agora. Limpar exclui o cache no Google; você pode criá-lo de novo quando quiser."
+    }
+  }
+}

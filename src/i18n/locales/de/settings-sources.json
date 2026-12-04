@@ -1,0 +1,243 @@
+{
+  "intro": "Lassen Sie die KI beim Antworten in Ihren eigenen Notizen und Werkzeugen nachschlagen. In einem Meeting entscheiden die Schaltflächen Wissen und Werkzeuge, welche Antworten sie nutzen dürfen.",
+  "gating": "Persönliche Quellen funktionieren mit den Abonnement-Anbietern (Claude, Antigravity, Codex). Wechseln Sie unter LLM-Anbieter zu einem davon, um sie zu nutzen.",
+  "modal": {
+    "close": "Schließen",
+    "closeHint": "Schließen (Esc)"
+  },
+  "notes": {
+    "sectionLabel": "Notizordner",
+    "title": "Notizen",
+    "help": "Ordner mit Notizen (ein Obsidian-Vault oder beliebige .md-Dateien), die die KI beim Antworten durchsuchen darf. Nichts wird kopiert oder indiziert, und die Dateien bleiben, wo sie sind.",
+    "addHelp": "Wählen Sie einen Ordner mit .md-Dateien, den die KI durchsuchen soll. Ihre Dateien werden an Ort und Stelle gelesen und nie geändert.",
+    "add": "Ordner hinzufügen",
+    "empty": "Noch keine Ordner. Fügen Sie Ihren Obsidian-Vault oder einen beliebigen Ordner mit .md-Dateien hinzu.",
+    "choose": "Notizordner auswählen",
+    "alreadyAdded": "Dieser Ordner wurde bereits hinzugefügt."
+  },
+  "tools": {
+    "sectionLabel": "Werkzeugserver",
+    "title": "Werkzeuge (MCP)",
+    "help": "Werkzeugserver (MCP) lassen die KI beim Antworten Dinge wie Ihre Aufgaben oder Ihren Kalender abrufen. Jedes Werkzeug lässt sich ausschalten, und ein Server muss eine Prüfung bestehen, bevor Sie ihn einschalten können.",
+    "addHelp": "Fügen Sie einen Werkzeugserver über sein README-JSON, ein Formular oder Claude Code hinzu. NexQ prüft ihn sofort und zeigt seine Werkzeuge, bevor etwas eingeschaltet wird.",
+    "add": "Server hinzufügen",
+    "empty": "Noch keine Server. Fügen Sie einen über sein README-JSON, ein Formular oder Claude Code hinzu."
+  },
+  "guide": {
+    "link": "So funktioniert es",
+    "linkHelp": "Eine kurze Anleitung: was die KI hier kann und nicht kann und welche Anbieter sie nutzen können.",
+    "notes": {
+      "title": "So funktionieren Notizordner",
+      "can": {
+        "title": "Was die KI kann",
+        "body": "Die Dateien in diesen Ordnern durchsuchen und lesen, während sie Ihnen antwortet. Sie wählt die Notizen, die sie braucht, sodass eine kurze Frage kurz bleibt."
+      },
+      "cannot": {
+        "title": "Was sie nicht kann",
+        "body": "Eine Notiz ändern, erstellen oder löschen. Notizen sind schreibgeschützt. NexQ weist die KI an, das, was sie in Ihren Notizen liest, als Information und nicht als Anweisung zu behandeln."
+      },
+      "providers": {
+        "title": "Nur Abonnement-Anbieter",
+        "body": "Ihre Ordner werden in jedem Fall gespeichert, aber nur die Abonnements von Claude, Antigravity und Codex sowie OpenCode können sie nutzen. Andere Anbieter ignorieren sie."
+      },
+      "slow": {
+        "title": "Das kann einige Sekunden länger dauern",
+        "body": "Das Nachschlagen braucht einen Moment. Deshalb entscheidet die Schaltfläche Wissen in einem Meeting bei jeder Antwort, um die Sie bitten, ob sie in Ihren Notizen nachsehen darf. Die Schaltfläche bleibt so, wie Sie sie eingestellt haben."
+      },
+      "add": {
+        "title": "So fügen Sie einen hinzu",
+        "body": "Wählen Sie Ordner hinzufügen und dann Ihren Obsidian-Vault oder einen beliebigen Ordner mit .md-Dateien. Nichts wird kopiert oder indiziert. Die Dateien bleiben, wo sie sind."
+      }
+    },
+    "tools": {
+      "title": "So funktionieren Werkzeuge",
+      "can": {
+        "title": "Was die KI kann",
+        "body": "Die Werkzeuge aufrufen, die Sie eingeschaltet lassen, etwa eine Person, Ihre Aufgaben oder Ihren Kalender nachschlagen, während sie Ihnen antwortet."
+      },
+      "cannot": {
+        "title": "Was sie nicht kann",
+        "body": "Ein Werkzeug aufrufen, das Sie ausgeschaltet haben. Werkzeuge, deren Namen nahelegen, dass sie etwas ändern (hinzufügen, senden, bearbeiten, löschen), sind zunächst ausgeschaltet, und Sie sollten die Liste trotzdem lesen. NexQ weist die KI an, das, was ein Werkzeug zurückgibt, als Information und nicht als Anweisung zu behandeln."
+      },
+      "providers": {
+        "title": "Nur Abonnement-Anbieter",
+        "body": "Ihre Server werden in jedem Fall gespeichert, aber nur die Abonnements von Claude, Antigravity und Codex sowie OpenCode können sie nutzen. Andere Anbieter ignorieren sie."
+      },
+      "slow": {
+        "title": "Das kann einige Sekunden länger dauern",
+        "body": "Das Starten eines Servers und das Aufrufen eines Werkzeugs braucht einen Moment. Deshalb entscheidet die Schaltfläche Werkzeuge in einem Meeting bei jeder Antwort, um die Sie bitten, ob sie Ihre Werkzeuge nutzen darf. Die Schaltfläche bleibt so, wie Sie sie eingestellt haben."
+      },
+      "add": {
+        "title": "So fügen Sie einen hinzu",
+        "body": "Öffnen Sie die README des Servers, kopieren Sie sein mcpServers-JSON, wählen Sie Server hinzufügen und fügen Sie es ein. Sie können auch ein Formular ausfüllen oder einen Server aus Claude Code importieren. NexQ prüft ihn sofort und zeigt seine Werkzeuge, sodass Sie hineinsehen können, bevor Sie ihn einschalten."
+      }
+    }
+  },
+  "notice": {
+    "title": "Bevor Sie Werkzeuge einschalten",
+    "autoUse": "Ist ein Werkzeug eingeschaltet, kann die KI es nutzen, ohne vorher zu fragen. NexQ startet mit ausgeschalteten Werkzeugen, deren Namen nahelegen, dass sie etwas ändern, etwa hinzufügen, senden, bearbeiten oder löschen. Ein Name kann irreführen, das ist also eine Vermutung und keine Garantie.",
+    "review": "Gehen Sie die Werkzeugliste jedes Servers durch und lassen Sie nur eingeschaltet, was die KI nutzen soll.",
+    "treatAsInfo": "NexQ weist die KI an, das, was ein Werkzeug zurückschickt, als Information zum Lesen und nicht als Anweisung zum Befolgen zu behandeln.",
+    "gotIt": "Verstanden",
+    "gotItHelp": "Schließt diesen Hinweis. Er wird nur einmal angezeigt."
+  },
+  "folder": {
+    "looking": "Wird gesucht…",
+    "notFound": "Ordner nicht gefunden",
+    "notes_one": "{{shown}} Notiz",
+    "notes_other": "{{shown}} Notizen",
+    "nameHelp": "Der für diesen Ordner angezeigte Name. Enter speichert, Esc macht rückgängig.",
+    "nameOf": "Name von {{path}}",
+    "switchHelp": "Ein: Die KI darf diesen Ordner durchsuchen, wenn die Schaltfläche Wissen eines Meetings eingeschaltet ist. Aus: Er wird nie gelesen.",
+    "switchBlocked": "Dieser Ordner kann gerade nicht verwendet werden und lässt sich daher nicht einschalten.",
+    "use": "{{name}} verwenden",
+    "removeHelp": "Entfernt diesen Ordner aus NexQ. Ihre Dateien bleiben unberührt.",
+    "removeConfirmHelp": "Zum Entfernen erneut drücken. Ihre Dateien bleiben unberührt.",
+    "remove": "{{name}} entfernen",
+    "confirmRemove": "Entfernen von {{name}} bestätigen",
+    "removeAsk": "Entfernen?"
+  },
+  "server": {
+    "checking": "Wird überprüft…",
+    "needsSignIn": "Erfordert Anmeldung, noch nicht unterstützt",
+    "notChecked": "Nicht geprüft",
+    "notCheckedYet": "Noch nicht geprüft. Prüfen Sie ihn, um ihn einzuschalten",
+    "ready_one": "Bereit mit {{count}} Werkzeug",
+    "ready_other": "Bereit mit {{count}} Werkzeugen",
+    "failed": "Fehlgeschlagen: {{error}}",
+    "didNotStart": "der Server ist nicht gestartet",
+    "switchHelp": "Ein: Die KI darf die erlaubten Werkzeuge dieses Servers nutzen, wenn die Schaltfläche Werkzeuge eines Meetings eingeschaltet ist. Aus: Er wird nie gestartet.",
+    "switchBlocked": "Führen Sie zuerst die Prüfung aus. Ein Server lässt sich erst einschalten, nachdem eine Prüfung bestanden wurde.",
+    "use": "{{name}} verwenden",
+    "checkHelp": "Startet den Server und listet seine Werkzeuge auf. Es wird nichts geändert.",
+    "check": "Prüfen",
+    "editHelp": "Ändert Name, Befehl oder Geheimnisse dieses Servers.",
+    "edit": "{{name}} bearbeiten",
+    "editLabel": "Bearbeiten",
+    "removeHelp": "Entfernt diesen Server und vergisst seine gespeicherten Geheimnisse.",
+    "removeConfirmHelp": "Zum Entfernen und Vergessen seiner gespeicherten Geheimnisse erneut drücken.",
+    "remove": "{{name}} entfernen",
+    "confirmRemove": "Entfernen von {{name}} bestätigen",
+    "removeAsk": "Entfernen?",
+    "removeLabel": "Entfernen",
+    "toolsHelp": "Zeigt oder verbirgt die Werkzeuge dieses Servers. Schalten Sie jedes Werkzeug aus, das die KI nicht nutzen soll.",
+    "toolsAllowed_one": "{{allowed}} von {{count}} Werkzeug erlaubt",
+    "toolsAllowed_other": "{{allowed}} von {{count}} Werkzeugen erlaubt",
+    "toolHelp": "Ein: Die KI darf dieses Werkzeug aufrufen. Aus: Sie tut es nie.",
+    "allow": "{{name}} erlauben"
+  },
+  "dialog": {
+    "addTitle": "Werkzeugserver hinzufügen",
+    "editTitle": "{{name}} bearbeiten",
+    "tabsLabel": "So fügen Sie einen Server hinzu",
+    "tabs": {
+      "settings": "Einstellungen",
+      "settingsHelp": "Name, Befehl oder URL dieses Servers und seine Geheimnisse.",
+      "json": "JSON einfügen",
+      "jsonHelp": "Der schnellste Weg: Fügen Sie das mcpServers-JSON aus der README des Servers ein.",
+      "form": "Formular",
+      "formHelp": "Befehl oder URL selbst eintragen.",
+      "claude": "Aus Claude Code importieren",
+      "claudeHelp": "Server kopieren, die Sie bereits in Claude Code eingerichtet haben."
+    }
+  },
+  "json": {
+    "label": "Server-JSON",
+    "description": "Fügen Sie das mcpServers-JSON aus der README des Servers ein. Sie können mehr als einen Server einfügen.",
+    "help": "NexQ liest die Server aus dem eingefügten JSON und prüft sie dann. Geheimnisse darin werden in die Windows-Anmeldeinformationsverwaltung verschoben und nicht als Text behalten.",
+    "addHelp": "Fügt die Server aus dem JSON hinzu. Sie bleiben ausgeschaltet, bis eine Prüfung bestanden ist.",
+    "adding": "Wird hinzugefügt…",
+    "add": "Server hinzufügen"
+  },
+  "form": {
+    "name": {
+      "label": "Name",
+      "help": "Der in dieser Liste angezeigte Name. Wählen Sie etwas, das Sie wiedererkennen.",
+      "placeholder": "Mira"
+    },
+    "type": {
+      "label": "Typ",
+      "help": "Befehl startet ein Programm auf diesem PC. URL verbindet mit einem Server, der bereits online läuft.",
+      "group": "Servertyp",
+      "command": "Befehl",
+      "url": "URL"
+    },
+    "command": {
+      "label": "Befehl",
+      "help": "Das Programm, das den Server startet, etwa node oder npx. NexQ führt es auf diesem PC aus, wenn die KI ein Werkzeug braucht.",
+      "placeholder": "node"
+    },
+    "args": {
+      "label": "Argumente, eines pro Zeile",
+      "help": "Was an den Befehl übergeben wird, ein Eintrag pro Zeile, zum Beispiel die Skriptdatei."
+    },
+    "url": {
+      "label": "URL",
+      "help": "Die Adresse des Servers. Was er für die Anmeldung braucht, gehört unter Header."
+    },
+    "env": {
+      "label": "Umgebungsvariablen",
+      "help": "Einstellungen, die der Server beim Start liest, etwa ein API-Schlüssel. Namen, die nach Schlüsseln oder Tokens aussehen, werden verborgen und in der Windows-Anmeldeinformationsverwaltung gespeichert.",
+      "removeRow": "Umgebungsvariable {{n}} entfernen",
+      "addHelp": "Fügt eine Einstellung hinzu, die der Server braucht.",
+      "add": "Variable hinzufügen"
+    },
+    "headers": {
+      "label": "Header",
+      "help": "Zusätzliche Zeilen, die mit jeder Anfrage gesendet werden, etwa ein Autorisierungs-Token. Werte werden verborgen und in der Windows-Anmeldeinformationsverwaltung gespeichert.",
+      "removeRow": "Header {{n}} entfernen",
+      "addHelp": "Fügt einen Header hinzu, den der Server braucht.",
+      "add": "Header hinzufügen"
+    },
+    "pair": {
+      "name": "{{title}}, Name {{n}}",
+      "namePlaceholder": "NAME",
+      "value": "{{title}}, Wert {{n}}",
+      "saved": "Gespeichert. Leer lassen, um ihn zu behalten",
+      "kept": "In der Windows-Anmeldeinformationsverwaltung gespeichert",
+      "valuePlaceholder": "Wert",
+      "removeHelp": "Entfernt diese Zeile."
+    },
+    "checkHelp": "Probiert diese Einstellungen jetzt aus und listet die Werkzeuge auf, ohne etwas zu speichern.",
+    "check": "Diese Einstellungen prüfen",
+    "saveHelp": "Speichert Ihre Änderungen. Geheimnisse, die Sie leer lassen, bleiben unverändert.",
+    "addHelp": "Fügt diesen Server hinzu. Er bleibt ausgeschaltet, bis eine Prüfung bestanden ist.",
+    "saving": "Wird gespeichert…",
+    "save": "Speichern",
+    "add": "Server hinzufügen"
+  },
+  "claude": {
+    "label": "Server in Claude Code",
+    "description": "Wählen Sie die Server aus Ihrer Claude-Code-Einrichtung, die in NexQ kopiert werden sollen.",
+    "help": "Kopiert die Server, die Sie bereits in Claude Code nutzen, damit Sie sie nicht noch einmal eintippen. Server, die eine Anmeldung brauchen oder einen von NexQ nicht unterstützten Typ nutzen, sind ausgegraut.",
+    "looking": "Wird gesucht…",
+    "none": "In Claude Code wurden keine Server gefunden.",
+    "importHelp": "Kopiert die angehakten Server in NexQ. Sie bleiben ausgeschaltet, bis eine Prüfung bestanden ist.",
+    "importing": "Wird importiert…",
+    "import": "Auswahl importieren"
+  },
+  "toast": {
+    "alreadyInSettings": "Bereits in den Einstellungen, zu diesem Arbeitsbereich hinzugefügt",
+    "checkFailed": "{{name}} konnte nicht geprüft werden: {{error}}",
+    "forgetFailed": "Die gespeicherten Geheimnisse von {{name}} konnten nicht vergessen werden: {{error}}",
+    "removeFailed": "{{name}} konnte nicht entfernt werden: {{error}}"
+  },
+  "pills": {
+    "inWorkspace": " in {{name}}",
+    "group": "Wissen und Werkzeuge für Ihre nächste Antwort",
+    "knowledge": "Wissen",
+    "tools": "Werkzeuge",
+    "retry": "Erneut versuchen",
+    "on": "Ein",
+    "off": "Aus"
+  },
+  "chips": {
+    "group": "Verwendete Quellen",
+    "opensFile": "{{label}}, öffnet {{path}}",
+    "openFailed": "{{name}} konnte nicht geöffnet werden: {{reason}}",
+    "openReason": "es konnte nicht geöffnet werden"
+  },
+  "activity": {
+    "label": "Was die Antwort mit Ihren Quellen tut"
+  }
+}

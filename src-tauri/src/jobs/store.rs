@@ -121,6 +121,13 @@ pub fn is_local_provider(provider: Option<&str>) -> bool {
     matches!(provider, Some("whisper_cpp" | "sherpa_onnx" | "ort_streaming" | "parakeet_tdt"))
 }
 
+/// Engines that run on this PC while a meeting is live: the providers of jobs, and GigaAM, which only works
+/// live (a job can not use it: it is not an import or retranscribe provider, see `import::providers`). The
+/// speaker labeler asks this to know a live engine shares the PC with it.
+pub fn is_local_live_engine(provider: Option<&str>) -> bool {
+    is_local_provider(provider) || provider == Some("gigaam")
+}
+
 fn now() -> String {
     chrono::Utc::now().to_rfc3339()
 }
@@ -380,8 +387,29 @@ pub fn prune(conn: &Connection) -> rusqlite::Result<usize> {
 
 /// Why a queued job is not running yet, in a sentence for the list (None: it will start).
 pub fn waiting_reason(job: &Job, meeting_live: bool) -> Option<&'static str> {
-    (job.status == JobStatus::Queued && meeting_live && is_local_provider(job.provider.as_deref()))
-        .then_some("Waiting for your meeting to end")
+    (job.status == JobStatus::Queued && meeting_live && is_local_provider(job.provider.as_deref())).then_some(super::phase::WAITING_FOR_MEETING)
+}
+
+/// What the `error` column holds for a failure: the English text for an error without a code (and for every
+/// row written before errors had codes), else the error as JSON, so the window can translate it.
+pub fn encode_error(error: &crate::user_error::UserError) -> String {
+    if error.code.is_empty() {
+        error.message.clone()
+    } else {
+        serde_json::to_string(error).unwrap_or_else(|_| error.message.clone())
+    }
+}
+
+/// The error a row's `error` text stands for (see [`encode_error`]).
+pub fn decode_error(stored: &str) -> crate::user_error::UserError {
+    if stored.starts_with('{') {
+        if let Ok(error) = serde_json::from_str::<crate::user_error::UserError>(stored) {
+            if !error.code.is_empty() {
+                return error;
+            }
+        }
+    }
+    crate::user_error::UserError::raw(stored)
 }
 
 /// The job to run next: the oldest queued one that may run now. A job that uses a
@@ -405,6 +433,18 @@ mod tests {
 
     fn params_json() -> serde_json::Value {
         serde_json::json!({ "source_path": "C:/a.mp3" })
+    }
+
+    #[test]
+    fn gigaam_shares_the_pc_with_the_labeler_but_is_never_a_job_provider() {
+        assert!(is_local_live_engine(Some("gigaam")));
+        assert!(!is_local_provider(Some("gigaam")), "a job never waits on, or runs with, GigaAM");
+        for id in ["whisper_cpp", "sherpa_onnx", "ort_streaming", "parakeet_tdt"] {
+            assert!(is_local_live_engine(Some(id)) && is_local_provider(Some(id)), "{id}");
+        }
+        for id in [Some("deepgram"), Some("groq_whisper"), None] {
+            assert!(!is_local_live_engine(id), "{id:?}");
+        }
     }
 
     #[test]
@@ -539,7 +579,7 @@ mod tests {
 
         assert_eq!(next_runnable(&queued, false).unwrap().id, local.id, "oldest first when nothing is live");
         assert_eq!(next_runnable(&queued, true).unwrap().id, cloud.id, "the cloud job goes past the waiting local one");
-        assert_eq!(waiting_reason(&queued[0], true), Some("Waiting for your meeting to end"));
+        assert_eq!(waiting_reason(&queued[0], true), Some("job.waitingForMeeting"));
         assert_eq!(waiting_reason(&queued[1], true), None);
         assert_eq!(waiting_reason(&queued[0], false), None);
         assert!(next_runnable(&queued[..1], true).is_none(), "only a local job: nothing runs until the meeting ends");

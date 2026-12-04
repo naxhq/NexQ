@@ -3,12 +3,13 @@
 // Each sub-PRD fills its section. Stubs return placeholder data.
 // ============================================================================
 
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./invoke";
+import { codedText } from "./sourcesText";
 import type {
-  AutomaticModel, BriefSettings, BriefSheet, BriefState, NotetakerState, ChatCapabilities, DbIntegrityFinding, DbProblem, RetryOpenResult, ItemPref, ChatItemPrefValue, ChatMeetingPref, DeleteWorkspaceMode, ContextReport, ContextBudget, ContextDepth, IndexStatus, MeetingRecap, LibraryItem, MeetingScope, NoteText,
-  MemoryItem, MemorySettings, NoteDoc, NoteEdit, NotetakerSettings, PointProgress, PointSaid,
+  AutomaticModel, BriefSettings, BriefSheet, BriefState, NotetakerState, ChatCapabilities, DbIntegrityFinding, DbProblem, RetryOpenResult, ItemPref, ChatItemPrefValue, ChatMeetingPref, DeleteWorkspaceMode, ContextReport, ContextBudget, ContextDepth, IndexStatus, LibraryItem, MeetingScope, NoteText,
+  MemoryAutoFailure, MemoryItem, MemorySettings, NoteDoc, NoteEdit, NotetakerSettings, PointProgress, PointSaid,
   TalkingPoint, TalkingPointPatch, WorkspaceChat, WorkspaceChatPatch, WorkspaceDetail, WorkspaceInput, WorkspaceItemKind,
-  WorkspaceMeetingPage, WorkspaceMessage, WorkspacePatch, WorkspaceSummary, ExportFolderInfo, VocabularyUsage, RetentionConfig, RetentionTotals,
+  WorkspaceMeetingPage, WorkspaceMessage, WorkspacePatch, WorkspaceSummary, ExportFolderInfo, VocabularyUsage, KeytermMove, RetentionConfig, RetentionTotals,
   ImportProviderOption, JobView, MediaInfo, StartImportRequest,
   TranscriptVersion, TranscriptVersionLine, TranscriptLineEdit, TranscriptEditStatus, RetranscribeInfo, StartRetranscribeRequest,
   StatsReport, StatsLine, StatsPeriod,
@@ -26,7 +27,10 @@ import type {
   ThemAudioSource,
   ThemSourceStatus,
   MeetingPromptInfo,
+  CalendarStatus,
+  NextCalendarEvent,
   StealthSupport,
+  SpeakerModelStatus,
   LogInfo,
   AllActionConfigs,
   AudioDeviceList,
@@ -222,6 +226,16 @@ export async function setEchoCancellation(enabled: boolean): Promise<void> {
   return invoke("set_echo_cancellation", { enabled });
 }
 
+/** "Tell speakers apart on this PC": read by the backend when a meeting starts. */
+export async function setLocalDiarization(enabled: boolean): Promise<void> {
+  return invoke("set_local_diarization", { enabled });
+}
+
+/** The speaker model "Tell speakers apart on this PC" uses, and whether it is on this PC. */
+export async function getSpeakerModelStatus(): Promise<SpeakerModelStatus> {
+  return invoke<SpeakerModelStatus>("get_speaker_model_status");
+}
+
 /** Get current mute status for both sources. */
 export async function getMuteStatus(): Promise<{ you: boolean; them: boolean }> {
   const result = await invoke<string>("get_mute_status");
@@ -336,6 +350,7 @@ export async function generateAssist(
     ...(opts.images && opts.images.length > 0 ? { images: opts.images } : {}),
     ...(opts.selectedSegmentIds && opts.selectedSegmentIds.length > 0 ? { selectedSegmentIds: opts.selectedSegmentIds } : {}),
     ...(opts.background ? { background: true } : {}),
+    ...(opts.confirmPrivate ? { confirmPrivate: true } : {}),
   });
 }
 
@@ -458,6 +473,14 @@ export async function deleteMeeting(meetingId: string): Promise<void> {
 /** What a run with these settings would remove right now (a dry run, changes nothing). */
 export async function previewRetention(settings: RetentionConfig): Promise<RetentionTotals> {
   return invoke<RetentionTotals>("preview_retention", { settings });
+}
+
+/**
+ * "Keep out of AI": a private meeting is never sent to any model (chats, summaries, suggestions, the brief, other AI apps).
+ * Prefer `setMeetingAiPrivate` in `lib/meetingPrivacy`, which also updates the screens.
+ */
+export async function setMeetingAiPrivateIpc(meetingId: string, privateMeeting: boolean): Promise<void> {
+  return invoke("set_meeting_ai_private", { meetingId, private: privateMeeting });
 }
 
 /** Pins a meeting ("Keep"): the retention settings never remove or trim it. */
@@ -668,6 +691,18 @@ export async function setModelIdleMinutes(minutes: number): Promise<void> {
   return invoke("set_model_idle_minutes", { minutes });
 }
 
+/** Start on Login: registers (or removes) NexQ's start at Windows sign-in for this user. */
+export async function setLoginItem(enabled: boolean): Promise<void> {
+  return invoke("set_login_item", { enabled });
+}
+
+let launchedHiddenAnswer: Promise<boolean> | null = null;
+/** True when this run was started by the login item: the launcher stays hidden in the tray. Asked once. */
+export function launchedHidden(): Promise<boolean> {
+  launchedHiddenAnswer ??= invoke<boolean>("launched_hidden").catch(() => false);
+  return launchedHiddenAnswer;
+}
+
 // == IPC: Deepgram Config ==
 
 export async function updateDeepgramConfig(config: DeepgramConfig): Promise<void> {
@@ -690,6 +725,15 @@ export async function getVocabulary(workspaceId?: string | null): Promise<string
 /** Saves a list; the backend cleans it again and returns what it stored. Applies to the next meeting. */
 export async function setVocabulary(terms: string[], workspaceId?: string | null): Promise<string[]> {
   return invoke<string[]>("set_vocabulary", { workspaceId: workspaceId ?? null, terms });
+}
+
+/**
+ * 3.4.0, once: moves the saved Deepgram keyterms to the top of the global list. The backend reads and
+ * replaces the list in one transaction and rejects when it cannot read it (never an empty list written
+ * over the person's terms).
+ */
+export async function moveKeytermsToVocabulary(keyterms: string[]): Promise<KeytermMove> {
+  return invoke<KeytermMove>("move_keyterms_to_vocabulary", { keyterms });
 }
 
 /** What each provider takes of the terms a meeting in this workspace (none = the default one) would use. */
@@ -911,8 +955,8 @@ export async function translateText(text: string, targetLang: string, sourceLang
   return invoke<TranslationResult>("translate_text", { text, targetLang, sourceLang });
 }
 
-export async function translateSegments(segmentIds: string[], texts: string[], meetingId: string, targetLang: string, sourceLang?: string): Promise<void> {
-  return invoke("translate_segments", { segmentIds, texts, meetingId, targetLang, sourceLang });
+export async function translateSegments(segmentIds: string[], texts: string[], meetingId: string, targetLang: string, sourceLang?: string, confirmPrivate?: boolean): Promise<void> {
+  return invoke("translate_segments", { segmentIds, texts, meetingId, targetLang, sourceLang, ...(confirmPrivate ? { confirmPrivate: true } : {}) });
 }
 
 export async function translateBatch(meetingId: string, targetLang: string): Promise<{ total: number; alreadyDone: number; newlyTranslated: number }> {
@@ -1012,6 +1056,36 @@ export async function hasProxyPassword(): Promise<boolean> {
 /** Network: one request to a well-known HTTPS host through the setting in force. */
 export async function testProxyConnection(): Promise<ProxyTestResult> {
   return invoke<ProxyTestResult>("test_proxy_connection");
+}
+
+/** Calendar: the links added and when each was last read. A link is never returned, only its masked form. */
+export async function getCalendarStatus(): Promise<CalendarStatus> {
+  return invoke<CalendarStatus>("get_calendar_status");
+}
+
+/** Calendar: add a calendar from its secret link. The link is read first; a wrong one is refused with a sentence. */
+export async function addCalendarFeed(url: string): Promise<CalendarStatus> {
+  return invoke<CalendarStatus>("add_calendar_feed", { url });
+}
+
+/** Calendar: forget a calendar and its link. */
+export async function removeCalendarFeed(slot: number): Promise<CalendarStatus> {
+  return invoke<CalendarStatus>("remove_calendar_feed", { slot });
+}
+
+/** Calendar: read every calendar now. */
+export async function refreshCalendar(): Promise<CalendarStatus> {
+  return invoke<CalendarStatus>("refresh_calendar");
+}
+
+/** Calendar: the event running now or the first one in the next 24 hours. */
+export async function getNextCalendarEvent(): Promise<NextCalendarEvent | null> {
+  return invoke<NextCalendarEvent | null>("get_next_calendar_event");
+}
+
+/** Calendar: open an event's join link in the default browser. */
+export async function openCalendarJoin(eventId: string): Promise<void> {
+  return invoke("open_calendar_join", { eventId });
 }
 
 /** The call the meeting prompt is about, if one is in progress. */
@@ -1224,7 +1298,8 @@ export async function closePastMeetingSession(meetingId: string): Promise<void> 
 
 /** Whether a folder exists, how many notes it holds, and why it can't be a notes folder (`problem`). */
 export async function inspectNotesFolder(path: string): Promise<NotesFolderInfo> {
-  return invoke<NotesFolderInfo>("inspect_notes_folder", { path });
+  const info = await invoke<NotesFolderInfo>("inspect_notes_folder", { path });
+  return info?.problem_code ? { ...info, problem: codedText(info.problem_code, null, info.problem ?? "") } : info;
 }
 
 /**
@@ -1250,7 +1325,8 @@ export async function saveMcpServerForm(form: McpServerForm): Promise<McpServer>
 
 /** The user-scope MCP servers in Claude Code's config (read only when called). */
 export async function listClaudeCodeMcpServers(): Promise<ClaudeCodeMcpServer[]> {
-  return invoke<ClaudeCodeMcpServer[]>("list_claude_code_mcp_servers");
+  const servers = await invoke<ClaudeCodeMcpServer[]>("list_claude_code_mcp_servers");
+  return servers?.map((s) => (s.unsupported_code ? { ...s, unsupported: codedText(s.unsupported_code, s.unsupported_params, s.unsupported ?? "") } : s));
 }
 
 /** Copy the named Claude Code servers into NexQ (OAuth ones come back off, `needs_sign_in`). */
@@ -1390,8 +1466,16 @@ export async function askMeeting(
   question: string,
   requestId: string,
   sources?: SourceToggles,
+  /** The person said yes to sending a meeting kept out of AI (the window asked first). */
+  confirmPrivate?: boolean,
 ): Promise<void> {
-  return invoke("ask_meeting", { meetingId, question, requestId, ...(sources ? { sources } : {}) });
+  return invoke("ask_meeting", {
+    meetingId,
+    question,
+    requestId,
+    ...(sources ? { sources } : {}),
+    ...(confirmPrivate ? { confirmPrivate: true } : {}),
+  });
 }
 
 /** The meeting's saved "Ask this meeting" chat, oldest first. */
@@ -1468,7 +1552,7 @@ export async function revealLibraryFile(folderId: string, subPath: string): Prom
 }
 
 /** Deletes every meeting of a workspace in one call; what went and what did not. */
-export async function deleteWorkspaceMeetings(id: string): Promise<{ deleted: number; failed: Array<{ id: string; reason: string }> }> {
+export async function deleteWorkspaceMeetings(id: string): Promise<{ deleted: number; failed: Array<{ id: string; reason: string; code?: string; params?: Record<string, unknown> }> }> {
   return invoke("delete_workspace_meetings", { id });
 }
 export async function moveMeeting(meetingId: string, workspaceId: string): Promise<void> {
@@ -1485,16 +1569,6 @@ export async function listWorkspaceMeetings(
 /** Meetings filed in no workspace; `listWorkspaceMeetings("unfiled", ...)` lists them. */
 export async function countUnfiledMeetings(): Promise<number> {
   return invoke<number>("count_unfiled_meetings");
-}
-/** Try the failed recaps of a workspace again (it runs the way opening the workspace does). */
-export async function retryRecaps(workspaceId: string): Promise<void> {
-  return invoke("retry_recaps", { workspaceId });
-}
-export async function getMeetingRecap(meetingId: string): Promise<MeetingRecap | null> {
-  return invoke<MeetingRecap | null>("get_meeting_recap", { meetingId });
-}
-export async function deleteMeetingRecap(meetingId: string): Promise<void> {
-  return invoke("delete_meeting_recap", { meetingId });
 }
 export async function getMeetingScope(meetingId: string): Promise<MeetingScope> {
   return invoke<MeetingScope>("get_meeting_scope", { meetingId });
@@ -1571,6 +1645,13 @@ export async function getContextBudget(depth?: ContextDepth): Promise<ContextBud
 export async function getChatCapabilities(chatId: string): Promise<ChatCapabilities> {
   return invoke<ChatCapabilities>("get_chat_capabilities", { chatId });
 }
+/**
+ * What the first question of a workspace with no chat yet would carry: all its meetings, an empty question,
+ * the default model's window. The same report a chat's preview gives, with the real meeting cards (`why` says why).
+ */
+export async function previewWorkspaceContext(workspaceId: string, depth?: ContextDepth): Promise<ContextReport> {
+  return invoke<ContextReport>("preview_workspace_context", { workspaceId, depth });
+}
 /** The estimate shown before sending. */
 export async function previewChatContext(chatId: string, question?: string): Promise<ContextReport> {
   return invoke<ContextReport>("preview_chat_context", { chatId, question });
@@ -1620,8 +1701,9 @@ export async function notetakerStart(meetingId: string): Promise<void> {
 export async function notetakerStop(meetingId: string): Promise<void> {
   return invoke("notetaker_stop", { meetingId });
 }
-export async function notetakerUpdateNow(meetingId: string): Promise<void> {
-  return invoke("notetaker_update_now", { meetingId });
+export async function notetakerUpdateNow(meetingId: string, confirmPrivate?: boolean): Promise<void> {
+  // The yes is sent only after the window asked about a meeting kept out of AI.
+  return invoke("notetaker_update_now", { meetingId, ...(confirmPrivate ? { confirmPrivate: true } : {}) });
 }
 /** "Keep going": adds the same amount to the cap. */
 /** Pause the automatic runs (the meeting goes on). Rejects with the reason when it cannot. */
@@ -1648,8 +1730,8 @@ export async function notetakerDismissMoved(meetingId: string): Promise<void> {
 export async function briefDismissMoved(meetingId: string): Promise<void> {
   return invoke("brief_dismiss_moved", { meetingId });
 }
-export async function notetakerContinue(meetingId: string): Promise<void> {
-  return invoke("notetaker_continue", { meetingId });
+export async function notetakerContinue(meetingId: string, confirmPrivate?: boolean): Promise<void> {
+  return invoke("notetaker_continue", { meetingId, ...(confirmPrivate ? { confirmPrivate: true } : {}) });
 }
 /** The run's true state now (a reopened window reads this, then follows the events). */
 export async function getNotetakerState(meetingId: string): Promise<NotetakerState> {
@@ -1701,6 +1783,15 @@ export async function setMemorySettings(patch: Partial<MemorySettings>): Promise
   return invoke<MemorySettings>("set_memory_settings", { patch });
 }
 
+/** The last automatic suggestion run of this workspace that failed, or null (it worked since, or it was dismissed). */
+export async function getMemoryAutoFailure(workspaceId: string): Promise<MemoryAutoFailure | null> {
+  const f = await invoke<MemoryAutoFailure | null>("get_memory_auto_failure", { workspaceId });
+  return f && typeof f.reason === "string" && f.reason ? f : null;
+}
+export async function dismissMemoryAutoFailure(workspaceId: string): Promise<void> {
+  await invoke<void>("dismiss_memory_auto_failure", { workspaceId });
+}
+
 export async function listMemory(workspaceId: string): Promise<MemoryItem[]> {
   return invoke<MemoryItem[]>("list_memory", { workspaceId });
 }
@@ -1730,8 +1821,8 @@ export async function deleteMemory(id: string): Promise<void> {
   return invoke("delete_memory", { id });
 }
 /** One AI call proposing up to 8 items (status "suggested"); nothing is saved until resolved. */
-export async function suggestMemory(workspaceId: string, meetingId: string): Promise<MemoryItem[]> {
-  return invoke<MemoryItem[]>("suggest_memory", { workspaceId, meetingId });
+export async function suggestMemory(workspaceId: string, meetingId: string, confirmPrivate?: boolean): Promise<MemoryItem[]> {
+  return invoke<MemoryItem[]>("suggest_memory", { workspaceId, meetingId, ...(confirmPrivate ? { confirmPrivate: true } : {}) });
 }
 export async function resolveMemory(
   id: string,
@@ -1830,4 +1921,9 @@ export async function getMeetingStats(scope: string, period: StatsPeriod): Promi
 /** The quiet line on the home: this month's meetings, hours and open action items. */
 export async function getStatsLine(scope: string): Promise<StatsLine> {
   return invoke<StatsLine>("get_stats_line", { scope });
+}
+
+/** Tell the Rust side the UI language (tray menu and tooltip text). Returns the code now in effect. */
+export async function setUiLanguage(language: string): Promise<string> {
+  return invoke<string>("set_ui_language", { language });
 }

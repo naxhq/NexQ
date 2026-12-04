@@ -1,8 +1,12 @@
 import { useEffect, useRef } from "react";
 import { Pin, X } from "lucide-react";
 import type { AIResponse } from "../lib/types";
-import { getModeLabel } from "../lib/utils";
+import { pastActionName } from "../lib/actionNames";
+import { useAIActionsStore } from "../stores/aiActionsStore";
 import { formatAnswerTime, formatDuration, previewLine } from "./responseFormat";
+import { useT } from "../i18n";
+import { Tooltip } from "../ui";
+import { TruncatedText } from "../ui/TruncatedText";
 
 /**
  * Every answer of the meeting, newest first, sliding in over the response
@@ -23,6 +27,8 @@ export function ResponseHistoryList({
   onSelect: (id: string) => void;
   onClose: () => void;
 }) {
+  const t = useT("overlay");
+  const actions = useAIActionsStore((s) => s.configs.actions);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   // Focus the answer on screen (or the newest) when the list opens.
@@ -64,21 +70,23 @@ export function ResponseHistoryList({
     <div
       className="history-slide-enter absolute inset-0 z-10 flex flex-col rounded-lg bg-card/95 backdrop-blur-md"
       role="dialog"
-      aria-label="All answers"
+      aria-label={t("responseHistory.label")}
       onKeyDown={onKeyDown}
     >
       <div className="flex shrink-0 items-center justify-between px-1 pb-1.5">
         <span className="text-[0.6rem] font-medium uppercase tracking-widest text-muted-foreground/50">
-          All answers · {responses.length}
+          {t("responseHistory.title", { count: responses.length })}
         </span>
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded-md p-1 text-muted-foreground/60 transition-colors hover:bg-accent hover:text-foreground"
-          aria-label="Close answer history"
-        >
-          <X className="h-3 w-3" aria-hidden="true" />
-        </button>
+        <Tooltip content={t("responseHistory.close")}>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-md p-1 text-muted-foreground/60 transition-colors hover:bg-accent hover:text-foreground"
+            aria-label={t("responseHistory.close")}
+          >
+            <X className="h-3 w-3" aria-hidden="true" />
+          </button>
+        </Tooltip>
       </div>
       <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-0.5">
         {responses.map((r, idx) => {
@@ -99,15 +107,15 @@ export function ResponseHistoryList({
               >
                 <span className="flex items-center gap-2">
                   <span className={`text-meta font-semibold ${selected ? "text-primary" : "text-foreground/80"}`}>
-                    {getModeLabel(r.mode)}
+                    {pastActionName(actions, r.mode, t)}
                   </span>
-                  {pinnedIds.has(r.id) && <Pin className="h-2.5 w-2.5 text-warning/70" aria-label="Pinned" />}
+                  {pinnedIds.has(r.id) && <Pin className="h-2.5 w-2.5 text-warning/70" aria-label={t("responseHistory.pinned")} />}
                   <span className="ml-auto shrink-0 font-mono text-meta tabular-nums text-muted-foreground/50">
                     {formatAnswerTime(r.timestamp, meetingStart)}
                     {timing ? ` · ${formatDuration(timing)}` : ""}
                   </span>
                 </span>
-                <span className="mt-0.5 block truncate text-xs text-muted-foreground/70">{previewLine(r.content)}</span>
+                <TruncatedText text={previewLine(r.content)} className="mt-0.5 block text-xs text-muted-foreground/70" />
               </button>
             </li>
           );

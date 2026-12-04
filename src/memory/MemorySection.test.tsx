@@ -268,6 +268,40 @@ describe("MemorySection", () => {
     await emit("memory_changed", { workspace_id: "acme" });
     await waitFor(() => expect(b.called("list_memory").length).toBeGreaterThan(before));
   });
+
+  it("says why the last automatic suggestions failed, with the meeting's name, and lets it be dismissed", async () => {
+    let failure: unknown = { meeting_id: "hp", reason: "The provider said no", at: "2026-12-04T10:00:00Z" };
+    const b = mockBackend({
+      list_memory: [],
+      get_memory_auto_failure: () => failure,
+      dismiss_memory_auto_failure: () => {
+        failure = null;
+        return null;
+      },
+    });
+    render(<MemorySection workspaceId="acme" />);
+    const note = await screen.findByRole("status", { name: "the failed automatic suggestions" });
+    expect(note).toHaveTextContent("Automatic suggestions after Hiring panel did not work");
+    expect(note).toHaveTextContent("The provider said no");
+    expect(within(note).getByRole("button", { name: "About the failed automatic suggestions" })).toBeInTheDocument();
+    await userEvent.click(within(note).getByRole("button", { name: "Dismiss" }));
+    await waitFor(() => expect(b.called("dismiss_memory_auto_failure")).toHaveLength(1));
+    expect(b.called("dismiss_memory_auto_failure")[0]?.args).toMatchObject({ workspaceId: "acme" });
+    expect(screen.queryByRole("status", { name: "the failed automatic suggestions" })).toBeNull();
+  });
+
+  it("shows no note when the last automatic run worked, and refreshes it when memory changes", async () => {
+    let failure: unknown = null;
+    mockBackend({ list_memory: [], get_memory_auto_failure: () => failure });
+    render(<MemorySection workspaceId="acme" />);
+    await screen.findByText("Memory");
+    expect(screen.queryByRole("status", { name: "the failed automatic suggestions" })).toBeNull();
+    failure = { meeting_id: "gone", reason: "No model set", at: "2026-12-04T10:00:00Z" };
+    const { emit } = await import("@tauri-apps/api/event");
+    await emit("memory_changed", { workspace_id: "acme" });
+    // a meeting that is not among the recent ones is named generically
+    expect(await screen.findByText("Automatic suggestions after the meeting did not work")).toBeInTheDocument();
+  });
 });
 
 describe("Suggest from this meeting", () => {
@@ -280,6 +314,44 @@ describe("Suggest from this meeting", () => {
     await userEvent.click(screen.getByRole("button", { name: "Suggest from this meeting" }));
     await waitFor(() => expect(b.called("suggest_memory")[0]?.args).toMatchObject({ workspaceId: "acme", meetingId: "hp" }));
     await waitFor(() => expect(useMemoryStore.getState().suggest.acme).toMatchObject({ status: "done", count: 2 }));
+  });
+
+  it("explains both buttons on hover", async () => {
+    mockBackend({ suggest_memory: [], list_memory: [] });
+    render(<SuggestFromMeeting meetingId="hp" workspaceId="acme" />);
+    await userEvent.hover(screen.getByRole("button", { name: "Suggest from this meeting" }));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/suggests facts to remember in this workspace.*NexQ asks first/);
+    await userEvent.unhover(screen.getByRole("button", { name: "Suggest from this meeting" }));
+    await userEvent.hover(screen.getByRole("button", { name: /Model for suggestions/ }));
+    await waitFor(() => expect(screen.getByRole("tooltip")).toHaveTextContent(/Choose the AI model that reads meetings for memory suggestions/));
+  });
+
+  it("for a meeting kept out of AI asks first, and sends the yes with the request", async () => {
+    const b = mockBackend({ suggest_memory: [], list_memory: [] });
+    render(<SuggestFromMeeting meetingId="hp" workspaceId="acme" aiPrivate />);
+    await userEvent.click(screen.getByRole("button", { name: "Suggest from this meeting" }));
+    const ask = await screen.findByRole("alertdialog");
+    expect(ask).toHaveTextContent("Send this private meeting to AI?");
+    expect(b.called("suggest_memory")).toHaveLength(0);
+    await userEvent.click(within(ask).getByRole("button", { name: "Send this once" }));
+    await waitFor(() => expect(b.called("suggest_memory")[0]?.args).toMatchObject({ workspaceId: "acme", meetingId: "hp", confirmPrivate: true }));
+  });
+
+  it("for a meeting kept out of AI sends nothing on a no", async () => {
+    const b = mockBackend({ suggest_memory: [], list_memory: [] });
+    render(<SuggestFromMeeting meetingId="hp" workspaceId="acme" aiPrivate />);
+    await userEvent.click(screen.getByRole("button", { name: "Suggest from this meeting" }));
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+    expect(b.called("suggest_memory")).toHaveLength(0);
+  });
+
+  it("asks nothing for a meeting that is not private, and sends no yes", async () => {
+    const b = mockBackend({ suggest_memory: [], list_memory: [] });
+    render(<SuggestFromMeeting meetingId="hp" workspaceId="acme" />);
+    await userEvent.click(screen.getByRole("button", { name: "Suggest from this meeting" }));
+    await waitFor(() => expect(b.called("suggest_memory")).toHaveLength(1));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(b.called("suggest_memory")[0]?.args).not.toHaveProperty("confirmPrivate");
   });
 
   it("records a failure with its reason", async () => {

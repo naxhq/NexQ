@@ -1,5 +1,6 @@
 // Pure helpers for the AI Call Log: per-entry timing/tokens and the stats row.
 
+import i18n from "../i18n";
 import { formatTokens } from "../lib/agentUsage";
 import type { LogEntry, StreamUsage } from "../lib/types";
 import { CLI_AGENTS, isCliAgent } from "../lib/cliAgents";
@@ -14,12 +15,16 @@ export function formatRequestCost(usd: number): string {
 export function formatActualUsage(u: StreamUsage): string {
   const prompt = u.input_tokens + u.cache_read_tokens + u.cache_write_tokens;
   const cache = [
-    u.cache_read_tokens > 0 && `${formatTokens(u.cache_read_tokens)} cached`,
-    u.cache_write_tokens > 0 && `${formatTokens(u.cache_write_tokens)} written`,
+    u.cache_read_tokens > 0 && i18n.t("calllog:usage.cached", { tokens: formatTokens(u.cache_read_tokens) }),
+    u.cache_write_tokens > 0 && i18n.t("calllog:usage.written", { tokens: formatTokens(u.cache_write_tokens) }),
   ].filter(Boolean);
   const parts = [
-    `${formatTokens(prompt)} in${cache.length ? ` (${cache.join(" · ")})` : ""}`,
-    `${formatTokens(u.output_tokens)} out${u.thinking_tokens > 0 ? ` (${formatTokens(u.thinking_tokens)} thinking)` : ""}`,
+    cache.length
+      ? i18n.t("calllog:usage.inCached", { tokens: formatTokens(prompt), cache: cache.join(" · ") })
+      : i18n.t("calllog:usage.in", { tokens: formatTokens(prompt) }),
+    u.thinking_tokens > 0
+      ? i18n.t("calllog:usage.outThinking", { tokens: formatTokens(u.output_tokens), thinking: formatTokens(u.thinking_tokens) })
+      : i18n.t("calllog:usage.out", { tokens: formatTokens(u.output_tokens) }),
   ];
   if (u.cost_usd != null) parts.push(`≈${formatRequestCost(u.cost_usd)}`);
   return parts.join(" · ");

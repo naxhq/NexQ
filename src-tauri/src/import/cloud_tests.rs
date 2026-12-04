@@ -111,20 +111,20 @@ async fn deepgram_gets_the_file_with_the_key_and_gives_back_the_speakers() {
 async fn deepgram_refusals_say_what_to_do() {
     let bad_key = serve(|_, _| Reply::json(401, r#"{"err_code":"INVALID_AUTH"}"#)).await;
     let err = deepgram(&crate::net::client(), &dg(&bad_key.base), vec![0; 100], &no_stop, &|_| {}).await.unwrap_err();
-    assert_eq!(err, JobError::Failed("Deepgram did not accept the API key. Check it in Settings.".into()));
+    assert_eq!(err, JobError::Failed(UserError::new("import.serviceKeyRejected").with("service", "Deepgram")));
     let broke = serve(|_, _| Reply::json(402, "{}")).await;
     let JobError::Failed(m) = deepgram(&crate::net::client(), &dg(&broke.base), vec![0; 100], &no_stop, &|_| {}).await.unwrap_err() else { panic!() };
-    assert!(m.contains("no credit"), "{m}");
+    assert!(m.message.contains("no credit"), "{m}");
     let odd = serve(|_, _| Reply::json(400, r#"{"err_msg":"Corrupt audio"}"#)).await;
     let JobError::Failed(m) = deepgram(&crate::net::client(), &dg(&odd.base), vec![0; 100], &no_stop, &|_| {}).await.unwrap_err() else { panic!() };
-    assert!(m.contains("400") && m.contains("Corrupt audio"), "{m}");
+    assert!(m.message.contains("400") && m.message.contains("Corrupt audio"), "{m}");
 }
 
 #[tokio::test]
 async fn an_unreachable_provider_is_named() {
     let err = deepgram(&crate::net::client(), &dg("http://127.0.0.1:1"), vec![0; 10], &no_stop, &|_| {}).await.unwrap_err();
     let JobError::Failed(m) = err else { panic!() };
-    assert!(m.starts_with("Could not reach Deepgram"), "{m}");
+    assert!(m.message.starts_with("Could not reach Deepgram"), "{m}");
 }
 
 #[test]
@@ -200,7 +200,7 @@ async fn a_service_that_keeps_failing_gives_up_with_a_reason() {
     let mock = serve(|_, _| Reply::json(503, "down")).await;
     let err = whisper(&crate::net::client(), &whisper_req(&mock.base), &tone(5.0, 4000.0), UPLOAD_LIMIT_BYTES, &no_stop, &|_| {}).await.unwrap_err();
     let JobError::Failed(m) = err else { panic!() };
-    assert!(m.starts_with("Groq had a problem on its side"), "{m}");
+    assert!(m.message.starts_with("Groq had a problem on its side"), "{m}");
     assert_eq!(mock.count(), 4, "one try and three retries");
 }
 
@@ -208,7 +208,7 @@ async fn a_service_that_keeps_failing_gives_up_with_a_reason() {
 async fn a_refused_key_stops_at_once() {
     let mock = serve(|_, _| Reply::json(401, r#"{"error":{"message":"Invalid API Key"}}"#)).await;
     let err = whisper(&crate::net::client(), &whisper_req(&mock.base), &tone(5.0, 4000.0), UPLOAD_LIMIT_BYTES, &no_stop, &|_| {}).await.unwrap_err();
-    assert_eq!(err, JobError::Failed("Groq did not accept the API key. Check it in Settings.".into()));
+    assert_eq!(err, JobError::Failed(UserError::new("import.serviceKeyRejected").with("service", "Groq")));
     assert_eq!(mock.count(), 1);
 }
 

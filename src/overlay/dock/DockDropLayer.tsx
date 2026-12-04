@@ -1,6 +1,7 @@
 import type { RefObject } from "react";
 import type { Geometry } from "./layoutGeometry";
 import { rectStyle } from "./dockShared";
+import { useT } from "../../i18n";
 
 export interface DropRefs {
   preview: RefObject<HTMLDivElement>;
@@ -18,6 +19,7 @@ export interface DropRefs {
  * and worded imperatively, only when the target changes.
  */
 export function DockDropLayer({ refs, geo }: { refs: DropRefs; geo: Geometry }) {
+  const t = useT("overlay");
   return (
     <div className="nq-dock-layer" aria-hidden="true" data-dock-layer="drop">
       {geo.stacks
@@ -43,9 +45,9 @@ export function DockDropLayer({ refs, geo }: { refs: DropRefs; geo: Geometry }) 
         <div ref={refs.ghostDo} dir="auto" className="nq-dock-ghost-do" />
       </div>
       <div className="nq-dock-note">
-        <span>Drop on a highlighted area to rearrange.</span>
+        <span>{t("dock.dropNote")}</span>
         <kbd>Esc</kbd>
-        <span>cancels.</span>
+        <span>{t("dock.dropNoteCancels")}</span>
       </div>
     </div>
   );

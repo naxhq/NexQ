@@ -1,5 +1,6 @@
 // What went wrong with an answer, in words that say what to do. The raw text is always kept (shown under it).
 
+import i18n from "../../i18n";
 import type { WorkspaceChatErrorKind } from "../../lib/types";
 
 export type ChatErrorKind = "auth" | "model" | "limit" | "window" | "offline" | "busy" | "preempted" | "other";
@@ -22,17 +23,6 @@ const RULES: Array<[RegExp, ChatErrorKind]> = [
   [/econnrefused|connect|timed? ?out|network|unreachable|not running|dns|offline|refused/i, "offline"],
   [/another request|one at a time|already running|busy/i, "busy"],
 ];
-
-const TITLES: Record<ChatErrorKind, string> = {
-  auth: "The provider didn't accept your sign-in",
-  model: "This model isn't available",
-  limit: "The provider is limiting requests",
-  window: "The question and its material don't fit this model",
-  offline: "Couldn't reach the model",
-  busy: "Another answer is still running",
-  preempted: "A live answer took priority",
-  other: "The answer failed",
-};
 
 const FIXES: Record<ChatErrorKind, ChatFix[]> = {
   auth: ["settings", "model"],
@@ -57,5 +47,5 @@ const WIRE: Partial<Record<WorkspaceChatErrorKind, ChatErrorKind>> = {
 export function classifyChatError(raw: string, wire?: WorkspaceChatErrorKind | null): ChatErrorInfo {
   const detail = (raw || "").trim();
   const kind = (wire && WIRE[wire]) || RULES.find(([re]) => re.test(detail))?.[1] || "other";
-  return { kind, title: TITLES[kind], detail: detail || "No details were given.", fixes: FIXES[kind] };
+  return { kind, title: i18n.t(`chat:errors.title.${kind}`), detail: detail || i18n.t("chat:errors.noDetails"), fixes: FIXES[kind] };
 }

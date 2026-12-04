@@ -1,0 +1,23 @@
+{
+  "feeds": [
+    {
+      "error": null,
+      "error_code": null,
+      "error_params": null,
+      "events": 12,
+      "last_updated": "2026-12-01T10:42:00+00:00",
+      "masked": "calendar.google.com/…cdef",
+      "slot": 0
+    },
+    {
+      "error": "Couldn't reach the calendar",
+      "error_code": null,
+      "error_params": null,
+      "events": 0,
+      "last_updated": null,
+      "masked": "outlook.office365.com",
+      "slot": 2
+    }
+  ],
+  "max_feeds": 5
+}

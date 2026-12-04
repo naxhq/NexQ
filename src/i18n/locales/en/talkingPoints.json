@@ -1,0 +1,314 @@
+{
+  "words_one": "{{count}} word",
+  "words_other": "{{count}} words",
+  "actions": {
+    "cancel": "Cancel",
+    "tryAgain": "Try again"
+  },
+  "dialog": {
+    "title": "Talking points",
+    "close": "Close"
+  },
+  "editor": {
+    "loading": "Loading talking points",
+    "loadFailed": "Talking points did not load",
+    "importMarkdown": "Import Markdown",
+    "allNotes": "All notes",
+    "newNote": "New note",
+    "searchNotes": "Search notes",
+    "sortNotes": "Sort notes",
+    "sortButton": "Sort notes: {{sort}}",
+    "noMatch": "No note matches \"{{query}}\".",
+    "emptyTitle": "Write your first talking points",
+    "emptyBody": "What you want to say, in front of you during a call.",
+    "writeNote": "Write a note",
+    "copyTitle": "Copy to another workspace",
+    "copyDescription": "A copy of \"{{title}}\" is added to the workspace you choose. The original stays here.",
+    "copyNote": "Copy note",
+    "noOtherWorkspace": "There is no other workspace yet.",
+    "workspace": "Workspace",
+    "chooseWorkspace": "Choose a workspace"
+  },
+  "delete": {
+    "title": "Delete \"{{title}}\"?",
+    "titleFallback": "Delete note",
+    "body": "This removes the note from the workspace. Meetings that used it keep what they saved.",
+    "confirm": "Delete note"
+  },
+  "sort": {
+    "menu": {
+      "manual": "Manual order (drag)",
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "edited": "Recently edited",
+      "az": "A to Z"
+    },
+    "short": {
+      "manual": "Manual order",
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "edited": "Recently edited",
+      "az": "A to Z"
+    }
+  },
+  "list": {
+    "notes": "Notes",
+    "movedTo": "{{title}} moved to position {{position}} of {{total}}",
+    "duplicate": "Duplicate",
+    "copyToWorkspace": "Copy to another workspace",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "delete": "Delete",
+    "reorder": "Reorder {{title}}. Press the up or down arrow, or drag.",
+    "actionsFor": "Actions for {{title}}",
+    "aiContext": "AI context",
+    "reorderName": "Reorder"
+  },
+  "pane": {
+    "editing": "Editing {{title}}",
+    "titleField": "Note title",
+    "untitledPlaceholder": "Untitled note",
+    "useAsContext": "Use as AI context",
+    "contextInfoLabel": "using this note as AI context",
+    "contextInfo": "Live answers and the workspace chat can draw on this note.",
+    "moreMenu": "More for this note",
+    "exportMarkdown": "Export as Markdown",
+    "copyMarkdown": "Copy Markdown",
+    "copied": "Copied",
+    "body": "Note body",
+    "textOf": "Text of {{title}}",
+    "opening": "Opening the editor"
+  },
+  "save": {
+    "saving": "Saving…",
+    "unsaved": "Unsaved changes",
+    "saved": "Saved",
+    "failed": "Not saved. It keeps trying.",
+    "failedWith": "Not saved: {{error}}. It keeps trying.",
+    "failedShort": "Not saved",
+    "needsLook": "Needs a look",
+    "tryNow": "Try now"
+  },
+  "conflict": {
+    "changed": "Changed in another window.",
+    "keepMine": "Keep mine",
+    "useTheirs": "Use theirs",
+    "seeBoth": "See both",
+    "theirVersion": "Their version",
+    "loadingTheirs": "Loading their version",
+    "empty": "(empty)",
+    "promptBody": "The note was changed in another window since you started this edit. Nothing was overwritten."
+  },
+  "import": {
+    "title": "Import Markdown",
+    "description": "Paste Markdown or choose a file. Headings, lists, bold and italic are kept; links become text and images are left out.",
+    "chooseFile": "Choose a file",
+    "fileHint": "Markdown or plain text",
+    "fileLabel": "Markdown file",
+    "textLabel": "Markdown to import",
+    "placeholder": "# Opening\n\n- What I want them to remember\n- The one number that matters",
+    "willImport_one": "{{count}} word will be imported.",
+    "willImport_other": "{{count}} words will be imported.",
+    "nothing": "Nothing to import yet.",
+    "submit": "Import as a new note",
+    "tooLarge": "That file is larger than 2 MB. Notes are meant to be read aloud, so keep them shorter.",
+    "unreadable": "That file could not be read.",
+    "fallbackTitle": "Imported note",
+    "failed": "Could not import."
+  },
+  "section": {
+    "title": "Talking points",
+    "info": "Notes you want in front of you during a call, and for answers to draw on when you turn on Use as AI context.",
+    "infoLabel": "talking points",
+    "newNote": "New note",
+    "loadFailed": "Talking points did not load: {{error}}",
+    "none": "No notes yet.",
+    "notes": "Notes",
+    "noun": "notes",
+    "kind": "Note",
+    "open": "Open",
+    "useAsContext": "Use as AI context",
+    "duplicate": "Duplicate",
+    "delete": "Delete",
+    "actionsFor": "Actions for {{title}}",
+    "aiContext": "AI context"
+  },
+  "toolbar": {
+    "label": "Text formatting",
+    "bold": "Bold",
+    "italic": "Italic",
+    "underline": "Underline",
+    "heading1": "Heading 1",
+    "heading2": "Heading 2",
+    "heading3": "Heading 3",
+    "bulletList": "Bullet list",
+    "numberedList": "Numbered list",
+    "colour": "Colour",
+    "colourGroup": "Text colour",
+    "clear": "Clear",
+    "size": "Size",
+    "sizeGroup": "Text size",
+    "undo": "Undo",
+    "redo": "Redo",
+    "colours": {
+      "blue": "Blue",
+      "green": "Green",
+      "amber": "Amber",
+      "red": "Red",
+      "violet": "Violet",
+      "quiet": "Quiet"
+    },
+    "sizes": {
+      "small": "Small",
+      "normal": "Normal",
+      "large": "Large",
+      "xlarge": "Extra large"
+    }
+  },
+  "richEditor": {
+    "placeholder": "Write what you want to say",
+    "counts_one": "{{count}} word, about {{time}} to say",
+    "counts_other": "{{count}} words, about {{time}} to say"
+  },
+  "time": {
+    "seconds": "{{n}} s",
+    "minutes": "{{n}} min",
+    "hours": "{{h}} h",
+    "hoursMinutes": "{{h}} h {{m}} min"
+  },
+  "panelEmpty": {
+    "loading": "Loading your notes",
+    "loadFailed": "Your notes did not load",
+    "title": "Write your first talking points",
+    "body": "Keep what you want to say in front of you. NexQ can follow your voice and tick off what you have covered.",
+    "write": "Write a note"
+  },
+  "promptEditor": {
+    "edit": "Edit {{title}}",
+    "onlyThisMeeting": "Only this meeting",
+    "saveToWorkspace": "Save to workspace",
+    "couldNotSave": "Could not save",
+    "couldNotSaveDot": "Could not save."
+  },
+  "reader": {
+    "howMoves": "How the note moves",
+    "manual": "Manual",
+    "auto": "Auto",
+    "voice": "My voice",
+    "followVoice": "Follow my voice",
+    "followVoiceUnavailable": "Follow my voice, unavailable. {{message}}",
+    "pause": "Pause",
+    "play": "Play",
+    "pauseAuto": "Pause auto-scroll",
+    "startAuto": "Start auto-scroll",
+    "wpm": "{{wpm}} words a minute",
+    "following": "Following you",
+    "unsure": "Listening",
+    "lost": "Lost your place. Scroll to show me.",
+    "paused": "Waiting for you"
+  },
+  "offers": {
+    "goTo": "Go to: {{text}}",
+    "back": "Back to where I was",
+    "resume": "Resume",
+    "nextPoint": "next point"
+  },
+  "settings": {
+    "textSize": "Text size",
+    "decreaseTextSize": "Decrease text size",
+    "increaseTextSize": "Increase text size",
+    "pixels": "{{n}} pixels",
+    "lineSpacing": "Line spacing",
+    "decreaseLineSpacing": "Decrease line spacing",
+    "increaseLineSpacing": "Increase line spacing",
+    "timesTextSize": "{{n}} times the text size",
+    "speed": "Speed",
+    "decreaseSpeed": "Decrease speed",
+    "increaseSpeed": "Increase speed",
+    "wpmValue": "{{n}} words a minute",
+    "speedNote": "Speed is words a minute, used by auto-scroll.",
+    "tickSaid": "Tick what I have said",
+    "tickSaidDefault": "Lines settle back as you say them. Click a tick to change it.",
+    "suggest": "Suggest where I am",
+    "suggestHint": "When you wander to another point, offer a jump instead of moving on its own.",
+    "textStyle": "Text style",
+    "textStyleHint": "How lines look as you go: what is left, what you passed, what you said."
+  },
+  "textStyle": {
+    "selected": "Selected",
+    "card": "{{name}}. {{blurb}}",
+    "classic": {
+      "name": "Classic",
+      "blurb": "Lines fade as you pass them"
+    },
+    "checked": {
+      "name": "Checked off",
+      "blurb": "What you said is struck through in green"
+    },
+    "highlight": {
+      "name": "Highlight",
+      "blurb": "A soft mark on the line you are on"
+    },
+    "focus": {
+      "name": "Focus",
+      "blurb": "The current line stands out, the rest recedes"
+    },
+    "contrast": {
+      "name": "High contrast",
+      "blurb": "Full strength everywhere, marked by lines"
+    },
+    "preview": {
+      "line1": "Open with the news",
+      "line2": "Revenue is up 12%",
+      "line3": "Churn fell to 2%",
+      "line4": "Ask for the budget"
+    }
+  },
+  "switcher": {
+    "find": "Find a note",
+    "notes": "Notes",
+    "noMatch": "No note matches that."
+  },
+  "language": {
+    "names": {
+      "en": "English",
+      "fr": "French",
+      "es": "Spanish",
+      "pt": "Portuguese",
+      "de": "German",
+      "ar": "Arabic",
+      "ja": "Japanese",
+      "zh": "Chinese",
+      "ko": "Korean",
+      "other": "this language"
+    },
+    "rephrased": "Ticks often miss rephrased lines in {{name}}.",
+    "missed": "Ticks may be missed in {{name}}."
+  },
+  "voice": {
+    "inPerson": "In an in-person meeting only the room is transcribed, so your own voice is not separate.",
+    "muted": "Your microphone is muted. Unmute it to follow your voice.",
+    "noEngine": "Your side has no speech engine. Choose one in Settings > STT Providers."
+  },
+  "doc": {
+    "saidIt": "Said it: {{text}}",
+    "saidItVoice": "Said it: {{text}}, heard by voice",
+    "emptyLine": "empty line",
+    "tickName": "Said it"
+  },
+  "help": {
+    "importMarkdown": "Turns a Markdown file or pasted text into a new note.",
+    "reorder": "Drag to move this note, or use the up and down arrows. The order only applies to the manual sort.",
+    "rowActions": "Duplicate, copy to another workspace, move or delete this note.",
+    "moreMenu": "Export this note as Markdown or copy it to the clipboard.",
+    "pause": "Stops the note from scrolling by itself.",
+    "play": "Scrolls the note by itself, at the speed set in the reading settings.",
+    "tick": "Marks this line as said or not said. A tick set from your voice can be undone here."
+  },
+  "store": {
+    "noteVanished": "That note was deleted in another window.",
+    "couldNotSave": "Could not save",
+    "changedElsewhere": "Changed in another window",
+    "deletedElsewhere": "This note was deleted in another window"
+  }
+}

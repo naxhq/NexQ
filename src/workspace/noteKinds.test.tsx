@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
-import { InfoTip } from "../ui";
+import { HelpTip } from "../ui";
 import { deriveNoteTitle } from "./addMaterial";
 import { KIND_LOOK, libraryKindOf } from "./libraryKinds";
 import { item } from "./testUtils";
@@ -40,7 +40,7 @@ describe("a title for pasted text", () => {
 describe("the info button", () => {
   it("opens on keyboard focus, closes on Escape, and is a named button (no title attribute)", async () => {
     render(
-      <InfoTip label="About the thing">Long explanation of the thing.</InfoTip>,
+      <HelpTip label="the thing">Long explanation of the thing.</HelpTip>,
     );
     const btn = screen.getByRole("button", { name: "About the thing" });
     expect(btn).not.toHaveAttribute("title");

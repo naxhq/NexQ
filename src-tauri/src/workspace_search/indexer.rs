@@ -274,14 +274,14 @@ fn index_meeting_row(conn: &mut Connection, m: &MeetingRow) -> Result<Outcome, S
     let e = |x: rusqlite::Error| x.to_string();
     let (count, len) = meeting_sig(conn, &m.id).map_err(e)?;
     let existing = store::get_source(conn, PassageKind::Transcript, &m.id, "").map_err(e)?;
-    let sig_same = existing.as_ref().map_or(false, |s| s.status == "ok" && s.mtime == count && s.size == len);
+    let sig_same = existing.as_ref().is_some_and(|s| s.status == "ok" && s.mtime == count && s.size == len);
     let mut outcome = Outcome::Unchanged;
     let mut loaded: Option<Vec<SegmentInput>> = None;
     if !sig_same {
         let segs = load_segments(conn, &m.id, parse_ms(&m.start_time)).map_err(e)?;
         let hash = segments_hash(&segs);
         let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate).map_err(e)?;
-        if existing.as_ref().map_or(false, |s| s.status == "ok" && s.content_hash == hash) {
+        if existing.as_ref().is_some_and(|s| s.status == "ok" && s.content_hash == hash) {
             store::upsert_source(&tx, PassageKind::Transcript, &m.id, "", &hash, count, len, "ok", None).map_err(e)?;
         } else {
             let total_ms = m.duration_s.map(|d| d * 1000);
@@ -300,7 +300,7 @@ fn index_meeting_row(conn: &mut Connection, m: &MeetingRow) -> Result<Outcome, S
     if !card_is_current(conn, &m.id, &key).map_err(e)? {
         let segs = match loaded {
             Some(s) => s,
-            None if m.summary.as_deref().map_or(true, |s| s.trim().is_empty()) => {
+            None if m.summary.as_deref().is_none_or(|s| s.trim().is_empty()) => {
                 load_segments(conn, &m.id, parse_ms(&m.start_time)).map_err(e)?
             }
             None => Vec::new(),
@@ -319,6 +319,53 @@ fn index_meeting_row(conn: &mut Connection, m: &MeetingRow) -> Result<Outcome, S
         put_card(conn, &card).map_err(e)?;
     }
     Ok(outcome)
+}
+
+/// Gives every one of these meetings a card (its summary, else the extract of its transcript) when it has
+/// none. The indexer makes cards as it indexes, but a meeting whose transcript could not be indexed yet, or
+/// whose card an upgrade dropped (3.4.0 removed the AI recaps), would otherwise reach the chat with only its
+/// title. A card that is there is left alone (the pass keeps it current). Returns how many were made.
+pub fn ensure_cards(conn: &Connection, meeting_ids: &[String]) -> usize {
+    if meeting_ids.is_empty() {
+        return 0;
+    }
+    // One query finds the meetings (of these) that exist and have no card; ids that are not meetings are not there.
+    let Ok(ids_json) = serde_json::to_string(meeting_ids) else { return 0 };
+    let missing: Vec<MeetingRow> = (|| -> rusqlite::Result<Vec<MeetingRow>> {
+        let mut stmt = conn.prepare(
+            "SELECT m.id, m.title, m.start_time, m.duration_seconds, m.summary FROM meetings m
+             WHERE m.id IN (SELECT value FROM json_each(?1))
+               AND NOT EXISTS (SELECT 1 FROM meeting_cards c WHERE c.meeting_id = m.id)",
+        )?;
+        let rows = stmt.query_map(params![ids_json], |r| {
+            Ok(MeetingRow { id: r.get(0)?, title: r.get(1)?, start_time: r.get(2)?, duration_s: r.get(3)?, summary: r.get(4)? })
+        })?;
+        rows.collect()
+    })()
+    .unwrap_or_default();
+    let mut cards = Vec::with_capacity(missing.len());
+    for m in &missing {
+        let Ok((count, len)) = meeting_sig(conn, &m.id) else { continue };
+        let key = card_key(&m.title, m.summary.as_deref(), count, len, m.duration_s);
+        let segs = if m.summary.as_deref().is_none_or(|s| s.trim().is_empty()) { load_segments(conn, &m.id, parse_ms(&m.start_time)).unwrap_or_default() } else { Vec::new() };
+        cards.push(build_card(
+            &super::cards::CardInput { meeting_id: &m.id, title: &m.title, started_at_ms: parse_ms(&m.start_time), duration_s: m.duration_s, summary: m.summary.as_deref(), lines: &segs },
+            &key,
+        ));
+    }
+    if cards.is_empty() {
+        return 0;
+    }
+    // One transaction for all the inserts (a savepoint, so a caller that is already in one is not disturbed).
+    if conn.execute_batch("SAVEPOINT ensure_cards").is_err() {
+        return 0;
+    }
+    let made = cards.iter().filter(|c| put_card(conn, c).is_ok()).count();
+    if conn.execute_batch("RELEASE ensure_cards").is_err() {
+        let _ = conn.execute_batch("ROLLBACK TO ensure_cards; RELEASE ensure_cards");
+        return 0;
+    }
+    made
 }
 
 /// Index one meeting by id (called when a meeting ends). Removes it from the
@@ -345,7 +392,7 @@ fn index_text_source(
     let e = |x: rusqlite::Error| x.to_string();
     let hash = sha_hex(format!("{title}\u{1}{text}").as_bytes());
     let existing = store::get_source(conn, kind, id, "").map_err(e)?;
-    if existing.as_ref().map_or(false, |s| s.status == "ok" && s.content_hash == hash) {
+    if existing.as_ref().is_some_and(|s| s.status == "ok" && s.content_hash == hash) {
         return Ok(Outcome::Unchanged);
     }
     let p = build_text_passages(kind, id, None, title, text, None);
@@ -437,7 +484,7 @@ pub(crate) fn index_folder_with(
 
     for sk in &crawl.skipped {
         seen.insert(sk.rel_path.clone());
-        let unchanged = existing.get(&sk.rel_path).map_or(false, |r| r.status == "skipped" && r.error.as_deref() == Some(&sk.reason));
+        let unchanged = existing.get(&sk.rel_path).is_some_and(|r| r.status == "skipped" && r.error.as_deref() == Some(&sk.reason));
         if !unchanged {
             let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate).map_err(e)?;
             store::delete_passages(&tx, PassageKind::Folder, &folder.id, Some(&sk.rel_path)).map_err(e)?;
@@ -456,12 +503,12 @@ pub(crate) fn index_folder_with(
         on_file(&f.rel_path, 0);
         let prev = existing.get(&f.rel_path);
         let same_stat = |r: &store::SourceRow| r.mtime == f.mtime_ms && r.size == f.size as i64;
-        if prev.map_or(false, |r| r.status == "ok" && same_stat(r)) {
+        if prev.is_some_and(|r| r.status == "ok" && same_stat(r)) {
             rep.unchanged += 1;
             continue;
         }
         // Being read when the app died: do not read it again until it changes.
-        if prev.map_or(false, |r| (r.status == "in_progress" || r.status == "crashed") && same_stat(r)) {
+        if prev.is_some_and(|r| (r.status == "in_progress" || r.status == "crashed") && same_stat(r)) {
             store::upsert_source(
                 conn, PassageKind::Folder, &folder.id, &f.rel_path, "", f.mtime_ms, f.size as i64, "crashed",
                 Some("NexQ stopped while reading this file, so it is skipped until the file changes"),
@@ -477,7 +524,7 @@ pub(crate) fn index_folder_with(
         .map_err(e)?;
         let work = catch_unwind(AssertUnwindSafe(|| -> Result<Option<(String, Vec<NewPassage>)>, String> {
             let (hash, text) = read_file(f, &crawl.canon_root, opts.max_file_bytes)?;
-            if prev.map_or(false, |r| r.status == "ok" && r.content_hash == hash) {
+            if prev.is_some_and(|r| r.status == "ok" && r.content_hash == hash) {
                 return Ok(None);
             }
             let stem = f.rel_path.rsplit('/').next().unwrap_or(&f.rel_path).to_string();
@@ -994,7 +1041,7 @@ impl IndexerService {
                             }
                         }
                         Err(mpsc::RecvTimeoutError::Timeout) => {
-                            if cfg.timer_enabled.as_ref().map_or(true, |f| f()) {
+                            if cfg.timer_enabled.as_ref().is_none_or(|f| f()) {
                                 full_pending = true;
                             }
                         }
@@ -1218,6 +1265,35 @@ mod tests {
         transcript_versions::set_active(&conn, "m1", &live).unwrap();
         assert_eq!(run(&mut conn, &MeetingsOnly).meetings_indexed, 1);
         assert_eq!(q(&conn, &scope, "marmot"), vec!["m1"]);
+    }
+
+    #[test]
+    fn every_meeting_gets_a_card_even_when_the_pass_has_not_made_it_yet() {
+        let mut conn = mem_db();
+        add_meeting(&conn, "m1", "Budget", "2026-01-02T10:00:00Z", None, &[("You", "We fixed the narwhal budget at five thousand.", 0)]);
+        add_meeting(&conn, "m2", "Launch", "2026-01-03T10:00:00Z", None, &[("You", "The launch is on Tuesday.", 0)]);
+        conn.execute("UPDATE meetings SET summary = 'The launch moved to Tuesday.' WHERE id = 'm2'", []).unwrap();
+        // what 3.4.0's upgrade leaves: a card an AI wrote, dropped
+        conn.execute("INSERT INTO meeting_cards (meeting_id, recap, origin) VALUES ('m1', 'old ai text', 'ai')", []).unwrap();
+        crate::workspace_search::migrate::migrate_one_summary(&conn).unwrap();
+        assert!(crate::workspace_search::cards::get_card(&conn, "m1").unwrap().is_none());
+        let ids = vec!["m1".to_string(), "m2".to_string(), "gone".to_string()];
+        assert_eq!(ensure_cards(&conn, &ids), 2, "the meeting that does not exist gets none");
+        let card = |conn: &Connection, id: &str| crate::workspace_search::cards::get_card(conn, id).unwrap().unwrap();
+        assert_eq!(card(&conn, "m1").origin, crate::workspace_search::CardOrigin::Extract);
+        assert!(card(&conn, "m1").recap.contains("narwhal"));
+        assert_eq!(card(&conn, "m2").origin, crate::workspace_search::CardOrigin::Summary);
+        assert_eq!(ensure_cards(&conn, &ids), 0, "nothing to make the second time");
+        assert_eq!(ensure_cards(&conn, &[]), 0);
+        // a repeated id still makes one card, and a caller already inside a transaction is not disturbed
+        conn.execute("DELETE FROM meeting_cards WHERE meeting_id = 'm2'", []).unwrap();
+        conn.execute_batch("BEGIN").unwrap();
+        assert_eq!(ensure_cards(&conn, &["m2".to_string(), "m2".to_string()]), 1);
+        conn.execute_batch("COMMIT").unwrap();
+        assert!(crate::workspace_search::cards::get_card(&conn, "m2").unwrap().is_some());
+        // the next indexing pass keeps them (same key: nothing rebuilt, nothing lost)
+        run(&mut conn, &MeetingsOnly);
+        assert_eq!(card(&conn, "m1").origin, crate::workspace_search::CardOrigin::Extract);
     }
 
     #[test]

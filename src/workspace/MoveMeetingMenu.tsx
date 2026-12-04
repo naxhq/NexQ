@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { FolderInput } from "lucide-react";
-import { Menu, type MenuTriggerProps, Button, IconButton } from "../ui";
+import { Menu, type MenuTriggerProps, Button, IconButton, Tooltip } from "../ui";
+import { useT } from "../i18n";
+import { workspaceDisplayName } from "../lib/displayNames";
 import { showToast } from "../stores/toastStore";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { cn } from "../lib/utils";
@@ -22,51 +24,57 @@ export interface MoveMeetingMenuProps {
  * "Move to workspace": a menu of the workspaces a meeting can be filed in.
  * Exported for the rail and for the meeting details header.
  */
-export function MoveMeetingMenu({ meetingId, currentWorkspaceId = "general", variant = "icon", buttonLabel = "Move to workspace", onMoved, className }: MoveMeetingMenuProps) {
+export function MoveMeetingMenu({ meetingId, currentWorkspaceId = "general", variant = "icon", buttonLabel, onMoved, className }: MoveMeetingMenuProps) {
+  const t = useT("workspace");
+  const buttonText = buttonLabel ?? t("move.label");
   const workspaces = useWorkspaceStore((s) => s.workspaces);
   const targets = workspaces.filter((w) => !w.archived || w.id === currentWorkspaceId);
 
   const items = targets.map((w) => ({
     id: w.id,
-    label: w.name,
+    label: workspaceDisplayName(w, t),
     checked: w.id === currentWorkspaceId,
     disabled: w.id === currentWorkspaceId,
     onSelect: () => {
       moveMeetingTo(meetingId, w.id)
         .then(() => {
-          showToast(`Moved to ${w.name}`, "success");
+          showToast(t("move.moved", { name: workspaceDisplayName(w, t) }), "success");
           onMoved?.(w.id);
         })
-        .catch((e) => showToast(`Couldn't move it: ${e instanceof Error ? e.message : String(e)}`, "error"));
+        .catch((e) => showToast(t("move.failed", { error: e instanceof Error ? e.message : String(e) }), "error"));
     },
   }));
 
   return (
     <Menu
-      label="Move to workspace"
+      label={t("move.label")}
       items={items}
       align="end"
       className={className}
       renderTrigger={(props: MenuTriggerProps, state): ReactNode =>
         variant === "icon" ? (
-          <IconButton
-            {...props}
-            onClick={(e) => {
-              e.stopPropagation();
-              props.onClick();
-            }}
-            onKeyDown={(e) => {
-              e.stopPropagation();
-              props.onKeyDown(e);
-            }}
-            aria-label="Move to workspace" className={cn(state.open && "bg-accent text-foreground")}>
-            <FolderInput className="h-3.5 w-3.5" aria-hidden="true" />
-          </IconButton>
+          <Tooltip content={t("help.moveMeeting")}>
+            <IconButton
+              {...props}
+              onClick={(e) => {
+                e.stopPropagation();
+                props.onClick();
+              }}
+              onKeyDown={(e) => {
+                e.stopPropagation();
+                props.onKeyDown(e);
+              }}
+              aria-label={t("move.label")} className={cn(state.open && "bg-accent text-foreground")}>
+              <FolderInput className="h-3.5 w-3.5" aria-hidden="true" />
+            </IconButton>
+          </Tooltip>
         ) : (
-          <Button variant="ghost" {...props} className={cn(state.open && "bg-accent text-foreground")}>
-            <FolderInput className="h-3.5 w-3.5" aria-hidden="true" />
-            {buttonLabel}
-          </Button>
+          <Tooltip content={t("help.moveMeeting")}>
+            <Button variant="ghost" {...props} className={cn(state.open && "bg-accent text-foreground")}>
+              <FolderInput className="h-3.5 w-3.5" aria-hidden="true" />
+              {buttonText}
+            </Button>
+          </Tooltip>
         )
       }
     />

@@ -214,6 +214,7 @@ fn the_recording_date_is_the_files_own_when_it_has_one_else_when_it_was_saved() 
 fn a_codec_nexq_cannot_read_is_named_with_what_it_can() {
     let err = probe(&fixture("tone.ac3.mkv")).and_then(|_| decode_file(&fixture("tone.ac3.mkv"), &mut |_| true).map(|_| MediaInfo::empty())).unwrap_err();
     let DecodeError::Failed(message) = err else { panic!("expected a failure") };
+    let message = message.message;
     assert!(message.contains("can not read") || message.contains("does not recognize"), "{message}");
     assert!(message.contains("MP3") && message.contains("Opus") && message.contains("FLAC"), "lists what it reads: {message}");
 }
@@ -224,6 +225,7 @@ fn a_file_that_is_not_audio_is_refused_in_words() {
     let path = dir.join("notes.mp3");
     std::fs::write(&path, b"this is plain text, not an mp3 at all, just words repeated. ".repeat(50)).unwrap();
     let DecodeError::Failed(message) = probe(&path).unwrap_err() else { panic!() };
+    let message = message.message;
     assert!(message.contains("does not recognize") || message.contains("Could not read"), "{message}");
     assert!(decode_file(&path, &mut |_| true).is_err());
     assert!(probe(&dir.join("missing.mp3")).is_err());
@@ -245,6 +247,7 @@ fn an_empty_recording_says_there_is_no_sound() {
     let path = dir.join("empty.wav");
     write_wav_i16(&path, 16_000, 1, &[Vec::new()]);
     let DecodeError::Failed(message) = decode_file(&path, &mut |_| true).unwrap_err() else { panic!() };
+    let message = message.message;
     assert!(message.contains("no sound"), "{message}");
 }
 
@@ -361,7 +364,7 @@ fn the_buffer_is_reserved_from_the_length_the_file_states() {
     let decoded = decode(&path);
     assert!(decoded.samples.capacity() >= 48_000, "capacity {}", decoded.samples.capacity());
     assert!(decoded.samples.capacity() <= 48_000 + 16_000 + 2_000, "reserved about the length plus a second: {}", decoded.samples.capacity());
-    assert_eq!(Sink::new(16_000, 1, 32_000).out.capacity() >= 32_000, true);
-    assert_eq!(Sink::new(16_000, 1, 0).out.capacity() >= 16_000, true, "a second for a file that does not say");
+    assert!(Sink::new(16_000, 1, 32_000).out.capacity() >= 32_000);
+    assert!(Sink::new(16_000, 1, 0).out.capacity() >= 16_000, "a second for a file that does not say");
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -173,6 +173,8 @@ describe("SourcePills", () => {
     expect(card).toHaveTextContent(/Off.*Nothing .* is sent/);
     expect(card).toHaveTextContent(/Claude reads the folders' files itself/);
     await userEvent.unhover(screen.getByRole("switch", { name: "Knowledge" }));
+    // A card closes after a short grace (so the pointer can reach it), not at once.
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
     await userEvent.hover(screen.getByRole("switch", { name: "Tools" }));
     expect(await screen.findByRole("tooltip", {}, { timeout: 2000 })).toHaveTextContent("mira (9 of 19 tools)");
   });

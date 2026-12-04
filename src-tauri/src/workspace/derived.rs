@@ -5,6 +5,7 @@
 //! talking points and the "said" ticks of points that are no longer in scope,
 //! and the chat citations of material a workspace no longer uses.
 
+use crate::user_error::UserError;
 use std::collections::BTreeSet;
 
 use rusqlite::{params, Connection, ToSql};
@@ -14,19 +15,15 @@ use super::scope::{scope_for, ScopeOwner};
 /// The workspaces whose material each meeting used at some moment.
 pub type Snapshot = Vec<(String, BTreeSet<String>)>;
 
-fn err(what: &str, e: impl std::fmt::Display) -> String {
-    format!("{what}: {e}")
-}
-
-fn meeting_exists(conn: &Connection, id: &str) -> Result<bool, String> {
+fn meeting_exists(conn: &Connection, id: &str) -> Result<bool, UserError> {
     conn.query_row("SELECT EXISTS(SELECT 1 FROM meetings WHERE id = ?1)", params![id], |r| r.get(0))
-        .map_err(|e| err("Couldn't read the meeting", e))
+        .map_err(UserError::db_read)
 }
 
 /// What each of `meetings` may use from, right now. A meeting that does not
 /// exist is left out; any other failure aborts, so a change never goes ahead
 /// without knowing what it takes away.
-pub fn snapshot(conn: &Connection, meetings: &[String]) -> Result<Snapshot, String> {
+pub fn snapshot(conn: &Connection, meetings: &[String]) -> Result<Snapshot, UserError> {
     let mut out = Vec::new();
     for m in meetings {
         if !meeting_exists(conn, m)? {
@@ -40,10 +37,10 @@ pub fn snapshot(conn: &Connection, meetings: &[String]) -> Result<Snapshot, Stri
 
 /// Drops the condensed summary of every chat of a workspace: it may quote
 /// material the workspace no longer has (the chat's own messages stay).
-pub fn clear_condensed(conn: &Connection, workspace_id: &str) -> Result<(), String> {
+pub fn clear_condensed(conn: &Connection, workspace_id: &str) -> Result<(), UserError> {
     let exists: bool = conn
         .query_row("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'workspace_chats')", [], |r| r.get(0))
-        .map_err(|e| err("Couldn't clean up the chats", e))?;
+        .map_err(UserError::db_write)?;
     if !exists {
         return Ok(());
     }
@@ -52,7 +49,7 @@ pub fn clear_condensed(conn: &Connection, workspace_id: &str) -> Result<(), Stri
         params![workspace_id],
     )
     .map(|_| ())
-    .map_err(|e| err("Couldn't clean up the chats", e))
+    .map_err(UserError::db_write)
 }
 
 /// Meetings homed in `workspace_id` or borrowing it now.
@@ -70,7 +67,7 @@ pub fn meetings_involving(conn: &Connection, workspace_id: &str) -> Vec<String> 
 
 /// After a change: for every meeting of `before`, delete what was derived from
 /// material that is no longer in its scope.
-pub fn prune_after(conn: &Connection, before: &Snapshot) -> Result<(), String> {
+pub fn prune_after(conn: &Connection, before: &Snapshot) -> Result<(), UserError> {
     for (meeting, was) in before {
         // A meeting that is gone has nothing left to prune; any other failure aborts.
         if !meeting_exists(conn, meeting)? {
@@ -78,12 +75,12 @@ pub fn prune_after(conn: &Connection, before: &Snapshot) -> Result<(), String> {
         }
         let scope = scope_for(conn, ScopeOwner::Meeting(meeting))?;
         let now: BTreeSet<String> = scope.material_workspaces.iter().cloned().collect();
-        let now_json = serde_json::to_string(&scope.material_workspaces).map_err(|e| e.to_string())?;
+        let now_json = serde_json::to_string(&scope.material_workspaces).map_err(UserError::internal)?;
         let (m, n) = (meeting as &dyn ToSql, &now_json as &dyn ToSql);
         // The brief summarises whatever the workspace held: if anything left, it goes.
         if !was.is_subset(&now) {
             conn.execute("DELETE FROM meeting_briefs WHERE meeting_id = ?1", params![meeting])
-                .map_err(|e| err("Couldn't clear the brief", e))?;
+                .map_err(UserError::db_write)?;
             // The home's chats may have condensed text that quotes what left.
             clear_condensed(conn, &scope.home)?;
         }
@@ -96,7 +93,7 @@ pub fn prune_after(conn: &Connection, before: &Snapshot) -> Result<(), String> {
                 ),
                 [m, n],
             )
-            .map_err(|e| err("Couldn't clear what came from a workspace that left", e))?;
+            .map_err(UserError::db_write)?;
         }
     }
     Ok(())
@@ -157,7 +154,7 @@ mod tests {
         seed(&conn, "m", &a);
         point(&conn, "own", &a);
         point(&conn, "borrowed", &b);
-        set_meeting_scope(&conn, "m", &[b.clone()]).unwrap();
+        set_meeting_scope(&conn, "m", std::slice::from_ref(&b)).unwrap();
         mark(&conn, "m", "own");
         mark(&conn, "m", "borrowed");
         set_meeting_scope(&conn, "m", &[]).unwrap();
@@ -205,7 +202,7 @@ mod tests {
         // Keeping a borrowed workspace separate.
         seed(&conn, "n", &a);
         point(&conn, "b_point", &b);
-        set_meeting_scope(&conn, "n", &[b.clone()]).unwrap();
+        set_meeting_scope(&conn, "n", std::slice::from_ref(&b)).unwrap();
         mark(&conn, "n", "b_point");
         store::update_workspace(&conn, &b, WorkspacePatch { keep_separate: Some(true), ..Default::default() }).unwrap();
         assert_eq!((count(&conn, "meeting_briefs"), count(&conn, "talking_point_edits")), (0, 0));
@@ -229,7 +226,7 @@ mod tests {
         let b = new_ws(&conn, "B", false, false);
         seed(&conn, "m", &a);
         point(&conn, "b_point", &b);
-        set_meeting_scope(&conn, "m", &[b.clone()]).unwrap();
+        set_meeting_scope(&conn, "m", std::slice::from_ref(&b)).unwrap();
         mark(&conn, "m", "b_point");
         store::delete_workspace(&conn, &b, crate::workspace::types::DeleteMode::Move).unwrap();
         assert_eq!((count(&conn, "meeting_briefs"), count(&conn, "talking_point_edits")), (0, 0));
@@ -241,7 +238,7 @@ mod tests {
         let a = new_ws(&conn, "A", true, false);
         conn.execute("INSERT INTO workspace_memory (id, workspace_id, kind, status, created_at, updated_at) VALUES ('mem', 'general', 'fact', 'saved', 0, 0)", []).unwrap();
         conn.execute("INSERT INTO workspace_memory (id, workspace_id, kind, status, created_at, updated_at) VALUES ('sug', 'general', 'fact', 'suggested', 0, 0)", []).unwrap();
-        let lost = material_lost(&conn, &["general".to_string()], &[a.clone()]);
+        let lost = material_lost(&conn, &["general".to_string()], std::slice::from_ref(&a));
         assert_eq!(lost, vec![("memory".to_string(), "mem".to_string())], "saved only, never a suggestion");
         conn.execute("INSERT INTO workspace_chats (id, workspace_id, condensed, condensed_upto, created_at, updated_at) VALUES ('c', ?1, 'quotes CANARY', 5, 0, 0)", params![a]).unwrap();
         // Switching General off for A clears its chats' condensed text.
@@ -256,7 +253,7 @@ mod tests {
         let a = new_ws(&conn, "A", false, false);
         let b = new_ws(&conn, "B", false, false);
         seed(&conn, "m", &a);
-        set_meeting_scope(&conn, "m", &[b.clone()]).unwrap();
+        set_meeting_scope(&conn, "m", std::slice::from_ref(&b)).unwrap();
         // Deleting the brief fails, as a disk error would.
         conn.execute_batch("CREATE TRIGGER no_brief_delete BEFORE DELETE ON meeting_briefs BEGIN SELECT RAISE(ABORT, 'disk'); END;").unwrap();
         assert!(set_meeting_scope(&conn, "m", &[]).is_err());

@@ -1,0 +1,126 @@
+{
+  "wer": {
+    "term": "Taux d'erreur de mots (WER)",
+    "body": "La part de mots qu'un moteur transcrit mal sur un enregistrement de test. Plus la valeur est basse, mieux c'est : 5 % signifie qu'environ 1 mot sur 20 est faux."
+  },
+  "cer": {
+    "term": "Taux d'erreur de caractères (CER)",
+    "body": "Comme le taux d'erreur de mots, mais compté en caractères. Il sert pour des langues comme le chinois et le japonais, où les mots ne sont pas séparés par des espaces."
+  },
+  "speed": {
+    "term": "Vitesse (RTF)",
+    "body": "Le temps que met le moteur par rapport à l'audio. 0,2 signifie qu'une minute d'audio prend environ 12 secondes ; toute valeur inférieure à 1,0 suit une réunion en direct."
+  },
+  "liveVsFiles": {
+    "term": "En direct et Fichiers uniquement",
+    "body": "Un modèle en direct suit une réunion pendant qu'elle se déroule. Un modèle Fichiers uniquement lit un enregistrement terminé, utilisez-le donc pour les imports et Transcrire à nouveau."
+  },
+  "partialFinal": {
+    "term": "Texte provisoire et définitif",
+    "body": "Le texte provisoire est la première hypothèse du moteur pendant que vous parlez encore, et il peut changer. Le texte définitif est fixé quand le moteur entend une pause."
+  },
+  "latency": {
+    "term": "Latence",
+    "body": "Le délai entre le moment où quelqu'un parle et celui où les mots s'affichent. Plus il est court, mieux c'est pour les réponses en direct."
+  },
+  "vad": {
+    "term": "Détection d'activité vocale (VAD)",
+    "body": "Repère les passages de l'audio où quelqu'un parle et ignore le silence et le bruit. Elle économise du travail, et elle peut couper un mot très faible."
+  },
+  "tellingSpeakersApart": {
+    "term": "Distinguer les intervenants",
+    "body": "Étiquette chaque voix de l'autre partie comme Intervenant 1, Intervenant 2, et ainsi de suite, et vous pouvez les renommer. Votre propre voix porte toujours l'étiquette « Vous »."
+  },
+  "keyterm": {
+    "term": "Terme clé",
+    "body": "Un mot ou un nom que vous demandez au moteur vocal de guetter, comme un produit ou le nom d'un collègue. Cela l'aide à l'orthographier correctement."
+  },
+  "vocabulary": {
+    "term": "Vocabulaire",
+    "body": "Votre liste de noms et de jargon sur lesquels la reconnaissance vocale se trompe sans cesse. NexQ l'envoie à chaque moteur qui peut l'utiliser, et à l'IA."
+  },
+  "soundFromThisPc": {
+    "term": "Son de ce PC",
+    "body": "Tout ce que votre PC diffuse par ses haut-parleurs ou son casque, c'est ainsi que NexQ entend l'autre partie d'un appel. Votre microphone est distinct."
+  },
+  "echoCancellation": {
+    "term": "Annulation d'écho",
+    "body": "Retire de votre microphone le son de vos haut-parleurs, pour que l'autre partie ne soit pas entendue deux fois. C'est surtout utile quand vous ne portez pas de casque."
+  },
+  "int8": {
+    "term": "int8",
+    "body": "Une version compressée d'un modèle, plus petite et plus rapide. Elle est généralement un tout petit peu moins précise que la version complète."
+  },
+  "memoryPerSide": {
+    "term": "Mémoire par côté",
+    "body": "La quantité de mémoire que le modèle utilise pour chaque côté qui l'exécute. Si les deux côtés l'utilisent, prévoyez le double."
+  },
+  "onPcVsOnline": {
+    "term": "Sur ce PC et en ligne",
+    "body": "Sur ce PC signifie que votre audio ne quitte jamais votre ordinateur. En ligne signifie qu'il est envoyé à l'entreprise qui exploite le service."
+  },
+  "stt": {
+    "term": "Reconnaissance vocale (STT)",
+    "body": "Le moteur qui transforme ce que disent les gens en mots écrits. NexQ en utilise un pour vous et un pour l'autre partie."
+  },
+  "llm": {
+    "term": "Modèle d'IA (LLM)",
+    "body": "Le grand modèle de langage qui rédige les réponses, les résumés et les notes. Vous choisissez celui avec lequel NexQ communique."
+  },
+  "rag": {
+    "term": "Vos documents",
+    "body": "Des fichiers que vous ajoutez pour que l'IA puisse y chercher des informations en répondant. NexQ les parcourt sur ce PC et n'envoie que les passages qui correspondent."
+  },
+  "embeddings": {
+    "term": "Embeddings",
+    "body": "Un code numérique qui représente le sens d'un morceau de texte, créé sur ce PC. Il permet à NexQ de trouver les passages de vos documents qui correspondent à une question."
+  },
+  "mcp": {
+    "term": "MCP",
+    "body": "Une méthode standard pour que les applications d'IA se connectent à des outils et à des données. NexQ peut partager vos réunions avec une application d'IA qui la prend en charge."
+  },
+  "cliAgent": {
+    "term": "Agent CLI",
+    "body": "Une application d'IA que vous avez installée et qui s'exécute dans une fenêtre de commande, comme Claude Code. NexQ lui demande des réponses avec votre propre connexion."
+  },
+  "workspace": {
+    "term": "Espace de travail",
+    "body": "Un dossier pour un projet ou un sujet. Il regroupe ses réunions, ses notes, ses documents et son vocabulaire."
+  },
+  "transcriptVersion": {
+    "term": "Version de la transcription",
+    "body": "Une copie enregistrée de la transcription d'une réunion. Transcrire à nouveau crée une nouvelle version et laisse l'ancienne telle quelle."
+  },
+  "editedLines": {
+    "term": "Lignes modifiées",
+    "body": "Les lignes que vous avez changées à la main. NexQ conserve votre modification, et vous pouvez afficher l'original ou le rétablir."
+  },
+  "retention": {
+    "term": "Conservation",
+    "body": "La durée pendant laquelle NexQ garde les enregistrements et les transcriptions avant de les supprimer. La réunion elle-même, avec son titre et son résumé, reste sauf si vous choisissez de supprimer toute la réunion."
+  },
+  "proxy": {
+    "term": "Proxy",
+    "body": "Un serveur que votre réseau utilise pour accéder à Internet. N'en définissez un que si le réseau de votre travail ou de votre école l'exige."
+  },
+  "icsFeed": {
+    "term": "Flux ICS",
+    "body": "Une adresse web privée qui liste les événements de votre calendrier. NexQ la lit pour afficher votre prochaine réunion et ne peut pas modifier votre calendrier."
+  },
+  "hideFromScreenShare": {
+    "term": "Masquer lors du partage d'écran",
+    "body": "Garde les fenêtres de NexQ hors du partage d'écran et des enregistrements. Vous les voyez toujours."
+  },
+  "splitRecording": {
+    "term": "Enregistrement séparé",
+    "body": "Enregistre votre voix et celle de l'autre partie sur des canaux distincts, pour qu'elles restent séparées à la lecture ou quand vous transcrivez à nouveau."
+  },
+  "librispeechFleurs": {
+    "term": "LibriSpeech et FLEURS",
+    "body": "Des jeux publics d'enregistrements de test sur lesquels les moteurs sont notés. LibriSpeech contient des livres audio en anglais ; FLEURS couvre de nombreuses langues."
+  },
+  "tokens": {
+    "term": "Jetons",
+    "body": "Les petits morceaux de texte qu'un modèle d'IA lit et écrit, soit environ les trois quarts d'un mot chacun. Les fournisseurs les comptent et facturent en fonction de leur nombre."
+  }
+}

@@ -6,7 +6,8 @@
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
-use super::{transcript_versions, DatabaseError};
+use super::transcript_versions;
+use crate::user_error::UserError;
 
 /// What was changed on one line. Nothing set means no edit at all.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -40,8 +41,8 @@ pub struct EditStatus {
     pub summary_stale: bool,
 }
 
-fn not_ready() -> DatabaseError {
-    DatabaseError::Query("Transcript edits are not available: the meetings file was not upgraded.".to_string())
+fn not_ready() -> UserError {
+    UserError::new("transcript.editsNotReady")
 }
 
 /// The line's current edit.
@@ -59,18 +60,18 @@ fn touch(conn: &Connection, meeting_id: &str) -> rusqlite::Result<()> {
 
 /// Sets (or, with `None` or an empty edit, removes) the edit of one line of the meeting's active version.
 /// Text equal to the original is no edit. The original text and time are never written.
-pub fn set(conn: &Connection, meeting_id: &str, segment_id: &str, edit: Option<&LineEdit>) -> Result<(), DatabaseError> {
+pub fn set(conn: &Connection, meeting_id: &str, segment_id: &str, edit: Option<&LineEdit>) -> Result<(), UserError> {
     if !transcript_versions::present(conn) {
         return Err(not_ready());
     }
     let (original, version): (String, Option<String>) = conn
         .query_row("SELECT text, version_id FROM transcript_segments WHERE id = ?1 AND meeting_id = ?2", params![segment_id, meeting_id], |r| Ok((r.get(0)?, r.get(1)?)))
         .map_err(|e| match e {
-            rusqlite::Error::QueryReturnedNoRows => DatabaseError::NotFound("That line is not part of this meeting.".to_string()),
-            other => other.into(),
+            rusqlite::Error::QueryReturnedNoRows => UserError::new("transcript.lineNotInMeeting"),
+            other => UserError::db_read(other),
         })?;
     if version != transcript_versions::active_id(conn, meeting_id) {
-        return Err(DatabaseError::Query("That line belongs to a transcript the meeting no longer uses.".to_string()));
+        return Err(UserError::new("transcript.lineOldVersion"));
     }
     let cleaned = edit.map(|e| LineEdit {
         edited_text: e.edited_text.as_ref().map(|t| t.trim().to_string()).filter(|t| t != original.trim()),
@@ -81,15 +82,16 @@ pub fn set(conn: &Connection, meeting_id: &str, segment_id: &str, edit: Option<&
         Some(e) => conn.execute(
             "UPDATE transcript_segments SET edited_text = ?2, hidden = ?3, edited_speaker = ?4, edited_at = ?5 WHERE id = ?1",
             params![segment_id, e.edited_text, e.hidden as i64, e.edited_speaker, chrono::Utc::now().to_rfc3339()],
-        )?,
-        None => conn.execute("UPDATE transcript_segments SET edited_text = NULL, hidden = 0, edited_speaker = NULL, edited_at = NULL WHERE id = ?1", params![segment_id])?,
-    };
-    touch(conn, meeting_id)?;
+        ),
+        None => conn.execute("UPDATE transcript_segments SET edited_text = NULL, hidden = 0, edited_speaker = NULL, edited_at = NULL WHERE id = ?1", params![segment_id]),
+    }
+    .map_err(UserError::db_write)?;
+    touch(conn, meeting_id).map_err(UserError::db_write)?;
     Ok(())
 }
 
 /// Removes every edit of the meeting's active version. Returns how many lines had one.
-pub fn restore_all(conn: &Connection, meeting_id: &str) -> Result<usize, DatabaseError> {
+pub fn restore_all(conn: &Connection, meeting_id: &str) -> Result<usize, UserError> {
     if !transcript_versions::present(conn) {
         return Err(not_ready());
     }
@@ -98,15 +100,16 @@ pub fn restore_all(conn: &Connection, meeting_id: &str) -> Result<usize, Databas
         "UPDATE transcript_segments SET edited_text = NULL, hidden = 0, edited_speaker = NULL, edited_at = NULL
          WHERE meeting_id = ?1 AND version_id = ?2 AND (edited_text IS NOT NULL OR hidden = 1 OR edited_speaker IS NOT NULL)",
         params![meeting_id, version],
-    )?;
+    )
+    .map_err(UserError::db_write)?;
     if n > 0 {
-        touch(conn, meeting_id)?;
+        touch(conn, meeting_id).map_err(UserError::db_write)?;
     }
     Ok(n)
 }
 
 /// The numbers the banner and toolbar need.
-pub fn status(conn: &Connection, meeting_id: &str) -> Result<EditStatus, DatabaseError> {
+pub fn status(conn: &Connection, meeting_id: &str) -> Result<EditStatus, UserError> {
     if !transcript_versions::present(conn) {
         return Ok(EditStatus { active_version_id: None, edited_count: 0, hidden_count: 0, changed_at: None, summary_at: None, summary_stale: false });
     }
@@ -117,7 +120,8 @@ pub fn status(conn: &Connection, meeting_id: &str) -> Result<EditStatus, Databas
          FROM transcript_segments WHERE meeting_id = ?1 AND version_id IS ?2 AND is_final = 1",
         params![meeting_id, active],
         |r| Ok((r.get(0)?, r.get(1)?)),
-    )?;
+    )
+    .map_err(UserError::db_read)?;
     let (changed_at, summary_at, has_summary): (Option<String>, Option<String>, bool) = conn
         .query_row(
             "SELECT transcript_changed_at, summary_at, summary IS NOT NULL AND TRIM(summary) != '' FROM meetings WHERE id = ?1",
@@ -125,8 +129,8 @@ pub fn status(conn: &Connection, meeting_id: &str) -> Result<EditStatus, Databas
             |r| Ok((r.get(0)?, r.get(1)?, r.get::<_, i64>(2)? != 0)),
         )
         .map_err(|e| match e {
-            rusqlite::Error::QueryReturnedNoRows => DatabaseError::NotFound(format!("Meeting {meeting_id} not found")),
-            other => other.into(),
+            rusqlite::Error::QueryReturnedNoRows => UserError::new("meeting.gone"),
+            other => UserError::db_read(other),
         })?;
     // Compared as instants: the stamps are RFC 3339 but may differ in offset or precision.
     let stale = has_summary
@@ -223,7 +227,7 @@ mod tests {
     #[test]
     fn a_line_of_another_meeting_or_version_is_refused() {
         let (conn, _) = setup();
-        assert!(matches!(set(&conn, "other", "a", Some(&edit("x"))), Err(DatabaseError::NotFound(_))));
+        assert!(set(&conn, "other", "a", Some(&edit("x"))).unwrap_err().is("transcript.lineNotInMeeting"));
         let new = transcript_versions::add_retranscribed(
             &conn,
             &transcript_versions::NewVersion { meeting_id: "m", label: "x", provider: None, model: None, language: None },

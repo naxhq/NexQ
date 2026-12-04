@@ -55,9 +55,9 @@ const status = (over: Partial<ThemSourceStatus>): ThemSourceStatus => ({
 });
 
 async function openPicker() {
-  const chip = await screen.findByRole("button", { name: /Them audio source/ });
+  const chip = await screen.findByRole("button", { name: /Them listens to/ });
   fireEvent.click(chip);
-  return screen.findByRole("dialog", { name: "Audio source for Them" });
+  return screen.findByRole("dialog", { name: "What Them listens to" });
 }
 
 describe("ThemSourcePicker", () => {
@@ -78,18 +78,18 @@ describe("ThemSourcePicker", () => {
 
   it("shows all system audio by default and lists the call apps and apps playing audio with their icons", async () => {
     render(<ThemSourcePicker />);
-    expect(await screen.findByRole("button", { name: /Them audio source: Listening to: All system audio/ })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /Them listens to: Listening to: All sound from this PC/ })).toBeTruthy();
     const dialog = await openPicker();
     await waitFor(() => expect(within(dialog).getByRole("radio", { name: /Spotify/ })).toBeTruthy());
     const names = within(dialog).getAllByRole("radio").map((r) => r.textContent);
-    expect(names[0]).toContain("All system audio");
-    expect(names[1]).toContain("Call app (auto)");
-    expect(names.slice(2).map((n) => n?.replace(/Playing audio|✓/g, "").trim())).toEqual(["Zoom", "Microsoft Teams", "Spotify"]);
-    expect(within(dialog).getByRole("radio", { name: /All system audio/ }).getAttribute("aria-checked")).toBe("true");
+    expect(names[0]).toContain("All sound from this PC");
+    expect(names[1]).toContain("Call app, found automatically");
+    expect(names.slice(2).map((n) => n?.replace(/Playing|✓/g, "").trim())).toEqual(["Zoom", "Microsoft Teams", "Spotify"]);
+    expect(within(dialog).getByRole("radio", { name: /All sound from this PC/ }).getAttribute("aria-checked")).toBe("true");
     // a real icon is shown when the backend sent one
     expect(dialog.querySelector("img[src='data:image/png;base64,AAAA']")).not.toBeNull();
     // the apps playing audio are marked, and the list says it is for this meeting
-    expect(within(dialog).getByRole("radio", { name: /Spotify/ }).textContent).toContain("Playing audio");
+    expect(within(dialog).getByRole("radio", { name: /Spotify/ }).textContent).toContain("Playing");
     expect(dialog.textContent).toContain("this meeting only");
   });
 
@@ -107,7 +107,7 @@ describe("ThemSourcePicker", () => {
   it("picking the source already in use does nothing", async () => {
     render(<ThemSourcePicker />);
     const dialog = await openPicker();
-    fireEvent.click(within(dialog).getByRole("radio", { name: /All system audio/ }));
+    fireEvent.click(within(dialog).getByRole("radio", { name: /All sound from this PC/ }));
     expect(ipc.setThemAudioSource).not.toHaveBeenCalled();
   });
 
@@ -115,7 +115,7 @@ describe("ThemSourcePicker", () => {
     ipc.support = { supported: false, reason: "Needs Windows 11" };
     render(<ThemSourcePicker />);
     const dialog = await openPicker();
-    const auto = await within(dialog).findByRole("radio", { name: /Call app \(auto\)/ });
+    const auto = await within(dialog).findByRole("radio", { name: /Call app, found automatically/ });
     await waitFor(() => expect(auto.getAttribute("aria-disabled")).toBe("true"));
     expect(auto.textContent).toContain("Needs Windows 11");
     const zoom = await within(dialog).findByRole("radio", { name: /Zoom/ });
@@ -127,14 +127,14 @@ describe("ThemSourcePicker", () => {
 
   it("the chip follows the backend: the app being heard, or all audio when no call was found", async () => {
     render(<ThemSourcePicker />);
-    await screen.findByRole("button", { name: /Them audio source/ });
+    await screen.findByRole("button", { name: /Them listens to/ });
     await waitFor(() => expect(listeners.map.get("them_source_status")?.size).toBe(1));
     emit("them_source_status", status({}));
     expect(screen.getByRole("button", { name: /Listening to Zoom only/ }).textContent).toContain("Zoom");
 
     emit("them_source_status", status({ mode: "call_app_auto", state: "all", app_name: null, exe: null, note: "No call detected, so all system audio is captured" }));
-    const chip = screen.getByRole("button", { name: /Them audio source/ });
-    expect(chip.textContent).toContain("All audio");
+    const chip = screen.getByRole("button", { name: /Them listens to/ });
+    expect(chip.textContent).toContain("All sound");
     expect(chip.getAttribute("aria-label")).toContain("No call detected");
     // Windows would draw a native title in a screen share
     expect(chip.hasAttribute("title")).toBe(false);
@@ -144,7 +144,29 @@ describe("ThemSourcePicker", () => {
 
     // capture stopped: back to the saved choice
     emit("audio_capture_stopped", null);
-    expect(screen.getByRole("button", { name: /Listening to: All system audio/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Listening to: All sound from this PC/ })).toBeTruthy();
+  });
+
+  it("on a microphone the chip says so and points to Settings instead of offering apps", async () => {
+    useConfigStore.setState({
+      meetingAudioConfig: {
+        you: { role: "You", device_id: "default", is_input_device: true, stt_provider: "web_speech" },
+        them: { role: "Them", device_id: "default", is_input_device: true, stt_provider: "parakeet_tdt" },
+        recording_enabled: false,
+        preset_name: null,
+      },
+    });
+    try {
+      render(<ThemSourcePicker />);
+      const chip = await screen.findByRole("button", { name: /Them listens to: Them is on a microphone/ });
+      expect(chip.textContent).toContain("Microphone");
+      fireEvent.click(chip);
+      const dialog = await screen.findByRole("dialog", { name: "What Them listens to" });
+      expect(within(dialog).queryAllByRole("radio")).toHaveLength(0);
+      expect(dialog.textContent).toContain("Change it in Settings");
+    } finally {
+      useConfigStore.setState({ meetingAudioConfig: null });
+    }
   });
 
   it("a window opening mid-meeting asks for the status it missed", async () => {
@@ -155,14 +177,14 @@ describe("ThemSourcePicker", () => {
 
   it("works from the keyboard: arrows move, Enter chooses, Escape closes", async () => {
     render(<ThemSourcePicker />);
-    const chip = await screen.findByRole("button", { name: /Them audio source/ });
+    const chip = await screen.findByRole("button", { name: /Them listens to/ });
     fireEvent.keyDown(chip, { key: "Enter" });
     const dialog = await screen.findByRole("dialog");
     await waitFor(() => expect(within(dialog).getByRole("radio", { name: /Spotify/ })).toBeTruthy());
-    const all = within(dialog).getByRole("radio", { name: /All system audio/ });
+    const all = within(dialog).getByRole("radio", { name: /All sound from this PC/ });
     await waitFor(() => expect(document.activeElement).toBe(all));
     fireEvent.keyDown(all, { key: "ArrowDown" });
-    const auto = within(dialog).getByRole("radio", { name: /Call app \(auto\)/ });
+    const auto = within(dialog).getByRole("radio", { name: /Call app, found automatically/ });
     await waitFor(() => expect(document.activeElement).toBe(auto));
     fireEvent.keyDown(auto, { key: "Enter" });
     await waitFor(() => expect(ipc.setThemAudioSource).toHaveBeenCalledWith({ mode: "call_app_auto" }, true));

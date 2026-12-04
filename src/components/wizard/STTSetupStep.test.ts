@@ -41,14 +41,9 @@ describe("first-run STT step vs. the load-time migration", () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it("offers Azure MAI Streaming with its model and preview designation", async () => {
+  it("offers Azure MAI Streaming with its preview designation", async () => {
     const mai = (await wizardChoices()).find((provider) => provider.value === "azure_mai_streaming");
-    expect(mai).toMatchObject({
-      label: "Azure MAI Streaming",
-      description: "MAI-Transcribe-2-Streaming",
-      requiresKey: true,
-      preview: true,
-    });
+    expect(mai).toMatchObject({ label: "Azure MAI Streaming", requiresKey: true, preview: true });
   });
 
   it("keeps every engine it offers for You after the next launch", async () => {

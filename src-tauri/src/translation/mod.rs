@@ -14,6 +14,8 @@ use std::hash::{Hash, Hasher};
 use std::collections::hash_map::DefaultHasher;
 use std::sync::Arc;
 
+use crate::user_error::UserError;
+
 // ── Error types ──
 
 #[derive(Debug, thiserror::Error)]
@@ -30,6 +32,33 @@ pub enum TranslationError {
     RateLimited,
     #[error("Translation failed: {0}")]
     Failed(String),
+    /// A failure NexQ words itself (it has a code in the backend catalog).
+    #[error("{0}")]
+    Coded(UserError),
+}
+
+impl From<TranslationError> for UserError {
+    fn from(error: TranslationError) -> Self {
+        match error {
+            TranslationError::Http(reason) => UserError::because("translation.requestFailed", reason),
+            TranslationError::NotConfigured(_) => UserError::new("translation.noProvider"),
+            TranslationError::NoApiKey(provider) => UserError::new("translation.noApiKey").with("provider", provider_label(&provider)),
+            TranslationError::UnsupportedLanguage(language) => UserError::new("translation.unsupportedLanguage").with("language", language),
+            TranslationError::RateLimited => UserError::new("translation.rateLimited"),
+            TranslationError::Failed(reason) => UserError::because("translation.failed", reason),
+            TranslationError::Coded(error) => error,
+        }
+    }
+}
+
+/// The name of a cloud translation service as the settings show it.
+fn provider_label(provider: &str) -> &str {
+    match provider {
+        "microsoft" => "Microsoft Translator",
+        "google" => "Google Translate",
+        "deepl" => "DeepL",
+        other => other,
+    }
 }
 
 impl Serialize for TranslationError {
@@ -91,7 +120,32 @@ pub struct ConnectionStatus {
     pub connected: bool,
     pub language_count: usize,
     pub response_ms: u64,
+    /// Why the test failed (English text; `error_code` and `error_params` let the window say it in its own language).
     pub error: Option<String>,
+    #[serde(default)]
+    pub error_code: Option<String>,
+    #[serde(default)]
+    pub error_params: Option<serde_json::Map<String, serde_json::Value>>,
+}
+
+impl ConnectionStatus {
+    /// A test that found the service working.
+    pub fn working(language_count: usize, response_ms: u64) -> Self {
+        Self { connected: true, language_count, response_ms, error: None, error_code: None, error_params: None }
+    }
+
+    /// A test that failed, with the reason in the user's words.
+    pub fn failed(error: impl Into<UserError>, response_ms: u64) -> Self {
+        let error: UserError = error.into();
+        Self {
+            connected: false,
+            language_count: 0,
+            response_ms,
+            error_code: Some(error.code).filter(|c| !c.is_empty()),
+            error_params: Some(error.params).filter(|p| !p.is_empty()),
+            error: Some(error.message),
+        }
+    }
 }
 
 // ── Provider trait ──
@@ -198,6 +252,12 @@ pub struct TranslationRouter {
     opus_mt_active_model_id: Option<String>,
     /// Frees the OPUS-MT model after it has been idle for a while.
     idle_unload: Option<Arc<crate::idle_unload::IdleUnloadManager>>,
+}
+
+impl Default for TranslationRouter {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl TranslationRouter {
@@ -317,7 +377,7 @@ impl TranslationRouter {
     pub fn get_provider(&self) -> Result<Arc<dyn TranslationProvider>, TranslationError> {
         self.active_provider
             .clone()
-            .ok_or_else(|| TranslationError::NotConfigured("No translation provider set".into()))
+            .ok_or_else(|| TranslationError::Coded(UserError::new("translation.noProvider")))
     }
 
     pub fn active_provider_name(&self) -> String {
@@ -359,7 +419,7 @@ impl TranslationRouter {
         }
         let mut chunks = Vec::new();
         let mut current = String::new();
-        for sentence in text.split_inclusive(|c| c == '.' || c == '!' || c == '?') {
+        for sentence in text.split_inclusive(['.', '!', '?']) {
             if current.len() + sentence.len() > max_chars && !current.is_empty() {
                 chunks.push(std::mem::take(&mut current));
             }

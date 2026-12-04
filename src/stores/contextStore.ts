@@ -81,7 +81,8 @@ export const useContextStore = create<ContextState>((set, get) => ({
     } catch (e) {
       const errorMsg = e instanceof Error ? e.message : String(e);
       set({ isLoading: false, error: errorMsg });
-      throw new Error(errorMsg);
+      // A coded backend error stays what it is (callers read its code); anything else becomes an Error.
+      throw e instanceof Error ? e : new Error(errorMsg);
     }
   },
 

@@ -1,0 +1,225 @@
+{
+  "banner": {
+    "inUse": "使用中：{{provider}}",
+    "fastDeep": "快速：{{fast}} · 深度：{{deep}}",
+    "noModel": "未选择模型",
+    "setupHint": "请在下方选择提供商、测试连接并加载模型",
+    "usingThis": "NexQ 使用此提供商回答"
+  },
+  "providerCard": {
+    "inUse": "使用中",
+    "aria": "{{name}}，{{status}}，{{use}}",
+    "ariaInUse": "使用中",
+    "ariaNotInUse": "未使用"
+  },
+  "status": {
+    "checking": "正在检查…",
+    "ready": "就绪",
+    "notRunning": "未运行",
+    "noKey": "没有密钥",
+    "notSetUp": "未设置"
+  },
+  "providers": {
+    "title": "API 和本地提供商",
+    "description": "选择一个提供商以查看详情。点击“使用”即可让 NexQ 用它来回答。",
+    "ollama": {
+      "description": "通过 Ollama 使用本地模型",
+      "help": "通过 Ollama 在此电脑上运行模型，所以不会有任何内容离开你的电脑。Ollama 必须处于运行状态。"
+    },
+    "lm_studio": {
+      "description": "通过 LM Studio 使用本地模型",
+      "help": "通过 LM Studio 在此电脑上运行模型，所以不会有任何内容离开你的电脑。请先启动 LM Studio 的本地服务器。"
+    },
+    "openai": {
+      "description": "GPT-4o、GPT-4 等",
+      "help": "使用你自己的 API 密钥把提示词发送给 OpenAI。回答质量高，但文本会离开此电脑，并且按用量付费。"
+    },
+    "anthropic": {
+      "description": "Claude Sonnet、Opus、Haiku",
+      "help": "使用你自己的 API 密钥把提示词发送给 Anthropic。这是付费 API；上方的 Claude 订阅卡片则使用你的登录。"
+    },
+    "groq": {
+      "description": "超高速推理",
+      "help": "使用你自己的 API 密钥把提示词发送给 Groq。回答非常快，适合实时会议；文本会离开此电脑。"
+    },
+    "gemini": {
+      "description": "Gemini Pro、Flash",
+      "help": "使用你自己的 API 密钥把提示词发送给 Google Gemini。文本会离开此电脑，并且按用量付费。"
+    },
+    "openrouter": {
+      "description": "多提供商网关",
+      "help": "一个密钥即可使用许多公司的模型。每个模型的价格不同，文本会经由 OpenRouter 发送给该模型的开发商。"
+    },
+    "custom": {
+      "description": "你自己的端点",
+      "help": "任何使用 OpenAI 聊天格式的服务器，例如你自己托管的服务器。你需要提供地址，必要时还要提供令牌。"
+    }
+  },
+  "viewing": {
+    "line": "正在查看 {{viewing}}。NexQ 正在使用 {{inUse}}。",
+    "use": "使用 {{provider}}"
+  },
+  "use": {
+    "button": "使用 {{provider}} 生成 AI 回答",
+    "help": "让 {{provider}} 成为 NexQ 用来回答的提供商，现在和之后的会议都适用。页脚的标签也会随之改变。"
+  },
+  "apiKey": {
+    "title": "API 密钥",
+    "label": "API 密钥",
+    "description": "安全地保存在你的系统密钥链中",
+    "help": "密钥保存在 Windows 凭据管理器中，而不是设置文件里，并且只会发送给 {{provider}}。你离开输入框时就会保存。",
+    "default": "空",
+    "placeholder": "输入 {{provider}} API 密钥",
+    "show": "显示 API 密钥",
+    "hide": "隐藏 API 密钥"
+  },
+  "custom": {
+    "title": "自定义提供商",
+    "baseUrl": {
+      "label": "基础 URL",
+      "help": "你的服务器地址，通常以 /v1 结尾。聊天路径由 NexQ 自己添加。",
+      "default": "空"
+    },
+    "authType": {
+      "label": "认证类型",
+      "help": "你的服务器要求以什么方式确认你的身份。对于不需要密钥的本地服务器，请选择“无”。",
+      "none": "无",
+      "bearer": "Bearer 令牌",
+      "apiKey": "API 密钥请求头"
+    },
+    "token": {
+      "bearerLabel": "令牌",
+      "apiKeyLabel": "API 密钥",
+      "help": "保存在你的系统密钥链中，只会发送到上面的地址。前后的空格会被去掉。",
+      "bearerPlaceholder": "Bearer 令牌…",
+      "apiKeyPlaceholder": "API 密钥…"
+    }
+  },
+  "local": {
+    "ollama": "需要 Ollama 在 localhost:11434 上运行",
+    "lmStudio": "需要 LM Studio 在 localhost:1234 上运行"
+  },
+  "connection": {
+    "title": "连接",
+    "success": "连接成功",
+    "failed": "连接失败",
+    "test": {
+      "label": "测试连接",
+      "description": "在依赖它们之前，先检查地址和密钥",
+      "button": "测试连接",
+      "help": "向 {{provider}} 发送一个很小的请求，看它是否有响应。不会发送你的任何会议文本。"
+    },
+    "load": {
+      "label": "可用模型",
+      "description": "询问提供商它提供哪些模型",
+      "button": "加载模型",
+      "help": "获取 {{provider}} 向你提供的模型列表，方便你在下方选择。在你选择之前不会更改任何内容。"
+    }
+  },
+  "model": {
+    "title": "模型",
+    "label": "模型",
+    "help": "负责撰写回答的模型。模型越大回答越好，但速度更慢、费用更高。",
+    "default": "此提供商上次使用的模型",
+    "placeholder": "选择模型…",
+    "filterEmpty": "没有匹配的模型",
+    "loading": "正在加载模型…",
+    "loadHint": "点击“加载模型”以获取可用的模型",
+    "noTextModels": "未找到文本模型",
+    "noChatModels": "未找到聊天模型（已过滤仅用于嵌入的模型）",
+    "noModels": "未找到模型",
+    "loadFailed": "无法加载模型",
+    "optionWithContext": "{{name}}（{{k}}K 上下文）"
+  },
+  "toast": {
+    "customApplyFailed": "无法应用自定义端点：{{error}}",
+    "keySaveFailed": "无法保存 API 密钥",
+    "switchFailed": "无法切换 AI 提供商：{{error}}"
+  },
+  "openrouter": {
+    "legend": {
+      "before": "价格按每百万",
+      "tokens": "Token",
+      "after": " 计。“ctx”表示模型一次能读取多少文本，“max”表示它一次回答最多能写多少。"
+    },
+    "filters": {
+      "search": {
+        "label": "搜索",
+        "help": "输入时按名称、开发商或描述查找模型。",
+        "placeholder": "搜索模型…"
+      },
+      "sort": {
+        "label": "排序方式",
+        "help": "下方列表的顺序。“最新优先”会把新发布的模型排在最上面。",
+        "newest": "最新优先",
+        "priceAsc": "价格：从低到高",
+        "priceDesc": "价格：从高到低",
+        "contextDesc": "上下文：从高到低"
+      },
+      "show": {
+        "label": "仅显示",
+        "help": "隐藏不具备你所开启功能的模型。开启多项则要求全部具备。",
+        "none": "不筛选"
+      },
+      "free": {
+        "label": "仅免费",
+        "help": "只显示不收费的模型。免费模型通常较慢，并且可能有速率限制。"
+      },
+      "tools": {
+        "label": "工具",
+        "help": "只显示能调用工具的模型，NexQ 需要它们在回答时搜索你的文档和来源。"
+      },
+      "reasoning": {
+        "label": "推理",
+        "help": "只显示回答前会逐步思考的模型。更擅长难题，但起步较慢。"
+      },
+      "web": {
+        "label": "网络搜索",
+        "help": "只显示回答时能上网查找信息的模型。"
+      }
+    },
+    "activeFilters": {
+      "free": "免费",
+      "tools": "工具",
+      "reasoning": "推理",
+      "web": "网络搜索"
+    },
+    "all": "所有模型",
+    "count_other": "{{count}} 个模型",
+    "filteredBy": "已筛选：{{filters}}",
+    "noMatch": "没有符合筛选条件的模型",
+    "reset": "重置筛选",
+    "resetHelp": "清除搜索、筛选和排序方式。",
+    "showMore": "显示更多（还剩 {{remaining}} 个）",
+    "showMoreHelp": "把接下来的 {{count}} 个模型添加到列表中。",
+    "favorites": "★ 收藏",
+    "recent": {
+      "title": "最近使用",
+      "clear": "全部清除",
+      "clearHelp": "清空此列表。这不会更改正在使用的模型。",
+      "useHelp": "再次使用 {{name}}。",
+      "remove": "从最近使用中移除 {{name}}",
+      "removeHelp": "把 {{name}} 从此列表中移除。"
+    },
+    "card": {
+      "free": "免费",
+      "freeBadge": "免费",
+      "new": "新",
+      "goodForMeetings": "适合会议",
+      "tools": "工具",
+      "reasoning": "推理",
+      "web": "网络",
+      "perMillionIn": "/M 输入",
+      "perMillionOut": "/M 输出",
+      "ctx": " 上下文",
+      "max": " 最大",
+      "freePerMeeting": "免费 / 每场会议",
+      "costPerMeeting": "约 ${{cost}} / 每场会议",
+      "useHelp": "把 {{name}} 用作回答的模型。",
+      "favorite": "把 {{name}} 添加到收藏",
+      "unfavorite": "把 {{name}} 从收藏中移除",
+      "favoriteHelp": "把此模型固定到顶部的“收藏”列表。",
+      "unfavoriteHelp": "把此模型从“收藏”列表中取出。"
+    }
+  }
+}

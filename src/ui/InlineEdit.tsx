@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { cn } from "../lib/utils";
+import { useT } from "../i18n";
+import { TruncatedText } from "./TruncatedText";
 
 export interface InlineEditProps {
   value: string;
@@ -24,12 +26,14 @@ export function InlineEdit({
   value,
   onCommit,
   label,
-  placeholder = "Untitled",
+  placeholder: placeholderProp,
   validate,
   allowEmpty = false,
   maxLength = 120,
   className,
 }: InlineEditProps) {
+  const t = useT("common");
+  const placeholder = placeholderProp ?? t("untitled");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +56,7 @@ export function InlineEdit({
     if (save) {
       const next = draft.trim();
       if (!next && !allowEmpty) {
-        setError("A name is needed");
+        setError(t("nameNeeded"));
         return false;
       }
       const problem = validate?.(next) ?? null;
@@ -70,10 +74,12 @@ export function InlineEdit({
 
   if (!editing) {
     return (
-      <button
-        ref={button}
+      <TruncatedText
+        as="button"
+        innerRef={button}
+        text={value || placeholder || ""}
         type="button"
-        aria-label={`Rename ${label}`}
+        aria-label={t("renameLabel", { label })}
         onClick={() => {
           cancelled.current = false;
           setEditing(true);
@@ -85,13 +91,11 @@ export function InlineEdit({
           }
         }}
         className={cn(
-          "max-w-full truncate rounded-md px-1 py-0.5 text-left outline-none ui-focus transition-colors duration-150 hover:bg-accent",
+          "max-w-full rounded-md px-1 py-0.5 text-left outline-none ui-focus transition-colors duration-150 hover:bg-accent",
           !value && "text-muted-foreground",
           className,
         )}
-      >
-        {value || placeholder}
-      </button>
+      />
     );
   }
 
@@ -101,7 +105,7 @@ export function InlineEdit({
         ref={input}
         value={draft}
         maxLength={maxLength}
-        aria-label={`Rename ${label}`}
+        aria-label={t("renameLabel", { label })}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errId : undefined}
         placeholder={placeholder}

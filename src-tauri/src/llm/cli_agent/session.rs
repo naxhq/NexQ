@@ -1229,6 +1229,8 @@ mod tests {
             )
         }
 
+        // A one-off shape; a named alias would not make it clearer.
+        #[allow(clippy::type_complexity)]
         fn harness() -> (Arc<ClaudeAsk>, std_mpsc::Receiver<String>, Arc<WorkspaceApprovals>, Arc<Mutex<Vec<String>>>) {
             let broker = Arc::new(WorkspaceApprovals::new().with_timeout(Duration::from_secs(5)));
             let ids: Arc<Mutex<Vec<String>>> = Arc::default();

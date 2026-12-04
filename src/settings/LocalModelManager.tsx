@@ -19,14 +19,17 @@ import { useModelDownload } from "../hooks/useModelDownload";
 import { useConfigStore } from "../stores/configStore";
 import { listLocalSTTEngines, deleteLocalSTTModel, importCustomSTTModel } from "../lib/ipc";
 import type { LocalSTTEngineInfo, LocalSTTModelInfo } from "../lib/types";
-import { arrangeModels, liveDisabledReason, MODEL_IDLE_CHOICES } from "../lib/modelPicker";
+import { arrangeModels, idleLabel, liveDisabledReason, MODEL_IDLE_MINUTES } from "../lib/modelPicker";
 import { showToast } from "../stores/toastStore";
 import { useSttSetupStore } from "../stores/sttSetupStore";
 import { whisperLiveLabel, whisperTooSlowForLive } from "../lib/whisperLive";
 import { useMeetingStore } from "../stores/meetingStore";
+import { useT } from "../i18n";
+import { HelpTip, SettingRow, Select, Tooltip } from "../ui";
 import { ModelDetails } from "./ModelDetails";
 import { ModelPickerToolbar } from "./ModelPickerToolbar";
 import { ModelSpeedCheck } from "./ModelSpeedCheck";
+import { TruncatedText } from "../ui/TruncatedText";
 
 interface LocalModelManagerProps {
   compact?: boolean;
@@ -40,6 +43,7 @@ interface LocalModelManagerProps {
 }
 
 export function LocalModelManager({ compact, engineFilter, context = "live" }: LocalModelManagerProps) {
+  const t = useT("models");
   const [engines, setEngines] = useState<LocalSTTEngineInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [importing, setImporting] = useState(false);
@@ -98,7 +102,7 @@ export function LocalModelManager({ compact, engineFilter, context = "live" }: L
               if (engine.engine === "whisper_cpp") {
                 setActiveWhisperModel(firstDownloaded.id);
               }
-              showToast(`Model "${firstDownloaded.name}" activated for ${engine.name}`, "success");
+              showToast(t("manager.toast.activatedModel", { name: firstDownloaded.name, engine: engine.name }), "success");
             }
           }
         }
@@ -110,7 +114,7 @@ export function LocalModelManager({ compact, engineFilter, context = "live" }: L
     return (
       <div className="flex items-center gap-2 py-4 text-xs text-muted-foreground">
         <Loader2 className="h-3.5 w-3.5 animate-spin" />
-        Loading local models...
+        {t("manager.loading")}
       </div>
     );
   }
@@ -130,8 +134,8 @@ export function LocalModelManager({ compact, engineFilter, context = "live" }: L
       picked = await openDialog({
         multiple: false,
         directory,
-        title: directory ? "Choose the folder with the ONNX model" : "Choose a whisper.cpp model file",
-        filters: directory ? undefined : [{ name: "whisper.cpp model (ggml .bin)", extensions: ["bin"] }],
+        title: directory ? t("manager.pickFolderTitle") : t("manager.pickFileTitle"),
+        filters: directory ? undefined : [{ name: t("manager.whisperFileFilter"), extensions: ["bin"] }],
       });
     } catch (err) {
       setImportError(String(err));
@@ -143,12 +147,7 @@ export function LocalModelManager({ compact, engineFilter, context = "live" }: L
     setImportError(null);
     try {
       const added = await importCustomSTTModel(path);
-      showToast(
-        `Added "${added.name}" (${added.live ? "Live" : "Files only"}). ${
-          added.live ? "Activate it to use it in meetings." : "It reads recordings; it cannot be used live."
-        }`,
-        "success"
-      );
+      showToast(t(added.live ? "manager.toast.addedLive" : "manager.toast.addedFilesOnly", { name: added.name }), "success");
       await loadEngines();
     } catch (err) {
       setImportError(typeof err === "string" ? err : err instanceof Error ? err.message : String(err));
@@ -162,42 +161,46 @@ export function LocalModelManager({ compact, engineFilter, context = "live" }: L
       {!compact && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => addModel(false)}
-              disabled={importing || inMeeting || checkRunning}
-              title={
-                inMeeting
-                  ? "Not during a meeting: the model is tested on a sample clip first."
-                  : "Add a whisper.cpp ggml model file (.bin). NexQ tests it on a sample clip, then keeps a copy."
-              }
-              className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-meta font-medium text-primary hover:bg-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {importing ? <Loader2 className="h-3 w-3 animate-spin" /> : <FilePlus2 className="h-3 w-3" />}
-              Add model file…
-            </button>
-            <button
-              type="button"
-              onClick={() => addModel(true)}
-              disabled={importing || inMeeting || checkRunning}
-              title="Add an ONNX model folder: a streaming zipformer, NeMo CTC or TDT, or Nemotron export."
-              className="inline-flex items-center gap-1 rounded-md bg-accent px-2 py-1 text-meta font-medium text-foreground hover:bg-primary/10 hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <FolderPlus className="h-3 w-3" />
-              Add model folder…
-            </button>
+            <Tooltip content={inMeeting ? t("manager.notInMeeting") : t("manager.addFileHelp")}>
+              <span className="inline-flex">
+              <button
+                type="button"
+                onClick={() => addModel(false)}
+                disabled={importing || inMeeting || checkRunning}
+                className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-meta font-medium text-primary hover:bg-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {importing ? <Loader2 className="h-3 w-3 animate-spin" /> : <FilePlus2 className="h-3 w-3" />}
+                {t("manager.addFile")}
+              </button>
+              </span>
+            </Tooltip>
+            <Tooltip content={inMeeting ? t("manager.notInMeeting") : t("manager.addFolderHelp")}>
+              <span className="inline-flex">
+              <button
+                type="button"
+                onClick={() => addModel(true)}
+                disabled={importing || inMeeting || checkRunning}
+                className="inline-flex items-center gap-1 rounded-md bg-accent px-2 py-1 text-meta font-medium text-foreground hover:bg-primary/10 hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <FolderPlus className="h-3 w-3" />
+                {t("manager.addFolder")}
+              </button>
+              </span>
+            </Tooltip>
             {importing && (
               <span className="text-meta text-muted-foreground" role="status">
-                Testing the model on a sample clip, this can take a minute…
+                {t("manager.testing")}
               </span>
             )}
           </div>
           {importError && (
             <div role="alert" className="flex items-start gap-2 rounded-md border border-red-500/30 bg-red-500/5 px-2.5 py-1.5 text-meta text-red-500">
               <span className="min-w-0 flex-1">{importError}</span>
-              <button type="button" onClick={() => setImportError(null)} aria-label="Dismiss" className="shrink-0 hover:text-red-400">
-                <X className="h-3 w-3" />
-              </button>
+              <Tooltip content={t("manager.dismissHelp")}>
+                <button type="button" onClick={() => setImportError(null)} aria-label={t("manager.dismiss")} className="shrink-0 hover:text-red-400">
+                  <X className="h-3 w-3" />
+                </button>
+              </Tooltip>
             </div>
           )}
           <ModelPickerToolbar
@@ -253,17 +256,17 @@ export function LocalModelManager({ compact, engineFilter, context = "live" }: L
                         setActiveModelForEngine(model.engine, null);
                         if (model.engine === "whisper_cpp") setActiveWhisperModel(null);
                       }
-                      showToast(`Deleted ${model.name}`, "success");
+                      showToast(t("manager.toast.deleted", { name: model.name }), "success");
                       loadEngines();
                     } catch (err) {
-                      showToast(`Failed to delete: ${err}`, "error");
+                      showToast(t("manager.toast.deleteFailed", { error: String(err) }), "error");
                     }
                   }}
                   onSetActive={() => {
                     setActiveModelForEngine(model.engine, model.id);
                     // Keep legacy field in sync for whisper_cpp
                     if (model.engine === "whisper_cpp") setActiveWhisperModel(model.id);
-                    showToast(`Activated "${model.name}" for ${engine.name}`, "success");
+                    showToast(t("manager.toast.activated", { name: model.name, engine: engine.name }), "success");
                   }}
                 />
               );
@@ -273,21 +276,18 @@ export function LocalModelManager({ compact, engineFilter, context = "live" }: L
       ))}
 
       {!compact && (
-        <label className="flex flex-wrap items-center gap-2 text-meta text-muted-foreground">
-          Free models kept in memory between meetings after
-          <select
-            className="rounded-md border border-border/40 bg-background px-1.5 py-1 text-meta text-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
-            value={idleMinutes}
-            onChange={(e) => setIdleMinutes(Number(e.target.value) as typeof idleMinutes)}
-          >
-            {MODEL_IDLE_CHOICES.map((choice) => (
-              <option key={choice.minutes} value={choice.minutes}>
-                {choice.label}
-              </option>
-            ))}
-          </select>
-          <span>idle. Meeting models are always freed when the meeting ends.</span>
-        </label>
+        <SettingRow
+          label={t("manager.idle.label")}
+          description={t("manager.idle.description")}
+          help={{ body: t("manager.idle.help") }}
+        >
+          <Select
+            label={t("manager.idle.label")}
+            value={String(idleMinutes)}
+            onChange={(v) => setIdleMinutes(Number(v) as typeof idleMinutes)}
+            options={MODEL_IDLE_MINUTES.map((minutes) => ({ value: String(minutes), label: idleLabel(minutes) }))}
+          />
+        </SettingRow>
       )}
     </div>
   );
@@ -390,6 +390,7 @@ function ModelRow({
   onDelete: () => void;
   onSetActive: () => void;
 }) {
+  const t = useT("models");
   const sizeLabel = formatSize(model.size_bytes);
   const liveLabel = model.engine === "whisper_cpp" ? whisperLiveLabel(model.id) : null;
 
@@ -405,17 +406,16 @@ function ModelRow({
         {/* Model info */}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <span className="text-xs font-medium text-foreground truncate">
-              {compact ? model.id : model.name}
-            </span>
+            <TruncatedText text={compact ? model.id : model.name} className="text-xs font-medium text-foreground" />
+            {/int8/i.test(model.id + model.name) && <HelpTip term="int8" label="int8" />}
             {isActive && (
               <span className="shrink-0 rounded bg-primary/20 px-1.5 py-0.5 text-meta font-semibold text-primary">
-                Active
+                {t("manager.active")}
               </span>
             )}
             {model.custom && (
               <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-meta font-semibold text-foreground/70">
-                Yours
+                {t("manager.yours")}
               </span>
             )}
           </div>
@@ -424,8 +424,8 @@ function ModelRow({
               <span className="text-meta text-muted-foreground">
                 {sizeLabel}
               </span>
-              {!model.custom && <RatingBadge label="Accuracy" value={model.accuracy_rating} max={5} />}
-              {!model.custom && <RatingBadge label="Speed" value={model.speed_rating} max={5} />}
+              {!model.custom && <RatingBadge label={t("manager.ratingAccuracy")} help={t("manager.ratingAccuracyHelp")} value={model.accuracy_rating} max={5} />}
+              {!model.custom && <RatingBadge label={t("manager.ratingSpeed")} help={t("manager.ratingSpeedHelp")} value={model.speed_rating} max={5} />}
               {liveLabel && (
                 <span className="text-meta text-muted-foreground">{liveLabel}</span>
               )}
@@ -450,46 +450,56 @@ function ModelRow({
         {/* Actions */}
         <div className="flex items-center gap-1 shrink-0">
           {isDownloading ? (
-            <button
-              onClick={onCancel}
-              className="rounded-md p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-500/10"
-              title="Cancel download"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
+            <Tooltip content={t("manager.cancelHelp")}>
+              <button
+                onClick={onCancel}
+                aria-label={t("manager.cancel")}
+                className="rounded-md p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-500/10"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </Tooltip>
           ) : model.is_downloaded ? (
             <>
               {!isActive && (
-                <button
-                  onClick={onSetActive}
-                  disabled={!!disabledReason}
-                  className="inline-flex items-center gap-1 rounded-md bg-accent px-2 py-1 text-meta font-medium text-foreground hover:bg-primary/10 hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-accent disabled:hover:text-foreground"
-                  title={disabledReason ?? "Set as active model"}
-                >
-                  <CircleDot className="h-3 w-3" />
-                  {compact ? "" : "Activate"}
-                </button>
+                <Tooltip content={disabledReason ?? t("manager.activateHelp")}>
+                  <span className="inline-flex">
+                  <button
+                    onClick={onSetActive}
+                    disabled={!!disabledReason}
+                    aria-label={t("manager.activate")}
+                    className="inline-flex items-center gap-1 rounded-md bg-accent px-2 py-1 text-meta font-medium text-foreground hover:bg-primary/10 hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-accent disabled:hover:text-foreground"
+                  >
+                    <CircleDot className="h-3 w-3" />
+                    {compact ? "" : t("manager.activate")}
+                  </button>
+                  </span>
+                </Tooltip>
               )}
               {isActive && (
                 <CheckCircle className="h-3.5 w-3.5 text-success" />
               )}
-              <button
-                onClick={onDelete}
-                className="rounded-md p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-500/10"
-                title={model.custom ? "Remove this model (deletes the copy NexQ made, not your original)" : "Delete model"}
-                aria-label={model.custom ? "Remove model" : "Delete model"}
-              >
-                <Trash2 className="h-3 w-3" />
-              </button>
+              <Tooltip content={model.custom ? t("manager.removeCustomHelp") : t("manager.deleteHelp")}>
+                <button
+                  onClick={onDelete}
+                  className="rounded-md p-1.5 text-muted-foreground hover:text-red-500 hover:bg-red-500/10"
+                  aria-label={model.custom ? t("manager.removeCustom") : t("manager.delete")}
+                >
+                  <Trash2 className="h-3 w-3" />
+                </button>
+              </Tooltip>
             </>
           ) : (
-            <button
-              onClick={onDownload}
-              className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-meta font-medium text-primary hover:bg-primary/20"
-            >
-              <Download className="h-3 w-3" />
-              {compact ? "" : "Download"}
-            </button>
+            <Tooltip content={t("manager.downloadHelp")}>
+              <button
+                onClick={onDownload}
+                aria-label={t("manager.download")}
+                className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-meta font-medium text-primary hover:bg-primary/20"
+              >
+                <Download className="h-3 w-3" />
+                {compact ? "" : t("manager.download")}
+              </button>
+            </Tooltip>
           )}
         </div>
       </div>
@@ -519,19 +529,21 @@ function ModelRow({
   );
 }
 
-function RatingBadge({ label, value, max }: { label: string; value: number; max: number }) {
+function RatingBadge({ label, help, value, max }: { label: string; help: string; value: number; max: number }) {
   return (
-    <span className="inline-flex items-center gap-0.5 text-meta text-muted-foreground">
-      {label}:
-      {Array.from({ length: max }, (_, i) => (
-        <Star
-          key={i}
-          className={`h-2 w-2 ${
-            i < value ? "fill-amber-400 text-amber-400" : "text-muted-foreground/50"
-          }`}
-        />
-      ))}
-    </span>
+    <Tooltip content={help}>
+      <span className="inline-flex items-center gap-0.5 text-meta text-muted-foreground">
+        {label}:
+        {Array.from({ length: max }, (_, i) => (
+          <Star
+            key={i}
+            className={`h-2 w-2 ${
+              i < value ? "fill-amber-400 text-amber-400" : "text-muted-foreground/50"
+            }`}
+          />
+        ))}
+      </span>
+    </Tooltip>
   );
 }
 

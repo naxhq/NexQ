@@ -42,6 +42,13 @@ export interface ChatItem {
   askedSources?: boolean;
 }
 
+export interface AskOptions {
+  /** The person said yes to sending a meeting kept out of AI (the window asked first). */
+  confirmPrivate?: boolean;
+  /** Called by the view that asks first when the person says no, so the question can go back in the box. The hook itself never calls it. */
+  onDeclined?: () => void;
+}
+
 export interface MeetingChatState {
   items: ChatItem[];
   loading: boolean;
@@ -50,7 +57,7 @@ export interface MeetingChatState {
   isAsking: boolean;
   /** This meeting's Claude session (Claude CLI only; null when unknown). */
   session: AgentSessionStatus | null;
-  ask: (question: string) => Promise<void>;
+  ask: (question: string, opts?: AskOptions) => Promise<void>;
   stop: () => void;
 }
 
@@ -161,7 +168,7 @@ export function useMeetingChat(meetingId: string, { enabled = true, trackSession
   useEffect(() => dropListeners, [dropListeners]);
 
   const ask = useCallback(
-    async (raw: string) => {
+    async (raw: string, opts?: AskOptions) => {
       const question = raw.trim();
       if (!question || !enabled || askingRef.current) return;
       askingRef.current = true;
@@ -234,7 +241,8 @@ export function useMeetingChat(meetingId: string, { enabled = true, trackSession
             if (ours(event.request_id)) finish("error", event.message);
           }),
         );
-        await (sources ? askMeeting(meetingId, question, requestId, sources) : askMeeting(meetingId, question, requestId));
+        if (opts?.confirmPrivate) await askMeeting(meetingId, question, requestId, sources, true);
+        else await (sources ? askMeeting(meetingId, question, requestId, sources) : askMeeting(meetingId, question, requestId));
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         if (finished) {

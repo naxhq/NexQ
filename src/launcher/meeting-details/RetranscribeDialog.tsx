@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState } from "react";
-import { Button, Dialog, Select, Switch } from "../../ui";
-import { STT_LANGUAGES } from "../../lib/sttLanguages";
+import { Button, ConfirmDialog, Dialog, Select, Switch } from "../../ui";
+import { sttLanguageOptions } from "../../lib/sttLanguages";
 import { listImportProviders, startRetranscribe } from "../../lib/ipc";
 import type { ImportProviderOption, RetranscribeInfo } from "../../lib/types";
 import { messageOf } from "../../lib/plainError";
@@ -9,6 +9,8 @@ import { showToast } from "../../stores/toastStore";
 import { ProviderRadioGroup } from "../import/ProviderRadioGroup";
 import { chooseProvider, optionKey, uploadTargets } from "../import/importForm";
 import { hintClass } from "../../workspace/styles";
+import { retranscribeReason } from "./versionText";
+import { intlLocale, useLanguage, useT } from "../../i18n";
 
 interface Props {
   open: boolean;
@@ -17,6 +19,8 @@ interface Props {
   info: RetranscribeInfo | null;
   /** The job was queued (the versions list shows it while it works). */
   onStarted: () => void;
+  /** The meeting is kept out of AI: a cloud speech service gets its recording only after the person says yes. */
+  aiPrivate?: boolean;
 }
 
 /**
@@ -24,7 +28,8 @@ interface Props {
  * picks (one for each side of a recording that kept them apart). The result is a new transcript beside the
  * old one; nothing changes until the user switches to it.
  */
-export function RetranscribeDialog({ open, onClose, meetingId, info, onStarted }: Props) {
+export function RetranscribeDialog({ open, onClose, meetingId, info, onStarted, aiPrivate = false }: Props) {
+  const t = useT("meetingTranscript");
   const sharedLanguage = useConfigStore((s) => s.sttLanguage);
   const saved = useConfigStore((s) => s.importProvider);
   const them = useConfigStore((s) => s.meetingAudioConfig?.them ?? null);
@@ -34,6 +39,8 @@ export function RetranscribeDialog({ open, onClose, meetingId, info, onStarted }
   const [youKey, setYouKey] = useState<string | null>(null);
   const [separate, setSeparate] = useState(false);
   const [starting, setStarting] = useState(false);
+  /** The question for a private meeting is open (this dialog waits, hidden, so only one window is on screen). */
+  const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const uid = useId();
 
@@ -44,6 +51,7 @@ export function RetranscribeDialog({ open, onClose, meetingId, info, onStarted }
     setLanguage(sharedLanguage || "auto");
     setSeparate(false);
     setStarting(false);
+    setAsking(false);
     setError(null);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -71,17 +79,24 @@ export function RetranscribeDialog({ open, onClose, meetingId, info, onStarted }
     };
   }, [open, language]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const languages = useMemo(() => STT_LANGUAGES.map((l) => ({ value: l.value, label: l.label })), []);
+  const uiLanguage = useLanguage();
+  const languages = useMemo(() => sttLanguageOptions(intlLocale(uiLanguage)), [uiLanguage]);
   const them_ = options.find((o) => optionKey(o) === themKey) ?? null;
   const you_ = separate ? options.find((o) => optionKey(o) === youKey) ?? null : them_;
   const nothingUsable = options.length > 0 && options.every((o) => !o.available);
-  const unavailable = info && !info.available ? info.reason : null;
+  const unavailable = retranscribeReason(info);
   const uploadsTo = uploadTargets([them_, split ? you_ : null]);
   const uploads = uploadsTo !== "";
   const canStart = !!them_ && !!you_ && !unavailable && !starting;
 
-  const submit = async () => {
+  const submit = () => {
+    if (aiPrivate && uploads) setAsking(true);
+    else void start(false);
+  };
+
+  const start = async (confirmed: boolean) => {
     if (!them_ || !you_) return;
+    setAsking(false);
     setStarting(true);
     setError(null);
     try {
@@ -92,8 +107,9 @@ export function RetranscribeDialog({ open, onClose, meetingId, info, onStarted }
         you_model: you_.model,
         them_provider: them_.id,
         them_model: them_.model,
+        ...(confirmed ? { confirm_private: true } : {}),
       });
-      showToast("Transcribing again. The new transcript appears under Versions when it is ready.", "info");
+      showToast(t("retranscribe.started"), "info");
       onStarted();
       onClose();
     } catch (e) {
@@ -103,20 +119,21 @@ export function RetranscribeDialog({ open, onClose, meetingId, info, onStarted }
   };
 
   return (
+    <>
     <Dialog
-      open={open}
+      open={open && !asking}
       onClose={onClose}
       dismissible={!starting}
       size="lg"
-      title="Transcribe again"
-      description="The recording is transcribed once more and the result is kept as a new transcript. Your current one stays as it is until you switch."
+      title={t("retranscribe.title")}
+      description={t("retranscribe.description")}
       footer={
         <>
           <Button onClick={onClose} disabled={starting}>
-            Cancel
+            {t("retranscribe.cancel")}
           </Button>
-          <Button variant="primary" onClick={() => void submit()} disabled={!canStart}>
-            Transcribe again
+          <Button variant="primary" onClick={submit} disabled={!canStart}>
+            {t("retranscribe.action")}
           </Button>
         </>
       }
@@ -128,41 +145,41 @@ export function RetranscribeDialog({ open, onClose, meetingId, info, onStarted }
           </p>
         )}
         <div>
-          <span className="ui-meta mb-1 block font-medium text-muted-foreground">Language</span>
-          <Select label="Language of the meeting" value={language} onChange={setLanguage} options={languages} filterable disabled={!!unavailable} />
+          <span className="ui-meta mb-1 block font-medium text-muted-foreground">{t("retranscribe.language")}</span>
+          <Select label={t("retranscribe.languageLabel")} value={language} onChange={setLanguage} options={languages} filterable disabled={!!unavailable} />
         </div>
 
         <fieldset className="min-w-0" disabled={!!unavailable}>
-          <legend className="ui-meta mb-1 font-medium text-muted-foreground">{split ? (separate ? "Transcribe the other people with" : "Transcribe with") : "Transcribe with"}</legend>
-          <ProviderRadioGroup name={split && separate ? "Transcribe the other people with" : "Transcribe with"} options={options} value={themKey} onChange={setThemKey} />
+          <legend className="ui-meta mb-1 font-medium text-muted-foreground">{split && separate ? t("retranscribe.legendOthers") : t("retranscribe.legendAll")}</legend>
+          <ProviderRadioGroup name={split && separate ? t("retranscribe.legendOthers") : t("retranscribe.legendAll")} options={options} value={themKey} onChange={setThemKey} />
         </fieldset>
 
         {split && (
           <div>
-            <Switch checked={separate} onChange={setSeparate} label="Use another provider for my microphone" description="Your voice and the other people were recorded apart, so each can have its own." disabled={!!unavailable} />
+            <Switch checked={separate} onChange={setSeparate} label={t("retranscribe.separateLabel")} description={t("retranscribe.separateDescription")} disabled={!!unavailable} />
             {separate && (
               <fieldset className="mt-3 min-w-0">
-                <legend className="ui-meta mb-1 font-medium text-muted-foreground">Transcribe my microphone with</legend>
-                <ProviderRadioGroup name="Transcribe my microphone with" options={options} value={youKey} onChange={setYouKey} />
+                <legend className="ui-meta mb-1 font-medium text-muted-foreground">{t("retranscribe.legendMine")}</legend>
+                <ProviderRadioGroup name={t("retranscribe.legendMine")} options={options} value={youKey} onChange={setYouKey} />
               </fieldset>
             )}
           </div>
         )}
         {info && !split && !unavailable && (
           <p id={`${uid}-mixed`} role="note" className="ui-meta rounded-lg bg-accent/60 px-3 py-2 text-foreground">
-            This recording has everyone on one track. The new transcript is made as one stream, and each line takes the speaker of the line it overlaps most in time (else Unknown).
+            {t("retranscribe.mixedNote")}
           </p>
         )}
 
-        {nothingUsable && <p className={hintClass}>Nothing is set up to transcribe a file yet. Add a key for a cloud service, or download a model, in Settings.</p>}
+        {nothingUsable && <p className={hintClass}>{t("retranscribe.nothingUsable")}</p>}
         {uploads && (
           <p role="note" className="ui-meta rounded-lg bg-accent/60 px-3 py-2 text-foreground">
-            Your audio is sent to {uploadsTo} to be transcribed. Pick a model on this PC to keep it here.
+            {t("retranscribe.uploadNote", { target: uploadsTo })}
           </p>
         )}
         {!uploads && them_ && (
           <p role="note" className={hintClass}>
-            The audio stays on this PC. A long recording can take a while, and it waits while a meeting is running.
+            {t("retranscribe.localNote")}
           </p>
         )}
         {error && (
@@ -172,5 +189,15 @@ export function RetranscribeDialog({ open, onClose, meetingId, info, onStarted }
         )}
       </div>
     </Dialog>
+    <ConfirmDialog
+      open={open && asking}
+      title={t("meeting:container.privateAsk.speech.title")}
+      body={t("meeting:container.privateAsk.speech.body", { service: uploadsTo })}
+      confirmLabel={t("meeting:container.privateAsk.speech.confirm")}
+      cancelLabel={t("meeting:container.privateAsk.cancel")}
+      onConfirm={() => void start(true)}
+      onCancel={() => setAsking(false)}
+    />
+    </>
   );
 }

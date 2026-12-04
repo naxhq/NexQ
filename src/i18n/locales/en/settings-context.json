@@ -1,0 +1,201 @@
+{
+  "badge": {
+    "rebuild": "rebuild"
+  },
+  "strategy": {
+    "label": "Context strategy",
+    "description": "How your documents reach the AI during a meeting.",
+    "help": "Local RAG searches your documents on this PC and sends only the best matches; Gemini Context Cache uploads them to Google once. With neither chosen, NexQ sends the documents whole.",
+    "localRag": {
+      "title": "Local RAG",
+      "description": "Embed documents locally via Ollama, hybrid semantic+keyword search"
+    },
+    "geminiCache": {
+      "title": "Gemini Context Cache",
+      "description": "Cache docs in Gemini once, skip local embedding entirely"
+    }
+  },
+  "presets": {
+    "title": "Quick Presets",
+    "subtitle": "Expected search latency per query",
+    "label": "Search preset",
+    "help": "Sets search mode, result count, chunk size and embedding model in one go. Faster presets answer sooner, accurate ones find more but may need a rebuild.",
+    "note": "Latency = query embedding + chunk search. Fastest uses keyword-only (no embedding). Accurate presets produce smaller chunks and retrieve more, which requires an index rebuild.",
+    "fastest": {
+      "label": "Fastest",
+      "description": "Keyword-only search, no embedding needed at query time"
+    },
+    "faster": {
+      "label": "Faster",
+      "description": "Hybrid search with small embedding model"
+    },
+    "default": {
+      "label": "Default",
+      "description": "Best balance of speed and accuracy"
+    },
+    "accurate": {
+      "label": "Accurate",
+      "description": "More results, finer chunks, better coverage"
+    },
+    "most_accurate": {
+      "label": "Most Accurate",
+      "description": "High-dimensional model, fine chunks, maximum context"
+    }
+  },
+  "connection": {
+    "title": "Connection",
+    "connected": "Ollama Connected",
+    "models_one": "({{count}} model)",
+    "models_other": "({{count}} models)",
+    "disconnected": "Ollama Disconnected",
+    "startOllama": "Start Ollama to use embedding",
+    "modelAvailable": "{{model}} available",
+    "modelMissing": "{{model}} not found, pull it below",
+    "embeddingModel": {
+      "label": "Embedding Model",
+      "help": "Turns your documents and each question into number codes so NexQ can match them, using Ollama on this PC. Changing it means rebuilding the index."
+    },
+    "test": {
+      "label": "Ollama connection",
+      "description": "Check that Ollama is running and reachable.",
+      "button": "Test Connection",
+      "help": "Checks that Ollama is running and answering. Embeddings are made by Ollama on this PC, so nothing is sent online."
+    },
+    "pull": {
+      "label": "Embedding model download",
+      "description": "Get the selected model into Ollama.",
+      "button": "Pull Model",
+      "pulling": "Pulling…",
+      "connecting": "Connecting…",
+      "help": "Downloads the selected embedding model into Ollama. It needs an internet connection once and some disk space."
+    }
+  },
+  "search": {
+    "title": "Search Settings",
+    "topK": {
+      "label": "Results to Retrieve (top-K)",
+      "option_one": "{{count}} chunk",
+      "option_other": "{{count}} chunks",
+      "help": "How many matching passages go to the AI with your question. More passages cover more ground but cost more tokens and answer a little slower."
+    },
+    "mode": {
+      "label": "Search Mode",
+      "hybrid": "Hybrid (recommended)",
+      "semantic": "Semantic Only",
+      "keyword": "Keyword Only (fastest)",
+      "help": "Hybrid mixes meaning-based and exact-word search and works best for most documents. Keyword only is fastest but misses rephrased questions; semantic only can miss exact names."
+    }
+  },
+  "index": {
+    "title": "Index Status",
+    "stale": "Settings changed: rebuild required",
+    "files": "Files indexed",
+    "chunks": "Total chunks",
+    "tokens": "Total tokens",
+    "tokensValue": "~{{k}}k",
+    "lastIndexed": "Last indexed",
+    "never": "Never",
+    "progress": "{{done}}/{{total}} files",
+    "build": {
+      "label": "Index your documents",
+      "description": "Read the documents and prepare them for search.",
+      "confirm": "Confirm Rebuild",
+      "required": "Rebuild Required",
+      "rebuild": "Rebuild Index",
+      "build": "Build Index",
+      "help": "Reads your documents again and updates the search index. Needed after you change the embedding model, chunk size or overlap."
+    },
+    "clear": {
+      "label": "Clear the index",
+      "description": "Remove everything that was indexed. Your files stay as they are.",
+      "button": "Clear Index",
+      "confirm": "Confirm Clear",
+      "help": "Deletes the search index, so documents are not searched until you build it again. Your original files are not touched."
+    }
+  },
+  "advanced": {
+    "title": "Advanced Settings",
+    "help": "Chunk size, overlap, thresholds and batch size. The defaults suit most documents.",
+    "tokens_one": "{{count}} token",
+    "tokens_other": "{{count}} tokens",
+    "chunkSize": {
+      "label": "Chunk Size",
+      "low": "128 · precise",
+      "high": "2048 · broad",
+      "help": "How many tokens each indexed piece holds. Small pieces are more precise, large ones keep more context; changing it needs a rebuild."
+    },
+    "overlap": {
+      "label": "Chunk Overlap",
+      "low": "0 · no overlap",
+      "high": "512 · max continuity",
+      "help": "Tokens repeated between neighbouring pieces so an idea is not cut at the edge. More overlap makes a bigger index; changing it needs a rebuild."
+    },
+    "threshold": {
+      "label": "Similarity Threshold",
+      "only": "semantic only",
+      "low": "0.0 · include all",
+      "high": "0.9 · strict",
+      "help": "The lowest match score a passage needs to be used. It only applies to Semantic Only search; keep it low in Hybrid."
+    },
+    "weight": {
+      "label": "Semantic Weight",
+      "only": "hybrid only",
+      "readout": "{{semantic}}% semantic / {{keyword}}% keyword",
+      "low": "0.0 · keyword",
+      "high": "1.0 · semantic",
+      "help": "The balance between meaning and exact words in Hybrid search. Higher favours meaning, lower favours names and codes."
+    },
+    "url": {
+      "label": "Ollama URL",
+      "help": "Where Ollama is running. Change it only if Ollama uses another port or runs on another computer."
+    },
+    "batch": {
+      "label": "Batch Size",
+      "option_one": "{{count}} chunk/request",
+      "option_other": "{{count}} chunks/request",
+      "help": "How many chunks go to Ollama per request while indexing. Bigger batches index faster but use more memory; search speed is not affected."
+    },
+    "reset": {
+      "label": "Search defaults",
+      "description": "Put every search setting back to its default.",
+      "button": "Reset to Defaults",
+      "help": "Puts chunking, search and Ollama settings back to their defaults. Your documents and index stay, but you may need a rebuild."
+    }
+  },
+  "meetingNote": {
+    "lead": "During meetings:",
+    "body": "The live transcript is sent as a rolling context window (configured in Settings → AI Actions), not stored in the RAG index. RAG retrieves the top-{{count}} relevant chunks from your pre-indexed documents. Both are injected into the LLM prompt together."
+  },
+  "gemini": {
+    "title": "Gemini Context Cache",
+    "description": "Upload your context documents to Gemini's servers once. Each query skips local embedding entirely, about 3-5 s faster per response on CPU-only machines.",
+    "active": "Active · expires {{time}}",
+    "created": "Cache created, {{tokens}} tokens cached",
+    "cleared": "Gemini cache cleared",
+    "model": {
+      "label": "Model",
+      "help": "The Gemini model that will hold your cached documents. Questions must use the same model to benefit."
+    },
+    "ttl": {
+      "label": "TTL",
+      "min30": "30 min",
+      "hour1": "1 hour",
+      "hour2": "2 hours",
+      "hour24": "24 hours",
+      "help": "How long Google keeps the cache. After that you create it again."
+    },
+    "create": {
+      "label": "Cache your context docs",
+      "description": "Upload them once so every question skips local search.",
+      "button": "Create Cache from Context Docs",
+      "help": "Uploads your context documents to Google's servers once. They leave this PC, so use it only for documents you are happy to send."
+    },
+    "cached": {
+      "label": "Cached context",
+      "model": "Model:",
+      "tokens": "Tokens cached:",
+      "clear": "Clear",
+      "help": "The documents Google is holding for you right now. Clearing deletes the cache at Google; you can create it again any time."
+    }
+  }
+}

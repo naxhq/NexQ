@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ContextBar, ContextLayerInfo } from "../lib/types";
 import { ContextWave } from "./ContextWave";
-import { MeetingWave } from "./MeetingWave";
+import { MeetingWave, monthTicks } from "./MeetingWave";
+import { setLanguage } from "../i18n";
 import { VoiceprintMark } from "./VoiceprintMark";
 
 afterEach(cleanup);
@@ -16,14 +17,20 @@ const BARS: ContextBar[] = [
 ];
 
 describe("ContextWave", () => {
-  it("labels every bar and all five layers", () => {
-    render(<ContextWave bars={BARS} window={128000} budget={24000} />);
-    expect(screen.getByRole("button", { name: /Meetings: Kickoff 3 Nov, 4,200 tokens, relevance 82 percent/ })).toBeInTheDocument();
+  it("labels every bar and every layer, in the group that says whether it is always sent or searched", () => {
+    const { container } = render(<ContextWave bars={BARS} window={128000} budget={24000} />);
+    expect(screen.getByRole("button", { name: /Meeting summary: Kickoff 3 Nov, 4,200 tokens, relevance 82 percent/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Instructions and memory: Instructions.*pinned/ })).toBeInTheDocument();
-    const legend = within(screen.getByRole("list"));
-    for (const name of ["Instructions and memory", "Meetings", "Documents", "Folders", "Conversation"]) {
+    const legend = within(container.querySelector<HTMLElement>("[data-wave-legend]")!);
+    for (const name of ["Instructions and memory", "Meeting summaries", "Documents", "Meeting transcripts", "Folders", "Conversation", "Tools"]) {
       expect(legend.getByRole("button", { name: new RegExp(`^${name}`) })).toBeInTheDocument();
     }
+    const always = within(legend.getByRole("list", { name: "Always sent" }));
+    expect(always.getAllByRole("listitem").map((li) => li.querySelector("button span:nth-of-type(2)")?.textContent)).toEqual(["Instructions and memory", "Meeting summaries", "Documents", "Conversation"]);
+    const searched = within(legend.getByRole("list", { name: "Searched when you ask" }));
+    expect(searched.getAllByRole("listitem").map((li) => li.querySelector("button span:nth-of-type(2)")?.textContent)).toEqual(["Meeting transcripts", "Folders", "Tools"]);
+    // an empty layer is still a control the keyboard reaches (it has help), it just does nothing
+    expect(legend.getByRole("button", { name: /^Tools/ })).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByText(/Using 11.1k of 24k tokens/)).toBeInTheDocument();
     expect(screen.getByText(/1 found but cut/)).toBeInTheDocument();
   });
@@ -35,9 +42,10 @@ describe("ContextWave", () => {
       { layer: "folders", available: 1_200_000, sources: 638, searched: true },
     ];
     const { container } = render(<ContextWave bars={BARS} window={200000} budget={60000} used={11400} layers={layers} />);
-    const legend = within(screen.getByRole("list"));
-    expect(legend.getByRole("button", { name: /Folders.*searched when you ask · 1.2M indexed/ })).toBeInTheDocument();
-    expect(legend.getByRole("button", { name: /Meetings.*4.2k sent · searched when you ask/ })).toBeInTheDocument();
+    const legend = within(container.querySelector<HTMLElement>("[data-wave-legend]")!);
+    expect(legend.getByRole("button", { name: /Folders.*1.2M indexed/ })).toBeInTheDocument();
+    expect(legend.getByRole("button", { name: /Meeting summaries.*1 · 4.2k/ })).toBeInTheDocument();
+    expect(legend.getByRole("button", { name: /Meeting transcripts.*54k indexed/ })).toBeInTheDocument();
     expect(legend.getByRole("button", { name: /Documents\s*6\.1k$/ })).toBeInTheDocument();
     // outlined hints only for the searched layers, and the number in the summary stays what is sent
     expect([...container.querySelectorAll("[data-wave-hint]")].map((e) => e.getAttribute("data-wave-hint"))).toEqual(["meetings", "folders"]);
@@ -71,11 +79,25 @@ describe("ContextWave", () => {
     const group = screen.getByRole("group", { name: /Context graph/ });
     const second = within(group).getAllByRole("button")[1];
     act(() => second.focus());
-    expect(screen.getByRole("status")).toHaveTextContent("Meetings: Kickoff 3 Nov");
+    expect(screen.getByRole("status")).toHaveTextContent("Meeting summary: Kickoff 3 Nov");
     await user.keyboard("{Enter}");
     expect(onSelect).toHaveBeenCalledWith({ layer: "meetings", bars: [BARS[1]] });
-    await user.click(within(screen.getByRole("list")).getByRole("button", { name: /^Documents/ }));
+    await user.click(within(screen.getByRole("list", { name: "Always sent" })).getByRole("button", { name: /^Documents/ }));
     expect(onSelect).toHaveBeenLastCalledWith({ layer: "documents", bars: [BARS[2]] });
+  });
+
+  it("Escape closes the bar bubble and goes no further", async () => {
+    const user = userEvent.setup();
+    const outer = vi.fn();
+    document.addEventListener("keydown", outer);
+    render(<ContextWave bars={BARS} window={128000} budget={24000} />);
+    const first = within(screen.getByRole("group", { name: /Context graph/ })).getAllByRole("button")[0];
+    act(() => first.focus());
+    expect(screen.getByRole("tooltip")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    document.removeEventListener("keydown", outer);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(outer).not.toHaveBeenCalled();
   });
 
   it("offers the same data as a list, including what was cut", async () => {
@@ -103,7 +125,7 @@ describe("ContextWave", () => {
     render(<ContextWave bars={many} window={128000} budget={24000} />);
     const bars = within(screen.getByRole("group", { name: /Context graph/ })).getAllByRole("button");
     expect(bars.length).toBeLessThan(250);
-    expect(bars.some((b) => /smaller items/.test(b.getAttribute("aria-label") ?? ""))).toBe(true);
+    expect(bars.some((b) => /^\d+ folder files, [\d,]+ tokens$/.test(b.getAttribute("aria-label") ?? ""))).toBe(true);
   });
 });
 
@@ -155,5 +177,34 @@ describe("VoiceprintMark", () => {
     expect(container.querySelectorAll("rect")).toHaveLength(7);
     rerender(<VoiceprintMark id="x" label="Acme" />);
     expect(screen.getByRole("img", { name: "Acme" })).toBeInTheDocument();
+  });
+});
+
+describe("MeetingWave month labels follow the UI language", () => {
+  afterEach(async () => {
+    await setLanguage("en");
+  });
+
+  // 40 weekly meetings from 5 Jan 2026: a tick at January (with the year) and the next months.
+  const weekly = Array.from({ length: 40 }, (_, i) => new Date(Date.UTC(2026, 0, 5 + i * 7, 12)).toISOString());
+
+  it("monthTicks orders and joins month and year the way each language does", () => {
+    expect(monthTicks(weekly, 8, "en")[0]).toEqual({ index: 0, label: "Jan 2026" });
+    expect(monthTicks(weekly, 8, "ja")[0]).toEqual({ index: 0, label: "2026年1月" });
+    expect(monthTicks(weekly, 8, "de")[0].label).toContain("2026");
+    expect(monthTicks(weekly, 8, "de")[0].label).not.toBe("Jan 2026");
+    // A month after the first one has no year (February is too close to January to get a tick), and ja puts the unit after the number.
+    expect(monthTicks(weekly, 8, "ja")[1].label).toBe("3月");
+  });
+
+  it("re-labels the ticks of a drawn wave when the language changes", async () => {
+    const meetings = weekly.slice(0, 12).map((date, i) => ({ id: `m${i}`, title: `Meeting ${i}`, date, duration_seconds: 600 }));
+    render(<MeetingWave meetings={meetings} onOpen={() => {}} />);
+    expect(screen.getByText("Jan 2026")).toBeInTheDocument();
+    await act(async () => {
+      await setLanguage("ja");
+    });
+    expect(screen.getByText("2026年1月")).toBeInTheDocument();
+    expect(screen.queryByText("Jan 2026")).not.toBeInTheDocument();
   });
 });

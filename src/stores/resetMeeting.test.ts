@@ -42,7 +42,7 @@ describe("initMeetingSpeakers in person", () => {
   const room = (stt_provider: string, model: string) => {
     const config = useConfigStore.getState();
     useConfigStore.setState({
-      diarizationEnabled: true,
+      speakers: { enabled: true, localOnly: false },
       sttProvider: stt_provider as never,
       meetingAudioConfig: undefined as never,
       deepgramConfig: { ...config.deepgramConfig, model },
@@ -56,6 +56,75 @@ describe("initMeetingSpeakers in person", () => {
 
   it("uses a single Room with Deepgram Flux, which can't tell speakers apart", () => {
     room("deepgram", "flux-general-en");
+    expect(initMeetingSpeakers("in_person")).toBe(false);
+  });
+});
+
+describe("initMeetingSpeakers in person with local speaker detection", () => {
+  const room = (local: boolean, ready: boolean, stt_provider: string) => {
+    const config = useConfigStore.getState();
+    useConfigStore.setState({
+      speakers: { enabled: local, localOnly: false },
+      speakerModelReady: ready,
+      sttProvider: stt_provider as never,
+      meetingAudioConfig: undefined as never,
+      deepgramConfig: { ...config.deepgramConfig, model: "nova-3" },
+    });
+  };
+
+  it("tells speakers apart on the PC when the setting is on and the model is there", () => {
+    room(true, true, "whisper_cpp");
+    expect(initMeetingSpeakers("in_person")).toBe(true);
+  });
+
+  it("stays a single Room when the setting is off or the model is missing", () => {
+    room(false, true, "whisper_cpp");
+    expect(initMeetingSpeakers("in_person")).toBe(false);
+    room(true, false, "whisper_cpp");
+    expect(initMeetingSpeakers("in_person")).toBe(false);
+  });
+
+  it("cannot reach Web Speech, which runs in the browser engine", () => {
+    room(true, true, "web_speech");
+    expect(initMeetingSpeakers("in_person")).toBe(false);
+  });
+});
+
+describe("initMeetingSpeakers in person follows the Room engine, not the You engine", () => {
+  const audio = (you: string, them: string) =>
+    ({
+      you: { role: "You", device_id: "default", is_input_device: true, stt_provider: you },
+      them: { role: "Them", device_id: "default", is_input_device: true, stt_provider: them },
+      recording_enabled: false,
+      preset_name: null,
+    }) as never;
+  const set = (over: Record<string, unknown>) => {
+    const config = useConfigStore.getState();
+    useConfigStore.setState({
+      speakers: { enabled: true, localOnly: false },
+      speakerModelReady: false,
+      deepgramConfig: { ...config.deepgramConfig, model: "nova-3" },
+      ...over,
+    });
+  };
+
+  it("a Deepgram You engine does not name the room's speakers when the Room runs on Parakeet without the voice model", () => {
+    set({ meetingAudioConfig: audio("deepgram", "parakeet_tdt") });
+    expect(initMeetingSpeakers("in_person")).toBe(false);
+  });
+
+  it("a Parakeet room is told apart on this PC when the voice model is there, whatever You uses", () => {
+    set({ meetingAudioConfig: audio("web_speech", "parakeet_tdt"), speakerModelReady: true });
+    expect(initMeetingSpeakers("in_person")).toBe(true);
+  });
+
+  it("a Deepgram Nova room is told apart by Deepgram, a Web Speech You engine changes nothing", () => {
+    set({ meetingAudioConfig: audio("web_speech", "deepgram") });
+    expect(initMeetingSpeakers("in_person")).toBe(true);
+  });
+
+  it("Only on this PC keeps the Deepgram room local, so it needs the voice model", () => {
+    set({ meetingAudioConfig: audio("web_speech", "deepgram"), speakers: { enabled: true, localOnly: true } });
     expect(initMeetingSpeakers("in_person")).toBe(false);
   });
 });

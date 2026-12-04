@@ -1,0 +1,317 @@
+{
+  "words_one": "{{count}} palavra",
+  "words_many": "{{count}} de palavras",
+  "words_other": "{{count}} palavras",
+  "actions": {
+    "cancel": "Cancelar",
+    "tryAgain": "Tentar novamente"
+  },
+  "dialog": {
+    "title": "Pontos de discussão",
+    "close": "Fechar"
+  },
+  "editor": {
+    "loading": "Carregando os pontos de discussão",
+    "loadFailed": "Os pontos de discussão não foram carregados",
+    "importMarkdown": "Importar Markdown",
+    "allNotes": "Todas as notas",
+    "newNote": "Nova nota",
+    "searchNotes": "Pesquisar notas",
+    "sortNotes": "Ordenar notas",
+    "sortButton": "Ordenar notas: {{sort}}",
+    "noMatch": "Nenhuma nota corresponde a \"{{query}}\".",
+    "emptyTitle": "Escreva seus primeiros pontos de discussão",
+    "emptyBody": "O que você quer dizer, na sua frente durante uma chamada.",
+    "writeNote": "Escrever uma nota",
+    "copyTitle": "Copiar para outro espaço de trabalho",
+    "copyDescription": "Uma cópia de \"{{title}}\" é adicionada ao espaço de trabalho que você escolher. O original fica aqui.",
+    "copyNote": "Copiar nota",
+    "noOtherWorkspace": "Ainda não há outro espaço de trabalho.",
+    "workspace": "Espaço de trabalho",
+    "chooseWorkspace": "Escolha um espaço de trabalho"
+  },
+  "delete": {
+    "title": "Excluir \"{{title}}\"?",
+    "titleFallback": "Excluir nota",
+    "body": "Isto remove a nota do espaço de trabalho. As reuniões que a usaram mantêm o que salvaram.",
+    "confirm": "Excluir nota"
+  },
+  "sort": {
+    "menu": {
+      "manual": "Ordem manual (arrastar)",
+      "newest": "Mais recentes primeiro",
+      "oldest": "Mais antigas primeiro",
+      "edited": "Editadas recentemente",
+      "az": "A a Z"
+    },
+    "short": {
+      "manual": "Ordem manual",
+      "newest": "Mais recentes primeiro",
+      "oldest": "Mais antigas primeiro",
+      "edited": "Editadas recentemente",
+      "az": "A a Z"
+    }
+  },
+  "list": {
+    "notes": "Notas",
+    "movedTo": "{{title}} movida para a posição {{position}} de {{total}}",
+    "duplicate": "Duplicar",
+    "copyToWorkspace": "Copiar para outro espaço de trabalho",
+    "moveUp": "Mover para cima",
+    "moveDown": "Mover para baixo",
+    "delete": "Excluir",
+    "reorder": "Reordenar {{title}}. Pressione a seta para cima ou para baixo, ou arraste.",
+    "actionsFor": "Ações para {{title}}",
+    "aiContext": "Contexto da IA",
+    "reorderName": "Reordenar"
+  },
+  "pane": {
+    "editing": "Editando {{title}}",
+    "titleField": "Título da nota",
+    "untitledPlaceholder": "Nota sem título",
+    "useAsContext": "Usar como contexto da IA",
+    "contextInfoLabel": "usar esta nota como contexto da IA",
+    "contextInfo": "As respostas ao vivo e o chat do espaço de trabalho podem usar esta nota.",
+    "moreMenu": "Mais opções desta nota",
+    "exportMarkdown": "Exportar como Markdown",
+    "copyMarkdown": "Copiar Markdown",
+    "copied": "Copiado",
+    "body": "Corpo da nota",
+    "textOf": "Texto de {{title}}",
+    "opening": "Abrindo o editor"
+  },
+  "save": {
+    "saving": "Salvando…",
+    "unsaved": "Alterações não salvas",
+    "saved": "Salvo",
+    "failed": "Não salvo. O NexQ continua tentando.",
+    "failedWith": "Não salvo: {{error}}. O NexQ continua tentando.",
+    "failedShort": "Não salvo",
+    "needsLook": "Precisa de atenção",
+    "tryNow": "Tentar agora"
+  },
+  "conflict": {
+    "changed": "Alterada em outra janela.",
+    "keepMine": "Manter a minha",
+    "useTheirs": "Usar a outra",
+    "seeBoth": "Ver as duas",
+    "theirVersion": "A outra versão",
+    "loadingTheirs": "Carregando a outra versão",
+    "empty": "(vazia)",
+    "promptBody": "A nota foi alterada em outra janela desde que você começou esta edição. Nada foi sobrescrito."
+  },
+  "import": {
+    "title": "Importar Markdown",
+    "description": "Cole Markdown ou escolha um arquivo. Títulos, listas, negrito e itálico são mantidos; links viram texto e imagens ficam de fora.",
+    "chooseFile": "Escolher um arquivo",
+    "fileHint": "Markdown ou texto simples",
+    "fileLabel": "Arquivo Markdown",
+    "textLabel": "Markdown a importar",
+    "placeholder": "# Abertura\n\n- O que quero que lembrem\n- O único número que importa",
+    "willImport_one": "{{count}} palavra será importada.",
+    "willImport_many": "{{count}} de palavras serão importadas.",
+    "willImport_other": "{{count}} palavras serão importadas.",
+    "nothing": "Nada para importar ainda.",
+    "submit": "Importar como uma nova nota",
+    "tooLarge": "Esse arquivo tem mais de 2 MB. As notas são feitas para serem lidas em voz alta, então mantenha-as mais curtas.",
+    "unreadable": "Não foi possível ler esse arquivo.",
+    "fallbackTitle": "Nota importada",
+    "failed": "Não foi possível importar."
+  },
+  "section": {
+    "title": "Pontos de discussão",
+    "info": "Notas que você quer ter à frente durante uma chamada, e nas quais as respostas podem se basear quando você ativa Usar como contexto da IA.",
+    "infoLabel": "os pontos de discussão",
+    "newNote": "Nova nota",
+    "loadFailed": "Os pontos de discussão não foram carregados: {{error}}",
+    "none": "Nenhuma nota ainda.",
+    "notes": "Notas",
+    "noun": "notas",
+    "kind": "Nota",
+    "open": "Abrir",
+    "useAsContext": "Usar como contexto da IA",
+    "duplicate": "Duplicar",
+    "delete": "Excluir",
+    "actionsFor": "Ações para {{title}}",
+    "aiContext": "Contexto da IA"
+  },
+  "toolbar": {
+    "label": "Formatação do texto",
+    "bold": "Negrito",
+    "italic": "Itálico",
+    "underline": "Sublinhado",
+    "heading1": "Título 1",
+    "heading2": "Título 2",
+    "heading3": "Título 3",
+    "bulletList": "Lista com marcadores",
+    "numberedList": "Lista numerada",
+    "colour": "Cor",
+    "colourGroup": "Cor do texto",
+    "clear": "Limpar",
+    "size": "Tamanho",
+    "sizeGroup": "Tamanho do texto",
+    "undo": "Desfazer",
+    "redo": "Refazer",
+    "colours": {
+      "blue": "Azul",
+      "green": "Verde",
+      "amber": "Âmbar",
+      "red": "Vermelho",
+      "violet": "Violeta",
+      "quiet": "Discreta"
+    },
+    "sizes": {
+      "small": "Pequeno",
+      "normal": "Normal",
+      "large": "Grande",
+      "xlarge": "Extragrande"
+    }
+  },
+  "richEditor": {
+    "placeholder": "Escreva o que você quer dizer",
+    "counts_one": "{{count}} palavra, cerca de {{time}} para dizer",
+    "counts_many": "{{count}} de palavras, cerca de {{time}} para dizer",
+    "counts_other": "{{count}} palavras, cerca de {{time}} para dizer"
+  },
+  "time": {
+    "seconds": "{{n}} s",
+    "minutes": "{{n}} min",
+    "hours": "{{h}} h",
+    "hoursMinutes": "{{h}} h {{m}} min"
+  },
+  "panelEmpty": {
+    "loading": "Carregando suas notas",
+    "loadFailed": "Suas notas não foram carregadas",
+    "title": "Escreva seus primeiros pontos de discussão",
+    "body": "Mantenha à sua frente o que você quer dizer. O NexQ pode acompanhar sua voz e marcar o que você já cobriu.",
+    "write": "Escrever uma nota"
+  },
+  "promptEditor": {
+    "edit": "Editar {{title}}",
+    "onlyThisMeeting": "Só esta reunião",
+    "saveToWorkspace": "Salvar no espaço de trabalho",
+    "couldNotSave": "Não foi possível salvar",
+    "couldNotSaveDot": "Não foi possível salvar."
+  },
+  "reader": {
+    "howMoves": "Como a nota se move",
+    "manual": "Manual",
+    "auto": "Automático",
+    "voice": "Minha voz",
+    "followVoice": "Acompanhar minha voz",
+    "followVoiceUnavailable": "Acompanhar minha voz, indisponível. {{message}}",
+    "pause": "Pausar",
+    "play": "Reproduzir",
+    "pauseAuto": "Pausar a rolagem automática",
+    "startAuto": "Iniciar a rolagem automática",
+    "wpm": "{{wpm}} palavras por minuto",
+    "following": "Acompanhando você",
+    "unsure": "Ouvindo",
+    "lost": "Perdi o ponto em que você está. Role para me mostrar.",
+    "paused": "Aguardando você"
+  },
+  "offers": {
+    "goTo": "Ir para: {{text}}",
+    "back": "Voltar para onde eu estava",
+    "resume": "Retomar",
+    "nextPoint": "próximo ponto"
+  },
+  "settings": {
+    "textSize": "Tamanho do texto",
+    "decreaseTextSize": "Diminuir o tamanho do texto",
+    "increaseTextSize": "Aumentar o tamanho do texto",
+    "pixels": "{{n}} pixels",
+    "lineSpacing": "Espaçamento entre linhas",
+    "decreaseLineSpacing": "Diminuir o espaçamento entre linhas",
+    "increaseLineSpacing": "Aumentar o espaçamento entre linhas",
+    "timesTextSize": "{{n}} vezes o tamanho do texto",
+    "speed": "Velocidade",
+    "decreaseSpeed": "Diminuir a velocidade",
+    "increaseSpeed": "Aumentar a velocidade",
+    "wpmValue": "{{n}} palavras por minuto",
+    "speedNote": "A velocidade é em palavras por minuto, usada pela rolagem automática.",
+    "tickSaid": "Marcar o que eu disse",
+    "tickSaidDefault": "As linhas voltam ao normal conforme você as diz. Clique em uma marca para alterá-la.",
+    "suggest": "Sugerir onde estou",
+    "suggestHint": "Quando você passa para outro ponto, oferece um salto em vez de se mover sozinho.",
+    "textStyle": "Estilo do texto",
+    "textStyleHint": "Como as linhas aparecem enquanto você avança: o que falta, o que você passou, o que você disse."
+  },
+  "textStyle": {
+    "selected": "Selecionado",
+    "card": "{{name}}. {{blurb}}",
+    "classic": {
+      "name": "Clássico",
+      "blurb": "As linhas esmaecem conforme você passa por elas"
+    },
+    "checked": {
+      "name": "Marcado",
+      "blurb": "O que você disse fica riscado em verde"
+    },
+    "highlight": {
+      "name": "Destaque",
+      "blurb": "Uma marca suave na linha em que você está"
+    },
+    "focus": {
+      "name": "Foco",
+      "blurb": "A linha atual se destaca e o resto recua"
+    },
+    "contrast": {
+      "name": "Alto contraste",
+      "blurb": "Força total em todo lugar, marcado por linhas"
+    },
+    "preview": {
+      "line1": "Abra com a novidade",
+      "line2": "A receita subiu 12%",
+      "line3": "O churn caiu para 2%",
+      "line4": "Peça o orçamento"
+    }
+  },
+  "switcher": {
+    "find": "Encontrar uma nota",
+    "notes": "Notas",
+    "noMatch": "Nenhuma nota corresponde a isso."
+  },
+  "language": {
+    "names": {
+      "en": "Inglês",
+      "fr": "Francês",
+      "es": "Espanhol",
+      "pt": "Português",
+      "de": "Alemão",
+      "ar": "Árabe",
+      "ja": "Japonês",
+      "zh": "Chinês",
+      "ko": "Coreano",
+      "other": "este idioma"
+    },
+    "rephrased": "A marcação costuma falhar em linhas reformuladas em {{name}}.",
+    "missed": "A marcação pode falhar em {{name}}."
+  },
+  "voice": {
+    "inPerson": "Em uma reunião presencial, só a sala é transcrita, então a sua própria voz não fica separada.",
+    "muted": "Seu microfone está silenciado. Reative-o para acompanhar sua voz.",
+    "noEngine": "O seu lado não tem mecanismo de fala. Escolha um em Configurações > Provedores de STT."
+  },
+  "doc": {
+    "saidIt": "Dito: {{text}}",
+    "saidItVoice": "Dito: {{text}}, ouvido pela voz",
+    "emptyLine": "linha vazia",
+    "tickName": "Dito"
+  },
+  "help": {
+    "importMarkdown": "Transforma um arquivo Markdown ou um texto colado em uma nova nota.",
+    "reorder": "Arraste para mover esta nota ou use as setas para cima e para baixo. A ordem só vale para a ordenação manual.",
+    "rowActions": "Duplica, copia para outro espaço de trabalho, move ou exclui esta nota.",
+    "moreMenu": "Exporta esta nota como Markdown ou a copia para a área de transferência.",
+    "pause": "Impede a nota de rolar sozinha.",
+    "play": "Rola a nota sozinha, na velocidade definida nas configurações de leitura.",
+    "tick": "Marca esta linha como dita ou não dita. Uma marca definida pela sua voz pode ser desfeita aqui."
+  },
+  "store": {
+    "noteVanished": "Essa nota foi excluída em outra janela.",
+    "couldNotSave": "Não foi possível salvar",
+    "changedElsewhere": "Alterada em outra janela",
+    "deletedElsewhere": "Esta nota foi excluída em outra janela"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "needProvider": "Images work with Claude (subscription) or OpenCode. Choose one in Settings > LLM Providers.",
+  "blind": "This model can't see images. Pick another model in Settings > LLM Providers.",
+  "drops": "OpenCode leaves images out when its model is text only.",
+  "textOnlySuffix": " (text only)",
+  "tooMany_one": "You can attach up to {{count}} image",
+  "tooMany_other": "You can attach up to {{count}} images",
+  "wrongType": "Only PNG, JPEG, GIF and WebP images can be attached",
+  "tooLarge": "That image is too large. Paste a smaller area.",
+  "ask": {
+    "attachPlaceholder": "Ask or paste a screenshot",
+    "placeholder": "Ask about the meeting…",
+    "readFailed": "Couldn't read the image",
+    "attached": "Image attached ({{count}} of {{max}})",
+    "removed": "Image removed",
+    "group": "Attached images",
+    "imageN": "Attached image {{n}}",
+    "remove": "Remove image {{n}}"
+  }
+}

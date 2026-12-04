@@ -13,6 +13,8 @@ pub mod recording_decode;
 pub mod recording_format;
 pub mod recording_mixer;
 pub mod resampler;
+#[cfg(target_os = "windows")]
+pub mod session_meters;
 pub mod session_monitor;
 pub mod side_swap;
 pub mod system_capture;
@@ -30,6 +32,7 @@ use crate::audio::capture_supervisor::{
 use crate::audio::recorder::SharedRecorder;
 use crate::audio::recording_format::RecordingLayout;
 use crate::audio::vad::VoiceActivityDetector;
+use crate::user_error::UserError;
 
 // ── Two-Party Model Types ──
 
@@ -53,6 +56,9 @@ pub struct PartyAudioConfig {
     /// Only used when stt_provider is a local engine like "whisper_cpp".
     #[serde(default)]
     pub local_model_id: Option<String>,
+    /// GigaAM v4 chunk duration for this source; absent means 160 ms.
+    #[serde(default)]
+    pub gigaam_context_ms: Option<u32>,
     /// Transcription language for this side only (e.g. "es-ES", or "auto").
     /// None or empty means the shared transcription language. Configs saved by
     /// older versions don't have it, hence the default.
@@ -120,7 +126,7 @@ pub struct AudioCaptureManager {
     counters: (Arc<CaptureCounters>, Arc<CaptureCounters>),
     /// What didn't start as chosen (a missing device replaced by the default,
     /// or one side not captured at all). Taken by the caller to warn the user.
-    warnings: Vec<String>,
+    warnings: Vec<UserError>,
     /// Active recorder (if recording is enabled)
     recorder: Option<SharedRecorder>,
     /// When a device change paused capture with the recorder kept open: the
@@ -149,6 +155,12 @@ pub struct AudioCaptureManager {
     pub test_stop_flag: Arc<AtomicBool>,
     /// Whether any non-silent audio was detected during test
     pub test_audio_detected: Arc<AtomicBool>,
+}
+
+impl Default for AudioCaptureManager {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl AudioCaptureManager {
@@ -197,9 +209,9 @@ impl AudioCaptureManager {
         system_is_input: bool,
         tx: mpsc::Sender<AudioChunk>,
         on_status: StatusSink,
-    ) -> Result<(), String> {
+    ) -> Result<(), UserError> {
         if self.is_capturing {
-            return Err("Capture already in progress".to_string());
+            return Err(UserError::new("audio.alreadyCapturing"));
         }
 
         log::info!("Starting audio capture pipeline");
@@ -226,7 +238,7 @@ impl AudioCaptureManager {
             // Single capture that produces both Mic and System chunks
             let (side, _) = self
                 .spawn_input(CaptureKind::Dual, mic_device_id, mic_capture::InputTags::Both, &tx, &on_status)
-                .map_err(|errors| format!("Dual capture failed: {}", errors.join("; ")))?;
+                .map_err(|errors| UserError::because("audio.dualCaptureFailed", errors.join("; ")))?;
             self.sides.push(side);
             // One stream serves both sides: its xruns and rebuilds show on both stats lines.
             self.counters.1 = Arc::clone(&self.counters.0);
@@ -243,9 +255,7 @@ impl AudioCaptureManager {
                 Ok((side, replaced)) => {
                     self.sides.push(side);
                     if replaced {
-                        self.warnings.push(format!(
-                            "Your microphone '{mic_device_id}' isn't available, so NexQ is using the default microphone."
-                        ));
+                        self.warnings.push(UserError::new("audio.micReplaced").with("device", mic_device_id));
                     }
                     log::info!("Mic capture started");
                 }
@@ -300,14 +310,10 @@ impl AudioCaptureManager {
         match (mic_error, system_error) {
             (Some(mic), Some(system)) => {
                 self.stop_sides();
-                return Err(format!("Couldn't capture any audio. Microphone: {mic}. Other side: {system}"));
+                return Err(UserError::new("audio.captureFailed").with("mic", mic).with("system", system));
             }
-            (Some(mic), None) => self.warnings.push(format!(
-                "Couldn't capture your microphone ({mic}). The other side is still transcribed."
-            )),
-            (None, Some(system)) => self.warnings.push(format!(
-                "Couldn't capture the other side ({system}). Your microphone is still transcribed."
-            )),
+            (Some(mic), None) => self.warnings.push(UserError::because("audio.micFailed", mic)),
+            (None, Some(system)) => self.warnings.push(UserError::because("audio.themFailed", system)),
             (None, None) => {}
         }
 
@@ -383,10 +389,9 @@ impl AudioCaptureManager {
             if !support.supported {
                 let reason = support.reason.unwrap_or_default();
                 log::warn!("Per-app audio isn't available ({reason}); capturing all system audio");
-                self.warnings.push(format!(
-                    "Capturing one app's audio isn't available on this PC ({reason}), so NexQ is capturing all system audio."
-                ));
-                report(per_app::ThemSourceStatus::all(source.mode(), Some(reason)));
+                let unavailable = UserError::because("audio.perAppUnavailable", reason.trim_end_matches('.'));
+                self.warnings.push(unavailable.clone());
+                report(per_app::ThemSourceStatus::all(source.mode(), Some(unavailable)));
                 source = per_app::ThemAudioSource::All;
             }
         }
@@ -430,10 +435,7 @@ impl AudioCaptureManager {
         self.them_output.sides.push(side);
         if let Some(reason) = started.and_then(|s| s.replaced) {
             log::warn!("Output '{}' failed ({reason}); capturing the default output instead", ctx.device_id);
-            self.warnings.push(format!(
-                "The other side's device '{}' isn't available, so NexQ is capturing your default output instead.",
-                ctx.device_id
-            ));
+            self.warnings.push(UserError::new("audio.themDeviceReplaced").with("device", ctx.device_id.as_str()));
         }
 
         match route {
@@ -454,7 +456,7 @@ impl AudioCaptureManager {
                         Err(e) => {
                             // The full loopback stays "Them": nothing is lost, and the user is told.
                             log::warn!("{e}");
-                            report(per_app::ThemSourceStatus::all(source.mode(), Some(e)));
+                            report(per_app::ThemSourceStatus::all(source.mode(), Some(UserError::because("audio.perAppUnavailable", e))));
                         }
                     }
                 }
@@ -507,7 +509,7 @@ impl AudioCaptureManager {
     }
 
     /// What didn't start as chosen, once (see `warnings`).
-    pub fn take_warnings(&mut self) -> Vec<String> {
+    pub fn take_warnings(&mut self) -> Vec<UserError> {
         std::mem::take(&mut self.warnings)
     }
 
@@ -654,7 +656,7 @@ impl AudioCaptureManager {
         &mut self,
         device_id: &str,
         is_input: bool,
-    ) -> Result<mpsc::Receiver<AudioChunk>, String> {
+    ) -> Result<mpsc::Receiver<AudioChunk>, UserError> {
         // Stop any existing test first
         self.stop_test();
 
@@ -662,7 +664,8 @@ impl AudioCaptureManager {
         self.test_audio_detected.store(false, Ordering::SeqCst);
 
         if is_input {
-            let stream = mic_capture::start_mic_capture(device_id, tx, AudioSource::Mic)?;
+            let stream = mic_capture::start_mic_capture(device_id, tx, AudioSource::Mic)
+                .map_err(|e| UserError::because("audio.testFailed", e))?;
             self.test_stream = Some(stream);
             log::info!("Audio test started for input device: {}", device_id);
         } else {
@@ -680,7 +683,7 @@ impl AudioCaptureManager {
                     log::info!("Audio test started for output device: {}", device_id);
                 }
                 Err(e) => {
-                    return Err(format!("System audio test failed: {}", e));
+                    return Err(UserError::because("audio.testFailed", e));
                 }
             }
         }
@@ -1200,7 +1203,7 @@ mod tests {
         }
         mgr.stop_capture(false);
         drop(silence);
-        let mut notes = warnings;
+        let mut notes: Vec<String> = warnings.into_iter().map(|w| w.message).collect();
         notes.extend(statuses.lock().unwrap().iter().cloned());
         (mic, system, notes)
     }
@@ -1291,6 +1294,7 @@ mod tests {
         let old = r#"{"role":"Them","device_id":"default","is_input_device":false,"stt_provider":"deepgram"}"#;
         let config: PartyAudioConfig = serde_json::from_str(old).unwrap();
         assert_eq!(config.language, None);
+        assert_eq!(config.gigaam_context_ms, None);
         assert_eq!(config.effective_language("fr-FR"), "fr-FR");
     }
 

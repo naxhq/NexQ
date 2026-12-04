@@ -1,22 +1,26 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Info, Square } from "lucide-react";
-import { Segmented, Select, Button, buttonClasses } from "../../ui";
+import { Segmented, Select, Button, Tooltip, buttonClasses } from "../../ui";
+import i18n, { formatNumber, useT } from "../../i18n";
+import { KeyActionTip } from "../../launcher/KeyActionTip";
 import { formatTokens } from "../../voiceprint";
+import { noticeCode } from "../../lib/codedText";
 import { cliEffortLabel, cliModelLabel, isCliAgent } from "../../lib/cliAgents";
 import type { ChatCapabilities, ContextDepth, WorkspaceChat } from "../../lib/types";
 import type { ChatSession } from "../../stores/workspaceChatStore";
 import { cn } from "../../lib/utils";
 import { COLUMN } from "./column";
-import { DEPTHS, depthText } from "./depths";
+import { depthOptions, depthText } from "./depths";
 import { CapabilityNotes } from "./CapabilityNotes";
 import { ReportNotices, withoutSessionNote } from "./ReportNotices";
 import { IndexingNote } from "../IndexingNote";
 import { ModelPicker, PickerCaret } from "./ModelPicker";
 import { OptionsMenu } from "./OptionsMenu";
 import { ScopeControl } from "./ScopeControl";
-import { CAPABILITY_TEXT, TOOLS_OFF_TEXT, capabilityOf, providerLabel, toolsOffInChat, type ModelChoice, type Selection } from "./models";
+import { CAPABILITY_TEXT, toolsOffText, capabilityOf, providerLabel, toolsOffInChat, type ModelChoice, type Selection } from "./models";
+import { TruncatedText } from "../../ui/TruncatedText";
 
-export { DEPTHS } from "./depths";
+export { depthOptions } from "./depths";
 
 const MAX_PX = 200;
 /** The chat header's height, counted when the answers' share is reserved. */
@@ -70,12 +74,12 @@ function Notice({ children }: { children: ReactNode }) {
 function depthOf(target: EventTarget): ContextDepth | null {
   const radio = target instanceof Element ? target.closest('[role="radio"]') : null;
   const label = radio?.textContent?.trim();
-  return DEPTHS.find((d) => d.label === label)?.value ?? null;
+  return depthOptions().find((d) => d.label === label)?.value ?? null;
 }
 
 function selectionText(sel: Selection): string {
   const base = providerLabel(sel.provider);
-  const model = isCliAgent(sel.provider) ? cliModelLabel(sel.provider, sel.model) : sel.model || "Default";
+  const model = isCliAgent(sel.provider) ? cliModelLabel(sel.provider, sel.model) : sel.model || i18n.t("chat:composer.defaultModel");
   return `${base} ${model}`;
 }
 
@@ -85,6 +89,7 @@ function selectionText(sel: Selection): string {
  * depth, effort and meetings behind one button) that grows only while focused or filled.
  */
 export function Composer(p: ComposerProps) {
+  const t = useT("chat");
   const box = useRef<HTMLTextAreaElement | null>(null);
   const uid = useId();
   // The depth under the pointer or focus: its words replace the chosen depth's in the same fixed slot.
@@ -160,31 +165,35 @@ export function Composer(p: ComposerProps) {
   };
 
   const estimateText = report
-    ? `About ${formatTokens(report.used)} tokens of ${formatTokens(report.budget)}`
+    ? t("composer.estimate", { used: formatTokens(report.used), budget: formatTokens(report.budget) })
     : session.previewing
-      ? "Estimating"
+      ? t("composer.estimating")
       : session.previewFailed
-        ? "No estimate"
+        ? t("composer.noEstimate")
         : "";
 
   // Narrow pane (under 620 px): the estimate steps aside.
   const estimate = p.showEstimate ? estimateText : "";
 
   const action = p.writing ? (
-    <Button onClick={p.onStop} disabled={p.stopping} className="shrink-0 gap-1.5">
-      <Square className="h-3 w-3 fill-current" aria-hidden="true" />
-      {p.stopping ? "Stopping" : "Stop"}
-    </Button>
+    <Tooltip content={<KeyActionTip name={t("composer.stop")} effect={t("help.stop")} />}>
+      <Button onClick={p.onStop} disabled={p.stopping} className="shrink-0 gap-1.5">
+        <Square className="h-3 w-3 fill-current" aria-hidden="true" />
+        {p.stopping ? t("composer.stopping") : t("composer.stop")}
+      </Button>
+    </Tooltip>
   ) : (
-    <Button variant="primary" onClick={send} disabled={!canSend} className="shrink-0">
-      Ask
-    </Button>
+    <Tooltip content={<KeyActionTip name={t("composer.ask")} shortcut="Enter" effect={t("help.ask")} />}>
+      <Button variant="primary" onClick={send} disabled={!canSend} className="shrink-0">
+        {t("composer.ask")}
+      </Button>
+    </Tooltip>
   );
 
   const textarea = (
     <>
       <label htmlFor={`${uid}-q`} className="sr-only">
-        Ask about this workspace
+        {t("composer.label")}
       </label>
       <textarea
         id={`${uid}-q`}
@@ -197,7 +206,7 @@ export function Composer(p: ComposerProps) {
           if (!p.chat) void p.ensureChat();
         }}
         onKeyDown={onKeyDown}
-        placeholder={compact ? "Ask a follow-up" : "Ask about your meetings, documents and notes"}
+        placeholder={compact ? t("composer.placeholderFollowUp") : t("composer.placeholder")}
         aria-describedby={`${uid}-hint`}
         className={cn(
           "ui-body block w-full min-w-0 resize-none bg-transparent text-foreground outline-none focus-visible:outline-none placeholder:text-muted-foreground/70",
@@ -205,7 +214,7 @@ export function Composer(p: ComposerProps) {
         )}
       />
       <p id={`${uid}-hint`} className="sr-only">
-        Enter sends. Shift and Enter adds a line.
+        {t("composer.hint")}
       </p>
     </>
   );
@@ -213,34 +222,37 @@ export function Composer(p: ComposerProps) {
   const modelPicker = (
     <ModelPicker
       value={{ provider: selection.provider, model: selection.model }}
-      label="Model"
+      label={t("composer.model")}
       onPick={p.onPickModel}
       onOpenSettings={p.onOpenSettings}
       disabled={p.writing}
       buttonClassName={cn(buttonClasses("ghost", "sm"), "ui-meta min-w-0 max-w-full px-2", !compact && "text-foreground/90")}
     >
-      <span className="min-w-0 truncate">{selectionText(selection)}</span>
-      {!compact && <span className="hidden min-w-0 truncate font-normal text-muted-foreground sm:inline">{CAPABILITY_TEXT[cap]}</span>}
+      <TruncatedText text={selectionText(selection)} className="min-w-0" />
+      {!compact && <TruncatedText text={CAPABILITY_TEXT[cap]} className="hidden min-w-0 font-normal text-muted-foreground sm:inline" />}
       <PickerCaret />
     </ModelPicker>
   );
 
   const notices = (
     <div className={cn("space-y-1", compact ? "pb-1.5" : "pb-2", p.short && "max-h-[1.35rem] overflow-hidden [&_p]:truncate")} data-composer-notes>
-      {p.meetingActive && <Notice>A meeting is running. Answers here take turns, one at a time, so live answers stay fast.</Notice>}
-      {p.waitingForOther && !p.writing && <Notice>Another answer is still being written. Yours can go once it ends.</Notice>}
+      {p.meetingActive && <Notice>{t("composer.meetingRunning")}</Notice>}
+      {p.waitingForOther && !p.writing && <Notice>{t("composer.waitingForOther")}</Notice>}
       {caps && <CapabilityNotes caps={caps} />}
       {!caps && offTools && p.hasLibrary && (
         <Notice>
-          {providerLabel(selection.provider)} can't ask before it runs a tool yet. {TOOLS_OFF_TEXT}; it still reads folders and answers from your meetings.
+          {t("composer.noAskBeforeTool", { provider: providerLabel(selection.provider), tools: toolsOffText() })}
         </Notice>
       )}
       {!caps && cap === "passages" && p.hasLibrary && (
-        <Notice>{providerLabel(selection.provider)} can't open folders or use tools. It answers from the passages found in your meetings and documents.</Notice>
+        <Notice>{t("composer.passagesOnly", { provider: providerLabel(selection.provider) })}</Notice>
+      )}
+      {!caps && cap === "ask" && p.hasLibrary && (
+        <Notice>{t("composer.askMore", { provider: providerLabel(selection.provider) })}</Notice>
       )}
       <ReportNotices notices={withoutSessionNote(report?.notices)} className="space-y-0.5" />
-      {!(report?.notices ?? []).some((n) => /^still indexing/i.test(n)) && <IndexingNote workspaceId={p.workspaceId} />}
-      {smallWindow && report && <Notice>This model's window is small ({report.window.toLocaleString()} tokens), so answers see less of your material.</Notice>}
+      {!(report?.notices ?? []).some((n) => noticeCode(n) === "chat.noteStillIndexing" || (typeof n === "string" && /^still indexing/i.test(n))) && <IndexingNote workspaceId={p.workspaceId} />}
+      {smallWindow && report && <Notice>{t("composer.smallWindow", { window: formatNumber(report.window) })}</Notice>}
     </div>
   );
 
@@ -269,9 +281,7 @@ export function Composer(p: ComposerProps) {
               </div>
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-2">
-              <span className="ui-meta min-w-0 truncate text-right tabular-nums text-muted-foreground" aria-live="polite">
-                {estimate}
-              </span>
+              <TruncatedText text={estimate} className="ui-meta min-w-0 text-right tabular-nums text-muted-foreground" aria-live="polite" />
               {action}
             </div>
           </div>
@@ -290,10 +300,10 @@ export function Composer(p: ComposerProps) {
           {selection.efforts.length > 0 && selection.effort && (
             <span className="inline-flex items-center gap-1">
               <span className="ui-meta text-muted-foreground" aria-hidden="true">
-                Effort:
+                {t("composer.effortColon")}
               </span>
               <Select
-                label="Effort"
+                label={t("composer.effort")}
                 value={selection.effort}
                 onChange={p.onEffort}
                 disabled={p.writing}
@@ -312,7 +322,7 @@ export function Composer(p: ComposerProps) {
             onMouseLeave={() => setPeek(null)}
             className="shrink-0"
           >
-            <Segmented label="Depth" value={depth} onChange={p.onDepth} options={DEPTHS.map((d) => ({ value: d.value, label: d.label, disabled: p.writing }))} />
+            <Segmented label={t("composer.depth")} value={depth} onChange={p.onDepth} options={depthOptions().map((d) => ({ value: d.value, label: d.label, disabled: p.writing }))} />
           </div>
           <span className="ui-meta ml-auto min-w-[9rem] text-right tabular-nums text-muted-foreground" aria-live="polite">
             {estimate}
@@ -320,13 +330,7 @@ export function Composer(p: ComposerProps) {
           {action}
         </div>
         {/* Always there, always the same height: hovering or choosing only changes its words, never the layout. */}
-        <p
-          data-depth-hint
-          className="ui-meta line-clamp-2 h-[2.625rem] overflow-hidden border-t border-border/60 px-3 py-1 text-muted-foreground"
-          aria-live="polite"
-        >
-          {DEPTHS.find((d) => d.value === (peek ?? depth))?.label}: {depthText(peek ?? depth, report?.depth_budgets)}
-        </p>
+        <TruncatedText as="p" text={t("composer.depthHint", { depth: depthOptions().find((d) => d.value === (peek ?? depth))?.label, text: depthText(peek ?? depth, report?.depth_budgets) })} lines={2} className="ui-meta h-[2.625rem] overflow-hidden border-t border-border/60 px-3 py-1 text-muted-foreground" data-depth-hint aria-live="polite" />
       </div>
     </div>
   );

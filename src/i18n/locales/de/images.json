@@ -1,0 +1,20 @@
+{
+  "needProvider": "Bilder funktionieren mit Claude (Abonnement) oder OpenCode. Wählen Sie unter Einstellungen > LLM-Anbieter einen davon aus.",
+  "blind": "Dieses Modell kann keine Bilder sehen. Wählen Sie unter Einstellungen > LLM-Anbieter ein anderes Modell aus.",
+  "drops": "OpenCode lässt Bilder weg, wenn das Modell nur Text verarbeitet.",
+  "textOnlySuffix": " (nur Text)",
+  "tooMany_one": "Sie können bis zu {{count}} Bild anhängen",
+  "tooMany_other": "Sie können bis zu {{count}} Bilder anhängen",
+  "wrongType": "Es können nur Bilder im Format PNG, JPEG, GIF und WebP angehängt werden",
+  "tooLarge": "Dieses Bild ist zu groß. Fügen Sie einen kleineren Bereich ein.",
+  "ask": {
+    "attachPlaceholder": "Fragen oder Screenshot einfügen",
+    "placeholder": "Frage zum Meeting…",
+    "readFailed": "Das Bild konnte nicht gelesen werden",
+    "attached": "Bild angehängt ({{count}} von {{max}})",
+    "removed": "Bild entfernt",
+    "group": "Angehängte Bilder",
+    "imageN": "Angehängtes Bild {{n}}",
+    "remove": "Bild {{n}} entfernen"
+  }
+}

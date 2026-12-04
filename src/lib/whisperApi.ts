@@ -10,9 +10,6 @@ export const WHISPER_API_MODEL_KEY = "whisper_api_model";
 /** OpenAI's base URL, the default when no custom endpoint is set. */
 export const WHISPER_OPENAI_BASE_URL = "https://api.openai.com/v1";
 
-/** Shown when the endpoint field is not an http(s) URL. */
-export const WHISPER_ENDPOINT_ERROR = "Endpoint must start with http:// or https:// (for example http://127.0.0.1:8000/v1)";
-
 /** Whisper API counts as configured with the OpenAI key OR a custom endpoint (its own key is optional). */
 export function isWhisperApiConfigured(hasKey: boolean, hasBaseUrl: boolean): boolean {
   return hasKey || hasBaseUrl;

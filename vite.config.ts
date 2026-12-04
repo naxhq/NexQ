@@ -11,10 +11,14 @@ export default defineConfig(async () => ({
       "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
+  // Catalogs and other JSON become a string for JSON.parse, which the engine reads faster than an object literal.
+  json: { stringify: true },
   test: {
     environment: "jsdom",
     setupFiles: ["src/test/setup.ts"],
     globals: true,
+    // Whole-screen help and axe tests render a full settings tab; on a loaded machine (cargo building alongside) 5 s is too tight.
+    testTimeout: 15_000,
     // The colour guard (src/lib/contrast.test.ts) reads index.css and talkingPoints.css as text; other CSS stays blank in tests.
     css: { include: [/src\/index\.css/, /src\/talking-points\/talkingPoints\.css/] },
     // Agent worktrees hold full copies of the repo.

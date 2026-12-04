@@ -8,6 +8,7 @@ const updater = vi.hoisted(() => ({ openUpdateDialog: vi.fn(), endMeetingFromThi
 vi.mock("../hooks/useUpdater", () => updater);
 vi.mock("./chat/ChatPane", () => ({ ChatPane: () => <div data-testid="chat" /> }));
 
+import i18n from "../i18n";
 import { DatabaseProblemScreen, formatCopyDate } from "./DatabaseProblemScreen";
 import type { DatabaseProblem, DatabaseProblemKind } from "./databaseProblem";
 import { LauncherView } from "../launcher/LauncherView";
@@ -51,6 +52,15 @@ describe("what every kind says", () => {
     expect(screen.getByRole("button", { name: "Open data folder" })).toBeInTheDocument();
     // Not an alarm: no alert role until something goes wrong.
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("shows the detail from its code in the language of the window, and as sent when it has none", () => {
+    mockBackend();
+    render(<DatabaseProblemScreen problem={problem("unreadable", { message: "The file is empty.", message_code: "database.empty", message_params: {} })} />);
+    expect(screen.getByText("The file is empty.")).toBeInTheDocument();
+    cleanup();
+    render(<DatabaseProblemScreen problem={problem("unreadable", { message: "The file can't be read: it is not there.", message_code: "database.readOther", message_params: { reason: "no access" } })} />);
+    expect(screen.getByText("The file can't be read: no access.")).toBeInTheDocument();
   });
 
   it("each kind offers only the choices that fit", () => {
@@ -188,6 +198,19 @@ describe("the other kinds", () => {
     render(<DatabaseProblemScreen problem={problem("locked")} />);
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("The file is held by another NexQ");
+  });
+
+  it("locked: a coded refusal shows the catalog text, not the generic error", async () => {
+    mockBackend({
+      retry_open_database: () => {
+        throw { code: "recovery.retryOnlyLocked", params: {}, message: "Only a file that was in use can be opened again." };
+      },
+    });
+    render(<DatabaseProblemScreen problem={problem("locked")} />);
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Only a file that was in use can be opened again.");
+    expect(alert).not.toHaveTextContent(i18n.t("common:genericError"));
   });
 
   it("Open data folder asks the backend, and a refusal is reported", async () => {

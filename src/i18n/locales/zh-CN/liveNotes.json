@@ -1,0 +1,241 @@
+{
+  "panel": {
+    "title": "实时笔记",
+    "emptyBeforeMeeting": "会议开始后，笔记会显示在这里。",
+    "dismiss": "忽略",
+    "done": "完成",
+    "settingsTitle": "实时笔记设置"
+  },
+  "header": {
+    "status": "{{title}}：{{word}}"
+  },
+  "run": {
+    "takingNotes": "正在记笔记",
+    "checking": "正在检查工作区",
+    "paused": "已暂停",
+    "stopped": "已停止",
+    "waitingForYou": "等待你操作",
+    "pressUpdateNow": "请点击“立即更新”",
+    "on": "开",
+    "waitingForSpeech": "等待说话"
+  },
+  "countdown": {
+    "soon": "即将更新",
+    "seconds": "下次更新：{{n}} 秒后",
+    "minutes": "下次更新：{{n}} 分钟后"
+  },
+  "notCovered": "未涵盖：{{from}} 至 {{to}}",
+  "ended": {
+    "heading": {
+      "covered": "已完成",
+      "limit": "达到上限后停止",
+      "error": "因错误而停止",
+      "plan_limit": "因使用限额而停止",
+      "paused": "已暂停",
+      "manual": "未自动更新",
+      "out_of_time": "提前停止",
+      "stopped": "已停止",
+      "interrupted": "已中断",
+      "other_meeting": "因另一场会议而停止",
+      "nothing_to_note": "没有可记录的内容"
+    },
+    "sentence": {
+      "covered": "笔记涵盖了整个通话。",
+      "limit": "笔记在达到你设定的上限后停止。",
+      "error": "笔记因出现错误而停止。",
+      "plan_limit": "笔记因达到你的套餐使用限额而停止。",
+      "paused": "会议结束时，笔记处于暂停状态。",
+      "manual": "笔记设为手动，所以没有自动更新。",
+      "out_of_time": "最后一次更新超时了。",
+      "stopped": "你停止了笔记。",
+      "interrupted": "笔记尚未完成时，NexQ 就被关闭了。",
+      "other_meeting": "因为另一场会议开始，笔记已停止。",
+      "nothing_to_note": "笔记读完了整个通话，没有发现需要记下的内容。"
+    },
+    "pausedAtEnd": "会议结束时已暂停",
+    "howEnded": "笔记的结束方式"
+  },
+  "modelLine": {
+    "uses": "使用 {{label}}",
+    "automaticUses": "自动，使用 {{label}}",
+    "automaticChoosing": "自动，正在选择模型"
+  },
+  "movedOnline": {
+    "notes": "笔记现在使用 {{provider}}（在线）。",
+    "brief": "简报现在使用 {{provider}}（在线）。",
+    "dismiss": "忽略"
+  },
+  "tokens": {
+    "thousand": "{{n}}k",
+    "million": "{{n}}M",
+    "amount": "{{amount}} 个 Token",
+    "footer": "{{used}}/{{cap}} 个 Token",
+    "footerTotal": "{{used}}/{{cap}} 个 Token，共查看 {{total}} 个",
+    "meter": "笔记已用 Token"
+  },
+  "actions": {
+    "updateNow": "立即更新",
+    "resume": "继续",
+    "startAgain": "重新开始",
+    "startAgainSr": "重新开始记笔记",
+    "turnOn": "开启笔记",
+    "stop": "停止",
+    "keepGoing": "继续",
+    "changeModel": "更改模型",
+    "tryAgain": "重试",
+    "updating": "正在更新",
+    "updateNotes": "更新笔记"
+  },
+  "menu": {
+    "label": "笔记选项",
+    "pause": "暂停笔记",
+    "copyAll": "全部复制为 Markdown",
+    "copied": "笔记已复制",
+    "updateAutomatically": "自动更新",
+    "updateOnAsk": "仅在我要求时更新",
+    "colours": "为人物和地点着色",
+    "settings": "模型、详细程度和上限",
+    "stop": "停止此会议的笔记"
+  },
+  "help": {
+    "updateNow": "为上次更新之后说的内容写笔记。你也可以在会议窗口中按 N。",
+    "notesOptions": "笔记选项。暂停笔记、复制笔记、更改更新方式，或打开模型和上限设置。",
+    "lineOptionsLabel": "此{{type}}的选项",
+    "lineOptions": "此{{type}}的选项。编辑、固定、复制或删除它，或跳到它在转录文本中的位置。",
+    "undo": "把笔记恢复到你上次更改之前的样子。"
+  },
+  "capped": {
+    "title": "要继续记笔记吗？",
+    "body": "笔记已用掉 {{used}} 个 Token，达到你设定的上限。选择“继续”会再增加 {{more}} 个。"
+  },
+  "failed": {
+    "stopped": "笔记已停止",
+    "paused": "笔记已暂停",
+    "noAnswer": "模型无法回答。"
+  },
+  "missed": {
+    "body": "通话的这一部分还没有记入笔记。"
+  },
+  "notice": {
+    "title": "未更新"
+  },
+  "error": {
+    "title": "没有成功"
+  },
+  "intro": {
+    "body": "在你说话时，把对话整理成一页清晰的主题、决定、任务和问题。它只把转录文本发送给你选择的模型，不会发送工作区中的任何内容。",
+    "turnOnFor": "开启范围"
+  },
+  "scope": {
+    "meeting": "这场会议",
+    "every": "每场会议"
+  },
+  "empty": {
+    "nothingToNote": "没有可记录的内容",
+    "noNotesTitle": "这场会议没有笔记",
+    "noNotesBody": "会议进行期间没有记录实时笔记。",
+    "nothingYet": "暂无内容",
+    "firstNotes": "说上大约一分钟后，会出现第一批笔记。"
+  },
+  "undo": {
+    "edit": "撤销编辑",
+    "add": "撤销添加",
+    "delete": "撤销删除",
+    "change": "撤销更改",
+    "pin": "撤销固定",
+    "unpin": "撤销取消固定"
+  },
+  "type": {
+    "topic": "主题",
+    "summary": "摘要",
+    "bullet": "笔记",
+    "decision": "决定",
+    "task": "任务",
+    "question": "问题"
+  },
+  "typeLower": {
+    "topic": "主题",
+    "summary": "摘要",
+    "bullet": "笔记",
+    "decision": "决定",
+    "task": "任务",
+    "question": "问题"
+  },
+  "row": {
+    "edit": "编辑",
+    "pin": "固定",
+    "unpin": "取消固定",
+    "addBelow": "在下方添加一行",
+    "copyMarkdown": "复制为 Markdown",
+    "jumpTo": "跳到转录文本中的 {{clock}}",
+    "deleteTopic": "删除主题及其各行",
+    "delete": "删除",
+    "pinned": "（已固定）",
+    "editedBadge": "你已编辑",
+    "editedSr": "（你已编辑）",
+    "typePrefix": "{{type}}：",
+    "lineOptions": "行选项"
+  },
+  "editor": {
+    "editLine": "编辑行",
+    "newLine": "新建行",
+    "kindOfLine": "行的类型",
+    "save": "保存",
+    "add": "添加",
+    "cancel": "取消",
+    "enterToSave": "按 Enter 保存"
+  },
+  "page": {
+    "label": "笔记",
+    "earlierLines": "更早的行",
+    "lines": "行",
+    "addOwn": "添加你自己的行",
+    "newLines_other": "{{count}} 行新内容",
+    "showEarlier_other": "显示更早的 {{count}} 行（已折叠 {{hidden}} 行）"
+  },
+  "clipboard": {
+    "copied": "已复制",
+    "failed": "无法复制。请改为选中文本后再复制。"
+  },
+  "settings": {
+    "takeNotes": "记录实时笔记",
+    "takeNotesHint": "只把通话的转录文本发送给你选择的模型，绝不会发送你的文档、文件夹或工作区。",
+    "turnOnFor": "开启范围",
+    "updates": "更新",
+    "updatesAutomatic": "自动",
+    "updatesManual": "手动",
+    "updatesHint": "手动更新：点击“立即更新”，或在会议窗口中按 N。",
+    "detail": "详细程度",
+    "detailBrief": "简要",
+    "detailStandard": "标准",
+    "detailDetailed": "详细",
+    "language": "笔记语言",
+    "model": "模型",
+    "limit": "每场会议的上限",
+    "limitHint": "达到上限时，笔记会暂停并询问是否继续。",
+    "colours": "为人物和地点着色",
+    "coloursHint": "无论是否着色，日期和数字都会用较粗的字体显示。"
+  },
+  "languages": {
+    "meeting": "会议所用的语言",
+    "en": "英语",
+    "es": "西班牙语",
+    "fr": "法语",
+    "de": "德语",
+    "it": "意大利语",
+    "pt": "葡萄牙语",
+    "nl": "荷兰语",
+    "ja": "日语",
+    "ko": "韩语",
+    "zh": "中文",
+    "ar": "阿拉伯语",
+    "hi": "印地语"
+  },
+  "store": {
+    "noMeeting": "没有正在进行的会议，所以没有可更改的内容。",
+    "unreadable": "无法读取实时笔记，请重试。",
+    "stopFailed": "无法停止笔记，请重试。",
+    "offUnconfirmed": "无法确认笔记是否已关闭。使用前请再检查一次。",
+    "mayStillRun": "笔记可能仍在运行。请再试着关闭一次。"
+  }
+}

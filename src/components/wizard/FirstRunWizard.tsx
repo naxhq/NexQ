@@ -7,9 +7,13 @@ import { STTSetupStep } from "./STTSetupStep";
 import { LLMSetupStep } from "./LLMSetupStep";
 import { ReadyStep } from "./ReadyStep";
 import { ChevronLeft, ChevronRight, SkipForward } from "lucide-react";
+import { useT } from "../../i18n";
+import { Tooltip } from "../../ui";
 
 const STEP_COUNT = 5;
-const STEP_LABELS = ["Welcome", "Audio", "STT", "LLM", "Ready"];
+const STEP_KEYS = ["welcome", "audio", "stt", "llm", "ready"] as const;
+/** The speech step, where "Go back to the speech step" on the last screen leads. */
+const STT_STEP = 2;
 
 interface DetectionData {
   ollamaRunning: boolean;
@@ -19,6 +23,7 @@ interface DetectionData {
 }
 
 export function FirstRunWizard() {
+  const t = useT("wizard");
   const setFirstRunCompleted = useConfigStore((s) => s.setFirstRunCompleted);
   const startMeetingFlow = useMeetingStore((s) => s.startMeetingFlow);
   const setSettingsOpen = useMeetingStore((s) => s.setSettingsOpen);
@@ -121,41 +126,46 @@ export function FirstRunWizard() {
             NexQ
           </span>
           <span className="text-sm text-muted-foreground/60 font-medium">
-            Setup
+            {t("chrome.setup")}
           </span>
         </div>
 
         {/* Step indicator dots */}
         <div className="flex items-center gap-2">
-          {Array.from({ length: STEP_COUNT }).map((_, i) => (
-            <button
-              key={i}
-              onClick={() => {
-                // Only allow clicking completed steps or the current step
-                if (i <= currentStep || (i === currentStep + 1 && canNext)) {
-                  animateToStep(i);
-                }
-              }}
-              className="group flex items-center gap-1"
-              aria-label={`Step ${i + 1}`}
-              aria-current={currentStep === i ? "step" : undefined}
-            >
-              <div
-                className={`transition-all duration-300 rounded-full ${
-                  i === currentStep
-                    ? "h-2.5 w-8 bg-primary shadow-sm shadow-primary/30"
-                    : i < currentStep
-                      ? "h-2.5 w-2.5 bg-primary/50"
-                      : "h-2.5 w-2.5 bg-border/40"
-                }`}
-              />
-            </button>
-          ))}
+          {Array.from({ length: STEP_COUNT }).map((_, i) => {
+            const name = t("chrome.stepName", { n: i + 1, name: t(`chrome.steps.${STEP_KEYS[i]}`) });
+            return (
+              <Tooltip key={i} content={name}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    // Only allow clicking completed steps or the current step
+                    if (i <= currentStep || (i === currentStep + 1 && canNext)) {
+                      animateToStep(i);
+                    }
+                  }}
+                  className="ui-focus group flex items-center gap-1 rounded-full outline-none"
+                  aria-label={name}
+                  aria-current={currentStep === i ? "step" : undefined}
+                >
+                  <div
+                    className={`transition-all duration-300 rounded-full ${
+                      i === currentStep
+                        ? "h-2.5 w-8 bg-primary shadow-sm shadow-primary/30"
+                        : i < currentStep
+                          ? "h-2.5 w-2.5 bg-primary/50"
+                          : "h-2.5 w-2.5 bg-border/40"
+                    }`}
+                  />
+                </button>
+              </Tooltip>
+            );
+          })}
         </div>
 
         {/* Step label */}
         <span className="text-xs font-medium text-muted-foreground/70">
-          Step {currentStep + 1} of {STEP_COUNT}
+          {t("chrome.stepOf", { current: currentStep + 1, total: STEP_COUNT })}
         </span>
       </header>
 
@@ -189,6 +199,7 @@ export function FirstRunWizard() {
                 onStartMeeting={handleStartMeeting}
                 onGoToLauncher={handleGoToLauncher}
                 onOpenContext={handleOpenContext}
+                onFixSetup={() => animateToStep(STT_STEP)}
               />
             )}
           </div>
@@ -199,38 +210,47 @@ export function FirstRunWizard() {
       <footer className="flex items-center justify-between border-t border-border/20 px-8 py-4">
         <div>
           {currentStep > 0 && currentStep < STEP_COUNT - 1 && (
-            <button
-              onClick={handleBack}
-              className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            >
-              <ChevronLeft className="h-4 w-4" />
-              Back
-            </button>
+            <Tooltip content={t("chrome.backHelp")}>
+              <button
+                type="button"
+                onClick={handleBack}
+                className="ui-focus inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-medium text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                {t("chrome.back")}
+              </button>
+            </Tooltip>
           )}
         </div>
 
         <div className="flex items-center gap-3">
-          {/* Skip button — available on steps 1-2 */}
+          {/* Skip button — available on steps 1-3 */}
           {currentStep > 0 && currentStep < STEP_COUNT - 1 && (
-            <button
-              onClick={handleSkip}
-              className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            >
-              <SkipForward className="h-3.5 w-3.5" />
-              Skip
-            </button>
+            <Tooltip content={t("chrome.skipHelp")}>
+              <button
+                type="button"
+                onClick={handleSkip}
+                className="ui-focus inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-medium text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
+                {t("chrome.skip")}
+              </button>
+            </Tooltip>
           )}
 
           {/* Next button — not shown on last step (it has its own actions) */}
           {currentStep < STEP_COUNT - 1 && (
-            <button
-              onClick={handleNext}
-              disabled={!canNext}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary/90 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Next
-              <ChevronRight className="h-4 w-4" />
-            </button>
+            <Tooltip content={t("chrome.nextHelp")}>
+              <button
+                type="button"
+                onClick={handleNext}
+                disabled={!canNext}
+                className="ui-focus inline-flex items-center gap-1.5 rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-sm outline-none transition-all hover:bg-primary/90 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {t("chrome.next")}
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </Tooltip>
           )}
         </div>
       </footer>

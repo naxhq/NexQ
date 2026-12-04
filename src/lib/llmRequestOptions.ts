@@ -1,12 +1,13 @@
+import i18n from "../i18n";
 import type { LLMProviderType, ThinkingSetting } from "./types";
 import { isCliAgent } from "./cliAgents";
 
-/** The choices, in the order the select shows them. */
-export const THINKING_OPTIONS: { value: ThinkingSetting; label: string }[] = [
-  { value: "auto", label: "Auto" },
-  { value: "off", label: "Off" },
-  { value: "low", label: "Low" },
-  { value: "high", label: "High" },
+/** The choices, in the order the select shows them. Their names are in the catalog (settings:thinking.options.<value>). */
+export const THINKING_OPTIONS: { value: ThinkingSetting }[] = [
+  { value: "auto" },
+  { value: "off" },
+  { value: "low" },
+  { value: "high" },
 ];
 
 /** Providers that accept an advanced "Extra request JSON". */
@@ -60,10 +61,10 @@ export function extraJsonError(text: string): string | null {
   try {
     parsed = JSON.parse(trimmed);
   } catch (e) {
-    return `Not valid JSON: ${e instanceof Error ? e.message : String(e)}`;
+    return i18n.t("app:requestJson.notValid", { reason: e instanceof Error ? e.message : String(e) });
   }
   if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-    return "Must be a JSON object, like {\"top_p\": 0.9}";
+    return i18n.t("app:requestJson.notObject");
   }
   return null;
 }

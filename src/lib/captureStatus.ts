@@ -1,17 +1,13 @@
+import { backendTextNow } from "./backendMessage";
 import { useToastStore, type ToastType } from "../stores/toastStore";
+import i18n from "../i18n";
 import type { AudioCaptureStatus, CaptureSide } from "./types";
 
 /** A side still reconnecting after this long is shown, so a quiet side isn't a mystery. */
 export const RECONNECT_NOTICE_AFTER_MS = 3000;
 
-const reconnectingText: Record<CaptureSide, string> = {
-  you: "Reconnecting your microphone…",
-  them: "Reconnecting the other side's audio…",
-};
-const backText: Record<CaptureSide, string> = {
-  you: "Your microphone is back.",
-  them: "The other side's audio is back.",
-};
+const reconnectingText = (side: CaptureSide) => i18n.t(`app:capture.reconnecting.${side}`);
+const backText = (side: CaptureSide) => i18n.t(`app:capture.back.${side}`);
 
 const SIDES: CaptureSide[] = ["you", "them"];
 const stickyKey = (side: CaptureSide) => `capture-${side}`;
@@ -60,7 +56,7 @@ export function createCaptureStatusHandler(toasts: CaptureToasts = storeToasts) 
         timers[side] = setTimeout(() => {
           delete timers[side];
           noticeUp[side] = true;
-          toasts.sticky(stickyKey(side), reconnectingText[side], "warning");
+          toasts.sticky(stickyKey(side), reconnectingText(side), "warning");
         }, RECONNECT_NOTICE_AFTER_MS);
         return;
       }
@@ -68,7 +64,7 @@ export function createCaptureStatusHandler(toasts: CaptureToasts = storeToasts) 
         clearTimer(side);
         wasLost[side] = true;
         noticeUp[side] = true;
-        toasts.sticky(stickyKey(side), status.message, "warning");
+        toasts.sticky(stickyKey(side), backendTextNow(status), "warning");
         return;
       }
       case "recovered": {
@@ -78,9 +74,9 @@ export function createCaptureStatusHandler(toasts: CaptureToasts = storeToasts) 
         delete noticeUp[side];
         delete wasLost[side];
         if (status.message) {
-          toasts.show(switchKey(side), status.message, "info");
+          toasts.show(switchKey(side), backendTextNow(status), "info");
         } else if (hadNotice) {
-          toasts.show(switchKey(side), backText[side], "info");
+          toasts.show(switchKey(side), backText(side), "info");
         }
         return;
       }

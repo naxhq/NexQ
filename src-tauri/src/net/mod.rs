@@ -26,6 +26,8 @@ use hyper_util::client::proxy::matcher::{Intercept, Matcher};
 use tokio_tungstenite::tungstenite::http::Uri;
 use url::Url;
 
+use crate::user_error::UserError;
+
 pub use config::{ProxyConfig, ProxyMode, ProxyScheme, ProxyTarget};
 use config::{is_local_host, ManualProxy, ProxyAuth};
 
@@ -44,7 +46,7 @@ pub struct Active {
 }
 
 impl Active {
-    fn new(config: ProxyConfig, password: Option<&str>) -> Result<Self, String> {
+    fn new(config: ProxyConfig, password: Option<&str>) -> Result<Self, UserError> {
         let manual = if config.mode == ProxyMode::Manual { Some(ManualProxy::from_config(&config, password)?) } else { None };
         Ok(Self { config, manual, system: Mutex::new(None) })
     }
@@ -152,7 +154,7 @@ pub fn generation() -> u64 {
 
 /// Puts `config` in force. A manual config that is not valid is refused and
 /// the previous one stays.
-pub fn apply(config: ProxyConfig) -> Result<(), String> {
+pub fn apply(config: ProxyConfig) -> Result<(), UserError> {
     let password = PASSWORD.lock().unwrap_or_else(|e| e.into_inner()).clone();
     let next = Arc::new(Active::new(config, password.as_deref())?);
     *ACTIVE.write().unwrap_or_else(|e| e.into_inner()) = next;
@@ -163,7 +165,7 @@ pub fn apply(config: ProxyConfig) -> Result<(), String> {
 /// Like [`apply`], but a manual config with a username and no password in
 /// memory first asks `load` for the saved one (the credential store), so a
 /// switch to Manual after start still sends the password.
-pub fn apply_loading_password(config: ProxyConfig, load: impl FnOnce() -> Option<String>) -> Result<(), String> {
+pub fn apply_loading_password(config: ProxyConfig, load: impl FnOnce() -> Option<String>) -> Result<(), UserError> {
     if config.mode == ProxyMode::Manual && !config.username.trim().is_empty() {
         let mut slot = PASSWORD.lock().unwrap_or_else(|e| e.into_inner());
         if slot.is_none() {
@@ -387,6 +389,23 @@ pub struct ProxyTestResult {
     pub status: Option<u16>,
     pub latency_ms: u64,
     pub error: Option<String>,
+    /// The code of `error` in `backend.json` (and its values), so the window shows it in its own language.
+    pub error_code: Option<String>,
+    pub error_params: Option<serde_json::Map<String, serde_json::Value>>,
+}
+
+impl ProxyTestResult {
+    fn with_error(ok: bool, via: String, status: Option<u16>, latency_ms: u64, error: Option<UserError>) -> Self {
+        Self {
+            ok,
+            via,
+            status,
+            latency_ms,
+            error: error.as_ref().map(|e| e.message.clone()),
+            error_code: error.as_ref().map(|e| e.code.clone()).filter(|c| !c.is_empty()),
+            error_params: error.map(|e| e.params).filter(|p| !p.is_empty()),
+        }
+    }
 }
 
 const TEST_URL: &str = "https://api.github.com/";
@@ -405,30 +424,24 @@ pub async fn test_connection() -> ProxyTestResult {
             let status = response.status().as_u16();
             let latency_ms = started.elapsed().as_millis() as u64;
             if status == 407 {
-                return ProxyTestResult {
-                    ok: false,
-                    via,
-                    status: Some(status),
-                    latency_ms,
-                    error: Some("The proxy wants a user name and password. Check them below.".into()),
-                };
+                return ProxyTestResult::with_error(false, via, Some(status), latency_ms, Some(UserError::new("network.testNeedsPassword")));
             }
             // Any answer from the server means the route works.
-            ProxyTestResult { ok: status < 500, via, status: Some(status), latency_ms, error: (status >= 500).then(|| format!("The server answered {status}.")) }
+            ProxyTestResult::with_error(status < 500, via, Some(status), latency_ms, (status >= 500).then(|| UserError::new("network.testServerAnswered").with("status", status)))
         }
         Err(e) => failed(via, started, describe_error(&e)),
     }
 }
 
-fn failed(via: String, started: Instant, error: String) -> ProxyTestResult {
-    ProxyTestResult { ok: false, via, status: None, latency_ms: started.elapsed().as_millis() as u64, error: Some(error) }
+fn failed(via: String, started: Instant, error: UserError) -> ProxyTestResult {
+    ProxyTestResult::with_error(false, via, None, started.elapsed().as_millis() as u64, Some(error))
 }
 
 /// A short reason for the user. A `reqwest` error can carry the request URL,
 /// so only its kind and its root cause are used.
-fn describe_error(e: &reqwest::Error) -> String {
+fn describe_error(e: &reqwest::Error) -> UserError {
     if e.is_timeout() {
-        return "Timed out. Check the proxy address and that it can reach the internet.".into();
+        return UserError::new("network.testTimeout");
     }
     let mut cause = String::new();
     let mut source: Option<&dyn std::error::Error> = std::error::Error::source(e);
@@ -438,14 +451,14 @@ fn describe_error(e: &reqwest::Error) -> String {
     }
     if e.is_connect() {
         if cause.is_empty() {
-            return "Couldn't connect. Check the proxy address and port.".into();
+            return UserError::new("network.testConnectFailed");
         }
-        return format!("Couldn't connect: {cause}");
+        return UserError::because("network.testConnectFailedWith", cause);
     }
     if cause.is_empty() {
-        "The request failed.".into()
+        UserError::new("network.testRequestFailed")
     } else {
-        cause
+        UserError::because("network.testRequestFailedWith", cause)
     }
 }
 

@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { listMemory, listWorkspaceMeetings } from "../../lib/ipc";
 import type { MeetingSummary, MemoryItem, WorkspaceSummary } from "../../lib/types";
 import { VoiceprintMark } from "../../voiceprint";
+import i18n, { useT } from "../../i18n";
+import { workspaceDisplayName } from "../../lib/displayNames";
 import { COLUMN } from "./column";
 
 const clip = (s: string, n = 48) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
@@ -16,12 +18,12 @@ export function buildExamples(meetingsIn: MeetingSummary[] | null | undefined, m
   const titled = meetings.filter((m) => m && typeof m.title === "string" && m.title.trim() && m.segment_count > 0);
   const out: string[] = [];
   const add = (q: string | undefined) => q && !out.includes(q) && out.length < 3 && out.push(q);
-  if (titled[0]) add(`What did we decide in "${clip(titled[0].title.trim())}"?`);
-  if (people[0]) add(`What have I promised ${clip(people[0].title.trim(), 32)}?`);
-  if (open[0]) add(`What is still open on ${clip(open[0].title.trim(), 40)}?`);
-  if (titled[1]) add(`Summarize "${clip(titled[1].title.trim())}" in five lines.`);
-  if (people[1]) add(`What did ${clip(people[1].title.trim(), 32)} last ask me for?`);
-  if (titled[2]) add(`What came up in "${clip(titled[2].title.trim())}" that I haven't followed up?`);
+  if (titled[0]) add(i18n.t("chat:start.decided", { title: clip(titled[0].title.trim()) }));
+  if (people[0]) add(i18n.t("chat:start.promised", { name: clip(people[0].title.trim(), 32) }));
+  if (open[0]) add(i18n.t("chat:start.stillOpen", { title: clip(open[0].title.trim(), 40) }));
+  if (titled[1]) add(i18n.t("chat:start.summarize", { title: clip(titled[1].title.trim()) }));
+  if (people[1]) add(i18n.t("chat:start.lastAsked", { name: clip(people[1].title.trim(), 32) }));
+  if (titled[2]) add(i18n.t("chat:start.cameUp", { title: clip(titled[2].title.trim()) }));
   return out;
 }
 
@@ -57,19 +59,21 @@ export function useExamples(workspaceId: string): string[] {
 
 /** The empty chat: the workspace's name and voiceprint, quietly. The composer below is the focus. */
 export function StartHeading({ workspace }: { workspace: WorkspaceSummary | null; }) {
+  const t = useT("chat");
   return (
     <div className={`${COLUMN} flex items-center gap-2.5 px-0 pb-4`}>
       {workspace && <VoiceprintMark id={workspace.id} hue={workspace.color} size={18} />}
-      <h2 className="ui-section text-muted-foreground">{workspace?.name ?? "Workspace"}</h2>
+      <h2 className="ui-section text-muted-foreground">{workspace ? workspaceDisplayName(workspace, t) : t("start.workspaceFallback")}</h2>
     </div>
   );
 }
 
 export function ExampleQuestions({ questions, onPick }: { questions: string[]; onPick: (q: string) => void }) {
+  const t = useT("chat");
   if (questions.length === 0) return null;
   return (
     <div className={`${COLUMN} pt-4`}>
-      <p className="ui-meta pb-1 text-muted-foreground">Try asking</p>
+      <p className="ui-meta pb-1 text-muted-foreground">{t("start.tryAsking")}</p>
       <ul>
         {questions.map((q) => (
           <li key={q}>

@@ -1,4 +1,6 @@
 import { getMeetingScope, moveMeeting, setMeetingScope } from "../lib/ipc";
+import i18n from "../i18n";
+import { workspaceDisplayName } from "../lib/displayNames";
 import { useMeetingStore } from "../stores/meetingStore";
 import { announceMeetingScope, useWorkspaceStore } from "../stores/workspaceStore";
 import type { MeetingScope, WorkspaceSummary } from "../lib/types";
@@ -10,10 +12,10 @@ import type { MeetingScope, WorkspaceSummary } from "../lib/types";
  */
 export function borrowBlocker(home: WorkspaceSummary | undefined, other: WorkspaceSummary): string | null {
   if (!home) return null;
-  if (other.id === home.id) return "This is its home";
-  if (other.archived) return "Archived";
-  if (home.keep_separate) return `${home.name} is kept separate`;
-  if (other.keep_separate) return "Kept separate";
+  if (other.id === home.id) return i18n.t("workspace:borrow.home");
+  if (other.archived) return i18n.t("workspace:borrow.archived");
+  if (home.keep_separate) return i18n.t("workspace:borrow.homeSeparate", { name: workspaceDisplayName(home, i18n.t.bind(i18n)) });
+  if (other.keep_separate) return i18n.t("workspace:borrow.separate");
   return null;
 }
 

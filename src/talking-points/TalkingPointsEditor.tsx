@@ -16,8 +16,12 @@ import { NoteList } from "./NoteList";
 import { NoteEditorPane } from "./NoteEditorPane";
 import { ImportDialog } from "./ImportDialog";
 import { emptyDoc } from "./doc/model";
-import { SORT_OPTIONS, SORT_SHORT, sortNotes } from "./noteSort";
+import { SORT_IDS, sortMenuLabel, sortNotes, sortShortLabel } from "./noteSort";
+import { TipBody } from "./TipBody";
+import { useT } from "../i18n";
+import { DEFAULT_NOTE_TITLE, noteDisplayTitle } from "./noteTitle";
 import "./talkingPoints.css";
+import { workspaceDisplayName } from "../lib/displayNames";
 
 /** With this many notes the list gets a search field. */
 const SEARCH_FROM = 6;
@@ -32,6 +36,7 @@ export interface TalkingPointsEditorProps {
 }
 
 export function TalkingPointsEditor({ workspaceId, className, initialId = null, onSelect }: TalkingPointsEditorProps) {
+  const t = useT("talkingPoints");
   const store = useTalkingPointsStore;
   const notes = store((s) => s.byWorkspace[workspaceId]);
   const loading = store((s) => s.loading[workspaceId]);
@@ -88,7 +93,7 @@ export function TalkingPointsEditor({ workspaceId, className, initialId = null, 
   };
 
   const create = async (init?: Parameters<ReturnType<typeof store.getState>["create"]>[1]) => {
-    const p = await store.getState().create(workspaceId, init ?? { title: "Untitled note", doc: emptyDoc() });
+    const p = await store.getState().create(workspaceId, init ?? { title: DEFAULT_NOTE_TITLE, doc: emptyDoc() });
     if (p) {
       setQuery("");
       setFreshId(init ? null : p.id);
@@ -115,23 +120,23 @@ export function TalkingPointsEditor({ workspaceId, className, initialId = null, 
     if (copy) setCopyId(null);
   };
 
-  const options = useMemo(() => workspaces.map((w) => ({ value: w.id, label: w.name })), [workspaces]);
+  const options = useMemo(() => workspaces.map((w) => ({ value: w.id, label: workspaceDisplayName(w, t) })), [workspaces, t]);
 
   if (!notes && loading) {
     return (
       <div className="ui-body p-6 text-muted-foreground" role="status">
-        Loading talking points
+        {t("editor.loading")}
       </div>
     );
   }
   if (!notes && loadError) {
     return (
       <EmptyState
-        title="Talking points did not load"
+        title={t("editor.loadFailed")}
         body={loadError}
         action={
           <Button variant="primary" onClick={() => void store.getState().load(workspaceId)}>
-            Try again
+            {t("actions.tryAgain")}
           </Button>
         }
       />
@@ -139,8 +144,8 @@ export function TalkingPointsEditor({ workspaceId, className, initialId = null, 
   }
 
   const importButton = (
-    <Tooltip content="Import Markdown">
-      <IconButton variant="quiet" size="md" aria-label="Import Markdown" onClick={() => setImportOpen(true)}>
+    <Tooltip content={<TipBody name={t("editor.importMarkdown")} help={t("help.importMarkdown")} />}>
+      <IconButton variant="quiet" size="md" aria-label={t("editor.importMarkdown")} onClick={() => setImportOpen(true)}>
         <FileUp className="h-4 w-4" aria-hidden />
       </IconButton>
     </Tooltip>
@@ -149,11 +154,11 @@ export function TalkingPointsEditor({ workspaceId, className, initialId = null, 
   return (
     <div className={cn("flex min-h-0 flex-1 gap-4", className)}>
       {list.length > 0 && (
-        <aside aria-label="All notes" className={cn("min-h-0 w-full shrink-0 flex-col gap-2 sm:flex sm:w-64", view === "list" ? "flex" : "hidden")}>
+        <aside aria-label={t("editor.allNotes")} className={cn("min-h-0 w-full shrink-0 flex-col gap-2 sm:flex sm:w-64", view === "list" ? "flex" : "hidden")}>
           <div className="flex items-center gap-1.5">
             <Button variant="primary" className="flex-1 gap-1" onClick={() => void create()}>
               <Plus className="h-3.5 w-3.5" aria-hidden />
-              New note
+              {t("editor.newNote")}
             </Button>
             {importButton}
           </div>
@@ -164,31 +169,31 @@ export function TalkingPointsEditor({ workspaceId, className, initialId = null, 
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                aria-label="Search notes"
-                placeholder="Search notes"
+                aria-label={t("editor.searchNotes")}
+                placeholder={t("editor.searchNotes")}
                 className="ui-body ui-r-lg ui-focus h-8 w-full rounded-lg border bg-background pl-8 pr-2 outline-none placeholder:text-muted-foreground"
               />
             </label>
           )}
           {list.length > 1 && (
             <Menu
-              label="Sort notes"
+              label={t("editor.sortNotes")}
               align="start"
-              items={SORT_OPTIONS.map((o) => ({
-                id: o.id,
-                label: o.label,
-                checked: sort === o.id,
-                onSelect: () => store.getState().setNoteSort(workspaceId, o.id),
+              items={SORT_IDS.map((id) => ({
+                id,
+                label: sortMenuLabel(id),
+                checked: sort === id,
+                onSelect: () => store.getState().setNoteSort(workspaceId, id),
               }))}
               renderTrigger={(props) => (
                 <button
                   {...props}
                   type="button"
-                  aria-label={`Sort notes: ${SORT_SHORT[sort]}`}
+                  aria-label={t("editor.sortButton", { sort: sortShortLabel(sort) })}
                   className="ui-meta ui-focus ui-r-md -mt-0.5 inline-flex h-7 w-fit items-center gap-1.5 rounded-md px-2 font-medium text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground"
                 >
                   <ArrowDownUp className="h-3.5 w-3.5" aria-hidden />
-                  {SORT_SHORT[sort]}
+                  {sortShortLabel(sort)}
                 </button>
               )}
             />
@@ -217,7 +222,7 @@ export function TalkingPointsEditor({ workspaceId, className, initialId = null, 
               />
             ) : (
               <p className="ui-body px-2 py-3 text-muted-foreground" role="status">
-                No note matches "{query.trim()}".
+                {t("editor.noMatch", { query: query.trim() })}
               </p>
             )}
           </div>
@@ -233,7 +238,7 @@ export function TalkingPointsEditor({ workspaceId, className, initialId = null, 
               className="ui-body ui-focus ui-r-md mb-2 inline-flex h-8 w-fit items-center gap-1.5 rounded-md px-2 text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground sm:hidden"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden />
-              All notes
+              {t("editor.allNotes")}
             </button>
             <NoteEditorPane key={selected.id} note={selected} autoFocusTitle={freshId === selected.id} />
           </>
@@ -241,15 +246,15 @@ export function TalkingPointsEditor({ workspaceId, className, initialId = null, 
           <div className="flex flex-1 items-center justify-center">
             <EmptyState
               mark={<FileText className="h-6 w-6" aria-hidden />}
-              title="Write your first talking points"
-              body="What you want to say, in front of you during a call."
+              title={t("editor.emptyTitle")}
+              body={t("editor.emptyBody")}
               action={
                 <span className="flex items-center gap-2">
                   <Button variant="primary" onClick={() => void create()}>
-                    Write a note
+                    {t("editor.writeNote")}
                   </Button>
                   <Button variant="ghost" onClick={() => setImportOpen(true)}>
-                    Import Markdown
+                    {t("editor.importMarkdown")}
                   </Button>
                 </span>
               }
@@ -268,9 +273,9 @@ export function TalkingPointsEditor({ workspaceId, className, initialId = null, 
 
       <ConfirmDialog
         open={!!delNote}
-        title={delNote ? `Delete "${delNote.title}"?` : "Delete note"}
-        body="This removes the note from the workspace. Meetings that used it keep what they saved."
-        confirmLabel="Delete note"
+        title={delNote ? t("delete.title", { title: noteDisplayTitle(delNote.title, t) }) : t("delete.titleFallback")}
+        body={t("delete.body")}
+        confirmLabel={t("delete.confirm")}
         tone="danger"
         onCancel={() => setDeleteId(null)}
         onConfirm={() => {
@@ -283,24 +288,24 @@ export function TalkingPointsEditor({ workspaceId, className, initialId = null, 
       <Dialog
         open={!!copyNote}
         onClose={() => setCopyId(null)}
-        title="Copy to another workspace"
-        description={copyNote ? `A copy of "${copyNote.title}" is added to the workspace you choose. The original stays here.` : undefined}
+        title={t("editor.copyTitle")}
+        description={copyNote ? t("editor.copyDescription", { title: noteDisplayTitle(copyNote.title, t) }) : undefined}
         dismissible={!copyBusy}
         footer={
           <>
             <Button onClick={() => setCopyId(null)} disabled={copyBusy}>
-              Cancel
+              {t("actions.cancel")}
             </Button>
             <Button variant="primary" onClick={() => void doCopy()} disabled={!target || copyBusy}>
-              Copy note
+              {t("editor.copyNote")}
             </Button>
           </>
         }
       >
         {options.length === 0 ? (
-          <p className="ui-body text-muted-foreground">There is no other workspace yet.</p>
+          <p className="ui-body text-muted-foreground">{t("editor.noOtherWorkspace")}</p>
         ) : (
-          <Select label="Workspace" value={target} onChange={setTarget} options={options} placeholder="Choose a workspace" />
+          <Select label={t("editor.workspace")} value={target} onChange={setTarget} options={options} placeholder={t("editor.chooseWorkspace")} />
         )}
       </Dialog>
     </div>

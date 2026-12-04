@@ -1,0 +1,73 @@
+{
+  "title": "Brief",
+  "emptyBeforeMeeting": "The brief appears here once a meeting has started.",
+  "actions": {
+    "refresh": "Refresh",
+    "resume": "Resume",
+    "resumeLabel": "Resume the brief",
+    "startAgain": "Start again",
+    "startAgainSr": "Start the brief again",
+    "turnOn": "Turn on the brief",
+    "keepGoing": "Keep going",
+    "stop": "Stop",
+    "changeModel": "Change model",
+    "tryAgain": "Try again",
+    "dismiss": "Dismiss",
+    "done": "Done"
+  },
+  "menu": {
+    "label": "Brief options",
+    "pause": "Pause the brief",
+    "settings": "Model and limit",
+    "off": "Turn the brief off"
+  },
+  "help": {
+    "refresh": "Builds a fresh sheet from what was said and what the workspace knows about it.",
+    "briefOptions": "Brief options. Pause the brief, change its model and limit, or turn it off."
+  },
+  "capped": {
+    "title": "Keep the brief going?",
+    "body": "It used {{used}} tokens, the limit you set. Keep going adds {{more}} more."
+  },
+  "failed": {
+    "stopped": "The brief stopped",
+    "paused": "The brief paused",
+    "noAnswer": "The model could not answer."
+  },
+  "notice": {
+    "title": "Not refreshed"
+  },
+  "error": {
+    "title": "That did not work"
+  },
+  "intro": {
+    "body": "While you talk, NexQ looks through this workspace for what is known about the topic and keeps a short sheet. Live answers use it. It sends the transcript and the matching passages to your chosen model."
+  },
+  "sheet": {
+    "finding": "Finding what’s known about the new topic",
+    "listening": "Listening for the topic",
+    "hidden": "The old sheet is hidden so answers do not use it.",
+    "first": "The first sheet comes after about a minute of talk.",
+    "noFacts": "Nothing in the workspace matches this topic.",
+    "facts": "Facts about this topic",
+    "earlier": "Earlier points ({{n}})",
+    "stale": "Too old for answers. Refresh to use it again.",
+    "fresh": "Answers use this brief while it is fresh.",
+    "openSource": "Open source: {{title}}"
+  },
+  "dialog": {
+    "title": "Brief settings"
+  },
+  "age": {
+    "justNow": "just now",
+    "seconds": "{{n}} s ago",
+    "minutes": "{{n}} min ago",
+    "hours": "{{n}} h ago"
+  },
+  "settings": {
+    "model": "Model",
+    "limit": "Limit per meeting",
+    "capOption": "{{amount}} tokens",
+    "limitHint": "At the limit, the brief pauses and asks whether to keep going."
+  }
+}

@@ -1,31 +1,77 @@
 import type { STTProviderType } from "./types";
 import cases from "./autoDetectCases.json";
+import i18n, { SOURCE_LANGUAGE, intlLocale } from "../i18n";
 
 export const AUTO_STT_LANGUAGE = "auto";
 
+/**
+ * The languages the transcription pickers offer. `value` is what is saved in the config and sent to the
+ * engines (never translated); `names` is the code Intl.DisplayNames turns into a name in the UI language
+ * ("American English", "Spanisch"), so no English names are typed here. See sttLanguageName.
+ */
 export const STT_LANGUAGES = [
-  { value: AUTO_STT_LANGUAGE, label: "Auto-detect" },
-  { value: "en-US", label: "English (US)" },
-  { value: "en-GB", label: "English (UK)" },
-  { value: "es-ES", label: "Spanish" },
-  { value: "fr-FR", label: "French" },
-  { value: "de-DE", label: "German" },
-  { value: "it-IT", label: "Italian" },
-  { value: "pt-BR", label: "Portuguese (Brazil)" },
-  { value: "ja-JP", label: "Japanese" },
-  { value: "zh-CN", label: "Chinese (Simplified)" },
-  { value: "ko-KR", label: "Korean" },
-  { value: "nl-NL", label: "Dutch" },
-  { value: "hi-IN", label: "Hindi" },
-  { value: "ru-RU", label: "Russian" },
-  { value: "uk-UA", label: "Ukrainian" },
-  { value: "ar-SA", label: "Arabic" },
-  { value: "tr-TR", label: "Turkish" },
-  { value: "pl-PL", label: "Polish" },
-  { value: "cs-CZ", label: "Czech" },
-  { value: "sv-SE", label: "Swedish" },
-  { value: "vi-VN", label: "Vietnamese" },
+  { value: AUTO_STT_LANGUAGE, names: "" },
+  { value: "en-US", names: "en-US" },
+  { value: "en-GB", names: "en-GB" },
+  { value: "es-ES", names: "es" },
+  { value: "fr-FR", names: "fr" },
+  { value: "de-DE", names: "de" },
+  { value: "it-IT", names: "it" },
+  { value: "pt-BR", names: "pt-BR" },
+  { value: "ja-JP", names: "ja" },
+  { value: "zh-CN", names: "zh-Hans" },
+  { value: "ko-KR", names: "ko" },
+  { value: "nl-NL", names: "nl" },
+  { value: "hi-IN", names: "hi" },
+  { value: "ru-RU", names: "ru" },
+  { value: "uk-UA", names: "uk" },
+  { value: "ar-SA", names: "ar" },
+  { value: "tr-TR", names: "tr" },
+  { value: "pl-PL", names: "pl" },
+  { value: "cs-CZ", names: "cs" },
+  { value: "sv-SE", names: "sv" },
+  { value: "vi-VN", names: "vi" },
 ];
+
+/** The BCP 47 tag Intl should use for the current UI language. */
+function uiLocale(): string {
+  return intlLocale(i18n.language || SOURCE_LANGUAGE);
+}
+
+/**
+ * A transcription language as a person reads it, in the UI language: "Spanish" / "Spanisch" / "スペイン語".
+ * "auto" is "Auto-detect" from the catalog. A code this list does not have is shown as it is. The
+ * saved value never changes, only what is shown.
+ */
+export function sttLanguageName(value: string, locale: string = uiLocale()): string {
+  if (value === AUTO_STT_LANGUAGE) return i18n.t("common:language.autoDetect");
+  const entry = STT_LANGUAGES.find((l) => l.value === value);
+  if (!entry) return value;
+  try {
+    return new Intl.DisplayNames([locale], { type: "language" }).of(entry.names) ?? value;
+  } catch {
+    return value;
+  }
+}
+
+/** The options of a transcription-language picker, named in the UI language (Auto-detect first). */
+export function sttLanguageOptions(locale: string = uiLocale()): { value: string; label: string }[] {
+  const names = (() => {
+    try {
+      return new Intl.DisplayNames([locale], { type: "language" });
+    } catch {
+      return null;
+    }
+  })();
+  return STT_LANGUAGES.map((l) => {
+    if (l.value === AUTO_STT_LANGUAGE) return { value: l.value, label: i18n.t("common:language.autoDetect") };
+    try {
+      return { value: l.value, label: names?.of(l.names) ?? l.value };
+    } catch {
+      return { value: l.value, label: l.value };
+    }
+  });
+}
 
 /** The per-side picker's value for "use the shared transcription language". */
 export const SAME_AS_SHARED_LANGUAGE = "";
@@ -70,8 +116,8 @@ export function supportsSTTAutoDetection(
     case "whisper_cpp":
       return model == null || MULTILINGUAL_WHISPER_MODELS.includes(whisperModelId(model));
     case "parakeet_tdt":
-      return !model || (!model.includes("parakeet") && !model.includes("nemo"))
-        || model.startsWith("parakeet-tdt-0.6b-v3");
+      return !model || (!model.includes("parakeet") && !model.includes("nemo") && !model.startsWith("orukeet"))
+        || model.startsWith("parakeet-tdt-0.6b-v3") || model.startsWith("orukeet");
     case "ort_streaming":
       return isMultilingualNemotron(model);
     case "whisper_api":
@@ -133,6 +179,7 @@ const PROVIDER_NAMES: Partial<Record<STTProviderType, string>> = {
   windows_native: "Windows Speech",
   azure_speech: "Azure Speech",
   azure_mai_streaming: "Azure MAI Streaming",
+  gigaam: "GigaAM Streaming",
   sherpa_onnx: "Sherpa-ONNX",
   ort_streaming: "ORT Streaming",
 };
@@ -153,34 +200,42 @@ export const DEEPGRAM_MODEL_LABELS: Record<string, string> = {
   base: "Base",
 };
 
-/**
- * How Rust starts every message that refuses Auto-detect for a side
- * (AUTO_DETECT_REFUSAL in src-tauri/src/commands/audio_commands.rs).
- */
-export const AUTO_DETECT_REFUSAL_PREFIX = "Auto-detect doesn't work with";
-
-export const AUTO_DETECT_ADVICE =
-  "Choose Deepgram Nova-3, Parakeet TDT 0.6B v3, Groq Whisper or Whisper API for that side, or pick a language.";
-export const AUTO_DETECT_WHISPER_ADVICE =
-  "Choose a multilingual Whisper model (Tiny, Base, Small, Medium or Large v3 Turbo), or pick a language.";
+/** What a side's provider is called in an Auto-detect message, or null when Auto-detect works for it. */
+function autoDetectProviderName(side: AutoDetectSide, models: AutoDetectModels): string | null {
+  const model = autoDetectModelFor(side, models);
+  if (supportsSTTAutoDetection(side.provider, model)) return null;
+  let name = PROVIDER_NAMES[side.provider] ?? i18n.t("audio:autoDetect.thisProvider");
+  if (side.provider === "deepgram") {
+    name = `Deepgram ${(model && DEEPGRAM_MODEL_LABELS[model]) || model || i18n.t("audio:autoDetect.thisModel")}`;
+  }
+  if (side.provider === "whisper_cpp") {
+    name = model
+      ? i18n.t("audio:autoDetect.whisperModel", { model: whisperLabel(whisperModelId(model)) })
+      : i18n.t("audio:autoDetect.whisperSelected");
+  }
+  if (side.provider === "parakeet_tdt") name = "Parakeet CTC 110M";
+  return name;
+}
 
 /**
  * Plain-language reason Auto-detect won't work for one side, or null when it
- * will. `label` is what the person calls that side: "You", "Them" or "Room".
+ * will, in the interface language. `label` is what the person calls that side:
+ * "You", "Them" or "Room" (already translated by the caller). `advice: false`
+ * leaves out the closing advice sentence, for a toast that says it elsewhere.
  */
 export function autoDetectProblem(
   side: AutoDetectSide,
   models: AutoDetectModels,
   label: string,
+  options: { advice?: boolean } = {},
 ): string | null {
-  const model = autoDetectModelFor(side, models);
-  if (supportsSTTAutoDetection(side.provider, model)) return null;
-  let name = PROVIDER_NAMES[side.provider] ?? "this speech-to-text provider";
-  if (side.provider === "deepgram") name = `Deepgram ${(model && DEEPGRAM_MODEL_LABELS[model]) || model || "(this model)"}`;
-  if (side.provider === "whisper_cpp") name = `the ${model ? whisperLabel(whisperModelId(model)) : "selected"} Whisper model`;
-  if (side.provider === "parakeet_tdt") name = "Parakeet CTC 110M";
-  const advice = side.provider === "whisper_cpp" ? AUTO_DETECT_WHISPER_ADVICE : AUTO_DETECT_ADVICE;
-  return `${AUTO_DETECT_REFUSAL_PREFIX} ${name}, used for ${label}. ${advice}`;
+  const name = autoDetectProviderName(side, models);
+  if (name === null) return null;
+  const advice =
+    options.advice === false
+      ? ""
+      : i18n.t(side.provider === "whisper_cpp" ? "audio:autoDetect.adviceWhisper" : "audio:autoDetect.adviceDefault");
+  return i18n.t("audio:autoDetect.refusal", { name, side: label, advice }).trim();
 }
 
 /**
@@ -232,23 +287,29 @@ export function sideLanguageHint(
   if (language === AUTO_STT_LANGUAGE) return null;
   const model = autoDetectModelFor(side, models);
   switch (side.provider) {
+    case "gigaam":
+      return ["ru", "en"].includes(languageCode(language))
+        ? null
+        : { tone: "warning", text: i18n.t("audio:sttHint.gigaam") };
     case "parakeet_tdt":
       if (language === "vi-VN") {
         return {
           tone: "warning",
-          text: "The included Parakeet models do not support Vietnamese. Choose a multilingual Whisper model, Deepgram Nova-3, or Azure Speech.",
+          text: i18n.t("audio:sttHint.parakeetVietnamese"),
         };
       }
       if ((model ?? "parakeet-tdt-0.6b-v3-int8").includes("ctc-110m") && !language.toLowerCase().startsWith("en")) {
         return {
           tone: "warning",
-          text: "Parakeet CTC 110M is English-only. Choose Parakeet TDT 0.6B v3 for multilingual transcription.",
+          text: i18n.t("audio:sttHint.parakeetCtcEnglish"),
         };
       }
       if (!PARAKEET_V3_LANGUAGES.includes(languageCode(language))) {
         return {
           tone: "warning",
-          text: "Parakeet TDT 0.6B v3 transcribes 25 European languages only. Choose a multilingual Whisper model, Deepgram Nova-3, or Azure Speech for this language.",
+          text: i18n.t("audio:sttHint.parakeetV3", {
+            model: model?.startsWith("orukeet") ? "Orukeet" : "Parakeet TDT 0.6B v3",
+          }),
         };
       }
       return null;
@@ -259,20 +320,20 @@ export function sideLanguageHint(
         return {
           tone: "warning",
           text: inFluxMulti
-            ? "Flux transcribes English only. Switch to Flux Multilingual or Nova-3 for this language."
-            : "Flux transcribes English only. Switch to Nova-3 for this language.",
+            ? i18n.t("audio:sttHint.fluxEnglishOnlyMulti")
+            : i18n.t("audio:sttHint.fluxEnglishOnly"),
         };
       }
       if (model === "flux-general-multi" && !inFluxMulti) {
         return {
           tone: "warning",
           text: language === "uk-UA"
-            ? "Switch from Flux to Nova-3 for Ukrainian transcription."
-            : "Flux Multilingual doesn't cover this language. Switch to Nova-3.",
+            ? i18n.t("audio:sttHint.fluxUkrainian")
+            : i18n.t("audio:sttHint.fluxMultiNoCover"),
         };
       }
       if (language === "vi-VN") {
-        return { tone: "info", text: "Select a Deepgram model that supports Vietnamese, such as Nova-3." };
+        return { tone: "info", text: i18n.t("audio:sttHint.deepgramVietnamese") };
       }
       return null;
     }
@@ -283,14 +344,14 @@ export function sideLanguageHint(
           ? null
           : {
               tone: "warning",
-              text: "Nemotron 3.5 ASR Streaming doesn't cover this language. Choose a multilingual Whisper model, Deepgram Nova-3, or Azure Speech.",
+              text: i18n.t("audio:sttHint.nemotronNoCover"),
             };
       }
       return languageCode(language) === "en"
         ? null
         : {
             tone: "warning",
-            text: "This ORT Streaming model is English-only. Choose Nemotron 3.5 ASR Streaming, or another provider, for this language.",
+            text: i18n.t("audio:sttHint.ortEnglishOnly"),
           };
     case "sherpa_onnx": {
       // What each Sherpa-ONNX model transcribes (model_registry.rs); an unknown model gets no hint.
@@ -301,8 +362,8 @@ export function sideLanguageHint(
       return {
         tone: "warning",
         text: SENSE_VOICE_LANGUAGES.includes(code)
-          ? "This Sherpa-ONNX model doesn't cover this language. Choose SenseVoice Small, or another provider for this language."
-          : "This Sherpa-ONNX model doesn't cover this language. Choose another provider for this language.",
+          ? i18n.t("audio:sttHint.sherpaSenseVoice")
+          : i18n.t("audio:sttHint.sherpaOther"),
       };
     }
     case "whisper_cpp":
@@ -310,7 +371,7 @@ export function sideLanguageHint(
       return languageCode(language) !== "en" && model && !supportsSTTAutoDetection("whisper_cpp", model)
         ? {
             tone: "warning",
-            text: `The ${whisperLabel(whisperModelId(model))} Whisper model is English-only. Choose a multilingual Whisper model (Tiny, Base, Small, Medium or Large v3 Turbo) for this language.`,
+            text: i18n.t("audio:sttHint.whisperEnglishOnly", { model: whisperLabel(whisperModelId(model)) }),
           }
         : null;
     case "cartesia":
@@ -318,21 +379,11 @@ export function sideLanguageHint(
         ? null
         : {
             tone: "warning",
-            text: "Cartesia transcribes only English, French, Hindi, Japanese and Spanish. Choose another provider for this language.",
+            text: i18n.t("audio:sttHint.cartesia"),
           };
     default:
       return null;
   }
-}
-
-const REFUSAL_SENTENCE = new RegExp(
-  `${AUTO_DETECT_REFUSAL_PREFIX.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} .+?, used for (?:You|Them|Room)\\.`,
-  "g",
-);
-
-/** The "Auto-detect doesn't work with X, used for Y." sentences of a refusal (without the advice). */
-export function autoDetectRefusalSentences(message: string): string[] {
-  return message.match(REFUSAL_SENTENCE) ?? [];
 }
 
 /** Languages Cartesia ink-2 detects on its own (it has no language setting). */

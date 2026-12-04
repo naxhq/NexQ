@@ -108,6 +108,14 @@ impl LLMProvider for OpenAICompatClient {
         &self.config.provider_name
     }
 
+    async fn tool_completion(&self, req: &super::tool_calls::ToolRequest) -> Result<super::tool_calls::ToolTurn, LLMError> {
+        use super::tool_calls as tc;
+        let body = tc::openai_request(req, self.options.extra_request().as_ref());
+        let request = self.apply_auth(self.client.post(format!("{}/chat/completions", self.config.base_url)));
+        let (status, text) = tc::send_json(request, &body, &tc::cancel_params(req)).await?;
+        tc::finish("Completion", status, &text, tc::openai_turn)
+    }
+
     async fn list_models(&self) -> Result<Vec<ModelInfo>, LLMError> {
         let url = format!("{}/models", self.config.base_url);
         let request = self.apply_auth(self.client.get(&url));
@@ -268,14 +276,12 @@ impl LLMProvider for OpenAICompatClient {
         // Flush any remaining data in the buffer
         if let Some(remaining) = line_buffer.flush() {
             let events = SSEParser::parse_chunk(&remaining);
-            for event in events {
-                if let Some(data) = event {
-                    if let Some(token) = SSEParser::extract_openai_token(&data) {
-                        if !token.is_empty() {
-                            token_count += 1;
-                            check_cancelled(&params)?;
-                            emit_token(&app_handle, &params, &token, sink.as_ref());
-                        }
+            for data in events.into_iter().flatten() {
+                if let Some(token) = SSEParser::extract_openai_token(&data) {
+                    if !token.is_empty() {
+                        token_count += 1;
+                        check_cancelled(&params)?;
+                        emit_token(&app_handle, &params, &token, sink.as_ref());
                     }
                 }
             }

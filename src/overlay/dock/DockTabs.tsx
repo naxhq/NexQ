@@ -1,12 +1,14 @@
 import { useRef, useState, type KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { MoreHorizontal } from "lucide-react";
 import { Tooltip, TooltipBubble } from "../../ui/Tooltip";
+import { TruncatedText } from "../../ui/TruncatedText";
 import { anchorOf } from "../../ui/portal";
 import { DockGrip } from "./DockGrip";
 import type { Geometry, StackGeo } from "./layoutGeometry";
 import type { DockAction, PanelId } from "./layoutModel";
 import type { DockPanelDef } from "./Dock";
 import { rectStyle } from "./dockShared";
+import { useT } from "../../i18n";
 
 interface Props {
   geo: Geometry;
@@ -48,17 +50,18 @@ export function DockTabs({
   locked = false,
   touch = false,
 }: Props) {
+  const t = useT("overlay");
   const pointerFocus = useRef(false);
   const [kbTip, setKbTip] = useState<PanelId | null>(null);
   const tip = locked ? (
     <>
-      <div className="font-medium">Layout is locked</div>
-      <div className="text-muted-foreground">Click the lock for the unlock option</div>
+      <div className="font-medium">{t("dock.tip.lockedTitle")}</div>
+      <div className="text-muted-foreground">{t("dock.tip.lockedHint")}</div>
     </>
   ) : (
     <>
-      <div className="font-medium">Drag to move</div>
-      <div className="text-muted-foreground">Right-click or Shift+F10 for options</div>
+      <div className="font-medium">{t("dock.tip.dragTitle")}</div>
+      <div className="text-muted-foreground">{t("dock.tip.dragHint")}</div>
     </>
   );
   const kbAnchor =
@@ -77,9 +80,9 @@ export function DockTabs({
               data-dock-strip={s.id}
               data-thin={s.stripThin ?? "x"}
               className="nq-dock-strip"
-              aria-label={`Expand ${s.panels.map(title).join(", ")} panel`}
+              aria-label={t("dock.expand", { panels: s.panels.map(title).join(", ") })}
               style={rectStyle(s.rect)}
-              onClick={() => act({ type: "activate", panel: s.active }, `${title(s.active)} expanded`)}
+              onClick={() => act({ type: "activate", panel: s.active }, t("dock.expanded", { title: title(s.active) }))}
             >
               <span>{s.panels.map(title).join(" / ")}</span>
             </button>
@@ -87,7 +90,7 @@ export function DockTabs({
             <div key={s.id} data-dock-tabbar={s.id} className="nq-dock-tabbar" style={rectStyle(s.tabBar)}>
               <div
                 role="tablist"
-                aria-label={`${title(s.active)} panels`}
+                aria-label={t("dock.tabList", { title: title(s.active) })}
                 aria-orientation="horizontal"
                 className="nq-dock-tabscroll"
                 onWheel={(e) => {
@@ -139,7 +142,7 @@ export function DockTabs({
                       }}
                     >
                       {!s.virtual && (
-                        <Tooltip disabled={touch} content={tip} delay={350}>
+                        <Tooltip disabled={touch} content={tip}>
                           <span
                             className="nq-dock-grip-slot"
                             onPointerDown={locked ? (e) => e.stopPropagation() : undefined}
@@ -162,7 +165,7 @@ export function DockTabs({
                         {panels[p]?.icon}
                       </span>
                       <span className="nq-dock-tab-label" data-label={title(p)}>
-                        {title(p)}
+                        <TruncatedText text={title(p)} className="min-w-0 max-w-full" />
                       </span>
                     </button>
                   );
@@ -173,7 +176,7 @@ export function DockTabs({
                 <button
                   type="button"
                   className="nq-dock-more"
-                  aria-label={`Move ${title(s.active)}`}
+                  aria-label={t("dock.moveMenu", { title: title(s.active) })}
                   aria-haspopup="menu"
                   aria-expanded={menuPanel === s.active}
                   onClick={() => (menuPanel ? toggleMenu() : openMenu(s.active))}

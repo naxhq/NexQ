@@ -13,6 +13,7 @@ use super::config::{is_valid_tool_full_name, McpServer, McpTransport, NotesFolde
 use super::mcp_json::{credential_id, header_credential_id};
 use super::private_files::private_dir;
 use crate::llm::cli_agent::command::{SourcesLaunch, SOURCES_BUILTIN_TOOLS};
+use crate::user_error::UserError;
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 
@@ -59,31 +60,31 @@ impl Protected {
 /// Why this folder can't be a notes folder, or `None` if it can. Used when a
 /// folder is added and again at every launch. A folder that does not exist has
 /// no problem here (it shows as "Folder not found" instead).
-pub fn folder_problem(path: &Path) -> Option<String> {
+pub fn folder_problem(path: &Path) -> Option<UserError> {
     folder_problem_with(path, &Protected::current())
 }
 
-pub fn folder_problem_with(path: &Path, protected: &Protected) -> Option<String> {
+pub fn folder_problem_with(path: &Path, protected: &Protected) -> Option<UserError> {
     let folder = resolve(path, true);
     if folder.parent().is_none() {
-        return Some("A whole drive can't be a notes folder. Choose the folder that holds your notes.".into());
+        return Some(UserError::new("sources.driveNotAFolder"));
     }
     let private = resolve(&protected.private, true);
     if private.starts_with(&folder) || folder.starts_with(&private) {
-        return Some("This folder holds NexQ's private files, so it can't be a notes folder.".into());
+        return Some(UserError::new("sources.folderIsPrivate"));
     }
     if let Some(home) = protected.home.as_deref().map(|h| resolve(h, true)) {
         if folder == home {
-            return Some("Your whole user folder can't be a notes folder. Choose the folder that holds your notes.".into());
+            return Some(UserError::new("sources.homeNotAFolder"));
         }
         if home.starts_with(&folder) {
-            return Some("This folder contains your whole user folder, so it can't be a notes folder.".into());
+            return Some(UserError::new("sources.folderHoldsHome"));
         }
     }
     for cred in &protected.credentials {
         let cred = resolve(cred, true);
         if cred.starts_with(&folder) || folder.starts_with(&cred) {
-            return Some("This folder holds your account's sign-in files, so it can't be a notes folder.".into());
+            return Some(UserError::new("sources.folderHoldsSignIn"));
         }
     }
     None
@@ -139,16 +140,16 @@ fn private_deny_rules(private: &Path) -> Vec<String> {
 pub fn build_sources_launch(
     cfg: &PersonalSourcesConfig,
     secret: &dyn Fn(&str) -> Option<String>,
-) -> Result<Option<SourcesLaunch>, String> {
-    let mut left_out: Vec<String> = Vec::new();
+) -> Result<Option<SourcesLaunch>, UserError> {
+    let mut left_out: Vec<UserError> = Vec::new();
 
     let protected = Protected::current();
     let mut folders: Vec<&NotesFolder> = Vec::new();
     for folder in cfg.enabled_folders() {
         if !Path::new(&folder.path).is_dir() {
-            left_out.push(format!("{}: folder not found", folder.label));
+            left_out.push(UserError::new("sources.folderNotFound").with("label", folder.label.as_str()));
         } else if let Some(problem) = folder_problem_with(Path::new(&folder.path), &protected) {
-            left_out.push(format!("{}: {problem}", folder.label));
+            left_out.push(UserError::new("sources.folderProblem").with("label", folder.label.as_str()).with_error("reason", &problem));
         } else {
             folders.push(folder);
         }
@@ -169,7 +170,7 @@ pub fn build_sources_launch(
     }
 
     if folders.is_empty() && servers.is_empty() {
-        return if left_out.is_empty() { Ok(None) } else { Err(left_out.join("; ")) };
+        return if left_out.is_empty() { Ok(None) } else { Err(UserError::new("sources.noneUsable").with_errors("reason", &left_out)) };
     }
 
     let mut allowed_tools: Vec<String> = Vec::new();
@@ -211,7 +212,7 @@ pub fn build_sources_launch(
 pub fn single_server_launch(
     server: &McpServer,
     secret: &dyn Fn(&str) -> Option<String>,
-) -> Result<SourcesLaunch, String> {
+) -> Result<SourcesLaunch, UserError> {
     let entry = server_entry(server, secret)?;
     let mut entries = Map::new();
     entries.insert(server.key.clone(), entry);
@@ -226,8 +227,9 @@ pub fn single_server_launch(
 fn server_entry(
     server: &McpServer,
     secret: &dyn Fn(&str) -> Option<String>,
-) -> Result<Value, String> {
-    let missing = |what: &str| format!("{}: the saved value for {what} is missing", server.label);
+) -> Result<Value, UserError> {
+    let missing = |what: &str| UserError::new("mcpCheck.secretMissing").with("server", server.label.as_str()).with("name", what);
+    let header_missing = |name: &str| UserError::new("mcpCheck.headerMissing").with("server", server.label.as_str()).with("name", name);
     match &server.transport {
         McpTransport::Stdio { command, args } => {
             let mut env = Map::new();
@@ -249,7 +251,7 @@ fn server_entry(
             let mut headers = Map::new();
             for name in header_names {
                 let value = secret(&header_credential_id(&server.key, name))
-                    .ok_or_else(|| missing(&format!("the {name} header")))?;
+                    .ok_or_else(|| header_missing(name))?;
                 headers.insert(name.clone(), Value::String(value));
             }
             let mut entry = json!({ "type": "http", "url": url });
@@ -339,7 +341,7 @@ mod tests {
             // The folder itself, a folder inside it, and a folder that contains it.
             for path in [cred.clone(), cred.join("sub")] {
                 let problem = folder_problem_with(&path, &protected);
-                assert!(problem.as_deref().is_some_and(|p| p.contains("sign-in")), "{name}: {problem:?}");
+                assert!(problem.as_ref().is_some_and(|p| p.is("sources.folderHoldsSignIn")), "{name}: {problem:?}");
             }
         }
         // An ordinary folder in the same home is fine.
@@ -414,7 +416,7 @@ mod tests {
         assert!(json["mcpServers"].get("ok").is_some());
         assert_eq!(launch.server_labels, vec![("ok".to_string(), "Fine".to_string())]);
         assert!(!launch.allowed_tools.iter().any(|t| t.contains("mira")));
-        let reason = launch.left_out.join(" ");
+        let reason = launch.left_out.iter().map(|e| e.message.as_str()).collect::<Vec<_>>().join(" ");
         assert!(reason.contains("Mira") && reason.contains("API_KEY"), "{reason}");
     }
 
@@ -425,7 +427,7 @@ mod tests {
             ..Default::default()
         };
         let err = build_sources_launch(&cfg, &no_secrets).unwrap_err();
-        assert!(err.contains("Mira") && err.contains("API_KEY"), "{err}");
+        assert!(err.message.contains("Mira") && err.message.contains("API_KEY"), "{err}");
     }
 
     #[test]
@@ -452,7 +454,7 @@ mod tests {
         };
         // The enabled folder is gone: the reason comes back, not "nothing enabled".
         let err = build_sources_launch(&cfg, &no_secrets).unwrap_err();
-        assert!(err.contains("Gone") && err.contains("folder not found"), "{err}");
+        assert!(err.is("sources.noneUsable") && err.message.contains("Gone") && err.message.contains("folder not found"), "{err}");
         assert_eq!(build_sources_launch(&PersonalSourcesConfig::default(), &no_secrets), Ok(None));
     }
 
@@ -555,7 +557,7 @@ mod tests {
         // A folder that does not exist yet has no problem of its own.
         assert_eq!(folder_problem_with(&base.join("home/Documents/new"), &prot), None);
 
-        let refused = |p: &Path| folder_problem_with(p, &prot).unwrap_or_else(|| panic!("accepted {p:?}"));
+        let refused = |p: &Path| folder_problem_with(p, &prot).unwrap_or_else(|| panic!("accepted {p:?}")).message;
         // Contains the private folder (an ancestor), or is inside it.
         assert!(refused(&base.join("local")).contains("private files"));
         assert!(refused(&base.join("local/NexQ")).contains("private files"));
@@ -576,7 +578,7 @@ mod tests {
     fn folder_problem_refuses_a_drive_root() {
         let root = std::env::current_dir().unwrap().ancestors().last().unwrap().to_path_buf();
         let prot = Protected { private: PathBuf::from("Z:/none/private"), home: None, credentials: vec![] };
-        assert!(folder_problem_with(&root, &prot).unwrap().contains("whole drive"));
+        assert!(folder_problem_with(&root, &prot).unwrap().is("sources.driveNotAFolder"));
         assert!(folder_problem(&root).is_some());
     }
 
@@ -590,7 +592,7 @@ mod tests {
             ..Default::default()
         };
         let err = build_sources_launch(&cfg, &no_secrets).unwrap_err();
-        assert!(err.contains("Home") && err.contains("Local") && err.contains("private files"), "{err}");
+        assert!(err.message.contains("Home") && err.message.contains("Local") && err.message.contains("private files"), "{err}");
     }
 
     #[test]

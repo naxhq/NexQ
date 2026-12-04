@@ -1,0 +1,212 @@
+{
+  "title": "Abonnement (lokale CLI)",
+  "beta": {
+    "label": "Beta",
+    "help": "Wird noch getestet. Es funktioniert, aber rechnen Sie mit Ecken und Kanten."
+  },
+  "intro": "Verwendet Ihre eigene Anmeldung bei Claude, Antigravity, Codex oder OpenCode auf diesem PC. NexQ sieht Ihre Zugangsdaten nie.",
+  "tile": {
+    "help": "Zeigt unten die Verbindung, Modelle und den Ersatz von {{name}}."
+  },
+  "state": {
+    "checking": "Wird überprüft…",
+    "failed": "Prüfung nicht möglich",
+    "connected": "Verbunden",
+    "api_billed": "API-Konto",
+    "logged_out": "Abgemeldet",
+    "unknown": "Anmeldestatus unbekannt",
+    "not_installed": "Nicht installiert",
+    "npm_only": "Native Installation erforderlich",
+    "outdated": "Update erforderlich",
+    "pick_model": "Modell auswählen",
+    "limited": "Nutzungslimit",
+    "error": "Sitzungsfehler"
+  },
+  "line": {
+    "checking": "Suche nach {{product}}…",
+    "failed": "{{product}} konnte nicht geprüft werden",
+    "notInstalled": "Nicht installiert",
+    "npmOnly": "Es wurde eine npm-Installation von Claude Code gefunden. NexQ benötigt das native Installationsprogramm.",
+    "pickModel": "Angemeldet. Wählen Sie unten für jede Stufe ein Modell aus.",
+    "unknown": "Installiert. Anmeldestatus nicht verfügbar.",
+    "apiKeyLogin": "Anmeldung mit API-Schlüssel, ChatGPT erforderlich",
+    "loggedOut": "Nicht angemeldet",
+    "limited": "Nutzungslimit erreicht",
+    "stopped": "Die Sitzung wurde beendet",
+    "google": "Mit Google angemeldet",
+    "provider": "Bei einem Anbieter angemeldet",
+    "loggedIn": "Angemeldet",
+    "notSubscription": "Kein Abonnement"
+  },
+  "outdated": {
+    "line": "{{product}} {{version}} ist zu alt",
+    "lineNoVersion": "{{product}} ist zu alt",
+    "needsRelease": "Benötigt OpenCode {{line}}",
+    "noteRelease": "NexQ wird mit OpenCode {{line}} getestet. Installieren Sie es mit `{{command}}` und prüfen Sie dann die Verbindung.",
+    "noteMinimum": "NexQ benötigt Claude Code {{version}} oder neuer. Aktualisieren Sie es und prüfen Sie dann die Verbindung.",
+    "noteNewer": "NexQ benötigt ein neueres Claude Code. Aktualisieren Sie es und prüfen Sie dann die Verbindung.",
+    "in": "In {{where}}:",
+    "terminal": "einem Terminal"
+  },
+  "result": {
+    "couldntCheckWhy": "Prüfung nicht möglich: {{error}}",
+    "couldntCheck": "Prüfung nicht möglich",
+    "connected": "✓ Verbunden",
+    "notSubscription": "Nicht in Ihrem Abonnement",
+    "notLoggedIn": "Nicht angemeldet",
+    "loginUnavailable": "Anmeldestatus nicht verfügbar",
+    "npmOnly": "npm-Installation gefunden. NexQ benötigt das native Installationsprogramm.",
+    "updateNeeded": "Update erforderlich",
+    "pickModel": "Modell auswählen",
+    "notInstalled": "Nicht installiert",
+    "checked": "{{ago}} geprüft"
+  },
+  "ago": {
+    "justNow": "gerade eben",
+    "minutes": "vor {{count}} min",
+    "hours": "vor {{count}} h",
+    "days": "vor {{count}} T"
+  },
+  "binary": {
+    "version": "v{{version}}",
+    "help": "Wo NexQ das Programm auf diesem PC gefunden hat: {{path}}"
+  },
+  "viewing": {
+    "line": "Angezeigt wird {{name}}. NexQ verwendet {{inUse}}.",
+    "anotherProvider": "einen anderen Anbieter",
+    "use": "{{name}} verwenden",
+    "useHelp": "Macht {{name}} zur KI, die in NexQ antwortet. Es bleibt aus, bis {{name}} installiert und angemeldet ist.",
+    "switchFailed": "Der Wechsel zu {{name}} war nicht möglich: {{message}}"
+  },
+  "check": {
+    "button": "Verbindung prüfen",
+    "busy": "Wird überprüft…",
+    "help": "Sucht erneut nach {{name}} und Ihrer Anmeldung und aktualisiert die Modellliste."
+  },
+  "install": {
+    "npmNote": "NexQ führt die native App von Claude Code aus, nicht das npm-Paket. Installieren Sie sie mit dem nativen Installationsprogramm, melden Sie sich einmal an und prüfen Sie dann die Verbindung.",
+    "linkHelp": "Öffnet die Installationsseite von {{name}} in Ihrem Browser.",
+    "linkDefault": "{{name}} installieren",
+    "openFailed": "Der Browser konnte nicht geöffnet werden: {{message}}"
+  },
+  "login": {
+    "open": "Terminal zum Anmelden öffnen",
+    "help": "Öffnet ein Terminal, in dem Sie sich bei {{name}} anmelden. NexQ sieht nicht, was Sie dort eingeben.",
+    "waiting": "Warten auf die Anmeldung…",
+    "openFailed": "Ein Terminal konnte nicht geöffnet werden: {{message}}"
+  },
+  "apiBilled": {
+    "note": "Diese Anmeldung bei {{name}} wird über ein API-Konto abgerechnet, nicht über Ihr Abonnement.",
+    "hint": {
+      "claude_cli": "Es funktioniert weiterhin, zu API-Preisen. Um Ihr Abonnement zu nutzen, melden Sie sich in einem Terminal mit Ihrem {{name}}-Konto an (führen Sie dort /login aus).",
+      "codex_cli": "Es funktioniert weiterhin, zu API-Preisen. Um Ihr Abonnement zu nutzen, melden Sie sich in einem Terminal mit Ihrem {{name}}-Konto an und wählen Sie Sign in with ChatGPT.",
+      "other": "Es funktioniert weiterhin, zu API-Preisen. Um Ihr Abonnement zu nutzen, melden Sie sich in einem Terminal mit Ihrem {{name}}-Konto an."
+    }
+  },
+  "codexApiKey": "Diese Codex-Anmeldung verwendet einen API-Schlüssel. NexQ benötigt Codex, angemeldet mit Ihrem ChatGPT-Konto: Führen Sie `codex login` aus und wählen Sie Sign in with ChatGPT.",
+  "agents": {
+    "claude_cli": {
+      "loginHint": "Melden Sie sich einmal in einem Terminal an: Claude öffnet sich dort und führt Sie durch den Vorgang. Ihre Anmeldung bleibt zwischen Ihnen und Claude.",
+      "installHint": "Claude Code ist auf diesem PC nicht installiert. Installieren Sie es, melden Sie sich einmal an und prüfen Sie dann die Verbindung.",
+      "installLink": "Claude Code installieren"
+    },
+    "antigravity_cli": {
+      "loginHint": "Melden Sie sich einmal in einem Terminal an: Antigravity öffnet sich dort und bittet Sie, sich mit Google anzumelden. Ihre Anmeldung bleibt zwischen Ihnen und Google.",
+      "installHint": "Antigravity ist auf diesem PC nicht installiert. Installieren Sie es von antigravity.google, melden Sie sich einmal an und prüfen Sie dann die Verbindung.",
+      "installLink": "Antigravity herunterladen",
+      "effortNote": "Antigravity legt die Aufwandsstufe im Modellnamen fest, daher gibt es keine eigene Aufwandseinstellung."
+    },
+    "codex_cli": {
+      "loginHint": "Melden Sie sich einmal in einem Terminal an: Wählen Sie dort Sign in with ChatGPT. Ihre Anmeldung bleibt zwischen Ihnen und OpenAI.",
+      "installHint": "Codex ist auf diesem PC nicht installiert. Installieren Sie es mit `npm i -g @openai/codex`, melden Sie sich einmal an und prüfen Sie dann die Verbindung."
+    },
+    "opencode_cli": {
+      "loginHint": "Melden Sie sich einmal in einem Terminal an: Führen Sie `opencode auth login` aus und wählen Sie einen Anbieter. Ihre Zugangsdaten bleiben bei OpenCode. NexQ verwendet nur Modelle der Anbieter, bei denen Sie angemeldet sind, und wählt nie selbst einen aus.",
+      "installHint": "OpenCode ist auf diesem PC nicht installiert. Installieren Sie die Version, mit der NexQ getestet wird (`{{command}}`), führen Sie einmal `opencode auth login` aus und prüfen Sie dann die Verbindung.",
+      "installLink": "OpenCode herunterladen",
+      "effortNote": "OpenCode führt jedes Modell mit seiner eigenen Aufwandsstufe aus, daher gibt es keine eigene Aufwandseinstellung."
+    }
+  },
+  "models": {
+    "title": "Modelle",
+    "appliesNext": "Gilt für die nächste Sitzung",
+    "unavailableClaude": "Modellliste nicht verfügbar. Die Standardmodelle werden angezeigt.",
+    "unavailableOther": "Modellliste nicht verfügbar. Melden Sie sich an und prüfen Sie die Verbindung.",
+    "stale": "Die Modellliste konnte nicht aktualisiert werden. Die zuletzt bekannte wird angezeigt.",
+    "latest": "Neueste",
+    "pinned": "Angeheftete Versionen",
+    "perUseGroup": "{{label}} (Bezahlung pro Nutzung)",
+    "pick": "Modell auswählen",
+    "none": "Kein Modell verfügbar",
+    "defaultModel": "Standardmodell",
+    "noLongerClaude": "Nicht mehr verfügbar",
+    "noLongerPick": "Wird nicht mehr angeboten. Wählen Sie ein anderes Modell.",
+    "noLongerUsing": "Wird nicht mehr angeboten, {{model}} wird verwendet",
+    "notSupported": "Nicht unterstützt",
+    "effortNone": "Dieses Modell unterstützt keine Aufwandsstufe.",
+    "defaultFirst": "Erstes Modell der Liste",
+    "defaultNone": "Keines, Sie wählen eines",
+    "fast": {
+      "model": {
+        "label": "Schnelles Modell",
+        "description": "Live-Antworten und schnelle Aktionen",
+        "help": "Das Modell, das während des Meetings antwortet und schnelle Aktionen ausführt. Ein kleineres Modell ist schneller."
+      },
+      "effort": {
+        "label": "Aufwand (schnell)",
+        "description": "Wie gründlich es vor dem Antworten nachdenkt",
+        "help": "Wie viel Aufwand das schnelle Modell vor dem Antworten betreibt. Niedriger ist schneller, höher ist sorgfältiger."
+      },
+      "thinking": {
+        "label": "Erweitertes Denken (schnell)",
+        "help": "Lässt das schnelle Modell vor dem Antworten Schritt für Schritt überlegen. Aus liefert die schnellsten Antworten, Ein liefert tiefere Antworten, etwas langsamer."
+      }
+    },
+    "deep": {
+      "model": {
+        "label": "Gründliches Modell",
+        "description": "Rückblicke und frühere Meetings",
+        "help": "Das Modell für Rückblicke und Fragen zu früheren Meetings. Ein größeres Modell liest sorgfältiger und braucht länger."
+      },
+      "effort": {
+        "label": "Aufwand (gründlich)",
+        "description": "Wie gründlich es vor dem Antworten nachdenkt",
+        "help": "Wie viel Aufwand das gründliche Modell vor dem Antworten betreibt. Niedriger ist schneller, höher ist sorgfältiger."
+      },
+      "thinking": {
+        "label": "Erweitertes Denken (gründlich)",
+        "help": "Lässt das gründliche Modell vor dem Antworten Schritt für Schritt überlegen. Aus liefert die schnellsten Antworten, Ein liefert tiefere Antworten, etwas langsamer."
+      }
+    },
+    "thinkingHint": "Aus: schnellste Antworten · Ein: tieferes Überlegen, langsamer"
+  },
+  "effort": {
+    "low": "Niedrig",
+    "medium": "Mittel",
+    "high": "Hoch",
+    "xhigh": "Sehr hoch",
+    "max": "Maximal",
+    "ultra": "Ultra"
+  },
+  "opencode": {
+    "privacy": "OpenCode behält nichts von Ihrem Meeting: Seine Sitzungen liegen nur im Arbeitsspeicher.",
+    "noProvider": "Noch kein Anbieter verbunden. Führen Sie `opencode auth login` aus und prüfen Sie dann die Verbindung.",
+    "connected": "Verbunden: {{providers}}. Wählen Sie für jede Stufe ein Modell aus, NexQ wählt nie selbst eines.",
+    "perUseKey": "{{label}} (Schlüssel von diesem PC, Bezahlung pro Nutzung)"
+  },
+  "fallback": {
+    "title": "Ersatz",
+    "description": "Antwortet, solange {{name}} nicht verfügbar ist (nicht angemeldet, Nutzungslimit, Absturz).",
+    "none": "Keiner",
+    "firstModel": "Erstes Modell des Anbieters",
+    "loading": "Modelle werden geladen…",
+    "provider": {
+      "label": "Ersatzanbieter",
+      "help": "Eine andere KI, die für Sie antwortet, solange {{name}} es nicht kann, damit das Meeting nicht ohne Hilfe bleibt. Sie braucht eine eigene Einrichtung unter Einstellungen > LLM-Anbieter."
+    },
+    "model": {
+      "label": "Ersatzmodell",
+      "help": "Das Modell, das der Ersatzanbieter verwendet. Lassen Sie es beim ersten Modell, damit der Anbieter wählt."
+    }
+  }
+}

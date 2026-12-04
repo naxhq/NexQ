@@ -4,7 +4,7 @@ import { useTalkingPointsStore } from "../../stores/talkingPointsStore";
 import { LazyRichEditor } from "../editor/LazyRichEditor";
 import { parseDoc, type TpDoc } from "../doc/model";
 import { Button } from "../../ui";
-import { cn } from "../../lib/utils";
+import { useT } from "../../i18n";
 
 interface Props {
   note: TalkingPoint;
@@ -19,6 +19,7 @@ interface Props {
  * (the workspace note stays as it was) or in the workspace (every later meeting).
  */
 export function PromptEditor({ note, docJson, meetingId, onDone }: Props) {
+  const t = useT("talkingPoints");
   const draft = useRef<TpDoc | null>(null);
   const [busy, setBusy] = useState<"meeting" | "workspace" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -39,12 +40,12 @@ export function PromptEditor({ note, docJson, meetingId, onDone }: Props) {
     try {
       const s = useTalkingPointsStore.getState();
       await s.resolveConflict(note.id, which);
-      if (useTalkingPointsStore.getState().saveState[note.id] === "failed") throw new Error(useTalkingPointsStore.getState().saveError[note.id] ?? "Could not save");
+      if (useTalkingPointsStore.getState().saveState[note.id] === "failed") throw new Error(useTalkingPointsStore.getState().saveError[note.id] ?? t("promptEditor.couldNotSave"));
       // either way the meeting-only copy has done its job
       await s.discardMeetingEdit(meetingId, note.id);
       onDone();
     } catch (e) {
-      setError(typeof e === "string" ? e : e instanceof Error ? e.message : "Could not save.");
+      setError(typeof e === "string" ? e : e instanceof Error ? e.message : t("promptEditor.couldNotSaveDot"));
       setBusy(null);
     }
   };
@@ -59,7 +60,7 @@ export function PromptEditor({ note, docJson, meetingId, onDone }: Props) {
       else await s.saveToWorkspace(meetingId, note.id, doc);
       onDone();
     } catch (e) {
-      setError(typeof e === "string" ? e : e instanceof Error ? e.message : "Could not save.");
+      setError(typeof e === "string" ? e : e instanceof Error ? e.message : t("promptEditor.couldNotSaveDot"));
       setBusy(null);
     }
   };
@@ -70,7 +71,7 @@ export function PromptEditor({ note, docJson, meetingId, onDone }: Props) {
         <LazyRichEditor
           docJson={docJson}
           resetKey={note.id}
-          ariaLabel={`Edit ${note.title}`}
+          ariaLabel={t("promptEditor.edit", { title: note.title })}
           autoFocus
           compact
           onChange={(doc) => {
@@ -81,13 +82,13 @@ export function PromptEditor({ note, docJson, meetingId, onDone }: Props) {
       </div>
       {conflict && (
         <div role="alert" className="shrink-0 space-y-1.5 border-t border-border px-3 py-2">
-          <p className="ui-body text-destructive">The note was changed in another window since you started this edit. Nothing was overwritten.</p>
+          <p className="ui-body text-destructive">{t("conflict.promptBody")}</p>
           <div className="flex flex-wrap items-center gap-1.5">
-            <Button variant="primary"  disabled={busy !== null} onClick={() => void settle("mine")}>
-              Keep mine
+            <Button variant="primary" disabled={busy !== null} onClick={() => void settle("mine")}>
+              {t("conflict.keepMine")}
             </Button>
-            <Button  disabled={busy !== null} onClick={() => void settle("theirs")}>
-              Use theirs
+            <Button disabled={busy !== null} onClick={() => void settle("theirs")}>
+              {t("conflict.useTheirs")}
             </Button>
             <Button
               aria-expanded={both}
@@ -96,12 +97,12 @@ export function PromptEditor({ note, docJson, meetingId, onDone }: Props) {
                 void useTalkingPointsStore.getState().loadTheirs(note.id);
               }}
             >
-              See both
+              {t("conflict.seeBoth")}
             </Button>
           </div>
           {both && (
-            <p className="ui-body max-h-40 overflow-y-auto whitespace-pre-wrap rounded-lg bg-muted p-2.5" aria-label="Their version">
-              {theirs ? theirs.plain_text || "(empty)" : "Loading their version"}
+            <p className="ui-body max-h-40 overflow-y-auto whitespace-pre-wrap rounded-lg bg-muted p-2.5" aria-label={t("conflict.theirVersion")}>
+              {theirs ? theirs.plain_text || t("conflict.empty") : t("conflict.loadingTheirs")}
             </p>
           )}
         </div>
@@ -119,13 +120,13 @@ export function PromptEditor({ note, docJson, meetingId, onDone }: Props) {
           }}
           disabled={busy !== null}
         >
-          Cancel
+          {t("actions.cancel")}
         </Button>
-        <Button  onClick={() => void run("meeting")} disabled={busy !== null}>
-          Only this meeting
+        <Button onClick={() => void run("meeting")} disabled={busy !== null}>
+          {t("promptEditor.onlyThisMeeting")}
         </Button>
-        <Button variant="primary"  onClick={() => void run("workspace")} disabled={busy !== null}>
-          Save to workspace
+        <Button variant="primary" onClick={() => void run("workspace")} disabled={busy !== null}>
+          {t("promptEditor.saveToWorkspace")}
         </Button>
       </div>
     </div>

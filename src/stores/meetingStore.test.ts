@@ -25,7 +25,7 @@ const boardReview = {
 };
 
 const calls = new Map<string, Record<string, unknown>>();
-let stopError: string | undefined;
+let stopError: unknown;
 
 beforeAll(() => {
   mockWindows("launcher");
@@ -45,8 +45,8 @@ beforeEach(() => {
 it("keeps the meeting open if the MAI transcript is still draining", async () => {
   const meetings = useMeetingStore.getState();
   await meetings.startMeetingFlow("Standup", "online", "team_meeting");
-  stopError = "Timed out waiting for Azure MAI Streaming transcripts to drain";
-  await expect(meetings.endMeetingFlow()).rejects.toThrow("press End again");
+  stopError = { code: "stt.maiDrainTimeout", params: {}, message: "Azure MAI Streaming took too long to finish the last words." };
+  await expect(meetings.endMeetingFlow()).rejects.toThrow("Press End again");
   expect(useMeetingStore.getState().activeMeeting?.id).toBe("meeting-1");
   expect(calls.has("end_meeting")).toBe(false);
 });

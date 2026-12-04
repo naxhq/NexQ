@@ -1,0 +1,150 @@
+{
+  "panel": {
+    "title": "KI-Aufrufprotokoll",
+    "close": "Schließen",
+    "closeEsc": "Schließen (Esc)",
+    "closeLabel": "KI-Aufrufprotokoll schließen",
+    "clearAll": "Alle leeren",
+    "export": "Exportieren",
+    "exportTranscript": "Transkript exportieren",
+    "exportTranslatedTxt": "Übersetztes Transkript (.txt)",
+    "exportBilingualTxt": "Zweisprachiges Transkript (.txt)",
+    "exportBilingualMd": "Zweisprachiges Transkript (.md)",
+    "copyToClipboard": "In die Zwischenablage kopieren",
+    "copied": "In die Zwischenablage kopiert",
+    "exportDownloaded": "Export heruntergeladen",
+    "exportFailed": "Export fehlgeschlagen: {{error}}",
+    "translating": "Wird übersetzt nach {{lang}}…",
+    "empty": "Noch keine KI-Aufrufe",
+    "noMatch": "Keine Aufrufe entsprechen dem Filter",
+    "pickEntry": "Klicken Sie auf einen Eintrag, um die Prompt-Details anzuzeigen"
+  },
+  "help": {
+    "export": "Speichert das übersetzte oder zweisprachige Transkript dieses Meetings als Datei oder kopiert es in die Zwischenablage.",
+    "clearAll": "Alle leeren. Entfernt jeden Aufruf aus diesem Protokoll, die Antworten in Ihrem Meeting bleiben."
+  },
+  "filter": {
+    "all": "Alle",
+    "assist": "Helfen",
+    "say": "Sagen",
+    "short": "Kürzen",
+    "followUp": "Nachfragen",
+    "recap": "Rückblick",
+    "ask": "Fragen",
+    "errors": "Fehler"
+  },
+  "stats": {
+    "calls": "Aufrufe",
+    "avg": "Ø",
+    "avgResponse": "Ø Antwortzeit",
+    "firstWord": "Erstes Wort",
+    "tokens": "Tokens",
+    "errors": "Fehler"
+  },
+  "mode": {
+    "Assist": "Helfen",
+    "WhatToSay": "Sagen",
+    "Shorten": "Kürzen",
+    "FollowUp": "Nachfragen",
+    "Recap": "Rückblick",
+    "AskQuestion": "Fragen",
+    "MeetingSummary": "Zusammenfassung",
+    "ActionItemsExtraction": "Aufgaben",
+    "BookmarkSuggestions": "Lesezeichen",
+    "MeetingAsk": "Meeting fragen"
+  },
+  "source": {
+    "transcript": {
+      "letter": "T",
+      "name": "Transkript"
+    },
+    "rag": {
+      "letter": "D",
+      "name": "Dokumentauszüge"
+    },
+    "instructions": {
+      "letter": "A",
+      "name": "Anweisungen"
+    },
+    "question": {
+      "letter": "F",
+      "name": "Frage"
+    }
+  },
+  "entry": {
+    "answeredIn": "Beantwortet in {{total}}",
+    "answeredInFirst": "Beantwortet in {{total}} (erste Wörter nach {{first}})",
+    "temperature": "Temperatur: {{value}}"
+  },
+  "usage": {
+    "cached": "{{tokens}} im Cache",
+    "written": "{{tokens}} geschrieben",
+    "in": "{{tokens}} ein",
+    "inCached": "{{tokens}} ein ({{cache}})",
+    "out": "{{tokens}} aus",
+    "outThinking": "{{tokens}} aus ({{thinking}} Denken)"
+  },
+  "prompt": {
+    "view": {
+      "structured": "Strukturiert",
+      "raw": "Roh"
+    },
+    "budget": {
+      "actual": "Tatsächlich:",
+      "scope": "Umfang:",
+      "sessionPrompt": "Sitzungsprompt",
+      "sessionPromptNote": "(einmal beim Start der Sitzung gesendet)",
+      "sentThisRequest": "Mit dieser Anfrage gesendet",
+      "approx": "≈ {{n}}",
+      "tokens": "Tokens:",
+      "system": "System",
+      "transcript": "Transkript",
+      "rag": "RAG",
+      "estimate": "≈ Schätzwert"
+    },
+    "rag": {
+      "chunkCount_one": "{{count}} Abschnitt",
+      "chunkCount_other": "{{count}} Abschnitte",
+      "noneRelevant": "0 relevant",
+      "title": "RAG-ABSCHNITTE",
+      "query": "Abfrage:",
+      "chunkOf": "{{source}} (Abschnitt {{index}})",
+      "filtered_one": "{{count}} Abschnitt herausgefiltert (unter dem Schwellenwert)",
+      "filtered_other": "{{count}} Abschnitte herausgefiltert (unter dem Schwellenwert)",
+      "noneFound": "Keine relevanten Abschnitte gefunden",
+      "belowThreshold_one": "({{count}} Kandidat unter dem Schwellenwert)",
+      "belowThreshold_other": "({{count}} Kandidaten unter dem Schwellenwert)"
+    },
+    "section": {
+      "systemPrompt": "SYSTEMPROMPT",
+      "userMessage": "BENUTZERNACHRICHT",
+      "response": "ANTWORT",
+      "responseStreaming": "ANTWORT (wird gestreamt…)"
+    },
+    "badge": {
+      "system": "System",
+      "response": "Antwort",
+      "instruction": "Anweisung",
+      "modeInstruction": "Modusanweisung",
+      "context": "Kontext",
+      "documentContext": "Dokumentkontext",
+      "segments_one": "{{count}} Segment",
+      "segments_other": "{{count}} Segmente",
+      "transcript": "Transkript",
+      "question": "Frage",
+      "confidence": "{{percent}} % Sicherheit",
+      "detected": "Erkannt",
+      "toShorten": "Zu kürzen",
+      "section": "Abschnitt"
+    },
+    "raw": {
+      "system": "Systemnachricht",
+      "user": "Benutzernachricht",
+      "response": "Antwort",
+      "streaming": "wird gestreamt…"
+    },
+    "empty": "(leer)",
+    "copySection": "Abschnitt kopieren",
+    "copyFailed": "Kopieren nicht möglich. Markieren Sie den Text von Hand."
+  }
+}

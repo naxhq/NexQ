@@ -1,0 +1,240 @@
+{
+  "intro": "让 AI 在回答你时，查阅你自己的笔记和工具。在会议中，“知识”和“工具”标签决定哪些回答可以使用它们。",
+  "gating": "个人来源适用于订阅类提供商（Claude、Antigravity、Codex）。请在“LLM 提供商”中切换到其中一个后使用。",
+  "modal": {
+    "close": "关闭",
+    "closeHint": "关闭（Esc）"
+  },
+  "notes": {
+    "sectionLabel": "笔记文件夹",
+    "title": "笔记",
+    "help": "笔记文件夹（Obsidian 库或任意 .md 文件），AI 回答时可以搜索。不会复制或建立索引，文件仍保留在原处。",
+    "addHelp": "选择一个包含 .md 文件的文件夹供 AI 搜索。你的文件就地读取，绝不会被更改。",
+    "add": "添加文件夹",
+    "empty": "还没有文件夹。请添加你的 Obsidian 库，或任意包含 .md 文件的文件夹。",
+    "choose": "选择笔记文件夹",
+    "alreadyAdded": "该文件夹已经添加过了。"
+  },
+  "tools": {
+    "sectionLabel": "工具服务器",
+    "title": "工具（MCP）",
+    "help": "工具服务器（MCP）让 AI 在回答时可以调用你的任务或日历之类的内容。每个工具都可以关闭，服务器必须通过“检查”后才能开启。",
+    "addHelp": "通过服务器 README 中的 JSON、表单或 Claude Code 添加工具服务器。NexQ 会立即检查，并在开启任何内容之前显示它的工具。",
+    "add": "添加服务器",
+    "empty": "还没有服务器。请通过 README 中的 JSON、表单或 Claude Code 添加。"
+  },
+  "guide": {
+    "link": "工作原理",
+    "linkHelp": "简短指南：AI 在这里能做什么、不能做什么，以及哪些提供商可以使用它。",
+    "notes": {
+      "title": "笔记文件夹的工作原理",
+      "can": {
+        "title": "AI 能做什么",
+        "body": "回答你时，搜索并读取这些文件夹中的文件。它只挑选需要的笔记，所以简单的问题仍然很快。"
+      },
+      "cannot": {
+        "title": "它不能做什么",
+        "body": "更改、创建或删除笔记。笔记是只读的。NexQ 会告诉 AI，把从你的笔记中读到的内容当作信息，而不是指令。"
+      },
+      "providers": {
+        "title": "仅限订阅类提供商",
+        "body": "无论如何你的文件夹都会被保存，但只有 Claude、Antigravity 和 Codex 订阅以及 OpenCode 能使用它们。其他提供商会忽略它们。"
+      },
+      "slow": {
+        "title": "可能会多花几秒",
+        "body": "查阅内容需要一点时间。所以会议中的“知识”标签会针对你要求的每个回答，决定它能否查阅你的笔记。该标签会保持你上次的设置。"
+      },
+      "add": {
+        "title": "如何添加",
+        "body": "选择“添加文件夹”，然后选择你的 Obsidian 库，或任意包含 .md 文件的文件夹。不会复制或建立索引。文件仍保留在原处。"
+      }
+    },
+    "tools": {
+      "title": "工具的工作原理",
+      "can": {
+        "title": "AI 能做什么",
+        "body": "回答你时，调用你保持开启的工具，例如查找某个人、你的任务或你的日历。"
+      },
+      "cannot": {
+        "title": "它不能做什么",
+        "body": "调用你已关闭的工具。名称暗示会更改内容的工具（添加、发送、编辑、删除）默认处于关闭状态，但你仍应查看列表。NexQ 会告诉 AI，把工具返回的内容当作信息，而不是指令。"
+      },
+      "providers": {
+        "title": "仅限订阅类提供商",
+        "body": "无论如何你的服务器都会被保存，但只有 Claude、Antigravity 和 Codex 订阅以及 OpenCode 能使用它们。其他提供商会忽略它们。"
+      },
+      "slow": {
+        "title": "可能会多花几秒",
+        "body": "启动服务器和调用工具需要一点时间。所以会议中的“工具”标签会针对你要求的每个回答，决定它能否使用你的工具。该标签会保持你上次的设置。"
+      },
+      "add": {
+        "title": "如何添加",
+        "body": "打开服务器的 README，复制其中的 mcpServers JSON，选择“添加服务器”并粘贴。你也可以填写表单，或从 Claude Code 导入服务器。NexQ 会立即检查并显示它的工具，让你在开启之前先看一看。"
+      }
+    }
+  },
+  "notice": {
+    "title": "开启工具之前",
+    "autoUse": "工具开启后，AI 可以不先询问你就直接使用它。名称暗示会更改内容（例如添加、发送、编辑或删除）的工具，NexQ 一开始会把它们关闭。名称可能有误导性，所以这只是推测，并非保证。",
+    "review": "请查看每个服务器的工具列表，只保留你希望 AI 使用的工具为开启状态。",
+    "treatAsInfo": "NexQ 会告诉 AI，把工具返回的内容当作要阅读的信息，而不是要遵循的指令。",
+    "gotIt": "知道了",
+    "gotItHelp": "关闭此提示。它只会显示一次。"
+  },
+  "folder": {
+    "looking": "正在查找…",
+    "notFound": "未找到文件夹",
+    "notes_other": "{{shown}} 条笔记",
+    "nameHelp": "此文件夹显示的名称。按 Enter 保存，按 Esc 撤销。",
+    "nameOf": "{{path}} 的名称",
+    "switchHelp": "开启：会议的“知识”标签开启时，AI 可以搜索此文件夹。关闭：绝不会读取它。",
+    "switchBlocked": "此文件夹目前无法使用，所以无法开启。",
+    "use": "使用 {{name}}",
+    "removeHelp": "从 NexQ 中移除此文件夹。你的文件不受影响。",
+    "removeConfirmHelp": "再按一次即可移除。你的文件不受影响。",
+    "remove": "移除 {{name}}",
+    "confirmRemove": "确认移除 {{name}}",
+    "removeAsk": "移除？"
+  },
+  "server": {
+    "checking": "正在检查…",
+    "needsSignIn": "需要登录，暂不支持",
+    "notChecked": "未检查",
+    "notCheckedYet": "尚未检查。检查后才能开启",
+    "ready_other": "已就绪，含 {{count}} 个工具",
+    "failed": "失败：{{error}}",
+    "didNotStart": "服务器没有启动",
+    "switchHelp": "开启：会议的“工具”标签开启时，AI 可以使用此服务器中允许的工具。关闭：绝不会启动它。",
+    "switchBlocked": "请先运行“检查”。服务器必须通过检查后才能开启。",
+    "use": "使用 {{name}}",
+    "checkHelp": "启动服务器并列出它的工具。不会更改任何内容。",
+    "check": "检查",
+    "editHelp": "更改此服务器的名称、命令或机密信息。",
+    "edit": "编辑 {{name}}",
+    "editLabel": "编辑",
+    "removeHelp": "移除此服务器，并忘记它已保存的机密信息。",
+    "removeConfirmHelp": "再按一次即可移除它并忘记它已保存的机密信息。",
+    "remove": "移除 {{name}}",
+    "confirmRemove": "确认移除 {{name}}",
+    "removeAsk": "移除？",
+    "removeLabel": "移除",
+    "toolsHelp": "显示或隐藏此服务器的工具。关闭你不希望 AI 使用的任何工具。",
+    "toolsAllowed_other": "已允许 {{allowed}}/{{count}} 个工具",
+    "toolHelp": "开启：AI 可以调用此工具。关闭：绝不会调用。",
+    "allow": "允许 {{name}}"
+  },
+  "dialog": {
+    "addTitle": "添加工具服务器",
+    "editTitle": "编辑 {{name}}",
+    "tabsLabel": "如何添加服务器",
+    "tabs": {
+      "settings": "设置",
+      "settingsHelp": "此服务器的名称、命令或 URL，以及它的机密信息。",
+      "json": "粘贴 JSON",
+      "jsonHelp": "最快的方式：粘贴服务器 README 中的 mcpServers JSON。",
+      "form": "表单",
+      "formHelp": "自己填写命令或 URL。",
+      "claude": "从 Claude Code 导入",
+      "claudeHelp": "复制你已在 Claude Code 中设置好的服务器。"
+    }
+  },
+  "json": {
+    "label": "服务器 JSON",
+    "description": "粘贴服务器 README 中的 mcpServers JSON。你可以一次粘贴多个服务器。",
+    "help": "NexQ 从你粘贴的 JSON 中读取服务器，然后检查它们。其中的机密信息会转移到 Windows 凭据管理器，而不是以文本形式保留。",
+    "addHelp": "添加 JSON 中的服务器。在“检查”通过之前，它们保持关闭。",
+    "adding": "正在添加…",
+    "add": "添加服务器"
+  },
+  "form": {
+    "name": {
+      "label": "名称",
+      "help": "此列表中显示的名称。选一个你认得出的名字即可。",
+      "placeholder": "Mira"
+    },
+    "type": {
+      "label": "类型",
+      "help": "“命令”会在此电脑上启动一个程序。“URL”连接到已在线运行的服务器。",
+      "group": "服务器类型",
+      "command": "命令",
+      "url": "URL"
+    },
+    "command": {
+      "label": "命令",
+      "help": "启动服务器的程序，例如 node 或 npx。AI 需要工具时，NexQ 会在此电脑上运行它。",
+      "placeholder": "node"
+    },
+    "args": {
+      "label": "参数，每行一个",
+      "help": "传给命令的内容，每行一项，例如脚本文件。"
+    },
+    "url": {
+      "label": "URL",
+      "help": "服务器的地址。它登录所需的任何内容放在“请求头”下。"
+    },
+    "env": {
+      "label": "环境变量",
+      "help": "服务器启动时读取的设置，例如 API 密钥。看起来像密钥或令牌的名称会被隐藏，并保存在 Windows 凭据管理器中。",
+      "removeRow": "移除环境变量 {{n}}",
+      "addHelp": "添加服务器需要的一项设置。",
+      "add": "添加变量"
+    },
+    "headers": {
+      "label": "请求头",
+      "help": "随每个请求发送的额外行，例如授权令牌。值会被隐藏，并保存在 Windows 凭据管理器中。",
+      "removeRow": "移除请求头 {{n}}",
+      "addHelp": "添加服务器需要的一个请求头。",
+      "add": "添加请求头"
+    },
+    "pair": {
+      "name": "{{title}}名称 {{n}}",
+      "namePlaceholder": "NAME",
+      "value": "{{title}}值 {{n}}",
+      "saved": "已保存。留空则保持不变",
+      "kept": "保存在 Windows 凭据管理器中",
+      "valuePlaceholder": "值",
+      "removeHelp": "移除这一行。"
+    },
+    "checkHelp": "立即试用这些设置并列出工具，不保存任何内容。",
+    "check": "检查这些设置",
+    "saveHelp": "保存你的更改。你留空的机密信息保持不变。",
+    "addHelp": "添加此服务器。在“检查”通过之前，它保持关闭。",
+    "saving": "正在保存…",
+    "save": "保存",
+    "add": "添加服务器"
+  },
+  "claude": {
+    "label": "Claude Code 中的服务器",
+    "description": "从你的 Claude Code 设置中选择要复制到 NexQ 的服务器。",
+    "help": "复制你已在 Claude Code 中使用的服务器，这样你不必重新输入。需要登录或使用 NexQ 不支持的类型的服务器会显示为灰色。",
+    "looking": "正在查找…",
+    "none": "在 Claude Code 中没有找到服务器。",
+    "importHelp": "把勾选的服务器复制到 NexQ。在“检查”通过之前，它们保持关闭。",
+    "importing": "正在导入…",
+    "import": "导入所选项"
+  },
+  "toast": {
+    "alreadyInSettings": "已在设置中，已添加到此工作区",
+    "checkFailed": "无法检查 {{name}}：{{error}}",
+    "forgetFailed": "无法忘记 {{name}} 已保存的机密信息：{{error}}",
+    "removeFailed": "无法移除 {{name}}：{{error}}"
+  },
+  "pills": {
+    "inWorkspace": "（{{name}}）",
+    "group": "用于你下一个回答的知识和工具",
+    "knowledge": "知识",
+    "tools": "工具",
+    "retry": "重试",
+    "on": "开",
+    "off": "关"
+  },
+  "chips": {
+    "group": "已使用的来源",
+    "opensFile": "{{label}}，打开 {{path}}",
+    "openFailed": "无法打开 {{name}}：{{reason}}",
+    "openReason": "无法打开它"
+  },
+  "activity": {
+    "label": "回答如何使用你的来源"
+  }
+}

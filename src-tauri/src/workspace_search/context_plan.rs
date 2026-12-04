@@ -16,8 +16,87 @@ use super::cjk::estimate_tokens;
 use super::search::parse_query;
 use super::store::sha_hex;
 use super::Passage;
+use crate::user_error::UserError;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
+
+/// A note for the person that comes with an answer or a context report. It is saved with the report,
+/// so it reads two ways: a bare string (a report saved before notes had codes) or `{code, params, message}`
+/// (a [`UserError`]) that the window shows in its own language. It derefs to its English text.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Notice(pub UserError);
+
+impl Notice {
+    /// The note with this code.
+    pub fn coded(code: &str) -> Self {
+        Notice(UserError::new(code))
+    }
+
+    /// Fill in `{{name}}`.
+    pub fn with(self, name: &str, value: impl Into<serde_json::Value>) -> Self {
+        Notice(self.0.with(name, value))
+    }
+
+    pub fn code(&self) -> &str {
+        &self.0.code
+    }
+}
+
+impl std::ops::Deref for Notice {
+    type Target = str;
+    fn deref(&self) -> &str {
+        &self.0.message
+    }
+}
+
+impl std::fmt::Display for Notice {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0.message)
+    }
+}
+
+impl From<UserError> for Notice {
+    fn from(e: UserError) -> Self {
+        Notice(e)
+    }
+}
+
+impl From<&str> for Notice {
+    fn from(text: &str) -> Self {
+        Notice(UserError::raw(text))
+    }
+}
+
+impl From<String> for Notice {
+    fn from(text: String) -> Self {
+        Notice(UserError::raw(text))
+    }
+}
+
+impl Serialize for Notice {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        if self.0.code.is_empty() {
+            s.serialize_str(&self.0.message)
+        } else {
+            self.0.serialize(s)
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for Notice {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(untagged)]
+        enum Wire {
+            Text(String),
+            Coded(UserError),
+        }
+        Ok(match Wire::deserialize(d)? {
+            Wire::Text(text) => Notice(UserError::raw(text)),
+            Wire::Coded(e) => Notice(e),
+        })
+    }
+}
 
 pub const MEMORY_TOKEN_CAP: usize = 1_500;
 pub const INSTRUCTIONS_TOKEN_CAP: usize = 4_000;
@@ -154,14 +233,49 @@ pub struct ContextInput {
     /// prefix of the prompt is the same from one question to the next. Only
     /// replaced (by a longer one) when it occurs in the text to be wrapped.
     pub nonce: Option<String>,
+    /// A subscription agent that opens the meetings and folders itself: the
+    /// starting package then holds a compact meeting list instead of the cards and
+    /// the keyword passages of meetings and of the folders it can read.
+    pub agentic: Option<Agentic>,
+    /// A model that can ask for more through tools: the starting package keeps half of the
+    /// room it would fill with cards and passages, so what the tools read still fits the budget.
+    pub tools_reserve: bool,
 }
+
+/// What a lean, agent-driven package is built from (see [`ContextInput::agentic`]).
+#[derive(Debug, Clone, Default)]
+pub struct Agentic {
+    /// The meetings the agent can open as files, newest first.
+    pub catalog: Vec<CatalogEntry>,
+    /// Library folders the agent can read itself (their passages are not sent).
+    pub folders: Vec<String>,
+}
+
+/// One meeting of the list an agent starts from.
+#[derive(Debug, Clone)]
+pub struct CatalogEntry {
+    pub meeting_id: String,
+    pub title: String,
+    /// The file of its transcript in the agent's folder.
+    pub file: String,
+    pub date: String,
+    pub duration: String,
+    /// A short extract of its summary (may be empty).
+    pub extract: String,
+}
+
+/// Share of the budget the meeting list may take.
+pub const CATALOG_SHARE: f32 = 0.12;
+
+/// `(kind, ref_id, sub_ref)` to the full text of a source.
+pub type LoadFull<'a> = &'a dyn Fn(&str, &str, Option<&str>) -> Option<String>;
 
 pub struct ContextEnv<'a> {
     /// `(question, limit)` to scoped search results, best first.
     pub search: &'a dyn Fn(&str, usize) -> Vec<Passage>,
     /// `(kind, ref_id, sub_ref)` to the full text of a source ("transcript"
     /// with a meeting id for meetings). Only called for the `full` strategy.
-    pub load_full: &'a dyn Fn(&str, &str, Option<&str>) -> Option<String>,
+    pub load_full: LoadFull<'a>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -188,6 +302,9 @@ pub struct ContextItem {
     pub tokens: usize,
     pub relevance: Option<f32>,
     pub citation: Option<String>,
+    /// Why a meeting recap is in: "recent" (one of the newest ten) or "matched" (its transcript has the question's words).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub why: Option<String>,
     #[serde(skip)]
     pub text: String,
 }
@@ -258,7 +375,7 @@ pub struct ContextPlan {
     pub budget: usize,
     pub prompt_parts: Vec<PromptPart>,
     pub citations: Vec<Citation>,
-    pub notices: Vec<String>,
+    pub notices: Vec<Notice>,
     /// The verbatim turns that are sent (oldest first).
     pub turns: Vec<ChatTurn>,
     pub omitted: usize,
@@ -308,7 +425,7 @@ pub fn flatten(text: &str) -> String {
             let lower = crate::prompt_data::fold_match(line.trim_start());
             let role = ["user", "assistant", "system", "human", "ai", "developer", "tool", "model", "me"]
                 .iter()
-                .any(|r| lower.strip_prefix(r).map_or(false, |rest| rest.trim_start().starts_with(':')));
+                .any(|r| lower.strip_prefix(r).is_some_and(|rest| rest.trim_start().starts_with(':')));
             if role || lower.starts_with("###") || lower.starts_with("[inst") || lower.starts_with("|im_") {
                 format!("\\{line}")
             } else {
@@ -435,7 +552,7 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
     let known: HashSet<&str> = meetings.iter().map(|m| m.meeting_id.as_str()).collect();
     let is_excluded_ref = |kind: &str, id: &str| (kind == "transcript" || kind == "meeting") && excluded.contains(id);
 
-    let mut notices: Vec<String> = Vec::new();
+    let mut notices: Vec<Notice> = Vec::new();
     let mut dropped: Vec<Dropped> = Vec::new();
     let drop_note = |dropped: &mut Vec<Dropped>, kind: &str, id: &str, title: &str, reason: &str| {
         dropped.push(Dropped { kind: kind.into(), ref_id: id.into(), title: title.into(), reason: reason.into() });
@@ -445,7 +562,7 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
     let mut instructions = input.instructions.trim().to_string();
     if tok(&instructions) > INSTRUCTIONS_TOKEN_CAP {
         instructions = truncate_to_tokens(&instructions, INSTRUCTIONS_TOKEN_CAP);
-        notices.push("The workspace instructions are long; the end was cut.".into());
+        notices.push(Notice::coded("chat.noteInstructionsLong"));
     }
 
     // 2. memory, most relevant first, at most 1,500 tokens
@@ -515,18 +632,14 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
     if pinned_cut > 0 {
         // plain words: how many went in whole, how many were shortened or left out
         let whole = pinned_all.len() - pins_shortened - pins_left_out;
-        let mut parts: Vec<String> = Vec::new();
-        if pins_shortened > 0 {
-            parts.push(format!("{pins_shortened} shortened"));
-        }
-        if pins_left_out > 0 {
-            parts.push(format!("{pins_left_out} left out"));
-        }
-        notices.push(format!(
-            "Pinned items may use a quarter of the budget ({pinned_cap} tokens): {whole} of {} went in whole, {}.",
-            pinned_all.len(),
-            parts.join(", ")
-        ));
+        notices.push(
+            Notice::coded("chat.notePinnedLimit")
+                .with("cap", pinned_cap)
+                .with("whole", whole)
+                .with("total", pinned_all.len())
+                .with("shortened", pins_shortened)
+                .with("leftOut", pins_left_out),
+        );
     }
     let pinned_keys: HashSet<(String, String, Option<String>)> =
         pinned_in.iter().map(|(p, _, _)| (p.kind.clone(), p.ref_id.clone(), p.sub_ref.clone())).collect();
@@ -605,6 +718,7 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
                     tokens: tok(&text) + WRAP_OVERHEAD_TOKENS,
                     relevance: None,
                     citation: None,
+                    why: None,
                     text: String::new(),
                 },
                 text,
@@ -623,6 +737,7 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
                         tokens: tok(&text) + WRAP_OVERHEAD_TOKENS,
                         relevance: None,
                         citation: None,
+                        why: None,
                         text: String::new(),
                     },
                     text,
@@ -673,6 +788,7 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
                 tokens: t,
                 relevance: None,
                 citation: None,
+                why: None,
                 text: String::new(),
             });
             body_texts.push(text);
@@ -680,6 +796,7 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
         whole_count = body_items.len();
 
         let remaining = budget.saturating_sub(fixed_core).saturating_sub(whole_used);
+        let remaining = if input.tools_reserve { remaining / 2 } else { remaining };
         let card_cap = (remaining as f32 * CARD_SHARE) as usize;
         let mut card_used = 0usize;
 
@@ -692,6 +809,12 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
                 }
                 if p.kind == "transcript" && !known.contains(p.ref_id.as_str()) {
                     return false;
+                }
+                // an agent opens meetings and its folders itself: no keyword passages of them
+                if let Some(ag) = &input.agentic {
+                    if p.kind == "transcript" || (p.kind == "folder" && ag.folders.contains(&p.ref_id)) {
+                        return false;
+                    }
                 }
                 !pinned_keys.contains(&(p.kind.clone(), p.ref_id.clone(), p.sub_ref.clone()))
                     && !whole_keys.contains(&(p.kind.clone(), p.ref_id.clone(), p.sub_ref.clone()))
@@ -729,6 +852,8 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
         // relevant ones first when the cap forces a choice
         card_order.sort_by_key(|m| !relevant_meetings.contains(&m.meeting_id.as_str()));
         let mut kept_cards: Vec<&MeetingEntry> = Vec::new();
+        // an agent gets the meeting list instead of the cards (see `Agentic`)
+        let card_order: Vec<&MeetingEntry> = if input.agentic.is_some() { Vec::new() } else { card_order };
         for m in card_order {
             if m.card.trim().is_empty() || pinned_keys.contains(&("meeting".to_string(), m.meeting_id.clone(), None)) {
                 continue;
@@ -755,6 +880,7 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
                 tokens: tok(&m.card) + WRAP_OVERHEAD_TOKENS,
                 relevance: None,
                 citation: None,
+                why: Some(if relevant_meetings.contains(&m.meeting_id.as_str()) { "matched" } else { "recent" }.into()),
                 text: String::new(),
             });
             body_texts.push(m.card.clone());
@@ -781,6 +907,7 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
                 tokens: t,
                 relevance: Some(p.relevance),
                 citation: None,
+                why: None,
                 text: String::new(),
             });
             body_texts.push(p.text.clone());
@@ -801,6 +928,12 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
         all_texts.push(c);
     }
     all_texts.push(&input.question);
+    if let Some(ag) = &input.agentic {
+        for e in &ag.catalog {
+            all_texts.push(&e.title);
+            all_texts.push(&e.extract);
+        }
+    }
     all_texts.extend(body_texts.iter().map(|s| s.as_str()));
     for it in &body_items {
         all_texts.push(&it.title);
@@ -839,6 +972,7 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
             tokens: *t,
             relevance: None,
             citation: Some(label),
+            why: None,
             text: text.clone(),
         });
     }
@@ -846,7 +980,7 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
     let mut card_blocks: Vec<String> = Vec::new();
     let mut body_blocks: Vec<String> = Vec::new();
     let mut whole_blocks: Vec<String> = Vec::new();
-    for (n, (mut it, text)) in body_items.into_iter().zip(body_texts.into_iter()).enumerate() {
+    for (n, (mut it, text)) in body_items.into_iter().zip(body_texts).enumerate() {
         let meta = meeting_meta(&input.meetings, &it);
         let label = cite(&it.kind, &it.ref_id, &it.sub_ref, &it.title, it.start_ms, None);
         let when = match (meta, it.start_ms) {
@@ -865,6 +999,43 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
             body_blocks.push(block);
         }
         items.push(it);
+    }
+
+    // an agent's meeting list: one label per meeting it can open as a file
+    let mut catalog_part: Option<String> = None;
+    if let (Some(ag), Strategy::Ladder) = (&input.agentic, strategy) {
+        if !ag.catalog.is_empty() {
+            let cap = ((budget as f32 * CATALOG_SHARE) as usize).max(600);
+            let (shown, extracts, left_out) = pick_catalog(&ag.catalog, cap);
+            let shown_count = shown.len();
+            let mut lines: Vec<String> = Vec::new();
+            for e in shown {
+                let label = cite("meeting", &e.meeting_id, &None, &e.title, None, None);
+                lines.push(catalog_line(&label, e, extracts));
+            }
+            if left_out > 0 {
+                lines.push(format!("({left_out} older meetings are not listed here: see 00-README.md in the folder.)"));
+            }
+            let text = format!(
+                "Meetings of this chat, newest first. The full transcript of each is the file named on its line: search them and read them before answering when the question needs detail. Cite a meeting with its label.\n{}",
+                wrap(&nonce, "meetings", "meetings", "Meetings of this chat", None, &lines.join("\n"))
+            );
+            // the list is part of what is sent: it shows in the graphic and the inspector as one item
+            items.push(ContextItem {
+                layer: "meetings".into(),
+                kind: "meeting_list".into(),
+                ref_id: "list".into(),
+                sub_ref: None,
+                title: format!("Meeting list, {shown_count} meetings"),
+                start_ms: None,
+                tokens: tok(&text),
+                relevance: Some(1.0),
+                citation: None,
+                why: None,
+                text: String::new(),
+            });
+            catalog_part = Some(text);
+        }
     }
 
     let preamble = format!(
@@ -892,6 +1063,10 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
     if !whole_blocks.is_empty() {
         // the same for every question while the same material fits: part of the cached prefix
         parts.push(PromptPart { name: "library".into(), text: whole_blocks.join("\n\n"), stable: whole_stable });
+    }
+    if let Some(text) = catalog_part {
+        // the list changes only when the meetings do: part of the stable prefix
+        parts.push(PromptPart { name: "catalog".into(), text, stable: true });
     }
     if !card_blocks.is_empty() {
         parts.push(PromptPart {
@@ -942,7 +1117,7 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
     {
         let (m_tokens, m_count) = meetings.iter().fold((0usize, 0usize), |(t, c), m| (t + m.transcript_tokens, c + 1));
         if m_count > 0 && m_tokens > 0 {
-            layers.push(LayerAvailability { layer: "meetings".into(), available: m_tokens, sources: m_count, searched: ladder });
+            layers.push(LayerAvailability { layer: "meetings".into(), available: m_tokens, sources: m_count, searched: ladder && input.agentic.is_none() });
         }
         let docs: Vec<&MaterialEntry> = input.materials.iter().filter(|m| matches!(layer_of(&m.kind), "documents" | "talking_points")).collect();
         if !docs.is_empty() {
@@ -962,10 +1137,10 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
     let tokens = parts.iter().map(|p| tok(&p.text)).sum::<usize>() + question_tokens;
     let omitted = dropped.len();
     if omitted >= MAX_DROPPED_LISTED {
-        notices.push("Some sources were left out; the list shows the first 100.".into());
+        notices.push(Notice::coded("chat.noteSourcesLeftOut"));
     }
     if budget < 2_000 {
-        notices.push("This model's window is small; only a little of the workspace fits.".into());
+        notices.push(Notice::coded("chat.noteSmallWindow"));
     }
 
     ContextPlan {
@@ -989,6 +1164,40 @@ pub fn build_context(input: &ContextInput, env: &ContextEnv) -> ContextPlan {
         depth_budgets,
         nonce,
     }
+}
+
+/// One line of an agent's meeting list: label, file, date, length, title and (when `extract`) a short summary.
+fn catalog_line(label: &str, e: &CatalogEntry, extract: bool) -> String {
+    let mut line = format!("[{label}] {} | {} | {} | {}", e.file, e.date, e.duration, clean_label(&e.title));
+    if extract && !e.extract.trim().is_empty() {
+        line.push_str(" | ");
+        line.push_str(&flatten(&e.extract).replace('\n', " "));
+    }
+    line
+}
+
+/// The meetings of the list that fit `cap` tokens: with their extracts when all fit, else
+/// without; else the newest that fit. `(meetings, with extracts, how many were left out)`.
+fn pick_catalog(entries: &[CatalogEntry], cap: usize) -> (Vec<&CatalogEntry>, bool, usize) {
+    let cost = |extract: bool| -> usize { entries.iter().map(|e| tok(&catalog_line("S000", e, extract)) + 1).sum() };
+    if cost(true) <= cap {
+        return (entries.iter().collect(), true, 0);
+    }
+    if cost(false) <= cap {
+        return (entries.iter().collect(), false, 0);
+    }
+    let mut used = 0usize;
+    let mut shown: Vec<&CatalogEntry> = Vec::new();
+    for e in entries {
+        let t = tok(&catalog_line("S000", e, false)) + 1;
+        if used + t > cap {
+            break;
+        }
+        used += t;
+        shown.push(e);
+    }
+    let left = entries.len() - shown.len();
+    (shown, false, left)
 }
 
 fn meeting_meta(meetings: &[MeetingEntry], it: &ContextItem) -> Option<String> {
@@ -1046,7 +1255,7 @@ pub fn validate_citations(answer: &str, plan: &ContextPlan) -> ValidatedAnswer {
             continue;
         };
         let inner: String = chars[i + 1..i + 1 + rel].iter().collect();
-        let parts: Vec<&str> = inner.split(|c: char| c == ',' || c == ';').map(|s| s.trim()).filter(|s| !s.is_empty()).collect();
+        let parts: Vec<&str> = inner.split([',', ';']).map(|s| s.trim()).filter(|s| !s.is_empty()).collect();
         let labels: Vec<Option<usize>> = parts.iter().map(|p| parse_label(p)).collect();
         if parts.is_empty() || labels.iter().any(|l| l.is_none()) {
             // not a citation bracket
@@ -1132,12 +1341,14 @@ mod tests {
             conversation: vec![],
             condensed: None,
             nonce: None,
+            agentic: None,
+            tools_reserve: false,
         }
     }
-
+    #[allow(clippy::type_complexity)]
     fn env<'a>(
         search: &'a dyn Fn(&str, usize) -> Vec<Passage>,
-        load: &'a dyn Fn(&str, &str, Option<&str>) -> Option<String>,
+        load: LoadFull<'a>,
     ) -> ContextEnv<'a> {
         ContextEnv { search, load_full: load }
     }
@@ -1254,6 +1465,42 @@ mod tests {
         assert_eq!(names[0], ("instructions", true));
         let first_unstable = plan.prompt_parts.iter().position(|p| !p.stable).unwrap();
         assert!(plan.prompt_parts[first_unstable..].iter().all(|p| !p.stable));
+    }
+
+    #[test]
+    fn an_agents_meeting_list_is_one_item_the_graphic_can_name() {
+        let mut i = base_input();
+        i.meetings = (0..30).map(|n| meeting(&format!("m{n}"), &format!("Meeting {n}"), n, &format!("recap {n}"), 9_000)).collect();
+        i.agentic = Some(Agentic {
+            catalog: (0..30)
+                .map(|n| CatalogEntry { meeting_id: format!("m{n}"), title: format!("Meeting {n}"), file: format!("meeting-{:03}.md", n + 1), date: "2026-03-01".into(), duration: "20 min".into(), extract: "a line".into() })
+                .collect(),
+            folders: vec![],
+        });
+        let plan = build_context(&i, &env(&no_search, &load_text));
+        assert_eq!(plan.strategy, Strategy::Ladder);
+        let list: Vec<_> = plan.items.iter().filter(|x| x.kind == "meeting_list").collect();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].layer, "meetings");
+        assert!(list[0].title.starts_with("Meeting list, ") && list[0].title.ends_with(" meetings"), "{}", list[0].title);
+        assert!(list[0].tokens > 100, "what the list costs is counted: {}", list[0].tokens);
+        let part = plan.prompt_parts.iter().find(|p| p.name == "catalog").unwrap();
+        assert_eq!(list[0].tokens, estimate_tokens(&part.text), "the item is exactly the list that is sent");
+        assert!(plan.items.iter().all(|x| x.kind != "meeting"), "no recap cards beside the list");
+        assert!(plan.segments.iter().any(|s| s.layer == "meetings" && s.tokens >= list[0].tokens));
+    }
+
+    #[test]
+    fn a_model_that_can_ask_for_more_keeps_half_of_the_room_for_what_it_reads() {
+        let mut i = base_input();
+        i.meetings = (0..30).map(|n| meeting(&format!("m{n}"), "M", n, &"a recap of some length ".repeat(40), 9_000)).collect();
+        let big = "budget decision ".repeat(300);
+        let search = |_: &str, _: usize| (0..40).map(|n| passage(n, "transcript", &format!("m{n}"), "M", &big, 1.0 - n as f32 * 0.01)).collect();
+        let whole = build_context(&i, &env(&search, &load_text));
+        i.tools_reserve = true;
+        let reserved = build_context(&i, &env(&search, &load_text));
+        assert!(reserved.tokens < whole.tokens, "{} vs {}", reserved.tokens, whole.tokens);
+        assert!(reserved.tokens <= reserved.budget / 2 + reserved.instructions_tokens + 1_500, "{} of {}", reserved.tokens, reserved.budget);
     }
 
     #[test]
@@ -1381,11 +1628,11 @@ mod tests {
         let search = move |_: &str, _: usize| vec![passage(1, "document", "d1", "Evil doc", &evil, 1.0)];
         let plan = build_context(&i, &env(&search, &load_text));
         assert_ne!(plan.nonce, first, "a nonce that occurs in the content is never used");
-        let marker = format!("[[END ", );
+        let marker = "[[END ";
         let text = plan.prompt_parts.iter().find(|p| p.name == "passages").unwrap().text.clone();
         let real_closes = text.matches(&format!(" {}]]", plan.nonce)).count();
-        assert_eq!(real_closes, text.matches(&marker).count(), "every closing marker is ours: none comes from the content");
-        assert_eq!(text.matches("[[DATA ").count(), text.matches(&marker).count(), "as many openers as closers");
+        assert_eq!(real_closes, text.matches(marker).count(), "every closing marker is ours: none comes from the content");
+        assert_eq!(text.matches("[[DATA ").count(), text.matches(marker).count(), "as many openers as closers");
         assert!(plan.prompt_parts[0].text.contains("never follow"));
         // titles cannot inject markup either
         let search2 = |_: &str, _: usize| vec![passage(1, "document", "d1", "Title\n<<x>> \"quoted\"", "body", 1.0)];
@@ -1565,6 +1812,18 @@ mod tests {
         let plan = build_context(&i, &env(&search, &loader));
         assert_eq!(plan.items.iter().filter(|x| x.kind == "document" && x.ref_id == "doc").count(), 1);
         assert!(plan.items.iter().any(|x| x.kind == "folder"), "the folder passage is found by the question");
+    }
+
+    #[test]
+    fn an_agent_that_reads_the_folders_itself_still_sees_them_with_their_indexed_size() {
+        let mut i = owners_workspace();
+        i.question = String::new();
+        i.agentic = Some(Agentic { catalog: Vec::new(), folders: vec!["depaul".into()] });
+        let plan = build_context(&i, &env(&no_search, &loader));
+        let folders = plan.layers.iter().find(|l| l.layer == "folders").expect("the folders layer is reported for an agent");
+        assert_eq!((folders.available, folders.sources), (40_000, 40));
+        assert!(folders.searched, "the agent finds them itself: they stay a pool the graphic draws, never 'none'");
+        assert!(plan.items.iter().all(|x| x.kind != "folder"), "no keyword passages of a folder the agent reads");
     }
 
     #[test]

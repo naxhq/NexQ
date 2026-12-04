@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { useT } from "../i18n";
+import { Tooltip } from "../ui";
 
 interface SourcesModalProps {
   title: string;
@@ -22,6 +24,7 @@ const FOCUSABLE =
  * had it when it opens.
  */
 export function SourcesModal({ title, onClose, children, wide, hideClose }: SourcesModalProps) {
+  const t = useT("settings-sources");
   const titleId = useId();
   const backdropRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -33,7 +36,7 @@ export function SourcesModal({ title, onClose, children, wide, hideClose }: Sour
     const dialog = dialogRef.current;
     const focusables = () => (dialog ? Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE)) : []);
     // Into the first field or button of the body; the dialog itself when it has none.
-    (focusables().find((el) => !el.hasAttribute("data-modal-close")) ?? dialog)?.focus();
+    (focusables().find((el) => !el.hasAttribute("data-modal-close") && !el.hasAttribute("data-helptip")) ?? dialog)?.focus();
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -94,15 +97,17 @@ export function SourcesModal({ title, onClose, children, wide, hideClose }: Sour
             {title}
           </h2>
           {!hideClose && (
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close"
-              data-modal-close
-              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
+            <Tooltip content={t("modal.closeHint")}>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={t("modal.close")}
+                data-modal-close
+                className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </Tooltip>
           )}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>

@@ -1,0 +1,165 @@
+{
+  "banner": {
+    "active": "使用中：{{provider}} · {{language}}",
+    "usedFor": "此提供商将用于转录文本翻译",
+    "connected": "已连接"
+  },
+  "provider": {
+    "title": "翻译提供商",
+    "local": {
+      "title": "本地和离线",
+      "tag": "免费 · 无需 API 密钥 · 私密",
+      "help": "这些提供商在此电脑上翻译，所以你的转录文本不会离开它。选择一个，然后点击“设为当前”。"
+    },
+    "cloud": {
+      "title": "云提供商",
+      "tag": "需要 API 密钥",
+      "help": "这些提供商会把你的转录文本发送给所示公司来翻译。你需要自己的 API 密钥，它们的免费额度每月有上限。"
+    },
+    "activeDot": "当前提供商，{{status}}",
+    "opusMt": {
+      "help": "用可下载的小型模型在此电脑上翻译，每个语言对一个模型。免费且私密，但每个需要的语言对都要下载一个模型。",
+      "offlinePrivate": "完全离线 · 私密",
+      "withCounts": "{{models}} 个模型 · {{languages}} 种语言 · 完全离线 · 私密"
+    },
+    "llm": {
+      "label": "LLM 翻译",
+      "description": "使用你当前的 LLM 提供商",
+      "help": "请你当前的 AI 提供商来翻译，所以无需额外的密钥。它会消耗该提供商的 Token，文本会发送到该 AI 运行的地方。"
+    },
+    "microsoft": {
+      "description": "179 种语言 · 每月免费 200 万字符",
+      "help": "把转录文本发送给 Microsoft Translator。需要 API 密钥和 Azure 区域；免费额度每月约 200 万个字符。"
+    },
+    "google": {
+      "description": "133 种语言 · 每月 $20 免费额度",
+      "help": "把转录文本发送给 Google Translate。需要 API 密钥；Google 每月提供少量免费额度。"
+    },
+    "deepl": {
+      "description": "31 种语言 · 每月免费 50 万字符",
+      "help": "把转录文本发送给 DeepL。需要 API 密钥；免费额度每月 50 万个字符。"
+    }
+  },
+  "badge": {
+    "available": "可用",
+    "ready": "就绪",
+    "models_other": "{{count}} 个模型",
+    "noModels": "没有模型",
+    "notReady": "未就绪",
+    "hasKey": "已有密钥",
+    "noKey": "没有密钥"
+  },
+  "apiKey": {
+    "title": "API 密钥",
+    "label": "API 密钥",
+    "help": "让 NexQ 使用此服务的密钥。它保存在 Windows 凭据管理器中，而不是 NexQ 的设置文件里。",
+    "stored": "密钥已保存，输入新密钥可替换",
+    "enter": "输入 {{provider}} API 密钥",
+    "show": "显示 API 密钥",
+    "hide": "隐藏 API 密钥",
+    "showHelp": "显示或隐藏你输入的密钥。",
+    "saveTest": "保存并测试",
+    "test": "测试连接",
+    "testHelp": "保存密钥，并向服务发送一个很小的测试请求。这不会切换你当前的提供商。",
+    "clear": "清除",
+    "clearHelp": "从 Windows 凭据管理器中删除已保存的密钥。",
+    "getKey": "获取免费 API 密钥",
+    "storedSecurely": "API 密钥已安全保存",
+    "enterThenTest": "输入你的密钥，然后点击“保存并测试”"
+  },
+  "region": {
+    "label": "Azure 区域",
+    "description": "你的 Azure Translator 资源所在的区域",
+    "help": "必须与你的 Azure Translator 资源所在的区域一致，否则请求会被拒绝。如果你的资源没有固定区域，请使用 global。"
+  },
+  "connection": {
+    "title": "连接",
+    "label": "测试连接",
+    "help": "检查你当前的 AI 提供商能否翻译。不会保存任何内容。",
+    "testHelp": "通过你当前的 AI 提供商发送一个小的测试翻译。",
+    "makeActive": "设为当前",
+    "makeActiveHelp": "把此提供商用于所有新的翻译。过去的翻译保持原样。",
+    "setActive": "把 {{provider}} 设为当前翻译提供商"
+  },
+  "status": {
+    "testing": "正在测试…",
+    "testingConnection": "正在测试连接…",
+    "connectedAvailable": "已连接，有 {{languages}} 种语言可用（{{ms}}ms）",
+    "connectedLanguages": "已连接，{{languages}} 种语言（{{ms}}ms）",
+    "connectionFailed": "连接失败",
+    "testFailed": "测试失败"
+  },
+  "language": {
+    "title": "语言",
+    "activateHint": "启用 {{provider}} 以查看它支持的语言",
+    "target": {
+      "label": "目标语言",
+      "description": "把转录文本翻译成这种语言",
+      "help": "把你的转录文本翻译成的语言。使用 OPUS-MT 时，它跟随你启用的模型。"
+    },
+    "source": {
+      "label": "源语言",
+      "description": "自动检测源语言，或明确指定",
+      "help": "人们所说的语言。自动检测适用于大多数会议；如果简短或混合语言的行被猜错，请自己设定。",
+      "auto": "自动检测（推荐）"
+    }
+  },
+  "behavior": {
+    "title": "行为",
+    "selection": {
+      "label": "选中即翻译工具栏",
+      "description": "在转录文本中选中文字时显示翻译按钮",
+      "help": "选中转录文本时会出现一个小按钮，让你只翻译那一部分。关闭：只能通过会议菜单翻译。"
+    },
+    "postMeeting": {
+      "label": "在会后回顾中显示翻译",
+      "description": "回顾过往会议时显示翻译工具栏和已缓存的翻译",
+      "help": "打开过往会议时，显示翻译工具栏和任何已保存的翻译。关闭：过往会议只显示原文。"
+    },
+    "cache": {
+      "label": "缓存翻译",
+      "description": "在本地保存翻译后的文本，避免重复翻译相同的内容",
+      "help": "把翻译后的文本保存在此电脑上，这样同一行不会再次翻译。这能节省时间和额度，但如果你更换提供商，旧的翻译会被重复使用。"
+    }
+  },
+  "lang": {
+    "af": "南非荷兰语",
+    "ar": "阿拉伯语",
+    "bn": "孟加拉语",
+    "bg": "保加利亚语",
+    "zh": "中文（简体）",
+    "zh_TW": "中文（繁体）",
+    "cs": "捷克语",
+    "da": "丹麦语",
+    "nl": "荷兰语",
+    "en": "英语",
+    "et": "爱沙尼亚语",
+    "fa": "波斯语",
+    "fi": "芬兰语",
+    "fr": "法语",
+    "de": "德语",
+    "el": "希腊语",
+    "he": "希伯来语",
+    "hi": "印地语",
+    "hu": "匈牙利语",
+    "id": "印度尼西亚语",
+    "it": "意大利语",
+    "ja": "日语",
+    "ko": "韩语",
+    "ms": "马来语",
+    "no": "挪威语",
+    "pl": "波兰语",
+    "pt": "葡萄牙语",
+    "ro": "罗马尼亚语",
+    "ru": "俄语",
+    "sk": "斯洛伐克语",
+    "sl": "斯洛文尼亚语",
+    "es": "西班牙语",
+    "sv": "瑞典语",
+    "th": "泰语",
+    "tr": "土耳其语",
+    "uk": "乌克兰语",
+    "ur": "乌尔都语",
+    "vi": "越南语"
+  }
+}

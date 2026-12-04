@@ -1,0 +1,84 @@
+{
+  "help": {
+    "about": "Acerca de {{label}}",
+    "default": "Predeterminado: {{value}}",
+    "learnMore": "Más información",
+    "learnMoreAbout": "Más información sobre {{label}}"
+  },
+  "on": "Activado",
+  "off": "Desactivado",
+  "actionNames": {
+    "Assist": "Ayudar",
+    "WhatToSay": "Decir",
+    "Shorten": "Acortar",
+    "FollowUp": "Seguimiento",
+    "Recap": "Recapitulación",
+    "AskQuestion": "Preguntar",
+    "MeetingSummary": "Resumen",
+    "ActionItemsExtraction": "Tareas",
+    "BookmarkSuggestions": "Marcadores",
+    "MeetingAsk": "Consultar reunión",
+    "custom": "Acción personalizada"
+  },
+  "cancel": "Cancelar",
+  "untitled": "Sin título",
+  "nameNeeded": "Se necesita un nombre",
+  "renameLabel": "Cambiar nombre de {{label}}",
+  "genericError": "Algo salió mal. Inténtalo de nuevo.",
+  "retention": {
+    "keepTooltip": "La limpieza automática nunca lo elimina",
+    "trash": {
+      "mac": "Papelera",
+      "other": "Papelera de reciclaje"
+    },
+    "count": {
+      "recording_one": "{{n}} grabación",
+      "recording_many": "{{n}} de grabaciones",
+      "recording_other": "{{n}} grabaciones",
+      "transcript_one": "{{n}} transcripción",
+      "transcript_many": "{{n}} de transcripciones",
+      "transcript_other": "{{n}} transcripciones",
+      "line_one": "{{n}} línea",
+      "line_many": "{{n}} de líneas",
+      "line_other": "{{n}} líneas",
+      "meeting_one": "{{n}} reunión",
+      "meeting_many": "{{n}} de reuniones",
+      "meeting_other": "{{n}} reuniones"
+    },
+    "willGo": "Se enviará a la {{trash}}: {{recordings}} ({{size}}).",
+    "willDeleteTranscripts": "Se eliminará: {{transcripts}} ({{lines}}). Las reuniones se conservan con su resumen, notas y tareas.",
+    "willDeleteMeetings": "Se eliminará: {{meetings}}, con sus transcripciones y grabaciones ({{size}}). Las grabaciones van a la {{trash}}.",
+    "run": {
+      "recordings": "Movido a la {{trash}}: {{recordings}}",
+      "transcripts": "Eliminado: {{transcripts}}",
+      "meetings": "Eliminado: {{meetings}}",
+      "done": "{{parts}}, como se establece en Configuración."
+    }
+  },
+  "hues": {
+    "group": "Color del espacio de trabajo",
+    "none": "Sin color",
+    "violet": "Violeta",
+    "orchid": "Orquídea",
+    "magenta": "Magenta",
+    "rose": "Rosa",
+    "clay": "Arcilla",
+    "teal": "Verde azulado",
+    "moss": "Musgo",
+    "stone": "Piedra"
+  },
+  "language": {
+    "autoDetect": "Detección automática",
+    "autoShort": "Auto"
+  },
+  "llm": {
+    "custom": "Personalizado"
+  },
+  "contextMenu": {
+    "label": "Menú",
+    "cut": "Cortar",
+    "copy": "Copiar",
+    "paste": "Pegar",
+    "selectAll": "Seleccionar todo"
+  }
+}

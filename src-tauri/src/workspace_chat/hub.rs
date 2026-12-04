@@ -1,11 +1,13 @@
 //! The chat hub: the request guard, session fingerprints, and the background
 //! indexer with its progress. One lives in `AppState`.
 
+use crate::user_error::UserError;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use super::provenance::Provenance;
+use super::types::ChatStep;
 use crate::ai_runs::AiRuns;
 use crate::llm::cli_agent::command::SourcesLaunch;
 use crate::llm::cli_agent::CliAgentKind;
@@ -56,7 +58,7 @@ pub struct ChatCapabilities {
     /// Tools that are off in this chat, with the reason.
     pub tools_off: Vec<ToolOff>,
     /// Sentences for the composer and the context report.
-    pub notes: Vec<String>,
+    pub notes: Vec<crate::workspace_search::Notice>,
 }
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -141,7 +143,6 @@ pub struct ChatHub {
     indexer: Mutex<Option<Arc<IndexerService>>>,
     progress: Mutex<IndexProgress>,
     open_workspace: Mutex<Option<String>>,
-    recap_cancel: Mutex<Option<Arc<CancelToken>>>,
     tools: OnceLock<Arc<dyn ToolPolicy>>,
     pending: Mutex<Vec<Wake>>,
     /// What each CLI chat's live session has been given so far (it keeps its
@@ -149,8 +150,14 @@ pub struct ChatHub {
     session_prov: Mutex<HashMap<String, Provenance>>,
     last_kick: Mutex<Option<std::time::Instant>>,
     /// The session generation (plain, with sources) a chat's session had when it last received a turn.
+    // A one-off shape; a named alias would not make it clearer.
+    #[allow(clippy::type_complexity)]
     session_gen: Mutex<HashMap<String, (Option<u64>, Option<u64>)>>,
     starter: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
+    /// The steps of each chat's running answer (searches, files and tools it used).
+    steps: Mutex<HashMap<String, Vec<ChatStep>>>,
+    /// Per chat: transcripts folder file name to the meeting it holds.
+    file_titles: Mutex<HashMap<String, HashMap<String, String>>>,
 }
 
 impl ChatHub {
@@ -175,21 +182,17 @@ impl ChatHub {
 
     /// Take a slot for one answer: one per chat, two in all, one while a
     /// meeting is active.
-    pub fn try_acquire(self: &Arc<Self>, chat_id: &str, request_id: &str, meeting_active: bool) -> Result<Permit, String> {
-        let mut active = self.active.lock().map_err(|_| "Chat is busy".to_string())?;
+    pub fn try_acquire(self: &Arc<Self>, chat_id: &str, request_id: &str, meeting_active: bool) -> Result<Permit, UserError> {
+        let mut active = self.active.lock().map_err(|_| UserError::busy())?;
         if active.values().any(|a| a.chat_id == chat_id) {
-            return Err("This chat is still answering. Wait for it or stop it first.".into());
+            return Err(UserError::new("chat.stillAnswering"));
         }
         if active.contains_key(request_id) {
-            return Err("This request is already running.".into());
+            return Err(UserError::new("chat.requestRunning"));
         }
         let limit = if meeting_active { MAX_ANSWERS_IN_MEETING } else { MAX_ANSWERS };
         if active.len() >= limit {
-            return Err(if meeting_active {
-                "A meeting is running, so only one chat answer runs at a time. Try again when the other one is done.".into()
-            } else {
-                "Two chat answers are already running. Try again when one is done.".into()
-            });
+            return Err(UserError::new(if meeting_active { "chat.oneAnswerInMeeting" } else { "chat.twoAnswers" }));
         }
         let cancel = Arc::new(CancelToken::new());
         active.insert(request_id.to_string(), Active { chat_id: chat_id.to_string(), cancel: cancel.clone() });
@@ -224,7 +227,7 @@ impl ChatHub {
     /// from the last time (the session must start again).
     pub fn fingerprint_changed(&self, chat_id: &str, fingerprint: &str) -> bool {
         let mut f = self.fingerprints.lock().unwrap();
-        let changed = f.get(chat_id).map_or(false, |old| old != fingerprint);
+        let changed = f.get(chat_id).is_some_and(|old| old != fingerprint);
         f.insert(chat_id.to_string(), fingerprint.to_string());
         changed
     }
@@ -268,6 +271,49 @@ impl ChatHub {
         self.session_gen.lock().unwrap().remove(chat_id);
         self.session_prov.lock().unwrap().remove(chat_id);
         self.fingerprints.lock().unwrap().remove(chat_id);
+        self.steps.lock().unwrap().remove(chat_id);
+        self.file_titles.lock().unwrap().remove(chat_id);
+    }
+
+    // ── steps of the running answer ──
+
+    /// A new answer starts: its steps start empty.
+    pub fn begin_steps(&self, chat_id: &str) {
+        self.steps.lock().unwrap().insert(chat_id.to_string(), Vec::new());
+    }
+
+    /// The names of the files of a chat's transcripts folder, so a file the agent opens shows as
+    /// the meeting it holds (`file name` to `title`).
+    pub fn set_file_titles(&self, chat_id: &str, titles: HashMap<String, String>) {
+        self.file_titles.lock().unwrap().insert(chat_id.to_string(), titles);
+    }
+
+    /// Keeps a step of the running answer (a step with an id already kept replaces it) and returns
+    /// it as the person should see it: a transcript file named by the meeting it holds.
+    pub fn record_step(&self, chat_id: &str, mut step: ChatStep) -> ChatStep {
+        if step.kind == "file" {
+            if let Some(title) = self.file_titles.lock().unwrap().get(chat_id).and_then(|t| t.get(&step.target)) {
+                step.kind = "transcript".into();
+                step.target = super::steps::short(title);
+            }
+        }
+        let mut all = self.steps.lock().unwrap();
+        let list = all.entry(chat_id.to_string()).or_default();
+        match list.iter_mut().find(|s| s.id == step.id) {
+            Some(slot) => *slot = step.clone(),
+            None => list.push(step.clone()),
+        }
+        step
+    }
+
+    /// The steps of the running answer so far.
+    pub fn peek_steps(&self, chat_id: &str) -> Vec<ChatStep> {
+        self.steps.lock().unwrap().get(chat_id).cloned().unwrap_or_default()
+    }
+
+    /// The steps of the answer that just ended (and forget them).
+    pub fn take_steps(&self, chat_id: &str) -> Vec<ChatStep> {
+        self.steps.lock().unwrap().remove(chat_id).unwrap_or_default()
     }
 
     // ── indexer ──
@@ -279,8 +325,8 @@ impl ChatHub {
         meeting_active: Arc<dyn Fn() -> bool + Send + Sync>,
         emit: Arc<dyn Fn(IndexProgress, Option<String>) + Send + Sync>,
         initial_scan: bool,
-    ) -> Result<(), String> {
-        let mut slot = self.indexer.lock().map_err(|_| "indexer is busy".to_string())?;
+    ) -> Result<(), UserError> {
+        let mut slot = self.indexer.lock().map_err(|_| UserError::busy())?;
         if slot.is_some() {
             return Ok(());
         }
@@ -373,7 +419,7 @@ impl ChatHub {
     /// running (a missed wake) must not become one pass per status poll.
     pub fn should_kick(&self, every: std::time::Duration) -> bool {
         let mut last = self.last_kick.lock().unwrap();
-        if last.map_or(true, |t| t.elapsed() >= every) {
+        if last.is_none_or(|t| t.elapsed() >= every) {
             *last = Some(std::time::Instant::now());
             true
         } else {
@@ -395,23 +441,6 @@ impl ChatHub {
     pub fn progress(&self) -> IndexProgress {
         self.progress.lock().map(|p| p.clone()).unwrap_or_default()
     }
-
-    pub fn set_recap_cancel(&self, token: Option<Arc<CancelToken>>) {
-        if let Ok(mut r) = self.recap_cancel.lock() {
-            if let Some(old) = r.take() {
-                old.cancel();
-            }
-            *r = token;
-        }
-    }
-
-    pub fn cancel_recaps(&self) {
-        if let Ok(mut r) = self.recap_cancel.lock() {
-            if let Some(old) = r.take() {
-                old.cancel();
-            }
-        }
-    }
 }
 
 #[cfg(test)]
@@ -422,16 +451,16 @@ mod tests {
     fn one_per_chat_two_overall_one_in_a_meeting() {
         let hub = ChatHub::new();
         let a = hub.try_acquire("c1", "r1", false).unwrap();
-        assert!(hub.try_acquire("c1", "r2", false).unwrap_err().contains("still answering"));
+        assert!(hub.try_acquire("c1", "r2", false).unwrap_err().is("chat.stillAnswering"));
         let b = hub.try_acquire("c2", "r3", false).unwrap();
-        assert!(hub.try_acquire("c3", "r4", false).unwrap_err().contains("Two chat answers"));
+        assert!(hub.try_acquire("c3", "r4", false).unwrap_err().is("chat.twoAnswers"));
         drop(a);
         assert!(hub.try_acquire("c1", "r5", false).is_ok());
         drop(b);
         // while a meeting is active: one at a time
         let hub = ChatHub::new();
         let _x = hub.try_acquire("c1", "r1", true).unwrap();
-        assert!(hub.try_acquire("c2", "r2", true).unwrap_err().contains("meeting"));
+        assert!(hub.try_acquire("c2", "r2", true).unwrap_err().is("chat.oneAnswerInMeeting"));
     }
 
     #[test]

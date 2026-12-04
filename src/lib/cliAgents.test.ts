@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import settingsCli from "../i18n/locales/en/settings-cli.json";
 import {
   CLI_AGENTS,
   cliAgentInfo,
@@ -11,6 +12,7 @@ import {
   opencodeOffered,
   agentNeedsModel,
   opencodeModelName,
+  opencodeModelLabel,
   opencodeProviderGroups,
   resolveListedModel,
   visibleCliAgents,
@@ -61,6 +63,10 @@ describe("OpenCode needs a model picked", () => {
     expect(groups.map((g) => g.label)).toEqual(["Anthropic", "GitHub Copilot"]);
     expect(opencodeModelName(listed[1])).toBe("GPT-5");
     expect(opencodeModelName(model("x/y", ""))).toBe("x/y");
+    // A model known not to read images says so in a list; one that does, or that nobody says, does not
+    expect(opencodeModelLabel({ ...listed[1], takes_images: false })).toBe("GPT-5 (text only)");
+    expect(opencodeModelLabel({ ...listed[1], takes_images: true })).toBe("GPT-5");
+    expect(opencodeModelLabel(listed[1])).toBe("GPT-5");
   });
 });
 
@@ -80,20 +86,22 @@ describe("CLI_AGENTS", () => {
       ["codex_cli", "Codex", true, false],
       ["opencode_cli", "OpenCode", false, false],
     ]);
+    // The words around each agent live in the settings-cli catalog.
+    const copy = settingsCli.agents as Record<string, Record<string, string>>;
     for (const a of CLI_AGENTS) {
-      expect(a.loginHint).not.toBe("");
-      expect(a.installHint).not.toBe("");
+      expect(copy[a.id].loginHint).not.toBe("");
+      expect(copy[a.id].installHint).not.toBe("");
     }
-    expect(cliAgentInfo("codex_cli").installHint).toContain("npm i -g @openai/codex");
-    expect(cliAgentInfo("antigravity_cli").installHint).toContain("antigravity.google");
+    expect(copy.codex_cli.installHint).toContain("npm i -g @openai/codex");
+    expect(copy.antigravity_cli.installHint).toContain("antigravity.google");
     // OpenCode: the sign-in command is named, and no copy claims another vendor's subscription.
     const opencode = cliAgentInfo("opencode_cli");
-    expect(opencode.loginHint).toContain("opencode auth login");
-    // The release to install is not written here: the backend's status names it (`opencodeInstallHint`).
-    expect(opencode.installHint).toContain("Install the release NexQ is tested with");
-    expect(opencode.installHint).not.toMatch(/1\.19/);
+    expect(copy.opencode_cli.loginHint).toContain("opencode auth login");
+    // The release to install is not written here: the backend's status names it (`opencodeInstallCommand`).
+    expect(copy.opencode_cli.installHint).toContain("Install the release NexQ is tested with");
+    expect(copy.opencode_cli.installHint).not.toMatch(/1\.19/);
     expect(opencode.installUrl).toBe("https://opencode.ai");
-    expect(`${opencode.loginHint} ${opencode.installHint} ${opencode.effortNote}`).not.toMatch(/subscription|ChatGPT|Claude|Google|Gemini/i);
+    expect(`${copy.opencode_cli.loginHint} ${copy.opencode_cli.installHint} ${copy.opencode_cli.effortNote}`).not.toMatch(/subscription|ChatGPT|Claude|Google|Gemini/i);
     expect(opencode.logo).toBe("opencode_cli");
   });
 

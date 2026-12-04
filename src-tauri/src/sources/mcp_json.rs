@@ -2,6 +2,7 @@
 //! splitting secrets out of them, and the read-only default for tool switches.
 
 use super::config::{is_valid_tool_full_name, EnvVar, McpServer, McpTool, McpTransport, ToolHints};
+use crate::user_error::UserError;
 use serde_json::Value;
 
 /// One server as written in someone's JSON, before secrets are split out.
@@ -31,18 +32,16 @@ impl std::fmt::Debug for SecretValue {
 }
 
 /// Parse pasted JSON: `{"mcpServers": {...}}`, or just the `{name: {...}}` map.
-pub fn parse_mcp_json(text: &str) -> Result<Vec<(String, RawServer)>, String> {
+pub fn parse_mcp_json(text: &str) -> Result<Vec<(String, RawServer)>, UserError> {
     let root: Value =
-        serde_json::from_str(text.trim()).map_err(|e| format!("This is not valid JSON ({e})"))?;
+        serde_json::from_str(text.trim()).map_err(|e| UserError::because("sources.invalidJson", e))?;
     let map = match root.get("mcpServers") {
         Some(Value::Object(m)) => m,
-        Some(_) => return Err("\"mcpServers\" must be an object of servers".to_string()),
-        None => root
-            .as_object()
-            .ok_or_else(|| "Expected a JSON object with your servers".to_string())?,
+        Some(_) => return Err(UserError::new("sources.serversNotObject")),
+        None => root.as_object().ok_or_else(|| UserError::new("sources.expectedServers"))?,
     };
     if map.is_empty() {
-        return Err("No servers found in this JSON".to_string());
+        return Err(UserError::new("sources.noServersFound"));
     }
     map.iter()
         .map(|(name, entry)| Ok((name.clone(), parse_server(name, entry, false)?)))
@@ -52,7 +51,7 @@ pub fn parse_mcp_json(text: &str) -> Result<Vec<(String, RawServer)>, String> {
 /// The user-scope servers (top-level `mcpServers`) of Claude Code's
 /// `~/.claude.json`, sorted by name; the first entry that cannot be read fails
 /// the whole call. Per-project servers are ignored.
-pub fn read_claude_code_servers(claude_json: &str) -> Result<Vec<(String, RawServer)>, String> {
+pub fn read_claude_code_servers(claude_json: &str) -> Result<Vec<(String, RawServer)>, UserError> {
     read_claude_code_entries(claude_json)?
         .into_iter()
         .map(|(name, entry)| entry.map(|raw| (name, raw)))
@@ -62,11 +61,13 @@ pub fn read_claude_code_servers(claude_json: &str) -> Result<Vec<(String, RawSer
 /// Every user-scope server of `~/.claude.json` by name, sorted, each with the
 /// reason it cannot be imported (SSE, a malformed entry) instead of failing
 /// the whole list.
+// A one-off shape; a named alias would not make it clearer.
+#[allow(clippy::type_complexity)]
 pub fn read_claude_code_entries(
     claude_json: &str,
-) -> Result<Vec<(String, Result<RawServer, String>)>, String> {
-    let root: Value = serde_json::from_str(claude_json)
-        .map_err(|e| format!("Claude Code's config is not valid JSON ({e})"))?;
+) -> Result<Vec<(String, Result<RawServer, UserError>)>, UserError> {
+    let root: Value =
+        serde_json::from_str(claude_json).map_err(|e| UserError::because("sources.claudeConfigInvalid", e))?;
     let Some(map) = root.get("mcpServers").and_then(Value::as_object) else {
         return Ok(Vec::new());
     };
@@ -80,10 +81,10 @@ pub fn read_claude_code_entries(
 
 /// `claude_code`: an HTTP server without headers (or with an `oauth` block) is
 /// one Claude Code signs in to itself, which NexQ cannot do.
-fn parse_server(name: &str, entry: &Value, claude_code: bool) -> Result<RawServer, String> {
+fn parse_server(name: &str, entry: &Value, claude_code: bool) -> Result<RawServer, UserError> {
     let obj = entry
         .as_object()
-        .ok_or_else(|| format!("Server \"{name}\" must be an object"))?;
+        .ok_or_else(|| UserError::new("sources.serverNotObject").with("name", name))?;
     let kind = obj.get("type").and_then(Value::as_str).unwrap_or("");
     let url = obj.get("url").and_then(Value::as_str);
     let command = obj.get("command").and_then(Value::as_str);
@@ -95,10 +96,10 @@ fn parse_server(name: &str, entry: &Value, claude_code: bool) -> Result<RawServe
     };
 
     if kind == "sse" {
-        return Err(format!("Server \"{name}\" uses SSE, which is not supported yet"));
+        return Err(UserError::new("sources.serverUsesSse").with("name", name));
     }
     if kind == "http" || (kind.is_empty() && url.is_some() && command.is_none()) {
-        let url = url.ok_or_else(|| format!("Server \"{name}\" is missing its \"url\""))?;
+        let url = url.ok_or_else(|| UserError::new("sources.serverNoUrl").with("name", name))?;
         let headers = pairs("headers");
         let oauth = claude_code && (headers.is_empty() || obj.contains_key("oauth"));
         return Ok(RawServer {
@@ -111,8 +112,7 @@ fn parse_server(name: &str, entry: &Value, claude_code: bool) -> Result<RawServe
             oauth,
         });
     }
-    let command = command
-        .ok_or_else(|| format!("Server \"{name}\" needs a \"command\" (or an http \"url\")"))?;
+    let command = command.ok_or_else(|| UserError::new("sources.serverNoCommand").with("name", name))?;
     let args = obj
         .get("args")
         .and_then(Value::as_array)
@@ -258,7 +258,7 @@ pub fn unique_key(name: &str, taken: &[String]) -> String {
     }
     let mut key = base.clone();
     let mut n = 2;
-    while taken.iter().any(|t| *t == key) {
+    while taken.contains(&key) {
         key = format!("{base}-{n}");
         n += 1;
     }
@@ -317,15 +317,15 @@ mod tests {
         let w = parse_mcp_json(r#"{"mcpServers":{"a":{"command":"npx","args":["-y","x"],"env":{"API_KEY":"k","MODE":"ro"}},"b":{"type":"http","url":"https://h/mcp","headers":{"Authorization":"Bearer t"}}}}"#).unwrap();
         assert_eq!(w.len(), 2);
         assert_eq!(parse_mcp_json(r#"{"a":{"command":"node","args":["s.js"]}}"#).unwrap().len(), 1);
-        assert!(parse_mcp_json("not json").unwrap_err().contains("JSON"));
-        assert!(parse_mcp_json(r#"{"mcpServers":{}}"#).unwrap_err().contains("No servers"));
+        assert!(parse_mcp_json("not json").unwrap_err().is("sources.invalidJson"));
+        assert!(parse_mcp_json(r#"{"mcpServers":{}}"#).unwrap_err().is("sources.noServersFound"));
     }
 
     #[test]
     fn parse_rejects_entries_that_are_not_servers() {
-        assert!(parse_mcp_json(r#"{"a":{"args":["x"]}}"#).unwrap_err().contains("command"));
-        assert!(parse_mcp_json(r#"{"a":{"type":"sse","url":"https://h"}}"#).unwrap_err().contains("SSE"));
-        assert!(parse_mcp_json(r#"{"a":"npx"}"#).unwrap_err().contains("object"));
+        assert!(parse_mcp_json(r#"{"a":{"args":["x"]}}"#).unwrap_err().is("sources.serverNoCommand"));
+        assert!(parse_mcp_json(r#"{"a":{"type":"sse","url":"https://h"}}"#).unwrap_err().is("sources.serverUsesSse"));
+        assert!(parse_mcp_json(r#"{"a":"npx"}"#).unwrap_err().is("sources.serverNotObject"));
     }
 
     #[test]
@@ -403,7 +403,7 @@ mod tests {
         assert!(servers.iter().find(|(n, _)| n == "oauth").unwrap().1.oauth);
         assert!(!servers.iter().find(|(n, _)| n == "hdr").unwrap().1.oauth);
         assert!(read_claude_code_servers("{}").unwrap().is_empty());
-        assert!(read_claude_code_servers("[").unwrap_err().contains("JSON"));
+        assert!(read_claude_code_servers("[").unwrap_err().is("sources.claudeConfigInvalid"));
     }
 
     #[test]
@@ -425,7 +425,7 @@ mod tests {
         let json = r#"{"mcpServers":{"ok":{"command":"x"},"sse":{"type":"sse","url":"https://h"}}}"#;
         let entries = read_claude_code_entries(json).unwrap();
         assert_eq!(entries.iter().map(|(n, e)| (n.as_str(), e.is_ok())).collect::<Vec<_>>(), [("ok", true), ("sse", false)]);
-        assert!(read_claude_code_servers(json).unwrap_err().contains("SSE"));
+        assert!(read_claude_code_servers(json).unwrap_err().is("sources.serverUsesSse"));
     }
 
     #[test]

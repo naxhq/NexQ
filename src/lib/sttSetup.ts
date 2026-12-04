@@ -3,10 +3,11 @@
 // Loading a config never changes a side's engine: a choice that cannot run is kept and
 // shown as "needs setup", and the meeting does not start on it (see startMeetingFlow).
 // Nothing here ever picks another engine, least of all an online one.
+import i18n, { formatList } from "../i18n";
 import type { AudioMode, LocalSTTEngineInfo, MeetingAudioConfig, PartyAudioConfig, STTProviderType } from "./types";
 
 /** Engines that need a downloaded model on this computer. */
-export const MODEL_ENGINES: readonly STTProviderType[] = ["sherpa_onnx", "ort_streaming", "whisper_cpp", "parakeet_tdt"];
+export const MODEL_ENGINES: readonly STTProviderType[] = ["gigaam", "sherpa_onnx", "ort_streaming", "whisper_cpp", "parakeet_tdt"];
 
 /** Web Speech and Windows Speech listen to the system microphone: one side at a time, never the other side's audio. */
 export const EXCLUSIVE_ENGINES: readonly STTProviderType[] = ["web_speech", "windows_native"];
@@ -25,10 +26,10 @@ export interface SttSetupIssue {
 export type SttSetupIssues = Partial<Record<SttSide, SttSetupIssue>>;
 
 /** What the person is told when Start is refused. */
-export const STT_SETUP_BLOCK_MESSAGE = "Download the model or choose a provider";
-export const STT_SETUP_SHORT = "Needs setup";
+export const sttSetupBlockMessage = (): string => i18n.t("audio:setup.block");
+export const sttSetupShort = (): string => i18n.t("audio:setup.short");
 
-const SIDE_NAME: Record<SttSide, string> = { you: "You", them: "Them" };
+const sideName = (side: SttSide): string => i18n.t(`audio:party.${side}`);
 
 /** Whether an engine's model is on this computer. `null` engines (not loaded yet) never raise an issue. */
 export function modelReady(engines: LocalSTTEngineInfo[] | null, engine: string): boolean {
@@ -47,15 +48,15 @@ function issueFor(
 ): SttSetupIssue | null {
   const provider = party.stt_provider;
   if (MODEL_ENGINES.includes(provider) && !modelReady(engines, provider)) {
-    return { side, reason: "model", short: "Model not downloaded" };
+    return { side, reason: "model", short: i18n.t("audio:setup.model") };
   }
   if (EXCLUSIVE_ENGINES.includes(provider)) {
     if (!party.is_input_device) {
-      return { side, reason: "microphone_only", short: "Listens to a microphone only" };
+      return { side, reason: "microphone_only", short: i18n.t("audio:setup.microphoneOnly") };
     }
     // The first side keeps the shared microphone engine; the other has to choose again.
     if (runsBoth && side === "them" && EXCLUSIVE_ENGINES.includes(other.stt_provider)) {
-      return { side, reason: "shared_microphone", short: "Both sides cannot share one microphone engine" };
+      return { side, reason: "shared_microphone", short: i18n.t("audio:setup.sharedMicrophone") };
     }
   }
   return null;
@@ -84,9 +85,9 @@ export function sttSetupIssues(
 
 /** The refusal shown at Start, naming the sides that need setup. */
 export function sttSetupBlockText(issues: SttSetupIssues, audioMode: AudioMode = "online"): string {
-  const sides = (Object.keys(issues) as SttSide[]).map((s) => (audioMode === "in_person" ? "Room" : SIDE_NAME[s]));
-  const who = sides.length === 0 ? "" : `${sides.join(" and ")}: `;
-  return `${who}${STT_SETUP_BLOCK_MESSAGE}`;
+  const sides = (Object.keys(issues) as SttSide[]).map((s) => (audioMode === "in_person" ? i18n.t("audio:party.room") : sideName(s)));
+  if (sides.length === 0) return sttSetupBlockMessage();
+  return i18n.t("audio:setup.blockFor", { who: formatList(sides), message: sttSetupBlockMessage() });
 }
 
 /** Error thrown by startMeetingFlow when a side cannot run; it has already told the person. */

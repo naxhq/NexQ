@@ -1,0 +1,198 @@
+{
+  "title": "Statistiken",
+  "back": "Zurück zu {{name}}",
+  "counting": "Wird gezählt…",
+  "noMeetings": "In diesem Zeitraum gibt es keine Meetings. Das Diagramm unten zeigt trotzdem das Jahr.",
+  "how": "Wie gezählt wird",
+  "openMeeting": "Dieses Meeting öffnen",
+  "openMeetingHelp": "Öffnet das Meeting, aus dem diese Zahl stammt.",
+  "error": {
+    "unreadable": "Die Statistiken konnten nicht gelesen werden."
+  },
+  "side": {
+    "you": "Ich",
+    "them": "Andere"
+  },
+  "table": {
+    "weekHead": "Woche ab",
+    "none": "keine"
+  },
+  "unit": {
+    "hours": "{{value}} h",
+    "minutes": "{{value}} min",
+    "seconds": "{{value}} s",
+    "minutesSeconds": "{{minutes}} min {{seconds}} s",
+    "hoursMinutes": "{{hours}} h {{minutes}} min"
+  },
+  "count": {
+    "meetings_one": "{{formatted}} Meeting",
+    "meetings_other": "{{formatted}} Meetings",
+    "openItems_one": "{{formatted}} offene Aufgabe",
+    "openItems_other": "{{formatted}} offene Aufgaben",
+    "days_one": "{{count}} Tag",
+    "days_other": "{{count}} Tage",
+    "turns_one": "{{count}} Redebeitrag",
+    "turns_other": "{{count}} Redebeiträge",
+    "recordings_one": "{{count}} Aufnahme",
+    "recordings_other": "{{count}} Aufnahmen"
+  },
+  "rail": {
+    "stats": "Statistiken",
+    "help": "Ihre Meetings im Zeitverlauf: Stunden, Sprechtempo von „Ich“ und „Andere“, wann Sie sich treffen, Meeting-Länge und mehr.",
+    "heading": "Arbeitsbereiche",
+    "seeAll": "Alle anzeigen",
+    "seeAllHelp": "Öffnet die Liste aller Arbeitsbereiche mit ihren Meetings und der letzten Aktivität.",
+    "new": "Neuer Arbeitsbereich",
+    "newHelp": "Erstellt einen Arbeitsbereich, um Meetings zu gruppieren, mit eigenem Kontext und Vokabular.",
+    "notFiled": "Nicht abgelegt",
+    "notFiledCount": "Nicht abgelegt, {{count}}",
+    "notFiledHelp": "Meetings, die noch in keinem Arbeitsbereich sind, damit Sie sie in einen verschieben können.",
+    "all": "Alle Arbeitsbereiche",
+    "allHelp": "Öffnet die Liste aller Arbeitsbereiche.",
+    "general": "Allgemein",
+    "meetingsIn": "Meetings in {{name}}",
+    "meetingsInHelp": "Zeigt die Meetings von {{name}}."
+  },
+  "card": {
+    "none": "Diesen Monat: noch keine Meetings",
+    "summary": "Diesen Monat: {{parts}}",
+    "open": "{{text}}. Statistiken anzeigen",
+    "help": "Öffnet die Statistikseite für diesen Arbeitsbereich: Stunden, Sprechtempo von „Ich“ und „Andere“, wann Sie sich treffen und mehr.",
+    "link": "Statistiken"
+  },
+  "scope": {
+    "label": "Zu zählende Meetings",
+    "workspace": "Dieser Arbeitsbereich: {{name}}",
+    "all": "Alle Arbeitsbereiche",
+    "help": "Nur den geöffneten Arbeitsbereich zählen oder jeden Arbeitsbereich. NexQ merkt sich Ihre Auswahl."
+  },
+  "period": {
+    "label": "Zeitraum",
+    "month": "Monat",
+    "quarter": "Quartal",
+    "year": "Jahr",
+    "quarterLabel": "Q{{quarter}} {{year}}",
+    "help": "Der Kalendermonat, das Quartal oder das Jahr bis heute. Die Diagramme, die 12 Wochen oder ein Jahr zeigen, ändern sich dadurch nicht."
+  },
+  "hours": {
+    "in": "in {{meetings}}, {{period}}",
+    "last12": "Letzte 12 Wochen"
+  },
+  "sparkline": {
+    "none": "Stunden in Meetings pro Woche in den letzten 12 Wochen: keine Meetings.",
+    "summary": "Stunden in Meetings pro Woche in den letzten 12 Wochen: insgesamt {{total}}. Die arbeitsreichste Woche begann am {{week}} mit {{busiest}}.",
+    "caption": "Stunden in Meetings, nach Woche",
+    "weekHead": "Woche ab",
+    "timeHead": "Zeit in Meetings",
+    "row": "{{time}}, {{meetings}}"
+  },
+  "year": {
+    "title": "Meeting-Zeit pro Tag",
+    "hint": "Jedes Quadrat ist ein Tag. Je dunkler, desto mehr Zeit in Meetings.",
+    "help": "Jedes Quadrat ist ein Tag der letzten 12 Monate, schattiert nach der Zeit, die an diesem Tag in Meetings verbracht wurde. Es ändert sich nicht mit dem Zeitraum.",
+    "cell": "{{day}}: {{meetings}}, {{time}}",
+    "cellNone": "{{day}}: keine Meetings",
+    "summary": "Meeting-Zeit pro Tag im letzten Jahr: {{meetings}} an {{days}}. Wechseln Sie mit den Pfeiltasten zwischen den Tagen.",
+    "summaryNone": "Meeting-Zeit pro Tag im letzten Jahr: keine Meetings.",
+    "less": "Weniger",
+    "more": "Mehr"
+  },
+  "when": {
+    "title": "Wann Sie sich treffen",
+    "help": "Jedes Quadrat ist ein Wochentag und die Stunde, in der ein Meeting begann, in Ihrer eigenen Zeitzone. Meetings, die vor 7:00 Uhr beginnen, zählen zu Früh, solche ab 21:00 Uhr zu Spät.",
+    "early": "Früh",
+    "late": "Spät",
+    "hourLabel": "{{hour}}:00",
+    "spanEarly": "vor 7:00 Uhr",
+    "spanLate": "ab 21:00 Uhr",
+    "spanHour": "{{from}}:00 bis {{to}}:00 Uhr",
+    "where": "{{day}}, {{span}}",
+    "cell": "{{where}}: {{meetings}}, {{time}}",
+    "cellNone": "{{where}}: keine Meetings",
+    "summary": "Wann Meetings beginnen, nach Wochentag und Stunde: {{meetings}}. Die meisten sind am {{day}}, {{span}}. Wechseln Sie mit den Pfeiltasten zwischen den Quadraten.",
+    "summaryNone": "Wann Meetings beginnen, nach Wochentag und Stunde: keine Meetings."
+  },
+  "length": {
+    "title": "Meeting-Länge",
+    "help": "Die Länge ist die für jedes Meeting aufgezeichnete Zeit. Ein Meeting ohne erfasste Länge bleibt außen vor. Die Gruppen sind unter 15 Minuten, 15 bis unter 30, 30 bis 60 und über 60.",
+    "empty": "Kein Meeting in diesem Zeitraum hat eine erfasste Länge.",
+    "average": "Durchschnitt",
+    "median": "Median",
+    "longest": "Längstes",
+    "barsLabel": "Meetings nach Länge",
+    "bucket": {
+      "under15": "Unter 15 min",
+      "to30": "15 bis 30 min",
+      "to60": "30 bis 60 min",
+      "over60": "Über 60 min"
+    }
+  },
+  "kinds": {
+    "title": "Arten von Meetings",
+    "help": "Online-Meetings haben zwei Seiten, Meetings vor Ort nehmen den Raum auf, und importierte Meetings stammen aus einer von Ihnen hinzugefügten Aufnahme.",
+    "barsLabel": "Meetings nach Art",
+    "online": "Online",
+    "inPerson": "Vor Ort",
+    "imported": "Importiert"
+  },
+  "talk": {
+    "title": "Wer gesprochen hat",
+    "hint": "Wortanteil",
+    "help": "Wörter, die von „Ich“ (Ihr Mikrofon) und „Andere“ (die andere Seite und jede unterschiedene Stimme der Gegenseite) gesagt wurden. Meetings vor Ort haben weder „Ich“ noch „Andere“ und bleiben daher außen vor.",
+    "empty": "In diesem Zeitraum gibt es kein Transkript zum Messen.",
+    "splitLabel": "Wortanteil: Ich {{you}} Prozent, Andere {{them}} Prozent.",
+    "youShare": "Ich {{pct}} %",
+    "themShare": "Andere {{pct}} %",
+    "weeksTitle": "Ihr Wortanteil, Woche für Woche",
+    "weeksNone": "Ihr Wortanteil nach Woche in den letzten 12 Wochen: keine Transkripte.",
+    "weeksSummary": "Ihr Wortanteil nach Woche in den letzten 12 Wochen: zwischen {{low}} und {{high}} Prozent, {{last}} Prozent in der Woche ab {{week}}.",
+    "weeksCaption": "Ihr Wortanteil, nach Woche",
+    "shareHead": "Ihr Anteil",
+    "halfMark": "gestrichelte Linie ist die Hälfte"
+  },
+  "pace": {
+    "title": "Sprechtempo",
+    "hint": "Geschätzt aus dem Beginn der Zeilen",
+    "help": "Wörter pro Minute, für „Ich“ und „Andere“ auf dieselbe Weise berechnet: Eine Zeile dauert bis zum Beginn der nächsten, in Grenzen. Ein Meeting zählt für eine Seite nur, wenn diese Seite darin mindestens 30 Wörter gesagt hat.",
+    "empty": "In diesem Zeitraum gibt es noch nicht genug Sprache. Für ein Sprechtempo braucht es ein Meeting, in dem eine Seite mindestens 30 Wörter gesagt hat.",
+    "headlineBoth": "Ich {{you}} · Andere {{them}} Wörter pro Minute",
+    "headlineYou": "Ich {{you}} Wörter pro Minute",
+    "headlineThem": "Andere {{them}} Wörter pro Minute",
+    "chartNone": "Sprechtempo: noch nicht genug Sprache.",
+    "chartOne": "Sprechtempo in der Woche ab {{week}}: {{sides}} Wörter pro Minute.",
+    "chartMany": "Sprechtempo im Zeitverlauf, in Wörtern pro Minute: in der Woche ab {{from}} {{start}}, in der Woche ab {{to}} {{end}}.",
+    "sideYou": "Ich {{wpm}}",
+    "sideThem": "Andere {{wpm}}",
+    "tableCaption": "Sprechtempo, nach Woche",
+    "youHead": "Ich (Wörter pro Minute)",
+    "themHead": "Andere (Wörter pro Minute)"
+  },
+  "turns": {
+    "title": "Redebeiträge",
+    "help": "Ein Redebeitrag ist eine Folge von Zeilen einer Seite, bevor die andere Seite spricht. Seine Länge wird wie das Sprechtempo gemessen, und die letzte Zeile eines Meetings hat danach nichts, woran sie sich messen ließe.",
+    "empty": "In diesem Zeitraum gibt es keine Redebeiträge zum Messen.",
+    "barsLabel": "Durchschnittliche Länge eines Redebeitrags",
+    "row": "Durchschnittlich {{length}}, {{turns}}",
+    "longest": "Ihr längster Redebeitrag: {{length}}."
+  },
+  "follow": {
+    "title": "Umsetzung",
+    "help": "Die Aufgaben der Meetings in diesem Zeitraum, erledigt oder noch offen.",
+    "empty": "In diesem Zeitraum gibt es keine Aufgaben.",
+    "label": "Aufgaben: {{done}} von {{total}} erledigt, {{open}} noch offen.",
+    "done": "{{count}} erledigt",
+    "open": "{{count}} offen"
+  },
+  "storage": {
+    "title": "Aufnahmen auf dem Datenträger",
+    "help": "Jede für diese Meetings aufbewahrte Aufnahme, unabhängig vom Zeitraum, und der Platz, den sie belegen.",
+    "none": "Keine Aufnahmen aufbewahrt.",
+    "some": "{{size}} in {{recordings}}",
+    "change": "Ändern, wie lange Aufnahmen aufbewahrt werden",
+    "changeHelp": "Öffnet die Einstellungen, in denen Sie wählen, wie lange Aufnahmen und Transkripte aufbewahrt werden."
+  },
+  "inline": {
+    "hoursThisMonth": "{{hours}} diesen Monat",
+    "open": "Statistiken für diesen Arbeitsbereich öffnen"
+  }
+}

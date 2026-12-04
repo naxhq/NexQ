@@ -1,0 +1,264 @@
+{
+  "intro": "Escolha o que o NexQ ouve em cada lado de uma reunião e qual mecanismo transcreve.",
+  "presets": {
+    "label": "Predefinições",
+    "applied": "Predefinição \"{{name}}\" aplicada",
+    "free": {
+      "name": "Grátis",
+      "description": "Web Speech para você (sem chave, mas o áudio do seu microfone vai para um serviço na nuvem), Parakeet TDT no seu computador para o outro lado (download único do modelo)"
+    },
+    "bestQuality": {
+      "name": "Melhor qualidade (online)",
+      "description": "Deepgram na nuvem, o mais rápido e preciso. O áudio da sua reunião vai para o Deepgram."
+    },
+    "fullyOffline": {
+      "name": "Totalmente offline",
+      "description": "Sherpa-ONNX: não precisa de internet",
+      "badge": "Grátis"
+    },
+    "allCloud": {
+      "name": "Tudo na nuvem",
+      "description": "Deepgram para os dois lados"
+    },
+    "localOnly": {
+      "name": "Somente local (Parakeet)",
+      "description": "Parakeet TDT para os dois lados, offline e grátis (download único do modelo)",
+      "badge": "Recomendado"
+    },
+    "inPerson": {
+      "name": "Presencial",
+      "description": "Os dois lados usam microfone: Web Speech para você, Parakeet TDT para o segundo microfone (download único do modelo)"
+    }
+  },
+  "language": {
+    "label": "Idioma da transcrição",
+    "help": "O idioma em que os dois lados são escritos, a menos que um lado escolha o seu. A detecção automática funciona só com alguns mecanismos.",
+    "and": "e",
+    "defaultOption": "Padrão: {{language}}",
+    "autoWontWorkOne": "A detecção automática não funciona para {{sides}}. Veja o cartão dele abaixo ou escolha um idioma.",
+    "autoWontWorkMany": "A detecção automática não funciona para {{sides}}. Veja os cartões deles abaixo ou escolha um idioma.",
+    "autoMai": "O Azure MAI Streaming usa o modo multilíngue com detecção automática de idioma por padrão.",
+    "autoSwitching": "Para falas que trocam de idioma no meio da frase, use o Deepgram Nova-3."
+  },
+  "party": {
+    "youDescription": "Seu microfone, usado em reuniões online",
+    "youBadge": "Somente reuniões online",
+    "themDescription": "Lado remoto (online) ou microfone da sala (presencial)",
+    "you": "Você",
+    "them": "Outros",
+    "room": "Sala",
+    "speakerN": "Falante {{n}}",
+    "defaultDescription": "Fonte de áudio e reconhecimento",
+    "source": "Fonte",
+    "sourceHelpYou": "De onde vem a sua voz. O padrão é o microfone padrão do Windows.",
+    "sourceLabel": "Fonte de \"{{side}}\"",
+    "stt": "Reconhecimento de fala",
+    "sttLabel": "Provedor de reconhecimento de fala de \"{{side}}\"",
+    "sttProvidersTab": "(Provedores de STT).",
+    "language": "Idioma",
+    "languageHelp": "O idioma em que este lado é escrito. O padrão segue o idioma da transcrição acima.",
+    "languageDefault": "Igual ao acima",
+    "languageLabel": "Idioma de \"{{side}}\"",
+    "overrideTitle": "Substituição de dispositivo ativa.",
+    "overrideBody": "O {{engine}} sempre usa o microfone padrão do sistema. Durante as reuniões, o padrão do sistema será trocado temporariamente para o dispositivo selecionado e restaurado quando a reunião terminar.",
+    "gigaamInterval": "Intervalo de processamento",
+    "gigaamIntervalHelp": "Quanto áudio o GigaAM lê em cada passo. Um passo mais curto atualiza o texto mais cedo; um mais longo, com menos frequência. O atraso real também depende da velocidade deste PC. Mudar isso durante uma reunião reinicia a captura de áudio.",
+    "gigaamIntervalDefault": "160 ms",
+    "gigaamIntervalLabel": "Intervalo de processamento do GigaAM de \"{{side}}\"",
+    "gigaamInterval160": "160 ms (atualiza mais cedo)",
+    "gigaamInterval320": "320 ms",
+    "gigaamInterval640": "640 ms (atualiza com menos frequência)"
+  },
+  "device": {
+    "loading": "Carregando…",
+    "defaultMic": "Microfone padrão",
+    "defaultOutput": "Saída padrão",
+    "defaultMark": "Padrão",
+    "microphone": "Microfone",
+    "output": "Alto-falantes ou saída",
+    "notConnected": "{{name}} (não conectado)"
+  },
+  "record": {
+    "label": "Gravar em arquivo",
+    "description": "Salvar o áudio da reunião como WAV",
+    "help": "Salva o som da reunião junto com a transcrição para você ouvir de novo e transcrever outra vez. Desativado significa que nenhum áudio é guardado.",
+    "on": "Gravação de áudio ativada",
+    "off": "Gravação de áudio desativada",
+    "failed": "Falha ao alternar a gravação"
+  },
+  "echo": {
+    "label": "Cancelamento de eco",
+    "description": "Remove a voz do outro lado que o seu microfone capta dos alto-falantes, para que ela não seja transcrita como sua"
+  },
+  "levels": {
+    "title": "Níveis",
+    "help": "Volume ao vivo de cada dispositivo e aplicativo deste PC. Clique em \"Você\" ou \"Outros\" em uma linha para usá-lo nesse lado.",
+    "refresh": "Atualizar dispositivos",
+    "refreshHelp": "Procura microfones e saídas de novo, por exemplo depois de conectar um headset.",
+    "devices": "Dispositivos",
+    "devicesHelp": "Todos os microfones e saídas deste PC, ao vivo. Escolha o de \"Você\" e o de \"Outros\".",
+    "apps": "Aplicativos",
+    "appsHelp": "Aplicativos em execução ou tocando som. Use \"Outros\" em uma linha para ouvir só esse aplicativo.",
+    "youTip": "Usar este dispositivo como fonte de \"Você\".",
+    "themTip": "Usar este dispositivo para \"Outros\". Um microfone é ouvido como microfone e uma saída como som deste PC.",
+    "appThemTip": "\"Outros\" ouve só este aplicativo.",
+    "chipName": "{{side}}: {{name}}",
+    "autoNote": "\"Outros\" segue o aplicativo de chamada que o NexQ encontra.",
+    "noDevices": "Nenhum dispositivo encontrado"
+  },
+  "callout": {
+    "title": "Duas formas de usar.",
+    "body": "Em reuniões online, \"Você\" é o seu microfone e \"Outros\" é o som deste PC (ou de um aplicativo). Em reuniões presenciais, um microfone ouve a sala e a opção Falantes pode nomear as vozes."
+  },
+  "provider": {
+    "noFallback": "Nenhum mecanismo de STT de reserva disponível. Configure uma chave de API ou baixe um modelo local primeiro.",
+    "moved": "{{engine}} passou para \"{{side}}\". \"{{other}}\" voltou para {{fallback}}.",
+    "inUse": "Em uso por \"{{side}}\"",
+    "none": "Nenhum provedor pronto: configure na aba Provedores de STT",
+    "stealPrompt": "só pode funcionar em uma fonte por vez. Mudar para este lado? O outro lado voltará para {{fallback}}.",
+    "noEngine": "nenhum mecanismo disponível",
+    "switch": "Mudar",
+    "cancel": "Cancelar",
+    "parakeetBest": "Parakeet TDT (melhor opção local)"
+  },
+  "listen": {
+    "label": "Ouvir",
+    "help": "O que \"Outros\" ouve. Mudar durante uma reunião vale na hora, e a transcrição continua.",
+    "pc": "Som do PC",
+    "app": "Um app",
+    "mic": "Microfone",
+    "needsWindows11": "Um aplicativo requer o Windows 11.",
+    "needsWindows11Short": "Requer o Windows 11",
+    "inPersonNote": "Não é usado em reunião presencial: a sala é um único microfone.",
+    "outputLabel": "Alto-falantes ou fones de ouvido",
+    "appLabel": "Aplicativo",
+    "appHelp": "Aplicativo de chamada, encontrado automaticamente segue a chamada que o NexQ vê (Zoom, Teams, uma aba do navegador) e usa todo o som enquanto não houver nenhuma. O NexQ encontra o aplicativo de novo quando reinicia.",
+    "micLabel": "Microfone",
+    "micHelp": "O microfone que carrega o outro lado, como um microfone de sala ou um cabo virtual.",
+    "noApps": "Nenhum aplicativo de chamada está em execução e nada mais está tocando som. Inicie o aplicativo e escolha-o aqui.",
+    "loadingApps": "Procurando aplicativos",
+    "playing": "Tocando",
+    "running": "Em execução",
+    "notRunningShort": "Não está em execução",
+    "callAppAuto": "Aplicativo de chamada, encontrado automaticamente",
+    "callAppAutoHint": "Segue a chamada que o NexQ vê",
+    "allSound": "Todo o som deste PC",
+    "theApp": "o aplicativo",
+    "only": "Somente {{app}}",
+    "chipMic": "Microfone",
+    "chipCallApp": "Aplicativo de chamada",
+    "chipAll": "Todo o som",
+    "descMic": "\"Outros\" está em um microfone",
+    "descSaved": "Ouvindo: {{source}}",
+    "descAllNote": "Ouvindo todo o som deste PC. {{note}}",
+    "descAll": "Ouvindo todo o som deste PC",
+    "descAutoPrefix": "Aplicativo de chamada, encontrado automaticamente: ",
+    "descQuiet": "Sem áudio de {{app}}",
+    "descClosed": "{{app}} não está em execução",
+    "descOnly": "Ouvindo somente {{app}}",
+    "nowMic": "Agora: um microfone",
+    "nowSaved": "Agora: {{source}}",
+    "nowWaitingCall": "procurando o aplicativo de chamada",
+    "nowAllWords": "todo o som deste PC",
+    "nowNoCall": "Agora: todo o som, nenhuma chamada encontrada",
+    "nowAll": "Agora: todo o som deste PC",
+    "nowClosed": "Agora: {{app}} não está em execução",
+    "nowQuiet": "Agora: somente {{app}}, mas está silencioso",
+    "nowOnly": "Agora: somente {{app}}",
+    "noAudioFrom": "Sem áudio de {{app}}",
+    "notRunning": "{{app}} não está em execução",
+    "header": "Ouvir, somente nesta reunião",
+    "chipLabel": "\"Outros\" ouve: {{description}}",
+    "popoverLabel": "O que \"Outros\" ouve",
+    "chipHelp": "O que \"Outros\" ouve agora. Escolha outra fonte só para esta reunião; sua escolha salva nas Configurações continua valendo.",
+    "appsHeading": "Aplicativos",
+    "micNote": "\"Outros\" está em um microfone. Altere em Configurações, Áudio e dispositivos.",
+    "useAllSound": "Usar todo o som deste PC",
+    "dismiss": "Dispensar: {{text}}",
+    "switchFailed": "Não foi possível trocar o áudio: {{error}}",
+    "allSoundHint": "Tudo o que este PC reproduz",
+    "noAppsShort": "Nenhum aplicativo de chamada está em execução e nada mais está tocando som.",
+    "pcTip": "Tudo o que este PC reproduz, que é como o NexQ ouve uma chamada. Músicas e outras abas também são ouvidas.",
+    "appTip": "Só um aplicativo, então músicas e outras abas ficam de fora. Requer Windows 11.",
+    "micTip": "Um microfone para o outro lado, como um microfone de sala ou um cabo virtual."
+  },
+  "speakers": {
+    "title": "Falantes",
+    "switchLabel": "Distinguir falantes",
+    "switchDescription": "Nomeia cada voz do outro lado como Falante 1, Falante 2 e assim por diante. Você pode renomeá-las quando quiser. Sua própria voz é sempre \"Você\".",
+    "off": "Desativado",
+    "howLabel": "Como",
+    "howHelp": "Melhor disponível deixa o mecanismo de fala fazer isso quando puder (Deepgram Nova) e usa este PC nos outros casos. Somente neste PC nunca consulta um serviço online.",
+    "best": "Melhor disponível",
+    "local": "Somente neste PC",
+    "sideThem": "Outros",
+    "sideRoom": "Sala",
+    "statusProvider": "{{side}}: o Deepgram distingue os falantes",
+    "statusThisPc": "{{side}}: este PC",
+    "statusNeedsModel": "Requer o modelo de voz de {{size}}",
+    "statusDownloading": "Baixando o modelo de voz de {{size}}{{percent}}",
+    "statusFailed": "O download do modelo de voz não foi concluído",
+    "statusReadFailed": "Não foi possível verificar se o modelo de voz está neste PC.",
+    "retryHelp": "Verifica de novo se o modelo de voz está neste PC. Isso não baixa nada.",
+    "statusOutOfReach": "{{side}}: este mecanismo escuta fora do NexQ, então não dá para distinguir as vozes. Escolha outro mecanismo para \"{{side}}\".",
+    "statusLocalOff": "{{side}}: este mecanismo não distingue falantes",
+    "inPersonNone": "A distinção de falantes está ativada, mas este mecanismo ainda não distingue vozes, então tudo é rotulado como \"Sala\".",
+    "download": "Baixar",
+    "tryAgain": "Tentar novamente",
+    "cancel": "Cancelar",
+    "downloadHelp": "Baixa o modelo de voz de {{size}} uma vez. Ele roda neste PC e nada é enviado.",
+    "cancelHelp": "Interrompe o download. A distinção de falantes fica desativada para este lado até o modelo chegar.",
+    "modelLine": "{{name}}, {{license}}, treinado com {{data}}, cerca de {{cpu}} de um núcleo"
+  },
+  "setup": {
+    "short": "Requer configuração",
+    "block": "Baixe o modelo ou escolha um provedor",
+    "blockFor": "{{who}}: {{message}}",
+    "model": "Modelo não baixado",
+    "microphoneOnly": "Escuta somente um microfone",
+    "sharedMicrophone": "Os dois lados não podem compartilhar um mesmo mecanismo de microfone"
+  },
+  "group": {
+    "device": {
+      "menu": "Neste computador"
+    },
+    "builtin": {
+      "menu": "Integrado · online"
+    },
+    "cloud": {
+      "menu": "Nuvem"
+    }
+  },
+  "whisper": {
+    "liveNote": "Pode atrasar na maioria dos PCs. O Parakeet é mais rápido para uso ao vivo.",
+    "tooSlow": "Lento demais para uso ao vivo na maioria dos PCs",
+    "tinyLabel": "Pode acompanhar em PCs rápidos"
+  },
+  "sttHint": {
+    "parakeetVietnamese": "Os modelos Parakeet incluídos não oferecem suporte ao vietnamita. Escolha um modelo Whisper multilíngue, o Deepgram Nova-3 ou o Azure Speech.",
+    "parakeetCtcEnglish": "O Parakeet CTC 110M é somente em inglês. Escolha o Parakeet TDT 0.6B v3 para transcrição multilíngue.",
+    "parakeetV3": "O {{model}} transcreve apenas 25 idiomas europeus. Para este idioma, escolha um modelo Whisper multilíngue, o Deepgram Nova-3 ou o Azure Speech.",
+    "fluxEnglishOnlyMulti": "O Flux transcreve somente em inglês. Para este idioma, mude para o Flux Multilingual ou o Nova-3.",
+    "fluxEnglishOnly": "O Flux transcreve somente em inglês. Para este idioma, mude para o Nova-3.",
+    "fluxUkrainian": "Para transcrever em ucraniano, mude do Flux para o Nova-3.",
+    "fluxMultiNoCover": "O Flux Multilingual não cobre este idioma. Mude para o Nova-3.",
+    "deepgramVietnamese": "Selecione um modelo do Deepgram que ofereça suporte ao vietnamita, como o Nova-3.",
+    "nemotronNoCover": "O Nemotron 3.5 ASR Streaming não cobre este idioma. Escolha um modelo Whisper multilíngue, o Deepgram Nova-3 ou o Azure Speech.",
+    "ortEnglishOnly": "Este modelo ORT Streaming é somente em inglês. Para este idioma, escolha o Nemotron 3.5 ASR Streaming ou outro provedor.",
+    "sherpaSenseVoice": "Este modelo Sherpa-ONNX não cobre este idioma. Para este idioma, escolha o SenseVoice Small ou outro provedor.",
+    "sherpaOther": "Este modelo Sherpa-ONNX não cobre este idioma. Escolha outro provedor para este idioma.",
+    "whisperEnglishOnly": "O modelo Whisper {{model}} é somente em inglês. Para este idioma, escolha um modelo Whisper multilíngue (Tiny, Base, Small, Medium ou Large v3 Turbo).",
+    "cartesia": "A Cartesia transcreve apenas inglês, francês, hindi, japonês e espanhol. Escolha outro provedor para este idioma.",
+    "gigaam": "O GigaAM Streaming transcreve apenas russo e inglês. Escolha russo ou inglês para esta fonte, ou outro provedor."
+  },
+  "autoDetect": {
+    "refusal": "A detecção automática não funciona com {{name}}, usado no lado \"{{side}}\". {{advice}}",
+    "adviceDefault": "Escolha Deepgram Nova-3, Parakeet TDT 0.6B v3, Groq Whisper ou Whisper API para esse lado, ou escolha um idioma.",
+    "adviceWhisper": "Escolha um modelo Whisper multilíngue (Tiny, Base, Small, Medium ou Large v3 Turbo) ou escolha um idioma.",
+    "thisProvider": "este provedor de reconhecimento de fala",
+    "thisModel": "(este modelo)",
+    "whisperModel": "o modelo Whisper {{model}}",
+    "whisperSelected": "o modelo Whisper selecionado",
+    "notTranscribed": "O lado \"{{side}}\" não será transcrito: {{name}} não consegue detectar o idioma. Altere em Áudio e dispositivos ou escolha um idioma."
+  }
+}

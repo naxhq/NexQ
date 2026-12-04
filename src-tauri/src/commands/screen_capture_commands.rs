@@ -19,6 +19,7 @@ use std::sync::atomic::Ordering;
 use tauri::{command, State, Window};
 
 use crate::state::AppState;
+use crate::user_error::UserError;
 
 /// Longest edge of the picture handed to the frontend. Claude shrinks anything
 /// larger anyway; this matches `MAX_IMAGE_EDGE` in `src/lib/imageAttachments.ts`.
@@ -27,7 +28,10 @@ const MAX_EDGE: u32 = 1568;
 /// How the picture is shrunk.
 const RESIZE_FILTER: FilterType = FilterType::Lanczos3;
 
-const FAILED: &str = "Couldn't capture the screen";
+/// The one sentence for every way the capture can fail (the reason goes to the log, never the picture).
+fn failed() -> UserError {
+    UserError::new("screen.captureFailed")
+}
 
 /// A rectangle in virtual-desktop pixels (`right` and `bottom` are exclusive).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -99,7 +103,7 @@ pub struct Frame {
 pub fn bgra_to_rgb(bgra: &[u8]) -> (Vec<u8>, bool) {
     let mut rgb = vec![0u8; bgra.len() / 4 * 3];
     let mut any = 0u8;
-    for (src, dst) in bgra.chunks_exact(4).zip(rgb.chunks_exact_mut(3)) {
+    for (src, dst) in bgra.as_chunks::<4>().0.iter().zip(rgb.as_chunks_mut::<3>().0.iter_mut()) {
         dst[0] = src[2];
         dst[1] = src[1];
         dst[2] = src[0];
@@ -117,11 +121,11 @@ pub struct Timings {
 }
 
 /// The frame as PNG bytes, shrunk so its long edge is at most `max_edge`.
-pub fn encode_png(frame: Frame, max_edge: u32) -> Result<(Vec<u8>, Timings), String> {
+pub fn encode_png(frame: Frame, max_edge: u32) -> Result<(Vec<u8>, Timings), UserError> {
     let Frame { width, height, bgra } = frame;
     if width == 0 || height == 0 || bgra.len() != width as usize * height as usize * 4 {
         log::warn!("screen capture: malformed frame {width}x{height}, {} bytes", bgra.len());
-        return Err(FAILED.into());
+        return Err(failed());
     }
     let mut timings = Timings::default();
 
@@ -131,11 +135,11 @@ pub fn encode_png(frame: Frame, max_edge: u32) -> Result<(Vec<u8>, Timings), Str
     timings.convert = t.elapsed();
     if blank {
         log::warn!("screen capture: the screen came out entirely black");
-        return Err("The screen came out black. It may be locked or showing protected content.".into());
+        return Err(UserError::new("screen.black"));
     }
     let mut img = RgbImage::from_raw(width, height, rgb).ok_or_else(|| {
         log::warn!("screen capture: pixel buffer does not match {width}x{height}");
-        FAILED
+        failed()
     })?;
 
     let t = Instant::now();
@@ -151,7 +155,7 @@ pub fn encode_png(frame: Frame, max_edge: u32) -> Result<(Vec<u8>, Timings), Str
         .write_image(img.as_raw(), img.width(), img.height(), ExtendedColorType::Rgb8)
         .map_err(|e| {
             log::warn!("screen capture: PNG encoding failed: {e}");
-            FAILED
+            failed()
         })?;
     timings.encode = t.elapsed();
     Ok((out.into_inner(), timings))
@@ -159,27 +163,27 @@ pub fn encode_png(frame: Frame, max_edge: u32) -> Result<(Vec<u8>, Timings), Str
 
 /// Whether `label` may capture: only the overlay window, and only during a
 /// meeting (the shortcut is held by the overlay for the meeting's length).
-pub fn check_allowed(label: &str, meeting_active: bool) -> Result<(), &'static str> {
+pub fn check_allowed(label: &str, meeting_active: bool) -> Result<(), UserError> {
     if label != "overlay" {
-        return Err("Screen capture is only available from the meeting overlay");
+        return Err(UserError::new("screen.overlayOnly"));
     }
     if !meeting_active {
-        return Err("Screen capture is only available during a meeting");
+        return Err(UserError::new("screen.meetingOnly"));
     }
     Ok(())
 }
 
 /// Captures the screen under the mouse pointer and returns it as PNG bytes
 /// (at most 1568 px on the long edge). Only the overlay may ask, during a
-/// meeting. Errors are plain sentences to show.
+/// meeting. Errors are messages to show.
 #[command]
 pub async fn capture_screen_under_cursor(
     window: Window,
     state: State<'_, AppState>,
-) -> Result<tauri::ipc::Response, String> {
+) -> Result<tauri::ipc::Response, UserError> {
     if let Err(refusal) = check_allowed(window.label(), state.meeting_active.load(Ordering::SeqCst)) {
         log::warn!("screen capture refused for window '{}': {refusal}", window.label());
-        return Err(refusal.into());
+        return Err(refusal);
     }
     let started = Instant::now();
     let (png, grab, timings) = tokio::task::spawn_blocking(|| {
@@ -187,12 +191,12 @@ pub async fn capture_screen_under_cursor(
         let frame = platform::grab_under_cursor()?;
         let grab = t.elapsed();
         let (png, timings) = encode_png(frame, MAX_EDGE)?;
-        Ok::<_, String>((png, grab, timings))
+        Ok::<_, UserError>((png, grab, timings))
     })
     .await
     .map_err(|e| {
         log::warn!("screen capture: worker thread failed: {e}");
-        FAILED.to_string()
+        failed()
     })??;
     log::debug!(
         "screen capture: {} bytes in {:?} (grab {:?}, convert {:?}, resize {:?}, encode {:?})",
@@ -208,7 +212,8 @@ pub async fn capture_screen_under_cursor(
 
 #[cfg(windows)]
 mod platform {
-    use super::{pick_monitor, Frame, Rect, FAILED};
+    use super::{failed, pick_monitor, Frame, Rect};
+    use crate::user_error::UserError;
     use std::ffi::c_void;
     use windows::core::BOOL;
     use windows::Win32::Foundation::{LPARAM, POINT, RECT};
@@ -288,32 +293,32 @@ mod platform {
         }
     }
 
-    pub fn grab_under_cursor() -> Result<Frame, String> {
+    pub fn grab_under_cursor() -> Result<Frame, UserError> {
         let _dpi = DpiAwareThread::new();
         let mut cursor = POINT::default();
         // SAFETY: `cursor` is a valid out pointer.
         unsafe { GetCursorPos(&mut cursor) }.map_err(|e| {
             log::warn!("screen capture: GetCursorPos failed: {e}");
-            FAILED.to_string()
+            failed()
         })?;
         let list = monitors();
         let monitor = pick_monitor(&list, cursor.x, cursor.y).map(|i| list[i]).ok_or_else(|| {
             log::warn!("screen capture: no monitors found");
-            FAILED.to_string()
+            failed()
         })?;
         grab_monitor(&monitor)
     }
 
     /// The pixels of one monitor (a rectangle of the virtual desktop).
-    pub fn grab_monitor(monitor: &Rect) -> Result<Frame, String> {
+    pub fn grab_monitor(monitor: &Rect) -> Result<Frame, UserError> {
         let (width, height) = (monitor.width(), monitor.height());
         if width <= 0 || height <= 0 {
             log::warn!("screen capture: monitor rectangle {width}x{height} is empty");
-            return Err(FAILED.into());
+            return Err(failed());
         }
-        let fail = |step: &str| -> String {
+        let fail = |step: &str| -> UserError {
             log::warn!("screen capture: {step} failed: {}", windows::core::Error::from_thread());
-            FAILED.to_string()
+            failed()
         };
 
         // SAFETY: every handle is checked and released by its guard; the
@@ -341,7 +346,7 @@ mod platform {
             SelectObject(mem.0, previous);
             if let Err(e) = copied {
                 log::warn!("screen capture: BitBlt failed: {e}");
-                return Err(FAILED.into());
+                return Err(failed());
             }
             let mut info = BITMAPINFO {
                 bmiHeader: BITMAPINFOHEADER {
@@ -367,7 +372,7 @@ mod platform {
             );
             if lines != height {
                 log::warn!("screen capture: GetDIBits returned {lines} of {height} lines");
-                return Err(FAILED.into());
+                return Err(failed());
             }
             Ok(Frame { width: width as u32, height: height as u32, bgra })
         }
@@ -377,9 +382,10 @@ mod platform {
 #[cfg(not(windows))]
 mod platform {
     use super::Frame;
+    use crate::user_error::UserError;
 
-    pub fn grab_under_cursor() -> Result<Frame, String> {
-        Err("Capturing the screen is only available on Windows for now".into())
+    pub fn grab_under_cursor() -> Result<Frame, UserError> {
+        Err(UserError::new("screen.windowsOnly"))
     }
 }
 
@@ -482,7 +488,7 @@ mod tests {
     #[test]
     fn refuses_a_black_screen_and_a_malformed_frame() {
         let black = encode_png(frame(64, 64, [0, 0, 0, 0]), MAX_EDGE).unwrap_err();
-        assert!(black.contains("black"), "{black}");
+        assert!(black.is("screen.black"), "{black}");
         let short = Frame { width: 10, height: 10, bgra: vec![1; 12] };
         assert!(encode_png(short, MAX_EDGE).is_err());
         assert!(encode_png(Frame { width: 0, height: 0, bgra: vec![] }, MAX_EDGE).is_err());

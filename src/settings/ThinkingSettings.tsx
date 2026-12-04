@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { useConfigStore } from "../stores/configStore";
 import type { LLMProviderType, ThinkingSetting } from "../lib/types";
 import {
@@ -8,6 +9,9 @@ import {
   supportsExtraJson,
   supportsThinking,
 } from "../lib/llmRequestOptions";
+import { useT } from "../i18n";
+import { Select, SettingRow, Tooltip } from "../ui";
+import { SettingsSection } from "./SettingsSection";
 
 /**
  * Per-provider "Thinking" choice, plus (Ollama, LM Studio, OpenRouter, custom)
@@ -15,17 +19,17 @@ import {
  * the provider and shared with every window.
  */
 export function ThinkingSettings({ provider }: { provider: LLMProviderType }) {
+  const t = useT("settings");
   const thinking = useConfigStore((s) => s.llmThinking[provider]) ?? "auto";
   const savedJson = useConfigStore((s) => s.llmExtraRequestJson[provider]) ?? "";
   const setThinking = useConfigStore((s) => s.setLlmThinking);
   const setExtraJson = useConfigStore((s) => s.setLlmExtraRequestJson);
 
-  const selectId = useId();
-  const jsonId = useId();
-  const hintId = useId();
   const errorId = useId();
+  const advancedId = useId();
 
   const [draft, setDraft] = useState(savedJson);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   // Another window changed it, or another provider is shown: follow the saved value,
   // unless this draft is an unsaved invalid edit in progress.
   const draftError = extraJsonError(draft);
@@ -37,69 +41,78 @@ export function ThinkingSettings({ provider }: { provider: LLMProviderType }) {
   const showJson = supportsExtraJson(provider);
 
   return (
-    <div className="space-y-4 rounded-xl border border-border/30 bg-card/50 p-5">
-      <div>
-        <label htmlFor={selectId} className="mb-1.5 block text-sm font-semibold text-primary/80">
-          Thinking
-        </label>
-        <select
-          id={selectId}
+    <SettingsSection>
+      <SettingRow
+        label={t("thinking.label")}
+        description={t("thinking.description")}
+        help={{ body: t("thinking.help"), defaultValue: t("thinking.options.auto") }}
+      >
+        <Select
+          label={t("thinking.label")}
+          className="w-44"
           value={thinking}
-          aria-describedby={hintId}
-          onChange={(e) => setThinking(provider, normalizeThinking(e.target.value) as ThinkingSetting)}
-          className="w-full rounded-lg border border-border/50 bg-background px-3.5 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20 cursor-pointer"
-        >
-          {THINKING_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-        <p id={hintId} className="mt-1.5 text-xs text-muted-foreground">
-          Off answers faster. Not every model supports it; NexQ falls back automatically.
-        </p>
-      </div>
+          onChange={(v) => setThinking(provider, normalizeThinking(v) as ThinkingSetting)}
+          options={THINKING_OPTIONS.map((o) => ({ value: o.value, label: t(`thinking.options.${o.value}`) }))}
+        />
+      </SettingRow>
 
       {showJson && (
-        <details className="group rounded-lg border border-border/30 bg-accent/10 px-3.5 py-2.5">
-          <summary className="cursor-pointer text-xs font-medium text-foreground select-none">
-            Advanced: extra request JSON
-          </summary>
-          <div className="mt-3">
-            <label htmlFor={jsonId} className="mb-1.5 block text-xs font-medium text-foreground">
-              Extra request JSON
-            </label>
-            <textarea
-              id={jsonId}
-              value={draft}
-              rows={4}
-              spellCheck={false}
-              maxLength={4000}
-              placeholder={provider === "ollama" ? '{"options": {"num_ctx": 8192}}' : '{"top_p": 0.9}'}
-              aria-invalid={draftError !== null}
-              aria-describedby={draftError ? errorId : undefined}
-              onChange={(e) => {
-                const text = e.target.value;
-                setDraft(text);
-                // Only valid JSON (or nothing) is ever saved or sent.
-                if (extraJsonError(text) === null) setExtraJson(provider, text);
-              }}
-              className="w-full rounded-lg border border-border/50 bg-background px-3.5 py-2.5 font-mono text-xs text-foreground placeholder:text-muted-foreground/50 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20"
-            />
-            {draftError ? (
-              <p id={errorId} role="alert" className="mt-1.5 text-xs text-destructive">
-                {draftError}. Nothing is sent until it is fixed.
-              </p>
-            ) : (
-              <p className="mt-1.5 text-xs text-muted-foreground">
-                A JSON object merged into each request after NexQ's own fields.
-                {provider === "ollama" ? ' "options" is merged key by key.' : ""} "model", "messages" and "stream"
-                are ignored.
-              </p>
+        <div>
+          <Tooltip content={t("thinking.advancedHelp")}>
+            <button
+              type="button"
+              aria-expanded={advancedOpen}
+              aria-controls={advancedId}
+              onClick={() => setAdvancedOpen((o) => !o)}
+              className="ui-focus flex cursor-pointer items-center gap-1.5 rounded-md text-xs font-medium text-foreground"
+            >
+              <ChevronRight className={`h-3.5 w-3.5 transition-transform duration-150 ${advancedOpen ? "rotate-90" : ""}`} aria-hidden />
+              {t("thinking.advanced")}
+            </button>
+          </Tooltip>
+          <div id={advancedId} hidden={!advancedOpen}>
+            {advancedOpen && (
+              <SettingRow
+                label={t("thinking.json.label")}
+                description={
+                  draftError ? (
+                    <span id={errorId} role="alert" className="text-destructive">
+                      {t("thinking.json.invalid", { error: draftError })}
+                    </span>
+                  ) : (
+                    <>
+                      {t("thinking.json.description")}
+                      {provider === "ollama" ? ` ${t("thinking.json.ollamaNote")}` : ""} {t("thinking.json.ignored")}
+                    </>
+                  )
+                }
+                help={{ body: t("thinking.json.help"), defaultValue: t("thinking.json.empty") }}
+                layout="stacked"
+              >
+                {({ controlId }) => (
+                  <textarea
+                    id={controlId}
+                    value={draft}
+                    rows={4}
+                    spellCheck={false}
+                    maxLength={4000}
+                    placeholder={t(provider === "ollama" ? "thinking.json.placeholderOllama" : "thinking.json.placeholder")}
+                    aria-invalid={draftError !== null}
+                    aria-describedby={draftError ? errorId : undefined}
+                    onChange={(e) => {
+                      const text = e.target.value;
+                      setDraft(text);
+                      // Only valid JSON (or nothing) is ever saved or sent.
+                      if (extraJsonError(text) === null) setExtraJson(provider, text);
+                    }}
+                    className="w-full rounded-lg border border-border/50 bg-background px-3.5 py-2.5 font-mono text-xs text-foreground placeholder:text-muted-foreground/50 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20"
+                  />
+                )}
+              </SettingRow>
             )}
           </div>
-        </details>
+        </div>
       )}
-    </div>
+    </SettingsSection>
   );
 }

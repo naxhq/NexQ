@@ -14,6 +14,7 @@ use tokio::sync::mpsc;
 
 use crate::audio::AudioChunk;
 use crate::stt::provider::{STTProvider, STTProviderType, TranscriptResult};
+use crate::user_error::UserError;
 
 /// Target segment duration in seconds before sending a batch to the API.
 const SEGMENT_DURATION_SECS: f32 = 5.0;
@@ -47,7 +48,7 @@ const SEGMENT_TIMEOUT_SECS: u64 = 30;
 ///
 /// Trims whitespace, drops trailing slashes, strips a pasted trailing
 /// `/audio/transcriptions`, and requires an `http://` or `https://` scheme.
-pub fn normalize_base_url(raw: &str) -> Result<String, String> {
+pub fn normalize_base_url(raw: &str) -> Result<String, UserError> {
     let mut url = raw.trim().trim_end_matches('/').to_string();
     if let Some(stripped) = url.strip_suffix("/audio/transcriptions") {
         url = stripped.trim_end_matches('/').to_string();
@@ -58,13 +59,10 @@ pub fn normalize_base_url(raw: &str) -> Result<String, String> {
     } else if lower.starts_with("https://") {
         &url["https://".len()..]
     } else {
-        return Err(
-            "Whisper endpoint must start with http:// or https:// (for example http://127.0.0.1:8000/v1)"
-                .to_string(),
-        );
+        return Err(UserError::new("stt.endpointScheme"));
     };
     if host.is_empty() {
-        return Err("Whisper endpoint is missing a host name".to_string());
+        return Err(UserError::new("stt.endpointHost"));
     }
     Ok(url)
 }
@@ -74,7 +72,7 @@ pub fn normalize_base_url(raw: &str) -> Result<String, String> {
 pub fn resolve_endpoint(
     base_url: Option<&str>,
     model: Option<&str>,
-) -> Result<(String, String), String> {
+) -> Result<(String, String), UserError> {
     let base = match base_url.map(str::trim).filter(|s| !s.is_empty()) {
         Some(b) => normalize_base_url(b)?,
         None => DEFAULT_BASE_URL.to_string(),
@@ -124,21 +122,22 @@ fn trim_body(body: &str) -> String {
 }
 
 /// "The server answered 500: <body>" for an unexpected non-2xx status.
-fn describe_http_failure(status: reqwest::StatusCode, body: &str) -> String {
+fn describe_http_failure(status: reqwest::StatusCode, body: &str) -> UserError {
     let body = trim_body(body);
     if body.is_empty() {
-        format!("The server answered {}.", status.as_u16())
+        UserError::because("stt.serverAnswered", format!("{}.", status.as_u16()))
     } else {
-        format!("The server answered {}: {}", status.as_u16(), body)
+        UserError::because("stt.serverAnswered", format!("{}: {}", status.as_u16(), body))
     }
 }
 
-fn unreachable_message(base_url: &str) -> String {
-    format!("Couldn't reach {}. Is the server running?", base_url)
+fn unreachable_message(base_url: &str) -> UserError {
+    UserError::new("stt.serverUnreachable").with("url", base_url)
 }
 
-fn needs_key_message() -> String {
-    "This server needs an API key.".to_string()
+fn needs_key_message() -> UserError {
+    // The sentence `user_error.rs` knows, so it keeps its code (stt.serverNeedsKey).
+    UserError::from("This server needs an API key.")
 }
 
 /// Reports mid-meeting failures to the UI once per run of failures
@@ -159,14 +158,17 @@ impl StatusReporter {
         }
     }
 
-    fn emit(&self, status: &str, message: Option<String>) {
+    fn emit(&self, status: &str, error: Option<&UserError>) {
         if let Some(ref handle) = self.app_handle {
-            let event = serde_json::json!({
-                "provider": "whisper_api",
-                "party": self.party,
-                "status": status,
-                "message": message,
-            });
+            let event = match error {
+                Some(error) => crate::stt::status_json("whisper_api", &self.party, status, error),
+                None => serde_json::json!({
+                    "provider": "whisper_api",
+                    "party": self.party,
+                    "status": status,
+                    "message": serde_json::Value::Null,
+                }),
+            };
             if let Err(e) = tauri::Emitter::emit(handle, "stt_connection_status", &event) {
                 log::warn!("WhisperApiSTT: Failed to emit status event: {}", e);
             }
@@ -174,9 +176,9 @@ impl StatusReporter {
     }
 
     /// A segment failed: tell the UI only for the first failure of a run.
-    fn failure(&self, message: &str) {
+    fn failure(&self, error: &UserError) {
         if !self.failing.swap(true, Ordering::SeqCst) {
-            self.emit("error", Some(message.to_string()));
+            self.emit("error", Some(error));
         }
     }
 
@@ -203,15 +205,12 @@ fn refused_status(status: reqwest::StatusCode) -> bool {
     status.as_u16() == 401 || status.as_u16() == 403
 }
 
-fn refused_message(status: reqwest::StatusCode) -> String {
-    format!(
-        "The server refused the API key (HTTP {}). Check the key, or clear it if this server needs none.",
-        status.as_u16()
-    )
+fn refused_message(status: reqwest::StatusCode) -> UserError {
+    UserError::new("stt.serverRefusedKey").with("status", status.as_u16())
 }
 
-fn openai_refused_message(status: reqwest::StatusCode) -> String {
-    format!("OpenAI refused the key (HTTP {}).", status.as_u16())
+fn openai_refused_message(status: reqwest::StatusCode) -> UserError {
+    UserError::new("stt.openaiRefusedKey").with("status", status.as_u16())
 }
 
 /// OpenAI Whisper transcription API response.
@@ -232,7 +231,7 @@ pub struct WhisperApiSTT {
     /// Model name sent in the multipart `model` field.
     model: String,
     /// Set when the configured custom base URL is invalid; reported on start/test.
-    endpoint_error: Option<String>,
+    endpoint_error: Option<UserError>,
     language: String,
     /// Custom vocabulary (workspace terms first), sent as the prompt of every segment.
     vocabulary: Vec<String>,
@@ -245,6 +244,12 @@ pub struct WhisperApiSTT {
     audio_buffer: Vec<i16>,
     /// Total samples needed before sending (~5 seconds at 16 kHz).
     segment_sample_threshold: usize,
+}
+
+impl Default for WhisperApiSTT {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl WhisperApiSTT {
@@ -341,7 +346,7 @@ impl WhisperApiSTT {
                 self.endpoint_error = None;
             }
             Err(e) => {
-                log::warn!("WhisperApiSTT: invalid endpoint configuration: {}", e);
+                log::warn!("WhisperApiSTT: invalid endpoint configuration: {}", e.message);
                 self.endpoint_error = Some(e);
             }
         }
@@ -434,7 +439,7 @@ impl WhisperApiSTT {
                     match resp.json::<WhisperResponse>().await {
                         Ok(WhisperResponse { text: None }) => {
                             log::error!("WhisperApiSTT: 2xx response without a text field");
-                            reporter.failure("The server returned no transcription.");
+                            reporter.failure(&UserError::new("stt.serverNoTranscription"));
                         }
                         Ok(whisper_resp) => {
                             // An empty string is fine (silence); a missing field is not.
@@ -462,7 +467,7 @@ impl WhisperApiSTT {
                         }
                         Err(e) => {
                             log::error!("WhisperApiSTT: Failed to parse response: {}", e);
-                            reporter.failure("The server's reply wasn't a transcription (expected JSON with a text field).");
+                            reporter.failure(&UserError::new("stt.serverBadReply"));
                         }
                     }
                 } else {
@@ -506,7 +511,7 @@ impl STTProvider for WhisperApiSTT {
         }
 
         if self.api_key.is_empty() && !self.is_custom_endpoint() {
-            return Err("OpenAI API key not configured".into());
+            return Err(UserError::new("stt.keyMissing").with("provider", "OpenAI").into());
         }
 
         log::info!(
@@ -630,7 +635,7 @@ impl STTProvider for WhisperApiSTT {
 
         let custom = self.is_custom_endpoint();
         if self.api_key.is_empty() && !custom {
-            return Err("No API key configured".into());
+            return Err(UserError::new("stt.keyMissing").with("provider", "OpenAI").into());
         }
 
         log::info!(
@@ -699,7 +704,7 @@ impl STTProvider for WhisperApiSTT {
                 .unwrap_or(false);
             if !has_text {
                 log::warn!("WhisperApiSTT: Probe answered {} without a transcription body", status);
-                return Err("The server answered but didn't return a transcription. Is this an OpenAI-compatible /audio/transcriptions endpoint?".into());
+                return Err(UserError::new("stt.serverNotWhisper").into());
             }
             log::info!("WhisperApiSTT: Connection test passed (transcription probe)");
             return Ok(true);
@@ -994,13 +999,12 @@ mod tests {
     #[test]
     fn openai_messages_are_plain() {
         assert_eq!(
-            openai_refused_message(reqwest::StatusCode::UNAUTHORIZED),
+            openai_refused_message(reqwest::StatusCode::UNAUTHORIZED).message,
             "OpenAI refused the key (HTTP 401)."
         );
-        assert_eq!(
-            unreachable_message(DEFAULT_BASE_URL),
-            "Couldn't reach https://api.openai.com/v1. Is the server running?"
-        );
+        let unreachable = unreachable_message(DEFAULT_BASE_URL);
+        assert_eq!(unreachable.code, "stt.serverUnreachable");
+        assert_eq!(unreachable.message, "Couldn't reach https://api.openai.com/v1. Is the server running?");
     }
 
     #[test]

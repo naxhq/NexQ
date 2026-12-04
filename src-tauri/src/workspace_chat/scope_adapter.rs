@@ -3,6 +3,7 @@
 //! material (documents, folders, context talking points) of home,
 //! borrowed and General as `scope_for` decides.
 
+use crate::user_error::UserError;
 use std::collections::{HashMap, HashSet};
 
 use rusqlite::{params, Connection};
@@ -27,6 +28,8 @@ pub struct ChatScope {
     pub search: SearchScope,
     /// Meetings the chat may use (home workspace, not switched off).
     pub meetings: Vec<HomeMeeting>,
+    /// Meetings of the workspace kept out of AI (never in `meetings`, whatever the chat says).
+    pub private: Vec<HomeMeeting>,
     pub folder_ids: Vec<String>,
 }
 
@@ -35,14 +38,14 @@ fn parse_ms(s: &str) -> Option<i64> {
 }
 
 /// All meetings filed in a workspace, newest first.
-pub fn home_meetings(conn: &Connection, workspace_id: &str) -> Result<Vec<HomeMeeting>, String> {
+pub fn home_meetings(conn: &Connection, workspace_id: &str) -> Result<Vec<HomeMeeting>, UserError> {
     let mut stmt = conn
         .prepare(
             "SELECT id, title, start_time, duration_seconds,
                     CASE WHEN summary IS NOT NULL AND summary != '' THEN 1 ELSE 0 END
              FROM meetings WHERE workspace_id = ?1 ORDER BY start_time DESC, id",
         )
-        .map_err(|e| format!("Couldn't read the meetings: {e}"))?;
+        .map_err(UserError::db_read)?;
     let rows = stmt
         .query_map(params![workspace_id], |r| {
             Ok(HomeMeeting {
@@ -53,14 +56,14 @@ pub fn home_meetings(conn: &Connection, workspace_id: &str) -> Result<Vec<HomeMe
                 summary: r.get::<_, i64>(4)? != 0,
             })
         })
-        .map_err(|e| format!("Couldn't read the meetings: {e}"))?;
-    rows.collect::<Result<_, _>>().map_err(|e| format!("Couldn't read the meetings: {e}"))
+        .map_err(UserError::db_read)?;
+    rows.collect::<Result<_, _>>().map_err(UserError::db_read)
 }
 
 /// The folders of the scope: every folder linked to a workspace the scope draws
 /// material from is used (indexed and searched). Removing a folder from the
 /// Library is how to stop using it.
-pub fn scope_folders(_conn: &Connection, eff: &EffectiveScope) -> Result<Vec<String>, String> {
+pub fn scope_folders(_conn: &Connection, eff: &EffectiveScope) -> Result<Vec<String>, UserError> {
     Ok(eff.folder_ids.clone())
 }
 
@@ -75,7 +78,7 @@ fn search_scope(eff: &EffectiveScope, meetings: &[String], folders: &[String], e
 }
 
 /// The scope of a chat.
-pub fn chat_scope(conn: &Connection, chat: &ChatRow) -> Result<ChatScope, String> {
+pub fn chat_scope(conn: &Connection, chat: &ChatRow) -> Result<ChatScope, UserError> {
     let eff = scope_for_home(conn, &chat.chat.workspace_id, &[])?;
     let choices: HashMap<String, bool> = store::meeting_choices(conn, &chat.chat.workspace_id, &chat.chat.id)?;
     let prefs = store::list_item_prefs(conn, &chat.chat.id)?;
@@ -87,9 +90,17 @@ pub fn chat_scope(conn: &Connection, chat: &ChatRow) -> Result<ChatScope, String
     let pins: Vec<(String, String)> =
         prefs.iter().filter(|p| p.pref == "pin").map(|p| (p.kind.clone(), p.ref_id.clone())).collect();
     let all = home_meetings(conn, &chat.chat.workspace_id)?;
+    // a meeting kept out of AI is out of every chat, whatever the chat's own choices say
+    let private = crate::ai_privacy::private_ids(conn);
     let mut excluded: Vec<String> = Vec::new();
     let mut meetings: Vec<HomeMeeting> = Vec::new();
+    let mut kept_out: Vec<HomeMeeting> = Vec::new();
     for m in all {
+        if private.contains(&m.id) {
+            excluded.push(m.id.clone());
+            kept_out.push(m);
+            continue;
+        }
         let included = chat.chat.include_meetings && choices.get(&m.id).copied().unwrap_or(true) && !is_excluded("meeting", &m.id);
         if included {
             meetings.push(m);
@@ -100,11 +111,11 @@ pub fn chat_scope(conn: &Connection, chat: &ChatRow) -> Result<ChatScope, String
     let folder_ids = scope_folders(conn, &eff)?;
     let ids: Vec<String> = meetings.iter().map(|m| m.id.clone()).collect();
     let search = search_scope(&eff, &ids, &folder_ids, excluded);
-    Ok(ChatScope { pins, eff, search, meetings, folder_ids })
+    Ok(ChatScope { pins, eff, search, meetings, private: kept_out, folder_ids })
 }
 
 /// The scope of a plain workspace search (its own meetings, nothing switched off).
-pub fn workspace_search_scope(conn: &Connection, workspace_id: &str) -> Result<SearchScope, String> {
+pub fn workspace_search_scope(conn: &Connection, workspace_id: &str) -> Result<SearchScope, UserError> {
     let eff = scope_for_home(conn, workspace_id, &[])?;
     let ids: Vec<String> = home_meetings(conn, workspace_id)?.into_iter().map(|m| m.id).collect();
     let folders = scope_folders(conn, &eff)?;
@@ -119,8 +130,8 @@ pub struct IndexedSizes {
     pub cards: HashMap<String, String>,
 }
 
-pub fn indexed_sizes(conn: &Connection, scope: &SearchScope) -> Result<IndexedSizes, String> {
-    let e = |x: rusqlite::Error| format!("Couldn't read the index: {x}");
+pub fn indexed_sizes(conn: &Connection, scope: &SearchScope) -> Result<IndexedSizes, UserError> {
+    let e = UserError::db_read;
     let mut transcript_tokens = HashMap::new();
     {
         let mut stmt = conn
@@ -236,7 +247,7 @@ mod scope_tests {
             )
             .unwrap();
         }
-        crate::workspace::meetings::set_meeting_scope(&conn, "m2", &[a.clone()]).unwrap();
+        crate::workspace::meetings::set_meeting_scope(&conn, "m2", std::slice::from_ref(&a)).unwrap();
         let ids = |ws: &str| home_meetings(&conn, ws).unwrap().into_iter().map(|m| m.id).collect::<Vec<_>>();
         assert_eq!(ids(&a), vec!["m1".to_string()], "B's meeting uses A's material but is not part of A");
         assert_eq!(ids(&b), vec!["m2".to_string()]);

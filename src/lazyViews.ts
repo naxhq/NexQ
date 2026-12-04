@@ -1,19 +1,21 @@
 import { lazy } from "react";
+import { loadScreen } from "./i18n/screens";
 
 // Each window loads only what it shows. The views are separate chunks, started
 // the moment the window starts (by its label), so nothing waits when it is needed.
+// Each loader brings the screen's text catalogs with its code (src/i18n/screens.ts).
 
 const loaders = {
-  launcher: () => import("./launcher/LauncherView"),
-  overlay: () => import("./overlay/OverlayView"),
-  settings: () => import("./settings/SettingsOverlay"),
-  wizard: () => import("./components/wizard/FirstRunWizard"),
-  updateDialog: () => import("./components/UpdateDialog"),
-  starPrompt: () => import("./components/StarPrompt"),
-  selectionToolbar: () => import("./components/SelectionToolbar"),
-  resizeHandles: () => import("./overlay/OverlayResizeHandles"),
-  demoPicker: () => import("./demo/DemoPicker"),
-  demoBadge: () => import("./demo/DemoBadge"),
+  launcher: () => loadScreen("launcher", import("./launcher/LauncherView")),
+  overlay: () => loadScreen("overlay", import("./overlay/OverlayView")),
+  settings: () => loadScreen("settings", import("./settings/SettingsOverlay")),
+  wizard: () => loadScreen("wizard", import("./components/wizard/FirstRunWizard")),
+  updateDialog: () => loadScreen("updateDialog", import("./components/UpdateDialog")),
+  starPrompt: () => loadScreen("starPrompt", import("./components/StarPrompt")),
+  selectionToolbar: () => loadScreen("selectionToolbar", import("./components/SelectionToolbar")),
+  resizeHandles: () => loadScreen("resizeHandles", import("./overlay/OverlayResizeHandles")),
+  demoPicker: () => loadScreen("demoPicker", import("./demo/DemoPicker")),
+  demoBadge: () => loadScreen("demoBadge", import("./demo/DemoBadge")),
 };
 
 export const LauncherView = lazy(() => loaders.launcher().then((m) => ({ default: m.LauncherView })));

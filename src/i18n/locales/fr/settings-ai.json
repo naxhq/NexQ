@@ -1,0 +1,224 @@
+{
+  "style": {
+    "title": "Style des réponses",
+    "description": "Comment l'IA met en forme et formule ses réponses",
+    "tone": {
+      "label": "Ton",
+      "help": "Définit le ton des réponses de l'IA, de Professionnel pour les appels clients à Décontracté pour les points d'équipe. Cliquez de nouveau sur le ton choisi pour le retirer.",
+      "default": "Aucun",
+      "options": {
+        "Professional": "Professionnel",
+        "Casual": "Décontracté",
+        "Formal": "Formel",
+        "Friendly": "Amical",
+        "Direct": "Direct"
+      }
+    },
+    "format": {
+      "label": "Format",
+      "help": "La mise en page des réponses : puces pour des notes, paragraphes pour des explications, liste numérotée pour des étapes, une seule ligne pour un coup d'œil. Cliquez de nouveau sur le format choisi pour le retirer.",
+      "default": "Aucun",
+      "options": {
+        "bullets": "Liste à puces",
+        "paragraphs": "Paragraphes",
+        "numbered": "Liste numérotée",
+        "oneliner": "Une ligne"
+      }
+    },
+    "length": {
+      "label": "Longueur",
+      "help": "Court fait 1 à 2 phrases, Standard 3 à 5, Détaillé est une lecture approfondie. Les réponses courtes se parcourent plus vite pendant un appel. Cliquez de nouveau sur la longueur choisie pour la retirer.",
+      "default": "Aucune",
+      "options": {
+        "brief": "Court",
+        "standard": "Standard",
+        "detailed": "Détaillé"
+      }
+    },
+    "perspective": {
+      "label": "Point de vue",
+      "help": "Faits uniquement limite les réponses à ce qui figure dans la transcription et vos documents. Ajouter mon avis ajoute une courte section « Mon avis » avec l'analyse de l'IA.",
+      "default": "Faits uniquement",
+      "options": {
+        "factual": "Faits uniquement",
+        "add": "Ajouter mon avis"
+      }
+    },
+    "summary": {
+      "label": "Actif",
+      "tone": "Ton : {{tone}}.",
+      "bullets": "Utiliser des puces.",
+      "paragraphs": "Utiliser des paragraphes.",
+      "numbered": "Utiliser une liste numérotée.",
+      "oneliner": "Tenir en une ligne.",
+      "brief": "Réponses courtes.",
+      "standard": "Réponses de longueur standard.",
+      "detailed": "Réponses détaillées.",
+      "opinion": "Ajoute une section « Mon avis » avec l'analyse de l'IA."
+    },
+    "instructions": {
+      "label": "Instructions supplémentaires",
+      "chars": "{{n}} car.",
+      "tokens": "~{{n}} jetons",
+      "placeholder": "Ajoutez des instructions en plus des préréglages ci-dessus…",
+      "help": "Texte libre ajouté à chaque prompt de l'IA : votre rôle, les termes à connaître, les règles de style. Il consomme des jetons à chaque réponse, donc gardez-le court et effacez-le s'il répète un préréglage.",
+      "default": "Vide"
+    }
+  },
+  "behavior": {
+    "title": "Comportement de l'IA",
+    "description": "Contrôlez l'automatisation et les caractéristiques des réponses",
+    "questionDetection": {
+      "label": "Détection des questions",
+      "help": "Affiche les questions de l'autre partie sous forme de cartes dans l'overlay ; cliquez sur l'une d'elles pour obtenir une réponse. Désactivez-la pour masquer les cartes, vous pouvez toujours demander avec les boutons de l'overlay."
+    },
+    "autoAnswer": {
+      "label": "Réponse automatique",
+      "help": "Répond seule à la dernière question détectée dès que l'autre partie fait une pause (aussitôt avec Cartesia ou Deepgram Flux). Demandez quoi que ce soit vous-même pour reprendre la main.",
+      "disabledReason": "Activez la détection des questions pour l'utiliser."
+    },
+    "temperature": {
+      "label": "Température",
+      "help": "Les valeurs basses donnent des réponses précises et stables ; les valeurs hautes varient davantage et conviennent au brainstorming. Une valeur autour de 0,3 convient à la plupart des réunions.",
+      "precise": "Précis 0,0",
+      "creative": "Créatif 1,0"
+    },
+    "cliUnused": "Non utilisé avec Claude CLI"
+  },
+  "context": {
+    "title": "Fenêtre de contexte",
+    "description": "Les données que l'IA prend en compte pour répondre",
+    "transcriptWindow": {
+      "label": "Fenêtre de transcription",
+      "help": "Le nombre de minutes de conversation récente que l'IA lit avant de répondre. Court est plus rapide et ciblé, long garde les points précédents en vue.",
+      "value": "{{n}} min",
+      "scaleMin": "1 min",
+      "scaleMax": "30 min"
+    },
+    "ragChunks": {
+      "label": "Segments RAG",
+      "help": "Le nombre de passages de vos documents utilisés dans chaque réponse se règle une seule fois dans Stratégie de contexte. Chaque action peut le remplacer sous Remplacer les valeurs par défaut.",
+      "pointer": "Réglé dans Stratégie de contexte",
+      "description": "Le nombre de segments de documents par requête est contrôlé par « Résultats à récupérer (top-K) » dans Stratégie de contexte. Les remplacements par action se trouvent dans Remplacer les valeurs par défaut de chaque action."
+    }
+  },
+  "actions": {
+    "title": "Actions",
+    "description": "Modes d'action IA intégrés et personnalisés",
+    "builtIn": "Intégrées ({{n}})",
+    "custom": "Personnalisées ({{n}})",
+    "noCustom": "Aucune action personnalisée pour l'instant",
+    "descriptions": {
+      "Assist": "Répond automatiquement quand une question des autres participants est détectée",
+      "WhatToSay": "Suggère ce que vous pourriez dire ensuite, rédigé à la première personne",
+      "Shorten": "Condense la dernière réponse en une version courte, facile à dire à voix haute",
+      "FollowUp": "Suggère des questions à poser aux autres participants",
+      "Recap": "Résume toute la réunion jusqu'ici avec les points clés et les tâches",
+      "AskQuestion": "Vous saisissez une question libre et l'IA répond à partir du contexte"
+    },
+    "row": {
+      "help": "Affiche ou masque cette action dans l'overlay. Ouvrez-la pour modifier son prompt et ce qu'elle lit.",
+      "visibleLabel": "Afficher {{name}} dans l'overlay",
+      "expand": "Afficher les paramètres de {{name}}",
+      "collapse": "Masquer les paramètres de {{name}}",
+      "expandTip": "Ouvrir les paramètres de cette action",
+      "collapseTip": "Fermer les paramètres de cette action",
+      "delete": "Supprimer {{name}}",
+      "deleteTip": "Supprimer cette action personnalisée. Cette opération est irréversible."
+    },
+    "prompt": {
+      "label": "Prompt système",
+      "help": "L'instruction permanente que l'IA reçoit pour cette action. Modifiez-la pour changer ce que fait l'action ; Réinitialiser remet le texte intégré.",
+      "reset": "Réinitialiser",
+      "resetTip": "Remettre le prompt intégré"
+    },
+    "sources": {
+      "title": "Sources de contexte",
+      "transcript": {
+        "label": "Transcription",
+        "help": "Ajoute la conversation récente au prompt de cette action. Désactivez-la pour une action qui ne doit pas voir la réunion."
+      },
+      "ragChunks": {
+        "label": "Segments RAG",
+        "help": "Ajoute les passages correspondants de vos documents. Plus de contexte peut améliorer la précision mais consomme plus de jetons."
+      },
+      "customInstructions": {
+        "label": "Instructions personnalisées",
+        "help": "Ajoute vos instructions supplémentaires (sous Style des réponses) au prompt de cette action."
+      },
+      "detectedQuestion": {
+        "label": "Question détectée",
+        "help": "Ajoute la question que NexQ a détectée en dernier, pour que la réponse la vise."
+      },
+      "webSearch": {
+        "label": "Recherche web",
+        "help": "Permet à l'IA de chercher sur le web pour cette action. Elle peut ajouter des faits récents mais ralentit les réponses."
+      }
+    },
+    "override": {
+      "title": "Remplacer les valeurs par défaut",
+      "openTip": "Afficher les paramètres qui remplacent les valeurs globales pour cette action",
+      "closeTip": "Masquer les paramètres de remplacement",
+      "default": "Par défaut",
+      "all": "Tous",
+      "window": {
+        "label": "Fenêtre de transcription",
+        "switch": "Remplacer la fenêtre de transcription",
+        "help": "Utilise une autre longueur de transcription pour cette action seulement. Désactivé, la fenêtre de transcription globale s'applique.",
+        "scaleMax": "30 min"
+      },
+      "topK": {
+        "label": "Top-K RAG",
+        "switch": "Remplacer le top-K RAG",
+        "select": "Segments à récupérer",
+        "help": "Le nombre de segments de documents que cette action peut utiliser. Plus de segments donnent plus de détails mais consomment plus de jetons."
+      },
+      "temperature": {
+        "label": "Température",
+        "switch": "Remplacer la température",
+        "help": "Utilise un autre niveau de créativité pour cette action seulement. Désactivé, la température globale s'applique."
+      }
+    },
+    "new": {
+      "open": "Ajouter une action personnalisée",
+      "openTip": "Créer votre propre action avec son propre prompt",
+      "name": {
+        "label": "Nom de l'action",
+        "placeholder": "Nom de l'action",
+        "help": "Un nom court pour votre action. Il devient aussi l'identifiant de son mode."
+      },
+      "prompt": {
+        "label": "Prompt système",
+        "placeholder": "Prompt système de cette action…",
+        "help": "Ce que l'IA doit faire à chaque exécution de cette action, en mots simples. Vous pourrez le modifier plus tard."
+      },
+      "add": "Ajouter",
+      "addTip": "Enregistrer cette action et l'ajouter à la liste",
+      "cancel": "Annuler",
+      "cancelTip": "Abandonner cette action"
+    }
+  },
+  "preview": {
+    "title": "Aperçu du prompt",
+    "subtitle": "{{name}}, mode {{mode}}",
+    "close": "Fermer",
+    "closeTip": "Fermer l'aperçu (Esc)",
+    "systemPrompt": "Prompt système",
+    "empty": "(vide)",
+    "tokens": "~{{n}} jetons",
+    "defaultPrompt": "(prompt par défaut)",
+    "userMessage": "Message de l'utilisateur",
+    "included": "Sections incluses",
+    "transcript": "Transcription",
+    "ragChunks": "Segments RAG",
+    "customInstructions": "Instructions personnalisées",
+    "detectedQuestion": "Question détectée",
+    "windowSeconds": "fenêtre de {{n}} s",
+    "defaultWindow": "fenêtre par défaut",
+    "topK": "top {{k}}",
+    "defaultK": "par défaut",
+    "total": "Total estimé de jetons",
+    "parameters": "Paramètres",
+    "temperature": "Température"
+  }
+}

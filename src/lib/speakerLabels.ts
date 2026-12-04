@@ -12,7 +12,7 @@ export function remoteSpeakerId(tag: string): string {
   return `them:${tag}`;
 }
 
-/** Label of a remote tag nobody renamed: "S2" → "Speaker 2". */
+/** Label of a remote tag nobody renamed: "S2" → "Speaker 2". English, as saved; on screen use remoteSpeakerDisplayName (lib/displayNames.ts). */
 export function defaultRemoteSpeakerName(tag: string): string {
   const n = /^S(\d+)$/.exec(tag);
   return n ? `Speaker ${n[1]}` : tag;
@@ -62,6 +62,19 @@ export function remoteKeyOf(seg: SpeakerFields): string | null {
   if (!seg.speaker_tag || seg.speaker === "User") return null;
   const id = seg.speaker_id ?? "them";
   return id === "them" ? remoteSpeakerId(seg.speaker_tag) : null;
+}
+
+/**
+ * The person a line belongs to, as the Speakers tab and its timeline group them: a tagged remote
+ * voice by its `them:<tag>` key, a diarized person by speaker_id, else the side ("you" / "them").
+ */
+export function effectiveSpeakerKey(seg: SpeakerFields): string {
+  const remote = remoteKeyOf(seg);
+  if (remote) return remote;
+  if (seg.speaker_id) return seg.speaker_id;
+  if (seg.speaker === "User") return "you";
+  if (seg.speaker === "Them") return "them";
+  return seg.speaker;
 }
 
 /**

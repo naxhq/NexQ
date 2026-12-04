@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { VocabularyUsage } from "../lib/types";
+import type { MeetingAudioConfig, STTProviderType, VocabularyUsage } from "../lib/types";
 
 const ipc = vi.hoisted(() => ({
   get: vi.fn(),
@@ -18,7 +18,10 @@ vi.mock("../lib/ipc", () => ({
 }));
 
 import { VocabularySettings } from "./VocabularySettings";
+import { useConfigStore } from "../stores/configStore";
+import { expectHelpOnEveryControl } from "../test/helpCoverage";
 import { useWorkspaceStore } from "../stores/workspaceStore";
+import { useMeetingStore } from "../stores/meetingStore";
 import type { WorkspaceSummary } from "../lib/types";
 
 const usage = (over: Partial<VocabularyUsage> = {}): VocabularyUsage => ({
@@ -42,7 +45,16 @@ function backend(initial: Record<string, string[]> = {}) {
   return lists;
 }
 
-const addBox = () => screen.getByLabelText("Add a term");
+const addBox = () => screen.getByRole("textbox", { name: "Add a term" });
+
+/** A saved setup with the two engines given (the store starts with none). */
+const setup = (youProvider: STTProviderType, themProvider: STTProviderType, mode: "online" | "in_person" = "online"): MeetingAudioConfig => ({
+  you: { role: "You", device_id: "default", is_input_device: true, stt_provider: youProvider },
+  them: { role: "Them", device_id: "default", is_input_device: false, stt_provider: themProvider },
+  recording_enabled: true,
+  preset_name: null,
+  audio_mode: mode,
+});
 
 beforeEach(() => {
   ipc.get.mockReset();
@@ -52,6 +64,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  useMeetingStore.setState({ audioMode: "online" });
   useWorkspaceStore.setState({ workspaces: useWorkspaceStore.getInitialState().workspaces });
 });
 
@@ -204,11 +217,99 @@ describe("VocabularySettings", () => {
     render(<VocabularySettings />);
     expect(await screen.findByText(/Uses the first 100: 100 of your 150/)).toBeInTheDocument();
     expect(screen.getAllByText(/about 224 tokens: 40 of 150/)).toHaveLength(2); // Groq and OpenAI-compatible, and whisper.cpp
-    expect(screen.getByText(/the first 90 of 150/)).toBeInTheDocument();
+    expect(screen.getAllByText(/the first 90 of 150/)).toHaveLength(2); // the "Used now" line and the provider table
     const unsupported = screen.getByText("Not supported").parentElement as HTMLElement;
     for (const name of ["Azure Speech", "Cartesia", "Nemotron", "Web Speech", "Windows Speech"]) {
       expect(within(unsupported).getByText(new RegExp(name))).toBeInTheDocument();
     }
+  });
+
+  it("opens with Used now: what You and Them do with the list, and folds the provider table below", async () => {
+    backend({ "": ["NexQ"] });
+    ipc.usage.mockResolvedValue(usage({ total: 150, deepgram: 37, whisper: 40, ai: 90 }));
+    useConfigStore.setState({
+      deepgramConfig: { ...useConfigStore.getState().deepgramConfig, model: "nova-3" },
+      meetingAudioConfig: setup("parakeet_tdt", "deepgram"),
+    });
+    render(<VocabularySettings />);
+    const used = await screen.findByTestId("vocabulary-used-now");
+    await waitFor(() => expect(used).toHaveTextContent("Deepgram Nova-3: 37 keyterms (first 100)."));
+    expect(used).toHaveTextContent("Parakeet can't use a word list.");
+    expect(within(used).getByText("You")).toBeInTheDocument();
+    expect(within(used).getByText("Them")).toBeInTheDocument();
+    // The full table is below the card, in a fold that starts closed.
+    const table = screen.getByTestId("vocabulary-providers");
+    expect(table.tagName).toBe("DETAILS");
+    expect(table).not.toHaveAttribute("open");
+    expect(used.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("says Room for an in-person meeting, where You is not transcribed", async () => {
+    backend();
+    // The mode lives in the meeting store (the Audio page reads it there), not in the saved setup.
+    useMeetingStore.setState({ audioMode: "in_person" });
+    useConfigStore.setState({ meetingAudioConfig: setup("parakeet_tdt", "groq_whisper") });
+    render(<VocabularySettings />);
+    const used = await screen.findByTestId("vocabulary-used-now");
+    expect(within(used).getByText("Room")).toBeInTheDocument();
+    expect(within(used).queryByText("Them")).toBeNull();
+    expect(used).toHaveTextContent("Not transcribed in a meeting in person.");
+    expect(used).toHaveTextContent("Groq Whisper: sent as the prompt");
+  });
+
+  it("says You and Them for an online meeting", async () => {
+    backend();
+    useMeetingStore.setState({ audioMode: "online" });
+    useConfigStore.setState({ meetingAudioConfig: setup("parakeet_tdt", "groq_whisper") });
+    render(<VocabularySettings />);
+    const used = await screen.findByTestId("vocabulary-used-now");
+    expect(within(used).getByText("Them")).toBeInTheDocument();
+    expect(within(used).queryByText("Room")).toBeNull();
+  });
+
+  it("shows the one-time notice for keyterms that did not fit, names them, and goes away for good when dismissed", async () => {
+    const user = userEvent.setup();
+    backend();
+    useConfigStore.setState({ vocabularyOverflow: ["Alpha", "Beta"] });
+    render(<VocabularySettings />);
+    const notice = await screen.findByTestId("vocabulary-overflow");
+    expect(notice).toHaveTextContent("2 keyterms did not fit and were left out: Alpha, Beta");
+    await user.click(within(notice).getByRole("button", { name: "Got it" }));
+    expect(screen.queryByTestId("vocabulary-overflow")).toBeNull();
+    expect(useConfigStore.getState().vocabularyOverflow).toEqual([]);
+  });
+
+  it("tells how many keyterms moved even when all of them fit, and dismisses through the store", async () => {
+    const user = userEvent.setup();
+    backend();
+    useConfigStore.setState({ vocabularyOverflow: [], vocabularyMoved: 37 });
+    render(<VocabularySettings />);
+    const notice = await screen.findByTestId("vocabulary-overflow");
+    expect(notice).toHaveTextContent("37 Deepgram keyterms moved into your Vocabulary");
+    expect(notice).toHaveTextContent("now also used by the AI and by engines that take a word list");
+    expect(notice).not.toHaveTextContent("did not fit");
+    await user.click(within(notice).getByRole("button", { name: "Got it" }));
+    expect(useConfigStore.getState().vocabularyMoved).toBe(0);
+    expect(screen.queryByTestId("vocabulary-overflow")).toBeNull();
+  });
+
+  it("shows no notice when everything fit", async () => {
+    backend();
+    useConfigStore.setState({ vocabularyOverflow: [] });
+    render(<VocabularySettings />);
+    await screen.findByText(/No terms yet/);
+    expect(screen.queryByTestId("vocabulary-overflow")).toBeNull();
+  });
+
+  it("every control has hover help, with an import preview open", async () => {
+    const user = userEvent.setup();
+    backend({ "": ["NexQ"] });
+    useConfigStore.setState({ vocabularyOverflow: ["Alpha"] });
+    const { container } = render(<VocabularySettings />);
+    await screen.findByText("NexQ");
+    await user.upload(screen.getByLabelText("Choose a CSV file to import"), new File(["Zed"], "t.csv", { type: "text/csv" }));
+    await screen.findByRole("group", { name: "Import preview" });
+    expectHelpOnEveryControl(container);
   });
 
   it("says a Deepgram model without keyterms cannot use the list", async () => {

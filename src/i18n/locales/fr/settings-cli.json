@@ -1,0 +1,212 @@
+{
+  "title": "Abonnement (CLI local)",
+  "beta": {
+    "label": "Bêta",
+    "help": "Encore en cours de test. Cela fonctionne, mais attendez-vous à quelques imperfections."
+  },
+  "intro": "Utilise votre propre connexion Claude, Antigravity, Codex ou OpenCode sur ce PC. NexQ ne voit jamais vos identifiants.",
+  "tile": {
+    "help": "Affiche ci-dessous la connexion, les modèles et le secours de {{name}}."
+  },
+  "state": {
+    "checking": "Vérification…",
+    "failed": "Vérification impossible",
+    "connected": "Connecté",
+    "api_billed": "Compte API",
+    "logged_out": "Déconnecté",
+    "unknown": "État de connexion inconnu",
+    "not_installed": "Non installé",
+    "npm_only": "Installation native requise",
+    "outdated": "Mise à jour requise",
+    "pick_model": "Choisir un modèle",
+    "limited": "Limite d'utilisation",
+    "error": "Erreur de session"
+  },
+  "line": {
+    "checking": "Recherche de {{product}}…",
+    "failed": "Impossible de rechercher {{product}}",
+    "notInstalled": "Non installé",
+    "npmOnly": "Installation npm de Claude Code détectée. NexQ nécessite le programme d'installation natif.",
+    "pickModel": "Connecté. Choisissez un modèle pour chaque niveau ci-dessous.",
+    "unknown": "Installé. État de connexion indisponible.",
+    "apiKeyLogin": "Connexion par clé d'API, ChatGPT requis",
+    "loggedOut": "Non connecté",
+    "limited": "Limite d'utilisation atteinte",
+    "stopped": "La session s'est arrêtée",
+    "google": "Connecté avec Google",
+    "provider": "Connecté à un fournisseur",
+    "loggedIn": "Connecté",
+    "notSubscription": "Hors abonnement"
+  },
+  "outdated": {
+    "line": "{{product}} {{version}} est trop ancien",
+    "lineNoVersion": "{{product}} est trop ancien",
+    "needsRelease": "OpenCode {{line}} requis",
+    "noteRelease": "NexQ est testé avec OpenCode {{line}}. Installez-le avec `{{command}}`, puis vérifiez la connexion.",
+    "noteMinimum": "NexQ nécessite Claude Code {{version}} ou une version plus récente. Mettez-le à jour, puis vérifiez la connexion.",
+    "noteNewer": "NexQ nécessite une version plus récente de Claude Code. Mettez-le à jour, puis vérifiez la connexion.",
+    "in": "Dans {{where}} :",
+    "terminal": "un terminal"
+  },
+  "result": {
+    "couldntCheckWhy": "Vérification impossible : {{error}}",
+    "couldntCheck": "Vérification impossible",
+    "connected": "✓ Connecté",
+    "notSubscription": "Hors de votre abonnement",
+    "notLoggedIn": "Non connecté",
+    "loginUnavailable": "État de connexion indisponible",
+    "npmOnly": "Installation npm détectée. NexQ nécessite le programme d'installation natif.",
+    "updateNeeded": "Mise à jour requise",
+    "pickModel": "Choisir un modèle",
+    "notInstalled": "Non installé",
+    "checked": "vérifié {{ago}}"
+  },
+  "ago": {
+    "justNow": "à l'instant",
+    "minutes": "il y a {{count}} min",
+    "hours": "il y a {{count}} h",
+    "days": "il y a {{count}} j"
+  },
+  "binary": {
+    "version": "v{{version}}",
+    "help": "Où NexQ a trouvé le programme sur ce PC : {{path}}"
+  },
+  "viewing": {
+    "line": "Affichage de {{name}}. NexQ utilise {{inUse}}.",
+    "anotherProvider": "un autre fournisseur",
+    "use": "Utiliser {{name}}",
+    "useHelp": "Fait de {{name}} l'IA qui répond dans NexQ. Il reste désactivé tant que {{name}} n'est pas installé et connecté.",
+    "switchFailed": "Impossible de passer à {{name}} : {{message}}"
+  },
+  "check": {
+    "button": "Vérifier la connexion",
+    "busy": "Vérification…",
+    "help": "Recherche à nouveau {{name}} et votre connexion, et actualise sa liste de modèles."
+  },
+  "install": {
+    "npmNote": "NexQ exécute l'application native de Claude Code, pas le paquet npm. Installez-la avec le programme d'installation natif, connectez-vous une fois, puis vérifiez la connexion.",
+    "linkHelp": "Ouvre la page d'installation de {{name}} dans votre navigateur.",
+    "linkDefault": "Installer {{name}}",
+    "openFailed": "Impossible d'ouvrir le navigateur : {{message}}"
+  },
+  "login": {
+    "open": "Ouvrir un terminal pour se connecter",
+    "help": "Ouvre un terminal où vous vous connectez à {{name}}. NexQ ne voit pas ce que vous y saisissez.",
+    "waiting": "En attente de la connexion…",
+    "openFailed": "Impossible d'ouvrir un terminal : {{message}}"
+  },
+  "apiBilled": {
+    "note": "Cette connexion {{name}} est facturée sur un compte API, pas sur votre abonnement.",
+    "hint": {
+      "claude_cli": "Elle fonctionne quand même, aux tarifs de l'API. Pour utiliser votre abonnement, connectez-vous avec votre compte {{name}} dans un terminal (exécutez /login).",
+      "codex_cli": "Elle fonctionne quand même, aux tarifs de l'API. Pour utiliser votre abonnement, connectez-vous avec votre compte {{name}} dans un terminal et choisissez Sign in with ChatGPT.",
+      "other": "Elle fonctionne quand même, aux tarifs de l'API. Pour utiliser votre abonnement, connectez-vous avec votre compte {{name}} dans un terminal."
+    }
+  },
+  "codexApiKey": "Cette connexion Codex utilise une clé d'API. NexQ nécessite Codex connecté avec votre compte ChatGPT : exécutez `codex login` et choisissez Sign in with ChatGPT.",
+  "agents": {
+    "claude_cli": {
+      "loginHint": "Connectez-vous une fois dans un terminal : Claude s'y ouvre et vous guide. Votre connexion reste entre vous et Claude.",
+      "installHint": "Claude Code n'est pas installé sur ce PC. Installez-le, connectez-vous une fois, puis vérifiez la connexion.",
+      "installLink": "Installer Claude Code"
+    },
+    "antigravity_cli": {
+      "loginHint": "Connectez-vous une fois dans un terminal : Antigravity s'y ouvre et vous demande de vous connecter avec Google. Votre connexion reste entre vous et Google.",
+      "installHint": "Antigravity n'est pas installé sur ce PC. Installez-le depuis antigravity.google, connectez-vous une fois, puis vérifiez la connexion.",
+      "installLink": "Obtenir Antigravity",
+      "effortNote": "Antigravity place le niveau d'effort dans le nom du modèle, il n'y a donc pas de réglage d'effort séparé."
+    },
+    "codex_cli": {
+      "loginHint": "Connectez-vous une fois dans un terminal : choisissez-y Sign in with ChatGPT. Votre connexion reste entre vous et OpenAI.",
+      "installHint": "Codex n'est pas installé sur ce PC. Installez-le avec `npm i -g @openai/codex`, connectez-vous une fois, puis vérifiez la connexion."
+    },
+    "opencode_cli": {
+      "loginHint": "Connectez-vous une fois dans un terminal : exécutez `opencode auth login` et choisissez un fournisseur. Vos identifiants restent chez OpenCode. NexQ n'utilise que les modèles des fournisseurs auxquels vous êtes connecté, et n'en choisit jamais un à votre place.",
+      "installHint": "OpenCode n'est pas installé sur ce PC. Installez la version avec laquelle NexQ est testé (`{{command}}`), exécutez `opencode auth login` une fois, puis vérifiez la connexion.",
+      "installLink": "Obtenir OpenCode",
+      "effortNote": "OpenCode exécute chaque modèle à son propre niveau d'effort, il n'y a donc pas de réglage d'effort séparé."
+    }
+  },
+  "models": {
+    "title": "Modèles",
+    "appliesNext": "S'applique à la prochaine session",
+    "unavailableClaude": "Liste des modèles indisponible. Affichage des modèles standard.",
+    "unavailableOther": "Liste des modèles indisponible. Connectez-vous et vérifiez la connexion.",
+    "stale": "Impossible d'actualiser la liste des modèles. Affichage de la dernière liste connue.",
+    "latest": "Dernières versions",
+    "pinned": "Versions épinglées",
+    "perUseGroup": "{{label}} (paiement à l'usage)",
+    "pick": "Choisir un modèle",
+    "none": "Aucun modèle disponible",
+    "defaultModel": "Modèle par défaut",
+    "noLongerClaude": "N'est plus disponible",
+    "noLongerPick": "N'est plus proposé. Choisissez un autre modèle.",
+    "noLongerUsing": "N'est plus proposé, {{model}} est utilisé",
+    "notSupported": "Non pris en charge",
+    "effortNone": "Ce modèle n'accepte pas de niveau d'effort.",
+    "defaultFirst": "Premier modèle de la liste",
+    "defaultNone": "Aucun, vous en choisissez un",
+    "fast": {
+      "model": {
+        "label": "Modèle rapide",
+        "description": "Réponses en direct et actions rapides",
+        "help": "Le modèle qui répond pendant la réunion et exécute les actions rapides. Un modèle plus petit est plus rapide."
+      },
+      "effort": {
+        "label": "Effort du modèle rapide",
+        "description": "Intensité de réflexion avant de répondre",
+        "help": "L'effort que le modèle rapide fournit avant de répondre. Plus bas, c'est plus rapide ; plus haut, c'est plus rigoureux."
+      },
+      "thinking": {
+        "label": "Réflexion étendue du modèle rapide",
+        "help": "Laisse le modèle rapide raisonner pas à pas avant de répondre. Désactivé donne les réponses les plus rapides ; activé donne des réponses plus approfondies, un peu plus lentes."
+      }
+    },
+    "deep": {
+      "model": {
+        "label": "Modèle approfondi",
+        "description": "Récapitulatifs et réunions passées",
+        "help": "Le modèle pour les récapitulatifs et les questions sur les réunions passées. Un modèle plus grand lit plus attentivement et prend plus de temps."
+      },
+      "effort": {
+        "label": "Effort du modèle approfondi",
+        "description": "Intensité de réflexion avant de répondre",
+        "help": "L'effort que le modèle approfondi fournit avant de répondre. Plus bas, c'est plus rapide ; plus haut, c'est plus rigoureux."
+      },
+      "thinking": {
+        "label": "Réflexion étendue du modèle approfondi",
+        "help": "Laisse le modèle approfondi raisonner pas à pas avant de répondre. Désactivé donne les réponses les plus rapides ; activé donne des réponses plus approfondies, un peu plus lentes."
+      }
+    },
+    "thinkingHint": "Désactivé : réponses les plus rapides · Activé : raisonnement plus approfondi, plus lent"
+  },
+  "effort": {
+    "low": "Faible",
+    "medium": "Moyen",
+    "high": "Élevé",
+    "xhigh": "Très élevé",
+    "max": "Maximum",
+    "ultra": "Ultra"
+  },
+  "opencode": {
+    "privacy": "OpenCode ne conserve rien de votre réunion : ses sessions n'existent qu'en mémoire.",
+    "noProvider": "Aucun fournisseur connecté pour l'instant. Exécutez `opencode auth login`, puis vérifiez la connexion.",
+    "connected": "Connecté : {{providers}}. Choisissez un modèle pour chaque niveau ; NexQ n'en choisit jamais un à votre place.",
+    "perUseKey": "{{label}} (clé de ce PC, paiement à l'usage)"
+  },
+  "fallback": {
+    "title": "Secours",
+    "description": "Répond quand {{name}} est indisponible (non connecté, limite d'utilisation, plantage).",
+    "none": "Aucun",
+    "firstModel": "Premier modèle du fournisseur",
+    "loading": "Chargement des modèles…",
+    "provider": {
+      "label": "Fournisseur de secours",
+      "help": "Une autre IA qui répond à votre place quand {{name}} ne le peut pas, pour que la réunion ne reste pas sans aide. Elle nécessite sa propre configuration dans Paramètres > Fournisseurs LLM."
+    },
+    "model": {
+      "label": "Modèle de secours",
+      "help": "Le modèle utilisé par le fournisseur de secours. Laissez le premier modèle pour que le fournisseur choisisse."
+    }
+  }
+}

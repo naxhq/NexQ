@@ -417,21 +417,19 @@ fn neutralise_text_with(text: &str, strict: bool) -> String {
                     gap[i] = true;
                 }
             }
-            'd' => {
-                if i + 5 <= n && look[i..i + 5] == ['d', 'a', 't', 'a', '-'] {
-                    // only where it looks like our own marker: right after `<`, inside `[[ ]]`, or followed by a nonce-shaped
-                    // code (8 or more letters and digits with a digit in them). `data-driven` and `data-id` are ordinary words.
-                    let after_angle = i > 0 && look[i - 1] == '<';
-                    let tail: Vec<char> = look[i + 5..].iter().copied().take_while(|c| c.is_ascii_alphanumeric()).collect();
-                    let nonce_shaped = tail.len() >= 8 && tail.iter().any(|c| c.is_ascii_digit());
-                    // looks back at most 200 characters (and not past the line): linear however long the text is
-                    let from = i.saturating_sub(200);
-                    let line_start = look[from..i].iter().rposition(|c| *c == '\n').map_or(from, |k| from + k + 1);
-                    let before: String = look[line_start..i].iter().collect();
-                    let in_brackets = before.rfind("[[").is_some_and(|k| !before[k..].contains("]]"));
-                    if after_angle || nonce_shaped || in_brackets {
-                        hyphen[i + 4] = true;
-                    }
+            'd' if i + 5 <= n && look[i..i + 5] == ['d', 'a', 't', 'a', '-'] => {
+                // only where it looks like our own marker: right after `<`, inside `[[ ]]`, or followed by a nonce-shaped
+                // code (8 or more letters and digits with a digit in them). `data-driven` and `data-id` are ordinary words.
+                let after_angle = i > 0 && look[i - 1] == '<';
+                let tail: Vec<char> = look[i + 5..].iter().copied().take_while(|c| c.is_ascii_alphanumeric()).collect();
+                let nonce_shaped = tail.len() >= 8 && tail.iter().any(|c| c.is_ascii_digit());
+                // looks back at most 200 characters (and not past the line): linear however long the text is
+                let from = i.saturating_sub(200);
+                let line_start = look[from..i].iter().rposition(|c| *c == '\n').map_or(from, |k| from + k + 1);
+                let before: String = look[line_start..i].iter().collect();
+                let in_brackets = before.rfind("[[").is_some_and(|k| !before[k..].contains("]]"));
+                if after_angle || nonce_shaped || in_brackets {
+                    hyphen[i + 4] = true;
                 }
             }
             _ => {}
@@ -1116,21 +1114,46 @@ mod generics_and_speed_tests {
 
     #[test]
     fn long_text_is_handled_in_linear_time() {
-        let started = std::time::Instant::now();
-        let big: Vec<String> = vec![
-            "data-driven ".repeat(25_000),
-            "data-".repeat(60_000),
-            "[[ data-x ".repeat(30_000),
-            "<<<< ".repeat(60_000),
-            "</ x ".repeat(60_000),
-            "a".repeat(300_000),
+        use std::time::{Duration, Instant};
+        // Each shape that used to cost a quadratic pass, at one size and at four times that size.
+        let shapes: [(&str, usize); 6] = [
+            ("data-driven ", 6_250),
+            ("data-", 15_000),
+            ("[[ data-x ", 7_500),
+            ("<<<< ", 15_000),
+            ("</ x ", 15_000),
+            ("a", 75_000),
         ];
-        for text in &big {
-            assert!(text.len() >= 290_000, "{}", text.len());
-            let out = neutralise_text(text);
-            assert!(!out.is_empty());
+        // The best of a few runs: one slow moment on a busy runner does not count.
+        let best = |text: &str| {
+            (0..3)
+                .map(|_| {
+                    let started = Instant::now();
+                    assert!(!neutralise_text(text).is_empty());
+                    started.elapsed()
+                })
+                .min()
+                .unwrap()
+        };
+        let mut slowest = Duration::ZERO;
+        for (unit, reps) in shapes {
+            let (small, large) = (unit.repeat(reps), unit.repeat(reps * 4));
+            assert!(large.len() >= 290_000, "{}", large.len());
+            let (t1, t4) = (best(&small), best(&large));
+            slowest = slowest.max(t4);
+            // Four times the text takes about four times as long when the work is linear and sixteen
+            // times as long when it is quadratic. The floor keeps a timing blip on a very fast
+            // input from counting; the limit sits between the two.
+            let floor = Duration::from_millis(20);
+            assert!(
+                t4 <= t1.max(floor) * 10,
+                "{unit:?}: {} bytes took {t1:?}, {} bytes took {t4:?}, which is not linear",
+                small.len(),
+                large.len()
+            );
         }
-        assert!(started.elapsed() < std::time::Duration::from_secs(3), "{:?}", started.elapsed());
+        // And a wall-clock backstop, generous because a debug build on a shared Windows runner is slow.
+        assert!(slowest < Duration::from_secs(30), "{slowest:?}");
     }
 }
 

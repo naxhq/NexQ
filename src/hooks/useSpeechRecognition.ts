@@ -12,6 +12,7 @@
 
 import { useEffect, useRef } from "react";
 import { emit } from "@tauri-apps/api/event";
+import i18n from "../i18n";
 import { useMeetingStore } from "../stores/meetingStore";
 import { useTranscriptStore } from "../stores/transcriptStore";
 import { useConfigStore } from "../stores/configStore";
@@ -166,12 +167,13 @@ export function useSpeechRecognition() {
         const side = getSpeakerLabel(useConfigStore.getState().meetingAudioConfig) === "Them"
           ? (useMeetingStore.getState().audioMode === "in_person" ? "Room" : "Them")
           : "You";
-        const advice = `Pick a language (it applies right away) or choose another provider for ${side}.`;
+        const sideName = i18n.t(`app:capture.side.${side.toLowerCase()}`);
+        const advice = i18n.t("app:capture.webSpeechAdvice", { side: sideName });
         emit(
           "capture_warning",
           hadInstance
-            ? `Stopped transcribing ${side}: Web Speech can't detect the language. ${advice}`
-            : `${side} won't be transcribed: Web Speech can't detect the language. ${advice}`,
+            ? i18n.t("app:capture.webSpeechStopped", { side: sideName, advice })
+            : i18n.t("app:capture.webSpeechNotStarted", { side: sideName, advice }),
         ).catch(() => {});
       }
       return;

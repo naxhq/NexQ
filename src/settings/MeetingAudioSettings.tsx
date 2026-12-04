@@ -1,48 +1,39 @@
-// Unified "Meeting Audio" settings tab — per-party device + STT configuration.
-// Two-panel layout: YOU (left) | THEM (right), with monitor + sessions below.
+// Settings > Audio & Devices: what NexQ hears on each side of a meeting and which engine writes it down.
+// Two panels, You (left) and Them (right), then Speakers, recording, echo cancellation and the levels.
 
 import { useEffect, useState, useCallback, useRef } from "react";
-import { listen } from "@tauri-apps/api/event";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
+import { freshInstallAudioConfig } from "../lib/freshInstall";
 import { skipYouStt } from "../lib/audioMode";
 import {
   AUTO_STT_LANGUAGE,
   SAME_AS_SHARED_LANGUAGE,
-  STT_LANGUAGES,
+  sttLanguageName,
+  sttLanguageOptions,
   sideLanguage,
   type SideLanguageHint,
 } from "../lib/sttLanguages";
 import { sideLanguageProblems, updatePartyConfig } from "../lib/sideLanguage";
-import {
-  listAudioDevices,
-  setRecordingEnabled,
-  getAudioSessions,
-  hasApiKey,
-  listLocalSTTEngines,
-  startDeviceMonitor,
-  stopDeviceMonitor,
-  type DevicePeakLevel,
-} from "../lib/ipc";
+import { listAudioDevices, setRecordingEnabled, hasApiKey, listLocalSTTEngines } from "../lib/ipc";
 import { hasSttCredential } from "../lib/whisperApi";
 import { showToast } from "../stores/toastStore";
 import type {
-  AudioDevice,
   AudioDeviceList,
-  AudioSessionInfo,
   LocalSTTEngineInfo,
   MeetingAudioConfig,
   PartyAudioConfig,
   STTProviderType,
 } from "../lib/types";
-import { STT_GROUPS, sttGroup, type SttGroupId } from "../lib/sttGroups";
+import { STT_GROUPS, sttGroup, sttGroupMenuLabel, type SttGroupId } from "../lib/sttGroups";
 import { useSttSetupIssues } from "../hooks/useSttSetupIssues";
-import { STT_SETUP_BLOCK_MESSAGE, STT_SETUP_SHORT, type SttSetupIssue } from "../lib/sttSetup";
-import { WHISPER_LIVE_NOTE } from "../lib/whisperLive";
+import { sttSetupBlockMessage, sttSetupShort, type SttSetupIssue } from "../lib/sttSetup";
+import { whisperLiveNote } from "../lib/whisperLive";
+import i18n, { useT } from "../i18n";
+import { HelpTip, Select, SettingRow, Switch, Tooltip, type SelectOption } from "../ui";
 import {
   Mic,
   Volume2,
-  RefreshCw,
   Monitor,
   Globe,
   HardDrive,
@@ -55,7 +46,15 @@ import {
   Info,
 } from "lucide-react";
 import { BUILT_IN_PRESETS, type MeetingPreset, applyPreset } from "./presets";
-import { ThemAudioSourceSettings } from "./ThemAudioSourceSettings";
+import { SpeakersCard } from "./SpeakersCard";
+import { ThemListenTo } from "./ThemListenTo";
+import { AudioLevelsBox } from "./AudioLevelsBox";
+import { changeListenTo, changeThemDevice } from "./listenTo";
+import { useAudioMeters } from "../hooks/useAudioMeters";
+import { useAudioApps, useThemSource } from "../hooks/useThemSource";
+import { isSideDevice, isSound, meterFill, themLevel, youLevel } from "../lib/audioLevels";
+import { Cell } from "./PartyCell";
+import { TruncatedText } from "../ui/TruncatedText";
 
 // STT provider options (whisper_cpp is a live engine: voice-activity detection plus fast passes)
 const STT_OPTIONS: {
@@ -83,6 +82,7 @@ const STT_OPTIONS: {
     requiresKey: false,
     inputOnly: true,
   },
+  { value: "gigaam", label: "GigaAM Streaming", shortLabel: "GigaAM", icon: <Cpu className="h-3.5 w-3.5" />, requiresKey: false, requiresDownload: "gigaam" },
   {
     value: "sherpa_onnx",
     label: "Sherpa-ONNX",
@@ -101,7 +101,9 @@ const STT_OPTIONS: {
   },
   {
     value: "parakeet_tdt",
-    label: "Parakeet TDT (Best Local)",
+    get label() {
+      return i18n.t("audio:provider.parakeetBest");
+    },
     shortLabel: "Parakeet",
     icon: <Cpu className="h-3.5 w-3.5" />,
     requiresKey: false,
@@ -202,7 +204,10 @@ const PARTY_CONFIG = {
   },
 } as const;
 
+const DEFAULT_DEVICE = "default";
+
 export function MeetingAudioSettings() {
+  const t = useT("audio");
   const {
     meetingAudioConfig,
     setMeetingAudioConfig,
@@ -210,8 +215,6 @@ export function MeetingAudioSettings() {
     systemDeviceId,
     recordingEnabled,
   } = useConfigStore();
-  const diarizationEnabled = useConfigStore((s) => s.diarizationEnabled);
-  const setDiarizationEnabled = useConfigStore((s) => s.setDiarizationEnabled);
   const echoCancellation = useConfigStore((s) => s.echoCancellation);
   const setEchoCancellation = useConfigStore((s) => s.setEchoCancellation);
   const sttLanguage = useConfigStore((s) => s.sttLanguage);
@@ -222,8 +225,6 @@ export function MeetingAudioSettings() {
     outputs: [],
   });
   const [loadingDevices, setLoadingDevices] = useState(true);
-  const [sessions, setSessions] = useState<AudioSessionInfo[]>([]);
-  const [loadingSessions, setLoadingSessions] = useState(false);
   const [apiKeyStatus, setApiKeyStatus] = useState<Record<string, boolean>>({});
   const [localEngines, setLocalEngines] = useState<LocalSTTEngineInfo[]>([]);
   const activeWhisperModel = useConfigStore((s) => s.activeWhisperModel);
@@ -233,85 +234,53 @@ export function MeetingAudioSettings() {
   const deepgramModel = useConfigStore((s) => s.deepgramConfig.model);
   const inPerson = useMeetingStore((s) => skipYouStt(s.audioMode));
 
-  const [deviceLevels, setDeviceLevels] = useState<Record<string, number>>({});
-  const [devicePeaks, setDevicePeaks] = useState<Record<string, number>>({});
+  // Live levels of every device and app (the device monitor runs while this screen is open), and what Them listens to.
+  const { levels, peaks } = useAudioMeters();
+  const { saved: themSource, status: themStatus, perApp } = useThemSource();
+  const { apps, loaded: appsLoaded } = useAudioApps(true);
 
-  const config: MeetingAudioConfig = meetingAudioConfig ?? {
-    you: {
-      role: "You",
-      device_id: micDeviceId ?? "default",
-      is_input_device: true,
-      stt_provider: "web_speech",
-    },
-    them: {
-      role: "Them",
-      device_id: systemDeviceId ?? "default",
-      is_input_device: false,
-      stt_provider: "deepgram",
-    },
-    recording_enabled: recordingEnabled,
-    preset_name: null,
-  };
+  const configLoaded = useConfigStore((s) => s._loaded);
+  // Shown until the saved config is read: the same local default a fresh install gets, never persisted by this render.
+  const config: MeetingAudioConfig = meetingAudioConfig ?? freshInstallAudioConfig({ micDeviceId, systemDeviceId, recordingEnabled });
 
   const autoModels = { deepgram: deepgramModel, whisperCpp: activeWhisperModel, parakeet: activeParakeetModel, ortStreaming: activeOrtStreamingModel };
   // Each side is judged by its own language: its pick, else the shared one.
   const youLanguage = sideLanguage(config.you, sttLanguage);
   const themLanguage = sideLanguage(config.them, sttLanguage);
-  const themLabel = inPerson ? "Room" : "Them";
-  const sharedLanguageLabel = STT_LANGUAGES.find((l) => l.value === sttLanguage)?.label ?? sttLanguage;
+  const youName = t("party.you");
+  const themName = t("party.them");
+  const roomName = t("party.room");
+  const themLabel = inPerson ? roomName : themName;
+  const sharedLanguageLabel = sttLanguageName(sttLanguage);
   const sideProblems = (party: PartyAudioConfig, language: string, label: string) =>
     sideLanguageProblems(party, language, autoModels, label);
   // In an in-person meeting only the room microphone ("Them") is transcribed.
-  const youProblems = inPerson ? { auto: null, hint: null } : sideProblems(config.you, youLanguage, "You");
+  const youProblems = inPerson ? { auto: null, hint: null } : sideProblems(config.you, youLanguage, youName);
   const themProblems = sideProblems(config.them, themLanguage, themLabel);
   const youAutoProblem = youProblems.auto;
   const themAutoProblem = themProblems.auto;
   const unsupportedAutoChannels = [
-    youAutoProblem && "You",
+    youAutoProblem && youName,
     themAutoProblem && themLabel,
   ].filter(Boolean) as string[];
 
+  // Until the saved config is read the controls below show a placeholder: an edit now would be saved over
+  // what is on disk, so they stay disabled (see updateParty).
+  const controlsDisabled = !configLoaded;
+
+  // Only once the saved config has been read, and only if there is truly none: opening settings before the
+  // load finished would otherwise save the placeholder over what is on disk.
   useEffect(() => {
-    if (!meetingAudioConfig) {
+    if (configLoaded && !meetingAudioConfig) {
       setMeetingAudioConfig(config);
     }
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [configLoaded]);
 
   useEffect(() => {
     loadDevices();
-    loadSessions();
     checkApiKeys();
     loadLocalEngines();
-  }, []);
-
-  // Device monitor: runs for the entire component lifetime, independent of recording state.
-  // During recording, audio_level events supplement this with selected-source PCM levels.
-  useEffect(() => {
-    startDeviceMonitor().catch(() => {});
-
-    const unlistenPromise = listen<DevicePeakLevel[]>("device_levels", (event) => {
-      setDeviceLevels((prev) => {
-        const next = { ...prev };
-        for (const { device_id, level } of event.payload) {
-          next[device_id] = level;
-        }
-        return next;
-      });
-      // Track peak per device with slow decay (used for peak markers on bars)
-      setDevicePeaks((prev) => {
-        const next = { ...prev };
-        for (const { device_id, level } of event.payload) {
-          const cur = next[device_id] ?? 0;
-          next[device_id] = level > cur ? level : cur * 0.95;
-        }
-        return next;
-      });
-    });
-
-    return () => {
-      stopDeviceMonitor().catch(() => {});
-      unlistenPromise.then((unlisten) => unlisten());
-    };
   }, []);
 
   async function loadDevices() {
@@ -323,18 +292,6 @@ export function MeetingAudioSettings() {
       console.error("Failed to load audio devices:", err);
     } finally {
       setLoadingDevices(false);
-    }
-  }
-
-  async function loadSessions() {
-    setLoadingSessions(true);
-    try {
-      const s = await getAudioSessions();
-      setSessions(s);
-    } catch (err) {
-      console.error("Failed to load audio sessions:", err);
-    } finally {
-      setLoadingSessions(false);
     }
   }
 
@@ -376,13 +333,10 @@ export function MeetingAudioSettings() {
     setMeetingAudioConfig(newConfig);
     try {
       await setRecordingEnabled(enabled);
-      showToast(
-        enabled ? "Audio recording enabled" : "Audio recording disabled",
-        "success"
-      );
+      showToast(enabled ? t("record.on") : t("record.off"), "success");
     } catch (err) {
       console.error("Failed to set recording:", err);
-      showToast("Failed to toggle recording", "error");
+      showToast(t("record.failed"), "error");
     }
   }
 
@@ -392,330 +346,232 @@ export function MeetingAudioSettings() {
     // A preset picks devices and providers; the languages people chose stay.
     for (const side of ["you", "them"] as const) {
       const language = config[side].language;
-      if (language) resolved[side] = { ...resolved[side], language };
+      const gigaam_context_ms = config[side].gigaam_context_ms;
+      if (language || gigaam_context_ms) resolved[side] = { ...resolved[side], language, gigaam_context_ms };
     }
     setMeetingAudioConfig(resolved);
-    showToast(`Preset "${preset.name}" applied`, "success");
+    showToast(t("presets.applied", { name: t(`presets.${preset.id}.name`) }), "success");
   }
 
-  const allDevices: { device: AudioDevice; group: string }[] = [
-    ...devices.inputs.map((d) => ({ device: d, group: "Microphones" })),
-    ...devices.outputs.map((d) => ({ device: d, group: "Speakers / Output" })),
+  // "You": one control for the source (a microphone, or an output a virtual cable plays on).
+  const youOptions: SelectOption[] = [
+    { value: `in:${DEFAULT_DEVICE}`, label: loadingDevices ? t("device.loading") : t("device.defaultMic") },
+    ...devices.inputs.map((d) => ({
+      value: `in:${d.id}`,
+      label: d.is_default ? `${d.name} (${t("device.defaultMark")})` : d.name,
+      description: t("device.microphone"),
+    })),
+    ...devices.outputs.map((d) => ({
+      value: `out:${d.id}`,
+      label: d.is_default ? `${d.name} (${t("device.defaultMark")})` : d.name,
+      description: t("device.output"),
+    })),
   ];
+  const youValue = `${config.you.is_input_device ? "in" : "out"}:${config.you.device_id}`;
+  if (!youOptions.some((o) => o.value === youValue)) {
+    youOptions.push({ value: youValue, label: t("device.notConnected", { name: config.you.device_id }) });
+  }
+  const youDeviceRow = (
+    <SettingRow
+      label={t("party.source")}
+      layout="stacked"
+      help={{ body: t("party.sourceHelpYou"), defaultValue: t("device.defaultMic") }}
+    >
+      <Select
+        label={t("party.sourceLabel", { side: youName })}
+        value={youValue}
+        disabled={loadingDevices || controlsDisabled}
+        onChange={(value) => {
+          const [kind, ...rest] = value.split(":");
+          updateParty("you", { device_id: rest.join(":"), is_input_device: kind === "in" });
+        }}
+        options={youOptions}
+        className="w-full"
+      />
+    </SettingRow>
+  );
 
   return (
     <div className="flex flex-col gap-4">
+      <p className="ui-meta text-muted-foreground">{t("intro")}</p>
 
       {/* ── Quick Presets ── */}
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/20 bg-card/40 px-4 py-2.5">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+        <div role="group" aria-label={t("presets.label")} className="flex min-w-0 flex-1 basis-72 flex-wrap items-center gap-2">
           <span className="mr-1 shrink-0 text-meta font-semibold uppercase tracking-wider text-muted-foreground/60">
-            Presets
+            {t("presets.label")}
           </span>
           {BUILT_IN_PRESETS.map((preset) => (
-            <button
-              key={preset.name}
-              onClick={() => handlePresetSelect(preset)}
-              title={preset.description}
-              className={`cursor-pointer rounded-lg border px-3 py-1 text-xs font-medium transition-all duration-150 active:scale-95 ${
-                config.preset_name === preset.name
-                  ? "border-primary/50 bg-primary/10 text-primary shadow-sm shadow-primary/10"
-                  : "border-border/30 text-muted-foreground/70 hover:border-border/60 hover:bg-accent/40 hover:text-foreground"
-              }`}
-            >
-              {preset.name}
-            </button>
+            <Tooltip key={preset.name} content={t(`presets.${preset.id}.description`)}>
+              <button
+                type="button"
+                onClick={() => handlePresetSelect(preset)}
+                disabled={controlsDisabled}
+                aria-pressed={config.preset_name === preset.name}
+                className={`cursor-pointer rounded-lg border px-3 py-1 text-xs font-medium transition-all duration-150 active:scale-95 disabled:cursor-default disabled:opacity-50 disabled:active:scale-100 ${
+                  config.preset_name === preset.name
+                    ? "border-primary/50 bg-primary/10 text-primary shadow-sm shadow-primary/10"
+                    : "border-border/30 text-muted-foreground/70 hover:border-border/60 hover:bg-accent/40 hover:text-foreground"
+                }`}
+              >
+                {t(`presets.${preset.id}.name`)}
+                {preset.badge && (
+                  <span className="ml-1.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-meta font-medium text-primary">
+                    {t(`presets.${preset.id}.badge`)}
+                  </span>
+                )}
+              </button>
+            </Tooltip>
           ))}
         </div>
-        <label className="flex shrink-0 items-center gap-2 text-meta font-semibold uppercase tracking-wider text-muted-foreground/60">
-          Transcription language
-          <select
+        <div data-help-row className="flex shrink-0 items-center gap-1">
+          <span className="ui-meta font-semibold uppercase tracking-wider text-muted-foreground/60">{t("language.label")}</span>
+          <Select
+            label={t("language.label")}
             value={sttLanguage}
-            onChange={(e) => setSTTLanguage(e.target.value)}
-            aria-describedby={sttLanguage === AUTO_STT_LANGUAGE ? "audio-stt-auto-description" : undefined}
-            className="h-8 cursor-pointer rounded-lg border border-border/40 bg-background/60 px-2 text-xs font-medium normal-case tracking-normal text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20"
-          >
-            {STT_LANGUAGES.map((lang) => (
-              <option key={lang.value} value={lang.value}>
-                {lang.label}
-              </option>
-            ))}
-          </select>
-        </label>
+            onChange={(value) => setSTTLanguage(value)}
+            options={sttLanguageOptions()}
+            describedBy={sttLanguage === AUTO_STT_LANGUAGE ? "audio-stt-auto-description" : undefined}
+            className="min-w-[10rem]"
+          />
+          <HelpTip label={t("language.label")} body={t("language.help")} defaultValue={sttLanguageName("en-US")} />
+        </div>
       </div>
 
       {sttLanguage === AUTO_STT_LANGUAGE && (
         <p id="audio-stt-auto-description" className={`mb-3 text-xs ${unsupportedAutoChannels.length ? "text-warning" : "text-muted-foreground"}`}>
           {unsupportedAutoChannels.length
-            ? `Auto-detect won't work for ${unsupportedAutoChannels.join(" and ")}. See ${unsupportedAutoChannels.length > 1 ? "their cards" : "its card"} below, or pick a language.`
+            ? t(unsupportedAutoChannels.length > 1 ? "language.autoWontWorkMany" : "language.autoWontWorkOne", {
+                sides: unsupportedAutoChannels.join(` ${t("language.and")} `),
+              })
             : (
                 (!inPerson && youLanguage === AUTO_STT_LANGUAGE && config.you.stt_provider === "azure_mai_streaming") ||
                 (themLanguage === AUTO_STT_LANGUAGE && config.them.stt_provider === "azure_mai_streaming")
               )
-              ? "Azure MAI Streaming uses multilingual mode with automatic language detection by default."
-              : "For speech that switches languages mid-sentence, use Deepgram Nova-3."}
+              ? t("language.autoMai")
+              : t("language.autoSwitching")}
         </p>
       )}
 
-      {/* ── Main two-panel: YOU | THEM ── */}
-      <div className="grid grid-cols-2 gap-4">
+      {/* ── Main two-panel: YOU | THEM. The panels share their rows, so the speech-to-text and language rows sit level. ── */}
+      <div className="-mb-4 grid grid-cols-[repeat(auto-fit,minmax(17rem,1fr))] gap-x-4">
         <PartyPanel
-          label="You"
-          description="Your microphone — used in online meetings"
-          badge="Online meetings only"
+          label={youName}
+          description={t("party.youDescription")}
+          badge={t("party.youBadge")}
           role="you"
           icon={<Mic className="h-4 w-4" />}
           party={config.you}
-          level={deviceLevels[config.you.device_id] ?? 0}
-          peak={devicePeaks[config.you.device_id] ?? 0}
-          allDevices={allDevices}
-          loadingDevices={loadingDevices}
+          level={youLevel(config.you, devices, levels)}
+          peak={youLevel(config.you, devices, peaks)}
+          deviceRow={<Cell row={2} className="pt-2">{youDeviceRow}</Cell>}
           apiKeyStatus={apiKeyStatus}
           activeWhisperModel={activeWhisperModel}
           localEngines={localEngines}
           otherPartyProvider={config.them.stt_provider}
-          otherPartyLabel="Them"
+          otherPartyLabel={themName}
           setupIssue={setupIssues.you}
           autoProblem={youAutoProblem}
           languageHint={youProblems.hint}
           // In-person meetings don't transcribe "You": there is nothing to set.
           showLanguage={!inPerson}
-          sideName="You"
+          sideName={youName}
           sharedLanguageLabel={sharedLanguageLabel}
+          disabled={controlsDisabled}
+          meterRow={3}
           onChange={(updates) => updateParty("you", updates)}
         />
         <PartyPanel
-          label="Them"
-          labelSuffix={<span className="text-xs font-semibold uppercase tracking-wide text-purple-400">/&nbsp;Room</span>}
-          description="Remote party (online) or room microphone (in-person)"
+          label={themName}
+          labelSuffix={<span className="text-xs font-semibold uppercase tracking-wide text-purple-400">/&nbsp;{roomName}</span>}
+          description={t("party.themDescription")}
           role="them"
           icon={<Volume2 className="h-4 w-4" />}
           party={config.them}
-          level={deviceLevels[config.them.device_id] ?? 0}
-          peak={devicePeaks[config.them.device_id] ?? 0}
-          allDevices={allDevices}
-          loadingDevices={loadingDevices}
+          level={themLevel({ them: config.them, source: themSource, status: themStatus, devices, apps, levels })}
+          peak={themLevel({ them: config.them, source: themSource, status: themStatus, devices, apps, levels: peaks })}
+          deviceRow={<ThemListenTo them={config.them} devices={devices} loadingDevices={loadingDevices} inPerson={inPerson} disabled={controlsDisabled} />}
           apiKeyStatus={apiKeyStatus}
           activeWhisperModel={activeWhisperModel}
           localEngines={localEngines}
           otherPartyProvider={config.you.stt_provider}
-          otherPartyLabel="You"
+          otherPartyLabel={youName}
           setupIssue={setupIssues.them}
           autoProblem={themAutoProblem}
           languageHint={themProblems.hint}
           showLanguage
           sideName={themLabel}
           sharedLanguageLabel={sharedLanguageLabel}
+          disabled={controlsDisabled}
+          meterRow={4}
           onChange={(updates) => updateParty("them", updates)}
         />
       </div>
 
-      {/* ── Diarization Toggle — only shown when Deepgram or Azure is active ── */}
-      {(["deepgram", "azure_speech"] as STTProviderType[]).some(
-        (p) => config.you.stt_provider === p || config.them.stt_provider === p
-      ) && (
-        <div className="flex items-center justify-between rounded-xl border border-border/20 bg-card/40 px-4 py-3">
-          <div>
-            <p className="text-xs font-medium text-foreground">Speaker Diarization</p>
-            <p className="mt-0.5 text-meta text-muted-foreground/70">
-              Separate speakers in in-person mode (supported by{" "}
-              {[
-                config.you.stt_provider === "deepgram" || config.them.stt_provider === "deepgram" ? "Deepgram" : null,
-                config.you.stt_provider === "azure_speech" || config.them.stt_provider === "azure_speech" ? "Azure" : null,
-              ].filter(Boolean).join(" & ")}
-              )
-            </p>
-          </div>
-          <button
-            onClick={() => setDiarizationEnabled(!diarizationEnabled)}
-            role="switch"
-            aria-checked={diarizationEnabled}
-            aria-label="Toggle speaker diarization"
-            className={`relative h-5 w-9 cursor-pointer rounded-full transition-all duration-200 ${
-              diarizationEnabled ? "bg-primary shadow-[0_0_0_3px_hsl(var(--primary)/0.12)]" : "bg-muted"
-            }`}
-          >
-            <span
-              className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all duration-200 ${
-                diarizationEnabled ? "translate-x-4 scale-105" : "translate-x-0"
-              }`}
-            />
-          </button>
-        </div>
-      )}
+      {/* ── Speakers: one card for Deepgram and this PC alike ── */}
+      <SpeakersCard />
 
-      {/* ── Recording Toggle (full-width row) ── */}
-      <div className="flex items-center justify-between rounded-xl border border-border/20 bg-card/40 px-4 py-3">
-        <div>
-          <p className="text-xs font-medium text-foreground">Record to file</p>
-          <p className="mt-0.5 text-meta text-muted-foreground/70">Save meeting audio as WAV</p>
-        </div>
-        <button
-          onClick={() => handleRecordingToggle(!config.recording_enabled)}
-          role="switch"
-          aria-checked={config.recording_enabled}
-          aria-label="Toggle recording"
-          className={`relative h-5 w-9 cursor-pointer rounded-full transition-all duration-200 ${
-            config.recording_enabled ? "bg-primary shadow-[0_0_0_3px_hsl(var(--primary)/0.12)]" : "bg-muted"
-          }`}
+      {/* ── Recording Toggle ── */}
+      <div className="rounded-xl border border-border/20 bg-card/40 px-4">
+        <SettingRow
+          label={t("record.label")}
+          description={t("record.description")}
+          help={{ body: t("record.help"), defaultValue: t("common:off") }}
         >
-          <span
-            className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all duration-200 ${
-              config.recording_enabled ? "translate-x-4 scale-105" : "translate-x-0"
-            }`}
+          <Switch
+            checked={config.recording_enabled}
+            onChange={(enabled) => void handleRecordingToggle(enabled)}
+            aria-label={t("record.label")}
+            disabled={controlsDisabled}
           />
-        </button>
+        </SettingRow>
       </div>
-
-      {/* ── Which audio "Them" listens to: all of it, or one app (an output device only) ── */}
-      {!config.them.is_input_device && !inPerson && <ThemAudioSourceSettings />}
 
       {/* ── Echo Cancellation — needs the other side's output as the reference ── */}
       {!config.them.is_input_device && (
-        <div className="flex items-center justify-between rounded-xl border border-border/20 bg-card/40 px-4 py-3">
-          <div>
-            <p className="text-xs font-medium text-foreground">Echo cancellation</p>
-            <p className="mt-0.5 text-meta text-muted-foreground/70">
-              Remove the other side's voice that your microphone picks up from the speakers, so it isn't transcribed as you
-            </p>
-          </div>
-          <button
-            onClick={() => setEchoCancellation(!echoCancellation)}
-            role="switch"
-            aria-checked={echoCancellation}
-            aria-label="Toggle echo cancellation"
-            className={`relative h-5 w-9 shrink-0 cursor-pointer rounded-full transition-all duration-200 ${
-              echoCancellation ? "bg-primary shadow-[0_0_0_3px_hsl(var(--primary)/0.12)]" : "bg-muted"
-            }`}
+        <div className="rounded-xl border border-border/20 bg-card/40 px-4">
+          <SettingRow
+            label={t("echo.label")}
+            description={t("echo.description")}
+            help={{ term: "echoCancellation", defaultValue: t("common:on") }}
           >
-            <span
-              className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all duration-200 ${
-                echoCancellation ? "translate-x-4 scale-105" : "translate-x-0"
-              }`}
-            />
-          </button>
+            <Switch checked={echoCancellation} onChange={setEchoCancellation} aria-label={t("echo.label")} />
+          </SettingRow>
         </div>
       )}
 
-      {/* ── Bottom row: Live Monitor | Audio Sessions ── */}
-      <div className="grid grid-cols-2 gap-4">
-
-        {/* Live Audio Monitor */}
-        <div className="flex flex-col rounded-xl border border-border/20 bg-card/40 p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-foreground">Live Monitor</span>
-              <div className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" title="Monitoring all devices" />
-            </div>
-            <button
-              onClick={loadDevices}
-              disabled={loadingDevices}
-              className="cursor-pointer rounded p-0.5 text-muted-foreground/60 transition-colors hover:text-foreground"
-            >
-              <RefreshCw className={`h-3 w-3 ${loadingDevices ? "animate-spin" : ""}`} />
-            </button>
-          </div>
-          <div className="space-y-1.5">
-            {devices.inputs.map((d) => (
-              <DeviceLevelRow
-                key={d.id}
-                name={d.name}
-                icon={<Mic className="h-3 w-3" />}
-                level={deviceLevels[d.id] ?? 0}
-                peak={devicePeaks[d.id] ?? 0}
-                isSelected={d.id === config.you.device_id || d.id === config.them.device_id}
-              />
-            ))}
-            {devices.outputs.map((d) => (
-              <DeviceLevelRow
-                key={d.id}
-                name={d.name}
-                icon={<Volume2 className="h-3 w-3" />}
-                level={deviceLevels[d.id] ?? 0}
-                peak={devicePeaks[d.id] ?? 0}
-                isSelected={d.id === config.you.device_id || d.id === config.them.device_id}
-              />
-            ))}
-          </div>
-          <p className="mt-2 shrink-0 text-meta text-muted-foreground/60">
-            All devices streaming live (~60 fps)
-          </p>
-        </div>
-
-        {/* Right column: Audio Sessions */}
-        <div className="flex flex-col">
-
-          {/* Audio Sessions */}
-          <div className="flex flex-col rounded-xl border border-border/20 bg-card/40 p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <span className="text-xs font-semibold text-foreground">Audio Sessions</span>
-              <button
-                onClick={loadSessions}
-                disabled={loadingSessions}
-                className="cursor-pointer rounded p-0.5 text-muted-foreground/60 transition-colors hover:text-foreground"
-              >
-                <RefreshCw className={`h-3 w-3 ${loadingSessions ? "animate-spin" : ""}`} />
-              </button>
-            </div>
-            {sessions.length === 0 ? (
-              <p className="text-xs text-muted-foreground/70">
-                {loadingSessions ? "Scanning audio sessions..." : "No active audio sessions detected"}
-              </p>
-            ) : (
-              <div className="space-y-1">
-                {sessions.map((s, idx) => {
-                  const matchingDevice = devices.outputs.find((d) => d.name === s.device_name);
-                  const isSelectedDevice = matchingDevice
-                    ? matchingDevice.id === config.them.device_id
-                    : false;
-                  return (
-                    <div
-                      key={`${s.pid}-${s.device_name}-${idx}`}
-                      className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 transition-colors ${
-                        isSelectedDevice ? "bg-primary/5 border border-primary/20" : "hover:bg-accent/30"
-                      }`}
-                    >
-                      <div className={`h-1.5 w-1.5 shrink-0 rounded-full ${s.is_active ? "bg-success" : "bg-muted-foreground/30"}`} />
-                      <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">
-                        {s.display_name}
-                      </span>
-                      <button
-                        onClick={() => {
-                          if (matchingDevice) {
-                            updateParty("them", {
-                              device_id: matchingDevice.id,
-                              is_input_device: false,
-                            });
-                            showToast(`"Them" source set to ${matchingDevice.name}`, "success");
-                          } else {
-                            showToast("Could not find matching output device", "error");
-                          }
-                        }}
-                        disabled={isSelectedDevice}
-                        className={`shrink-0 cursor-pointer rounded px-2 py-0.5 text-meta font-medium transition-all ${
-                          isSelectedDevice
-                            ? "bg-primary/10 text-primary cursor-default"
-                            : "bg-accent text-foreground hover:bg-primary/10 hover:text-primary"
-                        }`}
-                      >
-                        {isSelectedDevice ? "Active" : "Use"}
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
+      {/* ── Levels: every device and app, live, and which side uses it ── */}
+      <AudioLevelsBox
+        devices={devices}
+        loadingDevices={loadingDevices}
+        onRefresh={loadDevices}
+        config={config}
+        source={themSource}
+        status={themStatus}
+        apps={apps}
+        appsLoaded={appsLoaded}
+        appsReady={perApp.ready && perApp.supported}
+        appsReason={perApp.ready && !perApp.supported ? (perApp.reason ?? t("listen.needsWindows11Short")) : null}
+        levels={levels}
+        peaks={peaks}
+        inPerson={inPerson}
+        disabled={controlsDisabled}
+        youName={youName}
+        themName={themLabel}
+        onYou={(kind, id) => {
+          // The device it is on already (a saved "default" included): nothing changes, nothing restarts.
+          if (isSideDevice(config.you, kind, id, devices)) return;
+          updateParty("you", { device_id: id, is_input_device: kind === "in" });
+        }}
+        onThemDevice={(kind, id) => changeThemDevice(kind, id, devices)}
+        onThemApp={(app) => changeListenTo("app", { app: { mode: "app", exe: app.exe, name: app.name } })}
+      />
 
       {/* ── Info Callout ── */}
       <div className="flex items-start gap-3 rounded-xl border border-border/20 bg-card/40 px-4 py-3">
-        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground/60" />
+        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground/60" aria-hidden="true" />
         <p className="text-xs text-muted-foreground/70">
-          <span className="font-medium text-foreground">Dual-purpose audio:</span>{" "}
-          In <span className="text-sky-400 font-medium">online meetings</span>, "You" captures your mic and "Them" captures remote audio via system loopback.
-          In <span className="text-purple-400 font-medium">in-person meetings</span>, both sources share the room microphone and speaker diarization separates voices.
+          <span className="font-medium text-foreground">{t("callout.title")}</span> {t("callout.body")}
         </p>
       </div>
     </div>
@@ -734,8 +590,7 @@ function PartyPanel({
   party,
   level,
   peak,
-  allDevices,
-  loadingDevices,
+  deviceRow,
   apiKeyStatus,
   activeWhisperModel,
   localEngines,
@@ -747,6 +602,8 @@ function PartyPanel({
   showLanguage,
   sideName,
   sharedLanguageLabel,
+  disabled = false,
+  meterRow,
   onChange,
 }: {
   label: string;
@@ -758,8 +615,8 @@ function PartyPanel({
   party: PartyAudioConfig;
   level: number;
   peak: number;
-  allDevices: { device: AudioDevice; group: string }[];
-  loadingDevices: boolean;
+  /** The control for this side's source: a device list for You, "Listen to" for Them. */
+  deviceRow: React.ReactNode;
   apiKeyStatus: Record<string, boolean>;
   activeWhisperModel: string | null;
   localEngines: LocalSTTEngineInfo[];
@@ -777,22 +634,19 @@ function PartyPanel({
   sideName: string;
   /** The shared transcription language's name, which the "Default" option stands for. */
   sharedLanguageLabel: string;
+  /** The saved config is not read yet: nothing here may be changed. */
+  disabled?: boolean;
+  /** The row the level bar sits in: 3 under a single source control (You), 4 under two (Them). */
+  meterRow: 3 | 4;
   onChange: (updates: Partial<PartyAudioConfig>) => void;
 }) {
+  const t = useT("audio");
   const c = PARTY_CONFIG[role];
-  const inputDevices = allDevices.filter((d) => d.group === "Microphones");
-  const outputDevices = allDevices.filter((d) => d.group === "Speakers / Output");
 
-  // Amplify then sqrt for perceptual sensitivity — 2.5× gain makes typical peaks fill the bar
-  const amplified = Math.min(level * 2.5, 1);
-  const scaledLv = Math.sqrt(amplified);
-  const isActive = level > 0.005;
+  // The same fill as the Levels box (amplified, then a square root).
+  const scaledLv = meterFill(level);
+  const isActive = isSound(level);
   const barWidth = isActive ? Math.min(100, Math.round(scaledLv * 100)) : 0;
-
-  function handleDeviceChange(value: string) {
-    const [isInput, deviceId]: [boolean, string] = JSON.parse(value);
-    onChange({ device_id: deviceId, is_input_device: isInput });
-  }
 
   function handleProviderChange(newProvider: STTProviderType) {
     const updates: Partial<PartyAudioConfig> = { stt_provider: newProvider };
@@ -822,11 +676,16 @@ function PartyPanel({
     onChange(updates);
   }
 
-  return (
-    <div className={`flex flex-col rounded-xl border bg-card/40 ${c.border}`}>
+  const languageOptions: SelectOption[] = [
+    { value: SAME_AS_SHARED_LANGUAGE, label: t("language.defaultOption", { language: sharedLanguageLabel }) },
+    ...sttLanguageOptions(),
+  ];
 
-      {/* ── Header ── */}
-      <div className={`flex items-center gap-3 rounded-t-xl bg-gradient-to-r ${c.headerGrad} to-transparent border-b border-border/20 px-4 py-3`}>
+  return (
+    <div className={`mb-4 grid grid-rows-subgrid row-span-7 rounded-xl border bg-card/40 pb-3 ${c.border}`}>
+
+      {/* ── Header (row 1) ── */}
+      <div style={{ gridRow: 1 }} className={`flex items-center gap-3 rounded-t-xl bg-gradient-to-r ${c.headerGrad} to-transparent border-b border-border/20 px-4 py-3`}>
         <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${c.iconBg}`}>
           <span className={c.iconColor}>{icon}</span>
         </div>
@@ -835,11 +694,7 @@ function PartyPanel({
             <p className={`text-xs font-semibold uppercase tracking-wide ${c.iconColor}`}>{label}</p>
             {labelSuffix}
           </div>
-          {description ? (
-            <p className="mt-0.5 text-meta text-muted-foreground/60">{description}</p>
-          ) : (
-            <p className="mt-0.5 text-meta text-muted-foreground/60">Audio source & recognition</p>
-          )}
+          <p className="mt-0.5 text-meta text-muted-foreground/60">{description ?? t("party.defaultDescription")}</p>
           {badge && (
             <span className="mt-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-medium bg-sky-500/10 text-sky-400 border border-sky-500/20">
               {badge}
@@ -847,128 +702,112 @@ function PartyPanel({
           )}
         </div>
         {/* Live activity indicator */}
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5" aria-hidden="true">
           <span className="relative flex h-2 w-2">
             {isActive && (
               <span className={`absolute inline-flex h-full w-full animate-pulse rounded-full ${c.ping} opacity-40`} />
             )}
             <span className={`relative inline-flex h-2 w-2 rounded-full transition-colors duration-150 ${isActive ? c.dot : "bg-muted-foreground/20"}`} />
           </span>
-          <span className="w-7 text-right text-meta tabular-nums font-medium text-muted-foreground/60">
+          <span data-testid={`party-level-${role}`} className="w-7 text-right text-meta tabular-nums font-medium text-muted-foreground/60">
             {barWidth}%
           </span>
         </div>
       </div>
 
-      {/* ── Body ── */}
-      <div className="flex flex-col gap-4 p-4">
+      {/* The source: rows 2 and 3 (You has one control, Them has two) */}
+      {deviceRow}
 
-        {/* Source device */}
-        <div>
-          <label className="mb-1.5 block text-meta font-semibold uppercase tracking-wider text-muted-foreground/60">
-            Source
-          </label>
-          <select
-            value={JSON.stringify([party.is_input_device, party.device_id])}
-            onChange={(e) => handleDeviceChange(e.target.value)}
-            disabled={loadingDevices}
-            className="w-full cursor-pointer rounded-lg border border-border/40 bg-background/60 px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20"
-          >
-            <option value={JSON.stringify([role === "you", "default"])}>
-              {loadingDevices ? "Loading..." : "Default"}
-            </option>
-            {inputDevices.length > 0 && (
-              <optgroup label="Microphones">
-                {inputDevices.map((d) => (
-                  <option key={d.device.id} value={JSON.stringify([d.device.is_input, d.device.id])}>
-                    {d.device.name}{d.device.is_default ? " (Default)" : ""}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            {outputDevices.length > 0 && (
-              <optgroup label="Speakers / Output">
-                {outputDevices.map((d) => (
-                  <option key={d.device.id} value={JSON.stringify([d.device.is_input, d.device.id])}>
-                    {d.device.name}{d.device.is_default ? " (Default)" : ""}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-          </select>
-        </div>
-
-        {/* Level bar — gradient zones */}
-        <div className="relative h-3 overflow-hidden rounded-full bg-muted/20">
+      {/* Level bar, gradient zones: right under this side's own source */}
+      <Cell row={meterRow} className="pt-1">
+        <div className="relative h-3 overflow-hidden rounded-full bg-muted/20" aria-hidden="true">
           <div
             className="absolute inset-y-0 left-0 rounded-full audio-level-gradient audio-bar-spring"
             style={{ width: `${scaledLv * 100}%` }}
           />
-          {peak > 0.005 && (
+          {isSound(peak) && (
             <div
               className="absolute inset-y-0 w-[2px] rounded-full bg-foreground/50 transition-all duration-150"
-              style={{ left: `${Math.sqrt(Math.min(peak * 2.5, 1)) * 100}%` }}
+              style={{ left: `${meterFill(peak) * 100}%` }}
             />
           )}
         </div>
+      </Cell>
 
-        {/* STT Provider */}
-        <div>
-          <label className="mb-1.5 block text-meta font-semibold uppercase tracking-wider text-muted-foreground/60">
-            Speech to Text
-          </label>
+      {/* STT Provider (row 5) */}
+      <Cell row={5}>
+        <SettingRow label={t("party.stt")} layout="stacked" help={{ term: "stt", defaultValue: undefined }}>
           <ProviderSelect
-            ariaLabel={`${sideName} speech-to-text provider`}
+            ariaLabel={t("party.sttLabel", { side: sideName })}
             value={party.stt_provider}
             isInput={party.is_input_device}
             apiKeyStatus={apiKeyStatus}
             localEngines={localEngines}
             otherPartyProvider={otherPartyProvider}
             otherPartyLabel={otherPartyLabel}
+            disabled={disabled}
             onChange={handleProviderChange}
           />
-        </div>
+        </SettingRow>
+      </Cell>
+
+      {/* Language for this side alone; empty follows the shared transcription language (row 6) */}
+      <Cell row={6}>
+        {showLanguage && (
+          <SettingRow
+            label={t("party.language")}
+            layout="stacked"
+            help={{ body: t("party.languageHelp"), defaultValue: t("party.languageDefault") }}
+          >
+            <Select
+              label={t("party.languageLabel", { side: sideName })}
+              value={party.language ?? SAME_AS_SHARED_LANGUAGE}
+              onChange={(value) => onChange({ language: value || undefined })}
+              disabled={disabled}
+              options={languageOptions}
+              className="w-full"
+            />
+          </SettingRow>
+        )}
+      </Cell>
+
+      {/* Notes and warnings about this side (row 7) */}
+      <Cell row={7} className="flex flex-col gap-2 pt-1">
+        {party.stt_provider === "gigaam" && (
+          <SettingRow
+            label={t("party.gigaamInterval")}
+            layout="stacked"
+            help={{ body: t("party.gigaamIntervalHelp"), defaultValue: t("party.gigaamIntervalDefault") }}
+          >
+            <Select
+              label={t("party.gigaamIntervalLabel", { side: sideName })}
+              value={String(party.gigaam_context_ms ?? 160)}
+              onChange={(value) => onChange({ gigaam_context_ms: Number(value) as 160 | 320 | 640 })}
+              disabled={disabled}
+              options={[
+                { value: "160", label: t("party.gigaamInterval160") },
+                { value: "320", label: t("party.gigaamInterval320") },
+                { value: "640", label: t("party.gigaamInterval640") },
+              ]}
+              className="w-full"
+            />
+          </SettingRow>
+        )}
 
         {party.stt_provider === "whisper_cpp" && (
           <p data-testid={`whisper-live-note-${role}`} className="text-meta leading-relaxed text-muted-foreground/70">
-            {WHISPER_LIVE_NOTE}
+            {whisperLiveNote()}
           </p>
         )}
 
         {setupIssue && (
           <div role="alert" className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2">
-            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" aria-hidden="true" />
             <p className="text-meta leading-relaxed text-amber-200/80">
-              <span className="font-semibold text-amber-400">{STT_SETUP_SHORT}.</span>{" "}
-              {setupIssue.short}. {STT_SETUP_BLOCK_MESSAGE}
-              {setupIssue.reason === "model" ? " (STT Providers)." : "."}
+              <span className="font-semibold text-amber-400">{sttSetupShort()}.</span>{" "}
+              {setupIssue.short}. {sttSetupBlockMessage()}
+              {setupIssue.reason === "model" ? ` ${t("party.sttProvidersTab")}` : "."}
             </p>
-          </div>
-        )}
-
-        {/* Language for this side alone; empty follows the shared transcription language */}
-        {showLanguage && (
-          <div>
-            <label
-              htmlFor={`party-language-${role}`}
-              className="mb-1.5 block text-meta font-semibold uppercase tracking-wider text-muted-foreground/60"
-            >
-              Language
-            </label>
-            <select
-              id={`party-language-${role}`}
-              aria-label={`${sideName} language`}
-              value={party.language ?? SAME_AS_SHARED_LANGUAGE}
-              onChange={(e) => onChange({ language: e.target.value || undefined })}
-              className="w-full cursor-pointer rounded-lg border border-border/40 bg-background/60 px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20"
-            >
-              <option value={SAME_AS_SHARED_LANGUAGE}>Default: {sharedLanguageLabel}</option>
-              {STT_LANGUAGES.map((lang) => (
-                <option key={lang.value} value={lang.value}>
-                  {lang.label}
-                </option>
-              ))}
-            </select>
           </div>
         )}
 
@@ -976,7 +815,7 @@ function PartyPanel({
         {languageHint && (
           languageHint.tone === "warning" ? (
             <div role="alert" className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2">
-              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" aria-hidden="true" />
               <p className="text-meta leading-relaxed text-amber-200/80">{languageHint.text}</p>
             </div>
           ) : (
@@ -987,7 +826,7 @@ function PartyPanel({
         {/* Auto-detect can't work with this side's provider or model */}
         {autoProblem && (
           <div role="alert" className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2">
-            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" aria-hidden="true" />
             <p className="text-meta leading-relaxed text-amber-200/80">{autoProblem}</p>
           </div>
         )}
@@ -997,16 +836,14 @@ function PartyPanel({
           party.is_input_device &&
           party.device_id !== "default" && (
           <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2">
-            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" aria-hidden="true" />
             <p className="text-meta leading-relaxed text-amber-200/80">
-              <span className="font-semibold text-amber-400">Device override active.</span>{" "}
-              {party.stt_provider === "web_speech" ? "Web Speech" : "Windows Speech"} always
-              uses the system default mic. During meetings, your system default will be
-              temporarily switched to the selected device and restored when the meeting ends.
+              <span className="font-semibold text-amber-400">{t("party.overrideTitle")}</span>{" "}
+              {t("party.overrideBody", { engine: party.stt_provider === "web_speech" ? "Web Speech" : "Windows Speech" })}
             </p>
           </div>
         )}
-      </div>
+      </Cell>
     </div>
   );
 }
@@ -1021,6 +858,7 @@ function ProviderSelect({
   localEngines,
   otherPartyProvider,
   otherPartyLabel,
+  disabled = false,
   onChange,
 }: {
   ariaLabel: string;
@@ -1030,8 +868,10 @@ function ProviderSelect({
   localEngines: LocalSTTEngineInfo[];
   otherPartyProvider: STTProviderType | null;
   otherPartyLabel: string;
+  disabled?: boolean;
   onChange: (val: STTProviderType) => void;
 }) {
+  const t = useT("audio");
   const [open, setOpen] = useState(false);
   const [stealTarget, setStealTarget] = useState<STTProviderType | null>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -1095,7 +935,7 @@ function ProviderSelect({
 
     const fallback = findExclusiveFallback();
     if (!fallback) {
-      showToast("No fallback STT engine available. Configure an API key or download a local model first.", "error");
+      showToast(t("provider.noFallback"), "error");
       setStealTarget(null);
       return;
     }
@@ -1116,7 +956,12 @@ function ProviderSelect({
     const stealLabel = STT_OPTIONS.find(o => o.value === stealTarget)?.label ?? stealTarget;
     const fallbackLabel = STT_OPTIONS.find(o => o.value === fallback)?.label ?? fallback;
     showToast(
-      `${stealLabel} moved to ${thisRole === "you" ? "You" : "Them"}. ${otherRole === "you" ? "You" : "Them"} fell back to ${fallbackLabel}.`,
+      t("provider.moved", {
+        engine: stealLabel,
+        side: thisRole === "you" ? t("party.you") : t("party.them"),
+        other: otherRole === "you" ? t("party.you") : t("party.them"),
+        fallback: fallbackLabel,
+      }),
       "info"
     );
 
@@ -1141,18 +986,19 @@ function ProviderSelect({
       <button
         type="button"
         aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        disabled={disabled}
         onClick={() => setOpen(!open)}
-        className={`flex w-full cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-colors ${
+        className={`flex w-full cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-colors disabled:cursor-default disabled:opacity-50 ${
           open
             ? "border-primary bg-background ring-1 ring-primary/20"
             : "border-border/50 bg-background hover:border-border"
         }`}
       >
-        <span className="shrink-0 text-muted-foreground">{current?.icon}</span>
-        <span className="flex-1 truncate text-left font-medium">
-          {current?.label ?? value}
-        </span>
-        <ChevronDown className={`h-3 w-3 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
+        <span className="shrink-0 text-muted-foreground" aria-hidden="true">{current?.icon}</span>
+        <TruncatedText text={current?.label ?? value} className="flex-1 text-left font-medium" />
+        <ChevronDown className={`h-3 w-3 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
 
       {open && (
@@ -1162,7 +1008,7 @@ function ProviderSelect({
               <div className="flex items-center gap-1.5 border-b border-border/20 bg-muted/30 px-3 py-1.5">
                 <GroupIcon id={group.id} />
                 <span className="text-meta font-semibold uppercase tracking-wider text-muted-foreground">
-                  {group.menuLabel}
+                  {sttGroupMenuLabel(group.id)}
                 </span>
               </div>
               {group.options.map((opt) => {
@@ -1185,17 +1031,17 @@ function ProviderSelect({
                       value === opt.value ? "bg-primary/5 text-primary" : "text-foreground"
                     }`}
                   >
-                    <span className={`shrink-0 ${value === opt.value ? "text-primary" : groupColor(group.id)}`}>
+                    <span className={`shrink-0 ${value === opt.value ? "text-primary" : groupColor(group.id)}`} aria-hidden="true">
                       {opt.icon}
                     </span>
                     <span className="flex-1 text-left">
                       {opt.label}
                       {locked && (
-                        <span className="block text-meta text-muted-foreground/50">In use by {otherPartyLabel}</span>
+                        <span className="block text-meta text-muted-foreground/50">{t("provider.inUse", { side: otherPartyLabel })}</span>
                       )}
                     </span>
                     {value === opt.value && !locked && (
-                      <CheckCircle className="h-3 w-3 shrink-0 text-primary" />
+                      <CheckCircle className="h-3 w-3 shrink-0 text-primary" aria-hidden="true" />
                     )}
                   </button>
                 );
@@ -1204,9 +1050,7 @@ function ProviderSelect({
           ))}
 
           {!hasAny && (
-            <p className="px-3 py-3 text-meta text-muted-foreground">
-              No providers ready — configure in STT Keys tab
-            </p>
+            <p className="px-3 py-3 text-meta text-muted-foreground">{t("provider.none")}</p>
           )}
 
           {stealTarget && (
@@ -1215,14 +1059,12 @@ function ProviderSelect({
                 <span className="font-semibold text-amber-400">
                   {STT_OPTIONS.find(o => o.value === stealTarget)?.label}
                 </span>{" "}
-                can only run on one source at a time. Switch to this party?
-                The other party will fall back to{" "}
-                <span className="font-medium">
-                  {(() => {
+                {t("provider.stealPrompt", {
+                  fallback: (() => {
                     const fb = findExclusiveFallback();
-                    return fb ? (STT_OPTIONS.find(o => o.value === fb)?.label ?? fb) : "no available engine";
-                  })()}
-                </span>.
+                    return fb ? (STT_OPTIONS.find(o => o.value === fb)?.label ?? fb) : t("provider.noEngine");
+                  })(),
+                })}
               </p>
               <div className="flex gap-2">
                 <button
@@ -1230,63 +1072,20 @@ function ProviderSelect({
                   onClick={handleStealConfirm}
                   className="rounded-lg bg-amber-500/20 border border-amber-500/30 px-3 py-1 text-meta font-semibold text-amber-400 hover:bg-amber-500/30 cursor-pointer"
                 >
-                  Switch
+                  {t("provider.switch")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setStealTarget(null)}
                   className="rounded-lg bg-muted/30 px-3 py-1 text-meta font-medium text-muted-foreground hover:bg-muted/50 cursor-pointer"
                 >
-                  Cancel
+                  {t("provider.cancel")}
                 </button>
               </div>
             </div>
           )}
         </div>
       )}
-    </div>
-  );
-}
-
-// ── Device Level Row ──
-
-function DeviceLevelRow({
-  name,
-  icon,
-  level,
-  peak,
-  isSelected,
-}: {
-  name: string;
-  icon: React.ReactNode;
-  level: number;
-  peak: number;
-  isSelected?: boolean;
-}) {
-  const amplified = Math.min(Math.max(level, 0) * 2.5, 1);
-  const scaled = Math.sqrt(amplified);
-
-  return (
-    <div className="flex items-center gap-2">
-      <span className={isSelected ? "text-primary" : "text-muted-foreground/60"}>{icon}</span>
-      <span className={`w-28 truncate text-meta ${isSelected ? "font-medium text-foreground" : "text-muted-foreground/60"}`}>
-        {name}
-      </span>
-      <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-muted/20">
-        <div
-          className="absolute inset-y-0 left-0 rounded-full audio-level-gradient audio-bar-spring"
-          style={{ width: `${scaled * 100}%` }}
-        />
-        {peak > 0.005 && (
-          <div
-            className="absolute inset-y-0 w-[2px] rounded-full bg-foreground/30 transition-all duration-150"
-            style={{ left: `${Math.sqrt(Math.min(peak * 2.5, 1)) * 100}%` }}
-          />
-        )}
-      </div>
-      <span className="w-7 text-right text-meta tabular-nums text-muted-foreground/70">
-        {level > 0.005 ? `${Math.round(scaled * 100)}%` : "\u2014"}
-      </span>
     </div>
   );
 }

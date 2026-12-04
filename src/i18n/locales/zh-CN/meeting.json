@@ -1,0 +1,281 @@
+{
+  "container": {
+    "loading": "正在加载会议数据…",
+    "notFound": "未找到会议",
+    "demoNotFound": "未找到演示会议",
+    "loadFailed": "无法加载会议",
+    "goBack": "返回",
+    "removedByCleanup": "这场会议已被你在设置中设定的清理规则移除",
+    "speakerSaveFailed": "无法保存说话人名称",
+    "noTranscriptToAsk": "这场会议没有可供提问的转录文本",
+    "regenerate": {
+      "title": "重新生成摘要？",
+      "body": "你已切换到“{{label}}”。当前的摘要是根据你之前的转录文本写的。",
+      "confirm": "重新生成摘要",
+      "cancel": "暂不"
+    },
+    "privateAsk": {
+      "cancel": "取消",
+      "ai": {
+        "title": "把这个私密会议发送给 AI 吗？",
+        "body": "此会议不让 AI 使用。继续的话，它的文本只会这一次发送给 {{service}}。会议仍为私密。",
+        "confirm": "仅发送这一次"
+      },
+      "translate": {
+        "title": "翻译这个私密会议吗？",
+        "body": "此会议不让 AI 使用。继续的话，它的文本会发送给 {{service}} 进行翻译。会议仍为私密。",
+        "confirm": "翻译"
+      },
+      "speech": {
+        "title": "把这段私密录音发送到云服务吗？",
+        "body": "此会议不让 AI 使用。继续的话，它的录音会上传到 {{service}}，转成文字。会议仍为私密。",
+        "confirm": "上传并转录"
+      },
+      "export": {
+        "title": "把这个私密会议保存到 AI 能读取的位置吗？",
+        "body": "此会议不让 AI 使用，但你要把它保存到资料库文件夹“{{service}}”，你的 AI 聊天会读取该文件夹。文件中的任何内容都可能被发送给 AI 模型。",
+        "confirm": "保存到这里"
+      }
+    }
+  },
+  "units": {
+    "ms": "{{ms}}ms",
+    "perMinute": "{{value}}/分钟"
+  },
+  "header": {
+    "back": "返回",
+    "saveTitle": "保存标题",
+    "cancelEditing": "取消编辑",
+    "segments_other": "{{count}} 段",
+    "inProgress": "进行中",
+    "keep": "保留",
+    "kept": "已保留",
+    "keepFailed": "无法保留这场会议。请重试。",
+    "unpinFailed": "无法取消固定这场会议。请重试。",
+    "stats": {
+      "duration": "时长",
+      "words": "字数",
+      "pace": "语速",
+      "you": "你",
+      "them": "对方",
+      "ai": "AI",
+      "latency": "延迟"
+    },
+    "aiPrivate": "不让 AI 使用",
+    "aiPrivateHelp": "绝不会自动发送给 AI。如果你发起需要 AI 的操作，NexQ 会先询问。这包括就会议提问、生成摘要、提取行动项、书签和记忆建议、更新笔记，以及用云服务翻译它或转录它的录音。把它保存到 AI 聊天会读取的资料库文件夹时也会先询问。工作区聊天、自动摘要、自动记忆建议和其他 AI 应用绝不会使用它。你仍可在此电脑上搜索它。",
+    "aiPrivateFailed": "无法更改“不让 AI 使用”：{{error}}",
+    "aiPrivateLiveTip": "会议结束后，你可以让它不被 AI 使用。"
+  },
+  "tabs": {
+    "sections": "会议分区",
+    "transcript": "转录文本",
+    "summary": "摘要",
+    "notes": "笔记",
+    "ask": "提问",
+    "aiLog": "AI 日志",
+    "speakers": "说话人",
+    "actions": "行动项",
+    "bookmarks": "书签",
+    "aiActions": "AI 操作",
+    "ai": "AI",
+    "menu": {
+      "writingSummary": "正在撰写摘要",
+      "regenerateSummary": "重新生成摘要",
+      "generateSummary": "生成摘要",
+      "findingActions": "正在查找行动项",
+      "extractActions": "提取行动项",
+      "findingBookmarks": "正在查找书签",
+      "suggestBookmarks": "建议书签",
+      "help": {
+        "summary": "用你的 AI 模型为这场会议生成摘要。转录文本会发送给该模型。",
+        "actions": "用你的 AI 模型找出这场会议中的行动项。转录文本会发送给该模型。",
+        "bookmarks": "用你的 AI 模型为这场会议的关键时刻建议书签。转录文本会发送给该模型。"
+      }
+    }
+  },
+  "export": {
+    "button": "导出",
+    "meeting": "导出会议",
+    "options": "导出选项",
+    "exportAs": "导出为",
+    "formattedFor": "按{{scenario}}的格式排版",
+    "formats": {
+      "markdown": {
+        "label": "Markdown",
+        "description": "完整转录文本 + 摘要"
+      },
+      "srt": {
+        "label": "SRT 字幕",
+        "description": "带时间的字幕文件"
+      },
+      "vtt": {
+        "label": "WebVTT 字幕",
+        "description": "适用于网页播放器的带时间字幕"
+      },
+      "json": {
+        "label": "JSON",
+        "description": "结构化数据导出"
+      }
+    },
+    "scenarioFormats": {
+      "studyNotes": "学习笔记",
+      "meetingMinutes": "会议纪要"
+    }
+  },
+  "summary": {
+    "generating": "正在生成摘要…",
+    "cancel": "取消",
+    "regenerate": "重新生成摘要",
+    "aiGenerated": "AI 生成",
+    "copy": "复制",
+    "export": "导出",
+    "none": "还没有摘要",
+    "noneHint": "NexQ 会用你的 AI 模型根据转录文本生成摘要",
+    "generate": "生成摘要",
+    "copied": "已复制到剪贴板",
+    "copyFailed": "无法复制到剪贴板",
+    "summarize": "生成摘要",
+    "tryAgain": "重试",
+    "autoFailed": "无法生成摘要：{{reason}}"
+  },
+  "notes": {
+    "title": "笔记",
+    "copyAsMarkdown": "复制为 Markdown",
+    "copied": "笔记已复制",
+    "saveAsFile": "另存为文件",
+    "fileName": "{{title}} 笔记",
+    "fileNameFallback": "会议",
+    "markdownFilter": "Markdown",
+    "state": "笔记状态",
+    "updating": "正在更新",
+    "update": "更新笔记",
+    "keepGoing": "继续",
+    "notUpdated": "未更新",
+    "failed": "没有成功",
+    "loading": "正在加载笔记",
+    "nothingTitle": "没有可记录的内容",
+    "noneTitle": "这场会议没有笔记",
+    "noneBody": "在会议窗口中开启实时笔记后，笔记会保存在这里，可供编辑和导出。"
+  },
+  "ask": {
+    "placeholder": "询问有关这场会议的问题…",
+    "label": "询问有关这场会议的问题",
+    "stopAnswer": "停止回答",
+    "stop": "停止",
+    "send": "发送问题",
+    "waitForTask": "请等待当前 AI 任务完成",
+    "hint": "按 Enter 发送 · Shift+Enter 换行",
+    "emptyTitle": "可以问任何关于这场会议的问题",
+    "emptyBody": "问题和回答会随会议一起保存。",
+    "suggestions": {
+      "decided": "做了什么决定？",
+      "openQuestions": "还有哪些未解决的问题？",
+      "whoDoesWhat": "谁同意做什么？"
+    },
+    "loading": "正在加载对话…",
+    "loadError": "无法加载之前的提问：{{error}}",
+    "loadingSources": "正在加载你的来源…",
+    "thinking": "思考中…",
+    "stopped": "已停止 · 未保存",
+    "session": {
+      "starting": "会话正在启动…",
+      "ready": "就绪",
+      "error": "会话不可用"
+    }
+  },
+  "aiLog": {
+    "none": "没有 AI 交互",
+    "askThisMeeting": "询问这场会议"
+  },
+  "bookmarks": {
+    "none": "还没有书签",
+    "noneHint": "你可以在“转录文本”选项卡中添加书签",
+    "analyzing": "正在分析…",
+    "suggestAll": "建议书签",
+    "suggest": "建议",
+    "count_other": "{{count}} 个书签",
+    "aiSuggestions": "AI 建议",
+    "acceptAll": "全部接受",
+    "accept": "接受建议",
+    "dismiss": "忽略建议",
+    "goTo": "转到转录文本中的这个时刻",
+    "notePlaceholder": "添加备注…",
+    "clickToEdit": "点击以编辑备注",
+    "noNote": "没有备注。点击以添加",
+    "editNote": "编辑备注",
+    "delete": "删除书签",
+    "updateFailed": "无法更新书签备注",
+    "deleteFailed": "无法删除书签"
+  },
+  "actions": {
+    "doubleClickEdit": "双击以编辑",
+    "seek": "跳转到这个时刻",
+    "edit": "编辑",
+    "delete": "删除",
+    "saveEdit": "保存编辑",
+    "cancelEdit": "取消编辑",
+    "markIncomplete": "标记为未完成",
+    "markComplete": "标记为已完成",
+    "saveFailed": "无法保存编辑",
+    "deleteFailed": "无法删除",
+    "reorderFailed": "无法重新排序",
+    "copiedToast": "行动项已复制到剪贴板",
+    "exportHeading": "# 行动项：{{title}}",
+    "confirmReplace_other": "这将替换现有的 {{count}} 个行动项。要继续吗？",
+    "replaceTitle": "替换行动项？",
+    "replaceConfirm": "替换",
+    "analyzing": "正在分析转录文本…",
+    "extractingHint": "正在提取行动项、任务分配和后续事项",
+    "cancel": "取消",
+    "tryAgain": "重试",
+    "completed": "已完成 {{done}}/{{total}}",
+    "copy": "复制",
+    "copyTip": "将行动项复制到剪贴板",
+    "reextract": "重新提取",
+    "reextractTip": "重新提取行动项",
+    "emptyTitle": "提取行动项",
+    "emptyBody": "AI 会分析完整的转录文本，找出行动项、任务分配和后续事项",
+    "extractTip": {
+      "noTranscript": "没有转录文本",
+      "configureLlm": "配置 LLM",
+      "waitForAi": "请等待 AI",
+      "ready": "提取行动项"
+    }
+  },
+  "translations": {
+    "title": "翻译",
+    "coverage": "{{done}} / {{total}}",
+    "inline": "行内",
+    "hover": "悬停",
+    "retranslate": "重新翻译 {{n}} 个不一致项",
+    "hide": "隐藏翻译",
+    "show": "显示翻译"
+  },
+  "help": {
+    "export": "把这场会议保存为 Markdown、字幕或 JSON 文件。",
+    "regenerateSummary": "根据转录文本重新撰写摘要。它会替换你当前的摘要。",
+    "generateSummary": "用你的 AI 模型撰写这场会议的摘要。",
+    "aiActions": "撰写摘要、查找行动项或建议书签，全部基于转录文本。",
+    "ask": "把你关于这场会议的问题发给你的 AI 模型。回答会随会议一起保存。",
+    "stop": "停止回答。到目前为止写出的内容不会保存。",
+    "bookmarkSuggest": "请你的 AI 模型挑出值得标记的时刻。保留哪些由你决定。",
+    "bookmarkAccept": "把这个时刻添加到你的书签。",
+    "bookmarkDismiss": "移除这条建议。不会添加任何内容。",
+    "bookmarkDelete": "移除这个书签。转录文本中的这一行会保留。",
+    "tryAgainSummary": "根据转录文本重新生成摘要。不会自动重试。"
+  },
+  "speakersTab": {
+    "saveName": "保存名称",
+    "cancel": "取消",
+    "rename": "重命名 {{name}}",
+    "originally": "原为 {{id}}",
+    "talkTime": "说话时长 {{time}}",
+    "segments_other": "{{formatted}} 段",
+    "words_other": "{{formatted}} 字",
+    "microphone": "麦克风",
+    "systemAudio": "系统音频",
+    "emptyTitle": "没有说话人数据",
+    "emptyBody": "使用说话人分离的会议结束后，会显示说话人数据",
+    "header_other": "{{count}} 位说话人"
+  }
+}

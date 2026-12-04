@@ -7,6 +7,7 @@
  * passed through `sanitizeDoc`, which keeps only what the schema allows.
  */
 import type { NoteBlock } from "../follow";
+import i18n from "../../i18n";
 
 export const COLOR_NAMES = ["blue", "green", "amber", "red", "violet", "quiet"] as const;
 export type TpColorName = (typeof COLOR_NAMES)[number];
@@ -14,22 +15,6 @@ export type TpColorName = (typeof COLOR_NAMES)[number];
 /** Normal size has no mark. */
 export const SIZE_STEPS = ["small", "large", "xlarge"] as const;
 export type TpSizeStep = (typeof SIZE_STEPS)[number];
-
-export const COLOR_LABELS: Record<TpColorName, string> = {
-  blue: "Blue",
-  green: "Green",
-  amber: "Amber",
-  red: "Red",
-  violet: "Violet",
-  quiet: "Quiet",
-};
-
-export const SIZE_LABELS: Record<TpSizeStep | "normal", string> = {
-  small: "Small",
-  normal: "Normal",
-  large: "Large",
-  xlarge: "Extra large",
-};
 
 export type TpMark =
   | { type: "bold" }
@@ -326,12 +311,12 @@ export const DEFAULT_WPM = 140;
 /** "45 s", "3 min", "1 h 5 min". Under half a second of speech reads "0 s". */
 export function speakingTime(words: number, wpm = DEFAULT_WPM): string {
   const seconds = Math.round((words / Math.max(20, wpm)) * 60);
-  if (seconds < 60) return `${seconds} s`;
+  if (seconds < 60) return i18n.t("talkingPoints:time.seconds", { n: seconds });
   const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 60) return i18n.t("talkingPoints:time.minutes", { n: minutes });
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return m ? `${h} h ${m} min` : `${h} h`;
+  return m ? i18n.t("talkingPoints:time.hoursMinutes", { h, m }) : i18n.t("talkingPoints:time.hours", { h });
 }
 
 export function cleanTitle(title: string, fallback = "Untitled note"): string {

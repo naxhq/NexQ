@@ -1,0 +1,166 @@
+{
+  "banner": {
+    "active": "Active: {{provider}} · {{language}}",
+    "usedFor": "This provider will be used for transcript translation",
+    "connected": "Connected"
+  },
+  "provider": {
+    "title": "Translation provider",
+    "local": {
+      "title": "Local & Offline",
+      "tag": "Free · No API Key · Private",
+      "help": "These translate on this PC, so your transcript text never leaves it. Pick one, then use Make Active."
+    },
+    "cloud": {
+      "title": "Cloud Providers",
+      "tag": "Requires API Key",
+      "help": "These send your transcript text to the company named so it can translate. You need your own API key, and their free tier has a monthly limit."
+    },
+    "activeDot": "Active provider, {{status}}",
+    "opusMt": {
+      "help": "Translates on this PC with small downloadable models, one per language pair. Free and private, but you download a model for each pair you need.",
+      "offlinePrivate": "Fully offline · Private",
+      "withCounts": "{{models}} models · {{languages}} langs · Fully offline · Private"
+    },
+    "llm": {
+      "label": "LLM Translation",
+      "description": "Uses your active LLM provider",
+      "help": "Asks your active AI provider to translate, so it needs no extra key. It uses that provider's tokens, and the text goes wherever that AI runs."
+    },
+    "microsoft": {
+      "description": "179 langs · 2M free/mo",
+      "help": "Sends transcript text to Microsoft Translator. Needs an API key and an Azure region; the free tier covers about 2 million characters a month."
+    },
+    "google": {
+      "description": "133 langs · $20 free/mo",
+      "help": "Sends transcript text to Google Translate. Needs an API key; Google gives a small free credit each month."
+    },
+    "deepl": {
+      "description": "31 langs · 500K free/mo",
+      "help": "Sends transcript text to DeepL. Needs an API key; the free tier covers 500,000 characters a month."
+    }
+  },
+  "badge": {
+    "available": "Available",
+    "ready": "Ready",
+    "models_one": "{{count}} Model",
+    "models_other": "{{count}} Models",
+    "noModels": "No Models",
+    "notReady": "Not Ready",
+    "hasKey": "Has Key",
+    "noKey": "No Key"
+  },
+  "apiKey": {
+    "title": "API Key",
+    "label": "API key",
+    "help": "The key that lets NexQ use this service. It is kept in Windows Credential Manager, not in NexQ's settings file.",
+    "stored": "Key stored, type to replace",
+    "enter": "Enter {{provider}} API key",
+    "show": "Show API key",
+    "hide": "Hide API key",
+    "showHelp": "Show or hide the key you typed.",
+    "saveTest": "Save & Test",
+    "test": "Test Connection",
+    "testHelp": "Save the key and send a small test request to the service. This does not switch your active provider.",
+    "clear": "Clear",
+    "clearHelp": "Delete the stored key from Windows Credential Manager.",
+    "getKey": "Get a free API key",
+    "storedSecurely": "API key stored securely",
+    "enterThenTest": "Enter your key and click Save & Test"
+  },
+  "region": {
+    "label": "Azure Region",
+    "description": "Region for your Azure Translator resource",
+    "help": "Must match the region of your Azure Translator resource, or requests are refused. Use global if your resource has no fixed region."
+  },
+  "connection": {
+    "title": "Connection",
+    "label": "Test connection",
+    "help": "Checks that your active AI provider can translate. Nothing is saved.",
+    "testHelp": "Send a small test translation through your active AI provider.",
+    "makeActive": "Make Active",
+    "makeActiveHelp": "Use this provider for all new translations. Past translations stay as they are.",
+    "setActive": "Set {{provider}} as Active Translation Provider"
+  },
+  "status": {
+    "testing": "Testing…",
+    "testingConnection": "Testing connection…",
+    "connectedAvailable": "Connected, {{languages}} languages available ({{ms}}ms)",
+    "connectedLanguages": "Connected, {{languages}} languages ({{ms}}ms)",
+    "connectionFailed": "Connection failed",
+    "testFailed": "Test failed"
+  },
+  "language": {
+    "title": "Language",
+    "activateHint": "Activate {{provider}} to see its supported languages",
+    "target": {
+      "label": "Target Language",
+      "description": "Translate transcripts into this language",
+      "help": "The language your transcript is translated into. With OPUS-MT it follows the model you activate."
+    },
+    "source": {
+      "label": "Source Language",
+      "description": "Detect source language automatically or set explicitly",
+      "help": "The language being spoken. Auto-detect works for most meetings; set it yourself if short or mixed-language lines are guessed wrong.",
+      "auto": "Auto-detect (recommended)"
+    }
+  },
+  "behavior": {
+    "title": "Behavior",
+    "selection": {
+      "label": "Select-to-translate toolbar",
+      "description": "Show a translate button when selecting text in the transcript",
+      "help": "A small button appears when you select transcript text, so you can translate just that part. Off: translate only from the meeting menus."
+    },
+    "postMeeting": {
+      "label": "Show translations in post-meeting review",
+      "description": "Display translation toolbar and cached translations when reviewing past meetings",
+      "help": "Shows the translation toolbar and any saved translations when you open a past meeting. Off: past meetings show only the original text."
+    },
+    "cache": {
+      "label": "Cache translations",
+      "description": "Store translated text locally to avoid re-translating the same content",
+      "help": "Keeps translated text on this PC so the same line is not translated again. That saves time and quota, but old translations are reused if you change provider."
+    }
+  },
+  "lang": {
+    "af": "Afrikaans",
+    "ar": "Arabic",
+    "bn": "Bengali",
+    "bg": "Bulgarian",
+    "zh": "Chinese (Simplified)",
+    "zh_TW": "Chinese (Traditional)",
+    "cs": "Czech",
+    "da": "Danish",
+    "nl": "Dutch",
+    "en": "English",
+    "et": "Estonian",
+    "fa": "Farsi (Persian)",
+    "fi": "Finnish",
+    "fr": "French",
+    "de": "German",
+    "el": "Greek",
+    "he": "Hebrew",
+    "hi": "Hindi",
+    "hu": "Hungarian",
+    "id": "Indonesian",
+    "it": "Italian",
+    "ja": "Japanese",
+    "ko": "Korean",
+    "ms": "Malay",
+    "no": "Norwegian",
+    "pl": "Polish",
+    "pt": "Portuguese",
+    "ro": "Romanian",
+    "ru": "Russian",
+    "sk": "Slovak",
+    "sl": "Slovenian",
+    "es": "Spanish",
+    "sv": "Swedish",
+    "th": "Thai",
+    "tr": "Turkish",
+    "uk": "Ukrainian",
+    "ur": "Urdu",
+    "vi": "Vietnamese"
+  }
+}

@@ -23,8 +23,8 @@ use tokio::sync::mpsc;
 use wasapi::{AudioCaptureClient, AudioClient, Direction, Handle, SampleType, StreamMode, WaveFormat};
 
 use super::per_app::{
-    self, ActivityTracker, CallHint, Flow, PcmConverter, Plan, ProcInfo, Resolution, SilenceClock, StatusReporter,
-    ThemAudioSource, ThemRoute, ThemSourceStatus, CAPTURE_CHANNELS, CAPTURE_RATE, SOUND_THRESHOLD,
+    self, ActivityTracker, CallHint, Flow, OnsetTrace, PacketTiming, PcmConverter, Plan, ProcInfo, Resolution, SilenceClock,
+    StatusReporter, ThemAudioSource, ThemRoute, ThemSourceStatus, CAPTURE_CHANNELS, CAPTURE_RATE, SOUND_THRESHOLD,
 };
 use super::{AudioChunk, AudioSource};
 
@@ -88,6 +88,13 @@ pub fn list_processes() -> Vec<ProcInfo> {
 pub fn playing_pids() -> Vec<u32> {
     super::session_monitor::enumerate_audio_sessions()
         .map(|sessions| sessions.into_iter().filter(|s| s.is_active).map(|s| s.pid).collect())
+        .unwrap_or_default()
+}
+
+/// Every process that has an audio session, playing or idle.
+pub fn audio_sessions() -> Vec<per_app::SessionPid> {
+    super::session_monitor::enumerate_audio_sessions()
+        .map(|sessions| sessions.into_iter().map(|s| per_app::SessionPid { pid: s.pid, active: s.is_active }).collect())
         .unwrap_or_default()
 }
 
@@ -193,8 +200,8 @@ fn read_icon(path: &str) -> Option<(u32, u32, Vec<u8>)> {
             }
             // BGRA -> RGBA. An icon without an alpha channel comes back all
             // transparent: show it opaque.
-            let has_alpha = pixels.chunks_exact(4).any(|p| p[3] != 0);
-            for p in pixels.chunks_exact_mut(4) {
+            let has_alpha = pixels.as_chunks::<4>().0.iter().any(|p| p[3] != 0);
+            for p in pixels.as_chunks_mut::<4>().0 {
                 p.swap(0, 2);
                 if !has_alpha {
                     p[3] = 255;
@@ -268,7 +275,14 @@ struct Attached {
     event: Handle,
     converter: PcmConverter,
     raw: VecDeque<u8>,
+    /// Debug-log bookkeeping: when packets arrived against the device clock.
+    timing: PacketTiming,
+    clock: Instant,
+    last_report: Instant,
 }
+
+/// How often the packet timing summary is logged (debug level).
+const TIMING_REPORT_EVERY: Duration = Duration::from_secs(10);
 
 impl Drop for Attached {
     fn drop(&mut self) {
@@ -290,19 +304,49 @@ fn attach(pid: u32) -> Result<Attached, String> {
     let event = client.set_get_eventhandle().map_err(|e| format!("event: {e}"))?;
     let capture = client.get_audiocaptureclient().map_err(|e| format!("capture client: {e}"))?;
     client.start_stream().map_err(|e| format!("start: {e}"))?;
-    Ok(Attached { pid, client, capture, event, converter: PcmConverter::new(), raw: VecDeque::new() })
+    let now = Instant::now();
+    Ok(Attached {
+        pid,
+        client,
+        capture,
+        event,
+        converter: PcmConverter::new(),
+        raw: VecDeque::new(),
+        timing: PacketTiming::new(),
+        clock: now,
+        last_report: now,
+    })
 }
 
 impl Attached {
     /// Everything the app has sent since the last call, as 16 kHz mono.
     fn read(&mut self) -> Result<Vec<i16>, String> {
         let _ = self.event.wait_for_event(TICK_MS); // a timeout is a quiet app
+        let trace = log::log_enabled!(log::Level::Debug);
         loop {
             let frames = self.capture.get_next_packet_size().map_err(|e| e.to_string())?.unwrap_or(0);
             if frames == 0 {
                 break;
             }
-            self.capture.read_from_device_to_deque(&mut self.raw).map_err(|e| e.to_string())?;
+            let info = self.capture.read_from_device_to_deque(&mut self.raw).map_err(|e| e.to_string())?;
+            if trace {
+                let now_us = self.clock.elapsed().as_micros() as u64;
+                if let Some(gap) = self.timing.packet(now_us, frames, info.timestamp, info.flags.silent, info.flags.data_discontinuity) {
+                    log::debug!(
+                        "Them capture: {gap} ms since the last packet ({frames} frames now, silent={}, discontinuity={})",
+                        info.flags.silent,
+                        info.flags.data_discontinuity
+                    );
+                }
+            }
+        }
+        if trace && self.last_report.elapsed() >= TIMING_REPORT_EVERY {
+            self.last_report = Instant::now();
+            let r = self.timing.take_report();
+            log::debug!(
+                "Them capture: {} packets, {} frames, longest wait {} ms, {} silent, {} discontinuities, worst lateness against the device clock {} ms",
+                r.packets, r.frames, r.max_gap_ms, r.silent, r.discontinuities, r.lateness_spread_ms
+            );
         }
         if self.raw.is_empty() {
             return Ok(Vec::new());
@@ -322,9 +366,40 @@ fn call_hint() -> Option<CallHint> {
     crate::meeting_detect::current_call().map(|m| CallHint { app_id: m.app, app_name: m.app_name, exe: m.exe })
 }
 
+/// Puts the capture thread in the Windows "Audio" scheduling class (MMCSS), as the
+/// system loopback's thread is. A capture thread on normal priority is starved by a
+/// busy machine (the speech engines run flat out beside it) and then reads a late
+/// packet burst instead of a packet every 10 ms.
+struct AudioThreadBoost(Option<windows::Win32::Foundation::HANDLE>);
+
+impl AudioThreadBoost {
+    fn new() -> Self {
+        use windows::Win32::System::Threading::AvSetMmThreadCharacteristicsW;
+        let mut task_index = 0u32;
+        // SAFETY: a valid task name and an index to write; the handle is reverted on drop, on this thread.
+        match unsafe { AvSetMmThreadCharacteristicsW(windows::core::w!("Audio"), &mut task_index) } {
+            Ok(handle) => Self(Some(handle)),
+            Err(e) => {
+                log::debug!("Them capture: the thread stays on normal priority ({e})");
+                Self(None)
+            }
+        }
+    }
+}
+
+impl Drop for AudioThreadBoost {
+    fn drop(&mut self) {
+        if let Some(handle) = self.0.take() {
+            // SAFETY: the handle came from AvSetMmThreadCharacteristicsW on this thread.
+            let _ = unsafe { windows::Win32::System::Threading::AvRevertMmThreadCharacteristics(handle) };
+        }
+    }
+}
+
 fn run(spec: AppCaptureSpec, stop: Arc<AtomicBool>) {
     use windows::Win32::System::Com::{CoUninitialize};
     let com = wasapi::initialize_mta().is_ok();
+    let _boost = AudioThreadBoost::new();
     run_loop(spec, &stop);
     if com {
         // SAFETY: balances the successful initialize_mta above, on this thread.
@@ -342,6 +417,7 @@ fn run_loop(spec: AppCaptureSpec, stop: &AtomicBool) {
     let mut attached: Option<Attached> = None;
     let mut clock = SilenceClock::new(now());
     let mut tracker = ActivityTracker::new(now());
+    let mut onset = OnsetTrace::new();
     let mut target: Option<(String, String)> = None; // (exe, shown name) of the app we follow
     let mut last_resolve: Option<Instant> = None;
     let mut retry_attach_at: Option<Instant> = None;
@@ -359,9 +435,15 @@ fn run_loop(spec: AppCaptureSpec, stop: &AtomicBool) {
         // Who to capture, now.
         if last_resolve.is_none_or(|t| t.elapsed() >= RESOLVE_EVERY) {
             last_resolve = Some(Instant::now());
+            let resolve_started = Instant::now();
             let procs = list_processes();
             let active = || playing_pids();
             let resolution = per_app::resolve(&source, &procs, &active, call_hint().as_ref(), own_pid);
+            // The capture does not read while it looks the app up: a long look is a stall.
+            let looked_ms = resolve_started.elapsed().as_millis();
+            if looked_ms >= per_app::PACKET_GAP_LOG_MS as u128 {
+                log::debug!("Them capture: looking for the app took {looked_ms} ms (no packets were read meanwhile)");
+            }
             let current_pid = attached.as_ref().map(|a| a.pid);
             match (per_app::plan(current_pid, &resolution), &resolution) {
                 (Plan::UseAll, Resolution::All { note }) => {
@@ -426,6 +508,9 @@ fn run_loop(spec: AppCaptureSpec, stop: &AtomicBool) {
                             tracker.sound(now());
                         }
                         clock.data(now());
+                        if onset.is_onset(&pcm) {
+                            log::debug!("Them capture: sound starts, delivered at wall {} ms epoch", wall_ms());
+                        }
                         send(&tx, pcm, AudioSource::System);
                     }
                 }

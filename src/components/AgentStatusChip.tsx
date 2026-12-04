@@ -5,13 +5,16 @@
 
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { AnchoredBox } from "../ui/Popover";
+import { BUBBLE_SURFACE, BUBBLE_Z } from "../ui/Tooltip";
+import { cn } from "../lib/utils";
 import { ChevronUp } from "lucide-react";
+import i18n, { useT } from "../i18n";
 import { ProviderLogo } from "./icons/ProviderLogos";
 import { useAgentStore } from "../stores/agentStore";
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingAgentUsage } from "../hooks/useMeetingAgentUsage";
 import {
-  NPM_ONLY_NOTE,
+  npmOnlyNote,
   apiBilledNoteFor,
   avgFirstTokenMs,
   avgLatencyMs,
@@ -35,6 +38,7 @@ import type {
   CliAgentKind,
   SessionUsage,
 } from "../lib/types";
+import { TruncatedText } from "../ui/TruncatedText";
 
 export type AgentChipState = "idle" | "starting" | "ready" | "busy" | "error" | "limited" | "attention";
 
@@ -50,12 +54,13 @@ const STATE_STYLE: Record<AgentChipState, { dot: string; pill: string; pulse: bo
   idle: { dot: "bg-muted-foreground/30", pill: "bg-secondary/30 border border-transparent", pulse: false },
 };
 
-const SESSION_STATE_LABEL: Record<AgentSessionStatus["state"], string> = {
-  starting: "starting",
-  ready: "ready",
-  busy: "answering",
-  error: "error",
-  closed: "closed",
+// Keys of the session state words, translated where they are drawn.
+const SESSION_STATE_KEY: Record<AgentSessionStatus["state"], string> = {
+  starting: "agentChip.sessionState.starting",
+  ready: "agentChip.sessionState.ready",
+  busy: "agentChip.sessionState.busy",
+  error: "agentChip.sessionState.error",
+  closed: "agentChip.sessionState.closed",
 };
 
 function sessionState(sessions: AgentSessionStatus[]): { state: AgentChipState; label: string } {
@@ -65,12 +70,12 @@ function sessionState(sessions: AgentSessionStatus[]): { state: AgentChipState; 
   if (errors.length > 0) {
     // A real fault outranks a limit on the other tier.
     return errors.every(isRateLimited)
-      ? { state: "limited", label: "Usage limit" }
-      : { state: "error", label: "Session error" };
+      ? { state: "limited", label: i18n.t("models:agentChip.label.usageLimit") }
+      : { state: "error", label: i18n.t("models:agentChip.label.sessionError") };
   }
-  if (sessions.some((s) => s.state === "busy")) return { state: "busy", label: "Thinking…" };
-  if (sessions.some((s) => s.state === "starting")) return { state: "starting", label: "Starting…" };
-  return { state: "ready", label: "Session ready" };
+  if (sessions.some((s) => s.state === "busy")) return { state: "busy", label: i18n.t("models:agentChip.label.thinking") };
+  if (sessions.some((s) => s.state === "starting")) return { state: "starting", label: i18n.t("models:agentChip.label.starting") };
+  return { state: "ready", label: i18n.t("models:agentChip.label.sessionReady") };
 }
 
 function providerState(
@@ -79,37 +84,43 @@ function providerState(
   kind: CliAgentKind,
   needsModel: boolean,
 ): { state: AgentChipState; label: string } {
-  if (!status) return { state: "idle", label: statusError ? "" : "Checking…" };
-  if (!status.installed) return { state: "attention", label: status.npm_only ? "Needs native install" : "Not installed" };
-  if (isOutdated(status)) return { state: "attention", label: needsReleaseLine(status, kind) ? outdatedLine(status, kind) : "Needs update" };
+  if (!status) return { state: "idle", label: statusError ? "" : i18n.t("models:agentChip.label.checking") };
+  if (!status.installed) {
+    return { state: "attention", label: status.npm_only ? i18n.t("models:agentChip.label.needsNativeInstall") : i18n.t("models:agentChip.label.notInstalled") };
+  }
+  if (isOutdated(status)) {
+    return { state: "attention", label: needsReleaseLine(status, kind) ? outdatedLine(status, kind) : i18n.t("models:agentChip.label.needsUpdate") };
+  }
   if (!status.auth) return { state: "idle", label: "" };
-  if (!status.auth.logged_in) return { state: "attention", label: "Not logged in" };
+  if (!status.auth.logged_in) return { state: "attention", label: i18n.t("models:agentChip.label.notLoggedIn") };
   // Usable, but never green: it doesn't use the subscription.
-  if (isApiBilled(status)) return { state: "attention", label: "API account" };
+  if (isApiBilled(status)) return { state: "attention", label: i18n.t("models:agentChip.label.apiAccount") };
   // OpenCode runs only a model the user picked.
-  if (needsModel) return { state: "attention", label: "Pick a model" };
-  return { state: "ready", label: "Ready" };
+  if (needsModel) return { state: "attention", label: i18n.t("models:agentChip.label.pickModel") };
+  return { state: "ready", label: i18n.t("models:agentChip.label.ready") };
 }
 
 function providerNote(kind: CliAgentKind, status: ClaudeCliStatus | undefined, needsModel: boolean): string {
   const product = kind === "claude_cli" ? "Claude Code" : cliAgentInfo(kind).name;
-  if (status && !status.installed) return status.npm_only ? NPM_ONLY_NOTE : `${product} is not installed on this PC`;
-  if (isOutdated(status)) return `${outdatedLine(status, kind)}. ${outdatedNote(status, kind)}`;
-  if (status?.auth && !status.auth.logged_in) return "Not logged in — sign in from Settings";
-  if (needsModel) return "Pick a model for each tier in Settings > LLM Providers";
+  if (status && !status.installed) return status.npm_only ? npmOnlyNote() : i18n.t("models:agentChip.note.notInstalled", { product });
+  if (isOutdated(status)) return i18n.t("models:agentChip.note.outdated", { line: outdatedLine(status, kind), note: outdatedNote(status, kind) });
+  if (status?.auth && !status.auth.logged_in) return i18n.t("models:agentChip.note.signIn");
+  if (needsModel) return i18n.t("models:agentChip.note.pickModel");
   return "";
 }
 
 /** "Signed in · Max plan" / "Not logged in" / "" when unknown. */
 function loginLine(status: ClaudeCliStatus | undefined): string {
   if (!status?.installed || !status.auth) return "";
-  if (!status.auth.logged_in) return "Not logged in";
+  if (!status.auth.logged_in) return i18n.t("models:agentChip.login.notLoggedIn");
   const plan = status.auth.subscription_type;
-  return plan ? `Signed in · ${plan.charAt(0).toUpperCase()}${plan.slice(1)} plan` : "Signed in";
+  return plan
+    ? i18n.t("models:agentChip.login.signedInPlan", { plan: `${plan.charAt(0).toUpperCase()}${plan.slice(1)}` })
+    : i18n.t("models:agentChip.login.signedIn");
 }
 
 interface TierRow {
-  tier: "Fast" | "Deep";
+  tier: "fast" | "deep";
   label: string;
   thinking: boolean;
   state: AgentSessionStatus["state"] | null;
@@ -126,7 +137,7 @@ function tierRows(
     const effort = tier === "fast" ? cfg.fast_effort : cfg.deep_effort;
     const model = s?.model ?? (tier === "fast" ? cfg.fast_model : cfg.deep_model);
     return {
-      tier: tier === "fast" ? "Fast" : "Deep",
+      tier,
       label: cliTierLabel(kind, model, effort, models),
       thinking: tier === "fast" ? cfg.fast_thinking : cfg.deep_thinking,
       state: s?.state ?? null,
@@ -164,6 +175,7 @@ function HoverCard({
   apiBilled: boolean;
   models?: ClaudeModelInfo[];
 }) {
+  const t = useT("models");
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 15_000);
@@ -183,44 +195,45 @@ function HoverCard({
       id={id}
       role="tooltip"
       data-testid="agent-hover-card"
-      className="w-72 rounded-xl border border-border/40 bg-popover p-3 text-meta shadow-lg"
+      z={BUBBLE_Z}
+      className={cn(BUBBLE_SURFACE, "w-80")}
     >
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-xs font-semibold text-foreground">
-          {apiBilled ? `${agent.name} (API account)` : `${agent.name} (subscription)`}
+          {apiBilled ? t("agentChip.cardTitleApi", { name: agent.name }) : t("agentChip.cardTitleSubscription", { name: agent.name })}
         </span>
-        {login && <span className="truncate text-muted-foreground">{login}</span>}
+        {login && <TruncatedText text={login} className="text-muted-foreground" />}
       </div>
       {apiBilled && <p className="mt-1 text-warning">{apiBilledNoteFor(agent.name)}</p>}
 
       <dl className="mt-2.5 space-y-1">
         {tierRows(kind, sessions, cfg, models).map((row) => (
-          <Row key={row.tier} label={row.tier}>
+          <Row key={row.tier} label={t(`agentChip.tier.${row.tier}`)}>
             {row.label}
-            {agent.supportsThinking && <> · thinking {row.thinking ? "on" : "off"}</>}
-            {row.state && <span className="text-muted-foreground"> · {SESSION_STATE_LABEL[row.state]}</span>}
+            {agent.supportsThinking && <> · {row.thinking ? t("agentChip.thinkingOn") : t("agentChip.thinkingOff")}</>}
+            {row.state && <span className="text-muted-foreground"> · {t(SESSION_STATE_KEY[row.state])}</span>}
           </Row>
         ))}
       </dl>
 
       {inSession && (
         <dl className="mt-2.5 space-y-1 border-t border-border/30 pt-2.5">
-          <Row label="Requests this meeting">{usage.requests}</Row>
+          <Row label={t("agentChip.row.requests")}>{usage.requests}</Row>
           {usage.requests > 0 && usage.last_request_at_ms > 0 && (
-            <Row label="Last request">
+            <Row label={t("agentChip.row.lastRequest")}>
               {formatAgo(usage.last_request_at_ms, Math.max(now, usage.last_request_at_ms))} ·{" "}
               {formatDuration(usage.last_latency_ms)}
             </Row>
           )}
           {avg != null && (
-            <Row label="Average response">
+            <Row label={t("agentChip.row.avgResponse")}>
               {formatDuration(avg)}
               {avgFirst != null && (
-                <span className="text-muted-foreground"> · first words {formatDuration(avgFirst)}</span>
+                <span className="text-muted-foreground"> · {t("agentChip.row.firstWords", { duration: formatDuration(avgFirst) })}</span>
               )}
             </Row>
           )}
-          <Row label="Tokens">{formatTokenUsage(usage)}</Row>
+          <Row label={t("agentChip.row.tokens")}>{formatTokenUsage(usage)}</Row>
           <p className="pt-0.5 text-muted-foreground">{formatCostEstimate(usage, apiBilled)}</p>
         </dl>
       )}
@@ -246,6 +259,7 @@ export function AgentStatusChip({
   onClick?: () => void;
   pickerOpen?: boolean;
 }) {
+  const t = useT("models");
   const agent = cliAgentInfo(kind);
   const status = useAgentStore((s) => s.statuses[kind]);
   const statusError = useAgentStore((s) => s.statusErrors[kind]);
@@ -290,7 +304,7 @@ export function AgentStatusChip({
       <Chip
         {...(onClick ? { type: "button" as const, "aria-haspopup": "dialog" as const } : { tabIndex: 0 })}
         data-testid="agent-status-chip"
-        aria-label={`AI provider: ${agent.name}${label ? `, ${label}` : ""}`}
+        aria-label={label ? t("agentChip.ariaWithState", { name: agent.name, state: label }) : t("agentChip.aria", { name: agent.name })}
         aria-describedby={cardOpen ? cardId : undefined}
         aria-expanded={onClick ? pickerOpen : undefined}
         className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-left transition-colors duration-200 ui-focus ${style.pill} ${
@@ -320,9 +334,7 @@ export function AgentStatusChip({
         <span className="flex min-w-0 items-center gap-1">
           {!compact && <span className="text-xs font-medium text-foreground/90">{agent.name}</span>}
           {label && (
-            <span className={`truncate ${compact ? "text-xs font-medium text-foreground/90" : "text-meta text-foreground/60"}`}>
-              {label}
-            </span>
+            <TruncatedText text={label} className={`${compact ?"text-xs font-medium text-foreground/90" :"text-meta text-foreground/60"}`} />
           )}
         </span>
         {onClick && (

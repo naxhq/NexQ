@@ -5,6 +5,8 @@ import { useContextStore } from "../stores/contextStore";
 import { useRagStore } from "../stores/ragStore";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { messageOf } from "../lib/plainError";
+import { backendMessageOf } from "../lib/backendMessage";
+import i18n from "../i18n";
 
 export const SUPPORTED_EXTENSIONS = ["pdf", "txt", "md", "docx"] as const;
 
@@ -26,7 +28,8 @@ export function supportedPaths(paths: string[]): { ok: string[]; skipped: string
 
 export interface AddResult {
   added: number;
-  failed: Array<{ path: string; error: string }>;
+  /** `code` and `kind` are the backend's code for the failure ("library.parserStopped") and what it names ("PDF"), when it sent one. */
+  failed: Array<{ path: string; error: string; code?: string; kind?: string }>;
 }
 
 
@@ -47,7 +50,9 @@ export async function addFilesToWorkspace(paths: string[], workspaceId: string):
         void useRagStore.getState().autoIndexFile(resource.id);
       }
     } catch (e) {
-      result.failed.push({ path, error: messageOf(e) });
+      const coded = backendMessageOf(e);
+      const kind = coded?.params.kind;
+      result.failed.push({ path, error: messageOf(e), code: coded?.code, kind: typeof kind === "string" ? kind : undefined });
     }
   }
   if (result.added > 0) await useWorkspaceStore.getState().refresh();
@@ -71,7 +76,7 @@ export function deriveNoteTitle(text: string): string {
 
 /** Pasted text becomes a note in the workspace, named by its title (its first line when none is given). */
 export async function addPastedText(workspaceId: string, title: string, text: string): Promise<string> {
-  const id = await addWorkspaceText(workspaceId, title.trim() || deriveNoteTitle(text) || "Note", text);
+  const id = await addWorkspaceText(workspaceId, title.trim() || deriveNoteTitle(text) || i18n.t("workspace:note.untitled"), text);
   await useWorkspaceStore.getState().refresh();
   return id;
 }
@@ -82,7 +87,7 @@ export async function addPastedText(workspaceId: string, title: string, text: st
  * The text is indexed again when the knowledge base is on.
  */
 export async function saveNoteEdit(workspaceId: string, item: Pick<WorkspaceItem, "kind" | "ref_id" | "label">, title: string, text: string): Promise<void> {
-  const name = title.trim() || deriveNoteTitle(text) || "Note";
+  const name = title.trim() || deriveNoteTitle(text) || i18n.t("workspace:note.untitled");
   await updateWorkspaceNote(item.ref_id, name, text);
   if (item.label) await updateWorkspaceItem(workspaceId, item.kind, item.ref_id, { label: null });
   await useContextStore.getState().loadResources();
@@ -112,7 +117,7 @@ export async function addFolderToWorkspace(workspaceId: string): Promise<FolderA
   const { addNotesFolder, errorText, folderNameOf, samePath } = await import("../sources/sourcesActions");
   let picked: string | string[] | null;
   try {
-    picked = await open({ directory: true, title: "Choose a folder" });
+    picked = await open({ directory: true, title: i18n.t("workspace:library.chooseFolder") });
   } catch (e) {
     return { error: errorText(e) };
   }
@@ -125,7 +130,7 @@ export async function addFolderToWorkspace(workspaceId: string): Promise<FolderA
       return { id: known.id };
     }
     const info = await inspectNotesFolder(picked);
-    if (!info.exists) return { error: "Folder not found" };
+    if (!info.exists) return { error: i18n.t("workspace:library.folderNotFound") };
     if (info.problem) return { error: info.problem };
     const id = crypto.randomUUID();
     const label = folderNameOf(picked);

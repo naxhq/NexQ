@@ -1,5 +1,7 @@
 import { useState, useCallback, useMemo } from "react";
 import { showToast } from "../stores/toastStore";
+import i18n, { useFormat, useLanguage, useT } from "../i18n";
+import { Tooltip } from "../ui";
 import { formatActualUsage } from "./stats";
 import type { LogEntry } from "../lib/types";
 import {
@@ -15,6 +17,7 @@ import {
   Search,
   Database,
 } from "lucide-react";
+import { TruncatedText } from "../ui/TruncatedText";
 
 // -- Types -------------------------------------------------------------------
 
@@ -34,6 +37,7 @@ interface PromptViewerProps {
 }
 
 export function PromptViewer({ entry }: PromptViewerProps) {
+  const t = useT("calllog");
   const [viewMode, setViewMode] = useState<ViewMode>("structured");
 
   return (
@@ -48,7 +52,7 @@ export function PromptViewer({ entry }: PromptViewerProps) {
               : "text-muted-foreground/50 hover:bg-accent/50 hover:text-foreground"
           }`}
         >
-          Structured
+          {t("prompt.view.structured")}
         </button>
         <button
           onClick={() => setViewMode("raw")}
@@ -58,7 +62,7 @@ export function PromptViewer({ entry }: PromptViewerProps) {
               : "text-muted-foreground/50 hover:bg-accent/50 hover:text-foreground"
           }`}
         >
-          Raw
+          {t("prompt.view.raw")}
         </button>
       </div>
 
@@ -80,16 +84,18 @@ export function PromptViewer({ entry }: PromptViewerProps) {
 const estimateTokens = (text: string) => Math.ceil((text || "").length / 4);
 
 function TokenBudget({ entry }: { entry: LogEntry }) {
+  const t = useT("calllog");
+  const fmt = useFormat();
   const actual = entry.usage ? (
     <div data-testid="token-actual">
-      <span className="font-medium">Actual:</span>{" "}
+      <span className="font-medium">{t("prompt.budget.actual")}</span>{" "}
       <span className="tabular-nums text-foreground/70">{formatActualUsage(entry.usage)}</span>
     </div>
   ) : null;
 
   const scope = entry.scopeLabel ? (
     <div data-testid="token-scope">
-      <span className="font-medium">Scope:</span> <span className="text-foreground/70">{entry.scopeLabel}</span>
+      <span className="font-medium">{t("prompt.budget.scope")}</span> <span className="text-foreground/70">{entry.scopeLabel}</span>
     </div>
   ) : null;
 
@@ -101,12 +107,12 @@ function TokenBudget({ entry }: { entry: LogEntry }) {
         data-testid="token-budget"
       >
         <div>
-          <span className="font-medium">Session prompt</span> (sent once when the session started){" "}
-          <span className="tabular-nums">≈ {estimateTokens(entry.actualSystemPrompt).toLocaleString()}</span>
+          <span className="font-medium">{t("prompt.budget.sessionPrompt")}</span> {t("prompt.budget.sessionPromptNote")}{" "}
+          <span className="tabular-nums">{t("prompt.budget.approx", { n: fmt.number(estimateTokens(entry.actualSystemPrompt)) })}</span>
         </div>
         <div>
-          <span className="font-medium">Sent this request</span>{" "}
-          <span className="tabular-nums">≈ {estimateTokens(entry.actualUserPrompt).toLocaleString()}</span>
+          <span className="font-medium">{t("prompt.budget.sentThisRequest")}</span>{" "}
+          <span className="tabular-nums">{t("prompt.budget.approx", { n: fmt.number(estimateTokens(entry.actualUserPrompt)) })}</span>
         </div>
         {scope}
         {actual}
@@ -120,25 +126,25 @@ function TokenBudget({ entry }: { entry: LogEntry }) {
   const total = system + userTotal;
 
   const items = [
-    { label: "System", tokens: system, color: "text-muted-foreground" },
-    { label: "Transcript", tokens: Math.max(0, userTotal - rag), color: "text-success" },
-    { label: "RAG", tokens: rag, color: "text-info" },
+    { id: "system", label: t("prompt.budget.system"), tokens: system, color: "text-muted-foreground" },
+    { id: "transcript", label: t("prompt.budget.transcript"), tokens: Math.max(0, userTotal - rag), color: "text-success" },
+    { id: "rag", label: t("prompt.budget.rag"), tokens: rag, color: "text-info" },
   ].filter((i) => i.tokens > 0);
 
   return (
     <div className="space-y-0.5 px-3 py-1.5 border-b border-border/20 text-meta text-muted-foreground/60" data-testid="token-budget">
       <div className="flex items-center flex-wrap gap-x-1.5 gap-y-0.5">
-        <span className="font-medium">Tokens:</span>
+        <span className="font-medium">{t("prompt.budget.tokens")}</span>
         {items.map((item, i) => (
-          <span key={item.label}>
+          <span key={item.id}>
             {i > 0 && <span className="mx-0.5">&middot;</span>}
             <span className={item.color}>{item.label}</span>{" "}
-            <span className="tabular-nums">{item.tokens.toLocaleString()}</span>
+            <span className="tabular-nums">{fmt.number(item.tokens)}</span>
           </span>
         ))}
         <span className="mx-0.5">&rarr;</span>
-        <span className="font-semibold tabular-nums">~{total.toLocaleString()}</span>
-        <span>≈ estimate</span>
+        <span className="font-semibold tabular-nums">~{fmt.number(total)}</span>
+        <span>{t("prompt.budget.estimate")}</span>
       </div>
       {scope}
       {actual}
@@ -149,6 +155,7 @@ function TokenBudget({ entry }: { entry: LogEntry }) {
 // -- RAG Chunks Section ------------------------------------------------------
 
 function RagChunksSection({ entry }: { entry: LogEntry }) {
+  const t = useT("calllog");
   const [expanded, setExpanded] = useState(false);
   const [expandedChunks, setExpandedChunks] = useState<Set<number>>(new Set());
 
@@ -185,10 +192,10 @@ function RagChunksSection({ entry }: { entry: LogEntry }) {
         )}
         <span className="flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-meta font-medium bg-info/10 text-info border-info/20">
           <Database className="h-2.5 w-2.5" />
-          {hasChunks ? `${chunks.length} chunks` : "0 relevant"}
+          {hasChunks ? t("prompt.rag.chunkCount", { count: chunks.length }) : t("prompt.rag.noneRelevant")}
         </span>
         <span className="flex-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground/60">
-          RAG CHUNKS
+          {t("prompt.rag.title")}
         </span>
         <SectionCopyButton text={allText} />
       </button>
@@ -199,7 +206,7 @@ function RagChunksSection({ entry }: { entry: LogEntry }) {
             <div className="flex items-start gap-1.5 rounded-md bg-secondary/20 px-2.5 py-1.5 mb-2">
               <Search className="h-3 w-3 shrink-0 mt-0.5 text-muted-foreground/50" />
               <p className="text-meta text-muted-foreground/60 break-words">
-                <span className="font-medium">Query:</span> {query.length > 200 ? query.slice(0, 200) + "..." : query}
+                <span className="font-medium">{t("prompt.rag.query")}</span> {query.length > 200 ? query.slice(0, 200) + "..." : query}
               </p>
             </div>
           )}
@@ -220,7 +227,7 @@ function RagChunksSection({ entry }: { entry: LogEntry }) {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-meta font-semibold text-info/80">#{idx + 1}</span>
-                      <span className="text-meta text-muted-foreground truncate">{chunk.source} (chunk {chunk.chunk_index})</span>
+                      <TruncatedText text={t("prompt.rag.chunkOf", { source: chunk.source, index: chunk.chunk_index })} className="text-meta text-muted-foreground" />
                       <span className="text-meta font-mono tabular-nums text-info/70">{chunk.normalized_score.toFixed(2)}</span>
                     </div>
                     {expandedChunks.has(idx) ? (
@@ -228,23 +235,21 @@ function RagChunksSection({ entry }: { entry: LogEntry }) {
                         {chunk.text}
                       </p>
                     ) : (
-                      <p className="text-meta text-muted-foreground/50 truncate">
-                        {chunk.text.slice(0, 80)}...
-                      </p>
+                      <TruncatedText as="p" text={`${chunk.text.slice(0, 80)}...`} className="text-meta text-muted-foreground/50" />
                     )}
                   </div>
                 </button>
               ))}
               {filtered > 0 && (
                 <p className="text-meta text-muted-foreground/50 px-2.5 py-1">
-                  {filtered} chunk{filtered !== 1 ? "s" : ""} filtered (below threshold)
+                  {t("prompt.rag.filtered", { count: filtered })}
                 </p>
               )}
             </>
           ) : (
             <div className="rounded-md bg-secondary/20 px-2.5 py-2 text-meta text-muted-foreground/50">
-              No relevant chunks found
-              {filtered > 0 && <span> &mdash; {filtered} candidates below threshold</span>}
+              {t("prompt.rag.noneFound")}
+              {filtered > 0 && <span> {t("prompt.rag.belowThreshold", { count: filtered })}</span>}
             </div>
           )}
         </div>
@@ -256,9 +261,13 @@ function RagChunksSection({ entry }: { entry: LogEntry }) {
 // -- Structured View ---------------------------------------------------------
 
 function StructuredView({ entry }: { entry: LogEntry }) {
+  const t = useT("calllog");
+  const lang = useLanguage();
+  // The badge labels are translated while parsing, so a language switch parses again.
   const sections = useMemo(
     () => parseUserPromptSections(entry.actualUserPrompt),
-    [entry.actualUserPrompt]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [entry.actualUserPrompt, lang]
   );
 
   // Filter out RAG sections — we render them via RagChunksSection instead
@@ -272,17 +281,17 @@ function StructuredView({ entry }: { entry: LogEntry }) {
 
       {entry.actualSystemPrompt && (
         <CollapsibleSection
-          title="SYSTEM PROMPT"
+          title={t("prompt.section.systemPrompt")}
           content={entry.actualSystemPrompt}
           defaultExpanded={false}
-          badge={{ label: "System", color: "gray", icon: Sparkles }}
+          badge={{ label: t("prompt.badge.system"), color: "gray", icon: Sparkles }}
         />
       )}
 
       {nonRagSections.map((section, i) => (
         <CollapsibleSection
           key={i}
-          title={section.title || "USER MESSAGE"}
+          title={section.title || t("prompt.section.userMessage")}
           content={section.content}
           defaultExpanded={true}
           badge={section.badge}
@@ -294,11 +303,11 @@ function StructuredView({ entry }: { entry: LogEntry }) {
       {(entry.responseContentClean || entry.status === "streaming") && (
         <CollapsibleSection
           title={
-            entry.status === "streaming" ? "RESPONSE (streaming...)" : "RESPONSE"
+            entry.status === "streaming" ? t("prompt.section.responseStreaming") : t("prompt.section.response")
           }
           content={entry.responseContentClean}
           defaultExpanded={true}
-          badge={{ label: "Response", color: "emerald", icon: MessageSquare }}
+          badge={{ label: t("prompt.badge.response"), color: "emerald", icon: MessageSquare }}
           isResponse
         />
       )}
@@ -321,6 +330,7 @@ function CollapsibleSection({
   badge?: PromptSection["badge"];
   isResponse?: boolean;
 }) {
+  const t = useT("calllog");
   const [expanded, setExpanded] = useState(defaultExpanded);
 
   if (!content && !isResponse) return null;
@@ -379,7 +389,7 @@ function CollapsibleSection({
           >
             {content || (
               <span className="italic text-muted-foreground/60">
-                (empty)
+                {t("prompt.empty")}
               </span>
             )}
           </div>
@@ -387,9 +397,7 @@ function CollapsibleSection({
       ) : content ? (
         /* Collapsed preview: 3-line fade */
         <div className="relative px-3 pb-2">
-          <p className="line-clamp-3 font-mono text-xs text-muted-foreground/50 break-words">
-            {content}
-          </p>
+          <TruncatedText as="p" text={content} lines={3} className=" font-mono text-xs text-muted-foreground/50 break-words" />
           <div className="absolute bottom-0 left-3 right-3 h-6 bg-gradient-to-t from-card to-transparent pointer-events-none" />
         </div>
       ) : null}
@@ -400,18 +408,19 @@ function CollapsibleSection({
 // -- Raw View ----------------------------------------------------------------
 
 function RawView({ entry }: { entry: LogEntry }) {
+  const t = useT("calllog");
   return (
     <div className="flex flex-col gap-3 p-3">
       {/* System message */}
       <div>
         <div className="flex items-center justify-between mb-1.5">
           <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/60">
-            System Message
+            {t("prompt.raw.system")}
           </span>
           <SectionCopyButton text={entry.actualSystemPrompt} />
         </div>
         <pre className="max-h-60 overflow-y-auto rounded-md bg-secondary/20 p-2.5 font-mono text-xs leading-relaxed text-foreground/80 whitespace-pre-wrap break-words">
-          {entry.actualSystemPrompt || "(empty)"}
+          {entry.actualSystemPrompt || t("prompt.empty")}
         </pre>
       </div>
 
@@ -419,12 +428,12 @@ function RawView({ entry }: { entry: LogEntry }) {
       <div>
         <div className="flex items-center justify-between mb-1.5">
           <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/60">
-            User Message
+            {t("prompt.raw.user")}
           </span>
           <SectionCopyButton text={entry.actualUserPrompt} />
         </div>
         <pre className="max-h-80 overflow-y-auto rounded-md bg-secondary/20 p-2.5 font-mono text-xs leading-relaxed text-foreground/80 whitespace-pre-wrap break-words">
-          {entry.actualUserPrompt || "(empty)"}
+          {entry.actualUserPrompt || t("prompt.empty")}
         </pre>
       </div>
 
@@ -433,10 +442,10 @@ function RawView({ entry }: { entry: LogEntry }) {
         <div>
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/60">
-              Response
+              {t("prompt.raw.response")}
               {entry.status === "streaming" && (
                 <span className="ml-1.5 animate-pulse text-primary/60">
-                  streaming...
+                  {t("prompt.raw.streaming")}
                 </span>
               )}
             </span>
@@ -471,7 +480,7 @@ function parseUserPromptSections(text: string): PromptSection[] {
         title: "",
         content,
         type: "instruction",
-        badge: { label: "Instruction", color: "gray", icon: BookOpen },
+        badge: { label: i18n.t("calllog:prompt.badge.instruction"), color: "gray", icon: BookOpen },
       });
     }
     contentLines = [];
@@ -521,7 +530,7 @@ function parseUserPromptSections(text: string): PromptSection[] {
           title: "",
           content: trailingInstr.join("\n").trim(),
           type: "instruction",
-          badge: { label: "Mode Instruction", color: "gray", icon: BookOpen },
+          badge: { label: i18n.t("calllog:prompt.badge.modeInstruction"), color: "gray", icon: BookOpen },
         });
       }
     }
@@ -536,7 +545,7 @@ function buildSection(title: string, content: string): PromptSection {
       title,
       content,
       type: "context",
-      badge: { label: "Context", color: "amber", icon: FileText },
+      badge: { label: i18n.t("calllog:prompt.badge.context"), color: "amber", icon: FileText },
     };
   }
   if (title.includes("Relevant Context") || title.includes("RAG")) {
@@ -546,7 +555,10 @@ function buildSection(title: string, content: string): PromptSection {
       content,
       type: "context",
       badge: {
-        label: chunkCount > 0 ? `${chunkCount} chunks` : "Document Context",
+        label:
+          chunkCount > 0
+            ? i18n.t("calllog:prompt.rag.chunkCount", { count: chunkCount })
+            : i18n.t("calllog:prompt.badge.documentContext"),
         color: "blue",
         icon: FileText,
       },
@@ -561,7 +573,10 @@ function buildSection(title: string, content: string): PromptSection {
       content,
       type: "transcript",
       badge: {
-        label: segCount > 0 ? `${segCount} segments` : "Transcript",
+        label:
+          segCount > 0
+            ? i18n.t("calllog:prompt.badge.segments", { count: segCount })
+            : i18n.t("calllog:prompt.badge.transcript"),
         color: "green",
         icon: MessageSquare,
       },
@@ -572,7 +587,7 @@ function buildSection(title: string, content: string): PromptSection {
       title,
       content,
       type: "question",
-      badge: { label: "Question", color: "rose", icon: HelpCircle },
+      badge: { label: i18n.t("calllog:prompt.badge.question"), color: "rose", icon: HelpCircle },
     };
   }
   if (title.includes("Detected Question")) {
@@ -582,7 +597,9 @@ function buildSection(title: string, content: string): PromptSection {
       content,
       type: "question",
       badge: {
-        label: confMatch ? `${confMatch[1]}% confidence` : "Detected",
+        label: confMatch
+          ? i18n.t("calllog:prompt.badge.confidence", { percent: confMatch[1] })
+          : i18n.t("calllog:prompt.badge.detected"),
         color: "rose",
         icon: HelpCircle,
       },
@@ -593,20 +610,21 @@ function buildSection(title: string, content: string): PromptSection {
       title,
       content,
       type: "question",
-      badge: { label: "To Shorten", color: "amber", icon: FileText },
+      badge: { label: i18n.t("calllog:prompt.badge.toShorten"), color: "amber", icon: FileText },
     };
   }
   return {
     title,
     content,
     type: "instruction",
-    badge: { label: title || "Section", color: "gray", icon: BookOpen },
+    badge: { label: title || i18n.t("calllog:prompt.badge.section"), color: "gray", icon: BookOpen },
   };
 }
 
 // -- Copy button -------------------------------------------------------------
 
 function SectionCopyButton({ text }: { text: string }) {
+  const t = useT("calllog");
   const [copied, setCopied] = useState(false);
 
   const handleCopy = useCallback(
@@ -615,27 +633,29 @@ function SectionCopyButton({ text }: { text: string }) {
       navigator.clipboard.writeText(text).then(() => {
         setCopied(true);
         setTimeout(() => setCopied(false), 1500);
-      }).catch(() => showToast("Couldn't copy — try selecting the text manually", "error"));
+      }).catch(() => showToast(t("prompt.copyFailed"), "error"));
     },
-    [text]
+    [text, t]
   );
 
   if (!text) return null;
 
   return (
-    <span
-      role="button"
-      tabIndex={0}
-      onClick={handleCopy}
-      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") handleCopy(e as unknown as React.MouseEvent); }}
-      className="rounded p-0.5 text-muted-foreground/60 transition-colors hover:text-foreground cursor-pointer"
-      aria-label="Copy section"
-    >
-      {copied ? (
-        <Check className="h-3 w-3 text-success" />
-      ) : (
-        <Copy className="h-3 w-3" />
-      )}
-    </span>
+    <Tooltip content={t("prompt.copySection")}>
+      <span
+        role="button"
+        tabIndex={0}
+        onClick={handleCopy}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") handleCopy(e as unknown as React.MouseEvent); }}
+        className="rounded p-0.5 text-muted-foreground/60 transition-colors hover:text-foreground cursor-pointer"
+        aria-label={t("prompt.copySection")}
+      >
+        {copied ? (
+          <Check className="h-3 w-3 text-success" />
+        ) : (
+          <Copy className="h-3 w-3" />
+        )}
+      </span>
+    </Tooltip>
   );
 }

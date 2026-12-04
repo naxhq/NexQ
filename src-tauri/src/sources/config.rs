@@ -125,7 +125,15 @@ pub struct McpTool {
 pub struct McpCheckStatus {
     pub ok: bool,
     pub tool_count: usize,
+    /// Why the check failed, in English.
     pub error: Option<String>,
+    /// The code of `error` in the backend catalog (and its values), so the window shows it in the
+    /// user's language. A saved status from an older version has none.
+    pub error_code: Option<String>,
+    pub error_params: Option<serde_json::Map<String, serde_json::Value>>,
+    /// What a look at the server alone found, shown after the reason (also a code).
+    pub cause_code: Option<String>,
+    pub cause_params: Option<serde_json::Map<String, serde_json::Value>>,
     pub checked_at_ms: u64,
 }
 
@@ -254,14 +262,16 @@ mod tests {
 
     #[test]
     fn usable_servers_need_enabled_signed_in_and_an_allowed_tool() {
-        let mut cfg = PersonalSourcesConfig::default();
-        cfg.mcp_servers = vec![
-            server("ok", &[("kb_search", true)]),
-            McpServer { enabled: false, ..server("off", &[("a", true)]) },
-            McpServer { needs_sign_in: true, ..server("auth", &[("a", true)]) },
-            server("none", &[("add_task", false)]),
-            server("unchecked", &[]),
-        ];
+        let cfg = PersonalSourcesConfig {
+            mcp_servers: vec![
+                server("ok", &[("kb_search", true)]),
+                McpServer { enabled: false, ..server("off", &[("a", true)]) },
+                McpServer { needs_sign_in: true, ..server("auth", &[("a", true)]) },
+                server("none", &[("add_task", false)]),
+                server("unchecked", &[]),
+            ],
+            ..Default::default()
+        };
         let keys: Vec<_> = cfg.usable_servers().iter().map(|s| s.key.clone()).collect();
         assert_eq!(keys, ["ok"]);
         assert!(cfg.has_enabled());
@@ -298,8 +308,7 @@ b",
 
     #[test]
     fn has_enabled_counts_folders() {
-        let mut cfg = PersonalSourcesConfig::default();
-        cfg.notes_folders = vec![folder("D:/v", false)];
+        let mut cfg = PersonalSourcesConfig { notes_folders: vec![folder("D:/v", false)], ..Default::default() };
         assert!(!cfg.has_enabled());
         cfg.notes_folders[0].enabled = true;
         assert!(cfg.has_enabled());
@@ -307,9 +316,11 @@ b",
 
     #[test]
     fn fingerprint_changes_with_launch_inputs_only() {
-        let mut cfg = PersonalSourcesConfig::default();
-        cfg.notes_folders = vec![folder("D:/v", true), folder("D:/off", false)];
-        cfg.mcp_servers = vec![server("m", &[("kb_search", true), ("add_task", false)])];
+        let cfg = PersonalSourcesConfig {
+            notes_folders: vec![folder("D:/v", true), folder("D:/off", false)],
+            mcp_servers: vec![server("m", &[("kb_search", true), ("add_task", false)])],
+            ..Default::default()
+        };
         let base = cfg.launch_fingerprint();
         assert_eq!(base, cfg.clone().launch_fingerprint());
 
@@ -331,7 +342,7 @@ b",
         assert_eq!(
             base,
             changed(&|c| c.mcp_servers[0].last_check =
-                Some(McpCheckStatus { ok: true, tool_count: 2, error: None, checked_at_ms: 9 }))
+                Some(McpCheckStatus { ok: true, tool_count: 2, checked_at_ms: 9, ..Default::default() }))
         );
     }
 }

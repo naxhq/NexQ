@@ -1,0 +1,73 @@
+{
+  "subtitle": "让 Claude、Cursor、Codex 等应用读取你的会议",
+  "intro": "Claude、Cursor、Codex 和 OpenCode 可以搜索你的会议，读取摘要和转录文本，即使 NexQ 已关闭也可以。它们只读取，NexQ 不会更改任何内容。",
+  "dataFlow": "你连接的应用会把读取到的内容发送给它们自己的 AI 服务。",
+  "loading": "正在加载…",
+  "access": {
+    "section": "让其他 AI 应用读取你的会议",
+    "label": "让其他 AI 应用读取你的会议",
+    "description": "在你开启之前保持关闭。关闭时，这些应用会收到一条错误，说明如何开启。",
+    "help": "让 Claude、Cursor、Codex 和 OpenCode 通过 NexQ 的会议服务器搜索和读取你的会议。它们只读取。",
+    "workspaces": "它们可以读取的工作区",
+    "workspacesGroup": "其他应用可以读取的工作区",
+    "workspacesHelp": "可以选择全部工作区，也可以只选一部分。其他工作区中的会议对这些应用完全不可见。",
+    "all": "全部工作区",
+    "only": "仅限这些",
+    "lastPicked": "请先选择另一个，或选择“全部工作区”",
+    "chipHelp": "选中的工作区可被其他应用读取。最后一个无法取消选中，因为空列表表示所有工作区。",
+    "noteOnly": "只有选中的工作区可以被读取。其他会议完全不会显示。要停止所有访问，请关闭开关。",
+    "noteAll": "每个工作区都可以被读取。"
+  },
+  "apps": {
+    "heading": "把 NexQ 添加到应用",
+    "intro": "每个按钮会先显示文件，在你确认之前不会更改任何内容。你的其他条目保持不变，并且在更改之前，会在文件旁边保存一份带日期的副本。",
+    "restart": "添加 NexQ 后请重启该应用，使更改生效。",
+    "state": {
+      "installed": "已添加",
+      "different": "指向另一个 NexQ",
+      "not_installed": "未添加"
+    },
+    "rowHelp": "把 NexQ 的会议服务器添加到此应用自己的配置文件中，或再把它移除。会先显示文件，并在文件旁边保存一份带日期的副本。",
+    "add": "添加",
+    "update": "更新",
+    "remove": "移除",
+    "addTo": "添加到 {{app}}",
+    "updateIn": "更新 {{app}}",
+    "removeFrom": "从 {{app}} 移除",
+    "addHelp": "先显示配置文件。在你确认之前不会更改任何内容。",
+    "updateHelp": "此应用中 NexQ 的条目启动的是另一个 NexQ。确认后，它会改为指向这一个。",
+    "removeHelp": "确认后，只会从文件中取出 NexQ 的条目。你的其他条目保持不变。",
+    "copyConfigFor": "复制 {{app}} 的配置",
+    "copyConfig": "复制配置",
+    "copyHelp": "复制 JSON，由你自己粘贴到此应用中。不会替你写入任何内容。",
+    "copyAnyHelp": "复制 JSON，可粘贴到任何从文件读取 MCP 服务器的应用中。不会替你写入任何内容。",
+    "confirmFor": "为 {{app}} 确认",
+    "willAdd": "NexQ 将把自己添加到 <path>{{path}}</path>{{via}}。{{fileNote}}",
+    "willRemove": "NexQ 将把自己从 <path>{{path}}</path> 中移除{{via}}。{{fileNote}}",
+    "viaCli": "，使用 {{app}} 自带的命令",
+    "fileExists": "文件会先按现状复制一份。",
+    "fileNew": "文件尚不存在，将会创建。",
+    "quitClaude": "请退出 Claude Desktop（包括托盘中的图标），然后重新打开。",
+    "confirmAdd": "添加 NexQ",
+    "confirmRemove": "移除 NexQ",
+    "confirmAddHelp": "在保存带日期的副本之后，把 NexQ 的条目写入上方显示的文件。",
+    "confirmRemoveHelp": "在保存带日期的副本之后，从上方显示的文件中取出 NexQ 的条目。",
+    "cancel": "取消",
+    "cancelHelp": "关闭此窗口，不更改任何内容。",
+    "copyFallback": "你可以复制下方的配置，自行添加。"
+  },
+  "change": {
+    "alreadyHas": "{{app}} 已经有 NexQ。",
+    "didNotHave": "{{app}} 里没有 NexQ。",
+    "added": "已把 NexQ 添加到 {{app}}。",
+    "removed": "已把 NexQ 从 {{app}} 中移除。",
+    "backup": "原文件已保存在它旁边，名为 {{backup}}。"
+  },
+  "any": {
+    "heading": "其他应用",
+    "intro": "对于从 JSON 文件读取 MCP 服务器的应用，请复制这段内容。它会用 <code>--mcp</code> 启动 <code>{{exe}}</code>。"
+  },
+  "copied": "已复制{{what}}",
+  "copiedConfig": "配置",
+  "copyFailed": "无法复制。请自行选中文本后复制。"
+}

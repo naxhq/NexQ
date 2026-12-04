@@ -1,0 +1,47 @@
+{
+  "title": "Kalender",
+  "intro": "Fügen Sie den geheimen Link eines Kalenders ein. Wenn ein Meeting beginnt, benennt NexQ es nach dem Termin und merkt sich, wer eingeladen war. Auf dem Startbildschirm sehen Sie Ihr nächstes Meeting mit einer Schaltfläche zum Teilnehmen. NexQ liest den Link alle 15 Minuten über Ihre Netzwerkeinstellungen. Es gibt keine Anmeldung, keine Erinnerungen, und sonst verlässt nichts Ihren Computer. Der Link wird in der Windows-Anmeldeinformationsverwaltung gespeichert, nicht in den Einstellungen.",
+  "list": "Kalender",
+  "remove": "Entfernen",
+  "removeNamed": "Kalender {{name}} entfernen",
+  "removeHelpLabel": "das Entfernen eines Kalenders",
+  "removeHelp": "Vergisst diesen Kalender und löscht seinen Link aus der Windows-Anmeldeinformationsverwaltung. Meetings, die bereits danach benannt wurden, behalten ihre Namen.",
+  "link": {
+    "label": "Kalenderlink",
+    "description": "Die geheime ICS-Adresse Ihres Kalenders.",
+    "full": "Sie können bis zu {{max}} Kalender hinzufügen. Entfernen Sie einen, um einen weiteren hinzuzufügen.",
+    "help": "Die geheime Adresse (ein ICS-Link) eines Kalenders. NexQ liest sie, um Ihre Meetings zu benennen und das nächste anzuzeigen. Jeder, der den Link hat, kann diesen Kalender lesen. Deshalb speichert NexQ ihn in der Windows-Anmeldeinformationsverwaltung und zeigt ihn nie wieder an, nur eine kurze maskierte Form.",
+    "default": "Kein Kalender"
+  },
+  "add": "Hinzufügen",
+  "adding": "Wird hinzugefügt…",
+  "refresh": {
+    "label": "Nach neuen Terminen suchen",
+    "description": "NexQ liest außerdem alle 15 Minuten selbst jeden Link.",
+    "button": "Jetzt aktualisieren",
+    "updating": "Wird aktualisiert…",
+    "help": "Liest jeden Kalenderlink sofort noch einmal, zum Beispiel nachdem Sie einen Termin hinzugefügt haben. Dabei werden Ihre Netzwerkeinstellungen verwendet, und es werden keine Angaben zu Ihnen gesendet."
+  },
+  "where": {
+    "summary": "Wo finde ich den Link?",
+    "googleName": "Google Calendar.",
+    "google": "Öffnen Sie Google Calendar im Web. Einstellungen, dann unter Einstellungen für meine Kalender den Kalender auswählen, dann Kalender integrieren. Kopieren Sie die geheime Adresse im iCal-Format.",
+    "outlookName": "Outlook.",
+    "outlook": "Öffnen Sie Outlook im Web. Einstellungen, Kalender, Freigegebene Kalender, Kalender veröffentlichen. Wählen Sie den Kalender und Alle Details anzeigen, wählen Sie Veröffentlichen und kopieren Sie dann den ICS-Link. Manche Organisationen schalten das Veröffentlichen ab.",
+    "secret": "Jeder, der den Link hat, kann diesen Kalender lesen. Behalten Sie ihn daher für sich. Falls er bekannt wird, setzen Sie ihn in den Einstellungen des Kalenders zurück und fügen Sie den neuen Link hier ein."
+  },
+  "status": {
+    "updated": "Zuletzt aktualisiert: {{time}}",
+    "reading": "Kalender wird gelesen…",
+    "withError": "{{error}}. {{updated}}"
+  },
+  "next": {
+    "now": "Jetzt",
+    "next": "Als Nächstes",
+    "untitled": "Termin ohne Titel",
+    "until": "bis {{time}}",
+    "at": "um {{time}}",
+    "tomorrowAt": "morgen um {{time}}",
+    "dayAt": "{{day}} um {{time}}"
+  }
+}

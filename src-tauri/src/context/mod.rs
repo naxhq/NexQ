@@ -3,6 +3,7 @@ pub mod pdf_extractor;
 pub mod resource_cache;
 pub mod token_counter;
 
+use crate::user_error::UserError;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -37,13 +38,100 @@ pub const STATUS_LOADING: &str = "loading";
 /// Status of a document that can't be read.
 pub const STATUS_MISSING: &str = "missing";
 
+/// Reasons a document is refused, as the English sentences the parsers return. `UserError::from` knows
+/// them by these constants (src/user_error.rs), so the window shows them in its own language.
+pub mod sentences {
+    pub const PDF_NO_TEXT: &str = "PDF has no extractable text";
+    pub const PDF_TOO_MANY_PARTS: &str = "This PDF has too many parts";
+    pub const PDF_TOO_MANY_PAGES: &str = "This PDF has too many pages";
+    pub const PDF_TOO_BIG: &str = "This PDF expands to too much data when opened";
+    pub const PDF_TOO_SLOW: &str = "Reading this PDF took too long";
+    pub const WORD_TOO_MANY_PARTS: &str = "This Word file has too many parts";
+    pub const WORD_TOO_BIG: &str = "This Word file expands to too much data";
+}
+
 /// Reads a document's text from its copied file.
-pub fn extract_text(file_type: &str, file_path: &str) -> Result<String, String> {
+pub fn extract_text(file_type: &str, file_path: &str) -> Result<String, UserError> {
     match file_type {
-        "pdf" => pdf_extractor::extract_text_from_pdf(file_path),
+        "pdf" => guard_parser("PDF", || pdf_extractor::extract_text_from_pdf(file_path)),
         "txt" | "md" | NOTE_TYPE => file_loader::load_text_file(file_path),
-        "docx" => crate::rag::file_processor::extract_docx_text(file_path),
+        "docx" => guard_parser("Word", || crate::rag::file_processor::extract_docx_text(file_path)),
         _ => Ok(String::new()),
+    }
+}
+
+/// Locks the library. A panic while the lock was held (a parser, a copy, anything) poisons a std mutex for good, and
+/// every later library command would then fail until the app restarts. This takes the guard anyway, says so in the
+/// log, puts the library in a state that can be used again ([`ContextManager::recover_after_panic`]) and clears the
+/// poison, so the recovery happens once.
+pub fn lock_library(library: &std::sync::Mutex<ContextManager>) -> std::sync::MutexGuard<'_, ContextManager> {
+    match library.lock() {
+        Ok(guard) => guard,
+        Err(poisoned) => {
+            log::warn!("A panic left the library lock poisoned; recovering it and carrying on");
+            let mut guard = poisoned.into_inner();
+            guard.recover_after_panic();
+            library.clear_poison();
+            guard
+        }
+    }
+}
+
+/// Contain an unexpected parser panic (`kind`: "PDF", "Word") before it can unwind through the library mutex.
+fn guard_parser(
+    kind: &str,
+    parse: impl FnOnce() -> Result<String, UserError> + std::panic::UnwindSafe,
+) -> Result<String, UserError> {
+    match std::panic::catch_unwind(parse) {
+        Ok(result) => result,
+        Err(payload) => {
+            let what = payload
+                .downcast_ref::<&str>()
+                .map(|s| (*s).to_string())
+                .or_else(|| payload.downcast_ref::<String>().cloned())
+                .unwrap_or_default();
+            log::error!("The {kind} parser panicked: {what}");
+            Err(UserError::new("library.parserStopped").with("kind", kind))
+        }
+    }
+}
+
+#[cfg(test)]
+mod parser_boundary_tests {
+    use super::{extract_text, guard_parser};
+
+    #[test]
+    fn ordinary_parser_result_is_preserved() {
+        assert_eq!(guard_parser("PDF", || Ok("text".into())).unwrap(), "text");
+        assert_eq!(guard_parser("PDF", || Err("unreadable".into())).unwrap_err().message, "unreadable");
+    }
+
+    #[test]
+    fn synthetic_parser_failure_is_returned_without_unwinding() {
+        let state = std::sync::Mutex::new(());
+        let lock = state.lock().unwrap();
+        let result = guard_parser("PDF", || panic!("synthetic parser failure"));
+        drop(lock);
+        assert!(state.lock().is_ok());
+        assert_eq!(result.unwrap_err().message, "The PDF reader stopped unexpectedly. Try a new export or a text file.");
+    }
+
+    #[test]
+    fn a_word_parser_failure_is_returned_without_unwinding() {
+        let result = guard_parser("Word", || panic!("synthetic parser failure"));
+        assert_eq!(result.unwrap_err().message, "The Word reader stopped unexpectedly. Try a new export or a text file.");
+    }
+
+    #[test]
+    fn a_garbage_docx_is_an_error_not_a_crash() {
+        let dir = std::env::temp_dir().join(format!("nexq-garbage-docx-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("broken.docx");
+        std::fs::write(&path, [0x50u8, 0x4B, 0x03, 0x04, 0xFF, 0xFE, 0x00, 0x13, 0x37, 0xDE, 0xAD, 0xBE, 0xEF].repeat(64)).unwrap();
+        let result = extract_text("docx", path.to_str().unwrap());
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(result.is_err(), "a file that is not a Word document is refused with a message: {result:?}");
+        assert!(extract_text("docx", "this-file-does-not-exist.docx").is_err());
     }
 }
 
@@ -137,6 +225,12 @@ pub struct ContextManager {
     revision: u64,
 }
 
+impl Default for ContextManager {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ContextManager {
     pub fn new() -> Self {
         // Determine the context directory: %APPDATA%/com.nexq.app/context/
@@ -178,12 +272,12 @@ impl ContextManager {
 
     /// Load a file into the context manager.
     /// Copies the file to the context directory, extracts text, and caches it.
-    pub fn load_file(&mut self, file_path: &str) -> Result<ContextResource, String> {
+    pub fn load_file(&mut self, file_path: &str) -> Result<ContextResource, UserError> {
         self.touched();
         let source_path = Path::new(file_path);
 
         if !source_path.exists() {
-            return Err(format!("File not found: {}", file_path));
+            return Err(UserError::new("library.fileNotFound").with("path", file_path));
         }
 
         // Determine file type from extension
@@ -199,10 +293,7 @@ impl ContextManager {
             "md" => "md",
             "docx" => "docx",
             _ => {
-                return Err(format!(
-                    "Unsupported file type: .{}. Supported: .pdf, .txt, .md, .docx",
-                    extension
-                ))
+                return Err(UserError::new("library.unsupportedType").with("extension", extension.as_str()))
             }
         };
 
@@ -221,7 +312,7 @@ impl ContextManager {
         let dest_path = self.context_dir.join(&dest_filename);
 
         fs::copy(source_path, &dest_path)
-            .map_err(|e| format!("Failed to copy file to context directory: {}", e))?;
+            .map_err(|e| UserError::because("library.copyFailed", e))?;
 
         // Get file size
         let size_bytes = fs::metadata(&dest_path)
@@ -229,22 +320,10 @@ impl ContextManager {
             .unwrap_or(0);
 
         // Extract text based on file type — clean up copied file on failure
-        let text = match file_type {
-            "pdf" => pdf_extractor::extract_text_from_pdf(
-                dest_path.to_str().unwrap_or(file_path),
-            ),
-            "txt" | "md" => file_loader::load_text_file(
-                dest_path.to_str().unwrap_or(file_path),
-            ),
-            "docx" => crate::rag::file_processor::extract_docx_text(
-                dest_path.to_str().unwrap_or(file_path),
-            ),
-            _ => Ok(String::new()),
-        }
-        .map_err(|e| {
-            let _ = fs::remove_file(&dest_path);
-            e
-        })?;
+        let text = extract_text(file_type, dest_path.to_str().unwrap_or(file_path))
+            .inspect_err(|_| {
+                let _ = fs::remove_file(&dest_path);
+            })?;
 
         // Count tokens
         let token_count = count_tokens(&text);
@@ -326,6 +405,18 @@ impl ContextManager {
         self.resources.push(resource);
     }
 
+    /// The library was left by a panic. The documents and their kept copies stay as they are; the only thing
+    /// changed is that a document still `loading` (its reader may be the thing that panicked) becomes `missing`,
+    /// which the person can retry like any unreadable file (a reader that is still running sets it ready when
+    /// it finishes).
+    pub fn recover_after_panic(&mut self) {
+        self.touched();
+        for r in self.resources.iter_mut().filter(|r| r.status == STATUS_LOADING) {
+            log::warn!("Document {} was still loading when the library lock was poisoned; marking it missing", r.name);
+            r.status = STATUS_MISSING.to_string();
+        }
+    }
+
     /// A resource restored with no saved text could not be read: it stays,
     /// shown as missing.
     pub fn mark_missing(&mut self, resource_id: &str) {
@@ -351,13 +442,13 @@ impl ContextManager {
 
     /// Adds a Markdown document made from text (an answer saved to the
     /// library): written to the context folder like any loaded file.
-    pub fn add_text(&mut self, title: &str, markdown: &str) -> Result<ContextResource, String> {
+    pub fn add_text(&mut self, title: &str, markdown: &str) -> Result<ContextResource, UserError> {
         self.touched();
         let stem = file_stem(title);
         let resource_id = Uuid::new_v4().to_string();
         let file_name = format!("{stem}.md");
         let dest_path = self.context_dir.join(format!("{resource_id}_{file_name}"));
-        fs::write(&dest_path, markdown).map_err(|e| format!("Couldn't save the note: {e}"))?;
+        fs::write(&dest_path, markdown).map_err(|e| UserError::because("library.noteSaveFailed", e))?;
         let token_count = count_tokens(markdown);
         let preview: String = markdown.chars().take(100).collect();
         let loaded_at = chrono::Utc::now().to_rfc3339();
@@ -379,7 +470,7 @@ impl ContextManager {
 
     /// Adds a note written in the app: like `add_text`, but named by its title
     /// (no `.md`) and of type `note`, so it can be edited later.
-    pub fn add_note(&mut self, title: &str, markdown: &str) -> Result<ContextResource, String> {
+    pub fn add_note(&mut self, title: &str, markdown: &str) -> Result<ContextResource, UserError> {
         let title = note_title(title, markdown);
         let mut resource = self.add_text(&title, markdown)?;
         resource.name = title;
@@ -392,19 +483,19 @@ impl ContextManager {
     }
 
     /// Replaces the title and text of a note. Only notes can be edited this way.
-    pub fn update_note(&mut self, resource_id: &str, title: &str, markdown: &str) -> Result<ContextResource, String> {
+    pub fn update_note(&mut self, resource_id: &str, title: &str, markdown: &str) -> Result<ContextResource, UserError> {
         let idx = self
             .resources
             .iter()
             .position(|r| r.id == resource_id)
-            .ok_or_else(|| "That note is no longer in the library.".to_string())?;
+            .ok_or_else(|| UserError::new("library.noteGone"))?;
         if self.resources[idx].file_type != NOTE_TYPE {
-            return Err("Only a note written here can be edited.".to_string());
+            return Err(UserError::new("library.noteReadOnly"));
         }
         self.touched();
         let title = note_title(title, markdown);
         let path = self.resources[idx].file_path.clone();
-        fs::write(&path, markdown).map_err(|e| format!("Couldn't save the note: {e}"))?;
+        fs::write(&path, markdown).map_err(|e| UserError::because("library.noteSaveFailed", e))?;
         let token_count = count_tokens(markdown);
         let r = &mut self.resources[idx];
         r.name = title;
@@ -424,14 +515,14 @@ impl ContextManager {
     }
 
     /// Remove a context resource by its ID.
-    pub fn remove_file(&mut self, resource_id: &str) -> Result<(), String> {
+    pub fn remove_file(&mut self, resource_id: &str) -> Result<(), UserError> {
         self.touched();
         // Find the resource
         let idx = self
             .resources
             .iter()
             .position(|r| r.id == resource_id)
-            .ok_or_else(|| format!("Resource not found: {}", resource_id))?;
+            .ok_or_else(|| UserError::new("library.documentNotFound"))?;
 
         let resource = self.resources.remove(idx);
 
@@ -761,7 +852,7 @@ fn point_blocks(ctx: &ScopedContext) -> Vec<RawBlock<'_>> {
 /// The talking points marked as context, as prompt sections.
 fn points_sections(ctx: &ScopedContext) -> Vec<String> {
     let nonce = document_nonce(&ctx.scope);
-    point_blocks(ctx).iter().map(|b| crate::prompt_data::wrap_block(&nonce, b.label, &b.attrs, &b.text)).collect()
+    point_blocks(ctx).iter().map(|b| crate::prompt_data::wrap_block(&nonce, b.label, &b.attrs, b.text)).collect()
 }
 
 #[cfg(test)]
@@ -794,6 +885,71 @@ mod tests {
             m.restore_resource(r, Some((*text).to_string()));
         }
         m
+    }
+
+    #[test]
+    fn imports_ordinary_text_markdown_and_note_into_the_library() {
+        let (mut manager, dir) = manager_in_own_dir();
+        let txt = dir.join("agenda.txt");
+        let md = dir.join("follow-up.md");
+        fs::write(&txt, "Meeting agenda and decisions").unwrap();
+        fs::write(&md, "# Follow-up\nReview action items").unwrap();
+        let results = [
+            manager.load_file(txt.to_str().unwrap()),
+            manager.load_file(md.to_str().unwrap()),
+            manager.add_note("Practice notes", "Summarize the agenda"),
+        ];
+        let listed = manager.list_resources().len();
+        let _ = fs::remove_dir_all(&dir);
+        for (result, file_type) in results.into_iter().zip(["txt", "md", NOTE_TYPE]) {
+            let resource = result.unwrap();
+            assert_eq!(resource.file_type, file_type);
+            assert_eq!(resource.status, STATUS_READY);
+            assert!(resource.token_count > 0);
+        }
+        assert_eq!(listed, 3);
+    }
+
+    /// A manager whose copies of added files go to a fresh folder of its own, with the folder.
+    fn manager_in_own_dir() -> (ContextManager, PathBuf) {
+        let dir = std::env::temp_dir().join(format!("nexq-context-{}", Uuid::new_v4()));
+        fs::create_dir_all(&dir).unwrap();
+        let mut manager = manager_with(&[]);
+        manager.context_dir = dir.clone();
+        (manager, dir)
+    }
+
+    /// Files an unreadable PDF could leave behind: nothing, so the folder has no file in it.
+    fn files_in(dir: &Path) -> usize {
+        fs::read_dir(dir).map(|d| d.count()).unwrap_or(0)
+    }
+
+    #[test]
+    fn a_pdf_that_cannot_be_read_leaves_no_copy_and_the_library_keeps_working() {
+        let (manager, dir) = manager_in_own_dir();
+        let shared = std::sync::Arc::new(std::sync::Mutex::new(manager));
+        let broken = [
+            ("garbage.pdf", b"this is not a pdf at all".to_vec()),
+            ("empty.pdf", Vec::new()),
+            ("truncated.pdf", b"%PDF-1.5\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R".to_vec()),
+            ("encrypted.pdf", pdf_extractor::tests_support::encrypted_pdf_bytes()),
+        ];
+        for (name, bytes) in broken {
+            let source = dir.join(name);
+            fs::write(&source, bytes).unwrap();
+            let before = files_in(&dir);
+            let outcome = shared.lock().expect("the library lock is not poisoned").load_file(source.to_str().unwrap());
+            assert!(outcome.is_err(), "{name} should not load");
+            assert_eq!(files_in(&dir), before, "{name} left a copy in the library folder");
+        }
+        // the lock is intact and an ordinary file still loads
+        let ok = dir.join("ok.txt");
+        fs::write(&ok, "still works").unwrap();
+        let loaded = shared.lock().expect("the library lock is not poisoned").load_file(ok.to_str().unwrap());
+        let count = shared.lock().unwrap().list_resources().len();
+        let _ = fs::remove_dir_all(&dir);
+        assert_eq!(loaded.unwrap().status, STATUS_READY);
+        assert_eq!(count, 1);
     }
 
     fn scoped(ids: &[&str], instructions: &str, points: &[(&str, &str)]) -> ScopedContext {
@@ -893,7 +1049,7 @@ mod tests {
             let Some(text) = m.get_resources_context_capped_for(&ctx, cap) else { continue };
             assert!(text.chars().count() <= cap, "cap {cap}");
             let opens = text.matches("[[DATA ").count();
-            let closes = text.matches(&format!("[[END ")).count();
+            let closes = text.matches("[[END ").count();
             assert_eq!(opens, closes, "cap {cap}: {text}");
             assert!(text.trim_end().ends_with(&format!("{nonce}]]")), "cap {cap}: last block is closed");
             for line in text.lines().filter(|l| l.starts_with("[[DATA ")) {
@@ -959,7 +1115,6 @@ mod tests {
         let prose = "The quarterly plan covers hiring, budget and the launch date. ".repeat(33_000); // about 2 MB
         let attrs: String = (0..3_000).map(|i| format!("data-k{i}=\"v{i}\" ")).collect();
         let html = format!("<div {attrs}>{}</div>", "x".repeat(60_000)); // one line, about 300 KB
-        let html = html.repeat(1);
         let m = manager_with(&[("a", &prose), ("b", &html), ("c", "small note")]);
         let ctx = scoped(&["a", "b", "c"], "", &[]);
         // the first answer fills the wrapped copies; the ones after are measured
@@ -1025,6 +1180,42 @@ mod tests {
         // The row stays and restoring again changes nothing.
         m.restore_resource(res("two"), Some("x".into()));
         assert_eq!(m.list_resources().len(), 2);
+    }
+
+    #[test]
+    fn a_panic_while_the_library_is_locked_does_not_break_every_later_command() {
+        let mut m = manager_with(&[]);
+        let res = |id: &str| ContextResource {
+            id: id.into(),
+            name: id.into(),
+            file_type: "txt".into(),
+            file_path: String::new(),
+            size_bytes: 0,
+            token_count: 0,
+            preview: String::new(),
+            loaded_at: String::new(),
+            status: String::new(),
+        };
+        m.restore_resource(res("stuck"), None); // loading: its reader never finishes
+        m.restore_resource(res("fine"), Some("text".into()));
+        let library = std::sync::Arc::new(std::sync::Mutex::new(m));
+        // a thread panics while it holds the lock
+        let held = library.clone();
+        let joined = std::thread::spawn(move || {
+            let _guard = held.lock().unwrap();
+            panic!("synthetic panic while the library is locked");
+        })
+        .join();
+        assert!(joined.is_err());
+        assert!(library.lock().is_err(), "the plain lock is poisoned for good");
+        // the next command works, and the document that was stuck loading can be retried
+        let ctx = lock_library(&library);
+        let status = |id: &str| ctx.list_resources().into_iter().find(|r| r.id == id).unwrap().status;
+        assert_eq!(status("stuck"), STATUS_MISSING);
+        assert_eq!(status("fine"), STATUS_READY);
+        drop(ctx);
+        assert!(!library.is_poisoned(), "recovered once, not on every command");
+        assert_eq!(lock_library(&library).list_resources().len(), 2);
     }
 
     #[test]

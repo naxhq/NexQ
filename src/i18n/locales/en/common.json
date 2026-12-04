@@ -1,0 +1,80 @@
+{
+  "help": {
+    "about": "About {{label}}",
+    "default": "Default: {{value}}",
+    "learnMore": "Learn more",
+    "learnMoreAbout": "Learn more about {{label}}"
+  },
+  "on": "On",
+  "off": "Off",
+  "actionNames": {
+    "Assist": "Assist",
+    "WhatToSay": "Say",
+    "Shorten": "Short",
+    "FollowUp": "F/U",
+    "Recap": "Recap",
+    "AskQuestion": "Ask",
+    "MeetingSummary": "Summary",
+    "ActionItemsExtraction": "Actions",
+    "BookmarkSuggestions": "Bookmarks",
+    "MeetingAsk": "Ask meeting",
+    "custom": "Custom action"
+  },
+  "cancel": "Cancel",
+  "untitled": "Untitled",
+  "nameNeeded": "A name is needed",
+  "renameLabel": "Rename {{label}}",
+  "genericError": "Something went wrong. Try again.",
+  "retention": {
+    "keepTooltip": "Never removed by automatic cleanup",
+    "trash": {
+      "mac": "Trash",
+      "other": "Recycle Bin"
+    },
+    "count": {
+      "recording_one": "{{n}} recording",
+      "recording_other": "{{n}} recordings",
+      "transcript_one": "{{n}} transcript",
+      "transcript_other": "{{n}} transcripts",
+      "line_one": "{{n}} line",
+      "line_other": "{{n}} lines",
+      "meeting_one": "{{n}} meeting",
+      "meeting_other": "{{n}} meetings"
+    },
+    "willGo": "{{recordings}} ({{size}}) will go to the {{trash}}.",
+    "willDeleteTranscripts": "{{transcripts}} ({{lines}}) will be deleted. The meetings stay with their summary, notes and action items.",
+    "willDeleteMeetings": "{{meetings}} will be deleted with their transcripts and recordings ({{size}}). Recordings go to the {{trash}}.",
+    "run": {
+      "recordings": "{{recordings}} moved to the {{trash}}",
+      "transcripts": "{{transcripts}} deleted",
+      "meetings": "{{meetings}} deleted",
+      "done": "{{parts}}, as set in Settings."
+    }
+  },
+  "hues": {
+    "group": "Workspace colour",
+    "none": "No colour",
+    "violet": "Violet",
+    "orchid": "Orchid",
+    "magenta": "Magenta",
+    "rose": "Rose",
+    "clay": "Clay",
+    "teal": "Teal",
+    "moss": "Moss",
+    "stone": "Stone"
+  },
+  "language": {
+    "autoDetect": "Auto-detect",
+    "autoShort": "Auto"
+  },
+  "llm": {
+    "custom": "Custom"
+  },
+  "contextMenu": {
+    "label": "Menu",
+    "cut": "Cut",
+    "copy": "Copy",
+    "paste": "Paste",
+    "selectAll": "Select all"
+  }
+}

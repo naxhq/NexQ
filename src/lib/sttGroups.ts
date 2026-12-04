@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import type { STTProviderType } from "./types";
 
 /**
@@ -7,13 +8,12 @@ import type { STTProviderType } from "./types";
  */
 export type SttGroupId = "device" | "builtin" | "cloud";
 
-export const STT_GROUPS: { id: SttGroupId; label: string; menuLabel: string; note: string }[] = [
-  { id: "device", label: "On this computer", menuLabel: "On this computer", note: "Free · Offline after download" },
-  { id: "builtin", label: "Built-in", menuLabel: "Built-in · online", note: "Free · No key · Audio goes online" },
-  { id: "cloud", label: "Cloud", menuLabel: "Cloud", note: "Requires API key" },
-];
+export const STT_GROUPS: { id: SttGroupId }[] = [{ id: "device" }, { id: "builtin" }, { id: "cloud" }];
 
-const DEVICE: readonly STTProviderType[] = ["sherpa_onnx", "ort_streaming", "whisper_cpp", "parakeet_tdt"];
+/** The heading of a group in the engine pickers ("On this computer", "Built-in · online", "Cloud"). */
+export const sttGroupMenuLabel = (id: SttGroupId): string => i18n.t(`audio:group.${id}.menu`);
+
+const DEVICE: readonly STTProviderType[] = ["gigaam", "sherpa_onnx", "ort_streaming", "whisper_cpp", "parakeet_tdt"];
 const BUILTIN: readonly STTProviderType[] = ["web_speech", "windows_native"];
 
 export function sttGroup(provider: STTProviderType): SttGroupId {

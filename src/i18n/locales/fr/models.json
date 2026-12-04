@@ -1,0 +1,245 @@
+{
+  "stt": {
+    "speakers": {
+      "label": "Distinguer les intervenants distants",
+      "description": "Un seul réglage pour tous les moteurs, désormais dans Audio et appareils, sous Intervenants.",
+      "help": "Étiquette chaque personne de l'autre partie comme Intervenant 1, 2 et ainsi de suite. Il se règle une fois pour tous les moteurs, dans Audio et appareils, sous Intervenants.",
+      "open": "Ouvrir Audio et appareils"
+    },
+    "groqPrompt": {
+      "label": "Prompt supplémentaire (facultatif)",
+      "description": "Indications d'orthographe ou de style, jusqu'à environ {{tokens}} jetons. Votre vocabulaire est ajouté après.",
+      "help": "Indications envoyées à Groq avec chaque requête, comme des orthographes ou le sujet, dans la langue de l'audio. Votre vocabulaire est ajouté après ce texte, dans la même limite de {{tokens}} jetons.",
+      "default": "Vide",
+      "placeholder": "p. ex. NexQ, Tauri, WASAPI, transcription…",
+      "count": "~{{n}} jetons (max. {{max}})"
+    }
+  },
+  "accuracy": {
+    "heading": "Précision publiée",
+    "notPublished": "non publiée",
+    "note": "({{note}})"
+  },
+  "details": {
+    "live": "En direct",
+    "filesOnly": "Fichiers uniquement",
+    "filesOnlyMostPcs": "Fichiers uniquement sur la plupart des PC",
+    "filesOnlyMostPcsHelp": "{{reason}}. Il lit bien un enregistrement terminé ; un modèle plus rapide suit mieux une réunion.",
+    "memoryPerSide": "{{size}} de mémoire par côté",
+    "languagesUnknown": "Langues : inconnues",
+    "languageCount": "{{count}} langues",
+    "englishOnly": "Anglais uniquement",
+    "languages": "Langues",
+    "licenseHelp": "Les conditions que vous acceptez en utilisant ce modèle. Ouvrez le lien pour les lire.",
+    "licenseLabel": "Licence"
+  },
+  "manager": {
+    "loading": "Chargement des modèles locaux…",
+    "addFile": "Ajouter un fichier de modèle…",
+    "addFileHelp": "Ajoute un fichier de modèle whisper.cpp (.bin). NexQ le teste sur un court extrait, puis en garde une copie.",
+    "addFolder": "Ajouter un dossier de modèle…",
+    "addFolderHelp": "Ajoute un dossier de modèle ONNX : un zipformer en streaming, NeMo CTC ou TDT, ou un export Nemotron. NexQ le teste d'abord sur un court extrait.",
+    "notInMeeting": "Impossible pendant une réunion : le modèle est d'abord testé sur un court extrait.",
+    "testing": "Test du modèle sur un court extrait, cela peut prendre une minute…",
+    "dismiss": "Ignorer",
+    "dismissHelp": "Masque ce message.",
+    "download": "Télécharger",
+    "downloadHelp": "Télécharge ce modèle sur votre PC pour qu'il fonctionne sans Internet. Il utilise l'espace disque indiqué.",
+    "cancel": "Annuler le téléchargement",
+    "cancelHelp": "Arrête le téléchargement et ne conserve rien.",
+    "activate": "Activer",
+    "activateHelp": "Utilise ce modèle pour ce moteur lors de votre prochaine réunion.",
+    "delete": "Supprimer le modèle",
+    "deleteHelp": "Supprime le modèle téléchargé de votre disque. Vous pourrez le télécharger de nouveau plus tard.",
+    "removeCustom": "Retirer le modèle",
+    "removeCustomHelp": "Supprime la copie faite par NexQ, pas votre fichier d'origine.",
+    "active": "Actif",
+    "yours": "Personnel",
+    "idle": {
+      "label": "Libérer les modèles de la mémoire après",
+      "description": "Temps d'inactivité entre les réunions. Les modèles de réunion sont toujours libérés à la fin de la réunion.",
+      "help": "Un modèle reste chargé après une réunion pour que la suivante démarre vite. Un délai plus long utilise plus de mémoire ; Jamais le garde jusqu'à ce que vous quittiez."
+    },
+    "ratingAccuracy": "Précision",
+    "ratingAccuracyHelp": "La précision de ce modèle, de 1 à 5 étoiles. Plus d'étoiles signifie moins d'erreurs dans le texte.",
+    "ratingSpeed": "Vitesse",
+    "ratingSpeedHelp": "La rapidité de ce modèle, de 1 à 5 étoiles. Plus d'étoiles signifie qu'il suit plus facilement.",
+    "toast": {
+      "activatedModel": "Modèle « {{name}} » activé pour {{engine}}",
+      "addedLive": "« {{name}} » ajouté (en direct). Activez-le pour l'utiliser en réunion.",
+      "addedFilesOnly": "« {{name}} » ajouté (fichiers uniquement). Il lit les enregistrements ; il ne peut pas être utilisé en direct.",
+      "deleted": "{{name}} supprimé",
+      "deleteFailed": "Échec de la suppression : {{error}}",
+      "activated": "« {{name}} » activé pour {{engine}}"
+    },
+    "pickFolderTitle": "Choisissez le dossier contenant le modèle ONNX",
+    "pickFileTitle": "Choisissez un fichier de modèle whisper.cpp",
+    "whisperFileFilter": "Modèle whisper.cpp (ggml .bin)"
+  },
+  "toolbar": {
+    "group": "Trier et filtrer les modèles",
+    "sort": "Trier",
+    "sortHelp": "Ordonne la liste. Recommandé place d'abord les meilleurs choix du quotidien.",
+    "language": "Langue",
+    "languageHelp": "Affiche uniquement les modèles qui peuvent transcrire cette langue.",
+    "use": "Usage",
+    "useHelp": "Les modèles En direct suivent une réunion au fil de l'eau. Les modèles Fichiers uniquement lisent un enregistrement terminé.",
+    "any": "Tous",
+    "multilingual": "Multilingue",
+    "all": "En direct et fichiers uniquement",
+    "live": "En direct",
+    "files": "Fichiers uniquement",
+    "downloadedOnly": "Téléchargés uniquement",
+    "downloadedOnlyHelp": "Masque les modèles qui ne sont pas encore sur votre PC.",
+    "noMatch": "Aucun modèle ne correspond",
+    "shown": "{{count}} affichés",
+    "clear": "Effacer les filtres",
+    "clearHelp": "Affiche de nouveau tous les modèles."
+  },
+  "speed": {
+    "check": "Vérifier la vitesse sur ce PC",
+    "again": "Vérifier à nouveau",
+    "checking": "Vérification…",
+    "help": "Exécute le modèle sur un extrait de 24 secondes (LibriSpeech, CC BY 4.0) et le chronomètre, pour savoir s'il suit une réunion en direct ici.",
+    "inMeeting": "Impossible pendant une réunion : la vérification utilise le processeur à pleine vitesse.",
+    "busy": "Un autre modèle est en cours de vérification."
+  },
+  "opus": {
+    "cancel": "Annuler le téléchargement",
+    "cancelHelp": "Arrête le téléchargement et ne conserve rien.",
+    "setActive": "Définir comme modèle actif",
+    "setActiveHelp": "Utilise ce modèle de traduction lors de votre prochaine réunion.",
+    "download": "Télécharger le modèle",
+    "downloadHelp": "Télécharge ce modèle de traduction sur votre PC pour qu'il fonctionne sans Internet.",
+    "delete": "Supprimer le modèle",
+    "deleteHelp": "Supprime le modèle téléchargé de votre disque. Vous pourrez le télécharger de nouveau plus tard.",
+    "title": "Modèles OPUS-MT",
+    "count": "{{downloaded}} téléchargés · {{total}} disponibles",
+    "allLanguages": "Toutes les langues",
+    "fromLanguage": "{{language}} →",
+    "filter": "Filtrer par langue source",
+    "filterHelp": "Affiche uniquement les modèles de traduction qui partent de cette langue.",
+    "none": "Aucun modèle trouvé pour ce filtre.",
+    "loading": "Chargement des modèles…",
+    "activeBanner": "Actif : {{name}}",
+    "size": "~{{size}} Mo",
+    "downloadFailedFor": "Échec du téléchargement de {{model}}",
+    "downloadFailed": "Échec du téléchargement : {{message}}",
+    "unknownError": "Erreur inconnue",
+    "deleted": "Modèle supprimé",
+    "deleteFailed": "Échec de la suppression : {{error}}",
+    "activated": "Modèle activé. La traduction se chargera à la première utilisation.",
+    "activationFailed": "Échec de l'activation : {{error}}"
+  },
+  "picker": {
+    "sort": {
+      "recommended": "Recommandé",
+      "accuracy": "Précision",
+      "speed": "Vitesse",
+      "size": "Taille",
+      "name": "Nom"
+    },
+    "idle": {
+      "minutes5": "5 minutes",
+      "minutes10": "10 minutes",
+      "minutes30": "30 minutes",
+      "never": "Jamais"
+    },
+    "filesOnlyReason": "Fichiers uniquement : il lit un enregistrement terminé et ne peut pas suivre une réunion en direct.",
+    "speedResult": {
+      "keepsUp": "Suit en direct",
+      "tooSlow": "Trop lent pour le direct ici",
+      "filesOnly": "Fichiers uniquement",
+      "rtf": "RTF {{rtf}} ({{measured}})",
+      "measured": "{{decode}} s pour {{audio}} s d'audio",
+      "filesFaster": "Lit un enregistrement {{factor}}× plus vite que le temps réel (RTF {{rtf}})",
+      "filesSlower": "Lit un enregistrement {{factor}}× plus lentement que le temps réel (RTF {{rtf}})"
+    }
+  },
+  "agentChip": {
+    "aria": "Fournisseur d'IA : {{name}}",
+    "ariaWithState": "Fournisseur d'IA : {{name}}, {{state}}",
+    "sessionState": {
+      "starting": "démarrage",
+      "ready": "prêt",
+      "busy": "réponse en cours",
+      "error": "erreur",
+      "closed": "fermé"
+    },
+    "label": {
+      "usageLimit": "Limite d'utilisation",
+      "sessionError": "Erreur de session",
+      "thinking": "Réflexion…",
+      "starting": "Démarrage…",
+      "sessionReady": "Session prête",
+      "checking": "Vérification…",
+      "needsNativeInstall": "Installation native requise",
+      "notInstalled": "Non installé",
+      "needsUpdate": "Mise à jour requise",
+      "notLoggedIn": "Non connecté",
+      "apiAccount": "Compte API",
+      "pickModel": "Choisir un modèle",
+      "ready": "Prêt"
+    },
+    "note": {
+      "notInstalled": "{{product}} n'est pas installé sur ce PC",
+      "outdated": "{{line}}. {{note}}",
+      "signIn": "Non connecté : connectez-vous depuis les paramètres",
+      "pickModel": "Choisissez un modèle pour chaque niveau dans Paramètres > Fournisseurs LLM",
+      "npmOnly": "Une installation npm de Claude Code a été trouvée. NexQ nécessite l'installateur natif."
+    },
+    "login": {
+      "notLoggedIn": "Non connecté",
+      "signedIn": "Connecté",
+      "signedInPlan": "Connecté · forfait {{plan}}"
+    },
+    "tier": {
+      "fast": "Rapide",
+      "deep": "Approfondi"
+    },
+    "thinkingOn": "réflexion activée",
+    "thinkingOff": "réflexion désactivée",
+    "cardTitleApi": "{{name}} (compte API)",
+    "cardTitleSubscription": "{{name}} (abonnement)",
+    "row": {
+      "requests": "Requêtes pendant cette réunion",
+      "lastRequest": "Dernière requête",
+      "avgResponse": "Réponse moyenne",
+      "firstWords": "premiers mots {{duration}}",
+      "tokens": "Jetons"
+    },
+    "apiBilled": "Cette connexion {{name}} facture un compte API, pas votre abonnement."
+  },
+  "usage": {
+    "neutralAgent": "IA par abonnement",
+    "costTiny": "<{{amount}}",
+    "duration": {
+      "ms": "{{value}} ms",
+      "seconds": "{{value}} s",
+      "minutes": "{{min}} min",
+      "minutesSeconds": "{{min}} min {{sec}} s"
+    },
+    "lastAnswer": "Dernière réponse : {{total}} au total",
+    "lastAnswerFirst": "Dernière réponse : {{total}} au total, premiers mots après {{first}}",
+    "ago": {
+      "now": "à l'instant",
+      "seconds": "il y a {{value}} s",
+      "minutes": "il y a {{value}} min",
+      "hours": "il y a {{value}} h"
+    },
+    "promptIn": "{{tokens}} en entrée",
+    "promptInCached": "{{tokens}} en entrée ({{cached}} en cache)",
+    "tokensIn": "entrée {{tokens}}",
+    "tokensInCached": "entrée {{tokens}} ({{cached}} en cache)",
+    "tokensOut": "sortie {{tokens}}",
+    "tokensOutThinking": "sortie {{tokens}} (réflexion {{thinking}})",
+    "requests_one": "{{count}} requête",
+    "requests_many": "{{count}} de requêtes",
+    "requests_other": "{{count}} requêtes",
+    "promptOut": "{{prompt}} / {{out}} en sortie",
+    "avg": "moyenne {{duration}}",
+    "costEstimate": "≈ {{cost}} (estimation)",
+    "costEstimateApi": "≈ {{cost}} (estimation), facturé à votre compte API",
+    "costEstimateSubscription": "≈ {{cost}} (estimation), inclus dans votre abonnement"
+  }
+}

@@ -2,6 +2,7 @@
 //! Claude session (or, with any other provider, statelessly from the full
 //! transcript), and saved with the meeting.
 
+use crate::user_error::UserError;
 use std::sync::{Arc, Mutex};
 
 use tauri::{command, AppHandle, Emitter, State};
@@ -127,15 +128,15 @@ fn exchange_rows(meeting_id: &str, question: &str, asked_at: i64, answer: &Answe
 }
 
 /// Save one answered question with the meeting.
-fn save_exchange(state: &AppState, meeting_id: &str, question: &str, asked_at: i64, answer: &Answer) -> Result<(), String> {
+fn save_exchange(state: &AppState, meeting_id: &str, question: &str, asked_at: i64, answer: &Answer) -> Result<(), UserError> {
     if answer.text.trim().is_empty() {
         return Ok(());
     }
     let db = state
         .database
         .as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
-    let db = db.lock().map_err(|e| format!("Failed to lock database: {}", e))?;
+        .ok_or_else(UserError::db_not_ready)?;
+    let db = db.lock().map_err(|_| UserError::busy())?;
     for row in exchange_rows(meeting_id, question, asked_at, answer, now_ms()) {
         meeting_chat::insert_chat_message(db.connection(), &row)
             .map_err(|e| format!("Answer not saved: {}", e))?;
@@ -148,14 +149,14 @@ fn save_exchange(state: &AppState, meeting_id: &str, question: &str, asked_at: i
 pub async fn list_meeting_chat(
     meeting_id: String,
     state: State<'_, AppState>,
-) -> Result<Vec<MeetingChatMessage>, String> {
+) -> Result<Vec<MeetingChatMessage>, UserError> {
     let db = state
         .database
         .as_ref()
-        .ok_or_else(|| "Database not initialized".to_string())?;
-    let db = db.lock().map_err(|e| format!("Failed to lock database: {}", e))?;
+        .ok_or_else(UserError::db_not_ready)?;
+    let db = db.lock().map_err(|_| UserError::busy())?;
     meeting_chat::list_chat_messages(db.connection(), &meeting_id)
-        .map_err(|e| format!("Failed to load meeting chat: {}", e))
+        .map_err(UserError::db_read)
 }
 
 /// Ask a question about a past meeting. The answer streams through the
@@ -163,19 +164,24 @@ pub async fn list_meeting_chat(
 /// With the Claude CLI it goes to the meeting's Deep session (restart,
 /// overflow and fallback handled like every session request); with any other
 /// provider the prompt carries the whole transcript. An answered question is
-/// saved with the meeting.
+/// saved with the meeting. A meeting kept out of AI is answered only with `confirm_private`:
+/// the window asked the person first and they said yes (a call without it is refused).
 #[command]
 pub async fn ask_meeting(
     meeting_id: String,
     question: String,
     request_id: String,
     sources: Option<SourceToggles>,
+    confirm_private: Option<bool>,
     app_handle: AppHandle,
     state: State<'_, AppState>,
-) -> Result<(), String> {
+) -> Result<(), UserError> {
     let question = question.trim().to_string();
     if question.is_empty() {
-        return Err("Type a question first".to_string());
+        return Err(UserError::new("chat.typeQuestion"));
+    }
+    if crate::ai_privacy::state_refuses_unconfirmed(&state, confirm_private == Some(true), &meeting_id) {
+        return Err(crate::ai_privacy::NEEDS_OK.into());
     }
     let asked_at = now_ms();
 
@@ -183,14 +189,14 @@ pub async fn ask_meeting(
         let intel = state
             .intelligence
             .as_ref()
-            .ok_or_else(|| "Intelligence engine not initialized".to_string())?;
+            .ok_or_else(UserError::not_ready)?;
         let engine = intel
             .lock()
-            .map_err(|e| format!("Failed to lock intelligence engine: {}", e))?;
+            .map_err(|_| UserError::busy())?;
         // Released on every exit path, once the stream has fully stopped.
         let guard = engine
             .begin_generation(&request_id)
-            .ok_or_else(|| "Generation already in progress".to_string())?;
+            .ok_or_else(|| UserError::new("ai.generationRunning"))?;
         let configs = engine.get_action_configs();
         let presets = compose_instructions(&configs.instruction_presets, "");
         let composed = compose_instructions(&configs.instruction_presets, &configs.custom_instructions);
@@ -256,7 +262,7 @@ pub async fn ask_meeting(
             }
             SessionOutcome::Done(result) => {
                 drop(generation_guard);
-                return result.map(|_| ());
+                return result.map(|_| ()).map_err(UserError::from);
             }
             SessionOutcome::Stateless | SessionOutcome::SourcesFailed(_) => route = Route::Stateless,
             SessionOutcome::Unavailable(kind, reason) => {
@@ -351,7 +357,7 @@ pub async fn ask_meeting(
         }
         Ok(_) | Err(LLMError::Cancelled) => Ok(()),
         Err(_) if cancel.is_cancelled() => Ok(()),
-        Err(e) => Err(e.to_string()),
+        Err(e) => Err(UserError::from(e.to_string())),
     };
     drop(generation_guard);
     outcome

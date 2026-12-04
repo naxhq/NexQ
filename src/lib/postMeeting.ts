@@ -1,6 +1,6 @@
 // What the launcher does by itself once a meeting has ended (recorded here, or a recording
 // added as a meeting: lib/jobs.ts calls the same runPostMeeting when its job is done), in order:
-// the summary ("Auto-Summary"), the final AI title ("AI titles"), then the
+// the summary ("Write a summary after each meeting"), the final AI title ("AI titles"), then the
 // automatic export. It lives outside any view, so it keeps going while the user
 // moves around. A step that is off or has nothing to work on is skipped quietly,
 // and so is a failed title. A summary or an export that fails says so once, in a
@@ -8,12 +8,21 @@
 // as pending until all of it has run, so a restart carries on (postMeetingPending).
 import type { AutoExportConfig, Meeting } from "./types";
 import { autoExportReady } from "./autoExportConfig";
-import { hasConfiguredLlm, shouldAutoSummarize, spokenSegmentCount, generateSummaryText } from "./autoSummary";
+import { hasConfiguredLlm, shouldAutoSummarize, spokenSegmentCount, generateSummaryText, takeSummaryFailure, SUMMARY_STOPPED } from "./autoSummary";
+import { useSummaryStatusStore } from "../stores/summaryStatusStore";
 import { finalTitleInput } from "./meetingTitles";
 import { publishSummarySaved } from "./meetingUpdates";
+import i18n from "../i18n";
 
 /** A short wait after the windows report, so the last writes are on disk. */
 export const SETTLE_MS = 300;
+/**
+ * How long the automatic summary and final title wait after a meeting ends, so the person can switch on
+ * "Keep out of AI" first (it is available only after the end). Matches `AUTO_AI_GRACE` in the Rust live runtime
+ * (the automatic memory suggestions). The private flag is read again when the wait is over, and the backend
+ * refuses a private meeting again when each request starts.
+ */
+export const AUTO_AI_GRACE_MS = 30_000;
 /** The final title is not worth waiting longer for than this. */
 export const TITLE_TIMEOUT_MS = 60_000;
 
@@ -52,6 +61,8 @@ export interface PostMeetingDeps {
   /** Close the meeting's Claude session unless the user has it open. */
   endPastSession: (id: string) => void;
   sleep: (ms: number) => Promise<void>;
+  /** The clock, in milliseconds (tests set it). */
+  now?: () => number;
   /** A quiet notice (a toast) about a step that failed. */
   notify: (notice: PostMeetingNotice) => void;
   /** Remember that the meeting's after-meeting work is not finished (survives a restart). */
@@ -71,20 +82,20 @@ export interface PostMeetingDeps {
 export function failureReason(err: unknown): string {
   const raw = err instanceof Error ? err.message : typeof err === "string" ? err : "";
   const line = raw.split(/\r?\n/).map((l) => l.trim()).find(Boolean) ?? "";
-  if (!line) return "unknown error";
+  if (!line) return i18n.t("app:postMeeting.unknownError");
   return line.length > 140 ? `${line.slice(0, 137)}...` : line;
 }
 
 export function exportFailedNotice(title: string, folder: string, reason: string): PostMeetingNotice {
   return {
-    message: `Couldn't save '${title}' to ${folder}: ${reason}`,
-    actionLabel: "Choose folder",
+    message: i18n.t("app:postMeeting.exportFailed", { title, folder, reason }),
+    actionLabel: i18n.t("app:postMeeting.chooseFolder"),
     action: "choose_folder",
   };
 }
 
 export function summaryFailedNotice(meetingId: string): PostMeetingNotice {
-  return { message: "Summary couldn't be written", actionLabel: "Try again", action: "retry_summary", meetingId };
+  return { message: i18n.t("app:postMeeting.summaryFailed"), actionLabel: i18n.t("app:postMeeting.tryAgain"), action: "retry_summary", meetingId };
 }
 
 const started = new Set<string>();
@@ -146,24 +157,36 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
  * (the notice has been shown).
  */
 async function writeSummary(meeting: Meeting, deps: PostMeetingDeps): Promise<string | null> {
+  const status = useSummaryStatusStore.getState();
+  status.begin(meeting.id);
   deps.startPastSession(meeting.id);
   let summary: string | null = null;
   let saved = false;
+  let reason: string | null = null;
   try {
     summary = await deps.generateSummary(meeting);
+    reason = takeSummaryFailure(meeting.id);
     if (summary) {
       await deps.saveSummary(meeting.id, summary);
       saved = true;
     }
   } catch (err) {
     console.warn("[postMeeting] summary failed:", err);
+    reason = err instanceof Error ? err.message : String(err);
   } finally {
     deps.endPastSession(meeting.id);
   }
   if (!saved || !summary) {
+    // A summary the person stopped is a normal stop: no failure, no notice.
+    if (reason === SUMMARY_STOPPED) {
+      status.finish(meeting.id);
+      return null;
+    }
+    status.fail(meeting.id, failureReason(reason ?? ""));
     deps.notify(summaryFailedNotice(meeting.id));
     return null;
   }
+  status.finish(meeting.id);
   deps.summarySaved(meeting.id, summary);
   deps.refresh();
   return summary;
@@ -174,6 +197,18 @@ export async function retrySummary(meetingId: string, deps: PostMeetingDeps): Pr
   const meeting = await quietly("loading the meeting", () => deps.getMeeting(meetingId));
   if (!meeting) return;
   await writeSummary(meeting, deps);
+}
+
+/**
+ * "Summarize" for one meeting, from its row's menu: the same summary the Summary tab's button makes,
+ * written without opening the meeting. A meeting kept out of AI is never summarized this way (its own
+ * Summary tab asks first). Resolves to the text, or null when nothing was saved.
+ */
+export async function summarizeMeeting(meetingId: string, makeDeps: () => Promise<PostMeetingDeps> = realPostMeetingDeps): Promise<string | null> {
+  const deps = await makeDeps();
+  const meeting = await quietly("loading the meeting", () => deps.getMeeting(meetingId));
+  if (!meeting || meeting.ai_private || meeting.summary?.trim() || spokenSegmentCount(meeting) === 0) return null;
+  return writeSummary(meeting, deps);
 }
 
 export interface RunOptions {
@@ -206,27 +241,47 @@ export async function runPostMeeting(meetingId: string, deps: PostMeetingDeps, o
   }
 }
 
+/** What is left of the wait after the end of a meeting (all of it when the end time cannot be read). */
+export function graceLeftMs(meeting: Meeting, now: number): number {
+  const ended = meeting.end_time ? Date.parse(meeting.end_time) : NaN;
+  if (Number.isNaN(ended)) return AUTO_AI_GRACE_MS;
+  return Math.min(AUTO_AI_GRACE_MS, Math.max(0, AUTO_AI_GRACE_MS - (now - ended)));
+}
+
 async function runSteps(meetingId: string, deps: PostMeetingDeps, opts: RunOptions): Promise<void> {
   if (!opts.resumed) await deps.sleep(SETTLE_MS);
   let meeting = await quietly("loading the meeting", () => deps.getMeeting(meetingId));
   if (!meeting) return;
   if (opts.resumed && !meeting.end_time) return; // never ended: nothing to finish
-  const settings = deps.settings();
+  let settings = deps.settings();
+  // A meeting can be kept out of AI only after it ends: the automatic AI steps hold back for a while, then
+  // read the meeting and the settings again, so a switch (or a setting) changed in the meantime is honored.
+  // A run resumed after a restart waits only for what is left of the wait, counted from the end of the meeting.
+  const wait = opts.resumed ? graceLeftMs(meeting, deps.now?.() ?? Date.now()) : AUTO_AI_GRACE_MS;
+  if (wait > 0 && !meeting.ai_private && (settings.autoSummary || settings.aiTitles) && hasConfiguredLlm(settings)) {
+    await deps.sleep(wait);
+    const fresh = await quietly("loading the meeting", () => deps.getMeeting(meetingId));
+    if (!fresh) return;
+    meeting = fresh;
+    settings = deps.settings();
+  }
   const hasLlm = hasConfiguredLlm(settings);
 
-  // 1. summary
+  // 1. summary (never for a meeting kept out of AI, nor a very short one)
   if (shouldAutoSummarize({
     autoSummary: settings.autoSummary,
     hasLlm,
     spokenSegments: spokenSegmentCount(meeting),
     hasSummary: !!meeting.summary?.trim(),
+    aiPrivate: !!meeting.ai_private,
+    durationSeconds: meeting.duration_seconds,
   })) {
     const summary = await writeSummary(meeting, deps);
     if (summary) meeting = { ...meeting, summary };
   }
 
   // 2. final title: from the summary when there is one, else from the transcript
-  if (settings.aiTitles && hasLlm) {
+  if (settings.aiTitles && hasLlm && !meeting.ai_private) {
     const input = finalTitleInput(meeting);
     if (input) {
       const current = meeting;
@@ -282,6 +337,13 @@ export async function realPostMeetingDeps(): Promise<PostMeetingDeps> {
     saveSummary: (id, summary) => ipc.updateMeetingSummary(id, summary),
     suggestTitle: (id, kind, text, currentTitle) => ipc.suggestMeetingTitle(id, kind, text, currentTitle),
     exportMeeting: async (meeting, config) => {
+      // A meeting kept out of AI is not filed on its own into a library folder the AI chats read.
+      const { meetingAiPrivateNow } = await import("./meetingPrivacy");
+      const { libraryFolderOf } = await import("./privateSend");
+      const { useSourcesStore } = await import("../stores/sourcesStore");
+      if (meetingAiPrivateNow(meeting) && libraryFolderOf(config.folder, useSourcesStore.getState().config.notes_folders)) {
+        throw new Error(i18n.t("app:export.privateSkipped"));
+      }
       const failures: unknown[] = [];
       const written = await autoExportMeeting(meeting, config, (_format, err) => failures.push(err));
       // One notice for the whole export, with the first reason.

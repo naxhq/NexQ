@@ -37,6 +37,9 @@ struct FakeApi {
     list_calls: AtomicUsize,
     ollama_window: Mutex<Option<u64>>,
     show_calls: AtomicUsize,
+    /// What a tool round answers (None: the model cannot call tools) and how many were asked.
+    tool_answer: Mutex<Option<ToolTurn>>,
+    tool_calls: AtomicUsize,
 }
 
 impl FakeApi {
@@ -51,6 +54,8 @@ impl FakeApi {
             list_calls: AtomicUsize::new(0),
             ollama_window: Mutex::new(None),
             show_calls: AtomicUsize::new(0),
+            tool_answer: Mutex::new(None),
+            tool_calls: AtomicUsize::new(0),
         })
     }
 
@@ -130,6 +135,63 @@ impl ApiBackend for FakeApi {
         self.show_calls.fetch_add(1, Ordering::SeqCst);
         *self.ollama_window.lock().unwrap()
     }
+
+    async fn tool_round(&self, _config: ProviderConfig, _request: ToolRequest) -> Result<ToolTurn, LLMError> {
+        self.tool_calls.fetch_add(1, Ordering::SeqCst);
+        match self.tool_answer.lock().unwrap().clone() {
+            Some(turn) => Ok(turn),
+            None => Err(LLMError::ProviderError(TOOLS_UNSUPPORTED.to_string())),
+        }
+    }
+}
+
+fn tool_round(first: bool, user: &str) -> ToolRound {
+    ToolRound {
+        system: "You are helpful.".into(),
+        messages: vec![ToolMsg::Text { role: "user".into(), content: user.into() }],
+        tools: vec![],
+        allow_tools: true,
+        max_output: 100,
+        est_input_tokens: None,
+        cancel: Arc::new(CancelToken::new()),
+        first,
+    }
+}
+
+#[tokio::test]
+async fn a_tool_round_runs_on_the_models_own_key_and_a_refusal_is_remembered_for_that_model_only() {
+    let r = rig();
+    *r.api.tool_answer.lock().unwrap() = Some(ToolTurn { text: "ok".into(), ..Default::default() });
+    assert!(r.runs.offers_tool_calls(&sel("openai", "gpt-x")));
+    let turn = r.runs.tool_round(&sel("openai", "gpt-x"), tool_round(true, "hi")).await.unwrap();
+    assert_eq!(turn.text, "ok");
+    // a provider that does not speak tools is never asked
+    assert!(!r.runs.offers_tool_calls(&sel("gemini", "g")));
+    assert!(!r.runs.offers_tool_calls(&sel("claude_cli", "")));
+    // a model that refuses at its first round is remembered, and only that model
+    *r.api.tool_answer.lock().unwrap() = None;
+    assert!(matches!(r.runs.tool_round(&sel("openai", "old-model"), tool_round(true, "hi")).await, Err(ToolRoundError::Unsupported)));
+    assert!(!r.runs.offers_tool_calls(&sel("openai", "old-model")));
+    assert!(r.runs.offers_tool_calls(&sel("openai", "gpt-x")));
+    // a refusal after tools were used is a failure of this answer, not a verdict on the model
+    let err = r.runs.tool_round(&sel("openai", "gpt-x"), tool_round(false, "hi")).await;
+    assert!(matches!(err, Err(ToolRoundError::Run(AiRunError::Coded(ref e))) if e.is("ai.toolsStopped")), "{err:?}");
+    assert!(r.runs.offers_tool_calls(&sel("openai", "gpt-x")));
+}
+
+#[tokio::test]
+async fn a_tool_round_longer_than_the_window_is_refused_and_a_cancelled_one_never_starts() {
+    let r = rig();
+    *r.api.tool_answer.lock().unwrap() = Some(ToolTurn::default());
+    *r.api.listing.lock().unwrap() = vec![model_info("small", Some(1000))];
+    let long = "word ".repeat(2000);
+    let err = r.runs.tool_round(&sel("openai", "small"), tool_round(true, &long)).await;
+    assert!(matches!(err, Err(ToolRoundError::Run(AiRunError::TooLong { window: 1000, .. }))), "{err:?}");
+    let round = tool_round(true, "hi");
+    round.cancel.cancel();
+    let err = r.runs.tool_round(&sel("openai", "small"), round).await;
+    assert!(matches!(err, Err(ToolRoundError::Run(AiRunError::Cancelled))));
+    assert_eq!(r.api.tool_calls.load(Ordering::SeqCst), 0, "neither reached the provider");
 }
 
 /// Keys by provider, no router, no active provider.
@@ -414,6 +476,8 @@ async fn a_missing_key_is_a_typed_error_and_nothing_is_sent() {
 
 #[tokio::test]
 async fn failures_are_typed_and_never_fall_back_to_another_provider() {
+    // A one-off shape; a named alias would not make it clearer.
+    #[allow(clippy::type_complexity)]
     let cases: Vec<(fn() -> LLMError, &str)> = vec![
         (|| LLMError::AuthError("Authentication failed: bad".into()), "no_key"),
         (|| LLMError::ProviderError("Anthropic request failed (429): rate limit exceeded".into()), "rate_limited"),
@@ -597,10 +661,10 @@ async fn live_on_another_server_or_on_an_api_does_not_hold_a_local_run() {
 async fn notes_and_brief_on_an_api_wait_for_live_but_chat_and_memory_do_not() {
     let r = Arc::new(rig());
     let live = r.gate.enter();
-    for purpose in [AiPurpose::Chat, AiPurpose::Memory, AiPurpose::Recap] {
+    for purpose in [AiPurpose::Chat, AiPurpose::Memory] {
         r.runs.run(req(purpose, "openai", "m", "x"), None).await.unwrap();
     }
-    assert_eq!(r.api.calls().len(), 3, "user-facing runs go through");
+    assert_eq!(r.api.calls().len(), 2, "user-facing runs go through");
 
     let before = r.api.calls().len();
     let task = tokio::spawn({
@@ -688,10 +752,11 @@ async fn a_live_provider_switch_leaves_a_chat_of_another_kind_open() {
     r.settings.set_active(CliAgentKind::Antigravity);
     let closed = r.cli.close_other_kinds().await;
     assert_eq!(closed, 1, "only the live Claude session");
-    let spawned = r.spawner.spawned.lock().unwrap();
-    let codex = spawned.iter().find(|(c, _)| c.kind == CliAgentKind::Codex).unwrap();
-    assert!(!codex.1.closed.load(Ordering::SeqCst), "the chat's Codex session stays");
-    drop(spawned);
+    {
+        let spawned = r.spawner.spawned.lock().unwrap();
+        let codex = spawned.iter().find(|(c, _)| c.kind == CliAgentKind::Codex).unwrap();
+        assert!(!codex.1.closed.load(Ordering::SeqCst), "the chat's Codex session stays");
+    }
     // And the chat goes on in the same session.
     r.runs.run(cli_req("codex_cli", "gpt-x", None, &key, "again"), None).await.unwrap();
     assert_eq!(r.spawner.spawned.lock().unwrap().iter().filter(|(c, _)| c.kind == CliAgentKind::Codex).count(), 1);
@@ -857,8 +922,22 @@ async fn closing_a_chat_waits_for_its_turn_in_flight_and_keeps_usage() {
 fn error_kinds_and_texts() {
     assert_eq!(AiRunError::Preempted.kind(), "preempted");
     assert_eq!(AiRunError::Cancelled.kind(), "cancelled");
-    assert!(AiRunError::TooLong { needed: 10, window: 5 }.to_string().contains("window (5 tokens)"));
+    assert!(AiRunError::TooLong { needed: 10, window: 5 }.to_string().contains("window of 5 tokens"));
     assert!(AiRunError::TooLong { needed: 10, window: 0 }.to_string().contains("too long"));
+    // the errors NexQ words itself carry a code the window translates
+    let long = AiRunError::TooLong { needed: 10, window: 5 }.user_error();
+    assert_eq!((long.code.as_str(), long.params.get("window").and_then(|v| v.as_u64())), ("aiRun.tooLong", Some(5)));
+    assert_eq!(AiRunError::TooLong { needed: 10, window: 0 }.user_error().code, "aiRun.tooLongNoWindow");
+    assert_eq!(AiRunError::Preempted.user_error().code, "aiRun.preempted");
+    let own = AiRunError::Unavailable { message: crate::user_error::UserError::new("ai.customEndpointNoAddress").message };
+    assert_eq!(own.user_error().code, "ai.customEndpointNoAddress");
+    assert_eq!(AiRunError::Other { message: "a provider said this".into() }.user_error().code, "");
+    assert_eq!(AiRunError::Coded(crate::user_error::UserError::new("chat.agentNoAnswer")).user_error().code, "chat.agentNoAnswer");
+    // a sentence of NexQ's own that only reached us as text (a live notes error) is read back into its code
+    let text = AiRunError::TooLong { needed: 10, window: 5 }.to_string();
+    assert_eq!(crate::user_error::UserError::from(text).code, "aiRun.tooLong");
+    let no_key = AiRunError::NoKey { provider: "openai".into(), message: crate::user_error::UserError::new("ai.noProviderKeySaved").with("provider", "OpenAI").message };
+    assert_eq!(no_key.user_error().code, "ai.noProviderKeySaved");
     let u = AiUsage { input_tokens: 5, output_tokens: 3, cache_read_tokens: 10, cache_write_tokens: 1, ..Default::default() };
     assert_eq!((u.prompt_tokens(), u.billable_new_tokens()), (16, 8));
     assert_eq!(thinking_for_effort(Some("xhigh")), ThinkingSetting::High);
@@ -876,12 +955,39 @@ async fn a_run_built_before_its_scope_restarted_starts_no_session() {
     let mut stale = cli_req("claude_cli", "sonnet", None, &key, "question");
     stale.expected_generation = Some(before);
     let err = r.runs.run(stale, None).await.unwrap_err();
-    assert!(matches!(err, AiRunError::Unavailable { ref message } if message.contains("changed")), "{err:?}");
+    assert_eq!(err, AiRunError::ScopeChanged);
+    assert_eq!(err.user_error().code, "ai.scopeChanged");
     assert!(r.spawner.spawned.lock().unwrap().is_empty(), "nothing started from the old context");
     // The same run built after the change goes through.
     let mut fresh = cli_req("claude_cli", "sonnet", None, &key, "question");
     fresh.expected_generation = Some(r.runs.generation(&key));
     assert!(r.runs.run(fresh, None).await.is_ok());
+}
+
+#[tokio::test]
+async fn a_memory_run_after_the_meeting_ended_is_not_stale() {
+    use crate::live_common::{LlmCall, LlmRequest};
+    use crate::live_runtime::llm::{AiRunsFactory, LlmFactory, Selection};
+    let r = rig();
+    r.settings.set_active(CliAgentKind::Claude);
+    let runs = Arc::new(AiRuns::with_parts(r.api.clone(), r.cli.clone(), r.gate.clone(), r.configs.clone()));
+    let factory = AiRunsFactory { runs, resolver: Arc::new(|_| None) };
+    let sel = Selection { provider: Some("claude_cli".into()), model: Some("sonnet".into()), effort: None };
+    let request = LlmRequest { system: "SYS".into(), user: "transcript".into(), max_output_tokens: 256, purpose: "memory" };
+    // The meeting ends: its notes scope closes and its generation moves.
+    let slot = factory.make(AiPurpose::Memory, "m1", &sel).unwrap();
+    r.cli.detach_scope(&SessionScope::Notes("m1".into()));
+    r.cli.detach_scope(&SessionScope::Brief("m1".into()));
+    let reply = slot.llm.call(&request).await.expect("memory has no session scope to be stale against");
+    assert!(!reply.text.is_empty());
+    // A slot made after the end (what the automatic run does) works too.
+    let later = factory.make(AiPurpose::Memory, "m1", &sel).unwrap();
+    assert!(later.llm.call(&request).await.is_ok());
+    // A request read at the old generation is still never sent for the scoped purposes.
+    let brief = factory.make(AiPurpose::Brief, "m1", &sel).unwrap();
+    brief.expected.store(0, std::sync::atomic::Ordering::SeqCst);
+    let err = brief.llm.call(&request).await.unwrap_err();
+    assert_eq!(err.code, "scope_changed");
 }
 
 // ---------------------------------------------------------------------------
@@ -982,4 +1088,21 @@ async fn a_chats_tool_calls_reach_its_activity_emitter() {
     assert_eq!(seen.len(), 1, "one tool call, one activity line: {seen:?}");
     assert_eq!(seen[0].0, "c1");
     assert!(!seen[0].1.is_empty());
+}
+
+#[tokio::test]
+async fn what_a_chats_agent_opens_becomes_steps_of_the_answer() {
+    let r = rig();
+    let steps: Arc<Mutex<Vec<(String, crate::workspace_chat::types::ChatStep)>>> = Arc::default();
+    let sink = steps.clone();
+    r.runs.set_chat_activity(Arc::new(|_, _| {}));
+    r.runs.set_chat_steps(Arc::new(move |chat, step| sink.lock().unwrap().push((chat.to_string(), step))));
+    let key = chat_key("c1");
+    r.runs.run(cli_req("claude_cli", "sonnet", None, &key, "tools"), None).await.unwrap();
+    let steps = steps.lock().unwrap();
+    assert_eq!(steps.len(), 1, "{:?}", steps.iter().map(|s| &s.1.kind).collect::<Vec<_>>());
+    assert_eq!(steps[0].0, "c1");
+    assert_eq!(steps[0].1.kind, "file");
+    assert_eq!(steps[0].1.target, "plan.md", "a file is named, never its path");
+    assert_eq!(steps[0].1.status, "running");
 }

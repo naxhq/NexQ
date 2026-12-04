@@ -13,7 +13,13 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
 use custom_models::{CustomModel, CustomModels};
+use crate::user_error::UserError;
 use model_registry::{get_engines, get_model, get_models_for_engine, ModelDefinition, ModelInfo, PublishedWer};
+
+/// The error for an engine and model the registry does not list.
+fn unknown_model(engine: &str, model_id: &str) -> UserError {
+    UserError::new("model.unknown").with("model", format!("{engine}:{model_id}"))
+}
 
 /// Manages local STT model downloads, verification, and storage.
 ///
@@ -56,6 +62,9 @@ impl ModelManager {
         }
         if let Some(def) = get_model(engine, model_id) {
             let path = self.model_file_path(engine, def.filename);
+            if engine == "gigaam" {
+                return crate::stt::gigaam::validate(&path).is_ok();
+            }
             if def.is_archive {
                 // Archive models are extracted to a directory
                 path.is_dir()
@@ -74,6 +83,9 @@ impl ModelManager {
         }
         let def = get_model(engine, model_id)?;
         let path = self.model_file_path(engine, def.filename);
+        if engine == "gigaam" {
+            return crate::stt::gigaam::validate(&path).ok().map(|_| path);
+        }
         if def.is_archive {
             if path.is_dir() {
                 Some(path)
@@ -96,14 +108,14 @@ impl ModelManager {
         engine: &str,
         model_id: &str,
         app_handle: AppHandle,
-    ) -> Result<(), String> {
+    ) -> Result<(), UserError> {
         let def = get_model(engine, model_id)
-            .ok_or_else(|| format!("Unknown model: {}:{}", engine, model_id))?;
+            .ok_or_else(|| unknown_model(engine, model_id))?;
 
         // Ensure engine subdirectory exists
         let engine_dir = self.models_dir.join(engine);
         std::fs::create_dir_all(&engine_dir)
-            .map_err(|e| format!("Failed to create engine directory: {}", e))?;
+            .map_err(|e| UserError::because("model.folderFailed", e))?;
 
         let download_key = format!("{}:{}", engine, model_id);
         if self.active_downloads.contains_key(&download_key) {
@@ -116,10 +128,10 @@ impl ModelManager {
             let tmp_path = check_path.with_extension("download");
             // Still downloading (temp file exists) or still extracting (archive exists)
             if tmp_path.exists() {
-                return Err("Download already in progress".to_string());
+                return Err(UserError::new("model.downloadRunning"));
             }
             if def.is_archive && check_path.exists() {
-                return Err("Extraction in progress".to_string());
+                return Err(UserError::new("model.unpackRunning"));
             }
             // Stale entry — previous download finished, clean up
             self.active_downloads.remove(&download_key);
@@ -164,17 +176,20 @@ impl ModelManager {
                     model_id_str,
                     e
                 );
-                let _ = app_handle.emit(
-                    "model_download_progress",
-                    &downloader::DownloadProgress {
-                        engine: engine_str,
-                        model_id: model_id_str,
-                        downloaded_bytes: 0,
-                        total_bytes: 0,
-                        percent: 0.0,
-                        status: "error".to_string(),
-                    },
-                );
+                let progress = downloader::DownloadProgress {
+                    engine: engine_str,
+                    model_id: model_id_str,
+                    downloaded_bytes: 0,
+                    total_bytes: 0,
+                    percent: 0.0,
+                    status: "error".to_string(),
+                };
+                // A download the person cancelled is not a failure to explain.
+                if e.is("model.downloadCancelled") {
+                    let _ = app_handle.emit("model_download_progress", &progress);
+                } else {
+                    let _ = app_handle.emit("model_download_progress", &downloader::DownloadFailure { progress, error: e });
+                }
                 return;
             }
 
@@ -206,8 +221,11 @@ impl ModelManager {
                 let archive_for_extract = dest_path.clone();
                 let extract_dest = engine_dir;
 
+                let gigaam = engine_str == "gigaam";
+                let model_dest = model_dir_path.clone();
                 let extract_result = tokio::task::spawn_blocking(move || {
-                    downloader::extract_tar_bz2(&archive_for_extract, &extract_dest)
+                    if gigaam { downloader::extract_gigaam(&archive_for_extract, &model_dest) }
+                    else { downloader::extract_tar_bz2(&archive_for_extract, &extract_dest) }
                 })
                 .await;
 
@@ -237,13 +255,16 @@ impl ModelManager {
                         );
                         let _ = app_handle.emit(
                             "model_download_progress",
-                            &downloader::DownloadProgress {
-                                engine: engine_str,
-                                model_id: model_id_str,
-                                downloaded_bytes: 0,
-                                total_bytes: 0,
-                                percent: 0.0,
-                                status: "error".to_string(),
+                            &downloader::DownloadFailure {
+                                progress: downloader::DownloadProgress {
+                                    engine: engine_str,
+                                    model_id: model_id_str,
+                                    downloaded_bytes: 0,
+                                    total_bytes: 0,
+                                    percent: 0.0,
+                                    status: "error".to_string(),
+                                },
+                                error: e,
                             },
                         );
                     }
@@ -256,13 +277,16 @@ impl ModelManager {
                         );
                         let _ = app_handle.emit(
                             "model_download_progress",
-                            &downloader::DownloadProgress {
-                                engine: engine_str,
-                                model_id: model_id_str,
-                                downloaded_bytes: 0,
-                                total_bytes: 0,
-                                percent: 0.0,
-                                status: "error".to_string(),
+                            &downloader::DownloadFailure {
+                                progress: downloader::DownloadProgress {
+                                    engine: engine_str,
+                                    model_id: model_id_str,
+                                    downloaded_bytes: 0,
+                                    total_bytes: 0,
+                                    percent: 0.0,
+                                    status: "error".to_string(),
+                                },
+                                error: UserError::because("model.unpackStopped", e),
                             },
                         );
                     }
@@ -296,21 +320,21 @@ impl ModelManager {
     }
 
     /// Delete a downloaded model from disk (handles both files and directories).
-    pub fn delete_model(&mut self, engine: &str, model_id: &str) -> Result<(), String> {
+    pub fn delete_model(&mut self, engine: &str, model_id: &str) -> Result<(), UserError> {
         // A model the user added: delete the copy and forget it.
         if self.custom.get(engine, model_id).is_some() {
             return self.custom.remove(engine, model_id);
         }
         let def = get_model(engine, model_id)
-            .ok_or_else(|| format!("Unknown model: {}:{}", engine, model_id))?;
+            .ok_or_else(|| unknown_model(engine, model_id))?;
 
         let path = self.model_file_path(engine, def.filename);
         if path.is_dir() {
             std::fs::remove_dir_all(&path)
-                .map_err(|e| format!("Failed to delete model directory: {}", e))?;
+                .map_err(|e| UserError::because("model.deleteFolderFailed", e))?;
         } else if path.is_file() {
             std::fs::remove_file(&path)
-                .map_err(|e| format!("Failed to delete model file: {}", e))?;
+                .map_err(|e| UserError::because("model.deleteFileFailed", e))?;
         }
         log::info!(
             "Deleted model: {}:{} from {}",
@@ -361,7 +385,7 @@ impl ModelManager {
     }
 
     /// Records a model that passed its check and was copied in.
-    pub fn add_custom(&mut self, model: CustomModel) -> Result<(), String> {
+    pub fn add_custom(&mut self, model: CustomModel) -> Result<(), UserError> {
         self.custom.add(model)
     }
 }
@@ -433,7 +457,7 @@ impl ModelDefinitionView {
             info: def.info.as_ref().map(ModelInfoView::from_registry),
             custom: false,
             // SenseVoice is decoded by the sherpa-onnx-offline program, not by our engine.
-            can_check_speed: !def.model_id.contains("sense-voice"),
+            can_check_speed: def.engine != "gigaam" && !def.model_id.contains("sense-voice"),
         }
     }
 

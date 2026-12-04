@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type {
   ChatCapabilities,
+  ChatStep,
   ChatItemPrefValue,
   ItemPref,
   WorkspaceChatErrorKind,
@@ -17,6 +18,7 @@ import {
   onWorkspaceChatApprovalClosed,
   onWorkspaceChatApprovalRefused,
   onWorkspaceChatContext,
+  onWorkspaceChatStep,
   onWorkspaceChatEnd,
   onWorkspaceChatError,
   onWorkspaceChatStart,
@@ -25,6 +27,8 @@ import {
 import { showToast } from "./toastStore";
 import { stripHidden } from "../workspace/chat/instructionText";
 import { plainError } from "../lib/plainError";
+import { backendTextNow } from "../lib/backendMessage";
+import i18n from "../i18n";
 
 // Workspace chat state. One store for the launcher window: streams are held here (not in a
 // component), so leaving the pane never cancels an answer, and two chats can run at once.
@@ -67,6 +71,8 @@ export interface Turn {
   model: string | null;
   status: TurnStatus;
   activity: SourceActivity[];
+  /** What the answer did to look further (searches, files, tool calls), newest last. */
+  steps: ChatStep[];
   report: ContextReport | null;
   approvals: Approval[];
   error: string | null;
@@ -358,7 +364,7 @@ export const useWorkspaceChatStore = create<ChatState>((set, get) => {
     const live = turnOf(chatId, requestId);
     if (live) {
       settleApprovals(live.approvals);
-      patchTurn(chatId, requestId, () => ({ status: "removed", text: "", activity: [], report: null, approvals: [], error: null, errorKind: null, removedBecause: because, model: null }));
+      patchTurn(chatId, requestId, () => ({ status: "removed", text: "", activity: [], steps: [], report: null, approvals: [], error: null, errorKind: null, removedBecause: because, model: null }));
       return;
     }
     const done = finished.get(requestId);
@@ -379,6 +385,7 @@ export const useWorkspaceChatStore = create<ChatState>((set, get) => {
           model: null,
           status: "removed",
           activity: [],
+          steps: [],
           report: null,
           approvals: [],
           error: null,
@@ -472,7 +479,7 @@ export const useWorkspaceChatStore = create<ChatState>((set, get) => {
         get().selectChat(workspaceId, chat.id);
         return chat.id;
       } catch (e) {
-        showToast(`Couldn't start a chat: ${asText(e)}`, "error");
+        showToast(i18n.t("chat:store.startFailed", { error: asText(e) }), "error");
         return null;
       }
     },
@@ -488,7 +495,7 @@ export const useWorkspaceChatStore = create<ChatState>((set, get) => {
         mutateChat(set, chatId, saved);
       } catch (e) {
         mutateChat(set, chatId, { title: before.title });
-        showToast(`Couldn't rename the chat: ${asText(e)}`, "error");
+        showToast(i18n.t("chat:store.renameFailed", { error: asText(e) }), "error");
       }
     },
 
@@ -500,7 +507,7 @@ export const useWorkspaceChatStore = create<ChatState>((set, get) => {
       try {
         await ipc.deleteWorkspaceChat(chatId);
       } catch (e) {
-        showToast(`Couldn't delete the chat: ${asText(e)}`, "error");
+        showToast(i18n.t("chat:store.deleteFailed", { error: asText(e) }), "error");
         return;
       }
       const ws = chat.workspace_id;
@@ -537,7 +544,7 @@ export const useWorkspaceChatStore = create<ChatState>((set, get) => {
           return true;
         } catch (e) {
           mutateChat(set, chatId, pickKeys(before, Object.keys(patch)));
-          showToast(`Couldn't change the chat: ${asText(e)}`, "error");
+          showToast(i18n.t("chat:store.changeFailed", { error: asText(e) }), "error");
           return false;
         }
       });
@@ -588,7 +595,7 @@ export const useWorkspaceChatStore = create<ChatState>((set, get) => {
       if (!hasPendingWrites(chatId)) return true;
       const results = await Promise.all([...(inflight.get(chatId) ?? [])]);
       if (results.every(Boolean)) return true;
-      showToast("A setting didn't save, so the question wasn't sent. Check it and ask again.", "error");
+      showToast(i18n.t("chat:store.settingNotSaved"), "error");
       return false;
     },
 
@@ -609,6 +616,7 @@ export const useWorkspaceChatStore = create<ChatState>((set, get) => {
           model: null,
           status: "waiting",
           activity: [],
+          steps: [],
           report: null,
           approvals: [],
           error: null,
@@ -669,7 +677,7 @@ export const useWorkspaceChatStore = create<ChatState>((set, get) => {
         if (timer) clearTimeout(timer);
         stopTimers.delete(t.requestId);
         patchTurn(chatId, t.requestId, (cur) => (cur.status === "stopping" ? { status: before } : {}));
-        showToast(`Couldn't stop the answer: ${asText(e)}`, "error");
+        showToast(i18n.t("chat:store.stopFailed", { error: asText(e) }), "error");
       }
     },
 
@@ -734,7 +742,7 @@ export const useWorkspaceChatStore = create<ChatState>((set, get) => {
           void get().refreshPreview(chatId);
           return true;
         } catch (e) {
-          showToast(`Couldn't change that item: ${asText(e)}`, "error");
+          showToast(i18n.t("chat:store.itemFailed", { error: asText(e) }), "error");
           return false;
         }
       }),
@@ -756,7 +764,7 @@ export const useWorkspaceChatStore = create<ChatState>((set, get) => {
           ok = false;
           // Only this meeting goes back to what it was; it shows as it really is, with the reason.
           apply(included);
-          showToast(`Couldn't ${included ? "use" : "leave out"} that meeting: ${asText(e)}`, "error");
+          showToast(i18n.t(included ? "chat:store.meetingUseFailed" : "chat:store.meetingLeaveOutFailed", { error: asText(e) }), "error");
         }
         // The backend's list is the truth once the last write is done.
         if ((inflight.get(chatId)?.size ?? 0) <= 1) {
@@ -867,7 +875,14 @@ function internal(
       }
     },
     activity: (e) => h.patchTurn(e.chat_id, e.request_id, (t) => ({ activity: [...t.activity, e.activity] })),
-    context: (e) => h.patchTurn(e.chat_id, e.request_id, () => ({ report: e.report })),
+    // a step is sent when it starts and again when it ends: the same id replaces it
+    step: (e) => h.patchTurn(e.chat_id, e.request_id, (t) => ({ steps: upsertStep(t.steps ?? [], e.step) })),
+    context: (e) =>
+      h.patchTurn(e.chat_id, e.request_id, (t) => ({
+        report: e.report,
+        // the report carries the steps so far: one that was missed on the way is not lost
+        steps: (e.report.steps ?? []).reduce(upsertMissing, t.steps ?? []),
+      })),
     end: (e) => {
       const t = h.turnOf(e.chat_id, e.request_id);
       if (!t || t.status === "removed") return;
@@ -888,13 +903,13 @@ function internal(
     },
     error: (e) => {
       if (e.error_kind === "access_changed") return h.revokeAnswer(e.chat_id, e.request_id, e.error_detail === "deleted" || e.error_detail === "moved" ? e.error_detail : null);
-      h.failTurn(e.chat_id, e.request_id, e.error, e.error_kind ?? null);
+      h.failTurn(e.chat_id, e.request_id, e.code ? backendTextNow({ code: e.code, params: e.params ?? {}, message: e.error }) : e.error, e.error_kind ?? null);
     },
     approvalRefused: (e) => {
       const turn = get().sessions[e.chat_id]?.turn;
       if (!turn || (e.request_id && turn.requestId !== e.request_id)) return;
       // "CRM: send_mail was not run: ...": which tool, then the backend's reason
-      const label = `${e.server}: ${e.tool} was not run: ${e.reason}`;
+      const label = i18n.t("chat:store.toolNotRun", { server: e.server, tool: e.tool, reason: e.reason });
       if (turn.activity.some((a) => a.label === label)) return;
       h.patchTurn(e.chat_id, turn.requestId, (t) => ({ activity: [...t.activity, { kind: "notice", label, chip: null }] }));
     },
@@ -936,10 +951,24 @@ function internal(
   return {};
 }
 
+/** A step of the running answer: replaces the one with its id, else is added last. */
+function upsertStep(steps: ChatStep[], step: ChatStep): ChatStep[] {
+  const at = steps.findIndex((s) => s.id === step.id);
+  if (at < 0) return [...steps, step];
+  const next = steps.slice();
+  next[at] = step;
+  return next;
+}
+/** Adds a step only when none with its id is known (a step event is newer than a report's copy). */
+function upsertMissing(steps: ChatStep[], step: ChatStep): ChatStep[] {
+  return steps.some((s) => s.id === step.id) ? steps : [...steps, step];
+}
+
 type Handlers = {
   start: (e: Parameters<Parameters<typeof onWorkspaceChatStart>[0]>[0]) => void;
   token: (e: Parameters<Parameters<typeof onWorkspaceChatToken>[0]>[0]) => void;
   activity: (e: Parameters<Parameters<typeof onWorkspaceChatActivity>[0]>[0]) => void;
+  step: (e: Parameters<Parameters<typeof onWorkspaceChatStep>[0]>[0]) => void;
   context: (e: Parameters<Parameters<typeof onWorkspaceChatContext>[0]>[0]) => void;
   end: (e: Parameters<Parameters<typeof onWorkspaceChatEnd>[0]>[0]) => void;
   error: (e: Parameters<Parameters<typeof onWorkspaceChatError>[0]>[0]) => void;
@@ -974,6 +1003,7 @@ export function watchWorkspaceChats(): Promise<() => void> {
     await add(onWorkspaceChatStart((e) => h().start(e)));
     await add(onWorkspaceChatToken((e) => h().token(e)));
     await add(onWorkspaceChatActivity((e) => h().activity(e)));
+    await add(onWorkspaceChatStep((e) => h().step(e)));
     await add(onWorkspaceChatContext((e) => h().context(e)));
     await add(onWorkspaceChatEnd((e) => h().end(e)));
     await add(onWorkspaceChatError((e) => h().error(e)));

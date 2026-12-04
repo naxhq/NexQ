@@ -9,8 +9,11 @@ const ipc = vi.hoisted(() => ({
 }));
 vi.mock("../lib/ipc", async (orig) => ({ ...(await orig<typeof import("../lib/ipc")>()), ...ipc }));
 
-import { NetworkSettings, WEB_VIEW_NOTE } from "./NetworkSettings";
+import { NetworkSettings } from "./NetworkSettings";
+import { englishText } from "../i18n";
 import { DEFAULT_PROXY, useConfigStore } from "../stores/configStore";
+
+const WEB_VIEW_NOTE = englishText("settings", "network.webViewNote") ?? "";
 
 beforeEach(() => {
   useConfigStore.setState({ proxy: DEFAULT_PROXY, proxyError: null });
@@ -19,12 +22,16 @@ beforeEach(() => {
 
 afterEach(() => cleanup());
 
+/** The row (a group) and its field both carry the label: this is the field. */
+const field = (name: string | RegExp) => screen.getAllByLabelText(name).find((el) => el.tagName === "INPUT") as HTMLInputElement;
+const hasField = (name: string | RegExp) => screen.queryAllByLabelText(name).some((el) => el.tagName === "INPUT");
+
 describe("NetworkSettings", () => {
   it("starts on System and says PAC scripts are not supported", () => {
     render(<NetworkSettings />);
     expect(screen.getByRole("radio", { name: "System" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByText(/PAC, WPAD\) are not supported/)).toBeInTheDocument();
-    expect(screen.queryByLabelText("Proxy address")).toBeNull();
+    expect(hasField("Proxy address")).toBe(false);
   });
 
   it("says what runs in the web view and follows only the Windows proxy, in every mode", () => {
@@ -43,21 +50,21 @@ describe("NetworkSettings", () => {
     render(<NetworkSettings />);
     fireEvent.click(screen.getByRole("radio", { name: "Manual" }));
     expect(useConfigStore.getState().proxy.mode).toBe("manual");
-    expect(screen.getByLabelText("Proxy address")).toBeInTheDocument();
-    expect(screen.getByLabelText(/User name/)).toBeInTheDocument();
-    expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
-    expect(screen.getByLabelText(/Skip the proxy for/)).toBeInTheDocument();
+    expect(field("Proxy address")).toBeInTheDocument();
+    expect(field(/User name/)).toBeInTheDocument();
+    expect(field("Password")).toHaveAttribute("type", "password");
+    expect(field(/Skip the proxy for/)).toBeInTheDocument();
   });
 
   it("applies the typed address when the field loses focus, and keeps the password out of settings", async () => {
     useConfigStore.setState({ proxy: { ...DEFAULT_PROXY, mode: "manual" } });
     render(<NetworkSettings />);
-    fireEvent.change(screen.getByLabelText("Proxy address"), { target: { value: " proxy.corp:8080 " } });
-    fireEvent.blur(screen.getByLabelText("Proxy address"));
+    fireEvent.change(field("Proxy address"), { target: { value: " proxy.corp:8080 " } });
+    fireEvent.blur(field("Proxy address"));
     expect(useConfigStore.getState().proxy.url).toBe("proxy.corp:8080");
 
-    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "s3cret" } });
-    fireEvent.blur(screen.getByLabelText("Password"));
+    fireEvent.change(field("Password"), { target: { value: "s3cret" } });
+    fireEvent.blur(field("Password"));
     await waitFor(() => expect(ipc.setProxyPassword).toHaveBeenCalledWith("s3cret"));
     expect(JSON.stringify(useConfigStore.getState().proxy)).not.toContain("s3cret");
   });

@@ -26,6 +26,7 @@ import {
   BarChart2,
   Globe,
   SpellCheck,
+  CalendarDays,
 } from "lucide-react";
 import { ContextStrategySettings } from "./ContextStrategySettings";
 import { AIActionsSettings } from "./AIActionsSettings";
@@ -35,56 +36,61 @@ import { LiveNotesSettings } from "./LiveNotesSettings";
 import { PersonalSourcesEditor } from "../sources/PersonalSourcesEditor";
 import { VocabularySettings } from "./VocabularySettings";
 import { OtherAppsSettings } from "./OtherAppsSettings";
+import { CalendarSettings } from "./CalendarSettings";
+import { useT } from "../i18n";
+import { Tooltip } from "../ui";
+import { onOpenSettingsTab } from "./settingsNav";
+import { TruncatedText } from "../ui/TruncatedText";
 
-type SettingsTab = "meeting_audio" | "vocabulary" | "llm" | "stt" | "translation" | "ai_actions" | "context_strategy" | "scenarios" | "noise_presets" | "confidence" | "personal_sources" | "live_notes" | "other_apps" | "hotkeys" | "general" | "about";
+type SettingsTab = "meeting_audio" | "vocabulary" | "calendar" | "llm" | "stt" | "translation" | "ai_actions" | "context_strategy" | "scenarios" | "noise_presets" | "confidence" | "personal_sources" | "live_notes" | "other_apps" | "hotkeys" | "general" | "about";
 
 // ── Tab groups for sidebar (contextually organized, importance-ordered) ──
 interface TabItem {
   id: SettingsTab;
-  label: string;
   icon: React.ReactNode;
 }
 
 interface TabGroup {
-  label: string;
+  id: "meeting" | "providers" | "intelligence" | "system";
   items: TabItem[];
 }
 
 const TAB_GROUPS: TabGroup[] = [
   {
-    label: "Meeting",
+    id: "meeting",
     items: [
-      { id: "meeting_audio", label: "Audio & Devices", icon: <Headphones className="h-4 w-4" /> },
-      { id: "vocabulary", label: "Vocabulary", icon: <SpellCheck className="h-4 w-4" /> },
+      { id: "meeting_audio", icon: <Headphones className="h-4 w-4" /> },
+      { id: "vocabulary", icon: <SpellCheck className="h-4 w-4" /> },
+      { id: "calendar", icon: <CalendarDays className="h-4 w-4" /> },
     ],
   },
   {
-    label: "Providers",
+    id: "providers",
     items: [
-      { id: "llm", label: "LLM Providers", icon: <Brain className="h-4 w-4" /> },
-      { id: "stt", label: "STT Providers", icon: <Mic className="h-4 w-4" /> },
-      { id: "translation", label: "Translation", icon: <Globe className="h-4 w-4" /> },
+      { id: "llm", icon: <Brain className="h-4 w-4" /> },
+      { id: "stt", icon: <Mic className="h-4 w-4" /> },
+      { id: "translation", icon: <Globe className="h-4 w-4" /> },
     ],
   },
   {
-    label: "Intelligence",
+    id: "intelligence",
     items: [
-      { id: "ai_actions", label: "AI Actions", icon: <Sparkles className="h-4 w-4" /> },
-      { id: "context_strategy", label: "Context Strategy", icon: <Database className="h-4 w-4" /> },
-      { id: "personal_sources", label: "Personal Sources", icon: <BookOpen className="h-4 w-4" /> },
-      { id: "live_notes", label: "Live Notes and Brief", icon: <NotebookText className="h-4 w-4" /> },
-      { id: "other_apps", label: "Use NexQ in other AI apps", icon: <Plug className="h-4 w-4" /> },
-      { id: "scenarios", label: "AI Scenarios", icon: <Theater className="h-4 w-4" /> },
-      { id: "noise_presets", label: "Noise Presets", icon: <Volume2 className="h-4 w-4" /> },
-      { id: "confidence", label: "Confidence", icon: <BarChart2 className="h-4 w-4" /> },
+      { id: "ai_actions", icon: <Sparkles className="h-4 w-4" /> },
+      { id: "context_strategy", icon: <Database className="h-4 w-4" /> },
+      { id: "personal_sources", icon: <BookOpen className="h-4 w-4" /> },
+      { id: "live_notes", icon: <NotebookText className="h-4 w-4" /> },
+      { id: "other_apps", icon: <Plug className="h-4 w-4" /> },
+      { id: "scenarios", icon: <Theater className="h-4 w-4" /> },
+      { id: "noise_presets", icon: <Volume2 className="h-4 w-4" /> },
+      { id: "confidence", icon: <BarChart2 className="h-4 w-4" /> },
     ],
   },
   {
-    label: "System",
+    id: "system",
     items: [
-      { id: "hotkeys", label: "Hotkeys", icon: <Keyboard className="h-4 w-4" /> },
-      { id: "general", label: "General", icon: <SlidersHorizontal className="h-4 w-4" /> },
-      { id: "about", label: "About", icon: <Info className="h-4 w-4" /> },
+      { id: "hotkeys", icon: <Keyboard className="h-4 w-4" /> },
+      { id: "general", icon: <SlidersHorizontal className="h-4 w-4" /> },
+      { id: "about", icon: <Info className="h-4 w-4" /> },
     ],
   },
 ];
@@ -92,16 +98,13 @@ const TAB_GROUPS: TabGroup[] = [
 // Flat list for modal tabs (same order)
 const ALL_TABS: TabItem[] = TAB_GROUPS.flatMap((g) => g.items);
 
-// Tab labels for header display
-const TAB_LABELS: Record<SettingsTab, string> = Object.fromEntries(
-  ALL_TABS.map((t) => [t.id, t.label])
-) as Record<SettingsTab, string>;
-
 interface SettingsOverlayProps {
   isModal?: boolean;
 }
 
 export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
+  const t = useT("settings");
+  const tabLabel = (id: SettingsTab) => t(`nav.tabs.${id}`);
   const setSettingsOpen = useMeetingStore((s) => s.setSettingsOpen);
   const setCurrentView = useMeetingStore((s) => s.setCurrentView);
   const previousView = useMeetingStore((s) => s.previousView);
@@ -112,6 +115,14 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
   useEffect(() => {
     useMeetingStore.setState({ settingsTab: null });
   }, []);
+  // A page can ask for another tab ("Edit vocabulary" on the Deepgram card).
+  useEffect(
+    () =>
+      onOpenSettingsTab((tab) => {
+        if (TAB_GROUPS.some((g) => g.items.some((i) => i.id === tab))) setActiveTab(tab as SettingsTab);
+      }),
+    [],
+  );
   const [isVisible, setIsVisible] = useState(false);
   const backdropRef = useRef<HTMLDivElement>(null);
 
@@ -162,6 +173,8 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
         return <MeetingAudioSettings />;
       case "vocabulary":
         return <VocabularySettings />;
+      case "calendar":
+        return <CalendarSettings />;
       case "llm":
         return <LLMSettings />;
       case "ai_actions":
@@ -205,7 +218,8 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
     }
   }, [isModal, handleCloseModal, setCurrentView]);
 
-  const currentTabLabel = TAB_LABELS[activeTab] ?? "Settings";
+  const currentTabLabel = tabLabel(activeTab);
+  const currentTabIntro = t(`nav.intros.${activeTab}`);
 
   // Wider content area for two-column settings pages
   const contentMaxW = activeTab === "ai_actions" || activeTab === "translation" ? "max-w-4xl" : "max-w-2xl";
@@ -225,8 +239,8 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Settings"
-          className={`w-[640px] max-h-[520px] flex flex-col rounded-xl border border-border/40 bg-card shadow-2xl shadow-black/20 transition-all duration-200 ${
+          aria-label={t("nav.title")}
+          className={`w-[640px] max-w-[calc(100%-1rem)] max-h-[min(520px,calc(100%-1rem))] flex flex-col rounded-xl border border-border/40 bg-card shadow-2xl shadow-black/20 transition-all duration-200 ${
             isVisible
               ? "opacity-100 scale-100 translate-y-0"
               : "opacity-0 scale-[0.97] translate-y-3"
@@ -234,49 +248,52 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
           style={{ transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)" }}
         >
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-border/30 px-5 py-3.5">
-            <h2 className="text-base font-semibold text-foreground">Settings</h2>
+          <div className="flex shrink-0 items-center justify-between border-b border-border/30 px-5 py-3.5">
+            <h2 className="text-base font-semibold text-foreground">{t("nav.title")}</h2>
             <div className="flex items-center gap-1">
-              <button
-                onClick={handleRunWizard}
-                className="rounded-lg p-1.5 text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground cursor-pointer"
-                title="Run Setup Wizard"
-                aria-label="Run setup wizard"
-              >
-                <Wand2 className="h-4 w-4" />
-              </button>
-              <button
-                onClick={handleCloseModal}
-                className="rounded-lg p-1.5 text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground cursor-pointer"
-                title="Close (Esc)"
-                aria-label="Close settings"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <Tooltip content={t("nav.wizardHelp")}>
+                <button
+                  onClick={handleRunWizard}
+                  className="ui-focus rounded-lg p-1.5 text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground cursor-pointer"
+                  aria-label={t("nav.wizardAria")}
+                >
+                  <Wand2 className="h-4 w-4" />
+                </button>
+              </Tooltip>
+              <Tooltip content={t("nav.closeHelp")}>
+                <button
+                  onClick={handleCloseModal}
+                  className="ui-focus rounded-lg p-1.5 text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground cursor-pointer"
+                  aria-label={t("nav.closeAria")}
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </Tooltip>
             </div>
           </div>
 
           {/* Tab Navigation (horizontal, uses flat list) */}
-          <div className="flex border-b border-border/30 px-2 overflow-x-auto" role="tablist" aria-label="Settings navigation">
+          <div className="flex shrink-0 border-b border-border/30 px-2 overflow-x-auto" role="tablist" aria-label={t("nav.navLabel")}>
             {ALL_TABS.map((tab) => (
-              <button
-                key={tab.id}
-                role="tab"
-                aria-selected={activeTab === tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`relative flex items-center gap-1.5 px-3 py-2.5 text-sm whitespace-nowrap transition-colors duration-150 cursor-pointer ${
-                  activeTab === tab.id
-                    ? "text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {/* Animated active underline */}
-                <div className={`absolute bottom-0 left-1 right-1 h-[2px] rounded-full bg-primary transition-all duration-200 ${
-                  activeTab === tab.id ? "opacity-100 scale-x-100" : "opacity-0 scale-x-0"
-                }`} />
-                {tab.icon}
-                {tab.label}
-              </button>
+              <Tooltip key={tab.id} content={<><strong className="block">{tabLabel(tab.id)}</strong>{t(`nav.intros.${tab.id}`)}</>}>
+                <button
+                  role="tab"
+                  aria-selected={activeTab === tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`ui-focus relative flex items-center gap-1.5 px-3 py-2.5 text-sm whitespace-nowrap transition-colors duration-150 cursor-pointer ${
+                    activeTab === tab.id
+                      ? "text-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {/* Animated active underline */}
+                  <div className={`absolute bottom-0 left-1 right-1 h-[2px] rounded-full bg-primary transition-all duration-200 ${
+                    activeTab === tab.id ? "opacity-100 scale-x-100" : "opacity-0 scale-x-0"
+                  }`} />
+                  {tab.icon}
+                  {tabLabel(tab.id)}
+                </button>
+              </Tooltip>
             ))}
           </div>
 
@@ -293,29 +310,28 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
   return (
     <div className="flex h-full w-full bg-background">
       {/* Sidebar */}
-      <aside className="flex w-56 shrink-0 flex-col border-r border-border/30 bg-card/50">
+      <aside className="flex w-64 shrink-0 flex-col border-r border-border/30 bg-card/50">
         {/* Back Button */}
         <div className="flex items-center gap-3 border-b border-border/20 px-4 py-4">
-          <button
-            onClick={handleBack}
-            className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground cursor-pointer"
-            title="Back to Launcher"
-            aria-label="Back to launcher"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span>Back</span>
-          </button>
+          <Tooltip content={t("nav.backHelp")}>
+            <button
+              onClick={handleBack}
+              className="ui-focus flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground cursor-pointer"
+              aria-label={t("nav.backAria")}
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span>{t("nav.back")}</span>
+            </button>
+          </Tooltip>
         </div>
 
         {/* Grouped Navigation */}
-        <nav className="flex-1 overflow-y-auto px-3 pt-3 pb-1" role="tablist" aria-label="Settings navigation">
+        <nav className="flex-1 overflow-y-auto px-3 pt-3 pb-1" role="tablist" aria-label={t("nav.navLabel")}>
           {TAB_GROUPS.map((group, gi) => (
-            <div key={group.label} className={gi > 0 ? "mt-4" : ""}>
+            <div key={group.id} className={gi > 0 ? "mt-4" : ""}>
               {/* Group label */}
               <div className="mb-1 px-3 flex items-center gap-2">
-                <span className="text-meta font-semibold uppercase tracking-wider text-muted-foreground/70">
-                  {group.label}
-                </span>
+                <TruncatedText text={t(`nav.groups.${group.id}`)} className="min-w-0 text-meta font-semibold uppercase tracking-wider text-muted-foreground/70" />
                 <div className="flex-1 h-px bg-primary/10" />
               </div>
 
@@ -324,12 +340,12 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
                 {group.items.map((tab) => {
                   const isActive = activeTab === tab.id;
                   return (
+                    <Tooltip key={tab.id} content={<><strong className="block">{tabLabel(tab.id)}</strong>{t(`nav.intros.${tab.id}`)}</>}>
                     <button
-                      key={tab.id}
                       role="tab"
                       aria-selected={isActive}
                       onClick={() => setActiveTab(tab.id)}
-                      className={`group relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-150 cursor-pointer ${
+                      className={`ui-focus group relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-150 cursor-pointer ${
                         isActive
                           ? "bg-primary/10 text-primary"
                           : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
@@ -344,8 +360,9 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
                       }`}>
                         {tab.icon}
                       </span>
-                      {tab.label}
+                      <TruncatedText text={tabLabel(tab.id)} className="min-w-0" />
                     </button>
+                    </Tooltip>
                   );
                 })}
               </div>
@@ -355,15 +372,16 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
 
         {/* Bottom: Wizard re-run */}
         <div className="border-t border-border/20 px-3 py-3">
-          <button
-            onClick={handleRunWizard}
-            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground cursor-pointer"
-            title="Run Setup Wizard"
-            aria-label="Run setup wizard"
-          >
-            <Wand2 className="h-4 w-4" />
-            <span>Run Setup Wizard</span>
-          </button>
+          <Tooltip content={t("nav.wizardHelp")}>
+            <button
+              onClick={handleRunWizard}
+              className="ui-focus flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground cursor-pointer"
+              aria-label={t("nav.wizardAria")}
+            >
+              <Wand2 className="h-4 w-4 shrink-0" />
+              <span className="min-w-0 text-left leading-snug">{t("nav.wizard")}</span>
+            </button>
+          </Tooltip>
         </div>
       </aside>
 
@@ -373,6 +391,7 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
           {/* Section Heading */}
           <div className="mb-8">
             <h1 className="text-xl font-semibold text-foreground">{currentTabLabel}</h1>
+            <p className="ui-body mt-1 text-muted-foreground">{currentTabIntro}</p>
             <div className="mt-2.5 flex items-center gap-2">
               <div className="h-[2px] w-8 rounded-full bg-primary/70" />
               <div className="h-px flex-1 bg-border/20" />

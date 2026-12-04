@@ -223,6 +223,10 @@ The daily check found damage in the open file. NexQ keeps working with it and ha
 
 The workspace you started it in was archived, deleted or couldn't be read, so NexQ did not use another one. The meeting uses none of any workspace's material. Pick a workspace from the workspace button in the meeting window to file it, or later from **Not filed** in the list of workspaces, one by one or all at once ([details](workspaces.md#meetings-in-no-workspace)).
 
+### A Document Cannot Be Read
+
+If an individual PDF cannot be read, try exporting a fresh PDF with a text layer, or convert it to a TXT or Markdown file. If valid documents and new notes also cannot be added, quit NexQ completely from its tray menu (Quit NexQ), then reopen it and try a small text file. Closing the window alone may leave the app running.
+
 ### A Document or Folder Shows "Missing"
 
 The file or folder moved or was deleted. Click **Remove** on its row, or put it back where it was. If it is a folder or tool, check **Settings > Personal Sources**: after a [settings reset](#settings-restored-or-reset) the list there may need to be filled again.
@@ -274,7 +278,7 @@ The panel says why when it is unavailable: an in-person meeting, a muted microph
 - **Not covered: 2:00 to 40:00** means part of the call never reached the notes (the notes were on manual, or the last update failed or ran out of time). Click **Update notes**, in the panel or in the **Notes** tab of the meeting: one press covers all of it, within the limit. If the notes stopped at the limit, **Keep going** raises it and covers the rest. If it says **Not updated**, the reason is given: another meeting is live, the limit was reached, or there is nothing new to add. The notes' heading (for example **Stopped by a usage limit**) says how they ended.
 - A button you expect, such as **Resume** or **Try again**, is only shown when it can do something in the current state.
 - **Notes now use (provider) (online)** means your Automatic model moved from a model on your PC (Ollama) to an online provider, so the transcript now goes online. Dismiss it, or choose the model yourself in **Settings > Live Notes and Brief**.
-- **3 recaps failed: no key** in a workspace's settings or at the bottom of its Library: fix the cause, then click **Try again**.
+- **The summary couldn't be written** in a meeting's Summary tab: the automatic summary failed (a missing key, a plan limit or a server that isn't running). Fix the cause, then click **Try again**. Nothing retries by itself.
 - The brief says **The brief is off in this workspace** when the workspace's switch is off. Turn it on in the Brief panel. That switch is the only one.
 
 ## Overlay Issues

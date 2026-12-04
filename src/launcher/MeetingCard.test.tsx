@@ -1,7 +1,9 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { MeetingCard } from "./MeetingCard";
+import { ContextMenuHost } from "../ui/ContextMenu";
+import { closeContextMenu } from "../ui/contextMenuStore";
 import { useScenarioStore } from "../stores/scenarioStore";
 import type { MeetingSummary, ScenarioTemplate } from "../lib/types";
 
@@ -143,5 +145,178 @@ describe("MeetingCard keep pin", () => {
   it("shows nothing for a meeting that is not", () => {
     renderWith(undefined);
     expect(screen.queryByRole("img", { name: /Kept/ })).toBeNull();
+  });
+});
+
+describe("MeetingCard status badges", () => {
+  const renderWith = (extra: Partial<MeetingSummary>, props: Partial<React.ComponentProps<typeof MeetingCard>> = {}) =>
+    render(<MeetingCard meeting={{ ...makeMeeting(), ...extra }} onSelect={vi.fn()} onDelete={vi.fn()} onRename={vi.fn()} {...props} />);
+
+  it("shows only Summary when the person has a summary", () => {
+    renderWith({ has_summary: true });
+    expect(screen.getByText("Summary")).toBeInTheDocument();
+    expect(screen.queryByText(/recap/i)).toBeNull();
+  });
+
+  it("shows no badge for a meeting with neither", () => {
+    renderWith({});
+    expect(screen.queryByText("Summary")).toBeNull();
+    expect(screen.queryByText(/recap/i)).toBeNull();
+    expect(screen.queryByText("Private")).toBeNull();
+  });
+
+  it("shows Private, in person and Live as badges with help", async () => {
+    renderWith({ ai_private: true, audio_mode: "in_person" }, { isLive: true });
+    expect(screen.getByText("Private")).toBeInTheDocument();
+    expect(screen.getByText("In person")).toBeInTheDocument();
+    expect(screen.getByText("Live")).toBeInTheDocument();
+    await userEvent.hover(screen.getByText("Private"));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/Never sent to AI on its own. If you start something that needs AI, NexQ asks first/);
+  });
+
+  it("puts the start time and the length in the meta line", () => {
+    renderWith({});
+    expect(screen.getByText("30:00")).toBeInTheDocument();
+  });
+
+  it("names the badges in the row's accessible name", () => {
+    renderWith({ has_summary: true, ai_private: true });
+    expect(screen.getByRole("button", { name: /Summary, Private/ })).toBeInTheDocument();
+  });
+});
+
+describe("MeetingCard right-click menu", () => {
+  const props = () => ({ onSelect: vi.fn(), onDelete: vi.fn(), onRename: vi.fn(), onToggleFavorite: vi.fn(), onSetPrivate: vi.fn() });
+  function setupMenu(extra: Partial<MeetingSummary> = {}, over: Partial<ReturnType<typeof props> & { onSummarize: () => void; isLive: boolean }> = {}, isFavorite = false) {
+    const p = { ...props(), ...over };
+    render(
+      <>
+        <MeetingCard meeting={{ ...makeMeeting(), ...extra }} isFavorite={isFavorite} {...p} />
+        <ContextMenuHost />
+      </>,
+    );
+    const row = screen.getByRole("button", { name: /^Meeting:/ });
+    const e = createEvent.contextMenu(row, { bubbles: true, cancelable: true, clientX: 30, clientY: 40 });
+    act(() => {
+      fireEvent(row, e);
+    });
+    return { p, row, e };
+  }
+  afterEach(() => act(() => closeContextMenu()));
+
+  it("opens the app's menu with the meeting's actions, and not the WebView's", () => {
+    const { e } = setupMenu();
+    expect(e.defaultPrevented).toBe(true);
+    const menu = screen.getByRole("menu");
+    expect(within(menu).getAllByRole("menuitem").map((i) => i.textContent)).toEqual([
+      "Open meeting",
+      "Rename",
+      "Add to favorites",
+      "Keep out of AI",
+      "Delete meeting",
+    ]);
+  });
+
+  it("offers Remove from favorites and Allow AI when they apply", () => {
+    setupMenu({ ai_private: true }, {}, true);
+    expect(screen.getByRole("menuitem", { name: "Remove from favorites" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Allow AI" })).toBeInTheDocument();
+  });
+
+  it("explains Keep out of AI on hover, with the same rule the switch states", async () => {
+    setupMenu();
+    await userEvent.hover(screen.getByRole("menuitem", { name: "Keep out of AI" }));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/never sent to AI on its own, and NexQ asks first if you start something that needs AI/);
+  });
+
+  it.each([
+    ["Open meeting", {}, false, /transcript, summary and chat/],
+    ["Rename", {}, false, /Changes the title of this meeting/],
+    ["Add to favorites", {}, false, /Pins this meeting to your favorites/],
+    ["Remove from favorites", {}, true, /Takes this meeting out of your favorites/],
+    ["Delete meeting", {}, false, /Removes this meeting with its transcript and summary from this PC/],
+  ] as Array<[string, Partial<MeetingSummary>, boolean, RegExp]>)("explains %s on hover", async (name, extra, fav, text) => {
+    setupMenu(extra, {}, fav);
+    await userEvent.hover(screen.getByRole("menuitem", { name }));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(text);
+  });
+
+  it("waits for the end of a live meeting: Keep out of AI is off and says why", async () => {
+    const { p } = setupMenu({}, { isLive: true });
+    const item = screen.getByRole("menuitem", { name: "Keep out of AI" });
+    expect(item).toHaveAttribute("aria-disabled", "true");
+    await userEvent.hover(item);
+    await waitFor(() => expect(screen.getAllByRole("tooltip").map((x) => x.textContent)).toContain("You can keep a meeting out of AI after it ends."));
+    fireEvent.click(item);
+    expect(p.onSetPrivate).not.toHaveBeenCalled();
+  });
+
+  it("explains Allow AI on hover", async () => {
+    setupMenu({ ai_private: true });
+    await userEvent.hover(screen.getByRole("menuitem", { name: "Allow AI" }));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/Let AI use this meeting again/);
+  });
+
+  it("Open, favorite and keep-out-of-AI call their handlers with the meeting", () => {
+    const { p } = setupMenu();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Open meeting" }));
+    expect(p.onSelect).toHaveBeenCalledWith("m-1");
+    act(() => {
+      fireEvent(screen.getByRole("button", { name: /^Meeting:/ }), createEvent.contextMenu(screen.getByRole("button", { name: /^Meeting:/ }), { bubbles: true, cancelable: true, clientX: 30, clientY: 40 }));
+    });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Add to favorites" }));
+    expect(p.onToggleFavorite).toHaveBeenCalledWith("m-1");
+    act(() => {
+      fireEvent(screen.getByRole("button", { name: /^Meeting:/ }), createEvent.contextMenu(screen.getByRole("button", { name: /^Meeting:/ }), { bubbles: true, cancelable: true, clientX: 30, clientY: 40 }));
+    });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Keep out of AI" }));
+    expect(p.onSetPrivate).toHaveBeenCalledWith("m-1", true);
+  });
+
+  it("offers Summarize for a meeting without a summary, with help, and calls the handler with the meeting", async () => {
+    const onSummarize = vi.fn();
+    setupMenu({}, { onSummarize });
+    const item = screen.getByRole("menuitem", { name: "Summarize" });
+    await userEvent.hover(item);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/Write the summary of this meeting with your AI model, without opening it\. It sends the transcript to that model\./);
+    fireEvent.click(item);
+    expect(onSummarize).toHaveBeenCalledWith("m-1");
+  });
+
+  it.each([
+    ["has a summary", { has_summary: true }],
+    ["is kept out of AI", { ai_private: true }],
+    ["has no lines", { segment_count: 0 }],
+  ] as Array<[string, Partial<MeetingSummary>]>)("does not offer Summarize when the meeting %s", (_name, extra) => {
+    setupMenu(extra, { onSummarize: vi.fn() });
+    expect(screen.queryByRole("menuitem", { name: "Summarize" })).toBeNull();
+  });
+
+  it("Rename starts the rename box and Delete asks first", () => {
+    const { p } = setupMenu();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
+    expect(screen.getByRole("textbox")).toHaveValue(TITLE);
+    expect(p.onDelete).not.toHaveBeenCalled();
+  });
+
+  it("Delete shows the confirmation instead of deleting at once", () => {
+    const { p } = setupMenu();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete meeting" }));
+    expect(screen.getByText("Delete?")).toBeInTheDocument();
+    expect(p.onDelete).not.toHaveBeenCalled();
+  });
+
+  it("the Menu key's event (0,0) opens it too, under the row", () => {
+    render(
+      <>
+        <MeetingCard meeting={makeMeeting()} onSelect={vi.fn()} onDelete={vi.fn()} onRename={vi.fn()} />
+        <ContextMenuHost />
+      </>,
+    );
+    const row = screen.getByRole("button", { name: /^Meeting:/ });
+    act(() => {
+      fireEvent(row, createEvent.contextMenu(row, { bubbles: true, cancelable: true, clientX: 0, clientY: 0 }));
+    });
+    expect(screen.getByRole("menu")).toBeInTheDocument();
   });
 });

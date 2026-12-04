@@ -2,6 +2,7 @@
 //! backend merges them atomically, validates, saves and returns the result.
 
 use serde::{Deserialize, Serialize};
+use crate::user_error::UserError;
 use serde_json::Value;
 
 pub const NOTETAKER_KEY: &str = "live_notetaker_settings";
@@ -74,13 +75,13 @@ pub struct MemorySettings {
 }
 
 impl Validate for MemorySettings {
-    fn validate(&mut self) -> Result<(), String> {
+    fn validate(&mut self) -> Result<(), UserError> {
         Ok(())
     }
 }
 
 pub trait Validate {
-    fn validate(&mut self) -> Result<(), String>;
+    fn validate(&mut self) -> Result<(), UserError>;
 }
 
 fn check_cap(cap: &mut u64) {
@@ -88,16 +89,16 @@ fn check_cap(cap: &mut u64) {
 }
 
 impl Validate for NotetakerSettings {
-    fn validate(&mut self) -> Result<(), String> {
+    fn validate(&mut self) -> Result<(), UserError> {
         check_cap(&mut self.cap);
         if !["meeting", "every"].contains(&self.scope.as_str()) {
-            return Err(format!("Unknown scope: {}", self.scope));
+            return Err(UserError::because("live.settingInvalid", format!("unknown scope {}", self.scope)));
         }
         if !["automatic", "manual"].contains(&self.update_mode.as_str()) {
-            return Err(format!("Unknown update mode: {}", self.update_mode));
+            return Err(UserError::because("live.settingInvalid", format!("unknown update mode {}", self.update_mode)));
         }
         if !["brief", "standard", "detailed"].contains(&self.detail.as_str()) {
-            return Err(format!("Unknown detail level: {}", self.detail));
+            return Err(UserError::because("live.settingInvalid", format!("unknown detail level {}", self.detail)));
         }
         if self.language.trim().is_empty() {
             self.language = "meeting".into();
@@ -108,7 +109,7 @@ impl Validate for NotetakerSettings {
 }
 
 impl Validate for BriefSettings {
-    fn validate(&mut self) -> Result<(), String> {
+    fn validate(&mut self) -> Result<(), UserError> {
         check_cap(&mut self.cap);
         Ok(())
     }
@@ -116,21 +117,21 @@ impl Validate for BriefSettings {
 
 /// `current` with the keys of `patch` replaced. Unknown keys are an error
 /// (a typo must not silently do nothing); `null` clears an optional field.
-pub fn merge<T>(current: &T, patch: &Value) -> Result<T, String>
+pub fn merge<T>(current: &T, patch: &Value) -> Result<T, UserError>
 where
     T: Serialize + for<'de> Deserialize<'de> + Validate,
 {
-    let mut base = serde_json::to_value(current).map_err(|e| e.to_string())?;
+    let mut base = serde_json::to_value(current).map_err(UserError::internal)?;
     let (Some(b), Some(p)) = (base.as_object_mut(), patch.as_object()) else {
-        return Err("Settings must be an object".into());
+        return Err(UserError::because("live.settingInvalid", "settings must be an object"));
     };
     for (k, v) in p {
         if !b.contains_key(k) {
-            return Err(format!("Unknown setting: {k}"));
+            return Err(UserError::because("live.settingInvalid", format!("unknown setting {k}")));
         }
         b.insert(k.clone(), v.clone());
     }
-    let mut merged: T = serde_json::from_value(base).map_err(|e| format!("Invalid setting: {e}"))?;
+    let mut merged: T = serde_json::from_value(base).map_err(|e| UserError::because("live.settingInvalid", e))?;
     merged.validate()?;
     Ok(merged)
 }

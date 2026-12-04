@@ -25,6 +25,8 @@ use serde::Serialize;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
+use crate::user_error::UserError;
+
 /// The name the server has in every app's configuration.
 pub const SERVER_NAME: &str = "nexq";
 /// The argument that makes `nexq.exe` run as the meetings server.
@@ -104,45 +106,75 @@ impl Env {
         }
     }
 
-    /// The private folder of Claude Desktop from the Microsoft Store (MSIX),
-    /// `%LOCALAPPDATA%\Packages\Claude_<id>`, when it is installed.
+    /// The Store (MSIX) package of Claude Desktop, `%LOCALAPPDATA%\Packages\Claude_<id>`, when it is
+    /// installed. The name has to look like a package family name (`Claude_` and lowercase letters or
+    /// digits) and the folder must be a real folder, not a junction or link, so nothing outside the
+    /// package is reached through a name that only looks like Claude's.
     pub fn claude_desktop_msix(&self) -> Option<PathBuf> {
         let packages = self.local_appdata.clone()?.join("Packages");
-        std::fs::read_dir(packages)
+        std::fs::read_dir(&packages)
             .ok()?
             .filter_map(Result::ok)
-            .filter(|e| e.file_name().to_string_lossy().starts_with("Claude_") && e.path().is_dir())
+            .filter(|e| is_claude_package_name(&e.file_name().to_string_lossy()) && is_real_dir(&e.path()))
             .map(|e| e.path())
             .min()
     }
 
-    /// Why NexQ doesn't edit `app`'s file here, when it doesn't. The Store
-    /// build of Claude Desktop runs from a package whose `%APPDATA%` is
-    /// redirected into `LocalCache\Roaming`, and reports disagree on which of
-    /// the two files it reads (anthropics/claude-code issue 26073: "Edit Config"
-    /// opens the `%APPDATA%` one, which fresh installs ignore; the redirected
-    /// one is read by some builds and is empty on others). A write to either
-    /// could silently do nothing, so the config is offered to copy instead.
-    pub fn manual_only_reason(&self, app: App) -> Option<String> {
+    /// `%APPDATA%` as the app sees it.
+    fn roaming(&self) -> PathBuf {
+        self.appdata.clone().unwrap_or_else(|| self.home.join("AppData").join("Roaming"))
+    }
+
+    /// Where Claude Desktop keeps its settings on this PC.
+    ///
+    /// The regular installer uses `%APPDATA%\Claude`. The Store build runs from a package whose
+    /// `%APPDATA%` is redirected, and the folder it really reads has differed between builds
+    /// (anthropics/claude-code issue 26073), so the candidates are tried in order and the first one
+    /// that holds Claude's own runtime files (`Local State` or `logs\main.log`) is the live one:
+    ///  A. `%LOCALAPPDATA%\Claude-Data\<package>` (the package's name, any letter case)
+    ///  B. `%LOCALAPPDATA%\Packages\<package>\LocalCache\Roaming\Claude`
+    ///  C. `%APPDATA%\Claude`
+    /// A candidate that is a junction or link at any step below its root is skipped. When none is
+    /// live the config is not written; the page offers it to copy instead.
+    pub fn claude_desktop_place(&self) -> ClaudeDesktopPlace {
+        let Some(package) = self.claude_desktop_msix() else {
+            return ClaudeDesktopPlace::Regular(self.roaming().join("Claude"));
+        };
+        let name = package.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let candidates = [
+            (StoreFolder::ClaudeData, self.local_appdata.as_ref().and_then(|root| real_dir_under(root, &["Claude-Data", &name]))),
+            (StoreFolder::PackageRoaming, real_dir_under(&package, &["LocalCache", "Roaming", "Claude"])),
+            (StoreFolder::Roaming, real_dir_under(&self.roaming(), &["Claude"])),
+        ];
+        for (which, dir) in candidates {
+            if let Some(dir) = dir.filter(|d| has_runtime_files(d)) {
+                return ClaudeDesktopPlace::Store { dir, which };
+            }
+        }
+        ClaudeDesktopPlace::StoreUnknown { package }
+    }
+
+    /// Why NexQ doesn't edit `app`'s file here, when it doesn't: the Store build of Claude Desktop is
+    /// installed and none of the places it could keep its settings is live.
+    pub fn manual_only_reason(&self, app: App) -> Option<UserError> {
         if app != App::ClaudeDesktop {
             return None;
         }
-        let package = self.claude_desktop_msix()?;
-        Some(format!(
-            "Claude Desktop from the Microsoft Store keeps its settings in a private folder ({}) and it isn't clear which config file it reads, so NexQ left it as it is. Copy the config and add it in Claude Desktop under Settings, Developer, Edit Config.",
-            package.display()
-        ))
+        let ClaudeDesktopPlace::StoreUnknown { package } = self.claude_desktop_place() else {
+            return None;
+        };
+        Some(UserError::new("mcp.storeUnknown").with("package", package.display().to_string()))
     }
 
     /// The file NexQ's entry lives in for `app`.
     pub fn config_path(&self, app: App) -> PathBuf {
         match app {
-            App::ClaudeDesktop => self
-                .appdata
-                .clone()
-                .unwrap_or_else(|| self.home.join("AppData").join("Roaming"))
-                .join("Claude")
-                .join("claude_desktop_config.json"),
+            App::ClaudeDesktop => match self.claude_desktop_place() {
+                ClaudeDesktopPlace::Store { dir, .. } | ClaudeDesktopPlace::Regular(dir) => dir,
+                // Never written (see `manual_only_reason`); shown as the place it would have been.
+                ClaudeDesktopPlace::StoreUnknown { .. } => self.roaming().join("Claude"),
+            }
+            .join("claude_desktop_config.json"),
             App::ClaudeCode => self.home.join(".claude.json"),
             App::Cursor => self.home.join(".cursor").join("mcp.json"),
             App::Codex => self.codex_home.clone().unwrap_or_else(|| self.home.join(".codex")).join("config.toml"),
@@ -159,18 +191,130 @@ impl Env {
     }
 }
 
+/// Where Claude Desktop keeps its settings ([`Env::claude_desktop_place`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ClaudeDesktopPlace {
+    /// The regular installer: `%APPDATA%\Claude`.
+    Regular(PathBuf),
+    /// The Store build, and the live folder found among the candidates.
+    Store { dir: PathBuf, which: StoreFolder },
+    /// The Store build, and none of the candidates holds Claude's runtime files.
+    StoreUnknown { package: PathBuf },
+}
+
+/// Which of the Store build's candidate folders is the live one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StoreFolder {
+    /// `%LOCALAPPDATA%\Claude-Data\<package>`
+    ClaudeData,
+    /// `%LOCALAPPDATA%\Packages\<package>\LocalCache\Roaming\Claude`
+    PackageRoaming,
+    /// `%APPDATA%\Claude`
+    Roaming,
+}
+
+/// `Claude_` and lowercase letters or digits: a Store package family name for Claude, nothing else.
+pub fn is_claude_package_name(name: &str) -> bool {
+    name.strip_prefix("Claude_").is_some_and(|id| !id.is_empty() && id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit()))
+}
+
+/// A junction, a symbolic link or any other reparse point: it can point anywhere.
+fn is_link(path: &Path) -> bool {
+    let Ok(meta) = std::fs::symlink_metadata(path) else { return false };
+    if meta.file_type().is_symlink() {
+        return true;
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
+        if meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+            return true;
+        }
+    }
+    false
+}
+
+/// A folder that is what it says: it exists, is a folder, and is not a link.
+fn is_real_dir(path: &Path) -> bool {
+    !is_link(path) && path.is_dir()
+}
+
+/// `root` plus `parts`, each looked up ignoring letter case, when every step is a real folder.
+/// A link at any step (a junction in the middle of the path) gives `None`.
+fn real_dir_under(root: &Path, parts: &[&str]) -> Option<PathBuf> {
+    let mut dir = root.to_path_buf();
+    for part in parts {
+        let found = std::fs::read_dir(&dir).ok()?.filter_map(Result::ok).find(|e| e.file_name().to_string_lossy().eq_ignore_ascii_case(part))?;
+        dir = found.path();
+        if !is_real_dir(&dir) {
+            return None;
+        }
+    }
+    Some(dir)
+}
+
+/// Claude's own files, the ones only a Claude that has run there leaves behind.
+fn has_runtime_files(dir: &Path) -> bool {
+    let real_file = |p: PathBuf| !is_link(&p) && p.is_file();
+    real_file(dir.join("Local State")) || real_file(dir.join("logs").join("main.log"))
+}
+
+/// Whether an executable path is Claude Desktop (the Store build or the regular installer) and not
+/// Claude Code, whose program is also called `claude.exe`.
+pub fn is_claude_desktop_exe(path: &str) -> bool {
+    let p = path.replace('/', "\\").to_lowercase();
+    p.ends_with("\\claude.exe") && (p.contains("\\windowsapps\\claude_") || p.contains("\\anthropicclaude\\"))
+}
+
 /// An app's own command line, for the apps that have one for this.
 pub trait Cli {
+    /// Whether `app` is running right now (its window or its tray icon). Only Claude Desktop is asked.
+    fn is_running(&self, _app: App) -> bool {
+        false
+    }
     /// The program (and arguments that go before ours) for `app`, if installed.
     fn find(&self, app: App) -> Option<(PathBuf, Vec<String>)>;
     /// Run it with `args`.
-    fn run(&self, program: &(PathBuf, Vec<String>), args: &[String]) -> Result<(), String>;
+    fn run(&self, program: &(PathBuf, Vec<String>), args: &[String]) -> Result<(), CliFailed>;
+}
+
+/// Why an app's own command did not do what was asked.
+#[derive(Debug, Clone, PartialEq)]
+pub enum CliFailed {
+    /// The program would not start (the system's reason).
+    Start(String),
+    /// It did not finish in time.
+    Timeout,
+    /// It stopped and said this.
+    Output(String),
+    /// It stopped with this status and said nothing.
+    Exit(String),
+}
+
+impl CliFailed {
+    fn for_app(self, app: App) -> UserError {
+        let name = app.name();
+        match self {
+            CliFailed::Start(reason) => UserError::because("mcp.appStartFailed", reason).with("app", name),
+            CliFailed::Timeout => UserError::new("mcp.appTimedOut").with("app", name),
+            CliFailed::Output(reason) => UserError::because("mcp.appRejected", reason).with("app", name),
+            CliFailed::Exit(status) => UserError::because("mcp.appStopped", status).with("app", name),
+        }
+    }
 }
 
 /// The real command lines.
 pub struct SystemCli;
 
 impl Cli for SystemCli {
+    #[cfg(windows)]
+    fn is_running(&self, app: App) -> bool {
+        use crate::audio::process_loopback::{list_processes, process_exe_path};
+        app == App::ClaudeDesktop
+            && list_processes().into_iter().filter(|p| p.exe == "claude.exe").any(|p| process_exe_path(p.pid).is_some_and(|path| is_claude_desktop_exe(&path)))
+    }
+
     fn find(&self, app: App) -> Option<(PathBuf, Vec<String>)> {
         use crate::llm::cli_agent::{status::find_binary, CliAgentKind};
         match app {
@@ -180,7 +324,7 @@ impl Cli for SystemCli {
         }
     }
 
-    fn run(&self, program: &(PathBuf, Vec<String>), args: &[String]) -> Result<(), String> {
+    fn run(&self, program: &(PathBuf, Vec<String>), args: &[String]) -> Result<(), CliFailed> {
         use std::process::{Command, Stdio};
         use std::time::{Duration, Instant};
         let mut cmd = Command::new(&program.0);
@@ -190,7 +334,7 @@ impl Cli for SystemCli {
             use std::os::windows::process::CommandExt;
             cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
         }
-        let mut child = cmd.spawn().map_err(|e| format!("couldn't start {}: {e}", program.0.display()))?;
+        let mut child = cmd.spawn().map_err(|e| CliFailed::Start(format!("{}: {e}", program.0.display())))?;
         let deadline = Instant::now() + Duration::from_secs(30);
         let status = loop {
             match child.try_wait() {
@@ -198,9 +342,9 @@ impl Cli for SystemCli {
                 Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(50)),
                 Ok(None) => {
                     let _ = child.kill();
-                    return Err("it didn't finish in 30 seconds".into());
+                    return Err(CliFailed::Timeout);
                 }
-                Err(e) => return Err(e.to_string()),
+                Err(e) => return Err(CliFailed::Output(e.to_string())),
             }
         };
         if status.success() {
@@ -214,7 +358,7 @@ impl Cli for SystemCli {
             text.push(' ');
         }
         let text = text.trim();
-        Err(if text.is_empty() { format!("it stopped with {status}") } else { text.chars().take(300).collect() })
+        Err(if text.is_empty() { CliFailed::Exit(status.to_string()) } else { CliFailed::Output(text.chars().take(300).collect()) })
     }
 }
 
@@ -241,6 +385,27 @@ pub struct AppStatus {
     pub method: &'static str,
     /// Why the file can't be changed (not valid JSON/TOML), if so.
     pub problem: Option<String>,
+    /// The code of `problem` in `backend.json` (and its values), so the page shows it in the user's language.
+    pub problem_code: Option<String>,
+    pub problem_params: Option<serde_json::Map<String, Value>>,
+    /// What kind of problem it is, so the page needs no text matching:
+    /// `Unparseable` (the file can't be read or isn't valid) or `StoreUnknown`
+    /// (the Store build of Claude Desktop, whose live config folder is unknown).
+    /// `None` exactly when `problem` is `None`.
+    pub problem_kind: Option<ProblemKind>,
+    /// The app is running now (only Claude Desktop is asked): it reads its file at start, so the
+    /// confirm step asks to quit it, tray icon too, and open it again.
+    pub app_running: bool,
+}
+
+/// The kind of problem an [`AppStatus`] reports (`problem_kind` on the wire).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ProblemKind {
+    /// The app's config file can't be read or isn't valid JSON/TOML: NexQ left it alone.
+    Unparseable,
+    /// The Store build of Claude Desktop: no live config folder was found, so the config is copied by hand.
+    StoreUnknown,
 }
 
 /// What an install or remove did.
@@ -402,16 +567,16 @@ fn drop_entry(app: App, text: &str) -> Result<String, String> {
 
 // ---- files ---------------------------------------------------------------
 
-fn read_file(path: &Path) -> Result<Option<String>, String> {
+fn read_file(path: &Path) -> Result<Option<String>, UserError> {
     match std::fs::read(path) {
-        Ok(bytes) => String::from_utf8(bytes).map(Some).map_err(|_| format!("{} isn't text NexQ can read", path.display())),
+        Ok(bytes) => String::from_utf8(bytes).map(Some).map_err(|_| UserError::new("mcp.notText").with("path", path.display().to_string())),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(format!("couldn't read {}: {e}", path.display())),
+        Err(e) => Err(UserError::because("mcp.readFailed", e).with("path", path.display().to_string())),
     }
 }
 
 /// A copy next to the file, named with the time (`config.json.nexq-backup-20261201-101500`).
-fn backup(path: &Path, stamp: &str) -> Result<PathBuf, String> {
+fn backup(path: &Path, stamp: &str) -> Result<PathBuf, UserError> {
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let mut target = path.with_file_name(format!("{name}.nexq-backup-{stamp}"));
     let mut n = 1;
@@ -419,21 +584,21 @@ fn backup(path: &Path, stamp: &str) -> Result<PathBuf, String> {
         target = path.with_file_name(format!("{name}.nexq-backup-{stamp}-{n}"));
         n += 1;
     }
-    std::fs::copy(path, &target).map_err(|e| format!("couldn't back up {}: {e}", path.display()))?;
+    std::fs::copy(path, &target).map_err(|e| UserError::because("mcp.backupFailed", e).with("path", path.display().to_string()))?;
     Ok(target)
 }
 
 /// The file whole or not at all: a temporary file next to it, then a rename.
-fn write_file(path: &Path, text: &str) -> Result<(), String> {
+fn write_file(path: &Path, text: &str) -> Result<(), UserError> {
     if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| format!("couldn't create {}: {e}", dir.display()))?;
+        std::fs::create_dir_all(dir).map_err(|e| UserError::because("mcp.createFolderFailed", e).with("path", dir.display().to_string()))?;
     }
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let tmp = path.with_file_name(format!("{name}.nexq-tmp"));
-    std::fs::write(&tmp, text).map_err(|e| format!("couldn't write {}: {e}", path.display()))?;
+    std::fs::write(&tmp, text).map_err(|e| UserError::because("mcp.writeFailed", e).with("path", path.display().to_string()))?;
     std::fs::rename(&tmp, path).map_err(|e| {
         let _ = std::fs::remove_file(&tmp);
-        format!("couldn't write {}: {e}", path.display())
+        UserError::because("mcp.writeFailed", e).with("path", path.display().to_string())
     })
 }
 
@@ -441,8 +606,9 @@ fn exe_str(exe: &Path) -> String {
     exe.to_string_lossy().into_owned()
 }
 
-fn unreadable(path: &Path, why: &str) -> String {
-    format!("{} can't be changed safely: {why}. NexQ left it as it is. Copy the config and add it yourself.", path.display())
+/// The file can't be read as its format (`why` is the parser's own diagnostic).
+fn unreadable(path: &Path, why: &str) -> UserError {
+    UserError::because("mcp.unreadable", why).with("path", path.display().to_string())
 }
 
 /// The current state of every app.
@@ -460,7 +626,11 @@ pub fn status(app: App, env: &Env, cli: &dyn Cli, exe: &Path) -> AppStatus {
             file_exists: path.is_file(),
             state: EntryState::NotInstalled,
             method: "file",
-            problem: Some(reason),
+            problem: Some(reason.message.clone()),
+            problem_code: Some(reason.code.clone()),
+            problem_params: Some(reason.params.clone()).filter(|p| !p.is_empty()),
+            problem_kind: Some(ProblemKind::StoreUnknown),
+            app_running: cli.is_running(app),
         };
     }
     let (text, read_problem) = match read_file(&path) {
@@ -475,6 +645,9 @@ pub fn status(app: App, env: &Env, cli: &dyn Cli, exe: &Path) -> AppStatus {
             Err(e) => (EntryState::NotInstalled, Some(unreadable(&path, &e))),
         },
     };
+    let problem_kind = problem.as_ref().map(|_| ProblemKind::Unparseable);
+    let problem_code = problem.as_ref().map(|e| e.code.clone());
+    let problem_params = problem.as_ref().map(|e| e.params.clone()).filter(|p| !p.is_empty());
     AppStatus {
         id: app.id(),
         name: app.name(),
@@ -482,21 +655,25 @@ pub fn status(app: App, env: &Env, cli: &dyn Cli, exe: &Path) -> AppStatus {
         file_exists: text.is_some(),
         state,
         method: if cli.find(app).is_some() { "cli" } else { "file" },
-        problem,
+        problem: problem.map(|e| e.message),
+        problem_code,
+        problem_params,
+        problem_kind,
+        app_running: cli.is_running(app),
     }
 }
 
 /// Add NexQ to `app`. `stamp` names the backup.
-pub fn install(app: App, env: &Env, cli: &dyn Cli, exe: &Path, stamp: &str) -> Result<Change, String> {
+pub fn install(app: App, env: &Env, cli: &dyn Cli, exe: &Path, stamp: &str) -> Result<Change, UserError> {
     change(app, env, cli, exe, stamp, true)
 }
 
 /// Take NexQ out of `app`.
-pub fn remove(app: App, env: &Env, cli: &dyn Cli, exe: &Path, stamp: &str) -> Result<Change, String> {
+pub fn remove(app: App, env: &Env, cli: &dyn Cli, exe: &Path, stamp: &str) -> Result<Change, UserError> {
     change(app, env, cli, exe, stamp, false)
 }
 
-fn change(app: App, env: &Env, cli: &dyn Cli, exe: &Path, stamp: &str, add: bool) -> Result<Change, String> {
+fn change(app: App, env: &Env, cli: &dyn Cli, exe: &Path, stamp: &str, add: bool) -> Result<Change, UserError> {
     if let Some(reason) = env.manual_only_reason(app) {
         return Err(reason);
     }
@@ -539,17 +716,17 @@ fn change(app: App, env: &Env, cli: &dyn Cli, exe: &Path, stamp: &str, add: bool
             ),
         };
         if state == EntryState::Different || !add {
-            cli.run(&program, &remove_args).map_err(|e| format!("{} didn't take the change: {e}", app.name()))?;
+            cli.run(&program, &remove_args).map_err(|e| e.for_app(app))?;
         }
         if add {
-            cli.run(&program, &add_args).map_err(|e| format!("{} didn't take the change: {e}", app.name()))?;
+            cli.run(&program, &add_args).map_err(|e| e.for_app(app))?;
         }
         // Look at the file again: the command ran, but is the entry what we meant?
         let after = read_file(&path)?.unwrap_or_default();
         let now = read_state(app, &after, &exe_s).map_err(|e| unreadable(&path, &e))?;
         let ok = if add { now == EntryState::Installed } else { now == EntryState::NotInstalled };
         if !ok {
-            return Err(format!("{} ran the command, but its file {} doesn't show the change.", app.name(), path.display()));
+            return Err(UserError::new("mcp.noChange").with("app", app.name()).with("path", path.display().to_string()));
         }
         return Ok(done(true, backed_up));
     }

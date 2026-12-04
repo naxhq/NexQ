@@ -1,14 +1,98 @@
-import type { ContextBar, ContextLayer, ContextLayerInfo } from "../lib/types";
+import type { ContextBar, ContextLayer, ContextLayerInfo, ContextMode } from "../lib/types";
+import i18n, { formatNumber } from "../i18n";
 
-/** Drawing order of the five layers (also the legend order). */
-export const CONTEXT_LAYERS: readonly ContextLayer[] = ["instructions", "meetings", "documents", "folders", "conversation"];
+/** Drawing order of the layers. */
+export const CONTEXT_LAYERS: readonly ContextLayer[] = ["instructions", "meetings", "documents", "folders", "conversation", "tools"];
 
+/** What the graphic is drawn for: everything fits and goes whole ("full"), or the question searches ("ladder"). */
+export type ContextStrategy = "full" | "ladder";
+
+/**
+ * The legend's two groups, and what each lists. Always sent: the instructions and memory, notes and files
+ * (small ones go in whole), the conversation and the summaries of the meetings. Searched when you ask: the
+ * meeting transcripts, folders and tools, of which only what matches the question is sent (a tool only when
+ * it is used).
+ *
+ * Meetings are in both groups, as two entries, because they are both. When the workspace does not all fit,
+ * every question carries a summary of the 10 newest meetings and of the meetings that match it (solid, always
+ * sent), and the full transcripts are searched (dotted, never counted until something matches). When
+ * everything fits, the meetings are sent whole and are one entry under Always sent, with nothing to search.
+ */
+export type LegendKey = "instructions" | "summaries" | "list" | "meetings" | "transcripts" | "documents" | "folders" | "conversation" | "tools";
+
+export interface LegendEntry {
+  key: LegendKey;
+  layer: ContextLayer;
+}
+
+export function legendGroups(strategy: ContextStrategy = "ladder", mode?: ContextMode): { sent: LegendEntry[]; searched: LegendEntry[] } {
+  const full = strategy === "full";
+  const entry = (key: LegendKey, layer: ContextLayer): LegendEntry => ({ key, layer });
+  // A subscription agent starts from a list of the meetings, not from their summaries.
+  const list = !full && mode === "agent";
+  return {
+    sent: [
+      entry("instructions", "instructions"),
+      full ? entry("meetings", "meetings") : list ? entry("list", "meetings") : entry("summaries", "meetings"),
+      entry("documents", "documents"),
+      entry("conversation", "conversation"),
+    ],
+    searched: [...(full ? [] : [entry("transcripts", "meetings")]), entry("folders", "folders"), entry("tools", "tools")],
+  };
+}
+
+const layerName = (layer: ContextLayer) => i18n.t(`context:voiceprint.layers.${layer}`);
+
+/**
+ * What a bar of a layer is called. Meetings sent while the question searches send summaries, so one of their bars is a
+ * "meeting summary" and not a bare "meeting"; when everything fits they are the meetings themselves, sent whole.
+ * A subscription agent gets one list of its meetings instead.
+ */
+export function contextLayerLabel(layer: ContextLayer, strategy: ContextStrategy = "ladder", mode?: ContextMode): string {
+  if (layer === "meetings" && strategy !== "full") return i18n.t(mode === "agent" ? "context:voiceprint.layers.list" : "context:voiceprint.layers.meetingSummary");
+  return layerName(layer);
+}
+
+/** The name of a legend entry ("Meeting summaries", "Meeting transcripts", else the layer's own name). */
+export function legendLabel(key: LegendKey, layer: ContextLayer): string {
+  if (key === "summaries") return i18n.t("context:voiceprint.layers.summaries");
+  if (key === "list") return i18n.t("context:voiceprint.layers.list");
+  if (key === "transcripts") return i18n.t("context:voiceprint.layers.transcripts");
+  return layerName(layer);
+}
+
+/** What a searched layer is called where it says what is searched: for the meetings, their transcripts (their summaries are sent). */
+export function searchedLabel(layer: ContextLayer): string {
+  return layer === "meetings" ? i18n.t("context:voiceprint.layers.transcripts") : layerName(layer);
+}
+
+/** Several bars of one kind, in plain words: "10 meeting summaries", "3 documents". */
+export function groupNoun(layer: ContextLayer, count: number, strategy: ContextStrategy = "ladder"): string {
+  const noun =
+    layer === "meetings" ? (strategy === "full" ? "meetings" : "meetingSummaries") : layer === "documents" ? "documents" : layer === "folders" ? "files" : layer === "instructions" ? "instructionItems" : "items";
+  return i18n.t(`context:voiceprint.context.nouns.${noun}`, { count });
+}
+
+/** The layer names, translated when read (getters), so a language switch shows at the next render. */
 export const CONTEXT_LAYER_NAMES: Record<ContextLayer, string> = {
-  instructions: "Instructions and memory",
-  meetings: "Meetings",
-  documents: "Documents",
-  folders: "Folders",
-  conversation: "Conversation",
+  get instructions() {
+    return layerName("instructions");
+  },
+  get meetings() {
+    return layerName("meetings");
+  },
+  get documents() {
+    return layerName("documents");
+  },
+  get folders() {
+    return layerName("folders");
+  },
+  get conversation() {
+    return layerName("conversation");
+  },
+  get tools() {
+    return layerName("tools");
+  },
 };
 
 /** Pixels between two items, and between two layers. */
@@ -45,8 +129,10 @@ export interface LayerHint {
   layer: ContextLayer;
   x: number;
   w: number;
-  /** Tokens in scope that the question may find. */
+  /** Tokens in scope that the question may find (0 when only the number of sources is known). */
   available: number;
+  /** How many sources that is. */
+  sources: number;
 }
 
 export interface WaveLayout {
@@ -70,33 +156,41 @@ interface Group {
   members: ContextBar[];
 }
 
-/** Fold bars thinner than `minPx` into neighbours of the same layer. */
+/**
+ * Fold bars thinner than `minPx` into a neighbour of the same layer: the group before them, or else the next
+ * wide bar, so no run of a few strokes is left on its own between two groups (too thin to point at).
+ */
 function group(included: ContextBar[], pxPerToken: number, minPx: number): Group[] {
   const out: Group[] = [];
   for (const layer of CONTEXT_LAYERS) {
     const mine = included.filter((b) => b.layer === layer);
+    const first = out.length;
     let pending: ContextBar[] = [];
     const sum = (l: ContextBar[]) => l.reduce((n, b) => n + b.tokens, 0);
-    const flush = (atEnd: boolean) => {
+    // The pending bars as a group of their own, or folded into the group before them when they are too thin for one.
+    const flush = () => {
       if (pending.length === 0) return;
-      const prev = out[out.length - 1];
-      if (atEnd && sum(pending) * pxPerToken < minPx && prev && prev.layer === layer) {
-        prev.members = [...prev.members, ...pending];
-      } else {
-        out.push({ layer, members: pending });
-      }
+      const prev = out.length > first ? out[out.length - 1] : undefined;
+      if (prev && sum(pending) * pxPerToken < minPx) prev.members = [...prev.members, ...pending];
+      else out.push({ layer, members: pending });
       pending = [];
     };
     for (const b of mine) {
       if (b.tokens * pxPerToken >= minPx) {
-        flush(false);
-        out.push({ layer, members: [b] });
+        if (pending.length > 0 && out.length === first && sum(pending) * pxPerToken < minPx) {
+          // thin bars before the first wide one of a layer have no group before them: they join this one
+          out.push({ layer, members: [...pending, b] });
+          pending = [];
+        } else {
+          flush();
+          out.push({ layer, members: [b] });
+        }
       } else {
         pending.push(b);
-        if (sum(pending) * pxPerToken >= minPx) flush(false);
+        if (sum(pending) * pxPerToken >= minPx) flush();
       }
     }
-    flush(true);
+    flush();
   }
   return out;
 }
@@ -152,7 +246,7 @@ export function layoutContextBars(
     segments.push({
       id: g.members.length === 1 ? g.members[0].id : `group:${g.layer}:${g.members[0].id}`,
       layer: g.layer,
-      title: g.members.length === 1 ? g.members[0].title : `${g.members.length} smaller items`,
+      title: g.members[0].title,
       x,
       w,
       tokens,
@@ -175,8 +269,10 @@ function hintsOf(info: readonly ContextLayerInfo[], included: readonly ContextBa
   const open = CONTEXT_LAYERS.map((layer) => {
     const i = info.find((l) => l.layer === layer);
     const sent = included.filter((b) => b.layer === layer).reduce((n, b) => n + b.tokens, 0);
-    return i && i.searched && i.available > sent ? { layer, available: i.available - sent } : null;
-  }).filter((h): h is { layer: ContextLayer; available: number } => h !== null);
+    if (!i || !i.searched) return null;
+    // A pool known only by how many sources it has (before a chat measured it) still gets its box.
+    return i.available > sent || (i.available === 0 && i.sources > 0 && sent === 0) ? { layer, available: Math.max(i.available - sent, 0), sources: i.sources } : null;
+  }).filter((h): h is { layer: ContextLayer; available: number; sources: number } => h !== null);
   if (open.length === 0) return [];
   const gap = ITEM_GAP;
   const w = (free.w - gap * (open.length - 1)) / open.length;
@@ -186,27 +282,61 @@ function hintsOf(info: readonly ContextLayerInfo[], included: readonly ContextBa
 
 /**
  * What the legend says of a layer. Sent tokens first; a searched layer says so, and what exists.
- * "Folders" with nothing sent reads "searched when you ask, 1.2M indexed", never "none".
+ * "Folders" with nothing sent reads "1.2M indexed" (searched when you ask, or read by the subscription agent
+ * itself), never "none" while something is indexed: a folder is never sent whole, so it is always a pool.
  */
-export function legendText(layer: ContextLayer, sent: number, info: ContextLayerInfo | undefined): string {
-  const none = sent === 0 ? "none" : formatTokens(sent);
+export function legendText(layer: ContextLayer, sent: number, info: ContextLayerInfo | undefined, mode?: ContextMode): string {
+  const none = sent === 0 ? i18n.t("context:voiceprint.legend.none") : formatTokens(sent);
+  const pooled = !!info && (info.searched || layer === "folders");
+  if (pooled && info.available === 0 && info.sources > 0 && sent === 0) {
+    // Not measured yet (no chat has asked): say how many sources there are, in the same place the sizes go later.
+    const count = info.sources;
+    if (layer === "meetings") return i18n.t("context:voiceprint.legend.poolMeetings", { count });
+    if (layer === "tools") return i18n.t("context:voiceprint.legend.poolTools", { count });
+    return i18n.t("context:voiceprint.legend.poolFolders", { count });
+  }
   if (!info || info.available === 0) return none;
-  if (info.searched) {
-    const rest = layer === "documents" ? "in all" : "indexed";
-    return `${sent > 0 ? `${formatTokens(sent)} sent · ` : ""}searched when you ask · ${formatTokens(info.available)} ${rest}`;
+  if (pooled) {
+    const all = layer === "documents";
+    const available = formatTokens(info.available);
+    if (layer === "folders" && mode === "agent" && sent === 0) return i18n.t("context:voiceprint.legend.readIndexed", { available });
+    if (sent > 0) {
+      return i18n.t(all ? "context:voiceprint.legend.sentSearchedAll" : "context:voiceprint.legend.sentSearchedIndexed", { sent: formatTokens(sent), available });
+    }
+    return i18n.t(all ? "context:voiceprint.legend.searchedAll" : "context:voiceprint.legend.searchedIndexed", { available });
   }
   return none;
 }
 
+/**
+ * What the legend says of an entry. The meeting summaries say how many and how big; the meeting transcripts say how
+ * much there is to search ("347k indexed"); every other entry reads as `legendText`.
+ */
+export function legendEntryText(key: LegendKey, layer: ContextLayer, sent: number, count: number, info: ContextLayerInfo | undefined, mode?: ContextMode): string {
+  if (key === "list") return sent > 0 ? formatTokens(sent) : i18n.t("context:voiceprint.legend.none");
+  if (key === "summaries") {
+    if (count > 0) return i18n.t("context:voiceprint.legend.summariesSize", { count: formatNumber(count), tokens: formatTokens(sent) });
+    // Their sizes are not known yet (the preview is still loading): say how many meetings there are, never a number of summaries.
+    if (info && info.sources > 0) return i18n.t("context:voiceprint.legend.poolMeetings", { count: info.sources });
+    return i18n.t("context:voiceprint.legend.none");
+  }
+  if (key === "transcripts") {
+    if (info && info.available > 0) return i18n.t("context:voiceprint.legend.searchedIndexed", { available: formatTokens(info.available) });
+    if (info && info.sources > 0) return i18n.t("context:voiceprint.legend.poolMeetings", { count: info.sources });
+    return i18n.t("context:voiceprint.legend.none");
+  }
+  return legendText(layer, sent, info, mode);
+}
+
 /** 1,240 -> "1.2k", 24,000 -> "24k". */
 export function formatTokens(n: number): string {
-  if (n < 1000) return String(Math.round(n));
+  if (n < 1000) return formatNumber(Math.round(n), { useGrouping: false });
   if (n >= 999_500) {
     const m = n / 1_000_000;
-    return `${m >= 100 ? Math.round(m) : Math.round(m * 10) / 10}M`;
+    return i18n.t("context:voiceprint.units.million", { value: formatNumber(m >= 100 ? Math.round(m) : Math.round(m * 10) / 10, { useGrouping: false }) });
   }
   const k = n / 1000;
-  return `${k >= 100 ? Math.round(k) : Math.round(k * 10) / 10}k`;
+  return i18n.t("context:voiceprint.units.thousand", { value: formatNumber(k >= 100 ? Math.round(k) : Math.round(k * 10) / 10, { useGrouping: false }) });
 }
 
 /** The colour of a layer. Instructions are a quiet neutral, never pure white. */

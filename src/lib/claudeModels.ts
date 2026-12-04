@@ -48,10 +48,10 @@ export function isClaudeAlias(value: string): boolean {
   return value !== "default" && !/\d/.test(value);
 }
 
-/** "Sonnet — Sonnet 5.5"; just "Sonnet" when the name adds nothing. */
+/** "Sonnet · Sonnet 5.5"; just "Sonnet" when the name adds nothing. */
 function aliasLabel(m: ClaudeModelInfo): string {
   const name = capitalize(m.value);
-  return m.display_name && m.display_name !== name ? `${name} — ${m.display_name}` : name;
+  return m.display_name && m.display_name !== name ? `${name} · ${m.display_name}` : name;
 }
 
 /** Picker groups: "Latest" (aliases) and "Pinned versions" (the rest), in CLI order. */
@@ -103,15 +103,4 @@ export function effectiveEffort(
     }
   }
   return best;
-}
-
-/** "just now", "5 min ago", "2 h ago", "3 d ago". */
-export function formatCheckedAgo(at: number, now: number): string {
-  const seconds = Math.max(0, Math.floor((now - at) / 1000));
-  if (seconds < 60) return "just now";
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
-  return `${Math.floor(hours / 24)} d ago`;
 }

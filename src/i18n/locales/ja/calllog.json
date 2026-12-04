@@ -1,0 +1,146 @@
+{
+  "panel": {
+    "title": "AI呼び出しログ",
+    "close": "閉じる",
+    "closeEsc": "閉じる（Esc）",
+    "closeLabel": "AI呼び出しログを閉じる",
+    "clearAll": "すべてクリア",
+    "export": "エクスポート",
+    "exportTranscript": "文字起こしをエクスポート",
+    "exportTranslatedTxt": "翻訳した文字起こし（.txt）",
+    "exportBilingualTxt": "対訳の文字起こし（.txt）",
+    "exportBilingualMd": "対訳の文字起こし（.md）",
+    "copyToClipboard": "クリップボードにコピー",
+    "copied": "クリップボードにコピーしました",
+    "exportDownloaded": "エクスポートをダウンロードしました",
+    "exportFailed": "エクスポートに失敗しました：{{error}}",
+    "translating": "{{lang}}に翻訳しています…",
+    "empty": "AI呼び出しはまだありません",
+    "noMatch": "フィルターに一致する呼び出しはありません",
+    "pickEntry": "項目をクリックすると、プロンプトの詳細を表示します"
+  },
+  "help": {
+    "export": "この会議の翻訳した文字起こしまたは対訳の文字起こしを、ファイルとして保存するか、クリップボードにコピーします。",
+    "clearAll": "すべてクリアします。このログからすべての呼び出しを削除します。会議内の回答は残ります。"
+  },
+  "filter": {
+    "all": "すべて",
+    "assist": "アシスト",
+    "say": "発言案",
+    "short": "短くする",
+    "followUp": "追加質問",
+    "recap": "振り返り",
+    "ask": "質問する",
+    "errors": "エラー"
+  },
+  "stats": {
+    "calls": "呼び出し",
+    "avg": "平均",
+    "avgResponse": "平均応答時間",
+    "firstWord": "最初の応答",
+    "tokens": "トークン",
+    "errors": "エラー"
+  },
+  "mode": {
+    "Assist": "アシスト",
+    "WhatToSay": "発言案",
+    "Shorten": "短くする",
+    "FollowUp": "追加質問",
+    "Recap": "振り返り",
+    "AskQuestion": "質問する",
+    "MeetingSummary": "要約",
+    "ActionItemsExtraction": "アクション",
+    "BookmarkSuggestions": "ブックマーク",
+    "MeetingAsk": "会議に質問"
+  },
+  "source": {
+    "transcript": {
+      "letter": "文",
+      "name": "文字起こし"
+    },
+    "rag": {
+      "letter": "抜",
+      "name": "ドキュメントの抜粋"
+    },
+    "instructions": {
+      "letter": "指",
+      "name": "指示"
+    },
+    "question": {
+      "letter": "質",
+      "name": "質問"
+    }
+  },
+  "entry": {
+    "answeredIn": "{{total}}で回答",
+    "answeredInFirst": "{{total}}で回答（最初の応答まで{{first}}）",
+    "temperature": "温度：{{value}}"
+  },
+  "usage": {
+    "cached": "キャッシュ{{tokens}}",
+    "written": "書き込み{{tokens}}",
+    "in": "入力{{tokens}}",
+    "inCached": "入力{{tokens}}（{{cache}}）",
+    "out": "出力{{tokens}}",
+    "outThinking": "出力{{tokens}}（思考{{thinking}}）"
+  },
+  "prompt": {
+    "view": {
+      "structured": "構造化",
+      "raw": "生データ"
+    },
+    "budget": {
+      "actual": "実測：",
+      "scope": "範囲：",
+      "sessionPrompt": "セッションのプロンプト",
+      "sessionPromptNote": "（セッション開始時に1回送信）",
+      "sentThisRequest": "このリクエストで送信",
+      "approx": "約{{n}}",
+      "tokens": "トークン：",
+      "system": "システム",
+      "transcript": "文字起こし",
+      "rag": "RAG",
+      "estimate": "約（推定）"
+    },
+    "rag": {
+      "chunkCount_other": "{{count}}個のチャンク",
+      "noneRelevant": "関連0件",
+      "title": "RAGチャンク",
+      "query": "クエリ：",
+      "chunkOf": "{{source}}（チャンク{{index}}）",
+      "filtered_other": "{{count}}個のチャンクを除外（しきい値未満）",
+      "noneFound": "関連するチャンクが見つかりません",
+      "belowThreshold_other": "しきい値未満の候補：{{count}}件"
+    },
+    "section": {
+      "systemPrompt": "システムプロンプト",
+      "userMessage": "ユーザーのメッセージ",
+      "response": "応答",
+      "responseStreaming": "応答（ストリーミング中…）"
+    },
+    "badge": {
+      "system": "システム",
+      "response": "応答",
+      "instruction": "指示",
+      "modeInstruction": "モードの指示",
+      "context": "コンテキスト",
+      "documentContext": "ドキュメントのコンテキスト",
+      "segments_other": "{{count}}個のセグメント",
+      "transcript": "文字起こし",
+      "question": "質問",
+      "confidence": "信頼度{{percent}}%",
+      "detected": "検出済み",
+      "toShorten": "短縮対象",
+      "section": "セクション"
+    },
+    "raw": {
+      "system": "システムメッセージ",
+      "user": "ユーザーのメッセージ",
+      "response": "応答",
+      "streaming": "ストリーミング中…"
+    },
+    "empty": "（空）",
+    "copySection": "セクションをコピー",
+    "copyFailed": "コピーできませんでした。テキストを手動で選択してお試しください"
+  }
+}

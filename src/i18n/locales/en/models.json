@@ -1,0 +1,244 @@
+{
+  "stt": {
+    "speakers": {
+      "label": "Tell remote speakers apart",
+      "description": "One setting for every engine now, in Audio & Devices, under Speakers.",
+      "help": "Labels each person on the other side as Speaker 1, 2 and so on. It is set once for all engines, in Audio & Devices, under Speakers.",
+      "open": "Open Audio & Devices"
+    },
+    "groqPrompt": {
+      "label": "Extra prompt (optional)",
+      "description": "Spelling or style hints, up to about {{tokens}} tokens. Your Vocabulary is added after it.",
+      "help": "Hints sent to Groq with every request, such as spellings or the topic, in the language of the audio. Your Vocabulary is added after this text, inside the same {{tokens}}-token limit.",
+      "default": "Empty",
+      "placeholder": "e.g., NexQ, Tauri, WASAPI, transcription…",
+      "count": "~{{n}} tokens (max {{max}})"
+    }
+  },
+  "accuracy": {
+    "heading": "Published accuracy",
+    "notPublished": "not published",
+    "note": "({{note}})"
+  },
+  "details": {
+    "live": "Live",
+    "filesOnly": "Files only",
+    "filesOnlyMostPcs": "Files only on most PCs",
+    "filesOnlyMostPcsHelp": "{{reason}}. It reads a finished recording well; a faster model follows a meeting better.",
+    "memoryPerSide": "{{size}} memory per side",
+    "languagesUnknown": "Languages: Unknown",
+    "languageCount": "{{count}} languages",
+    "englishOnly": "English only",
+    "languages": "Languages",
+    "licenseHelp": "The terms you agree to by using this model. Open the link to read them.",
+    "licenseLabel": "License"
+  },
+  "manager": {
+    "loading": "Loading local models…",
+    "addFile": "Add model file…",
+    "addFileHelp": "Adds a whisper.cpp model file (.bin). NexQ tests it on a sample clip, then keeps a copy.",
+    "addFolder": "Add model folder…",
+    "addFolderHelp": "Adds an ONNX model folder: a streaming zipformer, NeMo CTC or TDT, or Nemotron export. NexQ tests it on a sample clip first.",
+    "notInMeeting": "Not during a meeting: the model is tested on a sample clip first.",
+    "testing": "Testing the model on a sample clip, this can take a minute…",
+    "dismiss": "Dismiss",
+    "dismissHelp": "Hides this message.",
+    "download": "Download",
+    "downloadHelp": "Downloads this model to your PC so it can run without internet. It uses the disk space shown.",
+    "cancel": "Cancel download",
+    "cancelHelp": "Stops the download and keeps nothing.",
+    "activate": "Activate",
+    "activateHelp": "Uses this model for this engine in your next meeting.",
+    "delete": "Delete model",
+    "deleteHelp": "Deletes the downloaded model from your disk. You can download it again later.",
+    "removeCustom": "Remove model",
+    "removeCustomHelp": "Deletes the copy NexQ made, not your original file.",
+    "active": "Active",
+    "yours": "Yours",
+    "idle": {
+      "label": "Free models kept in memory after",
+      "description": "Idle time between meetings. Meeting models are always freed when the meeting ends.",
+      "help": "A model stays loaded after a meeting so the next one starts fast. Longer uses more memory; Never keeps it until you quit."
+    },
+    "ratingAccuracy": "Accuracy",
+    "ratingAccuracyHelp": "How accurate this model is, from 1 to 5 stars. More stars mean fewer mistakes in the text.",
+    "ratingSpeed": "Speed",
+    "ratingSpeedHelp": "How fast this model works, from 1 to 5 stars. More stars mean it keeps up more easily.",
+    "toast": {
+      "activatedModel": "Model \"{{name}}\" activated for {{engine}}",
+      "addedLive": "Added \"{{name}}\" (Live). Activate it to use it in meetings.",
+      "addedFilesOnly": "Added \"{{name}}\" (Files only). It reads recordings; it cannot be used live.",
+      "deleted": "Deleted {{name}}",
+      "deleteFailed": "Failed to delete: {{error}}",
+      "activated": "Activated \"{{name}}\" for {{engine}}"
+    },
+    "pickFolderTitle": "Choose the folder with the ONNX model",
+    "pickFileTitle": "Choose a whisper.cpp model file",
+    "whisperFileFilter": "whisper.cpp model (ggml .bin)"
+  },
+  "toolbar": {
+    "group": "Sort and filter models",
+    "sort": "Sort",
+    "sortHelp": "Orders the list. Recommended puts the best everyday choices first.",
+    "language": "Language",
+    "languageHelp": "Shows only models that can transcribe this language.",
+    "use": "Use",
+    "useHelp": "Live models follow a meeting as it happens. Files only models read a finished recording.",
+    "any": "Any",
+    "multilingual": "Multilingual",
+    "all": "Live and Files only",
+    "live": "Live",
+    "files": "Files only",
+    "downloadedOnly": "Downloaded only",
+    "downloadedOnlyHelp": "Hides models that are not on your PC yet.",
+    "noMatch": "No model matches",
+    "shown": "{{count}} shown",
+    "clear": "Clear filters",
+    "clearHelp": "Shows every model again."
+  },
+  "speed": {
+    "check": "Check speed on this PC",
+    "again": "Check again",
+    "checking": "Checking…",
+    "help": "Runs the model on a 24-second sample (LibriSpeech, CC BY 4.0) and times it, so you know if it keeps up with a live meeting here.",
+    "inMeeting": "Not during a meeting: the check uses the processor at full speed.",
+    "busy": "Another model is being checked."
+  },
+  "opus": {
+    "cancel": "Cancel download",
+    "cancelHelp": "Stops the download and keeps nothing.",
+    "setActive": "Set as active model",
+    "setActiveHelp": "Uses this translation model in your next meeting.",
+    "download": "Download model",
+    "downloadHelp": "Downloads this translation model to your PC so it can run without internet.",
+    "delete": "Delete model",
+    "deleteHelp": "Deletes the downloaded model from your disk. You can download it again later.",
+    "title": "OPUS-MT Models",
+    "count": "{{downloaded}} downloaded · {{total}} available",
+    "allLanguages": "All Languages",
+    "fromLanguage": "{{language}} →",
+    "filter": "Filter by source language",
+    "filterHelp": "Shows only the translation models that start from this language.",
+    "none": "No models found for this filter.",
+    "loading": "Loading models…",
+    "activeBanner": "Active: {{name}}",
+    "size": "~{{size}} MB",
+    "downloadFailedFor": "Download failed for {{model}}",
+    "downloadFailed": "Download failed: {{message}}",
+    "unknownError": "Unknown error",
+    "deleted": "Model deleted",
+    "deleteFailed": "Delete failed: {{error}}",
+    "activated": "Model activated. Translation will load on first use.",
+    "activationFailed": "Activation failed: {{error}}"
+  },
+  "picker": {
+    "sort": {
+      "recommended": "Recommended",
+      "accuracy": "Accuracy",
+      "speed": "Speed",
+      "size": "Size",
+      "name": "Name"
+    },
+    "idle": {
+      "minutes5": "5 minutes",
+      "minutes10": "10 minutes",
+      "minutes30": "30 minutes",
+      "never": "Never"
+    },
+    "filesOnlyReason": "Files only: it reads a finished recording and cannot follow a meeting as it happens.",
+    "speedResult": {
+      "keepsUp": "Keeps up live",
+      "tooSlow": "Too slow for live here",
+      "filesOnly": "Files only",
+      "rtf": "RTF {{rtf}} ({{measured}})",
+      "measured": "{{decode}} s for {{audio}} s of audio",
+      "filesFaster": "Reads a recording {{factor}}× faster than real time (RTF {{rtf}})",
+      "filesSlower": "Reads a recording {{factor}}× slower than real time (RTF {{rtf}})"
+    }
+  },
+  "agentChip": {
+    "aria": "AI provider: {{name}}",
+    "ariaWithState": "AI provider: {{name}}, {{state}}",
+    "sessionState": {
+      "starting": "starting",
+      "ready": "ready",
+      "busy": "answering",
+      "error": "error",
+      "closed": "closed"
+    },
+    "label": {
+      "usageLimit": "Usage limit",
+      "sessionError": "Session error",
+      "thinking": "Thinking…",
+      "starting": "Starting…",
+      "sessionReady": "Session ready",
+      "checking": "Checking…",
+      "needsNativeInstall": "Needs native install",
+      "notInstalled": "Not installed",
+      "needsUpdate": "Needs update",
+      "notLoggedIn": "Not logged in",
+      "apiAccount": "API account",
+      "pickModel": "Pick a model",
+      "ready": "Ready"
+    },
+    "note": {
+      "notInstalled": "{{product}} is not installed on this PC",
+      "outdated": "{{line}}. {{note}}",
+      "signIn": "Not logged in: sign in from Settings",
+      "pickModel": "Pick a model for each tier in Settings > LLM Providers",
+      "npmOnly": "Found an npm install of Claude Code. NexQ needs the native installer."
+    },
+    "login": {
+      "notLoggedIn": "Not logged in",
+      "signedIn": "Signed in",
+      "signedInPlan": "Signed in · {{plan}} plan"
+    },
+    "tier": {
+      "fast": "Fast",
+      "deep": "Deep"
+    },
+    "thinkingOn": "thinking on",
+    "thinkingOff": "thinking off",
+    "cardTitleApi": "{{name}} (API account)",
+    "cardTitleSubscription": "{{name}} (subscription)",
+    "row": {
+      "requests": "Requests this meeting",
+      "lastRequest": "Last request",
+      "avgResponse": "Average response",
+      "firstWords": "first words {{duration}}",
+      "tokens": "Tokens"
+    },
+    "apiBilled": "This {{name}} login bills an API account, not your subscription."
+  },
+  "usage": {
+    "neutralAgent": "Subscription AI",
+    "costTiny": "<{{amount}}",
+    "duration": {
+      "ms": "{{value}} ms",
+      "seconds": "{{value}} s",
+      "minutes": "{{min}} min",
+      "minutesSeconds": "{{min}} min {{sec}} s"
+    },
+    "lastAnswer": "Last answer: {{total}} total",
+    "lastAnswerFirst": "Last answer: {{total}} total, first words after {{first}}",
+    "ago": {
+      "now": "just now",
+      "seconds": "{{value}} s ago",
+      "minutes": "{{value}} min ago",
+      "hours": "{{value}} h ago"
+    },
+    "promptIn": "{{tokens}} in",
+    "promptInCached": "{{tokens}} in ({{cached}} cached)",
+    "tokensIn": "in {{tokens}}",
+    "tokensInCached": "in {{tokens}} ({{cached}} cached)",
+    "tokensOut": "out {{tokens}}",
+    "tokensOutThinking": "out {{tokens}} (thinking {{thinking}})",
+    "requests_one": "{{count}} request",
+    "requests_other": "{{count}} requests",
+    "promptOut": "{{prompt}} / {{out}} out",
+    "avg": "avg {{duration}}",
+    "costEstimate": "≈ {{cost}} estimate",
+    "costEstimateApi": "≈ {{cost}} estimate, billed to your API account",
+    "costEstimateSubscription": "≈ {{cost}} estimate, included in your subscription"
+  }
+}

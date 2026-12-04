@@ -1,10 +1,14 @@
 import type { FolderIndexInfo, WorkspaceItem } from "../lib/types";
 import { formatTokens } from "../voiceprint";
+import i18n from "../i18n";
 import { useContextStore } from "../stores/contextStore";
 import { useSourcesStore } from "../stores/sourcesStore";
 
 /** `detail` of a document whose text is still being read (the context list says `loading`). */
 export const READING = "reading";
+
+/** `detail` of a tool that needs signing in first (the backend sends the word, the window says it). */
+export const NEEDS_SIGN_IN = "needs_sign_in";
 
 export type StatusTone = "ok" | "busy" | "warn" | "error" | "quiet";
 
@@ -29,15 +33,15 @@ export interface IndexProgress {
 export function itemStatus(item: WorkspaceItem, progress?: IndexProgress | null, folder?: FolderIndexInfo | null, now: number = Date.now()): ItemStatus {
   switch (item.status) {
     case "missing":
-      return { text: item.detail ? `Missing. ${item.detail}` : "Missing. The file moved or was deleted.", tone: "error" };
+      return { text: item.detail ? i18n.t("workspace:status.missingDetail", { detail: item.detail }) : i18n.t("workspace:status.missing"), tone: "error" };
     case "off":
-      return { text: "Off in Settings", tone: "warn" };
+      return { text: i18n.t("workspace:status.off"), tone: "warn" };
     case "error":
-      return { text: item.detail ?? "Couldn't be read", tone: "error" };
+      return { text: item.detail === NEEDS_SIGN_IN ? i18n.t("workspace:status.needsSignIn") : (item.detail ?? i18n.t("workspace:status.unreadable")), tone: "error" };
     case "indexing":
-      if (item.detail === READING) return { text: "Reading its text", tone: "busy" };
+      if (item.detail === READING) return { text: i18n.t("workspace:status.reading"), tone: "busy" };
       return {
-        text: progress && progress.total > 0 ? `Indexing ${progress.done} of ${progress.total}` : "Indexing",
+        text: progress && progress.total > 0 ? i18n.t("workspace:status.indexingOf", { done: progress.done, total: progress.total }) : i18n.t("workspace:status.indexing"),
         tone: "busy",
       };
     default:
@@ -45,12 +49,12 @@ export function itemStatus(item: WorkspaceItem, progress?: IndexProgress | null,
   }
   if (item.kind === "folder") {
     // A folder in the Library is used as it is, and kept up to date by itself.
-    if (folder && folder.indexed_at && now - folder.indexed_at < JUST_NOW_MS) return { text: "Updated just now", tone: "ok" };
-    if (folder && folder.files > 0) return { text: `Indexed · ${folder.files} ${folder.files === 1 ? "file" : "files"}`, tone: "ok" };
-    return { text: "Indexed", tone: "ok" };
+    if (folder && folder.indexed_at && now - folder.indexed_at < JUST_NOW_MS) return { text: i18n.t("workspace:status.updatedJustNow"), tone: "ok" };
+    if (folder && folder.files > 0) return { text: i18n.t("workspace:status.indexedFiles", { count: folder.files }), tone: "ok" };
+    return { text: i18n.t("workspace:status.indexed"), tone: "ok" };
   }
-  if (item.kind === "server") return { text: "Ready", tone: "ok" };
-  return { text: item.tokens ? `Ready, ${formatTokens(item.tokens)} tokens` : "Ready", tone: "ok" };
+  if (item.kind === "server") return { text: i18n.t("workspace:status.ready"), tone: "ok" };
+  return { text: item.tokens ? i18n.t("workspace:status.readyTokens", { tokens: formatTokens(item.tokens) }) : i18n.t("workspace:status.ready"), tone: "ok" };
 }
 
 /** Pinned first, then documents, folders, servers; by name inside a group. */
@@ -84,7 +88,7 @@ export function readableName(kind: WorkspaceItem["kind"], refId: string, name: s
       if (sv) return sv.label;
     }
   }
-  return kind === "folder" ? "A folder that was removed" : kind === "server" ? "A tool that was removed" : "A document that was removed";
+  return kind === "folder" ? i18n.t("workspace:status.folderRemoved") : kind === "server" ? i18n.t("workspace:status.toolRemoved") : i18n.t("workspace:status.documentRemoved");
 }
 
 /** What the user calls it: their label, else the name (never an id). */

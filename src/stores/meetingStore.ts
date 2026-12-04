@@ -19,6 +19,7 @@ import { useSttSetupStore } from "./sttSetupStore";
 import { SttSetupBlockedError, sttSetupIssues } from "../lib/sttSetup";
 import { pickScenario } from "../workspace/scenarioOrder";
 import { defaultWorkspaceOf, useWorkspaceStore, workspaceById, isUnfiledHome } from "./workspaceStore";
+import { backendTextNow, isBackendCode } from "../lib/backendMessage";
 
 /** Where a started meeting is filed and what else it may use (spec section 12). */
 export interface StartMeetingOptions {
@@ -105,6 +106,10 @@ interface MeetingState {
   loadRecentMeetings: () => Promise<void>;
   /** A meeting got a new title (the AI's; a rename saves its own): show it where it is listed. */
   applyMeetingTitle: (id: string, title: string) => void;
+  /** Shows the "Keep out of AI" switch of a meeting as it now is (after the backend saved it). */
+  applyMeetingAiPrivate: (id: string, value: boolean) => void;
+  /** The switch as the user last set it in this run, for an opened meeting whose copy is older. */
+  aiPrivateNow: Record<string, boolean>;
 
   // Timer management
   startTimer: () => void;
@@ -201,8 +206,9 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
           const issues = sttSetupIssues(savedAudio, engines, resolvedMode);
           if (Object.keys(issues).length > 0) {
             const blocked = new SttSetupBlockedError(issues, resolvedMode);
+            const { default: i18n } = await import("../i18n");
             useToastStore.getState().setStickyToast("stt-needs-setup", blocked.message, "warning", {
-              label: "Open STT settings",
+              label: i18n.t("app:meeting.openSttSettings"),
               onClick: () => get().openSettings("stt"),
             });
             throw blocked;
@@ -257,7 +263,12 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
 
         // 1-. A request the backend could not honour: the meeting runs filed nowhere, and the person is told how to file it.
         if (options?.workspaceId && meeting.workspace_notice) {
-          showToast(meeting.workspace_notice, "warning");
+          showToast(
+            meeting.workspace_notice_code
+              ? backendTextNow({ code: meeting.workspace_notice_code, params: meeting.workspace_notice_params, message: meeting.workspace_notice })
+              : meeting.workspace_notice,
+            "warning",
+          );
         }
 
         // 1a. "Also use": the borrowed workspaces. A refusal (keep separate) never blocks the meeting.
@@ -269,7 +280,8 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
             const scope = await setMeetingScope(meeting.id, options.borrowed);
             borrowed = scope.borrowed;
           } catch (err) {
-            showToast(`Started without the extra workspaces: ${err instanceof Error ? err.message : String(err)}`, "warning");
+            const { default: i18n } = await import("../i18n");
+            showToast(i18n.t("app:meeting.extraWorkspacesFailed", { error: err instanceof Error ? err.message : String(err) }), "warning");
           }
         }
 
@@ -283,13 +295,12 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
         // 1c. Initialize speaker store for the resolved mode
         try {
           const hasSpeakers = initMeetingSpeakers(resolvedMode);
-          // Inform user if local STT won't support speaker separation
-          if (resolvedMode !== "online" && !hasSpeakers) {
+          // Speakers are on but this engine can't tell voices apart: say why the room is one speaker.
+          // With speakers off a single Room is what the person chose, so there is nothing to explain.
+          if (resolvedMode !== "online" && !hasSpeakers && useConfigStore.getState().speakers.enabled) {
             const { showToast } = await import("../stores/toastStore");
-            showToast(
-              "Local STT doesn't support speaker separation — all speech labeled as Room.",
-              "info"
-            );
+            const { default: i18n } = await import("../i18n");
+            showToast(i18n.t("speakers.inPersonNone", { ns: "audio" }), "info");
           }
         } catch { /* non-critical */ }
 
@@ -327,7 +338,8 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
         } catch (err) {
           console.warn("[meetingStore] Audio capture failed to start:", err);
           // Every window shows it (the overlay is the one on screen).
-          const message = `Audio capture failed: ${err instanceof Error ? err.message : String(err)}`;
+          const { default: i18n } = await import("../i18n");
+          const message = i18n.t("app:meeting.captureFailed", { error: err instanceof Error ? err.message : String(err) });
           import("@tauri-apps/api/event").then(({ emit }) => emit("capture_warning", message)).catch(() => {});
           // Continue anyway — meeting is created, user can still use AI features
         }
@@ -403,10 +415,11 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
     try {
       await stopCapture();
     } catch (err) {
-      if (/Azure MAI Streaming.*drain/i.test(String(err))) {
+      if (isBackendCode(err, "stt.maiDrainStopped") || isBackendCode(err, "stt.maiDrainTimeout")) {
         // Do not snapshot the transcript while a final may still reach the
         // launcher. Keep the meeting open so End can retry the drain.
-        throw new Error("Azure MAI Streaming could not finish draining the transcript. The meeting is still open — press End again.");
+        const { default: i18n } = await import("../i18n");
+        throw new Error(i18n.t("app:meeting.drainFailed"));
       }
       console.warn("[meetingStore] Audio capture failed to stop:", err);
     }
@@ -478,7 +491,8 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
         await ipcEndMeeting(meeting.id);
       } catch (err) {
         console.error("[meetingStore] Failed to end meeting:", err);
-        throw new Error("The meeting could not be closed in the database. It is still open — press End again.");
+        const { default: i18n } = await import("../i18n");
+        throw new Error(i18n.t("app:meeting.closeFailed"));
       }
     }
 
@@ -634,6 +648,16 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
     set((s) => ({
       activeMeeting: s.activeMeeting?.id === id ? { ...s.activeMeeting, title } : s.activeMeeting,
       recentMeetings: s.recentMeetings.map((m) => (m.id === id ? { ...m, title } : m)),
+    }));
+  },
+
+  aiPrivateNow: {},
+
+  applyMeetingAiPrivate: (id, value) => {
+    set((s) => ({
+      aiPrivateNow: { ...s.aiPrivateNow, [id]: value },
+      activeMeeting: s.activeMeeting?.id === id ? { ...s.activeMeeting, ai_private: value || undefined } : s.activeMeeting,
+      recentMeetings: s.recentMeetings.map((m) => (m.id === id ? { ...m, ai_private: value || undefined } : m)),
     }));
   },
 

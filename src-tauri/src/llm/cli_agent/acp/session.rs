@@ -721,6 +721,8 @@ impl SessionHandle for AcpSession {
 /// gone (a cancelled `ask`, which also sends `session/cancel`), but at most
 /// `timeouts.drain`. No event for `timeouts.inactivity`, or a drain that runs
 /// out, kills the process and ends the turn with `Timeout`.
+// Every argument is a separate input; a parameter struct would only restate them.
+#[allow(clippy::too_many_arguments)]
 async fn drive_turn(
     mut events: OwnedMutexGuard<mpsc::UnboundedReceiver<Event>>,
     tx: mpsc::UnboundedSender<TurnMsg>,
@@ -879,7 +881,7 @@ fn end_on_failed_call(shared: &Shared, error: &str) -> AgentError {
     } else {
         acp::classify_acp_error(None, error)
     };
-    AgentError::Cli(kind, format!("{} could not get an answer from the model: {error}", shared.profile.display()))
+    AgentError::Cli(kind, super::opencode::no_answer_error(shared.profile.display(), error))
 }
 
 /// The `session/prompt` response as the turn's outcome.

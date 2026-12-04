@@ -38,6 +38,10 @@ pub struct ClaudeModelInfo {
     /// The effort the model uses when none is asked for (Codex reports one).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub default_effort: Option<String>,
+    /// Whether the model reads images, when the agent says so (OpenCode reports it per model);
+    /// `None` means the agent does not say, and an image is sent anyway.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub takes_images: Option<bool>,
 }
 
 /// Request id of the probe's `initialize` control request.
@@ -109,6 +113,7 @@ fn parse_model(m: &Value) -> Option<ClaudeModelInfo> {
         supports_effort,
         effort_levels,
         default_effort: None,
+        takes_images: None,
         value,
     })
 }
@@ -325,6 +330,24 @@ mod tests {
             supports_effort: !levels.is_empty(),
             effort_levels: levels.iter().map(|s| s.to_string()).collect(),
             default_effort: None,
+            takes_images: None,
+        }
+    }
+
+    #[test]
+    fn takes_images_is_optional_on_the_wire_and_absent_means_the_agent_does_not_say() {
+        // a model saved or sent by 3.3.0 has no such field
+        let old = r#"{"value":"m","resolved_model":"m","display_name":"M","description":"","supports_effort":false,"effort_levels":[]}"#;
+        let model: ClaudeModelInfo = serde_json::from_str(old).expect("a 3.3.0 model still loads");
+        assert_eq!(model.takes_images, None);
+        // unknown stays out of the JSON, so nothing reads it as "no"
+        assert!(serde_json::to_value(&model).unwrap().get("takes_images").is_none());
+        // a model that says so keeps it, both ways
+        for says in [true, false] {
+            let with = ClaudeModelInfo { takes_images: Some(says), ..model.clone() };
+            let json = serde_json::to_value(&with).unwrap();
+            assert_eq!(json["takes_images"], says);
+            assert_eq!(serde_json::from_value::<ClaudeModelInfo>(json).unwrap().takes_images, Some(says));
         }
     }
 

@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { TOAST_EXIT_MS, toastDurationMs, useToastStore } from "../stores/toastStore";
 import type { Toast as ToastData } from "../stores/toastStore";
 import { CheckCircle, XCircle, Info, AlertTriangle, X } from "lucide-react";
+import { Tooltip } from "../ui";
+import { useT } from "../i18n";
 
 const iconMap = {
   success: CheckCircle,
@@ -43,6 +45,7 @@ const progressMap = {
 };
 
 function ToastItem({ toast, onDismiss }: { toast: ToastData; onDismiss: () => void }) {
+  const t = useT("app");
   const Icon = iconMap[toast.type];
   const [exiting, setExiting] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout>>();
@@ -137,17 +140,19 @@ function ToastItem({ toast, onDismiss }: { toast: ToastData; onDismiss: () => vo
       </p>
 
       {/* Dismiss button — visible on hover or always on touch */}
-      <button
-        onClick={handleDismiss}
-        className={`shrink-0 rounded-lg p-1 transition-all duration-150 hover:bg-accent ${
-          toast.sticky
-            ? "text-foreground/70 hover:text-foreground"
-            : "text-muted-foreground/80 hover:text-foreground/70 group-hover:text-muted-foreground"
-        }`}
-        aria-label="Dismiss notification"
-      >
-        <X className="h-3.5 w-3.5" />
-      </button>
+      <Tooltip content={t("toast.dismiss")}>
+        <button
+          onClick={handleDismiss}
+          className={`shrink-0 rounded-lg p-1 transition-all duration-150 hover:bg-accent ${
+            toast.sticky
+              ? "text-foreground/70 hover:text-foreground"
+              : "text-muted-foreground/80 hover:text-foreground/70 group-hover:text-muted-foreground"
+          }`}
+          aria-label={t("toast.dismiss")}
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      </Tooltip>
 
       {/* Progress bar — visual countdown to auto-dismiss (a sticky toast has none) */}
       {!toast.sticky && (
@@ -167,6 +172,7 @@ function ToastItem({ toast, onDismiss }: { toast: ToastData; onDismiss: () => vo
  * Mount once at the app root.
  */
 export function ToastContainer() {
+  const t = useT("app");
   const toasts = useToastStore((s) => s.toasts);
   const removeToast = useToastStore((s) => s.removeToast);
 
@@ -175,7 +181,8 @@ export function ToastContainer() {
   return (
     <div
       className="fixed bottom-4 right-4 z-[100] flex flex-col gap-2.5"
-      aria-label="Notifications"
+      aria-label={t("toast.notifications")}
+      data-toast-stack=""
     >
       {toasts.map((toast) => (
         <ToastItem

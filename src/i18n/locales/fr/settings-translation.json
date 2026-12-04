@@ -1,0 +1,167 @@
+{
+  "banner": {
+    "active": "Actif : {{provider}} · {{language}}",
+    "usedFor": "Ce fournisseur sera utilisé pour la traduction de la transcription",
+    "connected": "Connecté"
+  },
+  "provider": {
+    "title": "Fournisseur de traduction",
+    "local": {
+      "title": "Local et hors ligne",
+      "tag": "Gratuit · Sans clé d'API · Privé",
+      "help": "Ceux-ci traduisent sur ce PC : le texte de votre transcription ne le quitte jamais. Choisissez-en un, puis utilisez Activer."
+    },
+    "cloud": {
+      "title": "Fournisseurs cloud",
+      "tag": "Clé d'API requise",
+      "help": "Ceux-ci envoient le texte de votre transcription à l'entreprise indiquée pour qu'elle le traduise. Vous avez besoin de votre propre clé d'API, et leur offre gratuite a une limite mensuelle."
+    },
+    "activeDot": "Fournisseur actif, {{status}}",
+    "opusMt": {
+      "help": "Traduit sur ce PC avec de petits modèles téléchargeables, un par paire de langues. Gratuit et privé, mais vous téléchargez un modèle pour chaque paire dont vous avez besoin.",
+      "offlinePrivate": "Entièrement hors ligne · Privé",
+      "withCounts": "{{models}} modèles · {{languages}} langues · Entièrement hors ligne · Privé"
+    },
+    "llm": {
+      "label": "Traduction par LLM",
+      "description": "Utilise votre fournisseur de LLM actif",
+      "help": "Demande à votre fournisseur d'IA actif de traduire, sans clé supplémentaire. Cela consomme les jetons de ce fournisseur, et le texte va là où cette IA s'exécute."
+    },
+    "microsoft": {
+      "description": "179 langues · 2 M gratuits/mois",
+      "help": "Envoie le texte de la transcription à Microsoft Translator. Nécessite une clé d'API et une région Azure ; l'offre gratuite couvre environ 2 millions de caractères par mois."
+    },
+    "google": {
+      "description": "133 langues · 20 $ gratuits/mois",
+      "help": "Envoie le texte de la transcription à Google Translate. Nécessite une clé d'API ; Google offre un petit crédit gratuit chaque mois."
+    },
+    "deepl": {
+      "description": "31 langues · 500 K gratuits/mois",
+      "help": "Envoie le texte de la transcription à DeepL. Nécessite une clé d'API ; l'offre gratuite couvre 500 000 caractères par mois."
+    }
+  },
+  "badge": {
+    "available": "Disponible",
+    "ready": "Prêt",
+    "models_one": "{{count}} modèle",
+    "models_many": "{{count}} de modèles",
+    "models_other": "{{count}} modèles",
+    "noModels": "Aucun modèle",
+    "notReady": "Pas prêt",
+    "hasKey": "Clé présente",
+    "noKey": "Aucune clé"
+  },
+  "apiKey": {
+    "title": "Clé d'API",
+    "label": "Clé d'API",
+    "help": "La clé qui permet à NexQ d'utiliser ce service. Elle est conservée dans le Gestionnaire d'informations d'identification de Windows, pas dans le fichier de paramètres de NexQ.",
+    "stored": "Clé enregistrée, saisissez pour remplacer",
+    "enter": "Saisissez la clé d'API {{provider}}",
+    "show": "Afficher la clé d'API",
+    "hide": "Masquer la clé d'API",
+    "showHelp": "Affiche ou masque la clé que vous avez saisie.",
+    "saveTest": "Enregistrer et tester",
+    "test": "Tester la connexion",
+    "testHelp": "Enregistre la clé et envoie une petite requête de test au service. Cela ne change pas votre fournisseur actif.",
+    "clear": "Effacer",
+    "clearHelp": "Supprime la clé enregistrée du Gestionnaire d'informations d'identification de Windows.",
+    "getKey": "Obtenir une clé d'API gratuite",
+    "storedSecurely": "Clé d'API enregistrée de façon sécurisée",
+    "enterThenTest": "Saisissez votre clé et cliquez sur Enregistrer et tester"
+  },
+  "region": {
+    "label": "Région Azure",
+    "description": "Région de votre ressource Azure Translator",
+    "help": "Doit correspondre à la région de votre ressource Azure Translator, sinon les requêtes sont refusées. Utilisez global si votre ressource n'a pas de région fixe."
+  },
+  "connection": {
+    "title": "Connexion",
+    "label": "Tester la connexion",
+    "help": "Vérifie que votre fournisseur d'IA actif peut traduire. Rien n'est enregistré.",
+    "testHelp": "Envoie une petite traduction de test via votre fournisseur d'IA actif.",
+    "makeActive": "Activer",
+    "makeActiveHelp": "Utilise ce fournisseur pour toutes les nouvelles traductions. Les traductions passées restent telles quelles.",
+    "setActive": "Définir {{provider}} comme fournisseur de traduction actif"
+  },
+  "status": {
+    "testing": "Test en cours…",
+    "testingConnection": "Test de la connexion…",
+    "connectedAvailable": "Connecté, {{languages}} langues disponibles ({{ms}} ms)",
+    "connectedLanguages": "Connecté, {{languages}} langues ({{ms}} ms)",
+    "connectionFailed": "Échec de la connexion",
+    "testFailed": "Échec du test"
+  },
+  "language": {
+    "title": "Langue",
+    "activateHint": "Activez {{provider}} pour voir ses langues prises en charge",
+    "target": {
+      "label": "Langue cible",
+      "description": "Traduire les transcriptions dans cette langue",
+      "help": "La langue dans laquelle votre transcription est traduite. Avec OPUS-MT, elle suit le modèle que vous activez."
+    },
+    "source": {
+      "label": "Langue source",
+      "description": "Détecter automatiquement la langue source ou la définir explicitement",
+      "help": "La langue parlée. La détection automatique convient à la plupart des réunions ; définissez-la vous-même si des lignes courtes ou en plusieurs langues sont mal devinées.",
+      "auto": "Détection automatique (recommandée)"
+    }
+  },
+  "behavior": {
+    "title": "Comportement",
+    "selection": {
+      "label": "Barre d'outils de traduction à la sélection",
+      "description": "Afficher un bouton de traduction quand vous sélectionnez du texte dans la transcription",
+      "help": "Un petit bouton apparaît quand vous sélectionnez du texte de la transcription, pour traduire seulement cette partie. Désactivé : traduire uniquement depuis les menus de la réunion."
+    },
+    "postMeeting": {
+      "label": "Afficher les traductions dans la revue d'après-réunion",
+      "description": "Afficher la barre d'outils de traduction et les traductions en cache lors de la revue de réunions passées",
+      "help": "Affiche la barre d'outils de traduction et les traductions enregistrées quand vous ouvrez une réunion passée. Désactivé : les réunions passées n'affichent que le texte d'origine."
+    },
+    "cache": {
+      "label": "Mettre les traductions en cache",
+      "description": "Stocker le texte traduit en local pour éviter de retraduire le même contenu",
+      "help": "Conserve le texte traduit sur ce PC pour que la même ligne ne soit pas traduite de nouveau. Cela fait gagner du temps et du quota, mais d'anciennes traductions sont réutilisées si vous changez de fournisseur."
+    }
+  },
+  "lang": {
+    "af": "afrikaans",
+    "ar": "arabe",
+    "bn": "bengali",
+    "bg": "bulgare",
+    "zh": "chinois (simplifié)",
+    "zh_TW": "chinois (traditionnel)",
+    "cs": "tchèque",
+    "da": "danois",
+    "nl": "néerlandais",
+    "en": "anglais",
+    "et": "estonien",
+    "fa": "persan (farsi)",
+    "fi": "finnois",
+    "fr": "français",
+    "de": "allemand",
+    "el": "grec",
+    "he": "hébreu",
+    "hi": "hindi",
+    "hu": "hongrois",
+    "id": "indonésien",
+    "it": "italien",
+    "ja": "japonais",
+    "ko": "coréen",
+    "ms": "malais",
+    "no": "norvégien",
+    "pl": "polonais",
+    "pt": "portugais",
+    "ro": "roumain",
+    "ru": "russe",
+    "sk": "slovaque",
+    "sl": "slovène",
+    "es": "espagnol",
+    "sv": "suédois",
+    "th": "thaï",
+    "tr": "turc",
+    "uk": "ukrainien",
+    "ur": "ourdou",
+    "vi": "vietnamien"
+  }
+}

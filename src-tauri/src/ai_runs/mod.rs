@@ -25,6 +25,7 @@ pub mod models;
 pub mod windows;
 
 use crate::credentials::CredentialManager;
+use crate::user_error::UserError;
 use crate::llm::cli_agent::command::SourcesLaunch;
 use crate::llm::cli_agent::manager::{
     AgentSessionManager, SessionInit, SessionKey, SessionOverride, SessionScope, Tier,
@@ -37,6 +38,7 @@ use crate::llm::provider::{
     CancelToken, CompletionStats, GenerationParams, LLMError, LLMMessage, ModelInfo, TokenSink,
 };
 use crate::llm::thinking::ThinkingSetting;
+use crate::llm::tool_calls::{is_unsupported, ToolMsg, ToolRequest, ToolSpec, ToolTurn, TOOLS_UNSUPPORTED};
 use crate::llm::{create_provider, ProviderConfig, ProviderType};
 use async_trait::async_trait;
 pub use gate::{local_server_id, GateWait, LiveBusy, LiveGate, LiveTarget};
@@ -55,7 +57,6 @@ pub enum AiPurpose {
     Chat,
     Notes,
     Brief,
-    Recap,
     Memory,
     /// A short AI title for a meeting.
     Title,
@@ -67,7 +68,6 @@ impl AiPurpose {
             AiPurpose::Chat => "chat",
             AiPurpose::Notes => "notes",
             AiPurpose::Brief => "brief",
-            AiPurpose::Recap => "recap",
             AiPurpose::Memory => "memory",
             AiPurpose::Title => "title",
         }
@@ -81,7 +81,7 @@ impl AiPurpose {
 
     /// Structured background output wants no thinking unless the effort asks.
     fn thinks_by_default(self) -> bool {
-        matches!(self, AiPurpose::Chat | AiPurpose::Recap)
+        matches!(self, AiPurpose::Chat)
     }
 }
 
@@ -131,7 +131,7 @@ pub struct AiRunRequest {
     /// The scope generation ([`AiRuns::generation`]) read BEFORE the caller built
     /// `system`, `stable_context` and the sources from the workspace. If that
     /// scope restarted since, no CLI session starts with them and the run fails
-    /// with `Unavailable` ("changed while this was starting"): build the
+    /// with `ScopeChanged` ("changed while this was starting"): build the
     /// context again and retry once. `None`: read when the run starts.
     pub expected_generation: Option<u64>,
 }
@@ -213,8 +213,15 @@ pub enum AiRunError {
     TooLong { needed: u64, window: u64 },
     /// A live answer took the server (or was running for too long): the run did
     /// not start or was stopped for it. Try again later.
-    #[error("a live answer has priority; try again in a moment")]
+    #[error("{}", preempted_text())]
     Preempted,
+    /// The workspace (or meeting) the request was built from changed while a session started: build the
+    /// request again and retry, or give up when it was built from material that is gone.
+    #[error("{}", scope_changed_text())]
+    ScopeChanged,
+    /// A failure NexQ words itself (a message of `backend.json`), not a provider's own text.
+    #[error("{0}")]
+    Coded(UserError),
     #[error("{message}")]
     Other { message: String },
 }
@@ -229,7 +236,30 @@ impl AiRunError {
             AiRunError::Cancelled => "cancelled",
             AiRunError::TooLong { .. } => "too_long",
             AiRunError::Preempted => "preempted",
-            AiRunError::Other { .. } => "other",
+            AiRunError::ScopeChanged => "unavailable",
+            AiRunError::Coded(_) | AiRunError::Other { .. } => "other",
+        }
+    }
+
+    /// The error as a message for people, with a code the window translates, for the cases NexQ words itself
+    /// (a prompt that is too long, a live answer that took priority, and its own sentences such as a missing
+    /// key). What a provider said stays English text with no code.
+    pub fn user_error(&self) -> UserError {
+        match self {
+            AiRunError::Cancelled => UserError::new("aiRun.cancelled"),
+            AiRunError::Preempted => UserError::new("aiRun.preempted"),
+            AiRunError::ScopeChanged => UserError::new("ai.scopeChanged"),
+            AiRunError::Coded(error) => error.clone(),
+            AiRunError::TooLong { needed, window: 0 } => UserError::new("aiRun.tooLongNoWindow").with("needed", *needed),
+            AiRunError::TooLong { needed, window } => UserError::new("aiRun.tooLong").with("needed", *needed).with("window", *window),
+            AiRunError::NoKey { provider, message } => ProviderType::from_str(provider)
+                .ok()
+                .map(|p| UserError::new("ai.noProviderKeySaved").with("provider", p.display_name()))
+                .filter(|own| own.message == *message)
+                .unwrap_or_else(|| UserError::from(message.clone())),
+            AiRunError::RateLimited { message, .. }
+            | AiRunError::Unavailable { message }
+            | AiRunError::Other { message } => UserError::from(message.clone()),
         }
     }
 
@@ -243,11 +273,15 @@ impl AiRunError {
 }
 
 fn too_long_text(needed: u64, window: u64) -> String {
-    if window == 0 {
-        format!("the prompt (about {needed} tokens) is too long for this model")
-    } else {
-        format!("the prompt (about {needed} tokens) does not fit this model's window ({window} tokens)")
-    }
+    AiRunError::TooLong { needed, window }.user_error().message
+}
+
+fn preempted_text() -> String {
+    AiRunError::Preempted.user_error().message
+}
+
+fn scope_changed_text() -> String {
+    AiRunError::ScopeChanged.user_error().message
 }
 
 /// The size of a run, for a "too long" error the provider reports in words.
@@ -376,13 +410,13 @@ impl ConfigSource for CredentialConfigs {
                 None => {
                     return Err(AiRunError::NoKey {
                         provider: provider.to_string(),
-                        message: format!("No {} key is saved. Add one in Settings.", ptype.display_name()),
+                        message: UserError::new("ai.noProviderKeySaved").with("provider", ptype.display_name()).message,
                     })
                 }
             }
         }
         if matches!(ptype, ProviderType::Custom) && config.base_url.is_none() {
-            return Err(AiRunError::Unavailable { message: "The custom endpoint has no address.".into() });
+            return Err(AiRunError::Unavailable { message: UserError::new("ai.customEndpointNoAddress").message });
         }
         Ok(config)
     }
@@ -405,6 +439,13 @@ pub trait ApiBackend: Send + Sync {
 
     /// An Ollama model's real window (`/api/show`).
     async fn ollama_window(&self, base_url: &str, model: &str) -> Option<u64>;
+
+    /// One complete answer that may ask for tools (see `llm::tool_calls`), on a
+    /// provider built for this call alone. The default can't: the caller then
+    /// falls back to the plain package.
+    async fn tool_round(&self, _config: ProviderConfig, _request: ToolRequest) -> Result<ToolTurn, LLMError> {
+        Err(LLMError::ProviderError(TOOLS_UNSUPPORTED.to_string()))
+    }
 }
 
 /// The real backend: `create_provider` per call, over the app's handle.
@@ -437,6 +478,11 @@ impl ApiBackend for LiveBackend {
         provider.list_models().await
     }
 
+    async fn tool_round(&self, config: ProviderConfig, request: ToolRequest) -> Result<ToolTurn, LLMError> {
+        let provider = create_provider(&config).map_err(LLMError::NotConfigured)?;
+        provider.tool_completion(&request).await
+    }
+
     async fn ollama_window(&self, base_url: &str, model: &str) -> Option<u64> {
         let client = crate::net::builder().timeout(Duration::from_secs(5)).build().ok()?;
         let body = client
@@ -455,6 +501,38 @@ impl ApiBackend for LiveBackend {
 // ---------------------------------------------------------------------------
 // The service
 // ---------------------------------------------------------------------------
+
+/// One round of a chat that may use tools (see [`AiRuns::tool_round`]).
+pub struct ToolRound {
+    pub system: String,
+    pub messages: Vec<ToolMsg>,
+    pub tools: Vec<ToolSpec>,
+    /// False: the model must answer in words now.
+    pub allow_tools: bool,
+    pub max_output: u64,
+    /// Prompt size when the caller knows it (else estimated from the text).
+    pub est_input_tokens: Option<u64>,
+    pub cancel: Arc<CancelToken>,
+    /// The first round of an answer: a refusal of tools here means "this model
+    /// can't", and is remembered.
+    pub first: bool,
+}
+
+/// Why a tool round did not give an answer.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ToolRoundError {
+    /// The model or endpoint can't call tools: use the plain package.
+    Unsupported,
+    Run(AiRunError),
+}
+
+fn tool_msg_tokens(m: &ToolMsg) -> u64 {
+    match m {
+        ToolMsg::Text { content, .. } => estimate_tokens(content),
+        ToolMsg::Assistant { text, calls } => estimate_tokens(text) + calls.iter().map(|c| estimate_tokens(&c.arguments.to_string()) + 8).sum::<u64>(),
+        ToolMsg::Result { content, .. } => estimate_tokens(content),
+    }
+}
 
 pub struct AiRuns {
     api: Arc<dyn ApiBackend>,
@@ -476,8 +554,17 @@ pub struct AiRuns {
     /// Providers whose list is being fetched right now (one fetch each).
     models_inflight: Mutex<std::collections::HashSet<String>>,
     /// Told the provider whenever a list arrives (`automatic_model_updated`).
+    // A one-off shape; a named alias would not make it clearer.
+    #[allow(clippy::type_complexity)]
     models_updated: Mutex<Option<Arc<dyn Fn(&str) + Send + Sync>>>,
+    /// Where a chat's steps (a tool the agent used) go (`workspace_chat_step`).
+    chat_steps: Mutex<Option<ChatStepEmitter>>,
+    /// `(provider, model)` pairs that answered "can't call tools": not asked again.
+    no_tools: Mutex<std::collections::HashSet<(String, String)>>,
 }
+
+/// Gets a workspace chat's id and one step of its running answer.
+pub type ChatStepEmitter = Arc<dyn Fn(&str, crate::workspace_chat::types::ChatStep) + Send + Sync>;
 
 /// Gets a workspace chat's id and one activity line of its running answer.
 pub type ChatActivityEmitter = Arc<dyn Fn(&str, SourceActivity) + Send + Sync>;
@@ -495,6 +582,18 @@ pub fn chat_safe(mut line: SourceActivity) -> SourceActivity {
         }
     };
     line.label = cut(&line.label);
+    // The values of a coded line (a search, a file name) are as short as its English text.
+    fn cut_values(value: &mut serde_json::Value, cut: &dyn Fn(&str) -> String) {
+        match value {
+            serde_json::Value::String(text) => *text = cut(text),
+            serde_json::Value::Object(map) => map.values_mut().for_each(|v| cut_values(v, cut)),
+            serde_json::Value::Array(list) => list.iter_mut().for_each(|v| cut_values(v, cut)),
+            _ => {}
+        }
+    }
+    if let Some(params) = line.params.as_mut() {
+        params.values_mut().for_each(|v| cut_values(v, &cut));
+    }
     if let Some(chip) = line.chip.as_mut() {
         chip.label = cut(&chip.label);
         chip.path = None;
@@ -553,6 +652,8 @@ impl AiRuns {
             models_ttl: models::LIST_TTL,
             models_inflight: Mutex::new(Default::default()),
             models_updated: Mutex::new(None),
+            chat_steps: Mutex::new(None),
+            no_tools: Mutex::new(Default::default()),
         }
     }
 
@@ -689,14 +790,18 @@ impl AiRuns {
 
     /// Wait out a live answer when this run must not start under one.
     async fn admit(&self, req: &AiRunRequest, local: Option<&str>) -> Result<(), AiRunError> {
+        self.admit_parts(req.purpose, &req.cancel, local).await
+    }
+
+    async fn admit_parts(&self, purpose: AiPurpose, cancel: &Arc<CancelToken>, local: Option<&str>) -> Result<(), AiRunError> {
         let gated = match local {
             Some(server) => self.gate.shares_server(server),
-            None => req.purpose.is_background(),
+            None => purpose.is_background(),
         };
         if !gated {
             return Ok(());
         }
-        match self.gate.wait_idle(&req.cancel, self.defer_limit).await {
+        match self.gate.wait_idle(cancel, self.defer_limit).await {
             GateWait::Idle => Ok(()),
             GateWait::Cancelled => Err(AiRunError::Cancelled),
             GateWait::TimedOut => Err(AiRunError::Preempted),
@@ -820,6 +925,107 @@ impl AiRuns {
         wanted
     }
 
+    // -- tool rounds -------------------------------------------------------
+
+    /// Does this provider speak tool calls, and has this model not already
+    /// said it can't? (A model may still refuse at its first round.)
+    pub fn offers_tool_calls(&self, selection: &ModelSelection) -> bool {
+        let Ok(ptype) = ProviderType::from_str(&selection.provider) else { return false };
+        let speaks = matches!(
+            ptype,
+            ProviderType::Anthropic
+                | ProviderType::Openai
+                | ProviderType::Groq
+                | ProviderType::Openrouter
+                | ProviderType::LmStudio
+                | ProviderType::Custom
+                | ProviderType::Ollama
+        );
+        speaks && !self.no_tools.lock().unwrap().contains(&(selection.provider.clone(), selection.model.clone()))
+    }
+
+    /// One round of a chat that may use tools: one complete answer, with the
+    /// same priority, window and cancel rules as [`AiRuns::run`]. A model that
+    /// can't call tools says so at its first round ([`ToolRoundError::Unsupported`],
+    /// remembered).
+    pub async fn tool_round(&self, selection: &ModelSelection, round: ToolRound) -> Result<ToolTurn, ToolRoundError> {
+        let run = ToolRoundError::Run;
+        if round.cancel.is_cancelled() {
+            return Err(run(AiRunError::Cancelled));
+        }
+        let ptype = ProviderType::from_str(&selection.provider).map_err(|e| run(AiRunError::Other { message: e.to_string() }))?;
+        let config = self.configs.config_for(selection).map_err(run)?;
+        let local = local_server_id(&ptype, config.base_url.as_deref());
+        self.admit_parts(AiPurpose::Chat, &round.cancel, local.as_deref()).await.map_err(run)?;
+
+        let input = round.est_input_tokens.unwrap_or_else(|| {
+            estimate_tokens(&round.system) + round.messages.iter().map(|m| tool_msg_tokens(m) + 4).sum::<u64>()
+        });
+        let needed = input + round.max_output;
+        let mut window = self.model_window(selection).await;
+        let user_ctx = user_num_ctx(config.extra_request_json.as_deref());
+        if let Some(user) = user_ctx {
+            window = Some(window.map_or(user, |w| w.min(user)));
+        }
+        if let Some(w) = window {
+            if needed > w {
+                return Err(run(AiRunError::TooLong { needed, window: w }));
+            }
+        }
+        let num_ctx = (matches!(ptype, ProviderType::Ollama) && user_ctx.is_none())
+            .then(|| self.sticky_context(&config, &selection.model, needed, window));
+
+        let inner = Arc::new(CancelToken::new());
+        let request = ToolRequest {
+            model: selection.model.clone(),
+            system: round.system,
+            messages: round.messages,
+            tools: round.tools,
+            allow_tools: round.allow_tools,
+            max_tokens: round.max_output,
+            temperature: None,
+            num_ctx,
+            cache_system: true,
+            cancel: Some(inner.clone()),
+        };
+        let watch_live = local.as_deref().is_some_and(|s| self.gate.shares_server(s));
+        let work = self.api.tool_round(config, request);
+        tokio::pin!(work);
+        let (mut stopped, mut preempted) = (false, false);
+        let outcome = loop {
+            tokio::select! {
+                out = &mut work => break out,
+                _ = round.cancel.cancelled(), if !stopped => {
+                    stopped = true;
+                    inner.cancel();
+                }
+                _ = self.gate.live_started(), if watch_live && !stopped => {
+                    stopped = true;
+                    preempted = true;
+                    inner.cancel();
+                }
+            }
+        };
+        match outcome {
+            Ok(turn) => Ok(turn),
+            Err(e) if is_unsupported(&e) => {
+                if round.first {
+                    self.no_tools.lock().unwrap().insert((selection.provider.clone(), selection.model.clone()));
+                    Err(ToolRoundError::Unsupported)
+                } else {
+                    Err(run(AiRunError::Coded(UserError::new("ai.toolsStopped"))))
+                }
+            }
+            Err(LLMError::Cancelled) if preempted && !round.cancel.is_cancelled() => Err(run(AiRunError::Preempted)),
+            Err(e) => Err(run(map_llm_error(e, &selection.provider, Size { needed, window: window.unwrap_or(0) }))),
+        }
+    }
+
+    /// Chats report the tools their agent used through this (see [`ChatStepEmitter`]).
+    pub fn set_chat_steps(&self, emitter: ChatStepEmitter) {
+        *self.chat_steps.lock().unwrap() = Some(emitter);
+    }
+
     // -- CLI agents --------------------------------------------------------
 
     async fn run_cli(
@@ -833,7 +1039,7 @@ impl AiRuns {
         let last = req
             .messages
             .last()
-            .ok_or_else(|| AiRunError::Other { message: "A run needs at least one message.".into() })?;
+            .ok_or_else(|| AiRunError::Other { message: UserError::internal("A run needs at least one message.").message })?;
         let history = &req.messages[..req.messages.len() - 1];
         let needed = req.est_input_tokens.unwrap_or_else(|| {
             estimate_tokens(&join_system(&req.system, req.stable_context.as_deref()))
@@ -886,6 +1092,8 @@ impl AiRuns {
         })
     }
 
+    // Every argument is a separate input; a parameter struct would only restate them.
+    #[allow(clippy::too_many_arguments)]
     async fn ask_cli(
         &self,
         key: &SessionKey,
@@ -901,7 +1109,7 @@ impl AiRuns {
         // session status stuck on "starting". The cancel is checked right after.
         let handle = self.cli.ensure_at(key, init, Some(overrides), Some(expected)).await.map_err(|e| {
             if crate::llm::cli_agent::manager::is_scope_changed(&e) {
-                AiRunError::Unavailable { message: "The workspace changed while this was starting. Try again.".to_string() }
+                AiRunError::ScopeChanged
             } else {
                 map_agent_error(e, size)
             }
@@ -917,19 +1125,33 @@ impl AiRuns {
             .map(str::to_string)
             .zip(self.chat_activity.lock().unwrap().clone());
         let labels = req.sources.as_ref().map(|s| s.server_labels.clone()).unwrap_or_default();
-        let chips: Mutex<HashMap<String, (String, Option<crate::sources::activity::SourceChip>)>> = Mutex::default();
+        let chips: Mutex<HashMap<String, (UserError, Option<crate::sources::activity::SourceChip>)>> = Mutex::default();
+        // the same tool uses as steps of the answer (what the agent searched, opened and called)
+        let stepper: Option<ChatStepEmitter> = self.chat_steps.lock().unwrap().clone();
+        let open_steps: Mutex<HashMap<String, crate::workspace_chat::types::ChatStep>> = Mutex::default();
+        let counter = std::sync::atomic::AtomicUsize::new(0);
         let on_delta: crate::llm::cli_agent::manager::OnDelta = Box::new(move |token: &str| {
             if let Some((chat, emit)) = &report {
                 if let Some(tool) = decode_activity(token) {
+                    if let Some(step_emit) = &stepper {
+                        let n = counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                        let step = crate::workspace_chat::steps::step_of_tool_use(&tool, &labels, &format!("tool-{n}"));
+                        open_steps.lock().unwrap().insert(tool.id.clone(), step.clone());
+                        step_emit(chat, step);
+                    }
                     let mut line = describe_tool_use(&tool, &labels);
-                    chips.lock().unwrap().insert(tool.id.clone(), (line.label.clone(), line.chip.take()));
+                    chips.lock().unwrap().insert(tool.id.clone(), (line.text(), line.chip.take()));
                     emit(chat, chat_safe(line));
                     return;
                 }
                 if let Some(done) = decode_tool_result(token) {
+                    if let (Some(step_emit), Some(mut step)) = (&stepper, open_steps.lock().unwrap().remove(&done.tool_use_id)) {
+                        step.status = if done.is_error { "failed" } else { "done" }.to_string();
+                        step_emit(chat, step);
+                    }
                     if let Some((label, chip)) = chips.lock().unwrap().remove(&done.tool_use_id) {
                         if done.is_error {
-                            emit(chat, chat_safe(notice(format!("{label} was not run or failed"))));
+                            emit(chat, chat_safe(notice(UserError::new("sources.toolFailed").with_error("label", &label))));
                         } else if let Some(chip) = chip {
                             emit(chat, chat_safe(SourceActivity::chip_only(chip)));
                         }

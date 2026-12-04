@@ -1,0 +1,245 @@
+{
+  "panel": {
+    "title": "Notes en direct",
+    "emptyBeforeMeeting": "Les notes apparaissent ici dès qu'une réunion a commencé.",
+    "dismiss": "Ignorer",
+    "done": "Terminé",
+    "settingsTitle": "Paramètres des notes en direct"
+  },
+  "header": {
+    "status": "{{title}} : {{word}}"
+  },
+  "run": {
+    "takingNotes": "Prise de notes",
+    "checking": "Vérification de l'espace de travail",
+    "paused": "En pause",
+    "stopped": "Arrêtées",
+    "waitingForYou": "En attente de votre action",
+    "pressUpdateNow": "appuyez sur Mettre à jour maintenant",
+    "on": "Activées",
+    "waitingForSpeech": "En attente de parole"
+  },
+  "countdown": {
+    "soon": "mise à jour imminente",
+    "seconds": "prochaine mise à jour dans {{n}} s",
+    "minutes": "prochaine mise à jour dans {{n}} min"
+  },
+  "notCovered": "Non couvert : de {{from}} à {{to}}",
+  "ended": {
+    "heading": {
+      "covered": "Terminées",
+      "limit": "Arrêtées à la limite",
+      "error": "Arrêtées par une erreur",
+      "plan_limit": "Arrêtées par une limite d'utilisation",
+      "paused": "En pause",
+      "manual": "Non mises à jour automatiquement",
+      "out_of_time": "Arrêtées prématurément",
+      "stopped": "Arrêtées",
+      "interrupted": "Interrompues",
+      "other_meeting": "Arrêtées pour une autre réunion",
+      "nothing_to_note": "Rien à noter"
+    },
+    "sentence": {
+      "covered": "Les notes couvrent tout l'appel.",
+      "limit": "Les notes se sont arrêtées à la limite que vous avez fixée.",
+      "error": "Les notes se sont arrêtées à cause d'une erreur.",
+      "plan_limit": "Les notes se sont arrêtées parce que la limite d'utilisation de votre forfait a été atteinte.",
+      "paused": "Les notes étaient en pause à la fin de la réunion.",
+      "manual": "Les notes étaient en mode manuel, elles n'ont donc pas été mises à jour d'elles-mêmes.",
+      "out_of_time": "La dernière mise à jour a manqué de temps.",
+      "stopped": "Vous avez arrêté les notes.",
+      "interrupted": "NexQ a été fermé avant la fin des notes.",
+      "other_meeting": "Les notes se sont arrêtées parce qu'une autre réunion a commencé.",
+      "nothing_to_note": "Les notes ont lu tout l'appel et n'ont rien trouvé à noter."
+    },
+    "pausedAtEnd": "En pause à la fin de la réunion",
+    "howEnded": "Comment les notes se sont terminées"
+  },
+  "modelLine": {
+    "uses": "Utilise {{label}}",
+    "automaticUses": "Automatique, utilise {{label}}",
+    "automaticChoosing": "Automatique, choix d'un modèle"
+  },
+  "movedOnline": {
+    "notes": "Les notes utilisent maintenant {{provider}} (en ligne).",
+    "brief": "Le briefing utilise maintenant {{provider}} (en ligne).",
+    "dismiss": "Ignorer"
+  },
+  "tokens": {
+    "thousand": "{{n}}k",
+    "million": "{{n}}M",
+    "amount": "{{amount}} jetons",
+    "footer": "{{used}} sur {{cap}} jetons",
+    "footerTotal": "{{used}} sur {{cap}} jetons, {{total}} vus au total",
+    "meter": "Jetons de notes utilisés"
+  },
+  "actions": {
+    "updateNow": "Mettre à jour maintenant",
+    "resume": "Reprendre",
+    "startAgain": "Recommencer",
+    "startAgainSr": "Relancer les notes",
+    "turnOn": "Activer les notes",
+    "stop": "Arrêter",
+    "keepGoing": "Continuer",
+    "changeModel": "Changer de modèle",
+    "tryAgain": "Réessayer",
+    "updating": "Mise à jour",
+    "updateNotes": "Mettre à jour les notes"
+  },
+  "menu": {
+    "label": "Options des notes",
+    "pause": "Mettre les notes en pause",
+    "copyAll": "Tout copier en Markdown",
+    "copied": "Notes copiées",
+    "updateAutomatically": "Mettre à jour automatiquement",
+    "updateOnAsk": "Mettre à jour seulement sur demande",
+    "colours": "Colorer les personnes et les lieux",
+    "settings": "Modèle, niveau de détail et limite",
+    "stop": "Arrêter les notes pour cette réunion"
+  },
+  "help": {
+    "updateNow": "Rédige les notes pour ce qui a été dit depuis la dernière mise à jour. Vous pouvez aussi appuyer sur N dans la fenêtre de la réunion.",
+    "notesOptions": "Options des notes. Mettez les notes en pause, copiez-les, changez le déroulement des mises à jour ou ouvrez les paramètres du modèle et de la limite.",
+    "lineOptionsLabel": "Options pour cette ligne ({{type}})",
+    "lineOptions": "Options pour cette ligne ({{type}}). Modifiez-la, épinglez-la, copiez-la ou supprimez-la, ou passez à son emplacement dans la transcription.",
+    "undo": "Remet les notes comme elles étaient avant votre dernière modification."
+  },
+  "capped": {
+    "title": "Continuer à prendre des notes ?",
+    "body": "Les notes ont utilisé {{used}} jetons, la limite que vous avez fixée. Continuer en ajoute {{more}} de plus."
+  },
+  "failed": {
+    "stopped": "Notes arrêtées",
+    "paused": "Notes en pause",
+    "noAnswer": "Le modèle n'a pas pu répondre."
+  },
+  "missed": {
+    "body": "Cette partie de l'appel n'est pas encore dans les notes."
+  },
+  "notice": {
+    "title": "Non mises à jour"
+  },
+  "error": {
+    "title": "Cela n'a pas fonctionné"
+  },
+  "intro": {
+    "body": "Transforme la conversation en une page ordonnée de sujets, de décisions, de tâches et de questions pendant que vous parlez. Seule la transcription est envoyée au modèle que vous avez choisi, rien de votre espace de travail.",
+    "turnOnFor": "Activer pour"
+  },
+  "scope": {
+    "meeting": "Cette réunion",
+    "every": "Toutes les réunions"
+  },
+  "empty": {
+    "nothingToNote": "Rien à noter",
+    "noNotesTitle": "Aucune note pour cette réunion",
+    "noNotesBody": "Aucune note en direct n'a été prise pendant son déroulement.",
+    "nothingYet": "Rien pour l'instant",
+    "firstNotes": "Les premières notes arrivent après environ une minute de conversation."
+  },
+  "undo": {
+    "edit": "Annuler la modification",
+    "add": "Annuler l'ajout",
+    "delete": "Annuler la suppression",
+    "change": "Annuler le changement",
+    "pin": "Annuler l'épinglage",
+    "unpin": "Annuler le désépinglage"
+  },
+  "type": {
+    "topic": "Sujet",
+    "summary": "Résumé",
+    "bullet": "Note",
+    "decision": "Décision",
+    "task": "Tâche",
+    "question": "Question"
+  },
+  "typeLower": {
+    "topic": "sujet",
+    "summary": "résumé",
+    "bullet": "note",
+    "decision": "décision",
+    "task": "tâche",
+    "question": "question"
+  },
+  "row": {
+    "edit": "Modifier",
+    "pin": "Épingler",
+    "unpin": "Désépingler",
+    "addBelow": "Ajouter une ligne en dessous",
+    "copyMarkdown": "Copier au format Markdown",
+    "jumpTo": "Aller à {{clock}} dans la transcription",
+    "deleteTopic": "Supprimer le sujet et ses lignes",
+    "delete": "Supprimer",
+    "pinned": "(épinglée)",
+    "editedBadge": "Modifiée par vous",
+    "editedSr": "(modifiée par vous)",
+    "typePrefix": "{{type}} : ",
+    "lineOptions": "Options de la ligne"
+  },
+  "editor": {
+    "editLine": "Modifier la ligne",
+    "newLine": "Nouvelle ligne",
+    "kindOfLine": "Type de ligne",
+    "save": "Enregistrer",
+    "add": "Ajouter",
+    "cancel": "Annuler",
+    "enterToSave": "Enter pour enregistrer"
+  },
+  "page": {
+    "label": "Notes",
+    "earlierLines": "Lignes précédentes",
+    "lines": "Lignes",
+    "addOwn": "Ajouter votre propre ligne",
+    "newLines_one": "{{count}} nouvelle ligne",
+    "newLines_many": "{{count}} de nouvelles lignes",
+    "newLines_other": "{{count}} nouvelles lignes",
+    "showEarlier_one": "Afficher {{count}} ligne précédente ({{hidden}} repliées)",
+    "showEarlier_many": "Afficher {{count}} de lignes précédentes ({{hidden}} repliées)",
+    "showEarlier_other": "Afficher {{count}} lignes précédentes ({{hidden}} repliées)"
+  },
+  "clipboard": {
+    "copied": "Copié",
+    "failed": "Impossible de copier. Sélectionnez le texte et copiez-le à la place."
+  },
+  "settings": {
+    "takeNotes": "Prendre des notes en direct",
+    "takeNotesHint": "N'envoie que la transcription de l'appel au modèle que vous choisissez. Jamais vos documents, vos dossiers ni votre espace de travail.",
+    "turnOnFor": "Activer pour",
+    "updates": "Mises à jour",
+    "updatesAutomatic": "Automatiques",
+    "updatesManual": "Manuelles",
+    "updatesHint": "Mises à jour manuelles quand vous appuyez sur Mettre à jour maintenant ou sur N dans la fenêtre de la réunion.",
+    "detail": "Niveau de détail",
+    "detailBrief": "Court",
+    "detailStandard": "Standard",
+    "detailDetailed": "Détaillé",
+    "language": "Langue des notes",
+    "model": "Modèle",
+    "limit": "Limite par réunion",
+    "limitHint": "Une fois la limite atteinte, les notes se mettent en pause et demandent s'il faut continuer.",
+    "colours": "Colorer les personnes et les lieux",
+    "coloursHint": "Les dates et les nombres sont en gras dans les deux cas."
+  },
+  "languages": {
+    "meeting": "La langue de la réunion",
+    "en": "anglais",
+    "es": "espagnol",
+    "fr": "français",
+    "de": "allemand",
+    "it": "italien",
+    "pt": "portugais",
+    "nl": "néerlandais",
+    "ja": "japonais",
+    "ko": "coréen",
+    "zh": "chinois",
+    "ar": "arabe",
+    "hi": "hindi"
+  },
+  "store": {
+    "noMeeting": "Aucune réunion en cours, il n'y a donc rien à modifier.",
+    "unreadable": "Impossible de lire les notes en direct. Réessayez.",
+    "stopFailed": "Impossible d'arrêter les notes. Réessayez.",
+    "offUnconfirmed": "Impossible de confirmer que les notes sont désactivées. Vérifiez de nouveau avant de vous y fier.",
+    "mayStillRun": "Les notes sont peut-être encore actives. Essayez de les désactiver à nouveau."
+  }
+}

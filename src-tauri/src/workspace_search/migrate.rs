@@ -100,6 +100,18 @@ pub fn migrate_recap_state(conn: &rusqlite::Connection) -> rusqlite::Result<()> 
     )
 }
 
+/// v26: one summary concept. NexQ no longer writes recaps with AI in the background, so
+/// the cards an AI wrote are dropped (the indexer rebuilds each as the plain extract, or
+/// the meeting's own summary) and the two tables that tracked those recaps go. Safe to run again.
+pub fn migrate_one_summary(conn: &rusqlite::Connection) -> rusqlite::Result<()> {
+    // a database where the search tables never came up has no cards to drop
+    let has_cards = conn.query_row("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'meeting_cards'", [], |_| Ok(())).is_ok();
+    if has_cards {
+        conn.execute("DELETE FROM meeting_cards WHERE origin = 'ai'", [])?;
+    }
+    conn.execute_batch("DROP TABLE IF EXISTS meeting_recap_off; DROP TABLE IF EXISTS meeting_recap_failed;")
+}
+
 /// Creates every v10 object. Safe to run again.
 pub fn migrate_search(tx: &Transaction) -> rusqlite::Result<()> {
     tx.execute_batch(SCHEMA)

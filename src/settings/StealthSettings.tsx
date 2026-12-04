@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import { ScreenShareOff } from "lucide-react";
 import { DEFAULT_ASSIST_SHORTCUT, DEFAULT_CAPTURE_SHORTCUT, DEFAULT_STEALTH_SHORTCUT, useConfigStore } from "../stores/configStore";
 import { showToast } from "../stores/toastStore";
 import { getStealthSupport } from "../lib/ipc";
 import { providerReadsImages } from "../lib/imageAttachments";
-import { screenCaptureSupported } from "../lib/shortcutLabel";
+import { formatShortcut, screenCaptureSupported } from "../lib/shortcutLabel";
 import { hotkeysAsTaken } from "../lib/hotkeys";
+import { useT } from "../i18n";
+import { backendTextNow } from "../lib/backendMessage";
+import { SettingRow, Switch } from "../ui";
+import { SettingsSection } from "./SettingsSection";
 import { ShortcutButton } from "./ShortcutButton";
 import type { StealthSupport } from "../lib/types";
 
@@ -15,6 +18,7 @@ import type { StealthSupport } from "../lib/types";
  * that captures the screen into Ask.
  */
 export function StealthSettings() {
+  const t = useT("settings");
   const stealthMode = useConfigStore((s) => s.stealthMode);
   const setStealthMode = useConfigStore((s) => s.setStealthMode);
   const shortcut = useConfigStore((s) => s.stealthShortcut);
@@ -29,17 +33,20 @@ export function StealthSettings() {
   // The in-meeting action keys (Settings > Hotkeys) are taken too, e.g. Alt+K.
   const hotkeys = useConfigStore((s) => s.hotkeys);
   const actionKeys = useMemo(() => hotkeysAsTaken(hotkeys), [hotkeys]);
+  const assistName = t("stealth.names.assist");
+  const captureName = t("stealth.names.capture");
+  const stealthName = t("stealth.names.stealth");
   const stealthTaken = useMemo(
-    () => ({ ...actionKeys, [assistShortcut]: "Assist", ...(captureSupported ? { [captureShortcut]: "Capture screen into Ask" } : {}) }),
-    [actionKeys, assistShortcut, captureShortcut, captureSupported],
+    () => ({ ...actionKeys, [assistShortcut]: assistName, ...(captureSupported ? { [captureShortcut]: captureName } : {}) }),
+    [actionKeys, assistShortcut, captureShortcut, captureSupported, assistName, captureName],
   );
   const assistTaken = useMemo(
-    () => ({ ...actionKeys, [shortcut]: "Hide from screen share", ...(captureSupported ? { [captureShortcut]: "Capture screen into Ask" } : {}) }),
-    [actionKeys, shortcut, captureShortcut, captureSupported],
+    () => ({ ...actionKeys, [shortcut]: stealthName, ...(captureSupported ? { [captureShortcut]: captureName } : {}) }),
+    [actionKeys, shortcut, captureShortcut, captureSupported, stealthName, captureName],
   );
   const captureTaken = useMemo(
-    () => ({ ...actionKeys, [shortcut]: "Hide from screen share", [assistShortcut]: "Assist" }),
-    [actionKeys, shortcut, assistShortcut],
+    () => ({ ...actionKeys, [shortcut]: stealthName, [assistShortcut]: assistName }),
+    [actionKeys, shortcut, assistShortcut, stealthName, assistName],
   );
 
   const [support, setSupport] = useState<StealthSupport | null>(null);
@@ -50,94 +57,62 @@ export function StealthSettings() {
   }, []);
 
   const unsupported = support?.supported === false;
+  const supportNote = support?.note ? (support.note_code ? backendTextNow({ code: support.note_code, params: {}, message: support.note }) : support.note) : null;
 
   const toggle = async () => {
     setBusy(true);
     try {
       await setStealthMode(!stealthMode);
     } catch (e) {
-      showToast(`Couldn't change screen-share visibility: ${e instanceof Error ? e.message : String(e)}`, "error");
+      showToast(t("stealth.toggleFailed", { error: e instanceof Error ? e.message : String(e) }), "error");
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="rounded-xl border border-border/30 bg-card/50 p-5 space-y-4">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex gap-2.5">
-          <ScreenShareOff
-            className={`mt-0.5 h-4 w-4 shrink-0 transition-colors duration-200 ${stealthMode ? "text-primary" : "text-muted-foreground"}`}
-            aria-hidden="true"
-          />
-          <div>
-            <label id="stealth-label" className="text-sm font-medium text-foreground">
-              Hide from screen share
-            </label>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              NexQ stays on your screen but won't appear in screen sharing, recordings or
-              screenshots (Zoom, Teams, Meet, OBS and others). Use it only where that's allowed.
-            </p>
-          </div>
-        </div>
-        <button
-          onClick={toggle}
-          disabled={busy || unsupported}
-          role="switch"
-          aria-checked={stealthMode}
-          aria-labelledby="stealth-label"
-          className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${
-            stealthMode ? "bg-primary shadow-[0_0_0_3px_hsl(var(--primary)/0.12)]" : "bg-muted"
-          }`}
-        >
-          <span
-            className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-all duration-200 ${
-              stealthMode ? "translate-x-5 scale-[1.05]" : "translate-x-0"
-            }`}
-          />
-        </button>
-      </div>
+    <SettingsSection>
+      <SettingRow
+        label={t("stealth.hide.label")}
+        description={t("stealth.hide.description")}
+        help={{ term: "hideFromScreenShare", body: t("stealth.hide.help"), defaultValue: t("common:off") }}
+        disabledReason={unsupported ? supportNote ?? t("stealth.hide.unsupported") : undefined}
+      >
+        <Switch checked={stealthMode} onChange={() => void toggle()} disabled={busy || unsupported} aria-label={t("stealth.hide.label")} />
+      </SettingRow>
 
-      <div className="h-px bg-border/20" />
-
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <span className="text-xs font-medium text-foreground/80">Shortcut</span>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Works from any app. Also in the tray menu and the meeting overlay.
-          </p>
-        </div>
+      <SettingRow
+        label={t("stealth.shortcut.label")}
+        description={t("stealth.shortcut.description")}
+        help={{ body: t("stealth.shortcut.help"), defaultValue: formatShortcut(DEFAULT_STEALTH_SHORTCUT) }}
+      >
         <ShortcutButton value={shortcut} defaultValue={DEFAULT_STEALTH_SHORTCUT} onChange={setShortcut} others={stealthTaken} />
-      </div>
+      </SettingRow>
 
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <span className="text-xs font-medium text-foreground/80">Assist from any app</span>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            During a meeting, asks for an answer without switching to NexQ. Space works only in the overlay.
-          </p>
-        </div>
+      <SettingRow
+        label={t("stealth.assist.label")}
+        description={t("stealth.assist.description")}
+        help={{ body: t("stealth.assist.help"), defaultValue: formatShortcut(DEFAULT_ASSIST_SHORTCUT) }}
+      >
         <ShortcutButton value={assistShortcut} defaultValue={DEFAULT_ASSIST_SHORTCUT} onChange={setAssistShortcut} others={assistTaken} />
-      </div>
+      </SettingRow>
 
       {captureSupported && (
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <span className="text-xs font-medium text-foreground/80">Capture screen into Ask</span>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              During a meeting, attaches the screen your mouse is on to the Ask box. You send it yourself.
-            </p>
-            {!canReadImages && (
-              <p className="mt-0.5 text-xs text-warning">
-                Off: this AI can't read images. Use Claude (subscription).
-              </p>
-            )}
-          </div>
+        <SettingRow
+          label={t("stealth.capture.label")}
+          description={
+            <>
+              {t("stealth.capture.description")}
+              {!canReadImages && <span className="mt-0.5 block text-warning">{t("stealth.capture.noImages")}</span>}
+            </>
+          }
+          help={{ body: t("stealth.capture.help"), defaultValue: formatShortcut(DEFAULT_CAPTURE_SHORTCUT) }}
+        >
           <ShortcutButton value={captureShortcut} defaultValue={DEFAULT_CAPTURE_SHORTCUT} onChange={setCaptureShortcut} others={captureTaken} />
-        </div>
+        </SettingRow>
       )}
 
-      {support?.note && <p className="text-meta text-muted-foreground/70">{support.note}</p>}
-    </div>
+      {supportNote && !unsupported && <p className="ui-meta text-muted-foreground/70">{supportNote}</p>}
+    </SettingsSection>
   );
 }

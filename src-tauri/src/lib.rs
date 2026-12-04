@@ -1,6 +1,8 @@
+pub mod ai_privacy;
 pub mod ai_runs;
 pub mod app_paths;
 pub mod audio;
+pub mod calendar;
 pub mod store_guard;
 pub mod commands;
 #[cfg(test)]
@@ -8,6 +10,7 @@ mod contract;
 pub mod context;
 pub mod credentials;
 pub mod db;
+pub mod diarize;
 pub mod import;
 pub mod intelligence;
 pub mod jobs;
@@ -27,6 +30,7 @@ pub mod meeting_title;
 pub mod retention;
 pub mod export_file;
 pub mod idle_unload;
+pub mod login_item;
 pub mod net;
 pub mod nav_guard;
 pub mod mcp_install;
@@ -39,6 +43,7 @@ pub mod stats;
 pub mod text_kit;
 pub mod stt;
 pub mod translation;
+pub mod user_error;
 pub mod vocabulary;
 pub mod tray;
 pub mod workspace;
@@ -77,10 +82,12 @@ use commands::meeting_chat_commands;
 // == MODULE COMMANDS: settings ==
 use commands::settings_commands;
 // == MODULE COMMANDS: network ==
+use commands::calendar_commands;
 use commands::network_commands;
 // == MODULE COMMANDS: personal sources ==
 use commands::sources_commands;
 // == MODULE COMMANDS: models ==
+use commands::diarization_commands;
 use commands::model_commands;
 // == MODULE COMMANDS: screen capture ==
 use commands::screen_capture_commands;
@@ -181,16 +188,16 @@ fn read_documents_in_background(
                 if let Ok(db) = db_arc.lock() {
                     let _ = workspace::documents::store_text(db.connection(), &doc.id, &text, tokens);
                 }
-                if let Ok(mut ctx) = ctx_arc.lock() {
+                { let mut ctx = crate::context::lock_library(&ctx_arc);
                     ctx.finish_extraction(&doc.id, text);
                 }
             }
             Err(e) => {
                 log::warn!("Context document {} can't be read, marking it missing: {}", doc.name, e);
                 if let Ok(db) = db_arc.lock() {
-                    let _ = workspace::documents::mark_missing(db.connection(), &doc.id, &e);
+                    let _ = workspace::documents::mark_missing(db.connection(), &doc.id, &e.message);
                 }
-                if let Ok(mut ctx) = ctx_arc.lock() {
+                { let mut ctx = crate::context::lock_library(&ctx_arc);
                     ctx.mark_missing(&doc.id);
                 }
             }
@@ -234,6 +241,9 @@ pub fn run() {
         return;
     }
 
+    // Started by the login item (`--autostart`): nothing shows by itself.
+    login_item::note_launch(std::env::args_os());
+
     // App log: stderr plus a rotating file (opened in setup, once the log
     // folder is known). Without a logger every log statement is a no-op.
     logging::init();
@@ -256,7 +266,11 @@ pub fn run() {
         .manage(stt::azure_mai_streaming::MaiBridge::default())
         // Must be first: a second launch forwards to this process and exits,
         // preventing duplicate tray icons.
-        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            // The login item starting a second copy shows nothing.
+            if login_item::is_autostart_launch(&argv) {
+                return;
+            }
             show_for_second_launch(app);
         }))
         // Both windows stay on the app's own pages; links open in the browser.
@@ -279,6 +293,12 @@ pub fn run() {
             log_commands::start(app.handle());
             // The proxy setting, before any connection is made.
             network_commands::init(app.handle());
+            // The saved UI language, so the tray and Rust-made window titles and dialogs start in it.
+            {
+                use tauri_plugin_store::StoreExt;
+                let saved = app.handle().store("config.json").ok().and_then(|store| store.get("uiLanguage"));
+                tray::catalog::seed_language(saved.as_ref());
+            }
             // Private mcp-config files a crashed run left behind hold secrets.
             let stale = sources::private_files::cleanup_leftovers(&sources::private_files::private_dir());
             if stale > 0 {
@@ -350,7 +370,7 @@ pub fn run() {
                     Err(_) => (Vec::new(), Default::default()),
                 };
                 let mut to_read: Vec<context::ContextResource> = Vec::new();
-                if let Ok(mut ctx) = ctx_arc.lock() {
+                { let mut ctx = crate::context::lock_library(ctx_arc);
                     for db_res in stored {
                         let res = context::ContextResource {
                             id: db_res.id,
@@ -462,6 +482,7 @@ pub fn run() {
             if let Some(runs) = &app_state.ai_runs {
                 use tauri::Emitter;
                 let hub = app_state.workspace_chat.clone();
+                let steps_hub = app_state.workspace_chat.clone();
                 let handle = app.handle().clone();
                 ai_runs::chat_events::wire(
                     runs,
@@ -470,6 +491,7 @@ pub fn run() {
                     Arc::new(move |event, payload| {
                         let _ = handle.emit(event, payload);
                     }),
+                    Arc::new(move |chat, step| steps_hub.record_step(chat, step)),
                 );
             }
             // Re-probe an unavailable CLI agent every 60 s (no model call).
@@ -715,8 +737,14 @@ pub fn run() {
                 });
             }
 
+            // -- Start on Login: the login item follows the saved setting (and this exe's path) --
+            login_item::sync_at_startup(app.handle());
+
             // -- Meeting detection (idle until the frontend pushes its settings) --
             meeting_detect::start(app.handle());
+
+            // -- Calendar links (idle while none is added) --
+            calendar::start(app.handle());
 
             // -- Stealth mode saved on: hide windows from capture before the webviews load --
             stealth_commands::restore_on_startup(app.handle());
@@ -743,7 +771,7 @@ pub fn run() {
                         .and_then(|o| o.is_visible().ok())
                         .unwrap_or(false);
                     if let Some(launcher) = safety_app.get_webview_window("launcher") {
-                        if !overlay_up && !launcher.is_visible().unwrap_or(true) {
+                        if !overlay_up && !login_item::is_launched_hidden() && !launcher.is_visible().unwrap_or(true) {
                             let _ = launcher.show();
                         }
                     }
@@ -789,6 +817,8 @@ pub fn run() {
             them_source_commands::set_them_audio_source,
             them_source_commands::sync_them_audio_source,
             them_source_commands::get_them_source_status,
+            diarization_commands::set_local_diarization,
+            diarization_commands::get_speaker_model_status,
             audio_commands::ensure_ipolicy_override,
             // == COMMANDS: stt ==
             stt_commands::set_stt_provider,
@@ -806,6 +836,7 @@ pub fn run() {
             stt_commands::update_groq_config,
             vocabulary_commands::get_vocabulary,
             vocabulary_commands::set_vocabulary,
+            vocabulary_commands::move_keyterms_to_vocabulary,
             vocabulary_commands::get_vocabulary_usage,
             import_commands::pick_media_file,
             import_commands::probe_media_file,
@@ -897,6 +928,12 @@ pub fn run() {
             settings_commands::get_config,
             settings_commands::set_config,
             // == COMMANDS: network ==
+            calendar_commands::get_calendar_status,
+            calendar_commands::add_calendar_feed,
+            calendar_commands::remove_calendar_feed,
+            calendar_commands::refresh_calendar,
+            calendar_commands::get_next_calendar_event,
+            calendar_commands::open_calendar_join,
             network_commands::set_proxy_config,
             network_commands::set_proxy_password,
             network_commands::has_proxy_password,
@@ -909,6 +946,9 @@ pub fn run() {
             model_commands::import_custom_stt_model,
             model_commands::check_local_model_speed,
             model_commands::set_model_idle_minutes,
+            // == COMMANDS: start on login ==
+            login_item::set_login_item,
+            login_item::launched_hidden,
             // == COMMANDS: screen capture ==
             screen_capture_commands::capture_screen_under_cursor,
             // == COMMANDS: stealth ==
@@ -933,6 +973,7 @@ pub fn run() {
             tray_commands::set_tray_tooltip,
             tray_commands::set_meeting_start_time,
             tray_commands::rebuild_tray_menu,
+            tray_commands::set_ui_language,
             // == COMMANDS: gemini cache ==
             gemini_cache_commands::create_gemini_context_cache,
             gemini_cache_commands::delete_gemini_context_cache,
@@ -1034,6 +1075,8 @@ pub fn run() {
             live_commands::brief_resume,
             live_commands::set_memory_settings,
             live_commands::suggest_memory,
+            live_commands::get_memory_auto_failure,
+            live_commands::dismiss_memory_auto_failure,
             workspace_commands::list_workspaces,
             workspace_commands::get_workspace,
             workspace_commands::create_workspace,
@@ -1073,10 +1116,8 @@ pub fn run() {
             workspace_commands::list_memory,
             workspace_commands::create_memory,
             workspace_commands::update_memory,
+            workspace_commands::set_meeting_ai_private,
             workspace_chat_commands::get_index_status,
-            workspace_chat_commands::get_meeting_recap,
-            workspace_chat_commands::retry_recaps,
-            workspace_chat_commands::delete_meeting_recap,
             workspace_chat_commands::rescan_workspace,
             workspace_chat_commands::list_workspace_chats,
             workspace_chat_commands::create_workspace_chat,
@@ -1089,6 +1130,7 @@ pub fn run() {
             workspace_chat_commands::list_chat_item_prefs,
             workspace_chat_commands::preview_chat_context,
             workspace_chat_commands::get_context_budget,
+            workspace_chat_commands::preview_workspace_context,
             workspace_chat_commands::get_chat_capabilities,
             workspace_chat_commands::ask_workspace,
             workspace_chat_commands::cancel_workspace_request,

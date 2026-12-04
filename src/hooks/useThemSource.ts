@@ -9,7 +9,8 @@ import { useCallback, useEffect, useState } from "react";
 import { create } from "zustand";
 import { getPerAppSupport, getThemSourceStatus, listAudioApps, setThemAudioSource } from "../lib/ipc";
 import { onAudioCaptureStopped, onThemSourceStatus } from "../lib/events";
-import { ALL_SYSTEM_AUDIO, NEEDS_WINDOWS_11 } from "../lib/themSource";
+import i18n from "../i18n";
+import { ALL_SYSTEM_AUDIO, needsWindows11, perAppReason } from "../lib/themSource";
 import { showToast } from "../stores/toastStore";
 import { useConfigStore } from "../stores/configStore";
 import type { AudioApp, PerAppSupport, ThemAudioSource, ThemSourceStatus } from "../lib/types";
@@ -54,7 +55,7 @@ export function useThemSource(): ThemSource {
     if (!useThemSourceStore.getState().support) {
       getPerAppSupport()
         .then((s) => !cancelled && store.setSupport(s))
-        .catch(() => !cancelled && store.setSupport({ supported: false, reason: NEEDS_WINDOWS_11 }));
+        .catch(() => !cancelled && store.setSupport({ supported: false, reason: needsWindows11() }));
     }
     // A window that opens mid-meeting asks for what it missed.
     getThemSourceStatus()
@@ -78,7 +79,7 @@ export function useThemSource(): ThemSource {
       await setThemAudioSource(source, true);
       return true;
     } catch (e) {
-      showToast(`Couldn't switch the audio: ${e instanceof Error ? e.message : String(e)}`, "error");
+      showToast(i18n.t("listen.switchFailed", { ns: "audio", error: e instanceof Error ? e.message : String(e) }), "error");
       return false;
     }
   }, []);
@@ -87,7 +88,7 @@ export function useThemSource(): ThemSource {
   return {
     saved,
     status,
-    perApp: { ready: support !== null, supported: support?.supported ?? false, reason: support?.reason ?? null },
+    perApp: { ready: support !== null, supported: support?.supported ?? false, reason: perAppReason(support) },
     switchForMeeting,
     allAudioForMeeting,
   };

@@ -1,14 +1,7 @@
-import {
-  FileText,
-  AlertCircle,
-  HelpCircle,
-  FolderOpen,
-  Copy,
-  Check,
-} from "lucide-react";
+import { FileText, AlertCircle, HelpCircle, FolderOpen, Copy, Check } from "lucide-react";
 import { GithubMark } from "../components/icons/GithubMark";
 import { NEXQ_VERSION, NEXQ_BUILD_DATE, NEXQ_DEVELOPER } from "../lib/version";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { getLogInfo, getRecentLogs, openLogFolder, setVerboseLogging } from "../lib/ipc";
 import type { LogInfo } from "../lib/types";
 import { persistValue } from "../stores/configStore";
@@ -23,24 +16,16 @@ import {
   skipVersion,
 } from "../hooks/useUpdater";
 import { open } from "@tauri-apps/plugin-shell";
+import { formatDate, formatRelative, useT } from "../i18n";
+import { Button, SettingRow, Switch, Tooltip } from "../ui";
+import { SettingsSection } from "./SettingsSection";
+import { TruncatedText } from "../ui/TruncatedText";
 
 const GITHUB_URL = "https://github.com/naxhq/NexQ";
 
-function timeSince(ms: number): string {
-  const secs = Math.floor((Date.now() - ms) / 1000);
-  if (secs < 60) return "just now";
-  if (secs < 3600) return `${Math.floor(secs / 60)} min ago`;
-  return `${Math.floor(secs / 3600)}h ago`;
-}
-
 function formatBuildDate(dateStr: string): string {
   try {
-    const d = new Date(dateStr);
-    return d.toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
+    return formatDate(dateStr, { year: "numeric", month: "short", day: "numeric" });
   } catch {
     return dateStr;
   }
@@ -48,6 +33,7 @@ function formatBuildDate(dateStr: string): string {
 
 /** The app log: where it is, a copy of its end for bug reports, verbose mode. */
 function Diagnostics() {
+  const t = useT("settings");
   const [info, setInfo] = useState<LogInfo | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -61,7 +47,7 @@ function Diagnostics() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
-      showToast(`Couldn't copy the log: ${err instanceof Error ? err.message : String(err)}`, "error");
+      showToast(t("about.diagnostics.copyFailed", { error: err instanceof Error ? err.message : String(err) }), "error");
     }
   };
 
@@ -73,69 +59,50 @@ function Diagnostics() {
     setInfo({ ...info, verbose });
   };
 
-  const openFolder = () =>
-    openLogFolder().catch((err) => showToast(String(err), "error"));
-
-  const buttonClass =
-    "inline-flex items-center gap-1.5 rounded-lg border border-border/40 bg-secondary/50 px-3 py-2 text-xs font-medium text-foreground/80 transition-colors hover:bg-secondary disabled:opacity-50";
+  const openFolder = () => openLogFolder().catch((err) => showToast(String(err), "error"));
 
   return (
-    <div className="rounded-xl border border-border/30 bg-card/50 p-5 space-y-5">
-      <div>
-        <p className="text-sm font-medium text-foreground">Diagnostics</p>
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          NexQ keeps a log on this computer to help diagnose problems. API keys are removed
-          automatically; attach it when you report an issue.
-        </p>
-        {info && (
-          <p className="mt-2 truncate font-mono text-meta text-muted-foreground/60" title={info.file}>
-            {info.file}
-          </p>
-        )}
-      </div>
+    <SettingsSection title={t("about.diagnostics.title")} description={t("about.diagnostics.description")}>
+      <SettingRow
+        label={t("about.diagnostics.folder.label")}
+        description={info ? <TruncatedText text={info.file} className="block font-mono text-meta text-muted-foreground/70" /> : undefined}
+        help={{ body: t("about.diagnostics.folder.help") }}
+      >
+        <Button onClick={openFolder} disabled={!info}>
+          <FolderOpen className="h-3.5 w-3.5" aria-hidden />
+          {t("about.diagnostics.folder.open")}
+        </Button>
+      </SettingRow>
 
-      <div className="flex flex-wrap gap-2">
-        <button onClick={openFolder} disabled={!info} className={buttonClass}>
-          <FolderOpen className="h-3.5 w-3.5" />
-          Open log folder
-        </button>
-        <button onClick={copyRecent} disabled={!info} className={buttonClass}>
-          {copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
-          {copied ? "Copied" : "Copy recent log"}
-        </button>
-      </div>
+      <SettingRow label={t("about.diagnostics.copy.label")} help={{ body: t("about.diagnostics.copy.help") }}>
+        <Button onClick={copyRecent} disabled={!info}>
+          {copied ? <Check className="h-3.5 w-3.5 text-success" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
+          {copied ? t("about.diagnostics.copy.done") : t("about.diagnostics.copy.action")}
+        </Button>
+      </SettingRow>
 
-      <div className="h-px bg-border/20" />
+      <SettingRow
+        label={t("about.diagnostics.verbose.label")}
+        description={t("about.diagnostics.verbose.description")}
+        help={{ body: t("about.diagnostics.verbose.help"), defaultValue: t("common:off") }}
+      >
+        <Switch checked={!!info?.verbose} onChange={() => void toggleVerbose()} disabled={!info} aria-label={t("about.diagnostics.verbose.label")} />
+      </SettingRow>
+    </SettingsSection>
+  );
+}
 
-      <div className="flex items-center justify-between">
-        <div>
-          <label className="text-sm font-medium text-foreground">Verbose logging</label>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Records more detail while you reproduce a problem. Turn it off afterwards.
-          </p>
-        </div>
-        <button
-          onClick={toggleVerbose}
-          disabled={!info}
-          role="switch"
-          aria-checked={!!info?.verbose}
-          aria-label="Toggle verbose logging"
-          className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-all duration-200 disabled:opacity-50 ${
-            info?.verbose ? "bg-primary shadow-[0_0_0_3px_hsl(var(--primary)/0.12)]" : "bg-muted"
-          }`}
-        >
-          <span
-            className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-all duration-200 ${
-              info?.verbose ? "translate-x-5 scale-[1.05]" : "translate-x-0"
-            }`}
-          />
-        </button>
-      </div>
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="rounded-xl border border-border/30 bg-card/50 p-4">
+      <p className="text-meta text-muted-foreground/60">{label}</p>
+      <p className="mt-1 text-sm font-medium text-foreground">{children}</p>
     </div>
   );
 }
 
 export function AboutSettings() {
+  const t = useT("settings");
   const phase = useUpdaterStore((s) => s.phase);
   const version = useUpdaterStore((s) => s.version);
   const progress = useUpdaterStore((s) => s.progress);
@@ -149,219 +116,145 @@ export function AboutSettings() {
     hydrateUpdater();
   }, []);
 
-  const pct =
-    progress.total && progress.total > 0
-      ? Math.min(100, Math.round((progress.received / progress.total) * 100))
-      : null;
+  const pct = progress.total && progress.total > 0 ? Math.min(100, Math.round((progress.received / progress.total) * 100)) : null;
+  const since = (ms: number) => (Date.now() - ms < 60_000 ? t("about.updates.justNow") : formatRelative(ms));
 
   let dotClass = "bg-success";
-  let title = "You're up to date";
-  let detail = lastChecked ? `Last checked ${timeSince(lastChecked)}` : "Not checked yet";
-  let action: { label: string; onClick: () => void; primary?: boolean; disabled?: boolean } | null = {
-    label: "Check for updates",
+  let title = t("about.updates.upToDate");
+  let detail = lastChecked ? t("about.updates.lastChecked", { when: since(lastChecked) }) : t("about.updates.notChecked");
+  let action: { label: string; help: string; onClick: () => void; primary?: boolean; disabled?: boolean } | null = {
+    label: t("about.updates.check"),
+    help: t("about.updates.checkHelp"),
     onClick: () => checkForUpdates({ manual: true }),
   };
 
   if (phase === "checking") {
     dotClass = "animate-pulse bg-warning";
-    title = "Checking for updates…";
-    detail = "Connecting to GitHub";
+    title = t("about.updates.checking");
+    detail = t("about.updates.connecting");
     action = { ...action, disabled: true };
   } else if (phase === "downloading") {
     dotClass = "animate-pulse bg-warning";
-    title = version ? `Downloading v${version}` : "Downloading update";
-    detail = pct !== null ? `${pct}%` : "In the background";
+    title = version ? t("about.updates.downloadingVersion", { version }) : t("about.updates.downloading");
+    detail = pct !== null ? `${pct}%` : t("about.updates.inBackground");
     action = null;
   } else if (phase === "ready" && version) {
     dotClass = "bg-primary";
-    title = `v${version} ready to install`;
-    detail = autoUpdate ? "Installs when you quit NexQ" : "Open it to install";
-    action = { label: "What's new", onClick: () => openUpdateDialog(), primary: true };
+    title = t("about.updates.ready", { version });
+    detail = autoUpdate ? t("about.updates.installsOnQuit") : t("about.updates.openToInstall");
+    action = { label: t("about.updates.whatsNew"), help: t("about.updates.whatsNewHelp"), onClick: () => openUpdateDialog(), primary: true };
   } else if (phase === "error") {
     dotClass = "bg-destructive";
-    title = version ? "Download failed" : "Update check failed";
-    detail = error ?? "Unknown error";
-    if (version) action = { label: "Retry", onClick: () => downloadUpdateNow({ explicit: true }) };
+    title = version ? t("about.updates.downloadFailed") : t("about.updates.checkFailed");
+    detail = error ?? t("about.updates.unknownError");
+    if (version) action = { label: t("about.updates.retry"), help: t("about.updates.retryHelp"), onClick: () => downloadUpdateNow({ explicit: true }) };
   } else if (version) {
     dotClass = "bg-primary";
-    title = `v${version} available`;
-    detail = "Automatic updates are off";
-    action = { label: "Download", onClick: () => downloadUpdateNow({ explicit: true }), primary: true };
+    title = t("about.updates.available", { version });
+    detail = t("about.updates.autoOff");
+    action = { label: t("about.updates.download"), help: t("about.updates.downloadHelp"), onClick: () => downloadUpdateNow({ explicit: true }), primary: true };
   }
 
-  const canSkip =
-    !!version && phase !== "checking" && phase !== "downloading" && skippedVersion !== version;
+  const canSkip = !!version && phase !== "checking" && phase !== "downloading" && skippedVersion !== version;
+
+  const links: Array<{ id: string; icon: ReactNode; url: string }> = [
+    { id: "github", icon: <GithubMark className="h-4 w-4 text-muted-foreground" />, url: GITHUB_URL },
+    { id: "changelog", icon: <FileText className="h-4 w-4 text-muted-foreground" aria-hidden />, url: `${GITHUB_URL}/blob/main/CHANGELOG.md` },
+    { id: "issue", icon: <AlertCircle className="h-4 w-4 text-muted-foreground" aria-hidden />, url: `${GITHUB_URL}/issues/new/choose` },
+    { id: "docs", icon: <HelpCircle className="h-4 w-4 text-muted-foreground" aria-hidden />, url: `${GITHUB_URL}/tree/main/docs/user-guide` },
+  ];
 
   return (
     <div className="space-y-6">
-      {/* App Identity Card */}
+      {/* App identity */}
       <div className="rounded-xl border border-border/30 bg-card/50 p-6">
         <div className="flex items-start gap-5">
           <img src="/nexq-icon.png" alt="NexQ" className="h-14 w-14 shrink-0 rounded-2xl" />
           <div>
             <h3 className="text-lg font-bold text-foreground">NexQ</h3>
-            <p className="text-xs text-muted-foreground">
-              v{NEXQ_VERSION}
-            </p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              AI Meeting Assistant &amp; Real-Time Interview Copilot
-            </p>
+            <p className="text-xs text-muted-foreground">v{NEXQ_VERSION}</p>
+            <p className="mt-2 text-sm text-muted-foreground">{t("about.tagline")}</p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-full bg-secondary/50 px-3 py-1 text-meta font-medium text-muted-foreground">
-                Tauri 2
-              </span>
-              <span className="inline-flex items-center rounded-full bg-secondary/50 px-3 py-1 text-meta font-medium text-muted-foreground">
-                React + Rust
-              </span>
-              <span className="inline-flex items-center rounded-full bg-secondary/50 px-3 py-1 text-meta font-medium text-muted-foreground">
-                Windows x64
-              </span>
+              {(["tauri", "stack", "platform"] as const).map((k) => (
+                <span key={k} className="inline-flex items-center rounded-full bg-secondary/50 px-3 py-1 text-meta font-medium text-muted-foreground">
+                  {t(`about.chips.${k}`)}
+                </span>
+              ))}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Meta Grid (2x2) */}
       <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-xl border border-border/30 bg-card/50 p-4">
-          <p className="text-meta text-muted-foreground/60">Build Date</p>
-          <p className="mt-1 text-sm font-medium text-foreground">
-            {formatBuildDate(NEXQ_BUILD_DATE)}
-          </p>
-        </div>
-        <div className="rounded-xl border border-border/30 bg-card/50 p-4">
-          <p className="text-meta text-muted-foreground/60">Developer</p>
-          <p className="mt-1 text-sm font-medium text-foreground">
-            {NEXQ_DEVELOPER}
-          </p>
-        </div>
-        <div className="rounded-xl border border-border/30 bg-card/50 p-4">
-          <p className="text-meta text-muted-foreground/60">Architecture</p>
-          <p className="mt-1 text-sm font-medium text-foreground">x86_64</p>
-        </div>
-        <div className="rounded-xl border border-border/30 bg-card/50 p-4">
-          <p className="text-meta text-muted-foreground/60">License</p>
-          <p className="mt-1 text-sm font-medium text-foreground">MIT</p>
-        </div>
+        <Fact label={t("about.facts.buildDate")}>{formatBuildDate(NEXQ_BUILD_DATE)}</Fact>
+        <Fact label={t("about.facts.developer")}>{NEXQ_DEVELOPER}</Fact>
+        <Fact label={t("about.facts.architecture")}>{t("about.facts.architectureValue")}</Fact>
+        <Fact label={t("about.facts.license")}>{t("about.facts.licenseValue")}</Fact>
       </div>
 
       {/* Updates */}
-      <div className="rounded-xl border border-border/30 bg-card/50 p-5 space-y-5">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${dotClass}`} />
-            <div className="min-w-0">
-              <p className="text-sm font-medium text-foreground">{title}</p>
-              <p className="truncate text-meta text-muted-foreground/60">{detail}</p>
-            </div>
-          </div>
-
-          {action && (
-            <button
-              onClick={action.onClick}
-              disabled={action.disabled}
-              className={
-                action.primary
-                  ? "shrink-0 rounded-lg bg-primary px-4 py-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
-                  : "shrink-0 rounded-lg border border-border/40 bg-secondary/50 px-4 py-2 text-xs font-medium text-foreground/80 transition-colors hover:bg-secondary disabled:opacity-50"
-              }
-            >
-              {action.label}
-            </button>
-          )}
-        </div>
+      <SettingsSection title={t("about.updates.title")}>
+        <SettingRow
+          label={title}
+          description={detail}
+          help={{ body: t("about.updates.help"), defaultValue: t("common:on") }}
+        >
+          <span className="flex items-center gap-3">
+            <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${dotClass}`} aria-hidden />
+            {action && (
+              <Button variant={action.primary ? "primary" : "quiet"} onClick={action.onClick} disabled={action.disabled}>
+                {action.label}
+              </Button>
+            )}
+          </span>
+        </SettingRow>
 
         {canSkip && version && (
-          <button
-            onClick={() => skipVersion(version)}
-            className="text-xs text-muted-foreground transition-colors hover:text-foreground"
-          >
-            Skip this version
-          </button>
+          <SettingRow label={t("about.updates.skip.label")} help={{ body: t("about.updates.skip.help") }}>
+            <Button variant="ghost" onClick={() => skipVersion(version)}>
+              {t("about.updates.skip.action")}
+            </Button>
+          </SettingRow>
         )}
 
-        <div className="h-px bg-border/20" />
-
-        <div className="flex items-center justify-between">
-          <div>
-            <label className="text-sm font-medium text-foreground">Automatic updates</label>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Download in the background and install when you quit
-            </p>
-          </div>
-          <button
-            onClick={() => setAutoUpdate(!autoUpdate)}
-            role="switch"
-            aria-checked={autoUpdate}
-            aria-label="Toggle automatic updates"
-            className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-all duration-200 ${
-              autoUpdate ? "bg-primary shadow-[0_0_0_3px_hsl(var(--primary)/0.12)]" : "bg-muted"
-            }`}
-          >
-            <span
-              className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-all duration-200 ${
-                autoUpdate ? "translate-x-5 scale-[1.05]" : "translate-x-0"
-              }`}
-            />
-          </button>
-        </div>
-      </div>
+        <SettingRow
+          label={t("about.updates.auto.label")}
+          description={t("about.updates.auto.description")}
+          help={{ body: t("about.updates.auto.help"), defaultValue: t("common:on") }}
+        >
+          <Switch checked={autoUpdate} onChange={setAutoUpdate} aria-label={t("about.updates.auto.label")} />
+        </SettingRow>
+      </SettingsSection>
 
       <Diagnostics />
 
-      {/* Quick Links Row */}
+      {/* Quick links */}
       <div className="grid grid-cols-4 gap-3">
-        <button
-          onClick={() => open(GITHUB_URL)}
-          className="flex flex-col items-center gap-2 rounded-xl border border-border/30 bg-card/50 p-4 transition-colors hover:bg-secondary/30"
-        >
-          <GithubMark className="h-4 w-4 text-muted-foreground" />
-          <span className="text-meta font-medium text-muted-foreground">
-            GitHub
-          </span>
-        </button>
-        <button
-          onClick={() => open(`${GITHUB_URL}/blob/main/CHANGELOG.md`)}
-          className="flex flex-col items-center gap-2 rounded-xl border border-border/30 bg-card/50 p-4 transition-colors hover:bg-secondary/30"
-        >
-          <FileText className="h-4 w-4 text-muted-foreground" />
-          <span className="text-meta font-medium text-muted-foreground">
-            Changelog
-          </span>
-        </button>
-        <button
-          onClick={() => open(`${GITHUB_URL}/issues/new/choose`)}
-          className="flex flex-col items-center gap-2 rounded-xl border border-border/30 bg-card/50 p-4 transition-colors hover:bg-secondary/30"
-        >
-          <AlertCircle className="h-4 w-4 text-muted-foreground" />
-          <span className="text-meta font-medium text-muted-foreground">
-            Report Issue
-          </span>
-        </button>
-        <button
-          onClick={() => open(`${GITHUB_URL}/tree/main/docs/user-guide`)}
-          className="flex flex-col items-center gap-2 rounded-xl border border-border/30 bg-card/50 p-4 transition-colors hover:bg-secondary/30"
-        >
-          <HelpCircle className="h-4 w-4 text-muted-foreground" />
-          <span className="text-meta font-medium text-muted-foreground">
-            Documentation
-          </span>
-        </button>
+        {links.map(({ id, icon, url }) => (
+          <Tooltip key={id} content={t(`about.links.${id}.help`)}>
+            <button
+              type="button"
+              onClick={() => open(url)}
+              className="ui-focus flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-border/30 bg-card/50 p-4 transition-colors hover:bg-secondary/30"
+            >
+              {icon}
+              <span className="text-meta font-medium text-muted-foreground">{t(`about.links.${id}.label`)}</span>
+            </button>
+          </Tooltip>
+        ))}
       </div>
 
-      {/* Footer */}
       <div className="rounded-xl border border-border/30 bg-card/50 p-5">
-        <p className="text-xs text-muted-foreground/60 leading-relaxed">
-          NexQ is an open desktop application. All processing can run locally
-          with Ollama or LM Studio, or optionally connect to cloud AI providers.
-        </p>
-        <button
-          type="button"
-          onClick={() => open(`${GITHUB_URL}/blob/main/THIRD_PARTY_NOTICES.md`)}
-          className="mt-2 text-xs text-muted-foreground underline underline-offset-2 transition-colors hover:text-foreground"
-        >
-          Open source licenses
-        </button>
+        <p className="text-xs leading-relaxed text-muted-foreground/60">{t("about.footer")}</p>
+        <Tooltip content={t("about.licenses.help")}>
+          <button
+            type="button"
+            onClick={() => open(`${GITHUB_URL}/blob/main/THIRD_PARTY_NOTICES.md`)}
+            className="ui-focus mt-2 cursor-pointer rounded text-xs text-muted-foreground underline underline-offset-2 transition-colors hover:text-foreground"
+          >
+            {t("about.licenses.label")}
+          </button>
+        </Tooltip>
       </div>
     </div>
   );

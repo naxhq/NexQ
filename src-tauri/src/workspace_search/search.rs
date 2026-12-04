@@ -325,6 +325,18 @@ pub fn search_with(
         return Ok(Vec::new());
     }
     let parsed = parse_query(query);
+    // Every caller of this search feeds an AI (chats, the brief, other AI apps): a
+    // meeting the user kept out of AI is never found, whatever the scope says.
+    let private = crate::ai_privacy::private_ids(conn);
+    let guarded;
+    let scope = if private.is_empty() {
+        scope
+    } else {
+        let mut s = scope.clone();
+        s.excluded_meeting_ids.extend(private);
+        guarded = s;
+        &guarded
+    };
     let sc = match scope_sql(scope, kinds) {
         Some(s) => s,
         None => return Ok(Vec::new()),
@@ -472,7 +484,7 @@ fn mmr_pick(list: Vec<Cand>, limit: usize, max_per_source: usize) -> Vec<Passage
                 continue;
             }
             let mmr = c.p.score - 0.15 * max_sim[i];
-            if best.map_or(true, |(_, b)| mmr > b) {
+            if best.is_none_or(|(_, b)| mmr > b) {
                 best = Some((i, mmr));
             }
         }

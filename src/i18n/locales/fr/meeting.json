@@ -1,0 +1,293 @@
+{
+  "container": {
+    "loading": "Chargement des données de la réunion…",
+    "notFound": "Réunion introuvable",
+    "demoNotFound": "Réunion de démonstration introuvable",
+    "loadFailed": "Échec du chargement de la réunion",
+    "goBack": "Retour",
+    "removedByCleanup": "Cette réunion a été supprimée par le nettoyage que vous avez défini dans les paramètres",
+    "speakerSaveFailed": "Impossible d'enregistrer le nom de l'intervenant",
+    "noTranscriptToAsk": "Cette réunion n'a pas de transcription sur laquelle poser des questions",
+    "regenerate": {
+      "title": "Régénérer le résumé ?",
+      "body": "Vous êtes passé à « {{label}} ». Le résumé a été rédigé à partir de la transcription précédente.",
+      "confirm": "Régénérer le résumé",
+      "cancel": "Pas maintenant"
+    },
+    "privateAsk": {
+      "cancel": "Annuler",
+      "ai": {
+        "title": "Envoyer cette réunion privée à l'IA ?",
+        "body": "Cette réunion est tenue à l'écart de l'IA. Si vous continuez, son texte sera envoyé une seule fois à {{service}}. La réunion reste privée.",
+        "confirm": "Envoyer cette fois"
+      },
+      "translate": {
+        "title": "Traduire cette réunion privée ?",
+        "body": "Cette réunion est tenue à l'écart de l'IA. Si vous continuez, son texte sera envoyé à {{service}} pour être traduit. La réunion reste privée.",
+        "confirm": "Traduire"
+      },
+      "speech": {
+        "title": "Envoyer cet enregistrement privé à un service cloud ?",
+        "body": "Cette réunion est tenue à l'écart de l'IA. Si vous continuez, son enregistrement sera envoyé à {{service}} pour être converti en texte. La réunion reste privée.",
+        "confirm": "Envoyer et transcrire"
+      },
+      "export": {
+        "title": "Enregistrer cette réunion privée là où l'IA peut la lire ?",
+        "body": "Cette réunion est tenue à l'écart de l'IA, mais vous l'enregistrez dans le dossier de bibliothèque « {{service}} », que lisent vos conversations avec l'IA. Tout ce que contient le fichier peut être envoyé à un modèle d'IA.",
+        "confirm": "Enregistrer ici"
+      }
+    }
+  },
+  "units": {
+    "ms": "{{ms}} ms",
+    "perMinute": "{{value}}/min"
+  },
+  "header": {
+    "back": "Retour",
+    "saveTitle": "Enregistrer le titre",
+    "cancelEditing": "Annuler la modification",
+    "segments_one": "{{count}} segment",
+    "segments_many": "{{count}} de segments",
+    "segments_other": "{{count}} segments",
+    "inProgress": "En cours",
+    "keep": "Conserver",
+    "kept": "Conservée",
+    "keepFailed": "Impossible de conserver cette réunion. Réessayez.",
+    "unpinFailed": "Impossible de désépingler cette réunion. Réessayez.",
+    "stats": {
+      "duration": "Durée",
+      "words": "Mots",
+      "pace": "Débit",
+      "you": "Vous",
+      "them": "Autres",
+      "ai": "IA",
+      "latency": "Latence"
+    },
+    "aiPrivate": "Tenir à l'écart de l'IA",
+    "aiPrivateHelp": "Jamais envoyée automatiquement à l'IA. Si vous lancez une action qui a besoin de l'IA, NexQ demande d'abord. Cela couvre les questions sur la réunion, son résumé, ses tâches, les suggestions de signets et de mémoire, la mise à jour de ses notes, ainsi que sa traduction ou la transcription de son enregistrement avec un service cloud. NexQ demande aussi avant de l'enregistrer dans un dossier de la bibliothèque que lisent vos conversations avec l'IA. Les conversations de l'espace de travail, les résumés automatiques, les suggestions de mémoire automatiques et les autres applications d'IA ne l'utilisent jamais. Vous pouvez toujours la rechercher sur ce PC.",
+    "aiPrivateFailed": "Impossible de modifier « Tenir à l'écart de l'IA » : {{error}}",
+    "aiPrivateLiveTip": "Vous pouvez tenir une réunion à l'écart de l'IA une fois qu'elle est terminée."
+  },
+  "tabs": {
+    "sections": "Sections de la réunion",
+    "transcript": "Transcription",
+    "summary": "Résumé",
+    "notes": "Notes",
+    "ask": "Demander",
+    "aiLog": "Journal IA",
+    "speakers": "Intervenants",
+    "actions": "Tâches",
+    "bookmarks": "Signets",
+    "aiActions": "Actions IA",
+    "ai": "IA",
+    "menu": {
+      "writingSummary": "Rédaction du résumé",
+      "regenerateSummary": "Régénérer le résumé",
+      "generateSummary": "Générer le résumé",
+      "findingActions": "Recherche des tâches",
+      "extractActions": "Extraire les tâches",
+      "findingBookmarks": "Recherche des signets",
+      "suggestBookmarks": "Suggérer des signets",
+      "help": {
+        "summary": "Rédige le résumé de cette réunion avec votre modèle d'IA. La transcription est envoyée à ce modèle.",
+        "actions": "Trouve les tâches de cette réunion avec votre modèle d'IA. La transcription est envoyée à ce modèle.",
+        "bookmarks": "Propose des signets pour les moments clés de cette réunion avec votre modèle d'IA. La transcription est envoyée à ce modèle."
+      }
+    }
+  },
+  "export": {
+    "button": "Exporter",
+    "meeting": "Exporter la réunion",
+    "options": "Options d'exportation",
+    "exportAs": "Exporter au format",
+    "formattedFor": "Mis en forme pour {{scenario}}",
+    "formats": {
+      "markdown": {
+        "label": "Markdown",
+        "description": "Transcription complète + résumé"
+      },
+      "srt": {
+        "label": "Sous-titres SRT",
+        "description": "Fichier de sous-titres horodatés"
+      },
+      "vtt": {
+        "label": "Sous-titres WebVTT",
+        "description": "Sous-titres horodatés pour les lecteurs web"
+      },
+      "json": {
+        "label": "JSON",
+        "description": "Export de données structurées"
+      }
+    },
+    "scenarioFormats": {
+      "studyNotes": "Notes d'étude",
+      "meetingMinutes": "Compte rendu de réunion"
+    }
+  },
+  "summary": {
+    "generating": "Génération du résumé…",
+    "cancel": "Annuler",
+    "regenerate": "Régénérer le résumé",
+    "aiGenerated": "Généré par l'IA",
+    "copy": "Copier",
+    "export": "Exporter",
+    "none": "Pas encore de résumé",
+    "noneHint": "NexQ rédige un résumé à partir de la transcription avec votre modèle d'IA",
+    "generate": "Générer le résumé",
+    "copied": "Copié dans le Presse-papiers",
+    "copyFailed": "Impossible de copier dans le Presse-papiers",
+    "summarize": "Résumer",
+    "tryAgain": "Réessayer",
+    "autoFailed": "Le résumé n'a pas pu être rédigé : {{reason}}"
+  },
+  "notes": {
+    "title": "Notes",
+    "copyAsMarkdown": "Copier au format Markdown",
+    "copied": "Notes copiées",
+    "saveAsFile": "Enregistrer dans un fichier",
+    "fileName": "Notes {{title}}",
+    "fileNameFallback": "réunion",
+    "markdownFilter": "Markdown",
+    "state": "État des notes",
+    "updating": "Mise à jour",
+    "update": "Mettre à jour les notes",
+    "keepGoing": "Continuer",
+    "notUpdated": "Non mises à jour",
+    "failed": "Cela n'a pas fonctionné",
+    "loading": "Chargement des notes",
+    "nothingTitle": "Rien à noter",
+    "noneTitle": "Aucune note pour cette réunion",
+    "noneBody": "Activez les notes en direct dans la fenêtre de la réunion : elles sont enregistrées ici, prêtes à être modifiées et exportées."
+  },
+  "ask": {
+    "placeholder": "Posez une question sur cette réunion…",
+    "label": "Poser une question sur cette réunion",
+    "stopAnswer": "Arrêter la réponse",
+    "stop": "Arrêter",
+    "send": "Envoyer la question",
+    "waitForTask": "Attendez la fin de la tâche IA en cours",
+    "hint": "Enter pour envoyer · Shift+Enter pour un saut de ligne",
+    "emptyTitle": "Posez n'importe quelle question sur cette réunion",
+    "emptyBody": "Les questions et les réponses sont enregistrées avec la réunion.",
+    "suggestions": {
+      "decided": "Qu'est-ce qui a été décidé ?",
+      "openQuestions": "Quelles sont les questions ouvertes ?",
+      "whoDoesWhat": "Qui a accepté de faire quoi ?"
+    },
+    "loading": "Chargement de la conversation…",
+    "loadError": "Impossible de charger les questions précédentes : {{error}}",
+    "loadingSources": "Chargement de vos sources…",
+    "thinking": "Réflexion…",
+    "stopped": "Arrêté · non enregistré",
+    "session": {
+      "starting": "Démarrage de la session…",
+      "ready": "Prêt",
+      "error": "Session indisponible"
+    }
+  },
+  "aiLog": {
+    "none": "Aucune interaction avec l'IA",
+    "askThisMeeting": "Interroger cette réunion"
+  },
+  "bookmarks": {
+    "none": "Aucun signet pour l'instant",
+    "noneHint": "Vous pouvez ajouter des signets depuis l'onglet Transcription",
+    "analyzing": "Analyse…",
+    "suggestAll": "Suggérer des signets",
+    "suggest": "Suggérer",
+    "count_one": "{{count}} signet",
+    "count_many": "{{count}} de signets",
+    "count_other": "{{count}} signets",
+    "aiSuggestions": "Suggestions de l'IA",
+    "acceptAll": "Tout accepter",
+    "accept": "Accepter la suggestion",
+    "dismiss": "Ignorer la suggestion",
+    "goTo": "Aller à ce moment de la transcription",
+    "notePlaceholder": "Ajouter une note…",
+    "clickToEdit": "Cliquez pour modifier la note",
+    "noNote": "Aucune note. Cliquez pour en ajouter",
+    "editNote": "Modifier la note",
+    "delete": "Supprimer le signet",
+    "updateFailed": "Échec de la mise à jour de la note du signet",
+    "deleteFailed": "Échec de la suppression du signet"
+  },
+  "actions": {
+    "doubleClickEdit": "Double-cliquez pour modifier",
+    "seek": "Aller à ce moment",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "saveEdit": "Enregistrer la modification",
+    "cancelEdit": "Annuler la modification",
+    "markIncomplete": "Marquer comme non terminée",
+    "markComplete": "Marquer comme terminée",
+    "saveFailed": "Échec de l'enregistrement de la modification",
+    "deleteFailed": "Échec de la suppression",
+    "reorderFailed": "Échec de la réorganisation",
+    "copiedToast": "Tâches copiées dans le Presse-papiers",
+    "exportHeading": "# Tâches : {{title}}",
+    "confirmReplace_one": "Cela remplacera {{count}} tâche existante. Continuer ?",
+    "confirmReplace_many": "Cela remplacera {{count}} de tâches existantes. Continuer ?",
+    "confirmReplace_other": "Cela remplacera {{count}} tâches existantes. Continuer ?",
+    "replaceTitle": "Remplacer les tâches ?",
+    "replaceConfirm": "Remplacer",
+    "analyzing": "Analyse de la transcription…",
+    "extractingHint": "Extraction des tâches, des attributions et des suivis",
+    "cancel": "Annuler",
+    "tryAgain": "Réessayer",
+    "completed": "{{done}} sur {{total}} terminées",
+    "copy": "Copier",
+    "copyTip": "Copier les tâches dans le Presse-papiers",
+    "reextract": "Réextraire",
+    "reextractTip": "Réextraire les tâches",
+    "emptyTitle": "Extraire les tâches",
+    "emptyBody": "L'IA analyse la transcription complète pour trouver les tâches, les attributions et les suivis",
+    "extractTip": {
+      "noTranscript": "Aucune transcription",
+      "configureLlm": "Configurer le LLM",
+      "waitForAi": "Attendre l'IA",
+      "ready": "Extraire les tâches"
+    }
+  },
+  "translations": {
+    "title": "Traductions",
+    "coverage": "{{done}} / {{total}}",
+    "inline": "Intégrée",
+    "hover": "Au survol",
+    "retranslate": "Traduire à nouveau {{n}} non concordantes",
+    "hide": "Masquer les traductions",
+    "show": "Afficher les traductions"
+  },
+  "help": {
+    "export": "Enregistrez cette réunion dans un fichier Markdown, de sous-titres ou JSON.",
+    "regenerateSummary": "Rédigez à nouveau le résumé à partir de la transcription. Il remplace celui que vous avez actuellement.",
+    "generateSummary": "Rédigez un résumé de cette réunion avec votre modèle d'IA.",
+    "aiActions": "Rédigez un résumé, trouvez les tâches ou suggérez des signets, le tout à partir de la transcription.",
+    "ask": "Envoyez votre question sur cette réunion à votre modèle d'IA. La réponse est enregistrée avec la réunion.",
+    "stop": "Arrêtez la réponse. Ce qui a déjà été écrit n'est pas enregistré.",
+    "bookmarkSuggest": "Demandez à votre modèle d'IA de repérer les moments à marquer. Vous choisissez ceux à conserver.",
+    "bookmarkAccept": "Ajoutez ce moment à vos signets.",
+    "bookmarkDismiss": "Retirez cette suggestion. Rien n'est ajouté.",
+    "bookmarkDelete": "Retirez ce signet. La ligne de transcription reste.",
+    "tryAgainSummary": "Rédigez à nouveau le résumé à partir de la transcription. Rien n'est relancé automatiquement."
+  },
+  "speakersTab": {
+    "saveName": "Enregistrer le nom",
+    "cancel": "Annuler",
+    "rename": "Renommer {{name}}",
+    "originally": "À l'origine {{id}}",
+    "talkTime": "{{time}} de temps de parole",
+    "segments_one": "{{formatted}} segment",
+    "segments_many": "{{formatted}} de segments",
+    "segments_other": "{{formatted}} segments",
+    "words_one": "{{formatted}} mot",
+    "words_many": "{{formatted}} de mots",
+    "words_other": "{{formatted}} mots",
+    "microphone": "Microphone",
+    "systemAudio": "Son de ce PC",
+    "emptyTitle": "Aucune donnée d'intervenant",
+    "emptyBody": "Les données des intervenants apparaissent après les réunions avec distinction des intervenants",
+    "header_one": "{{count}} intervenant",
+    "header_many": "{{count}} d'intervenants",
+    "header_other": "{{count}} intervenants"
+  }
+}

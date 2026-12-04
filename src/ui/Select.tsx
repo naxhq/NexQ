@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "../lib/utils";
+import { useT } from "../i18n";
 import { Portal, anchorOf, placeBox, useDismiss, useMeasured, type Anchor } from "./portal";
+import { TruncatedText } from "./TruncatedText";
 
 export interface SelectOption {
   value: string;
@@ -9,6 +11,8 @@ export interface SelectOption {
   /** A second, quieter line. */
   description?: string;
   disabled?: boolean;
+  /** A small picture before the label (an app's icon). Decorative: the label names the option. */
+  icon?: ReactNode;
 }
 
 export interface SelectProps {
@@ -24,6 +28,8 @@ export interface SelectProps {
   className?: string;
   /** Shown when the filter matches nothing. */
   emptyText?: string;
+  /** Id of a note that describes the control (for example why a choice is limited). */
+  describedBy?: string;
 }
 
 /**
@@ -36,12 +42,14 @@ export function Select({
   onChange,
   options,
   label,
-  placeholder = "Choose",
+  placeholder,
   filterable = false,
   disabled,
   className,
-  emptyText = "Nothing matches",
+  emptyText,
+  describedBy,
 }: SelectProps) {
+  const t = useT("app");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -161,6 +169,7 @@ export function Select({
         type="button"
         role="combobox"
         aria-label={label}
+        aria-describedby={describedBy}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
@@ -177,7 +186,10 @@ export function Select({
           className,
         )}
       >
-        <span className={cn("truncate", !selected && "text-muted-foreground")}>{selected?.label ?? placeholder}</span>
+        <span className="flex min-w-0 items-center gap-2">
+          {selected?.icon}
+          <TruncatedText text={selected?.label ?? placeholder ?? t("select.choose")} className={cn("", !selected &&"text-muted-foreground")} />
+        </span>
         <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
       </button>
       {open && (
@@ -196,7 +208,7 @@ export function Select({
                   focusRef.current = el;
                 }}
                 role="searchbox"
-                aria-label={`Filter ${label}`}
+                aria-label={t("select.filterLabel", { label })}
                 aria-controls={listId}
                 aria-activedescendant={activeId}
                 value={query}
@@ -205,7 +217,7 @@ export function Select({
                   setActive(0);
                 }}
                 onKeyDown={onKey}
-                placeholder="Filter"
+                placeholder={t("select.filter")}
                 className="ui-body mb-1 h-8 w-full rounded-lg border border-border bg-transparent px-2.5 outline-none ui-focus placeholder:text-muted-foreground"
               />
             )}
@@ -221,7 +233,7 @@ export function Select({
               onKeyDown={filterable ? undefined : onKey}
               className="max-h-64 overflow-y-auto outline-none ui-focus"
             >
-              {shown.length === 0 && <div className="ui-meta px-2.5 py-2 text-muted-foreground">{emptyText}</div>}
+              {shown.length === 0 && <div className="ui-meta px-2.5 py-2 text-muted-foreground">{emptyText ?? t("select.nothingMatches")}</div>}
               {shown.map((o, i) => (
                 <div
                   key={o.value}
@@ -241,8 +253,9 @@ export function Select({
                   <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center">
                     {o.value === value && <Check className="h-3.5 w-3.5" aria-hidden />}
                   </span>
+                  {o.icon && <span className="mt-0.5 flex shrink-0 items-center">{o.icon}</span>}
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate">{o.label}</span>
+                    <TruncatedText text={o.label} className="block" />
                     {o.description && <span className="ui-meta block text-muted-foreground">{o.description}</span>}
                   </span>
                 </div>

@@ -1,0 +1,336 @@
+{
+  "pane": {
+    "region": "Workspace chat",
+    "chatsLoadFailed": "Couldn't load the chats: {{error}}",
+    "chatOpenFailed": "Couldn't open this chat: {{error}}",
+    "tryAgain": "Try again"
+  },
+  "start": {
+    "decided": "What did we decide in \"{{title}}\"?",
+    "promised": "What have I promised {{name}}?",
+    "stillOpen": "What is still open on {{title}}?",
+    "summarize": "Summarize \"{{title}}\" in five lines.",
+    "lastAsked": "What did {{name}} last ask me for?",
+    "cameUp": "What came up in \"{{title}}\" that I haven't followed up?",
+    "workspaceFallback": "Workspace",
+    "tryAsking": "Try asking"
+  },
+  "announcer": {
+    "answering": "Answering",
+    "stopping": "Stopping",
+    "ready": "Answer ready.",
+    "readyWithTools_one": "Answer ready. It used {{count}} tool.",
+    "readyWithTools_other": "Answer ready. It used {{count}} tools.",
+    "toolNeedsAnswer": "A tool needs your answer: {{tool}} on {{server}}. Allow once or deny."
+  },
+  "notices": {
+    "label": "Notes about this answer"
+  },
+  "capabilities": {
+    "oneOff": "{{tool}} is off",
+    "manyOff": "{{count}} tools are off",
+    "listLabel": "Tools that are off"
+  },
+  "removedItem": "Removed item",
+  "depth": {
+    "label": {
+      "lean": "Lean",
+      "balanced": "Balanced",
+      "deep": "Deep"
+    },
+    "text": {
+      "lean": {
+        "withLimit": "Quick and cheap. Looks at up to {{n}} tokens of your material.",
+        "noLimit": "Quick and cheap. Looks at a small amount of your material."
+      },
+      "balanced": {
+        "withLimit": "For most questions. Up to {{n}} tokens, and it stops when nothing more is relevant.",
+        "noLimit": "For most questions. It stops when nothing more is relevant."
+      },
+      "deep": {
+        "withLimit": "Searches widely, up to {{n}} tokens. Slower, and it costs more.",
+        "noLimit": "Searches widely. Slower, and it costs more."
+      }
+    }
+  },
+  "citation": {
+    "at": "{{title}} at {{time}}",
+    "kind": {
+      "meeting": "Meeting",
+      "document": "Document",
+      "folder": "Folder file",
+      "talkingPoint": "Talking point"
+    }
+  },
+  "errors": {
+    "noDetails": "No details were given.",
+    "title": {
+      "auth": "The provider didn't accept your sign-in",
+      "model": "This model isn't available",
+      "limit": "The provider is limiting requests",
+      "window": "The question and its material don't fit this model",
+      "offline": "Couldn't reach the model",
+      "busy": "Another answer is still running",
+      "preempted": "A live answer took priority",
+      "other": "The answer failed"
+    }
+  },
+  "removed": {
+    "hiddenCharacters_one": "{{count}} hidden character",
+    "hiddenCharacters_other": "{{count}} hidden characters",
+    "sourceTags_one": "{{count}} source tag",
+    "sourceTags_other": "{{count}} source tags",
+    "htmlComments_one": "{{count}} HTML comment",
+    "htmlComments_other": "{{count}} HTML comments",
+    "htmlTags_one": "{{count}} HTML tag",
+    "htmlTags_other": "{{count}} HTML tags",
+    "linkReferenceLines_one": "{{count}} link reference line",
+    "linkReferenceLines_other": "{{count}} link reference lines",
+    "linkReferences_one": "{{count}} link reference",
+    "linkReferences_other": "{{count}} link references",
+    "imageAddress": "the image address {{address}}",
+    "linkAddress": "the link address {{address}}",
+    "moreAddresses_one": "{{count}} more address",
+    "moreAddresses_other": "{{count}} more addresses",
+    "afterCap": "everything after {{cap}} characters"
+  },
+  "transcript": {
+    "condensed": "Earlier messages condensed",
+    "hideOriginals": "Hide originals",
+    "showOriginals_one": "Show {{count}} original",
+    "showOriginals_other": "Show {{count}} originals",
+    "condensedNote": "The model reads a summary of them. Nothing was deleted.",
+    "region": "Conversation",
+    "keys": "Alt and the up or down arrow move between answers.",
+    "jumpLatest": "Jump to the latest"
+  },
+  "list": {
+    "separator": ", "
+  },
+  "options": {
+    "name": "Answer options",
+    "triggerLabel": "Answer options: {{summary}}",
+    "summary": "{{depth}}, {{scope}}",
+    "howMuch": "How much to look at"
+  },
+  "composer": {
+    "depth": "Depth",
+    "effort": "Effort",
+    "effortColon": "Effort:",
+    "model": "Model",
+    "defaultModel": "Default",
+    "estimate": "About {{used}} tokens of {{budget}}",
+    "estimating": "Estimating",
+    "noEstimate": "No estimate",
+    "stop": "Stop",
+    "stopping": "Stopping",
+    "ask": "Ask",
+    "label": "Ask about this workspace",
+    "placeholder": "Ask about your meetings, documents and notes",
+    "placeholderFollowUp": "Ask a follow-up",
+    "hint": "Enter sends. Shift and Enter adds a line.",
+    "meetingRunning": "A meeting is running. Answers here take turns, one at a time, so live answers stay fast.",
+    "waitingForOther": "Another answer is still being written. Yours can go once it ends.",
+    "noAskBeforeTool": "{{provider}} can't ask before it runs a tool yet. {{tools}}; it still reads folders and answers from your meetings.",
+    "passagesOnly": "{{provider}} can't open folders, use tools or ask for more. It answers from the passages found in your meetings and documents, searched with your question's words and related words.",
+    "askMore": "{{provider}} starts from a selection of your meetings and files and can ask for more while it answers: it can search, read whole transcripts and open files. It can't open folders or use tools (MCP servers).",
+    "smallWindow": "This model's window is small ({{window}} tokens), so answers see less of your material.",
+    "depthHint": "{{depth}}: {{text}}"
+  },
+  "approval": {
+    "needsAnswer": "Needs your answer",
+    "toolRequest": "Tool request",
+    "wantsToRun": "The model wants to run <b>{{tool}}</b> on <b>{{server}}</b>.",
+    "hideArguments": "Hide arguments",
+    "showArguments": "Show arguments",
+    "truncated": "Not everything is shown: these arguments were cut. Deny it unless you are sure.",
+    "redacted": "Secrets are hidden in these arguments, so this isn't exactly what runs.",
+    "exactArguments": "Exact arguments",
+    "allowOnce": "Allow once",
+    "deny": "Deny",
+    "secondsLeft_one": "{{count}} second left",
+    "secondsLeft_other": "{{count}} seconds left",
+    "sending": "Sending",
+    "deniedIn": "Denied automatically in {{seconds}} s",
+    "result": {
+      "allowed": "Allowed once.",
+      "denied": "Denied.",
+      "expired": "No answer in {{seconds}} seconds, so it was denied.",
+      "failed": "Your answer didn't arrive in time. The tool was denied.",
+      "sending": "Sending your answer."
+    },
+    "closed": {
+      "answered": "Answered somewhere else.",
+      "timed_out": "No answer in {{seconds}} seconds, so it was denied.",
+      "cancelled": "The answer was stopped, so this was not run.",
+      "other": "This request is closed."
+    }
+  },
+  "switcher": {
+    "newChat": "New chat",
+    "chatName": "chat name",
+    "chats": "Chats",
+    "chatsWithCount": "Chats ({{total}})",
+    "search": "Search chats",
+    "rename": "Rename {{title}}",
+    "delete": "Delete {{title}}",
+    "renameName": "Rename chat",
+    "deleteName": "Delete chat",
+    "writing": "Writing an answer",
+    "noMatch": "No chat matches.",
+    "none": "No chats yet.",
+    "deleteTitle": "Delete this chat?",
+    "deleteBody": "\"{{title}}\" and its answers are deleted. This can't be undone.",
+    "deleteConfirm": "Delete chat"
+  },
+  "dialog": {
+    "cancel": "Cancel"
+  },
+  "answer": {
+    "defaultTitle": "Chat answer",
+    "copyFailed": "Couldn't copy. Select the text and copy it instead.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "askAgain": "Ask again with another model",
+    "askAnother": "Ask another model",
+    "saveToLibrary": "Save to library",
+    "addToInstructions": "Add to instructions"
+  },
+  "save": {
+    "removedHidden_one": "Removed {{count}} hidden character. Read it again, then save.",
+    "removedHidden_other": "Removed {{count}} hidden characters. Read it again, then save.",
+    "removedHiddenAndCut_one": "Removed {{count}} hidden character and everything after {{cap}} characters. Read it again, then save.",
+    "removedHiddenAndCut_other": "Removed {{count}} hidden characters and everything after {{cap}} characters. Read it again, then save.",
+    "cutAt": "Cut at {{cap}} characters. Read it again, then save.",
+    "saved": "Saved to the library as a document.",
+    "title": "Save this answer to the library",
+    "description": "It becomes a document in this workspace, so later answers can use it. What you see below is what is saved, as it is: code, links and HTML are kept, and only hidden characters are removed.",
+    "saving": "Saving",
+    "save": "Save",
+    "documentName": "Document name",
+    "textToSave": "Text to save",
+    "length": "{{length}} characters."
+  },
+  "instructions": {
+    "removed": "Removed: {{what}}. Read it again, then add it.",
+    "extraSpaces": "extra spaces",
+    "undone": "Taken out of the instructions again.",
+    "title": "Add this to the instructions?",
+    "titleDone": "Added to the instructions",
+    "description": "These words become instructions the AI follows in every question of this workspace. Edit them, and keep only what you want it to obey.",
+    "undo": "Undo",
+    "done": "Done",
+    "adding": "Adding",
+    "textToAdd": "Text to add",
+    "length": "{{length}} of {{cap}} characters. Plain text only: links, images and HTML are not kept."
+  },
+  "turn": {
+    "openPersonalSources": "Open Personal Sources",
+    "sources_one": "{{count}} source",
+    "sources_other": "{{count}} sources",
+    "whatItLookedAt": "What it looked at",
+    "sourcesLabel": "Sources",
+    "whatItDid": "What it did",
+    "tokensIn": "{{amount}} in",
+    "tokensOut": "{{amount}} out",
+    "toolRequests": "Tool requests",
+    "didntFit_one": "{{count}} thing didn't fit.",
+    "didntFit_other": "{{count}} things didn't fit.",
+    "searchDeeper": "Search deeper",
+    "openProviderSettings": "Open provider settings",
+    "pickAnotherModel": "Pick another model",
+    "askAgain": "Ask again",
+    "dismiss": "Dismiss",
+    "status": {
+      "stopping": "Stopping",
+      "stopped": "Stopped. What was written is kept here, not saved.",
+      "writing": "Writing",
+      "reading_one": "Reading {{count}} item",
+      "reading_other": "Reading {{count}} items",
+      "starting": "Starting"
+    },
+    "removed": {
+      "deleted": "Something this answer used was deleted, so it was stopped.",
+      "moved": "Something this answer used was moved out of this workspace, so it was stopped.",
+      "gone": "Something this answer used is no longer available here, so it was stopped."
+    }
+  },
+  "steps": {
+    "title_one": "{{count}} step",
+    "title_other": "{{count}} steps",
+    "total": "{{amount}} tokens",
+    "tokens": "{{amount}} tokens",
+    "listLabel": "Steps of this answer",
+    "failed": "Didn't work",
+    "limit": "Limit reached",
+    "helpLabel": "the steps of this answer",
+    "help": "What this answer did on its own to look further: the searches it ran, the meetings and files it opened and the tools it called, with how much of the model's room each one used. A subscription agent reads your meetings and folders itself. An API or local model that can call tools asks NexQ for more. Other models get a package built by search, with extra search words.",
+    "results_one": "{{count}} result",
+    "results_other": "{{count}} results",
+    "meetings_one": "{{count}} meeting",
+    "meetings_other": "{{count}} meetings",
+    "words_one": "{{count}} word",
+    "words_other": "{{count}} words",
+    "search": "Searched for “{{target}}”",
+    "searchAny": "Searched your meetings and files",
+    "searching": "Searching for “{{target}}”",
+    "searchingAny": "Searching your meetings and files",
+    "list": "Listed the meetings",
+    "listFiltered": "Listed meetings matching “{{target}}”",
+    "listing": "Listing the meetings",
+    "listingFiltered": "Listing meetings matching “{{target}}”",
+    "transcript": "Read the transcript of {{target}}",
+    "transcriptAny": "Read a transcript",
+    "readingTranscript": "Reading the transcript of {{target}}",
+    "readingTranscriptAny": "Reading a transcript",
+    "summary": "Read the summary of {{target}}",
+    "summaryAny": "Read a summary",
+    "readingSummary": "Reading the summary of {{target}}",
+    "readingSummaryAny": "Reading a summary",
+    "extract": "Read the extract of {{target}}",
+    "readingExtract": "Reading the extract of {{target}}",
+    "file": "Opened {{target}}",
+    "fileAny": "Opened a file",
+    "opening": "Opening {{target}}",
+    "openingAny": "Opening a file",
+    "rewrite": "Added search words: {{target}}",
+    "rewriteAny": "Added search words",
+    "rewriting": "Thinking of search words: {{target}}",
+    "rewritingAny": "Thinking of search words",
+    "tool": "Called {{target}}",
+    "toolAny": "Called a tool",
+    "calling": "Calling {{target}}",
+    "callingAny": "Calling a tool"
+  },
+  "prose": {
+    "source": "Source {{tag}}",
+    "sourceWhere": "Source {{tag}}: {{where}}"
+  },
+  "help": {
+    "options": "Choose how much of your material answers look at, how hard the model thinks, and which meetings it may use.",
+    "stop": "Stops the answer being written. What was written stays here and is not saved.",
+    "ask": "Sends your question. The answer is written from the meetings, documents and notes in this workspace. Shift and Enter adds a line instead.",
+    "approvalAllow": "Lets the model run this tool one time. Check the arguments first: you are allowing exactly what is shown.",
+    "approvalDeny": "Refuses this request. The model carries on without running the tool.",
+    "chatList": "Opens the list of chats in this workspace, with search, rename and delete.",
+    "newChat": "Starts an empty chat in this workspace. Your other chats are kept.",
+    "renameChat": "Changes the name of this chat. Its answers stay as they are.",
+    "deleteChat": "Deletes this chat and its answers. You are asked to confirm first.",
+    "copy": "Copies the answer as plain text, without the source tags.",
+    "askAnother": "Asks the same question again with a model you pick. This answer stays where it is.",
+    "saveToLibrary": "Saves this answer as a document in the workspace, so later answers can use it. You can edit it before it is saved.",
+    "addToInstructions": "Adds this answer to the instructions the AI follows in every question of this workspace. You review the text first and can undo it."
+  },
+  "store": {
+    "startFailed": "Couldn't start a chat: {{error}}",
+    "renameFailed": "Couldn't rename the chat: {{error}}",
+    "deleteFailed": "Couldn't delete the chat: {{error}}",
+    "changeFailed": "Couldn't change the chat: {{error}}",
+    "settingNotSaved": "A setting didn't save, so the question wasn't sent. Check it and ask again.",
+    "stopFailed": "Couldn't stop the answer: {{error}}",
+    "itemFailed": "Couldn't change that item: {{error}}",
+    "meetingUseFailed": "Couldn't use that meeting: {{error}}",
+    "meetingLeaveOutFailed": "Couldn't leave out that meeting: {{error}}",
+    "toolNotRun": "{{server}}: {{tool}} was not run: {{reason}}"
+  }
+}

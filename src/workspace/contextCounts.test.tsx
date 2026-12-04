@@ -34,12 +34,12 @@ describe("one number for the context", () => {
   it("the rail draws the same report as the box over the composer, with the question being typed", async () => {
     mockBackend({ list_workspace_chats: [chat], preview_chat_context: report(1800) });
     render(<ContextMeter workspaceId="acme" />);
-    expect(await screen.findByText(/Using 1.8k of 60k tokens/)).toBeInTheDocument();
+    expect(await screen.findByText(/About 1.8k of 60k tokens [(]estimate[)]/)).toBeInTheDocument();
     // the person types a question: the open chat's estimate (what the composer shows) now holds the found passages
     act(() => {
       useWorkspaceChatStore.setState({ activeChat: { acme: "c1" }, sessions: { c1: { ...useWorkspaceChatStore.getState().sessions.c1, preview: report(5400) } as never } });
     });
-    expect(await screen.findByText(/Using 5.4k of 60k tokens/)).toBeInTheDocument();
-    expect(screen.getByText(/searched when you ask · 1.2M indexed/)).toBeInTheDocument();
+    expect(await screen.findByText(/About 5.4k of 60k tokens [(]estimate[)]/)).toBeInTheDocument();
+    expect(screen.getByText("1.2M indexed")).toBeInTheDocument();
   });
 });

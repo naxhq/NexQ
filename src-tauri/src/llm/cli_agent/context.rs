@@ -339,7 +339,7 @@ mod tests {
     fn delta_lines_render_continuation_and_correction_markers() {
         let mut cursor = DeltaCursor::default();
         let line = Seg { id: "them_1".into(), ..seg("Hi", "Them", 65_000) };
-        cursor.take_new(&[line.clone()]);
+        cursor.take_new(std::slice::from_ref(&line));
         let new = cursor.take_new(&[Seg { text: "Hi there".into(), ..line }]);
         assert_eq!(transcript_lines(&new, true), "[01:05] [them_1] Them: …there");
     }
@@ -396,11 +396,11 @@ mod tests {
     fn cursor_sends_only_the_new_words_of_a_grown_line_once() {
         let line = seg("We should ship", "Them", 10_000);
         let mut cursor = DeltaCursor::default();
-        assert_eq!(cursor.take_new(&[line.clone()]), vec![line.clone()]);
+        assert_eq!(cursor.take_new(std::slice::from_ref(&line)), vec![line.clone()]);
         // The STT merged the next final into the same line (same id).
         let grown = with_text(&line, "We should ship on Friday.");
-        assert_eq!(cursor.take_new(&[grown.clone()]), vec![with_text(&line, "…on Friday.")]);
-        assert!(cursor.take_new(&[grown.clone()]).is_empty(), "nothing resent when unchanged");
+        assert_eq!(cursor.take_new(std::slice::from_ref(&grown)), vec![with_text(&line, "…on Friday.")]);
+        assert!(cursor.take_new(std::slice::from_ref(&grown)).is_empty(), "nothing resent when unchanged");
         let grown2 = with_text(&line, "We should ship on Friday. Agreed?");
         assert_eq!(cursor.take_new(&[grown2]), vec![with_text(&line, "…Agreed?")]);
         assert_eq!(cursor.sent(), 1);
@@ -410,10 +410,10 @@ mod tests {
     fn cursor_sends_a_corrected_line_whole_once() {
         let line = seg("We should sip", "Them", 10_000);
         let mut cursor = DeltaCursor::default();
-        cursor.take_new(&[line.clone()]);
+        cursor.take_new(std::slice::from_ref(&line));
         let fixed = with_text(&line, "We should ship");
         assert_eq!(
-            cursor.take_new(&[fixed.clone()]),
+            cursor.take_new(std::slice::from_ref(&fixed)),
             vec![with_text(&line, "(corrected) We should ship")]
         );
         assert!(cursor.take_new(&[fixed]).is_empty());

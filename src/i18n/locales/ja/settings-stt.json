@@ -1,0 +1,451 @@
+{
+  "setup": {
+    "title": "設定が必要です。",
+    "body": "モデルをダウンロードするか、プロバイダーを選択してください。各側が実行できるようになるまで、会議は開始されません。",
+    "item": "{{side}}（{{provider}}）：{{issue}}",
+    "side": {
+      "you": "自分",
+      "them": "相手",
+      "room": "会場"
+    },
+    "reason": {
+      "model": "モデルが未ダウンロード",
+      "microphone_only": "マイクのみ聞き取ります",
+      "shared_microphone": "両側で1つのマイクエンジンを共有することはできません"
+    }
+  },
+  "provider": {
+    "title": "音声認識エンジン",
+    "description": "自分の声を聞き取るエンジンです。相手側のエンジンは、「音声とデバイス」で選びます。",
+    "groups": {
+      "device": {
+        "label": "このPC上",
+        "note": "無料 · ダウンロード後はオフライン",
+        "help": "これらのエンジンはこのPC上で動作するため、音声がPCの外に出ることはありません。モデルを1回ダウンロードすれば、インターネットなしで動作します。"
+      },
+      "builtin": {
+        "label": "内蔵",
+        "note": "無料 · キー不要 · 音声はオンラインへ",
+        "help": "システムに付属し、キーは不要ですが、マイクの音声をオンラインに送信します。相手側の音声は聞き取りません。"
+      },
+      "cloud": {
+        "label": "クラウド",
+        "note": "APIキーが必要",
+        "help": "音声を、運営する企業に送信し、APIキーが必要です。通常は最も高精度で、その企業から課金されます。"
+      }
+    },
+    "badge": {
+      "ready": "準備完了",
+      "noKey": "キーなし",
+      "noModel": "モデルなし",
+      "notTested": "未テスト"
+    },
+    "web_speech": {
+      "description": "ブラウザーの音声認識、自分のマイクのみ",
+      "help": "ブラウザーエンジンに組み込まれた音声認識を、自分のマイク専用で使用します。無料で設定は不要ですが、音声はオンラインに送られます。"
+    },
+    "windows_native": {
+      "description": "Microsoftのオンライン音声認識、自分のマイクのみ",
+      "help": "Windowsの音声認識を、自分のマイク専用で使用します。無料でキーは不要ですが、音声はオンラインに送られます。"
+    },
+    "sherpa_onnx": {
+      "description": "ローカルのストリーミング、オフライン、無料",
+      "help": "このPC上で動作する小さなストリーミングモデルなので、音声はここに留まります。高速で無料ですが、先にモデルをダウンロードする必要があります。"
+    },
+    "ort_streaming": {
+      "description": "ローカルのストリーミング、オフライン、無料",
+      "help": "ONNX Runtimeを通じて、このPC上で動作するストリーミングモデルです。モデルをダウンロードすれば、無料でオフラインで使えます。"
+    },
+    "whisper_cpp": {
+      "description": "ほとんどのPCでは遅れが出ることがあります。ライブにはParakeetのほうが高速です。",
+      "help": "このPC上で動作する、OpenAIのWhisperモデルです。高精度ですが、大きいモデルは、ほとんどのPCでライブの会議に遅れることがあります。"
+    },
+    "parakeet_tdt": {
+      "description": "最高の精度、オフライン、多言語",
+      "help": "このPC上で動作する、NVIDIAのParakeetモデルです。オンデバイスで最も高精度かつ高速で、ダウンロードが必要です。"
+    },
+    "deepgram": {
+      "description": "リアルタイムのストリーミング、最高品質",
+      "help": "音声をDeepgramにストリーミングし、話すのに合わせて単語を受け取ります。この中では最高のライブ品質ですが、APIキーが必要で、分単位で課金されます。"
+    },
+    "whisper_api": {
+      "description": "OpenAI、または自分の互換サーバー",
+      "help": "音声を短い単位で、OpenAI、または同じ方式で動作する自分のサーバーに送信します。OpenAIにはキーが必要で、自分のサーバーでは不要な場合もあります。"
+    },
+    "azure_speech": {
+      "description": "Azure Cognitive Services",
+      "help": "MicrosoftのAzure Speechサービスです。キーと、Speechリソースのリージョンが必要です。"
+    },
+    "azure_mai_streaming": {
+      "description": "MAI-Transcribe-2-Streaming · パブリックプレビュー",
+      "help": "MicrosoftのMAI-Transcribe-2ストリーミングモデル（パブリックプレビュー）です。Speechリソースのキーとリージョンが必要で、話者を区別できません。"
+    },
+    "groq_whisper": {
+      "description": "超高速のWhisper推論",
+      "help": "Groqの高速サーバー上のWhisperで、短いバッチで送信されます。安価で高精度ですが、単語の表示が数秒遅れます。"
+    },
+    "cartesia": {
+      "description": "ターン検出つきのInk-2ストリーミング",
+      "help": "話者が話し終えたことも検知する、CartesiaのInk-2ストリーミングモデルです。キーが必要で、英語、フランス語、ヒンディー語、日本語、スペイン語に対応します。"
+    },
+    "gigaam": {
+      "description": "ロシア語と英語、ライブ、オフライン",
+      "help": "ロシア語と英語に対応したストリーミングモデルで、このPC上で動作するため、音声はここに留まり、話している間に文字が表示されます。無料ですが、先にモデルをダウンロードする必要があります（約250 MB）。"
+    }
+  },
+  "models": {
+    "title": "{{provider}}のモデル",
+    "description": "モデルをダウンロードしてから、「有効にする」をクリックすると、このプロバイダーが有効になります。"
+  },
+  "whisperApi": {
+    "title": "サーバー",
+    "endpoint": {
+      "label": "エンドポイント",
+      "description": "OpenAI互換の任意の文字起こしサーバー（たとえば、ローカルのfaster-whisperサーバー）です。OpenAIを使う場合は空のままにします。",
+      "help": "音声の送信先です。OpenAIを使う場合は空のままにします。自分のネットワーク上のサーバーなら、音声はインターネットに出ません。",
+      "default": "https://api.openai.com/v1",
+      "placeholder": "https://api.openai.com/v1"
+    },
+    "model": {
+      "label": "モデル",
+      "description": "サーバーが想定するモデル名です。空のままにすると、whisper-1になります。",
+      "help": "サーバーに使わせるモデルです。サーバーごとに異なるため、サーバーが一覧表示する名前を使ってください。OpenAIではwhisper-1です。",
+      "default": "whisper-1",
+      "placeholder": "whisper-1"
+    },
+    "endpointError": "エンドポイントは、http://またはhttps://で始まる必要があります（例：http://127.0.0.1:8000/v1）",
+    "needKey": "OpenAIのAPIキーを入力するか、自分のサーバーのエンドポイントを設定してください。",
+    "insecure": "このエンドポイントは、別のマシンでhttp://を使用しているため、キーが暗号化されずに送信されます。"
+  },
+  "apiKey": {
+    "label": "APIキー",
+    "labelOptional": "このサーバー用のAPIキー（省略可）",
+    "help": "このプロバイダー用のキーです。このPCのWindowsの資格情報マネージャーに保存され、「保存してテスト」で、保存の前に確認されます。",
+    "helpOptional": "サーバーが要求する場合にのみ必要です。このPCのWindowsの資格情報マネージャーに保存されます。",
+    "default": "未設定",
+    "show": "APIキーを表示",
+    "hide": "APIキーを非表示",
+    "showHelp": "入力中のキーを表示または非表示にします。",
+    "saveTest": "保存してテスト",
+    "saveTestHelp": "プロバイダーでキーを確認し、確認に合格した場合のみ保存します。",
+    "clear": "クリア",
+    "clearHelp": "保存されているキーをこのPCから削除します。",
+    "placeholder": {
+      "loading": "保存された認証情報を確認しています…",
+      "mai": "更新したリージョンをテストするため、APIキーを再入力してください",
+      "stored": "キーは保存済みです。置き換えるには入力してください",
+      "optional": "ローカルサーバーでは省略可",
+      "enter": "{{provider}}のAPIキーを入力"
+    },
+    "status": {
+      "loading": "保存された認証情報を確認しています…",
+      "testing": "接続をテストしています…",
+      "maiStored": "APIキーを設定し、安全に保存しました",
+      "storedUntested": "APIキーを安全に保存しました",
+      "verified": "APIキーを確認し、安全に保存しました",
+      "maiReenter": "更新したリージョンをテストするため、保存済みのAPIキーを再入力してください。テストに成功するまでは、既存の認証情報が引き続き使われます。",
+      "enterThenTest": "キーを入力して、「保存してテスト」をクリックしてください",
+      "testEndpoint": "「保存してテスト」をクリックして、エンドポイントを確認してください"
+    },
+    "messages": {
+      "keptCreds": "接続に失敗しました。既存の認証情報は保持されました",
+      "notSavedCreds": "接続に失敗しました。認証情報は保存されませんでした",
+      "success": "接続に成功しました。プロバイダーの準備ができました",
+      "keyNotSaved": "接続に失敗しました。キーは保存されませんでした",
+      "testFailed": "テストに失敗しました：{{error}}",
+      "successDot": "接続に成功しました。プロバイダーの準備ができました。",
+      "connectionFailed": "接続に失敗しました",
+      "chooseRegion": "テストの前に、Speechリソースのリージョンを選択してください。"
+    }
+  },
+  "region": {
+    "labelMai": "Speechリソースのリージョン",
+    "labelAzure": "Azureのリージョン",
+    "helpMai": "Speechリソースを作成したAzureのリージョンです。リージョンが違うと、接続テストが失敗します。",
+    "helpAzure": "SpeechリソースのAzureリージョンで、eastusやwesteuropeなどです。リージョンが違うと、接続が失敗します。",
+    "defaultMai": "スウェーデン中部（swedencentral）",
+    "defaultAzure": "eastus",
+    "descriptionMai": "Speechリソースを作成したリージョンを選びます。APIキーとリージョンは、接続テストに成功した後にのみ保存されます。",
+    "descriptionAzure": "Speech ServicesリソースのAzureリージョン（例：eastus、westeurope、southeastasia）",
+    "placeholder": "eastus",
+    "option": "{{label}}（{{value}}）",
+    "swedencentral": "スウェーデン中部",
+    "centralus": "米国中部",
+    "eastus2": "米国東部2",
+    "southeastasia": "東南アジア"
+  },
+  "mai": {
+    "title": "Azure MAI Streaming",
+    "preview": "パブリックプレビュー",
+    "model": "モデル",
+    "resource": "必要なリソース",
+    "resourceValue": "Speechリソース",
+    "note": "自動検出では、Microsoftの既定の多言語モードを使用します。明示的に指定するには、下で特定の言語を選択してください。話者分離には対応していません。",
+    "guide": {
+      "label": "セットアップガイド",
+      "description": "Speechリソースを作成するための、Microsoftの手順です。",
+      "help": "このモデルに関するMicrosoftのガイドを、ブラウザーで開きます。",
+      "open": "Microsoftの公式ガイド"
+    }
+  },
+  "language": {
+    "label": "文字起こしの言語",
+    "help": "話される言語です。「音声とデバイス」で側ごとに言語を指定しない限り、両側がこの言語を使います。自動検出に対応しているエンジンは一部のみです。",
+    "ownNote": "{{side}}: {{language}}（「音声とデバイス」で設定）。",
+    "themSet": "相手（「音声とデバイス」で設定）",
+    "roomSet": "会場（「音声とデバイス」で設定）",
+    "autoMai": "MAI-Transcribe-2-Streamingは、既定で、多言語モードと自動言語検出を使用します。",
+    "autoNova3": "Nova-3は、同じ文の中の複数の言語を文字起こしできます。",
+    "autoOther": "文の途中で言語が切り替わる音声には、Deepgram Nova-3を使用してください。",
+    "cartesia": "Cartesiaは、英語、フランス語、ヒンディー語、日本語、スペイン語を自動で検出します。"
+  },
+  "connection": {
+    "title": "接続",
+    "label": "接続をテスト",
+    "description": "このエンジンが聞き取る準備ができているかを確認します。",
+    "help": "エンジンを開始できるか、ローカルのエンジンではモデルがダウンロードされているかを確認します。設定は変更されません。",
+    "button": "接続をテスト",
+    "testing": "テストしています…",
+    "noModel": "モデルがダウンロードされていません。先に下でモデルをダウンロードしてください。",
+    "readyModels_other": "準備完了。利用可能なモデル：{{count}}個",
+    "ready": "準備完了",
+    "failed": "接続に失敗しました"
+  },
+  "pause": {
+    "label": "改行までの無音時間",
+    "description": "単語が聞こえない状態がこの時間続くと、新しい文字起こしの行を開始します。すべてのSTTプロバイダーに適用されます。",
+    "help": "値が小さいと、短い行が増え、大きいと、長い段落になります。すべてのエンジンで共通です。",
+    "default": "3.0秒",
+    "short": "0.5秒（行が増える）",
+    "long": "5.0秒（段落が長くなる）",
+    "seconds": "{{value}}秒"
+  },
+  "dualPass": {
+    "title": "文字起こしの調整",
+    "description": "2パス方式：高速パスで単語をすぐに表示し、その後に補正パスで精度を高めます。変更はすぐに反映されます。",
+    "fast": {
+      "label": "高速パスの間隔",
+      "description": "短いほど単語は速く表示されますが、精度が下がります",
+      "help": "高速パスが新しい単語を表示する頻度です。短いと単語が早く表示されますが、補正パスで確定するまでは精度が低くなります。",
+      "default": "1.0秒"
+    },
+    "correction": {
+      "label": "補正の間隔",
+      "description": "長いほど、補正のコンテキストが増えます",
+      "help": "補正パスが一度に確認する音声の量です。長いとコンテキストが増えてテキストが良くなりますが、修正が届くのが遅くなります。",
+      "default": "3.0秒"
+    },
+    "pause": {
+      "label": "改行までの間",
+      "description": "新しい文字起こしの行を始める前の無音の長さ",
+      "help": "次の単語で新しい行を始めるまでに、人が黙っている必要がある時間です。Whisper.cppのみに適用されます。",
+      "default": "1.5秒"
+    },
+    "seconds": "{{value}}秒"
+  },
+  "deepgram": {
+    "title": "Deepgramの設定",
+    "custom": "カスタム",
+    "perMin": "${{price}}/分",
+    "preset": {
+      "label": "プリセット",
+      "help": "下の設定を組み合わせた、既製のセットを適用します。その後に設定を変更すると、「カスタム」と表示されます。",
+      "default": "既定",
+      "custom": "下の設定を、自分で組み合わせたものです。"
+    },
+    "model": {
+      "label": "モデル",
+      "help": "自分の音声を文字起こしするDeepgramのモデルです。新しいモデルほど高精度で、やや高価なものもあります。Fluxモデルは、話者が話し終えたことも検知します。",
+      "default": "Nova 3",
+      "option": "{{description}} · {{price}}",
+      "desc": {
+        "nova-3": "最高の精度、最新モデル",
+        "flux-general-en": "話者が話し終えたことを認識するため、自動回答がすぐに返信します（英語）",
+        "flux-general-multi": "10言語でのターン検出",
+        "nova-2": "高い精度で、広く使われています",
+        "nova": "前の世代",
+        "enhanced": "高精度で、堅実です",
+        "base": "最速で、最も経済的です",
+        "whisper-large": "OpenAI Whisper large",
+        "whisper-medium": "OpenAI Whisper medium",
+        "whisper-small": "OpenAI Whisper small",
+        "whisper-tiny": "最小で最速のWhisper",
+        "whisper-base": "OpenAI Whisper base"
+      }
+    },
+    "flux": {
+      "main": "Fluxは、各話者が話し終えたことをNexQに伝えるため、自動回答は、1.5秒待たずにすぐに返信し、終わりそうな時点で開始することもできます。",
+      "caveat": "話者は区別されません。NexQは無音もストリーミングするため、無音の時間もDeepgramの使用量に数えられます。ミュートした時間は数えられません。ミュートでストリームが閉じられます。"
+    },
+    "smartFormat": {
+      "label": "スマートフォーマット",
+      "description": "日付、時刻、数字を整形し、段落の区切りを追加します",
+      "help": "文字起こしを整えます。日付、時刻、数字、段落が対象です。読みやすくなりますが、少し遅延が増えることがあります。",
+      "default": "オフ"
+    },
+    "interim": {
+      "label": "暫定結果",
+      "description": "話している間に、部分的な文字起こしを表示します（遅延が少なく感じられます）",
+      "help": "誰かが話している途中の単語を表示し、その後に確定します。オフにすると、確定した文だけが表示されます。",
+      "default": "オン"
+    },
+    "punctuate": {
+      "label": "句読点",
+      "description": "文字起こしに、句読点と大文字を追加します",
+      "help": "句読点と大文字を追加します。オフにすると、単語のみになり、表示が少し速くなります。",
+      "default": "オン"
+    },
+    "vad": {
+      "label": "VADイベント",
+      "description": "音声の開始と終了のイベントを送信します（エンドポイント検出が向上）",
+      "help": "音声の開始と終了を、DeepgramがNexQに伝えるようにします。フレーズの終わりを見つけやすくなります。",
+      "default": "オン"
+    },
+    "endpointing": {
+      "label": "エンドポイント検出",
+      "description": "どれだけの間があるとフレーズが終わるか",
+      "help": "Deepgramが、単語を完結したフレーズとして扱うまでに待つ無音の長さです。短いと返信が早くなりますが、考えの途中で遮ることがあります。",
+      "default": "オン、300ms",
+      "off": "無効（サーバーの既定のエンドポイント検出を使用）",
+      "threshold": {
+        "label": "無音のしきい値",
+        "description": "この長さの無音が検出されると、文字起こしを返します。10～999msで最良の結果が得られます。",
+        "help": "フレーズを終わらせる間の長さです。短いと速くなりますが、文が分割されることがあります。長いと待つ時間が増え、文が1つにまとまります。",
+        "default": "300ms",
+        "fast": "10ms（高速）",
+        "slow": "2000ms（低速）",
+        "ms": "{{value}}ms"
+      }
+    },
+    "advanced": {
+      "show": "詳細設定",
+      "help": "あまり必要のないDeepgramのオプションを表示または非表示にします。"
+    },
+    "numerals": {
+      "label": "数字表記",
+      "description": "話された数字を算用数字に変換します（「nine hundred」→「900」）",
+      "help": "話された数字を算用数字で書き、「nine hundred」が900になります。数値や日付に向いており、「one」のような日常の言葉では不自然になります。",
+      "default": "オフ"
+    },
+    "profanity": {
+      "label": "不適切な語のフィルター",
+      "description": "文字起こしから不適切な語を取り除きます",
+      "help": "文字起こしの不適切な語を伏せ字にします。テキストを共有したり他の人に見せたりする場合に、オンにしてください。",
+      "default": "オフ"
+    },
+    "dictation": {
+      "label": "ディクテーション",
+      "description": "音声での句読点のコマンドを整形します（「period」→「.」）",
+      "help": "「comma」のような音声での句読点を、記号そのものに変換します。その方法で口述しない限り、オフのままにしてください。",
+      "default": "オフ"
+    },
+    "presets": {
+      "default": {
+        "label": "既定",
+        "description": "ほとんどの会議向けの、バランスの取れた設定"
+      },
+      "low_latency": {
+        "label": "低遅延",
+        "description": "最速の応答で、後処理は最小限"
+      },
+      "high_accuracy": {
+        "label": "高精度",
+        "description": "最高の文字起こし品質で、スマートフォーマットを使用"
+      },
+      "meeting_mode": {
+        "label": "会議",
+        "description": "話者検出、整形された出力"
+      },
+      "economy": {
+        "label": "エコノミー",
+        "description": "Nova 2モデル、低コスト"
+      }
+    }
+  },
+  "groq": {
+    "title": "Groq Whisperの設定",
+    "custom": "カスタム",
+    "preset": {
+      "label": "プリセット",
+      "help": "下の設定を組み合わせた、既製のセットを適用します。その後に設定を変更すると、「カスタム」と表示されます。",
+      "default": "既定",
+      "custom": "下の設定を、自分で組み合わせたものです。"
+    },
+    "model": {
+      "label": "モデル",
+      "help": "GroqがどのWhisperモデルを実行するかです。Large v3が最も高精度で、Turboは精度がわずかに下がりますが、高速で安価です。",
+      "default": "Whisper Large v3 Turbo",
+      "whisper-large-v3": {
+        "label": "Whisper Large v3",
+        "description": "最高の精度、99以上の言語"
+      },
+      "whisper-large-v3-turbo": {
+        "label": "Whisper Large v3 Turbo",
+        "description": "高速で安価、最高のコストパフォーマンス"
+      },
+      "cost": "{{description}} · ${{cost}}/時間 · リアルタイム比{{speed}}"
+    },
+    "batch": {
+      "label": "バッチの長さ",
+      "description": "各リクエストの前に{{secs}}秒分の音声を集めるため、合計で約{{min}}～{{max}}秒の遅延が生じます。課金の最小単位は10秒です。",
+      "help": "1回にGroqに送る音声の量です。短いと単語が早く表示されますが、Whisperが使えるコンテキストが減ります。長いと遅くなりますが、精度が上がります。",
+      "default": "5.0秒",
+      "fast": "2秒（高速、コンテキストは少ない）",
+      "slow": "15秒（低速、コンテキストは多い）",
+      "seconds": "{{value}}秒"
+    },
+    "advanced": {
+      "show": "詳細設定",
+      "help": "あまり必要のないGroqのオプションを表示または非表示にします。"
+    },
+    "temperature": {
+      "label": "温度",
+      "description": "値が低いほど、結果が安定します。文字起こしには0を推奨します。",
+      "help": "Whisperが推測をどれだけ変えてよいかです。0が最も安定していて、文字起こしに最適です。値が高いと、単語を作り出すことがあります。",
+      "default": "0",
+      "low": "0（決定論的）",
+      "high": "1（創造的）"
+    },
+    "format": {
+      "label": "応答の形式",
+      "help": "Groqが返す内容です。「Verbose JSON」はタイムスタンプと信頼度の詳細を追加し、「テキスト」は単語のみです。",
+      "default": "JSON",
+      "json": "JSON",
+      "verbose_json": "Verbose JSON",
+      "text": "テキスト",
+      "descriptionVerbose": "セグメントと単語のタイムスタンプ、信頼度スコア、無音確率を含みます",
+      "descriptionText": "プレーンテキストのみで、メタデータはありません",
+      "descriptionJson": "textフィールドを持つ標準のJSONです"
+    },
+    "segment": {
+      "label": "セグメントのタイムスタンプ",
+      "description": "各セグメントの開始時刻と終了時刻を含めます",
+      "help": "各発話区間の開始時刻と終了時刻を追加します。リクエストごとに、少し多くのデータが返されます。",
+      "default": "オフ"
+    },
+    "word": {
+      "label": "単語のタイムスタンプ",
+      "description": "各単語の開始時刻と終了時刻を含めます",
+      "help": "すべての単語の開始時刻と終了時刻を追加します。最も細かいタイミングが得られ、返されるデータも最も多くなります。",
+      "default": "オフ"
+    },
+    "presets": {
+      "default": {
+        "label": "既定",
+        "description": "バランス型：高速モデル、5秒のバッチ"
+      },
+      "low_latency": {
+        "label": "低遅延",
+        "description": "3秒の短いバッチで、すばやくフィードバック"
+      },
+      "high_accuracy": {
+        "label": "高精度",
+        "description": "最高のモデルで、8秒の長いバッチでコンテキストを確保"
+      },
+      "verbose": {
+        "label": "詳細",
+        "description": "単語のタイムスタンプとセグメントのデータ"
+      }
+    }
+  }
+}

@@ -3,7 +3,8 @@ import { Cloud, Lock } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { hintClass } from "../../workspace/styles";
 import type { ImportProviderOption } from "../../lib/types";
-import { optionKey } from "./importForm";
+import { optionKey, providerDetail, providerReason } from "./importForm";
+import { useT } from "../../i18n";
 
 const MOVE_KEYS = ["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft", "Home", "End"];
 
@@ -13,6 +14,7 @@ const MOVE_KEYS = ["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft", "Home", "E
  * focus together, and what is not available is skipped.
  */
 export function ProviderRadioGroup({ name, options, value, onChange }: { name: string; options: ImportProviderOption[]; value: string | null; onChange: (key: string) => void }) {
+  const t = useT("launcher");
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
   const usableKeys = options.filter((o) => o.available).map(optionKey);
   const tabStop = value && usableKeys.includes(value) ? value : (usableKeys[0] ?? null);
@@ -61,14 +63,14 @@ export function ProviderRadioGroup({ name, options, value, onChange }: { name: s
             <span className="min-w-0 flex-1">
               <span className="ui-section block text-foreground">
                 {o.label}
-                {o.is_default && <span className="ui-meta ml-2 font-normal text-muted-foreground">Suggested</span>}
+                {o.is_default && <span className="ui-meta ml-2 font-normal text-muted-foreground">{t("import.provider.suggested")}</span>}
               </span>
-              <span className={cn(hintClass, "block")}>{o.available ? o.detail : o.unavailable_reason}</span>
+              <span className={cn(hintClass, "block")}>{o.available ? providerDetail(o) : providerReason(o)}</span>
             </span>
           </button>
         );
       })}
-      {options.length === 0 && <p className={hintClass}>Looking for what can transcribe a recording</p>}
+      {options.length === 0 && <p className={hintClass}>{t("import.provider.looking")}</p>}
     </div>
   );
 }

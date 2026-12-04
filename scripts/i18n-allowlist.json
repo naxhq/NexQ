@@ -1,0 +1,315 @@
+{
+  "words": [
+    "Azure MAI Streaming",
+    "Azure MAI Transcribe",
+    "Distil Large v3",
+    "Parakeet CTC 110M",
+    "Claude Code",
+    "Web Speech",
+    "Windows Speech",
+    "NexQ",
+    "Deepgram",
+    "Groq",
+    "OpenAI",
+    "Anthropic",
+    "Claude",
+    "Gemini",
+    "Ollama",
+    "LM Studio",
+    "OpenRouter",
+    "Whisper",
+    "Parakeet",
+    "Azure",
+    "Google",
+    "Microsoft",
+    "Cartesia",
+    "AssemblyAI",
+    "Speechmatics",
+    "Soniox",
+    "Windows",
+    "GitHub",
+    "Discord",
+    "Zoom",
+    "Teams",
+    "Slack",
+    "Cursor",
+    "Codex",
+    "OpenCode",
+    "Antigravity",
+    "LibriSpeech",
+    "FLEURS",
+    "Nova",
+    "Flux",
+    "CAM++",
+    "VoxCeleb",
+    "ONNX",
+    "WASAPI",
+    "SQLite",
+    "Markdown",
+    "MCP",
+    "ICS",
+    "STT",
+    "LLM",
+    "RAG",
+    "API",
+    "URL",
+    "PDF",
+    "DOCX",
+    "TXT",
+    "MD",
+    "WAV",
+    "MP3",
+    "JSON",
+    "CSV",
+    "CPU",
+    "GPU",
+    "RAM",
+    "WER",
+    "CER",
+    "RTF",
+    "VAD",
+    "int8",
+    "Ctrl",
+    "Esc",
+    "MAI"
+  ],
+  "patterns": [
+    "^[\\w-]*[._:/\\\\][\\w./:\\\\-]*$",
+    "^min\\(.*\\)$",
+    "^Ctrl\\+Shift\\+L$",
+    "^auto \\d+(\\.\\d+)?rem$",
+    "^items\\.push\\($",
+    "^const onKeyDown = \\(e: KeyboardEvent$",
+    "^interface \\w+",
+    "^if \\(.*\\)$",
+    "^CmdOrCtrl(?:\\+[A-Za-z]+)+$"
+  ],
+  "files": [
+    {
+      "path": "talking-points/follow/__eval__/",
+      "reason": "The evaluation harness for the follow-along feature: sample transcripts and prompts, run from the command line, never shown in the app."
+    },
+    {
+      "path": "demo/",
+      "reason": "Demo mode (Ctrl+Shift+D) plays scripted English sample meetings for presentations and screenshots. Its picker, badge and sample text stay English on purpose (owner decision for 3.4.0)."
+    }
+  ],
+  "logic": [
+    {
+      "file": "lib/cliAgents.ts",
+      "match": "Uses a key from this PC",
+      "reason": "The backend sends this as the model description and the app compares against it to group OpenCode models; it is not shown as is."
+    },
+    {
+      "file": "lib/version.ts",
+      "match": "Vahid Alizadeh",
+      "reason": "The author's name, not translated."
+    },
+    {
+      "file": "overlay/sendAsk.ts",
+      "match": "The attached image is the task",
+      "reason": "A question sent to the LLM when the image has no typed text; prompts stay English."
+    },
+    {
+      "file": "talking-points/noteTitle.ts",
+      "kind": "constant",
+      "match": "Untitled note",
+      "reason": "Stored as the title of a new note and compared with stored titles, so it must stay the same text. noteDisplayTitle shows it translated while it is still the title."
+    },
+    {
+      "file": "lib/promptTemplates.ts",
+      "kind": "prose",
+      "reason": "The default prompts sent to the LLM; prompts stay English."
+    },
+    {
+      "file": "stores/aiActionsStore.ts",
+      "kind": "prose",
+      "reason": "The default prompts sent to the LLM; prompts stay English."
+    },
+    {
+      "file": "settings/PromptPreviewDialog.tsx",
+      "kind": "prose",
+      "reason": "Previews the prompt text that is sent to the LLM, which stays English."
+    },
+    {
+      "file": "settings/ScenarioSettings.tsx",
+      "kind": "prose",
+      "match": "meeting",
+      "reason": "Example prompt text in a prompt box; prompts stay English."
+    },
+    {
+      "file": "dev/",
+      "kind": "prose",
+      "reason": "Sample data for the layout sweep, a development tool that ships no UI text."
+    },
+    {
+      "file": "live-notes/fixtures.ts",
+      "kind": "prose",
+      "reason": "Sample documents for tests and the layout sweep."
+    },
+    {
+      "file": "components/icons/ProviderLogos.tsx",
+      "kind": "prose",
+      "reason": "SVG path data, not text."
+    },
+    {
+      "file": "hooks/useActionItemsExtraction.ts",
+      "kind": "prose",
+      "reason": "Prompt text sent to the LLM and parser errors the code matches on; not shown."
+    },
+    {
+      "file": "hooks/useBookmarkSuggestions.ts",
+      "kind": "prose",
+      "reason": "Prompt text sent to the LLM and parser errors the code matches on ('No JSON array found'); not shown."
+    },
+    {
+      "file": "lib/azureMaiSdk.ts",
+      "kind": "prose",
+      "match": "Invalid PCM frame",
+      "reason": "An internal error for a corrupt audio frame, caught and logged; it is never shown."
+    },
+    {
+      "file": "lib/changelog.ts",
+      "kind": "prose",
+      "match": "Changelog request failed",
+      "reason": "Thrown on a failed download and only logged (UpdateDialog shows its own failed state)."
+    },
+    {
+      "file": "lib/scenarios.ts",
+      "kind": "prose",
+      "reason": "The built-in scenario prompts (system, summary, question detection) are sent to the LLM; prompts stay English. The scenario names and descriptions are in the catalog."
+    },
+    {
+      "file": "meeting-prompt/MeetingPrompt.tsx",
+      "kind": "prose",
+      "match": "Weekly design sync",
+      "reason": "Sample meeting title for the dev-only preview (port 5173 with ?demo), never shipped UI."
+    },
+    {
+      "file": "settings/presets.ts",
+      "kind": "prose",
+      "match": "Local Only (Parakeet)",
+      "reason": "The saved id of a preset (`preset_name`), kept so a saved choice still matches. Its shown name is in the audio catalog."
+    },
+    {
+      "file": "settings/ScenarioSettings.tsx",
+      "kind": "prose",
+      "match": "Detect questions from participants",
+      "reason": "The starter question-detection prompt of a new custom scenario, sent to the LLM; prompts stay English."
+    },
+    {
+      "file": "stores/configStore.ts",
+      "kind": "prose",
+      "match": "Model activated",
+      "reason": "A line for the developer log (Ctrl+Shift+L), not shown in the app."
+    },
+    {
+      "file": "stores/configStore.ts",
+      "kind": "prose",
+      "match": "Model change propagated",
+      "reason": "A line for the developer log (Ctrl+Shift+L), not shown in the app."
+    },
+    {
+      "file": "talking-points/editor/FormatToolbar.tsx",
+      "kind": "prose",
+      "match": "Ctrl ",
+      "reason": "Key chords shown as typed on the keyboard (Ctrl Shift 8), not sentences."
+    },
+    {
+      "file": "components/ServiceStatusBar.tsx",
+      "kind": "label",
+      "match": [
+        "GigaAM Streaming",
+        "Sherpa-ONNX",
+        "ORT Streaming",
+        "Parakeet TDT",
+        "Azure Speech"
+      ],
+      "reason": "Names of engines, models and apps as their makers write them; not translated."
+    },
+    {
+      "file": "settings/MeetingAudioSettings.tsx",
+      "kind": "label",
+      "match": [
+        "GigaAM Streaming",
+        "GigaAM",
+        "Sherpa-ONNX",
+        "ORT",
+        "Azure Speech"
+      ],
+      "reason": "Names of engines, models and apps as their makers write them; not translated."
+    },
+    {
+      "file": "settings/STTSettings.tsx",
+      "kind": "label",
+      "match": [
+        "GigaAM Streaming",
+        "Sherpa-ONNX",
+        "ORT Streaming",
+        "Parakeet TDT",
+        "Azure Speech"
+      ],
+      "reason": "Names of engines, models and apps as their makers write them; not translated."
+    },
+    {
+      "file": "settings/SttDeepgramCard.tsx",
+      "kind": "label",
+      "match": [
+        "Flux Multilingual",
+        "Enhanced",
+        "Base",
+        "Whisper Large",
+        "Whisper Medium",
+        "Whisper Small",
+        "Whisper Tiny"
+      ],
+      "reason": "Deepgram's own model names (Nova, Enhanced, Base, Whisper sizes); not translated."
+    },
+    {
+      "file": "lib/meetingApps.ts",
+      "kind": "label",
+      "match": [
+        "Google Meet",
+        "Webex",
+        "GoTo",
+        "RingCentral",
+        "Whereby",
+        "Jitsi",
+        "Gather",
+        "Element",
+        "Slack huddles",
+        "WhatsApp"
+      ],
+      "reason": "Names of call apps as their makers write them; not translated."
+    },
+    {
+      "file": "dev/",
+      "kind": "label",
+      "reason": "Sample data for the layout sweep, a development tool that ships no UI text."
+    },
+    {
+      "file": "stores/liveNotesStore.ts",
+      "kind": "label",
+      "match": "Delete",
+      "reason": "The id of the kind of change (Edit, Add, Delete...). LiveNotesPanel turns it into catalog text (undo.delete), it is never shown as is."
+    },
+    {
+      "file": "lib/logger.ts",
+      "kind": "prose",
+      "match": "log lines skipped",
+      "reason": "A line for the developer log (Ctrl+Shift+L), not shown in the app."
+    },
+    {
+      "file": "lib/sttLanguages.ts",
+      "kind": "prose",
+      "match": "used for",
+      "reason": "A pattern that splits the English sentences Rust sends (AUTO_DETECT_REFUSAL); a test keeps both in step. Those sentences are shown as Rust wrote them only in the capture warning; the settings screens use the catalog (audio:autoDetect.*)."
+    },
+    {
+      "file": "overlay/QuestionDetector.tsx",
+      "kind": "prose",
+      "match": "ms after the signal",
+      "reason": "Detail of a line for the developer log (Ctrl+Shift+L), not shown in the app."
+    }
+  ]
+}

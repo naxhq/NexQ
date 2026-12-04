@@ -6,15 +6,16 @@ use serde::Deserialize;
 use tauri::{command, AppHandle, State};
 
 use crate::import::decode::{self, MediaInfo, MEDIA_EXTENSIONS};
-use crate::import::providers::{self, ImportProviderOption};
+use crate::import::providers::{self, ImportProviderListing};
 use crate::import::{ImportParams, ProviderChoice};
 use crate::jobs::engine::{Engine, JobView};
 use crate::jobs::runner;
 use crate::jobs::JobKind;
 use crate::state::AppState;
+use crate::user_error::UserError;
 
-fn engine() -> Result<std::sync::Arc<Engine>, String> {
-    runner::global().map(|r| r.engine().clone()).ok_or_else(|| "NexQ can not add recordings right now: its meetings file is not open.".to_string())
+fn engine() -> Result<std::sync::Arc<Engine>, UserError> {
+    runner::global().map(|r| r.engine().clone()).ok_or_else(UserError::db_not_ready)
 }
 
 /// An absolute path on a drive letter of this PC (`C:\...`). Network shares, `\\?\` and
@@ -44,53 +45,54 @@ fn is_local_drive_path(path: &str) -> bool {
 }
 
 /// A path the dialog or a drop gave, checked to be a media file that exists.
-fn media_file(path: &str) -> Result<&Path, String> {
+fn media_file(path: &str) -> Result<&Path, UserError> {
     if !decode::is_media_path(path) {
-        return Err(format!("That is not an audio or video file NexQ can read. It reads {}.", decode::SUPPORTED_FORMATS));
+        return Err(UserError::new("import.notMedia").with("formats", decode::SUPPORTED_FORMATS));
     }
     // The webview can hand over any string: no network shares and no device paths.
     if !is_local_drive_path(path) {
-        return Err("Pick a file from a drive on this PC, not a network share or device path.".to_string());
+        return Err(UserError::new("import.notLocalDrive"));
     }
     let file = Path::new(path);
     if !file.is_file() {
-        return Err("That file is not there any more.".to_string());
+        return Err(UserError::new("import.fileGone"));
     }
     Ok(file)
 }
 
 /// The native file picker, for an audio or video file. Returns the path, or null when cancelled.
 #[command]
-pub async fn pick_media_file(app: AppHandle) -> Result<Option<String>, String> {
+pub async fn pick_media_file(app: AppHandle) -> Result<Option<String>, UserError> {
     use tauri_plugin_dialog::DialogExt;
     let dialog_app = app.clone();
+    use crate::tray::catalog::{self, Msg};
+    // The picker is the operating system's own window: its title and filter name follow the app's language.
+    let (title, filter) = (catalog::text(Msg::DialogAddMeeting), catalog::text(Msg::DialogMediaFilter));
     let picked = tokio::task::spawn_blocking(move || {
-        dialog_app.dialog().file().set_title("Add a meeting from a recording").add_filter("Audio and video", MEDIA_EXTENSIONS).blocking_pick_file()
+        dialog_app.dialog().file().set_title(title).add_filter(filter, MEDIA_EXTENSIONS).blocking_pick_file()
     })
     .await
-    .map_err(|e| format!("The file picker failed: {e}"))?;
+    .map_err(|e| UserError::because("import.pickerFailed", e))?;
     let Some(picked) = picked else { return Ok(None) };
-    let path = picked.into_path().map_err(|e| format!("Can not use that file: {e}"))?;
+    let path = picked.into_path().map_err(|e| UserError::because("import.fileUnusable", e))?;
     Ok(Some(path.to_string_lossy().to_string()))
 }
 
 /// What the dialog shows about a file: length, format, when it was recorded.
 #[command]
-pub async fn probe_media_file(path: String) -> Result<MediaInfo, String> {
+pub async fn probe_media_file(path: String) -> Result<MediaInfo, UserError> {
     media_file(&path)?;
-    tokio::task::spawn_blocking(move || decode::probe(Path::new(&path)).map_err(String::from))
+    tokio::task::spawn_blocking(move || decode::probe(Path::new(&path)).map_err(UserError::from))
         .await
-        .map_err(|e| format!("Could not read the file: {e}"))?
+        .map_err(|e| UserError::because("import.cannotReadFile", e))?
 }
 
 /// The providers that can take a file, with the default marked. `preferred_*` is the provider
 /// of the "Them" side in the settings; the last choice the user made is the dialog's to apply.
 #[command]
-pub async fn list_import_providers(language: String, preferred_id: Option<String>, preferred_model: Option<String>, state: State<'_, AppState>) -> Result<Vec<ImportProviderOption>, String> {
+pub async fn list_import_providers(language: String, preferred_id: Option<String>, preferred_model: Option<String>, state: State<'_, AppState>) -> Result<Vec<ImportProviderListing>, UserError> {
     let inventory = providers::inventory(&state);
-    let mut listed = providers::options(&inventory, &language);
-    providers::mark_default(&mut listed, &inventory, preferred_id.as_deref().map(|id| (id, preferred_model.as_deref())));
-    Ok(listed)
+    Ok(providers::listing(&inventory, &language, preferred_id.as_deref().map(|id| (id, preferred_model.as_deref()))))
 }
 
 #[derive(Debug, Deserialize)]
@@ -109,19 +111,19 @@ pub struct StartImportRequest {
 
 /// Queues the recording for import. The meeting appears when the job is done.
 #[command]
-pub async fn start_import(request: StartImportRequest, state: State<'_, AppState>) -> Result<JobView, String> {
+pub async fn start_import(request: StartImportRequest, state: State<'_, AppState>) -> Result<JobView, UserError> {
     media_file(&request.path)?;
-    let start = chrono::DateTime::parse_from_rfc3339(&request.start_time).map_err(|_| "The date is not valid.".to_string())?;
+    let start = chrono::DateTime::parse_from_rfc3339(&request.start_time).map_err(|_| UserError::new("import.badDate"))?;
     if request.language.trim().is_empty() {
-        return Err("Pick the language of the recording.".to_string());
+        return Err(UserError::new("import.pickLanguage"));
     }
     // The provider must be usable now: a missing key or model is said here, not after a wait.
     let inventory = providers::inventory(&state);
-    let listed = providers::options(&inventory, &request.language);
+    let listed = providers::coded_options(&inventory, &request.language);
     let choice = ProviderChoice { id: request.provider.clone(), model: request.model.clone() };
-    match listed.iter().find(|o| o.id == choice.id && (choice.model.is_none() || o.model == choice.model)) {
-        Some(option) if !option.available => return Err(format!("{}: {}.", option.label, option.unavailable_reason.clone().unwrap_or_else(|| "not available".to_string()))),
-        None => return Err("That provider can not take a recording. Pick another one.".to_string()),
+    match listed.iter().find(|o| o.option.id == choice.id && (choice.model.is_none() || o.option.model == choice.model)) {
+        Some(coded) if !coded.option.available => return Err(coded.unavailable.clone().unwrap_or_else(|| UserError::new("import.providerNotAvailable"))),
+        None => return Err(UserError::new("import.providerCannotTake")),
         Some(_) => {}
     }
     let params = ImportParams {
@@ -133,8 +135,8 @@ pub async fn start_import(request: StartImportRequest, state: State<'_, AppState
         language: request.language.clone(),
         provider: choice,
     };
-    let runner = runner::global().ok_or_else(|| "NexQ can not add recordings right now: its meetings file is not open.".to_string())?;
-    let value = serde_json::to_value(&params).map_err(|e| e.to_string())?;
+    let runner = runner::global().ok_or_else(UserError::db_not_ready)?;
+    let value = serde_json::to_value(&params).map_err(UserError::internal)?;
     let job = runner.engine().enqueue(JobKind::Import, Some(&request.provider), &value)?;
     runner.wake();
     Ok(runner.engine().view(&job))
@@ -142,27 +144,27 @@ pub async fn start_import(request: StartImportRequest, state: State<'_, AppState
 
 /// The jobs that are not finished: waiting, running, failed or interrupted.
 #[command]
-pub async fn list_jobs() -> Result<Vec<JobView>, String> {
+pub async fn list_jobs() -> Result<Vec<JobView>, UserError> {
     Ok(engine()?.open_jobs())
 }
 
 /// The imports that finished while no window was listening, once each: the launcher runs their
 /// summary, title and export. Also called when a job reports `done`, so the mark is cleared.
 #[command]
-pub async fn take_finished_jobs() -> Result<Vec<JobView>, String> {
+pub async fn take_finished_jobs() -> Result<Vec<JobView>, UserError> {
     Ok(engine()?.take_finished_imports())
 }
 
 /// Cancels a job: at once while it waits, at its next step while it runs.
 #[command]
-pub async fn cancel_job(job_id: String) -> Result<bool, String> {
+pub async fn cancel_job(job_id: String) -> Result<bool, UserError> {
     Ok(engine()?.cancel(&job_id))
 }
 
 /// Starts a failed or interrupted job again.
 #[command]
-pub async fn retry_job(job_id: String) -> Result<bool, String> {
-    let runner = runner::global().ok_or_else(|| "NexQ can not add recordings right now: its meetings file is not open.".to_string())?;
+pub async fn retry_job(job_id: String) -> Result<bool, UserError> {
+    let runner = runner::global().ok_or_else(UserError::db_not_ready)?;
     let moved = runner.engine().retry(&job_id);
     if moved {
         runner.wake();
@@ -172,7 +174,7 @@ pub async fn retry_job(job_id: String) -> Result<bool, String> {
 
 /// Removes a failed, interrupted or cancelled job from the list.
 #[command]
-pub async fn dismiss_job(job_id: String) -> Result<bool, String> {
+pub async fn dismiss_job(job_id: String) -> Result<bool, UserError> {
     Ok(engine()?.dismiss(&job_id))
 }
 
@@ -188,11 +190,11 @@ mod tests {
         std::fs::write(&audio, b"x").unwrap();
         assert!(media_file(audio.to_str().unwrap()).is_ok());
         let missing = dir.join("b.mp3");
-        assert!(media_file(missing.to_str().unwrap()).unwrap_err().contains("not there"));
+        assert!(media_file(missing.to_str().unwrap()).unwrap_err().message.contains("not there"));
         let doc = dir.join("notes.pdf");
         std::fs::write(&doc, b"x").unwrap();
         let err = media_file(doc.to_str().unwrap()).unwrap_err();
-        assert!(err.contains("not an audio or video file") && err.contains("FLAC"), "{err}");
+        assert!(err.message.contains("not an audio or video file") && err.message.contains("FLAC"), "{err}");
         assert!(media_file(dir.to_str().unwrap()).is_err(), "a folder is not a file");
         #[cfg(windows)]
         for odd in [
@@ -208,9 +210,9 @@ mod tests {
             "a.mp3",
         ] {
             let err = media_file(odd).unwrap_err();
-            assert!(err.contains("network share or device"), "{odd}: {err}");
+            assert!(err.message.contains("network share or device"), "{odd}: {err}");
         }
-        assert!(media_file(r"C:\no\such\a.exe").unwrap_err().contains("not an audio or video file"), "the extension is checked");
+        assert!(media_file(r"C:\no\such\a.exe").unwrap_err().message.contains("not an audio or video file"), "the extension is checked");
     }
 
     #[cfg(windows)]

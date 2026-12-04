@@ -1,0 +1,19 @@
+{
+  "needProvider": "画像は、Claude（サブスクリプション）またはOpenCodeで使用できます。設定の「LLMプロバイダー」で選択してください。",
+  "blind": "このモデルは画像を認識できません。設定の「LLMプロバイダー」で別のモデルを選択してください。",
+  "drops": "OpenCodeは、モデルがテキスト専用の場合、画像を除外します。",
+  "textOnlySuffix": "（テキストのみ）",
+  "tooMany_other": "添付できる画像は最大{{count}}枚です",
+  "wrongType": "添付できるのは、PNG、JPEG、GIF、WebPの画像のみです",
+  "tooLarge": "画像が大きすぎます。範囲を小さくして貼り付けてください。",
+  "ask": {
+    "attachPlaceholder": "質問するか、スクリーンショットを貼り付け",
+    "placeholder": "会議について質問…",
+    "readFailed": "画像を読み取れませんでした",
+    "attached": "画像を添付しました（{{count}}/{{max}}）",
+    "removed": "画像を削除しました",
+    "group": "添付した画像",
+    "imageN": "添付した画像{{n}}",
+    "remove": "画像{{n}}を削除"
+  }
+}

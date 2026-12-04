@@ -1,0 +1,197 @@
+{
+  "badge": {
+    "rebuild": "重建"
+  },
+  "strategy": {
+    "label": "上下文策略",
+    "description": "会议期间你的文档如何送到 AI 那里。",
+    "help": "本地 RAG 在此电脑上搜索你的文档，只发送最匹配的部分；Gemini 上下文缓存会把它们一次性上传到 Google。两者都不选时，NexQ 会把文档整份发送。",
+    "localRag": {
+      "title": "本地 RAG",
+      "description": "通过 Ollama 在本地为文档生成嵌入向量，使用语义和关键词混合搜索"
+    },
+    "geminiCache": {
+      "title": "Gemini 上下文缓存",
+      "description": "把文档一次性缓存到 Gemini，完全跳过本地嵌入"
+    }
+  },
+  "presets": {
+    "title": "快速预设",
+    "subtitle": "每次查询的预期搜索延迟",
+    "label": "搜索预设",
+    "help": "一次性设定搜索模式、结果数量、片段大小和嵌入模型。较快的预设回答更早，较准确的预设能找到更多内容，但可能需要重建。",
+    "note": "延迟 = 查询嵌入 + 片段搜索。“最快”只使用关键词（不做嵌入）。“准确”类预设会生成更小的片段并检索更多结果，这需要重建索引。",
+    "fastest": {
+      "label": "最快",
+      "description": "仅关键词搜索，查询时无需嵌入"
+    },
+    "faster": {
+      "label": "较快",
+      "description": "使用小型嵌入模型的混合搜索"
+    },
+    "default": {
+      "label": "默认",
+      "description": "速度与准确度的最佳平衡"
+    },
+    "accurate": {
+      "label": "准确",
+      "description": "更多结果、更细的片段、更好的覆盖面"
+    },
+    "most_accurate": {
+      "label": "最准确",
+      "description": "高维度模型、精细的片段、最大的上下文"
+    }
+  },
+  "connection": {
+    "title": "连接",
+    "connected": "Ollama 已连接",
+    "models_other": "（{{count}} 个模型）",
+    "disconnected": "Ollama 未连接",
+    "startOllama": "请启动 Ollama 以使用嵌入",
+    "modelAvailable": "{{model}} 可用",
+    "modelMissing": "未找到 {{model}}，请在下方拉取",
+    "embeddingModel": {
+      "label": "嵌入模型",
+      "help": "用此电脑上的 Ollama，把你的文档和每个问题变成数字编码，让 NexQ 能够匹配它们。更改它需要重建索引。"
+    },
+    "test": {
+      "label": "Ollama 连接",
+      "description": "检查 Ollama 是否正在运行且可以访问。",
+      "button": "测试连接",
+      "help": "检查 Ollama 是否正在运行并有响应。嵌入向量由此电脑上的 Ollama 生成，所以不会向网上发送任何内容。"
+    },
+    "pull": {
+      "label": "嵌入模型下载",
+      "description": "把所选模型下载到 Ollama 中。",
+      "button": "拉取模型",
+      "pulling": "正在拉取…",
+      "connecting": "正在连接…",
+      "help": "把所选的嵌入模型下载到 Ollama 中。需要联网一次，并占用一些磁盘空间。"
+    }
+  },
+  "search": {
+    "title": "搜索设置",
+    "topK": {
+      "label": "检索结果数（top-K）",
+      "option_other": "{{count}} 个片段",
+      "help": "有多少个匹配的段落会连同你的问题一起发给 AI。段落越多，涵盖的范围越广，但消耗的 Token 更多，回答也稍慢。"
+    },
+    "mode": {
+      "label": "搜索模式",
+      "hybrid": "混合（推荐）",
+      "semantic": "仅语义",
+      "keyword": "仅关键词（最快）",
+      "help": "混合搜索结合基于含义的搜索和精确词语搜索，对大多数文档效果最好。仅关键词最快，但会漏掉换了说法的问题；仅语义可能漏掉精确的名称。"
+    }
+  },
+  "index": {
+    "title": "索引状态",
+    "stale": "设置已更改：需要重建",
+    "files": "已索引的文件",
+    "chunks": "片段总数",
+    "tokens": "Token 总数",
+    "tokensValue": "约 {{k}}k",
+    "lastIndexed": "上次索引",
+    "never": "从未",
+    "progress": "{{done}}/{{total}} 个文件",
+    "build": {
+      "label": "为你的文档建立索引",
+      "description": "读取文档并为搜索做好准备。",
+      "confirm": "确认重建",
+      "required": "需要重建",
+      "rebuild": "重建索引",
+      "build": "构建索引",
+      "help": "重新读取你的文档并更新搜索索引。更改嵌入模型、片段大小或重叠之后需要这样做。"
+    },
+    "clear": {
+      "label": "清除索引",
+      "description": "移除所有已建立的索引。你的文件保持原样。",
+      "button": "清除索引",
+      "confirm": "确认清除",
+      "help": "删除搜索索引，因此在你再次构建之前不会搜索文档。你的原始文件不受影响。"
+    }
+  },
+  "advanced": {
+    "title": "高级设置",
+    "help": "片段大小、重叠、阈值和批大小。默认值适合大多数文档。",
+    "tokens_other": "{{count}} 个 Token",
+    "chunkSize": {
+      "label": "片段大小",
+      "low": "128 · 精确",
+      "high": "2048 · 宽泛",
+      "help": "每个索引片段包含多少 Token。小片段更精确，大片段保留更多上下文；更改它需要重建。"
+    },
+    "overlap": {
+      "label": "片段重叠",
+      "low": "0 · 无重叠",
+      "high": "512 · 最大连续性",
+      "help": "相邻片段之间重复的 Token，避免一个想法在边缘被截断。重叠越多，索引越大；更改它需要重建。"
+    },
+    "threshold": {
+      "label": "相似度阈值",
+      "only": "仅语义",
+      "low": "0.0 · 包含全部",
+      "high": "0.9 · 严格",
+      "help": "段落要被使用所需的最低匹配分数。它只适用于“仅语义”搜索；在混合搜索中请保持较低。"
+    },
+    "weight": {
+      "label": "语义权重",
+      "only": "仅混合",
+      "readout": "语义 {{semantic}}% / 关键词 {{keyword}}%",
+      "low": "0.0 · 关键词",
+      "high": "1.0 · 语义",
+      "help": "混合搜索中含义与精确词语之间的平衡。数值越高越偏重含义，越低越偏重名称和代码。"
+    },
+    "url": {
+      "label": "Ollama URL",
+      "help": "Ollama 运行的位置。只有当 Ollama 使用其他端口或运行在另一台电脑上时才需要更改。"
+    },
+    "batch": {
+      "label": "批大小",
+      "option_other": "{{count}} 个片段/请求",
+      "help": "建立索引时，每次请求发给 Ollama 多少个片段。批次越大，索引越快，但占用的内存越多；不影响搜索速度。"
+    },
+    "reset": {
+      "label": "搜索默认值",
+      "description": "把所有搜索设置恢复为默认值。",
+      "button": "重置为默认值",
+      "help": "把分块、搜索和 Ollama 设置恢复为默认值。你的文档和索引会保留，但可能需要重建。"
+    }
+  },
+  "meetingNote": {
+    "lead": "会议期间：",
+    "body": "实时转录文本以滚动上下文窗口的方式发送（在“设置 → AI 操作”中配置），不会存入 RAG 索引。RAG 会从你预先建立索引的文档中检索最相关的前 {{count}} 个片段。两者会一起注入 LLM 提示词。"
+  },
+  "gemini": {
+    "title": "Gemini 上下文缓存",
+    "description": "把你的上下文文档一次性上传到 Gemini 的服务器。每次查询都完全跳过本地嵌入，在只有 CPU 的电脑上，每次回答大约快 3 到 5 秒。",
+    "active": "使用中 · 将于 {{time}} 过期",
+    "created": "缓存已创建，已缓存 {{tokens}} 个 Token",
+    "cleared": "Gemini 缓存已清除",
+    "model": {
+      "label": "模型",
+      "help": "用来保存你缓存文档的 Gemini 模型。提问时必须使用同一个模型才能受益。"
+    },
+    "ttl": {
+      "label": "TTL",
+      "min30": "30 分钟",
+      "hour1": "1 小时",
+      "hour2": "2 小时",
+      "hour24": "24 小时",
+      "help": "Google 保留缓存的时长。之后你需要重新创建。"
+    },
+    "create": {
+      "label": "缓存你的上下文文档",
+      "description": "一次性上传，这样每个问题都可以跳过本地搜索。",
+      "button": "用上下文文档创建缓存",
+      "help": "把你的上下文文档一次性上传到 Google 的服务器。它们会离开此电脑，所以只用于你愿意发送的文档。"
+    },
+    "cached": {
+      "label": "已缓存的上下文",
+      "model": "模型：",
+      "tokens": "已缓存的 Token：",
+      "clear": "清除",
+      "help": "Google 目前为你保存的文档。清除会删除 Google 上的缓存；你随时可以重新创建。"
+    }
+  }
+}

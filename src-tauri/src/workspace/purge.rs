@@ -39,8 +39,6 @@ pub fn purge_meeting(conn: &Connection, meeting_id: &str) -> Result<Vec<PathBuf>
     run_if_table(conn, "meeting_briefs", "DELETE FROM meeting_briefs WHERE meeting_id = ?1", &[id])?;
     run_if_table(conn, "meeting_notes", "DELETE FROM meeting_notes WHERE meeting_id = ?1", &[id])?;
     run_if_table(conn, "meeting_cards", "DELETE FROM meeting_cards WHERE meeting_id = ?1", &[id])?;
-    run_if_table(conn, "meeting_recap_failed", "DELETE FROM meeting_recap_failed WHERE meeting_id = ?1", &[id])?;
-    run_if_table(conn, "meeting_recap_off", "DELETE FROM meeting_recap_off WHERE meeting_id = ?1", &[id])?;
     run_if_table(conn, "workspace_meeting_prefs", "DELETE FROM workspace_meeting_prefs WHERE meeting_id = ?1", &[id])?;
     run_if_table(conn, "jobs", "DELETE FROM jobs WHERE meeting_id = ?1", &[id])?;
     purge_search_rows(conn, "transcript", meeting_id)?;
@@ -465,7 +463,6 @@ mod tests {
             .query_map([], |r| Ok((r.get(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)? != 0, r.get::<_, Option<String>>(3)?.is_some(), r.get::<_, i64>(4)? != 0)))
             .unwrap()
             .map(Result::unwrap)
-            .map(|(n, t, nn, d, pk)| (n, t, nn, d, pk))
             .collect();
         let mut names = Vec::new();
         let mut values: Vec<String> = Vec::new();
@@ -579,7 +576,7 @@ mod tests {
             .unwrap();
             conn.execute("INSERT INTO search_sources (kind, ref_id, sub_ref) VALUES (?1, ?2, 'sub')", params![kind, id]).unwrap();
         }
-        conn.execute("INSERT INTO meeting_cards (meeting_id, origin) VALUES ('m1', 'ai')", []).unwrap();
+        conn.execute("INSERT INTO meeting_cards (meeting_id, origin) VALUES ('m1', 'extract')", []).unwrap();
         for (kind, id) in [("document", "d1"), ("folder", "f1"), ("talking_point", "p1"), ("transcript", "m1")] {
             purge_search_rows(&conn, kind, id).unwrap();
         }

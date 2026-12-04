@@ -1,0 +1,745 @@
+{
+  "shortcut": {
+    "reset": "Reset",
+    "pressKeys": "Press keys…",
+    "recordingLabel": "Press the new shortcut, or Escape to cancel",
+    "changeLabel": "Change shortcut, currently {{keys}}",
+    "alreadyUsed": "{{keys}} is already used by \"{{action}}\"",
+    "set": "Shortcut set to {{keys}}"
+  },
+  "hotkeys": {
+    "title": "Keyboard shortcuts",
+    "description": "These keys run the AI actions during a meeting while a NexQ window is focused. Click a binding, then press the new key. Escape cancels.",
+    "reset": {
+      "label": "Reset to defaults",
+      "aria": "Reset all hotkeys to defaults",
+      "help": "Puts all six action keys back to their original keys. Shortcuts under General are not changed."
+    },
+    "badKey": "That key can't be used. Try a letter, number, Space, F-key or arrow.",
+    "alreadyUsed": "{{keys}} is already used by \"{{action}}\"",
+    "nowIs": "{{action}} is now {{keys}}",
+    "resetDone": "Hotkeys reset to defaults",
+    "pressFor": "Press a key for {{action}}. Escape cancels.",
+    "pressKey": "Press a key…",
+    "changeFor": "Change hotkey for {{action}}, currently {{keys}}",
+    "cancel": "Cancel",
+    "footer": "Changes are saved automatically. Action keys don't fire while you type in a text box. A key marked \"any app\" is taken from all other apps while NexQ runs. Turn its switch off to give it back.",
+    "names": {
+      "mode_assist": "Assist",
+      "mode_say": "What to Say",
+      "mode_shorten": "Shorten",
+      "mode_followup": "Follow-Up",
+      "mode_recap": "Recap",
+      "mode_ask": "Ask Question",
+      "assistAnyApp": "Assist from any app",
+      "capture": "Capture screen into Ask",
+      "stealth": "Hide from screen share",
+      "settings": "Open settings",
+      "bookmark": "Add bookmark",
+      "stats": "Speaker stats",
+      "bookmarks": "Bookmarks panel",
+      "mute": "Mute",
+      "notes": "Update notes now",
+      "closePanels": "Close open panels"
+    },
+    "where": {
+      "bookmark": "overlay, in a meeting",
+      "stats": "overlay, in a meeting",
+      "bookmarks": "overlay, in a meeting",
+      "mute": "overlay, in a meeting",
+      "notes": "meeting window",
+      "closePanels": "overlay"
+    },
+    "actions": {
+      "mode_assist": {
+        "description": "Answer what was just said.",
+        "help": "Asks the AI for the answer that fits the conversation right now. It works while a NexQ window is focused."
+      },
+      "mode_say": {
+        "description": "Suggest the words to say next.",
+        "help": "Writes a reply you could say out loud, based on the last few lines. It is a suggestion, so you stay in control of what you say."
+      },
+      "mode_shorten": {
+        "description": "Make the last answer shorter.",
+        "help": "Rewrites the last answer in fewer words. Good when you need to answer quickly."
+      },
+      "mode_followup": {
+        "description": "Suggest a follow-up question.",
+        "help": "Suggests a question to ask next, based on the conversation so far."
+      },
+      "mode_recap": {
+        "description": "Sum up the meeting so far.",
+        "help": "Gives a short recap of what was said up to now. It uses the transcript only, not your documents."
+      },
+      "mode_ask": {
+        "description": "Type your own question.",
+        "help": "Opens the Ask box so you can type a question for the AI. Enter sends it."
+      }
+    },
+    "other": {
+      "title": "Other shortcuts",
+      "description": "These keys are set elsewhere or fixed, so they are listed for reference.",
+      "fixedHelp": "A fixed key that cannot be changed here.",
+      "assistAnyApp": "Assist from any app (change in General)",
+      "assistAnyAppHelp": "Asks for an answer without switching to NexQ. Change it in General, under Hide from screen share.",
+      "capture": "Capture screen into Ask (change in General)",
+      "captureHelp": "Attaches the screen your mouse is on to the Ask box. Change it in General.",
+      "stealth": "Hide from screen share (change in General)",
+      "stealthHelp": "Shows or hides NexQ in screen sharing and recordings, from any app. Change it in General.",
+      "startEnd": "Start / end meeting (any app)",
+      "startEndHelp": "Starts a meeting, or ends the running one, from any app. Turn it off to give {{keys}} back to other apps.",
+      "switchView": "Switch between overlay and dashboard (any app)",
+      "switchViewHelp": "Flips between the small meeting overlay and the full window. Turn it off to give {{keys}} back to other apps, such as Word, where it makes text bold.",
+      "settings": "Open settings (any app)",
+      "switchAria": "{{keys}} in every app",
+      "where": "{{action}} ({{where}})",
+      "bookmarkHelp": "Marks this moment of the meeting so you can find it later.",
+      "statsHelp": "Shows who has spoken how much so far.",
+      "bookmarksHelp": "Opens the list of moments you marked.",
+      "muteHelp": "Mutes or unmutes your microphone for NexQ. Other people on the call are not affected.",
+      "notesHelp": "Asks the live notes to update right now instead of waiting.",
+      "closePanelsHelp": "Closes any open panel and goes back to the transcript.",
+      "settingsHelp": "Opens this Settings screen from anywhere in NexQ. Turn it off to give {{keys}} back to other apps."
+    }
+  },
+  "retention": {
+    "title": "Keeping recordings and transcripts",
+    "description": "Nothing is deleted unless you choose a period. NexQ checks once a day, never during a meeting. Meetings you pin with Keep are never touched, and neither are copies saved to your export folder. Recordings go to the {{trash}}.",
+    "previewFailed": "Couldn't check what would be removed, so nothing was changed",
+    "periods": {
+      "forever": "Forever",
+      "1y": "1 year",
+      "3m": "3 months",
+      "1m": "1 month",
+      "1w": "1 week",
+      "1d": "1 day"
+    },
+    "audio": {
+      "label": "Keep audio recordings",
+      "help": "How long the audio of a meeting stays on this PC. Older recordings go to the {{trash}}, so you can still get one back."
+    },
+    "transcripts": {
+      "label": "Keep transcripts",
+      "help": "How long the written transcript of a meeting is kept. A shorter period frees space but cannot be undone once the transcript is gone."
+    },
+    "deleteMeeting": {
+      "label": "Delete the whole meeting instead",
+      "description": "When a transcript expires, the meeting goes with it: summary, notes, action items and recording.",
+      "foreverNote": "Applies when transcripts are not kept forever.",
+      "help": "Removes the entire meeting when its transcript expires, not only the transcript. Leave it off to keep the summary, notes and action items."
+    },
+    "confirm": {
+      "titleSave": "Save this period?",
+      "titleRemove": "Remove what is older than this?",
+      "save": "Save",
+      "saveAndRemove": "Save and remove",
+      "summary": "Recordings: {{audio}}. Transcripts: {{transcripts}}.",
+      "summary_wholeMeeting": "Recordings: {{audio}}. Transcripts: {{transcripts}}, deleting the whole meeting.",
+      "nothingYet": "Nothing is that old yet, so nothing is removed now. Older items are removed from the next daily check on.",
+      "willRemove": "NexQ will remove this at its next daily check, and again as things get older:",
+      "listLabel": "What will be removed"
+    }
+  },
+  "stealth": {
+    "names": {
+      "assist": "Assist",
+      "capture": "Capture screen into Ask",
+      "stealth": "Hide from screen share"
+    },
+    "toggleFailed": "Couldn't change screen-share visibility: {{error}}",
+    "hide": {
+      "label": "Hide from screen share",
+      "description": "NexQ stays on your screen but won't appear in screen sharing, recordings or screenshots (Zoom, Teams, Meet, OBS and others). Use it only where that's allowed.",
+      "help": "Hides NexQ's windows from other people's view while you keep seeing them. It works for most screen-sharing and recording tools.",
+      "unsupported": "Not available on this computer."
+    },
+    "shortcut": {
+      "label": "Shortcut",
+      "description": "Works from any app. Also in the tray menu and the meeting overlay.",
+      "help": "The key that turns Hide from screen share on and off from any app. Pick one no other program uses."
+    },
+    "assist": {
+      "label": "Assist from any app",
+      "description": "During a meeting, asks for an answer without switching to NexQ. Space works only in the overlay.",
+      "help": "Asks the AI for an answer while another app is in front, so you never switch windows mid-call."
+    },
+    "capture": {
+      "label": "Capture screen into Ask",
+      "description": "During a meeting, attaches the screen your mouse is on to the Ask box. You send it yourself.",
+      "noImages": "Off: this AI can't read images. Use Claude (subscription) or OpenCode.",
+      "help": "Takes a picture of the screen your mouse is on and puts it in the Ask box. Nothing is sent until you press send."
+    }
+  },
+  "network": {
+    "title": "Network",
+    "description": "How NexQ reaches AI, speech and translation services. Local apps such as Ollama and LM Studio never use a proxy.",
+    "webViewNote": "Web Speech, Azure MAI Streaming and the update notes run inside the app's web view. They follow the Windows proxy settings only, whichever mode you pick here.",
+    "mode": {
+      "label": "Proxy mode",
+      "system": "System",
+      "none": "No proxy",
+      "manual": "Manual",
+      "systemNote": "Uses the proxy from your system settings and from HTTPS_PROXY, HTTP_PROXY and NO_PROXY. Proxy auto-config scripts (PAC, WPAD) are not supported: use Manual and enter the proxy address.",
+      "noneNote": "Connects directly, ignoring any proxy on this computer.",
+      "manualNote": "Sends AI, speech and translation traffic through the proxy below.",
+      "help": "A proxy is a server your network sends internet traffic through. System follows this PC's settings, which is right for most people."
+    },
+    "url": {
+      "label": "Proxy address",
+      "description": "http, https or socks5. Without a prefix, http is used.",
+      "help": "The address of your proxy server, for example proxy.company.com:8080. It is applied when you leave the field.",
+      "placeholder": "http://proxy.company.com:8080"
+    },
+    "user": {
+      "label": "User name (optional)",
+      "none": "None",
+      "help": "Only needed when your proxy asks you to sign in. Leave it empty otherwise."
+    },
+    "password": {
+      "label": "Password",
+      "description": "The password is kept in the system credential store, not in settings.",
+      "help": "Saved to the Windows Credential Manager when you leave the field, never in NexQ's settings file. NexQ cannot show it back to you.",
+      "saved": "Saved. Type to replace",
+      "remove": "Remove saved password",
+      "saveFailed": "Couldn't save the password: {{error}}",
+      "removeFailed": "Couldn't remove the password: {{error}}"
+    },
+    "bypass": {
+      "label": "Skip the proxy for (optional)",
+      "none": "Nothing",
+      "description": "Separate with commas. Host names, *.domain, IP addresses and ranges work.",
+      "help": "Addresses NexQ reaches directly, without the proxy, such as company servers. Everything else still goes through the proxy.",
+      "placeholder": "intranet.company.com, *.internal, 10.0.0.0/8"
+    },
+    "test": {
+      "label": "Test connection",
+      "testing": "Testing…",
+      "help": "Applies what you typed, then makes one test request the way NexQ does. It shows whether it worked, and how fast.",
+      "okDirect": "Connected directly in {{ms}} ms.",
+      "okVia": "Connected through {{via}} in {{ms}} ms.",
+      "failed": "The connection failed."
+    }
+  },
+  "thinking": {
+    "label": "Thinking",
+    "description": "Off answers faster. Not every model supports it; NexQ falls back automatically.",
+    "help": "Lets a reasoning model think before it answers. More thinking can give better answers but takes longer and costs more.",
+    "options": {
+      "auto": "Auto",
+      "off": "Off",
+      "low": "Low",
+      "high": "High"
+    },
+    "advanced": "Advanced: extra request JSON",
+    "advancedHelp": "Shows a field for extra settings sent with every request to this AI. Most people never need it.",
+    "json": {
+      "label": "Extra request JSON",
+      "description": "A JSON object merged into each request after NexQ's own fields.",
+      "ollamaNote": "\"options\" is merged key by key.",
+      "ignored": "\"model\", \"messages\" and \"stream\" are ignored.",
+      "invalid": "{{error}}. Nothing is sent until it is fixed.",
+      "help": "Extra options for this AI, such as a larger context size. Only valid JSON is saved or sent; leave it empty to send nothing extra.",
+      "empty": "Empty",
+      "placeholder": "{\"top_p\": 0.9}",
+      "placeholderOllama": "{\"options\": {\"num_ctx\": 8192}}"
+    }
+  },
+  "detection": {
+    "unsupported": "Available on Windows for now; macOS support is coming.",
+    "policy": {
+      "ask": "Ask",
+      "auto": "Auto-start",
+      "autoAria": "Start automatically",
+      "off": "Don't ask"
+    },
+    "enabled": {
+      "label": "Detect meetings",
+      "description": "When a call starts in one of these apps, a small prompt offers to start NexQ, named after the call. NexQ only checks which app is using your microphone; it never listens until you start.",
+      "help": "Watches which apps use your microphone and offers to start a meeting when a call app does. It never records or listens until you say start."
+    },
+    "apps": {
+      "label": "When a call starts in",
+      "groupLabel": "What to do for each app",
+      "description": "Ask shows the prompt. Auto-start begins a meeting without asking, and Don't ask leaves the app alone. Chat apps default to Don't ask, since a call there is a side feature. Browser calls are recognized from the active tab.",
+      "help": "Choose per app: Ask shows a prompt, Auto-start begins a meeting right away, Don't ask ignores the app. Meeting apps start on Ask and chat apps on Don't ask."
+    },
+    "endWhenCallEnds": {
+      "label": "End the meeting when the call ends",
+      "description": "Only for a meeting started from a detected call, never a manual or in-person one. A notice counts down 30 seconds first, and Keep going cancels it.",
+      "help": "Stops the meeting for you when the call app stops using the microphone. A 30 second notice lets you keep it going."
+    },
+    "startAs": {
+      "label": "Start as",
+      "description": "Detected meetings are filed in your default workspace, {{workspace}}, and start with its scenario when it has one. You can pick another workspace in the prompt.",
+      "help": "The scenario a detected meeting starts with, which shapes how the AI helps. The default workspace's own scenario wins when it has one."
+    },
+    "dismiss": {
+      "label": "Hide the prompt after",
+      "help": "How long the start prompt waits before it goes away by itself. Until the call ends keeps it up for the whole call.",
+      "options": {
+        "0": "Until the call ends",
+        "30": "30 seconds",
+        "60": "1 minute",
+        "120": "2 minutes"
+      }
+    },
+    "check": {
+      "label": "Check for calls",
+      "description": "Each check takes a few milliseconds. More often means the prompt appears sooner after a call starts.",
+      "help": "How often NexQ looks at which apps use the microphone. Faster checks find a call sooner and cost almost nothing.",
+      "options": {
+        "1": "Every second",
+        "2": "Every 2 seconds",
+        "3": "Every 3 seconds",
+        "5": "Every 5 seconds",
+        "10": "Every 10 seconds"
+      }
+    }
+  },
+  "general": {
+    "language": {
+      "label": "Language",
+      "description": "The language of NexQ's own screens. English is the default.",
+      "help": "Changes the words in NexQ's screens, right away, without a restart. Languages marked Preview are machine translated and not yet reviewed; license and privacy text stays English.",
+      "preview": "{{name}} (Preview)"
+    },
+    "theme": {
+      "label": "Theme",
+      "description": "Choose your preferred appearance",
+      "help": "Dark, light, or follow Windows. It only changes colors.",
+      "dark": "Dark",
+      "light": "Light",
+      "system": "System"
+    },
+    "behavior": {
+      "title": "Behavior"
+    },
+    "autoSummary": {
+      "label": "Write a summary after each meeting",
+      "description": "NexQ writes the summary when a meeting ends. Very short meetings and meetings kept out of AI are skipped.",
+      "help": "When a meeting ends, NexQ writes the same summary the Summary tab makes, with your chosen AI model, and saves it with the meeting. It sends the transcript to that model, so it never does this for a meeting kept out of AI, nor for a very short one (under 2 minutes or with only a few lines). If it fails, the meeting's Summary tab shows the error with Try again. Turn it off to write summaries only when you ask. A meeting without a summary can always be summarized by hand."
+    },
+    "aiTitles": {
+      "label": "AI titles",
+      "description": "Name each meeting from what is said. A title you typed is never changed.",
+      "help": "Gives each meeting a short name taken from the conversation, instead of the date. A title you typed yourself is left alone."
+    },
+    "startOnLogin": {
+      "label": "Start on Login",
+      "description": "Launch NexQ automatically when you log in",
+      "help": "Opens NexQ in the tray when you sign in to Windows. No window shows, and it never starts recording by itself."
+    },
+    "export": {
+      "title": "Export",
+      "label": "Save meetings to a folder",
+      "description": "After each meeting, write it to a folder you choose",
+      "help": "Writes a copy of each finished meeting to a folder you pick, for notes apps or backups. The copy stays even if retention later removes the meeting.",
+      "folder": {
+        "label": "Folder",
+        "none": "No folder chosen yet",
+        "pick": "Choose",
+        "choose": "Choose a folder to start saving.",
+        "help": "Where the copies are written. NexQ remembers the folder and creates one file per format."
+      },
+      "formats": {
+        "label": "Formats",
+        "groupLabel": "Export formats",
+        "pickOne": "Pick at least one format.",
+        "default": "Markdown",
+        "help": "Which file types to write. Markdown is for reading, SRT and WebVTT are subtitle files, JSON keeps every field.",
+        "names": {
+          "markdown": "Markdown",
+          "srt": "SRT",
+          "vtt": "WebVTT",
+          "json": "JSON"
+        }
+      }
+    },
+    "moved": "Context Window, Question Detection, Auto-Answer, and AI instructions have moved to the AI Actions tab.",
+    "window": {
+      "title": "Windows"
+    },
+    "opacity": {
+      "label": "Overlay Transparency",
+      "description": "How much of the meeting window you can see through. Lower values really show what is behind, panels included. Text keeps a thin outline of the window color so it stays readable. The eye button in the meeting window steps through 100, 85, 65, 45 and 30%.",
+      "help": "How see-through the meeting window is. Lower shows more of what is behind it but is harder to read.",
+      "transparent": "Transparent",
+      "solid": "Solid"
+    },
+    "positions": {
+      "label": "Window positions",
+      "description": "NexQ remembers where each window was for every monitor setup. If a window ended up out of reach, put both back on your main screen.",
+      "help": "Moves the main window and the meeting overlay back to your main screen. Use it when a window is off screen after a monitor change.",
+      "reset": "Reset window positions"
+    },
+    "dataDir": {
+      "title": "Storage",
+      "label": "Data Directory",
+      "description": "Where meeting data and recordings are stored",
+      "help": "The folder that holds your meetings, recordings and settings. Changing it does not move existing data.",
+      "default": "Default app data directory",
+      "change": "Change",
+      "pickerTitle": "Select Data Directory"
+    }
+  },
+  "about": {
+    "tagline": "AI Meeting Assistant & Real-Time Interview Copilot",
+    "chips": {
+      "tauri": "Tauri 2",
+      "stack": "React + Rust",
+      "platform": "Windows x64"
+    },
+    "facts": {
+      "buildDate": "Build Date",
+      "developer": "Developer",
+      "architecture": "Architecture",
+      "architectureValue": "x86_64",
+      "license": "License",
+      "licenseValue": "MIT"
+    },
+    "updates": {
+      "title": "Updates",
+      "help": "Shows whether this copy of NexQ is the newest and lets you check by hand. Updates are downloaded from GitHub and checked against NexQ's signature before they install.",
+      "justNow": "just now",
+      "lastChecked": "Last checked {{when}}",
+      "notChecked": "Not checked yet",
+      "upToDate": "You're up to date",
+      "checking": "Checking for updates…",
+      "connecting": "Connecting to GitHub",
+      "downloading": "Downloading update",
+      "downloadingVersion": "Downloading v{{version}}",
+      "inBackground": "In the background",
+      "ready": "v{{version}} ready to install",
+      "installsOnQuit": "Installs when you quit NexQ",
+      "openToInstall": "Open it to install",
+      "downloadFailed": "Download failed",
+      "checkFailed": "Update check failed",
+      "unknownError": "Unknown error",
+      "available": "v{{version}} available",
+      "autoOff": "Automatic updates are off",
+      "check": "Check for updates",
+      "checkHelp": "Asks GitHub whether a newer version exists. Nothing is installed until you say so, or until you quit with automatic updates on.",
+      "whatsNew": "What's new",
+      "whatsNewHelp": "Shows what changed in the new version, with the button to install it.",
+      "retry": "Retry",
+      "retryHelp": "Tries the download again.",
+      "download": "Download",
+      "downloadHelp": "Downloads the new version now. It installs when you quit NexQ, or from the What's new window.",
+      "skip": {
+        "label": "Skip this version",
+        "action": "Skip this version",
+        "help": "Stops offering this version. You will be told again when a newer one comes out."
+      },
+      "auto": {
+        "label": "Automatic updates",
+        "description": "Download in the background and install when you quit",
+        "help": "Downloads new versions quietly and installs them when you quit NexQ, never in the middle of a meeting. Turn it off to update only when you choose."
+      }
+    },
+    "diagnostics": {
+      "title": "Diagnostics",
+      "description": "NexQ keeps a log on this computer to help diagnose problems. API keys are removed automatically; attach it when you report an issue.",
+      "copyFailed": "Couldn't copy the log: {{error}}",
+      "folder": {
+        "label": "Log folder",
+        "open": "Open log folder",
+        "help": "Opens the folder that holds NexQ's log files in Explorer."
+      },
+      "copy": {
+        "label": "Recent log",
+        "action": "Copy recent log",
+        "done": "Copied",
+        "help": "Copies the last 400 lines of the log to the clipboard, ready to paste into a bug report. API keys are already removed."
+      },
+      "verbose": {
+        "label": "Verbose logging",
+        "description": "Records more detail while you reproduce a problem. Turn it off afterwards.",
+        "help": "Writes more detail to the log so a problem is easier to find. The log grows faster, so turn it off when you are done."
+      }
+    },
+    "links": {
+      "github": {
+        "label": "GitHub",
+        "help": "Opens NexQ's project page on GitHub in your browser."
+      },
+      "changelog": {
+        "label": "Changelog",
+        "help": "Opens the list of what changed in every version."
+      },
+      "issue": {
+        "label": "Report Issue",
+        "help": "Opens GitHub's form for reporting a bug or asking for a feature."
+      },
+      "docs": {
+        "label": "Documentation",
+        "help": "Opens the user guide in your browser."
+      }
+    },
+    "footer": "NexQ is an open desktop application. All processing can run locally with Ollama or LM Studio, or optionally connect to cloud AI providers.",
+    "licenses": {
+      "label": "Open source licenses",
+      "help": "Opens the list of open source projects NexQ uses and their licenses."
+    }
+  },
+  "scenarios": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "modified": "Modified",
+    "customBadge": "Custom",
+    "customSuffix": "{{name}} (custom)",
+    "builtin": {
+      "team_meeting": {
+        "name": "Team Meeting",
+        "description": "Tracks decisions, action items, speaker attribution"
+      },
+      "lecture": {
+        "name": "Lecture",
+        "description": "Key concepts, definitions, Q&A extraction"
+      },
+      "interview": {
+        "name": "Interview",
+        "description": "Questions, responses, follow-ups"
+      },
+      "webinar": {
+        "name": "Webinar",
+        "description": "Presentation points, audience Q&A"
+      },
+      "oral_exam": {
+        "name": "Oral Exam Practice",
+        "description": "Mock oral exam: practice questions, feedback on your answers, knowledge gaps"
+      }
+    },
+    "custom": {
+      "description": "Custom scenario"
+    },
+    "active": {
+      "label": "Active Scenario",
+      "description": "Shapes how the AI interprets the meeting context",
+      "help": "The kind of meeting the AI assumes. It changes the instructions behind live answers, summaries and question detection."
+    },
+    "clone": {
+      "label": "Clone",
+      "help": "Makes an editable copy of the active scenario, so you can change its prompts without touching the original."
+    },
+    "create": {
+      "label": "Create Custom",
+      "help": "Starts a new scenario of your own with plain starter prompts that you can edit."
+    },
+    "delete": {
+      "aria": "Delete this custom scenario",
+      "help": "Deletes this custom scenario. Built-in scenarios cannot be deleted."
+    },
+    "resetAll": {
+      "label": "Reset all",
+      "help": "Puts every prompt of this scenario back to NexQ's original text."
+    },
+    "form": {
+      "cloneLabel": "Clone scenario as:",
+      "createLabel": "New scenario name:",
+      "cloneHelp": "The name of the copy. You can rename it later by editing the custom scenario.",
+      "createHelp": "The name shown in the scenario list and in the start window.",
+      "placeholder": "e.g. Sales Call, 1:1 Meeting",
+      "clone": "Clone",
+      "create": "Create",
+      "copyName": "{{name}} (copy)"
+    },
+    "prompts": {
+      "title": "Prompts",
+      "resetHelp": "Puts this prompt back to NexQ's original text.",
+      "resetAria": "Reset {{prompt}} to default",
+      "editHelp": "Opens this prompt for editing. Changes apply to the next answer.",
+      "editAria": "Edit {{prompt}}",
+      "showHelp": "Shows the current text of this prompt.",
+      "hideHelp": "Hides the text of this prompt.",
+      "showAria": "Show {{prompt}}",
+      "hideAria": "Hide {{prompt}}",
+      "system_prompt": {
+        "label": "System Prompt",
+        "description": "Instructions for the AI's role and behavior during the meeting",
+        "help": "Tells the AI who it is and how to answer during this kind of meeting. A clearer prompt gives more consistent answers."
+      },
+      "summary_prompt": {
+        "label": "Summary Prompt",
+        "description": "Structure and focus for post-meeting summaries",
+        "help": "Decides what the summary after the meeting contains and how it is laid out."
+      },
+      "question_detection_prompt": {
+        "label": "Question Detection",
+        "description": "Rules for detecting and prioritizing questions from transcript",
+        "help": "Rules the AI follows to spot questions in the conversation and decide which ones matter."
+      }
+    }
+  },
+  "noise": {
+    "label": "Noise Environment",
+    "description": "Primarily affects in-person meetings",
+    "help": "Tunes how sensitive NexQ is to speech and how much background noise it ignores. Pick the room you are in; leave it on Default if unsure.",
+    "none": {
+      "name": "Default",
+      "description": "No noise filtering, use provider defaults"
+    },
+    "summary": "{{name}}: speech sensitivity {{vad}}%, noise gate {{gate}} dB",
+    "presets": {
+      "quiet_office": {
+        "name": "Quiet Office",
+        "description": "Low noise, high sensitivity, catches soft speech"
+      },
+      "classroom": {
+        "name": "Classroom",
+        "description": "Moderate noise, echo tolerant, handles shuffling and chatter"
+      },
+      "conference_hall": {
+        "name": "Conference Hall",
+        "description": "High noise, aggressive filtering, large rooms and reverb"
+      },
+      "cafe": {
+        "name": "Café / Open Space",
+        "description": "Variable noise, balanced sensitivity, music and conversations nearby"
+      }
+    }
+  },
+  "liveNotes": {
+    "notesTitle": "Live notes",
+    "notesDescription": "A tidy page of topics, decisions, tasks and questions, written while you talk.",
+    "briefTitle": "Brief",
+    "briefDescription": "A short sheet of what the workspace knows about the topic, kept fresh for live answers. Turn it on per workspace from the Brief panel.",
+    "enabled": {
+      "label": "Take live notes",
+      "description": "Sends only the transcript of the call to the model you choose. Never your documents, folders or workspace.",
+      "help": "Writes notes while the meeting runs. Only the call's transcript goes to the AI you pick, and nothing else from your PC."
+    },
+    "scope": {
+      "label": "Turn on for",
+      "meeting": "This meeting",
+      "every": "Every meeting",
+      "help": "Whether live notes start for the current meeting only, or for every meeting from now on."
+    },
+    "updates": {
+      "label": "Updates",
+      "automatic": "Automatic",
+      "manual": "Manual",
+      "description": "Manual updates when you press Update now or N in the meeting window.",
+      "help": "Automatic keeps the notes up to date as the meeting goes on. Manual only updates when you ask, which uses less of the AI."
+    },
+    "detail": {
+      "label": "Detail",
+      "brief": "Brief",
+      "standard": "Standard",
+      "detailed": "Detailed",
+      "help": "How much goes into the notes. Detailed is longer and uses more of the AI's limit."
+    },
+    "language": {
+      "label": "Language of the notes",
+      "help": "The language the notes are written in. The default follows the language spoken in the meeting."
+    },
+    "languages": {
+      "meeting": "The meeting's language",
+      "en": "English",
+      "es": "Spanish",
+      "fr": "French",
+      "de": "German",
+      "it": "Italian",
+      "pt": "Portuguese",
+      "nl": "Dutch",
+      "ja": "Japanese",
+      "ko": "Korean",
+      "zh": "Chinese",
+      "ar": "Arabic",
+      "hi": "Hindi"
+    },
+    "model": {
+      "label": "Model",
+      "default": "Automatic",
+      "help": "Which AI writes the notes. Automatic picks a model for you; a cloud model sends the transcript to that provider."
+    },
+    "briefModel": {
+      "help": "Which AI writes the brief. Automatic picks a model for you; a cloud model sends what the workspace knows to that provider."
+    },
+    "cap": {
+      "label": "Limit per meeting",
+      "tokens": "{{amount}} tokens",
+      "notesDescription": "At the limit, notes pause and ask whether to keep going.",
+      "briefDescription": "At the limit, the brief pauses and asks whether to keep going.",
+      "help": "The most AI text one meeting may use for notes. It keeps the cost predictable.",
+      "briefHelp": "The most AI text one meeting may use for the brief. It keeps the cost predictable."
+    },
+    "colors": {
+      "label": "Colour people and places",
+      "description": "Dates and numbers are set in heavier type either way.",
+      "help": "Highlights names of people and places in color so they are easy to spot in the notes."
+    }
+  },
+  "nav": {
+    "title": "Settings",
+    "navLabel": "Settings navigation",
+    "back": "Back",
+    "backAria": "Back to launcher",
+    "backHelp": "Leave Settings and go back to where you were.",
+    "wizard": "Run Setup Wizard",
+    "wizardAria": "Run setup wizard",
+    "wizardHelp": "Opens the first-run wizard again to pick your microphone, speech and AI. Your current settings stay until you change them.",
+    "closeAria": "Close settings",
+    "closeHelp": "Close Settings (Esc).",
+    "groups": {
+      "meeting": "Meeting",
+      "providers": "Providers",
+      "intelligence": "Intelligence",
+      "system": "System"
+    },
+    "tabs": {
+      "meeting_audio": "Audio & Devices",
+      "vocabulary": "Vocabulary",
+      "calendar": "Calendar",
+      "llm": "LLM Providers",
+      "stt": "STT Providers",
+      "translation": "Translation",
+      "ai_actions": "AI Actions",
+      "context_strategy": "Context Strategy",
+      "personal_sources": "Personal Sources",
+      "live_notes": "Live Notes and Brief",
+      "other_apps": "Connect AI apps",
+      "scenarios": "AI Scenarios",
+      "noise_presets": "Noise Presets",
+      "confidence": "Confidence",
+      "hotkeys": "Hotkeys",
+      "general": "General",
+      "about": "About"
+    },
+    "intros": {
+      "meeting_audio": "Choose what NexQ listens to on each side of a call.",
+      "vocabulary": "Teach NexQ the names and terms your meetings use.",
+      "calendar": "Show your upcoming meetings by adding a calendar link.",
+      "llm": "Choose the AI that answers questions and writes summaries.",
+      "stt": "Choose the speech-to-text engines that turn audio into words.",
+      "translation": "Translate the transcript as people speak.",
+      "ai_actions": "Set how the AI writes its answers and which actions it offers.",
+      "context_strategy": "Decide how your documents reach the AI.",
+      "personal_sources": "Let the AI read your notes folders and connected tools.",
+      "live_notes": "Notes and a brief that update while you talk.",
+      "other_apps": "Let Claude, Cursor, Codex and others read your meetings.",
+      "scenarios": "Pick the kind of meeting and edit its instructions.",
+      "noise_presets": "Match NexQ to the room you are in.",
+      "confidence": "Mark words the transcript is unsure about.",
+      "hotkeys": "Keys that run AI actions during a meeting.",
+      "general": "Appearance, privacy, storage and everyday behavior.",
+      "about": "Version, updates and help."
+    }
+  },
+  "confidence": {
+    "title": "Confidence highlighting",
+    "enabled": {
+      "label": "Highlight Low Confidence",
+      "description": "Put a dotted underline under text that may be wrong",
+      "help": "Underlines words the speech engine was not sure about, so you know where to double-check. It only changes how the transcript looks."
+    },
+    "threshold": {
+      "label": "Confidence Threshold",
+      "description": "Words below this score get a dotted underline",
+      "help": "How sure the engine must be before a word goes unmarked. A higher value underlines more words; a lower one only the doubtful ones.",
+      "disabledReason": "Turn on highlighting to change this.",
+      "never": "0% (never)",
+      "half": "50%",
+      "always": "100% (always)"
+    }
+  }
+}
