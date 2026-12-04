@@ -23,7 +23,7 @@
     "pressKey": "Taste drücken…",
     "changeFor": "Hotkey für {{action}} ändern, derzeit {{keys}}",
     "cancel": "Abbrechen",
-    "footer": "Änderungen werden automatisch gespeichert. Aktionstasten reagieren nicht, während Sie in ein Textfeld tippen.",
+    "footer": "Änderungen werden automatisch gespeichert. Aktionstasten reagieren nicht, während Sie in ein Textfeld tippen. Eine Taste mit „jede App“ wird allen anderen Apps weggenommen, solange NexQ läuft. Mit dem Ausschalten bekommen die anderen Apps sie zurück.",
     "names": {
       "mode_assist": "Helfen",
       "mode_say": "Sagen",
@@ -87,9 +87,11 @@
       "stealth": "Bei Bildschirmfreigabe ausblenden (unter Allgemein ändern)",
       "stealthHelp": "Zeigt oder verbirgt NexQ in Bildschirmfreigaben und Aufzeichnungen, aus jeder App. Ändern Sie es unter Allgemein.",
       "startEnd": "Meeting starten / beenden (jede App)",
-      "startEndHelp": "Startet ein Meeting oder beendet das laufende, aus jeder App. Diese Taste ist fest.",
+      "startEndHelp": "Startet ein Meeting oder beendet das laufende, aus jeder App. Wenn Sie das ausschalten, bekommen andere Apps {{keys}} zurück.",
       "switchView": "Zwischen Overlay und Dashboard wechseln (jede App)",
-      "switchViewHelp": "Wechselt zwischen dem kleinen Meeting-Overlay und dem vollständigen Fenster. Diese Taste ist fest.",
+      "switchViewHelp": "Wechselt zwischen dem kleinen Meeting-Overlay und dem vollständigen Fenster. Wenn Sie das ausschalten, bekommen andere Apps {{keys}} zurück, etwa Word, wo es Text fett macht.",
+      "settings": "Einstellungen öffnen (jede App)",
+      "switchAria": "{{keys}} in jeder App",
       "where": "{{action}} ({{where}})",
       "bookmarkHelp": "Markiert diesen Moment des Meetings, damit Sie ihn später wiederfinden.",
       "statsHelp": "Zeigt, wer bisher wie viel gesprochen hat.",
@@ -97,7 +99,7 @@
       "muteHelp": "Schaltet Ihr Mikrofon für NexQ stumm oder hebt die Stummschaltung auf. Andere Personen im Gespräch sind nicht betroffen.",
       "notesHelp": "Fordert die Live-Notizen auf, sich sofort zu aktualisieren, statt zu warten.",
       "closePanelsHelp": "Schließt jeden geöffneten Bereich und geht zurück zum Transkript.",
-      "settingsHelp": "Öffnet diese Einstellungen von überall in NexQ. Diese Taste ist fest."
+      "settingsHelp": "Öffnet diese Einstellungen von überall in NexQ. Wenn Sie das ausschalten, bekommen andere Apps {{keys}} zurück."
     }
   },
   "retention": {

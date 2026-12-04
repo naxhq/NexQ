@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import { useConfigStore } from "../stores/configStore";
+import { Switch } from "../ui/Switch";
 import { showToast } from "../stores/toastStore";
 import type { HotkeyConfig } from "../lib/types";
 import {
@@ -9,7 +10,7 @@ import {
   hotkeyConflict,
   hotkeyFromEvent,
 } from "../lib/hotkeys";
-import { RESERVED_SHORTCUTS, formatShortcut, screenCaptureSupported } from "../lib/shortcutLabel";
+import { formatShortcut, screenCaptureSupported } from "../lib/shortcutLabel";
 import { RotateCcw } from "lucide-react";
 import { useT } from "../i18n";
 import { Button, SettingRow, Tooltip } from "../ui";
@@ -31,6 +32,8 @@ export function HotkeySettings() {
   const assistShortcut = useConfigStore((s) => s.assistShortcut);
   const captureShortcut = useConfigStore((s) => s.captureShortcut);
   const stealthShortcut = useConfigStore((s) => s.stealthShortcut);
+  const globalShortcutsOff = useConfigStore((s) => s.globalShortcutsOff);
+  const setGlobalShortcutOn = useConfigStore((s) => s.setGlobalShortcutOn);
   // No capture shortcut where capturing isn't supported: don't list it or treat its key as taken.
   const captureSupported = screenCaptureSupported();
 
@@ -92,15 +95,16 @@ export function HotkeySettings() {
     showToast(t("hotkeys.resetDone"), "info");
   }, [setHotkeys, t]);
 
-  const fixed: ReadonlyArray<{ id: string; keys: string; action: string; help: string }> = [
+  // `global`: a system-wide key NexQ takes from every app, so it has a switch to give it back.
+  const fixed: ReadonlyArray<{ id: string; keys: string; action: string; help: string; global?: string }> = [
     { id: "assistAnyApp", keys: formatShortcut(assistShortcut), action: t("hotkeys.other.assistAnyApp"), help: t("hotkeys.other.assistAnyAppHelp") },
     ...(captureSupported
       ? [{ id: "capture", keys: formatShortcut(captureShortcut), action: t("hotkeys.other.capture"), help: t("hotkeys.other.captureHelp") }]
       : []),
     { id: "stealth", keys: formatShortcut(stealthShortcut), action: t("hotkeys.other.stealth"), help: t("hotkeys.other.stealthHelp") },
-    { id: "startEnd", keys: formatShortcut("CmdOrCtrl+M"), action: t("hotkeys.other.startEnd"), help: t("hotkeys.other.startEndHelp") },
-    { id: "switchView", keys: formatShortcut("CmdOrCtrl+B"), action: t("hotkeys.other.switchView"), help: t("hotkeys.other.switchViewHelp") },
-    { id: "settings", keys: formatShortcut("CmdOrCtrl+,"), action: name("settings", RESERVED_SHORTCUTS["CmdOrCtrl+,"]), help: t("hotkeys.other.settingsHelp") },
+    { id: "startEnd", keys: formatShortcut("CmdOrCtrl+M"), action: t("hotkeys.other.startEnd"), help: t("hotkeys.other.startEndHelp", { keys: formatShortcut("CmdOrCtrl+M") }), global: "CmdOrCtrl+M" },
+    { id: "switchView", keys: formatShortcut("CmdOrCtrl+B"), action: t("hotkeys.other.switchView"), help: t("hotkeys.other.switchViewHelp", { keys: formatShortcut("CmdOrCtrl+B") }), global: "CmdOrCtrl+B" },
+    { id: "settings", keys: formatShortcut("CmdOrCtrl+,"), action: t("hotkeys.other.settings"), help: t("hotkeys.other.settingsHelp", { keys: formatShortcut("CmdOrCtrl+,") }), global: "CmdOrCtrl+," },
     ...OVERLAY_SINGLE_KEYS.map((k) => ({
       id: k.id,
       keys: k.key,
@@ -164,11 +168,29 @@ export function HotkeySettings() {
       </SettingsSection>
 
       <SettingsSection title={t("hotkeys.other.title")} description={t("hotkeys.other.description")}>
-        {fixed.map(({ id, keys, action, help }) => (
-          <SettingRow key={id} label={action} help={{ body: help || t("hotkeys.other.fixedHelp") }}>
-            <kbd className="rounded-lg bg-secondary/60 px-2 py-1 font-mono text-xs text-foreground">{keys}</kbd>
-          </SettingRow>
-        ))}
+        {fixed.map(({ id, keys, action, help, global }) => {
+          const on = !global || !globalShortcutsOff.includes(global);
+          return (
+            <SettingRow
+              key={id}
+              label={action}
+              help={{ body: help || t("hotkeys.other.fixedHelp") }}
+              // A key that is off is struck through: it no longer belongs to NexQ.
+              className={on ? undefined : "[&_label]:text-muted-foreground [&_label]:line-through"}
+            >
+              <span className="inline-flex items-center gap-3">
+                <kbd className={`rounded-lg bg-secondary/60 px-2 py-1 font-mono text-xs ${on ? "text-foreground" : "text-muted-foreground line-through"}`}>{keys}</kbd>
+                {global && (
+                  <Tooltip content={help}>
+                    <span className="inline-flex">
+                      <Switch checked={on} onChange={(v) => setGlobalShortcutOn(global, v)} aria-label={t("hotkeys.other.switchAria", { keys })} />
+                    </span>
+                  </Tooltip>
+                )}
+              </span>
+            </SettingRow>
+          );
+        })}
       </SettingsSection>
 
       <p className="ui-meta text-muted-foreground/70">{t("hotkeys.footer")}</p>

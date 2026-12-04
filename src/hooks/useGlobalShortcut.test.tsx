@@ -469,3 +469,26 @@ describe("Ctrl+B and the in-meeting keys leave editors and buttons alone", () =>
     expect(free.defaultPrevented).toBe(true);
   });
 });
+
+it("a system-wide key turned off in Settings is left to other apps, and comes back when turned on", async () => {
+  vi.resetModules();
+  vi.doMock("@tauri-apps/api/webviewWindow", () => ({
+    getCurrentWebviewWindow: () => ({ label: "launcher" }),
+    WebviewWindow: { getByLabel: async () => null },
+  }));
+  const { useGlobalShortcut } = await import("./useGlobalShortcut");
+  const { useConfigStore } = await import("../stores/configStore");
+  const { useMeetingStore } = await import("../stores/meetingStore");
+  stores.push(useMeetingStore);
+  useConfigStore.setState({ stealthShortcut: "", meetingAudioConfig: null, globalShortcutsOff: ["CmdOrCtrl+B"] });
+  renderHook(() => useGlobalShortcut());
+  await waitFor(() => expect(shortcuts.has("CmdOrCtrl+,")).toBe(true));
+  expect(shortcuts.has("CmdOrCtrl+M")).toBe(true);
+  expect(shortcuts.has("CmdOrCtrl+B")).toBe(false);
+
+  act(() => useConfigStore.getState().setGlobalShortcutOn("CmdOrCtrl+B", true));
+  await waitFor(() => expect(shortcuts.has("CmdOrCtrl+B")).toBe(true));
+  act(() => useConfigStore.getState().setGlobalShortcutOn("CmdOrCtrl+M", false));
+  await waitFor(() => expect(shortcuts.has("CmdOrCtrl+M")).toBe(false));
+  expect(shortcuts.has("CmdOrCtrl+B")).toBe(true);
+});

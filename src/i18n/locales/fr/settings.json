@@ -23,7 +23,7 @@
     "pressKey": "Appuyez sur une touche…",
     "changeFor": "Changer le raccourci clavier de {{action}}, actuellement {{keys}}",
     "cancel": "Annuler",
-    "footer": "Les modifications sont enregistrées automatiquement. Les touches d'action ne se déclenchent pas pendant que vous saisissez du texte.",
+    "footer": "Les modifications sont enregistrées automatiquement. Les touches d'action ne se déclenchent pas pendant que vous saisissez du texte. Une touche marquée « toute application » est retirée aux autres applications tant que NexQ s'exécute. Désactivez-la pour la leur rendre.",
     "names": {
       "mode_assist": "Aider",
       "mode_say": "Dire",
@@ -87,9 +87,11 @@
       "stealth": "Masquer lors du partage d'écran (à changer dans Général)",
       "stealthHelp": "Affiche ou masque NexQ dans le partage d'écran et les enregistrements, depuis n'importe quelle application. À changer dans Général.",
       "startEnd": "Démarrer / terminer la réunion (toute application)",
-      "startEndHelp": "Démarre une réunion, ou termine celle en cours, depuis n'importe quelle application. Cette touche est fixe.",
+      "startEndHelp": "Démarre une réunion, ou termine celle en cours, depuis n'importe quelle application. Si vous la désactivez, les autres applications retrouvent {{keys}}.",
       "switchView": "Basculer entre l'overlay et le tableau de bord (toute application)",
-      "switchViewHelp": "Passe du petit overlay de réunion à la fenêtre complète. Cette touche est fixe.",
+      "switchViewHelp": "Passe du petit overlay de réunion à la fenêtre complète. Si vous la désactivez, les autres applications retrouvent {{keys}}, qui met par exemple le texte en gras dans Word.",
+      "settings": "Ouvrir les paramètres (toute application)",
+      "switchAria": "{{keys}} dans toutes les applications",
       "where": "{{action}} ({{where}})",
       "bookmarkHelp": "Marque ce moment de la réunion pour le retrouver plus tard.",
       "statsHelp": "Affiche qui a parlé, et combien, jusqu'ici.",
@@ -97,7 +99,7 @@
       "muteHelp": "Coupe ou rétablit votre microphone pour NexQ. Les autres personnes de l'appel ne sont pas concernées.",
       "notesHelp": "Demande aux notes en direct de se mettre à jour tout de suite, sans attendre.",
       "closePanelsHelp": "Ferme les panneaux ouverts et revient à la transcription.",
-      "settingsHelp": "Ouvre cet écran de paramètres depuis n'importe où dans NexQ. Cette touche est fixe."
+      "settingsHelp": "Ouvre cet écran de paramètres depuis n'importe où dans NexQ. Si vous la désactivez, les autres applications retrouvent {{keys}}."
     }
   },
   "retention": {

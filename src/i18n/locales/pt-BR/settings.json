@@ -23,7 +23,7 @@
     "pressKey": "Pressione uma tecla…",
     "changeFor": "Alterar o atalho de {{action}}, atualmente {{keys}}",
     "cancel": "Cancelar",
-    "footer": "As alterações são salvas automaticamente. As teclas de ação não disparam enquanto você digita em uma caixa de texto.",
+    "footer": "As alterações são salvas automaticamente. As teclas de ação não disparam enquanto você digita em uma caixa de texto. Uma tecla marcada como \"qualquer aplicativo\" é tirada dos outros aplicativos enquanto o NexQ está em execução. Desative-a para devolvê-la.",
     "names": {
       "mode_assist": "Ajudar",
       "mode_say": "Dizer",
@@ -87,9 +87,11 @@
       "stealth": "Ocultar no compartilhamento de tela (altere em Geral)",
       "stealthHelp": "Mostra ou oculta o NexQ no compartilhamento de tela e nas gravações, de qualquer aplicativo. Altere em Geral.",
       "startEnd": "Iniciar / encerrar reunião (qualquer aplicativo)",
-      "startEndHelp": "Inicia uma reunião, ou encerra a que está em andamento, de qualquer aplicativo. Esta tecla é fixa.",
+      "startEndHelp": "Inicia uma reunião, ou encerra a que está em andamento, de qualquer aplicativo. Se você desativar, {{keys}} volta para os outros aplicativos.",
       "switchView": "Alternar entre sobreposição e painel (qualquer aplicativo)",
-      "switchViewHelp": "Alterna entre a pequena sobreposição da reunião e a janela completa. Esta tecla é fixa.",
+      "switchViewHelp": "Alterna entre a pequena sobreposição da reunião e a janela completa. Se você desativar, {{keys}} volta para os outros aplicativos, como o Word, onde deixa o texto em negrito.",
+      "settings": "Abrir configurações (qualquer aplicativo)",
+      "switchAria": "{{keys}} em todos os aplicativos",
       "where": "{{action}} ({{where}})",
       "bookmarkHelp": "Marca este momento da reunião para você encontrá-lo depois.",
       "statsHelp": "Mostra quem falou quanto até agora.",
@@ -97,7 +99,7 @@
       "muteHelp": "Silencia ou reativa o seu microfone para o NexQ. As outras pessoas da chamada não são afetadas.",
       "notesHelp": "Pede às notas ao vivo que se atualizem agora em vez de esperar.",
       "closePanelsHelp": "Fecha qualquer painel aberto e volta para a transcrição.",
-      "settingsHelp": "Abre esta tela de Configurações de qualquer lugar do NexQ. Esta tecla é fixa."
+      "settingsHelp": "Abre esta tela de Configurações de qualquer lugar do NexQ. Se você desativar, {{keys}} volta para os outros aplicativos."
     }
   },
   "retention": {

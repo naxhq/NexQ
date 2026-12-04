@@ -96,6 +96,8 @@ function announceCaptureShortcutFailure(key: string): void {
 
 export function useGlobalShortcut() {
   const stealthShortcut = useConfigStore((s) => s.stealthShortcut);
+  // A plain string, so the effect below re-runs only when the set really changes.
+  const globalShortcutsOff = useConfigStore((s) => s.globalShortcutsOff.join("|"));
   const assistShortcut = useConfigStore((s) => s.assistShortcut);
   const captureShortcut = useConfigStore((s) => s.captureShortcut);
   const canReadImages = useConfigStore((s) => canAttachImages(s));
@@ -242,7 +244,10 @@ export function useGlobalShortcut() {
         },
       ];
 
+      const off = globalShortcutsOff ? globalShortcutsOff.split("|") : [];
       for (const { key, handler } of defs) {
+        // Turned off in Settings > Hotkeys: the key stays with the other apps.
+        if (off.includes(key)) continue;
         // The launcher holds these two keys; the overlay gets Settings by event.
         if ((key === "CmdOrCtrl+M" || key === "CmdOrCtrl+,") && !isLauncher) continue;
         try {
@@ -262,7 +267,7 @@ export function useGlobalShortcut() {
         unregister(s).catch(() => {});
       });
     };
-  }, []);
+  }, [globalShortcutsOff]);
 
   // Overlay window: the launcher passes on Ctrl+, while the overlay is showing.
   useEffect(() => {

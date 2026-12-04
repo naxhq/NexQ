@@ -23,7 +23,7 @@
     "pressKey": "Press a key…",
     "changeFor": "Change hotkey for {{action}}, currently {{keys}}",
     "cancel": "Cancel",
-    "footer": "Changes are saved automatically. Action keys don't fire while you type in a text box.",
+    "footer": "Changes are saved automatically. Action keys don't fire while you type in a text box. A key marked \"any app\" is taken from all other apps while NexQ runs. Turn its switch off to give it back.",
     "names": {
       "mode_assist": "Assist",
       "mode_say": "What to Say",
@@ -87,9 +87,11 @@
       "stealth": "Hide from screen share (change in General)",
       "stealthHelp": "Shows or hides NexQ in screen sharing and recordings, from any app. Change it in General.",
       "startEnd": "Start / end meeting (any app)",
-      "startEndHelp": "Starts a meeting, or ends the running one, from any app. This key is fixed.",
+      "startEndHelp": "Starts a meeting, or ends the running one, from any app. Turn it off to give {{keys}} back to other apps.",
       "switchView": "Switch between overlay and dashboard (any app)",
-      "switchViewHelp": "Flips between the small meeting overlay and the full window. This key is fixed.",
+      "switchViewHelp": "Flips between the small meeting overlay and the full window. Turn it off to give {{keys}} back to other apps, such as Word, where it makes text bold.",
+      "settings": "Open settings (any app)",
+      "switchAria": "{{keys}} in every app",
       "where": "{{action}} ({{where}})",
       "bookmarkHelp": "Marks this moment of the meeting so you can find it later.",
       "statsHelp": "Shows who has spoken how much so far.",
@@ -97,7 +99,7 @@
       "muteHelp": "Mutes or unmutes your microphone for NexQ. Other people on the call are not affected.",
       "notesHelp": "Asks the live notes to update right now instead of waiting.",
       "closePanelsHelp": "Closes any open panel and goes back to the transcript.",
-      "settingsHelp": "Opens this Settings screen from anywhere in NexQ. This key is fixed."
+      "settingsHelp": "Opens this Settings screen from anywhere in NexQ. Turn it off to give {{keys}} back to other apps."
     }
   },
   "retention": {
