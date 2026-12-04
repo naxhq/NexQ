@@ -137,3 +137,49 @@ Result: 20 of 20 kept (100%).
 | 18 | talkingPoints:store.deletedElsewhere | This note was deleted in another window | Esta nota se eliminó en otra ventana | This note was deleted in another window | yes |
 | 19 | wizard:ready.shortcutList.followUp | Follow-up mode | Modo Seguimiento | Follow-up mode | yes |
 | 20 | images:needProvider | Images work with Claude (subscription) or OpenCode. Choose one in Settings > LLM Providers. | Las imágenes funcionan con Claude (suscripción) u OpenCode. Elige uno en Configuración > Proveedores de LLM. | Images work with Claude (subscription) or OpenCode. Choose one in Settings > LLM Providers. | yes |
+
+
+## Full model review (3.4.0)
+
+Date: 2026-12-04. This is a model review, not a native review: no native speaker was involved. Every key of the Spanish catalogs (6660 keys, 31 catalogs) was read against its English text by an Opus-class reviewer, in six slices of about 1,100 keys each, with the termbase (style, terms, Settings tab labels) next to it. The reviewers checked meaning, termbase and label use, register, plurals, placeholders, untranslated text, punctuation, and the length of tight labels. A reviewer could only change a string that was wrong, unnatural or against the termbase; shared wording and termbase disagreements were collected as doubts and decided centrally.
+
+Result of the review slices: 6660 keys reviewed, 266 keys changed (4.0%). By category: meaning 24, term 36, plural 125, grammar 15, punctuation 2, length 8, wording 56.
+
+Central consistency pass (a script over the whole language, then a hand check):
+- No-break space between a number or placeholder and its unit: 128 strings.
+- workspace.json aligned with the termbase: Fijar/Fijados/Desfijar became Anclar/Anclados/Desanclar, Clonar/Clonando became Duplicar/Duplicando (termbase `clone`).
+- `meeting:summary.tryAgain` Intentar de nuevo became Reintentar (termbase `retry`, same as the 16 other buttons).
+
+Automatic checks after the changes: `node scripts/i18n-check.mjs --strict-literals` reports 0 errors and 100% of the English keys; the Settings tab labels named in running text were checked against `settings:nav.tabs` for every language (no wrong label left; the remaining hits are the same words used as ordinary nouns).
+
+### Ten before and after examples
+
+| # | Key | Category | English | Before | After |
+|---|-----|----------|---------|--------|-------|
+| 1 | `audio:listen.help` | meaning | What Them hears. A change in a meeting applies at once, and transcription keeps running. | Lo que escucha la otra parte. Si lo cambias durante una reunión, se aplica al instante y la transcripción sigue funcionando. | Lo que NexQ oye de la otra parte. Si lo cambias durante una reunión, se aplica al instante y la transcripción sigue funcionando. |
+| 2 | `backend:rag.embedRequestFailed` | term | Couldn't ask Ollama to embed the text: {{reason}} | No se pudo pedir a Ollama que incrustara el texto: {{reason}} | No se pudo pedir a Ollama que generara el embedding del texto: {{reason}} |
+| 3 | `chat:removed.linkReferences_many` | plural | {{count}} link references | {{count}} referencias de enlace | {{count}} de referencias de enlace |
+| 4 | `backend:model.importRejected` | grammar | This {{kind}} did not pass the check, so it was not added. {{reason}} | Este {{kind}} no pasó la comprobación, así que no se agregó. {{reason}} | Este modelo ({{kind}}) no pasó la comprobación, así que no se agregó. {{reason}} |
+| 5 | `backend:stt.autoDetect.needsSeparateSetup` | wording | Auto-detect needs You and Them to be set up separately. Open Audio & Devices, choose a speech-to-text provider for each side, then start again. | La detección automática necesita que Tú y Otros estén configurados por separado. Abre Audio y dispositivos, elige un proveedor de reconocimiento de voz para cada lado ... | La detección automática necesita que "Tú" y "Otros" se configuren por separado. Abre Audio y dispositivos, elige un proveedor de reconocimiento de voz para cada lado y... |
+| 6 | `backend:audio.micReplaced` | punctuation | Your microphone '{{device}}' isn't available, so NexQ is using the default microphone. | Tu micrófono '{{device}}' no está disponible, así que NexQ usa el micrófono predeterminado. | Tu micrófono "{{device}}" no está disponible, así que NexQ usa el micrófono predeterminado. |
+| 7 | `app:scope.chip.default` | length | Action default | Predeterminado de la acción | Según la acción |
+| 8 | `models:manager.idle.label` | meaning | Free models kept in memory after | Liberar modelos gratuitos de la memoria tras | Liberar de la memoria los modelos tras |
+| 9 | `launcher:card.help.rename` | term | Changes the title of this meeting. Press Enter to save, or Escape to cancel. | Cambia el título de esta reunión. Pulsa Intro para guardar o Escape para cancelar. | Cambia el título de esta reunión. Pulsa Enter para guardar o Escape para cancelar. |
+| 10 | `meetingTranscript:versions.words_many` | plural | {{n}} words | {{n}} palabras | {{n}} de palabras |
+
+### What a native speaker should look at first
+
+- Quotation marks are mixed across es catalogs: about 194 straight "..." vs 45 «...» (backend.json mostly «», audio.json levels.* uses «Tú»/«Otros» while callout.body and other files use "Tú"). Pick one style language-wide; side labels are mostly "Tú"/"Otros", so my new quotes use straight quotes.
+- Almost every es _many plural in the catalogs lacks "de" (e.g. "{{count}} fragmentos", "Quedan {{count}} segundos"). I fixed the 10 in this chunk; the rest of the language needs the same fix ("{{count}} de fragmentos").
+- Generic "settings" is rendered both as configuración and ajustes (backend:import.jobSettings "la configuración de este trabajo" vs backend:retranscribe.jobSettings "los ajustes de este trabajo" for the identical EN sentence; app:storeRecovery.titleReset "algunos ajustes"). Decide one word for individual settings language-wide...
+- `backend:stt.autoDetect.refused / refusedBoth / notTranscribed / notTranscribedWhisper, audio:autoDetect.refusal / notTranscribed`: Sibling keys outside this chunk use {{side}} bare as subject or object ("{{side}} no se transcribirá", "para {{side}} y {{otherSide}}"), against the termbase label rule. I quoted it in the two keys of my chunk; the siblings should match (e.g. ""{{side}}" no se transcribirá").
+- añadir appears about 14 times against about 181 for agregar (termbase Add = Agregar). Help text such as context:voiceprint.layerHelp.meetings (se añaden) and layerHelp.tools (no añade nada) still use añadir. Suggest replacing centrally with agregar/sumar.
+- Termbase other_side is 'la otra parte', but 'el/del otro lado' remains in other catalogs (audio, help, stats, wizard). I fixed only my slice; align the rest centrally.
+- `meeting:summary.tryAgain`: Button 'Try again' is 'Intentar de nuevo'; termbase retry = 'Reintentar'. settings.json auto-summary help quotes 'Intentar de nuevo', so change both together. Left unchanged.
+- 'Prueba a + infinitive' (Spain usage) in app, chat, liveNotes (store.mayStillRun), workspace. Neutral alternative: 'Intenta desactivarlas de nuevo'. Left unchanged.
+- `settings-sources:intro`: EN: intro, guide.notes.slow.body, guide.tools.slow.body and folder.switchHelp/server.switchHelp speak of the 'Notes pill', but the real pill label is 'Knowledge' (settings-sources:pills.knowledge, es Conocimiento). If EN is fixed to Knowledge, es should read 'el botón Conocimiento' in those strings.
+- Plural _many forms without 'de' exist across the whole es catalog (e.g. meeting found_many 'Se encontraron {{count}} tareas', documents_many, segments_many). I fixed only my slice; a catalog-wide pass is needed for consistency.
+- Quotation marks: es catalogs mix straight quotes (about 97 pairs) and «» (about 39). Termbase has no es rule. Pick one (« » is the RAE-preferred form; straight quotes are dominant now) and normalise centrally.
+- Ellipsis is mixed: about 61 strings end in three dots '...' and 50 in '…' (e.g. stats:counting, wizard:stt.local.status.*, wizard:audio.scanning use '...'). Suggest normalising to '…' centrally.
+- Running text 'el otro lado' still appears about 12 times outside my slice (audio, overlay, AI actions help) while termbase other_side 'la otra parte' is the majority (31). I fixed the 4 in this chunk; the rest should follow.
+- es _many plural forms: only 16 of 144 _many values across es catalogs use '{{count}} de <noun>'. This chunk was fixed; the rest need the same pass centrally.

@@ -155,3 +155,50 @@ Notes for a native reviewer (delta):
 - Usage strings follow the existing calllog wording ("{{tokens}} ein" / "aus", "im Cache"), which reads terse.
 - `common:retention.willGo` and the willDelete strings use "Wird ...: {{count text}}" so singular and plural counts both read correctly; the "done" line joins the run parts with commas.
 - Colour names for workspace hues: Clay = Lehm, Stone = Steingrau, Moss = Moosgrün.
+
+
+## Full model review (3.4.0)
+
+Date: 2026-12-04. This is a model review, not a native review: no native speaker was involved. Every key of the German catalogs (6516 keys, 31 catalogs) was read against its English text by an Opus-class reviewer, in six slices of about 1,100 keys each, with the termbase (style, terms, Settings tab labels) next to it. The reviewers checked meaning, termbase and label use, register, plurals, placeholders, untranslated text, punctuation, and the length of tight labels. A reviewer could only change a string that was wrong, unnatural or against the termbase; shared wording and termbase disagreements were collected as doubts and decided centrally.
+
+Result of the review slices: 6516 keys reviewed, 272 keys changed (4.2%). By category: meaning 24, term 38, plural 1, grammar 52, register 3, punctuation 24, length 1, wording 129.
+
+Central consistency pass (a script over the whole language, then a hand check):
+- No-break space between a number or placeholder and its unit (s, ms, min, h, %, KB, MB, GB): 127 strings.
+- `Indexierung/indexiert` unified to the majority and termbase wording `Indizierung/indiziert` (workspace.json, 14 strings).
+- `workspace:dialog.noPreset` now says Voreinstellung (termbase); `settings:nav.wizard` fixed to the accusative (Einrichtungsassistenten ausführen).
+- Manual corrections after applying: `meetingTranscript:row.restoreTarget_one` and `overlay:contextScope.agentNote` were adjusted by hand because the checker needs `{{count}}` in every plural form and a single `{{agent}}`.
+
+Automatic checks after the changes: `node scripts/i18n-check.mjs --strict-literals` reports 0 errors and 100% of the English keys; the Settings tab labels named in running text were checked against `settings:nav.tabs` for every language (no wrong label left; the remaining hits are the same words used as ordinary nouns).
+
+### Ten before and after examples
+
+| # | Key | Category | English | Before | After |
+|---|-----|----------|---------|--------|-------|
+| 1 | `chat:start.cameUp` | meaning | What came up in "{{title}}" that I haven't followed up? | Was kam in „{{title}}“ zur Sprache, ohne dass ich nachgehakt habe? | Welche Punkte aus „{{title}}“ habe ich noch nicht weiterverfolgt? |
+| 2 | `audio:speakers.statusOutOfReach` | term | {{side}}: this engine listens outside NexQ, so voices can't be told apart. Pick another engine for {{side}}. | {{side}}: Diese Engine hört außerhalb von NexQ zu, daher lassen sich Stimmen nicht unterscheiden. Wählen Sie für {{side}} eine andere Engine. | {{side}}: Diese Engine hört außerhalb von NexQ zu, daher lassen sich Stimmen nicht unterscheiden. Wählen Sie für „{{side}}“ eine andere Engine. |
+| 3 | `workspace:deleteAll.partial_one` | plural | Deleted {{deleted}} of {{count}} meeting. {{failed}} could not be deleted. | {{deleted}} von {{count}} Meeting gelöscht. {{failed}} konnten nicht gelöscht werden. | {{deleted}} von {{count}} Meeting gelöscht. {{failed}} konnte nicht gelöscht werden. |
+| 4 | `chat:help.ask` | grammar | Sends your question. The answer is written from the meetings, documents and notes in this workspace. Shift and Enter adds a line instead. | Sendet Ihre Frage. Die Antwort wird aus den Meetings, Dokumenten und Notizen in diesem Arbeitsbereich geschrieben. Shift und Enter fügt stattdessen eine Zeile hinzu. | Sendet Ihre Frage. Die Antwort wird aus den Meetings, Dokumenten und Notizen in diesem Arbeitsbereich geschrieben. Shift und Enter fügen stattdessen eine Zeile hinzu. |
+| 5 | `chatContext:help.useAll` | wording | Puts every meeting you left out back into this chat. | Setzt jedes ausgeschlossene Meeting wieder in diesen Chat. | Nimmt alle ausgeschlossenen Meetings wieder in diesen Chat auf. |
+| 6 | `audio:speakers.howHelp` | punctuation | Best available lets the speech engine do it when it can (Deepgram Nova) and uses this PC otherwise. Only on this PC never asks an online service. | Beste verfügbare Option lässt die Spracherkennung das übernehmen, wenn sie es kann (Deepgram Nova), und nutzt sonst diesen PC. Nur auf diesem PC fragt nie einen Online... | „Beste verfügbare Option“ lässt die Spracherkennung das übernehmen, wenn sie es kann (Deepgram Nova), und nutzt sonst diesen PC. „Nur auf diesem PC“ fragt nie einen On... |
+| 7 | `chat:start.summarize` | register | Summarize "{{title}}" in five lines. | Fasse „{{title}}“ in fünf Zeilen zusammen. | „{{title}}“ in fünf Zeilen zusammenfassen. |
+| 8 | `talkingPoints:store.couldNotSave` | length | Could not save | Konnte nicht gespeichert werden | Speichern nicht möglich |
+| 9 | `settings-sources:guide.tools.slow.title` | meaning | It can add a few seconds | Es kann einige Sekunden dauern | Das kann einige Sekunden länger dauern |
+| 10 | `chat:store.meetingLeaveOutFailed` | term | Couldn't leave out that meeting: {{error}} | Dieses Meeting konnte nicht ausgeklammert werden: {{error}} | Dieses Meeting konnte nicht ausgeschlossen werden: {{error}} |
+
+### What a native speaker should look at first
+
+- Secrets are 'Geheimnis/Geheimnisse' across backend.json (index.skipSecret, skipSecretFolder) and settings-sources.json, but 'geheimer Wert' in backend sources.formSecretsReset/mergeSecretFailed/secretSaveFailed. 'Geheimnis' reads like a personal secret. Suggest one term everywhere: 'geheime Werte' for server secrets and 'vert...
+- Buttons are referred to as both 'Klicken Sie (erneut) auf „Beenden“' (app.transcriptLinesUnsaved_*) and 'Drücken Sie (erneut) auf „Beenden“' / 'Drücken Sie „Weitermachen“' (app:meeting.drainFailed, meeting.closeFailed, backend live.limitReached, live.manualMode). Pick one pattern catalog-wide; 'Klicken Sie auf' is the Microso...
+- 'call' is 'Anruf' in backend audio.* (lostOutput, themNoteNoCall) but 'Gespräch' in audio listen.* and 'Meeting-App' for call app. Consider one word (Gespräch or Anruf) across catalogs.
+- `backend:stt.win*`: I changed the Windows Settings paths to Zeit und Sprache, Datenschutz und Sicherheit, Spracherkennung and Online-Spracherkennung from memory of German Windows 11. A native should confirm the exact current page names (especially whether Time & Language > Speech is Spracherkennung).
+- `calllog:panel.clearAll`: Alle leeren (also calllog:help.clearAll and settings-llm clear) reads as 'empty all of them'. Suggest Alles leeren or Protokoll leeren everywhere. Shared phrase, so not changed.
+- `calllog:usage.in`: Token counts '{{tokens}} ein' / '{{tokens}} aus' (calllog usage.*, chat turn.tokensIn/Out, models promptIn) read like On/Off. Suggest '{{tokens}} Eingabe' / '{{tokens}} Ausgabe' across all catalogs. Shared pattern, not changed.
+- Token in/out chips use 'ein'/'aus' (models usage.promptIn, tokensIn, tokensOut, promptOut and calllog.json in/out, chat.json tokensIn/Out). 'ein 1.234' reads as article 'a', and ein/aus reads as on/off. Suggest 'Eingabe'/'Ausgabe' (e.g. '{{tokens}} Eingabe', 'Ausgabe {{tokens}}') across all catalogs.
+- 'Ask about ...' is rendered 'Zu diesem Meeting fragen' (meeting ask.placeholder/label, overlay selectionBar.placeholder/inputLabel, chat.json:128). 'zu etwas fragen' is unidiomatic. Suggest 'Fragen zu diesem Meeting stellen…', 'Frage zu diesen Zeilen stellen' everywhere.
+- 'That did not work' / 'It did not work' = 'Das hat nicht geklappt' (launcher import.job.failed, liveBrief/liveNotes error.title, meeting notes.failed). 'geklappt' is colloquial for formal UI. Suggest 'Das hat nicht funktioniert' everywhere.
+- UI labels named in running text are mostly unquoted, so verb-phrase labels read as verbs: settings-ai:context.ragChunks.help "unter Standardwerte überschreiben ändern", settings-context:presets.note "Am schnellsten nutzt", settings-stt:apiKey.help "Speichern und testen prüft ihn", settings-translation:provider.local.help "ver...
+- `EN:settings-sources:intro`: EN: intro, guide.notes.slow.body and folder.switchHelp speak of the "Notes pill", but the meeting pill is labelled Knowledge (settings-sources pills.knowledge, app.json:387). de follows EN (Schaltfläche Notizen) and will need updating once EN is fixed.
+- `EN:settings-context:meetingNote.body`: EN: says the rolling context window is "configured in General settings", but settings.json:356 says the context window moved to the AI Actions tab. de left as is; once fixed, de should name the tab label (KI-Aktionen).
+- `settings:nav.wizard`: Real UI label „Einrichtungsassistent ausführen“ is grammatically wrong: Assistent is a weak noun, accusative is „Einrichtungsassistenten ausführen“ (nav.wizardAria already has it right). Not changed because it is a termbase label; please fix centrally.
+- Option and label names inside running text are mostly unquoted (detection.apps.description „Fragen zeigt die Meldung. Automatisch starten beginnt…“, wizard stt.online.needsKey „die Option Auf diesem PC oben“, audio.testPrompt „Drücken Sie Audio testen“, stealth.shortcut.help „die Bei Bildschirmfreigabe ausblenden … einschalte...

@@ -145,3 +145,47 @@ Spot-check: 20 new strings, back-translated blind from the Japanese, then compar
 | 20 | `images:blind` | This model can't recognize images. Choose another model in Settings, "LLM Providers". | yes |
 
 Note for a native reviewer: the back-translation was done by the same author, so it checks meaning, not naturalness. Worth a look: the unit forms in `app:usage.duration.*` (ミリ秒, 秒, 分), the color names in `common:hues.*` (katakana loanwords) and 「ごみ箱」 (Windows) versus 「ゴミ箱」 (Mac) in `common:retention.trash`.
+
+
+## Full model review (3.4.0)
+
+Date: 2026-12-04. This is a model review, not a native review: no native speaker was involved. Every key of the Japanese catalogs (6372 keys, 31 catalogs) was read against its English text by an Opus-class reviewer, in six slices of about 1,100 keys each, with the termbase (style, terms, Settings tab labels) next to it. The reviewers checked meaning, termbase and label use, register, plurals, placeholders, untranslated text, punctuation, and the length of tight labels. A reviewer could only change a string that was wrong, unnatural or against the termbase; shared wording and termbase disagreements were collected as doubts and decided centrally.
+
+Result of the review slices: 6372 keys reviewed, 157 keys changed (2.5%). By category: meaning 22, term 43, grammar 12, register 1, untranslated 4, punctuation 35, wording 40.
+
+Central consistency pass (a script over the whole language, then a hand check):
+- `サインイン` became `ログイン` (termbase `log_in`), except the Windows sign-in sentence, which keeps the Microsoft term: 12 strings. `このコンピューター` became `このPC` (5). The sort option `おすすめ` became the termbase `推奨` (2).
+
+Automatic checks after the changes: `node scripts/i18n-check.mjs --strict-literals` reports 0 errors and 100% of the English keys; the Settings tab labels named in running text were checked against `settings:nav.tabs` for every language (no wrong label left; the remaining hits are the same words used as ordinary nouns).
+
+### Ten before and after examples
+
+| # | Key | Category | English | Before | After |
+|---|-----|----------|---------|--------|-------|
+| 1 | `backend:library.noteGone` | meaning | That note is no longer in the library. | そのノートは、ライブラリにありません。 | そのノートは、もうライブラリにありません。 |
+| 2 | `launcher:card.help.summary` | term | You have a summary for this meeting. Open it to read, copy or export it. | この会議には要約があります。開くと、読む、コピーする、書き出すことができます。 | この会議には要約があります。開くと、読んだり、コピーしたり、エクスポートしたりできます。 |
+| 3 | `meeting:actions.reorderFailed` | grammar | Failed to reorder | 並べ替えできませんでした | 並べ替えられませんでした |
+| 4 | `chatContext:inspector.why.newest` | wording | newest | 新しい | 最新 |
+| 5 | `context:voiceprint.legend.readIndexed` | punctuation | {{available}} indexed · read by the agent | {{available}} インデックス済み · エージェントが読み取り | インデックス済み{{available}} · エージェントが読み取り |
+| 6 | `chatContext:strategy.ladder_agent` | register | A subscription agent starts from your instructions, pinned items and a list of your meetings with their dates and a line of summary. It then searches and reads the ful... | サブスクリプションのエージェントは、あなたの指示、固定した項目、日付と要約1行つきの会議一覧から始めます。回答する前に、文字起こし全体とフォルダーを自分で検索して読みます。 | サブスクリプションのエージェントは、指示、固定した項目、日付と要約1行つきの会議一覧から始めます。回答する前に、文字起こし全体とフォルダーを自分で検索して読みます。 |
+| 7 | `settings-sources:notes.help` | untranslated | Folders of notes (an Obsidian vault or any .md files) the AI may search while it answers. Nothing is copied or indexed, and the files stay where they are. | AIが回答中に検索できるノートのフォルダー（Obsidianのvault、または任意の.mdファイル）です。コピーもインデックスも行われず、ファイルはその場所に残ります。 | AIが回答中に検索できるノートのフォルダー（Obsidianの保管庫、または任意の.mdファイル）です。コピーもインデックスも行われず、ファイルはその場所に残ります。 |
+| 8 | `overlay:selectionBar.placeholder` | meaning | Ask about these lines | この行について質問 | これらの行について質問 |
+| 9 | `settings-cli:agents.opencode_cli.installHint` | term | OpenCode isn't installed on this PC. Install the release NexQ is tested with ('{{command}}'), run 'opencode auth login' once, then check the connection. | OpenCodeがこのコンピューターにインストールされていません。NexQでテスト済みのリリースを（'{{command}}'で）インストールし、'opencode auth login'を1回実行してから、接続を確認してください。 | OpenCodeがこのPCにインストールされていません。NexQでテスト済みのリリースを（'{{command}}'で）インストールし、'opencode auth login'を1回実行してから、接続を確認してください。 |
+| 10 | `settings-cli:result.checked` | grammar | checked {{ago}} | {{ago}}に確認 | 確認: {{ago}} |
+
+### What a native speaker should look at first
+
+- Colon width is mixed: frontend catalogs use half-width ': ' (about 230 times), backend.json uses full-width '：' (38 times, e.g. backend:audio.captureFailed, live.finalLastPassFailed, mcpCheck.*, import.codecUnknown). Pick one centrally; Microsoft ja style favours full-width '：' without a following space.
+- Question marks are mostly half-width '?' followed by a space (39 vs 4 full-width), e.g. audio:provider.stealPrompt '切り替えますか? もう一方'. Microsoft ja style uses full-width '？'. Decide centrally.
+- Pattern 'label space placeholder' (app:streamLatency.thinking '思考 {{seconds}}秒', writing '作成 {{seconds}}秒', calllog '入力 {{tokens}}', termbase '話者 {{n}}') conflicts with the no-space-between-Japanese-and-digits rule. Also '思考'/'作成' read as nouns; suggest '思考中 {{seconds}}秒' / '作成中 {{seconds}}秒' if the space stays.
+- Termbase requires full-width punctuation, but nearly every ja catalog uses half-width '?' (e.g. calendar:where.summary, chat:start.*, chat:switcher.deleteTitle, context test queries) and half-width ': ' (e.g. calllog:panel.exportFailed, chat:store.*), while newer backend strings use full-width ：. Decide centrally: ？ and ： (or...
+- Mixed 他の (chat:help.newChat, chatContext:scope.useMeetingsDescription, connect:*, calendar:where.secret) and ほかの (backend:workspace.*). Microsoft ja style writes ほかの in hiragana; unify centrally.
+- `backend:stt.winLanguageUnavailable`: Windows path 設定 > 時刻と言語 > 音声: please verify the Windows 11 ja page name for Time & language > Speech (it may be 音声認識). Same in stt.winLanguageUnsupported and stt.winSpeechUnavailable.
+- Colon and question mark width: the ja catalogs mostly use half-width ': ' and '?' after Japanese (about 232 vs 50 colons, 39 vs 4 question marks), so I aligned the few outliers in this chunk to half-width. Microsoft Japanese style generally uses full-width ？ (and ： in running text). The owner should pick one centrally and app...
+- '会議の実行中' / '実行中の会議' for a running meeting appears in about 15 places (launcher, liveNotes, meetingTranscript, chat, settings, wizard, audio). Meetings are naturally 進行中, not 実行中 (that's for programs). Suggest replacing it everywhere with 会議の進行中 / 進行中の会議, including launcher:view.conflict.title/description, launcher:import.dial...
+- `models:picker.sort.recommended`: Termbase says Recommended = 推奨, but the sort option (and models:toolbar.sortHelp quoting it, launcher:import.provider.suggested) uses おすすめ. For a sort order おすすめ (or おすすめ順) is more idiomatic than 推奨. Decide whether sort options are an exception or align to 推奨.
+- `settings-sources:intro`: EN: the pill in a meeting is labeled Knowledge (app.json pills.knowledge.title, ja ナレッジ), but intro, guide.notes.slow.body and folder.switchHelp call it the Notes pill, so ja says 「ノート」ボタン, a label that does not exist. Fix EN to 'Knowledge pill', then ja 「ナレッジ」ボタン.
+- `settings-context:meetingNote.body`: EN: says the rolling transcript window is 'configured in General settings', but the Transcript Window lives in AI Actions (settings-ai context.transcriptWindow). ja copies 全般. Check the EN source.
+- このコンピューター still appears in settings.json (3), settings-stt.json (1) and wizard.json (1) while the termbase and 100+ strings use このPC. Align them centrally (I fixed only the 4 settings-cli installHint keys in my slice).
+- Half-width ': ' and '?' after Japanese dominate the ja catalogs (e.g. 'テストに失敗しました: {{error}}', '保存しますか?'), but meeting.json uses full-width ？ and backend.json uses full-width ： ('手動モード：'). Microsoft ja style favours full-width ？ and ：. Owner should pick one style and apply it globally; I left all as is.
+- `wizard:needsKeyMai`: wizard.json still says 'Speech Resourceのリージョン'. To match backend.json and the settings-stt fixes in this chunk, change it to 'Speechリソースのリージョン'.

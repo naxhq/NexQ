@@ -136,7 +136,7 @@ describe("the help on the meeting entries", () => {
     const help = await hoverText(user, legend.getByRole("button", { name: /^Meeting-Zusammenfassungen/ }));
     expect(help).toContain("die Zusammenfassung jedes Ihrer 10 neuesten Meetings");
     expect(help).toContain("Stichwortsuche auf diesem PC, ohne KI");
-    expect(help).toContain("höchstens 30 % des verbleibenden Platzes");
+    expect(help).toContain("höchstens 30\u00a0% des verbleibenden Platzes");
     expect(help).toContain("als privat");
     expect(await hoverText(user, legend.getByRole("button", { name: /^Meeting-Transkripte/ }))).toContain("nur die passenden Stellen, also kurze Teile, werden gesendet");
   });

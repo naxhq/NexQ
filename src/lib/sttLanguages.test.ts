@@ -284,7 +284,7 @@ describe("autoDetectProblem in the UI language", () => {
   it("is in German, with the side label and advice from the catalog", async () => {
     await setLanguage("de");
     expect(autoDetectProblem({ provider: "azure_speech" }, {}, "Ich")).toBe(
-      "Die automatische Erkennung funktioniert nicht mit Azure Speech (verwendet für Ich). Wählen Sie für diese Seite Deepgram Nova-3, Parakeet TDT 0.6B v3, Groq Whisper oder die Whisper-API aus, oder wählen Sie eine Sprache.",
+      "Die automatische Erkennung funktioniert nicht mit Azure Speech (verwendet für „Ich“). Wählen Sie für diese Seite Deepgram Nova-3, Parakeet TDT 0.6B v3, Groq Whisper oder die Whisper-API aus, oder wählen Sie eine Sprache.",
     );
     expect(autoDetectProblem({ provider: "whisper_cpp", localModel: "ggml-base.en.bin" }, {}, "Andere")).toContain(
       "Wählen Sie ein mehrsprachiges Whisper-Modell",

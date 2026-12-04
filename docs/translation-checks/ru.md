@@ -57,3 +57,48 @@ Rows where the wording drifted but the meaning held:
 | 38 | workspace:dbProblem.emptyBody | NexQ will make a new, empty one. The damaged file, {{fileName}}, is not deleted: it is kept aside under its name, in the same folder, so it can still be recovered. | NexQ создаст новую пустую базу. Повреждённый файл {{fileName}} не удаляется: он сохраняется отдельно под своим именем в той же папке, поэтому его ещё можно восстановить. | NexQ will create a new empty database. The damaged file {{fileName}} is not deleted: it is saved separately under its own name in the same folder, so it can still be restored. | yes |
 | 39 | workspace:header.switch | {{name}}, switch workspace ({{shortcut}}) | {{name}}, сменить рабочую область ({{shortcut}}) | {{name}}, switch workspace ({{shortcut}}) | yes |
 | 40 | workspace:openFile.refused | This file can't be shown: {{error}} | Этот файл нельзя показать: {{error}} | This file cannot be shown: {{error}} | yes |
+
+
+## Full model review (3.4.0)
+
+Date: 2026-12-04. This is a model review, not a native review: no native speaker was involved. Every key of the Russian catalogs (6804 keys, 31 catalogs) was read against its English text by an Opus-class reviewer, in six slices of about 1,100 keys each, with the termbase (style, terms, Settings tab labels) next to it. The reviewers checked meaning, termbase and label use, register, plurals, placeholders, untranslated text, punctuation, and the length of tight labels. A reviewer could only change a string that was wrong, unnatural or against the termbase; shared wording and termbase disagreements were collected as doubts and decided centrally.
+
+Result of the review slices: 6804 keys reviewed, 184 keys changed (2.7%). By category: meaning 22, term 35, plural 4, grammar 35, register 2, punctuation 14, length 3, wording 69.
+
+Central consistency pass (a script over the whole language, then a hand check):
+- No-break space between a number and its unit (с, мин, %): 12 strings.
+- `Выбрать всё` became the Windows wording `Выделить всё` (2 strings).
+
+Automatic checks after the changes: `node scripts/i18n-check.mjs --strict-literals` reports 0 errors and 100% of the English keys; the Settings tab labels named in running text were checked against `settings:nav.tabs` for every language (no wrong label left; the remaining hits are the same words used as ordinary nouns).
+
+### Ten before and after examples
+
+| # | Key | Category | English | Before | After |
+|---|-----|----------|---------|--------|-------|
+| 1 | `backend:sources.folderIsPrivate` | meaning | This folder holds NexQ's private files, so it can't be a notes folder. | В этой папке хранятся личные файлы NexQ, поэтому её нельзя использовать как папку с заметками. | В этой папке хранятся служебные файлы NexQ, поэтому её нельзя использовать как папку с заметками. |
+| 2 | `app:postMeetingNotice.both.live` | term | Auto-Summary and AI titles now run during and after each meeting with {{provider}}. | Автосводка и названия от ИИ теперь создаются во время и после каждой встречи с помощью {{provider}}. | Автосводка и заголовки от ИИ теперь создаются во время и после каждой встречи с помощью {{provider}}. |
+| 3 | `meetingTranscript:row.restoreTarget_one` | plural | this line | эту {{count}} строку | {{count}} строку |
+| 4 | `common:retention.keepTooltip` | grammar | Never removed by automatic cleanup | Автоматическая очистка никогда не удаляет | Не удаляется при автоматической очистке |
+| 5 | `backend:workspace.nameRequired` | wording | Give the workspace a name. | Дайте рабочей области имя. | Укажите имя рабочей области. |
+| 6 | `context:memory.suggestion.couldntSaveNamed` | punctuation | Couldn't save {{title}}: {{error}} | Не удалось сохранить {{title}}: {{error}} | Не удалось сохранить «{{title}}»: {{error}} |
+| 7 | `app:reservedShortcuts.switchView` | register | Switch between overlay and dashboard | Переключение между оверлеем и панелью | Переключиться между оверлеем и панелью |
+| 8 | `models:toolbar.use` | length | Use | Применение | Режим |
+| 9 | `settings-stt:provider.whisper_cpp.help` | meaning | OpenAI's Whisper models running on this PC. Accurate, but the bigger models can lag behind a live meeting on most PCs. | Модели Whisper от OpenAI, работающие на этом ПК. Точные, но крупные модели на большинстве ПК могут отставать от живой встречи. | Модели Whisper от OpenAI, работающие на этом ПК. Точные, но крупные модели на большинстве ПК могут отставать от встречи в реальном времени. |
+| 10 | `settings-context:connection.pull.button` | term | Pull Model | Загрузить модель | Скачать модель |
+
+### What a native speaker should look at first
+
+- `app:hotkeys.editing.selectAll`: «Выбрать всё» (also common.json selectAll). Windows/Microsoft term for Select all is «Выделить все» / «Выделить всё». Suggest changing both centrally.
+- Ollama gender is mixed: app/settings-context use feminine («Ollama недоступна», «не подключена»), backend uses masculine («Ollama не вернул», «отказался», «не смог скачать»). Pick one centrally (or rephrase neutrally, e.g. «Ollama: эмбеддинг не получен»).
+- `app:scenarios.builtin.oral_exam.name`: «Тренировка устного экзамена» is a calque (also settings.json). More natural: «Подготовка к устному экзамену». Shared with settings, so not changed.
+- `chat:start.promised`: {{name}} (a person's name) after «перед» needs the instrumental case and cannot inflect (перед Анна). Suggest «Какие у меня обязательства перед участником «{{name}}»?» or a colon form; a gendered «обещал» must be avoided.
+- `chat:start.lastAsked`: Same issue: «от {{name}}» needs genitive. Tolerable for foreign names, wrong for Russian ones. Possible: «Какой последний запрос был от участника «{{name}}»?»
+- `context:memory.section.autoFailed / suggestionCountFrom_*`: {{meeting}} is a meeting title (fallback memory.provenance.theMeeting = «встреча») placed where an inflected noun is needed (после {{meeting}}, из {{meeting}}). Suggest «после встречи «{{meeting}}»» / «по встрече «{{meeting}}»» for all plural forms and a fallback like «без названия».
+- `launcher:prompt.nameLabel`: «Имя встречи» follows termbase name=Имя, but meetings have a «название» in Russian (Название встречи). Owner should decide whether name=Имя applies to meetings/workspaces.
+- `liveNotes:settings.detail`: «Подробность» as a setting name is unusual; «Детализация» is the standard UI word. Shared with liveNotes:menu.settings («Модель, подробность и лимит») and settings.json:623, so change all together if accepted.
+- `context:voiceprint.context.viewAsGraph`: The view is a bar chart (one bar per item); Russian «график» suggests a line plot. Consider «диаграмма» in viewAsGraph, viewAsGraphHelp, viewAsListHelp and graphLabel (График контекста).
+- `settings-sources:intro`: EN: intro and guide.notes.slow.body (and a switchHelp key) say 'Notes pill', but the real pill label is 'Knowledge' (settings-sources pills.knowledge). ru already says «Знания»; fix the English.
+- `overlay:header.minimize.tray`: «Скрыть в трей» is colloquial; Windows term is «область уведомлений». Suggest «Скрыть в область уведомлений» if space allows.
+- 'pay per use' is rendered «оплата по использованию» (models.perUseGroup, opencode.perUseKey, settings-llm providers.openai.help / gemini.help). More idiomatic: «оплата за использование» / «плата по факту использования». Decide centrally.
+- `settings-sources:folder.switchHelp`: EN: says the meeting's "Notes pill", but the pill is named Knowledge (pills.knowledge, intro text). ru already says «Знания»; the English should probably say Knowledge pill.
+- «Сбросить по умолчанию» is a calque used in settings:hotkeys.reset.label/aria, hotkeys.resetDone, scenarios.prompts.resetAria and settings-context. Proposed: button «Восстановить по умолчанию» (or «Сбросить настройки»), aria «Вернуть всем горячим клавишам значения по умолчанию», toast «Горячие клавиши возвращены к значениям п...
