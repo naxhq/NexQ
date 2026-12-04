@@ -954,9 +954,9 @@ fn activate_input_peak_meters() -> Vec<InputPeakActivator> {
 /// Dedicated monitor thread: initializes COM once, reads all peak levels at ~60 fps,
 /// and emits a `device_levels` Tauri event after each read.
 /// Opens capture streams on input devices to activate their peak meters.
-/// Exits when `stop` flips to false.
+/// Exits once `run` has moved past `mine` (a stop, or a newer start).
 #[cfg(target_os = "windows")]
-fn run_device_monitor_loop(app: tauri::AppHandle, stop: Arc<AtomicBool>) {
+fn run_device_monitor_loop(app: tauri::AppHandle, run: Arc<std::sync::atomic::AtomicU64>, mine: u64) {
     use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED};
     unsafe {
         let hr = CoInitializeEx(None, COINIT_MULTITHREADED);
@@ -975,7 +975,7 @@ fn run_device_monitor_loop(app: tauri::AppHandle, stop: Arc<AtomicBool>) {
         let own_pid = std::process::id();
         let mut tick: u32 = 0;
 
-        while stop.load(Ordering::SeqCst) {
+        while monitor_run_is_current(&run, mine) {
             // Drain capture buffers to prevent overflow
             for a in &input_activators {
                 a.drain();
@@ -1017,41 +1017,41 @@ fn run_device_monitor_loop(app: tauri::AppHandle, stop: Arc<AtomicBool>) {
 }
 
 /// Start the Live Monitor background thread.
-/// Idempotent — stops any running monitor first, waits for it to exit, then starts fresh.
+/// Takes a new run number, which ends any earlier monitor thread; nothing is awaited between
+/// taking it and starting the thread, so a stop that comes in meanwhile always wins.
 #[command]
 pub async fn start_device_monitor(app: tauri::AppHandle) -> Result<(), UserError> {
     #[cfg(target_os = "windows")]
     {
         let state = app.state::<crate::state::AppState>();
-
-        // Signal any existing thread to stop
-        state.device_monitor_running.store(false, Ordering::SeqCst);
-        // Wait long enough for the old thread to see the flag (loop sleeps 16ms)
-        tokio::time::sleep(std::time::Duration::from_millis(30)).await;
-
-        // Start fresh
-        state.device_monitor_running.store(true, Ordering::SeqCst);
-        let stop_flag = Arc::clone(&state.device_monitor_running);
+        let run = Arc::clone(&state.device_monitor_run);
+        let mine = next_monitor_run(&run);
         let app_clone = app.clone();
-        std::thread::spawn(move || {
-            run_device_monitor_loop(app_clone, stop_flag);
-            // Don't reset the flag here — only start/stop commands manage it.
-            // This prevents a race where an exiting thread resets the flag
-            // after a new thread has already been started.
-        });
+        std::thread::spawn(move || run_device_monitor_loop(app_clone, run, mine));
     }
+    #[cfg(not(target_os = "windows"))]
+    let _ = app;
     Ok(())
 }
 
 /// Stop the Live Monitor background thread.
 #[command]
 pub async fn stop_device_monitor(app: tauri::AppHandle) -> Result<(), UserError> {
-    #[cfg(target_os = "windows")]
-    {
-        let state = app.state::<crate::state::AppState>();
-        state.device_monitor_running.store(false, Ordering::SeqCst);
-    }
+    let state = app.state::<crate::state::AppState>();
+    next_monitor_run(&state.device_monitor_run);
     Ok(())
+}
+
+/// Move the Live Monitor on to a new run and return its number. A thread started for an
+/// earlier number stops at its next check.
+fn next_monitor_run(run: &std::sync::atomic::AtomicU64) -> u64 {
+    run.fetch_add(1, Ordering::SeqCst) + 1
+}
+
+/// Whether the monitor thread of run `mine` should keep going.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn monitor_run_is_current(run: &std::sync::atomic::AtomicU64, mine: u64) -> bool {
+    run.load(Ordering::SeqCst) == mine
 }
 
 /// Enumerate active audio sessions (per-app audio awareness).
@@ -2994,6 +2994,21 @@ pub async fn get_mute_status(app: AppHandle) -> Result<String, UserError> {
 mod tests {
     use super::*;
     use crate::audio::{PartyAudioConfig, PartyRole};
+
+    #[test]
+    fn a_stop_ends_the_monitor_run_and_a_new_start_ends_the_one_before() {
+        let run = std::sync::atomic::AtomicU64::new(0);
+        let first = next_monitor_run(&run);
+        assert!(monitor_run_is_current(&run, first));
+        // Closing the tab: the running thread sees it is no longer current.
+        next_monitor_run(&run);
+        assert!(!monitor_run_is_current(&run, first));
+        // Opening it again: only the newest thread keeps going.
+        let second = next_monitor_run(&run);
+        let third = next_monitor_run(&run);
+        assert!(!monitor_run_is_current(&run, second));
+        assert!(monitor_run_is_current(&run, third));
+    }
     use crate::stt::provider::{TranscriptResult, TurnSignal};
 
     fn output(turn: Option<TurnSignal>) -> AccumulatorOutput {

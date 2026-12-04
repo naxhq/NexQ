@@ -35,6 +35,9 @@ const others = import.meta.glob(["./locales/*/*.json", "!./locales/en/*.json", "
   () => Promise<object>
 >;
 
+const otherLoaders = new Map(Object.entries(others));
+const lazyEnglishLoaders = new Map(Object.entries(lazyEnglish));
+
 function nsOf(path: string): string {
   return path.replace(/^.*\//, "").replace(/\.json$/, "");
 }
@@ -80,9 +83,8 @@ async function ensureCatalog(lang: string, ns: Namespace): Promise<void> {
     i18n.addResourceBundle(lang, ns, pseudoizeTree(i18n.getResourceBundle(SOURCE_LANGUAGE, ns) ?? {}), true, true);
     return;
   }
-  const path = `./locales/${lang}/${ns}.json`;
-  // Only the catalog files the build found; a saved language name never reaches a prototype method.
-  const load = Object.prototype.hasOwnProperty.call(others, path) ? others[path] : undefined;
+  // Only the catalog files the build found; a saved language name is a Map key, never a property name.
+  const load = otherLoaders.get(`./locales/${lang}/${ns}.json`);
   // A language with no catalog for this namespace yet still counts as loaded, so its text falls back to English.
   i18n.addResourceBundle(lang, ns, load ? await load() : {}, true, true);
 }
@@ -94,8 +96,7 @@ function loadOne(ns: Namespace): Promise<void> {
   if (!job) {
     job = (async () => {
       if (!i18n.hasResourceBundle(SOURCE_LANGUAGE, ns)) {
-        const path = `./locales/en/${ns}.json`;
-        const load = Object.prototype.hasOwnProperty.call(lazyEnglish, path) ? lazyEnglish[path] : undefined;
+        const load = lazyEnglishLoaders.get(`./locales/en/${ns}.json`);
         i18n.addResourceBundle(SOURCE_LANGUAGE, ns, load ? await load() : {}, true, true);
       }
       await ensureCatalog(targetLanguage, ns);

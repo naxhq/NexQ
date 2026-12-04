@@ -72,9 +72,10 @@ pub struct AppState {
     /// Universal pause threshold for transcript line-breaking (ms).
     /// Read lock-free by the system STT task; written by the settings IPC.
     pub pause_threshold_ms: Arc<AtomicU64>,
-    /// Stop signal for the Live Monitor background thread.
-    /// true = thread is running (keep looping); false = thread should stop.
-    pub device_monitor_running: Arc<AtomicBool>,
+    /// Which Live Monitor run is current. Every start and every stop moves it on; a monitor thread
+    /// keeps going only while it still holds the current number, so a stale thread or start can't
+    /// bring a stopped monitor back.
+    pub device_monitor_run: Arc<AtomicU64>,
     /// Per-party mute flags — when true, audio is NOT forwarded to the STT engine.
     /// Audio levels + recording continue unaffected.
     pub you_muted: Arc<AtomicBool>,
@@ -225,7 +226,7 @@ impl AppState {
             whisper_config: Arc::new(RwLock::new(DualPassConfig::default())),
             shared_groq_config: Arc::new(RwLock::new(GroqConfig::default())),
             pause_threshold_ms: Arc::new(AtomicU64::new(3000)),
-            device_monitor_running: Arc::new(AtomicBool::new(false)),
+            device_monitor_run: Arc::new(AtomicU64::new(0)),
             you_muted: Arc::new(AtomicBool::new(false)),
             them_muted: Arc::new(AtomicBool::new(false)),
             echo_cancellation: Arc::new(AtomicBool::new(true)),

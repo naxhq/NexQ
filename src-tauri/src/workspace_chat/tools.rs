@@ -661,7 +661,7 @@ mod tests {
     #[test]
     fn a_label_found_again_keeps_its_number_and_new_ones_continue_after_the_plans() {
         let known = vec![Citation { label: "S3".into(), kind: "transcript".into(), ref_id: "m1".into(), sub_ref: None, title: "T".into(), start_ms: Some(5000), end_ms: None }];
-        let mut tb = ToolBox::new("c", "nonce12345", &known, 10_000);
+        let mut tb = ToolBox::new("c", &crate::prompt_data::new_nonce(), &known, 10_000);
         let mut cites = Vec::new();
         assert_eq!(tb.label_for("transcript", "m1", &None, "T", Some(5000), &mut cites), "S3");
         assert!(cites.is_empty());
