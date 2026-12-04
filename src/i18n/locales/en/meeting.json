@@ -147,7 +147,6 @@
     "fileName": "{{title}} notes",
     "fileNameFallback": "meeting",
     "markdownFilter": "Markdown",
-    "undo": "Undo {{what}}",
     "state": "State of the notes",
     "updating": "Updating",
     "update": "Update notes",

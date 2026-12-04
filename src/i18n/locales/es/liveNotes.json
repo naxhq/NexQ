@@ -142,7 +142,8 @@
     "add": "Deshacer adición",
     "delete": "Deshacer eliminación",
     "change": "Deshacer cambio",
-    "other": "Deshacer {{what}}"
+    "pin": "Deshacer anclado",
+    "unpin": "Deshacer desanclado"
   },
   "type": {
     "topic": "Tema",

@@ -146,7 +146,6 @@
     "fileName": "{{title}}のノート",
     "fileNameFallback": "会議",
     "markdownFilter": "Markdown",
-    "undo": "{{what}}を元に戻す",
     "state": "ノートの状態",
     "updating": "更新しています",
     "update": "ノートを更新",

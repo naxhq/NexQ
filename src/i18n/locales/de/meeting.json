@@ -147,7 +147,6 @@
     "fileName": "Notizen zu {{title}}",
     "fileNameFallback": "Meeting",
     "markdownFilter": "Markdown",
-    "undo": "Rückgängig: {{what}}",
     "state": "Stand der Notizen",
     "updating": "Wird aktualisiert",
     "update": "Notizen aktualisieren",

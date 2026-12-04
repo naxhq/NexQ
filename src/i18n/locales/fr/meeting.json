@@ -148,7 +148,6 @@
     "fileName": "Notes {{title}}",
     "fileNameFallback": "réunion",
     "markdownFilter": "Markdown",
-    "undo": "Annuler {{what}}",
     "state": "État des notes",
     "updating": "Mise à jour",
     "update": "Mettre à jour les notes",

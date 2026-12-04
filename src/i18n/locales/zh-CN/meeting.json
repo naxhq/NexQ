@@ -146,7 +146,6 @@
     "fileName": "{{title}} 笔记",
     "fileNameFallback": "会议",
     "markdownFilter": "Markdown",
-    "undo": "撤销 {{what}}",
     "state": "笔记状态",
     "updating": "正在更新",
     "update": "更新笔记",

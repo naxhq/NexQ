@@ -148,7 +148,6 @@
     "fileName": "Notas de {{title}}",
     "fileNameFallback": "reunión",
     "markdownFilter": "Markdown",
-    "undo": "Deshacer {{what}}",
     "state": "Estado de las notas",
     "updating": "Actualizando",
     "update": "Actualizar notas",

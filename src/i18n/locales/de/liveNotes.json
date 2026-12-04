@@ -142,7 +142,8 @@
     "add": "Hinzufügen rückgängig machen",
     "delete": "Löschen rückgängig machen",
     "change": "Änderung rückgängig machen",
-    "other": "Rückgängig: {{what}}"
+    "pin": "Anheften rückgängig machen",
+    "unpin": "Lösen rückgängig machen"
   },
   "type": {
     "topic": "Thema",

@@ -142,7 +142,8 @@
     "add": "Annuler l'ajout",
     "delete": "Annuler la suppression",
     "change": "Annuler le changement",
-    "other": "Annuler {{what}}"
+    "pin": "Annuler l'épinglage",
+    "unpin": "Annuler le désépinglage"
   },
   "type": {
     "topic": "Sujet",

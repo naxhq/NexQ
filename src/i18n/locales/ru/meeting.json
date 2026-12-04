@@ -149,7 +149,6 @@
     "fileName": "Заметки: {{title}}",
     "fileNameFallback": "встреча",
     "markdownFilter": "Markdown",
-    "undo": "Отменить: {{what}}",
     "state": "Состояние заметок",
     "updating": "Обновление",
     "update": "Обновить заметки",

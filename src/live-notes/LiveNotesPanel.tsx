@@ -10,6 +10,7 @@ import { useMeetingStore } from "../stores/meetingStore";
 import { EMPTY_ENTRY, useLiveNotesStore } from "../stores/liveNotesStore";
 import { NotePage } from "./NotePage";
 import { MovedOnlineLine } from "./MovedOnline";
+import { undoText } from "./undoLabel";
 import { Countdown, RunStatusHeader } from "./RunStatusHeader";
 import { can, endedSentence, endedWords, inFlight, modelLine, notCoveredText, runWords } from "./runState";
 import { useAutomaticModel } from "../models/useAutomaticModel";
@@ -120,8 +121,7 @@ export function NotesPanel() {
   // The run's own limit: after Keep going it is higher than the setting.
   const cap = run?.cap || settings?.cap || 0;
 
-  const undoLabel = undoStack.length ? undoStack[undoStack.length - 1].label.toLowerCase() : "";
-  const undoText = ["edit", "add", "delete", "change"].includes(undoLabel) ? t(`undo.${undoLabel}`) : t("undo.other", { what: undoLabel });
+  const undoWords = undoText(t, undoStack.length ? undoStack[undoStack.length - 1].label : undefined);
 
   const menu: MenuItemSpec[] = [
     ...(enabled && can(run, "pause") ? [{ id: "pause", label: t("menu.pause"), onSelect: () => void store.getState().pause() }] : []),
@@ -327,7 +327,7 @@ export function NotesPanel() {
             <Tooltip content={t("help.undo")}>
               <button type="button" className="rs-tool ml-auto" onClick={() => void store.getState().undo(meetingId)}>
                 <Undo2 className="h-3 w-3" aria-hidden />
-                {undoText}
+                {undoWords}
               </button>
             </Tooltip>
           )}

@@ -10,6 +10,7 @@ import { aiSend, type PrivateSend } from "../../lib/privateSend";
 import { useConfigStore } from "../../stores/configStore";
 import { can, endedSentence, endedWords, inFlight, notCoveredText, runWords } from "../../live-notes/runState";
 import { MovedOnlineLine } from "../../live-notes/MovedOnline";
+import { undoText } from "../../live-notes/undoLabel";
 import { useMeetingStore } from "../../stores/meetingStore";
 import { useT } from "../../i18n";
 
@@ -27,6 +28,7 @@ interface NotesTabProps {
 /** The notes of a meeting, set as a page. Editable; copy or save as Markdown. */
 export function NotesTab({ meetingId, title, onJump, aiPrivate = false, askFirst }: NotesTabProps) {
   const t = useT("meeting");
+  const tn = useT("liveNotes");
   const store = useLiveNotesStore;
   const { doc, undoStack } = store((s) => s.entries[meetingId] ?? EMPTY_ENTRY);
   const settings = store((s) => s.settings);
@@ -93,7 +95,7 @@ export function NotesTab({ meetingId, title, onJump, aiPrivate = false, askFirst
         {undoStack.length > 0 && (
           <button type="button" className="rs-tool" onClick={() => void store.getState().undo(meetingId)}>
             <Undo2 className="h-3 w-3" aria-hidden />
-            {t("notes.undo", { what: undoStack[undoStack.length - 1].label.toLowerCase() })}
+            {undoText(tn, undoStack[undoStack.length - 1].label)}
           </button>
         )}
       </div>

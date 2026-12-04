@@ -142,7 +142,8 @@
     "add": "Desfazer adição",
     "delete": "Desfazer exclusão",
     "change": "Desfazer alteração",
-    "other": "Desfazer {{what}}"
+    "pin": "Desfazer fixação",
+    "unpin": "Desfazer remoção da fixação"
   },
   "type": {
     "topic": "Tópico",

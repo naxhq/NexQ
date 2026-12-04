@@ -142,7 +142,8 @@
     "add": "Undo add",
     "delete": "Undo delete",
     "change": "Undo change",
-    "other": "Undo {{what}}"
+    "pin": "Undo pin",
+    "unpin": "Undo unpin"
   },
   "type": {
     "topic": "Topic",
