@@ -91,9 +91,9 @@
     "transcriptWindow": {
       "label": "Ventana de transcripción",
       "help": "Cuántos minutos de conversación reciente lee la IA antes de responder. Una ventana corta es más rápida y centrada; una larga mantiene a la vista los puntos anteriores.",
-      "value": "{{n}} min",
-      "scaleMin": "1 min",
-      "scaleMax": "30 min"
+      "value": "{{n}} min",
+      "scaleMin": "1 min",
+      "scaleMax": "30 min"
     },
     "ragChunks": {
       "label": "Fragmentos RAG",
@@ -165,7 +165,7 @@
         "label": "Ventana de transcripción",
         "switch": "Reemplazar la ventana de transcripción",
         "help": "Usa una longitud de transcripción distinta solo para esta acción. Desactivado significa que se aplica la Ventana de transcripción global.",
-        "scaleMax": "30 min"
+        "scaleMax": "30 min"
       },
       "topK": {
         "label": "RAG top-K",
@@ -213,7 +213,7 @@
     "ragChunks": "Fragmentos RAG",
     "customInstructions": "Instrucciones personalizadas",
     "detectedQuestion": "Pregunta detectada",
-    "windowSeconds": "ventana de {{n}} s",
+    "windowSeconds": "ventana de {{n}} s",
     "defaultWindow": "ventana predeterminada",
     "topK": "top {{k}}",
     "defaultK": "predeterminado",

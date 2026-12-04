@@ -39,7 +39,7 @@
     }
   },
   "units": {
-    "ms": "{{ms}} ms",
+    "ms": "{{ms}} ms",
     "perMinute": "{{value}}/min"
   },
   "header": {
@@ -137,7 +137,7 @@
     "copied": "Copiado al portapapeles",
     "copyFailed": "No se pudo copiar al portapapeles",
     "summarize": "Resumir",
-    "tryAgain": "Intentar de nuevo",
+    "tryAgain": "Reintentar",
     "autoFailed": "No se pudo escribir el resumen: {{reason}}"
   },
   "notes": {

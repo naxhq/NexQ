@@ -19,7 +19,7 @@
     "play": "Reproducir",
     "pause": "Pausar",
     "volume": "Volumen",
-    "volumeValue": "Volumen: {{percent}} %",
+    "volumeValue": "Volumen: {{percent}} %",
     "cycleSpeed": "Cambiar velocidad de reproducción",
     "download": "Descargar grabación",
     "processing": "Procesando audio...",
@@ -103,8 +103,8 @@
     "titleReset": "Se restablecieron algunos ajustes"
   },
   "streamLatency": {
-    "thinking": "Pensando {{seconds}} s",
-    "writing": "Escribiendo {{seconds}} s",
+    "thinking": "Pensando {{seconds}} s",
+    "writing": "Escribiendo {{seconds}} s",
     "answering": "Respondiendo…"
   },
   "toast": {
@@ -138,9 +138,9 @@
     "installAndRestart": "Instalar y reiniciar",
     "restarting": "Reiniciando…",
     "checkingNewer": "Buscando actualizaciones…",
-    "gettingVersionPct": "Obteniendo {{version}} · {{percent}} %",
+    "gettingVersionPct": "Obteniendo {{version}} · {{percent}} %",
     "gettingVersion": "Obteniendo {{version}}…",
-    "gettingLatestPct": "Obteniendo la más reciente · {{percent}} %",
+    "gettingLatestPct": "Obteniendo la más reciente · {{percent}} %",
     "gettingLatest": "Obteniendo la más reciente…",
     "ready": "Actualización lista",
     "fullNotes": "Notas completas de la versión",
@@ -353,13 +353,13 @@
       "default": "Según la acción",
       "sinceLastAny": "Desde la última respuesta",
       "sinceLastSame": "Desde la última del mismo tipo",
-      "minutes": "Últimos {{minutes}} min",
+      "minutes": "Últimos {{minutes}} min",
       "all": "Toda la reunión"
     },
     "hint": {
       "sinceLastAny": "desde la última respuesta",
       "sinceLastSame": "desde la última acción: {{action}}",
-      "minutes": "últimos {{minutes}} min",
+      "minutes": "últimos {{minutes}} min",
       "all": "toda la reunión"
     },
     "wholeFirstAnswer": "Toda la reunión (primera respuesta)",

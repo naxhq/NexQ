@@ -90,7 +90,7 @@
     },
     "gigaam": {
       "description": "Ruso e inglés, en vivo, sin conexión",
-      "help": "Un modelo de streaming para ruso e inglés que se ejecuta en este PC, así que el audio se queda aquí y las palabras aparecen mientras se habla. Gratis, pero antes tienes que descargar el modelo (unos 250 MB)."
+      "help": "Un modelo de streaming para ruso e inglés que se ejecuta en este PC, así que el audio se queda aquí y las palabras aparecen mientras se habla. Gratis, pero antes tienes que descargar el modelo (unos 250 MB)."
     }
   },
   "models": {
@@ -217,10 +217,10 @@
     "label": "Duración de la pausa para línea nueva",
     "description": "Empieza una línea de transcripción nueva cuando no se oyen palabras durante este tiempo. Se aplica a todos los proveedores de STT.",
     "help": "Los valores bajos crean más líneas y más cortas; los altos crean párrafos más largos. Es igual para todos los motores.",
-    "default": "3.0 s",
-    "short": "0.5 s (más líneas)",
-    "long": "5.0 s (párrafos más largos)",
-    "seconds": "{{value}} s"
+    "default": "3.0 s",
+    "short": "0.5 s (más líneas)",
+    "long": "5.0 s (párrafos más largos)",
+    "seconds": "{{value}} s"
   },
   "dualPass": {
     "title": "Ajuste de la transcripción",
@@ -229,21 +229,21 @@
       "label": "Intervalo de la pasada rápida",
       "description": "Más corto = palabras más rápidas pero menos precisas",
       "help": "Con qué frecuencia muestra palabras nuevas la pasada rápida. Más corto muestra las palabras antes, pero son menos precisas hasta que la pasada de corrección las asienta.",
-      "default": "1.0 s"
+      "default": "1.0 s"
     },
     "correction": {
       "label": "Intervalo de corrección",
       "description": "Más largo = más contexto para la corrección",
       "help": "Cuánta voz analiza de una vez la pasada de corrección. Más largo le da más contexto y mejor texto, pero las correcciones llegan más tarde.",
-      "default": "3.0 s"
+      "default": "3.0 s"
     },
     "pause": {
       "label": "Pausa para línea nueva",
       "description": "Silencio antes de empezar una línea de transcripción nueva",
       "help": "Cuánto tiempo debe guardar silencio la gente antes de que las siguientes palabras empiecen una línea nueva, solo para Whisper.cpp.",
-      "default": "1.5 s"
+      "default": "1.5 s"
     },
-    "seconds": "{{value}} s"
+    "seconds": "{{value}} s"
   },
   "deepgram": {
     "title": "Configuración de Deepgram",
@@ -276,7 +276,7 @@
       }
     },
     "flux": {
-      "main": "Flux avisa a NexQ de cuándo ha terminado cada hablante, así que la Respuesta automática responde de inmediato en lugar de esperar 1.5 s, y puede empezar ante un final probable.",
+      "main": "Flux avisa a NexQ de cuándo ha terminado cada hablante, así que la Respuesta automática responde de inmediato en lugar de esperar 1.5 s, y puede empezar ante un final probable.",
       "caveat": "No distingue hablantes. NexQ le envía silencio en streaming, así que el tiempo en silencio cuenta para el uso de Deepgram. El tiempo silenciado no: silenciar cierra el flujo."
     },
     "smartFormat": {
@@ -307,16 +307,16 @@
       "label": "Final de frase (endpointing)",
       "description": "Cuánto dura una pausa que termina una frase",
       "help": "Cuánto silencio espera Deepgram antes de tratar las palabras como una frase terminada. Más corto responde antes, pero puede cortar a la gente a mitad de una idea.",
-      "default": "Activado, 300 ms",
+      "default": "Activado, 300 ms",
       "off": "Desactivado, se usa el final de frase predeterminado del servidor",
       "threshold": {
         "label": "Umbral de silencio",
-        "description": "Devuelve la transcripción cuando se detecta este tiempo de silencio. De 10 a 999 ms da los mejores resultados.",
+        "description": "Devuelve la transcripción cuando se detecta este tiempo de silencio. De 10 a 999 ms da los mejores resultados.",
         "help": "La duración de pausa que termina una frase. Más bajo es más rápido y puede partir frases; más alto espera más y las mantiene enteras.",
-        "default": "300 ms",
-        "fast": "10 ms (rápido)",
-        "slow": "2000 ms (lento)",
-        "ms": "{{value}} ms"
+        "default": "300 ms",
+        "fast": "10 ms (rápido)",
+        "slow": "2000 ms (lento)",
+        "ms": "{{value}} ms"
       }
     },
     "advanced": {
@@ -389,12 +389,12 @@
     },
     "batch": {
       "label": "Duración del lote",
-      "description": "El audio se acumula durante {{secs}} s antes de cada solicitud, así que espera un retraso total de entre {{min}} y {{max}} s. Mínimo facturado: 10 s.",
+      "description": "El audio se acumula durante {{secs}} s antes de cada solicitud, así que espera un retraso total de entre {{min}} y {{max}} s. Mínimo facturado: 10 s.",
       "help": "Cuánto audio va a Groq de una vez. Más corto muestra las palabras antes, pero da menos contexto a Whisper; más largo es más lento y más preciso.",
-      "default": "5.0 s",
-      "fast": "2 s (rápido, menos contexto)",
-      "slow": "15 s (lento, más contexto)",
-      "seconds": "{{value}} s"
+      "default": "5.0 s",
+      "fast": "2 s (rápido, menos contexto)",
+      "slow": "15 s (lento, más contexto)",
+      "seconds": "{{value}} s"
     },
     "advanced": {
       "show": "Configuración avanzada",
@@ -434,15 +434,15 @@
     "presets": {
       "default": {
         "label": "Predeterminado",
-        "description": "Equilibrado: modelo rápido, lotes de 5 s"
+        "description": "Equilibrado: modelo rápido, lotes de 5 s"
       },
       "low_latency": {
         "label": "Baja latencia",
-        "description": "Lotes más cortos de 3 s para una respuesta más rápida"
+        "description": "Lotes más cortos de 3 s para una respuesta más rápida"
       },
       "high_accuracy": {
         "label": "Alta precisión",
-        "description": "El mejor modelo, lotes más largos de 8 s para dar contexto"
+        "description": "El mejor modelo, lotes más largos de 8 s para dar contexto"
       },
       "verbose": {
         "label": "Detallado",

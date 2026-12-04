@@ -1,7 +1,7 @@
 {
   "wer": {
     "term": "Tasa de error de palabras (WER)",
-    "body": "El porcentaje de palabras que un motor falla en una grabación de prueba. Cuanto más bajo, mejor: un 5 % significa que se equivoca en aproximadamente una palabra de cada 20."
+    "body": "El porcentaje de palabras que un motor falla en una grabación de prueba. Cuanto más bajo, mejor: un 5 % significa que se equivoca en aproximadamente una palabra de cada 20."
   },
   "cer": {
     "term": "Tasa de error de caracteres (CER)",

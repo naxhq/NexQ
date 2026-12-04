@@ -113,7 +113,7 @@
     "willImport_other": "Se importarán {{count}} palabras.",
     "nothing": "Todavía no hay nada que importar.",
     "submit": "Importar como nota nueva",
-    "tooLarge": "Ese archivo pesa más de 2 MB. Las notas están pensadas para leerse en voz alta, así que mantenlas más cortas.",
+    "tooLarge": "Ese archivo pesa más de 2 MB. Las notas están pensadas para leerse en voz alta, así que mantenlas más cortas.",
     "unreadable": "No se pudo leer ese archivo.",
     "fallbackTitle": "Nota importada",
     "failed": "No se pudo importar."
@@ -173,10 +173,10 @@
     "counts_other": "{{count}} palabras, unos {{time}} para decirlas"
   },
   "time": {
-    "seconds": "{{n}} s",
-    "minutes": "{{n}} min",
-    "hours": "{{h}} h",
-    "hoursMinutes": "{{h}} h {{m}} min"
+    "seconds": "{{n}} s",
+    "minutes": "{{n}} min",
+    "hours": "{{h}} h",
+    "hoursMinutes": "{{h}} h {{m}} min"
   },
   "panelEmpty": {
     "loading": "Cargando tus notas",
@@ -261,8 +261,8 @@
     },
     "preview": {
       "line1": "Empieza con la noticia",
-      "line2": "Los ingresos suben un 12 %",
-      "line3": "La tasa de abandono bajó al 2 %",
+      "line2": "Los ingresos suben un 12 %",
+      "line3": "La tasa de abandono bajó al 2 %",
       "line4": "Pide el presupuesto"
     }
   },

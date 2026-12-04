@@ -75,8 +75,8 @@
     "noteSaveHint": "{{shortcut}} para guardar",
     "noteCancel": "Cancelar",
     "noteSave": "Guardar",
-    "durationHoursMinutes": "{{hours}} h {{minutes}} min",
-    "durationMinutesSeconds": "{{minutes}} min {{seconds}} s",
+    "durationHoursMinutes": "{{hours}} h {{minutes}} min",
+    "durationMinutesSeconds": "{{minutes}} min {{seconds}} s",
     "toast": {
       "removeBookmarkFailed": "No se pudo quitar el marcador",
       "addBookmarkFailed": "No se pudo agregar el marcador",

@@ -3,10 +3,10 @@
     "units": {
       "thousand": "{{value}}k",
       "million": "{{value}}M",
-      "bytes": "{{value}} B",
-      "kilobytes": "{{value}} KB",
-      "megabytes": "{{value}} MB",
-      "ms": "{{value}} ms"
+      "bytes": "{{value}} B",
+      "kilobytes": "{{value}} KB",
+      "megabytes": "{{value}} MB",
+      "ms": "{{value}} ms"
     },
     "chunks_one": "{{count}} fragmento",
     "chunks_many": "{{count}} de fragmentos",
@@ -78,7 +78,7 @@
     },
     "budget": {
       "title": "Presupuesto de tokens",
-      "used": "{{used}} / {{limit}} tokens usados ({{percent}} %)",
+      "used": "{{used}} / {{limit}} tokens usados ({{percent}} %)",
       "meter": "Uso del presupuesto de tokens",
       "segment": "{{label}}: ~{{tokens}} tokens",
       "legend": "{{label}}: ~{{tokens}}"
@@ -309,7 +309,7 @@
       "poolTools_many": "{{count}} de herramientas",
       "poolTools_other": "{{count}} herramientas",
       "summariesSize": "{{count}} · {{tokens}}",
-      "summariesHelp": "Cuando todo cabe, se envía todo completo. Cuando no, cada pregunta lleva las instrucciones, la memoria, los elementos anclados, las notas pequeñas y el resumen de cada una de tus 10 reuniones más recientes, más el de cualquier reunión más antigua cuya transcripción contenga palabras de tu pregunta (una búsqueda por palabras clave en este PC, sin IA). Una reunión sin resumen envía en su lugar un extracto breve de su transcripción: su título, fecha, términos clave y unas pocas líneas. Los resúmenes ocupan como máximo el 30 % del espacio restante. Ancla una reunión para enviar su transcripción completa, déjala fuera para omitirla en este chat o márcala como privada para que nunca se envíe a la IA por sí sola.",
+      "summariesHelp": "Cuando todo cabe, se envía todo completo. Cuando no, cada pregunta lleva las instrucciones, la memoria, los elementos anclados, las notas pequeñas y el resumen de cada una de tus 10 reuniones más recientes, más el de cualquier reunión más antigua cuya transcripción contenga palabras de tu pregunta (una búsqueda por palabras clave en este PC, sin IA). Una reunión sin resumen envía en su lugar un extracto breve de su transcripción: su título, fecha, términos clave y unas pocas líneas. Los resúmenes ocupan como máximo el 30 % del espacio restante. Ancla una reunión para enviar su transcripción completa, déjala fuera para omitirla en este chat o márcala como privada para que nunca se envíe a la IA por sí sola.",
       "listHelp": "El agente de suscripción empieza con esta lista: cada reunión con su archivo, fecha, duración y una línea de su resumen. Abre por sí mismo las transcripciones completas cuando tu pregunta las necesita, así que no gastan nada del presupuesto de tokens hasta entonces. Ancla una reunión para enviar su transcripción entera, déjala fuera para omitirla en este chat o márcala como privada para que nunca se envíe a la IA por sí sola."
     },
     "context": {
@@ -387,9 +387,9 @@
       "barTip": "{{date}}, {{length}}",
       "lengthUnknown": "duración desconocida",
       "underMinute": "menos de un minuto",
-      "minutes": "{{count}} min",
-      "hours": "{{hours}} h",
-      "hoursMinutes": "{{hours}} h {{minutes}} min"
+      "minutes": "{{count}} min",
+      "hours": "{{hours}} h",
+      "hoursMinutes": "{{hours}} h {{minutes}} min"
     },
     "layerHelp": {
       "instructions": "Las instrucciones del espacio de trabajo y la memoria que NexQ ha guardado para él. Se envían con cada pregunta.",

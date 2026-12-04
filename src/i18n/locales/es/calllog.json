@@ -136,7 +136,7 @@
       "segments_other": "{{count}} segmentos",
       "transcript": "Transcripción",
       "question": "Pregunta",
-      "confidence": "{{percent}} % de confianza",
+      "confidence": "{{percent}} % de confianza",
       "detected": "Detectada",
       "toShorten": "Para acortar",
       "section": "Sección"

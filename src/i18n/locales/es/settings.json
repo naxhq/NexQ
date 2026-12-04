@@ -213,8 +213,8 @@
       "label": "Probar conexión",
       "testing": "Probando…",
       "help": "Aplica lo que escribiste y hace una solicitud de prueba como lo hace NexQ. Muestra si funcionó y con qué rapidez.",
-      "okDirect": "Conectado directamente en {{ms}} ms.",
-      "okVia": "Conectado a través de {{via}} en {{ms}} ms.",
+      "okDirect": "Conectado directamente en {{ms}} ms.",
+      "okVia": "Conectado a través de {{via}} en {{ms}} ms.",
       "failed": "Error de conexión."
     }
   },
@@ -315,7 +315,7 @@
     "autoSummary": {
       "label": "Escribir un resumen después de cada reunión",
       "description": "NexQ escribe el resumen cuando termina una reunión. Se omiten las reuniones muy cortas y las mantenidas fuera de la IA.",
-      "help": "Cuando termina una reunión, NexQ escribe el mismo resumen que genera la pestaña Resumen, con el modelo de IA que elegiste, y lo guarda con la reunión. Envía la transcripción a ese modelo, así que nunca lo hace con una reunión mantenida fuera de la IA ni con una muy corta (menos de 2 minutos o con solo unas pocas líneas). Si falla, la pestaña Resumen de la reunión muestra el error con Intentar de nuevo. Desactívalo para escribir resúmenes solo cuando lo pidas. Una reunión sin resumen siempre se puede resumir a mano."
+      "help": "Cuando termina una reunión, NexQ escribe el mismo resumen que genera la pestaña Resumen, con el modelo de IA que elegiste, y lo guarda con la reunión. Envía la transcripción a ese modelo, así que nunca lo hace con una reunión mantenida fuera de la IA ni con una muy corta (menos de 2 minutos o con solo unas pocas líneas). Si falla, la pestaña Resumen de la reunión muestra el error con Reintentar. Desactívalo para escribir resúmenes solo cuando lo pidas. Una reunión sin resumen siempre se puede resumir a mano."
     },
     "aiTitles": {
       "label": "Títulos de IA",
@@ -359,7 +359,7 @@
     },
     "opacity": {
       "label": "Transparencia de la superposición",
-      "description": "Cuánto se ve a través de la ventana de la reunión. Los valores bajos muestran de verdad lo que hay detrás, paneles incluidos. El texto conserva un fino contorno del color de la ventana para que siga siendo legible. El botón del ojo de la ventana de la reunión recorre 100, 85, 65, 45 y 30 %.",
+      "description": "Cuánto se ve a través de la ventana de la reunión. Los valores bajos muestran de verdad lo que hay detrás, paneles incluidos. El texto conserva un fino contorno del color de la ventana para que siga siendo legible. El botón del ojo de la ventana de la reunión recorre 100, 85, 65, 45 y 30 %.",
       "help": "Cuánto se transparenta la ventana de la reunión. Más bajo muestra más de lo que hay detrás, pero es más difícil de leer.",
       "transparent": "Transparente",
       "solid": "Opaca"
@@ -576,7 +576,7 @@
       "name": "Predeterminado",
       "description": "Sin filtrado de ruido, se usan los valores predeterminados del proveedor"
     },
-    "summary": "{{name}}: sensibilidad de voz {{vad}} %, puerta de ruido {{gate}} dB",
+    "summary": "{{name}}: sensibilidad de voz {{vad}} %, puerta de ruido {{gate}} dB",
     "presets": {
       "quiet_office": {
         "name": "Oficina tranquila",
@@ -735,9 +735,9 @@
       "description": "Las palabras por debajo de esta puntuación reciben un subrayado punteado",
       "help": "Cuán seguro debe estar el motor para que una palabra quede sin marcar. Un valor más alto subraya más palabras; uno más bajo, solo las dudosas.",
       "disabledReason": "Activa el resaltado para cambiar esto.",
-      "never": "0 % (nunca)",
-      "half": "50 %",
-      "always": "100 % (siempre)"
+      "never": "0 % (nunca)",
+      "half": "50 %",
+      "always": "100 % (siempre)"
     }
   }
 }

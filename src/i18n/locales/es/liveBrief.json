@@ -60,9 +60,9 @@
   },
   "age": {
     "justNow": "ahora mismo",
-    "seconds": "hace {{n}} s",
-    "minutes": "hace {{n}} min",
-    "hours": "hace {{n}} h"
+    "seconds": "hace {{n}} s",
+    "minutes": "hace {{n}} min",
+    "hours": "hace {{n}} h"
   },
   "settings": {
     "model": "Modelo",

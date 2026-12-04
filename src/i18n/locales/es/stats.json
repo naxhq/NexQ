@@ -18,11 +18,11 @@
     "none": "ninguna"
   },
   "unit": {
-    "hours": "{{value}} h",
-    "minutes": "{{value}} min",
-    "seconds": "{{value}} s",
-    "minutesSeconds": "{{minutes}} min {{seconds}} s",
-    "hoursMinutes": "{{hours}} h {{minutes}} min"
+    "hours": "{{value}} h",
+    "minutes": "{{value}} min",
+    "seconds": "{{value}} s",
+    "minutesSeconds": "{{minutes}} min {{seconds}} s",
+    "hoursMinutes": "{{hours}} h {{minutes}} min"
   },
   "count": {
     "meetings_one": "{{formatted}} reunión",
@@ -126,10 +126,10 @@
     "longest": "La más larga",
     "barsLabel": "Reuniones por duración",
     "bucket": {
-      "under15": "Menos de 15 min",
-      "to30": "De 15 a 30 min",
-      "to60": "De 30 a 60 min",
-      "over60": "Más de 60 min"
+      "under15": "Menos de 15 min",
+      "to30": "De 15 a 30 min",
+      "to60": "De 30 a 60 min",
+      "over60": "Más de 60 min"
     }
   },
   "kinds": {
@@ -146,8 +146,8 @@
     "help": "Palabras dichas por \"Tú\" (tu micrófono) y por \"Otros\" (la otra parte y cada voz remota distinguida). Las reuniones presenciales no tienen \"Tú\" ni \"Otros\", así que se dejan fuera.",
     "empty": "No hay transcripción que medir en este periodo.",
     "splitLabel": "Proporción de palabras: Tú {{you}} por ciento, Otros {{them}} por ciento.",
-    "youShare": "Tú {{pct}} %",
-    "themShare": "Otros {{pct}} %",
+    "youShare": "Tú {{pct}} %",
+    "themShare": "Otros {{pct}} %",
     "weeksTitle": "Tu proporción de palabras, semana a semana",
     "weeksNone": "Tu proporción de palabras por semana en las últimas 12 semanas: sin transcripciones.",
     "weeksSummary": "Tu proporción de palabras por semana en las últimas 12 semanas: entre {{low}} y {{high}} por ciento, {{last}} por ciento en la semana del {{week}}.",

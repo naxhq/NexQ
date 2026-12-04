@@ -30,12 +30,12 @@
       "model": {
         "large": {
           "name": "Parakeet TDT 0.6B v3",
-          "detail": "465 MB, 25 idiomas, el más preciso",
-          "help": "La mejor precisión que ofrece NexQ en este PC. Necesita unos 750 MB de memoria por cada lado mientras dura una reunión."
+          "detail": "465 MB, 25 idiomas, el más preciso",
+          "help": "La mejor precisión que ofrece NexQ en este PC. Necesita unos 750 MB de memoria por cada lado mientras dura una reunión."
         },
         "small": {
           "name": "Más pequeño: Parakeet 110M",
-          "detail": "Inglés, 100 MB, más ligero",
+          "detail": "Inglés, 100 MB, más ligero",
           "help": "Una cuarta parte del tamaño y solo para inglés. Una buena opción para un PC antiguo o cuando el espacio en disco es escaso."
         }
       },
@@ -131,7 +131,7 @@
     "blocked": {
       "model": "Iniciar está desactivado hasta que se descargue el modelo de voz de {{sides}}.",
       "other": "Iniciar está desactivado hasta que pueda ejecutarse el motor de voz de {{sides}}.",
-      "downloading": "El modelo se está descargando ({{percent}} %). Iniciar se desbloquea cuando termine.",
+      "downloading": "El modelo se está descargando ({{percent}} %). Iniciar se desbloquea cuando termine.",
       "fix": "Volver al paso de voz",
       "fixHelp": "Abre el paso de voz para descargar el modelo o elegir un servicio en línea.",
       "sides": {
@@ -176,7 +176,7 @@
     "testHeading": "Prueba del micrófono",
     "test": "Probar audio",
     "testHelp": "Escucha tu micrófono durante cinco segundos y muestra el nivel, para que veas que funciona. No se guarda ni se envía nada.",
-    "stop": "Detener ({{seconds}} s)",
+    "stop": "Detener ({{seconds}} s)",
     "speakNow": "Habla ahora para verificar tu micrófono...",
     "testPrompt": "Pulsa Probar audio y habla para comprobar",
     "levelLabel": "Nivel de audio del micrófono",

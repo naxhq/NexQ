@@ -161,7 +161,7 @@
     "secondsLeft_many": "Quedan {{count}} de segundos",
     "secondsLeft_other": "Quedan {{count}} segundos",
     "sending": "Enviando",
-    "deniedIn": "Se denegará automáticamente en {{seconds}} s",
+    "deniedIn": "Se denegará automáticamente en {{seconds}} s",
     "result": {
       "allowed": "Permitido una vez.",
       "denied": "Denegado.",
