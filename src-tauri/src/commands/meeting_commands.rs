@@ -831,7 +831,7 @@ pub(crate) fn create_meeting_filed(
         Err(first) => {
             log::warn!("The meeting could not be filed in {home}: {first}");
             if asked {
-                let note = UserError::new("workspace.startUnusable").place("Workspace of this meeting", "workspace:chip.label");
+                let note = UserError::new("workspace.startUnusable").place("No workspace", "workspace:chip.noWorkspace");
                 return ws_meetings::create_meeting_unfiled(conn, title).map(|m| (m, Some(note))).map_err(|_| first);
             }
             let general = crate::workspace::types::GENERAL_ID;
@@ -1161,7 +1161,7 @@ pub async fn suggest_meeting_title(
     state: State<'_, AppState>,
     app: AppHandle,
 ) -> Result<Option<String>, UserError> {
-    crate::meeting_title::suggest(&app, &state, &meeting_id, &kind, &text, current_title.as_deref().unwrap_or("")).await.map_err(UserError::from)
+    crate::meeting_title::suggest(&app, &state, &meeting_id, &kind, &text, current_title.as_deref().unwrap_or("")).await
 }
 
 /// The folders an export may never go into: system locations and NexQ's own data.

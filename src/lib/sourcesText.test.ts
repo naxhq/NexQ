@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadNamespaces } from "../i18n";
-import { checkErrorText, codedText } from "./sourcesText";
+import { checkErrorText, codedText, localizedActivity } from "./sourcesText";
 
 beforeAll(async () => {
   await loadNamespaces(["backend"]);
@@ -36,5 +36,14 @@ describe("checkErrorText", () => {
     );
     expect(checkErrorText({ error: null })).toBeNull();
     expect(checkErrorText(null)).toBeNull();
+  });
+});
+
+describe("localizedActivity", () => {
+  it("puts the text of a coded line in the user's language and leaves a line of names alone", () => {
+    const line = { kind: "notes" as const, label: "x", chip: null, code: "sources.activitySearching", params: { pattern: "budget" } };
+    expect(localizedActivity(line).label).toBe("Searching notes for 'budget'");
+    const names = { kind: "tool" as const, label: "Mira: tasks", chip: null };
+    expect(localizedActivity(names)).toBe(names);
   });
 });

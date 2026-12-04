@@ -49,3 +49,14 @@ describe("backend messages that name a settings tab", () => {
     });
   }
 });
+
+// The button the "file it" messages name is the one the chip shows when a meeting is filed nowhere: in each
+// language the text is `{{place}}`, which the window fills from this key (`UserError::place`).
+describe("the button named in the workspace messages", () => {
+  const workspaceFiles = import.meta.glob("./locales/*/workspace.json", { eager: true, import: "default" }) as Record<string, { chip: { noWorkspace: string } }>;
+  it("has a visible label in every language", () => {
+    for (const [path, file] of Object.entries(workspaceFiles)) {
+      expect(file.chip.noWorkspace, languageOf(path)).toBeTruthy();
+    }
+  });
+});

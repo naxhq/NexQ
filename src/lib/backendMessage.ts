@@ -55,11 +55,28 @@ function translateMessage(translate: Translate, msg: BackendMessage): string {
   return translate(msg.code, { ...localizedParams(msg.params), ns: BACKEND_NAMESPACE, defaultValue: msg.message || msg.code });
 }
 
+/** A message inside a message: `{ code, params, message }`, where the code may be empty (an English text only). */
+function isNested(value: unknown): value is BackendMessage {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const o = value as { code?: unknown; message?: unknown };
+  return typeof o.code === "string" && typeof o.message === "string";
+}
+
+function nestedText(msg: BackendMessage): string {
+  if (!msg.code) return msg.message;
+  return translateMessage((key, options) => String(i18n.t(key, options as never)), { ...msg, params: msg.params ?? {} });
+}
+
 const SIDES = new Set(["You", "Them", "Room"]);
 
 /** The backend names a side "You", "Them" or "Room"; the text shows it with the label this language uses (Ich, Andere, ...). */
 function localizedParams(params: Record<string, unknown>): Record<string, unknown> {
   const out = { ...params };
+  // A message inside a message (`UserError::with_error`) or a list of them (`with_errors`) shows in this language too.
+  for (const [name, value] of Object.entries(params)) {
+    if (Array.isArray(value) && value.length > 0 && value.every(isNested)) out[name] = value.map(nestedText).join("; ");
+    else if (isNested(value)) out[name] = nestedText(value);
+  }
   for (const name of ["side", "otherSide"]) {
     const side = params[name];
     if (typeof side === "string" && SIDES.has(side)) out[name] = i18n.t(`audio:party.${side.toLowerCase()}`);

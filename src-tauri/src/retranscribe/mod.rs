@@ -90,7 +90,7 @@ fn load_facts(conn: &rusqlite::Connection, meeting_id: &str) -> Result<Facts, Us
             rusqlite::params![meeting_id],
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
         )
-        .map_err(|_| UserError::new("retranscribe.meetingGone"))?;
+        .map_err(|_| UserError::new("meeting.gone"))?;
     let lines = crate::db::transcript::final_lines(conn, meeting_id).map_err(UserError::db_read)?;
     let start = crate::live_common::parse_start_ms(&start_time);
     let base = crate::live_common::base_ms(start, lines.iter().map(|l| l.timestamp_ms));

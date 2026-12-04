@@ -113,7 +113,7 @@ pub struct StateInput {
     pub ended: Option<(String, Option<String>)>,
     pub moved_online: Option<MovedOnline>,
     pub next_in_ms: Option<u64>,
-    pub final_note: Option<String>,
+    pub final_note: Option<UserError>,
     pub stop_reason: Option<UserError>,
     pub model: Option<ModelLabel>,
 }
@@ -135,7 +135,7 @@ fn kind_of(code: &str, plan_limit: bool) -> Option<String> {
 pub fn snapshot(i: &StateInput) -> RunSnapshot {
     let mut error_kind = None;
     let (status, reason, can): (&'static str, Option<UserError>, Vec<&'static str>) = if i.finished {
-        ("finished", i.final_note.as_deref().map(UserError::from), {
+        ("finished", i.final_note.clone(), {
             let mut can = Vec::new();
             if i.not_covered.is_some() {
                 can.push("update");
@@ -286,7 +286,9 @@ mod tests {
         assert!(s.reason.unwrap().contains("Update now"));
         i.finished = true;
         i.not_covered = Some((60_000, 120_000));
-        i.final_note = Some("Notes were on manual. Not covered: 02:00 to 40:00".into());
+        i.final_note = Some(
+            UserError::new("live.finalNote").with_error("lead", &UserError::new("live.finalManual")).with("from", "02:00").with("to", "40:00"),
+        );
         let s = snapshot(&i);
         assert_eq!((s.status, s.can), ("finished", vec!["update"]));
     }

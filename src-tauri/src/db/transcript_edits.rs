@@ -129,7 +129,7 @@ pub fn status(conn: &Connection, meeting_id: &str) -> Result<EditStatus, UserErr
             |r| Ok((r.get(0)?, r.get(1)?, r.get::<_, i64>(2)? != 0)),
         )
         .map_err(|e| match e {
-            rusqlite::Error::QueryReturnedNoRows => UserError::new("transcript.meetingGone"),
+            rusqlite::Error::QueryReturnedNoRows => UserError::new("meeting.gone"),
             other => UserError::db_read(other),
         })?;
     // Compared as instants: the stamps are RFC 3339 but may differ in offset or precision.

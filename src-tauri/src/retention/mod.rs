@@ -235,7 +235,7 @@ pub fn set_keep_forever(conn: &Connection, meeting_id: &str, keep: bool) -> Resu
         .execute("UPDATE meetings SET keep_forever = ?1 WHERE id = ?2", params![keep as i64, meeting_id])
         .map_err(|e| UserError::because("retention.pinFailed", e))?;
     if rows == 0 {
-        return Err(UserError::new("transcript.meetingGone"));
+        return Err(UserError::new("meeting.gone"));
     }
     Ok(())
 }

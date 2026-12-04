@@ -568,6 +568,9 @@ export interface AgentSessionStatus {
    * so its tools aren't available"). `null` when all is in.
    */
   sources_notice: string | null;
+  /** The code and values of `sources_notice` (a key of the backend catalog), so it shows in the user's language. */
+  sources_notice_code?: string | null;
+  sources_notice_params?: Record<string, unknown> | null;
   /** Cumulative usage of the whole scope (all tiers). */
   usage: SessionUsage;
 }
@@ -1793,6 +1796,9 @@ export interface SourceActivity {
   chip: SourceChip | null;
   /** Only the chip is new: the tool call it belongs to ended well. No line of its own. */
   chip_only?: boolean;
+  /** The code and values of `label` (a key of the backend catalog); `label` is then the English text. */
+  code?: string | null;
+  params?: Record<string, unknown> | null;
 }
 
 /**

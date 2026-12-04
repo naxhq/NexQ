@@ -246,7 +246,7 @@ struct Actor {
     /// Set when the meeting ended while a run was in flight: that run gets `final_timeout`, not forever.
     finish_deadline: Option<tokio::time::Instant>,
     /// The end-of-meeting passes (or the update of an ended meeting) began: `(retried, why)` of `begin_final`.
-    closing_begun: Option<(bool, Option<String>)>,
+    closing_begun: Option<(bool, Option<UserError>)>,
     /// A new live meeting took over while an update of an ended one was running.
     yielded: bool,
     /// Which chapters the overlay was already told about.
@@ -547,7 +547,7 @@ impl Actor {
         self.one_shot && (self.p.live_meeting)().is_some_and(|id| id != self.p.meeting_id)
     }
 
-    fn conclude(&mut self, forced: Option<(&str, String)>) {
+    fn conclude(&mut self, forced: Option<(&str, UserError)>) {
         let (retried, why) = self.closing_begun.clone().unwrap_or((false, None));
         let outcome = self.engine.last_outcome().filter(|o| o.reason == RunReason::Final).cloned();
         self.engine.conclude(true, retried, why, outcome, forced);
@@ -563,7 +563,7 @@ impl Actor {
             self.closing_begun = Some(self.engine.begin_final(true));
         }
         if self.should_yield() {
-            self.conclude(Some(("other_meeting", UserError::new("live.updateAgainWhenEnds").message)));
+            self.conclude(Some(("other_meeting", UserError::new("live.updateAgainWhenEnds"))));
             return true;
         }
         if self.finish_deadline.is_some_and(|d| tokio::time::Instant::now() >= d) {
@@ -579,7 +579,7 @@ impl Actor {
             return true;
         }
         if self.yielded {
-            self.conclude(Some(("other_meeting", UserError::new("live.updateAgainWhenEnds").message)));
+            self.conclude(Some(("other_meeting", UserError::new("live.updateAgainWhenEnds"))));
             return true;
         }
         let failed = ran && self.engine.last_outcome().is_some_and(|o| !o.ok);
@@ -633,7 +633,7 @@ impl Actor {
         }
         if (self.finishing || self.one_shot) && !self.done && !self.interrupted && self.user_stopped {
             // the person stopped the notes during the passes at the end: what is left is marked, not lost
-            self.conclude(Some(("stopped", String::new())));
+            self.conclude(Some(("stopped", UserError::raw(""))));
         }
         if self.interrupted {
             // a run that was in flight finished after the quit saved: save as interrupted once more

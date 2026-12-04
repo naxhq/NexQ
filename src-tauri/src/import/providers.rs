@@ -414,7 +414,7 @@ pub fn resolve(inv: &Inventory, choice: &ProviderChoice, language: &str, vocabul
                 WHISPER_CPP => FileProvider::WhisperCpp { model_path: model.path.clone() },
                 SHERPA if is_offline_model(model) => {
                     let binary = inv.sherpa_binary.clone().ok_or_else(|| UserError::new("import.needOfflineProgram"))?;
-                    let files = crate::stt::local_engines::model_discovery::discover_offline_model_files(&model.path).map_err(|e| UserError::because("model.filesUnreadable", e))?;
+                    let files = crate::stt::local_engines::model_discovery::discover_offline_model_files(&model.path).map_err(|e| UserError::new("model.filesUnreadable").with_error("reason", &e))?;
                     let model_type = if model.model_id.contains("sense-voice") { OfflineModelType::SenseVoice } else { OfflineModelType::NemoCtc };
                     FileProvider::SherpaOffline { binary, model: files.model, tokens: files.tokens, model_type }
                 }

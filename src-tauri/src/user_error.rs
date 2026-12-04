@@ -56,6 +56,14 @@ fn render(table: &[(&str, &str)], code: &str, params: &Map<String, Value>) -> Op
         let text = match value {
             Value::String(s) => s.clone(),
             Value::Null => String::new(),
+            // A message inside a message (`with_error`): its English text.
+            Value::Object(nested) => nested.get("message").and_then(Value::as_str).unwrap_or_default().to_string(),
+            // A list of messages (`with_errors`): their English texts, one after the other.
+            Value::Array(list) => list
+                .iter()
+                .map(|item| item.get("message").and_then(Value::as_str).unwrap_or_default())
+                .collect::<Vec<_>>()
+                .join("; "),
             other => other.to_string(),
         };
         out = out.replace(&format!("{{{{{name}}}}}"), &text);
@@ -82,6 +90,17 @@ impl UserError {
             self.message = message;
         }
         self
+    }
+
+    /// Fill in `{{name}}` with another message. The window shows it translated too, so a sentence can hold
+    /// a reason NexQ words itself ("Couldn't open {{path}}: {{reason}}").
+    pub fn with_error(self, name: &str, nested: &UserError) -> Self {
+        self.with(name, serde_json::to_value(nested).unwrap_or(Value::Null))
+    }
+
+    /// Fill in `{{name}}` with a list of messages, shown one after the other ("A; B"), each in the user's language.
+    pub fn with_errors(self, name: &str, nested: &[UserError]) -> Self {
+        self.with(name, serde_json::to_value(nested).unwrap_or(Value::Null))
     }
 
     /// A message with one `{{reason}}`: the technical text of what failed underneath (in English).
@@ -125,7 +144,7 @@ impl UserError {
     }
 
     /// Names a place in the window (a button, a tab) in `{{place}}`: the English label for the message here, and
-    /// the key of its label in the window's catalogs (`placeKey`, "workspace:chip.label"), so the window shows the
+    /// the key of its label in the window's catalogs (`placeKey`, "workspace:chip.noWorkspace"), so the window shows the
     /// name the screen itself uses in the user's language.
     pub fn place(self, english_label: &str, catalog_key: &str) -> Self {
         self.with("place", english_label).with("placeKey", catalog_key)
@@ -207,6 +226,30 @@ const KNOWN_PREFIXES: &[(&str, &str, &str)] = &[
     ("Failed to start STT: ", "stt.startFailed", "reason"),
 ];
 
+/// Sentences with numbers in them that run errors carry as text (`AiRunError::TooLong` shown through
+/// `LlmError::message`): their codes. The text is read back into the values.
+const TEMPLATED: &[&str] = &["aiRun.tooLong", "aiRun.tooLongNoWindow"];
+
+/// The values of `template` ("This request (about {{needed}} tokens) ...") that make `message`, if it is that sentence.
+fn read_template(template: &str, message: &str) -> Option<Map<String, Value>> {
+    let mut params = Map::new();
+    let mut rest = message;
+    let mut parts = template.split("{{");
+    // Text before the first placeholder.
+    rest = rest.strip_prefix(parts.next()?)?;
+    for part in parts {
+        let (name, after) = part.split_once("}}")?;
+        // The value runs up to the next fixed text (or to the end).
+        let value = if after.is_empty() { rest } else { &rest[..rest.find(after)?] };
+        if value.is_empty() || value.contains(' ') {
+            return None;
+        }
+        params.insert(name.to_string(), value.parse::<u64>().map(Value::from).unwrap_or_else(|_| Value::from(value)));
+        rest = rest.get(value.len()..)?.strip_prefix(after)?;
+    }
+    rest.is_empty().then_some(params)
+}
+
 impl From<String> for UserError {
     fn from(message: String) -> Self {
         if let Some((_, code)) = known_sentences().into_iter().find(|(text, _)| *text == message) {
@@ -215,6 +258,13 @@ impl From<String> for UserError {
         for (prefix, code, name) in KNOWN_PREFIXES {
             if let Some(rest) = message.strip_prefix(prefix) {
                 return Self::new(code).with(name, rest.trim());
+            }
+        }
+        for code in TEMPLATED {
+            if let Some(template) = BACKEND_EN.iter().find(|(c, _)| c == code).map(|(_, t)| *t) {
+                if let Some(params) = read_template(template, &message) {
+                    return Self { code: code.to_string(), message, params };
+                }
             }
         }
         // A sentence that is exactly one of the catalog's own (without values), such as the status
@@ -272,6 +322,17 @@ mod tests {
         let text = render(SAMPLE, "test.sample", &params(&[("name", Value::from("Zoom"))]));
         assert_eq!(text.as_deref(), Some("Sample for Zoom."));
         assert_eq!(render(SAMPLE, "test.nothing", &Map::new()), None);
+    }
+
+    #[test]
+    fn a_message_inside_a_message_keeps_its_code_and_its_english_text() {
+        let inner = UserError::new("app.notReady");
+        let outer = UserError::new("sources.noneUsable").with_error("reason", &inner);
+        assert!(outer.message.ends_with(&inner.message), "{}", outer.message);
+        assert_eq!(outer.params["reason"]["code"], "app.notReady");
+        let list = UserError::new("sources.noneUsable").with_errors("reason", &[inner.clone(), UserError::busy()]);
+        assert!(list.message.ends_with(&format!("{}; {}", inner.message, UserError::busy().message)), "{}", list.message);
+        assert_eq!(list.params["reason"][1]["code"], "app.busy");
     }
 
     #[test]
@@ -366,6 +427,18 @@ mod tests {
     }
 
     #[test]
+    fn a_sentence_with_numbers_is_read_back_into_its_code() {
+        let error = UserError::new("aiRun.tooLong").with("needed", 9000u64).with("window", 8000u64);
+        let back = UserError::from(error.message.clone());
+        assert_eq!(back.code, "aiRun.tooLong");
+        assert_eq!(back.params["needed"], 9000);
+        assert_eq!(back.params["window"], 8000);
+        let none = UserError::new("aiRun.tooLongNoWindow").with("needed", 5u64);
+        assert_eq!(UserError::from(none.message.clone()).code, "aiRun.tooLongNoWindow");
+        assert_eq!(UserError::from("This request (about many tokens) does not fit".to_string()).code, "");
+    }
+
+    #[test]
     fn a_known_prefix_keeps_its_reason() {
         let error = UserError::from("Couldn't write the export: disk full".to_string());
         assert_eq!(error.code, "export.writeFailed");
@@ -387,6 +460,42 @@ mod tests {
             assert!(catalog(code).is_some(), "{code} is not in en/backend.json");
             assert!(in_source(text), "{text:?} (for {code}) is not in the source any more: update src/user_error.rs");
         }
+    }
+
+    /// Every `.rs`, `.ts` and `.tsx` file of the app (not the catalogs themselves).
+    fn app_sources() -> String {
+        fn walk(dir: &Path, exts: &[&str], out: &mut String) {
+            for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    if path.file_name().is_some_and(|n| n == "locales" || n == "node_modules") {
+                        continue;
+                    }
+                    walk(&path, exts, out);
+                } else if path.extension().and_then(|e| e.to_str()).is_some_and(|e| exts.contains(&e)) {
+                    out.push_str(&fs::read_to_string(&path).unwrap_or_default());
+                }
+            }
+        }
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut text = String::new();
+        walk(&root.join("src"), &["rs"], &mut text);
+        walk(&root.join("..").join("src"), &["ts", "tsx"], &mut text);
+        text
+    }
+
+    /// A text nobody asks for is a text somebody pays to translate: every code of the catalog is named in the
+    /// source, in Rust (`UserError::new("a.b")`, `Notice::coded("a.b")`) or in the window (`"a.b"`, `backend:a.b`).
+    #[test]
+    fn every_code_in_the_catalog_is_used() {
+        let sources = app_sources();
+        assert!(sources.len() > 100_000, "found only {} bytes of source: has it moved?", sources.len());
+        let unused: Vec<&str> = BACKEND_EN
+            .iter()
+            .map(|(code, _)| code.rsplit_once('_').filter(|(_, form)| ["one", "other", "few", "many", "zero", "two"].contains(form)).map_or(*code, |(base, _)| base))
+            .filter(|code| !sources.contains(&format!("\"{code}\"")) && !sources.contains(&format!("backend:{code}")) && !sources.contains(&format!("`{code}`")))
+            .collect();
+        assert!(unused.is_empty(), "these codes of en/backend.json are not used anywhere (remove them, or use them): {unused:?}");
     }
 
     #[test]

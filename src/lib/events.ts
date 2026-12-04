@@ -4,6 +4,7 @@
 
 import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { NOTES_UPDATE_EVENT } from "./hotkeys";
+import { localizedActivity } from "./sourcesText";
 import type {
   BriefSettings, BriefSheetEvent, MemorySettings, BriefState, NotetakerSettings, MemoryChangedEvent, NotetakerDocEvent, NotetakerState,
   WorkspaceChatActivityEvent, WorkspaceChatApprovalEvent, WorkspaceChatApprovalClosedEvent, WorkspaceChatApprovalRefusedEvent, WorkspaceChatContextEvent, WorkspaceChatEndEvent,
@@ -104,7 +105,7 @@ export function onStreamActivity(
   handler: (event: StreamActivityEvent) => void
 ): Promise<UnlistenFn> {
   return listen<StreamActivityEvent>("llm_stream_activity", (e) =>
-    handler(e.payload)
+    handler({ ...e.payload, activity: localizedActivity(e.payload.activity) })
   );
 }
 
@@ -547,7 +548,7 @@ export function onWorkspaceChatToken(handler: (e: WorkspaceChatTokenEvent) => vo
   return listen<WorkspaceChatTokenEvent>("workspace_chat_token", (e) => handler(e.payload));
 }
 export function onWorkspaceChatActivity(handler: (e: WorkspaceChatActivityEvent) => void): Promise<UnlistenFn> {
-  return listen<WorkspaceChatActivityEvent>("workspace_chat_activity", (e) => handler(e.payload));
+  return listen<WorkspaceChatActivityEvent>("workspace_chat_activity", (e) => handler({ ...e.payload, activity: localizedActivity(e.payload.activity) }));
 }
 export function onWorkspaceChatContext(handler: (e: WorkspaceChatContextEvent) => void): Promise<UnlistenFn> {
   return listen<WorkspaceChatContextEvent>("workspace_chat_context", (e) => handler(e.payload));

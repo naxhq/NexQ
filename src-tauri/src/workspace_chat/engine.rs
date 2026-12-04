@@ -1035,7 +1035,7 @@ fn why_revoked(deps: &ChatDeps, a: &Assembled) -> &'static str {
 
 /// The run said the workspace changed while its session was starting.
 fn scope_changed(e: &AiRunError) -> bool {
-    matches!(e, AiRunError::Unavailable { message } if message.contains("changed while this was starting"))
+    matches!(e, AiRunError::ScopeChanged)
 }
 
 async fn answer(deps: &Arc<ChatDeps>, permit: &Permit, chat_id: &str, question: &str, request_id: &str, deeper: bool) -> Outcome {

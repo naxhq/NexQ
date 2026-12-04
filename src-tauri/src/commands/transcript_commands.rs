@@ -154,7 +154,7 @@ pub async fn get_retranscribe_info(meeting_id: String, state: State<'_, AppState
     let (path, layout) = with_connection(&state, |conn| {
         let path: Option<String> = conn
             .query_row("SELECT recording_path FROM meetings WHERE id = ?1", [&meeting_id], |r| r.get(0))
-            .map_err(|_| UserError::new("transcript.meetingGone"))?;
+            .map_err(|_| UserError::new("meeting.gone"))?;
         Ok((path, crate::db::meetings::recording_layout(conn, &meeting_id).as_str().to_string()))
     })?;
     let running_job = runner::global().and_then(|r| r.engine().open_jobs().into_iter().find(|j| j.kind == JobKind::Retranscribe && j.meeting_id.as_deref() == Some(meeting_id.as_str())).map(|j| (j.id, j.status)));
@@ -219,7 +219,7 @@ pub async fn start_retranscribe(request: StartRetranscribeRequest, state: State<
     }
     let (path, title) = with_connection(&state, |conn| {
         conn.query_row("SELECT recording_path, title FROM meetings WHERE id = ?1", [&request.meeting_id], |r| Ok((r.get::<_, Option<String>>(0)?, r.get::<_, String>(1)?)))
-            .map_err(|_| UserError::new("transcript.meetingGone"))
+            .map_err(|_| UserError::new("meeting.gone"))
     })?;
     if let Some(problem) = recording_problem(path.as_deref()) {
         return Err(problem);

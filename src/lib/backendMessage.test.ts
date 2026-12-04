@@ -26,6 +26,15 @@ describe("backendText", () => {
     expect(backendText(t, undefined, "Fallback")).toBe("Fallback");
   });
 
+  it("translates a message inside a message and a list of them", () => {
+    const folder = { code: "sources.folderNotFound", params: { label: "Vault" }, message: "Vault: folder not found" };
+    const outer = { code: "sources.leftOut", params: { list: [folder, { code: "", params: {}, message: "B: x" }] }, message: "x" };
+    expect(backendTextNow(outer)).toBe("Left out: Vault: folder not found; B: x");
+    expect(backendTextNow({ code: "sources.cooldownNotice", params: { reason: "boom", when: { code: "sources.tryingNow", params: {}, message: "" } }, message: "x" })).toBe(
+      "Your sources couldn't be loaded, so this answer didn't use them. boom. Trying again now.",
+    );
+  });
+
   it("reads an event payload that has a code", () => {
     expect(backendTextNow({ code: "audio.backMic", params: { device: "USB Mic" }, message: "x" })).toBe("USB Mic is back as your microphone.");
     expect(backendTextNow({ message: "No code here" })).toBe("No code here");

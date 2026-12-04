@@ -145,13 +145,13 @@ pub struct MaiBridge {
 }
 
 impl MaiBridge {
-    fn link(&self, id: Uuid) -> Result<Arc<Link>, String> {
+    fn link(&self, id: Uuid) -> Result<Arc<Link>, crate::user_error::UserError> {
         self.sessions
             .lock()
             .unwrap()
             .get(&id)
             .cloned()
-            .ok_or_else(|| "Azure MAI Streaming session is closed".into())
+            .ok_or_else(|| crate::user_error::UserError::new("stt.maiSessionClosed"))
     }
 }
 
@@ -216,11 +216,11 @@ impl Drop for Session {
     }
 }
 
-fn require_launcher(window: &WebviewWindow) -> Result<(), String> {
+fn require_launcher(window: &WebviewWindow) -> Result<(), crate::user_error::UserError> {
     if window.label() == "launcher" {
         Ok(())
     } else {
-        Err("Azure MAI Streaming SDK is only available in the launcher".into())
+        Err(crate::user_error::UserError::new("stt.maiLauncherOnly"))
     }
 }
 
@@ -229,7 +229,7 @@ pub fn azure_mai_register(
     window: WebviewWindow,
     bridge: State<'_, MaiBridge>,
     channel: Channel<Start>,
-) -> Result<(), String> {
+) -> Result<(), crate::user_error::UserError> {
     require_launcher(&window)?;
     let mut host = bridge.host.lock().unwrap();
     *host = Some(channel);
@@ -242,7 +242,7 @@ pub async fn azure_mai_read(
     window: WebviewWindow,
     bridge: State<'_, MaiBridge>,
     id: Uuid,
-) -> Result<Response, String> {
+) -> Result<Response, crate::user_error::UserError> {
     require_launcher(&window)?;
     let link = bridge.link(id)?;
     *link.last_read.lock().unwrap() = Some(Instant::now());
@@ -270,14 +270,14 @@ pub async fn azure_mai_event(
     bridge: State<'_, MaiBridge>,
     id: Uuid,
     event: SdkEvent,
-) -> Result<(), String> {
+) -> Result<(), crate::user_error::UserError> {
     require_launcher(&window)?;
     bridge
         .link(id)?
         .events
         .send(event)
         .await
-        .map_err(|_| "Azure MAI Streaming session is closed".into())
+        .map_err(|_| crate::user_error::UserError::new("stt.maiSessionClosed"))
 }
 
 #[tauri::command]
@@ -285,10 +285,10 @@ pub async fn azure_mai_token(
     window: WebviewWindow,
     bridge: State<'_, MaiBridge>,
     id: Uuid,
-) -> Result<String, String> {
+) -> Result<String, crate::user_error::UserError> {
     require_launcher(&window)?;
     let config = &bridge.link(id)?.config;
-    let mut key = reqwest::header::HeaderValue::from_str(&config.key).map_err(|_| "credentials")?;
+    let mut key = reqwest::header::HeaderValue::from_str(&config.key).map_err(|_| Failure::Credentials.error())?;
     key.set_sensitive(true);
     // Microsoft's documented browser SDK flow: exchange the regional Speech
     // resource key for a short-lived token. This is not a transcription REST call.
@@ -296,7 +296,7 @@ pub async fn azure_mai_token(
         .redirect(reqwest::redirect::Policy::none())
         .timeout(Duration::from_secs(8))
         .build()
-        .map_err(|_| "sdk")?
+        .map_err(|_| Failure::Sdk.error())?
         .post(format!(
             "https://{}.api.cognitive.microsoft.com/sts/v1.0/issueToken",
             config.region
@@ -305,12 +305,12 @@ pub async fn azure_mai_token(
         .header("Content-Type", "application/x-www-form-urlencoded")
         .send()
         .await
-        .map_err(|_| "network")?;
+        .map_err(|_| Failure::Network.error())?;
     match response.status().as_u16() {
-        200 => response.text().await.map_err(|_| "network".into()),
-        401 | 403 => Err("credentials".into()),
-        429 | 500..=599 => Err("network".into()),
-        _ => Err("credentials".into()),
+        200 => response.text().await.map_err(|_| Failure::Network.error()),
+        401 | 403 => Err(Failure::Credentials.error()),
+        429 | 500..=599 => Err(Failure::Network.error()),
+        _ => Err(Failure::Credentials.error()),
     }
 }
 

@@ -22,6 +22,7 @@ use super::types::{ChatStep, ChatStepEvent, ChatContextEvent};
 use crate::ai_runs::{AiRunError, AiRunResult, AiUsage, ToolRound, ToolRoundError};
 use crate::llm::provider::{CancelToken, TokenSink};
 use crate::llm::tool_calls::{ToolCall, ToolMsg};
+use crate::user_error::UserError;
 use crate::workspace_search::context_plan::Depth;
 
 /// Tool rounds a depth allows (a round is one answer of the model that asks for tools).
@@ -187,7 +188,7 @@ pub async fn run(env: &LoopEnv<'_>, a: &mut Assembled) -> Result<LoopEnd, AiRunE
         if turn.calls.is_empty() || last {
             let text = turn.text.trim().to_string();
             if text.is_empty() {
-                return Err(AiRunError::Other { message: "The model returned no answer.".into() });
+                return Err(AiRunError::Coded(UserError::new("chat.agentNoAnswer")));
             }
             stream_text(env.sink, &text);
             usage.latency_ms = started.elapsed().as_millis() as u64;
@@ -219,7 +220,7 @@ pub async fn run(env: &LoopEnv<'_>, a: &mut Assembled) -> Result<LoopEnd, AiRunE
                     (toolbox, out)
                 })
                 .await
-                .map_err(|e| AiRunError::Other { message: format!("A tool could not run: {e}") })?;
+                .map_err(|e| AiRunError::Coded(UserError::because("chat.agentToolFailed", e)))?;
                 toolbox = tb;
                 out
             };

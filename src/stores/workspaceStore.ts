@@ -10,7 +10,7 @@ import type {
 import * as ipc from "../lib/ipc";
 import { onWorkspacesChanged } from "../lib/events";
 import { LIBRARY_DEFAULT, RAIL_DEFAULT } from "../workspace/layout";
-import type { DatabaseProblem } from "../workspace/databaseProblem";
+import { problemDetail, type DatabaseProblem } from "../workspace/databaseProblem";
 import { messageOf } from "../lib/plainError";
 import i18n from "../i18n";
 
@@ -189,7 +189,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       const database = status.db ?? null;
       if (database) {
         // Nothing can be listed from a file that can't be opened.
-        set((s) => ({ workspaces: [FALLBACK_GENERAL], loaded: true, unavailable: true, database, error: status.error ?? database.message, revision: s.revision + 1 }));
+        set((s) => ({ workspaces: [FALLBACK_GENERAL], loaded: true, unavailable: true, database, error: status.error ?? problemDetail(database), revision: s.revision + 1 }));
         return;
       }
       if (!status.available) {

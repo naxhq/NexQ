@@ -29,6 +29,7 @@ use super::context::DeltaCursor;
 use super::protocol::{AgentErrorKind, ImageAttachment, PlanLimit, TurnResult};
 use super::session::{failed_mcp_servers, AgentError, ClaudeSession, InitInfo};
 use super::settings::CliSettings;
+use crate::user_error::UserError;
 use super::CliAgentKind;
 use crate::llm::provider::CancelToken;
 use async_trait::async_trait;
@@ -343,6 +344,11 @@ pub struct AgentSessionStatus {
     /// start, so its tools aren't available"). `None` when all is in.
     #[serde(default)]
     pub sources_notice: Option<String>,
+    /// The code and values of `sources_notice`, so the window shows it in the user's language.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sources_notice_code: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sources_notice_params: Option<serde_json::Map<String, serde_json::Value>>,
     /// Cumulative usage of the whole scope (all tiers).
     pub usage: SessionUsage,
 }
@@ -515,7 +521,7 @@ struct Entry {
     turns: usize,
     /// What a with-sources session came up without (see
     /// [`AgentSessionStatus::sources_notice`]).
-    sources_notice: Option<String>,
+    sources_notice: Option<UserError>,
     /// The override the session was started with (`None` follows the active
     /// provider). A session with its own kind is not touched by a provider switch.
     requested: Option<SessionOverride>,
@@ -1279,7 +1285,7 @@ impl AgentSessionManager {
     }
 
     /// What `key`'s running with-sources session came up without, if anything.
-    pub fn sources_notice(&self, key: &SessionKey) -> Option<String> {
+    pub fn sources_notice(&self, key: &SessionKey) -> Option<UserError> {
         self.entries.lock().unwrap().get(key).and_then(|e| e.sources_notice.clone())
     }
 
@@ -1384,6 +1390,7 @@ impl AgentSessionManager {
         model: &str,
         error: Option<TurnError>,
     ) -> AgentSessionStatus {
+        let notice = self.sources_notice(key);
         AgentSessionStatus {
             scope: key.scope.label().to_string(),
             meeting_id: key.scope.meeting_id(),
@@ -1394,7 +1401,9 @@ impl AgentSessionManager {
             detail: error.as_ref().map(|e| e.text.clone()),
             error_kind: error.map(|e| e.kind.as_str().to_string()),
             with_sources: key.with_sources,
-            sources_notice: self.sources_notice(key),
+            sources_notice: notice.as_ref().map(|n| n.message.clone()),
+            sources_notice_code: notice.as_ref().map(|n| n.code.clone()).filter(|c| !c.is_empty()),
+            sources_notice_params: notice.map(|n| n.params).filter(|p| !p.is_empty()),
             usage: self.usage(&key.scope),
         }
     }
@@ -1957,6 +1966,8 @@ mod tests {
             error_kind: None,
             with_sources: true,
             sources_notice: None,
+            sources_notice_code: None,
+            sources_notice_params: None,
             usage: SessionUsage {
                 input_tokens: 1,
                 output_tokens: 2,
@@ -2132,11 +2143,12 @@ mod tests {
     async fn a_with_sources_session_reports_what_was_left_out() {
         let (mgr, _, sink) = setup();
         let k = SessionKey::sources(SessionScope::Live("m".into()), Tier::Fast);
-        let launch = SourcesLaunch { left_out: vec!["Vault: folder not found".into()], ..launch() };
+        let launch = SourcesLaunch { left_out: vec![UserError::new("sources.folderNotFound").with("label", "Vault")], ..launch() };
         mgr.ensure(&k, SessionInit { sources: Some(launch), ..init(&[]) }).await.unwrap();
-        assert_eq!(mgr.sources_notice(&k).as_deref(), Some("Left out: Vault: folder not found"));
+        assert_eq!(mgr.sources_notice(&k).map(|n| n.message).as_deref(), Some("Left out: Vault: folder not found"));
         let ready = sink.0.lock().unwrap().iter().find(|s| s.state == "ready").cloned().unwrap();
         assert_eq!(ready.sources_notice.as_deref(), Some("Left out: Vault: folder not found"));
+        assert_eq!(ready.sources_notice_code.as_deref(), Some("sources.leftOut"));
         assert_eq!(mgr.snapshot()[0].sources_notice, ready.sources_notice);
         // A session with everything in, and a plain one, carry none.
         let plain = SessionKey::plain(SessionScope::Live("m".into()), Tier::Fast);

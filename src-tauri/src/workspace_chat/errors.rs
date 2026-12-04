@@ -8,14 +8,17 @@ use crate::user_error::UserError;
 /// `(message, error_kind)`. The message is a code with the provider's own words as `{{reason}}`.
 pub fn describe(e: &AiRunError, provider: &str, model: &str) -> (UserError, &'static str) {
     let who = if model.trim().is_empty() { provider.to_string() } else { format!("{provider} ({model})") };
-    let said = |code: &str, reason: &str| UserError::new(code).with("who", who.as_str()).with("reason", reason);
+    // The reason is what the provider said (English text as it is) or a sentence of NexQ's own (translated).
+    let reason = e.user_error();
+    let said = |code: &str| UserError::new(code).with("who", who.as_str()).with_error("reason", &reason);
     let msg = match e {
-        AiRunError::NoKey { message, .. } => said("chat.providerRefused", message),
-        AiRunError::RateLimited { message, plan_limit } => match plan_limit {
-            Some(_) => said("chat.usageLimit", message),
-            None => said("chat.rateLimited", message),
+        AiRunError::NoKey { .. } => said("chat.providerRefused"),
+        AiRunError::RateLimited { plan_limit, .. } => match plan_limit {
+            Some(_) => said("chat.usageLimit"),
+            None => said("chat.rateLimited"),
         },
-        AiRunError::Unavailable { message } => said("chat.providerUnavailable", message),
+        AiRunError::Unavailable { .. } => said("chat.providerUnavailable"),
+        AiRunError::ScopeChanged => UserError::new("ai.scopeChanged"),
         AiRunError::Cancelled => UserError::new("chat.stopped"),
         AiRunError::TooLong { needed, window } => {
             if *window == 0 {
@@ -25,7 +28,7 @@ pub fn describe(e: &AiRunError, provider: &str, model: &str) -> (UserError, &'st
             }
         }
         AiRunError::Preempted => UserError::new("chat.preempted"),
-        AiRunError::Other { message } => said("chat.couldNotAnswer", message),
+        AiRunError::Coded(_) | AiRunError::Other { .. } => said("chat.couldNotAnswer"),
     };
     (msg, e.kind())
 }

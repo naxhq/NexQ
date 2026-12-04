@@ -111,7 +111,7 @@ pub fn set_private(conn: &Connection, meeting_id: &str, private: bool) -> Result
         .execute("UPDATE meetings SET ai_private = ?1 WHERE id = ?2", params![private as i64, meeting_id])
         .map_err(crate::user_error::UserError::db_write)?;
     if rows == 0 {
-        return Err(crate::user_error::UserError::new("workspace.meetingGone"));
+        return Err(crate::user_error::UserError::new("meeting.gone"));
     }
     Ok(())
 }

@@ -130,9 +130,9 @@ pub fn home_for_start(conn: &Connection, requested: Option<&str>) -> (StartHome,
     let unfiled = |why: UserError| (StartHome::Unfiled, Some(why));
     match find_workspace(conn, asked) {
         Ok(Some(ws)) if !ws.archived => (StartHome::Home(ws.id), None),
-        Ok(Some(ws)) => unfiled(UserError::new("workspace.startArchived").with("name", ws.name.as_str()).place("Workspace of this meeting", "workspace:chip.label")),
-        Ok(None) => unfiled(UserError::new("workspace.startGone").place("Workspace of this meeting", "workspace:chip.label")),
-        Err(_) => unfiled(UserError::new("workspace.startUnreadable").place("Workspace of this meeting", "workspace:chip.label")),
+        Ok(Some(ws)) => unfiled(UserError::new("workspace.startArchived").with("name", ws.name.as_str()).place("No workspace", "workspace:chip.noWorkspace")),
+        Ok(None) => unfiled(UserError::new("workspace.startGone").place("No workspace", "workspace:chip.noWorkspace")),
+        Err(_) => unfiled(UserError::new("workspace.startUnreadable").place("No workspace", "workspace:chip.noWorkspace")),
     }
 }
 

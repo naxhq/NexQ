@@ -141,15 +141,15 @@ pub fn build_sources_launch(
     cfg: &PersonalSourcesConfig,
     secret: &dyn Fn(&str) -> Option<String>,
 ) -> Result<Option<SourcesLaunch>, UserError> {
-    let mut left_out: Vec<String> = Vec::new();
+    let mut left_out: Vec<UserError> = Vec::new();
 
     let protected = Protected::current();
     let mut folders: Vec<&NotesFolder> = Vec::new();
     for folder in cfg.enabled_folders() {
         if !Path::new(&folder.path).is_dir() {
-            left_out.push(format!("{}: folder not found", folder.label));
+            left_out.push(UserError::new("sources.folderNotFound").with("label", folder.label.as_str()));
         } else if let Some(problem) = folder_problem_with(Path::new(&folder.path), &protected) {
-            left_out.push(format!("{}: {}", folder.label, problem.message));
+            left_out.push(UserError::new("sources.folderProblem").with("label", folder.label.as_str()).with_error("reason", &problem));
         } else {
             folders.push(folder);
         }
@@ -164,13 +164,13 @@ pub fn build_sources_launch(
                 servers.push(server);
             }
             Err(reason) => {
-                left_out.push(reason.message);
+                left_out.push(reason);
             }
         }
     }
 
     if folders.is_empty() && servers.is_empty() {
-        return if left_out.is_empty() { Ok(None) } else { Err(UserError::because("sources.noneUsable", left_out.join("; "))) };
+        return if left_out.is_empty() { Ok(None) } else { Err(UserError::new("sources.noneUsable").with_errors("reason", &left_out)) };
     }
 
     let mut allowed_tools: Vec<String> = Vec::new();
@@ -416,7 +416,7 @@ mod tests {
         assert!(json["mcpServers"].get("ok").is_some());
         assert_eq!(launch.server_labels, vec![("ok".to_string(), "Fine".to_string())]);
         assert!(!launch.allowed_tools.iter().any(|t| t.contains("mira")));
-        let reason = launch.left_out.join(" ");
+        let reason = launch.left_out.iter().map(|e| e.message.as_str()).collect::<Vec<_>>().join(" ");
         assert!(reason.contains("Mira") && reason.contains("API_KEY"), "{reason}");
     }
 

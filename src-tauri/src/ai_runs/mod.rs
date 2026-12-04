@@ -131,7 +131,7 @@ pub struct AiRunRequest {
     /// The scope generation ([`AiRuns::generation`]) read BEFORE the caller built
     /// `system`, `stable_context` and the sources from the workspace. If that
     /// scope restarted since, no CLI session starts with them and the run fails
-    /// with `Unavailable` ("changed while this was starting"): build the
+    /// with `ScopeChanged` ("changed while this was starting"): build the
     /// context again and retry once. `None`: read when the run starts.
     pub expected_generation: Option<u64>,
 }
@@ -215,6 +215,13 @@ pub enum AiRunError {
     /// not start or was stopped for it. Try again later.
     #[error("{}", preempted_text())]
     Preempted,
+    /// The workspace (or meeting) the request was built from changed while a session started: build the
+    /// request again and retry, or give up when it was built from material that is gone.
+    #[error("{}", scope_changed_text())]
+    ScopeChanged,
+    /// A failure NexQ words itself (a message of `backend.json`), not a provider's own text.
+    #[error("{0}")]
+    Coded(UserError),
     #[error("{message}")]
     Other { message: String },
 }
@@ -229,7 +236,8 @@ impl AiRunError {
             AiRunError::Cancelled => "cancelled",
             AiRunError::TooLong { .. } => "too_long",
             AiRunError::Preempted => "preempted",
-            AiRunError::Other { .. } => "other",
+            AiRunError::ScopeChanged => "unavailable",
+            AiRunError::Coded(_) | AiRunError::Other { .. } => "other",
         }
     }
 
@@ -240,6 +248,8 @@ impl AiRunError {
         match self {
             AiRunError::Cancelled => UserError::new("aiRun.cancelled"),
             AiRunError::Preempted => UserError::new("aiRun.preempted"),
+            AiRunError::ScopeChanged => UserError::new("ai.scopeChanged"),
+            AiRunError::Coded(error) => error.clone(),
             AiRunError::TooLong { needed, window: 0 } => UserError::new("aiRun.tooLongNoWindow").with("needed", *needed),
             AiRunError::TooLong { needed, window } => UserError::new("aiRun.tooLong").with("needed", *needed).with("window", *window),
             AiRunError::NoKey { provider, message } => ProviderType::from_str(provider)
@@ -268,6 +278,10 @@ fn too_long_text(needed: u64, window: u64) -> String {
 
 fn preempted_text() -> String {
     AiRunError::Preempted.user_error().message
+}
+
+fn scope_changed_text() -> String {
+    AiRunError::ScopeChanged.user_error().message
 }
 
 /// The size of a run, for a "too long" error the provider reports in words.
@@ -566,6 +580,18 @@ pub fn chat_safe(mut line: SourceActivity) -> SourceActivity {
         }
     };
     line.label = cut(&line.label);
+    // The values of a coded line (a search, a file name) are as short as its English text.
+    fn cut_values(value: &mut serde_json::Value, cut: &dyn Fn(&str) -> String) {
+        match value {
+            serde_json::Value::String(text) => *text = cut(text),
+            serde_json::Value::Object(map) => map.values_mut().for_each(|v| cut_values(v, cut)),
+            serde_json::Value::Array(list) => list.iter_mut().for_each(|v| cut_values(v, cut)),
+            _ => {}
+        }
+    }
+    if let Some(params) = line.params.as_mut() {
+        params.values_mut().for_each(|v| cut_values(v, &cut));
+    }
     if let Some(chip) = line.chip.as_mut() {
         chip.label = cut(&chip.label);
         chip.path = None;
@@ -985,7 +1011,7 @@ impl AiRuns {
                     self.no_tools.lock().unwrap().insert((selection.provider.clone(), selection.model.clone()));
                     Err(ToolRoundError::Unsupported)
                 } else {
-                    Err(run(AiRunError::Other { message: UserError::new("ai.toolsStopped").message }))
+                    Err(run(AiRunError::Coded(UserError::new("ai.toolsStopped"))))
                 }
             }
             Err(LLMError::Cancelled) if preempted && !round.cancel.is_cancelled() => Err(run(AiRunError::Preempted)),
@@ -1079,7 +1105,7 @@ impl AiRuns {
         // session status stuck on "starting". The cancel is checked right after.
         let handle = self.cli.ensure_at(key, init, Some(overrides), Some(expected)).await.map_err(|e| {
             if crate::llm::cli_agent::manager::is_scope_changed(&e) {
-                AiRunError::Unavailable { message: UserError::new("ai.scopeChanged").message }
+                AiRunError::ScopeChanged
             } else {
                 map_agent_error(e, size)
             }
@@ -1095,7 +1121,7 @@ impl AiRuns {
             .map(str::to_string)
             .zip(self.chat_activity.lock().unwrap().clone());
         let labels = req.sources.as_ref().map(|s| s.server_labels.clone()).unwrap_or_default();
-        let chips: Mutex<HashMap<String, (String, Option<crate::sources::activity::SourceChip>)>> = Mutex::default();
+        let chips: Mutex<HashMap<String, (UserError, Option<crate::sources::activity::SourceChip>)>> = Mutex::default();
         // the same tool uses as steps of the answer (what the agent searched, opened and called)
         let stepper: Option<ChatStepEmitter> = self.chat_steps.lock().unwrap().clone();
         let open_steps: Mutex<HashMap<String, crate::workspace_chat::types::ChatStep>> = Mutex::default();
@@ -1110,7 +1136,7 @@ impl AiRuns {
                         step_emit(chat, step);
                     }
                     let mut line = describe_tool_use(&tool, &labels);
-                    chips.lock().unwrap().insert(tool.id.clone(), (line.label.clone(), line.chip.take()));
+                    chips.lock().unwrap().insert(tool.id.clone(), (line.text(), line.chip.take()));
                     emit(chat, chat_safe(line));
                     return;
                 }
@@ -1121,7 +1147,7 @@ impl AiRuns {
                     }
                     if let Some((label, chip)) = chips.lock().unwrap().remove(&done.tool_use_id) {
                         if done.is_error {
-                            emit(chat, chat_safe(notice(format!("{label} was not run or failed"))));
+                            emit(chat, chat_safe(notice(UserError::new("sources.toolFailed").with_error("label", &label))));
                         } else if let Some(chip) = chip {
                             emit(chat, chat_safe(SourceActivity::chip_only(chip)));
                         }

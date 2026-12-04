@@ -13,6 +13,7 @@ use crate::live_notes::ops::{parse_ops, ParseMode};
 use crate::live_notes::prompts::{notes_system, notes_user, transcript_line, NotesPromptOptions};
 use crate::live_notes::reducer::{apply_ops, ReduceCtx, ReduceLimits, ReduceReport};
 use crate::live_notes::trigger::{Decision, NotesTrigger, NotesTriggerConfig, RunReason, Taken};
+use crate::user_error::UserError;
 use serde::Serialize;
 use std::sync::Arc;
 use std::time::Duration;
@@ -139,7 +140,7 @@ pub struct NotesEngine<L: LlmCall, C: Clock> {
     last_code: &'static str,
     last_outcome: Option<RunOutcome>,
     /// What the end-of-meeting pass did, when it had to decide (shown in the state).
-    pub final_note: Option<String>,
+    pub final_note: Option<UserError>,
     done: bool,
     /// Lines dropped because more than `MAX_PENDING_WORDS` were waiting (the
     /// oldest go first). Stays 0 in any normal meeting.
@@ -555,19 +556,19 @@ impl<L: LlmCall, C: Clock> NotesEngine<L, C> {
 
     /// Before the passes at the end: after three failures one bounded last try is made, unless the
     /// cause cannot be fixed by trying (no key); a plan limit is not retried either.
-    pub fn begin_final(&mut self, run_final: bool) -> (bool, Option<String>) {
+    pub fn begin_final(&mut self, run_final: bool) -> (bool, Option<UserError>) {
         let mut retried = false;
-        let mut why: Option<String> = None;
+        let mut why: Option<UserError> = None;
         match self.trigger.guard.state {
             RunState::Paused(PauseReason::Failures) if self.last_code != "no_key" && run_final => {
                 self.trigger.guard.allow_final_retry();
                 retried = true;
             }
             RunState::Paused(PauseReason::Failures) => {
-                why = Some("Not tried again at the end: the provider needs a key or a sign-in".into());
+                why = Some(UserError::new("live.finalNoRetryKey"));
             }
             RunState::Paused(PauseReason::PlanLimit) => {
-                why = Some("Not tried again at the end: the plan's usage limit was reached".into());
+                why = Some(UserError::new("live.finalNoRetryLimit"));
             }
             _ => {}
         }
@@ -587,39 +588,57 @@ impl<L: LlmCall, C: Clock> NotesEngine<L, C> {
     /// After the passes: marks what is not covered, says how the notes ended and saves them as done.
     /// `forced` names an end the passes did not reach by themselves (`kind`, lead of the note):
     /// another meeting started, the person stopped it.
-    pub fn conclude(&mut self, run_final: bool, retried: bool, mut why: Option<String>, outcome: Option<RunOutcome>, forced: Option<(&str, String)>) {
+    pub fn conclude(&mut self, run_final: bool, retried: bool, mut why: Option<UserError>, outcome: Option<RunOutcome>, forced: Option<(&str, UserError)>) {
         if retried {
             why = Some(match &outcome {
-                Some(o) if o.ok => "Tried once more at the end after earlier errors: it worked".to_string(),
-                Some(o) => format!("Tried once more at the end after earlier errors: {}", o.error.clone().unwrap_or_else(|| "it failed".into())),
-                None => "Nothing was left to send at the end".to_string(),
+                Some(o) if o.ok => UserError::new("live.finalRetryWorked"),
+                Some(o) => match o.error.clone() {
+                    Some(reason) => UserError::because("live.finalRetryFailed", reason),
+                    None => UserError::new("live.finalRetryFailedNoReason"),
+                },
+                None => UserError::new("live.finalNothingLeft"),
             });
         }
         self.mark_uncovered();
         if let Some((from, to)) = self.doc.uncovered {
-            let range = format!("{} to {}", fmt_clock(from), fmt_clock(to));
             let lead = if let Some((_, lead)) = &forced {
                 lead.clone()
             } else if !run_final {
-                "Notes were on manual".to_string()
+                UserError::new("live.finalManual")
             } else {
                 why.take().unwrap_or_else(|| match self.trigger.guard.state {
-                    RunState::CapReached => "The token limit was reached".to_string(),
-                    RunState::Paused(PauseReason::User) => "The notes were paused".to_string(),
-                    RunState::Stopped => "The notes were stopped".to_string(),
-                    RunState::Paused(PauseReason::Failures) => self.last_error.clone().map(|e| format!("The notes stopped after errors: {e}")).unwrap_or_else(|| "The notes stopped after errors".to_string()),
-                    RunState::Paused(PauseReason::PlanLimit) => "The plan's usage limit was reached".to_string(),
-                    RunState::Running => outcome.as_ref().filter(|o| !o.ok).and_then(|o| o.error.clone()).filter(|e| e != "cancelled").map(|e| format!("The last pass failed: {e}")).unwrap_or_else(|| "The end of the meeting came first".to_string()),
+                    RunState::CapReached => UserError::new("live.finalTokenLimit"),
+                    RunState::Paused(PauseReason::User) => UserError::new("live.finalPaused"),
+                    RunState::Stopped => UserError::new("live.finalStopped"),
+                    RunState::Paused(PauseReason::Failures) => self
+                        .last_error
+                        .clone()
+                        .map(|e| UserError::because("live.finalStoppedAfterErrors", e))
+                        .unwrap_or_else(|| UserError::new("live.finalStoppedAfterErrorsNoReason")),
+                    RunState::Paused(PauseReason::PlanLimit) => UserError::new("live.planLimit"),
+                    RunState::Running => outcome
+                        .as_ref()
+                        .filter(|o| !o.ok)
+                        .and_then(|o| o.error.clone())
+                        .filter(|e| e != "cancelled")
+                        .map(|e| UserError::because("live.finalLastPassFailed", e))
+                        .unwrap_or_else(|| UserError::new("live.finalOutOfTime")),
                 })
             };
-            why = Some(format!("{lead}. Not covered: {range}"));
+            let (from, to) = (fmt_clock(from), fmt_clock(to));
+            // A stop with nothing to say first (`lead` empty) is just what is not covered.
+            why = Some(if lead.message.is_empty() {
+                UserError::new("live.notCovered").with("from", from).with("to", to)
+            } else {
+                UserError::new("live.finalNote").with_error("lead", &lead).with("from", from).with("to", to)
+            });
         }
         if why.is_some() {
             self.final_note = why;
         }
         let failed = outcome.as_ref().filter(|o| !o.ok).and_then(|o| o.error.clone()).filter(|e| e != "cancelled");
         let kind = match forced {
-            Some((kind, lead)) if self.doc.uncovered.is_some() => (kind.to_string(), Some(lead).filter(|l| !l.is_empty())),
+            Some((kind, lead)) if self.doc.uncovered.is_some() => (kind.to_string(), Some(lead.message).filter(|l| !l.is_empty())),
             _ => self.ended_kind(run_final, failed),
         };
         // "covered" with nothing written says so honestly: the runs found nothing to note, or nothing was said
@@ -948,7 +967,7 @@ mod tests {
         assert!(matches!(e.state(), RunState::Paused(crate::live_common::PauseReason::Failures)));
         let out = e.finish().await.expect("one last try");
         assert!(out.ok && out.reason == RunReason::Final);
-        assert!(e.final_note.as_deref().unwrap().contains("it worked"), "{:?}", e.final_note);
+        assert!(e.final_note.as_ref().unwrap().message.contains("it worked"), "{:?}", e.final_note);
         assert_eq!(e.llm.requests.lock().unwrap().len(), 4);
         // no key: not tried again, and it says why
         let (mut k, clock, _s, _st) = engine(vec![]);
@@ -960,7 +979,7 @@ mod tests {
             k.tick().await.unwrap();
         }
         assert!(k.finish().await.is_none());
-        assert!(k.final_note.as_deref().unwrap().contains("key"));
+        assert!(k.final_note.as_ref().unwrap().message.contains("key"));
         assert_eq!(k.llm.requests.lock().unwrap().len(), 3);
         // plan limit: not tried again
         let (mut p, clock, _s, _st) = engine(vec![Err(LlmError::plan_limit("limit"))]);
@@ -968,7 +987,7 @@ mod tests {
         clock.set(5_000);
         p.tick().await.unwrap();
         assert!(p.finish().await.is_none());
-        assert!(p.final_note.as_deref().unwrap().contains("limit"));
+        assert!(p.final_note.as_ref().unwrap().message.contains("limit"));
     }
 
     #[tokio::test]

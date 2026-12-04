@@ -508,7 +508,7 @@ impl ToolChips {
 /// The activity line shown when a with-sources attempt fell back to the plain
 /// session.
 pub(crate) fn sources_failure_notice(reason: &str) -> SourceActivity {
-    notice(format!("Your sources couldn't be loaded, so this answer didn't use them. {reason}"))
+    notice(UserError::because("sources.failedNotice", reason))
 }
 
 /// The activity line shown when an answer that asked for sources was written
@@ -516,7 +516,7 @@ pub(crate) fn sources_failure_notice(reason: &str) -> SourceActivity {
 /// meeting open to hold a Claude session. It names no cause because this path
 /// can't tell which one it was.
 pub(crate) fn sources_unavailable_notice() -> SourceActivity {
-    notice("Your sources weren't used for this answer. They only work in a meeting with a subscription provider (Claude, Antigravity or Codex) or OpenCode.")
+    notice(UserError::new("sources.unavailableNotice"))
 }
 
 /// Does `err`, from a with-sources session, mean its sources could not start

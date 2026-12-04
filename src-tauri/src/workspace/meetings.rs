@@ -43,7 +43,7 @@ pub fn set_home(conn: &Connection, meeting_id: &str, home: &str) -> Result<(), U
 
 /// A meeting's home and what it borrows, with every workspace whose material it uses.
 pub fn get_meeting_scope(conn: &Connection, meeting_id: &str) -> Result<MeetingScope, UserError> {
-    let home = home_of(conn, meeting_id)?.ok_or_else(|| UserError::new("workspace.meetingGone"))?;
+    let home = home_of(conn, meeting_id)?.ok_or_else(|| UserError::new("meeting.gone"))?;
     let borrowed = borrowed_of(conn, meeting_id)?;
     let scope = super::scope::scope_for_home(conn, &home, &borrowed)?;
     Ok(MeetingScope {
@@ -58,7 +58,7 @@ pub fn get_meeting_scope(conn: &Connection, meeting_id: &str) -> Result<MeetingS
 /// used from now on" (its row is kept with the time). Refuses a combination
 /// where either side is kept separate, saying which.
 pub fn set_meeting_scope(conn: &Connection, meeting_id: &str, borrowed: &[String]) -> Result<MeetingScope, UserError> {
-    let home_id = home_of(conn, meeting_id)?.ok_or_else(|| UserError::new("workspace.meetingGone"))?;
+    let home_id = home_of(conn, meeting_id)?.ok_or_else(|| UserError::new("meeting.gone"))?;
     if super::types::is_unfiled(&home_id) {
         if !borrowed.is_empty() {
             return Err(UserError::new("workspace.meetingNeedsHome"));
@@ -121,7 +121,7 @@ pub fn end_borrows_involving(conn: &Connection, workspace_id: &str) -> Result<()
 ///
 /// Not atomic by itself: call it inside a transaction, or use [`move_meeting_atomic`].
 pub fn move_meeting(conn: &Connection, meeting_id: &str, workspace_id: &str) -> Result<(), UserError> {
-    let old = home_of(conn, meeting_id)?.ok_or_else(|| UserError::new("workspace.meetingGone"))?;
+    let old = home_of(conn, meeting_id)?.ok_or_else(|| UserError::new("meeting.gone"))?;
     let target = get_workspace(conn, workspace_id)?;
     if target.archived {
         return Err(UserError::new("workspace.isArchived").with("name", target.name.as_str()));

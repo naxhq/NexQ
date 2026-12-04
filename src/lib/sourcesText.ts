@@ -4,7 +4,7 @@
 // sentence is what a code this window does not know falls back to.
 
 import { backendTextNow } from "./backendMessage";
-import type { McpCheckStatus } from "./types";
+import type { McpCheckStatus, SourceActivity } from "./types";
 
 type Params = Record<string, unknown> | null | undefined;
 
@@ -28,4 +28,10 @@ export function checkErrorText(check: Pick<McpCheckStatus, "error" | "error_code
   if (!check.cause_code) return reason;
   const cause = backendTextNow({ code: check.cause_code, params: check.cause_params ?? {}, message: "" });
   return `${reason} ${cause}`;
+}
+
+/** An activity line of an answer with its text in the user's language (the backend sends the code and its values next to the English text). */
+export function localizedActivity(activity: SourceActivity): SourceActivity {
+  if (!activity.code) return activity;
+  return { ...activity, label: backendTextNow({ code: activity.code, params: activity.params ?? {}, message: activity.label }) };
 }

@@ -125,15 +125,13 @@ impl LlmCall for AiRunsLlm {
         };
         // Without a session scope the run stays out of the generation check altogether.
         let mut result = self.runs.run(build(expected), None).await;
-        if let Err(AiRunError::Unavailable { message }) = &result {
-            if message.contains("changed while this was starting") {
-                if self.purpose == AiPurpose::Notes {
-                    // notes carry no workspace material: the same request is still right
-                    result = self.runs.run(build((self.generation)()), None).await;
-                } else {
-                    // a brief request was built from the old scope: never retried
-                    return Err(LlmError { kind: LlmErrorKind::Cancelled, message: "The scope changed".into(), code: "scope_changed" });
-                }
+        if matches!(&result, Err(AiRunError::ScopeChanged)) {
+            if self.purpose == AiPurpose::Notes {
+                // notes carry no workspace material: the same request is still right
+                result = self.runs.run(build((self.generation)()), None).await;
+            } else {
+                // a brief request was built from the old scope: never retried
+                return Err(LlmError { kind: LlmErrorKind::Cancelled, message: "The scope changed".into(), code: "scope_changed" });
             }
         }
         let out = result.map_err(map_error)?;
