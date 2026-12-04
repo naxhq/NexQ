@@ -163,9 +163,21 @@ struct Side {
     label_wait: Arc<std::sync::Mutex<Vec<(Instant, f64)>>>,
 }
 
+/// NEXQ_LAT_LOG=debug|info|...: the app's `log` lines (capture timing at debug) on stderr.
+struct StderrLog(log::LevelFilter);
+impl log::Log for StderrLog {
+    fn enabled(&self, m: &log::Metadata) -> bool { m.level() <= self.0 && m.target().starts_with("nexq_lib") }
+    fn log(&self, r: &log::Record) { if self.enabled(r.metadata()) { eprintln!("LOG {:?} {} {}", Instant::now(), r.level(), r.args()); } }
+    fn flush(&self) {}
+}
+
 #[test]
 #[ignore]
 fn live_latency_both_sides_local() {
+    if let Some(level) = std::env::var("NEXQ_LAT_LOG").ok().and_then(|v| v.parse::<log::LevelFilter>().ok()) {
+        let _ = log::set_logger(Box::leak(Box::new(StderrLog(level))));
+        log::set_max_level(level);
+    }
     let mask = usize::from_str_radix(&std::env::var("NEXQ_LAT_AFFINITY").unwrap_or("55".into()), 16).unwrap();
     pin(mask);
     cap(mask);
@@ -173,7 +185,37 @@ fn live_latency_both_sides_local() {
     let engines = std::env::var("NEXQ_LAT_ENGINES").unwrap_or("parakeet,parakeet".into());
     let eng: Vec<&str> = engines.split(',').collect();
     let you_pcm = read_wav(&std::env::var("NEXQ_LAT_YOU").expect("NEXQ_LAT_YOU"));
-    let them_pcm = read_wav(&std::env::var("NEXQ_LAT_THEM").expect("NEXQ_LAT_THEM"));
+    let mut them_pcm = read_wav(&std::env::var("NEXQ_LAT_THEM").expect("NEXQ_LAT_THEM"));
+    // NEXQ_LAT_THEM_GAIN=0.7071: Them's file scaled (to see what a level drop alone does).
+    if let Some(g) = std::env::var("NEXQ_LAT_THEM_GAIN").ok().and_then(|v| v.parse::<f64>().ok()) {
+        for s in them_pcm.iter_mut() { *s = (*s as f64 * g).round().clamp(-32768.0, 32767.0) as i16; }
+        println!("GAIN: Them scaled by {g}");
+    }
+    // NEXQ_LAT_THEM_PHASE=n: n samples of silence in front of Them's file (moves every chunk and VAD window against the speech).
+    if let Some(n) = std::env::var("NEXQ_LAT_THEM_PHASE").ok().and_then(|v| v.parse::<usize>().ok()) {
+        let mut shifted = vec![0i16; n];
+        shifted.extend_from_slice(&them_pcm);
+        them_pcm = shifted;
+        println!("PHASE: {n} samples of silence in front of Them");
+    }
+    // NEXQ_LAT_THEM_ROUNDTRIP=1: Them's file goes through the capture's own conversion (16 kHz -> 48 kHz stereo f32 -> `PcmConverter`)
+    // with no Windows audio in between. Tells our resampler's effect from the capture's.
+    if std::env::var("NEXQ_LAT_THEM_ROUNDTRIP").is_ok() {
+        let mut conv = nexq_lib::audio::per_app::PcmConverter::new();
+        let mut out = Vec::with_capacity(them_pcm.len());
+        let mut prev = 0f32;
+        for block in them_pcm.chunks(160) {
+            let mut bytes = Vec::with_capacity(block.len() * 3 * 8);
+            for &s in block {
+                let cur = s as f32 / 32768.0;
+                for k in 0..3 { let v = prev + (cur - prev) * (k as f32 + 1.0) / 3.0; bytes.extend_from_slice(&v.to_le_bytes()); bytes.extend_from_slice(&v.to_le_bytes()); }
+                prev = cur;
+            }
+            out.extend(conv.process(&bytes));
+        }
+        println!("ROUNDTRIP: Them {} -> {} samples through PcmConverter", them_pcm.len(), out.len());
+        them_pcm = out;
+    }
     let warm = read_wav(&std::env::var("NEXQ_LAT_WARM").expect("NEXQ_LAT_WARM"));
     println!("CONFIG engines={engines} affinity=0x{mask:x} threads={:?}", std::env::var("NEXQ_ORT_THREADS").ok());
 
@@ -280,6 +322,31 @@ fn live_latency_both_sides_local() {
     // Optional: Them through the app's per-app capture of a real player process.
     let mut _player = None;
     let mut _capture = None;
+    // NEXQ_LAT_THEM_REPLAY = schedule written by NEXQ_LAT_DUMP_ARR: Them is NEXQ_LAT_THEM (the dumped capture) delivered
+    // in the same chunks at the same times the capture delivered them. Tells the audio's content from its timing.
+    if let Ok(schedule) = std::env::var("NEXQ_LAT_THEM_REPLAY") {
+        let (tx, rx) = tokio::sync::mpsc::channel::<AudioChunk>(4096);
+        let pcm = sides[1].pcm.clone();
+        let plan: Vec<(f64, usize)> = std::fs::read_to_string(&schedule).expect("schedule").lines()
+            .filter_map(|l| { let mut p = l.split(','); Some((p.next()?.parse().ok()?, p.next()?.parse().ok()?)) }).collect();
+        let t_start = Instant::now();
+        std::thread::spawn(move || {
+            let mut at = 0usize;
+            for (t, n) in plan {
+                let due = t_start + Duration::from_secs_f64(t);
+                loop {
+                    let now = Instant::now();
+                    if now >= due { break; }
+                    if due - now > Duration::from_millis(2) { std::thread::sleep(Duration::from_millis(1)); } else { std::hint::spin_loop(); }
+                }
+                let end = (at + n).min(pcm.len());
+                if tx.blocking_send(AudioChunk { pcm_data: pcm[at..end].to_vec(), source: AudioSource::System, timestamp_ms: epoch_ms(), is_speech: false }).is_err() { break; }
+                at = end;
+            }
+        });
+        perapp_rx = Some(rx);
+        println!("REPLAY: Them is the dumped capture, delivered on the recorded schedule {schedule}");
+    }
     if let Ok(ffplay) = std::env::var("NEXQ_LAT_THEM_PERAPP") {
         let (tx, rx) = tokio::sync::mpsc::channel::<AudioChunk>(4096);
         let spec = nexq_lib::audio::process_loopback::AppCaptureSpec {
@@ -291,7 +358,10 @@ fn live_latency_both_sides_local() {
         _capture = Some(nexq_lib::audio::process_loopback::spawn(spec).expect("per-app capture"));
         let them_path = std::env::var("NEXQ_LAT_THEM").unwrap();
         // Not a child of this process: the capture leaves the app's own process tree out (as it must for NexQ itself).
-        _player = Some(std::process::Command::new("cmd").args(["/c", "start", "/b", "", &ffplay, "-nodisp", "-autoexit", "-loglevel", "quiet", &them_path]).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn().expect("ffplay"));
+        // NEXQ_LAT_FFPLAY_AF: an audio filter for the player, e.g. "pan=stereo|c0=c0|c1=c0" to send both channels at full level
+        // (a mono file played as is reaches the capture 3 dB lower: Windows mixes mono into stereo at -3 dB).
+        let af: Vec<String> = std::env::var("NEXQ_LAT_FFPLAY_AF").ok().map(|f| vec!["-af".to_string(), f]).unwrap_or_default();
+        _player = Some(std::process::Command::new("cmd").args(["/c", "start", "/b", "", &ffplay, "-nodisp", "-autoexit", "-loglevel", "quiet"]).args(&af).arg(&them_path).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn().expect("ffplay"));
         perapp_rx = Some(rx);
         println!("PERAPP: ffplay + per-app capture for Them");
     }
@@ -303,6 +373,19 @@ fn live_latency_both_sides_local() {
             let mut gaps: Vec<f64> = a.windows(2).map(|w| (w[1].0 - w[0].0).as_secs_f64() * 1000.0).collect();
             let mut sizes: Vec<f64> = a.iter().map(|x| x.1.len() as f64 / 16.0).collect();
             println!("PERAPP chunks: n={} size ms p50={:.0} p95={:.0} max={:.0}; arrival gap ms p50={:.1} p95={:.1} max={:.1}", a.len(), pct(&mut sizes, 0.5), pct(&mut sizes, 0.95), sizes.iter().cloned().fold(0.0, f64::max), pct(&mut gaps, 0.5), pct(&mut gaps, 0.95), gaps.iter().cloned().fold(0.0, f64::max));
+        }
+    }
+    // NEXQ_LAT_DUMP_ARR = path prefix: the audio the capture delivered (<prefix>.wav) and when each chunk arrived (<prefix>.csv: seconds from the feed start, samples).
+    if let Ok(prefix) = std::env::var("NEXQ_LAT_DUMP_ARR") {
+        let a = ARRIVALS.lock().unwrap();
+        if !a.is_empty() {
+            let spec = hound::WavSpec { channels: 1, sample_rate: 16000, bits_per_sample: 16, sample_format: hound::SampleFormat::Int };
+            let mut w = hound::WavWriter::create(format!("{prefix}.wav"), spec).expect("dump wav");
+            for (_, c) in a.iter() { for &s in c { w.write_sample(s).unwrap(); } }
+            w.finalize().unwrap();
+            let csv: String = a.iter().map(|(i, c)| format!("{:.6},{}\n", (*i - t0).as_secs_f64(), c.len())).collect();
+            std::fs::write(format!("{prefix}.csv"), csv).expect("dump csv");
+            println!("DUMP: {} chunks written to {prefix}.wav/.csv", a.len());
         }
     }
     let perapp_shift: f64 = match perapp_onset {
