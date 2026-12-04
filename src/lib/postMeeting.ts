@@ -16,6 +16,13 @@ import i18n from "../i18n";
 
 /** A short wait after the windows report, so the last writes are on disk. */
 export const SETTLE_MS = 300;
+/**
+ * How long the automatic summary and final title wait after a meeting ends, so the person can switch on
+ * "Keep out of AI" first (it is available only after the end). Matches `AUTO_AI_GRACE` in the Rust live runtime
+ * (the automatic memory suggestions). The private flag is read again when the wait is over, and the backend
+ * refuses a private meeting again when each request starts.
+ */
+export const AUTO_AI_GRACE_MS = 30_000;
 /** The final title is not worth waiting longer for than this. */
 export const TITLE_TIMEOUT_MS = 60_000;
 
@@ -237,7 +244,17 @@ async function runSteps(meetingId: string, deps: PostMeetingDeps, opts: RunOptio
   let meeting = await quietly("loading the meeting", () => deps.getMeeting(meetingId));
   if (!meeting) return;
   if (opts.resumed && !meeting.end_time) return; // never ended: nothing to finish
-  const settings = deps.settings();
+  let settings = deps.settings();
+  // A meeting can be kept out of AI only after it ends: the automatic AI steps hold back for a while, then
+  // read the meeting and the settings again, so a switch (or a setting) changed in the meantime is honored.
+  // A run resumed after a restart has already waited.
+  if (!opts.resumed && !meeting.ai_private && (settings.autoSummary || settings.aiTitles) && hasConfiguredLlm(settings)) {
+    await deps.sleep(AUTO_AI_GRACE_MS);
+    const fresh = await quietly("loading the meeting", () => deps.getMeeting(meetingId));
+    if (!fresh) return;
+    meeting = fresh;
+    settings = deps.settings();
+  }
   const hasLlm = hasConfiguredLlm(settings);
 
   // 1. summary (never for a meeting kept out of AI, nor a very short one)

@@ -1647,6 +1647,21 @@ async fn a_private_meeting_is_read_for_memory_only_when_a_person_asked_and_said_
 }
 
 #[tokio::test]
+async fn a_meeting_kept_out_of_ai_during_the_wait_is_not_read_by_the_automatic_suggestions() {
+    assert!(super::AUTO_AI_GRACE >= Duration::from_secs(30), "a person needs time to switch it on after the end");
+    let h = harness();
+    let ws = { let c = h.conn.lock().unwrap(); new_ws(&c, "Wait", false, false) };
+    set_suggest(&h, &ws, true);
+    let m = make_meeting(&h, &ws);
+    talk(&h, &m);
+    super::memory::auto_suggest_after(Arc::new(h.rt.deps().clone()), m.clone(), Duration::from_millis(300));
+    // marked private while the run waits
+    { let c = h.conn.lock().unwrap(); crate::ai_privacy::set_private(&c, &m, true).unwrap(); }
+    tokio::time::sleep(Duration::from_millis(700)).await;
+    assert_eq!(h.fake.count(AiPurpose::Memory), 0, "nothing was sent for a meeting marked private during the wait");
+}
+
+#[tokio::test]
 async fn update_and_keep_going_on_the_notes_of_a_private_meeting_need_the_yes_of_the_person() {
     let h = harness();
     let m = seed_ended(&h, 300);

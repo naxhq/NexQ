@@ -113,6 +113,11 @@ pub fn init(rt: Arc<LiveRuntimes>) {
 pub const NOTES_MODES: &[&str] = &["Recap", "FollowUp"];
 /// Most tokens of the notes outline an answer carries.
 const ANSWER_NOTES_TOKENS: u32 = 700;
+/// How long after a meeting ends the automatic AI runs hold back: the memory suggestions here, and the summary
+/// and final title in the launcher (`AUTO_AI_GRACE_MS` in `src/lib/postMeeting.ts` must match). A meeting can be
+/// kept out of AI only after it ends, so this is the person's time to do it. Each run reads the switch again
+/// right before it sends anything.
+pub const AUTO_AI_GRACE: Duration = Duration::from_secs(30);
 pub const ANSWER_MODES: &[&str] = &["Assist", "WhatToSay", "Shorten", "FollowUp", "Recap", "AskQuestion"];
 
 impl LiveRuntimes {
@@ -816,7 +821,7 @@ impl LiveRuntimes {
             (self.deps.close_sessions)(meeting_id.to_string());
         }
         // memory suggestions come only after the meeting, and only where the workspace asked for them
-        memory::auto_suggest_after(Arc::new(self.deps.clone()), meeting_id.to_string(), Duration::from_secs(5));
+        memory::auto_suggest_after(Arc::new(self.deps.clone()), meeting_id.to_string(), AUTO_AI_GRACE);
         if scope_meeting {
             // "This meeting" ends with the meeting: off for the next one (running actors are left alone).
             let mut g = self.inner.lock().unwrap();

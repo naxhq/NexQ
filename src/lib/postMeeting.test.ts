@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  AUTO_AI_GRACE_MS,
   discardPostMeeting,
   exportFailedNotice,
   failureReason,
@@ -131,6 +132,25 @@ describe("after a meeting ends", () => {
     expect(deps.saveSummary).not.toHaveBeenCalled();
     // the title step would send the transcript too: it is skipped for a private meeting (the backend refuses it as well)
     expect(deps.suggestTitle).not.toHaveBeenCalled();
+  });
+
+  it("waits before the automatic AI steps, and a meeting kept out of AI during the wait is skipped by both", async () => {
+    const { deps, state } = setup();
+    vi.mocked(deps.sleep).mockImplementation(async (ms) => {
+      // the person switches "Keep out of AI" on while the run waits
+      if (ms === AUTO_AI_GRACE_MS) state.current = { ...state.current, ai_private: true };
+    });
+    await runPostMeeting("m1", deps);
+    expect(deps.sleep).toHaveBeenCalledWith(AUTO_AI_GRACE_MS);
+    expect(AUTO_AI_GRACE_MS).toBeGreaterThanOrEqual(30_000);
+    expect(deps.generateSummary).not.toHaveBeenCalled();
+    expect(deps.suggestTitle).not.toHaveBeenCalled();
+  });
+
+  it("does not wait when no automatic AI step would run", async () => {
+    const { deps } = setup({ autoSummary: false, aiTitles: false });
+    await runPostMeeting("m1", deps);
+    expect(deps.sleep).not.toHaveBeenCalledWith(AUTO_AI_GRACE_MS);
   });
 
   it("writes no summary for a very short meeting (under two minutes, or only a few lines)", async () => {
