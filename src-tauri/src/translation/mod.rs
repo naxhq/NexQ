@@ -254,6 +254,12 @@ pub struct TranslationRouter {
     idle_unload: Option<Arc<crate::idle_unload::IdleUnloadManager>>,
 }
 
+impl Default for TranslationRouter {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl TranslationRouter {
     pub fn new() -> Self {
         Self {

@@ -14,6 +14,12 @@ pub struct ResourceCache {
     entries: HashMap<String, CachedResource>,
 }
 
+impl Default for ResourceCache {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ResourceCache {
     pub fn new() -> Self {
         Self {

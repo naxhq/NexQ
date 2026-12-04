@@ -160,6 +160,12 @@ pub struct GroqWhisperSTT {
     accumulator_tx: Option<mpsc::Sender<AccumulatorMsg>>,
 }
 
+impl Default for GroqWhisperSTT {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl GroqWhisperSTT {
     pub fn new() -> Self {
         Self {

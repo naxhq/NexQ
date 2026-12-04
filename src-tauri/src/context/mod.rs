@@ -225,6 +225,12 @@ pub struct ContextManager {
     revision: u64,
 }
 
+impl Default for ContextManager {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ContextManager {
     pub fn new() -> Self {
         // Determine the context directory: %APPDATA%/com.nexq.app/context/

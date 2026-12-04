@@ -53,6 +53,12 @@ pub struct AzureSpeechSTT {
     segment_sample_threshold: usize,
 }
 
+impl Default for AzureSpeechSTT {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl AzureSpeechSTT {
     pub fn new() -> Self {
         Self {

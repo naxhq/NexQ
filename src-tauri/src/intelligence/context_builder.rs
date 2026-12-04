@@ -20,6 +20,12 @@ use super::question_detector::DetectedQuestion;
 /// by the per-action config from the settings page.
 pub struct ContextBuilder;
 
+impl Default for ContextBuilder {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ContextBuilder {
     pub fn new() -> Self {
         Self

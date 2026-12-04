@@ -175,6 +175,12 @@ pub struct STTRouter {
     app_handle: Option<AppHandle>,
 }
 
+impl Default for STTRouter {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl STTRouter {
     pub fn new() -> Self {
         Self {

@@ -69,6 +69,12 @@ impl crate::idle_unload::IdleResource for LoadedHandle {
 unsafe impl Send for OpusMtTranslator {}
 unsafe impl Sync for OpusMtTranslator {}
 
+impl Default for OpusMtTranslator {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl OpusMtTranslator {
     pub fn new() -> Self {
         Self {

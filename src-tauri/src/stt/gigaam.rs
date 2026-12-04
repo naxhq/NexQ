@@ -383,6 +383,12 @@ pub struct GigaAmSTT {
     thread: Option<thread::JoinHandle<()>>,
     _local_session: crate::stt::local_threads::LocalSession,
 }
+impl Default for GigaAmSTT {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl GigaAmSTT {
     pub fn new() -> Self {
         Self::with_context_ms(DEFAULT_CONTEXT_MS)

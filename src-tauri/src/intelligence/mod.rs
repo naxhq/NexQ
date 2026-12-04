@@ -122,6 +122,12 @@ pub struct IntelligenceEngine {
     action_configs: AllActionConfigs,
 }
 
+impl Default for IntelligenceEngine {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl IntelligenceEngine {
     pub fn new() -> Self {
         Self {

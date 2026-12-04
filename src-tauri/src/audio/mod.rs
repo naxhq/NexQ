@@ -157,6 +157,12 @@ pub struct AudioCaptureManager {
     pub test_audio_detected: Arc<AtomicBool>,
 }
 
+impl Default for AudioCaptureManager {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl AudioCaptureManager {
     pub fn new() -> Self {
         Self {

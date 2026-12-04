@@ -199,6 +199,12 @@ pub struct LiveMeeting {
     pub start_ms: i64,
 }
 
+impl Default for AppState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl AppState {
     pub fn new() -> Self {
         let cli_settings = Arc::new(CliSettings::new());

@@ -83,6 +83,12 @@ const INTERVIEW_PATTERNS: &[&str] = &[
     "what is your approach to",
 ];
 
+impl Default for QuestionDetector {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl QuestionDetector {
     pub fn new() -> Self {
         Self

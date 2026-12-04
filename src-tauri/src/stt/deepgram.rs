@@ -327,6 +327,12 @@ struct DeepgramWord {
     speaker: Option<u32>,
 }
 
+impl Default for DeepgramSTT {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl DeepgramSTT {
     pub fn new() -> Self {
         Self {

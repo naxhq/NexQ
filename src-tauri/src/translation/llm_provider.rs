@@ -3,6 +3,12 @@ use super::*;
 
 pub struct LlmTranslator;
 
+impl Default for LlmTranslator {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl LlmTranslator {
     pub fn new() -> Self { Self }
 }

@@ -49,6 +49,12 @@ pub struct WindowsNativeSTT {
     party: String,
 }
 
+impl Default for WindowsNativeSTT {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl WindowsNativeSTT {
     /// Create a new instance that reads directly from the default microphone.
     /// `feed_audio` calls are no-ops in this mode.

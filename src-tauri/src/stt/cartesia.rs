@@ -346,6 +346,12 @@ pub struct CartesiaSTT {
     resume_hold: Vec<i16>,
 }
 
+impl Default for CartesiaSTT {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl CartesiaSTT {
     pub fn new() -> Self {
         Self {

@@ -72,6 +72,12 @@ pub struct FbankExtractor {
     fft: Arc<dyn rustfft::Fft<f32>>,
 }
 
+impl Default for FbankExtractor {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl FbankExtractor {
     /// Create a new extractor with the default 80 mel channels.
     pub fn new() -> Self {

@@ -294,6 +294,12 @@ pub struct LLMRouter {
     cancel_token: Arc<TokioMutex<bool>>,
 }
 
+impl Default for LLMRouter {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl LLMRouter {
     pub fn new() -> Self {
         Self {

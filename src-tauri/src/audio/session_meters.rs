@@ -25,6 +25,12 @@ pub struct SessionMeters {
     refreshed: Option<Instant>,
 }
 
+impl Default for SessionMeters {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl SessionMeters {
     pub fn new() -> Self {
         Self { managers: Vec::new(), refreshed: None }
