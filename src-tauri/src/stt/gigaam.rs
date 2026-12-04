@@ -17,6 +17,9 @@ use tokio::sync::mpsc;
 const WINDOW: usize = 320;
 const HOP: usize = 160;
 pub const DEFAULT_CONTEXT_MS: u32 = 160;
+/// No line runs longer than this, as with the other live engines: a speaker who never pauses
+/// still gets a final line, and the model's text does not grow without end.
+const MAX_SEGMENT_SAMPLES: usize = 15 * 16_000;
 
 fn context_frames(context_ms: u32) -> Result<usize, String> {
     match context_ms {
@@ -29,16 +32,6 @@ fn context_frames(context_ms: u32) -> Result<usize, String> {
 const BLANK: usize = 1024;
 type Error = Box<dyn std::error::Error + Send + Sync>;
 
-pub fn model_dir() -> PathBuf {
-    std::env::var_os("NEXQ_GIGAAM_MODEL_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| {
-            std::env::var_os("USERPROFILE")
-                .map(PathBuf::from)
-                .unwrap_or_default()
-                .join("Desktop/ASR_Benchmark/tools/GigaAM-NexQ/streaming-int8")
-        })
-}
 pub fn validate(dir: &Path) -> Result<(), String> {
     for name in [
         "frontend.onnx",
@@ -49,7 +42,7 @@ pub fn validate(dir: &Path) -> Result<(), String> {
     ] {
         if !std::fs::metadata(dir.join(name)).is_ok_and(|m| m.is_file() && m.len() > 0) {
             return Err(format!(
-                "GigaAM: missing {} in {} (set NEXQ_GIGAAM_MODEL_DIR to the model folder)",
+                "GigaAM: missing {} in {}",
                 name,
                 dir.display()
             ));
@@ -398,7 +391,7 @@ impl GigaAmSTT {
     pub fn with_context_ms(context_ms: u32) -> Self {
         Self {
             context_ms,
-            model_dir: model_dir(),
+            model_dir: PathBuf::new(),
             language: "ru".into(),
             tx: None,
             thread: None,
@@ -447,6 +440,7 @@ impl STTProvider for GigaAmSTT {
                 let mut endpoint = Endpoint::new(detector);
                 let mut last_text = String::new();
                 let mut segment = 0u64;
+                let mut segment_samples = 0usize;
                 let emit = |text: String, is_final, start, segment| TranscriptResult {
                     text,
                     is_final,
@@ -470,13 +464,21 @@ impl STTProvider for GigaAmSTT {
                         log::error!("GigaAM inference: {e}");
                         return;
                     }
+                    // The count starts with the first word, not with the silence before it.
+                    if stream.tokens.is_empty() {
+                        segment_samples = 0;
+                    } else {
+                        segment_samples += chunk.pcm_data.len();
+                    }
                     let text = stream.text();
                     if !text.is_empty() && text != last_text {
                         endpoint.recognized();
                         let _ = results.try_send(emit(text.clone(), false, start, segment));
                         last_text = text;
                     }
-                    if endpoint.should_finish() && !stream.tokens.is_empty() {
+                    if (endpoint.should_finish() || segment_samples >= MAX_SEGMENT_SAMPLES)
+                        && !stream.tokens.is_empty()
+                    {
                         if let Err(e) = stream.accept(&[], true) {
                             log::error!("GigaAM flush: {e}");
                             return;
@@ -487,6 +489,7 @@ impl STTProvider for GigaAmSTT {
                         }
                         segment += 1;
                         start = 0;
+                        segment_samples = 0;
                         endpoint.reset();
                         last_text.clear();
                         if let Err(e) = stream.reset() {
@@ -577,6 +580,30 @@ mod endpoint_tests {
             super::super::provider::reported_language(&provider.language),
             None
         );
+    }
+
+    /// Runs the real model on 5 seconds of noise at every interval and prints how long a second of
+    /// audio takes: `NEXQ_GIGAAM_SMOKE_DIR=<folder with the five model files> NEXQ_REQUIRE_ORT=1
+    /// cargo test --lib gigaam_smoke -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "needs the downloaded model"]
+    fn gigaam_smoke_runs_every_interval() {
+        let Some(dir) = std::env::var_os("NEXQ_GIGAAM_SMOKE_DIR") else {
+            return;
+        };
+        let dir = PathBuf::from(dir);
+        let noise: Vec<i16> = (0..16_000 * 5)
+            .map(|i: i32| (((i * 7919) % 2001) - 1000) as i16 + ((i as f32 * 0.05).sin() * 3000.0) as i16)
+            .collect();
+        for ms in [160, 320, 640] {
+            let mut stream = Stream::new(&dir, ms).expect("the model loads");
+            let started = std::time::Instant::now();
+            for piece in noise.chunks(1600) {
+                stream.accept(piece, false).expect("a step runs");
+            }
+            stream.accept(&[], true).expect("the flush runs");
+            println!("GigaAM {ms} ms: 5 s of audio took {:?}", started.elapsed());
+        }
     }
 
     #[test]

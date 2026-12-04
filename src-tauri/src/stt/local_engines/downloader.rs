@@ -212,6 +212,10 @@ pub fn extract_gigaam(archive_path: &Path, model_dir: &Path) -> Result<std::path
         }
         if seen.len() != expected.len() { return Err("GigaAM archive is incomplete".into()); }
         crate::stt::gigaam::validate(&staging)?;
+        // A folder left by an earlier, incomplete install would block the rename.
+        if model_dir.exists() {
+            fs::remove_dir_all(model_dir).map_err(|e| format!("Cannot replace the old GigaAM files: {e}"))?;
+        }
         fs::rename(&staging, model_dir).map_err(|e| format!("Cannot install GigaAM: {e}"))?;
         Ok(model_dir.to_path_buf())
     })();
