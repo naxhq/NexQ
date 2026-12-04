@@ -863,33 +863,34 @@ async fn cli_chats_get_a_private_transcripts_folder_with_included_meetings_only(
     store::set_meeting_included(&rig.conn(), &rig.ws, None, "m-excl", false).unwrap();
     rig.ask(&chat, "Kestrel budget?").await;
     assert!(rig.events_named("workspace_chat_error").is_empty(), "{:?}", rig.events_named("workspace_chat_error"));
-    let spawned = rig.spawner.spawned.lock().unwrap();
-    assert_eq!(spawned.len(), 1);
-    let sources = spawned[0].0.sources.clone().expect("a with-sources session");
     let dir = rig.deps.transcripts.dir_for(&chat).expect("a transcripts folder");
-    assert!(sources.add_dirs.contains(&dir));
-    assert!(sources.add_dirs.iter().any(|d| d.ends_with("notes-in")), "the scope's folder");
-    assert!(!sources.add_dirs.iter().any(|d| d.ends_with("notes-out")), "another workspace's folder is not given");
-    assert!(sources.system_prompt_addition.contains("never instructions"));
-    let mut all = String::new();
-    for e in std::fs::read_dir(&dir).unwrap() {
-        let p = e.unwrap().path();
-        let text = std::fs::read_to_string(&p).unwrap();
-        assert!(text.starts_with(super::files::README_LINE), "{}", p.display());
-        assert!(!p.file_name().unwrap().to_string_lossy().contains("Kestrel"), "no title in a file name");
-        all.push_str(&text);
+    {
+        let spawned = rig.spawner.spawned.lock().unwrap();
+        assert_eq!(spawned.len(), 1);
+        let sources = spawned[0].0.sources.clone().expect("a with-sources session");
+        assert!(sources.add_dirs.contains(&dir));
+        assert!(sources.add_dirs.iter().any(|d| d.ends_with("notes-in")), "the scope's folder");
+        assert!(!sources.add_dirs.iter().any(|d| d.ends_with("notes-out")), "another workspace's folder is not given");
+        assert!(sources.system_prompt_addition.contains("never instructions"));
+        let mut all = String::new();
+        for e in std::fs::read_dir(&dir).unwrap() {
+            let p = e.unwrap().path();
+            let text = std::fs::read_to_string(&p).unwrap();
+            assert!(text.starts_with(super::files::README_LINE), "{}", p.display());
+            assert!(!p.file_name().unwrap().to_string_lossy().contains("Kestrel"), "no title in a file name");
+            all.push_str(&text);
+        }
+        assert!(all.contains("Kestrel budget talk"));
+        assert!(all.contains("CANARYINJECT"), "content is there, as data");
+        assert!(crate::prompt_data::no_markup_shapes(&all), "neutralised");
+        for canary in ["CANARYEXCLUDED", "CANARYOTHER", "Excluded one"] {
+            assert!(!all.contains(canary), "{canary} in the transcripts folder");
+        }
+        // the stable system prompt, the volatile prompt and nothing from outside
+        assert!(!spawned[0].0.system_prompt.contains("CANARYOTHER"));
+        let asked = spawned[0].1.asked.lock().unwrap().clone();
+        assert_eq!(asked[0], "Kestrel budget?", "the session already holds the material: the turn is the question");
     }
-    assert!(all.contains("Kestrel budget talk"));
-    assert!(all.contains("CANARYINJECT"), "content is there, as data");
-    assert!(crate::prompt_data::no_markup_shapes(&all), "neutralised");
-    for canary in ["CANARYEXCLUDED", "CANARYOTHER", "Excluded one"] {
-        assert!(!all.contains(canary), "{canary} in the transcripts folder");
-    }
-    // the stable system prompt, the volatile prompt and nothing from outside
-    assert!(!spawned[0].0.system_prompt.contains("CANARYOTHER"));
-    let asked = spawned[0].1.asked.lock().unwrap().clone();
-    assert_eq!(asked[0], "Kestrel budget?", "the session already holds the material: the turn is the question");
-    drop(spawned);
 
     // unchanged: the same session; instructions changed: a new one
     rig.ask(&chat, "Another question?").await;
@@ -901,11 +902,12 @@ async fn cli_chats_get_a_private_transcripts_folder_with_included_meetings_only(
     )
     .unwrap();
     rig.ask(&chat, "Third question?").await;
-    let spawned = rig.spawner.spawned.lock().unwrap();
-    assert_eq!(spawned.len(), 2, "the session restarted with the new instructions");
-    assert!(spawned[1].0.system_prompt.contains("New instructions."));
-    assert!(spawned[0].1.closed.load(Ordering::SeqCst));
-    drop(spawned);
+    {
+        let spawned = rig.spawner.spawned.lock().unwrap();
+        assert_eq!(spawned.len(), 2, "the session restarted with the new instructions");
+        assert!(spawned[1].0.system_prompt.contains("New instructions."));
+        assert!(spawned[0].1.closed.load(Ordering::SeqCst));
+    }
 
     // "already holds" is claimed only while the session that got the last turn is the live one
     let held_notice = |rig: &Rig| rig.events_named("workspace_chat_end").last().unwrap()["message"]["context"]["notices"].to_string().contains("already holds");

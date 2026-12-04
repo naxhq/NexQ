@@ -755,10 +755,12 @@ mod tests {
         assert_eq!(e.doc().blocks.len(), 2);
         assert_eq!(e.doc().blocks[1].parent.as_deref(), Some("b1"));
         assert_eq!(*sink.docs.lock().unwrap(), 1);
-        let saves = store.saves.lock().unwrap();
-        assert_eq!(saves.len(), 1);
-        assert_eq!(saves[0].status, "running");
-        assert!(saves[0].tokens_used > 0);
+        {
+            let saves = store.saves.lock().unwrap();
+            assert_eq!(saves.len(), 1);
+            assert_eq!(saves[0].status, "running");
+            assert!(saves[0].tokens_used > 0);
+        }
         assert!(e.tick().await.is_none(), "nothing new, nothing runs");
     }
 

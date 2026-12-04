@@ -334,10 +334,11 @@ async fn two_meetings_back_to_back_keep_to_themselves() {
     tokio::time::sleep(Duration::from_millis(40)).await;
     h.clock.set(904_000);
     until("a run for B", || h.fake.calls.lock().unwrap().iter().any(|c| c.1 == "B")).await;
-    let calls = h.fake.calls.lock().unwrap();
-    let b_prompt = &calls.iter().find(|c| c.1 == "B").unwrap().2.user;
-    assert!(!b_prompt.contains("w5 ") && b_prompt.contains("beta5"), "B sees only B");
-    drop(calls);
+    {
+        let calls = h.fake.calls.lock().unwrap();
+        let b_prompt = &calls.iter().find(|c| c.1 == "B").unwrap().2.user;
+        assert!(!b_prompt.contains("w5 ") && b_prompt.contains("beta5"), "B sees only B");
+    }
     // A's notes stay A's
     let a = h.rt.get_notes("A").await.unwrap();
     assert!(!a["blocks"].as_array().unwrap().is_empty());

@@ -750,10 +750,11 @@ async fn a_live_provider_switch_leaves_a_chat_of_another_kind_open() {
     r.settings.set_active(CliAgentKind::Antigravity);
     let closed = r.cli.close_other_kinds().await;
     assert_eq!(closed, 1, "only the live Claude session");
-    let spawned = r.spawner.spawned.lock().unwrap();
-    let codex = spawned.iter().find(|(c, _)| c.kind == CliAgentKind::Codex).unwrap();
-    assert!(!codex.1.closed.load(Ordering::SeqCst), "the chat's Codex session stays");
-    drop(spawned);
+    {
+        let spawned = r.spawner.spawned.lock().unwrap();
+        let codex = spawned.iter().find(|(c, _)| c.kind == CliAgentKind::Codex).unwrap();
+        assert!(!codex.1.closed.load(Ordering::SeqCst), "the chat's Codex session stays");
+    }
     // And the chat goes on in the same session.
     r.runs.run(cli_req("codex_cli", "gpt-x", None, &key, "again"), None).await.unwrap();
     assert_eq!(r.spawner.spawned.lock().unwrap().iter().filter(|(c, _)| c.kind == CliAgentKind::Codex).count(), 1);

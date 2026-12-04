@@ -1906,13 +1906,14 @@ mod tests {
         *spawner.switch_during_spawn.lock().unwrap() = Some((settings.clone(), CliAgentKind::Codex));
         let k = key(SessionScope::Live("m1".into()), Tier::Fast);
         let handle = mgr.ensure(&k, init(&[])).await.unwrap();
-        let spawned = spawner.spawned.lock().unwrap();
-        assert_eq!(spawned.len(), 2);
-        assert_eq!(spawned[0].0.kind, start);
-        assert!(spawned[0].1.closed.load(Ordering::SeqCst), "the old kind's session is closed, never kept");
-        assert_eq!(spawned[1].0.kind, CliAgentKind::Codex);
-        assert!(handle.is_alive());
-        drop(spawned);
+        {
+            let spawned = spawner.spawned.lock().unwrap();
+            assert_eq!(spawned.len(), 2);
+            assert_eq!(spawned[0].0.kind, start);
+            assert!(spawned[0].1.closed.load(Ordering::SeqCst), "the old kind's session is closed, never kept");
+            assert_eq!(spawned[1].0.kind, CliAgentKind::Codex);
+            assert!(handle.is_alive());
+        }
         // Nothing of the old kind is left for shared context to reach.
         assert_eq!(mgr.close_other_kinds().await, 0);
         assert!(mgr.append_if_running(&k, "ctx").await.unwrap());
@@ -2816,11 +2817,12 @@ mod tests {
         let answer = mgr.ask(&k, "hello", no_delta(), Arc::new(CancelToken::new())).await.unwrap();
         assert_eq!(answer.text, "hello");
         assert!(started.elapsed() < Duration::from_millis(150), "not queued behind the drain: {:?}", started.elapsed());
-        let spawned = spawner.spawned.lock().unwrap();
-        assert_eq!(spawned.len(), 2);
-        assert!(!spawned[1].1.closed.load(Ordering::SeqCst), "the new session is untouched");
-        assert!(spawned[1].1.appended.lock().unwrap().iter().any(|m| m == "new documents"));
-        drop(spawned);
+        {
+            let spawned = spawner.spawned.lock().unwrap();
+            assert_eq!(spawned.len(), 2);
+            assert!(!spawned[1].1.closed.load(Ordering::SeqCst), "the new session is untouched");
+            assert!(spawned[1].1.appended.lock().unwrap().iter().any(|m| m == "new documents"));
+        }
         // The old turn is cut at the bound and only the old session closes.
         drain.await.unwrap();
         let spawned = spawner.spawned.lock().unwrap();
@@ -3023,9 +3025,10 @@ mod tests {
         mgr.ensure(&k, init(&["new"])).await.unwrap();
         let answer = mgr.ask(&k, "hello", no_delta(), Arc::new(CancelToken::new())).await.unwrap();
         assert_eq!(answer.text, "hello");
-        let spawned = spawner.spawned.lock().unwrap();
-        assert!(spawned[1].1.appended.lock().unwrap().iter().any(|m| m == "new"));
-        drop(spawned);
+        {
+            let spawned = spawner.spawned.lock().unwrap();
+            assert!(spawned[1].1.appended.lock().unwrap().iter().any(|m| m == "new"));
+        }
         mgr.close_retired_graceful(&scope, Duration::from_millis(50)).await;
     }
 
