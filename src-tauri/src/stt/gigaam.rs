@@ -582,9 +582,9 @@ mod endpoint_tests {
         );
     }
 
-    /// Runs the real model on 5 seconds of noise at every interval and prints how long a second of
-    /// audio takes: `NEXQ_GIGAAM_SMOKE_DIR=<folder with the five model files> NEXQ_REQUIRE_ORT=1
-    /// cargo test --lib gigaam_smoke -- --ignored --nocapture`.
+    /// Runs the real model on the bundled English speech clip (the one the speed check uses) at
+    /// every interval and prints what it wrote and how long it took: `NEXQ_GIGAAM_SMOKE_DIR=<folder
+    /// with the five model files> NEXQ_REQUIRE_ORT=1 cargo test --lib gigaam_smoke -- --ignored --nocapture`.
     #[test]
     #[ignore = "needs the downloaded model"]
     fn gigaam_smoke_runs_every_interval() {
@@ -592,17 +592,18 @@ mod endpoint_tests {
             return;
         };
         let dir = PathBuf::from(dir);
-        let noise: Vec<i16> = (0..16_000 * 5)
-            .map(|i: i32| (((i * 7919) % 2001) - 1000) as i16 + ((i as f32 * 0.05).sin() * 3000.0) as i16)
-            .collect();
+        let clip = crate::stt::local_engines::validate::speed_clip();
+        let seconds = clip.len() as f64 / 16_000.0;
         for ms in [160, 320, 640] {
             let mut stream = Stream::new(&dir, ms).expect("the model loads");
             let started = std::time::Instant::now();
-            for piece in noise.chunks(1600) {
+            for piece in clip.chunks(1600) {
                 stream.accept(piece, false).expect("a step runs");
             }
             stream.accept(&[], true).expect("the flush runs");
-            println!("GigaAM {ms} ms: 5 s of audio took {:?}", started.elapsed());
+            let took = started.elapsed().as_secs_f64();
+            println!("GigaAM {ms} ms: {seconds:.1} s of speech in {took:.2} s (x{:.2} real time): {}", took / seconds, stream.text());
+            assert!(!stream.text().is_empty(), "{ms} ms wrote nothing for clear English speech");
         }
     }
 

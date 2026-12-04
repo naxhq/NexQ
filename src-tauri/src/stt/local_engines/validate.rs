@@ -167,6 +167,19 @@ mod tests {
         assert!(short[..SAMPLE_RATE / 2].iter().all(|&s| s == 0), "silence in front");
     }
 
+    /// Loads a downloaded model folder and decodes the bundled clip, as "Check speed on this PC" does:
+    /// `NEXQ_SMOKE_MODEL_DIR=<folder> NEXQ_REQUIRE_ORT=1 cargo test --lib decodes_the_bundled_clip -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "needs a downloaded model"]
+    fn a_downloaded_model_decodes_the_bundled_clip() {
+        let Some(dir) = std::env::var_os("NEXQ_SMOKE_MODEL_DIR") else {
+            return;
+        };
+        let run = run_clip(Path::new(&dir), &speed_clip()).expect("the model decodes the clip");
+        println!("{} s of speech in {:.2} s (load {:.2} s): {}", run.audio_secs, run.decode_secs, run.load_secs, run.text);
+        assert!(!run.text.trim().is_empty());
+    }
+
     #[test]
     fn the_verdict_follows_the_live_limit() {
         assert_eq!(speed_verdict(0.1, true), SpeedVerdict::KeepsUpLive);
