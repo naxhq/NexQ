@@ -14,7 +14,6 @@ const ALLOWED: Array<{ file: string; contains: string; why: string }> = [
   { file: "ui/TruncatedText.tsx", contains: "truncate", why: "the component itself" },
   { file: "meeting-prompt/MeetingPrompt.tsx", contains: "placeholder:font-medium", why: "a text input: its value scrolls and is edited in place" },
   { file: "sources/NotesFolderCard.tsx", contains: "bg-transparent text-sm font-medium", why: "a text input: its value scrolls and is edited in place" },
-  { file: "voiceprint/ContextWave.tsx", contains: "min-w-0 truncate rounded-sm", why: "a short count (\"2 meetings kept out of AI\") whose hover lists the full names of the meetings" },
   { file: "workspace/chat/Composer.tsx", contains: "[&_p]:truncate", why: "short panes show one line of fixed notes; the same notes show in full whenever there is room" },
 ];
 
