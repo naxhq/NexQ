@@ -258,7 +258,8 @@
       "tools": "Werkzeuge",
       "transcripts": "Meeting-Transkripte",
       "meetingSummary": "Meeting-Zusammenfassung",
-      "summaries": "Meeting-Zusammenfassungen"
+      "summaries": "Meeting-Zusammenfassungen",
+      "list": "Meeting-Liste"
     },
     "legend": {
       "none": "keine",
@@ -269,9 +270,16 @@
       "groupSent": "Immer gesendet",
       "groupSearched": "Wird bei Ihrer Frage durchsucht",
       "groupSentHelp": "Geht bei jeder Frage an die KI: die Anweisungen, das gespeicherte Gedächtnis, angeheftete Einträge, kleine Notizen und Dateien, das bisherige Gespräch und, wenn nicht der ganze Arbeitsbereich hineinpasst, die Zusammenfassung jedes der 10 neuesten Meetings und älterer Meetings, die zur Frage passen (ein Meeting ohne Zusammenfassung sendet einen kurzen Auszug aus dem Transkript). Passt alles ins Token-Budget, wird alles ganz gesendet, auch die Transkripte. All das zählt zum Token-Budget.",
+      "groupSentHelp_agent": "Geht bei jeder Frage an den Agenten: die Anweisungen, das gespeicherte Gedächtnis, angeheftete Einträge, kleine Notizen und Dateien, das bisherige Gespräch und die Liste Ihrer Meetings. Passt alles ins Token-Budget, wird alles ganz gesendet, auch die Transkripte. All das zählt zum Token-Budget.",
       "groupSearchedHelp": "Passt nicht der ganze Arbeitsbereich hinein, werden bei jeder Frage passende Stellen (kurze Teile) aus Meeting-Transkripten, Ordnern sowie größeren Notizen und Dateien gefunden, und nur diese werden gesendet. Die gepunkteten Kästchen zeigen, was gefunden werden kann; sie verbrauchen kein Token-Budget, bis etwas gefunden wird. Ein Werkzeug wird nur genutzt, wenn die KI es braucht.",
+      "groupSearchedHelp_agent": "Das findet der Agent selbst. Er liest die vollständigen Meeting-Transkripte und die Dateien Ihrer Ordner, wenn Ihre Frage sie braucht, und nutzt ein Werkzeug nur, wenn er es braucht. Die gepunkteten Kästchen zeigen, was es zu lesen gibt; sie verbrauchen kein Token-Budget.",
+      "groupSearchedHelp_tools": "Passt nicht der ganze Arbeitsbereich hinein, werden bei jeder Frage passende Stellen (kurze Teile) aus Meeting-Transkripten, Ordnern sowie größeren Notizen und Dateien gefunden. Das Modell kann beim Antworten auch um mehr bitten: suchen, Meetings auflisten, ganze Transkripte und Dateien lesen. Was es liest, kommt im Rahmen des Token-Budgets hinzu und wird unter der Antwort angezeigt. Ein Werkzeug wird nur genutzt, wenn die KI es braucht.",
       "transcriptsTip": "Der vollständige Text Ihrer Meetings. Kurze Stellen, die zur Frage passen, werden gesendet.",
+      "transcriptsTip_agent": "Der vollständige Text Ihrer Meetings. Der Agent öffnet eines, wenn Ihre Frage es braucht.",
+      "transcriptsTip_tools": "Der vollständige Text Ihrer Meetings. Passende Stellen werden gesendet, und das Modell kann um mehr bitten.",
       "transcriptsHelp": "Nach den Zusammenfassungen werden die Transkripte nach Wörtern aus Ihrer Frage durchsucht (Stichwortsuche auf diesem PC, ohne KI), und nur die passenden Stellen, also kurze Teile, werden gesendet. Solange nichts passt, belegen sie keinen Platz. Passt alles hinein, werden stattdessen ganze Transkripte gesendet. Die Zahl zeigt, wie viel Text indiziert ist.",
+      "transcriptsHelp_agent": "Der Agent liest ganze Transkripte selbst, aus Dateien, die NexQ für diesen Chat vorbereitet, und nur wenn Ihre Frage sie braucht. Bis dahin belegen sie keinen Platz. Die Zahl zeigt, wie viel Text indiziert ist.",
+      "transcriptsHelp_tools": "Nach den Zusammenfassungen werden die Transkripte nach Wörtern aus Ihrer Frage durchsucht (Stichwortsuche auf diesem PC, ohne KI), und nur die passenden Stellen werden gesendet. Das Modell kann beim Antworten auch um eine Suche oder ein ganzes Transkript bitten; was es liest, kommt im Rahmen des Token-Budgets unter der Antwort hinzu. Die Zahl zeigt, wie viel Text indiziert ist.",
       "poolMeetings_one": "{{count}} Meeting",
       "poolMeetings_other": "{{count}} Meetings",
       "poolFolders_one": "{{count}} Ordner",
@@ -280,7 +288,9 @@
       "poolTools_other": "{{count}} Werkzeuge",
       "summariesSize": "{{count}} · {{tokens}}",
       "summariesTip": "Die Zusammenfassung jedes Ihrer 10 neuesten Meetings und älterer Meetings, die zur Frage passen, bei jeder Frage mitgesendet. Ein Meeting ohne Zusammenfassung sendet stattdessen einen kurzen Auszug aus dem Transkript.",
-      "summariesHelp": "Passt alles hinein, wird alles ganz gesendet. Sonst enthält jede Frage die Anweisungen, das Gedächtnis, angeheftete Einträge, kleine Notizen und die Zusammenfassung jedes Ihrer 10 neuesten Meetings, dazu die Zusammenfassung jedes älteren Meetings, dessen Transkript Wörter aus Ihrer Frage enthält (Stichwortsuche auf diesem PC, ohne KI). Ein Meeting ohne Zusammenfassung sendet stattdessen einen kurzen Auszug aus dem Transkript: Titel, Datum, Schlüsselbegriffe und ein paar Zeilen. Zusammenfassungen belegen höchstens 30 % des verbleibenden Platzes. Heften Sie ein Meeting an, um sein ganzes Transkript zu senden, schließen Sie es aus, um es in diesem Chat zu überspringen, oder markieren Sie es als privat, damit die KI es nirgends sieht."
+      "summariesHelp": "Passt alles hinein, wird alles ganz gesendet. Sonst enthält jede Frage die Anweisungen, das Gedächtnis, angeheftete Einträge, kleine Notizen und die Zusammenfassung jedes Ihrer 10 neuesten Meetings, dazu die Zusammenfassung jedes älteren Meetings, dessen Transkript Wörter aus Ihrer Frage enthält (Stichwortsuche auf diesem PC, ohne KI). Ein Meeting ohne Zusammenfassung sendet stattdessen einen kurzen Auszug aus dem Transkript: Titel, Datum, Schlüsselbegriffe und ein paar Zeilen. Zusammenfassungen belegen höchstens 30 % des verbleibenden Platzes. Heften Sie ein Meeting an, um sein ganzes Transkript zu senden, schließen Sie es aus, um es in diesem Chat zu überspringen, oder markieren Sie es als privat, damit die KI es nirgends sieht.",
+      "listTip": "Eine Liste Ihrer Meetings mit Datum und einer Zeile Zusammenfassung, bei jeder Frage mitgesendet.",
+      "listHelp": "Der Abo-Agent beginnt mit dieser Liste: jedes Meeting mit Datei, Datum, Länge und einer Zeile Zusammenfassung. Die vollständigen Transkripte öffnet er selbst, wenn Ihre Frage sie braucht; bis dahin verbrauchen sie nichts vom Token-Budget. Heften Sie ein Meeting an, um sein ganzes Transkript mitzusenden, lassen Sie es weg, um es in diesem Chat zu überspringen, oder markieren Sie es als privat, um es überall von der KI fernzuhalten."
     },
     "context": {
       "label": "Was die Antwort gesehen hat",
@@ -354,7 +364,11 @@
       "documents": "Notizen, die Sie geschrieben oder eingefügt haben, und angehängte Dateien. Kleine werden bei jeder Frage ganz gesendet, größere werden wie Ordner durchsucht.",
       "conversation": "Die Nachrichten dieses Chats. Leer, bis Sie die erste Frage stellen; spätere Beiträge werden unverändert gesendet, ältere werden verdichtet.",
       "meetings": "Meetings dieses Arbeitsbereichs. Passt alles hinein, werden ganze Transkripte gesendet. Sonst enthält jede Frage die Zusammenfassung der 10 neuesten Meetings und älterer, die passen (bei einem Meeting ohne Zusammenfassung einen kurzen Auszug aus dem Transkript), dazu kommen passende Stellen aus den Transkripten. Als privat markierte Meetings werden nie gesendet.",
+      "meetings_agent": "Meetings dieses Arbeitsbereichs. Der Agent beginnt mit einer Liste mit Datum und einer Zeile Zusammenfassung und öffnet die vollständigen Transkripte selbst, wenn Ihre Frage sie braucht. Als privat markierte Meetings werden nie gesendet.",
+      "meetings_tools": "Meetings dieses Arbeitsbereichs. Passt alles hinein, werden ganze Transkripte gesendet. Sonst enthält jede Frage die Zusammenfassung der 10 neuesten Meetings und älterer, die passen, dazu passende Stellen aus den Transkripten, und das Modell kann beim Antworten um mehr bitten. Als privat markierte Meetings werden nie gesendet.",
       "folders": "Ordner auf Ihrem PC, indexiert, damit sie durchsucht werden können. Passt alles hinein, werden sie ganz gesendet; sonst werden sie bei jeder Frage durchsucht, und nur passende Stellen gehen mit.",
+      "folders_agent": "Ordner auf Ihrem PC. Der Agent durchsucht und liest ihre Dateien selbst, wenn Ihre Frage sie braucht.",
+      "folders_tools": "Ordner auf Ihrem PC, indexiert, damit sie durchsucht werden können. Passt alles hinein, werden sie ganz gesendet; sonst gehen passende Stellen mit, und das Modell kann beim Antworten darum bitten, eine Datei zu öffnen.",
       "tools": "Verbundene Werkzeuge, etwa MCP-Server. Die KI nutzt eines nur, wenn eine Frage es braucht; bis dahin trägt ein Werkzeug nichts zum Kontext bei."
     }
   }

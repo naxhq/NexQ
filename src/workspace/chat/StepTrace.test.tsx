@@ -60,14 +60,35 @@ describe("StepTrace", () => {
     expect(failed).toHaveTextContent("Didn't work");
   });
 
+  it("shows a call refused for a limit as a neutral note, not as something that failed", () => {
+    render(<StepTrace steps={[step({ id: "a", kind: "transcript", target: "Kickoff", status: "limit" })]} live />);
+    const row = screen.getByText("Read the transcript of Kickoff").closest("li")!;
+    expect(row).toHaveTextContent("Limit reached");
+    expect(row).not.toHaveTextContent("Didn't work");
+    expect(row.className).not.toMatch(/destructive/);
+  });
+
+  it("says when what was read is an extract of the transcript, because the meeting has no summary", () => {
+    render(<StepTrace steps={[step({ id: "a", kind: "extract", target: "Standup" })]} live />);
+    expect(screen.getByText("Read the extract of Standup")).toBeInTheDocument();
+  });
+
+  it("closes itself when the answer is finished", () => {
+    const { rerender } = render(<StepTrace steps={steps} live />);
+    expect(screen.getByRole("button", { name: /5 steps/ })).toHaveAttribute("aria-expanded", "true");
+    rerender(<StepTrace steps={steps} live={false} />);
+    expect(screen.getByRole("button", { name: /5 steps/ })).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("totals the tokens in the header and explains each kind of model in its help", async () => {
     const { container } = render(<StepTrace steps={steps} live />);
     expect(screen.getByRole("button", { name: /5 steps/ })).toHaveTextContent("6k tokens");
     await userEvent.setup().click(screen.getByRole("button", { name: "About the steps of this answer" }));
     const tip = await screen.findByRole("tooltip");
-    expect(tip).toHaveTextContent(/subscription agent .* reads your meetings and folders itself/);
+    expect(tip).toHaveTextContent(/subscription agent reads your meetings and folders itself/);
     expect(tip).toHaveTextContent(/asks NexQ for more/);
     expect(tip).toHaveTextContent(/package built by search/);
+    expect(tip.textContent).not.toMatch(/Claude|Gemini|Codex/);
     expectHelpOnEveryControl(container, {});
   });
 });

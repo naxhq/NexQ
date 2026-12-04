@@ -15,11 +15,10 @@
   "noEstimate": "No estimate",
   "strategy": {
     "full": "The whole workspace fits, so all of it is sent.",
-    "ladder": {
-      "tools": "A subscription agent starts from your instructions, pinned items and a list of your meetings with their dates and a line of summary. It then searches and reads the full transcripts and your folders itself before it answers.",
-      "ask": "This model starts from the summaries of the 10 newest meetings and what matches your question. It can ask for more while it answers: search, list meetings, and read whole transcripts and files. Each step is shown under the answer.",
-      "passages": "Small items go in whole. Each of the 10 newest meetings, and older ones that match, sends its summary, or a short extract of its transcript when it has none. The rest is searched for your question and for related words the model suggests."
-    }
+    "ladder": "Small items go in whole. Each of the 10 newest meetings, and older ones that match, sends its summary, or a short extract of its transcript when it has none. The rest is searched for your question and for related words the model suggests.",
+    "ladder_agent": "A subscription agent starts from your instructions, pinned items and a list of your meetings with their dates and a line of summary. It then searches and reads the full transcripts and your folders itself before it answers.",
+    "ladder_tools": "This model starts from the summaries of the 10 newest meetings and what matches your question. It can ask for more while it answers: search, list meetings, and read whole transcripts and files. Each step is shown under the answer.",
+    "ladder_plain": "Small items go in whole. Each of the 10 newest meetings, and older ones that match, sends its summary, or a short extract of its transcript when it has none. The rest is searched for the words of your question."
   },
   "omitted_one": "{{count}} smaller item was left out.",
   "omitted_other": "{{count}} smaller items were left out.",
@@ -51,12 +50,11 @@
     "keptOutOfAi": "Kept out of AI",
     "keptOutOfAiHelp": "This meeting is private, so it is never sent to AI. You can change that on the meeting's own page.",
     "summariesTitle": "Meeting summaries sent with this question",
+    "summariesTitle_agent": "Meeting list sent with this question",
     "summariesLabel": "Meeting summaries sent with this question",
-    "summariesHelp": {
-      "tools": "Each meeting is listed with its date, length and a line of its summary. The full transcript is a file the agent opens itself when your question needs it. Pin a meeting to send its whole transcript up front, leave it out to skip it in this chat, or mark it private to keep it out of AI.",
-      "ask": "Each meeting sends its summary, or a short extract of its transcript (title, date, key terms and a few lines) when it has no summary. The 10 newest meetings always send one; an older meeting sends one when its transcript has words from your question. Pin a meeting to send its whole transcript, leave it out to skip it in this chat, or mark it private to keep it out of AI.",
-      "passages": "Each meeting sends its summary, or a short extract of its transcript (title, date, key terms and a few lines) when it has no summary. The 10 newest meetings always send one; an older meeting sends one when its transcript has words from your question. Pin a meeting to send its whole transcript, leave it out to skip it in this chat, or mark it private to keep it out of AI."
-    },
+    "summariesLabel_agent": "Meeting list sent with this question",
+    "summariesHelp": "Each meeting sends its summary, or a short extract of its transcript (title, date, key terms and a few lines) when it has no summary. The 10 newest meetings always send one; an older meeting sends one when its transcript has words from your question. Pin a meeting to send its whole transcript, leave it out to skip it in this chat, or mark it private to keep it out of AI.",
+    "summariesHelp_agent": "Each meeting is listed with its date, length and a line of its summary. The full transcript is a file the agent opens itself when your question needs it. Pin a meeting to send its whole transcript up front, leave it out to skip it in this chat, or mark it private to keep it out of AI.",
     "kind": {
       "summary": "summary",
       "extract": "extract"
@@ -107,6 +105,7 @@
     "meeting": "Tick to let this chat use this meeting. Untick to leave it out of answers in this chat only.",
     "showMore": "Loads more meetings into the list.",
     "useAll": "Puts every meeting you left out back into this chat.",
-    "estimate": "An estimate from what the workspace holds, until you ask your first question. It leaves out the size of meeting summaries, extracts and transcripts and the question itself, so the real count can be higher."
+    "estimate": "An estimate from what the workspace holds, until you ask your first question. It leaves out the size of meeting summaries, extracts and transcripts and the question itself, so the real count can be higher.",
+    "estimatePreview": "A preview of what the next answer starts from, made from what this chat holds and what you have typed so far. The real count can differ: it follows your final question, and what the model looks up while it answers is added."
   }
 }

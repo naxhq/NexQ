@@ -14,7 +14,7 @@ import { ContextPanel, type WaveSubject } from "./ContextPanel";
 import { ExampleQuestions, StartHeading, useExamples } from "./StartState";
 import { Transcript } from "./Transcript";
 import type { TurnContext } from "./TurnView";
-import { capabilityOf, useSelection, type ModelChoice } from "./models";
+import { capabilityOf, modeOfCapability, useSelection, type ModelChoice } from "./models";
 import { openCitation, type ChatOpeners } from "./open";
 import { useContextReport } from "../useContextReport";
 
@@ -231,7 +231,7 @@ export function ChatPane({ workspaceId, startAction, topInset = 0, onOpenMeeting
             itemPrefs={session.itemPrefs}
             openers={openers}
             short={short}
-            capability={capabilityOf(selection.provider)}
+            mode={modeOfCapability(capabilityOf(selection.provider))}
           />
         </div>
         <Composer

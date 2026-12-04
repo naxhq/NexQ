@@ -265,7 +265,7 @@ describe("the pre-chat numbers say they are an estimate", () => {
     expect(await screen.findByLabelText("What the next answer will see: About 764 of 24k (estimate)")).toBeInTheDocument();
     const helps = screen.getAllByRole("button", { name: "About Estimate" });
     await userEvent.click(helps[0]);
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(/until the real numbers arrive/);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/until you ask your first question/);
   });
 
   it("is not there once a question has been asked: the chat's own numbers are exact", async () => {

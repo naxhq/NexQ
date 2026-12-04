@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronRight, FileText, List, Search, Sparkles, Wrench } from "lucide-react";
 import type { ChatStep } from "../../lib/types";
 import { useT } from "../../i18n";
@@ -21,6 +21,8 @@ export function stepLabel(t: ReturnType<typeof useT>, step: ChatStep): string {
       return target ? t(key("transcript", "readingTranscript"), { target }) : t(key("transcriptAny", "readingTranscriptAny"));
     case "summary":
       return target ? t(key("summary", "readingSummary"), { target }) : t(key("summaryAny", "readingSummaryAny"));
+    case "extract":
+      return target ? t(key("extract", "readingExtract"), { target }) : t(key("summaryAny", "readingSummaryAny"));
     case "file":
     case "document":
       return target ? t(key("file", "opening"), { target }) : t(key("fileAny", "openingAny"));
@@ -57,6 +59,7 @@ function StepIcon({ kind }: { kind: string }): ReactNode {
       return <Sparkles className={cls} aria-hidden="true" />;
     case "transcript":
     case "summary":
+    case "extract":
     case "file":
     case "document":
       return <FileText className={cls} aria-hidden="true" />;
@@ -74,6 +77,12 @@ export function StepTrace({ steps, live }: { steps: ChatStep[]; live: boolean })
   const t = useT("chat");
   const id = useId();
   const [open, setOpen] = useState(live);
+  // open while the answer is written; closed again the moment it is finished (the person can open it any time)
+  const wasLive = useRef(live);
+  useEffect(() => {
+    if (wasLive.current && !live) setOpen(false);
+    wasLive.current = live;
+  }, [live]);
   if (steps.length === 0) return null;
   const tokens = steps.reduce((sum, s) => sum + (s.tokens || 0), 0);
   return (
@@ -97,12 +106,13 @@ export function StepTrace({ steps, live }: { steps: ChatStep[]; live: boolean })
           {steps.map((s) => {
             const count = countText(t, s);
             return (
-              <li key={s.id} className={cn("ui-meta flex min-w-0 items-center gap-2", s.status === "failed" ? "text-destructive" : "text-muted-foreground")}>
+              <li key={s.id} data-step-status={s.status} className={cn("ui-meta flex min-w-0 items-center gap-2", s.status === "failed" ? "text-destructive" : "text-muted-foreground")}>
                 <span className={cn(s.status === "running" && "motion-safe:animate-pulse")}>
                   <StepIcon kind={s.kind} />
                 </span>
                 <TruncatedText text={stepLabel(t, s)} className="min-w-0 flex-1" />
                 {s.status === "failed" && <span className="shrink-0">{t("steps.failed")}</span>}
+                {s.status === "limit" && <span className="shrink-0">{t("steps.limit")}</span>}
                 {count && <span className="shrink-0 tabular-nums">{count}</span>}
                 {s.tokens > 0 && s.status !== "running" && <span className="shrink-0 tabular-nums">{t("steps.tokens", { amount: formatTokens(s.tokens) })}</span>}
               </li>

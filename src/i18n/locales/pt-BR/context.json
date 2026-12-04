@@ -270,7 +270,8 @@
       "tools": "Ferramentas",
       "transcripts": "Transcrições de reuniões",
       "meetingSummary": "Resumo da reunião",
-      "summaries": "Resumos de reuniões"
+      "summaries": "Resumos de reuniões",
+      "list": "Lista de reuniões"
     },
     "legend": {
       "none": "nenhum",
@@ -281,9 +282,16 @@
       "groupSent": "Sempre enviado",
       "groupSearched": "Pesquisado quando você pergunta",
       "groupSentHelp": "Vai para a IA a cada pergunta: as instruções, a memória salva, os itens fixados, as notas e arquivos pequenos, a conversa até agora e, quando o espaço de trabalho não cabe todo, o resumo de cada uma das 10 reuniões mais recentes e das reuniões mais antigas que correspondem à pergunta (uma reunião sem resumo envia um extrato curto da transcrição). Se tudo cabe no orçamento de tokens, tudo é enviado inteiro, com as transcrições. Tudo isso conta para o orçamento de tokens.",
+      "groupSentHelp_agent": "Vai para o agente a cada pergunta: as instruções, a memória salva, os itens fixados, as notas e arquivos pequenos, a conversa até agora e a lista das suas reuniões. Se tudo cabe no orçamento de tokens, tudo é enviado inteiro, com as transcrições. Tudo isso conta para o orçamento de tokens.",
       "groupSearchedHelp": "Quando o espaço de trabalho não cabe todo, os trechos que correspondem (partes curtas) das transcrições das reuniões, das pastas e das notas e arquivos maiores são pesquisados a cada pergunta, e só esses são enviados. As caixas pontilhadas mostram o que pode ser encontrado; elas não gastam orçamento de tokens até que algo seja encontrado. Uma ferramenta só é usada quando a IA precisa dela.",
+      "groupSearchedHelp_agent": "Isto o agente encontra por conta própria. Ele lê as transcrições completas das reuniões e os arquivos das suas pastas quando a pergunta precisa deles, e só usa uma ferramenta quando precisa dela. As caixas pontilhadas mostram o que há para ler; elas não gastam orçamento de tokens.",
+      "groupSearchedHelp_tools": "Quando o espaço de trabalho não cabe todo, os trechos que correspondem (partes curtas) das transcrições das reuniões, das pastas e das notas e arquivos maiores são pesquisados a cada pergunta. O modelo também pode pedir mais enquanto responde: pesquisar, listar reuniões, ler transcrições e arquivos inteiros. O que ele lê é somado dentro do orçamento de tokens e aparece abaixo da resposta. Uma ferramenta só é usada quando a IA precisa dela.",
       "transcriptsTip": "O texto completo das suas reuniões. Os trechos curtos que correspondem à sua pergunta são enviados.",
+      "transcriptsTip_agent": "O texto completo das suas reuniões. O agente abre uma quando a sua pergunta precisa.",
+      "transcriptsTip_tools": "O texto completo das suas reuniões. Os trechos que correspondem são enviados e o modelo pode pedir mais.",
       "transcriptsHelp": "Depois dos resumos, as transcrições são pesquisadas por palavras da sua pergunta (uma pesquisa por palavras-chave neste PC, sem IA), e só os trechos que correspondem, que são partes curtas, são enviados. Enquanto nada corresponder, elas não ocupam espaço. Quando tudo cabe, as transcrições inteiras são enviadas. O número mostra quanto texto está indexado.",
+      "transcriptsHelp_agent": "O agente lê transcrições inteiras por conta própria, de arquivos que o NexQ prepara para este chat, e só quando a sua pergunta precisa delas. Até lá, elas não ocupam espaço. O número mostra quanto texto está indexado.",
+      "transcriptsHelp_tools": "Depois dos resumos, as transcrições são pesquisadas por palavras da sua pergunta (uma pesquisa por palavras-chave neste PC, sem IA), e só os trechos que correspondem são enviados. O modelo também pode pedir uma pesquisa ou uma transcrição inteira enquanto responde; o que ele lê é somado abaixo da resposta, dentro do orçamento de tokens. O número mostra quanto texto está indexado.",
       "poolMeetings_one": "{{count}} reunião",
       "poolMeetings_many": "{{count}} de reuniões",
       "poolMeetings_other": "{{count}} reuniões",
@@ -295,7 +303,9 @@
       "poolTools_other": "{{count}} ferramentas",
       "summariesSize": "{{count}} · {{tokens}}",
       "summariesTip": "O resumo de cada uma das suas 10 reuniões mais recentes e das reuniões mais antigas que correspondem à pergunta, enviado a cada pergunta. Uma reunião sem resumo envia, no lugar, um extrato curto da transcrição.",
-      "summariesHelp": "Quando tudo cabe, tudo é enviado inteiro. Quando não cabe, cada pergunta leva as instruções, a memória, os itens fixados, as notas pequenas e o resumo de cada uma das suas 10 reuniões mais recentes, mais o de qualquer reunião mais antiga cuja transcrição tenha palavras da sua pergunta (uma pesquisa por palavras-chave neste PC, sem IA). Uma reunião sem resumo envia, no lugar, um extrato curto da transcrição: título, data, termos-chave e algumas linhas. Os resumos ocupam no máximo 30% do espaço que sobra. Fixe uma reunião para enviar a transcrição inteira, deixe-a fora para ignorá-la neste chat ou marque-a como privada para mantê-la fora da IA em todo lugar."
+      "summariesHelp": "Quando tudo cabe, tudo é enviado inteiro. Quando não cabe, cada pergunta leva as instruções, a memória, os itens fixados, as notas pequenas e o resumo de cada uma das suas 10 reuniões mais recentes, mais o de qualquer reunião mais antiga cuja transcrição tenha palavras da sua pergunta (uma pesquisa por palavras-chave neste PC, sem IA). Uma reunião sem resumo envia, no lugar, um extrato curto da transcrição: título, data, termos-chave e algumas linhas. Os resumos ocupam no máximo 30% do espaço que sobra. Fixe uma reunião para enviar a transcrição inteira, deixe-a fora para ignorá-la neste chat ou marque-a como privada para mantê-la fora da IA em todo lugar.",
+      "listTip": "Uma lista das suas reuniões com a data e uma linha de resumo, enviada a cada pergunta.",
+      "listHelp": "O agente de assinatura começa por esta lista: cada reunião com seu arquivo, data, duração e uma linha do resumo. Ele mesmo abre as transcrições completas quando a sua pergunta precisa delas, então elas não gastam nada do orçamento de tokens até lá. Fixe uma reunião para enviar a transcrição inteira, deixe-a de fora para ignorá-la neste chat ou marque-a como privada para mantê-la fora da IA em todo lugar."
     },
     "context": {
       "label": "O que a resposta viu",
@@ -378,7 +388,11 @@
       "documents": "Notas escritas ou coladas e arquivos anexados. Os pequenos são enviados inteiros a cada pergunta; os maiores são pesquisados, como as pastas.",
       "conversation": "As mensagens deste chat. Vazia até a primeira pergunta; as trocas seguintes são enviadas como estão e as mais antigas são condensadas.",
       "meetings": "Reuniões deste espaço de trabalho. Quando tudo cabe, as transcrições inteiras são enviadas. Senão, cada pergunta leva o resumo das 10 reuniões mais recentes e das mais antigas que correspondem (um extrato curto da transcrição para uma reunião sem resumo), e os trechos correspondentes das transcrições são somados. Reuniões marcadas como privadas nunca são enviadas.",
+      "meetings_agent": "Reuniões deste espaço de trabalho. O agente começa por uma lista com a data e uma linha de resumo, e abre as transcrições completas por conta própria quando a sua pergunta precisa delas. Reuniões marcadas como privadas nunca são enviadas.",
+      "meetings_tools": "Reuniões deste espaço de trabalho. Quando tudo cabe, as transcrições inteiras são enviadas. Senão, cada pergunta leva o resumo das 10 reuniões mais recentes e das mais antigas que correspondem, com os trechos correspondentes das transcrições, e o modelo pode pedir mais enquanto responde. Reuniões marcadas como privadas nunca são enviadas.",
       "folders": "Pastas do seu PC, indexadas para poderem ser pesquisadas. Se tudo cabe, são enviadas inteiras; se não, são pesquisadas a cada pergunta e só os trechos que correspondem são enviados.",
+      "folders_agent": "Pastas do seu PC. O agente pesquisa e lê os arquivos delas por conta própria quando a sua pergunta precisa.",
+      "folders_tools": "Pastas do seu PC, indexadas para poderem ser pesquisadas. Se tudo cabe, são enviadas inteiras; se não, os trechos que correspondem são enviados e o modelo pode pedir para abrir um arquivo enquanto responde.",
       "tools": "Ferramentas conectadas, como servidores MCP. A IA só usa uma quando uma pergunta precisa dela; até lá, uma ferramenta não acrescenta nada ao contexto."
     }
   }
