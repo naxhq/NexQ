@@ -164,7 +164,7 @@
       "name": "Español",
       "register": "Neutral international Spanish. Informal tú in sentences and help text (Elige un modelo), infinitive on buttons (Guardar). No vosotros, no voseo, no usted.",
       "casing": "Sentence case everywhere: only the first word and proper names are capitalised, also in titles and tab names. Weekdays, months and language names are lowercase.",
-      "punctuation": "Always use the opening marks ¿ and ¡. Use a space before % (50 %). Prefer the word PC or equipo over ordenador or computadora to stay neutral. Decimal comma or point follows format helpers.",
+      "punctuation": "Always use the opening marks ¿ and ¡. Quote with straight double quotes (\"...\") (as most of the catalog does), not « » or curly quotes. Use a space before % (50 %). Prefer the word PC or equipo over ordenador or computadora to stay neutral. Decimal comma or point follows format helpers.",
       "length": "Spanish runs about 20 to 25 percent longer than English. Prefer short verbs for buttons (Agregar, not Añadir un elemento).",
       "gender": "Prefer gender-neutral wording (las personas, quien participa). Avoid @, x and e endings.",
       "sides": "Labels Tú and Otros. Avoid ellos and ellas."
@@ -182,7 +182,7 @@
       "name": "Português (Brasil)",
       "register": "Brazilian Portuguese with você, never tu or o senhor. Infinitive on buttons (Salvar, Excluir). Friendly and direct.",
       "casing": "Sentence case everywhere: only the first word and proper names are capitalised. Day, month and language names are lowercase.",
-      "punctuation": "Use Brazilian spelling and vocabulary (arquivo, tela, aplicativo, equipe, baixar). No space before % (50%); space before other units (5 MB). Decimal comma, thousands dot, through format helpers.",
+      "punctuation": "Quote with straight double quotes (\"...\"), not curly quotes. Use Brazilian spelling and vocabulary (arquivo, tela, aplicativo, equipe, baixar). No space before % (50%); space before other units (5 MB). Decimal comma, thousands dot, through format helpers.",
       "length": "Portuguese runs about 20 percent longer than English. Prefer short verbs for buttons.",
       "gender": "Prefer neutral wording (pessoas, quem participa). Avoid @, x and e endings.",
       "sides": "Labels Você and Outros. Avoid eles and elas."

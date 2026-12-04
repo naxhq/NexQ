@@ -33,7 +33,7 @@
       },
       "export": {
         "title": "Salvar esta reunião privada onde a IA pode ler?",
-        "body": "Esta reunião está fora da IA, mas você vai salvá-la na pasta da biblioteca “{{service}}”, que seus chats de IA leem. Tudo o que estiver no arquivo pode ser enviado a um modelo de IA.",
+        "body": "Esta reunião está fora da IA, mas você vai salvá-la na pasta da biblioteca \"{{service}}\", que seus chats de IA leem. Tudo o que estiver no arquivo pode ser enviado a um modelo de IA.",
         "confirm": "Salvar aqui"
       }
     }
@@ -65,7 +65,7 @@
     },
     "aiPrivate": "Manter fora da IA",
     "aiPrivateHelp": "Nunca é enviada à IA por conta própria. Se você iniciar algo que precise de IA, o NexQ pergunta antes. Isso inclui perguntar sobre a reunião, o resumo, as tarefas, as sugestões de marcadores e de memória, atualizar as notas, e traduzi-la ou transcrever a gravação com um serviço na nuvem. O NexQ também pergunta antes de salvá-la em uma pasta da biblioteca que seus chats de IA leem. Os chats do espaço de trabalho, os resumos automáticos, as sugestões de memória automáticas e outros aplicativos de IA nunca a usam. Você ainda pode pesquisá-la neste PC.",
-    "aiPrivateFailed": "Não foi possível alterar “Manter fora da IA”: {{error}}",
+    "aiPrivateFailed": "Não foi possível alterar \"Manter fora da IA\": {{error}}",
     "aiPrivateLiveTip": "Você pode manter uma reunião fora da IA depois que ela terminar."
   },
   "tabs": {
