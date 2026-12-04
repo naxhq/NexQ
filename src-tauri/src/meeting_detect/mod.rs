@@ -383,8 +383,14 @@ pub fn meeting_prompt_accepted() {
 /// The launcher started a meeting from a detected call (after Start, or by
 /// "Start automatically"): follow the call to end the meeting with it, and show
 /// the "Meeting started" pill.
+///
+/// `async`, never a plain `fn`: a plain command runs on the main thread, and the
+/// first start of a call that has no card (the window was closed after the last
+/// one, "Start automatically" never opens one) builds the window here. Building
+/// a window on the main thread from inside a command blocks that thread for good
+/// on Windows, which froze every window and left the new meeting half set up.
 #[command]
-pub fn detected_meeting_started(app: AppHandle, meeting_id: String, detected: DetectedMeeting) {
+pub async fn detected_meeting_started(app: AppHandle, meeting_id: String, detected: DetectedMeeting) {
     let pill = with_detector(|d| {
         d.tracker.prompt_closed();
         d.auto_end.link(meeting_id.clone(), detected.clone());
@@ -463,5 +469,86 @@ mod tests {
         assert_eq!(json["app_name"], "Zoom");
         assert_eq!(json["title"], "Standup");
         assert_eq!(json["ends_in_ms"], 30_000);
+    }
+
+    /// Every `.rs` file under `dir`.
+    fn rust_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+        for entry in std::fs::read_dir(dir).unwrap().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                rust_files(&path, out);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                out.push(path);
+            }
+        }
+    }
+
+    /// The commands (`#[command]` / `#[tauri::command]`) in `source` that are plain `fn`s, with their bodies.
+    fn sync_commands(source: &str) -> Vec<(String, String)> {
+        let lines: Vec<&str> = source.lines().collect();
+        let mut found = Vec::new();
+        for (i, line) in lines.iter().enumerate() {
+            let attr = line.trim();
+            if attr != "#[command]" && attr != "#[tauri::command]" && !attr.starts_with("#[tauri::command(") {
+                continue;
+            }
+            // Skip further attributes and doc lines down to the signature.
+            let Some(sig_at) = (i + 1..lines.len()).find(|&j| {
+                let l = lines[j].trim_start();
+                !l.starts_with("#[") && !l.starts_with("///")
+            }) else {
+                continue;
+            };
+            let sig = lines[sig_at];
+            if sig.contains("async fn") {
+                continue;
+            }
+            // The body runs to the first line that is just the closing brace at the signature's indent.
+            let indent = &sig[..sig.len() - sig.trim_start().len()];
+            let end = (sig_at + 1..lines.len()).find(|&j| lines[j] == format!("{indent}}}")).unwrap_or(lines.len() - 1);
+            found.push((sig.trim().to_string(), lines[sig_at..=end].join("\n")));
+        }
+        found
+    }
+
+    #[test]
+    fn the_command_scanner_tells_sync_from_async_commands() {
+        let source = "#[command]\npub fn plain(a: u8) {\n    a;\n}\n\n/// doc\n#[command]\npub async fn later() {\n    b();\n}\n";
+        let found = sync_commands(source);
+        assert_eq!(found.len(), 1);
+        assert!(found[0].0.starts_with("pub fn plain"));
+        assert!(found[0].1.contains("a;"));
+    }
+
+    /// A plain command runs on the main thread, and on Windows building a window there blocks that thread
+    /// for good: every window freezes, the tray menu stays as it was, and only quitting gets out. This
+    /// happened to "Start automatically" (the first pill of a call builds its window). tauri documents it
+    /// on `WebviewWindowBuilder::new`: "On Windows, this function deadlocks when used in a synchronous
+    /// command and event handlers ... use `async` commands and separate threads when creating windows".
+    /// A real deadlock needs a WebView2 and a message loop, so this checks the source instead.
+    #[test]
+    fn no_plain_command_builds_a_window() {
+        let mut files = Vec::new();
+        rust_files(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut files);
+        let builds = ["show_prompt(", "prompt_window(", "WebviewWindowBuilder", "WindowBuilder::", "WebviewBuilder::"];
+        let mut offenders = Vec::new();
+        for file in files {
+            let source = std::fs::read_to_string(&file).unwrap();
+            for (signature, body) in sync_commands(&source) {
+                if builds.iter().any(|b| body.contains(b)) {
+                    offenders.push(format!("{}: {signature}", file.display()));
+                }
+            }
+        }
+        assert!(offenders.is_empty(), "a plain command builds a window (make it async): {offenders:?}");
+    }
+
+    #[test]
+    fn the_meeting_started_command_is_async() {
+        let source = include_str!("mod.rs");
+        // Built from parts so this test's own text does not match.
+        let signature = |keyword: &str| format!("pub {keyword} detected_meeting_started(");
+        assert!(source.contains(&signature("async fn")));
+        assert!(!source.contains(&signature("fn")));
     }
 }
