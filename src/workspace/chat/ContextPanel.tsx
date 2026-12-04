@@ -1,8 +1,9 @@
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { HelpTip, Tooltip } from "../../ui";
 import { useT } from "../../i18n";
-import { CONTEXT_LAYER_NAMES, ContextWave, formatTokens, type ContextSelection } from "../../voiceprint";
+import { ContextWave, contextLayerLabel, formatTokens, type ContextSelection, type ContextStrategy } from "../../voiceprint";
+import { listWorkspaceMeetings } from "../../lib/ipc";
 import type { ContextBar, ContextReport, ItemPref } from "../../lib/types";
 import { readWaveOpen, useWorkspaceChatStore, writeWaveOpen } from "../../stores/workspaceChatStore";
 import { cn } from "../../lib/utils";
@@ -102,6 +103,7 @@ export function ContextPanel({
                 used={report.used}
                 estimate={report.estimate}
                 layers={report.layers}
+                strategy={report.strategy}
                 height={22}
                 onSelect={(sel) => {
                   setSelection(sel);
@@ -121,7 +123,7 @@ export function ContextPanel({
             <p className="ui-meta pb-1 font-medium text-foreground">{heading}</p>
             {report ? (
               <>
-                <ContextWave bars={bars} window={report.window} budget={report.budget} used={report.used} estimate={report.estimate} layers={report.layers} height={52} onSelect={setSelection} />
+                <ContextWave bars={bars} window={report.window} budget={report.budget} used={report.used} estimate={report.estimate} layers={report.layers} strategy={report.strategy} height={52} onSelect={setSelection} />
                 <p className="ui-meta mt-1.5 text-muted-foreground">
                   {t(report.strategy === "full" ? "strategy.full" : "strategy.ladder")}
                   {report.omitted > 0 ? ` ${t("omitted", { count: report.omitted })}` : ""}
@@ -139,6 +141,7 @@ export function ContextPanel({
             {selection && (
               <Inspector
                 selection={selection}
+                strategy={report?.strategy ?? "ladder"}
                 workspaceId={workspaceId}
                 chatId={chatId}
                 excluded={excluded}
@@ -179,8 +182,39 @@ function tokensKey(pinned: boolean, kept: boolean, included: boolean): string {
 const rowBtn =
   "ui-meta rounded px-1.5 py-0.5 text-foreground outline-none hover:bg-accent ui-focus ui-focus-sm";
 
+/** How many of the newest meetings send a recap with every question (`RECENT_CARDS` in context_plan.rs). */
+const RECENT_RECAPS = 10;
+
+/**
+ * The ids of the newest meetings of this workspace that the chat can use (null until known, or when they can't be
+ * listed): the ones whose recap goes with every question. Any other recap in the list is there because the question matched it.
+ */
+function useNewestMeetings(workspaceId: string, wanted: boolean, excluded: string[]): Set<string> | null {
+  const [newest, setNewest] = useState<Set<string> | null>(null);
+  const left = excluded.join(",");
+  useEffect(() => {
+    if (!wanted) return;
+    let live = true;
+    listWorkspaceMeetings(workspaceId, null, 500, 0)
+      .then((page) => {
+        if (!live) return;
+        const out = new Set(left ? left.split(",") : []);
+        const usable = [...page.meetings].filter((m) => !out.has(m.id)).sort((a, b) => Date.parse(b.start_time) - Date.parse(a.start_time));
+        setNewest(new Set(usable.slice(0, RECENT_RECAPS).map((m) => m.id)));
+      })
+      .catch(() => {
+        if (live) setNewest(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [workspaceId, wanted, left]);
+  return newest;
+}
+
 function Inspector({
   selection,
+  strategy,
   workspaceId,
   chatId,
   excluded,
@@ -189,6 +223,7 @@ function Inspector({
   onClose,
 }: {
   selection: ContextSelection;
+  strategy: ContextStrategy;
   workspaceId: string;
   chatId: string | null;
   excluded: string[];
@@ -199,10 +234,17 @@ function Inspector({
   const t = useT("chatContext");
   const shown = selection.bars.slice(0, 12);
   const store = useWorkspaceChatStore;
+  // The meetings of the legend are the recaps sent with the question: say so, and why each one is there.
+  const recaps = selection.layer === "meetings" && strategy !== "full";
+  const newest = useNewestMeetings(workspaceId, recaps, excluded);
+  const title = recaps ? t("inspector.recapsTitle") : contextLayerLabel(selection.layer, strategy);
   return (
-    <div role="region" aria-label={t("inspector.label", { layer: CONTEXT_LAYER_NAMES[selection.layer] })} className="mt-2 rounded-lg border border-border bg-card px-3 py-2">
+    <div role="region" aria-label={recaps ? t("inspector.recapsLabel") : t("inspector.label", { layer: title })} className="mt-2 rounded-lg border border-border bg-card px-3 py-2">
       <div className="flex items-center justify-between">
-        <p className="ui-section text-foreground">{CONTEXT_LAYER_NAMES[selection.layer]}</p>
+        <p className="ui-section flex items-center gap-1.5 text-foreground">
+          {title}
+          {recaps && <HelpTip label={t("inspector.recapsTitle")} body={t("inspector.recapsHelp")} />}
+        </p>
         <button type="button" onClick={onClose} className={cn(rowBtn, "text-muted-foreground")}>
           {t("inspector.close")}
         </button>
@@ -216,9 +258,16 @@ function Inspector({
           const pinned = bar.pinned || saved === "pin";
           const kept = saved === "exclude";
           const fixed = bar.layer === "instructions" || bar.layer === "conversation";
+          // why a recap is sent: it is one of the newest meetings, or the question matched it (a pinned one says "pinned" already)
+          const why = !recaps || pinned || !newest ? null : newest.has(ref) ? "newest" : "matches";
           return (
             <li key={bar.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 py-1.5">
               <span className="ui-body min-w-0 flex-1 truncate text-foreground">{displayTitle(bar.title || saved_title(itemPrefs, kind, ref), bar.id)}</span>
+              {why && (
+                <span data-recap-why={why} className="ui-meta text-muted-foreground">
+                  {t(`inspector.why.${why}`)}
+                </span>
+              )}
               <span className="ui-meta tabular-nums text-muted-foreground">
                 {t(tokensKey(pinned, kept, bar.included), { tokens: formatTokens(bar.tokens) })}
               </span>

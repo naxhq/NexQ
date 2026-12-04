@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ContextWave, CONTEXT_LAYER_NAMES, type ContextSelection } from "../voiceprint";
+import { ContextWave, contextLayerLabel, type ContextSelection } from "../voiceprint";
 import { listWorkspaceChats, previewChatContext } from "../lib/ipc";
 import { useWorkspaceStore } from "../stores/workspaceStore";
 import { useWorkspaceChatStore } from "../stores/workspaceChatStore";
@@ -54,7 +54,7 @@ export function ContextMeter({ workspaceId }: { workspaceId: string }) {
       <h3 className="ui-section text-foreground">{t("contextMeter.title")}</h3>
       <IndexingNote workspaceId={workspaceId} />
       {state.error && <p className={`${hintClass} text-destructive`}>{t("contextMeter.error", { error: state.error })}</p>}
-      <ContextWave bars={report.bars} window={report.window} budget={report.budget} used={report.used} estimate={report.estimate} layers={report.layers} onSelect={setSelection} height={52} />
+      <ContextWave bars={report.bars} window={report.window} budget={report.budget} used={report.used} estimate={report.estimate} layers={report.layers} strategy={report.strategy} onSelect={setSelection} height={52} />
       {report.notices.map((n) => (
         <p key={n} className={hintClass}>
           {n}
@@ -62,7 +62,7 @@ export function ContextMeter({ workspaceId }: { workspaceId: string }) {
       ))}
       {selection && (
         <p className={`${hintClass} text-foreground`} aria-live="polite">
-          {CONTEXT_LAYER_NAMES[selection.layer]}: {selection.bars.map((b) => b.title).join(", ")}
+          {selection.layer === "meetings" && report.strategy !== "full" ? t("contextMeter.recapsSent") : contextLayerLabel(selection.layer, report.strategy)}: {selection.bars.map((b) => b.title).join(", ")}
         </p>
       )}
     </section>

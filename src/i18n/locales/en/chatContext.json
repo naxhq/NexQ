@@ -26,6 +26,13 @@
   },
   "inspector": {
     "label": "{{layer}} items",
+    "recapsTitle": "Meeting recaps sent with this question",
+    "recapsLabel": "Meeting recaps sent with this question",
+    "recapsHelp": "A recap is a short summary of one meeting. The 10 newest meetings always send one; an older meeting sends one when it matches your question. Pin a meeting to always send it, or leave it out to stop this chat from using it.",
+    "why": {
+      "newest": "newest",
+      "matches": "matches your question"
+    },
     "close": "Close",
     "open": "Open",
     "pin": "Pin",

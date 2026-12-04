@@ -255,7 +255,10 @@
       "documents": "Dokumente",
       "folders": "Ordner",
       "conversation": "Unterhaltung",
-      "tools": "Werkzeuge"
+      "tools": "Werkzeuge",
+      "meetingRecap": "Meeting-Rückblick",
+      "recaps": "Meeting-Rückblicke",
+      "transcripts": "Meeting-Transkripte"
     },
     "legend": {
       "none": "keine",
@@ -267,8 +270,12 @@
       "groupSearched": "Wird bei Ihrer Frage durchsucht",
       "groupSentHelp": "Geht bei jeder Frage an die KI: die Anweisungen, das gespeicherte Gedächtnis, angeheftete Einträge, Notizen und Dateien, die klein genug sind, um ganz gesendet zu werden, das bisherige Gespräch und, wenn nicht der ganze Arbeitsbereich hineinpasst, Rückblicke der 10 neuesten Meetings. Passt alles ins Token-Budget, wird alles ganz gesendet, auch die Transkripte. All das zählt zum Token-Budget.",
       "groupSearchedHelp": "Passt nicht der ganze Arbeitsbereich hinein, werden Transkripte von Meetings, Ordner sowie größere Notizen und Dateien bei jeder Frage durchsucht, und nur das Passende wird gesendet. Die gepunkteten Kästchen zeigen, was gefunden werden kann; sie verbrauchen kein Token-Budget, bis etwas gefunden wird. Ein Werkzeug wird nur genutzt, wenn die KI es braucht.",
-      "recapsSent_one": "{{count}} Rückblick gesendet",
-      "recapsSent_other": "{{count}} Rückblicke gesendet",
+      "recapsSize": "{{count}} · {{tokens}}",
+      "recapsUpTo": "bis zu {{count}}",
+      "recapsTip": "Ein kurzer Rückblick auf jedes Ihrer 10 neuesten Meetings und auf Meetings, die zur Frage passen, bei jeder Frage mitgesendet.",
+      "recapsHelp": "Ist der Arbeitsbereich zu groß, um ihn ganz zu senden, enthält jede Frage einen kurzen Rückblick auf Ihre 10 neuesten Meetings und auf jedes Meeting, das zur Frage passt. Die vollständigen Transkripte werden stattdessen durchsucht. Zum Steuern wählen Sie Meetings mit der Meeting-Auswahl neben dem Modell, stellen Schlank, Ausgewogen oder Gründlich ein oder klicken auf Meeting-Rückblicke und heften ein Meeting an oder schließen es aus.",
+      "transcriptsTip": "Der vollständige Text Ihrer Meetings. Er wird bei jeder Frage durchsucht; nur passende Stellen werden gesendet.",
+      "transcriptsHelp": "Die vollständigen Transkripte Ihrer Meetings werden bei jeder Frage durchsucht, und nur passende Stellen werden gesendet. Solange nichts passt, verbrauchen sie nichts vom Token-Budget. Die Zahl zeigt, wie viel Text indiziert ist.",
       "poolMeetings_one": "{{count}} Meeting",
       "poolMeetings_other": "{{count}} Meetings",
       "poolFolders_one": "{{count}} Ordner",
@@ -278,8 +285,7 @@
     },
     "context": {
       "label": "Was die Antwort gesehen hat",
-      "describeGroup_one": "{{layer}}: {{count}} kleinerer Eintrag, {{tokens}} Tokens",
-      "describeGroup_other": "{{layer}}: {{count}} kleinere Einträge, {{tokens}} Tokens",
+      "describeGroup": "{{what}}, {{tokens}} Tokens",
       "describeItem": "{{layer}}: {{title}}, {{tokens}} Tokens, Relevanz {{percent}} Prozent",
       "describeItemPinned": "{{layer}}: {{title}}, {{tokens}} Tokens, Relevanz {{percent}} Prozent, angeheftet",
       "summary": "{{used}} von {{budget}} Tokens in Verwendung",
@@ -311,7 +317,21 @@
       "hintTipPool": "{{layer}}: wird bei Ihrer Frage durchsucht, {{pool}}",
       "searchedPool": "{{layer}}: wird bei Ihrer Frage durchsucht, {{pool}}",
       "viewAsListHelp": "Zeigt jeden Eintrag als Liste statt als Diagramm.",
-      "viewAsGraphHelp": "Zurück zum Diagramm."
+      "viewAsGraphHelp": "Zurück zum Diagramm.",
+      "nouns": {
+        "meetingRecaps_one": "{{count}} Meeting-Rückblick",
+        "meetingRecaps_other": "{{count}} Meeting-Rückblicke",
+        "meetings_one": "{{count}} Meeting",
+        "meetings_other": "{{count}} Meetings",
+        "documents_one": "{{count}} Dokument",
+        "documents_other": "{{count}} Dokumente",
+        "files_one": "{{count}} Ordnerdatei",
+        "files_other": "{{count}} Ordnerdateien",
+        "instructionItems_one": "{{count}} Anweisung oder Gedächtniseintrag",
+        "instructionItems_other": "{{count}} Anweisungen und Gedächtniseinträge",
+        "items_one": "{{count}} Eintrag",
+        "items_other": "{{count}} Einträge"
+      }
     },
     "meetings": {
       "groupLabel_one": "{{count}} Meeting, vom ältesten zum neuesten. Verwenden Sie die Pfeiltasten nach links und rechts.",

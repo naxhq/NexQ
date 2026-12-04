@@ -27,6 +27,13 @@
   },
   "inspector": {
     "label": "Itens de {{layer}}",
+    "recapsTitle": "Recapitulações de reuniões enviadas com esta pergunta",
+    "recapsLabel": "Recapitulações de reuniões enviadas com esta pergunta",
+    "recapsHelp": "Uma recapitulação é um resumo curto de uma reunião. As 10 reuniões mais recentes sempre enviam uma; uma reunião mais antiga envia uma quando corresponde à sua pergunta. Fixe uma reunião para enviá-la sempre, ou deixe-a fora para este chat não usá-la.",
+    "why": {
+      "newest": "recente",
+      "matches": "corresponde à sua pergunta"
+    },
     "close": "Fechar",
     "open": "Abrir",
     "pin": "Fixar",

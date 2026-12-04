@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContextReport, ItemPref } from "../../lib/types";
@@ -10,6 +10,15 @@ vi.mock("../../lib/ipc", async (orig) => ({
   setChatItemPref: vi.fn().mockResolvedValue(undefined),
   setChatMeetingIncluded: vi.fn().mockResolvedValue(undefined),
   listChatItemPrefs: vi.fn().mockResolvedValue([]),
+  // the 10 newest meetings are the recaps that always go: m1 is the newest, "old" the eleventh
+  listWorkspaceMeetings: vi.fn().mockResolvedValue({
+    meetings: [
+      { id: "m1", title: "Weekly sync", start_time: "2026-03-01T10:00:00Z" },
+      ...Array.from({ length: 9 }, (_, i) => ({ id: `n${i}`, title: `Sync ${i}`, start_time: `2026-02-0${i + 1}T10:00:00Z` })),
+      { id: "old", title: "Old sync", start_time: "2025-01-01T10:00:00Z" },
+    ],
+    total: 11,
+  }),
 }));
 
 import { ContextPanel } from "./ContextPanel";
@@ -26,6 +35,7 @@ const report: ContextReport = {
   estimate: true,
   bars: [
     { id: "meeting:m1", kind: "meeting", ref_id: "m1", layer: "meetings", title: "Weekly sync", tokens: 800, relevance: 0.9, pinned: false, included: true },
+    { id: "meeting:old", kind: "meeting", ref_id: "old", layer: "meetings", title: "Old sync", tokens: 200, relevance: 0.8, pinned: false, included: true },
     { id: "document:d1", kind: "document", ref_id: "d1", layer: "documents", title: "Pricing sheet", tokens: 300, relevance: 0.5, pinned: false, included: true },
   ],
 };
@@ -54,8 +64,15 @@ describe("Context panel help", () => {
 
     await userEvent.setup().click(screen.getByRole("button", { name: /What the next answer will see/ }));
     // Open a layer: one row per item, each with Open, Pin and Leave out.
-    await userEvent.setup().click(screen.getByRole("button", { name: /^Meetings: Weekly sync/ }));
-    expect(screen.getByRole("region", { name: "Meetings items" })).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("button", { name: /^2 meeting recaps/ }));
+    const recaps = screen.getByRole("region", { name: "Meeting recaps sent with this question" });
+    // each recap says why it is sent: one of the 10 newest meetings, or the question matched it; and can be pinned or left out
+    expect(await within(recaps).findByText("matches your question")).toBeInTheDocument();
+    expect(within(recaps).getByText("newest")).toBeInTheDocument();
+    expect(within(recaps).getAllByRole("button", { name: "Pin" })).toHaveLength(2);
+    expect(within(recaps).getAllByRole("button", { name: "Leave out of this chat" })).toHaveLength(2);
+    await userEvent.setup().click(within(recaps).getByRole("button", { name: "About Meeting recaps sent with this question" }));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/10 newest meetings always send one/);
 
     expectHelpOnEveryControl(container, {
       ignore: WAVE,

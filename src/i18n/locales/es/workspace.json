@@ -66,7 +66,8 @@
     "error": "No se pudo estimar el contexto: {{error}}",
     "noticePins": "Los elementos anclados pueden usar un cuarto del presupuesto. Algunos se acortarían o se dejarían fuera.",
     "noticeMemory": "La memoria guardada está limitada a {{tokens}} tokens. Parte de ella se dejaría fuera.",
-    "noticeInstructions": "Las instrucciones del espacio de trabajo son largas; el final se cortaría después de {{tokens}} tokens."
+    "noticeInstructions": "Las instrucciones del espacio de trabajo son largas; el final se cortaría después de {{tokens}} tokens.",
+    "recapsSent": "Recapitulaciones de reuniones enviadas con cada pregunta"
   },
   "help": {
     "clone": "Hace una copia de la configuración de este espacio de trabajo: color, instrucciones, archivos, carpetas y herramientas. Las reuniones, los chats y la memoria se quedan.",

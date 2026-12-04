@@ -27,6 +27,13 @@
   },
   "inspector": {
     "label": "Éléments : {{layer}}",
+    "recapsTitle": "Récapitulatifs de réunions envoyés avec cette question",
+    "recapsLabel": "Récapitulatifs de réunions envoyés avec cette question",
+    "recapsHelp": "Un récapitulatif est un court résumé d'une réunion. Les 10 réunions les plus récentes en envoient toujours un ; une réunion plus ancienne en envoie un quand elle correspond à votre question. Épinglez une réunion pour l'envoyer toujours, ou excluez-la pour que ce chat ne l'utilise pas.",
+    "why": {
+      "newest": "récente",
+      "matches": "correspond à votre question"
+    },
     "close": "Fermer",
     "open": "Ouvrir",
     "pin": "Épingler",

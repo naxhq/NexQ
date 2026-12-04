@@ -255,7 +255,10 @@
       "documents": "Documents",
       "folders": "Folders",
       "conversation": "Conversation",
-      "tools": "Tools"
+      "tools": "Tools",
+      "meetingRecap": "Meeting recap",
+      "recaps": "Meeting recaps",
+      "transcripts": "Meeting transcripts"
     },
     "legend": {
       "none": "none",
@@ -267,8 +270,12 @@
       "groupSearched": "Searched when you ask",
       "groupSentHelp": "Goes to the AI with every question: the instructions, saved memory, pinned items, notes and files small enough to send whole, the conversation so far and, when the workspace does not all fit, recaps of the 10 newest meetings. When everything fits the token budget, all of it is sent whole, transcripts included. All of this counts toward the token budget.",
       "groupSearchedHelp": "When the workspace does not all fit, meeting transcripts, folders and larger notes and files are searched for each question, and only what matches is sent. The dotted boxes show what there is to find; they use none of the token budget until something is found. A tool is used only when the AI needs it.",
-      "recapsSent_one": "{{count}} recap sent",
-      "recapsSent_other": "{{count}} recaps sent",
+      "recapsSize": "{{count}} · {{tokens}}",
+      "recapsUpTo": "up to {{count}}",
+      "recapsTip": "A short summary of each of your 10 newest meetings, and of meetings that match the question, sent with every question.",
+      "recapsHelp": "When the workspace is too big to send whole, each question includes a short recap of your 10 newest meetings and of any meeting that matches the question. The full transcripts are searched instead. To control this, pick meetings with the scope picker next to the model, set Lean, Balanced or Deep, or click Meeting recaps and Pin or Leave out a meeting.",
+      "transcriptsTip": "The full text of your meetings. Searched for each question; only the passages that match are sent.",
+      "transcriptsHelp": "The full transcripts of your meetings are searched for each question, and only the passages that match are sent. Until something matches, they use none of the token budget. The number is how much text is indexed.",
       "poolMeetings_one": "{{count}} meeting",
       "poolMeetings_other": "{{count}} meetings",
       "poolFolders_one": "{{count}} folder",
@@ -278,8 +285,7 @@
     },
     "context": {
       "label": "What the answer saw",
-      "describeGroup_one": "{{layer}}: {{count}} smaller item, {{tokens}} tokens",
-      "describeGroup_other": "{{layer}}: {{count}} smaller items, {{tokens}} tokens",
+      "describeGroup": "{{what}}, {{tokens}} tokens",
       "describeItem": "{{layer}}: {{title}}, {{tokens}} tokens, relevance {{percent}} percent",
       "describeItemPinned": "{{layer}}: {{title}}, {{tokens}} tokens, relevance {{percent}} percent, pinned",
       "summary": "Using {{used}} of {{budget}} tokens",
@@ -311,7 +317,21 @@
       "hintTipPool": "{{layer}}: searched when you ask, {{pool}}",
       "searchedPool": "{{layer}}: searched when you ask, {{pool}}",
       "viewAsListHelp": "Shows every item as a list instead of the graph.",
-      "viewAsGraphHelp": "Goes back to the graph."
+      "viewAsGraphHelp": "Goes back to the graph.",
+      "nouns": {
+        "meetingRecaps_one": "{{count}} meeting recap",
+        "meetingRecaps_other": "{{count}} meeting recaps",
+        "meetings_one": "{{count}} meeting",
+        "meetings_other": "{{count}} meetings",
+        "documents_one": "{{count}} document",
+        "documents_other": "{{count}} documents",
+        "files_one": "{{count}} folder file",
+        "files_other": "{{count}} folder files",
+        "instructionItems_one": "{{count}} instruction or memory item",
+        "instructionItems_other": "{{count}} instruction and memory items",
+        "items_one": "{{count}} item",
+        "items_other": "{{count}} items"
+      }
     },
     "meetings": {
       "groupLabel_one": "{{count}} meeting, oldest to newest. Use the left and right arrow keys.",

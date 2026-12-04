@@ -26,6 +26,13 @@
   },
   "inspector": {
     "label": "Einträge: {{layer}}",
+    "recapsTitle": "Mit dieser Frage gesendete Meeting-Rückblicke",
+    "recapsLabel": "Mit dieser Frage gesendete Meeting-Rückblicke",
+    "recapsHelp": "Ein Rückblick ist eine kurze Zusammenfassung eines Meetings. Die 10 neuesten Meetings senden immer einen; ein älteres Meeting sendet einen, wenn es zu Ihrer Frage passt. Heften Sie ein Meeting an, um es immer zu senden, oder schließen Sie es aus, damit dieser Chat es nicht verwendet.",
+    "why": {
+      "newest": "neuestes",
+      "matches": "passt zu Ihrer Frage"
+    },
     "close": "Schließen",
     "open": "Öffnen",
     "pin": "Anheften",

@@ -56,7 +56,8 @@
     "error": "无法估算上下文：{{error}}",
     "noticePins": "固定的项目最多可占用预算的四分之一。其中一些会被缩短或不发送。",
     "noticeMemory": "已保存的记忆限制为 {{tokens}} 个 Token。其中一部分不会发送。",
-    "noticeInstructions": "工作区指令较长；超过 {{tokens}} 个 Token 的部分会被截断。"
+    "noticeInstructions": "工作区指令较长；超过 {{tokens}} 个 Token 的部分会被截断。",
+    "recapsSent": "每次提问都会发送的会议回顾"
   },
   "help": {
     "clone": "复制此工作区的设置：颜色、指令、文件、文件夹和工具。会议、聊天和记忆不会复制。",

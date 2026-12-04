@@ -267,7 +267,10 @@
       "documents": "Documentos",
       "folders": "Pastas",
       "conversation": "Conversa",
-      "tools": "Ferramentas"
+      "tools": "Ferramentas",
+      "meetingRecap": "Recapitulação da reunião",
+      "recaps": "Recapitulações de reuniões",
+      "transcripts": "Transcrições de reuniões"
     },
     "legend": {
       "none": "nenhum",
@@ -279,9 +282,12 @@
       "groupSearched": "Pesquisado quando você pergunta",
       "groupSentHelp": "Vai para a IA a cada pergunta: as instruções, a memória salva, os itens fixados, as notas e arquivos pequenos o bastante para serem enviados inteiros, a conversa até agora e, quando o espaço de trabalho não cabe todo, recapitulações das 10 reuniões mais recentes. Se tudo cabe no orçamento de tokens, tudo é enviado inteiro, com as transcrições. Tudo isso conta para o orçamento de tokens.",
       "groupSearchedHelp": "Quando o espaço de trabalho não cabe todo, as transcrições das reuniões, as pastas e as notas e arquivos maiores são pesquisados a cada pergunta, e só o que corresponde é enviado. As caixas pontilhadas mostram o que pode ser encontrado; elas não gastam orçamento de tokens até que algo seja encontrado. Uma ferramenta só é usada quando a IA precisa dela.",
-      "recapsSent_one": "{{count}} recapitulação enviada",
-      "recapsSent_many": "{{count}} de recapitulações enviadas",
-      "recapsSent_other": "{{count}} recapitulações enviadas",
+      "recapsSize": "{{count}} · {{tokens}}",
+      "recapsUpTo": "até {{count}}",
+      "recapsTip": "Uma recapitulação curta de cada uma das suas 10 reuniões mais recentes e das reuniões que correspondem à pergunta, enviada a cada pergunta.",
+      "recapsHelp": "Quando o espaço de trabalho é grande demais para ser enviado inteiro, cada pergunta inclui uma recapitulação curta das suas 10 reuniões mais recentes e de qualquer reunião que corresponda à pergunta. As transcrições completas são pesquisadas no lugar. Para controlar isso, escolha reuniões no seletor de reuniões ao lado do modelo, use Enxuta, Equilibrada ou Profunda, ou clique em Recapitulações de reuniões e fixe uma reunião ou deixe-a fora deste chat.",
+      "transcriptsTip": "O texto completo das suas reuniões. É pesquisado a cada pergunta, e só os trechos que correspondem são enviados.",
+      "transcriptsHelp": "As transcrições completas das suas reuniões são pesquisadas a cada pergunta, e só os trechos que correspondem são enviados. Enquanto nada corresponder, elas não usam nada do orçamento de tokens. O número mostra quanto texto está indexado.",
       "poolMeetings_one": "{{count}} reunião",
       "poolMeetings_many": "{{count}} de reuniões",
       "poolMeetings_other": "{{count}} reuniões",
@@ -294,9 +300,7 @@
     },
     "context": {
       "label": "O que a resposta viu",
-      "describeGroup_one": "{{layer}}: {{count}} item menor, {{tokens}} tokens",
-      "describeGroup_many": "{{layer}}: {{count}} itens menores, {{tokens}} tokens",
-      "describeGroup_other": "{{layer}}: {{count}} itens menores, {{tokens}} tokens",
+      "describeGroup": "{{what}}, {{tokens}} tokens",
       "describeItem": "{{layer}}: {{title}}, {{tokens}} tokens, relevância de {{percent}} por cento",
       "describeItemPinned": "{{layer}}: {{title}}, {{tokens}} tokens, relevância de {{percent}} por cento, fixado",
       "summary": "Usando {{used}} de {{budget}} tokens",
@@ -329,7 +333,27 @@
       "hintTipPool": "{{layer}}: pesquisado quando você pergunta, {{pool}}",
       "searchedPool": "{{layer}}: pesquisado quando você pergunta, {{pool}}",
       "viewAsListHelp": "Mostra cada item como lista em vez do gráfico.",
-      "viewAsGraphHelp": "Volta ao gráfico."
+      "viewAsGraphHelp": "Volta ao gráfico.",
+      "nouns": {
+        "meetingRecaps_one": "{{count}} recapitulação de reunião",
+        "meetingRecaps_many": "{{count}} de recapitulações de reuniões",
+        "meetingRecaps_other": "{{count}} recapitulações de reuniões",
+        "meetings_one": "{{count}} reunião",
+        "meetings_many": "{{count}} de reuniões",
+        "meetings_other": "{{count}} reuniões",
+        "documents_one": "{{count}} documento",
+        "documents_many": "{{count}} de documentos",
+        "documents_other": "{{count}} documentos",
+        "files_one": "{{count}} arquivo de pasta",
+        "files_many": "{{count}} de arquivos de pastas",
+        "files_other": "{{count}} arquivos de pastas",
+        "instructionItems_one": "{{count}} instrução ou item de memória",
+        "instructionItems_many": "{{count}} de instruções e itens de memória",
+        "instructionItems_other": "{{count}} instruções e itens de memória",
+        "items_one": "{{count}} item",
+        "items_many": "{{count}} de itens",
+        "items_other": "{{count}} itens"
+      }
     },
     "meetings": {
       "groupLabel_one": "{{count}} reunião, da mais antiga à mais recente. Use as setas para a esquerda e para a direita.",
