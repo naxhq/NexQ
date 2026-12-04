@@ -28,8 +28,10 @@
       "live": "This meeting is being recorded now. Select it to go back to it.",
       "summary": "You have a summary for this meeting. Open it to read, copy or export it.",
       "inPerson": "Recorded in a room with one microphone, not a call on this computer.",
-      "private": "Kept out of AI. Workspace chats and automatic summaries do not use this meeting. Right-click it to allow AI again.",
-      "summarize": "Write the summary of this meeting with your AI model, without opening it. It sends the transcript to that model."
+      "private": "Never sent to AI on its own. If you start something that needs AI, NexQ asks first. Workspace chats and automatic summaries never use this meeting. Right-click it to allow AI again.",
+      "summarize": "Write the summary of this meeting with your AI model, without opening it. It sends the transcript to that model.",
+      "keepOutOfAi": "Keep this meeting out of AI. It is then never sent to AI on its own, and NexQ asks first if you start something that needs AI.",
+      "allowAi": "Let AI use this meeting again: in workspace chats, summaries and other AI apps."
     },
     "summarize": "Summarize"
   },

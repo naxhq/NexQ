@@ -301,7 +301,6 @@ button.ln-time:focus-visible { box-shadow: 0 0 0 2px hsl(var(--primary)); }
 button.lb-chip { cursor: pointer; }
 button.lb-chip:hover { color: hsl(var(--foreground)); background: hsl(var(--ui-field-hover)); }
 .lb-chip:focus-visible { box-shadow: 0 0 0 2px hsl(var(--primary)); }
-.lb-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lb-earlier { margin: 0.5rem 0.75rem 0.75rem; font-size: 0.78125rem; color: hsl(var(--muted-foreground)); }
 .lb-earlier summary { cursor: pointer; font-weight: 500; outline: none; border-radius: 0.25rem; }
 .lb-earlier summary:focus-visible { box-shadow: 0 0 0 2px hsl(var(--primary)); }

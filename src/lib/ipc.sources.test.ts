@@ -78,6 +78,9 @@ describe("personal sources ipc", () => {
       requestId: "r",
       sources: { library: true, tools: true },
     });
+    // the person said yes to a meeting kept out of AI: the flag goes along, and only then
+    await askMeeting("m", "q", "r", undefined, true);
+    expect(invoke).toHaveBeenLastCalledWith("ask_meeting", { meetingId: "m", question: "q", requestId: "r", confirmPrivate: true });
   });
 
   it("uses the command names the backend registers", async () => {

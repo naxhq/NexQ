@@ -47,9 +47,9 @@ describe("the Keep out of AI switch", () => {
     expect(sw).not.toHaveAttribute("title");
     for (let i = 0; i < 14 && document.activeElement !== sw; i++) await userEvent.tab();
     expect(sw).toHaveFocus();
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("Never send this meeting to any AI");
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Never sent to AI on its own. If you start something that needs AI, NexQ asks first.");
     await userEvent.click(screen.getByRole("button", { name: "About Keep out of AI" }));
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(/never sent to any AI: not in chats, automatic summaries, memory suggestions or other AI apps/);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/Never sent to AI on its own\. If you start something that needs AI, NexQ asks first\. That covers asking about the meeting.*Workspace chats, automatic summaries, memory suggestions and other AI apps never use it/);
   });
 
   it("turns it on in the backend, shows it on, and turns it off again", async () => {

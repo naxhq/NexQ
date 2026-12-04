@@ -43,10 +43,12 @@ export function startHint(remembered: { audioMode: string; scenario: string } | 
 function StartButton({ starting, onStart, small }: { starting: boolean; onStart: () => void; small?: boolean }) {
   const t = useT("workspace");
   return (
-    <Button variant="primary" size={small ? "md" : "lg"} onClick={onStart} disabled={starting} aria-busy={starting}>
-      {starting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Play className="h-4 w-4" fill="currentColor" aria-hidden="true" />}
-      {starting ? t("header.starting") : t("header.start")}
-    </Button>
+    <Tooltip content={t("help.startMeeting", { shortcut: formatShortcut("CmdOrCtrl+M") })}>
+      <Button variant="primary" size={small ? "md" : "lg"} onClick={onStart} disabled={starting} aria-busy={starting}>
+        {starting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Play className="h-4 w-4" fill="currentColor" aria-hidden="true" />}
+        {starting ? t("header.starting") : t("header.start")}
+      </Button>
+    </Tooltip>
   );
 }
 

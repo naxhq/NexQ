@@ -14,12 +14,28 @@
       "confirm": "Gerar resumo de novo",
       "cancel": "Agora não"
     },
-    "privateNoAsk": "Esta reunião está fora da IA. Desative “Manter fora da IA” para fazer perguntas sobre ela.",
     "privateAsk": {
-      "title": "Enviar esta reunião privada à IA?",
-      "body": "Esta reunião está fora da IA. Se continuar, o texto dela será enviado, só desta vez, ao modelo de IA escolhido. A reunião continua privada.",
-      "confirm": "Enviar só desta vez",
-      "cancel": "Cancelar"
+      "cancel": "Cancelar",
+      "ai": {
+        "title": "Enviar esta reunião privada à IA?",
+        "body": "Esta reunião está fora da IA. Se continuar, o texto dela será enviado a {{service}}, só desta vez. A reunião continua privada.",
+        "confirm": "Enviar só desta vez"
+      },
+      "translate": {
+        "title": "Traduzir esta reunião privada?",
+        "body": "Esta reunião está fora da IA. Se continuar, o texto dela será enviado a {{service}} para ser traduzido. A reunião continua privada.",
+        "confirm": "Traduzir"
+      },
+      "speech": {
+        "title": "Enviar esta gravação privada a um serviço na nuvem?",
+        "body": "Esta reunião está fora da IA. Se continuar, a gravação dela será enviada a {{service}} para virar texto. A reunião continua privada.",
+        "confirm": "Enviar e transcrever"
+      },
+      "export": {
+        "title": "Salvar esta reunião privada onde a IA pode ler?",
+        "body": "Esta reunião está fora da IA, mas você vai salvá-la na pasta da biblioteca “{{service}}”, que seus chats de IA leem. Tudo o que estiver no arquivo pode ser enviado a um modelo de IA.",
+        "confirm": "Salvar aqui"
+      }
     }
   },
   "units": {
@@ -48,9 +64,9 @@
       "latency": "Latência"
     },
     "aiPrivate": "Manter fora da IA",
-    "aiPrivateTip": "Nunca enviar esta reunião a nenhuma IA",
-    "aiPrivateOnTip": "Fora da IA. Clique para a IA poder usar esta reunião de novo.",
-    "aiPrivateHelp": "Quando ativado, a transcrição, o resumo e o extrato desta reunião nunca são enviados a nenhuma IA: nem em chats, resumos automáticos, sugestões de memória ou outros aplicativos de IA. Você ainda pode pesquisá-la neste PC. O resumo dela não é escrito sozinho; a aba Resumo pergunta antes.",
+    "aiPrivateTip": "Nunca é enviada à IA por conta própria. Se você iniciar algo que precise de IA, o NexQ pergunta antes.",
+    "aiPrivateOnTip": "Fora da IA. Nunca é enviada à IA por conta própria. Se você iniciar algo que precise de IA, o NexQ pergunta antes. Clique para a IA poder usar esta reunião de novo.",
+    "aiPrivateHelp": "Nunca é enviada à IA por conta própria. Se você iniciar algo que precise de IA, o NexQ pergunta antes. Isso inclui perguntar sobre a reunião, o resumo, as tarefas e as sugestões de marcadores, e traduzi-la ou transcrever a gravação com um serviço na nuvem. Os chats do espaço de trabalho, os resumos automáticos, as sugestões de memória e outros aplicativos de IA nunca a usam. Você ainda pode pesquisá-la neste PC.",
     "aiPrivateFailed": "Não foi possível alterar “Manter fora da IA”. Tente de novo."
   },
   "tabs": {

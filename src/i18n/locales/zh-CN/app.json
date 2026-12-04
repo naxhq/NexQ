@@ -313,7 +313,8 @@
   },
   "export": {
     "done": "导出成功",
-    "failed": "导出失败：请检查磁盘空间"
+    "failed": "导出失败：请检查磁盘空间",
+    "privateSkipped": "此会议不让 AI 使用，而你的 AI 聊天会读取这个文件夹。请选择另一个导出文件夹。"
   },
   "selection": {
     "stillTranscribing": "这些行仍在转录中，请稍后重试。",

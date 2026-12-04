@@ -169,6 +169,9 @@ pub struct StartRetranscribeRequest {
     pub you_model: Option<String>,
     pub them_provider: String,
     pub them_model: Option<String>,
+    /// The window asked the person first: this meeting is kept out of AI and its recording goes to a cloud speech service.
+    #[serde(default)]
+    pub confirm_private: Option<bool>,
 }
 
 /// The provider a retranscribe job is queued under. The queue holds one, and it decides whether
@@ -207,6 +210,11 @@ pub async fn start_retranscribe(request: StartRetranscribeRequest, state: State<
     };
     let you = check(&request.you_provider, &request.you_model)?;
     let them = check(&request.them_provider, &request.them_model)?;
+    // A recording that goes to a cloud service leaves this PC: for a meeting kept out of AI only after the person said yes.
+    let uploads = |choice: &ProviderChoice| listed.iter().any(|o| o.id == choice.id && (choice.model.is_none() || o.model == choice.model) && o.uploads);
+    if (uploads(&you) || uploads(&them)) && crate::ai_privacy::state_refuses_unconfirmed(&state, request.confirm_private == Some(true), &request.meeting_id) {
+        return Err(crate::ai_privacy::NEEDS_OK.to_string());
+    }
     let runner = runner::global().ok_or_else(|| "NexQ can not transcribe recordings right now: its meetings file is not open.".to_string())?;
     let params = RetranscribeParams { meeting_id: request.meeting_id.clone(), title, language: request.language.clone(), you: you.clone(), them: them.clone() };
     let value = serde_json::to_value(&params).map_err(|e| e.to_string())?;

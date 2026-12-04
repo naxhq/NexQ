@@ -323,7 +323,8 @@
   },
   "export": {
     "done": "Exportation réussie",
-    "failed": "Échec de l'exportation : vérifiez l'espace disque"
+    "failed": "Échec de l'exportation : vérifiez l'espace disque",
+    "privateSkipped": "Cette réunion est tenue à l'écart de l'IA, et vos conversations avec l'IA lisent ce dossier. Choisissez un autre dossier d'export."
   },
   "selection": {
     "stillTranscribing": "Ces lignes sont encore en cours de transcription. Réessayez dans un instant.",

@@ -323,7 +323,8 @@
   },
   "export": {
     "done": "Exportado correctamente",
-    "failed": "Error al exportar: comprueba el espacio en disco"
+    "failed": "Error al exportar: comprueba el espacio en disco",
+    "privateSkipped": "Esta reunión está fuera de la IA y tus chats de IA leen esta carpeta. Elige otra carpeta de exportación."
   },
   "selection": {
     "stillTranscribing": "Esas líneas aún se están transcribiendo. Inténtalo de nuevo en un momento.",

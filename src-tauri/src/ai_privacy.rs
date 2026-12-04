@@ -42,6 +42,21 @@ pub fn state_refuses_unattended_summary(state: &crate::state::AppState, unattend
     unattended && state_is_private(state, meeting_id)
 }
 
+/// What a command says when something started on its own (not by the person) would send a private meeting out.
+pub const NEEDS_OK: &str = "This meeting is kept out of AI, so NexQ did not send it. NexQ sends it to an AI or cloud service only after you say yes in its own window.";
+
+/// An action the person starts that sends a private meeting to an AI or a cloud service (a question about
+/// the meeting, a translation or a transcript made again with a cloud provider). The window asks first and
+/// passes `confirmed`; a call without it (a background path) is refused. Not private: never refused.
+pub fn refuses_unconfirmed(conn: &Connection, confirmed: bool, meeting_id: &str) -> bool {
+    !confirmed && is_private(conn, meeting_id)
+}
+
+/// [`refuses_unconfirmed`] for a command that holds only the app state.
+pub fn state_refuses_unconfirmed(state: &crate::state::AppState, confirmed: bool, meeting_id: &str) -> bool {
+    !confirmed && state_is_private(state, meeting_id)
+}
+
 /// What a command says when it refuses to give a private meeting to an AI.
 pub const REFUSAL: &str = "This meeting is kept out of AI. Turn off \"Keep out of AI\" for the meeting first.";
 
@@ -127,6 +142,20 @@ mod tests {
         migrate(&conn).unwrap();
         conn.execute("INSERT INTO meetings (id, title) VALUES ('a', 'A')", []).unwrap();
         assert!(!is_private(&conn, "a"), "added meetings start out not private");
+    }
+
+    #[test]
+    fn an_action_that_sends_a_private_meeting_out_needs_the_ok_of_the_person() {
+        let conn = memory_db();
+        meeting(&conn, "open");
+        meeting(&conn, "secret");
+        set_private(&conn, "secret", true).unwrap();
+        assert!(refuses_unconfirmed(&conn, false, "secret"), "a background call is refused");
+        assert!(!refuses_unconfirmed(&conn, true, "secret"), "the window asked and the person said yes");
+        assert!(!refuses_unconfirmed(&conn, false, "open"), "a meeting that is not private never needs it");
+        assert!(!refuses_unconfirmed(&conn, false, "ghost"));
+        set_private(&conn, "secret", false).unwrap();
+        assert!(!refuses_unconfirmed(&conn, false, "secret"));
     }
 
     #[test]

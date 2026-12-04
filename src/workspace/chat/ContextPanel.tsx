@@ -341,7 +341,7 @@ function Inspector({
         {summaries &&
           (privateMeetings ?? []).map((m) => (
             <li key={`private:${m.id}`} data-private-meeting={m.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 py-1.5">
-              <Lock className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <Lock className="h-3 w-3 shrink-0 text-warning" aria-hidden="true" />
               <TruncatedText text={displayTitle(m.title, m.id)} className="ui-body min-w-0 flex-1 text-foreground" />
               <span className="ui-meta inline-flex items-center gap-1 text-muted-foreground">
                 {t("inspector.keptOutOfAi")}

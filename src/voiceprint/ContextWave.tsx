@@ -317,7 +317,7 @@ function PrivateLine({ meetings }: { meetings?: PrivateMeeting[] }) {
   const names = meetings.map((m) => m.title).join(", ");
   return (
     <p data-private-meetings className="ui-meta mt-1.5 flex min-w-0 items-center gap-1.5 text-muted-foreground">
-      <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
+      <Lock className="h-3 w-3 shrink-0 text-warning" aria-hidden="true" />
       <TruncatedText text={t("voiceprint.context.privateLine", { count: meetings.length })} tip={names} className="min-w-0 rounded-sm" />
       <HelpTip label={t("voiceprint.context.privateLabel")} body={t("voiceprint.context.privateHelp")} />
     </p>

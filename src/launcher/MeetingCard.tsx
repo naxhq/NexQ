@@ -230,6 +230,7 @@ export function MeetingCard({
             {
               id: "private",
               label: isPrivate ? t("card.allowAi") : t("card.keepOutOfAi"),
+              help: isPrivate ? t("card.help.allowAi") : t("card.help.keepOutOfAi"),
               onSelect: () => void onSetPrivate(meeting.id, !isPrivate),
             } satisfies MenuItemSpec,
           ]

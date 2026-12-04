@@ -13,6 +13,8 @@ import { useSummaryGeneration } from "../../hooks/useSummaryGeneration";
 import { useSummaryStatus, useSummaryStatusStore } from "../../stores/summaryStatusStore";
 import { cancelBackgroundSummary } from "../../lib/autoSummary";
 import { useMeetingAiPrivate } from "../../lib/meetingPrivacy";
+import { aiSend, translationSend, type PrivateSend } from "../../lib/privateSend";
+import { usePrivateExportStore } from "../../stores/privateExportStore";
 import { useTranscriptEditing } from "../../hooks/useTranscriptEditing";
 import { useActionItemsExtraction } from "../../hooks/useActionItemsExtraction";
 import { useBookmarkSuggestions } from "../../hooks/useBookmarkSuggestions";
@@ -330,16 +332,21 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
     setMeeting((prev) => (prev ? { ...prev, summary } : prev));
     editing.refreshStatus();
   });
-  // A meeting kept out of AI is never sent to a model on its own: each button asks first.
+  // A meeting kept out of AI is never sent to a model or a cloud service on its own: each button asks first,
+  // naming where it goes. `send` null: what the button does stays on this PC, so nothing is asked.
   const aiPrivate = useMeetingAiPrivate(meeting);
-  const [askPrivate, setAskPrivate] = useState<(() => void) | null>(null);
+  const [askPrivate, setAskPrivate] = useState<{ run: () => void; send: PrivateSend } | null>(null);
   const askFirst = useCallback(
-    (run: () => void) => {
-      if (aiPrivate) setAskPrivate(() => run);
+    (run: () => void, send: PrivateSend | null = aiSend(llmProvider)) => {
+      if (aiPrivate && send) setAskPrivate({ run, send });
       else run();
     },
-    [aiPrivate],
+    [aiPrivate, llmProvider],
   );
+  const translationProvider = useTranslationStore((s) => s.provider);
+  // A private meeting saved into a library folder the AI chats read (asked by the export code).
+  const exportAsk = usePrivateExportStore((s) => s.pending);
+  const answerExport = usePrivateExportStore((s) => s.answer);
   const actionExtraction = useActionItemsExtraction(meeting, (items) => {
     setMeeting((prev) => (prev ? { ...prev, action_items: items } : prev));
   });
@@ -376,6 +383,11 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
     enabled: showAsk,
     trackSession: showAsk && isCliAgent(llmProvider),
   });
+  // Asking about a meeting kept out of AI asks first; the backend answers only with the person's yes.
+  const guardedChat = useMemo(
+    () => ({ ...meetingChat, ask: async (question: string) => askFirst(() => void meetingChat.ask(question, aiPrivate ? { confirmPrivate: true } : undefined)) }),
+    [meetingChat, askFirst, aiPrivate],
+  );
   const chatExchanges = useMemo(() => answeredExchanges(meetingChat.items), [meetingChat.items]);
   const otherAiBusy =
     summaryGeneration.isGenerating || actionExtraction.isExtracting || bookmarkSuggestions.isSuggesting;
@@ -407,12 +419,15 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
     return () => document.removeEventListener("keydown", handler);
   }, [activeTab, summaryGeneration, guardedSummary, meeting]);
 
+  // Where this view's translation sends the text, or null when it stays on this PC (a private meeting asks first otherwise).
+  const translateSend = useMemo(() => translationSend(translationProvider, llmProvider), [translationProvider, llmProvider]);
+
   // On-demand translate a single segment
-  const handleTranslateSegment = useCallback(async (segmentId: string, text: string) => {
+  const translateSegmentNow = useCallback(async (segmentId: string, text: string) => {
     if (!meetingId || !currentTargetLang) return;
     setTranslatingSegments((prev) => new Set(prev).add(segmentId));
     try {
-      await translateSegments([segmentId], [text], meetingId, currentTargetLang);
+      await translateSegments([segmentId], [text], meetingId, currentTargetLang, undefined, aiPrivate && translateSend !== null);
     } catch (err) {
       console.error("[MeetingDetails] Translate segment failed:", err);
       setTranslatingSegments((prev) => {
@@ -421,7 +436,11 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
         return next;
       });
     }
-  }, [meetingId, currentTargetLang]);
+  }, [meetingId, currentTargetLang, aiPrivate, translateSend]);
+
+  const handleTranslateSegment = useCallback(async (segmentId: string, text: string) => {
+    askFirst(() => void translateSegmentNow(segmentId, text), translateSend);
+  }, [askFirst, translateSegmentNow, translateSend]);
 
   // Retranslate a single mismatched segment
   const handleRetranslateSegment = useCallback(async (segmentId: string, text: string) => {
@@ -429,7 +448,7 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
   }, [handleTranslateSegment]);
 
   // Retranslate all mismatched segments
-  const handleRetranslateAll = useCallback(async () => {
+  const retranslateAllNow = useCallback(async () => {
     if (!meeting || !currentTargetLang) return;
     const mismatched = meeting.transcript
       .filter((s) => s.id && translations.has(s.id) && translations.get(s.id)!.target_lang !== currentTargetLang)
@@ -445,13 +464,19 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
         mismatched.map((s) => s.text),
         meeting.id,
         currentTargetLang,
+        undefined,
+        aiPrivate && translateSend !== null,
       );
     } catch (err) {
       console.error("[MeetingDetails] Retranslate all failed:", err);
     } finally {
       setRetranslating(false);
     }
-  }, [meeting, translations, currentTargetLang]);
+  }, [meeting, translations, currentTargetLang, aiPrivate, translateSend]);
+
+  const handleRetranslateAll = useCallback(async () => {
+    askFirst(() => void retranslateAllNow(), translateSend);
+  }, [askFirst, retranslateAllNow, translateSend]);
 
   // Translation toolbar stats — use merged segments to match what the user sees
   const mergedSegments = useMemo(
@@ -582,7 +607,7 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
         onSuggestBookmarks={() => {
           setActiveTab("bookmarks");
           if (!bookmarkSuggestions.isSuggesting) {
-            bookmarkSuggestions.suggest();
+            askFirst(() => bookmarkSuggestions.suggest());
           }
         }}
         isSummaryGenerating={summaryGeneration.isGenerating}
@@ -660,16 +685,10 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
         )}
         {activeTab === "ask" && showAsk && (
           <AskMeetingTab
-            chat={meetingChat}
+            chat={guardedChat}
             meetingId={meetingId}
             otherTaskRunning={otherAiBusy}
-            unavailableReason={
-              aiPrivate
-                ? t("container.privateNoAsk")
-                : meeting.transcript.length === 0 && !meeting.summary
-                  ? t("container.noTranscriptToAsk")
-                  : null
-            }
+            unavailableReason={meeting.transcript.length === 0 && !meeting.summary ? t("container.noTranscriptToAsk") : null}
           />
         )}
         {activeTab === "ai" && (
@@ -744,6 +763,7 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
         meetingId={meetingId}
         info={retranscribeInfo}
         onStarted={refreshVersions}
+        aiPrivate={aiPrivate}
       />
       <ConfirmDialog
         open={offerSummary !== null && !!meeting.summary}
@@ -760,16 +780,25 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
       />
       <ConfirmDialog
         open={askPrivate !== null}
-        title={t("container.privateAsk.title")}
-        body={t("container.privateAsk.body")}
-        confirmLabel={t("container.privateAsk.confirm")}
+        title={askPrivate ? t(`container.privateAsk.${askPrivate.send.kind}.title`) : ""}
+        body={askPrivate ? t(`container.privateAsk.${askPrivate.send.kind}.body`, { service: askPrivate.send.service }) : undefined}
+        confirmLabel={askPrivate ? t(`container.privateAsk.${askPrivate.send.kind}.confirm`) : ""}
         cancelLabel={t("container.privateAsk.cancel")}
         onConfirm={() => {
-          const run = askPrivate;
+          const run = askPrivate?.run;
           setAskPrivate(null);
           run?.();
         }}
         onCancel={() => setAskPrivate(null)}
+      />
+      <ConfirmDialog
+        open={exportAsk !== null}
+        title={t("container.privateAsk.export.title")}
+        body={exportAsk ? t("container.privateAsk.export.body", { service: exportAsk.folder }) : undefined}
+        confirmLabel={t("container.privateAsk.export.confirm")}
+        cancelLabel={t("container.privateAsk.cancel")}
+        onConfirm={() => answerExport(true)}
+        onCancel={() => answerExport(false)}
       />
 
       {/* Audio Player — sticky bottom bar */}

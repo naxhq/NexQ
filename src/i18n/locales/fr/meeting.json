@@ -14,12 +14,28 @@
       "confirm": "Régénérer le résumé",
       "cancel": "Pas maintenant"
     },
-    "privateNoAsk": "Cette réunion est tenue à l'écart de l'IA. Désactivez « Tenir à l'écart de l'IA » pour lui poser des questions.",
     "privateAsk": {
-      "title": "Envoyer cette réunion privée à l'IA ?",
-      "body": "Cette réunion est tenue à l'écart de l'IA. Si vous continuez, son texte sera envoyé une seule fois au modèle d'IA choisi. La réunion reste privée.",
-      "confirm": "Envoyer cette fois",
-      "cancel": "Annuler"
+      "cancel": "Annuler",
+      "ai": {
+        "title": "Envoyer cette réunion privée à l'IA ?",
+        "body": "Cette réunion est tenue à l'écart de l'IA. Si vous continuez, son texte sera envoyé une seule fois à {{service}}. La réunion reste privée.",
+        "confirm": "Envoyer cette fois"
+      },
+      "translate": {
+        "title": "Traduire cette réunion privée ?",
+        "body": "Cette réunion est tenue à l'écart de l'IA. Si vous continuez, son texte sera envoyé à {{service}} pour être traduit. La réunion reste privée.",
+        "confirm": "Traduire"
+      },
+      "speech": {
+        "title": "Envoyer cet enregistrement privé à un service cloud ?",
+        "body": "Cette réunion est tenue à l'écart de l'IA. Si vous continuez, son enregistrement sera envoyé à {{service}} pour être converti en texte. La réunion reste privée.",
+        "confirm": "Envoyer et transcrire"
+      },
+      "export": {
+        "title": "Enregistrer cette réunion privée là où l'IA peut la lire ?",
+        "body": "Cette réunion est tenue à l'écart de l'IA, mais vous l'enregistrez dans le dossier de bibliothèque « {{service}} », que lisent vos conversations avec l'IA. Tout ce que contient le fichier peut être envoyé à un modèle d'IA.",
+        "confirm": "Enregistrer ici"
+      }
     }
   },
   "units": {
@@ -48,9 +64,9 @@
       "latency": "Latence"
     },
     "aiPrivate": "Tenir à l'écart de l'IA",
-    "aiPrivateTip": "Ne jamais envoyer cette réunion à une IA",
-    "aiPrivateOnTip": "Tenue à l'écart de l'IA. Cliquez pour que l'IA puisse de nouveau utiliser cette réunion.",
-    "aiPrivateHelp": "Quand c'est activé, la transcription, le résumé et l'extrait de cette réunion ne sont jamais envoyés à une IA : ni dans les chats, les résumés automatiques, les suggestions de mémoire ni les autres applications d'IA. Vous pouvez toujours la rechercher sur ce PC. Son résumé n'est pas rédigé automatiquement ; l'onglet Résumé demande d'abord.",
+    "aiPrivateTip": "Jamais envoyée à l'IA d'elle-même. Si vous lancez une action qui a besoin de l'IA, NexQ demande d'abord.",
+    "aiPrivateOnTip": "Tenue à l'écart de l'IA. Jamais envoyée à l'IA d'elle-même. Si vous lancez une action qui a besoin de l'IA, NexQ demande d'abord. Cliquez pour que l'IA puisse de nouveau utiliser cette réunion.",
+    "aiPrivateHelp": "Jamais envoyée à l'IA d'elle-même. Si vous lancez une action qui a besoin de l'IA, NexQ demande d'abord. Cela couvre les questions sur la réunion, son résumé, ses actions et les suggestions de signets, ainsi que sa traduction ou la transcription de son enregistrement avec un service cloud. Les conversations de l'espace de travail, les résumés automatiques, les suggestions de mémoire et les autres applications d'IA ne l'utilisent jamais. Vous pouvez toujours la rechercher sur ce PC.",
     "aiPrivateFailed": "Impossible de modifier « Tenir à l'écart de l'IA ». Réessayez."
   },
   "tabs": {

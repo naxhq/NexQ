@@ -318,7 +318,8 @@
   },
   "export": {
     "done": "Exported successfully",
-    "failed": "Export failed: check disk space"
+    "failed": "Export failed: check disk space",
+    "privateSkipped": "This meeting is kept out of AI, and your AI chats read this folder. Choose another export folder."
   },
   "selection": {
     "stillTranscribing": "Those lines are still being transcribed. Try again in a moment.",

@@ -83,7 +83,8 @@
     "addRecording": "Ajouter un enregistrement : transforme un fichier audio ou vidéo en réunion que vous pouvez lire et interroger.",
     "filterMeetings": "Filtrer les réunions : toutes, favorites, avec résumé, en ligne ou en présentiel. Supprimer toutes les réunions se trouve aussi dans ce menu.",
     "chip": "Indique dans quel espace de travail cette réunion est classée. Ouvrez-le pour déplacer la réunion ou laisser les réponses utiliser aussi d'autres espaces de travail.",
-    "moveMeeting": "Déplacer vers un espace de travail : classe cette réunion dans un autre espace de travail, pour que ses réponses utilisent les fichiers et les instructions de cet espace."
+    "moveMeeting": "Déplacer vers un espace de travail : classe cette réunion dans un autre espace de travail, pour que ses réponses utilisent les fichiers et les instructions de cet espace.",
+    "startMeeting": "Démarrer la réunion : ouvre une réunion dans cet espace de travail avec le mode audio et le scénario utilisés la dernière fois. Raccourci : {{shortcut}}."
   },
   "dbProblem": {
     "kind": {

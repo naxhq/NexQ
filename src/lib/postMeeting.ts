@@ -310,6 +310,13 @@ export async function realPostMeetingDeps(): Promise<PostMeetingDeps> {
     saveSummary: (id, summary) => ipc.updateMeetingSummary(id, summary),
     suggestTitle: (id, kind, text, currentTitle) => ipc.suggestMeetingTitle(id, kind, text, currentTitle),
     exportMeeting: async (meeting, config) => {
+      // A meeting kept out of AI is not filed on its own into a library folder the AI chats read.
+      const { meetingAiPrivateNow } = await import("./meetingPrivacy");
+      const { libraryFolderOf } = await import("./privateSend");
+      const { useSourcesStore } = await import("../stores/sourcesStore");
+      if (meetingAiPrivateNow(meeting) && libraryFolderOf(config.folder, useSourcesStore.getState().config.notes_folders)) {
+        throw new Error(i18n.t("app:export.privateSkipped"));
+      }
       const failures: unknown[] = [];
       const written = await autoExportMeeting(meeting, config, (_format, err) => failures.push(err));
       // One notice for the whole export, with the first reason.

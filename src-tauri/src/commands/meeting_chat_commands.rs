@@ -163,13 +163,15 @@ pub async fn list_meeting_chat(
 /// With the Claude CLI it goes to the meeting's Deep session (restart,
 /// overflow and fallback handled like every session request); with any other
 /// provider the prompt carries the whole transcript. An answered question is
-/// saved with the meeting.
+/// saved with the meeting. A meeting kept out of AI is answered only with `confirm_private`:
+/// the window asked the person first and they said yes (a call without it is refused).
 #[command]
 pub async fn ask_meeting(
     meeting_id: String,
     question: String,
     request_id: String,
     sources: Option<SourceToggles>,
+    confirm_private: Option<bool>,
     app_handle: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
@@ -177,8 +179,8 @@ pub async fn ask_meeting(
     if question.is_empty() {
         return Err("Type a question first".to_string());
     }
-    if crate::ai_privacy::state_is_private(&state, &meeting_id) {
-        return Err(crate::ai_privacy::REFUSAL.to_string());
+    if crate::ai_privacy::state_refuses_unconfirmed(&state, confirm_private == Some(true), &meeting_id) {
+        return Err(crate::ai_privacy::NEEDS_OK.to_string());
     }
     let asked_at = now_ms();
 
