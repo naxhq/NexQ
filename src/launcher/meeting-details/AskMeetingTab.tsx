@@ -74,7 +74,8 @@ export function AskMeetingTab({ chat, meetingId = null, unavailableReason = null
       if (!question || blocked || isAsking) return;
       pinnedRef.current = true;
       setDraft("");
-      void ask(question);
+      // A meeting kept out of AI asks first: on a no the question is back in the box, unless something new is typed.
+      void ask(question, { onDeclined: () => setDraft((now) => now || question) });
     },
     [ask, blocked, isAsking],
   );

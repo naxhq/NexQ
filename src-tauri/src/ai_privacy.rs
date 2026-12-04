@@ -107,6 +107,24 @@ pub fn set_private(conn: &Connection, meeting_id: &str, private: bool) -> Result
     Ok(())
 }
 
+/// An app state with a real (temporary) meetings file holding the meetings "open" and "secret" (kept out of AI),
+/// for the tests of the commands that must refuse "secret" without the person's yes.
+#[cfg(test)]
+pub(crate) fn test_state_with_meetings() -> crate::state::AppState {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::{Arc, Mutex};
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let dir = std::env::temp_dir().join(format!("nexq-ai-privacy-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
+    let db = crate::db::DatabaseManager::new(dir).expect("a temporary meetings file");
+    for id in ["open", "secret"] {
+        db.connection().execute("INSERT INTO meetings (id, title, start_time) VALUES (?1, ?1, '2026-01-01T10:00:00Z')", params![id]).unwrap();
+    }
+    set_private(db.connection(), "secret", true).unwrap();
+    let mut state = crate::state::AppState::new();
+    state.database = Some(Arc::new(Mutex::new(db)));
+    state
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -156,6 +174,15 @@ mod tests {
         assert!(!refuses_unconfirmed(&conn, false, "ghost"));
         set_private(&conn, "secret", false).unwrap();
         assert!(!refuses_unconfirmed(&conn, false, "secret"));
+    }
+
+    #[test]
+    fn the_state_checks_that_ask_meeting_and_the_others_use_follow_the_same_rule() {
+        let state = test_state_with_meetings();
+        assert!(state_refuses_unconfirmed(&state, false, "secret"));
+        assert!(!state_refuses_unconfirmed(&state, true, "secret"));
+        assert!(!state_refuses_unconfirmed(&state, false, "open"));
+        assert!(!state_refuses_unconfirmed(&crate::state::AppState::new(), false, "secret"), "no meetings file: nothing is private");
     }
 
     #[test]

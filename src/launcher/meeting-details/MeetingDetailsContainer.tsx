@@ -18,7 +18,7 @@ import { usePrivateExportStore } from "../../stores/privateExportStore";
 import { useTranscriptEditing } from "../../hooks/useTranscriptEditing";
 import { useActionItemsExtraction } from "../../hooks/useActionItemsExtraction";
 import { useBookmarkSuggestions } from "../../hooks/useBookmarkSuggestions";
-import { useMeetingChat, answeredExchanges } from "../../hooks/useMeetingChat";
+import { useMeetingChat, answeredExchanges, type AskOptions } from "../../hooks/useMeetingChat";
 import { useMeetingExternalUpdates } from "../../hooks/useMeetingExternalUpdates";
 import { useAudioKeyboardShortcuts } from "../../hooks/useAudioKeyboardShortcuts";
 import { exportMeetingAsMarkdown } from "../../lib/export";
@@ -335,10 +335,10 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
   // A meeting kept out of AI is never sent to a model or a cloud service on its own: each button asks first,
   // naming where it goes. `send` null: what the button does stays on this PC, so nothing is asked.
   const aiPrivate = useMeetingAiPrivate(meeting);
-  const [askPrivate, setAskPrivate] = useState<{ run: () => void; send: PrivateSend } | null>(null);
+  const [askPrivate, setAskPrivate] = useState<{ run: () => void; send: PrivateSend; declined?: () => void } | null>(null);
   const askFirst = useCallback(
-    (run: () => void, send: PrivateSend | null = aiSend(llmProvider)) => {
-      if (aiPrivate && send) setAskPrivate({ run, send });
+    (run: () => void, send: PrivateSend | null = aiSend(llmProvider), declined?: () => void) => {
+      if (aiPrivate && send) setAskPrivate({ run, send, declined });
       else run();
     },
     [aiPrivate, llmProvider],
@@ -385,7 +385,11 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
   });
   // Asking about a meeting kept out of AI asks first; the backend answers only with the person's yes.
   const guardedChat = useMemo(
-    () => ({ ...meetingChat, ask: async (question: string) => askFirst(() => void meetingChat.ask(question, aiPrivate ? { confirmPrivate: true } : undefined)) }),
+    () => ({
+      ...meetingChat,
+      ask: async (question: string, opts?: AskOptions) =>
+        askFirst(() => void meetingChat.ask(question, aiPrivate ? { confirmPrivate: true } : undefined), undefined, opts?.onDeclined),
+    }),
     [meetingChat, askFirst, aiPrivate],
   );
   const chatExchanges = useMemo(() => answeredExchanges(meetingChat.items), [meetingChat.items]);
@@ -789,7 +793,10 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
           setAskPrivate(null);
           run?.();
         }}
-        onCancel={() => setAskPrivate(null)}
+        onCancel={() => {
+          askPrivate?.declined?.();
+          setAskPrivate(null);
+        }}
       />
       <ConfirmDialog
         open={exportAsk !== null}

@@ -188,7 +188,7 @@ export function MeetingHeader({
 
         {/* Where it is filed, and what to remember from it */}
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
-          <SuggestFromMeeting meetingId={meeting.id} workspaceId={home} />
+          <SuggestFromMeeting meetingId={meeting.id} workspaceId={home} aiPrivate={aiPrivate} />
           <Tooltip content={keepTooltip()}>
             <button
               type="button"

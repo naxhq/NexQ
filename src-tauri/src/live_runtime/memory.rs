@@ -136,16 +136,34 @@ impl LiveRuntimes {
     pub async fn suggest_memory(&self, workspace_id: &str, meeting_id: &str) -> Result<Vec<MemoryItem>, String> {
         suggest(self.deps(), workspace_id, meeting_id, None).await
     }
+
+    /// [`Self::suggest_memory`] for the person's own click: a meeting kept out of AI is read only when
+    /// `confirm_private` says the window asked first and they said yes.
+    pub async fn suggest_memory_asked(&self, workspace_id: &str, meeting_id: &str, confirm_private: bool) -> Result<Vec<MemoryItem>, String> {
+        suggest_with(self.deps(), workspace_id, meeting_id, None, confirm_private).await
+    }
 }
 
 /// `cap`: the most tokens the calls may send (automatic runs follow the notes cap; a person asking is not capped).
 pub async fn suggest(deps: &Deps, workspace_id: &str, meeting_id: &str, cap: Option<u64>) -> Result<Vec<MemoryItem>, String> {
+    suggest_with(deps, workspace_id, meeting_id, cap, false).await
+}
+
+/// Whether a meeting kept out of AI may be read for memory: only a person asking (no `cap`) who said yes in the window.
+fn private_allowed(cap: Option<u64>, confirm_private: bool) -> bool {
+    cap.is_none() && confirm_private
+}
+
+/// [`suggest`] with the person's yes for a meeting kept out of AI. An automatic run (`cap` set) never reads one.
+pub async fn suggest_with(deps: &Deps, workspace_id: &str, meeting_id: &str, cap: Option<u64>, confirm_private: bool) -> Result<Vec<MemoryItem>, String> {
     if (deps.live_meeting)().as_deref() == Some(meeting_id) {
         return Err("Memory is suggested after the meeting ends".into());
     }
-    // A meeting kept out of AI is never read by a model, not even when a person asks.
-    if deps.db.meeting_ai_private(meeting_id) {
-        return Err(crate::ai_privacy::REFUSAL.into());
+    // A meeting kept out of AI is read by a model only when a person asked and said yes in the window; the
+    // automatic run after a meeting never reads one.
+    if deps.db.meeting_ai_private(meeting_id) && !private_allowed(cap, confirm_private) {
+        let refusal = if cap.is_some() { crate::ai_privacy::REFUSAL } else { crate::ai_privacy::NEEDS_OK };
+        return Err(refusal.into());
     }
     // A meeting filed in no workspace has nowhere for memory to go: refused before any call.
     if !deps.db.meeting_is_filed(meeting_id) {
@@ -191,7 +209,7 @@ pub async fn suggest(deps: &Deps, workspace_id: &str, meeting_id: &str, cap: Opt
         if stop.is_cancelled()
             || (automatic && !deps.db.suggest_flag(workspace_id))
             || deps.db.meeting_home(meeting_id).as_deref() != Some(workspace_id)
-            || deps.db.meeting_ai_private(meeting_id)
+            || (deps.db.meeting_ai_private(meeting_id) && !private_allowed(cap, confirm_private))
             || deps.deleted.lock().unwrap().contains(meeting_id)
         {
             return Ok(Vec::new()); // consent ended: nothing more is sent

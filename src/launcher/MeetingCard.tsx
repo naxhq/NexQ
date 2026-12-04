@@ -206,11 +206,12 @@ export function MeetingCard({
     if (editableOf(e.target)) return;
     e.preventDefault();
     const items: MenuItemSpec[] = [
-      { id: "open", label: t("card.open"), onSelect: () => onSelect(meeting.id) },
-      { id: "rename", label: t("card.rename"), onSelect: handleStartEditFromMenu },
+      { id: "open", label: t("card.open"), help: t("card.help.open"), onSelect: () => onSelect(meeting.id) },
+      { id: "rename", label: t("card.rename"), help: t("card.help.rename"), onSelect: handleStartEditFromMenu },
       {
         id: "favorite",
         label: isFavorite ? t("card.removeFavorite") : t("card.addFavorite"),
+        help: isFavorite ? t("card.help.removeFavorite") : t("card.help.addFavorite"),
         disabled: !onToggleFavorite,
         onSelect: () => onToggleFavorite?.(meeting.id),
       },
@@ -235,7 +236,7 @@ export function MeetingCard({
             } satisfies MenuItemSpec,
           ]
         : []),
-      { id: "delete", label: t("card.deleteMeeting"), danger: true, separatorBefore: true, onSelect: () => setShowDeleteConfirm(true) },
+      { id: "delete", label: t("card.deleteMeeting"), help: t("help.delete"), danger: true, separatorBefore: true, onSelect: () => setShowDeleteConfirm(true) },
     ];
     openContextMenu({
       ...pointOf(e),

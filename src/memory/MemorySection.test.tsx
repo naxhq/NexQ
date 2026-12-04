@@ -282,6 +282,34 @@ describe("Suggest from this meeting", () => {
     await waitFor(() => expect(useMemoryStore.getState().suggest.acme).toMatchObject({ status: "done", count: 2 }));
   });
 
+  it("for a meeting kept out of AI asks first, and sends the yes with the request", async () => {
+    const b = mockBackend({ suggest_memory: [], list_memory: [] });
+    render(<SuggestFromMeeting meetingId="hp" workspaceId="acme" aiPrivate />);
+    await userEvent.click(screen.getByRole("button", { name: "Suggest from this meeting" }));
+    const ask = await screen.findByRole("alertdialog");
+    expect(ask).toHaveTextContent("Send this private meeting to AI?");
+    expect(b.called("suggest_memory")).toHaveLength(0);
+    await userEvent.click(within(ask).getByRole("button", { name: "Send this once" }));
+    await waitFor(() => expect(b.called("suggest_memory")[0]?.args).toMatchObject({ workspaceId: "acme", meetingId: "hp", confirmPrivate: true }));
+  });
+
+  it("for a meeting kept out of AI sends nothing on a no", async () => {
+    const b = mockBackend({ suggest_memory: [], list_memory: [] });
+    render(<SuggestFromMeeting meetingId="hp" workspaceId="acme" aiPrivate />);
+    await userEvent.click(screen.getByRole("button", { name: "Suggest from this meeting" }));
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+    expect(b.called("suggest_memory")).toHaveLength(0);
+  });
+
+  it("asks nothing for a meeting that is not private, and sends no yes", async () => {
+    const b = mockBackend({ suggest_memory: [], list_memory: [] });
+    render(<SuggestFromMeeting meetingId="hp" workspaceId="acme" />);
+    await userEvent.click(screen.getByRole("button", { name: "Suggest from this meeting" }));
+    await waitFor(() => expect(b.called("suggest_memory")).toHaveLength(1));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(b.called("suggest_memory")[0]?.args).not.toHaveProperty("confirmPrivate");
+  });
+
   it("records a failure with its reason", async () => {
     mockBackend({
       suggest_memory: () => {

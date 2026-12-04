@@ -120,6 +120,16 @@ describe("a meeting kept out of AI: what you start asks first", () => {
     expect(mocked.called("ask_meeting")[0].args).toMatchObject({ meetingId: "m1", question: "Who owns the plan?", confirmPrivate: true });
   });
 
+  it("keeps the typed question in the box when the answer is no", async () => {
+    const mocked = await open(true);
+    await userEvent.click(screen.getByRole("tab", { name: /^Ask/ }));
+    const box = await screen.findByRole("textbox");
+    await userEvent.type(box, "Who owns the plan?{Enter}");
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+    expect(mocked.called("ask_meeting")).toHaveLength(0);
+    await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue("Who owns the plan?"));
+  });
+
   it("asks a meeting that is not private straight away, with no yes attached", async () => {
     const mocked = await open(false);
     await userEvent.click(screen.getByRole("tab", { name: /^Ask/ }));

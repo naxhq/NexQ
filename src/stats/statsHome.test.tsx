@@ -99,6 +99,22 @@ describe("stats on the home", () => {
     expect(await screen.findByRole("tooltip", {}, LOAD)).toHaveTextContent(/pace for You and Them, when you meet/);
   });
 
+  it("shows one tooltip with the full name and the help when the rail cuts the name, also on keyboard focus", async () => {
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(300);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(100);
+    try {
+      mount({ meetings: 2, seconds: 5400, open_items: 4, any: true, weeks: report.weeks });
+      const row = await screen.findByRole("button", { name: "Stats" }, LOAD);
+      act(() => row.focus());
+      const tips = await screen.findAllByRole("tooltip", {}, LOAD);
+      expect(tips).toHaveLength(1);
+      expect(tips[0]).toHaveTextContent(/^Stats/);
+      expect(tips[0]).toHaveTextContent(/pace for You and Them, when you meet/);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
   it("keeps an icon with the name and the same tooltip when the rail is collapsed", async () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 700 });
     mount({ meetings: 2, seconds: 5400, open_items: 4, any: true, weeks: report.weeks });

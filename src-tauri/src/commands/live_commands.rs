@@ -154,8 +154,9 @@ pub async fn set_memory_settings(patch: Value) -> Result<Value, String> {
     serde_json::to_value(rt()?.patch_memory(&patch)?).map_err(|e| e.to_string())
 }
 
-/// One AI call per chunk of the finished meeting; proposals come back as `suggested`.
+/// One AI call per chunk of the finished meeting; proposals come back as `suggested`. A meeting kept out of AI
+/// is read only with `confirm_private` (the window asked the person first).
 #[command]
-pub async fn suggest_memory(workspace_id: String, meeting_id: String) -> Result<Vec<MemoryItem>, String> {
-    rt()?.suggest_memory(&workspace_id, &meeting_id).await
+pub async fn suggest_memory(workspace_id: String, meeting_id: String, confirm_private: Option<bool>) -> Result<Vec<MemoryItem>, String> {
+    rt()?.suggest_memory_asked(&workspace_id, &meeting_id, confirm_private == Some(true)).await
 }

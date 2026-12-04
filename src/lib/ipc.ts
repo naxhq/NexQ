@@ -1807,8 +1807,8 @@ export async function deleteMemory(id: string): Promise<void> {
   return invoke("delete_memory", { id });
 }
 /** One AI call proposing up to 8 items (status "suggested"); nothing is saved until resolved. */
-export async function suggestMemory(workspaceId: string, meetingId: string): Promise<MemoryItem[]> {
-  return invoke<MemoryItem[]>("suggest_memory", { workspaceId, meetingId });
+export async function suggestMemory(workspaceId: string, meetingId: string, confirmPrivate?: boolean): Promise<MemoryItem[]> {
+  return invoke<MemoryItem[]>("suggest_memory", { workspaceId, meetingId, ...(confirmPrivate ? { confirmPrivate: true } : {}) });
 }
 export async function resolveMemory(
   id: string,

@@ -193,15 +193,20 @@ fn refuses_private_in(conn: &rusqlite::Connection, kind: Option<&TranslationProv
     translation_sends_out(kind, llm) && crate::ai_privacy::refuses_unconfirmed(conn, confirmed, meeting_id)
 }
 
-/// [`refuses_private_in`] for a command that holds only the app state.
-fn refuses_private_translation(state: &AppState, kind: Option<&TranslationProviderType>, confirmed: bool, meeting_id: &str) -> bool {
+/// The check `translate_segments` and `translate_batch` make before any text leaves: the active translation
+/// provider and AI are read from the app state, and a private meeting without the person's yes is refused.
+pub(crate) fn private_translation_gate(state: &AppState, confirmed: bool, meeting_id: &str) -> Result<(), String> {
     if confirmed {
-        return false;
+        return Ok(());
     }
+    let kind = state.translation.as_ref().and_then(|t| t.lock().ok().and_then(|r| r.active_type().cloned()));
     let llm = state.llm.as_ref().and_then(|l| l.lock().ok().and_then(|r| r.active_provider_type().cloned()));
-    let Some(db) = state.database.as_ref() else { return false };
-    let Ok(guard) = db.lock() else { return false };
-    refuses_private_in(guard.connection(), kind, llm.as_ref(), confirmed, meeting_id)
+    let Some(db) = state.database.as_ref() else { return Ok(()) };
+    let Ok(guard) = db.lock() else { return Ok(()) };
+    if refuses_private_in(guard.connection(), kind.as_ref(), llm.as_ref(), confirmed, meeting_id) {
+        return Err(crate::ai_privacy::NEEDS_OK.to_string());
+    }
+    Ok(())
 }
 
 #[command]
@@ -222,17 +227,14 @@ pub async fn translate_segments(
         .ok_or("Translation router not initialized")?;
 
     // Clone provider Arc out of lock scope — safe to .await
-    let (provider_arc, provider_name, is_llm, kind) = {
+    let (provider_arc, provider_name, is_llm) = {
         let router = trans_arc.lock().map_err(|_| "Lock poisoned")?;
         let p = router.get_provider().map_err(|e| e.to_string())?;
         let name = p.provider_name().to_string();
-        let kind = router.active_type().cloned();
-        let is_llm = kind.as_ref() == Some(&TranslationProviderType::Llm);
-        (p, name, is_llm, kind)
+        let is_llm = router.active_type() == Some(&TranslationProviderType::Llm);
+        (p, name, is_llm)
     };
-    if refuses_private_translation(&state, kind.as_ref(), confirm_private == Some(true), &meeting_id) {
-        return Err(crate::ai_privacy::NEEDS_OK.to_string());
-    }
+    private_translation_gate(&state, confirm_private == Some(true), &meeting_id)?;
 
     for (seg_id, text) in segment_ids.iter().zip(texts.iter()) {
         let translated = if is_llm {
@@ -282,12 +284,7 @@ pub async fn translate_batch(
 ) -> Result<serde_json::Value, String> {
     let state = app.state::<AppState>();
     let target = target_lang.ok_or("target_lang is required")?;
-    {
-        let kind = state.translation.as_ref().and_then(|t| t.lock().ok().and_then(|r| r.active_type().cloned()));
-        if refuses_private_translation(&state, kind.as_ref(), confirm_private == Some(true), &meeting_id) {
-            return Err(crate::ai_privacy::NEEDS_OK.to_string());
-        }
-    }
+    private_translation_gate(&state, confirm_private == Some(true), &meeting_id)?;
 
     // Count total segments and load only untranslated ones (skip already-translated to save API calls)
     let (total, already_done, untranslated): (usize, usize, Vec<(String, String)>) = {
@@ -674,6 +671,27 @@ mod tests {
         for cloud in [TranslationProviderType::Microsoft, TranslationProviderType::Google, TranslationProviderType::Deepl] {
             assert!(translation_sends_out(Some(&cloud), Some(&ProviderType::Ollama)), "{cloud}");
         }
+    }
+
+    fn state_translating_with(kind: TranslationProviderType) -> AppState {
+        let mut state = crate::ai_privacy::test_state_with_meetings();
+        let mut router = crate::translation::TranslationRouter::new();
+        router.set_google_credentials("key".into());
+        router.set_provider(kind).unwrap();
+        state.translation = Some(std::sync::Arc::new(std::sync::Mutex::new(router)));
+        state
+    }
+
+    /// `translate_segments` and `translate_batch` both start with this gate, before any text leaves.
+    #[test]
+    fn translate_segments_and_translate_batch_refuse_a_private_meeting_without_confirm_private() {
+        let cloud = state_translating_with(TranslationProviderType::Google);
+        assert_eq!(private_translation_gate(&cloud, false, "secret"), Err(crate::ai_privacy::NEEDS_OK.to_string()));
+        assert_eq!(private_translation_gate(&cloud, true, "secret"), Ok(()), "the window asked and the person said yes");
+        assert_eq!(private_translation_gate(&cloud, false, "open"), Ok(()), "a meeting that is not private");
+        // an offline model keeps the text on this PC
+        let offline = state_translating_with(TranslationProviderType::OpusMt);
+        assert_eq!(private_translation_gate(&offline, false, "secret"), Ok(()));
     }
 
     #[test]

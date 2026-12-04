@@ -184,6 +184,23 @@ pub(crate) fn queue_provider<'a>(you: &'a str, them: &'a str) -> &'a str {
     }
 }
 
+/// A recording that goes to a cloud service leaves this PC: for a meeting kept out of AI only after the person
+/// said yes in the window (`confirmed`). A provider on this PC never needs it.
+pub(crate) fn private_retranscribe_gate(
+    state: &AppState,
+    listed: &[providers::ImportProviderOption],
+    you: &ProviderChoice,
+    them: &ProviderChoice,
+    confirmed: bool,
+    meeting_id: &str,
+) -> Result<(), String> {
+    let uploads = |choice: &ProviderChoice| listed.iter().any(|o| o.id == choice.id && (choice.model.is_none() || o.model == choice.model) && o.uploads);
+    if (uploads(you) || uploads(them)) && crate::ai_privacy::state_refuses_unconfirmed(state, confirmed, meeting_id) {
+        return Err(crate::ai_privacy::NEEDS_OK.to_string());
+    }
+    Ok(())
+}
+
 /// Queues the transcript to be made again from the recording. The new version appears when the job is done.
 #[command]
 pub async fn start_retranscribe(request: StartRetranscribeRequest, state: State<'_, AppState>) -> Result<JobView, String> {
@@ -210,11 +227,7 @@ pub async fn start_retranscribe(request: StartRetranscribeRequest, state: State<
     };
     let you = check(&request.you_provider, &request.you_model)?;
     let them = check(&request.them_provider, &request.them_model)?;
-    // A recording that goes to a cloud service leaves this PC: for a meeting kept out of AI only after the person said yes.
-    let uploads = |choice: &ProviderChoice| listed.iter().any(|o| o.id == choice.id && (choice.model.is_none() || o.model == choice.model) && o.uploads);
-    if (uploads(&you) || uploads(&them)) && crate::ai_privacy::state_refuses_unconfirmed(&state, request.confirm_private == Some(true), &request.meeting_id) {
-        return Err(crate::ai_privacy::NEEDS_OK.to_string());
-    }
+    private_retranscribe_gate(&state, &listed, &you, &them, request.confirm_private == Some(true), &request.meeting_id)?;
     let runner = runner::global().ok_or_else(|| "NexQ can not transcribe recordings right now: its meetings file is not open.".to_string())?;
     let params = RetranscribeParams { meeting_id: request.meeting_id.clone(), title, language: request.language.clone(), you: you.clone(), them: them.clone() };
     let value = serde_json::to_value(&params).map_err(|e| e.to_string())?;
@@ -239,6 +252,36 @@ mod tests {
         assert_eq!(busy_reason(JobStatus::Interrupted), "The last try was interrupted. Retry or remove it first.");
         assert_eq!(busy_reason(JobStatus::Queued), "This meeting is already being transcribed again.");
         assert_eq!(busy_reason(JobStatus::Running), "This meeting is already being transcribed again.");
+    }
+
+    fn option(id: &str, model: &str, uploads: bool) -> providers::ImportProviderOption {
+        providers::ImportProviderOption {
+            id: id.into(),
+            model: Some(model.into()),
+            label: id.into(),
+            detail: String::new(),
+            local: !uploads,
+            uploads,
+            diarizes: false,
+            available: true,
+            unavailable_reason: None,
+            is_default: false,
+        }
+    }
+
+    #[test]
+    fn start_retranscribe_refuses_a_private_meeting_without_confirm_private_when_a_cloud_service_gets_the_recording() {
+        let state = crate::ai_privacy::test_state_with_meetings();
+        let listed = [option("whisper_cpp", "large-v3", false), option("deepgram", "nova-3", true)];
+        let choice = |id: &str, model: &str| ProviderChoice { id: id.into(), model: Some(model.into()) };
+        let (local, cloud) = (choice("whisper_cpp", "large-v3"), choice("deepgram", "nova-3"));
+        let refused = Err(crate::ai_privacy::NEEDS_OK.to_string());
+        assert_eq!(private_retranscribe_gate(&state, &listed, &cloud, &cloud, false, "secret"), refused);
+        assert_eq!(private_retranscribe_gate(&state, &listed, &local, &cloud, false, "secret"), refused, "one cloud side is enough");
+        assert_eq!(private_retranscribe_gate(&state, &listed, &cloud, &local, false, "secret"), refused);
+        assert_eq!(private_retranscribe_gate(&state, &listed, &cloud, &cloud, true, "secret"), Ok(()), "the window asked and the person said yes");
+        assert_eq!(private_retranscribe_gate(&state, &listed, &cloud, &cloud, false, "open"), Ok(()), "a meeting that is not private");
+        assert_eq!(private_retranscribe_gate(&state, &listed, &local, &local, false, "secret"), Ok(()), "both sides on this PC");
     }
 
     #[test]
