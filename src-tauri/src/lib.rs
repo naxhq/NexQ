@@ -370,7 +370,7 @@ pub fn run() {
                     Err(_) => (Vec::new(), Default::default()),
                 };
                 let mut to_read: Vec<context::ContextResource> = Vec::new();
-                { let mut ctx = crate::context::lock_library(&ctx_arc);
+                { let mut ctx = crate::context::lock_library(ctx_arc);
                     for db_res in stored {
                         let res = context::ContextResource {
                             id: db_res.id,

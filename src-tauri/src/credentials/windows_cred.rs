@@ -37,7 +37,7 @@ pub fn credential_write(provider: &str, key: &str) -> Result<(), String> {
     };
 
     unsafe {
-        CredWriteW(&mut cred, 0).map_err(|e| {
+        CredWriteW(&cred, 0).map_err(|e| {
             format!(
                 "Failed to write credential for {}: {}",
                 provider,

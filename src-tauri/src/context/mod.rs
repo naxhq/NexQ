@@ -846,7 +846,7 @@ fn point_blocks(ctx: &ScopedContext) -> Vec<RawBlock<'_>> {
 /// The talking points marked as context, as prompt sections.
 fn points_sections(ctx: &ScopedContext) -> Vec<String> {
     let nonce = document_nonce(&ctx.scope);
-    point_blocks(ctx).iter().map(|b| crate::prompt_data::wrap_block(&nonce, b.label, &b.attrs, &b.text)).collect()
+    point_blocks(ctx).iter().map(|b| crate::prompt_data::wrap_block(&nonce, b.label, &b.attrs, b.text)).collect()
 }
 
 #[cfg(test)]

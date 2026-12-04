@@ -1685,7 +1685,7 @@ fn the_check_and_the_write_are_one_transaction() {
         revoker();
     });
     std::thread::sleep(Duration::from_millis(100));
-    let r = guard.check_and_write(&write);
+    let r = guard.check_and_write(write);
     t.join().unwrap();
     // the lock was released before the move itself ran, so the write may have won; run the real race below
     drop(r);

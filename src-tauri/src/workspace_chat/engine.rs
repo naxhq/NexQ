@@ -313,12 +313,12 @@ fn build_row(
     let mut extra_notices: Vec<Notice> = extra_notices.to_vec();
     let depth_name = if deeper { "deep".to_string() } else { row.chat.depth.clone() };
     let depth = Depth::parse(&depth_name);
-    let scope = scope_adapter::chat_scope(&conn, &row)?;
+    let scope = scope_adapter::chat_scope(conn, &row)?;
     // Every meeting reaches the model with its summary or the extract of its transcript, never with a bare title:
     // one the indexer has not made a card for yet (or an upgrade dropped) gets it now.
     let _ = crate::workspace_search::indexer::ensure_cards(conn, &scope.meetings.iter().map(|m| m.id.clone()).collect::<Vec<_>>());
-    let sizes = scope_adapter::indexed_sizes(&conn, &scope.search)?;
-    let (indexed, total) = scope_adapter::meeting_backlog(&conn, &scope.meetings);
+    let sizes = scope_adapter::indexed_sizes(conn, &scope.search)?;
+    let (indexed, total) = scope_adapter::meeting_backlog(conn, &scope.meetings);
     if indexed < total {
         extra_notices.push(Notice::coded("chat.noteStillIndexing").with("indexed", indexed).with("total", total));
     }
@@ -340,7 +340,7 @@ fn build_row(
         .iter()
         .map(|(kind, id, sub, title, tokens)| MaterialEntry { kind: kind.clone(), ref_id: id.clone(), sub_ref: sub.clone(), title: title.clone(), tokens: *tokens })
         .collect();
-    let memory: Vec<MemoryItem> = crate::workspace::memory::saved_for_scope(&conn, &scope.eff)?
+    let memory: Vec<MemoryItem> = crate::workspace::memory::saved_for_scope(conn, &scope.eff)?
         .into_iter()
         .map(|m| MemoryItem { id: m.id, title: m.title, text: m.text })
         .collect();
@@ -349,26 +349,26 @@ fn build_row(
     for (kind, id) in &scope.pins {
         match kind.as_str() {
             "document" if scope.eff.allows_document(id) => {
-                if let Some(t) = crate::workspace::documents::saved_text(&conn, id)?.filter(|t| t.status == "ready") {
-                    pinned.push(PinnedItem { kind: "document".into(), ref_id: id.clone(), sub_ref: None, title: title_of(&conn, "document", id), text: t.text });
+                if let Some(t) = crate::workspace::documents::saved_text(conn, id)?.filter(|t| t.status == "ready") {
+                    pinned.push(PinnedItem { kind: "document".into(), ref_id: id.clone(), sub_ref: None, title: title_of(conn, "document", id), text: t.text });
                 }
             }
             "meeting" => {
                 if let Some(m) = scope.meetings.iter().find(|m| &m.id == id) {
-                    let text = scope_adapter::indexed_text(&conn, "transcript", id, None).or_else(|| sizes.cards.get(id).cloned()).unwrap_or_default();
+                    let text = scope_adapter::indexed_text(conn, "transcript", id, None).or_else(|| sizes.cards.get(id).cloned()).unwrap_or_default();
                     pinned.push(PinnedItem { kind: "meeting".into(), ref_id: id.clone(), sub_ref: None, title: m.title.clone(), text });
                 }
             }
             "talking_point" if scope.eff.talking_point_ids.contains(id) => {
-                if let Some(text) = scope_adapter::indexed_text(&conn, "talking_point", id, None) {
-                    pinned.push(PinnedItem { kind: "talking_point".into(), ref_id: id.clone(), sub_ref: None, title: title_of(&conn, "talking_point", id), text });
+                if let Some(text) = scope_adapter::indexed_text(conn, "talking_point", id, None) {
+                    pinned.push(PinnedItem { kind: "talking_point".into(), ref_id: id.clone(), sub_ref: None, title: title_of(conn, "talking_point", id), text });
                 }
             }
             _ => {}
         }
     }
     for ws in &scope.eff.material_workspaces {
-        for item in crate::workspace::store::list_items(&conn, ws)? {
+        for item in crate::workspace::store::list_items(conn, ws)? {
             if !item.pinned
                 || item.kind != crate::workspace::types::ItemKind::Document
                 || !scope.eff.allows_document(&item.ref_id)
@@ -376,12 +376,12 @@ fn build_row(
             {
                 continue;
             }
-            if let Some(t) = crate::workspace::documents::saved_text(&conn, &item.ref_id)?.filter(|t| t.status == "ready") {
+            if let Some(t) = crate::workspace::documents::saved_text(conn, &item.ref_id)?.filter(|t| t.status == "ready") {
                 pinned.push(PinnedItem {
                     kind: "document".into(),
                     ref_id: item.ref_id.clone(),
                     sub_ref: None,
-                    title: item.label.clone().filter(|l| !l.trim().is_empty()).unwrap_or_else(|| title_of(&conn, "document", &item.ref_id)),
+                    title: item.label.clone().filter(|l| !l.trim().is_empty()).unwrap_or_else(|| title_of(conn, "document", &item.ref_id)),
                     text: t.text,
                 });
             }
@@ -428,14 +428,14 @@ fn build_row(
         tools_reserve: !is_cli(&selection) && deps.ai.offers_tool_calls(&selection),
     };
     let search_error: std::cell::RefCell<Option<String>> = std::cell::RefCell::new(None);
-    let search_fn = |q: &str, n: usize| match super::rewrite::search_all(&conn, &scope.search, q, terms, n) {
+    let search_fn = |q: &str, n: usize| match super::rewrite::search_all(conn, &scope.search, q, terms, n) {
         Ok(found) => found,
         Err(e) => {
             *search_error.borrow_mut() = Some(e);
             Vec::new()
         }
     };
-    let load_fn = |kind: &str, id: &str, sub: Option<&str>| scope_adapter::indexed_text(&conn, kind, id, sub);
+    let load_fn = |kind: &str, id: &str, sub: Option<&str>| scope_adapter::indexed_text(conn, kind, id, sub);
     let plan = build_context(&input, &ContextEnv { search: &search_fn, load_full: &load_fn });
     if let Some(e) = search_error.borrow_mut().take() {
         return Err(UserError::because("chat.searchFailed", e));
@@ -455,7 +455,7 @@ fn build_row(
             selection.effort,
             sha_hex(system.as_bytes()),
             ws_runtime::launch_fingerprint(&sources_cfg, &scope.eff),
-            scope_adapter::meeting_signature(&conn, &meeting_ids),
+            scope_adapter::meeting_signature(conn, &meeting_ids),
             row.chat.include_meetings
         )
         .as_bytes(),
