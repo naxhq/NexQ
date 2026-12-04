@@ -73,11 +73,13 @@ fn render(table: &[(&str, &str)], code: &str, params: &Map<String, Value>) -> Op
 
 impl UserError {
     /// The message with this code. A code that is not in `backend.json` is a bug the tests catch
-    /// (`every_code_in_the_source_is_in_the_catalog`); at run time the message is the code itself.
+    /// (`every_code_in_the_source_is_in_the_catalog`); at run time the message is the code itself, and a
+    /// release build says so in the log (the window then shows the code itself too).
     pub fn new(code: &str) -> Self {
         let params = Map::new();
         let message = english(code, &params).unwrap_or_else(|| {
             debug_assert!(false, "{code} is not in src/i18n/locales/en/backend.json");
+            log::warn!("The code {code} is not in the backend catalog; the person sees the code itself");
             code.to_string()
         });
         Self { code: code.to_string(), params, message }
@@ -390,8 +392,9 @@ mod tests {
                 continue;
             }
             let text = fs::read_to_string(&file).unwrap();
-            // `UserError::new("code")`, `UserError::because("code", reason)` and a code string handed to a helper of this file's type.
-            for opener in ["UserError::new(", "UserError::because("] {
+            // `UserError::new("code")`, `UserError::because("code", reason)`, `Notice::coded("code")` and a code
+            // named in an arm or a condition (`e.is("code")`, also across a line break).
+            for opener in ["UserError::new(", "UserError::because(", "Notice::coded(", ".is("] {
                 let mut rest = text.as_str();
                 while let Some(at) = rest.find(opener) {
                     rest = &rest[at + opener.len()..];
@@ -411,6 +414,10 @@ mod tests {
     fn every_code_in_the_source_is_in_the_catalog() {
         let codes = codes_in_source();
         assert!(codes.len() > 10, "found only {} codes: has the source moved?", codes.len());
+        // The scan also reads `Notice::coded("...")` and the `.is("...")` of a match arm or a condition.
+        for named in ["chat.noteNoTools", "privacy.refusal"] {
+            assert!(codes.iter().any(|(code, _)| code == named), "the scan does not see {named}");
+        }
         for (code, file) in codes {
             let known = catalog(&code).is_some() || catalog(&format!("{code}_other")).is_some();
             assert!(known, "{code} (used in {file}) is not in src/i18n/locales/en/backend.json");
