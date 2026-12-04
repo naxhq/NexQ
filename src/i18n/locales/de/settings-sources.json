@@ -1,5 +1,5 @@
 {
-  "intro": "Lassen Sie die KI beim Antworten in Ihren eigenen Notizen und Werkzeugen nachschlagen. In einem Meeting entscheiden die Schaltflächen Notizen und Werkzeuge, welche Antworten sie nutzen dürfen.",
+  "intro": "Lassen Sie die KI beim Antworten in Ihren eigenen Notizen und Werkzeugen nachschlagen. In einem Meeting entscheiden die Schaltflächen Wissen und Werkzeuge, welche Antworten sie nutzen dürfen.",
   "gating": "Persönliche Quellen funktionieren mit den Abonnement-Anbietern (Claude, Antigravity, Codex). Wechseln Sie unter LLM-Anbieter zu einem davon, um sie zu nutzen.",
   "modal": {
     "close": "Schließen",
@@ -42,7 +42,7 @@
       },
       "slow": {
         "title": "Das kann einige Sekunden länger dauern",
-        "body": "Das Nachschlagen braucht einen Moment. Deshalb entscheidet die Schaltfläche Notizen in einem Meeting bei jeder Antwort, um die Sie bitten, ob sie in Ihren Notizen nachsehen darf. Die Schaltfläche bleibt so, wie Sie sie eingestellt haben."
+        "body": "Das Nachschlagen braucht einen Moment. Deshalb entscheidet die Schaltfläche Wissen in einem Meeting bei jeder Antwort, um die Sie bitten, ob sie in Ihren Notizen nachsehen darf. Die Schaltfläche bleibt so, wie Sie sie eingestellt haben."
       },
       "add": {
         "title": "So fügen Sie einen hinzu",
@@ -88,7 +88,7 @@
     "notes_other": "{{shown}} Notizen",
     "nameHelp": "Der für diesen Ordner angezeigte Name. Enter speichert, Esc macht rückgängig.",
     "nameOf": "Name von {{path}}",
-    "switchHelp": "Ein: Die KI darf diesen Ordner durchsuchen, wenn die Schaltfläche Notizen eines Meetings eingeschaltet ist. Aus: Er wird nie gelesen.",
+    "switchHelp": "Ein: Die KI darf diesen Ordner durchsuchen, wenn die Schaltfläche Wissen eines Meetings eingeschaltet ist. Aus: Er wird nie gelesen.",
     "switchBlocked": "Dieser Ordner kann gerade nicht verwendet werden und lässt sich daher nicht einschalten.",
     "use": "{{name}} verwenden",
     "removeHelp": "Entfernt diesen Ordner aus NexQ. Ihre Dateien bleiben unberührt.",

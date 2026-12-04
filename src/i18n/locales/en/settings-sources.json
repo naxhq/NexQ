@@ -1,5 +1,5 @@
 {
-  "intro": "Let the AI look things up in your own notes and tools while it answers you. In a meeting, the Notes and Tools pills decide which answers may use them.",
+  "intro": "Let the AI look things up in your own notes and tools while it answers you. In a meeting, the Knowledge and Tools pills decide which answers may use them.",
   "gating": "Personal sources work with the subscription providers (Claude, Antigravity, Codex). Switch to one in LLM Providers to use them.",
   "modal": {
     "close": "Close",
@@ -42,7 +42,7 @@
       },
       "slow": {
         "title": "It can add a few seconds",
-        "body": "Looking things up takes a moment. That is why the Notes pill in a meeting decides, for each answer you ask for, whether it may look in your notes. The pill stays as you left it."
+        "body": "Looking things up takes a moment. That is why the Knowledge pill in a meeting decides, for each answer you ask for, whether it may look in your notes. The pill stays as you left it."
       },
       "add": {
         "title": "How to add one",
@@ -88,7 +88,7 @@
     "notes_other": "{{shown}} notes",
     "nameHelp": "The name shown for this folder. Press Enter to save, Esc to undo.",
     "nameOf": "Name of {{path}}",
-    "switchHelp": "On: the AI may search this folder when a meeting's Notes pill is on. Off: it is never read.",
+    "switchHelp": "On: the AI may search this folder when a meeting's Knowledge pill is on. Off: it is never read.",
     "switchBlocked": "This folder can't be used right now, so it can't be switched on.",
     "use": "Use {{name}}",
     "removeHelp": "Remove this folder from NexQ. Your files are not touched.",

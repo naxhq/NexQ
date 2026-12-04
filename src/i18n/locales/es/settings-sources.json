@@ -1,5 +1,5 @@
 {
-  "intro": "Deja que la IA consulte tus propias notas y herramientas mientras te responde. En una reunión, los botones Notas y Herramientas deciden qué respuestas pueden usarlas.",
+  "intro": "Deja que la IA consulte tus propias notas y herramientas mientras te responde. En una reunión, los botones Conocimiento y Herramientas deciden qué respuestas pueden usarlas.",
   "gating": "Las fuentes personales funcionan con los proveedores de suscripción (Claude, Antigravity, Codex). Cambia a uno en Proveedores de LLM para usarlas.",
   "modal": {
     "close": "Cerrar",
@@ -42,7 +42,7 @@
       },
       "slow": {
         "title": "Puede sumar unos segundos",
-        "body": "Buscar lleva un momento. Por eso el botón Notas de una reunión decide, para cada respuesta que pides, si puede consultar tus notas. El botón se queda como lo dejaste."
+        "body": "Buscar lleva un momento. Por eso el botón Conocimiento de una reunión decide, para cada respuesta que pides, si puede consultar tus notas. El botón se queda como lo dejaste."
       },
       "add": {
         "title": "Cómo agregar una",
@@ -89,7 +89,7 @@
     "notes_other": "{{shown}} notas",
     "nameHelp": "El nombre que se muestra para esta carpeta. Pulsa Enter para guardar, Esc para deshacer.",
     "nameOf": "Nombre de {{path}}",
-    "switchHelp": "Activado: la IA puede buscar en esta carpeta cuando el botón Notas de una reunión está activado. Desactivado: nunca se lee.",
+    "switchHelp": "Activado: la IA puede buscar en esta carpeta cuando el botón Conocimiento de una reunión está activado. Desactivado: nunca se lee.",
     "switchBlocked": "Esta carpeta no se puede usar ahora mismo, así que no se puede activar.",
     "use": "Usar {{name}}",
     "removeHelp": "Quita esta carpeta de NexQ. Tus archivos no se tocan.",

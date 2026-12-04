@@ -1,5 +1,5 @@
 {
-  "intro": "Deixe a IA consultar suas próprias notas e ferramentas enquanto responde. Em uma reunião, os botões Notas e Ferramentas decidem quais respostas podem usá-las.",
+  "intro": "Deixe a IA consultar suas próprias notas e ferramentas enquanto responde. Em uma reunião, os botões Conhecimento e Ferramentas decidem quais respostas podem usá-las.",
   "gating": "As fontes pessoais funcionam com os provedores de assinatura (Claude, Antigravity, Codex). Mude para um deles em Provedores de LLM para usá-las.",
   "modal": {
     "close": "Fechar",
@@ -42,7 +42,7 @@
       },
       "slow": {
         "title": "Pode acrescentar alguns segundos",
-        "body": "Consultar leva um instante. Por isso o botão Notas em uma reunião decide, a cada resposta que você pede, se a IA pode consultar suas notas. O botão fica como você o deixou."
+        "body": "Consultar leva um instante. Por isso o botão Conhecimento em uma reunião decide, a cada resposta que você pede, se a IA pode consultar suas notas. O botão fica como você o deixou."
       },
       "add": {
         "title": "Como adicionar uma",
@@ -89,7 +89,7 @@
     "notes_other": "{{shown}} notas",
     "nameHelp": "O nome mostrado para esta pasta. Pressione Enter para salvar, Esc para desfazer.",
     "nameOf": "Nome de {{path}}",
-    "switchHelp": "Ativado: a IA pode pesquisar nesta pasta quando o botão Notas de uma reunião está ativado. Desativado: ela nunca é lida.",
+    "switchHelp": "Ativado: a IA pode pesquisar nesta pasta quando o botão Conhecimento de uma reunião está ativado. Desativado: ela nunca é lida.",
     "switchBlocked": "Esta pasta não pode ser usada agora, então não pode ser ativada.",
     "use": "Usar {{name}}",
     "removeHelp": "Remove esta pasta do NexQ. Seus arquivos não são afetados.",

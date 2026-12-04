@@ -1,5 +1,5 @@
 {
-  "intro": "Laissez l'IA consulter vos propres notes et outils pendant qu'elle vous répond. Dans une réunion, les pastilles Notes et Outils décident quelles réponses peuvent les utiliser.",
+  "intro": "Laissez l'IA consulter vos propres notes et outils pendant qu'elle vous répond. Dans une réunion, les pastilles Connaissances et Outils décident quelles réponses peuvent les utiliser.",
   "gating": "Les sources personnelles fonctionnent avec les fournisseurs par abonnement (Claude, Antigravity, Codex). Passez à l'un d'eux dans Fournisseurs LLM pour les utiliser.",
   "modal": {
     "close": "Fermer",
@@ -42,7 +42,7 @@
       },
       "slow": {
         "title": "Cela peut ajouter quelques secondes",
-        "body": "La recherche prend un moment. C'est pourquoi la pastille Notes, dans une réunion, décide pour chaque réponse demandée si l'IA peut consulter vos notes. La pastille reste comme vous l'avez laissée."
+        "body": "La recherche prend un moment. C'est pourquoi la pastille Connaissances, dans une réunion, décide pour chaque réponse demandée si l'IA peut consulter vos notes. La pastille reste comme vous l'avez laissée."
       },
       "add": {
         "title": "Comment en ajouter un",
@@ -89,7 +89,7 @@
     "notes_other": "{{shown}} notes",
     "nameHelp": "Le nom affiché pour ce dossier. Appuyez sur Enter pour enregistrer, sur Esc pour annuler.",
     "nameOf": "Nom de {{path}}",
-    "switchHelp": "Activé : l'IA peut parcourir ce dossier quand la pastille Notes d'une réunion est activée. Désactivé : il n'est jamais lu.",
+    "switchHelp": "Activé : l'IA peut parcourir ce dossier quand la pastille Connaissances d'une réunion est activée. Désactivé : il n'est jamais lu.",
     "switchBlocked": "Ce dossier est inutilisable pour le moment, il ne peut donc pas être activé.",
     "use": "Utiliser {{name}}",
     "removeHelp": "Retire ce dossier de NexQ. Vos fichiers ne sont pas touchés.",
