@@ -186,7 +186,6 @@
     "defaultEffort": "Default effort"
   },
   "modelPicker": {
-    "filterLabel": "Filter {{label}}",
     "filterModels": "Filter models",
     "noProvider": "No provider is set up yet. Add a key or sign in under LLM providers in settings.",
     "capabilityToolsOff": "{{capability}}. {{toolsOff}}",

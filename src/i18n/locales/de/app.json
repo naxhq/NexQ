@@ -186,7 +186,6 @@
     "defaultEffort": "Standardaufwand"
   },
   "modelPicker": {
-    "filterLabel": "{{label}} filtern",
     "filterModels": "Modelle filtern",
     "noProvider": "Es ist noch kein Anbieter eingerichtet. Fügen Sie in den Einstellungen unter LLM-Anbieter einen Schlüssel hinzu oder melden Sie sich an.",
     "capabilityToolsOff": "{{capability}}. {{toolsOff}}",

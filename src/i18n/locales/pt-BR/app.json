@@ -190,7 +190,6 @@
     "defaultEffort": "Esforço padrão"
   },
   "modelPicker": {
-    "filterLabel": "Filtrar {{label}}",
     "filterModels": "Filtrar modelos",
     "noProvider": "Nenhum provedor foi configurado ainda. Adicione uma chave ou entre com sua conta em Provedores de LLM, nas configurações.",
     "capabilityToolsOff": "{{capability}}. {{toolsOff}}",

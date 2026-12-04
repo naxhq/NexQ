@@ -190,7 +190,6 @@
     "defaultEffort": "Esfuerzo predeterminado"
   },
   "modelPicker": {
-    "filterLabel": "Filtrar {{label}}",
     "filterModels": "Filtrar modelos",
     "noProvider": "Aún no hay ningún proveedor configurado. Agrega una clave o inicia sesión en Proveedores de LLM, en la configuración.",
     "capabilityToolsOff": "{{capability}}. {{toolsOff}}",

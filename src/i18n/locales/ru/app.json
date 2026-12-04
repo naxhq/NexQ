@@ -194,7 +194,6 @@
     "defaultEffort": "Уровень усилий по умолчанию"
   },
   "modelPicker": {
-    "filterLabel": "Фильтр: {{label}}",
     "filterModels": "Фильтр моделей",
     "noProvider": "Поставщик ещё не настроен. Добавьте ключ или войдите в разделе «Поставщики LLM» в настройках.",
     "capabilityToolsOff": "{{capability}}. {{toolsOff}}",

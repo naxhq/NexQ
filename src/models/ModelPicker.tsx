@@ -149,7 +149,7 @@ export function ModelPicker({ value, onPick, label, children, buttonClassName, o
                 aria-expanded="true"
                 aria-controls={`${uid}-list`}
                 aria-activedescendant={activeId}
-                aria-label={t("modelPicker.filterLabel", { label: label.toLowerCase() })}
+                aria-label={t("modelPicker.filterModels")}
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);

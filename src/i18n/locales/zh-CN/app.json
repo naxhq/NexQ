@@ -182,7 +182,6 @@
     "defaultEffort": "默认思考强度"
   },
   "modelPicker": {
-    "filterLabel": "筛选{{label}}",
     "filterModels": "筛选模型",
     "noProvider": "尚未设置提供商。请在设置的“LLM 提供商”下添加密钥或登录。",
     "capabilityToolsOff": "{{capability}}。{{toolsOff}}",

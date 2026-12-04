@@ -182,7 +182,6 @@
     "defaultEffort": "既定の思考レベル"
   },
   "modelPicker": {
-    "filterLabel": "{{label}}を絞り込み",
     "filterModels": "モデルを絞り込み",
     "noProvider": "プロバイダーがまだ設定されていません。設定の「LLMプロバイダー」で、キーを追加するかログインしてください。",
     "capabilityToolsOff": "{{capability}}。{{toolsOff}}",
