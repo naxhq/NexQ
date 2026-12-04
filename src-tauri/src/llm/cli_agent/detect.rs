@@ -215,7 +215,7 @@ pub fn find_npm_claude() -> Option<PathBuf> {
 
 /// A regular file with at least one executable bit set.
 #[cfg(unix)]
-fn is_executable_file(p: &Path) -> bool {
+pub(super) fn is_executable_file(p: &Path) -> bool {
     use std::os::unix::fs::PermissionsExt;
     std::fs::metadata(p)
         .map(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
