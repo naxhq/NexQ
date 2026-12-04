@@ -234,11 +234,30 @@ pub struct LineLabeler {
     /// In-person meetings show an unnamed line as "pending" for good, so a
     /// line nobody could place goes to the first speaker instead.
     in_person: bool,
+    /// The remote side's engine runs on this PC. Its results come in step with
+    /// the audio, so a result queued behind a final means the line is old enough
+    /// to go on without the worker. A cloud engine (Deepgram) streams interims
+    /// all the time, so there that rule would cut every wait short: its finals
+    /// keep the full wait.
+    local_engine: bool,
 }
 
 impl LineLabeler {
     pub fn new(diarizer: Arc<LiveDiarizer>, in_person: bool) -> Self {
-        Self { diarizer, fusion: Mutex::new(Fusion::default()), in_person }
+        Self { diarizer, fusion: Mutex::new(Fusion::default()), in_person, local_engine: false }
+    }
+
+    /// Marks the side's engine as one that runs on this PC (see [`ends_wait_early`](Self::ends_wait_early)).
+    pub fn for_local_engine(mut self, local: bool) -> Self {
+        self.local_engine = local;
+        self
+    }
+
+    /// Whether a final's wait for the worker ends when a newer result is queued
+    /// behind it. Only for a local engine; a cloud engine's finals wait out the
+    /// worker (up to a second) however many interims follow.
+    pub fn ends_wait_early(&self) -> bool {
+        self.local_engine
     }
 
     pub fn diarizer(&self) -> &Arc<LiveDiarizer> {
@@ -292,7 +311,7 @@ impl LineLabeler {
 /// and has no speech on its timeline: a final past that point waits the full
 /// [`MAX_WAIT`] for it. For tests of the transcript task.
 #[cfg(test)]
-pub(crate) fn lagging_labeler_for_test(settled_ms: u64) -> LineLabeler {
+pub(crate) fn lagging_labeler_for_test(settled_ms: u64, local_engine: bool) -> LineLabeler {
     let (tx, _rx) = sync_channel(1);
     let mut timeline = Timeline::default();
     timeline.set_settled(settled_ms);
@@ -303,7 +322,7 @@ pub(crate) fn lagging_labeler_for_test(settled_ms: u64) -> LineLabeler {
         dropped: Arc::new(AtomicU64::new(0)),
         history: Arc::new(Mutex::new(Vec::new())),
     };
-    LineLabeler::new(Arc::new(diarizer), false)
+    LineLabeler::new(Arc::new(diarizer), false).for_local_engine(local_engine)
 }
 
 #[cfg(test)]

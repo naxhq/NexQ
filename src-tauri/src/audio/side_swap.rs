@@ -226,9 +226,11 @@ pub async fn pump_accumulated(
 /// result (local speaker detection) before the accumulator sees it.
 ///
 /// The labeler never delays a partial. A final waits for the speaker worker
-/// (up to a second), and a result that arrives behind it in the meantime ends
-/// that wait: the final is named from what the worker has settled so far, then
-/// goes on, and the result behind it follows at once, in order.
+/// (up to a second). With a local engine a result that arrives behind it in the
+/// meantime ends that wait: the final is named from what the worker has settled
+/// so far, then goes on, and the result behind it follows at once, in order. A
+/// cloud engine streams interims constantly, so its finals keep the full wait
+/// (see `LineLabeler::ends_wait_early`).
 pub async fn pump_accumulated_labelled(
     rx: &mut mpsc::Receiver<Tagged>,
     signal: &SwapSignal,
@@ -264,15 +266,19 @@ pub async fn pump_accumulated_labelled(
                 }
                 if let Some(labeler) = labeler {
                     if result.is_final {
-                        let mut waiting = Box::pin(labeler.label(&mut result));
-                        let behind = tokio::select! {
-                            _ = &mut waiting => None,
-                            next = rx.recv() => Some(next),
-                        };
-                        drop(waiting);
-                        if let Some(next) = behind {
-                            labeler.label_without_waiting(&mut result);
-                            held.extend(next);
+                        if labeler.ends_wait_early() {
+                            let mut waiting = Box::pin(labeler.label(&mut result));
+                            let behind = tokio::select! {
+                                _ = &mut waiting => None,
+                                next = rx.recv() => Some(next),
+                            };
+                            drop(waiting);
+                            if let Some(next) = behind {
+                                labeler.label_without_waiting(&mut result);
+                                held.extend(next);
+                            }
+                        } else {
+                            labeler.label(&mut result).await;
                         }
                     }
                 }
@@ -923,9 +929,9 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_partial_is_never_held_up_by_the_speaker_labeler() {
+    async fn a_partial_is_never_held_up_by_the_speaker_labeler_with_a_local_engine() {
         // A worker that has settled nothing: its final waits the full second for it.
-        let labeler = crate::diarize::live::lagging_labeler_for_test(0);
+        let labeler = crate::diarize::live::lagging_labeler_for_test(0, true);
         let (tx, rx) = mpsc::channel(8);
         let seen: Arc<Mutex<Vec<(String, bool, Instant)>>> = Default::default();
         let task = labelled_task(rx, labeler, seen.clone());
@@ -953,8 +959,40 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_cloud_engines_final_keeps_the_full_wait_however_many_interims_follow() {
+        // Deepgram streams interims all the time: an interim behind the final must
+        // not cut the wait short, or no line would ever be named by the worker.
+        let labeler = crate::diarize::live::lagging_labeler_for_test(0, false);
+        let (tx, rx) = mpsc::channel(8);
+        let seen: Arc<Mutex<Vec<(String, bool, Instant)>>> = Default::default();
+        let task = labelled_task(rx, labeler, seen.clone());
+
+        let sent = Instant::now();
+        tx.send(tag(0, result("the first line", true, 1_000))).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(30)).await;
+        tx.send(tag(0, result("the next one starts", false, 1_600))).await.unwrap();
+
+        tokio::time::sleep(Duration::from_millis(400)).await;
+        assert!(seen.lock().unwrap().is_empty(), "the final is still waiting for the worker, and the interim is behind it");
+
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while seen.lock().unwrap().len() < 2 && Instant::now() < deadline {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        let got = seen.lock().unwrap().clone();
+        assert_eq!(
+            got.iter().map(|s| (s.0.as_str(), s.1)).collect::<Vec<_>>(),
+            vec![("the first line", true), ("the next one starts", false)],
+            "both come after the wait, in order"
+        );
+        assert!(got[0].2 - sent >= Duration::from_millis(900), "the final waited only {:?}", got[0].2 - sent);
+        drop(tx);
+        task.await.unwrap();
+    }
+
+    #[tokio::test]
     async fn a_partial_goes_through_without_a_wait_even_when_the_worker_lags() {
-        let labeler = crate::diarize::live::lagging_labeler_for_test(0);
+        let labeler = crate::diarize::live::lagging_labeler_for_test(0, false);
         let mut partial = result("still talking", false, 50_000);
         let started = Instant::now();
         labeler.label(&mut partial).await;
@@ -964,7 +1002,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_final_with_nothing_behind_it_still_waits_for_the_worker() {
-        let labeler = crate::diarize::live::lagging_labeler_for_test(0);
+        let labeler = crate::diarize::live::lagging_labeler_for_test(0, true);
         let (tx, rx) = mpsc::channel(8);
         let seen: Arc<Mutex<Vec<(String, bool, Instant)>>> = Default::default();
         let task = labelled_task(rx, labeler, seen.clone());

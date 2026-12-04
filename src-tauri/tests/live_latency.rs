@@ -230,7 +230,7 @@ fn live_latency_both_sides_local() {
             Box::new(|c| println!("SPEAKERS new voice: speaker {}", c + 1)),
         ))
     });
-    let labeler = diarizer.clone().map(|d| Arc::new(nexq_lib::diarize::live::LineLabeler::new(d, false)));
+    let labeler = diarizer.clone().map(|d| Arc::new(nexq_lib::diarize::live::LineLabeler::new(d, false).for_local_engine(true)));
     // Both providers exist before either starts, as in the app, so the thread decision sees two local sessions.
     let mut made = Vec::new();
     for (i, (name, source, pcm)) in [("You", AudioSource::Mic, you_pcm), ("Them", AudioSource::System, them_pcm)].into_iter().enumerate() {
