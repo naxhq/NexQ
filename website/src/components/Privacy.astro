@@ -9,6 +9,16 @@
  *                                         local SQLite database (CLAUDE.md, Tech Stack)
  *   3.3.0 (PR #200): per-app audio, Windows 11 build 20348+ (docs/user-guide/audio-setup.md "Listen to One App Instead of Everything");
  *     an added recording stays on your PC with a local engine, a cloud engine gets the whole file (import-recordings.md "Privacy").
+ *   3.4.0 (CHANGELOG.md 3.4.0):
+ *     a new install starts on this PC ..... docs/user-guide/getting-started.md "The first-run setup" (Parakeet for both sides, nothing online unless you click it),
+ *                                           audio-setup.md "Speakers" (last paragraph)
+ *     Keep out of AI per meeting .......... src/i18n/locales/en/launcher.json (meeting.help.private), meeting.json (aiPrivateHelp, aiPrivateLiveTip),
+ *                                           configuration.md "Write a summary after each meeting"; the 30 s wait: src-tauri/src/live_runtime/mod.rs AUTO_AI_GRACE,
+ *                                           src/lib/postMeeting.ts AUTO_AI_GRACE_MS; workspace-chat.md "What leaves your PC"
+ *     speakers on this PC, CAM++ 28 MB .... audio-setup.md "Speakers" (CAM++, no audio leaves the PC, not with Web Speech or Windows Speech);
+ *                                           the 28 MB is the name in src-tauri/src/stt/local_engines/model_registry.rs (SPEAKER_MODEL_ID entry)
+ *     model downloads checked ............. src-tauri/src/stt/local_engines/downloader.rs (SHA-256 compared, a mismatch deletes the file),
+ *                                           model_registry.rs test every_download_has_a_sha256...; the translation models (OPUS-MT) are not covered
  *   workspaces, live notes and brief .... docs/user-guide/workspaces.md ("What is shared between workspaces", "Keep separate"),
  *                                         workspace-chat.md ("What leaves your PC"), live-notes-and-brief.md ("Privacy at a glance")
  *   how long it is kept (3.2.0) ........ docs/user-guide/configuration.md "Keeping recordings and transcripts" (Forever is the default;
@@ -34,8 +44,18 @@ const ROWS: { k: string; h: string; p: string; link?: { href: string; label: str
   {
     k: 'choice',
     h: 'You decide where your words go.',
-    p: 'A new install starts with online speech: Web Speech for you and Deepgram, with your key, for them. Switch both sides to an on-device engine and answer with Ollama or LM Studio, and your audio and words stay on your computer. A recording you add is sent away only if you pick a cloud engine for it.',
+    p: 'A new install starts on your computer: Parakeet for both sides, and nothing goes to an online service unless you click it. Pick an online engine such as Deepgram and your audio goes to that provider. Keep both sides on an on-device engine and answer with Ollama or LM Studio, and your audio and words stay on your computer. A recording you add is sent away only if you pick a cloud engine for it.',
     link: { href: 'guides/local-call-transcription-windows/', label: 'How to keep it local' },
+  },
+  {
+    k: 'speakers',
+    h: 'Speakers told apart on your PC.',
+    p: 'Tell speakers apart is off until you turn it on. Deepgram Nova can name the people on the other side itself. For every other engine except Web Speech and Windows Speech, a 28 MB voice model (CAM++) does it on your PC, and no audio leaves it. Only on this PC never asks an online service.',
+  },
+  {
+    k: 'private',
+    h: 'Keep a meeting out of AI.',
+    p: 'Switch it on for any meeting and that meeting is never sent to an AI model on its own. If you start something that needs AI, NexQ asks first. Workspace chats and automatic summaries never use it. You can switch it on once the meeting has ended, so the automatic summary, title and memory suggestions wait 30 seconds before they read it.',
   },
   {
     k: 'storage',
@@ -60,8 +80,8 @@ const ROWS: { k: string; h: string; p: string; link?: { href: string; label: str
   },
   {
     k: 'updates',
-    h: 'Signed updates.',
-    p: 'Every update is verified with an Ed25519 signature before it installs. Updates download quietly, install when you quit, and never start during a meeting.',
+    h: 'Signed updates, checked models.',
+    p: 'Every update is verified with an Ed25519 signature before it installs. Updates download quietly, install when you quit, and never start during a meeting. Each built-in speech model you download is checked against a SHA-256 checksum, and a damaged file is deleted.',
   },
   {
     k: 'code',

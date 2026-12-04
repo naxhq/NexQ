@@ -22,6 +22,9 @@
  * 3.3.0 additions (PR #200): a recording becomes a meeting (docs/user-guide/import-recordings.md), Transcribe again, versions and
  *   Compare (transcript-versions.md), edits kept beside the original with Show original and Restore all edits (edit-transcripts.md),
  *   the Stats view (stats.md: hours, who talked, pace, action items done, recordings on disk; counted on your PC, no AI).
+ * 3.4.0 additions: one summary per meeting, written 30 s after it ends (docs/user-guide/configuration.md "Write a summary after each meeting", workspaces.md
+ *   "Summaries and extracts"; the 30 s: src-tauri/src/live_runtime/mod.rs AUTO_AI_GRACE); the Speakers tab lists each remote voice as its own speaker
+ *   (CHANGELOG.md 3.4.0, audio-setup.md "Speakers"); Stats also shows pace for You and Them and the length of a turn (stats.md intro, "What it shows").
  * Features list: README.md "Features" ("Audio recording with synced transcript playback", "Bookmarks,
  *   action items and topic sections", "Searchable meeting history, summaries and 'Ask a past
  *   meeting'", "AI Call Log: inspect every prompt, latency and token count").
@@ -176,7 +179,12 @@ const TABS = [
       A recording from your phone or another app can become a meeting too: drop the file on NexQ and it gets a transcript,
       a summary and search. Transcribe a meeting again with another engine and every version is kept, so you can compare two
       word by word. Edit a line and the original stays beside it, with a mark on the line and a button to put it back. The
-      Stats view adds up your hours, who talked and how many action items got done, counted on your computer.
+      Stats view adds up your hours, who talked, how fast each side speaks and how many action items got done, counted on your computer.
+    </p>
+
+    <p class="lede">
+      Each meeting gets one summary, written 30 seconds after it ends, which leaves time to keep that meeting out of AI first.
+      With Tell speakers apart on, each voice on the other side shows as its own speaker in the Speakers tab.
     </p>
 
     <div class="ac-grid">

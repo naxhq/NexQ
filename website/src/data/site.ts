@@ -59,11 +59,13 @@ interface SttProvider {
 
 // The 13 speech engines, in the order the app's STT settings group them.
 export const STT_PROVIDERS: SttProvider[] = [
-  { name: 'Parakeet', where: 'device' },
+  // docs/user-guide/ai-providers.md STT table (Parakeet TDT row): Orukeet is a second model under Parakeet TDT (25 European languages, CC BY-SA 4.0), so no entry of its own.
+  { name: 'Parakeet', where: 'device', note: 'Includes Orukeet, a multilingual model for 25 European languages.' },
   { name: 'Sherpa-ONNX', where: 'device' },
   // docs/user-guide/ai-providers.md STT table ("Nemotron streaming (under ORT Streaming)"): a model of this provider, so no entry of its own.
   { name: 'ORT Streaming', where: 'device', note: 'Includes Nemotron streaming, English or 28 languages.' },
   { name: 'Whisper.cpp', where: 'device', note: 'Transcribes recordings only, not live calls.' },
+  // docs/user-guide/ai-providers.md "GigaAM Streaming (Russian and English)": GigaAM v4, a local model per side, 250 MB download.
   { name: 'GigaAM', where: 'device', note: 'Streaming Russian and English.' },
   { name: 'Windows Speech', where: 'cloud-nokey', note: 'No key, but the audio goes to Microsoft’s online speech service. Windows only, and only your side (the microphone).' },
   { name: 'Web Speech', where: 'cloud-nokey', note: 'No key, but the audio goes to a cloud service. Your side (the microphone) only.' },
@@ -186,6 +188,8 @@ export const SCENARIOS = [
  * and true to that release's CHANGELOG entry.
  */
 export const RELEASE_ONELINERS: Record<string, string> = {
+  // CHANGELOG.md 3.4.0 and docs/user-guide/configuration.md (Language), workspace-chat.md, audio-setup.md (Speakers), calendar.md.
+  '3.4.0': 'NexQ in eight languages, chat that looks things up itself, speakers told apart on your PC, and your calendar.',
   // CHANGELOG.md 3.3.0 (PR #200). 3.2.1 and 3.2.2 only fixed things, so they get no line: the timeline lists releases with new features.
   '3.3.0': 'Add meetings from recordings, keep every transcript version, and NexQ starts and ends meetings with your calls.',
   // CHANGELOG.md 3.2.0: AI titles, auto-summary that runs, custom vocabulary, proxy support, the MCP server for other AI apps.
@@ -232,9 +236,10 @@ export const FAQ: { q: string; a: string }[] = [
     q: 'What is a workspace?',
     a: 'A named place for the meetings, chats and files of one client, class or project. Each workspace has its own Library of documents, notes, folders and tools, plus its own instructions, talking points and memory. A meeting or a chat reads only its own workspace, and General or another workspace only if you choose. Keep separate cuts a workspace off in both directions. You start with one workspace, called General.',
   },
+  // docs/user-guide/getting-started.md "The first-run setup" (local first, Parakeet for both sides), audio-setup.md "Speakers" (the voice model runs on this PC).
   {
     q: 'Does my audio leave my computer?',
-    a: 'With the settings a new install starts with, yes: Web Speech (your microphone) is an online service, and so is Deepgram (the other side), which starts once you add a key. You can change both. With an on-device speech engine such as Parakeet and a local model through Ollama or LM Studio, audio, transcripts and answers stay on your machine. A cloud provider receives what you send it, and Web Speech and Windows Speech send your microphone audio online even though they need no key. Live notes, the brief and memory suggestions send the transcript to the model you pick for them, and so do Auto-Summary and AI titles (both can be switched off in Settings, General). Searching your files and meetings for the workspace chat happens on your computer. Meetings are stored in a local database on your computer, and API keys sit in the system credential store (Windows Credential Manager, or Keychain on a Mac). Recordings and transcripts stay until you remove them or pick a period to keep them, from a year down to a day. If your network needs a proxy, NexQ can use it.',
+    a: 'Not with the settings a new install starts with: both sides are set to Parakeet, which runs on your computer once you download its model. If you pick an online engine such as Deepgram or Web Speech, your audio goes to that service. With an on-device speech engine such as Parakeet and a local model through Ollama or LM Studio, audio, transcripts and answers stay on your machine. A cloud provider receives what you send it, and Web Speech and Windows Speech send your microphone audio online even though they need no key. Live notes, the brief and memory suggestions send the transcript to the model you pick for them, and so do Auto-Summary and AI titles (both can be switched off in Settings, General). Searching your files and meetings for the workspace chat happens on your computer. Meetings are stored in a local database on your computer, and API keys sit in the system credential store (Windows Credential Manager, or Keychain on a Mac). Recordings and transcripts stay until you remove them or pick a period to keep them, from a year down to a day. If your network needs a proxy, NexQ can use it.',
   },
   // docs/user-guide/configuration.md "Keeping recordings and transcripts" (L100-126).
   {
@@ -249,7 +254,7 @@ export const FAQ: { q: string; a: string }[] = [
   // docs/user-guide/vocabulary.md "Add terms", "Which providers use it", "Not supported", "Import and export a CSV".
   {
     q: 'Can I teach NexQ the names and terms I use?',
-    a: 'Yes. Add names, products and jargon under Settings, Meeting, Vocabulary, for every meeting or for one workspace, or import a CSV. The list goes to Deepgram (Nova-3 and Flux), Groq Whisper, Whisper API and local Whisper, and to the AI that writes your answers and summaries, so a name can be spelled right in a summary even when the transcript misheard it. Azure Speech, Azure MAI Streaming, Cartesia, Web Speech, Windows Speech and the on-device streaming models such as Parakeet and Sherpa can’t use it. A list helps recognition but doesn’t force it, and a change applies from your next meeting.',
+    a: 'Yes. Add names, products and jargon under Settings, Meeting, Vocabulary, for every meeting or for one workspace, or import a CSV. The list goes to Deepgram (Nova-3 and Flux), Groq Whisper, Whisper API and local Whisper, and to the AI that writes your answers and summaries, so a name can be spelled right in a summary even when the transcript misheard it. Azure Speech, Azure MAI Streaming, Cartesia, Web Speech, Windows Speech and the on-device streaming models such as Parakeet and Sherpa can’t use it. A list helps recognition but doesn’t force it, and a change applies from your next meeting. A line at the top, Used now, says what each side does with it.',
   },
   // docs/user-guide/other-ai-apps.md "What to know first", "Choose which workspaces they can read", "What the other app can do".
   {
@@ -261,10 +266,25 @@ export const FAQ: { q: string; a: string }[] = [
     q: 'Can I add a recording I made elsewhere?',
     a: 'Yes. Choose Add recording in a workspace’s meetings list, or drop an audio or video file on the NexQ window. It becomes a past meeting with a transcript, a summary and search, and it runs in the background while you work. Pick an engine on your PC or a cloud one: with an engine on your PC the recording never leaves it, and a cloud engine receives the whole file. The longest recording is 6 hours. Later you can transcribe it again with another engine, keep every version and compare two of them word by word.',
   },
-  // docs/user-guide/audio-setup.md "Listen to One App Instead of Everything".
+  // docs/user-guide/audio-setup.md "Listen to: what \"Them\" hears" and "One app" (3.4.0: one Listen to row; 3.3.0: the feature).
   {
     q: 'Can NexQ listen to just one app?',
-    a: 'On Windows 11 (build 20348 or later), yes. In Settings, Audio, “Audio from the other side” can be all system audio, the call app NexQ detects, or one app you pick, so music and notification sounds stay out of the transcript. A browser is captured as a whole, every tab of it. Your microphone is not affected, and macOS does not have this yet.',
+    a: 'On Windows 11 (build 20348 or later), yes. In Settings, Audio & Devices, the Them card has one Listen to row: PC sound, One app or Mic. With One app you pick the call app NexQ finds on its own or any app on the list, so music and notification sounds stay out of the transcript. A browser is captured as a whole, every tab of it. Your microphone is not affected, and macOS does not have this yet.',
+  },
+  // docs/user-guide/configuration.md "Language" (L18); Russian from CHANGELOG.md 3.4.0 and src/i18n/locales/ru/language.json (Preview), not yet in the guide.
+  {
+    q: 'Is NexQ available in my language?',
+    a: 'NexQ’s own screens come in English, German, Spanish, French, Brazilian Portuguese, Simplified Chinese, Japanese and Russian. Everything except English is marked Preview: the translation was made by machine and a native speaker has not reviewed it yet, so some wording may be off. Pick one in Settings, General, Language. It switches at once, needs no restart and never touches a running meeting. License and privacy text stays in English. The language you speak in a meeting is a separate setting for each side.',
+  },
+  // docs/user-guide/calendar.md ("What it does", "Add a calendar", "Privacy").
+  {
+    q: 'Can NexQ read my calendar?',
+    a: 'Yes, from a secret calendar link (ICS) that you paste, so you sign in to nothing. When you start a meeting near an event, the meeting takes the event’s title and remembers who was invited. The home screen shows your next meeting with a Join button for Zoom, Teams, Google Meet, Webex, GoTo, Whereby and Jitsi links. You can add up to 5 calendars. NexQ only reads: it sends no reminders and writes nothing to your calendar. The link is kept out of your settings files and logs, and the only thing sent is the request for the calendar file, to the address you pasted.',
+  },
+  // docs/user-guide/keyboard-shortcuts.md "Hotkey Configuration" (L9); src/hooks/useGlobalShortcut.ts.
+  {
+    q: 'Can I give Ctrl+M or Ctrl+B back to another app?',
+    a: 'Yes. NexQ uses Ctrl+M (Cmd+M on a Mac) to start or end a meeting, Ctrl+B to switch between the overlay and the dashboard, and Ctrl+, for Settings, from any app. Those keys can’t be changed, but each has a switch that turns it off, so other apps get the key back.',
   },
   {
     q: 'Can I ask questions across all my meetings?',
@@ -286,9 +306,10 @@ export const FAQ: { q: string; a: string }[] = [
     q: 'Do I need an API key?',
     a: 'No. Web Speech and the on-device engines need no key, and Ollama or LM Studio can write the answers locally. If you already pay for Claude or ChatGPT, NexQ can use that plan through the provider’s own command-line tool (Claude Code or Codex), also without an API key.',
   },
+  // docs/user-guide/ai-providers.md L134 (Codex on macOS: PATH, ~/.local/bin, /opt/homebrew/bin, /usr/local/bin).
   {
     q: 'Can I use my ChatGPT plan?',
-    a: 'Yes, in beta. Install Codex, sign in once from Settings, then pick Fast and Deep models there. NexQ reads its current model list every time it starts. It runs without commands, file writes or web search, and can reach only the notes folders and tools you add, so the same Personal sources work with your Claude and ChatGPT plans. For Gemini, add a Google AI Studio API key. Screenshots and pasted images still need Claude.',
+    a: 'Yes, in beta. Install Codex, sign in once from Settings, then pick Fast and Deep models there. NexQ reads its current model list every time it starts. On a Mac, NexQ looks for Codex on your PATH and in the usual install folders, so it finds it even when you open NexQ from Finder or the Dock. It runs without commands, file writes or web search, and can reach only the notes folders and tools you add, so the same Personal sources work with your Claude and ChatGPT plans. For Gemini, add a Google AI Studio API key. Screenshots and pasted images still need Claude.',
   },
   {
     q: 'How does the Claude subscription option work?',

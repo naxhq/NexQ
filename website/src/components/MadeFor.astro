@@ -17,6 +17,9 @@
  *     chat apps); per-app Ask, Auto-start or Don't ask ("Choose what happens for each app"); "The pill" (Undo for the first 60 seconds, then End);
  *     "Ending the meeting when the call ends" (on by default, 30 s countdown, only for a meeting started from a detected call). It never
  *     listens to audio before a meeting starts ("How it works").
+ *   3.4.0 (CHANGELOG.md 3.4.0, "calendar events from an ICS link"): docs/user-guide/calendar.md ("What it does": the meeting takes the event's title
+ *     within 15 minutes of its start, "Next:" line and Join on the home screen for Zoom, Teams, Google Meet, Webex, GoTo, Whereby and Jitsi links;
+ *     "Add a calendar": a secret ICS link, no sign-in, up to 5; "Privacy"; it reads only).
  */
 import { SECTION, SCENARIOS, doc } from '../data/site';
 
@@ -78,7 +81,15 @@ const DETAIL: Record<string, { text: string; href: string }> = {
           app has the microphone open, and the titles of that app’s windows. GoTo, RingCentral, Whereby and Jitsi are detected too.
           Slack huddles, Discord, WhatsApp, Gather and Element can be switched on. Windows only for now.
         </p>
-        <p><a class="link" href={doc('meeting-detection')}>How call detection works</a></p>
+        <p>
+          Add a calendar link from Google Calendar or Outlook, and a meeting you start near an event takes its title. The home
+          screen shows your next meeting with a Join button. NexQ only reads the calendar, and you sign in to nothing.
+        </p>
+        <p>
+          <a class="link" href={doc('meeting-detection')}>How call detection works</a>
+          <span aria-hidden="true"> · </span>
+          <a class="link" href={doc('calendar')}>Add your calendar</a>
+        </p>
       </div>
     </div>
   </div>
