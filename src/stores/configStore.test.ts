@@ -704,6 +704,27 @@ describe("configStore: AI titles and automatic export", () => {
     invoke.mockImplementation(async () => null);
   });
 
+  it("a refused folder shows the specific reason in a toast, and a JavaScript error the general one", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const store = await freshStore();
+    const { useToastStore } = await import("./toastStore");
+    invoke.mockImplementation(async (cmd: string) => {
+      if (cmd === "pick_export_folder") throw new Error("That folder can't be used for exports");
+      return null;
+    });
+    await store.getState().pickExportFolder();
+    await vi.waitFor(() => expect(useToastStore.getState().toasts.map((t) => t.message)).toContain("That folder can't be used for exports"));
+    useToastStore.setState({ toasts: [] });
+    invoke.mockImplementation(async (cmd: string) => {
+      if (cmd === "pick_export_folder") throw new TypeError("Cannot read properties of null (reading 'x')");
+      return null;
+    });
+    await store.getState().pickExportFolder();
+    await vi.waitFor(() => expect(useToastStore.getState().toasts).toHaveLength(1));
+    expect(useToastStore.getState().toasts[0].message).not.toMatch(/Cannot read/);
+    invoke.mockImplementation(async () => null);
+  });
+
   it("persists a change, merging into the saved export setting", async () => {
     const store = await freshStore();
     await store.getState().loadConfig();

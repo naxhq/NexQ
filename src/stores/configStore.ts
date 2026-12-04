@@ -55,6 +55,7 @@ import { DEFAULT_UI_LANGUAGE, normalizeUiLanguage, type UiLanguage } from "../li
 import { DEFAULT_STATS_PERIOD, DEFAULT_STATS_SCOPE, normalizeStatsPeriod, normalizeStatsScope } from "../lib/statsPrefs";
 import { setLanguage } from "../i18n/setLanguage";
 import i18n from "../i18n";
+import { plainError } from "../lib/plainError";
 
 const DEFAULT_DEEPGRAM_CONFIG: DeepgramConfig = {
   model: "nova-3",
@@ -1189,7 +1190,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       }
     } catch (err) {
       console.error("Failed to choose the export folder:", err);
-      import("./toastStore").then(({ showToast }) => showToast(typeof err === "string" ? err : i18n.t("app:config.exportFolderUnusable"), "error"));
+      import("./toastStore").then(({ showToast }) => showToast(plainError(err, i18n.t("app:config.exportFolderUnusable")), "error"));
     }
   },
   clearExportFolder: async () => {
