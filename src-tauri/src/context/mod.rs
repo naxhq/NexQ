@@ -53,7 +53,15 @@ fn guard_pdf_parser(
 ) -> Result<String, String> {
     match std::panic::catch_unwind(parse) {
         Ok(result) => result,
-        Err(_) => Err("The PDF parser stopped unexpectedly. Try a new export or a text file.".to_string()),
+        Err(payload) => {
+            let what = payload
+                .downcast_ref::<&str>()
+                .map(|s| (*s).to_string())
+                .or_else(|| payload.downcast_ref::<String>().cloned())
+                .unwrap_or_default();
+            log::error!("The PDF parser panicked: {what}");
+            Err("The PDF parser stopped unexpectedly. Try a new export or a text file.".to_string())
+        }
     }
 }
 
@@ -818,10 +826,9 @@ mod tests {
 
     #[test]
     fn imports_ordinary_text_markdown_and_note_into_the_library() {
-        let mut manager = manager_with(&[]);
-        let prefix = format!("nexq-import-{}", Uuid::new_v4());
-        let txt = std::env::temp_dir().join(format!("{prefix}.txt"));
-        let md = std::env::temp_dir().join(format!("{prefix}.md"));
+        let (mut manager, dir) = manager_in_own_dir();
+        let txt = dir.join("agenda.txt");
+        let md = dir.join("follow-up.md");
         fs::write(&txt, "Meeting agenda and decisions").unwrap();
         fs::write(&md, "# Follow-up\nReview action items").unwrap();
         let results = [
@@ -829,20 +836,57 @@ mod tests {
             manager.load_file(md.to_str().unwrap()),
             manager.add_note("Practice notes", "Summarize the agenda"),
         ];
-        let _ = fs::remove_file(&txt);
-        let _ = fs::remove_file(&md);
-        for result in &results {
-            if let Ok(resource) = result {
-                let _ = fs::remove_file(&resource.file_path);
-            }
-        }
+        let listed = manager.list_resources().len();
+        let _ = fs::remove_dir_all(&dir);
         for (result, file_type) in results.into_iter().zip(["txt", "md", NOTE_TYPE]) {
             let resource = result.unwrap();
             assert_eq!(resource.file_type, file_type);
             assert_eq!(resource.status, STATUS_READY);
             assert!(resource.token_count > 0);
         }
-        assert_eq!(manager.list_resources().len(), 3);
+        assert_eq!(listed, 3);
+    }
+
+    /// A manager whose copies of added files go to a fresh folder of its own, with the folder.
+    fn manager_in_own_dir() -> (ContextManager, PathBuf) {
+        let dir = std::env::temp_dir().join(format!("nexq-context-{}", Uuid::new_v4()));
+        fs::create_dir_all(&dir).unwrap();
+        let mut manager = manager_with(&[]);
+        manager.context_dir = dir.clone();
+        (manager, dir)
+    }
+
+    /// Files an unreadable PDF could leave behind: nothing, so the folder has no file in it.
+    fn files_in(dir: &Path) -> usize {
+        fs::read_dir(dir).map(|d| d.count()).unwrap_or(0)
+    }
+
+    #[test]
+    fn a_pdf_that_cannot_be_read_leaves_no_copy_and_the_library_keeps_working() {
+        let (manager, dir) = manager_in_own_dir();
+        let shared = std::sync::Arc::new(std::sync::Mutex::new(manager));
+        let broken = [
+            ("garbage.pdf", b"this is not a pdf at all".to_vec()),
+            ("empty.pdf", Vec::new()),
+            ("truncated.pdf", b"%PDF-1.5\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R".to_vec()),
+            ("encrypted.pdf", pdf_extractor::tests_support::encrypted_pdf_bytes()),
+        ];
+        for (name, bytes) in broken {
+            let source = dir.join(name);
+            fs::write(&source, bytes).unwrap();
+            let before = files_in(&dir);
+            let outcome = shared.lock().expect("the library lock is not poisoned").load_file(source.to_str().unwrap());
+            assert!(outcome.is_err(), "{name} should not load");
+            assert_eq!(files_in(&dir), before, "{name} left a copy in the library folder");
+        }
+        // the lock is intact and an ordinary file still loads
+        let ok = dir.join("ok.txt");
+        fs::write(&ok, "still works").unwrap();
+        let loaded = shared.lock().expect("the library lock is not poisoned").load_file(ok.to_str().unwrap());
+        let count = shared.lock().unwrap().list_resources().len();
+        let _ = fs::remove_dir_all(&dir);
+        assert_eq!(loaded.unwrap().status, STATUS_READY);
+        assert_eq!(count, 1);
     }
 
     fn scoped(ids: &[&str], instructions: &str, points: &[(&str, &str)]) -> ScopedContext {

@@ -1,14 +1,15 @@
-use crate::context::{file_loader, pdf_extractor};
+use crate::context::file_loader;
 
 /// Extract text from a file based on its type.
 ///
 /// Dispatches to the appropriate extractor:
-/// - "pdf" → `pdf_extractor::extract_text_from_pdf`
+/// - "pdf" → `context::extract_text` (the PDF parser behind a panic guard)
 /// - "txt" or "md" → `file_loader::load_text_file`
 /// - "docx" → `extract_docx_text` (simple XML parsing of OOXML)
 pub fn extract_text(file_path: &str, file_type: &str) -> Result<String, String> {
     match file_type.to_lowercase().as_str() {
-        "pdf" => pdf_extractor::extract_text_from_pdf(file_path),
+        // the PDF parser is contained, so a file it chokes on is an error and not a crash
+        "pdf" => crate::context::extract_text("pdf", file_path),
         "txt" | "md" | "note" => file_loader::load_text_file(file_path),
         "docx" => extract_docx_text(file_path),
         other => Err(format!(
