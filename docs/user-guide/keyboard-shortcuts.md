@@ -6,7 +6,7 @@ NexQ has two levels of keyboard shortcuts: **global shortcuts** that work even w
 
 ![Hotkey settings panel](../../website/public/screenshots/Setting/Setting-Hotkey.png)
 
-Settings > Hotkeys lets you change the meeting keys below (Assist and the five actions). Click a binding and press the new key; Reset to Defaults brings back `Space` and `1` to `5`. The three Ctrl+Shift shortcuts in the Global table are changed in Settings > General, and Ctrl+M, Ctrl+B and Ctrl+, are fixed.
+Settings > Hotkeys lets you change the meeting keys below (Assist and the five actions). Click a binding and press the new key; Reset to Defaults brings back `Space` and `1` to `5`. The three Ctrl+Shift shortcuts in the Global table are changed in Settings > General, and Ctrl+M, Ctrl+B and Ctrl+, can't be changed, but each has a switch that turns it off so other apps get the key back.
 
 ## Global Shortcuts
 

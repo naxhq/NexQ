@@ -416,7 +416,7 @@ A higher threshold marks more words. The setting only changes the transcript dis
 Settings > Hotkeys lists the in-meeting keys and the other shortcuts NexQ uses.
 
 - **Rebindable here** -- Assist (`Space`) and the five action keys: What to Say (`1`), Shorten (`2`), Follow-Up (`3`), Recap (`4`) and Ask Question (`5`). Click a binding and press the new key. Reset to Defaults brings the originals back
-- **Fixed** -- `Ctrl+M` (start or end a meeting), `Ctrl+B` (overlay or dashboard), `Ctrl+,` (Settings), and in the overlay `Escape`, `B`, `S`, `K`, `M` and `N` (update the live notes). These are listed in the editor but can't be changed
+- **Fixed** -- `Ctrl+M` (start or end a meeting), `Ctrl+B` (overlay or dashboard), `Ctrl+,` (Settings), and in the overlay `Escape`, `B`, `S`, `K`, `M` and `N` (update the live notes). These are listed in the editor but can't be changed. Ctrl+M, Ctrl+B and Ctrl+, work in every app while NexQ runs; each has a switch that turns it off and gives the key back to other apps (Ctrl+B is bold in Word, for example)
 - **Changed in General** -- Assist from any app, Capture screen into Ask and Hide from screen share. Their keys are set in Settings > General and shown in Hotkeys for reference
 
 See [Keyboard Shortcuts](keyboard-shortcuts.md) for the full reference and what each key does.
