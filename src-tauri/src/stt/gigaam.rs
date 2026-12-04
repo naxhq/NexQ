@@ -1,6 +1,7 @@
 // Stateful GigaAM v4 streaming RNN-T, matching the model's stream_test.py.
 use super::provider::{STTProvider, STTProviderType, TranscriptResult};
 use crate::audio::AudioChunk;
+use crate::user_error::UserError;
 use async_trait::async_trait;
 use ort::{
     session::{Session, SessionInputValue},
@@ -21,18 +22,21 @@ pub const DEFAULT_CONTEXT_MS: u32 = 160;
 /// still gets a final line, and the model's text does not grow without end.
 const MAX_SEGMENT_SAMPLES: usize = 15 * 16_000;
 
-fn context_frames(context_ms: u32) -> Result<usize, String> {
+/// How many audio chunks wait for the model: about 5 s of the 20 ms pieces the capture sends. A
+/// model that falls behind (a slow PC) drops the newest audio and says so in the log, instead of
+/// letting the queue, and the memory it holds, grow for as long as the meeting runs.
+const AUDIO_QUEUE_CHUNKS: usize = 250;
+
+fn context_frames(context_ms: u32) -> Result<usize, UserError> {
     match context_ms {
         160 | 320 | 640 => Ok((context_ms / 10) as usize),
-        _ => Err(format!(
-            "Unsupported GigaAM context: {context_ms} ms (expected 160, 320, or 640)"
-        )),
+        _ => Err(UserError::new("stt.gigaamContext").with("ms", context_ms)),
     }
 }
 const BLANK: usize = 1024;
 type Error = Box<dyn std::error::Error + Send + Sync>;
 
-pub fn validate(dir: &Path) -> Result<(), String> {
+pub fn validate(dir: &Path) -> Result<(), UserError> {
     for name in [
         "frontend.onnx",
         "step.onnx",
@@ -41,11 +45,9 @@ pub fn validate(dir: &Path) -> Result<(), String> {
         "pieces.txt",
     ] {
         if !std::fs::metadata(dir.join(name)).is_ok_and(|m| m.is_file() && m.len() > 0) {
-            return Err(format!(
-                "GigaAM: missing {} in {}",
-                name,
-                dir.display()
-            ));
+            return Err(UserError::new("stt.gigaamFileMissing")
+                .with("name", name)
+                .with("dir", dir.display().to_string()));
         }
     }
     Ok(())
@@ -124,9 +126,13 @@ struct Stream {
     fft: std::sync::Arc<dyn rustfft::Fft<f32>>,
 }
 impl Stream {
-    fn new(dir: &Path, context_ms: u32) -> Result<Self, String> {
+    fn new(dir: &Path, context_ms: u32) -> Result<Self, UserError> {
         let mel_frames = context_frames(context_ms)?;
         validate(dir)?;
+        Self::open(dir, mel_frames).map_err(|e| UserError::because("stt.gigaamModelFailed", e))
+    }
+    /// Loads the four sessions and the vocabulary (the reason of a failure is the technical text underneath).
+    fn open(dir: &Path, mel_frames: usize) -> Result<Self, String> {
         crate::ort_runtime::ensure_loaded()?;
         let frontend = load(&dir.join("frontend.onnx"), 1)?;
         let encoder = load(
@@ -375,11 +381,30 @@ impl Endpoint {
     }
 }
 
+/// Hands one chunk to the inference thread without ever waiting: the audio loop also serves the other
+/// side and the recording. A full queue drops the chunk and counts it (the first drop and every doubling
+/// of the count is logged); a thread that is gone is an error the window can show.
+fn queue_chunk(tx: &std_mpsc::SyncSender<AudioChunk>, chunk: AudioChunk, dropped: &mut u64) -> Result<(), UserError> {
+    match tx.try_send(chunk) {
+        Ok(()) => Ok(()),
+        Err(std_mpsc::TrySendError::Full(_)) => {
+            *dropped += 1;
+            if dropped.is_power_of_two() {
+                log::warn!("GigaAM is behind: {dropped} audio chunks dropped so far");
+            }
+            Ok(())
+        }
+        Err(std_mpsc::TrySendError::Disconnected(_)) => Err(UserError::new("stt.gigaamStopped")),
+    }
+}
+
 pub struct GigaAmSTT {
     context_ms: u32,
     model_dir: PathBuf,
     language: String,
-    tx: Option<std_mpsc::Sender<AudioChunk>>,
+    tx: Option<std_mpsc::SyncSender<AudioChunk>>,
+    /// Chunks dropped because the model was behind, in this stream.
+    dropped_chunks: u64,
     thread: Option<thread::JoinHandle<()>>,
     _local_session: crate::stt::local_threads::LocalSession,
 }
@@ -400,6 +425,7 @@ impl GigaAmSTT {
             model_dir: PathBuf::new(),
             language: "ru".into(),
             tx: None,
+            dropped_chunks: 0,
             thread: None,
             _local_session: crate::stt::local_threads::LocalSession::register(),
         }
@@ -418,14 +444,14 @@ impl STTProvider for GigaAmSTT {
     }
     async fn start_stream(&mut self, results: mpsc::Sender<TranscriptResult>) -> Result<(), Error> {
         if self.tx.is_some() {
-            return Err("GigaAM stream already active".into());
+            return Err(UserError::new("stt.gigaamAlreadyActive").into());
         }
         let dir = self.model_dir.clone();
         context_frames(self.context_ms)?;
         let context_ms = self.context_ms;
         let language = super::provider::reported_language(&self.language);
         validate(&dir)?;
-        let (tx, rx) = std_mpsc::channel::<AudioChunk>();
+        let (tx, rx) = std_mpsc::sync_channel::<AudioChunk>(AUDIO_QUEUE_CHUNKS);
         let (ready_tx, ready_rx) = tokio::sync::oneshot::channel();
         let handle = thread::Builder::new()
             .name("gigaam-stream".into())
@@ -516,26 +542,31 @@ impl STTProvider for GigaAmSTT {
         match ready_rx.await {
             Ok(Ok(())) => {
                 self.tx = Some(tx);
+                self.dropped_chunks = 0;
                 self.thread = Some(handle);
                 Ok(())
             }
             Ok(Err(e)) => Err(e.into()),
-            Err(e) => Err(e.into()),
+            // The thread ended before it said anything: it stopped (or panicked) while loading.
+            Err(_) => Err(UserError::new("stt.gigaamStopped").into()),
         }
     }
     async fn feed_audio(&mut self, chunk: AudioChunk) -> Result<(), Error> {
         if let Some(tx) = &self.tx {
-            tx.send(chunk).map_err(|_| "GigaAM inference stopped")?;
+            queue_chunk(tx, chunk, &mut self.dropped_chunks)?;
         }
         Ok(())
     }
     async fn stop_stream(&mut self) -> Result<(), Error> {
         self.tx.take();
+        if self.dropped_chunks > 0 {
+            log::warn!("GigaAM was behind in this stream: {} audio chunks were dropped", self.dropped_chunks);
+        }
         if let Some(t) = self.thread.take() {
             tokio::task::spawn_blocking(move || t.join())
                 .await
-                .map_err(|e| e.to_string())?
-                .map_err(|_| "GigaAM thread panicked")?;
+                .map_err(UserError::internal)?
+                .map_err(|_| UserError::new("stt.gigaamStopped"))?;
         }
         Ok(())
     }
@@ -620,6 +651,47 @@ mod endpoint_tests {
         assert_eq!(context_frames(640).unwrap(), 64);
         assert!(context_frames(0).is_err());
         assert!(context_frames(480).is_err());
+    }
+
+    #[test]
+    fn user_visible_errors_are_coded() {
+        let err = context_frames(480).unwrap_err();
+        assert!(err.is("stt.gigaamContext"), "{err}");
+        assert_eq!(err.params["ms"], 480);
+        let empty = std::env::temp_dir().join(format!("nexq-gigaam-empty-{}", std::process::id()));
+        std::fs::create_dir_all(&empty).unwrap();
+        let err = validate(&empty).unwrap_err();
+        assert!(err.is("stt.gigaamFileMissing"), "{err}");
+        assert_eq!(err.params["name"], "frontend.onnx");
+        let _ = std::fs::remove_dir_all(&empty);
+        // A context or a folder that is wrong is told before any model is loaded, with the same codes.
+        assert!(Stream::new(&empty, 480).err().unwrap().is("stt.gigaamContext"));
+        assert!(Stream::new(&empty, 160).err().unwrap().is("stt.gigaamFileMissing"));
+        let started = tokio::runtime::Builder::new_current_thread().build().unwrap().block_on(async {
+            let mut p = GigaAmSTT::new();
+            let (results, _rx) = mpsc::channel(1);
+            p.start_stream(results).await
+        });
+        let boxed = started.unwrap_err();
+        assert!(crate::stt::user_error_of(boxed.as_ref()).is("stt.gigaamFileMissing"));
+    }
+
+    fn chunk() -> AudioChunk {
+        AudioChunk { pcm_data: vec![0; 320], source: crate::audio::AudioSource::Mic, timestamp_ms: 0, is_speech: false }
+    }
+
+    #[test]
+    fn a_slow_model_drops_audio_instead_of_growing_the_queue_and_a_stopped_one_is_an_error() {
+        let (tx, rx) = std_mpsc::sync_channel::<AudioChunk>(2);
+        let mut dropped = 0;
+        for _ in 0..5 {
+            queue_chunk(&tx, chunk(), &mut dropped).unwrap();
+        }
+        assert_eq!(dropped, 3, "two chunks fit, three were dropped");
+        assert_eq!(rx.try_iter().count(), 2, "the queue never held more than its capacity");
+        drop(rx);
+        let err = queue_chunk(&tx, chunk(), &mut dropped).unwrap_err();
+        assert!(err.is("stt.gigaamStopped"), "{err}");
     }
 
     #[test]

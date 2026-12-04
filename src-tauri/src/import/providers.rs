@@ -314,6 +314,11 @@ pub fn mark_default(options: &mut [ImportProviderOption], inv: &Inventory, prefe
     }
 }
 
+/// Does a downloaded engine of this id take a file? GigaAM is not one of them: it only works live.
+fn takes_files(engine: &str) -> bool {
+    matches!(engine, WHISPER_CPP | PARAKEET | ORT | SHERPA)
+}
+
 /// The inventory of this app: stored keys, the Deepgram and Groq models in use, downloaded models.
 pub fn inventory(state: &AppState) -> Inventory {
     use crate::stt::whisper_api::{BASE_URL_CREDENTIAL_KEY, CUSTOM_KEY_CREDENTIAL_KEY, MODEL_CREDENTIAL_KEY, OPENAI_KEY_CREDENTIAL_KEY};
@@ -325,7 +330,7 @@ pub fn inventory(state: &AppState) -> Inventory {
     let mut sherpa_binary = None;
     if let Some(manager) = state.model_manager.as_ref().and_then(|m| m.lock().ok()) {
         for engine in manager.list_engines_with_status() {
-            if !matches!(engine.engine.as_str(), WHISPER_CPP | PARAKEET | ORT | SHERPA) {
+            if !takes_files(engine.engine.as_str()) {
                 continue;
             }
             for m in engine.models.iter().filter(|m| m.is_downloaded) {
@@ -448,9 +453,19 @@ mod tests {
         let listed = options(&inventory, "en-US");
         let ids: Vec<&str> = listed.iter().map(|o| o.id.as_str()).collect();
         assert_eq!(ids, [DEEPGRAM, GROQ, OPENAI]);
-        for banned in ["web_speech", "windows_native", "azure_speech", "azure_mai_streaming", "cartesia"] {
+        for banned in ["web_speech", "windows_native", "azure_speech", "azure_mai_streaming", "cartesia", "gigaam"] {
             assert!(!ids.contains(&banned));
         }
+    }
+
+    #[test]
+    fn a_downloaded_gigaam_model_is_not_taken_into_the_inventory_of_files() {
+        // GigaAM only works live: the engines a file can use are these four, and it is none of them.
+        for engine in [WHISPER_CPP, PARAKEET, ORT, SHERPA] {
+            assert!(takes_files(engine), "{engine}");
+        }
+        assert!(!takes_files("gigaam"));
+        assert!(!takes_files("nonsense"));
     }
 
     #[test]
@@ -647,7 +662,7 @@ mod tests {
 
     #[test]
     fn providers_that_only_work_live_are_refused() {
-        for id in ["web_speech", "windows_native", "azure_speech", "azure_mai_streaming", "cartesia", "nonsense"] {
+        for id in ["web_speech", "windows_native", "azure_speech", "azure_mai_streaming", "cartesia", "gigaam", "nonsense"] {
             let err = resolve(&inv(), &ProviderChoice { id: id.into(), model: None }, "en", &[]).unwrap_err();
             assert!(err.message.contains("can not take a file"), "{id}: {err}");
         }

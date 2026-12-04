@@ -1542,7 +1542,7 @@ pub async fn start_capture_per_party(
     // "Tell speakers apart on this PC": a worker beside the meeting that names
     // who is talking on the remote side (or the room, in person).
     let local_diarizer = if them_stt_provider.is_some() { crate::diarize::session::start_for_meeting(&app) } else { None };
-    let them_engine_is_local = crate::jobs::store::is_local_provider(Some(them.stt_provider.as_str()));
+    let them_engine_is_local = crate::jobs::store::is_local_live_engine(Some(them.stt_provider.as_str()));
     let line_labeler = local_diarizer.clone().map(|d| {
         Arc::new(crate::diarize::live::LineLabeler::new(d, skip_you_stt).for_local_engine(them_engine_is_local))
     });

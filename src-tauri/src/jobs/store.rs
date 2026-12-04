@@ -121,6 +121,13 @@ pub fn is_local_provider(provider: Option<&str>) -> bool {
     matches!(provider, Some("whisper_cpp" | "sherpa_onnx" | "ort_streaming" | "parakeet_tdt"))
 }
 
+/// Engines that run on this PC while a meeting is live: the providers of jobs, and GigaAM, which only works
+/// live (a job can not use it: it is not an import or retranscribe provider, see `import::providers`). The
+/// speaker labeler asks this to know a live engine shares the PC with it.
+pub fn is_local_live_engine(provider: Option<&str>) -> bool {
+    is_local_provider(provider) || provider == Some("gigaam")
+}
+
 fn now() -> String {
     chrono::Utc::now().to_rfc3339()
 }
@@ -426,6 +433,18 @@ mod tests {
 
     fn params_json() -> serde_json::Value {
         serde_json::json!({ "source_path": "C:/a.mp3" })
+    }
+
+    #[test]
+    fn gigaam_shares_the_pc_with_the_labeler_but_is_never_a_job_provider() {
+        assert!(is_local_live_engine(Some("gigaam")));
+        assert!(!is_local_provider(Some("gigaam")), "a job never waits on, or runs with, GigaAM");
+        for id in ["whisper_cpp", "sherpa_onnx", "ort_streaming", "parakeet_tdt"] {
+            assert!(is_local_live_engine(Some(id)) && is_local_provider(Some(id)), "{id}");
+        }
+        for id in [Some("deepgram"), Some("groq_whisper"), None] {
+            assert!(!is_local_live_engine(id), "{id:?}");
+        }
     }
 
     #[test]
