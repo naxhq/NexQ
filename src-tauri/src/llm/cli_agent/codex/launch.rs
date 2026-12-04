@@ -32,6 +32,8 @@
 //! servers; with the overrides below 0.25 s to the thread and no server starts.
 
 use super::super::detect::find_on_path;
+#[cfg(unix)]
+use super::super::detect::is_executable_file;
 use super::policy::CodexPolicy;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -39,7 +41,7 @@ use std::time::Duration;
 /// Everything `CodexSession::spawn` needs.
 #[derive(Clone)]
 pub struct CodexLaunch {
-    /// The native `codex.exe` (or `node` when only the npm script exists).
+    /// The Codex executable (or `node` for a Windows npm script).
     pub program: PathBuf,
     /// Args before `app-server` (the script path when `program` is `node`).
     pub prefix_args: Vec<String>,
@@ -378,12 +380,13 @@ pub fn parse_mcp_list(json: &str) -> Option<Vec<String>> {
     Some(items.iter().filter_map(|i| i.get("name")?.as_str().map(str::to_string)).collect())
 }
 
-/// The program and leading args to run for a `codex` found on PATH.
+/// The program and leading args to run for a Windows `codex` found on PATH.
 ///
 /// NexQ never spawns through a shell, and an npm global install is a `.cmd`
 /// shim. Next to the shim sits the package; the native `codex.exe` inside its
 /// platform package is used when present, otherwise `node` runs the package's
 /// `bin/codex.js`.
+#[cfg(windows)]
 pub fn resolve_program(shim_or_exe: &Path) -> Option<(PathBuf, Vec<String>)> {
     let is_cmd = shim_or_exe
         .extension()
@@ -425,9 +428,48 @@ pub fn resolve_program(shim_or_exe: &Path) -> Option<(PathBuf, Vec<String>)> {
     None
 }
 
-/// The first `codex` on PATH that NexQ can spawn.
+#[cfg(unix)]
+pub fn resolve_program(path: &Path) -> Option<(PathBuf, Vec<String>)> {
+    if !is_executable_file(path) {
+        return None;
+    }
+
+    // Finder-launched apps may find the Codex npm shim in a standard install
+    // location while still lacking its Node runtime on PATH. Prefer the
+    // native executable shipped with the shim when it is available.
+    #[cfg(target_os = "macos")]
+    if let Some(native) = macos_npm_codex(path) {
+        return Some((native, Vec::new()));
+    }
+
+    Some((path.to_path_buf(), Vec::new()))
+}
+
+#[cfg(target_os = "macos")]
+fn macos_npm_codex(path: &Path) -> Option<PathBuf> {
+    let script = path.canonicalize().ok()?;
+    if script.file_name()? != "codex.js" {
+        return None;
+    }
+    let package = script.parent()?.parent()?;
+    let (platform, triple) = if cfg!(target_arch = "aarch64") {
+        ("codex-darwin-arm64", "aarch64-apple-darwin")
+    } else {
+        ("codex-darwin-x64", "x86_64-apple-darwin")
+    };
+    let native = package.join("node_modules/@openai").join(platform).join("vendor").join(triple).join("bin/codex");
+    is_executable_file(&native).then_some(native)
+}
+
+/// The first `codex` that NexQ can spawn.
 pub fn find_codex() -> Option<(PathBuf, Vec<String>)> {
-    find_on_path("codex").iter().find_map(|p| resolve_program(p))
+    let candidates = find_on_path("codex").into_iter();
+    #[cfg(target_os = "macos")]
+    let candidates = candidates
+        .chain(std::env::home_dir().map(|home| home.join(".local/bin/codex")))
+        .chain([PathBuf::from("/opt/homebrew/bin/codex"), PathBuf::from("/usr/local/bin/codex")]);
+    let mut candidates = candidates;
+    candidates.find_map(|path| resolve_program(&path))
 }
 
 #[cfg(test)]
@@ -595,9 +637,47 @@ mod tests {
         assert!(parse_mcp_list("not json").is_none());
     }
 
+    #[cfg(windows)]
     #[test]
     fn a_missing_shim_resolves_to_nothing() {
         assert!(resolve_program(Path::new("C:\\no\\such\\dir\\codex.cmd")).is_none());
         assert!(resolve_program(Path::new("C:\\no\\such\\codex.exe")).is_none());
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn an_extensionless_unix_executable_can_be_launched() {
+        let executable = Path::new("/bin/sh");
+        assert_eq!(resolve_program(executable), Some((executable.to_path_buf(), Vec::new())));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn macos_npm_shim_resolves_to_the_bundled_native_binary() {
+        use std::fs;
+        use std::os::unix::fs::{symlink, PermissionsExt};
+
+        let root = std::env::temp_dir().join(format!("nexq-codex-npm-{}", uuid::Uuid::new_v4()));
+        let package = root.join("lib/node_modules/@openai/codex");
+        let shim = root.join("bin/codex");
+        let script = package.join("bin/codex.js");
+        let native = package.join(if cfg!(target_arch = "aarch64") {
+            "node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/bin/codex"
+        } else {
+            "node_modules/@openai/codex-darwin-x64/vendor/x86_64-apple-darwin/bin/codex"
+        });
+
+        for executable in [&script, &native] {
+            fs::create_dir_all(executable.parent().unwrap()).unwrap();
+            fs::write(executable, "").unwrap();
+            fs::set_permissions(executable, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        fs::create_dir_all(shim.parent().unwrap()).unwrap();
+        symlink(&script, &shim).unwrap();
+
+        let resolved = resolve_program(&shim);
+        let expected = native.canonicalize().unwrap();
+        fs::remove_dir_all(&root).unwrap();
+        assert_eq!(resolved, Some((expected, Vec::new())));
     }
 }
