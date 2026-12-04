@@ -249,11 +249,31 @@ impl LineLabeler {
     /// local cluster (see [`Fusion`]); an unlabelled one gets the local tag;
     /// when the model is not running the result is left as it came.
     pub async fn label(&self, result: &mut TranscriptResult) {
-        if !result.is_final || result.text.trim().is_empty() || self.diarizer.is_failed() {
+        if !self.labels(result) {
             return;
         }
-        let (start, end) = line_window(result);
+        let (_, end) = line_window(result);
         self.diarizer.wait_until(end).await;
+        self.name_line(result);
+    }
+
+    /// [`label`](Self::label) without the wait: names the line from what the worker has
+    /// settled so far. The transcript task uses it when a newer result is already
+    /// queued behind the line, so that result is never held up for a voiceprint.
+    pub fn label_without_waiting(&self, result: &mut TranscriptResult) {
+        if self.labels(result) {
+            self.name_line(result);
+        }
+    }
+
+    /// Only a final line with text is labelled, and only while the worker runs.
+    /// Partials are never touched: nothing here may ever delay one.
+    fn labels(&self, result: &TranscriptResult) -> bool {
+        result.is_final && !result.text.trim().is_empty() && !self.diarizer.is_failed()
+    }
+
+    fn name_line(&self, result: &mut TranscriptResult) {
+        let (start, end) = line_window(result);
         let local = self.diarizer.overlaps(start, end);
         let deepgram = result.speaker_tag.as_deref().and_then(deepgram_index);
         let named = self.fusion.lock().unwrap_or_else(|e| e.into_inner()).name_line(deepgram, &local);
@@ -266,6 +286,24 @@ impl LineLabeler {
             None => {}
         }
     }
+}
+
+/// A labeler over a worker that is alive but has settled only up to `settled_ms`
+/// and has no speech on its timeline: a final past that point waits the full
+/// [`MAX_WAIT`] for it. For tests of the transcript task.
+#[cfg(test)]
+pub(crate) fn lagging_labeler_for_test(settled_ms: u64) -> LineLabeler {
+    let (tx, _rx) = sync_channel(1);
+    let mut timeline = Timeline::default();
+    timeline.set_settled(settled_ms);
+    let diarizer = LiveDiarizer {
+        tx,
+        timeline: Arc::new(Mutex::new(timeline)),
+        state: Arc::new(AtomicU8::new(RUNNING)),
+        dropped: Arc::new(AtomicU64::new(0)),
+        history: Arc::new(Mutex::new(Vec::new())),
+    };
+    LineLabeler::new(Arc::new(diarizer), false)
 }
 
 #[cfg(test)]
