@@ -560,8 +560,8 @@ static PARAKEET_TDT_MODELS: &[ModelDefinition] = &[
         info: Some(ModelInfo {
             license: LIC_CC_BY_SA.0,
             license_url: LIC_CC_BY_SA.1,
-            // 670 MB unpacked, the same layout and size as Parakeet TDT 0.6B v3.
-            ram_mb: 870,
+            // The same graphs, quantization and size as Parakeet TDT 0.6B v3, so the same estimate.
+            ram_mb: 750,
             live: true,
             languages: PARAKEET_V3_LANGUAGES,
             ram_source: RAM_ESTIMATED,
