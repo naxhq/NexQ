@@ -25,6 +25,7 @@ import {
 import { useTranslationStore } from "../stores/translationStore";
 import type { OpusMtModelStatus } from "../lib/types";
 import { showToast } from "../stores/toastStore";
+import { TruncatedText } from "../ui/TruncatedText";
 
 export function OpusMtModelManager({ onModelsChanged }: { onModelsChanged?: (models?: OpusMtModelStatus[]) => void }) {
   const t = useT("models");
@@ -261,9 +262,7 @@ function ModelRow({
       <div className="flex items-center gap-2 min-w-0 flex-1">
         <Globe className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
         <div className="min-w-0">
-          <p className="text-xs font-medium text-foreground truncate">
-            {def.display_name}
-          </p>
+          <TruncatedText as="p" text={def.display_name} className="text-xs font-medium text-foreground" />
           <p className="text-meta text-muted-foreground/60">
             {t("opus.size", { size: sizeMB })}
           </p>

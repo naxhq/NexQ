@@ -16,6 +16,7 @@ import type { ImportProviderOption, MediaInfo } from "../../lib/types";
 import { useImportDialog } from "./importDialogStore";
 import { ProviderRadioGroup } from "./ProviderRadioGroup";
 import { chooseProvider, formatDuration, formatSize, fromLocalInput, hasErrors, MAX_TITLE, optionKey, toLocalInput, uploadTargets, validateImport } from "./importForm";
+import { TruncatedText } from "../../ui/TruncatedText";
 
 /**
  * "Add a meeting from a recording": the file, when it was recorded, a title, the workspace,
@@ -175,7 +176,7 @@ export function ImportRecordingDialog() {
             <div className="flex items-start gap-3 rounded-xl border border-border bg-card/50 px-3 py-2.5">
               <FileAudio className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
               <div className="min-w-0 flex-1">
-                <p className="ui-section truncate text-foreground">{info.file_name}</p>
+                <TruncatedText as="p" text={info.file_name} className="ui-section text-foreground" />
                 <p className={hintClass}>
                   {formatDuration(info.duration_ms)} · {info.format} · {info.codec}
                   {info.has_video ? t("import.dialog.audioOfVideo") : ""} · {formatSize(info.size_bytes)}

@@ -1,7 +1,7 @@
 import { useConfigStore } from "../stores/configStore";
 import { useMeetingScenarios, useScenarioStore } from "../stores/scenarioStore";
 import { isMacPlatform } from "../lib/shortcutLabel";
-import { Segmented, Select, SettingRow, Switch, TruncateTip, type SegmentedOption } from "../ui";
+import { Segmented, Select, SettingRow, Switch, TruncatedText, type SegmentedOption } from "../ui";
 import { MEETING_APPS } from "../lib/meetingApps";
 import { defaultWorkspaceOf, useWorkspaceStore } from "../stores/workspaceStore";
 import { useT } from "../i18n";
@@ -57,7 +57,7 @@ export function MeetingDetectionSettings() {
             <div className="grid grid-cols-1 gap-y-1.5" role="group" aria-label={t("detection.apps.groupLabel")}>
               {MEETING_APPS.map(({ id, label }) => (
                 <div key={id} className="flex items-center justify-between gap-3">
-                  <TruncateTip text={label} className="min-w-[8rem] max-w-[11rem] flex-1 text-xs text-foreground/85" />
+                  <TruncatedText text={label} className="min-w-[8rem] max-w-[11rem] flex-1 text-xs text-foreground/85" />
                   <Segmented
                     label={label}
                     value={config.app_policies[id] ?? "off"}

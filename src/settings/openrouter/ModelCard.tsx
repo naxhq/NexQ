@@ -2,6 +2,7 @@ import type { OpenRouterModel } from "../../lib/types";
 import { Star } from "lucide-react";
 import { useT } from "../../i18n";
 import { Tooltip } from "../../ui";
+import { TruncatedText } from "../../ui/TruncatedText";
 
 // Meeting cost estimate: 30-min meeting ≈ 15K input, 2K output tokens
 const MEETING_INPUT_TOKENS = 15_000;
@@ -94,19 +95,10 @@ export function ModelCard({
 
       {/* Row 1: Name, provider, badges, tags */}
       <div className="flex items-center gap-2 mb-1 pr-6">
-        <Tooltip content={t("openrouter.card.useHelp", { name: model.name })}>
-          <button
-            type="button"
-            aria-pressed={isSelected}
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelect(model.id);
-            }}
-            className="min-w-0 truncate text-left text-[13.5px] font-semibold text-foreground cursor-pointer"
-          >
-            {model.name}
-          </button>
-        </Tooltip>
+        <TruncatedText as="button" text={model.name} tip={t("openrouter.card.useHelp", { name: model.name })} className="min-w-0 text-left text-[13.5px] font-semibold text-foreground cursor-pointer" type="button" aria-pressed={isSelected} onClick={(e) => {
+            e.stopPropagation();
+            onSelect(model.id);
+          }} />
         <span className="text-[10px] text-muted-foreground/50 shrink-0">
           {model.provider_name}
         </span>
@@ -145,9 +137,7 @@ export function ModelCard({
       </div>
 
       {/* Row 2: Description */}
-      <p className="text-[11px] text-muted-foreground/45 leading-snug mb-1.5 truncate">
-        {model.description}
-      </p>
+      <TruncatedText as="p" text={model.description} className="text-[11px] text-muted-foreground/45 leading-snug mb-1.5" />
 
       {/* Row 3: Stats */}
       <div className="flex items-center gap-3.5 text-[11px] text-muted-foreground/65">

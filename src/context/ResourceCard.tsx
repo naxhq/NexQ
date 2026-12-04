@@ -7,6 +7,7 @@ import { rebuildFileIndex } from "../lib/ipc";
 import { showToast } from "../stores/toastStore";
 import { Tooltip } from "../ui";
 import i18n, { formatNumber, useT } from "../i18n";
+import { TruncatedText } from "../ui/TruncatedText";
 
 interface ResourceCardProps {
   resource: ContextResource;
@@ -64,9 +65,7 @@ export function ResourceCard({ resource, onRemove }: ResourceCardProps) {
       <div className="min-w-0 flex-1">
         {/* File name + badges */}
         <div className="flex items-center gap-2">
-          <span className="truncate text-sm font-medium text-foreground">
-            {resource.name}
-          </span>
+          <TruncatedText text={resource.name} className="text-sm font-medium text-foreground" />
           <span
             className="flex-shrink-0 rounded-full px-2 py-0.5 text-meta font-medium uppercase"
             style={{
@@ -101,9 +100,7 @@ export function ResourceCard({ resource, onRemove }: ResourceCardProps) {
 
         {/* Preview snippet */}
         {resource.preview && (
-          <p className="mt-1.5 line-clamp-2 text-xs text-muted-foreground">
-            {resource.preview}
-          </p>
+          <TruncatedText as="p" text={resource.preview} lines={2} className="mt-1.5 text-xs text-muted-foreground" />
         )}
       </div>
 

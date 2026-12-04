@@ -3,9 +3,9 @@ import type { TranscriptSegment, SpeakerIdentity } from "../../lib/types";
 import { formatTimestamp } from "../../lib/utils";
 import { effectiveText } from "../../lib/transcriptText";
 import { useAudioPlayerStore } from "../../stores/audioPlayerStore";
-import { Tooltip } from "../../ui";
 import { useT } from "../../i18n";
 import { speakerDisplayName } from "../../lib/displayNames";
+import { TruncatedText } from "../../ui/TruncatedText";
 
 interface SpeakerTimelineProps {
   segments: TranscriptSegment[];
@@ -165,9 +165,7 @@ export function SpeakerTimeline({
             <span className="text-[10px] font-bold tabular-nums text-foreground">
               {tooltip.timestamp}
             </span>
-            <span className="ml-1.5 text-[10px] text-muted-foreground/60 max-w-[200px] truncate inline-block align-bottom">
-              {tooltip.text}
-            </span>
+            <TruncatedText text={tooltip.text} className="ml-1.5 text-[10px] text-muted-foreground/60 max-w-[200px] inline-block align-bottom" />
           </div>
         </div>
       )}
@@ -183,11 +181,7 @@ export function SpeakerTimeline({
           return (
             <div key={speaker.id} className="flex items-center gap-1.5">
               {/* Speaker name */}
-              <Tooltip content={shownName}>
-                <span className="w-[60px] shrink-0 truncate text-[10px] font-medium text-muted-foreground/60 text-right">
-                  {shownName}
-                </span>
-              </Tooltip>
+              <TruncatedText text={shownName} className="w-[60px] shrink-0 text-[10px] font-medium text-muted-foreground/60 text-right" />
 
               {/* Timeline bar */}
               <div className="relative h-4 flex-1 overflow-hidden rounded-sm bg-secondary/15">

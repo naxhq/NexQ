@@ -15,6 +15,7 @@ import { Button, IconButton, Segmented, SettingRow, Tooltip } from "../ui";
 import { SourcesModal } from "./SourcesModal";
 import { showToast } from "../stores/toastStore";
 import { addMcpServers, alreadyInSettingsText, errorText, replaceMcpServer } from "./sourcesActions";
+import { TruncatedText } from "../ui/TruncatedText";
 
 type Tab = "json" | "form" | "claude";
 
@@ -381,8 +382,8 @@ export function AddMcpServerDialog({ onClose, onAdded, editing }: AddMcpServerDi
                             className="mt-0.5"
                           />
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-xs font-medium text-foreground">{s.name}</span>
-                            <span className="block truncate font-mono text-xs text-muted-foreground">{s.summary}</span>
+                            <TruncatedText text={s.name} className="block text-xs font-medium text-foreground" />
+                            <TruncatedText text={s.summary} className="block font-mono text-xs text-muted-foreground" />
                             {note && <span className="mt-0.5 block text-xs text-destructive">{note}</span>}
                           </span>
                         </label>

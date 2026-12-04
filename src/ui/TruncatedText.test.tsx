@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Segmented, SettingRow, TruncateTip } from "./index";
+import { Segmented, SettingRow, TruncatedText } from "./index";
 
 afterEach(() => {
   cleanup();
@@ -15,34 +15,34 @@ function layout(scrollWidth: number, clientWidth: number) {
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(clientWidth);
 }
 
-describe("TruncateTip", () => {
+describe("TruncatedText", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   });
 
   it("is a truncating box that keeps the width the caller gives it", () => {
-    render(<TruncateTip text="A long meeting title" className="min-w-0" />);
+    render(<TruncatedText text="A long meeting title" className="min-w-0" />);
     const el = screen.getByText("A long meeting title");
     expect(el.className).toContain("truncate");
     expect(el.className).toContain("min-w-0");
   });
 
   it("draws the element it is told to and keeps the props it is given", () => {
-    render(<TruncateTip as="h2" text="Title" aria-label="Meeting" data-x="1" />);
+    render(<TruncatedText as="h2" text="Title" aria-label="Meeting" data-x="1" />);
     const h2 = screen.getByRole("heading", { level: 2 });
     expect(h2).toHaveAttribute("data-x", "1");
     expect(h2).toHaveAttribute("aria-label", "Meeting");
   });
 
   it("clamps to the lines it is given", () => {
-    render(<TruncateTip text="Two lines" lines={2} />);
+    render(<TruncatedText text="Two lines" lines={2} />);
     expect(screen.getByText("Two lines").className).toContain("line-clamp-2");
   });
 
   it("has no hover tip when the text fits", () => {
     layout(100, 100);
-    render(<TruncateTip text="Fits" />);
+    render(<TruncatedText text="Fits" />);
     fireEvent.mouseEnter(screen.getByText("Fits"));
     act(() => void vi.advanceTimersByTime(1000));
     expect(screen.queryByRole("tooltip")).toBeNull();
@@ -50,7 +50,7 @@ describe("TruncateTip", () => {
 
   it("shows the full text in a hover tip when the text is cut", () => {
     layout(300, 100);
-    render(<TruncateTip text="A much longer title than the box can hold" />);
+    render(<TruncatedText text="A much longer title than the box can hold" />);
     fireEvent.mouseEnter(screen.getByText("A much longer title than the box can hold"));
     act(() => void vi.advanceTimersByTime(1000));
     expect(screen.getByRole("tooltip")).toHaveTextContent("A much longer title than the box can hold");

@@ -7,6 +7,7 @@ import { useWorkspaceStore } from "../stores/workspaceStore";
 import { fieldClass, hintClass } from "./styles";
 import { PanelAction, PanelSection } from "./PanelSection";
 import { PanelEmpty } from "./PanelRow";
+import { TruncatedText } from "../ui/TruncatedText";
 
 /** Rough size the way the old custom instructions counted it: characters over four. */
 export const estimateTokens = (text: string) => Math.ceil(text.length / 4);
@@ -55,14 +56,7 @@ export function InstructionsBlock({ workspaceId, instructions }: { workspaceId: 
       action={<PanelAction label={t("instructions.edit")} icon={Pencil} onClick={() => setEditing(true)} />}
     >
       {preview ? (
-        <button
-          type="button"
-          onClick={() => setEditing(true)}
-          aria-haspopup="dialog"
-          className="ui-body ui-focus ui-r-md -mx-1 block w-[calc(100%+0.5rem)] truncate rounded-md px-1 py-0.5 text-left text-muted-foreground outline-none transition-colors hover:bg-accent/50 hover:text-foreground"
-        >
-          {preview}
-        </button>
+        <TruncatedText as="button" text={preview} className="ui-body ui-focus ui-r-md -mx-1 block w-[calc(100%+0.5rem)] rounded-md px-1 py-0.5 text-left text-muted-foreground outline-none transition-colors hover:bg-accent/50 hover:text-foreground" type="button" onClick={() => setEditing(true)} aria-haspopup="dialog" />
       ) : (
         <PanelEmpty>{t("instructions.none")}</PanelEmpty>
       )}

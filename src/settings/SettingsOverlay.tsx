@@ -40,6 +40,7 @@ import { CalendarSettings } from "./CalendarSettings";
 import { useT } from "../i18n";
 import { Tooltip } from "../ui";
 import { onOpenSettingsTab } from "./settingsNav";
+import { TruncatedText } from "../ui/TruncatedText";
 
 type SettingsTab = "meeting_audio" | "vocabulary" | "calendar" | "llm" | "stt" | "translation" | "ai_actions" | "context_strategy" | "scenarios" | "noise_presets" | "confidence" | "personal_sources" | "live_notes" | "other_apps" | "hotkeys" | "general" | "about";
 
@@ -330,9 +331,7 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
             <div key={group.id} className={gi > 0 ? "mt-4" : ""}>
               {/* Group label */}
               <div className="mb-1 px-3 flex items-center gap-2">
-                <span className="min-w-0 truncate text-meta font-semibold uppercase tracking-wider text-muted-foreground/70">
-                  {t(`nav.groups.${group.id}`)}
-                </span>
+                <TruncatedText text={t(`nav.groups.${group.id}`)} className="min-w-0 text-meta font-semibold uppercase tracking-wider text-muted-foreground/70" />
                 <div className="flex-1 h-px bg-primary/10" />
               </div>
 
@@ -361,7 +360,7 @@ export function SettingsOverlay({ isModal = false }: SettingsOverlayProps) {
                       }`}>
                         {tab.icon}
                       </span>
-                      <span className="min-w-0 truncate">{tabLabel(tab.id)}</span>
+                      <TruncatedText text={tabLabel(tab.id)} className="min-w-0" />
                     </button>
                     </Tooltip>
                   );

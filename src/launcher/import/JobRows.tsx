@@ -5,6 +5,7 @@ import { openJobsOf, useJobStore } from "../../stores/jobStore";
 import type { JobView } from "../../lib/types";
 import { jobStatusText } from "./importForm";
 import { useT } from "../../i18n";
+import { TruncatedText } from "../../ui/TruncatedText";
 
 /** One job: "Transcribing… 42%" with Cancel, the reason it waits, or why it failed with Retry. */
 export function JobRow({ job, onCancel, onRetry, onDismiss }: { job: JobView; onCancel: () => void; onRetry: () => void; onDismiss: () => void }) {
@@ -24,7 +25,7 @@ export function JobRow({ job, onCancel, onRetry, onDismiss }: { job: JobView; on
           <FileAudio className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
         )}
         <div className="min-w-0 flex-1">
-          <p className="ui-section truncate text-foreground">{job.title}</p>
+          <TruncatedText as="p" text={job.title} className="ui-section text-foreground" />
           <p className={cn("ui-meta", stopped ? "text-foreground" : "text-muted-foreground")} role={stopped ? "alert" : "status"} aria-live={running ? "off" : "polite"}>
             {stopped && job.status === "interrupted" ? t("import.job.interruptedHint") : text}
           </p>

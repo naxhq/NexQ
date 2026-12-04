@@ -8,6 +8,7 @@ import { cn } from "../lib/utils";
 import { formatShortcut } from "../lib/shortcutLabel";
 import { railOrder, useWorkspaceStore } from "../stores/workspaceStore";
 import { fieldClass, hintClass } from "./styles";
+import { TruncatedText } from "../ui/TruncatedText";
 
 export const SWITCHER_SHORTCUT = "CmdOrCtrl+Shift+O";
 
@@ -103,8 +104,8 @@ export function WorkspaceSwitcher({ open, onClose }: { open: boolean; onClose: (
           >
             <VoiceprintMark id={w.id} hue={w.color} size={18} />
             <span className="min-w-0 flex-1">
-              <span className="ui-body block truncate font-medium text-foreground">{workspaceDisplayName(w, t)}</span>
-              {w.description && <span className={`${hintClass} block truncate`}>{w.description}</span>}
+              <TruncatedText text={workspaceDisplayName(w, t)} className="ui-body block font-medium text-foreground" />
+              {w.description && <TruncatedText text={w.description} className={`${hintClass} block`} />}
             </span>
             {w.id === openId && <span className={hintClass}>{t("switcher.open")}</span>}
           </li>

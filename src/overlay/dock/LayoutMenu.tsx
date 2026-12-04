@@ -15,6 +15,7 @@ import {
   type SavedLayout,
   type PanelId,
 } from "./layoutModel";
+import { TruncatedText } from "../../ui/TruncatedText";
 
 export interface LayoutMenuPanel {
   title: string;
@@ -101,7 +102,7 @@ export function LayoutMenu({ state, dispatch, panels, onClose }: MenuProps) {
 
       {undo && (
         <div role="status" className="mx-1 mt-1 flex items-center gap-2 rounded-md bg-foreground/[0.06] px-2 py-1.5 ui-body">
-          <span className="min-w-0 flex-1 truncate">{t("dock.menu.deleted", { name: undo.saved.name })}</span>
+          <TruncatedText text={t("dock.menu.deleted", { name: undo.saved.name })} className="min-w-0 flex-1" />
           <button
             type="button"
             className="rounded-md px-2 py-0.5 font-medium text-primary hover:bg-foreground/[0.07] ui-focus"
@@ -144,7 +145,7 @@ export function LayoutMenu({ state, dispatch, panels, onClose }: MenuProps) {
               onClick={() => dispatch({ type: "applyLayout", id: c.id })}
             >
               <LayoutPreview layout={c.layout} w={40} h={26} />
-              <span className="truncate">{c.name}</span>
+              <TruncatedText text={c.name} />
             </button>
           )}
           <Tooltip content={<ActionTip name={t("dock.menu.rename", { name: c.name })} help={t("dock.menu.help.rename")} />}>

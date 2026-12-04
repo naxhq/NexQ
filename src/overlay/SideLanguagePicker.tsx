@@ -6,6 +6,7 @@ import { sttLanguageOptions, SAME_AS_SHARED_LANGUAGE } from "../lib/sttLanguages
 import { languageLabel, languageShortLabel } from "../lib/sideLanguage";
 import { useSideLanguages, type LanguageSide } from "../hooks/useSideLanguages";
 import { useT } from "../i18n";
+import { TruncatedText } from "../ui/TruncatedText";
 
 const POPOVER_WIDTH = 248;
 const MAX_LIST_HEIGHT = 224;
@@ -192,7 +193,7 @@ export function SideLanguagePicker({ side }: { side: LanguageSide }) {
                         : "text-muted-foreground/70 hover:bg-accent/50 hover:text-foreground"
                     }`}
                   >
-                    <span className="truncate">{opt.label}</span>
+                    <TruncatedText text={opt.label} />
                     {checked && <span className="text-meta text-muted-foreground/60" aria-hidden="true">✓</span>}
                   </button>
                 );

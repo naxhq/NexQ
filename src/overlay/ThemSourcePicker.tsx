@@ -13,7 +13,7 @@ import {
   chipLabel,
   sourceEquals,
 } from "../lib/themSource";
-import { Tooltip, TruncateTip } from "../ui";
+import { Tooltip, TruncatedText } from "../ui";
 import type { AudioApp, ThemAudioSource, ThemSourceStatus } from "../lib/types";
 
 const POPOVER_WIDTH = 264;
@@ -196,7 +196,7 @@ export function ThemSourcePicker() {
         ) : (
           <Volume2 className="h-3 w-3 shrink-0" aria-hidden="true" />
         )}
-        <span className="truncate">{label}</span>
+        <TruncatedText text={label} />
       </button>
       </Tooltip>
 
@@ -254,7 +254,7 @@ export function ThemSourcePicker() {
                     >
                       {row.app && <AudioAppIcon icon={row.app.icon} />}
                       <span className="min-w-0 flex-1">
-                        <TruncateTip text={row.label} className="block" />
+                        <TruncatedText text={row.label} className="block" />
                         {row.hint && <span className="block break-words text-meta text-muted-foreground/55">{row.hint}</span>}
                       </span>
                       {row.app?.playing && !row.disabled && (

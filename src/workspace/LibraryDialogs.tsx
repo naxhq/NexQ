@@ -9,6 +9,7 @@ import { NOTE_TITLE_MAX, addPastedText, deriveNoteTitle, saveNoteEdit } from "./
 import { readableName } from "./libraryStatus";
 import { KIND_LOOK, libraryKindOf } from "./libraryKinds";
 import { fieldClass, hintClass, labelClass } from "./styles";
+import { TruncatedText } from "../ui/TruncatedText";
 
 /** A note being edited: the library item and the title it shows now. */
 export interface NoteTarget {
@@ -227,7 +228,7 @@ export function FromLibraryDialog({ workspaceId, open, onClose }: { workspaceId:
                     className="mt-1 h-3.5 w-3.5 accent-[hsl(var(--primary))]"
                   />
                   <span className="min-w-0">
-                    <span className="ui-body block truncate font-medium text-foreground">{readableName(i.kind, i.ref_id, i.name)}</span>
+                    <TruncatedText text={readableName(i.kind, i.ref_id, i.name)} className="ui-body block font-medium text-foreground" />
                     <span className={`${hintClass} block`}>
                       {i.unfiled
                         ? t("fromLibrary.kindNotIn", { kind: KIND_LOOK[libraryKindOf(i)].word })

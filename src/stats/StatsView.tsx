@@ -15,6 +15,7 @@ import { TalkWeeks } from "./TalkWeeks";
 import { useStats } from "./useStats";
 import { WhenGrid } from "./WhenGrid";
 import { workspaceDisplayName } from "../lib/displayNames";
+import { TruncatedText } from "../ui/TruncatedText";
 
 const PERIODS: StatsPeriod[] = ["month", "quarter", "year"];
 
@@ -248,7 +249,7 @@ export function StatsView({ workspace, onOpenMeeting }: { workspace: WorkspaceSu
                 value={scopeKind}
                 onChange={(kind) => setStatsScope(kind === "all" ? "all" : workspace.id)}
                 options={[
-                  { value: "workspace", label: <span className="block max-w-[10rem] truncate">{workspaceName}</span>, ariaLabel: t("scope.workspace", { name: workspaceName }) },
+                  { value: "workspace", label: <TruncatedText text={workspaceName} className="block max-w-[10rem]" />, ariaLabel: t("scope.workspace", { name: workspaceName }) },
                   { value: "all", label: t("scope.all") },
                 ]}
               />

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useT } from "../i18n";
 import { Tooltip } from "../ui";
+import { TruncatedText } from "../ui/TruncatedText";
 
 /**
  * Shared card of the AI provider settings. Three separate things, shown three
@@ -82,11 +83,11 @@ export function ProviderCard({
     >
       <div className="flex w-full min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
         {icon}
-        <span className="min-w-0 truncate text-xs font-medium">{name}</span>
+        <TruncatedText text={name} className="min-w-0 text-xs font-medium" />
         {inUse && <InUsePill />}
       </div>
       {detail && (
-        <span className="mt-0.5 text-meta text-muted-foreground line-clamp-2">{detail}</span>
+        <TruncatedText text={detail} lines={2} className="mt-0.5 text-meta text-muted-foreground" />
       )}
       <span className="mt-1.5 flex w-full items-center gap-1.5 text-meta text-muted-foreground">
         <span

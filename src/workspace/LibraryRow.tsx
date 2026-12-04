@@ -6,6 +6,7 @@ import type { FolderIndexInfo, WorkspaceItem } from "../lib/types";
 import { itemStatus, itemTitle, type IndexProgress } from "./libraryStatus";
 import { KIND_LOOK, libraryKindOf } from "./libraryKinds";
 import { PanelRow } from "./PanelRow";
+import { TruncatedText } from "../ui/TruncatedText";
 
 const TONE: Record<string, string> = {
   ok: "text-muted-foreground",
@@ -81,7 +82,7 @@ export function LibraryRow({
           <span className={cn("shrink-0 font-medium", look.text)}>{look.word}</span>
           <span className="sr-only">. </span>
           <span className={cn("min-w-0 font-medium", TONE[status.tone], loud ? "" : "shrink-0")}>{status.text}</span>
-          {renamed && <span className="min-w-0 flex-1 truncate text-muted-foreground">{item.name}</span>}
+          {renamed && <TruncatedText text={item.name} className="min-w-0 flex-1 text-muted-foreground" />}
           {!!skipped && onShowSkipped && (
             <button type="button" onClick={onShowSkipped} aria-haspopup="dialog" className={linkClass}>
               {t("library.skipped", { count: skipped })}

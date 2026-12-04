@@ -11,6 +11,7 @@ import { keepTooltip } from "../lib/retentionConfig";
 import { Tooltip } from "../ui";
 import { useT } from "../i18n";
 import { KeyActionTip } from "./KeyActionTip";
+import { TruncatedText } from "../ui/TruncatedText";
 
 interface MeetingCardProps {
   meeting: MeetingSummary;
@@ -209,7 +210,7 @@ export function MeetingCard({
           </Tooltip>
         </div>
       ) : (
-        <h3 className={cn("ui-body truncate font-medium text-foreground", isFavorite && "pr-6")}>{meeting.title}</h3>
+        <TruncatedText as="h3" text={meeting.title} className={cn("ui-body font-medium text-foreground", isFavorite &&"pr-6")} />
       )}
 
       <p className="ui-meta mt-0.5 flex flex-wrap items-center gap-x-2 text-muted-foreground">
@@ -237,7 +238,7 @@ export function MeetingCard({
       {workspace && (
         <p className="ui-meta mt-0.5 flex items-center gap-1.5 text-muted-foreground">
           <VoiceprintMark id={workspace.id} hue={workspace.color} size={11} />
-          <span className="truncate">{workspaceDisplayName(workspace, t)}</span>
+          <TruncatedText text={workspaceDisplayName(workspace, t)} />
         </p>
       )}
 

@@ -6,6 +6,7 @@ import { launchDemo } from './demoEngine';
 import { useMeetingStore } from '../stores/meetingStore';
 import type { DemoScenario } from './scenarios';
 import { Tooltip } from '../ui';
+import { TruncatedText } from "../ui/TruncatedText";
 
 export function DemoPicker() {
   const pickerOpen = useDemoStore((s) => s.pickerOpen);
@@ -190,9 +191,7 @@ function ScenarioCard({
             {scenario.window === 'overlay' ? 'Overlay' : 'Launcher'}
           </span>
         </div>
-        <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
-          {scenario.description}
-        </p>
+        <TruncatedText as="p" text={scenario.description} lines={2} className="text-xs text-muted-foreground mt-0.5" />
       </div>
     </button>
   );

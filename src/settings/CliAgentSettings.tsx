@@ -46,6 +46,7 @@ import {
   type SessionIssue,
   type T,
 } from "./cliAgentCopy";
+import { TruncatedText } from "../ui/TruncatedText";
 
 const FALLBACK_LABELS: Record<string, string> = {
   ollama: "Ollama",
@@ -355,22 +356,22 @@ function AgentDetails({
               {statusLine(t, kind, state, status, issue)}
             </p>
             {status?.installed && (
-              <Tooltip content={t("binary.help", { path: status.binary_path ?? "" })} disabled={!status.binary_path}>
-                <p className="mt-0.5 truncate font-mono text-meta text-muted-foreground/70">{versionLine}</p>
-              </Tooltip>
+              <TruncatedText as="p" text={versionLine} tip={status.binary_path ? t("binary.help", { path: status.binary_path }) : undefined} className="mt-0.5 font-mono text-meta text-muted-foreground/70" />
             )}
           </div>
           <div className="flex shrink-0 items-center gap-3">
             {!busy && result && checkedAt !== undefined && (
-              <Tooltip content={result.text}>
-                <span role="status" className={`max-w-[16rem] truncate text-meta ${result.className}`}>
-                  {result.text}
-                  <span className="text-muted-foreground">
-                    {" · "}
-                    {t("result.checked", { ago: checkedAgo(t, checkedAt, Math.max(now, checkedAt)) })}
-                  </span>
+              <TruncatedText
+                text={`${result.text} · ${t("result.checked", { ago: checkedAgo(t, checkedAt, Math.max(now, checkedAt)) })}`}
+                role="status"
+                className={`max-w-[16rem] text-meta ${result.className}`}
+              >
+                {result.text}
+                <span className="text-muted-foreground">
+                  {" · "}
+                  {t("result.checked", { ago: checkedAgo(t, checkedAt, Math.max(now, checkedAt)) })}
                 </span>
-              </Tooltip>
+              </TruncatedText>
             )}
             <Hint content={t("check.help", { name: agent.name })}>
               <Button onClick={handleCheck} disabled={busy}>

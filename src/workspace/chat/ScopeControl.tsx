@@ -8,6 +8,7 @@ import type { MeetingSummary, WorkspaceChat } from "../../lib/types";
 import { useWorkspaceChatStore } from "../../stores/workspaceChatStore";
 import { cn } from "../../lib/utils";
 import { PickerCaret } from "./ModelPicker";
+import { TruncatedText } from "../../ui/TruncatedText";
 
 const PAGE = 50;
 
@@ -126,7 +127,7 @@ export function ScopeBody({ workspaceId, chat, excluded, autoFocus = true }: Sco
                       />
                     </Tooltip>
                     <span className="min-w-0 flex-1">
-                      <span className="ui-body block truncate text-foreground">{m.title || t("scope.untitled")}</span>
+                      <TruncatedText text={m.title || t("scope.untitled")} className="ui-body block text-foreground" />
                       <span className="ui-meta block text-muted-foreground">{when(m)}</span>
                     </span>
                   </label>

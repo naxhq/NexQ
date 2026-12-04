@@ -36,6 +36,7 @@ import { whisperLiveNote } from "../lib/whisperLive";
 import { usePickerKeys } from "./usePickerKeys";
 import { useElementSize } from "../overlay/useElementSize";
 import { useT } from "../i18n";
+import { TruncatedText } from "../ui/TruncatedText";
 
 // ── Human-friendly provider labels ──
 export const STT_LABELS: Record<string, string> = {
@@ -597,22 +598,16 @@ function STTChip({
             {label}
           </span>
         )}
-        <span className={`text-xs font-medium truncate max-w-[100px] transition-colors duration-200 ${
-          muted ? "text-destructive/50 line-through" : active ? "text-foreground/90" : "text-muted-foreground/70"
-        }`}>
-          {provider}
-        </span>
+        <TruncatedText text={provider} className={`text-xs font-medium max-w-[100px] transition-colors duration-200 ${
+ muted ?"text-destructive/50 line-through" : active ?"text-foreground/90" :"text-muted-foreground/70"
+ }`} />
         {needsSetup && !muted && (
-          <span className="text-meta font-semibold truncate max-w-[90px] text-warning">
-            {sttSetupShort()}
-          </span>
+          <TruncatedText text={sttSetupShort()} className="text-meta font-semibold max-w-[90px] text-warning" />
         )}
         {model && !muted && !hideModel && !needsSetup && (
-          <span className={`text-meta truncate max-w-[70px] transition-colors duration-200 ${
-            active ? "text-foreground/60" : "text-muted-foreground/60"
-          }`}>
-            {model}
-          </span>
+          <TruncatedText text={model} className={`text-meta max-w-[70px] transition-colors duration-200 ${
+ active ?"text-foreground/60" :"text-muted-foreground/60"
+ }`} />
         )}
       </span>
 
@@ -1230,7 +1225,7 @@ function LLMPickerDropdown({
                       isCurrentModel ? "bg-primary/10 text-primary" : "text-foreground/80 hover:bg-accent/40"
                     }`}
                   >
-                    <span className="flex-1 text-left font-medium truncate">{formatModel(m.id)}</span>
+                    <TruncatedText text={formatModel(m.id)} className="flex-1 text-left font-medium" />
                     {isCurrentModel && <CheckCircle className="h-3 w-3 shrink-0 text-primary" />}
                   </button>
                 );

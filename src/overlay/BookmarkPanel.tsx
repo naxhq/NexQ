@@ -6,6 +6,7 @@ import { useState } from "react";
 import type { MeetingBookmark } from "../lib/types";
 import { useT } from "../i18n";
 import { Tooltip } from "../ui";
+import { TruncatedText } from "../ui/TruncatedText";
 
 /** Scroll to a transcript line by segment ID and briefly highlight it */
 function scrollToSegment(segmentId?: string) {
@@ -106,12 +107,11 @@ function BookmarkRow({
             className="w-full bg-transparent text-xs text-foreground/80 placeholder:text-muted-foreground/30 outline-none"
           />
         ) : (
-          <span
-            onClick={() => setEditing(true)}
-            className="block truncate text-xs text-foreground/60 hover:text-foreground/80 cursor-text"
-          >
-            {bookmark.note || <span className="italic text-muted-foreground/30">{t("bookmarkPanel.addNote")}</span>}
-          </span>
+          bookmark.note ? (
+            <TruncatedText text={bookmark.note} className="block text-xs text-foreground/60 hover:text-foreground/80 cursor-text" onClick={() => setEditing(true)} />
+          ) : (
+            <TruncatedText text={t("bookmarkPanel.addNote")} className="block text-xs italic text-muted-foreground/30 cursor-text" onClick={() => setEditing(true)} />
+          )
         )}
       </div>
       <Tooltip content={t("bookmarkPanel.remove")}>

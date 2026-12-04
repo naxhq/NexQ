@@ -16,6 +16,7 @@ import { TalkingPointsDialog } from "./TalkingPointsDialog";
 import { useT } from "../i18n";
 import { DEFAULT_NOTE_TITLE, noteDisplayTitle } from "./noteTitle";
 import "./talkingPoints.css";
+import { TruncatedText } from "../ui/TruncatedText";
 
 export function TalkingPointsSection({ workspaceId }: { workspaceId: string }) {
   const t = useT("talkingPoints");
@@ -68,7 +69,7 @@ export function TalkingPointsSection({ workspaceId }: { workspaceId: string }) {
             <span className="shrink-0 font-medium">{t("section.kind")}</span>
             <span className="sr-only">. </span>
             <span className="shrink-0">{t("words", { count: words })}</span>
-            {n.in_context && <span className="min-w-0 truncate font-medium text-foreground">{t("section.aiContext")}</span>}
+            {n.in_context && <TruncatedText text={t("section.aiContext")} className="min-w-0 font-medium text-foreground" />}
           </>
         }
       />

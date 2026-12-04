@@ -16,6 +16,7 @@ import { stripHidden } from "./instructionText";
 import { AnswerActions } from "./AnswerActions";
 import { ModelPicker, PickerCaret } from "./ModelPicker";
 import { formatTokens } from "../../voiceprint";
+import { TruncatedText } from "../../ui/TruncatedText";
 
 export interface TurnContext {
   workspaceId: string;
@@ -108,9 +109,9 @@ function SourcesDisclosure({
                     onClick={() => onOpen(c)}
                     className="min-w-0 flex-1 rounded text-left outline-none ui-focus ui-focus-sm"
                   >
-                    <span className="ui-body block truncate text-foreground underline-offset-2 hover:underline">{citationWhere(c)}</span>
+                    <TruncatedText text={citationWhere(c)} className="ui-body block text-foreground underline-offset-2 hover:underline" />
                     <span className="ui-meta block text-muted-foreground">{citationKindName(c)}</span>
-                    {c.snippet && <span className="ui-meta mt-0.5 line-clamp-2 block text-foreground/75">{c.snippet}</span>}
+                    {c.snippet && <TruncatedText text={c.snippet} lines={2} className="ui-meta mt-0.5 block text-foreground/75" />}
                   </button>
                 </li>
               ))}

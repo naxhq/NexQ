@@ -11,6 +11,7 @@ import type { WorkspaceSummary } from "../lib/types";
 import { useWorkspaceActions } from "./WorkspaceActions";
 import { MeetingList } from "./MeetingList";
 import { useUnfiledCount } from "./unfiled";
+import { TruncatedText } from "../ui/TruncatedText";
 
 function WorkspaceRow({ workspace, active, onOpen }: { workspace: WorkspaceSummary; active: boolean; onOpen: () => void }) {
   const t = useT("workspace");
@@ -27,7 +28,7 @@ function WorkspaceRow({ workspace, active, onOpen }: { workspace: WorkspaceSumma
         )}
       >
         <VoiceprintMark id={workspace.id} hue={workspace.color} size={18} />
-        <span className={cn("ui-body min-w-0 flex-1 truncate", active ? "font-semibold" : "font-medium")}>{workspaceDisplayName(workspace, t)}</span>
+        <TruncatedText text={workspaceDisplayName(workspace, t)} className={cn("ui-body min-w-0 flex-1", active ?"font-semibold" :"font-medium")} />
         {workspace.pinned && <Pin className="h-3 w-3 shrink-0 text-muted-foreground" aria-label={t("shell.rail.pinned")} />}
       </button>
       <span
@@ -187,7 +188,7 @@ export function WorkspaceRail({
               )}
             >
               <Inbox className="h-[18px] w-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span className="ui-body min-w-0 flex-1 truncate font-medium">{t("rail.notFiled")}</span>
+              <TruncatedText text={t("rail.notFiled")} className="ui-body min-w-0 flex-1 font-medium" />
               <span className="ui-meta tabular-nums text-muted-foreground">{unfiled}</span>
             </button>
             </Tooltip>
@@ -218,7 +219,7 @@ export function WorkspaceRail({
               )}
             >
               <BarChart3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate">{t("rail.stats")}</span>
+              <TruncatedText text={t("rail.stats")} className="min-w-0 flex-1" />
             </button>
           </Tooltip>
         </div>

@@ -14,6 +14,7 @@ import { SWITCHER_SHORTCUT } from "./WorkspaceSwitcher";
 import { StatsInline } from "../stats/StatsInline";
 import i18n, { useT } from "../i18n";
 import { workspaceDisplayName } from "../lib/displayNames";
+import { TruncatedText } from "../ui/TruncatedText";
 
 /** Column widths (of this pane, not the window) where the header gives something up. */
 export const HEADER_ICONS_BELOW = 700;
@@ -140,9 +141,7 @@ export function WorkspaceHeader(p: WorkspaceHeaderProps) {
           className="min-w-0 shrink overflow-hidden px-1.5 text-foreground"
         >
           <VoiceprintMark id={workspace.id} hue={workspace.color} size={13} />
-          <span dir="auto" className="min-w-0 truncate">
-            {workspaceName}
-          </span>
+          <TruncatedText text={workspaceName} className="min-w-0" dir="auto" />
           <ChevronDown className="h-3 w-3 shrink-0" aria-hidden="true" />
         </Button>
       </Tooltip>
@@ -236,9 +235,7 @@ export function WorkspaceHeader(p: WorkspaceHeaderProps) {
         <div className="min-w-0 flex-1 basis-48">
           <div className="flex min-w-0 items-center gap-3">
             <VoiceprintMark id={workspace.id} hue={workspace.color} size={26} />
-            <h1 dir="auto" className="ui-title min-w-0 truncate text-foreground">
-              {workspaceName}
-            </h1>
+            <TruncatedText as="h1" text={workspaceName} className="ui-title min-w-0 text-foreground" dir="auto" />
           </div>
           {workspace.description && <p className="ui-body ui-measure mt-1.5 text-muted-foreground">{workspace.description}</p>}
         </div>

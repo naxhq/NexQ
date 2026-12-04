@@ -3,6 +3,7 @@ import { Folder, X } from "lucide-react";
 import type { NotesFolder, NotesFolderInfo } from "../lib/types";
 import { useT } from "../i18n";
 import { Switch, Tooltip } from "../ui";
+import { TruncatedText } from "../ui/TruncatedText";
 
 interface NotesFolderCardProps {
   folder: NotesFolder;
@@ -59,7 +60,7 @@ export function NotesFolderCard({ folder, info, onToggle, onRename, onRemove }: 
             className="w-full truncate rounded bg-transparent text-sm font-medium text-foreground outline-none focus-visible:ring-1 focus-visible:ring-primary/40"
           />
         </Tooltip>
-        <div className="truncate text-xs text-muted-foreground">{folder.path}</div>
+        <TruncatedText as="div" text={folder.path} className="text-xs text-muted-foreground" />
         <div className={`mt-1 text-xs ${line.bad ? "text-destructive" : "text-muted-foreground/80"}`}>{line.text}</div>
       </div>
       <div className="flex items-center gap-2.5 pt-0.5">

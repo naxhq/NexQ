@@ -15,6 +15,7 @@ import type { DetectedQuestion, TranscriptSegment, TranscriptUpdateEvent } from 
 import { useT } from "../i18n";
 import { Tooltip } from "../ui/Tooltip";
 import { ActionTip } from "./ActionTip";
+import { TruncatedText } from "../ui/TruncatedText";
 
 /**
  * Quiet time after the other party's last words before Auto-Trigger answers
@@ -359,13 +360,11 @@ export function QuestionDetector() {
                   )}
                 </div>
 
-                <span className={`flex-1 truncate text-xs leading-snug transition-colors ${
-                  q.assisted
-                    ? "text-success/70 font-medium"
-                    : "text-muted-foreground/60 group-hover/q:text-foreground/80"
-                }`}>
-                  {q.text}
-                </span>
+                <TruncatedText text={q.text} className={`flex-1 text-xs leading-snug transition-colors ${
+ q.assisted
+ ?"text-success/70 font-medium"
+ :"text-muted-foreground/60 group-hover/q:text-foreground/80"
+ }`} />
 
                 {!q.assisted && (
                   <Sparkles className="h-3 w-3 shrink-0 text-info/0 group-hover/q:text-info/60 transition-colors" />

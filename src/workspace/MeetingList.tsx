@@ -18,6 +18,7 @@ import { useFavorites } from "./favorites";
 import { MEETING_FILTERS, filterMeetings, type MeetingFilter } from "./meetingGroups";
 import { useWorkspaceMeetings, type MeetingScopeChoice } from "./useWorkspaceMeetings";
 import { fieldClass } from "./styles";
+import { TruncatedText } from "../ui/TruncatedText";
 
 /**
  * The open workspace's meetings: search (here or everywhere), the filters,
@@ -160,9 +161,7 @@ export function MeetingList({
           ]}
         />
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-          <p className="ui-meta min-w-0 truncate text-muted-foreground" aria-live="polite">
-            {loading && meetings.length === 0 ? t("meetings.loading") : countText}
-          </p>
+          <TruncatedText as="p" text={loading && meetings.length === 0 ? t("meetings.loading") : countText} className="ui-meta min-w-0 text-muted-foreground" aria-live="polite" />
           <div className="flex min-w-0 max-w-full flex-wrap items-center gap-0.5">
           <Tooltip content={t("help.addRecording")}>
             <Button variant="ghost" size="sm" onClick={() => showImport()} aria-label={t("meetings.addRecordingLabel")}>

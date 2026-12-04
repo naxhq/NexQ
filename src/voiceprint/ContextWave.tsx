@@ -23,6 +23,7 @@ import {
   type LegendEntry,
   type WaveSegment,
 } from "./contextLayout";
+import { TruncatedText } from "../ui/TruncatedText";
 
 export interface ContextSelection {
   layer: ContextLayer;
@@ -390,13 +391,7 @@ function ContextList({ bars, layers, strategy, onSelect }: { bars: ContextBar[];
           {rows.map((b) => (
             <tr key={b.id} className={cn("border-t border-border", !b.included && "text-muted-foreground")}>
               <td className="max-w-[16rem] py-1 pr-3">
-                <button
-                  type="button"
-                  onClick={() => onSelect(b.layer, [b])}
-                  className="max-w-full truncate rounded-md text-left outline-none ui-focus hover:underline"
-                >
-                  {b.title}
-                </button>
+                <TruncatedText as="button" text={b.title} className="max-w-full rounded-md text-left outline-none ui-focus hover:underline" type="button" onClick={() => onSelect(b.layer, [b])} />
               </td>
               <td className="py-1 pr-3">{contextLayerLabel(b.layer, strategy)}</td>
               <td className="py-1 pr-3 text-right">{formatNumber(b.tokens)}</td>

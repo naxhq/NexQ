@@ -13,6 +13,7 @@ import {
   Clock,
   Loader2,
 } from "lucide-react";
+import { TruncatedText } from "../ui/TruncatedText";
 
 // -- Mode color coding -------------------------------------------------------
 
@@ -97,11 +98,7 @@ export function CallLogEntry({ entry, isSelected }: Props) {
       </Tooltip>
 
       {/* Mode badge */}
-      <Tooltip content={modeLabel}>
-        <span className={`shrink-0 max-w-[100px] truncate rounded px-1.5 py-0.5 text-xs font-semibold ${colors.badge}`}>
-          {modeLabel}
-        </span>
-      </Tooltip>
+      <TruncatedText text={modeLabel} className={`shrink-0 max-w-[100px] rounded px-1.5 py-0.5 text-xs font-semibold ${colors.badge}`} />
 
       {/* Context source badges */}
       <div className="flex items-center gap-px shrink-0">
@@ -115,9 +112,7 @@ export function CallLogEntry({ entry, isSelected }: Props) {
       </div>
 
       {/* Provider/Model */}
-      <Tooltip content={modelName}>
-        <span className="min-w-0 flex-1 max-w-[80px] truncate text-xs text-muted-foreground">{modelName}</span>
-      </Tooltip>
+      <TruncatedText text={modelName} className="min-w-0 flex-1 max-w-[80px] text-xs text-muted-foreground" />
 
       {entry.stalled && (
         <span className="shrink-0 text-meta text-destructive/70">{entry.errorMessage}</span>

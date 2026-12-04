@@ -5,6 +5,7 @@ import { providerLabel } from "./labels";
 import { selectionLabel, useModelCatalog } from "./catalog";
 import { useAutomaticModel } from "./useAutomaticModel";
 import i18n, { useT } from "../i18n";
+import { TruncatedText } from "../ui/TruncatedText";
 
 export interface ModelValue {
   provider: string | null;
@@ -44,7 +45,7 @@ export function ModelField({ value, onChange, label }: { value: ModelValue; onCh
         onPick={(c) => onChange({ provider: c.provider, model: c.model || null, effort: null })}
         buttonClassName="ui-field ui-body inline-flex h-8 w-full items-center justify-between gap-2 rounded-lg px-3 text-left outline-none ui-focus"
       >
-        <span className="min-w-0 truncate">{describeModel(value, automatic)}</span>
+        <TruncatedText text={describeModel(value, automatic)} className="min-w-0" />
         <PickerCaret />
       </ModelPicker>
       {value.provider && (

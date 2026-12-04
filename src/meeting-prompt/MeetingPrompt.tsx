@@ -28,6 +28,7 @@ import type { AIScenario, IslandPill, MeetingPromptInfo } from "../lib/types";
 import { useT } from "../i18n";
 import { Tooltip } from "../ui";
 import { KeyActionTip } from "../launcher/KeyActionTip";
+import { TruncatedText } from "../ui/TruncatedText";
 
 /** Window height with the card alone, and with the meeting-type menu open below it. */
 export const PROMPT_HEIGHT = 104;
@@ -182,15 +183,15 @@ export function MeetingPrompt({
           <div className="flex items-center gap-3 py-3 pl-8 pr-3">
             <img src="/nexq-icon.png" alt="" className="h-9 w-9 shrink-0 rounded-xl" />
             <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-1.5 truncate whitespace-nowrap text-[11px] font-medium text-muted-foreground">
+              <p className="flex items-center gap-1.5 overflow-hidden whitespace-nowrap text-[11px] font-medium text-muted-foreground">
                 <span className="relative flex h-1.5 w-1.5 shrink-0" aria-hidden="true">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60 motion-reduce:hidden" />
                   <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-success" />
                 </span>
-                <span className="truncate">
+                <TruncatedText text={`${t("prompt.detected", { app: meeting.app_name })}${t("prompt.scenarioSuffix", { name: scenarioName })}`} className="min-w-0">
                   {t("prompt.detected", { app: meeting.app_name })}
                   <span className="text-muted-foreground/50">{t("prompt.scenarioSuffix", { name: scenarioName })}</span>
-                </span>
+                </TruncatedText>
               </p>
               <input
                 value={title}
@@ -245,11 +246,11 @@ export function MeetingPrompt({
                 className="flex max-w-[9rem] shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground outline-none transition-colors hover:bg-white/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
               >
                 <VoiceprintMark id={workspace.id} hue={workspace.color} size={11} />
-                <span className="truncate">{workspaceDisplayName(workspace, t)}</span>
+                <TruncatedText text={workspaceDisplayName(workspace, t)} />
                 <ChevronDown className="h-3 w-3 shrink-0" aria-hidden="true" />
               </button>
             )}
-            <p className="truncate text-[10px] text-muted-foreground/45">{t("prompt.notice")}</p>
+            <TruncatedText as="p" text={t("prompt.notice")} className="text-[10px] text-muted-foreground/45" />
           </div>
 
           {total > 0 && (
@@ -293,7 +294,7 @@ export function MeetingPrompt({
                     <span className={`block text-xs ${selected ? "font-semibold text-foreground" : "font-medium text-foreground/85"}`}>
                       {s.name}
                     </span>
-                    <span className="block truncate text-[10px] text-muted-foreground/55">{s.description}</span>
+                    <TruncatedText text={s.description} className="block text-[10px] text-muted-foreground/55" />
                   </span>
                 </button>
               );

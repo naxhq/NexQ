@@ -17,6 +17,7 @@ import {
   Search,
   Database,
 } from "lucide-react";
+import { TruncatedText } from "../ui/TruncatedText";
 
 // -- Types -------------------------------------------------------------------
 
@@ -226,7 +227,7 @@ function RagChunksSection({ entry }: { entry: LogEntry }) {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="text-meta font-semibold text-info/80">#{idx + 1}</span>
-                      <span className="text-meta text-muted-foreground truncate">{t("prompt.rag.chunkOf", { source: chunk.source, index: chunk.chunk_index })}</span>
+                      <TruncatedText text={t("prompt.rag.chunkOf", { source: chunk.source, index: chunk.chunk_index })} className="text-meta text-muted-foreground" />
                       <span className="text-meta font-mono tabular-nums text-info/70">{chunk.normalized_score.toFixed(2)}</span>
                     </div>
                     {expandedChunks.has(idx) ? (
@@ -234,9 +235,7 @@ function RagChunksSection({ entry }: { entry: LogEntry }) {
                         {chunk.text}
                       </p>
                     ) : (
-                      <p className="text-meta text-muted-foreground/50 truncate">
-                        {chunk.text.slice(0, 80)}...
-                      </p>
+                      <TruncatedText as="p" text={`${chunk.text.slice(0, 80)}...`} className="text-meta text-muted-foreground/50" />
                     )}
                   </div>
                 </button>
@@ -398,9 +397,7 @@ function CollapsibleSection({
       ) : content ? (
         /* Collapsed preview: 3-line fade */
         <div className="relative px-3 pb-2">
-          <p className="line-clamp-3 font-mono text-xs text-muted-foreground/50 break-words">
-            {content}
-          </p>
+          <TruncatedText as="p" text={content} lines={3} className=" font-mono text-xs text-muted-foreground/50 break-words" />
           <div className="absolute bottom-0 left-3 right-3 h-6 bg-gradient-to-t from-card to-transparent pointer-events-none" />
         </div>
       ) : null}

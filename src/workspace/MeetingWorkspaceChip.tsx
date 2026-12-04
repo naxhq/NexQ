@@ -10,6 +10,7 @@ import { useMeetingStore } from "../stores/meetingStore";
 import { showToast } from "../stores/toastStore";
 import { GENERAL_ID, isUnfiledHome, useWorkspaceStore, workspaceById } from "../stores/workspaceStore";
 import { borrowBlocker, moveMeetingTo, setBorrowed, syncActiveScope } from "./meetingScope";
+import { TruncatedText } from "../ui/TruncatedText";
 
 /** What the person is told after a change in a running meeting: one line, both halves of the truth. */
 export function changeNotice(kind: "home" | "add" | "remove", name: string): string {
@@ -120,7 +121,7 @@ export function MeetingWorkspaceChip({ meetingId, className }: { meetingId: stri
             className={cn("max-w-[11rem] font-normal text-foreground", state.open && "bg-accent")}
           >
             <VoiceprintMark id={home} hue={homeWs?.color} size={14} />
-            {!compact && <span className="truncate">{name}</span>}
+            {!compact && <TruncatedText text={name} />}
             {extra > 0 && <span className="text-muted-foreground">+{extra}</span>}
             {!compact && <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />}
           </Button>

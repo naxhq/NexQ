@@ -3,6 +3,7 @@ import { ChevronDown, Loader2, Pencil, Wrench, X } from "lucide-react";
 import type { McpServer } from "../lib/types";
 import { useT } from "../i18n";
 import { Button, Switch, Tooltip } from "../ui";
+import { TruncatedText } from "../ui/TruncatedText";
 
 interface McpServerCardProps {
   server: McpServer;
@@ -56,12 +57,8 @@ export function McpServerCard({ server, checking, onToggle, onCheck, onEdit, onR
           <Wrench className="h-4 w-4 text-primary" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-medium text-foreground">{server.label}</div>
-          <Tooltip content={summaryOf(server)}>
-            <div tabIndex={0} className="truncate rounded font-mono text-xs text-muted-foreground outline-none ui-focus">
-              {summaryOf(server)}
-            </div>
-          </Tooltip>
+          <TruncatedText as="div" text={server.label} className="text-sm font-medium text-foreground" />
+          <TruncatedText as="div" text={summaryOf(server)} className="rounded font-mono text-xs text-muted-foreground outline-none ui-focus" tabIndex={0} />
           <div
             id={statusId}
             role="status"
@@ -132,7 +129,7 @@ export function McpServerCard({ server, checking, onToggle, onCheck, onEdit, onR
         <ul id={toolsId} className="mt-2 space-y-1 pl-11">
           {server.tools.map((tool) => (
             <li key={tool.name} className="flex items-center justify-between gap-3 rounded-md px-2 py-1 hover:bg-accent/20">
-              <span className="truncate font-mono text-xs text-foreground/90">{tool.name}</span>
+              <TruncatedText text={tool.name} className="font-mono text-xs text-foreground/90" />
               <Tooltip content={t("server.toolHelp")}>
                 <span className="inline-flex">
                   <Switch checked={tool.allowed} onChange={(next) => onToolToggle(tool.name, next)} aria-label={t("server.allow", { name: tool.name })} />

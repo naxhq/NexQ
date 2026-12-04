@@ -10,6 +10,7 @@ import { useConfigStore } from "../stores/configStore";
 import { useMeetingStore } from "../stores/meetingStore";
 import { Combobox, Segmented, Select, SettingRow, type SelectOption } from "../ui";
 import type { AudioDeviceList, AudioApp, PartyAudioConfig, ThemAudioSource } from "../lib/types";
+import { TruncatedText } from "../ui/TruncatedText";
 
 const DEFAULT_DEVICE = "default";
 const AUTO_VALUE = "auto";
@@ -106,7 +107,7 @@ export function ThemListenTo({
       <span aria-hidden="true" className="shrink-0">
         {icon}
       </span>
-      <span className="min-w-0 truncate">{text}</span>
+      <TruncatedText text={text} className="min-w-0" />
     </>
   );
   const segments = [
