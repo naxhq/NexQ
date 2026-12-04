@@ -230,7 +230,7 @@
   "sttHint": {
     "parakeetVietnamese": "Os modelos Parakeet incluídos não oferecem suporte ao vietnamita. Escolha um modelo Whisper multilíngue, o Deepgram Nova-3 ou o Azure Speech.",
     "parakeetCtcEnglish": "O Parakeet CTC 110M é somente em inglês. Escolha o Parakeet TDT 0.6B v3 para transcrição multilíngue.",
-    "parakeetV3": "O Parakeet TDT 0.6B v3 transcreve apenas 25 idiomas europeus. Para este idioma, escolha um modelo Whisper multilíngue, o Deepgram Nova-3 ou o Azure Speech.",
+    "parakeetV3": "O {{model}} transcreve apenas 25 idiomas europeus. Para este idioma, escolha um modelo Whisper multilíngue, o Deepgram Nova-3 ou o Azure Speech.",
     "fluxEnglishOnlyMulti": "O Flux transcreve somente em inglês. Para este idioma, mude para o Flux Multilingual ou o Nova-3.",
     "fluxEnglishOnly": "O Flux transcreve somente em inglês. Para este idioma, mude para o Nova-3.",
     "fluxUkrainian": "Para transcrever em ucraniano, mude do Flux para o Nova-3.",

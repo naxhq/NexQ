@@ -116,8 +116,8 @@ export function supportsSTTAutoDetection(
     case "whisper_cpp":
       return model == null || MULTILINGUAL_WHISPER_MODELS.includes(whisperModelId(model));
     case "parakeet_tdt":
-      return !model || (!model.includes("parakeet") && !model.includes("nemo"))
-        || model.startsWith("parakeet-tdt-0.6b-v3");
+      return !model || (!model.includes("parakeet") && !model.includes("nemo") && !model.startsWith("orukeet"))
+        || model.startsWith("parakeet-tdt-0.6b-v3") || model.startsWith("orukeet");
     case "ort_streaming":
       return isMultilingualNemotron(model);
     case "whisper_api":
@@ -325,7 +325,9 @@ export function sideLanguageHint(
       if (!PARAKEET_V3_LANGUAGES.includes(languageCode(language))) {
         return {
           tone: "warning",
-          text: i18n.t("audio:sttHint.parakeetV3"),
+          text: i18n.t("audio:sttHint.parakeetV3", {
+            model: model?.startsWith("orukeet") ? "Orukeet" : "Parakeet TDT 0.6B v3",
+          }),
         };
       }
       return null;

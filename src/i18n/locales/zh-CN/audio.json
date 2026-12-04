@@ -230,7 +230,7 @@
   "sttHint": {
     "parakeetVietnamese": "内置的 Parakeet 模型不支持越南语。请选择多语言 Whisper 模型、Deepgram Nova-3 或 Azure Speech。",
     "parakeetCtcEnglish": "Parakeet CTC 110M 仅支持英语。如需多语言转录，请选择 Parakeet TDT 0.6B v3。",
-    "parakeetV3": "Parakeet TDT 0.6B v3 仅能转录 25 种欧洲语言。对于此语言，请选择多语言 Whisper 模型、Deepgram Nova-3 或 Azure Speech。",
+    "parakeetV3": "{{model}} 仅能转录 25 种欧洲语言。对于此语言，请选择多语言 Whisper 模型、Deepgram Nova-3 或 Azure Speech。",
     "fluxEnglishOnlyMulti": "Flux 仅能转录英语。对于此语言，请改用 Flux Multilingual 或 Nova-3。",
     "fluxEnglishOnly": "Flux 仅能转录英语。对于此语言，请改用 Nova-3。",
     "fluxUkrainian": "转录乌克兰语时，请从 Flux 改用 Nova-3。",

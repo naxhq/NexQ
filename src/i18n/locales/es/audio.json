@@ -230,7 +230,7 @@
   "sttHint": {
     "parakeetVietnamese": "Los modelos Parakeet incluidos no admiten vietnamita. Elige un modelo Whisper multilingüe, Deepgram Nova-3 o Azure Speech.",
     "parakeetCtcEnglish": "Parakeet CTC 110M solo admite inglés. Elige Parakeet TDT 0.6B v3 para transcribir en varios idiomas.",
-    "parakeetV3": "Parakeet TDT 0.6B v3 solo transcribe 25 idiomas europeos. Para este idioma, elige un modelo Whisper multilingüe, Deepgram Nova-3 o Azure Speech.",
+    "parakeetV3": "{{model}} solo transcribe 25 idiomas europeos. Para este idioma, elige un modelo Whisper multilingüe, Deepgram Nova-3 o Azure Speech.",
     "fluxEnglishOnlyMulti": "Flux solo transcribe en inglés. Cambia a Flux Multilingual o a Nova-3 para este idioma.",
     "fluxEnglishOnly": "Flux solo transcribe en inglés. Cambia a Nova-3 para este idioma.",
     "fluxUkrainian": "Cambia de Flux a Nova-3 para transcribir en ucraniano.",

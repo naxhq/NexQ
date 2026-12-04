@@ -24,6 +24,7 @@
     { "provider": "whisper_cpp", "model": "ggml-base.en.bin", "supported": false, "name": "the base.en Whisper model" },
     { "provider": "parakeet_tdt", "model": "parakeet-tdt-0.6b-v3-int8", "supported": true },
     { "provider": "parakeet_tdt", "model": "parakeet-tdt-ctc-110m-int8", "supported": false, "name": "Parakeet CTC 110M" },
+    { "provider": "parakeet_tdt", "model": "orukeet-v0.1.0-int8", "supported": true },
     { "provider": "whisper_api", "model": "", "supported": true },
     { "provider": "groq_whisper", "model": "", "supported": true },
     { "provider": "cartesia", "model": "", "supported": true },

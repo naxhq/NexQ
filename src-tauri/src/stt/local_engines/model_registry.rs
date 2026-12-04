@@ -529,6 +529,23 @@ static PARAKEET_TDT_MODELS: &[ModelDefinition] = &[
             benchmarks: PARAKEET_V3_WER,
         }),
     },
+    // Orukeet: Oruk's multilingual fine-tune of Parakeet TDT 0.6B v3 (same
+    // 25 languages, same sherpa-onnx transducer layout). Weights are
+    // CC-BY-SA-4.0, see https://huggingface.co/oruk/orukeet. The URL is
+    // pinned to a commit so the archive and its SHA-256 can't drift.
+    ModelDefinition {
+        engine: "parakeet_tdt",
+        model_id: "orukeet-v0.1.0-int8",
+        display_name: "Orukeet v0.1.0 (int8, Parakeet fine-tune)",
+        size_bytes: 486_807_585, // 464 MB
+        download_url: "https://huggingface.co/oruk/orukeet/resolve/55a984d46f68323301837194ce647c702f55facc/onnx/sherpa-onnx-orukeet-v0.1.0-int8.tar.bz2",
+        sha256: "f9191f30178cc9122ce2f023bf9fefafc822028307b0efa4caff645ba3fe8d0a",
+        accuracy_rating: 5,
+        speed_rating: 3,
+        is_streaming: false,
+        filename: "sherpa-onnx-orukeet-v0.1.0-int8",
+        is_archive: true,
+    },
     ModelDefinition {
         engine: "parakeet_tdt",
         model_id: "parakeet-tdt-ctc-110m-int8",
