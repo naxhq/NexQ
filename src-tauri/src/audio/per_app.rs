@@ -535,6 +535,118 @@ pub fn peak(samples: &[i16]) -> i16 {
     samples.iter().map(|s| s.saturating_abs()).max().unwrap_or(0)
 }
 
+// ── Timing traces (debug log only) ──────────────────────────────────────────
+
+/// A gap between two packets longer than this is logged when it happens.
+pub const PACKET_GAP_LOG_MS: u64 = 40;
+
+/// What the capture saw over a stretch of packets.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PacketReport {
+    pub packets: u32,
+    pub frames: u64,
+    /// Packets flagged silent (the data is zeros).
+    pub silent: u32,
+    /// Packets flagged as following lost data.
+    pub discontinuities: u32,
+    /// Longest wait between two packets.
+    pub max_gap_ms: u64,
+    /// How late the worst packet was against the device clock, compared with the
+    /// stream's best (0 when the device gives no timestamps). A capture or delivery stall
+    /// shows up here; a player that started late does not.
+    pub lateness_spread_ms: u64,
+}
+
+/// Packet arrival against the device clock. Pure: the caller supplies the times
+/// (µs on any monotonic clock; the packet's device position in 100 ns units),
+/// so a stall can be told from a quiet app without touching the hardware.
+#[derive(Debug, Default)]
+pub struct PacketTiming {
+    /// (local µs, device 100 ns) of the first packet with a device timestamp.
+    origin: Option<(u64, u64)>,
+    last_at_us: Option<u64>,
+    report: PacketReport,
+    /// The least late any packet has been since the start: what "on time" is for this stream.
+    late_floor_us: Option<i64>,
+    /// The latest packet of the current report.
+    late_max_us: Option<i64>,
+}
+
+impl PacketTiming {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// One packet read at `now_us`. Returns the wait since the previous packet when it
+    /// is longer than [`PACKET_GAP_LOG_MS`].
+    pub fn packet(&mut self, now_us: u64, frames: u32, device_100ns: u64, silent: bool, discontinuity: bool) -> Option<u64> {
+        let gap_ms = self.last_at_us.map(|last| now_us.saturating_sub(last) / 1000);
+        self.last_at_us = Some(now_us);
+        self.report.packets += 1;
+        self.report.frames += frames as u64;
+        self.report.silent += silent as u32;
+        self.report.discontinuities += discontinuity as u32;
+        if device_100ns != 0 {
+            let (origin_us, origin_dev) = *self.origin.get_or_insert((now_us, device_100ns));
+            let late = (now_us as i64 - origin_us as i64) - (device_100ns.saturating_sub(origin_dev) / 10) as i64;
+            self.late_floor_us = Some(self.late_floor_us.map_or(late, |m| m.min(late)));
+            self.late_max_us = Some(self.late_max_us.map_or(late, |m| m.max(late)));
+        }
+        let gap_ms = gap_ms?;
+        self.report.max_gap_ms = self.report.max_gap_ms.max(gap_ms);
+        (gap_ms > PACKET_GAP_LOG_MS).then_some(gap_ms)
+    }
+
+    /// The report since the last call; the next one starts empty. The device-clock
+    /// origin is kept, so lateness stays comparable across reports.
+    pub fn take_report(&mut self) -> PacketReport {
+        let spread_us = match (self.late_floor_us, self.late_max_us) {
+            (Some(floor), Some(max)) => (max - floor).max(0) as u64,
+            _ => 0,
+        };
+        self.late_max_us = None;
+        PacketReport { lateness_spread_ms: spread_us / 1000, ..std::mem::take(&mut self.report) }
+    }
+}
+
+/// Finds where a span of sound starts in a stream of chunks: the first loud
+/// chunk after a quiet stretch. Logged at the capture and at the speech engine's
+/// feed, with each side's wall clock, so a late start can be placed.
+#[derive(Debug)]
+pub struct OnsetTrace {
+    quiet_samples: usize,
+}
+
+/// A chunk is sound when its peak is above this (about -30 dBFS).
+const ONSET_PEAK: i16 = 1000;
+/// Quiet for this long (16 kHz samples) before a loud chunk makes it a new span.
+const ONSET_QUIET_SAMPLES: usize = 16_000 / 2;
+
+impl OnsetTrace {
+    pub fn new() -> Self {
+        // The first sound of a stream counts as a start.
+        Self { quiet_samples: ONSET_QUIET_SAMPLES }
+    }
+
+    /// True when `pcm` is the first loud chunk after half a second of quiet.
+    pub fn is_onset(&mut self, pcm: &[i16]) -> bool {
+        if peak(pcm) > ONSET_PEAK {
+            let onset = self.quiet_samples >= ONSET_QUIET_SAMPLES;
+            self.quiet_samples = 0;
+            onset
+        } else {
+            self.quiet_samples = self.quiet_samples.saturating_add(pcm.len());
+            false
+        }
+    }
+}
+
+impl Default for OnsetTrace {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 // ── When to tell the user ───────────────────────────────────────────────────
 
 /// Quiet this long (since attaching, or since the last sound) and the app is "silent".
@@ -1008,6 +1120,53 @@ mod tests {
         let mut clock = SilenceClock::new(0);
         assert_eq!(clock.due(5_000), 500 * 16, "at most half a second per call");
         assert_eq!(clock.due(5_000), 500 * 16);
+    }
+
+    #[test]
+    fn packet_timing_reports_a_stall_and_tells_it_from_a_quiet_app() {
+        let mut t = PacketTiming::new();
+        // Steady 10 ms packets, device clock in step with ours.
+        for i in 0..50u64 {
+            assert_eq!(t.packet(i * 10_000, 480, 1_000_000 + i * 100_000, false, false), None);
+        }
+        let steady = t.take_report();
+        assert_eq!((steady.packets, steady.frames, steady.max_gap_ms, steady.lateness_spread_ms), (50, 50 * 480, 10, 0));
+        // The next packet comes 120 ms late: it carries the device time it should have had.
+        assert_eq!(t.packet(50 * 10_000 + 110_000, 480, 1_000_000 + 50 * 100_000, false, true), Some(120));
+        let stalled = t.take_report();
+        assert_eq!((stalled.discontinuities, stalled.max_gap_ms), (1, 120));
+        assert_eq!(stalled.lateness_spread_ms, 110, "late against the device clock: a capture stall");
+        // A player that starts late sends nothing for a while, then packets on time again: no lateness.
+        let mut t = PacketTiming::new();
+        t.packet(0, 480, 5_000_000, true, false);
+        t.packet(2_000_000, 480, 5_000_000 + 20_000_000, false, false);
+        assert_eq!(t.take_report().lateness_spread_ms, 0, "the device clock moved with ours");
+    }
+
+    #[test]
+    fn packet_timing_without_device_timestamps_still_counts() {
+        let mut t = PacketTiming::new();
+        t.packet(0, 480, 0, true, false);
+        assert_eq!(t.packet(30_000, 480, 0, false, false), None, "30 ms is not a stall");
+        let r = t.take_report();
+        assert_eq!((r.packets, r.silent, r.max_gap_ms, r.lateness_spread_ms), (2, 1, 30, 0));
+    }
+
+    #[test]
+    fn an_onset_is_the_first_loud_chunk_after_half_a_second_of_quiet() {
+        let mut trace = OnsetTrace::new();
+        let loud = vec![5_000i16; 160];
+        let quiet = vec![10i16; 160];
+        assert!(trace.is_onset(&loud), "the first sound of a stream");
+        assert!(!trace.is_onset(&loud), "still the same span");
+        for _ in 0..4 {
+            assert!(!trace.is_onset(&quiet));
+        }
+        assert!(!trace.is_onset(&loud), "40 ms of quiet is a breath, not a pause");
+        for _ in 0..50 {
+            trace.is_onset(&quiet);
+        }
+        assert!(trace.is_onset(&loud), "after 500 ms of quiet");
     }
 
     #[test]
