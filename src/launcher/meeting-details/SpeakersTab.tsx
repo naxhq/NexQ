@@ -4,13 +4,19 @@ import { Users, Mic, Volume2, Check, X, Pencil } from "lucide-react";
 import { formatDurationLong } from "../../lib/utils";
 import { effectiveSegments, effectiveText } from "../../lib/transcriptText";
 import { SpeakerTimeline } from "./SpeakerTimeline";
-import { useT, formatNumber } from "../../i18n";
+import i18n, { useT, formatNumber } from "../../i18n";
 import { Tooltip } from "../../ui";
 import { FIXED_SPEAKER_NAMES, speakerDisplayName } from "../../lib/displayNames";
+import { renameSpeaker } from "../../lib/ipc";
+import { showToast } from "../../stores/toastStore";
 
 interface SpeakersTabProps {
   meeting: Meeting;
   onSegmentClick?: (segmentIndex: number) => void;
+  /** Called once a new name is saved, so the open meeting (and its Transcript tab) follows without a reload. */
+  onSpeakerRenamed?: (speakerId: string, name: string) => void;
+  /** False while the demo plays: nothing is saved, the name only changes on screen. */
+  persist?: boolean;
 }
 
 const SPEAKER_COLORS = [
@@ -222,7 +228,7 @@ function syntheticSpeakersFromTranscript(meeting: Meeting): SpeakerIdentity[] {
   }));
 }
 
-export function SpeakersTab({ meeting, onSegmentClick }: SpeakersTabProps) {
+export function SpeakersTab({ meeting, onSegmentClick, onSpeakerRenamed, persist = true }: SpeakersTabProps) {
   const t = useT("meeting");
   // Always recompute stats from transcript (stored talk_time_ms may be 0),
   // then merge display names/colors from stored speakers for renamed speakers.
@@ -244,12 +250,28 @@ export function SpeakersTab({ meeting, onSegmentClick }: SpeakersTabProps) {
     return synthetic;
   });
 
+  // Names being saved right now (Enter and the field losing focus can both ask for the same save).
+  const saving = useRef(new Set<string>());
+  const meetingId = meeting.id;
+
   const handleRename = useCallback((id: string, newName: string) => {
-    setSpeakersState((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, display_name: newName } : s))
-    );
-    // Note: persisting to DB requires a future IPC command (Task 23+)
-  }, []);
+    const key = `${id} ${newName}`;
+    if (saving.current.has(key)) return;
+    saving.current.add(key);
+    const saved = persist ? renameSpeaker(meetingId, id, newName) : Promise.resolve();
+    saved
+      .then(() => {
+        setSpeakersState((prev) =>
+          prev.map((s) => (s.id === id ? { ...s, display_name: newName } : s))
+        );
+        onSpeakerRenamed?.(id, newName);
+      })
+      .catch((err) => {
+        console.error("[SpeakersTab] Failed to save the speaker name:", err);
+        showToast(i18n.t("meeting:container.speakerSaveFailed"), "error");
+      })
+      .finally(() => saving.current.delete(key));
+  }, [meetingId, persist, onSpeakerRenamed]);
 
   // Compute meeting timing for the temporal timeline
   const meetingStartMs = useMemo(
