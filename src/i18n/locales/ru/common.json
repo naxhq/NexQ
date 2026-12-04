@@ -1,0 +1,88 @@
+{
+  "help": {
+    "about": "Справка: {{label}}",
+    "default": "По умолчанию: {{value}}",
+    "learnMore": "Подробнее",
+    "learnMoreAbout": "Подробнее: {{label}}"
+  },
+  "on": "Вкл.",
+  "off": "Выкл.",
+  "actionNames": {
+    "Assist": "Помочь",
+    "WhatToSay": "Сказать",
+    "Shorten": "Сократить",
+    "FollowUp": "Уточнить",
+    "Recap": "Обзор",
+    "AskQuestion": "Спросить",
+    "MeetingSummary": "Сводка",
+    "ActionItemsExtraction": "Задачи",
+    "BookmarkSuggestions": "Закладки",
+    "MeetingAsk": "Спросить о встрече",
+    "custom": "Своё действие"
+  },
+  "cancel": "Отмена",
+  "untitled": "Без названия",
+  "nameNeeded": "Нужно имя",
+  "renameLabel": "Переименовать: {{label}}",
+  "genericError": "Что-то пошло не так. Повторите попытку.",
+  "retention": {
+    "keepTooltip": "Автоматическая очистка никогда не удаляет",
+    "trash": {
+      "mac": "Корзина",
+      "other": "Корзина"
+    },
+    "count": {
+      "recording_one": "{{n}} запись",
+      "recording_few": "{{n}} записи",
+      "recording_many": "{{n}} записей",
+      "recording_other": "{{n}} записи",
+      "transcript_one": "{{n}} расшифровка",
+      "transcript_few": "{{n}} расшифровки",
+      "transcript_many": "{{n}} расшифровок",
+      "transcript_other": "{{n}} расшифровки",
+      "line_one": "{{n}} строка",
+      "line_few": "{{n}} строки",
+      "line_many": "{{n}} строк",
+      "line_other": "{{n}} строки",
+      "meeting_one": "{{n}} встреча",
+      "meeting_few": "{{n}} встречи",
+      "meeting_many": "{{n}} встреч",
+      "meeting_other": "{{n}} встречи"
+    },
+    "willGo": "В «{{trash}}» будет перемещено: {{recordings}} ({{size}}).",
+    "willDeleteTranscripts": "Будет удалено: {{transcripts}} ({{lines}}). Встречи останутся со сводкой, заметками и задачами.",
+    "willDeleteMeetings": "Будет удалено: {{meetings}} вместе с расшифровками и записями ({{size}}). Записи будут перемещены в «{{trash}}».",
+    "run": {
+      "recordings": "перемещено в «{{trash}}»: {{recordings}}",
+      "transcripts": "удалено: {{transcripts}}",
+      "meetings": "удалено: {{meetings}}",
+      "done": "По настройкам {{parts}}."
+    }
+  },
+  "hues": {
+    "group": "Цвет рабочей области",
+    "none": "Без цвета",
+    "violet": "Фиолетовый",
+    "orchid": "Орхидейный",
+    "magenta": "Пурпурный",
+    "rose": "Розовый",
+    "clay": "Терракотовый",
+    "teal": "Бирюзовый",
+    "moss": "Мшистый",
+    "stone": "Каменный"
+  },
+  "language": {
+    "autoDetect": "Определять автоматически",
+    "autoShort": "Авто"
+  },
+  "llm": {
+    "custom": "Свой вариант"
+  },
+  "contextMenu": {
+    "label": "Меню",
+    "cut": "Вырезать",
+    "copy": "Копировать",
+    "paste": "Вставить",
+    "selectAll": "Выбрать всё"
+  }
+}

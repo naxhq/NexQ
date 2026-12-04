@@ -7,7 +7,8 @@
     "fr",
     "pt-BR",
     "zh-CN",
-    "ja"
+    "ja",
+    "ru"
   ],
   "decisions": {
     "youThem": {
@@ -16,7 +17,8 @@
       "fr": "Vous / Autres",
       "pt-BR": "Você / Outros",
       "zh-CN": "你 / 对方",
-      "ja": "自分 / 相手"
+      "ja": "自分 / 相手",
+      "ru": "Вы / Другие"
     }
   },
   "doNotTranslate": {
@@ -200,6 +202,15 @@
       "length": "Japanese is shorter than English in most strings but loanwords can be long. Keep buttons to two to six characters.",
       "gender": "Not needed.",
       "sides": "Labels 自分 and 相手."
+    },
+    "ru": {
+      "name": "Русский",
+      "register": "Formal вы (lower case, never ты) in sentences and help text, with ваш, вас, вам in lower case. Buttons and menu items use the infinitive (Сохранить, Открыть, Скачать). Calm, direct wording, no exclamation marks.",
+      "casing": "Sentence case everywhere: only the first word and proper names are capitalised, also in titles and tab names. No Title Case. Language, month and weekday names are lower case.",
+      "punctuation": "Use the quotation marks «...» in running text and „...“ inside them. Use the ellipsis … and the short hyphen in compounds (онлайн-встреча). Put a no-break space before % and units (50 %, 5 с). Decimal comma and thousands space come from the format helpers, never typed. Use ё where it changes the meaning or is established (всё, ещё).",
+      "length": "Russian runs 20 to 35 percent longer than English. Prefer a short verb for a button (Начать, Скачать) and one noun instead of a noun chain with of-phrases. Shorten with a synonym first, never with an abbreviation, except established ones (ПК, ИИ, напр.).",
+      "gender": "Avoid wording that fixes the user's gender: use the infinitive or an impersonal sentence (Не удалось сохранить) instead of past-tense forms (Вы не смогли). Prefer Спикер, a word with no gendered pair.",
+      "sides": "Labels Вы and Другие. Never Они or Собеседник (a pronoun or a single person). In running text refer to them in quotation marks («Вы» и «Другие») or write ваша сторона and другая сторона."
     }
   },
   "terms": [
@@ -214,7 +225,8 @@
         "fr": "Vous",
         "pt-BR": "Você",
         "zh-CN": "你",
-        "ja": "自分"
+        "ja": "自分",
+        "ru": "Вы"
       },
       "note": "A label, not a sentence pronoun. de uses Ich because Sie would clash with the formal address and with sie (they). ja avoids あなた. zh uses 你 like Windows does."
     },
@@ -229,7 +241,8 @@
         "fr": "Autres",
         "pt-BR": "Outros",
         "zh-CN": "对方",
-        "ja": "相手"
+        "ja": "相手",
+        "ru": "Другие"
       },
       "note": "Must work for one person or many. Avoid gendered ellos/eux/eles. de Gegenüber was rejected because it reads as a single person."
     },
@@ -244,7 +257,8 @@
         "fr": "l'autre partie",
         "pt-BR": "o outro lado",
         "zh-CN": "对方",
-        "ja": "相手"
+        "ja": "相手",
+        "ru": "другая сторона"
       },
       "note": "Use this in sentences; keep Them (id them) for the label itself."
     },
@@ -259,7 +273,8 @@
         "fr": "Salle",
         "pt-BR": "Sala",
         "zh-CN": "现场",
-        "ja": "会場"
+        "ja": "会場",
+        "ru": "Комната"
       }
     },
     {
@@ -273,7 +288,8 @@
         "fr": "Réunion",
         "pt-BR": "Reunião",
         "zh-CN": "会议",
-        "ja": "会議"
+        "ja": "会議",
+        "ru": "Встреча"
       },
       "note": "de uses Meeting (das Meeting): shorter, matches Zoom and everyday German, fits interviews and lectures."
     },
@@ -288,7 +304,8 @@
         "fr": "Réunion en ligne",
         "pt-BR": "Reunião online",
         "zh-CN": "在线会议",
-        "ja": "オンライン会議"
+        "ja": "オンライン会議",
+        "ru": "Онлайн-встреча"
       }
     },
     {
@@ -302,7 +319,8 @@
         "fr": "Réunion en présentiel",
         "pt-BR": "Reunião presencial",
         "zh-CN": "线下会议",
-        "ja": "対面の会議"
+        "ja": "対面の会議",
+        "ru": "Очная встреча"
       }
     },
     {
@@ -316,7 +334,8 @@
         "fr": "Réunion importée",
         "pt-BR": "Reunião importada",
         "zh-CN": "导入的会议",
-        "ja": "インポートした会議"
+        "ja": "インポートした会議",
+        "ru": "Импортированная встреча"
       }
     },
     {
@@ -330,7 +349,8 @@
         "fr": "Bibliothèque",
         "pt-BR": "Biblioteca",
         "zh-CN": "资料库",
-        "ja": "ライブラリ"
+        "ja": "ライブラリ",
+        "ru": "Библиотека"
       }
     },
     {
@@ -344,7 +364,8 @@
         "fr": "Espace de travail",
         "pt-BR": "Espaço de trabalho",
         "zh-CN": "工作区",
-        "ja": "ワークスペース"
+        "ja": "ワークスペース",
+        "ru": "Рабочая область"
       },
       "note": "Do not use Projekt/Proyecto/Projet: a workspace can be a topic, a class or a client."
     },
@@ -359,7 +380,8 @@
         "fr": "Chat de l'espace de travail",
         "pt-BR": "Chat do espaço de trabalho",
         "zh-CN": "工作区聊天",
-        "ja": "ワークスペースのチャット"
+        "ja": "ワークスペースのチャット",
+        "ru": "Чат рабочей области"
       }
     },
     {
@@ -373,7 +395,8 @@
         "fr": "Chat",
         "pt-BR": "Chat",
         "zh-CN": "聊天",
-        "ja": "チャット"
+        "ja": "チャット",
+        "ru": "Чат"
       }
     },
     {
@@ -387,7 +410,8 @@
         "fr": "Scénario",
         "pt-BR": "Cenário",
         "zh-CN": "场景",
-        "ja": "シナリオ"
+        "ja": "シナリオ",
+        "ru": "Сценарий"
       }
     },
     {
@@ -401,7 +425,8 @@
         "fr": "Préréglage",
         "pt-BR": "Predefinição",
         "zh-CN": "预设",
-        "ja": "プリセット"
+        "ja": "プリセット",
+        "ru": "Пресет"
       }
     },
     {
@@ -415,7 +440,8 @@
         "fr": "Contexte",
         "pt-BR": "Contexto",
         "zh-CN": "上下文",
-        "ja": "コンテキスト"
+        "ja": "コンテキスト",
+        "ru": "Контекст"
       }
     },
     {
@@ -429,7 +455,8 @@
         "fr": "Connaissances",
         "pt-BR": "Conhecimento",
         "zh-CN": "知识",
-        "ja": "ナレッジ"
+        "ja": "ナレッジ",
+        "ru": "Знания"
       }
     },
     {
@@ -443,7 +470,8 @@
         "fr": "Base de connaissances",
         "pt-BR": "Base de conhecimento",
         "zh-CN": "知识库",
-        "ja": "ナレッジベース"
+        "ja": "ナレッジベース",
+        "ru": "База знаний"
       }
     },
     {
@@ -457,7 +485,8 @@
         "fr": "Outils",
         "pt-BR": "Ferramentas",
         "zh-CN": "工具",
-        "ja": "ツール"
+        "ja": "ツール",
+        "ru": "Инструменты"
       }
     },
     {
@@ -471,7 +500,8 @@
         "fr": "Documents",
         "pt-BR": "Documentos",
         "zh-CN": "文档",
-        "ja": "ドキュメント"
+        "ja": "ドキュメント",
+        "ru": "Документы"
       }
     },
     {
@@ -485,7 +515,8 @@
         "fr": "Fichier",
         "pt-BR": "Arquivo",
         "zh-CN": "文件",
-        "ja": "ファイル"
+        "ja": "ファイル",
+        "ru": "Файл"
       }
     },
     {
@@ -499,7 +530,8 @@
         "fr": "Dossier",
         "pt-BR": "Pasta",
         "zh-CN": "文件夹",
-        "ja": "フォルダー"
+        "ja": "フォルダー",
+        "ru": "Папка"
       }
     },
     {
@@ -513,7 +545,8 @@
         "fr": "Mémoire",
         "pt-BR": "Memória",
         "zh-CN": "记忆",
-        "ja": "記憶"
+        "ja": "記憶",
+        "ru": "Память"
       },
       "note": "Not the PC's RAM, see ram_memory."
     },
@@ -528,7 +561,8 @@
         "fr": "Mémoire",
         "pt-BR": "Memória",
         "zh-CN": "内存",
-        "ja": "メモリー"
+        "ja": "メモリー",
+        "ru": "Оперативная память"
       }
     },
     {
@@ -542,7 +576,8 @@
         "fr": "Indexé",
         "pt-BR": "Indexado",
         "zh-CN": "已索引",
-        "ja": "インデックス済み"
+        "ja": "インデックス済み",
+        "ru": "Проиндексировано"
       }
     },
     {
@@ -556,7 +591,8 @@
         "fr": "Segments",
         "pt-BR": "Trechos",
         "zh-CN": "片段",
-        "ja": "チャンク"
+        "ja": "チャンク",
+        "ru": "Фрагменты"
       }
     },
     {
@@ -570,7 +606,8 @@
         "fr": "keep",
         "pt-BR": "keep",
         "zh-CN": "嵌入向量",
-        "ja": "埋め込み"
+        "ja": "埋め込み",
+        "ru": "Эмбеддинги"
       },
       "note": "Technical word. Latin-script languages keep the English term; zh and ja use the established translation."
     },
@@ -585,7 +622,8 @@
         "fr": "Détection des réunions",
         "pt-BR": "Detecção de reuniões",
         "zh-CN": "会议检测",
-        "ja": "会議の検出"
+        "ja": "会議の検出",
+        "ru": "Обнаружение встреч"
       }
     },
     {
@@ -599,7 +637,8 @@
         "fr": "Calendrier",
         "pt-BR": "Calendário",
         "zh-CN": "日历",
-        "ja": "カレンダー"
+        "ja": "カレンダー",
+        "ru": "Календарь"
       }
     },
     {
@@ -613,7 +652,8 @@
         "fr": "Flux ICS",
         "pt-BR": "Feed ICS",
         "zh-CN": "ICS 订阅源",
-        "ja": "ICSフィード"
+        "ja": "ICSフィード",
+        "ru": "Лента ICS"
       },
       "note": "fr Flux is the usual word for a feed. It is not the Deepgram model Flux, which stays Flux."
     },
@@ -628,7 +668,8 @@
         "fr": "Statistiques",
         "pt-BR": "Estatísticas",
         "zh-CN": "统计",
-        "ja": "統計"
+        "ja": "統計",
+        "ru": "Статистика"
       }
     },
     {
@@ -642,7 +683,8 @@
         "fr": "Débit",
         "pt-BR": "Ritmo",
         "zh-CN": "语速",
-        "ja": "話す速さ"
+        "ja": "話す速さ",
+        "ru": "Темп речи"
       }
     },
     {
@@ -656,7 +698,8 @@
         "fr": "mots par minute",
         "pt-BR": "palavras por minuto",
         "zh-CN": "每分钟字数",
-        "ja": "1分あたりの語数"
+        "ja": "1分あたりの語数",
+        "ru": "слов в минуту"
       }
     },
     {
@@ -670,7 +713,8 @@
         "fr": "Conservation",
         "pt-BR": "Retenção",
         "zh-CN": "保留期限",
-        "ja": "保存期間"
+        "ja": "保存期間",
+        "ru": "Хранение"
       }
     },
     {
@@ -684,7 +728,8 @@
         "fr": "Enregistrement",
         "pt-BR": "Gravação",
         "zh-CN": "录音",
-        "ja": "録音"
+        "ja": "録音",
+        "ru": "Запись"
       }
     },
     {
@@ -698,7 +743,8 @@
         "fr": "Importer un enregistrement",
         "pt-BR": "Importar uma gravação",
         "zh-CN": "导入录音",
-        "ja": "録音をインポート"
+        "ja": "録音をインポート",
+        "ru": "Импортировать запись"
       }
     },
     {
@@ -712,7 +758,8 @@
         "fr": "Transcription",
         "pt-BR": "Transcrição",
         "zh-CN": "转录文本",
-        "ja": "文字起こし"
+        "ja": "文字起こし",
+        "ru": "Расшифровка"
       },
       "note": "Microsoft Teams uses 听录 in zh-CN. 转录文本 is more widely understood."
     },
@@ -727,7 +774,8 @@
         "fr": "Transcrire",
         "pt-BR": "Transcrever",
         "zh-CN": "转录",
-        "ja": "文字起こしする"
+        "ja": "文字起こしする",
+        "ru": "Расшифровать"
       }
     },
     {
@@ -741,7 +789,8 @@
         "fr": "Transcrire à nouveau",
         "pt-BR": "Transcrever novamente",
         "zh-CN": "重新转录",
-        "ja": "もう一度文字起こしする"
+        "ja": "もう一度文字起こしする",
+        "ru": "Расшифровать заново"
       }
     },
     {
@@ -755,7 +804,8 @@
         "fr": "Version de la transcription",
         "pt-BR": "Versão da transcrição",
         "zh-CN": "转录版本",
-        "ja": "文字起こしのバージョン"
+        "ja": "文字起こしのバージョン",
+        "ru": "Версия расшифровки"
       }
     },
     {
@@ -769,7 +819,8 @@
         "fr": "Ligne",
         "pt-BR": "Linha",
         "zh-CN": "行",
-        "ja": "行"
+        "ja": "行",
+        "ru": "Строка"
       }
     },
     {
@@ -783,7 +834,8 @@
         "fr": "Texte provisoire",
         "pt-BR": "Texto parcial",
         "zh-CN": "临时文本",
-        "ja": "暫定テキスト"
+        "ja": "暫定テキスト",
+        "ru": "Промежуточный текст"
       }
     },
     {
@@ -797,7 +849,8 @@
         "fr": "Texte définitif",
         "pt-BR": "Texto final",
         "zh-CN": "最终文本",
-        "ja": "確定テキスト"
+        "ja": "確定テキスト",
+        "ru": "Окончательный текст"
       }
     },
     {
@@ -811,7 +864,8 @@
         "fr": "Lignes modifiées",
         "pt-BR": "Linhas editadas",
         "zh-CN": "已编辑的行",
-        "ja": "編集した行"
+        "ja": "編集した行",
+        "ru": "Изменённые строки"
       }
     },
     {
@@ -825,7 +879,8 @@
         "fr": "Signet",
         "pt-BR": "Marcador",
         "zh-CN": "书签",
-        "ja": "ブックマーク"
+        "ja": "ブックマーク",
+        "ru": "Закладка"
       }
     },
     {
@@ -839,7 +894,8 @@
         "fr": "Résumé",
         "pt-BR": "Resumo",
         "zh-CN": "摘要",
-        "ja": "要約"
+        "ja": "要約",
+        "ru": "Сводка"
       }
     },
     {
@@ -853,7 +909,8 @@
         "fr": "Récapitulatif",
         "pt-BR": "Recapitulação",
         "zh-CN": "回顾",
-        "ja": "振り返り"
+        "ja": "振り返り",
+        "ru": "Обзор"
       },
       "note": "Different from Summary, which is written after the meeting."
     },
@@ -868,7 +925,8 @@
         "fr": "Résumé de réunion",
         "pt-BR": "Resumo da reunião",
         "zh-CN": "会议摘要",
-        "ja": "会議の要約"
+        "ja": "会議の要約",
+        "ru": "Сводка встречи"
       },
       "note": "Reuses the wording of summary in each language. Never recap. Different from Transcript and from Meeting extract."
     },
@@ -883,7 +941,8 @@
         "fr": "Extrait",
         "pt-BR": "Extrato",
         "zh-CN": "摘录",
-        "ja": "抜粋"
+        "ja": "抜粋",
+        "ru": "Выдержка"
       },
       "note": "Lowercase in running text (extract, Auszug, extracto, extrait, extrato). Never summary: an extract is not written by the AI."
     },
@@ -898,7 +957,8 @@
         "fr": "Tenir à l'écart de l'IA",
         "pt-BR": "Manter fora da IA",
         "zh-CN": "不让 AI 使用",
-        "ja": "AIに使わせない"
+        "ja": "AIに使わせない",
+        "ru": "Скрыть от ИИ"
       },
       "note": "The state reads Kept out of AI (de Von der KI ferngehalten, es Fuera de la IA, fr Tenue à l'écart de l'IA, pt-BR Fora da IA). A meeting in this state is called private in running help text."
     },
@@ -913,7 +973,8 @@
         "fr": "Notes en direct",
         "pt-BR": "Notas ao vivo",
         "zh-CN": "实时笔记",
-        "ja": "ライブノート"
+        "ja": "ライブノート",
+        "ru": "Живые заметки"
       }
     },
     {
@@ -927,7 +988,8 @@
         "fr": "Notes",
         "pt-BR": "Notas",
         "zh-CN": "笔记",
-        "ja": "ノート"
+        "ja": "ノート",
+        "ru": "Заметки"
       }
     },
     {
@@ -941,7 +1003,8 @@
         "fr": "Briefing",
         "pt-BR": "Briefing",
         "zh-CN": "简报",
-        "ja": "ブリーフィング"
+        "ja": "ブリーフィング",
+        "ru": "Бриф"
       },
       "note": "Loanword Briefing; never a word for summary (Summary and Recap have their own)."
     },
@@ -956,7 +1019,8 @@
         "fr": "Points à aborder",
         "pt-BR": "Pontos de discussão",
         "zh-CN": "谈话要点",
-        "ja": "話すポイント"
+        "ja": "話すポイント",
+        "ru": "Тезисы"
       }
     },
     {
@@ -970,7 +1034,8 @@
         "fr": "Tâche",
         "pt-BR": "Tarefa",
         "zh-CN": "行动项",
-        "ja": "アクションアイテム"
+        "ja": "アクションアイテム",
+        "ru": "Задача"
       }
     },
     {
@@ -984,7 +1049,8 @@
         "fr": "Décision",
         "pt-BR": "Decisão",
         "zh-CN": "决定",
-        "ja": "決定"
+        "ja": "決定",
+        "ru": "Решение"
       }
     },
     {
@@ -998,7 +1064,8 @@
         "fr": "Sujet",
         "pt-BR": "Tópico",
         "zh-CN": "主题",
-        "ja": "トピック"
+        "ja": "トピック",
+        "ru": "Тема"
       }
     },
     {
@@ -1012,7 +1079,8 @@
         "fr": "Question",
         "pt-BR": "Pergunta",
         "zh-CN": "问题",
-        "ja": "質問"
+        "ja": "質問",
+        "ru": "Вопрос"
       }
     },
     {
@@ -1026,7 +1094,8 @@
         "fr": "Réponse",
         "pt-BR": "Resposta",
         "zh-CN": "回答",
-        "ja": "回答"
+        "ja": "回答",
+        "ru": "Ответ"
       }
     },
     {
@@ -1040,7 +1109,8 @@
         "fr": "Intervenant",
         "pt-BR": "Falante",
         "zh-CN": "说话人",
-        "ja": "話者"
+        "ja": "話者",
+        "ru": "Спикер"
       },
       "note": "de: Sprecher is used generically. Do not use gendered pairs or Sprecher:in. A speaker is a voice. The output device is loudspeakers: the Speakers card, \"Tell speakers apart\" and overlay.json:207 are voices; audio.json:117 \"Speakers or headphones\" and wizard.json:261 \"{{count}} speakers\" are loudspeakers."
     },
@@ -1055,7 +1125,8 @@
         "fr": "Intervenant {{n}}",
         "pt-BR": "Falante {{n}}",
         "zh-CN": "说话人 {{n}}",
-        "ja": "話者 {{n}}"
+        "ja": "話者 {{n}}",
+        "ru": "Спикер {{n}}"
       }
     },
     {
@@ -1069,7 +1140,8 @@
         "fr": "Haut-parleurs",
         "pt-BR": "Alto-falantes",
         "zh-CN": "扬声器",
-        "ja": "スピーカー"
+        "ja": "スピーカー",
+        "ru": "Динамики"
       },
       "note": "Check every speaker string against both entries: audio.json:117 \"Speakers or headphones\" and wizard.json:261 \"{{count}} speakers\" are loudspeakers; the Speakers card, \"Tell speakers apart\" and overlay.json:207 are voices."
     },
@@ -1084,7 +1156,8 @@
         "fr": "Distinguer les intervenants",
         "pt-BR": "Distinguir falantes",
         "zh-CN": "区分说话人",
-        "ja": "話者を区別"
+        "ja": "話者を区別",
+        "ru": "Различение спикеров"
       },
       "note": "The plain wording the UI uses. Use diarization only in technical help."
     },
@@ -1099,7 +1172,8 @@
         "fr": "Diarisation",
         "pt-BR": "Diarização",
         "zh-CN": "说话人分离",
-        "ja": "話者分離"
+        "ja": "話者分離",
+        "ru": "Диаризация"
       }
     },
     {
@@ -1113,7 +1187,8 @@
         "fr": "Vocabulaire",
         "pt-BR": "Vocabulário",
         "zh-CN": "词汇表",
-        "ja": "語彙"
+        "ja": "語彙",
+        "ru": "Словарь"
       }
     },
     {
@@ -1127,7 +1202,8 @@
         "fr": "Terme clé",
         "pt-BR": "Termo-chave",
         "zh-CN": "关键词",
-        "ja": "キーワード"
+        "ja": "キーワード",
+        "ru": "Ключевой термин"
       }
     },
     {
@@ -1141,7 +1217,8 @@
         "fr": "Reconnaissance vocale (STT)",
         "pt-BR": "Reconhecimento de fala (STT)",
         "zh-CN": "语音转文字（STT）",
-        "ja": "音声認識（STT）"
+        "ja": "音声認識（STT）",
+        "ru": "Преобразование речи в текст (STT)"
       },
       "note": "Keep the acronym STT in brackets."
     },
@@ -1156,7 +1233,8 @@
         "fr": "Langue de transcription",
         "pt-BR": "Idioma da transcrição",
         "zh-CN": "转录语言",
-        "ja": "文字起こしの言語"
+        "ja": "文字起こしの言語",
+        "ru": "Язык расшифровки"
       }
     },
     {
@@ -1170,7 +1248,8 @@
         "fr": "Moteur",
         "pt-BR": "Mecanismo",
         "zh-CN": "引擎",
-        "ja": "エンジン"
+        "ja": "エンジン",
+        "ru": "Движок"
       },
       "note": "de keeps Engine, common in German software. pt-BR mecanismo follows Microsoft."
     },
@@ -1185,7 +1264,8 @@
         "fr": "En direct",
         "pt-BR": "Ao vivo",
         "zh-CN": "实时",
-        "ja": "ライブ"
+        "ja": "ライブ",
+        "ru": "В реальном времени"
       }
     },
     {
@@ -1199,7 +1279,8 @@
         "fr": "Fichiers uniquement",
         "pt-BR": "Somente arquivos",
         "zh-CN": "仅限文件",
-        "ja": "ファイル専用"
+        "ja": "ファイル専用",
+        "ru": "Только файлы"
       }
     },
     {
@@ -1213,7 +1294,8 @@
         "fr": "Latence",
         "pt-BR": "Latência",
         "zh-CN": "延迟",
-        "ja": "遅延"
+        "ja": "遅延",
+        "ru": "Задержка"
       }
     },
     {
@@ -1227,7 +1309,8 @@
         "fr": "Taux d'erreur de mots (WER)",
         "pt-BR": "Taxa de erro de palavras (WER)",
         "zh-CN": "词错误率（WER）",
-        "ja": "単語誤り率（WER）"
+        "ja": "単語誤り率（WER）",
+        "ru": "Доля ошибок в словах (WER)"
       }
     },
     {
@@ -1241,7 +1324,8 @@
         "fr": "Taux d'erreur de caractères (CER)",
         "pt-BR": "Taxa de erro de caracteres (CER)",
         "zh-CN": "字符错误率（CER）",
-        "ja": "文字誤り率（CER）"
+        "ja": "文字誤り率（CER）",
+        "ru": "Доля ошибок в символах (CER)"
       }
     },
     {
@@ -1255,7 +1339,8 @@
         "fr": "Vitesse (RTF)",
         "pt-BR": "Velocidade (RTF)",
         "zh-CN": "速度（RTF）",
-        "ja": "速度（RTF）"
+        "ja": "速度（RTF）",
+        "ru": "Скорость (RTF)"
       }
     },
     {
@@ -1269,7 +1354,8 @@
         "fr": "Détection d'activité vocale (VAD)",
         "pt-BR": "Detecção de atividade de voz (VAD)",
         "zh-CN": "语音活动检测（VAD）",
-        "ja": "音声区間検出（VAD）"
+        "ja": "音声区間検出（VAD）",
+        "ru": "Определение речи (VAD)"
       }
     },
     {
@@ -1283,7 +1369,8 @@
         "fr": "Précision",
         "pt-BR": "Precisão",
         "zh-CN": "准确度",
-        "ja": "精度"
+        "ja": "精度",
+        "ru": "Точность"
       }
     },
     {
@@ -1297,7 +1384,8 @@
         "fr": "keep",
         "pt-BR": "keep",
         "zh-CN": "keep",
-        "ja": "keep"
+        "ja": "keep",
+        "ru": "keep"
       },
       "note": "Technical name, never translated."
     },
@@ -1312,7 +1400,8 @@
         "fr": "Audio",
         "pt-BR": "Áudio",
         "zh-CN": "音频",
-        "ja": "音声"
+        "ja": "音声",
+        "ru": "Аудио"
       }
     },
     {
@@ -1326,7 +1415,8 @@
         "fr": "Microphone",
         "pt-BR": "Microfone",
         "zh-CN": "麦克风",
-        "ja": "マイク"
+        "ja": "マイク",
+        "ru": "Микрофон"
       }
     },
     {
@@ -1340,7 +1430,8 @@
         "fr": "Son de ce PC",
         "pt-BR": "Som deste PC",
         "zh-CN": "此电脑的声音",
-        "ja": "このPCの音声"
+        "ja": "このPCの音声",
+        "ru": "Звук с этого ПК"
       }
     },
     {
@@ -1354,7 +1445,8 @@
         "fr": "Une application",
         "pt-BR": "Um aplicativo",
         "zh-CN": "单个应用",
-        "ja": "特定のアプリ"
+        "ja": "特定のアプリ",
+        "ru": "Одно приложение"
       }
     },
     {
@@ -1368,7 +1460,8 @@
         "fr": "Son du PC",
         "pt-BR": "Som do PC",
         "zh-CN": "电脑声音",
-        "ja": "PC音声"
+        "ja": "PC音声",
+        "ru": "Звук"
       }
     },
     {
@@ -1382,7 +1475,8 @@
         "fr": "Une appli",
         "pt-BR": "Um app",
         "zh-CN": "单个应用",
-        "ja": "特定アプリ"
+        "ja": "特定アプリ",
+        "ru": "Приложение"
       }
     },
     {
@@ -1396,7 +1490,8 @@
         "fr": "Micro",
         "pt-BR": "Microfone",
         "zh-CN": "麦克风",
-        "ja": "マイク"
+        "ja": "マイク",
+        "ru": "Микрофон"
       }
     },
     {
@@ -1410,7 +1505,8 @@
         "fr": "Application d'appel",
         "pt-BR": "Aplicativo de chamada",
         "zh-CN": "通话应用",
-        "ja": "通話アプリ"
+        "ja": "通話アプリ",
+        "ru": "Приложение для звонков"
       }
     },
     {
@@ -1424,7 +1520,8 @@
         "fr": "Application",
         "pt-BR": "Aplicativo",
         "zh-CN": "应用",
-        "ja": "アプリ"
+        "ja": "アプリ",
+        "ru": "Приложение"
       }
     },
     {
@@ -1438,7 +1535,8 @@
         "fr": "Annulation d'écho",
         "pt-BR": "Cancelamento de eco",
         "zh-CN": "回声消除",
-        "ja": "エコーキャンセル"
+        "ja": "エコーキャンセル",
+        "ru": "Подавление эха"
       }
     },
     {
@@ -1452,7 +1550,8 @@
         "fr": "Enregistrement séparé",
         "pt-BR": "Gravação dividida",
         "zh-CN": "分轨录音",
-        "ja": "分割録音"
+        "ja": "分割録音",
+        "ru": "Раздельная запись"
       }
     },
     {
@@ -1466,7 +1565,8 @@
         "fr": "Appareil",
         "pt-BR": "Dispositivo",
         "zh-CN": "设备",
-        "ja": "デバイス"
+        "ja": "デバイス",
+        "ru": "Устройство"
       }
     },
     {
@@ -1480,7 +1580,8 @@
         "fr": "Couper le son",
         "pt-BR": "Silenciar",
         "zh-CN": "静音",
-        "ja": "ミュート"
+        "ja": "ミュート",
+        "ru": "Отключить звук"
       }
     },
     {
@@ -1494,7 +1595,8 @@
         "fr": "IA",
         "pt-BR": "IA",
         "zh-CN": "AI",
-        "ja": "AI"
+        "ja": "AI",
+        "ru": "ИИ"
       },
       "note": "Use the local abbreviation in de, es, fr, pt-BR. zh and ja keep AI."
     },
@@ -1509,7 +1611,8 @@
         "fr": "Modèle d'IA (LLM)",
         "pt-BR": "Modelo de IA (LLM)",
         "zh-CN": "AI 模型（LLM）",
-        "ja": "AIモデル（LLM）"
+        "ja": "AIモデル（LLM）",
+        "ru": "Модель ИИ (LLM)"
       }
     },
     {
@@ -1523,7 +1626,8 @@
         "fr": "Modèle",
         "pt-BR": "Modelo",
         "zh-CN": "模型",
-        "ja": "モデル"
+        "ja": "モデル",
+        "ru": "Модель"
       }
     },
     {
@@ -1537,7 +1641,8 @@
         "fr": "Fournisseur",
         "pt-BR": "Provedor",
         "zh-CN": "提供商",
-        "ja": "プロバイダー"
+        "ja": "プロバイダー",
+        "ru": "Поставщик"
       }
     },
     {
@@ -1551,7 +1656,8 @@
         "fr": "Agent CLI",
         "pt-BR": "Agente de CLI",
         "zh-CN": "CLI 智能体",
-        "ja": "CLIエージェント"
+        "ja": "CLIエージェント",
+        "ru": "Агент CLI"
       }
     },
     {
@@ -1565,7 +1671,8 @@
         "fr": "Serveur MCP",
         "pt-BR": "Servidor MCP",
         "zh-CN": "MCP 服务器",
-        "ja": "MCPサーバー"
+        "ja": "MCPサーバー",
+        "ru": "Сервер MCP"
       }
     },
     {
@@ -1579,7 +1686,8 @@
         "fr": "Clé d'API",
         "pt-BR": "Chave de API",
         "zh-CN": "API 密钥",
-        "ja": "APIキー"
+        "ja": "APIキー",
+        "ru": "Ключ API"
       }
     },
     {
@@ -1593,7 +1701,8 @@
         "fr": "Jetons",
         "pt-BR": "Tokens",
         "zh-CN": "Token",
-        "ja": "トークン"
+        "ja": "トークン",
+        "ru": "Токены"
       },
       "note": "fr jetons is the common term in AI texts. zh stays Token: unsure, see docs."
     },
@@ -1608,7 +1717,8 @@
         "fr": "Prompt",
         "pt-BR": "Prompt",
         "zh-CN": "提示词",
-        "ja": "プロンプト"
+        "ja": "プロンプト",
+        "ru": "Промпт"
       }
     },
     {
@@ -1622,7 +1732,8 @@
         "fr": "Prompt système",
         "pt-BR": "Prompt do sistema",
         "zh-CN": "系统提示词",
-        "ja": "システムプロンプト"
+        "ja": "システムプロンプト",
+        "ru": "Системный промпт"
       }
     },
     {
@@ -1636,7 +1747,8 @@
         "fr": "Instructions",
         "pt-BR": "Instruções",
         "zh-CN": "指令",
-        "ja": "指示"
+        "ja": "指示",
+        "ru": "Инструкции"
       }
     },
     {
@@ -1650,7 +1762,8 @@
         "fr": "Température",
         "pt-BR": "Temperatura",
         "zh-CN": "温度",
-        "ja": "温度"
+        "ja": "温度",
+        "ru": "Температура"
       }
     },
     {
@@ -1664,7 +1777,8 @@
         "fr": "Effort",
         "pt-BR": "Esforço",
         "zh-CN": "思考强度",
-        "ja": "思考レベル"
+        "ja": "思考レベル",
+        "ru": "Уровень усилий"
       },
       "note": "Unsure: see docs/translation.md."
     },
@@ -1679,7 +1793,8 @@
         "fr": "Réflexion étendue",
         "pt-BR": "Pensamento estendido",
         "zh-CN": "扩展思考",
-        "ja": "拡張思考"
+        "ja": "拡張思考",
+        "ru": "Расширенное мышление"
       }
     },
     {
@@ -1693,7 +1808,8 @@
         "fr": "Fenêtre de contexte",
         "pt-BR": "Janela de contexto",
         "zh-CN": "上下文窗口",
-        "ja": "コンテキストウィンドウ"
+        "ja": "コンテキストウィンドウ",
+        "ru": "Контекстное окно"
       }
     },
     {
@@ -1707,7 +1823,8 @@
         "fr": "Actions IA",
         "pt-BR": "Ações de IA",
         "zh-CN": "AI 操作",
-        "ja": "AIアクション"
+        "ja": "AIアクション",
+        "ru": "Действия ИИ"
       }
     },
     {
@@ -1721,7 +1838,8 @@
         "fr": "Aider",
         "pt-BR": "Ajudar",
         "zh-CN": "协助",
-        "ja": "アシスト"
+        "ja": "アシスト",
+        "ru": "Помочь"
       },
       "note": "Unsure: short imperative for an action button."
     },
@@ -1736,7 +1854,8 @@
         "fr": "Dire",
         "pt-BR": "Dizer",
         "zh-CN": "说什么",
-        "ja": "発言案"
+        "ja": "発言案",
+        "ru": "Сказать"
       }
     },
     {
@@ -1750,7 +1869,8 @@
         "fr": "Raccourcir",
         "pt-BR": "Encurtar",
         "zh-CN": "精简",
-        "ja": "短くする"
+        "ja": "短くする",
+        "ru": "Сократить"
       }
     },
     {
@@ -1764,7 +1884,8 @@
         "fr": "Suivi",
         "pt-BR": "Acompanhamento",
         "zh-CN": "追问",
-        "ja": "追加質問"
+        "ja": "追加質問",
+        "ru": "Уточнить"
       }
     },
     {
@@ -1778,7 +1899,8 @@
         "fr": "Demander",
         "pt-BR": "Perguntar",
         "zh-CN": "提问",
-        "ja": "質問する"
+        "ja": "質問する",
+        "ru": "Спросить"
       }
     },
     {
@@ -1792,7 +1914,8 @@
         "fr": "Détection des questions",
         "pt-BR": "Detecção de perguntas",
         "zh-CN": "问题检测",
-        "ja": "質問の検出"
+        "ja": "質問の検出",
+        "ru": "Обнаружение вопросов"
       }
     },
     {
@@ -1806,7 +1929,8 @@
         "fr": "Réponse automatique",
         "pt-BR": "Resposta automática",
         "zh-CN": "自动回答",
-        "ja": "自動回答"
+        "ja": "自動回答",
+        "ru": "Автоответ"
       }
     },
     {
@@ -1820,7 +1944,8 @@
         "fr": "Journal des appels IA",
         "pt-BR": "Registro de chamadas de IA",
         "zh-CN": "AI 调用日志",
-        "ja": "AI呼び出しログ"
+        "ja": "AI呼び出しログ",
+        "ru": "Журнал вызовов ИИ"
       }
     },
     {
@@ -1834,7 +1959,8 @@
         "fr": "Traduction",
         "pt-BR": "Tradução",
         "zh-CN": "翻译",
-        "ja": "翻訳"
+        "ja": "翻訳",
+        "ru": "Перевод"
       }
     },
     {
@@ -1848,7 +1974,8 @@
         "fr": "Traduire",
         "pt-BR": "Traduzir",
         "zh-CN": "翻译",
-        "ja": "翻訳する"
+        "ja": "翻訳する",
+        "ru": "Перевести"
       }
     },
     {
@@ -1862,7 +1989,8 @@
         "fr": "Langue",
         "pt-BR": "Idioma",
         "zh-CN": "语言",
-        "ja": "言語"
+        "ja": "言語",
+        "ru": "Язык"
       }
     },
     {
@@ -1876,8 +2004,10 @@
         "fr": "Préversion",
         "pt-BR": "Versão prévia",
         "zh-CN": "预览",
-        "ja": "プレビュー"
-      }
+        "ja": "プレビュー",
+        "ru": "Предварительная версия"
+      },
+      "note": "ru Предварительная версия is the Microsoft term."
     },
     {
       "id": "overlay",
@@ -1890,7 +2020,8 @@
         "fr": "Overlay",
         "pt-BR": "Sobreposição",
         "zh-CN": "悬浮窗",
-        "ja": "オーバーレイ"
+        "ja": "オーバーレイ",
+        "ru": "Оверлей"
       },
       "note": "de and fr keep the English word, as most apps do."
     },
@@ -1905,7 +2036,8 @@
         "fr": "Tableau de bord",
         "pt-BR": "Painel",
         "zh-CN": "仪表板",
-        "ja": "ダッシュボード"
+        "ja": "ダッシュボード",
+        "ru": "Панель"
       }
     },
     {
@@ -1919,7 +2051,8 @@
         "fr": "Lanceur",
         "pt-BR": "Lançador",
         "zh-CN": "启动器",
-        "ja": "ランチャー"
+        "ja": "ランチャー",
+        "ru": "Лаунчер"
       }
     },
     {
@@ -1933,7 +2066,8 @@
         "fr": "Fenêtre",
         "pt-BR": "Janela",
         "zh-CN": "窗口",
-        "ja": "ウィンドウ"
+        "ja": "ウィンドウ",
+        "ru": "Окно"
       }
     },
     {
@@ -1947,7 +2081,8 @@
         "fr": "Masquer lors du partage d'écran",
         "pt-BR": "Ocultar no compartilhamento de tela",
         "zh-CN": "共享屏幕时隐藏",
-        "ja": "画面共有で非表示"
+        "ja": "画面共有で非表示",
+        "ru": "Скрывать при демонстрации экрана"
       }
     },
     {
@@ -1961,7 +2096,8 @@
         "fr": "Partage d'écran",
         "pt-BR": "Compartilhamento de tela",
         "zh-CN": "屏幕共享",
-        "ja": "画面共有"
+        "ja": "画面共有",
+        "ru": "Демонстрация экрана"
       }
     },
     {
@@ -1975,7 +2111,8 @@
         "fr": "Capture d'écran",
         "pt-BR": "Captura de tela",
         "zh-CN": "截图",
-        "ja": "スクリーンショット"
+        "ja": "スクリーンショット",
+        "ru": "Снимок экрана"
       }
     },
     {
@@ -1989,7 +2126,8 @@
         "fr": "Raccourci clavier",
         "pt-BR": "Atalho de teclado",
         "zh-CN": "快捷键",
-        "ja": "ショートカットキー"
+        "ja": "ショートカットキー",
+        "ru": "Сочетание клавиш"
       }
     },
     {
@@ -2003,7 +2141,8 @@
         "fr": "Raccourci global",
         "pt-BR": "Atalho global",
         "zh-CN": "全局快捷键",
-        "ja": "グローバルショートカット"
+        "ja": "グローバルショートカット",
+        "ru": "Глобальное сочетание клавиш"
       }
     },
     {
@@ -2017,7 +2156,8 @@
         "fr": "Barre des tâches",
         "pt-BR": "Barra de tarefas",
         "zh-CN": "任务栏",
-        "ja": "タスク バー"
+        "ja": "タスク バー",
+        "ru": "Панель задач"
       },
       "note": "Follows the Windows term in each language."
     },
@@ -2032,7 +2172,8 @@
         "fr": "Proxy",
         "pt-BR": "Proxy",
         "zh-CN": "代理",
-        "ja": "プロキシ"
+        "ja": "プロキシ",
+        "ru": "Прокси"
       }
     },
     {
@@ -2046,7 +2187,8 @@
         "fr": "Connexion",
         "pt-BR": "Conexão",
         "zh-CN": "连接",
-        "ja": "接続"
+        "ja": "接続",
+        "ru": "Подключение"
       }
     },
     {
@@ -2060,7 +2202,8 @@
         "fr": "Tester la connexion",
         "pt-BR": "Testar conexão",
         "zh-CN": "测试连接",
-        "ja": "接続をテスト"
+        "ja": "接続をテスト",
+        "ru": "Проверить подключение"
       }
     },
     {
@@ -2074,7 +2217,8 @@
         "fr": "Se connecter",
         "pt-BR": "Entrar",
         "zh-CN": "登录",
-        "ja": "ログイン"
+        "ja": "ログイン",
+        "ru": "Войти"
       }
     },
     {
@@ -2088,7 +2232,8 @@
         "fr": "Abonnement",
         "pt-BR": "Assinatura",
         "zh-CN": "订阅",
-        "ja": "サブスクリプション"
+        "ja": "サブスクリプション",
+        "ru": "Подписка"
       }
     },
     {
@@ -2102,7 +2247,8 @@
         "fr": "Limite d'utilisation",
         "pt-BR": "Limite de uso",
         "zh-CN": "使用限额",
-        "ja": "使用制限"
+        "ja": "使用制限",
+        "ru": "Лимит использования"
       }
     },
     {
@@ -2116,7 +2262,8 @@
         "fr": "Limite",
         "pt-BR": "Limite",
         "zh-CN": "上限",
-        "ja": "上限"
+        "ja": "上限",
+        "ru": "Лимит"
       }
     },
     {
@@ -2130,7 +2277,8 @@
         "fr": "Cloud",
         "pt-BR": "Nuvem",
         "zh-CN": "云",
-        "ja": "クラウド"
+        "ja": "クラウド",
+        "ru": "Облако"
       }
     },
     {
@@ -2144,7 +2292,8 @@
         "fr": "Sur ce PC",
         "pt-BR": "Neste PC",
         "zh-CN": "在此电脑上",
-        "ja": "このPC上"
+        "ja": "このPC上",
+        "ru": "На этом ПК"
       }
     },
     {
@@ -2158,7 +2307,8 @@
         "fr": "En ligne",
         "pt-BR": "Online",
         "zh-CN": "在线",
-        "ja": "オンライン"
+        "ja": "オンライン",
+        "ru": "Онлайн"
       }
     },
     {
@@ -2172,7 +2322,8 @@
         "fr": "Local",
         "pt-BR": "Local",
         "zh-CN": "本地",
-        "ja": "ローカル"
+        "ja": "ローカル",
+        "ru": "Локальный"
       }
     },
     {
@@ -2186,7 +2337,8 @@
         "fr": "Gratuit",
         "pt-BR": "Grátis",
         "zh-CN": "免费",
-        "ja": "無料"
+        "ja": "無料",
+        "ru": "Бесплатно"
       }
     },
     {
@@ -2200,7 +2352,8 @@
         "fr": "Enregistrer",
         "pt-BR": "Salvar",
         "zh-CN": "保存",
-        "ja": "保存"
+        "ja": "保存",
+        "ru": "Сохранить"
       }
     },
     {
@@ -2214,7 +2367,8 @@
         "fr": "Annuler",
         "pt-BR": "Cancelar",
         "zh-CN": "取消",
-        "ja": "キャンセル"
+        "ja": "キャンセル",
+        "ru": "Отмена"
       }
     },
     {
@@ -2228,7 +2382,8 @@
         "fr": "Fermer",
         "pt-BR": "Fechar",
         "zh-CN": "关闭",
-        "ja": "閉じる"
+        "ja": "閉じる",
+        "ru": "Закрыть"
       }
     },
     {
@@ -2242,7 +2397,8 @@
         "fr": "Ignorer",
         "pt-BR": "Dispensar",
         "zh-CN": "忽略",
-        "ja": "閉じる"
+        "ja": "閉じる",
+        "ru": "Отклонить"
       },
       "note": "ja has no separate word from Close. Context makes it clear."
     },
@@ -2257,7 +2413,8 @@
         "fr": "Ouvrir",
         "pt-BR": "Abrir",
         "zh-CN": "打开",
-        "ja": "開く"
+        "ja": "開く",
+        "ru": "Открыть"
       }
     },
     {
@@ -2271,8 +2428,10 @@
         "fr": "Paramètres",
         "pt-BR": "Configurações",
         "zh-CN": "设置",
-        "ja": "設定"
-      }
+        "ja": "設定",
+        "ru": "Настройки"
+      },
+      "note": "ru uses Настройки (as Teams, Chrome and Telegram do), not the Windows word Параметры."
     },
     {
       "id": "add",
@@ -2285,7 +2444,8 @@
         "fr": "Ajouter",
         "pt-BR": "Adicionar",
         "zh-CN": "添加",
-        "ja": "追加"
+        "ja": "追加",
+        "ru": "Добавить"
       }
     },
     {
@@ -2299,7 +2459,8 @@
         "fr": "Modifier",
         "pt-BR": "Editar",
         "zh-CN": "编辑",
-        "ja": "編集"
+        "ja": "編集",
+        "ru": "Изменить"
       }
     },
     {
@@ -2313,7 +2474,8 @@
         "fr": "Changer",
         "pt-BR": "Alterar",
         "zh-CN": "更改",
-        "ja": "変更"
+        "ja": "変更",
+        "ru": "Сменить"
       },
       "note": "fr uses Changer so it differs from Edit (Modifier)."
     },
@@ -2328,7 +2490,8 @@
         "fr": "Renommer",
         "pt-BR": "Renomear",
         "zh-CN": "重命名",
-        "ja": "名前の変更"
+        "ja": "名前の変更",
+        "ru": "Переименовать"
       }
     },
     {
@@ -2342,7 +2505,8 @@
         "fr": "Copier",
         "pt-BR": "Copiar",
         "zh-CN": "复制",
-        "ja": "コピー"
+        "ja": "コピー",
+        "ru": "Копировать"
       }
     },
     {
@@ -2356,7 +2520,8 @@
         "fr": "Copier dans le Presse-papiers",
         "pt-BR": "Copiar para a área de transferência",
         "zh-CN": "复制到剪贴板",
-        "ja": "クリップボードにコピー"
+        "ja": "クリップボードにコピー",
+        "ru": "Копировать в буфер обмена"
       }
     },
     {
@@ -2370,7 +2535,8 @@
         "fr": "Dupliquer",
         "pt-BR": "Duplicar",
         "zh-CN": "创建副本",
-        "ja": "複製"
+        "ja": "複製",
+        "ru": "Дублировать"
       }
     },
     {
@@ -2384,7 +2550,8 @@
         "fr": "Supprimer",
         "pt-BR": "Excluir",
         "zh-CN": "删除",
-        "ja": "削除"
+        "ja": "削除",
+        "ru": "Удалить"
       }
     },
     {
@@ -2398,7 +2565,8 @@
         "fr": "Retirer",
         "pt-BR": "Remover",
         "zh-CN": "移除",
-        "ja": "外す"
+        "ja": "外す",
+        "ru": "Убрать"
       },
       "note": "ja uses 外す so Remove (item kept elsewhere) never looks like Delete (削除)."
     },
@@ -2413,7 +2581,8 @@
         "fr": "Effacer",
         "pt-BR": "Limpar",
         "zh-CN": "清除",
-        "ja": "クリア"
+        "ja": "クリア",
+        "ru": "Очистить"
       }
     },
     {
@@ -2427,7 +2596,8 @@
         "fr": "Rechercher",
         "pt-BR": "Pesquisar",
         "zh-CN": "搜索",
-        "ja": "検索"
+        "ja": "検索",
+        "ru": "Найти"
       }
     },
     {
@@ -2441,7 +2611,8 @@
         "fr": "Exporter",
         "pt-BR": "Exportar",
         "zh-CN": "导出",
-        "ja": "エクスポート"
+        "ja": "エクスポート",
+        "ru": "Экспортировать"
       }
     },
     {
@@ -2455,7 +2626,8 @@
         "fr": "Importer",
         "pt-BR": "Importar",
         "zh-CN": "导入",
-        "ja": "インポート"
+        "ja": "インポート",
+        "ru": "Импортировать"
       }
     },
     {
@@ -2469,7 +2641,8 @@
         "fr": "Télécharger",
         "pt-BR": "Baixar",
         "zh-CN": "下载",
-        "ja": "ダウンロード"
+        "ja": "ダウンロード",
+        "ru": "Скачать"
       }
     },
     {
@@ -2483,7 +2656,8 @@
         "fr": "Installer",
         "pt-BR": "Instalar",
         "zh-CN": "安装",
-        "ja": "インストール"
+        "ja": "インストール",
+        "ru": "Установить"
       }
     },
     {
@@ -2497,7 +2671,8 @@
         "fr": "Mettre à jour",
         "pt-BR": "Atualizar",
         "zh-CN": "更新",
-        "ja": "更新"
+        "ja": "更新",
+        "ru": "Обновить"
       }
     },
     {
@@ -2511,7 +2686,8 @@
         "fr": "Redémarrer",
         "pt-BR": "Reiniciar",
         "zh-CN": "重启",
-        "ja": "再起動"
+        "ja": "再起動",
+        "ru": "Перезапустить"
       }
     },
     {
@@ -2525,7 +2701,8 @@
         "fr": "Réessayer",
         "pt-BR": "Tentar novamente",
         "zh-CN": "重试",
-        "ja": "再試行"
+        "ja": "再試行",
+        "ru": "Повторить"
       }
     },
     {
@@ -2539,9 +2716,10 @@
         "fr": "Annuler",
         "pt-BR": "Desfazer",
         "zh-CN": "撤销",
-        "ja": "元に戻す"
+        "ja": "元に戻す",
+        "ru": "Отменить действие"
       },
-      "note": "fr Annuler is also Cancel, as in Windows. Context separates them."
+      "note": "fr Annuler is also Cancel, as in Windows. Context separates them. ru Отменить действие, so it differs from Cancel (Отмена)."
     },
     {
       "id": "done",
@@ -2554,7 +2732,8 @@
         "fr": "Terminé",
         "pt-BR": "Concluído",
         "zh-CN": "完成",
-        "ja": "完了"
+        "ja": "完了",
+        "ru": "Готово"
       }
     },
     {
@@ -2568,7 +2747,8 @@
         "fr": "Démarrer",
         "pt-BR": "Iniciar",
         "zh-CN": "开始",
-        "ja": "開始"
+        "ja": "開始",
+        "ru": "Начать"
       }
     },
     {
@@ -2582,7 +2762,8 @@
         "fr": "Arrêter",
         "pt-BR": "Parar",
         "zh-CN": "停止",
-        "ja": "停止"
+        "ja": "停止",
+        "ru": "Остановить"
       }
     },
     {
@@ -2596,7 +2777,8 @@
         "fr": "Mettre en pause",
         "pt-BR": "Pausar",
         "zh-CN": "暂停",
-        "ja": "一時停止"
+        "ja": "一時停止",
+        "ru": "Приостановить"
       }
     },
     {
@@ -2610,7 +2792,8 @@
         "fr": "Reprendre",
         "pt-BR": "Retomar",
         "zh-CN": "继续",
-        "ja": "再開"
+        "ja": "再開",
+        "ru": "Возобновить"
       }
     },
     {
@@ -2624,7 +2807,8 @@
         "fr": "Continuer",
         "pt-BR": "Continuar",
         "zh-CN": "继续",
-        "ja": "続ける"
+        "ja": "続ける",
+        "ru": "Продолжить"
       }
     },
     {
@@ -2638,7 +2822,8 @@
         "fr": "Afficher",
         "pt-BR": "Mostrar",
         "zh-CN": "显示",
-        "ja": "表示"
+        "ja": "表示",
+        "ru": "Показать"
       }
     },
     {
@@ -2652,7 +2837,8 @@
         "fr": "Masquer",
         "pt-BR": "Ocultar",
         "zh-CN": "隐藏",
-        "ja": "非表示"
+        "ja": "非表示",
+        "ru": "Скрыть"
       }
     },
     {
@@ -2666,7 +2852,8 @@
         "fr": "Épingler",
         "pt-BR": "Fixar",
         "zh-CN": "固定",
-        "ja": "固定"
+        "ja": "固定",
+        "ru": "Закрепить"
       }
     },
     {
@@ -2680,7 +2867,8 @@
         "fr": "Désépingler",
         "pt-BR": "Desafixar",
         "zh-CN": "取消固定",
-        "ja": "固定解除"
+        "ja": "固定解除",
+        "ru": "Открепить"
       }
     },
     {
@@ -2694,7 +2882,8 @@
         "fr": "Oublier",
         "pt-BR": "Esquecer",
         "zh-CN": "忘记",
-        "ja": "忘れる"
+        "ja": "忘れる",
+        "ru": "Забыть"
       }
     },
     {
@@ -2708,7 +2897,8 @@
         "fr": "Conserver",
         "pt-BR": "Manter",
         "zh-CN": "保留",
-        "ja": "保持"
+        "ja": "保持",
+        "ru": "Оставить"
       }
     },
     {
@@ -2722,7 +2912,8 @@
         "fr": "Choisir",
         "pt-BR": "Escolher",
         "zh-CN": "选择",
-        "ja": "選択"
+        "ja": "選択",
+        "ru": "Выбрать"
       }
     },
     {
@@ -2736,7 +2927,8 @@
         "fr": "Retour",
         "pt-BR": "Voltar",
         "zh-CN": "返回",
-        "ja": "戻る"
+        "ja": "戻る",
+        "ru": "Назад"
       }
     },
     {
@@ -2750,7 +2942,8 @@
         "fr": "Suivant",
         "pt-BR": "Avançar",
         "zh-CN": "下一步",
-        "ja": "次へ"
+        "ja": "次へ",
+        "ru": "Далее"
       }
     },
     {
@@ -2764,7 +2957,8 @@
         "fr": "Activé",
         "pt-BR": "Ativado",
         "zh-CN": "开",
-        "ja": "オン"
+        "ja": "オン",
+        "ru": "Вкл."
       }
     },
     {
@@ -2778,7 +2972,8 @@
         "fr": "Désactivé",
         "pt-BR": "Desativado",
         "zh-CN": "关",
-        "ja": "オフ"
+        "ja": "オフ",
+        "ru": "Выкл."
       }
     },
     {
@@ -2792,7 +2987,8 @@
         "fr": "Par défaut",
         "pt-BR": "Padrão",
         "zh-CN": "默认",
-        "ja": "既定"
+        "ja": "既定",
+        "ru": "По умолчанию"
       }
     },
     {
@@ -2806,7 +3002,8 @@
         "fr": "Recommandé",
         "pt-BR": "Recomendado",
         "zh-CN": "推荐",
-        "ja": "推奨"
+        "ja": "推奨",
+        "ru": "Рекомендуется"
       }
     },
     {
@@ -2820,7 +3017,8 @@
         "fr": "Automatique",
         "pt-BR": "Automático",
         "zh-CN": "自动",
-        "ja": "自動"
+        "ja": "自動",
+        "ru": "Автоматически"
       }
     },
     {
@@ -2834,7 +3032,8 @@
         "fr": "Manuel",
         "pt-BR": "Manual",
         "zh-CN": "手动",
-        "ja": "手動"
+        "ja": "手動",
+        "ru": "Вручную"
       }
     },
     {
@@ -2848,7 +3047,8 @@
         "fr": "Personnalisé",
         "pt-BR": "Personalizado",
         "zh-CN": "自定义",
-        "ja": "カスタム"
+        "ja": "カスタム",
+        "ru": "Свой вариант"
       }
     },
     {
@@ -2862,7 +3062,8 @@
         "fr": "Avancé",
         "pt-BR": "Avançado",
         "zh-CN": "高级",
-        "ja": "詳細設定"
+        "ja": "詳細設定",
+        "ru": "Дополнительно"
       }
     },
     {
@@ -2876,7 +3077,8 @@
         "fr": "Général",
         "pt-BR": "Geral",
         "zh-CN": "常规",
-        "ja": "全般"
+        "ja": "全般",
+        "ru": "Общие"
       }
     },
     {
@@ -2890,7 +3092,8 @@
         "fr": "Nom",
         "pt-BR": "Nome",
         "zh-CN": "名称",
-        "ja": "名前"
+        "ja": "名前",
+        "ru": "Имя"
       }
     },
     {
@@ -2904,7 +3107,8 @@
         "fr": "Titre",
         "pt-BR": "Título",
         "zh-CN": "标题",
-        "ja": "タイトル"
+        "ja": "タイトル",
+        "ru": "Заголовок"
       }
     },
     {
@@ -2918,7 +3122,8 @@
         "fr": "Prêt",
         "pt-BR": "Pronto",
         "zh-CN": "就绪",
-        "ja": "準備完了"
+        "ja": "準備完了",
+        "ru": "Готов"
       }
     },
     {
@@ -2932,7 +3137,8 @@
         "fr": "Non installé",
         "pt-BR": "Não instalado",
         "zh-CN": "未安装",
-        "ja": "未インストール"
+        "ja": "未インストール",
+        "ru": "Не установлено"
       }
     },
     {
@@ -2946,7 +3152,8 @@
         "fr": "Configuration requise",
         "pt-BR": "Requer configuração",
         "zh-CN": "需要设置",
-        "ja": "設定が必要"
+        "ja": "設定が必要",
+        "ru": "Требуется настройка"
       }
     },
     {
@@ -2960,7 +3167,8 @@
         "fr": "En cours",
         "pt-BR": "Em andamento",
         "zh-CN": "进行中",
-        "ja": "進行中"
+        "ja": "進行中",
+        "ru": "Выполняется"
       }
     },
     {
@@ -2974,7 +3182,8 @@
         "fr": "En pause",
         "pt-BR": "Pausado",
         "zh-CN": "已暂停",
-        "ja": "一時停止中"
+        "ja": "一時停止中",
+        "ru": "Приостановлено"
       }
     },
     {
@@ -2988,7 +3197,8 @@
         "fr": "Arrêté",
         "pt-BR": "Parado",
         "zh-CN": "已停止",
-        "ja": "停止済み"
+        "ja": "停止済み",
+        "ru": "Остановлено"
       }
     },
     {
@@ -3002,7 +3212,8 @@
         "fr": "Détecté",
         "pt-BR": "Detectado",
         "zh-CN": "已检测到",
-        "ja": "検出済み"
+        "ja": "検出済み",
+        "ru": "Обнаружено"
       }
     },
     {
@@ -3016,7 +3227,8 @@
         "fr": "Vérification…",
         "pt-BR": "Verificando…",
         "zh-CN": "正在检查…",
-        "ja": "確認しています…"
+        "ja": "確認しています…",
+        "ru": "Проверка…"
       }
     },
     {
@@ -3030,7 +3242,8 @@
         "fr": "En cours",
         "pt-BR": "Trabalhando",
         "zh-CN": "处理中",
-        "ja": "処理中"
+        "ja": "処理中",
+        "ru": "Работает"
       }
     },
     {
@@ -3044,7 +3257,8 @@
         "fr": "Interrompu",
         "pt-BR": "Interrompido",
         "zh-CN": "已中断",
-        "ja": "中断されました"
+        "ja": "中断されました",
+        "ru": "Прервано"
       }
     },
     {
@@ -3058,7 +3272,8 @@
         "fr": "Tous",
         "pt-BR": "Todos",
         "zh-CN": "全部",
-        "ja": "すべて"
+        "ja": "すべて",
+        "ru": "Все"
       }
     },
     {
@@ -3072,7 +3287,8 @@
         "fr": "Aucun",
         "pt-BR": "Nenhum",
         "zh-CN": "无",
-        "ja": "なし"
+        "ja": "なし",
+        "ru": "Нет"
       }
     },
     {
@@ -3086,7 +3302,8 @@
         "fr": "Vide",
         "pt-BR": "Vazio",
         "zh-CN": "空",
-        "ja": "空"
+        "ja": "空",
+        "ru": "Пусто"
       }
     }
   ]

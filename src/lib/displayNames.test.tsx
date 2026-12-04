@@ -77,7 +77,7 @@ describe("the helpers", () => {
   });
 
   it("has the speaker term of the termbase in every language", async () => {
-    const expected: Record<string, string> = { en: "Speaker 2", de: "Sprecher 2", es: "Hablante 2", fr: "Intervenant 2", "pt-BR": "Falante 2", "zh-CN": "说话人 2", ja: "話者 2" };
+    const expected: Record<string, string> = { en: "Speaker 2", de: "Sprecher 2", es: "Hablante 2", fr: "Intervenant 2", "pt-BR": "Falante 2", "zh-CN": "说话人 2", ja: "話者 2", ru: "Спикер 2" };
     for (const [lang, text] of Object.entries(expected)) {
       await setLanguage(lang);
       expect(speakerDisplayName("Speaker 2", t, "1")).toBe(text);
@@ -95,6 +95,7 @@ describe("the live transcript line", () => {
   it.each([
     ["de", "Ich", "Andere", "Sprecher 1", "Sprecher 2"],
     ["ja", "自分", "相手", "話者 1", "話者 2"],
+    ["ru", "Вы", "Другие", "Спикер 1", "Спикер 2"],
   ])("shows You, Them and Speaker N in %s, and keeps the saved English", async (lang, you, them, one, two) => {
     await setLanguage(lang);
     render(
@@ -220,6 +221,7 @@ describe("a past meeting", () => {
   it.each([
     ["de", "Ich", "Andere", "Sprecher 2"],
     ["ja", "自分", "相手", "話者 2"],
+    ["ru", "Вы", "Другие", "Спикер 2"],
   ])("labels the lines in %s, a name typed earlier as typed", async (lang, you, them, two) => {
     await setLanguage(lang);
     transcript([
@@ -264,6 +266,7 @@ describe("a past meeting", () => {
   it.each([
     ["de", "Ich", "Andere", "Sprecher 1"],
     ["ja", "自分", "相手", "話者 1"],
+    ["ru", "Вы", "Другие", "Спикер 1"],
   ])("shows the speakers tab in %s from the saved English names", async (lang, you, them, one) => {
     await setLanguage(lang);
     render(<SpeakersTab meeting={meeting([person("you", "You", "fixed"), person("them", "Them", "fixed"), person("0", "Speaker 1")])} />);
@@ -312,6 +315,7 @@ describe("workspaces", () => {
   it.each([
     ["de", "Allgemein"],
     ["ja", "全般"],
+    ["ru", "Общие"],
   ])("shows the default workspace in %s on the rail while it is still named General", async (lang, general) => {
     mockBackend({ list_workspaces: [GENERAL, ACME] });
     seedWorkspaces([GENERAL, ACME], "general");
@@ -335,6 +339,7 @@ describe("workspaces", () => {
   it.each([
     ["de", "Allgemein"],
     ["ja", "全般"],
+    ["ru", "Общие"],
   ])("names the home of a running meeting in %s on the chip", async (lang, general) => {
     mockBackend({ get_meeting_scope: { meeting_id: "m1", home: "general", borrowed: [], effective: ["general"] } });
     seedWorkspaces([GENERAL, ACME], "general");

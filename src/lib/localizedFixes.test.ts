@@ -22,10 +22,14 @@ describe("text from the catalog in a translated window", () => {
     expect(unsavedTranscriptError(3).message).toContain("3 Transkriptzeilen konnten nicht gespeichert werden");
     await setLanguage("ja");
     expect(unsavedTranscriptError(2).message).toContain("2行の文字起こしを保存できませんでした");
+    await setLanguage("ru");
+    for (const n of [1, 2, 5, 21, 22, 25]) expect(unsavedTranscriptError(n).message).toContain(`${n}`);
+    expect(unsavedTranscriptError(1).message).not.toBe(unsavedTranscriptError(2).message);
+    expect(unsavedTranscriptError(2).message).not.toBe(unsavedTranscriptError(5).message);
     await setLanguage("fr");
     expect(unsavedTranscriptError(1).message).toContain("1 ligne de la transcription");
     expect(unsavedTranscriptError(1_000_000).message).toContain("de lignes");
-    for (const lang of ["en", "de", "fr", "ja"]) {
+    for (const lang of ["en", "de", "fr", "ja", "ru"]) {
       await setLanguage(lang);
       expect(unsavedTranscriptError(2).message).not.toMatch(/[–—]/);
     }
@@ -39,6 +43,13 @@ describe("text from the catalog in a translated window", () => {
     expect(selectedLinesLabel(4)).toBe("4 líneas seleccionadas");
     await setLanguage("zh-CN");
     expect(selectedLinesLabel(4)).toBe("已选择 4 行");
+    // Russian has four plural forms: 1, 2-4, 5-20 and the fractions.
+    await setLanguage("ru");
+    const forms = [1, 2, 5, 21, 22, 25].map((n) => selectedLinesLabel(n).replace(String(n), "#"));
+    expect(forms[0]).toBe(forms[3]);
+    expect(forms[1]).toBe(forms[4]);
+    expect(forms[2]).toBe(forms[5]);
+    expect(new Set([forms[0], forms[1], forms[2]]).size).toBe(3);
   });
 
   it("names the scenario export formats in the UI language and keeps the file's own text English", async () => {
