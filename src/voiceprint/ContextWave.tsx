@@ -318,11 +318,7 @@ function PrivateLine({ meetings }: { meetings?: PrivateMeeting[] }) {
   return (
     <p data-private-meetings className="ui-meta mt-1.5 flex min-w-0 items-center gap-1.5 text-muted-foreground">
       <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
-      <Tooltip content={names}>
-        <span tabIndex={0} className="min-w-0 truncate rounded-sm outline-none ui-focus">
-          {t("voiceprint.context.privateLine", { count: meetings.length })}
-        </span>
-      </Tooltip>
+      <TruncatedText text={t("voiceprint.context.privateLine", { count: meetings.length })} tip={names} className="min-w-0 rounded-sm" />
       <HelpTip label={t("voiceprint.context.privateLabel")} body={t("voiceprint.context.privateHelp")} />
     </p>
   );
