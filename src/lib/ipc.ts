@@ -6,7 +6,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
   AutomaticModel, BriefSettings, BriefSheet, BriefState, NotetakerState, ChatCapabilities, DbIntegrityFinding, DbProblem, RetryOpenResult, ItemPref, ChatItemPrefValue, ChatMeetingPref, DeleteWorkspaceMode, ContextReport, ContextBudget, ContextDepth, IndexStatus, LibraryItem, MeetingScope, NoteText,
-  MemoryItem, MemorySettings, NoteDoc, NoteEdit, NotetakerSettings, PointProgress, PointSaid,
+  MemoryAutoFailure, MemoryItem, MemorySettings, NoteDoc, NoteEdit, NotetakerSettings, PointProgress, PointSaid,
   TalkingPoint, TalkingPointPatch, WorkspaceChat, WorkspaceChatPatch, WorkspaceDetail, WorkspaceInput, WorkspaceItemKind,
   WorkspaceMeetingPage, WorkspaceMessage, WorkspacePatch, WorkspaceSummary, ExportFolderInfo, VocabularyUsage, KeytermMove, RetentionConfig, RetentionTotals,
   ImportProviderOption, JobView, MediaInfo, StartImportRequest,
@@ -1778,6 +1778,15 @@ export async function getMemorySettings(): Promise<MemorySettings> {
 /** A patch: only the fields present change. Returns the merged settings. */
 export async function setMemorySettings(patch: Partial<MemorySettings>): Promise<MemorySettings> {
   return invoke<MemorySettings>("set_memory_settings", { patch });
+}
+
+/** The last automatic suggestion run of this workspace that failed, or null (it worked since, or it was dismissed). */
+export async function getMemoryAutoFailure(workspaceId: string): Promise<MemoryAutoFailure | null> {
+  const f = await invoke<MemoryAutoFailure | null>("get_memory_auto_failure", { workspaceId });
+  return f && typeof f.reason === "string" && f.reason ? f : null;
+}
+export async function dismissMemoryAutoFailure(workspaceId: string): Promise<void> {
+  await invoke<void>("dismiss_memory_auto_failure", { workspaceId });
 }
 
 export async function listMemory(workspaceId: string): Promise<MemoryItem[]> {

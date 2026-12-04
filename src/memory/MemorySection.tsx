@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
-import { Brain, Loader2, MessageSquareQuote, Plus, User } from "lucide-react";
-import { Select, Switch, Button, HelpTip, Dialog, ConfirmDialog, type MenuItemSpec } from "../ui";
+import { AlertTriangle, Brain, Loader2, MessageSquareQuote, Plus, User } from "lucide-react";
+import { Select, Switch, Button, HelpTip, Dialog, ConfirmDialog, Tooltip, type MenuItemSpec } from "../ui";
+import { dismissMemoryAutoFailure, getMemoryAutoFailure } from "../lib/ipc";
+import type { MemoryAutoFailure } from "../lib/types";
 import { useMeetingStore } from "../stores/meetingStore";
 import { showToast } from "../stores/toastStore";
 import { useWorkspaceStore } from "../stores/workspaceStore";
@@ -331,14 +333,23 @@ export function MemorySection({ workspaceId }: { workspaceId: string }) {
   const [showAll, setShowAll] = useState(false);
   const [choosingModel, setChoosingModel] = useState(false);
   const [reviewed, setReviewed] = useState<Set<string>>(new Set());
+  const [autoFailure, setAutoFailure] = useState<MemoryAutoFailure | null>(null);
 
   useEffect(() => {
-    void load(workspaceId);
-    // Changes from either window, and the suggestions made after a meeting, reload the list.
-    let stop: (() => void) | undefined;
     let gone = false;
+    const loadFailure = () => {
+      getMemoryAutoFailure(workspaceId)
+        .then((f) => !gone && setAutoFailure(f))
+        .catch(() => !gone && setAutoFailure(null));
+    };
+    void load(workspaceId);
+    loadFailure();
+    // Changes from either window, and the suggestions made after a meeting (or one that failed), reload the list.
+    let stop: (() => void) | undefined;
     onMemoryChanged((e) => {
-      if (e.workspace_id === workspaceId) void load(workspaceId);
+      if (e.workspace_id !== workspaceId) return;
+      void load(workspaceId);
+      loadFailure();
     })
       .then((fn) => (gone ? fn() : (stop = fn)))
       .catch(() => {});
@@ -352,6 +363,7 @@ export function MemorySection({ workspaceId }: { workspaceId: string }) {
     setForgetting(null);
     setShowAll(false);
     setReviewed(new Set());
+    setAutoFailure(null);
   }, [workspaceId]);
 
   const all = items ?? [];
@@ -418,6 +430,32 @@ export function MemorySection({ workspaceId }: { workspaceId: string }) {
           <button type="button" className="mt-1 rounded underline underline-offset-2" onClick={() => clearSuggest(workspaceId)}>
             {t("memory.section.dismiss")}
           </button>
+        </div>
+      )}
+      {autoFailure && (
+        <div role="status" aria-label={t("memory.section.autoFailedAbout")} className="ui-meta flex items-start gap-2 rounded-lg border border-border px-3 py-2 text-muted-foreground">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" aria-hidden="true" />
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <TruncatedText
+              as="p"
+              className="block font-medium text-foreground"
+              text={t("memory.section.autoFailed", { meeting: meetings.find((m) => m.id === autoFailure.meeting_id)?.title ?? t("memory.provenance.theMeeting") })}
+            />
+            <TruncatedText as="p" lines={2} className="block" text={autoFailure.reason} />
+          </div>
+          <HelpTip label={t("memory.section.autoFailedAbout")}>{t("memory.section.autoFailedInfo")}</HelpTip>
+          <Tooltip content={t("memory.section.autoFailedDismissHelp")}>
+            <button
+              type="button"
+              className="shrink-0 rounded underline underline-offset-2 outline-none ui-focus ui-focus-sm"
+              onClick={() => {
+                setAutoFailure(null);
+                void dismissMemoryAutoFailure(workspaceId).catch(() => {});
+              }}
+            >
+              {t("memory.section.dismiss")}
+            </button>
+          </Tooltip>
         </div>
       )}
       {suggest?.status === "none" && suggested.length === 0 && (

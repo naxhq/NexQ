@@ -132,6 +132,16 @@ fn merge(all: Vec<Proposal>) -> Vec<Proposal> {
 }
 
 impl LiveRuntimes {
+    /// The last automatic suggestion run of the workspace that failed (None when the last one worked or it was dismissed).
+    pub fn memory_auto_failure(&self, workspace_id: &str) -> Option<AutoFailure> {
+        auto_failure(self.deps(), workspace_id)
+    }
+
+    /// The person dismissed the notice about a failed automatic run.
+    pub fn dismiss_memory_auto_failure(&self, workspace_id: &str) {
+        clear_auto_failure(self.deps(), workspace_id);
+    }
+
     /// `suggest_memory(workspaceId, meetingId)`: only after the meeting ended.
     pub async fn suggest_memory(&self, workspace_id: &str, meeting_id: &str) -> Result<Vec<MemoryItem>, String> {
         suggest(self.deps(), workspace_id, meeting_id, None).await
@@ -266,6 +276,60 @@ pub async fn suggest_with(deps: &Deps, workspace_id: &str, meeting_id: &str, cap
     Ok(stored)
 }
 
+/// Why the last automatic suggestion run of a workspace failed, kept so the Memory page can say so
+/// (the run happens with nobody looking).
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct AutoFailure {
+    pub meeting_id: String,
+    pub reason: String,
+    /// When it failed (RFC 3339).
+    pub at: String,
+}
+
+/// The longest reason kept (a provider can answer with a page of text).
+const AUTO_FAILURE_REASON_CHARS: usize = 300;
+
+fn auto_failure_key(workspace_id: &str) -> String {
+    format!("memory_auto_failure:{workspace_id}")
+}
+
+/// The last automatic run of this workspace that failed, until a later automatic run works or the person dismisses it.
+pub fn auto_failure(deps: &Deps, workspace_id: &str) -> Option<AutoFailure> {
+    deps.db.kv_get(&auto_failure_key(workspace_id)).and_then(|j| serde_json::from_str(&j).ok())
+}
+
+fn record_auto_failure(deps: &Deps, workspace_id: &str, meeting_id: &str, reason: &str) {
+    let reason: String = reason.trim().chars().take(AUTO_FAILURE_REASON_CHARS).collect();
+    let f = AutoFailure { meeting_id: meeting_id.to_string(), reason, at: chrono::Utc::now().to_rfc3339() };
+    if let Ok(j) = serde_json::to_string(&f) {
+        if deps.db.kv_set(&auto_failure_key(workspace_id), &j).is_ok() {
+            deps.emitter.emit("memory_changed", json!({"workspace_id": workspace_id}));
+        }
+    }
+}
+
+/// Forgets the recorded failure (the person dismissed it, or a later automatic run worked).
+pub fn clear_auto_failure(deps: &Deps, workspace_id: &str) {
+    if auto_failure(deps, workspace_id).is_some() && deps.db.kv_set(&auto_failure_key(workspace_id), "").is_ok() {
+        deps.emitter.emit("memory_changed", json!({"workspace_id": workspace_id}));
+    }
+}
+
+/// What an automatic run does with its result: a failure is logged as a warning and kept for the Memory page;
+/// a run that worked clears an older failure. A meeting kept out of AI is a decision, not a failure.
+fn finish_auto_run(deps: &Deps, workspace_id: &str, meeting_id: &str, result: Result<Vec<MemoryItem>, String>) {
+    match result {
+        Ok(_) => clear_auto_failure(deps, workspace_id),
+        Err(e) if e == crate::ai_privacy::REFUSAL || e == crate::ai_privacy::NEEDS_OK => {
+            log::info!("Automatic memory suggestions skipped a meeting kept out of AI");
+        }
+        Err(e) => {
+            log::warn!("Automatic memory suggestions failed for meeting {meeting_id}: {e}");
+            record_auto_failure(deps, workspace_id, meeting_id, &e);
+        }
+    }
+}
+
 /// After a meeting: suggest on its own when the workspace turned it on.
 pub fn auto_suggest_after(deps: Arc<Deps>, meeting_id: String, delay: std::time::Duration) {
     tokio::spawn(async move {
@@ -280,9 +344,8 @@ pub fn auto_suggest_after(deps: Arc<Deps>, meeting_id: String, delay: std::time:
             .and_then(|j| serde_json::from_str::<crate::live_runtime::settings::NotetakerSettings>(&j).ok())
             .map(|n| n.cap)
             .unwrap_or(crate::live_runtime::settings::DEFAULT_CAP);
-        if let Err(e) = suggest(&deps, &home, &meeting_id, Some(cap)).await {
-            log::info!("Automatic memory suggestions failed: {e}");
-        }
+        let result = suggest(&deps, &home, &meeting_id, Some(cap)).await;
+        finish_auto_run(&deps, &home, &meeting_id, result);
     });
 }
 

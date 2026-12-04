@@ -156,6 +156,19 @@ pub async fn set_memory_settings(patch: Value) -> Result<Value, String> {
 
 /// One AI call per chunk of the finished meeting; proposals come back as `suggested`. A meeting kept out of AI
 /// is read only with `confirm_private` (the window asked the person first).
+/// Why the last automatic suggestion run of this workspace failed (`{meeting_id, reason, at}`), or null.
+#[command]
+pub async fn get_memory_auto_failure(workspace_id: String) -> Result<Value, String> {
+    serde_json::to_value(rt()?.memory_auto_failure(&workspace_id)).map_err(|e| e.to_string())
+}
+
+/// The person dismissed the notice about a failed automatic suggestion run.
+#[command]
+pub async fn dismiss_memory_auto_failure(workspace_id: String) -> Result<(), String> {
+    rt()?.dismiss_memory_auto_failure(&workspace_id);
+    Ok(())
+}
+
 #[command]
 pub async fn suggest_memory(workspace_id: String, meeting_id: String, confirm_private: Option<bool>) -> Result<Vec<MemoryItem>, String> {
     rt()?.suggest_memory_asked(&workspace_id, &meeting_id, confirm_private == Some(true)).await

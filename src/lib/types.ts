@@ -2396,6 +2396,14 @@ export interface MemorySettings {
   effort: string | null;
 }
 
+/** Why the last automatic memory suggestion run of a workspace failed (`get_memory_auto_failure`). */
+export interface MemoryAutoFailure {
+  meeting_id: string;
+  reason: string;
+  /** RFC 3339. */
+  at: string;
+}
+
 export interface MemoryItem {
   /** A suggestion the transcript does not support: shown as "Not found in the transcript". */
   unsupported?: boolean;

@@ -1068,6 +1068,8 @@ pub fn run() {
             live_commands::brief_resume,
             live_commands::set_memory_settings,
             live_commands::suggest_memory,
+            live_commands::get_memory_auto_failure,
+            live_commands::dismiss_memory_auto_failure,
             workspace_commands::list_workspaces,
             workspace_commands::get_workspace,
             workspace_commands::create_workspace,

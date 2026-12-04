@@ -1647,6 +1647,47 @@ async fn a_private_meeting_is_read_for_memory_only_when_a_person_asked_and_said_
 }
 
 #[tokio::test]
+async fn a_failed_automatic_memory_run_is_kept_for_the_memory_page_until_one_works_or_it_is_dismissed() {
+    let h = harness();
+    let ws = { let c = h.conn.lock().unwrap(); new_ws(&c, "Failing", false, false) };
+    set_suggest(&h, &ws, true);
+    let m = make_meeting(&h, &ws);
+    talk(&h, &m);
+    assert!(h.rt.memory_auto_failure(&ws).is_none());
+    // a failing provider: the reason is kept, with the meeting, and the page is told
+    h.fake.push(Err(LlmError::failed("The provider said no")));
+    super::memory::auto_suggest_after(Arc::new(h.rt.deps().clone()), m.clone(), Duration::from_millis(10));
+    until("a recorded failure", || h.rt.memory_auto_failure(&ws).is_some()).await;
+    let f = h.rt.memory_auto_failure(&ws).unwrap();
+    assert!(f.reason.contains("The provider said no"), "{}", f.reason);
+    assert_eq!(f.meeting_id, m);
+    assert!(!h.events.of("memory_changed").is_empty());
+    // a later automatic run that works clears it
+    super::memory::auto_suggest_after(Arc::new(h.rt.deps().clone()), m.clone(), Duration::from_millis(10));
+    until("the failure cleared", || h.rt.memory_auto_failure(&ws).is_none()).await;
+    // the person can dismiss one
+    h.fake.push(Err(LlmError::failed("The provider said no")));
+    super::memory::auto_suggest_after(Arc::new(h.rt.deps().clone()), m.clone(), Duration::from_millis(10));
+    until("a second failure", || h.rt.memory_auto_failure(&ws).is_some()).await;
+    h.rt.dismiss_memory_auto_failure(&ws);
+    assert!(h.rt.memory_auto_failure(&ws).is_none());
+}
+
+#[tokio::test]
+async fn a_meeting_kept_out_of_ai_is_not_an_automatic_memory_failure() {
+    let h = harness();
+    let ws = { let c = h.conn.lock().unwrap(); new_ws(&c, "Quiet", false, false) };
+    set_suggest(&h, &ws, true);
+    let m = make_meeting(&h, &ws);
+    talk(&h, &m);
+    { let c = h.conn.lock().unwrap(); crate::ai_privacy::set_private(&c, &m, true).unwrap(); }
+    super::memory::auto_suggest_after(Arc::new(h.rt.deps().clone()), m.clone(), Duration::from_millis(10));
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(h.rt.memory_auto_failure(&ws).is_none(), "the person's choice is not a failure");
+    assert_eq!(h.fake.count(AiPurpose::Memory), 0);
+}
+
+#[tokio::test]
 async fn a_meeting_kept_out_of_ai_during_the_wait_is_not_read_by_the_automatic_suggestions() {
     assert!(super::AUTO_AI_GRACE >= Duration::from_secs(30), "a person needs time to switch it on after the end");
     let h = harness();

@@ -268,6 +268,40 @@ describe("MemorySection", () => {
     await emit("memory_changed", { workspace_id: "acme" });
     await waitFor(() => expect(b.called("list_memory").length).toBeGreaterThan(before));
   });
+
+  it("says why the last automatic suggestions failed, with the meeting's name, and lets it be dismissed", async () => {
+    let failure: unknown = { meeting_id: "hp", reason: "The provider said no", at: "2026-12-04T10:00:00Z" };
+    const b = mockBackend({
+      list_memory: [],
+      get_memory_auto_failure: () => failure,
+      dismiss_memory_auto_failure: () => {
+        failure = null;
+        return null;
+      },
+    });
+    render(<MemorySection workspaceId="acme" />);
+    const note = await screen.findByRole("status", { name: "the failed automatic suggestions" });
+    expect(note).toHaveTextContent("Automatic suggestions after Hiring panel did not work");
+    expect(note).toHaveTextContent("The provider said no");
+    expect(within(note).getByRole("button", { name: "About the failed automatic suggestions" })).toBeInTheDocument();
+    await userEvent.click(within(note).getByRole("button", { name: "Dismiss" }));
+    await waitFor(() => expect(b.called("dismiss_memory_auto_failure")).toHaveLength(1));
+    expect(b.called("dismiss_memory_auto_failure")[0]?.args).toMatchObject({ workspaceId: "acme" });
+    expect(screen.queryByRole("status", { name: "the failed automatic suggestions" })).toBeNull();
+  });
+
+  it("shows no note when the last automatic run worked, and refreshes it when memory changes", async () => {
+    let failure: unknown = null;
+    mockBackend({ list_memory: [], get_memory_auto_failure: () => failure });
+    render(<MemorySection workspaceId="acme" />);
+    await screen.findByText("Memory");
+    expect(screen.queryByRole("status", { name: "the failed automatic suggestions" })).toBeNull();
+    failure = { meeting_id: "gone", reason: "No model set", at: "2026-12-04T10:00:00Z" };
+    const { emit } = await import("@tauri-apps/api/event");
+    await emit("memory_changed", { workspace_id: "acme" });
+    // a meeting that is not among the recent ones is named generically
+    expect(await screen.findByText("Automatic suggestions after the meeting did not work")).toBeInTheDocument();
+  });
 });
 
 describe("Suggest from this meeting", () => {
