@@ -112,8 +112,8 @@
   },
   "provider": {
     "noFallback": "使用できる代替のSTTエンジンがありません。先にAPIキーを設定するか、ローカルモデルをダウンロードしてください。",
-    "moved": "{{engine}}を{{side}}に移しました。{{other}}は{{fallback}}に切り替わりました。",
-    "inUse": "{{side}}が使用中",
+    "moved": "{{engine}}を「{{side}}」に移しました。「{{other}}」は{{fallback}}に切り替わりました。",
+    "inUse": "「{{side}}」が使用中",
     "none": "使用できるプロバイダーがありません。「STTプロバイダー」タブで設定してください",
     "stealPrompt": "は同時に1つのソースでしか実行できません。この側に切り替えますか? もう一方の側は{{fallback}}に切り替わります。",
     "noEngine": "使用できるエンジンがありません",
@@ -152,7 +152,7 @@
     "descSaved": "聞き取り中: {{source}}",
     "descAllNote": "このPCのすべての音声を聞き取り中です。{{note}}",
     "descAll": "このPCのすべての音声を聞き取り中",
-    "descAutoPrefix": "通話アプリ（自動検出）:",
+    "descAutoPrefix": "通話アプリ（自動検出）: ",
     "descQuiet": "{{app}}の音声がありません",
     "descClosed": "{{app}}は実行されていません",
     "descOnly": "{{app}}のみを聞き取り中",
@@ -163,7 +163,7 @@
     "nowNoCall": "現在: すべての音声（通話が見つかりません）",
     "nowAll": "現在: このPCのすべての音声",
     "nowClosed": "現在: {{app}}は実行されていません",
-    "nowQuiet": "現在: {{app}}のみ（音声が小さい状態です）",
+    "nowQuiet": "現在: {{app}}のみ（音声がありません）",
     "nowOnly": "現在: {{app}}のみ",
     "noAudioFrom": "{{app}}の音声がありません",
     "notRunning": "{{app}}は実行されていません",
@@ -200,7 +200,7 @@
     "statusFailed": "音声モデルのダウンロードが完了しませんでした",
     "statusReadFailed": "音声モデルがこのPCにあるかどうかを確認できませんでした。",
     "retryHelp": "音声モデルがこのPCにあるかどうかを、もう一度確認します。これによるダウンロードは行われません。",
-    "statusOutOfReach": "{{side}}: このエンジンはNexQの外で聞き取るため、声を区別できません。{{side}}には別のエンジンを選択してください。",
+    "statusOutOfReach": "{{side}}: このエンジンはNexQの外で聞き取るため、声を区別できません。「{{side}}」には別のエンジンを選択してください。",
     "statusLocalOff": "{{side}}: このエンジンは話者を区別できません",
     "inPersonNone": "話者の区別はオンですが、このエンジンはまだ声を区別できないため、すべて「会場」と表示されます。",
     "download": "ダウンロード",
@@ -259,6 +259,6 @@
     "thisModel": "（このモデル）",
     "whisperModel": "Whisperの{{model}}モデル",
     "whisperSelected": "選択中のWhisperモデル",
-    "notTranscribed": "{{side}}は文字起こしされません。{{name}}では言語を検出できません。「音声とデバイス」で変更するか、言語を選択してください。"
+    "notTranscribed": "「{{side}}」は文字起こしされません。{{name}}では言語を検出できません。「音声とデバイス」で変更するか、言語を選択してください。"
   }
 }

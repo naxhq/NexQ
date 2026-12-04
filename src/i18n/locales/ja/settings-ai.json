@@ -11,7 +11,7 @@
         "Casual": "カジュアル",
         "Formal": "フォーマル",
         "Friendly": "フレンドリー",
-        "Direct": "直接的"
+        "Direct": "率直"
       }
     },
     "format": {
@@ -46,7 +46,7 @@
     },
     "summary": {
       "label": "有効な設定",
-      "tone": "{{tone}}のトーン。",
+      "tone": "トーン: {{tone}}。",
       "bullets": "箇条書きを使用。",
       "paragraphs": "段落を使用。",
       "numbered": "番号付きリストを使用。",

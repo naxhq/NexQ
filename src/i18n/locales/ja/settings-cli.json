@@ -59,7 +59,7 @@
     "updateNeeded": "更新が必要です",
     "pickModel": "モデルを選択",
     "notInstalled": "未インストール",
-    "checked": "{{ago}}に確認"
+    "checked": "確認: {{ago}}"
   },
   "ago": {
     "justNow": "たった今",
@@ -107,22 +107,22 @@
   "agents": {
     "claude_cli": {
       "loginHint": "ターミナルで1回ログインします。Claudeがそこで起動し、手順を案内します。ログイン情報は、自分とClaudeの間だけで扱われます。",
-      "installHint": "Claude Codeがこのコンピューターにインストールされていません。インストールして、1回ログインしてから、接続を確認してください。",
+      "installHint": "Claude CodeがこのPCにインストールされていません。インストールして、1回ログインしてから、接続を確認してください。",
       "installLink": "Claude Codeをインストール"
     },
     "antigravity_cli": {
       "loginHint": "ターミナルで1回ログインします。Antigravityがそこで起動し、Googleでのログインを求めます。ログイン情報は、自分とGoogleの間だけで扱われます。",
-      "installHint": "Antigravityがこのコンピューターにインストールされていません。antigravity.googleからインストールし、1回ログインしてから、接続を確認してください。",
+      "installHint": "AntigravityがこのPCにインストールされていません。antigravity.googleからインストールし、1回ログインしてから、接続を確認してください。",
       "installLink": "Antigravityを入手",
       "effortNote": "Antigravityでは、思考レベルがモデル名に含まれているため、別の思考レベル設定はありません。"
     },
     "codex_cli": {
       "loginHint": "ターミナルで1回ログインします。そこで「Sign in with ChatGPT」を選択します。ログイン情報は、自分とOpenAIの間だけで扱われます。",
-      "installHint": "Codexがこのコンピューターにインストールされていません。`npm i -g @openai/codex`でインストールし、1回ログインしてから、接続を確認してください。"
+      "installHint": "CodexがこのPCにインストールされていません。`npm i -g @openai/codex`でインストールし、1回ログインしてから、接続を確認してください。"
     },
     "opencode_cli": {
       "loginHint": "ターミナルで1回ログインします。`opencode auth login`を実行して、プロバイダーを選びます。認証情報はOpenCodeが保持します。NexQは、ログインしたプロバイダーのモデルだけを使い、勝手に選ぶことはありません。",
-      "installHint": "OpenCodeがこのコンピューターにインストールされていません。NexQでテスト済みのリリースを（`{{command}}`で）インストールし、`opencode auth login`を1回実行してから、接続を確認してください。",
+      "installHint": "OpenCodeがこのPCにインストールされていません。NexQでテスト済みのリリースを（`{{command}}`で）インストールし、`opencode auth login`を1回実行してから、接続を確認してください。",
       "installLink": "OpenCodeを入手",
       "effortNote": "OpenCodeでは、各モデルが独自の思考レベルで動作するため、別の思考レベル設定はありません。"
     }
@@ -202,7 +202,7 @@
     "loading": "モデルを読み込んでいます…",
     "provider": {
       "label": "フォールバックのプロバイダー",
-      "help": "{{name}}が回答できないときに代わりに回答する別のAIで、会議が支援なしにならないようにします。設定の「LLMプロバイダー」で、別途設定が必要です。"
+      "help": "{{name}}が回答できないときに代わりに回答する別のAIです。会議中に支援が途切れないようにします。設定の「LLMプロバイダー」で、別途設定が必要です。"
     },
     "model": {
       "label": "フォールバックのモデル",
