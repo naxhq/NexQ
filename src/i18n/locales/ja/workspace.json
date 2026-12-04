@@ -349,7 +349,10 @@
     "deleteTitleHere": "{{name}}のすべての会議を削除しますか?",
     "deleteBody_other": "会議{{count}}件とその文字起こしを完全に削除します。この操作は元に戻せません。",
     "deleting": "削除しています",
-    "deleteConfirm_other": "会議{{count}}件を削除"
+    "deleteConfirm_other": "会議{{count}}件を削除",
+    "privateFailed": "この会議のAI利用を変更できませんでした：{{error}}",
+    "keptOutOfAi": "この会議はAIに使わせません",
+    "allowedForAi": "この会議をAIが再び使えるようになりました"
   },
   "chip": {
     "noticeHome": "これ以降、回答では{{name}}が使われます。すでに話された内容は、この通話に残ります。",

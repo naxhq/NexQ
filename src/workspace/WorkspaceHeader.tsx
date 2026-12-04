@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { ChevronDown, Library, Loader2, PencilLine, Play, Radio } from "lucide-react";
+import { ChevronDown, FileAudio, Library, Loader2, PencilLine, Play, Radio } from "lucide-react";
 import { MeetingWave, VoiceprintMark, type WaveMeeting } from "../voiceprint";
 import { Tooltip, Button, IconButton } from "../ui";
 import { cn } from "../lib/utils";
@@ -12,6 +12,7 @@ import type { HeaderMode } from "./headerCollapse";
 import type { HeaderParts } from "./useHeaderCollapse";
 import { SWITCHER_SHORTCUT } from "./WorkspaceSwitcher";
 import { StatsInline } from "../stats/StatsInline";
+import { useImportDialog } from "../launcher/import/importDialogStore";
 import i18n, { useT } from "../i18n";
 import { workspaceDisplayName } from "../lib/displayNames";
 import { TruncatedText } from "../ui/TruncatedText";
@@ -23,6 +24,8 @@ export const HEADER_NAME_ONLY_BELOW = 440;
 export const MINI_WAVE_BELOW = 600;
 /** The bar also holds the wave and Start, so its tools are icons until the column is this wide. */
 export const BAR_ICONS_BELOW = 940;
+/** Under this the bar has no room for Add recording beside Start (long translated crumbs would run under it); the full header still has it. */
+export const BAR_ADD_RECORDING_FROM = 560;
 
 /** "Online, team meeting": what Start will use, said under the button. */
 export function startHint(remembered: { audioMode: string; scenario: string } | null, workspace: WorkspaceSummary): string {
@@ -44,6 +47,29 @@ function StartButton({ starting, onStart, small }: { starting: boolean; onStart:
       {starting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Play className="h-4 w-4" fill="currentColor" aria-hidden="true" />}
       {starting ? t("header.starting") : t("header.start")}
     </Button>
+  );
+}
+
+/**
+ * "Add recording": turns an audio or video file into a meeting. It sits beside Start meeting, as the
+ * secondary action of the same row: a quiet button with an icon and a word (the icon alone in the bar).
+ */
+function AddRecordingButton({ small, iconOnly }: { small?: boolean; iconOnly?: boolean }) {
+  const t = useT("workspace");
+  const show = useImportDialog((s) => s.show);
+  return (
+    <Tooltip content={t("help.addRecording")}>
+      {iconOnly ? (
+        <IconButton variant="quiet" size="md" aria-label={t("meetings.addRecordingLabel")} onClick={() => show()}>
+          <FileAudio className="h-4 w-4" aria-hidden="true" />
+        </IconButton>
+      ) : (
+        <Button variant="quiet" size={small ? "md" : "lg"} onClick={() => show()} aria-label={t("meetings.addRecordingLabel")}>
+          <FileAudio className="h-4 w-4" aria-hidden="true" />
+          {t("meetings.addRecording")}
+        </Button>
+      )}
+    </Tooltip>
   );
 }
 
@@ -212,6 +238,7 @@ export function WorkspaceHeader(p: WorkspaceHeaderProps) {
       )}
       {!showMini && <div className="flex-1" />}
       {barTools}
+      {p.width >= BAR_ADD_RECORDING_FROM && <AddRecordingButton small iconOnly={p.width < BAR_ICONS_BELOW} />}
       <StartButton starting={p.starting} onStart={p.onStart} small />
     </div>
   );
@@ -239,9 +266,12 @@ export function WorkspaceHeader(p: WorkspaceHeaderProps) {
           </div>
           {workspace.description && <p className="ui-body ui-measure mt-1.5 text-muted-foreground">{workspace.description}</p>}
         </div>
-        <div className="flex flex-col items-end gap-1">
-          <StartButton starting={p.starting} onStart={p.onStart} />
-          <span className="ui-meta text-muted-foreground">{startHint(remembered, workspace)}</span>
+        <div className="flex items-start gap-2">
+          <AddRecordingButton iconOnly={nameOnly} />
+          <div className="flex flex-col items-end gap-1">
+            <StartButton starting={p.starting} onStart={p.onStart} />
+            <span className="ui-meta text-muted-foreground">{startHint(remembered, workspace)}</span>
+          </div>
         </div>
       </div>
 

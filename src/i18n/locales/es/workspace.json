@@ -383,7 +383,10 @@
     "deleting": "Eliminando",
     "deleteConfirm_one": "Eliminar {{count}} reunión",
     "deleteConfirm_many": "Eliminar {{count}} reuniones",
-    "deleteConfirm_other": "Eliminar {{count}} reuniones"
+    "deleteConfirm_other": "Eliminar {{count}} reuniones",
+    "privateFailed": "No se pudo cambiar cómo usa la IA esta reunión: {{error}}",
+    "keptOutOfAi": "Esta reunión queda fuera de la IA",
+    "allowedForAi": "La IA puede volver a usar esta reunión"
   },
   "chip": {
     "noticeHome": "A partir de ahora las respuestas usan {{name}}. Lo que ya se dijo se queda en esta llamada.",

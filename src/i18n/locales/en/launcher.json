@@ -9,14 +9,29 @@
     "live": "Live",
     "kept": "Kept. {{text}}",
     "summary": "Summary",
-    "recap": "Recap",
+    "recap": "AI recap",
     "deleteQuestion": "Delete?",
     "confirmDelete": "Confirm delete",
     "cancelDelete": "Cancel delete",
     "rename": "Rename",
     "deleteMeeting": "Delete meeting",
     "removeFavorite": "Remove from favorites",
-    "addFavorite": "Add to favorites"
+    "addFavorite": "Add to favorites",
+    "open": "Open meeting",
+    "private": "Private",
+    "keepOutOfAi": "Keep out of AI",
+    "allowAi": "Allow AI",
+    "menuLabel": "Actions for {{title}}",
+    "help": {
+      "when": "When the meeting started.",
+      "duration": "How long the meeting ran.",
+      "people": "People who spoke: {{count}}.",
+      "live": "This meeting is being recorded now. Select it to go back to it.",
+      "summary": "You have a summary for this meeting. Open it to read, copy or export it.",
+      "recap": "A short recap NexQ wrote so chats can use this meeting. Open the meeting to read it or write a full summary.",
+      "inPerson": "Recorded in a room with one microphone, not a call on this computer.",
+      "private": "Kept out of AI. Workspace chats and recaps do not use this meeting. Right-click it to allow AI again."
+    }
   },
   "import": {
     "form": {

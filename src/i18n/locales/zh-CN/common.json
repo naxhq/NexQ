@@ -65,5 +65,12 @@
   },
   "llm": {
     "custom": "自定义"
+  },
+  "contextMenu": {
+    "label": "菜单",
+    "cut": "剪切",
+    "copy": "复制",
+    "paste": "粘贴",
+    "selectAll": "全选"
   }
 }

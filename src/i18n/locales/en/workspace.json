@@ -366,7 +366,10 @@
     "deleteBody_other": "This permanently deletes {{count}} meetings and their transcripts. This can't be undone.",
     "deleting": "Deleting",
     "deleteConfirm_one": "Delete {{count}} meeting",
-    "deleteConfirm_other": "Delete {{count}} meetings"
+    "deleteConfirm_other": "Delete {{count}} meetings",
+    "privateFailed": "Couldn't change how AI uses this meeting: {{error}}",
+    "keptOutOfAi": "This meeting is kept out of AI",
+    "allowedForAi": "AI can use this meeting again"
   },
   "chip": {
     "noticeHome": "Answers use {{name}} from now on. What was already said stays in this call.",

@@ -193,6 +193,8 @@ export interface MeetingSummary {
   has_recap?: boolean;
   /** Pinned with "Keep" (sent only when true). */
   keep_forever?: boolean;
+  /** Kept out of AI: workspace chats and recaps do not use it (sent only when true). */
+  ai_private?: boolean;
 }
 
 // == SPEAKER TYPES ==

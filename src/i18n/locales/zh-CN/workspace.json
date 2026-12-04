@@ -349,7 +349,10 @@
     "deleteTitleHere": "删除 {{name}} 中的所有会议？",
     "deleteBody_other": "这会永久删除 {{count}} 场会议及其转录文本。此操作无法撤销。",
     "deleting": "正在删除",
-    "deleteConfirm_other": "删除 {{count}} 场会议"
+    "deleteConfirm_other": "删除 {{count}} 场会议",
+    "privateFailed": "无法更改 AI 对这场会议的使用方式：{{error}}",
+    "keptOutOfAi": "这场会议已不再让 AI 使用",
+    "allowedForAi": "AI 可以再次使用这场会议"
   },
   "chip": {
     "noticeHome": "从现在起，回答会使用 {{name}}。已经说过的内容仍留在这次通话中。",

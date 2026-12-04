@@ -1,13 +1,13 @@
 import { useCallback, useMemo, useState } from "react";
 import { useRovingRows } from "./roving";
-import { FileAudio, ListFilter, Search, X } from "lucide-react";
+import { ListFilter, Search, X } from "lucide-react";
 import { Button, ConfirmDialog, IconButton, Menu, Segmented, Tooltip } from "../ui";
 import { useT } from "../i18n";
 import { workspaceDisplayName } from "../lib/displayNames";
 import { RecentMeetings } from "../launcher/RecentMeetings";
 import { JobRows } from "../launcher/import/JobRows";
-import { useImportDialog } from "../launcher/import/importDialogStore";
 import { deleteMeeting, renameMeeting } from "../lib/ipc";
+import { setMeetingAiPrivate } from "../lib/meetingPrivacy";
 import { deleteAllInWorkspace, deleteMeetingsById, describeDeleteAll } from "./deleteAll";
 import { useMeetingStore } from "../stores/meetingStore";
 import { showToast } from "../stores/toastStore";
@@ -63,7 +63,6 @@ export function MeetingList({
   };
   const [confirmAll, setConfirmAll] = useState(false);
   const [deletingAll, setDeletingAll] = useState(false);
-  const showImport = useImportDialog((s) => s.show);
   const activeMeeting = useMeetingStore((s) => s.activeMeeting);
   const loadRecent = useMeetingStore((s) => s.loadRecentMeetings);
   const workspaces = useWorkspaceStore((s) => s.workspaces);
@@ -103,6 +102,24 @@ export function MeetingList({
         await after();
       } catch {
         /* the rename is saved; the list refreshes next time */
+      }
+    },
+    [after, t],
+  );
+
+  const onSetPrivate = useCallback(
+    async (id: string, value: boolean) => {
+      try {
+        await setMeetingAiPrivate(id, value);
+      } catch (e) {
+        showToast(t("meetings.privateFailed", { error: e instanceof Error ? e.message : String(e) }), "error");
+        return;
+      }
+      showToast(value ? t("meetings.keptOutOfAi") : t("meetings.allowedForAi"), "info");
+      try {
+        await after();
+      } catch {
+        /* saved; the list refreshes next time */
       }
     },
     [after, t],
@@ -163,12 +180,6 @@ export function MeetingList({
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <TruncatedText as="p" text={loading && meetings.length === 0 ? t("meetings.loading") : countText} className="ui-meta min-w-0 text-muted-foreground" aria-live="polite" />
           <div className="flex min-w-0 max-w-full flex-wrap items-center gap-0.5">
-          <Tooltip content={t("help.addRecording")}>
-            <Button variant="ghost" size="sm" onClick={() => showImport()} aria-label={t("meetings.addRecordingLabel")}>
-              <FileAudio className="h-3 w-3" aria-hidden="true" />
-              {t("meetings.addRecording")}
-            </Button>
-          </Tooltip>
           <Menu
             label={t("meetings.filter")}
             align="end"
@@ -219,6 +230,7 @@ export function MeetingList({
           onSelect={onOpenMeeting}
           onDelete={onDelete}
           onRename={onRename}
+          onSetPrivate={onSetPrivate}
           favorites={favorites}
           onToggleFavorite={toggleFavorite}
           activeMeetingId={activeMeeting?.id ?? null}

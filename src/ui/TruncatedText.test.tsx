@@ -28,6 +28,13 @@ describe("TruncatedText", () => {
     expect(el.className).toContain("min-w-0");
   });
 
+  it("keeps the app's own size class next to a text colour (the classes are not merged)", () => {
+    render(<TruncatedText text="Model" className="text-meta text-muted-foreground" />);
+    const el = screen.getByText("Model");
+    expect(el.className).toContain("text-meta");
+    expect(el.className).toContain("text-muted-foreground");
+  });
+
   it("draws the element it is told to and keeps the props it is given", () => {
     render(<TruncatedText as="h2" text="Title" aria-label="Meeting" data-x="1" />);
     const h2 = screen.getByRole("heading", { level: 2 });
@@ -54,6 +61,49 @@ describe("TruncatedText", () => {
     fireEvent.mouseEnter(screen.getByText("A much longer title than the box can hold"));
     act(() => void vi.advanceTimersByTime(1000));
     expect(screen.getByRole("tooltip")).toHaveTextContent("A much longer title than the box can hold");
+  });
+});
+
+describe("TruncatedText with styled content and help", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  });
+
+  it("draws its children and still says the plain text in the tip when cut", () => {
+    layout(300, 100);
+    render(
+      <TruncatedText text="Next: Weekly sync at 10:00">
+        <span>Next: </span>
+        <b>Weekly sync</b>
+      </TruncatedText>,
+    );
+    const el = screen.getByText("Weekly sync").parentElement as HTMLElement;
+    fireEvent.mouseEnter(el);
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Next: Weekly sync at 10:00");
+  });
+
+  it("shows its own help even when the text fits, and adds the full text when it is cut", () => {
+    layout(100, 100);
+    const { unmount } = render(<TruncatedText text="Short" tip="Click to use this model" />);
+    fireEvent.mouseEnter(screen.getByText("Short"));
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Click to use this model");
+    expect(screen.getByRole("tooltip")).not.toHaveTextContent("Short");
+    unmount();
+    layout(300, 100);
+    render(<TruncatedText text="A very long model name" tip="Click to use this model" />);
+    fireEvent.mouseEnter(screen.getByText("A very long model name"));
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(screen.getByRole("tooltip")).toHaveTextContent("A very long model nameClick to use this model");
+  });
+
+  it("hands the drawn element to innerRef", () => {
+    layout(100, 100);
+    const ref = { current: null as HTMLElement | null };
+    render(<TruncatedText as="button" text="Rename" innerRef={ref} />);
+    expect(ref.current).toBe(screen.getByRole("button", { name: "Rename" }));
   });
 });
 

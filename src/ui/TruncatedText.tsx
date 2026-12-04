@@ -13,7 +13,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { cn } from "../lib/utils";
+import { clsx } from "clsx";
 import { Tooltip } from "./Tooltip";
 
 export interface TruncatedTextProps
@@ -37,7 +37,8 @@ export interface TruncatedTextProps
 /**
  * Text that is cut with an ellipsis when its box is too small (a long title, a name, a translated label),
  * with the full text in a hover tip, and only when something is cut. Give it the box's width the usual
- * way (`min-w-0 flex-1`, `max-w-*`): it never sets one.
+ * way (`min-w-0 flex-1`, `max-w-*`): it never sets one. The classes are joined as they are, not merged
+ * (tailwind-merge would drop the app's own `text-meta` size next to a text colour).
  */
 export function TruncatedText({ text, as = "span", lines = 1, className, children, innerRef, tip, ...rest }: TruncatedTextProps) {
   const ref = useRef<HTMLElement | null>(null);
@@ -68,7 +69,7 @@ export function TruncatedText({ text, as = "span", lines = 1, className, childre
   const clamp = lines === 1 ? "truncate" : lines === 2 ? "line-clamp-2" : "line-clamp-3";
   return (
     <Tooltip content={tip ? (cut ? <><span className="block">{text}</span><span className="mt-1 block text-muted-foreground">{tip}</span></> : tip) : text} disabled={!cut && !tip}>
-      {createElement(as, { ...rest, ref: setRef, className: cn(clamp, className) }, children ?? text)}
+      {createElement(as, { ...rest, ref: setRef, className: clsx(clamp, className) }, children ?? text)}
     </Tooltip>
   );
 }
