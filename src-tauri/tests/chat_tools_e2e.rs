@@ -46,10 +46,14 @@ fn fake_bin() -> PathBuf {
         }
         let out = cmd.output().expect("run cargo build --example fake_claude");
         assert!(out.status.success(), "building fake_claude failed:\n{}", String::from_utf8_lossy(&out.stderr));
-        let profile_dir = std::env::current_exe().unwrap().parent().unwrap().parent().unwrap().to_path_buf();
-        let bin = profile_dir.join("examples").join(format!("fake_claude{}", std::env::consts::EXE_SUFFIX));
-        assert!(bin.is_file(), "missing {}", bin.display());
-        bin
+        // Examples sit in <target>/<profile>/examples. The test binary is in <profile>/deps, or deeper
+        // (<profile>/build/<crate>/<hash>/) with newer cargo, so look up from it.
+        let name = format!("fake_claude{}", std::env::consts::EXE_SUFFIX);
+        let exe = std::env::current_exe().unwrap();
+        exe.ancestors()
+            .map(|d| d.join("examples").join(&name))
+            .find(|p| p.is_file())
+            .unwrap_or_else(|| panic!("missing examples/{name} above {}", exe.display()))
     })
     .clone()
 }
