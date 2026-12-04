@@ -17,23 +17,23 @@
     "privateAsk": {
       "cancel": "Annuler",
       "ai": {
-        "title": "Envoyer cette réunion privée à l'IA ?",
+        "title": "Envoyer cette réunion privée à l'IA ?",
         "body": "Cette réunion est tenue à l'écart de l'IA. Si vous continuez, son texte sera envoyé une seule fois à {{service}}. La réunion reste privée.",
         "confirm": "Envoyer cette fois"
       },
       "translate": {
-        "title": "Traduire cette réunion privée ?",
+        "title": "Traduire cette réunion privée ?",
         "body": "Cette réunion est tenue à l'écart de l'IA. Si vous continuez, son texte sera envoyé à {{service}} pour être traduit. La réunion reste privée.",
         "confirm": "Traduire"
       },
       "speech": {
-        "title": "Envoyer cet enregistrement privé à un service cloud ?",
+        "title": "Envoyer cet enregistrement privé à un service cloud ?",
         "body": "Cette réunion est tenue à l'écart de l'IA. Si vous continuez, son enregistrement sera envoyé à {{service}} pour être converti en texte. La réunion reste privée.",
         "confirm": "Envoyer et transcrire"
       },
       "export": {
-        "title": "Enregistrer cette réunion privée là où l'IA peut la lire ?",
-        "body": "Cette réunion est tenue à l'écart de l'IA, mais vous l'enregistrez dans le dossier de bibliothèque « {{service}} », que lisent vos conversations avec l'IA. Tout ce que contient le fichier peut être envoyé à un modèle d'IA.",
+        "title": "Enregistrer cette réunion privée là où l'IA peut la lire ?",
+        "body": "Cette réunion est tenue à l'écart de l'IA, mais vous l'enregistrez dans le dossier de bibliothèque « {{service}} », que lisent vos conversations avec l'IA. Tout ce que contient le fichier peut être envoyé à un modèle d'IA.",
         "confirm": "Enregistrer ici"
       }
     }
@@ -64,9 +64,9 @@
       "latency": "Latence"
     },
     "aiPrivate": "Tenir à l'écart de l'IA",
-    "aiPrivateHelp": "Jamais envoyée à l'IA d'elle-même. Si vous lancez une action qui a besoin de l'IA, NexQ demande d'abord. Cela couvre les questions sur la réunion, son résumé, ses actions, les suggestions de signets et de mémoire, la mise à jour de ses notes, ainsi que sa traduction ou la transcription de son enregistrement avec un service cloud. L'enregistrer dans un dossier de la bibliothèque que lisent vos conversations d'IA demande aussi d'abord. Les conversations de l'espace de travail, les résumés automatiques, les suggestions de mémoire automatiques et les autres applications d'IA ne l'utilisent jamais. Vous pouvez toujours la rechercher sur ce PC.",
-    "aiPrivateFailed": "Impossible de modifier « Tenir à l'écart de l'IA » : {{error}}",
-    "aiPrivateLiveTip": "Vous pouvez garder une réunion hors de l'IA une fois qu'elle est terminée."
+    "aiPrivateHelp": "Jamais envoyée automatiquement à l'IA. Si vous lancez une action qui a besoin de l'IA, NexQ demande d'abord. Cela couvre les questions sur la réunion, son résumé, ses tâches, les suggestions de signets et de mémoire, la mise à jour de ses notes, ainsi que sa traduction ou la transcription de son enregistrement avec un service cloud. NexQ demande aussi avant de l'enregistrer dans un dossier de la bibliothèque que lisent vos conversations avec l'IA. Les conversations de l'espace de travail, les résumés automatiques, les suggestions de mémoire automatiques et les autres applications d'IA ne l'utilisent jamais. Vous pouvez toujours la rechercher sur ce PC.",
+    "aiPrivateFailed": "Impossible de modifier « Tenir à l'écart de l'IA » : {{error}}",
+    "aiPrivateLiveTip": "Vous pouvez tenir une réunion à l'écart de l'IA une fois qu'elle est terminée."
   },
   "tabs": {
     "sections": "Sections de la réunion",
@@ -90,7 +90,7 @@
       "suggestBookmarks": "Suggérer des signets",
       "help": {
         "summary": "Rédige le résumé de cette réunion avec votre modèle d'IA. La transcription est envoyée à ce modèle.",
-        "actions": "Trouve les actions de cette réunion avec votre modèle d'IA. La transcription est envoyée à ce modèle.",
+        "actions": "Trouve les tâches de cette réunion avec votre modèle d'IA. La transcription est envoyée à ce modèle.",
         "bookmarks": "Propose des signets pour les moments clés de cette réunion avec votre modèle d'IA. La transcription est envoyée à ce modèle."
       }
     }
@@ -99,7 +99,7 @@
     "button": "Exporter",
     "meeting": "Exporter la réunion",
     "options": "Options d'exportation",
-    "exportAs": "Exporter en tant que",
+    "exportAs": "Exporter au format",
     "formattedFor": "Mis en forme pour {{scenario}}",
     "formats": {
       "markdown": {
@@ -138,7 +138,7 @@
     "copyFailed": "Impossible de copier dans le Presse-papiers",
     "summarize": "Résumer",
     "tryAgain": "Réessayer",
-    "autoFailed": "Le résumé n'a pas pu être rédigé : {{reason}}"
+    "autoFailed": "Le résumé n'a pas pu être rédigé : {{reason}}"
   },
   "notes": {
     "title": "Notes",
@@ -269,7 +269,7 @@
     "bookmarkAccept": "Ajoutez ce moment à vos signets.",
     "bookmarkDismiss": "Retirez cette suggestion. Rien n'est ajouté.",
     "bookmarkDelete": "Retirez ce signet. La ligne de transcription reste.",
-    "tryAgainSummary": "Rédige à nouveau le résumé à partir de la transcription. Rien n'est relancé automatiquement."
+    "tryAgainSummary": "Rédigez à nouveau le résumé à partir de la transcription. Rien n'est relancé automatiquement."
   },
   "speakersTab": {
     "saveName": "Enregistrer le nom",

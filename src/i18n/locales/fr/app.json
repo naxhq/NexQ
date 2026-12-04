@@ -97,7 +97,7 @@
       "translationSettings": "vos paramètres de traduction"
     },
     "restored": "Le fichier contenant {{what}} était endommagé. NexQ a remis en place la dernière bonne copie.",
-    "reset": "Le fichier contenant {{what}} était endommagé et il n'existait aucune bonne copie, donc ils reviennent aux valeurs par défaut.",
+    "reset": "Le fichier contenant {{what}} était endommagé et il n'existait aucune bonne copie, donc les valeurs par défaut ont été rétablies.",
     "kept": "Le fichier endommagé est conservé dans le dossier de données de l'application sous le nom {{files}}.",
     "titleRestored": "Paramètres restaurés",
     "titleReset": "Certains paramètres ont été réinitialisés"
@@ -114,7 +114,7 @@
   "selectionToolbar": {
     "translate": "Traduire",
     "copy": "Copier",
-    "translateHelp": "Traduit le texte sélectionné avec le service de traduction choisi dans les Paramètres. Si le texte vient d'une réunion tenue hors de l'IA et que le service est en ligne, NexQ demande d'abord."
+    "translateHelp": "Traduit le texte sélectionné avec le service de traduction choisi dans les Paramètres. Si le texte vient d'une réunion tenue à l'écart de l'IA et que le service est en ligne, NexQ demande d'abord."
   },
   "updateToast": {
     "ready": "NexQ v{{version}} est prêt",

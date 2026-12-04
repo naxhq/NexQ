@@ -1,7 +1,7 @@
 {
   "wer": {
     "term": "Taux d'erreur de mots (WER)",
-    "body": "La part de mots qu'un moteur transcrit mal sur un enregistrement de test. Plus bas est meilleur : 5 % signifie qu'environ 1 mot sur 20 est faux."
+    "body": "La part de mots qu'un moteur transcrit mal sur un enregistrement de test. Plus la valeur est basse, mieux c'est : 5 % signifie qu'environ 1 mot sur 20 est faux."
   },
   "cer": {
     "term": "Taux d'erreur de caractères (CER)",
@@ -9,7 +9,7 @@
   },
   "speed": {
     "term": "Vitesse (RTF)",
-    "body": "Le temps que met le moteur par rapport à l'audio. 0,2 signifie qu'une minute d'audio prend environ 12 secondes ; tout ce qui est sous 1,0 suit une réunion en direct."
+    "body": "Le temps que met le moteur par rapport à l'audio. 0,2 signifie qu'une minute d'audio prend environ 12 secondes ; toute valeur inférieure à 1,0 suit une réunion en direct."
   },
   "liveVsFiles": {
     "term": "En direct et Fichiers uniquement",
@@ -21,7 +21,7 @@
   },
   "latency": {
     "term": "Latence",
-    "body": "Le délai entre le moment où quelqu'un parle et celui où les mots s'affichent. Plus bas est meilleur pour les réponses en direct."
+    "body": "Le délai entre le moment où quelqu'un parle et celui où les mots s'affichent. Plus il est court, mieux c'est pour les réponses en direct."
   },
   "vad": {
     "term": "Détection d'activité vocale (VAD)",
@@ -29,7 +29,7 @@
   },
   "tellingSpeakersApart": {
     "term": "Distinguer les intervenants",
-    "body": "Étiquette chaque voix de l'autre partie comme Intervenant 1, Intervenant 2, et ainsi de suite, et vous pouvez les renommer. Votre propre voix porte toujours l'étiquette  « Vous »."
+    "body": "Étiquette chaque voix de l'autre partie comme Intervenant 1, Intervenant 2, et ainsi de suite, et vous pouvez les renommer. Votre propre voix porte toujours l'étiquette « Vous »."
   },
   "keyterm": {
     "term": "Terme clé",
@@ -37,7 +37,7 @@
   },
   "vocabulary": {
     "term": "Vocabulaire",
-    "body": "Votre liste de noms et de jargon que la reconnaissance vocale se trompe sans cesse. NexQ l'envoie à chaque moteur qui peut l'utiliser, et à l'IA."
+    "body": "Votre liste de noms et de jargon sur lesquels la reconnaissance vocale se trompe sans cesse. NexQ l'envoie à chaque moteur qui peut l'utiliser, et à l'IA."
   },
   "soundFromThisPc": {
     "term": "Son de ce PC",
@@ -121,6 +121,6 @@
   },
   "tokens": {
     "term": "Jetons",
-    "body": "Les petits morceaux de texte qu'un modèle d'IA lit et écrit, soit environ les trois quarts d'un mot chacun. Les fournisseurs les comptent et facturent en fonction."
+    "body": "Les petits morceaux de texte qu'un modèle d'IA lit et écrit, soit environ les trois quarts d'un mot chacun. Les fournisseurs les comptent et facturent en fonction de leur nombre."
   }
 }

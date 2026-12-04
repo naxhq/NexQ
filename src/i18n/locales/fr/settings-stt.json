@@ -16,7 +16,7 @@
   },
   "provider": {
     "title": "Moteur de reconnaissance vocale",
-    "description": "Le moteur qui vous écoute. L'autre partie choisit son moteur dans Audio et appareils.",
+    "description": "Le moteur qui vous écoute. Celui de l'autre partie se choisit dans Audio et appareils.",
     "groups": {
       "device": {
         "label": "Sur cet ordinateur",
@@ -66,11 +66,11 @@
     },
     "deepgram": {
       "description": "Streaming en temps réel, meilleure qualité",
-      "help": "Envoie votre audio à Deepgram en continu et renvoie les mots pendant que les gens parlent. La meilleure qualité en direct ici, mais il faut une clé d'API et la facturation se fait à la minute."
+      "help": "Envoie votre audio à Deepgram en continu et reçoit les mots pendant que les gens parlent. La meilleure qualité en direct ici, mais il faut une clé d'API et la facturation se fait à la minute."
     },
     "whisper_api": {
       "description": "OpenAI ou votre propre serveur compatible",
-      "help": "Envoie l'audio par courts fragments à OpenAI, ou à un serveur de votre choix qui fonctionne de la même façon. OpenAI exige une clé ; votre propre serveur peut ne pas en avoir besoin."
+      "help": "Envoie l'audio par courts fragments à OpenAI, ou à votre propre serveur s'il fonctionne de la même façon. OpenAI exige une clé ; votre propre serveur peut ne pas en avoir besoin."
     },
     "azure_speech": {
       "description": "Azure Cognitive Services",
@@ -90,7 +90,7 @@
     },
     "gigaam": {
       "description": "Russe et anglais, en direct, hors ligne",
-      "help": "Un modèle de streaming pour le russe et l'anglais qui fonctionne sur ce PC : l'audio reste ici et les mots apparaissent pendant que l'on parle. Gratuit, mais vous devez d'abord télécharger le modèle (environ 250 Mo)."
+      "help": "Un modèle de streaming pour le russe et l'anglais qui fonctionne sur ce PC : l'audio reste ici et les mots apparaissent pendant que l'on parle. Gratuit, mais vous devez d'abord télécharger le modèle (environ 250 Mo)."
     }
   },
   "models": {
@@ -311,7 +311,7 @@
       "off": "Désactivée, la détection de fin de phrase par défaut du serveur est utilisée",
       "threshold": {
         "label": "Seuil de silence",
-        "description": "Renvoie la transcription quand ce niveau de silence est détecté. De 10 à 999 ms donne les meilleurs résultats.",
+        "description": "Renvoie la transcription quand un silence de cette durée est détecté. De 10 à 999 ms donne les meilleurs résultats.",
         "help": "La durée de pause qui termine une phrase. Plus bas est plus rapide et peut couper des phrases ; plus haut attend plus longtemps et les garde entières.",
         "default": "300 ms",
         "fast": "10 ms (rapide)",
@@ -325,8 +325,8 @@
     },
     "numerals": {
       "label": "Chiffres",
-      "description": "Convertit les nombres prononcés en chiffres ( « neuf cent »  →  « 900 »)",
-      "help": "Écrit les nombres prononcés en chiffres, donc  « neuf cent »  devient 900. Pratique pour les montants et les dates, moins naturel pour des mots courants comme  « un ».",
+      "description": "Convertit les nombres prononcés en chiffres (« neuf cent » → « 900 »)",
+      "help": "Écrit les nombres prononcés en chiffres, donc « neuf cent » devient 900. Pratique pour les montants et les dates, moins naturel pour des mots courants comme « un ».",
       "default": "Désactivé"
     },
     "profanity": {
@@ -337,8 +337,8 @@
     },
     "dictation": {
       "label": "Dictée",
-      "description": "Met en forme les commandes de ponctuation parlées ( « point »  →  « . »)",
-      "help": "Transforme la ponctuation parlée, comme  « virgule » , en signe lui-même. Laissez désactivé sauf si vous dictez ainsi.",
+      "description": "Met en forme les commandes de ponctuation parlées (« point » → « . »)",
+      "help": "Transforme la ponctuation parlée, comme « virgule », en signe correspondant. Laissez désactivé sauf si vous dictez ainsi.",
       "default": "Désactivé"
     },
     "presets": {

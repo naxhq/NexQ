@@ -123,9 +123,9 @@
     "removeAsk": "Retirer ?",
     "removeLabel": "Retirer",
     "toolsHelp": "Affiche ou masque les outils de ce serveur. Désactivez tout outil que l'IA ne doit pas utiliser.",
-    "toolsAllowed_one": "{{allowed}} outil autorisé sur {{count}}",
-    "toolsAllowed_many": "{{allowed}} outils autorisés sur {{count}}",
-    "toolsAllowed_other": "{{allowed}} outils autorisés sur {{count}}",
+    "toolsAllowed_one": "Outil autorisé : {{allowed}} sur {{count}}",
+    "toolsAllowed_many": "Outils autorisés : {{allowed}} sur {{count}}",
+    "toolsAllowed_other": "Outils autorisés : {{allowed}} sur {{count}}",
     "toolHelp": "Activé : l'IA peut appeler cet outil. Désactivé : elle ne l'appellera jamais.",
     "allow": "Autoriser {{name}}"
   },
@@ -155,7 +155,7 @@
   "form": {
     "name": {
       "label": "Nom",
-      "help": "Le nom affiché dans cette liste. Choisissez ce que vous reconnaîtrez facilement.",
+      "help": "Le nom affiché dans cette liste. Choisissez un nom que vous reconnaîtrez facilement.",
       "placeholder": "Mira"
     },
     "type": {

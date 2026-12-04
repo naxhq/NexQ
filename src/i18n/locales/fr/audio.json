@@ -35,8 +35,8 @@
     "help": "La langue dans laquelle les deux côtés sont transcrits, sauf si un côté choisit la sienne. La détection automatique ne fonctionne qu'avec quelques moteurs.",
     "and": "et",
     "defaultOption": "Par défaut : {{language}}",
-    "autoWontWorkOne": "Détection automatique impossible pour : {{sides}}. Voir sa carte ci-dessous, ou choisissez une langue.",
-    "autoWontWorkMany": "Détection automatique impossible pour : {{sides}}. Voir leurs cartes ci-dessous, ou choisissez une langue.",
+    "autoWontWorkOne": "Détection automatique impossible pour : {{sides}}. Consultez sa carte ci-dessous ou choisissez une langue.",
+    "autoWontWorkMany": "Détection automatique impossible pour : {{sides}}. Consultez leurs cartes ci-dessous ou choisissez une langue.",
     "autoMai": "Azure MAI Streaming utilise par défaut le mode multilingue avec détection automatique de la langue.",
     "autoSwitching": "Pour une parole qui change de langue en pleine phrase, utilisez Deepgram Nova-3."
   },
@@ -64,7 +64,7 @@
     "gigaamInterval": "Intervalle de traitement",
     "gigaamIntervalHelp": "La quantité d'audio que GigaAM lit à chaque étape. Une étape plus courte met le texte à jour plus tôt, une étape plus longue moins souvent. Le délai réel dépend aussi de la vitesse de ce PC. Le modifier pendant une réunion redémarre la capture audio.",
     "gigaamIntervalDefault": "160 ms",
-    "gigaamIntervalLabel": "Intervalle de traitement de GigaAM : {{side}}",
+    "gigaamIntervalLabel": "Intervalle de traitement de GigaAM : {{side}}",
     "gigaamInterval160": "160 ms (mises à jour les plus rapides)",
     "gigaamInterval320": "320 ms",
     "gigaamInterval640": "640 ms (mises à jour les moins fréquentes)"
@@ -84,7 +84,7 @@
     "help": "Enregistre le son de la réunion à côté de sa transcription, pour pouvoir le réécouter et le transcrire à nouveau. Désactivé : aucun audio n'est conservé.",
     "on": "Enregistrement audio activé",
     "off": "Enregistrement audio désactivé",
-    "failed": "Impossible de basculer l'enregistrement"
+    "failed": "Impossible d'activer ou de désactiver l'enregistrement"
   },
   "echo": {
     "label": "Annulation d'écho",
@@ -92,18 +92,18 @@
   },
   "levels": {
     "title": "Niveaux",
-    "help": "Volume en direct de chaque appareil et de chaque application de ce PC. Cliquez sur « Vous » ou « Autres » sur une ligne pour l'utiliser pour ce côté.",
+    "help": "Volume en direct de chaque appareil et de chaque application de ce PC. Cliquez sur « Vous » ou « Autres » sur une ligne pour l'utiliser pour ce côté.",
     "refresh": "Actualiser les appareils",
     "refreshHelp": "Recherche à nouveau les microphones et les sorties, par exemple après avoir branché un casque.",
     "devices": "Appareils",
-    "devicesHelp": "Tous les microphones et sorties de ce PC, en direct. Choisissez celui de « Vous » et celui d'« Autres ».",
+    "devicesHelp": "Tous les microphones et sorties de ce PC, en direct. Choisissez celui de « Vous » et celui d'« Autres ».",
     "apps": "Applications",
-    "appsHelp": "Applications en cours ou qui produisent du son. Avec « Autres » sur une ligne, vous n'entendez que cette application.",
-    "youTip": "Utiliser cet appareil comme source de « Vous ».",
-    "themTip": "Utiliser cet appareil pour « Autres ». Un microphone est écouté comme microphone, une sortie comme son de ce PC.",
-    "appThemTip": "« Autres » n'écoute que cette application.",
-    "chipName": "{{side}}: {{name}}",
-    "autoNote": "« Autres » suit l'application d'appel que NexQ trouve.",
+    "appsHelp": "Applications en cours d'exécution ou qui émettent du son. Choisissez « Autres » sur une ligne pour n'entendre que cette application.",
+    "youTip": "Utiliser cet appareil comme source de « Vous ».",
+    "themTip": "Utiliser cet appareil pour « Autres ». Un microphone est écouté comme microphone, une sortie comme son de ce PC.",
+    "appThemTip": "« Autres » n'écoute que cette application.",
+    "chipName": "{{side}} : {{name}}",
+    "autoNote": "« Autres » suit l'application d'appel que NexQ trouve.",
     "noDevices": "Aucun appareil trouvé"
   },
   "callout": {
@@ -132,7 +132,7 @@
     "inPersonNote": "Non utilisé dans une réunion en présentiel : la salle est un seul microphone.",
     "outputLabel": "Haut-parleurs ou casque",
     "appLabel": "Application",
-    "appHelp": "« Application d'appel, détectée automatiquement » suit l'appel que NexQ voit (Zoom, Teams, un onglet de navigateur) et utilise tout le son tant qu'il n'y en a pas. NexQ retrouve l'application à son redémarrage.",
+    "appHelp": "« Application d'appel, détectée automatiquement » suit l'appel que NexQ voit (Zoom, Teams, un onglet de navigateur) et utilise tout le son tant qu'il n'y a pas d'appel. NexQ retrouve l'application à son redémarrage.",
     "micLabel": "Microphone",
     "micHelp": "Le microphone qui capte l'autre partie, comme un microphone de salle ou un câble virtuel.",
     "noApps": "Aucune application d'appel n'est en cours et rien d'autre ne produit de son. Lancez l'application, puis choisissez-la ici.",
@@ -252,13 +252,13 @@
     "gigaam": "GigaAM Streaming ne transcrit que le russe et l'anglais. Choisissez le russe ou l'anglais pour cette source, ou un autre fournisseur."
   },
   "autoDetect": {
-    "refusal": "La détection automatique ne fonctionne pas avec {{name}}, utilisé pour {{side}}. {{advice}}",
+    "refusal": "La détection automatique ne fonctionne pas avec {{name}}, utilisé pour « {{side}} ». {{advice}}",
     "adviceDefault": "Choisissez Deepgram Nova-3, Parakeet TDT 0.6B v3, Groq Whisper ou l'API Whisper pour ce côté, ou choisissez une langue.",
     "adviceWhisper": "Choisissez un modèle Whisper multilingue (Tiny, Base, Small, Medium ou Large v3 Turbo), ou choisissez une langue.",
     "thisProvider": "ce fournisseur de reconnaissance vocale",
     "thisModel": "(ce modèle)",
     "whisperModel": "le modèle Whisper {{model}}",
     "whisperSelected": "le modèle Whisper sélectionné",
-    "notTranscribed": "Le côté {{side}} ne sera pas transcrit : {{name}} ne peut pas détecter la langue. Modifiez-le dans Audio et appareils ou choisissez une langue."
+    "notTranscribed": "Le côté « {{side}} » ne sera pas transcrit : {{name}} ne peut pas détecter la langue. Modifiez-le dans Audio et appareils ou choisissez une langue."
   }
 }

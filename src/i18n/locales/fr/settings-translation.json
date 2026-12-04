@@ -25,7 +25,7 @@
     "llm": {
       "label": "Traduction par LLM",
       "description": "Utilise votre fournisseur de LLM actif",
-      "help": "Demande à votre fournisseur d'IA actif de traduire, sans clé supplémentaire. Il consomme les jetons de ce fournisseur, et le texte va là où cette IA s'exécute."
+      "help": "Demande à votre fournisseur d'IA actif de traduire, sans clé supplémentaire. Cela consomme les jetons de ce fournisseur, et le texte va là où cette IA s'exécute."
     },
     "microsoft": {
       "description": "179 langues · 2 M gratuits/mois",
@@ -103,7 +103,7 @@
       "label": "Langue source",
       "description": "Détecter automatiquement la langue source ou la définir explicitement",
       "help": "La langue parlée. La détection automatique convient à la plupart des réunions ; définissez-la vous-même si des lignes courtes ou en plusieurs langues sont mal devinées.",
-      "auto": "Détection automatique (recommandé)"
+      "auto": "Détection automatique (recommandée)"
     }
   },
   "behavior": {

@@ -24,7 +24,7 @@
     "seconds": "prochaine mise à jour dans {{n}} s",
     "minutes": "prochaine mise à jour dans {{n}} min"
   },
-  "notCovered": "Non couvert : {{from}} à {{to}}",
+  "notCovered": "Non couvert : de {{from}} à {{to}}",
   "ended": {
     "heading": {
       "covered": "Terminées",
@@ -33,7 +33,7 @@
       "plan_limit": "Arrêtées par une limite d'utilisation",
       "paused": "En pause",
       "manual": "Non mises à jour automatiquement",
-      "out_of_time": "Arrêtées en avance",
+      "out_of_time": "Arrêtées prématurément",
       "stopped": "Arrêtées",
       "interrupted": "Interrompues",
       "other_meeting": "Arrêtées pour une autre réunion",
@@ -215,7 +215,7 @@
     "language": "Langue des notes",
     "model": "Modèle",
     "limit": "Limite par réunion",
-    "limitHint": "À la limite, les notes se mettent en pause et demandent s'il faut continuer.",
+    "limitHint": "Une fois la limite atteinte, les notes se mettent en pause et demandent s'il faut continuer.",
     "colours": "Colorer les personnes et les lieux",
     "coloursHint": "Les dates et les nombres sont en gras dans les deux cas."
   },

@@ -1,6 +1,6 @@
 {
   "help": {
-    "about": "À propos de {{label}}",
+    "about": "À propos : {{label}}",
     "default": "Par défaut : {{value}}",
     "learnMore": "En savoir plus",
     "learnMoreAbout": "En savoir plus sur {{label}}"

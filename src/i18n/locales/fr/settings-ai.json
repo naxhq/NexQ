@@ -4,7 +4,7 @@
     "description": "Comment l'IA met en forme et formule ses réponses",
     "tone": {
       "label": "Ton",
-      "help": "Définit la voix des réponses de l'IA, de Professionnel pour les appels clients à Décontracté pour les points d'équipe. Cliquez de nouveau sur le ton choisi pour le retirer.",
+      "help": "Définit le ton des réponses de l'IA, de Professionnel pour les appels clients à Décontracté pour les points d'équipe. Cliquez de nouveau sur le ton choisi pour le retirer.",
       "default": "Aucun",
       "options": {
         "Professional": "Professionnel",
@@ -61,7 +61,7 @@
       "chars": "{{n}} car.",
       "tokens": "~{{n}} jetons",
       "placeholder": "Ajoutez des instructions en plus des préréglages ci-dessus…",
-      "help": "Texte libre ajouté à chaque prompt de l'IA : votre rôle, les termes à connaître, les règles de style. Il consomme des jetons à chaque réponse, donc restez bref et effacez-le s'il répète un préréglage.",
+      "help": "Texte libre ajouté à chaque prompt de l'IA : votre rôle, les termes à connaître, les règles de style. Il consomme des jetons à chaque réponse, donc gardez-le court et effacez-le s'il répète un préréglage.",
       "default": "Vide"
     }
   },
@@ -79,7 +79,7 @@
     },
     "temperature": {
       "label": "Température",
-      "help": "Les valeurs basses donnent des réponses précises et stables ; les valeurs hautes varient davantage et conviennent au brainstorming. Autour de 0,3, la plupart des réunions se passent bien.",
+      "help": "Les valeurs basses donnent des réponses précises et stables ; les valeurs hautes varient davantage et conviennent au brainstorming. Une valeur autour de 0,3 convient à la plupart des réunions.",
       "precise": "Précis 0,0",
       "creative": "Créatif 1,0"
     },

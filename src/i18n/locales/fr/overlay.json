@@ -60,7 +60,7 @@
     "option": {
       "default": "Valeur par défaut de l'action",
       "since_last_any": "Depuis la dernière réponse",
-      "since_last_same": "Depuis la dernière même action",
+      "since_last_same": "Depuis la dernière action identique",
       "all": "Toute la réunion",
       "minutes": "{{minutes}} dernières min"
     },
@@ -229,7 +229,7 @@
     "screenshotQueued": "Capture d'écran ajoutée. La zone Demander s'ouvre quand cette réponse est terminée.",
     "help": {
       "Assist": "Répond à la dernière question ou au dernier sujet, d'après la transcription récente et vos documents.",
-      "WhatToSay": "Rédige ce que vous pourriez dire ensuite, avec votre propre voix, prêt à être lu à voix haute.",
+      "WhatToSay": "Rédige ce que vous pourriez dire ensuite, dans votre propre style, prêt à être lu à voix haute.",
       "Shorten": "Condense la réponse en quelque chose que vous pouvez dire en moins de 30 secondes.",
       "FollowUp": "Suggère deux ou trois questions de suivi que vous pourriez poser aux autres personnes.",
       "Recap": "Résume la réunion jusqu'ici : sujets, décisions et tâches.",
@@ -241,8 +241,8 @@
     }
   },
   "focusTooltip": {
-    "split": "Centrer sur le panneau IA",
-    "ai": "Centrer sur la transcription",
+    "split": "Panneau IA seul",
+    "ai": "Transcription seule",
     "transcript": "Vue partagée"
   },
   "panels": {
@@ -264,8 +264,8 @@
     "withKey": "{{name}} ({{key}})",
     "muteYou": "Couper le micro (Vous)",
     "unmuteYou": "Rétablir le micro (Vous)",
-    "muteThem": "Couper le son de l'autre partie",
-    "unmuteThem": "Rétablir le son de l'autre partie",
+    "muteThem": "Couper le son (Autres)",
+    "unmuteThem": "Rétablir le son (Autres)",
     "more": "Plus d'options d'affichage",
     "stats": "Statistiques des intervenants",
     "bookmarks": "Signets",
@@ -323,7 +323,7 @@
       "minimizeStealth": "Masque cette fenêtre sans afficher le tableau de bord, pour que rien n'apparaisse sur un écran partagé. La réunion continue.",
       "translate": "Traduit les nouvelles lignes de transcription à mesure qu'elles arrivent. Choisissez Sous la ligne ou Au survol pour décider où les lire.",
       "inline": "Affiche chaque traduction sous sa ligne.",
-      "hover": "Affiche une traduction quand vous pointez sa ligne.",
+      "hover": "Affiche une traduction quand vous pointez sur sa ligne.",
       "translateAll": "Traduit toutes les lignes précédentes de cette réunion, pas seulement les nouvelles.",
       "end": "Arrête la transcription et l'enregistrement, et enregistre cette réunion dans votre liste de réunions."
     }
@@ -424,12 +424,12 @@
     "restarting": "Redémarrage : {{label}}…"
   },
   "transcriptLine": {
-    "selectLine": "Sélectionner la ligne de {{speaker}} à {{time}}",
+    "selectLine": "Sélectionner la ligne ({{speaker}}, {{time}})",
     "clickToRename": "Cliquer pour renommer",
     "confidence": "Confiance : {{percent}} %",
     "translating": "Traduction en cours…",
-    "bookmarkLine": "Marquer d'un signet la ligne de {{speaker}} à {{time}}",
-    "removeBookmarkLine": "Retirer le signet de {{speaker}} à {{time}}",
+    "bookmarkLine": "Marquer d'un signet la ligne ({{speaker}}, {{time}})",
+    "removeBookmarkLine": "Retirer le signet ({{speaker}}, {{time}})",
     "help": {
       "bookmark": "Enregistre cette ligne dans vos signets pour la retrouver. Appuyez sur B pour marquer la dernière ligne.",
       "removeBookmark": "Retire le signet de cette ligne."
