@@ -21,12 +21,7 @@ pub async fn create_gemini_context_cache(
     let scoped = crate::workspace::runtime::for_live_or_default(&state);
     let scope_fingerprint = scoped.scope.fingerprint();
     let (context_text, document_rules) = {
-        let ctx = state
-            .context
-            .as_ref()
-            .ok_or_else(UserError::not_ready)?
-            .lock()
-            .map_err(|_| UserError::busy())?;
+        let ctx = crate::context::lock_library(state.context.as_ref().ok_or_else(UserError::not_ready)?);
         (ctx.get_assembled_context_for(&scoped), ctx.document_rules_for(&scoped))
     };
     // the documents are fenced data: the cache's system prompt says so

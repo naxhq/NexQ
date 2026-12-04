@@ -72,7 +72,7 @@ pub(crate) fn with_reader<T>(state: &AppState, f: impl Fn(&Connection) -> Result
 
 /// What the library holds right now (documents loaded, folders and servers saved).
 fn snapshot(state: &AppState) -> LibrarySnapshot {
-    let resources = state.context.as_ref().and_then(|c| c.lock().ok()).map(|c| c.list_resources()).unwrap_or_default();
+    let resources = state.context.as_ref().map(|c| crate::context::lock_library(c)).map(|c| c.list_resources()).unwrap_or_default();
     let sources = state.personal_sources.read().map(|c| c.clone()).unwrap_or_default();
     LibrarySnapshot::from_app(&resources, &sources)
 }
@@ -846,7 +846,7 @@ pub async fn get_assist_sources(
     let resources = state
         .context
         .as_ref()
-        .and_then(|c| c.lock().ok())
+        .map(|c| crate::context::lock_library(c))
         .map(|c| c.list_resources())
         .unwrap_or_default();
     Ok(crate::workspace::assist::summarize(&scoped.scope, &saved, &resources))
@@ -873,14 +873,14 @@ pub async fn add_workspace_text(
             with_conn(&state, |conn| store::get_workspace(conn, &id).map(|_| ()))?;
             let resource = {
                 let ctx = state.context.as_ref().ok_or_else(|| "Context manager not initialized".to_string())?;
-                let mut ctx = ctx.lock().map_err(|e| format!("Failed to lock context manager: {e}"))?;
+                let mut ctx = crate::context::lock_library(ctx);
                 ctx.add_note(&title, &markdown)?
             };
             let saved = with_conn(&state, |conn| documents::add_document(conn, &resource, &markdown, Some(&id)));
             if let Err(e) = saved {
                 // Don't leave a document the database doesn't know.
                 if let Some(ctx) = state.context.as_ref() {
-                    if let Ok(mut ctx) = ctx.lock() {
+                    { let mut ctx = crate::context::lock_library(ctx);
                         let _ = ctx.remove_file(&resource.id);
                     }
                 }
@@ -907,7 +907,7 @@ pub struct NoteText {
 pub async fn get_workspace_note(ref_id: String, state: State<'_, AppState>) -> Result<NoteText, String> {
     let title = {
         let ctx = state.context.as_ref().ok_or_else(|| "Context manager not initialized".to_string())?;
-        let ctx = ctx.lock().map_err(|e| format!("Failed to lock context manager: {e}"))?;
+        let ctx = crate::context::lock_library(ctx);
         let r = ctx
             .list_resources()
             .into_iter()
@@ -937,7 +937,7 @@ pub async fn update_workspace_note(
         change_and_restart(&state, &app, |conn| holders_of(conn, ItemKind::Document, &ref_id), || {
             let before = {
                 let ctx = state.context.as_ref().ok_or_else(|| "Context manager not initialized".to_string())?;
-                let mut ctx = ctx.lock().map_err(|e| format!("Failed to lock context manager: {e}"))?;
+                let mut ctx = crate::context::lock_library(ctx);
                 ctx.update_note(&ref_id, &title, &markdown)?
             };
             with_conn(&state, |conn| documents::update_note(conn, &before, &markdown))

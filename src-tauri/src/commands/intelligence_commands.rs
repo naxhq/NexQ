@@ -1497,7 +1497,7 @@ pub async fn generate_assist(
     // the attached documents directly so the AI still has the meeting context.
     if rag_wanted && rag.context_text.is_empty() {
         let cap = if small { DOC_FALLBACK_SMALL_CHARS } else { DOC_FALLBACK_CHARS };
-        let docs = state.context.as_ref().and_then(|c| c.lock().ok()).and_then(|c| c.documents_context_capped_for(&scoped, cap));
+        let docs = state.context.as_ref().map(|c| crate::context::lock_library(c)).and_then(|c| c.documents_context_capped_for(&scoped, cap));
         if let Some(docs) = docs {
             rag.context_text = docs;
         }
@@ -1517,7 +1517,7 @@ pub async fn generate_assist(
     let points_text = state
         .context
         .as_ref()
-        .and_then(|c| c.lock().ok())
+        .map(|c| crate::context::lock_library(c))
         .and_then(|c| c.points_context_capped_for(&scoped, POINTS_PROMPT_CHARS))
         .unwrap_or_default();
 

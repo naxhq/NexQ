@@ -60,6 +60,23 @@ pub fn extract_text(file_type: &str, file_path: &str) -> Result<String, UserErro
     }
 }
 
+/// Locks the library. A panic while the lock was held (a parser, a copy, anything) poisons a std mutex for good, and
+/// every later library command would then fail until the app restarts. This takes the guard anyway, says so in the
+/// log, puts the library in a state that can be used again ([`ContextManager::recover_after_panic`]) and clears the
+/// poison, so the recovery happens once.
+pub fn lock_library(library: &std::sync::Mutex<ContextManager>) -> std::sync::MutexGuard<'_, ContextManager> {
+    match library.lock() {
+        Ok(guard) => guard,
+        Err(poisoned) => {
+            log::warn!("A panic left the library lock poisoned; recovering it and carrying on");
+            let mut guard = poisoned.into_inner();
+            guard.recover_after_panic();
+            library.clear_poison();
+            guard
+        }
+    }
+}
+
 /// Contain an unexpected parser panic (`kind`: "PDF", "Word") before it can unwind through the library mutex.
 fn guard_parser(
     kind: &str,
@@ -381,6 +398,17 @@ impl ContextManager {
             None => resource.status = STATUS_LOADING.to_string(),
         }
         self.resources.push(resource);
+    }
+
+    /// The library was left by a panic, so nothing it kept can be trusted: the kept copies are dropped, and a
+    /// document still `loading` (its reader may be the thing that panicked) becomes `missing`, which the person
+    /// can retry like any unreadable file (a reader that is still running sets it ready when it finishes).
+    pub fn recover_after_panic(&mut self) {
+        self.touched();
+        for r in self.resources.iter_mut().filter(|r| r.status == STATUS_LOADING) {
+            log::warn!("Document {} was still loading when the library lock was poisoned; marking it missing", r.name);
+            r.status = STATUS_MISSING.to_string();
+        }
     }
 
     /// A resource restored with no saved text could not be read: it stays,
@@ -1147,6 +1175,42 @@ mod tests {
         // The row stays and restoring again changes nothing.
         m.restore_resource(res("two"), Some("x".into()));
         assert_eq!(m.list_resources().len(), 2);
+    }
+
+    #[test]
+    fn a_panic_while_the_library_is_locked_does_not_break_every_later_command() {
+        let mut m = manager_with(&[]);
+        let res = |id: &str| ContextResource {
+            id: id.into(),
+            name: id.into(),
+            file_type: "txt".into(),
+            file_path: String::new(),
+            size_bytes: 0,
+            token_count: 0,
+            preview: String::new(),
+            loaded_at: String::new(),
+            status: String::new(),
+        };
+        m.restore_resource(res("stuck"), None); // loading: its reader never finishes
+        m.restore_resource(res("fine"), Some("text".into()));
+        let library = std::sync::Arc::new(std::sync::Mutex::new(m));
+        // a thread panics while it holds the lock
+        let held = library.clone();
+        let joined = std::thread::spawn(move || {
+            let _guard = held.lock().unwrap();
+            panic!("synthetic panic while the library is locked");
+        })
+        .join();
+        assert!(joined.is_err());
+        assert!(library.lock().is_err(), "the plain lock is poisoned for good");
+        // the next command works, and the document that was stuck loading can be retried
+        let ctx = lock_library(&library);
+        let status = |id: &str| ctx.list_resources().into_iter().find(|r| r.id == id).unwrap().status;
+        assert_eq!(status("stuck"), STATUS_MISSING);
+        assert_eq!(status("fine"), STATUS_READY);
+        drop(ctx);
+        assert!(!library.is_poisoned(), "recovered once, not on every command");
+        assert_eq!(lock_library(&library).list_resources().len(), 2);
     }
 
     #[test]

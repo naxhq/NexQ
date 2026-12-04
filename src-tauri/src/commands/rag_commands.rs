@@ -28,7 +28,7 @@ pub async fn rebuild_rag_index(
     let resources = {
         let ctx = state.context.as_ref()
             .ok_or_else(UserError::not_ready)?;
-        let ctx_mgr = ctx.lock().map_err(|e| e.to_string())?;
+        let ctx_mgr = crate::context::lock_library(ctx);
         ctx_mgr.list_resources()
     };
 
@@ -95,7 +95,7 @@ pub async fn rebuild_file_index(
     let (file_path, file_type, file_name) = {
         let ctx = state.context.as_ref()
             .ok_or_else(UserError::not_ready)?;
-        let ctx_mgr = ctx.lock().map_err(|e| e.to_string())?;
+        let ctx_mgr = crate::context::lock_library(ctx);
         let resources = ctx_mgr.list_resources();
         let resource = resources.iter()
             .find(|r| r.id == resource_id)
@@ -155,7 +155,7 @@ pub async fn get_rag_status(
 
     // Get the actual resource count from the context manager (in-memory, reliable)
     let context_file_count = state.context.as_ref()
-        .and_then(|c| c.lock().ok())
+        .map(|c| crate::context::lock_library(c))
         .map(|c| c.list_resources().len())
         .unwrap_or(0);
 
@@ -311,7 +311,7 @@ pub async fn test_rag_answer(
 
     // 2. Build context from chunks
     let custom_instr = state.context.as_ref()
-        .and_then(|c| c.lock().ok())
+        .map(|c| crate::context::lock_library(c))
         .map(|c| c.get_custom_instructions().to_string())
         .unwrap_or_default();
     let context = rag::prompt_builder::build_rag_context(&chunks, &custom_instr);
