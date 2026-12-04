@@ -40,10 +40,49 @@ pub const STATUS_MISSING: &str = "missing";
 /// Reads a document's text from its copied file.
 pub fn extract_text(file_type: &str, file_path: &str) -> Result<String, String> {
     match file_type {
-        "pdf" => pdf_extractor::extract_text_from_pdf(file_path),
+        "pdf" => guard_pdf_parser(|| pdf_extractor::extract_text_from_pdf(file_path)),
         "txt" | "md" | NOTE_TYPE => file_loader::load_text_file(file_path),
         "docx" => crate::rag::file_processor::extract_docx_text(file_path),
         _ => Ok(String::new()),
+    }
+}
+
+/// Contain an unexpected parser panic before it can unwind through the library mutex.
+fn guard_pdf_parser(
+    parse: impl FnOnce() -> Result<String, String> + std::panic::UnwindSafe,
+) -> Result<String, String> {
+    match std::panic::catch_unwind(parse) {
+        Ok(result) => result,
+        Err(payload) => {
+            let what = payload
+                .downcast_ref::<&str>()
+                .map(|s| (*s).to_string())
+                .or_else(|| payload.downcast_ref::<String>().cloned())
+                .unwrap_or_default();
+            log::error!("The PDF parser panicked: {what}");
+            Err("The PDF parser stopped unexpectedly. Try a new export or a text file.".to_string())
+        }
+    }
+}
+
+#[cfg(test)]
+mod parser_boundary_tests {
+    use super::guard_pdf_parser;
+
+    #[test]
+    fn ordinary_parser_result_is_preserved() {
+        assert_eq!(guard_pdf_parser(|| Ok("text".into())).unwrap(), "text");
+        assert_eq!(guard_pdf_parser(|| Err("unreadable".into())).unwrap_err(), "unreadable");
+    }
+
+    #[test]
+    fn synthetic_parser_failure_is_returned_without_unwinding() {
+        let state = std::sync::Mutex::new(());
+        let lock = state.lock().unwrap();
+        let result = guard_pdf_parser(|| panic!("synthetic parser failure"));
+        drop(lock);
+        assert!(state.lock().is_ok());
+        assert_eq!(result.unwrap_err(), "The PDF parser stopped unexpectedly. Try a new export or a text file.");
     }
 }
 
@@ -229,18 +268,7 @@ impl ContextManager {
             .unwrap_or(0);
 
         // Extract text based on file type — clean up copied file on failure
-        let text = match file_type {
-            "pdf" => pdf_extractor::extract_text_from_pdf(
-                dest_path.to_str().unwrap_or(file_path),
-            ),
-            "txt" | "md" => file_loader::load_text_file(
-                dest_path.to_str().unwrap_or(file_path),
-            ),
-            "docx" => crate::rag::file_processor::extract_docx_text(
-                dest_path.to_str().unwrap_or(file_path),
-            ),
-            _ => Ok(String::new()),
-        }
+        let text = extract_text(file_type, dest_path.to_str().unwrap_or(file_path))
         .map_err(|e| {
             let _ = fs::remove_file(&dest_path);
             e
@@ -794,6 +822,71 @@ mod tests {
             m.restore_resource(r, Some((*text).to_string()));
         }
         m
+    }
+
+    #[test]
+    fn imports_ordinary_text_markdown_and_note_into_the_library() {
+        let (mut manager, dir) = manager_in_own_dir();
+        let txt = dir.join("agenda.txt");
+        let md = dir.join("follow-up.md");
+        fs::write(&txt, "Meeting agenda and decisions").unwrap();
+        fs::write(&md, "# Follow-up\nReview action items").unwrap();
+        let results = [
+            manager.load_file(txt.to_str().unwrap()),
+            manager.load_file(md.to_str().unwrap()),
+            manager.add_note("Practice notes", "Summarize the agenda"),
+        ];
+        let listed = manager.list_resources().len();
+        let _ = fs::remove_dir_all(&dir);
+        for (result, file_type) in results.into_iter().zip(["txt", "md", NOTE_TYPE]) {
+            let resource = result.unwrap();
+            assert_eq!(resource.file_type, file_type);
+            assert_eq!(resource.status, STATUS_READY);
+            assert!(resource.token_count > 0);
+        }
+        assert_eq!(listed, 3);
+    }
+
+    /// A manager whose copies of added files go to a fresh folder of its own, with the folder.
+    fn manager_in_own_dir() -> (ContextManager, PathBuf) {
+        let dir = std::env::temp_dir().join(format!("nexq-context-{}", Uuid::new_v4()));
+        fs::create_dir_all(&dir).unwrap();
+        let mut manager = manager_with(&[]);
+        manager.context_dir = dir.clone();
+        (manager, dir)
+    }
+
+    /// Files an unreadable PDF could leave behind: nothing, so the folder has no file in it.
+    fn files_in(dir: &Path) -> usize {
+        fs::read_dir(dir).map(|d| d.count()).unwrap_or(0)
+    }
+
+    #[test]
+    fn a_pdf_that_cannot_be_read_leaves_no_copy_and_the_library_keeps_working() {
+        let (manager, dir) = manager_in_own_dir();
+        let shared = std::sync::Arc::new(std::sync::Mutex::new(manager));
+        let broken = [
+            ("garbage.pdf", b"this is not a pdf at all".to_vec()),
+            ("empty.pdf", Vec::new()),
+            ("truncated.pdf", b"%PDF-1.5\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R".to_vec()),
+            ("encrypted.pdf", pdf_extractor::tests_support::encrypted_pdf_bytes()),
+        ];
+        for (name, bytes) in broken {
+            let source = dir.join(name);
+            fs::write(&source, bytes).unwrap();
+            let before = files_in(&dir);
+            let outcome = shared.lock().expect("the library lock is not poisoned").load_file(source.to_str().unwrap());
+            assert!(outcome.is_err(), "{name} should not load");
+            assert_eq!(files_in(&dir), before, "{name} left a copy in the library folder");
+        }
+        // the lock is intact and an ordinary file still loads
+        let ok = dir.join("ok.txt");
+        fs::write(&ok, "still works").unwrap();
+        let loaded = shared.lock().expect("the library lock is not poisoned").load_file(ok.to_str().unwrap());
+        let count = shared.lock().unwrap().list_resources().len();
+        let _ = fs::remove_dir_all(&dir);
+        assert_eq!(loaded.unwrap().status, STATUS_READY);
+        assert_eq!(count, 1);
     }
 
     fn scoped(ids: &[&str], instructions: &str, points: &[(&str, &str)]) -> ScopedContext {

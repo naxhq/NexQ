@@ -313,6 +313,9 @@ fn build_row(
     let depth_name = if deeper { "deep".to_string() } else { row.chat.depth.clone() };
     let depth = Depth::parse(&depth_name);
     let scope = scope_adapter::chat_scope(&conn, &row)?;
+    // Every meeting reaches the model with its summary or the extract of its transcript, never with a bare title:
+    // one the indexer has not made a card for yet (or an upgrade dropped) gets it now.
+    let _ = crate::workspace_search::indexer::ensure_cards(conn, &scope.meetings.iter().map(|m| m.id.clone()).collect::<Vec<_>>());
     let sizes = scope_adapter::indexed_sizes(&conn, &scope.search)?;
     let (indexed, total) = scope_adapter::meeting_backlog(&conn, &scope.meetings);
     if indexed < total {

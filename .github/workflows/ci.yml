@@ -91,6 +91,13 @@ jobs:
         run: cargo check
         working-directory: src-tauri
 
+      - name: Rust tests
+        run: cargo test --lib
+        working-directory: src-tauri
+        env:
+          # A missing ONNX Runtime fails the Silero test instead of skipping it.
+          NEXQ_REQUIRE_ORT: "1"
+
   check-macos:
     runs-on: macos-15 # Apple Silicon
     steps:

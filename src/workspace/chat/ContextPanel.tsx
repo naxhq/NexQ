@@ -9,6 +9,7 @@ import { readWaveOpen, useWorkspaceChatStore, writeWaveOpen } from "../../stores
 import { cn } from "../../lib/utils";
 import { COLUMN } from "./column";
 import { openItem, openMeeting, type ChatOpeners } from "./open";
+import { contextModeOf } from "../useContextReport";
 import { displayTitle } from "./titles";
 import { TruncatedText } from "../../ui/TruncatedText";
 
@@ -65,7 +66,7 @@ export function ContextPanel({
   mode?: ContextMode;
 }) {
   const t = useT("chatContext");
-  const mode: ContextMode = report?.mode ?? modeOverride ?? "rewrite";
+  const mode: ContextMode = contextModeOf(report, modeOverride);
   // The preview from the backend names its mode; the library's own estimate (made before it arrives) has none.
   const estimateHelp = t(report?.mode ? "help.estimatePreview" : "help.estimate");
   const [wanted, setOpen] = useState(readWaveOpen);
@@ -129,7 +130,8 @@ export function ContextPanel({
           <span className="ui-meta shrink-0 tabular-nums text-muted-foreground" aria-live="polite">
             {numbers}
           </span>
-          {report?.estimate && <HelpTip label={t("estimateLabel")} body={estimateHelp} />}
+          {/* open: the graph's own summary line carries the one estimate help */}
+          {!open && report?.estimate && <HelpTip label={t("estimateLabel")} body={estimateHelp} />}
         </div>
         {open && (
           <div id={`${id}-body`} className="pb-1 pt-1">
@@ -353,10 +355,11 @@ function Inspector({
             <li key={`private:${m.id}`} data-private-meeting={m.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 py-1.5">
               <Lock className="h-3 w-3 shrink-0 text-warning" aria-hidden="true" />
               <TruncatedText text={displayTitle(m.title, m.id)} className="ui-body min-w-0 flex-1 text-foreground" />
-              <span className="ui-meta inline-flex items-center gap-1 text-muted-foreground">
-                {t("inspector.keptOutOfAi")}
-                <HelpTip label={t("inspector.keptOutOfAi")} body={t("inspector.keptOutOfAiHelp")} />
-              </span>
+              <Tooltip content={t("inspector.keptOutOfAiHelp")}>
+                <span tabIndex={0} className="ui-meta cursor-help rounded-sm text-muted-foreground outline-none ui-focus ui-focus-sm">
+                  {t("inspector.keptOutOfAi")}
+                </span>
+              </Tooltip>
             </li>
           ))}
       </ul>

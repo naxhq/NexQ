@@ -2809,6 +2809,26 @@ async fn a_private_meeting_never_reaches_a_chat_not_even_when_pinned_or_asked_fo
 }
 
 #[tokio::test]
+async fn a_meeting_whose_card_an_upgrade_dropped_still_reaches_the_chat_with_its_extract() {
+    let rig = Rig::new();
+    let long = "The Kestrel programme budget review continues with plenty of detail about owners, dates and risks. ".repeat(8);
+    for i in 0..12u32 {
+        let lines: Vec<String> = (0..40).map(|n| format!("{long} line {n} of meeting {i}")).collect();
+        let refs: Vec<&str> = lines.iter().map(String::as_str).collect();
+        rig.meeting(&format!("m{i:02}"), &format!("Meeting {i}"), 1 + i, &refs);
+    }
+    rig.index();
+    // what the upgrade to 3.4.0 leaves of a card an AI wrote: nothing, until the indexer has been round again
+    rig.conn().execute("DELETE FROM meeting_cards", []).unwrap();
+    let preview = engine::build_workspace_preview(&rig.deps, &rig.ws, "balanced", None).unwrap();
+    let cards: Vec<&ContextBar> = preview.report.bars.iter().filter(|b| b.kind == "meeting" && b.included).collect();
+    assert_eq!(cards.len(), 10, "the ten newest each send a card, not a bare title");
+    assert!(cards.iter().all(|b| b.tokens > 60), "an extract, not just a title: {:?}", cards.iter().map(|b| b.tokens).collect::<Vec<_>>());
+    let made: i64 = rig.conn().query_row("SELECT COUNT(*) FROM meeting_cards WHERE origin IN ('summary','extract')", [], |r| r.get(0)).unwrap();
+    assert_eq!(made, 12, "every meeting has a card now");
+}
+
+#[tokio::test]
 async fn the_preview_of_a_workspace_without_a_chat_is_what_the_first_empty_question_builds() {
     let rig = Rig::new();
     // twelve meetings that do not all fit: the newest ten send their card

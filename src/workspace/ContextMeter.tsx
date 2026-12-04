@@ -7,7 +7,7 @@ import { useT } from "../i18n";
 import type { ContextReport } from "../lib/types";
 import { hintClass } from "./styles";
 import { IndexingNote } from "./IndexingNote";
-import { useContextReport } from "./useContextReport";
+import { contextModeOf, useContextReport } from "./useContextReport";
 
 /**
  * What an answer in this workspace would see, as the context wave: always drawn, with the same layers
@@ -49,12 +49,14 @@ export function ContextMeter({ workspaceId }: { workspaceId: string }) {
   useEffect(() => setSelection(null), [workspaceId]);
 
   const report = useContextReport(workspaceId, shared ?? state.report, state.meetingsOn);
+  // The same words as the box over the composer: the report names how the model finds its material (a subscription agent gets a list, not summaries).
+  const mode = contextModeOf(report);
   return (
     <section aria-label={t("contextMeter.label")} className="space-y-2">
       <h3 className="ui-section text-foreground">{t("contextMeter.title")}</h3>
       <IndexingNote workspaceId={workspaceId} />
       {state.error && <p className={`${hintClass} text-destructive`}>{t("contextMeter.error", { error: state.error })}</p>}
-      <ContextWave bars={report.bars} window={report.window} budget={report.budget} used={report.used} estimate={report.estimate} layers={report.layers} strategy={report.strategy} privateMeetings={report.private_meetings} onSelect={setSelection} height={52} />
+      <ContextWave bars={report.bars} window={report.window} budget={report.budget} used={report.used} estimate={report.estimate} layers={report.layers} strategy={report.strategy} mode={mode} privateMeetings={report.private_meetings} onSelect={setSelection} height={52} />
       {report.notices.map((n) => (
         <p key={n} className={hintClass}>
           {n}
@@ -62,7 +64,7 @@ export function ContextMeter({ workspaceId }: { workspaceId: string }) {
       ))}
       {selection && (
         <p className={`${hintClass} text-foreground`} aria-live="polite">
-          {selection.layer === "meetings" && report.strategy !== "full" ? t("contextMeter.summariesSent") : contextLayerLabel(selection.layer, report.strategy)}: {selection.bars.map((b) => b.title).join(", ")}
+          {selection.layer === "meetings" && report.strategy !== "full" ? t("contextMeter.summariesSent", { context: mode }) : contextLayerLabel(selection.layer, report.strategy, mode)}: {selection.bars.map((b) => b.title).join(", ")}
         </p>
       )}
     </section>

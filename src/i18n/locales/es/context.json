@@ -45,7 +45,10 @@
       "skipped_other": "{{count}} no son archivos PDF, de texto, Markdown o Word",
       "pair": "{{first}}, {{second}}",
       "sentence": "{{text}}.",
-      "nothingAdded": "No se agregó nada."
+      "nothingAdded": "No se agregó nada.",
+      "withHint": "{{summary}} {{hint}}",
+      "restartHint": "La biblioteca necesita reiniciarse. Sal de NexQ desde el menú de la bandeja y ábrelo de nuevo.",
+      "pdfHint": "El lector de PDF se detuvo con este archivo. Exporta un PDF nuevo o usa un archivo de texto."
     },
     "rag": {
       "approxTokensPerQuery": "~{{k}}k tokens por consulta",
@@ -279,6 +282,7 @@
       "none": "ninguno",
       "searchedAll": "se busca al preguntar · {{available}} en total",
       "searchedIndexed": "{{available}} indexados",
+      "readIndexed": "{{available}} indexados · los lee el agente",
       "sentSearchedAll": "{{sent}} enviados · se busca al preguntar · {{available}} en total",
       "sentSearchedIndexed": "{{sent}} enviados · {{available}} indexados",
       "groupSent": "Siempre se envía",
@@ -288,9 +292,6 @@
       "groupSearchedHelp": "Cuando el espacio de trabajo no cabe entero, en cada pregunta se buscan los pasajes que coinciden (partes cortas) de las transcripciones de reuniones, las carpetas y las notas y archivos más grandes, y solo se envían esos. Los recuadros punteados muestran lo que hay para encontrar; no gastan presupuesto de tokens hasta que se encuentra algo. Una herramienta se usa solo cuando la IA la necesita.",
       "groupSearchedHelp_agent": "Esto lo encuentra el agente por sí mismo. Lee las transcripciones completas de las reuniones y los archivos de tus carpetas cuando tu pregunta los necesita, y usa una herramienta solo cuando la necesita. Los recuadros punteados muestran lo que hay para leer; no gastan presupuesto de tokens.",
       "groupSearchedHelp_tools": "Cuando el espacio de trabajo no cabe entero, en cada pregunta se buscan los pasajes que coinciden (partes cortas) de las transcripciones de reuniones, las carpetas y las notas y archivos más grandes. El modelo también puede pedir más mientras responde: buscar, listar reuniones, leer transcripciones y archivos enteros. Lo que lee se suma dentro del presupuesto de tokens y se muestra debajo de la respuesta. Una herramienta se usa solo cuando la IA la necesita.",
-      "transcriptsTip": "El texto completo de tus reuniones. Se envían las partes cortas que coinciden con tu pregunta.",
-      "transcriptsTip_agent": "El texto completo de tus reuniones. El agente abre una cuando tu pregunta la necesita.",
-      "transcriptsTip_tools": "El texto completo de tus reuniones. Se envían las partes que coinciden y el modelo puede pedir más.",
       "transcriptsHelp": "Después de los resúmenes, se buscan en las transcripciones palabras de tu pregunta (una búsqueda por palabras clave en este PC, sin IA) y solo se envían los pasajes que coinciden, es decir, partes cortas. Mientras nada coincida, no ocupan nada de espacio. Cuando todo cabe, se envían las transcripciones completas. El número indica cuánto texto está indexado.",
       "transcriptsHelp_agent": "El agente lee transcripciones enteras por sí mismo, desde archivos que NexQ prepara para este chat, y solo cuando tu pregunta las necesita. Hasta entonces no ocupan nada de espacio. El número indica cuánto texto está indexado.",
       "transcriptsHelp_tools": "Después de los resúmenes, se buscan en las transcripciones palabras de tu pregunta (una búsqueda por palabras clave en este PC, sin IA) y solo se envían los pasajes que coinciden. El modelo también puede pedir una búsqueda o una transcripción entera mientras responde; lo que lee se suma debajo de la respuesta, dentro del presupuesto de tokens. El número indica cuánto texto está indexado.",
@@ -304,9 +305,7 @@
       "poolTools_many": "{{count}} de herramientas",
       "poolTools_other": "{{count}} herramientas",
       "summariesSize": "{{count}} · {{tokens}}",
-      "summariesTip": "El resumen de cada una de tus 10 reuniones más recientes y de las reuniones más antiguas que coinciden con la pregunta, enviado con cada pregunta. Una reunión sin resumen envía en su lugar un extracto breve de su transcripción.",
       "summariesHelp": "Cuando todo cabe, se envía todo completo. Cuando no, cada pregunta lleva las instrucciones, la memoria, los elementos anclados, las notas pequeñas y el resumen de cada una de tus 10 reuniones más recientes, más el de cualquier reunión más antigua cuya transcripción contenga palabras de tu pregunta (una búsqueda por palabras clave en este PC, sin IA). Una reunión sin resumen envía en su lugar un extracto breve de su transcripción: su título, fecha, términos clave y unas pocas líneas. Los resúmenes ocupan como máximo el 30 % del espacio restante. Ancla una reunión para enviar su transcripción completa, déjala fuera para omitirla en este chat o márcala como privada para que nunca se envíe a la IA por sí sola.",
-      "listTip": "Una lista de tus reuniones con su fecha y una línea de resumen, enviada con cada pregunta.",
       "listHelp": "El agente de suscripción empieza con esta lista: cada reunión con su archivo, fecha, duración y una línea de su resumen. Abre por sí mismo las transcripciones completas cuando tu pregunta las necesita, así que no gastan nada del presupuesto de tokens hasta entonces. Ancla una reunión para enviar su transcripción entera, déjala fuera para omitirla en este chat o márcala como privada para que nunca se envíe a la IA por sí sola."
     },
     "context": {
@@ -368,7 +367,6 @@
       "privateLine_one": "{{count}} reunión fuera de la IA",
       "privateLine_many": "{{count}} de reuniones fuera de la IA",
       "privateLine_other": "{{count}} reuniones fuera de la IA",
-      "privateLabel": "Fuera de la IA",
       "privateHelp": "Una reunión marcada como privada nunca se envía a la IA por sí sola. Si inicias algo que necesita IA, NexQ pregunta antes. Los chats del espacio de trabajo y los resúmenes automáticos nunca la usan. Aun así, puedes encontrarla con la búsqueda de este PC. Desactívalo en la página de la reunión.",
       "whyMatched": "coincide con tu pregunta",
       "whyRecent": "una de las 10 más recientes"

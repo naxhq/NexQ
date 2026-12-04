@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ContextBar, ContextLayerInfo } from "../lib/types";
@@ -39,6 +39,14 @@ const BIG_LAYERS: ContextLayerInfo[] = [
 ];
 
 const legendOf = (c: HTMLElement) => within(c.querySelector<HTMLElement>("[data-wave-legend]")!);
+/** What the one hover of a legend entry says: hover it, read the bubble, move away. */
+async function hoverText(user: ReturnType<typeof userEvent.setup>, el: HTMLElement): Promise<string> {
+  await user.hover(el);
+  const text = (await screen.findByRole("tooltip")).textContent ?? "";
+  await user.unhover(el);
+  await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+  return text;
+}
 const swatch = (li: HTMLElement) => li.querySelector("[data-legend-swatch]")?.getAttribute("data-legend-swatch");
 
 describe("the meetings in the legend: summaries are sent, transcripts are searched", () => {
@@ -100,8 +108,7 @@ describe("the help on the meeting entries", () => {
   it("Meeting summaries says when they are sent and how to control them", async () => {
     const user = userEvent.setup();
     const { container } = render(<ContextWave bars={BIG} window={128000} budget={24000} layers={BIG_LAYERS} strategy="ladder" />);
-    await user.click(within(legendOf(container).getByRole("list", { name: "Always sent" })).getByRole("button", { name: "About Meeting summaries" }));
-    const help = (await screen.findByRole("tooltip")).textContent ?? "";
+    const help = await hoverText(user, within(legendOf(container).getByRole("list", { name: "Always sent" })).getByRole("button", { name: /^Meeting summaries/ }));
     expect(help).toMatch(/When everything fits, all of it is sent whole/);
     expect(help).toMatch(/instructions, memory, pinned items, small notes and the summary of each of your 10 newest meetings/);
     expect(help).toMatch(/older meeting whose transcript contains words from your question \(a keyword search on this PC, no AI\)/);
@@ -114,8 +121,7 @@ describe("the help on the meeting entries", () => {
   it("Meeting transcripts says what is searched", async () => {
     const user = userEvent.setup();
     const { container } = render(<ContextWave bars={BIG} window={128000} budget={24000} layers={BIG_LAYERS} strategy="ladder" />);
-    await user.click(within(legendOf(container).getByRole("list", { name: "Searched when you ask" })).getByRole("button", { name: "About Meeting transcripts" }));
-    expect((await screen.findByRole("tooltip")).textContent).toMatch(/only the matching passages, which are short parts, are sent/);
+    expect(await hoverText(user, within(legendOf(container).getByRole("list", { name: "Searched when you ask" })).getByRole("button", { name: /^Meeting transcripts/ }))).toMatch(/only the matching passages, which are short parts, are sent/);
   });
 
   it("is in German", async () => {
@@ -127,14 +133,12 @@ describe("the help on the meeting entries", () => {
     const legend = legendOf(container);
     expect(legend.getByRole("button", { name: /^Meeting-Zusammenfassungen/ })).toHaveTextContent("10 · 3,2k");
     expect(legend.getByRole("button", { name: /^Meeting-Transkripte/ })).toHaveTextContent("347k indiziert");
-    await user.click(legend.getByRole("button", { name: "Über Meeting-Zusammenfassungen" }));
-    const help = (await screen.findByRole("tooltip")).textContent ?? "";
+    const help = await hoverText(user, legend.getByRole("button", { name: /^Meeting-Zusammenfassungen/ }));
     expect(help).toContain("die Zusammenfassung jedes Ihrer 10 neuesten Meetings");
     expect(help).toContain("Stichwortsuche auf diesem PC, ohne KI");
     expect(help).toContain("höchstens 30 % des verbleibenden Platzes");
     expect(help).toContain("als privat");
-    await user.click(legend.getByRole("button", { name: "Über Meeting-Transkripte" }));
-    expect((await screen.findByRole("tooltip")).textContent).toContain("nur die passenden Stellen, also kurze Teile, werden gesendet");
+    expect(await hoverText(user, legend.getByRole("button", { name: /^Meeting-Transkripte/ }))).toContain("nur die passenden Stellen, also kurze Teile, werden gesendet");
   });
 
   it("is in Japanese", async () => {
@@ -144,15 +148,34 @@ describe("the help on the meeting entries", () => {
     const user = userEvent.setup();
     const { container } = render(<ContextWave bars={BIG} window={128000} budget={24000} layers={BIG_LAYERS} strategy="ladder" />);
     const legend = legendOf(container);
-    expect(legend.getByRole("button", { name: /^会議の要約(?!について)/ })).toHaveTextContent("10 · 3.2k");
-    expect(legend.getByRole("button", { name: /^会議の文字起こし(?!について)/ })).toHaveTextContent("347k");
-    await user.click(legend.getByRole("button", { name: "会議の要約について" }));
-    const help = (await screen.findByRole("tooltip")).textContent ?? "";
+    expect(legend.getByRole("button", { name: /^会議の要約/ })).toHaveTextContent("10 · 3.2k");
+    expect(legend.getByRole("button", { name: /^会議の文字起こし/ })).toHaveTextContent("347k");
+    const help = await hoverText(user, legend.getByRole("button", { name: /^会議の要約/ }));
     expect(help).toContain("新しい10件の会議それぞれの要約が付きます");
     expect(help).toContain("このPCでのキーワード検索で、AIは使いません");
     expect(help).toContain("残りの空きの30%まで");
-    await user.click(legend.getByRole("button", { name: "会議の文字起こしについて" }));
-    expect((await screen.findByRole("tooltip")).textContent).toContain("合う部分、つまり短い抜粋だけが送られます");
+    expect(await hoverText(user, legend.getByRole("button", { name: /^会議の文字起こし/ }))).toContain("合う部分、つまり短い抜粋だけが送られます");
+  });
+});
+
+describe("one hover per legend entry", () => {
+  it("has no extra (i) button next to an entry or a group name; the hover is on the label itself", () => {
+    const { container } = render(<ContextWave bars={BIG} window={128000} budget={24000} layers={BIG_LAYERS} strategy="ladder" />);
+    const legend = container.querySelector("[data-wave-legend]")!;
+    expect(legend.querySelectorAll("[data-helptip]")).toHaveLength(0);
+    expect(within(legend as HTMLElement).queryByRole("button", { name: /^About / })).toBeNull();
+    // every entry button and every group name carries a hover
+    for (const li of legend.querySelectorAll("[data-legend-entry]")) expect(li.querySelector("[data-has-tooltip]")).not.toBeNull();
+    for (const g of legend.querySelectorAll("[data-legend-group]")) expect(g).toHaveAttribute("data-has-tooltip");
+  });
+
+  it("the group names say what is always sent and what is searched, on hover", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<ContextWave bars={BIG} window={128000} budget={24000} layers={BIG_LAYERS} strategy="ladder" />);
+    const sent = container.querySelector<HTMLElement>('[data-legend-group="sent"]')!;
+    expect(await hoverText(user, sent)).toMatch(/Always sent.*Goes to the AI with every question/);
+    const searched = container.querySelector<HTMLElement>('[data-legend-group="searched"]')!;
+    expect(await hoverText(user, searched)).toMatch(/Searched when you ask.*matching passages/);
   });
 });
 

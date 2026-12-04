@@ -78,6 +78,10 @@ pub fn add_meeting(
     summary: Option<&str>,
     lines: &[(&str, &str, i64)],
 ) {
+    // One commit per meeting instead of one per row. With SQLite's default settings a
+    // commit to a file database waits for a disk flush, which is slow on Windows.
+    // A caller's own transaction is left alone.
+    let tx = conn.is_autocommit().then(|| crate::db::immediate_tx(conn).unwrap());
     conn.execute(
         "INSERT OR REPLACE INTO meetings(id, title, start_time, duration_seconds, summary) VALUES (?1, ?2, ?3, ?4, ?5)",
         params![id, title, start_time, lines.last().map(|l| l.2 / 1000 + 5).unwrap_or(0), summary],
@@ -90,6 +94,9 @@ pub fn add_meeting(
             params![format!("{id}-{i}"), id, text, speaker, ts, start_time],
         )
         .unwrap();
+    }
+    if let Some(tx) = tx {
+        tx.commit().unwrap();
     }
 }
 

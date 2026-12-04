@@ -45,7 +45,10 @@
       "skipped_other": "{{count}} não são arquivos PDF, de texto, Markdown ou Word",
       "pair": "{{first}}, {{second}}",
       "sentence": "{{text}}.",
-      "nothingAdded": "Nada foi adicionado."
+      "nothingAdded": "Nada foi adicionado.",
+      "withHint": "{{summary}} {{hint}}",
+      "restartHint": "A biblioteca precisa ser reiniciada. Saia do NexQ pelo menu da bandeja e abra-o de novo.",
+      "pdfHint": "O leitor de PDF parou neste arquivo. Exporte um PDF novo ou use um arquivo de texto."
     },
     "rag": {
       "approxTokensPerQuery": "~{{k}} mil tokens/consulta",
@@ -279,6 +282,7 @@
       "none": "nenhum",
       "searchedAll": "pesquisado quando você pergunta · {{available}} no total",
       "searchedIndexed": "{{available}} indexados",
+      "readIndexed": "{{available}} indexados · lidos pelo agente",
       "sentSearchedAll": "{{sent}} enviados · pesquisado quando você pergunta · {{available}} no total",
       "sentSearchedIndexed": "{{sent}} enviados · {{available}} indexados",
       "groupSent": "Sempre enviado",
@@ -288,9 +292,6 @@
       "groupSearchedHelp": "Quando o espaço de trabalho não cabe todo, os trechos que correspondem (partes curtas) das transcrições das reuniões, das pastas e das notas e arquivos maiores são pesquisados a cada pergunta, e só esses são enviados. As caixas pontilhadas mostram o que pode ser encontrado; elas não gastam orçamento de tokens até que algo seja encontrado. Uma ferramenta só é usada quando a IA precisa dela.",
       "groupSearchedHelp_agent": "Isto o agente encontra por conta própria. Ele lê as transcrições completas das reuniões e os arquivos das suas pastas quando a pergunta precisa deles, e só usa uma ferramenta quando precisa dela. As caixas pontilhadas mostram o que há para ler; elas não gastam orçamento de tokens.",
       "groupSearchedHelp_tools": "Quando o espaço de trabalho não cabe todo, os trechos que correspondem (partes curtas) das transcrições das reuniões, das pastas e das notas e arquivos maiores são pesquisados a cada pergunta. O modelo também pode pedir mais enquanto responde: pesquisar, listar reuniões, ler transcrições e arquivos inteiros. O que ele lê é somado dentro do orçamento de tokens e aparece abaixo da resposta. Uma ferramenta só é usada quando a IA precisa dela.",
-      "transcriptsTip": "O texto completo das suas reuniões. Os trechos curtos que correspondem à sua pergunta são enviados.",
-      "transcriptsTip_agent": "O texto completo das suas reuniões. O agente abre uma quando a sua pergunta precisa.",
-      "transcriptsTip_tools": "O texto completo das suas reuniões. Os trechos que correspondem são enviados e o modelo pode pedir mais.",
       "transcriptsHelp": "Depois dos resumos, as transcrições são pesquisadas por palavras da sua pergunta (uma pesquisa por palavras-chave neste PC, sem IA), e só os trechos que correspondem, que são partes curtas, são enviados. Enquanto nada corresponder, elas não ocupam espaço. Quando tudo cabe, as transcrições inteiras são enviadas. O número mostra quanto texto está indexado.",
       "transcriptsHelp_agent": "O agente lê transcrições inteiras por conta própria, de arquivos que o NexQ prepara para este chat, e só quando a sua pergunta precisa delas. Até lá, elas não ocupam espaço. O número mostra quanto texto está indexado.",
       "transcriptsHelp_tools": "Depois dos resumos, as transcrições são pesquisadas por palavras da sua pergunta (uma pesquisa por palavras-chave neste PC, sem IA), e só os trechos que correspondem são enviados. O modelo também pode pedir uma pesquisa ou uma transcrição inteira enquanto responde; o que ele lê é somado abaixo da resposta, dentro do orçamento de tokens. O número mostra quanto texto está indexado.",
@@ -304,9 +305,7 @@
       "poolTools_many": "{{count}} de ferramentas",
       "poolTools_other": "{{count}} ferramentas",
       "summariesSize": "{{count}} · {{tokens}}",
-      "summariesTip": "O resumo de cada uma das suas 10 reuniões mais recentes e das reuniões mais antigas que correspondem à pergunta, enviado a cada pergunta. Uma reunião sem resumo envia, no lugar, um extrato curto da transcrição.",
       "summariesHelp": "Quando tudo cabe, tudo é enviado inteiro. Quando não cabe, cada pergunta leva as instruções, a memória, os itens fixados, as notas pequenas e o resumo de cada uma das suas 10 reuniões mais recentes, mais o de qualquer reunião mais antiga cuja transcrição tenha palavras da sua pergunta (uma pesquisa por palavras-chave neste PC, sem IA). Uma reunião sem resumo envia, no lugar, um extrato curto da transcrição: título, data, termos-chave e algumas linhas. Os resumos ocupam no máximo 30% do espaço que sobra. Fixe uma reunião para enviar a transcrição inteira, deixe-a fora para ignorá-la neste chat ou marque-a como privada para que nunca seja enviada à IA por conta própria.",
-      "listTip": "Uma lista das suas reuniões com a data e uma linha de resumo, enviada a cada pergunta.",
       "listHelp": "O agente de assinatura começa por esta lista: cada reunião com seu arquivo, data, duração e uma linha do resumo. Ele mesmo abre as transcrições completas quando a sua pergunta precisa delas, então elas não gastam nada do orçamento de tokens até lá. Fixe uma reunião para enviar a transcrição inteira, deixe-a de fora para ignorá-la neste chat ou marque-a como privada para que nunca seja enviada à IA por conta própria."
     },
     "context": {
@@ -368,7 +367,6 @@
       "privateLine_one": "{{count}} reunião fora da IA",
       "privateLine_many": "{{count}} de reuniões fora da IA",
       "privateLine_other": "{{count}} reuniões fora da IA",
-      "privateLabel": "Fora da IA",
       "privateHelp": "Uma reunião marcada como privada nunca é enviada à IA por conta própria. Se você iniciar algo que precise de IA, o NexQ pergunta antes. Os chats do espaço de trabalho e os resumos automáticos nunca a usam. Você ainda pode encontrá-la com a pesquisa deste PC. Desative na página da reunião.",
       "whyMatched": "corresponde à sua pergunta",
       "whyRecent": "uma das 10 mais recentes"

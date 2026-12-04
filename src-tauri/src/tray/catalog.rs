@@ -189,8 +189,8 @@ mod tests {
         TRAY_TEXT.iter().map(|(code, _)| *code).filter(|c| *c != "en").collect()
     }
 
-    /// The six languages that shipped with a complete table. A new language may be partial.
-    const SHIPPED_COMPLETE: &[&str] = &["de", "es", "fr", "pt-BR", "zh-CN", "ja"];
+    /// The languages that shipped with a complete table. A new language may be partial.
+    const SHIPPED_COMPLETE: &[&str] = &["de", "es", "fr", "pt-BR", "zh-CN", "ja", "ru"];
 
     #[test]
     fn english_is_the_text_the_tray_always_had() {

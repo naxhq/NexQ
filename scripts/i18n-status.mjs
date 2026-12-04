@@ -62,11 +62,11 @@ export function statusReport(catalogs, termbase = null) {
     });
 }
 
-/** The languages 3.x ships as Preview. A release needs every one of them complete, preview flag or not. */
-export const REQUIRED_LANGUAGES = ["de", "es", "fr", "pt-BR", "zh-CN", "ja"];
+/** The languages 3.x ships as Preview. A release needs every one of them complete, preview flag or not. A new language joins this list (and SHIPPED_COMPLETE in src-tauri/src/tray/catalog.rs) when it is meant to ship complete. */
+export const REQUIRED_LANGUAGES = ["de", "es", "fr", "pt-BR", "zh-CN", "ja", "ru"];
 
 /**
- * The languages that stop a release: any language that is no longer a preview, and the six above,
+ * The languages that stop a release: any language that is no longer a preview, and the ones above,
  * when it still lacks a key (done < total; a rounded percent would hide a single missing key).
  */
 export function releaseBlockers(report) {

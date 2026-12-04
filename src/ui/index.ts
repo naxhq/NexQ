@@ -2,7 +2,7 @@
 // `title` tooltip or colour input (they can escape hide-from-screen-share).
 export { Menu, type MenuItemSpec, type MenuProps, type MenuTriggerProps } from "./Menu";
 export { Select, Combobox, type SelectOption, type SelectProps } from "./Select";
-export { Tooltip, TooltipBubble, TOOLTIP_GRACE_MS, type TooltipProps } from "./Tooltip";
+export { Tooltip, TooltipBubble, BubbleTitle, BubbleText, BUBBLE_SURFACE, BUBBLE_Z, BUBBLE_MAX_WIDTH, TOOLTIP_DELAY_MS, TOOLTIP_GRACE_MS, type TooltipProps } from "./Tooltip";
 export { TruncatedText, type TruncatedTextProps } from "./TruncatedText";
 export { HelpTip, HELP_HOVER_DELAY_MS, type HelpContent, type HelpTipProps } from "./HelpTip";
 export { Term, type TermProps } from "./Term";
@@ -20,6 +20,6 @@ export { ContextMenuHost } from "./ContextMenu";
 export { openContextMenu, closeContextMenu, pointOf, type ContextMenuRequest } from "./contextMenuStore";
 export { editableOf } from "./appContextMenu";
 export { WORKSPACE_HUES, hueColor, hueName, isWorkspaceHue, type WorkspaceHue, type WorkspaceHueId } from "./hues";
-export { Portal, getPortalRoot, placeBox, anchorOf, type Placement } from "./portal";
+export { Portal, getPortalRoot, placeBox, anchorOf, type Anchor, type Placement } from "./portal";
 export { Popover, AnchoredBox, type PopoverProps } from "./Popover";
 export { useFocusTrap } from "./useFocusTrap";

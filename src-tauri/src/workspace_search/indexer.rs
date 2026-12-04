@@ -321,6 +321,31 @@ fn index_meeting_row(conn: &mut Connection, m: &MeetingRow) -> Result<Outcome, S
     Ok(outcome)
 }
 
+/// Gives every one of these meetings a card (its summary, else the extract of its transcript) when it has
+/// none. The indexer makes cards as it indexes, but a meeting whose transcript could not be indexed yet, or
+/// whose card an upgrade dropped (3.4.0 removed the AI recaps), would otherwise reach the chat with only its
+/// title. A card that is there is left alone (the pass keeps it current). Returns how many were made.
+pub fn ensure_cards(conn: &Connection, meeting_ids: &[String]) -> usize {
+    let mut made = 0;
+    for id in meeting_ids {
+        if matches!(super::cards::get_card(conn, id), Ok(Some(_))) {
+            continue;
+        }
+        let Ok(Some(m)) = meeting_row(conn, id) else { continue };
+        let Ok((count, len)) = meeting_sig(conn, id) else { continue };
+        let key = card_key(&m.title, m.summary.as_deref(), count, len, m.duration_s);
+        let segs = if m.summary.as_deref().map_or(true, |s| s.trim().is_empty()) { load_segments(conn, id, parse_ms(&m.start_time)).unwrap_or_default() } else { Vec::new() };
+        let card = build_card(
+            &super::cards::CardInput { meeting_id: &m.id, title: &m.title, started_at_ms: parse_ms(&m.start_time), duration_s: m.duration_s, summary: m.summary.as_deref(), lines: &segs },
+            &key,
+        );
+        if put_card(conn, &card).is_ok() {
+            made += 1;
+        }
+    }
+    made
+}
+
 /// Index one meeting by id (called when a meeting ends). Removes it from the
 /// index when the meeting no longer exists.
 pub fn index_meeting(conn: &mut Connection, meeting_id: &str) -> Result<Outcome, String> {
@@ -1218,6 +1243,28 @@ mod tests {
         transcript_versions::set_active(&conn, "m1", &live).unwrap();
         assert_eq!(run(&mut conn, &MeetingsOnly).meetings_indexed, 1);
         assert_eq!(q(&conn, &scope, "marmot"), vec!["m1"]);
+    }
+
+    #[test]
+    fn every_meeting_gets_a_card_even_when_the_pass_has_not_made_it_yet() {
+        let mut conn = mem_db();
+        add_meeting(&conn, "m1", "Budget", "2026-01-02T10:00:00Z", None, &[("You", "We fixed the narwhal budget at five thousand.", 0)]);
+        add_meeting(&conn, "m2", "Launch", "2026-01-03T10:00:00Z", None, &[("You", "The launch is on Tuesday.", 0)]);
+        conn.execute("UPDATE meetings SET summary = 'The launch moved to Tuesday.' WHERE id = 'm2'", []).unwrap();
+        // what 3.4.0's upgrade leaves: a card an AI wrote, dropped
+        conn.execute("INSERT INTO meeting_cards (meeting_id, recap, origin) VALUES ('m1', 'old ai text', 'ai')", []).unwrap();
+        crate::workspace_search::migrate::migrate_one_summary(&conn).unwrap();
+        assert!(crate::workspace_search::cards::get_card(&conn, "m1").unwrap().is_none());
+        let ids = vec!["m1".to_string(), "m2".to_string(), "gone".to_string()];
+        assert_eq!(ensure_cards(&conn, &ids), 2, "the meeting that does not exist gets none");
+        let card = |conn: &Connection, id: &str| crate::workspace_search::cards::get_card(conn, id).unwrap().unwrap();
+        assert_eq!(card(&conn, "m1").origin, crate::workspace_search::CardOrigin::Extract);
+        assert!(card(&conn, "m1").recap.contains("narwhal"));
+        assert_eq!(card(&conn, "m2").origin, crate::workspace_search::CardOrigin::Summary);
+        assert_eq!(ensure_cards(&conn, &ids), 0, "nothing to make the second time");
+        // the next indexing pass keeps them (same key: nothing rebuilt, nothing lost)
+        run(&mut conn, &MeetingsOnly);
+        assert_eq!(card(&conn, "m1").origin, crate::workspace_search::CardOrigin::Extract);
     }
 
     #[test]

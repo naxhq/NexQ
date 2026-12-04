@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { cn } from "../lib/utils";
 import i18n, { formatNumber, useT } from "../i18n";
-import { HelpTip, Tooltip, TooltipBubble } from "../ui";
+import { BubbleText, BubbleTitle, HelpTip, Tooltip, TooltipBubble } from "../ui";
 import { anchorOf, type Anchor } from "../ui/portal";
 import { Lock } from "lucide-react";
 import type { ContextBar, ContextLayer, ContextLayerInfo, ContextMode, PrivateMeeting } from "../lib/types";
@@ -299,8 +299,18 @@ export function ContextWave({ bars, window: modelWindow, budget, used, estimate 
                       aria-hidden
                       className={cn("h-2 w-3 rounded-[2px]", group === "sent" ? "bg-foreground/60" : "border border-dashed border-foreground/60")}
                     />
-                    {name}
-                    <HelpTip label={name} body={t(group === "sent" ? "voiceprint.legend.groupSentHelp" : "voiceprint.legend.groupSearchedHelp", { context: mode })} />
+                    <Tooltip
+                      content={
+                        <>
+                          <BubbleTitle>{name}</BubbleTitle>
+                          <BubbleText>{t(group === "sent" ? "voiceprint.legend.groupSentHelp" : "voiceprint.legend.groupSearchedHelp", { context: mode })}</BubbleText>
+                        </>
+                      }
+                    >
+                      <span tabIndex={0} data-legend-group={group} className="cursor-help rounded-sm outline-none ui-focus ui-focus-sm">
+                        {name}
+                      </span>
+                    </Tooltip>
                   </p>
                   <ul aria-label={name} className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5">
                     {members.map((entry) => (
@@ -326,16 +336,25 @@ function PrivateLine({ meetings }: { meetings?: PrivateMeeting[] }) {
   return (
     <p data-private-meetings className="ui-meta mt-1.5 flex min-w-0 items-center gap-1.5 text-muted-foreground">
       <Lock className="h-3 w-3 shrink-0 text-warning" aria-hidden="true" />
-      <TruncatedText text={t("voiceprint.context.privateLine", { count: meetings.length })} tip={names} className="min-w-0 rounded-sm" />
-      <HelpTip label={t("voiceprint.context.privateLabel")} body={t("voiceprint.context.privateHelp")} />
+      <TruncatedText
+        text={t("voiceprint.context.privateLine", { count: meetings.length })}
+        tip={
+          <>
+            <span className="block text-foreground">{t("voiceprint.context.privateHelp")}</span>
+            <span className="mt-1 block">{names}</span>
+          </>
+        }
+        tabIndex={0}
+        className="min-w-0 cursor-help rounded-sm outline-none ui-focus ui-focus-sm"
+      />
     </p>
   );
 }
 
 /**
- * One entry of the legend. The meetings have two: their summaries (solid, always sent) and their transcripts (dotted,
- * searched). Those two explain themselves with a help bubble, since "why are some meetings always sent" is the
- * question people ask; the other layers keep their hover line.
+ * One entry of the legend, with one hover on its label (no extra "i"): its name and what it is. The meetings'
+ * summaries (solid, always sent), list and transcripts (dotted, searched) give the full account of how they are
+ * sent, since "why are some meetings always sent" is the question people ask.
  */
 function LegendItem({
   entry,
@@ -376,19 +395,22 @@ function LegendItem({
         style={dashed ? { borderColor: layerColor(entry.layer) } : { background: layerColor(entry.layer) }}
       />
       <span>{name}</span>
-      <span className="text-muted-foreground">{legendEntryText(entry.key, entry.layer, span.tokens, span.count, info)}</span>
+      <span className="text-muted-foreground">{legendEntryText(entry.key, entry.layer, span.tokens, span.count, info, mode)}</span>
     </button>
   );
+  const tip = helpKey ? t(`voiceprint.legend.${helpKey}Help`, { context: mode }) : t(`voiceprint.layerHelp.${entry.layer}`, { context: mode });
   return (
-    <li data-legend-entry={entry.key} className={helpKey ? "inline-flex items-center gap-0.5" : undefined}>
-      {helpKey ? (
-        <>
-          <Tooltip content={t(`voiceprint.legend.${helpKey}Tip`, { context: mode })}>{button}</Tooltip>
-          <HelpTip label={name} title={name} body={t(`voiceprint.legend.${helpKey}Help`, { context: mode })} />
-        </>
-      ) : (
-        <Tooltip content={t(`voiceprint.layerHelp.${entry.layer}`, { context: mode })}>{button}</Tooltip>
-      )}
+    <li data-legend-entry={entry.key}>
+      <Tooltip
+        content={
+          <>
+            <BubbleTitle>{name}</BubbleTitle>
+            <BubbleText>{tip}</BubbleText>
+          </>
+        }
+      >
+        {button}
+      </Tooltip>
     </li>
   );
 }

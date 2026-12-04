@@ -169,11 +169,12 @@ describe("the context graphic in the Library panel, in every state", () => {
     const { container } = render(<ContextMeter workspaceId="acme" />);
     await screen.findByText(/About 764 of 24k tokens [(]estimate[)]/);
     expectHelpOnEveryControl(container, { ignore: '[role="group"] *' });
-    expect(screen.getByRole("button", { name: "About Always sent" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "About Searched when you ask" })).toBeInTheDocument();
-    // the two meeting entries explain themselves with the shared help bubble
-    expect(screen.getByRole("button", { name: "About Meeting summaries" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "About Meeting transcripts" })).toBeInTheDocument();
+    // one hover per label, no extra (i) beside any legend entry or group name
+    expect(container.querySelector('[data-legend-group="sent"]')).toHaveAttribute("data-has-tooltip");
+    expect(container.querySelector('[data-legend-group="searched"]')).toHaveAttribute("data-has-tooltip");
+    expect(container.querySelector("[data-wave-legend] [data-helptip]")).toBeNull();
+    expect(screen.getByRole("button", { name: /^Meeting summaries/ }).closest("[data-has-tooltip]")).not.toBeNull();
+    expect(screen.getByRole("button", { name: /^Meeting transcripts/ }).closest("[data-has-tooltip]")).not.toBeNull();
   });
 });
 

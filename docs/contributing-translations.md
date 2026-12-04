@@ -25,7 +25,7 @@ src/i18n/locales/
     ...
 ```
 
-- `language.json` is the only place a language is declared. The Language picker in Settings, the checks and the term base tests all read it. There is no list of languages anywhere else.
+- `language.json` is the only place a language is declared. The Language picker in Settings, the checks and the term base tests all read it. There is no other list a contributor has to edit (maintainers add a language to the release lists, see below).
 - Every catalog has the same name and the same keys as the English one. Keys are never translated, only the values.
 - A key you leave out shows the English text. An empty value (`""`) counts as "not translated" too.
 - The files use the i18next JSON v4 layout: nested keys, `{{placeholders}}`, and plural keys that end in `_one`, `_other` and so on.
@@ -68,15 +68,17 @@ npm run i18n:missing <code>               # every catalog
 
 The output has the same shape as the catalog file, with the English text as the values. Replace each value with your translation and paste it into `src/i18n/locales/<code>/<catalog>.json`. Keep the keys exactly as they are.
 
-Start with the catalogs people see first: `common`, `launcher`, `overlay` and `settings`. Then `wizard`, `meeting` and the rest. Send a first pull request after one or two catalogs if you like. Smaller pull requests are easier to review.
+Start with the catalogs people see first: `common`, `launcher`, `overlay` and `settings`. Then `wizard`, `meeting` and the rest. `tray.json` (the tray menu) is small and always visible, so do it early too. Send a first pull request after one or two catalogs if you like. Smaller pull requests are easier to review.
 
 ### 4. Follow the rules of the text
 
 - **Placeholders.** `{{count}}`, `{{name}}` and similar stay exactly as written, spelled the same. You may move them to where your grammar needs them. The check fails if a placeholder is missing, renamed or added.
+- **Names that cannot change their ending.** In a language with cases or gender (Russian, German, Polish), a `{{name}}` that holds a product, provider or label name cannot be inflected. Reword so it stays in its base form: put it after a colon ("Источник: {{name}}"), put it in quotation marks, or use it as the subject. Do not guess an ending.
 - **Tags.** Numbered tags such as `<0>text</0>` and HTML-like tags such as `<b>text</b>` mark a link or bold word. Translate the text between them, keep the tags.
-- **Plurals.** A plural key comes as a family: `files_one`, `files_other`. Give the forms your language needs, not the forms English has. Japanese and Chinese need only `_other`. German, Italian and Spanish need `_one` and `_other` (and some also `_many`). Polish and Russian need `_one`, `_few`, `_many` and `_other`. Arabic needs all six. `npm run i18n:missing <code> <catalog>` lists the exact forms, and `npm run i18n:check` tells you if one is missing. The numbers are formatted for you, so write `{{count}}` and do not type a number.
+- **Plurals.** A plural key comes as a family: `files_one`, `files_other`. Give the forms your language needs, not the forms English has. Japanese and Chinese need only `_other`. German, Italian and Spanish need `_one` and `_other` (and some also `_many`). Polish and Russian need `_one`, `_few`, `_many` and `_other`. Arabic needs all six. `npm run i18n:missing <code> <catalog>` lists the exact forms, and `npm run i18n:check` tells you if one is missing. The numbers are formatted for you, so write `{{count}}` and do not type a number. In some languages `_one` is not only for 1: Russian uses it for 1, 21, 31 and so on, so write `{{count}}` in it even when the English `_one` says "this line" or "one file" (a bare "this line" would be wrong for 21). Pick the form that agrees with the number, for example Russian "1 файл, 2 файла, 5 файлов, 1,5 файла".
 - **Dates, numbers and lists** are formatted by the app in the language's own style. Never type them in a translation.
 - **Length.** Buttons and labels have little room. If your wording is much longer than the English, pick a shorter word. Check the screens in step 7.
+- **The language picker label.** `settings.json` has `general.language.preview`, the "(Preview)" word shown next to your language in the picker. Translate it, otherwise the picker shows your language with an English word.
 - **Tone.** No em dashes or en dashes. Hover help (the small "i" icon tips) follows the English rules: plain words, at most two sentences.
 - **Do not change the English.** If you find a mistake in the English text, fix it in a separate pull request.
 
@@ -95,6 +97,7 @@ Use the term base wording inside the catalogs too. If you translate a catalog be
 
 ```bash
 npm run i18n:check             # catalogs against English, plus the code scan
+node scripts/i18n-check.mjs --strict-literals   # the same, and also fails on English left in code (the release gate)
 npx tsc --noEmit
 npm test
 ```
@@ -119,6 +122,15 @@ Use the checklist at the end of this page. Say in the description whether you ar
 ## The tray menu and file dialogs
 
 The tray icon's menu, its tooltip and the titles of the file pickers are drawn by the operating system side of the app, not the window. Their text is in `src/i18n/locales/<code>/tray.json`, one of the catalogs `i18n:new` makes, and is translated like the others (it has `{{elapsed}}` and `{{text}}` placeholders). When the app is built, every `tray.json` and `language.json` is read into the Rust code, so a new language needs no Rust change. A message you leave out shows in English. It is picked up the next time you run `npx tauri dev`.
+
+## For maintainers: shipping a language complete
+
+A language you drop in is allowed to be partial while it is in Preview. To make a release require it to be 100 percent, add its code to two lists, which a contributor's pull request does not need to touch:
+
+- `REQUIRED_LANGUAGES` in `scripts/i18n-status.mjs` (a release stops while a listed language lacks a key).
+- `SHIPPED_COMPLETE` in the tests of `src-tauri/src/tray/catalog.rs` (the tray menu and dialog text must be complete for it).
+
+Optional: add the language to the per-language rows of `src/lib/displayNames.test.tsx`, and write a back-check note in `docs/translation-checks/<code>.md` (a sample of strings translated back into English by someone who has not seen the original, as the existing notes there do).
 
 ## What stays in English
 

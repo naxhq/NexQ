@@ -94,6 +94,12 @@ describe("format helpers", () => {
     expect(formatList(["a", "b", "c"], "conjunction", "en")).toBe("a, b, and c");
   });
 
+  it("format numbers, percents and lists the Russian way", () => {
+    expect(formatNumber(1234.5, undefined, "ru")).toBe("1 234,5");
+    expect(formatPercent(0.253, "ru")).toBe("25,3 %");
+    expect(formatList(["a", "b", "c"], "conjunction", "ru")).toBe("a, b и c");
+  });
+
   it("describe a relative time and a duration", () => {
     const now = new Date("2026-12-02T12:00:00Z");
     expect(formatRelative(new Date("2026-11-29T12:00:00Z"), now, "en")).toBe("3 days ago");
