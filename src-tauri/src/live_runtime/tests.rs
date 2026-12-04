@@ -1646,6 +1646,15 @@ async fn a_private_meeting_is_read_for_memory_only_when_a_person_asked_and_said_
     assert_eq!(h.fake.count(AiPurpose::Memory), 1);
 }
 
+/// The wait is one number in two places (the memory run here, the summary and title in the launcher): they must agree.
+#[test]
+fn the_launcher_waits_as_long_as_the_memory_run_after_a_meeting_ends() {
+    let src = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("src").join("lib").join("postMeeting.ts")).unwrap();
+    let line = src.lines().find(|l| l.contains("export const AUTO_AI_GRACE_MS")).expect("AUTO_AI_GRACE_MS is defined in postMeeting.ts");
+    let digits: String = line.split('=').nth(1).unwrap().chars().filter(char::is_ascii_digit).collect();
+    assert_eq!(digits.parse::<u128>().unwrap(), super::AUTO_AI_GRACE.as_millis(), "AUTO_AI_GRACE_MS (postMeeting.ts) and AUTO_AI_GRACE (live_runtime/mod.rs) must be the same wait");
+}
+
 #[tokio::test]
 async fn a_failed_automatic_memory_run_is_kept_for_the_memory_page_until_one_works_or_it_is_dismissed() {
     let h = harness();
