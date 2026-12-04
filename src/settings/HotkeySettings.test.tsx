@@ -126,3 +126,24 @@ it("on macOS neither lists the capture shortcut nor treats its key as taken", as
   });
   expect(store.getState().hotkeys.mode_say).toBe("Ctrl+Shift+S");
 });
+
+it("the system-wide keys have switches that are saved for every window", async () => {
+  const store = await mount();
+  const ctrlB = screen.getByRole("switch", { name: /Ctrl\+B in every app: on/ });
+  fireEvent.click(ctrlB);
+  expect(store.getState().globalShortcutsOff).toEqual(["CmdOrCtrl+B"]);
+  await vi.waitFor(() => expect(saved.get("globalShortcutsOff")).toEqual(["CmdOrCtrl+B"]));
+  expect(screen.getByRole("switch", { name: /Ctrl\+B in every app: off/ }).getAttribute("aria-checked")).toBe("false");
+  fireEvent.click(screen.getByRole("switch", { name: /Ctrl\+B in every app: off/ }));
+  expect(store.getState().globalShortcutsOff).toEqual([]);
+  // Keys that are not system-wide have no switch.
+  expect(screen.getAllByRole("switch")).toHaveLength(3);
+});
+
+it("a saved off key is read back on load", async () => {
+  saved.set("globalShortcutsOff", ["CmdOrCtrl+M"]);
+  const store = await mount();
+  await act(async () => { await store.getState().loadConfig(); });
+  expect(store.getState().globalShortcutsOff).toEqual(["CmdOrCtrl+M"]);
+  expect(screen.getByRole("switch", { name: /Ctrl\+M in every app: off/ })).toBeTruthy();
+});

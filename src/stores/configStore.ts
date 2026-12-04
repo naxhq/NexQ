@@ -447,6 +447,8 @@ interface ConfigState {
   stealthMode: boolean;
   /** Global shortcut that toggles stealth mode. */
   stealthShortcut: string;
+  /** Fixed system-wide shortcuts (Ctrl+M, Ctrl+B, Ctrl+,) the person turned off, as accelerators. */
+  globalShortcutsOff: string[];
   assistShortcut: string;
   /** Global shortcut that captures the screen under the pointer into Ask. */
   captureShortcut: string;
@@ -587,6 +589,8 @@ interface ConfigState {
   /** Record a stealth change the backend already applied (tray toggle). */
   stealthModeApplied: (enabled: boolean) => void;
   setStealthShortcut: (shortcut: string) => void;
+  /** Turn one fixed system-wide shortcut on or off (persisted, every window follows). */
+  setGlobalShortcutOn: (shortcut: string, on: boolean) => void;
   setAssistShortcut: (shortcut: string) => void;
   setCaptureShortcut: (shortcut: string) => void;
   /** Replace the meeting detection settings (persisted + pushed to the backend). */
@@ -691,6 +695,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
   trayStealthEnabled: true,
   stealthMode: false,
   stealthShortcut: DEFAULT_STEALTH_SHORTCUT,
+  globalShortcutsOff: [],
   assistShortcut: DEFAULT_ASSIST_SHORTCUT,
   captureShortcut: DEFAULT_CAPTURE_SHORTCUT,
   meetingDetection: DEFAULT_MEETING_DETECTION,
@@ -1245,6 +1250,12 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
     set({ stealthShortcut: shortcut });
     persistValue("stealthShortcut", shortcut);
   },
+  setGlobalShortcutOn: (shortcut, on) => {
+    const off = get().globalShortcutsOff.filter((k) => k !== shortcut);
+    if (!on) off.push(shortcut);
+    set({ globalShortcutsOff: off });
+    persistValue("globalShortcutsOff", off);
+  },
   setAssistShortcut: (shortcut) => {
     set({ assistShortcut: shortcut });
     persistValue("assistShortcut", shortcut);
@@ -1365,6 +1376,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       const trayAutoDetectMeeting = await store.get<boolean>("trayAutoDetectMeeting");
       const trayStealthEnabled = await store.get<boolean>("trayStealthEnabled");
       const stealthShortcut = await store.get<string>("stealthShortcut");
+      const globalShortcutsOff = await store.get<string[]>("globalShortcutsOff");
       const assistShortcut = await store.get<string>("assistShortcut");
       const captureShortcut = await store.get<string>("captureShortcut");
       const stealthMode = await store.get<boolean>("stealthMode");
@@ -1569,6 +1581,7 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         ...(trayAutoDetectMeeting != null && { trayAutoDetectMeeting }),
         ...(trayStealthEnabled != null && { trayStealthEnabled }),
         ...(stealthShortcut != null && { stealthShortcut }),
+        ...(Array.isArray(globalShortcutsOff) && { globalShortcutsOff }),
         ...(assistShortcut != null && { assistShortcut }),
         ...(captureShortcut != null && { captureShortcut }),
         ...(stealthMode != null && { stealthMode }),
@@ -1707,6 +1720,9 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
       });
       store.onKeyChange<string>("stealthShortcut", (val) => {
         if (val != null) set({ stealthShortcut: val });
+      });
+      store.onKeyChange<string[]>("globalShortcutsOff", (val) => {
+        if (Array.isArray(val)) set({ globalShortcutsOff: val });
       });
       store.onKeyChange<string>("assistShortcut", (val) => {
         if (val != null) set({ assistShortcut: val });

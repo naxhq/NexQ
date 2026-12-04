@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import { useConfigStore } from "../stores/configStore";
+import { Switch } from "../ui/Switch";
 import { showToast } from "../stores/toastStore";
 import type { HotkeyConfig } from "../lib/types";
 import {
@@ -14,11 +15,11 @@ import { RotateCcw, Keyboard } from "lucide-react";
 
 const MODIFIER_CODES = /^(Control|Shift|Alt|Meta|OS)(Left|Right)?$/;
 
-/** Fixed keys NexQ uses that can't be rebound here. */
-const FIXED_SHORTCUTS: ReadonlyArray<{ keys: string; action: string }> = [
-  { keys: formatShortcut("CmdOrCtrl+M"), action: `${RESERVED_SHORTCUTS["CmdOrCtrl+M"]} (any app)` },
-  { keys: formatShortcut("CmdOrCtrl+B"), action: `${RESERVED_SHORTCUTS["CmdOrCtrl+B"]} (any app)` },
-  { keys: formatShortcut("CmdOrCtrl+,"), action: RESERVED_SHORTCUTS["CmdOrCtrl+,"] },
+/** Fixed keys NexQ uses that can't be rebound here. `global`: a system-wide key that can be turned off. */
+const FIXED_SHORTCUTS: ReadonlyArray<{ keys: string; action: string; global?: string }> = [
+  { keys: formatShortcut("CmdOrCtrl+M"), action: `${RESERVED_SHORTCUTS["CmdOrCtrl+M"]} (any app)`, global: "CmdOrCtrl+M" },
+  { keys: formatShortcut("CmdOrCtrl+B"), action: `${RESERVED_SHORTCUTS["CmdOrCtrl+B"]} (any app)`, global: "CmdOrCtrl+B" },
+  { keys: formatShortcut("CmdOrCtrl+,"), action: `${RESERVED_SHORTCUTS["CmdOrCtrl+,"]} (any app)`, global: "CmdOrCtrl+," },
   ...OVERLAY_SINGLE_KEYS.map((k) => ({ keys: k.key, action: `${k.label} (${k.where})` })),
 ];
 
@@ -28,6 +29,8 @@ export function HotkeySettings() {
   const assistShortcut = useConfigStore((s) => s.assistShortcut);
   const captureShortcut = useConfigStore((s) => s.captureShortcut);
   const stealthShortcut = useConfigStore((s) => s.stealthShortcut);
+  const globalShortcutsOff = useConfigStore((s) => s.globalShortcutsOff);
+  const setGlobalShortcutOn = useConfigStore((s) => s.setGlobalShortcutOn);
   // No capture shortcut where capturing isn't supported: don't list it or treat its key as taken.
   const captureSupported = screenCaptureSupported();
 
@@ -91,7 +94,7 @@ export function HotkeySettings() {
     setEditingKey(null);
   }, []);
 
-  const others = [
+  const others: ReadonlyArray<{ keys: string; action: string; global?: string }> = [
     { keys: formatShortcut(assistShortcut), action: "Assist from any app (change in General)" },
     ...(captureSupported
       ? [{ keys: formatShortcut(captureShortcut), action: "Capture screen into Ask (change in General)" }]
@@ -209,16 +212,28 @@ export function HotkeySettings() {
             </tr>
           </thead>
           <tbody>
-            {others.map(({ keys, action }, idx, arr) => (
-              <tr key={action} className={idx < arr.length - 1 ? "border-b border-border/20" : ""}>
-                <td className="px-4 py-2.5 text-foreground/80">{action}</td>
-                <td className="px-4 py-2.5">
-                  <kbd className="rounded-lg bg-secondary/60 px-2 py-1 font-mono text-xs text-foreground">
-                    {keys}
-                  </kbd>
-                </td>
-              </tr>
-            ))}
+            {others.map(({ keys, action, global }, idx, arr) => {
+              const on = !global || !globalShortcutsOff.includes(global);
+              return (
+                <tr key={action} className={idx < arr.length - 1 ? "border-b border-border/20" : ""}>
+                  <td className={`px-4 py-2.5 ${on ? "text-foreground/80" : "text-muted-foreground line-through"}`}>{action}</td>
+                  <td className="px-4 py-2.5">
+                    <span className="inline-flex items-center gap-3">
+                      <kbd className="rounded-lg bg-secondary/60 px-2 py-1 font-mono text-xs text-foreground">
+                        {keys}
+                      </kbd>
+                      {global && (
+                        <Switch
+                          checked={on}
+                          onChange={(v) => setGlobalShortcutOn(global, v)}
+                          aria-label={`${keys} in every app: ${on ? "on" : "off"}`}
+                        />
+                      )}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -226,6 +241,7 @@ export function HotkeySettings() {
       {/* Info */}
       <p className="text-xs text-muted-foreground/70">
         Changes are saved automatically. Action keys don't fire while you type in a text box.
+        A key marked "any app" is taken from every program while NexQ runs; switch it off to give it back.
       </p>
     </div>
   );
