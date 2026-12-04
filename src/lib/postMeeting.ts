@@ -247,7 +247,7 @@ async function runSteps(meetingId: string, deps: PostMeetingDeps, opts: RunOptio
   let settings = deps.settings();
   // A meeting can be kept out of AI only after it ends: the automatic AI steps hold back for a while, then
   // read the meeting and the settings again, so a switch (or a setting) changed in the meantime is honored.
-  // A run resumed after a restart has already waited.
+  // A run resumed after a restart does not wait again (a restart within the wait of an end is an edge left as is).
   if (!opts.resumed && !meeting.ai_private && (settings.autoSummary || settings.aiTitles) && hasConfiguredLlm(settings)) {
     await deps.sleep(AUTO_AI_GRACE_MS);
     const fresh = await quietly("loading the meeting", () => deps.getMeeting(meetingId));

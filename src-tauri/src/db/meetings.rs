@@ -1185,6 +1185,94 @@ mod tests {
     }
 
     #[test]
+    fn renaming_a_saved_speaker_of_a_past_meeting_persists_and_stays_in_that_meeting() {
+        let conn = db();
+        // A finished meeting: its speakers were saved when it ended (a diarized person next to the fixed sides).
+        let saved = |meeting_id: &str, speaker_id: &str, name: &str, source: &str| MeetingSpeaker {
+            id: Uuid::new_v4().to_string(),
+            meeting_id: meeting_id.to_string(),
+            speaker_id: speaker_id.to_string(),
+            display_name: name.to_string(),
+            source: source.to_string(),
+            color: None,
+            segment_count: 3,
+            word_count: 12,
+            talk_time_ms: 4000,
+        };
+        let past = create_meeting(&conn, "Past").unwrap();
+        let other = create_meeting(&conn, "Other").unwrap();
+        for m in [&past, &other] {
+            save_meeting_speakers(
+                &conn,
+                &m.id,
+                &[saved(&m.id, "you", "You", "fixed"), saved(&m.id, "0", "Speaker 1", "diarization")],
+            )
+            .unwrap();
+        }
+
+        rename_speaker(&conn, &past.id, "0", "Erin").unwrap();
+
+        let names = |id: &str| {
+            let mut v: Vec<(String, String)> = list_meeting_speakers(&conn, id)
+                .unwrap()
+                .into_iter()
+                .map(|s| (s.speaker_id, s.display_name))
+                .collect();
+            v.sort();
+            v
+        };
+        assert_eq!(names(&past.id), vec![("0".into(), "Erin".into()), ("you".into(), "You".into())]);
+        // The same speaker id in another meeting is left alone, and the stats of the renamed row are kept.
+        assert_eq!(names(&other.id), vec![("0".into(), "Speaker 1".into()), ("you".into(), "You".into())]);
+        let kept = list_meeting_speakers(&conn, &past.id).unwrap().into_iter().find(|s| s.speaker_id == "0").unwrap();
+        assert_eq!((kept.source.as_str(), kept.word_count, kept.talk_time_ms), ("diarization", 12, 4000));
+    }
+
+    #[test]
+    fn renaming_a_tagged_voice_of_a_past_meeting_persists_next_to_its_saved_speakers() {
+        let conn = db();
+        let past = create_meeting(&conn, "Past call").unwrap();
+        let row = |speaker_id: &str, name: &str, source: &str| MeetingSpeaker {
+            id: Uuid::new_v4().to_string(),
+            meeting_id: past.id.clone(),
+            speaker_id: speaker_id.to_string(),
+            display_name: name.to_string(),
+            source: source.to_string(),
+            color: None,
+            segment_count: 0,
+            word_count: 0,
+            talk_time_ms: 0,
+        };
+        // Saved when the call ended: the built-in sides and S1 (named earlier); S2 has no row yet.
+        save_meeting_speakers(
+            &conn,
+            &past.id,
+            &[row("you", "You", "fixed"), row("them", "Them", "fixed"), row("them:S1", "Erin", "remote_tag")],
+        )
+        .unwrap();
+
+        rename_speaker(&conn, &past.id, &remote_speaker_id("S2"), "Mia").unwrap(); // new row
+        rename_speaker(&conn, &past.id, &remote_speaker_id("S1"), "Erin K").unwrap(); // existing row
+
+        let mut names: Vec<(String, String, String)> = list_meeting_speakers(&conn, &past.id)
+            .unwrap()
+            .into_iter()
+            .map(|s| (s.speaker_id, s.display_name, s.source))
+            .collect();
+        names.sort();
+        let t = |a: &str, b: &str, c: &str| (a.to_string(), b.to_string(), c.to_string());
+        assert_eq!(
+            names,
+            vec![
+                t("them", "Them", "fixed"),
+                t("them:S1", "Erin K", "remote_tag"),
+                t("them:S2", "Mia", "remote_tag"),
+                t("you", "You", "fixed"),
+            ]
+        );
+    }
+
+    #[test]
     fn default_remote_speaker_names() {
         assert_eq!(default_remote_speaker_name("S1"), "Speaker 1");
         assert_eq!(default_remote_speaker_name("S12"), "Speaker 12");

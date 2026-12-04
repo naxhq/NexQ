@@ -551,6 +551,11 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
     });
   }, [meetingId, isDemoActive]);
 
+  // A name saved from the Speakers tab: the open meeting follows, so the Transcript tab labels change too.
+  const handleSpeakerRenamed = useCallback((speakerKey: string, name: string) => {
+    setMeeting((prev) => (prev ? { ...prev, speakers: withSpeakerName(prev.speakers, speakerKey, name) } : prev));
+  }, []);
+
   const handleScrollHandled = useCallback(() => setScrollToSegmentIndex(null), []);
 
   // Opened from a citation or a memory source: the Transcript tab, at that moment (also when this meeting is already open).
@@ -710,6 +715,8 @@ export function MeetingDetails({ meetingId, onBack }: MeetingDetailsProps) {
         {activeTab === "speakers" && (
           <SpeakersTab
             meeting={meeting}
+            persist={!isDemoActive}
+            onSpeakerRenamed={handleSpeakerRenamed}
             onSegmentClick={(idx) => {
               setScrollToSegmentIndex(idx);
               setActiveTab("transcript");

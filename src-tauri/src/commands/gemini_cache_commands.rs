@@ -20,12 +20,7 @@ pub async fn create_gemini_context_cache(
     let scoped = crate::workspace::runtime::for_live_or_default(&state);
     let scope_fingerprint = scoped.scope.fingerprint();
     let (context_text, document_rules) = {
-        let ctx = state
-            .context
-            .as_ref()
-            .ok_or("Context manager not initialized")?
-            .lock()
-            .map_err(|e| format!("Context lock failed: {}", e))?;
+        let ctx = crate::context::lock_library(state.context.as_ref().ok_or("Context manager not initialized")?);
         (ctx.get_assembled_context_for(&scoped), ctx.document_rules_for(&scoped))
     };
     // the documents are fenced data: the cache's system prompt says so

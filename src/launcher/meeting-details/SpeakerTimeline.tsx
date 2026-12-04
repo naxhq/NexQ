@@ -5,6 +5,7 @@ import { effectiveText } from "../../lib/transcriptText";
 import { useAudioPlayerStore } from "../../stores/audioPlayerStore";
 import { useT } from "../../i18n";
 import { speakerDisplayName } from "../../lib/displayNames";
+import { effectiveSpeakerKey } from "../../lib/speakerLabels";
 import { TooltipBubble, type Anchor } from "../../ui";
 import { TruncatedText } from "../../ui/TruncatedText";
 
@@ -61,9 +62,8 @@ export function SpeakerTimeline({
     for (let i = 0; i < segments.length; i++) {
       const seg = segments[i];
       if (seg.hidden) continue; // a removed line has no place on the timeline
-      // Normalise key to match speaker IDs: "User"→"you", "Them"→"them"
-      const key = seg.speaker_id
-        || (seg.speaker === "User" ? "you" : seg.speaker === "Them" ? "them" : seg.speaker);
+      // The same key the speaker rows use: "you", "them", a diarized id, or a tagged voice ("them:S2")
+      const key = effectiveSpeakerKey(seg);
 
       if (!map.has(key)) map.set(key, []);
 

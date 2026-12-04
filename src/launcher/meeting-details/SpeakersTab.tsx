@@ -4,13 +4,20 @@ import { Users, Mic, Volume2, Check, X, Pencil } from "lucide-react";
 import { formatDurationLong } from "../../lib/utils";
 import { effectiveSegments, effectiveText } from "../../lib/transcriptText";
 import { SpeakerTimeline } from "./SpeakerTimeline";
-import { useT, formatNumber } from "../../i18n";
+import i18n, { useT, formatNumber } from "../../i18n";
 import { Tooltip } from "../../ui";
-import { FIXED_SPEAKER_NAMES, speakerDisplayName } from "../../lib/displayNames";
+import { FIXED_SPEAKER_NAMES, remoteSpeakerDisplayName, speakerDisplayName } from "../../lib/displayNames";
+import { defaultRemoteSpeakerName, effectiveSpeakerKey, remoteKeyOf, remoteSpeakerColor } from "../../lib/speakerLabels";
+import { renameSpeaker } from "../../lib/ipc";
+import { showToast } from "../../stores/toastStore";
 
 interface SpeakersTabProps {
   meeting: Meeting;
   onSegmentClick?: (segmentIndex: number) => void;
+  /** Called once a new name is saved, so the open meeting (and its Transcript tab) follows without a reload. */
+  onSpeakerRenamed?: (speakerId: string, name: string) => void;
+  /** False while the demo plays: nothing is saved, the name only changes on screen. */
+  persist?: boolean;
 }
 
 const SPEAKER_COLORS = [
@@ -89,7 +96,11 @@ function SpeakerRow({ speaker, color, allSpeakers, onRename }: SpeakerRowProps) 
 
   // Detect if it's a built-in label (User/Them) vs a named speaker
   const isFixed = speaker.source === "fixed";
-  const originalLabel = isFixed ? null : t("speakersTab.originally", { id: speaker.id });
+  const isRemote = speaker.source === "remote_tag";
+  const remoteTag = isRemote ? speaker.id.replace(/^them:/, "") : null;
+  const originalLabel = isFixed
+    ? null
+    : t("speakersTab.originally", { id: remoteTag ? remoteSpeakerDisplayName(remoteTag, t) : speaker.id });
 
   return (
     <div className="group flex items-start gap-3 rounded-xl px-3 py-3 hover:bg-secondary/20 transition-colors">
@@ -151,7 +162,7 @@ function SpeakerRow({ speaker, color, allSpeakers, onRename }: SpeakerRowProps) 
         )}
 
         {/* History hint */}
-        {originalLabel && !isEditing && speaker.display_name !== speaker.id && (
+        {originalLabel && !isEditing && speaker.display_name !== speaker.id && (!remoteTag || speaker.display_name !== defaultRemoteSpeakerName(remoteTag)) && (
           <p className="text-[10px] text-muted-foreground/40">{originalLabel}</p>
         )}
 
@@ -190,39 +201,38 @@ function SpeakerRow({ speaker, color, allSpeakers, onRename }: SpeakerRowProps) 
   );
 }
 
-/** Resolve a segment to its speaker ID — normalises "User"→"you", "Them"→"them" */
-function resolveSpeakerId(seg: { speaker: string; speaker_id?: string }): string {
-  if (seg.speaker_id) return seg.speaker_id;
-  if (seg.speaker === "User") return "you";
-  if (seg.speaker === "Them") return "them";
-  return seg.speaker;
-}
-
-/** Synthesise speaker stats from the actual transcript segments */
+/** Synthesise speaker stats from the actual transcript segments, one row per person (a tagged remote voice is its own person). */
 function syntheticSpeakersFromTranscript(meeting: Meeting): SpeakerIdentity[] {
-  const counts: Record<string, { segments: number; words: number; talkMs: number; speaker: string }> = {};
+  const counts: Record<string, { segments: number; words: number; talkMs: number; speaker: string; tag?: string }> = {};
   for (const seg of effectiveSegments(meeting.transcript)) {
-    const key = resolveSpeakerId(seg);
-    if (!counts[key]) counts[key] = { segments: 0, words: 0, talkMs: 0, speaker: seg.speaker };
+    const key = effectiveSpeakerKey(seg);
+    if (!counts[key]) counts[key] = { segments: 0, words: 0, talkMs: 0, speaker: seg.speaker, tag: remoteKeyOf(seg) ? seg.speaker_tag : undefined };
     counts[key].segments++;
     const wordCount = effectiveText(seg).split(/\s+/).filter(Boolean).length;
     counts[key].words += wordCount;
     counts[key].talkMs += wordCount * 200;
   }
-  return Object.entries(counts).map(([id, stats]) => ({
-    id,
-    display_name: id === "you" ? FIXED_SPEAKER_NAMES.you : id === "them" ? FIXED_SPEAKER_NAMES.them : stats.speaker,
-    source: "fixed" as const,
-    stats: {
+  return Object.entries(counts).map(([id, stats]) => {
+    const stat = {
       segment_count: stats.segments,
       word_count: stats.words,
       talk_time_ms: stats.talkMs,
       last_spoke_ms: 0,
-    },
-  }));
+    };
+    if (stats.tag) {
+      // A voice told apart on the other side of an online call: named "Speaker N" until renamed.
+      return { id, display_name: defaultRemoteSpeakerName(stats.tag), source: "remote_tag" as const, color: remoteSpeakerColor(stats.tag), stats: stat };
+    }
+    return {
+      id,
+      display_name: id === "you" ? FIXED_SPEAKER_NAMES.you : id === "them" ? FIXED_SPEAKER_NAMES.them : stats.speaker,
+      source: "fixed" as const,
+      stats: stat,
+    };
+  });
 }
 
-export function SpeakersTab({ meeting, onSegmentClick }: SpeakersTabProps) {
+export function SpeakersTab({ meeting, onSegmentClick, onSpeakerRenamed, persist = true }: SpeakersTabProps) {
   const t = useT("meeting");
   // Always recompute stats from transcript (stored talk_time_ms may be 0),
   // then merge display names/colors from stored speakers for renamed speakers.
@@ -244,12 +254,28 @@ export function SpeakersTab({ meeting, onSegmentClick }: SpeakersTabProps) {
     return synthetic;
   });
 
+  // Names being saved right now (Enter and the field losing focus can both ask for the same save).
+  const saving = useRef(new Set<string>());
+  const meetingId = meeting.id;
+
   const handleRename = useCallback((id: string, newName: string) => {
-    setSpeakersState((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, display_name: newName } : s))
-    );
-    // Note: persisting to DB requires a future IPC command (Task 23+)
-  }, []);
+    const key = JSON.stringify([id, newName]);
+    if (saving.current.has(key)) return;
+    saving.current.add(key);
+    const saved = persist ? renameSpeaker(meetingId, id, newName) : Promise.resolve();
+    saved
+      .then(() => {
+        setSpeakersState((prev) =>
+          prev.map((s) => (s.id === id ? { ...s, display_name: newName } : s))
+        );
+        onSpeakerRenamed?.(id, newName);
+      })
+      .catch((err) => {
+        console.error("[SpeakersTab] Failed to save the speaker name:", err);
+        showToast(i18n.t("meeting:container.speakerSaveFailed"), "error");
+      })
+      .finally(() => saving.current.delete(key));
+  }, [meetingId, persist, onSpeakerRenamed]);
 
   // Compute meeting timing for the temporal timeline
   const meetingStartMs = useMemo(
