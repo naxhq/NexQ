@@ -7,6 +7,7 @@ import { LIBRARY_LIST_MAX_REM, SHOW_ALL_FROM } from "./layout";
 import { useRovingRows } from "./roving";
 import { fieldClass } from "./styles";
 import type { KindLook } from "./libraryKinds";
+import { TruncatedText } from "../ui/TruncatedText";
 
 /** The small tile with a kind's icon in its colour. Never the only cue: the kind's word sits in the row's meta line. */
 export function KindTile({ look }: { look: KindLook }) {
@@ -88,12 +89,16 @@ export function PanelRow({
               aria-haspopup="dialog"
               className="ui-focus ui-r-md block w-full min-w-0 rounded-md text-left outline-none"
             >
-              <span className="ui-body block truncate px-1 font-medium leading-5 text-foreground">{title}</span>
+              {typeof title === "string" ? (
+                <TruncatedText text={title} className="ui-body block px-1 font-medium leading-5 text-foreground" />
+              ) : (
+                <span className="ui-body block overflow-hidden px-1 font-medium leading-5 text-foreground">{title}</span>
+              )}
               <span className={metaLine}>{meta}</span>
             </button>
           ) : (
             <>
-              <div className="min-w-0 truncate">{title}</div>
+              {typeof title === "string" ? <TruncatedText as="div" text={title} className="min-w-0" /> : <div className="min-w-0">{title}</div>}
               <p className={metaLine}>{meta}</p>
             </>
           )}

@@ -233,7 +233,8 @@
     "dialogTitle": "¿Eliminar esta recapitulación?",
     "dialogBody": "No se vuelve a escribir para esta reunión. Tu transcripción no se toca.",
     "dialogConfirm": "Eliminar recapitulación",
-    "deleteFailed": "No se pudo eliminar la recapitulación: {{error}}"
+    "deleteFailed": "No se pudo eliminar la recapitulación: {{error}}",
+    "note": "Una recapitulación breve que NexQ escribió en segundo plano para que los chats puedan usar esta reunión. Es de solo lectura. Escribe un resumen completo si quieres uno."
   },
   "translations": {
     "title": "Traducciones",

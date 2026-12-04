@@ -5,6 +5,7 @@ import { nextEventLabel } from "../lib/calendar";
 import { showToast } from "../stores/toastStore";
 import { useNextCalendarEvent } from "../hooks/useNextCalendarEvent";
 import { useT } from "../i18n";
+import { TruncatedText } from "../ui";
 
 /**
  * "Next: Weekly sync at 14:00 · Join" under the launcher header. Shown only when a calendar
@@ -27,11 +28,11 @@ export function NextMeetingLine({ enabled = true }: { enabled?: boolean }) {
   return (
     <div className="flex min-w-0 items-center gap-2 border-b border-border px-5 py-1.5 ui-meta text-muted-foreground" data-testid="next-meeting">
       <CalendarClock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-      <span className="min-w-0 truncate">
+      <TruncatedText text={`${t("next.lead", { lead })}${title}${when ? ` ${when}` : ""}`} className="min-w-0">
         <span>{t("next.lead", { lead })}</span>
         <span className="font-medium text-foreground">{title}</span>
         {when && <span> {when}</span>}
-      </span>
+      </TruncatedText>
       {event.has_join && (
         <>
           <span aria-hidden="true">·</span>

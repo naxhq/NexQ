@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { cn } from "../lib/utils";
 import { useT } from "../i18n";
+import { TruncatedText } from "./TruncatedText";
 
 export interface InlineEditProps {
   value: string;
@@ -73,8 +74,10 @@ export function InlineEdit({
 
   if (!editing) {
     return (
-      <button
-        ref={button}
+      <TruncatedText
+        as="button"
+        innerRef={button}
+        text={value || placeholder || ""}
         type="button"
         aria-label={t("renameLabel", { label })}
         onClick={() => {
@@ -88,13 +91,11 @@ export function InlineEdit({
           }
         }}
         className={cn(
-          "max-w-full truncate rounded-md px-1 py-0.5 text-left outline-none ui-focus transition-colors duration-150 hover:bg-accent",
+          "max-w-full rounded-md px-1 py-0.5 text-left outline-none ui-focus transition-colors duration-150 hover:bg-accent",
           !value && "text-muted-foreground",
           className,
         )}
-      >
-        {value || placeholder}
-      </button>
+      />
     );
   }
 

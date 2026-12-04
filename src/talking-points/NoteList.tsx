@@ -8,6 +8,7 @@ import { TipBody } from "./TipBody";
 import { cn } from "../lib/utils";
 import { countWords } from "./doc/model";
 import { dropIndex, moveItem } from "./reorder";
+import { TruncatedText } from "../ui/TruncatedText";
 
 interface Props {
   notes: readonly TalkingPoint[];
@@ -186,13 +187,13 @@ export function NoteList({ notes, selectedId, onSelect, onReorder, onDuplicate, 
                 onClick={() => onSelect(n.id)}
                 className="min-w-0 flex-1 rounded-md py-2 pl-4 pr-1 text-left outline-none ui-focus ui-r-md"
               >
-                <span className={cn("ui-body block truncate", selected && "font-semibold")}>{noteDisplayTitle(n.title, t)}</span>
+                <TruncatedText text={noteDisplayTitle(n.title, t)} className={cn("ui-body block", selected &&"font-semibold")} />
                 <span className="ui-meta flex items-center gap-2 text-muted-foreground">
                   <span className="shrink-0">{t("words", { count: words })}</span>
                   {n.in_context && (
                     <span className="inline-flex min-w-0 items-center gap-1 font-medium text-primary-text">
                       <Sparkles className="h-3 w-3 shrink-0" aria-hidden />
-                      <span className="truncate">{t("list.aiContext")}</span>
+                      <TruncatedText text={t("list.aiContext")} />
                     </span>
                   )}
                 </span>

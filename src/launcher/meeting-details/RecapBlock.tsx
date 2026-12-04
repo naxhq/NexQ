@@ -53,7 +53,8 @@ export function RecapBlock({ meetingId }: { meetingId: string }) {
           {t("recap.delete")}
         </Button>
       </div>
-      <p className="ui-body ui-measure mt-1 whitespace-pre-wrap text-foreground">{recap.text}</p>
+      <p className="ui-meta ui-measure mt-0.5 text-muted-foreground">{t("recap.note")}</p>
+      <p className="ui-body ui-measure mt-2 whitespace-pre-wrap rounded-lg border-l-2 border-[hsl(var(--hue-violet)/0.6)] bg-[hsl(var(--hue-violet)/0.08)] px-3 py-2 text-foreground">{recap.text}</p>
       <ConfirmDialog
         open={asking}
         tone="danger"

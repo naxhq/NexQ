@@ -7,6 +7,7 @@ import { useSpeakerStore } from "../stores/speakerStore";
 import { BarChart3, Pencil } from "lucide-react";
 import { useT } from "../i18n";
 import { speakerDisplayName } from "../lib/displayNames";
+import { TruncatedText } from "../ui/TruncatedText";
 
 interface SpeakerStatsPanelProps {
   isOpen: boolean;
@@ -67,10 +68,10 @@ function InlineRename({ speakerId, displayName, color }: { speakerId: string; di
   return (
     <button
       onClick={() => { setValue(displayName); setEditing(true); }}
-      className="group/rename flex items-center gap-1 shrink-0 w-24 truncate cursor-pointer"
+      className="group/rename flex items-center gap-1 shrink-0 w-24 overflow-hidden cursor-pointer"
       aria-label={t("speakerStats.clickToRename", { name: displayName })}
     >
-      <span className="text-xs font-semibold truncate" style={{ color }}>{displayName}</span>
+      <TruncatedText text={displayName} className="text-xs font-semibold" style={{ color }} />
       <Pencil className="h-2.5 w-2.5 text-muted-foreground/30 opacity-0 group-hover/rename:opacity-100 transition-opacity shrink-0" />
     </button>
   );

@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { useT } from "../../i18n";
+import { TruncatedText } from "../../ui/TruncatedText";
 
 export interface SwitcherNote {
   id: string;
@@ -123,7 +124,7 @@ export function Switcher({ notes, recent, currentId, onPick, onClose }: Props) {
               i === active && "bg-accent",
             )}
           >
-            <span className={cn("min-w-0 truncate", n.id === currentId && "font-semibold")}>{n.title}</span>
+            <TruncatedText text={n.title} className={cn("min-w-0", n.id === currentId &&"font-semibold")} />
             {n.from && <span className="ui-meta shrink-0 text-muted-foreground">{n.from}</span>}
           </div>
         ))}

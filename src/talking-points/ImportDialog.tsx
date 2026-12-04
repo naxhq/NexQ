@@ -4,6 +4,7 @@ import { cn } from "../lib/utils";
 import { markdownTitle, markdownToDoc } from "./doc/markdown";
 import { countWords, docPlainText, type TpDoc } from "./doc/model";
 import { useT } from "../i18n";
+import { TruncatedText } from "../ui/TruncatedText";
 
 interface Props {
   open: boolean;
@@ -87,7 +88,7 @@ export function ImportDialog({ open, onClose, onImport }: Props) {
           <Button variant="ghost" onClick={() => picker.current?.click()}>
             {t("import.chooseFile")}
           </Button>
-          <span className="ui-meta min-w-0 truncate text-muted-foreground">{fileName ? `${fileName}` : t("import.fileHint")}</span>
+          <TruncatedText text={fileName ? `${fileName}` : t("import.fileHint")} className="ui-meta min-w-0 text-muted-foreground" />
           <input
             ref={picker}
             type="file"

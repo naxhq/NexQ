@@ -11,6 +11,7 @@ import {
 import { Check } from "lucide-react";
 import { cn } from "../lib/utils";
 import { Portal, anchorOf, placeBox, useDismiss, useMeasured, type Anchor } from "./portal";
+import { TruncatedText } from "./TruncatedText";
 
 export interface MenuItemSpec {
   id: string;
@@ -205,7 +206,7 @@ export function Menu({ items, label, renderTrigger, align = "start", className }
                   <span className="flex h-4 w-4 shrink-0 items-center justify-center">
                     {it.checked && <Check className="h-3.5 w-3.5" aria-hidden />}
                   </span>
-                  <span className="min-w-0 flex-1 truncate">{it.label}</span>
+                  <TruncatedText text={it.label} className="min-w-0 flex-1" />
                   {it.hint && <span className="ui-meta shrink-0 text-muted-foreground">{it.hint}</span>}
                 </div>
               </div>

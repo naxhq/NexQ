@@ -28,9 +28,9 @@ describe("contract: recap commands", () => {
 
 describe("the meeting row", () => {
   const row = (over: object) => render(<MeetingCard meeting={meeting(over)} onSelect={() => {}} onDelete={() => {}} onRename={() => {}} />);
-  it("says Recap when there is one and no summary", () => {
+  it("says AI recap when there is one and no summary", () => {
     row({ has_recap: true, has_summary: false });
-    expect(screen.getByRole("button", { name: /^Meeting:/ })).toHaveTextContent("Recap");
+    expect(screen.getByRole("button", { name: /^Meeting:/ })).toHaveTextContent("AI recap");
   });
   it("says Summary, not Recap, when both exist; says neither when neither", () => {
     row({ has_recap: true, has_summary: true });

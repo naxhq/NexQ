@@ -9,14 +9,29 @@
     "live": "En vivo",
     "kept": "Conservado. {{text}}",
     "summary": "Resumen",
-    "recap": "Recapitulación",
+    "recap": "Recapitulación de IA",
     "deleteQuestion": "¿Eliminar?",
     "confirmDelete": "Confirmar eliminación",
     "cancelDelete": "Cancelar eliminación",
     "rename": "Cambiar nombre",
     "deleteMeeting": "Eliminar reunión",
     "removeFavorite": "Quitar de favoritos",
-    "addFavorite": "Agregar a favoritos"
+    "addFavorite": "Agregar a favoritos",
+    "open": "Abrir reunión",
+    "private": "Privada",
+    "keepOutOfAi": "Mantener fuera de la IA",
+    "allowAi": "Permitir la IA",
+    "menuLabel": "Acciones para {{title}}",
+    "help": {
+      "when": "Cuándo empezó la reunión.",
+      "duration": "Cuánto duró la reunión.",
+      "people": "Personas que hablaron: {{count}}.",
+      "live": "Esta reunión se está grabando ahora. Selecciónala para volver a ella.",
+      "summary": "Esta reunión tiene un resumen. Ábrela para leerlo, copiarlo o exportarlo.",
+      "recap": "Una recapitulación breve que NexQ escribió para que los chats puedan usar esta reunión. Abre la reunión para leerla o escribir un resumen completo.",
+      "inPerson": "Grabada en una sala con un solo micrófono, no una llamada en este equipo.",
+      "private": "Mantenida fuera de la IA. Los chats del espacio de trabajo y las recapitulaciones no usan esta reunión. Haz clic derecho para permitir la IA de nuevo."
+    }
   },
   "import": {
     "form": {

@@ -23,6 +23,7 @@ import { Tooltip } from "../ui";
 import { useT } from "../i18n";
 import { workspaceDisplayName } from "../lib/displayNames";
 import { CHIP_BASE, CHIP_OFF } from "../overlay/chipStyles";
+import { TruncatedText } from "../ui/TruncatedText";
 
 interface SourcePillsProps {
   /** `live`: the overlay's Fast with-sources session. `past`: that meeting's Deep one. */
@@ -174,11 +175,7 @@ export function SourcePills({ scope, meetingId = null }: SourcePillsProps) {
       {failing && (
         <>
           {detail && (
-            <Tooltip content={detail}>
-              <span tabIndex={0} className="max-w-[16rem] truncate rounded text-meta text-destructive/90 outline-none ui-focus">
-                {detail}
-              </span>
-            </Tooltip>
+            <TruncatedText text={detail} className="max-w-[16rem] rounded text-meta text-destructive/90 outline-none ui-focus" tabIndex={0} />
           )}
           <button
             type="button"
@@ -191,11 +188,7 @@ export function SourcePills({ scope, meetingId = null }: SourcePillsProps) {
         </>
       )}
       {!failing && notice && (
-        <Tooltip content={notice}>
-          <span tabIndex={0} className="max-w-[16rem] truncate rounded text-meta text-warning outline-none ui-focus">
-            {notice}
-          </span>
-        </Tooltip>
+        <TruncatedText text={notice} className="max-w-[16rem] rounded text-meta text-warning outline-none ui-focus" tabIndex={0} />
       )}
     </div>
   );
@@ -230,7 +223,7 @@ function PillCard({
     <div className="flex w-[15.5rem] flex-col gap-1.5 py-0.5">
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-[0.8125rem] font-semibold text-foreground">{title}</span>
-        {workspace && <span className="min-w-0 truncate text-muted-foreground">{workspace}</span>}
+        {workspace && <TruncatedText text={workspace} className="min-w-0 text-muted-foreground" />}
       </div>
       <p className="text-foreground/90">{includes}</p>
       {!unavailable && (

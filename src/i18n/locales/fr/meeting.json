@@ -233,7 +233,8 @@
     "dialogTitle": "Supprimer ce récapitulatif ?",
     "dialogBody": "Il ne sera pas réécrit pour cette réunion. Votre transcription n'est pas touchée.",
     "dialogConfirm": "Supprimer le récapitulatif",
-    "deleteFailed": "Impossible de supprimer le récapitulatif : {{error}}"
+    "deleteFailed": "Impossible de supprimer le récapitulatif : {{error}}",
+    "note": "Un court récapitulatif que NexQ a rédigé en arrière-plan pour que les conversations puissent utiliser cette réunion. Il est en lecture seule. Rédigez un résumé complet si vous en voulez un."
   },
   "translations": {
     "title": "Traductions",

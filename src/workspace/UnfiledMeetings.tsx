@@ -9,6 +9,7 @@ import { formatDurationLong } from "../lib/utils";
 import { moveMeetingTo } from "./meetingScope";
 import { MoveMeetingMenu } from "./MoveMeetingMenu";
 import { useUnfiledMeetings } from "./unfiled";
+import { TruncatedText } from "../ui/TruncatedText";
 
 /**
  * "Not filed": meetings that started without a usable workspace. They used none of anyone's files. Each can be
@@ -80,7 +81,7 @@ export function UnfiledMeetings({ onOpenMeeting }: { onOpenMeeting: (id: string)
                 onClick={() => onOpenMeeting(m.id)}
                 className="min-w-0 rounded text-left outline-none ui-focus ui-focus-sm"
               >
-                <span className="ui-body block truncate font-medium text-foreground">{m.title}</span>
+                <TruncatedText text={m.title} className="ui-body block font-medium text-foreground" />
                 <span className="ui-meta block text-muted-foreground">
                   {formatMeetingWhen(m.start_time)}
                   {m.duration_seconds ? `, ${formatDurationLong(m.duration_seconds * 1000)}` : ""}

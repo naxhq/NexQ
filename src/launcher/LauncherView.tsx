@@ -28,6 +28,7 @@ import { LauncherStealthButton } from "./LauncherStealthButton";
 import { ImportRecordingDialog } from "./import/ImportRecordingDialog";
 import { MediaDropLayer } from "./import/MediaDropLayer";
 import { NextMeetingLine } from "./NextMeetingLine";
+import { TruncatedText } from "../ui/TruncatedText";
 
 /** What the person chose in the setup dialog, kept while the running meeting is dealt with. */
 interface PendingSetup extends MeetingSetupChoice {
@@ -183,7 +184,7 @@ export function LauncherView() {
               className="flex max-w-[24rem] cursor-pointer items-center gap-2 rounded-full border border-success/30 bg-success/10 py-1 pl-3 pr-1.5 outline-none transition-colors hover:bg-success/15 ui-focus ui-focus-pill"
             >
               <Radio className="h-3 w-3 shrink-0 text-success" aria-hidden="true" />
-              <span className="ui-meta truncate font-medium text-foreground">{activeMeeting.title}</span>
+              <TruncatedText text={activeMeeting.title} className="ui-meta font-medium text-foreground" />
               <span className="ui-meta rounded-full bg-success/20 px-2 py-0.5 font-semibold text-success">{t("view.returnToMeeting")}</span>
             </button>
           )}

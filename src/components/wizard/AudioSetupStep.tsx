@@ -21,6 +21,7 @@ import {
   Loader2,
   Wand2,
 } from "lucide-react";
+import { TruncatedText } from "../../ui/TruncatedText";
 
 export function AudioSetupStep() {
   const t = useT("wizard");
@@ -236,9 +237,7 @@ export function AudioSetupStep() {
                 ) : (
                   <Volume2 className="h-3 w-3 text-muted-foreground" />
                 )}
-                <span className="flex-1 truncate text-foreground">
-                  {r.device.name}
-                </span>
+                <TruncatedText text={r.device.name} className="flex-1 text-foreground" />
                 {r.hasAudio ? (
                   <span className="flex items-center gap-1 text-success">
                     <CheckCircle className="h-3 w-3" /> {t("audio.active")}

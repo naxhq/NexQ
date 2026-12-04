@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Segmented, SettingRow, TruncateTip } from "./index";
+import { Segmented, SettingRow, TruncatedText } from "./index";
 
 afterEach(() => {
   cleanup();
@@ -15,34 +15,41 @@ function layout(scrollWidth: number, clientWidth: number) {
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(clientWidth);
 }
 
-describe("TruncateTip", () => {
+describe("TruncatedText", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   });
 
   it("is a truncating box that keeps the width the caller gives it", () => {
-    render(<TruncateTip text="A long meeting title" className="min-w-0" />);
+    render(<TruncatedText text="A long meeting title" className="min-w-0" />);
     const el = screen.getByText("A long meeting title");
     expect(el.className).toContain("truncate");
     expect(el.className).toContain("min-w-0");
   });
 
+  it("keeps the app's own size class next to a text colour (the classes are not merged)", () => {
+    render(<TruncatedText text="Model" className="text-meta text-muted-foreground" />);
+    const el = screen.getByText("Model");
+    expect(el.className).toContain("text-meta");
+    expect(el.className).toContain("text-muted-foreground");
+  });
+
   it("draws the element it is told to and keeps the props it is given", () => {
-    render(<TruncateTip as="h2" text="Title" aria-label="Meeting" data-x="1" />);
+    render(<TruncatedText as="h2" text="Title" aria-label="Meeting" data-x="1" />);
     const h2 = screen.getByRole("heading", { level: 2 });
     expect(h2).toHaveAttribute("data-x", "1");
     expect(h2).toHaveAttribute("aria-label", "Meeting");
   });
 
   it("clamps to the lines it is given", () => {
-    render(<TruncateTip text="Two lines" lines={2} />);
+    render(<TruncatedText text="Two lines" lines={2} />);
     expect(screen.getByText("Two lines").className).toContain("line-clamp-2");
   });
 
   it("has no hover tip when the text fits", () => {
     layout(100, 100);
-    render(<TruncateTip text="Fits" />);
+    render(<TruncatedText text="Fits" />);
     fireEvent.mouseEnter(screen.getByText("Fits"));
     act(() => void vi.advanceTimersByTime(1000));
     expect(screen.queryByRole("tooltip")).toBeNull();
@@ -50,10 +57,53 @@ describe("TruncateTip", () => {
 
   it("shows the full text in a hover tip when the text is cut", () => {
     layout(300, 100);
-    render(<TruncateTip text="A much longer title than the box can hold" />);
+    render(<TruncatedText text="A much longer title than the box can hold" />);
     fireEvent.mouseEnter(screen.getByText("A much longer title than the box can hold"));
     act(() => void vi.advanceTimersByTime(1000));
     expect(screen.getByRole("tooltip")).toHaveTextContent("A much longer title than the box can hold");
+  });
+});
+
+describe("TruncatedText with styled content and help", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  });
+
+  it("draws its children and still says the plain text in the tip when cut", () => {
+    layout(300, 100);
+    render(
+      <TruncatedText text="Next: Weekly sync at 10:00">
+        <span>Next: </span>
+        <b>Weekly sync</b>
+      </TruncatedText>,
+    );
+    const el = screen.getByText("Weekly sync").parentElement as HTMLElement;
+    fireEvent.mouseEnter(el);
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Next: Weekly sync at 10:00");
+  });
+
+  it("shows its own help even when the text fits, and adds the full text when it is cut", () => {
+    layout(100, 100);
+    const { unmount } = render(<TruncatedText text="Short" tip="Click to use this model" />);
+    fireEvent.mouseEnter(screen.getByText("Short"));
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Click to use this model");
+    expect(screen.getByRole("tooltip")).not.toHaveTextContent("Short");
+    unmount();
+    layout(300, 100);
+    render(<TruncatedText text="A very long model name" tip="Click to use this model" />);
+    fireEvent.mouseEnter(screen.getByText("A very long model name"));
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(screen.getByRole("tooltip")).toHaveTextContent("A very long model nameClick to use this model");
+  });
+
+  it("hands the drawn element to innerRef", () => {
+    layout(100, 100);
+    const ref = { current: null as HTMLElement | null };
+    render(<TruncatedText as="button" text="Rename" innerRef={ref} />);
+    expect(ref.current).toBe(screen.getByRole("button", { name: "Rename" }));
   });
 });
 

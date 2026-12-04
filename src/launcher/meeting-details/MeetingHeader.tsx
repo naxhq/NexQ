@@ -5,7 +5,7 @@ import { renameMeeting, setMeetingKeep } from "../../lib/ipc";
 import { useMeetingStore } from "../../stores/meetingStore";
 import { showToast } from "../../stores/toastStore";
 import { keepTooltip } from "../../lib/retentionConfig";
-import { HelpTip, Tooltip, TruncateTip } from "../../ui";
+import { HelpTip, Tooltip, TruncatedText } from "../../ui";
 import { setMeetingAiPrivate, useMeetingAiPrivate } from "../../lib/meetingPrivacy";
 import i18n, { useT, useFormat } from "../../i18n";
 import { formatRelativeTime, formatDurationLong } from "../../lib/utils";
@@ -173,7 +173,7 @@ export function MeetingHeader({
             </div>
           ) : (
             <div className="flex items-center gap-2 cursor-pointer" onClick={handleStartEdit}>
-              <TruncateTip as="h2" text={meeting.title} className="min-w-0 text-sm font-semibold text-foreground" />
+              <TruncatedText as="h2" text={meeting.title} className="min-w-0 text-sm font-semibold text-foreground" />
               <Pencil className="h-3.5 w-3.5 shrink-0 text-muted-foreground/30 opacity-0 transition-opacity group-hover:opacity-100" />
             </div>
           )}

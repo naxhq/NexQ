@@ -10,6 +10,7 @@ import { cn } from "../../lib/utils";
 import { COLUMN } from "./column";
 import { openItem, openMeeting, type ChatOpeners } from "./open";
 import { displayTitle } from "./titles";
+import { TruncatedText } from "../../ui/TruncatedText";
 
 /** A bar's id is "<kind>:<ref>[:<sub>]" (a bare id is its own ref). */
 export function parseBar(bar: ContextBar): { kind: string; ref: string; sub: string | null } {
@@ -266,7 +267,7 @@ function Inspector({
           const why = !recaps || pinned ? null : bar.why ? (bar.why === "recent" ? "newest" : "matches") : !newest ? null : newest.has(ref) ? "newest" : "matches";
           return (
             <li key={bar.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 py-1.5">
-              <span className="ui-body min-w-0 flex-1 truncate text-foreground">{displayTitle(bar.title || saved_title(itemPrefs, kind, ref), bar.id)}</span>
+              <TruncatedText text={displayTitle(bar.title || saved_title(itemPrefs, kind, ref), bar.id)} className="ui-body min-w-0 flex-1 text-foreground" />
               {why && (
                 <span data-recap-why={why} className="ui-meta text-muted-foreground">
                   {t(`inspector.why.${why}`)}
@@ -336,7 +337,7 @@ function PrefList({ prefs, chatId }: { prefs: ItemPref[]; chatId: string | null 
     <ul aria-label={t("prefs.label")} className="mt-2 space-y-0.5">
       {set.map((p) => (
         <li key={`${p.kind}:${p.ref_id}`} className="flex items-center gap-2">
-          <span className="ui-body min-w-0 flex-1 truncate text-foreground">{displayTitle(p.title, p.ref_id)}</span>
+          <TruncatedText text={displayTitle(p.title, p.ref_id)} className="ui-body min-w-0 flex-1 text-foreground" />
           <span className="ui-meta text-muted-foreground">{p.pref === "pin" ? t("prefs.pinned") : t("prefs.leftOut")}</span>
           {chatId && (
             <Tooltip content={t(p.pref === "pin" ? "help.unpin" : "help.useAgain")}>

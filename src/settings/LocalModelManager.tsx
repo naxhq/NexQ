@@ -29,6 +29,7 @@ import { HelpTip, SettingRow, Select, Tooltip } from "../ui";
 import { ModelDetails } from "./ModelDetails";
 import { ModelPickerToolbar } from "./ModelPickerToolbar";
 import { ModelSpeedCheck } from "./ModelSpeedCheck";
+import { TruncatedText } from "../ui/TruncatedText";
 
 interface LocalModelManagerProps {
   compact?: boolean;
@@ -405,9 +406,7 @@ function ModelRow({
         {/* Model info */}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <span className="text-xs font-medium text-foreground truncate">
-              {compact ? model.id : model.name}
-            </span>
+            <TruncatedText text={compact ? model.id : model.name} className="text-xs font-medium text-foreground" />
             {/int8/i.test(model.id + model.name) && <HelpTip term="int8" label="int8" />}
             {isActive && (
               <span className="shrink-0 rounded bg-primary/20 px-1.5 py-0.5 text-meta font-semibold text-primary">

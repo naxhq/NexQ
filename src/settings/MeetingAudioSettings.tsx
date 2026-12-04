@@ -54,6 +54,7 @@ import { useAudioMeters } from "../hooks/useAudioMeters";
 import { useAudioApps, useThemSource } from "../hooks/useThemSource";
 import { isSideDevice, isSound, meterFill, themLevel, youLevel } from "../lib/audioLevels";
 import { Cell } from "./PartyCell";
+import { TruncatedText } from "../ui/TruncatedText";
 
 // STT provider options (whisper_cpp is a live engine: voice-activity detection plus fast passes)
 const STT_OPTIONS: {
@@ -973,9 +974,7 @@ function ProviderSelect({
         }`}
       >
         <span className="shrink-0 text-muted-foreground" aria-hidden="true">{current?.icon}</span>
-        <span className="flex-1 truncate text-left font-medium">
-          {current?.label ?? value}
-        </span>
+        <TruncatedText text={current?.label ?? value} className="flex-1 text-left font-medium" />
         <ChevronDown className={`h-3 w-3 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
 

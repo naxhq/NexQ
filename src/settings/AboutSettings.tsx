@@ -19,6 +19,7 @@ import { open } from "@tauri-apps/plugin-shell";
 import { formatDate, formatRelative, useT } from "../i18n";
 import { Button, SettingRow, Switch, Tooltip } from "../ui";
 import { SettingsSection } from "./SettingsSection";
+import { TruncatedText } from "../ui/TruncatedText";
 
 const GITHUB_URL = "https://github.com/naxhq/NexQ";
 
@@ -64,7 +65,7 @@ function Diagnostics() {
     <SettingsSection title={t("about.diagnostics.title")} description={t("about.diagnostics.description")}>
       <SettingRow
         label={t("about.diagnostics.folder.label")}
-        description={info ? <span className="block truncate font-mono text-meta text-muted-foreground/70">{info.file}</span> : undefined}
+        description={info ? <TruncatedText text={info.file} className="block font-mono text-meta text-muted-foreground/70" /> : undefined}
         help={{ body: t("about.diagnostics.folder.help") }}
       >
         <Button onClick={openFolder} disabled={!info}>

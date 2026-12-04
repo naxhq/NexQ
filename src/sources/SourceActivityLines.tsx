@@ -1,6 +1,6 @@
 import { Info } from "lucide-react";
 import { useT } from "../i18n";
-import { Tooltip } from "../ui";
+import { TruncatedText } from "../ui";
 
 /** The last few things an answer did with your sources, as quiet lines that fade in. */
 export function SourceActivityLines({ lines, max = 3 }: { lines: string[]; max?: number }) {
@@ -10,12 +10,8 @@ export function SourceActivityLines({ lines, max = 3 }: { lines: string[]; max?:
   return (
     <ul className="space-y-0.5 pl-3.5" aria-live="polite" aria-label={t("activity.label")}>
       {shown.map((line, i) => (
-        <li key={`${lines.length - shown.length + i}-${line}`} className="progress-phase-enter truncate text-meta text-muted-foreground">
-          <Tooltip content={line}>
-            <span tabIndex={0} className="rounded outline-none ui-focus">
-              {line}
-            </span>
-          </Tooltip>
+        <li key={`${lines.length - shown.length + i}-${line}`} className="progress-phase-enter text-meta text-muted-foreground">
+          <TruncatedText text={line} tabIndex={0} className="block rounded outline-none ui-focus" />
         </li>
       ))}
     </ul>

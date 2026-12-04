@@ -5,6 +5,7 @@ import { modeDisplayName, pastActionName } from "../../lib/actionNames";
 import { useAIActionsStore } from "../../stores/aiActionsStore";
 import { useT } from "../../i18n";
 import { MessageSquare, ChevronDown, ChevronUp } from "lucide-react";
+import { TruncatedText } from "../../ui/TruncatedText";
 
 interface AIInteractionLogProps {
   interactions: AIInteraction[];
@@ -96,7 +97,7 @@ function LogRow({
       >
         <div className="flex items-center gap-2.5">
           <span className="rounded-lg bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">{label}</span>
-          <span className="truncate max-w-[250px] text-sm text-foreground/60">{title}</span>
+          <TruncatedText text={title} className="max-w-[250px] text-sm text-foreground/60" />
         </div>
         <div className="flex items-center gap-2.5">
           {aside && <span className="text-xs tabular-nums text-muted-foreground/50">{aside}</span>}

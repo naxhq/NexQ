@@ -17,6 +17,7 @@ import { ModelPicker, PickerCaret } from "./ModelPicker";
 import { OptionsMenu } from "./OptionsMenu";
 import { ScopeControl } from "./ScopeControl";
 import { CAPABILITY_TEXT, toolsOffText, capabilityOf, providerLabel, toolsOffInChat, type ModelChoice, type Selection } from "./models";
+import { TruncatedText } from "../../ui/TruncatedText";
 
 export { depthOptions } from "./depths";
 
@@ -226,8 +227,8 @@ export function Composer(p: ComposerProps) {
       disabled={p.writing}
       buttonClassName={cn(buttonClasses("ghost", "sm"), "ui-meta min-w-0 max-w-full px-2", !compact && "text-foreground/90")}
     >
-      <span className="min-w-0 truncate">{selectionText(selection)}</span>
-      {!compact && <span className="hidden min-w-0 truncate font-normal text-muted-foreground sm:inline">{CAPABILITY_TEXT[cap]}</span>}
+      <TruncatedText text={selectionText(selection)} className="min-w-0" />
+      {!compact && <TruncatedText text={CAPABILITY_TEXT[cap]} className="hidden min-w-0 font-normal text-muted-foreground sm:inline" />}
       <PickerCaret />
     </ModelPicker>
   );
@@ -276,9 +277,7 @@ export function Composer(p: ComposerProps) {
               </div>
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-2">
-              <span className="ui-meta min-w-0 truncate text-right tabular-nums text-muted-foreground" aria-live="polite">
-                {estimate}
-              </span>
+              <TruncatedText text={estimate} className="ui-meta min-w-0 text-right tabular-nums text-muted-foreground" aria-live="polite" />
               {action}
             </div>
           </div>
@@ -327,13 +326,7 @@ export function Composer(p: ComposerProps) {
           {action}
         </div>
         {/* Always there, always the same height: hovering or choosing only changes its words, never the layout. */}
-        <p
-          data-depth-hint
-          className="ui-meta line-clamp-2 h-[2.625rem] overflow-hidden border-t border-border/60 px-3 py-1 text-muted-foreground"
-          aria-live="polite"
-        >
-          {t("composer.depthHint", { depth: depthOptions().find((d) => d.value === (peek ?? depth))?.label, text: depthText(peek ?? depth, report?.depth_budgets) })}
-        </p>
+        <TruncatedText as="p" text={t("composer.depthHint", { depth: depthOptions().find((d) => d.value === (peek ?? depth))?.label, text: depthText(peek ?? depth, report?.depth_budgets) })} lines={2} className="ui-meta h-[2.625rem] overflow-hidden border-t border-border/60 px-3 py-1 text-muted-foreground" data-depth-hint aria-live="polite" />
       </div>
     </div>
   );

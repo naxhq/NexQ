@@ -20,6 +20,7 @@ import { Trans } from "react-i18next";
 import { useT } from "../i18n";
 import { Tooltip } from "../ui/Tooltip";
 import { ActionTip } from "./ActionTip";
+import { TruncatedText } from "../ui/TruncatedText";
 
 // Catalog keys (overlay:contextScope.*), translated where they are drawn.
 const OPTION_HINT_KEY: Record<ContextScopeKind, string> = {
@@ -191,7 +192,7 @@ export function ContextScopePicker() {
         }`}
       >
         <Clock3 className="h-3 w-3" aria-hidden="true" />
-        <span className="max-w-[7.5rem] truncate">{chipLabel}</span>
+        <TruncatedText text={chipLabel} className="max-w-[7.5rem]" />
         {oneOff && <span className="text-primary/50" aria-hidden="true">{t("contextScope.once")}</span>}
       </button>
       </Tooltip>
@@ -246,9 +247,7 @@ export function ContextScopePicker() {
                           {kind === "minutes" ? t("contextScope.option.minutes", { minutes: clampMinutes(scope.minutes) }) : t(`contextScope.option.${kind}`)}
                         </span>
                         {(kind === "default" ? defaultHint : OPTION_HINT_KEY[kind]) && (
-                          <span className="block truncate text-meta text-muted-foreground/50">
-                            {kind === "default" ? defaultHint : t(OPTION_HINT_KEY[kind])}
-                          </span>
+                          <TruncatedText text={kind === "default" ? defaultHint : t(OPTION_HINT_KEY[kind])} className="block text-meta text-muted-foreground/50" />
                         )}
                       </span>
                     </button>

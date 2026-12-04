@@ -29,6 +29,7 @@ import { Trans } from "react-i18next";
 import { useT } from "../i18n";
 import { revealSelection, selectedLinesLabel } from "../lib/transcriptSelection";
 import { SourceActivityLines, SourceNotices } from "../sources/SourceActivityLines";
+import { TruncatedText } from "../ui/TruncatedText";
 
 /** "current", "resp-<id>" (a history answer) or "pinned-<id>". */
 type TabId = "current" | `resp-${string}` | `pinned-${string}`;
@@ -382,16 +383,16 @@ function SourcesList({ sources }: { sources?: StreamSource[] }) {
     <div className="flex flex-wrap items-center gap-1.5 border-t border-border/10 pt-2">
       <Globe className="h-3 w-3 shrink-0 text-muted-foreground/40" aria-hidden="true" />
       {sources.map((source, idx) => (
-        <a
+        <TruncatedText
+          as="a"
           key={`${source.url}-${idx}`}
+          text={source.title}
           href={source.url}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={source.url}
-          className="max-w-[14rem] truncate rounded-full bg-accent/30 px-2 py-0.5 text-meta text-muted-foreground/70 hover:bg-accent/50 hover:text-foreground/80 transition-colors"
-        >
-          {source.title}
-        </a>
+          className="max-w-[14rem] rounded-full bg-accent/30 px-2 py-0.5 text-meta text-muted-foreground/70 hover:bg-accent/50 hover:text-foreground/80 transition-colors"
+        />
       ))}
     </div>
   );
@@ -439,9 +440,7 @@ function AnswerHeader({
           </Tooltip>
         )}
         {(timing || response?.scope_label) && (
-          <span className="min-w-0 truncate text-meta tabular-nums text-muted-foreground/45">
-            {[response?.scope_label, timing].filter(Boolean).join(" · ")}
-          </span>
+          <TruncatedText text={[response?.scope_label, timing].filter(Boolean).join(" · ")} className="min-w-0 text-meta tabular-nums text-muted-foreground/45" />
         )}
       </div>
       <div className="flex shrink-0 items-center gap-1">

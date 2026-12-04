@@ -5,6 +5,7 @@ import { actionNameForMode } from "../lib/actionNames";
 import { useAIActionsStore } from "../stores/aiActionsStore";
 import { formatDuration, linesLabel } from "./responseFormat";
 import { useT } from "../i18n";
+import { TruncatedText } from "../ui/TruncatedText";
 
 const PHASE_KEYS: Record<Exclude<StreamPhase, "idle">, string> = {
   sending: "responseProgress.phase.sending",
@@ -67,9 +68,7 @@ export function ResponseProgress() {
           className={`h-1.5 w-1.5 shrink-0 rounded-full bg-primary ${phase === "writing" ? "opacity-80" : "progress-breathe"}`}
         />
         <span className="text-meta font-semibold text-primary">{label}</span>
-        <span key={phaseText} className="progress-phase-enter min-w-0 truncate text-xs text-foreground/65">
-          {phaseText}
-        </span>
+        <TruncatedText text={phaseText} className="progress-phase-enter min-w-0 text-xs text-foreground/65" key={phaseText} />
         <span className="ml-auto shrink-0 font-mono text-meta tabular-nums text-muted-foreground/55" aria-hidden="true">
           {formatDuration(elapsed)}
         </span>

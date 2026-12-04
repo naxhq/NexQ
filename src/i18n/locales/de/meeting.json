@@ -230,7 +230,8 @@
     "dialogTitle": "Diesen Rückblick löschen?",
     "dialogBody": "Für dieses Meeting wird er nicht erneut geschrieben. Ihr Transkript bleibt unberührt.",
     "dialogConfirm": "Rückblick löschen",
-    "deleteFailed": "Der Rückblick konnte nicht gelöscht werden: {{error}}"
+    "deleteFailed": "Der Rückblick konnte nicht gelöscht werden: {{error}}",
+    "note": "Ein kurzer Rückblick, den NexQ im Hintergrund geschrieben hat, damit Chats dieses Meeting nutzen können. Er ist schreibgeschützt. Schreiben Sie eine vollständige Zusammenfassung, wenn Sie eine möchten."
   },
   "translations": {
     "title": "Übersetzungen",

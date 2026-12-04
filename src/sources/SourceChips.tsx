@@ -5,6 +5,7 @@ import { openSourceFile } from "../lib/ipc";
 import { showToast } from "../stores/toastStore";
 import i18n, { useT } from "../i18n";
 import { Tooltip } from "../ui";
+import { TruncatedText } from "../ui/TruncatedText";
 
 export { dedupeChips } from "../lib/sourceChips";
 
@@ -40,7 +41,7 @@ export function SourceChips({ chips }: { chips: SourceChip[] }) {
               className={`${CHIP} cursor-pointer bg-highlight/15 text-highlight hover:bg-highlight/25`}
             >
               <BookOpen className="h-3 w-3 shrink-0" aria-hidden="true" />
-              <span className="truncate">{chip.label}</span>
+              <TruncatedText text={chip.label} />
             </button>
           </Tooltip>
           </Fragment>
@@ -54,7 +55,7 @@ export function SourceChips({ chips }: { chips: SourceChip[] }) {
             ) : (
               <Wrench className="h-3 w-3 shrink-0" aria-hidden="true" />
             )}
-            <span className="truncate">{chip.label}</span>
+            <TruncatedText text={chip.label} />
           </span>
         ),
       )}

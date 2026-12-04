@@ -3,6 +3,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { cn } from "../lib/utils";
 import { useT } from "../i18n";
 import { Portal, anchorOf, placeBox, useDismiss, useMeasured, type Anchor } from "./portal";
+import { TruncatedText } from "./TruncatedText";
 
 export interface SelectOption {
   value: string;
@@ -187,7 +188,7 @@ export function Select({
       >
         <span className="flex min-w-0 items-center gap-2">
           {selected?.icon}
-          <span className={cn("truncate", !selected && "text-muted-foreground")}>{selected?.label ?? placeholder ?? t("select.choose")}</span>
+          <TruncatedText text={selected?.label ?? placeholder ?? t("select.choose")} className={cn("", !selected &&"text-muted-foreground")} />
         </span>
         <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
       </button>
@@ -254,7 +255,7 @@ export function Select({
                   </span>
                   {o.icon && <span className="mt-0.5 flex shrink-0 items-center">{o.icon}</span>}
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate">{o.label}</span>
+                    <TruncatedText text={o.label} className="block" />
                     {o.description && <span className="ui-meta block text-muted-foreground">{o.description}</span>}
                   </span>
                 </div>

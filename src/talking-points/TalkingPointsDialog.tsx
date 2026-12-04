@@ -12,6 +12,7 @@ import { TalkingPointsEditor } from "./TalkingPointsEditor";
 import { SaveBadge } from "./NoteEditorPane";
 import { useT } from "../i18n";
 import { workspaceDisplayName } from "../lib/displayNames";
+import { TruncatedText } from "../ui/TruncatedText";
 
 export interface TalkingPointsDialogProps {
   workspaceId: string;
@@ -61,7 +62,7 @@ export function TalkingPointsDialog({ workspaceId, open, onClose, initialId = nu
             <div className="flex min-w-0 items-center gap-1.5">
               {workspaceName && (
                 <>
-                  <span className="ui-body max-w-[9rem] truncate text-muted-foreground sm:max-w-[18rem]">{workspaceName}</span>
+                  <TruncatedText text={workspaceName} className="ui-body max-w-[9rem] text-muted-foreground sm:max-w-[18rem]" />
                   <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
                 </>
               )}

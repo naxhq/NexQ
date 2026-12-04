@@ -9,14 +9,29 @@
     "live": "实时",
     "kept": "已保留。{{text}}",
     "summary": "摘要",
-    "recap": "回顾",
+    "recap": "AI 回顾",
     "deleteQuestion": "删除？",
     "confirmDelete": "确认删除",
     "cancelDelete": "取消删除",
     "rename": "重命名",
     "deleteMeeting": "删除会议",
     "removeFavorite": "从收藏中移除",
-    "addFavorite": "添加到收藏"
+    "addFavorite": "添加到收藏",
+    "open": "打开会议",
+    "private": "私密",
+    "keepOutOfAi": "不让 AI 使用",
+    "allowAi": "允许 AI 使用",
+    "menuLabel": "{{title}} 的操作",
+    "help": {
+      "when": "会议开始的时间。",
+      "duration": "会议持续的时间。",
+      "people": "发言的人数：{{count}}。",
+      "live": "这场会议正在录制。选择它即可回到会议。",
+      "summary": "这场会议已有摘要。打开会议即可阅读、复制或导出。",
+      "recap": "NexQ 写的一段简短回顾，让聊天可以用到这场会议。打开会议即可阅读，或撰写完整摘要。",
+      "inPerson": "在同一房间用一个麦克风录制，不是这台电脑上的通话。",
+      "private": "已设为不让 AI 使用。工作区聊天和回顾不会用到这场会议。右键点击可重新允许。"
+    }
   },
   "import": {
     "form": {

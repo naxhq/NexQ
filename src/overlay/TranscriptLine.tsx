@@ -4,7 +4,7 @@
 // SP2 Task 7: Hover bookmark icon, right-click context menu, bookmarked line indicator.
 
 import { Tooltip } from "../ui/Tooltip";
-import { TruncateTip } from "../ui/TruncateTip";
+import { TruncatedText } from "../ui/TruncatedText";
 import { useT } from "../i18n";
 import { ActionTip } from "./ActionTip";
 import { readableOn, readingTextColor, useIsLight } from "../lib/themeText";
@@ -368,7 +368,7 @@ export function TranscriptLine({ segment, searchQuery, selection }: TranscriptLi
           style={{ color: tagColor }}
         />
       ) : (
-        <TruncateTip
+        <TruncatedText
           text={speakerLabel}
           className={`mt-[3px] max-w-[45%] shrink-0 text-[0.6875rem] font-semibold tracking-tight ${canRename ? "cursor-pointer hover:underline" : ""} ${isPending ? "animate-pulse" : ""}`}
           style={{ color: tagColor }}

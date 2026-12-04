@@ -4,6 +4,7 @@
 import type { MeetingBookmark } from "../lib/types";
 import { Bookmark } from "lucide-react";
 import { formatDuration } from "../lib/utils";
+import { TruncatedText } from "../ui/TruncatedText";
 
 interface BookmarkMarkerProps {
   bookmark: MeetingBookmark;
@@ -17,7 +18,7 @@ export function BookmarkMarker({ bookmark }: BookmarkMarkerProps) {
       <Bookmark className="h-3 w-3 shrink-0 text-yellow-400/80 fill-current" />
       <span className="text-meta tabular-nums text-yellow-400/70 shrink-0">{timeLabel}</span>
       {bookmark.note && (
-        <span className="text-xs text-muted-foreground/70 truncate">{bookmark.note}</span>
+        <TruncatedText text={bookmark.note} className="text-xs text-muted-foreground/70" />
       )}
     </div>
   );

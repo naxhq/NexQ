@@ -16,6 +16,8 @@ interface RecentMeetingsProps {
   empty?: React.ReactNode;
   /** Search everywhere: name the workspace each meeting is filed in. */
   workspaces?: WorkspaceSummary[];
+  /** Keep a meeting out of AI, or allow it again (the context menu offers it when this is given). */
+  onSetPrivate?: (meetingId: string, value: boolean) => void | Promise<void>;
 }
 
 /** Meetings grouped by when they happened: Today, Yesterday, This week, Earlier. */
@@ -29,6 +31,7 @@ export function RecentMeetings({
   activeMeetingId,
   empty,
   workspaces,
+  onSetPrivate,
 }: RecentMeetingsProps) {
   const t = useT("launcher");
   if (meetings.length === 0) {
@@ -45,11 +48,18 @@ export function RecentMeetings({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {groupMeetingsByDate(meetings).map((group) => (
         <section key={group.label} aria-label={group.label}>
-          <h3 className="ui-meta mb-1 px-2 font-medium text-muted-foreground">{group.label}</h3>
-          <div className="space-y-0.5">
+          {/* A section label: small caps, the count, and a rule that runs on. Stays in view while its meetings scroll. */}
+          <h3 className="ui-meta sticky top-0 z-[1] -mx-1 mb-1 flex items-center gap-2 bg-background/95 px-3 py-1 font-semibold uppercase tracking-wider text-muted-foreground backdrop-blur-sm">
+            <span>{group.label}</span>
+            <span className="font-medium tabular-nums text-muted-foreground/80" aria-hidden="true">
+              {group.meetings.length}
+            </span>
+            <span className="h-px flex-1 bg-border" aria-hidden="true" />
+          </h3>
+          <div className="space-y-1">
             {group.meetings.map((meeting) => (
               <MeetingCard
                 key={meeting.id}
@@ -61,6 +71,7 @@ export function RecentMeetings({
                 onToggleFavorite={onToggleFavorite}
                 isLive={meeting.id === activeMeetingId}
                 canMove={!!workspaces && workspaces.length > 1}
+                onSetPrivate={onSetPrivate}
                 workspace={workspaces ? (isUnfiledHome(meeting.workspace_id) ? NOT_FILED : workspaces.find((w) => w.id === (meeting.workspace_id ?? "general"))) : undefined}
               />
             ))}

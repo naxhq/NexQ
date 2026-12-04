@@ -1,3 +1,4 @@
+import { TruncatedText } from "../ui/TruncatedText";
 // Labelled horizontal bars, for a few numbers that are compared (turn lengths, meeting lengths,
 // kinds of meeting). The list carries every figure as text, so the bars add shape and nothing is lost
 // without them.
@@ -25,7 +26,7 @@ export function Bars({ rows, label }: { rows: BarRow[]; label: string }) {
                 {r.marker === "circle" ? <circle cx={4} cy={4} r={4} fill={r.color} /> : <rect width={8} height={8} fill={r.color} />}
               </svg>
             )}
-            <span className="truncate">{r.label}</span>
+            <TruncatedText text={r.label} />
           </span>
           <svg width="100%" height={8} viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true" className="block overflow-hidden rounded-full">
             <rect width={100} height={8} fill="hsl(var(--muted))" />

@@ -5,7 +5,7 @@ import source from "./SettingsOverlay.tsx?raw";
 // these read the markup the component is built from.
 describe("SettingsOverlay layout", () => {
   it("keeps every nav label on one line and cut with an ellipsis, with the full text in its hover tip", () => {
-    const labels = source.match(/<span className="min-w-0 truncate">\{tabLabel\(tab\.id\)\}<\/span>/g) ?? [];
+    const labels = source.match(/<TruncatedText text=\{tabLabel\(tab\.id\)\} className="min-w-0" \/>/g) ?? [];
     expect(labels.length).toBeGreaterThanOrEqual(1);
     // The row is a hover tip carrying the full label and its intro.
     expect(source).toContain("<strong className=\"block\">{tabLabel(tab.id)}</strong>{t(`nav.intros.${tab.id}`)}");

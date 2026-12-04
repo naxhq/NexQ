@@ -75,6 +75,7 @@ import { formatDuration } from "../lib/utils";
 import { MeetingWorkspaceChip } from "../workspace/MeetingWorkspaceChip";
 import { useT } from "../i18n";
 import { ActionTip } from "./ActionTip";
+import { TruncatedText } from "../ui/TruncatedText";
 
 /** Panels the header buttons and keys open on the fly; Escape closes the last of them. */
 /** Below this header width the view toggles collapse into one menu. */
@@ -438,9 +439,7 @@ export function OverlayView() {
       >
         <div className="flex min-w-0 items-center gap-2.5" data-tauri-drag-region>
           <GripHorizontal className="h-3 w-3 text-muted-foreground/40" />
-          <span className="text-xs font-semibold text-foreground/90 truncate max-w-[160px]">
-            {meetingTitle}
-          </span>
+          <TruncatedText text={meetingTitle} className="text-xs font-semibold text-foreground/90 max-w-[160px]" />
           {recordingEnabled && (
             <div className="flex items-center gap-1.5 rounded-full bg-destructive/20 px-2.5 py-0.5 ring-1 ring-destructive/10" role="status" aria-label={t("header.recording")}>
               <span className="relative flex h-2.5 w-2.5" aria-hidden="true">

@@ -6,6 +6,7 @@ import { feedStatusLine, MAX_CALENDARS } from "../lib/calendar";
 import type { CalendarStatus } from "../lib/types";
 import { useT } from "../i18n";
 import { Button, HelpTip, SettingRow } from "../ui";
+import { TruncatedText } from "../ui/TruncatedText";
 
 const INPUT =
   "w-full rounded-lg border border-border/50 bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/50 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/20 disabled:opacity-60";
@@ -96,7 +97,7 @@ export function CalendarSettings() {
           {feeds.map((feed) => (
             <li key={feed.slot} data-help-row="" className="flex items-center justify-between gap-3 px-3 py-2">
               <div className="min-w-0">
-                <p className="truncate text-sm text-foreground">{feed.masked}</p>
+                <TruncatedText as="p" text={feed.masked} className="text-sm text-foreground" />
                 <p className={`text-meta ${feed.error ? "text-warning" : "text-muted-foreground"}`}>{feedStatusLine(feed)}</p>
               </div>
               <div className="flex shrink-0 items-center gap-0.5">

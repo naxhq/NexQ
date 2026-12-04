@@ -9,14 +9,29 @@
     "live": "En direct",
     "kept": "Conservée. {{text}}",
     "summary": "Résumé",
-    "recap": "Récapitulatif",
+    "recap": "Récapitulatif IA",
     "deleteQuestion": "Supprimer ?",
     "confirmDelete": "Confirmer la suppression",
     "cancelDelete": "Annuler la suppression",
     "rename": "Renommer",
     "deleteMeeting": "Supprimer la réunion",
     "removeFavorite": "Retirer des favoris",
-    "addFavorite": "Ajouter aux favoris"
+    "addFavorite": "Ajouter aux favoris",
+    "open": "Ouvrir la réunion",
+    "private": "Privée",
+    "keepOutOfAi": "Garder hors de l'IA",
+    "allowAi": "Autoriser l'IA",
+    "menuLabel": "Actions pour {{title}}",
+    "help": {
+      "when": "Quand la réunion a commencé.",
+      "duration": "La durée de la réunion.",
+      "people": "Personnes qui ont pris la parole : {{count}}.",
+      "live": "Cette réunion est en cours d'enregistrement. Sélectionnez-la pour y revenir.",
+      "summary": "Cette réunion a un résumé. Ouvrez-la pour le lire, le copier ou l'exporter.",
+      "recap": "Un court récapitulatif que NexQ a rédigé pour que les conversations puissent utiliser cette réunion. Ouvrez la réunion pour le lire ou rédiger un résumé complet.",
+      "inPerson": "Enregistrée dans une pièce avec un seul micro, et non un appel sur cet ordinateur.",
+      "private": "Gardée hors de l'IA. Les conversations de l'espace de travail et les récapitulatifs n'utilisent pas cette réunion. Faites un clic droit pour autoriser de nouveau l'IA."
+    }
   },
   "import": {
     "form": {

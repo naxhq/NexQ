@@ -26,7 +26,7 @@ const isTyping = (el: EventTarget | null) =>
 
 /**
  * One tab stop for a whole list. Tab lands on the active row; Up, Down, Home and End move between rows; Right
- * and Left (or the Menu key, or Shift+F10) go into the row's own actions and back; Escape returns to the row.
+ * and Left (or the Menu key, or Shift+F10, unless the row has a context menu) go into the row's own actions and back; Escape returns to the row.
  * Every control keeps its name and its mouse behaviour: only the tab order and the arrow keys change.
  */
 export function useRovingRows(root: HTMLElement | null): void {
@@ -78,7 +78,9 @@ export function useRovingRows(root: HTMLElement | null): void {
       const inner = innerOf(row);
       const onPrimary = target === primary;
       const innerAt = inner.indexOf(target);
-      const into = e.key === "ArrowRight" || e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey);
+      // A row with a context menu of its own (a meeting) keeps the Menu key and Shift+F10 for that menu.
+      const own = row.hasAttribute("data-context-menu");
+      const into = e.key === "ArrowRight" || (!own && (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)));
 
       if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Home" || e.key === "End") {
         e.preventDefault();

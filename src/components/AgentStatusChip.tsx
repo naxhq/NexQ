@@ -36,6 +36,7 @@ import type {
   CliAgentKind,
   SessionUsage,
 } from "../lib/types";
+import { TruncatedText } from "../ui/TruncatedText";
 
 export type AgentChipState = "idle" | "starting" | "ready" | "busy" | "error" | "limited" | "attention";
 
@@ -198,7 +199,7 @@ function HoverCard({
         <span className="text-xs font-semibold text-foreground">
           {apiBilled ? t("agentChip.cardTitleApi", { name: agent.name }) : t("agentChip.cardTitleSubscription", { name: agent.name })}
         </span>
-        {login && <span className="truncate text-muted-foreground">{login}</span>}
+        {login && <TruncatedText text={login} className="text-muted-foreground" />}
       </div>
       {apiBilled && <p className="mt-1 text-warning">{apiBilledNoteFor(agent.name)}</p>}
 
@@ -330,9 +331,7 @@ export function AgentStatusChip({
         <span className="flex min-w-0 items-center gap-1">
           {!compact && <span className="text-xs font-medium text-foreground/90">{agent.name}</span>}
           {label && (
-            <span className={`truncate ${compact ? "text-xs font-medium text-foreground/90" : "text-meta text-foreground/60"}`}>
-              {label}
-            </span>
+            <TruncatedText text={label} className={`${compact ?"text-xs font-medium text-foreground/90" :"text-meta text-foreground/60"}`} />
           )}
         </span>
         {onClick && (

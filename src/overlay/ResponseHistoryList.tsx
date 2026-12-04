@@ -6,6 +6,7 @@ import { useAIActionsStore } from "../stores/aiActionsStore";
 import { formatAnswerTime, formatDuration, previewLine } from "./responseFormat";
 import { useT } from "../i18n";
 import { Tooltip } from "../ui";
+import { TruncatedText } from "../ui/TruncatedText";
 
 /**
  * Every answer of the meeting, newest first, sliding in over the response
@@ -114,7 +115,7 @@ export function ResponseHistoryList({
                     {timing ? ` · ${formatDuration(timing)}` : ""}
                   </span>
                 </span>
-                <span className="mt-0.5 block truncate text-xs text-muted-foreground/70">{previewLine(r.content)}</span>
+                <TruncatedText text={previewLine(r.content)} className="mt-0.5 block text-xs text-muted-foreground/70" />
               </button>
             </li>
           );

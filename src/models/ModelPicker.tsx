@@ -4,6 +4,7 @@ import { Portal, anchorOf, placeBox, useDismiss, useMeasured, type Anchor } from
 import { cn } from "../lib/utils";
 import { useT } from "../i18n";
 import { CAPABILITY_TEXT, GROUP_NAMES, toolsOffText, choiceKey, toolsOffInChat, useModelCatalog, type ModelChoice, type ProviderSection } from "./catalog";
+import { TruncatedText } from "../ui/TruncatedText";
 
 export interface ModelPickerProps {
   /** What is chosen now (null = nothing yet). */
@@ -250,7 +251,7 @@ function Section({
                 i === active ? "bg-accent text-foreground" : "text-foreground/85",
               )}
             >
-              <span className="min-w-0 flex-1 truncate">{m.label}</span>
+              <TruncatedText text={m.label} className="min-w-0 flex-1" />
               {selected && <Check className="h-3.5 w-3.5 shrink-0 text-foreground" aria-hidden="true" />}
             </div>
           );

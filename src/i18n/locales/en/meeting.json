@@ -230,7 +230,8 @@
     "dialogTitle": "Delete this recap?",
     "dialogBody": "It isn't written again for this meeting. Your transcript is not touched.",
     "dialogConfirm": "Delete recap",
-    "deleteFailed": "Couldn't delete the recap: {{error}}"
+    "deleteFailed": "Couldn't delete the recap: {{error}}",
+    "note": "A short recap NexQ wrote in the background so chats can use this meeting. It is read-only. Write a full summary if you want one."
   },
   "translations": {
     "title": "Translations",

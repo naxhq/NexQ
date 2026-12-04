@@ -227,7 +227,8 @@
     "dialogTitle": "删除此回顾？",
     "dialogBody": "这场会议不会再次生成回顾。你的转录文本不受影响。",
     "dialogConfirm": "删除回顾",
-    "deleteFailed": "无法删除回顾：{{error}}"
+    "deleteFailed": "无法删除回顾：{{error}}",
+    "note": "NexQ 在后台写的一段简短回顾，让聊天可以用到这场会议。它是只读的。如果需要，可以再撰写完整摘要。"
   },
   "translations": {
     "title": "翻译",

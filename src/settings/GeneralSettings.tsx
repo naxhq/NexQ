@@ -11,6 +11,7 @@ import { SettingsSection } from "./SettingsSection";
 import { resetWindowPositions } from "../lib/windowReset";
 import { LANGUAGES, useT } from "../i18n";
 import { Button, Segmented, Select, SettingRow, Switch } from "../ui";
+import { TruncatedText } from "../ui/TruncatedText";
 
 /** General > Language: English by default, the others are previews you opt into. Switching needs no restart. */
 export function LanguageSetting() {
@@ -168,7 +169,7 @@ export function GeneralSettings() {
             >
               <div className="flex items-center gap-2">
                 <div className="min-w-0 flex-1 rounded-lg border border-border/50 bg-secondary/30 px-3.5 py-2">
-                  <p className="truncate text-xs text-muted-foreground">{autoExport.folder || t("general.export.folder.none")}</p>
+                  <TruncatedText as="p" text={autoExport.folder || t("general.export.folder.none")} className="text-xs text-muted-foreground" />
                 </div>
                 <Button size="md" onClick={handlePickExportFolder}>
                   <FolderOpen className="h-3.5 w-3.5" aria-hidden />
@@ -250,7 +251,7 @@ export function GeneralSettings() {
         >
           <div className="flex items-center gap-2">
             <div className="min-w-0 flex-1 rounded-lg border border-border/50 bg-secondary/30 px-3.5 py-2">
-              <p className="truncate text-xs text-muted-foreground">{dataDirectory || t("general.dataDir.default")}</p>
+              <TruncatedText as="p" text={dataDirectory || t("general.dataDir.default")} className="text-xs text-muted-foreground" />
             </div>
             <Button onClick={handleChangeDataDir}>
               <FolderOpen className="h-3.5 w-3.5" aria-hidden />

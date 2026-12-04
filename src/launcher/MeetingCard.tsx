@@ -6,11 +6,12 @@ import { scenarioDisplayName, useScenarioStore } from "../stores/scenarioStore";
 import { MoveMeetingMenu } from "../workspace/MoveMeetingMenu";
 import { workspaceDisplayName } from "../lib/displayNames";
 import { VoiceprintMark } from "../voiceprint";
-import { Trash2, Pencil, Check, X, Star, Pin } from "lucide-react";
+import { Trash2, Pencil, Check, X, Star, Pin, Clock, Timer, Users, Sparkles, FileText, Lock, Radio, MapPin } from "lucide-react";
 import { keepTooltip } from "../lib/retentionConfig";
-import { Tooltip } from "../ui";
+import { Tooltip, openContextMenu, pointOf, editableOf, type MenuItemSpec } from "../ui";
 import { useT } from "../i18n";
 import { KeyActionTip } from "./KeyActionTip";
+import { TruncatedText } from "../ui/TruncatedText";
 
 interface MeetingCardProps {
   meeting: MeetingSummary;
@@ -25,6 +26,44 @@ interface MeetingCardProps {
   workspace?: Pick<WorkspaceSummary, "id" | "name" | "color">;
   /** Offer "Move to workspace" (needs the workspaces list; off in tests that render one card alone). */
   canMove?: boolean;
+  /** The meeting open in the pane beside the list. */
+  selected?: boolean;
+  /** Keep this meeting out of AI, or allow it again. Without it the menu has no such item. */
+  onSetPrivate?: (meetingId: string, value: boolean) => void | Promise<void>;
+}
+
+type Tone = "primary" | "violet" | "success" | "warning" | "info" | "muted";
+
+/** The colours of a status pill, all from the theme: the fill is the same hue at 15%, the text its readable token. */
+const TONES: Record<Tone, string> = {
+  primary: "bg-primary/15 text-primary",
+  violet: "bg-[hsl(var(--hue-violet)/0.16)] text-violet-300",
+  success: "bg-success/15 text-success",
+  warning: "bg-warning/15 text-warning",
+  info: "bg-info/15 text-info",
+  muted: "bg-muted text-muted-foreground",
+};
+
+/** The left edge of a row, in the colour of what the meeting has: quiet at rest, stronger on hover. */
+const ACCENTS: Record<Tone, string> = {
+  primary: "before:bg-primary/50 hover:before:bg-primary",
+  violet: "before:bg-[hsl(var(--hue-violet)/0.5)] hover:before:bg-[hsl(var(--hue-violet))]",
+  success: "before:bg-success hover:before:bg-success",
+  warning: "before:bg-warning/50 hover:before:bg-warning",
+  info: "before:bg-info/50 hover:before:bg-info",
+  muted: "before:bg-border hover:before:bg-muted-foreground/60",
+};
+
+/** One status pill: an icon and a word, with what it means on hover. */
+function Pill({ tone, icon: Icon, label, help, pulse }: { tone: Tone; icon: typeof Sparkles; label: string; help: string; pulse?: boolean }) {
+  return (
+    <Tooltip content={help}>
+      <span className={cn("ui-meta inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px font-medium", TONES[tone])}>
+        <Icon className={cn("h-3 w-3", pulse && "animate-pulse motion-reduce:animate-none")} aria-hidden="true" />
+        {label}
+      </span>
+    </Tooltip>
+  );
 }
 
 const iconAction =
@@ -44,6 +83,8 @@ export function MeetingCard({
   isLive = false,
   workspace,
   canMove = false,
+  selected = false,
+  onSetPrivate,
 }: MeetingCardProps) {
   const t = useT("launcher");
   const scenario = useScenarioStore((s) =>
@@ -137,25 +178,80 @@ export function MeetingCard({
     [isEditing, onSelect, meeting.id]
   );
 
-  // One quiet line: when, how long, and only what is not the usual (online, team meeting).
-  const facts = [
-    formatMeetingWhen(meeting.start_time),
-    durationDisplay,
-    meeting.audio_mode === "in_person" ? t("card.inPerson") : null,
-    !defaultScenario ? scenario : null,
+  const isPrivate = !!meeting.ai_private;
+  const inPerson = meeting.audio_mode === "in_person";
+  const people = meeting.speaker_count ?? 0;
+  const when = formatMeetingWhen(meeting.start_time);
+  const scenarioLabel = !defaultScenario ? scenario : null;
+
+  // Which status the row's left edge shows: the most telling one.
+  const tone: Tone = isLive ? "success" : isPrivate ? "warning" : meeting.has_summary ? "primary" : meeting.has_recap ? "violet" : "muted";
+
+  const statusWords = [
+    isLive ? t("card.live") : null,
+    meeting.has_summary ? t("card.summary") : null,
+    !meeting.has_summary && meeting.has_recap ? t("card.recap") : null,
+    inPerson ? t("card.inPerson") : null,
+    isPrivate ? t("card.private") : null,
   ].filter((f): f is string => !!f);
+
+  const handleStartEditFromMenu = () => {
+    setEditTitle(meeting.title);
+    editSessionRef.current = true;
+    setIsEditing(true);
+  };
+
+  const openMenu = (e: React.MouseEvent) => {
+    // A field inside the row (the rename box) has the text menu.
+    if (editableOf(e.target)) return;
+    e.preventDefault();
+    const items: MenuItemSpec[] = [
+      { id: "open", label: t("card.open"), onSelect: () => onSelect(meeting.id) },
+      { id: "rename", label: t("card.rename"), onSelect: handleStartEditFromMenu },
+      {
+        id: "favorite",
+        label: isFavorite ? t("card.removeFavorite") : t("card.addFavorite"),
+        disabled: !onToggleFavorite,
+        onSelect: () => onToggleFavorite?.(meeting.id),
+      },
+      ...(onSetPrivate
+        ? [
+            {
+              id: "private",
+              label: isPrivate ? t("card.allowAi") : t("card.keepOutOfAi"),
+              onSelect: () => void onSetPrivate(meeting.id, !isPrivate),
+            } satisfies MenuItemSpec,
+          ]
+        : []),
+      { id: "delete", label: t("card.deleteMeeting"), danger: true, separatorBefore: true, onSelect: () => setShowDeleteConfirm(true) },
+    ];
+    openContextMenu({
+      ...pointOf(e),
+      label: t("card.menuLabel", { title: meeting.title }),
+      items,
+      returnTo: e.currentTarget as HTMLElement,
+    });
+  };
 
   return (
     <div
       onClick={() => !isEditing && onSelect(meeting.id)}
       onKeyDown={handleCardKeyDown}
+      onContextMenu={openMenu}
       role="button"
       data-rove-row
+      data-context-menu
       tabIndex={0}
-      aria-label={t("card.label", { title: meeting.title, when: formatRelativeTime(meeting.start_time) })}
+      aria-current={selected ? "true" : undefined}
+      aria-label={
+        t("card.label", { title: meeting.title, when: formatRelativeTime(meeting.start_time) }) + (statusWords.length > 0 ? `. ${statusWords.join(", ")}` : "")
+      }
       className={cn(
-        "group relative cursor-pointer rounded-lg px-2 py-1.5 outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring/60",
-        isLive && "bg-success/10 hover:bg-success/15",
+        "group relative cursor-pointer rounded-lg py-2 pl-3.5 pr-2 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/60",
+        "before:absolute before:bottom-2 before:left-1 before:top-2 before:w-[3px] before:rounded-full before:transition-colors before:content-['']",
+        ACCENTS[tone],
+        selected ? "bg-accent" : "hover:bg-accent/60",
+        isLive && !selected && "bg-success/10 hover:bg-success/15",
       )}
     >
       {isEditing ? (
@@ -209,11 +305,34 @@ export function MeetingCard({
           </Tooltip>
         </div>
       ) : (
-        <h3 className={cn("ui-body truncate font-medium text-foreground", isFavorite && "pr-6")}>{meeting.title}</h3>
+        <TruncatedText as="h3" text={meeting.title} className={cn("ui-body font-medium text-foreground", isFavorite &&"pr-6")} />
       )}
 
-      <p className="ui-meta mt-0.5 flex flex-wrap items-center gap-x-2 text-muted-foreground">
-        {isLive && <span className="font-semibold text-success">{t("card.live")}</span>}
+      <p className="ui-meta mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-muted-foreground">
+        {when && (
+          <Tooltip content={t("card.help.when")}>
+            <span className="inline-flex items-center gap-1 tabular-nums">
+              <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+              {when}
+            </span>
+          </Tooltip>
+        )}
+        {durationDisplay && !isLive && (
+          <Tooltip content={t("card.help.duration")}>
+            <span className="inline-flex items-center gap-1 tabular-nums">
+              <Timer className="h-3 w-3 shrink-0" aria-hidden="true" />
+              {durationDisplay}
+            </span>
+          </Tooltip>
+        )}
+        {people > 1 && (
+          <Tooltip content={t("card.help.people", { count: people })}>
+            <span className="inline-flex items-center gap-1 tabular-nums">
+              <Users className="h-3 w-3 shrink-0" aria-hidden="true" />
+              {people}
+            </span>
+          </Tooltip>
+        )}
         {meeting.keep_forever && (
           <Tooltip content={keepTooltip()}>
             <span
@@ -226,18 +345,21 @@ export function MeetingCard({
             </span>
           </Tooltip>
         )}
-        {meeting.has_summary && <span className="font-medium text-foreground/80">{t("card.summary")}</span>}
-        {!meeting.has_summary && meeting.has_recap && <span className="font-medium text-foreground/80">{t("card.recap")}</span>}
-        {facts.map((f, i) => (
-          <span key={i} className="tabular-nums">
-            {f}
-          </span>
-        ))}
+        {scenarioLabel && <TruncatedText text={scenarioLabel} className="min-w-0 max-w-[9rem]" />}
       </p>
+      {(isLive || meeting.has_summary || meeting.has_recap || inPerson || isPrivate) && (
+        <p className="mt-1.5 flex flex-wrap items-center gap-1">
+          {isLive && <Pill tone="success" icon={Radio} label={t("card.live")} help={t("card.help.live")} pulse />}
+          {meeting.has_summary && <Pill tone="primary" icon={FileText} label={t("card.summary")} help={t("card.help.summary")} />}
+          {!meeting.has_summary && meeting.has_recap && <Pill tone="violet" icon={Sparkles} label={t("card.recap")} help={t("card.help.recap")} />}
+          {inPerson && <Pill tone="info" icon={MapPin} label={t("card.inPerson")} help={t("card.help.inPerson")} />}
+          {isPrivate && <Pill tone="warning" icon={Lock} label={t("card.private")} help={t("card.help.private")} />}
+        </p>
+      )}
       {workspace && (
         <p className="ui-meta mt-0.5 flex items-center gap-1.5 text-muted-foreground">
           <VoiceprintMark id={workspace.id} hue={workspace.color} size={11} />
-          <span className="truncate">{workspaceDisplayName(workspace, t)}</span>
+          <TruncatedText text={workspaceDisplayName(workspace, t)} />
         </p>
       )}
 

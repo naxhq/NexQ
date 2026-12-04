@@ -5,6 +5,7 @@ import { Button } from "../../ui";
 import { cn } from "../../lib/utils";
 import type { PrompterState } from "./prompterTypes";
 import { useT } from "../../i18n";
+import { TruncatedText } from "../../ui/TruncatedText";
 
 const CHIP = "bg-popover/95 text-popover-foreground shadow-md backdrop-blur-sm";
 
@@ -23,7 +24,7 @@ export function ReaderOffers({ p, readingMode }: { p: PrompterState; readingMode
 
   const goTo = sg && (
     <Button key="goto" variant="ghost" tabIndex={-1} onClick={p.goToSuggestion} data-offer="goto" className={cn("tp-offer max-w-full", CHIP)}>
-      <span className="truncate">{t("offers.goTo", { text: sg.text })}</span>
+      <TruncatedText text={t("offers.goTo", { text: sg.text })} />
     </Button>
   );
   const back = p.canGoBack && (

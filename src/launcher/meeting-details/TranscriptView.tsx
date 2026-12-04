@@ -23,6 +23,7 @@ import { remoteSpeakerDisplayName, speakerDisplayName, speakerSideDisplayLabel }
 import i18n, { useT } from "../../i18n";
 import { Tooltip } from "../../ui";
 import { ActionTip } from "./ActionTip";
+import { TruncatedText } from "../../ui/TruncatedText";
 
 interface TranscriptViewProps {
   segments: TranscriptSegment[];
@@ -825,7 +826,7 @@ function TimelineScrubber({
               <span className="text-xs font-bold tabular-nums text-foreground">{hover.timestamp}</span>
               <span className="text-xs text-muted-foreground/60">{hover.speaker}</span>
             </div>
-            <p className="mt-0.5 text-xs text-muted-foreground/50 max-w-[250px] truncate">{hover.text}</p>
+            <TruncatedText as="p" text={hover.text} className="mt-0.5 text-xs text-muted-foreground/50 max-w-[250px]" />
           </div>
         </div>
       )}

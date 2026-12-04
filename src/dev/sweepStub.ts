@@ -29,8 +29,8 @@ function iso(msAgo: number): string {
 
 export const SWEEP_MEETINGS = [
   { id: "m1", title: "Quarterly planning with the platform and design teams", start_time: iso(2 * HOUR), end_time: iso(HOUR), duration_seconds: 3600, segment_count: 84, has_summary: true, audio_mode: "online", ai_scenario: "team_meeting", workspace_id: "general", speaker_count: 4, keep_forever: true },
-  { id: "m2", title: "Interview: senior backend engineer candidate", start_time: iso(26 * HOUR), end_time: iso(25 * HOUR), duration_seconds: 2700, segment_count: 61, has_summary: true, audio_mode: "online", ai_scenario: "interview", workspace_id: "w1", speaker_count: 2 },
-  { id: "m3", title: "Lecture: distributed systems consensus protocols", start_time: iso(50 * HOUR), end_time: iso(49 * HOUR), duration_seconds: 5400, segment_count: 140, has_summary: false, audio_mode: "in_person", ai_scenario: "lecture", workspace_id: "general", speaker_count: 1 },
+  { id: "m2", title: "Interview: senior backend engineer candidate", start_time: iso(26 * HOUR), end_time: iso(25 * HOUR), duration_seconds: 2700, segment_count: 61, has_summary: true, audio_mode: "online", ai_scenario: "interview", workspace_id: "w1", speaker_count: 2, ai_private: true },
+  { id: "m3", title: "Lecture: distributed systems consensus protocols", start_time: iso(50 * HOUR), end_time: iso(49 * HOUR), duration_seconds: 5400, segment_count: 140, has_summary: false, audio_mode: "in_person", ai_scenario: "lecture", workspace_id: "general", speaker_count: 1, has_recap: true },
   { id: "m4", title: "Untitled meeting", start_time: iso(120 * HOUR), end_time: iso(119 * HOUR), duration_seconds: 900, segment_count: 12, has_summary: false, workspace_id: "general" },
 ];
 
@@ -230,7 +230,7 @@ function handler(cmd: string, args: Json, state: { store: Record<string, unknown
     case "get_context_budget":
       return { depth: "balanced", budget: 24_000, window: 128_000 };
     case "list_workspace_meetings":
-      return state.ctx === "chat" || state.ctx === "chatfull" ? { meetings: ctxMeetings(), total: 14 } : { meetings: SWEEP_MEETINGS.slice(0, 2), total: 2 };
+      return state.ctx === "chat" || state.ctx === "chatfull" ? { meetings: ctxMeetings(), total: 14 } : { meetings: SWEEP_MEETINGS.slice(0, 3), total: 3 };
     case "count_unfiled_meetings":
       return 0;
     case "get_next_calendar_event":

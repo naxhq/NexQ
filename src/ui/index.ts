@@ -3,7 +3,7 @@
 export { Menu, type MenuItemSpec, type MenuProps, type MenuTriggerProps } from "./Menu";
 export { Select, Combobox, type SelectOption, type SelectProps } from "./Select";
 export { Tooltip, TooltipBubble, TOOLTIP_GRACE_MS, type TooltipProps } from "./Tooltip";
-export { TruncateTip, type TruncateTipProps } from "./TruncateTip";
+export { TruncatedText, type TruncatedTextProps } from "./TruncatedText";
 export { HelpTip, HELP_HOVER_DELAY_MS, type HelpContent, type HelpTipProps } from "./HelpTip";
 export { Term, type TermProps } from "./Term";
 export { SettingRow, type SettingRowProps, type SettingRowIds } from "./SettingRow";
@@ -16,6 +16,9 @@ export { InlineEdit, type InlineEditProps } from "./InlineEdit";
 export { ColorSwatches, type ColorSwatchesProps } from "./ColorSwatches";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export { Kbd } from "./Kbd";
+export { ContextMenuHost } from "./ContextMenu";
+export { openContextMenu, closeContextMenu, pointOf, type ContextMenuRequest } from "./contextMenuStore";
+export { editableOf } from "./appContextMenu";
 export { WORKSPACE_HUES, hueColor, hueName, isWorkspaceHue, type WorkspaceHue, type WorkspaceHueId } from "./hues";
 export { Portal, getPortalRoot, placeBox, anchorOf, type Placement } from "./portal";
 export { Popover, AnchoredBox, type PopoverProps } from "./Popover";

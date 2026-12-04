@@ -11,6 +11,7 @@ import { workspaceDisplayName } from "../lib/displayNames";
 import type { MeetingSummary, WorkspaceSummary } from "../lib/types";
 import { useWorkspaceActions } from "./WorkspaceActions";
 import { fieldClass, hintClass } from "./styles";
+import { TruncatedText } from "../ui/TruncatedText";
 
 export type WorkspaceSort = "manual" | "name" | "activity" | "meetings";
 
@@ -143,13 +144,7 @@ export function AllWorkspaces({ onOpenMeeting }: { onOpenMeeting: (workspaceId: 
                   <VoiceprintMark id={w.id} hue={w.color} size={30} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openWorkspace(w.id)}
-                        className="truncate rounded text-left ui-dialog-title text-foreground outline-none hover:underline hover:underline-offset-4 ui-focus ui-focus-sm"
-                      >
-                        {workspaceDisplayName(w, t)}
-                      </button>
+                      <TruncatedText as="button" text={workspaceDisplayName(w, t)} className="rounded text-left ui-dialog-title text-foreground outline-none hover:underline hover:underline-offset-4 ui-focus ui-focus-sm" type="button" onClick={() => openWorkspace(w.id)} />
                       {w.pinned && <Pin className="h-3 w-3 shrink-0 text-muted-foreground" aria-label={t("allWorkspaces.pinned")} />}
                       {w.is_default && <span className={hintClass}>{t("allWorkspaces.default")}</span>}
                       {w.keep_separate && <span className={hintClass}>{t("allWorkspaces.keptSeparate")}</span>}

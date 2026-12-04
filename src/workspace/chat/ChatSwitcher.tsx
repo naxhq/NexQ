@@ -9,6 +9,7 @@ import { useWorkspaceChatStore } from "../../stores/workspaceChatStore";
 import { cn } from "../../lib/utils";
 import { COLUMN } from "./column";
 import { PickerCaret } from "./ModelPicker";
+import { TruncatedText } from "../../ui/TruncatedText";
 
 /** Filter by title, newest first. */
 export function filterChats(chats: WorkspaceChat[], query: string): WorkspaceChat[] {
@@ -197,7 +198,7 @@ export function ChatSwitcher({
                       aria-current={chat?.id === c.id ? "true" : undefined}
                       className="min-w-0 flex-1 rounded-md px-2 py-1.5 text-left outline-none ui-focus ui-r-md"
                     >
-                      <span className={cn("ui-body block truncate text-foreground", chat?.id === c.id && "font-semibold")}>{c.title || t("switcher.newChat")}</span>
+                      <TruncatedText text={c.title || t("switcher.newChat")} className={cn("ui-body block text-foreground", chat?.id === c.id &&"font-semibold")} />
                       <span className="ui-meta block text-muted-foreground">
                         {busyIds.includes(c.id) ? t("switcher.writing") : format.relative(c.updated_at, now)}
                       </span>

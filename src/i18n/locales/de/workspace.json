@@ -366,7 +366,10 @@
     "deleteBody_other": "Dies löscht {{count}} Meetings und ihre Transkripte dauerhaft. Das lässt sich nicht rückgängig machen.",
     "deleting": "Wird gelöscht",
     "deleteConfirm_one": "{{count}} Meeting löschen",
-    "deleteConfirm_other": "{{count}} Meetings löschen"
+    "deleteConfirm_other": "{{count}} Meetings löschen",
+    "privateFailed": "Die KI-Nutzung dieses Meetings konnte nicht geändert werden: {{error}}",
+    "keptOutOfAi": "Dieses Meeting wird von der KI ferngehalten",
+    "allowedForAi": "Die KI kann dieses Meeting wieder nutzen"
   },
   "chip": {
     "noticeHome": "Antworten nutzen ab jetzt {{name}}. Was bereits gesagt wurde, bleibt in diesem Gespräch.",

@@ -73,5 +73,12 @@
   },
   "llm": {
     "custom": "Personnalisé"
+  },
+  "contextMenu": {
+    "label": "Menu",
+    "cut": "Couper",
+    "copy": "Copier",
+    "paste": "Coller",
+    "selectAll": "Tout sélectionner"
   }
 }

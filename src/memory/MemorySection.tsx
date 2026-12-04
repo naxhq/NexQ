@@ -17,6 +17,7 @@ import { useAutomaticModel } from "../models/useAutomaticModel";
 import { useMemoryModel } from "./useMemoryModel";
 import { messageOf } from "../lib/plainError";
 import { useT } from "../i18n";
+import { TruncatedText } from "../ui/TruncatedText";
 
 export { formatClock };
 
@@ -140,7 +141,7 @@ export function Provenance({ item, onOpened, className }: { item: MemoryRow; onO
       className={cn(chip, "outline-none transition-colors hover:bg-accent hover:text-foreground ui-focus ui-focus-pill", className)}
     >
       <MessageSquareQuote className="h-3 w-3 shrink-0" aria-hidden="true" />
-      <span className="truncate">{label}</span>
+      <TruncatedText text={label} />
     </button>
   );
 }
@@ -240,13 +241,13 @@ function SuggestionRow({ item, reviewed, onReviewed }: { item: MemoryRow; review
     <li className="py-2">
       <div className="flex items-center gap-2">
         <KindTile look={look} />
-        <p className="ui-body min-w-0 flex-1 truncate font-medium text-foreground">
+        <TruncatedText as="p" text={displayText(item.title)} className="ui-body min-w-0 flex-1 font-medium text-foreground">
           <span className="sr-only">{look.word}. </span>
           {displayText(item.title)}
-        </p>
+        </TruncatedText>
       </div>
       <div className="mt-0.5 pl-8">
-        <p className="ui-body line-clamp-2 text-muted-foreground">{displayText(item.text)}</p>
+        <TruncatedText as="p" text={displayText(item.text)} lines={2} className="ui-body text-muted-foreground" />
         {item.unsupported && (
           <p className="ui-meta mt-0.5 font-medium text-warning" role="note">
             {unsupportedText()}
@@ -301,7 +302,7 @@ function SavedRow({ item, onOpen, onEdit, onForget }: { item: MemoryRow; onOpen:
       meta={
         <>
           <span className={cn("shrink-0 font-medium", look.text)}>{look.word}</span>
-          <span className="min-w-0 flex-1 truncate">{oneLine(item.text)}</span>
+          <TruncatedText text={oneLine(item.text)} className="min-w-0 flex-1" />
         </>
       }
     />

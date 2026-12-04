@@ -29,6 +29,7 @@ import {
   AlertTriangle,
   FlameKindling,
 } from "lucide-react";
+import { TruncatedText } from "../ui/TruncatedText";
 
 // ─── Preset Definitions ───────────────────────────────────────────────────────
 // Names and descriptions are in the catalog under presets.<id>.
@@ -645,9 +646,7 @@ export function ContextStrategySettings() {
               </div>
               <div className="rounded-lg bg-accent/20 px-3 py-2.5">
                 <span className="text-muted-foreground">{t("index.lastIndexed")}</span>
-                <p className="mt-0.5 truncate text-sm font-medium text-foreground">
-                  {indexStatus?.last_indexed_at ? formatDateTime(indexStatus.last_indexed_at) : t("index.never")}
-                </p>
+                <TruncatedText as="p" text={indexStatus?.last_indexed_at ? formatDateTime(indexStatus.last_indexed_at) : t("index.never")} className="mt-0.5 text-sm font-medium text-foreground" />
               </div>
             </div>
 

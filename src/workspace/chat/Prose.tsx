@@ -10,6 +10,7 @@ import { displayTitle } from "./titles";
 import { stripHidden } from "./instructionText";
 import { rehypeStripHidden } from "./stripHiddenRehype";
 import { CITE_SCHEME, citationKindName, citationWhere, findCitation, linkCitations } from "./citations";
+import { TruncatedText } from "../../ui/TruncatedText";
 
 export type OpenCitation = (citation: WorkspaceCitation) => void;
 
@@ -62,7 +63,7 @@ export function CitationChip({
     <span className="block max-w-[16rem]">
       <span className="block font-semibold text-foreground">{citationWhere(citation)}</span>
       <span className="block text-muted-foreground">{citationKindName(citation)}</span>
-      {citation.snippet && <span className="mt-1 line-clamp-3 block text-foreground/80">{citation.snippet}</span>}
+      {citation.snippet && <TruncatedText text={citation.snippet} lines={3} className="mt-1 block text-foreground/80" />}
     </span>
   );
   return (

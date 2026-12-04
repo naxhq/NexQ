@@ -11,6 +11,18 @@ import type { WorkspaceSummary } from "../lib/types";
 import { useWorkspaceActions } from "./WorkspaceActions";
 import { MeetingList } from "./MeetingList";
 import { useUnfiledCount } from "./unfiled";
+import { TruncatedText } from "../ui/TruncatedText";
+
+/** A few bars, drawn small: says "numbers" at a glance. Decorative; the name next to it is the label. */
+function MiniBars({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 20 12" className={cn("h-3 w-5 shrink-0", className)} aria-hidden="true">
+      {[4, 8, 5, 11, 7].map((h, i) => (
+        <rect key={i} x={i * 4 + 0.5} y={12 - h} width="3" height={h} rx="1" fill="currentColor" />
+      ))}
+    </svg>
+  );
+}
 
 function WorkspaceRow({ workspace, active, onOpen }: { workspace: WorkspaceSummary; active: boolean; onOpen: () => void }) {
   const t = useT("workspace");
@@ -27,7 +39,7 @@ function WorkspaceRow({ workspace, active, onOpen }: { workspace: WorkspaceSumma
         )}
       >
         <VoiceprintMark id={workspace.id} hue={workspace.color} size={18} />
-        <span className={cn("ui-body min-w-0 flex-1 truncate", active ? "font-semibold" : "font-medium")}>{workspaceDisplayName(workspace, t)}</span>
+        <TruncatedText text={workspaceDisplayName(workspace, t)} className={cn("ui-body min-w-0 flex-1", active ?"font-semibold" :"font-medium")} />
         {workspace.pinned && <Pin className="h-3 w-3 shrink-0 text-muted-foreground" aria-label={t("shell.rail.pinned")} />}
       </button>
       <span
@@ -125,7 +137,7 @@ export function WorkspaceRail({
             </Tooltip>
           )}
           <Tooltip content={t("rail.help")}>
-            <IconButton onClick={() => setView("stats")} aria-label={t("rail.stats")} aria-current={view === "stats" ? "page" : undefined}>
+            <IconButton onClick={() => setView("stats")} aria-label={t("rail.stats")} aria-current={view === "stats" ? "page" : undefined} className={cn("text-primary hover:text-primary", view === "stats" && "bg-accent")}>
               <BarChart3 className="h-4 w-4" aria-hidden="true" />
             </IconButton>
           </Tooltip>
@@ -187,7 +199,7 @@ export function WorkspaceRail({
               )}
             >
               <Inbox className="h-[18px] w-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
-              <span className="ui-body min-w-0 flex-1 truncate font-medium">{t("rail.notFiled")}</span>
+              <TruncatedText text={t("rail.notFiled")} className="ui-body min-w-0 flex-1 font-medium" />
               <span className="ui-meta tabular-nums text-muted-foreground">{unfiled}</span>
             </button>
             </Tooltip>
@@ -204,7 +216,7 @@ export function WorkspaceRail({
             {showArchived ? t("workspace:shell.rail.hideArchived") : t("workspace:shell.rail.showArchived", { count: archivedCount })}
           </button>
         )}
-        {/* Not a workspace: its own section under a rule, a plain link without a mark or a count. */}
+        {/* Not a workspace: its own section under a rule. An accent icon tile and a few bars, so it is found without being mistaken for one. */}
         <div className="shrink-0 border-t border-border/70 px-2 py-1.5">
           <Tooltip content={t("rail.help")}>
             <button
@@ -213,12 +225,15 @@ export function WorkspaceRail({
               onClick={() => setView("stats")}
               aria-current={view === "stats" ? "page" : undefined}
               className={cn(
-                "ui-meta flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left font-medium outline-none transition-colors ui-focus ui-r-md",
-                view === "stats" ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+                "group/stats flex w-full items-center gap-2.5 rounded-lg py-1.5 pl-2.5 pr-3 text-left outline-none transition-colors ui-focus ui-r-lg",
+                view === "stats" ? "bg-accent text-foreground" : "text-foreground/80 hover:bg-accent/60 hover:text-foreground",
               )}
             >
-              <BarChart3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate">{t("rail.stats")}</span>
+              <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-md bg-primary/15 text-primary transition-colors group-hover/stats:bg-primary/25">
+                <BarChart3 className="h-3 w-3" aria-hidden="true" />
+              </span>
+              <TruncatedText text={t("rail.stats")} className="ui-body min-w-0 flex-1 font-medium" />
+              <MiniBars className="text-primary/60 transition-colors group-hover/stats:text-primary" />
             </button>
           </Tooltip>
         </div>

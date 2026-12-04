@@ -19,7 +19,7 @@ import {
 import { appLabel } from "../lib/themSource";
 import type { AudioApp, AudioDevice, AudioDeviceList, MeetingAudioConfig, ThemAudioSource, ThemSourceStatus } from "../lib/types";
 import { cn } from "../lib/utils";
-import { HelpTip, IconButton, Tooltip, TruncateTip } from "../ui";
+import { HelpTip, IconButton, Tooltip, TruncatedText } from "../ui";
 
 type Side = "you" | "them";
 
@@ -104,7 +104,7 @@ export function AudioLevelsBox(props: AudioLevelsBoxProps) {
                       <span className={cn("shrink-0", you || them ? "text-primary" : "text-muted-foreground/60")} aria-hidden="true">
                         {kind === "in" ? <Mic className="h-3 w-3" /> : <Volume2 className="h-3 w-3" />}
                       </span>
-                      <TruncateTip text={d.name} className={cn("min-w-0 flex-1 text-xs", you || them ? "font-medium text-foreground" : "text-muted-foreground")} />
+                      <TruncatedText text={d.name} className={cn("min-w-0 flex-1 text-xs", you || them ? "font-medium text-foreground" : "text-muted-foreground")} />
                       <span className="sr-only">{kind === "in" ? t("device.microphone") : t("device.output")}</span>
                       <div role="group" aria-label={d.name} className="flex shrink-0 overflow-hidden rounded-md border border-border/40">
                         <SideButton
@@ -149,7 +149,7 @@ export function AudioLevelsBox(props: AudioLevelsBoxProps) {
                 return (
                   <Row key={a.exe} active={them} level={levels[key] ?? 0} peak={peaks[key] ?? 0}>
                     <AudioAppIcon icon={a.icon} className="h-3.5 w-3.5" />
-                    <TruncateTip text={a.name} className={cn("min-w-0 flex-1 text-xs", them ? "font-medium text-foreground" : "text-muted-foreground")} />
+                    <TruncatedText text={a.name} className={cn("min-w-0 flex-1 text-xs", them ? "font-medium text-foreground" : "text-muted-foreground")} />
                     <span className="shrink-0 text-meta text-muted-foreground/60">
                       {a.missing ? t("listen.notRunningShort") : a.playing ? t("listen.playing") : t("listen.running")}
                     </span>

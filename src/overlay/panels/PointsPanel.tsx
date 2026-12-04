@@ -26,6 +26,7 @@ import { PanelEmpty } from "../../talking-points/prompter/PanelEmpty";
 import { cn } from "../../lib/utils";
 import { useT } from "../../i18n";
 import "../../talking-points/talkingPoints.css";
+import { TruncatedText } from "../../ui/TruncatedText";
 
 function useReducedMotion(): boolean {
   const [r, setR] = useState(() => (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) || false);
@@ -264,7 +265,7 @@ export function PointsPanel() {
             }}
             className="ui-section flex min-w-0 flex-1 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-left outline-none transition-colors hover:bg-accent ui-focus ui-r-lg"
           >
-            <span className="min-w-0 truncate">{note?.title ?? t("pointsPanel.untitled")}</span>
+            <TruncatedText text={note?.title ?? t("pointsPanel.untitled")} className="min-w-0" />
             {meetingOnly !== undefined && <span className="ui-meta shrink-0 font-normal text-muted-foreground">{t("pointsPanel.editedForMeeting")}</span>}
             <ChevronDown className={cn("h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150", switcher && "rotate-180")} aria-hidden />
           </button>

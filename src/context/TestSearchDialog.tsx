@@ -25,6 +25,7 @@ import {
   Zap,
   AlertCircle,
 } from "lucide-react";
+import { TruncatedText } from "../ui/TruncatedText";
 
 interface TestSearchDialogProps {
   isOpen: boolean;
@@ -454,9 +455,7 @@ export function TestSearchDialog({ isOpen, onClose }: TestSearchDialogProps) {
                       <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
                         {idx + 1}
                       </span>
-                      <span className="text-xs font-medium text-foreground truncate flex-1">
-                        {result.source_file}
-                      </span>
+                      <TruncatedText text={result.source_file} className="text-xs font-medium text-foreground flex-1" />
                       <span className="text-meta text-muted-foreground/60">
                         {t("context.test.chunkNumber", { index: result.chunk_index })}
                       </span>
@@ -496,11 +495,9 @@ export function TestSearchDialog({ isOpen, onClose }: TestSearchDialogProps) {
                     </div>
 
                     <div className="border-t border-border/20 px-4 py-3">
-                      <p className={`text-xs text-muted-foreground/80 leading-relaxed whitespace-pre-wrap ${
-                        isExpanded ? "" : "line-clamp-3"
-                      }`}>
-                        {result.text}
-                      </p>
+                      <TruncatedText as="p" text={result.text} lines={3} className={`text-xs text-muted-foreground/80 leading-relaxed whitespace-pre-wrap ${
+ isExpanded ?"" :""
+ }`} />
                     </div>
                   </div>
                 );
