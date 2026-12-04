@@ -111,7 +111,7 @@
     "willImport_other": "{{count}} Wörter werden importiert.",
     "nothing": "Noch nichts zu importieren.",
     "submit": "Als neue Notiz importieren",
-    "tooLarge": "Diese Datei ist größer als 2 MB. Notizen sind zum Vorlesen gedacht, halten Sie sie daher kürzer.",
+    "tooLarge": "Diese Datei ist größer als 2 MB. Notizen sind zum Vorlesen gedacht, halten Sie sie daher kürzer.",
     "unreadable": "Diese Datei konnte nicht gelesen werden.",
     "fallbackTitle": "Importierte Notiz",
     "failed": "Der Import war nicht möglich."
@@ -170,10 +170,10 @@
     "counts_other": "{{count}} Wörter, etwa {{time}} Sprechzeit"
   },
   "time": {
-    "seconds": "{{n}} s",
-    "minutes": "{{n}} min",
-    "hours": "{{h}} h",
-    "hoursMinutes": "{{h}} h {{m}} min"
+    "seconds": "{{n}} s",
+    "minutes": "{{n}} min",
+    "hours": "{{h}} h",
+    "hoursMinutes": "{{h}} h {{m}} min"
   },
   "panelEmpty": {
     "loading": "Ihre Notizen werden geladen",
@@ -258,8 +258,8 @@
     },
     "preview": {
       "line1": "Mit den Neuigkeiten beginnen",
-      "line2": "Umsatz um 12 % gestiegen",
-      "line3": "Kündigungsrate auf 2 % gesunken",
+      "line2": "Umsatz um 12 % gestiegen",
+      "line3": "Kündigungsrate auf 2 % gesunken",
       "line4": "Nach dem Budget fragen"
     }
   },

@@ -206,7 +206,7 @@
     "pickedUnusable": "Dieser Ordner kann nicht verwendet werden: {{reason}}",
     "pickerFailed": "Die Ordnerauswahl ist fehlgeschlagen: {{reason}}",
     "saveFolderFailed": "Der Exportordner konnte nicht gespeichert werden: {{reason}}",
-    "tooLarge": "Der Export ist zu groß. NexQ kann höchstens {{megabytes}} MB exportieren.",
+    "tooLarge": "Der Export ist zu groß. NexQ kann höchstens {{megabytes}} MB exportieren.",
     "writeFailed": "Der Export konnte nicht geschrieben werden: {{reason}}"
   },
   "import": {
@@ -220,8 +220,8 @@
     "deepgramNotTranscript": "Die Antwort von Deepgram war kein Transkript.",
     "detailDeepgram": "Unterscheidet die Sprecher. Ihr Audio wird an {{service}} gesendet.",
     "detailFastCloud": "Schnelles Whisper in der Cloud. Ihr Audio wird an {{service}} gesendet.",
-    "detailLocalGb": "Bleibt auf diesem PC. Belegt {{size}} GB auf dem Datenträger.",
-    "detailLocalMb": "Bleibt auf diesem PC. Belegt {{size}} MB auf dem Datenträger.",
+    "detailLocalGb": "Bleibt auf diesem PC. Belegt {{size}} GB auf dem Datenträger.",
+    "detailLocalMb": "Bleibt auf diesem PC. Belegt {{size}} MB auf dem Datenträger.",
     "detailSentTo": "Ihr Audio wird an {{service}} gesendet.",
     "fileGone": "Diese Datei ist nicht mehr vorhanden.",
     "fileUnusable": "Diese Datei kann nicht verwendet werden: {{reason}}",
@@ -280,7 +280,7 @@
     "skipPdf": "Dieses PDF konnte nicht gelesen werden.",
     "skipSecret": "Sieht nach einem Geheimnis aus.",
     "skipSecretFolder": "Der Ordner scheint Geheimnisse zu enthalten.",
-    "skipTooBig": "Über 2 MB.",
+    "skipTooBig": "Über 2 MB.",
     "skipTooDeep": "Zu tief verschachtelt.",
     "skipTooManyFiles": "Der Ordner enthält mehr als 5.000 Dateien, der Rest wird nicht indiziert.",
     "skipTooManyFolders": "Zu viele Ordner, der Rest wird nicht indiziert.",

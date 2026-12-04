@@ -30,12 +30,12 @@
       "model": {
         "large": {
           "name": "Parakeet TDT 0.6B v3",
-          "detail": "465 MB, 25 Sprachen, am genauesten",
-          "help": "Die beste Genauigkeit, die NexQ auf diesem PC bietet. Es braucht etwa 750 MB Arbeitsspeicher für jede Seite, solange ein Meeting läuft."
+          "detail": "465 MB, 25 Sprachen, am genauesten",
+          "help": "Die beste Genauigkeit, die NexQ auf diesem PC bietet. Es braucht etwa 750 MB Arbeitsspeicher für jede Seite, solange ein Meeting läuft."
         },
         "small": {
           "name": "Kleiner: Parakeet 110M",
-          "detail": "Englisch, 100 MB, leichter",
+          "detail": "Englisch, 100 MB, leichter",
           "help": "Ein Viertel der Größe und nur Englisch. Eine gute Wahl für einen älteren PC oder wenn der Speicherplatz knapp ist."
         }
       },
@@ -131,7 +131,7 @@
     "blocked": {
       "model": "Start ist deaktiviert, bis das Sprachmodell für {{sides}} heruntergeladen ist.",
       "other": "Start ist deaktiviert, bis die Spracherkennungs-Engine für {{sides}} laufen kann.",
-      "downloading": "Das Modell wird heruntergeladen ({{percent}} %). Start wird freigegeben, sobald es fertig ist.",
+      "downloading": "Das Modell wird heruntergeladen ({{percent}} %). Start wird freigegeben, sobald es fertig ist.",
       "fix": "Zurück zum Schritt Spracherkennung",
       "fixHelp": "Öffnet den Schritt Spracherkennung, um das Modell herunterzuladen oder einen Onlinedienst zu wählen.",
       "sides": {
@@ -176,7 +176,7 @@
     "testHeading": "Mikrofontest",
     "test": "Audio testen",
     "testHelp": "Hört fünf Sekunden lang auf Ihr Mikrofon und zeigt den Pegel, damit Sie sehen, dass es funktioniert. Nichts wird gespeichert oder gesendet.",
-    "stop": "Beenden ({{seconds}} s)",
+    "stop": "Beenden ({{seconds}} s)",
     "speakNow": "Sprechen Sie jetzt, um Ihr Mikrofon zu prüfen...",
     "testPrompt": "Drücken Sie Audio testen und sprechen Sie zur Prüfung",
     "levelLabel": "Audiopegel des Mikrofons",

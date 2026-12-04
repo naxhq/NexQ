@@ -18,7 +18,7 @@
     "play": "Wiedergeben",
     "pause": "Anhalten",
     "volume": "Lautstärke",
-    "volumeValue": "Lautstärke: {{percent}} %",
+    "volumeValue": "Lautstärke: {{percent}} %",
     "cycleSpeed": "Wiedergabegeschwindigkeit wechseln",
     "download": "Aufnahme herunterladen",
     "processing": "Audio wird verarbeitet...",
@@ -101,8 +101,8 @@
     "titleReset": "Einige Einstellungen wurden zurückgesetzt"
   },
   "streamLatency": {
-    "thinking": "Denkt nach: {{seconds}} s",
-    "writing": "Schreibt: {{seconds}} s",
+    "thinking": "Denkt nach: {{seconds}} s",
+    "writing": "Schreibt: {{seconds}} s",
     "answering": "Antwortet…"
   },
   "toast": {
@@ -134,9 +134,9 @@
     "installAndRestart": "Installieren und neu starten",
     "restarting": "Wird neu gestartet…",
     "checkingNewer": "Suche nach neuerer Version…",
-    "gettingVersionPct": "{{version}} wird geladen · {{percent}} %",
+    "gettingVersionPct": "{{version}} wird geladen · {{percent}} %",
     "gettingVersion": "{{version}} wird geladen…",
-    "gettingLatestPct": "Neueste Version wird geladen · {{percent}} %",
+    "gettingLatestPct": "Neueste Version wird geladen · {{percent}} %",
     "gettingLatest": "Neueste Version wird geladen…",
     "ready": "Update bereit",
     "fullNotes": "Alle Versionshinweise",
@@ -346,13 +346,13 @@
       "default": "Standard der Aktion",
       "sinceLastAny": "Seit der letzten Antwort",
       "sinceLastSame": "Seit der letzten gleichen",
-      "minutes": "Letzte {{minutes}} min",
+      "minutes": "Letzte {{minutes}} min",
       "all": "Ganzes Meeting"
     },
     "hint": {
       "sinceLastAny": "seit der letzten Antwort",
       "sinceLastSame": "seit der letzten Aktion „{{action}}“",
-      "minutes": "letzte {{minutes}} min",
+      "minutes": "letzte {{minutes}} min",
       "all": "ganzes Meeting"
     },
     "wholeFirstAnswer": "Ganzes Meeting (erste Antwort)",

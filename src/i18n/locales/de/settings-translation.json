@@ -85,8 +85,8 @@
   "status": {
     "testing": "Wird getestet...",
     "testingConnection": "Verbindung wird getestet...",
-    "connectedAvailable": "Verbunden, {{languages}} Sprachen verfügbar ({{ms}} ms)",
-    "connectedLanguages": "Verbunden, {{languages}} Sprachen ({{ms}} ms)",
+    "connectedAvailable": "Verbunden, {{languages}} Sprachen verfügbar ({{ms}} ms)",
+    "connectedLanguages": "Verbunden, {{languages}} Sprachen ({{ms}} ms)",
     "connectionFailed": "Verbindung fehlgeschlagen",
     "testFailed": "Test fehlgeschlagen"
   },

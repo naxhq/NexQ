@@ -43,12 +43,12 @@
   "import": {
     "form": {
       "lengthUnknown": "Länge unbekannt",
-      "hoursMinutes": "{{h}} h {{m}} min",
-      "minutesSeconds": "{{m}} min {{s}} s",
-      "seconds": "{{s}} s",
-      "gb": "{{n}} GB",
-      "mb": "{{n}} MB",
-      "kb": "{{n}} KB"
+      "hoursMinutes": "{{h}} h {{m}} min",
+      "minutesSeconds": "{{m}} min {{s}} s",
+      "seconds": "{{s}} s",
+      "gb": "{{n}} GB",
+      "mb": "{{n}} MB",
+      "kb": "{{n}} KB"
     },
     "errors": {
       "file": "Wählen Sie zuerst eine Aufnahme aus.",
@@ -135,7 +135,7 @@
     "summary": "Zusammenfassung",
     "noTranscript": "Keine Transkriptsegmente",
     "noAi": "Keine KI-Interaktionen aufgezeichnet",
-    "latency": "{{ms}} ms",
+    "latency": "{{ms}} ms",
     "noSummary": "Keine Zusammenfassung verfügbar",
     "summariesHint": "Zusammenfassungen werden erstellt, wenn Meetings enden"
   },

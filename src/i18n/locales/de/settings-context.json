@@ -140,7 +140,7 @@
     "weight": {
       "label": "Semantische Gewichtung",
       "only": "nur hybrid",
-      "readout": "{{semantic}} % semantisch / {{keyword}} % Stichwort",
+      "readout": "{{semantic}} % semantisch / {{keyword}} % Stichwort",
       "low": "0,0 · Stichwort",
       "high": "1,0 · semantisch",
       "help": "Das Gleichgewicht zwischen Bedeutung und exakten Wörtern bei der Hybridsuche. Höher bevorzugt die Bedeutung, niedriger bevorzugt Namen und Codes."
@@ -168,7 +168,7 @@
   },
   "gemini": {
     "title": "Gemini Context Cache",
-    "description": "Laden Sie Ihre Kontextdokumente einmal auf die Server von Gemini hoch. Jede Abfrage überspringt das lokale Embedding ganz, auf Rechnern ohne GPU etwa 3 bis 5 s schneller pro Antwort.",
+    "description": "Laden Sie Ihre Kontextdokumente einmal auf die Server von Gemini hoch. Jede Abfrage überspringt das lokale Embedding ganz, auf Rechnern ohne GPU etwa 3 bis 5 s schneller pro Antwort.",
     "active": "Aktiv · läuft um {{time}} ab",
     "created": "Cache erstellt, {{tokens}} Tokens zwischengespeichert",
     "cleared": "Gemini-Cache geleert",
@@ -178,7 +178,7 @@
     },
     "ttl": {
       "label": "TTL",
-      "min30": "30 min",
+      "min30": "30 min",
       "hour1": "1 Stunde",
       "hour2": "2 Stunden",
       "hour24": "24 Stunden",

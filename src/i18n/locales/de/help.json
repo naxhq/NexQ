@@ -1,7 +1,7 @@
 {
   "wer": {
     "term": "Wortfehlerrate (WER)",
-    "body": "Der Anteil der Wörter, die eine Engine bei einer Testaufnahme falsch erkennt. Niedriger ist besser: 5 % bedeutet, dass etwa 1 von 20 Wörtern falsch ist."
+    "body": "Der Anteil der Wörter, die eine Engine bei einer Testaufnahme falsch erkennt. Niedriger ist besser: 5 % bedeutet, dass etwa 1 von 20 Wörtern falsch ist."
   },
   "cer": {
     "term": "Zeichenfehlerrate (CER)",

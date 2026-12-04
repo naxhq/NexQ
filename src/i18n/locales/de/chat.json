@@ -151,7 +151,7 @@
     "secondsLeft_one": "Noch {{count}} Sekunde",
     "secondsLeft_other": "Noch {{count}} Sekunden",
     "sending": "Wird gesendet",
-    "deniedIn": "Wird in {{seconds}} s automatisch abgelehnt",
+    "deniedIn": "Wird in {{seconds}} s automatisch abgelehnt",
     "result": {
       "allowed": "Einmal zugelassen.",
       "denied": "Abgelehnt.",

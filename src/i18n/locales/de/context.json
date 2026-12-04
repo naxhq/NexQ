@@ -3,10 +3,10 @@
     "units": {
       "thousand": "{{value}}k",
       "million": "{{value}}M",
-      "bytes": "{{value}} B",
-      "kilobytes": "{{value}} KB",
-      "megabytes": "{{value}} MB",
-      "ms": "{{value}} ms"
+      "bytes": "{{value}} B",
+      "kilobytes": "{{value}} KB",
+      "megabytes": "{{value}} MB",
+      "ms": "{{value}} ms"
     },
     "chunks_one": "{{count}} Abschnitt",
     "chunks_other": "{{count}} Abschnitte",
@@ -71,7 +71,7 @@
     },
     "budget": {
       "title": "Token-Budget",
-      "used": "{{used}} / {{limit}} Tokens verwendet ({{percent}} %)",
+      "used": "{{used}} / {{limit}} Tokens verwendet ({{percent}} %)",
       "meter": "Verbrauch des Token-Budgets",
       "segment": "{{label}}: ~{{tokens}} Tokens",
       "legend": "{{label}}: ~{{tokens}}"
@@ -294,7 +294,7 @@
       "poolTools_one": "{{count}} Werkzeug",
       "poolTools_other": "{{count}} Werkzeuge",
       "summariesSize": "{{count}} · {{tokens}}",
-      "summariesHelp": "Passt alles hinein, wird alles ganz gesendet. Sonst enthält jede Frage die Anweisungen, das Gedächtnis, angeheftete Einträge, kleine Notizen und die Zusammenfassung jedes Ihrer 10 neuesten Meetings, dazu die Zusammenfassung jedes älteren Meetings, dessen Transkript Wörter aus Ihrer Frage enthält (Stichwortsuche auf diesem PC, ohne KI). Ein Meeting ohne Zusammenfassung sendet stattdessen einen kurzen Auszug aus dem Transkript: Titel, Datum, Schlüsselbegriffe und ein paar Zeilen. Zusammenfassungen belegen höchstens 30 % des verbleibenden Platzes. Heften Sie ein Meeting an, um sein ganzes Transkript zu senden, schließen Sie es aus, um es in diesem Chat zu überspringen, oder markieren Sie es als privat, damit es nie von selbst an die KI gesendet wird.",
+      "summariesHelp": "Passt alles hinein, wird alles ganz gesendet. Sonst enthält jede Frage die Anweisungen, das Gedächtnis, angeheftete Einträge, kleine Notizen und die Zusammenfassung jedes Ihrer 10 neuesten Meetings, dazu die Zusammenfassung jedes älteren Meetings, dessen Transkript Wörter aus Ihrer Frage enthält (Stichwortsuche auf diesem PC, ohne KI). Ein Meeting ohne Zusammenfassung sendet stattdessen einen kurzen Auszug aus dem Transkript: Titel, Datum, Schlüsselbegriffe und ein paar Zeilen. Zusammenfassungen belegen höchstens 30 % des verbleibenden Platzes. Heften Sie ein Meeting an, um sein ganzes Transkript zu senden, schließen Sie es aus, um es in diesem Chat zu überspringen, oder markieren Sie es als privat, damit es nie von selbst an die KI gesendet wird.",
       "listHelp": "Der Abo-Agent beginnt mit dieser Liste: jedes Meeting mit Datei, Datum, Länge und einer Zeile Zusammenfassung. Die vollständigen Transkripte öffnet er selbst, wenn Ihre Frage sie braucht; bis dahin verbrauchen sie nichts vom Token-Budget. Heften Sie ein Meeting an, um sein ganzes Transkript mitzusenden, schließen Sie es aus, um es in diesem Chat zu überspringen, oder markieren Sie es als privat, damit es nie von selbst an die KI gesendet wird."
     },
     "context": {
@@ -363,9 +363,9 @@
       "barTip": "{{date}}, {{length}}",
       "lengthUnknown": "Länge unbekannt",
       "underMinute": "unter einer Minute",
-      "minutes": "{{count}} min",
-      "hours": "{{hours}} h",
-      "hoursMinutes": "{{hours}} h {{minutes}} min"
+      "minutes": "{{count}} min",
+      "hours": "{{hours}} h",
+      "hoursMinutes": "{{hours}} h {{minutes}} min"
     },
     "layerHelp": {
       "instructions": "Die Anweisungen des Arbeitsbereichs und das Gedächtnis, das NexQ dafür gespeichert hat. Wird mit jeder Frage gesendet.",

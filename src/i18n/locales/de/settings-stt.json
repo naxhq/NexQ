@@ -90,7 +90,7 @@
     },
     "gigaam": {
       "description": "Russisch und Englisch, live, offline",
-      "help": "Ein Streaming-Modell für Russisch und Englisch, das auf diesem PC läuft. Das Audio bleibt hier, und die Wörter erscheinen schon während des Sprechens. Kostenlos, aber Sie laden zuerst das Modell herunter (etwa 250 MB)."
+      "help": "Ein Streaming-Modell für Russisch und Englisch, das auf diesem PC läuft. Das Audio bleibt hier, und die Wörter erscheinen schon während des Sprechens. Kostenlos, aber Sie laden zuerst das Modell herunter (etwa 250 MB)."
     }
   },
   "models": {
@@ -216,10 +216,10 @@
     "label": "Pausendauer für neue Zeile",
     "description": "Beginnt eine neue Transkriptzeile, wenn so lange keine Wörter zu hören sind. Gilt für alle STT-Anbieter.",
     "help": "Niedrigere Werte erzeugen mehr, kürzere Zeilen, höhere längere Absätze. Es ist für jede Engine gleich.",
-    "default": "3,0 s",
-    "short": "0,5 s (mehr Zeilen)",
-    "long": "5,0 s (längere Absätze)",
-    "seconds": "{{value}} s"
+    "default": "3,0 s",
+    "short": "0,5 s (mehr Zeilen)",
+    "long": "5,0 s (längere Absätze)",
+    "seconds": "{{value}} s"
   },
   "dualPass": {
     "title": "Feinabstimmung der Transkription",
@@ -228,21 +228,21 @@
       "label": "Intervall des schnellen Durchgangs",
       "description": "Kürzer = schnellere Wörter, aber ungenauer",
       "help": "Wie oft der schnelle Durchgang neue Wörter zeigt. Kürzer zeigt Wörter früher, aber sie sind weniger genau, bis der Korrekturdurchgang sie festlegt.",
-      "default": "1,0 s"
+      "default": "1,0 s"
     },
     "correction": {
       "label": "Korrekturintervall",
       "description": "Länger = mehr Kontext für die Korrektur",
       "help": "Wie viel Sprache der Korrekturdurchgang auf einmal betrachtet. Länger gibt ihm mehr Kontext und besseren Text, aber Korrekturen kommen später.",
-      "default": "3,0 s"
+      "default": "3,0 s"
     },
     "pause": {
       "label": "Pause für neue Zeile",
       "description": "Stille, bevor eine neue Transkriptzeile beginnt",
       "help": "Wie lange alle still bleiben müssen, bevor die nächsten Wörter eine neue Zeile beginnen, nur für Whisper.cpp.",
-      "default": "1,5 s"
+      "default": "1,5 s"
     },
-    "seconds": "{{value}} s"
+    "seconds": "{{value}} s"
   },
   "deepgram": {
     "title": "Deepgram-Einstellungen",
@@ -275,7 +275,7 @@
       }
     },
     "flux": {
-      "main": "Flux sagt NexQ, wann jeder Sprecher fertig ist, sodass die Automatische Antwort sofort reagiert, statt 1,5 s zu warten, und bei einem wahrscheinlichen Ende schon beginnen kann.",
+      "main": "Flux sagt NexQ, wann jeder Sprecher fertig ist, sodass die Automatische Antwort sofort reagiert, statt 1,5 s zu warten, und bei einem wahrscheinlichen Ende schon beginnen kann.",
       "caveat": "Es unterscheidet keine Sprecher. NexQ streamt Stille dorthin, daher zählen auch Pausen zur Deepgram-Nutzung. Stummgeschaltete Zeit nicht: Stummschalten schließt den Stream."
     },
     "smartFormat": {
@@ -306,16 +306,16 @@
       "label": "Endpunkterkennung",
       "description": "Wie lang eine Pause sein muss, um einen Satzteil zu beenden",
       "help": "Wie viel Stille Deepgram abwartet, bevor es Wörter als fertigen Satzteil behandelt. Kürzer antwortet schneller, kann Leute aber mitten im Gedanken unterbrechen.",
-      "default": "Ein, 300 ms",
+      "default": "Ein, 300 ms",
       "off": "Deaktiviert, die Standard-Endpunkterkennung des Servers wird verwendet",
       "threshold": {
         "label": "Stilleschwelle",
-        "description": "Gibt das Transkript zurück, wenn so viel Stille erkannt wird. 10 bis 999 ms liefert die besten Ergebnisse.",
+        "description": "Gibt das Transkript zurück, wenn so viel Stille erkannt wird. 10 bis 999 ms liefert die besten Ergebnisse.",
         "help": "Die Pausenlänge, die einen Satzteil beendet. Niedriger ist schneller und kann Sätze teilen, höher wartet länger und hält sie ganz.",
-        "default": "300 ms",
-        "fast": "10 ms (schnell)",
-        "slow": "2000 ms (langsam)",
-        "ms": "{{value}} ms"
+        "default": "300 ms",
+        "fast": "10 ms (schnell)",
+        "slow": "2000 ms (langsam)",
+        "ms": "{{value}} ms"
       }
     },
     "advanced": {
@@ -388,12 +388,12 @@
     },
     "batch": {
       "label": "Stapeldauer",
-      "description": "Audio wird vor jeder Anfrage {{secs}} s lang gesammelt, rechnen Sie also insgesamt mit etwa {{min}} bis {{max}} s Verzögerung. Mindestens abgerechnet: 10 s.",
+      "description": "Audio wird vor jeder Anfrage {{secs}} s lang gesammelt, rechnen Sie also insgesamt mit etwa {{min}} bis {{max}} s Verzögerung. Mindestens abgerechnet: 10 s.",
       "help": "Wie viel Audio auf einmal an Groq geht. Kürzer zeigt Wörter früher, gibt Whisper aber weniger Kontext. Länger ist langsamer und genauer.",
-      "default": "5,0 s",
-      "fast": "2 s (schnell, weniger Kontext)",
-      "slow": "15 s (langsam, mehr Kontext)",
-      "seconds": "{{value}} s"
+      "default": "5,0 s",
+      "fast": "2 s (schnell, weniger Kontext)",
+      "slow": "15 s (langsam, mehr Kontext)",
+      "seconds": "{{value}} s"
     },
     "advanced": {
       "show": "Erweiterte Einstellungen",
@@ -433,15 +433,15 @@
     "presets": {
       "default": {
         "label": "Standard",
-        "description": "Ausgewogen: schnelles Modell, Stapel von 5 s"
+        "description": "Ausgewogen: schnelles Modell, Stapel von 5 s"
       },
       "low_latency": {
         "label": "Niedrige Latenz",
-        "description": "Kürzere Stapel von 3 s für schnelleres Feedback"
+        "description": "Kürzere Stapel von 3 s für schnelleres Feedback"
       },
       "high_accuracy": {
         "label": "Hohe Genauigkeit",
-        "description": "Bestes Modell, längere Stapel von 8 s für Kontext"
+        "description": "Bestes Modell, längere Stapel von 8 s für Kontext"
       },
       "verbose": {
         "label": "Ausführlich",

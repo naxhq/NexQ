@@ -63,11 +63,11 @@
     "overrideBody": "{{engine}} verwendet immer das Standardmikrofon des Systems. Während Meetings wird Ihr Systemstandard vorübergehend auf das ausgewählte Gerät umgestellt und nach dem Meeting wiederhergestellt.",
     "gigaamInterval": "Verarbeitungsintervall",
     "gigaamIntervalHelp": "Wie viel Audio GigaAM in jedem Schritt liest. Ein kürzerer Schritt aktualisiert den Text früher, ein längerer seltener. Die tatsächliche Verzögerung hängt auch davon ab, wie schnell dieser PC ist. Eine Änderung während eines Meetings startet die Audioerfassung neu.",
-    "gigaamIntervalDefault": "160 ms",
+    "gigaamIntervalDefault": "160 ms",
     "gigaamIntervalLabel": "{{side}}: GigaAM-Verarbeitungsintervall",
-    "gigaamInterval160": "160 ms (schnellste Updates)",
-    "gigaamInterval320": "320 ms",
-    "gigaamInterval640": "640 ms (seltenste Updates)"
+    "gigaamInterval160": "160 ms (schnellste Updates)",
+    "gigaamInterval320": "320 ms",
+    "gigaamInterval640": "640 ms (seltenste Updates)"
   },
   "device": {
     "loading": "Wird geladen...",

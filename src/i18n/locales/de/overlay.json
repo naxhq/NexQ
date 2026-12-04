@@ -61,7 +61,7 @@
       "since_last_any": "Seit der letzten Antwort",
       "since_last_same": "Seit der letzten gleichen Aktion",
       "all": "Ganzes Meeting",
-      "minutes": "Letzte {{minutes}} min"
+      "minutes": "Letzte {{minutes}} min"
     },
     "hint": {
       "default": "Das eigene Transkriptfenster jeder Aktion",
@@ -191,11 +191,11 @@
     "evenedOut": "Bereiche gleichmäßig verteilt"
   },
   "opacityIndicator": {
-    "opaque": "{{percent}} % deckend"
+    "opaque": "{{percent}} % deckend"
   },
   "noTranscript": {
     "title": "Kein Transkript von „{{who}}“.",
-    "body": "NexQ hat {{seconds}} s Audio gehört, aber {{provider}} hat keinen Text zurückgegeben.",
+    "body": "NexQ hat {{seconds}} s Audio gehört, aber {{provider}} hat keinen Text zurückgegeben.",
     "you": "Ich",
     "them": "Andere",
     "theProvider": "der Anbieter",
@@ -208,8 +208,8 @@
     "speakers_other": "{{count}} Sprecher",
     "none": "Noch keine Sprecher erfasst.",
     "justNow": "gerade eben",
-    "secondsAgo": "vor {{count}} s",
-    "minutesAgo": "vor {{count}} min",
+    "secondsAgo": "vor {{count}} s",
+    "minutesAgo": "vor {{count}} min",
     "wordsShort": "{{count}} W",
     "clickToRename": "{{name}} (zum Umbenennen klicken)"
   },
@@ -273,7 +273,7 @@
       "bookmarks": "Lesezeichen",
       "callLog": "KI-Aufrufprotokoll",
       "devLog": "Dev-Protokoll",
-      "transparency": "Transparenz: {{percent}} % (wechseln)"
+      "transparency": "Transparenz: {{percent}} % (wechseln)"
     },
     "stealth": {
       "hiddenName": "Bei Bildschirmfreigabe ausgeblendet",
@@ -282,8 +282,8 @@
       "visibleAria": "Bei Bildschirmfreigabe sichtbar. Zum Ausblenden klicken ({{shortcut}})"
     },
     "transparency": {
-      "name": "Transparenz: {{percent}} %",
-      "aria": "Transparenz: {{percent}} % (zum Wechseln klicken)"
+      "name": "Transparenz: {{percent}} %",
+      "aria": "Transparenz: {{percent}} % (zum Wechseln klicken)"
     },
     "settings": "Einstellungen",
     "minimize": {
@@ -366,7 +366,7 @@
     }
   },
   "responseFormat": {
-    "seconds": "{{value}} s",
+    "seconds": "{{value}} s",
     "noNewTranscript": "kein neues Transkript seit der letzten Antwort",
     "newLinesSent_one": "{{count}} neue Transkriptzeile gesendet",
     "newLinesSent_other": "{{count}} neue Transkriptzeilen gesendet",
@@ -421,7 +421,7 @@
   "transcriptLine": {
     "selectLine": "Zeile von {{speaker}} um {{time}} auswählen",
     "clickToRename": "Zum Umbenennen klicken",
-    "confidence": "Sicherheit: {{percent}} %",
+    "confidence": "Sicherheit: {{percent}} %",
     "translating": "Wird übersetzt...",
     "bookmarkLine": "Lesezeichen für diese Zeile von {{speaker}} um {{time}} setzen",
     "removeBookmarkLine": "Lesezeichen von {{speaker}} um {{time}} entfernen",

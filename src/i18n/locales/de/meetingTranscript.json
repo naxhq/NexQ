@@ -71,8 +71,8 @@
     "noteSaveHint": "{{shortcut}} zum Speichern",
     "noteCancel": "Abbrechen",
     "noteSave": "Speichern",
-    "durationHoursMinutes": "{{hours}} h {{minutes}} min",
-    "durationMinutesSeconds": "{{minutes}} min {{seconds}} s",
+    "durationHoursMinutes": "{{hours}} h {{minutes}} min",
+    "durationMinutesSeconds": "{{minutes}} min {{seconds}} s",
     "toast": {
       "removeBookmarkFailed": "Das Lesezeichen konnte nicht entfernt werden",
       "addBookmarkFailed": "Das Lesezeichen konnte nicht hinzugefügt werden",

@@ -18,11 +18,11 @@
     "none": "keine"
   },
   "unit": {
-    "hours": "{{value}} h",
-    "minutes": "{{value}} min",
-    "seconds": "{{value}} s",
-    "minutesSeconds": "{{minutes}} min {{seconds}} s",
-    "hoursMinutes": "{{hours}} h {{minutes}} min"
+    "hours": "{{value}} h",
+    "minutes": "{{value}} min",
+    "seconds": "{{value}} s",
+    "minutesSeconds": "{{minutes}} min {{seconds}} s",
+    "hoursMinutes": "{{hours}} h {{minutes}} min"
   },
   "count": {
     "meetings_one": "{{formatted}} Meeting",
@@ -121,10 +121,10 @@
     "longest": "Längstes",
     "barsLabel": "Meetings nach Länge",
     "bucket": {
-      "under15": "Unter 15 min",
-      "to30": "15 bis 30 min",
-      "to60": "30 bis 60 min",
-      "over60": "Über 60 min"
+      "under15": "Unter 15 min",
+      "to30": "15 bis 30 min",
+      "to60": "30 bis 60 min",
+      "over60": "Über 60 min"
     }
   },
   "kinds": {
@@ -141,8 +141,8 @@
     "help": "Wörter, die von „Ich“ (Ihr Mikrofon) und „Andere“ (die andere Seite und jede unterschiedene Stimme der Gegenseite) gesagt wurden. Meetings vor Ort haben weder „Ich“ noch „Andere“ und bleiben daher außen vor.",
     "empty": "In diesem Zeitraum gibt es kein Transkript zum Messen.",
     "splitLabel": "Wortanteil: Ich {{you}} Prozent, Andere {{them}} Prozent.",
-    "youShare": "Ich {{pct}} %",
-    "themShare": "Andere {{pct}} %",
+    "youShare": "Ich {{pct}} %",
+    "themShare": "Andere {{pct}} %",
     "weeksTitle": "Ihr Wortanteil, Woche für Woche",
     "weeksNone": "Ihr Wortanteil nach Woche in den letzten 12 Wochen: keine Transkripte.",
     "weeksSummary": "Ihr Wortanteil nach Woche in den letzten 12 Wochen: zwischen {{low}} und {{high}} Prozent, {{last}} Prozent in der Woche ab {{week}}.",

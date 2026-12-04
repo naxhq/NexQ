@@ -132,7 +132,7 @@
       "segments_other": "{{count}} Segmente",
       "transcript": "Transkript",
       "question": "Frage",
-      "confidence": "{{percent}} % Sicherheit",
+      "confidence": "{{percent}} % Sicherheit",
       "detected": "Erkannt",
       "toShorten": "Zu kürzen",
       "section": "Abschnitt"

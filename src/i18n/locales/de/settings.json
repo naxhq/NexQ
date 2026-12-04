@@ -213,8 +213,8 @@
       "label": "Verbindung testen",
       "testing": "Wird getestet…",
       "help": "Wendet Ihre Eingabe an und führt dann eine Testanfrage so aus, wie NexQ es tut. Es zeigt, ob es funktioniert hat und wie schnell.",
-      "okDirect": "Direkt verbunden in {{ms}} ms.",
-      "okVia": "Über {{via}} verbunden in {{ms}} ms.",
+      "okDirect": "Direkt verbunden in {{ms}} ms.",
+      "okVia": "Über {{via}} verbunden in {{ms}} ms.",
       "failed": "Die Verbindung ist fehlgeschlagen."
     }
   },
@@ -359,7 +359,7 @@
     },
     "opacity": {
       "label": "Overlay-Transparenz",
-      "description": "Wie stark Sie durch das Meeting-Fenster hindurchsehen können. Niedrigere Werte zeigen wirklich, was dahinter ist, Bereiche eingeschlossen. Text behält eine dünne Kontur in der Fensterfarbe, damit er lesbar bleibt. Die Augen-Schaltfläche im Meeting-Fenster schaltet der Reihe nach durch 100, 85, 65, 45 und 30 %.",
+      "description": "Wie stark Sie durch das Meeting-Fenster hindurchsehen können. Niedrigere Werte zeigen wirklich, was dahinter ist, Bereiche eingeschlossen. Text behält eine dünne Kontur in der Fensterfarbe, damit er lesbar bleibt. Die Augen-Schaltfläche im Meeting-Fenster schaltet der Reihe nach durch 100, 85, 65, 45 und 30 %.",
       "help": "Wie durchsichtig das Meeting-Fenster ist. Niedriger zeigt mehr von dem, was dahinter liegt, ist aber schwerer zu lesen.",
       "transparent": "Transparent",
       "solid": "Deckend"
@@ -576,7 +576,7 @@
       "name": "Standard",
       "description": "Keine Geräuschfilterung, Standardwerte des Anbieters"
     },
-    "summary": "{{name}}: Sprachempfindlichkeit {{vad}} %, Rauschsperre {{gate}} dB",
+    "summary": "{{name}}: Sprachempfindlichkeit {{vad}} %, Rauschsperre {{gate}} dB",
     "presets": {
       "quiet_office": {
         "name": "Ruhiges Büro",
@@ -673,7 +673,7 @@
     "back": "Zurück",
     "backAria": "Zurück zum Launcher",
     "backHelp": "Verlässt die Einstellungen und geht dorthin zurück, wo Sie waren.",
-    "wizard": "Einrichtungsassistent ausführen",
+    "wizard": "Einrichtungsassistenten ausführen",
     "wizardAria": "Einrichtungsassistenten ausführen",
     "wizardHelp": "Öffnet den Assistenten für den ersten Start erneut, um Mikrofon, Spracherkennung und KI auszuwählen. Ihre aktuellen Einstellungen bleiben, bis Sie sie ändern.",
     "closeAria": "Einstellungen schließen",
@@ -735,9 +735,9 @@
       "description": "Wörter unter diesem Wert werden gepunktet unterstrichen",
       "help": "Wie sicher sich die Engine sein muss, damit ein Wort unmarkiert bleibt. Ein höherer Wert unterstreicht mehr Wörter, ein niedrigerer nur die zweifelhaften.",
       "disabledReason": "Schalten Sie die Hervorhebung ein, um dies zu ändern.",
-      "never": "0 % (nie)",
-      "half": "50 %",
-      "always": "100 % (immer)"
+      "never": "0 % (nie)",
+      "half": "50 %",
+      "always": "100 % (immer)"
     }
   }
 }
