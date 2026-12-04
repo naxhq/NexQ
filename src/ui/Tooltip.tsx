@@ -105,9 +105,11 @@ export function Tooltip({ content, children, delay = TOOLTIP_DELAY_MS, disabled 
   const [anchor, setAnchor] = useState<Anchor | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const id = useId();
+  const trigger = useRef<Element | null>(null);
 
   const show = useCallback((el: Element, wait: number) => {
     window.clearTimeout(timer.current);
+    trigger.current = el;
     const open = () => setAnchor(anchorOf(el));
     if (wait <= 0) open();
     else timer.current = window.setTimeout(open, wait);
@@ -124,12 +126,13 @@ export function Tooltip({ content, children, delay = TOOLTIP_DELAY_MS, disabled 
   const keep = useCallback(() => window.clearTimeout(timer.current), []);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
-  // Esc is taken in the capture phase while the bubble is open, so a dialog around the control stays open.
+  // Esc hides the bubble. Inside a dialog it is taken in the capture phase, so the dialog stays open;
+  // elsewhere it also reaches the page (one Esc still returns focus to a list row, for example).
   useEffect(() => {
     if (!anchor) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      e.stopPropagation();
+      if (trigger.current?.closest('[aria-modal="true"]')) e.stopPropagation();
       hide();
     };
     window.addEventListener("keydown", onKey, true);
