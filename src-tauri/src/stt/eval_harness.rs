@@ -11,7 +11,13 @@
 //
 //   ORT-family (Parakeet v3, Orukeet) over one recording:
 //     NEXQ_EVAL_MODEL_DIR=<model folder> NEXQ_EVAL_WAV=<16 kHz mono wav> NEXQ_EVAL_OUT=<jsonl>
-//     [NEXQ_EVAL_LANG=en] NEXQ_REQUIRE_ORT=1 cargo test --release --lib eval_ort_wav -- --ignored --nocapture
+//     [NEXQ_EVAL_LANG=en] [NEXQ_EVAL_RETRY=off|all|final] [NEXQ_EVAL_PARTIALS=1] NEXQ_REQUIRE_ORT=1
+//     cargo test --release --lib eval_ort_wav -- --ignored --nocapture
+//   NEXQ_EVAL_RETRY picks when a nearly empty decode is tried again (see `nemo::recognize_robust`):
+//   `off` never, `all` every decode including partials, `final` finals only (the app's setting).
+//   NEXQ_EVAL_VAD=always|adaptive swaps the app's Silero detector for one that calls every window speech
+//   (a stress test: what the decoder does with audio a weak detector let through) or the adaptive energy one.
+//   NEXQ_EVAL_PARTIALS=1 also writes the partial lines. Decode times are written as "decode" rows.
 //
 //   GigaAM over a list of recordings (one wav path per line), joined with silence:
 //     NEXQ_EVAL_MODEL_DIR=<folder> NEXQ_EVAL_LIST=<list file> NEXQ_EVAL_OUT=<jsonl>
@@ -65,10 +71,25 @@ fn eval_ort_wav() {
             writeln!(out, "{}", json!({"kind": "final", "n": finals, "text": result.text, "duration_ms": result.duration_ms})).unwrap();
         } else {
             partials += 1;
+            if env("NEXQ_EVAL_PARTIALS").is_some_and(|v| v != "0") {
+                writeln!(out, "{}", json!({"kind": "partial", "n": partials, "text": result.text, "duration_ms": result.duration_ms})).unwrap();
+            }
         }
     }
     // What the segmenter did with every segment, including the ones that decoded to nothing.
     for entry in crate::stt::ort_streaming::take_segment_trace() {
+        // One decode call of the segmenter (a partial, or the decode of a final): how long it took and
+        // how many model runs it made (a retry of a collapsed decode makes more than one).
+        if entry.kind.starts_with("decode_") {
+            writeln!(
+                out,
+                "{}",
+                json!({"kind": "decode", "final_pass": entry.kind == "decode_final", "ms": entry.decode_ms, "calls": entry.decode_calls,
+                       "words": entry.words, "start_s": entry.start as f64 / RATE as f64, "end_s": entry.end as f64 / RATE as f64})
+            )
+            .unwrap();
+            continue;
+        }
         writeln!(
             out,
             "{}",

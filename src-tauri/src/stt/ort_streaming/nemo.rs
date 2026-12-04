@@ -1,4 +1,4 @@
-use super::segmenter::{argmax, decode_tokens, segment_loop};
+use super::segmenter::{argmax, decode_tokens, looks_collapsed, segment_loop_with_pass, SegmenterConfig};
 use super::{AudioMessage, TranscriptResult};
 use ort::session::Session;
 use ort::value::{DynValue, Tensor, TensorRef, ValueType};
@@ -203,18 +203,47 @@ pub(super) fn run(
     drop(metadata);
     debug("info", "NeMo TDT: offline channel-major encoder, per-feature normalized 128-bin Slaney mel, recurrent decoder, five durations");
     let features = Features::new(128);
-    segment_loop(stop, audio_rx, result_tx, segment, language, |samples| {
+    let retry = retry_mode();
+    let cfg = SegmenterConfig { redecode_collapsed_partial: retry == Retry::FinalsOnly, ..SegmenterConfig::default() };
+    segment_loop_with_pass(stop, audio_rx, result_tx, segment, language, cfg, |samples, final_pass| {
         crate::stt::lat_probe::timed(|| {
-            recognize_robust(samples, |piece| recognize(encoder, decoder, joiner, &features, piece, vocab, blank))
+            recognize_robust(samples, final_pass, retry, |piece| {
+                #[cfg(test)]
+                super::segmenter::trace::count_call();
+                recognize(encoder, decoder, joiner, &features, piece, vocab, blank)
+            })
         })
     })
 }
 
-/// A decode of at least this much audio that writes fewer words per second than this is taken to be
-/// a collapse (see `recognize_robust`): read speech runs at 2 to 3 words a second, and a meeting
-/// segment with pauses at well over one.
-const COLLAPSE_MIN_SECS: f64 = 4.0;
-const COLLAPSE_WORDS_PER_SEC: f64 = 0.7;
+/// When a collapsed decode is tried again (see `recognize_robust`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(not(test), allow(dead_code))]
+enum Retry {
+    /// Never: one decode per segment, partial or final.
+    Off,
+    /// Every decode, partials included (up to three model runs each).
+    Everything,
+    /// Only the decode that becomes a final line; partials run once.
+    FinalsOnly,
+}
+
+/// What the app does: only the decode that becomes a final line is tried again. A partial is shown
+/// for under a second and replaced, and retrying it tripled the p95 decode time (2.5 to 3 times) on
+/// audio that a weak voice detector let through (music, typing, babble), for no gain in the final text.
+const RETRY: Retry = Retry::FinalsOnly;
+
+/// The app's mode; the evaluation harness overrides it with `NEXQ_EVAL_RETRY=off|all|final`.
+fn retry_mode() -> Retry {
+    #[cfg(test)]
+    match std::env::var("NEXQ_EVAL_RETRY").as_deref() {
+        Ok("off") => return Retry::Off,
+        Ok("all") => return Retry::Everything,
+        Ok("final") => return Retry::FinalsOnly,
+        _ => {}
+    }
+    RETRY
+}
 
 /// How a piece of audio is framed for a second attempt: seconds of quiet in front and behind, and the
 /// size of the noise that quiet is made of, in 16-bit steps (0 is digital silence).
@@ -244,11 +273,17 @@ fn framed(samples: &[f32], front_secs: f64, back_secs: f64, noise_steps: f32) ->
 /// few hundred milliseconds or framed with a short stretch of quiet usually decodes fine, so the
 /// second attempt rarely repeats the failure. Measured by NexQ on the bundled clip; see
 /// docs/user-guide/ai-providers.md. Whatever attempt wrote the most words wins.
-fn recognize_robust(samples: &[f32], mut decode: impl FnMut(&[f32]) -> Result<String, String>) -> Result<String, String> {
+fn recognize_robust(
+    samples: &[f32], final_pass: bool, retry: Retry, mut decode: impl FnMut(&[f32]) -> Result<String, String>,
+) -> Result<String, String> {
     let mut best = decode(samples)?;
-    let secs = samples.len() as f64 / 16_000.0;
-    let collapsed = |text: &str| secs >= COLLAPSE_MIN_SECS && (text.split_whitespace().count() as f64) < secs * COLLAPSE_WORDS_PER_SEC;
-    if !collapsed(&best) {
+    let collapsed = |text: &str| looks_collapsed(text, samples.len());
+    let may_retry = match retry {
+        Retry::Off => false,
+        Retry::Everything => true,
+        Retry::FinalsOnly => final_pass,
+    };
+    if !may_retry || !collapsed(&best) {
         return Ok(best);
     }
     for (front, back, noise) in RETRY_FRAMINGS {
@@ -347,7 +382,7 @@ mod tests {
     #[test]
     fn a_decode_that_wrote_a_sentence_is_not_repeated() {
         let mut calls = 0;
-        let text = recognize_robust(&seconds(10.0), |_| {
+        let text = recognize_robust(&seconds(10.0), true, Retry::Everything, |_| {
             calls += 1;
             Ok("one two three four five six seven eight nine ten".into())
         })
@@ -359,7 +394,7 @@ mod tests {
     fn a_collapsed_decode_is_retried_with_quiet_around_the_audio_and_the_better_text_wins() {
         let audio = seconds(15.0);
         let mut lengths = Vec::new();
-        let text = recognize_robust(&audio, |piece| {
+        let text = recognize_robust(&audio, true, Retry::Everything, |piece| {
             lengths.push(piece.len());
             Ok(if lengths.len() == 1 { "and to be".into() } else { "god as a direct consequence of the sin which man thus punished had given her a lovely child".into() })
         })
@@ -372,7 +407,7 @@ mod tests {
     #[test]
     fn when_every_attempt_collapses_the_longest_text_is_kept_after_three_decodes_at_most() {
         let mut calls = 0;
-        let text = recognize_robust(&seconds(15.0), |_| {
+        let text = recognize_robust(&seconds(15.0), true, Retry::Everything, |_| {
             calls += 1;
             Ok(["a b", "", "a b c d"][calls - 1].to_string())
         })
@@ -383,17 +418,43 @@ mod tests {
     #[test]
     fn short_audio_and_one_or_two_made_up_words_are_never_retried_or_taken() {
         let mut calls = 0;
-        assert_eq!(recognize_robust(&seconds(3.0), |_| { calls += 1; Ok(String::new()) }).unwrap(), "");
+        assert_eq!(recognize_robust(&seconds(3.0), true, Retry::Everything, |_| { calls += 1; Ok(String::new()) }).unwrap(), "");
         assert_eq!(calls, 1);
         let mut calls = 0;
-        let text = recognize_robust(&seconds(8.0), |_| { calls += 1; Ok(if calls == 1 { String::new() } else { "thank you".into() }) }).unwrap();
+        let text = recognize_robust(&seconds(8.0), true, Retry::Everything, |_| { calls += 1; Ok(if calls == 1 { String::new() } else { "thank you".into() }) }).unwrap();
         assert_eq!((calls, text.as_str()), (3, ""), "two words from the padded audio are not a recovery");
+    }
+
+    #[test]
+    fn with_finals_only_a_partial_decodes_once_and_a_five_second_final_up_to_three_times() {
+        let count = |final_pass: bool, retry: Retry| {
+            let mut calls = 0;
+            let text = recognize_robust(&seconds(5.0), final_pass, retry, |_| { calls += 1; Ok(String::new()) }).unwrap();
+            assert_eq!(text, "");
+            calls
+        };
+        assert_eq!(count(false, Retry::FinalsOnly), 1, "a partial is never retried");
+        assert_eq!(count(true, Retry::FinalsOnly), 3, "a final retries twice");
+        assert_eq!(count(false, Retry::Everything), 3);
+        assert_eq!(count(true, Retry::Off), 1);
+        assert_eq!(count(false, Retry::Off), 1);
+    }
+
+    #[test]
+    fn a_final_that_recovers_on_the_first_retry_stops_there() {
+        let mut calls = 0;
+        let text = recognize_robust(&seconds(5.0), true, Retry::FinalsOnly, |_| {
+            calls += 1;
+            Ok(if calls == 1 { String::new() } else { "this is a whole sentence of speech".into() })
+        })
+        .unwrap();
+        assert_eq!((calls, text.as_str()), (2, "this is a whole sentence of speech"));
     }
 
     #[test]
     fn a_failed_retry_keeps_the_first_text() {
         let mut calls = 0;
-        let text = recognize_robust(&seconds(8.0), |_| {
+        let text = recognize_robust(&seconds(8.0), true, Retry::Everything, |_| {
             calls += 1;
             if calls == 1 { Ok("hello there".into()) } else { Err("boom".into()) }
         })

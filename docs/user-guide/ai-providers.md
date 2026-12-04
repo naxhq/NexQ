@@ -233,8 +233,8 @@ These numbers were measured by NexQ on 4 December 2026 with NexQ's own live pipe
 
 | Model | ES2008a (17 min) WER | IS1009a (14 min) WER | Speed, 4 threads (decode time / audio time) | Peak memory |
 | --- | --- | --- | --- | --- |
-| Parakeet TDT 0.6B v3 | 21.7 % | 31.6 % | 0.15 to 0.20 | 1.2 GB |
-| Orukeet | 19.3 % | 22.6 % | 0.11 to 0.13 | 1.2 GB |
+| Parakeet TDT 0.6B v3 | 21.7 % | 31.7 % | 0.14 to 0.18 | 1.2 GB |
+| Orukeet | 19.3 % | 22.6 % | 0.09 to 0.12 | 1.2 GB |
 | GigaAM Streaming (160, 320 or 640 ms) | 15.7 %, 15.0 %, 16.0 % | not measured | 0.03 to 0.11 | 0.4 GB |
 
 On the far-field microphone array of ES2008a, Parakeet v3 and Orukeet are equal (34.4 %). With two threads (two sides at once) ES2008a runs at 0.18 (Parakeet v3) and 0.14 (Orukeet), still far faster than real time. GigaAM was measured on ES2008a only.
@@ -254,7 +254,7 @@ The first-text times come from a 20-sentence run played at real speed (so a live
 What this means in practice:
 
 - **Orukeet vs Parakeet v3**: on meeting audio Orukeet misses fewer words, produces fewer almost-empty lines and is about 30 % faster. On Russian they are close.
-- **Dropped text**: NexQ cuts a long stretch of speech into pieces of at most 15 seconds. In the 15 such cuts on the two meetings, none lost text for either model. The INT8 files of both models can occasionally write almost nothing for a few seconds of clear speech, whatever the cut. NexQ now decodes such a piece again with a slightly different framing, which cut Parakeet v3's WER by 1.2 and 2.7 points on the two meetings and left Orukeet unchanged. It does not rescue every case, so a missing sentence is still possible.
+- **Dropped text**: NexQ cuts a long stretch of speech into pieces of at most 15 seconds. In the 15 such cuts on the two meetings, none lost text for either model. The INT8 files of both models can occasionally write almost nothing for a few seconds of clear speech, whatever the cut. NexQ now decodes such a piece again with a slightly different framing, which cut Parakeet v3's WER by 1.2 and 0.9 points on the two meetings (measured again on the 3.4.0 code) and left Orukeet unchanged. Only the piece that becomes a final line is decoded again; the interim line shown while someone is still speaking is never retried. It does not rescue every case, so a missing sentence is still possible.
 - **GigaAM** is the most accurate model here for Russian, and also did better than the Parakeet models on the one English meeting tested. It works for Russian and English only.
 
 ## Setting Up Cloud Providers (API Keys)

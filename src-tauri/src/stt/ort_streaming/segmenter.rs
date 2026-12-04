@@ -54,6 +54,9 @@ pub(super) struct SegmenterConfig {
     pub first_partial_speech_ms: usize,
     /// No partial once the speaker has been quiet this long: the final is near.
     pub partial_max_silence_ms: usize,
+    /// A final does not reuse a partial whose text `looks_collapsed`: it decodes again, as a final
+    /// (the recognizer may then try harder, see `nemo::recognize_robust`).
+    pub redecode_collapsed_partial: bool,
 }
 
 impl Default for SegmenterConfig {
@@ -71,6 +74,7 @@ impl Default for SegmenterConfig {
             empty_partial_retry_ms: 150,
             first_partial_speech_ms: 300,
             partial_max_silence_ms: 200,
+            redecode_collapsed_partial: false,
         }
     }
 }
@@ -101,6 +105,45 @@ fn epoch_ms() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis() as u64
 }
 
+/// A detector that calls every window speech: with it the evaluation harness shows what the
+/// decoder does with audio that a weak detector let through (`NEXQ_EVAL_VAD=always`).
+#[cfg(test)]
+struct AlwaysSpeech;
+#[cfg(test)]
+impl Vad for AlwaysSpeech {
+    fn push_window(&mut self, _window: &[f32]) -> bool { true }
+    fn reset(&mut self) {}
+    fn name(&self) -> &'static str { "always-speech (evaluation)" }
+}
+
+/// The detector the evaluation harness asked for with `NEXQ_EVAL_VAD=always|adaptive` (the
+/// default is the app's: Silero). Test builds only.
+#[cfg(test)]
+fn eval_detector() -> Option<Box<dyn Vad>> {
+    match std::env::var("NEXQ_EVAL_VAD").as_deref() {
+        Ok("always") => Some(Box::new(AlwaysSpeech)),
+        Ok("adaptive") => Some(Box::new(vad::AdaptiveEnergyVad::new())),
+        _ => None,
+    }
+}
+#[cfg(not(test))]
+fn eval_detector() -> Option<Box<dyn Vad>> {
+    None
+}
+
+/// A decode of at least this much audio that writes fewer words per second than
+/// `COLLAPSE_WORDS_PER_SEC` is taken to be a collapse of the int8 TDT graphs (see
+/// `nemo::recognize_robust`): read speech runs at 2 to 3 words a second, and a meeting segment with
+/// pauses at well over one.
+pub(super) const COLLAPSE_MIN_SECS: f64 = 4.0;
+pub(super) const COLLAPSE_WORDS_PER_SEC: f64 = 0.7;
+
+/// Whether `text` is too little for `samples` of audio (see `COLLAPSE_MIN_SECS`).
+pub(super) fn looks_collapsed(text: &str, samples: usize) -> bool {
+    let secs = samples as f64 / SAMPLE_RATE as f64;
+    secs >= COLLAPSE_MIN_SECS && (text.split_whitespace().count() as f64) < secs * COLLAPSE_WORDS_PER_SEC
+}
+
 /// What the segmenter did with each segment, recorded for the real-audio evaluation harness
 /// (`stt/eval_harness.rs`). Test builds only: an empty final sends nothing, so without this
 /// a segment that decoded to nothing could not be seen from the outside.
@@ -108,9 +151,10 @@ fn epoch_ms() -> u64 {
 pub(super) mod trace {
     use std::sync::Mutex;
 
-    #[derive(Debug, Clone)]
+    #[derive(Debug, Clone, Default)]
     pub struct Entry {
-        /// "final" (decoded), "discard" (too little speech, never decoded).
+        /// "final" (decoded), "discard" (too little speech, never decoded), "decode_partial" or
+        /// "decode_final" (one decode call of the segmenter: `decode_ms`, `decode_calls`, `text_chars`).
         pub kind: &'static str,
         /// Audio time of the segment's first sample and of the last sample decoded, in samples.
         pub start: u64,
@@ -124,9 +168,24 @@ pub(super) mod trace {
         /// The final decode ran again (otherwise the last partial's text was reused).
         pub fresh_decode: bool,
         pub text_chars: usize,
+        /// Decode entries: wall ms the decode took, decoder runs inside it (a retry makes it more than
+        /// one), words written.
+        pub decode_ms: u64,
+        pub decode_calls: u64,
+        pub words: usize,
     }
 
     static ENTRIES: Mutex<Vec<Entry>> = Mutex::new(Vec::new());
+    static CALLS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+    /// Counted by the recognizer for every run of the model.
+    pub fn count_call() {
+        CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    pub fn calls() -> u64 {
+        CALLS.load(std::sync::atomic::Ordering::Relaxed)
+    }
 
     pub fn push(entry: Entry) {
         ENTRIES.lock().unwrap().push(entry);
@@ -142,7 +201,7 @@ pub(super) mod trace {
 /// is at most one decode in flight; audio that arrives meanwhile waits in the
 /// channel, and the next partial is scheduled from audio time (so a slow
 /// decode makes partials rarer, never queues them).
-struct Segmenter<'a, R: FnMut(&[f32]) -> Result<String, String>> {
+struct Segmenter<'a, R: FnMut(&[f32], bool) -> Result<String, String>> {
     cfg: SegmenterConfig,
     vad: Box<dyn Vad>,
     recognize: R,
@@ -179,7 +238,7 @@ struct Segmenter<'a, R: FnMut(&[f32]) -> Result<String, String>> {
     shown_partial: Option<String>,
 }
 
-impl<'a, R: FnMut(&[f32]) -> Result<String, String>> Segmenter<'a, R> {
+impl<'a, R: FnMut(&[f32], bool) -> Result<String, String>> Segmenter<'a, R> {
     fn new(
         vad: Box<dyn Vad>, cfg: SegmenterConfig, recognize: R, result_tx: &'a mpsc::Sender<TranscriptResult>,
         language: &str, segment: u64, clock: Box<dyn Fn() -> u64 + 'a>,
@@ -290,6 +349,7 @@ impl<'a, R: FnMut(&[f32]) -> Result<String, String>> Segmenter<'a, R> {
             had_partial: self.shown_partial.is_some(),
             fresh_decode: false,
             text_chars: 0,
+            ..Default::default()
         });
         self.in_segment = false;
         self.speech_samples = 0;
@@ -314,12 +374,26 @@ impl<'a, R: FnMut(&[f32]) -> Result<String, String>> Segmenter<'a, R> {
         }
     }
 
-    /// Decodes the buffer, timing it.
-    fn decode(&mut self, end: usize) -> Result<String, String> {
+    /// Decodes the buffer, timing it. `final_pass` tells the recognizer this text becomes the final
+    /// line (it may spend more effort), as against a partial that the next decode replaces.
+    fn decode(&mut self, end: usize, final_pass: bool) -> Result<String, String> {
         let started = (self.clock)();
-        let text = (self.recognize)(&self.buf[..end]);
+        #[cfg(test)]
+        let calls_before = trace::calls();
+        let text = (self.recognize)(&self.buf[..end], final_pass);
         self.last_decode_ms = (self.clock)().saturating_sub(started);
         self.speech_since_decode = false;
+        #[cfg(test)]
+        trace::push(trace::Entry {
+            kind: if final_pass { "decode_final" } else { "decode_partial" },
+            start: self.fed_samples.saturating_sub(self.buf.len() as u64),
+            end: self.fed_samples.saturating_sub(self.buf.len() as u64) + end as u64,
+            decode_ms: self.last_decode_ms,
+            decode_calls: trace::calls() - calls_before,
+            text_chars: text.as_ref().map_or(0, |t| t.chars().count()),
+            words: text.as_ref().map_or(0, |t| t.split_whitespace().count()),
+            ..Default::default()
+        });
         text
     }
 
@@ -327,7 +401,7 @@ impl<'a, R: FnMut(&[f32]) -> Result<String, String>> Segmenter<'a, R> {
     fn partial(&mut self) -> Result<(), String> {
         self.last_partial_at = Some(self.fed_ms());
         // A failed partial is skipped; the final decode reports a real failure.
-        let Ok(text) = self.decode(self.buf.len()) else { return Ok(()); };
+        let Ok(text) = self.decode(self.buf.len(), false) else { return Ok(()); };
         self.last_decode_text = Some(text.clone());
         self.last_partial_empty = text.is_empty();
         if !text.is_empty() && self.shown_partial.as_deref() != Some(text.as_str()) {
@@ -356,12 +430,27 @@ impl<'a, R: FnMut(&[f32]) -> Result<String, String>> Segmenter<'a, R> {
         let tail = ms(self.cfg.tail_keep_ms);
         let end = self.buf.len() - self.silence_run.saturating_sub(tail).min(self.buf.len());
         let duration = end as u64 * 1000 / SAMPLE_RATE as u64;
-        // Nothing new was said since the last decode: its text is the final text.
+        // Nothing new was said since the last decode: its text is the final text, unless that text is
+        // a collapse (a partial gets one decode and no retry, so a collapsed one is not worth keeping).
+        let reuse = match (&self.last_decode_text, self.speech_since_decode) {
+            (Some(text), false) if !(self.cfg.redecode_collapsed_partial && looks_collapsed(text, end)) => Some(text.clone()),
+            _ => None,
+        };
         #[cfg(test)]
-        let fresh = !matches!((&self.last_decode_text, self.speech_since_decode), (Some(_), false));
-        let text = match (&self.last_decode_text, self.speech_since_decode) {
-            (Some(text), false) => text.clone(),
-            _ => self.decode(end)?,
+        let fresh = reuse.is_none();
+        let text = match reuse {
+            Some(text) => text,
+            None => {
+                let words = |t: &str| t.split_whitespace().count();
+                // Redoing a collapsed partial: the decode that was shown stays the fallback.
+                let earlier = self.last_decode_text.clone().filter(|_| self.cfg.redecode_collapsed_partial && !self.speech_since_decode);
+                match (self.decode(end, true), earlier) {
+                    (Ok(text), Some(earlier)) if words(&earlier) > words(&text) => earlier,
+                    (Ok(text), _) => text,
+                    (Err(_), Some(earlier)) => earlier,
+                    (Err(e), None) => return Err(e),
+                }
+            }
         };
         #[cfg(test)]
         trace::push(trace::Entry {
@@ -373,6 +462,7 @@ impl<'a, R: FnMut(&[f32]) -> Result<String, String>> Segmenter<'a, R> {
             had_partial: self.shown_partial.is_some(),
             fresh_decode: fresh,
             text_chars: text.chars().count(),
+            ..Default::default()
         });
         if text.is_empty() {
             if self.shown_partial.is_some() {
@@ -437,13 +527,27 @@ pub(super) fn segment_loop(
     result_tx: &mpsc::Sender<TranscriptResult>,
     segment: u64,
     language: &str,
-    recognize: impl FnMut(&[f32]) -> Result<String, String>,
+    mut recognize: impl FnMut(&[f32]) -> Result<String, String>,
 ) -> Result<(), String> {
-    let detector = vad::create();
+    segment_loop_with_pass(stop, audio_rx, result_tx, segment, language, SegmenterConfig::default(), move |audio, _| recognize(audio))
+}
+
+/// `segment_loop` for a recognizer that treats a final differently from a partial: `recognize`
+/// gets `true` when the text becomes the final line. `cfg` sets how finals reuse partials.
+pub(super) fn segment_loop_with_pass(
+    stop: &AtomicBool,
+    audio_rx: &std::sync::mpsc::Receiver<AudioMessage>,
+    result_tx: &mpsc::Sender<TranscriptResult>,
+    segment: u64,
+    language: &str,
+    cfg: SegmenterConfig,
+    recognize: impl FnMut(&[f32], bool) -> Result<String, String>,
+) -> Result<(), String> {
+    let detector = eval_detector().unwrap_or_else(vad::create);
     log::info!("[ort_streaming] segmenting with the {} voice activity detector", detector.name());
     let started = Instant::now();
     run_segments(
-        stop, audio_rx, result_tx, segment, language, recognize, detector, SegmenterConfig::default(),
+        stop, audio_rx, result_tx, segment, language, recognize, detector, cfg,
         Box::new(move || started.elapsed().as_millis() as u64),
     )
 }
@@ -455,7 +559,7 @@ fn run_segments<'a>(
     result_tx: &'a mpsc::Sender<TranscriptResult>,
     segment: u64,
     language: &str,
-    recognize: impl FnMut(&[f32]) -> Result<String, String>,
+    recognize: impl FnMut(&[f32], bool) -> Result<String, String>,
     detector: Box<dyn Vad>,
     cfg: SegmenterConfig,
     clock: Box<dyn Fn() -> u64 + 'a>,
@@ -523,12 +627,12 @@ mod tests {
     /// decode count) and takes `decode_ms` of fake wall time per decode.
     fn segmenter<'a>(
         probe: &'a Rc<Probe>, tx: &'a mpsc::Sender<TranscriptResult>, decode_ms: u64,
-    ) -> Segmenter<'a, impl FnMut(&[f32]) -> Result<String, String> + 'a> {
+    ) -> Segmenter<'a, impl FnMut(&[f32], bool) -> Result<String, String> + 'a> {
         let for_clock = Rc::clone(probe);
         let for_recognize = Rc::clone(probe);
         Segmenter::new(
             Box::new(AmplitudeVad), SegmenterConfig::default(),
-            move |samples: &[f32]| {
+            move |samples: &[f32], _final: bool| {
                 assert!(!for_recognize.in_flight.replace(true), "two decodes in flight");
                 for_recognize.decodes.borrow_mut().push(samples.len());
                 for_recognize.wall_ms.set(for_recognize.wall_ms.get() + decode_ms);
@@ -540,7 +644,7 @@ mod tests {
     }
 
     /// Feeds `audio` in 100 ms messages.
-    fn feed_all<R: FnMut(&[f32]) -> Result<String, String>>(s: &mut Segmenter<R>, audio: &[i16]) {
+    fn feed_all<R: FnMut(&[f32], bool) -> Result<String, String>>(s: &mut Segmenter<R>, audio: &[i16]) {
         for chunk in audio.chunks(1600) { s.feed(chunk, 1_000_000_000_000).unwrap(); }
     }
 
@@ -602,7 +706,7 @@ mod tests {
         let (tx, mut rx) = mpsc::channel(64);
         let mut s = Segmenter::new(
             Box::new(AmplitudeVad), SegmenterConfig::default(),
-            move |samples: &[f32]| {
+            move |samples: &[f32], _final: bool| {
                 let mut seen = for_recognize.borrow_mut();
                 seen.push(samples.len());
                 Ok(if seen.len() == 1 { String::new() } else { "hello".to_owned() })
@@ -644,7 +748,7 @@ mod tests {
         let (tx, _rx) = mpsc::channel(64);
         let mut s = Segmenter::new(
             Box::new(AmplitudeVad), SegmenterConfig::default(),
-            move |samples: &[f32]| {
+            move |samples: &[f32], _final: bool| {
                 for_recognize.borrow_mut().push(samples.len());
                 for_decode_clock.set(for_decode_clock.get() + 200);
                 Ok(String::new())
@@ -708,7 +812,7 @@ mod tests {
         let calls = Cell::new(0);
         let mut s = Segmenter::new(
             Box::new(AmplitudeVad), SegmenterConfig::default(),
-            |_: &[f32]| { calls.set(calls.get() + 1); Ok(if calls.get() == 1 { "um".to_owned() } else { String::new() }) },
+            |_: &[f32], _final: bool| { calls.set(calls.get() + 1); Ok(if calls.get() == 1 { "um".to_owned() } else { String::new() }) },
             &tx, "en", 0, Box::new(|| 0),
         );
         feed_all(&mut s, &speech(600));
@@ -784,12 +888,77 @@ mod tests {
         assert!(drain(&mut rx).iter().any(|r| r.is_final));
     }
 
+    /// 181 whole VAD windows (5.79 s) of speech: with the default timing the tenth partial falls on
+    /// the very last window, so the final finds nothing new said since the last decode.
+    fn speech_ending_on_a_partial() -> Vec<i16> { vec![1000; 181 * WINDOW] }
+
+    /// 5.8 s of speech then a pause, decoded by a recognizer that writes one word for every partial
+    /// and a sentence for a final decode. Returns what the recognizer saw `(final_pass flags)` and
+    /// the final line.
+    fn collapsed_partial_run(redecode: bool) -> (Vec<bool>, String) {
+        let seen = RefCell::new(Vec::new());
+        let (tx, mut rx) = mpsc::channel(64);
+        let cfg = SegmenterConfig { redecode_collapsed_partial: redecode, ..SegmenterConfig::default() };
+        let mut s = Segmenter::new(
+            Box::new(AmplitudeVad), cfg,
+            |_: &[f32], final_pass: bool| {
+                seen.borrow_mut().push(final_pass);
+                Ok(if final_pass { "one two three four five six seven eight".to_owned() } else { "um".to_owned() })
+            },
+            &tx, "en", 0, Box::new(|| 0),
+        );
+        feed_all(&mut s, &speech_ending_on_a_partial());
+        feed_all(&mut s, &silence(800));
+        let results = drain(&mut rx);
+        let text = results.iter().find(|r| r.is_final).map(|r| r.text.clone()).unwrap_or_default();
+        drop(s);
+        (seen.into_inner(), text)
+    }
+
+    #[test]
+    fn a_collapsed_partial_is_not_reused_as_the_final_when_the_config_says_so() {
+        let (seen, text) = collapsed_partial_run(true);
+        assert_eq!(seen.iter().filter(|&&f| f).count(), 1, "one final decode: {seen:?}");
+        assert!(seen.iter().filter(|&&f| !f).count() >= 2, "partials ran as partials: {seen:?}");
+        assert!(*seen.last().unwrap(), "the final decode comes last");
+        assert_eq!(text, "one two three four five six seven eight");
+    }
+
+    #[test]
+    fn a_collapsed_partial_is_reused_as_the_final_by_default() {
+        let (seen, text) = collapsed_partial_run(false);
+        assert!(seen.iter().all(|&f| !f), "only partials ran: {seen:?}");
+        assert_eq!(text, "um");
+    }
+
+    #[test]
+    fn a_redecoded_final_never_writes_fewer_words_than_the_partial_it_replaces() {
+        let (tx, mut rx) = mpsc::channel(64);
+        let cfg = SegmenterConfig { redecode_collapsed_partial: true, ..SegmenterConfig::default() };
+        let mut s = Segmenter::new(
+            Box::new(AmplitudeVad), cfg,
+            |_: &[f32], final_pass: bool| if final_pass { Ok(String::new()) } else { Ok("one two".to_owned()) },
+            &tx, "en", 0, Box::new(|| 0),
+        );
+        feed_all(&mut s, &speech_ending_on_a_partial());
+        feed_all(&mut s, &silence(800));
+        let results = drain(&mut rx);
+        assert_eq!(results.iter().find(|r| r.is_final).map(|r| r.text.as_str()), Some("one two"));
+    }
+
+    #[test]
+    fn a_short_or_wordy_partial_is_always_reused() {
+        assert!(!looks_collapsed("", 16_000 * 3), "under 4 s is never a collapse");
+        assert!(looks_collapsed("um", 16_000 * 5));
+        assert!(!looks_collapsed("one two three four", 16_000 * 5), "0.8 words a second is speech");
+    }
+
     #[test]
     fn a_decode_error_in_a_partial_is_skipped_but_in_a_final_is_reported() {
         let (tx, mut rx) = mpsc::channel(64);
         let mut s = Segmenter::new(
             Box::new(AmplitudeVad), SegmenterConfig::default(),
-            |_: &[f32]| Err("boom".to_owned()), &tx, "en", 0, Box::new(|| 0),
+            |_: &[f32], _final: bool| Err("boom".to_owned()), &tx, "en", 0, Box::new(|| 0),
         );
         feed_all(&mut s, &speech(1000));
         assert!(drain(&mut rx).is_empty());
@@ -806,7 +975,7 @@ mod tests {
         let mut texts = texts.iter();
         run_segments(
             &AtomicBool::new(false), &rx, &result_tx, start, language,
-            |segment| {
+            |segment, _final| {
                 lengths.push(segment.len());
                 Ok(texts.next().copied().unwrap_or("t").to_owned())
             },
@@ -839,7 +1008,7 @@ mod tests {
         let (result_tx, _result_rx) = mpsc::channel(4);
         let mut calls = 0;
         run_segments(
-            &AtomicBool::new(true), &rx, &result_tx, 0, "en", |_| { calls += 1; Ok("t".into()) },
+            &AtomicBool::new(true), &rx, &result_tx, 0, "en", |_, _| { calls += 1; Ok("t".into()) },
             Box::new(AmplitudeVad), SegmenterConfig::default(), Box::new(|| 0),
         ).unwrap();
         assert_eq!(calls, 0);
@@ -852,7 +1021,7 @@ mod tests {
         let (tx, mut rx) = mpsc::channel(64);
         let mut s = Segmenter::new(
             Box::new(AmplitudeVad), SegmenterConfig::default(),
-            |samples: &[f32]| {
+            |samples: &[f32], _final: bool| {
                 let peak = samples.iter().fold(0.0f32, |a, &b| a.max(b.abs()));
                 Ok(if peak < 0.04 { "" } else if peak < 0.08 { "one" } else { "two" }.to_owned())
             },
@@ -882,7 +1051,7 @@ mod tests {
                 let mut lengths = Vec::new();
                 run_segments(
                     &stop, &rx, &result_tx, 0, "en",
-                    |segment| { lengths.push(segment.len()); Ok("idle".into()) },
+                    |segment, _final| { lengths.push(segment.len()); Ok("idle".into()) },
                     Box::new(AmplitudeVad), SegmenterConfig::default(), Box::new(|| 0),
                 ).unwrap();
                 lengths
@@ -946,7 +1115,7 @@ mod tests {
         let mut lengths = Vec::new();
         run_segments(
             &AtomicBool::new(false), &rx, &result_tx, 0, "en",
-            |segment| { lengths.push(segment.len()); Ok("t".into()) },
+            |segment, _final| { lengths.push(segment.len()); Ok("t".into()) },
             vad, SegmenterConfig::default(), Box::new(|| 0),
         ).unwrap();
         drop(result_tx);
@@ -983,7 +1152,7 @@ mod tests {
         let detector = vad::create();
         println!("detector: {}", detector.name());
         let (tx, mut rx) = mpsc::channel(4096);
-        let mut s = Segmenter::new(detector, SegmenterConfig::default(), |a: &[f32]| Ok(format!("{} ms", a.len() / 16)), &tx, "en", 0, Box::new(|| 0));
+        let mut s = Segmenter::new(detector, SegmenterConfig::default(), |a: &[f32], _final: bool| Ok(format!("{} ms", a.len() / 16)), &tx, "en", 0, Box::new(|| 0));
         for chunk in samples.chunks(1600) { s.feed(chunk, 1_000_000_000_000).unwrap(); }
         s.finish(0).unwrap();
         let results = drain(&mut rx);
