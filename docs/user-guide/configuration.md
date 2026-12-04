@@ -22,7 +22,7 @@ The General settings panel controls app-wide behavior and preferences. Here you 
 - **Window positions** -- NexQ remembers where the dashboard and the meeting window were, for each set of monitors. **Reset window positions** puts both back on your main screen (see [Meeting Window Layout](meeting-layout.md))
 - **Data management** -- storage location and cleanup options
 
-**Calendar** has its own page, **Settings > Calendar**, in the Meeting group of the list on the left. Five more settings in **Settings > General** have their own sections below: [Network](#network-and-proxy), [Auto-Summary](#auto-summary), [AI titles](#ai-titles), [Save a copy after each meeting](#save-a-copy-after-each-meeting) and [Keeping recordings and transcripts](#keeping-recordings-and-transcripts). Names and jargon that speech recognition keeps getting wrong go in [Vocabulary](vocabulary.md). To let Claude, Cursor or Codex read your meetings, see [Connect AI apps](other-ai-apps.md).
+**Calendar** has its own page, **Settings > Calendar**, in the Meeting group of the list on the left. Five more settings in **Settings > General** have their own sections below: [Network](#network-and-proxy), [Write a summary after each meeting](#write-a-summary-after-each-meeting), [AI titles](#ai-titles), [Save a copy after each meeting](#save-a-copy-after-each-meeting) and [Keeping recordings and transcripts](#keeping-recordings-and-transcripts). Names and jargon that speech recognition keeps getting wrong go in [Vocabulary](vocabulary.md). To let Claude, Cursor or Codex read your meetings, see [Connect AI apps](other-ai-apps.md).
 
 ### Network and proxy
 
@@ -49,22 +49,25 @@ Things to know:
 - The proxy applies to what NexQ itself sends: AI, speech and translation services, the subscription tools it starts, and the update download
 - Three things run inside the app's web view and follow the Windows proxy setting only, whatever you choose here: **Web Speech**, **Azure MAI Streaming** and the "what's new" notes in the update dialog. If those fail behind a proxy, set the proxy in Windows (Settings > Network & internet > Proxy)
 
-### Auto-Summary
+### Write a summary after each meeting
 
-When **Auto-Summary** is on (the default), NexQ writes the summary itself a moment after a meeting ends. It uses the AI provider you set up under **LLM Providers**, with the same request as the Summary tab. A subscription tool such as Claude counts as a provider.
+When **Write a summary after each meeting** is on (the default), NexQ writes the summary itself a moment after a meeting ends. It uses the AI provider you set up under **LLM Providers**, with the same model and request as the Summary tab. A subscription tool such as Claude counts as a provider. An old saved setting without this switch reads as on.
 
 It is skipped, quietly, when:
 
 - no AI provider is set up
+- the meeting is **kept out of AI**: its transcript is never sent to a model, so its summary is not written by itself (its Summary tab asks first)
+- the meeting was very short: under 2 minutes, or only a few spoken lines
 - nothing was said in the meeting
 - the meeting already has a summary (it never overwrites one)
-- the summary takes longer than 5 minutes or fails. NexQ then shows a notice, **Summary couldn't be written**, with a **Try again** button that runs just the summary step. You can also open the meeting and use the Summary tab
+
+If it takes longer than 5 minutes or fails, the meeting's Summary tab shows the usual error with **Try again**, and you also get a notice, **Summary couldn't be written**. Nothing retries by itself. A meeting without a summary can always be summarized by hand: right-click it in a list and choose **Summarize**, or use the Summary tab. Old meetings are never summarized in bulk.
 
 The summary is stored with the meeting, so it also goes into the copy saved to a folder (see below). Turn the switch off if you would rather write summaries only when you ask.
 
 #### After you upgrade to 3.2.0
 
-In earlier versions **Auto-Summary** and **AI titles** showed as on but did not run. In 3.2.0 they do. If you upgraded and have an AI provider set up, NexQ tells you once, in a short notice (for example "Auto-Summary and AI titles now run during and after each meeting with Claude."), that they now run with that provider. With a local AI (Ollama, LM Studio or a custom server on your own machine) the notice says "after each meeting" only, because live titles need a cloud or subscription AI. The notice does not appear on a new install, when both switches are off, or when no AI provider is set up. A meeting also gets a live title while it runs (about 3 and 10 minutes in, with a cloud or subscription AI; see [AI titles](#ai-titles)). Switch either one off in **Settings > General** if you would rather not.
+In earlier versions the automatic summary and **AI titles** showed as on but did not run. In 3.2.0 they do. If you upgraded and have an AI provider set up, NexQ tells you once, in a short notice (for example "Auto-Summary and AI titles now run during and after each meeting with Claude."), that they now run with that provider. With a local AI (Ollama, LM Studio or a custom server on your own machine) the notice says "after each meeting" only, because live titles need a cloud or subscription AI. The notice does not appear on a new install, when both switches are off, or when no AI provider is set up. A meeting also gets a live title while it runs (about 3 and 10 minutes in, with a cloud or subscription AI; see [AI titles](#ai-titles)). Switch either one off in **Settings > General** if you would rather not.
 
 ### AI titles
 
@@ -362,7 +365,7 @@ NexQ supports loading documents (PDF, TXT, MD, DOCX) as context for AI responses
 
 ## Workspaces
 
-Meetings, chats and files are kept in [workspaces](workspaces.md). Most workspace options are on the workspace itself: open it and use **Edit workspace** (name, colour, instructions for the AI, the scenario it starts as, **Also use General**, **Keep separate**, **Make default** and **Prepare recaps with AI**) and the **Library** (documents, folders, tools, talking points and memory). Settings keeps the global parts:
+Meetings, chats and files are kept in [workspaces](workspaces.md). Most workspace options are on the workspace itself: open it and use **Edit workspace** (name, colour, instructions for the AI, the scenario it starts as, **Also use General**, **Keep separate** and **Make default**) and the **Library** (documents, folders, tools, talking points and memory). Settings keeps the global parts:
 
 - **Settings > Personal Sources**: the list of notes folders and tools, their on and off switches, tool permissions and secret values
 - **Settings > Context Strategy**: how documents reach live answers ([Using Context Intelligence](rag-context.md))

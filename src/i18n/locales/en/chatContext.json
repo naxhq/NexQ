@@ -15,7 +15,7 @@
   "noEstimate": "No estimate",
   "strategy": {
     "full": "The whole workspace fits, so all of it is sent.",
-    "ladder": "Small items go in whole, with a recap of each of the 10 newest meetings and of older ones that match; the rest is searched for your question."
+    "ladder": "Small items go in whole. Each of the 10 newest meetings, and older ones that match, sends its summary, or a short extract of its transcript when it has none. The rest is searched for your question."
   },
   "omitted_one": "{{count}} smaller item was left out.",
   "omitted_other": "{{count}} smaller items were left out.",
@@ -26,9 +26,6 @@
   },
   "inspector": {
     "label": "{{layer}} items",
-    "recapsTitle": "Meeting recaps sent with this question",
-    "recapsLabel": "Meeting recaps sent with this question",
-    "recapsHelp": "A recap is a short summary of one meeting. The 10 newest meetings always send one; an older meeting sends one when its transcript has words from your question. Pin a meeting to send its whole transcript, leave it out to skip it in this chat, or mark it private to keep it out of AI.",
     "why": {
       "newest": "newest",
       "matches": "matches your question"
@@ -48,7 +45,18 @@
     "more_one": "{{count}} more.",
     "more_other": "{{count}} more.",
     "keptOutOfAi": "Kept out of AI",
-    "keptOutOfAiHelp": "This meeting is private, so it is never sent to AI. You can change that on the meeting's own page."
+    "keptOutOfAiHelp": "This meeting is private, so it is never sent to AI. You can change that on the meeting's own page.",
+    "summariesTitle": "Meeting summaries sent with this question",
+    "summariesLabel": "Meeting summaries sent with this question",
+    "summariesHelp": "Each meeting sends its summary, or a short extract of its transcript (title, date, key terms and a few lines) when it has no summary. The 10 newest meetings always send one; an older meeting sends one when its transcript has words from your question. Pin a meeting to send its whole transcript, leave it out to skip it in this chat, or mark it private to keep it out of AI.",
+    "kind": {
+      "summary": "summary",
+      "extract": "extract"
+    },
+    "kindHelp": {
+      "summary": "This meeting has a summary, so its summary is sent.",
+      "extract": "This meeting has no summary, so NexQ sends a short extract of its transcript: title, date, key terms and a few lines. Summarize the meeting to send a summary instead."
+    }
   },
   "prefs": {
     "label": "Pinned and left out",
@@ -91,6 +99,6 @@
     "meeting": "Tick to let this chat use this meeting. Untick to leave it out of answers in this chat only.",
     "showMore": "Loads more meetings into the list.",
     "useAll": "Puts every meeting you left out back into this chat.",
-    "estimate": "An estimate from what the workspace holds, until you ask your first question. It leaves out the size of meeting transcripts and recaps and the question itself, so the real count can be higher."
+    "estimate": "An estimate from what the workspace holds, until you ask your first question. It leaves out the size of meeting summaries, extracts and transcripts and the question itself, so the real count can be higher."
   }
 }

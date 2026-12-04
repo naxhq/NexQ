@@ -152,23 +152,16 @@ describe("MeetingCard status badges", () => {
   const renderWith = (extra: Partial<MeetingSummary>, props: Partial<React.ComponentProps<typeof MeetingCard>> = {}) =>
     render(<MeetingCard meeting={{ ...makeMeeting(), ...extra }} onSelect={vi.fn()} onDelete={vi.fn()} onRename={vi.fn()} {...props} />);
 
-  it("says AI recap, and explains it on hover, when there is a recap and no summary", async () => {
-    renderWith({ has_recap: true });
-    const pill = screen.getByText("AI recap");
-    await userEvent.hover(pill);
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("A short recap NexQ wrote so chats can use this meeting. Open the meeting to read it or write a full summary.");
-  });
-
-  it("shows Summary (not AI recap) when the person has a summary", () => {
-    renderWith({ has_summary: true, has_recap: true });
+  it("shows only Summary when the person has a summary", () => {
+    renderWith({ has_summary: true });
     expect(screen.getByText("Summary")).toBeInTheDocument();
-    expect(screen.queryByText("AI recap")).toBeNull();
+    expect(screen.queryByText(/recap/i)).toBeNull();
   });
 
   it("shows no badge for a meeting with neither", () => {
     renderWith({});
     expect(screen.queryByText("Summary")).toBeNull();
-    expect(screen.queryByText("AI recap")).toBeNull();
+    expect(screen.queryByText(/recap/i)).toBeNull();
     expect(screen.queryByText("Private")).toBeNull();
   });
 
@@ -194,7 +187,7 @@ describe("MeetingCard status badges", () => {
 
 describe("MeetingCard right-click menu", () => {
   const props = () => ({ onSelect: vi.fn(), onDelete: vi.fn(), onRename: vi.fn(), onToggleFavorite: vi.fn(), onSetPrivate: vi.fn() });
-  function setupMenu(extra: Partial<MeetingSummary> = {}, over: Partial<ReturnType<typeof props>> = {}, isFavorite = false) {
+  function setupMenu(extra: Partial<MeetingSummary> = {}, over: Partial<ReturnType<typeof props> & { onSummarize: () => void }> = {}, isFavorite = false) {
     const p = { ...props(), ...over };
     render(
       <>
@@ -244,6 +237,25 @@ describe("MeetingCard right-click menu", () => {
     });
     fireEvent.click(screen.getByRole("menuitem", { name: "Keep out of AI" }));
     expect(p.onSetPrivate).toHaveBeenCalledWith("m-1", true);
+  });
+
+  it("offers Summarize for a meeting without a summary, with help, and calls the handler with the meeting", async () => {
+    const onSummarize = vi.fn();
+    setupMenu({}, { onSummarize });
+    const item = screen.getByRole("menuitem", { name: "Summarize" });
+    await userEvent.hover(item);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(/Write the summary of this meeting with your AI model, without opening it\. It sends the transcript to that model\./);
+    fireEvent.click(item);
+    expect(onSummarize).toHaveBeenCalledWith("m-1");
+  });
+
+  it.each([
+    ["has a summary", { has_summary: true }],
+    ["is kept out of AI", { ai_private: true }],
+    ["has no lines", { segment_count: 0 }],
+  ] as Array<[string, Partial<MeetingSummary>]>)("does not offer Summarize when the meeting %s", (_name, extra) => {
+    setupMenu(extra, { onSummarize: vi.fn() });
+    expect(screen.queryByRole("menuitem", { name: "Summarize" })).toBeNull();
   });
 
   it("Rename starts the rename box and Delete asks first", () => {

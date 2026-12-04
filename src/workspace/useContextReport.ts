@@ -29,7 +29,7 @@ function useDefaultBudget() {
 
 /**
  * What the first question of a workspace with no chat would carry, from the backend: the same report a chat
- * gives, made by the same rules from the real recaps and sizes (`preview_workspace_context`: all the meetings,
+ * gives, made by the same rules from the real summaries and sizes (`preview_workspace_context`: all the meetings,
  * an empty question, the default model). Asked again whenever the library, the meetings or the notes change.
  * Null while it loads, when there is a chat (its own report is used), or when it cannot be had.
  */

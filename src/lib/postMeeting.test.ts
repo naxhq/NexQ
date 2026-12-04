@@ -14,6 +14,8 @@ import {
 import type { Meeting, TranscriptSegment } from "./types";
 
 const line = (text: string): TranscriptSegment => ({ id: text, text, speaker: "User", timestamp_ms: 0, is_final: true, confidence: 1 });
+/** Enough spoken lines for a summary to be worth writing (a very short meeting gets none by itself). */
+const SPOKEN = ["We should move the launch to March", "Agreed, the build is not ready", "Marketing needs two more weeks", "Then we ship on the first of March"].map(line);
 
 const meeting = (over: Partial<Meeting> = {}): Meeting => ({
   id: "m1",
@@ -21,7 +23,7 @@ const meeting = (over: Partial<Meeting> = {}): Meeting => ({
   start_time: "2026-11-30T14:05:00Z",
   end_time: "2026-11-30T14:35:00Z",
   duration_seconds: 1800,
-  transcript: [line("We should move the launch to March")],
+  transcript: SPOKEN,
   ai_interactions: [],
   summary: null,
   config_snapshot: null,
@@ -99,7 +101,7 @@ describe("after a meeting ends", () => {
     const { deps } = setup({ autoSummary: false });
     await runPostMeeting("m1", deps);
     expect(deps.generateSummary).not.toHaveBeenCalled();
-    expect(deps.suggestTitle).toHaveBeenCalledWith("m1", "transcript", "You: We should move the launch to March", "Meeting 2026-11-30 14:05");
+    expect(deps.suggestTitle).toHaveBeenCalledWith("m1", "transcript", expect.stringContaining("You: We should move the launch to March"), "Meeting 2026-11-30 14:05");
   });
 
   it("does not touch the model without one configured, and keeps today's behavior", async () => {
@@ -120,6 +122,26 @@ describe("after a meeting ends", () => {
     await runPostMeeting("m1", done.deps);
     expect(done.deps.generateSummary).not.toHaveBeenCalled();
     expect(done.deps.suggestTitle).toHaveBeenCalledWith("m1", "summary", "Already written", expect.any(String));
+  });
+
+  it("never writes a summary or sends the transcript for a meeting kept out of AI", async () => {
+    const { deps } = setup({}, meeting({ ai_private: true }));
+    await runPostMeeting("m1", deps);
+    expect(deps.generateSummary).not.toHaveBeenCalled();
+    expect(deps.saveSummary).not.toHaveBeenCalled();
+    // the title step would send the transcript too: it is skipped for a private meeting (the backend refuses it as well)
+    expect(deps.suggestTitle).not.toHaveBeenCalled();
+  });
+
+  it("writes no summary for a very short meeting (under two minutes, or only a few lines)", async () => {
+    const quick = setup({}, meeting({ duration_seconds: 45 }));
+    await runPostMeeting("m1", quick.deps);
+    expect(quick.deps.generateSummary).not.toHaveBeenCalled();
+
+    resetPostMeeting();
+    const brief = setup({}, meeting({ transcript: SPOKEN.slice(0, 2) }));
+    await runPostMeeting("m1", brief.deps);
+    expect(brief.deps.generateSummary).not.toHaveBeenCalled();
   });
 
   it("does not title when AI titles are off, and does not export when export is off or has no folder", async () => {

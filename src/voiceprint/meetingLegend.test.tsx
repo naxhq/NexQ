@@ -24,11 +24,11 @@ const bar = (id: string, layer: ContextBar["layer"], title: string, tokens: numb
   ...extra,
 });
 
-/** Ten recaps of different sizes, a note, and a conversation: what a big workspace sends. */
-const RECAPS = Array.from({ length: 10 }, (_, i) => bar(`meeting:r${i}`, "meetings", `Sync ${i}`, [900, 700, 500, 400, 300, 200, 90, 60, 40, 30][i]));
+/** Ten summaries of different sizes, a note, and a conversation: what a big workspace sends. */
+const SUMMARIES = Array.from({ length: 10 }, (_, i) => bar(`meeting:r${i}`, "meetings", `Sync ${i}`, [900, 700, 500, 400, 300, 200, 90, 60, 40, 30][i]));
 const BIG: ContextBar[] = [
   bar("instructions:workspace", "instructions", "Instructions", 50, { relevance: 1, pinned: true }),
-  ...RECAPS,
+  ...SUMMARIES,
   bar("document:d1", "documents", "Notes", 600),
   bar("conversation:chat", "conversation", "Conversation", 300, { relevance: 1 }),
 ];
@@ -41,24 +41,24 @@ const BIG_LAYERS: ContextLayerInfo[] = [
 const legendOf = (c: HTMLElement) => within(c.querySelector<HTMLElement>("[data-wave-legend]")!);
 const swatch = (li: HTMLElement) => li.querySelector("[data-legend-swatch]")?.getAttribute("data-legend-swatch");
 
-describe("the meetings in the legend: recaps are sent, transcripts are searched", () => {
-  it("when the workspace does not all fit: Meeting recaps (solid) under Always sent, Meeting transcripts (dotted) under Searched", () => {
+describe("the meetings in the legend: summaries are sent, transcripts are searched", () => {
+  it("when the workspace does not all fit: Meeting summaries (solid) under Always sent, Meeting transcripts (dotted) under Searched", () => {
     const { container } = render(<ContextWave bars={BIG} window={128000} budget={24000} layers={BIG_LAYERS} strategy="ladder" />);
     const legend = legendOf(container);
     const sent = legend.getByRole("list", { name: "Always sent" });
     const searched = legend.getByRole("list", { name: "Searched when you ask" });
 
-    const recaps = within(sent).getByRole("button", { name: /^Meeting recaps/ });
-    expect(recaps).toHaveTextContent("10 · 3.2k");
-    expect(swatch(recaps.closest("li")!)).toBe("solid");
+    const summaries = within(sent).getByRole("button", { name: /^Meeting summaries/ });
+    expect(summaries).toHaveTextContent("10 · 3.2k");
+    expect(swatch(summaries.closest("li")!)).toBe("solid");
 
     const transcripts = within(searched).getByRole("button", { name: /^Meeting transcripts/ });
     expect(transcripts).toHaveTextContent("347k indexed");
     expect(swatch(transcripts.closest("li")!)).toBe("dotted");
 
-    // a meeting is never listed as a bare "Meetings" row, and the recaps are not listed under Searched
+    // a meeting is never listed as a bare "Meetings" row, and the summaries are not listed under Searched
     expect(legend.queryByRole("button", { name: /^Meetings/ })).toBeNull();
-    expect(within(searched).queryByRole("button", { name: /^Meeting recaps/ })).toBeNull();
+    expect(within(searched).queryByRole("button", { name: /^Meeting summaries/ })).toBeNull();
     expect(within(sent).queryByRole("button", { name: /^Meeting transcripts/ })).toBeNull();
   });
 
@@ -74,22 +74,22 @@ describe("the meetings in the legend: recaps are sent, transcripts are searched"
     expect(swatch(meetings.closest("li")!)).toBe("solid");
     expect(within(searched).queryByRole("button", { name: /Meeting|Meetings/ })).toBeNull();
     expect(legend.queryByRole("button", { name: /^Meeting transcripts/ })).toBeNull();
-    expect(legend.queryByRole("button", { name: /^Meeting recaps/ })).toBeNull();
+    expect(legend.queryByRole("button", { name: /^Meeting summaries/ })).toBeNull();
   });
 
   it("lists the same entries in each case (the order the graph is drawn in)", () => {
-    expect(legendGroups("ladder").sent.map((e) => e.key)).toEqual(["instructions", "recaps", "documents", "conversation"]);
+    expect(legendGroups("ladder").sent.map((e) => e.key)).toEqual(["instructions", "summaries", "documents", "conversation"]);
     expect(legendGroups("ladder").searched.map((e) => e.key)).toEqual(["transcripts", "folders", "tools"]);
     expect(legendGroups("full").sent.map((e) => e.key)).toEqual(["instructions", "meetings", "documents", "conversation"]);
     expect(legendGroups("full").searched.map((e) => e.key)).toEqual(["folders", "tools"]);
   });
 
-  it("names the recaps and transcripts in the list view too", async () => {
+  it("names the summaries and transcripts in the list view too", async () => {
     const user = userEvent.setup();
     render(<ContextWave bars={BIG} window={128000} budget={24000} layers={BIG_LAYERS} strategy="ladder" />);
     await user.click(screen.getByRole("button", { name: "View as list" }));
     const table = screen.getByRole("table");
-    expect(within(table).getAllByText("Meeting recap")).toHaveLength(10);
+    expect(within(table).getAllByText("Meeting summary")).toHaveLength(10);
     const searched = screen.getByRole("list", { name: "Searched when you ask" });
     expect(within(searched).getByText(/Meeting transcripts: searched when you ask, 347k tokens indexed/)).toBeInTheDocument();
     expect(within(searched).queryByText(/^Meetings:/)).toBeNull();
@@ -97,13 +97,13 @@ describe("the meetings in the legend: recaps are sent, transcripts are searched"
 });
 
 describe("the help on the meeting entries", () => {
-  it("Meeting recaps says when they are sent and how to control them", async () => {
+  it("Meeting summaries says when they are sent and how to control them", async () => {
     const user = userEvent.setup();
     const { container } = render(<ContextWave bars={BIG} window={128000} budget={24000} layers={BIG_LAYERS} strategy="ladder" />);
-    await user.click(within(legendOf(container).getByRole("list", { name: "Always sent" })).getByRole("button", { name: "About Meeting recaps" }));
+    await user.click(within(legendOf(container).getByRole("list", { name: "Always sent" })).getByRole("button", { name: "About Meeting summaries" }));
     const help = (await screen.findByRole("tooltip")).textContent ?? "";
     expect(help).toMatch(/When everything fits, all of it is sent whole/);
-    expect(help).toMatch(/instructions, memory, pinned items, small notes and a short recap of each of your 10 newest meetings/);
+    expect(help).toMatch(/instructions, memory, pinned items, small notes and the summary of each of your 10 newest meetings/);
     expect(help).toMatch(/older meeting whose transcript contains words from your question \(a keyword search on this PC, no AI\)/);
     expect(help).toMatch(/at most 30% of the space left/);
     expect(help).toMatch(/Pin a meeting to send its whole transcript, leave it out to skip it in this chat, or mark it private to keep it out of AI everywhere/);
@@ -125,11 +125,11 @@ describe("the help on the meeting entries", () => {
     const user = userEvent.setup();
     const { container } = render(<ContextWave bars={BIG} window={128000} budget={24000} layers={BIG_LAYERS} strategy="ladder" />);
     const legend = legendOf(container);
-    expect(legend.getByRole("button", { name: /^Meeting-Rückblicke/ })).toHaveTextContent("10 · 3,2k");
+    expect(legend.getByRole("button", { name: /^Meeting-Zusammenfassungen/ })).toHaveTextContent("10 · 3,2k");
     expect(legend.getByRole("button", { name: /^Meeting-Transkripte/ })).toHaveTextContent("347k indiziert");
-    await user.click(legend.getByRole("button", { name: "Über Meeting-Rückblicke" }));
+    await user.click(legend.getByRole("button", { name: "Über Meeting-Zusammenfassungen" }));
     const help = (await screen.findByRole("tooltip")).textContent ?? "";
-    expect(help).toContain("einen kurzen Rückblick auf jedes Ihrer 10 neuesten Meetings");
+    expect(help).toContain("die Zusammenfassung jedes Ihrer 10 neuesten Meetings");
     expect(help).toContain("Stichwortsuche auf diesem PC, ohne KI");
     expect(help).toContain("höchstens 30 % des verbleibenden Platzes");
     expect(help).toContain("als privat");
@@ -144,11 +144,11 @@ describe("the help on the meeting entries", () => {
     const user = userEvent.setup();
     const { container } = render(<ContextWave bars={BIG} window={128000} budget={24000} layers={BIG_LAYERS} strategy="ladder" />);
     const legend = legendOf(container);
-    expect(legend.getByRole("button", { name: /^会議の振り返り(?!について)/ })).toHaveTextContent("10 · 3.2k");
+    expect(legend.getByRole("button", { name: /^会議の要約(?!について)/ })).toHaveTextContent("10 · 3.2k");
     expect(legend.getByRole("button", { name: /^会議の文字起こし(?!について)/ })).toHaveTextContent("347k");
-    await user.click(legend.getByRole("button", { name: "会議の振り返りについて" }));
+    await user.click(legend.getByRole("button", { name: "会議の要約について" }));
     const help = (await screen.findByRole("tooltip")).textContent ?? "";
-    expect(help).toContain("新しい10件の会議それぞれの短い振り返りが付きます");
+    expect(help).toContain("新しい10件の会議それぞれの要約が付きます");
     expect(help).toContain("このPCでのキーワード検索で、AIは使いません");
     expect(help).toContain("残りの空きの30%まで");
     await user.click(legend.getByRole("button", { name: "会議の文字起こしについて" }));
@@ -157,12 +157,12 @@ describe("the help on the meeting entries", () => {
 });
 
 describe("every bar says what it is, in plain words", () => {
-  it("groups read '<n> meeting recaps' and '<n> documents', never 'smaller items'", () => {
+  it("groups read '<n> meeting summaries' and '<n> documents', never 'smaller items'", () => {
     const small = [
       bar("document:a", "documents", "A", 150),
       bar("document:b", "documents", "B", 220),
       bar("document:c", "documents", "C", 218),
-      ...RECAPS,
+      ...SUMMARIES,
     ];
     // a narrow strip: most of these are thin, so they fold into groups
     render(<ContextWave bars={small} window={128000} budget={24000} strategy="ladder" height={22} />);
@@ -171,13 +171,13 @@ describe("every bar says what it is, in plain words", () => {
       .map((b) => b.getAttribute("aria-label") ?? "");
     expect(labels.length).toBeGreaterThan(0);
     for (const l of labels) expect(l).not.toMatch(/smaller/i);
-    expect(labels.some((l) => /^\d+ meeting recaps, [\d,]+ tokens$/.test(l))).toBe(true);
+    expect(labels.some((l) => /^\d+ meeting summaries, [\d,]+ tokens$/.test(l))).toBe(true);
     expect(labels.some((l) => /^3 documents, 588 tokens$/.test(l))).toBe(true);
   });
 
-  it("a single recap is a 'Meeting recap' with its name; a single whole meeting is a 'Meeting'", () => {
+  it("a single summary is a 'Meeting summary' with its name; a single whole meeting is a 'Meeting'", () => {
     const { rerender } = render(<ContextWave bars={[bar("meeting:a", "meetings", "Kickoff", 3000)]} window={128000} budget={24000} strategy="ladder" />);
-    expect(screen.getByRole("button", { name: "Meeting recap: Kickoff, 3,000 tokens, relevance 50 percent" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Meeting summary: Kickoff, 3,000 tokens, relevance 50 percent" })).toBeInTheDocument();
     rerender(<ContextWave bars={[bar("meeting:a", "meetings", "Kickoff", 3000)]} window={128000} budget={24000} strategy="full" />);
     expect(screen.getByRole("button", { name: "Meetings: Kickoff, 3,000 tokens, relevance 50 percent" })).toBeInTheDocument();
   });
@@ -187,7 +187,7 @@ describe("every bar says what it is, in plain words", () => {
     // Meetings with a thin one between two groups: it used to be left alone at 2 px, with nothing to point at.
     const bars = [
       bar("instructions:workspace", "instructions", "Instructions", 3, { relevance: 1 }),
-      ...RECAPS,
+      ...SUMMARIES,
       bar("meeting:r10", "meetings", "Weekly sync 5", 28),
       bar("meeting:r11", "meetings", "Weekly sync 2", 420),
       bar("document:a", "documents", "Notes", 640),
@@ -210,7 +210,7 @@ describe("thin bars are folded into the group before them", () => {
   const meetings = (sizes: number[]) => sizes.map((n, i) => bar(`meeting:${i}`, "meetings", `M${i}`, n));
 
   it("leaves no run of a few strokes on its own between two groups of the same layer", () => {
-    // many thin recaps, one thin one left over, then a wide one: the leftover must join the group before it
+    // many thin summaries, one thin one left over, then a wide one: the leftover must join the group before it
     const l = layoutContextBars(meetings([...Array(15).fill(30), 28, 420]), { budget: 24000, widthPx: 380, minBarPx: 6 });
     const m = l.segments.filter((s) => s.layer === "meetings");
     for (const s of m) expect(s.w).toBeGreaterThanOrEqual(6 - 1e-6);

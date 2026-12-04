@@ -6,7 +6,7 @@ import { scenarioDisplayName, useScenarioStore } from "../stores/scenarioStore";
 import { MoveMeetingMenu } from "../workspace/MoveMeetingMenu";
 import { workspaceDisplayName } from "../lib/displayNames";
 import { VoiceprintMark } from "../voiceprint";
-import { Trash2, Pencil, Check, X, Star, Pin, Clock, Timer, Users, Sparkles, FileText, Lock, Radio, MapPin } from "lucide-react";
+import { Trash2, Pencil, Check, X, Star, Pin, Clock, Timer, Users, FileText, Lock, Radio, MapPin } from "lucide-react";
 import { keepTooltip } from "../lib/retentionConfig";
 import { Tooltip, openContextMenu, pointOf, editableOf, type MenuItemSpec } from "../ui";
 import { useT } from "../i18n";
@@ -30,14 +30,15 @@ interface MeetingCardProps {
   selected?: boolean;
   /** Keep this meeting out of AI, or allow it again. Without it the menu has no such item. */
   onSetPrivate?: (meetingId: string, value: boolean) => void | Promise<void>;
+  /** Write the summary of a meeting that has none. Without it the menu has no such item. */
+  onSummarize?: (meetingId: string) => void | Promise<void>;
 }
 
-type Tone = "primary" | "violet" | "success" | "warning" | "info" | "muted";
+type Tone = "primary" | "success" | "warning" | "info" | "muted";
 
 /** The colours of a status pill, all from the theme: the fill is the same hue at 15%, the text its readable token. */
 const TONES: Record<Tone, string> = {
   primary: "bg-primary/15 text-primary",
-  violet: "bg-[hsl(var(--hue-violet)/0.16)] text-violet-300",
   success: "bg-success/15 text-success",
   warning: "bg-warning/15 text-warning",
   info: "bg-info/15 text-info",
@@ -47,7 +48,6 @@ const TONES: Record<Tone, string> = {
 /** The left edge of a row, in the colour of what the meeting has: quiet at rest, stronger on hover. */
 const ACCENTS: Record<Tone, string> = {
   primary: "before:bg-primary/50 hover:before:bg-primary",
-  violet: "before:bg-[hsl(var(--hue-violet)/0.5)] hover:before:bg-[hsl(var(--hue-violet))]",
   success: "before:bg-success hover:before:bg-success",
   warning: "before:bg-warning/50 hover:before:bg-warning",
   info: "before:bg-info/50 hover:before:bg-info",
@@ -55,7 +55,7 @@ const ACCENTS: Record<Tone, string> = {
 };
 
 /** One status pill: an icon and a word, with what it means on hover. */
-function Pill({ tone, icon: Icon, label, help, pulse }: { tone: Tone; icon: typeof Sparkles; label: string; help: string; pulse?: boolean }) {
+function Pill({ tone, icon: Icon, label, help, pulse }: { tone: Tone; icon: typeof FileText; label: string; help: string; pulse?: boolean }) {
   return (
     <Tooltip content={help}>
       <span className={cn("ui-meta inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-px font-medium", TONES[tone])}>
@@ -85,6 +85,7 @@ export function MeetingCard({
   canMove = false,
   selected = false,
   onSetPrivate,
+  onSummarize,
 }: MeetingCardProps) {
   const t = useT("launcher");
   const scenario = useScenarioStore((s) =>
@@ -185,12 +186,11 @@ export function MeetingCard({
   const scenarioLabel = !defaultScenario ? scenario : null;
 
   // Which status the row's left edge shows: the most telling one.
-  const tone: Tone = isLive ? "success" : isPrivate ? "warning" : meeting.has_summary ? "primary" : meeting.has_recap ? "violet" : "muted";
+  const tone: Tone = isLive ? "success" : isPrivate ? "warning" : meeting.has_summary ? "primary" : "muted";
 
   const statusWords = [
     isLive ? t("card.live") : null,
     meeting.has_summary ? t("card.summary") : null,
-    !meeting.has_summary && meeting.has_recap ? t("card.recap") : null,
     inPerson ? t("card.inPerson") : null,
     isPrivate ? t("card.private") : null,
   ].filter((f): f is string => !!f);
@@ -214,6 +214,17 @@ export function MeetingCard({
         disabled: !onToggleFavorite,
         onSelect: () => onToggleFavorite?.(meeting.id),
       },
+      // A meeting kept out of AI is summarized from its own Summary tab, which asks first.
+      ...(onSummarize && !meeting.has_summary && !isLive && !isPrivate && (meeting.segment_count ?? 0) > 0
+        ? [
+            {
+              id: "summarize",
+              label: t("card.summarize"),
+              help: t("card.help.summarize"),
+              onSelect: () => void onSummarize(meeting.id),
+            } satisfies MenuItemSpec,
+          ]
+        : []),
       ...(onSetPrivate
         ? [
             {
@@ -347,11 +358,10 @@ export function MeetingCard({
         )}
         {scenarioLabel && <TruncatedText text={scenarioLabel} className="min-w-0 max-w-[9rem]" />}
       </p>
-      {(isLive || meeting.has_summary || meeting.has_recap || inPerson || isPrivate) && (
+      {(isLive || meeting.has_summary || inPerson || isPrivate) && (
         <p className="mt-1.5 flex flex-wrap items-center gap-1">
           {isLive && <Pill tone="success" icon={Radio} label={t("card.live")} help={t("card.help.live")} pulse />}
           {meeting.has_summary && <Pill tone="primary" icon={FileText} label={t("card.summary")} help={t("card.help.summary")} />}
-          {!meeting.has_summary && meeting.has_recap && <Pill tone="violet" icon={Sparkles} label={t("card.recap")} help={t("card.help.recap")} />}
           {inPerson && <Pill tone="info" icon={MapPin} label={t("card.inPerson")} help={t("card.help.inPerson")} />}
           {isPrivate && <Pill tone="warning" icon={Lock} label={t("card.private")} help={t("card.help.private")} />}
         </p>

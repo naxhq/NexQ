@@ -107,7 +107,6 @@ impl ImportHost for AppHost {
     fn meeting_saved(&self, meeting_id: &str) {
         let state = self.state();
         crate::workspace_chat::runtime::meeting_ended(&state.workspace_chat, meeting_id);
-        crate::workspace_chat::runtime::recaps_after_meeting(&self.app, &state, meeting_id);
     }
 }
 

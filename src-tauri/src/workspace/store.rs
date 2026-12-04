@@ -13,7 +13,7 @@ use super::types::*;
 pub use crate::db::workspace_migrations::now_ms;
 
 const COLUMNS: &str = "id, name, icon, color, description, instructions, include_general, keep_separate, \
-                       default_scenario, recaps_with_ai, suggest_memory, brief_default, is_default, pinned, \
+                       default_scenario, suggest_memory, brief_default, is_default, pinned, \
                        archived, sort, created_at, updated_at";
 
 fn read_workspace(row: &Row<'_>) -> rusqlite::Result<Workspace> {
@@ -27,15 +27,14 @@ fn read_workspace(row: &Row<'_>) -> rusqlite::Result<Workspace> {
         include_general: row.get(6)?,
         keep_separate: row.get(7)?,
         default_scenario: row.get(8)?,
-        recaps_with_ai: row.get(9)?,
-        suggest_memory: row.get(10)?,
-        brief_default: row.get(11)?,
-        is_default: row.get(12)?,
-        pinned: row.get(13)?,
-        archived: row.get(14)?,
-        sort: row.get(15)?,
-        created_at: row.get(16)?,
-        updated_at: row.get(17)?,
+        suggest_memory: row.get(9)?,
+        brief_default: row.get(10)?,
+        is_default: row.get(11)?,
+        pinned: row.get(12)?,
+        archived: row.get(13)?,
+        sort: row.get(14)?,
+        created_at: row.get(15)?,
+        updated_at: row.get(16)?,
     })
 }
 
@@ -161,7 +160,7 @@ pub fn list_summaries(conn: &Connection) -> Result<Vec<WorkspaceSummary>, String
         .query_map([], |row| {
             let workspace = read_workspace(row)?;
             let chat = chats.get(&workspace.id).copied().unwrap_or((0, 0));
-            Ok(summarize(workspace, row.get(18)?, row.get(19)?, row.get(20)?, chat))
+            Ok(summarize(workspace, row.get(17)?, row.get(18)?, row.get(19)?, chat))
         })
         .map_err(|e| db_err("Couldn't list the workspaces", e))?;
     rows.collect::<Result<Vec<_>, _>>().map_err(|e| db_err("Couldn't list the workspaces", e))
@@ -275,9 +274,6 @@ fn update_workspace_in(conn: &Connection, id: &str, patch: WorkspacePatch) -> Re
     if let Some(pinned) = patch.pinned {
         ws.pinned = pinned;
     }
-    if let Some(v) = patch.recaps_with_ai {
-        ws.recaps_with_ai = v;
-    }
     if let Some(v) = patch.suggest_memory {
         ws.suggest_memory = v;
     }
@@ -306,11 +302,11 @@ fn update_workspace_in(conn: &Connection, id: &str, patch: WorkspacePatch) -> Re
     conn.execute(
         "UPDATE workspaces SET name = ?2, icon = ?3, color = ?4, description = ?5, instructions = ?6,
             include_general = ?7, keep_separate = ?8, default_scenario = ?9, pinned = ?10, updated_at = ?11,
-            recaps_with_ai = ?12, suggest_memory = ?13, brief_default = ?14
+            suggest_memory = ?12, brief_default = ?13
          WHERE id = ?1",
         params![
             id, ws.name, ws.icon, ws.color, ws.description, ws.instructions, ws.include_general,
-            ws.keep_separate, ws.default_scenario, ws.pinned, now_ms(), ws.recaps_with_ai, ws.suggest_memory,
+            ws.keep_separate, ws.default_scenario, ws.pinned, now_ms(), ws.suggest_memory,
             ws.brief_default
         ],
     )

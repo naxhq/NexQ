@@ -9,7 +9,6 @@
     "live": "Live",
     "kept": "Behalten. {{text}}",
     "summary": "Zusammenfassung",
-    "recap": "KI-Rückblick",
     "deleteQuestion": "Löschen?",
     "confirmDelete": "Löschen bestätigen",
     "cancelDelete": "Löschen abbrechen",
@@ -28,10 +27,11 @@
       "people": "Personen, die gesprochen haben: {{count}}.",
       "live": "Dieses Meeting wird gerade aufgezeichnet. Wählen Sie es aus, um dorthin zurückzukehren.",
       "summary": "Für dieses Meeting gibt es eine Zusammenfassung. Öffnen Sie es, um sie zu lesen, zu kopieren oder zu exportieren.",
-      "recap": "Ein kurzer Rückblick, den NexQ geschrieben hat, damit Chats dieses Meeting nutzen können. Öffnen Sie das Meeting, um ihn zu lesen oder eine vollständige Zusammenfassung zu schreiben.",
       "inPerson": "In einem Raum mit einem Mikrofon aufgenommen, kein Anruf auf diesem Computer.",
-      "private": "Von der KI ferngehalten. Chats im Arbeitsbereich und Rückblicke nutzen dieses Meeting nicht. Mit einem Rechtsklick erlauben Sie die KI wieder."
-    }
+      "private": "Von der KI ferngehalten. Chats im Arbeitsbereich und automatische Zusammenfassungen nutzen dieses Meeting nicht. Mit einem Rechtsklick erlauben Sie die KI wieder.",
+      "summarize": "Schreibt die Zusammenfassung dieses Meetings mit Ihrem KI-Modell, ohne es zu öffnen. Das Transkript wird an dieses Modell gesendet."
+    },
+    "summarize": "Zusammenfassen"
   },
   "import": {
     "form": {

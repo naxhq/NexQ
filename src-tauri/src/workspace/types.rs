@@ -61,7 +61,6 @@ pub struct Workspace {
     pub include_general: bool,
     pub keep_separate: bool,
     pub default_scenario: Option<String>,
-    pub recaps_with_ai: bool,
     pub suggest_memory: bool,
     /// Whether the brief starts by itself in this workspace (off by default).
     pub brief_default: bool,
@@ -103,7 +102,6 @@ pub struct WorkspaceDetail {
     #[serde(flatten)]
     pub summary: WorkspaceSummary,
     pub instructions: String,
-    pub recaps_with_ai: bool,
     pub suggest_memory: bool,
     /// The brief starts by itself in this workspace's meetings (the model and
     /// cap are global, in `BriefSettings`). Off by default.
@@ -200,7 +198,6 @@ pub struct WorkspacePatch {
     #[serde(deserialize_with = "clearable")]
     pub default_scenario: Option<Option<String>>,
     pub pinned: Option<bool>,
-    pub recaps_with_ai: Option<bool>,
     pub suggest_memory: Option<bool>,
     pub brief_enabled: Option<bool>,
 }
@@ -453,13 +450,12 @@ mod contract {
         let detail = WorkspaceDetail {
             summary: summary(),
             instructions: String::new(),
-            recaps_with_ai: false,
             suggest_memory: false,
             brief_enabled: false,
             items: vec![],
         };
         let mut with_detail = base.to_vec();
-        with_detail.extend(["instructions", "recaps_with_ai", "suggest_memory", "brief_enabled", "items"]);
+        with_detail.extend(["instructions", "suggest_memory", "brief_enabled", "items"]);
         assert_eq!(keys(&detail), expect(&with_detail));
         let item_keys = ["workspace_id", "kind", "ref_id", "label", "name", "pinned", "status", "detail", "tokens", "added_at"];
         assert_eq!(keys(&item(ItemKind::Document)), expect(&item_keys));
@@ -527,8 +523,8 @@ mod contract {
         let input: CreateWorkspaceInput = serde_json::from_str(r#"{"name":"A","icon":null,"color":"teal"}"#).unwrap();
         assert!(!input.include_general && !input.keep_separate);
         let patch: WorkspacePatch =
-            serde_json::from_str(r#"{"recaps_with_ai":true,"suggest_memory":false,"default_scenario":null}"#).unwrap();
-        assert_eq!(patch.recaps_with_ai, Some(true));
+            serde_json::from_str(r#"{"suggest_memory":false,"default_scenario":null}"#).unwrap();
+        assert_eq!(patch.suggest_memory, Some(false));
         assert_eq!(patch.default_scenario, Some(None));
         let item: ItemPatch = serde_json::from_str(r#"{"label":null,"pinned":true}"#).unwrap();
         assert_eq!(item.pinned, Some(true));

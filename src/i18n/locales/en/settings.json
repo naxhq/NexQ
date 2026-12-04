@@ -313,9 +313,9 @@
       "title": "Behavior"
     },
     "autoSummary": {
-      "label": "Auto-Summary",
-      "description": "Generate meeting summary when meeting ends",
-      "help": "Writes a summary, action items and a title as soon as you end a meeting. It sends the transcript to your chosen AI, so turn it off if you want to decide each time."
+      "label": "Write a summary after each meeting",
+      "description": "NexQ writes the summary when a meeting ends. Very short meetings and meetings kept out of AI are skipped.",
+      "help": "When a meeting ends, NexQ writes the same summary the Summary tab makes, with your chosen AI model, and saves it with the meeting. It sends the transcript to that model, so it never does this for a meeting kept out of AI, nor for a very short one (under 2 minutes or with only a few lines). If it fails, the meeting's Summary tab shows the error with Try again. Turn it off to write summaries only when you ask. A meeting without a summary can always be summarized by hand."
     },
     "aiTitles": {
       "label": "AI titles",

@@ -62,7 +62,7 @@
     "noticePins": "Angeheftete Einträge dürfen ein Viertel des Budgets nutzen. Manche würden gekürzt oder weggelassen.",
     "noticeMemory": "Das gespeicherte Gedächtnis ist auf {{tokens}} Tokens begrenzt. Ein Teil würde weggelassen.",
     "noticeInstructions": "Die Anweisungen des Arbeitsbereichs sind lang; nach {{tokens}} Tokens würde das Ende abgeschnitten.",
-    "recapsSent": "Bei jeder Frage gesendete Meeting-Rückblicke"
+    "summariesSent": "Bei jeder Frage gesendete Meeting-Zusammenfassungen"
   },
   "help": {
     "clone": "Erstellt eine Kopie der Einrichtung dieses Arbeitsbereichs: Farbe, Anweisungen, Dateien, Ordner und Werkzeuge. Meetings, Chats und Gedächtnis bleiben zurück.",
@@ -369,7 +369,9 @@
     "deleteConfirm_other": "{{count}} Meetings löschen",
     "privateFailed": "Die KI-Nutzung dieses Meetings konnte nicht geändert werden: {{error}}",
     "keptOutOfAi": "Dieses Meeting wird von der KI ferngehalten",
-    "allowedForAi": "Die KI kann dieses Meeting wieder nutzen"
+    "allowedForAi": "Die KI kann dieses Meeting wieder nutzen",
+    "summaryStarted": "Die Zusammenfassung wird geschrieben. Sie wird beim Meeting gespeichert.",
+    "summaryFailed": "Die Zusammenfassung konnte nicht geschrieben werden: {{error}}"
   },
   "chip": {
     "noticeHome": "Antworten nutzen ab jetzt {{name}}. Was bereits gesagt wurde, bleibt in diesem Gespräch.",
@@ -398,13 +400,6 @@
     "looking": "Die Datei wird gesucht",
     "note": "Diese Datei wird aus dem Ordner in Ihrer Bibliothek gelesen. Beim Öffnen des Ordners wird sie in Ihrem Dateimanager angezeigt.",
     "revealFailed": "Der Ordner konnte nicht geöffnet werden: {{error}}"
-  },
-  "recap": {
-    "allWritten": "Alle Rückblicke sind geschrieben.",
-    "someWritten": "{{written}} geschrieben, {{left}} noch fehlgeschlagen.",
-    "failedAgain": "Sie sind erneut fehlgeschlagen.",
-    "tryFailed": "Der erneute Versuch war nicht möglich: {{error}}",
-    "trying": "Neuer Versuch läuft"
   },
   "unfiled": {
     "filedSome": "{{done}} in {{name}} abgelegt. {{failed}} konnten nicht verschoben werden.",
@@ -442,14 +437,6 @@
     "generalNone": "Allgemein hat noch keine Dateien oder Werkzeuge.",
     "generalCount_one": "Allgemein hat {{count}} Datei oder Werkzeug, das Sie hier nutzen könnten. Seine Meetings und Chats bleiben in Allgemein.",
     "generalCount_other": "Allgemein hat {{count}} Dateien und Werkzeuge, die Sie hier nutzen könnten. Seine Meetings und Chats bleiben in Allgemein.",
-    "recapsDescription": "Standardmäßig aus. Nach dem Ende eines Meetings hier, und beim Öffnen dieses Arbeitsbereichs für bis zu 5 Meetings ohne einen, schreibt ein KI-Aufruf einen kurzen Rückblick aus dem Transkript. Er läuft nie während eines Meetings, nutzt {{model}} und sendet das Transkript dieses Meetings dorthin. Meetings, die schon eine Zusammenfassung haben, bleiben unberührt. Ein fehlgeschlagener Rückblick wird erst erneut versucht, wenn sich das Transkript ändert, Sie neu durchsuchen oder „Erneut versuchen“ wählen. Der Chat liest zuerst die Rückblicke, wenn er viele Meetings durchsucht.",
-    "recapFailed_one": "{{count}} Rückblick fehlgeschlagen.",
-    "recapFailed_other": "{{count}} Rückblicke fehlgeschlagen.",
-    "recapFailedReason_one": "{{count}} Rückblick fehlgeschlagen: {{reason}}.",
-    "recapFailedReason_other": "{{count}} Rückblicke fehlgeschlagen: {{reason}}.",
-    "recapNone": "Noch kein Meeting hier hat einen KI-Rückblick.",
-    "recapCount_one": "{{count}} Meeting hat einen KI-Rückblick.",
-    "recapCount_other": "{{count}} Meetings haben einen KI-Rückblick.",
     "nameRequired": "Geben Sie einen Namen ein.",
     "noPreset": "Keine Vorgabe, meine übliche verwenden",
     "titleGeneral": "Allgemein",
@@ -473,9 +460,6 @@
     "alsoGeneralOff": "Aus, solange dieser Arbeitsbereich getrennt gehalten wird.",
     "keepSeparate": "Getrennt halten",
     "keepSeparateHint": "Sperrt das Ausleihen in beide Richtungen und mischt nie Allgemein ein.",
-    "recapsLabel": "Rückblicke mit KI vorbereiten",
-    "modelAutomatic": "das automatische Modell, {{label}}",
-    "modelCheapest": "das günstigste Modell, das Sie eingerichtet haben",
     "makeDefaultIsDefault": "Neue Meetings über die Tastenkombination, das Tray und die Anruferkennung starten hier. Legen Sie einen anderen Arbeitsbereich als Standard fest, um dies zu ändern.",
     "makeDefaultHint": "Neue Meetings über die Tastenkombination, das Tray und die Anruferkennung starten hier.",
     "unavailable": "Arbeitsbereiche sind gerade nicht verfügbar, daher werden Änderungen möglicherweise nicht behalten."

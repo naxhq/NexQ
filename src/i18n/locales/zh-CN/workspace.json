@@ -57,7 +57,7 @@
     "noticePins": "固定的项目最多可占用预算的四分之一。其中一些会被缩短或不发送。",
     "noticeMemory": "已保存的记忆限制为 {{tokens}} 个 Token。其中一部分不会发送。",
     "noticeInstructions": "工作区指令较长；超过 {{tokens}} 个 Token 的部分会被截断。",
-    "recapsSent": "每次提问都会发送的会议回顾"
+    "summariesSent": "每次提问都会发送的会议摘要"
   },
   "help": {
     "clone": "复制此工作区的设置：颜色、指令、文件、文件夹和工具。会议、聊天和记忆不会复制。",
@@ -352,7 +352,9 @@
     "deleteConfirm_other": "删除 {{count}} 场会议",
     "privateFailed": "无法更改 AI 对这场会议的使用方式：{{error}}",
     "keptOutOfAi": "这场会议已不再让 AI 使用",
-    "allowedForAi": "AI 可以再次使用这场会议"
+    "allowedForAi": "AI 可以再次使用这场会议",
+    "summaryStarted": "正在生成摘要，完成后会保存到该会议中。",
+    "summaryFailed": "无法生成摘要：{{error}}"
   },
   "chip": {
     "noticeHome": "从现在起，回答会使用 {{name}}。已经说过的内容仍留在这次通话中。",
@@ -381,13 +383,6 @@
     "looking": "正在查找文件",
     "note": "此文件是从你资料库中的文件夹读取的。打开该文件夹会在你的文件管理器中显示它。",
     "revealFailed": "无法打开文件夹：{{error}}"
-  },
-  "recap": {
-    "allWritten": "所有回顾都已写好。",
-    "someWritten": "已写好 {{written}} 条，仍有 {{left}} 条失败。",
-    "failedAgain": "它们又失败了。",
-    "tryFailed": "无法重试：{{error}}",
-    "trying": "正在重试"
   },
   "unfiled": {
     "filedSome": "已把 {{done}} 场归入 {{name}}。有 {{failed}} 场无法移动。",
@@ -423,11 +418,6 @@
   "dialog": {
     "generalNone": "“常规”还没有文件或工具。",
     "generalCount_other": "“常规”中有 {{count}} 个文件和工具可在这里使用。它的会议和聊天仍留在“常规”中。",
-    "recapsDescription": "默认关闭。这里的会议结束后，以及打开此工作区时（最多处理 5 场还没有回顾的会议），会调用一次 AI，根据转录文本写出一份简短的回顾。它绝不会在会议进行期间运行，使用 {{model}}，并会把该会议的转录文本发送给它。已有摘要的会议不受影响。写失败的回顾在转录文本变化、你重新扫描或你选择“重试”之前，不会再次尝试。聊天在跨多场会议查找时，会先读取回顾。",
-    "recapFailed_other": "{{count}} 条回顾失败。",
-    "recapFailedReason_other": "{{count}} 条回顾失败：{{reason}}。",
-    "recapNone": "这里还没有任何会议有 AI 回顾。",
-    "recapCount_other": "{{count}} 场会议有 AI 回顾。",
     "nameRequired": "请起个名称。",
     "noPreset": "不使用预设，沿用我平时的设置",
     "titleGeneral": "常规",
@@ -451,9 +441,6 @@
     "alsoGeneralOff": "此工作区独立保存时不可用。",
     "keepSeparate": "独立保存",
     "keepSeparateHint": "双向都不借用其他工作区的内容，也不会混入“常规”。",
-    "recapsLabel": "用 AI 准备回顾",
-    "modelAutomatic": "自动选择的模型 {{label}}",
-    "modelCheapest": "你已设置的最便宜的模型",
     "makeDefaultIsDefault": "通过快捷键、托盘和通话检测开始的新会议会在这里开始。若要更改，请把另一个工作区设为默认。",
     "makeDefaultHint": "通过快捷键、托盘和通话检测开始的新会议会在这里开始。",
     "unavailable": "工作区暂时不可用，所以更改可能无法保存。"

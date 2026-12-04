@@ -141,7 +141,6 @@ pub struct ChatHub {
     indexer: Mutex<Option<Arc<IndexerService>>>,
     progress: Mutex<IndexProgress>,
     open_workspace: Mutex<Option<String>>,
-    recap_cancel: Mutex<Option<Arc<CancelToken>>>,
     tools: OnceLock<Arc<dyn ToolPolicy>>,
     pending: Mutex<Vec<Wake>>,
     /// What each CLI chat's live session has been given so far (it keeps its
@@ -394,23 +393,6 @@ impl ChatHub {
 
     pub fn progress(&self) -> IndexProgress {
         self.progress.lock().map(|p| p.clone()).unwrap_or_default()
-    }
-
-    pub fn set_recap_cancel(&self, token: Option<Arc<CancelToken>>) {
-        if let Ok(mut r) = self.recap_cancel.lock() {
-            if let Some(old) = r.take() {
-                old.cancel();
-            }
-            *r = token;
-        }
-    }
-
-    pub fn cancel_recaps(&self) {
-        if let Ok(mut r) = self.recap_cancel.lock() {
-            if let Some(old) = r.take() {
-                old.cancel();
-            }
-        }
     }
 }
 

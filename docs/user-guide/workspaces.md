@@ -44,7 +44,6 @@ The launcher opens at 1180 by 740 pixels, or 92 percent of your screen if that i
 | **Also use General** | Lets this workspace use General's files and tools as well. Off for a new workspace. The line under it says how many files and tools General has |
 | **Keep separate** | Cuts this workspace off from all others (see [What is shared](#what-is-shared-between-workspaces)) |
 | **Make default** | Makes this the workspace that meetings start in when you didn't choose one |
-| **Prepare recaps with AI** | Only when you edit an existing workspace. Off by default. See [Recaps](#recaps-with-ai) |
 
 3. Click **Create workspace**. It opens right away.
 
@@ -161,22 +160,15 @@ While the index is being built, the Library says **Still indexing 312 of 540**, 
 
 With a subscription (Claude, Codex or Antigravity) or OpenCode (Beta), a chat or a meeting can also read the files in the folders of the workspace itself (see [Personal sources](claude-subscription.md#personal-sources)).
 
-### Recaps with AI
+### Summaries and extracts
 
-By default a meeting's recap is its saved summary, or a short extract that NexQ makes on your PC. **Prepare recaps with AI** (in **Edit workspace**, off by default) lets NexQ write a short recap with a model for meetings that have no summary. **The transcript of that meeting is sent to the model.** The setting says which model.
+A meeting has one summary: the one you or NexQ wrote in its **Summary** tab. Chat reads it first when it looks across many meetings. A meeting without a summary sends a short **extract** instead: its title, date, key terms and a few lines of its transcript, made on your PC with no AI call.
 
-When it runs:
+NexQ no longer writes separate "recaps" in the background. By default it writes the normal summary itself when a meeting ends (**Write a summary after each meeting** in **Settings > General**, on by default; see [Configuration](configuration.md#write-a-summary-after-each-meeting)). It sends the transcript to your AI model, so it never does that for a meeting kept out of AI or for a very short one. If it fails, the meeting's Summary tab shows the error with **Try again**. Nothing retries by itself.
 
-- After each meeting in the workspace ends, for that meeting, a few seconds later once it is indexed
-- When you open the workspace, for up to 5 meetings that don't have a recap yet, newest first, once per opening
-- When you click **Try again** beside a recap failure, in **Edit workspace** or at the bottom of the Library. It runs the way opening the workspace does (never in a meeting) and says what came of it: **All recaps are written.**, **2 written, 1 still failed.** or **They failed again.**
-- When you choose **Re-index now** on a folder row. This also lets recaps that failed try again
+Older meetings are not summarized in bulk. To write the summary of one, right-click it in a list and choose **Summarize**, or open it and use the Summary tab.
 
-It never runs while a meeting is running. NexQ checks that the switch is still on, the workspace isn't archived and the meeting is still there before each call, and drops the result if anything changed while the model was working.
-
-A recap is at most about 120 words. From a long transcript (over 24,000 characters) the model gets the first 12,000 and the last 12,000, with a note in the text saying the middle was left out. A recap that fails is not tried again for the same transcript, so there is no endless retrying. The Edit workspace dialog says how many meetings have a recap and shows the failures, for example **3 recaps failed: no key**. A meeting's recap shows as **AI recap** in its details, where **Delete** removes it and it is not written again. Recaps are what [workspace chat](workspace-chat.md) reads first when it looks across many meetings.
-
-The model is chosen like **Automatic** (see [how Automatic chooses](live-notes-and-brief.md#model-detail-and-language)). The switch names it: "uses the automatic model, ...".
+If you used **Prepare recaps with AI** in an earlier version, those recaps are removed when NexQ starts. Your own summaries are untouched, and the setting is gone.
 
 ### The knowledge base buttons
 

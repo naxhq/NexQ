@@ -44,7 +44,7 @@ export function TooltipBubble({
         role="tooltip"
         onPointerEnter={interactive ? onPointerEnter : undefined}
         onPointerLeave={interactive ? onPointerLeave : undefined}
-        style={{ position: "fixed", left: pos.left, top: pos.top, zIndex: 70, pointerEvents: interactive ? "auto" : "none" }}
+        style={{ position: "fixed", left: pos.left, top: pos.top, zIndex: 90, pointerEvents: interactive ? "auto" : "none" }}
         className="ui-fade-in ui-meta max-w-[18rem] rounded-lg border border-border bg-popover px-2.5 py-1.5 text-popover-foreground shadow-[0_8px_24px_-10px_rgba(0,0,0,0.5)]"
       >
         {children}

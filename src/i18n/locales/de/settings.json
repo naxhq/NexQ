@@ -313,9 +313,9 @@
       "title": "Verhalten"
     },
     "autoSummary": {
-      "label": "Automatische Zusammenfassung",
-      "description": "Beim Ende eines Meetings eine Zusammenfassung erstellen",
-      "help": "Schreibt eine Zusammenfassung, Aufgaben und einen Titel, sobald Sie ein Meeting beenden. Es sendet das Transkript an Ihre gewählte KI, schalten Sie es also aus, wenn Sie jedes Mal selbst entscheiden möchten."
+      "label": "Nach jedem Meeting eine Zusammenfassung schreiben",
+      "description": "NexQ schreibt die Zusammenfassung, wenn ein Meeting endet. Sehr kurze Meetings und von der KI ferngehaltene Meetings werden übersprungen.",
+      "help": "Wenn ein Meeting endet, schreibt NexQ mit Ihrem gewählten KI-Modell dieselbe Zusammenfassung wie der Tab Zusammenfassung und speichert sie beim Meeting. Dabei wird das Transkript an dieses Modell gesendet, deshalb geschieht das nie bei einem von der KI ferngehaltenen Meeting und nie bei einem sehr kurzen (unter 2 Minuten oder mit nur wenigen Zeilen). Schlägt es fehl, zeigt der Tab Zusammenfassung des Meetings den Fehler mit Erneut versuchen. Schalten Sie es aus, um Zusammenfassungen nur auf Ihren Wunsch zu schreiben. Ein Meeting ohne Zusammenfassung lässt sich jederzeit von Hand zusammenfassen."
     },
     "aiTitles": {
       "label": "KI-Titel",

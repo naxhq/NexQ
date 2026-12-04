@@ -50,7 +50,7 @@
     "aiPrivate": "Manter fora da IA",
     "aiPrivateTip": "Nunca enviar esta reunião a nenhuma IA",
     "aiPrivateOnTip": "Fora da IA. Clique para a IA poder usar esta reunião de novo.",
-    "aiPrivateHelp": "Quando ativado, a transcrição, o resumo e a recapitulação desta reunião nunca são enviados a nenhuma IA: nem em chats, recapitulações, sugestões de memória ou outros aplicativos de IA. Você ainda pode pesquisá-la neste PC. Ao ativar, a recapitulação escrita pela IA também é removida.",
+    "aiPrivateHelp": "Quando ativado, a transcrição, o resumo e o extrato desta reunião nunca são enviados a nenhuma IA: nem em chats, resumos automáticos, sugestões de memória ou outros aplicativos de IA. Você ainda pode pesquisá-la neste PC. O resumo dela não é escrito sozinho; a aba Resumo pergunta antes.",
     "aiPrivateFailed": "Não foi possível alterar “Manter fora da IA”. Tente de novo."
   },
   "tabs": {
@@ -112,10 +112,13 @@
     "copy": "Copiar",
     "export": "Exportar",
     "none": "Ainda sem resumo",
-    "noneHint": "Gere um resumo por IA a partir da transcrição",
+    "noneHint": "O NexQ escreve um resumo a partir da transcrição com o seu modelo de IA",
     "generate": "Gerar resumo",
     "copied": "Copiado para a área de transferência",
-    "copyFailed": "Não foi possível copiar para a área de transferência"
+    "copyFailed": "Não foi possível copiar para a área de transferência",
+    "summarize": "Resumir",
+    "tryAgain": "Tentar de novo",
+    "autoFailed": "Não foi possível escrever o resumo: {{reason}}"
   },
   "notes": {
     "title": "Notas",
@@ -226,16 +229,6 @@
       "ready": "Extrair tarefas"
     }
   },
-  "recap": {
-    "label": "Recapitulação por IA",
-    "heading": "Recapitulação por IA, {{date}}",
-    "delete": "Excluir",
-    "dialogTitle": "Excluir esta recapitulação?",
-    "dialogBody": "Ela não será escrita de novo para esta reunião. Sua transcrição não é afetada.",
-    "dialogConfirm": "Excluir recapitulação",
-    "deleteFailed": "Não foi possível excluir a recapitulação: {{error}}",
-    "note": "Uma recapitulação curta que o NexQ escreveu em segundo plano para que os chats possam usar esta reunião. Ela é somente leitura. Escreva um resumo completo se quiser um."
-  },
   "translations": {
     "title": "Traduções",
     "coverage": "{{done}} / {{total}}",
@@ -255,7 +248,8 @@
     "bookmarkSuggest": "Pede ao seu modelo de IA que escolha os momentos que valem um marcador. Você decide quais manter.",
     "bookmarkAccept": "Adiciona este momento aos seus marcadores.",
     "bookmarkDismiss": "Remove esta sugestão. Nada é adicionado.",
-    "bookmarkDelete": "Remove este marcador. A linha da transcrição permanece."
+    "bookmarkDelete": "Remove este marcador. A linha da transcrição permanece.",
+    "tryAgainSummary": "Escreve o resumo de novo a partir da transcrição. Nada é tentado de novo sozinho."
   },
   "speakersTab": {
     "saveName": "Salvar nome",

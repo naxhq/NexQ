@@ -31,55 +31,14 @@ pub async fn get_index_status(id: String, state: State<'_, AppState>, app: AppHa
     Ok(status)
 }
 
-/// Scan this workspace's material again now, and (when the workspace turned
-/// "Prepare recaps with AI" on) make a few missing recaps, never in a meeting.
+/// Scan this workspace's material again now.
 #[command]
 pub async fn rescan_workspace(id: String, state: State<'_, AppState>, app: AppHandle) -> Result<(), String> {
     with_conn(&state, |conn| wstore::get_workspace(conn, &id).map(|_| ()))?;
     let hub = state.workspace_chat.clone();
-    hub.set_open_workspace(Some(id.clone()));
-    let _ = with_conn(&state, |conn| {
-        crate::workspace_search::cards::clear_recap_failures_of(conn, &id);
-        Ok(())
-    });
+    hub.set_open_workspace(Some(id));
     runtime::ensure_indexer(&app, &state)?;
     runtime::material_changed(&hub);
-    if let Ok(deps) = runtime::build_deps(&app, &state) {
-        let token = std::sync::Arc::new(crate::llm::provider::CancelToken::new());
-        hub.set_recap_cancel(Some(token.clone()));
-        tauri::async_runtime::spawn(async move {
-            // waits for the first pass (it writes the cards the recaps hang on)
-            let made = ops::recaps_when_ready(&deps, &id, token).await;
-            if made > 0 {
-                (deps.emit)("workspaces_changed", serde_json::json!({ "workspace_id": id }));
-            }
-        });
-    }
-    Ok(())
-}
-
-/// "Try again" for the recaps that failed: any workspace, the way opening it does (never in a meeting).
-#[command]
-pub async fn retry_recaps(workspace_id: String, state: State<'_, AppState>, app: AppHandle) -> Result<(), String> {
-    with_conn(&state, |conn| wstore::get_workspace(conn, &workspace_id).map(|_| ()))?;
-    runtime::retry_recaps(&app, &state, &workspace_id);
-    Ok(())
-}
-
-/// The recap the AI wrote for a meeting, or null.
-#[command]
-pub async fn get_meeting_recap(meeting_id: String, state: State<'_, AppState>) -> Result<Option<MeetingRecap>, String> {
-    with_reader(&state, |conn| ops::meeting_recap(conn, &meeting_id))
-}
-
-/// Delete a meeting's AI recap; no new one is written for that meeting.
-#[command]
-pub async fn delete_meeting_recap(meeting_id: String, state: State<'_, AppState>, app: AppHandle) -> Result<(), String> {
-    let ws = with_conn(&state, |conn| {
-        crate::workspace_search::cards::decline_recap(conn, &meeting_id).map_err(|e| format!("Couldn't delete the recap: {e}"))?;
-        Ok(conn.query_row("SELECT workspace_id FROM meetings WHERE id = ?1", [&meeting_id], |r| r.get::<_, Option<String>>(0)).ok().flatten())
-    })?;
-    let _ = app.emit("workspaces_changed", serde_json::json!({ "workspace_id": ws }));
     Ok(())
 }
 

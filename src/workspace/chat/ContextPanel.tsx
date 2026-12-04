@@ -184,15 +184,22 @@ function tokensKey(pinned: boolean, kept: boolean, included: boolean): string {
 const rowBtn =
   "ui-meta rounded px-1.5 py-0.5 text-foreground outline-none hover:bg-accent ui-focus ui-focus-sm";
 
-/** How many of the newest meetings send a recap with every question (`RECENT_CARDS` in context_plan.rs). */
-const RECENT_RECAPS = 10;
+/** How many of the newest meetings send their summary (or extract) with every question (`RECENT_CARDS` in context_plan.rs). */
+const RECENT_SUMMARIES = 10;
+
+/** What the list of meetings tells the inspector: which are the newest, and which have a summary (the rest send an extract). */
+interface MeetingFacts {
+  newest: Set<string>;
+  summarized: Set<string>;
+}
 
 /**
- * The ids of the newest meetings of this workspace that the chat can use (null until known, or when they can't be
- * listed): the ones whose recap goes with every question. Any other recap in the list is there because the question matched it.
+ * The newest meetings of this workspace that the chat can use (null until known, or when they can't be listed): the
+ * ones whose summary goes with every question. Any other one in the list is there because the question matched it.
+ * Also which meetings have a summary, so a row can say "summary" or "extract".
  */
-function useNewestMeetings(workspaceId: string, wanted: boolean, excluded: string[]): Set<string> | null {
-  const [newest, setNewest] = useState<Set<string> | null>(null);
+function useNewestMeetings(workspaceId: string, wanted: boolean, excluded: string[]): MeetingFacts | null {
+  const [newest, setNewest] = useState<MeetingFacts | null>(null);
   const left = excluded.join(",");
   useEffect(() => {
     if (!wanted) return;
@@ -202,7 +209,10 @@ function useNewestMeetings(workspaceId: string, wanted: boolean, excluded: strin
         if (!live) return;
         const out = new Set(left ? left.split(",") : []);
         const usable = [...page.meetings].filter((m) => !out.has(m.id) && !m.ai_private).sort((a, b) => Date.parse(b.start_time) - Date.parse(a.start_time));
-        setNewest(new Set(usable.slice(0, RECENT_RECAPS).map((m) => m.id)));
+        setNewest({
+          newest: new Set(usable.slice(0, RECENT_SUMMARIES).map((m) => m.id)),
+          summarized: new Set(page.meetings.filter((m) => m.has_summary).map((m) => m.id)),
+        });
       })
       .catch(() => {
         if (live) setNewest(null);
@@ -227,7 +237,7 @@ function Inspector({
 }: {
   selection: ContextSelection;
   strategy: ContextStrategy;
-  /** Meetings kept out of AI: listed with a lock under the recaps, never sent. */
+  /** Meetings kept out of AI: listed with a lock under the summaries, never sent. */
   privateMeetings?: PrivateMeeting[];
   workspaceId: string;
   chatId: string | null;
@@ -239,16 +249,17 @@ function Inspector({
   const t = useT("chatContext");
   const shown = selection.bars.slice(0, 12);
   const store = useWorkspaceChatStore;
-  // The meetings of the legend are the recaps sent with the question: say so, and why each one is there.
-  const recaps = selection.layer === "meetings" && strategy !== "full";
-  const newest = useNewestMeetings(workspaceId, recaps, excluded);
-  const title = recaps ? t("inspector.recapsTitle") : contextLayerLabel(selection.layer, strategy);
+  // The meetings of the legend are the summaries (or extracts) sent with the question: say so, and why each one is there.
+  const summaries = selection.layer === "meetings" && strategy !== "full";
+  const facts = useNewestMeetings(workspaceId, summaries, excluded);
+  const newest = facts?.newest ?? null;
+  const title = summaries ? t("inspector.summariesTitle") : contextLayerLabel(selection.layer, strategy);
   return (
-    <div role="region" aria-label={recaps ? t("inspector.recapsLabel") : t("inspector.label", { layer: title })} className="mt-2 rounded-lg border border-border bg-card px-3 py-2">
+    <div role="region" aria-label={summaries ? t("inspector.summariesLabel") : t("inspector.label", { layer: title })} className="mt-2 rounded-lg border border-border bg-card px-3 py-2">
       <div className="flex items-center justify-between">
         <p className="ui-section flex items-center gap-1.5 text-foreground">
           {title}
-          {recaps && <HelpTip label={t("inspector.recapsTitle")} body={t("inspector.recapsHelp")} />}
+          {summaries && <HelpTip label={t("inspector.summariesTitle")} body={t("inspector.summariesHelp")} />}
         </p>
         <button type="button" onClick={onClose} className={cn(rowBtn, "text-muted-foreground")}>
           {t("inspector.close")}
@@ -263,13 +274,22 @@ function Inspector({
           const pinned = bar.pinned || saved === "pin";
           const kept = saved === "exclude";
           const fixed = bar.layer === "instructions" || bar.layer === "conversation";
-          // why a recap is sent: it is one of the newest meetings, or the question matched it (a pinned one says "pinned" already)
-          const why = !recaps || pinned ? null : bar.why ? (bar.why === "recent" ? "newest" : "matches") : !newest ? null : newest.has(ref) ? "newest" : "matches";
+          // why a summary is sent: it is one of the newest meetings, or the question matched it (a pinned one says "pinned" already)
+          const why = !summaries || pinned ? null : bar.why ? (bar.why === "recent" ? "newest" : "matches") : !newest ? null : newest.has(ref) ? "newest" : "matches";
+          // what is sent of a meeting that is not pinned: its summary, or a short extract of its transcript when it has none
+          const sentKind = summaries && !pinned && facts ? (facts.summarized.has(ref) ? "summary" : "extract") : null;
           return (
             <li key={bar.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 py-1.5">
               <TruncatedText text={displayTitle(bar.title || saved_title(itemPrefs, kind, ref), bar.id)} className="ui-body min-w-0 flex-1 text-foreground" />
+              {sentKind && (
+                <Tooltip content={t(`inspector.kindHelp.${sentKind}`)}>
+                  <span data-summary-kind={sentKind} tabIndex={0} className="ui-meta cursor-help text-muted-foreground outline-none ui-focus ui-focus-sm">
+                    {t(`inspector.kind.${sentKind}`)}
+                  </span>
+                </Tooltip>
+              )}
               {why && (
-                <span data-recap-why={why} className="ui-meta text-muted-foreground">
+                <span data-summary-why={why} className="ui-meta text-muted-foreground">
                   {t(`inspector.why.${why}`)}
                 </span>
               )}
@@ -311,7 +331,7 @@ function Inspector({
             </li>
           );
         })}
-        {recaps &&
+        {summaries &&
           (privateMeetings ?? []).map((m) => (
             <li key={`private:${m.id}`} data-private-meeting={m.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 py-1.5">
               <Lock className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />

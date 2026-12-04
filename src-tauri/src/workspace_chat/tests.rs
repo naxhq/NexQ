@@ -278,7 +278,6 @@ impl Rig {
             transcripts,
             tools,
             default_selection: Arc::new(move || Some(sel2.lock().unwrap().clone())),
-            recap_selection: Arc::new(|| Some(ModelSelection::new("openai", "gpt-5-nano", None))),
         });
         let ws = {
             let conn = deps.conn().unwrap();
@@ -869,48 +868,6 @@ async fn cli_chats_get_a_private_transcripts_folder_with_included_meetings_only(
 }
 
 #[tokio::test]
-async fn ai_recaps_are_bounded_opt_in_and_never_in_a_meeting() {
-    let rig = Rig::new();
-    for i in 0..7u32 {
-        rig.meeting(&format!("m{i}"), &format!("Meeting {i}"), 1 + i, &[&format!("Topic number {i} about the lynx programme."), "We agreed the next steps and owners today."]);
-    }
-    rig.index();
-    let token = Arc::new(CancelToken::new());
-    // off by default
-    assert_eq!(ops::recap_missing(&rig.deps, &rig.ws, token.clone()).await, 0);
-    crate::workspace::store::update_workspace(&rig.conn(), &rig.ws, crate::workspace::types::WorkspacePatch { recaps_with_ai: Some(true), ..Default::default() }).unwrap();
-    // never in a meeting
-    rig.meeting_active.store(true, Ordering::SeqCst);
-    assert_eq!(ops::recap_missing(&rig.deps, &rig.ws, token.clone()).await, 0);
-    assert!(rig.api.calls().is_empty());
-    rig.meeting_active.store(false, Ordering::SeqCst);
-    // cancellable
-    let cancelled = Arc::new(CancelToken::new());
-    cancelled.cancel();
-    assert_eq!(ops::recap_missing(&rig.deps, &rig.ws, cancelled).await, 0);
-    // at most 5, newest first
-    for _ in 0..7 {
-        rig.api.push(Step::Text("A short recap of the meeting.".into()));
-    }
-    assert_eq!(ops::recap_missing(&rig.deps, &rig.ws, token.clone()).await, 5);
-    let conn = rig.conn();
-    let ai: Vec<String> = conn
-        .prepare("SELECT meeting_id FROM meeting_cards WHERE origin = 'ai' ORDER BY meeting_id")
-        .unwrap()
-        .query_map([], |r| r.get(0))
-        .unwrap()
-        .map(|r| r.unwrap())
-        .collect();
-    assert_eq!(ai, vec!["m2", "m3", "m4", "m5", "m6"], "the five newest");
-    // the indexer keeps an AI recap while the meeting is unchanged
-    rig.index();
-    let origin: String = rig.conn().query_row("SELECT origin FROM meeting_cards WHERE meeting_id = 'm6'", [], |r| r.get(0)).unwrap();
-    assert_eq!(origin, "ai");
-    // the next time the other two follow
-    assert_eq!(ops::recap_missing(&rig.deps, &rig.ws, token).await, 2);
-}
-
-#[tokio::test]
 async fn search_and_index_status_follow_the_workspace_scope() {
     let rig = Rig::new();
     rig.meeting("m1", "Kestrel planning", 5, &budget_lines());
@@ -1305,11 +1262,11 @@ async fn a_passage_at_zero_milliseconds_keeps_its_time_in_the_ladder_too() {
     let end = &rig.events_named("workspace_chat_end")[0];
     assert_eq!(end["message"]["context"]["strategy"], "ladder");
     let cites = end["message"]["citations"].as_array().unwrap();
-    // the meeting is cited twice: its recap (no time) and the passage found in it (0 ms)
+    // the meeting is cited twice: its card (no time) and the passage found in it (0 ms)
     let of_m07: Vec<_> = cites.iter().filter(|c| c["kind"] == "transcript" && c["ref_id"] == "m07").collect();
     assert!(of_m07.len() >= 2, "{of_m07:?}");
     assert!(of_m07.iter().any(|c| c["start_ms"] == 0), "the passage at 0 ms keeps its time: {of_m07:?}");
-    // the recap card is placed at the passage that matches the sentence, so it has a time too
+    // the meeting card is placed at the passage that matches the sentence, so it has a time too
     assert!(of_m07.iter().all(|c| c["start_ms"].is_i64()), "every citation of the meeting opens at a time: {of_m07:?}");
 }
 
@@ -2250,7 +2207,7 @@ async fn an_answer_without_a_record_or_with_an_unknown_kind_is_never_reused() {
     assert!(!super::guard::answer_is_clean(&rig.conn(), &ghost));
 }
 
-// ── what the history sent rests on, a resumed session, titles, bars, errors, recaps ──
+// ── what the history sent rests on, a resumed session, titles, bars, errors ──
 
 fn fabricate_pairs(rig: &Rig, chat: &str, n: usize, with_old_meeting: &[usize]) -> Vec<i64> {
     let report = ContextReport { strategy: "full".into(), depth: "balanced".into(), budget: 1, window: 1, used: 1, bars: vec![], omitted: 0, notices: vec![], estimate: false, ..Default::default() };
@@ -2428,33 +2385,6 @@ fn the_index_provider_reports_a_read_that_fails() {
 }
 
 #[tokio::test]
-async fn recaps_wait_for_the_index_use_the_cheapest_model_and_stay_inside_their_limits() {
-    let rig = Rig::new();
-    for i in 0..8u32 {
-        rig.meeting(&format!("m{i}"), &format!("Meeting {i}"), 1 + i, &[&format!("Topic {i} about the lynx programme."), "We agreed the next steps today."]);
-    }
-    crate::workspace::store::update_workspace(&rig.conn(), &rig.ws, crate::workspace::types::WorkspacePatch { recaps_with_ai: Some(true), ..Default::default() }).unwrap();
-    for _ in 0..8 {
-        rig.api.push(Step::Text("A short recap.".into()));
-    }
-    let (d, ws, token) = (rig.deps.clone(), rig.ws.clone(), Arc::new(CancelToken::new()));
-    let h = tokio::spawn(async move { ops::recaps_when_ready(&d, &ws, token).await });
-    // the meetings are not indexed yet: nothing runs, nothing is asked
-    tokio::time::sleep(Duration::from_millis(600)).await;
-    assert!(rig.api.calls().is_empty());
-    rig.index();
-    let made = tokio::time::timeout(Duration::from_secs(20), h).await.expect("finishes").unwrap();
-    assert_eq!(made, ops::MAX_RECAPS);
-    assert!(rig.api.calls().iter().all(|(_, model)| model == "gpt-5-nano"), "{:?}", rig.api.calls().iter().map(|c| c.1.clone()).collect::<Vec<_>>());
-    // off by default for another workspace
-    let other = {
-        let conn = rig.conn();
-        new_ws(&conn, "Other", false, false)
-    };
-    assert_eq!(ops::recaps_when_ready(&rig.deps, &other, Arc::new(CancelToken::new())).await, 0);
-}
-
-#[tokio::test]
 async fn add_to_instructions_stores_exactly_the_reviewed_text_and_refuses_anything_sanitising_would_change() {
     let rig = Rig::new();
     let chat = rig.chat();
@@ -2507,30 +2437,6 @@ fn the_sentence_a_citation_stands_in_is_found_without_its_marks() {
 }
 
 #[tokio::test]
-async fn a_recap_can_be_read_listed_and_deleted_and_is_not_written_again() {
-    let rig = Rig::new();
-    rig.meeting("m1", "Planning", 5, &["We agreed the lynx programme budget.", "Owners were named today."]);
-    rig.index();
-    crate::workspace::store::update_workspace(&rig.conn(), &rig.ws, crate::workspace::types::WorkspacePatch { recaps_with_ai: Some(true), ..Default::default() }).unwrap();
-    assert!(ops::meeting_recap(&rig.conn(), "m1").unwrap().is_none());
-    let listed = |rig: &Rig| crate::workspace::meetings::list_workspace_meetings(&rig.conn(), &rig.ws, None, 50, 0).unwrap().meetings[0].has_recap;
-    assert!(!listed(&rig));
-    rig.api.push(Step::Text("A short recap of the planning.".into()));
-    assert_eq!(ops::recap_missing(&rig.deps, &rig.ws, Arc::new(CancelToken::new())).await, 1);
-    let r = ops::meeting_recap(&rig.conn(), "m1").unwrap().expect("the recap");
-    assert!(r.text.contains("A short recap") && r.model.is_none() && r.created_at > 0);
-    assert!(listed(&rig));
-    // delete: gone, and the next pass does not write another
-    crate::workspace_search::cards::decline_recap(&rig.conn(), "m1").unwrap();
-    assert!(ops::meeting_recap(&rig.conn(), "m1").unwrap().is_none());
-    assert!(!listed(&rig));
-    rig.index();
-    rig.api.push(Step::Text("Another recap.".into()));
-    assert_eq!(ops::recap_missing(&rig.deps, &rig.ws, Arc::new(CancelToken::new())).await, 0);
-    assert!(ops::meeting_recap(&rig.conn(), "m1").unwrap().is_none());
-}
-
-#[tokio::test]
 async fn every_streamed_token_names_its_chat_and_its_request() {
     let rig = Rig::new();
     rig.meeting("m1", "Kestrel planning", 5, &budget_lines());
@@ -2546,93 +2452,6 @@ async fn every_streamed_token_names_its_chat_and_its_request() {
     }
 }
 
-#[tokio::test]
-async fn a_recap_is_dropped_when_consent_ends_before_it_is_written_and_never_started_after() {
-    #[derive(Debug, Clone, Copy)]
-    enum Change {
-        SwitchOff,
-        Archived,
-        MeetingMoved,
-        MeetingDeleted,
-        RecapDeclined,
-        MeetingStarted,
-        Cancelled,
-    }
-    for change in [Change::SwitchOff, Change::Archived, Change::MeetingMoved, Change::MeetingDeleted, Change::RecapDeclined, Change::MeetingStarted, Change::Cancelled] {
-        let rig = Rig::new();
-        rig.meeting("m1", "Newest", 9, &["The lynx programme budget was agreed.", "Owners were named."]);
-        rig.meeting("m0", "Older", 2, &["The ibex migration starts in May.", "Owners were named."]);
-        rig.index();
-        crate::workspace::store::update_workspace(&rig.conn(), &rig.ws, crate::workspace::types::WorkspacePatch { recaps_with_ai: Some(true), ..Default::default() }).unwrap();
-        let token = Arc::new(CancelToken::new());
-        let (path, ws, flag, t2) = (rig.deps.db_path.clone(), rig.ws.clone(), rig.meeting_active.clone(), token.clone());
-        let hook: Arc<dyn Fn() + Send + Sync> = Arc::new(move || {
-            let conn = crate::db::open_writer(&path).unwrap();
-            match change {
-                Change::SwitchOff => {
-                    crate::workspace::store::update_workspace(&conn, &ws, crate::workspace::types::WorkspacePatch { recaps_with_ai: Some(false), ..Default::default() }).unwrap();
-                }
-                Change::Archived => {
-                    crate::workspace::store::archive_workspace(&conn, &ws, true).unwrap();
-                }
-                Change::MeetingMoved => {
-                    let other = new_ws(&conn, "Elsewhere", false, false);
-                    crate::workspace::meetings::move_meeting_atomic(&conn, "m1", &other).unwrap();
-                }
-                Change::MeetingDeleted => {
-                    let tx = crate::db::immediate_tx(&conn).unwrap();
-                    crate::workspace::purge::purge_meeting(&tx, "m1").unwrap();
-                    tx.commit().unwrap();
-                }
-                Change::RecapDeclined => crate::workspace_search::cards::decline_recap(&conn, "m1").unwrap(),
-                Change::MeetingStarted => flag.store(true, Ordering::SeqCst),
-                Change::Cancelled => t2.cancel(),
-            }
-        });
-        rig.api.push(Step::Hooked { tokens: vec!["A ", "recap ", "of ", "it."], after: 2, hook });
-        rig.api.push(Step::Text("A second recap.".into()));
-        let made = ops::recap_missing(&rig.deps, &rig.ws, token).await;
-        let ai: Vec<String> = rig
-            .conn()
-            .prepare("SELECT meeting_id FROM meeting_cards WHERE origin = 'ai'")
-            .unwrap()
-            .query_map([], |r| r.get(0))
-            .unwrap()
-            .map(|r| r.unwrap())
-            .collect();
-        let calls = rig.api.calls().len();
-        match change {
-            // only that meeting's consent ended: the other one still gets its recap
-            Change::MeetingMoved | Change::MeetingDeleted | Change::RecapDeclined => {
-                assert_eq!((made, ai.as_slice(), calls), (1, &["m0".to_string()][..], 2), "{change:?}");
-            }
-            // the whole workspace's consent ended: nothing written, no second call
-            _ => assert_eq!((made, ai.len(), calls), (0, 0, 1), "{change:?}"),
-        }
-    }
-}
-
-#[tokio::test]
-async fn a_recap_queued_between_the_first_cancel_and_the_commit_is_cancelled_after_it() {
-    let rig = Rig::new();
-    rig.meeting("m1", "Planning", 5, &["We agreed the lynx programme budget.", "Owners were named."]);
-    rig.index();
-    crate::workspace::store::update_workspace(&rig.conn(), &rig.ws, crate::workspace::types::WorkspacePatch { recaps_with_ai: Some(true), ..Default::default() }).unwrap();
-    // order 1: the recap is queued after the first cancel, before the commit
-    rig.deps.hub.cancel_recaps(); // the command's first cancel
-    let queued = Arc::new(CancelToken::new());
-    rig.deps.hub.set_recap_cancel(Some(queued.clone())); // queued with the old consent
-    crate::workspace::store::update_workspace(&rig.conn(), &rig.ws, crate::workspace::types::WorkspacePatch { recaps_with_ai: Some(false), ..Default::default() }).unwrap(); // the commit
-    let touch = crate::commands::workspace_commands::Touch::ws_if(false, &rig.ws); // the cosmetic switch still names its workspace
-    crate::commands::workspace_commands::cancel_after_commit(&rig.conn(), &rig.deps.hub, &touch, &[]); // finish_change
-    assert!(queued.is_cancelled(), "the second cancel reaches a run queued in between");
-    rig.api.push(Step::Text("A recap.".into()));
-    assert_eq!(ops::recap_missing(&rig.deps, &rig.ws, queued).await, 0);
-    // order 2: queued after the commit: it reads the new consent and does nothing
-    assert_eq!(ops::recap_missing(&rig.deps, &rig.ws, Arc::new(CancelToken::new())).await, 0);
-    assert!(rig.api.calls().is_empty(), "no model call in either order");
-}
-
 /// The central rule, driven with what each command really changes and really touches.
 #[test]
 fn every_committed_change_cancels_the_background_runs_whose_consent_it_ended() {
@@ -2642,19 +2461,18 @@ fn every_committed_change_cancels_the_background_runs_whose_consent_it_ended() {
 
     struct Case {
         name: &'static str,
-        /// (memory run of the meeting cancelled, automatic memory run of the workspace cancelled, recaps cancelled)
-        expect: (bool, bool, bool),
+        /// (memory run of the meeting cancelled, automatic memory run of the workspace cancelled)
+        expect: (bool, bool),
     }
     let cases = [
-        Case { name: "move", expect: (true, false, true) },
-        Case { name: "delete meeting", expect: (true, false, true) },
-        Case { name: "delete workspace (move)", expect: (true, true, true) },
-        Case { name: "delete workspace (delete)", expect: (true, true, true) },
-        Case { name: "archive", expect: (false, true, true) },
-        Case { name: "clone", expect: (false, false, false) },
-        Case { name: "memory switch off", expect: (false, true, false) },
-        Case { name: "recaps switch off", expect: (false, false, true) },
-        Case { name: "bulk delete", expect: (true, false, true) },
+        Case { name: "move", expect: (true, false) },
+        Case { name: "delete meeting", expect: (true, false) },
+        Case { name: "delete workspace (move)", expect: (true, true) },
+        Case { name: "delete workspace (delete)", expect: (true, true) },
+        Case { name: "archive", expect: (false, true) },
+        Case { name: "clone", expect: (false, false) },
+        Case { name: "memory switch off", expect: (false, true) },
+        Case { name: "bulk delete", expect: (true, false) },
     ];
     for case in cases {
         let rig = Rig::new();
@@ -2664,7 +2482,7 @@ fn every_committed_change_cancels_the_background_runs_whose_consent_it_ended() {
         crate::workspace::store::update_workspace(
             &conn,
             &home,
-            WorkspacePatch { recaps_with_ai: Some(true), suggest_memory: Some(true), ..Default::default() },
+            WorkspacePatch { suggest_memory: Some(true), ..Default::default() },
         )
         .unwrap();
         conn.execute("INSERT INTO meetings (id, title, start_time, workspace_id) VALUES ('mx', 'X', '2026-01-01T00:00:00Z', ?1)", [&home]).unwrap();
@@ -2673,8 +2491,6 @@ fn every_committed_change_cancels_the_background_runs_whose_consent_it_ended() {
         // an automatic run of ANOTHER meeting of the same workspace: only workspace-level changes stop it
         conn.execute("INSERT INTO meetings (id, title, start_time, workspace_id) VALUES ('my', 'Y', '2026-01-02T00:00:00Z', ?1)", [&home]).unwrap();
         let (other_auto, _g3) = register_test_run("my", &home, true);
-        let recaps = Arc::new(CancelToken::new());
-        rig.deps.hub.set_recap_cancel(Some(recaps.clone()));
 
         let (touch, meetings): (Touch, Vec<String>) = match case.name {
             "move" => {
@@ -2711,10 +2527,6 @@ fn every_committed_change_cancels_the_background_runs_whose_consent_it_ended() {
                 crate::workspace::store::update_workspace(&conn, &home, WorkspacePatch { suggest_memory: Some(false), ..Default::default() }).unwrap();
                 (Touch::ws_if(false, &home), vec![])
             }
-            "recaps switch off" => {
-                crate::workspace::store::update_workspace(&conn, &home, WorkspacePatch { recaps_with_ai: Some(false), ..Default::default() }).unwrap();
-                (Touch::ws_if(false, &home), vec![])
-            }
             "bulk delete" => {
                 let touch = Touch::ws(&home).also(Touch::meeting("mx")).also(Touch::meeting("my"));
                 for m in ["mx", "my"] {
@@ -2730,7 +2542,6 @@ fn every_committed_change_cancels_the_background_runs_whose_consent_it_ended() {
         assert_eq!(own_token.is_cancelled(), case.expect.0, "{}: the person's own run of the meeting", case.name);
         assert_eq!(auto_token.is_cancelled(), case.expect.0 || case.expect.1, "{}: the automatic run of the meeting", case.name);
         assert_eq!(other_auto.is_cancelled(), case.expect.1 || case.name == "bulk delete", "{}: the automatic run of another meeting", case.name);
-        assert_eq!(recaps.is_cancelled(), case.expect.2, "{}: recaps", case.name);
     }
 }
 
@@ -2790,18 +2601,16 @@ async fn every_citation_of_a_long_meeting_opens_near_the_late_topic_whatever_the
 }
 
 #[tokio::test]
-async fn after_a_meeting_only_that_meeting_gets_its_recap_and_hidden_characters_never_reach_the_screen_or_the_store() {
+async fn hidden_characters_never_reach_the_screen_or_the_store() {
     let rig = Rig::new();
     for i in 0..3u32 {
         rig.meeting(&format!("m{i}"), &format!("Meeting {i}"), 1 + i, &[&format!("Topic {i} about the lynx programme."), "We agreed the next steps today."]);
     }
     rig.index();
-    crate::workspace::store::update_workspace(&rig.conn(), &rig.ws, crate::workspace::types::WorkspacePatch { recaps_with_ai: Some(true), ..Default::default() }).unwrap();
-    rig.api.push(Step::Text("A recap.".into()));
-    let made = ops::recap_missing_for(&rig.deps, &rig.ws, Arc::new(CancelToken::new()), Some("m2")).await;
-    assert_eq!(made, 1);
-    let ai: Vec<String> = rig.conn().prepare("SELECT meeting_id FROM meeting_cards WHERE origin = 'ai'").unwrap().query_map([], |r| r.get(0)).unwrap().map(|r| r.unwrap()).collect();
-    assert_eq!(ai, vec!["m2"], "the backlog waits for the workspace to be opened");
+    // no model is asked in the background: every card is a summary or a plain extract
+    assert!(rig.api.calls().is_empty());
+    let origins: Vec<String> = rig.conn().prepare("SELECT DISTINCT origin FROM meeting_cards").unwrap().query_map([], |r| r.get(0)).unwrap().map(|r| r.unwrap()).collect();
+    assert_eq!(origins, vec!["extract"]);
 
     // an answer with hidden characters: shown and saved without them
     let chat = rig.chat();
@@ -2834,44 +2643,6 @@ async fn the_question_that_is_stored_titled_and_sent_is_the_one_the_person_saw()
     assert_eq!(engine::clean_question("\u{645}\u{6cc}\u{200c}\u{62e}"), "\u{645}\u{6cc}\u{200c}\u{62e}");
 }
 
-#[tokio::test]
-async fn failed_recaps_are_counted_with_a_reason_not_retried_and_a_rescan_tries_again() {
-    let rig = Rig::new();
-    rig.meeting("m1", "Planning", 5, &["We agreed the lynx programme budget.", "Owners were named."]);
-    rig.index();
-    crate::workspace::store::update_workspace(&rig.conn(), &rig.ws, crate::workspace::types::WorkspacePatch { recaps_with_ai: Some(true), ..Default::default() }).unwrap();
-    rig.api.push(Step::Fail(|| LLMError::ProviderError("server error".into())));
-    assert_eq!(ops::recap_missing(&rig.deps, &rig.ws, Arc::new(CancelToken::new())).await, 0);
-    let st = ops::index_status(&rig.conn(), &rig.deps.hub, &rig.ws, false).unwrap();
-    assert_eq!(st.ai_recaps_failed.count, 1);
-    assert!(st.ai_recaps_failed.reason.as_deref().unwrap_or("").len() > 3, "{:?}", st.ai_recaps_failed);
-    // no endless retries: the next pass makes no call for it
-    rig.api.push(Step::Text("A recap.".into()));
-    assert_eq!(ops::recap_missing(&rig.deps, &rig.ws, Arc::new(CancelToken::new())).await, 0);
-    assert_eq!(rig.api.calls().len(), 1, "no second call");
-    // a rescan clears the failure and tries again; success clears the count
-    crate::workspace_search::cards::clear_recap_failures_of(&rig.conn(), &rig.ws);
-    assert_eq!(ops::recap_missing(&rig.deps, &rig.ws, Arc::new(CancelToken::new())).await, 1);
-    let st = ops::index_status(&rig.conn(), &rig.deps.hub, &rig.ws, false).unwrap();
-    assert_eq!((st.ai_recaps, st.ai_recaps_failed.count), (1, 0));
-}
-
-#[tokio::test]
-async fn a_long_transcript_is_recapped_from_both_ends_and_the_model_is_told_the_middle_is_missing() {
-    let rig = Rig::new();
-    let owned: Vec<String> = (0..2000).map(|i| match i { 0 => "OPENINGMARK we start here.".to_string(), 1999 => "CLOSINGMARK the decision was to go ahead.".to_string(), _ => format!("Filler line number {i} with some ordinary words in it.") }).collect();
-    let lines: Vec<&str> = owned.iter().map(|s| s.as_str()).collect();
-    rig.meeting("m1", "Long", 5, &lines);
-    rig.index();
-    crate::workspace::store::update_workspace(&rig.conn(), &rig.ws, crate::workspace::types::WorkspacePatch { recaps_with_ai: Some(true), ..Default::default() }).unwrap();
-    rig.api.push(Step::Text("A recap.".into()));
-    assert_eq!(ops::recap_missing(&rig.deps, &rig.ws, Arc::new(CancelToken::new())).await, 1);
-    let sent = rig.api.sent(0);
-    assert!(sent.contains("OPENINGMARK") && sent.contains("CLOSINGMARK"), "head and tail");
-    assert!(sent.contains("from the middle of the transcript are not shown"), "the model is told");
-    assert!(sent.chars().count() < 30_000, "still capped: {}", sent.chars().count());
-}
-
 #[test]
 fn a_meeting_filed_in_no_workspace_is_listed_counted_and_refused_for_memory() {
     let rig = Rig::new();
@@ -2882,25 +2653,6 @@ fn a_meeting_filed_in_no_workspace_is_listed_counted_and_refused_for_memory() {
     assert_eq!((page.total, page.meetings.len(), page.meetings[0].id.as_str()), (1, 1, "lost"));
     // it is not in any real workspace's list
     assert!(crate::workspace::meetings::list_workspace_meetings(&conn, &rig.ws, None, 50, 0).unwrap().meetings.iter().all(|m| m.id != "lost"));
-}
-
-#[tokio::test]
-async fn a_preempted_recap_is_not_a_failure_and_a_retry_forgets_the_real_ones() {
-    let rig = Rig::new();
-    rig.meeting("m1", "Planning", 5, &["We agreed the lynx programme budget.", "Owners were named."]);
-    rig.index();
-    crate::workspace::store::update_workspace(&rig.conn(), &rig.ws, crate::workspace::types::WorkspacePatch { recaps_with_ai: Some(true), ..Default::default() }).unwrap();
-    // cancelled by the model call itself (a preemption looks the same to the caller): not counted
-    rig.api.push(Step::Fail(|| LLMError::Cancelled));
-    assert_eq!(ops::recap_missing(&rig.deps, &rig.ws, Arc::new(CancelToken::new())).await, 0);
-    assert_eq!(ops::index_status(&rig.conn(), &rig.deps.hub, &rig.ws, false).unwrap().ai_recaps_failed.count, 0);
-    // a real failure is counted; "try again" (what retry_recaps does first) forgets it
-    rig.api.push(Step::Fail(|| LLMError::ProviderError("server error".into())));
-    ops::recap_missing(&rig.deps, &rig.ws, Arc::new(CancelToken::new())).await;
-    assert_eq!(ops::index_status(&rig.conn(), &rig.deps.hub, &rig.ws, false).unwrap().ai_recaps_failed.count, 1);
-    crate::workspace_search::cards::clear_recap_failures_of(&rig.conn(), &rig.ws);
-    rig.api.push(Step::Text("A recap.".into()));
-    assert_eq!(ops::recap_missing(&rig.deps, &rig.ws, Arc::new(CancelToken::new())).await, 1);
 }
 
 fn backlog_of(rig: &Rig) -> (usize, usize) {
@@ -2935,48 +2687,6 @@ fn a_meeting_that_fails_or_panics_is_recorded_as_failed_and_counted() {
     // what the pass writes when indexing a meeting fails or panics (both paths use the same row)
     crate::workspace_search::store::upsert_source(&rig.conn(), crate::workspace_search::PassageKind::Transcript, "m1", "", "", -1, -1, "error", Some("indexing failed unexpectedly")).unwrap();
     assert_eq!(backlog_of(&rig), (1, 1), "a failed meeting no longer holds the count at n-1");
-}
-
-#[tokio::test]
-async fn a_recap_waits_only_for_its_own_meeting_and_not_for_ever() {
-    let rig = Rig::new();
-    rig.meeting("old", "Old", 2, &["The ibex migration starts in May.", "Owners were named."]);
-    rig.meeting("new", "Just ended", 9, &["The lynx programme budget was agreed.", "Owners were named."]);
-    rig.index();
-    crate::workspace::store::update_workspace(&rig.conn(), &rig.ws, crate::workspace::types::WorkspacePatch { recaps_with_ai: Some(true), ..Default::default() }).unwrap();
-    // a stuck backlog: another meeting that no pass ever records
-    rig.conn().execute("INSERT INTO meetings (id, title, start_time, workspace_id) VALUES ('stuck', 'Stuck', '2026-03-10T10:00:00Z', ?1)", [&rig.ws]).unwrap();
-    assert_eq!(backlog_of(&rig), (2, 3));
-    // the meeting that ended is indexed: its recap does not wait for the stuck one
-    rig.api.push(Step::Text("A recap.".into()));
-    let made = tokio::time::timeout(
-        Duration::from_secs(10),
-        ops::recaps_when_ready_within(&rig.deps, &rig.ws, Arc::new(CancelToken::new()), Some("new"), Duration::from_secs(30)),
-    )
-    .await
-    .expect("does not wait for the backlog");
-    assert_eq!(made, 1);
-
-    // a missed wake: the meeting that ended was never indexed; after the bounded wait it is indexed here and recapped
-    rig.meeting("late", "Missed wake", 11, &["The osprey contract renews in June.", "Owners were named."]);
-    assert!(rig.conn().query_row("SELECT 1 FROM search_sources WHERE ref_id = 'late'", [], |_| Ok(())).is_err());
-    rig.api.push(Step::Text("Another recap.".into()));
-    let made = tokio::time::timeout(
-        Duration::from_secs(10),
-        ops::recaps_when_ready_within(&rig.deps, &rig.ws, Arc::new(CancelToken::new()), Some("late"), Duration::from_millis(600)),
-    )
-    .await
-    .expect("goes ahead after the bounded wait");
-    assert_eq!(made, 1, "indexed on the spot, then recapped");
-    // the opening pass over the workspace also goes ahead after the bounded wait (the stuck meeting never gets an entry)
-    rig.api.push(Step::Text("A third.".into()));
-    let made = tokio::time::timeout(
-        Duration::from_secs(10),
-        ops::recaps_when_ready_within(&rig.deps, &rig.ws, Arc::new(CancelToken::new()), None, Duration::from_millis(600)),
-    )
-    .await
-    .expect("goes ahead after the bounded wait");
-    assert_eq!(made, 1, "the remaining indexed meeting is recapped");
 }
 
 #[test]
@@ -3040,34 +2750,9 @@ async fn a_private_meeting_never_reaches_a_chat_not_even_when_pinned_or_asked_fo
 }
 
 #[tokio::test]
-async fn a_private_meeting_is_never_recapped_and_its_ai_recap_is_dropped() {
-    let rig = Rig::new();
-    for i in 0..3u32 {
-        rig.meeting(&format!("m{i}"), &format!("Meeting {i}"), 1 + i, &[&format!("Topic number {i} about the lynx programme."), "We agreed the next steps and owners today."]);
-    }
-    rig.index();
-    crate::workspace::store::update_workspace(&rig.conn(), &rig.ws, crate::workspace::types::WorkspacePatch { recaps_with_ai: Some(true), ..Default::default() }).unwrap();
-    for _ in 0..4 {
-        rig.api.push(Step::Text("A short recap of the meeting.".into()));
-    }
-    crate::ai_privacy::set_private(&rig.conn(), "m1", true).unwrap();
-    let made = ops::recap_missing(&rig.deps, &rig.ws, Arc::new(CancelToken::new())).await;
-    assert_eq!(made, 2, "the two others");
-    assert!(rig.api.calls().iter().all(|(msgs, _)| msgs.iter().all(|m| !m.content.contains("Topic number 1"))), "its transcript was never sent");
-    // a recap it already had goes when it turns private
-    crate::ai_privacy::set_private(&rig.conn(), "m1", false).unwrap();
-    rig.api.push(Step::Text("Another recap.".into()));
-    assert_eq!(ops::recap_missing(&rig.deps, &rig.ws, Arc::new(CancelToken::new())).await, 1);
-    let origin = |id: &str| rig.conn().query_row("SELECT origin FROM meeting_cards WHERE meeting_id = ?1", [id], |r| r.get::<_, String>(0)).ok();
-    assert_eq!(origin("m1").as_deref(), Some("ai"));
-    crate::ai_privacy::set_private(&rig.conn(), "m1", true).unwrap();
-    assert_ne!(origin("m1").as_deref(), Some("ai"), "the AI recap is gone (the next index pass writes the plain extract)");
-}
-
-#[tokio::test]
 async fn the_preview_of_a_workspace_without_a_chat_is_what_the_first_empty_question_builds() {
     let rig = Rig::new();
-    // twelve meetings that do not all fit: the newest ten are recapped
+    // twelve meetings that do not all fit: the newest ten send their card
     let long = "The Kestrel programme budget review continues with plenty of detail about owners, dates and risks. ".repeat(8);
     for i in 0..12u32 {
         let lines: Vec<String> = (0..40).map(|n| format!("{long} line {n} of meeting {i}")).collect();
@@ -3080,10 +2765,10 @@ async fn the_preview_of_a_workspace_without_a_chat_is_what_the_first_empty_quest
     let chat = rig.chat();
     let same = engine::build(&rig.deps, &chat, "", false, None, &[], true).unwrap();
     assert_eq!(preview.report, same.report, "the preview is the chat's own report for an empty question");
-    let recaps: Vec<&ContextBar> = preview.report.bars.iter().filter(|b| b.kind == "meeting" && b.included).collect();
-    assert_eq!(recaps.len(), 10, "exactly the ten newest");
-    assert!(recaps.iter().all(|b| b.tokens > 0 && b.why.as_deref() == Some("recent")));
-    let ids: Vec<&str> = recaps.iter().map(|b| b.ref_id.as_str()).collect();
+    let cards: Vec<&ContextBar> = preview.report.bars.iter().filter(|b| b.kind == "meeting" && b.included).collect();
+    assert_eq!(cards.len(), 10, "exactly the ten newest");
+    assert!(cards.iter().all(|b| b.tokens > 0 && b.why.as_deref() == Some("recent")));
+    let ids: Vec<&str> = cards.iter().map(|b| b.ref_id.as_str()).collect();
     for old in ["m00", "m01"] {
         assert!(!ids.contains(&old), "{old} is older than the newest ten");
     }

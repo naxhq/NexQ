@@ -62,7 +62,7 @@
     "noticePins": "Pinned items may use a quarter of the budget. Some would be shortened or left out.",
     "noticeMemory": "Saved memory is limited to {{tokens}} tokens. Some of it would be left out.",
     "noticeInstructions": "The workspace instructions are long; the end would be cut after {{tokens}} tokens.",
-    "recapsSent": "Meeting recaps sent with every question"
+    "summariesSent": "Meeting summaries sent with every question"
   },
   "help": {
     "clone": "Makes a copy of this workspace's setup: colour, instructions, files, folders and tools. Meetings, chats and memory stay behind.",
@@ -369,7 +369,9 @@
     "deleteConfirm_other": "Delete {{count}} meetings",
     "privateFailed": "Couldn't change how AI uses this meeting: {{error}}",
     "keptOutOfAi": "This meeting is kept out of AI",
-    "allowedForAi": "AI can use this meeting again"
+    "allowedForAi": "AI can use this meeting again",
+    "summaryStarted": "Writing the summary. It is saved with the meeting.",
+    "summaryFailed": "Couldn't write the summary: {{error}}"
   },
   "chip": {
     "noticeHome": "Answers use {{name}} from now on. What was already said stays in this call.",
@@ -398,13 +400,6 @@
     "looking": "Looking for the file",
     "note": "This file is read from the folder in your Library. Opening the folder shows it in your file manager.",
     "revealFailed": "Couldn't open the folder: {{error}}"
-  },
-  "recap": {
-    "allWritten": "All recaps are written.",
-    "someWritten": "{{written}} written, {{left}} still failed.",
-    "failedAgain": "They failed again.",
-    "tryFailed": "Couldn't try again: {{error}}",
-    "trying": "Trying again"
   },
   "unfiled": {
     "filedSome": "Filed {{done}} in {{name}}. {{failed}} could not be moved.",
@@ -442,14 +437,6 @@
     "generalNone": "General has no files or tools yet.",
     "generalCount_one": "General has {{count}} file or tool you could use here. Its meetings and chats stay in General.",
     "generalCount_other": "General has {{count}} files and tools you could use here. Its meetings and chats stay in General.",
-    "recapsDescription": "Off by default. After a meeting here ends, and for up to 5 meetings without one when this workspace opens, one AI call writes a short recap from the transcript. It never runs during a meeting, uses {{model}}, and sends that meeting's transcript to it. Meetings that already have a summary are left alone. A recap that failed is not tried again until the transcript changes, you rescan, or you choose Try again. Chat reads recaps first when it looks across many meetings.",
-    "recapFailed_one": "{{count}} recap failed.",
-    "recapFailed_other": "{{count}} recaps failed.",
-    "recapFailedReason_one": "{{count}} recap failed: {{reason}}.",
-    "recapFailedReason_other": "{{count}} recaps failed: {{reason}}.",
-    "recapNone": "No meeting here has an AI recap yet.",
-    "recapCount_one": "{{count}} meeting has an AI recap.",
-    "recapCount_other": "{{count}} meetings have an AI recap.",
     "nameRequired": "Give it a name.",
     "noPreset": "No preset, use my usual",
     "titleGeneral": "General",
@@ -473,9 +460,6 @@
     "alsoGeneralOff": "Off while this workspace is kept separate.",
     "keepSeparate": "Keep separate",
     "keepSeparateHint": "Blocks borrowing in both directions and never mixes in General.",
-    "recapsLabel": "Prepare recaps with AI",
-    "modelAutomatic": "the automatic model, {{label}}",
-    "modelCheapest": "the cheapest model you have set up",
     "makeDefaultIsDefault": "New meetings from the shortcut, the tray and call detection start here. Make another workspace the default to change this.",
     "makeDefaultHint": "New meetings from the shortcut, the tray and call detection start here.",
     "unavailable": "Workspaces are not available right now, so changes may not be kept."

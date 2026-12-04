@@ -313,9 +313,9 @@
       "title": "Comportamiento"
     },
     "autoSummary": {
-      "label": "Resumen automático",
-      "description": "Genera el resumen de la reunión cuando esta termina",
-      "help": "Escribe un resumen, las tareas y un título en cuanto finalizas una reunión. Envía la transcripción a la IA que elegiste, así que desactívalo si quieres decidirlo cada vez."
+      "label": "Escribir un resumen después de cada reunión",
+      "description": "NexQ escribe el resumen cuando termina una reunión. Se omiten las reuniones muy cortas y las mantenidas fuera de la IA.",
+      "help": "Cuando termina una reunión, NexQ escribe el mismo resumen que genera la pestaña Resumen, con el modelo de IA que elegiste, y lo guarda con la reunión. Envía la transcripción a ese modelo, así que nunca lo hace con una reunión mantenida fuera de la IA ni con una muy corta (menos de 2 minutos o con solo unas pocas líneas). Si falla, la pestaña Resumen de la reunión muestra el error con Intentar de nuevo. Desactívalo para escribir resúmenes solo cuando lo pidas. Una reunión sin resumen siempre se puede resumir a mano."
     },
     "aiTitles": {
       "label": "Títulos de IA",

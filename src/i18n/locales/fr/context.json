@@ -268,9 +268,9 @@
       "folders": "Dossiers",
       "conversation": "Conversation",
       "tools": "Outils",
-      "meetingRecap": "Récapitulatif de réunion",
-      "recaps": "Récapitulatifs de réunions",
-      "transcripts": "Transcriptions de réunions"
+      "transcripts": "Transcriptions de réunions",
+      "meetingSummary": "Résumé de réunion",
+      "summaries": "Résumés de réunions"
     },
     "legend": {
       "none": "aucun",
@@ -280,13 +280,10 @@
       "sentSearchedIndexed": "{{sent}} envoyés · {{available}} indexés",
       "groupSent": "Toujours envoyé",
       "groupSearched": "Recherché à la demande",
-      "groupSentHelp": "Part vers l'IA avec chaque question : les instructions, la mémoire enregistrée, les éléments épinglés, les petites notes et petits fichiers, la conversation jusqu'ici et, quand l'espace de travail ne tient pas en entier, un court récapitulatif de chacune des 10 réunions les plus récentes et des réunions plus anciennes qui correspondent à la question. Si tout tient dans le budget de jetons, tout est envoyé en entier, transcriptions comprises. Tout cela compte dans le budget de jetons.",
+      "groupSentHelp": "Part vers l'IA avec chaque question : les instructions, la mémoire enregistrée, les éléments épinglés, les petites notes et petits fichiers, la conversation jusqu'ici et, quand l'espace de travail ne tient pas en entier, le résumé de chacune des 10 réunions les plus récentes et des réunions plus anciennes qui correspondent à la question (une réunion sans résumé envoie un court extrait de sa transcription). Si tout tient dans le budget de jetons, tout est envoyé en entier, transcriptions comprises. Tout cela compte dans le budget de jetons.",
       "groupSearchedHelp": "Quand l'espace de travail ne tient pas en entier, les passages qui correspondent (de courts extraits) des transcriptions de réunions, des dossiers et des notes et fichiers plus volumineux sont recherchés à chaque question, et seuls ceux-là sont envoyés. Les cases en pointillés montrent ce qui peut être trouvé ; elles ne consomment pas de budget de jetons tant que rien n'est trouvé. Un outil n'est utilisé que lorsque l'IA en a besoin.",
-      "recapsSize": "{{count}} · {{tokens}}",
-      "recapsTip": "Un court récapitulatif de chacune de vos 10 réunions les plus récentes et des réunions plus anciennes qui correspondent à la question, envoyé avec chaque question.",
-      "recapsHelp": "Quand tout tient, tout est envoyé en entier. Sinon, chaque question porte les instructions, la mémoire, les éléments épinglés, les petites notes et un court récapitulatif de chacune de vos 10 réunions les plus récentes, plus celui de toute réunion plus ancienne dont la transcription contient des mots de votre question (une recherche par mots-clés sur ce PC, sans IA). Les récapitulatifs prennent au plus 30 % de la place restante. Épinglez une réunion pour envoyer sa transcription entière, excluez-la pour l'ignorer dans ce chat, ou marquez-la comme privée pour la tenir à l'écart de l'IA partout.",
       "transcriptsTip": "Le texte complet de vos réunions. Les courts passages qui correspondent à votre question sont envoyés.",
-      "transcriptsHelp": "Après les récapitulatifs, les transcriptions sont recherchées pour des mots de votre question (une recherche par mots-clés sur ce PC, sans IA), et seuls les passages qui correspondent, de courts extraits, sont envoyés. Tant que rien ne correspond, elles n'occupent aucune place. Quand tout tient, les transcriptions entières sont envoyées à la place. Le nombre indique la quantité de texte indexée.",
+      "transcriptsHelp": "Après les résumés, les transcriptions sont recherchées pour des mots de votre question (une recherche par mots-clés sur ce PC, sans IA), et seuls les passages qui correspondent, de courts extraits, sont envoyés. Tant que rien ne correspond, elles n'occupent aucune place. Quand tout tient, les transcriptions entières sont envoyées à la place. Le nombre indique la quantité de texte indexée.",
       "poolMeetings_one": "{{count}} réunion",
       "poolMeetings_many": "{{count}} de réunions",
       "poolMeetings_other": "{{count}} réunions",
@@ -295,7 +292,10 @@
       "poolFolders_other": "{{count}} dossiers",
       "poolTools_one": "{{count}} outil",
       "poolTools_many": "{{count}} d'outils",
-      "poolTools_other": "{{count}} outils"
+      "poolTools_other": "{{count}} outils",
+      "summariesSize": "{{count}} · {{tokens}}",
+      "summariesTip": "Le résumé de chacune de vos 10 réunions les plus récentes et des réunions plus anciennes qui correspondent à la question, envoyé avec chaque question. Une réunion sans résumé envoie à la place un court extrait de sa transcription.",
+      "summariesHelp": "Quand tout tient, tout est envoyé en entier. Sinon, chaque question porte les instructions, la mémoire, les éléments épinglés, les petites notes et le résumé de chacune de vos 10 réunions les plus récentes, plus celui de toute réunion plus ancienne dont la transcription contient des mots de votre question (une recherche par mots-clés sur ce PC, sans IA). Une réunion sans résumé envoie à la place un court extrait de sa transcription : son titre, sa date, ses termes clés et quelques lignes. Les résumés prennent au plus 30 % de la place restante. Épinglez une réunion pour envoyer sa transcription entière, excluez-la pour l'ignorer dans ce chat, ou marquez-la comme privée pour la tenir à l'écart de l'IA partout."
     },
     "context": {
       "label": "Ce que la réponse a vu",
@@ -305,7 +305,7 @@
       "summary": "{{used}} jetons utilisés sur {{budget}}",
       "summaryEstimate": "Environ {{used}} jetons sur {{budget}} (estimation)",
       "estimateLabel": "Estimation",
-      "estimateHelp": "Une première estimation de ce que contient l'espace de travail, en attendant les vrais chiffres. Elle ne compte ni les récapitulatifs et transcriptions de réunions ni la question elle-même, donc le chiffre réel peut être plus élevé.",
+      "estimateHelp": "Une première estimation de ce que contient l'espace de travail, en attendant les vrais chiffres. Elle ne compte ni les résumés et transcriptions de réunions ni la question elle-même, donc le chiffre réel peut être plus élevé.",
       "windowOnly": "Fenêtre du modèle : {{window}}",
       "windowCut_one": "Fenêtre du modèle : {{window}}, {{count}} trouvé mais coupé",
       "windowCut_many": "Fenêtre du modèle : {{window}}, {{count}} trouvés mais coupés",
@@ -334,9 +334,6 @@
       "viewAsListHelp": "Affiche chaque élément en liste au lieu du graphique.",
       "viewAsGraphHelp": "Revient au graphique.",
       "nouns": {
-        "meetingRecaps_one": "{{count}} récapitulatif de réunion",
-        "meetingRecaps_many": "{{count}} de récapitulatifs de réunions",
-        "meetingRecaps_other": "{{count}} récapitulatifs de réunions",
         "meetings_one": "{{count}} réunion",
         "meetings_many": "{{count}} de réunions",
         "meetings_other": "{{count}} réunions",
@@ -351,13 +348,16 @@
         "instructionItems_other": "{{count}} instructions et éléments de mémoire",
         "items_one": "{{count}} élément",
         "items_many": "{{count}} d'éléments",
-        "items_other": "{{count}} éléments"
+        "items_other": "{{count}} éléments",
+        "meetingSummaries_one": "{{count}} résumé de réunion",
+        "meetingSummaries_many": "{{count}} de résumés de réunions",
+        "meetingSummaries_other": "{{count}} résumés de réunions"
       },
       "privateLine_one": "{{count}} réunion tenue à l'écart de l'IA",
       "privateLine_many": "{{count}} de réunions tenues à l'écart de l'IA",
       "privateLine_other": "{{count}} réunions tenues à l'écart de l'IA",
       "privateLabel": "Tenue à l'écart de l'IA",
-      "privateHelp": "Une réunion marquée comme privée n'est jamais envoyée à une IA : ni dans les chats, les récapitulatifs, les suggestions ni les autres applications d'IA. Vous pouvez toujours la trouver avec la recherche sur ce PC. Désactivez-le sur la page de la réunion.",
+      "privateHelp": "Une réunion marquée comme privée n'est jamais envoyée à une IA : ni dans les chats, les résumés, les suggestions ni les autres applications d'IA. Vous pouvez toujours la trouver avec la recherche sur ce PC. Désactivez-le sur la page de la réunion.",
       "whyMatched": "correspond à votre question",
       "whyRecent": "une des 10 plus récentes"
     },
@@ -377,7 +377,7 @@
       "instructions": "Les instructions de l'espace de travail et la mémoire que NexQ a enregistrée pour lui. Envoyées avec chaque question.",
       "documents": "Notes écrites ou collées et fichiers joints. Les petits sont envoyés en entier avec chaque question ; les plus volumineux sont recherchés, comme les dossiers.",
       "conversation": "Les messages de ce chat. Vide jusqu'à la première question ; les échanges suivants sont envoyés tels quels et les plus anciens sont condensés.",
-      "meetings": "Réunions de cet espace de travail. Quand tout tient, les transcriptions entières sont envoyées. Sinon, chaque question porte un court récapitulatif des 10 réunions les plus récentes et des plus anciennes qui correspondent, et les passages correspondants des transcriptions s'y ajoutent. Les réunions marquées comme privées ne sont jamais envoyées.",
+      "meetings": "Réunions de cet espace de travail. Quand tout tient, les transcriptions entières sont envoyées. Sinon, chaque question porte le résumé des 10 réunions les plus récentes et des plus anciennes qui correspondent (un court extrait de la transcription pour une réunion sans résumé), et les passages correspondants des transcriptions s'y ajoutent. Les réunions marquées comme privées ne sont jamais envoyées.",
       "folders": "Dossiers de votre PC, indexés pour pouvoir être recherchés. Si tout tient, ils sont envoyés en entier ; sinon ils sont recherchés à chaque question et seuls les passages correspondants sont envoyés.",
       "tools": "Outils connectés, comme les serveurs MCP. L'IA n'en utilise un que lorsqu'une question en a besoin ; d'ici là, un outil n'ajoute rien au contexte."
     }

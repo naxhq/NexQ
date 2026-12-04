@@ -34,7 +34,6 @@ import * as events from "../lib/events";
 
 /** Fixtures with no wrapper, reader or listener to test, and why. */
 const NO_TS_COUNTERPART: Record<string, string> = {
-  get_meeting_recap_none_result: "a null answer: the wrapper's type (`MeetingRecap | null`) is the whole check",
 };
 
 /** Command fixtures that are variants of one command (same wrapper, other arguments). */
@@ -74,7 +73,6 @@ const RESULT_TYPES: Record<string, string> = {
   get_db_integrity_result: "DbIntegrityFinding",
   get_next_calendar_event_result: "NextCalendarEvent",
   get_index_status_result: "IndexStatus",
-  get_meeting_recap_result: "MeetingRecap",
   get_meeting_stats_result: "StatsReport",
   list_chat_item_prefs_result: "ItemPref[]",
   list_chat_meeting_prefs_result: "ChatMeetingPref[]",
