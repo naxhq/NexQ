@@ -594,10 +594,24 @@ static SPEAKER_MODELS: &[ModelDefinition] = &[ModelDefinition {
     info: None,
 }];
 
+pub const GIGAAM_MODEL_ID: &str = "gigaam-v4-stream-int8";
+
+pub const GIGAAM_MODELS: &[ModelDefinition] = &[ModelDefinition {
+    engine: "gigaam", model_id: GIGAAM_MODEL_ID,
+    display_name: "GigaAM v4 Streaming INT8", size_bytes: 250_695_680,
+    download_url: "https://huggingface.co/Tdhdcd/gigaam-v4-rnnt-stream-int8-onnx/resolve/8bfa195/gigaam-v4-rnnt-stream-int8.tar",
+    sha256: "819f8f3bf414c6316543119b3658c8d30d5eac038205f961d08c19518ade13a5",
+    accuracy_rating: 0, speed_rating: 0, is_streaming: true,
+    filename: "gigaam-v4-stream-int8", is_archive: true,
+    info: Some(ModelInfo { license: "MIT", license_url: "https://github.com/salute-developers/GigaAM/blob/main/LICENSE", ram_mb: 330, live: true,
+        languages: &["ru", "en"], ram_source: RAM_ESTIMATED, benchmarks: &[] }),
+}];
+
 /// Get all model definitions for a given engine.
 pub fn get_models_for_engine(engine: &str) -> &'static [ModelDefinition] {
     match engine {
         SPEAKER_ENGINE => SPEAKER_MODELS,
+        "gigaam" => GIGAAM_MODELS,
         "whisper_cpp" => WHISPER_CPP_MODELS,
         "sherpa_onnx" => SHERPA_ONNX_MODELS,
         "ort_streaming" => ORT_STREAMING_MODELS,
@@ -624,6 +638,7 @@ pub struct EngineInfo {
 /// Get all available engine metadata.
 pub fn get_engines() -> Vec<EngineInfo> {
     vec![
+        EngineInfo { engine: "gigaam", name: "GigaAM Streaming", description: "GigaAM v4 streaming INT8 for Russian and English." },
         EngineInfo {
             engine: "whisper_cpp",
             name: "Whisper.cpp",

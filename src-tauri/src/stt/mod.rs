@@ -1,3 +1,4 @@
+pub mod gigaam;
 pub mod deepgram;
 pub mod deepgram_flux;
 pub mod fbank;
@@ -258,7 +259,7 @@ impl STTRouter {
                 p.set_language(&self.language);
                 Box::new(p)
             }
-            STTProviderType::SherpaOnnx | STTProviderType::OrtStreaming | STTProviderType::ParakeetTdt => {
+            STTProviderType::GigaAm | STTProviderType::SherpaOnnx | STTProviderType::OrtStreaming | STTProviderType::ParakeetTdt => {
                 // These are created per-party in start_capture_per_party, not via STTRouter.
                 self.active_provider = None;
                 log::info!("STTRouter: {:?} selected (provider created per-party)", provider_type);
@@ -609,6 +610,7 @@ impl STTRouter {
                     .await
                     .map_err(|e| format!("Connection test failed: {}", e))
             }
+            STTProviderType::GigaAm => gigaam::GigaAmSTT::new().test_connection().await.map_err(|e| e.to_string()),
             STTProviderType::SherpaOnnx | STTProviderType::OrtStreaming | STTProviderType::ParakeetTdt => {
                 // Local engines — always "available" if a model is downloaded.
                 // Model availability is checked at capture time in create_stt_provider_for_party.

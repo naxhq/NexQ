@@ -66,3 +66,11 @@ it("is null when both sides' languages change", () => {
   };
   expect(languageOnlyChange(running, both)).toBeNull();
 });
+
+
+it("restarts capture when the GigaAM interval changes", () => {
+  const initial: MeetingAudioConfig = { ...cfg, you: { ...cfg.you, stt_provider: "gigaam" } };
+  const changed: MeetingAudioConfig = { ...initial, you: { ...initial.you, gigaam_context_ms: 640 } };
+  expect(captureKey(initial, "ru-RU")).not.toBe(captureKey(changed, "ru-RU"));
+  expect(languageOnlyChange({ cfg: initial, shared: "ru-RU" }, { cfg: changed, shared: "ru-RU" })).toBeNull();
+});

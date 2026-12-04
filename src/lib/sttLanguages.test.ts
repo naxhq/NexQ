@@ -315,3 +315,11 @@ describe("autoDetectProblem in the UI language", () => {
     expect(autoDetectProblem({ provider: "deepgram" }, { deepgram: "nova-3" }, "Ich")).toBeNull();
   });
 });
+
+it("GigaAM supports Russian and English, and warns about other languages", () => {
+  const side = { provider: "gigaam" as const };
+  for (const language of ["ru-RU", "en-US", "en-GB"]) {
+    expect(sideLanguageHint(side, language, {})).toBeNull();
+  }
+  expect(sideLanguageHint(side, "de-DE", {})?.text).toMatch(/Russian and English/);
+});

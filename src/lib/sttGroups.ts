@@ -13,7 +13,7 @@ export const STT_GROUPS: { id: SttGroupId }[] = [{ id: "device" }, { id: "builti
 /** The heading of a group in the engine pickers ("On this computer", "Built-in · online", "Cloud"). */
 export const sttGroupMenuLabel = (id: SttGroupId): string => i18n.t(`audio:group.${id}.menu`);
 
-const DEVICE: readonly STTProviderType[] = ["sherpa_onnx", "ort_streaming", "whisper_cpp", "parakeet_tdt"];
+const DEVICE: readonly STTProviderType[] = ["gigaam", "sherpa_onnx", "ort_streaming", "whisper_cpp", "parakeet_tdt"];
 const BUILTIN: readonly STTProviderType[] = ["web_speech", "windows_native"];
 
 export function sttGroup(provider: STTProviderType): SttGroupId {

@@ -82,6 +82,7 @@ const STT_OPTIONS: {
     requiresKey: false,
     inputOnly: true,
   },
+  { value: "gigaam", label: "GigaAM Streaming", shortLabel: "GigaAM", icon: <Cpu className="h-3.5 w-3.5" />, requiresKey: false, requiresDownload: "gigaam" },
   {
     value: "sherpa_onnx",
     label: "Sherpa-ONNX",
@@ -345,7 +346,8 @@ export function MeetingAudioSettings() {
     // A preset picks devices and providers; the languages people chose stay.
     for (const side of ["you", "them"] as const) {
       const language = config[side].language;
-      if (language) resolved[side] = { ...resolved[side], language };
+      const gigaam_context_ms = config[side].gigaam_context_ms;
+      if (language || gigaam_context_ms) resolved[side] = { ...resolved[side], language, gigaam_context_ms };
     }
     setMeetingAudioConfig(resolved);
     showToast(t("presets.applied", { name: t(`presets.${preset.id}.name`) }), "success");
@@ -771,6 +773,27 @@ function PartyPanel({
 
       {/* Notes and warnings about this side (row 7) */}
       <Cell row={7} className="flex flex-col gap-2 pt-1">
+        {party.stt_provider === "gigaam" && (
+          <SettingRow
+            label={t("party.gigaamInterval")}
+            layout="stacked"
+            help={{ body: t("party.gigaamIntervalHelp"), defaultValue: t("party.gigaamIntervalDefault") }}
+          >
+            <Select
+              label={t("party.gigaamIntervalLabel", { side: sideName })}
+              value={String(party.gigaam_context_ms ?? 160)}
+              onChange={(value) => onChange({ gigaam_context_ms: Number(value) as 160 | 320 | 640 })}
+              disabled={disabled}
+              options={[
+                { value: "160", label: t("party.gigaamInterval160") },
+                { value: "320", label: t("party.gigaamInterval320") },
+                { value: "640", label: t("party.gigaamInterval640") },
+              ]}
+              className="w-full"
+            />
+          </SettingRow>
+        )}
+
         {party.stt_provider === "whisper_cpp" && (
           <p data-testid={`whisper-live-note-${role}`} className="text-meta leading-relaxed text-muted-foreground/70">
             {whisperLiveNote()}

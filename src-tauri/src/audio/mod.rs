@@ -55,6 +55,9 @@ pub struct PartyAudioConfig {
     /// Only used when stt_provider is a local engine like "whisper_cpp".
     #[serde(default)]
     pub local_model_id: Option<String>,
+    /// GigaAM v4 chunk duration for this source; absent means 160 ms.
+    #[serde(default)]
+    pub gigaam_context_ms: Option<u32>,
     /// Transcription language for this side only (e.g. "es-ES", or "auto").
     /// None or empty means the shared transcription language. Configs saved by
     /// older versions don't have it, hence the default.
@@ -1293,6 +1296,7 @@ mod tests {
         let old = r#"{"role":"Them","device_id":"default","is_input_device":false,"stt_provider":"deepgram"}"#;
         let config: PartyAudioConfig = serde_json::from_str(old).unwrap();
         assert_eq!(config.language, None);
+        assert_eq!(config.gigaam_context_ms, None);
         assert_eq!(config.effective_language("fr-FR"), "fr-FR");
     }
 

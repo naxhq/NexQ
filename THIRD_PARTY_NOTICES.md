@@ -11,6 +11,10 @@ NexQ is MIT licensed ([LICENSE](LICENSE)). It includes or links the software bel
 | libopus | Encodes and decodes the Opus audio of meeting recordings. Built into NexQ through the `libopus_sys` crate | BSD 3-Clause | [opus-codec.org](https://opus-codec.org/) and [xiph/opus](https://github.com/xiph/opus) |
 | LibriSpeech speed-check clip | About 24 seconds of read English speech (two test-clean utterances joined with 0.3 s of silence, no other processing) that NexQ decodes to time a speech model on your PC. Built into NexQ. The recordings are LibriVox readings in the public domain; the corpus is by V. Panayotov, G. Chen, D. Povey and S. Khudanpur ("Librispeech: an ASR corpus based on public domain audio books", ICASSP 2015) | CC BY 4.0 | [openslr.org/12](https://www.openslr.org/12/) and [creativecommons.org/licenses/by/4.0](https://creativecommons.org/licenses/by/4.0/) |
 
+## Downloaded speech model
+
+GigaAM v4 Streaming INT8 is downloaded separately on request. The original model and code are by [salute-developers/GigaAM](https://github.com/salute-developers/GigaAM) (MIT); the [ONNX INT8 export](https://huggingface.co/Tdhdcd/gigaam-v4-rnnt-stream-int8-onnx) packages the model in the format used by NexQ.
+
 ## Rust crates added in 3.2.0
 
 | Crate | What NexQ uses it for | License | Source |

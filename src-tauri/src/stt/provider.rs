@@ -149,6 +149,7 @@ impl Default for STTProviderConfig {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub enum STTProviderType {
     WindowsNative,
+    GigaAm,
     Deepgram,
     /// Sub-PRD 9: OpenAI Whisper REST API
     WhisperApi,
@@ -178,6 +179,7 @@ impl STTProviderType {
     pub fn as_str(&self) -> &str {
         match self {
             STTProviderType::WindowsNative => "windows_native",
+            STTProviderType::GigaAm => "gigaam",
             STTProviderType::Deepgram => "deepgram",
             STTProviderType::WhisperApi => "whisper_api",
             STTProviderType::AzureSpeech => "azure_speech",
@@ -195,6 +197,7 @@ impl STTProviderType {
     pub fn from_str(s: &str) -> Option<Self> {
         match s {
             "windows_native" => Some(STTProviderType::WindowsNative),
+            "gigaam" => Some(STTProviderType::GigaAm),
             "whisper_cpp" => Some(STTProviderType::WhisperCpp),
             "deepgram" => Some(STTProviderType::Deepgram),
             "whisper_api" => Some(STTProviderType::WhisperApi),
@@ -277,6 +280,7 @@ pub struct STTProviderInfo {
 /// List of available providers with metadata.
 pub fn list_available_providers() -> Vec<STTProviderInfo> {
     vec![
+        STTProviderInfo { provider_type: "gigaam".into(), name: "GigaAM Streaming".into(), requires_api_key: false, is_local: true, supported_languages: vec!["ru-RU".into(), "en-US".into(), "en-GB".into()] },
         STTProviderInfo {
             provider_type: "web_speech".to_string(),
             name: "Web Speech API".to_string(),

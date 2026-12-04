@@ -98,6 +98,7 @@ const AZURE_MAI_GUIDE_URL =
 const PROVIDER_OPTIONS: ProviderOption[] = [
   { value: "web_speech", label: "Web Speech", requiresApiKey: false, credentialKey: "", alwaysReady: true },
   { value: "windows_native", label: "Windows Speech", requiresApiKey: false, credentialKey: "", alwaysReady: true },
+  { value: "gigaam", label: "GigaAM Streaming", requiresApiKey: false, credentialKey: "", requiresModels: "gigaam" },
   { value: "sherpa_onnx", label: "Sherpa-ONNX", requiresApiKey: false, credentialKey: "", requiresModels: "sherpa_onnx" },
   { value: "ort_streaming", label: "ORT Streaming", requiresApiKey: false, credentialKey: "", requiresModels: "ort_streaming" },
   { value: "whisper_cpp", label: "Whisper.cpp", requiresApiKey: false, credentialKey: "", requiresModels: "whisper_cpp" },

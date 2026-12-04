@@ -56,6 +56,9 @@ impl ModelManager {
         }
         if let Some(def) = get_model(engine, model_id) {
             let path = self.model_file_path(engine, def.filename);
+            if engine == "gigaam" {
+                return crate::stt::gigaam::validate(&path).is_ok();
+            }
             if def.is_archive {
                 // Archive models are extracted to a directory
                 path.is_dir()
@@ -74,6 +77,9 @@ impl ModelManager {
         }
         let def = get_model(engine, model_id)?;
         let path = self.model_file_path(engine, def.filename);
+        if engine == "gigaam" {
+            return crate::stt::gigaam::validate(&path).ok().map(|_| path);
+        }
         if def.is_archive {
             if path.is_dir() {
                 Some(path)
@@ -206,8 +212,11 @@ impl ModelManager {
                 let archive_for_extract = dest_path.clone();
                 let extract_dest = engine_dir;
 
+                let gigaam = engine_str == "gigaam";
+                let model_dest = model_dir_path.clone();
                 let extract_result = tokio::task::spawn_blocking(move || {
-                    downloader::extract_tar_bz2(&archive_for_extract, &extract_dest)
+                    if gigaam { downloader::extract_gigaam(&archive_for_extract, &model_dest) }
+                    else { downloader::extract_tar_bz2(&archive_for_extract, &extract_dest) }
                 })
                 .await;
 
@@ -433,7 +442,7 @@ impl ModelDefinitionView {
             info: def.info.as_ref().map(ModelInfoView::from_registry),
             custom: false,
             // SenseVoice is decoded by the sherpa-onnx-offline program, not by our engine.
-            can_check_speed: !def.model_id.contains("sense-voice"),
+            can_check_speed: def.engine != "gigaam" && !def.model_id.contains("sense-voice"),
         }
     }
 

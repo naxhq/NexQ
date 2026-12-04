@@ -2195,6 +2195,16 @@ async fn create_stt_provider_for_party(
             p.set_party(party_role);
             Ok(Some(Box::new(p)))
         }
+        STTProviderType::GigaAm => {
+            let mut p = crate::stt::gigaam::GigaAmSTT::with_context_ms(
+                config.gigaam_context_ms.unwrap_or(crate::stt::gigaam::DEFAULT_CONTEXT_MS),
+            );
+            let dir = get_local_model_path(state, "gigaam", crate::stt::local_engines::model_registry::GIGAAM_MODEL_ID)
+                .map_err(|_| format!("GigaAM model is not installed for {party_role}. Download it in Settings → STT Providers."))?;
+            p.set_model_dir(dir);
+            p.set_language(&stt_language);
+            Ok(Some(Box::new(p)))
+        }
         STTProviderType::SherpaOnnx => {
             // Guard: ignore model_id from a different engine (e.g., parakeet model)
             let raw_model_id = config.local_model_id.as_deref();
@@ -2483,6 +2493,7 @@ fn validate_auto_language_provider(
         STTProviderType::Deepgram => {
             auto_refusal(&format!("Deepgram {}", deepgram_model_label(model)), party_role, AUTO_DETECT_ADVICE)
         }
+        STTProviderType::GigaAm => auto_refusal("GigaAM Streaming", party_role, AUTO_DETECT_ADVICE),
         STTProviderType::WebSpeech => auto_refusal("Web Speech", party_role, AUTO_DETECT_ADVICE),
         STTProviderType::WindowsNative => auto_refusal("Windows Speech", party_role, AUTO_DETECT_ADVICE),
         STTProviderType::AzureSpeech => auto_refusal("Azure Speech", party_role, AUTO_DETECT_ADVICE),
@@ -3351,6 +3362,7 @@ mod tests {
             is_input_device,
             stt_provider: stt_provider.to_string(),
             local_model_id: None,
+            gigaam_context_ms: None,
             language: None,
         }
     }
