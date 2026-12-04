@@ -159,11 +159,15 @@ export function stripHidden(text: string): string {
 }
 
 function onePass(raw: string, cap: number): string {
-  let t = stripHidden(raw.replace(/\r\n?/g, "\n"));
+  let t = stripHidden(raw.replace(/\r\n?/g, "\n")).replace(/\s?\[S\d+(?:\s*,\s*S\d+)*\]/g, "");
+  // Comments and tags go until none is left: removing one can join the pieces of another
+  // ("<scr<b>ipt>"). Every round that changes the text makes it shorter, so this ends.
+  let before: string;
+  do {
+    before = t;
+    t = t.replace(/<!--[\s\S]*?-->/g, "").replace(/<\/?[a-zA-Z][^>]*>/g, "");
+  } while (t !== before);
   t = t
-    .replace(/\s?\[S\d+(?:\s*,\s*S\d+)*\]/g, "")
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<\/?[a-zA-Z][^>]*>/g, "")
     .replace(/^[ \t]{0,3}\[[^\]\n]+\]:[ \t]*\S.*$/gm, "")
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
