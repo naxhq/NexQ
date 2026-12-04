@@ -3,10 +3,10 @@
     "units": {
       "thousand": "{{value}} mil",
       "million": "{{value}} mi",
-      "bytes": "{{value}} B",
-      "kilobytes": "{{value}} KB",
-      "megabytes": "{{value}} MB",
-      "ms": "{{value}} ms"
+      "bytes": "{{value}} B",
+      "kilobytes": "{{value}} KB",
+      "megabytes": "{{value}} MB",
+      "ms": "{{value}} ms"
     },
     "chunks_one": "{{count}} trecho",
     "chunks_many": "{{count}} de trechos",
@@ -387,9 +387,9 @@
       "barTip": "{{date}}, {{length}}",
       "lengthUnknown": "duração desconhecida",
       "underMinute": "menos de um minuto",
-      "minutes": "{{count}} min",
-      "hours": "{{hours}} h",
-      "hoursMinutes": "{{hours}} h {{minutes}} min"
+      "minutes": "{{count}} min",
+      "hours": "{{hours}} h",
+      "hoursMinutes": "{{hours}} h {{minutes}} min"
     },
     "layerHelp": {
       "instructions": "As instruções do espaço de trabalho e a memória que o NexQ salvou para ele. Enviadas com cada pergunta.",

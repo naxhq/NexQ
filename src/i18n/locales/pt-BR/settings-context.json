@@ -172,7 +172,7 @@
   },
   "gemini": {
     "title": "Cache de contexto do Gemini",
-    "description": "Envie seus documentos de contexto aos servidores do Gemini uma vez. Cada consulta dispensa totalmente os embeddings locais, cerca de 3 a 5 s mais rápido por resposta em máquinas só com CPU.",
+    "description": "Envie seus documentos de contexto aos servidores do Gemini uma vez. Cada consulta dispensa totalmente os embeddings locais, cerca de 3 a 5 s mais rápido por resposta em máquinas só com CPU.",
     "active": "Ativo · expira em {{time}}",
     "created": "Cache criado, {{tokens}} tokens em cache",
     "cleared": "Cache do Gemini limpo",
@@ -182,7 +182,7 @@
     },
     "ttl": {
       "label": "TTL",
-      "min30": "30 min",
+      "min30": "30 min",
       "hour1": "1 hora",
       "hour2": "2 horas",
       "hour24": "24 horas",

@@ -113,7 +113,7 @@
     "willImport_other": "{{count}} palavras serão importadas.",
     "nothing": "Nada para importar ainda.",
     "submit": "Importar como uma nova nota",
-    "tooLarge": "Esse arquivo tem mais de 2 MB. As notas são feitas para serem lidas em voz alta, então mantenha-as mais curtas.",
+    "tooLarge": "Esse arquivo tem mais de 2 MB. As notas são feitas para serem lidas em voz alta, então mantenha-as mais curtas.",
     "unreadable": "Não foi possível ler esse arquivo.",
     "fallbackTitle": "Nota importada",
     "failed": "Não foi possível importar."
@@ -173,10 +173,10 @@
     "counts_other": "{{count}} palavras, cerca de {{time}} para dizer"
   },
   "time": {
-    "seconds": "{{n}} s",
-    "minutes": "{{n}} min",
-    "hours": "{{h}} h",
-    "hoursMinutes": "{{h}} h {{m}} min"
+    "seconds": "{{n}} s",
+    "minutes": "{{n}} min",
+    "hours": "{{h}} h",
+    "hoursMinutes": "{{h}} h {{m}} min"
   },
   "panelEmpty": {
     "loading": "Carregando suas notas",

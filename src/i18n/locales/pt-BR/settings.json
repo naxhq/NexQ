@@ -213,8 +213,8 @@
       "label": "Testar conexão",
       "testing": "Testando…",
       "help": "Aplica o que você digitou e faz uma solicitação de teste do jeito que o NexQ faz. Mostra se funcionou e com que rapidez.",
-      "okDirect": "Conectado diretamente em {{ms}} ms.",
-      "okVia": "Conectado por {{via}} em {{ms}} ms.",
+      "okDirect": "Conectado diretamente em {{ms}} ms.",
+      "okVia": "Conectado por {{via}} em {{ms}} ms.",
       "failed": "A conexão falhou."
     }
   },
@@ -576,7 +576,7 @@
       "name": "Padrão",
       "description": "Sem filtragem de ruído, usa os padrões do provedor"
     },
-    "summary": "{{name}}: sensibilidade à fala {{vad}}%, limite de ruído {{gate}} dB",
+    "summary": "{{name}}: sensibilidade à fala {{vad}}%, limite de ruído {{gate}} dB",
     "presets": {
       "quiet_office": {
         "name": "Escritório silencioso",

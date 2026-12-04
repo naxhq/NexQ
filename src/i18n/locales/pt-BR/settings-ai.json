@@ -91,9 +91,9 @@
     "transcriptWindow": {
       "label": "Janela de transcrição",
       "help": "Quantos minutos da conversa recente a IA lê antes de responder. Curta é mais rápida e focada; longa mantém pontos anteriores à vista.",
-      "value": "{{n}} min",
-      "scaleMin": "1 min",
-      "scaleMax": "30 min"
+      "value": "{{n}} min",
+      "scaleMin": "1 min",
+      "scaleMax": "30 min"
     },
     "ragChunks": {
       "label": "Trechos de RAG",
@@ -165,7 +165,7 @@
         "label": "Janela de transcrição",
         "switch": "Substituir a janela de transcrição",
         "help": "Usa um tamanho de transcrição diferente só para esta ação. Desativado significa que vale a Janela de transcrição global.",
-        "scaleMax": "30 min"
+        "scaleMax": "30 min"
       },
       "topK": {
         "label": "Top-K de RAG",
@@ -213,7 +213,7 @@
     "ragChunks": "Trechos de RAG",
     "customInstructions": "Instruções personalizadas",
     "detectedQuestion": "Pergunta detectada",
-    "windowSeconds": "janela de {{n}} s",
+    "windowSeconds": "janela de {{n}} s",
     "defaultWindow": "janela padrão",
     "topK": "top {{k}}",
     "defaultK": "padrão",

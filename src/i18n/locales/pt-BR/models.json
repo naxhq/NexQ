@@ -122,7 +122,7 @@
     "none": "Nenhum modelo encontrado para este filtro.",
     "loading": "Carregando modelos...",
     "activeBanner": "Ativo: {{name}}",
-    "size": "~{{size}} MB",
+    "size": "~{{size}} MB",
     "downloadFailedFor": "Falha no download de {{model}}",
     "downloadFailed": "Falha no download: {{message}}",
     "unknownError": "Erro desconhecido",
@@ -151,7 +151,7 @@
       "tooSlow": "Lento demais para uso ao vivo aqui",
       "filesOnly": "Somente arquivos",
       "rtf": "RTF {{rtf}} ({{measured}})",
-      "measured": "{{decode}} s para {{audio}} s de áudio",
+      "measured": "{{decode}} s para {{audio}} s de áudio",
       "filesFaster": "Lê uma gravação {{factor}}× mais rápido que o tempo real (RTF {{rtf}})",
       "filesSlower": "Lê uma gravação {{factor}}× mais devagar que o tempo real (RTF {{rtf}})"
     }
@@ -214,18 +214,18 @@
     "neutralAgent": "IA por assinatura",
     "costTiny": "<{{amount}}",
     "duration": {
-      "ms": "{{value}} ms",
-      "seconds": "{{value}} s",
-      "minutes": "{{min}} min",
-      "minutesSeconds": "{{min}} min {{sec}} s"
+      "ms": "{{value}} ms",
+      "seconds": "{{value}} s",
+      "minutes": "{{min}} min",
+      "minutesSeconds": "{{min}} min {{sec}} s"
     },
     "lastAnswer": "Última resposta: {{total}} no total",
     "lastAnswerFirst": "Última resposta: {{total}} no total, primeiras palavras após {{first}}",
     "ago": {
       "now": "agora mesmo",
-      "seconds": "há {{value}} s",
-      "minutes": "há {{value}} min",
-      "hours": "há {{value}} h"
+      "seconds": "há {{value}} s",
+      "minutes": "há {{value}} min",
+      "hours": "há {{value}} h"
     },
     "promptIn": "{{tokens}} de entrada",
     "promptInCached": "{{tokens}} de entrada ({{cached}} em cache)",

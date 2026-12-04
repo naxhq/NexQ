@@ -103,8 +103,8 @@
     "titleReset": "Algumas configurações foram redefinidas"
   },
   "streamLatency": {
-    "thinking": "Pensando {{seconds}} s",
-    "writing": "Escrevendo {{seconds}} s",
+    "thinking": "Pensando {{seconds}} s",
+    "writing": "Escrevendo {{seconds}} s",
     "answering": "Respondendo…"
   },
   "toast": {
@@ -353,13 +353,13 @@
       "default": "Padrão da ação",
       "sinceLastAny": "Desde a última resposta",
       "sinceLastSame": "Desde a última igual",
-      "minutes": "Últimos {{minutes}} min",
+      "minutes": "Últimos {{minutes}} min",
       "all": "Reunião inteira"
     },
     "hint": {
       "sinceLastAny": "desde a última resposta",
       "sinceLastSame": "desde a última ação: {{action}}",
-      "minutes": "últimos {{minutes}} min",
+      "minutes": "últimos {{minutes}} min",
       "all": "reunião inteira"
     },
     "wholeFirstAnswer": "Reunião inteira (primeira resposta)",

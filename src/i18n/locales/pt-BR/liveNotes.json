@@ -21,8 +21,8 @@
   },
   "countdown": {
     "soon": "atualizando em breve",
-    "seconds": "próxima atualização em {{n}} s",
-    "minutes": "próxima atualização em {{n}} min"
+    "seconds": "próxima atualização em {{n}} s",
+    "minutes": "próxima atualização em {{n}} min"
   },
   "notCovered": "Não coberto: de {{from}} a {{to}}",
   "ended": {

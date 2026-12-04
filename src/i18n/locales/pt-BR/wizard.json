@@ -30,12 +30,12 @@
       "model": {
         "large": {
           "name": "Parakeet TDT 0.6B v3",
-          "detail": "465 MB, 25 idiomas, o mais preciso",
-          "help": "A melhor precisão que o NexQ oferece neste PC. Precisa de cerca de 750 MB de memória para cada lado enquanto uma reunião roda."
+          "detail": "465 MB, 25 idiomas, o mais preciso",
+          "help": "A melhor precisão que o NexQ oferece neste PC. Precisa de cerca de 750 MB de memória para cada lado enquanto uma reunião roda."
         },
         "small": {
           "name": "Menor: Parakeet 110M",
-          "detail": "Inglês, 100 MB, mais leve",
+          "detail": "Inglês, 100 MB, mais leve",
           "help": "Um quarto do tamanho e só em inglês. Uma boa escolha para um PC antigo ou quando o espaço em disco é pouco."
         }
       },
@@ -176,7 +176,7 @@
     "testHeading": "Teste do microfone",
     "test": "Testar áudio",
     "testHelp": "Escuta o seu microfone por cinco segundos e mostra o nível, para você ver que funciona. Nada é salvo nem enviado.",
-    "stop": "Parar ({{seconds}} s)",
+    "stop": "Parar ({{seconds}} s)",
     "speakNow": "Fale agora para verificar o seu microfone...",
     "testPrompt": "Clique em Testar áudio e fale para verificar",
     "levelLabel": "Nível de áudio do microfone",

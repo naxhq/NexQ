@@ -62,7 +62,7 @@
       "since_last_any": "Desde a última resposta",
       "since_last_same": "Desde a última vez desta ação",
       "all": "Reunião inteira",
-      "minutes": "Últimos {{minutes}} min"
+      "minutes": "Últimos {{minutes}} min"
     },
     "hint": {
       "default": "A janela de transcrição própria de cada ação",
@@ -197,7 +197,7 @@
   },
   "noTranscript": {
     "title": "Sem transcrição: {{who}}",
-    "body": "O NexQ ouviu {{seconds}} s de áudio, mas {{provider}} não devolveu nenhum texto.",
+    "body": "O NexQ ouviu {{seconds}} s de áudio, mas {{provider}} não devolveu nenhum texto.",
     "you": "Você",
     "them": "Outros",
     "theProvider": "O provedor",
@@ -211,8 +211,8 @@
     "speakers_other": "{{count}} falantes",
     "none": "Nenhum falante acompanhado ainda.",
     "justNow": "agora mesmo",
-    "secondsAgo": "há {{count}} s",
-    "minutesAgo": "há {{count}} min",
+    "secondsAgo": "há {{count}} s",
+    "minutesAgo": "há {{count}} min",
     "wordsShort": "{{count}} pal.",
     "clickToRename": "{{name}} (clique para renomear)"
   },
@@ -369,7 +369,7 @@
     }
   },
   "responseFormat": {
-    "seconds": "{{value}} s",
+    "seconds": "{{value}} s",
     "noNewTranscript": "nenhuma transcrição nova desde a última resposta",
     "newLinesSent_one": "{{count}} linha nova da transcrição enviada",
     "newLinesSent_many": "{{count}} de linhas novas da transcrição enviadas",

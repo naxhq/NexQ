@@ -39,7 +39,7 @@
     }
   },
   "units": {
-    "ms": "{{ms}} ms",
+    "ms": "{{ms}} ms",
     "perMinute": "{{value}}/min"
   },
   "header": {

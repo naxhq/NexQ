@@ -43,12 +43,12 @@
   "import": {
     "form": {
       "lengthUnknown": "Duração desconhecida",
-      "hoursMinutes": "{{h}} h {{m}} min",
-      "minutesSeconds": "{{m}} min {{s}} s",
-      "seconds": "{{s}} s",
-      "gb": "{{n}} GB",
-      "mb": "{{n}} MB",
-      "kb": "{{n}} KB"
+      "hoursMinutes": "{{h}} h {{m}} min",
+      "minutesSeconds": "{{m}} min {{s}} s",
+      "seconds": "{{s}} s",
+      "gb": "{{n}} GB",
+      "mb": "{{n}} MB",
+      "kb": "{{n}} KB"
     },
     "errors": {
       "file": "Escolha uma gravação primeiro.",
@@ -136,7 +136,7 @@
     "summary": "Resumo",
     "noTranscript": "Nenhum segmento de transcrição",
     "noAi": "Nenhuma interação com a IA registrada",
-    "latency": "{{ms}} ms",
+    "latency": "{{ms}} ms",
     "noSummary": "Nenhum resumo disponível",
     "summariesHint": "Os resumos são gerados quando as reuniões terminam"
   },

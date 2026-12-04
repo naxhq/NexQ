@@ -63,11 +63,11 @@
     "overrideBody": "O {{engine}} sempre usa o microfone padrão do sistema. Durante as reuniões, o padrão do sistema será trocado temporariamente para o dispositivo selecionado e restaurado quando a reunião terminar.",
     "gigaamInterval": "Intervalo de processamento",
     "gigaamIntervalHelp": "Quanto áudio o GigaAM lê em cada passo. Um passo mais curto atualiza o texto mais cedo; um mais longo, com menos frequência. O atraso real também depende da velocidade deste PC. Mudar isso durante uma reunião reinicia a captura de áudio.",
-    "gigaamIntervalDefault": "160 ms",
+    "gigaamIntervalDefault": "160 ms",
     "gigaamIntervalLabel": "Intervalo de processamento do GigaAM de \"{{side}}\"",
-    "gigaamInterval160": "160 ms (atualiza mais cedo)",
-    "gigaamInterval320": "320 ms",
-    "gigaamInterval640": "640 ms (atualiza com menos frequência)"
+    "gigaamInterval160": "160 ms (atualiza mais cedo)",
+    "gigaamInterval320": "320 ms",
+    "gigaamInterval640": "640 ms (atualiza com menos frequência)"
   },
   "device": {
     "loading": "Carregando...",

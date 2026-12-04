@@ -18,11 +18,11 @@
     "none": "nenhuma"
   },
   "unit": {
-    "hours": "{{value}} h",
-    "minutes": "{{value}} min",
-    "seconds": "{{value}} s",
-    "minutesSeconds": "{{minutes}} min {{seconds}} s",
-    "hoursMinutes": "{{hours}} h {{minutes}} min"
+    "hours": "{{value}} h",
+    "minutes": "{{value}} min",
+    "seconds": "{{value}} s",
+    "minutesSeconds": "{{minutes}} min {{seconds}} s",
+    "hoursMinutes": "{{hours}} h {{minutes}} min"
   },
   "count": {
     "meetings_one": "{{formatted}} reunião",
@@ -126,10 +126,10 @@
     "longest": "Mais longa",
     "barsLabel": "Reuniões por duração",
     "bucket": {
-      "under15": "Menos de 15 min",
-      "to30": "15 a 30 min",
-      "to60": "30 a 60 min",
-      "over60": "Mais de 60 min"
+      "under15": "Menos de 15 min",
+      "to30": "15 a 30 min",
+      "to60": "30 a 60 min",
+      "over60": "Mais de 60 min"
     }
   },
   "kinds": {
