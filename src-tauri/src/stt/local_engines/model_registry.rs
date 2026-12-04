@@ -256,9 +256,10 @@ static WHISPER_CPP_MODELS: &[ModelDefinition] = &[
     ModelDefinition {
         engine: "whisper_cpp",
         model_id: "distil-large-v3",
-        display_name: "Distil Whisper Large v3 (809 MB)",
-        size_bytes: 809_000_000,
-        download_url: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-distil-large-v3.bin",
+        display_name: "Distil Whisper Large v3 (1.5 GB)",
+        size_bytes: 1_519_521_155,
+        // ggerganov/whisper.cpp doesn't host this file; the distil-whisper team publishes it.
+        download_url: "https://huggingface.co/distil-whisper/distil-large-v3-ggml/resolve/main/ggml-distil-large-v3.bin",
         sha256: "",
         accuracy_rating: 5,
         speed_rating: 3,
@@ -376,8 +377,8 @@ static SHERPA_ONNX_MODELS: &[ModelDefinition] = &[
     ModelDefinition {
         engine: "sherpa_onnx",
         model_id: "sense-voice-small",
-        display_name: "SenseVoice Small (Multilingual, ~200 MB, <80ms)",
-        size_bytes: 227_000_000, // actual: ~217 MB compressed
+        display_name: "SenseVoice Small (Multilingual, 1 GB, <80ms)",
+        size_bytes: 1_047_870_769, // the archive carries model.onnx and model.int8.onnx; the int8 one is loaded
         download_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17.tar.bz2",
         sha256: "",
         accuracy_rating: 4,
