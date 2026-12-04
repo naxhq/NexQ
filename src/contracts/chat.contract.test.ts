@@ -63,6 +63,7 @@ const turnFor = (chatId: string, requestId: string): Turn => ({
   model: null,
   status: "streaming",
   activity: [],
+  steps: [],
   report: null,
   approvals: [],
   error: null,

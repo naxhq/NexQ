@@ -246,6 +246,9 @@ export function Composer(p: ComposerProps) {
       {!caps && cap === "passages" && p.hasLibrary && (
         <Notice>{t("composer.passagesOnly", { provider: providerLabel(selection.provider) })}</Notice>
       )}
+      {!caps && cap === "ask" && p.hasLibrary && (
+        <Notice>{t("composer.askMore", { provider: providerLabel(selection.provider) })}</Notice>
+      )}
       <ReportNotices notices={withoutSessionNote(report?.notices)} className="space-y-0.5" />
       {!(report?.notices ?? []).some((n) => /^still indexing/i.test(n)) && <IndexingNote workspaceId={p.workspaceId} />}
       {smallWindow && report && <Notice>{t("composer.smallWindow", { window: formatNumber(report.window) })}</Notice>}

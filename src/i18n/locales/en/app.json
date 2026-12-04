@@ -215,8 +215,9 @@
     "customServer": "Custom server",
     "provider": "Provider",
     "capability": {
-      "tools": "Reads folders and tools",
-      "passages": "Uses found passages"
+      "tools": "Reads your meetings and folders itself",
+      "ask": "Can ask for more of your material",
+      "passages": "Uses passages found by search"
     },
     "toolsOff": "Tools that change things are off with this version",
     "group": {

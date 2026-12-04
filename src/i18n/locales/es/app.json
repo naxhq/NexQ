@@ -219,8 +219,9 @@
     "customServer": "Servidor personalizado",
     "provider": "Proveedor",
     "capability": {
-      "tools": "Lee carpetas y herramientas",
-      "passages": "Usa los pasajes encontrados"
+      "tools": "Lee tus reuniones y carpetas por sí mismo",
+      "ask": "Puede pedir más de tu material",
+      "passages": "Usa pasajes encontrados con la búsqueda"
     },
     "toolsOff": "Las herramientas que hacen cambios están desactivadas con esta versión",
     "group": {

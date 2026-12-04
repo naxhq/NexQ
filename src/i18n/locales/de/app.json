@@ -215,8 +215,9 @@
     "customServer": "Benutzerdefinierter Server",
     "provider": "Anbieter",
     "capability": {
-      "tools": "Liest Ordner und Werkzeuge",
-      "passages": "Nutzt gefundene Textstellen"
+      "tools": "Liest Meetings und Ordner selbst",
+      "ask": "Kann nach mehr Material fragen",
+      "passages": "Nutzt per Suche gefundene Textstellen"
     },
     "toolsOff": "Werkzeuge, die etwas ändern, sind bei dieser Version aus",
     "group": {

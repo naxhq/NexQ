@@ -12,6 +12,7 @@ import { citationKindName, citationWhere } from "./citations";
 import { Prose, type OpenCitation } from "./Prose";
 import { ApprovalCard } from "./ApprovalCard";
 import { ReportNotices, withoutSessionNote } from "./ReportNotices";
+import { StepTrace, stepLabel } from "./StepTrace";
 import { stripHidden } from "./instructionText";
 import { AnswerActions } from "./AnswerActions";
 import { ModelPicker, PickerCaret } from "./ModelPicker";
@@ -187,6 +188,7 @@ export const SavedTurn = memo(function SavedTurn({
               ))}
             </ul>
           )}
+          <StepTrace steps={answer.context?.steps ?? []} live={false} />
           <SourcesDisclosure citations={answer.citations} activity={extras?.activity ?? []} onOpen={ctx.onOpenCitation} />
           {/* a tool that was refused keeps its line (and the way to fix it) after the answer is saved */}
           <Notices activity={extras?.activity ?? []} />
@@ -264,7 +266,8 @@ export function LiveTurn({ turn, ctx, onDismiss }: { turn: Turn; ctx: TurnContex
   const t = useT("chat");
   const qid = useId();
   const active = turn.status === "waiting" || turn.status === "streaming" || turn.status === "stopping";
-  const doing = latestLabel(turn.activity);
+  const runningStep = [...turn.steps].reverse().find((s) => s.status === "running");
+  const doing = latestLabel(turn.activity) ?? (runningStep ? stepLabel(t, runningStep) : null);
   const reading = turn.report ? turn.report.bars.filter((b) => b.included).length : 0;
   const status =
     turn.status === "stopping"
@@ -287,6 +290,7 @@ export function LiveTurn({ turn, ctx, onDismiss }: { turn: Turn; ctx: TurnContex
           ))}
         </ul>
       )}
+      <StepTrace steps={turn.steps} live={active} />
       <Notices activity={turn.activity} />
       <ReportNotices notices={withoutSessionNote(turn.report?.notices)} />
       {turn.status === "failed" && turn.error !== null && <ErrorBlock error={turn.error} turn={turn} ctx={ctx} />}

@@ -1999,6 +1999,26 @@ export interface ContextReport {
   depth_budgets?: DepthBudgets | null;
   /** Meetings kept out of AI: never in this context, listed so the graphic can say so. */
   private_meetings?: PrivateMeeting[];
+  /** What the answer did to look further: searches, files it opened, tool calls. Absent when it did none. */
+  steps?: ChatStep[];
+}
+
+/** One thing an answer did while it worked (see `ContextReport.steps`). */
+export interface ChatStep {
+  /** Stable for the answer: a step first "running" is later sent again as "done" or "failed". */
+  id: string;
+  /**
+   * search, list, transcript, file, summary, rewrite (search terms made), or tool (a call to a
+   * connected tool; its `target` is "Server: tool").
+   */
+  kind: "search" | "list" | "transcript" | "file" | "summary" | "rewrite" | "tool" | string;
+  /** What it was about: the words searched, a meeting's or file's name, a tool. May be empty. */
+  target: string;
+  /** How many results, meetings or terms; absent when it has no count. */
+  count?: number | null;
+  /** Tokens the step added to what the answer rests on. */
+  tokens: number;
+  status: "running" | "done" | "failed";
 }
 
 /** A meeting marked "Keep out of AI". */
@@ -2098,6 +2118,10 @@ export interface WorkspaceChatActivityEvent extends WorkspaceChatEventBase {
 }
 export interface WorkspaceChatContextEvent extends WorkspaceChatEventBase {
   report: ContextReport;
+}
+/** `workspace_chat_step`: one step of the answer, sent as it starts and again when it ends. */
+export interface WorkspaceChatStepEvent extends WorkspaceChatEventBase {
+  step: ChatStep;
 }
 export interface WorkspaceChatEndEvent extends WorkspaceChatEventBase {
   message: WorkspaceMessage;

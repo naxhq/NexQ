@@ -7,7 +7,7 @@ import { NOTES_UPDATE_EVENT } from "./hotkeys";
 import type {
   BriefSettings, BriefSheetEvent, MemorySettings, BriefState, NotetakerSettings, MemoryChangedEvent, NotetakerDocEvent, NotetakerState,
   WorkspaceChatActivityEvent, WorkspaceChatApprovalEvent, WorkspaceChatApprovalClosedEvent, WorkspaceChatApprovalRefusedEvent, WorkspaceChatContextEvent, WorkspaceChatEndEvent,
-  WorkspaceChatErrorEvent, WorkspaceChatStartEvent, WorkspaceChatTokenEvent, WorkspaceIndexProgressEvent,
+  WorkspaceChatErrorEvent, WorkspaceChatStartEvent, WorkspaceChatStepEvent, WorkspaceChatTokenEvent, WorkspaceIndexProgressEvent,
   WorkspacesChangedEvent,
   DbIntegrityFinding,
   RetentionTotals,
@@ -533,6 +533,9 @@ export function onWorkspaceChatActivity(handler: (e: WorkspaceChatActivityEvent)
 }
 export function onWorkspaceChatContext(handler: (e: WorkspaceChatContextEvent) => void): Promise<UnlistenFn> {
   return listen<WorkspaceChatContextEvent>("workspace_chat_context", (e) => handler(e.payload));
+}
+export function onWorkspaceChatStep(handler: (e: WorkspaceChatStepEvent) => void): Promise<UnlistenFn> {
+  return listen<WorkspaceChatStepEvent>("workspace_chat_step", (e) => handler(e.payload));
 }
 export function onWorkspaceChatEnd(handler: (e: WorkspaceChatEndEvent) => void): Promise<UnlistenFn> {
   return listen<WorkspaceChatEndEvent>("workspace_chat_end", (e) => handler(e.payload));

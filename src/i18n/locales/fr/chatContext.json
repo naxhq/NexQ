@@ -15,7 +15,11 @@
   "noEstimate": "Aucune estimation",
   "strategy": {
     "full": "Tout l'espace de travail tient, donc tout est envoyé.",
-    "ladder": "Les petits éléments sont inclus en entier. Chacune des 10 réunions les plus récentes, et les plus anciennes qui correspondent, envoie son résumé ou, à défaut, un court extrait de sa transcription. Le reste est recherché en fonction de votre question."
+    "ladder": {
+      "tools": "Un agent d'abonnement part de vos instructions, des éléments épinglés et d'une liste de vos réunions avec leur date et une ligne de résumé. Il cherche et lit ensuite lui-même les transcriptions complètes et vos dossiers avant de répondre.",
+      "ask": "Ce modèle part des résumés des 10 réunions les plus récentes et de ce qui correspond à votre question. Il peut demander plus pendant qu'il répond : chercher, lister les réunions et lire des transcriptions et des fichiers entiers. Chaque étape est affichée sous la réponse.",
+      "passages": "Les petits éléments sont inclus en entier. Chacune des 10 réunions les plus récentes, et les plus anciennes qui correspondent, envoie son résumé ou, à défaut, un court extrait de sa transcription. Le reste est recherché avec votre question et les mots proches que le modèle suggère."
+    }
   },
   "omitted_one": "{{count}} élément plus petit a été exclu.",
   "omitted_many": "{{count}} d'éléments plus petits ont été exclus.",
@@ -50,7 +54,11 @@
     "keptOutOfAiHelp": "Cette réunion est privée : elle n'est jamais envoyée à l'IA. Vous pouvez le changer sur la page de la réunion.",
     "summariesTitle": "Résumés de réunions envoyés avec cette question",
     "summariesLabel": "Résumés de réunions envoyés avec cette question",
-    "summariesHelp": "Chaque réunion envoie son résumé ou, à défaut, un court extrait de sa transcription (titre, date, termes clés et quelques lignes). Les 10 réunions les plus récentes en envoient toujours un ; une réunion plus ancienne en envoie un quand sa transcription contient des mots de votre question. Épinglez une réunion pour envoyer sa transcription entière, excluez-la pour l'ignorer dans ce chat, ou marquez-la comme privée pour que l'IA ne la voie jamais.",
+    "summariesHelp": {
+      "tools": "Chaque réunion figure dans la liste avec sa date, sa durée et une ligne de son résumé. La transcription complète est un fichier que l'agent ouvre lui-même quand votre question en a besoin. Épinglez une réunion pour envoyer d'emblée sa transcription entière, laissez-la de côté pour l'ignorer dans ce chat, ou marquez-la comme privée pour qu'elle n'aille jamais à l'IA.",
+      "ask": "Chaque réunion envoie son résumé ou, à défaut, un court extrait de sa transcription (titre, date, termes clés et quelques lignes). Les 10 réunions les plus récentes en envoient toujours un ; une réunion plus ancienne en envoie un quand sa transcription contient des mots de votre question. Épinglez une réunion pour envoyer sa transcription entière, excluez-la pour l'ignorer dans ce chat, ou marquez-la comme privée pour que l'IA ne la voie jamais.",
+      "passages": "Chaque réunion envoie son résumé ou, à défaut, un court extrait de sa transcription (titre, date, termes clés et quelques lignes). Les 10 réunions les plus récentes en envoient toujours un ; une réunion plus ancienne en envoie un quand sa transcription contient des mots de votre question. Épinglez une réunion pour envoyer sa transcription entière, excluez-la pour l'ignorer dans ce chat, ou marquez-la comme privée pour que l'IA ne la voie jamais."
+    },
     "kind": {
       "summary": "résumé",
       "extract": "extrait"

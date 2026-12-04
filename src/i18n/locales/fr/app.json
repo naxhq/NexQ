@@ -219,8 +219,9 @@
     "customServer": "Serveur personnalisé",
     "provider": "Fournisseur",
     "capability": {
-      "tools": "Lit les dossiers et les outils",
-      "passages": "Utilise les passages trouvés"
+      "tools": "Lit lui-même vos réunions et vos dossiers",
+      "ask": "Peut demander plus de vos documents",
+      "passages": "Utilise les passages trouvés par la recherche"
     },
     "toolsOff": "Les outils qui modifient des éléments sont désactivés avec cette version",
     "group": {
