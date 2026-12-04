@@ -119,6 +119,18 @@ export function ContextWave({ bars, window: modelWindow, budget, used, estimate 
   // One bubble for every bar, anchored to the bar under the pointer or the focus (the strip has no readout line).
   const [tip, setTip] = useState<{ id: string; anchor: Anchor } | null>(null);
   const items = useRef<Array<HTMLButtonElement | null>>([]);
+  // Esc closes the bar bubble (taken first, so a dialog around the wave stays open).
+  const tipOpen = tip !== null;
+  useEffect(() => {
+    if (!tipOpen) return;
+    const onEsc = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      setTip(null);
+    };
+    window.addEventListener("keydown", onEsc, true);
+    return () => window.removeEventListener("keydown", onEsc, true);
+  }, [tipOpen]);
 
   const layout = useMemo(() => layoutContextBars(bars, { budget, widthPx: width, layers, total: used }), [bars, budget, width, layers, used]);
   // A workspace with no meetings keeps the same two entries (summaries, transcripts) as one with some, so the legend does not change shape.

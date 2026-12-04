@@ -179,6 +179,26 @@ describe("HelpTip with the keyboard", () => {
     await user.tab();
     expect(screen.getByRole("button", { name: "About vocabulary" })).toHaveFocus();
   });
+
+  it("Tab from Learn more closes the bubble and goes on to the next control after the (i)", async () => {
+    const user = userEvent.setup();
+    render(
+      <div>
+        <button>Before</button>
+        <HelpTip label="vocabulary" term="vocabulary" />
+        <button>After</button>
+      </div>,
+    );
+    screen.getByRole("button", { name: "Before" }).focus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "About vocabulary" })).toHaveFocus();
+    const link = await screen.findByRole("link", { name: "Learn more about vocabulary" });
+    await user.tab();
+    expect(link).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "After" })).toHaveFocus();
+    expect(tip()).toBeNull();
+  });
 });
 
 describe("HelpTip content and names", () => {

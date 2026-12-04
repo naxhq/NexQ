@@ -72,6 +72,8 @@ describe("keyboard navigation", () => {
     await user.keyboard("{ArrowRight}");
     expect(document.activeElement).not.toBe(first);
     expect(first.contains(document.activeElement)).toBe(true);
+    // The first Esc closes the hover help of the focused action; the next one returns to the row.
+    await user.keyboard("{Escape}");
     await user.keyboard("{Escape}");
     expect(first).toHaveFocus();
   });

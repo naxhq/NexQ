@@ -229,6 +229,25 @@ describe("Tooltip", () => {
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
+  it("Escape closes only the tooltip, not the dialog around it", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <Dialog open onClose={onClose} title="Around">
+        <Tooltip content="Search deeper">
+          <button>Deeper</button>
+        </Tooltip>
+      </Dialog>,
+    );
+    screen.getByRole("button", { name: "Deeper" }).focus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Search deeper");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it("shows after a short delay on hover and keeps the child's own handlers", async () => {
     const user = userEvent.setup();
     const onMouseEnter = vi.fn();

@@ -47,6 +47,22 @@ function focusIsVisible(el: Element): boolean {
   }
 }
 
+const TABBABLE =
+  'a[href],button,input:not([type="hidden"]),select,textarea,summary,[contenteditable="true"],[tabindex]';
+
+/** The next control after `from` in document order that Tab would reach, skipping the bubble itself. */
+function nextTabbableAfter(from: HTMLElement, skip: Element | null): HTMLElement | null {
+  const all = Array.from(document.querySelectorAll<HTMLElement>(TABBABLE)).filter(
+    (el) =>
+      el.tabIndex >= 0 &&
+      !(el as HTMLButtonElement).disabled &&
+      !el.closest("[hidden],[inert]") &&
+      !(skip && skip.contains(el)),
+  );
+  const at = all.indexOf(from);
+  return at >= 0 ? (all[at + 1] ?? null) : null;
+}
+
 /**
  * The one help component. A small "i" after a label. Hover for a moment or Tab to it to read it; Esc
  * closes it. On a touch screen (no hover) a tap shows it and a second tap or a press outside closes it.
@@ -163,10 +179,19 @@ export function HelpTip({ label, className, title, defaultValue, learnMore, term
     }
   };
   const onLinkKeyDown = (e: KeyboardEvent<HTMLAnchorElement>) => {
-    if (e.key === "Tab") {
-      e.preventDefault();
-      buttonRef.current?.focus({ preventScroll: true });
+    if (e.key !== "Tab") return;
+    e.preventDefault();
+    const button = buttonRef.current;
+    if (e.shiftKey) {
+      button?.focus({ preventScroll: true });
+      return;
     }
+    // Tab on: leave the bubble for the next control after the "i" in page order and close the bubble
+    // (the "i" itself must not take focus back: it would reopen the bubble and Tab would loop).
+    const next = button ? nextTabbableAfter(button, document.getElementById(bubbleId)) : null;
+    if (next) next.focus();
+    else button?.focus({ preventScroll: true });
+    closeAll();
   };
 
   return (

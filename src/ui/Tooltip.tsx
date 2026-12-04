@@ -25,7 +25,7 @@ export const BUBBLE_MAX_WIDTH = "20rem";
  * right edge is shifted left by `placeBox` and never squeezed into a narrow tall column.
  */
 export const BUBBLE_SURFACE =
-  "ui-fade-in ui-meta w-max max-w-[min(20rem,calc(100vw_-_1rem))] rounded-lg border border-border bg-popover px-2.5 py-1.5 text-popover-foreground shadow-[0_8px_24px_-10px_rgba(0,0,0,0.5)]";
+  "ui-fade-in ui-meta w-max max-w-[min(20rem,calc(100vw_-_1rem))] [overflow-wrap:anywhere] rounded-lg border border-border bg-popover px-2.5 py-1.5 text-popover-foreground shadow-[0_8px_24px_-10px_rgba(0,0,0,0.5)]";
 
 /** The z-index of every bubble: above dialogs and popovers (60). */
 export const BUBBLE_Z = 90;
@@ -124,11 +124,16 @@ export function Tooltip({ content, children, delay = TOOLTIP_DELAY_MS, disabled 
   const keep = useCallback(() => window.clearTimeout(timer.current), []);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
+  // Esc is taken in the capture phase while the bubble is open, so a dialog around the control stays open.
   useEffect(() => {
     if (!anchor) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && hide();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      hide();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [anchor, hide]);
 
   if (disabled) return children;

@@ -115,7 +115,7 @@
     "tabPosition": "{{title}}: вкладка {{n}} из {{total}}",
     "resizeGeneric": "Изменить размер панелей",
     "resizeBetween": "Изменить размер: {{a}} и {{b}}",
-    "resizePercent": "{{title}}: {{percent}} %",
+    "resizePercent": "{{title}}: {{percent}} %",
     "defaultLayoutName": "Раскладка",
     "myLayout": "Моя раскладка",
     "drop": {

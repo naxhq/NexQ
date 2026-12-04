@@ -86,6 +86,20 @@ describe("ContextWave", () => {
     expect(onSelect).toHaveBeenLastCalledWith({ layer: "documents", bars: [BARS[2]] });
   });
 
+  it("Escape closes the bar bubble and goes no further", async () => {
+    const user = userEvent.setup();
+    const outer = vi.fn();
+    document.addEventListener("keydown", outer);
+    render(<ContextWave bars={BARS} window={128000} budget={24000} />);
+    const first = within(screen.getByRole("group", { name: /Context graph/ })).getAllByRole("button")[0];
+    act(() => first.focus());
+    expect(screen.getByRole("tooltip")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    document.removeEventListener("keydown", outer);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(outer).not.toHaveBeenCalled();
+  });
+
   it("offers the same data as a list, including what was cut", async () => {
     const user = userEvent.setup();
     render(<ContextWave bars={BARS} window={128000} budget={24000} />);
