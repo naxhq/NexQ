@@ -255,6 +255,7 @@
       "none": "无",
       "searchedAll": "提问时搜索 · 共 {{available}}",
       "searchedIndexed": "已索引 {{available}}",
+      "readIndexed": "{{available}} 已索引 · 由代理读取",
       "sentSearchedAll": "已发送 {{sent}} · 提问时搜索 · 共 {{available}}",
       "sentSearchedIndexed": "已发送 {{sent}} · 已索引 {{available}}",
       "groupSent": "始终发送",

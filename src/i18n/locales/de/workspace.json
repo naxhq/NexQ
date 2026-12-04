@@ -62,7 +62,8 @@
     "noticePins": "Angeheftete Einträge dürfen ein Viertel des Budgets nutzen. Manche würden gekürzt oder weggelassen.",
     "noticeMemory": "Das gespeicherte Gedächtnis ist auf {{tokens}} Tokens begrenzt. Ein Teil würde weggelassen.",
     "noticeInstructions": "Die Anweisungen des Arbeitsbereichs sind lang; nach {{tokens}} Tokens würde das Ende abgeschnitten.",
-    "summariesSent": "Bei jeder Frage gesendete Meeting-Zusammenfassungen"
+    "summariesSent": "Bei jeder Frage gesendete Meeting-Zusammenfassungen",
+    "summariesSent_agent": "Eine Liste der Meetings, die mit jeder Frage gesendet wird"
   },
   "help": {
     "clone": "Erstellt eine Kopie der Einrichtung dieses Arbeitsbereichs: Farbe, Anweisungen, Dateien, Ordner und Werkzeuge. Meetings, Chats und Gedächtnis bleiben zurück.",

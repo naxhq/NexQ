@@ -267,6 +267,7 @@
       "none": "keine",
       "searchedAll": "wird bei Ihrer Frage durchsucht · {{available}} insgesamt",
       "searchedIndexed": "{{available}} indiziert",
+      "readIndexed": "{{available}} indiziert · vom Agenten gelesen",
       "sentSearchedAll": "{{sent}} gesendet · wird bei Ihrer Frage durchsucht · {{available}} insgesamt",
       "sentSearchedIndexed": "{{sent}} gesendet · {{available}} indiziert",
       "groupSent": "Immer gesendet",
